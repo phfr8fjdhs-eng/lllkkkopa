@@ -90,6 +90,14 @@ const page = 'file://' + path.join(__dirname, '..', 'build', 'index.html');
   must(same >= 4 && diff === 0 && !a.bad && !b.bad, 'both devices compute the same game');
   must(a.tiles[0] > 60 && a.tiles[1] > 60, 'orders of both players were carried out');
   must(Math.abs(a.T - b.T) < 12, 'guest keeps up after a short loss of connection');
+  // the host's window goes to the background (no more pictures): the guest must not freeze
+  await host.evaluate(() => { window.requestAnimationFrame = function () { return 0; }; });
+  await host.waitForTimeout(500);
+  const g0 = await guest.evaluate(() => G.debug.game.ticks);
+  await host.waitForTimeout(4000);
+  const g1 = await guest.evaluate(() => G.debug.game.ticks), h1 = await host.evaluate(() => G.debug.game.ticks);
+  console.log('host in background: guest ticks', g0, '->', g1, 'host tick', h1);
+  must(g1 - g0 >= 30 && Math.abs(h1 - g1) < 30, 'guest keeps playing while the host window is in the background');
   await guest.screenshot({ path: path.join(__dirname, '..', 'build', 'net_5play.png') });
   console.log(errors.length ? errors.join('\n') : 'no errors');
   await browser.close(); server.close(); aedes.close();

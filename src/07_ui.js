@@ -2851,6 +2851,18 @@
   // ---------- main loop ----------
   function frame(now) {
     requestAnimationFrame(frame);
+    frameAt = now;
+    simulate(now);
+    drawFrame(now);
+  }
+  // While the window is hidden or covered there are no pictures. When playing together the game
+  // still has to keep up with the turns, otherwise the host stops sending them and everyone else
+  // freezes; so a background beat steps the simulation then (drawing waits until the window is back).
+  let frameAt = 0;
+  function bgStep(now) {
+    if (mp && game && now - frameAt > 250) simulate(now);
+  }
+  function simulate(now) {
     const dt = Math.min(200, now - last);
     last = now;
     if (game && (mp ? mp.started : !paused)) {
@@ -2878,6 +2890,10 @@
         if (ticks.length) host.step(ticks, !!mp);
       } else if (acc > 800) acc = 800;
     }
+  }
+  function drawFrame(now) {
+    const dt = Math.min(200, now - drawAt);
+    drawAt = now;
     let alpha = 1;
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? 1 : speed) / 100);
     refreshGhost();
@@ -2893,6 +2909,7 @@
     if (game) view.flush(FLUSH_MS);
     view.draw(alpha, now);
   }
+  let drawAt = 0;
   const FLUSH_MS = 4;
   // After the host has run a step: what the interface shows of it.
   function afterSteps(n, sums) {
@@ -2941,8 +2958,9 @@
     setThrust(cfg.thrust);
     showStart();
     previewMap(cfg.map);
-    last = performance.now();
+    last = drawAt = frameAt = performance.now();
     requestAnimationFrame(frame);
+    G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
