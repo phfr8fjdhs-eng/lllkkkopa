@@ -16,16 +16,16 @@ const out = (n) => path.join(__dirname, '..', 'build', n);
     return page;
   };
 
-  // ---- phone: picker and a special map ----
+  // ---- phone: picker and the random map ----
   let page = await open({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   await page.screenshot({ path: out('feat_m_1start.png') });
-  await page.evaluate(() => document.querySelector('.mapc[data-id=ring]').scrollIntoView({ inline: 'center', block: 'center' }));
-  await page.tap('.mapc[data-id=ring]');
+  await page.evaluate(() => document.querySelector('.mapc[data-id=zufall]').scrollIntoView({ inline: 'center', block: 'center' }));
+  await page.tap('.mapc[data-id=zufall]');
   await page.waitForTimeout(900);
-  await page.screenshot({ path: out('feat_m_2ring.png') });
+  await page.screenshot({ path: out('feat_m_2zufall.png') });
   await page.tap('#fStart');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 20000 });
-  console.log('ring map', JSON.stringify(await page.evaluate(() => { const g = G.debug.game; return { id: g.map.id, players: g.players.length - 1, audio: G.Audio.ctx && G.Audio.ctx.state }; })));
+  console.log('random map', JSON.stringify(await page.evaluate(() => { const g = G.debug.game; return { id: g.map.id, players: g.players.length - 1, audio: G.Audio.ctx && G.Audio.ctx.state }; })));
   // spawn, let the game run a little and look at the phone layout with the sound button
   await page.evaluate(() => { const g = G.debug.game; let t = -1; for (let i = (g.N / 2 | 0); i < g.N && t < 0; i += 7) if (g.canSpawnAt(i) && g.map.shore[i] === 0) t = i; G.debug.act({ k: 'spawn', t: t }); });
   await page.waitForTimeout(2500);

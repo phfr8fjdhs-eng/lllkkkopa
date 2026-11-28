@@ -1021,18 +1021,6 @@ body.placing #cv { cursor: crosshair; }
     cleanup(cls, W, H);
     return cls;
   };
-  // Hand-picked invented worlds with a fixed seed, so each one is always the same map.
-  G.SPECIAL_MAPS = [
-    { id: 'inseln', kind: 'inseln', name: 'Inselreich', note: 'Viele Inseln, Seemacht zählt', w: 960, h: 600, seed: 7411 },
-    { id: 'pangaea', kind: 'pangaea', name: 'Pangäa', note: 'Ein einziger Riesenkontinent', w: 900, h: 620, seed: 2203 },
-    { id: 'ring', kind: 'ring', name: 'Ringwelt', note: 'Land im Kreis um ein Binnenmeer', w: 860, h: 800, seed: 5150 },
-    { id: 'duell', kind: 'duell', name: 'Zwei Welten', note: 'Zwei Kontinente, ein Meer dazwischen', w: 980, h: 560, seed: 9031 },
-    { id: 'seen', kind: 'seen', name: 'Seenplatte', note: 'Viel Land, überall Seen', w: 900, h: 600, seed: 1287 }
-  ];
-  G.specialMap = function (def) {
-    return G.buildMap(def.w, def.h, G.randomClassMap(def.w, def.h, def.seed, def.kind), def.seed, { id: def.id, name: def.name, nations: [] });
-  };
-
   // Build the playable map from a class grid (0 water, 1 plain, 2 plateau, 3 mountain range).
   G.buildMap = function (W, H, cls, seed, meta) {
     const N = W * H;
@@ -13993,7 +13981,6 @@ void main() {
   let hoverX = -1, hoverY = -1;
   const RES = G.VARIANT === 'rohstoffe';   // this page is the game version «Rohstoffe» (src/03c_res.js)
   let ghost = null, ghostKey = '', shiftHeld = false;   // the thing a build key is about to place
-  const special = function (id) { return G.SPECIAL_MAPS.find(function (m) { return m.id === id; }); };
 
   let s0 = {};
   function loadCfg() {
@@ -14004,7 +13991,7 @@ void main() {
     } catch (e) { /* storage may be unavailable */ }
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
-    if (cfg.map !== 'zufall' && !special(cfg.map) && !MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
+    if (cfg.map !== 'zufall' && !MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
@@ -14030,12 +14017,6 @@ void main() {
       maps.zufall = G.buildMap(960, 600, G.randomClassMap(960, 600, seed), seed, { id: 'zufall', name: 'Zufallskarte', nations: [] });
       maps.zufall.seed = seed;
       return Promise.resolve(maps.zufall);
-    }
-    if (special(id)) {
-      // built a moment later, so the tap on the card shows at once
-      return new Promise(function (resolve) {
-        setTimeout(function () { maps[id] = maps[id] || G.specialMap(special(id)); resolve(maps[id]); }, 30);
-      });
     }
     const def = MAPS.find(function (m) { return m.id === id; });
     if (!def) return Promise.reject(new Error('Diese Karte gibt es hier nicht'));
@@ -14191,9 +14172,7 @@ void main() {
     } else {
       h += '<div class="field" id="fMap"><div class="lab">Karte · Erde</div><div class="maprow">' + MAPS.map(function (m) {
         return mapCard(m.id, m.name, m.half ? 'Weniger Speicher · ' + m.nations.length + ' Nationen' : m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
-      }).join('') + '</div><div class="lab lab2">Spezialkarten</div><div class="maprow">' + G.SPECIAL_MAPS.map(function (m) {
-        return mapCard(m.id, m.name, m.note);
-      }).join('') + mapCard('zufall', 'Zufall', 'Jedes Mal eine neue Welt') + '</div></div>';
+      }).join('') + '</div><div class="lab lab2">Zufallskarte</div><div class="maprow">' + mapCard('zufall', 'Zufall', 'Jedes Mal eine neue Welt') + '</div></div>';
       // the makers of the data the Earth is built from ask to be named
       h += '<p class="credit">Kartendaten der Erde: Natural Earth · Global Map (Höhe, Bodenbedeckung, Wald) © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations</p>';
       h += '<div class="field"><div class="lab">Spielmodus</div><div class="seg" id="fMode">' + MODES.map(function (m) {
@@ -14211,7 +14190,7 @@ void main() {
         check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = !RES && G.Feldzug ? G.Feldzug.summary() : null;
-      const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }) || special(cfg.map); return m ? m.name : 'Zufallskarte'; })();
+      const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : 'Zufallskarte'; })();
       h += '<div class="goes">' + goRow('fStart', 'sword', 'Spiel starten', esc(mapName) + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || ''), true);
       if (lv) h += goRow('fCamp', 'flag', 'Levels', lv.n ? 'Level ' + lv.n + ' · ' + esc(lv.name) + ' · ' + lv.stars + ' von ' + lv.max + ' Sternen' : 'Alle Lern-Levels geschafft · ' + lv.stars + ' von ' + lv.max + ' Sternen', false);
       const nw = !RES && G.Neuheiten ? G.Neuheiten.summary() : null;
@@ -14270,7 +14249,7 @@ void main() {
     });
     $('fHost').addEventListener('click', function () { readForm(); openRoom(true); });
     function goSub() {
-      const m = MAPS.find(function (x) { return x.id === cfg.map; }) || special(cfg.map);
+      const m = MAPS.find(function (x) { return x.id === cfg.map; });
       $('fStart').querySelector('small').textContent = (m ? m.name : 'Zufallskarte') + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '');
     }
     if ($('fCamp')) $('fCamp').addEventListener('click', function () { readForm(); G.Feldzug.open(); });
@@ -14400,15 +14379,12 @@ void main() {
   }
   function drawThumbs() {
     for (const cv of document.querySelectorAll('canvas[data-thumb]')) {
-      const id = cv.dataset.thumb, sp = special(id);
+      const id = cv.dataset.thumb;
       if (id === 'zufall') {
         const x = cv.getContext('2d');
         x.fillStyle = 'rgb(38,88,140)'; x.fillRect(0, 0, cv.width, cv.height);
         x.fillStyle = '#f4b740'; x.font = '700 54px ' + getComputedStyle(document.body).fontFamily;
         x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', cv.width / 2, cv.height / 2 + 3);
-      } else if (sp) {
-        const w = Math.round(sp.w / 6), h = Math.round(sp.h / 6);
-        paintThumb(cv, G.randomClassMap(w, h, sp.seed, sp.kind, sp.w), w, h);
       } else if (MAPS.find(function (m) { return m.id === id; }).thumb) {
         // the Earth brings its own little picture
         const def = MAPS.find(function (m) { return m.id === id; }), img = new Image(), x = cv.getContext('2d');

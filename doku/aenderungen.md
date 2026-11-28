@@ -1,7 +1,9 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
-
+## 29.11.2026: Spezialkarten entfernt
+- **Wunsch:** Alle Spezialkarten raus.
+- **Geändert:** Inselreich, Pangäa, Ringwelt, Zwei Welten und Seenplatte sind weg (`G.SPECIAL_MAPS` und `G.specialMap` aus `src/01_map.js`, Auswahl und Vorschaubilder aus `src/07_ui.js`). Auf dem Startbildschirm bleiben die Erdkarten und die Zufallskarte. Wer eine Spezialkarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.
 
 ## «Langes Spiel – Pixel» als eigene Version (28.11.2026, abends)
 - **Wunsch:** Der Pixel-Stil nicht im normalen Langen Spiel, sondern als eigene Version wie «Rohstoffe», mit eigener Wahl auf dem Startbildschirm; das normale Lange Spiel und alle anderen Modi wie vorher. Dazu: Schiffe und Gebäude waren viel zu gross und lagen übereinander.

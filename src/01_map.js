@@ -109,18 +109,6 @@
     cleanup(cls, W, H);
     return cls;
   };
-  // Hand-picked invented worlds with a fixed seed, so each one is always the same map.
-  G.SPECIAL_MAPS = [
-    { id: 'inseln', kind: 'inseln', name: 'Inselreich', note: 'Viele Inseln, Seemacht zählt', w: 960, h: 600, seed: 7411 },
-    { id: 'pangaea', kind: 'pangaea', name: 'Pangäa', note: 'Ein einziger Riesenkontinent', w: 900, h: 620, seed: 2203 },
-    { id: 'ring', kind: 'ring', name: 'Ringwelt', note: 'Land im Kreis um ein Binnenmeer', w: 860, h: 800, seed: 5150 },
-    { id: 'duell', kind: 'duell', name: 'Zwei Welten', note: 'Zwei Kontinente, ein Meer dazwischen', w: 980, h: 560, seed: 9031 },
-    { id: 'seen', kind: 'seen', name: 'Seenplatte', note: 'Viel Land, überall Seen', w: 900, h: 600, seed: 1287 }
-  ];
-  G.specialMap = function (def) {
-    return G.buildMap(def.w, def.h, G.randomClassMap(def.w, def.h, def.seed, def.kind), def.seed, { id: def.id, name: def.name, nations: [] });
-  };
-
   // Build the playable map from a class grid (0 water, 1 plain, 2 plateau, 3 mountain range).
   G.buildMap = function (W, H, cls, seed, meta) {
     const N = W * H;
