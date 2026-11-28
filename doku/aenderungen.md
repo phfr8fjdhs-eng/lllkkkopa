@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Nationen setzen Verteidigungsposten weiter innen
+- Vorher stand der Posten direkt auf der Grenze zum Angreifer und fiel meist sofort. Jetzt steht er etwa zwei Radien weiter innen, Richtung Mitte des Landes (`AI.inland` in `src/05_ai.js`).
+- Gemessen (3 Karten, 60 Bots, 20 Nationen, 15 Minuten): in den ersten 30 Sekunden verloren vorher 83 %, nachher 57 %.
+
 ## 28.11.2026: Langes Spiel, Masse allein gewinnt nicht (Paket 9)
 - Besetztes Land und eroberte Städte zählen 5 Minuten kaum oder gar nicht ins Truppen-Limit. Die Stadt ist ausgegraut, mit einem Kreis, der sich füllt.
 - Kriegsmüdigkeit, ein Limit mit mehr Gewicht auf Städten, + 1 % Limit pro Forschung (höchstens 25 %).
