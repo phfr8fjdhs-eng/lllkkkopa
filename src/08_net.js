@@ -14,6 +14,29 @@
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const enc = new TextEncoder(), dec = new TextDecoder();
 
+  // A timer that keeps going while the window is hidden or covered (another app in front, minimised).
+  // Browsers slow page timers down to once a second there, later to once a minute, and stop
+  // requestAnimationFrame. Timers inside a worker are not slowed down, so a tiny worker sends the
+  // beats; without workers it falls back to a plain interval. Returns a stop function.
+  let beatW = null, beatFns = [];
+  G.bgTimer = function (fn, ms) {
+    const e = { fn: fn, ms: ms, at: performance.now() };
+    if (beatW === null) {
+      beatW = false;
+      try {
+        const url = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},50)'], { type: 'text/javascript' }));
+        beatW = new Worker(url);
+        beatW.onmessage = function () {
+          const now = performance.now();
+          for (const b of beatFns.slice()) if (now - b.at >= b.ms) { b.at = now; b.fn(now); }
+        };
+      } catch (err) { beatW = false; }
+    }
+    if (!beatW) { const id = setInterval(function () { fn(performance.now()); }, ms); return function () { clearInterval(id); }; }
+    beatFns.push(e);
+    return function () { beatFns = beatFns.filter(function (b) { return b !== e; }); };
+  };
+
   function str(s) {
     const b = enc.encode(s), o = new Uint8Array(b.length + 2);
     o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2);
@@ -89,8 +112,8 @@
       this.ws.send(packet(0x82, parts));
     } else if (type === 9) {                            // subscribed: the line is up
       this.ready = true;
-      clearInterval(this.ping);
-      this.ping = setInterval(() => { if (this.ws && this.ready) this.ws.send(new Uint8Array([0xC0, 0])); }, 25000);
+      if (this.ping) this.ping();
+      this.ping = G.bgTimer(() => { if (this.ws && this.ready) this.ws.send(new Uint8Array([0xC0, 0])); }, 25000);
       if (this.on.up) this.on.up();
     } else if (type === 3) {                            // a message
       const tl = (body[0] << 8) | body[1], qos = (head >> 1) & 3;
@@ -107,7 +130,7 @@
   };
   Link.prototype.close = function () {
     this.closed = true;
-    clearTimeout(this.timer); clearInterval(this.ping);
+    clearTimeout(this.timer); if (this.ping) { this.ping(); this.ping = 0; }
     if (this.ws) { try { this.ws.close(); } catch (e) { /* already gone */ } }
   };
   G.Link = Link;
@@ -122,7 +145,7 @@
     this.buf = new Map(); this.next = 0; this.needAt = 0;
     this.hseq = 0; this.log = []; this.queue = [];
     this.sums = new Map(); this.others = new Map(); this.bad = false;
-    this.timers = [];
+    this.timers = []; this.stops = [];
   }
   Session.prototype.relays = function () {
     let custom = '';
@@ -149,7 +172,15 @@
     };
     attempt(0);
     this.timers.push(setInterval(() => this.beat(), 2000));
-    this.timers.push(setInterval(() => this.hostTurn(), TURN * 100));
+    // turns go out every TURN * 100 ms by the clock, also while this window is in the background,
+    // so the guests do not freeze when the host looks at another window
+    this.turnAt = 0;
+    this.stops.push(G.bgTimer((now) => {
+      if (!this.turnAt) this.turnAt = now;
+      let n = 0;
+      while (now - this.turnAt >= TURN * 100 && n < 10) { if (!this.hostTurn()) { this.turnAt = now; break; } this.turnAt += TURN * 100; n++; }
+      if (now - this.turnAt > 2000) this.turnAt = now;
+    }, 50));
   };
   Session.prototype.join = function (code) {
     code = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -222,12 +253,13 @@
     this.on.start(this.startMsg);
   };
   Session.prototype.hostTurn = function () {
-    if (!this.host || !this.started || this.paused || this.closed) return;
-    if (this.buf.size > 12) return;                     // this device is behind: let it catch up first
+    if (!this.host || !this.started || this.paused || this.closed) return false;
+    if (this.buf.size > 12) return false;               // this device is behind: let it catch up first
     const c = this.queue; this.queue = [];
     const s = this.hseq++;
     this.log.push(c); this.buf.set(s, c);
     this.toAll({ t: 'turn', s: s, c: c });
+    return true;
   };
   Session.prototype.setPaused = function (v) { this.paused = v; this.beat(); };
   Session.prototype.compare = function (T) {
@@ -300,6 +332,7 @@
     if (this.closed) return;
     this.closed = true;
     for (const t of this.timers) clearInterval(t);
+    for (const f of this.stops) f();
     if (this.link) {
       if (this.host) this.toAll({ t: 'end' }); else this.link.pub(this.base + '/c', { t: 'bye', id: this.me.id });
       const l = this.link;

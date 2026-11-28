@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Kein Standbild mehr, wenn der Gastgeber ein anderes Fenster offen hat
+- Problem: Lag das Spielfenster des Gastgebers im Hintergrund (anderes Programm davor, minimiert), hielt der Browser die Bildschleife an. Dann lief beim Gastgeber das Spiel nicht weiter, nach 12 Zügen schickte er keine Züge mehr, und bei den Gästen fror das Bild ein.
+- Lösung: Ein kleiner Worker gibt den Takt (`G.bgTimer` in `src/08_net.js`), denn Timer im Worker bremst der Browser im Hintergrund nicht. Daran hängen die Züge des Gastgebers (nach der Uhr, alle 200 ms, mit Aufholen), das Lebenszeichen zum Vermittler und im Mehrspieler das Weiterrechnen ohne Bild (`bgStep` in `src/07_ui.js`). Gezeichnet wird erst wieder, wenn das Fenster vorne ist. Spielregeln unverändert.
+- Test: `node test/net.js` prüft neu, dass der Gast weiterspielt, während der Gastgeber im Hintergrund ist.
+- Grenze: Auf iPhone und iPad hält Safari eine Seite im Hintergrund ganz an, dagegen hilft das nicht.
+
 ## 28.11.2026: Unis gut sichtbar, Punkte im Forschungsbaum
 - Man merkte im Spiel nicht, dass man für die Forschung eine Uni braucht. Neu:
   - Bauleiste, Gruppe «Gebäude» (und Baumenü): Knopf «Uni». Er öffnet die Liste aller eigenen Städte mit dem Knopf «Uni bauen» (`showUnis` in `src/07_ui.js`, Aktion `unib:<Feld>`).

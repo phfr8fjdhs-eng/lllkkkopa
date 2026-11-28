@@ -5,3 +5,6 @@ Alle Geräte rechnen dasselbe Spiel aus demselben Startwert. Übertragen werden 
 Jedes Gerät rechnet das Spiel in einem Web Worker (`src/08b_host.js`). Die Züge des Raums gehen als Befehle an den Worker, die Prüfsumme jedes 100. Ticks kommt von dort zurück (`mp.sum`). Ein Gerät mit Worker und eines ohne (`?worker=0`) rechnen dasselbe Spiel, das prüft `test/net.js`.
 
 Gefunden dabei: Die Dichte-Schattierung der Karte rief `postDens` auf. Diese Funktion gleicht ein Reich ohne Einheiten nebenbei aus und verändert damit das Spiel. Das geschah nach der Uhr, also auf jedem Gerät zu einer anderen Zeit, und konnte zwei Geräte auseinanderbringen. Die Anzeige nutzt jetzt `postDensSeen`, das nur liest. Allgemein gilt: Die Anzeige darf das Spiel nie verändern. Im Worker kann sie es auch nicht mehr, sie liest nur den Spiegel.
+
+## Fenster im Hintergrund (28.11.2026)
+Liegt ein Spielfenster im Hintergrund, stoppt der Browser die Bilder und bremst Timer. Darum geben die Züge des Gastgebers, das MQTT-Lebenszeichen und das Weiterrechnen ohne Bild ihren Takt aus einem kleinen Worker (`G.bgTimer`). Sonst friert bei allen das Bild ein, sobald der Gastgeber ein anderes Fenster öffnet. Safari auf iPhone und iPad hält Seiten im Hintergrund ganz an.
