@@ -1700,7 +1700,7 @@ body.placing #cv { cursor: crosshair; }
     // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
     // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
     // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
-    occTicks: 1800, occShare: 0.5, weary: 1, wearyMax: 0.4, winShare: 0.6, endTicks: 36000, tileExp: 0.55, tileK: 1585, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.6, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 1000, cityTroops: 300000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80
   };
@@ -3167,12 +3167,6 @@ body.placing #cv { cursor: crosshair; }
       alive++; last = p;
       if (p.tiles / den >= (this.lang ? G.LANG.winShare : WIN_SHARE)) { this.winner = p; break; }
     }
-    // «Langes Spiel» (Paket 9): after endTicks of play the largest realm (no bot) wins
-    if (!this.winner && this.lang && !this.lv && this.phase === 'play') {
-      const t = this.ticks - this.playStart, L = G.LANG;
-      if (t >= L.endTicks - 6000 && !this.endSaid && this.human) this.endSaid = 1, this.say('Noch 10 Minuten: dann gewinnt das grösste Land', 'warn');
-      if (t >= L.endTicks) { let best = null; for (let i = 1; i < ps.length; i++) { const p = ps[i]; if (p.alive && p.type !== PT.BOT && (!best || p.tiles > best.tiles)) best = p; } this.winner = best; }
-    }
     if (!this.winner && alive === 1 && ps.length > 2) this.winner = last;
     if (this.winner) this.emit({ k: 'win', id: this.winner.id });
   };
@@ -4468,7 +4462,7 @@ body.placing #cv { cursor: crosshair; }
   G.NEUES = [
     {
       n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
-      text: 'Erobertes Land eines Menschen oder einer Nation ist 3 Minuten «besetzt»: Es zählt nur zur Hälfte ins Truppen-Limit, eine eroberte Stadt gar nicht. Mehr Gold (auch pro Stadtstufe). Sieg ab 60 % der Welt, nach 60 Minuten gewinnt das grösste Land. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      text: 'Erobertes Land eines Menschen oder einer Nation ist 2 Minuten «besetzt» und zählt so lange weniger ins Truppen-Limit, eine eroberte Stadt gar nicht. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, 300 Millionen Gold): alles Eroberte sofort deins. Mehr Gold, Sieg ab 60 % der Welt. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
       map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
       me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
       foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],
@@ -7500,6 +7494,8 @@ body.placing #cv { cursor: crosshair; }
     T_('rads', 'Marine', 2, 'Radarschiff', 'Radarschiff bauen: hebt den Nebel um sich auf, auch über dem Meer', ['auf1']),
     T_('abws', 'Marine', 3, 'Abwehrschiff', 'Abwehrschiff bauen: schiesst Marschflugkörper, Raketen und Flugzeuge in der Nähe ab', ['mar2']),
     T_('marinf', 'Marine', 3, 'Marineinfanterie', 'Deine Boote landen mit 1.25-mal so vielen Truppen', ['mar2']),
+    // Paket 9: bought with gold (G.LANG.totalCost), no points, no university: the brakes on conquest are gone
+    Object.assign(T_('total', 'Heer', 5, 'Totaler Krieg', 'Für 300 Millionen Gold: erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit'), { gold: 300000000 }),
     T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ub2', 'rak1'])
   ];
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
@@ -7546,6 +7542,12 @@ body.placing #cv { cursor: crosshair; }
   Game.prototype.research = function (p, id, tile) {
     const why = this.techWhy(p, id);
     if (why) return why;
+    if (TECH[id].gold) {
+      if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
+      if (!this.opts.infiniteGold) p.gold -= TECH[id].gold;
+      this.techDone(p, id);
+      return '';
+    }
     for (const v of p.units) if (v.res && v.res.id === id) return 'Wird schon erforscht';
     let uni = tile >= 0 ? this.structNear(tile, 4) : null;
     if (uni && (uni.owner !== p || !uni.uni)) uni = null;
@@ -7579,7 +7581,7 @@ body.placing #cv { cursor: crosshair; }
     }
   };
   Game.prototype.langNationTech = function (p) {
-    for (const t of G.TECH) if (!this.techWhy(p, t.id) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+    for (const t of G.TECH) if (!this.techWhy(p, t.id) && (!t.gold || (p.gold >= t.gold * 1.5 && (p.gold -= t.gold, true))) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
   };
   // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
   // Order: research money, level 0 (off) to 4.
@@ -7587,8 +7589,8 @@ body.placing #cv { cursor: crosshair; }
   // The troop limit of the mode: occupied land and cities count little, cities more than land,
   // research adds a share.
   Game.prototype.langMax = function (p) {
-    const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare));
-    const lv = Math.max(0, p.cityLv - (p.occLv | 0));
+    const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare) * (1 - this.langLate()));
+    const lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
     const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + 50000) + lv * L.cityTroops;
     return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
   };
@@ -7600,7 +7602,7 @@ body.placing #cv { cursor: crosshair; }
     const was = tk[t];
     if (was) { if (prev) { const q = this.players[prev]; if (q.occ > 0) q.occ--; } tk[t] = 0; }
     // land still occupied comes back free (taken back); land of bots counts at once, as empty land
-    if (was || !p || !prev || this.phase !== 'play' || this.players[prev].type === PT.BOT) return;
+    if (was || !p || !prev || this.phase !== 'play' || this.players[prev].type === PT.BOT || this.has(p, 'total')) return;
     const s = this.ticks + 1;
     tk[t] = s; p.occ = (p.occ | 0) + 1;
     (p.occQ || (p.occQ = [])).push(t, s);
@@ -7623,13 +7625,14 @@ body.placing #cv { cursor: crosshair; }
         if (k >= Q.length) { Q.length = 0; k = 0; } else if (k > 4096) { Q.splice(0, k); k = 0; }
         p.occI = k;
       }
+      if (p.occ && this.has(p, 'total')) { if (Q) for (let k = p.occI | 0; k < Q.length; k += 2) if (tk[Q[k]] === Q[k + 1]) tk[Q[k]] = 0; if (Q) Q.length = 0; p.occI = 0; p.occ = 0; }
       let lv = 0;
       for (const u of p.units) if (u.taken !== undefined) {
-        if (now - 1 - u.taken >= L.occTicks || u.type !== UT.CITY) delete u.taken;
+        if (now - 1 - u.taken >= L.occTicks || this.has(p, 'total') || u.type !== UT.CITY) delete u.taken;
         else lv += u.level;
       }
       p.occLv = lv;
-      p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) : 0;
+      p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) * (1 - this.langLate()) : 0;
       let n = 0;
       if (p.tech) for (const id in p.tech) if (p.tech[id] === 1) n++;
       p.techN = n;
@@ -7910,7 +7913,13 @@ body.placing #cv { cursor: crosshair; }
   // takes G.LANG.digDrop of it again. Fresh land starts at 0.
   Game.prototype.digOf = function (c, p) {
     if (!c || c.dig0 === undefined) return 0;
-    return within((this.ticks - c.dig0) / (G.LANG.digTicks * (p && this.has(p, 'tief') ? 0.6 : 1)), 0, 1);
+    return within((this.ticks - c.dig0) / (G.LANG.digTicks * (p && this.has(p, 'tief') ? 0.6 : 1)), 0, 1) * (1 - G.LANG.lateDig * this.langLate());
+  };
+  // The late game (Paket 9): 0 until lateFrom ticks of play, then up to 1 over lateSpan. It takes
+  // the brakes off, so the end can be fought out: occupied land counts in full, no weariness, digging in weaker.
+  Game.prototype.langLate = function () {
+    const L = G.LANG;
+    return this.phase === 'play' ? within((this.ticks - this.playStart + this.langEarly - L.lateFrom) / L.lateSpan, 0, 1) : 0;
   };
   // How much more an attacker loses on fully dug-in ground of p: 1 + this.
   Game.prototype.digLossOf = function (p) { return G.LANG.digLoss + (this.has(p, 'heer1') ? 1 : 0) + (this.has(p, 'heer5') ? 1 : 0); };
@@ -14704,6 +14713,7 @@ void main() {
     if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(100 * pts / game.techCost(t.id)) + ' %', pct: Math.floor(100 * pts / game.techCost(t.id)) };
     if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
     if (why) return { cls: 'need', line: why };
+    if (t.gold) return { cls: h.gold >= t.gold ? 'can' : 'wait', line: fmt(t.gold) + ' Gold' + (h.gold >= t.gold ? '' : ' · zu wenig Gold') };
     return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : ' · keine Uni frei') };
   }
   function showTech() {
@@ -14728,7 +14738,7 @@ void main() {
     if (st) {
       const x = techState(h, st, run, free);
       s += '<div class="tdetail ' + x.cls + '"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' : '') + '</div>';
+        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : '') + '</div>';
     } else s += '<p class="hint">Tippe ein Kästchen an: was es tut und ob du es erforschen kannst.</p>';
     s += '<div class="tgrid"><span></span>' + [1, 2, 3, 4, 5].map(function (n) { return '<span class="tier">' + n + '</span>'; }).join('');
     const branches = [];

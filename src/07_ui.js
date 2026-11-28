@@ -1429,6 +1429,7 @@
     if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(100 * pts / game.techCost(t.id)) + ' %', pct: Math.floor(100 * pts / game.techCost(t.id)) };
     if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
     if (why) return { cls: 'need', line: why };
+    if (t.gold) return { cls: h.gold >= t.gold ? 'can' : 'wait', line: fmt(t.gold) + ' Gold' + (h.gold >= t.gold ? '' : ' · zu wenig Gold') };
     return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : ' · keine Uni frei') };
   }
   function showTech() {
@@ -1453,7 +1454,7 @@
     if (st) {
       const x = techState(h, st, run, free);
       s += '<div class="tdetail ' + x.cls + '"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' : '') + '</div>';
+        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : '') + '</div>';
     } else s += '<p class="hint">Tippe ein Kästchen an: was es tut und ob du es erforschen kannst.</p>';
     s += '<div class="tgrid"><span></span>' + [1, 2, 3, 4, 5].map(function (n) { return '<span class="tier">' + n + '</span>'; }).join('');
     const branches = [];

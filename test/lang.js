@@ -123,9 +123,14 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   check('Nach 5 Minuten eingegliedert', A.occ === 0 && A.weary === 0);
   const m1 = g.maxTroops(A); A.tech = { blitz: 1, auf1: 1 }; g.langOcc();
   check('Forschung erhöht das Limit', Math.abs(g.maxTroops(A) / m1 - 1.02) < 1e-9);
-  g.ticks = g.playStart + G.LANG.endTicks + 5; g.checkWin();
-  check('Nach 60 Minuten gewinnt das grösste Land', g.winner && g.winner.tiles === Math.max(A.tiles, B.tiles), g.winner && g.winner.name);
-  g.winner = null;
+  A.gold = 1e6; g.ticks = g.playStart + 27000;
+  check('Totaler Krieg: zu wenig Gold', g.research(A, 'total', -1) === 'Zu wenig Gold');
+  A.gold = 3.1e8;
+  check('Totaler Krieg: gekauft', g.research(A, 'total', -1) === '' && g.has(A, 'total') && A.gold === 1e7);
+  const bt2 = []; for (let t = 0; t < map.N && bt2.length < 20; t++) if (g.owner[t] === B.id) bt2.push(t);
+  for (const t of bt2) g.conquer(A, t);
+  check('Totaler Krieg: nichts besetzt', !A.occ, bt2.length + ' Felder erobert');
+  check('Spätes Spiel: keine Bremse mehr', g.langLate() === 1 && g.digOf({ dig0: 0 }) === 1 - G.LANG.lateDig);
   check('Forschungsgeld', g.exec(A.id, { k: 'fund', v: 9 }) === undefined || A.fund === 4, 'Stufe ' + A.fund);
 }
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
