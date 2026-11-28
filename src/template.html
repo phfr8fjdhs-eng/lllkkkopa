@@ -322,6 +322,8 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
   .ldSec { margin: 6px 0 2px; padding-top: 5px; }
 }
 #statGold.res { cursor: pointer; }
+#statTech { cursor: pointer; }
+#statTech b { color: #8fd3ff; }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
 .pkTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); flex: none; }
@@ -701,6 +703,7 @@ body.placing #cv { cursor: crosshair; }
         <div class="stats">
           <div class="stat"><span id="icTroops"></span><div><b id="sTroops">0</b><small id="sTroopsSub">Truppen</small></div></div>
           <div class="stat gold" id="statGold"><span id="icGold"></span><div><b id="sGold">0</b><small id="sGoldSub">Gold</small></div><span id="goldPop" aria-hidden="true"></span></div>
+          <div class="stat tech" id="statTech" hidden><div><b id="sTech">0</b><small id="sTechSub">Forschung</small></div></div>
         </div>
         <div class="popRow"><span>Armee</span><span id="popTxt"></span></div>
         <div id="popBar" title="Truppen daheim (blau) und im Angriff (orange), gemessen am Höchststand"><i id="popHome"></i><i id="popOut"></i></div><div id="popMark" hidden></div>

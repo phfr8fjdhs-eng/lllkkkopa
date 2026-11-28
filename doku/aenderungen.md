@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Forschungspunkte immer sichtbar (Langes Spiel)
+- Neben dem Gold steht die Forschung (`#statTech`, `showTechStat` in `src/07_ui.js`): Punkte der laufenden Forschung / Preis, Prozent, Punkte pro Sekunde (mit Forschungsgeld), «+N», wenn mehrere Unis forschen. Antippen öffnet das Forschungsfenster.
+- Im Baum und in der Stadtkarte stehen neben den Prozent die Punkte. Szene 150.
+
 ## 28.11.2026: Nationen setzen Verteidigungsposten weiter innen
 - Vorher stand der Posten direkt auf der Grenze zum Angreifer und fiel meist sofort. Jetzt steht er etwa zwei Radien weiter innen, Richtung Mitte des Landes (`AI.inland` in `src/05_ai.js`).
 - Gemessen (3 Karten, 60 Bots, 20 Nationen, 15 Minuten): in den ersten 30 Sekunden verloren vorher 83 %, nachher 57 %.

@@ -977,6 +977,7 @@
       $('popTxt').textContent = fmtT(h.troops) + (out >= 1 ? ' + ' + fmtT(out) : '') + ' / ' + (game.opts.infiniteTroops ? '∞' : fmtT(max));
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
       $('sGoldSub').textContent = '+' + fmt(game.goldRate(h) * 10) + '/s';
+      if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
       if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) renderLand(); }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
@@ -1319,7 +1320,7 @@
       }
       // «Langes Spiel»: shelters, an upgrade of the city
       if (game.lang && near.type === UT.CITY) {
-        if (near.uni) btns += '<div class="uprow"><small>Uni: ' + (near.res ? 'forscht an ' + esc(G.TECH_BY[near.res.id].name) + ' (' + Math.floor(100 * near.res.pts / game.techCost(near.res.id)) + ' %)' : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
+        if (near.uni) btns += '<div class="uprow"><small>Uni: ' + (near.res ? 'forscht an ' + esc(G.TECH_BY[near.res.id].name) + ' (' + Math.floor(near.res.pts) + ' / ' + game.techCost(near.res.id) + ' Punkte, ' + Math.floor(100 * near.res.pts / game.techCost(near.res.id)) + ' %)' : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
         else btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= G.LANG.uniLevel && (rich || h.gold >= G.LANG.uniCost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < G.LANG.uniLevel ? ' (ab Stufe ' + G.LANG.uniLevel + ')' : '') + '</span>' + coin(G.LANG.uniCost) + '</button></div>';
       }
       if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
@@ -1426,16 +1427,36 @@
     const done = game.has(h, t.id), gone = h.tech && h.tech[t.id] === -1, why = game.techWhy(h, t.id), pts = run[t.id];
     if (done) return { cls: 'done', line: 'Erforscht' };
     if (gone) return { cls: 'gone', line: 'Ausgeschlossen: die andere «oder»-Wahl ist erforscht' };
-    if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(100 * pts / game.techCost(t.id)) + ' %', pct: Math.floor(100 * pts / game.techCost(t.id)) };
+    if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + Math.floor(100 * pts / game.techCost(t.id)) + ' %)', pct: Math.floor(100 * pts / game.techCost(t.id)) };
     if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
     if (why) return { cls: 'need', line: why };
     if (t.gold) return { cls: h.gold >= t.gold ? 'can' : 'wait', line: fmt(t.gold) + ' Gold' + (h.gold >= t.gold ? '' : ' · zu wenig Gold') };
     return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : ' · keine Uni frei') };
   }
+  // Points per second of all universities that work, with research money (Paket 9).
+  function techRate(h) {
+    let rate = 0;
+    for (const u of h.units) if (u.uni) rate += game.uniRate(u) * 10 * (u.res && (h.fund | 0) && h.gold >= G.LANG.fundCost[h.fund] * 10 ? G.LANG.fundMul[h.fund] : 1);
+    return rate;
+  }
+  // The research beside the gold (28.11.2026): what runs, how far, points per second.
+  function showTechStat(h) {
+    const el = $('statTech');
+    if (!game.lang) { el.hidden = true; return; }
+    el.hidden = false;
+    const runs = h.units.filter(function (u) { return u.res; });
+    const rate = techRate(h), r1 = (Math.round(rate * 10) / 10).toLocaleString('de-CH');
+    if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
+    const a = runs[0].res, cost = game.techCost(a.id);
+    $('sTech').textContent = Math.floor(a.pts) + ' / ' + cost;
+    $('sTechSub').textContent = Math.floor(100 * a.pts / cost) + ' % · ' + r1 + ' Punkte/s' + (runs.length > 1 ? ' · +' + (runs.length - 1) : '');
+    el.title = runs.map(function (u) { return G.TECH_BY[u.res.id].name + ': ' + Math.floor(u.res.pts) + ' / ' + game.techCost(u.res.id) + ' Punkte'; }).join('\n');
+  }
   function showTech() {
     const h = game.human, T = game.ticks;
-    let unis = 0, free = 0, rate = 0;
-    for (const u of h.units) if (u.uni) { unis++; if (!u.res) free++; rate += game.uniRate(u) * 10 * (u.res && (h.fund | 0) && h.gold >= G.LANG.fundCost[h.fund] * 10 ? G.LANG.fundMul[h.fund] : 1); }
+    let unis = 0, free = 0;
+    const rate = techRate(h);
+    for (const u of h.units) if (u.uni) { unis++; if (!u.res) free++; }
     const run = {};
     for (const u of h.units) if (u.res) run[u.res.id] = u.res.pts;
     const nextTier = G.LANG.tierFrom.findIndex(function (f) { return f > T; });
@@ -2601,6 +2622,7 @@
     $('sheetBody').addEventListener('click', onBuild);
     $('modalCard').addEventListener('pointerdown', function () { techPress = true; });
     document.addEventListener('pointerup', function () { setTimeout(function () { techPress = false; }, 0); });
+    $('statTech').addEventListener('click', function () { if (game && game.lang) showTech(); });
     $('bTech').innerHTML = svg('flask', 20); $('bTech').addEventListener('click', function () { if (game && game.lang) showTech(); });
     $('evac').addEventListener('click', function (e) { const b = e.target.closest('[data-evac]'); if (b && !b.disabled) act({ k: 'evac', t: +b.dataset.evac, say: 'Stadt wird evakuiert' }); });
     // Closing the card of an air defence or factory with the cross keeps the rings of all of that
