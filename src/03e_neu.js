@@ -42,6 +42,15 @@
 
   G.NEUES = [
     {
+      n: 148, date: '28.11.2026', title: 'Einstellungen: Ton und Tasten',
+      text: 'Im Menü (und auf dem Startbildschirm) gibt es jetzt «Einstellungen»: Lautstärke für alles, Musik und Töne einzeln, und alle Tastenkürzel lassen sich auf eine andere Taste legen. Taste anklicken, neue Taste drücken; ist sie schon vergeben, tauschen die beiden. Alles bleibt gespeichert.',
+      map: { w: 240, h: 160, seed: 948, shapes: [circ(80, 80, 55), circ(170, 80, 50)] },
+      me: { x: 80, y: 80, r: 56, troops: 40000, gold: 500000 },
+      foes: [{ name: 'Varnholm', x: 170, y: 80, r: 50, troops: 30000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Menü oben rechts, dann «Einstellungen».' }]
+    },
+    {
       n: 147, date: '28.11.2026', title: 'Langes Spiel: Flugabwehr ohne Forschung', lang: true, research: true,
       text: 'Kleine Flugabwehr und Raketenabwehr baust du jetzt von Anfang an, ohne Forschung; die Forschung macht sie nur besser. Das Forschungsfenster zeigt den Fortschritt laufend, ohne Ruckeln.',
       map: { w: 300, h: 200, seed: 947, shapes: [circ(90, 100, 70), circ(230, 100, 60)] },

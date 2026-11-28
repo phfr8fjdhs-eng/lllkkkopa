@@ -2,7 +2,7 @@
   'use strict';
   // All sound is made in the browser: a slow generated soundtrack and short tones for actions.
   // Nothing is loaded from a file. The sound starts with the first tap, as browsers require.
-  const A = G.Audio = { ctx: null, on: { music: true, sfx: true }, ready: false };
+  const A = G.Audio = { ctx: null, on: { music: true, sfx: true }, vol: { all: 1, music: 1, sfx: 1 }, ready: false };
   let ctx = null, master = null, musicBus = null, sfxBus = null, echo = null, noiseBuf = null;
   let timer = 0, nextStep = 0, step = 0, seed = 12345;
   const lastAt = {};
@@ -43,8 +43,10 @@
   A.apply = function () {
     if (!ctx) return;
     const t = ctx.currentTime;
-    sfxBus.gain.setTargetAtTime(A.on.sfx ? 0.8 : 0, t, 0.05);
-    musicBus.gain.setTargetAtTime(A.on.music ? 0.5 : 0, t, 0.6);
+    // volumes from the settings window (0 to 1 each)
+    master.gain.setTargetAtTime(0.9 * A.vol.all, t, 0.05);
+    sfxBus.gain.setTargetAtTime(A.on.sfx ? 0.8 * A.vol.sfx : 0, t, 0.05);
+    musicBus.gain.setTargetAtTime(A.on.music ? 0.5 * A.vol.music : 0, t, 0.6);
     if (A.on.music && !timer) { nextStep = t + 0.15; timer = setInterval(schedule, 120); }
     else if (!A.on.music && timer) { clearInterval(timer); timer = 0; }
   };

@@ -381,8 +381,9 @@ body.showKeys [data-key]::after { content: attr(data-key); position: absolute; r
 .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; }
 
 /* dialogs */
-#modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 14px; background: rgba(5, 13, 23, 0.5); }
-.card { width: min(100%, 430px); max-height: 100%; overflow: auto; padding: 16px 16px 14px; }
+#modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); background: rgba(5, 13, 23, 0.5); }
+/* the modal scrolls to its very end, also on phones with a browser bar (28.11.2026) */
+.card { width: min(100%, 430px); max-height: 100%; max-height: calc(100dvh - 28px - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px 16px 48px; }
 .card h1 { margin: 0; font: 700 38px/1 var(--display); letter-spacing: .01em; }
 .card h1 small { margin-left: 6px; font: 600 13px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); vertical-align: middle; }
 .card h2 { margin: 0; font: 700 26px/1.1 var(--display); text-wrap: balance; }
@@ -426,6 +427,12 @@ kbd {
 .seg button:first-child { border-left: 0; }
 .seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.setv { display: grid; grid-template-columns: 64px 1fr 48px; align-items: center; gap: 8px; font-size: 14px; }
+.setv b { text-align: right; font-weight: 600; }
+.setk { align-items: center; }
+.keyb { min-width: 64px; min-height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; }
+.keyb.moved { border-color: var(--accent); }
+.keyb.wait { border-color: var(--accent); background: rgba(255,255,255,.14); }
 .check { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 14px; }
 .check.wide { margin-top: 12px; }
 #bSound[aria-pressed=false] { color: var(--muted); }
