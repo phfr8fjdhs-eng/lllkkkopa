@@ -2188,30 +2188,29 @@
     }
   };
 
-  // Pixel style: the engine and two wagons as pictures. On a horizontal run seen from the side
-  // (mirrored going left), on a vertical one from the front (going down) or from behind (going up).
-  // The cars are drawn from the top of the screen down.
+  // Pixel style: the engine and two wagons as pictures, seen from above at a slant like everything
+  // else, drawn for each of the four directions (never mirrored or turned; src/06e_pixfx.js, car).
+  // Anchored on the middle of the track; the cars are drawn from the top of the screen down.
   const TCARS = [{ x: 0, y: 0, a: 0, k: 0 }, { x: 0, y: 0, a: 0, k: 0 }, { x: 0, y: 0, a: 0, k: 0 }];
   View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n) {
     const zz = z * (g.S || 1), u0 = pixU(zz), dpr = this.dpr, far = zz <= 1.2, p = u.owner;
     railAt(geo, head, RP);
     const horiz = Math.abs(Math.cos(RP.a)) >= Math.abs(Math.sin(RP.a));
-    const len = horiz ? PD.loco().w * u0 * 0.95 : (PD.trainEnd('loco', true).h - 3) * u0;
+    const len = (horiz ? PD.car('loco', 'h').w : PD.car('loco', 'd').h) * u0 * 0.8;
     const gap = Math.max(1, len / z);
     for (let k = 0; k < 3; k++) {
       railAt(geo, within(head - dir * k * gap, 0, n - 1), RP);
       const c = TCARS[k];
       c.x = (RP.x + 0.5) * z + ox; c.y = (RP.y + 0.5) * z + oy; c.a = RP.a; c.k = k;
     }
-    const order = TCARS[0].y <= TCARS[2].y ? [0, 1, 2] : [2, 1, 0];
-    for (const i of order) {
-      const c = TCARS[i], cs = Math.cos(c.a), sn = Math.sin(c.a), wk = (u.id + c.k) % 3;
-      let pic, mirror = false;
-      if (Math.abs(cs) >= Math.abs(sn)) { pic = c.k ? PD.wagon(wk) : PD.loco(); mirror = cs < 0; }
-      else pic = c.k ? PD.trainEnd(wk, sn > 0) : PD.trainEnd('loco', sn > 0);
-      PD.blit(ctx, pic, p, c.x, c.y + 2 * u0, u0, dpr, mirror, far);
+    const order = TCARS[0].y <= TCARS[2].y ? ORDER_DOWN : ORDER_UP;
+    for (let i = 0; i < 3; i++) {
+      const c = TCARS[order[i]], cs = Math.cos(c.a), sn = Math.sin(c.a);
+      const d = Math.abs(cs) >= Math.abs(sn) ? (cs < 0 ? 'l' : 'h') : (sn > 0 ? 'd' : 'u');
+      PD.blit(ctx, PD.car(c.k ? (u.id + c.k) % 3 : 'loco', d), p, c.x, c.y, u0, dpr, false, far);
     }
   };
+  const ORDER_DOWN = [0, 1, 2], ORDER_UP = [2, 1, 0];
 
   // The two blast radii of a bomb, for the mark on the ground.
   const blast = function (R, ty) {

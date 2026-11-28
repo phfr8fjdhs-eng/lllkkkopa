@@ -154,9 +154,8 @@
     const kind = type === UT.BOMBER ? 'bomber' : type === UT.STEALTH ? 'stealth' : type === UT.FIGHTER ? 'fighter' : 'recon';
     return pix('plane' + kind + dir, () => F.plane(kind, dir));
   };
-  D.loco = function () { return pix('loco', F.loco); };
-  D.wagon = function (k) { return pix('wagon' + k, () => F.wagon(k)); };
-  D.trainEnd = function (k, front) { return pix('end' + k + (front ? 'f' : ''), () => F.trainEnd(k, front)); };
+  // a railway car ('loco', 0, 1, 2) running 'h' (right), 'l' (left), 'd' (down) or 'u' (up)
+  D.car = function (k, dir) { return pix('car' + k + dir, () => F.car(k, dir)); };
   D.boom = function (big, f) { return pix('boom' + (big ? 40 : 16) + '/' + f, () => F.explosion(big ? 40 : 16)[f]); };
   D.splash = function (f) { return pix('splash' + f, () => F.splash()[f]); };
   D.coin = function () { return pix('coin', () => F.gold('')); };

@@ -58,7 +58,7 @@
   <div class="row" id="state"></div>
 </section>
 <section id="s-train">
-  <h2>6. Züge und Schienen: waagrecht (Seitenansicht, nach links gespiegelt), senkrecht (von vorne nach unten, von hinten nach oben), Kurven und Kreuzung</h2>
+  <h2>6. Züge und Schienen: schräg von oben wie alles andere (Dach und die Wand zum Betrachter), Rundstrecke mit Kurven, rechts die Kacheln und die Wagen einzeln</h2>
   <div class="wide"><canvas id="train"></canvas></div>
 </section>
 <section id="s-plane">
@@ -598,8 +598,8 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   // ---------------------------------------------------------------- base plates
   function grass(s, t, px, py) {
     const h = hash(px, py, 7);
-    if (hash(px >> 1, py, 17) < 0.025) return K.dt0;            // bare earth
-    return h < 0.1 ? K.gr2 : h > 0.94 ? K.gr0 : K.gr1;
+    if (hash(px >> 1, py, 17) < 0.008) return K.dt0;            // bare earth, rare (before 2.5 %: read as noise)
+    return h < 0.12 ? K.gr2 : h > 0.97 ? K.gr0 : K.gr1;
   }
   function plate(iso, n, m, edgeOnly) {
     const mat = m === 'grass' ? { t: grass, l: wear(K.dt0, 0.08), r: wear(K.dt1, 0.08), lo: K.dt2, hi: K.gr0, k: 2 }
@@ -886,24 +886,56 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   }
   // A radar dish on its post, tilted up; frame 0–3 turns it about the post (0 open towards the
   // viewer, 1 and 3 half turned, 2 seen from behind). r: radius in pixels. (x, y, z): foot of the post.
+  // A real bowl, as on the radar ship of the sheet: in the player colour, a thick rim lit along
+  // its upper edge, the hollow inside dark at the top and lit at the bottom (light from the upper
+  // left falls into a hollow from the other side), the lip's thickness below, a feed horn held by
+  // two struts in front of it, a yoke under it. Seen from behind: the round back, lit on the upper
+  // left, with ribs and a hub. (28.11.2026; before a flat grey disc on a stick, which read as a
+  // lollipop or a street lamp.)
   function dish(iso, x, y, z, r, frame) {
     const [cx, cy] = iso.at(x, y, z), f = frame || 0;
-    const w = [1, 0.55, 0.85, 0.55][f], back = f === 2, sx = [0, 1, 0, -1][f];
-    iso.p.obj(1);
-    for (let i = 0; i < 3; i++) iso.p.put(cx, cy - i, i === 0 ? K.st4 : K.st3);    // post
-    const oy = cy - 2 - Math.round(r * 0.7);                                       // centre of the bowl
-    const rx = Math.max(1.2, r * w), ry = r * 0.72;
+    const w = [1, 0.5, 0.85, 0.5][f], back = f === 2, sx = [0, 1, 0, -1][f];
+    const p = iso.p;
+    p.obj(1);
+    const oy = cy - 2 - Math.round(r * 0.75);                                      // centre of the bowl
+    // the post, 2 pixels, and the yoke the bowl hangs in
+    for (let i = 0; i < cy - oy; i++) { p.put(cx, cy - i, K.st3); p.put(cx + 1, cy - i, K.st4); }
+    for (let i = -1; i <= 2; i++) p.put(cx + i, oy + Math.round(r * 0.45), i < 1 ? K.st2 : K.st4);
+    p.obj(1);
+    const rx = Math.max(1.6, r * w * 1.1), ry = back ? r * 0.72 : r * 0.5, ox = cx + sx + 0.5;   // open side tilted up to the sky: a flat oval
+    const lip = [];
     for (let py = -Math.ceil(ry); py <= Math.ceil(ry); py++) for (let px = -Math.ceil(rx); px <= Math.ceil(rx); px++) {
       const e = (px * px) / (rx * rx) + (py * py) / (ry * ry);
       if (e > 1.0) continue;
       let c;
-      if (back) c = e > 0.55 ? K.st3 : (px + py < 0 ? K.st2 : K.st3);
-      else if (e > 0.6) c = py < 0 ? K.st0 : K.st2;                                // rim: lit on top
-      else c = (px * sx >= 0 && py > -1) ? K.wh2 : K.wh1;                           // the bowl, its far side lighter
-      iso.p.put(cx + px + sx, oy + py, c);
+      if (back) {
+        const l = (-px / rx - py / ry);                                          // convex: lit on the upper left
+        c = e > 0.72 ? (py < 0 ? PC2 : PC3) : l > 0.5 ? PC1 : l > -0.3 ? PC2 : PC3;
+        if ((px === 0 || py === 0) && e < 0.72 && e > 0.08) c = PC4;             // ribs
+        if (e <= 0.08) c = K.st3;                                                 // hub
+      } else if (e > 0.55) {
+        c = py < 0 ? PC1 : (py > ry * 0.5 ? PC3 : PC2);                          // the rim
+        if (sx && px * sx < 0) c = PC3;                                           // the far edge when turned
+      } else {
+        const l = (px * 0.3 + py) / ry;                                           // hollow: lit low, dark high
+        c = l > 0.35 ? PC2 : l > -0.15 ? PC3 : PC4;
+      }
+      p.put(Math.floor(ox + px), Math.floor(oy + py), c);
+      if (py > 0 && e > 0.55) lip.push(Math.floor(ox + px), Math.floor(oy + py) + 1, Math.floor(ox + px), Math.floor(oy + py) + 2);
     }
-    if (!back) { iso.p.put(cx + sx * 2, oy - 1, K.st4); iso.p.put(cx + sx * 2 - (sx || 1), oy, K.st5); }   // feed horn
-    else for (let i = -1; i <= 1; i++) iso.p.put(cx + i, oy + Math.round(ry) - 1, K.st4);                   // struts behind
+    // the lip: the underside of the bowl below its front edge, 2 pixels, darkest at the bottom
+    for (let i = 0; i < lip.length; i += 2) if (!p.get(lip[i], lip[i + 1]) || p.idAt(lip[i], lip[i + 1]) !== p.cur) p.put(lip[i], lip[i + 1], i % 4 ? PC4 : PC3);
+    if (!back) {
+      // feed horn in front of the hollow, two struts from the lower rim
+      p.obj(1, false);
+      const hx = Math.floor(ox + sx * 1.5), hy = oy;
+      for (const side of [-1, 1]) {
+        const fx = Math.floor(ox + side * rx * 0.7), fy = Math.floor(oy + ry * 0.6);
+        const n = Math.max(Math.abs(fx - hx), Math.abs(fy - hy), 1);
+        for (let i = 1; i < n; i++) p.put(Math.round(fx + (hx - fx) * i / n), Math.round(fy + (hy - fy) * i / n), K.st1);
+      }
+      p.put(hx, hy, K.st5); p.put(hx, hy - 1, K.st2);
+    }
   }
   // A lattice mast: two legs, cross braces, h pixels high, from the world point (x, y, z).
   function lattice(iso, x, y, z, h, w) {
@@ -1068,22 +1100,32 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   }
 
   // ---------------------------------------------------------------- missile defence (SAM class 1)
-  // A tall rack, interceptors standing upright in it.
+  // A launcher: a block of upright canisters (round tubes, 3 pixels wide, a gap between) on a
+  // concrete base, the caps in the player colour, a dark steel frame round the block.
+  // (28.11.2026; before thin white sticks in a row between two lines, which read as a garden fence.)
   function rack(iso, x, y, z, k) {
-    concrete(iso, x - 0.5, y - 0.5, z, 3 + (k > 2 ? 2 : 0), 3, 1.5, { stripe: false });
-    for (let i = 0; i < k; i++) {
-      const [px, py] = iso.at(x + 0.6 + i * 1.1, y + 1.2, z + 1.5);
-      iso.stamp(px, py, ['b', 'a', 'm', 'm', 'n', 'm', 'm', 'n', 'm', 'm', 'q', 'q'].map((r) => r + r.replace(/[abmnq]/, (c) => ({ a: 'c', b: 'a', m: 'o', n: 'p', q: 'q' })[c])),
-        { a: PC1, b: PC2, c: PC3, m: MISSILE[0], o: MISSILE[1], n: MISSILE[1], p: MISSILE[2], q: K.st3 }, 1);
+    concrete(iso, x - 0.5, y - 0.5, z, 2 + k * 1.6, 3.2, 1.5, { stripe: false });
+    const TUBE = ['aabc', 'aabc', 'abbc', 'abbc', 'abbc', 'abbc', 'abbc', 'abbc', 'abcc', 'dddd'];
+    const cap = ['.ef.', 'efgg'];
+    for (let i = k - 1; i >= 0; i--) {                     // back to front along x: later ones in front
+      const [px, py] = iso.at(x + 0.5 + i * 1.6, y + 1.4, z + 1.5);
+      iso.stamp(px - 1, py, cap.concat(TUBE), { a: MISSILE[0], b: MISSILE[1], c: MISSILE[2], d: K.st4, e: PC1, f: PC2, g: PC3 }, 1);
     }
-    iso.line([x - 0.3, y + 2.4, z + 1.5], [x - 0.3, y + 2.4, z + 12], K.st3, 1, false);
-    iso.line([x + 0.8 + k * 1.1, y + 2.4, z + 1.5], [x + 0.8 + k * 1.1, y + 2.4, z + 12], K.st4, 1, false);
+    // the frame: two posts and a beam over the caps
+    const top = z + 1.5 + TUBE.length + 2;
+    iso.line([x - 0.2, y + 1.4, z + 1.5], [x - 0.2, y + 1.4, top], K.st4, 1, false);
+    iso.line([x + 0.8 + k * 1.6, y + 1.4, z + 1.5], [x + 0.8 + k * 1.6, y + 1.4, top], K.st5, 1, false);
+    iso.line([x - 0.2, y + 1.4, top], [x + 0.8 + k * 1.6, y + 1.4, top], K.st3, 1, false);
   }
-  // A flat radar panel, leaning back, its frame in player colour.
+  // The fire-control radar: a flat panel leaning back on a trailer, held by two struts from
+  // behind, its frame in the player colour. (Before the panel hung in the air over a thin sill.)
   function panel(iso, x, y, z, w, h) {
-    iso.box(x, y + 1, z, w, 1, 1.5, { l: K.st3, r: K.st4, t: K.st2, k: 1 });
+    truck(iso, x - 0.3, y + 0.2, z, w + 0.6);
+    const base = z + 2.8;
+    iso.line([x + 0.6, y + 0.3, base], [x + 0.6, y + 0.3, base + h * 0.7], K.st4, 1);
+    iso.line([x + w - 0.6, y + 0.3, base], [x + w - 0.6, y + 0.3, base + h * 0.7], K.st5, 1);
     iso.p.obj(1);
-    iso.face([x, y + 1.5, z + 1.5], [w, 0, 0], [0, -1.2, h], false, (u, v, px, py) => (u < 0.08 || u > 0.92 || v < 0.1 || v > 0.9 ? PC2 : ((px + py) % 2 ? C('#45576a') : C('#516980'))));
+    iso.face([x, y + 2, base], [w, 0, 0], [0, -1.4, h], false, (u, v, px, py) => (u < 0.08 || u > 0.92 || v < 0.08 || v > 0.92 ? (v > 0.5 ? PC1 : PC2) : (v > 0.66 ? ((px + py) % 2 ? C('#516980') : C('#607e93')) : (px + py) % 2 ? C('#45576a') : C('#516980'))));
   }
   function sam1(st) {
     const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
@@ -1106,12 +1148,15 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     if (st === 0) { concrete(iso, 1.5, 4.5, z, 3, 2.5, 4, {}); mast(5.5, 3, 14, 4); }
     else if (st === 1) { concrete(iso, 1.5, 5.5, z, 3.5, 3, 4, {}); mast(6.5, 3, 16, 6); }
     else if (st === 2) { iso.ball(3.5, 4, z + 5, 5, DOME, PC1, 1); mast(8.5, 3, 17, 6); concrete(iso, 3, 8.5, z, 4, 2.5, 4, {}); }
-    else if (st === 3) { iso.ball(4.5, 4.5, z + 6, 6, DOME, PC1, 1); mast(11, 2.5, 18, 6); mast(11.5, 10, 13, 4); concrete(iso, 2.5, 10.5, z, 5, 3, 4, {}); }
+    // D and E: masts on the left and right corners, never in front of the dome or the hall
+    // (before, a mast stood on the front edge and ran straight through the building)
+    else if (st === 3) { iso.ball(4.5, 4.5, z + 6, 6, DOME, PC1, 1); mast(11.5, 2.5, 18, 6); concrete(iso, 2.5, 10.5, z, 5, 3, 4, {}); }
     else {
+      iso.ball(3.5, 3, z + 4, 4, DOME, PC1, 1);
+      mast(16, 2.5, 20, 6);
       concrete(iso, 5.5, 5.5, z, 8, 8, 5, {});
       iso.ball(9.5, 9.5, z + 5 + 7, 8, DOME, PC1, 1, true, 5.5);
-      iso.ball(3.5, 3, z + 4, 4, DOME, PC1, 1);
-      mast(15, 2.5, 20, 6); mast(3, 15, 15, 5); mast(16, 15.5, 12, 4);
+      mast(2.5, 16, 15, 5);
     }
     iso.p.finish({ ground: g });
     return iso.p.trim();
@@ -1139,18 +1184,70 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     concrete(iso2, x, y, z, 1.6, 1.6, h, { stripe: false });
     iso2.box(x - 0.4, y - 0.4, z + h, 2.4, 2.4, 2.2, { l: (s, t) => (t > 0.5 && t < 1.8 ? K.gl2 : C('#a4acb1')), r: (s, t) => (t > 0.5 && t < 1.8 ? K.gl4 : C('#7f8a95')), t: PC2, hi: PC1, k: 1 });
   }
-  // A small parked jet seen from above (nose to the upper right).
-  const JET = ['.....a', '....ab', 'c.aab.', 'ccbbb.', '.bbd..', '.b.d..', 'b.....'];
-  function jet(iso, x, y, z) { const [px, py] = iso.at(x, y, z); iso.stamp(px, py, JET, { a: C('#a4acb1'), b: C('#7f8a95'), c: C('#5b626e'), d: PC2 }, 1); }
+  // A parked jet seen from above at the slant, nose to the upper right along the apron: drawn
+  // from a few flat parts (fuselage, swept wings, tailplanes), light grey with a darker lower right
+  // edge, dark canopy, the fin standing up in the player colour. About 13 × 9 pixels.
+  // (28.11.2026; before a 6 × 7 stamp that read as a grey smudge.)
+  const JETP = [
+    { c: C('#a4acb1'), poly: [[7, 0], [5, -0.9], [-6, -0.9], [-6, 0.9], [5, 0.9]] },
+    { c: C('#a4acb1'), poly: [[2, -0.8], [-3, -5], [-4.2, -5], [-3, -0.8]] },
+    { c: C('#a4acb1'), poly: [[2, 0.8], [-3, 5], [-4.2, 5], [-3, 0.8]] },
+    { c: C('#a4acb1'), poly: [[-4.5, -0.8], [-6.2, -2.6], [-7, -2.6], [-6.5, -0.8]] },
+    { c: C('#a4acb1'), poly: [[-4.5, 0.8], [-6.2, 2.6], [-7, 2.6], [-6.5, 0.8]] },
+    { c: K.gl3, poly: [[5, 0], [4, -0.6], [2.4, -0.6], [2.4, 0.6], [4, 0.6]] }
+  ];
+  function inPoly(x, y, P) {
+    let c = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const [xi, yi] = P[i], [xj, yj] = P[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  function jet(iso, x, y, z) {
+    const [cx, cy] = iso.at(x, y, z), p = iso.p;
+    const ang = Math.atan2(-1, 2), ca = Math.cos(ang), sa = Math.sin(ang);
+    p.obj(1);
+    const hit = (px, py) => {
+      const X0 = px + 0.5 - cx, Y0 = (py + 0.5 - cy) / 0.8;
+      const lx = X0 * ca + Y0 * sa, ly = -X0 * sa + Y0 * ca;
+      for (let i = JETP.length - 1; i >= 0; i--) if (inPoly(lx, ly, JETP[i].poly)) return i;
+      return -1;
+    };
+    for (let py = cy - 7; py <= cy + 7; py++) for (let px = cx - 9; px <= cx + 9; px++) {
+      const i = hit(px, py);
+      if (i < 0) continue;
+      let c = JETP[i].c;
+      if (i !== 5 && hit(px + 1, py + 1) < 0) c = C('#7f8a95');                   // the edge away from the light
+      p.put(px, py, c);
+    }
+    // the fin on the tail, 3 pixels up, in the player colour
+    p.obj(1);
+    const tx = Math.round(cx - 5.5 * ca), ty = Math.round(cy - 5.5 * sa * 0.8);
+    p.put(tx, ty - 1, PC2); p.put(tx, ty - 2, PC1); p.put(tx + 1, ty - 1, PC3); p.put(tx + 1, ty - 2, PC2);
+  }
+  // The apron: grey concrete between the hangars and the runway, with painted parking marks.
+  function apron(iso, x, y, z, a, b) {
+    iso.p.obj(1, false);
+    iso.face([x, y, z], [a, 0, 0], [0, b, 0], false, wear((u, v, px, py) => {
+      const s = u * a, t = v * b;
+      if (t > b - 0.5 && Math.floor(s * 2) % 2 === 0) return C('#a49e50');           // taxi line to the runway
+      return (Math.floor(s) % 5 === 0 && (px & 1)) ? K.as1 : K.as0;            // dark, so the light jets stand out
+    }, 0.05, 152));
+    return iso.p.cur;
+  }
   function airfield(st) {
     const n = SIZE[st], iso = canvas(n, 48), g = new Set([plate(iso, n, 'grass')]);
     const z = 2, len = st >= 3 ? n - 1 : n - 2;
     g.add(runway(iso, 0.5, n - 4, z, len, 3));
-    if (st === 0) hangar(iso, 2, 1.5, z, 3, 4, 3);
-    else if (st === 1) { hangar(iso, 2, 1.5, z, 3, 4, 3); ctower(iso, 7, 2, z, 6); }
-    else if (st === 2) { hangar(iso, 1.5, 1.5, z, 3, 4, 3); hangar(iso, 5.5, 1.5, z, 3, 4, 3); ctower(iso, 10.5, 2, z, 7); jet(iso, 4, 7.5, z); }
-    else if (st === 3) { hangar(iso, 1.5, 1.5, z, 3.5, 5, 3.5); hangar(iso, 6, 1.5, z, 3.5, 5, 3.5); ctower(iso, 13, 3, z, 8); jet(iso, 3.5, 9, z); jet(iso, 8, 9, z); }
-    else { for (let i = 0; i < 3; i++) hangar(iso, 1.5 + i * 5, 1.5, z, 4, 6, 4); ctower(iso, 18, 3, z, 9); jet(iso, 4, 11, z); jet(iso, 9, 11, z); jet(iso, 14, 11, z); }
+    // the apron reaches under the hangars, so they stand on it and cast their shadow there
+    // (before they stood on bare grass far from the runway, and the plate looked empty)
+    g.add(apron(iso, 1, 1, z, len - 0.5, n - 5.6));
+    if (st === 0) { hangar(iso, 2, 1.5, z, 3, 4, 3); jet(iso, 5.5, 6.2, z); }
+    else if (st === 1) { hangar(iso, 2, 1.5, z, 3, 4, 3); ctower(iso, 7, 2, z, 6); jet(iso, 4.5, 7.6, z); }
+    else if (st === 2) { hangar(iso, 1.5, 1.5, z, 3, 4, 3); hangar(iso, 5.5, 1.5, z, 3, 4, 3); ctower(iso, 10.5, 2, z, 7); jet(iso, 4, 8.6, z); jet(iso, 9, 8.6, z); }
+    else if (st === 3) { hangar(iso, 1.5, 1.5, z, 3.5, 5, 3.5); hangar(iso, 6, 1.5, z, 3.5, 5, 3.5); ctower(iso, 13, 3, z, 8); jet(iso, 3.5, 10.4, z); jet(iso, 8.5, 10.4, z); jet(iso, 13.5, 10.4, z); }
+    else { for (let i = 0; i < 3; i++) hangar(iso, 1.5 + i * 5, 1.5, z, 4, 6, 4); ctower(iso, 18, 3, z, 9); for (let i = 0; i < 4; i++) jet(iso, 3.5 + i * 5, 14, z); }
     iso.p.finish({ ground: g });
     return iso.p.trim();
   }
@@ -1238,22 +1335,32 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       if (r < 0.14) q.d[j] = X.darker(X.darker(v));
       else if (r < 0.19) q.d[j] = char;
     }
-    // smoke: puffs rising from the highest points
-    const SM = [X.pack(116, 124, 137, 200), X.pack(91, 98, 110, 170), X.pack(137, 141, 149, 130)];
+    // smoke: a column of puffs rising out of the roof, joined (each overlaps the one below),
+    // dark and dense at the bottom, lighter and thinner going up, drifting a little to the right;
+    // a few pixels of fire where it leaves the roof. (28.11.2026; before the puffs started above
+    // the roof with gaps between them and looked like grey ghosts floating over the building.)
+    const SM = [X.pack(61, 69, 82, 225), X.pack(91, 98, 110, 200), X.pack(116, 124, 137, 170), X.pack(137, 141, 149, 130)];
+    const FIRE = [C('#d1be6d'), C('#cc8738'), C('#9d303c')];
     const seeds = n > 1 ? [0.35, 0.68] : [0.5];
     for (const f of seeds) {
       const sx = Math.round(w * f);
-      let sy = h; for (let y = 0; y < h; y++) if (p.d[y * w + sx]) { sy = y; break; }
-      sy += 14;
+      let sy = h; for (let y = 0; y < h; y++) if (p.d[y * w + sx] && p.k[y * w + sx]) { sy = y; break; }
+      sy += 14 + 1;                                         // into the roof by a pixel
       q.obj(0, false);
-      for (let k = 0; k < 5; k++) {
-        const r = 1.5 + k * 0.6, cx = sx + Math.round(Math.sin(k * 1.3) * 1.5) + k, cy = sy - 2 - k * 3.2;
+      for (let k = 6; k >= 0; k--) {                        // top first, so the denser lower puffs lie over it
+        const r = 1.3 + k * 0.42, cx = sx + 0.5 + k * 0.55 + Math.sin(k * 1.7) * 0.6, cy = sy - k * 2.1;
+        const tone = Math.min(3, Math.floor(k / 2));
         for (let yy = Math.floor(cy - r); yy <= cy + r; yy++) for (let xx = Math.floor(cx - r); xx <= cx + r; xx++) {
           const dx = xx + 0.5 - cx, dy = yy + 0.5 - cy;
           if (dx * dx + dy * dy > r * r || yy < 0) continue;
-          if (!q.get(xx, yy) || (q.get(xx, yy) >>> 24) < 255) q.put(xx, yy, SM[dx + dy < -0.5 ? 2 : dx + dy > 1 ? 1 : 0]);
+          const cur = q.get(xx, yy);
+          if (cur && (cur >>> 24) === 255) continue;          // never over the building
+          q.put(xx, yy, SM[Math.max(0, Math.min(3, tone + (dx + dy < -0.8 ? 1 : 0)))]);
         }
       }
+      q.obj(0, false);
+      q.put(sx, sy, FIRE[1]); q.put(sx + 1, sy, FIRE[2]); q.put(sx, sy - 1, FIRE[0]);
+      if (n > 1) { q.put(sx - 1, sy, FIRE[1]); q.put(sx + 1, sy - 1, FIRE[1]); }
     }
     void plateBottom;
     return q.trim();
@@ -1341,7 +1448,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     return q;
   }
 
-  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JET, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();
 
 // Pixel style, part 2 (doku/stil.md): the defence ship, the sea mine, trains and rails, planes in
@@ -1415,104 +1522,171 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   }
 
   // ---------------------------------------------------------------- trains
-  // Horizontal track: seen from the side (and from above), the front to the right; drawn mirrored
-  // when the train runs left. Vertical track: the end of the car, from the front (running down)
-  // or from behind (running up).
-  // Body as a box along the screen: world U = (a, -a) is 4a pixels across, V = (b, b) 2b down.
-  const LOCO = [C('#934d39'), C('#732a12'), C('#59342f')], ROOF = [C('#cbd0d3'), C('#a4acb1'), C('#7f8a95')];
-  function bogies(iso, len, b, z) {
-    iso.p.obj(1);
-    for (let x = 1; x < len * 4 - 1; x++) {
-      const [px, py] = iso.at(0, 0, 0);
-      const wheel = (x % 6 === 1 || x % 6 === 2);
-      iso.p.put(px + x, py + 2 * b, wheel ? C('#20283a') : C('#2c303d'));
-      iso.p.put(px + x, py + 2 * b + 1, wheel ? C('#3d4552') : 0);
-    }
-  }
-  function sideBox(iso, len, b, h, z, m) {
-    iso.obox([0, 0], [len, -len], [b, b], z, h, m);
-  }
-  function loco() {
-    const p = new X.Pix(40, 30), iso = new X.Iso(p, 4, 18);
-    const L = 7, b = 2.5, h = 8;
-    bogies(iso, L, b, 0);
-    const side = (s, t, which, px, py) => {
-      const u = s / (L * Math.SQRT2);                       // 0 at the back, 1 at the front
-      if (t >= h - 1) return LOCO[0];
-      if (u > 0.82 && t > h - 4 && t < h - 1.5) return u > 0.95 ? K.gl1 : K.gl3;   // cab windows, front
-      if (u > 0.97 && t < 2.5 && t > 1.2) return C('#d1be6d');                         // lamp
-      if (t >= 2 && t < 3) return C('#c4a76a');                                      // a stripe
-      if (u > 0.3 && u < 0.7 && t > h - 3.5 && t < h - 1.5 && (px % 2)) return LOCO[2]; // grille
-      if (t < 1) return LOCO[2];
-      return hash(px, py, 201) < 0.05 ? X.darker(LOCO[1]) : LOCO[1];
-    };
-    sideBox(iso, L, b, h, 0.8, { l: side, r: side, k: 2, hi: ROOF[0],
-      t: (s, t, px) => (s > L * 1.414 * 0.25 && s < L * 1.414 * 0.6 && t > 1 && t < b * 1.414 - 1 ? (px % 2 ? C('#5b626e') : ROOF[2]) : ROOF[1]) });
-    const [hx, hy] = iso.at(L * 0.85, -L * 0.85 + b * 0.7, h + 0.8);
-    iso.stamp(hx, hy, ['a', 'b'], { a: C('#d1be6d'), b: K.st4 }, 1, false);       // horn light on the roof
-    p.finish();
-    const q = p.trim(); q.ax = Math.round(q.w / 2); q.ay = q.h - 1;
-    return q;
-  }
-  // Wagons: 0 container, 1 tank, 2 open with crates.
-  function wagon(kind) {
-    const p = new X.Pix(34, 24), iso = new X.Iso(p, 4, 12);
-    const L = 6, b = 2.5;
-    bogies(iso, L, b, 0);
-    sideBox(iso, L, b, 1.2, 0.8, { l: C('#3d4552'), r: C('#3d4552'), t: C('#5b626e'), k: 1 });   // flat car
-    const sl = L * Math.SQRT2, bl = b * Math.SQRT2;
-    if (kind === 0) {
-      const c = K.cnt[0], d = X.darker(c);
-      iso.obox([0.3, -0.3], [L - 0.6, -(L - 0.6)], [b - 0.2, b - 0.2], 2, 4.5, {
-        l: (s, t, w, px) => (px % 2 ? c : d), r: (s, t, w, px) => (px % 2 ? c : d), t: X.lighter(c), hi: X.lighter(X.lighter(c)), lo: X.darker(d), k: 1
-      });
-    } else if (kind === 1) {
-      const T = [C('#a4acb1'), C('#898d95'), C('#747c89'), C('#5b626e')];
-      iso.obox([0.2, -0.2], [L - 0.4, -(L - 0.4)], [b - 0.1, b - 0.1], 2, 4, {
-        l: (s, t) => (s < 0.8 || s > sl - 1.1 ? T[3] : t > 3 ? T[1] : t > 1.5 ? T[2] : T[3]), r: T[2], hi: T[0], k: 1,
-        t: (s, t) => (t < bl * 0.35 ? T[0] : T[1])
-      });
-      const [dx, dy] = iso.at(L / 2, -L / 2 + b / 2, 6);
-      iso.stamp(dx, dy, ['aa', 'bb'], { a: T[0], b: T[3] }, 1);                    // dome on top
-    } else {
-      const W = [C('#a27544'), C('#774f31'), C('#2e2118')];
-      iso.obox([0.2, -0.2], [L - 0.4, -(L - 0.4)], [b - 0.1, b - 0.1], 2, 3.5, {
-        l: (s, t, w, px) => (px % 4 === 0 ? W[1] : t > 2.5 ? W[0] : W[1]), r: W[1], hi: W[0], k: 2,
-        t: (s, t, px, py) => (s < 0.5 || s > sl - 0.5 || t < 0.4 || t > bl - 0.4 ? W[0] : W[2])
-      });
-      for (const f of [0.3, 0.62]) A.crate(iso, L * f, -L * f + 0.5, 2.6, f > 0.5 ? [K.cnt[3], C('#934e1a')] : null);
-    }
-    p.finish();
-    const q = p.trim(); q.ax = Math.round(q.w / 2); q.ay = q.h - 1;
-    return q;
-  }
-  // Vertical track: the end of a car, 14 × 16. front: true for the front of the loco.
-  function trainEnd(kind, front) {
-    const p = new X.Pix(20, 24), iso = new X.Iso(p, 3, 6);
-    const a = 3, b = 3.5;                                     // U along the track (down), V across
-    const isLoco = kind === 'loco';
-    const body = isLoco ? LOCO : kind === 1 ? [C('#898d95'), C('#747c89'), C('#5b626e')] : kind === 2 ? [C('#a27544'), C('#774f31'), C('#2e2118')] : [K.cnt[0], X.darker(K.cnt[0]), X.darker(X.darker(K.cnt[0]))];
-    const h = isLoco ? 8 : 6;
-    const end = (s, t, which, px, py) => {
-      const u = s / (b * Math.SQRT2);
-      if (which !== 'u+') return body[1];
-      if (isLoco && front) {
-        if (t > h - 4 && t < h - 1.5 && u > 0.12 && u < 0.88) return (u < 0.5 ? K.gl1 : K.gl3);   // windscreen
-        if (t > 1 && t < 2.2 && (u < 0.2 || u > 0.8)) return C('#d1be6d');                      // lamps
+  // Seen like everything else: from above at a slant. The track runs on the map's grid (only
+  // across or down the screen), so a car shows its roof, seen from above, and the one wall that
+  // faces the viewer below it: the long side on a track across the screen, the end on a track
+  // down the screen. Light from the top left. (28.11.2026; before: a flat side view on a track
+  // seen from above, and on a track down the screen only the ends of the cars, stacked like boxes.)
+  //   car(kind, dir): kind 'loco' or 0 (two containers), 1 (tank), 2 (open, with crates);
+  //   dir 'h' (front to the right), 'l' (front to the left), 'd' (running down,
+  //   the front end shows), 'u' (running up, the back end shows).
+  // Anchor (ax, ay): the middle of the car's footprint on the track centre line.
+  // The loco carries the owner's colour; wagons keep their load's colours.
+  const CAR = { loco: { L: 24, H: 5 }, 0: { L: 21, H: 5 }, 1: { L: 19, H: 4 }, 2: { L: 19, H: 3 } };
+  const CB = 7;                                              // width across the track
+  const ROOF = [C('#cbd0d3'), C('#a4acb1'), C('#7f8a95')];
+  const TK = [C('#a4acb1'), C('#898d95'), C('#747c89'), C('#5b626e')];
+  const WD = [C('#a27544'), C('#774f31'), C('#2e2118')];
+  const DARK = C('#20283a'), FRAME = C('#2c303d'), HUB = C('#5b626e');
+  const GLASS = [K.gl1, K.gl3], LAMP = C('#d1be6d'), CREAM = C('#c4a76a');
+  // roof(u, v): u along the car (0 back .. L-1 front), v across (0 the far side .. CB-1 the near
+  // side). side(u, t) the near long side, t from the top (0) down; end(v, t, front) an end, v
+  // from left to right as seen.
+  const ART = {
+    loco: {
+      roof(u, v, L) {
+        if ((u === 0 || u === L - 1) && (v === 0 || v === CB - 1)) return 0;     // rounded corners
+        if (u >= L - 7) {                                                          // cab roof in the owner's colour
+          if (u === L - 7) return PC3;
+          return v === 0 || u === L - 1 ? PC1 : v === CB - 1 ? PC3 : PC2;
+        }
+        if (v === 0) return K.st1;                                                 // hood: grey, lit edge
+        if (v === CB - 1) return K.st3;
+        for (const f of [5, 11]) {                                                 // two round fans
+          const du = u - f, dv = v - 3;
+          if (Math.abs(du) <= 1 && Math.abs(dv) <= 1) return du === 0 && dv === 0 ? K.st3 : Math.abs(du) + Math.abs(dv) === 2 ? K.st2 : K.st5;
+        }
+        if (u === 15 && v >= 2 && v <= 3) return v === 2 ? K.st5 : K.st4;          // exhaust
+        if (u === 0) return K.st3;
+        return hash(u, v, 301) < 0.06 ? K.st3 : K.st2;
+      },
+      side(u, t, L, H) {
+        if (t === 0) return u === 0 || u === L - 1 ? PC2 : PC1;
+        if (t === H - 1) return PC3;
+        if (u >= L - 6 && u <= L - 3 && t >= 1 && t <= 2) return u === L - 6 ? GLASS[1] : GLASS[0];   // cab window
+        if (u === L - 7 && t >= 1) return PC3;                                     // cab door line
+        if (u === L - 1 && t === H - 2) return LAMP;                               // headlamp
+        if (t === H - 2) return CREAM;                                             // stripe
+        if (u >= 3 && u <= 15 && t === 1 && u % 2) return PC3;                     // engine louvres
+        if (u === 0) return PC3;
+        return PC2;
+      },
+      end(v, t, front, H) {
+        if (t === 0) return PC1;
+        if (t === H - 1) return PC3;
+        if (front && t >= 1 && t <= 2 && v >= 1 && v <= CB - 2) return v < CB / 2 ? GLASS[0] : GLASS[1];   // windscreen
+        if (!front && t === 1 && v >= 2 && v <= CB - 3) return K.gl4;              // back window
+        if (t === H - 2) return v === 0 || v === CB - 1 ? (front ? LAMP : PC3) : CREAM;
+        return PC2;
       }
-      if (isLoco && !front && t > h - 3.5 && t < h - 1.5 && u > 0.35 && u < 0.65) return K.gl4; // rear window
-      if (t >= 2 && t < 3 && isLoco) return C('#c4a76a');
-      if (t < 1) return body[2];
-      return (px % 4 === 0 && !isLoco) ? body[2] : body[0];
-    };
-    iso.obox([0, 0], [a, a], [b, -b], 0.8, h, { l: end, r: end, t: isLoco ? ROOF[1] : body[0], hi: isLoco ? ROOF[0] : X.lighter(body[0]), k: isLoco || kind === 2 ? 2 : 1 });
-    iso.p.obj(1);
-    const [bx, by] = iso.at(a, a, 0);
-    for (let x = -6; x <= 6; x++) { iso.p.put(bx + Math.round(b * 2) + x, by + 1, (x + 6) % 4 < 2 ? C('#20283a') : C('#2c303d')); }
-    p.finish();
-    const q = p.trim(); q.ax = Math.round(q.w / 2); q.ay = q.h - 1;
-    return q;
+    },
+    0: {                                                     // flat car with two containers
+      box(u, L) { return u >= 1 && u <= 9 ? K.cnt[0] : u >= 11 && u <= L - 2 ? K.cnt[3] : 0; },
+      roof(u, v, L) {
+        const c = this.box(u, L);
+        if (!c) return v >= 1 && v <= CB - 2 ? FRAME : 0;                       // the deck between
+        if (v === 0) return X.lighter(c);
+        if (v === CB - 1) return X.darker(c);
+        return (u === 1 || u === 11 || u === 9 || u === L - 2) ? X.darker(c) : u % 3 === 0 ? X.lighter(c) : c;
+      },
+      side(u, t, L, H) {
+        if (t === H - 1) return u === 0 || u === L - 1 ? K.st4 : K.st3;           // deck of the flat car
+        const c = this.box(u, L);
+        if (!c) return t >= H - 2 ? K.st4 : 0;
+        if (t === 0) return X.lighter(c);
+        if (u === 1 || u === 11 || u === 9 || u === L - 2) return X.darker(c);      // corner posts
+        return u % 2 ? c : X.darker(c);                                            // ribs
+      },
+      end(v, t, front, H) {
+        if (t === H - 1) return K.st3;
+        const c = front ? K.cnt[3] : K.cnt[0];
+        if (t === 0) return X.lighter(c);
+        if (v === 0 || v === CB - 1) return X.darker(c);
+        return v === 2 || v === 4 ? X.darker(c) : c;                               // door bars
+      }
+    },
+    1: {                                                     // tank car
+      roof(u, v, L) {
+        if ((u === 0 || u === L - 1) && (v === 0 || v === CB - 1)) return 0;
+        const du = u - Math.floor(L / 2), dv = v - 3;                             // round dome with its hatch
+        if (Math.abs(du) <= 1 && Math.abs(dv) <= 1 && Math.abs(du) + Math.abs(dv) < 2) return du === 0 && dv === 0 ? TK[2] : du + dv < 0 ? K.st0 : TK[3];
+        if (Math.abs(du) + Math.abs(dv) === 2 && Math.abs(du) <= 1 && Math.abs(dv) <= 1) return TK[1];
+        if (u === 2 || u === L - 3) return v === 0 ? TK[1] : TK[2];               // bands
+        return [TK[1], TK[0], TK[0], TK[1], TK[1], TK[2], TK[3]][v];               // round from above
+      },
+      side(u, t, L, H) {
+        if (u === 0 || u === L - 1) return t === H - 1 ? K.st4 : TK[3];
+        if (t === H - 1) return K.st4;
+        if (u === 2 || u === L - 3) return TK[3];
+        return t === 0 ? TK[2] : TK[3];
+      },
+      end(v, t, front, H) {
+        if (t === H - 1) return v === 0 || v === CB - 1 ? 0 : K.st4;
+        if (t === 0 && (v === 0 || v === CB - 1)) return 0;
+        return v <= 1 ? TK[1] : v >= CB - 2 ? TK[3] : TK[2];
+      }
+    },
+    2: {                                                     // open wagon with crates
+      roof(u, v, L) {
+        if (u === 0 || u === L - 1 || v === 0 || v === CB - 1) return v === 0 || u === 0 ? WD[0] : WD[1];   // rim
+        for (const [a, b, c] of [[2, 6, K.cnt[3]], [8, 11, C('#934e1a')], [13, 16, K.cnt[1]]]) {
+          if (u >= a && u <= b && v >= 1 && v <= 4) return v === 4 ? X.darker(c) : v === 1 ? X.lighter(c) : c;
+        }
+        return v === 5 ? WD[2] : (u % 4 ? WD[2] : WD[1]);                         // floor, in shadow
+      },
+      side(u, t, L, H) {
+        if (u % 5 === 0 || u === L - 1) return WD[1];                             // stanchions
+        if (t === H - 1) return WD[1];
+        return t === 0 ? WD[0] : (hash(u, t, 302) < 0.15 ? WD[1] : WD[0]);
+      },
+      end(v, t, front, H) { return t === H - 1 || v === 0 || v === CB - 1 ? WD[1] : WD[0]; }
+    }
+  };
+  // A drop shadow, black at 35 %, one pixel to the lower right of the outlined picture.
+  const SHADOW = X.pack(0, 0, 0, 89);
+  function dropShadow(p) {
+    const add = [];
+    for (let y = p.h - 1; y > 0; y--) for (let x = p.w - 1; x > 0; x--) if (!p.get(x, y) && p.get(x - 1, y - 1)) add.push(x, y);
+    p.obj(0, false);
+    for (let i = 0; i < add.length; i += 2) p.put(add[i], add[i + 1], SHADOW);
   }
+  function car(kind, dir) {
+    const a = ART[kind], L = CAR[kind].L, H = CAR[kind].H, m = 3, k = kind === 2 ? 2 : 1;
+    let p;
+    if (dir === 'h' || dir === 'l') {
+      // 'l': the same car running left, drawn anew (not mirrored) so light and shadow stay put
+      const at = dir === 'l' ? (x) => m + L - 1 - x : (x) => m + x;
+      p = new X.Pix(L + 2 * m, CB + H + 2 + 2 * m);
+      p.obj(k);
+      for (let v = 0; v < CB; v++) for (let u = 0; u < L; u++) p.put(at(u), m + v, a.roof(u, v, L));
+      for (let t = 0; t < H; t++) for (let u = 0; u < L; u++) p.put(at(u), m + CB + t, a.side(u, t, L, H));
+      // under the body: the frame, two bogies with two wheels each, couplers at both ends
+      const y = m + CB + H;
+      for (let u = 1; u < L - 1; u++) p.put(m + u, y, FRAME);
+      for (const b of [3, L - 7]) for (const w of [0, 3]) { p.put(m + b + w, y, DARK); p.put(m + b + w + 1, y, DARK); p.put(m + b + w, y + 1, HUB); p.put(m + b + w + 1, y + 1, DARK); }
+      p.put(m - 1, y - 1, K.st4); p.put(m + L, y - 1, K.st4);
+      p.ax = m + Math.floor(L / 2); p.ay = m + H + Math.floor(CB / 2);
+    } else {
+      const front = dir === 'd';                              // running down: the front is at the bottom
+      p = new X.Pix(CB + 2 * m, L + H + 1 + 2 * m);
+      p.obj(k);
+      for (let y = 0; y < L; y++) for (let v = 0; v < CB; v++) {
+        const u = front ? y : L - 1 - y;                       // the roof, its far end at the top
+        p.put(m + v, m + y, a.roof(u, front ? v : CB - 1 - v, L));
+      }
+      for (let t = 0; t < H; t++) for (let v = 0; v < CB; v++) p.put(m + v, m + L + t, a.end(v, t, front, H));
+      const y = m + L + H;
+      for (let v = 1; v < CB - 1; v++) p.put(m + v, y, v === 1 || v === CB - 2 ? DARK : FRAME);
+      p.ax = m + Math.floor(CB / 2); p.ay = m + H + Math.floor(L / 2);
+    }
+    p.finish();
+    dropShadow(p);
+    return p.trim();
+  }
+  // the older names, kept for callers
+  function loco() { return car('loco', 'h'); }
+  function wagon(kind) { return car(kind, 'h'); }
+  function trainEnd(kind, front) { return car(kind, front === false ? 'u' : 'd'); }
   // Rail tiles, seen straight from above (the map's grid): ballast, sleepers every 3 pixels, two
   // rails. kind: 'h', 'v', 'x' (crossing), 'c0'–'c3' (curves: 0 left–down, 1 down–right,
   // 2 right–up, 3 up–left).
@@ -1539,10 +1713,14 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       const [ox, oy] = [[0, RT], [RT, RT], [RT, 0], [0, 0]][+kind[1]];
       for (let y = 0; y < RT; y++) for (let x = 0; x < RT; x++) {
         const dx = x + 0.5 - ox, dy = y + 0.5 - oy, r = Math.hypot(dx, dy), a = Math.atan2(Math.abs(dy), Math.abs(dx));
-        if (r < 2.6 || r > 9.4) continue;
-        let c = hash(x, y, 212) < 0.2 ? BAL[1] : BAL[0];
-        if (r > 3.4 && r < 8.6 && Math.round(a / (Math.PI / 2) * 5) % 1 === 0 && Math.abs(a / (Math.PI / 2) * 5 - Math.round(a / (Math.PI / 2) * 5)) < 0.18) c = SL;
-        if (Math.abs(r - 4.5) < 0.6 || Math.abs(r - 7.5) < 0.6) c = RL;
+        if (r < 3 || r > 9) continue;                          // the ballast, as wide as on the straight
+        const h = hash(x, y, 212);
+        let c = h < 0.2 ? BAL[1] : h > 0.9 ? BAL[2] : BAL[0];
+        // sleepers across the bend, 3 along the middle line (r 6) as on the straight
+        if (r > 3.5 && r < 8.5) for (const sk of [1.5, 4.7, 7.9]) if (Math.abs(r * a - r * sk / 6) < 0.6) c = SL;
+        // two rails, the outer one with the same light dashes as the straight
+        if (Math.abs(r - 4.5) < 0.55) c = RL;
+        if (Math.abs(r - 7.5) < 0.55) c = (x + y) % 2 ? RL : RH;
         p.put(x, y, c);
       }
     }
@@ -1564,7 +1742,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
         { c: [C('#3d4552'), C('#2c303d')], poly: [[5, -7], [5, -5], [0, -5], [0, -7]] }, { c: [C('#3d4552'), C('#2c303d')], poly: [[5, 5], [5, 7], [0, 7], [0, 5]] },
         { c: [C('#3d4552'), C('#2c303d')], poly: [[4, -13], [4, -11], [-1, -11], [-1, -13]] }, { c: [C('#3d4552'), C('#2c303d')], poly: [[4, 11], [4, 13], [-1, 13], [-1, 11]] },
         { c: [K.gl1, K.gl3], poly: [[17, 0], [14, -1.5], [12, -1.5], [12, 1.5], [14, 1.5]] }
-      ], fin: [[-15, 0], [-19, 0], 5, C('#747c89')], badge: [-1, -9]
+      ], fin: [[-15, 0], [-19, 0], 5, PC2], badge: [-1, -9]
     },
     stealth: {
       parts: [
@@ -1578,7 +1756,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
         { c: [C('#7393aa'), C('#607e93')], poly: [[6, 1.5], [-8, 10], [-10, 10], [-9, 1.5]] },
         { c: [C('#8cafc8'), C('#7393aa')], poly: [[12, 0], [8, -1.6], [-11, -1.6], [-11, 1.6], [8, 1.6]], spine: C('#a1bdd7') },
         { c: [K.gl3, K.gl4], poly: [[9, 0], [7, -1], [4, -1], [4, 1], [7, 1]] }
-      ], fin: [[-7, 0], [-11, 0], 4, C('#607e93')], badge: [-5, -5]
+      ], fin: [[-7, 0], [-11, 0], 4, PC2], badge: [-5, -5]
     },
     recon: {
       parts: [
@@ -1588,7 +1766,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
         { c: [C('#b1bdd0'), C('#a4acb1')], poly: [[-10, 1], [-11, 6], [-13, 6], [-13, 1]] },
         { c: [C('#cbd0d3'), C('#a4acb1')], poly: [[13, 0], [10, -1.4], [-13, -1], [-13, 1], [10, 1.4]], spine: C('#edeef4') },
         { c: [K.gl3, K.gl4], poly: [[11, 0], [9, -1], [7, -1], [7, 1], [9, 1]] }
-      ], fin: [[-10, 0], [-13, 0], 4, C('#a4acb1')], badge: [-1, -10]
+      ], fin: [[-10, 0], [-13, 0], 4, PC2], badge: [-1, -10]
     }
   };
   const SQ = 0.8;                                             // the slant: depth shows at 0.8
@@ -1604,29 +1782,40 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   function plane(kind, dir) {
     const P = PLANES[kind], ang = dir * Math.PI / 4, ca = Math.cos(ang), sa = Math.sin(ang);
     const S = 48, p = new X.Pix(S, S), sh = new X.Pix(S, S), c0 = S / 2;
-    // light: from the upper left of the screen; a part's lit half is the one towards it
+    // Shading: each part's top in its light colour, its edge away from the light (lower right of
+    // the screen) one pixel in the shade colour. (28.11.2026; before the whole picture was split
+    // along one screen diagonal, so in the slanted directions one wing came out light and the
+    // other dark and the plane read as a twisted X.)
+    const partAt = new Int8Array(S * S).fill(-1);
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
       const X0 = px + 0.5 - c0, Y0 = (py + 0.5 - c0) / SQ;
       const lx = X0 * ca + Y0 * sa, ly = -X0 * sa + Y0 * ca;   // back into the plane's own frame
-      for (let i = P.parts.length - 1; i >= 0; i--) {
-        const part = P.parts[i];
-        if (!inPoly(lx, ly, part.poly)) continue;
-        p.cur = i + 1; p.curK = 1;
-        const lit = (X0 + Y0 * SQ) < 0;
-        let c = lit ? part.c[0] : part.c[1];
-        if (part.spine && Math.abs(ly) < 0.6) c = part.spine;
-        if (P.badge && Math.hypot(lx - P.badge[0], ly - P.badge[1]) < 1.6) c = Math.hypot(lx - P.badge[0], ly - P.badge[1]) < 0.8 ? PC1 : PC2;
-        p.put(px, py, c);
-        sh.put(px, py, X.pack(0, 0, 0, 89));
-        break;
+      for (let i = P.parts.length - 1; i >= 0; i--) if (inPoly(lx, ly, P.parts[i].poly)) { partAt[py * S + px] = i; break; }
+    }
+    const at = (x, y) => (x < 0 || y < 0 || x >= S || y >= S ? -1 : partAt[y * S + x]);
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const i = at(px, py);
+      if (i < 0) continue;
+      const part = P.parts[i], X0 = px + 0.5 - c0, Y0 = (py + 0.5 - c0) / SQ;
+      const lx = X0 * ca + Y0 * sa, ly = -X0 * sa + Y0 * ca;
+      p.cur = i + 1; p.curK = 1;
+      const edge = at(px + 1, py + 1) < 0 || at(px + 1, py) < 0 && at(px, py + 1) < 0;
+      let c = edge ? part.c[1] : part.c[0];
+      if (part.spine && Math.abs(ly) < 0.6) c = part.spine;
+      // the roundel in the player colour, larger than before (a single pixel was lost)
+      if (P.badge) for (const sgn of [1, -1]) {
+        const d = Math.hypot(lx - P.badge[0], ly - sgn * P.badge[1]);
+        if (d < 2.3) c = d < 1.1 ? PC1 : d < 1.8 ? PC2 : PC3;
       }
+      p.put(px, py, c);
+      sh.put(px, py, X.pack(0, 0, 0, 89));
     }
     if (P.fin) {                                              // the fin stands up from the tail
       const [[x0, y0], [x1], hgt, col] = P.fin;
       p.obj(1);
       for (let x = x0; x >= x1; x -= 0.5) {
         const f = (x0 - x) / (x0 - x1), sx = c0 + x * ca, sy = c0 + x * sa * SQ;
-        for (let k = 0; k < hgt * f + 1; k++) p.put(Math.round(sx - 0.5), Math.round(sy - 0.5 - k), k > hgt * f - 0.5 ? X.lighter(col) : col);
+        for (let k = 0; k < hgt * f + 1; k++) p.put(Math.round(sx - 0.5), Math.round(sy - 0.5 - k), k > hgt * f - 0.5 ? (col === PC2 ? PC1 : X.lighter(col)) : col);
       }
       void y0;
     }
@@ -1758,7 +1947,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     return p;
   }
 
-  G.PixFx = { target, war4, mine, loco, wagon, trainEnd, rail, plane, PLANES, shell, explosion, splash, sink, gold };
+  G.PixFx = { target, war4, mine, car, CAR, loco, wagon, trainEnd, rail, plane, PLANES, shell, explosion, splash, sink, gold };
 })();
 
 </script>
@@ -1771,7 +1960,8 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   for (const [k] of KINDS) built[k] = (k === 'cloak' ? [0, 1] : [0, 1, 2, 3, 4]).map((s) => A[k](s, 0));
   const turning = { sam0: [0, 1, 2, 3].map((f) => A.sam0(4, f)), radar: [0, 1, 2, 3].map((f) => A.radar(4, f)) };
   const boat = A.boat(), mine = F.mine(), target = F.target();
-  const train = { loco: F.loco(), wagons: [0, 1, 2].map(F.wagon), front: F.trainEnd('loco', true), back: F.trainEnd('loco', false), ends: [0, 1, 2].map((k) => F.trainEnd(k)) };
+  const CARS = ['loco', 0, 1, 2], train = {};
+  for (const k of CARS) train[k] = { h: F.car(k, 'h'), l: F.car(k, 'l'), d: F.car(k, 'd'), u: F.car(k, 'u') };
   const rails = {}; for (const k of ['h', 'v', 'x', 'c0', 'c1', 'c2', 'c3']) rails[k] = F.rail(k);
   const planes = {}; for (const k of ['bomber', 'stealth', 'fighter', 'recon']) planes[k] = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => F.plane(k, d));
   const fx = { shell: F.shell(), small: F.explosion(16), big: F.explosion(40), splash: F.splash(), gold: F.gold('+25k') };
@@ -1866,24 +2056,55 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     const tf4 = Math.floor(T * 4) % 4, ta = turning.sam0[tf4], tb = turning.radar[tf4];
     cx = canvasFor('turn', ta.w + tb.w + 30, Math.max(ta.h, tb.h) + 10, z, LAND);
     blit(cx, ta, 10 * z, (5 + Math.max(ta.h, tb.h) - ta.h) * z, z, col); blit(cx, tb, (20 + ta.w) * z, (5 + Math.max(ta.h, tb.h) - tb.h) * z, z, col);
-    // 6. trains
-    const TW = 560, TH = 150;
+    // 6. trains: a loop of track (tiles of 12, curves in the corners), the train runs round it
+    //    clockwise; each car takes the picture for the stretch it is on, the nearer ones drawn last
+    const TW = 560, TH = 190, R = 12, tx0 = 1, ty0 = 1, tx1 = 26, ty1 = 13;
     cx = canvasFor('train', TW, TH, z, LAND);
-    for (let x = 0; x < TW; x += 12) blit(cx, rails.h, x * z, 30 * z, z);
-    for (let y = 0; y < TH; y += 12) blit(cx, rails.v, 420 * z, y * z, z);
-    blit(cx, rails.x, 420 * z, 30 * z, z);
-    let rx = 470;
-    for (const k of ['c0', 'c1', 'c2', 'c3']) { blit(cx, rails[k], rx * z, 100 * z, z); rx += 16; }
-    blit(cx, rails.c1, 470 * z, 120 * z, z); blit(cx, rails.h, 482 * z, 120 * z, z); blit(cx, rails.c0, 494 * z, 120 * z, z);
-    const tph = (T * 0.08) % 2, tdir = tph < 1 ? 1 : -1, tf = tph < 1 ? tph : 2 - tph;
-    const cars = [train.loco, ...train.wagons], len = cars.reduce((a, p) => a + p.w + 1, 0);
-    let tx = Math.round(10 + tf * (380 - len));
-    const order = tdir > 0 ? [...cars].reverse() : cars;      // loco at the front
-    for (const p of order) { blit(cx, p, tx * z, (36 - p.h + 4) * z, z, col, tdir < 0); tx += p.w + 1; }
-    const vph = (T * 0.1) % 2, vdir = vph < 1 ? 1 : -1, vf = vph < 1 ? vph : 2 - vph;
-    const vcars = vdir > 0 ? [...train.ends, train.front] : [train.back, ...train.ends];   // top to bottom; the loco leads
-    let vy = Math.round(5 + vf * (TH - 90));
-    for (const p of vcars) { blit(cx, p, (426 - p.w / 2 + 4) * z, vy * z, z, col); vy += p.h - 2; }
+    for (let i = tx0; i <= tx1; i++) for (let j = ty0; j <= ty1; j++) {
+      const top = j === ty0, bot = j === ty1, lef = i === tx0, rig = i === tx1;
+      if (!(top || bot || lef || rig)) continue;
+      const k = top && lef ? 'c1' : top && rig ? 'c0' : bot && rig ? 'c3' : bot && lef ? 'c2' : top || bot ? 'h' : 'v';
+      blit(cx, rails[k], i * R * z, j * R * z, z);
+    }
+    const X0 = tx0 * R + 6, X1 = tx1 * R + 6, Y0 = ty0 * R + 6, Y1 = ty1 * R + 6, cr = 6, sw = X1 - X0 - 2 * cr, sh = Y1 - Y0 - 2 * cr, arc = Math.PI * cr / 2;
+    const per = 2 * sw + 2 * sh + 4 * arc;
+    // a point on the centre line, s along it from the start of the top straight, and the way it runs
+    function onLoop(s) {
+      s = ((s % per) + per) % per;
+      const seg = [[sw, 'h'], [arc], [sh, 'd'], [arc], [sw, 'h'], [arc], [sh, 'u'], [arc]];
+      const corner = [[X1 - cr, Y0 + cr, -Math.PI / 2], [X1 - cr, Y1 - cr, 0], [X0 + cr, Y1 - cr, Math.PI / 2], [X0 + cr, Y0 + cr, Math.PI]];
+      for (let i = 0; i < 8; i++) {
+        const [len, d] = seg[i];
+        if (s > len) { s -= len; continue; }
+        if (i === 0) return { x: X0 + cr + s, y: Y0, dir: 'h', left: false };
+        if (i === 2) return { x: X1, y: Y0 + cr + s, dir: 'd' };
+        if (i === 4) return { x: X1 - cr - s, y: Y1, dir: 'h', left: true };
+        if (i === 6) return { x: X0, y: Y1 - cr - s, dir: 'u' };
+        const [ox, oy, a0] = corner[(i - 1) / 2], a = a0 + s / cr;
+        const tx = -Math.sin(a), ty = Math.cos(a);              // the way it runs, clockwise
+        return { x: ox + Math.cos(a) * cr, y: oy + Math.sin(a) * cr, dir: Math.abs(tx) >= Math.abs(ty) ? 'h' : ty > 0 ? 'd' : 'u', left: tx < 0 };
+      }
+      return { x: X0, y: Y0, dir: 'h', left: false };
+    }
+    const order = ['loco', 0, 1, 2, 0], gap = 2;
+    let back = (T * 26) % per;                                  // the front of the loco
+    const placed = [];
+    for (const k of order) {
+      const L = F.CAR[k].L, at = onLoop(back - L / 2);
+      placed.push([k, at]); back -= L + gap;
+    }
+    placed.sort((a, b) => a[1].y - b[1].y);
+    for (const [k, at] of placed) {
+      const p = train[k][at.dir === 'h' && at.left ? 'l' : at.dir];
+      blit(cx, p, Math.round(at.x - p.ax) * z, Math.round(at.y - p.ay) * z, z, col);
+    }
+    // on the right: the tiles (straight, crossing, 4 curves) and every car in its three pictures
+    let rx = 362;
+    for (const k of ['h', 'v', 'x', 'c0', 'c1', 'c2', 'c3']) { blit(cx, rails[k], rx * z, 30 * z, z); rx += 16; }
+    let cxp = 362, cyp = 52;
+    for (const k of CARS) { blit(cx, train[k].h, cxp * z, cyp * z, z, col); cyp += train[k].h.h + 2; }
+    cxp = 400; cyp = 52;
+    for (const k of CARS) for (const d of ['d', 'u']) { const p = train[k][d]; blit(cx, p, cxp * z, (cyp + 4) * z, z, col); cxp += p.w + 3; }
     // 7. planes
     const PW = 8 * 56 + 20, PH = 4 * 56 + 20;
     cx = canvasFor('plane', PW, PH, z, LAND);
