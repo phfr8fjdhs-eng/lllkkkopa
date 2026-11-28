@@ -123,7 +123,7 @@
   // one kind keep their shape, so the fields are compared by position, not looked up by name),
   // and in `x` the extras sent another way (border, front, post, lv). 27.11.2026: a Map per
   // object and a lookup per field was 3 of the 3.8 ms this took per tick on the Earth.
-  const UNSEEN = {}, SKIPPED = {};
+  const UNSEEN = {}, SKIPPED = {}, GONE = { $X: 1 };
   Out.prototype.memo = function (o) {
     let pv = this.prev.get(o);
     if (!pv) { pv = { ks: [], vs: [], x: new Map() }; this.prev.set(o, pv); }
@@ -142,14 +142,15 @@
       }
       const at = i++;
       if (!byName && vs[at] === SKIPPED) continue;
-      if (skip.has(k)) { if (byName) { ks.push(k); vs.push(SKIPPED); } continue; }
+      if (skip.has(k)) { if (byName) { byName.delete(k); ks.push(k); vs.push(SKIPPED); } continue; }
       const v = o[k];
-      if (typeof v === 'function') { if (byName) { ks.push(k); vs.push(UNSEEN); } continue; }
+      if (typeof v === 'function') { if (byName) { byName.delete(k); ks.push(k); vs.push(UNSEEN); } continue; }
       let key;
       if (v === null || typeof v !== 'object') key = v;
       else { const r = this.ref.get(v); key = r !== undefined ? r.s : '#' + hash(v, 0, 0, this); }
       if (byName) {
         const had = byName.has(k) ? byName.get(k) : UNSEEN;
+        byName.delete(k);
         ks.push(k); vs.push(key);
         if (had !== UNSEEN && had === key) continue;
       } else {
@@ -160,7 +161,13 @@
       if (e === NOPE) continue;
       (ch || (ch = {}))[k] = e;
     }
-    if (!byName && i < ks.length) { ks.length = i; vs.length = i; }
+    // a field that went (`delete u.taken`): sent as { $X: 1 }, so the mirror drops it too
+    // (28.11.2026: before, a taken city stayed grey on the screen for good)
+    if (!byName && i < ks.length) {
+      for (let j = i; j < ks.length; j++) if (vs[j] !== SKIPPED && vs[j] !== UNSEEN) (ch || (ch = {}))[ks[j]] = GONE;
+      ks.length = i; vs.length = i;
+    }
+    if (byName) for (const [k, had] of byName) if (had !== SKIPPED && had !== UNSEEN) (ch || (ch = {}))[k] = GONE;
     return ch;
   };
   // An id list: sent when it changed.
@@ -374,6 +381,7 @@
   In.prototype.patch = function (o, ch) {
     for (const k in ch) {
       const v = ch[k], cur = o[k];
+      if (v && v.$X) { delete o[k]; continue; }   // the field went in the worker
       if (v && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) && v.$r === undefined && !v.$M && !v.$S &&
         cur && typeof cur === 'object' && Object.getPrototypeOf(cur) === Object.prototype) this.patch(cur, v);
       else o[k] = this.dec(v);
