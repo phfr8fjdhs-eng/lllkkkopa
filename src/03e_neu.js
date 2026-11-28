@@ -42,6 +42,20 @@
 
   G.NEUES = [
     {
+      n: 148, date: '28.11.2026', title: 'Langes Spiel: U-Boote kapern zuerst Handelsschiffe', lang: true,
+      text: 'Das U-Boot kommt erst auf Stufe 2 der Marine (Stufe 1 sind jetzt die Werften: Kriegsschiffe 15 % billiger). Am Anfang kapert es nur Handelsschiffe und bringt sie in deinen Hafen. Mit «U-Boot-Sonar» (Stufe 3) greift es auch Kriegsschiffe an und findet feindliche U-Boote, danach kommen Raketen. Hier lässt dein U-Boot den Zerstörer in Ruhe und holt sich die Frachter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2]] },
+      foes: [{ name: 'Südküste', x: 70, y: 180, box: [0, 154, 150, 200], troops: 90000, build: [[UT.PORT, 115, 156, 3], [UT.CITY, 70, 180, 6]] },
+        { name: 'Ostküste', x: 230, y: 180, box: [150, 154, 300, 200], troops: 90000, build: [[UT.PORT, 185, 156, 3], [UT.CITY, 230, 180, 6]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        delete Q.me.tech.ubsonar; delete Q.me.tech.ub3; delete Q.me.tech.ub4;
+        Q.ship(Q.me, 150, 140, 2); Q.ship(Q.foe[0], 165, 135, 0);
+      }]],
+      tips: [{ text: 'Dein U-Boot: ohne U-Boot-Sonar nur gegen Handelsschiffe.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
       n: 147, date: '28.11.2026', title: 'Langes Spiel: Flugabwehr ohne Forschung', lang: true, research: true,
       text: 'Kleine Flugabwehr und Raketenabwehr baust du jetzt von Anfang an, ohne Forschung; die Forschung macht sie nur besser. Das Forschungsfenster zeigt den Fortschritt laufend, ohne Ruckeln.',
       map: { w: 300, h: 200, seed: 947, shapes: [circ(90, 100, 70), circ(230, 100, 60)] },

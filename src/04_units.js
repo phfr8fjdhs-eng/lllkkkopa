@@ -309,7 +309,7 @@
   Game.prototype.buildCheck = function (p, type, tile, cls, fresh, pick) {
     const res = { ok: false, why: '', cost: this.cost(p, type), tile: tile, port: null, silo: null, stored: false };
     if (type === UT.WARSHIP && cls) res.cost = Math.round(res.cost * G.SHIP_CLASS[cls].cost);
-    if (type === UT.WARSHIP && this.lang) res.cost = Math.round(res.cost * G.LANG.shipCost[cls || 0]);   // «Langes Spiel»: ships dearer
+    if (type === UT.WARSHIP && this.lang) res.cost = Math.round(res.cost * G.LANG.shipCost[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1));   // «Langes Spiel»: ships dearer; research Werften
     if (type === UT.SILO && cls && this.lang) res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.fieldCost;
     if (type === UT.SAM && cls && this.lang) res.cost = cls === 2 ? (p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarCost) : Math.round(res.cost * G.LANG.abmCost);
     const map = this.map, W = this.W;
@@ -916,13 +916,15 @@
         if (v.safeUntil > T || v.docked) continue;   // just changed hands, or under repair at the quay
         if (!this.hostile(v.owner, p)) continue;   // «Langes Spiel»: only at war (src/04c_lang.js)
         if (ty === UT.WARSHIP && v.cls === 2 && !this.subSeen(v, p)) continue;   // «Langes Spiel»: a submarine nobody has found
+        if (C.sub && ty !== UT.TRADE && !this.has(p, 'ubsonar')) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
+        if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
           if (!C.capture && !C.sub) continue;             // a battleship takes no merchants (a submarine sinks them)
           // only worth chasing with a port of one's own on this water to bring it into
           if (v.captured || !v.path || this.friendly(v.dstPort.owner, p) || map.wcomp[v.tile] !== map.wcomp[u.tile]) continue;
-          if (!C.sub && home === undefined) home = this.portNear(p, u.tile);
-          if (!C.sub && !home) continue;
+          if (home === undefined) home = this.portNear(p, u.tile);   // a submarine takes them too, into its own port
+          if (!home) continue;
           if ((v.x - pcx) * (v.x - pcx) + (v.y - pcy) * (v.y - pcy) > p2) continue;
         }
         const dx = v.x - u.x, dy = v.y - u.y, d2 = dx * dx + dy * dy;
@@ -936,8 +938,8 @@
     }
     let tg = u.target;
     if (tg && (!tg.active || tg.owner === p || tg.docked || (tg.type === UT.TRADE && tg.captured))) tg = u.target = null;
-    const hunt = !dock && !!tg && tg.type === UT.TRADE && !C.sub;
-    if (tg && (tg.type !== UT.TRADE || C.sub) && T >= u.shotAt) {
+    const hunt = !dock && !!tg && tg.type === UT.TRADE;   // a submarine takes merchants as a destroyer does
+    if (tg && tg.type !== UT.TRADE && T >= u.shotAt) {
       u.shotAt = T + C.rate;
       if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
@@ -952,7 +954,7 @@
       if (dx * dx + dy * dy <= 49) {
         // a large ship has to be hit a few times first (one hit a second alongside)
         if ((tg.hits || 1) > 1) { if ((T + u.id) % 10 === 0) { tg.hits--; this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true }); } }
-        else { this.captureTrade(u, tg); tg = u.target = null; u.hunt = null; }
+        else { this.captureTrade(u, tg); if (C.sub) u.shown = T + G.LANG.subShow; tg = u.target = null; u.hunt = null; }   // a submarine that takes a ship is seen
       }
       else if (!u.wait && this.nearQ.length < 12 && (u.hunt !== tg || (T + u.id) % 10 === 0)) {
         // Cut it off instead of trailing behind: aim for the first tile of the merchant's own

@@ -664,16 +664,19 @@
     T_('bs2', 'Marine', 2, 'Panzerung', 'Schlachtschiffe halten 1.3-mal so viel aus'),
     T_('bs3', 'Marine', 3, 'Weitreichende Geschütze', 'Schlachtschiffe schiessen 1.3-mal so weit', ['bs2']),
     T_('bs4', 'Marine', 4, 'Schwere Granaten', 'Schlachtschiffe treffen 1.3-mal so hart', ['bs3']),
-    T_('ub1', 'Marine', 1, 'U-Boot', 'U-Boote bauen: unsichtbar, bis sie feuern oder ein Sonar sie findet'),
+    // the submarine (28.11.2026): first it only takes merchants, the sonar makes it a hunter of warships, then missiles
+    T_('werft', 'Marine', 1, 'Werften', 'Kriegsschiffe kosten 15 % weniger'),
+    T_('ub1', 'Marine', 2, 'U-Boot', 'U-Boote bauen: unsichtbar, kapern Handelsschiffe (brauchen einen eigenen Hafen am selben Gewässer)'),
+    T_('ubsonar', 'Marine', 3, 'U-Boot-Sonar', 'U-Boote greifen auch Kriegsschiffe an und finden feindliche U-Boote in ihrer Nähe', ['ub1']),
     T_('mine', 'Marine', 2, 'Seeminen', 'Seeminen legen: unsichtbar, versenken Boote und Handelsschiffe, beschädigen Kriegsschiffe', ['ub1']),
     T_('ub2', 'Marine', 3, 'Leise U-Boote', 'Sonar findet deine U-Boote erst auf 60 % der Entfernung', ['ub1']),
-    T_('ub4', 'Marine', 4, 'Stärkere Torpedos', 'U-Boote treffen 1.5-mal so hart', ['ub2']),
+    T_('ub4', 'Marine', 4, 'Stärkere Torpedos', 'U-Boote treffen 1.5-mal so hart', ['ubsonar']),
     T_('traeger', 'Marine', 4, 'Flugzeugträger', 'Flugzeugträger: ein Flugplatz auf See', ['luft1', 'mar2']),
     T_('geleit', 'Marine', 5, 'Geleitschutz', 'Zu jedem Flugzeugträger fährt ein Zerstörer mit', ['traeger']),
     T_('rads', 'Marine', 2, 'Radarschiff', 'Radarschiff bauen: hebt den Nebel um sich auf, auch über dem Meer', ['auf1']),
     T_('abws', 'Marine', 3, 'Abwehrschiff', 'Abwehrschiff bauen: schiesst Marschflugkörper, Raketen und Flugzeuge in der Nähe ab', ['mar2']),
     T_('marinf', 'Marine', 3, 'Marineinfanterie', 'Deine Boote landen mit 1.25-mal so vielen Truppen', ['mar2']),
-    T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ub2', 'rak1'])
+    T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ubsonar', 'rak1'])
   ];
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
   const TECH = G.TECH_BY = {};
@@ -957,9 +960,10 @@
   // Has player p a sonar destroyer within r of (x, y)? (Over p's own units, not seaNear: this is
   // asked from inside loops over seaNear's shared list.)
   Game.prototype.sonarNear = function (p, x, y, r) {
-    if (!p || !this.has(p, 'sonar')) return false;
-    const r2 = r * r;
-    for (const w of p.units) if (w.type === UT.WARSHIP && !w.cls && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r2) return true;
+    if (!p) return false;
+    const r2 = r * r, dd = this.has(p, 'sonar'), subs = this.has(p, 'ubsonar');   // with U-Boot-Sonar own submarines listen too
+    if (!dd && !subs) return false;
+    for (const w of p.units) if (w.type === UT.WARSHIP && ((dd && !w.cls) || (subs && w.cls === 2)) && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r2) return true;
     return false;
   };
   Game.prototype.subSeen = function (v, p) {

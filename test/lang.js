@@ -59,11 +59,12 @@ check('kleine Flugabwehr gegen die neuen Waffen', b.samCan({ cls: 0 }, G.UT.SRBM
   sub.shown = b.ticks + 10;
   check('wer feuert, zeigt sich', b.subSeen(sub, { id: 79, tech: {}, units: [] }));
   check('Flugzeugträger doppelt so stark', b.shipFull({ cls: 3, owner: me }) === G.SHIP_CLASS[3].hp * G.LANG.shipHp * 2);
-  { const rich = b.players[1], g0 = rich.gold; rich.gold = 1e12;
+  { const rich = b.players[1], g0 = rich.gold, w0 = rich.tech.werft; rich.gold = 1e12; delete rich.tech.werft;   // without Werften
     const pr = (cls) => b.buildCheck(rich, G.UT.WARSHIP, 0, cls).cost, base = a.buildCheck(a.players[1], G.UT.WARSHIP, 0, 0).cost;
     check('Schiffe teurer: U-Boot und Träger doppelt, Zerstörer 1.3', pr(2) === Math.round(Math.round(base * 2) * 2) && pr(3) === Math.round(Math.round(base * 5) * 2) && pr(0) === Math.round(base * 1.3), G.fmt(pr(0)) + ' / ' + G.fmt(pr(2)) + ' / ' + G.fmt(pr(3)));
-    rich.gold = g0; }
+    rich.gold = g0; rich.tech.werft = w0; }
   check('Kriegsschiffe schwerer', b.shipFull({ cls: 1, owner: me }) === G.SHIP_CLASS[1].hp * G.LANG.shipHp);
+  check('U-Boot: Sonar der U-Boote nur mit U-Boot-Sonar', !b.sonarNear({ tech: { ub1: 1 }, units: [{ type: UT.WARSHIP, cls: 2, x: 100, y: 100 }] }, 101, 100, 10) && b.sonarNear({ tech: { ubsonar: 1 }, units: [{ type: UT.WARSHIP, cls: 2, x: 100, y: 100 }] }, 101, 100, 10));
   check('U-Boot feuert erst mit Forschung', !b.subCan({ tech: {} }, UT.CRUISE) && b.subCan({ tech: { ub3: 1 } }, UT.CRUISE) && !b.subCan({ tech: { ub3: 1 } }, UT.ATOM) && b.subCan({ tech: { ub3: 1, hydro: 1 } }, UT.HYDRO));
   check('Seemine nur mit Hafen in der Nähe', b.mineWhy(pb, 0, {}) !== '', b.mineWhy(pb, 0, {}));
 }
