@@ -162,7 +162,7 @@
     // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
     // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
     // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
-    occTicks: 3000, occShare: 0.1, weary: 2, wearyMax: 0.6, tileExp: 0.5, tileK: 2500, cityTroops: 300000,
+    occTicks: 1800, occShare: 0.5, weary: 1, wearyMax: 0.4, winShare: 0.6, endTicks: 36000, tileExp: 0.55, tileK: 1585, cityTroops: 300000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80
   };
@@ -478,7 +478,8 @@
     return Math.min(p.troops + add, max) - p.troops;
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) + (this.res ? p.resRate | 0 : 0); };
+  // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
@@ -1626,7 +1627,13 @@
       const p = ps[i];
       if (!p.alive) continue;
       alive++; last = p;
-      if (p.tiles / den >= WIN_SHARE) { this.winner = p; break; }
+      if (p.tiles / den >= (this.lang ? G.LANG.winShare : WIN_SHARE)) { this.winner = p; break; }
+    }
+    // «Langes Spiel» (Paket 9): after endTicks of play the largest realm (no bot) wins
+    if (!this.winner && this.lang && !this.lv && this.phase === 'play') {
+      const t = this.ticks - this.playStart, L = G.LANG;
+      if (t >= L.endTicks - 6000 && !this.endSaid && this.human) this.endSaid = 1, this.say('Noch 10 Minuten: dann gewinnt das grösste Land', 'warn');
+      if (t >= L.endTicks) { let best = null; for (let i = 1; i < ps.length; i++) { const p = ps[i]; if (p.alive && p.type !== PT.BOT && (!best || p.tiles > best.tiles)) best = p; } this.winner = best; }
     }
     if (!this.winner && alive === 1 && ps.length > 2) this.winner = last;
     if (this.winner) this.emit({ k: 'win', id: this.winner.id });

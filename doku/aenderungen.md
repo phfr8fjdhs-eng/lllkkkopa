@@ -8,6 +8,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - Besetztes Land und eroberte Städte zählen 5 Minuten kaum oder gar nicht ins Truppen-Limit. Die Stadt ist ausgegraut, mit einem Kreis, der sich füllt.
 - Kriegsmüdigkeit, ein Limit mit mehr Gewicht auf Städten, + 1 % Limit pro Forschung (höchstens 25 %).
 - Forschungsgeld im Forschungsfenster: Gold macht die Unis bis 3-mal so schnell.
+- 2. Fassung: Die Bremsen sind gelockert, es gibt mehr Gold (× 1.5, dazu Gold pro Stadtstufe), Sieg ab 60 % der Welt, und nach 60 Minuten gewinnt das grösste Land.
 - Ganz beschrieben in `doku/langes-spiel.md` (Paket 9). Szene 149.
 
 ## 28.11.2026: Einstellungen mit Ton und Tasten

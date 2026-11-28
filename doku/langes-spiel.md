@@ -2,7 +2,7 @@
 Ein eigener Modus neben «Klassisch» und «Arsenal», auf dem Startbildschirm unter «Spielmodus». Er ist nicht mit «Arsenal» kombinierbar. Option `opts.lang`, im Spiel `game.lang`. Das klassische Spiel bleibt unverändert: Jede Regel des Modus steht im Code hinter `this.lang`, die Zahlen in `G.LANG` (`src/03_game.js`). Code der eigenen Regeln: `src/04c_lang.js`. Test: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Eingraben `node test/kampf.js lang`.
 
 ## Ziel
-Ruhiger, mehr Zeit zum Planen, taktischer. Runden von etwa **70 Minuten** (festgelegt am 26.11.2026). Bündnisse, Infrastruktur im eigenen Land und Abschreckung mit Atomwaffen sollen wichtig werden, und Heer, Marine und Luftwaffe sollen gleich gut möglich sein. Das späte Spiel soll nicht aus Stapeln bestehen (Flugabwehr, Truppen), und wer einmal nicht aufpasst, soll nicht sofort verloren haben.
+Ruhiger, mehr Zeit zum Planen, taktischer. Runden von höchstens **60 Minuten** (28.11.2026, vorher etwa 70). Bündnisse, Infrastruktur im eigenen Land und Abschreckung mit Atomwaffen sollen wichtig werden, und Heer, Marine und Luftwaffe sollen gleich gut möglich sein. Das späte Spiel soll nicht aus Stapeln bestehen (Flugabwehr, Truppen), und wer einmal nicht aufpasst, soll nicht sofort verloren haben.
 
 Die Regel aus `doku/vision.md` (Runden höchstens etwa 40 bis 45 Minuten) gilt für das klassische Spiel; dieser Modus ist bewusst länger.
 
@@ -27,6 +27,7 @@ Nach jedem Paket werden ein paar Runden gespielt und die Zahlen abgestimmt. Alle
 ## Paket 9: Masse allein gewinnt nicht (28.11.2026)
 Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes Land und Städte zählten sofort voll ins Truppen-Limit, und so wuchs der Grösste immer schneller. Die anderen Funktionen lohnten sich nicht. Code: `src/04c_lang.js` (Abschnitt «Paket 9»), Zahlen in `G.LANG`.
 
+- **Abgestimmt am 28.11.2026 (2. Fassung)**, weil die erste zu stark bremste: besetzt 3 statt 5 Minuten, zählt zu 50 % statt 10 %, Kriegsmüdigkeit halb so stark (höchstens 40 %), Limit Felder^0.55 · 1585. **Mehr Gold:** Grundgold × 1.5, dazu 3 Gold pro Tick und Stadtstufe (`gold`, `cityGold`, `goldRate`). **Höchstens 60 Minuten:** Sieg schon ab 60 % der Welt (`winShare`, klassisch 80 %). Nach 60 Minuten Spielzeit gewinnt das grösste Land, kein Bot (`endTicks` 36000), und 10 Minuten vorher kommt eine Warnung. Gilt nicht im Feldzug. Die Zahlen unten sind die erste Fassung.
 - **Besetztes Land** (`langTake`, `langOcc`, `game.taken`): Land, das man einem Menschen oder einer Nation abnimmt, ist 5 Minuten besetzt (`occTicks` 3000) und zählt nur zu 10 % ins Limit (`occShare`). Land ohne Besitzer und Land von Bots zählt sofort voll. Nimmt der alte Besitzer noch besetztes Land zurück, zählt es für ihn sofort.
 - **Eroberte Stadt:** zählt 5 Minuten gar nicht ins Limit (`u.taken`, `p.occLv`). Auf der Karte ist sie ausgegraut, ein weisser Kreis füllt sich (`occRing` in `src/06_view.js`).
 - **Kriegsmüdigkeit** (`p.weary`): Wachstum × (1 − 2 · besetzte Felder / alle Felder), höchstens 60 % weniger (`weary`, `wearyMax`).

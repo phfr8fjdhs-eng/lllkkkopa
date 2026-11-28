@@ -115,7 +115,7 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   check('Besetzt: 200 Felder gezählt', A.occ === bt.length && !B.occ, 'occ ' + A.occ);
   g.langOcc();
   const occN = A.occ, maxO = g.maxTroops(A); A.occ = 0; const maxF = g.maxTroops(A); A.occ = occN;
-  check('Besetzt: zählt kaum ins Limit', maxO - max0 < 0.15 * (maxF - max0), G.fmt(max0) + ' -> besetzt ' + G.fmt(maxO) + ', eingegliedert ' + G.fmt(maxF));
+  check('Besetzt: zählt nur zur Hälfte ins Limit', maxO - max0 < (G.LANG.occShare + 0.1) * (maxF - max0), G.fmt(max0) + ' -> besetzt ' + G.fmt(maxO) + ', eingegliedert ' + G.fmt(maxF));
   check('Kriegsmüdigkeit', A.weary > 0 && A.weary <= L.wearyMax, A.weary.toFixed(3));
   g.conquer(B, bt[0]);
   check('Zurückerobert: nicht mehr besetzt', A.occ === bt.length - 1 && !B.occ, 'A ' + A.occ + ', B ' + B.occ);
@@ -123,6 +123,9 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   check('Nach 5 Minuten eingegliedert', A.occ === 0 && A.weary === 0);
   const m1 = g.maxTroops(A); A.tech = { blitz: 1, auf1: 1 }; g.langOcc();
   check('Forschung erhöht das Limit', Math.abs(g.maxTroops(A) / m1 - 1.02) < 1e-9);
+  g.ticks = g.playStart + G.LANG.endTicks + 5; g.checkWin();
+  check('Nach 60 Minuten gewinnt das grösste Land', g.winner && g.winner.tiles === Math.max(A.tiles, B.tiles), g.winner && g.winner.name);
+  g.winner = null;
   check('Forschungsgeld', g.exec(A.id, { k: 'fund', v: 9 }) === undefined || A.fund === 4, 'Stufe ' + A.fund);
 }
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
