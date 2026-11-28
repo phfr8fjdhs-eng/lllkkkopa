@@ -1,0 +1,185 @@
+// The pixel style on the map (only «Langes Spiel», `PIXEL = !!game.lang`; doku/stil.md).
+//
+// src/06c_pixel.js to 06e_pixfx.js build the pictures as pixel buffers; this file turns them into
+// canvases and puts them on the screen:
+//  - every picture is built once, on first use, and kept in 3 sizes: 1/1, 1/2, 1/4 (halved by
+//    the most common colour of each 2 × 2 block, the outline drawn anew);
+//  - for each size a canvas per player colour (and one mirrored, for ships going left);
+//  - drawn at whole device pixels only (no smoothing): from the wanted size the nearest prepared
+//    size times a whole number.
+// Nothing here changes the game.
+(function () {
+  'use strict';
+  const G = globalThis.G, X = G.Pixel, A = G.PixArt, F = G.PixFx;
+  const D = G.PixDraw = { ships: null, built: 0 };
+  const OUT = X.C('#16273b'), OUTW = X.C('#2e2118');
+
+  // ---------------------------------------------------------------- pictures, once
+  const PIX = new Map();
+  function pix(key, make) {
+    let p = PIX.get(key);
+    if (!p) { p = make(); PIX.set(key, p); D.built++; }
+    return p;
+  }
+  D.pix = pix;
+  // the eight ships of the sheet arrive when the image has loaded (a moment after the page)
+  if (typeof document !== 'undefined') X.loadShips(function (s) { s.war4 = F.war4(s.war0); D.ships = s; });
+
+  // Half size: the most common colour of each 2 × 2 block (outline colours only when nothing
+  // else is there), a block with fewer than 2 pixels stays empty; then the outline anew.
+  function half(p) {
+    const w = Math.ceil(p.w / 2), h = Math.ceil(p.h / 2), q = new X.Pix(w, h), d = p.d;
+    const c = [0, 0, 0, 0], n = [0, 0, 0, 0];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let k = 0, opaque = 0;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        const xx = 2 * x + i, yy = 2 * y + j;
+        if (xx >= p.w || yy >= p.h) continue;
+        const v = d[yy * p.w + xx];
+        if (!v) continue;
+        opaque++;
+        if (v === OUT || v === OUTW) continue;
+        let m = 0;
+        while (m < k && c[m] !== v) m++;
+        if (m === k) { c[k] = v; n[k] = 0; k++; }
+        n[m]++;
+      }
+      if (opaque < 2) continue;
+      let best = 0;
+      for (let m = 1; m < k; m++) if (n[m] > n[best]) best = m;
+      q.d[y * w + x] = k ? c[best] : OUT;
+    }
+    // outline: transparent pixels next to the picture (see-through ones, smoke and shadow, get none)
+    const add = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (q.d[y * w + x]) continue;
+      const nb = (xx, yy) => { if (xx < 0 || yy < 0 || xx >= w || yy >= h) return false; const v = q.d[yy * w + xx]; return v && (v >>> 24) === 255 && v !== OUT && v !== OUTW; };
+      if (nb(x - 1, y) || nb(x + 1, y) || nb(x, y - 1) || nb(x, y + 1)) add.push(y * w + x);
+    }
+    for (const i of add) q.d[i] = OUT;
+    q.ax = (p.ax || 0) / 2; q.ay = (p.ay || 0) / 2;
+    q.smoke = p.smoke && p.smoke.map((s) => [s[0] / 2, s[1] / 2]);
+    return q;
+  }
+  // The three sizes of a picture.
+  function sizes(p) { return p.lv || (p.lv = [p, half(p), null]); }
+  function level(p, lv) {
+    const L = sizes(p);
+    if (lv === 2 && !L[2]) L[2] = half(L[1]);
+    return L[lv];
+  }
+  // Canvas of one size in one colour, mirrored or not; kept on the picture, by player id.
+  function canvasOf(q, owner, mirror) {
+    const m = q.cvs || (q.cvs = new Map()), key = (owner ? owner.id + 1 : 0) * 2 + (mirror ? 1 : 0);
+    let cv = m.get(key);
+    if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h;
+    const cx = cv.getContext('2d'), im = cx.createImageData(q.w, q.h);
+    const px = X.colorize(q, owner ? [owner.r, owner.g, owner.b] : null);
+    if (mirror) { const w = q.w; for (let y = 0; y < q.h; y++) { const r = px.subarray(y * w, y * w + w); r.reverse(); } }
+    new Uint32Array(im.data.buffer).set(px);
+    cx.putImageData(im, 0, 0);
+    m.set(key, cv);
+    return cv;
+  }
+
+  // ---------------------------------------------------------------- scale
+  // u: screen pixels (CSS) per art pixel. From it and the device's pixel ratio the prepared size
+  // and the whole number it is drawn at: 1/1 × n from 0.75 device pixels per art pixel up, 1/2
+  // from 0.375, 1/4 below.
+  const PICK = { lv: 0, n: 1 };
+  function pick(u, dpr) {
+    const d = u * dpr;
+    if (d >= 0.75) { PICK.lv = 0; PICK.n = Math.max(1, Math.round(d)); }
+    else if (d >= 0.375) { PICK.lv = 1; PICK.n = 1; }
+    else { PICK.lv = 2; PICK.n = 1; }
+    return PICK;
+  }
+  D.pick = pick;
+  // Draw picture p with its anchor at (x, y) (CSS pixels), u CSS pixels per art pixel.
+  // Returns the drawn size in CSS pixels (width; D.lastH the height, D.lastTop the top edge).
+  D.blit = function (ctx, p, owner, x, y, u, dpr, mirror, far) {
+    const k = pick(u, dpr), lv = far ? 2 : k.lv, n = far ? 1 : k.n, q = level(p, lv), cv = canvasOf(q, owner, mirror);
+    const ax = mirror ? q.w - q.ax : q.ax;
+    const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - q.ay * n);
+    const w = q.w * n / dpr, h = q.h * n / dpr;
+    ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
+    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv);
+    return w;
+  };
+
+  // ---------------------------------------------------------------- what to draw for a unit
+  const UT = G.UT;
+  // the kind of picture for a building, by type and class (null: not in the pixel style yet)
+  D.kindOf = function (u) {
+    switch (u.type) {
+      case UT.CITY: return 'city';
+      case UT.FACTORY: return 'factory';
+      case UT.PORT: return 'port';
+      case UT.DEFENSE: return 'defense';
+      case UT.SAM: return u.cls === 2 ? 'radar' : u.cls === 1 ? 'sam1' : 'sam0';
+      case UT.SILO: return u.cls === 1 ? 'airfield' : null;          // the missile silo: later
+      case UT.CLOAK: return 'cloak';
+    }
+    return null;
+  };
+  // The picture of a building: kind, stage of its level, the turning dish's frame, lit windows.
+  const SK = ['', '', '', '', ''];
+  D.building = function (kind, lvl, built, frame) {
+    const st = A.stage(lvl);
+    if (!built) return pix(kind + '/bau', () => A.building(kind, 0, { build: true }));
+    const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;
+    const key = kind + st + (turn ? '/' + turn : '') + (kind === 'city' && st === 4 && (frame & 4) ? '*' : '');
+    return pix(key, () => (kind === 'city' && st === 4 && (frame & 4)) ? A.city(4, 1) : A[kind](st, turn));
+  };
+  void SK;
+  // A ship's picture: the sheet's (merchant, warship) or ours (troop boat), null until the sheet is there.
+  D.ship = function (type, cls) {
+    if (type === UT.TRANSPORT) return pix('boat', A.boat);
+    const s = D.ships;
+    if (!s) return null;
+    if (type === UT.TRADE) return s['trade' + (cls || 0)];
+    return s['war' + (cls || 0)] || s.war0;
+  };
+  // which way the bow of a ship's picture points: 'r' or 'l'
+  D.bow = function (type, cls) {
+    if (type === UT.TRANSPORT) return 'r';
+    const S = X.SHIPS[(type === UT.TRADE ? 'trade' : 'war') + (cls || 0)];
+    return S ? S.bow : 'l';
+  };
+  D.mine = function () { return pix('mine', F.mine); };
+  D.target = function () { return pix('target', F.target); };
+  D.shell = function () { return pix('shell', F.shell); };
+  D.plane = function (type, dir) {
+    const kind = type === UT.BOMBER ? 'bomber' : type === UT.STEALTH ? 'stealth' : type === UT.FIGHTER ? 'fighter' : 'recon';
+    return pix('plane' + kind + dir, () => F.plane(kind, dir));
+  };
+  D.loco = function () { return pix('loco', F.loco); };
+  D.wagon = function (k) { return pix('wagon' + k, () => F.wagon(k)); };
+  D.trainEnd = function (k, front) { return pix('end' + k + (front ? 'f' : ''), () => F.trainEnd(k, front)); };
+  D.boom = function (big, f) { return pix('boom' + (big ? 40 : 16) + '/' + f, () => F.explosion(big ? 40 : 16)[f]); };
+  D.splash = function (f) { return pix('splash' + f, () => F.splash()[f]); };
+  D.coin = function () { return pix('coin', () => F.gold('')); };
+  // A picture as an <img> for the build bar, the build menu and the building card: the largest
+  // prepared size times a whole number that fits in maxW × maxH CSS pixels, crisp on the device.
+  D.iconImg = function (p, owner, maxW, maxH) {
+    const dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
+    const key = (owner ? owner.id + 1 : 0) + '|' + maxW + 'x' + maxH + '|' + dpr;
+    const m = p.icons || (p.icons = new Map());
+    let html = m.get(key);
+    if (html) return html;
+    let q = level(p, 2), n = 1;
+    search: for (let lv = 0; lv < 3; lv++) {
+      const c = level(p, lv);
+      for (let k = 4; k >= 1; k--) if (c.w * k <= maxW * dpr && c.h * k <= maxH * dpr) { q = c; n = k; break search; }
+    }
+    const src = canvasOf(q, owner, false), cv = document.createElement('canvas');
+    cv.width = q.w * n; cv.height = q.h * n;
+    const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false; cx.drawImage(src, 0, 0, cv.width, cv.height);
+    html = '<img class="pxi" alt="" src="' + cv.toDataURL() + '" width="' + (cv.width / dpr) + '" height="' + (cv.height / dpr) + '">';
+    m.set(key, html);
+    return html;
+  };
+  // 8 directions from an angle (screen, y down): 0 east, clockwise
+  D.dir8 = function (a) { return ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; };
+})();

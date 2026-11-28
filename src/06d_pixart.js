@@ -156,8 +156,8 @@
   function block(iso, x, y, z, a, b, h, o) {
     o = o || {};
     const fl = o.floor || 4;
-    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 });
-    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 });
+    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 + LIT });
+    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 + LIT });
     const band = (base, c) => (s, t, px, py) => (t >= h - 1 ? c : base(s, t, px, py));
     iso.box(x, y, z, a, b, h, {
       l: wear(band(wL, K.wh2), 0.05, 41), r: wear(band(wR, K.wh4), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
@@ -177,7 +177,7 @@
     const L = (s, t, px, py) => {
       const fl = Math.floor(t) % 3;
       if (fl === 2) return K.st3;
-      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 11) < lit * 0.6) return K.lamp2;
+      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 11 + LIT) < lit * 0.6) return K.lamp2;
       const r = (px * 0.5 + py) % 16;
       if (r >= 0 && r < 1.5) return K.gl0;
       return (px & 1) ? K.gl2 : K.gl1;
@@ -185,7 +185,7 @@
     const Rt = (s, t, px, py) => {
       const fl = Math.floor(t) % 3;
       if (fl === 2) return K.st5;
-      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 13) < lit * 0.6) return K.lamp2;
+      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 13 + LIT) < lit * 0.6) return K.lamp2;
       return (px & 1) ? K.gl4 : C('#2a3a4b');
     };
     iso.box(x, y, z, a, b, h, { l: wear(L, 0.03, 51), r: Rt, t: wear((s, t) => (s < 0.5 || t < 0.5 ? K.st1 : K.st3), 0.1, 52), hi: K.st0, lo: K.st3, lo2: K.st4, k: 1 });
@@ -210,7 +210,10 @@
     return iso.p.cur;
   }
 
-  function city(st) {
+  // alt: the other set of lit windows (picture E switches between the two, src/06f_pixdraw.js)
+  let LIT = 0;
+  function city(st, alt) {
+    LIT = alt ? 7 : 0;
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, st >= 3 ? 'pave' : 'grass')]);
     const z = 2;
     if (st === 0) {
@@ -284,6 +287,7 @@
   // A brick chimney: dark red brown brick with darker joints, soot near the top, a dark mouth.
   function chimney(iso, x, y, z, h) {
     const soot = (c0, c1, cs) => (s, t, px, py) => (t > h - 2 ? cs : t > h - 4 && hash(px, py, 81) < 0.5 ? cs : bricks(c0, c1)(s, t, px, py));
+    (iso.p.smoke || (iso.p.smoke = [])).push(iso.at(x + 0.75, y + 0.75, z + h));   // where the smoke comes out
     iso.box(x, y, z, 1.5, 1.5, h, { l: soot(K.brk1, K.brk3, K.brk3), r: soot(K.brk3, K.brk4, K.brk4), t: (s, t) => (s > 0.4 && t > 0.4 && s < 1.1 && t < 1.1 ? C('#271e1f') : K.brk3), hi: K.brk2, k: 2 });
   }
   function tank(iso, x, y, z, r, h) {

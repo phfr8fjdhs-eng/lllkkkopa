@@ -13,19 +13,21 @@ root = pathlib.Path(__file__).resolve().parent.parent
 # and starts the same text again as the worker the game runs in (src/08b_host.js). The rest is
 # the page: drawing, sound, network, controls.
 SIM = ["00_util.js", "01_map.js", "02_path.js", "03_game.js", "03b_posture.js", "03d_level.js", "03e_neu.js", "04_units.js", "04b_rail.js", "04c_lang.js", "05_ai.js", "05b_sync.js"]
-PAGE = ["06a_audio.js", "06b_gl.js", "06_view.js", "08_net.js", "08b_host.js", "07_ui.js", "07b_level.js", "07c_neu.js"]
+PAGE = ["06a_audio.js", "06b_gl.js", "assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06f_pixdraw.js", "06_view.js", "08_net.js", "08b_host.js", "07_ui.js", "07b_level.js", "07c_neu.js"]
 FILES = SIM + PAGE
-# The pixel style of «Langes Spiel» (doku/stil.md): palette, shapes, pictures. The ship sheet goes
-# in as a data URL.
+# The pixel style of «Langes Spiel» (doku/stil.md): palette, shapes, pictures (in PAGE too, before
+# 06_view.js, with 06f_pixdraw.js that puts them on the map). The ship sheet goes in as a data URL.
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js"]
+def sheet_url():
+    return "data:image/png;base64," + base64.b64encode((root / "src" / "assets" / "schiffe-sheet.png").read_bytes()).decode()
 def pixel_js():
     js = "\n".join((root / "src" / f).read_text() for f in PIXEL)
-    sheet = "data:image/png;base64," + base64.b64encode((root / "src" / "assets" / "schiffe-sheet.png").read_bytes()).decode()
     assert '"/*__PIX_SHEET__*/"' in js
-    return js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet))
+    return js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet_url()))
 def page(name, files, head="", title=None, ctry=None):
     sim = head + "\n".join((root / "src" / f).read_text() for f in files if f not in PAGE)
     js = "\n".join((root / "src" / f).read_text() for f in files if f in PAGE)
+    js = js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet_url()))      # the ship sheet of the pixel style
     maps = json.loads((root / "build" / "maps.json").read_text())
     erde = root / "build" / "erde.json"
     if erde.exists():                                               # the Earth, built by tools/build_world.py

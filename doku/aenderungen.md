@@ -3,6 +3,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## Pixel-Stil im Langen Spiel (28.11.2026)
+- **Wunsch:** Im Langen Spiel soll alles auf der Karte aussehen wie im Vorbild: Pixelbilder schräg von oben, gedämpfte Farben, Spielerfarbe nur als Akzent; klassisches Spiel, «Rohstoffe» und Feldzug bleiben wie sie sind.
+- **Geändert (nur im Modus, `PIXEL = !!game.lang`):** Gebäude in fünf Bildern nach Stufe, alle Schiffe (8 aus dem Vorbild, Truppenboot und Abwehrschiff dazu), Seeminen, Züge und Schienen, Flugzeuge in 8 Richtungen, Granaten, Einschläge, Gold; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder. Raketen, Bomben und das Raketen-Silo folgen später. Regeln in `doku/stil.md`, Testseite `docs/pixel-test.html`. Szene 136. Klassisches Spiel Pixel für Pixel gleich (Screenshot vorher/nachher).
+
 ## Spielmodus «Langes Spiel», Paket 6b: Flotte (27.11.2026)
 - **Wunsch:** Das U-Boot mit Raketen fehlte noch, dazu der Rest der Marine.
 - **Geändert (nur im Modus):** U-Boot feuert mit «Raketen-U-Boot» selbst Marschflugkörper und, wenn erforscht, Atombomben (Zweitschlag; am 27.11. aus zwei Stufen eine gemacht, es gibt nur ein U-Boot), Abwehrschiff, Radarschiff, Marineinfanterie; Nationen bauen U-Boote und Minen. Szene 135.
