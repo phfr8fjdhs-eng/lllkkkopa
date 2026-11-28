@@ -324,6 +324,12 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
 #statGold.res { cursor: pointer; }
 #statTech { cursor: pointer; }
 .tfund { margin: 4px 0 8px; }
+.ulist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.urow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
+.urow > div { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.urow small { opacity: .8; }
+.urow .btn { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; }
+.urow .uicon { flex: none; width: 38px; height: 38px; border-radius: 9px; border: 0; background: #2f7fd1; color: #fff; display: grid; place-items: center; cursor: pointer; }
 .tfund > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .tfund .btn { flex: 1 1 64px; min-width: 0; padding: 6px 4px; font-size: 13px; line-height: 1.2; }
 .tdetail .tbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 6px 0 4px; overflow: hidden; }
@@ -566,12 +572,14 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tdetail span { margin-left: 8px; font-size: 12px; color: var(--muted); }
 #techCard .tdetail p { margin: 4px 0; font-size: 14px; } #techCard .tdetail small { color: var(--muted); }
 #techCard .tdetail.done { border-left-color: #63d391; } #techCard .tdetail.can { border-left-color: var(--accent); } #techCard .tdetail.run { border-left-color: #6fb7ff; }
+#techCard .tk .tp { display: block; flex-basis: 100%; width: 100%; white-space: nowrap; font-size: 10.5px; font-weight: 700; opacity: .85; margin-top: 1px; color: #8fd3ff; }
+#techCard .tk.time .tp, #techCard .tk.need .tp { color: inherit; opacity: .6; }
 #techCard .tgrid { display: grid; grid-template-columns: 74px repeat(5, minmax(0, 1fr)); gap: 5px; align-items: start; margin-top: 8px; }
 #techCard .tier { text-align: center; font: 700 12px var(--display); color: var(--muted); }
 #techCard .tbr { align-self: center; font: 600 12px var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 #techCard .tcol { display: flex; flex-direction: column; gap: 3px; min-height: 34px; padding: 3px; border-radius: 8px; background: rgba(255,255,255,.025); }
 #techCard .tor { font-size: 10px; font-style: normal; text-align: center; color: var(--accent); line-height: 1; }
-#techCard .tk { position: relative; display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 5px; border-radius: 7px; overflow: hidden; background: rgba(255,255,255,.06); border: 1.5px solid transparent; color: inherit; text-align: left; cursor: pointer; }
+#techCard .tk { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-height: 30px; padding: 3px 5px; border-radius: 7px; overflow: hidden; background: rgba(255,255,255,.06); border: 1.5px solid transparent; color: inherit; text-align: left; cursor: pointer; }
 #techCard .tk svg { flex: none; fill: currentColor; }
 #techCard .tk b { font: 600 12px var(--display); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
 #techCard .tk em { margin-left: auto; font-style: normal; font: 700 11px var(--display); }
@@ -587,7 +595,7 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tk.sel { outline: 2px solid #fff; outline-offset: 1px; }
 #techCard .tlegend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 #techCard .tlegend .tk { min-height: 0; padding: 2px 8px; font-size: 11.5px; cursor: default; }
-@media (max-width: 620px) { #techCard .tgrid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 3px; } #techCard .tk svg { display: none; } #techCard .tk { padding: 9px 3px 3px; min-height: 34px; } #techCard .tk b { font-size: 10.5px; hyphens: auto; overflow-wrap: anywhere; } #techCard .tk em { position: absolute; right: 3px; top: 1px; font-size: 9px; } #techCard .tbr { font-size: 9.5px; overflow-wrap: anywhere; } }
+@media (max-width: 620px) { #techCard .tgrid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 3px; } #techCard .tk svg { display: none; } #techCard .tk { padding: 9px 3px 3px; min-height: 34px; } #techCard .tk b { font-size: 10.5px; hyphens: auto; overflow-wrap: anywhere; } #techCard .tk em { position: absolute; right: 3px; top: 1px; font-size: 9px; } #techCard .tbr { font-size: 9.5px; overflow-wrap: anywhere; } #techCard .tk .tp { font-size: 9px; } }
 #techCard .tierh { font: 600 11px var(--display); color: var(--muted); text-align: center; }
 @media (max-width: 640px) { #techCard .tb2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #evac { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
@@ -4759,6 +4767,15 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   }
 
   G.NEUES = [
+    {
+      n: 151, date: '28.11.2026', title: 'Langes Spiel: Unis gut sichtbar', lang: true, research: true,
+      text: 'Ohne Uni keine Forschung. Neu gibt es in der Bauleiste unter «Gebäude» den Knopf «Uni»: Er zeigt alle Städte, und mit einem Tipp baust du dort eine Uni (ab Stadtstufe 5). Eine Stadt mit Uni trägt auf der Karte einen blauen Kolben. Im Forschungsbaum steht bei jedem Kästchen, wie viele Punkte es braucht.',
+      map: { w: 300, h: 200, seed: 951, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[3, function (Q) { const g = Q.g, c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); if (c) g.buildUni(Q.me, c.tile); }]],
+      tips: [{ text: 'Bauleiste, Gruppe «Gebäude»: Knopf «Uni».', el: '#hotbar' }]
+    },
     {
       n: 150, date: '28.11.2026', title: 'Langes Spiel: Forschungspunkte immer sichtbar', lang: true, research: true,
       text: 'Neben dem Gold steht jetzt immer die Forschung: Punkte der laufenden Forschung (zum Beispiel 45 / 120), wie viel Prozent und wie viele Punkte pro Sekunde. Antippen öffnet das Forschungsfenster. Auch im Baum und in der Karte der Stadt stehen die Punkte.',
@@ -11463,6 +11480,12 @@ void main() {
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
       if (veil || occ) { ctx.globalAlpha = 1; ctx.filter = 'none'; }
       if (occ) occRing(ctx, u, x, y, side, T);
+      if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
+        const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = '#2f7fd1'; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
+        ctx.fillStyle = '#fff'; glyph(ctx, 'flask', bx, by, br * 1.5);
+      }
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
@@ -14540,8 +14563,9 @@ void main() {
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
+    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Unis: ohne Uni keine Forschung"><kbd></kbd>' + svg('flask', 22) + '<span>Uni</span></button>' : '';
     const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', 22) + '<span>Liste</span></button>' : '';
-    el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + list + '</div>' : items;
+    el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
   }
   // the four tabs of «Langes Spiel», for the bar and the build menu
   function groupTabs(cls) {
@@ -14815,6 +14839,8 @@ void main() {
     if (what === 'gold') { act({ k: 'don', p: p.id, g: 'gold', say: 'Gold an ' + p.name + ' geschickt' }); return; }
     if (what === 'renew') { act({ k: 'renew', p: p.id }); dropAsk('r' + p.id); return; }
     if (what === 'tech') { showTech(); return; }
+    if (what === 'unis') { showUnis(); return; }
+    if (what.indexOf('unib:') === 0) { act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(showUnis, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) { techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech(); return; }
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
@@ -14966,6 +14992,7 @@ void main() {
     if (game.lang) {
       // «Langes Spiel»: the same four groups as the bar, as tabs (big enough for a finger)
       html += groupTabs('stab') + '<div class="grid">' + groupItems(barGroup).map(function (c) { return cell(c.b, c.key); }).join('') +
+        (game.lang && barGroup === 0 ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Ohne Uni keine Forschung: in einer Stadt ab Stufe ' + G.LANG.uniLevel + '</small></button>' : '') +
         (barGroup >= 2 ? '<button class="item" type="button" data-fleet="1"><span class="ic">' + svg('table', 24) + '</span><b>Liste</b><small>Alle eigenen Schiffe und Flugzeuge</small></button>' : '') + '</div>';
     } else {
       html += '<h3>Gebäude</h3><div class="grid">' + BUILD.filter(function (b) { return b.t <= UT.CLOAK && offered(b.t); }).map(function (b) { return cell(b); }).join('') + '</div>';
@@ -15095,7 +15122,8 @@ void main() {
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, die forscht):</small><div>';
       for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
-    if (!unis) s += '<p class="notes">Noch keine Uni: in der Ausbaukarte einer Stadt ab Stufe ' + G.LANG.uniLevel + ' bauen.</p>';
+    if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + G.LANG.uniLevel + ' (' + fmt(G.LANG.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
+    else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + G.LANG.uniMax + ')</button></p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // the chosen step, explained
     const st = techSel && G.TECH_BY[techSel];
@@ -15119,12 +15147,13 @@ void main() {
           lastOr = t.or;
           s += '<button type="button" class="tk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '">' +
             svg(sh[1], 16) + '<b>' + esc(sh[0]) + '</b>' + (x.mark ? '<em>' + x.mark + '</em>' : x.cls === 'done' ? '<em>✓</em>' : '') +
+            (x.cls !== 'done' && x.cls !== 'gone' ? '<small class="tp">' + (t.gold ? fmt(t.gold) : run[t.id] !== undefined ? Math.floor(run[t.id]) + '/' + game.techCost(t.id) : game.techCost(t.id) + ' P') + '</small>' : '') +
             (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
         }
         s += '</div>';
       }
     }
-    s += '</div><div class="tlegend"><span class="tk done">erforscht</span><span class="tk can">möglich</span><span class="tk run">läuft</span><span class="tk time">ab Minute</span><span class="tk need">braucht zuerst</span><span class="tk gone">ausgeschlossen</span></div>' +
+    s += '</div><div class="tlegend"><span class="tk done">erforscht</span><span class="tk can">möglich</span><span class="tk run">läuft</span><span class="tk time">ab Minute</span><span class="tk need">braucht zuerst</span><span class="tk gone">ausgeschlossen</span><span>P = Forschungspunkte</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') { if (s !== techHtml) { const card = $('modalCard'), top = card.scrollTop; card.innerHTML = s; card.scrollTop = top; techHtml = s; } return; }
@@ -15175,6 +15204,25 @@ void main() {
     openModal(s, 'fleet');
     $('modalCard').scrollTop = top;
   }
+  // «Langes Spiel» (28.11.2026): universities at a glance, from the bar (group Gebäude) and the
+  // research window: what they are for, every own city with its button.
+  function showUnis() {
+    const h = game.human, L = G.LANG, rich = game.opts.infiniteGold;
+    const cities = h.units.filter(function (u) { return u.type === UT.CITY && u.built; }).sort(function (a, b) { return (b.uni ? 1 : 0) - (a.uni ? 1 : 0) || b.level - a.level; });
+    const n = cities.filter(function (u) { return u.uni; }).length;
+    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
+    if (!cities.length) s += '<p class="notes">Noch keine Stadt.</p>';
+    else s += '<div class="ulist">' + cities.map(function (u) {
+      let right;
+      if (u.uni) right = '<small>' + (u.res ? 'forscht: ' + esc(G.TECH_BY[u.res.id].name) + ' ' + Math.floor(u.res.pts) + ' / ' + game.techCost(u.res.id) : 'frei') + '</small>';
+      else if (u.level < L.uniLevel) right = '<small>erst ab Stufe ' + L.uniLevel + '</small>';
+      else if (n >= L.uniMax) right = '<small>schon ' + L.uniMax + ' Unis</small>';
+      else right = '<button type="button" class="btn' + (rich || h.gold >= L.uniCost ? '' : ' ghost') + '" data-act="unib:' + u.tile + '">Uni bauen · ' + fmt(L.uniCost) + ' Gold</button>';
+      return '<div class="urow"><button type="button" class="uicon" data-act="fly:' + u.id + '" title="Auf der Karte zeigen">' + svg(u.uni ? 'flask' : 'city', 20) + '</button><div><b>Stadt Stufe ' + u.level + (u.uni ? ' · Uni' : '') + '</b>' + right + '</div></div>';
+    }).join('') + '</div>';
+    s += '<button class="btn" data-act="tech" type="button">Forschung öffnen</button><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    openModal(s, 'unis');
+  }
   function fireSalvo() {
     act({ k: 'salvo', list: salvoList.slice(), say: salvoList.length + ' Schläge gestartet: sie schlagen gleichzeitig ein' });
     salvoList.length = 0; view.salvo = salvoList;
@@ -15223,9 +15271,10 @@ void main() {
   function closeBuild() { $('sheet').hidden = true; if (view) { view.mark = -1; view.selUnit = null; } }
   function onBuild(e) {
     if (performance.now() - sheetAt < 350) return;
-    const b = e.target.closest('[data-t],[data-up],[data-shelter],[data-uni],[data-grp],[data-fleet]');
+    const b = e.target.closest('[data-t],[data-up],[data-shelter],[data-uni],[data-unis],[data-grp],[data-fleet]');
     if (!b || b.disabled) return;
     if (b.dataset.fleet) { closeBuild(); showFleet(); return; }
+    if (b.dataset.unis) { closeBuild(); showUnis(); return; }
     if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }   // a tab: the menu stays open
     if (b.dataset.uni) act({ k: 'uni', t: buildTile, say: 'Uni gebaut' });
     else if (b.dataset.shelter) act({ k: 'shelter', t: buildTile, say: 'Schutzräume gebaut' });
@@ -16344,6 +16393,7 @@ void main() {
       if (!b || !game || game.phase !== 'play' || !game.human.alive) return;
       if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }
       if (b.dataset.fleet) { showFleet(); return; }
+      if (b.dataset.unis) { showUnis(); return; }
       const t = +b.dataset.t;
       if (aim) stopAim();
       closeRadial(); if (!$('sheet').hidden) closeBuild();

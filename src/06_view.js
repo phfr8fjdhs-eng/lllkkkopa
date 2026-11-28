@@ -1391,6 +1391,12 @@
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
       if (veil || occ) { ctx.globalAlpha = 1; ctx.filter = 'none'; }
       if (occ) occRing(ctx, u, x, y, side, T);
+      if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
+        const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = '#2f7fd1'; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
+        ctx.fillStyle = '#fff'; glyph(ctx, 'flask', bx, by, br * 1.5);
+      }
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)

@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Unis gut sichtbar, Punkte im Forschungsbaum
+- Man merkte im Spiel nicht, dass man für die Forschung eine Uni braucht. Neu:
+  - Bauleiste, Gruppe «Gebäude» (und Baumenü): Knopf «Uni». Er öffnet die Liste aller eigenen Städte mit dem Knopf «Uni bauen» (`showUnis` in `src/07_ui.js`, Aktion `unib:<Feld>`).
+  - Im Forschungsfenster ohne Uni ein deutlicher Hinweis mit Knopf, mit Uni der Knopf «Unis (n von 3)».
+  - Auf der Karte trägt eine Stadt mit Uni einen blauen Kolben, auch weit herausgezoomt (`src/06_view.js`).
+- Jedes Kästchen im Forschungsbaum zeigt die Punkte: Preis («120 P»), laufend den Stand («45/120»), beim Totalen Krieg das Gold.
+- Szene 151.
+
 ## 28.11.2026: Eigenes Symbol für den Sprengbomber
 - Streubomber und Sprengbomber hatten in der Bauleiste dasselbe Symbol. Der Sprengbomber hat jetzt ein eigenes (`G.ICON.heavy`, schwerer Bomber mit vier Triebwerken), auch in der Flottenliste.
 
