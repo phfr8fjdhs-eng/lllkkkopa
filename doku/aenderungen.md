@@ -15,6 +15,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 ## 28.11.2026: Forschung mit Doppelklick starten
 - Im Forschungsbaum startet ein Doppelklick auf ein Kästchen (oder ein zweites Antippen des gewählten Kästchens) die Forschung, ohne den Knopf «Erforschen» oben. Weil das erste Antippen die Erklärung über den Kästchen öffnet und sie nach unten rutschen, zählt der zweite Klick innerhalb von 450 ms für das zuerst gewählte Kästchen (`tselAt`, Ereignis `dblclick` auf `#modalCard` in `src/07_ui.js`).
 
+## 28.11.2026: Stufen tiefer Gebäude von weitem nicht mehr sichtbar
+- Herausgezoomt standen die Stufen-Zahlen auch bei tiefen Gebäuden (ab Stufe 3) und waren zu auffällig. Jetzt zeigt sich die Zahl herausgezoomt erst ab Stufe 6, und je höher die Stufe, desto früher: Stufe 10 ab Zoom 0.85, Stufe 30 ab 0.49, Stufe 100 ab 0.27 (`levelSeenAt` in `src/06_view.js`, vorher Stufe 3 ab 0.98). Etwas kleinere Schrift. Hineingezoomt (mit den vollen Zeichen) bleibt alles wie vorher.
+
 ## 28.11.2026: Gebäude-Symbole etwas kleiner
 - Die Symbole der Gebäude auf der Karte (Städte, Türme, Häfen und so weiter) sind 12 % kleiner. Weit hineingezoomt (ab Zoom 7) wachsen sie nur noch langsam mit der Karte mit (hoch 0.6), statt gleich schnell (`iconScaleAt` in `src/06_view.js`). Schiffe nutzen dieselbe Grösse und sind darum auch etwas kleiner.
 
