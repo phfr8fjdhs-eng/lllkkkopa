@@ -323,6 +323,7 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
 }
 #statGold.res { cursor: pointer; }
 #statTech { cursor: pointer; }
+.tdetail .tdbl { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .tfund { margin: 4px 0 8px; }
 .ulist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
 .urow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
@@ -14863,7 +14864,17 @@ void main() {
     if (what === 'unis') { showUnis(); return; }
     if (what.indexOf('unib:') === 0) { act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(showUnis, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
-    if (what.indexOf('tsel:') === 0) { techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech(); return; }
+    if (what.indexOf('tsel:') === 0) {
+      // 28.11.2026: a second tap on the chosen box, or a double click, starts it, no need for the
+      // button. The first tap opens the details above the boxes and moves them down, so the second
+      // click of a double click lands elsewhere: within 450 ms it counts for the box of the first.
+      const now = performance.now(), quick = now - tselAt < 450;
+      const id = quick && techSel ? techSel : what.slice(5), box = document.querySelector('[data-act="tsel:' + id + '"]');
+      tselAt = quick ? 0 : now;
+      if ((quick || techSel === id) && box && box.classList.contains('can')) { tselGo = now; act({ k: 'research', id: id, say: 'Forschung gestartet' }); return; }
+      if (quick) return;
+      techSel = techSel === id ? '' : id; showTech(); return;
+    }
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }   // the window follows by itself (hudTick)
     if (what.indexOf('take:') === 0) { const pr = what.split(':'); act({ k: 'techtake', p: +pr[2], id: pr[1], say: 'Gekauft' }); return; }
@@ -15081,6 +15092,7 @@ void main() {
     mar4: ['Flak an Bord', 'warship'], bs4: ['Granaten', 'battleship'], ub4: ['Torpedos', 'sub'], traeger: ['Träger', 'carrier'], ub3: ['Raketen-U-Boot', 'sub'], geleit: ['Geleitschutz', 'carrier']
   };
   let techSel = '', techHtml = '', techPress = false;   // techPress: a finger or button is down, so a click is not lost to a redraw
+  let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
   function techState(h, t, run, free) {
     const done = game.has(h, t.id), gone = h.tech && h.tech[t.id] === -1, why = game.techWhy(h, t.id), pts = run[t.id];
     if (done) return { cls: 'done', line: 'Erforscht' };
@@ -15151,8 +15163,8 @@ void main() {
     if (st) {
       const x = techState(h, st, run, free);
       s += '<div class="tdetail ' + x.cls + '"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : '') + '</div>';
-    } else s += '<p class="hint">Tippe ein Kästchen an: was es tut und ob du es erforschen kannst.</p>';
+        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button><small class="tdbl">oder das Kästchen nochmals antippen</small>' : '') + '</div>';
+    } else s += '<p class="hint">Tippe ein Kästchen an: was es tut und ob du es erforschen kannst. Zweimal tippen (oder Doppelklick): gleich erforschen.</p>';
     s += '<div class="tgrid"><span></span>' + [1, 2, 3, 4, 5].map(function (n) { return '<span class="tier">' + n + '</span>'; }).join('');
     const branches = [];
     for (const t of G.TECH) if (branches.indexOf(t.br) < 0) branches.push(t.br);
@@ -16318,6 +16330,12 @@ void main() {
     $('rW').addEventListener('click', function () { radialAct('W'); });
     $('sheetBody').addEventListener('click', onBuild);
     $('modalCard').addEventListener('pointerdown', function () { techPress = true; });
+    // a double click in the research tree starts the chosen step (its second click may land beside the box, see tsel)
+    $('modalCard').addEventListener('dblclick', function (e) {
+      if (modalKind !== 'tech' || !techSel || performance.now() - tselGo < 600 || e.target.closest('.tfund, [data-act="close"], [data-act="unis"]')) return;
+      const box = document.querySelector('[data-act="tsel:' + techSel + '"]');
+      if (box && box.classList.contains('can')) { tselAt = 0; act({ k: 'research', id: techSel, say: 'Forschung gestartet' }); }
+    });
     document.addEventListener('pointerup', function () { setTimeout(function () { techPress = false; }, 0); });
     $('statTech').addEventListener('click', function () { if (game && game.lang) showTech(); });
     $('bTech').innerHTML = svg('flask', 20); $('bTech').addEventListener('click', function () { if (game && game.lang) showTech(); });   // stays hidden, the research is #techFab now
