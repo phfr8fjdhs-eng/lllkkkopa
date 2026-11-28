@@ -24,6 +24,19 @@ Nach jedem Paket werden ein paar Runden gespielt und die Zahlen abgestimmt. Alle
 - **Rüstungsindustrie (Paket 7):** ja.
 - **Inseln (Paket 8):** Liste vom 26.11.2026 gilt: Malta, Zypern, Kreta, Korsika, Sardinien, Azoren, Kanaren, Kapverden, Bermuda, Ascension, St. Helena, Falklandinseln, Island, Färöer, Diego Garcia, Seychellen, Mauritius, Sri Lanka, Andamanen, Okinawa, Guam, Midway, Hawaii, Wake, Tahiti.
 
+## Paket 9: Masse allein gewinnt nicht (28.11.2026)
+Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes Land und Städte zählten sofort voll ins Truppen-Limit, und so wuchs der Grösste immer schneller. Die anderen Funktionen lohnten sich nicht. Code: `src/04c_lang.js` (Abschnitt «Paket 9»), Zahlen in `G.LANG`.
+
+- **Besetztes Land** (`langTake`, `langOcc`, `game.taken`): Land, das man einem Menschen oder einer Nation abnimmt, ist 5 Minuten besetzt (`occTicks` 3000) und zählt nur zu 10 % ins Limit (`occShare`). Land ohne Besitzer und Land von Bots zählt sofort voll. Nimmt der alte Besitzer noch besetztes Land zurück, zählt es für ihn sofort.
+- **Eroberte Stadt:** zählt 5 Minuten gar nicht ins Limit (`u.taken`, `p.occLv`). Auf der Karte ist sie ausgegraut, ein weisser Kreis füllt sich (`occRing` in `src/06_view.js`).
+- **Kriegsmüdigkeit** (`p.weary`): Wachstum × (1 − 2 · besetzte Felder / alle Felder), höchstens 60 % weniger (`weary`, `wearyMax`).
+- **Limit:** 2 · (Felder^0.5 · 2500 + 50000) + Stadtstufen · 300000 (klassisch Felder^0.6 · 1000 und 250000). Bei 10 000 Feldern gleich wie klassisch, darüber weniger, Städte zählen mehr (`langMax`).
+- **Forschung gibt Truppen:** jede erforschte Stufe + 1 % Limit, höchstens + 25 % (`techTroops`, `techTroopsMax`, `p.techN`).
+- **Forschungsgeld** (Befehl `{k:'fund', v}`, `p.fund`): im Forschungsfenster Aus oder Stufe 1 bis 4. Jede Uni, die forscht, kostet zusätzlich 100 / 300 / 700 / 1500 Gold pro Tick und forscht 1.5 / 2 / 2.5 / 3-mal so schnell (`fundCost`, `fundMul`). Ohne genug Gold forscht sie im normalen Tempo. Bewusst gegen den Entwurf in `doku/forschung-entwurf.md` («Gold ist keine Quelle»): Blackout wollte Gold als Antrieb. Der Ertrag nimmt ab, Stufe 4 kostet 15-mal so viel wie Stufe 1 für das Doppelte.
+- Gilt auch in der Version «Rohstoffe», wenn dort «Langes Spiel» gewählt ist (derselbe Code).
+- **Gemessen** (`LANG_SPIEL=1 node test/spieler.js grenzland 40 3`, Erde): vorher nach 40 Minuten Russland 73 % der Welt, 6 Länder übrig. Nachher Spitze 13 %, 16 Länder übrig. **Beobachten:** Möglicherweise bremst es jetzt zu stark, um in etwa 70 Minuten zu gewinnen. Dann `occShare`, `weary` oder `tileExp` lockern.
+- Szene 149, Test `node test/lang.js`.
+
 ## 1a. Die Welt wirkt grösser (26.11.2026)
 Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo. So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
 

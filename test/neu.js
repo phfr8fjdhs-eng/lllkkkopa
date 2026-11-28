@@ -9,6 +9,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  149: (g) => g.human.units.some((u) => u.type === G.UT.CITY && u.taken !== undefined),   // a captured city, occupied
   148: (g) => g.human.alive,   // settings window: nothing on the map to see
   147: (g) => count(g, UT.SAM, g.human) === 2 && !g.has(g.human, 'abw2'),
   146: (g) => count(g, UT.WARSHIP, g.human) >= 3,

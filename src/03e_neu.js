@@ -42,6 +42,16 @@
 
   G.NEUES = [
     {
+      n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
+      text: 'Erobertes Land eines Menschen oder einer Nation ist 5 Minuten «besetzt»: Es zählt nur zu 10 % ins Truppen-Limit, eine eroberte Stadt gar nicht. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
+      me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
+      foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],
+      allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g, c = Q.foe[0].units.find(function (u) { return u.type === UT.CITY; }); if (c) g.conquer(Q.me, c.tile); }]],
+      tips: [{ text: 'Die eroberte Stadt ist ausgegraut, bis der Kreis voll ist.' }, { text: 'Forschung (Kolben oben): Forschungsgeld wählen.', el: '#bTech' }]
+    },
+    {
       n: 148, date: '28.11.2026', title: 'Einstellungen: Ton und Tasten',
       text: 'Im Menü (und auf dem Startbildschirm) gibt es jetzt «Einstellungen»: Lautstärke für alles, Musik und Töne einzeln, und alle Tastenkürzel lassen sich auf eine andere Taste legen. Taste anklicken, neue Taste drücken; ist sie schon vergeben, tauschen die beiden. Alles bleibt gespeichert.',
       map: { w: 240, h: 160, seed: 948, shapes: [circ(80, 80, 55), circ(170, 80, 50)] },

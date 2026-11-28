@@ -1206,6 +1206,7 @@
     if (what === 'tech') { showTech(); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) { techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech(); return; }
+    if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }   // the window follows by itself (hudTick)
     if (what.indexOf('take:') === 0) { const pr = what.split(':'); act({ k: 'techtake', p: +pr[2], id: pr[1], say: 'Gekauft' }); return; }
     if (what === 'give') { const sel = $('giveTech'), pr = $('givePrice'); if (sel && sel.value) act({ k: 'techoffer', p: p.id, id: sel.value, price: +pr.value, say: +pr.value ? 'Angebot an ' + p.name + ' geschickt' : 'An ' + p.name + ' geschenkt' }); return; }
@@ -1433,7 +1434,7 @@
   function showTech() {
     const h = game.human, T = game.ticks;
     let unis = 0, free = 0, rate = 0;
-    for (const u of h.units) if (u.uni) { unis++; if (!u.res) free++; rate += game.uniRate(u) * 10; }
+    for (const u of h.units) if (u.uni) { unis++; if (!u.res) free++; rate += game.uniRate(u) * 10 * (u.res && (h.fund | 0) && h.gold >= G.LANG.fundCost[h.fund] * 10 ? G.LANG.fundMul[h.fund] : 1); }
     const run = {};
     for (const u of h.units) if (u.res) run[u.res.id] = u.res.pts;
     const nextTier = G.LANG.tierFrom.findIndex(function (f) { return f > T; });
@@ -1441,6 +1442,10 @@
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + (unis ? ', ' + free + ' frei' : '') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(G.LANG.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
+    { const L = G.LANG, f = h.fund | 0;
+      s += '<div class="uprow"><small>Forschungsgeld (pro Uni, die forscht):</small> ';
+      for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
+      s += '</div>'; }
     if (!unis) s += '<p class="notes">Noch keine Uni: in der Ausbaukarte einer Stadt ab Stufe ' + G.LANG.uniLevel + ' bauen.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // the chosen step, explained

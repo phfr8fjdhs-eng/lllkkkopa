@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Langes Spiel, Masse allein gewinnt nicht (Paket 9)
+- Besetztes Land und eroberte Städte zählen 5 Minuten kaum oder gar nicht ins Truppen-Limit. Die Stadt ist ausgegraut, mit einem Kreis, der sich füllt.
+- Kriegsmüdigkeit, ein Limit mit mehr Gewicht auf Städten, + 1 % Limit pro Forschung (höchstens 25 %).
+- Forschungsgeld im Forschungsfenster: Gold macht die Unis bis 3-mal so schnell.
+- Ganz beschrieben in `doku/langes-spiel.md` (Paket 9). Szene 149.
+
 ## 28.11.2026: Einstellungen mit Ton und Tasten
 - Neues Fenster «Einstellungen», erreichbar im Menü während des Spiels und auf dem Startbildschirm.
 - Ton: Musik und Töne ein/aus, dazu drei Regler (Gesamt, Musik, Töne) von 0 bis 100 % (`G.Audio.vol`, `cfg.vol`).

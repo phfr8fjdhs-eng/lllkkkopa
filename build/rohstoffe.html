@@ -1696,6 +1696,13 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
     shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.5, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
+    // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
+    // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
+    // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
+    // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
+    // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
+    occTicks: 3000, occShare: 0.1, weary: 2, wearyMax: 0.6, tileExp: 0.5, tileK: 2500, cityTroops: 300000,
+    techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
@@ -1994,7 +2001,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   // ---------- numbers that drive the economy ----------
   Game.prototype.maxTroops = function (p) {
     if (p.type === PT.HUMAN && this.opts.infiniteTroops) return 1e9;
-    const m = 2 * (Math.pow(p.tiles, 0.6) * 1000 + 50000) + p.cityLv * 250000;
+    const m = this.lang ? this.langMax(p) : 2 * (Math.pow(p.tiles, 0.6) * 1000 + 50000) + p.cityLv * 250000;
     if (p.type === PT.BOT) return m / 3;
     if (p.type === PT.HUMAN) return m;
     return m * NATION_MAX[this.opts.difficulty];
@@ -2005,7 +2012,8 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     if (p.type === PT.BOT) add *= 0.4;
     else if (p.type === PT.NATION) add *= NATION_GROW[this.opts.difficulty];
     add *= G.PACE.growth;
-    if (p.evacW) add *= 1 - p.evacW;   // «Langes Spiel»: evacuated cities do not grow (src/04c_lang.js)
+    if (p.evacW) add *= 1 - p.evacW;
+    if (p.weary) add *= 1 - p.weary;   // «Langes Spiel»: war weariness (src/04c_lang.js, langOcc)   // «Langes Spiel»: evacuated cities do not grow (src/04c_lang.js)
     return Math.min(p.troops + add, max) - p.troops;
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
@@ -2056,6 +2064,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
     own[t] = id; p.tiles++; p.lastChange = this.ticks;
+    if (this.lang) this.langTake(p, prev, t);
     if (this.res) this.resMove(prev, id, t);
     if (p.post) this.postGain(p, t);
     if (p.tiles > p.peak) p.peak = p.tiles;   // the largest it has ever been decides what its conquest pays
@@ -2073,6 +2082,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     if (!prev) return;
     const q = this.players[prev];
     q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; own[t] = 0;
+    if (this.lang) this.langTake(null, prev, t);
     if (this.res) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
     this.fixAround(t); this.dirtyFlag[t] = 2;
@@ -3384,6 +3394,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       case 'spy': return this.lang && q && q !== p ? this.sendSpy(p, q) : 'Nicht möglich';
       case 'host': if (!this.lang || !q) return 'Nicht möglich'; (p.hostOk || (p.hostOk = {}))[q.id] = c.on ? 1 : 0; return '';
       case 'uni': return tileOk && this.lang ? this.buildUni(p, c.t) : 'Nicht möglich';
+      case 'fund': return this.lang ? this.setFund(p, c.v) : 'Nicht möglich';
       case 'research': return this.lang && G.TECH_BY[c.id] ? this.research(p, c.id, tileOk ? c.t : -1) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
@@ -4738,6 +4749,16 @@ globalThis.G = { VARIANT: 'rohstoffe' };
 
   G.NEUES = [
     {
+      n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
+      text: 'Erobertes Land eines Menschen oder einer Nation ist 5 Minuten «besetzt»: Es zählt nur zu 10 % ins Truppen-Limit, eine eroberte Stadt gar nicht. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
+      me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
+      foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],
+      allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g, c = Q.foe[0].units.find(function (u) { return u.type === UT.CITY; }); if (c) g.conquer(Q.me, c.tile); }]],
+      tips: [{ text: 'Die eroberte Stadt ist ausgegraut, bis der Kreis voll ist.' }, { text: 'Forschung (Kolben oben): Forschungsgeld wählen.', el: '#bTech' }]
+    },
+    {
       n: 148, date: '28.11.2026', title: 'Einstellungen: Ton und Tasten',
       text: 'Im Menü (und auf dem Startbildschirm) gibt es jetzt «Einstellungen»: Lautstärke für alles, Musik und Töne einzeln, und alle Tastenkürzel lassen sich auf eine andere Taste legen. Taste anklicken, neue Taste drücken; ist sie schon vergeben, tauschen die beiden. Alles bleibt gespeichert.',
       map: { w: 240, h: 160, seed: 948, shapes: [circ(80, 80, 55), circ(170, 80, 50)] },
@@ -5412,7 +5433,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     u.owner = np; np.units.push(u);
     if (u.uni) { delete u.uni; u.res = null; }   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
-    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; }
+    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) u.taken = this.ticks; }   // «Langes Spiel»: occupied first (langOcc)
     else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.refreshPosts(np); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     // only losses are reported; what you take you see on the map (24.11.2026: «Stadt von … erobert»
@@ -7109,6 +7130,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
+    if (T % EVERY === 11) this.langOcc();
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
       const h = this.humans[i];
       // civil defence (research): threatened cities evacuate by themselves
@@ -7829,7 +7851,10 @@ globalThis.G = { VARIANT: 'rohstoffe' };
         const pay = Math.min(p.gold, L.uniUpkeep * 10);
         p.gold -= pay;
         if (!u.res || pay < L.uniUpkeep * 10) continue;   // without gold a university stands still
-        u.res.pts += this.uniRate(u) * 10;
+        // research money (Paket 9): paid only while the university works; without the gold the base rate
+        const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
+        if (paid) p.gold -= extra;
+        u.res.pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
         (p.techPts || (p.techPts = {}))[u.res.id] = u.res.pts;
         if (u.res.pts >= this.techCost(u.res.id)) this.techDone(p, u.res.id);
       }
@@ -7837,6 +7862,60 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   };
   Game.prototype.langNationTech = function (p) {
     for (const t of G.TECH) if (!this.techWhy(p, t.id) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+  };
+  // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
+  // Order: research money, level 0 (off) to 4.
+  Game.prototype.setFund = function (p, v) { p.fund = within(v | 0, 0, 4); return ''; };
+  // The troop limit of the mode: occupied land and cities count little, cities more than land,
+  // research adds a share.
+  Game.prototype.langMax = function (p) {
+    const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare));
+    const lv = Math.max(0, p.cityLv - (p.occLv | 0));
+    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + 50000) + lv * L.cityTroops;
+    return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
+  };
+  // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is
+  // occupied for occTicks. taken[t] = tick + 1 of the taking, 0 = not occupied. The queue occQ of
+  // the taker holds (tile, stamp) pairs in order; langOcc lets them go.
+  Game.prototype.langTake = function (p, prev, t) {
+    const tk = this.taken || (this.taken = new Int32Array(this.N));
+    const was = tk[t];
+    if (was) { if (prev) { const q = this.players[prev]; if (q.occ > 0) q.occ--; } tk[t] = 0; }
+    // land still occupied comes back free (taken back); land of bots counts at once, as empty land
+    if (was || !p || !prev || this.phase !== 'play' || this.players[prev].type === PT.BOT) return;
+    const s = this.ticks + 1;
+    tk[t] = s; p.occ = (p.occ | 0) + 1;
+    (p.occQ || (p.occQ = [])).push(t, s);
+  };
+  // Every 5 s: occupied land and cities whose time is up count in full; weariness and the count of
+  // researched steps follow.
+  Game.prototype.langOcc = function () {
+    const L = G.LANG, tk = this.taken, own = this.owner, now = this.ticks + 1, ps = this.players;
+    for (let i = 1; i < ps.length; i++) {
+      const p = ps[i];
+      if (!p.alive) continue;
+      const Q = p.occQ;
+      if (Q && tk) {
+        let k = p.occI | 0;
+        while (k < Q.length && now - Q[k + 1] >= L.occTicks) {
+          const t = Q[k];
+          if (tk[t] === Q[k + 1] && own[t] === p.id) { tk[t] = 0; if (p.occ > 0) p.occ--; }
+          k += 2;
+        }
+        if (k >= Q.length) { Q.length = 0; k = 0; } else if (k > 4096) { Q.splice(0, k); k = 0; }
+        p.occI = k;
+      }
+      let lv = 0;
+      for (const u of p.units) if (u.taken !== undefined) {
+        if (now - 1 - u.taken >= L.occTicks || u.type !== UT.CITY) delete u.taken;
+        else lv += u.level;
+      }
+      p.occLv = lv;
+      p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) : 0;
+      let n = 0;
+      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1) n++;
+      p.techN = n;
+    }
   };
   // What p researches right now (for the screen: neighbours, allies and spies see it).
   Game.prototype.researching = function (p) {
@@ -8655,12 +8734,12 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'mass']);
+  const SKIP_PLAYER = new Set(['occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'mass']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));
@@ -11325,9 +11404,12 @@ void main() {
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
       const veil = !far && u.cloak && u.owner === h;
+      const occ = u.taken !== undefined && u.type === UT.CITY;   // «Langes Spiel»: a city just taken, greyed
       if (veil) ctx.globalAlpha = 0.55;
+      if (occ) { ctx.globalAlpha = 0.6; ctx.filter = 'grayscale(1)'; }
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
-      if (veil) ctx.globalAlpha = 1;
+      if (veil || occ) { ctx.globalAlpha = 1; ctx.filter = 'none'; }
+      if (occ) occRing(ctx, u, x, y, side, T);
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
@@ -11360,6 +11442,14 @@ void main() {
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,90,60,.55)'; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(fx + (x - fx) * q, fy + (y - fy) * q, 4, 0, 6.2832);
     ctx.fillStyle = '#ff3c28'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
+  }
+  // A city just taken (Paket 9): a grey track and a white arc that closes as it is taken over.
+  function occRing(ctx, u, x, y, side, T) {
+    const q = within((T - u.taken) / G.LANG.occTicks, 0, 1), r = side * 0.5 + 5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    ctx.strokeStyle = 'rgba(160,170,180,.45)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * q);
+    ctx.strokeStyle = '#e8edf2'; ctx.lineWidth = 3; ctx.stroke();
   }
   function armRing(ctx, u, x, y, side, T) {
     const a = u.arm, all = Math.max(1, a.at - a.from), q = within((T - a.from) / all, 0, 1);
@@ -14673,6 +14763,7 @@ void main() {
     if (what === 'tech') { showTech(); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) { techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech(); return; }
+    if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }   // the window follows by itself (hudTick)
     if (what.indexOf('take:') === 0) { const pr = what.split(':'); act({ k: 'techtake', p: +pr[2], id: pr[1], say: 'Gekauft' }); return; }
     if (what === 'give') { const sel = $('giveTech'), pr = $('givePrice'); if (sel && sel.value) act({ k: 'techoffer', p: p.id, id: sel.value, price: +pr.value, say: +pr.value ? 'Angebot an ' + p.name + ' geschickt' : 'An ' + p.name + ' geschenkt' }); return; }
@@ -14900,7 +14991,7 @@ void main() {
   function showTech() {
     const h = game.human, T = game.ticks;
     let unis = 0, free = 0, rate = 0;
-    for (const u of h.units) if (u.uni) { unis++; if (!u.res) free++; rate += game.uniRate(u) * 10; }
+    for (const u of h.units) if (u.uni) { unis++; if (!u.res) free++; rate += game.uniRate(u) * 10 * (u.res && (h.fund | 0) && h.gold >= G.LANG.fundCost[h.fund] * 10 ? G.LANG.fundMul[h.fund] : 1); }
     const run = {};
     for (const u of h.units) if (u.res) run[u.res.id] = u.res.pts;
     const nextTier = G.LANG.tierFrom.findIndex(function (f) { return f > T; });
@@ -14908,6 +14999,10 @@ void main() {
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + (unis ? ', ' + free + ' frei' : '') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(G.LANG.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
+    { const L = G.LANG, f = h.fund | 0;
+      s += '<div class="uprow"><small>Forschungsgeld (pro Uni, die forscht):</small> ';
+      for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
+      s += '</div>'; }
     if (!unis) s += '<p class="notes">Noch keine Uni: in der Ausbaukarte einer Stadt ab Stufe ' + G.LANG.uniLevel + ' bauen.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // the chosen step, explained

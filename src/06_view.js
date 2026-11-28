@@ -1384,9 +1384,12 @@
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
       const veil = !far && u.cloak && u.owner === h;
+      const occ = u.taken !== undefined && u.type === UT.CITY;   // «Langes Spiel»: a city just taken, greyed
       if (veil) ctx.globalAlpha = 0.55;
+      if (occ) { ctx.globalAlpha = 0.6; ctx.filter = 'grayscale(1)'; }
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
-      if (veil) ctx.globalAlpha = 1;
+      if (veil || occ) { ctx.globalAlpha = 1; ctx.filter = 'none'; }
+      if (occ) occRing(ctx, u, x, y, side, T);
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
@@ -1419,6 +1422,14 @@
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,90,60,.55)'; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(fx + (x - fx) * q, fy + (y - fy) * q, 4, 0, 6.2832);
     ctx.fillStyle = '#ff3c28'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
+  }
+  // A city just taken (Paket 9): a grey track and a white arc that closes as it is taken over.
+  function occRing(ctx, u, x, y, side, T) {
+    const q = within((T - u.taken) / G.LANG.occTicks, 0, 1), r = side * 0.5 + 5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    ctx.strokeStyle = 'rgba(160,170,180,.45)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * q);
+    ctx.strokeStyle = '#e8edf2'; ctx.lineWidth = 3; ctx.stroke();
   }
   function armRing(ctx, u, x, y, side, T) {
     const a = u.arm, all = Math.max(1, a.at - a.from), q = within((T - a.from) / all, 0, 1);

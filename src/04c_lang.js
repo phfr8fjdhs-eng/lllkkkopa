@@ -22,6 +22,7 @@
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
+    if (T % EVERY === 11) this.langOcc();
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
       const h = this.humans[i];
       // civil defence (research): threatened cities evacuate by themselves
@@ -742,7 +743,10 @@
         const pay = Math.min(p.gold, L.uniUpkeep * 10);
         p.gold -= pay;
         if (!u.res || pay < L.uniUpkeep * 10) continue;   // without gold a university stands still
-        u.res.pts += this.uniRate(u) * 10;
+        // research money (Paket 9): paid only while the university works; without the gold the base rate
+        const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
+        if (paid) p.gold -= extra;
+        u.res.pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
         (p.techPts || (p.techPts = {}))[u.res.id] = u.res.pts;
         if (u.res.pts >= this.techCost(u.res.id)) this.techDone(p, u.res.id);
       }
@@ -750,6 +754,60 @@
   };
   Game.prototype.langNationTech = function (p) {
     for (const t of G.TECH) if (!this.techWhy(p, t.id) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+  };
+  // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
+  // Order: research money, level 0 (off) to 4.
+  Game.prototype.setFund = function (p, v) { p.fund = within(v | 0, 0, 4); return ''; };
+  // The troop limit of the mode: occupied land and cities count little, cities more than land,
+  // research adds a share.
+  Game.prototype.langMax = function (p) {
+    const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare));
+    const lv = Math.max(0, p.cityLv - (p.occLv | 0));
+    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + 50000) + lv * L.cityTroops;
+    return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
+  };
+  // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is
+  // occupied for occTicks. taken[t] = tick + 1 of the taking, 0 = not occupied. The queue occQ of
+  // the taker holds (tile, stamp) pairs in order; langOcc lets them go.
+  Game.prototype.langTake = function (p, prev, t) {
+    const tk = this.taken || (this.taken = new Int32Array(this.N));
+    const was = tk[t];
+    if (was) { if (prev) { const q = this.players[prev]; if (q.occ > 0) q.occ--; } tk[t] = 0; }
+    // land still occupied comes back free (taken back); land of bots counts at once, as empty land
+    if (was || !p || !prev || this.phase !== 'play' || this.players[prev].type === PT.BOT) return;
+    const s = this.ticks + 1;
+    tk[t] = s; p.occ = (p.occ | 0) + 1;
+    (p.occQ || (p.occQ = [])).push(t, s);
+  };
+  // Every 5 s: occupied land and cities whose time is up count in full; weariness and the count of
+  // researched steps follow.
+  Game.prototype.langOcc = function () {
+    const L = G.LANG, tk = this.taken, own = this.owner, now = this.ticks + 1, ps = this.players;
+    for (let i = 1; i < ps.length; i++) {
+      const p = ps[i];
+      if (!p.alive) continue;
+      const Q = p.occQ;
+      if (Q && tk) {
+        let k = p.occI | 0;
+        while (k < Q.length && now - Q[k + 1] >= L.occTicks) {
+          const t = Q[k];
+          if (tk[t] === Q[k + 1] && own[t] === p.id) { tk[t] = 0; if (p.occ > 0) p.occ--; }
+          k += 2;
+        }
+        if (k >= Q.length) { Q.length = 0; k = 0; } else if (k > 4096) { Q.splice(0, k); k = 0; }
+        p.occI = k;
+      }
+      let lv = 0;
+      for (const u of p.units) if (u.taken !== undefined) {
+        if (now - 1 - u.taken >= L.occTicks || u.type !== UT.CITY) delete u.taken;
+        else lv += u.level;
+      }
+      p.occLv = lv;
+      p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) : 0;
+      let n = 0;
+      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1) n++;
+      p.techN = n;
+    }
   };
   // What p researches right now (for the screen: neighbours, allies and spies see it).
   Game.prototype.researching = function (p) {
