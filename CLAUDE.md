@@ -82,6 +82,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, No
 | Wohin das Spiel geht, Reihenfolge der nächsten Schritte | `vision.md` |
 | Leistung: Messungen, Engpässe, Plan | `leistung.md` |
 | Pixel-Stil des Langen Spiels: Regeln, Spielerfarbe, Aufbau | `stil.md` |
+| Grafik-Vision (2D mit 3D-Look von oben) und Vorgabe für Einheitenbilder von aussen | `grafik-vision.md` |
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
 
