@@ -246,11 +246,15 @@
           img.src = 'data:image/png;base64,' + b64;
         });
       };
+      // only one Earth in memory: drop the other one (normal or «leicht») first
+      for (const m of MAPS) if (m.v === 2 && m.id !== id) { delete maps[m.id]; delete maps[m.id + '+lang']; }
+      const src = def.src || def;
       let cls, cost;
-      return layer(def.png, def.w, def.h).then(function (a) { cls = a; return layer(def.mag, def.w, def.h); })
-        .then(function (a) { cost = a; return layer(def.hgt, def.w >> 1, def.h >> 1); })
+      return layer(src.png, src.w, src.h).then(function (a) { cls = a; return layer(src.mag, src.w, src.h); })
+        .then(function (a) { cost = a; return layer(src.hgt, src.w >> 1, src.h >> 1); })
         .then(function (hgt) {
-          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang });
+          if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
+          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });
           if (lang) { delete maps[id]; maps[id + '+lang'] = map; return map; }   // one Earth in memory at a time
           delete maps[id + '+lang'];
           // version «Rohstoffe»: the build adds a fourth picture, the country of every piece of land
@@ -373,7 +377,7 @@
       h += '<div class="goes">' + goRow('fJoin', 'people', 'Beitreten', 'Raum ' + esc(joinCode), true) + goRow('fSolo', 'sword', 'Lieber allein spielen', 'Eigene Karte und Regeln wählen', false) + '</div>';
     } else {
       h += '<div class="field" id="fMap"><div class="lab">Karte · Erde</div><div class="maprow">' + MAPS.map(function (m) {
-        return mapCard(m.id, m.name, m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
+        return mapCard(m.id, m.name, m.half ? 'Weniger Speicher · ' + m.nations.length + ' Nationen' : m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
       }).join('') + '</div><div class="lab lab2">Spezialkarten</div><div class="maprow">' + G.SPECIAL_MAPS.map(function (m) {
         return mapCard(m.id, m.name, m.note);
       }).join('') + mapCard('zufall', 'Zufall', 'Jedes Mal eine neue Welt') + '</div></div>';
@@ -2862,11 +2866,33 @@
   // ---------- main loop ----------
   function frame(now) {
     requestAnimationFrame(frame);
+    frameAt = now;
+    simulate(now);
+    drawFrame(now);
+  }
+  // While the window is hidden or covered there are no pictures. When playing together the game
+  // still has to keep up with the turns, otherwise the host stops sending them and everyone else
+  // freezes; so a background beat steps the simulation then (drawing waits until the window is back).
+  let frameAt = 0;
+  // Playing together: how fast the game runs here, from the turns that wait in line. A guest keeps
+  // MP_LEAD turns in reserve, so a short stall of the internet (a few hundred ms, common on real
+  // lines) is bridged instead of freezing the picture; with fewer turns in line it runs a little
+  // slower, with more a little faster, so it never jumps. The host gets its turns without delay
+  // and only catches up, gently, when it fell behind.
+  const MP_LEAD = 3;
+  function mpRate(behind) {
+    if (mp.host) return within(1 + (behind - 1) * 0.2, 1, 4);
+    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, 4);
+  }
+  function bgStep(now) {
+    if (mp && game && now - frameAt > 250) simulate(now);
+  }
+  function simulate(now) {
     const dt = Math.min(200, now - last);
     last = now;
     if (game && (mp ? mp.started : !paused)) {
       const behind = mp ? mp.buf.size : 0;
-      acc += dt * (mp ? (behind > 6 ? 8 : behind > 2 ? 2 : 1) : speed);
+      acc += dt * (mp ? mpRate(behind) : speed);
       // a step goes out when the last one is back: a slow simulation slows the game, it never
       // holds up a picture
       if (acc >= 100 && !host.busy) {
@@ -2889,6 +2915,10 @@
         if (ticks.length) host.step(ticks, !!mp);
       } else if (acc > 800) acc = 800;
     }
+  }
+  function drawFrame(now) {
+    const dt = Math.min(200, now - drawAt);
+    drawAt = now;
     let alpha = 1;
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? 1 : speed) / 100);
     refreshGhost();
@@ -2904,6 +2934,7 @@
     if (game) view.flush(FLUSH_MS);
     view.draw(alpha, now);
   }
+  let drawAt = 0;
   const FLUSH_MS = 4;
   // After the host has run a step: what the interface shows of it.
   function afterSteps(n, sums) {
@@ -2923,6 +2954,10 @@
   };
 
   G.boot = function (defs) {
+    // «Erde (leicht)» next to the Earth: a quarter of the tiles, for computers with little memory
+    // (not in «Rohstoffe», whose country raster fits the full Earth only)
+    const earth = !RES && defs.find(function (d) { return d.v === 2 && !d.half; });
+    if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
     MAPS = defs;
     view = new G.View($('cv'));
     $('bPause').innerHTML = svg('pause', 18);
@@ -2952,8 +2987,9 @@
     setThrust(cfg.thrust);
     showStart();
     previewMap(cfg.map);
-    last = performance.now();
+    last = drawAt = frameAt = performance.now();
     requestAnimationFrame(frame);
+    G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
