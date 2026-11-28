@@ -104,5 +104,35 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   g.exec(A.id, { k: 'spy', p: B.id });
   check('Spion ist kein Krieg', !g.atWar(A, B));
 }
+// Paket 9 (28.11.2026): occupied land, war weariness, limit, research money
+{
+  const g = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }, { name: 'B' }]);
+  let n = 0; for (let t = 0; t < map.N && n < 2; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); t += 20000; }
+  while (g.phase !== 'play') g.tick();
+  const A = g.players[1], B = g.players[2], L = G.LANG;
+  const bt = []; for (let t = 0; t < map.N && bt.length < 200; t++) if (g.owner[t] === B.id) bt.push(t);
+  const max0 = g.maxTroops(A);
+  for (const t of bt) g.conquer(A, t);
+  check('Besetzt: 200 Felder gezählt', A.occ === bt.length && !B.occ, 'occ ' + A.occ);
+  g.langOcc();
+  const occN = A.occ, maxO = g.maxTroops(A); A.occ = 0; const maxF = g.maxTroops(A); A.occ = occN;
+  check('Besetzt: zählt nur zur Hälfte ins Limit', maxO - max0 < (G.LANG.occShare + 0.1) * (maxF - max0), G.fmt(max0) + ' -> besetzt ' + G.fmt(maxO) + ', eingegliedert ' + G.fmt(maxF));
+  check('Kriegsmüdigkeit', A.weary > 0 && A.weary <= L.wearyMax, A.weary.toFixed(3));
+  g.conquer(B, bt[0]);
+  check('Zurückerobert: nicht mehr besetzt', A.occ === bt.length - 1 && !B.occ, 'A ' + A.occ + ', B ' + B.occ);
+  g.ticks += L.occTicks; g.langOcc();
+  check('Nach 5 Minuten eingegliedert', A.occ === 0 && A.weary === 0);
+  const m1 = g.maxTroops(A); A.tech = { blitz: 1, auf1: 1 }; g.langOcc();
+  check('Forschung erhöht das Limit', Math.abs(g.maxTroops(A) / m1 - 1.02) < 1e-9);
+  A.gold = 1e6; g.ticks = g.playStart + 27000;
+  check('Totaler Krieg: ohne Uni nicht', g.research(A, 'total', -1) === 'Keine freie Uni');
+  A.tech.total = 1;   // research points, no gold (28.11.2026)
+  check('Totaler Krieg: kostet Punkte, kein Gold', !G.TECH.find(function (t) { return t.id === 'total'; }).gold && g.techCost('total') === G.LANG.tierCost[4] && A.gold === 1e6);
+  const bt2 = []; for (let t = 0; t < map.N && bt2.length < 20; t++) if (g.owner[t] === B.id) bt2.push(t);
+  for (const t of bt2) g.conquer(A, t);
+  check('Totaler Krieg: nichts besetzt', !A.occ, bt2.length + ' Felder erobert');
+  check('Spätes Spiel: keine Bremse mehr', g.langLate() === 1 && g.digOf({ dig0: 0 }) === 1 - G.LANG.lateDig);
+  check('Forschungsgeld', g.exec(A.id, { k: 'fund', v: 9 }) === undefined || A.fund === 4, 'Stufe ' + A.fund);
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

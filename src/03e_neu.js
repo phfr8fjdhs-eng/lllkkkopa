@@ -42,7 +42,7 @@
 
   G.NEUES = [
     {
-      n: 148, date: '28.11.2026', title: 'Langes Spiel: U-Boote kapern zuerst Handelsschiffe', lang: true,
+      n: 152, date: '28.11.2026', title: 'Langes Spiel: U-Boote kapern zuerst Handelsschiffe', lang: true,
       text: 'Das U-Boot kommt erst auf Stufe 2 der Marine (Stufe 1 sind jetzt die Werften: Kriegsschiffe 15 % billiger). Am Anfang kapert es nur Handelsschiffe und bringt sie in deinen Hafen. Mit «U-Boot-Sonar» (Stufe 3) greift es auch Kriegsschiffe an und findet feindliche U-Boote, danach kommen Raketen. Hier lässt dein U-Boot den Zerstörer in Ruhe und holt sich die Frachter.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2]] },
@@ -54,6 +54,43 @@
         Q.ship(Q.me, 150, 140, 2); Q.ship(Q.foe[0], 165, 135, 0);
       }]],
       tips: [{ text: 'Dein U-Boot: ohne U-Boot-Sonar nur gegen Handelsschiffe.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
+      n: 151, date: '28.11.2026', title: 'Langes Spiel: Unis gut sichtbar', lang: true, research: true,
+      text: 'Ohne Uni keine Forschung. Neu gibt es in der Bauleiste unter «Gebäude» den Knopf «Uni»: Er zeigt alle Städte, und mit einem Tipp baust du dort eine Uni (ab Stadtstufe 5). Eine Stadt mit Uni trägt auf der Karte einen blauen Kolben. Im Forschungsbaum steht bei jedem Kästchen, wie viele Punkte es braucht.',
+      map: { w: 300, h: 200, seed: 951, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[3, function (Q) { const g = Q.g, c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); if (c) g.buildUni(Q.me, c.tile); }]],
+      tips: [{ text: 'Bauleiste, Gruppe «Gebäude»: Knopf «Uni».', el: '#hotbar' }]
+    },
+    {
+      n: 150, date: '28.11.2026', title: 'Langes Spiel: Forschungspunkte immer sichtbar', lang: true, research: true,
+      text: 'Neben dem Gold steht jetzt immer die Forschung: Punkte der laufenden Forschung (zum Beispiel 45 / 120), wie viel Prozent und wie viele Punkte pro Sekunde. Antippen öffnet das Forschungsfenster. Auch im Baum und in der Karte der Stadt stehen die Punkte.',
+      map: { w: 300, h: 200, seed: 950, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g, c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); if (c) { g.buildUni(Q.me, c.tile); g.research(Q.me, 'blitz', -1); } }]],
+      tips: [{ text: 'Neben dem Gold: Forschungspunkte.', el: '#statTech' }]
+    },
+    {
+      n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
+      text: 'Erobertes Land eines Menschen oder einer Nation ist 2 Minuten «besetzt» und zählt so lange weniger ins Truppen-Limit, eine eroberte Stadt gar nicht. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, Stufe 5): alles Eroberte sofort deins. Mehr Gold, Sieg ab 60 % der Welt. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
+      me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
+      foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],
+      allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g, c = Q.foe[0].units.find(function (u) { return u.type === UT.CITY; }); if (c) g.conquer(Q.me, c.tile); }]],
+      tips: [{ text: 'Die eroberte Stadt ist ausgegraut, bis der Kreis voll ist.' }, { text: 'Forschung (Kolben oben): Forschungsgeld wählen.', el: '#bTech' }]
+    },
+    {
+      n: 148, date: '28.11.2026', title: 'Einstellungen: Ton und Tasten',
+      text: 'Im Menü (und auf dem Startbildschirm) gibt es jetzt «Einstellungen»: Lautstärke für alles, Musik und Töne einzeln, und alle Tastenkürzel lassen sich auf eine andere Taste legen. Taste anklicken, neue Taste drücken; ist sie schon vergeben, tauschen die beiden. Alles bleibt gespeichert.',
+      map: { w: 240, h: 160, seed: 948, shapes: [circ(80, 80, 55), circ(170, 80, 50)] },
+      me: { x: 80, y: 80, r: 56, troops: 40000, gold: 500000 },
+      foes: [{ name: 'Varnholm', x: 170, y: 80, r: 50, troops: 30000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Menü oben rechts, dann «Einstellungen».' }]
     },
     {
       n: 147, date: '28.11.2026', title: 'Langes Spiel: Flugabwehr ohne Forschung', lang: true, research: true,

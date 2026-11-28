@@ -124,7 +124,7 @@
     u.owner = np; np.units.push(u);
     if (u.uni) { delete u.uni; u.res = null; }   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
-    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; }
+    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) u.taken = this.ticks; }   // «Langes Spiel»: occupied first (langOcc)
     else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.refreshPosts(np); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     // only losses are reported; what you take you see on the map (24.11.2026: «Stadt von … erobert»
