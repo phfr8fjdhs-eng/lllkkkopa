@@ -9,7 +9,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  148: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
+  149: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
+  148: (g) => g.human.alive,   // settings window: nothing on the map to see
   147: (g) => count(g, UT.SAM, g.human) === 2 && !g.has(g.human, 'abw2'),
   146: (g) => count(g, UT.WARSHIP, g.human) >= 3,
   145: (g) => g.human.units.some((u) => u.res && u.res.id === 'rak1') && g.has(g.human, 'heer1'),

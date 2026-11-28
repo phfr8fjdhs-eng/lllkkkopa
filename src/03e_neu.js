@@ -57,7 +57,7 @@
 
   G.NEUES = [
     {
-      n: 148, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
+      n: 149, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
       text: 'Neue Grafik im Stil des Vorbilds: Schiffe, Städte, Fabriken, Häfen und alle militärischen Gebäude als Pixelbilder, schräg von oben. Gebäude wachsen in fünf Bildern mit ihrer Stufe, der Besitzer zeigt sich an Flagge und Streifen.',
       map: { w: 340, h: 235, rough: 3, seed: 936, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
       me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 70, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 250, 125, 8]] },
@@ -71,6 +71,15 @@
         pixStep(Q, k);
         if (k % 4 === 1) Q.boat(Q.me, 170, 228, 2000);
       }]
+    },
+    {
+      n: 148, date: '28.11.2026', title: 'Einstellungen: Ton und Tasten',
+      text: 'Im Menü (und auf dem Startbildschirm) gibt es jetzt «Einstellungen»: Lautstärke für alles, Musik und Töne einzeln, und alle Tastenkürzel lassen sich auf eine andere Taste legen. Taste anklicken, neue Taste drücken; ist sie schon vergeben, tauschen die beiden. Alles bleibt gespeichert.',
+      map: { w: 240, h: 160, seed: 948, shapes: [circ(80, 80, 55), circ(170, 80, 50)] },
+      me: { x: 80, y: 80, r: 56, troops: 40000, gold: 500000 },
+      foes: [{ name: 'Varnholm', x: 170, y: 80, r: 50, troops: 30000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Menü oben rechts, dann «Einstellungen».' }]
     },
     {
       n: 147, date: '28.11.2026', title: 'Langes Spiel: Flugabwehr ohne Forschung', lang: true, research: true,

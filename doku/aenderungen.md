@@ -5,7 +5,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 ## Pixel-Stil im Langen Spiel (28.11.2026)
 - **Wunsch:** Im Langen Spiel soll alles auf der Karte aussehen wie im Vorbild: Pixelbilder schräg von oben, gedämpfte Farben, Spielerfarbe nur als Akzent; klassisches Spiel, «Rohstoffe» und Feldzug bleiben wie sie sind.
-- **Geändert (nur im Modus, `PIXEL = !!game.lang`):** Gebäude in fünf Bildern nach Stufe, alle Schiffe (8 aus dem Vorbild, Truppenboot und Abwehrschiff dazu), Seeminen, Züge und Schienen, Flugzeuge in 8 Richtungen, Granaten, Einschläge, Gold; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder. Raketen, Bomben und das Raketen-Silo folgen später. Regeln in `doku/stil.md`, Testseite `docs/pixel-test.html`. Szene 148. Klassisches Spiel Pixel für Pixel gleich (Screenshot vorher/nachher).
+- **Geändert (nur im Modus, `PIXEL = !!game.lang`):** Gebäude in fünf Bildern nach Stufe, alle Schiffe (8 aus dem Vorbild, Truppenboot und Abwehrschiff dazu), Seeminen, Züge und Schienen, Flugzeuge in 8 Richtungen, Granaten, Einschläge, Gold; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder. Raketen, Bomben und das Raketen-Silo folgen später. Regeln in `doku/stil.md`, Testseite `docs/pixel-test.html`. Szene 149. Klassisches Spiel Pixel für Pixel gleich (Screenshot vorher/nachher).
+
+## 28.11.2026: Einstellungen mit Ton und Tasten
+- Neues Fenster «Einstellungen», erreichbar im Menü während des Spiels und auf dem Startbildschirm.
+- Ton: Musik und Töne ein/aus, dazu drei Regler (Gesamt, Musik, Töne) von 0 bis 100 % (`G.Audio.vol`, `cfg.vol`).
+- Tastenkürzel neu belegen: Taste anklicken, neue Taste drücken; schon vergebene Tasten tauschen. Fest bleiben R, Enter, Rücktaste, Esc, Leertaste, Zahlen und + / −. Gespeichert in `cfg.keys` (alte Taste -> neue Taste), umgerechnet in `keyIn` in `src/07_ui.js`. Die Liste der Tasten (?) zeigt die eigene Belegung.
+- Szene 148 in «Änderungen».
+- Menüs und Fenster lassen sich bis ganz nach unten scrollen, auch auf dem Handy (Höhe nach `100dvh`, Platz unten).
 
 ## Spielmodus «Langes Spiel», Paket 6b: Flotte (27.11.2026)
 - **Wunsch:** Das U-Boot mit Raketen fehlte noch, dazu der Rest der Marine.

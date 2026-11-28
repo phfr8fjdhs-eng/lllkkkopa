@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', bahn: true, hafen: true };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -188,6 +188,9 @@
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
     if (cfg.map !== 'zufall' && !special(cfg.map) && !MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
+    if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
+    if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
+    applyVol();
     if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
@@ -334,7 +337,7 @@
   function closeModal() {
     $('modal').hidden = true;
     $('modalCard').classList.remove('resCard'); $('modalCard').dataset.html = '';
-    if ((modalKind === 'menu' || modalKind === 'help') && !mp) setPaused(false);
+    if ((modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help') && !mp) setPaused(false);
     modalKind = '';
   }
   function setPaused(v) {
@@ -392,13 +395,14 @@
       if (nw) h += goRow('fNews', 'star', 'Änderungen', (nw.fresh ? nw.fresh + ' neu' : nw.count + ' Änderungen') + ' · zuletzt: ' + esc(nw.newest.title), false);
       h += goRow('fHost', 'people', 'Mit Freunden spielen', 'Raum öffnen und Link teilen', false) + '</div>';
     }
-    h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button>';
+    h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button><button class="linkb" id="fSet" type="button">Einstellungen</button>';
     openModal(h, 'start');
     $('fColor').addEventListener('click', function (e) {
       const b = e.target.closest('.sw');
       if (b) { cfg.color = +b.dataset.i; press(this, b); }
     });
     $('fHelp').addEventListener('click', function () { readForm(); showHelp(true); });
+    $('fSet').addEventListener('click', function () { readForm(); showSettings('start'); });
     if (joinCode) {
       $('fJoin').addEventListener('click', function () { readForm(); openRoom(false); });
       $('fSolo').addEventListener('click', function () { readForm(); joinCode = ''; showStart(); });
@@ -1089,11 +1093,91 @@
     card.scrollTop = top;
   }
 
+  // ---------- settings: sound and keys (28.11.2026) ----------
+  // Keys the player may move to another key. 'def' is the key the code below listens for;
+  // a moved key is turned back into its 'def' before anything else looks at it (keyIn).
+  const KEYS = [
+    ['Angreifen', [['g', 'Angreifen unter der Maus'], ['b', 'Boot losschicken'], ['f', 'Angriffsart wechseln'], ['t', 'Truppenanteil −10 %'], ['y', 'Truppenanteil +10 %']]],
+    ['Aufstellung', [['v', 'Verdichten (halten)'], ['n', 'Aufstellung mit allem']]],
+    ['Bauen und Mitspieler', [['u', 'Gebäude ausbauen'], ['k', 'Allianz anfragen'], ['l', 'Allianz brechen'], ['i', 'Spieler-Info']]],
+    ['Karte und Spiel', [['w', 'Karte nach oben'], ['a', 'Karte nach links'], ['s', 'Karte nach unten'], ['d', 'Karte nach rechts'], ['e', 'Hineinzoomen'], ['q', 'Herauszoomen'], ['c', 'Zum eigenen Gebiet'], ['p', 'Pause'], [',', 'Langsamer'], ['.', 'Schneller'], ['o', 'Ton an/aus'], ['?', 'Liste der Tasten']]]
+  ];
+  const KEY_DEFS = [].concat.apply([], KEYS.map(function (g) { return g[1].map(function (r) { return r[0]; }); }));
+  const KEY_FIXED = ['r', 'enter', 'backspace', 'escape', ' ', 'shift', 'control', 'alt', 'meta', 'tab', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '-', '=', '_'];
+  function keyOf(def) { return cfg.keys[def] || def; }
+  // the key pressed -> the key the game listens for ('' when its own action moved elsewhere)
+  function keyIn(k) {
+    for (const d in cfg.keys) if (cfg.keys[d] === k) return d;
+    if (cfg.keys[k] && cfg.keys[k] !== k) return '';
+    return k;
+  }
+  function keyName(k) { return k === ' ' ? 'Leertaste' : k.length === 1 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1); }
+  let keyWait = '';   // the action waiting for its new key in the settings window
+  function applyVol() {
+    const v = cfg.vol;
+    G.Audio.vol.all = within(+v.all || 0, 0, 100) / 100;
+    G.Audio.vol.music = within(+v.music || 0, 0, 100) / 100;
+    G.Audio.vol.sfx = within(+v.sfx || 0, 0, 100) / 100;
+    G.Audio.apply();
+  }
+  let setBack = 'menu';
+  function showSettings(back) {
+    if (back) setBack = back;
+    const top = $('modalCard').scrollTop;
+    const slider = function (id, label, val) {
+      return '<label class="setv" for="' + id + '"><span>' + label + '</span><input id="' + id + '" type="range" min="0" max="100" step="5" value="' + val + '"><b>' + val + ' %</b></label>';
+    };
+    let h = '<h2>Einstellungen</h2><h4>Ton</h4>' +
+      '<label class="check" for="sMusic"><input id="sMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
+      '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
+      slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
+      '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
+    KEYS.forEach(function (g) {
+      h += '<h5>' + g[0] + '</h5>';
+      g[1].forEach(function (r) {
+        const moved = cfg.keys[r[0]] && cfg.keys[r[0]] !== r[0];
+        h += '<div class="kr setk"><span>' + r[1] + '</span><button type="button" class="keyb' + (keyWait === r[0] ? ' wait' : '') + (moved ? ' moved' : '') + '" data-act="setKey:' + r[0] + '">' + (keyWait === r[0] ? 'Taste drücken …' : '<kbd>' + esc(keyName(keyOf(r[0]))) + '</kbd>') + '</button></div>';
+      });
+    });
+    h += '<button class="btn ghost" data-act="setKeysReset" type="button">Tasten zurücksetzen</button>' +
+      '<button class="btn" data-act="setDone" type="button">Fertig</button>';
+    openModal(h, 'settings');
+    $('modalCard').scrollTop = top;
+    $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
+    $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
+      $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
+      $(x[0]).addEventListener('change', function () { saveCfg(); });
+    });
+  }
+  // a key pressed while an action waits for its new key
+  function takeKey(e) {
+    e.preventDefault(); e.stopPropagation();
+    const k = e.key.toLowerCase(), d = keyWait;
+    keyWait = '';
+    if (k === 'escape') { showSettings(); return; }
+    if (KEY_FIXED.indexOf(k) >= 0 || k.length > 1 && k.indexOf('arrow') !== 0) { toast(keyName(k) + ' ist fest vergeben'); showSettings(); return; }
+    const other = KEY_DEFS.find(function (x) { return x !== d && keyOf(x) === k; });
+    if (other) cfg.keys[other] = keyOf(d);   // swap
+    cfg.keys[d] = k;
+    for (const x in cfg.keys) if (cfg.keys[x] === x) delete cfg.keys[x];
+    saveCfg();
+    showSettings();
+  }
+  function settingsAct(what) {
+    if (what === 'setTest') { G.Audio.resume(); snd('ui'); return; }
+    if (what === 'setKeysReset') { cfg.keys = {}; keyWait = ''; saveCfg(); showSettings(); toast('Tasten zurückgesetzt'); return; }
+    if (what === 'setDone') { keyWait = ''; if (setBack === 'start') showStart(); else if (game) showMenu(); else closeModal(); return; }
+    if (what.indexOf('setKey:') === 0) { keyWait = keyWait === what.slice(7) ? '' : what.slice(7); showSettings(); }
+  }
+
   function showMenu() {
     if (!mp) setPaused(true);
     openModal('<h2>' + (mp ? 'Menü' : 'Pause') + '</h2><p>' + (game.lv ? (game.lv.def.show ? 'Änderung · ' + esc(game.lv.def.title) : 'Level ' + game.lv.def.n + ' · ' + esc(game.lv.def.name)) : esc(game.map.name) + ' · ' + G.DIFF_NAMES[game.opts.difficulty] + (game.opts.arsenal ? ' · Arsenal' : game.opts.lang ? ' · Langes Spiel' : '')) + '</p>' +
       '<button class="btn" data-act="resume" type="button">Weiterspielen</button>' +
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
+      '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       (game.lv && game.lv.def.show ? '<button class="btn ghost" data-act="nwRetry" type="button">Nochmals von vorn</button><button class="btn ghost" data-act="quit" type="button">Zur Liste der Änderungen</button>'
@@ -1116,6 +1200,8 @@
     if (what === 'start') { showStart(); return; }
     if (what === 'close' || what === 'resume') { closeModal(); return; }
     if (what === 'help') { showHelp(false); return; }
+    if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
+    if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }
     if (what.indexOf('nw') === 0) { G.Neuheiten.act(what); return; }
@@ -2051,7 +2137,7 @@
   // «?» top right: every shortcut except the build and weapon keys (those stand on the bar below),
   // and while it is open each button with a key shows it
   function keysHtml() {
-    const K = function (s) { return s.split(' ').map(function (k) { return '<kbd>' + k + '</kbd>'; }).join(''); };
+    const K = function (s) { return s.split(' ').map(function (k) { const d = k.toLowerCase(); return '<kbd>' + (KEY_DEFS.indexOf(d) >= 0 ? esc(keyName(keyOf(d))) : k) + '</kbd>'; }).join(''); };
     const row = function (keys, what) { return '<div class="kr"><span>' + keys + '</span><span>' + what + '</span></div>'; };
     const net = game && game.netz, pf = game && game.pfeile;
     let h = '<h4>Angreifen</h4>' +
@@ -2426,16 +2512,19 @@
     window.addEventListener('resize', function () { view.resize(); });
     document.addEventListener('visibilitychange', function () { last = performance.now(); G.Audio.hush(document.hidden); });
     const held = new Set();
-    document.addEventListener('keyup', function (e) { const k = e.key.toLowerCase(); held.delete(k); if (k === 'v') keyBrush(false); });
+    document.addEventListener('keyup', function (e) { const k = keyIn(e.key.toLowerCase()); held.delete(k); if (k === 'v') keyBrush(false); });
     window.addEventListener('blur', function () { held.clear(); keyBrush(false); });
     G.heldKeys = held;
     document.addEventListener('keydown', function (e) {
+      if (keyWait && modalKind === 'settings' && !$('modal').hidden) { takeKey(e); return; }
       const el = e.target;
       if (el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'range'))) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = e.key.toLowerCase();
+      const k = keyIn(e.key.toLowerCase());   // a key moved in the settings counts as its old key
+      if (!k) return;
       if (k === 'escape') {
         if (view && view.reachKind >= 0) view.reachKind = -1;
+        if (!$('modal').hidden && modalKind === 'settings') { settingsAct('setDone'); return; }
         if (!$('keysPanel').hidden) showKeys(false);
         else if (salvoList.length) { salvoList.length = 0; view.salvo = salvoList; toast('Geplante Schläge verworfen'); }
         else if (ghost) setGhost(null);
@@ -2531,7 +2620,7 @@
     });
     $('sheet').addEventListener('click', function (e) { if (e.target === this && performance.now() - sheetAt >= 350) closeBuild(); });
     $('modal').addEventListener('click', function (e) {
-      if (e.target === this && (modalKind === 'info' || modalKind === 'menu' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
+      if (e.target === this && (modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
       if (modalKind === 'res') {
         const dg = e.target.closest('[data-dig]');        // build or level up a plant from the table
         if (dg) { const i = +dg.dataset.dig, k = G.digOf(game.map.deposits[i].raw); act({ k: 'dig', d: i, say: k[0] + (game.dg && game.dg.lv[i] ? ' wird ausgebaut' : ' wird gebaut') }); renderRes(); return; }
