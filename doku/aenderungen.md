@@ -24,6 +24,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - Neu: Ein gelöschtes Feld geht als `{ $X: 1 }` hinüber, der Spiegel löscht es auch. Das gilt für alle Felder, nicht nur für Städte.
 - Die Stadt ist nur noch grau, solange der Balken läuft (`T - u.taken < G.LANG.occTicks` in `src/06_view.js`), und wird nicht erst beim nächsten 5-Sekunden-Schritt wieder farbig. Die Spielregeln bleiben gleich.
 
+## 28.11.2026: Mehrspieler ohne Hänger, wenn das Internet kurz stockt
+- Problem: Der Gast spielte jeden Zug, sobald er da war, und hatte keine Reserve. Stockte die Leitung kurz (im echten Internet oft 0.2 bis 0.7 s), blieb sein Spiel stehen und sprang danach mit 2- bis 8-fachem Tempo nach. Gemessen mit nachgestellten Aussetzern: 10 Hänger über 250 ms pro Minute, der längste 0.7 s.
+- Lösung (`mpRate` in `src/07_ui.js`): Der Gast hält 3 Züge (0.6 s) in Reserve. Sind weniger da, läuft er etwas langsamer (bis halbes Tempo), sind mehr da, etwas schneller (bis 4-fach), in kleinen Schritten statt Sprüngen. Der Gastgeber holt nur noch sanft auf (höchstens 4-fach statt 8-fach). Danach: 0 Hänger, der längste 0.18 s. Spielregeln unverändert.
+- Preis: Beim Gast kommt die eigene Bewegung rund 0.4 s später auf dem Bildschirm an.
+
 ## 28.11.2026: Kein Standbild mehr, wenn der Gastgeber ein anderes Fenster offen hat
 - Problem: Lag das Spielfenster des Gastgebers im Hintergrund (anderes Programm davor, minimiert), hielt der Browser die Bildschleife an. Dann lief beim Gastgeber das Spiel nicht weiter, nach 12 Zügen schickte er keine Züge mehr, und bei den Gästen fror das Bild ein.
 - Lösung: Ein kleiner Worker gibt den Takt (`G.bgTimer` in `src/08_net.js`), denn Timer im Worker bremst der Browser im Hintergrund nicht. Daran hängen die Züge des Gastgebers (nach der Uhr, alle 200 ms, mit Aufholen), das Lebenszeichen zum Vermittler und im Mehrspieler das Weiterrechnen ohne Bild (`bgStep` in `src/07_ui.js`). Gezeichnet wird erst wieder, wenn das Fenster vorne ist. Spielregeln unverändert.

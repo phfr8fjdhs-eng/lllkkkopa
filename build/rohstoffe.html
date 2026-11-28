@@ -19015,6 +19015,16 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   // still has to keep up with the turns, otherwise the host stops sending them and everyone else
   // freezes; so a background beat steps the simulation then (drawing waits until the window is back).
   let frameAt = 0;
+  // Playing together: how fast the game runs here, from the turns that wait in line. A guest keeps
+  // MP_LEAD turns in reserve, so a short stall of the internet (a few hundred ms, common on real
+  // lines) is bridged instead of freezing the picture; with fewer turns in line it runs a little
+  // slower, with more a little faster, so it never jumps. The host gets its turns without delay
+  // and only catches up, gently, when it fell behind.
+  const MP_LEAD = 3;
+  function mpRate(behind) {
+    if (mp.host) return within(1 + (behind - 1) * 0.2, 1, 4);
+    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, 4);
+  }
   function bgStep(now) {
     if (mp && game && now - frameAt > 250) simulate(now);
   }
@@ -19023,7 +19033,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     last = now;
     if (game && (mp ? mp.started : !paused)) {
       const behind = mp ? mp.buf.size : 0;
-      acc += dt * (mp ? (behind > 6 ? 8 : behind > 2 ? 2 : 1) : speed);
+      acc += dt * (mp ? mpRate(behind) : speed);
       // a step goes out when the last one is back: a slow simulation slows the game, it never
       // holds up a picture
       if (acc >= 100 && !host.busy) {

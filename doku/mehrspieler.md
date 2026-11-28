@@ -8,3 +8,6 @@ Gefunden dabei: Die Dichte-Schattierung der Karte rief `postDens` auf. Diese Fun
 
 ## Fenster im Hintergrund (28.11.2026)
 Liegt ein Spielfenster im Hintergrund, stoppt der Browser die Bilder und bremst Timer. Darum geben die Züge des Gastgebers, das MQTT-Lebenszeichen und das Weiterrechnen ohne Bild ihren Takt aus einem kleinen Worker (`G.bgTimer`). Sonst friert bei allen das Bild ein, sobald der Gastgeber ein anderes Fenster öffnet. Safari auf iPhone und iPad hält Seiten im Hintergrund ganz an.
+
+## Reserve beim Gast (28.11.2026)
+Der Gast hält 3 Züge in Reserve (`MP_LEAD`, `mpRate` in `src/07_ui.js`) und passt sein Tempo sanft an (halbes bis 4-faches Tempo), damit kurze Aussetzer der Leitung kein Standbild geben. Der Gastgeber holt nur auf, wenn er zurückliegt.
