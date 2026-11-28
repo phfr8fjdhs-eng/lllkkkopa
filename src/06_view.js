@@ -92,8 +92,9 @@
   // once a second, and only when something it depends on changed (fogScan). A server could later
   // send every player only this.
   let FOG = null, FOG_CW = 0;
-  // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in «Langes Spiel», there always.
-  // Every place that draws differently asks PIXEL; without «Langes Spiel» the old code runs as before.
+  // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
+  // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
+  // that draws differently asks PIXEL; on the other pages the old code runs as before.
   let PIXEL = false, NOW = 0;
   const PD = G.PixDraw;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
@@ -827,6 +828,8 @@
     if (!g) return;
     if (g.lang) { this.fogScan(now); this.drawFog(ctx, g, z, ox, oy); } else FOG = null;
     PIXEL = !!g.lang && !!PD; NOW = now;
+    // the least distance between two buildings, on the screen (src/04_units.js, structDist)
+    PU_CAP = PIXEL ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
     this.drawReach(ctx, g, z, ox, oy);
@@ -1349,7 +1352,10 @@
   function iconScaleAt(z) { return z <= 1.2 ? 0.3 : 0.88 * (z >= 7 ? Math.pow(z / 7, 0.6) : Math.min(1, z / 3)); }
   // Pixel style: screen pixels per art pixel. Building picture A (34 art pixels wide) is as wide as
   // the building sign times 1.6 (iconScaleAt, so it shrinks with the signs); ships and everything else at the same scale (plan «Pixel-Stil» 5.4).
-  function pixU(zz) { return ICON_PX * iconScaleAt(zz) * 1.6 / 34; }
+  // Never larger than the map allows (28.11.2026: pictures covered the land and each other): at most
+  // so large that picture A fits into the least distance between two buildings (PU_CAP, per frame).
+  let PU_CAP = Infinity;
+  function pixU(zz) { return Math.min(ICON_PX * iconScaleAt(zz) * 1.6 / 34, PU_CAP); }
   G.pixU = pixU;
   function poly(ctx, x, y, r, n, rot) {
     for (let i = 0; i < n; i++) {
@@ -1450,7 +1456,9 @@
     }
   };
   // The same in the pixel style: the pictures, from the top of the screen down (lower ones stand in
-  // front), anchored bottom middle on their tile. A missile silo keeps its sign for now.
+  // front), the middle of the base plate on the building's tile. Every picture (A to E) is at most
+  // as wide as the least distance between two buildings, so none covers another (28.11.2026); when
+  // even the quarter size is too wide, picture A, and when that too, a small square in the owner's colour.
   const PIXLIST = [];
   View.prototype.drawStructuresPix = function (ctx, g, z, ox, oy) {
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1), dpr = this.dpr;
@@ -1473,10 +1481,18 @@
       if (veil) ctx.globalAlpha = 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, u.level, u.built, frame);
-        PD.blit(ctx, pic, u.built ? u.owner : null, x, y, u0, dpr, false, far);
-        top = PD.lastTop; ly = top + PD.lastH * 0.5;
-        if (!far && u.built && pic.smoke) smoke(ctx, pic, u.id);
+        const pic = PD.building(kind, u.level, u.built, frame), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (w) {
+          top = PD.lastTop; ly = top + PD.lastH * 0.5;
+          if (!far && u.built && pic.smoke && PD.lastN >= 1) smoke(ctx, pic, u.id);
+        } else {
+          const o = u.owner;
+          ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
+          ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1.5, 3, 3);
+          top = y - 2;
+        }
       } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
       if (veil) ctx.globalAlpha = 1;
       // the level stays as it is, just above the picture
@@ -2101,7 +2117,7 @@
   };
 
   // Pixel style: the hulls of all ships on the screen, from the top down (lower ones in front),
-  // their water line on their position. A ship is never turned: going left it is drawn mirrored
+  // the middle of the picture on their position, at most as long as the plain style's hull. A ship is never turned: going left it is drawn mirrored
   // when its bow would point the wrong way (between -0.2 and 0.2 it keeps the last side, no
   // flicker). It rocks a pixel up and down every 0.8 s. Far out (zoom 1.2 and less) the quarter
   // size; shorter than 8 pixels there: a 3 × 2 dot in the owner's colour.
@@ -2133,14 +2149,18 @@
       if (c < -0.2) left = true; else if (c > 0.2) left = false; else if (left === undefined) left = false;
       SIDE.set(u, left);
       const mirror = left === (PD.bow(ty, cls) === 'r');
-      if (far && pic.w * u0 / 4 < 8) {
+      // as long as the ship of the plain style (its hull on the map), the middle on its position:
+      // so it covers no land and no other ship more than before (28.11.2026)
+      const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';
+      const wMax = (HULLS[key] || HULLS.war0)[0] * shipPx(zz);
+      const yy = y + (((bob + u.id) & 1) && wMax > 40 ? 1 : 0);
+      const w = PD.blitFit(ctx, pic, u.owner, x, yy, wMax, u0, dpr, mirror, 'mid');
+      if (!w) {
         const o = u.owner;
         ctx.fillStyle = o.css || ('rgb(' + o.r + ',' + o.g + ',' + o.b + ')');
         ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1, 3, 2);
         continue;
       }
-      const yy = y + (((bob + u.id) & 1) ? u0 : 0);
-      const w = PD.blit(ctx, pic, u.owner, x, yy, u0, dpr, mirror, far);
       let hb = HB.get(u);
       if (!hb) { hb = { cx: 0, cy: 0, w: 0 }; HB.set(u, hb); }
       hb.cx = PD.lastX + w / 2; hb.cy = PD.lastTop + PD.lastH * 0.55; hb.w = w;

@@ -170,8 +170,13 @@
     return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true };
   }
   let plans = [];          // version «Pfeile»: arrows planned, not launched yet
-  const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['arsenal', 'Arsenal', 'Zusätzlich: der Satellitenstrahl. Er kommt aus dem All, braucht kein Silo und lässt sich nicht abfangen. Und der Tarnturm: Er versteckt deine Gebäude ganz in seiner Nähe, bis die anderen nahe herankommen. Auch die Nationen setzen beides ein.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.']];
-  const MODE_TAG = { arsenal: ' · Arsenal', lang: ' · Langes Spiel' };
+  const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['arsenal', 'Arsenal', 'Zusätzlich: der Satellitenstrahl. Er kommt aus dem All, braucht kein Silo und lässt sich nicht abfangen. Und der Tarnturm: Er versteckt deine Gebäude ganz in seiner Nähe, bis die anderen nahe herankommen. Auch die Nationen setzen beides ein.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, mit der neuen Grafik im Pixel-Stil: Schiffe, Gebäude und Waffen als kleine Bilder schräg von oben. Eine eigene Version (eigene Seite).']];
+  const MODE_TAG = { arsenal: ' · Arsenal', lang: ' · Langes Spiel', pixel: ' · Langes Spiel – Pixel' };
+  // The version «Langes Spiel – Pixel» is a page of its own (build/pixel.html, doku/stil.md): there
+  // the mode is always «pixel» (the rules of «Langes Spiel»); choosing another mode, or choosing
+  // «pixel» on the other pages, goes to the other page.
+  const PIX = G.VARIANT === 'pixel';
+  function isLang() { return cfg.mode === 'lang' || cfg.mode === 'pixel'; }
   let hoverX = -1, hoverY = -1;
   const RES = G.VARIANT === 'rohstoffe';   // this page is the game version «Rohstoffe» (src/03c_res.js)
   let ghost = null, ghostKey = '', shiftHeld = false;   // the thing a build key is about to place
@@ -191,7 +196,8 @@
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
     applyVol();
-    if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
+    if (PIX) cfg.mode = 'pixel';
+    else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
   }
@@ -272,7 +278,7 @@
   // One bot for every 850 tiles of land (22.11.2026: 630 made the big Earth lag), at most 600.
   function defaultBots(map) { return Math.min(600, Math.round(map.landTiles / 850 / 10) * 10); }
   function previewMap(id) {
-    loadMap(id, undefined, cfg.mode === 'lang').then(function (map) {
+    loadMap(id, undefined, isLang()).then(function (map) {
       if (game || cfg.map !== id) return;
       view.setMap(map); view.fit(true);
       if (!botsTouched) setBots(defaultBots(map));
@@ -422,6 +428,11 @@
     $('fMode').addEventListener('click', function (e) {
       const b = e.target.closest('button');
       if (!b) return;
+      if ((b.dataset.id === 'pixel') !== PIX) {      // the other version: its own page
+        cfg.mode = b.dataset.id; saveCfg();
+        location.href = (PIX ? 'index.html' : 'pixel.html') + location.search;
+        return;
+      }
       cfg.mode = b.dataset.id; press(this, b); goSub();
       $('fModeNote').textContent = MODES.find(function (m) { return m[0] === cfg.mode; })[2];
     });
@@ -538,7 +549,7 @@
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: cfg.mode === 'lang', res: RES, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, opts: playOpts(cfg)
       });
     });
   }
@@ -647,9 +658,9 @@
   function startGame() {
     readForm();
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
-    loadMap(cfg.map, undefined, cfg.mode === 'lang').then(function (map) {
+    loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
-        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: cfg.mode === 'lang', res: RES, kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
+        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {

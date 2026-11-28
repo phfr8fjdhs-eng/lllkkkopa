@@ -9,7 +9,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 
 ## Arbeitsablauf
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
-2. `python3 tools/build.py` schreibt `build/index.html` (klassisch) und `build/rohstoffe.html` (Version «Rohstoffe»); danach nach `docs/index.html` und `docs/rohstoffe/index.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle vier mitcommitten.
+2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe») und `build/pixel.html` (Version «Langes Spiel – Pixel»); danach nach `docs/index.html`, `docs/rohstoffe/index.html` und `docs/pixel.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
 4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen.
 
@@ -48,10 +48,10 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `05b_sync.js` | 490 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
 | `06a_audio.js` | 190 | Ton und Musik aus dem Browser: `G.Audio` |
 | `06b_gl.js` | 440 | Karte auf der Grafikkarte (WebGL 2): `G.MapGL`, Shader `FS_TILE` (Regeln wie `View.color`), Stücke (`chunks`), Schattierung pro Zelle (`shade`), Rückfall ohne Grafikkarte (`MapGL.wanted`, `?gl=0`, `?gl=1`) |
-| `06c_pixel.js` | 430 | Pixel-Stil fürs Lange Spiel (`doku/stil.md`): Pixelpuffer `Pix`, isometrische Formen (`Iso`), Spielerfarbe (`G.Pixel.canvas`), die 8 Schiffe aus dem Sheet (`SHIPS`); Palette `src/assets/palette.js` (`G.PIX_PAL`). Testseite `docs/pixel-test.html` (`src/pixel-test.html`) |
+| `06c_pixel.js` | 430 | Pixel-Stil, nur in der Version «Langes Spiel – Pixel» (`build/pixel.html`, `G.VARIANT === 'pixel'`; `doku/stil.md`; die Dateien `06c` bis `06g` stehen in `PIX_PAGE` in `tools/build.py`): Pixelpuffer `Pix`, isometrische Formen (`Iso`), Spielerfarbe (`G.Pixel.canvas`), die 8 Schiffe aus dem Sheet (`SHIPS`); Palette `src/assets/palette.js` (`G.PIX_PAL`). Testseite `docs/pixel-test.html` (`src/pixel-test.html`) |
 | `06d_pixart.js` | 830 | Bilder im Pixel-Stil: Gebäude A bis E und Zustände, Truppenboot: `G.PixArt` (`city`, `factory`, `port`, `defense`, `sam0`, `sam1`, `radar`, `airfield`, `cloak`, `building`, `boat`, `stage`) |
 | `06e_pixfx.js` | 400 | Pixel-Stil, Teil 2: `G.PixFx` (Abwehrschiff `war4`, `mine`, `target`, Züge `car` (Dach und Wand zum Betrachter, 4 Richtungen), `rail`, Flugzeuge `plane` in 8 Richtungen, Effekte `explosion`, `splash`, `sink`, `gold`) |
-| `06f_pixdraw.js` | 200 | Pixel-Stil auf der Karte, nur im Langen Spiel (`PIXEL` in `06_view.js`): `G.PixDraw` (Bilder einmal bauen, 3 Grössen, Canvas pro Spielerfarbe, `blit`, `kindOf`, `building`, `ship`, `iconImg` für Bauleiste und Menü) |
+| `06f_pixdraw.js` | 220 | Pixel-Stil auf der Karte, nur in der Pixel-Version (`PIXEL` in `06_view.js`): `G.PixDraw` (Bilder einmal bauen, 3 Grössen, Canvas pro Spielerfarbe, `blit`, `kindOf`, `building`, `ship`, `iconImg` für Bauleiste und Menü) |
 | `06g_pixarms.js` | 80 | Pixel-Stil, Teil 4: Waffen im Flug (`G.PixArms`, `arm(type, dir)`), gezeichnet mit `G.PixFx.plane`; das Silo steht in `06d_pixart.js` (`silo`) |
 | `06_view.js` | 2480 | Zeichnen: `View.color` (Farbe eines Felds), `flush`, `shadeScan`, `View.pose`, `drawReach`, `drawRaids`, `drawFronts`, `drawNet`, `railGeo`, `worldColors`, `placeName`, `G.ICON` |
 | `07_ui.js` | 1560 | Bedienung: Tasten, Menüs, Touch, `#hotbar`, `view.ghost`, `showPeek` |

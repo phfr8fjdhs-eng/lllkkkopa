@@ -13,6 +13,7 @@
   //   text   one or two sentences: what is new, said plainly (shown at the bottom while it runs)
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
   //   arsenal  the scene needs the «Arsenal» mode
+  //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
   //   lang     the scene runs in the mode «Langes Spiel» (the player then has everything researched,
   //            unless research: true)
   // A new change gets a scene here (at the top of the list), see CLAUDE.md.
@@ -57,7 +58,7 @@
 
   G.NEUES = [
     {
-      n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true,
+      n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true, pixel: true,
       text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
       map: { w: 320, h: 200, seed: 955, shapes: [circ(80, 100, 66), circ(240, 100, 66)] },
       me: { x: 80, y: 100, r: 68, troops: 80000, gold: 0, build: [[UT.SILO, 90, 100, 10], [UT.SAM, 110, 70, 4], [4.5, 110, 130, 4]] },
@@ -86,7 +87,7 @@
       tips: [{ text: 'Hier öffnest du die Forschung.', el: '#techFab' }]
     },
     {
-      n: 153, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
+      n: 153, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true, pixel: true,
       text: 'Neue Grafik im Stil des Vorbilds: Schiffe, Städte, Fabriken, Häfen und alle militärischen Gebäude als Pixelbilder, schräg von oben. Gebäude wachsen in fünf Bildern mit ihrer Stufe, der Besitzer zeigt sich an Flagge und Streifen.',
       map: { w: 340, h: 235, rough: 3, seed: 936, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
       me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 70, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 250, 125, 8]] },

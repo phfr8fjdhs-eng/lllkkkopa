@@ -3,6 +3,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## «Langes Spiel – Pixel» als eigene Version (28.11.2026, abends)
+- **Wunsch:** Der Pixel-Stil nicht im normalen Langen Spiel, sondern als eigene Version wie «Rohstoffe», mit eigener Wahl auf dem Startbildschirm; das normale Lange Spiel und alle anderen Modi wie vorher. Dazu: Schiffe und Gebäude waren viel zu gross und lagen übereinander.
+- **Geändert:** Eigene Seite `pixel.html` (`docs/pixel.html`), Modus «Langes Spiel – Pixel» auf dem Startbildschirm (wechselt die Seite); nur diese Seite enthält den Pixel-Code, `index.html` und `rohstoffe.html` zeichnen wie vor Runde 3. Szenen 153 und 155 nur dort. Grösse: Gebäude höchstens so breit wie der kleinste Gebäudeabstand, Schiffe höchstens so lang wie im normalen Stil, beides mittig auf ihrem Feld (doku/stil.md).
+- **Geprüft:** Beim Start stehen keine Flugzeugträger, Schlachtschiffe oder Festungen; die Bilder von Runde 3 zeigten Einheiten, die ein Testskript für die Screenshots hingestellt hatte (die Uhr stand auf 0:00).
+
 ## Pixel-Stil im Langen Spiel (28.11.2026)
 - **Wunsch:** Im Langen Spiel soll alles auf der Karte aussehen wie im Vorbild: Pixelbilder schräg von oben, gedämpfte Farben, Spielerfarbe nur als Akzent; klassisches Spiel, «Rohstoffe» und Feldzug bleiben wie sie sind.
 - **Geändert (nur im Modus, `PIXEL = !!game.lang`):** Gebäude in fünf Bildern nach Stufe, alle Schiffe (8 aus dem Vorbild, Truppenboot und Abwehrschiff dazu), Seeminen, Züge und Schienen, Flugzeuge in 8 Richtungen, Granaten, Einschläge, Gold; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder. Raketen, Bomben und das Raketen-Silo folgen später. Regeln in `doku/stil.md`, Testseite `docs/pixel-test.html`. Szene 153. Klassisches Spiel Pixel für Pixel gleich (Screenshot vorher/nachher).

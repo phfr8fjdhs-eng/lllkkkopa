@@ -108,6 +108,29 @@
     return w;
   };
 
+  // Draw picture p as large as fits: at most wMax CSS pixels wide and at most uMax CSS pixels per
+  // art pixel (its natural size), from the prepared sizes times a whole number. anchor: 'plate'
+  // (the middle of a building's base plate), 'mid' (the middle of the picture) or its own anchor.
+  // Returns the drawn width, or 0 when not even the quarter size fits (the caller draws a dot).
+  D.blitFit = function (ctx, p, owner, x, y, wMax, uMax, dpr, mirror, anchor) {
+    let lv = -1, n = 0, best = 0;
+    for (let l = 0; l < 3; l++) {
+      const q = level(p, l), k = Math.min(8, Math.floor(wMax * dpr / q.w), Math.floor(uMax * dpr * (1 << l) + 1e-6));
+      if (k >= 1 && q.w * k > best) { best = q.w * k; lv = l; n = k; }
+    }
+    if (lv < 0) return 0;
+    const q = level(p, lv), cv = canvasOf(q, owner, mirror);
+    let ax, ay;
+    if (anchor === 'plate') { ax = q.w / 2; ay = q.ay - q.w / 4; }
+    else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
+    else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
+    const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
+    const w = q.w * n / dpr, h = q.h * n / dpr;
+    ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
+    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv);
+    return w;
+  };
+
   // ---------------------------------------------------------------- what to draw for a unit
   const UT = G.UT;
   // the kind of picture for a building, by type and class (null: not in the pixel style yet)

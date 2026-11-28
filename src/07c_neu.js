@@ -9,6 +9,8 @@
   const SEEN = 'grenzland.neu';
   let cur = 0, maps = {}, framed = false;
   const def = function (n) { return G.NEUES.find(function (L) { return L.n === n; }); };
+  // the scenes this page lists: those of the version «Langes Spiel – Pixel» only on its own page
+  const NEUES = G.NEUES.filter(function (L) { return !L.pixel || G.VARIANT === 'pixel'; });
   const mapOf = function (n) { return maps[n] || (maps[n] = G.levelMap(def(n))); };
   function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } }
   function mark(n) {
@@ -24,14 +26,14 @@
     hide();
     let h = '<h2>Änderungen</h2><p>Tippe auf eine Änderung: Sie läuft sofort auf einer kleinen Karte, und du kannst mitspielen.</p>';
     let day = '';
-    for (const L of G.NEUES) {
+    for (const L of NEUES) {
       if (L.date !== day) { day = L.date; h += '<div class="lvSec">' + u.esc(day) + '</div>'; }
       const nw = s.indexOf(L.n) < 0;
       h += '<button type="button" class="nwItem" data-act="nwGo:' + L.n + '"><b>' + u.esc(L.title) + (nw ? '<em>neu</em>' : '') + '</b><small>' + u.esc(L.text) + '</small></button>';
     }
     h += '<div class="lvFoot"><button class="linkb" data-act="nwBack" type="button">Zurück</button></div>';
     u.openModal(h, 'nwList');
-    if (!u.game) { const v = u.view; v.setMap(mapOf(G.NEUES[0].n)); v.fit(true); }
+    if (!u.game) { const v = u.view; v.setMap(mapOf(NEUES[0].n)); v.fit(true); }
   }
 
   // ---------- one scene ----------
@@ -53,8 +55,8 @@
     bar.hidden = false;
     if (!framed && !$('ctrl').hidden) { framed = true; frame(L); }
     if (L.look) { try { L.look(u.view, g); } catch (e) { /* a scene's look only draws */ } }
-    const i = G.NEUES.indexOf(L), prev = G.NEUES[i + 1], next = G.NEUES[i - 1];
-    const html = '<div class="nwHead"><small>' + u.esc(L.date) + ' · ' + (i + 1) + ' von ' + G.NEUES.length + '</small><b>' + u.esc(L.title) + '</b></div>' +
+    const i = NEUES.indexOf(L), prev = NEUES[i + 1], next = NEUES[i - 1];
+    const html = '<div class="nwHead"><small>' + u.esc(L.date) + ' · ' + (i + 1) + ' von ' + NEUES.length + '</small><b>' + u.esc(L.title) + '</b></div>' +
       '<p>' + u.esc(L.text) + '</p><div class="nwBtns">' +
       '<button type="button" data-nw="nwGo:' + (prev ? prev.n : 0) + '"' + (prev ? '' : ' disabled') + '>' + u.svg('chev', 14) + 'Ältere</button>' +
       '<button type="button" data-nw="nwGo:' + L.n + '">Nochmals</button>' +
@@ -116,8 +118,8 @@
     open: open, start: start, hud: hud, hide: hide, act: act,
     // what the start screen shows under «Änderungen»
     summary: function () {
-      const s = seen(), fresh = G.NEUES.filter(function (L) { return s.indexOf(L.n) < 0; }).length;
-      return { count: G.NEUES.length, fresh: fresh, newest: G.NEUES[0] };
+      const s = seen(), fresh = NEUES.filter(function (L) { return s.indexOf(L.n) < 0; }).length;
+      return { count: NEUES.length, fresh: fresh, newest: NEUES[0] };
     }
   };
 })(globalThis.G = globalThis.G || {});

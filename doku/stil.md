@@ -1,6 +1,6 @@
 # Pixel-Stil («Langes Spiel»)
 
-Im Modus «Langes Spiel» soll alles auf der Karte aussehen wie im Vorbild 2 (`docs/assets/vorbild2.jpg`, obere Reihe; Vorbild 1 zeigt denselben Stil von der Seite). Klassisches Spiel, «Rohstoffe» und Feldzug bleiben, wie sie sind. Im Code: `PIXEL = !!game.lang` (`src/06_view.js`); jede Stelle, die anders zeichnet, fragt `PIXEL`.
+In der Version «Langes Spiel – Pixel» soll alles auf der Karte aussehen wie im Vorbild 2 (`docs/assets/vorbild2.jpg`, obere Reihe; Vorbild 1 zeigt denselben Stil von der Seite). Seit dem 28.11.2026 abends ist das eine **eigene Version** wie «Rohstoffe»: die Seite `build/pixel.html` (`docs/pixel.html`, `G.VARIANT === 'pixel'`), gleiche Regeln wie das Lange Spiel, neue Grafik. Auf dem Startbildschirm ist sie der Spielmodus «Langes Spiel – Pixel»; wer ihn wählt, kommt auf die eigene Seite, und von dort mit einem anderen Modus zurück. Nur diese Seite enthält die Pixel-Dateien (`PIX_PAGE` in `tools/build.py`); das normale Spiel mit allen Modi, auch dem normalen Langen Spiel, zeichnet wie vorher. Im Code: `PIXEL = !!game.lang && !!G.PixDraw` (`src/06_view.js`); jede Stelle, die anders zeichnet, fragt `PIXEL`. Szenen der Pixel-Version tragen `pixel: true` und stehen nur dort in «Änderungen».
 
 Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo und die Waffen im Flug (Runde 4, unten). Testseite: `docs/pixel-test.html`.
 
@@ -46,9 +46,9 @@ Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo un
 - **Effekte:** `shell`, `explosion(16 | 40)` (6 Bilder), `splash` (3), `sink(pix)` (6), `gold(text)` (Münze und Zahl).
 
 ## Auf der Karte (Runde 3, `src/06f_pixdraw.js`)
-- **Massstab:** ein Kunstpixel ist `pixU(zz) = 60 × iconScaleAt(zz) × 1.6 / 34` Bildschirmpixel: Gebäude-Bild A so breit wie das alte Zeichen × 1.6, alles andere im gleichen Massstab (Kutter etwa 1.5 Gebäude breit, Träger etwa 3.5).
+- **Massstab (28.11.2026 neu, vorher deckten die Bilder Land und einander zu):** ein Kunstpixel ist höchstens `pixU(zz) = 60 × iconScaleAt(zz) × 1.6 / 34` Bildschirmpixel und nie mehr, als dass Bild A in den kleinsten Abstand zweier Gebäude passt (`R.structDist`). **Gebäude:** jedes Bild (A bis E) höchstens so breit wie dieser Abstand (× 0.92), die Mitte der Grundplatte auf dem Feld; passt nicht einmal die Viertelgrösse, Bild A, sonst ein kleines Quadrat in Spielerfarbe. So überdecken sich Gebäude nie. **Schiffe:** höchstens so lang wie das Schiff im normalen Stil (`HULLS`, `shipPx`), die Mitte des Bilds auf der Position; zu klein: ein 3 × 2-Punkt. Flugzeuge, Züge, Minen und Effekte im gleichen, gedeckelten Massstab. Gezeichnet wird immer die grösste vorbereitete Grösse (1/1, 1/2, 1/4) mal einer ganzen Zahl, die hineinpasst (`G.PixDraw.blitFit`).
 - **Vorbereitete Grössen:** 1/1, 1/2, 1/4 (Mehrheitsfarbe pro 2 × 2, Umriss neu); gezeichnet wird die nächste davon mal eine ganze Zahl auf ganzen Gerätepixeln. Weit weg (`zz <= 1.2`) die 1/4-Grösse; ein Schiff, das dann kürzer als 8 Pixel wäre, ist ein 3 × 2-Punkt in Spielerfarbe.
-- **Ankerpunkt:** Gebäude unten Mitte auf ihrem Feld, Schiffe mit der Wasserlinie auf ihrer Position.
+- **Ankerpunkt:** Gebäude mit der Mitte der Grundplatte auf ihrem Feld, Schiffe mit der Mitte auf ihrer Position.
 - **Reihenfolge:** Gebäude und Schiffe von oben nach unten (untere stehen vorne).
 - **Nie gedreht:** Schiffe gespiegelt nach Fahrtrichtung und Bugrichtung (zwischen −0.2 und 0.2 bleibt die letzte Seite), Flugzeuge in 8 gezeichneten Richtungen, Züge in 4 gezeichneten Richtungen (`car(kind, dir)`), Anker auf der Mitte der Schiene.
 - **Animation (ein Takt für alles):** Schiffe schaukeln ±1 Pixel alle 0.8 s; Rauch aus jedem Fabrikschornstein; Radarschüsseln drehen (4 Bilder, 4 pro Sekunde); in Stadt E wechseln die beleuchteten Fenster alle 2 s. Hafenkran schwenkt noch nicht.
