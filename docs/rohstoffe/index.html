@@ -4803,6 +4803,21 @@ globalThis.G = { VARIANT: 'rohstoffe' };
 
   G.NEUES = [
     {
+      n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true,
+      text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
+      map: { w: 320, h: 200, seed: 955, shapes: [circ(80, 100, 66), circ(240, 100, 66)] },
+      me: { x: 80, y: 100, r: 68, troops: 80000, gold: 0, build: [[UT.SILO, 90, 100, 10], [UT.SAM, 110, 70, 4], [4.5, 110, 130, 4]] },
+      foes: [{ name: 'Varnholm', x: 240, y: 100, r: 68, troops: 120000, build: [[UT.SILO, 250, 100, 3], [UT.CITY, 220, 80, 8], [UT.FACTORY, 225, 125, 3]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.HYDRO]; }]],
+      loop: [6, 5, function (Q, k) {
+        const own = [UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO];
+        Q.fire(Q.me, own[k % own.length], 222, 82 + (k % 3) * 20);
+        if (k % 3 === 0) Q.fire(Q.foe[0], k % 6 === 0 ? UT.CRUISE : UT.SRBM, 90, 100);
+      }],
+      tips: [{ text: 'Dein Silo im Pixel-Stil.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
+    },
+    {
       n: 154, date: '28.11.2026', title: 'Langes Spiel: Forschung, Knopf gleich darunter', lang: true, research: true,
       text: 'Im Forschungsfenster steht die Erklärung mit dem Knopf «Erforschen» jetzt direkt unter der Zeile des angetippten Kästchens, und das Fenster bleibt, wo es ist. Erforschtes ist kräftig grün mit Häkchen, alles noch nicht Erforschte blass: Man sieht es ohne Antippen.',
       map: { w: 300, h: 200, seed: 953, shapes: [circ(150, 100, 90)] },
@@ -11244,6 +11259,38 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     return iso.p.trim();
   }
 
+  // ---------------------------------------------------------------- missile silo (28.11.2026)
+  // Round hatches sunk in a concrete plate, their lids in the player colour (one more per stage),
+  // from C on a missile standing ready beside a small bunker, from E a second one.
+  const LID = { k: 1, ramp: [C('#6c707e'), C('#5b5f6c'), C('#4f515e'), C('#3d4552')], top: (n, v) => (Math.abs(n) < 0.25 ? PC3 : v < 0.45 ? PC1 : PC2), rim: C('#a4acb1'), lo: C('#3d4552') };
+  function hatch(iso, x, y, z, r) { iso.cyl(x, y, z, r, 1, LID, true); }
+  function standing(iso, x, y, z, h) {
+    // a missile upright on its pad: 3 pixels wide, lit on the left, nose and band in the player colour, two fins
+    const [px, py] = iso.at(x, y, z);
+    iso.p.obj(1);
+    for (let k = 0; k < h; k++) {
+      const nose = k >= h - 3, band = k === Math.round(h * 0.55);
+      if (k === h - 1) { iso.p.put(px, py - k, PC1); continue; }
+      iso.p.put(px - 1, py - k, nose || band ? PC1 : MISSILE[0]);
+      iso.p.put(px, py - k, nose || band ? PC2 : MISSILE[1]);
+      iso.p.put(px + 1, py - k, nose || band ? PC3 : MISSILE[2]);
+    }
+    for (let k = 0; k < 3; k++) { iso.p.put(px - 2, py - k, MISSILE[1]); iso.p.put(px + 2, py - k, MISSILE[2]); }
+  }
+  function silo(st) {
+    const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
+    const z = 2, f = (n - 8) / 2;
+    // hatches in a grid in front, the bunker front right, missiles standing at the back
+    const spots = [[4, 6], [6.5, 3.5], [8, 7.5], [10.5, 5], [6, 10.5], [12, 9]];
+    const hatches = [1, 2, 3, 4, 6][st];
+    if (st >= 2) standing(iso, 2 + f * 0.3, 2 + f * 0.3, z, 14 + st * 2);
+    if (st >= 4) standing(iso, 2.5 + f * 0.3, 6 + f * 0.6, z, 18);
+    for (let i = 0; i < hatches; i++) hatch(iso, spots[i][0] + f, spots[i][1] + f * 0.8, z, 1.25);
+    if (st >= 1) concrete(iso, n - 4.5, n - 4.5, z, 3, 3, 3);
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
+
   // ---------------------------------------------------------------- radar (SAM class 2)
   const DOME = [PC1, PC2, PC3, PC4];
   function radar(st, frame) {
@@ -11385,7 +11432,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   // Under construction: picture A cut to half its height, wooden scaffold and a small crane.
   function building(kind, st, o) {
     o = o || {};
-    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak }[kind];
+    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo }[kind];
     const p = F(o.build ? 0 : st, o.frame || 0);
     if (o.build) return underConstruction(p);
     if (o.damage) return damaged(p, o.damage);
@@ -11553,7 +11600,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     return q;
   }
 
-  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();
 
 // Pixel style, part 2 (doku/stil.md): the defence ship, the sea mine, trains and rails, planes in
@@ -12175,7 +12222,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       case UT.PORT: return 'port';
       case UT.DEFENSE: return 'defense';
       case UT.SAM: return u.cls === 2 ? 'radar' : u.cls === 1 ? 'sam1' : 'sam0';
-      case UT.SILO: return u.cls === 1 ? 'airfield' : null;          // the missile silo: later
+      case UT.SILO: return u.cls === 1 ? 'airfield' : 'silo';
       case UT.CLOAK: return 'cloak';
     }
     return null;
@@ -12238,6 +12285,83 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   };
   // 8 directions from an angle (screen, y down): 0 east, clockwise
   D.dir8 = function (a) { return ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; };
+})();
+
+// Pixel style of «Langes Spiel» (doku/stil.md), part 4 (28.11.2026): the weapons in flight. They
+// are drawn with the planes' machine (G.PixFx.plane: parts as outlines in the weapon's own frame,
+// each of the 8 directions drawn anew, never turned, light from the upper left, a shadow), so a
+// missile looks like the planes beside it. Nose or band in the player colour. Only the page.
+(function () {
+  'use strict';
+  const G = globalThis.G, X = G.Pixel, F = G.PixFx, C = X.C, PC1 = X.PC1, PC2 = X.PC2;
+  const MET = [C('#cbd0d3'), C('#a4acb1')], MET2 = [C('#a4acb1'), C('#898d95')], DARK = [C('#3d4552'), C('#2c303d')];
+  const OLIVE = [C('#787146'), C('#4f4f34')], RUST = [C('#cc8738'), C('#c26946')];
+  const PCB = [PC1, PC2];
+  const body = (len, w, col, spine) => ({ c: col, poly: [[len, 0], [len - 3, -w], [-len, -w], [-len, w], [len - 3, w]], spine: spine });
+  // the weapons, in tiles of the picture; x forward, y across
+  const ARMS = {
+    // cruise missile: slim, small wings at the middle, a tail cross
+    cruise: { parts: [
+      { c: DARK, poly: [[1, -1], [-1, -5], [-2.5, -5], [-1.5, -1]] }, { c: DARK, poly: [[1, 1], [-1, 5], [-2.5, 5], [-1.5, 1]] },
+      { c: DARK, poly: [[-6, -1], [-8, -3], [-9, -3], [-8.5, -1]] }, { c: DARK, poly: [[-6, 1], [-8, 3], [-9, 3], [-8.5, 1]] },
+      body(9, 1.3, MET, C('#b1bdd0')), { c: PCB, poly: [[9, 0], [7, -1.3], [6, -1.3], [6, 1.3], [7, 1.3]] }] },
+    // short-range missile: a thick rocket, red nose, four fins at the tail
+    srbm: { parts: [
+      { c: DARK, poly: [[-5, -1.8], [-8, -4], [-9.5, -4], [-9, -1.8]] }, { c: DARK, poly: [[-5, 1.8], [-8, 4], [-9.5, 4], [-9, 1.8]] },
+      body(9, 1.8, MET, C('#cbd0d3')), { c: PCB, poly: [[9, 0], [6, -1.8], [4, -1.8], [4, 1.8], [6, 1.8]] }] },
+    // cluster bomb: an olive canister with a yellow ring of bomblet hatches
+    cluster: { parts: [
+      { c: DARK, poly: [[-6, -1.5], [-8, -3.5], [-9, -3.5], [-8, -1.5]] }, { c: DARK, poly: [[-6, 1.5], [-8, 3.5], [-9, 3.5], [-8, 1.5]] },
+      { c: OLIVE, poly: [[8, 0], [6, -2.6], [-7, -2.6], [-7, 2.6], [6, 2.6]] },
+      { c: [C('#a49e50'), C('#9d9e5e')], poly: [[2, -2.6], [0.5, -2.6], [0.5, 2.6], [2, 2.6]] },
+      { c: [C('#a49e50'), C('#9d9e5e')], poly: [[-3, -2.6], [-4.5, -2.6], [-4.5, 2.6], [-3, 2.6]] }] },
+    // bunker buster: a long dark dart with a hard steel point
+    bunker: { parts: [
+      { c: DARK, poly: [[-7, -1], [-9, -3], [-10, -3], [-9.5, -1]] }, { c: DARK, poly: [[-7, 1], [-9, 3], [-10, 3], [-9.5, 1]] },
+      body(10, 1.2, DARK, C('#5b626e')), { c: MET, poly: [[10, 0], [7, -1.2], [6, -1.2], [6, 1.2], [7, 1.2]] },
+      { c: PCB, poly: [[-2, -1.2], [-3, -1.2], [-3, 1.2], [-2, 1.2]] }] },
+    // thermobaric bomb: round, rust orange, short fins
+    thermo: { parts: [
+      { c: DARK, poly: [[-4, -1.5], [-7, -3.5], [-8, -3.5], [-7, -1.5]] }, { c: DARK, poly: [[-4, 1.5], [-7, 3.5], [-8, 3.5], [-7, 1.5]] },
+      { c: RUST, poly: [[6, 0], [5, -2.5], [2, -3.5], [-3, -3.5], [-6, -2], [-6, 2], [-3, 3.5], [2, 3.5], [5, 2.5]], spine: C('#c38a4e') },
+      { c: PCB, poly: [[1, -3.5], [0, -3.5], [0, 3.5], [1, 3.5]] }] },
+    // atom bomb: fat, dark olive, a ring of fins, the player colour on the nose
+    atom: { parts: [
+      { c: DARK, poly: [[-5, -2], [-9, -5], [-10.5, -5], [-9.5, -2]] }, { c: DARK, poly: [[-5, 2], [-9, 5], [-10.5, 5], [-9.5, 2]] },
+      { c: OLIVE, poly: [[9, 0], [7, -3], [3, -4], [-6, -3.5], [-9, -2], [-9, 2], [-6, 3.5], [3, 4], [7, 3]], spine: C('#8f7b73') },
+      { c: PCB, poly: [[9, 0], [7, -3], [6, -3.4], [6, 3.4], [7, 3]] }] },
+    // hydrogen bomb: longer still, two bands
+    hydro: { parts: [
+      { c: DARK, poly: [[-7, -2.5], [-11, -6], [-12.5, -6], [-11.5, -2.5]] }, { c: DARK, poly: [[-7, 2.5], [-11, 6], [-12.5, 6], [-11.5, 2.5]] },
+      { c: MET2, poly: [[12, 0], [9, -3.5], [4, -4.5], [-8, -4], [-11, -2.5], [-11, 2.5], [-8, 4], [4, 4.5], [9, 3.5]], spine: C('#a4acb1') },
+      { c: PCB, poly: [[12, 0], [9, -3.5], [8, -3.8], [8, 3.8], [9, 3.5]] },
+      { c: PCB, poly: [[-1, -4.3], [-2.5, -4.2], [-2.5, 4.2], [-1, 4.3]] }] },
+    // MIRV carrier: a big rocket with a blunt bus on top
+    mirv: { parts: [
+      { c: DARK, poly: [[-8, -2.5], [-12, -6], [-13.5, -6], [-12.5, -2.5]] }, { c: DARK, poly: [[-8, 2.5], [-12, 6], [-13.5, 6], [-12.5, 2.5]] },
+      body(12, 2.6, MET, C('#cbd0d3')),
+      { c: PCB, poly: [[12, 0], [9, -2.6], [6, -2.6], [6, 2.6], [9, 2.6]] },
+      { c: DARK, poly: [[-3, -2.6], [-4.5, -2.6], [-4.5, 2.6], [-3, 2.6]] }] },
+    // a warhead of the MIRV: a small cone
+    warhead: { parts: [{ c: DARK, poly: [[5, 0], [-3, -2.2], [-4, -2.2], [-4, 2.2], [-3, 2.2]], spine: C('#5b626e') }, { c: PCB, poly: [[5, 0], [3, -0.8], [3, 0.8]] }] },
+    // interceptor of the air defence: thin, white, the player colour on the nose
+    samm: { parts: [
+      { c: DARK, poly: [[-4, -0.8], [-6, -2.5], [-7, -2.5], [-6.5, -0.8]] }, { c: DARK, poly: [[-4, 0.8], [-6, 2.5], [-7, 2.5], [-6.5, 0.8]] },
+      body(7, 0.9, MET, C('#cbd0d3')), { c: PCB, poly: [[7, 0], [5, -0.9], [4, -0.9], [4, 0.9], [5, 0.9]] }] }
+  };
+  for (const k in ARMS) F.PLANES['arm_' + k] = { parts: ARMS[k].parts, fin: null, badge: null };
+  const UT = G.UT, NAME = {};
+  if (UT) {   // the pixel test page has no game, only the pictures
+  NAME[UT.CRUISE] = 'cruise'; NAME[UT.SRBM] = 'srbm'; NAME[UT.CLUSTER] = 'cluster'; NAME[UT.BUNKER] = 'bunker'; NAME[UT.THERMO] = 'thermo';
+  NAME[UT.ATOM] = 'atom'; NAME[UT.HYDRO] = 'hydro'; NAME[UT.MIRV] = 'mirv'; NAME[UT.WARHEAD] = 'warhead'; NAME[UT.SAMM] = 'samm';
+  }
+  // the picture of a weapon flying in direction dir (0–7, east, south-east, … clockwise): { pix, shadow }
+  G.PixArms = {
+    ARMS: ARMS,
+    has: function (type) { return NAME[type] !== undefined; },
+    make: function (type, dir) { return F.plane('arm_' + NAME[type], dir); },
+    arm: function (type, dir) { const D = G.PixDraw; return D.pix('arm' + type + '/' + dir, function () { return F.plane('arm_' + NAME[type], dir); }); }
+  };
 })();
 
 (function (G) {
@@ -14416,6 +14540,11 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       px = qx; py = qy;
     }
     ctx.lineCap = 'butt';
+    if (PIXEL && G.PixArms) {   // pixel style: the interceptor's own picture, pointing along its path
+      const zz = z * (g.S || 1);
+      PD.blit(ctx, G.PixArms.arm(UT.SAMM, PD.dir8(Math.atan2(my - py, x - px))).pix, u.owner, x, my, pixU(zz), this.dpr, false, zz <= 1.2);
+      return;
+    }
     ctx.beginPath(); ctx.arc(x, my, 2.4, 0, 6.2832);
     ctx.fillStyle = 'rgba(160,240,255,.45)'; ctx.fill();
     ctx.beginPath(); ctx.arc(x, my, 1.4, 0, 6.2832);
@@ -14656,6 +14785,17 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = Math.sin(Math.PI * prog);
       ctx.beginPath(); ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
+    }
+    // pixel style (doku/stil.md, 06g_pixarms.js): each weapon its own picture in 8 drawn directions
+    // along the arc, with its shadow on the ground below
+    if (PIXEL && G.PixArms && G.PixArms.has(ty)) {
+      const zz = z * (g.S || 1), u0 = pixU(zz), far = zz <= 1.2;
+      const a8 = PD.dir8(ty === UT.WARHEAD ? Math.atan2(y - sy, x - sx) : Math.atan2((ey - sy) - Math.cos(Math.PI * prog) * Math.PI * liftMax * z, ex - sx));
+      const pic = G.PixArms.arm(ty, a8);
+      const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog;
+      PD.blit(ctx, pic.shadow, null, gx, gy, u0, this.dpr, false, far);
+      PD.blit(ctx, pic.pix, u.owner, x, y, u0, this.dpr, false, far);
+      return;
     }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.2832);
@@ -17915,20 +18055,49 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   }
   // The mouse over another realm: a strip at the top says who it is and what it has.
   const PEEK = [[UT.CITY, 'city'], [UT.PORT, 'port'], [UT.FACTORY, 'factory'], [UT.DEFENSE, 'defense'], [UT.SAM, 'sam'], [UT.SILO, 'silo'], [UT.WARSHIP, 'warship']];
+  // The foreign unit nearest the pointer (within about 14 screen pixels): a ship, a boat, a plane or
+  // a weapon in the air that the player can see (fog, hidden submarines, mines stay hidden).
+  function peekUnit(tile) {
+    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, 14 / view.cam.z);
+    let best = null, bd = r * r;
+    for (const u of g.units) {
+      if (!u.active || u.owner === h || !u.owner) continue;
+      const ty = u.type;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty) || (ty >= UT.ATOM && ty !== UT.SHELL && ty !== UT.LASER))) continue;
+      if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
+      if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
+      const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+      if (d <= bd) { bd = d; best = u; }
+    }
+    return best;
+  }
+  function peekUnitLine(u) {
+    const ty = u.type;
+    if (ty === UT.WARSHIP) return G.SHIP_CLASS[u.cls || 0].name + ' · Leben ' + Math.max(0, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp))) + ' % · ' + fleetDoing(u);
+    if (ty === UT.TRADE) return 'Handelsschiff' + (u.captured ? ' (gekapert)' : '') + (u.gold ? ' · ' + fmt(u.gold) + ' Gold an Bord' : '');
+    if (ty === UT.TRANSPORT) return 'Boot mit ' + G.fmtTroops(u.troops) + ' Truppen' + (u.tid && game.players[u.tid] ? ' · auf dem Weg zu ' + game.players[u.tid].name : '');
+    const dst = u.tid && game.players[u.tid] ? game.players[u.tid].name : '';
+    if (G.isPlane(ty)) return plain(ty) + ' · ' + fleetDoing(u) + (dst && u.leg !== 1 ? ' (' + dst + ')' : '');
+    return plain(ty) + ' im Anflug' + (dst ? ' auf ' + dst : '');
+  }
   function showPeek() {
     const el = $('peek');
     if (!el) return;
-    let q = null;
+    let q = null, unit = null;
     const h = game.human;
     if (hoverX >= 0 && game.phase === 'play' && $('modal').hidden && !netOn) {
       const t = view.tileAt(hoverX, hoverY), o = t >= 0 ? game.owner[t] : 0;
-      if (o && o !== h.id && game.players[o].alive) q = game.players[o];
+      // a foreign ship, plane or weapon under the pointer (also over the sea or over own land):
+      // whose it is, since the colours alone do not always tell (28.11.2026)
+      unit = t >= 0 ? peekUnit(t) : null;
+      if (unit) q = unit.owner;
+      else if (o && o !== h.id && game.players[o].alive) q = game.players[o];
     }
     if (!q) { if (!el.hidden) { el.hidden = true; el.dataset.id = ''; } return; }
     const den = Math.max(1, game.map.landTiles - game.falloutCount), tile = view.tileAt(hoverX, hoverY);
     let tag = q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = '';
     if (h.allies.has(q.id)) { tag = 'Verbündet'; cls = 'good'; }
-    else if (h.out.some(function (a) { return a.active && a.tid === q.id; }) || h.inc.some(function (a) { return a.active && a.a === q; })) { tag = 'Im Krieg'; cls = 'bad'; }
+    else if ((game.lang && game.atWar(h, q)) || h.out.some(function (a) { return a.active && a.tid === q.id; }) || h.inc.some(function (a) { return a.active && a.a === q; })) { tag = 'Im Krieg'; cls = 'bad'; }
     let s = '<div class="pkTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
       '<div class="pkNum"><span>' + svg('troops', 14) + G.troopsSeen(game, q) + '</span><span class="gold">' + svg('gold', 14) + fmt(q.gold) + '</span><span>' + (q.tiles / den * 100).toFixed(1) + '% Land</span></div><div class="pkHas">';
     let any = false;
@@ -17943,7 +18112,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     if (dk >= 1.15) here += ' · Truppen ' + (Math.round(Math.min(dk, G.COMBAT.densMax) * 10) / 10).toLocaleString('de-CH') + '× so dicht: langsamer, dort fallen auch mehr';
     // «Langes Spiel»: how far the own cell has dug in (src/04c_lang.js)
     if (game.lang && cell && q === game.human && cell.dig0 !== undefined) { const e = Math.round(game.digOf(cell) * 100); if (e > 0) here += ' · eingegraben ' + e + ' %'; }
-    s += '<div class="pkHere">' + esc(here) + '</div>';
+    s += unit ? '<div class="pkHere">' + esc(peekUnitLine(unit)) + '</div>' : '<div class="pkHere">' + esc(here) + '</div>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     el.hidden = false;
   }

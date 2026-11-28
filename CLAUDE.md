@@ -52,6 +52,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `06d_pixart.js` | 830 | Bilder im Pixel-Stil: Gebäude A bis E und Zustände, Truppenboot: `G.PixArt` (`city`, `factory`, `port`, `defense`, `sam0`, `sam1`, `radar`, `airfield`, `cloak`, `building`, `boat`, `stage`) |
 | `06e_pixfx.js` | 400 | Pixel-Stil, Teil 2: `G.PixFx` (Abwehrschiff `war4`, `mine`, `target`, Züge `car` (Dach und Wand zum Betrachter, 4 Richtungen), `rail`, Flugzeuge `plane` in 8 Richtungen, Effekte `explosion`, `splash`, `sink`, `gold`) |
 | `06f_pixdraw.js` | 200 | Pixel-Stil auf der Karte, nur im Langen Spiel (`PIXEL` in `06_view.js`): `G.PixDraw` (Bilder einmal bauen, 3 Grössen, Canvas pro Spielerfarbe, `blit`, `kindOf`, `building`, `ship`, `iconImg` für Bauleiste und Menü) |
+| `06g_pixarms.js` | 80 | Pixel-Stil, Teil 4: Waffen im Flug (`G.PixArms`, `arm(type, dir)`), gezeichnet mit `G.PixFx.plane`; das Silo steht in `06d_pixart.js` (`silo`) |
 | `06_view.js` | 2480 | Zeichnen: `View.color` (Farbe eines Felds), `flush`, `shadeScan`, `View.pose`, `drawReach`, `drawRaids`, `drawFronts`, `drawNet`, `railGeo`, `worldColors`, `placeName`, `G.ICON` |
 | `07_ui.js` | 1560 | Bedienung: Tasten, Menüs, Touch, `#hotbar`, `view.ghost`, `showPeek` |
 | `08_net.js` | 310 | Mehrspieler über MQTT: `G.RELAYS` |

@@ -2,7 +2,7 @@
 
 Im Modus «Langes Spiel» soll alles auf der Karte aussehen wie im Vorbild 2 (`docs/assets/vorbild2.jpg`, obere Reihe; Vorbild 1 zeigt denselben Stil von der Seite). Klassisches Spiel, «Rohstoffe» und Feldzug bleiben, wie sie sind. Im Code: `PIXEL = !!game.lang` (`src/06_view.js`); jede Stelle, die anders zeichnet, fragt `PIXEL`.
 
-Stand: Runde 3, im Spiel (Langes Spiel). Raketen, Bomben, Atomwaffen und das Raketen-Silo zeichnen noch wie bisher und folgen später. Testseite: `docs/pixel-test.html`.
+Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo und die Waffen im Flug (Runde 4, unten). Testseite: `docs/pixel-test.html`.
 
 ## Regeln für jede Grafik
 - **Pixelgrösse:** 1 Kunstpixel = 1 Pixel im Sprite (im Vorbild 2 sind es 2.7 Bildpixel).
@@ -70,3 +70,8 @@ Schiffe liegen steiler als das Gebäuderaster (etwa 0.7 statt 0.5, wie Zerstöre
 - **Rauch bei «beschädigt»:** eine zusammenhängende Säule, die aus dem Dach steigt, unten dunkel und dicht, oben hell und dünn, mit ein paar Pixeln Feuer (vorher schwebende Wölkchen mit Lücken).
 - **Rasen:** ruhiger, nackte Erde nur noch selten (0.8 % statt 2.5 %).
 - **Flugzeuge:** jedes Teil oben hell, nur der Rand weg vom Licht dunkel (vorher war das ganze Bild an einer Diagonale geteilt, schräg sah der Bomber aus wie ein verdrehtes X). Hoheitszeichen auf beiden Flügeln und grösser, Seitenleitwerk in Spielerfarbe.
+
+## Runde 4: Silo und Waffen (28.11.2026)
+- **Raketensilo** (`G.PixArt.silo`, Bild A bis E, `kindOf` gibt `silo`): Betonplatte mit runden Luken, Deckel in Spielerfarbe (1, 2, 3, 4, 6 Luken), ab Bild B ein kleiner Bunker, ab C eine stehende Rakete (3 Pixel breit, Spitze und Band in Spielerfarbe), ab E eine zweite.
+- **Waffen im Flug** (`src/06g_pixarms.js`, `G.PixArms`): mit der Maschine der Flugzeuge (`G.PixFx.plane`, Teile als Umrisse, 8 gezeichnete Richtungen, nie gedreht, Schatten auf dem Boden unter der Bahn): Marschflugkörper (schlank, Flügel), Kurzstreckenrakete (dick, Spitze in Spielerfarbe, Flossen), Streubombe (olivgrüner Behälter, gelbe Ringe), Bunkerbrecher (langer dunkler Pfeil, Stahlspitze), thermobare Bombe (rund, rostorange), Atombombe (dick, olivgrün, Spitze in Spielerfarbe), Wasserstoffbombe (grösser, grau, zwei Bänder), MIRV (grosse Rakete), Sprengkopf (kleiner Kegel), Abwehrrakete (dünn, weiss). Die Rauchspur bleibt wie bisher.
+- Die Testseite lädt die Datei mit (ohne Spielkern, darum ohne Zuordnung zu den Einheiten).

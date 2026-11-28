@@ -1932,20 +1932,49 @@
   }
   // The mouse over another realm: a strip at the top says who it is and what it has.
   const PEEK = [[UT.CITY, 'city'], [UT.PORT, 'port'], [UT.FACTORY, 'factory'], [UT.DEFENSE, 'defense'], [UT.SAM, 'sam'], [UT.SILO, 'silo'], [UT.WARSHIP, 'warship']];
+  // The foreign unit nearest the pointer (within about 14 screen pixels): a ship, a boat, a plane or
+  // a weapon in the air that the player can see (fog, hidden submarines, mines stay hidden).
+  function peekUnit(tile) {
+    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, 14 / view.cam.z);
+    let best = null, bd = r * r;
+    for (const u of g.units) {
+      if (!u.active || u.owner === h || !u.owner) continue;
+      const ty = u.type;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty) || (ty >= UT.ATOM && ty !== UT.SHELL && ty !== UT.LASER))) continue;
+      if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
+      if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
+      const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+      if (d <= bd) { bd = d; best = u; }
+    }
+    return best;
+  }
+  function peekUnitLine(u) {
+    const ty = u.type;
+    if (ty === UT.WARSHIP) return G.SHIP_CLASS[u.cls || 0].name + ' · Leben ' + Math.max(0, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp))) + ' % · ' + fleetDoing(u);
+    if (ty === UT.TRADE) return 'Handelsschiff' + (u.captured ? ' (gekapert)' : '') + (u.gold ? ' · ' + fmt(u.gold) + ' Gold an Bord' : '');
+    if (ty === UT.TRANSPORT) return 'Boot mit ' + G.fmtTroops(u.troops) + ' Truppen' + (u.tid && game.players[u.tid] ? ' · auf dem Weg zu ' + game.players[u.tid].name : '');
+    const dst = u.tid && game.players[u.tid] ? game.players[u.tid].name : '';
+    if (G.isPlane(ty)) return plain(ty) + ' · ' + fleetDoing(u) + (dst && u.leg !== 1 ? ' (' + dst + ')' : '');
+    return plain(ty) + ' im Anflug' + (dst ? ' auf ' + dst : '');
+  }
   function showPeek() {
     const el = $('peek');
     if (!el) return;
-    let q = null;
+    let q = null, unit = null;
     const h = game.human;
     if (hoverX >= 0 && game.phase === 'play' && $('modal').hidden && !netOn) {
       const t = view.tileAt(hoverX, hoverY), o = t >= 0 ? game.owner[t] : 0;
-      if (o && o !== h.id && game.players[o].alive) q = game.players[o];
+      // a foreign ship, plane or weapon under the pointer (also over the sea or over own land):
+      // whose it is, since the colours alone do not always tell (28.11.2026)
+      unit = t >= 0 ? peekUnit(t) : null;
+      if (unit) q = unit.owner;
+      else if (o && o !== h.id && game.players[o].alive) q = game.players[o];
     }
     if (!q) { if (!el.hidden) { el.hidden = true; el.dataset.id = ''; } return; }
     const den = Math.max(1, game.map.landTiles - game.falloutCount), tile = view.tileAt(hoverX, hoverY);
     let tag = q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = '';
     if (h.allies.has(q.id)) { tag = 'Verbündet'; cls = 'good'; }
-    else if (h.out.some(function (a) { return a.active && a.tid === q.id; }) || h.inc.some(function (a) { return a.active && a.a === q; })) { tag = 'Im Krieg'; cls = 'bad'; }
+    else if ((game.lang && game.atWar(h, q)) || h.out.some(function (a) { return a.active && a.tid === q.id; }) || h.inc.some(function (a) { return a.active && a.a === q; })) { tag = 'Im Krieg'; cls = 'bad'; }
     let s = '<div class="pkTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
       '<div class="pkNum"><span>' + svg('troops', 14) + G.troopsSeen(game, q) + '</span><span class="gold">' + svg('gold', 14) + fmt(q.gold) + '</span><span>' + (q.tiles / den * 100).toFixed(1) + '% Land</span></div><div class="pkHas">';
     let any = false;
@@ -1960,7 +1989,7 @@
     if (dk >= 1.15) here += ' · Truppen ' + (Math.round(Math.min(dk, G.COMBAT.densMax) * 10) / 10).toLocaleString('de-CH') + '× so dicht: langsamer, dort fallen auch mehr';
     // «Langes Spiel»: how far the own cell has dug in (src/04c_lang.js)
     if (game.lang && cell && q === game.human && cell.dig0 !== undefined) { const e = Math.round(game.digOf(cell) * 100); if (e > 0) here += ' · eingegraben ' + e + ' %'; }
-    s += '<div class="pkHere">' + esc(here) + '</div>';
+    s += unit ? '<div class="pkHere">' + esc(peekUnitLine(unit)) + '</div>' : '<div class="pkHere">' + esc(here) + '</div>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     el.hidden = false;
   }

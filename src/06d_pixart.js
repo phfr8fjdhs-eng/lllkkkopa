@@ -633,6 +633,38 @@
     return iso.p.trim();
   }
 
+  // ---------------------------------------------------------------- missile silo (28.11.2026)
+  // Round hatches sunk in a concrete plate, their lids in the player colour (one more per stage),
+  // from C on a missile standing ready beside a small bunker, from E a second one.
+  const LID = { k: 1, ramp: [C('#6c707e'), C('#5b5f6c'), C('#4f515e'), C('#3d4552')], top: (n, v) => (Math.abs(n) < 0.25 ? PC3 : v < 0.45 ? PC1 : PC2), rim: C('#a4acb1'), lo: C('#3d4552') };
+  function hatch(iso, x, y, z, r) { iso.cyl(x, y, z, r, 1, LID, true); }
+  function standing(iso, x, y, z, h) {
+    // a missile upright on its pad: 3 pixels wide, lit on the left, nose and band in the player colour, two fins
+    const [px, py] = iso.at(x, y, z);
+    iso.p.obj(1);
+    for (let k = 0; k < h; k++) {
+      const nose = k >= h - 3, band = k === Math.round(h * 0.55);
+      if (k === h - 1) { iso.p.put(px, py - k, PC1); continue; }
+      iso.p.put(px - 1, py - k, nose || band ? PC1 : MISSILE[0]);
+      iso.p.put(px, py - k, nose || band ? PC2 : MISSILE[1]);
+      iso.p.put(px + 1, py - k, nose || band ? PC3 : MISSILE[2]);
+    }
+    for (let k = 0; k < 3; k++) { iso.p.put(px - 2, py - k, MISSILE[1]); iso.p.put(px + 2, py - k, MISSILE[2]); }
+  }
+  function silo(st) {
+    const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
+    const z = 2, f = (n - 8) / 2;
+    // hatches in a grid in front, the bunker front right, missiles standing at the back
+    const spots = [[4, 6], [6.5, 3.5], [8, 7.5], [10.5, 5], [6, 10.5], [12, 9]];
+    const hatches = [1, 2, 3, 4, 6][st];
+    if (st >= 2) standing(iso, 2 + f * 0.3, 2 + f * 0.3, z, 14 + st * 2);
+    if (st >= 4) standing(iso, 2.5 + f * 0.3, 6 + f * 0.6, z, 18);
+    for (let i = 0; i < hatches; i++) hatch(iso, spots[i][0] + f, spots[i][1] + f * 0.8, z, 1.25);
+    if (st >= 1) concrete(iso, n - 4.5, n - 4.5, z, 3, 3, 3);
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
+
   // ---------------------------------------------------------------- radar (SAM class 2)
   const DOME = [PC1, PC2, PC3, PC4];
   function radar(st, frame) {
@@ -774,7 +806,7 @@
   // Under construction: picture A cut to half its height, wooden scaffold and a small crane.
   function building(kind, st, o) {
     o = o || {};
-    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak }[kind];
+    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo }[kind];
     const p = F(o.build ? 0 : st, o.frame || 0);
     if (o.build) return underConstruction(p);
     if (o.damage) return damaged(p, o.damage);
@@ -942,5 +974,5 @@
     return q;
   }
 
-  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();

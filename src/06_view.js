@@ -2174,6 +2174,11 @@
       px = qx; py = qy;
     }
     ctx.lineCap = 'butt';
+    if (PIXEL && G.PixArms) {   // pixel style: the interceptor's own picture, pointing along its path
+      const zz = z * (g.S || 1);
+      PD.blit(ctx, G.PixArms.arm(UT.SAMM, PD.dir8(Math.atan2(my - py, x - px))).pix, u.owner, x, my, pixU(zz), this.dpr, false, zz <= 1.2);
+      return;
+    }
     ctx.beginPath(); ctx.arc(x, my, 2.4, 0, 6.2832);
     ctx.fillStyle = 'rgba(160,240,255,.45)'; ctx.fill();
     ctx.beginPath(); ctx.arc(x, my, 1.4, 0, 6.2832);
@@ -2414,6 +2419,17 @@
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = Math.sin(Math.PI * prog);
       ctx.beginPath(); ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
+    }
+    // pixel style (doku/stil.md, 06g_pixarms.js): each weapon its own picture in 8 drawn directions
+    // along the arc, with its shadow on the ground below
+    if (PIXEL && G.PixArms && G.PixArms.has(ty)) {
+      const zz = z * (g.S || 1), u0 = pixU(zz), far = zz <= 1.2;
+      const a8 = PD.dir8(ty === UT.WARHEAD ? Math.atan2(y - sy, x - sx) : Math.atan2((ey - sy) - Math.cos(Math.PI * prog) * Math.PI * liftMax * z, ex - sx));
+      const pic = G.PixArms.arm(ty, a8);
+      const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog;
+      PD.blit(ctx, pic.shadow, null, gx, gy, u0, this.dpr, false, far);
+      PD.blit(ctx, pic.pix, u.owner, x, y, u0, this.dpr, false, far);
+      return;
     }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.2832);
