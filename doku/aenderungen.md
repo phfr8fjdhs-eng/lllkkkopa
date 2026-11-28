@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Verdichten unten links, Forschung unten rechts
+- Die Knöpfe + und − für das schnelle Verdichten standen rechts in der Mitte und sahen aus wie Zoom-Knöpfe. Jetzt sind sie unten links über dem Truppenfeld, als zwei runde Knöpfe mit Bild und Text: «Verdichten» (Punkte eng) und «Ausdünnen» (Punkte weit). Bedienung gleich wie vorher (antippen: einmal ziehen, lange drücken: bleibt an).
+- Die Forschung («Langes Spiel») ist nicht mehr der Kolben oben in der Leiste, sondern ein blauer Knopf «Forschung» unten rechts. Auf dem Handy steht er in derselben Reihe wie die Verdichten-Knöpfe, auf dem Computer in der Ecke, die Meldungen rücken darüber.
+- `#fabs` in `src/template.html`, Knöpfe in `src/07_ui.js` (`techFab`, `brMore`, `brLess`).
+
 ## 28.11.2026: Totaler Krieg nur noch mit Forschungspunkten
 - «Totaler Krieg» (Heer, Stufe 5) kostet kein Gold mehr (vorher 300 Millionen), sondern wie jede Forschung Punkte: 900 Punkte in einer Uni (`src/04c_lang.js`, Feld `gold` am Eintrag weg). Nationen forschen ihn wie die anderen Schritte ihrer Stufe.
 - Text der Szene «Langes Spiel» angepasst, `test/lang.js` prüft das.

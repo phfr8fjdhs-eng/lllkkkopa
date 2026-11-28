@@ -353,13 +353,22 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
 .pkHas .none { font-weight: 500; }
 #commit { min-height: 16px; margin-top: 6px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 #commit b { color: var(--ink); font-weight: 600; }
-/* quick brush (24.11.2026): + and - at the right edge, within reach of the thumb */
-#brushBtns { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 4px; }
-#brushBtns[hidden] { display: none; }
-.br { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; color: var(--ink); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.br b { font: 700 24px/1 var(--display); }
+/* 28.11.2026: a row right above the control panel. Left the quick brush (24.11.2026, before: + and -
+   at the right edge, mistaken for zoom), right the research («Langes Spiel», before: flask in the top bar). */
+#fabs { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; pointer-events: none; }
+#fabs > * { pointer-events: auto; }
+#brushBtns { display: flex; gap: 6px; }
+#brushBtns[hidden], #techFab[hidden] { display: none; }
+.br { position: relative; height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 13px 0 10px; font: 600 14px var(--display); letter-spacing: .02em; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.br svg { flex: none; }
 #brMore { color: #ffb199; border-color: rgba(255, 170, 140, 0.45); }
 #brLess { color: #a9d2ff; border-color: rgba(150, 200, 255, 0.45); }
+#techFab { position: relative; margin-left: auto; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; font: 700 15px var(--display); letter-spacing: .02em; color: #fff; background: #1f5f93; border: 1px solid rgba(143, 211, 255, 0.55); border-radius: 999px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4); cursor: pointer; }
+#techFab:hover { background: #2670ab; }
+@media (min-width: 700px) {
+  #techFab { position: fixed; right: 8px; bottom: 8px; }
+  #app:has(#techFab:not([hidden])) #news { bottom: 62px; }
+}
 #brMore[aria-pressed=true] { color: #ffb199; background: rgba(255, 140, 110, 0.22); border-color: rgba(255, 170, 140, 0.8); }
 #brLess[aria-pressed=true] { color: #a9d2ff; background: rgba(120, 180, 255, 0.2); border-color: rgba(150, 200, 255, 0.8); }
 .br.sticky { box-shadow: 0 0 0 2px currentColor inset; }
@@ -695,10 +704,6 @@ body.placing #cv { cursor: crosshair; }
       <button id="bMenu" class="tb" type="button" aria-label="Menü"></button>
     </div>
     <div id="keysPanel" class="panel" hidden></div>
-    <div id="brushBtns" class="panel" role="group" aria-label="Aufstellung schnell" hidden>
-      <button id="brMore" class="br" type="button" aria-label="Verdichten (einmal ziehen, lange drücken: bleibt an)" title="Truppen verdichten: einmal über dein Land ziehen (V halten)" aria-pressed="false" data-key="V"></button>
-      <button id="brLess" class="br" type="button" aria-label="Ausdünnen (einmal ziehen, lange drücken: bleibt an)" title="Truppen ausdünnen: einmal über dein Land ziehen (Shift + V halten)" aria-pressed="false" data-key="⇧V"></button>
-    </div>
     <div id="peek" class="panel" hidden></div>
     <div id="land" class="panel" hidden></div>
     <div id="spawnBar" class="panel">
@@ -714,6 +719,13 @@ body.placing #cv { cursor: crosshair; }
     <div id="bottom">
       <div id="feed"><div id="feedMsgs"></div><div id="feedLive"></div></div>
       <div id="nwBar" class="panel" hidden></div>
+      <div id="fabs">
+        <div id="brushBtns" role="group" aria-label="Aufstellung schnell" hidden>
+          <button id="brMore" class="br" type="button" aria-label="Verdichten (einmal ziehen, lange drücken: bleibt an)" title="Truppen verdichten: einmal über dein Land ziehen (V halten)" aria-pressed="false" data-key="V"></button>
+          <button id="brLess" class="br" type="button" aria-label="Ausdünnen (einmal ziehen, lange drücken: bleibt an)" title="Truppen ausdünnen: einmal über dein Land ziehen (Shift + V halten)" aria-pressed="false" data-key="⇧V"></button>
+        </div>
+        <button id="techFab" type="button" aria-label="Forschung" hidden></button>
+      </div>
       <div id="ctrl" class="panel">
         <div class="stats">
           <div class="stat"><span id="icTroops"></span><div><b id="sTroops">0</b><small id="sTroopsSub">Truppen</small></div></div>
