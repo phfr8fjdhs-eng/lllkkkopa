@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Gebäude-Symbole etwas kleiner
+- Die Symbole der Gebäude auf der Karte (Städte, Türme, Häfen und so weiter) sind 12 % kleiner. Weit hineingezoomt (ab Zoom 7) wachsen sie nur noch langsam mit der Karte mit (hoch 0.6), statt gleich schnell (`iconScaleAt` in `src/06_view.js`). Schiffe nutzen dieselbe Grösse und sind darum auch etwas kleiner.
+
 ## 28.11.2026: Verdichten unten links, Forschung unten rechts
 - Die Knöpfe + und − für das schnelle Verdichten standen rechts in der Mitte und sahen aus wie Zoom-Knöpfe. Jetzt sind sie unten links über dem Truppenfeld, als zwei runde Knöpfe mit Bild und Text: «Verdichten» (Punkte eng) und «Ausdünnen» (Punkte weit). Bedienung gleich wie vorher (antippen: einmal ziehen, lange drücken: bleibt an).
 - Die Forschung («Langes Spiel») ist nicht mehr der Kolben oben in der Leiste, sondern ein blauer Knopf «Forschung» unten rechts. Auf dem Handy steht er in derselben Reihe wie die Verdichten-Knöpfe, auf dem Computer in der Ecke, die Meldungen rücken darüber.

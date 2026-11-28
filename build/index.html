@@ -11139,8 +11139,9 @@ void main() {
   const SHAPE_SCALE = [1, 1, 1.08, 1.55, 1.4, 1.08, 1];   // by UT: city, defence, port, silo, air defence, factory, cloaking tower
   const ICON_FILL = [0.85, 0.8, 0.85, 0.85, 1, 0.85, 0.85];
   // dots up to zoom 1.2 (30 %), then growing to full size at zoom 3, the same size on the screen up
-  // to zoom 7, and from there growing with the map
-  function iconScaleAt(z) { return z <= 1.2 ? 0.3 : z >= 7 ? z / 7 : Math.min(1, z / 3); }
+  // to zoom 7, and from there growing slower than the map (28.11.2026: a bit smaller, 0.88, and
+  // zoomed in only ^0.6 of the map's growth, they were too big)
+  function iconScaleAt(z) { return z <= 1.2 ? 0.3 : 0.88 * (z >= 7 ? Math.pow(z / 7, 0.6) : Math.min(1, z / 3)); }
   function poly(ctx, x, y, r, n, rot) {
     for (let i = 0; i < n; i++) {
       const a = rot + i * 6.2832 / n, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
