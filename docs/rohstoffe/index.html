@@ -323,6 +323,13 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
 }
 #statGold.res { cursor: pointer; }
 #statTech { cursor: pointer; }
+.tfund { margin: 4px 0 8px; }
+.tfund > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tfund .btn { flex: 1 1 64px; min-width: 0; padding: 6px 4px; font-size: 13px; line-height: 1.2; }
+.tdetail .tbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 6px 0 4px; overflow: hidden; }
+.tdetail .tbar i { display: block; height: 100%; background: #8fd3ff; }
+.tdetail .tneed { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin-bottom: 6px; }
+.tdetail .tneed b { color: #fff; }
 #statTech b { color: #8fd3ff; }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
@@ -15054,6 +15061,23 @@ void main() {
     $('sTechSub').textContent = Math.floor(100 * a.pts / cost) + ' % · ' + r1 + ' Punkte/s' + (runs.length > 1 ? ' · +' + (runs.length - 1) : '');
     el.title = runs.map(function (u) { return G.TECH_BY[u.res.id].name + ': ' + Math.floor(u.res.pts) + ' / ' + game.techCost(u.res.id) + ' Punkte'; }).join('\n');
   }
+  // Detail of a step (28.11.2026): what you have, what it needs, what is missing, how long it takes.
+  function techNeed(h, st, run) {
+    if (game.has(h, st.id)) return '';
+    const bar = function (q) { return '<div class="tbar"><i style="width:' + Math.round(100 * within(q, 0, 1)) + '%"></i></div>'; };
+    if (st.gold) {
+      const have = h.gold, miss = Math.max(0, st.gold - have);
+      return bar(have / st.gold) + '<div class="tneed"><span>Du hast <b>' + fmt(have) + '</b> Gold</span><span>Braucht <b>' + fmt(st.gold) + '</b></span>' + (miss ? '<span>Fehlt <b>' + fmt(miss) + '</b></span>' : '<span><b>Reicht</b></span>') + '</div>';
+    }
+    const need = game.techCost(st.id), have = run[st.id] !== undefined ? run[st.id] : (h.techPts && h.techPts[st.id]) || 0, miss = Math.max(0, need - have);
+    // the speed of the university on it, else of the best free one (with research money)
+    let uni = h.units.find(function (u) { return u.uni && u.res && u.res.id === st.id; }) || null;
+    if (!uni) for (const u of h.units) if (u.uni && !u.res && (!uni || game.uniRate(u) > game.uniRate(uni))) uni = u;
+    const f = h.fund | 0, mul = f && h.gold >= G.LANG.fundCost[f] * 10 ? G.LANG.fundMul[f] : 1, rate = uni ? game.uniRate(uni) * 10 * mul : 0;
+    const secs = rate > 0 ? Math.ceil(miss / rate) : 0;
+    return bar(have / need) + '<div class="tneed"><span>Du hast <b>' + Math.floor(have) + '</b> Punkte</span><span>Braucht <b>' + need + '</b></span><span>Fehlt <b>' + Math.ceil(miss) + '</b></span>' +
+      (rate > 0 ? '<span>Etwa <b>' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') + '</b> mit ' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + ' Punkten/s</span>' : '<span>Keine Uni frei</span>') + '</div>';
+  }
   function showTech() {
     const h = game.human, T = game.ticks;
     let unis = 0, free = 0;
@@ -15067,16 +15091,16 @@ void main() {
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + (unis ? ', ' + free + ' frei' : '') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(G.LANG.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
     { const L = G.LANG, f = h.fund | 0;
-      s += '<div class="uprow"><small>Forschungsgeld (pro Uni, die forscht):</small> ';
+      s += '<div class="tfund"><small>Forschungsgeld (pro Uni, die forscht):</small><div>';
       for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
-      s += '</div>'; }
+      s += '</div></div>'; }
     if (!unis) s += '<p class="notes">Noch keine Uni: in der Ausbaukarte einer Stadt ab Stufe ' + G.LANG.uniLevel + ' bauen.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // the chosen step, explained
     const st = techSel && G.TECH_BY[techSel];
     if (st) {
       const x = techState(h, st, run, free);
-      s += '<div class="tdetail ' + x.cls + '"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' +
+      s += '<div class="tdetail ' + x.cls + '"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
         (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : '') + '</div>';
     } else s += '<p class="hint">Tippe ein Kästchen an: was es tut und ob du es erforschen kannst.</p>';
     s += '<div class="tgrid"><span></span>' + [1, 2, 3, 4, 5].map(function (n) { return '<span class="tier">' + n + '</span>'; }).join('');
