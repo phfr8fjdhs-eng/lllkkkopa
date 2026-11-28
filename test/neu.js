@@ -9,7 +9,11 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  149: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
+  153: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
+  152: (g) => g.human.units.some((u) => u.type === UT.TRADE && u.captured) && g.lv.foes[0].units.every((u) => u.type !== UT.WARSHIP || u.hp >= g.shipFull(u)),
+  151: (g) => g.human.units.some((u) => u.uni),   // a university built, its flask on the map
+  150: (g) => g.human.units.some((u) => u.res),   // a university at work, its points beside the gold
+  149: (g) => g.human.units.some((u) => u.type === G.UT.CITY && u.taken !== undefined),   // a captured city, occupied
   148: (g) => g.human.alive,   // settings window: nothing on the map to see
   147: (g) => count(g, UT.SAM, g.human) === 2 && !g.has(g.human, 'abw2'),
   146: (g) => count(g, UT.WARSHIP, g.human) >= 3,

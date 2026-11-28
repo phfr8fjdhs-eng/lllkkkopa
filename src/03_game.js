@@ -157,6 +157,13 @@
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
     shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.5, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
+    // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
+    // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
+    // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
+    // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
+    // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.6, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 1000, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
@@ -455,7 +462,7 @@
   // ---------- numbers that drive the economy ----------
   Game.prototype.maxTroops = function (p) {
     if (p.type === PT.HUMAN && this.opts.infiniteTroops) return 1e9;
-    const m = 2 * (Math.pow(p.tiles, 0.6) * 1000 + 50000) + p.cityLv * 250000;
+    const m = this.lang ? this.langMax(p) : 2 * (Math.pow(p.tiles, 0.6) * 1000 + 50000) + p.cityLv * 250000;
     if (p.type === PT.BOT) return m / 3;
     if (p.type === PT.HUMAN) return m;
     return m * NATION_MAX[this.opts.difficulty];
@@ -466,11 +473,13 @@
     if (p.type === PT.BOT) add *= 0.4;
     else if (p.type === PT.NATION) add *= NATION_GROW[this.opts.difficulty];
     add *= G.PACE.growth;
-    if (p.evacW) add *= 1 - p.evacW;   // «Langes Spiel»: evacuated cities do not grow (src/04c_lang.js)
+    if (p.evacW) add *= 1 - p.evacW;
+    if (p.weary) add *= 1 - p.weary;   // «Langes Spiel»: war weariness (src/04c_lang.js, langOcc)   // «Langes Spiel»: evacuated cities do not grow (src/04c_lang.js)
     return Math.min(p.troops + add, max) - p.troops;
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) + (this.res ? p.resRate | 0 : 0); };
+  // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
@@ -517,6 +526,7 @@
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
     own[t] = id; p.tiles++; p.lastChange = this.ticks;
+    if (this.lang) this.langTake(p, prev, t);
     if (this.res) this.resMove(prev, id, t);
     if (p.post) this.postGain(p, t);
     if (p.tiles > p.peak) p.peak = p.tiles;   // the largest it has ever been decides what its conquest pays
@@ -534,6 +544,7 @@
     if (!prev) return;
     const q = this.players[prev];
     q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; own[t] = 0;
+    if (this.lang) this.langTake(null, prev, t);
     if (this.res) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
     this.fixAround(t); this.dirtyFlag[t] = 2;
@@ -1616,7 +1627,7 @@
       const p = ps[i];
       if (!p.alive) continue;
       alive++; last = p;
-      if (p.tiles / den >= WIN_SHARE) { this.winner = p; break; }
+      if (p.tiles / den >= (this.lang ? G.LANG.winShare : WIN_SHARE)) { this.winner = p; break; }
     }
     if (!this.winner && alive === 1 && ps.length > 2) this.winner = last;
     if (this.winner) this.emit({ k: 'win', id: this.winner.id });
@@ -1845,6 +1856,7 @@
       case 'spy': return this.lang && q && q !== p ? this.sendSpy(p, q) : 'Nicht möglich';
       case 'host': if (!this.lang || !q) return 'Nicht möglich'; (p.hostOk || (p.hostOk = {}))[q.id] = c.on ? 1 : 0; return '';
       case 'uni': return tileOk && this.lang ? this.buildUni(p, c.t) : 'Nicht möglich';
+      case 'fund': return this.lang ? this.setFund(p, c.v) : 'Nicht möglich';
       case 'research': return this.lang && G.TECH_BY[c.id] ? this.research(p, c.id, tileOk ? c.t : -1) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';

@@ -31,7 +31,7 @@ async function loadMap(id) {
 
 (async () => {
   const map = await loadMap('welt');
-  const g = new G.Game(map, { seed: seed, bots: 150, difficulty: 1, spawnTicks: 50, kampf: kampf, pfeile: false });
+  const g = new G.Game(map, { seed: seed, bots: 150, difficulty: 1, spawnTicks: 50, kampf: kampf, pfeile: false, lang: !!process.env.LANG_SPIEL });
   g.setup({ name: 'Testspieler', color: [208, 92, 84] });
   const h = g.human, W = g.W, rng = new G.RNG(seed * 7 + 1);
   // a start in the middle of a continent, not on an island: the free land tile with most land around

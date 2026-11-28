@@ -22,6 +22,7 @@
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
+    if (T % EVERY === 11) this.langOcc();
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
       const h = this.humans[i];
       // civil defence (research): threatened cities evacuate by themselves
@@ -664,16 +665,21 @@
     T_('bs2', 'Marine', 2, 'Panzerung', 'Schlachtschiffe halten 1.3-mal so viel aus'),
     T_('bs3', 'Marine', 3, 'Weitreichende Geschütze', 'Schlachtschiffe schiessen 1.3-mal so weit', ['bs2']),
     T_('bs4', 'Marine', 4, 'Schwere Granaten', 'Schlachtschiffe treffen 1.3-mal so hart', ['bs3']),
-    T_('ub1', 'Marine', 1, 'U-Boot', 'U-Boote bauen: unsichtbar, bis sie feuern oder ein Sonar sie findet'),
+    // the submarine (28.11.2026): first it only takes merchants, the sonar makes it a hunter of warships, then missiles
+    T_('werft', 'Marine', 1, 'Werften', 'Kriegsschiffe kosten 15 % weniger'),
+    T_('ub1', 'Marine', 2, 'U-Boot', 'U-Boote bauen: unsichtbar, kapern Handelsschiffe (brauchen einen eigenen Hafen am selben Gewässer)'),
+    T_('ubsonar', 'Marine', 3, 'U-Boot-Sonar', 'U-Boote greifen auch Kriegsschiffe an und finden feindliche U-Boote in ihrer Nähe', ['ub1']),
     T_('mine', 'Marine', 2, 'Seeminen', 'Seeminen legen: unsichtbar, versenken Boote und Handelsschiffe, beschädigen Kriegsschiffe', ['ub1']),
     T_('ub2', 'Marine', 3, 'Leise U-Boote', 'Sonar findet deine U-Boote erst auf 60 % der Entfernung', ['ub1']),
-    T_('ub4', 'Marine', 4, 'Stärkere Torpedos', 'U-Boote treffen 1.5-mal so hart', ['ub2']),
+    T_('ub4', 'Marine', 4, 'Stärkere Torpedos', 'U-Boote treffen 1.5-mal so hart', ['ubsonar']),
     T_('traeger', 'Marine', 4, 'Flugzeugträger', 'Flugzeugträger: ein Flugplatz auf See', ['luft1', 'mar2']),
     T_('geleit', 'Marine', 5, 'Geleitschutz', 'Zu jedem Flugzeugträger fährt ein Zerstörer mit', ['traeger']),
     T_('rads', 'Marine', 2, 'Radarschiff', 'Radarschiff bauen: hebt den Nebel um sich auf, auch über dem Meer', ['auf1']),
     T_('abws', 'Marine', 3, 'Abwehrschiff', 'Abwehrschiff bauen: schiesst Marschflugkörper, Raketen und Flugzeuge in der Nähe ab', ['mar2']),
     T_('marinf', 'Marine', 3, 'Marineinfanterie', 'Deine Boote landen mit 1.25-mal so vielen Truppen', ['mar2']),
-    T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ub2', 'rak1'])
+    // Paket 9: the brakes on conquest are gone. 28.11.2026: research points like every step, no gold
+    T_('total', 'Heer', 5, 'Totaler Krieg', 'Erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit'),
+    T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ubsonar', 'rak1'])
   ];
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
   const TECH = G.TECH_BY = {};
@@ -719,6 +725,12 @@
   Game.prototype.research = function (p, id, tile) {
     const why = this.techWhy(p, id);
     if (why) return why;
+    if (TECH[id].gold) {
+      if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
+      if (!this.opts.infiniteGold) p.gold -= TECH[id].gold;
+      this.techDone(p, id);
+      return '';
+    }
     for (const v of p.units) if (v.res && v.res.id === id) return 'Wird schon erforscht';
     let uni = tile >= 0 ? this.structNear(tile, 4) : null;
     if (uni && (uni.owner !== p || !uni.uni)) uni = null;
@@ -742,14 +754,72 @@
         const pay = Math.min(p.gold, L.uniUpkeep * 10);
         p.gold -= pay;
         if (!u.res || pay < L.uniUpkeep * 10) continue;   // without gold a university stands still
-        u.res.pts += this.uniRate(u) * 10;
+        // research money (Paket 9): paid only while the university works; without the gold the base rate
+        const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
+        if (paid) p.gold -= extra;
+        u.res.pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
         (p.techPts || (p.techPts = {}))[u.res.id] = u.res.pts;
         if (u.res.pts >= this.techCost(u.res.id)) this.techDone(p, u.res.id);
       }
     }
   };
   Game.prototype.langNationTech = function (p) {
-    for (const t of G.TECH) if (!this.techWhy(p, t.id) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+    for (const t of G.TECH) if (!this.techWhy(p, t.id) && (!t.gold || (p.gold >= t.gold * 1.5 && (p.gold -= t.gold, true))) && !(t.or && G.TECH.some((o) => o.or === t.or && o.id !== t.id && this.has(p, o.id)))) { const tech = p.tech || (p.tech = {}); tech[t.id] = 1; if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== t.id && tech[o.id] !== 1) tech[o.id] = -1; }
+  };
+  // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
+  // Order: research money, level 0 (off) to 4.
+  Game.prototype.setFund = function (p, v) { p.fund = within(v | 0, 0, 4); return ''; };
+  // The troop limit of the mode: occupied land and cities count little, cities more than land,
+  // research adds a share.
+  Game.prototype.langMax = function (p) {
+    const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare) * (1 - this.langLate()));
+    const lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
+    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + 50000) + lv * L.cityTroops;
+    return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
+  };
+  // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is
+  // occupied for occTicks. taken[t] = tick + 1 of the taking, 0 = not occupied. The queue occQ of
+  // the taker holds (tile, stamp) pairs in order; langOcc lets them go.
+  Game.prototype.langTake = function (p, prev, t) {
+    const tk = this.taken || (this.taken = new Int32Array(this.N));
+    const was = tk[t];
+    if (was) { if (prev) { const q = this.players[prev]; if (q.occ > 0) q.occ--; } tk[t] = 0; }
+    // land still occupied comes back free (taken back); land of bots counts at once, as empty land
+    if (was || !p || !prev || this.phase !== 'play' || this.players[prev].type === PT.BOT || this.has(p, 'total')) return;
+    const s = this.ticks + 1;
+    tk[t] = s; p.occ = (p.occ | 0) + 1;
+    (p.occQ || (p.occQ = [])).push(t, s);
+  };
+  // Every 5 s: occupied land and cities whose time is up count in full; weariness and the count of
+  // researched steps follow.
+  Game.prototype.langOcc = function () {
+    const L = G.LANG, tk = this.taken, own = this.owner, now = this.ticks + 1, ps = this.players;
+    for (let i = 1; i < ps.length; i++) {
+      const p = ps[i];
+      if (!p.alive) continue;
+      const Q = p.occQ;
+      if (Q && tk) {
+        let k = p.occI | 0;
+        while (k < Q.length && now - Q[k + 1] >= L.occTicks) {
+          const t = Q[k];
+          if (tk[t] === Q[k + 1] && own[t] === p.id) { tk[t] = 0; if (p.occ > 0) p.occ--; }
+          k += 2;
+        }
+        if (k >= Q.length) { Q.length = 0; k = 0; } else if (k > 4096) { Q.splice(0, k); k = 0; }
+        p.occI = k;
+      }
+      if (p.occ && this.has(p, 'total')) { if (Q) for (let k = p.occI | 0; k < Q.length; k += 2) if (tk[Q[k]] === Q[k + 1]) tk[Q[k]] = 0; if (Q) Q.length = 0; p.occI = 0; p.occ = 0; }
+      let lv = 0;
+      for (const u of p.units) if (u.taken !== undefined) {
+        if (now - 1 - u.taken >= L.occTicks || this.has(p, 'total') || u.type !== UT.CITY) delete u.taken;
+        else lv += u.level;
+      }
+      p.occLv = lv;
+      p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) * (1 - this.langLate()) : 0;
+      let n = 0;
+      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1) n++;
+      p.techN = n;
+    }
   };
   // What p researches right now (for the screen: neighbours, allies and spies see it).
   Game.prototype.researching = function (p) {
@@ -957,9 +1027,10 @@
   // Has player p a sonar destroyer within r of (x, y)? (Over p's own units, not seaNear: this is
   // asked from inside loops over seaNear's shared list.)
   Game.prototype.sonarNear = function (p, x, y, r) {
-    if (!p || !this.has(p, 'sonar')) return false;
-    const r2 = r * r;
-    for (const w of p.units) if (w.type === UT.WARSHIP && !w.cls && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r2) return true;
+    if (!p) return false;
+    const r2 = r * r, dd = this.has(p, 'sonar'), subs = this.has(p, 'ubsonar');   // with U-Boot-Sonar own submarines listen too
+    if (!dd && !subs) return false;
+    for (const w of p.units) if (w.type === UT.WARSHIP && ((dd && !w.cls) || (subs && w.cls === 2)) && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r2) return true;
     return false;
   };
   Game.prototype.subSeen = function (v, p) {
@@ -1026,7 +1097,13 @@
   // takes G.LANG.digDrop of it again. Fresh land starts at 0.
   Game.prototype.digOf = function (c, p) {
     if (!c || c.dig0 === undefined) return 0;
-    return within((this.ticks - c.dig0) / (G.LANG.digTicks * (p && this.has(p, 'tief') ? 0.6 : 1)), 0, 1);
+    return within((this.ticks - c.dig0) / (G.LANG.digTicks * (p && this.has(p, 'tief') ? 0.6 : 1)), 0, 1) * (1 - G.LANG.lateDig * this.langLate());
+  };
+  // The late game (Paket 9): 0 until lateFrom ticks of play, then up to 1 over lateSpan. It takes
+  // the brakes off, so the end can be fought out: occupied land counts in full, no weariness, digging in weaker.
+  Game.prototype.langLate = function () {
+    const L = G.LANG;
+    return this.phase === 'play' ? within((this.ticks - this.playStart + this.langEarly - L.lateFrom) / L.lateSpan, 0, 1) : 0;
   };
   // How much more an attacker loses on fully dug-in ground of p: 1 + this.
   Game.prototype.digLossOf = function (p) { return G.LANG.digLoss + (this.has(p, 'heer1') ? 1 : 0) + (this.has(p, 'heer5') ? 1 : 0); };

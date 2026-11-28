@@ -325,6 +325,21 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
   .ldSec { margin: 6px 0 2px; padding-top: 5px; }
 }
 #statGold.res { cursor: pointer; }
+#statTech { cursor: pointer; }
+.tfund { margin: 4px 0 8px; }
+.ulist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
+.urow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
+.urow > div { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.urow small { opacity: .8; }
+.urow .btn { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; }
+.urow .uicon { flex: none; width: 38px; height: 38px; border-radius: 9px; border: 0; background: #2f7fd1; color: #fff; display: grid; place-items: center; cursor: pointer; }
+.tfund > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tfund .btn { flex: 1 1 64px; min-width: 0; padding: 6px 4px; font-size: 13px; line-height: 1.2; }
+.tdetail .tbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 6px 0 4px; overflow: hidden; }
+.tdetail .tbar i { display: block; height: 100%; background: #8fd3ff; }
+.tdetail .tneed { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin-bottom: 6px; }
+.tdetail .tneed b { color: #fff; }
+#statTech b { color: #8fd3ff; }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
 .pkTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); flex: none; }
@@ -341,13 +356,22 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
 .pkHas .none { font-weight: 500; }
 #commit { min-height: 16px; margin-top: 6px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 #commit b { color: var(--ink); font-weight: 600; }
-/* quick brush (24.11.2026): + and - at the right edge, within reach of the thumb */
-#brushBtns { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 4px; }
-#brushBtns[hidden] { display: none; }
-.br { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; color: var(--ink); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.br b { font: 700 24px/1 var(--display); }
+/* 28.11.2026: a row right above the control panel. Left the quick brush (24.11.2026, before: + and -
+   at the right edge, mistaken for zoom), right the research («Langes Spiel», before: flask in the top bar). */
+#fabs { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; pointer-events: none; }
+#fabs > * { pointer-events: auto; }
+#brushBtns { display: flex; gap: 6px; }
+#brushBtns[hidden], #techFab[hidden] { display: none; }
+.br { position: relative; height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 13px 0 10px; font: 600 14px var(--display); letter-spacing: .02em; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.br svg { flex: none; }
 #brMore { color: #ffb199; border-color: rgba(255, 170, 140, 0.45); }
 #brLess { color: #a9d2ff; border-color: rgba(150, 200, 255, 0.45); }
+#techFab { position: relative; margin-left: auto; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; font: 700 15px var(--display); letter-spacing: .02em; color: #fff; background: #1f5f93; border: 1px solid rgba(143, 211, 255, 0.55); border-radius: 999px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4); cursor: pointer; }
+#techFab:hover { background: #2670ab; }
+@media (min-width: 700px) {
+  #techFab { position: fixed; right: 8px; bottom: 8px; }
+  #app:has(#techFab:not([hidden])) #news { bottom: 62px; }
+}
 #brMore[aria-pressed=true] { color: #ffb199; background: rgba(255, 140, 110, 0.22); border-color: rgba(255, 170, 140, 0.8); }
 #brLess[aria-pressed=true] { color: #a9d2ff; background: rgba(120, 180, 255, 0.2); border-color: rgba(150, 200, 255, 0.8); }
 .br.sticky { box-shadow: 0 0 0 2px currentColor inset; }
@@ -560,12 +584,14 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tdetail span { margin-left: 8px; font-size: 12px; color: var(--muted); }
 #techCard .tdetail p { margin: 4px 0; font-size: 14px; } #techCard .tdetail small { color: var(--muted); }
 #techCard .tdetail.done { border-left-color: #63d391; } #techCard .tdetail.can { border-left-color: var(--accent); } #techCard .tdetail.run { border-left-color: #6fb7ff; }
+#techCard .tk .tp { display: block; flex-basis: 100%; width: 100%; white-space: nowrap; font-size: 10.5px; font-weight: 700; opacity: .85; margin-top: 1px; color: #8fd3ff; }
+#techCard .tk.time .tp, #techCard .tk.need .tp { color: inherit; opacity: .6; }
 #techCard .tgrid { display: grid; grid-template-columns: 74px repeat(5, minmax(0, 1fr)); gap: 5px; align-items: start; margin-top: 8px; }
 #techCard .tier { text-align: center; font: 700 12px var(--display); color: var(--muted); }
 #techCard .tbr { align-self: center; font: 600 12px var(--display); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 #techCard .tcol { display: flex; flex-direction: column; gap: 3px; min-height: 34px; padding: 3px; border-radius: 8px; background: rgba(255,255,255,.025); }
 #techCard .tor { font-size: 10px; font-style: normal; text-align: center; color: var(--accent); line-height: 1; }
-#techCard .tk { position: relative; display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 3px 5px; border-radius: 7px; overflow: hidden; background: rgba(255,255,255,.06); border: 1.5px solid transparent; color: inherit; text-align: left; cursor: pointer; }
+#techCard .tk { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-height: 30px; padding: 3px 5px; border-radius: 7px; overflow: hidden; background: rgba(255,255,255,.06); border: 1.5px solid transparent; color: inherit; text-align: left; cursor: pointer; }
 #techCard .tk svg { flex: none; fill: currentColor; }
 #techCard .tk b { font: 600 12px var(--display); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
 #techCard .tk em { margin-left: auto; font-style: normal; font: 700 11px var(--display); }
@@ -581,7 +607,7 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tk.sel { outline: 2px solid #fff; outline-offset: 1px; }
 #techCard .tlegend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 #techCard .tlegend .tk { min-height: 0; padding: 2px 8px; font-size: 11.5px; cursor: default; }
-@media (max-width: 620px) { #techCard .tgrid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 3px; } #techCard .tk svg { display: none; } #techCard .tk { padding: 9px 3px 3px; min-height: 34px; } #techCard .tk b { font-size: 10.5px; hyphens: auto; overflow-wrap: anywhere; } #techCard .tk em { position: absolute; right: 3px; top: 1px; font-size: 9px; } #techCard .tbr { font-size: 9.5px; overflow-wrap: anywhere; } }
+@media (max-width: 620px) { #techCard .tgrid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 3px; } #techCard .tk svg { display: none; } #techCard .tk { padding: 9px 3px 3px; min-height: 34px; } #techCard .tk b { font-size: 10.5px; hyphens: auto; overflow-wrap: anywhere; } #techCard .tk em { position: absolute; right: 3px; top: 1px; font-size: 9px; } #techCard .tbr { font-size: 9.5px; overflow-wrap: anywhere; } #techCard .tk .tp { font-size: 9px; } }
 #techCard .tierh { font: 600 11px var(--display); color: var(--muted); text-align: center; }
 @media (max-width: 640px) { #techCard .tb2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #evac { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
@@ -681,10 +707,6 @@ body.placing #cv { cursor: crosshair; }
       <button id="bMenu" class="tb" type="button" aria-label="Menü"></button>
     </div>
     <div id="keysPanel" class="panel" hidden></div>
-    <div id="brushBtns" class="panel" role="group" aria-label="Aufstellung schnell" hidden>
-      <button id="brMore" class="br" type="button" aria-label="Verdichten (einmal ziehen, lange drücken: bleibt an)" title="Truppen verdichten: einmal über dein Land ziehen (V halten)" aria-pressed="false" data-key="V"></button>
-      <button id="brLess" class="br" type="button" aria-label="Ausdünnen (einmal ziehen, lange drücken: bleibt an)" title="Truppen ausdünnen: einmal über dein Land ziehen (Shift + V halten)" aria-pressed="false" data-key="⇧V"></button>
-    </div>
     <div id="peek" class="panel" hidden></div>
     <div id="land" class="panel" hidden></div>
     <div id="spawnBar" class="panel">
@@ -700,10 +722,18 @@ body.placing #cv { cursor: crosshair; }
     <div id="bottom">
       <div id="feed"><div id="feedMsgs"></div><div id="feedLive"></div></div>
       <div id="nwBar" class="panel" hidden></div>
+      <div id="fabs">
+        <div id="brushBtns" role="group" aria-label="Aufstellung schnell" hidden>
+          <button id="brMore" class="br" type="button" aria-label="Verdichten (einmal ziehen, lange drücken: bleibt an)" title="Truppen verdichten: einmal über dein Land ziehen (V halten)" aria-pressed="false" data-key="V"></button>
+          <button id="brLess" class="br" type="button" aria-label="Ausdünnen (einmal ziehen, lange drücken: bleibt an)" title="Truppen ausdünnen: einmal über dein Land ziehen (Shift + V halten)" aria-pressed="false" data-key="⇧V"></button>
+        </div>
+        <button id="techFab" type="button" aria-label="Forschung" hidden></button>
+      </div>
       <div id="ctrl" class="panel">
         <div class="stats">
           <div class="stat"><span id="icTroops"></span><div><b id="sTroops">0</b><small id="sTroopsSub">Truppen</small></div></div>
           <div class="stat gold" id="statGold"><span id="icGold"></span><div><b id="sGold">0</b><small id="sGoldSub">Gold</small></div><span id="goldPop" aria-hidden="true"></span></div>
+          <div class="stat tech" id="statTech" hidden><div><b id="sTech">0</b><small id="sTechSub">Forschung</small></div></div>
         </div>
         <div class="popRow"><span>Armee</span><span id="popTxt"></span></div>
         <div id="popBar" title="Truppen daheim (blau) und im Angriff (orange), gemessen am Höchststand"><i id="popHome"></i><i id="popOut"></i></div><div id="popMark" hidden></div>

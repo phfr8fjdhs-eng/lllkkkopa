@@ -16,6 +16,7 @@
     // «Langes Spiel»: the air force
     airfield: 'M2 20h20v2H2zM11 3h2v4l7 4v2l-7-2v5l2 1.5V19l-3-1l-3 1v-1.5l2-1.5v-5l-7 2v-2l7-4z',
     bomber: 'M12 2l1.6 6.5L22 12v2l-8.4-2.2L13 18l2.5 2v1.5L12 20.5l-3.5 1V20l2.5-2l-.6-6.2L2 14v-2l8.4-3.5z',
+    heavy: 'M11 2h2l.6 5L22 11.5v2l-8.6-1.6l-.4 5.6l2.6 1.6v1.6L12 20l-3.6.7v-1.6l2.6-1.6l-.4-5.6L2 13.5v-2L10.4 7zM5.2 13.4h1.5v2.4H5.2zM8.2 12.8h1.5v2.4H8.2zM14.3 12.8h1.5v2.4h-1.5zM17.3 13.4h1.5v2.4h-1.5z',
     stealth: 'M12 4l10 12l-4 1.5l-2-2l-2 2l-2-2l-2 2l-2-2l-2 2l-4-1.5z',
     recon: 'M12 3l1.2 6L21 11v1.6l-7.8-1L12.6 17l2 1.4V20L12 19.2L9.4 20v-1.6l2-1.4l-.6-5.4L3 12.6V11l7.8-2z',
     // «Langes Spiel»: research
@@ -1343,10 +1344,11 @@
   const SHAPE_SCALE = [1, 1, 1.08, 1.55, 1.4, 1.08, 1];   // by UT: city, defence, port, silo, air defence, factory, cloaking tower
   const ICON_FILL = [0.85, 0.8, 0.85, 0.85, 1, 0.85, 0.85];
   // dots up to zoom 1.2 (30 %), then growing to full size at zoom 3, the same size on the screen up
-  // to zoom 7, and from there growing with the map
-  function iconScaleAt(z) { return z <= 1.2 ? 0.3 : z >= 7 ? z / 7 : Math.min(1, z / 3); }
+  // to zoom 7, and from there growing slower than the map (28.11.2026: a bit smaller, 0.88, and
+  // zoomed in only ^0.6 of the map's growth, they were too big)
+  function iconScaleAt(z) { return z <= 1.2 ? 0.3 : 0.88 * (z >= 7 ? Math.pow(z / 7, 0.6) : Math.min(1, z / 3)); }
   // Pixel style: screen pixels per art pixel. Building picture A (34 art pixels wide) is as wide as
-  // the sign of today times 1.6; ships and everything else at the same scale (plan «Pixel-Stil» 5.4).
+  // the building sign times 1.6 (iconScaleAt, so it shrinks with the signs); ships and everything else at the same scale (plan «Pixel-Stil» 5.4).
   function pixU(zz) { return ICON_PX * iconScaleAt(zz) * 1.6 / 34; }
   G.pixU = pixU;
   function poly(ctx, x, y, r, n, rot) {
@@ -1414,9 +1416,18 @@
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
       const veil = !far && u.cloak && u.owner === h;
+      const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = 0.55;
+      if (occ) { ctx.globalAlpha = 0.6; ctx.filter = 'grayscale(1)'; }
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
-      if (veil) ctx.globalAlpha = 1;
+      if (veil || occ) { ctx.globalAlpha = 1; ctx.filter = 'none'; }
+      if (occ) occRing(ctx, u, x, y, side, T);
+      if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
+        const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = '#2f7fd1'; ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
+        ctx.fillStyle = '#fff'; glyph(ctx, 'flask', bx, by, br * 1.5);
+      }
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
@@ -1516,6 +1527,14 @@
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,90,60,.55)'; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(fx + (x - fx) * q, fy + (y - fy) * q, 4, 0, 6.2832);
     ctx.fillStyle = '#ff3c28'; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#0b1016'; ctx.stroke();
+  }
+  // A city just taken (Paket 9): a grey track and a white arc that closes as it is taken over.
+  function occRing(ctx, u, x, y, side, T) {
+    const q = within((T - u.taken) / G.LANG.occTicks, 0, 1), r = side * 0.5 + 5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+    ctx.strokeStyle = 'rgba(160,170,180,.45)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * q);
+    ctx.strokeStyle = '#e8edf2'; ctx.lineWidth = 3; ctx.stroke();
   }
   function armRing(ctx, u, x, y, side, T) {
     const a = u.arm, all = Math.max(1, a.at - a.from), q = within((T - a.from) / all, 0, 1);
