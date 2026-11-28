@@ -3,6 +3,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+
+## 28.11.2026: Einstellungen mit Ton und Tasten
+- Neues Fenster «Einstellungen», erreichbar im Menü während des Spiels und auf dem Startbildschirm.
+- Ton: Musik und Töne ein/aus, dazu drei Regler (Gesamt, Musik, Töne) von 0 bis 100 % (`G.Audio.vol`, `cfg.vol`).
+- Tastenkürzel neu belegen: Taste anklicken, neue Taste drücken; schon vergebene Tasten tauschen. Fest bleiben R, Enter, Rücktaste, Esc, Leertaste, Zahlen und + / −. Gespeichert in `cfg.keys` (alte Taste -> neue Taste), umgerechnet in `keyIn` in `src/07_ui.js`. Die Liste der Tasten (?) zeigt die eigene Belegung.
+- Szene 148 in «Änderungen».
+- Menüs und Fenster lassen sich bis ganz nach unten scrollen, auch auf dem Handy (Höhe nach `100dvh`, Platz unten).
+
 ## Spielmodus «Langes Spiel», Paket 6b: Flotte (27.11.2026)
 - **Wunsch:** Das U-Boot mit Raketen fehlte noch, dazu der Rest der Marine.
 - **Geändert (nur im Modus):** U-Boot feuert mit «Raketen-U-Boot» selbst Marschflugkörper und, wenn erforscht, Atombomben (Zweitschlag; am 27.11. aus zwei Stufen eine gemacht, es gibt nur ein U-Boot), Abwehrschiff, Radarschiff, Marineinfanterie; Nationen bauen U-Boote und Minen. Szene 135.
