@@ -45,7 +45,7 @@
     { t: UT.THERMO, icon: 'thermo', note: 'Mittleres Gebiet, Truppen und Gebäude, keine Verstrahlung', key: '' },
     { t: UT.SRBM, icon: 'srbm', note: 'Schnell, schwer abzufangen, kurze Reichweite', key: '' },
     { t: UT.BOMBER, icon: 'bomber', note: 'Streubombe vom Flugplatz aus: tötet Truppen an der Front', key: '' },
-    { t: 23.5, icon: 'bomber', note: 'Sprengbomben vom Flugplatz aus: Gebäude im Zielgebiet verlieren ¼ ihrer Stufen', key: '' },
+    { t: 23.5, icon: 'heavy', note: 'Sprengbomben vom Flugplatz aus: Gebäude im Zielgebiet verlieren ¼ ihrer Stufen', key: '' },
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
   ];
@@ -1551,7 +1551,7 @@
     for (const u of h.units) {
       if (!u.active) continue;
       if (u.type === UT.WARSHIP) rows.push({ u: u, kind: G.SHIP_CLASS[u.cls || 0].name, icon: ['warship', 'battleship', 'sub', 'carrier', 'abm', 'radar'][u.cls || 0], hp: Math.round(100 * u.hp / game.shipFull(u)) });
-      else if (G.isPlane(u.type)) rows.push({ u: u, kind: plain(u.type), icon: ['bomber', 'stealth', 'recon', 'recon'][u.type - UT.BOMBER], hp: u.type === UT.STEALTH ? Math.round(100 * u.hp / G.LANG.stealthHp) : -1 });
+      else if (G.isPlane(u.type)) rows.push({ u: u, kind: plain(u.type), icon: u.type === UT.BOMBER && u.cls ? 'heavy' : ['bomber', 'stealth', 'recon', 'recon'][u.type - UT.BOMBER], hp: u.type === UT.STEALTH ? Math.round(100 * u.hp / G.LANG.stealthHp) : -1 });
     }
     let s = '<div id="fleetCard"><h2>Flotte und Flugzeuge</h2><p class="hint">' + rows.length + ' unterwegs · antippen zeigt es auf der Karte</p>';
     if (!rows.length) s += '<p class="notes">Keine Schiffe und keine Flugzeuge in der Luft.</p>';

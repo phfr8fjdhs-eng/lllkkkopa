@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Eigenes Symbol für den Sprengbomber
+- Streubomber und Sprengbomber hatten in der Bauleiste dasselbe Symbol. Der Sprengbomber hat jetzt ein eigenes (`G.ICON.heavy`, schwerer Bomber mit vier Triebwerken), auch in der Flottenliste.
+
 ## 28.11.2026: Forschungspunkte immer sichtbar (Langes Spiel)
 - Neben dem Gold steht die Forschung (`#statTech`, `showTechStat` in `src/07_ui.js`): Punkte der laufenden Forschung / Preis, Prozent, Punkte pro Sekunde (mit Forschungsgeld), «+N», wenn mehrere Unis forschen. Antippen öffnet das Forschungsfenster.
 - Im Baum und in der Stadtkarte stehen neben den Prozent die Punkte. Szene 150.
