@@ -1385,7 +1385,7 @@
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
       const veil = !far && u.cloak && u.owner === h;
-      const occ = u.taken !== undefined && u.type === UT.CITY;   // «Langes Spiel»: a city just taken, greyed
+      const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = 0.55;
       if (occ) { ctx.globalAlpha = 0.6; ctx.filter = 'grayscale(1)'; }
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);

@@ -8,6 +8,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - «Totaler Krieg» (Heer, Stufe 5) kostet kein Gold mehr (vorher 300 Millionen), sondern wie jede Forschung Punkte: 900 Punkte in einer Uni (`src/04c_lang.js`, Feld `gold` am Eintrag weg). Nationen forschen ihn wie die anderen Schritte ihrer Stufe.
 - Text der Szene «Langes Spiel» angepasst, `test/lang.js` prüft das.
 
+## 28.11.2026: Eingenommene Stadt nicht mehr grau, wenn der Balken voll ist
+- Fehler: Im «Langen Spiel» blieb eine eingenommene Stadt auf dem Bildschirm für immer grau, auch nachdem der weisse Ring (Balken) voll war. Grund: Die Simulation löscht `u.taken`, aber der Spiegel auf der Seite bekam das Löschen nie mit (`src/05b_sync.js` schickte nur Felder, die da sind).
+- Neu: Ein gelöschtes Feld geht als `{ $X: 1 }` hinüber, der Spiegel löscht es auch. Das gilt für alle Felder, nicht nur für Städte.
+- Die Stadt ist nur noch grau, solange der Balken läuft (`T - u.taken < G.LANG.occTicks` in `src/06_view.js`), und wird nicht erst beim nächsten 5-Sekunden-Schritt wieder farbig. Die Spielregeln bleiben gleich.
+
 ## 28.11.2026: Unis gut sichtbar, Punkte im Forschungsbaum
 - Man merkte im Spiel nicht, dass man für die Forschung eine Uni braucht. Neu:
   - Bauleiste, Gruppe «Gebäude» (und Baumenü): Knopf «Uni». Er öffnet die Liste aller eigenen Städte mit dem Knopf «Uni bauen» (`showUnis` in `src/07_ui.js`, Aktion `unib:<Feld>`).
