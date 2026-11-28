@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel-Stil Testseite</title>
+<style>
+  :root { --bg: #1b232c; --fg: #e8ecef; --mut: #9aa6b0; --water: #2e5775; --land: #6f7d5c; --card: #232d38; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 12px 16px; position: sticky; top: 0; background: var(--bg); z-index: 2; border-bottom: 1px solid #33404c; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  label { color: var(--mut); }
+  select, button { background: var(--card); color: var(--fg); border: 1px solid #44525f; border-radius: 4px; padding: 3px 6px; font: inherit; }
+  section { padding: 12px 16px; }
+  h2 { font-size: 14px; margin: 10px 0 6px; color: var(--mut); font-weight: 600; }
+  .wide { overflow-x: auto; }
+  .wide img, .wide canvas { display: block; }
+  canvas { image-rendering: pixelated; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .cell { background: var(--card); padding: 6px; border-radius: 4px; text-align: center; font-size: 12px; color: var(--mut); }
+  .cell canvas { display: block; margin: 0 auto 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pixel-Stil · Testseite</h1>
+  <label>Zoom <select id="zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+  <label>Spielerfarbe <select id="col">
+    <option value="200,52,52">Rot</option><option value="52,104,214" selected>Blau</option><option value="58,160,72">Grün</option><option value="214,160,40">Gelb</option><option value="">keine (grau)</option>
+  </select></label>
+  <label><input type="checkbox" id="anim" checked> Animation</label>
+  <label><input type="checkbox" id="mark"> Zielmarke</label>
+</header>
+<section>
+  <h2>1. Vorbild 2 (Hauptvorlage)</h2>
+  <div class="wide"><img src="assets/vorbild2.jpg" width="1670" height="320" alt="Vorbild 2"></div>
+  <h2>Die 8 Schiffe aus dem Sheet, gleiche Anordnung, 2.7 ×, Wasser #2e5775 (Originalfarben, ohne Flagge)</h2>
+  <div class="wide"><canvas id="same" width="1670" height="320"></canvas></div>
+  <h2>Vorbild 1 (gleicher Stil, Seitenansicht)</h2>
+  <div class="wide"><img src="assets/vorbild1.jpg" width="1230" height="145" alt="Vorbild 1"></div>
+</section>
+<section id="s-ships">
+  <h2>2. Alle Schiffe in Rot, Blau und Grün (Kriegsschiffe: rote Teile, Handelsschiffe: Flagge und Streifen; neu: Truppenboot, Abwehrschiff, Seemine)</h2>
+  <div id="ships"></div>
+</section>
+<section id="s-drive">
+  <h2>3. Schiffe fahrend: hin und her, gespiegelt nach Bugrichtung, schaukeln ±1 Pixel</h2>
+  <div class="wide"><canvas id="drive"></canvas></div>
+</section>
+<section id="s-build">
+  <h2>4. Gebäude, Bild A bis E (Stufe 1, 2–4, 5–9, 10–29, 30+)</h2>
+  <div id="build"></div>
+  <h2>Radarschüsseln drehen sich (4 Bilder): Flugabwehr E, Radar E</h2>
+  <canvas id="turn"></canvas>
+</section>
+<section id="s-state">
+  <h2>5. Zustände: im Bau, beschädigt, unter eigenem Tarnturm (blasser), mit Bahnhof-Punkt</h2>
+  <div class="row" id="state"></div>
+</section>
+<section id="s-train">
+  <h2>6. Züge und Schienen: schräg von oben wie alles andere (Dach und die Wand zum Betrachter), Rundstrecke mit Kurven, rechts die Kacheln und die Wagen einzeln</h2>
+  <div class="wide"><canvas id="train"></canvas></div>
+</section>
+<section id="s-plane">
+  <h2>7. Flugzeuge in 8 Richtungen (je ein eigenes Bild), Schatten 6 Pixel versetzt: Bomber, Tarnbomber, Jäger, Aufklärer</h2>
+  <div class="wide"><canvas id="plane"></canvas></div>
+</section>
+<section id="s-fx">
+  <h2>8. Effekte in Schleife: Granate, Einschlag klein und gross, Fehlschuss ins Wasser, Schiff sinkt, Gold</h2>
+  <div class="wide"><canvas id="fx"></canvas></div>
+</section>
+<section id="s-scale">
+  <h2>9. Massstab: Gebäude neben den Schiffen, alles 1 Kunstpixel = gleiche Grösse</h2>
+  <div class="wide"><canvas id="scale"></canvas></div>
+</section>
+<script>
+const G = globalThis.G = {};
+/*__JS__*/
+</script>
+<script>
+(function () {
+  const X = G.Pixel, A = G.PixArt, F = G.PixFx, $ = (id) => document.getElementById(id);
+  const LET = ['A', 'B', 'C', 'D', 'E'], WATER = '#2e5775', LAND = '#6f7d5c';
+  const KINDS = [['city', 'Stadt'], ['factory', 'Fabrik'], ['port', 'Hafen'], ['defense', 'Verteidigungsposten'], ['sam0', 'Flugabwehr'], ['sam1', 'Raketenabwehr'], ['radar', 'Radar'], ['airfield', 'Flugplatz'], ['cloak', 'Tarnturm']];
+  const built = {};
+  for (const [k] of KINDS) built[k] = (k === 'cloak' ? [0, 1] : [0, 1, 2, 3, 4]).map((s) => A[k](s, 0));
+  const turning = { sam0: [0, 1, 2, 3].map((f) => A.sam0(4, f)), radar: [0, 1, 2, 3].map((f) => A.radar(4, f)) };
+  const boat = A.boat(), mine = F.mine(), target = F.target();
+  const CARS = ['loco', 0, 1, 2], train = {};
+  for (const k of CARS) train[k] = { h: F.car(k, 'h'), l: F.car(k, 'l'), d: F.car(k, 'd'), u: F.car(k, 'u') };
+  const rails = {}; for (const k of ['h', 'v', 'x', 'c0', 'c1', 'c2', 'c3']) rails[k] = F.rail(k);
+  const planes = {}; for (const k of ['bomber', 'stealth', 'fighter', 'recon']) planes[k] = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => F.plane(k, d));
+  const fx = { shell: F.shell(), small: F.explosion(16), big: F.explosion(40), splash: F.splash(), gold: F.gold('+25k') };
+  function rgb() { const v = $('col').value; return v ? v.split(',').map(Number) : null; }
+  function blit(cx, pix, x, y, z, col, mirror, alpha) {
+    const cv = X.canvas(pix, col);
+    cx.save();
+    if (alpha !== undefined) cx.globalAlpha = alpha;
+    if (mirror) { cx.translate(Math.round(x + pix.w * z), Math.round(y)); cx.scale(-1, 1); cx.drawImage(cv, 0, 0, pix.w * z, pix.h * z); }
+    else cx.drawImage(cv, Math.round(x), Math.round(y), pix.w * z, pix.h * z);
+    cx.restore();
+  }
+  function cell(pix, z, label, col, bg, extra) {
+    const d = document.createElement('div'); d.className = 'cell';
+    const c = document.createElement('canvas'), pad = 4;
+    c.width = (pix.w + pad * 2) * z; c.height = (pix.h + pad * 2) * z;
+    const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    cx.fillStyle = bg; cx.fillRect(0, 0, c.width, c.height);
+    blit(cx, pix, pad * z, pad * z, z, col, false, extra && extra.alpha);
+    if (extra && extra.station) { cx.fillStyle = '#3fbf4f'; cx.fillRect((pad + pix.ax - 1) * z, (pad + pix.ay - 6) * z, 3 * z, 3 * z); }
+    d.appendChild(c); d.appendChild(document.createTextNode(label + ' · ' + pix.w + ' × ' + pix.h));
+    return d;
+  }
+  let SHIPS = null;
+  function canvasFor(id, w, h, z, bg) {
+    const c = $(id); c.width = w * z; c.height = h * z;
+    const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false;
+    cx.fillStyle = bg; cx.fillRect(0, 0, c.width, c.height);
+    return cx;
+  }
+  function drawStatic() {
+    const z = +$('zoom').value, col = rgb(), ships = SHIPS;
+    const s = $('same'), sx = s.getContext('2d');
+    sx.fillStyle = WATER; sx.fillRect(0, 0, s.width, s.height); sx.imageSmoothingEnabled = false;
+    const im = new Image(); im.onload = () => {
+      for (const k in X.SHIPS) { const S = X.SHIPS[k]; sx.drawImage(im, S.x, S.y, S.w, S.h, S.at[0], S.at[1], Math.round(S.w * 2.7), Math.round(S.h * 2.7)); }
+    }; im.src = G.PIX_SHEET;
+    const sh = $('ships'); sh.innerHTML = '';
+    for (const c of [[200, 52, 52], [52, 104, 214], [58, 160, 72]]) {
+      const r = document.createElement('div'); r.className = 'row'; r.style.marginBottom = '10px';
+      for (const k in ships) r.appendChild(cell(ships[k], z, X.SHIPS[k] ? X.SHIPS[k].name : 'Abwehrschiff', c, WATER));
+      r.appendChild(cell(boat, z, 'Truppenboot', c, WATER)); r.appendChild(cell(mine, z, 'Seemine', c, WATER));
+      sh.appendChild(r);
+    }
+    const b = $('build'); b.innerHTML = '';
+    for (const [k, name] of KINDS) {
+      const h = document.createElement('h2'); h.textContent = name; b.appendChild(h);
+      const r = document.createElement('div'); r.className = 'row';
+      built[k].forEach((p, i) => r.appendChild(cell(p, z, 'Bild ' + LET[i], col, k === 'port' ? WATER : LAND)));
+      b.appendChild(r);
+    }
+    const st = $('state'); st.innerHTML = '';
+    for (const k of ['city', 'factory', 'defense', 'radar']) {
+      st.appendChild(cell(A.building(k, 0, { build: true }), z, KINDS.find((q) => q[0] === k)[1] + ' im Bau', col, LAND));
+      st.appendChild(cell(A.building(k, 2, { damage: 2 }), z, 'beschädigt', col, LAND));
+    }
+    st.appendChild(cell(built.city[1], z, 'unter Tarnturm', col, LAND, { alpha: 0.55 }));
+    st.appendChild(cell(built.factory[1], z, 'mit Bahnhof', col, LAND, { station: true }));
+    st.appendChild(cell(built.city[1], z, 'fremd im Nebel', null, LAND));
+    // scale strip
+    const list = [built.city[0], built.city[2], built.city[4], built.factory[0], built.factory[4], built.defense[2], built.radar[4], boat, ships.trade0, ships.trade2, ships.war0, ships.war3];
+    const W = list.reduce((a, p) => a + p.w + 10, 10), H = Math.max(...list.map((p) => p.h)) + 20;
+    const cx = canvasFor('scale', W, H, z, LAND);
+    cx.fillStyle = WATER; cx.fillRect(list.slice(0, 7).reduce((a, p) => a + p.w + 10, 5) * z, 0, W * z, H * z);
+    let x = 10;
+    for (const p of list) { blit(cx, p, x * z, (H - 10 - p.h) * z, z, col); x += p.w + 10; }
+  }
+  // ---------------- animated parts: one clock for everything
+  let T = 0, last = 0;
+  const drive = [];
+  function frame(now) {
+    const z = +$('zoom').value, col = rgb(), on = $('anim').checked, mark = $('mark').checked;
+    if (on) T += Math.min(100, now - (last || now)) / 1000;
+    last = now;
+    const ships = SHIPS;
+    // 3. driving ships
+    const list = [...Object.keys(ships).map((k) => [ships[k], (X.SHIPS[k] || { bow: 'l' }).bow]), [boat, 'r']];
+    const W = 760, rows = [];
+    for (let i = 0; i < list.length; i += 2) rows.push(Math.max(list[i][0].h, list[i + 1] ? list[i + 1][0].h : 0) + 6);
+    const H = rows.reduce((a, b) => a + b, 10);
+    let cx = canvasFor('drive', W, H, z, WATER);
+    list.forEach(([p, bow], i) => {
+      const col0 = i % 2, row = Math.floor(i / 2), lane = rows[row], top = rows.slice(0, row).reduce((a, b) => a + b, 0), span = W / 2 - p.w - 20, ph = (T * 0.12 + i * 0.17) % 2;
+      const dir = ph < 1 ? 1 : -1, f = ph < 1 ? ph : 2 - ph;
+      const x = 10 + col0 * W / 2 + Math.round(f * span), bob = Math.floor(T / 0.8 + i) % 2;
+      const y = 5 + top + lane - p.h - 4 + bob;
+      const mirror = (dir < 0) === (bow === 'r');            // the bow must point where it goes
+      blit(cx, p, x * z, y * z, z, col, mirror);
+      if (mark && i % 3 === 0) blit(cx, target, (x + p.w / 2 - 7) * z, (y + p.h / 2 - 7) * z, z, null);
+    });
+    // 4b. turning dishes: picture E of air defence and radar, 4 frames
+    const tf4 = Math.floor(T * 4) % 4, ta = turning.sam0[tf4], tb = turning.radar[tf4];
+    cx = canvasFor('turn', ta.w + tb.w + 30, Math.max(ta.h, tb.h) + 10, z, LAND);
+    blit(cx, ta, 10 * z, (5 + Math.max(ta.h, tb.h) - ta.h) * z, z, col); blit(cx, tb, (20 + ta.w) * z, (5 + Math.max(ta.h, tb.h) - tb.h) * z, z, col);
+    // 6. trains: a loop of track (tiles of 12, curves in the corners), the train runs round it
+    //    clockwise; each car takes the picture for the stretch it is on, the nearer ones drawn last
+    const TW = 560, TH = 190, R = 12, tx0 = 1, ty0 = 1, tx1 = 26, ty1 = 13;
+    cx = canvasFor('train', TW, TH, z, LAND);
+    for (let i = tx0; i <= tx1; i++) for (let j = ty0; j <= ty1; j++) {
+      const top = j === ty0, bot = j === ty1, lef = i === tx0, rig = i === tx1;
+      if (!(top || bot || lef || rig)) continue;
+      const k = top && lef ? 'c1' : top && rig ? 'c0' : bot && rig ? 'c3' : bot && lef ? 'c2' : top || bot ? 'h' : 'v';
+      blit(cx, rails[k], i * R * z, j * R * z, z);
+    }
+    const X0 = tx0 * R + 6, X1 = tx1 * R + 6, Y0 = ty0 * R + 6, Y1 = ty1 * R + 6, cr = 6, sw = X1 - X0 - 2 * cr, sh = Y1 - Y0 - 2 * cr, arc = Math.PI * cr / 2;
+    const per = 2 * sw + 2 * sh + 4 * arc;
+    // a point on the centre line, s along it from the start of the top straight, and the way it runs
+    function onLoop(s) {
+      s = ((s % per) + per) % per;
+      const seg = [[sw, 'h'], [arc], [sh, 'd'], [arc], [sw, 'h'], [arc], [sh, 'u'], [arc]];
+      const corner = [[X1 - cr, Y0 + cr, -Math.PI / 2], [X1 - cr, Y1 - cr, 0], [X0 + cr, Y1 - cr, Math.PI / 2], [X0 + cr, Y0 + cr, Math.PI]];
+      for (let i = 0; i < 8; i++) {
+        const [len, d] = seg[i];
+        if (s > len) { s -= len; continue; }
+        if (i === 0) return { x: X0 + cr + s, y: Y0, dir: 'h', left: false };
+        if (i === 2) return { x: X1, y: Y0 + cr + s, dir: 'd' };
+        if (i === 4) return { x: X1 - cr - s, y: Y1, dir: 'h', left: true };
+        if (i === 6) return { x: X0, y: Y1 - cr - s, dir: 'u' };
+        const [ox, oy, a0] = corner[(i - 1) / 2], a = a0 + s / cr;
+        const tx = -Math.sin(a), ty = Math.cos(a);              // the way it runs, clockwise
+        return { x: ox + Math.cos(a) * cr, y: oy + Math.sin(a) * cr, dir: Math.abs(tx) >= Math.abs(ty) ? 'h' : ty > 0 ? 'd' : 'u', left: tx < 0 };
+      }
+      return { x: X0, y: Y0, dir: 'h', left: false };
+    }
+    const order = ['loco', 0, 1, 2, 0], gap = 2;
+    let back = (T * 26) % per;                                  // the front of the loco
+    const placed = [];
+    for (const k of order) {
+      const L = F.CAR[k].L, at = onLoop(back - L / 2);
+      placed.push([k, at]); back -= L + gap;
+    }
+    placed.sort((a, b) => a[1].y - b[1].y);
+    for (const [k, at] of placed) {
+      const p = train[k][at.dir === 'h' && at.left ? 'l' : at.dir];
+      blit(cx, p, Math.round(at.x - p.ax) * z, Math.round(at.y - p.ay) * z, z, col);
+    }
+    // on the right: the tiles (straight, crossing, 4 curves) and every car in its three pictures
+    let rx = 362;
+    for (const k of ['h', 'v', 'x', 'c0', 'c1', 'c2', 'c3']) { blit(cx, rails[k], rx * z, 30 * z, z); rx += 16; }
+    let cxp = 362, cyp = 52;
+    for (const k of CARS) { blit(cx, train[k].h, cxp * z, cyp * z, z, col); cyp += train[k].h.h + 2; }
+    cxp = 400; cyp = 52;
+    for (const k of CARS) for (const d of ['d', 'u']) { const p = train[k][d]; blit(cx, p, cxp * z, (cyp + 4) * z, z, col); cxp += p.w + 3; }
+    // 7. planes
+    const PW = 8 * 56 + 20, PH = 4 * 56 + 20;
+    cx = canvasFor('plane', PW, PH, z, LAND);
+    Object.keys(planes).forEach((k, r) => planes[k].forEach((pl, d) => {
+      const x = 10 + d * 56 + 28, y = 10 + r * 56 + 26;
+      blit(cx, pl.shadow, (x - pl.shadow.ax + 6) * z, (y - pl.shadow.ay + 6) * z, z);
+      blit(cx, pl.pix, (x - pl.pix.ax) * z, (y - pl.pix.ay) * z, z, col);
+    }));
+    // 8. effects
+    const EW = 600, EH = 90;
+    cx = canvasFor('fx', EW, EH, z, WATER);
+    cx.fillStyle = LAND; cx.fillRect(0, 0, 300 * z, EH * z);
+    const k6 = Math.floor(T * 8) % 9;
+    const sx2 = 10 + ((T * 60) % 120);
+    blit(cx, fx.shell, sx2 * z, 20 * z, z);
+    if (k6 < 6) { blit(cx, fx.small[k6], (150 - 8) * z, (30 - 8) * z, z); blit(cx, fx.big[k6], (220 - 20) * z, (40 - 20) * z, z); }
+    const k3 = Math.floor(T * 6) % 5;
+    if (k3 < 3) blit(cx, fx.splash[k3], 330 * z, (40 - fx.splash[k3].h) * z, z);
+    const sk = sinkFrames(), k7 = Math.floor(T * 3) % 8;
+    blit(cx, sk[Math.min(5, k7)], 380 * z, (70 - sk[0].h) * z, z, col);
+    const gy = (T * 12) % 30, ga = 1 - gy / 30;
+    blit(cx, fx.gold, 520 * z, (60 - gy) * z, z, null, false, ga);
+    requestAnimationFrame(frame);
+  }
+  let SINK = null;
+  function sinkFrames() { return SINK || (SINK = F.sink(SHIPS.war0)); }
+  X.loadShips((ships) => {
+    SHIPS = Object.assign({}, ships, { war4: F.war4(ships.war0) });
+    drawStatic();
+    $('zoom').onchange = $('col').onchange = drawStatic;
+    requestAnimationFrame(frame);
+    document.body.dataset.ready = '1';
+  });
+})();
+</script>
+</body>
+</html>
