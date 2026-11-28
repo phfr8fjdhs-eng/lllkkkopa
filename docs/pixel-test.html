@@ -2479,7 +2479,73 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   ];
   G.ISLE_R = 4;
   G.EARTH_LON0 = -169.2;   // where the Earth map is cut (tools/build_world.py, LON0)
+  // «Erde (leicht)» (28.11.2026): the same Earth with half the width and height, so a quarter of
+  // the tiles and of the memory. Built when it loads from the same three pictures (`def.src`):
+  // lightEarth makes the map entry, halveEarth shrinks the pictures. A 2 x 2 block becomes land when
+  // at least two of its four pixels are land; it takes the most common ground, keeps every river
+  // and lake mark (or of the bits, so rivers stay unbroken), snow by majority, the mean crossing
+  // cost and the mean height. Islands are counted in the smaller tiles (G.MIN_ISLAND / 4).
+  G.lightEarth = function (def) {
+    return {
+      id: def.id + '-leicht', name: def.name + ' (leicht)', v: 2, half: true, src: def,
+      w: def.w >> 1, h: def.h >> 1, lat: def.lat, credit: def.credit, thumb: def.thumb,
+      nations: (def.nations || []).map(function (n) { return [n[0], n[1] >> 1, n[2] >> 1].concat(n.slice(3)); })
+    };
+  };
+  G.halveEarth = function (W, H, cls, cost, hgt) {
+    const w = W >> 1, h = H >> 1, c2 = new Uint8Array(w * h), m2 = new Uint8Array(w * h);
+    const n4 = [0, 0, 0, 0], cnt = new Uint8Array(8);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const a = 2 * y * W + 2 * x;
+      n4[0] = a; n4[1] = a + 1; n4[2] = a + W; n4[3] = a + W + 1;
+      let land = 0, featB = 0, snowN = 0, sum = 0;
+      cnt.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const c = cls[n4[k]], cv = c & 7;
+        if (!cv) continue;
+        land++; cnt[cv]++; featB |= c & 0x78; if (c >> 7) snowN++; sum += cost[n4[k]];
+      }
+      if (land < 2) continue;
+      let best = 1;
+      for (let v = 2; v < 8; v++) if (cnt[v] > cnt[best]) best = v;
+      const i = y * w + x;
+      c2[i] = best | featB | (2 * snowN >= land ? 0x80 : 0);
+      m2[i] = ((sum + (land >> 1)) / land) | 0;
+    }
+    // halving leaves pools of 1 to 3 water tiles in coasts and fjords; the full Earth has no lake
+    // under 6 tiles, so they become land like their neighbours
+    {
+      const N = w * h, seen = new Uint8Array(N), q = new Int32Array(4);
+      for (let s = 0; s < N; s++) {
+        if (c2[s] & 7 || seen[s]) continue;
+        let qt = 0, open = [s], big = false;
+        seen[s] = 1;
+        while (open.length) {
+          const t = open.pop(), x = t % w;
+          if (qt < 4) q[qt] = t;
+          qt++;
+          if (qt > 3) { big = true; }
+          const nb = [x > 0 ? t - 1 : -1, x < w - 1 ? t + 1 : -1, t >= w ? t - w : -1, t + w < N ? t + w : -1];
+          for (const n of nb) if (n >= 0 && !(c2[n] & 7) && !seen[n]) { seen[n] = 1; open.push(n); }
+        }
+        if (big) continue;
+        for (let i = 0; i < qt; i++) {
+          const t = q[i], x = t % w;
+          for (const n of [x > 0 ? t - 1 : -1, x < w - 1 ? t + 1 : -1, t >= w ? t - w : -1, t + w < N ? t + w : -1]) {
+            if (n >= 0 && c2[n] & 7) { c2[t] = c2[n] & 0x87; m2[t] = m2[n]; break; }
+          }
+        }
+      }
+    }
+    const HW = W >> 1, HH = H >> 1, hw = w >> 1, hh = h >> 1, h2 = new Uint8Array(hw * hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+      const a = 2 * y * HW + 2 * x, b = 2 * y + 1 < HH ? a + HW : a, r = 2 * x + 1 < HW ? 1 : 0;
+      h2[y * hw + x] = ((hgt[a] + hgt[a + r] + hgt[b] + hgt[b + r] + 2) / 4) | 0;
+    }
+    return { cls: c2, cost: m2, hgt: h2 };
+  };
   G.buildWorld = function (def, cls, cost, hgt, opt) {
+    const minIsland = (opt && opt.minIsland) || G.MIN_ISLAND;
     const W = def.w, H = def.h, N = W * H;
     const land = new Uint8Array(N), mag = new Uint8Array(N), shore = new Uint8Array(N);
     const cover = new Uint8Array(N), feat = new Uint8Array(N), snow = new Uint8Array(N);
@@ -2530,7 +2596,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
           for (let i = 0; i < qt && !k; i++) if (keep[q[i]]) k = true;
           if (k) { if (qt < 1000) for (let i = 0; i < qt; i++) isle[q[i]] = 1; continue; }   // Iceland and Sri Lanka stay open to nations
         }
-        if (qt >= G.MIN_ISLAND) continue;
+        if (qt >= minIsland) continue;
         for (let i = 0; i < qt; i++) { const t = q[i]; land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; }
         landTiles -= qt;
       }

@@ -137,6 +137,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - **Wunsch:** Ein ruhigerer, taktischer Modus mit Runden von etwa 70 Minuten; das Meer und die Entfernungen sollen im Verhältnis zum Land grösser wirken.
 - **Geändert:** Dritter Spielmodus «Langes Spiel» (`opts.lang`). Darin Schiffe ×0.5, Bomben und Abwehrraketen ×0.4, Reichweiten von Flugabwehr, Kriegsschiffen und Häfen ×0.5 (`G.LANG`). Züge und Granaten haben ein eigenes Tempo (`pace0`), damit sie gleich bleiben. Das klassische Spiel bleibt gleich (Prüfsumme von `SUM=1 node test/stress.js welt 100` vorher und nachher 1139506161). Szene 121, Test `node test/lang.js`, Regeln in `doku/langes-spiel.md`.
 
+
+## Handy flüssiger, Spiel unverändert (26.11.2026)
+- **Wunsch:** Alles durchgehen, damit nichts laggt, auch auf dem Handy; das Spiel soll sich nicht verändern; die Handy-Version darf etwas weniger schön, aber nicht schlecht aussehen; PC und Handy sollen weiter zusammen spielen können.
+- **Geändert:** Schärfe auf Touch-Geräten höchstens 1.5 und automatisch tiefer bei Ruckeln; Namen auf der Karte verteilt platziert und ihre Breite gemerkt; Warteliste der Suchen wächst bei Bedarf (beim Zusammenführen am 29.11. weggelassen: `main` löste das am 27.11. schon mit `qFor`, ebenso die Bodenfarben); Bodenfarben auf der Seite nur ohne Grafikkarte. Neue Tests `test/handy.js` und `test/geraete.js`. Zahlen in `doku/leistung.md`.
+- **Nicht geändert:** Spielregeln und Ablauf, alle Prüfsummen gleich. Darum keine Szene in «Änderungen».
 ## Unbenutzte Namen entfernt (26.11.2026)
 - **Wunsch:** Reste aus der Code-Prüfung entfernen.
 - **Geändert:** `G.CITY_MAX_LEVEL` (`src/04_units.js`), `G.TRAIN_GOLD` (`src/04b_rail.js`), `G.hidFromMe` und `G.shipArt` (`src/06_view.js`) sowie `G.SyncOut` (`src/05b_sync.js`) gelöscht. Kein Code und kein Test hat sie benutzt.

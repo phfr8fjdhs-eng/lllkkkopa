@@ -326,6 +326,7 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
 }
 #statGold.res { cursor: pointer; }
 #statTech { cursor: pointer; }
+.tdetail .tdbl { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .tfund { margin: 4px 0 8px; }
 .ulist { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
 .urow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
@@ -1186,7 +1187,73 @@ globalThis.G = { VARIANT: 'pixel' };
   ];
   G.ISLE_R = 4;
   G.EARTH_LON0 = -169.2;   // where the Earth map is cut (tools/build_world.py, LON0)
+  // «Erde (leicht)» (28.11.2026): the same Earth with half the width and height, so a quarter of
+  // the tiles and of the memory. Built when it loads from the same three pictures (`def.src`):
+  // lightEarth makes the map entry, halveEarth shrinks the pictures. A 2 x 2 block becomes land when
+  // at least two of its four pixels are land; it takes the most common ground, keeps every river
+  // and lake mark (or of the bits, so rivers stay unbroken), snow by majority, the mean crossing
+  // cost and the mean height. Islands are counted in the smaller tiles (G.MIN_ISLAND / 4).
+  G.lightEarth = function (def) {
+    return {
+      id: def.id + '-leicht', name: def.name + ' (leicht)', v: 2, half: true, src: def,
+      w: def.w >> 1, h: def.h >> 1, lat: def.lat, credit: def.credit, thumb: def.thumb,
+      nations: (def.nations || []).map(function (n) { return [n[0], n[1] >> 1, n[2] >> 1].concat(n.slice(3)); })
+    };
+  };
+  G.halveEarth = function (W, H, cls, cost, hgt) {
+    const w = W >> 1, h = H >> 1, c2 = new Uint8Array(w * h), m2 = new Uint8Array(w * h);
+    const n4 = [0, 0, 0, 0], cnt = new Uint8Array(8);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const a = 2 * y * W + 2 * x;
+      n4[0] = a; n4[1] = a + 1; n4[2] = a + W; n4[3] = a + W + 1;
+      let land = 0, featB = 0, snowN = 0, sum = 0;
+      cnt.fill(0);
+      for (let k = 0; k < 4; k++) {
+        const c = cls[n4[k]], cv = c & 7;
+        if (!cv) continue;
+        land++; cnt[cv]++; featB |= c & 0x78; if (c >> 7) snowN++; sum += cost[n4[k]];
+      }
+      if (land < 2) continue;
+      let best = 1;
+      for (let v = 2; v < 8; v++) if (cnt[v] > cnt[best]) best = v;
+      const i = y * w + x;
+      c2[i] = best | featB | (2 * snowN >= land ? 0x80 : 0);
+      m2[i] = ((sum + (land >> 1)) / land) | 0;
+    }
+    // halving leaves pools of 1 to 3 water tiles in coasts and fjords; the full Earth has no lake
+    // under 6 tiles, so they become land like their neighbours
+    {
+      const N = w * h, seen = new Uint8Array(N), q = new Int32Array(4);
+      for (let s = 0; s < N; s++) {
+        if (c2[s] & 7 || seen[s]) continue;
+        let qt = 0, open = [s], big = false;
+        seen[s] = 1;
+        while (open.length) {
+          const t = open.pop(), x = t % w;
+          if (qt < 4) q[qt] = t;
+          qt++;
+          if (qt > 3) { big = true; }
+          const nb = [x > 0 ? t - 1 : -1, x < w - 1 ? t + 1 : -1, t >= w ? t - w : -1, t + w < N ? t + w : -1];
+          for (const n of nb) if (n >= 0 && !(c2[n] & 7) && !seen[n]) { seen[n] = 1; open.push(n); }
+        }
+        if (big) continue;
+        for (let i = 0; i < qt; i++) {
+          const t = q[i], x = t % w;
+          for (const n of [x > 0 ? t - 1 : -1, x < w - 1 ? t + 1 : -1, t >= w ? t - w : -1, t + w < N ? t + w : -1]) {
+            if (n >= 0 && c2[n] & 7) { c2[t] = c2[n] & 0x87; m2[t] = m2[n]; break; }
+          }
+        }
+      }
+    }
+    const HW = W >> 1, HH = H >> 1, hw = w >> 1, hh = h >> 1, h2 = new Uint8Array(hw * hh);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+      const a = 2 * y * HW + 2 * x, b = 2 * y + 1 < HH ? a + HW : a, r = 2 * x + 1 < HW ? 1 : 0;
+      h2[y * hw + x] = ((hgt[a] + hgt[a + r] + hgt[b] + hgt[b + r] + 2) / 4) | 0;
+    }
+    return { cls: c2, cost: m2, hgt: h2 };
+  };
   G.buildWorld = function (def, cls, cost, hgt, opt) {
+    const minIsland = (opt && opt.minIsland) || G.MIN_ISLAND;
     const W = def.w, H = def.h, N = W * H;
     const land = new Uint8Array(N), mag = new Uint8Array(N), shore = new Uint8Array(N);
     const cover = new Uint8Array(N), feat = new Uint8Array(N), snow = new Uint8Array(N);
@@ -1237,7 +1304,7 @@ globalThis.G = { VARIANT: 'pixel' };
           for (let i = 0; i < qt && !k; i++) if (keep[q[i]]) k = true;
           if (k) { if (qt < 1000) for (let i = 0; i < qt; i++) isle[q[i]] = 1; continue; }   // Iceland and Sri Lanka stay open to nations
         }
-        if (qt >= G.MIN_ISLAND) continue;
+        if (qt >= minIsland) continue;
         for (let i = 0; i < qt; i++) { const t = q[i]; land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; }
         landTiles -= qt;
       }
@@ -9912,6 +9979,10 @@ void main() {
 // Only these colours (plus the player colour) may appear in PIXEL sprites (src/06c_pixel.js).
 // (G.PALETTE is something else: the colours of the nations.)
 G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "#20283a", "#372229", "#4c1d23", "#093f49", "#322a36", "#4c2326", "#242f42", "#243143", "#2c303d", "#344c1b", "#49292d", "#342944", "#2c3243", "#472933", "#3b3039", "#313342", "#532a2d", "#2a3a4b", "#732a12", "#63331a", "#393444", "#4b3237", "#333a48", "#305234", "#562f32", "#3a3a45", "#554c19", "#59342f", "#66282e", "#373b4c", "#353f4e", "#573537", "#3c3b4d", "#36434e", "#3e404a", "#374352", "#2b5d46", "#4d3d44", "#643538", "#4f4f34", "#3f4252", "#20456f", "#3d4552", "#33465b", "#40464f", "#234a69", "#7e2b2e", "#812432", "#454450", "#7c342e", "#404858", "#4f444d", "#663d3e", "#464952", "#583d53", "#464a5a", "#4f4a52", "#5e4749", "#7d363c", "#465158", "#4e4b5a", "#6f5036", "#774f31", "#6d4646", "#934e1a", "#404774", "#7c423d", "#4f515e", "#604d52", "#933539", "#484b70", "#456957", "#45576a", "#55545f", "#505663", "#9d303c", "#607436", "#7c454b", "#536753", "#856d1c", "#2f5e82", "#448549", "#8a4544", "#505c69", "#5b5961", "#555a67", "#934d39", "#964340", "#565d67", "#874054", "#69575d", "#575e6a", "#605c64", "#83514f", "#585e6d", "#50864e", "#a04143", "#5b5f6c", "#58626f", "#38836f", "#616268", "#3c5a95", "#5b626e", "#5b6171", "#875f47", "#735863", "#59676f", "#515f7f", "#787146", "#5c6371", "#686268", "#5f6372", "#7b5c5d", "#516980", "#6e6468", "#626771", "#b04945", "#4e6d84", "#5a8662", "#6f6a6b", "#3a69a2", "#636a79", "#995b53", "#937b39", "#54708a", "#636f7c", "#826e5e", "#7d6e64", "#6d6b7b", "#609761", "#897060", "#6c707e", "#a27544", "#6a797d", "#4870af", "#8f6872", "#597998", "#85885d", "#889c46", "#607e93", "#c26946", "#827b7b", "#747c89", "#5680a3", "#797c86", "#3c7cc3", "#6a8092", "#8f7b73", "#887a7b", "#cc8738", "#6e8994", "#8e9071", "#a49e50", "#9d9e5e", "#c38a4e", "#bc845c", "#5f84b9", "#a87a7b", "#7f8a95", "#82978d", "#898d95", "#9a8e88", "#7393aa", "#7692ac", "#aa9976", "#c6b63f", "#919994", "#a09393", "#8a9aab", "#c4a76a", "#709fc9", "#b68f95", "#a49d99", "#88a7c3", "#d1be6d", "#a4acb1", "#8cafc8", "#b2a4af", "#a7acb6", "#d99c9b", "#dbc67a", "#a1bdd7", "#b1bdd0", "#d0b5bd", "#9ccced", "#d2d3c9", "#cbd0d3", "#f6c7c2", "#cddddb", "#cde5fd", "#ffe3db", "#edeef4", "#f2f4fe"];
+// The colours of the map (plan «Karte mit Höhenkurven», src/06h_pixmap.js, only for the pixel
+// version): ground, rock, water, rivers, foam, snow, forest crowns. A list of their own: the
+// sprites pick nearest colours from G.PIX_PAL, and the map must not change them.
+G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a"];
 
 // Pixel style for «Langes Spiel» (plan «Pixel-Stil», rules in doku/stil.md).
 //
@@ -12452,9 +12523,29 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     this.resize();
   }
 
+  // Sharpness (pixels per CSS pixel). A computer draws at up to 2. A phone or tablet (touch only)
+  // draws at up to 1.5 and goes down in steps to 1 while a picture takes over 30 ms, back up
+  // when they take under 18 ms again (26.11.2026: on a phone the browser spends most of a picture putting
+  // the pixels together, sharpness 1 instead of 2 gave nearly twice the pictures). Only the
+  // picture changes, never the game. ?schaerfe=1 fixes it, for tests.
+  const TOUCH = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+  const SHARP = (function () { try { const v = +new URLSearchParams(location.search).get('schaerfe'); return v > 0 ? v : 0; } catch (e) { return 0; } })();
+  View.prototype.sharpCap = function () { return SHARP || Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1); };
+  // called once a picture: the average gap between pictures decides the sharpness on touch screens
+  View.prototype.sharpTick = function (now) {
+    const s = this.sharp || (this.sharp = { last: now, avg: 16, since: now, k: 1 });
+    const dt = now - s.last; s.last = now;
+    if (!TOUCH || SHARP || dt <= 0 || dt > 500 || document.hidden) { s.since = now; return; }
+    s.avg += (dt - s.avg) * 0.05;
+    const cap = this.sharpCap(), lo = Math.min(1, cap);
+    if (s.avg > 30 && this.dpr > lo && now - s.since > 2000) { s.k = Math.max(lo / cap, s.k - 0.25 / cap); s.since = now; this.resize(); }
+    else if (s.avg < 18 && this.dpr < cap && now - s.since > 8000) { s.k = Math.min(1, s.k + 0.25 / cap); s.since = now; this.resize(); }
+    else if (!(s.avg > 30 && this.dpr > lo) && !(s.avg < 18 && this.dpr < cap)) s.since = now;
+  };
   View.prototype.resize = function () {
     const r = this.cv.getBoundingClientRect();
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.max(1, Math.round(this.sharpCap() * (this.sharp ? this.sharp.k : 1) * 4) / 4) || 1;
+    if (this.dpr > this.sharpCap()) this.dpr = this.sharpCap();
     this.cw = Math.max(1, r.width); this.ch = Math.max(1, r.height);
     this.cv.width = Math.round(this.cw * this.dpr);
     this.cv.height = Math.round(this.ch * this.dpr);
@@ -12781,7 +12872,9 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     for (let i = 1; i < ps.length; i++) {
       const p = ps[i];
       if (!p.alive) continue;
-      if (p.nameAt !== undefined && (p.lastChange < p.nameAt || T - p.nameAt < 12)) continue;
+      // at most every 12 ticks, each realm on its own tick (by its number), so not all of them in
+      // the same picture (26.11.2026: with hundreds of realms a small jolt every 1.2 s)
+      if (p.nameAt !== undefined && (p.lastChange < p.nameAt || T - p.nameAt < 12 || (T + p.id) % 12)) continue;
       p.nameAt = T;
       this.placeName(p);
     }
@@ -12900,6 +12993,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
 
   // ---------- drawing ----------
   View.prototype.draw = function (alpha, now) {
+    this.sharpTick(now);
     if (this.game) { this.checkAllies(); this.shadeScan(now); }
     const ctx = this.ctx, c = this.cam, dpr = this.dpr, cw = this.cw, ch = this.ch;
     if (this.fly) {
@@ -13496,9 +13590,10 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   }
   // The level in large white digits with a dark edge, sitting on top of the sign.
   // From which zoom (OpenFront's tiles, zz) the level of a building shows: 1.2 for level 2 as in
-  // OpenFront (the full signs start there), then earlier with the square root of the level:
-  // level 5 from 0.76, level 10 from 0.54, level 30 from 0.31, level 100 from 0.17.
-  function levelSeenAt(n) { return 1.2 * Math.sqrt(2 / n); }
+  // OpenFront (the full signs start there), then earlier with the square root of the level.
+  // 28.11.2026: low levels showed too much from afar. Zoomed out only from level 5 and later:
+  // level 5 from 1.2 (with the full signs), level 10 from 0.85, level 30 from 0.49, level 100 from 0.27.
+  function levelSeenAt(n) { return 1.2 * Math.sqrt(5 / n); }
   G.levelSeenAt = levelSeenAt;
   function levelTag(ctx, n, x, y, s, fsMin) {
     const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
@@ -13539,7 +13634,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
-        if (u.built && u.level > 2 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y, side, 12);
+        if (u.built && u.level > 5 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y, side, 11);
         continue;
       }
       // with deliveries (`bahn`): an own station on the railway network wears a small green dot
@@ -14912,8 +15007,11 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       if (g.lang && g.outlawed(p)) label += ' ✖';
       const foe = foes.has(p), ally = !!h && p !== h && h.allies.has(p.id);
       if (foe) label = '⚔ ' + label;
-      ctx.font = '700 ' + fs.toFixed(1) + 'px ' + FONT;
-      const hw = ctx.measureText(label).width / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
+      const font = '700 ' + fs.toFixed(1) + 'px ' + FONT;
+      ctx.font = font;
+      // the width of the label, measured again only when the text or the size changes
+      if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
+      const hw = p.nmW / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
       if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) continue;
@@ -15472,6 +15570,29 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const enc = new TextEncoder(), dec = new TextDecoder();
 
+  // A timer that keeps going while the window is hidden or covered (another app in front, minimised).
+  // Browsers slow page timers down to once a second there, later to once a minute, and stop
+  // requestAnimationFrame. Timers inside a worker are not slowed down, so a tiny worker sends the
+  // beats; without workers it falls back to a plain interval. Returns a stop function.
+  let beatW = null, beatFns = [];
+  G.bgTimer = function (fn, ms) {
+    const e = { fn: fn, ms: ms, at: performance.now() };
+    if (beatW === null) {
+      beatW = false;
+      try {
+        const url = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},50)'], { type: 'text/javascript' }));
+        beatW = new Worker(url);
+        beatW.onmessage = function () {
+          const now = performance.now();
+          for (const b of beatFns.slice()) if (now - b.at >= b.ms) { b.at = now; b.fn(now); }
+        };
+      } catch (err) { beatW = false; }
+    }
+    if (!beatW) { const id = setInterval(function () { fn(performance.now()); }, ms); return function () { clearInterval(id); }; }
+    beatFns.push(e);
+    return function () { beatFns = beatFns.filter(function (b) { return b !== e; }); };
+  };
+
   function str(s) {
     const b = enc.encode(s), o = new Uint8Array(b.length + 2);
     o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2);
@@ -15547,8 +15668,8 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       this.ws.send(packet(0x82, parts));
     } else if (type === 9) {                            // subscribed: the line is up
       this.ready = true;
-      clearInterval(this.ping);
-      this.ping = setInterval(() => { if (this.ws && this.ready) this.ws.send(new Uint8Array([0xC0, 0])); }, 25000);
+      if (this.ping) this.ping();
+      this.ping = G.bgTimer(() => { if (this.ws && this.ready) this.ws.send(new Uint8Array([0xC0, 0])); }, 25000);
       if (this.on.up) this.on.up();
     } else if (type === 3) {                            // a message
       const tl = (body[0] << 8) | body[1], qos = (head >> 1) & 3;
@@ -15565,7 +15686,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   };
   Link.prototype.close = function () {
     this.closed = true;
-    clearTimeout(this.timer); clearInterval(this.ping);
+    clearTimeout(this.timer); if (this.ping) { this.ping(); this.ping = 0; }
     if (this.ws) { try { this.ws.close(); } catch (e) { /* already gone */ } }
   };
   G.Link = Link;
@@ -15580,7 +15701,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     this.buf = new Map(); this.next = 0; this.needAt = 0;
     this.hseq = 0; this.log = []; this.queue = [];
     this.sums = new Map(); this.others = new Map(); this.bad = false;
-    this.timers = [];
+    this.timers = []; this.stops = [];
   }
   Session.prototype.relays = function () {
     let custom = '';
@@ -15607,7 +15728,15 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     };
     attempt(0);
     this.timers.push(setInterval(() => this.beat(), 2000));
-    this.timers.push(setInterval(() => this.hostTurn(), TURN * 100));
+    // turns go out every TURN * 100 ms by the clock, also while this window is in the background,
+    // so the guests do not freeze when the host looks at another window
+    this.turnAt = 0;
+    this.stops.push(G.bgTimer((now) => {
+      if (!this.turnAt) this.turnAt = now;
+      let n = 0;
+      while (now - this.turnAt >= TURN * 100 && n < 10) { if (!this.hostTurn()) { this.turnAt = now; break; } this.turnAt += TURN * 100; n++; }
+      if (now - this.turnAt > 2000) this.turnAt = now;
+    }, 50));
   };
   Session.prototype.join = function (code) {
     code = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -15680,12 +15809,13 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     this.on.start(this.startMsg);
   };
   Session.prototype.hostTurn = function () {
-    if (!this.host || !this.started || this.paused || this.closed) return;
-    if (this.buf.size > 12) return;                     // this device is behind: let it catch up first
+    if (!this.host || !this.started || this.paused || this.closed) return false;
+    if (this.buf.size > 12) return false;               // this device is behind: let it catch up first
     const c = this.queue; this.queue = [];
     const s = this.hseq++;
     this.log.push(c); this.buf.set(s, c);
     this.toAll({ t: 'turn', s: s, c: c });
+    return true;
   };
   Session.prototype.setPaused = function (v) { this.paused = v; this.beat(); };
   Session.prototype.compare = function (T) {
@@ -15758,6 +15888,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     if (this.closed) return;
     this.closed = true;
     for (const t of this.timers) clearInterval(t);
+    for (const f of this.stops) f();
     if (this.link) {
       if (this.host) this.toAll({ t: 'end' }); else this.link.pub(this.base + '/c', { t: 'bye', id: this.me.id });
       const l = this.link;
@@ -16125,11 +16256,15 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
           img.src = 'data:image/png;base64,' + b64;
         });
       };
+      // only one Earth in memory: drop the other one (normal or «leicht») first
+      for (const m of MAPS) if (m.v === 2 && m.id !== id) { delete maps[m.id]; delete maps[m.id + '+lang']; }
+      const src = def.src || def;
       let cls, cost;
-      return layer(def.png, def.w, def.h).then(function (a) { cls = a; return layer(def.mag, def.w, def.h); })
-        .then(function (a) { cost = a; return layer(def.hgt, def.w >> 1, def.h >> 1); })
+      return layer(src.png, src.w, src.h).then(function (a) { cls = a; return layer(src.mag, src.w, src.h); })
+        .then(function (a) { cost = a; return layer(src.hgt, src.w >> 1, src.h >> 1); })
         .then(function (hgt) {
-          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang });
+          if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
+          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });
           if (lang) { delete maps[id]; maps[id + '+lang'] = map; return map; }   // one Earth in memory at a time
           delete maps[id + '+lang'];
           // version «Rohstoffe»: the build adds a fourth picture, the country of every piece of land
@@ -16252,7 +16387,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
       h += '<div class="goes">' + goRow('fJoin', 'people', 'Beitreten', 'Raum ' + esc(joinCode), true) + goRow('fSolo', 'sword', 'Lieber allein spielen', 'Eigene Karte und Regeln wählen', false) + '</div>';
     } else {
       h += '<div class="field" id="fMap"><div class="lab">Karte · Erde</div><div class="maprow">' + MAPS.map(function (m) {
-        return mapCard(m.id, m.name, m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
+        return mapCard(m.id, m.name, m.half ? 'Weniger Speicher · ' + m.nations.length + ' Nationen' : m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
       }).join('') + '</div><div class="lab lab2">Spezialkarten</div><div class="maprow">' + G.SPECIAL_MAPS.map(function (m) {
         return mapCard(m.id, m.name, m.note);
       }).join('') + mapCard('zufall', 'Zufall', 'Jedes Mal eine neue Welt') + '</div></div>';
@@ -17113,7 +17248,15 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     if (what.indexOf('unib:') === 0) { act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(showUnis, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) {
-      techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech();
+      // 28.11.2026: a second tap on the chosen box, or a double click, starts it, no need for the
+      // button. The first tap opens the details above the boxes and moves them down, so the second
+      // click of a double click lands elsewhere: within 450 ms it counts for the box of the first.
+      const now = performance.now(), quick = now - tselAt < 450;
+      const id = quick && techSel ? techSel : what.slice(5), box = document.querySelector('[data-act="tsel:' + id + '"]');
+      tselAt = quick ? 0 : now;
+      if ((quick || techSel === id) && box && box.classList.contains('can')) { tselGo = now; act({ k: 'research', id: id, say: 'Forschung gestartet' }); return; }
+      if (quick) return;
+      techSel = techSel === id ? '' : id; showTech();
       // the screen stays where it is; only if the explanation falls outside, it comes into view
       const d = $('tDetail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
@@ -17336,6 +17479,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     mar4: ['Flak an Bord', 'warship'], bs4: ['Granaten', 'battleship'], ub4: ['Torpedos', 'sub'], traeger: ['Träger', 'carrier'], ub3: ['Raketen-U-Boot', 'sub'], geleit: ['Geleitschutz', 'carrier']
   };
   let techSel = '', techHtml = '', techPress = false;   // techPress: a finger or button is down, so a click is not lost to a redraw
+  let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
   function techState(h, t, run, free) {
     const done = game.has(h, t.id), gone = h.tech && h.tech[t.id] === -1, why = game.techWhy(h, t.id), pts = run[t.id];
     if (done) return { cls: 'done', line: 'Erforscht' };
@@ -17408,8 +17552,8 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     if (st) {
       const x = techState(h, st, run, free);
       detail = '<div class="tdetail ' + x.cls + '" id="tDetail"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (st.gold ? 'Kaufen: zu wenig Gold' : 'Erforschen: keine Uni frei') + '</button>' : '') + '</div>';
-    } else s += '<p class="hint">Grün ist erforscht, alles Blasse noch nicht. Tippe ein Kästchen an: darunter steht, was es tut, mit dem Knopf zum Erforschen.</p>';
+        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button><small class="tdbl">oder das Kästchen nochmals antippen</small>' : x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (st.gold ? 'Kaufen: zu wenig Gold' : 'Erforschen: keine Uni frei') + '</button>' : '') + '</div>';
+    } else s += '<p class="hint">Grün ist erforscht, alles Blasse noch nicht. Tippe ein Kästchen an: darunter steht, was es tut, mit dem Knopf zum Erforschen. Zweimal tippen (oder Doppelklick): gleich erforschen.</p>';
     s += '<div class="tgrid"><span></span>' + [1, 2, 3, 4, 5].map(function (n) { return '<span class="tier">' + n + '</span>'; }).join('');
     const branches = [];
     for (const t of G.TECH) if (branches.indexOf(t.br) < 0) branches.push(t.br);
@@ -18605,6 +18749,12 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     $('rW').addEventListener('click', function () { radialAct('W'); });
     $('sheetBody').addEventListener('click', onBuild);
     $('modalCard').addEventListener('pointerdown', function () { techPress = true; });
+    // a double click in the research tree starts the chosen step (its second click may land beside the box, see tsel)
+    $('modalCard').addEventListener('dblclick', function (e) {
+      if (modalKind !== 'tech' || !techSel || performance.now() - tselGo < 600 || e.target.closest('.tfund, [data-act="close"], [data-act="unis"]')) return;
+      const box = document.querySelector('[data-act="tsel:' + techSel + '"]');
+      if (box && box.classList.contains('can')) { tselAt = 0; act({ k: 'research', id: techSel, say: 'Forschung gestartet' }); }
+    });
     document.addEventListener('pointerup', function () { setTimeout(function () { techPress = false; }, 0); });
     $('statTech').addEventListener('click', function () { if (game && game.lang) showTech(); });
     $('bTech').innerHTML = svg('flask', 20); $('bTech').addEventListener('click', function () { if (game && game.lang) showTech(); });   // stays hidden, the research is #techFab now
@@ -18741,11 +18891,33 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   // ---------- main loop ----------
   function frame(now) {
     requestAnimationFrame(frame);
+    frameAt = now;
+    simulate(now);
+    drawFrame(now);
+  }
+  // While the window is hidden or covered there are no pictures. When playing together the game
+  // still has to keep up with the turns, otherwise the host stops sending them and everyone else
+  // freezes; so a background beat steps the simulation then (drawing waits until the window is back).
+  let frameAt = 0;
+  // Playing together: how fast the game runs here, from the turns that wait in line. A guest keeps
+  // MP_LEAD turns in reserve, so a short stall of the internet (a few hundred ms, common on real
+  // lines) is bridged instead of freezing the picture; with fewer turns in line it runs a little
+  // slower, with more a little faster, so it never jumps. The host gets its turns without delay
+  // and only catches up, gently, when it fell behind.
+  const MP_LEAD = 3;
+  function mpRate(behind) {
+    if (mp.host) return within(1 + (behind - 1) * 0.2, 1, 4);
+    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, 4);
+  }
+  function bgStep(now) {
+    if (mp && game && now - frameAt > 250) simulate(now);
+  }
+  function simulate(now) {
     const dt = Math.min(200, now - last);
     last = now;
     if (game && (mp ? mp.started : !paused)) {
       const behind = mp ? mp.buf.size : 0;
-      acc += dt * (mp ? (behind > 6 ? 8 : behind > 2 ? 2 : 1) : speed);
+      acc += dt * (mp ? mpRate(behind) : speed);
       // a step goes out when the last one is back: a slow simulation slows the game, it never
       // holds up a picture
       if (acc >= 100 && !host.busy) {
@@ -18768,6 +18940,10 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
         if (ticks.length) host.step(ticks, !!mp);
       } else if (acc > 800) acc = 800;
     }
+  }
+  function drawFrame(now) {
+    const dt = Math.min(200, now - drawAt);
+    drawAt = now;
     let alpha = 1;
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? 1 : speed) / 100);
     refreshGhost();
@@ -18783,6 +18959,7 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     if (game) view.flush(FLUSH_MS);
     view.draw(alpha, now);
   }
+  let drawAt = 0;
   const FLUSH_MS = 4;
   // After the host has run a step: what the interface shows of it.
   function afterSteps(n, sums) {
@@ -18802,6 +18979,10 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
   };
 
   G.boot = function (defs) {
+    // «Erde (leicht)» next to the Earth: a quarter of the tiles, for computers with little memory
+    // (not in «Rohstoffe», whose country raster fits the full Earth only)
+    const earth = !RES && defs.find(function (d) { return d.v === 2 && !d.half; });
+    if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
     MAPS = defs;
     view = new G.View($('cv'));
     $('bPause').innerHTML = svg('pause', 18);
@@ -18831,8 +19012,9 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
     setThrust(cfg.thrust);
     showStart();
     previewMap(cfg.map);
-    last = performance.now();
+    last = drawAt = frameAt = performance.now();
     requestAnimationFrame(frame);
+    G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
