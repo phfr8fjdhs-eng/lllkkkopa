@@ -156,8 +156,8 @@
   function block(iso, x, y, z, a, b, h, o) {
     o = o || {};
     const fl = o.floor || 4;
-    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 });
-    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 });
+    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 + LIT });
+    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 + LIT });
     const band = (base, c) => (s, t, px, py) => (t >= h - 1 ? c : base(s, t, px, py));
     iso.box(x, y, z, a, b, h, {
       l: wear(band(wL, K.wh2), 0.05, 41), r: wear(band(wR, K.wh4), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
@@ -177,7 +177,7 @@
     const L = (s, t, px, py) => {
       const fl = Math.floor(t) % 3;
       if (fl === 2) return K.st3;
-      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 11) < lit * 0.6) return K.lamp2;
+      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 11 + LIT) < lit * 0.6) return K.lamp2;
       const r = (px * 0.5 + py) % 16;
       if (r >= 0 && r < 1.5) return K.gl0;
       return (px & 1) ? K.gl2 : K.gl1;
@@ -185,7 +185,7 @@
     const Rt = (s, t, px, py) => {
       const fl = Math.floor(t) % 3;
       if (fl === 2) return K.st5;
-      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 13) < lit * 0.6) return K.lamp2;
+      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 13 + LIT) < lit * 0.6) return K.lamp2;
       return (px & 1) ? K.gl4 : C('#2a3a4b');
     };
     iso.box(x, y, z, a, b, h, { l: wear(L, 0.03, 51), r: Rt, t: wear((s, t) => (s < 0.5 || t < 0.5 ? K.st1 : K.st3), 0.1, 52), hi: K.st0, lo: K.st3, lo2: K.st4, k: 1 });
@@ -210,7 +210,10 @@
     return iso.p.cur;
   }
 
-  function city(st) {
+  // alt: the other set of lit windows (picture E switches between the two, src/06f_pixdraw.js)
+  let LIT = 0;
+  function city(st, alt) {
+    LIT = alt ? 7 : 0;
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, st >= 3 ? 'pave' : 'grass')]);
     const z = 2;
     if (st === 0) {
@@ -284,6 +287,7 @@
   // A brick chimney: dark red brown brick with darker joints, soot near the top, a dark mouth.
   function chimney(iso, x, y, z, h) {
     const soot = (c0, c1, cs) => (s, t, px, py) => (t > h - 2 ? cs : t > h - 4 && hash(px, py, 81) < 0.5 ? cs : bricks(c0, c1)(s, t, px, py));
+    (iso.p.smoke || (iso.p.smoke = [])).push(iso.at(x + 0.75, y + 0.75, z + h));   // where the smoke comes out
     iso.box(x, y, z, 1.5, 1.5, h, { l: soot(K.brk1, K.brk3, K.brk3), r: soot(K.brk3, K.brk4, K.brk4), t: (s, t) => (s > 0.4 && t > 0.4 && s < 1.1 && t < 1.1 ? C('#271e1f') : K.brk3), hi: K.brk2, k: 2 });
   }
   function tank(iso, x, y, z, r, h) {
@@ -629,6 +633,38 @@
     return iso.p.trim();
   }
 
+  // ---------------------------------------------------------------- missile silo (28.11.2026)
+  // Round hatches sunk in a concrete plate, their lids in the player colour (one more per stage),
+  // from C on a missile standing ready beside a small bunker, from E a second one.
+  const LID = { k: 1, ramp: [C('#6c707e'), C('#5b5f6c'), C('#4f515e'), C('#3d4552')], top: (n, v) => (Math.abs(n) < 0.25 ? PC3 : v < 0.45 ? PC1 : PC2), rim: C('#a4acb1'), lo: C('#3d4552') };
+  function hatch(iso, x, y, z, r) { iso.cyl(x, y, z, r, 1, LID, true); }
+  function standing(iso, x, y, z, h) {
+    // a missile upright on its pad: 3 pixels wide, lit on the left, nose and band in the player colour, two fins
+    const [px, py] = iso.at(x, y, z);
+    iso.p.obj(1);
+    for (let k = 0; k < h; k++) {
+      const nose = k >= h - 3, band = k === Math.round(h * 0.55);
+      if (k === h - 1) { iso.p.put(px, py - k, PC1); continue; }
+      iso.p.put(px - 1, py - k, nose || band ? PC1 : MISSILE[0]);
+      iso.p.put(px, py - k, nose || band ? PC2 : MISSILE[1]);
+      iso.p.put(px + 1, py - k, nose || band ? PC3 : MISSILE[2]);
+    }
+    for (let k = 0; k < 3; k++) { iso.p.put(px - 2, py - k, MISSILE[1]); iso.p.put(px + 2, py - k, MISSILE[2]); }
+  }
+  function silo(st) {
+    const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
+    const z = 2, f = (n - 8) / 2;
+    // hatches in a grid in front, the bunker front right, missiles standing at the back
+    const spots = [[4, 6], [6.5, 3.5], [8, 7.5], [10.5, 5], [6, 10.5], [12, 9]];
+    const hatches = [1, 2, 3, 4, 6][st];
+    if (st >= 2) standing(iso, 2 + f * 0.3, 2 + f * 0.3, z, 14 + st * 2);
+    if (st >= 4) standing(iso, 2.5 + f * 0.3, 6 + f * 0.6, z, 18);
+    for (let i = 0; i < hatches; i++) hatch(iso, spots[i][0] + f, spots[i][1] + f * 0.8, z, 1.25);
+    if (st >= 1) concrete(iso, n - 4.5, n - 4.5, z, 3, 3, 3);
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
+
   // ---------------------------------------------------------------- radar (SAM class 2)
   const DOME = [PC1, PC2, PC3, PC4];
   function radar(st, frame) {
@@ -770,7 +806,7 @@
   // Under construction: picture A cut to half its height, wooden scaffold and a small crane.
   function building(kind, st, o) {
     o = o || {};
-    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak }[kind];
+    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo }[kind];
     const p = F(o.build ? 0 : st, o.frame || 0);
     if (o.build) return underConstruction(p);
     if (o.damage) return damaged(p, o.damage);
@@ -938,5 +974,5 @@
     return q;
   }
 
-  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();

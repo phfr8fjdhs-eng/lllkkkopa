@@ -147,6 +147,7 @@
       p.d[j] = d[i]; p.id[j] = this.id[i]; p.k[j] = this.k[i];
     }
     p.ax = (this.ax || 0) - x0; p.ay = (this.ay || 0) - y0;
+    if (this.smoke) p.smoke = this.smoke.map((q) => [q[0] - x0, q[1] - y0]);   // chimney tops (src/06d_pixart.js)
     return p;
   };
 

@@ -40,7 +40,109 @@
     g.postPaint(p, ids, vals);
   }
 
+  // the pixel style (doku/stil.md): every building on the land goes through its pictures A to E,
+  // one step every 5 s (levels 1, 3, 7, 15, 40; the cloaking tower only A and B)
+  const PIX_KINDS = [[UT.CITY, 40, 62], [UT.FACTORY, 105, 62], [UT.DEFENSE, 170, 62], [UT.SAM, 235, 62], [4.5, 300, 62],
+    [4.7, 40, 125], [3.5, 110, 125], [UT.CLOAK, 180, 125]];
+  const PIX_LV = [1, 3, 7, 15, 40];
+  function pixStep(Q, k) {
+    const g = Q.g, me = Q.me;
+    for (const [ty, x, y] of PIX_KINDS) {
+      const real = ty === 4.5 || ty === 4.7 ? UT.SAM : ty === 3.5 ? UT.SILO : ty, cls = ty === 4.5 || ty === 3.5 ? 1 : ty === 4.7 ? 2 : 0;
+      const old = me.units.find(function (u) { return u.type === real && (u.cls || 0) === cls && Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 30; });
+      if (old) g.removeUnit(old);
+      g.levelPlace(me, ty, x, y, ty === UT.CLOAK ? [1, 3][k % 2] : PIX_LV[k % 5]);
+    }
+  }
+
   G.NEUES = [
+    {
+      n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true,
+      text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
+      map: { w: 320, h: 200, seed: 955, shapes: [circ(80, 100, 66), circ(240, 100, 66)] },
+      me: { x: 80, y: 100, r: 68, troops: 80000, gold: 0, build: [[UT.SILO, 90, 100, 10], [UT.SAM, 110, 70, 4], [4.5, 110, 130, 4]] },
+      foes: [{ name: 'Varnholm', x: 240, y: 100, r: 68, troops: 120000, build: [[UT.SILO, 250, 100, 3], [UT.CITY, 220, 80, 8], [UT.FACTORY, 225, 125, 3]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.HYDRO]; }]],
+      loop: [6, 5, function (Q, k) {
+        const own = [UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO];
+        Q.fire(Q.me, own[k % own.length], 222, 82 + (k % 3) * 20);
+        if (k % 3 === 0) Q.fire(Q.foe[0], k % 6 === 0 ? UT.CRUISE : UT.SRBM, 90, 100);
+      }],
+      tips: [{ text: 'Dein Silo im Pixel-Stil.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
+    },
+    {
+      n: 154, date: '28.11.2026', title: 'Langes Spiel: Forschung, Knopf gleich darunter', lang: true, research: true,
+      text: 'Im Forschungsfenster steht die Erklärung mit dem Knopf «Erforschen» jetzt direkt unter der Zeile des angetippten Kästchens, und das Fenster bleibt, wo es ist. Erforschtes ist kräftig grün mit Häkchen, alles noch nicht Erforschte blass: Man sieht es ohne Antippen.',
+      map: { w: 300, h: 200, seed: 953, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) {
+        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
+        for (const c of cs) g.buildUni(Q.me, c.tile);
+        for (const id of ['heer1', 'werft', 'abw1', 'auf1']) g.techDone(Q.me, id);
+        g.research(Q.me, 'ub1', cs[0].tile);
+      }]],
+      tips: [{ text: 'Hier öffnest du die Forschung.', el: '#techFab' }]
+    },
+    {
+      n: 153, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
+      text: 'Neue Grafik im Stil des Vorbilds: Schiffe, Städte, Fabriken, Häfen und alle militärischen Gebäude als Pixelbilder, schräg von oben. Gebäude wachsen in fünf Bildern mit ihrer Stufe, der Besitzer zeigt sich an Flagge und Streifen.',
+      map: { w: 340, h: 235, rough: 3, seed: 936, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 70, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 250, 125, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.PORT, 260, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none, cam: [170, 118, 4],
+      events: [[0, function (Q) {
+        pixStep(Q, 0);
+        Q.ship(Q.me, 30, 180, 0); Q.ship(Q.me, 85, 195, 1); Q.ship(Q.me, 140, 175, 3); Q.ship(Q.me, 200, 195, 2); Q.ship(Q.me, 250, 178, 4); Q.ship(Q.me, 310, 195, 5);
+      }]],
+      loop: [5, 5, function (Q, k) {
+        pixStep(Q, k);
+        if (k % 4 === 1) Q.boat(Q.me, 170, 228, 2000);
+      }]
+    },
+    {
+      n: 152, date: '28.11.2026', title: 'Langes Spiel: U-Boote kapern zuerst Handelsschiffe', lang: true,
+      text: 'Das U-Boot kommt erst auf Stufe 2 der Marine (Stufe 1 sind jetzt die Werften: Kriegsschiffe 15 % billiger). Am Anfang kapert es nur Handelsschiffe und bringt sie in deinen Hafen. Mit «U-Boot-Sonar» (Stufe 3) greift es auch Kriegsschiffe an und findet feindliche U-Boote, danach kommen Raketen. Hier lässt dein U-Boot den Zerstörer in Ruhe und holt sich die Frachter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2]] },
+      foes: [{ name: 'Südküste', x: 70, y: 180, box: [0, 154, 150, 200], troops: 90000, build: [[UT.PORT, 115, 156, 3], [UT.CITY, 70, 180, 6]] },
+        { name: 'Ostküste', x: 230, y: 180, box: [150, 154, 300, 200], troops: 90000, build: [[UT.PORT, 185, 156, 3], [UT.CITY, 230, 180, 6]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        delete Q.me.tech.ubsonar; delete Q.me.tech.ub3; delete Q.me.tech.ub4;
+        Q.ship(Q.me, 150, 140, 2); Q.ship(Q.foe[0], 165, 135, 0);
+      }]],
+      tips: [{ text: 'Dein U-Boot: ohne U-Boot-Sonar nur gegen Handelsschiffe.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
+      n: 151, date: '28.11.2026', title: 'Langes Spiel: Unis gut sichtbar', lang: true, research: true,
+      text: 'Ohne Uni keine Forschung. Neu gibt es in der Bauleiste unter «Gebäude» den Knopf «Uni»: Er zeigt alle Städte, und mit einem Tipp baust du dort eine Uni (ab Stadtstufe 5). Eine Stadt mit Uni trägt auf der Karte einen blauen Kolben. Im Forschungsbaum steht bei jedem Kästchen, wie viele Punkte es braucht.',
+      map: { w: 300, h: 200, seed: 951, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[3, function (Q) { const g = Q.g, c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); if (c) g.buildUni(Q.me, c.tile); }]],
+      tips: [{ text: 'Bauleiste, Gruppe «Gebäude»: Knopf «Uni».', el: '#hotbar' }]
+    },
+    {
+      n: 150, date: '28.11.2026', title: 'Langes Spiel: Forschungspunkte immer sichtbar', lang: true, research: true,
+      text: 'Neben dem Gold steht jetzt immer die Forschung: Punkte der laufenden Forschung (zum Beispiel 45 / 120), wie viel Prozent und wie viele Punkte pro Sekunde. Antippen öffnet das Forschungsfenster. Auch im Baum und in der Karte der Stadt stehen die Punkte.',
+      map: { w: 300, h: 200, seed: 950, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g, c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); if (c) { g.buildUni(Q.me, c.tile); g.research(Q.me, 'blitz', -1); } }]],
+      tips: [{ text: 'Neben dem Gold: Forschungspunkte.', el: '#statTech' }]
+    },
+    {
+      n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
+      text: 'Erobertes Land eines Menschen oder einer Nation ist 2 Minuten «besetzt» und zählt so lange weniger ins Truppen-Limit, eine eroberte Stadt gar nicht. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, Stufe 5): alles Eroberte sofort deins. Mehr Gold, Sieg ab 60 % der Welt. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
+      me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
+      foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],
+      allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g, c = Q.foe[0].units.find(function (u) { return u.type === UT.CITY; }); if (c) g.conquer(Q.me, c.tile); }]],
+      tips: [{ text: 'Die eroberte Stadt ist ausgegraut, bis der Kreis voll ist.' }, { text: 'Forschung (Kolben oben): Forschungsgeld wählen.', el: '#bTech' }]
+    },
     {
       n: 148, date: '28.11.2026', title: 'Einstellungen: Ton und Tasten',
       text: 'Im Menü (und auf dem Startbildschirm) gibt es jetzt «Einstellungen»: Lautstärke für alles, Musik und Töne einzeln, und alle Tastenkürzel lassen sich auf eine andere Taste legen. Taste anklicken, neue Taste drücken; ist sie schon vergeben, tauschen die beiden. Alles bleibt gespeichert.',

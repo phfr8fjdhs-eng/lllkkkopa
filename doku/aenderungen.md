@@ -3,6 +3,54 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## Pixel-Stil im Langen Spiel (28.11.2026)
+- **Wunsch:** Im Langen Spiel soll alles auf der Karte aussehen wie im Vorbild: Pixelbilder schräg von oben, gedämpfte Farben, Spielerfarbe nur als Akzent; klassisches Spiel, «Rohstoffe» und Feldzug bleiben wie sie sind.
+- **Geändert (nur im Modus, `PIXEL = !!game.lang`):** Gebäude in fünf Bildern nach Stufe, alle Schiffe (8 aus dem Vorbild, Truppenboot und Abwehrschiff dazu), Seeminen, Züge und Schienen, Flugzeuge in 8 Richtungen, Granaten, Einschläge, Gold; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder. Raketen, Bomben und das Raketen-Silo folgen später. Regeln in `doku/stil.md`, Testseite `docs/pixel-test.html`. Szene 153. Klassisches Spiel Pixel für Pixel gleich (Screenshot vorher/nachher).
+
+## 28.11.2026: Gebäude-Symbole etwas kleiner
+- Die Symbole der Gebäude auf der Karte (Städte, Türme, Häfen und so weiter) sind 12 % kleiner. Weit hineingezoomt (ab Zoom 7) wachsen sie nur noch langsam mit der Karte mit (hoch 0.6), statt gleich schnell (`iconScaleAt` in `src/06_view.js`). Schiffe nutzen dieselbe Grösse und sind darum auch etwas kleiner.
+
+## 28.11.2026: Verdichten unten links, Forschung unten rechts
+- Die Knöpfe + und − für das schnelle Verdichten standen rechts in der Mitte und sahen aus wie Zoom-Knöpfe. Jetzt sind sie unten links über dem Truppenfeld, als zwei runde Knöpfe mit Bild und Text: «Verdichten» (Punkte eng) und «Ausdünnen» (Punkte weit). Bedienung gleich wie vorher (antippen: einmal ziehen, lange drücken: bleibt an).
+- Die Forschung («Langes Spiel») ist nicht mehr der Kolben oben in der Leiste, sondern ein blauer Knopf «Forschung» unten rechts. Auf dem Handy steht er in derselben Reihe wie die Verdichten-Knöpfe, auf dem Computer in der Ecke, die Meldungen rücken darüber.
+- `#fabs` in `src/template.html`, Knöpfe in `src/07_ui.js` (`techFab`, `brMore`, `brLess`).
+
+## 28.11.2026: Totaler Krieg nur noch mit Forschungspunkten
+- «Totaler Krieg» (Heer, Stufe 5) kostet kein Gold mehr (vorher 300 Millionen), sondern wie jede Forschung Punkte: 900 Punkte in einer Uni (`src/04c_lang.js`, Feld `gold` am Eintrag weg). Nationen forschen ihn wie die anderen Schritte ihrer Stufe.
+- Text der Szene «Langes Spiel» angepasst, `test/lang.js` prüft das.
+
+## 28.11.2026: Eingenommene Stadt nicht mehr grau, wenn der Balken voll ist
+- Fehler: Im «Langen Spiel» blieb eine eingenommene Stadt auf dem Bildschirm für immer grau, auch nachdem der weisse Ring (Balken) voll war. Grund: Die Simulation löscht `u.taken`, aber der Spiegel auf der Seite bekam das Löschen nie mit (`src/05b_sync.js` schickte nur Felder, die da sind).
+- Neu: Ein gelöschtes Feld geht als `{ $X: 1 }` hinüber, der Spiegel löscht es auch. Das gilt für alle Felder, nicht nur für Städte.
+- Die Stadt ist nur noch grau, solange der Balken läuft (`T - u.taken < G.LANG.occTicks` in `src/06_view.js`), und wird nicht erst beim nächsten 5-Sekunden-Schritt wieder farbig. Die Spielregeln bleiben gleich.
+
+## 28.11.2026: Unis gut sichtbar, Punkte im Forschungsbaum
+- Man merkte im Spiel nicht, dass man für die Forschung eine Uni braucht. Neu:
+  - Bauleiste, Gruppe «Gebäude» (und Baumenü): Knopf «Uni». Er öffnet die Liste aller eigenen Städte mit dem Knopf «Uni bauen» (`showUnis` in `src/07_ui.js`, Aktion `unib:<Feld>`).
+  - Im Forschungsfenster ohne Uni ein deutlicher Hinweis mit Knopf, mit Uni der Knopf «Unis (n von 3)».
+  - Auf der Karte trägt eine Stadt mit Uni einen blauen Kolben, auch weit herausgezoomt (`src/06_view.js`).
+- Jedes Kästchen im Forschungsbaum zeigt die Punkte: Preis («120 P»), laufend den Stand («45/120»), beim Totalen Krieg das Gold.
+- Szene 151.
+
+## 28.11.2026: Eigenes Symbol für den Sprengbomber
+- Streubomber und Sprengbomber hatten in der Bauleiste dasselbe Symbol. Der Sprengbomber hat jetzt ein eigenes (`G.ICON.heavy`, schwerer Bomber mit vier Triebwerken), auch in der Flottenliste.
+
+## 28.11.2026: Forschungspunkte immer sichtbar (Langes Spiel)
+- Neben dem Gold steht die Forschung (`#statTech`, `showTechStat` in `src/07_ui.js`): Punkte der laufenden Forschung / Preis, Prozent, Punkte pro Sekunde (mit Forschungsgeld), «+N», wenn mehrere Unis forschen. Antippen öffnet das Forschungsfenster.
+- Im Baum und in der Stadtkarte stehen neben den Prozent die Punkte. Szene 150.
+- Ein angetipptes Kästchen zeigt einen Balken und «Du hast / Braucht / Fehlt» (Punkte, beim Totalen Krieg Gold) und wie lange es mit der Uni etwa dauert (`techNeed`). Die Knöpfe fürs Forschungsgeld brechen auf dem Handy um.
+
+## 28.11.2026: Nationen setzen Verteidigungsposten weiter innen
+- Vorher stand der Posten direkt auf der Grenze zum Angreifer und fiel meist sofort. Jetzt steht er etwa zwei Radien weiter innen, Richtung Mitte des Landes (`AI.inland` in `src/05_ai.js`).
+- Gemessen (3 Karten, 60 Bots, 20 Nationen, 15 Minuten): in den ersten 30 Sekunden verloren vorher 83 %, nachher 57 %.
+
+## 28.11.2026: Langes Spiel, Masse allein gewinnt nicht (Paket 9)
+- Besetztes Land und eroberte Städte zählen 5 Minuten kaum oder gar nicht ins Truppen-Limit. Die Stadt ist ausgegraut, mit einem Kreis, der sich füllt.
+- Kriegsmüdigkeit, ein Limit mit mehr Gewicht auf Städten, + 1 % Limit pro Forschung (höchstens 25 %).
+- Forschungsgeld im Forschungsfenster: Gold macht die Unis bis 3-mal so schnell.
+- 3. Fassung: kein Zeitlimit, besetzt nur 2 Minuten, Bremsen laufen ab Minute 35 bis 45 aus, neu «Totaler Krieg» für 300 Millionen Gold (Land und Städte sofort deins).
+- 2. Fassung: Die Bremsen sind gelockert, es gibt mehr Gold (× 1.5, dazu Gold pro Stadtstufe), Sieg ab 60 % der Welt, und nach 60 Minuten gewinnt das grösste Land.
+- Ganz beschrieben in `doku/langes-spiel.md` (Paket 9). Szene 149.
 
 ## 28.11.2026: Einstellungen mit Ton und Tasten
 - Neues Fenster «Einstellungen», erreichbar im Menü während des Spiels und auf dem Startbildschirm.

@@ -11,6 +11,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 155 | 28.11. | Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer | Eigenes Silo Stufe 10 feuert alle 5 s reihum die fünf konventionellen Waffen, Varnholm antwortet mit Marschflugkörpern und Kurzstreckenraketen |
+| 154 | 28.11. | Langes Spiel: Forschung, Knopf gleich darunter | Zwei Unis, vier Stufen erforscht (grün), U-Boot läuft; Tipp zeigt auf den Knopf «Forschung» |
+| 153 | 28.11. | Langes Spiel: neue Grafik | Alle Gebäude des Landes wachsen alle 5 s um ein Bild (A bis E, Stufe 1, 3, 7, 15, 40), sechs Kriegsschiffe aller Klassen, Handel zwischen den Häfen, alle 20 s ein Truppenboot |
+| 152 | 28.11. | Langes Spiel: U-Boote kapern zuerst Handelsschiffe | Eigenes U-Boot ohne U-Boot-Sonar zwischen den Häfen zweier Länder: kapert Frachter, lässt den Zerstörer daneben in Ruhe |
 | 147 | 28.11. | Langes Spiel: Flugabwehr ohne Forschung | Ohne Forschung: eigene Flugabwehr und Raketenabwehr entstehen nach 2 s, Varnholm schiesst alle 12 s Marschflugkörper |
 | 146 | 27.11. | Langes Spiel: Liste der Flotte | Drei eigene Schiffe, alle 15 s ein Aufklärer; Tipp zeigt auf die Reiter (Schiffe, dann Liste) |
 | 145 | 27.11. | Langes Spiel: neues Forschungsfenster | Zwei Unis, Flugabwehr erforscht, Marschflugkörper läuft; Tipp zeigt auf den Kolben |

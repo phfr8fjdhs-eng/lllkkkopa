@@ -75,7 +75,7 @@
 </section>
 <section id="s-map">
   <h2>10. Karte: Höhenkurven, Terrassen, Höhenfarbe, Schnee (Runde 1); Wald als Blätterdach in drei Arten, Wasser mit Tiefen, Küste, Seen und Flüssen, übrige Bedeckungen (Runde 2). Spielerfarbe darüber kommt in Runde 3.</h2>
-  <p style="color:var(--mut);margin:0 0 8px">Erde, Felder x 2640–2870, y 590–730. Links das Musterbild aus dem Plan, rechts das echte Ergebnis von <code>G.PixMap.render</code> (src/06f_pixmap.js) am gleichen Ausschnitt, 5 Kunstpixel pro Feld.</p>
+  <p style="color:var(--mut);margin:0 0 8px">Erde, Felder x 2640–2870, y 590–730. Links das Musterbild aus dem Plan, rechts das echte Ergebnis von <code>G.PixMap.render</code> (src/06h_pixmap.js) am gleichen Ausschnitt, 5 Kunstpixel pro Feld.</p>
   <div class="row" id="map-ov">
     <div class="cell"><img src="assets/muster-uebersicht.png" width="1150" height="700" alt="Musterbild Übersicht" style="display:block;margin-bottom:4px">Musterbild Übersicht</div>
   </div>
@@ -91,9 +91,10 @@ const G = globalThis.G = {};
 // Only these colours (plus the player colour) may appear in PIXEL sprites (src/06c_pixel.js).
 // (G.PALETTE is something else: the colours of the nations.)
 G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "#20283a", "#372229", "#4c1d23", "#093f49", "#322a36", "#4c2326", "#242f42", "#243143", "#2c303d", "#344c1b", "#49292d", "#342944", "#2c3243", "#472933", "#3b3039", "#313342", "#532a2d", "#2a3a4b", "#732a12", "#63331a", "#393444", "#4b3237", "#333a48", "#305234", "#562f32", "#3a3a45", "#554c19", "#59342f", "#66282e", "#373b4c", "#353f4e", "#573537", "#3c3b4d", "#36434e", "#3e404a", "#374352", "#2b5d46", "#4d3d44", "#643538", "#4f4f34", "#3f4252", "#20456f", "#3d4552", "#33465b", "#40464f", "#234a69", "#7e2b2e", "#812432", "#454450", "#7c342e", "#404858", "#4f444d", "#663d3e", "#464952", "#583d53", "#464a5a", "#4f4a52", "#5e4749", "#7d363c", "#465158", "#4e4b5a", "#6f5036", "#774f31", "#6d4646", "#934e1a", "#404774", "#7c423d", "#4f515e", "#604d52", "#933539", "#484b70", "#456957", "#45576a", "#55545f", "#505663", "#9d303c", "#607436", "#7c454b", "#536753", "#856d1c", "#2f5e82", "#448549", "#8a4544", "#505c69", "#5b5961", "#555a67", "#934d39", "#964340", "#565d67", "#874054", "#69575d", "#575e6a", "#605c64", "#83514f", "#585e6d", "#50864e", "#a04143", "#5b5f6c", "#58626f", "#38836f", "#616268", "#3c5a95", "#5b626e", "#5b6171", "#875f47", "#735863", "#59676f", "#515f7f", "#787146", "#5c6371", "#686268", "#5f6372", "#7b5c5d", "#516980", "#6e6468", "#626771", "#b04945", "#4e6d84", "#5a8662", "#6f6a6b", "#3a69a2", "#636a79", "#995b53", "#937b39", "#54708a", "#636f7c", "#826e5e", "#7d6e64", "#6d6b7b", "#609761", "#897060", "#6c707e", "#a27544", "#6a797d", "#4870af", "#8f6872", "#597998", "#85885d", "#889c46", "#607e93", "#c26946", "#827b7b", "#747c89", "#5680a3", "#797c86", "#3c7cc3", "#6a8092", "#8f7b73", "#887a7b", "#cc8738", "#6e8994", "#8e9071", "#a49e50", "#9d9e5e", "#c38a4e", "#bc845c", "#5f84b9", "#a87a7b", "#7f8a95", "#82978d", "#898d95", "#9a8e88", "#7393aa", "#7692ac", "#aa9976", "#c6b63f", "#919994", "#a09393", "#8a9aab", "#c4a76a", "#709fc9", "#b68f95", "#a49d99", "#88a7c3", "#d1be6d", "#a4acb1", "#8cafc8", "#b2a4af", "#a7acb6", "#d99c9b", "#dbc67a", "#a1bdd7", "#b1bdd0", "#d0b5bd", "#9ccced", "#d2d3c9", "#cbd0d3", "#f6c7c2", "#cddddb", "#cde5fd", "#ffe3db", "#edeef4", "#f2f4fe"];
-// The colours of the map (plan «Karte mit Höhenkurven», src/06f_pixmap.js): ground, rock, water,
-// rivers, foam, snow, forest crowns.
-G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a");
+// The colours of the map (plan «Karte mit Höhenkurven», src/06h_pixmap.js, only for the pixel
+// version): ground, rock, water, rivers, foam, snow, forest crowns. A list of their own: the
+// sprites pick nearest colours from G.PIX_PAL, and the map must not change them.
+G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a"];
 
 // Pixel style for «Langes Spiel» (plan «Pixel-Stil», rules in doku/stil.md).
 //
@@ -244,6 +245,7 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
       p.d[j] = d[i]; p.id[j] = this.id[i]; p.k[j] = this.k[i];
     }
     p.ax = (this.ax || 0) - x0; p.ay = (this.ay || 0) - y0;
+    if (this.smoke) p.smoke = this.smoke.map((q) => [q[0] - x0, q[1] - y0]);   // chimney tops (src/06d_pixart.js)
     return p;
   };
 
@@ -676,8 +678,8 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
   function block(iso, x, y, z, a, b, h, o) {
     o = o || {};
     const fl = o.floor || 4;
-    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 });
-    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 });
+    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 + LIT });
+    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 + LIT });
     const band = (base, c) => (s, t, px, py) => (t >= h - 1 ? c : base(s, t, px, py));
     iso.box(x, y, z, a, b, h, {
       l: wear(band(wL, K.wh2), 0.05, 41), r: wear(band(wR, K.wh4), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
@@ -697,7 +699,7 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
     const L = (s, t, px, py) => {
       const fl = Math.floor(t) % 3;
       if (fl === 2) return K.st3;
-      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 11) < lit * 0.6) return K.lamp2;
+      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 11 + LIT) < lit * 0.6) return K.lamp2;
       const r = (px * 0.5 + py) % 16;
       if (r >= 0 && r < 1.5) return K.gl0;
       return (px & 1) ? K.gl2 : K.gl1;
@@ -705,7 +707,7 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
     const Rt = (s, t, px, py) => {
       const fl = Math.floor(t) % 3;
       if (fl === 2) return K.st5;
-      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 13) < lit * 0.6) return K.lamp2;
+      if (lit && hash(Math.floor(s * 2), Math.floor(t / 3), 13 + LIT) < lit * 0.6) return K.lamp2;
       return (px & 1) ? K.gl4 : C('#2a3a4b');
     };
     iso.box(x, y, z, a, b, h, { l: wear(L, 0.03, 51), r: Rt, t: wear((s, t) => (s < 0.5 || t < 0.5 ? K.st1 : K.st3), 0.1, 52), hi: K.st0, lo: K.st3, lo2: K.st4, k: 1 });
@@ -730,7 +732,10 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
     return iso.p.cur;
   }
 
-  function city(st) {
+  // alt: the other set of lit windows (picture E switches between the two, src/06f_pixdraw.js)
+  let LIT = 0;
+  function city(st, alt) {
+    LIT = alt ? 7 : 0;
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, st >= 3 ? 'pave' : 'grass')]);
     const z = 2;
     if (st === 0) {
@@ -804,6 +809,7 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
   // A brick chimney: dark red brown brick with darker joints, soot near the top, a dark mouth.
   function chimney(iso, x, y, z, h) {
     const soot = (c0, c1, cs) => (s, t, px, py) => (t > h - 2 ? cs : t > h - 4 && hash(px, py, 81) < 0.5 ? cs : bricks(c0, c1)(s, t, px, py));
+    (iso.p.smoke || (iso.p.smoke = [])).push(iso.at(x + 0.75, y + 0.75, z + h));   // where the smoke comes out
     iso.box(x, y, z, 1.5, 1.5, h, { l: soot(K.brk1, K.brk3, K.brk3), r: soot(K.brk3, K.brk4, K.brk4), t: (s, t) => (s > 0.4 && t > 0.4 && s < 1.1 && t < 1.1 ? C('#271e1f') : K.brk3), hi: K.brk2, k: 2 });
   }
   function tank(iso, x, y, z, r, h) {
@@ -1149,6 +1155,38 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
     return iso.p.trim();
   }
 
+  // ---------------------------------------------------------------- missile silo (28.11.2026)
+  // Round hatches sunk in a concrete plate, their lids in the player colour (one more per stage),
+  // from C on a missile standing ready beside a small bunker, from E a second one.
+  const LID = { k: 1, ramp: [C('#6c707e'), C('#5b5f6c'), C('#4f515e'), C('#3d4552')], top: (n, v) => (Math.abs(n) < 0.25 ? PC3 : v < 0.45 ? PC1 : PC2), rim: C('#a4acb1'), lo: C('#3d4552') };
+  function hatch(iso, x, y, z, r) { iso.cyl(x, y, z, r, 1, LID, true); }
+  function standing(iso, x, y, z, h) {
+    // a missile upright on its pad: 3 pixels wide, lit on the left, nose and band in the player colour, two fins
+    const [px, py] = iso.at(x, y, z);
+    iso.p.obj(1);
+    for (let k = 0; k < h; k++) {
+      const nose = k >= h - 3, band = k === Math.round(h * 0.55);
+      if (k === h - 1) { iso.p.put(px, py - k, PC1); continue; }
+      iso.p.put(px - 1, py - k, nose || band ? PC1 : MISSILE[0]);
+      iso.p.put(px, py - k, nose || band ? PC2 : MISSILE[1]);
+      iso.p.put(px + 1, py - k, nose || band ? PC3 : MISSILE[2]);
+    }
+    for (let k = 0; k < 3; k++) { iso.p.put(px - 2, py - k, MISSILE[1]); iso.p.put(px + 2, py - k, MISSILE[2]); }
+  }
+  function silo(st) {
+    const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
+    const z = 2, f = (n - 8) / 2;
+    // hatches in a grid in front, the bunker front right, missiles standing at the back
+    const spots = [[4, 6], [6.5, 3.5], [8, 7.5], [10.5, 5], [6, 10.5], [12, 9]];
+    const hatches = [1, 2, 3, 4, 6][st];
+    if (st >= 2) standing(iso, 2 + f * 0.3, 2 + f * 0.3, z, 14 + st * 2);
+    if (st >= 4) standing(iso, 2.5 + f * 0.3, 6 + f * 0.6, z, 18);
+    for (let i = 0; i < hatches; i++) hatch(iso, spots[i][0] + f, spots[i][1] + f * 0.8, z, 1.25);
+    if (st >= 1) concrete(iso, n - 4.5, n - 4.5, z, 3, 3, 3);
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
+
   // ---------------------------------------------------------------- radar (SAM class 2)
   const DOME = [PC1, PC2, PC3, PC4];
   function radar(st, frame) {
@@ -1290,7 +1328,7 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
   // Under construction: picture A cut to half its height, wooden scaffold and a small crane.
   function building(kind, st, o) {
     o = o || {};
-    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak }[kind];
+    const F = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo }[kind];
     const p = F(o.build ? 0 : st, o.frame || 0);
     if (o.build) return underConstruction(p);
     if (o.damage) return damaged(p, o.damage);
@@ -1458,7 +1496,7 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
     return q;
   }
 
-  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();
 
 // Pixel style, part 2 (doku/stil.md): the defence ship, the sea mine, trains and rails, planes in
@@ -1958,6 +1996,83 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
   }
 
   G.PixFx = { target, war4, mine, car, CAR, loco, wagon, trainEnd, rail, plane, PLANES, shell, explosion, splash, sink, gold };
+})();
+
+// Pixel style of «Langes Spiel» (doku/stil.md), part 4 (28.11.2026): the weapons in flight. They
+// are drawn with the planes' machine (G.PixFx.plane: parts as outlines in the weapon's own frame,
+// each of the 8 directions drawn anew, never turned, light from the upper left, a shadow), so a
+// missile looks like the planes beside it. Nose or band in the player colour. Only the page.
+(function () {
+  'use strict';
+  const G = globalThis.G, X = G.Pixel, F = G.PixFx, C = X.C, PC1 = X.PC1, PC2 = X.PC2;
+  const MET = [C('#cbd0d3'), C('#a4acb1')], MET2 = [C('#a4acb1'), C('#898d95')], DARK = [C('#3d4552'), C('#2c303d')];
+  const OLIVE = [C('#787146'), C('#4f4f34')], RUST = [C('#cc8738'), C('#c26946')];
+  const PCB = [PC1, PC2];
+  const body = (len, w, col, spine) => ({ c: col, poly: [[len, 0], [len - 3, -w], [-len, -w], [-len, w], [len - 3, w]], spine: spine });
+  // the weapons, in tiles of the picture; x forward, y across
+  const ARMS = {
+    // cruise missile: slim, small wings at the middle, a tail cross
+    cruise: { parts: [
+      { c: DARK, poly: [[1, -1], [-1, -5], [-2.5, -5], [-1.5, -1]] }, { c: DARK, poly: [[1, 1], [-1, 5], [-2.5, 5], [-1.5, 1]] },
+      { c: DARK, poly: [[-6, -1], [-8, -3], [-9, -3], [-8.5, -1]] }, { c: DARK, poly: [[-6, 1], [-8, 3], [-9, 3], [-8.5, 1]] },
+      body(9, 1.3, MET, C('#b1bdd0')), { c: PCB, poly: [[9, 0], [7, -1.3], [6, -1.3], [6, 1.3], [7, 1.3]] }] },
+    // short-range missile: a thick rocket, red nose, four fins at the tail
+    srbm: { parts: [
+      { c: DARK, poly: [[-5, -1.8], [-8, -4], [-9.5, -4], [-9, -1.8]] }, { c: DARK, poly: [[-5, 1.8], [-8, 4], [-9.5, 4], [-9, 1.8]] },
+      body(9, 1.8, MET, C('#cbd0d3')), { c: PCB, poly: [[9, 0], [6, -1.8], [4, -1.8], [4, 1.8], [6, 1.8]] }] },
+    // cluster bomb: an olive canister with a yellow ring of bomblet hatches
+    cluster: { parts: [
+      { c: DARK, poly: [[-6, -1.5], [-8, -3.5], [-9, -3.5], [-8, -1.5]] }, { c: DARK, poly: [[-6, 1.5], [-8, 3.5], [-9, 3.5], [-8, 1.5]] },
+      { c: OLIVE, poly: [[8, 0], [6, -2.6], [-7, -2.6], [-7, 2.6], [6, 2.6]] },
+      { c: [C('#a49e50'), C('#9d9e5e')], poly: [[2, -2.6], [0.5, -2.6], [0.5, 2.6], [2, 2.6]] },
+      { c: [C('#a49e50'), C('#9d9e5e')], poly: [[-3, -2.6], [-4.5, -2.6], [-4.5, 2.6], [-3, 2.6]] }] },
+    // bunker buster: a long dark dart with a hard steel point
+    bunker: { parts: [
+      { c: DARK, poly: [[-7, -1], [-9, -3], [-10, -3], [-9.5, -1]] }, { c: DARK, poly: [[-7, 1], [-9, 3], [-10, 3], [-9.5, 1]] },
+      body(10, 1.2, DARK, C('#5b626e')), { c: MET, poly: [[10, 0], [7, -1.2], [6, -1.2], [6, 1.2], [7, 1.2]] },
+      { c: PCB, poly: [[-2, -1.2], [-3, -1.2], [-3, 1.2], [-2, 1.2]] }] },
+    // thermobaric bomb: round, rust orange, short fins
+    thermo: { parts: [
+      { c: DARK, poly: [[-4, -1.5], [-7, -3.5], [-8, -3.5], [-7, -1.5]] }, { c: DARK, poly: [[-4, 1.5], [-7, 3.5], [-8, 3.5], [-7, 1.5]] },
+      { c: RUST, poly: [[6, 0], [5, -2.5], [2, -3.5], [-3, -3.5], [-6, -2], [-6, 2], [-3, 3.5], [2, 3.5], [5, 2.5]], spine: C('#c38a4e') },
+      { c: PCB, poly: [[1, -3.5], [0, -3.5], [0, 3.5], [1, 3.5]] }] },
+    // atom bomb: fat, dark olive, a ring of fins, the player colour on the nose
+    atom: { parts: [
+      { c: DARK, poly: [[-5, -2], [-9, -5], [-10.5, -5], [-9.5, -2]] }, { c: DARK, poly: [[-5, 2], [-9, 5], [-10.5, 5], [-9.5, 2]] },
+      { c: OLIVE, poly: [[9, 0], [7, -3], [3, -4], [-6, -3.5], [-9, -2], [-9, 2], [-6, 3.5], [3, 4], [7, 3]], spine: C('#8f7b73') },
+      { c: PCB, poly: [[9, 0], [7, -3], [6, -3.4], [6, 3.4], [7, 3]] }] },
+    // hydrogen bomb: longer still, two bands
+    hydro: { parts: [
+      { c: DARK, poly: [[-7, -2.5], [-11, -6], [-12.5, -6], [-11.5, -2.5]] }, { c: DARK, poly: [[-7, 2.5], [-11, 6], [-12.5, 6], [-11.5, 2.5]] },
+      { c: MET2, poly: [[12, 0], [9, -3.5], [4, -4.5], [-8, -4], [-11, -2.5], [-11, 2.5], [-8, 4], [4, 4.5], [9, 3.5]], spine: C('#a4acb1') },
+      { c: PCB, poly: [[12, 0], [9, -3.5], [8, -3.8], [8, 3.8], [9, 3.5]] },
+      { c: PCB, poly: [[-1, -4.3], [-2.5, -4.2], [-2.5, 4.2], [-1, 4.3]] }] },
+    // MIRV carrier: a big rocket with a blunt bus on top
+    mirv: { parts: [
+      { c: DARK, poly: [[-8, -2.5], [-12, -6], [-13.5, -6], [-12.5, -2.5]] }, { c: DARK, poly: [[-8, 2.5], [-12, 6], [-13.5, 6], [-12.5, 2.5]] },
+      body(12, 2.6, MET, C('#cbd0d3')),
+      { c: PCB, poly: [[12, 0], [9, -2.6], [6, -2.6], [6, 2.6], [9, 2.6]] },
+      { c: DARK, poly: [[-3, -2.6], [-4.5, -2.6], [-4.5, 2.6], [-3, 2.6]] }] },
+    // a warhead of the MIRV: a small cone
+    warhead: { parts: [{ c: DARK, poly: [[5, 0], [-3, -2.2], [-4, -2.2], [-4, 2.2], [-3, 2.2]], spine: C('#5b626e') }, { c: PCB, poly: [[5, 0], [3, -0.8], [3, 0.8]] }] },
+    // interceptor of the air defence: thin, white, the player colour on the nose
+    samm: { parts: [
+      { c: DARK, poly: [[-4, -0.8], [-6, -2.5], [-7, -2.5], [-6.5, -0.8]] }, { c: DARK, poly: [[-4, 0.8], [-6, 2.5], [-7, 2.5], [-6.5, 0.8]] },
+      body(7, 0.9, MET, C('#cbd0d3')), { c: PCB, poly: [[7, 0], [5, -0.9], [4, -0.9], [4, 0.9], [5, 0.9]] }] }
+  };
+  for (const k in ARMS) F.PLANES['arm_' + k] = { parts: ARMS[k].parts, fin: null, badge: null };
+  const UT = G.UT, NAME = {};
+  if (UT) {   // the pixel test page has no game, only the pictures
+  NAME[UT.CRUISE] = 'cruise'; NAME[UT.SRBM] = 'srbm'; NAME[UT.CLUSTER] = 'cluster'; NAME[UT.BUNKER] = 'bunker'; NAME[UT.THERMO] = 'thermo';
+  NAME[UT.ATOM] = 'atom'; NAME[UT.HYDRO] = 'hydro'; NAME[UT.MIRV] = 'mirv'; NAME[UT.WARHEAD] = 'warhead'; NAME[UT.SAMM] = 'samm';
+  }
+  // the picture of a weapon flying in direction dir (0–7, east, south-east, … clockwise): { pix, shadow }
+  G.PixArms = {
+    ARMS: ARMS,
+    has: function (type) { return NAME[type] !== undefined; },
+    make: function (type, dir) { return F.plane('arm_' + NAME[type], dir); },
+    arm: function (type, dir) { const D = G.PixDraw; return D.pix('arm' + type + '/' + dir, function () { return F.plane('arm_' + NAME[type], dir); }); }
+  };
 })();
 
 (function (G) {
@@ -2483,10 +2598,12 @@ G.PIX_PAL.push("#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad",
   };
 })(globalThis.G = globalThis.G || {});
 
-// The map in the pixel style of «Langes Spiel» (plan «Karte mit Höhenkurven», doku/stil.md,
-// section «Karte»): the ground rises in terraces with a light upper and a dark lower edge (contour
-// lines every 250 m, stronger every 1000 m), the colour follows the height (hills olive, rock grey
-// brown), snow lies on top with a ragged rim, the water gets darker away from the coast.
+// The map in the pixel style (plan «Karte mit Höhenkurven», doku/stil.md, section «Karte»), only
+// for the pixel version: the classic game, «Langes Spiel», «Rohstoffe» and the campaign keep the
+// map of View.color and src/06b_gl.js (CLAUDE.md, «Feste Regeln»). Here: the ground rises in
+// terraces with a light upper and a dark lower edge (contour lines every 250 m, stronger every
+// 1000 m), the colour follows the height (hills olive, rock grey brown), snow lies on top with a
+// ragged rim, forests are canopies of round crowns, the water gets darker away from the coast.
 //
 // Display only: nothing here touches the game. Everything comes from the position (a hash of the
 // art pixel or of the tile), never from chance or time, so the same place looks the same in every

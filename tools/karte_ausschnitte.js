@@ -8,7 +8,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), zlib = require('zlib');
 const root = path.join(__dirname, '..');
 globalThis.G = globalThis.G || {};
-if (!G.PixMap) for (const f of ['00_util.js', '01_map.js', '06f_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
+if (!G.PixMap) for (const f of ['00_util.js', '01_map.js', '06h_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
 
 // the regions: id, name, map, left and top tile, 230 × 140 tiles each (as the sample picture)
 const REGIONS = [

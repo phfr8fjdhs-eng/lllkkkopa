@@ -1,7 +1,9 @@
-// The map in the pixel style of «Langes Spiel» (plan «Karte mit Höhenkurven», doku/stil.md,
-// section «Karte»): the ground rises in terraces with a light upper and a dark lower edge (contour
-// lines every 250 m, stronger every 1000 m), the colour follows the height (hills olive, rock grey
-// brown), snow lies on top with a ragged rim, the water gets darker away from the coast.
+// The map in the pixel style (plan «Karte mit Höhenkurven», doku/stil.md, section «Karte»), only
+// for the pixel version: the classic game, «Langes Spiel», «Rohstoffe» and the campaign keep the
+// map of View.color and src/06b_gl.js (CLAUDE.md, «Feste Regeln»). Here: the ground rises in
+// terraces with a light upper and a dark lower edge (contour lines every 250 m, stronger every
+// 1000 m), the colour follows the height (hills olive, rock grey brown), snow lies on top with a
+// ragged rim, forests are canopies of round crowns, the water gets darker away from the coast.
 //
 // Display only: nothing here touches the game. Everything comes from the position (a hash of the
 // art pixel or of the tile), never from chance or time, so the same place looks the same in every

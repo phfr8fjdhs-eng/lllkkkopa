@@ -17,6 +17,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 - Die Simulation muss auf jedem Gerät dieselben Zahlen liefern (Mehrspieler schickt nur Befehle). Darum `const Math = G.M`, Zufall nur über den RNG mit Startwert (`src/00_util.js`), kein `Math.random` oder `Date.now` in der Simulation. `node test/det.js` und `node test/posture.js` prüfen das.
 - Die Zahlen stammen aus dem OpenFront-Quellcode. Bewusste Abweichungen stehen in `doku/openfront-abgleich.md`; dort nachführen, wenn eine dazukommt.
 - Die Quellenangabe der Kartendaten auf dem Startbildschirm muss bleiben (`doku/erde.md`).
+- Die 3D-Karte (Höhenkurven, Relief, Schnee, Wald als Baumkronen; `src/06h_pixmap.js`, `doku/grafik-vision.md`, Plan «Karte mit Höhenkurven») gehört nur in die Pixel-Version. Das normale Spiel, das Lange Spiel, die Version «Rohstoffe» und der Feldzug (Levels) behalten die heutige Karte (`View.color`, `src/06b_gl.js`). Nicht dort einbauen, auch nicht hinter `game.lang` oder einem Schalter. Die Pixel-Version gibt es noch nicht als eigenen Build; bis dahin lebt die Karte nur auf der Testseite `docs/pixel-test.html`.
 - Die Reihenfolge der Dateien steht in `tools/build.py`; eine neue `src`-Datei dort eintragen (`SIM` für die Simulation, die auch im Worker läuft, `PAGE` für die Seite).
 - Das Spiel läuft im Browser in einem Web Worker, die Seite liest eine Kopie, den Spiegel (`src/05b_sync.js`, `src/08b_host.js`). Die Anzeige verändert das Spiel nie, auch nicht nebenbei (siehe `postDensSeen`). Neue Felder der Simulation gehen von selbst hinüber. Reiner Arbeitsspeicher der Simulation (Heaps, Raster, Listen zum Wiederverwenden) kommt in `SKIP_GAME` und Co. `node test/worker.js` prüft, dass der Spiegel gleich bleibt.
 
@@ -48,15 +49,17 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `05b_sync.js` | 490 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
 | `06a_audio.js` | 190 | Ton und Musik aus dem Browser: `G.Audio` |
 | `06b_gl.js` | 440 | Karte auf der Grafikkarte (WebGL 2): `G.MapGL`, Shader `FS_TILE` (Regeln wie `View.color`), Stücke (`chunks`), Schattierung pro Zelle (`shade`), Rückfall ohne Grafikkarte (`MapGL.wanted`, `?gl=0`, `?gl=1`) |
+| `06c_pixel.js` | 430 | Pixel-Stil fürs Lange Spiel (`doku/stil.md`): Pixelpuffer `Pix`, isometrische Formen (`Iso`), Spielerfarbe (`G.Pixel.canvas`), die 8 Schiffe aus dem Sheet (`SHIPS`); Palette `src/assets/palette.js` (`G.PIX_PAL`). Testseite `docs/pixel-test.html` (`src/pixel-test.html`) |
+| `06d_pixart.js` | 830 | Bilder im Pixel-Stil: Gebäude A bis E und Zustände, Truppenboot: `G.PixArt` (`city`, `factory`, `port`, `defense`, `sam0`, `sam1`, `radar`, `airfield`, `cloak`, `building`, `boat`, `stage`) |
+| `06e_pixfx.js` | 400 | Pixel-Stil, Teil 2: `G.PixFx` (Abwehrschiff `war4`, `mine`, `target`, Züge `car` (Dach und Wand zum Betrachter, 4 Richtungen), `rail`, Flugzeuge `plane` in 8 Richtungen, Effekte `explosion`, `splash`, `sink`, `gold`) |
+| `06f_pixdraw.js` | 200 | Pixel-Stil auf der Karte, nur im Langen Spiel (`PIXEL` in `06_view.js`): `G.PixDraw` (Bilder einmal bauen, 3 Grössen, Canvas pro Spielerfarbe, `blit`, `kindOf`, `building`, `ship`, `iconImg` für Bauleiste und Menü) |
+| `06g_pixarms.js` | 80 | Pixel-Stil, Teil 4: Waffen im Flug (`G.PixArms`, `arm(type, dir)`), gezeichnet mit `G.PixFx.plane`; das Silo steht in `06d_pixart.js` (`silo`) |
+| `06h_pixmap.js` | 680 | Pixel-Stil, Karte (Plan «Karte mit Höhenkurven», `doku/stil.md`, Abschnitt «Karte»): Zahlen `G.PIXMAP`, `G.PixMap` (`Source`: weiche Höhe `elev`, `massOf`, lange Flüsse `long`, Schichten pro Block `block`/`layer` (Bedeckung, Wald, Flüsse); `render`: ein Bild in Kunstpixeln mit Relief, Kurven, Schnee, Kronen, Wasser, Flüssen, Vorlage für den Shader; `fromCut`). Ausschnitte der echten Karten für die Testseite: `tools/karte_ausschnitte.js` → `src/assets/karte-ausschnitte.json`. Nur für die Pixel-Version, nie ins normale Spiel (siehe «Feste Regeln») |
 | `06_view.js` | 2480 | Zeichnen: `View.color` (Farbe eines Felds), `flush`, `shadeScan`, `View.pose`, `drawReach`, `drawRaids`, `drawFronts`, `drawNet`, `railGeo`, `worldColors`, `placeName`, `G.ICON` |
 | `07_ui.js` | 1560 | Bedienung: Tasten, Menüs, Touch, `#hotbar`, `view.ghost`, `showPeek` |
 | `08_net.js` | 310 | Mehrspieler über MQTT: `G.RELAYS` |
 | `08b_host.js` | 110 | Wo das Spiel läuft: `G.Host` (Worker oder mit `?worker=0` auf der Seite), `exec`, `order`, `step`, `ready` |
 | `07b_level.js` | 210 | Feldzug auf dem Bildschirm: `G.Feldzug` (Levelseite, Quest-Leiste `#lvBar`, Tipps `#lvTip`, Endfenster); nutzt `G.ui` aus `07_ui.js` |
-| `06c_pixel.js` | 430 | Pixel-Stil fürs Lange Spiel (`doku/stil.md`): Pixelpuffer `Pix`, isometrische Formen (`Iso`), Spielerfarbe (`G.Pixel.canvas`), die 8 Schiffe aus dem Sheet (`SHIPS`); Palette `src/assets/palette.js` (`G.PIX_PAL`). Vorerst nur auf der Testseite `docs/pixel-test.html` (`src/pixel-test.html`) |
-| `06d_pixart.js` | 830 | Bilder im Pixel-Stil: Gebäude A bis E und Zustände, Truppenboot: `G.PixArt` (`city`, `factory`, `port`, `defense`, `sam0`, `sam1`, `radar`, `airfield`, `cloak`, `building`, `boat`, `stage`) |
-| `06e_pixfx.js` | 400 | Pixel-Stil, Teil 2: `G.PixFx` (Abwehrschiff `war4`, `mine`, `target`, Züge `car` (Dach und Wand zum Betrachter, 4 Richtungen), `rail`, Flugzeuge `plane` in 8 Richtungen, Effekte `explosion`, `splash`, `sink`, `gold`) |
-| `06f_pixmap.js` | 680 | Pixel-Stil, Karte (Plan «Karte mit Höhenkurven», `doku/stil.md`, Abschnitt «Karte»): Zahlen `G.PIXMAP`, `G.PixMap` (`Source`: weiche Höhe `elev`, `massOf`, lange Flüsse `long`, Schichten pro Block `block`/`layer` (Bedeckung, Wald, Flüsse); `render`: ein Bild in Kunstpixeln mit Relief, Kurven, Schnee, Kronen, Wasser, Flüssen, Vorlage für den Shader; `fromCut`). Ausschnitte der echten Karten für die Testseite: `tools/karte_ausschnitte.js` → `src/assets/karte-ausschnitte.json`. Noch nicht im Spiel |
 | `07c_neu.js` | 110 | «Änderungen» auf dem Bildschirm: `G.Neuheiten` (Liste, Leiste `#nwBar`, Bildausschnitt `frame`) |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -81,6 +84,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, No
 | Wohin das Spiel geht, Reihenfolge der nächsten Schritte | `vision.md` |
 | Leistung: Messungen, Engpässe, Plan | `leistung.md` |
 | Pixel-Stil des Langen Spiels: Regeln, Spielerfarbe, Aufbau | `stil.md` |
+| Grafik-Vision (2D mit 3D-Look von oben) und Vorgabe für Einheitenbilder von aussen | `grafik-vision.md` |
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
 

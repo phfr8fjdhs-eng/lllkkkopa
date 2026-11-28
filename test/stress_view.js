@@ -3,6 +3,8 @@
 //   node test/stress_view.js [N,N,...]        (first `python3 tools/build.py`)
 // GL=1: the map and the ship hulls on the graphics card (here WebGL in software); with SHIPS2D=1
 // as well, the hulls in Canvas 2D on top of the WebGL map (to compare the two ways of drawing ships).
+// MODE=lang: the same in «Langes Spiel» (there the pixel style draws, doku/stil.md). OWN=1: all
+// the added ships are your own, so the fog of «Langes Spiel» hides none of them.
 // Headless Chrome draws without the graphics card, so the numbers are for comparing, not the
 // speed on a phone.
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
@@ -14,6 +16,7 @@ const sizes = (process.argv[2] || '0,100,1000,5000,10000').split(',').map(Number
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await page.goto('file://' + (process.env.HTML || path.join(__dirname, '..', 'build', 'index.html')) + '?karte=welt&worker=0' + (process.env.GL ? '&gl=1' : ''));
   await page.waitForTimeout(800);
+  if (process.env.MODE) await page.evaluate((m) => { const b = document.querySelector('#fMode [data-id="' + m + '"]'); if (b) b.click(); }, process.env.MODE);
   await page.click('#fStart');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 20000 });
   await page.evaluate(() => {
@@ -25,7 +28,7 @@ const sizes = (process.argv[2] || '0,100,1000,5000,10000').split(',').map(Number
   await page.evaluate(() => { const g = G.debug.game; for (let i = 0; i < 1500; i++) g.tick(); G.debug.view.flush(); G.debug.view.placeNames(); G.debug.ui && 0; });
   await page.evaluate((off) => { G.ui.setPaused(true); G.debug.view.sglOff = off; }, !!process.env.SHIPS2D);
   for (const N of sizes) {
-    const r = await page.evaluate((N) => {
+    const r = await page.evaluate(([N, own]) => {
       const g = G.debug.game, v = G.debug.view, UT = G.UT, map = g.map;
       // take away what an earlier round added
       for (const u of g.units) if (u.stress) g.removeUnit(u);
@@ -36,7 +39,7 @@ const sizes = (process.argv[2] || '0,100,1000,5000,10000').split(',').map(Number
       for (let t = 0; t < map.N; t += 7) if (!map.land[t]) sea.push(t);
       const rng = new G.RNG(99), ports = g.getPorts();
       for (let k = 0; k < N; k++) {
-        const p = alive[rng.int(0, alive.length)];
+        const p0 = alive[rng.int(0, alive.length)], p = own ? g.human : p0;
         let u;
         if (k % 3 === 0 || !routes.length) {
           const t = sea[rng.int(0, sea.length)];
@@ -64,7 +67,7 @@ const sizes = (process.argv[2] || '0,100,1000,5000,10000').split(',').map(Number
       for (let t = 0; t < g.N; t += 1) g.markDirty(t);
       const t1 = performance.now(); v.flush(); const flush = performance.now() - t1;
       return { N: N, units: g.units.filter((u) => u.active).length, far: far, mid: mid, near: near, flush: flush, sync: r0, how: v.glm ? (v.sgl && !v.sglOff ? 'Karte und Schiffe WebGL' : 'Karte WebGL, Schiffe 2D') : '2D' };
-    }, N);
+    }, [N, !!process.env.OWN]);
     console.log(`+${String(r.N).padStart(5)} Schiffe  Einheiten ${String(r.units).padStart(5)}  Bild: ganze Karte ${r.far.toFixed(1)} ms  mittel ${r.mid.toFixed(1)} ms  nah ${r.near.toFixed(1)} ms  ganze Karte neu malen ${r.flush.toFixed(0)} ms` + (r.sync ? `  ein Bild mit Warten auf die Grafikkarte (nah) ${r.sync.toFixed(1)} ms` : '') + `  (${r.how})`);
   }
   await browser.close();
