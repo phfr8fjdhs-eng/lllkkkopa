@@ -73,6 +73,18 @@
   <h2>9. Massstab: Gebäude neben den Schiffen, alles 1 Kunstpixel = gleiche Grösse</h2>
   <div class="wide"><canvas id="scale"></canvas></div>
 </section>
+<section id="s-map">
+  <h2>10. Karte: Höhenkurven, Terrassen, Höhenfarbe, Schnee (Runde 1). Wald noch als ruhige Fläche, Wasser einfach, Flüsse fehlen: das kommt in Runde 2.</h2>
+  <p style="color:var(--mut);margin:0 0 8px">Erde, Felder x 2640–2870, y 590–730. Links das Musterbild aus dem Plan, rechts das echte Ergebnis von <code>G.PixMap.render</code> (src/06f_pixmap.js) am gleichen Ausschnitt, 5 Kunstpixel pro Feld.</p>
+  <div class="row" id="map-ov">
+    <div class="cell"><img src="assets/muster-uebersicht.png" width="1150" height="700" alt="Musterbild Übersicht" style="display:block;margin-bottom:4px">Musterbild Übersicht</div>
+  </div>
+  <div class="row" id="map-close" style="margin-top:10px">
+    <div class="cell"><img src="assets/muster-alpen.png" width="900" height="600" alt="Musterbild Alpen nah" style="display:block;margin-bottom:4px">Musterbild Alpen nah (2 Bildpixel pro Kunstpixel)</div>
+  </div>
+  <h2>Zoomstufen: weit (1 Kunstpixel pro Feld: nur Zählkurven, kein Relief), mittel (3: Relief, Kurven alle 250 m), nah (5: dazu Steine, Schneeflecken unter der Schneegrenze). Je 2 Bildpixel pro Kunstpixel.</h2>
+  <div id="map-zoom"></div>
+</section>
 <script>
 const G = globalThis.G = {};
 /*__JS__*/
@@ -264,6 +276,50 @@ const G = globalThis.G = {};
     requestAnimationFrame(frame);
     document.body.dataset.ready = '1';
   });
+})();
+</script>
+<script>
+// 10. the map picture: cuts of the real maps (src/assets/karte-ausschnitte.json, tools/karte_ausschnitte.js)
+(function () {
+  const PM = G.PixMap, $ = (id) => document.getElementById(id);
+  async function inflate(b64) {
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const st = new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return new Uint8Array(await new Response(st).arrayBuffer());
+  }
+  // art pixels (ax, ay, w, h) at K per tile, drawn z screen pixels per art pixel
+  function picture(src, ax, ay, w, h, K, z, label) {
+    const d = document.createElement('div'); d.className = 'cell';
+    const c = document.createElement('canvas'); c.width = w * z; c.height = h * z;
+    const t0 = performance.now(), px = PM.render(src, ax, ay, w, h, K), ms = performance.now() - t0;
+    const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+    tmp.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0);
+    const cx = c.getContext('2d'); cx.imageSmoothingEnabled = false; cx.drawImage(tmp, 0, 0, w * z, h * z);
+    c.style.marginBottom = '4px';
+    d.appendChild(c); d.appendChild(document.createTextNode(label + ' · ' + Math.round(ms) + ' ms'));
+    return d;
+  }
+  async function draw() {
+    const maps = {};
+    for (const cut of G.PIX_CUTS) maps[cut.id] = { cut: cut, src: new PM.Source(PM.fromCut(cut, await inflate(cut.data))) };
+    const al = maps.alpen, [sx, sy, sw, sh] = al.cut.show;
+    $('map-ov').appendChild(picture(al.src, sx * 5, sy * 5, sw * 5, sh * 5, 5, 1, 'Ergebnis'));
+    // the sample «Alpen nah»: tiles 85..175, 55..115 of the region, 5 art pixels per tile, 2 screen pixels per art pixel
+    $('map-close').appendChild(picture(al.src, (sx + 85) * 5, (sy + 55) * 5, 450, 300, 5, 2, 'Ergebnis'));
+    const zoom = $('map-zoom');
+    for (const id in maps) {
+      const m = maps[id], [x, y, w, h] = m.cut.show;
+      const h2 = document.createElement('h2'); h2.textContent = m.cut.name; zoom.appendChild(h2);
+      const row = document.createElement('div'); row.className = 'row'; zoom.appendChild(row);
+      for (const [K, name] of [[1, 'weit'], [3, 'mittel'], [5, 'nah']]) {
+        // the same picture size at each step, centred on the region: zooming in shows less of it
+        const aw = 230, ah = 140, cx = Math.round((x + w / 2) * K - aw / 2), cy = Math.round((y + h / 2) * K - ah / 2);
+        row.appendChild(picture(m.src, cx, cy, aw, ah, K, 2, name + ' (K = ' + K + ')'));
+      }
+    }
+    document.body.dataset.map = '1';
+  }
+  setTimeout(draw, 50);
 })();
 </script>
 </body>

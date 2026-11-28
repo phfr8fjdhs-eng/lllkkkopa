@@ -56,6 +56,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `06c_pixel.js` | 430 | Pixel-Stil fürs Lange Spiel (`doku/stil.md`): Pixelpuffer `Pix`, isometrische Formen (`Iso`), Spielerfarbe (`G.Pixel.canvas`), die 8 Schiffe aus dem Sheet (`SHIPS`); Palette `src/assets/palette.js` (`G.PIX_PAL`). Vorerst nur auf der Testseite `docs/pixel-test.html` (`src/pixel-test.html`) |
 | `06d_pixart.js` | 830 | Bilder im Pixel-Stil: Gebäude A bis E und Zustände, Truppenboot: `G.PixArt` (`city`, `factory`, `port`, `defense`, `sam0`, `sam1`, `radar`, `airfield`, `cloak`, `building`, `boat`, `stage`) |
 | `06e_pixfx.js` | 400 | Pixel-Stil, Teil 2: `G.PixFx` (Abwehrschiff `war4`, `mine`, `target`, Züge `car` (Dach und Wand zum Betrachter, 4 Richtungen), `rail`, Flugzeuge `plane` in 8 Richtungen, Effekte `explosion`, `splash`, `sink`, `gold`) |
+| `06f_pixmap.js` | 340 | Pixel-Stil, Karte (Plan «Karte mit Höhenkurven», `doku/stil.md`, Abschnitt «Karte»): Zahlen `G.PIXMAP`, `G.PixMap` (`Source`: weiche Höhe `elev`, `massOf`, geglättete Bedeckung `coverAt`; `render`: ein Bild in Kunstpixeln, Vorlage für den Shader; `fromCut`). Ausschnitte der echten Karten für die Testseite: `tools/karte_ausschnitte.js` → `src/assets/karte-ausschnitte.json`. Noch nicht im Spiel |
 | `07c_neu.js` | 110 | «Änderungen» auf dem Bildschirm: `G.Neuheiten` (Liste, Leiste `#nwBar`, Bildausschnitt `frame`) |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -94,6 +95,6 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, No
 - «Änderungen» (jede Szene baut sich, bleibt gleich, zeigt ihre Änderung): `node test/neu.js`
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`
-- Pixel-Stil (Palette, Grössen, gleich beim zweiten Mal): `node test/pixel.js`; Testseite `docs/pixel-test.html` (nach dem Build)
+- Pixel-Stil (Palette, Grössen, gleich beim zweiten Mal): `node test/pixel.js`; Karte (Ausschnitt gleich wie ganze Karte, gleich beim zweiten Mal): `node test/pixmap.js`; Testseite `docs/pixel-test.html` (nach dem Build)
 - Leistung: `node test/phasen.js` (wohin ein Tick geht: Eroberung, Dichte, Bots, mit Spitzen), `node test/stress.js` (Simulation mit 100 bis 10 000 Schiffen), `node test/stress_view.js` (Bild, nach dem Build), `node --max-old-space-size=6144 test/skala.js` (womit was wächst: Felder, Grenze, Spieler, Einheiten, Speicher pro Feld, Nachricht Worker an Seite)
 - Worker und Spiegel: `node test/worker.js [karte] [sekunden]`, Karte auf der Grafikkarte: `node test/gl.js` (beide nach dem Build). Browser-Tests, die direkt ins Spiel greifen, öffnen die Seite mit `?worker=0`.

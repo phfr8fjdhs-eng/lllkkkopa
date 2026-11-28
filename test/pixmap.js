@@ -1,0 +1,41 @@
+// The map picture of «Langes Spiel» (src/06f_pixmap.js, plan «Karte mit Höhenkurven»): every cut
+// of the test page (src/assets/karte-ausschnitte.json) gives the same picture as the whole map at
+// that place; the picture comes out the same twice; the Alps carry snow, rock and contour lines.
+// Node only, no packages:  node test/pixmap.js
+const fs = require('fs'), vm = require('vm'), path = require('path'), zlib = require('zlib');
+const root = path.join(__dirname, '..');
+globalThis.G = {};
+for (const f of ['00_util.js', '01_map.js', '06f_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
+const tool = require(path.join(root, 'tools', 'karte_ausschnitte.js'));
+const cuts = JSON.parse(fs.readFileSync(path.join(root, 'src', 'assets', 'karte-ausschnitte.json'), 'utf8'));
+const PM = G.PixMap;
+let fail = 0;
+const bad = (msg) => { fail++; console.log('FEHLER ' + msg); };
+const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const pack = (c) => (0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+const snowSet = new Set(G.PIXMAP.snow.map((h) => pack(hex(h))));
+for (const cut of cuts) {
+  const m = PM.fromCut(cut, new Uint8Array(zlib.inflateSync(Buffer.from(cut.data, 'base64'))));
+  const src = new PM.Source(m), full = new PM.Source(tool.load(cut.map));
+  const [sx, sy, sw, sh] = cut.show;
+  for (const K of [1, 3, 5]) {
+    const w = sw * K, h = sh * K, t0 = Date.now();
+    const a = PM.render(src, sx * K, sy * K, w, h, K), ms = Date.now() - t0;
+    const b = PM.render(src, sx * K, sy * K, w, h, K);
+    const c = PM.render(full, (cut.ox + sx) * K, (cut.oy + sy) * K, w, h, K);
+    let diff = 0, same = 0, snow = 0, opaque = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) same++;
+      if (a[i] !== c[i]) diff++;
+      if (snowSet.has(a[i] >>> 0)) snow++;
+      if ((a[i] >>> 24) === 255) opaque++;
+    }
+    console.log((diff || same ? 'FEHLER ' : 'ok     ') + (cut.id + ' K=' + K).padEnd(16) + (w + ' × ' + h).padEnd(12) + ms + ' ms, Schnee ' + (100 * snow / a.length).toFixed(1) + ' %');
+    if (same) bad(cut.id + ': nicht gleich beim zweiten Mal (' + same + ' Pixel)');
+    if (diff) bad(cut.id + ': Ausschnitt anders als die ganze Karte (' + diff + ' Pixel)');
+    if (opaque !== a.length) bad(cut.id + ': durchsichtige Pixel');
+    if (cut.id === 'alpen' && K === 5 && (snow < a.length * 0.004 || snow > a.length * 0.05)) bad('Alpen: Schnee ' + snow + ' Pixel, erwartet 0.4 bis 5 %');
+  }
+}
+console.log(fail ? fail + ' Fehler' : 'alles in Ordnung');
+process.exit(fail ? 1 : 0);

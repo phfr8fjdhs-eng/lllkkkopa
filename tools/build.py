@@ -5,7 +5,8 @@ build/index.html      the classic game
 build/rohstoffe.html  the game version «Rohstoffe»: the same game, plus src/03c_res.js and the
                       countries of the Earth (build/laender.json, made by tools/build_countries.py)
 build/pixel-test.html the test page of the pixel style (src/pixel-test.html, plan «Pixel-Stil»,
-                      doku/stil.md); copied to docs/pixel-test.html, next to docs/assets/
+                      doku/stil.md, and the map, plan «Karte mit Höhenkurven»); copied to
+                      docs/pixel-test.html, next to docs/assets/
 """
 import base64, json, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -18,8 +19,12 @@ FILES = SIM + PAGE
 # The pixel style of «Langes Spiel» (doku/stil.md): palette, shapes, pictures. The ship sheet goes
 # in as a data URL.
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js"]
+# The map picture (plan «Karte mit Höhenkurven», src/06f_pixmap.js) reads the climate of
+# 01_map.js; the test page shows it on cuts of the real maps (tools/karte_ausschnitte.js).
+PIXMAP = ["00_util.js", "01_map.js", "06f_pixmap.js"]
 def pixel_js():
-    js = "\n".join((root / "src" / f).read_text() for f in PIXEL)
+    js = "\n".join((root / "src" / f).read_text() for f in PIXEL + PIXMAP)
+    js += "\nG.PIX_CUTS = " + (root / "src" / "assets" / "karte-ausschnitte.json").read_text() + ";\n"
     sheet = "data:image/png;base64," + base64.b64encode((root / "src" / "assets" / "schiffe-sheet.png").read_bytes()).decode()
     assert '"/*__PIX_SHEET__*/"' in js
     return js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet))
