@@ -19,6 +19,7 @@ for (const L of [1, 10]) {
   const ra = a.samRange({ level: L }), rb = b.samRange({ level: L });
   check('Flugabwehr Stufe ' + L, Math.abs(rb - ra * W) <= 1, ra + ' -> ' + rb + ' Felder');
 }
+check('Bündnis dauert 8 Minuten (klassisch 5)', b.allyTicks() === 4800 && a.allyTicks() === 3000 && G.LANG.allyRadar < G.LANG.allyTicks && G.LANG.allySight < G.LANG.allyRadar);
 check('Kriegsschiff Patrouille', Math.abs(b.R.warPatrol - a.R.warPatrol * W) <= 1, a.R.warPatrol + ' -> ' + b.R.warPatrol);
 check('Bodenkampf im Tempo gleich', a.attackPace === b.attackPace);
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
@@ -35,6 +36,8 @@ check('Raketenabwehr: Schüsse 1, 2, 3, 3', shots.join(',') === '1,2,3,3', shots
 check('kleine Flugabwehr: 2 Schüsse pro Stufe', b.samShotsOf({ cls: 0, level: 3 }) === 6);
 const wise = { tech: { abm3: 1, abm4: 1, abm5: 1 } };
 check('Raketenabwehr nur gegen Atomwaffen (mit Forschung)', b.samCan({ cls: 1, owner: wise }, G.UT.ATOM) && b.samCan({ cls: 1, owner: wise }, G.UT.WARHEAD) && !b.samCan({ cls: 1, owner: wise }, G.UT.CRUISE) && !b.samCan({ cls: 1, owner: {} }, G.UT.ATOM));
+check('Flugzeuge: kleine nie, Raketenabwehr ab Stufe 3', !b.samCan({ cls: 0, level: 10 }, G.UT.BOMBER) && !b.samCan({ cls: 1, level: 2 }, G.UT.BOMBER) && b.samCan({ cls: 1, level: 3 }, G.UT.BOMBER) && b.samCan({ cls: 1, level: 3 }, G.UT.RECON) && b.samCan({ cls: 0 }, G.UT.SRBM));
+check('Tarnbomber: Raketenabwehr ab Stufe 5 mit Forschung', !b.samCan({ cls: 0, level: 9, owner: { tech: { abw5: 1 } } }, G.UT.STEALTH) && !b.samCan({ cls: 1, level: 4, owner: { tech: { abw5: 1 } } }, G.UT.STEALTH) && b.samCan({ cls: 1, level: 5, owner: { tech: { abw5: 1 } } }, G.UT.STEALTH) && !b.samCan({ cls: 1, level: 5, owner: { tech: {} } }, G.UT.STEALTH));
 check('kleine nur gegen Marschflugkörper', b.samCan({ cls: 0 }, G.UT.CRUISE) && !b.samCan({ cls: 0 }, G.UT.ATOM));
 // Paket 2: nuclear weapons late and dear, reach from the silo
 const pb = b.players[1];
@@ -55,6 +58,11 @@ check('kleine Flugabwehr gegen die neuen Waffen', b.samCan({ cls: 0 }, G.UT.SRBM
   check('Zerstörer mit Sonar findet es', b.subSeen(sub, me));
   sub.shown = b.ticks + 10;
   check('wer feuert, zeigt sich', b.subSeen(sub, { id: 79, tech: {}, units: [] }));
+  check('Flugzeugträger doppelt so stark', b.shipFull({ cls: 3, owner: me }) === G.SHIP_CLASS[3].hp * G.LANG.shipHp * 2);
+  { const rich = b.players[1], g0 = rich.gold; rich.gold = 1e12;
+    const pr = (cls) => b.buildCheck(rich, G.UT.WARSHIP, 0, cls).cost, base = a.buildCheck(a.players[1], G.UT.WARSHIP, 0, 0).cost;
+    check('Schiffe teurer: U-Boot und Träger doppelt, Zerstörer 1.3', pr(2) === Math.round(Math.round(base * 2) * 2) && pr(3) === Math.round(Math.round(base * 5) * 2) && pr(0) === Math.round(base * 1.3), G.fmt(pr(0)) + ' / ' + G.fmt(pr(2)) + ' / ' + G.fmt(pr(3)));
+    rich.gold = g0; }
   check('Kriegsschiffe schwerer', b.shipFull({ cls: 1, owner: me }) === G.SHIP_CLASS[1].hp * G.LANG.shipHp);
   check('U-Boot feuert erst mit Forschung', !b.subCan({ tech: {} }, UT.CRUISE) && b.subCan({ tech: { ub3: 1 } }, UT.CRUISE) && !b.subCan({ tech: { ub3: 1 } }, UT.ATOM) && b.subCan({ tech: { ub3: 1, hydro: 1 } }, UT.HYDRO));
   check('Seemine nur mit Hafen in der Nähe', b.mineWhy(pb, 0, {}) !== '', b.mineWhy(pb, 0, {}));
@@ -68,5 +76,32 @@ check('kleine Flugabwehr gegen die neuen Waffen', b.samCan({ cls: 0 }, G.UT.SRBM
 }
 // on the Earth (a side scale S of 1): a ship over the Atlantic (about 80 tiles a minute today)
 console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A).toFixed(1) + ' (heute 1 und 6)');
+// war (27.11.2026): who attacks is at war, both ways; only then do ships and mines go for each other
+{
+  const g = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }, { name: 'B' }]);
+  let n = 0; for (let t = 0; t < map.N && n < 2; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); t += 20000; }
+  while (g.phase !== 'play' || g.ticks < g.immuneUntil) g.tick();
+  const A = g.players[1], B = g.players[2], bot = { type: G.PT.BOT, id: 99, allies: new Map() };
+  check('Krieg: anfangs keiner', !g.atWar(A, B) && !g.hostile(A, B) && g.hostile(A, bot));
+  check('Krieg: klassisch greift jeder an', a.hostile(a.players[1], { type: G.PT.HUMAN, id: 5, allies: new Map() }));
+  g.declareWar(A, B);
+  check('Krieg: beide Seiten', g.atWar(A, B) && g.atWar(B, A) && g.hostile(B, A));
+  g.exec(B.id, { k: 'peace', p: A.id });
+  check('Krieg: Angebot steht', g.atWar(A, B) && B.peace[A.id] > g.ticks && g.events.some((e) => e.k === 'peaceReq' && e.from === B.id) === (g.human === A));
+  g.exec(A.id, { k: 'peace', p: B.id });
+  check('Frieden: angenommen', !g.atWar(A, B) && !g.hostile(A, B));
+  g.declareWar(B, A); g.makeAlliance(A, B);
+  check('Verbündete nie im Krieg', !g.atWar(A, B) && !g.hostile(A, B));
+  A.allies.delete(B.id); B.allies.delete(A.id);
+  B.type = G.PT.NATION; g.declareWar(A, B);
+  g.exec(A.id, { k: 'peace', p: B.id });
+  check('Nation: erst nach einer Weile', g.atWar(A, B));
+  g.ticks += G.LANG.peaceWait;
+  g.exec(A.id, { k: 'peace', p: B.id });
+  check('Nation: dann Frieden und Ruhe', !g.atWar(A, B) && g.truce(B, A));
+  B.type = G.PT.HUMAN; g.ticks -= G.LANG.peaceWait;
+  g.exec(A.id, { k: 'spy', p: B.id });
+  check('Spion ist kein Krieg', !g.atWar(A, B));
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

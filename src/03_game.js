@@ -53,6 +53,7 @@
     'Streubombe', 'Bunker\u00ADbrecher', 'Thermobare Bombe', 'Kurzstrecken\u00ADrakete', 'Bomber', 'Tarnbomber', 'Aufklärungs\u00ADflugzeug', 'Abfangjäger'];
   G.UNAME[7.5] = 'Schlachtschiff';
   G.UNAME[7.2] = 'U-Boot'; G.UNAME[7.7] = 'Flugzeug\u00ADträger'; G.UNAME[7.9] = 'Seemine'; G.UNAME[7.3] = 'Abwehrschiff'; G.UNAME[7.4] = 'Radarschiff'; G.UNAME[27] = 'Seemine';   // «Langes Spiel», Paket 6 (src/07_ui.js)   // the interface's own number for warship class 1 (src/07_ui.js, BS)
+  G.UNAME[23.5] = 'Sprengbomber';   // «Langes Spiel»: the bomber with explosive bombs (bomber, cls 1, src/07_ui.js)
   G.UNAME[4.5] = 'Raketenabwehr';    // «Langes Spiel»: air defence class 1 (src/07_ui.js, ABM)
   G.UNAME[3.5] = 'Flugplatz';        // «Langes Spiel»: silo class 1 (src/07_ui.js, FIELD)
   G.UNAME[4.7] = 'Radar';            // «Langes Spiel»: air defence class 2 (src/07_ui.js, RADAR)
@@ -83,6 +84,8 @@
   //           warheads, 1 + floor(level / 4) shots, reload abmReload x 8 / (level + 7), price x
   //           abmCost. A second launcher of the same class within reach reloads 1 / abmStack
   //           times as long, a third 1 / abmStack^2 (src/04c_lang.js)
+  //           abmPlane, abmStealth: from which level the missile defence takes planes, stealth bombers
+  //           bombShare: share of their levels buildings lose to a bomber with explosive bombs
   //   cityHit  share of its levels a city loses to a bomb in the inner ring (by UT: atom bomb,
   //           hydrogen bomb, warhead), half that in the outer ring, at least one level; its people
   //           (its share of the troop limit, as full as the realm) die. Evacuated (an order given
@@ -103,8 +106,11 @@
   //   radar*  radar (air defence class 2, key X): price radarCost, sees everything within
   //           (radarR[0] + radarR[1] x √level) x S tiles
   //   spy*    a spy costs spyCost and shows a realm's troops, density and buildings for spyTicks
-  //   ally*   an alliance shows the partner's sight after allySight ticks, his radar and leave to
-  //           build bases in his land after allyRadar ticks
+  //   ally*   an alliance lasts allyTicks (classic: ALLIANCE_TICKS), shows the partner's sight
+  //           after allySight ticks, his radar and leave to build bases in his land after allyRadar
+  //   peace*  war (src/04c_lang.js, declareWar): a peace offer stands peaceAsk ticks; a nation takes
+  //           it once peaceWait ticks have passed since the last blow, and then leaves the other
+  //           alone for truce ticks
   //   rent, baseLeave  a base pays its host `rent` gold per tick; when the alliance ends it goes
   //           to the host after baseLeave ticks
   //   tier*, uni*  research: tiers open at tierFrom ticks of play and a step of a tier costs
@@ -117,7 +123,8 @@
   //           the airfield needs the flight there and back plus planeRest ticks. The stealth
   //           bomber: a launcher sees it only inside stealthSeen of its reach, must hold it there
   //           stealthLock ticks, and it takes stealthHp hits. A recon flight shows reconR tiles
-  //           around its target for reconTicks; a fighter rests fighterRest ticks after a hunt
+  //           around its target for reconTicks; a fighter rests fighterRest ticks after a hunt;
+  //           an own plane in the air lifts the fog planeSee x S tiles around it (only for the eye)
   //   post*   defence posts: radius x postR, losses x (postLoss[0] + postLoss[1] x level), time
   //           x (1 + postTime x level), and a tile they cover counts as at least postDens dense
   G.LANG = {
@@ -126,7 +133,7 @@
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     digTicks: 1200, digLoss: 2, digTime: 0.75, digDrop: 0.004,
     postR: 1.5, postLoss: [5, 3], postTime: 3, postDens: 2,
-    samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5,
+    samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5, abmPlane: 3, abmStealth: 5, bombShare: 0.25,
     cityHit: { 13: 0.5, 14: 1, 16: 0.25, 21: 0.35 }, evacDie: 0.33, evacStop: 600, evacBack: 1800, evacHold: 900, shelterCost: 250000, shelter: 0.5,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
     nukeCost: { 13: 8, 14: 8, 15: 4 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
@@ -136,14 +143,18 @@
     share: 0.25, cruiseHeat: 0.25, cruiseCool: 300, srbmSpeed: 4, srbmSeen: 0.25,
     // Paket 3: fog, reconnaissance, alliances, bases
     fogSee: 3, radarCost: 1000000, radarR: [140, 40], spyCost: 500000, spyTicks: 3000,
-    allySight: 3000, allyRadar: 9000, rent: 100, baseLeave: 300,
+    allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
+    peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [120, 240, 420, 600, 900],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUpkeep: 50, uniRp: 0.08, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 250, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
-    planeRest: 200, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
+    planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
     // Paket 6: the navy (doku/langes-spiel.md)
+    // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
+    // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
+    carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
     shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.5, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80
@@ -606,9 +617,14 @@
       this.say(r.to.name + ' lehnt deine Allianz ab', 'warn');
     }
   };
+  // How long an alliance lasts (and a renewal adds): «Langes Spiel» longer, so its sight and bases
+  // come within one term.
+  Game.prototype.allyTicks = function () { return this.lang ? G.LANG.allyTicks : ALLIANCE_TICKS; };
   Game.prototype.makeAlliance = function (a, b) {
     if (a.allies.has(b.id)) return;
-    const al = { a: a, b: b, end: this.ticks + ALLIANCE_TICKS, prompted: false, since: this.ticks };   // since: «Langes Spiel», alliances grow more valuable with time
+    if (a.war) delete a.war[b.id];   // «Langes Spiel»: allies are never at war
+    if (b.war) delete b.war[a.id];
+    const al = { a: a, b: b, end: this.ticks + this.allyTicks(), prompted: false, since: this.ticks };   // since: «Langes Spiel», alliances grow more valuable with time
     a.allies.set(b.id, al); b.allies.set(a.id, al);
     for (const at of a.out.slice()) if (at.tid === b.id) this.endAttack(at, true);
     for (const at of b.out.slice()) if (at.tid === a.id) this.endAttack(at, true);
@@ -635,7 +651,7 @@
     const al = a.allies.get(b.id);
     if (!al) return false;
     const ok = b.type === PT.HUMAN || (b.ai && b.ai.decide(a, true));
-    if (ok) { al.end = this.ticks + ALLIANCE_TICKS; al.prompted = false; }
+    if (ok) { al.end = this.ticks + this.allyTicks(); al.prompted = false; }   // al.since stays
     if (a === this.human) this.say(ok ? 'Allianz mit ' + b.name + ' verlängert' : b.name + ' will die Allianz nicht verlängern', ok ? 'good' : 'warn');
     return ok;
   };
@@ -1144,6 +1160,7 @@
       if (troops < 1) return null;
     }
     if (t) this.relate(t, a, -80);
+    if (t && this.lang) this.declareWar(a, t);   // src/04c_lang.js
     let at = join;
     if (!at && !route && spot < 0) for (const o of a.out) if (o.active && o.tid === tid && o.goal < 0 && o.spot < 0) { at = o; break; }
     if (!at) {
@@ -1817,13 +1834,14 @@
       case 'build': {
         if (!tileOk || !(c.u <= UT.WARSHIP || c.u === UT.ATOM || c.u === UT.HYDRO || c.u === UT.MIRV || c.u === UT.CRUISE || c.u === UT.LASER || (this.lang && (G.LANG_WEAPON(c.u) || c.u === UT.MINE || (G.isPlane(c.u) && c.u !== UT.FIGHTER)))) || !(c.u >= 0)) return 'Nicht möglich';
         if (this.lv && !this.levelAllows(c.u)) return 'In diesem Level noch gesperrt';
-        const cls = (c.u === UT.WARSHIP && (c.cls === 1 || (this.lang && c.cls >= 2 && c.cls <= 5))) || (c.u === UT.SAM && this.lang && (c.cls === 1 || c.cls === 2)) || (c.u === UT.SILO && this.lang && c.cls === 1) ? c.cls : 0;    // a battleship; a missile defence, a radar
+        const cls = (c.u === UT.WARSHIP && (c.cls === 1 || (this.lang && c.cls >= 2 && c.cls <= 5))) || (c.u === UT.SAM && this.lang && (c.cls === 1 || c.cls === 2)) || (c.u === UT.SILO && this.lang && c.cls === 1) || (c.u === UT.BOMBER && this.lang && c.cls === 1) ? c.cls : 0;    // a battleship; a missile defence, a radar; explosive bombs
         const pick = c.s | 0;   // the silo the player chose, 0 = the nearest (src/04c_lang.js)
         const chk = this.buildCheck(p, c.u, c.t, cls, !!c.fresh, pick);
         if (!chk.ok) return chk.why || 'Nicht möglich';
         return this.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
       }
       case 'salvo': return this.lang ? this.salvo(p, c.list) : 'Nicht möglich';
+      case 'peace': return this.lang && q && q !== p ? this.offerPeace(p, q) : 'Nicht möglich';
       case 'spy': return this.lang && q && q !== p ? this.sendSpy(p, q) : 'Nicht möglich';
       case 'host': if (!this.lang || !q) return 'Nicht möglich'; (p.hostOk || (p.hostOk = {}))[q.id] = c.on ? 1 : 0; return '';
       case 'uni': return tileOk && this.lang ? this.buildUni(p, c.t) : 'Nicht möglich';

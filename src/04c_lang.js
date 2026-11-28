@@ -151,7 +151,10 @@
   Game.prototype.samCan = function (u, type) {
     if (u.cls === 2) return false;
     if (type === UT.FIGHTER) return false;
-    if (type === UT.STEALTH) return !u.cls && this.has(u.owner, 'abw5');
+    // planes (27.11.2026): only the missile defence from a higher level, the stealth bomber from a
+    // higher one still and with research; the small air defence leaves them alone, else planes are useless
+    if (type === UT.STEALTH) return u.cls === 1 && u.level >= G.LANG.abmStealth && this.has(u.owner, 'abw5');
+    if (type === UT.BOMBER || type === UT.RECON) return u.cls === 1 && u.level >= G.LANG.abmPlane;
     if (u.cls) return (type === UT.ATOM && this.has(u.owner, 'abm3')) || (type === UT.HYDRO && this.has(u.owner, 'abm4')) || (type === UT.WARHEAD && this.has(u.owner, 'abm5'));
     return type === UT.CRUISE || G.LANG_WEAPON(type);
   };
@@ -339,37 +342,73 @@
     for (const id of Array.from(p.allies.keys())) { const q = this.players[id]; if (q) this.breakAlliance(p, q); }
     this.say(p === this.human ? 'Du hast eine Atomwaffe eingesetzt: Bündnisse gebrochen, ' + Math.round(G.LANG.outlaw / 600) + ' Minuten kein Handel, alle kämpfen härter gegen dich' : p.name + ' hat eine Atomwaffe eingesetzt und ist geächtet', 'bad');
   };
-  // A planned strike (command salvo): several targets, each with its weapon and silo, timed so that
-  // all land at once. The one that takes longest (arming included) starts now, the others later.
-  // Each start is checked and paid for when it comes, like a single order.
-  Game.prototype.salvo = function (p, list) {
-    if (!Array.isArray(list) || !list.length || list.length > 12) return 'Nicht möglich';
+  // A planned strike (command salvo): several targets, each with its weapon and launcher (silo,
+  // submarine or airfield), timed so that all land at once. The one that takes longest (arming
+  // included) starts now, the others later. Each start is checked and paid for when it comes, like
+  // a single order.
+  // A launcher has as many slots as levels (a submarine one tube): one used twice has to reload in
+  // between, so a target that cannot start in time starts as soon as the slot is free and lands
+  // `late` ticks after the others (salvoPlan; the interface shows it while planning).
+  Game.prototype.salvoPlan = function (p, list) {
+    if (!Array.isArray(list) || !list.length || list.length > 12) return { why: 'Nicht möglich' };
     const T = this.ticks, W = this.W, plan = [];
     let top = 0;
     for (const e of list) {
-      const t = e && e.t | 0, u = e && e.u | 0;
-      if (!(t >= 0 && t < this.N) || !(u >= UT.ATOM) || u === UT.LASER || u === UT.WARHEAD) return 'Nicht möglich';
-      const c = this.buildCheck(p, u, t, 0, false, e.s | 0);
-      if (!c.silo) return c.why || 'Nicht möglich';
-      const d = Math.max(1, Math.hypot(t % W - c.silo.x, ((t / W) | 0) - c.silo.y));
-      const sp = this.R.nukeSpeed * (u === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(u) ? 1.6 : 1);
-      const need = Math.ceil(d / sp) + (G.LANG.arm[u] || 0);
+      const t = e && e.t | 0, u = e && e.u | 0, c1 = e && e.c === 1 ? 1 : 0;
+      if (!(t >= 0 && t < this.N) || !(u >= UT.ATOM) || u === UT.LASER || u === UT.WARHEAD || u === UT.FIGHTER) return { why: 'Nicht möglich' };
+      const c = this.buildCheck(p, u, t, c1, false, e.s | 0);
+      if (!c.silo) return { why: c.why || 'Nicht möglich' };
+      const L = c.silo, d = Math.max(1, Math.hypot(t % W - L.x, ((t / W) | 0) - L.y));
+      const plane = G.isPlane(u);
+      const sp = plane ? this.R.nukeSpeed * G.LANG.planeSpeed[u] : this.R.nukeSpeed * (u === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(u) ? 1.6 : 1) * this.weaponPace(p, u);
+      const arm = G.LANG.arm[u] ? Math.round(G.LANG.arm[u] * this.armFactory(p, L).k) : 0;
+      const need = Math.ceil(d / sp) + arm;
+      // how long the slot stays taken: the flight there and back for a plane, else arming and reloading
+      const busy = plane ? Math.ceil(2 * d / sp) + G.LANG.planeRest : arm + G.SILO_RELOAD;
       if (need > top) top = need;
-      plan.push({ u: u, t: t, s: c.silo.id, need: need });
+      plan.push({ u: u, t: t, s: L.id, c: c1, need: need, busy: busy, at: 0, late: 0, L: L });
     }
+    // per launcher, in the order the starts are wanted: the slot free first
+    const free = new Map();
+    const order = plan.slice().sort(function (a, b) { return (b.need - a.need) || (a.t - b.t); });
+    for (const e of order) {
+      let f = free.get(e.s);
+      if (!f) { f = e.L.ready.map(function (r) { return Math.max(T, r); }); if (e.L.arm) for (let i = 0; i < f.length; i++) f[i] = Math.max(f[i], e.L.arm.at); free.set(e.s, f); }
+      let k = 0;
+      for (let i = 1; i < f.length; i++) if (f[i] < f[k]) k = i;
+      const want = T + top - e.need, at = Math.max(want, f[k]);
+      e.at = at; e.late = at - want; f[k] = at + e.busy;
+    }
+    for (const e of plan) delete e.L;
+    return { why: '', plan: plan };
+  };
+  Game.prototype.salvo = function (p, list) {
+    const r = this.salvoPlan(p, list);
+    if (r.why) return r.why;
     const q = this.salvoQ || (this.salvoQ = []);
-    for (const e of plan) q.push({ p: p.id, u: e.u, t: e.t, s: e.s, at: T + top - e.need });
+    for (const e of r.plan) q.push({ p: p.id, u: e.u, t: e.t, s: e.s, c: e.c, at: e.at, wait: e.at + 600, late: e.late });
+    if (p === this.human) { const late = r.plan.filter(function (e) { return e.late > 0; }).length; if (late) this.say(late + ' Ziel' + (late === 1 ? '' : 'e') + ' später: derselbe Abschussort muss nachladen', 'warn'); }
     return '';
+  };
+  // Is this launcher (by id) of p ready to fire now? (true if it is gone: then the nearest one fires)
+  Game.prototype.launcherFree = function (p, id) {
+    let L = null;
+    for (const u of p.units) if (u.id === id) { L = u; break; }
+    if (!L || !L.active || !L.ready || L.arm) return !L || !L.active || !L.ready;
+    for (let i = 0; i < L.ready.length; i++) if (L.ready[i] <= this.ticks) return true;
+    return false;
   };
   Game.prototype.langSalvoTick = function () {
     const q = this.salvoQ, T = this.ticks;
     for (let i = 0; i < q.length; i++) {
       const e = q[i];
       if (e.at > T) continue;
-      q.splice(i--, 1);
       const p = this.players[e.p];
+      // the launcher it was planned from fires it, once it is free (a submarine has one tube)
+      if (p && p.alive && e.s && T < (e.wait || 0) && !this.launcherFree(p, e.s)) continue;
+      q.splice(i--, 1);
       if (!p || !p.alive) continue;
-      const done = this.build(p, e.u, e.t, 0, false, e.s);
+      const done = this.build(p, e.u, e.t, e.c || 0, false, e.s);
       if (!done && p === this.human) this.say('Geplanter Schlag: ' + G.UNAME[e.u].replace('\u00AD', '') + ' konnte nicht starten', 'warn');
     }
   };
@@ -400,9 +439,9 @@
     const o = v.owner, L0 = v.level;
     return this.structHitBy(v, null);
   };
-  Game.prototype.structHitBy = function (v, by) {
+  Game.prototype.structHitBy = function (v, by, share) {
     const o = v.owner, L0 = v.level;
-    let f = by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share;
+    let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
     if (v.shelter) f *= this.shelterF(o);
     const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
     if (lost >= L0) { this.removeUnit(v); return; }
@@ -411,6 +450,90 @@
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
     if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n'), 'bad');
+  };
+
+  // ---------- who shot it down (27.11.2026) ----------
+  // A message to both sides: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».
+  // by: the launcher (air defence), ship or fighter; q its owner.
+  const SHOOTER = function (by) {
+    if (by.type === UT.SAM) return by.cls === 1 ? 'der Raketenabwehr' : 'der Flugabwehr';
+    if (by.type === UT.FIGHTER) return 'einem Abfangjäger';
+    if (by.type === UT.WARSHIP) return by.cls === 4 ? 'einem Abwehrschiff' : 'einem Zerstörer';
+    return 'der Abwehr';
+  };
+  const SHOOTER_OWN = function (by) {
+    if (by.type === UT.SAM) return by.cls === 1 ? 'Deine Raketenabwehr' : 'Deine Flugabwehr';
+    if (by.type === UT.FIGHTER) return 'Dein Abfangjäger';
+    if (by.type === UT.WARSHIP) return by.cls === 4 ? 'Dein Abwehrschiff' : 'Dein Zerstörer';
+    return 'Deine Abwehr';
+  };
+  Game.prototype.shotDown = function (n, by, q) {
+    const h = this.human, name = G.UNAME[n.type].replace('\u00AD', ''), plane = G.isPlane(n.type);
+    const fem = /(bombe|rakete|Bombe)$/.test(name), verb = plane ? 'abgeschossen' : 'abgefangen';
+    if (n.owner === h) this.say((fem ? 'Deine ' : 'Dein ') + name + ' wurde von ' + SHOOTER(by) + ' von ' + q.name + ' ' + verb, 'warn');
+    else if (q === h) this.say(SHOOTER_OWN(by) + ' hat ' + (fem ? 'eine ' : n.type === UT.RECON || n.type === UT.MIRV ? 'ein ' : 'einen ') + name + ' von ' + n.owner.name + ' ' + verb, 'good');
+  };
+
+  // ---------- war (27.11.2026) ----------
+  // In the mode two realms are at war once one of them has attacked the other: on the ground, by
+  // boat, with a bomb, missile or bomber (a recon flight and a spy are no attack). Both sides alike,
+  // p.war[q.id] = the tick of the last blow. Only at war do warships, submarines, mines, fighters
+  // and air defence against planes go for each other by themselves. Bots need no war, allies never
+  // are at war. Outside the mode everybody who is not a friend is fair game, as before.
+  Game.prototype.atWar = function (a, b) { return !!a && !!b && !!a.war && a.war[b.id] !== undefined; };
+  Game.prototype.hostile = function (a, b) {
+    if (a === b || this.friendly(a, b)) return false;
+    if (!this.lang || a.type === PT.BOT || b.type === PT.BOT) return true;
+    return this.atWar(a, b);
+  };
+  Game.prototype.declareWar = function (a, b, quiet) {
+    if (!this.lang || !a || !b || a === b || a.type === PT.BOT || b.type === PT.BOT || this.friendly(a, b)) return;
+    const fresh = !this.atWar(a, b), T = this.ticks;
+    (a.war || (a.war = {}))[b.id] = T; (b.war || (b.war = {}))[a.id] = T;
+    if (a.peace) delete a.peace[b.id];
+    if (b.peace) delete b.peace[a.id];
+    if (a.truce) delete a.truce[b.id];
+    if (!fresh || quiet) return;
+    const h = this.human;
+    if (b === h) this.say(a.name + ' ist jetzt im Krieg mit dir', 'bad');
+    else if (a === h) this.say('Du bist jetzt im Krieg mit ' + b.name, 'warn');
+  };
+  // A nation leaves a realm alone for a while after making peace with it.
+  Game.prototype.truce = function (p, q) { return this.lang && !!p.truce && p.truce[q.id] > this.ticks; };
+  Game.prototype.makePeace = function (a, b) {
+    if (a.war) delete a.war[b.id];
+    if (b.war) delete b.war[a.id];
+    if (a.peace) delete a.peace[b.id];
+    if (b.peace) delete b.peace[a.id];
+    const until = this.ticks + G.LANG.truce;
+    (a.truce || (a.truce = {}))[b.id] = until; (b.truce || (b.truce = {}))[a.id] = until;
+    for (const at of a.out.slice()) if (at.tid === b.id) this.endAttack(at, true);
+    for (const at of b.out.slice()) if (at.tid === a.id) this.endAttack(at, true);
+    const h = this.human;
+    if (a === h || b === h) this.say('Frieden mit ' + (a === h ? b : a).name, 'good');
+  };
+  // Order peace: p offers q peace, or takes the offer q made. A nation takes it once
+  // G.LANG.peaceWait ticks have passed since the last blow between the two.
+  Game.prototype.offerPeace = function (p, q) {
+    const T = this.ticks, L = G.LANG;
+    if (!this.atWar(p, q)) return 'Nicht im Krieg';
+    if (q.peace && q.peace[p.id] > T) { this.makePeace(p, q); return ''; }
+    if (q.type !== PT.HUMAN) {
+      if (T - p.war[q.id] >= L.peaceWait) this.makePeace(p, q);
+      else if (p === this.human) this.say(q.name + ' will noch keinen Frieden (frühestens in ' + Math.ceil((p.war[q.id] + L.peaceWait - T) / 10) + ' s)', 'warn');
+      return '';
+    }
+    (p.peace || (p.peace = {}))[q.id] = T + L.peaceAsk;
+    if (q === this.human) this.emit({ k: 'peaceReq', from: p.id, until: T + L.peaceAsk });
+    if (p === this.human) this.say('Frieden angeboten: ' + q.name + ' kann ' + Math.round(L.peaceAsk / 600) + ' Minuten lang annehmen', 'info');
+    return '';
+  };
+  // Whom p is at war with (living realms), for the info and the leaderboard.
+  Game.prototype.warsOf = function (p) {
+    const out = [];
+    if (!p.war) return out;
+    for (const id in p.war) { const q = this.players[+id]; if (q && q.alive) out.push(q); }
+    return out;
   };
 
   // ---------- Paket 3: reconnaissance, alliances, bases ----------
@@ -433,6 +556,7 @@
     p.gold -= c;
     (p.spy || (p.spy = {}))[q.id] = this.ticks + G.LANG.spyTicks * (better ? 2 : 1);
     if (p === this.human) this.say('Spion in ' + q.name + ': ' + Math.round(G.LANG.spyTicks / 600) + ' Minuten lang siehst du dort alles', 'good');
+    if (q === this.human) this.say(p.name + ' spioniert dich aus', 'warn');   // no war: what to do about it is up to you
     return '';
   };
   Game.prototype.spying = function (p, q) { return !!p.spy && p.spy[q.id] > this.ticks; };
@@ -492,7 +616,7 @@
     T_('auf3', 'Aufklärung', 3, 'Tarnung erkennen', 'Im Kreis eigener Radare sind getarnte Gebäude sichtbar', ['auf2']),
     T_('auf4', 'Aufklärung', 4, 'Frühwarnradar', 'Bomben und Raketen siehst du im dreifachen Radarkreis', ['auf3']),
     T_('auf5', 'Aufklärung', 5, 'Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf4']),
-    T_('abw1', 'Abwehr', 1, 'Flugabwehr', 'Kleine Flugabwehr und Raketenabwehr bauen'),
+    T_('abw1', 'Abwehr', 1, 'Flugabwehr', 'Flugabwehr und Raketenabwehr in der halben Zeit gebaut (bauen kann man sie auch ohne)'),
     T_('abw2', 'Abwehr', 2, 'Mehr Schüsse', 'Kleine Flugabwehr: 3 statt 2 Schüsse pro Stufe', ['abw1']),
     T_('schutz', 'Abwehr', 2, 'Schutzräume', 'Ausbau der Stadt: halber Schaden durch Bomben'),
     T_('abw3a', 'Abwehr', 3, 'Noch mehr Schüsse', 'Kleine Flugabwehr: ein Schuss mehr pro Stufe', ['abw2'], 'abw3'),
@@ -525,7 +649,7 @@
     T_('heer4', 'Heer', 4, 'Panzerkeil', 'Deine Angriffe verlieren 30 % langsamer Schwung', ['heer2', 'blitz']),
     T_('heer5', 'Heer', 5, 'Stärkstes Eingraben', 'Eingegrabene Truppen: Angreifer bis 5-mal so viele Verluste', ['heer1', 'tief']),
     T_('pionier', 'Heer', 5, 'Pioniere', 'Gebirge, Wald und Flüsse bremsen deinen Angriff weniger', ['heer2']),
-    T_('abw5', 'Abwehr', 5, 'Gegen Tarnbomber', 'Kleine Flugabwehr kann Tarnbomber treffen (wenn sie ihn 3 s erfasst)', ['abw4']),
+    T_('abw5', 'Abwehr', 5, 'Gegen Tarnbomber', 'Raketenabwehr ab Stufe 5 trifft Tarnbomber (wenn sie ihn 3 s erfasst)', ['abw4']),
     T_('reco', 'Aufklärung', 2, 'Aufklärungsflugzeug', 'Deckt vom Flugplatz aus kurz ein Gebiet auf', ['luft1']),
     T_('luft1', 'Luftwaffe', 1, 'Flugplatz', 'Flugplatz bauen (Taste 9); ohne ihn keine Luftwaffe'),
     T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze schicken Jäger gegen Bomber und Marschflugkörper in ihrer Reichweite', ['luft1']),
@@ -657,7 +781,7 @@
     switch (type) {
       case UT.CRUISE: return 'rak1'; case UT.CLUSTER: return 'rak2'; case UT.BUNKER: return 'rak3a'; case UT.THERMO: return 'rak3b';
       case UT.SRBM: return 'rak4'; case UT.ATOM: return 'atom'; case UT.HYDRO: return 'hydro'; case UT.MIRV: return 'mirv';
-      case UT.SAM: return cls === 2 ? 'auf1' : 'abw1';
+      case UT.SAM: return cls === 2 ? 'auf1' : null;   // both air defences are built without research (28.11.2026)
       case UT.BOMBER: return 'luft4'; case UT.STEALTH: return 'luft5'; case UT.RECON: return 'reco'; case UT.MINE: return 'mine';
     }
     return '';
@@ -704,14 +828,16 @@
     u.home = field.id; u.leg = 0; u.hp = type === UT.STEALTH ? G.LANG.stealthHp : 0;
     return u;
   };
-  Game.prototype.launchPlane = function (p, type, field, tile) {
+  Game.prototype.launchPlane = function (p, type, field, tile, cls) {
     const T = this.ticks, W = this.W, tx = tile % W, ty = (tile / W) | 0;
     const u = this.newPlane(p, type, field, tx, ty);
+    if (type === UT.BOMBER && cls === 1) u.load = 1;   // explosive bombs instead of the cluster bomb
     if (type === UT.STEALTH) u.pay = this.has(p, 'hydro') ? UT.HYDRO : UT.ATOM;
     for (let i = 0; i < field.ready.length; i++) if (field.ready[i] <= T) { field.ready[i] = T + Math.ceil(2 * u.dist / u.speed) + G.LANG.planeRest; break; }
     this.addUnit(u);
     this.langLaunch(p, u);
     const q = this.players[u.tid];
+    if (type !== UT.RECON) this.declareWar(p, q);   // a recon flight is no attack, like a spy
     if (q && q !== p && type === UT.BOMBER && q === this.human) this.say('Bomber von ' + p.name + ' im Anflug', 'bad');
     return u;
   };
@@ -723,10 +849,24 @@
     u.x = u.dx; u.y = u.dy;
     if (u.leg === 1) { this.removeUnit(u); return; }
     // over the target
-    if (u.type === UT.BOMBER) this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy });
+    if (u.type === UT.BOMBER && u.load) this.bombHit(u);
+    else if (u.type === UT.BOMBER) this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy });
     else if (u.type === UT.STEALTH && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
     else if (u.type === UT.RECON) { const l = u.owner.recon || (u.owner.recon = []); for (let i = l.length - 1; i >= 0; i--) if (l[i].until <= this.ticks) l.splice(i, 1); l.push({ x: u.dx, y: u.dy, until: this.ticks + G.LANG.reconTicks }); }
     this.planeHome(u);
+  };
+  // Explosive bombs (27.11.2026): every building in the area of a cluster bomb loses
+  // G.LANG.bombShare of its levels, as from a cruise missile (level 1 falls, shelters halve it).
+  // No troops die, no land changes hands.
+  Game.prototype.bombHit = function (u) {
+    const cx = u.dx, cy = u.dy, r = this.R.clusterOut, r2 = r * r, hit = [];
+    for (const v of this.units) {
+      if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
+      if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
+    }
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare);
+    this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
+    if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
   };
   Game.prototype.planeHome = function (u) {
     let f = null;
@@ -743,10 +883,11 @@
     if (slot < 0) return;
     for (const n of this.nukes) {
       if (!n.active || n.sam || (n.type !== UT.BOMBER && n.type !== UT.CRUISE && !G.lowFly(n.type))) continue;
-      if (n.owner === f.owner || this.friendly(n.owner, f.owner)) continue;
+      if (!this.hostile(n.owner, f.owner)) continue;   // fighters only go up at war
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
       j.target = n; n.sam = true;
+      this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });   // the fighter goes up: who hunts is seen
       f.ready[slot] = T + G.LANG.fighterRest;
       this.addUnit(j);
       return;
@@ -757,10 +898,8 @@
     if (!n || !n.active) { this.planeHome(u); return; }
     const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), sp = u.speed;
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
-    if (n.hp > 1) { n.hp--; n.sam = false; } else this.removeUnit(n);
     this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
-    if (u.owner === this.human) this.say('Abfangjäger hat ' + G.UNAME[n.type].replace('\u00AD', '') + ' von ' + n.owner.name + ' abgeschossen', 'good');
-    else if (n.owner === this.human) this.say('Dein ' + G.UNAME[n.type].replace('\u00AD', '') + ' wurde von einem Jäger abgeschossen', 'warn');
+    if (n.hp > 1) { n.hp--; n.sam = false; } else { this.removeUnit(n); this.shotDown(n, u, u.owner); }
     this.planeHome(u);
   };
   // A launcher has to hold a stealth bomber inside a quarter of its reach for stealthLock ticks.
@@ -790,7 +929,7 @@
   // airfield, with carrierSlots sorties. Sea mines lie unseen on the water.
   Game.prototype.shipFull = function (u) {
     const c = u.cls || 0, p = u.owner;
-    return G.SHIP_CLASS[c].hp * G.LANG.shipHp * (c === 1 && this.has(p, 'bs2') ? 1.3 : 1);
+    return G.SHIP_CLASS[c].hp * G.LANG.shipHp * (c === 1 && this.has(p, 'bs2') ? 1.3 : 1) * (c === 3 ? G.LANG.carrierHp : 1);
   };
   Game.prototype.shipSpeed = function (u) { return G.SHIP_CLASS[u.cls || 0].speed * (!u.cls && this.has(u.owner, 'mar2') ? 1.25 : 1); };
   Game.prototype.langShip = function (u) {
@@ -847,7 +986,7 @@
     if ((this.ticks + u.id) % 3) return;
     const L = G.LANG, p = u.owner, hit = Math.max(2, L.mineHit * this.S), clr = L.mineClear * this.S, h = this.human;
     for (const v of this.seaNear(u.x, u.y, Math.max(hit, clr))) {
-      if (!v.active || v.owner === p || this.friendly(v.owner, p)) continue;
+      if (!v.active || !this.hostile(v.owner, p)) continue;   // a mine goes off only under an enemy at war
       const d2 = (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y);
       if (v.type === UT.WARSHIP && !v.cls && d2 <= clr * clr && this.has(v.owner, 'sonar')) {
         this.removeUnit(u);
@@ -872,11 +1011,12 @@
     const r = (big ? G.LANG.flakR : G.SHIP_CLASS[0].range) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.sam || (n.type !== UT.BOMBER && n.type !== UT.CRUISE && !G.lowFly(n.type) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
-      if (n.owner === u.owner || this.friendly(n.owner, u.owner)) continue;
+      if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
       this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
-      if (n.owner === this.human) this.say('Dein ' + G.UNAME[n.type].replace('\u00AD', '') + ' wurde über dem Meer abgeschossen', 'warn');
+      this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y });
       this.removeUnit(n);
+      this.shotDown(n, u, u.owner);
       return;
     }
   };

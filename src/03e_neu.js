@@ -57,7 +57,7 @@
 
   G.NEUES = [
     {
-      n: 136, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
+      n: 148, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
       text: 'Neue Grafik im Stil des Vorbilds: Schiffe, Städte, Fabriken, Häfen und alle militärischen Gebäude als Pixelbilder, schräg von oben. Gebäude wachsen in fünf Bildern mit ihrer Stufe, der Besitzer zeigt sich an Flagge und Streifen.',
       map: { w: 340, h: 235, rough: 3, seed: 936, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
       me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 70, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 250, 125, 8]] },
@@ -71,6 +71,163 @@
         pixStep(Q, k);
         if (k % 4 === 1) Q.boat(Q.me, 170, 228, 2000);
       }]
+    },
+    {
+      n: 147, date: '28.11.2026', title: 'Langes Spiel: Flugabwehr ohne Forschung', lang: true, research: true,
+      text: 'Kleine Flugabwehr und Raketenabwehr baust du jetzt von Anfang an, ohne Forschung; die Forschung macht sie nur besser. Das Forschungsfenster zeigt den Fortschritt laufend, ohne Ruckeln.',
+      map: { w: 300, h: 200, seed: 947, shapes: [circ(90, 100, 70), circ(230, 100, 60)] },
+      me: { x: 90, y: 100, r: 72, troops: 60000, gold: 3000000, build: [[UT.CITY, 80, 100, 6]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 100, r: 62, troops: 80000, build: [[UT.SILO, 240, 100, 2]] }],
+      allow: ALL, quest: none,
+      events: [[2, function (Q) { const g = Q.g; Q.me.gold += 6e6; g.build(Q.me, UT.SAM, g.levelTile(115, 70)); g.build(Q.me, UT.SAM, g.levelTile(115, 130), 1); }]],
+      loop: [8, 12, function (Q) { Q.fire(Q.foe[0], UT.CRUISE, 80, 100); }],
+      tips: [{ text: 'Beide Flugabwehren, ohne Forschung gebaut.', pins: function (Q) { return Q.units(Q.me, UT.SAM, 2); } }]
+    },
+    {
+      n: 146, date: '27.11.2026', title: 'Langes Spiel: Liste der Flotte', lang: true,
+      text: 'In den Gruppen «Schiffe» und «Flugzeuge» der Bauleiste (und in der Karte des Hafens) öffnet «Liste» alle eigenen Schiffe und Flugzeuge in der Luft: Art, Leben, wo und was es gerade tut. Antippen springt auf der Karte hin.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 2]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 1], [UT.CITY, 200, 180, 4]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 90, 90, 0); Q.ship(Q.me, 150, 100, 3); Q.ship(Q.me, 210, 80, 4); Q.ship(Q.foe[0], 180, 120, 1); }]],
+      loop: [6, 15, function (Q) { Q.fire(Q.me, UT.RECON, 200, 175); }],
+      tips: [{ text: 'Gruppe «Schiffe», dann «Liste».', el: '#hotbar .gtabs' }]
+    },
+    {
+      n: 145, date: '27.11.2026', title: 'Langes Spiel: neues Forschungsfenster', lang: true, research: true,
+      text: 'Das Forschungsfenster (Kolben oben) zeigt pro Zweig eine Zeile mit den fünf Stufen als Kästchen: grün erforscht, gelb möglich, blau läuft, grau mit Minute noch gesperrt, gestrichelt braucht zuerst etwas, durchgestrichen ausgeschlossen («oder»). Antippen erklärt das Kästchen und startet die Forschung. Punkte und Unis stehen oben.',
+      map: { w: 300, h: 200, seed: 945, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.CITY, 150, 150, 2]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) {
+        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY && u.level >= 5; });
+        for (const c of cs) g.buildUni(Q.me, c.tile);
+        Q.me.tech = Q.me.tech || {}; g.techDone(Q.me, 'heer1');
+        g.research(Q.me, 'rak1', cs[0] ? cs[0].tile : -1);
+      }]],
+      tips: [{ text: 'Hier ist das Forschungsfenster.', el: '#bTech' }]
+    },
+    {
+      n: 144, date: '27.11.2026', title: 'Langes Spiel: Bauleiste in vier Gruppen', lang: true,
+      text: 'Die Bauleiste hat oben vier Reiter: Gebäude, Bomben und Raketen, Schiffe, Flugzeuge. Taste R geht zur nächsten Gruppe (Shift + R zurück), 1, 2, 3 … wählen darin. Auf dem Handy hat das Baumenü dieselben vier Reiter.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 5000000, build: [[UT.PORT, 150, 44, 2], [UT.SILO, 90, 20, 2], [3.5, 210, 20, 2], [UT.CITY, 150, 15, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.CITY, 150, 180, 4]] }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Hier wechselst du die Gruppe (Taste R).', el: '#hotbar .gtabs' }]
+    },
+    {
+      n: 143, date: '27.11.2026', title: 'Langes Spiel: Wer schiesst?', lang: true,
+      text: 'Jeder Schuss auf ein Flugzeug oder eine Rakete zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abwehrschiff, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [4.5, 110, 25, 4], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[3.5, 150, 185, 3], [UT.SILO, 230, 180, 3], [UT.PORT, 150, 156, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 207, 56, 4); const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],
+      loop: [6, 7, function (Q, k) {
+        const f = Q.foe[0];
+        if (k % 3 === 0) Q.fire(f, UT.BOMBER, 110, 30);
+        else if (k % 3 === 1) Q.fire(f, UT.CRUISE, 205, 32);
+        else Q.fire(f, UT.BOMBER, 160, 40);
+      }]
+    },
+    {
+      n: 142, date: '27.11.2026', title: 'Langes Spiel: Flugzeuge decken auf', lang: true,
+      text: 'Jedes eigene Flugzeug (Bomber, Tarnbomber, Jäger, Aufklärer) hebt den Nebel um sich auf, rund 15 Felder, solange es dort ist. So siehst du auf dem Weg zum Ziel Gebäude und Schiffe im Nebel. Hier fliegen deine Bomber tief über das Land von Ostmark.',
+      map: { w: 380, h: 200, seed: 942, shapes: [circ(60, 100, 50), circ(250, 100, 115)] },
+      me: { x: 60, y: 100, r: 52, troops: 80000, gold: 0, build: [[3.5, 80, 100, 3]] },
+      foes: [{ name: 'Ostmark', x: 250, y: 100, r: 117, troops: 150000, build: [[UT.CITY, 230, 80, 6], [UT.FACTORY, 250, 120, 2], [UT.SILO, 270, 95, 1], [UT.PORT, 362, 100, 1]] }],
+      allow: ALL, quest: none,
+      loop: [6, 8, function (Q, k) { Q.fire(Q.me, k % 2 ? UT.RECON : UT.BOMBER, k % 2 ? 275 : 255, k % 2 ? 110 : 90); }]
+    },
+    {
+      n: 141, date: '27.11.2026', title: 'Langes Spiel: Abschussort wählen, auch ein U-Boot', lang: true,
+      text: 'Mit einer Waffe in der Hand ein eigenes Silo oder U-Boot antippen wählt es als Abschussort (weisser Ring). Gestrichelte Kreise zeigen, wie weit jeder Abschussort reicht. Beim Planen mit Shift + Klick merkt sich jedes Ziel seinen Abschussort. Ein U-Boot hat ein Rohr: Zwei Ziele vom selben U-Boot schlagen nicht gleichzeitig ein, das spätere Ziel ist orange mit «+27 s».',
+      map: { w: 300, h: 150, rough: 4, seed: 941, shapes: [rect(0, 0, 300, 40), rect(0, 100, 300, 150)] },
+      me: { x: 150, y: 18, box: [0, 0, 300, 40], troops: 60000, gold: 3000000, build: [[UT.PORT, 120, 39, 2], [UT.SILO, 60, 20, 1]] },
+      foes: [{ name: 'Südreich', x: 150, y: 130, box: [0, 100, 300, 150], troops: 90000, build: [[UT.CITY, 150, 125, 6], [UT.CITY, 230, 120, 4], [UT.FACTORY, 70, 125, 2]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 190, 70, 2); }]],
+      loop: [6, 40, function (Q) {
+        const g = Q.g, me = Q.me, sub = me.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 2; }), silo = me.units.find(function (u) { return u.type === UT.SILO; });
+        if (!sub || !silo) return;
+        me.gold += 3e6;
+        g.salvo(me, [{ u: UT.CRUISE, t: g.levelTile(70, 125), s: silo.id }, { u: UT.CRUISE, t: g.levelTile(150, 125), s: sub.id }, { u: UT.CRUISE, t: g.levelTile(230, 120), s: sub.id }]);
+      }],
+      // only for the eye: the reach of both launchers (the strikes still waiting show by themselves)
+      look: function (v) { v.reachType = UT.CRUISE; }
+    },
+    {
+      n: 140, date: '27.11.2026', title: 'Langes Spiel: Träger stärker, Schiffe teurer', lang: true,
+      text: 'Der Flugzeugträger hält doppelt so viel aus. Schiffe kosten mehr: U-Boot und Flugzeugträger das Doppelte, Zerstörer, Schlachtschiff, Abwehr- und Radarschiff das 1.3-Fache. Hier beschiessen die Schlachtschiffe der Südküste deinen Träger; er hält lange durch.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 2]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 150, 100, 3);
+        Q.ship(Q.foe[0], 130, 125, 1); Q.ship(Q.foe[0], 170, 125, 1);
+      }]],
+      tips: [{ text: 'Die Schiffe in der Bauleiste: neue Preise.', el: hot(7.7) }]
+    },
+    {
+      n: 139, date: '27.11.2026', title: 'Langes Spiel: Bomber mit Sprengbomben', lang: true,
+      text: 'Beim Bomber wählst du die Last: Streubombe gegen Truppen wie bisher, oder Sprengbomben (Gruppe «Flugzeuge», gleich daneben): Jedes Gebäude im Zielgebiet verliert ein Viertel seiner Stufen, Stufe 1 fällt, Schutzräume halbieren. Dein Flugplatz schickt abwechselnd beide auf Varnholm.',
+      map: { w: 320, h: 200, seed: 939, shapes: [circ(70, 100, 62), circ(235, 100, 80)] },
+      me: { x: 70, y: 100, r: 64, troops: 80000, gold: 0, build: [[3.5, 95, 100, 3]] },
+      foes: [{ name: 'Varnholm', x: 235, y: 100, r: 82, troops: 150000, build: [[UT.CITY, 205, 95, 8], [UT.FACTORY, 212, 108, 3], [UT.PORT, 160, 100, 2], [UT.CITY, 250, 80, 4]] }],
+      allow: ALL, quest: none,
+      loop: [6, 9, function (Q, k) {
+        const g = Q.g, t = g.levelTile(208, 100);
+        Q.me.gold += g.cost(Q.me, UT.BOMBER);
+        g.build(Q.me, UT.BOMBER, t, k % 2 ? 0 : 1);
+      }],
+      tips: [{ text: 'Sprengbomben nehmen diesen Gebäuden Stufen.', pins: function (Q) { return Q.units(Q.foe[0], UT.CITY, 1).concat(Q.units(Q.foe[0], UT.FACTORY, 1)); } }]
+    },
+    {
+      n: 138, date: '27.11.2026', title: 'Langes Spiel: Flugabwehr gegen Flugzeuge', lang: true,
+      text: 'Die kleine Flugabwehr trifft keine Flugzeuge mehr, nur noch Marschflugkörper und Raketen. Bomber und Aufklärer holt nur die Raketenabwehr ab Stufe 3 herunter (dazu Abwehrschiffe und Abfangjäger), Tarnbomber erst die Raketenabwehr ab Stufe 5 mit «Gegen Tarnbomber». Deine Bomber fliegen über die kleinen Flugabwehren von Varnholm hinweg; erst die Raketenabwehr bei der Stadt schiesst.',
+      map: { w: 340, h: 200, seed: 938, shapes: [circ(70, 100, 62), circ(250, 100, 85)] },
+      me: { x: 70, y: 100, r: 64, troops: 80000, gold: 0, build: [[3.5, 90, 100, 3]] },
+      foes: [{ name: 'Varnholm', x: 250, y: 100, r: 87, troops: 150000, build: [[UT.SAM, 185, 70, 3], [UT.SAM, 180, 100, 3], [UT.SAM, 185, 130, 3], [4.5, 240, 100, 3], [UT.CITY, 270, 100, 6]] }],
+      allow: ALL, quest: none,
+      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, k % 2 ? 230 : 238, k % 2 ? 85 : 110); }],
+      tips: [{ text: 'Nur die Raketenabwehr (Sechseck) schiesst auf Bomber.', pins: function (Q) { return Q.units(Q.foe[0], UT.SAM, 4); } }]
+    },
+    {
+      n: 137, date: '27.11.2026', title: 'Langes Spiel: Krieg und Frieden', lang: true,
+      text: 'Wer einen anderen angreift (Boden, Boot, Bombe, Rakete, Bomber), ist mit ihm im Krieg, beide Seiten. Nur im Krieg schiessen Schiffe, U-Boote, Minen, Jäger und die Flugabwehr gegen Flugzeuge von selbst. Mit Varnholm bist du im Krieg (⚔ auf der Rangliste), mit Brenna nicht: Eure Zerstörer fahren friedlich nebeneinander. «Frieden anbieten» steht in der Info des Gegners.',
+      map: { w: 300, h: 200, seed: 937, shapes: [rect(0, 0, 300, 46), rect(0, 154, 140, 200), rect(160, 154, 300, 200)] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 52], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 43, 2]] },
+      foes: [{ name: 'Varnholm', x: 70, y: 180, box: [0, 148, 150, 200], troops: 60000, build: [[UT.PORT, 70, 157, 1]] },
+        { name: 'Brenna', x: 230, y: 180, box: [150, 148, 300, 200], troops: 60000, build: [[UT.PORT, 230, 157, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        const g = Q.g;
+        g.makePeace(Q.me, Q.foe[1]);
+        Q.ship(Q.me, 70, 95); Q.ship(Q.me, 230, 95);
+        Q.ship(Q.foe[0], 70, 112); Q.ship(Q.foe[1], 230, 112);
+      }], [40, function (Q) { Q.g.offerPeace(Q.foe[0], Q.me); }]],
+      tips: [{ text: 'Links Krieg, rechts Frieden.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 2); } }]
+    },
+    {
+      n: 136, date: '27.11.2026', title: 'Langes Spiel: Bündnis dauert 8 Minuten', lang: true,
+      text: 'Ein Bündnis dauert im Langen Spiel 8 Minuten statt 5. Nach 3 Minuten teilt ihr die Sicht, nach 6 Minuten das Radar, und du darfst Stützpunkte bauen. Beim Verlängern zählt die Zeit weiter. Hier ist das Bündnis mit Brenna fast 6 Minuten alt: gleich entsteht dein Silo in ihrem Land.',
+      map: { w: 300, h: 160, seed: 936, shapes: [circ(80, 80, 62), circ(220, 80, 62)] },
+      me: { x: 80, y: 80, r: 64, troops: 80000, gold: 3000000, build: [[UT.CITY, 70, 80, 4]] },
+      foes: [{ name: 'Brenna', x: 220, y: 80, r: 64, troops: 80000, build: [[UT.CITY, 230, 80, 3]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        const g = Q.g, b = Q.foe[0];
+        g.makeAlliance(Q.me, b);
+        const al = Q.me.allies.get(b.id); if (al) al.since = g.ticks - G.LANG.allyRadar + 60;   // 6 s short of six minutes
+      }], [8, function (Q) {
+        const g = Q.g;
+        Q.me.gold += 3e6;
+        g.build(Q.me, UT.SILO, g.levelTile(200, 105, Q.foe[0]));     // a base in Brenna's land
+      }]],
+      tips: [{ text: 'Dein Silo als Stützpunkt im Land von Brenna.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
     },
     {
       n: 135, date: '27.11.2026', title: 'Langes Spiel: Flotte', lang: true,
@@ -116,7 +273,7 @@
     },
     {
       n: 132, date: '26.11.2026', title: 'Langes Spiel: Tarnbomber', lang: true,
-      text: 'Der Tarnbomber trägt eine Atombombe und kommt durch Mauern aus Flugabwehr: Eine Flugabwehr sieht ihn nur in einem Viertel ihrer Reichweite, muss ihn dort 3 Sekunden halten und braucht dafür die Forschung «Gegen Tarnbomber»; er hält zwei Treffer aus. Nach dem Abwurf fliegt er zurück. Nur ein Radar mit «Tarnung erkennen» zeigt ihn.',
+      text: 'Der Tarnbomber trägt eine Atombombe und kommt durch Mauern aus Flugabwehr: Treffen kann ihn nur eine Raketenabwehr ab Stufe 5 mit der Forschung «Gegen Tarnbomber», und sie sieht ihn nur in einem Viertel ihrer Reichweite und muss ihn dort 3 Sekunden halten; er hält zwei Treffer aus. Nach dem Abwurf fliegt er zurück. Nur ein Radar mit «Tarnung erkennen» zeigt ihn.',
       map: { w: 380, h: 200, seed: 932, shapes: [circ(70, 100, 60), circ(290, 100, 80)] },
       me: { x: 70, y: 100, r: 62, troops: 80000, gold: 0, build: [[3.5, 90, 100, 2], [4.7, 60, 70, 3]] },
       foes: [{ name: 'Küstenreich', x: 290, y: 100, r: 82, troops: 200000, build: [[UT.SAM, 220, 70, 2], [UT.SAM, 215, 100, 2], [UT.SAM, 220, 130, 2], [UT.CITY, 300, 100, 10]] }],
@@ -153,7 +310,7 @@
     },
     {
       n: 129, date: '26.11.2026', title: 'Langes Spiel: Bündnisse, Stützpunkte, Spione', lang: true,
-      text: 'Ein Bündnis wird mit der Zeit wertvoller: nach 5 Minuten teilt ihr die Sicht, nach 15 Minuten auch das Radar, und du darfst im Land des Partners Stützpunkte bauen (Hafen, Silo, Flugabwehr). Du zahlst ihm dafür laufend Pacht. Ein Spion zeigt dir ein fremdes Land ein paar Minuten lang ganz.',
+      text: 'Ein Bündnis wird mit der Zeit wertvoller: nach 3 Minuten teilt ihr die Sicht, nach 6 Minuten auch das Radar, und du darfst im Land des Partners Stützpunkte bauen (Hafen, Silo, Flugabwehr). Du zahlst ihm dafür laufend Pacht. Ein Spion zeigt dir ein fremdes Land ein paar Minuten lang ganz.',
       map: { w: 360, h: 200, seed: 929, shapes: [circ(70, 100, 60), circ(185, 100, 55), circ(300, 100, 55)] },
       me: { x: 70, y: 100, r: 62, troops: 80000, gold: 3000000, build: [[UT.CITY, 60, 100, 4]] },
       foes: [{ name: 'Brenna', x: 185, y: 100, r: 57, troops: 80000, build: [[UT.CITY, 185, 100, 3]] },

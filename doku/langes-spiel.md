@@ -78,14 +78,13 @@ Im klassischen Spiel gibt jede Stufe einer Flugabwehr einen Abfangschuss mehr: E
 
 | | kleine Flugabwehr (Taste `6`) | Raketenabwehr (Taste `J`) |
 | --- | --- | --- |
-| trifft | Marschflugkörper (später Flugzeuge, Kurzstreckenraketen) | Atombombe, Wasserstoffbombe, MIRV-Sprengköpfe |
+| trifft | Marschflugkörper, Kurzstreckenrakete und die anderen konventionellen Waffen aus dem Silo, keine Flugzeuge (seit 27.11.2026, A3) | Atombombe, Wasserstoffbombe, MIRV-Sprengköpfe; ab Stufe 3 Bomber und Aufklärer, ab Stufe 5 mit «Gegen Tarnbomber» auch Tarnbomber |
 | Schüsse pro Salve | 2 pro Stufe (`samShots`) | 1 + ⌊Stufe / 4⌋: Stufe 1: 1, 4: 2, 8: 3, 10: 3 |
 | Nachladen | 9 s | 9 s · 8 / (Stufe + 7): Stufe 1: 9 s, 10: 4.2 s |
 | Reichweite | wie bisher mit der Stufe, × 0.5 (1a) | ebenso |
 | Preis | wie bisher | × 1.5 (`abmCost`), teilt die Preisleiter mit der kleinen |
 
 - **Abnehmender Schutz:** Steht eine eigene Flugabwehr derselben Art schon in Reichweite, lädt die neuere halb so schnell nach, bei zwei älteren ein Viertel so schnell und so weiter (`abmStack` 0.5). Gerechnet nur, wenn eine gebaut, zerstört oder erobert wird (`samSig`).
-- Die kleine schiesst auf Bomber später nur auf das Flugzeug, nicht auf seine Bomben (kommt mit Paket 5).
 - Bauleiste: Die Zahl auf der Flugabwehr zeigt die Abwehrschüsse dieser Art zusammen. Auf der Karte ist die Raketenabwehr ein Sechseck mit zwei Raketen, die kleine bleibt die Raute.
 - Nationen bauen im Modus zuerst eine Raketenabwehr, dann eine kleine.
 - Szene 124.
@@ -136,20 +135,20 @@ Code: `src/04c_lang.js` (Abschnitt «weapons»), Haken in `buildCheck`, `build`,
 ### 2c. Reichweite ab dem Silo
 - Jede Waffe reicht nur so weit vom Silo (`range`, in Feldern der 5600 Felder breiten Erde, umgerechnet auf die Breite der Karte, aber mindestens wie auf einer 2400 breiten Karte, `rangeW`, sonst reicht auf kleinen Karten kaum etwas). Auf einer 320 breiten Karte: Kurzstrecke 64, Marschflugkörper 129, Atombombe 343, Wasserstoffbombe 643 Felder.
 - Gewählt wird das nächste geladene Silo in Reichweite; sonst «Kein Silo in Reichweite». Beim Zielen zeigen gestrichelte weisse Kreise die Reichweite jedes eigenen Silos.
-- **Silo wählen:** Mit einer Waffe am Mauszeiger ein eigenes Silo antippen wählt es für die nächsten Schüsse (weisser Ring), nochmals antippen nimmt die Wahl zurück. Befehl `build` mit `s` (Silo).
+- **Silo wählen:** Mit einer Waffe am Mauszeiger ein eigenes Silo (seit 27.11.2026 auch ein U-Boot, A7) antippen wählt es für die nächsten Schüsse (weisser Ring), nochmals antippen nimmt die Wahl zurück. Befehl `build` mit `s` (Silo).
 - Ein Silo, das feuert, verrät seinen Standort: gilt mit dem Nebel (Paket 3).
 
 ### 2d. Bedienung
-- **Waffenleiste:** Taste `R` (oder der erste Knopf der Leiste, «Waffen» / «Bauen») schaltet die Bauleiste auf die Waffen um: `1` Marschflugkörper, `2` Streubombe, `3` Bunkerbrecher, `4` thermobare Bombe, `5` Kurzstreckenrakete, `6` Atombombe, `7` Wasserstoffbombe, `8` MIRV. In der Bauleiste stehen dann nur Gebäude und Schiffe (wie bisher `1` bis `8`, dazu `J` Raketenabwehr).
+- **Waffenleiste** (bis 27.11.2026, seither vier Gruppen, B1): Taste `R` (oder der erste Knopf der Leiste, «Waffen» / «Bauen») schaltet die Bauleiste auf die Waffen um: `1` Marschflugkörper, `2` Streubombe, `3` Bunkerbrecher, `4` thermobare Bombe, `5` Kurzstreckenrakete, `6` Atombombe, `7` Wasserstoffbombe, `8` MIRV. In der Bauleiste stehen dann nur Gebäude und Schiffe (wie bisher `1` bis `8`, dazu `J` Raketenabwehr).
 - **Schläge planen:** Shift + Klick mit einer Waffe setzt ein Ziel (gelbes Fadenkreuz mit Nummer und Linie zum Silo), bis 12. `Enter` feuert alle zusammen, `Backspace` nimmt das letzte weg, `Esc` verwirft alle. Die Simulation (`salvo`, `langSalvoTick`) startet jede Waffe so, dass alle gleichzeitig einschlagen (Scharfmachen eingerechnet); jede wird beim Start geprüft und bezahlt. Das ist die Antwort auf starke Flugabwehr, die pro Salve nur wenige abschiesst.
 - Szenen 126 (Abschreckung) und 127 (konventionelle Waffen).
 
 ## Paket 3: Nebel, Aufklärung, Bündnisse (26.11.2026)
 ### 3a. Nebel (nur Anzeige)
 - Code: `fogScan`, `fogHides`, `drawFog`, `G.troopsSeen` in `src/06_view.js`. Das Raster ist das der Aufstellung (Zellen 16 × 16 Felder, statt der besprochenen 8 × 8: es ist schon da, und auf der Erde sind es so etwa 60 000 Zellen).
-- **In Sicht** ist, was höchstens 3 Zellen (etwa 50 Felder) vom eigenen Land entfernt liegt, in Schritten gezählt, nicht im Kreis (`G.LANG.fogSee`); dazu das Land von Verbündeten nach 5 Minuten samt Rand, der Kreis der eigenen Radare (und derer von Verbündeten nach 15 Minuten) und das ganze Land eines Reichs, in dem ein eigener Spion ist.
+- **In Sicht** ist, was höchstens 3 Zellen (etwa 50 Felder) vom eigenen Land entfernt liegt, in Schritten gezählt, nicht im Kreis (`G.LANG.fogSee`); dazu das Land von Verbündeten nach 3 Minuten samt Rand, der Kreis der eigenen Radare (und derer von Verbündeten nach 6 Minuten) und das ganze Land eines Reichs, in dem ein eigener Spion ist.
 - **Im Nebel** sieht man nur, wem das Land gehört, und den Namen. Keine Gebäude, Schiffe, Bomben, keine Dichte (dazu weiterhin nur 2 Zellen hinter der Grenze, 1b). Über dem Nebel liegt ein dunkler Schleier.
-- **Truppen** (Namen auf der Karte, Rangliste, Info, Karte beim Darüberfahren, Urteil beim Angriff): genau für sich selbst, Verbündete nach 5 Minuten und Reiche unter Spionage; mit zwei Ziffern («~35K»), wenn der Name des Reichs in Sicht ist; sonst mit einer Ziffer («~40K»), eine grobe Schätzung.
+- **Truppen** (Namen auf der Karte, Rangliste, Info, Karte beim Darüberfahren, Urteil beim Angriff): genau für sich selbst, Verbündete nach 3 Minuten und Reiche unter Spionage; mit zwei Ziffern («~35K»), wenn der Name des Reichs in Sicht ist; sonst mit einer Ziffer («~40K»), eine grobe Schätzung.
 - **Ausnahmen:** Eine Bombe, die auf das eigene Land zielt, erscheint spätestens 10 s vor dem Einschlag. Ein Silo, das feuert, ist eine Minute lang für alle sichtbar (`firedAt`). Ein Boot, das zu einem fährt, ist immer zu sehen.
 - Neu gerechnet höchstens einmal pro Sekunde, und nur wenn sich das eigene Land, das eines Verbündeten oder etwa alle 10 s etwas anderes geändert hat. Auf der Seite gerechnet, die Simulation ändert sich dadurch nicht. Bots und Nationen sehen weiter alles (Nebel als Regel in der Simulation erst, wo nötig). Ein Server könnte später jedem Spieler nur seine Sicht schicken.
 
@@ -159,11 +158,11 @@ Code: `src/04c_lang.js` (Abschnitt «weapons»), Haken in `buildCheck`, `build`,
 - Satellit, Frühwarnradar und Tarnung erkennen kommen mit der Forschung (Paket 4).
 
 ### 3c. Bündnisse werden wertvoller
-- Ein Bündnis merkt sich, seit wann es besteht (`al.since`, `allyAge`). Sofort: die Grenzen wie bei jedem. Nach 5 Minuten: die Sicht des Partners (`allySees`) und seine Truppen genau. Nach 15 Minuten: auch sein Radar, und man darf Stützpunkte bauen (`allyRadar`). Die Info des Partners sagt, wie weit das Bündnis ist.
+- Ein Bündnis merkt sich, seit wann es besteht (`al.since`, `allyAge`). Ein Bündnis dauert im Modus 8 Minuten (`G.LANG.allyTicks`, klassisch 5), Verlängern behält das Alter. Sofort: die Grenzen wie bei jedem. Nach 3 Minuten: die Sicht des Partners (`allySees`) und seine Truppen genau. Nach 6 Minuten: auch sein Radar, und man darf Stützpunkte bauen (`allyRadar`). Bis 27.11.2026 waren es 5 und 15 Minuten, das Bündnis lief aber nach 5 Minuten ab: Ohne zweimaliges Verlängern kam man nie zu Stützpunkten (siehe unten, A1). Die Info des Partners sagt, wie weit das Bündnis ist.
 - Wer bricht, verliert alles; ein neues Bündnis beginnt bei null.
 
 ### 3d. Stützpunkte
-- Hafen, Silo oder Flugabwehr (auch Raketenabwehr und Radar) im Land eines Verbündeten, mit dem man seit 15 Minuten verbündet ist (`baseHost`, `buildCheck`). Ein Mensch muss es erlauben («Stützpunkte erlauben» in der Info des Verbündeten, Befehl `{k:'host', p, on}`), eine Nation erlaubt es immer.
+- Hafen, Silo oder Flugabwehr (auch Raketenabwehr und Radar) im Land eines Verbündeten, mit dem man seit 6 Minuten verbündet ist (`baseHost`, `buildCheck`). Ein Mensch muss es erlauben («Stützpunkte erlauben» in der Info des Verbündeten, Befehl `{k:'host', p, on}`), eine Nation erlaubt es immer.
 - Der Stützpunkt gehört dem Bauenden (`u.base` = Gastland). Er zahlt dem Gastland 100 Gold pro Tick (60K pro Minute, `rent`), auch wenn ihm das Gold ausgeht, bis zu dem, was er hat.
 - Endet das Bündnis, geht der Stützpunkt nach 30 s an das Gastland (`baseLeave`, `langBases`). Erobert ein anderer das Feld, nimmt er ihn wie jedes Gebäude.
 - Der Flugplatz als Stützpunkt kommt mit Paket 5.
@@ -185,13 +184,13 @@ Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_l
 - In den Szenen von «Änderungen» ist alles erforscht, ausser in der Szene zur Forschung (`research: true`).
 
 ### Was die Forschung freischaltet oder verbessert
-Ohne Forschung baut man im Modus weder Flugabwehr noch Radar, feuert keinen Marschflugkörper und keine Atomwaffe und hat keine Schutzräume.
+Ohne Forschung baut man im Modus kein Radar (die Flugabwehr seit 28.11.2026 schon), feuert keinen Marschflugkörper und keine Atomwaffe und hat keine Schutzräume.
 
 | Zweig | 1 | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- | --- |
 | Doktrin | Blitzkrieg ODER Tiefenverteidigung | | | | |
 | Aufklärung | Radarstation | Grösserer Radarkreis (×1.5); Bessere Spione (doppelt so lange, halber Preis) | Tarnung erkennen (wirkt ab Paket 5, Tarnbomber) | Frühwarnradar (Bomben im dreifachen Radarkreis sichtbar) | Satellit (jeder Start sichtbar) |
-| Abwehr | Flugabwehr und Raketenabwehr | Mehr Schüsse (3 pro Stufe); Schutzräume | Noch mehr Schüsse ODER Mehr Reichweite (×1.3); Raketenabwehr gegen Atombomben; Stärkere Schutzräume (30 % statt 50 %) | Schneller nachladen (×0.7); Raketenabwehr gegen Wasserstoffbomben; Zivilschutz (Städte evakuieren selbst) | Raketenabwehr gegen MIRV-Sprengköpfe |
+| Abwehr | (bis 28.11.2026: Flugabwehr und Raketenabwehr; seither ohne Forschung) | Mehr Schüsse (3 pro Stufe); Schutzräume | Noch mehr Schüsse ODER Mehr Reichweite (×1.3); Raketenabwehr gegen Atombomben; Stärkere Schutzräume (30 % statt 50 %) | Schneller nachladen (×0.7); Raketenabwehr gegen Wasserstoffbomben; Zivilschutz (Städte evakuieren selbst) | Raketenabwehr gegen MIRV-Sprengköpfe |
 | Raketen | Marschflugkörper | Streubombe; Reichweite (×1.25) | Bunkerbrecher ODER Thermobare Bombe; Sprengkraft (35 % der Stufen) | Kurzstreckenrakete; Mehr Sprengkraft (50 %); Tempo (×1.3) | Hyperschall (×1.5 schneller, Flugabwehr erfasst nur in halber Weite) |
 | Atomwaffen | | | | Atombombe | Wasserstoffbombe, MIRV |
 | Heer | Eingraben (Angreifer bis × 4 Verluste) | Infrastruktur (Städte versorgen im doppelten Umkreis); Schienen (Marsch auf Schienen × 0.7) | Warthog (Keile 15 % billiger) ODER Apache (Feind hinter der Front × 1.3 langsamer); Stärkere Posten (× 1.3) | Panzerkeil (Schwung sinkt 30 % langsamer, braucht Blitzkrieg) | Stärkstes Eingraben (bis × 5, braucht Tiefenverteidigung); Pioniere (Gelände bremst den eigenen Angriff weniger) |
@@ -209,9 +208,9 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
 
 - **Flugplatz** (Taste `9` in der Bauleiste, 2M, Forschung «Flugplatz»): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 250 Felder der Erde, wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
 - **Flugzeuge fliegen selbst** hin und zurück (`tickPlane`); niemand steuert sie. Nach der Landung braucht der Flugplatz den Hin- und Rückflug plus 20 s, bis derselbe Platz wieder startet. Fällt der Flugplatz, ist das Flugzeug bei der Rückkehr weg.
-- **Bomber** (Waffenleiste `9`, 600K, Forschung «Bomber»): wirft am Ziel eine Streubombe (Truppen, kein Land, keine Gebäude). Die kleine Flugabwehr schiesst auf das Flugzeug, sobald sie es in Reichweite hat, nicht auf die Bomben (die fallen ungelenkt).
+- **Bomber** (Waffenleiste `9`, 600K, Forschung «Bomber»): wirft am Ziel eine Streubombe (Truppen, kein Land, keine Gebäude), oder Sprengbomben gegen Gebäude (seit 27.11.2026, A4). Auf ihn schiesst nur die Raketenabwehr ab Stufe 3, sobald sie ihn in Reichweite hat, dazu Abwehrschiffe und Abfangjäger (seit 27.11.2026; vorher die kleine Flugabwehr).
 - **Tarnbomber** (Waffenleiste `0`, 2M plus der Preis der Bombe, Forschung «Tarnbomber», erst ab Minute 30): trägt eine Atombombe, mit der Forschung «Wasserstoffbombe» eine Wasserstoffbombe (feste Nutzlast). Wirkt wie die Bombe aus dem Silo, auf Truppen und Gebäude, mit Ächtung. Reicht doppelt so weit wie der Flugplatz. **Schutz gegen das Abschiessen** (deine Vorgabe: nicht von einer Flugabwehr der Stufe 2 sofort weg):
-  - Nur die kleine Flugabwehr mit der Forschung «Gegen Tarnbomber» (Abwehr 5) kann überhaupt auf ihn schiessen.
+  - Nur die Raketenabwehr ab Stufe 5 mit der Forschung «Gegen Tarnbomber» (Abwehr 5) kann überhaupt auf ihn schiessen (bis 27.11.2026 die kleine Flugabwehr).
   - Sie sieht ihn erst in einem Viertel ihrer Reichweite (`stealthSeen`) und muss ihn dort 3 s halten, bevor sie schiesst (`stealthLock`).
   - Er hält 2 Treffer aus (`stealthHp`).
   - So überfliegt er Mauern aus Flugabwehr; nur eine Flugabwehr direkt beim Ziel trifft ihn noch, meist auf dem Rückweg.
@@ -220,7 +219,7 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
 - **Abfangjäger** (Forschung «Abfangjäger»): Ein Flugplatz schickt von selbst einen Jäger gegen feindliche Bomber und Marschflugkörper (und die anderen tief fliegenden Waffen) in seiner Reichweite; der Jäger holt sie ein, schiesst sie ab und fliegt zurück, dann 15 s Pause für diesen Platz.
 - **Luftbrücke** (Luftwaffe 3): Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht.
 - **Warthog** (Heer 3) gilt jetzt im Umkreis eines eigenen Flugplatzes: Angriffe dort verlieren 15 % weniger.
-- Forschung Luftwaffe: 1 Flugplatz, 2 Abfangjäger, 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber».
+- Forschung Luftwaffe: 1 Flugplatz, 2 Abfangjäger, 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
 - Szenen 131 (Luftwaffe) und 132 (Tarnbomber).
 
 ## Paket 6: Marine (26.11.2026)
@@ -229,7 +228,7 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
 - **Schwerere Schiffe:** Kriegsschiffe halten im Modus 1.5-mal so viel aus und kosten 1.5-mal so viel Unterhalt; langsamer sind sie schon seit Paket 1a (halbes Tempo auf See).
 - **Mehr Gold zur See:** Handelsschiffe bringen 1.5-mal so viel (`tradeGold`). Das gleicht die halbe Reichweite der Häfen aus Paket 1a aus (nicht gemessen).
 - **Klare Rollen:** Der Zerstörer jagt Boote und, mit Sonar, U-Boote und Minen. Das Schlachtschiff versenkt Kriegsschiffe und schiesst nicht auf Land. Das U-Boot versenkt Kriegs- und Handelsschiffe. Der Flugzeugträger trägt die Luftwaffe übers Meer.
-- **U-Boot** (Schiffsklasse 2, auf der Seite 7.2, ohne Taste, Preis × 2, Forschung «U-Boot»):
+- **U-Boot** (Schiffsklasse 2, auf der Seite 7.2, ohne Taste, Preis × 2 (seit 27.11.2026 × 4), Forschung «U-Boot»):
   - Auf andere Spieler wirkt es unsichtbar: Kein Schiff zielt darauf, und die Karte zeigt es nicht.
   - Feuert es einen Torpedo, sehen es alle für 30 s (`subShow`).
   - Sonst findet es nur ein feindlicher Zerstörer mit der Forschung «Sonar» in 60 Feldern der Erde (`sonarR`, mal Reichweite des Modus); mit «Leise U-Boote» erst in 60 % davon.
@@ -240,7 +239,7 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
   - Fährt ein feindliches Schiff auf eine Mine, versenkt sie Boote und Handelsschiffe und nimmt Kriegsschiffen 1500 Punkte; dabei geht die Mine hoch.
   - Ein feindlicher Zerstörer mit Sonar räumt sie aus 25 Feldern.
   - So lassen sich Häfen und Meerengen sperren.
-- **Flugzeugträger** (Schiffsklasse 3, auf der Seite 7.7, Preis × 5, Forschung «Flugzeugträger»):
+- **Flugzeugträger** (Schiffsklasse 3, auf der Seite 7.7, Preis × 5 (seit 27.11.2026 × 10), Forschung «Flugzeugträger»):
   - Er ist ein Flugplatz auf See: Bomber, Tarnbomber und Aufklärer starten von ihm, Abfangjäger von selbst.
   - Er hat 2 Startplätze und 0.6 der Reichweite eines Flugplatzes.
   - Er hat keine eigenen Geschütze.
@@ -291,3 +290,115 @@ Code: `G.ISLES`, `G.ISLE_R` und `buildWorld(def, cls, cost, hgt, { isles: true }
 - **Bleiben, wie klein sie auch sind:** Sonst fällt jede Insel unter 100 Feldern weg (`G.MIN_ISLAND`). Jede Insel der Liste bekommt mindestens eine Scheibe mit Halbmesser 4 Feldern Land (rund 50 Felder, genug für Hafen und Flugplatz). Wo schon Land ist, ändert sich nichts.
 - **Nationen starten nicht dort:** Nationen starten nicht auf den Inseln unter 1000 Feldern (`map.isle`), sondern auf freiem Land in der Nähe. Island und Sri Lanka sind grösser und bleiben offen.
 - Keine Szene: Die Szenen laufen auf kleinen eigenen Karten, die Inseln gibt es nur auf der Erde. Geprüft mit `test/inseln.js`.
+
+## Rückmeldungen aus dem ersten Test (27.11.2026)
+### A1. Bündnis und Stützpunkte
+- **Fehler:** Ein Bündnis lief nach 5 Minuten ab (`ALLIANCE_TICKS`), Stützpunkte gab es erst nach 15 Minuten Bündnis. Ohne zweimaliges Verlängern kam man nie dazu. Im Test bestätigt (Bündnis weg nach 3009 Ticks).
+- **Neu:** Ein Bündnis dauert im Modus 8 Minuten (`G.LANG.allyTicks` = 4800, `allyTicks()`), im klassischen Spiel bleiben es 5. Sicht nach 3 Minuten (`allySight` = 1800), Radar und Stützpunkte nach 6 Minuten (`allyRadar` = 3600). Beim Verlängern bleibt `al.since`.
+- Geprüft mit zwei Menschen: vor 6 Minuten «Stützpunkte erst nach 6 Minuten Bündnis», danach «B erlaubt keine Stützpunkte», nach «Stützpunkte erlauben» baut A das Silo im Land von B, Pacht fliesst, nach dem Bruch geht es nach 30 s an B. «Stützpunkte erlauben» funktionierte schon; eine Anfrage vom Bauenden an den Gastgeber gibt es nicht, der Gastgeber muss es von sich aus erlauben.
+- Szene 136.
+
+### A2. Kriegszustand
+Code: Abschnitt «war» in `src/04c_lang.js` (`atWar`, `hostile`, `declareWar`, `offerPeace`, `makePeace`, `truce`, `warsOf`), Zahlen `peaceAsk`, `peaceWait`, `truce` in `G.LANG`. Befehl `{k:'peace', p}`.
+- **Krieg beginnt**, sobald einer den anderen angreift: Bodenangriff (`attack`), Boot (`sendBoat`), Bombe oder Rakete auf sein Land (`launch`, alle Reiche im Sprengkreis, auch beim Planen mit Shift), Bomber oder Tarnbomber (`launchPlane`). Beide Seiten sind dann gegenseitig im Krieg (`p.war[q.id]` = Tick des letzten Schlags). Ein Torpedo setzt Krieg schon voraus, weil U-Boote nur im Krieg feuern.
+- **Kein Krieg:** Spion (der Ausspionierte bekommt nur «X spioniert dich aus»), Aufklärungsflugzeug (zählt wie ein Spion; meine Entscheidung, da nicht vorgegeben), Handel stoppen, Bündnis brechen.
+- **Nur im Krieg** greifen von selbst an (`hostile` statt `friendly`): Kriegsschiffe und U-Boote (Ziele, auch Handelsschiffe kapern), Seeminen, Abfangjäger, Flugabwehr und Abwehrschiffe gegen Flugzeuge. Gegen Bomben und Raketen schiesst die Flugabwehr weiter auf alle, die nicht verbündet sind (ein Start ist ohnehin Krieg). Bots: wie bisher, gegen sie braucht es keinen Krieg.
+- **Verbündete** sind nie im Krieg: Ein Bündnis beendet den Krieg.
+- **Frieden:** Knopf «Frieden anbieten» in der Info des Gegners. Ein Mensch bekommt oben die Frage «X bietet dir Frieden an» (2 Minuten, `peaceAsk`) oder drückt in der Info «Frieden annehmen». Eine Nation nimmt an, wenn seit dem letzten Schlag 3 Minuten vergangen sind (`peaceWait`), und greift danach 5 Minuten nicht an (`truce`, auch keine Bomben). Frieden beendet laufende Angriffe zwischen beiden.
+- **Nationen** sind im Krieg mit dem, den sie angreifen oder der sie angreift (dieselben Befehle).
+- **Anzeige:** In der Info eines Spielers «⚔ Im Krieg mit dir» und «Im Krieg mit …» (seine Kriege), auf der Rangliste ⚔ hinter dem Namen.
+- In Szenen und Levels des Modus sind die Gegner von Anfang an im Krieg mit dem Spieler (`levelSetup`); ein Bündnis im Drehbuch beendet das.
+- Szene 137.
+
+### A3. Flugabwehr gegen Flugzeuge
+Code: `samCan` in `src/04c_lang.js`, Zahlen `abmPlane` (3), `abmStealth` (5) in `G.LANG`.
+- Die **kleine Flugabwehr** trifft keine Flugzeuge mehr, nur Marschflugkörper, Kurzstreckenraketen und die anderen konventionellen Waffen aus dem Silo (Streubombe, Bunkerbrecher, thermobare Bombe; die stehen nicht in der Vorgabe, ich habe sie als Raketen gezählt). Grund: Sonst sind Flugzeuge nutzlos.
+- **Bomber und Aufklärer** trifft die Raketenabwehr ab Stufe 3 (`abmPlane`), mit voller Reichweite, dazu weiterhin Abwehrschiffe und Abfangjäger (und Zerstörer mit «Flugabwehr an Bord»).
+- **Tarnbomber** trifft nur die Raketenabwehr ab Stufe 5 (`abmStealth`) mit «Gegen Tarnbomber» (Abwehr 5, umgehängt von der kleinen Flugabwehr). Erfassen in einem Viertel der Reichweite, 3 s Zielzeit, 2 Treffer bleiben.
+- Gegen Flugzeuge schiesst jede Abwehr nur im Krieg (A2).
+- Szene 138.
+
+### A4. Bomber mit Sprengbomben
+Code: `bombHit` und `launchPlane(…, cls)` in `src/04c_lang.js`, `structHitBy(v, by, share)`, Zahl `bombShare` in `G.LANG`. In der Bedienung die Nummer 23.5 («Sprengbomber», wie 4.5 für die Raketenabwehr), im Spiel der Bomber mit `cls` 1 (`u.load` = 1).
+- In der Waffenleiste stehen zwei Bomber: `9` Streubombe (Truppen, wie bisher) und gleich daneben ohne Taste Sprengbomben. Gleicher Preis (600K).
+- **Sprengbomben:** Jedes fremde Gebäude im Gebiet der Streubombe (`R.clusterOut`) verliert 25 % seiner Stufen (mindestens 1, Stufe 1 fällt), Schutzräume halbieren wie beim Marschflugkörper. Keine Truppen tot, kein Land. Die Forschung «Sprengkraft» gilt nur für Marschflugkörper.
+- Geht auch beim Schläge planen (Shift + Klick, `salvo` merkt sich die Last).
+- Szenen des Modus erlauben jetzt alles zum Bauen und Feuern (`levelAllows`), wie es `doku/neuheiten.md` verspricht.
+- Szene 139.
+
+### A5 und A6. Flugzeugträger stärker, Schiffe teurer
+Code: `shipFull` in `src/04c_lang.js`, Preis in `buildCheck` (`src/04_units.js`) und `costOf` (`src/07_ui.js`), Zahlen `carrierHp`, `shipCost` in `G.LANG`.
+- **Flugzeugträger:** doppelt so viel Leben (`carrierHp` = 2): 3000 · 1.5 · 2 = 9000 Punkte.
+- **Preise** im Modus, auf den Preis der Klasse (Kriegsschiff-Preisleiter × Klasse) mal `shipCost`:
+
+| Schiff | Klasse | vorher | jetzt |
+| --- | --- | --- | --- |
+| Zerstörer | × 1 | × 1 | × 1.3 |
+| Schlachtschiff | × 2.5 | × 2.5 | × 3.25 |
+| U-Boot | × 2 | × 2 | × 4 |
+| Flugzeugträger | × 5 | × 5 | × 10 |
+| Abwehrschiff | × 2.5 | × 2.5 | × 3.25 |
+| Radarschiff | × 2 | × 2 | × 2.6 |
+
+- Schiffe aus dem Lager eines Hafens bleiben gratis. Unterhalt unverändert.
+- Szene 140.
+
+### A7. Abschussort wählen (Silo oder U-Boot)
+Code: `salvoPlan`, `salvo`, `launcherFree`, `langSalvoTick` in `src/04c_lang.js`; `subAt`, `salvoLate`, `placeGhost` in `src/07_ui.js`; `drawSalvo` in `src/06_view.js`.
+- **Geprüft:** Das Feuern vom U-Boot ging schon (mit «Raketen-U-Boot»; `readySilo` zählt es als Abschussort). Nur antippen liess es sich nicht, und die Kreise zeigten nur Silos.
+- **Antippen:** Mit einer Waffe am Mauszeiger ein eigenes Silo oder U-Boot (in 4 Feldern) antippen wählt es als Abschussort (weisser Ring), nochmals antippen nimmt die Wahl zurück. Es gilt immer nur einer. Bei Flugzeugen wählt man so einen Flugplatz.
+- **Kreise:** Beim Zielen zeigen gestrichelte Kreise die Reichweite aller eigenen Silos und U-Boote, die diese Waffe feuern können.
+- **Schläge planen:** Jedes Ziel merkt sich seinen Abschussort (den gewählten, sonst den nächsten geeigneten in Reichweite); die Linie startet dort.
+- **Ein Rohr:** Jeder Abschussort hat so viele Plätze wie Stufen, ein U-Boot einen. `salvoPlan` rechnet die Starts wie bisher auf gleichzeitiges Einschlagen und gibt dabei jedem Abschussort seine Plätze: Wer nicht rechtzeitig starten kann, weil der Platz nachlädt (27 s, bei Atomwaffen dazu das Scharfmachen), startet, sobald er frei ist, und schlägt später ein. Das ist bei einem Rohr fast immer so, denn alle Starts hängen am gemeinsamen Einschlag. Beim Planen ist so ein Ziel orange mit «+X s», und die Meldung sagt, wie viele später kommen.
+- Ein geplanter Schlag wartet auf seinen Abschussort (höchstens 60 s), statt von einem anderen zu starten. Ist der Abschussort weg, startet er vom nächsten.
+- Nach `Enter` bleiben die Fadenkreuze stehen, bis die Waffe startet (die Warteschlange `salvoQ` geht dafür jetzt auch zur Seite).
+- Szene 141.
+
+### A8. Flugzeuge decken auf
+Code: `fogScan` in `src/06_view.js`, Zahl `planeSee` in `G.LANG`.
+- Jedes eigene Flugzeug in der Luft (Bomber, Tarnbomber, Jäger, Aufklärer) hebt den Nebel im Kreis von 15 · S Feldern um sich auf (`planeSee`), mindestens eine Nebelzelle rundum (auf kleinen Karten wäre der Kreis sonst kleiner als eine Zelle). Nur Anzeige, wie der übrige Nebel.
+- Solange eigene Flugzeuge fliegen, rechnet der Nebel einmal pro Sekunde neu, wenn eines in eine andere Zelle kommt (ihre Zellen stehen in der Signatur). Kosten: höchstens ein Neurechnen pro Sekunde, wie bei jeder anderen Änderung.
+- Szene 142.
+
+### A9. Sichtbar machen, wer schiesst
+Code: `shotDown` in `src/04c_lang.js` (aus `tickSamMissile`, `tickFighter`, `shipFlak`), Spur `fx` `tracer` in `drawFx` (`src/06_view.js`).
+- **Spur:** Jeder Schuss auf ein Flugzeug oder eine Rakete zeigt kurz (0.8 s) eine helle Linie vom Schützen zum Ziel: beim Start der Abwehrrakete und beim Treffer (Flugabwehr, Raketenabwehr), beim Abschuss durch ein Abwehrschiff oder einen Zerstörer mit «Flugabwehr an Bord». Steigt ein Abfangjäger auf, zeigt eine gestrichelte Linie (1.4 s) vom Flugplatz zum gejagten Ziel.
+- **Meldung** beim Besitzer: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen» (Flugzeuge «abgeschossen», Raketen und Bomben «abgefangen»; Schützen: Flugabwehr, Raketenabwehr, Abwehrschiff, Zerstörer, Abfangjäger). Beim Schützen: «Deine Raketenabwehr hat einen Bomber von X abgeschossen».
+- Nur im Modus; das klassische Spiel behält seine Meldungen.
+- Szene 143.
+
+## Teil B: Bedienung (27.11.2026)
+### B1. Bauleiste in vier Gruppen
+Code: `GROUPS`, `groupItems`, `setGroup`, `groupTabs` in `src/07_ui.js`, Stil `.gtab`, `.stab` in `src/template.html`.
+- Statt «Bauen» / «Waffen» hat die Bauleiste oben vier Reiter: **Gebäude** (Stadt, Fabrik, Hafen, Posten, Silo, Flugabwehr, Raketenabwehr, Radar), **Bomben und Raketen** (Marschflugkörper, Streubombe, Bunkerbrecher, thermobare Bombe, Kurzstreckenrakete, Atombombe, Wasserstoffbombe, MIRV), **Schiffe** (Zerstörer, Schlachtschiff, U-Boot, Flugzeugträger, Abwehrschiff, Radarschiff, Seemine), **Flugzeuge** (Flugplatz, Bomber, Sprengbomber, Tarnbomber, Aufklärer).
+- **Tasten:** `R` nächste Gruppe, Shift + `R` zurück; in der Gruppe `1`, `2`, `3` … `0` der Reihe nach (die Zahl steht auf jedem Knopf). Die festen Buchstaben `J` und `X` gibt es im Modus nicht mehr. Hilfe-Fenster («?») und `doku/spielregeln.md` nachgeführt.
+- **Handy:** Das Baumenü hat dieselben vier Reiter, gross genug für einen Finger (48 Pixel hoch), und zeigt nur die gewählte Gruppe. Ein Tipp auf einen Reiter lässt das Menü offen.
+- Flugzeuge aus dem Baumenü prüfen jetzt den Flugplatz statt eines Silos.
+- Szene 144.
+
+### B2. Forschungsfenster neu
+Code: `showTech`, `techState`, `TSHORT` in `src/07_ui.js`, Stil `#techCard` in `src/template.html`.
+- Breiter (bis 900 Pixel), oben Forschungspunkte pro Sekunde, Unis (davon frei) und wann die nächste Stufe aufgeht.
+- **Eine Zeile pro Zweig**, fünf Spalten für die Stufen; jede Forschung ein Kästchen mit kurzem Namen und Zeichen (`TSHORT`). «oder» steht zwischen den beiden Wahlen.
+- **Zustände:** erforscht (grün, ✓), möglich (gelber Rand), möglich aber keine Uni frei (blasser gelber Rand), läuft (blau, Balken unten), gesperrt bis Minute X (grau, «15′»), braucht zuerst etwas (gestrichelt), ausgeschlossen (durchgestrichen, sehr blass). Eine Legende steht unten.
+- **Erklärung erst beim Antippen** (oben im Fenster: Name, Zweig, was es tut, Zustand, Knopf «Erforschen») oder beim Darüberfahren (Titel). Nochmals antippen schliesst die Erklärung.
+- Auf dem Handy ohne Zeichen, Minute klein in der Ecke, Namen umbrechen.
+- Szene 145.
+
+### B3. Liste der eigenen Schiffe und Flugzeuge
+Code: `showFleet`, `fleetWhere`, `fleetDoing` in `src/07_ui.js`, Stil `#fleetCard`.
+- Knopf «Liste» am Ende der Gruppen «Schiffe» und «Flugzeuge» der Bauleiste, im Baumenü (Handy) in denselben Gruppen und in der Ausbaukarte jedes eigenen Hafens.
+- Eine Zeile pro Schiff und pro Flugzeug in der Luft: Art, Leben als Balken (grün, gelb, rot; beim Tarnbomber die Treffer), wo («auf See vor Varnholm», «über eigenem Land»), was es tut (Patrouille, kämpft gegen …, jagt ein Handelsschiff, fährt zum Hafen, liegt im Hafen, fliegt zum Ziel, fliegt zurück, jagt ein Ziel).
+- Antippen schliesst die Liste und fliegt die Karte zum Schiff. Die Liste rechnet nur, solange sie offen ist (jede Sekunde neu).
+- Szene 146.
+
+## Teil C: Grafik (Vorschau, 27.11.2026)
+Alles in `src/06_view.js`, nur Anzeige, nur im Langen Spiel (die Schiffsbilder werden je nach Modus umgeschaltet, `shipLook`), vorerst **nur mit `?grafik=neu`** (`NEWLOOK`), damit vorher und nachher verglichen werden können. Ohne den Schalter bleibt alles wie bisher. Umgestellt wird erst nach dem Vergleichsbild.
+- **C1 Nebel:** heller (Deckkraft 62 statt 92 von 255, etwas blauer), weicher Rand: die Zellen werden bei jedem Neurechnen (höchstens einmal pro Sekunde) auf das Vierfache vergrössert und einmal weichgezeichnet (`fogSoft`), danach nur gestreckt.
+- **C2 Schiffe:** alle in einem Stil, 7 Bildpunkte hoch: dunkler Rand, Rumpf in der Farbe des Besitzers, spitzer Bug, ein Zeichen pro Art an Deck (Zerstörer ein Geschütz und Brücke, Schlachtschiff drei Türme, U-Boot dunkler flacher Rumpf mit Turm, Träger graues Flugdeck mit Markierung, Abwehrschiff rote Startzellen, Radarschiff weisse Schüssel; Handelsschiffe und Boote passend). Weiter einmal pro Besitzer und Art vorgezeichnet (`shipSprite`). **Gebäude:** Raketenabwehr als grosses Quadrat mit zweitem Rand wie die Flugabwehr (vorher ein Sechseck wie die Fabrik), Flugplatz als Landebahn (Rechteck mit runden Ecken).
+- **C3 Flugzeuge:** Draufsicht, nach Flugrichtung gedreht, mit Schatten, einmal pro Besitzer und Art vorgezeichnet (`planeSprite`): Bomber gerade Flügel und vier Triebwerke, Tarnbomber Nurflügler mit Sägezahn-Hinterkante, Jäger kleines Delta, Aufklärer lange schmale Flügel.
+- **C4 Waffen:** eigenes Bild im Flug (`weaponHead`): Kurzstreckenrakete schlank mit roter Spitze, Streubombe Behälter mit kreisenden Bomblets, Bunkerbrecher langer dunkler Pfeil, thermobare Bombe runder glühender Körper. Einschläge (`drawWeaponBoom`, die Simulation gibt dem Effekt `t` = Waffe mit): Marschflugkörper und Kurzstrecke kleiner scharfer Blitz mit Funken, Streubombe viele kleine Blitze über das Gebiet, Bunkerbrecher Staubsäule, thermobare Bombe orange Welle, Sprengbomben eine Reihe Blitze. Kein weisser Blitz und kein grosser Feuerball wie bei der Atombombe.
+
+## Nachträge (28.11.2026)
+- **Flugabwehr ohne Forschung:** Kleine Flugabwehr und Raketenabwehr baut man im Modus ab dem Start (`techFor` gibt für sie nichts mehr zurück). Die Forschung «Flugabwehr» (Abwehr 1) bleibt als Anfang des Zweigs (deine Vorgabe vom 28.11.2026): Sie schaltet nichts mehr frei, sondern baut beide Flugabwehren in der halben Zeit; «Mehr Schüsse» und «Raketenabwehr gegen Atombomben» brauchen sie weiter. Das Radar braucht weiter «Radarstation». Szene 147.
+- **Forschungsfenster ohne Ruckeln:** Es rechnete sich nur einmal 150 ms nach einem Klick neu; im Worker war die Änderung dann oft noch nicht auf der Seite, danach blieb es stehen. Jetzt rechnet es sich alle 0.3 s neu, schreibt aber nur, was sich geändert hat, behält die Stelle beim Scrollen und wartet, solange ein Finger oder eine Maustaste unten ist (sonst ginge der Klick verloren).

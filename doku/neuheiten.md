@@ -11,14 +11,26 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 136 | 28.11. | Langes Spiel: neue Grafik | Alle Gebäude des Landes wachsen alle 5 s um ein Bild (A bis E, Stufe 1, 3, 7, 15, 40), sechs Kriegsschiffe aller Klassen, Handel zwischen den Häfen, alle 20 s ein Truppenboot |
+| 148 | 28.11. | Langes Spiel: neue Grafik | Alle Gebäude des Landes wachsen alle 5 s um ein Bild (A bis E, Stufe 1, 3, 7, 15, 40), sechs Kriegsschiffe aller Klassen, Handel zwischen den Häfen, alle 20 s ein Truppenboot |
+| 147 | 28.11. | Langes Spiel: Flugabwehr ohne Forschung | Ohne Forschung: eigene Flugabwehr und Raketenabwehr entstehen nach 2 s, Varnholm schiesst alle 12 s Marschflugkörper |
+| 146 | 27.11. | Langes Spiel: Liste der Flotte | Drei eigene Schiffe, alle 15 s ein Aufklärer; Tipp zeigt auf die Reiter (Schiffe, dann Liste) |
+| 145 | 27.11. | Langes Spiel: neues Forschungsfenster | Zwei Unis, Flugabwehr erforscht, Marschflugkörper läuft; Tipp zeigt auf den Kolben |
+| 144 | 27.11. | Langes Spiel: Bauleiste in vier Gruppen | Küste mit Hafen, Silo und Flugplatz; Tipp zeigt auf die Reiter der Bauleiste |
+| 143 | 27.11. | Langes Spiel: Wer schiesst? | Südküste schickt Bomber und Marschflugkörper; eigene Raketenabwehr und Abwehrschiff schiessen sie ab, mit heller Spur und Meldung |
+| 142 | 27.11. | Langes Spiel: Flugzeuge decken auf | Alle 8 s abwechselnd ein Bomber und ein Aufklärer über das Land von Ostmark; um jedes Flugzeug ist der Nebel weg |
+| 141 | 27.11. | Langes Spiel: Abschussort wählen, auch ein U-Boot | Alle 40 s ein geplanter Schlag: das Silo auf die Fabrik, das U-Boot auf zwei Städte; das zweite Ziel des U-Boots ist orange mit «+27 s»; gestrichelte Kreise um Silo und U-Boot |
+| 140 | 27.11. | Langes Spiel: Träger stärker, Schiffe teurer | Zwei Schlachtschiffe der Südküste beschiessen den eigenen Flugzeugträger, er hält lange; Tipp zeigt auf die Schiffe in der Bauleiste |
+| 139 | 27.11. | Langes Spiel: Bomber mit Sprengbomben | Der eigene Flugplatz schickt alle 9 s abwechselnd einen Bomber mit Sprengbomben und einen mit Streubombe auf die Stadt von Varnholm; die Stadt verliert Stufen |
+| 138 | 27.11. | Langes Spiel: Flugabwehr gegen Flugzeuge | Alle 10 s ein eigener Bomber über drei kleine Flugabwehren von Varnholm hinweg; nur die Raketenabwehr Stufe 3 schiesst |
+| 137 | 27.11. | Langes Spiel: Krieg und Frieden | Mit Varnholm im Krieg, mit Brenna nicht: links beschiessen sich die Zerstörer, rechts fahren sie nebeneinander; nach 40 s bietet Varnholm Frieden an |
+| 136 | 27.11. | Langes Spiel: Bündnis dauert 8 Minuten | Bündnis mit Brenna knapp 6 Minuten alt; nach 8 s ein eigenes Silo als Stützpunkt in Brennas Land |
 | 135 | 27.11. | Langes Spiel: Flotte | Eigenes U-Boot feuert Marschflugkörper auf die Stadt des Südreichs, das Abwehrschiff holt die Marschflugkörper des Südreichs herunter, das Radarschiff deckt den Nebel auf |
 | 134 | 26.11. | Langes Spiel: Rüstungsindustrie | Eigene Atombombe wird in der Fabrik gebaut (Spur zum Silo); ein Marschflugkörper der Ostmark zerstört die Fabrik, die Bombe kommt später |
 | 133 | 26.11. | Langes Spiel: Marine | Eigenes U-Boot versenkt Zerstörer der Südküste und zeigt sich dabei, Seeminen vor dem Hafen versenken anlaufende Boote, der Flugzeugträger schickt Bomber |
 | 132 | 26.11. | Langes Spiel: Tarnbomber | Alle 40 s ein Tarnbomber mit Atombombe über eine Reihe von Flugabwehren hinweg auf die Stadt des Küstenreichs |
 | 131 | 26.11. | Langes Spiel: Luftwaffe | Eigener Flugplatz schickt reihum Bomber und Aufklärer; Varnholms Marschflugkörper holen die Abfangjäger herunter |
 | 130 | 26.11. | Langes Spiel: Forschung | Zwei Städte bekommen eine Uni und forschen Blitzkrieg und Marschflugkörper; Tipp zeigt auf den Knopf «Forschung» |
-| 129 | 26.11. | Langes Spiel: Bündnisse, Stützpunkte, Spione | Bündnis mit Brenna seit 15 Minuten, nach 6 s ein eigenes Silo als Stützpunkt in Brennas Land und ein Spion in Ostmark |
+| 129 | 26.11. | Langes Spiel: Bündnisse, Stützpunkte, Spione | Bündnis mit Brenna seit 6 Minuten, nach 6 s ein eigenes Silo als Stützpunkt in Brennas Land und ein Spion in Ostmark |
 | 128 | 26.11. | Langes Spiel: Nebel und Radar | Vellmars Land liegt grösstenteils im Nebel; eigenes Radar; alle 30 s ein Marschflugkörper von Vellmar, dessen Silo sich dann zeigt |
 | 127 | 26.11. | Langes Spiel: Waffen für den Krieg | Ein eigenes Silo feuert alle 6 s reihum Streubombe, Marschflugkörper, Kurzstreckenrakete, thermobare Bombe und Bunkerbrecher auf Varnholm |
 | 126 | 26.11. | Langes Spiel: Atomwaffen schrecken ab | Vellmar macht alle 50 s eine Atombombe scharf (roter Ring) und feuert sie auf deine Stadt; danach ist es geächtet |
