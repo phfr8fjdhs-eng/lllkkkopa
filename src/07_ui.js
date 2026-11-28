@@ -388,11 +388,11 @@
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
         check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
-      const lv = !RES && G.Feldzug ? G.Feldzug.summary() : null;
+      const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : 'Zufallskarte'; })();
       h += '<div class="goes">' + goRow('fStart', 'sword', 'Spiel starten', esc(mapName) + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || ''), true);
       if (lv) h += goRow('fCamp', 'flag', 'Levels', lv.n ? 'Level ' + lv.n + ' · ' + esc(lv.name) + ' · ' + lv.stars + ' von ' + lv.max + ' Sternen' : 'Alle Lern-Levels geschafft · ' + lv.stars + ' von ' + lv.max + ' Sternen', false);
-      const nw = !RES && G.Neuheiten ? G.Neuheiten.summary() : null;
+      const nw = G.Neuheiten ? G.Neuheiten.summary() : null;
       if (nw) h += goRow('fNews', 'star', 'Änderungen', (nw.fresh ? nw.fresh + ' neu' : nw.count + ' Änderungen') + ' · zuletzt: ' + esc(nw.newest.title), false);
       h += goRow('fHost', 'people', 'Mit Freunden spielen', 'Raum öffnen und Link teilen', false) + '</div>';
     }
@@ -678,7 +678,7 @@
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
     $('statGold').classList.toggle('res', game.res);
-    if (RES && !game.res) setTimeout(function () { addMsg(opts.res ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
+    if (RES && !game.res && !opts.level) setTimeout(function () { addMsg(opts.res ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
     $('hud').hidden = false; $('spawnBar').hidden = false; $('ctrl').hidden = true; $('lb').hidden = true; $('aimBar').hidden = true;
@@ -2958,8 +2958,8 @@
 
   G.boot = function (defs) {
     // «Erde (leicht)» next to the Earth: a quarter of the tiles, for computers with little memory
-    // (not in «Rohstoffe», whose country raster fits the full Earth only)
-    const earth = !RES && defs.find(function (d) { return d.v === 2 && !d.half; });
+    // (in «Rohstoffe» it plays without raw materials: the country raster fits the full Earth only)
+    const earth = defs.find(function (d) { return d.v === 2 && !d.half; });
     if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
     MAPS = defs;
     view = new G.View($('cv'));

@@ -597,3 +597,6 @@ Die Lern-Levels erklären nicht mehr mit langen Texten. Tipps haben nur noch ein
 
 ## Feldzug: schneller ausbreiten (21.11.2026)
 Wunsch des Besitzers: Im Tutorial breitet man sich zu langsam aus. Grund: Das Tempo jeder Front hängt an der Kartengrösse (`S`), und die kleinen Level-Karten (rund 280 × 200) liegen an der Untergrenze 0.4; die Weltkarte hat 0.67. Jetzt läuft jedes Level mindestens mit dem Tempo der Weltkarte (`G.LEVEL_PACE` = 0.67, in `levelSetup`). Gemessen (Level 1, Start in der Mitte, immer 30 % losschicken): nach 20 s 2541 statt 1175 Felder, nach 30 s 5285 statt 2215, die halbe Insel nach 40 s statt 56 s. Gilt für alle in einem Level, auch für Bots und Nationen. `node test/level.js`: alle Levels weiterhin zu gewinnen.
+
+## Rohstoffe: alles aus dem normalen Spiel (29.11.2026)
+Wunsch des Besitzers: Was das normale Spiel hat, soll auch die Version «Rohstoffe» haben. Die Regeln waren schon gleich (gleiche Quellen); gefehlt haben auf dem Startbildschirm «Levels», «Änderungen» und die Karte «Erde (leicht)». Diese sind jetzt da (`src/07_ui.js`). Levels und Szenen zeigen keine Meldung «ohne Rohstoffe» mehr; «Erde (leicht)» läuft ohne Rohstoffe. Kein Eintrag in «Änderungen», weil sich im Spiel selbst nichts ändert.
