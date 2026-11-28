@@ -1209,7 +1209,12 @@
     if (what === 'unis') { showUnis(); return; }
     if (what.indexOf('unib:') === 0) { act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(showUnis, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
-    if (what.indexOf('tsel:') === 0) { techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech(); return; }
+    if (what.indexOf('tsel:') === 0) {
+      techSel = techSel === what.slice(5) ? '' : what.slice(5); showTech();
+      // the screen stays where it is; only if the explanation falls outside, it comes into view
+      const d = $('tDetail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }   // the window follows by itself (hudTick)
     if (what.indexOf('take:') === 0) { const pr = what.split(':'); act({ k: 'techtake', p: +pr[2], id: pr[1], say: 'Gekauft' }); return; }
@@ -1492,13 +1497,15 @@
     if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + G.LANG.uniLevel + ' (' + fmt(G.LANG.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
     else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + G.LANG.uniMax + ')</button></p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
-    // the chosen step, explained
+    // the chosen step, explained: right below the row of its branch (28.11.2026; before at the top,
+    // so one had to scroll up for the button)
     const st = techSel && G.TECH_BY[techSel];
+    let detail = '';
     if (st) {
       const x = techState(h, st, run, free);
-      s += '<div class="tdetail ' + x.cls + '"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : '') + '</div>';
-    } else s += '<p class="hint">Tippe ein Kästchen an: was es tut und ob du es erforschen kannst.</p>';
+      detail = '<div class="tdetail ' + x.cls + '" id="tDetail"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
+        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">' + (st.gold ? 'Kaufen (' + fmt(st.gold) + ' Gold)' : 'Erforschen (' + game.techCost(st.id) + ' Punkte)') + '</button>' : x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (st.gold ? 'Kaufen: zu wenig Gold' : 'Erforschen: keine Uni frei') + '</button>' : '') + '</div>';
+    } else s += '<p class="hint">Grün ist erforscht, alles Blasse noch nicht. Tippe ein Kästchen an: darunter steht, was es tut, mit dem Knopf zum Erforschen.</p>';
     s += '<div class="tgrid"><span></span>' + [1, 2, 3, 4, 5].map(function (n) { return '<span class="tier">' + n + '</span>'; }).join('');
     const branches = [];
     for (const t of G.TECH) if (branches.indexOf(t.br) < 0) branches.push(t.br);
@@ -1519,6 +1526,7 @@
         }
         s += '</div>';
       }
+      if (st && st.br === br) s += detail;   // the detail spans the whole row under its branch
     }
     s += '</div><div class="tlegend"><span class="tk done">erforscht</span><span class="tk can">möglich</span><span class="tk run">läuft</span><span class="tk time">ab Minute</span><span class="tk need">braucht zuerst</span><span class="tk gone">ausgeschlossen</span><span>P = Forschungspunkte</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';

@@ -602,6 +602,11 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tk.need { opacity: .6; border-style: dashed; border-color: rgba(255,255,255,.25); }
 #techCard .tk.gone { opacity: .28; text-decoration: line-through; }
 #techCard .tk.sel { outline: 2px solid #fff; outline-offset: 1px; }
+/* 28.11.2026: what is researched stands out at a glance (solid green, bright sign), all the rest is pale */
+#techCard .tk:not(.done) svg { opacity: .45; }
+#techCard .tk.done { background: #2f8f5b; border-color: #63d391; color: #fff; }
+#techCard .tk.done svg { opacity: 1; } #techCard .tk.done em { color: #fff; }
+#techCard .tdetail { grid-column: 1 / -1; margin: 2px 0 6px; }
 #techCard .tlegend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 #techCard .tlegend .tk { min-height: 0; padding: 2px 8px; font-size: 11.5px; cursor: default; }
 @media (max-width: 620px) { #techCard .tgrid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 3px; } #techCard .tk svg { display: none; } #techCard .tk { padding: 9px 3px 3px; min-height: 34px; } #techCard .tk b { font-size: 10.5px; hyphens: auto; overflow-wrap: anywhere; } #techCard .tk em { position: absolute; right: 3px; top: 1px; font-size: 9px; } #techCard .tbr { font-size: 9.5px; overflow-wrap: anywhere; } #techCard .tk .tp { font-size: 9px; } }

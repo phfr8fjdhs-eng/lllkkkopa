@@ -42,6 +42,20 @@
 
   G.NEUES = [
     {
+      n: 153, date: '28.11.2026', title: 'Langes Spiel: Forschung, Knopf gleich darunter', lang: true, research: true,
+      text: 'Im Forschungsfenster steht die Erklärung mit dem Knopf «Erforschen» jetzt direkt unter der Zeile des angetippten Kästchens, und das Fenster bleibt, wo es ist. Erforschtes ist kräftig grün mit Häkchen, alles noch nicht Erforschte blass: Man sieht es ohne Antippen.',
+      map: { w: 300, h: 200, seed: 953, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) {
+        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
+        for (const c of cs) g.buildUni(Q.me, c.tile);
+        for (const id of ['heer1', 'werft', 'abw1', 'auf1']) g.techDone(Q.me, id);
+        g.research(Q.me, 'ub1', cs[0].tile);
+      }]],
+      tips: [{ text: 'Hier öffnest du die Forschung.', el: '#techFab' }]
+    },
+    {
       n: 152, date: '28.11.2026', title: 'Langes Spiel: U-Boote kapern zuerst Handelsschiffe', lang: true,
       text: 'Das U-Boot kommt erst auf Stufe 2 der Marine (Stufe 1 sind jetzt die Werften: Kriegsschiffe 15 % billiger). Am Anfang kapert es nur Handelsschiffe und bringt sie in deinen Hafen. Mit «U-Boot-Sonar» (Stufe 3) greift es auch Kriegsschiffe an und findet feindliche U-Boote, danach kommen Raketen. Hier lässt dein U-Boot den Zerstörer in Ruhe und holt sich die Frachter.',
       map: STRAIT,

@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 153 | 28.11. | Langes Spiel: Forschung, Knopf gleich darunter | Zwei Unis, vier Stufen erforscht (grün), U-Boot läuft; Tipp zeigt auf den Knopf «Forschung» |
 | 152 | 28.11. | Langes Spiel: U-Boote kapern zuerst Handelsschiffe | Eigenes U-Boot ohne U-Boot-Sonar zwischen den Häfen zweier Länder: kapert Frachter, lässt den Zerstörer daneben in Ruhe |
 | 147 | 28.11. | Langes Spiel: Flugabwehr ohne Forschung | Ohne Forschung: eigene Flugabwehr und Raketenabwehr entstehen nach 2 s, Varnholm schiesst alle 12 s Marschflugkörper |
 | 146 | 27.11. | Langes Spiel: Liste der Flotte | Drei eigene Schiffe, alle 15 s ein Aufklärer; Tipp zeigt auf die Reiter (Schiffe, dann Liste) |
