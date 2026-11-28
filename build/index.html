@@ -11199,9 +11199,10 @@ void main() {
   }
   // The level in large white digits with a dark edge, sitting on top of the sign.
   // From which zoom (OpenFront's tiles, zz) the level of a building shows: 1.2 for level 2 as in
-  // OpenFront (the full signs start there), then earlier with the square root of the level:
-  // level 5 from 0.76, level 10 from 0.54, level 30 from 0.31, level 100 from 0.17.
-  function levelSeenAt(n) { return 1.2 * Math.sqrt(2 / n); }
+  // OpenFront (the full signs start there), then earlier with the square root of the level.
+  // 28.11.2026: low levels showed too much from afar. Zoomed out only from level 5 and later:
+  // level 5 from 1.2 (with the full signs), level 10 from 0.85, level 30 from 0.49, level 100 from 0.27.
+  function levelSeenAt(n) { return 1.2 * Math.sqrt(5 / n); }
   G.levelSeenAt = levelSeenAt;
   function levelTag(ctx, n, x, y, s, fsMin) {
     const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
@@ -11241,7 +11242,7 @@ void main() {
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
-        if (u.built && u.level > 2 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y, side, 12);
+        if (u.built && u.level > 5 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y, side, 11);
         continue;
       }
       // with deliveries (`bahn`): an own station on the railway network wears a small green dot
