@@ -3,6 +3,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## Pixel-Stil im Langen Spiel (28.11.2026)
+- **Wunsch:** Im Langen Spiel soll alles auf der Karte aussehen wie im Vorbild: Pixelbilder schräg von oben, gedämpfte Farben, Spielerfarbe nur als Akzent; klassisches Spiel, «Rohstoffe» und Feldzug bleiben wie sie sind.
+- **Geändert (nur im Modus, `PIXEL = !!game.lang`):** Gebäude in fünf Bildern nach Stufe, alle Schiffe (8 aus dem Vorbild, Truppenboot und Abwehrschiff dazu), Seeminen, Züge und Schienen, Flugzeuge in 8 Richtungen, Granaten, Einschläge, Gold; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder. Raketen, Bomben und das Raketen-Silo folgen später. Regeln in `doku/stil.md`, Testseite `docs/pixel-test.html`. Szene 153. Klassisches Spiel Pixel für Pixel gleich (Screenshot vorher/nachher).
 
 ## 28.11.2026: Gebäude-Symbole etwas kleiner
 - Die Symbole der Gebäude auf der Karte (Städte, Türme, Häfen und so weiter) sind 12 % kleiner. Weit hineingezoomt (ab Zoom 7) wachsen sie nur noch langsam mit der Karte mit (hoch 0.6), statt gleich schnell (`iconScaleAt` in `src/06_view.js`). Schiffe nutzen dieselbe Grösse und sind darum auch etwas kleiner.

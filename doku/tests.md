@@ -11,6 +11,7 @@ Alle Tests liegen in `test/` und laufen mit `node test/<name>.js`. Seit dem 24.1
 | `all.js` | jede Karte kurz mit Prüfungen, dazu die erfundene Karte |
 | `det.js [arsenal]` | zwei Kopien desselben Spiels bleiben mit denselben Befehlen gleich, auch mit Stössen; mit `arsenal` auch mit Tarntürmen |
 | `neu.js` | «Änderungen»: jede Szene baut sich, alle starten mit Land und Gebäuden, zwei Kopien bleiben gleich, keine endet, und was sie zeigen soll, passiert in 90 s |
+| `pixel.js` | Pixel-Stil: jedes Bild aus `src/06d_pixart.js` und `src/06e_pixfx.js` (Gebäude A bis E, Zustände, Züge, Flugzeuge in 8 Richtungen, Effekte) nur in den Farben der Palette (plus Spielerfarbe und Schatten), innerhalb der Grössen aus dem Plan, beim zweiten Bauen gleich; Stufe → Bild A bis E |
 | `level.js` | Feldzug: jedes Level baut sich, alle starten mit Land und ihren Gebäuden, zwei Kopien bleiben gleich, ein einfaches Skript gewinnt jedes Level |
 | `tarn.js` | Tarnturm: nur im Arsenal-Modus, was er versteckt (höchstens 3 Gebäude), vor wem, wann es sichtbar wird, Nationen bauen ihn |
 | `spieler.js [grenzland\|grenzen] [min] [start]` | Testspieler: ein Computer spielt wie ein Mensch eine ganze Runde auf der Weltkarte; Land, Platz, verpuffte Angriffe |
@@ -24,7 +25,7 @@ Alle Tests liegen in `test/` und laufen mit `node test/<name>.js`. Seit dem 24.1
 | `stress.js [karte] [N,N] [ticks]` | Last der Simulation: N Schiffe zusätzlich (halb Kriegsschiffe, halb Handel), Zeit pro Tick und je Teil; `SUM=1` gibt eine Prüfsumme über Spieler und Einheiten zum Vergleich vorher/nachher |
 | `phasen.js [karte] [ticks] [bots]` | Wohin ein Tick der Simulation geht: Eroberung, Dichte, Bots, Einheiten, je Mittel und längster Tick, dazu 95 % und 99 % der Ticks; Erde mit `node --max-old-space-size=4096` |
 | `skala.js [felder\|spieler\|einheiten\|erde\|alle] [ticks]` | Wachstum: dieselbe Runde auf Karten verschiedener Grösse, mit verschieden vielen Bots und Schiffen; je Teil des Ticks die Zeit und ob sie mit Feldern, Grenze, Spielern oder Einheiten wächst, dazu Speicher pro Feld und was der Worker pro Tick an die Seite schickt. Mit `node --max-old-space-size=6144`, `JSON=datei` schreibt die Zahlen |
-| `stress_view.js [N,N]` | Browser: Zeit für ein Bild mit N Schiffen, ganze Karte, mittel, nah; `HTML=datei` für einen anderen Build; `GL=1` Karte und Schiffsrümpfe auf der Grafikkarte (hier in Software), dazu `SHIPS2D=1` die Rümpfe in 2D |
+| `stress_view.js [N,N]` | Browser: Zeit für ein Bild mit N Schiffen, ganze Karte, mittel, nah; `HTML=datei` für einen anderen Build; `GL=1` Karte und Schiffsrümpfe auf der Grafikkarte (hier in Software), dazu `SHIPS2D=1` die Rümpfe in 2D; `MODE=lang` im Langen Spiel (Pixel-Stil), `OWN=1` alle zusätzlichen Schiffe eigene (der Nebel verdeckt keines) |
 | `ui.js`, `feat.js`, `play.js`, `rail.js`, `rich.js`, `shot.js`, `aufstellung.js` | Browser: Bedienung, neue Funktionen, Durchlauf, Gleise, Gebäude und Raketen, Bilder, Netz; Bilder landen in `build/` |
 | `pinch.js` | Browser, Handy: Zoom mit zwei Fingern bleibt am Punkt zwischen den Fingern |
 | `vollbild.js` | Browser: Vollbild-Knopf, Vollbild beim Start auf dem Handy, Hinweis auf dem iPhone |

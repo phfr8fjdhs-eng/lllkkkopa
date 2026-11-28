@@ -350,6 +350,21 @@ Das Lange Spiel kostet auf der Erde gut 1 ms mehr pro Tick (`langFront` 0.33, `t
 
 **Nächster Schritt:** auf einem Handy vergleichen, mit vielen Schiffen, `?karte=erde&schiffe=gl` gegen `?karte=erde`. Erst wenn es dort messbar hilft, wird es eingeschaltet.
 
+## Geändert am 28.11.2026: Pixel-Stil im Langen Spiel (doku/stil.md)
+Gemessen mit `node test/stress_view.js 0,100,1000` (headless Chrome ohne Grafikkarte, 1280 × 760, Erde), Zeit für ein Bild in ms, ganze Karte / mittel / nah. Mit `OWN=1` gehören die zusätzlichen Schiffe dem eigenen Spieler, so verdeckt der Nebel des Langen Spiels keines.
+
+| Fall | vorher | nachher |
+| --- | --- | --- |
+| klassisch, +1000 Schiffe | 13.5 / 7.5 / 0.4 | 10.0 / 5.6 / 0.4 (gleicher Code, Streuung) |
+| Langes Spiel, +1000 fremde Schiffe (meist im Nebel) | 1.3 / 1.4 / 0.3 | 1.0 / 1.3 / 0.3 |
+| Langes Spiel, +100 eigene Schiffe | 5.8 / 0.7 / 0.6 | 4.8 / 0.5 / 0.3 |
+| Langes Spiel, +1000 eigene Schiffe | 21.8 / 18.4 / 14.7 | 15.3 / 15.1 / 2.0 |
+
+- **Echt:** Das Bild wird nicht langsamer, mit vielen Schiffen eher schneller: Jedes Bild ist einmal als Canvas pro Grösse und Spielerfarbe vorbereitet und wird nur noch ungedreht kopiert (vorher drehte jedes Schiff den Canvas). Die Liste der Gebäude und Schiffe auf dem Bildschirm wird pro Bild nach y sortiert (wiederverwendete Listen, kein neues Objekt pro Einheit).
+- **Einmalig:** Ein Bild zu bauen kostet beim ersten Gebrauch 1 bis 13 ms (Stadt E am meisten), alle 40 Gebäudebilder zusammen 25 ms (Node, Laptop). Auf dem Handy wohl drei- bis fünfmal so viel; erscheinen viele neue Bilder im selben Moment, kann das einmal ruckeln. Falls es stört: beim Start des Langen Spiels über mehrere Bilder verteilt vorbauen.
+- **Speicher:** pro Bild 3 Grössen, Canvas pro Spielerfarbe und Richtung, nur für Gesehenes. Die Seite wird 170 kB grösser (Bildercode und das Schiffs-Sheet als Data-URL).
+- `G.ShipGL` (`?schiffe=gl`) ist im Langen Spiel aus; klassisch unverändert.
+
 ## Plan (27.11.2026), nach Nutzen. Wartet auf OK
 Ersetzt den Plan vom 24.11. Dessen Punkt 2 (Worker) ist gebaut, die übrigen Punkte gehen hier auf. Ziel: die Erde auf einem mittleren Handy, mit Platz für mehr Einheiten. Heute braucht der Worker 19 ms pro Tick, im Speicher liegen rund 640 MB Arrays.
 

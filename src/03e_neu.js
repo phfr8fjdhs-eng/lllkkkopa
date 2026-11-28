@@ -40,9 +40,24 @@
     g.postPaint(p, ids, vals);
   }
 
+  // the pixel style (doku/stil.md): every building on the land goes through its pictures A to E,
+  // one step every 5 s (levels 1, 3, 7, 15, 40; the cloaking tower only A and B)
+  const PIX_KINDS = [[UT.CITY, 40, 62], [UT.FACTORY, 105, 62], [UT.DEFENSE, 170, 62], [UT.SAM, 235, 62], [4.5, 300, 62],
+    [4.7, 40, 125], [3.5, 110, 125], [UT.CLOAK, 180, 125]];
+  const PIX_LV = [1, 3, 7, 15, 40];
+  function pixStep(Q, k) {
+    const g = Q.g, me = Q.me;
+    for (const [ty, x, y] of PIX_KINDS) {
+      const real = ty === 4.5 || ty === 4.7 ? UT.SAM : ty === 3.5 ? UT.SILO : ty, cls = ty === 4.5 || ty === 3.5 ? 1 : ty === 4.7 ? 2 : 0;
+      const old = me.units.find(function (u) { return u.type === real && (u.cls || 0) === cls && Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 30; });
+      if (old) g.removeUnit(old);
+      g.levelPlace(me, ty, x, y, ty === UT.CLOAK ? [1, 3][k % 2] : PIX_LV[k % 5]);
+    }
+  }
+
   G.NEUES = [
     {
-      n: 153, date: '28.11.2026', title: 'Langes Spiel: Forschung, Knopf gleich darunter', lang: true, research: true,
+      n: 154, date: '28.11.2026', title: 'Langes Spiel: Forschung, Knopf gleich darunter', lang: true, research: true,
       text: 'Im Forschungsfenster steht die Erklärung mit dem Knopf «Erforschen» jetzt direkt unter der Zeile des angetippten Kästchens, und das Fenster bleibt, wo es ist. Erforschtes ist kräftig grün mit Häkchen, alles noch nicht Erforschte blass: Man sieht es ohne Antippen.',
       map: { w: 300, h: 200, seed: 953, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
@@ -54,6 +69,22 @@
         g.research(Q.me, 'ub1', cs[0].tile);
       }]],
       tips: [{ text: 'Hier öffnest du die Forschung.', el: '#techFab' }]
+    },
+    {
+      n: 153, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true,
+      text: 'Neue Grafik im Stil des Vorbilds: Schiffe, Städte, Fabriken, Häfen und alle militärischen Gebäude als Pixelbilder, schräg von oben. Gebäude wachsen in fünf Bildern mit ihrer Stufe, der Besitzer zeigt sich an Flagge und Streifen.',
+      map: { w: 340, h: 235, rough: 3, seed: 936, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 70, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 250, 125, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.PORT, 260, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none, cam: [170, 118, 4],
+      events: [[0, function (Q) {
+        pixStep(Q, 0);
+        Q.ship(Q.me, 30, 180, 0); Q.ship(Q.me, 85, 195, 1); Q.ship(Q.me, 140, 175, 3); Q.ship(Q.me, 200, 195, 2); Q.ship(Q.me, 250, 178, 4); Q.ship(Q.me, 310, 195, 5);
+      }]],
+      loop: [5, 5, function (Q, k) {
+        pixStep(Q, k);
+        if (k % 4 === 1) Q.boat(Q.me, 170, 228, 2000);
+      }]
     },
     {
       n: 152, date: '28.11.2026', title: 'Langes Spiel: U-Boote kapern zuerst Handelsschiffe', lang: true,
