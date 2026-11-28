@@ -2,18 +2,25 @@
 // docs/pixel-test.html, section «Karte»). Builds the maps exactly as the game does (G.buildWorld,
 // G.buildMap from build/erde.json and build/maps.json) and keeps of each region what the picture
 // reads: cover and features (as the builder's class byte), map.mag, the height map, the
-// temperature of each row. Writes src/assets/karte-ausschnitte.json; tools/build.py puts it into
+// temperature of each row, the long rivers (worked out on the whole map). Writes src/assets/karte-ausschnitte.json; tools/build.py puts it into
 // the test page. Run after the map data change:  node tools/karte_ausschnitte.js
 // Node only, no packages: the PNGs are decoded with zlib.
 const fs = require('fs'), vm = require('vm'), path = require('path'), zlib = require('zlib');
 const root = path.join(__dirname, '..');
 globalThis.G = globalThis.G || {};
-if (!G.buildWorld) for (const f of ['00_util.js', '01_map.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
+if (!G.PixMap) for (const f of ['00_util.js', '01_map.js', '06f_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
 
 // the regions: id, name, map, left and top tile, 230 × 140 tiles each (as the sample picture)
 const REGIONS = [
   ['alpen', 'Alpen (Musterbild)', 'erde', 2640, 590],
-  ['himalaya', 'Himalaya', 'erde', 3860, 905]
+  ['himalaya', 'Himalaya', 'erde', 3860, 905],
+  ['rocky', 'Rocky Mountains', 'erde', 790, 800],
+  ['anden', 'Anden', 'erde', 1450, 1810],
+  ['skandinavien', 'Skandinavien (Taiga, Fjorde)', 'erde', 2640, 280],
+  ['amazonas', 'Amazonas (Regenwald)', 'erde', 1410, 1510],
+  ['sahara', 'Sahara (Wüste)', 'erde', 2560, 1130],
+  ['groenland', 'Grönland (Eis)', 'erde', 1720, 100],
+  ['welt', 'Kleine Karte «welt»', 'welt', 760, 160]
 ];
 const RW = 230, RH = 140, MARGIN = 48;   // margin: the snow line looks 2 blocks of 16 tiles around
 
@@ -63,7 +70,9 @@ for (const [id, name, mapId, rx, ry] of REGIONS) {
   const ox = Math.max(0, Math.floor((rx - MARGIN) / 16) * 16), oy = Math.max(0, Math.floor((ry - MARGIN) / 16) * 16);
   const cw = Math.min(W - ox, Math.ceil((rx + RW + MARGIN - ox) / 16) * 16), ch = Math.min(H - oy, Math.ceil((ry + RH + MARGIN - oy) / 16) * 16);
   const hasH = !!map.hgt, n = cw * ch, hn = hasH ? (cw >> 1) * (ch >> 1) : 0;
-  const buf = Buffer.alloc(2 * n + hn + 2 * ch);
+  const buf = Buffer.alloc(3 * n + hn + 2 * ch);
+  // the long rivers come from the whole map (a river can be long outside the cut)
+  const src = new G.PixMap.Source(map);
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
     const t = (oy + y) * W + ox + x, i = y * cw + x;
     let c = 0;
@@ -75,6 +84,7 @@ for (const [id, name, mapId, rx, ry] of REGIONS) {
   }
   if (hasH) for (let y = 0; y < ch >> 1; y++) for (let x = 0; x < cw >> 1; x++) buf[2 * n + y * (cw >> 1) + x] = map.hgt[((oy >> 1) + y) * map.hw + (ox >> 1) + x];
   for (let y = 0; y < ch; y++) buf.writeInt16LE(map.rowT[oy + y], 2 * n + hn + 2 * y);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const t = (oy + y) * W + ox + x; buf[2 * n + hn + 2 * ch + y * cw + x] = (src.long[t >> 3] >> (t & 7)) & 1; }
   const data = zlib.deflateSync(buf, { level: 9 }).toString('base64');
   out.push({ id: id, name: name, map: mapId, W: cw, H: ch, ox: ox, oy: oy, earth: hasH, cover: !!map.cover, show: [rx - ox, ry - oy, RW, RH], data: data });
   console.log(id, cw + ' × ' + ch, Math.round(data.length / 1024) + ' KB');

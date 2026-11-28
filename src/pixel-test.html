@@ -74,7 +74,7 @@
   <div class="wide"><canvas id="scale"></canvas></div>
 </section>
 <section id="s-map">
-  <h2>10. Karte: Höhenkurven, Terrassen, Höhenfarbe, Schnee (Runde 1). Wald noch als ruhige Fläche, Wasser einfach, Flüsse fehlen: das kommt in Runde 2.</h2>
+  <h2>10. Karte: Höhenkurven, Terrassen, Höhenfarbe, Schnee (Runde 1); Wald als Blätterdach in drei Arten, Wasser mit Tiefen, Küste, Seen und Flüssen, übrige Bedeckungen (Runde 2). Spielerfarbe darüber kommt in Runde 3.</h2>
   <p style="color:var(--mut);margin:0 0 8px">Erde, Felder x 2640–2870, y 590–730. Links das Musterbild aus dem Plan, rechts das echte Ergebnis von <code>G.PixMap.render</code> (src/06f_pixmap.js) am gleichen Ausschnitt, 5 Kunstpixel pro Feld.</p>
   <div class="row" id="map-ov">
     <div class="cell"><img src="assets/muster-uebersicht.png" width="1150" height="700" alt="Musterbild Übersicht" style="display:block;margin-bottom:4px">Musterbild Übersicht</div>
@@ -82,7 +82,7 @@
   <div class="row" id="map-close" style="margin-top:10px">
     <div class="cell"><img src="assets/muster-alpen.png" width="900" height="600" alt="Musterbild Alpen nah" style="display:block;margin-bottom:4px">Musterbild Alpen nah (2 Bildpixel pro Kunstpixel)</div>
   </div>
-  <h2>Zoomstufen: weit (1 Kunstpixel pro Feld: nur Zählkurven, kein Relief), mittel (3: Relief, Kurven alle 250 m), nah (5: dazu Steine, Schneeflecken unter der Schneegrenze). Je 2 Bildpixel pro Kunstpixel.</h2>
+  <h2>Zoomstufen: weit (1 Kunstpixel pro Feld: nur Zählkurven, kein Relief, Wald als ruhige Fläche, nur grosse Ströme), mittel (3: Relief, Kurven alle 250 m, Baumkronen, lange Flüsse), nah (5: dazu Steine, Schneeflecken, Muster in Gras, Acker, Wüste, Tundra, Eis, Sumpf, kleine Flüsse als feine dunkle Linie). Je 2 Bildpixel pro Kunstpixel.</h2>
   <div id="map-zoom"></div>
 </section>
 <script>

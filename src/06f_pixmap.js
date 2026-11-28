@@ -37,14 +37,42 @@
     snow: ['#b1bdd0', '#dde5ee', '#f2f4fe'],   // shadow side, face, sunny side
     snowLines: ['#b1bdd0', '#9ccced'],          // contour lines on snow: fine, strong
     fringe: 70, fringeShare: 0.18,             // single snow patches (2 × 2) on the rock up to 70 m below the line
-    // ground by cover (G.COVER): base tone; the forest is drawn over it
+    // ground by cover (G.COVER): base tone; the forest is drawn over it; ice as snow
     ground: [null, '#7a9a4c', '#94a052', '#7a9a4c', '#d1be6d', '#aa9976', '#dde5ee', '#5a8662'],
     window: 3,                   // cover smoothed by the majority in (2·3 + 1)² tiles
-    forest: '#2b5d46', forestLo: 0.75, forestHi: 1.15,
+    // patterns, only close up and faint: grass tufts, fields on the slanted grid of the buildings
+    // (lots of fieldSize art pixels), dunes (light and dark arcs), moss on the tundra, cracks in
+    // the ice, water holes in the swamp
+    tuft: 0.012, tuftC: ['#86a85a', '#607436'],
+    fieldSize: 14, fieldShare: 0.75, fieldC: ['#94a052', '#889c46', '#9d9e5e'],
+    duneC: ['#dbc67a', '#c4a76a'], dunePeriod: 7,
+    moss: 0.06, mossC: ['#8e9071', '#787146'],
+    crack: '#b1bdd0', swampHole: 0.04, swampC: '#3a69a2',
+    // forest: the forest tiles joined into areas (blur forestBlur tiles, cut at one half, open once,
+    // drop areas under forestMin tiles), at the art pixels again blurred (B-spline) with a ragged
+    // rim. On it round crowns, one per cell of clumpCell art pixels at a fixed place, the lower
+    // right one in front; lit at the upper left (5 greens), each crown a shade lighter or darker
+    // (crownTone), dark gaps where none reaches. The tree line lies at treeShare of the snow line
+    // (Alps about 1850 m, as in the sample; the plan's «colder than 0 C» left no taiga at all),
+    // the forest thinner over the treeFade below it.
+    forestBlur: 1.4, forestMin: 15, forestRim: 0.12, clumpCell: 4, edgeShade: 0.72, crownTone: [0.92, 1, 1.07],
+    treeShare: 0.79, treeFade: 150,
+    // per kind: radii of the crowns, share of the cells with one, colours from the gap to the lit side
+    woods: [
+      { r: [2, 4], n: 0.9, c: ['#1f3f2c', '#2b5d46', '#3f7550', '#5a8662', '#86a85a'] },            // broadleaf
+      { r: [2, 3], n: 1, c: ['#093f49', '#2b5d46', '#456957', '#38836f', '#82978d'], tall: 1 },   // taiga: darker, bluer, pointed
+      { r: [3, 5], n: 0.8, c: ['#1f3f2c', '#305234', '#448549', '#609761', '#889c46'] }          // rain forest: rich, big, almost no gaps
+    ],
+    forest: '#2b5d46', forestFar: '#3f7550', forestLo: 0.75, forestHi: 1.15,
     // water: lighter near the coast; bounds in art pixels from the coast
     deep: [2, 6, 14, 28, 60], water: ['#6f9cc4', '#5a86ad', '#4a7298', '#3c6287', '#2f5476', '#20456f'],
     foam: '#d6e4ea', shore: 0.55,
-    // detail by art pixels per tile: far (only the strong lines), middle, close (stones, snow rim)
+    // rivers: the great ones (map.feat GREAT) 2 art pixels wide, long ones (riverMin tiles and
+    // more in one piece) 1; close up 4 and 3, as in the sample; a shadow to the lower right. Small
+    // ones only close up, a fine dark line.
+    river: '#4f7fb0', riverShade: 0.8, riverMin: 60, brook: '#3c6287', riverBlur: 0.8, riverMin0: 0.1, riverPeak: 0.6, riverTop: 0.82,
+    // detail by art pixels per tile: far (only the strong lines, calm forest, great rivers),
+    // middle (relief, all lines, crowns, long rivers), close (stones, snow rim, patterns, brooks)
     far: 1.6, close: 4
   };
   const RGB = {};
@@ -100,18 +128,42 @@
       mass[y * mw + x] = cnt ? sum / cnt : 0;
     }
     this.mass = mass; this.mw = mw; this.mh = mh; this.ms = B * es;
+    // The long rivers: river tiles (map.feat RIVER, 8 neighbours) that are not great ones, in
+    // pieces of P.riverMin and more (a short stream running into a great river is not long); a
+    // bit per tile. A cut of a map brings them from the whole map.
+    if (map.longRiver) this.long = map.longRiver;
+    else {
+      const N = W * map.H, feat = map.feat, long = this.long = new Uint8Array((N + 7) >> 3);
+      if (feat) {
+        const seen = new Uint8Array((N + 7) >> 3), q = [];
+        for (let s0 = 0; s0 < N; s0++) {
+          if ((feat[s0] & 3) !== 1 || (seen[s0 >> 3] & (1 << (s0 & 7)))) continue;
+          q.length = 0; q.push(s0); seen[s0 >> 3] |= 1 << (s0 & 7);
+          for (let k = 0; k < q.length; k++) {
+            const t = q[k], x = t % W, y = (t - x) / W;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx, yy = y + dy;
+              if (xx < 0 || yy < 0 || xx >= W || yy >= map.H) continue;
+              const u = yy * W + xx;
+              if ((feat[u] & 3) === 1 && !(seen[u >> 3] & (1 << (u & 7)))) { seen[u >> 3] |= 1 << (u & 7); q.push(u); }
+            }
+          }
+          if (q.length >= P.riverMin) for (const t of q) long[t >> 3] |= 1 << (t & 7);
+        }
+      }
+    }
   }
   // cubic B-spline weights for the fraction t
-  const bw = new Float64Array(4);
+  const bwt = new Float64Array(4);
   const bspl = function (t) {
     const s = 1 - t, t2 = t * t, t3 = t2 * t;
-    bw[0] = s * s * s / 6; bw[1] = (3 * t3 - 6 * t2 + 4) / 6; bw[2] = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6; bw[3] = t3 / 6;
+    bwt[0] = s * s * s / 6; bwt[1] = (3 * t3 - 6 * t2 + 4) / 6; bwt[2] = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6; bwt[3] = t3 / 6;
   };
   // height in metres at tile position (fx, fy) (continuous: tile x covers fx in [x, x + 1))
   Source.prototype.elev = function (fx, fy) {
     const es = this.es, gx = fx / es - 0.5, gy = fy / es - 0.5, ix = Math.floor(gx), iy = Math.floor(gy);
     const g = this.eg, lut = this.lut, w = this.ew, h = this.eh;
-    bspl(gx - ix); const wx0 = bw[0], wx1 = bw[1], wx2 = bw[2], wx3 = bw[3];
+    bspl(gx - ix); const wx0 = bwt[0], wx1 = bwt[1], wx2 = bwt[2], wx3 = bwt[3];
     bspl(gy - iy);
     let v = 0;
     for (let j = 0; j < 4; j++) {
@@ -120,26 +172,26 @@
       let x0 = ix - 1, x1 = ix, x2 = ix + 1, x3 = ix + 2;
       x0 = x0 < 0 ? 0 : x0 >= w ? w - 1 : x0; x1 = x1 < 0 ? 0 : x1 >= w ? w - 1 : x1;
       x2 = x2 < 0 ? 0 : x2 >= w ? w - 1 : x2; x3 = x3 < 0 ? 0 : x3 >= w ? w - 1 : x3;
-      v += bw[j] * (wx0 * lut[g[r + x0]] + wx1 * lut[g[r + x1]] + wx2 * lut[g[r + x2]] + wx3 * lut[g[r + x3]]);
+      v += bwt[j] * (wx0 * lut[g[r + x0]] + wx1 * lut[g[r + x1]] + wx2 * lut[g[r + x2]] + wx3 * lut[g[r + x3]]);
     }
     return v;
   };
   // mean height of the land around (fx, fy), smooth (B-spline over the blocks of P.massTiles)
   Source.prototype.massOf = function (fx, fy) {
     const ms = this.ms, gx = fx / ms - 0.5, gy = fy / ms - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), w = this.mw, h = this.mh, g = this.mass;
-    bspl(gx - ix); const wx = [bw[0], bw[1], bw[2], bw[3]];
+    bspl(gx - ix); const wx = [bwt[0], bwt[1], bwt[2], bwt[3]];
     bspl(gy - iy);
     let v = 0;
     for (let j = 0; j < 4; j++) {
       let yy = iy - 1 + j; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
-      for (let k = 0; k < 4; k++) { let xx = ix - 1 + k; xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx; v += bw[j] * wx[k] * g[yy * w + xx]; }
+      for (let k = 0; k < 4; k++) { let xx = ix - 1 + k; xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx; v += bwt[j] * wx[k] * g[yy * w + xx]; }
     }
     return v;
   };
   // the same B-spline over a byte per tile that is 0 or 1 (land, snow cap), 0..1
   Source.prototype.soft = function (arr, fx, fy, bit) {
     const gx = fx - 0.5, gy = fy - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), W = this.W, H = this.H;
-    bspl(gx - ix); const wx0 = bw[0], wx1 = bw[1], wx2 = bw[2], wx3 = bw[3];
+    bspl(gx - ix); const wx0 = bwt[0], wx1 = bwt[1], wx2 = bwt[2], wx3 = bwt[3];
     bspl(gy - iy);
     let v = 0;
     for (let j = 0; j < 4; j++) {
@@ -148,7 +200,7 @@
       let x0 = ix - 1, x1 = ix, x2 = ix + 1, x3 = ix + 2;
       x0 = x0 < 0 ? 0 : x0 >= W ? W - 1 : x0; x1 = x1 < 0 ? 0 : x1 >= W ? W - 1 : x1;
       x2 = x2 < 0 ? 0 : x2 >= W ? W - 1 : x2; x3 = x3 < 0 ? 0 : x3 >= W ? W - 1 : x3;
-      v += bw[j] * (wx0 * (arr[r + x0] & bit ? 1 : 0) + wx1 * (arr[r + x1] & bit ? 1 : 0) + wx2 * (arr[r + x2] & bit ? 1 : 0) + wx3 * (arr[r + x3] & bit ? 1 : 0));
+      v += bwt[j] * (wx0 * (arr[r + x0] & bit ? 1 : 0) + wx1 * (arr[r + x1] & bit ? 1 : 0) + wx2 * (arr[r + x2] & bit ? 1 : 0) + wx3 * (arr[r + x3] & bit ? 1 : 0));
     }
     return v;
   };
@@ -161,23 +213,84 @@
   };
 
   // ---------- derived layers per tile, once per block ----------
-  // The cover smoothed: the most common cover of the land in a window of 7 × 7 tiles (ties keep
-  // the tile's own), so no small patches remain.
-  const BS = 64;
+  // One byte per tile: bits 0-2 the cover smoothed (the most common cover of the land in 7 × 7
+  // tiles, ties keep the tile's own, so no small patches remain), bit 3 forest joined into areas,
+  // bits 4-5 its kind (0 broadleaf, 1 taiga, 2 rain forest), bit 6 a long river, bit 7 a great one.
+  // Worked out per block of 64 × 64 tiles from a window 21 tiles wider on each side: what a tile
+  // gets does not depend on where the block lies (blur 4, opening 1, pieces of 15).
+  const BS = 64, FM = 21, FR = 4;
+  const L_FOREST = 8, L_LONG = 64, L_GREAT = 128;
+  const gk = (function () {     // Gaussian of P.forestBlur tiles, radius FR
+    const k = [];
+    let s = 0;
+    for (let i = -FR; i <= FR; i++) { const v = Math.exp(-i * i / (2 * P.forestBlur * P.forestBlur)); k.push(v); s += v; }
+    return k.map(function (v) { return v / s; });
+  })();
   Source.prototype.block = function (bx, by) {
     const key = by * 65536 + bx;
     let b = this.blocks.get(key);
     if (b) return b;
-    const W = this.W, H = this.H, map = this.map, R = P.window, cover = map.cover, land = map.land;
-    b = new Uint8Array(BS * BS);
+    const W = this.W, H = this.H, map = this.map, R = P.window, cover = map.cover, land = map.land, feat = map.feat, long = this.long;
+    const x0 = bx * BS, y0 = by * BS;
+    b = new Uint8Array(4 * BS * BS);
+    // the forest areas in the window
+    const wx0 = Math.max(0, x0 - FM), wy0 = Math.max(0, y0 - FM), wx1 = Math.min(W, x0 + BS + FM), wy1 = Math.min(H, y0 + BS + FM);
+    const ww = wx1 - wx0, wh = wy1 - wy0, wn = ww * wh;
+    let fa = null, kind = null;
+    if (cover) {
+      const raw = new Float32Array(wn), tmp = new Float32Array(wn);
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) { const t = (wy0 + y) * W + wx0 + x; raw[y * ww + x] = land[t] && cover[t] === 3 ? 1 : 0; }
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        let v = 0;
+        for (let k = -FR; k <= FR; k++) { let xx = x + k; xx = xx < 0 ? 0 : xx >= ww ? ww - 1 : xx; v += gk[k + FR] * raw[y * ww + xx]; }
+        tmp[y * ww + x] = v;
+      }
+      const m = new Uint8Array(wn), e = new Uint8Array(wn), o = new Uint8Array(wn);
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        let v = 0;
+        for (let k = -FR; k <= FR; k++) { let yy = y + k; yy = yy < 0 ? 0 : yy >= wh ? wh - 1 : yy; v += gk[k + FR] * tmp[yy * ww + x]; }
+        m[y * ww + x] = v > 0.5 ? 1 : 0;
+      }
+      // opening: erode, then grow again (4 neighbours; outside counts as empty)
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        const i = y * ww + x;
+        e[i] = m[i] && x > 0 && m[i - 1] && x < ww - 1 && m[i + 1] && y > 0 && m[i - ww] && y < wh - 1 && m[i + ww] ? 1 : 0;
+      }
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        const i = y * ww + x;
+        o[i] = e[i] || (x > 0 && e[i - 1]) || (x < ww - 1 && e[i + 1]) || (y > 0 && e[i - ww]) || (y < wh - 1 && e[i + ww]) ? 1 : 0;
+      }
+      // pieces (4 neighbours) of P.forestMin tiles and more stay
+      fa = new Uint8Array(wn);
+      const q = new Int32Array(wn);
+      for (let s0 = 0; s0 < wn; s0++) {
+        if (!o[s0] || fa[s0]) continue;
+        let qt = 0;
+        q[qt++] = s0; fa[s0] = 2;
+        for (let k = 0; k < qt; k++) {
+          const i = q[k], x = i % ww;
+          if (x > 0 && o[i - 1] && !fa[i - 1]) { fa[i - 1] = 2; q[qt++] = i - 1; }
+          if (x < ww - 1 && o[i + 1] && !fa[i + 1]) { fa[i + 1] = 2; q[qt++] = i + 1; }
+          if (i >= ww && o[i - ww] && !fa[i - ww]) { fa[i - ww] = 2; q[qt++] = i - ww; }
+          if (i + ww < wn && o[i + ww] && !fa[i + ww]) { fa[i + ww] = 2; q[qt++] = i + ww; }
+        }
+        const keep = qt >= P.forestMin ? 1 : 3;
+        for (let k = 0; k < qt; k++) fa[q[k]] = keep;
+      }
+      kind = new Uint8Array(wn);
+    }
     const cnt = new Int32Array(8);
     for (let y = 0; y < BS; y++) for (let x = 0; x < BS; x++) {
-      const tx = bx * BS + x, ty = by * BS + y;
+      const tx = x0 + x, ty = y0 + y;
       if (tx >= W || ty >= H) continue;
       const t = ty * W + tx;
-      if (!land[t]) continue;
-      if (!cover) { b[y * BS + x] = 1; continue; }
+      let v = 0;
+      if (feat && (long[t >> 3] & (1 << (t & 7)))) v |= L_LONG;
+      if (feat && (feat[t] & 2)) v |= L_GREAT;
+      if (!land[t]) { b[y * BS + x] = v; continue; }
+      if (!cover) { b[y * BS + x] = v | 1; continue; }
       cnt.fill(0);
+      let taiga = 0, jungle = 0, wood = 0;
       for (let dy = -R; dy <= R; dy++) {
         const yy = ty + dy;
         if (yy < 0 || yy >= H) continue;
@@ -185,22 +298,55 @@
           const xx = tx + dx;
           if (xx < 0 || xx >= W) continue;
           const u = yy * W + xx;
-          if (land[u]) cnt[cover[u]]++;
+          if (!land[u]) continue;
+          cnt[cover[u]]++;
+          if (cover[u] === 3) { wood++; if (feat[u] & 4) taiga++; if (feat[u] & 8) jungle++; }
         }
       }
       let best = cover[t], bn = cnt[best];
       for (let c = 1; c < 8; c++) if (cnt[c] > bn) { best = c; bn = cnt[c]; }
-      b[y * BS + x] = best;
+      v |= best;
+      if (fa[(ty - wy0) * ww + tx - wx0] === 1) v |= L_FOREST | ((jungle * 2 > wood ? 2 : taiga * 2 > wood ? 1 : 0) << 4);
+      b[y * BS + x] = v;
+    }
+    // the rivers blurred over the tiles (Gaussian of P.riverBlur), 0..255, in planes 1 to 3: great,
+    // long, small; the picture draws a river along the ridge of this
+    if (feat) {
+      const rk = [], RR = 3;
+      let sum = 0;
+      for (let i = -RR; i <= RR; i++) { const v = Math.exp(-i * i / (2 * P.riverBlur * P.riverBlur)); rk.push(v); sum += v; }
+      for (let i = 0; i < rk.length; i++) rk[i] /= sum;
+      const raw = new Float32Array(wn), tmp = new Float32Array(wn);
+      for (let pl = 1; pl <= 3; pl++) {
+        for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+          const t = (wy0 + y) * W + wx0 + x, f = feat[t], lg = (long[t >> 3] >> (t & 7)) & 1;
+          raw[y * ww + x] = pl === 1 ? (f & 2 ? 1 : 0) : pl === 2 ? lg : ((f & 3) === 1 && !lg ? 1 : 0);
+        }
+        for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+          let v = 0;
+          for (let k = -RR; k <= RR; k++) { let xx = x + k; xx = xx < 0 ? 0 : xx >= ww ? ww - 1 : xx; v += rk[k + RR] * raw[y * ww + xx]; }
+          tmp[y * ww + x] = v;
+        }
+        for (let y = 0; y < BS; y++) for (let x = 0; x < BS; x++) {
+          const tx = x0 + x - wx0, ty = y0 + y - wy0;
+          if (x0 + x >= W || y0 + y >= H) continue;
+          let v = 0;
+          for (let k = -RR; k <= RR; k++) { let yy = ty + k; yy = yy < 0 ? 0 : yy >= wh ? wh - 1 : yy; v += rk[k + RR] * tmp[yy * ww + tx]; }
+          b[pl * BS * BS + y * BS + x] = Math.round(v * 255);
+        }
+      }
     }
     this.blocks.set(key, b);
     return b;
   };
-  Source.prototype.coverAt = function (tx, ty) {
+  // plane 0: the layer byte; 1 to 3: the blurred rivers (great, long, small)
+  Source.prototype.layer = function (tx, ty, plane) {
     const W = this.W, H = this.H;
     tx = tx < 0 ? 0 : tx >= W ? W - 1 : tx; ty = ty < 0 ? 0 : ty >= H ? H - 1 : ty;
     const b = this.block((tx / BS) | 0, (ty / BS) | 0);
-    return b[(ty % BS) * BS + (tx % BS)];
+    return b[(plane || 0) * BS * BS + (ty % BS) * BS + (tx % BS)];
   };
+  Source.prototype.coverAt = function (tx, ty) { return this.layer(tx, ty) & 7; };
   // mean temperature of the row at tile row fy, in degrees
   Source.prototype.rowT = function (fy) {
     const H = this.H, y = fy < 0 ? 0 : fy >= H ? H - 1 : fy | 0;
@@ -211,32 +357,175 @@
   // The art pixels ax0 .. ax0 + aw - 1, ay0 .. ay0 + ah - 1 at K art pixels per tile, into a
   // Uint32Array (RGBA bytes in memory order, as ImageData). `detail`: 0 far, 1 middle, 2 close
   // (by default from K, see P.far and P.close).
+  // In steps over a buffer with a margin: height and land; then per art pixel the light, the
+  // snow, the forest and the cover; then the crowns; then the colour. Each step reads only
+  // neighbours at a fixed distance, so the graphics card can do the same per pixel.
+  const LV = [-0.5, -0.05, 0.35, 0.75];
   function render(src, ax0, ay0, aw, ah, K, detail, out) {
     if (detail === undefined || detail === null) detail = K < P.far ? 0 : K < P.close ? 1 : 2;
     out = out || new Uint32Array(aw * ah);
-    // margin: 1 art pixel for the contour edges, n for the curvature (a tile apart)
-    const n = Math.max(1, Math.round(K)), m = n + 1, bw_ = aw + 2 * m, bh = ah + 2 * m;
-    const E = new Float32Array(bw_ * bh), Lnd = new Uint8Array(bw_ * bh);
-    for (let y = 0; y < bh; y++) for (let x = 0; x < bw_; x++) {
-      const fx = (ax0 - m + x + 0.5) / K, fy = (ay0 - m + y + 0.5) / K, i = y * bw_ + x;
+    const n = Math.max(1, Math.round(K)), M = n + 12, bw = aw + 2 * M, bh = ah + 2 * M, NB = bw * bh;
+    const bx0 = ax0 - M, by0 = ay0 - M;                       // art pixel of buffer index 0
+    const ox = Math.round(src.ox * K), oy = Math.round(src.oy * K);
+    // the tiles under the buffer, with room for the B-splines and the jitter of the cover
+    const tx0 = Math.floor(bx0 / K) - 4, ty0 = Math.floor(by0 / K) - 4, tw = Math.floor((bx0 + bw) / K) + 5 - tx0, th = Math.floor((by0 + bh) / K) + 5 - ty0;
+    const tn = tw * th, LW = new Uint8Array(tn), RW = new Uint8Array(3 * tn), feat = src.map.feat;
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+      LW[y * tw + x] = src.layer(tx0 + x, ty0 + y);
+      if (feat) for (let pl = 1; pl <= 3; pl++) RW[(pl - 1) * tn + y * tw + x] = src.layer(tx0 + x, ty0 + y, pl);
+    }
+    const softW = function (arr, bit, fx, fy) {
+      const gx = fx - 0.5 - tx0, gy = fy - 0.5 - ty0, ix = Math.floor(gx), iy = Math.floor(gy);
+      bspl(gx - ix); const w0 = bwt[0], w1 = bwt[1], w2 = bwt[2], w3 = bwt[3];
+      bspl(gy - iy);
+      let v = 0;
+      for (let j = 0; j < 4; j++) {
+        const r = (iy - 1 + j) * tw + ix - 1;
+        v += bwt[j] * (w0 * (arr[r] & bit ? 1 : 0) + w1 * (arr[r + 1] & bit ? 1 : 0) + w2 * (arr[r + 2] & bit ? 1 : 0) + w3 * (arr[r + 3] & bit ? 1 : 0));
+      }
+      return v;
+    };
+    // the same over the blurred rivers (plane 0 great, 1 long, 2 small), 0..1
+    const softR = function (pl, fx, fy) {
+      const gx = fx - 0.5 - tx0, gy = fy - 0.5 - ty0, ix = Math.floor(gx), iy = Math.floor(gy);
+      bspl(gx - ix); const w0 = bwt[0], w1 = bwt[1], w2 = bwt[2], w3 = bwt[3];
+      bspl(gy - iy);
+      let v = 0;
+      for (let j = 0; j < 4; j++) {
+        const r = pl * tn + (iy - 1 + j) * tw + ix - 1;
+        v += bwt[j] * (w0 * RW[r] + w1 * RW[r + 1] + w2 * RW[r + 2] + w3 * RW[r + 3]);
+      }
+      return v / 255;
+    };
+    // 1. height and land
+    const E = new Float32Array(NB), Lnd = new Uint8Array(NB);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, i = y * bw + x;
       Lnd[i] = src.soft(src.map.land, fx, fy, 1) > 0.5 ? 1 : 0;
       E[i] = Lnd[i] ? Math.max(0, src.elev(fx, fy)) : 0;
     }
+    // 2. per art pixel: light (SH), snow (S), cover (CV), forest (F, its kind KD, how full TH)
     const L = P.light, ll = Math.hypot(L[0], L[1], L[2]), Lx = L[0] / ll, Ly = L[1] / ll, Lz = L[2] / ll;
-    // a contour step; across water there is none (a lake high up would get a ring per step)
-    const band = function (i, step, own) { return Lnd[i] ? Math.floor(E[i] / step) : own; };
+    const SH = new Float32Array(NB), S = new Uint8Array(NB), CV = new Uint8Array(NB), F = new Uint8Array(NB), KD = new Uint8Array(NB), TH = new Float32Array(NB);
     const snowBits = src.map.snow;
+    for (let y = n; y < bh - n; y++) for (let x = n; x < bw - n; x++) {
+      const i = y * bw + x;
+      if (!Lnd[i]) continue;
+      const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, nx0 = fx + src.ox, ny0 = fy + src.oy, hx = bx0 + x + ox, hy = by0 + y + oy, h = E[i];
+      // relief: slope in metres per tile from the neighbours one art pixel away
+      const gx = (E[i + 1] - E[i - 1]) * 0.5 * K, gy = (E[i + bw] - E[i - bw]) * 0.5 * K;
+      const nx = -gx * P.tilt, ny = -gy * P.tilt;
+      let sh = (nx * Lx + ny * Ly + Lz) / Math.sqrt(nx * nx + ny * ny + 1) / Lz;
+      let st = (h - P.reliefFrom) / (P.reliefTo - P.reliefFrom);
+      st = st < P.flat ? P.flat : st > 1 ? 1 : st;
+      sh = 1 + (sh - 1) * st;
+      sh = Math.round((sh - 1) * P.steps) / P.steps + 1;
+      sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
+      SH[i] = detail === 0 ? 1 : sh;     // far: no relief, only colour and the strong lines
+      // cover: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
+      const jx = noise(nx0 * 1.3, ny0 * 1.3, 11) * 0.6, jy = noise(nx0 * 1.3, ny0 * 1.3, 12) * 0.6;
+      const cv = LW[(Math.floor(fy + jy) - ty0) * tw + Math.floor(fx + jx) - tx0] & 7 || 1;
+      CV[i] = cv;
+      // snow: cold enough at this height, the rim shifted by fixed noise, lower in hollows
+      const mass = src.massOf(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
+      const hs = h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
+      const lap = (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
+      let snow = hs > line || (hs > line - P.valley && lap > P.hollow) || cv === 6;
+      // the snow cap of the data (map.snow) only where the ground stands out: it marks much of Tibet
+      if (!snow && snowBits && h > mass + P.snowRelief / 2 && src.soft(snowBits, fx, fy, 1) > 0.5) snow = true;
+      if (!snow && detail === 2 && hs > line - P.fringe && hash(hx >> 1, hy >> 1, 5) < P.fringeShare) snow = true;
+      S[i] = snow ? 1 : 0;
+      // forest: the joined areas with a ragged rim, below the tree line, thinner just under it
+      if (snow) continue;
+      const tree = line * P.treeShare;
+      if (h >= tree) continue;
+      if (softW(LW, L_FOREST, fx, fy) + noise(nx0 * 1.7, ny0 * 1.7, 51) * P.forestRim <= 0.5) continue;
+      F[i] = 1;
+      TH[i] = Math.min(1, (tree - h) / P.treeFade);
+      KD[i] = (LW[(Math.floor(fy) - ty0) * tw + Math.floor(fx) - tx0] >> 4) & 3;
+    }
+    // 3. crowns: per art pixel the front crown over it (-1 none) and its kind, with 2 art pixels
+    // more to the upper left for the shadow at the rim
+    const CAN = new Int8Array(NB).fill(-1), CK = new Uint8Array(NB), CT = new Uint8Array(NB), g = P.clumpCell;
+    if (detail > 0) for (let y = M - 2; y < M + ah; y++) for (let x = M - 2; x < M + aw; x++) {
+      const i = y * bw + x;
+      // a crown only on the forest or right next to it (the rim frays out by one art pixel)
+      if (!(F[i] || F[i - 1] || F[i + 1] || F[i - bw] || F[i + bw] || F[i - bw - 1] || F[i - bw + 1] || F[i + bw - 1] || F[i + bw + 1])) continue;
+      const hx = bx0 + x + ox, hy = by0 + y + oy, gx = Math.floor(hx / g), gy = Math.floor(hy / g);
+      let best = -1, bk = 0, bt = 1, key = -1e9;
+      for (let cy = gy - 2; cy <= gy + 2; cy++) for (let cx = gx - 2; cx <= gx + 2; cx++) {
+        const ccx = cx * g + Math.floor(hash(cx, cy, 40) * g), ccy = cy * g + Math.floor(hash(cx, cy, 41) * g);
+        const ci = (ccy - oy - by0) * bw + ccx - ox - bx0;
+        if (!F[ci] || hash(cx, cy, 43) >= TH[ci]) continue;
+        const kd = KD[ci], wd = P.woods[kd];
+        if (wd.n < 1 && hash(cx, cy, 46) >= wd.n) continue;
+        const r = wd.r[0] + Math.floor(hash(cx, cy, 42) * (wd.r[1] - wd.r[0] + 1));
+        const dx = hx - ccx, dy = hy - ccy;
+        if ((wd.tall ? 2 * dx * dx : dx * dx) + dy * dy > r * r + 1) continue;
+        const kk = ccx + ccy + hash(cx, cy, 44) * 0.5;
+        if (kk <= key) continue;
+        key = kk; bk = kd; bt = Math.floor(hash(cx, cy, 47) * 3);
+        const lit = -(dy + dx) / (2 * r);
+        best = lit < LV[0] ? 0 : lit < LV[1] ? 1 : lit < LV[2] ? 2 : lit < LV[3] ? 3 : 4;
+      }
+      CAN[i] = best; CK[i] = bk; CT[i] = bt;
+    }
+    // rivers: the B-spline of each kind over the tiles, 1 art pixel around the picture; a river
+    // runs where it is highest across (a ridge), so the line stays 1 art pixel wide at every zoom
+    const RG = new Float32Array(NB), RL = new Float32Array(NB), RS = new Float32Array(NB), rr = Math.max(2, Math.round(K * P.riverPeak));
+    if (feat) for (let y = M - 3 - rr; y < M + ah + 2 + rr; y++) for (let x = M - 3 - rr; x < M + aw + 2 + rr; x++) {
+      const i = y * bw + x, fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K;
+      RG[i] = softR(0, fx, fy);
+      if (detail > 0) RL[i] = softR(1, fx, fy);
+      if (detail === 2) RS[i] = softR(2, fx, fy);
+    }
+    // a ridge: highest across the line. «Across» is the one of four directions (across, down, two
+    // diagonals) in which the value bends down most; along it the pixel must be the highest.
+    const DIRS = [1, bw, bw + 1, bw - 1];
+    const ridge = function (R, i) {
+      const v = R[i];
+      if (v <= P.riverMin0) return false;
+      let d = 1, best = 1e9;
+      for (let k = 0; k < 4; k++) {
+        const o = DIRS[k], c2 = (R[i + o] + R[i - o] - 2 * v) / (k < 2 ? 1 : 2);
+        if (c2 < best) { best = c2; d = o; }
+      }
+      if (!(v > R[i - d] && v >= R[i + d])) return false;
+      // and nearly as high as the highest around: no side ridges on the bumps of the river data
+      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (R[i + dy * bw + dx] * P.riverTop > v) return false;
+      return true;
+    };
+    // 0 none, 1 brook, 2 river; wide: the ridge or its neighbours (2: left and up, 3: all four, 4: two to the left and up)
+    const wideAt = function (R, i, w) {
+      if (ridge(R, i)) return true;
+      if (w < 2) return false;
+      if (ridge(R, i - 1) || ridge(R, i - bw)) return true;
+      if (w > 2 && (ridge(R, i + 1) || ridge(R, i + bw))) return true;
+      return w > 3 && (ridge(R, i - 2) || ridge(R, i - 2 * bw) || ridge(R, i - bw - 1));
+    };
+    const wG = detail === 2 ? 4 : detail === 1 ? 2 : 1, wL = detail === 2 ? 3 : 1;
+    const riverAt = function (i) {
+      if (!Lnd[i] || S[i]) return 0;
+      if (wideAt(RG, i, wG) || (detail > 0 && wideAt(RL, i, wL))) return 2;
+      return detail === 2 && ridge(RS, i) ? 1 : 0;
+    };
+    // 4. the colours
+    const band = function (i, step, own) { return Lnd[i] ? Math.floor(E[i] / step) : own; };
     const sea = P.water.map(rgb), foam = rgb(P.foam), sn = P.snow.map(rgb), snl = P.snowLines.map(rgb), hyp = P.hyp.map(function (h) { return rgb(h.c); });
-    const ground = P.ground.map(function (h) { return h ? rgb(h) : null; }), forest = rgb(P.forest);
-    const c = [0, 0, 0], ox = Math.round(src.ox * K), oy = Math.round(src.oy * K);
+    const ground = P.ground.map(function (h) { return h ? rgb(h) : null; });
+    const woods = P.woods.map(function (w) { return w.c.map(rgb); }), forest = rgb(P.forest), forestFar = rgb(P.forestFar);
+    const river = rgb(P.river), brook = rgb(P.brook), crack = rgb(P.crack), swamp = rgb(P.swampC);
+    const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
+    const c = [0, 0, 0];
+    const put = function (a) { c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; };
+    const mul = function (f) { c[0] *= f; c[1] *= f; c[2] *= f; };
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
-      const ax = ax0 + x, ay = ay0 + y, i = (y + m) * bw_ + x + m, fx = (ax + 0.5) / K, fy = (ay + 0.5) / K;
-      // noise and hashes from the place on the whole map (a cut of it has its origin in ox, oy)
-      const nx0 = fx + src.ox, ny0 = fy + src.oy, hx = ax + ox, hy = ay + oy;
+      const i = (y + M) * bw + x + M, fx = (ax0 + x + 0.5) / K, fy = (ay0 + y + 0.5) / K;
+      const nx0 = fx + src.ox, ny0 = fy + src.oy, hx = ax0 + x + ox, hy = ay0 + y + oy;
       if (!Lnd[i]) {
         // ---- water: steps of depth by the distance to the coast, foam where land touches
         let coast = false;
-        for (let dy = -1; dy <= 1 && !coast; dy++) for (let dx = -1; dx <= 1; dx++) if (Lnd[i + dy * bw_ + dx]) { coast = true; break; }
+        for (let dy = -1; dy <= 1 && !coast; dy++) for (let dx = -1; dx <= 1; dx++) if (Lnd[i + dy * bw + dx]) { coast = true; break; }
         let col;
         if (coast) col = foam;
         else {
@@ -248,23 +537,23 @@
         out[y * aw + x] = 0xff000000 | (col[2] << 16) | (col[1] << 8) | col[0];
         continue;
       }
-      const h = E[i];
-      // ---- relief: slope in metres per tile from the neighbours one art pixel away
-      const gx = (E[i + 1] - E[i - 1]) * 0.5 * K, gy = (E[i + bw_] - E[i - bw_]) * 0.5 * K;
-      const nx = -gx * P.tilt, ny = -gy * P.tilt;
-      let sh = (nx * Lx + ny * Ly + Lz) / Math.sqrt(nx * nx + ny * ny + 1) / Lz;
-      let st = (h - P.reliefFrom) / (P.reliefTo - P.reliefFrom);
-      st = st < P.flat ? P.flat : st > 1 ? 1 : st;
-      sh = 1 + (sh - 1) * st;
-      sh = Math.round((sh - 1) * P.steps) / P.steps + 1;
-      sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
-      if (detail === 0) sh = 1;           // far: no relief, only colour and the strong lines
-      // ---- ground: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
-      const jx = noise(nx0 * 1.3, ny0 * 1.3, 11) * 0.6, jy = noise(nx0 * 1.3, ny0 * 1.3, 12) * 0.6;
-      let cv = src.coverAt(Math.floor(fx + jx), Math.floor(fy + jy));
-      if (!cv) cv = 1;
-      const gr = ground[cv];
-      c[0] = gr[0]; c[1] = gr[1]; c[2] = gr[2];
+      const h = E[i], sh = SH[i], cv = CV[i], snow = S[i];
+      // ---- ground with its faint pattern (close up only)
+      put(ground[cv]);
+      if (detail === 2) {
+        if (cv === 1 || cv === 3) { if (hash(hx, hy, 60) < P.tuft) put(tuftC[hash(hx, hy, 61) < 0.5 ? 0 : 1]); }
+        else if (cv === 2) {
+          // most fields keep the base tone, some are a shade greener or yellower
+          const fh = hash(Math.floor((hx + 2 * hy) / P.fieldSize), Math.floor((hx - 2 * hy) / P.fieldSize), 62);
+          if (fh >= P.fieldShare) put(fieldC[fh < (1 + P.fieldShare) / 2 ? 1 : 2]);
+        }
+        else if (cv === 4) {
+          if (noise(nx0 * 0.5, ny0 * 0.5, 63) > -0.1) {
+            const ph = (hy + noise(hx / 9, hy / 40, 69) * 2.5 + noise(nx0 * 0.7, ny0 * 0.7, 64) * 5) / P.dunePeriod, f = ph - Math.floor(ph);
+            if (f < 1 / P.dunePeriod) put(duneC[0]); else if (f < 2 / P.dunePeriod) put(duneC[1]);
+          }
+        } else if (cv === 5) { if (hash(hx >> 1, hy >> 1, 65) < P.moss) put(mossC[hash(hx >> 1, hy >> 1, 66) < 0.5 ? 0 : 1]); }
+      }
       // colour by height
       for (let k = 0; k < 3; k++) {
         const hp = P.hyp[k];
@@ -273,46 +562,48 @@
         t = (t > 1 ? 1 : t) * hp.k;
         c[0] += (hyp[k][0] - c[0]) * t; c[1] += (hyp[k][1] - c[1]) * t; c[2] += (hyp[k][2] - c[2]) * t;
       }
-      const rocky = h > P.hyp[1].from + P.hyp[1].over * 0.5;
-      c[0] *= sh; c[1] *= sh; c[2] *= sh;
-      if (detail === 2 && rocky && hash(hx, hy, 3) < P.stones) { const f = hash(hx, hy, 4) < 0.5 ? 0.8 : 1.12; c[0] *= f; c[1] *= f; c[2] *= f; }
-      // ---- snow: cold enough at this height, the rim shifted by fixed noise, lower in hollows
-      const mass = src.massOf(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
-      const hs = h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
-      const lap = (E[i - n] + E[i + n] + E[i - n * bw_] + E[i + n * bw_] - 4 * h) * K * K / (n * n);
-      let snow = hs > line || (hs > line - P.valley && lap > P.hollow);
-      // the snow cap of the data (map.snow) only where the ground stands out: it marks much of Tibet
-      if (!snow && snowBits && h > mass + P.snowRelief / 2 && src.soft(snowBits, fx, fy, 1) > 0.5) snow = true;
-      if (!snow && cv === 6) snow = true;
-      if (!snow && detail === 2 && hs > line - P.fringe && hash(hx >> 1, hy >> 1, 5) < P.fringeShare) snow = true;
-      if (snow) { const s = sh > 1.05 ? sn[2] : sh < 0.85 ? sn[0] : sn[1]; c[0] = s[0]; c[1] = s[1]; c[2] = s[2]; }
+      mul(sh);
+      if (detail === 2 && h > P.hyp[1].from + P.hyp[1].over * 0.5 && hash(hx, hy, 3) < P.stones) mul(hash(hx, hy, 4) < 0.5 ? 0.8 : 1.12);
+      if (detail === 2 && cv === 7 && hash(hx, hy, 67) < P.swampHole) put(swamp);
+      // ---- snow, light by the relief; ice gets fine cracks
+      if (snow) {
+        put(sh > 1.05 ? sn[2] : sh < 0.85 ? sn[0] : sn[1]);
+        if (cv === 6 && detail === 2 && Math.abs(noise(nx0 * 0.8, ny0 * 0.8, 68)) < 0.025) put(crack);
+      }
       // ---- terraces: contour lines, light where the ground falls toward the upper left, dark toward the lower right
       for (let pass = detail === 0 ? 1 : 0; pass < 2; pass++) {
         const cl = pass ? P.major : P.minor;
         if (h <= cl.from) continue;
         const b = Math.floor(h / cl.step);
         if (b <= 0) continue;
-        const dr = band(i + bw_, cl.step, b) < b || band(i + 1, cl.step, b) < b;
-        const ul = !dr && (band(i - bw_, cl.step, b) < b || band(i - 1, cl.step, b) < b);
+        const dr = band(i + bw, cl.step, b) < b || band(i + 1, cl.step, b) < b;
+        const ul = !dr && (band(i - bw, cl.step, b) < b || band(i - 1, cl.step, b) < b);
         if (dr) {
-          if (snow && detail === 0) { /* far: no lines on the snow, they would only flicker */ } else if (snow) { const s = snl[pass]; c[0] = s[0]; c[1] = s[1]; c[2] = s[2]; } else { c[0] *= cl.dark; c[1] *= cl.dark; c[2] *= cl.dark; }
+          if (snow && detail === 0) { /* far: no lines on the snow, they would only flicker */ } else if (snow) put(snl[pass]); else mul(cl.dark);
         } else if (ul) {
           if (!snow) { c[0] = c[0] * cl.light + 6; c[1] = c[1] * cl.light + 6; c[2] = c[2] * cl.light + 6; }
         } else if (pass && !snow) {
           // the strong line casts one art pixel of shadow to the lower right
-          const j = i - bw_ - 1, bj = band(j, cl.step, 0);
-          if (bj > 0 && E[j] > cl.from && (band(j + bw_, cl.step, bj) < bj || band(j + 1, cl.step, bj) < bj)) { c[0] *= cl.drop; c[1] *= cl.drop; c[2] *= cl.drop; }
+          const j = i - bw - 1, bj = band(j, cl.step, 0);
+          if (bj > 0 && E[j] > cl.from && (band(j + bw, cl.step, bj) < bj || band(j + 1, cl.step, bj) < bj)) mul(cl.drop);
         }
       }
-      // ---- forest (round 1: a calm area that follows the relief; the canopy comes in round 2)
-      if (!snow && cv === 3 && h < 1850) {
-        let f = sh < P.forestLo ? P.forestLo : sh > P.forestHi ? P.forestHi : sh;
-        c[0] = forest[0] * f; c[1] = forest[1] * f; c[2] = forest[2] * f;
-      }
+      // ---- forest: far a calm area, else the crowns; gaps dark, where it thins out the ground shows
+      const fr = sh < P.forestLo ? P.forestLo : sh > P.forestHi ? P.forestHi : sh;
+      if (detail === 0) {
+        if (F[i]) { put(hash(hx >> 1, hy >> 1, 45) < 0.12 ? forestFar : forest); mul(fr); }
+      } else if (CAN[i] >= 0) { put(woods[CK[i]][CAN[i]]); mul(fr * P.crownTone[CT[i]]); }
+      else if (F[i]) { if (TH[i] >= 1) { put(woods[KD[i]][0]); mul(fr); } }
+      else if (!snow && CAN[i - 2 * bw - 2] >= 0) mul(P.edgeShade);      // crowns cast a shadow onto the open land
+      // ---- rivers over everything on the land, with a shadow to the lower right
+      const rv = feat ? riverAt(i) : 0;
+      if (rv === 2) put(river);
+      else if (rv === 1) put(brook);
+      else if (feat && riverAt(i - bw - 1) === 2) mul(P.riverShade);
       // ---- coast: one art pixel darker on the land
-      if (!Lnd[i - 1] || !Lnd[i + 1] || !Lnd[i - bw_] || !Lnd[i + bw_]) { c[0] *= P.shore; c[1] *= P.shore; c[2] *= P.shore; }
-      const r = c[0] > 255 ? 255 : c[0] | 0, g = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
-      out[y * aw + x] = 0xff000000 | (bl << 16) | (g << 8) | r;
+      if (!Lnd[i - 1] || !Lnd[i + 1] || !Lnd[i - bw] || !Lnd[i + bw]) mul(P.shore);
+      const r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
+      out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
     }
     return out;
   }
@@ -332,6 +623,9 @@
     }
     if (hn) { m.hgt = b.slice(2 * n, 2 * n + hn); m.hw = W >> 1; m.hh = H >> 1; }
     for (let y = 0; y < H; y++) m.rowT[y] = (b[2 * n + hn + 2 * y] | (b[2 * n + hn + 2 * y + 1] << 8)) << 16 >> 16;
+    const lr = 2 * n + hn + 2 * H;
+    m.longRiver = new Uint8Array((n + 7) >> 3);
+    for (let i = 0; i < n; i++) if (b[lr + i]) m.longRiver[i >> 3] |= 1 << (i & 7);
     return m;
   }
 
