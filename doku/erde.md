@@ -29,3 +29,6 @@ Gilt auf allen Karten, gerechnet in `G.addClimate` (`src/01_map.js`), Zahlen in 
 - **Tempo** (`G.groundSpeed`, `G.groundLoss` in `src/03_game.js`): Der Kältefaktor multipliziert den Wert der Bedeckung, die Verluste zur Hälfte (`G.TERRAIN.coldLoss`). Beispiele Erde: Eis an der Antarktisküste (700 m, −14 °C) 3.4-mal so langsam wie offenes Land, bei Wostok (3500 m, −41 °C) 5-mal, Mitte Grönlands 4.4-mal, Tundra in Tibet (4650 m, −12 °C) 1.7-mal. Derselbe Wert bremst den Marsch der Aufstellung (`cellSlow`). Wie alles Gelände zählt er nur so weit, wie das Land verteidigt ist (`G.TERRAIN.free`).
 - **Anzeige:** Das Kreismenü nennt zu jedem Feld Höhe und Temperatur («Eis · 3'450 m · −41 °C»). Die kleinen Karten färben Land ab −2 °C zunehmend weiss.
 Alles rechnet mit `G.M` und ganzen Zehntelgraden, bleibt also auf jedem Gerät gleich (`test/det.js`, `test/posture.js`).
+
+## Erde (leicht) (28.11.2026)
+Für Computer mit wenig Arbeitsspeicher: dieselbe Erde in halber Breite und Höhe (2800 x 1451, 1.28 Mio. Felder Land), beim Laden aus denselben Bildern verkleinert (`G.lightEarth`, `G.halveEarth` in `src/01_map.js`). Chrome braucht im Spiel rund 1.6 statt 2.1 GB. Regeln der Verkleinerung in `doku/aenderungen.md` (28.11.2026). Die Quellenangabe gilt gleich.

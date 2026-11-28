@@ -240,11 +240,15 @@
           img.src = 'data:image/png;base64,' + b64;
         });
       };
+      // only one Earth in memory: drop the other one (normal or «leicht») first
+      for (const m of MAPS) if (m.v === 2 && m.id !== id) { delete maps[m.id]; delete maps[m.id + '+lang']; }
+      const src = def.src || def;
       let cls, cost;
-      return layer(def.png, def.w, def.h).then(function (a) { cls = a; return layer(def.mag, def.w, def.h); })
-        .then(function (a) { cost = a; return layer(def.hgt, def.w >> 1, def.h >> 1); })
+      return layer(src.png, src.w, src.h).then(function (a) { cls = a; return layer(src.mag, src.w, src.h); })
+        .then(function (a) { cost = a; return layer(src.hgt, src.w >> 1, src.h >> 1); })
         .then(function (hgt) {
-          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang });
+          if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
+          const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });
           if (lang) { delete maps[id]; maps[id + '+lang'] = map; return map; }   // one Earth in memory at a time
           delete maps[id + '+lang'];
           // version «Rohstoffe»: the build adds a fourth picture, the country of every piece of land
@@ -367,7 +371,7 @@
       h += '<div class="goes">' + goRow('fJoin', 'people', 'Beitreten', 'Raum ' + esc(joinCode), true) + goRow('fSolo', 'sword', 'Lieber allein spielen', 'Eigene Karte und Regeln wählen', false) + '</div>';
     } else {
       h += '<div class="field" id="fMap"><div class="lab">Karte · Erde</div><div class="maprow">' + MAPS.map(function (m) {
-        return mapCard(m.id, m.name, m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
+        return mapCard(m.id, m.name, m.half ? 'Weniger Speicher · ' + m.nations.length + ' Nationen' : m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
       }).join('') + '</div><div class="lab lab2">Spezialkarten</div><div class="maprow">' + G.SPECIAL_MAPS.map(function (m) {
         return mapCard(m.id, m.name, m.note);
       }).join('') + mapCard('zufall', 'Zufall', 'Jedes Mal eine neue Welt') + '</div></div>';
@@ -2939,6 +2943,10 @@
   };
 
   G.boot = function (defs) {
+    // «Erde (leicht)» next to the Earth: a quarter of the tiles, for computers with little memory
+    // (not in «Rohstoffe», whose country raster fits the full Earth only)
+    const earth = !RES && defs.find(function (d) { return d.v === 2 && !d.half; });
+    if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
     MAPS = defs;
     view = new G.View($('cv'));
     $('bPause').innerHTML = svg('pause', 18);

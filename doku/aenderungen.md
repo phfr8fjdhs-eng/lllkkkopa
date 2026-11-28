@@ -24,6 +24,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - Neu: Ein gelöschtes Feld geht als `{ $X: 1 }` hinüber, der Spiegel löscht es auch. Das gilt für alle Felder, nicht nur für Städte.
 - Die Stadt ist nur noch grau, solange der Balken läuft (`T - u.taken < G.LANG.occTicks` in `src/06_view.js`), und wird nicht erst beim nächsten 5-Sekunden-Schritt wieder farbig. Die Spielregeln bleiben gleich.
 
+## 28.11.2026: Karte «Erde (leicht)» für Computer mit wenig Arbeitsspeicher
+- Wunsch: Auf dem PC des Besitzers war der Arbeitsspeicher voll und die Erde hing immer wieder kurz, auch allein. Lieber länger laden und weniger Speicher.
+- Gemessen: Die Erde braucht in Chrome rund 2.1 GB (vor dem Worker vom 24.11. 1.7 GB, weil die Karte seither zweimal vorliegt). Der Speicher wächst im Spiel nicht weiter.
+- Neu: Neben «Erde» steht die Karte «Erde (leicht)»: dieselbe Welt mit halber Breite und Höhe (2800 x 1451, ein Viertel der Felder). Sie entsteht beim Laden aus denselben drei Bildern (`G.lightEarth`, `G.halveEarth` in `src/01_map.js`): Ein Block aus 2 x 2 Feldern wird Land, wenn mindestens zwei Land sind, mit dem häufigsten Gelände, allen Flüssen, Schnee nach Mehrheit, mittleren Kosten und mittlerer Höhe. Pfützen aus 1 bis 3 Wasserfeldern werden Land (die Erde hat keinen See unter 6 Feldern), Inseln zählen ab 25 Feldern. Gleiche 176 Nationen, gleich viele Bots.
+- Ergebnis: Chrome im Spiel 1.6 statt 2.1 GB, Tick 5.9 statt 12.8 ms, Laden etwa halb so lang. Nur eine Erde liegt im Speicher, die andere wird beim Wechsel verworfen. Nicht in der Version «Rohstoffe» (ihr Länderraster passt nur zur ganzen Erde).
+- Preis: gröbere Küsten, Entfernungen in Feldern halb so lang (Reichweiten und Bomben decken mehr Welt ab).
+- Tests: `node test/sea.js erde-leicht` (300 Seerouten, alle gefunden), `test/load.js` lädt auch `erde-leicht`.
+
 ## 28.11.2026: Mehrspieler ohne Hänger, wenn das Internet kurz stockt
 - Problem: Der Gast spielte jeden Zug, sobald er da war, und hatte keine Reserve. Stockte die Leitung kurz (im echten Internet oft 0.2 bis 0.7 s), blieb sein Spiel stehen und sprang danach mit 2- bis 8-fachem Tempo nach. Gemessen mit nachgestellten Aussetzern: 10 Hänger über 250 ms pro Minute, der längste 0.7 s.
 - Lösung (`mpRate` in `src/07_ui.js`): Der Gast hält 3 Züge (0.6 s) in Reserve. Sind weniger da, läuft er etwas langsamer (bis halbes Tempo), sind mehr da, etwas schneller (bis 4-fach), in kleinen Schritten statt Sprüngen. Der Gastgeber holt nur noch sanft auf (höchstens 4-fach statt 8-fach). Danach: 0 Hänger, der längste 0.18 s. Spielregeln unverändert.
