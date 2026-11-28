@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 
 
+## 28.11.2026: Totaler Krieg nur noch mit Forschungspunkten
+- «Totaler Krieg» (Heer, Stufe 5) kostet kein Gold mehr (vorher 300 Millionen), sondern wie jede Forschung Punkte: 900 Punkte in einer Uni (`src/04c_lang.js`, Feld `gold` am Eintrag weg). Nationen forschen ihn wie die anderen Schritte ihrer Stufe.
+- Text der Szene «Langes Spiel» angepasst, `test/lang.js` prüft das.
+
 ## 28.11.2026: Unis gut sichtbar, Punkte im Forschungsbaum
 - Man merkte im Spiel nicht, dass man für die Forschung eine Uni braucht. Neu:
   - Bauleiste, Gruppe «Gebäude» (und Baumenü): Knopf «Uni». Er öffnet die Liste aller eigenen Städte mit dem Knopf «Uni bauen» (`showUnis` in `src/07_ui.js`, Aktion `unib:<Feld>`).

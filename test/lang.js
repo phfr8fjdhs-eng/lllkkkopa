@@ -124,9 +124,9 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   const m1 = g.maxTroops(A); A.tech = { blitz: 1, auf1: 1 }; g.langOcc();
   check('Forschung erhöht das Limit', Math.abs(g.maxTroops(A) / m1 - 1.02) < 1e-9);
   A.gold = 1e6; g.ticks = g.playStart + 27000;
-  check('Totaler Krieg: zu wenig Gold', g.research(A, 'total', -1) === 'Zu wenig Gold');
-  A.gold = 3.1e8;
-  check('Totaler Krieg: gekauft', g.research(A, 'total', -1) === '' && g.has(A, 'total') && A.gold === 1e7);
+  check('Totaler Krieg: ohne Uni nicht', g.research(A, 'total', -1) === 'Keine freie Uni');
+  A.tech.total = 1;   // research points, no gold (28.11.2026)
+  check('Totaler Krieg: kostet Punkte, kein Gold', !G.TECH.find(function (t) { return t.id === 'total'; }).gold && g.techCost('total') === G.LANG.tierCost[4] && A.gold === 1e6);
   const bt2 = []; for (let t = 0; t < map.N && bt2.length < 20; t++) if (g.owner[t] === B.id) bt2.push(t);
   for (const t of bt2) g.conquer(A, t);
   check('Totaler Krieg: nichts besetzt', !A.occ, bt2.length + ' Felder erobert');

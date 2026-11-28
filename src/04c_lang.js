@@ -674,8 +674,8 @@
     T_('rads', 'Marine', 2, 'Radarschiff', 'Radarschiff bauen: hebt den Nebel um sich auf, auch über dem Meer', ['auf1']),
     T_('abws', 'Marine', 3, 'Abwehrschiff', 'Abwehrschiff bauen: schiesst Marschflugkörper, Raketen und Flugzeuge in der Nähe ab', ['mar2']),
     T_('marinf', 'Marine', 3, 'Marineinfanterie', 'Deine Boote landen mit 1.25-mal so vielen Truppen', ['mar2']),
-    // Paket 9: bought with gold (G.LANG.totalCost), no points, no university: the brakes on conquest are gone
-    Object.assign(T_('total', 'Heer', 5, 'Totaler Krieg', 'Für 300 Millionen Gold: erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit'), { gold: 300000000 }),
+    // Paket 9: the brakes on conquest are gone. 28.11.2026: research points like every step, no gold
+    T_('total', 'Heer', 5, 'Totaler Krieg', 'Erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit'),
     T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ub2', 'rak1'])
   ];
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
