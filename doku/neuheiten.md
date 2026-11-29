@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 156 | 29.11. | Pixel-Version: steiler von oben, Zeichen von weitem | Eine Reihe aller Gebäude (Bild D) an der Küste, alle Schiffsklassen davor, alle 10 s ein Truppenboot; die Ansicht zoomt alle 4 s hinein (Pixelbilder) und hinaus (Zeichen), bis man selbst zoomt (`look`, `G.Neuheiten.flyTo`) |
 | 155 | 28.11. | Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer | Eigenes Silo Stufe 10 feuert alle 5 s reihum die fünf konventionellen Waffen, Varnholm antwortet mit Marschflugkörpern und Kurzstreckenraketen |
 | 154 | 28.11. | Langes Spiel: Forschung, Knopf gleich darunter | Zwei Unis, vier Stufen erforscht (grün), U-Boot läuft; Tipp zeigt auf den Knopf «Forschung» |
 | 153 | 28.11. | Langes Spiel: neue Grafik | Alle Gebäude des Landes wachsen alle 5 s um ein Bild (A bis E, Stufe 1, 3, 7, 15, 40), sechs Kriegsschiffe aller Klassen, Handel zwischen den Häfen, alle 20 s ein Truppenboot |

@@ -9,6 +9,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  156: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
   155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && G.LANG_WEAPON(n.type)),
   154: (g) => g.has(g.human, 'werft') && g.human.units.some((u) => u.res && u.res.id === 'ub1'),
   153: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
