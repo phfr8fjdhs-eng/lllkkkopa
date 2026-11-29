@@ -147,9 +147,9 @@
   const SIZE = [8, 11, 14, 18, 24];                         // plate edge in world units, per picture
   const MSIZE = [8, 10, 12, 15, 19];                        // military buildings: smaller plates, fuller
   function canvas(n, extra) {
-    const w = 4 * n + 8, h = 2 * n + extra + 8;
+    const gy = G.PIX_VIEW.gy, w = 4 * n + 8, h = gy * 2 * n + extra + 8;   // the plate: 4n across, gy · 2n down
     const p = new X.Pix(w, h), iso = new X.Iso(p, w / 2, extra + 4);
-    p.ax = w / 2; p.ay = extra + 4 + 2 * n + 2;
+    p.ax = w / 2; p.ay = extra + 4 + gy * 2 * n + 2;
     return iso;
   }
   // A flat roofed block: white walls with rows of windows, a rim around the roof.
@@ -817,7 +817,7 @@
     const w = p.w, h = p.h, d = p.d;
     let top = h;
     for (let y = 0; y < h && top === h; y++) for (let x = 0; x < w; x++) if (d[y * w + x]) { top = y; break; }
-    const cut = Math.round(top + (h - 20 - top) * 0.55);
+    const cut = Math.round(top + (h - w * G.PIX_VIEW.gy / 2 * 0.62 - top) * 0.55);   // above the plate (its diamond is about w · gy / 2 high)
     const q = new X.Pix(w, h); q.ax = p.ax; q.ay = p.ay;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -853,7 +853,7 @@
     const plateBottom = h - 1, char = C('#271e1f');
     let top = h;
     for (let y = 0; y < h && top === h; y++) for (let x = 0; x < w; x++) if (p.d[y * w + x]) { top = y; break; }
-    const bodyBottom = h - Math.round(w / 2) + 2;
+    const bodyBottom = h - Math.round(w * G.PIX_VIEW.gy / 4) + 2;
     for (let y = top; y < bodyBottom; y++) for (let x = 0; x < w; x++) {
       const j = (y + 14) * w + x, v = q.d[j];
       if (!v || !q.k[j] || (v >>> 24) !== 255) continue;
