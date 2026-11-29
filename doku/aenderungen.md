@@ -1,6 +1,11 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 29.11.2026: «Mit der Stadt fällt ihr Umland» wieder entfernt
+- **Wunsch:** Das mit der Stadt (beim Einnehmen fällt das Umland mit) wieder ganz raus, es ist fehlerhaft.
+- **Geändert:** `langFallStart`, `langFalls`, `fallQ`, `fallTiles`, `game.falls`, der Ring an der Stadt und die Zahlen `fallR`, `fallTicks`, `fallMax` sind weg, dazu Szene 157 und ihr Test. Eine eroberte Stadt zählt weiter als besetzt (`u.taken`, `langOcc`). Handel, Fabriken, Forschung, Reichweiten und Sieg ab 40 % aus demselben Schritt bleiben.
+- **Offen:** Die Messung «Sieger nach 53 Minuten» war mit fallendem Umland; ohne es nicht neu gemessen.
+
 ## 29.11.2026: Abfangraketen mit richtigem Start
 - **Wunsch:** Die Flugabwehr soll nicht nur einen Punkt schiessen, sondern einen richtigen Raketenstart zeigen; nur im Langen Spiel, nicht in der Pixel-Version. Gegen Atombomben grösser.
 - **Geändert (nur Anzeige, nur Langes Spiel ohne Pixel-Stil):** Blitz und Staubwolke am Werfer; die Rakete mit Flamme und Spitze in der Spielerfarbe; eine Rauchspur, die 1.7 s (gegen Atom-, Wasserstoffbombe und Sprengkopf 2.8 s und breiter) am Himmel stehen bleibt, abtreibt und verblasst; der helle Strich vom Werfer zum Ziel fällt weg. Treffer mit Splittern, gegen ballistische Bomben fast doppelt so gross, mit zweitem Ring und dunkler Wolke. Die Spur lebt nur auf der Seite (`SAM_TRAIL` in `src/06_view.js`); die Simulation gibt dem Effekt nur mit, was abgefangen wird (`sam`, `t`). Szene 159.

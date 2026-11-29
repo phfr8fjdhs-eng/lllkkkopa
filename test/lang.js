@@ -136,39 +136,6 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   check('Forschungsgeld', g.exec(A.id, { k: 'fund', v: 9 }) === undefined || A.fund === 4, 'Stufe ' + A.fund);
 }
 check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht', b.tileTime(16.5, 0.4, 1, 1, 10) < b.tileTime(16.5, 0.82, 1, 1, 10) && a.tileTime(16.5, 0.4, 1, 1, 10) === a.tileTime(16.5, 0.82, 1, 1, 10) && b.tileLoss(80, 0.45, 20, 1, 1, false, 1) < b.tileLoss(80, 0.6, 20, 1, 1, false, 1));
-// 29.11.2026: a captured city takes its land with it (langFallStart, langFalls)
-{
-  const UT = G.UT, g = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }, { name: 'B' }]);
-  let n = 0; for (let t = 0; t < map.N && n < 2; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); t += 20000; }
-  while (g.phase !== 'play') g.tick();
-  const A = g.players[1], B = g.players[2], Wm = map.W;
-  // B gets a block of land with two cities 120 tiles apart
-  let c1 = -1, c2 = -1;
-  for (let y = 60; y < 240 && c2 < 0; y += 3) for (let x = 60; x < 300 && c2 < 0; x += 3) {
-    const t = y * Wm + x, u = t + 120;
-    if (map.land[t] && map.land[u] && map.land[t + 60]) { c1 = t; c2 = u; }
-  }
-  const x1 = c1 % Wm, y1 = (c1 / Wm) | 0, x2 = c2 % Wm;
-  for (let y = y1 - 70; y <= y1 + 70; y++) for (let x = x1 - 70; x <= x2 + 70; x++) { const t = y * Wm + x; if (y >= 0 && y < map.H && x >= 0 && x < Wm && map.land[t] && g.owner[t] !== A.id) g.conquer(B, t); }
-  const city = (t, lv) => { const u = g.newUnit(UT.CITY, B, t); u.level = lv; g.addUnit(u); B.cityLv += lv; return u; };
-  const u1 = city(c1, 5), u2 = city(c2, 5);
-  const R = (G.LANG.fallR[0] + G.LANG.fallR[1] * 5) * g.S, half = (x1 + x2) / 2;
-  const inZone = (t) => { const x = t % Wm, y = (t / Wm) | 0; return (x - x1) * (x - x1) + (y - y1) * (y - y1) <= R * R && x < half - 1; };
-  let zone = 0; for (let t = 0; t < map.N; t++) if (g.owner[t] === B.id && inZone(t)) zone++;
-  const bBefore = B.tiles;
-  g.conquer(A, c1);
-  check('Stadt erobert: gehört A', u1.owner === A);
-  g.tick();
-  check('Umland fällt: Ladebalken läuft', g.falls && g.falls.length === 1 && g.falls[0].u === u1, g.falls ? g.falls.length + ' Städte' : 'keine');
-  for (let i = 0; i < G.LANG.fallTicks + 2; i++) g.tick();
-  let gone = 0, kept2 = 0; for (let t = 0; t < map.N; t++) { if (inZone(t) && g.owner[t] === A.id) gone++; if ((t % Wm) > half + 1 && g.owner[t] === B.id) kept2++; }
-  check('Umland fällt: fast alles nahe der Stadt geht an A', gone >= 0.9 * zone, gone + ' von ' + zone + ' Feldern');
-  check('Umland fällt: Land näher an der anderen Stadt bleibt', u2.owner === B && kept2 > 0 && B.tiles < bBefore, 'B ' + bBefore + ' -> ' + B.tiles + ' Felder');
-  check('Umland fällt: fertig und aufgeräumt', g.falls.length === 0 && !g.fallTiles.size);
-  // retaken while it falls: the rest stays
-  const g2 = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: false }); g2.setup([{ name: 'A' }]);
-  check('klassisch kein fallendes Umland', !g2.falls);
-}
 // 29.11.2026: radar levels have their own price; fewer, richer merchants; factories pay
 {
   const UT = G.UT, g = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }]);

@@ -81,21 +81,6 @@
       tips: [{ text: 'Dein Flugplatz: Der Bomber fliegt bis ganz nach Varnholm.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
     },
     {
-      n: 157, date: '29.11.2026', title: 'Langes Spiel: Mit der Stadt fällt ihr Umland, Handel und Fabriken neu', lang: true,
-      text: 'Eroberst du eine Stadt, fällt dir in 20 Sekunden auch ihr Umland zu: alles Land des Gegners, das näher an dieser Stadt liegt als an seinen anderen. Ein Ring an der Stadt zeigt, wie weit es ist. So greift man gezielt Städte an statt nur eine lange Front. Dazu: weniger Handelsschiffe, jedes bringt mehr; jede Fabrikstufe bringt Gold, auch ohne Schienen; gewonnen ist ab 40 % der Welt.',
-      map: { w: 240, h: 120, seed: 957, shapes: [rect(15, 15, 225, 105)] },
-      me: { x: 40, y: 60, box: [0, 0, 88, 120], troops: 120000, gold: 2000000, build: [[UT.CITY, 35, 60, 5], [UT.FACTORY, 45, 85, 3]] },
-      foes: [{ name: 'Varnholm', x: 190, y: 60, box: [88, 0, 240, 120], troops: 100000, build: [[UT.CITY, 110, 60, 6], [UT.CITY, 195, 60, 6]] }],
-      allow: ALL, quest: none,
-      // every 30 s the near city changes hands: once yours, once Varnholm's again, and its land follows
-      loop: [6, 30, function (Q, k) {
-        const g = Q.g, f = Q.foe[0], t = g.levelTile(110, 60), u = g.structAt.get(t);
-        if (!u || u.type !== UT.CITY) return;
-        if (u.owner === f) g.conquer(Q.me, t); else g.conquer(f, t);
-      }],
-      tips: [{ text: 'Diese Stadt fällt, und ihr Umland mit ihr.', pins: function (Q) { const u = Q.g.structAt.get(Q.g.levelTile(110, 60)); return u ? [u.tile] : []; } }]
-    },
-    {
       n: 156, date: '29.11.2026', title: 'Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich', lang: true,
       text: 'Überzahl zählt jetzt: Mit doppelt so vielen Truppen kommst du auch gegen eingegrabene Gegner weit voran, mit dreifacher durch. Verteidigungsposten sind viel schwächer, und alle Bremsen zusammen kosten höchstens das Vierfache. Gestrichen (vorerst): Streubombe, Bunkerbrecher, thermobare Bombe, Tarnbomber, Seeminen, Abwehr- und Radarschiff. Ein Bomber bleibt, und ihn schiesst vorerst nichts ab. Tippe auf dein Gold: Dort steht, woher es kommt.',
       map: { w: 200, h: 100, seed: 956, shapes: [rect(20, 20, 180, 80)] },

@@ -175,11 +175,8 @@
     //   carrierAir  a carrier's air range as a share of an airfield's
     //   hyperSpeed, hyperSeen  research Hyperschall: speed, share of its reach a flak sees it at
     //   radarUp, radarUpR  price of a radar level (not the flak's ladder), reach per level above 1
-    //   fallR, fallTicks, fallMax  a captured city takes its land with it: the old owner's tiles
-    //           within (fallR[0] + fallR[1] x level) x S that lie nearer to it than to any other of
-    //           his cities pass over in fallTicks, at most fallMax tiles (langFallStart)
     tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
-    radarUp: 500000, radarUpR: 30, fallR: [60, 8], fallTicks: 200, fallMax: 20000
+    radarUp: 500000, radarUpR: 30
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };

@@ -1815,11 +1815,8 @@ globalThis.G = { VARIANT: 'pixel' };
     //   carrierAir  a carrier's air range as a share of an airfield's
     //   hyperSpeed, hyperSeen  research Hyperschall: speed, share of its reach a flak sees it at
     //   radarUp, radarUpR  price of a radar level (not the flak's ladder), reach per level above 1
-    //   fallR, fallTicks, fallMax  a captured city takes its land with it: the old owner's tiles
-    //           within (fallR[0] + fallR[1] x level) x S that lie nearer to it than to any other of
-    //           his cities pass over in fallTicks, at most fallMax tiles (langFallStart)
     tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
-    radarUp: 500000, radarUpR: 30, fallR: [60, 8], fallTicks: 200, fallMax: 20000
+    radarUp: 500000, radarUpR: 30
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -4619,21 +4616,6 @@ globalThis.G = { VARIANT: 'pixel' };
       tips: [{ text: 'Dein Flugplatz: Der Bomber fliegt bis ganz nach Varnholm.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
     },
     {
-      n: 157, date: '29.11.2026', title: 'Langes Spiel: Mit der Stadt fällt ihr Umland, Handel und Fabriken neu', lang: true,
-      text: 'Eroberst du eine Stadt, fällt dir in 20 Sekunden auch ihr Umland zu: alles Land des Gegners, das näher an dieser Stadt liegt als an seinen anderen. Ein Ring an der Stadt zeigt, wie weit es ist. So greift man gezielt Städte an statt nur eine lange Front. Dazu: weniger Handelsschiffe, jedes bringt mehr; jede Fabrikstufe bringt Gold, auch ohne Schienen; gewonnen ist ab 40 % der Welt.',
-      map: { w: 240, h: 120, seed: 957, shapes: [rect(15, 15, 225, 105)] },
-      me: { x: 40, y: 60, box: [0, 0, 88, 120], troops: 120000, gold: 2000000, build: [[UT.CITY, 35, 60, 5], [UT.FACTORY, 45, 85, 3]] },
-      foes: [{ name: 'Varnholm', x: 190, y: 60, box: [88, 0, 240, 120], troops: 100000, build: [[UT.CITY, 110, 60, 6], [UT.CITY, 195, 60, 6]] }],
-      allow: ALL, quest: none,
-      // every 30 s the near city changes hands: once yours, once Varnholm's again, and its land follows
-      loop: [6, 30, function (Q, k) {
-        const g = Q.g, f = Q.foe[0], t = g.levelTile(110, 60), u = g.structAt.get(t);
-        if (!u || u.type !== UT.CITY) return;
-        if (u.owner === f) g.conquer(Q.me, t); else g.conquer(f, t);
-      }],
-      tips: [{ text: 'Diese Stadt fällt, und ihr Umland mit ihr.', pins: function (Q) { const u = Q.g.structAt.get(Q.g.levelTile(110, 60)); return u ? [u.tile] : []; } }]
-    },
-    {
       n: 156, date: '29.11.2026', title: 'Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich', lang: true,
       text: 'Überzahl zählt jetzt: Mit doppelt so vielen Truppen kommst du auch gegen eingegrabene Gegner weit voran, mit dreifacher durch. Verteidigungsposten sind viel schwächer, und alle Bremsen zusammen kosten höchstens das Vierfache. Gestrichen (vorerst): Streubombe, Bunkerbrecher, thermobare Bombe, Tarnbomber, Seeminen, Abwehr- und Radarschiff. Ein Bomber bleibt, und ihn schiesst vorerst nichts ab. Tippe auf dein Gold: Dort steht, woher es kommt.',
       map: { w: 200, h: 100, seed: 956, shapes: [rect(20, 20, 180, 80)] },
@@ -5369,7 +5351,7 @@ globalThis.G = { VARIANT: 'pixel' };
     u.owner = np; np.units.push(u);
     if (u.uni) { delete u.uni; u.res = null; }   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
-    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) { u.taken = this.ticks; (this.fallQ || (this.fallQ = [])).push(u, o.id, np.id); } }   // «Langes Spiel»: occupied first (langOcc); its land follows (langFallStart, next tick: a capture can come in the middle of a search)
+    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) u.taken = this.ticks; }   // «Langes Spiel»: occupied first (langOcc)
     else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.refreshPosts(np); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     // only losses are reported; what you take you see on the map (24.11.2026: «Stadt von … erobert»
@@ -7075,8 +7057,6 @@ globalThis.G = { VARIANT: 'pixel' };
     if (this.phase !== 'play') return;
     if (this.armed && this.armed.length) this.langArmTick();
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
-    if (this.fallQ && this.fallQ.length) { const fq = this.fallQ; this.fallQ = []; for (let i = 0; i < fq.length; i += 3) if (fq[i].owner.id === fq[i + 2]) this.langFallStart(fq[i], this.players[fq[i + 1]], this.players[fq[i + 2]]); }
-    if (this.falls && this.falls.length) this.langFalls();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
@@ -7654,66 +7634,6 @@ globalThis.G = { VARIANT: 'pixel' };
       delete u.baseEnd;
       const pay = Math.min(p.gold, L.rent * 50);
       p.gold -= pay; host.gold += pay;
-    }
-  };
-
-  // ---------- 29.11.2026: a captured city takes its land with it ----------
-  // When p takes a city of q, q's land around it passes to p within G.LANG.fallTicks: the tiles
-  // within (fallR[0] + fallR[1] x level) x S of the city that lie nearer to it than to any other
-  // city of q, reached over q's own land from the city, nearest first (at most fallMax). Cut off from
-  // the new owner's land it is a pocket like any other (removeClusters, G.KESSEL): it must be relieved. If the city
-  // changes hands again, the rest stays where it is. So a realm falls city by city, not only along
-  // one long front. Cost: one search per captured city (only q's cities within twice the reach are
-  // compared), then a few tiles per tick.
-  Game.prototype.langFallStart = function (u, q, p) {
-    if (!q || !q.alive || !p || !p.alive || this.phase !== 'play') return;
-    const L = G.LANG, W = this.W, H = this.H, own = this.owner, qid = q.id;
-    const R = (L.fallR[0] + L.fallR[1] * u.level) * this.S, R2 = R * R, cx = u.x, cy = u.y;
-    const near = [];
-    for (const v of q.units) if (v !== u && v.type === UT.CITY && v.active && (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= 4 * R2) near.push(v);
-    const mine = function (t) {
-      const x = t % W, y = (t - x) / W, d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-      if (d > R2) return false;
-      for (let i = 0; i < near.length; i++) { const v = near[i]; if ((x - v.x) * (x - v.x) + (y - v.y) * (y - v.y) < d) return false; }
-      return true;
-    };
-    const max = L.fallMax, st = this.stamp, sid = this.nextSid(), qu = this.qFor(max + 4);
-    let head = 0, tail = 0;
-    st[u.tile] = sid; qu[tail++] = u.tile;   // the city's own tile is p's already: the search starts there
-    while (head < tail && tail < max) {
-      const t = qu[head++], x = t % W;
-      for (let k = 0; k < 4; k++) {
-        const n = k === 0 ? (x > 0 ? t - 1 : -1) : k === 1 ? (x < W - 1 ? t + 1 : -1) : k === 2 ? (t >= W ? t - W : -1) : (t < (H - 1) * W ? t + W : -1);
-        if (n < 0 || st[n] === sid || own[n] !== qid) continue;
-        st[n] = sid;
-        if (!mine(n)) continue;
-        qu[tail++] = n;
-        if (tail >= max) break;
-      }
-    }
-    if (tail < 2) return;
-    const T = this.ticks;
-    // the list of tiles stays in the worker (fallTiles, in SKIP_GAME); the page sees how far it is
-    // nearest first by straight line, so the land falls as a growing disc, not as a diamond (ties
-    // by tile number: the same order on every device)
-    const key = this.fallN = (this.fallN | 0) + 1, list = qu.slice(1, tail);
-    const d2 = function (t) { const x = t % W, y = (t - x) / W; return (x - cx) * (x - cx) + (y - cy) * (y - cy); };
-    list.sort(function (a, b) { return d2(a) - d2(b) || a - b; });
-    (this.fallTiles || (this.fallTiles = new Map())).set(key, list);
-    (this.falls || (this.falls = [])).push({ u: u, p: p.id, q: qid, k: key, n: tail - 1, i: 0, at: T, end: T + L.fallTicks });
-    const h = this.human;
-    if (h === q) this.say('Das Umland der Stadt fällt an ' + p.name, 'bad');
-    else if (h === p) this.say('Das Umland der Stadt fällt dir zu (' + G.fmt(tail - 1) + ' Felder)', 'good');
-  };
-  // Every tick: each falling city hands over its share of tiles for the time gone by.
-  Game.prototype.langFalls = function () {
-    const T = this.ticks, own = this.owner, fs = this.falls;
-    for (let k = fs.length - 1; k >= 0; k--) {
-      const f = fs[k], p = this.players[f.p], n = f.n, tl = this.fallTiles.get(f.k);
-      if (!tl || !f.u.active || f.u.owner !== p || !p.alive) { fs.splice(k, 1); this.fallTiles.delete(f.k); continue; }
-      const want = T >= f.end ? n : Math.ceil(n * (T - f.at) / (f.end - f.at));
-      while (f.i < want) { const t = tl[f.i++]; if (own[t] === f.q) this.conquer(p, t); }
-      if (f.i >= n) { fs.splice(k, 1); this.fallTiles.delete(f.k); }
     }
   };
 
@@ -8791,7 +8711,7 @@ globalThis.G = { VARIANT: 'pixel' };
   // own working memory
   const SKIP_GAME = new Set(['taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv', 'fallQ', 'fallTiles']);
+    'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
   const SKIP_PLAYER = new Set(['occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'mass']);
@@ -14311,17 +14231,6 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
     const cw = this.cw, ch = this.ch, us = g.units;
     if (PIXEL) this.drawHullsPix(ctx, g, z, ox, oy, zz);
-    // «Langes Spiel»: a captured city whose land is still passing over: a ring that fills up in the
-    // new owner's colour (G.LANG.fallTicks, langFalls)
-    if (g.falls) for (const f of g.falls) {
-      const u = f.u;
-      if (!u || !u.active || (FOG && fogHides(g, u))) continue;
-      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(10, 7 * Math.sqrt(z * (g.S || 1)) + 6);
-      if (x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const k = within((g.ticks - f.at) / Math.max(1, f.end - f.at), 0, 1);
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,14,22,.7)'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * k); ctx.lineWidth = 3; const o = u.owner; ctx.strokeStyle = o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.stroke();
-    }
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;

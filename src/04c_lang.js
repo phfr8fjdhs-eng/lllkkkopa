@@ -20,8 +20,6 @@
     if (this.phase !== 'play') return;
     if (this.armed && this.armed.length) this.langArmTick();
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
-    if (this.fallQ && this.fallQ.length) { const fq = this.fallQ; this.fallQ = []; for (let i = 0; i < fq.length; i += 3) if (fq[i].owner.id === fq[i + 2]) this.langFallStart(fq[i], this.players[fq[i + 1]], this.players[fq[i + 2]]); }
-    if (this.falls && this.falls.length) this.langFalls();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
@@ -599,66 +597,6 @@
       delete u.baseEnd;
       const pay = Math.min(p.gold, L.rent * 50);
       p.gold -= pay; host.gold += pay;
-    }
-  };
-
-  // ---------- 29.11.2026: a captured city takes its land with it ----------
-  // When p takes a city of q, q's land around it passes to p within G.LANG.fallTicks: the tiles
-  // within (fallR[0] + fallR[1] x level) x S of the city that lie nearer to it than to any other
-  // city of q, reached over q's own land from the city, nearest first (at most fallMax). Cut off from
-  // the new owner's land it is a pocket like any other (removeClusters, G.KESSEL): it must be relieved. If the city
-  // changes hands again, the rest stays where it is. So a realm falls city by city, not only along
-  // one long front. Cost: one search per captured city (only q's cities within twice the reach are
-  // compared), then a few tiles per tick.
-  Game.prototype.langFallStart = function (u, q, p) {
-    if (!q || !q.alive || !p || !p.alive || this.phase !== 'play') return;
-    const L = G.LANG, W = this.W, H = this.H, own = this.owner, qid = q.id;
-    const R = (L.fallR[0] + L.fallR[1] * u.level) * this.S, R2 = R * R, cx = u.x, cy = u.y;
-    const near = [];
-    for (const v of q.units) if (v !== u && v.type === UT.CITY && v.active && (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= 4 * R2) near.push(v);
-    const mine = function (t) {
-      const x = t % W, y = (t - x) / W, d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-      if (d > R2) return false;
-      for (let i = 0; i < near.length; i++) { const v = near[i]; if ((x - v.x) * (x - v.x) + (y - v.y) * (y - v.y) < d) return false; }
-      return true;
-    };
-    const max = L.fallMax, st = this.stamp, sid = this.nextSid(), qu = this.qFor(max + 4);
-    let head = 0, tail = 0;
-    st[u.tile] = sid; qu[tail++] = u.tile;   // the city's own tile is p's already: the search starts there
-    while (head < tail && tail < max) {
-      const t = qu[head++], x = t % W;
-      for (let k = 0; k < 4; k++) {
-        const n = k === 0 ? (x > 0 ? t - 1 : -1) : k === 1 ? (x < W - 1 ? t + 1 : -1) : k === 2 ? (t >= W ? t - W : -1) : (t < (H - 1) * W ? t + W : -1);
-        if (n < 0 || st[n] === sid || own[n] !== qid) continue;
-        st[n] = sid;
-        if (!mine(n)) continue;
-        qu[tail++] = n;
-        if (tail >= max) break;
-      }
-    }
-    if (tail < 2) return;
-    const T = this.ticks;
-    // the list of tiles stays in the worker (fallTiles, in SKIP_GAME); the page sees how far it is
-    // nearest first by straight line, so the land falls as a growing disc, not as a diamond (ties
-    // by tile number: the same order on every device)
-    const key = this.fallN = (this.fallN | 0) + 1, list = qu.slice(1, tail);
-    const d2 = function (t) { const x = t % W, y = (t - x) / W; return (x - cx) * (x - cx) + (y - cy) * (y - cy); };
-    list.sort(function (a, b) { return d2(a) - d2(b) || a - b; });
-    (this.fallTiles || (this.fallTiles = new Map())).set(key, list);
-    (this.falls || (this.falls = [])).push({ u: u, p: p.id, q: qid, k: key, n: tail - 1, i: 0, at: T, end: T + L.fallTicks });
-    const h = this.human;
-    if (h === q) this.say('Das Umland der Stadt fällt an ' + p.name, 'bad');
-    else if (h === p) this.say('Das Umland der Stadt fällt dir zu (' + G.fmt(tail - 1) + ' Felder)', 'good');
-  };
-  // Every tick: each falling city hands over its share of tiles for the time gone by.
-  Game.prototype.langFalls = function () {
-    const T = this.ticks, own = this.owner, fs = this.falls;
-    for (let k = fs.length - 1; k >= 0; k--) {
-      const f = fs[k], p = this.players[f.p], n = f.n, tl = this.fallTiles.get(f.k);
-      if (!tl || !f.u.active || f.u.owner !== p || !p.alive) { fs.splice(k, 1); this.fallTiles.delete(f.k); continue; }
-      const want = T >= f.end ? n : Math.ceil(n * (T - f.at) / (f.end - f.at));
-      while (f.i < want) { const t = tl[f.i++]; if (own[t] === f.q) this.conquer(p, t); }
-      if (f.i >= n) { fs.splice(k, 1); this.fallTiles.delete(f.k); }
     }
   };
 

@@ -14,7 +14,6 @@ const SEEN = {
     return s.a && s.c;
   },
   158: (g) => g.units.some((u) => u.active && u.type === UT.BOMBER && u.owner === g.human),   // the bomber reaches 210 tiles away
-  157: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; if (g.falls && g.falls.length) s.ring = true; return s.ring && f.tiles < s.t0 * 0.75; },   // the city falls and its land with it
   156: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.6; },   // twice the troops get through a dug-in nation
   155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && (n.type === UT.CRUISE || G.LANG_WEAPON(n.type))),
   154: (g) => g.has(g.human, 'werft') && g.human.units.some((u) => u.res && u.res.id === 'ub1'),

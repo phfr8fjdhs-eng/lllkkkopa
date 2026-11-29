@@ -2032,17 +2032,6 @@
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
     const cw = this.cw, ch = this.ch, us = g.units;
     if (PIXEL) this.drawHullsPix(ctx, g, z, ox, oy, zz);
-    // «Langes Spiel»: a captured city whose land is still passing over: a ring that fills up in the
-    // new owner's colour (G.LANG.fallTicks, langFalls)
-    if (g.falls) for (const f of g.falls) {
-      const u = f.u;
-      if (!u || !u.active || (FOG && fogHides(g, u))) continue;
-      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = Math.max(10, 7 * Math.sqrt(z * (g.S || 1)) + 6);
-      if (x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const k = within((g.ticks - f.at) / Math.max(1, f.end - f.at), 0, 1);
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,14,22,.7)'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * k); ctx.lineWidth = 3; const o = u.owner; ctx.strokeStyle = o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.stroke();
-    }
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
