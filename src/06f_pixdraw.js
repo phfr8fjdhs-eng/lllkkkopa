@@ -12,6 +12,12 @@
   'use strict';
   const G = globalThis.G, X = G.Pixel, A = G.PixArt, F = G.PixFx;
   const D = G.PixDraw = { ships: null, built: 0 };
+  // Zoom levels (LOD), the only place for these numbers (doku/stil.md, «Zoom-Stufen»). `zz` is the
+  // zoom in OpenFront's tiles (src/06_view.js). Below `modelOut` the map shows the signs of the
+  // plain game (buildings and ships), above `modelIn` the pixel models; between the two the view
+  // keeps what it has (hysteresis), so a zoom held near the edge does not flicker. A change fades
+  // over `fadeMs`.
+  G.PIXLOD = { modelIn: 2.4, modelOut: 2.0, fadeMs: 250 };
   const OUT = X.C('#16273b'), OUTW = X.C('#2e2118');
 
   // ---------------------------------------------------------------- pictures, once
@@ -97,14 +103,15 @@
   }
   D.pick = pick;
   // Draw picture p with its anchor at (x, y) (CSS pixels), u CSS pixels per art pixel.
-  // Returns the drawn size in CSS pixels (width; D.lastH the height, D.lastTop the top edge).
+  // Returns the drawn size in CSS pixels (width; D.lastH the height, D.lastTop the top edge,
+  // D.lastN CSS pixels per art pixel of the full size, D.lastLv the prepared size used: 0 = 1/1).
   D.blit = function (ctx, p, owner, x, y, u, dpr, mirror, far) {
     const k = pick(u, dpr), lv = far ? 2 : k.lv, n = far ? 1 : k.n, q = level(p, lv), cv = canvasOf(q, owner, mirror);
     const ax = mirror ? q.w - q.ax : q.ax;
     const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - q.ay * n);
     const w = q.w * n / dpr, h = q.h * n / dpr;
     ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
-    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv);
+    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv); D.lastLv = lv;
     return w;
   };
 
@@ -129,7 +136,7 @@
     const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
     const w = q.w * n / dpr, h = q.h * n / dpr;
     ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
-    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv);
+    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv); D.lastLv = lv;
     return w;
   };
 
