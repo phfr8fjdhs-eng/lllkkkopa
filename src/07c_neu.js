@@ -10,7 +10,7 @@
   let cur = 0, maps = {}, framed = false;
   const def = function (n) { return G.NEUES.find(function (L) { return L.n === n; }); };
   // the scenes this page lists: those of the version «Langes Spiel – Pixel» only on its own page
-  const NEUES = G.NEUES.filter(function (L) { return !L.pixel || G.VARIANT === 'pixel'; });
+  const NEUES = G.NEUES.filter(function (L) { return (!L.pixel || G.VARIANT === 'pixel') && (!L.markt || (G.VARIANT === 'rohstoffe' && G.marktFake)); });
   const mapOf = function (n) { return maps[n] || (maps[n] = G.levelMap(def(n))); };
   function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } }
   function mark(n) {
@@ -44,7 +44,7 @@
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }

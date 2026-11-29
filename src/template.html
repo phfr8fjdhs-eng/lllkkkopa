@@ -325,6 +325,45 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
   .ldSec { margin: 6px 0 2px; padding-top: 5px; }
 }
 #statGold.res { cursor: pointer; }
+/* version «Rohstoffe», mode «Markt» (src/07d_markt.js): the market bar, the curve of a good */
+#mkBar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); z-index: 4; display: flex; gap: 1px; padding: 3px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
+#mkBar::-webkit-scrollbar { display: none; }
+#mkBar button { display: flex; align-items: center; gap: 4px; flex: none; height: 32px; padding: 0 7px 0 5px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 700 14px var(--display); font-variant-numeric: tabular-nums; }
+#mkBar button svg { flex: none; padding: 2px; background: #f6f1e4; border-radius: 50%; box-sizing: content-box; }
+#mkBar button[aria-pressed=true] { background: rgba(244, 183, 64, 0.2); }
+#mkBar button:hover { background: rgba(255, 255, 255, 0.08); }
+#mkBar .mkQ { width: 30px; justify-content: center; padding: 0; color: var(--muted); }
+#mkBar i, .mkWhy i { font-style: normal; font-size: 10px; }
+#mkBar i.up, .mkWhy i.up { color: var(--good); }
+#mkBar i.dn, .mkWhy i.dn { color: var(--bad); }
+#mkBar i.eq, .mkWhy i.eq { color: var(--muted); }
+#mkPop { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 5; width: min(92vw, 320px); padding: 9px 12px 10px; }
+.mkTop { display: flex; align-items: center; gap: 9px; }
+.mkTop svg { flex: none; padding: 3px; background: #f6f1e4; border-radius: 50%; box-sizing: content-box; }
+.mkTop b { flex: 1; min-width: 0; font: 700 18px/1.1 var(--display); }
+.mkTop b small { display: block; font: 500 12.5px var(--display); color: var(--muted); }
+.mkCurve { display: block; width: 100%; height: 70px; margin-top: 8px; background: rgba(255, 255, 255, 0.04); border-radius: 6px; }
+.mkAxis { display: flex; justify-content: space-between; font: 500 11px var(--display); color: var(--muted); margin-top: 2px; }
+.mkWhy { margin: 8px 0 0; font: 600 14px/1.25 var(--display); }
+.mkWhy i { margin-right: 5px; }
+.mkNum { margin: 3px 0 0; font: 500 12px var(--display); color: var(--muted); }
+.mkHelp { margin: 0 0 6px; font-size: 13.5px; line-height: 1.35; }
+.mkProg { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.mkProg i { display: block; height: 100%; }
+.ldRow b small.bad { color: var(--bad); }
+.ldRow b small.warn { color: var(--accent); }
+body.mk #peek { top: 96px; }
+body.mk #keysPanel { top: 96px; }
+body.mk #land { top: 96px; }
+@media (max-width: 699px) {
+  body.mk #lb { top: 96px; }
+  body.mk #land { top: 240px; }
+  #mkBar { gap: 0; padding: 2px; }
+  #mkBar button { height: 30px; padding: 0 3px 0 2px; gap: 2px; font-size: 12.5px; }
+  #mkBar button svg { width: 14px; height: 14px; padding: 1px; }
+  #mkBar i { font-size: 8px; }
+  #mkBar .mkQ { display: none; }
+}
 #statTech { cursor: pointer; }
 .tdetail .tdbl { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .tfund { margin: 4px 0 8px; }
@@ -715,6 +754,8 @@ body.placing #cv { cursor: crosshair; }
     <div id="keysPanel" class="panel" hidden></div>
     <div id="peek" class="panel" hidden></div>
     <div id="land" class="panel" hidden></div>
+    <div id="mkBar" class="panel" role="group" aria-label="Weltmarkt" hidden></div>
+    <div id="mkPop" class="panel" hidden></div>
     <div id="spawnBar" class="panel">
       <strong>Wähle deinen Startpunkt</strong>
       <span id="spawnHint">Tippe auf freies Land</span>

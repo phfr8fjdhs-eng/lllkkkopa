@@ -272,7 +272,11 @@
     this.portList = null; this.tradeCount = 0;
     this.rails = []; this.railKeys = new Map(); this.railAdj = new Map(); this.railDirty = false; this.railAt = 0; this.railBad = new Set();
     this.requests = []; this.events = []; this.fx = [];
-    this.res = !!(this.opts.res && map.ctile);   // version «Rohstoffe»: countries pay for their raw materials
+    // version «Rohstoffe»: countries pay for their raw materials; its mode «Markt» (src/03f_markt.js) instead
+    // has plants to take over and world prices
+    this.markt = !!(this.opts.markt && map.ctile && G.attachMarket);
+    this.res = !!(this.opts.res && map.ctile) && !this.markt;
+    if (this.markt) this.marktInit();
     this.human = null; this.humans = []; this.winner = null; this.names = new Set();
     // the tiles changed since the last picture: a list that grows when needed (24.11.2026; one
     // slot for every tile was 65 MB on the Earth, a tick changes some ten thousand)
@@ -479,7 +483,7 @@
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
   // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0); };
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
@@ -527,7 +531,7 @@
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
     own[t] = id; p.tiles++; p.lastChange = this.ticks;
     if (this.lang) this.langTake(p, prev, t);
-    if (this.res) this.resMove(prev, id, t);
+    if (this.res || this.markt) this.resMove(prev, id, t);
     if (p.post) this.postGain(p, t);
     if (p.tiles > p.peak) p.peak = p.tiles;   // the largest it has ever been decides what its conquest pays
     if (this.fallout[t]) { this.fallout[t] = 0; this.falloutCount--; }
@@ -545,7 +549,7 @@
     const q = this.players[prev];
     q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; own[t] = 0;
     if (this.lang) this.langTake(null, prev, t);
-    if (this.res) this.resMove(prev, 0, t);
+    if (this.res || this.markt) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
     this.fixAround(t); this.dirtyFlag[t] = 2;
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.removeUnit(u); }
@@ -1656,6 +1660,7 @@
       return;
     }
     if (this.res && this.ticks % G.RES.EVERY === 0) this.resTick();
+    if (this.markt) this.marktTick();
     for (let i = 1; i < n; i++) {
       const p = ps[i];
       if (!p.alive) continue;

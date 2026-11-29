@@ -36,7 +36,9 @@
       cls[y * W + x] = v;
     }
     G.cleanupMap(cls, W, H);
-    return G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
+    const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
+    if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
+    return map;
   };
 
   // ---------- the levels ----------

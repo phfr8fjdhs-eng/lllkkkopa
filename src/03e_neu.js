@@ -14,6 +14,8 @@
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
   //   arsenal  the scene needs the «Arsenal» mode
   //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
+  //   markt    a change of the mode «Markt» of the version «Rohstoffe»: listed only there; the
+  //            countries of the little map with their plants (G.marktFake in src/03f_markt.js)
   //   lang     the scene runs in the mode «Langes Spiel» (the player then has everything researched,
   //            unless research: true)
   // A new change gets a scene here (at the top of the list), see CLAUDE.md.
@@ -57,6 +59,20 @@
   }
 
   G.NEUES = [
+    {
+      n: 156, date: '29.11.2026', title: 'Rohstoffe: neuer Modus «Markt»', markt: [
+        ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
+        ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
+        ['FR', 'Fabrikreich', 160, 240, [['elek', 2, 200, 70], ['med', 1, 210, 85]]]],
+      text: 'In der Version «Rohstoffe» gibt es den Modus «Markt». Ölfelder, Minen, Farmen und Fabriken gehören dir erst nach einer Übernahme (Ladebalken). Oben stehen die Weltpreise: Ist ein Ölfeld offline, steigt der Ölpreis.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 36, y: 70, r: 32, troops: 60000, gold: 500000, build: [[UT.FACTORY, 30, 98, 2]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 70, r: 30, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 3.2],
+      // the oil field is taken over again every 65 s: offline, the price of oil goes up, then it pays
+      loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
+      tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
+    },
     {
       n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true, pixel: true,
       text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',

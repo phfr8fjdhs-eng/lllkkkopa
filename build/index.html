@@ -325,6 +325,45 @@ button.ldRow:hover { background: rgba(255, 255, 255, 0.07); }
   .ldSec { margin: 6px 0 2px; padding-top: 5px; }
 }
 #statGold.res { cursor: pointer; }
+/* version «Rohstoffe», mode «Markt» (src/07d_markt.js): the market bar, the curve of a good */
+#mkBar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); z-index: 4; display: flex; gap: 1px; padding: 3px; max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none; }
+#mkBar::-webkit-scrollbar { display: none; }
+#mkBar button { display: flex; align-items: center; gap: 4px; flex: none; height: 32px; padding: 0 7px 0 5px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 700 14px var(--display); font-variant-numeric: tabular-nums; }
+#mkBar button svg { flex: none; padding: 2px; background: #f6f1e4; border-radius: 50%; box-sizing: content-box; }
+#mkBar button[aria-pressed=true] { background: rgba(244, 183, 64, 0.2); }
+#mkBar button:hover { background: rgba(255, 255, 255, 0.08); }
+#mkBar .mkQ { width: 30px; justify-content: center; padding: 0; color: var(--muted); }
+#mkBar i, .mkWhy i { font-style: normal; font-size: 10px; }
+#mkBar i.up, .mkWhy i.up { color: var(--good); }
+#mkBar i.dn, .mkWhy i.dn { color: var(--bad); }
+#mkBar i.eq, .mkWhy i.eq { color: var(--muted); }
+#mkPop { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 5; width: min(92vw, 320px); padding: 9px 12px 10px; }
+.mkTop { display: flex; align-items: center; gap: 9px; }
+.mkTop svg { flex: none; padding: 3px; background: #f6f1e4; border-radius: 50%; box-sizing: content-box; }
+.mkTop b { flex: 1; min-width: 0; font: 700 18px/1.1 var(--display); }
+.mkTop b small { display: block; font: 500 12.5px var(--display); color: var(--muted); }
+.mkCurve { display: block; width: 100%; height: 70px; margin-top: 8px; background: rgba(255, 255, 255, 0.04); border-radius: 6px; }
+.mkAxis { display: flex; justify-content: space-between; font: 500 11px var(--display); color: var(--muted); margin-top: 2px; }
+.mkWhy { margin: 8px 0 0; font: 600 14px/1.25 var(--display); }
+.mkWhy i { margin-right: 5px; }
+.mkNum { margin: 3px 0 0; font: 500 12px var(--display); color: var(--muted); }
+.mkHelp { margin: 0 0 6px; font-size: 13.5px; line-height: 1.35; }
+.mkProg { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.mkProg i { display: block; height: 100%; }
+.ldRow b small.bad { color: var(--bad); }
+.ldRow b small.warn { color: var(--accent); }
+body.mk #peek { top: 96px; }
+body.mk #keysPanel { top: 96px; }
+body.mk #land { top: 96px; }
+@media (max-width: 699px) {
+  body.mk #lb { top: 96px; }
+  body.mk #land { top: 240px; }
+  #mkBar { gap: 0; padding: 2px; }
+  #mkBar button { height: 30px; padding: 0 3px 0 2px; gap: 2px; font-size: 12.5px; }
+  #mkBar button svg { width: 14px; height: 14px; padding: 1px; }
+  #mkBar i { font-size: 8px; }
+  #mkBar .mkQ { display: none; }
+}
 #statTech { cursor: pointer; }
 .tdetail .tdbl { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .tfund { margin: 4px 0 8px; }
@@ -715,6 +754,8 @@ body.placing #cv { cursor: crosshair; }
     <div id="keysPanel" class="panel" hidden></div>
     <div id="peek" class="panel" hidden></div>
     <div id="land" class="panel" hidden></div>
+    <div id="mkBar" class="panel" role="group" aria-label="Weltmarkt" hidden></div>
+    <div id="mkPop" class="panel" hidden></div>
     <div id="spawnBar" class="panel">
       <strong>Wähle deinen Startpunkt</strong>
       <span id="spawnHint">Tippe auf freies Land</span>
@@ -1903,7 +1944,11 @@ body.placing #cv { cursor: crosshair; }
     this.portList = null; this.tradeCount = 0;
     this.rails = []; this.railKeys = new Map(); this.railAdj = new Map(); this.railDirty = false; this.railAt = 0; this.railBad = new Set();
     this.requests = []; this.events = []; this.fx = [];
-    this.res = !!(this.opts.res && map.ctile);   // version «Rohstoffe»: countries pay for their raw materials
+    // version «Rohstoffe»: countries pay for their raw materials; its mode «Markt» (src/03f_markt.js) instead
+    // has plants to take over and world prices
+    this.markt = !!(this.opts.markt && map.ctile && G.attachMarket);
+    this.res = !!(this.opts.res && map.ctile) && !this.markt;
+    if (this.markt) this.marktInit();
     this.human = null; this.humans = []; this.winner = null; this.names = new Set();
     // the tiles changed since the last picture: a list that grows when needed (24.11.2026; one
     // slot for every tile was 65 MB on the Earth, a tick changes some ten thousand)
@@ -2110,7 +2155,7 @@ body.placing #cv { cursor: crosshair; }
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
   // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0); };
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
@@ -2158,7 +2203,7 @@ body.placing #cv { cursor: crosshair; }
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
     own[t] = id; p.tiles++; p.lastChange = this.ticks;
     if (this.lang) this.langTake(p, prev, t);
-    if (this.res) this.resMove(prev, id, t);
+    if (this.res || this.markt) this.resMove(prev, id, t);
     if (p.post) this.postGain(p, t);
     if (p.tiles > p.peak) p.peak = p.tiles;   // the largest it has ever been decides what its conquest pays
     if (this.fallout[t]) { this.fallout[t] = 0; this.falloutCount--; }
@@ -2176,7 +2221,7 @@ body.placing #cv { cursor: crosshair; }
     const q = this.players[prev];
     q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; own[t] = 0;
     if (this.lang) this.langTake(null, prev, t);
-    if (this.res) this.resMove(prev, 0, t);
+    if (this.res || this.markt) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
     this.fixAround(t); this.dirtyFlag[t] = 2;
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.removeUnit(u); }
@@ -3287,6 +3332,7 @@ body.placing #cv { cursor: crosshair; }
       return;
     }
     if (this.res && this.ticks % G.RES.EVERY === 0) this.resTick();
+    if (this.markt) this.marktTick();
     for (let i = 1; i < n; i++) {
       const p = ps[i];
       if (!p.alive) continue;
@@ -4015,7 +4061,9 @@ body.placing #cv { cursor: crosshair; }
       cls[y * W + x] = v;
     }
     G.cleanupMap(cls, W, H);
-    return G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
+    const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
+    if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
+    return map;
   };
 
   // ---------- the levels ----------
@@ -4526,6 +4574,8 @@ body.placing #cv { cursor: crosshair; }
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
   //   arsenal  the scene needs the «Arsenal» mode
   //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
+  //   markt    a change of the mode «Markt» of the version «Rohstoffe»: listed only there; the
+  //            countries of the little map with their plants (G.marktFake in src/03f_markt.js)
   //   lang     the scene runs in the mode «Langes Spiel» (the player then has everything researched,
   //            unless research: true)
   // A new change gets a scene here (at the top of the list), see CLAUDE.md.
@@ -4569,6 +4619,20 @@ body.placing #cv { cursor: crosshair; }
   }
 
   G.NEUES = [
+    {
+      n: 156, date: '29.11.2026', title: 'Rohstoffe: neuer Modus «Markt»', markt: [
+        ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
+        ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
+        ['FR', 'Fabrikreich', 160, 240, [['elek', 2, 200, 70], ['med', 1, 210, 85]]]],
+      text: 'In der Version «Rohstoffe» gibt es den Modus «Markt». Ölfelder, Minen, Farmen und Fabriken gehören dir erst nach einer Übernahme (Ladebalken). Oben stehen die Weltpreise: Ist ein Ölfeld offline, steigt der Ölpreis.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 36, y: 70, r: 32, troops: 60000, gold: 500000, build: [[UT.FACTORY, 30, 98, 2]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 70, r: 30, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 3.2],
+      // the oil field is taken over again every 65 s: offline, the price of oil goes up, then it pays
+      loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
+      tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
+    },
     {
       n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true, pixel: true,
       text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
@@ -10825,6 +10889,7 @@ void main() {
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
     this.drawNames(ctx, g, z, ox, oy);
+    if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     this.drawRaids(ctx, g, z, ox, oy, now);
     this.drawThrusts(ctx, g, z, ox, oy, now);
     this.drawFronts(ctx, g, z, ox, oy, now);
@@ -13961,7 +14026,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -13980,6 +14045,11 @@ void main() {
   function isLang() { return cfg.mode === 'lang' || cfg.mode === 'pixel'; }
   let hoverX = -1, hoverY = -1;
   const RES = G.VARIANT === 'rohstoffe';   // this page is the game version «Rohstoffe» (src/03c_res.js)
+  // the two economies of the version «Rohstoffe»: deposits with plants to build (src/03c_res.js), or
+  // the mode «Markt» with plants to take over and world prices (src/03f_markt.js, src/07d_markt.js)
+  const ECON = [['vorkommen', 'Vorkommen', 'Baue Anlagen auf deinen Vorkommen, Fabriken stellen die Ware ihres Landes her.'],
+    ['markt', 'Markt', 'Erobere Ölfelder, Minen, Farmen und Fabriken und übernimm sie. Jedes Gut hat einen Weltpreis aus Angebot und Nachfrage.']];
+  const isMarkt = function () { return RES && cfg.econ === 'markt' && !!G.attachMarket; };
   let ghost = null, ghostKey = '', shiftHeld = false;   // the thing a build key is about to place
 
   let s0 = {};
@@ -14178,6 +14248,12 @@ void main() {
       h += '<div class="field"><div class="lab">Spielmodus</div><div class="seg" id="fMode">' + MODES.map(function (m) {
         return '<button type="button" data-id="' + m[0] + '" aria-pressed="' + (m[0] === cfg.mode) + '">' + m[1] + '</button>';
       }).join('') + '</div><p class="hint" id="fModeNote">' + MODES.find(function (m) { return m[0] === cfg.mode; })[2] + '</p></div>';
+      if (RES && G.attachMarket) {
+        const eNow = isMarkt() ? 'markt' : 'vorkommen';
+        h += '<div class="field"><div class="lab">Wirtschaft</div><div class="seg" id="fEcon">' + ECON.map(function (k) {
+          return '<button type="button" data-id="' + k[0] + '" aria-pressed="' + (k[0] === eNow) + '">' + k[1] + '</button>';
+        }).join('') + '</div><p class="hint" id="fEconNote">' + ECON.find(function (k) { return k[0] === eNow; })[2] + '</p></div>';
+      }
       const kNow = cfg.kampf === 'grenzen' ? 'grenzen' : 'grenzland';
       h += '<div class="field"><div class="lab">Kampfsystem</div><div class="seg" id="fKampf">' + KAMPF.map(function (k) {
         return '<button type="button" data-id="' + k[0] + '" aria-pressed="' + (k[0] === kNow) + '">' + k[1] + '</button>';
@@ -14191,7 +14267,7 @@ void main() {
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : 'Zufallskarte'; })();
-      h += '<div class="goes">' + goRow('fStart', 'sword', 'Spiel starten', esc(mapName) + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || ''), true);
+      h += '<div class="goes">' + goRow('fStart', 'sword', 'Spiel starten', esc(mapName) + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '') + (isMarkt() ? ' · Markt' : ''), true);
       if (lv) h += goRow('fCamp', 'flag', 'Levels', lv.n ? 'Level ' + lv.n + ' · ' + esc(lv.name) + ' · ' + lv.stars + ' von ' + lv.max + ' Sternen' : 'Alle Lern-Levels geschafft · ' + lv.stars + ' von ' + lv.max + ' Sternen', false);
       const nw = G.Neuheiten ? G.Neuheiten.summary() : null;
       if (nw) h += goRow('fNews', 'star', 'Änderungen', (nw.fresh ? nw.fresh + ' neu' : nw.count + ' Änderungen') + ' · zuletzt: ' + esc(nw.newest.title), false);
@@ -14232,6 +14308,12 @@ void main() {
       cfg.mode = b.dataset.id; press(this, b); goSub();
       $('fModeNote').textContent = MODES.find(function (m) { return m[0] === cfg.mode; })[2];
     });
+    if ($('fEcon')) $('fEcon').addEventListener('click', function (e) {
+      const b = e.target.closest('button');
+      if (!b) return;
+      cfg.econ = b.dataset.id; press(this, b); saveCfg(); goSub();
+      $('fEconNote').textContent = ECON.find(function (k) { return k[0] === cfg.econ; })[2];
+    });
     $('fKampf').addEventListener('click', function (e) {
       const b = e.target.closest('button');
       if (!b) return;
@@ -14250,7 +14332,7 @@ void main() {
     $('fHost').addEventListener('click', function () { readForm(); openRoom(true); });
     function goSub() {
       const m = MAPS.find(function (x) { return x.id === cfg.map; });
-      $('fStart').querySelector('small').textContent = (m ? m.name : 'Zufallskarte') + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '');
+      $('fStart').querySelector('small').textContent = (m ? m.name : 'Zufallskarte') + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '') + (isMarkt() ? ' · Markt' : '');
     }
     if ($('fCamp')) $('fCamp').addEventListener('click', function () { readForm(); G.Feldzug.open(); });
     if ($('fNews')) $('fNews').addEventListener('click', function () { readForm(); G.Neuheiten.open(); });
@@ -14345,7 +14427,7 @@ void main() {
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), opts: playOpts(cfg)
       });
     });
   }
@@ -14354,7 +14436,7 @@ void main() {
     turnLeft = 0;
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
@@ -14453,7 +14535,7 @@ void main() {
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
-        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
+        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
@@ -14464,6 +14546,7 @@ void main() {
   // A new game: made by the host (in the worker it takes a moment), then shown.
   function begin(map, opts, people) {
     if (host) host.stop();
+    if (opts.markt && G.attachMarket && map.ctile) G.attachMarket(map);   // mode «Markt»: its plants travel with the map
     game = null;
     const h = host = G.Host(map, opts, people, function (why) {
       if (host !== h) return;
@@ -14479,7 +14562,8 @@ void main() {
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
     $('statGold').classList.toggle('res', game.res);
-    if (RES && !game.res && !opts.level) setTimeout(function () { addMsg(opts.res ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
+    if (RES && !game.res && !game.markt && !opts.level) setTimeout(function () { addMsg(opts.res || opts.markt ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
+    if (G.Markt) G.Markt.shown(game);
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
     $('hud').hidden = false; $('spawnBar').hidden = false; $('ctrl').hidden = true; $('lb').hidden = true; $('aimBar').hidden = true;
@@ -14778,6 +14862,7 @@ void main() {
       return;
     }
     $('clock').textContent = clock((T - game.playStart) / 10);
+    if (game.markt && G.Markt) G.Markt.hud(game);
     renderHotbar();
     if (game.lang) showEvac();
     if (h.alive) {
@@ -14794,7 +14879,9 @@ void main() {
       $('popBar').classList.toggle('full', home > 0.985);
       $('popTxt').textContent = fmtT(h.troops) + (out >= 1 ? ' + ' + fmtT(out) : '') + ' / ' + (game.opts.infiniteTroops ? '∞' : fmtT(max));
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
-      $('sGoldSub').textContent = '+' + fmt(game.goldRate(h) * 10) + '/s';
+      // mode «Markt»: what the factories buy goes off at once each second; the line shows what is left
+      const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0);
+      $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
       if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) renderLand(); }
@@ -16060,7 +16147,7 @@ void main() {
     const K = function (s) { return s.split(' ').map(function (k) { const d = k.toLowerCase(); return '<kbd>' + (KEY_DEFS.indexOf(d) >= 0 ? esc(keyName(keyOf(d))) : k) + '</kbd>'; }).join(''); };
     const row = function (keys, what) { return '<div class="kr"><span>' + keys + '</span><span>' + what + '</span></div>'; };
     const net = game && game.netz, pf = game && game.pfeile;
-    let h = '<h4>Angreifen</h4>' +
+    let h = (game && game.markt && G.Markt ? G.Markt.helpHtml() : '') + '<h4>Angreifen</h4>' +
       row('Klick', 'Angreifen (ganze Front)') + row(K('G'), 'Angreifen unter der Maus') + row(K('B'), 'Boot losschicken') +
       row('Rechts ziehen', 'Stoss vom Start zum Ziel') + row(K('F'), 'Keil oder Abschnitt') +
       row(K('T') + ' ' + K('Y'), 'Truppenanteil −/+ 10 %') + row(K('Shift') + ' Rad', 'Truppenanteil') +
@@ -16072,7 +16159,7 @@ void main() {
         row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), 'Geplante Schläge feuern') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
-      (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') +
+      (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K('R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
       row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
   }
@@ -16205,6 +16292,7 @@ void main() {
     view.reachKind = -1;
     if (ghost && game.phase === 'play' && h.alive) { placeGhost(tile); return; }
     if (game.res && !aim) setLand(tile);   // version «Rohstoffe»: every click shows the card of the country
+    if (game.markt && !aim && G.Markt) G.Markt.pick(game, tile);   // mode «Markt»: the card with its plants
     if (game.phase === 'spawn') {
       if (!game.canSpawnAt(tile) && game.owner[tile] !== h.id) { toast(game.map.land[tile] ? 'Hier ist schon jemand' : 'Wähle Land, kein Wasser'); return; }
       act({ k: 'spawn', t: tile });
@@ -16461,6 +16549,7 @@ void main() {
       if (k === '?') { showKeys(); return; }
       if (k === 'p' || k === ' ') { e.preventDefault(); togglePause(); return; }
       if (k === 'r' && game.res) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Vorkommen auf der Karte an' : 'Vorkommen auf der Karte aus'); return; }
+      if (k === 'r' && game.markt) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Anlagen auf der Karte an' : 'Anlagen auf der Karte aus'); return; }
       if ((k.length === 1 && 'wasd'.indexOf(k) >= 0) || k.indexOf('arrow') === 0) { held.add(k); e.preventDefault(); return; }
       // Shift with a building's number upgrades one of that kind: the nearest to the pointer that can still grow
       if (e.shiftKey && /^Digit[1-6]$/.test(e.code || '')) {
@@ -16796,9 +16885,10 @@ void main() {
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
-      toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
+      toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };
+    if (G.Markt) G.Markt.wire();
     G.debug = { get game() { return game; }, get view() { return view; }, get mp() { return mp; }, get host() { return host; }, tap: tap, cfg: cfg, act: act };
   };
 })(globalThis.G = globalThis.G || {});
@@ -17055,7 +17145,7 @@ void main() {
   let cur = 0, maps = {}, framed = false;
   const def = function (n) { return G.NEUES.find(function (L) { return L.n === n; }); };
   // the scenes this page lists: those of the version «Langes Spiel – Pixel» only on its own page
-  const NEUES = G.NEUES.filter(function (L) { return !L.pixel || G.VARIANT === 'pixel'; });
+  const NEUES = G.NEUES.filter(function (L) { return (!L.pixel || G.VARIANT === 'pixel') && (!L.markt || (G.VARIANT === 'rohstoffe' && G.marktFake)); });
   const mapOf = function (n) { return maps[n] || (maps[n] = G.levelMap(def(n))); };
   function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } }
   function mark(n) {
@@ -17089,7 +17179,7 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }

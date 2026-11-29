@@ -1,6 +1,12 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 29.11.2026: Rohstoffe, Modus «Markt»
+- **Wunsch:** Ein eigener Modus in der Rohstoff-Version, übersichtlich: Anlagen als eroberbare Punkte mit Übernahme (20/40/60 s), wenige Güter (Öl, Gold, Eisen, Getreide; Elektronik, Medikamente, Nahrung), ein Weltmarkt mit Preisen aus Angebot und Nachfrage, Marktleiste mit Kurve und Grund, Länderkarte, «?»; Markt nur jede Sekunde, wenig Speicher, Logik getrennt von der Anzeige. Normales Spiel und alte Rohstoff-Version unverändert.
+- **Geändert:** Neue Dateien `src/03f_markt.js` (Regeln, im Worker) und `src/07d_markt.js` (Anzeige), nur im Rohstoff-Build. Kleine Haken: `src/03_game.js` (`game.markt`, Einkommen, Tick), `src/06_view.js` (eine Zeile zum Zeichnen), `src/07_ui.js` (Wahl «Wirtschaft» auf dem Startbildschirm, Klick aufs Land, «?», Taste R, Gold pro Sekunde abzüglich Einkauf), `src/template.html` (Leiste und Kurve), `src/03d_level.js` und `src/07c_neu.js` (Szenen mit Ländern). Szene 156. Regeln: `doku/markt.md`.
+- **Entscheide:** Anlagen auf freiem Land liefern an den Weltmarkt (sonst stünden alle Preise am Anfang beim Vierfachen). Selbst gebaute Fabriken stellen die Ware ihres Landes her.
+- **Geprüft:** `test/markt.js` und `test/markt_ui.js` (neu), Prüfsumme der Simulation im klassischen Spiel vorher und nachher gleich (`SUM=1 node test/stress.js`), `det.js`, `posture.js`, `res.js`, `neu.js`, `level.js`, `worker.js` (klassisch, «Vorkommen» und «Markt»).
+
 ## 29.11.2026: Spezialkarten entfernt
 - **Wunsch:** Alle Spezialkarten raus.
 - **Geändert:** Inselreich, Pangäa, Ringwelt, Zwei Welten und Seenplatte sind weg (`G.SPECIAL_MAPS` und `G.specialMap` aus `src/01_map.js`, Auswahl und Vorschaubilder aus `src/07_ui.js`). Auf dem Startbildschirm bleiben die Erdkarten und die Zufallskarte. Wer eine Spezialkarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.
