@@ -14061,7 +14061,7 @@ void main() {
     } catch (e) { /* storage may be unavailable */ }
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
-    if (cfg.map !== 'zufall' && !MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
+    if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
@@ -14078,16 +14078,9 @@ void main() {
   // ---------- maps ----------
   // «Langes Spiel» keeps the base islands on the Earth (G.ISLES): a map of its own, kept under id + '+lang'
   function loadMap(id, seed, lang) {
-    if (id === 'zufall' && seed !== undefined && maps.zufall && maps.zufall.seed !== seed) delete maps.zufall;
     const isEarth = MAPS.some(function (m) { return m.id === id && m.v === 2; });
     if (lang && isEarth && maps[id + '+lang']) return Promise.resolve(maps[id + '+lang']);
     if ((!lang || !isEarth) && maps[id]) return Promise.resolve(maps[id]);
-    if (id === 'zufall') {
-      if (seed === undefined) seed = (Math.random() * 2e9) | 0;
-      maps.zufall = G.buildMap(960, 600, G.randomClassMap(960, 600, seed), seed, { id: 'zufall', name: 'Zufallskarte', nations: [] });
-      maps.zufall.seed = seed;
-      return Promise.resolve(maps.zufall);
-    }
     const def = MAPS.find(function (m) { return m.id === id; });
     if (!def) return Promise.reject(new Error('Diese Karte gibt es hier nicht'));
     if (def.v === 2) {
@@ -14242,7 +14235,7 @@ void main() {
     } else {
       h += '<div class="field" id="fMap"><div class="lab">Karte · Erde</div><div class="maprow">' + MAPS.map(function (m) {
         return mapCard(m.id, m.name, m.half ? 'Weniger Speicher · ' + m.nations.length + ' Nationen' : m.v === 2 ? 'Die grosse Karte · ' + m.nations.length + ' Nationen' : m.nations.length + ' Nationen');
-      }).join('') + '</div><div class="lab lab2">Zufallskarte</div><div class="maprow">' + mapCard('zufall', 'Zufall', 'Jedes Mal eine neue Welt') + '</div></div>';
+      }).join('') + '</div></div>';
       // the makers of the data the Earth is built from ask to be named
       h += '<p class="credit">Kartendaten der Erde: Natural Earth · Global Map (Höhe, Bodenbedeckung, Wald) © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations</p>';
       h += '<div class="field"><div class="lab">Spielmodus</div><div class="seg" id="fMode">' + MODES.map(function (m) {
@@ -14266,7 +14259,7 @@ void main() {
         check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
-      const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : 'Zufallskarte'; })();
+      const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
       h += '<div class="goes">' + goRow('fStart', 'sword', 'Spiel starten', esc(mapName) + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '') + (isMarkt() ? ' · Markt' : ''), true);
       if (lv) h += goRow('fCamp', 'flag', 'Levels', lv.n ? 'Level ' + lv.n + ' · ' + esc(lv.name) + ' · ' + lv.stars + ' von ' + lv.max + ' Sternen' : 'Alle Lern-Levels geschafft · ' + lv.stars + ' von ' + lv.max + ' Sternen', false);
       const nw = G.Neuheiten ? G.Neuheiten.summary() : null;
@@ -14289,7 +14282,6 @@ void main() {
     $('fMap').addEventListener('click', function (e) {
       const b = e.target.closest('.mapc');
       if (!b) return;
-      if (b.dataset.id === 'zufall') delete maps.zufall;
       cfg.map = b.dataset.id; goSub();
       for (const c of this.querySelectorAll('.mapc')) c.setAttribute('aria-pressed', c === b ? 'true' : 'false');
       previewMap(cfg.map);
@@ -14332,7 +14324,7 @@ void main() {
     $('fHost').addEventListener('click', function () { readForm(); openRoom(true); });
     function goSub() {
       const m = MAPS.find(function (x) { return x.id === cfg.map; });
-      $('fStart').querySelector('small').textContent = (m ? m.name : 'Zufallskarte') + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '') + (isMarkt() ? ' · Markt' : '');
+      $('fStart').querySelector('small').textContent = (m ? m.name : MAPS[0].name) + ' · ' + G.DIFF_NAMES[cfg.diff] + (MODE_TAG[cfg.mode] || '') + (isMarkt() ? ' · Markt' : '');
     }
     if ($('fCamp')) $('fCamp').addEventListener('click', function () { readForm(); G.Feldzug.open(); });
     if ($('fNews')) $('fNews').addEventListener('click', function () { readForm(); G.Neuheiten.open(); });
@@ -14407,7 +14399,7 @@ void main() {
     }
     if (mp.host) {
       const m = MAPS.find(function (x) { return x.id === cfg.map; });
-      h += '<p>' + esc(m ? m.name : 'Zufallskarte') + ' · ' + G.DIFF_NAMES[cfg.diff] + ' · ' + Math.max(0, cfg.bots) + ' Bots' + (cfg.nations ? ' · Nationen' : '') + '</p>';
+      h += '<p>' + esc(m ? m.name : MAPS[0].name) + ' · ' + G.DIFF_NAMES[cfg.diff] + ' · ' + Math.max(0, cfg.bots) + ' Bots' + (cfg.nations ? ' · Nationen' : '') + '</p>';
       h += '<button class="btn" id="lStart" type="button"' + (mp.up ? '' : ' disabled') + '>' + (mp.players.length > 1 ? 'Spiel starten' : 'Allein starten') + '</button>';
     }
     h += '<button class="btn ghost" id="lLeave" type="button">' + (mp.host ? 'Raum schliessen' : 'Verlassen') + '</button>';
@@ -14462,12 +14454,7 @@ void main() {
   function drawThumbs() {
     for (const cv of document.querySelectorAll('canvas[data-thumb]')) {
       const id = cv.dataset.thumb;
-      if (id === 'zufall') {
-        const x = cv.getContext('2d');
-        x.fillStyle = 'rgb(38,88,140)'; x.fillRect(0, 0, cv.width, cv.height);
-        x.fillStyle = '#f4b740'; x.font = '700 54px ' + getComputedStyle(document.body).fontFamily;
-        x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', cv.width / 2, cv.height / 2 + 3);
-      } else if (MAPS.find(function (m) { return m.id === id; }).thumb) {
+      if (MAPS.find(function (m) { return m.id === id; }).thumb) {
         // the Earth brings its own little picture
         const def = MAPS.find(function (m) { return m.id === id; }), img = new Image(), x = cv.getContext('2d');
         img.onload = function () {
@@ -14617,7 +14604,6 @@ void main() {
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;
     leaveRoom();
-    if (cfg.map === 'zufall') delete maps.zufall;
     G.Feldzug.hide(); G.Neuheiten.hide();
     if (wasShow) { G.Neuheiten.open(); return; }
     if (wasLevel) { G.Feldzug.open(); return; }
