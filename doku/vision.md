@@ -1,6 +1,30 @@
 # Vision (15.11.2026)
 Ein Eroberungsspiel wie OpenFront, mit einfacher, klarer Grafik, aber mit Tiefe im späten Spiel. Früh schnell, spät wie im Kalten Krieg: dichte Fronten, Bündnisse, Abschreckung und Warten auf den richtigen Moment. Eine Runde dauert höchstens etwa 40 Minuten. Der Spielmodus «Langes Spiel» ist bewusst länger (etwa 70 Minuten) und baut die Teile unten unter «Später» Paket für Paket: `doku/langes-spiel.md`.
 
+## Plan vom 29.11.2026 (nach dem ersten langen Testspiel)
+**Befund:** Das Lange Spiel ist ein Baukasten ohne Grund, die Teile zu benutzen. 45 Minuten gespielt: kein U-Boot, kein Stützpunkt, kein Keil, keine Ahnung von der Wirtschaft; es blieb bei Städten, Flugabwehr, Schiffe kapern und Klicken. Dazu kamen Truppen gegen eingegrabene Gegner nicht vorwärts, auch mit doppelter Übermacht, und Verteidigungsposten waren viel zu stark.
+
+**Ziel:** ein modernes, geopolitisches Strategiespiel für den Browser (Richtung *Rise of Kingdoms*, *Supremacy 1914*, *Conflict of Nations*, ohne sie nachzubauen), mit dem Grafikstil der Schiffsbilder (`doku/grafik-vision.md`).
+
+**Drei Säulen, die sich brauchen:**
+1. **Wirtschaft nach Geografie:** wenige Rohstoffe an bestimmten Orten (Vorschlag Öl, Stahl, Gold), so dass die Lage den Weg bestimmt (Insel: Häfen und Handel). Jederzeit sichtbar, woher das Einkommen kommt.
+2. **Militär mit klaren Kontern:** Heer nimmt Land (Überzahl gewinnt), Luftwaffe bricht Fronten auf, Flugabwehr kontert sie, Marine hält Handel und Landungen, U-Boot kontert Handel, Raketen zerstören Gebäude, Atomwaffen schrecken ab.
+3. **Diplomatie mit Gewicht:** Bündnisse teilen Sicht und Rohstoffe; Nationen mit Charakter (Seemacht, Landmacht, Händler), die genau die Mittel gegen dich einsetzen, auf die du antworten musst.
+
+**Was das Spiel antreibt:** Weltereignisse alle 8 bis 10 Minuten (Ölkrise, Aufstand, Zerfall), ein Berater mit einem Satz im richtigen Moment, und es wird nach und nach mehr (zuerst Heer und Wirtschaft, dann Luftwaffe, Marine, Raketen).
+
+**Schritte (nach jedem eine Testrunde):**
+| Schritt | Was | Stand |
+| --- | --- | --- |
+| 0 | Ruckeln messen; Kampf reparieren (Posten begrenzen, Überzahl gewinnt) | gebaut 29.11.2026 (`doku/langes-spiel.md`, Plan Schritt 0 und 1) |
+| 1 | Kürzen; Einkommen sichtbar machen | gebaut 29.11.2026 |
+| 2 | Wenige Rohstoffe nach Geografie | offen |
+| 3 | Nationen mit Charakter, Weltereignisse, Berater | offen |
+| 4 | Forschung neu: etwa 25 Kästchen, Punkte (`doku/forschung-entwurf.md`), Doktrinen | offen |
+| parallel | Grafik von aussen (`doku/grafik-vision.md`) | an einen Kollegen gegeben |
+
+**Ideen für später (vom Testspieler):** Spione nur in einem Radius um das eigene Land schicken, für weitere Strecken das Aufklärungsflugzeug.
+
 ## Leitsätze
 Jede neue Funktion muss mindestens einen davon erfüllen.
 1. **Wo zählt.** Ort des Angriffs, Standort von Silo und Kaserne, Stützpunkte wie Hawaii. Der Schlüssel ist Reichweite und Versorgung.

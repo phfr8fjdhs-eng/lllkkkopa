@@ -314,6 +314,7 @@
     if (type === UT.SAM && cls && this.lang) res.cost = cls === 2 ? (p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarCost) : Math.round(res.cost * G.LANG.abmCost);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
+    if (this.lang && G.langCut && G.langCut(type, cls)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.CLOAK && !this.opts.arsenal) { res.why = 'Nur im Arsenal-Modus'; return res; }
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)

@@ -44,7 +44,7 @@
     { t: UT.BUNKER, icon: 'bunker', note: 'Zerstört ein Gebäude, auch mit Schutzräumen', key: '' },
     { t: UT.THERMO, icon: 'thermo', note: 'Mittleres Gebiet, Truppen und Gebäude, keine Verstrahlung', key: '' },
     { t: UT.SRBM, icon: 'srbm', note: 'Schnell, schwer abzufangen, kurze Reichweite', key: '' },
-    { t: UT.BOMBER, icon: 'bomber', note: 'Streubombe vom Flugplatz aus: tötet Truppen an der Front', key: '' },
+    { t: UT.BOMBER, icon: 'bomber', note: 'Vom Flugplatz aus: Bomben auf Truppen und Gebäude im Zielgebiet', key: '' },
     { t: 23.5, icon: 'heavy', note: 'Sprengbomben vom Flugplatz aus: Gebäude im Zielgebiet verlieren ¼ ihrer Stufen', key: '' },
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
@@ -53,9 +53,9 @@
   // (Shift + R back), then 1, 2, 3 ... pick within the group. The same groups in the build menu.
   const GROUPS = [
     { name: 'Gebäude', icon: 'city', ts: [UT.CITY, UT.FACTORY, UT.PORT, UT.DEFENSE, UT.SILO, UT.SAM, 4.5, 4.7] },
-    { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.CLUSTER, UT.BUNKER, UT.THERMO, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
-    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7, 7.3, 7.4, 7.9] },
-    { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.BOMBER, 23.5, UT.STEALTH, UT.RECON] }
+    { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
+    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7] },
+    { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.BOMBER, UT.RECON] }   // 29.11.2026: fewer things (src/04c_lang.js, langCut)
   ];
   const GKEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let barGroup = 0, siloSel = 0;
@@ -96,7 +96,7 @@
   const armory = function (t) { return t === UT.LASER || t === UT.CLOAK; };
   const langOnly = function (t) { return t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
   // what can be built in this game: the Arsenal's two only in that mode, in a level only what it unlocks
-  const offered = function (t) { if (langOnly(t) && !game.lang) return false; t = real(t).u; return (!armory(t) || game.opts.arsenal) && (!game.lv || game.levelAllows(t)); };
+  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if (game.lang && G.langCut && (G.langCut(real(t).u, real(t).cls) || t === 23.5)) return false; t = real(t).u; return (!armory(t) || game.opts.arsenal) && (!game.lv || game.levelAllows(t)); };
   // The battleship is warship class 1 in the game; the interface gives it a number of its own (BS,
   // between warship 7 and boat 8, so every test for 'a ship, not a bomb' holds) and turns it back
   // into the warship and its class wherever it talks to the game.
@@ -665,6 +665,7 @@
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
     $('statGold').classList.toggle('res', game.res);
+    $('statGold').title = game.lang ? 'Antippen: woher dein Gold kommt' : '';
     if (RES && !game.res && !opts.level) setTimeout(function () { addMsg(opts.res ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
@@ -997,6 +998,7 @@
     }
     if (modalKind === 'info' && T % 5 === 0) renderInfo();
     if (modalKind === 'fleet' && T % 10 === 0) showFleet();
+    if (modalKind === 'gold' && T % 10 === 0) { const top = $('modalCard').scrollTop; showGoldCard(); $('modalCard').scrollTop = top; }
     if (modalKind === 'tech' && T % 3 === 0 && !techPress) showTech();   // live: percentages, a step just started or done (only redrawn when something changed)
     if (modalKind === 'res' && T % 3 === 0) renderRes();
     if (aim && T % 3 === 0) refreshAim();
@@ -2148,10 +2150,37 @@
   }
   // One line under the bar: what railways and sea trade have brought in the last minute, and how
   // many stations the own network ties together. Hidden as long as there is neither.
+  // «Langes Spiel» (29.11.2026): where the gold comes from and where it goes, per minute. The fixed
+  // parts are worked out, trade, trains and conquest measured over the last minute (incLog).
+  function showGoldCard() {
+    const h = game.human, L = G.LANG, T = game.ticks;
+    const a = incLog[0] || [T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0], span = Math.max(50, T - a[0]), k = 600 / span;
+    const base = Math.round(100 * L.gold * 600), cities = Math.round(h.cityLv * L.cityGold * 600);
+    const trade = Math.round(((h.shipTotal || 0) - a[2]) * k), trains = Math.round(((h.trainTotal || 0) - a[1]) * k), loot = Math.round(((h.lootTotal || 0) - (a[3] || 0)) * k);
+    let ships = 0, unis = 0, research = 0, rent = 0;
+    for (const u of h.units) {
+      if (!u.active) continue;
+      if (u.type === UT.WARSHIP && !u.docked) ships += G.SHIP_CLASS[u.cls || 0].upkeep * L.shipUpkeep * 600;
+      if (u.uni) { unis += L.uniUpkeep * 600; if (u.res && h.fund) research += L.fundCost[h.fund] * 600; }
+      if (u.base && u.built) rent += L.rent * 600;
+    }
+    const inc = base + cities + trade + trains + loot, out = Math.round(ships + unis + research + rent);
+    const row = function (icon, name, v, hint) { return '<div class="grow' + (v < 0 ? ' minus' : '') + '"><span>' + svg(icon, 16) + name + '</span><b>' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
+    let s = '<div id="goldCard"><h2>Gold pro Minute</h2><p class="big">' + (inc - out >= 0 ? '+' : '−') + fmt(Math.abs(inc - out)) + ' <small>pro Minute</small></p>';
+    s += '<h3>Einnahmen</h3>' + row('gold', 'Grundeinkommen', base, 'für alle gleich') +
+      row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + fmt(L.cityGold * 600) + ' pro Minute: Städte ausbauen lohnt sich') +
+      row('port', 'Seehandel', trade, trade ? 'Handelsschiffe zwischen deinen Häfen und denen anderer' : 'noch nichts: ein Hafen an der Küste schickt Handelsschiffe') +
+      row('factory', 'Züge', trains, trains ? 'Fabrik mit Schienen zu deinen Städten und Häfen' : 'noch nichts: eine Fabrik verbindet Städte und Häfen mit Schienen') +
+      row('sword', 'Eroberung', loot, 'Beute, wenn du ein Land ganz einnimmst (letzte Minute)');
+    s += '<h3>Ausgaben</h3>' + row('warship', 'Kriegsschiffe auf See', -Math.round(ships), 'im Hafen kosten sie nichts') +
+      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '');
+    s += '<p class="hint">Seehandel, Züge und Eroberung gemessen über die letzte Minute.</p><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    openModal(s, 'gold');
+  }
   function showIncome() {
     const h = game.human, T = game.ticks, el = $('incLine');
     if (!el) return;
-    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0]);
+    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0]);
     while (incLog.length > 1 && T - incLog[1][0] >= 600) incLog.shift();
     const a = incLog[0], span = Math.max(50, T - a[0]), k = 600 / span;
     const tr = ((h.trainTotal || 0) - a[1]) * k, sh = ((h.shipTotal || 0) - a[2]) * k;
@@ -2768,7 +2797,7 @@
       else act({ k: 'ret', a: cardId });
       closeThrustCard();
     });
-    $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
+    $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }

@@ -566,6 +566,14 @@ body.placing #cv { cursor: crosshair; }
 #nwBar .nwBtns button:first-child svg { transform: scaleX(-1); }
 #nwBar .nwBtns button:disabled { opacity: .35; cursor: default; }
 #modalCard.techWide { width: min(900px, 100%); }
+/* «Langes Spiel»: where the gold comes from (29.11.2026) */
+#goldCard .big { font: 700 30px var(--display); color: var(--accent); margin: 4px 0 10px; } #goldCard .big small { font-size: 14px; color: var(--muted); }
+#goldCard h3 { margin: 12px 0 4px; font: 600 13px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+#goldCard .grow { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+#goldCard .grow span { display: flex; align-items: center; gap: 7px; } #goldCard .grow svg { fill: currentColor; }
+#goldCard .grow b { font: 700 16px var(--display); color: #63d391; } #goldCard .grow.minus b { color: #ff8a80; }
+#goldCard .grow small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+#statGold { cursor: pointer; }
 /* «Langes Spiel»: the list of own ships and planes */
 #fleetCard .flist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 #fleetCard .frow { display: grid; grid-template-columns: 24px minmax(90px, 1fr) 70px 1.4fr 1.4fr; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 9px; background: rgba(255,255,255,.05); border: 1px solid transparent; color: inherit; text-align: left; cursor: pointer; }
@@ -1763,8 +1771,11 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     world: 0.5, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
-    digTicks: 1200, digLoss: 2, digTime: 0.75, digDrop: 0.004,
-    postR: 1.5, postLoss: [5, 3], postTime: 3, postDens: 2,
+    // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
+    // a post of level 3 cost 14 times as much); weaker now, capped together at defCap, and odds count
+    // (rFloor: tileLoss and tileTime keep falling down to these ratios, classic 0.6 / 0.82)
+    digTicks: 1200, digLoss: 0.8, digLossR: 0.4, digTime: 0.4, digDrop: 0.004, defCap: [4, 4], rFloor: [0.45, 0.4],
+    postR: 1.5, postLoss: [2.5, 0.5], postTime: 0.3, postDens: 1.3,
     samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5, abmPlane: 3, abmStealth: 5, bombShare: 0.25,
     cityHit: { 13: 0.5, 14: 1, 16: 0.25, 21: 0.35 }, evacDie: 0.33, evacStop: 600, evacBack: 1800, evacHold: 900, shelterCost: 250000, shelter: 0.5,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
@@ -2662,6 +2673,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
           if (dp && dp.length) for (let i = 0; i < dp.length; i++) { const dx = dp[i].x - x, dy = dp[i].y - y; if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; } }
           let dk = pc ? Math.min(CB.densMax, dens) : 1;
           if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+        if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
           loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, p.type !== PT.BOT && t.type === PT.BOT, traitor);
@@ -2889,10 +2901,10 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   // time x √dk, price x dk^0.25, so three times as dense is 1.7 times as slow and 1.3 times as
   // dear; until later on 23.11.2026 time x dk, price x √dk) and its hold (cut off).
   Game.prototype.tileLoss = function (mag, R, dAvg, dk, holdF, botHit, traitor) {
-    return mag * (botHit ? 0.7 : 1) * traitor * within(R, 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(dk, G.COMBAT.dLoss) * holdF;
+    return mag * (botHit ? 0.7 : 1) * traitor * within(R, this.lang ? G.LANG.rFloor[0] : 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(dk, G.COMBAT.dLoss) * holdF;
   };
   Game.prototype.tileTime = function (speed, R, dk, traitor, front) {
-    return within(R, 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(dk, G.COMBAT.dTime);
+    return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(dk, G.COMBAT.dTime);
   };
 
   Game.prototype.tickAttack = function (at) {
@@ -2980,6 +2992,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       const hold = t ? 1 : TR.free;
       const ph = this.lang && this.has(a, 'pionier') ? hold * 0.6 : hold;   // research Pioniere: the ground slows your attack less
       let mag = 80 * (1 + (gl - 1) * ph), speed = 16.5 * (1 + (gs - 1) * ph), inPost = false;
+      const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped
       if (dp && dp.length) {
         for (let i = 0; i < dp.length; i++) {
           const dx = dp[i].x - x, dy = dp[i].y - y;
@@ -3088,7 +3101,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   Game.prototype.loot = function (a, t) {
     // a conquered person keeps half of the gold out of the victor's hands, bots and nations lose all of it
     const gold = this.lootValue(t);
-    t.gold = 0; a.gold += gold; a.conquests++;
+    t.gold = 0; a.gold += gold; a.conquests++; a.lootTotal = (a.lootTotal || 0) + gold;   // lootTotal: for the income card
     this.emit({ k: 'loot', by: a.id, gold: gold, x: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2 });
     return gold;
   };
@@ -4859,15 +4872,26 @@ globalThis.G = { VARIANT: 'rohstoffe' };
 
   G.NEUES = [
     {
+      n: 156, date: '29.11.2026', title: 'Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich', lang: true,
+      text: 'Überzahl zählt jetzt: Mit doppelt so vielen Truppen kommst du auch gegen eingegrabene Gegner weit voran, mit dreifacher durch. Verteidigungsposten sind viel schwächer, und alle Bremsen zusammen kosten höchstens das Vierfache. Gestrichen (vorerst): Streubombe, Bunkerbrecher, thermobare Bombe, Tarnbomber, Seeminen, Abwehr- und Radarschiff. Ein Bomber bleibt, und ihn schiesst vorerst nichts ab. Tippe auf dein Gold: Dort steht, woher es kommt.',
+      map: { w: 200, h: 100, seed: 956, shapes: [rect(20, 20, 180, 80)] },
+      me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 160000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 80000, build: [[UT.DEFENSE, 112, 45, 2]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { const f = Q.foe[0]; if (f.post) for (const c of f.post.cells.values()) c.dig0 = -1e9; }],   // dug in all over
+        [6, function (Q) { const g = Q.g, f = Q.foe[0]; Q.me.troops = 280000; f.troops = 90000; g.attack(Q.me, f.id, Q.me.troops * 0.95, -1, -1, 0); }]],   // three times the troops
+      tips: [{ text: 'Hier: woher dein Gold kommt.', el: '#statGold' }]
+    },
+    {
       n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true, pixel: true,
-      text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
+      text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
       map: { w: 320, h: 200, seed: 955, shapes: [circ(80, 100, 66), circ(240, 100, 66)] },
       me: { x: 80, y: 100, r: 68, troops: 80000, gold: 0, build: [[UT.SILO, 90, 100, 10], [UT.SAM, 110, 70, 4], [4.5, 110, 130, 4]] },
       foes: [{ name: 'Varnholm', x: 240, y: 100, r: 68, troops: 120000, build: [[UT.SILO, 250, 100, 3], [UT.CITY, 220, 80, 8], [UT.FACTORY, 225, 125, 3]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.HYDRO]; }]],
       loop: [6, 5, function (Q, k) {
-        const own = [UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO];
+        const own = [UT.CRUISE, UT.SRBM];
         Q.fire(Q.me, own[k % own.length], 222, 82 + (k % 3) * 20);
         if (k % 3 === 0) Q.fire(Q.foe[0], k % 6 === 0 ? UT.CRUISE : UT.SRBM, 90, 100);
       }],
@@ -5001,17 +5025,15 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     },
     {
       n: 143, date: '27.11.2026', title: 'Langes Spiel: Wer schiesst?', lang: true,
-      text: 'Jeder Schuss auf ein Flugzeug oder eine Rakete zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abwehrschiff, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».',
+      text: 'Jeder Schuss auf eine Rakete oder ein Flugzeug zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Marschflugkörper wurde von der Flugabwehr von X abgefangen».',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [4.5, 110, 25, 4], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 2], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[3.5, 150, 185, 3], [UT.SILO, 230, 180, 3], [UT.PORT, 150, 156, 1]] }],
       allow: ALL, quest: none,
-      events: [[0, function (Q) { Q.ship(Q.me, 207, 56, 4); const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],
+      events: [[0, function (Q) { const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],
       loop: [6, 7, function (Q, k) {
         const f = Q.foe[0];
-        if (k % 3 === 0) Q.fire(f, UT.BOMBER, 110, 30);
-        else if (k % 3 === 1) Q.fire(f, UT.CRUISE, 205, 32);
-        else Q.fire(f, UT.BOMBER, 160, 40);
+        Q.fire(f, UT.CRUISE, k % 2 ? 205 : 150, k % 2 ? 32 : 15);
       }]
     },
     {
@@ -5054,30 +5076,6 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       tips: [{ text: 'Die Schiffe in der Bauleiste: neue Preise.', el: hot(7.7) }]
     },
     {
-      n: 139, date: '27.11.2026', title: 'Langes Spiel: Bomber mit Sprengbomben', lang: true,
-      text: 'Beim Bomber wählst du die Last: Streubombe gegen Truppen wie bisher, oder Sprengbomben (Gruppe «Flugzeuge», gleich daneben): Jedes Gebäude im Zielgebiet verliert ein Viertel seiner Stufen, Stufe 1 fällt, Schutzräume halbieren. Dein Flugplatz schickt abwechselnd beide auf Varnholm.',
-      map: { w: 320, h: 200, seed: 939, shapes: [circ(70, 100, 62), circ(235, 100, 80)] },
-      me: { x: 70, y: 100, r: 64, troops: 80000, gold: 0, build: [[3.5, 95, 100, 3]] },
-      foes: [{ name: 'Varnholm', x: 235, y: 100, r: 82, troops: 150000, build: [[UT.CITY, 205, 95, 8], [UT.FACTORY, 212, 108, 3], [UT.PORT, 160, 100, 2], [UT.CITY, 250, 80, 4]] }],
-      allow: ALL, quest: none,
-      loop: [6, 9, function (Q, k) {
-        const g = Q.g, t = g.levelTile(208, 100);
-        Q.me.gold += g.cost(Q.me, UT.BOMBER);
-        g.build(Q.me, UT.BOMBER, t, k % 2 ? 0 : 1);
-      }],
-      tips: [{ text: 'Sprengbomben nehmen diesen Gebäuden Stufen.', pins: function (Q) { return Q.units(Q.foe[0], UT.CITY, 1).concat(Q.units(Q.foe[0], UT.FACTORY, 1)); } }]
-    },
-    {
-      n: 138, date: '27.11.2026', title: 'Langes Spiel: Flugabwehr gegen Flugzeuge', lang: true,
-      text: 'Die kleine Flugabwehr trifft keine Flugzeuge mehr, nur noch Marschflugkörper und Raketen. Bomber und Aufklärer holt nur die Raketenabwehr ab Stufe 3 herunter (dazu Abwehrschiffe und Abfangjäger), Tarnbomber erst die Raketenabwehr ab Stufe 5 mit «Gegen Tarnbomber». Deine Bomber fliegen über die kleinen Flugabwehren von Varnholm hinweg; erst die Raketenabwehr bei der Stadt schiesst.',
-      map: { w: 340, h: 200, seed: 938, shapes: [circ(70, 100, 62), circ(250, 100, 85)] },
-      me: { x: 70, y: 100, r: 64, troops: 80000, gold: 0, build: [[3.5, 90, 100, 3]] },
-      foes: [{ name: 'Varnholm', x: 250, y: 100, r: 87, troops: 150000, build: [[UT.SAM, 185, 70, 3], [UT.SAM, 180, 100, 3], [UT.SAM, 185, 130, 3], [4.5, 240, 100, 3], [UT.CITY, 270, 100, 6]] }],
-      allow: ALL, quest: none,
-      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, k % 2 ? 230 : 238, k % 2 ? 85 : 110); }],
-      tips: [{ text: 'Nur die Raketenabwehr (Sechseck) schiesst auf Bomber.', pins: function (Q) { return Q.units(Q.foe[0], UT.SAM, 4); } }]
-    },
-    {
       n: 137, date: '27.11.2026', title: 'Langes Spiel: Krieg und Frieden', lang: true,
       text: 'Wer einen anderen angreift (Boden, Boot, Bombe, Rakete, Bomber), ist mit ihm im Krieg, beide Seiten. Nur im Krieg schiessen Schiffe, U-Boote, Minen, Jäger und die Flugabwehr gegen Flugzeuge von selbst. Mit Varnholm bist du im Krieg (⚔ auf der Rangliste), mit Brenna nicht: Eure Zerstörer fahren friedlich nebeneinander. «Frieden anbieten» steht in der Info des Gegners.',
       map: { w: 300, h: 200, seed: 937, shapes: [rect(0, 0, 300, 46), rect(0, 154, 140, 200), rect(160, 154, 300, 200)] },
@@ -5113,13 +5111,13 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     },
     {
       n: 135, date: '27.11.2026', title: 'Langes Spiel: Flotte', lang: true,
-      text: 'Das U-Boot kommt aus dem Hafen und feuert mit «Raketen-U-Boot» selbst Marschflugkörper, später auch Atombomben, und zeigt sich dabei. Das Abwehrschiff holt Marschflugkörper und Flugzeuge bei der Flotte herunter, das Radarschiff hebt den Nebel um sich auf.',
+      text: 'Das U-Boot kommt aus dem Hafen und feuert mit «Raketen-U-Boot» selbst Marschflugkörper, später auch Atombomben, und zeigt sich dabei.',
       map: { w: 300, h: 150, rough: 4, seed: 935, shapes: [rect(0, 0, 300, 40), rect(0, 100, 300, 150)] },
       me: { x: 150, y: 18, box: [0, 0, 300, 40], troops: 60000, gold: 3000000, build: [[UT.PORT, 120, 39, 2], [UT.CITY, 200, 25, 6]] },
       foes: [{ name: 'Südreich', x: 150, y: 130, box: [0, 100, 300, 150], troops: 90000, build: [[UT.CITY, 150, 125, 6], [UT.DEFENSE, 80, 106, 2], [UT.SILO, 200, 104, 2], [UT.PORT, 260, 101, 1]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        Q.ship(Q.me, 150, 80, 2); Q.ship(Q.me, 80, 80, 1); Q.ship(Q.me, 200, 62, 4); Q.ship(Q.me, 240, 70, 5);
+        Q.ship(Q.me, 150, 80, 2); Q.ship(Q.me, 80, 80, 1);
       }]],
       loop: [3, 8, function (Q, k) {
         if (k % 2 === 0) Q.fire(Q.me, UT.CRUISE, 150, 125);
@@ -5138,7 +5136,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     },
     {
       n: 133, date: '26.11.2026', title: 'Langes Spiel: Marine', lang: true,
-      text: 'Das U-Boot ist unsichtbar, bis es feuert, und versenkt Kriegs- und Handelsschiffe; finden kann es nur ein Zerstörer mit Sonar. Seeminen liegen unsichtbar vor dem eigenen Hafen und versenken Boote. Der Flugzeugträger ist ein Flugplatz auf See. Kriegsschiffe halten mehr aus und kosten mehr Unterhalt, Handelsschiffe bringen mehr Gold.',
+      text: 'Das U-Boot ist unsichtbar, bis es feuert; finden kann es nur ein Zerstörer mit Sonar. Der Flugzeugträger ist ein Flugplatz auf See und schickt Bomber. Kriegsschiffe halten mehr aus und kosten mehr Unterhalt, Handelsschiffe bringen mehr Gold.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 2], [UT.CITY, 120, 180, 4]] }],
@@ -5146,7 +5144,6 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       events: [[0, function (Q) {
         Q.ship(Q.me, 118, 118, 2); Q.ship(Q.me, 150, 105, 3);
         Q.ship(Q.foe[0], 120, 128); Q.ship(Q.foe[0], 180, 128);
-        for (let x = 138; x <= 162; x += 4) { const t = Q.tile(x, 58); Q.me.gold += G.LANG.mineCost; Q.g.build(Q.me, UT.MINE, t); }
       }]],
       loop: [2, 8, function (Q, k) {
         if (k % 2 === 0) Q.boat(Q.foe[0], 150, 25, 6000);
@@ -5154,18 +5151,8 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       }]
     },
     {
-      n: 132, date: '26.11.2026', title: 'Langes Spiel: Tarnbomber', lang: true,
-      text: 'Der Tarnbomber trägt eine Atombombe und kommt durch Mauern aus Flugabwehr: Treffen kann ihn nur eine Raketenabwehr ab Stufe 5 mit der Forschung «Gegen Tarnbomber», und sie sieht ihn nur in einem Viertel ihrer Reichweite und muss ihn dort 3 Sekunden halten; er hält zwei Treffer aus. Nach dem Abwurf fliegt er zurück. Nur ein Radar mit «Tarnung erkennen» zeigt ihn.',
-      map: { w: 380, h: 200, seed: 932, shapes: [circ(70, 100, 60), circ(290, 100, 80)] },
-      me: { x: 70, y: 100, r: 62, troops: 80000, gold: 0, build: [[3.5, 90, 100, 2], [4.7, 60, 70, 3]] },
-      foes: [{ name: 'Küstenreich', x: 290, y: 100, r: 82, troops: 200000, build: [[UT.SAM, 220, 70, 2], [UT.SAM, 215, 100, 2], [UT.SAM, 220, 130, 2], [UT.CITY, 300, 100, 10]] }],
-      allow: ALL, quest: none,
-      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; }]],
-      loop: [6, 40, function (Q) { Q.fire(Q.me, UT.STEALTH, 300, 100); }]
-    },
-    {
       n: 131, date: '26.11.2026', title: 'Langes Spiel: Luftwaffe', lang: true,
-      text: 'Der Flugplatz (Taste 9) schickt Flugzeuge in seiner Reichweite. Bomber werfen Streubomben auf die Front, das Aufklärungsflugzeug deckt kurz ein Gebiet auf, und Abfangjäger starten von selbst gegen Bomber und Marschflugkörper. Flugzeuge fliegen selbst hin und zurück; man schiebt sie nicht.',
+      text: 'Der Flugplatz (Taste 9) schickt Flugzeuge in seiner Reichweite. Bomber treffen Truppen und Gebäude im Zielgebiet, das Aufklärungsflugzeug deckt kurz ein Gebiet auf, und Abfangjäger starten von selbst gegen Marschflugkörper. Flugzeuge fliegen selbst hin und zurück; man schiebt sie nicht.',
       map: { w: 300, h: 200, seed: 931, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 0, build: [[3.5, 100, 100, 3]] },
       foes: [{ name: 'Varnholm', x: 230, y: 100, box: [150, 0, 300, 200], troops: 120000, build: [[UT.SILO, 240, 100, 3]] }],
@@ -5221,14 +5208,14 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     },
     {
       n: 127, date: '26.11.2026', title: 'Langes Spiel: Waffen für den Krieg', lang: true,
-      text: 'Im Langen Spiel trägt nicht die Atombombe den Krieg. Die Streubombe tötet Truppen an der Front, der Bunkerbrecher zerstört ein Gebäude, die thermobare Bombe trifft ein mittleres Gebiet ohne Verstrahlung, die Kurzstreckenrakete ist schnell und schwer abzufangen. Ein Marschflugkörper nimmt einem Gebäude ein Viertel seiner Stufen. Taste R schaltet die Bauleiste auf Waffen um.',
+      text: 'Im Langen Spiel trägt nicht die Atombombe den Krieg. Der Marschflugkörper nimmt Gebäuden Stufen, die Kurzstreckenrakete ist schnell und schwer abzufangen, reicht aber nur kurz. Jede Waffe reicht nur so weit vom Silo (gestrichelte Kreise beim Zielen).',
       map: { w: 320, h: 200, seed: 927, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 0, build: [[UT.SILO, 110, 100, 6]] },
       foes: [{ name: 'Varnholm', x: 230, y: 100, box: [150, 0, 300, 200], troops: 120000, build: [[UT.CITY, 200, 70, 12], [UT.FACTORY, 210, 130, 6], [UT.SAM, 245, 100, 1]] }],
-      allow: ALL.concat([UT.CLUSTER, UT.BUNKER, UT.THERMO, UT.SRBM]), quest: none,
+      allow: ALL.concat([UT.SRBM]), quest: none,
       loop: [6, 6, function (Q, k) {
-        const kinds = [UT.CLUSTER, UT.CRUISE, UT.SRBM, UT.THERMO, UT.BUNKER];
-        const t = kinds[k % kinds.length], at = t === UT.CRUISE || t === UT.BUNKER ? [200, 70] : t === UT.CLUSTER ? [165, 100] : t === UT.SRBM ? [170, 112] : [210, 130];
+        const kinds = [UT.CRUISE, UT.SRBM];
+        const t = kinds[k % kinds.length], at = t === UT.CRUISE ? (k % 4 ? [200, 70] : [210, 130]) : [170, 112];
         Q.fire(Q.me, t, at[0], at[1]);
       }]
     },
@@ -5810,6 +5797,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     if (type === UT.SAM && cls && this.lang) res.cost = cls === 2 ? (p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarCost) : Math.round(res.cost * G.LANG.abmCost);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
+    if (this.lang && G.langCut && G.langCut(type, cls)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.CLOAK && !this.opts.arsenal) { res.why = 'Nur im Arsenal-Modus'; return res; }
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
@@ -7452,7 +7440,8 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     // planes (27.11.2026): only the missile defence from a higher level, the stealth bomber from a
     // higher one still and with research; the small air defence leaves them alone, else planes are useless
     if (type === UT.STEALTH) return u.cls === 1 && u.level >= G.LANG.abmStealth && this.has(u.owner, 'abw5');
-    if (type === UT.BOMBER || type === UT.RECON) return u.cls === 1 && u.level >= G.LANG.abmPlane;
+    if (type === UT.BOMBER) return false;   // 29.11.2026: for now nothing shoots the bomber down
+    if (type === UT.RECON) return u.cls === 1 && u.level >= G.LANG.abmPlane;
     if (u.cls) return (type === UT.ATOM && this.has(u.owner, 'abm3')) || (type === UT.HYDRO && this.has(u.owner, 'abm4')) || (type === UT.WARHEAD && this.has(u.owner, 'abm5'));
     return type === UT.CRUISE || G.LANG_WEAPON(type);
   };
@@ -7931,21 +7920,21 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     T_('rak3a', 'Raketen', 3, 'Bunkerbrecher', 'Zerstört Gebäude trotz Schutzräumen', ['rak2'], 'rak3'),
     T_('rak3b', 'Raketen', 3, 'Thermobare Bombe', 'Mittleres Gebiet, Truppen und Gebäude, ohne Verstrahlung', ['rak2'], 'rak3'),
     T_('rakA1', 'Raketen', 3, 'Sprengkraft', 'Marschflugkörper nimmt 35 % der Stufen', ['rak1']),
-    T_('rak4', 'Raketen', 4, 'Kurzstreckenrakete', 'Schnell, schwer abzufangen, kurze Reichweite', ['rak2']),
+    T_('rak4', 'Raketen', 4, 'Kurzstreckenrakete', 'Schnell, schwer abzufangen, kurze Reichweite', ['rak1']),
     T_('rakA2', 'Raketen', 4, 'Mehr Sprengkraft', 'Marschflugkörper nimmt 50 % der Stufen', ['rakA1']),
     T_('rakS', 'Raketen', 4, 'Tempo', 'Konventionelle Waffen fliegen 1.3-mal so schnell', ['rakR']),
     T_('hyper', 'Raketen', 5, 'Hyperschall', 'Marschflugkörper und Kurzstreckenraketen: kaum abzufangen, kürzere Vorwarnzeit', ['rak4']),
     T_('atom', 'Atomwaffen', 4, 'Atombombe', 'Atombombe bauen (nicht verbesserbar)'),
     T_('hydro', 'Atomwaffen', 5, 'Wasserstoffbombe', 'Wasserstoffbombe bauen', ['atom']),
     T_('mirv', 'Atomwaffen', 5, 'MIRV', 'MIRV bauen (ab Minute 60)', ['hydro']),
-    T_('heer1', 'Heer', 1, 'Eingraben', 'Eingegrabene Truppen verlieren noch weniger: Angreifer bis 4-mal so viele Verluste'),
+    T_('heer1', 'Heer', 1, 'Eingraben', 'Eingegrabene Truppen halten besser: Angreifer bis 2.2-mal so viele Verluste (ohne 1.8)'),
     T_('infra', 'Heer', 2, 'Infrastruktur', 'Städte versorgen im doppelten Umkreis, eine Stadt ab Stufe 2 voll'),
     T_('heer2', 'Heer', 2, 'Schienen', 'Auf Schienen marschieren Truppen schneller', ['heer1']),
     T_('heer3a', 'Heer', 3, 'Warthog', 'Angriffe in Reichweite eines eigenen Flugplatzes verlieren 15 % weniger Truppen', ['heer2'], 'heer3'),
     T_('heer3b', 'Heer', 3, 'Apache', 'Feinde kommen hinter deiner Front 1.3-mal langsamer voran', ['heer2'], 'heer3'),
     T_('posten', 'Heer', 3, 'Stärkere Posten', 'Verteidigungsposten 1.3-mal so stark', ['heer1']),
     T_('heer4', 'Heer', 4, 'Panzerkeil', 'Deine Angriffe verlieren 30 % langsamer Schwung', ['heer2', 'blitz']),
-    T_('heer5', 'Heer', 5, 'Stärkstes Eingraben', 'Eingegrabene Truppen: Angreifer bis 5-mal so viele Verluste', ['heer1', 'tief']),
+    T_('heer5', 'Heer', 5, 'Stärkstes Eingraben', 'Eingegrabene Truppen: Angreifer bis 2.6-mal so viele Verluste', ['heer1', 'tief']),
     T_('pionier', 'Heer', 5, 'Pioniere', 'Gebirge, Wald und Flüsse bremsen deinen Angriff weniger', ['heer2']),
     T_('abw5', 'Abwehr', 5, 'Gegen Tarnbomber', 'Raketenabwehr ab Stufe 5 trifft Tarnbomber (wenn sie ihn 3 s erfasst)', ['abw4']),
     T_('reco', 'Aufklärung', 2, 'Aufklärungsflugzeug', 'Deckt vom Flugplatz aus kurz ein Gebiet auf', ['luft1']),
@@ -7953,7 +7942,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze schicken Jäger gegen Bomber und Marschflugkörper in ihrer Reichweite', ['luft1']),
     T_('luft3', 'Luftwaffe', 3, 'Luftbetankung', 'Flugplätze reichen 1.5-mal so weit', ['luft2']),
     T_('luftbr', 'Luftwaffe', 3, 'Luftbrücke', 'Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht', ['luft1']),
-    T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber werfen Streubomben auf die Front', ['luft2']),
+    T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber treffen Truppen und Gebäude im Zielgebiet; vorerst schiesst sie nichts ab', ['luft2']),
     T_('luft5', 'Luftwaffe', 5, 'Tarnbomber', 'Tarnbomber mit Atombombe (mit Wasserstoffbombe, wenn erforscht), kaum zu erfassen', ['luft4', 'atom']),
     // Paket 6: the navy (destroyer, battleship and submarine lines, mines, the carrier)
     T_('mar2', 'Marine', 2, 'Schnelle Zerstörer', 'Zerstörer fahren 1.25-mal so schnell'),
@@ -7978,6 +7967,16 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     T_('total', 'Heer', 5, 'Totaler Krieg', 'Erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit'),
     T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ubsonar', 'rak1'])
   ];
+  // 29.11.2026, Plan Schritt 1: fewer things, each with a clear use. Cut for now (the code stays, so
+  // they can come back one by one): cluster bomb, bunker buster, thermobaric bomb, stealth bomber,
+  // sea mines, defence ship (warship 4), radar ship (warship 5), and their research. One bomber is
+  // left (bombs on troops and buildings), and for now nothing shoots it down.
+  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5']);
+  G.langCut = function (type, cls) {
+    return type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO || type === UT.STEALTH || type === UT.MINE || (type === UT.WARSHIP && (cls === 4 || cls === 5));
+  };
+  G.TECH = G.TECH.filter(function (t) { return !G.LANG_CUT_TECH.has(t.id); });
+  for (const t of G.TECH) t.needs = t.needs.filter(function (n) { return !G.LANG_CUT_TECH.has(n); });   // what needed a cut step needs what that one needed
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
   const TECH = G.TECH_BY = {};
   for (const t of G.TECH) TECH[t.id] = t;
@@ -8216,8 +8215,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     u.x = u.dx; u.y = u.dy;
     if (u.leg === 1) { this.removeUnit(u); return; }
     // over the target
-    if (u.type === UT.BOMBER && u.load) this.bombHit(u);
-    else if (u.type === UT.BOMBER) this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy });
+    if (u.type === UT.BOMBER) { this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); this.bombHit(u); }   // one bomber: troops and buildings (29.11.2026)
     else if (u.type === UT.STEALTH && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
     else if (u.type === UT.RECON) { const l = u.owner.recon || (u.owner.recon = []); for (let i = l.length - 1; i >= 0; i--) if (l[i].until <= this.ticks) l.splice(i, 1); l.push({ x: u.dx, y: u.dy, until: this.ticks + G.LANG.reconTicks }); }
     this.planeHome(u);
@@ -8249,7 +8247,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     for (let i = 0; i < f.ready.length; i++) if (f.ready[i] <= T) { slot = i; break; }
     if (slot < 0) return;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.BOMBER && n.type !== UT.CRUISE && !G.lowFly(n.type))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type))) continue;   // not the bomber, for now (29.11.2026)
       if (!this.hostile(n.owner, f.owner)) continue;   // fighters only go up at war
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
@@ -8378,7 +8376,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     if (!this.nukes.length || (this.ticks + u.id) % (big ? G.LANG.flakEvery : 10) || (!big && !this.has(u.owner, 'mar4'))) return;
     const r = (big ? G.LANG.flakR : G.SHIP_CLASS[0].range) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.BOMBER && n.type !== UT.CRUISE && !G.lowFly(n.type) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
       if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
       this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
@@ -8403,7 +8401,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     return this.phase === 'play' ? within((this.ticks - this.playStart + this.langEarly - L.lateFrom) / L.lateSpan, 0, 1) : 0;
   };
   // How much more an attacker loses on fully dug-in ground of p: 1 + this.
-  Game.prototype.digLossOf = function (p) { return G.LANG.digLoss + (this.has(p, 'heer1') ? 1 : 0) + (this.has(p, 'heer5') ? 1 : 0); };
+  Game.prototype.digLossOf = function (p) { return G.LANG.digLoss + (this.has(p, 'heer1') ? G.LANG.digLossR : 0) + (this.has(p, 'heer5') ? G.LANG.digLossR : 0); };
   Game.prototype.digLose = function (c) {
     const e = this.digOf(c), L = G.LANG;
     c.dig0 = this.ticks - Math.max(0, e - L.digDrop) * L.digTicks;
@@ -14134,7 +14132,7 @@ void main() {
     { t: UT.BUNKER, icon: 'bunker', note: 'Zerstört ein Gebäude, auch mit Schutzräumen', key: '' },
     { t: UT.THERMO, icon: 'thermo', note: 'Mittleres Gebiet, Truppen und Gebäude, keine Verstrahlung', key: '' },
     { t: UT.SRBM, icon: 'srbm', note: 'Schnell, schwer abzufangen, kurze Reichweite', key: '' },
-    { t: UT.BOMBER, icon: 'bomber', note: 'Streubombe vom Flugplatz aus: tötet Truppen an der Front', key: '' },
+    { t: UT.BOMBER, icon: 'bomber', note: 'Vom Flugplatz aus: Bomben auf Truppen und Gebäude im Zielgebiet', key: '' },
     { t: 23.5, icon: 'heavy', note: 'Sprengbomben vom Flugplatz aus: Gebäude im Zielgebiet verlieren ¼ ihrer Stufen', key: '' },
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
@@ -14143,9 +14141,9 @@ void main() {
   // (Shift + R back), then 1, 2, 3 ... pick within the group. The same groups in the build menu.
   const GROUPS = [
     { name: 'Gebäude', icon: 'city', ts: [UT.CITY, UT.FACTORY, UT.PORT, UT.DEFENSE, UT.SILO, UT.SAM, 4.5, 4.7] },
-    { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.CLUSTER, UT.BUNKER, UT.THERMO, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
-    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7, 7.3, 7.4, 7.9] },
-    { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.BOMBER, 23.5, UT.STEALTH, UT.RECON] }
+    { name: 'Bomben und Raketen', short: 'Raketen', icon: 'cruise', ts: [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.MIRV] },
+    { name: 'Schiffe', icon: 'warship', ts: [UT.WARSHIP, 7.5, 7.2, 7.7] },
+    { name: 'Flugzeuge', icon: 'airfield', ts: [3.5, UT.BOMBER, UT.RECON] }   // 29.11.2026: fewer things (src/04c_lang.js, langCut)
   ];
   const GKEY = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
   let barGroup = 0, siloSel = 0;
@@ -14186,7 +14184,7 @@ void main() {
   const armory = function (t) { return t === UT.LASER || t === UT.CLOAK; };
   const langOnly = function (t) { return t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
   // what can be built in this game: the Arsenal's two only in that mode, in a level only what it unlocks
-  const offered = function (t) { if (langOnly(t) && !game.lang) return false; t = real(t).u; return (!armory(t) || game.opts.arsenal) && (!game.lv || game.levelAllows(t)); };
+  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if (game.lang && G.langCut && (G.langCut(real(t).u, real(t).cls) || t === 23.5)) return false; t = real(t).u; return (!armory(t) || game.opts.arsenal) && (!game.lv || game.levelAllows(t)); };
   // The battleship is warship class 1 in the game; the interface gives it a number of its own (BS,
   // between warship 7 and boat 8, so every test for 'a ship, not a bomb' holds) and turns it back
   // into the warship and its class wherever it talks to the game.
@@ -14755,6 +14753,7 @@ void main() {
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
     $('statGold').classList.toggle('res', game.res);
+    $('statGold').title = game.lang ? 'Antippen: woher dein Gold kommt' : '';
     if (RES && !game.res && !opts.level) setTimeout(function () { addMsg(opts.res ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
@@ -15087,6 +15086,7 @@ void main() {
     }
     if (modalKind === 'info' && T % 5 === 0) renderInfo();
     if (modalKind === 'fleet' && T % 10 === 0) showFleet();
+    if (modalKind === 'gold' && T % 10 === 0) { const top = $('modalCard').scrollTop; showGoldCard(); $('modalCard').scrollTop = top; }
     if (modalKind === 'tech' && T % 3 === 0 && !techPress) showTech();   // live: percentages, a step just started or done (only redrawn when something changed)
     if (modalKind === 'res' && T % 3 === 0) renderRes();
     if (aim && T % 3 === 0) refreshAim();
@@ -16238,10 +16238,37 @@ void main() {
   }
   // One line under the bar: what railways and sea trade have brought in the last minute, and how
   // many stations the own network ties together. Hidden as long as there is neither.
+  // «Langes Spiel» (29.11.2026): where the gold comes from and where it goes, per minute. The fixed
+  // parts are worked out, trade, trains and conquest measured over the last minute (incLog).
+  function showGoldCard() {
+    const h = game.human, L = G.LANG, T = game.ticks;
+    const a = incLog[0] || [T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0], span = Math.max(50, T - a[0]), k = 600 / span;
+    const base = Math.round(100 * L.gold * 600), cities = Math.round(h.cityLv * L.cityGold * 600);
+    const trade = Math.round(((h.shipTotal || 0) - a[2]) * k), trains = Math.round(((h.trainTotal || 0) - a[1]) * k), loot = Math.round(((h.lootTotal || 0) - (a[3] || 0)) * k);
+    let ships = 0, unis = 0, research = 0, rent = 0;
+    for (const u of h.units) {
+      if (!u.active) continue;
+      if (u.type === UT.WARSHIP && !u.docked) ships += G.SHIP_CLASS[u.cls || 0].upkeep * L.shipUpkeep * 600;
+      if (u.uni) { unis += L.uniUpkeep * 600; if (u.res && h.fund) research += L.fundCost[h.fund] * 600; }
+      if (u.base && u.built) rent += L.rent * 600;
+    }
+    const inc = base + cities + trade + trains + loot, out = Math.round(ships + unis + research + rent);
+    const row = function (icon, name, v, hint) { return '<div class="grow' + (v < 0 ? ' minus' : '') + '"><span>' + svg(icon, 16) + name + '</span><b>' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
+    let s = '<div id="goldCard"><h2>Gold pro Minute</h2><p class="big">' + (inc - out >= 0 ? '+' : '−') + fmt(Math.abs(inc - out)) + ' <small>pro Minute</small></p>';
+    s += '<h3>Einnahmen</h3>' + row('gold', 'Grundeinkommen', base, 'für alle gleich') +
+      row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + fmt(L.cityGold * 600) + ' pro Minute: Städte ausbauen lohnt sich') +
+      row('port', 'Seehandel', trade, trade ? 'Handelsschiffe zwischen deinen Häfen und denen anderer' : 'noch nichts: ein Hafen an der Küste schickt Handelsschiffe') +
+      row('factory', 'Züge', trains, trains ? 'Fabrik mit Schienen zu deinen Städten und Häfen' : 'noch nichts: eine Fabrik verbindet Städte und Häfen mit Schienen') +
+      row('sword', 'Eroberung', loot, 'Beute, wenn du ein Land ganz einnimmst (letzte Minute)');
+    s += '<h3>Ausgaben</h3>' + row('warship', 'Kriegsschiffe auf See', -Math.round(ships), 'im Hafen kosten sie nichts') +
+      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '');
+    s += '<p class="hint">Seehandel, Züge und Eroberung gemessen über die letzte Minute.</p><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    openModal(s, 'gold');
+  }
   function showIncome() {
     const h = game.human, T = game.ticks, el = $('incLine');
     if (!el) return;
-    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0]);
+    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0]);
     while (incLog.length > 1 && T - incLog[1][0] >= 600) incLog.shift();
     const a = incLog[0], span = Math.max(50, T - a[0]), k = 600 / span;
     const tr = ((h.trainTotal || 0) - a[1]) * k, sh = ((h.shipTotal || 0) - a[2]) * k;
@@ -16858,7 +16885,7 @@ void main() {
       else act({ k: 'ret', a: cardId });
       closeThrustCard();
     });
-    $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
+    $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }

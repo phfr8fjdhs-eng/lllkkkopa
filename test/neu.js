@@ -9,7 +9,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && G.LANG_WEAPON(n.type)),
+  156: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.6; },   // twice the troops get through a dug-in nation
+  155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && (n.type === UT.CRUISE || G.LANG_WEAPON(n.type))),
   154: (g) => g.has(g.human, 'werft') && g.human.units.some((u) => u.res && u.res.id === 'ub1'),
   153: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
   152: (g) => g.human.units.some((u) => u.type === UT.TRADE && u.captured) && g.lv.foes[0].units.every((u) => u.type !== UT.WARSHIP || u.hp >= g.shipFull(u)),
@@ -31,12 +32,6 @@ const SEEN = {
     return v.filter((x) => x === 'sub').length >= 2 && v.includes('silo');
   },
   140: (g) => { const c = g.human.units.find((u) => u.type === UT.WARSHIP && u.cls === 3); return !!c && c.hp < g.shipFull(c) && c.hp > G.SHIP_CLASS[3].hp * G.LANG.shipHp; },
-  139: (g) => { const c = g.lv.foes[0].units.find((u) => u.type === UT.CITY && u.x < 220); return !!c && c.level < 8 && g.units.some((u) => u.active && u.type === UT.BOMBER && !u.load); },
-  138: (g, s) => {
-    // the missile defence fires (at the bombers, nothing else flies), the small air defence never does
-    for (const u of g.lv.foes[0].units) if (u.type === UT.SAM && u.ready && u.ready.some((r) => r > g.ticks)) { if (u.cls === 1) s.abm = true; else s.small = true; }
-    return !!s.abm && !s.small && g.ticks > 400;
-  },
   137: (g, s) => {
     // the ships at war (left) hit each other, the ones at peace (right) stay whole
     const me = g.human, war = g.lv.foes[0], calm = g.lv.foes[1];
@@ -47,7 +42,6 @@ const SEEN = {
   135: (g, s) => (s.sub = s.sub || g.units.some((u) => u.active && u.type === UT.WARSHIP && u.cls === 2 && u.shown > g.ticks && g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.owner === g.human))),
   134: (g) => g.human.units.some((u) => u.arm && u.arm.fab),
   133: (g, s) => (s.sub = s.sub || g.units.some((u) => u.active && u.type === UT.WARSHIP && u.cls === 2 && u.shown > g.ticks)) && (s.air = s.air || g.units.some((u) => u.active && u.type === UT.BOMBER)) && g.human.cnt[UT.MINE] < 7 && g.units.some((u) => u.active && u.type === UT.WARSHIP && u.cls === 3),
-  132: (g) => g.units.some((u) => u.active && u.type === UT.STEALTH) && g.ticks > 300,
   131: (g) => (g.human.recon || []).length > 0 && g.units.some((u) => u.active && (u.type === UT.FIGHTER || u.type === UT.BOMBER)),
   130: (g) => g.human.units.filter((u) => u.uni && u.res && u.res.pts > 0).length === 2,
   129: (g) => g.human.units.some((u) => u.type === UT.SILO && u.base) && g.spying(g.human, g.lv.foes[1]) && g.allyRadar(g.human, g.lv.foes[0]),

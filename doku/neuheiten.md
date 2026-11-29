@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 156 | 29.11. | Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich | Dreifache Übermacht greift ein ganz eingegrabenes Varnholm an und kommt durch; Tipp zeigt auf das Gold (Gold pro Minute) |
 | 155 | 28.11. | Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer | Eigenes Silo Stufe 10 feuert alle 5 s reihum die fünf konventionellen Waffen, Varnholm antwortet mit Marschflugkörpern und Kurzstreckenraketen |
 | 154 | 28.11. | Langes Spiel: Forschung, Knopf gleich darunter | Zwei Unis, vier Stufen erforscht (grün), U-Boot läuft; Tipp zeigt auf den Knopf «Forschung» |
 | 153 | 28.11. | Langes Spiel: neue Grafik | Alle Gebäude des Landes wachsen alle 5 s um ein Bild (A bis E, Stufe 1, 3, 7, 15, 40), sechs Kriegsschiffe aller Klassen, Handel zwischen den Häfen, alle 20 s ein Truppenboot |
@@ -23,14 +24,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 142 | 27.11. | Langes Spiel: Flugzeuge decken auf | Alle 8 s abwechselnd ein Bomber und ein Aufklärer über das Land von Ostmark; um jedes Flugzeug ist der Nebel weg |
 | 141 | 27.11. | Langes Spiel: Abschussort wählen, auch ein U-Boot | Alle 40 s ein geplanter Schlag: das Silo auf die Fabrik, das U-Boot auf zwei Städte; das zweite Ziel des U-Boots ist orange mit «+27 s»; gestrichelte Kreise um Silo und U-Boot |
 | 140 | 27.11. | Langes Spiel: Träger stärker, Schiffe teurer | Zwei Schlachtschiffe der Südküste beschiessen den eigenen Flugzeugträger, er hält lange; Tipp zeigt auf die Schiffe in der Bauleiste |
-| 139 | 27.11. | Langes Spiel: Bomber mit Sprengbomben | Der eigene Flugplatz schickt alle 9 s abwechselnd einen Bomber mit Sprengbomben und einen mit Streubombe auf die Stadt von Varnholm; die Stadt verliert Stufen |
-| 138 | 27.11. | Langes Spiel: Flugabwehr gegen Flugzeuge | Alle 10 s ein eigener Bomber über drei kleine Flugabwehren von Varnholm hinweg; nur die Raketenabwehr Stufe 3 schiesst |
 | 137 | 27.11. | Langes Spiel: Krieg und Frieden | Mit Varnholm im Krieg, mit Brenna nicht: links beschiessen sich die Zerstörer, rechts fahren sie nebeneinander; nach 40 s bietet Varnholm Frieden an |
 | 136 | 27.11. | Langes Spiel: Bündnis dauert 8 Minuten | Bündnis mit Brenna knapp 6 Minuten alt; nach 8 s ein eigenes Silo als Stützpunkt in Brennas Land |
 | 135 | 27.11. | Langes Spiel: Flotte | Eigenes U-Boot feuert Marschflugkörper auf die Stadt des Südreichs, das Abwehrschiff holt die Marschflugkörper des Südreichs herunter, das Radarschiff deckt den Nebel auf |
 | 134 | 26.11. | Langes Spiel: Rüstungsindustrie | Eigene Atombombe wird in der Fabrik gebaut (Spur zum Silo); ein Marschflugkörper der Ostmark zerstört die Fabrik, die Bombe kommt später |
 | 133 | 26.11. | Langes Spiel: Marine | Eigenes U-Boot versenkt Zerstörer der Südküste und zeigt sich dabei, Seeminen vor dem Hafen versenken anlaufende Boote, der Flugzeugträger schickt Bomber |
-| 132 | 26.11. | Langes Spiel: Tarnbomber | Alle 40 s ein Tarnbomber mit Atombombe über eine Reihe von Flugabwehren hinweg auf die Stadt des Küstenreichs |
 | 131 | 26.11. | Langes Spiel: Luftwaffe | Eigener Flugplatz schickt reihum Bomber und Aufklärer; Varnholms Marschflugkörper holen die Abfangjäger herunter |
 | 130 | 26.11. | Langes Spiel: Forschung | Zwei Städte bekommen eine Uni und forschen Blitzkrieg und Marschflugkörper; Tipp zeigt auf den Knopf «Forschung» |
 | 129 | 26.11. | Langes Spiel: Bündnisse, Stützpunkte, Spione | Bündnis mit Brenna seit 6 Minuten, nach 6 s ein eigenes Silo als Stützpunkt in Brennas Land und ein Spion in Ostmark |
@@ -63,7 +61,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 112 | 18.11. | Tarnturm | Arsenal-Modus, Tarnturm bei eigenen Gebäuden |
 | 113 | 17.11. | Boot auf feindliche Inseln | Nadeln auf drei Bot-Inseln |
 
-Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.
+Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (am 29.11.2026 Tarnbomber, Flugabwehr gegen Bomber und Sprengbomber, 3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.
 
 ## Eine neue Änderung eintragen
 Zu jeder Änderung, die man im Spiel sieht, gehört eine Szene:

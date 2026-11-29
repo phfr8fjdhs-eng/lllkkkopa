@@ -420,3 +420,38 @@ Alles in `src/06_view.js`, nur Anzeige, nur im Langen Spiel (die Schiffsbilder w
 - **U-Boot neu geordnet (28.11.2026):** Marine 1 sind jetzt die **Werften** (Kriegsschiffe 15 % billiger), das **U-Boot** kommt auf Marine 2. Am Anfang greift es nur Handelsschiffe an und **kapert** sie wie ein Zerstörer (braucht einen eigenen Hafen am selben Gewässer; wer kapert, ist 30 s sichtbar). **U-Boot-Sonar** (Marine 3, `ubsonar`): erst damit torpediert es Kriegsschiffe, und eigene U-Boote finden feindliche U-Boote (`sonarNear`). Danach **Stärkere Torpedos** und **Raketen-U-Boot** (beide Marine 4, brauchen U-Boot-Sonar). Leise U-Boote und Seeminen brauchen weiter nur «U-Boot». Transportboote greift ein U-Boot nie an. Szene 152.
 - **Forschungsfenster, Knopf gleich darunter (28.11.2026):** Die Erklärung eines Kästchens samt Knopf «Erforschen» steht direkt unter der Zeile seines Zweigs (vorher ganz oben, man musste hochscrollen). Das Fenster bleibt beim Antippen stehen und rückt nur nach, wenn die Erklärung sonst nicht zu sehen wäre. Ist keine Uni frei, steht der Knopf ausgegraut mit Grund da. Erforschtes ist kräftig grün mit hellem Zeichen und Häkchen, alles noch nicht Erforschte hat ein blasses Zeichen. Szene 154.
 - **Maus zeigt den Besitzer (28.11.2026):** Fährt die Maus über ein fremdes Schiff, Boot, Flugzeug oder eine Waffe in der Luft (auch über dem Meer oder über eigenem Land), zeigt die Karte oben das Land des Besitzers (Name, Farbe, Truppen, Gold, Land, Gebäude) und darunter, was es ist und tut: «Zerstörer · Leben 67 % · fährt zum Hafen», «Boot mit 12K Truppen · auf dem Weg zu X», «Bomber · fliegt zum Ziel (X)», «Marschflugkörper im Anflug auf X». Was im Nebel liegt, unsichtbare U-Boote und Minen bleiben verborgen. Im Krieg steht «Im Krieg» statt «Nation». Code: `peekUnit`, `peekUnitLine`, `showPeek` in `src/07_ui.js`. Szene 155.
+
+## Plan Schritt 0 und 1 (29.11.2026)
+Nach dem ersten langen Testspiel (Plan in `doku/vision.md`).
+
+### Schritt 0: Ruckeln gemessen
+- **Simulation** (Welt, 150 Bots, Testspieler, bis Minute 50, `test/spieler.js` mit Zeitmessung): Tick im Schnitt 1.1 bis 2.9 ms, Spitzen bis 22 ms, auch bei über 1000 Einheiten ab Minute 35. Die Simulation ist nicht die Ursache.
+- **Browser** (Erde, 600 Bots, Nationen, vierfaches Tempo, Chrome ohne Grafikkarte): 60 Bilder pro Sekunde, das Spieltempo hält mit, bis Spielminute 45 und gut 3000 Einheiten (Zahlen unten). Was beim Testspieler ab Minute 40 ruckelt, lässt sich so nicht nachstellen: Möglich sind das eigene Gerät (Handy oder schwacher Rechner), viele eigene Einheiten nah herangezoomt oder ein offenes Fenster (Forschung, Liste). Nächster Schritt: auf dem Gerät des Spielers messen.
+
+### Schritt 0: Kampf
+- **Warum Überzahl nicht half:** Ein Angriff wurde nur schneller, bis er etwa 1.2-mal so viele Truppen hatte wie das **ganze** Heer des Gegners (OpenFront). Dazu multiplizierten sich die Bremsen: Eingraben (Angreifer bis 3- oder 4-mal so viele Verluste, 1.75-mal so langsam), Verteidigungsposten (Stufe 3: 14-mal so viele Verluste, 10-mal so langsam), Dichte und Gelände.
+- **Neu, nur im Modus** (`G.LANG`):
+  - **Überzahl zählt:** Verluste und Zeit pro Feld fallen weiter bis zur 2.5-fachen Übermacht (`rFloor`: 0.45 und 0.4 statt 0.6 und 0.82 in `tileLoss`, `tileTime`).
+  - **Eingraben schwächer:** höchstens 1.8-mal so viele Verluste (`digLoss` 0.8), mit «Eingraben» 2.2, mit «Stärkstes Eingraben» 2.6 (`digLossR` 0.4); 1.4-mal so langsam (`digTime` 0.4).
+  - **Verteidigungsposten schwächer als klassisch:** Verluste × (2.5 + 0.5 · Stufe) (`postLoss`), Zeit × (1 + 0.3 · Stufe) (`postTime`), ein Feld im Umkreis zählt mindestens 1.3-fach dicht (`postDens`, vorher 2).
+  - **Obergrenze:** Posten und Eingraben zusammen höchstens 4-mal so viele Verluste und 4-mal so langsam wie das Gelände allein (`defCap`).
+- **Gemessen** (`node test/kampf.js lang`, ganze Front gegen eine Nation mit 80K auf 3000 Feldern; mit Nachwachsen der Truppen wie im echten Spiel, eigene Messung):
+
+| eingegraben | vorher | nachher |
+| --- | --- | --- |
+| 1.5-fach | 15 % | 29 % |
+| 2-fach | 25 % | 62 % |
+| 3-fach | 50 % | erobert |
+| 4-fach | 84 % | erobert |
+
+  Ohne Nachwachsen (die Messbank, wie bisher): eingegraben erobert jetzt schon das Doppelte, die 1.5-fache Übermacht kommt auf 35 %. Frisch erobert wie bisher alles ab dem Doppelten.
+
+### Schritt 1: weniger Dinge
+- **Vorerst gestrichen** (`G.langCut`, `G.LANG_CUT_TECH` in `src/04c_lang.js`; der Code bleibt, alles kann einzeln zurückkommen): Streubombe, Bunkerbrecher, thermobare Bombe, Tarnbomber, Sprengbomber (eigene Wahl), Seeminen, Abwehrschiff, Radarschiff und ihre Forschung (Streubombe, Bunkerbrecher, Thermobar, Tarnbomber, Seeminen, Radarschiff, Abwehrschiff, Gegen Tarnbomber). Die Kurzstreckenrakete braucht jetzt nur den Marschflugkörper. `buildCheck` lehnt Gestrichenes für alle ab («Im Langen Spiel vorerst nicht dabei»), die Bauleiste zeigt es nicht.
+- **Ein Bomber:** trifft im Zielgebiet Truppen (wie die Streubombe) und Gebäude (wie die Sprengbomben), und **vorerst schiesst ihn nichts ab** (keine Flugabwehr, keine Jäger, keine Schiffe). Der Aufklärer bleibt.
+- **Bauleiste:** Raketen (Marschflugkörper, Kurzstrecke, Atom, Wasserstoff, MIRV), Schiffe (Zerstörer, Schlachtschiff, U-Boot, Träger), Flugzeuge (Flugplatz, Bomber, Aufklärer).
+- **Szenen** zu Gestrichenem sind weg (132 Tarnbomber, 138 Flugabwehr gegen Flugzeuge, 139 Sprengbomber), andere angepasst (127, 131, 133, 135, 143, 155).
+
+### Schritt 1: Gold verständlich
+- **Antippen des Golds** öffnet «Gold pro Minute» (`showGoldCard` in `src/07_ui.js`): Einnahmen (Grundeinkommen, Städte mit ihren Stufen, Seehandel, Züge, Eroberung) und Ausgaben (Kriegsschiffe auf See, Unis, Forschungsgeld, Pacht), jeweils mit einem Satz, was man dafür tut. Handel, Züge und Eroberung sind über die letzte Minute gemessen; die Simulation zählt dafür die Beute mit (`p.lootTotal`, bei jedem Spieler gleich).
+- Szene 156.

@@ -131,8 +131,11 @@
     world: 0.5, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
-    digTicks: 1200, digLoss: 2, digTime: 0.75, digDrop: 0.004,
-    postR: 1.5, postLoss: [5, 3], postTime: 3, postDens: 2,
+    // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
+    // a post of level 3 cost 14 times as much); weaker now, capped together at defCap, and odds count
+    // (rFloor: tileLoss and tileTime keep falling down to these ratios, classic 0.6 / 0.82)
+    digTicks: 1200, digLoss: 0.8, digLossR: 0.4, digTime: 0.4, digDrop: 0.004, defCap: [4, 4], rFloor: [0.45, 0.4],
+    postR: 1.5, postLoss: [2.5, 0.5], postTime: 0.3, postDens: 1.3,
     samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5, abmPlane: 3, abmStealth: 5, bombShare: 0.25,
     cityHit: { 13: 0.5, 14: 1, 16: 0.25, 21: 0.35 }, evacDie: 0.33, evacStop: 600, evacBack: 1800, evacHold: 900, shelterCost: 250000, shelter: 0.5,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
@@ -1030,6 +1033,7 @@
           if (dp && dp.length) for (let i = 0; i < dp.length; i++) { const dx = dp[i].x - x, dy = dp[i].y - y; if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; } }
           let dk = pc ? Math.min(CB.densMax, dens) : 1;
           if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+        if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
           loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, p.type !== PT.BOT && t.type === PT.BOT, traitor);
@@ -1257,10 +1261,10 @@
   // time x √dk, price x dk^0.25, so three times as dense is 1.7 times as slow and 1.3 times as
   // dear; until later on 23.11.2026 time x dk, price x √dk) and its hold (cut off).
   Game.prototype.tileLoss = function (mag, R, dAvg, dk, holdF, botHit, traitor) {
-    return mag * (botHit ? 0.7 : 1) * traitor * within(R, 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(dk, G.COMBAT.dLoss) * holdF;
+    return mag * (botHit ? 0.7 : 1) * traitor * within(R, this.lang ? G.LANG.rFloor[0] : 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(dk, G.COMBAT.dLoss) * holdF;
   };
   Game.prototype.tileTime = function (speed, R, dk, traitor, front) {
-    return within(R, 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(dk, G.COMBAT.dTime);
+    return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(dk, G.COMBAT.dTime);
   };
 
   Game.prototype.tickAttack = function (at) {
@@ -1348,6 +1352,7 @@
       const hold = t ? 1 : TR.free;
       const ph = this.lang && this.has(a, 'pionier') ? hold * 0.6 : hold;   // research Pioniere: the ground slows your attack less
       let mag = 80 * (1 + (gl - 1) * ph), speed = 16.5 * (1 + (gs - 1) * ph), inPost = false;
+      const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped
       if (dp && dp.length) {
         for (let i = 0; i < dp.length; i++) {
           const dx = dp[i].x - x, dy = dp[i].y - y;
@@ -1456,7 +1461,7 @@
   Game.prototype.loot = function (a, t) {
     // a conquered person keeps half of the gold out of the victor's hands, bots and nations lose all of it
     const gold = this.lootValue(t);
-    t.gold = 0; a.gold += gold; a.conquests++;
+    t.gold = 0; a.gold += gold; a.conquests++; a.lootTotal = (a.lootTotal || 0) + gold;   // lootTotal: for the income card
     this.emit({ k: 'loot', by: a.id, gold: gold, x: (t.x0 + t.x1) / 2, y: (t.y0 + t.y1) / 2 });
     return gold;
   };

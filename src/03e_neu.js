@@ -58,15 +58,26 @@
 
   G.NEUES = [
     {
+      n: 156, date: '29.11.2026', title: 'Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich', lang: true,
+      text: 'Überzahl zählt jetzt: Mit doppelt so vielen Truppen kommst du auch gegen eingegrabene Gegner weit voran, mit dreifacher durch. Verteidigungsposten sind viel schwächer, und alle Bremsen zusammen kosten höchstens das Vierfache. Gestrichen (vorerst): Streubombe, Bunkerbrecher, thermobare Bombe, Tarnbomber, Seeminen, Abwehr- und Radarschiff. Ein Bomber bleibt, und ihn schiesst vorerst nichts ab. Tippe auf dein Gold: Dort steht, woher es kommt.',
+      map: { w: 200, h: 100, seed: 956, shapes: [rect(20, 20, 180, 80)] },
+      me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 160000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 80000, build: [[UT.DEFENSE, 112, 45, 2]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { const f = Q.foe[0]; if (f.post) for (const c of f.post.cells.values()) c.dig0 = -1e9; }],   // dug in all over
+        [6, function (Q) { const g = Q.g, f = Q.foe[0]; Q.me.troops = 280000; f.troops = 90000; g.attack(Q.me, f.id, Q.me.troops * 0.95, -1, -1, 0); }]],   // three times the troops
+      tips: [{ text: 'Hier: woher dein Gold kommt.', el: '#statGold' }]
+    },
+    {
       n: 155, date: '28.11.2026', title: 'Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer', lang: true, pixel: true,
-      text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Streubombe, Bunkerbrecher, thermobare Bombe, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
+      text: 'Das Raketensilo und alle Waffen im Flug (Marschflugkörper, Kurzstreckenrakete, Atom- und Wasserstoffbombe, MIRV, Abwehrraketen) sind jetzt im Pixel-Stil wie Schiffe und Flugzeuge. Fährst du mit der Maus über ein fremdes Schiff, Flugzeug oder eine Waffe, siehst du, wem es gehört und was es gerade tut.',
       map: { w: 320, h: 200, seed: 955, shapes: [circ(80, 100, 66), circ(240, 100, 66)] },
       me: { x: 80, y: 100, r: 68, troops: 80000, gold: 0, build: [[UT.SILO, 90, 100, 10], [UT.SAM, 110, 70, 4], [4.5, 110, 130, 4]] },
       foes: [{ name: 'Varnholm', x: 240, y: 100, r: 68, troops: 120000, build: [[UT.SILO, 250, 100, 3], [UT.CITY, 220, 80, 8], [UT.FACTORY, 225, 125, 3]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.HYDRO]; }]],
       loop: [6, 5, function (Q, k) {
-        const own = [UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO];
+        const own = [UT.CRUISE, UT.SRBM];
         Q.fire(Q.me, own[k % own.length], 222, 82 + (k % 3) * 20);
         if (k % 3 === 0) Q.fire(Q.foe[0], k % 6 === 0 ? UT.CRUISE : UT.SRBM, 90, 100);
       }],
@@ -200,17 +211,15 @@
     },
     {
       n: 143, date: '27.11.2026', title: 'Langes Spiel: Wer schiesst?', lang: true,
-      text: 'Jeder Schuss auf ein Flugzeug oder eine Rakete zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abwehrschiff, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».',
+      text: 'Jeder Schuss auf eine Rakete oder ein Flugzeug zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Marschflugkörper wurde von der Flugabwehr von X abgefangen».',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [4.5, 110, 25, 4], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 2], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[3.5, 150, 185, 3], [UT.SILO, 230, 180, 3], [UT.PORT, 150, 156, 1]] }],
       allow: ALL, quest: none,
-      events: [[0, function (Q) { Q.ship(Q.me, 207, 56, 4); const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],
+      events: [[0, function (Q) { const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],
       loop: [6, 7, function (Q, k) {
         const f = Q.foe[0];
-        if (k % 3 === 0) Q.fire(f, UT.BOMBER, 110, 30);
-        else if (k % 3 === 1) Q.fire(f, UT.CRUISE, 205, 32);
-        else Q.fire(f, UT.BOMBER, 160, 40);
+        Q.fire(f, UT.CRUISE, k % 2 ? 205 : 150, k % 2 ? 32 : 15);
       }]
     },
     {
@@ -253,30 +262,6 @@
       tips: [{ text: 'Die Schiffe in der Bauleiste: neue Preise.', el: hot(7.7) }]
     },
     {
-      n: 139, date: '27.11.2026', title: 'Langes Spiel: Bomber mit Sprengbomben', lang: true,
-      text: 'Beim Bomber wählst du die Last: Streubombe gegen Truppen wie bisher, oder Sprengbomben (Gruppe «Flugzeuge», gleich daneben): Jedes Gebäude im Zielgebiet verliert ein Viertel seiner Stufen, Stufe 1 fällt, Schutzräume halbieren. Dein Flugplatz schickt abwechselnd beide auf Varnholm.',
-      map: { w: 320, h: 200, seed: 939, shapes: [circ(70, 100, 62), circ(235, 100, 80)] },
-      me: { x: 70, y: 100, r: 64, troops: 80000, gold: 0, build: [[3.5, 95, 100, 3]] },
-      foes: [{ name: 'Varnholm', x: 235, y: 100, r: 82, troops: 150000, build: [[UT.CITY, 205, 95, 8], [UT.FACTORY, 212, 108, 3], [UT.PORT, 160, 100, 2], [UT.CITY, 250, 80, 4]] }],
-      allow: ALL, quest: none,
-      loop: [6, 9, function (Q, k) {
-        const g = Q.g, t = g.levelTile(208, 100);
-        Q.me.gold += g.cost(Q.me, UT.BOMBER);
-        g.build(Q.me, UT.BOMBER, t, k % 2 ? 0 : 1);
-      }],
-      tips: [{ text: 'Sprengbomben nehmen diesen Gebäuden Stufen.', pins: function (Q) { return Q.units(Q.foe[0], UT.CITY, 1).concat(Q.units(Q.foe[0], UT.FACTORY, 1)); } }]
-    },
-    {
-      n: 138, date: '27.11.2026', title: 'Langes Spiel: Flugabwehr gegen Flugzeuge', lang: true,
-      text: 'Die kleine Flugabwehr trifft keine Flugzeuge mehr, nur noch Marschflugkörper und Raketen. Bomber und Aufklärer holt nur die Raketenabwehr ab Stufe 3 herunter (dazu Abwehrschiffe und Abfangjäger), Tarnbomber erst die Raketenabwehr ab Stufe 5 mit «Gegen Tarnbomber». Deine Bomber fliegen über die kleinen Flugabwehren von Varnholm hinweg; erst die Raketenabwehr bei der Stadt schiesst.',
-      map: { w: 340, h: 200, seed: 938, shapes: [circ(70, 100, 62), circ(250, 100, 85)] },
-      me: { x: 70, y: 100, r: 64, troops: 80000, gold: 0, build: [[3.5, 90, 100, 3]] },
-      foes: [{ name: 'Varnholm', x: 250, y: 100, r: 87, troops: 150000, build: [[UT.SAM, 185, 70, 3], [UT.SAM, 180, 100, 3], [UT.SAM, 185, 130, 3], [4.5, 240, 100, 3], [UT.CITY, 270, 100, 6]] }],
-      allow: ALL, quest: none,
-      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, k % 2 ? 230 : 238, k % 2 ? 85 : 110); }],
-      tips: [{ text: 'Nur die Raketenabwehr (Sechseck) schiesst auf Bomber.', pins: function (Q) { return Q.units(Q.foe[0], UT.SAM, 4); } }]
-    },
-    {
       n: 137, date: '27.11.2026', title: 'Langes Spiel: Krieg und Frieden', lang: true,
       text: 'Wer einen anderen angreift (Boden, Boot, Bombe, Rakete, Bomber), ist mit ihm im Krieg, beide Seiten. Nur im Krieg schiessen Schiffe, U-Boote, Minen, Jäger und die Flugabwehr gegen Flugzeuge von selbst. Mit Varnholm bist du im Krieg (⚔ auf der Rangliste), mit Brenna nicht: Eure Zerstörer fahren friedlich nebeneinander. «Frieden anbieten» steht in der Info des Gegners.',
       map: { w: 300, h: 200, seed: 937, shapes: [rect(0, 0, 300, 46), rect(0, 154, 140, 200), rect(160, 154, 300, 200)] },
@@ -312,13 +297,13 @@
     },
     {
       n: 135, date: '27.11.2026', title: 'Langes Spiel: Flotte', lang: true,
-      text: 'Das U-Boot kommt aus dem Hafen und feuert mit «Raketen-U-Boot» selbst Marschflugkörper, später auch Atombomben, und zeigt sich dabei. Das Abwehrschiff holt Marschflugkörper und Flugzeuge bei der Flotte herunter, das Radarschiff hebt den Nebel um sich auf.',
+      text: 'Das U-Boot kommt aus dem Hafen und feuert mit «Raketen-U-Boot» selbst Marschflugkörper, später auch Atombomben, und zeigt sich dabei.',
       map: { w: 300, h: 150, rough: 4, seed: 935, shapes: [rect(0, 0, 300, 40), rect(0, 100, 300, 150)] },
       me: { x: 150, y: 18, box: [0, 0, 300, 40], troops: 60000, gold: 3000000, build: [[UT.PORT, 120, 39, 2], [UT.CITY, 200, 25, 6]] },
       foes: [{ name: 'Südreich', x: 150, y: 130, box: [0, 100, 300, 150], troops: 90000, build: [[UT.CITY, 150, 125, 6], [UT.DEFENSE, 80, 106, 2], [UT.SILO, 200, 104, 2], [UT.PORT, 260, 101, 1]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        Q.ship(Q.me, 150, 80, 2); Q.ship(Q.me, 80, 80, 1); Q.ship(Q.me, 200, 62, 4); Q.ship(Q.me, 240, 70, 5);
+        Q.ship(Q.me, 150, 80, 2); Q.ship(Q.me, 80, 80, 1);
       }]],
       loop: [3, 8, function (Q, k) {
         if (k % 2 === 0) Q.fire(Q.me, UT.CRUISE, 150, 125);
@@ -337,7 +322,7 @@
     },
     {
       n: 133, date: '26.11.2026', title: 'Langes Spiel: Marine', lang: true,
-      text: 'Das U-Boot ist unsichtbar, bis es feuert, und versenkt Kriegs- und Handelsschiffe; finden kann es nur ein Zerstörer mit Sonar. Seeminen liegen unsichtbar vor dem eigenen Hafen und versenken Boote. Der Flugzeugträger ist ein Flugplatz auf See. Kriegsschiffe halten mehr aus und kosten mehr Unterhalt, Handelsschiffe bringen mehr Gold.',
+      text: 'Das U-Boot ist unsichtbar, bis es feuert; finden kann es nur ein Zerstörer mit Sonar. Der Flugzeugträger ist ein Flugplatz auf See und schickt Bomber. Kriegsschiffe halten mehr aus und kosten mehr Unterhalt, Handelsschiffe bringen mehr Gold.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 2], [UT.CITY, 120, 180, 4]] }],
@@ -345,7 +330,6 @@
       events: [[0, function (Q) {
         Q.ship(Q.me, 118, 118, 2); Q.ship(Q.me, 150, 105, 3);
         Q.ship(Q.foe[0], 120, 128); Q.ship(Q.foe[0], 180, 128);
-        for (let x = 138; x <= 162; x += 4) { const t = Q.tile(x, 58); Q.me.gold += G.LANG.mineCost; Q.g.build(Q.me, UT.MINE, t); }
       }]],
       loop: [2, 8, function (Q, k) {
         if (k % 2 === 0) Q.boat(Q.foe[0], 150, 25, 6000);
@@ -353,18 +337,8 @@
       }]
     },
     {
-      n: 132, date: '26.11.2026', title: 'Langes Spiel: Tarnbomber', lang: true,
-      text: 'Der Tarnbomber trägt eine Atombombe und kommt durch Mauern aus Flugabwehr: Treffen kann ihn nur eine Raketenabwehr ab Stufe 5 mit der Forschung «Gegen Tarnbomber», und sie sieht ihn nur in einem Viertel ihrer Reichweite und muss ihn dort 3 Sekunden halten; er hält zwei Treffer aus. Nach dem Abwurf fliegt er zurück. Nur ein Radar mit «Tarnung erkennen» zeigt ihn.',
-      map: { w: 380, h: 200, seed: 932, shapes: [circ(70, 100, 60), circ(290, 100, 80)] },
-      me: { x: 70, y: 100, r: 62, troops: 80000, gold: 0, build: [[3.5, 90, 100, 2], [4.7, 60, 70, 3]] },
-      foes: [{ name: 'Küstenreich', x: 290, y: 100, r: 82, troops: 200000, build: [[UT.SAM, 220, 70, 2], [UT.SAM, 215, 100, 2], [UT.SAM, 220, 130, 2], [UT.CITY, 300, 100, 10]] }],
-      allow: ALL, quest: none,
-      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; }]],
-      loop: [6, 40, function (Q) { Q.fire(Q.me, UT.STEALTH, 300, 100); }]
-    },
-    {
       n: 131, date: '26.11.2026', title: 'Langes Spiel: Luftwaffe', lang: true,
-      text: 'Der Flugplatz (Taste 9) schickt Flugzeuge in seiner Reichweite. Bomber werfen Streubomben auf die Front, das Aufklärungsflugzeug deckt kurz ein Gebiet auf, und Abfangjäger starten von selbst gegen Bomber und Marschflugkörper. Flugzeuge fliegen selbst hin und zurück; man schiebt sie nicht.',
+      text: 'Der Flugplatz (Taste 9) schickt Flugzeuge in seiner Reichweite. Bomber treffen Truppen und Gebäude im Zielgebiet, das Aufklärungsflugzeug deckt kurz ein Gebiet auf, und Abfangjäger starten von selbst gegen Marschflugkörper. Flugzeuge fliegen selbst hin und zurück; man schiebt sie nicht.',
       map: { w: 300, h: 200, seed: 931, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 0, build: [[3.5, 100, 100, 3]] },
       foes: [{ name: 'Varnholm', x: 230, y: 100, box: [150, 0, 300, 200], troops: 120000, build: [[UT.SILO, 240, 100, 3]] }],
@@ -420,14 +394,14 @@
     },
     {
       n: 127, date: '26.11.2026', title: 'Langes Spiel: Waffen für den Krieg', lang: true,
-      text: 'Im Langen Spiel trägt nicht die Atombombe den Krieg. Die Streubombe tötet Truppen an der Front, der Bunkerbrecher zerstört ein Gebäude, die thermobare Bombe trifft ein mittleres Gebiet ohne Verstrahlung, die Kurzstreckenrakete ist schnell und schwer abzufangen. Ein Marschflugkörper nimmt einem Gebäude ein Viertel seiner Stufen. Taste R schaltet die Bauleiste auf Waffen um.',
+      text: 'Im Langen Spiel trägt nicht die Atombombe den Krieg. Der Marschflugkörper nimmt Gebäuden Stufen, die Kurzstreckenrakete ist schnell und schwer abzufangen, reicht aber nur kurz. Jede Waffe reicht nur so weit vom Silo (gestrichelte Kreise beim Zielen).',
       map: { w: 320, h: 200, seed: 927, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 0, build: [[UT.SILO, 110, 100, 6]] },
       foes: [{ name: 'Varnholm', x: 230, y: 100, box: [150, 0, 300, 200], troops: 120000, build: [[UT.CITY, 200, 70, 12], [UT.FACTORY, 210, 130, 6], [UT.SAM, 245, 100, 1]] }],
-      allow: ALL.concat([UT.CLUSTER, UT.BUNKER, UT.THERMO, UT.SRBM]), quest: none,
+      allow: ALL.concat([UT.SRBM]), quest: none,
       loop: [6, 6, function (Q, k) {
-        const kinds = [UT.CLUSTER, UT.CRUISE, UT.SRBM, UT.THERMO, UT.BUNKER];
-        const t = kinds[k % kinds.length], at = t === UT.CRUISE || t === UT.BUNKER ? [200, 70] : t === UT.CLUSTER ? [165, 100] : t === UT.SRBM ? [170, 112] : [210, 130];
+        const kinds = [UT.CRUISE, UT.SRBM];
+        const t = kinds[k % kinds.length], at = t === UT.CRUISE ? (k % 4 ? [200, 70] : [210, 130]) : [170, 112];
         Q.fire(Q.me, t, at[0], at[1]);
       }]
     },

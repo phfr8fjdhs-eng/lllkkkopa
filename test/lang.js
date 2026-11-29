@@ -23,7 +23,7 @@ check('Bündnis dauert 8 Minuten (klassisch 5)', b.allyTicks() === 4800 && a.all
 check('Kriegsschiff Patrouille', Math.abs(b.R.warPatrol - a.R.warPatrol * W) <= 1, a.R.warPatrol + ' -> ' + b.R.warPatrol);
 check('Bodenkampf im Tempo gleich', a.attackPace === b.attackPace);
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
-check('Posten stärker', b.postMag(1) > a.postMag(1) && b.postSpd(1) > a.postSpd(1), 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
+check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
 // digging in: a cell 2 minutes quiet is fully dug in, a lost tile takes a little of it
 const c = { dig0: b.ticks - G.LANG.digTicks };
 check('Eingraben nach 2 Minuten voll', b.digOf(c) === 1);
@@ -36,7 +36,8 @@ check('Raketenabwehr: Schüsse 1, 2, 3, 3', shots.join(',') === '1,2,3,3', shots
 check('kleine Flugabwehr: 2 Schüsse pro Stufe', b.samShotsOf({ cls: 0, level: 3 }) === 6);
 const wise = { tech: { abm3: 1, abm4: 1, abm5: 1 } };
 check('Raketenabwehr nur gegen Atomwaffen (mit Forschung)', b.samCan({ cls: 1, owner: wise }, G.UT.ATOM) && b.samCan({ cls: 1, owner: wise }, G.UT.WARHEAD) && !b.samCan({ cls: 1, owner: wise }, G.UT.CRUISE) && !b.samCan({ cls: 1, owner: {} }, G.UT.ATOM));
-check('Flugzeuge: kleine nie, Raketenabwehr ab Stufe 3', !b.samCan({ cls: 0, level: 10 }, G.UT.BOMBER) && !b.samCan({ cls: 1, level: 2 }, G.UT.BOMBER) && b.samCan({ cls: 1, level: 3 }, G.UT.BOMBER) && b.samCan({ cls: 1, level: 3 }, G.UT.RECON) && b.samCan({ cls: 0 }, G.UT.SRBM));
+check('Flugzeuge: Bomber vorerst nie, Aufklärer ab Raketenabwehr Stufe 3', !b.samCan({ cls: 0, level: 10 }, G.UT.BOMBER) && !b.samCan({ cls: 1, level: 10 }, G.UT.BOMBER) && !b.samCan({ cls: 1, level: 2 }, G.UT.RECON) && b.samCan({ cls: 1, level: 3 }, G.UT.RECON) && b.samCan({ cls: 0 }, G.UT.SRBM));
+check('Gestrichen: Streubombe, Bunkerbrecher, Thermobar, Tarnbomber, Minen, Abwehr- und Radarschiff', [G.UT.CLUSTER, G.UT.BUNKER, G.UT.THERMO, G.UT.STEALTH, G.UT.MINE].every((t) => G.langCut(t)) && G.langCut(G.UT.WARSHIP, 4) && G.langCut(G.UT.WARSHIP, 5) && !G.langCut(G.UT.WARSHIP, 2) && !G.TECH.some((t) => G.LANG_CUT_TECH.has(t.id) || t.needs.some((n) => !G.TECH_BY[n])));
 check('Tarnbomber: Raketenabwehr ab Stufe 5 mit Forschung', !b.samCan({ cls: 0, level: 9, owner: { tech: { abw5: 1 } } }, G.UT.STEALTH) && !b.samCan({ cls: 1, level: 4, owner: { tech: { abw5: 1 } } }, G.UT.STEALTH) && b.samCan({ cls: 1, level: 5, owner: { tech: { abw5: 1 } } }, G.UT.STEALTH) && !b.samCan({ cls: 1, level: 5, owner: { tech: {} } }, G.UT.STEALTH));
 check('kleine nur gegen Marschflugkörper', b.samCan({ cls: 0 }, G.UT.CRUISE) && !b.samCan({ cls: 0 }, G.UT.ATOM));
 // Paket 2: nuclear weapons late and dear, reach from the silo
@@ -134,5 +135,6 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   check('Spätes Spiel: keine Bremse mehr', g.langLate() === 1 && g.digOf({ dig0: 0 }) === 1 - G.LANG.lateDig);
   check('Forschungsgeld', g.exec(A.id, { k: 'fund', v: 9 }) === undefined || A.fund === 4, 'Stufe ' + A.fund);
 }
+check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht', b.tileTime(16.5, 0.4, 1, 1, 10) < b.tileTime(16.5, 0.82, 1, 1, 10) && a.tileTime(16.5, 0.4, 1, 1, 10) === a.tileTime(16.5, 0.82, 1, 1, 10) && b.tileLoss(80, 0.45, 20, 1, 1, false, 1) < b.tileLoss(80, 0.6, 20, 1, 1, false, 1));
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');
