@@ -122,7 +122,7 @@
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level; np.cnt[u.type] += u.level;
     u.owner = np; np.units.push(u);
-    if (u.uni) { delete u.uni; u.res = null; }   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
+    if (u.uni) delete u.uni;   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
     if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) u.taken = this.ticks; }   // «Langes Spiel»: occupied first (langOcc)
     else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.refreshPosts(np); this.dirtyDisc(u.tile); }
@@ -420,7 +420,7 @@
   // What the next level of u costs (i more levels already planned). «Langes Spiel»: a radar level
   // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
   Game.prototype.upCost = function (p, u, i) {
-    if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarUp;
+    if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.radarUp * (this.has(p, 'radB') ? 0.6 : 1));
     return this.cost(p, u.type, p.cnt[u.type] + (i || 0));
   };
   Game.prototype.upgrade = function (p, u) {
@@ -1300,10 +1300,11 @@
     if (tp === this.human) this.say('MIRV von ' + u.owner.name + ' teilt sich über deinem Gebiet', 'bad');
   };
   // Reach of an air defence: 70 tiles at level 1, growing with every level towards 150 (scaled to the map).
+  // «Langes Spiel» (29.11.2026): 150 - 360 / (level + 5), level 1 reaches 90 instead of 70
   Game.prototype.samRange = function (u) {
-    return Math.round((150 - 480 / (u.level + 5)) * this.S * this.reach * (this.lang && this.has(u.owner, 'abw3b') ? 1.3 : 1));
+    return Math.round((150 - (this.lang ? 360 : 480) / (u.level + 5)) * this.S * this.reach * (this.lang && this.has(u.owner, 'abw3b') ? 1.3 : 1) * (this.lang && u.cls === 1 && this.has(u.owner, 'abmR') ? 1.25 : 1));
   };
-  Game.prototype.sammSpeed = function () { return Math.max(5, 14 * this.S) * (this.lang ? G.LANG.air : 1); };
+  Game.prototype.sammSpeed = function (p) { return Math.max(5, 14 * this.S) * (this.lang ? G.LANG.air * (p && this.has(p, 'samS') ? 1.3 : 1) : 1); };
   // What an air defence may shoot at. The MIRV itself flies too high; its warheads do not, and
   // the satellite beam comes straight down from orbit (as in OpenFront).
   // Inner and outer ring of a blast.
@@ -1339,7 +1340,7 @@
   // far outside the area it is supposed to protect.
   const SOLVE = { x: 0, y: 0, prog: 0 };
   Game.prototype.samSolve = function (u, n, sr) {
-    const sp = this.sammSpeed(), r2 = sr * sr;
+    const sp = this.sammSpeed(u.owner), r2 = sr * sr;
     const steps = Math.ceil((1 - n.prog) * n.dist / n.speed) + (n.delay || 0);
     for (let k = 0; k <= steps; k++) {
       const p = this.nukeAt(n, k, SOLVE);
@@ -1386,7 +1387,7 @@
       this.removeUnit(u);
       return;
     }
-    const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), sp = this.sammSpeed();
+    const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), sp = this.sammSpeed(u.owner);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)

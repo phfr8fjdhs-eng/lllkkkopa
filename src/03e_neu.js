@@ -58,6 +58,20 @@
 
   G.NEUES = [
     {
+      n: 160, date: '29.11.2026', title: 'Langes Spiel: Forschungsbaum, vier Forschungen gleichzeitig', lang: true, research: true,
+      text: 'Die Forschung ist ein Baum, von oben nach unten: Was ein Schritt freischaltet, steht darunter (U-Boot, darunter Sonar, Torpedos, Raketen-U-Boot). Ein Reiter pro Zweig. Bis vier Forschungen laufen gleichzeitig, die Punkte deiner Unis teilen sich auf sie auf; kleine Verbesserungen gehen schneller, grosse Waffen dauern länger. Neu sind Verbesserungen für einzelne Einheiten, etwa Zerstörer-Panzerung oder schnellere Jäger. Dazu: Die Flugabwehr reicht am Anfang weiter, und jede Art lässt sich nur mit sich selbst ausbauen.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.SAM, 150, 60, 1], [4.7, 150, 140, 1]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) {
+        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
+        for (const c of cs) g.buildUni(Q.me, c.tile);
+        for (const id of ['werft', 'abw1', 'luft1']) g.techDone(Q.me, id);
+        for (const id of ['ub1', 'zPanz', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+      }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
+    {
       n: 159, date: '29.11.2026', title: 'Langes Spiel: Abfangraketen starten richtig', lang: true,
       text: 'Feuert deine Flugabwehr, siehst du einen richtigen Raketenstart: Blitz und Staubwolke am Werfer, eine Flamme hinter der Rakete und eine Rauchspur, die noch eine Weile am Himmel steht. Gegen Atombomben steigt mehr Rauch auf, und der Treffer ist viel grösser.',
       map: { w: 320, h: 200, seed: 959, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
@@ -105,20 +119,6 @@
         if (k % 3 === 0) Q.fire(Q.foe[0], k % 6 === 0 ? UT.CRUISE : UT.SRBM, 90, 100);
       }],
       tips: [{ text: 'Dein Silo im Pixel-Stil.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
-    },
-    {
-      n: 154, date: '28.11.2026', title: 'Langes Spiel: Forschung, Knopf gleich darunter', lang: true, research: true,
-      text: 'Im Forschungsfenster steht die Erklärung mit dem Knopf «Erforschen» jetzt direkt unter der Zeile des angetippten Kästchens, und das Fenster bleibt, wo es ist. Erforschtes ist kräftig grün mit Häkchen, alles noch nicht Erforschte blass: Man sieht es ohne Antippen.',
-      map: { w: 300, h: 200, seed: 953, shapes: [circ(150, 100, 90)] },
-      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
-      foes: [], allow: ALL, quest: none,
-      events: [[2, function (Q) {
-        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
-        for (const c of cs) g.buildUni(Q.me, c.tile);
-        for (const id of ['heer1', 'werft', 'abw1', 'auf1']) g.techDone(Q.me, id);
-        g.research(Q.me, 'ub1', cs[0].tile);
-      }]],
-      tips: [{ text: 'Hier öffnest du die Forschung.', el: '#techFab' }]
     },
     {
       n: 153, date: '28.11.2026', title: 'Langes Spiel: neue Grafik', lang: true, pixel: true,
@@ -208,20 +208,6 @@
       events: [[0, function (Q) { Q.ship(Q.me, 90, 90, 0); Q.ship(Q.me, 150, 100, 3); Q.ship(Q.me, 210, 80, 4); Q.ship(Q.foe[0], 180, 120, 1); }]],
       loop: [6, 15, function (Q) { Q.fire(Q.me, UT.RECON, 200, 175); }],
       tips: [{ text: 'Gruppe «Schiffe», dann «Liste».', el: '#hotbar .gtabs' }]
-    },
-    {
-      n: 145, date: '27.11.2026', title: 'Langes Spiel: neues Forschungsfenster', lang: true, research: true,
-      text: 'Das Forschungsfenster (Kolben oben) zeigt pro Zweig eine Zeile mit den fünf Stufen als Kästchen: grün erforscht, gelb möglich, blau läuft, grau mit Minute noch gesperrt, gestrichelt braucht zuerst etwas, durchgestrichen ausgeschlossen («oder»). Antippen erklärt das Kästchen und startet die Forschung. Punkte und Unis stehen oben.',
-      map: { w: 300, h: 200, seed: 945, shapes: [circ(150, 100, 90)] },
-      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.CITY, 150, 150, 2]] },
-      foes: [], allow: ALL, quest: none,
-      events: [[2, function (Q) {
-        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY && u.level >= 5; });
-        for (const c of cs) g.buildUni(Q.me, c.tile);
-        Q.me.tech = Q.me.tech || {}; g.techDone(Q.me, 'heer1');
-        g.research(Q.me, 'rak1', cs[0] ? cs[0].tile : -1);
-      }]],
-      tips: [{ text: 'Hier ist das Forschungsfenster.', el: '#bTech' }]
     },
     {
       n: 144, date: '27.11.2026', title: 'Langes Spiel: Bauleiste in vier Gruppen', lang: true,

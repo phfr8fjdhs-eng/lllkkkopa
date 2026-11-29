@@ -622,6 +622,30 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tlegend { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
 #techCard .tlegend .tk { min-height: 0; padding: 2px 8px; font-size: 11.5px; cursor: default; }
 @media (max-width: 620px) { #techCard .tgrid { grid-template-columns: 52px repeat(5, minmax(0, 1fr)); gap: 3px; } #techCard .tk svg { display: none; } #techCard .tk { padding: 9px 3px 3px; min-height: 34px; } #techCard .tk b { font-size: 10.5px; hyphens: auto; overflow-wrap: anywhere; } #techCard .tk em { position: absolute; right: 3px; top: 1px; font-size: 9px; } #techCard .tbr { font-size: 9.5px; overflow-wrap: anywhere; } #techCard .tk .tp { font-size: 9px; } }
+/* 29.11.2026: the research tree read from top to bottom, one tab per branch, up to four running */
+#techCard .ttabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 6px; }
+#techCard .ttab { padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: var(--ink); font: 600 13px var(--display); cursor: pointer; }
+#techCard .ttab small { color: var(--muted); font-weight: 600; }
+#techCard .ttab.on { background: var(--accent); border-color: var(--accent); color: #1a1205; } #techCard .ttab.on small { color: #3b2a08; }
+#techCard .ttab.runs:not(.on) { border-color: #6fb7ff; }
+#techCard .ttree { overflow: auto; margin-top: 8px; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch; }
+#techCard .tcanvas { position: relative; margin: 0 auto; }
+#techCard .tcanvas > svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+#techCard .tcanvas path { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 2; }
+#techCard .tcanvas path.on { stroke: #63d391; }
+#techCard .tcanvas .tk { position: absolute; align-content: center; min-height: 0; padding: 4px 6px; }
+#techCard .tcanvas .tk .tp { overflow: hidden; text-overflow: ellipsis; }
+#techCard .tcanvas .tk .tp i { color: var(--accent); font-style: normal; }
+#techCard .tcanvas .tk svg { display: inline; }
+#techCard .tlab { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 8px 0; }
+#techCard .tslot { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; background: rgba(111,183,255,.12); border: 1px solid rgba(111,183,255,.5); }
+#techCard .tslot .tname { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
+#techCard .tslot .tname svg { flex: none; fill: currentColor; }
+#techCard .tslot .tname b { font: 600 13px var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#techCard .tslot .tbar { grid-column: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+#techCard .tslot .tbar i { display: block; height: 100%; background: #8fd3ff; }
+#techCard .tslot small { grid-column: 1; font-size: 12px; color: var(--muted); }
+#techCard .tslot .tstop { grid-column: 2; grid-row: 1 / span 3; padding: 6px 10px; font-size: 13px; }
 #techCard .tierh { font: 600 11px var(--display); color: var(--muted); text-align: center; }
 @media (max-width: 640px) { #techCard .tb2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #evac { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }

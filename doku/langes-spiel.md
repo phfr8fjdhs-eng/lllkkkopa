@@ -189,8 +189,9 @@ Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_l
 
 ### Unis
 - Ein **Ausbau der Stadt** (`u.uni`), kein eigenes Gebäude: Für Gebäude ist im Spielkern keine Nummer mehr frei, und «nur in Städten ab einer bestimmten Grösse» passt dazu. Ab Stadtstufe 5 (`uniLevel`), höchstens 3 (`uniMax`), Bau 1M (`uniCost`), Unterhalt 50 Gold pro Tick (30K pro Minute, `uniUpkeep`). Ohne Gold steht sie still.
-- Jede Uni bringt 1.2 · (1 + Stufe der Stadt / 10) Punkte pro Sekunde (`uniRp`, bis 29.11.2026 0.8) und forscht an einer Sache. Stufen kosten Punkte, kein Gold: 80, 150, 250, 350, 500 je Stufe 1 bis 5 (`tierCost`, bis 29.11.2026 120, 240, 420, 600, 900).
-- Fällt die Stadt, ist die Uni weg; was sie für eine Stufe schon gesammelt hatte, bleibt für den nächsten Versuch (`techPts`), Erforschtes bleibt.
+- Jede Uni bringt 1.2 · (1 + Stufe der Stadt / 10) Punkte pro Sekunde (`uniRp`, bis 29.11.2026 0.8). Stufen kosten Punkte, kein Gold: 80, 150, 250, 350, 500 je Stufe 1 bis 5 (`tierCost`, bis 29.11.2026 120, 240, 420, 600, 900), mal das Gewicht `w` des Schritts (seit 29.11.2026, `techCost`): kleine Verbesserungen 0.6 bis 0.8, grosse neue Waffen 1.2 bis 1.5 (Atombombe 525, MIRV 750).
+- **Vier gleichzeitig (seit 29.11.2026):** Bis 4 Forschungen laufen zugleich (`labMax`, `p.lab`, Befehle `research` und `resstop`). Die Punkte aller Unis teilen sich gleichmässig auf das auf, was läuft; vorher forschte jede Uni an einer Sache. Stoppen behält die Punkte (`techPts`). Eine Uni braucht es trotzdem.
+- Fällt die Stadt, ist die Uni weg und die Forschung wird langsamer; Gesammeltes und Erforschtes bleiben.
 - Stufe 1 und 2 ab dem Start, 3 ab Minute 15, 4 ab 30, 5 ab 45 (`tierFrom`).
 - Bei **«oder»** schliesst die Wahl die andere für das ganze Spiel aus (`techDone`).
 - **Sichtbar:** In der Info eines Nachbarn, Verbündeten oder Reichs unter Spionage steht «Forscht an: …».
@@ -199,6 +200,25 @@ Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_l
 - In den Szenen von «Änderungen» ist alles erforscht, ausser in der Szene zur Forschung (`research: true`).
 
 ### Was die Forschung freischaltet oder verbessert
+**Seit 29.11.2026 ein Baum** (`G.TECH`, `G.techParent`): Jeder Schritt steht unter dem ersten Schritt seines Zweigs, den er braucht; was er freischaltet, folgt darunter. Die Stufe (1 bis 5) sagt nur noch, ab wann er geht (`tierFrom`). Das Fenster zeigt einen Reiter pro Zweig und den Baum von oben nach unten mit Linien (`techTree` in `src/07_ui.js`). Verbesserungen gelten für eine Einheit, nicht für alle Waffen zugleich; die allgemeinen «Reichweite» und «Tempo» der Raketen sind aufgeteilt:
+
+| Neu (29.11.2026) | Zweig, unter | Wirkung | Code |
+| --- | --- | --- | --- |
+| Radar: billiger ausbauen | Aufklärung, Radarstation | Radarstufe 40 % billiger | `radB`, `upCost` |
+| Schnelle Abfangraketen | Abwehr, Flugabwehr | Abfangraketen × 1.3 schneller | `samS`, `sammSpeed(p)` |
+| Raketenabwehr: Reichweite | Abwehr, gegen Atombomben | Raketenabwehr × 1.25 weiter | `abmR`, `samRange` |
+| Marschflugkörper: Reichweite / Tempo | Raketen, Marschflugkörper | × 1.25 weiter / × 1.3 schneller (vorher «Reichweite» und «Tempo» für alle Raketen) | `cruR`, `cruS` |
+| Kurzstrecke: Reichweite | Raketen, Kurzstreckenrakete | × 1.25 weiter | `srbR` |
+| Schneller scharf | Atomwaffen, Atombombe | Atomwaffen im Silo 40 % schneller scharf | `atomA`, `armMul` |
+| Schnellere Jäger / Bomber | Luftwaffe, Abfangjäger / Bomber | × 1.3 schneller | `jagdS`, `bombS`, `planeMul` |
+| Schwere Bomben | Luftwaffe, Bomber | Gebäude verlieren 40 % statt 25 % der Stufen | `bombH`, `bombHit` |
+| Zerstörer: Panzerung | Marine, Werften | Zerstörer × 1.3 Leben | `zPanz`, `shipFull` |
+| Schlachtschiff: schneller | Marine, Schlachtschiff-Panzerung | × 1.25 schneller | `bsS`, `shipSpeed` |
+| U-Boot: schneller | Marine, U-Boot | × 1.25 schneller | `ubS`, `shipSpeed` |
+| Träger: Panzerung | Marine, Flugzeugträger | × 1.4 Leben | `tPanz`, `shipFull` |
+
+«Schnelle Zerstörer» steht jetzt unter «Werften». Die Tabelle darunter zeigt die Stufen wie vor dem Baum.
+
 Ohne Forschung baut man im Modus kein Radar (die Flugabwehr seit 28.11.2026 schon), feuert keinen Marschflugkörper und keine Atomwaffe und hat keine Schutzräume.
 
 | Zweig | 1 | 2 | 3 | 4 | 5 |

@@ -1,6 +1,12 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 29.11.2026: Forschungsbaum, vier Forschungen gleichzeitig, Flugabwehr-Ausbau
+- **Wunsch:** Forschung als Baum von oben nach unten (was man freischaltet, bringt darunter seine Verbesserungen, zum Beispiel beim U-Boot), darf gross sein; an vier Sachen gleichzeitig forschen; nicht jede Stufe gleich lang. Neue Verbesserungen für einzelne Einheiten, nicht «alle Raketen schneller». Dazu: Der Ausbau der Flugabwehr ist fehlerhaft, und ihre Reichweite am Anfang zu klein.
+- **Geändert (nur Langes Spiel):** Baum mit Reitern pro Zweig (`techTree`); bis 4 Forschungen zugleich, die Punkte aller Unis teilen sich auf (`p.lab`, `labMax`), Stoppen behält die Punkte; jeder Schritt hat ein eigenes Gewicht (`w`). 13 neue Verbesserungen (Tabelle in `doku/langes-spiel.md`), «Reichweite» und «Tempo» der Raketen gelten nur noch für den Marschflugkörper beziehungsweise die Kurzstreckenrakete. Flugabwehr: Stufe 1 reicht 90 statt 70 Felder der Erde (`150 − 360 / (Stufe + 5)` statt `480`).
+- **Fehler behoben (alle Modi):** Beim Ausbauen durch Ziehen auf ein Gebäude prüfte das Spiel nur den Typ, nicht die Art: Die kleine Flugabwehr baute so auch Radar und Raketenabwehr aus, Radar und Raketenabwehr liessen sich nicht auf sich selbst ziehen. Ebenso bei Shift und Zahl (`sameKind` in `src/07_ui.js`).
+- **Szenen:** neu 160; 145 und 154 (altes Forschungsfenster) entfernt.
+
 ## 29.11.2026: «Mit der Stadt fällt ihr Umland» wieder entfernt
 - **Wunsch:** Das mit der Stadt (beim Einnehmen fällt das Umland mit) wieder ganz raus, es ist fehlerhaft.
 - **Geändert:** `langFallStart`, `langFalls`, `fallQ`, `fallTiles`, `game.falls`, der Ring an der Stadt und die Zahlen `fallR`, `fallTicks`, `fallMax` sind weg, dazu Szene 157 und ihr Test. Eine eroberte Stadt zählt weiter als besetzt (`u.taken`, `langOcc`). Handel, Fabriken, Forschung, Reichweiten und Sieg ab 40 % aus demselben Schritt bleiben.

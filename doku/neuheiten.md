@@ -11,16 +11,15 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 160 | 29.11. | Langes Spiel: Forschungsbaum, vier Forschungen gleichzeitig | Zwei Unis, vier Forschungen laufen (U-Boot, Zerstörer-Panzerung, Abfangjäger, Mehr Schüsse); eine Flugabwehr und ein Radar; Tipp zeigt auf den Knopf «Forschung» |
 | 159 | 29.11. | Langes Spiel: Abfangraketen starten richtig | Vellmar schiesst alle 6 s abwechselnd Marschflugkörper und Atombomben; eigene Flugabwehr und Raketenabwehr starten mit Staubwolke, Flamme und Rauchspur, der Treffer auf die Atombombe ist gross |
 | 158 | 29.11. | Langes Spiel: Flugzeuge weiter, Hyperschall abfangbar, Forschung schneller | Eigener Flugplatz Stufe 3 schickt alle 10 s einen Bomber gut 200 Felder weit bis zur Stadt von Varnholm (vorher zu weit); eigenes Radar Stufe 3 |
 | 156 | 29.11. | Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich | Dreifache Übermacht greift ein ganz eingegrabenes Varnholm an und kommt durch; Tipp zeigt auf das Gold (Gold pro Minute) |
 | 155 | 28.11. | Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer | Eigenes Silo Stufe 10 feuert alle 5 s reihum die fünf konventionellen Waffen, Varnholm antwortet mit Marschflugkörpern und Kurzstreckenraketen |
-| 154 | 28.11. | Langes Spiel: Forschung, Knopf gleich darunter | Zwei Unis, vier Stufen erforscht (grün), U-Boot läuft; Tipp zeigt auf den Knopf «Forschung» |
 | 153 | 28.11. | Langes Spiel: neue Grafik | Alle Gebäude des Landes wachsen alle 5 s um ein Bild (A bis E, Stufe 1, 3, 7, 15, 40), sechs Kriegsschiffe aller Klassen, Handel zwischen den Häfen, alle 20 s ein Truppenboot |
 | 152 | 28.11. | Langes Spiel: U-Boote kapern zuerst Handelsschiffe | Eigenes U-Boot ohne U-Boot-Sonar zwischen den Häfen zweier Länder: kapert Frachter, lässt den Zerstörer daneben in Ruhe |
 | 147 | 28.11. | Langes Spiel: Flugabwehr ohne Forschung | Ohne Forschung: eigene Flugabwehr und Raketenabwehr entstehen nach 2 s, Varnholm schiesst alle 12 s Marschflugkörper |
 | 146 | 27.11. | Langes Spiel: Liste der Flotte | Drei eigene Schiffe, alle 15 s ein Aufklärer; Tipp zeigt auf die Reiter (Schiffe, dann Liste) |
-| 145 | 27.11. | Langes Spiel: neues Forschungsfenster | Zwei Unis, Flugabwehr erforscht, Marschflugkörper läuft; Tipp zeigt auf den Kolben |
 | 144 | 27.11. | Langes Spiel: Bauleiste in vier Gruppen | Küste mit Hafen, Silo und Flugplatz; Tipp zeigt auf die Reiter der Bauleiste |
 | 143 | 27.11. | Langes Spiel: Wer schiesst? | Südküste schickt Bomber und Marschflugkörper; eigene Raketenabwehr und Abwehrschiff schiessen sie ab, mit heller Spur und Meldung |
 | 142 | 27.11. | Langes Spiel: Flugzeuge decken auf | Alle 8 s abwechselnd ein Bomber und ein Aufklärer über das Land von Ostmark; um jedes Flugzeug ist der Nebel weg |
@@ -63,7 +62,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 112 | 18.11. | Tarnturm | Arsenal-Modus, Tarnturm bei eigenen Gebäuden |
 | 113 | 17.11. | Boot auf feindliche Inseln | Nadeln auf drei Bot-Inseln |
 
-Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (am 29.11.2026 Tarnbomber, «Mit der Stadt fällt ihr Umland», Flugabwehr gegen Bomber und Sprengbomber, 3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.
+Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (am 29.11.2026 Tarnbomber, «Mit der Stadt fällt ihr Umland», das alte Forschungsfenster mit Zeilen und Spalten (Szenen 145 und 154), Flugabwehr gegen Bomber und Sprengbomber, 3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.
 
 ## Eine neue Änderung eintragen
 Zu jeder Änderung, die man im Spiel sieht, gehört eine Szene:

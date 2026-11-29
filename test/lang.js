@@ -17,7 +17,8 @@ check('Bomben', near(b.R.nukeSpeed, a.R.nukeSpeed * A), a.R.nukeSpeed.toFixed(2)
 check('Abwehrrakete', near(b.sammSpeed(), a.sammSpeed() * A), a.sammSpeed().toFixed(2) + ' -> ' + b.sammSpeed().toFixed(2));
 for (const L of [1, 10]) {
   const ra = a.samRange({ level: L }), rb = b.samRange({ level: L });
-  check('Flugabwehr Stufe ' + L, Math.abs(rb - ra * W) <= 1, ra + ' -> ' + rb + ' Felder');
+  const big = (150 - 360 / (L + 5)) / (150 - 480 / (L + 5));   // 29.11.2026: the mode reaches further at the start
+  check('Flugabwehr Stufe ' + L, Math.abs(rb - ra * W * big) <= 1.5, ra + ' -> ' + rb + ' Felder');
 }
 check('Bündnis dauert 8 Minuten (klassisch 5)', b.allyTicks() === 4800 && a.allyTicks() === 3000 && G.LANG.allyRadar < G.LANG.allyTicks && G.LANG.allySight < G.LANG.allyRadar);
 check('Kriegsschiff Patrouille', Math.abs(b.R.warPatrol - a.R.warPatrol * W) <= 1, a.R.warPatrol + ' -> ' + b.R.warPatrol);
@@ -126,9 +127,9 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   const m1 = g.maxTroops(A); A.tech = { blitz: 1, auf1: 1 }; g.langOcc();
   check('Forschung erhöht das Limit', Math.abs(g.maxTroops(A) / m1 - 1.02) < 1e-9);
   A.gold = 1e6; g.ticks = g.playStart + 27000;
-  check('Totaler Krieg: ohne Uni nicht', g.research(A, 'total', -1) === 'Keine freie Uni');
+  check('Totaler Krieg: ohne Uni nicht', g.research(A, 'total', -1) === 'Keine Uni');
   A.tech.total = 1;   // research points, no gold (28.11.2026)
-  check('Totaler Krieg: kostet Punkte, kein Gold', !G.TECH.find(function (t) { return t.id === 'total'; }).gold && g.techCost('total') === G.LANG.tierCost[4] && A.gold === 1e6);
+  check('Totaler Krieg: kostet Punkte, kein Gold', !G.TECH.find(function (t) { return t.id === 'total'; }).gold && g.techCost('total') === Math.round(G.LANG.tierCost[4] * 1.5) && A.gold === 1e6);
   const bt2 = []; for (let t = 0; t < map.N && bt2.length < 20; t++) if (g.owner[t] === B.id) bt2.push(t);
   for (const t of bt2) g.conquer(A, t);
   check('Totaler Krieg: nichts besetzt', !A.occ, bt2.length + ' Felder erobert');
@@ -149,6 +150,38 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   A.cnt[UT.FACTORY] = 3; const g3 = g.goldRate(A); A.cnt[UT.FACTORY] = 0;
   check('Fabriken bringen Gold', g3 - g.goldRate(A) === 3 * G.LANG.fabGold);
   check('Sieg ab 40 % der Welt', G.LANG.winShare === 0.4);
+}
+// 29.11.2026: up to four steps at once, the points shared, every step its own length, a tree
+{
+  const UT = G.UT, g = new G.Game(map, { seed: 77, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }]);
+  let n = 0; for (let t = 0; t < map.N && n < 1; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); }
+  while (g.phase !== 'play') g.tick();
+  const A = g.players[1];
+  const c = g.newUnit(UT.CITY, A, A.units.length ? A.units[0].tile : g.owner.indexOf(A.id)); c.level = 8; c.built = true; g.addUnit(c); c.uni = 1;
+  A.gold = 1e9; A.tech = {};
+  const ids = ['blitz', 'auf1', 'abw1', 'rak1', 'luft1'];
+  const r = ids.map(function (id) { return g.research(A, id, -1); });
+  check('Forschung: vier gleichzeitig', r.slice(0, 4).every(function (x) { return x === ''; }) && A.lab.length === 4, r.join(' | '));
+  check('Forschung: die fünfte wartet', r[4] !== '' && A.lab.length === 4, r[4]);
+  check('Forschung: gleiche Sache nicht doppelt', g.research(A, 'auf1', -1) === 'Wird schon erforscht');
+  const rate = g.labRate(A) * 10;
+  g.langResearch();
+  check('Forschung: Punkte teilen sich auf', A.lab.every(function (x) { return Math.abs(x.pts - rate / 4) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' '));
+  const kept = A.lab[1].pts;
+  check('Forschung: stoppen geht', g.researchStop(A, 'auf1') === '' && A.lab.length === 3);
+  check('Forschung: Punkte bleiben nach dem Stoppen', g.research(A, 'auf1', -1) === '' && A.lab[3].pts === kept);
+  check('Forschung: nicht jede Stufe gleich lang', g.techCost('cruR') < g.techCost('rakA1') && g.techCost('atom') > g.techCost('rakA2'), g.techCost('cruR') + ' / ' + g.techCost('rakA1') + ' / ' + g.techCost('atom'));
+  let parentsOk = true; for (const t of G.TECH) { const pa = G.techParent(t); if (pa && !(G.TECH_BY[pa] && G.TECH_BY[pa].br === t.br && t.needs.indexOf(pa) >= 0)) parentsOk = false; }
+  check('Baum: jede Stufe steht unter einer Stufe ihres Zweigs', parentsOk && G.techParent(G.TECH_BY.ubsonar) === 'ub1' && G.techParent(G.TECH_BY.ub4) === 'ubsonar');
+  for (let k = 0; k < 400; k++) g.langResearch();
+  check('Forschung: alle vier fertig', g.has(A, 'blitz') && g.has(A, 'auf1') && g.has(A, 'abw1') && g.has(A, 'rak1') && !A.lab.length);
+  // improvements for one kind each
+  const f0 = g.weaponReach(UT.CRUISE, A), s0 = g.weaponReach(UT.SRBM, A); A.tech.cruR = 1;
+  check('Marschflugkörper: Reichweite nur für ihn', Math.abs(g.weaponReach(UT.CRUISE, A) / f0 - 1.25) < 1e-9 && g.weaponReach(UT.SRBM, A) === s0);
+  const d = { cls: 0, owner: A }, b = { cls: 1, owner: A }, d0 = g.shipSpeed(d), b0 = g.shipSpeed(b); A.tech.mar2 = 1;
+  check('Zerstörer schneller, Schlachtschiff nicht', g.shipSpeed(d) > d0 && g.shipSpeed(b) === b0);
+  const sp0 = g.sammSpeed(A); A.tech.samS = 1;
+  check('Schnelle Abfangraketen', Math.abs(g.sammSpeed(A) / sp0 - 1.3) < 1e-9);
 }
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

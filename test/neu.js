@@ -9,6 +9,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  160: (g) => (g.human.lab || []).length === 4,   // four steps at once
   159: (g, s) => {   // interceptors go up against a cruise missile and against an atom bomb
     for (const u of g.units) if (u.active && u.type === UT.SAMM && u.target) { if (u.target.type === UT.ATOM) s.a = true; if (u.target.type === UT.CRUISE) s.c = true; }
     return s.a && s.c;
@@ -16,16 +17,14 @@ const SEEN = {
   158: (g) => g.units.some((u) => u.active && u.type === UT.BOMBER && u.owner === g.human),   // the bomber reaches 210 tiles away
   156: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.6; },   // twice the troops get through a dug-in nation
   155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && (n.type === UT.CRUISE || G.LANG_WEAPON(n.type))),
-  154: (g) => g.has(g.human, 'werft') && g.human.units.some((u) => u.res && u.res.id === 'ub1'),
   153: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
   152: (g) => g.human.units.some((u) => u.type === UT.TRADE && u.captured) && g.lv.foes[0].units.every((u) => u.type !== UT.WARSHIP || u.hp >= g.shipFull(u)),
   151: (g) => g.human.units.some((u) => u.uni),   // a university built, its flask on the map
-  150: (g) => g.human.units.some((u) => u.res),   // a university at work, its points beside the gold
+  150: (g) => (g.human.lab || []).length > 0,   // a university at work, its points beside the gold
   149: (g) => g.human.units.some((u) => u.type === G.UT.CITY && u.taken !== undefined),   // a captured city, occupied
   148: (g) => g.human.alive,   // settings window: nothing on the map to see
   147: (g) => count(g, UT.SAM, g.human) === 2 && !g.has(g.human, 'abw2'),
   146: (g) => count(g, UT.WARSHIP, g.human) >= 3,
-  145: (g) => g.human.units.some((u) => u.res && u.res.id === 'rak1') && g.has(g.human, 'heer1'),
   144: (g) => g.human.tiles > 0,
   143: (g, s) => { for (const f of g.fx) if (f.k === 'tracer') s.n = (s.n || 0) + 1; return s.n >= 2; },
   142: (g) => g.human.units.some((u) => u.active && G.isPlane(u.type) && u.x > 200),
@@ -48,13 +47,16 @@ const SEEN = {
   134: (g) => g.human.units.some((u) => u.arm && u.arm.fab),
   133: (g, s) => (s.sub = s.sub || g.units.some((u) => u.active && u.type === UT.WARSHIP && u.cls === 2 && u.shown > g.ticks)) && (s.air = s.air || g.units.some((u) => u.active && u.type === UT.BOMBER)) && g.human.cnt[UT.MINE] < 7 && g.units.some((u) => u.active && u.type === UT.WARSHIP && u.cls === 3),
   131: (g) => (g.human.recon || []).length > 0 && g.units.some((u) => u.active && (u.type === UT.FIGHTER || u.type === UT.BOMBER)),
-  130: (g) => g.human.units.filter((u) => u.uni && u.res && u.res.pts > 0).length === 2,
+  130: (g) => g.human.units.filter((u) => u.uni).length === 2 && (g.human.lab || []).filter((r) => r.pts > 0).length === 2,
   129: (g) => g.human.units.some((u) => u.type === UT.SILO && u.base) && g.spying(g.human, g.lv.foes[1]) && g.allyRadar(g.human, g.lv.foes[0]),
   128: (g) => g.human.units.some((u) => u.type === UT.SAM && u.cls === 2) && g.lv.foes[0].units.some((u) => u.type === UT.SILO && u.firedAt > 0),
   127: (g) => { const f = g.lv.foes[0], c = f.units.find((u) => u.type === UT.CITY); return g.ticks > 400 && (!c || c.level < 12) && (f.cruiseT || g.human.cruiseT || []).length >= 0 && !!g.human.cruiseT; },
   126: (g) => g.lv.foes[0].units.some((u) => u.type === UT.SILO && u.arm) || g.outlawed(g.lv.foes[0]),
   125: (g) => g.human.units.some((u) => u.type === UT.CITY && u.evac !== undefined) && g.human.units.some((u) => u.type === UT.CITY && u.level < 10),
-  124: (g) => g.human.units.some((u) => u.type === UT.SAM && u.cls === 1 && u.ready.some((r) => r > g.ticks)) && g.human.units.some((u) => u.type === UT.SAM && !u.cls && u.ready.some((r) => r > g.ticks)),
+  124: (g, s) => {   // both air defences fire (not necessarily at the same time)
+    for (const u of g.human.units) if (u.type === UT.SAM && u.ready.some((r) => r > g.ticks)) { if (u.cls === 1) s.abm = true; else if (!u.cls) s.sam = true; }
+    return s.abm && s.sam;
+  },
   123: (g) => (g.human.wearLost || 0) > 0 && g.ticks > 300,
   122: (g) => { const m = g.human.mass; return !!m && Object.keys(m).some((k) => m[k].quiet > 0); },
   121: (g) => g.lang && g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.speed < 3.9) && g.units.some((u) => u.active && u.type === UT.TRADE),

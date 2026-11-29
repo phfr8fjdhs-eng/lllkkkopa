@@ -273,7 +273,7 @@
   // the weapons would otherwise reach only a few tiles.
   Game.prototype.weaponReach = function (type, p) {
     const r = G.LANG.range[type];
-    return r ? r / 5600 * Math.max(this.W, G.LANG.rangeW) * (p && G.LANG_WEAPON(type) || p && type === UT.CRUISE ? (this.has(p, 'rakR') ? 1.25 : 1) : 1) : Infinity;
+    return r ? r / 5600 * Math.max(this.W, G.LANG.rangeW) * (p && ((type === UT.CRUISE && this.has(p, 'cruR')) || (type === UT.SRBM && this.has(p, 'srbR'))) ? 1.25 : 1) : Infinity;
   };
   // Why p may not fire this weapon now ('' if he may): nuclear weapons only late in the game.
   Game.prototype.weaponWhy = function (p, type) {
@@ -300,7 +300,7 @@
     return { f: f, k: f ? Math.max(L.armFabMin, 1 / (1 + L.armFab * (lv - 1))) : L.armNoFab };
   };
   Game.prototype.armSilo = function (p, type, silo, tile) {
-    const T = this.ticks, af = this.armFactory(p, silo), dur = Math.round(G.LANG.arm[type] * af.k);
+    const T = this.ticks, af = this.armFactory(p, silo), dur = Math.round(G.LANG.arm[type] * af.k * this.armMul(p, type));
     for (let i = 0; i < silo.ready.length; i++) if (silo.ready[i] <= T) { silo.ready[i] = T + dur + G.SILO_RELOAD; break; }
     silo.arm = { type: type, tile: tile, at: T + dur, from: T, fab: af.f, len: dur };
     (this.armed || (this.armed = [])).push(silo);
@@ -362,8 +362,8 @@
       if (!c.silo) return { why: c.why || 'Nicht möglich' };
       const L = c.silo, d = Math.max(1, Math.hypot(t % W - L.x, ((t / W) | 0) - L.y));
       const plane = G.isPlane(u);
-      const sp = plane ? this.R.nukeSpeed * G.LANG.planeSpeed[u] : this.R.nukeSpeed * (u === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(u) ? 1.6 : 1) * this.weaponPace(p, u);
-      const arm = G.LANG.arm[u] ? Math.round(G.LANG.arm[u] * this.armFactory(p, L).k) : 0;
+      const sp = plane ? this.R.nukeSpeed * G.LANG.planeSpeed[u] * this.planeMul(p, u) : this.R.nukeSpeed * (u === UT.SRBM ? G.LANG.srbmSpeed : G.lowFly(u) ? 1.6 : 1) * this.weaponPace(p, u);
+      const arm = G.LANG.arm[u] ? Math.round(G.LANG.arm[u] * this.armFactory(p, L).k * this.armMul(p, u)) : 0;
       const need = Math.ceil(d / sp) + arm;
       // how long the slot stays taken: the flight there and back for a plane, else arming and reloading
       const busy = plane ? Math.ceil(2 * d / sp) + G.LANG.planeRest : arm + G.SILO_RELOAD;
@@ -414,10 +414,10 @@
       if (!done && p === this.human) this.say('Geplanter Schlag: ' + G.UNAME[e.u].replace('\u00AD', '') + ' konnte nicht starten', 'warn');
     }
   };
-  // Research on the speed of weapons: Tempo (conventional x1.3), Hyperschall (cruise and short-range x1.5).
+  // Research on the speed of weapons: Marschflugkörper: Tempo (x1.3), Hyperschall (cruise and short-range).
   Game.prototype.weaponPace = function (p, type) {
     let k = 1;
-    if ((G.LANG_WEAPON(type) || type === UT.CRUISE) && this.has(p, 'rakS')) k *= 1.3;
+    if (type === UT.CRUISE && this.has(p, 'cruS')) k *= 1.3;
     if ((type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper')) k *= G.LANG.hyperSpeed;
     return k;
   };
@@ -603,84 +603,100 @@
   // ---------- Paket 4: research ----------
   // Universities are an upgrade of a city (u.uni), at most G.LANG.uniMax, only in cities of level
   // uniLevel or more; they cost gold to build and keep, and every one brings research points (the
-  // larger the city, the more) for the one thing it works on (u.res). Steps cost points, not gold.
+  // larger the city, the more). 29.11.2026: up to G.LANG.labMax steps run at once (p.lab); the
+  // points of all universities are shared out evenly among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
   // with the same `or` exclude each other for the whole game. Nations get every step of their
   // tier when it opens (the first of an `or`), so they keep working; they do not use the choice.
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group)
-  const T_ = function (id, br, tier, name, what, needs, or) { return { id: id, br: br, tier: tier, name: name, what: what, needs: needs || [], or: or || '' }; };
+  // 29.11.2026: a tree read from top to bottom. A step stands under the step it needs first in its
+  // own branch (G.techParent), so what a step opens follows below it (U-Boot: Sonar, Torpedos,
+  // Raketen-U-Boot). `w`: how long a step takes against the others of its tier (its points are
+  // G.LANG.tierCost[tier - 1] x w): small improvements go quicker, big new weapons take longer.
+  // The tier is when it can start (G.LANG.tierFrom). Improvements belong to one unit each, not to
+  // all weapons at once (a destroyer faster, the cruise missile further).
+  //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group), w
+  const T_ = function (id, br, tier, name, what, needs, or, w) { return { id: id, br: br, tier: tier, name: name, what: what, needs: needs || [], or: or || '', w: w || 1 }; };
   G.TECH = [
     T_('blitz', 'Doktrin', 1, 'Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', [], 'doktrin'),
     T_('tief', 'Doktrin', 1, 'Tiefenverteidigung', 'Eingraben schneller, Verteidigungsposten stärker, halbe Abnutzung bei Überdichte', [], 'doktrin'),
-    T_('auf1', 'Aufklärung', 1, 'Radarstation', 'Radar bauen (Taste X)'),
-    T_('auf2', 'Aufklärung', 2, 'Grösserer Radarkreis', 'Radare sehen 1.5-mal so weit', ['auf1']),
-    T_('spy2', 'Aufklärung', 2, 'Bessere Spione', 'Spione bleiben doppelt so lange, kosten die Hälfte'),
-    T_('auf3', 'Aufklärung', 3, 'Tarnung erkennen', 'Im Kreis eigener Radare sind getarnte Gebäude sichtbar', ['auf2']),
-    T_('auf4', 'Aufklärung', 4, 'Frühwarnradar', 'Bomben und Raketen siehst du im dreifachen Radarkreis', ['auf3']),
-    T_('auf5', 'Aufklärung', 5, 'Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf4']),
-    T_('abw1', 'Abwehr', 1, 'Flugabwehr', 'Flugabwehr und Raketenabwehr in der halben Zeit gebaut (bauen kann man sie auch ohne)'),
-    T_('abw2', 'Abwehr', 2, 'Mehr Schüsse', 'Kleine Flugabwehr: 3 statt 2 Schüsse pro Stufe', ['abw1']),
-    T_('schutz', 'Abwehr', 2, 'Schutzräume', 'Ausbau der Stadt: halber Schaden durch Bomben'),
-    T_('abw3a', 'Abwehr', 3, 'Noch mehr Schüsse', 'Kleine Flugabwehr: ein Schuss mehr pro Stufe', ['abw2'], 'abw3'),
-    T_('abw3b', 'Abwehr', 3, 'Mehr Reichweite', 'Flugabwehr reicht 1.3-mal so weit', ['abw2'], 'abw3'),
-    T_('abm3', 'Abwehr', 3, 'Raketenabwehr gegen Atombomben', 'Die Raketenabwehr fängt Atombomben ab', ['abw1']),
-    T_('schutz2', 'Abwehr', 3, 'Stärkere Schutzräume', 'Schutzräume lassen nur noch 30 % des Schadens durch', ['schutz']),
-    T_('abw4', 'Abwehr', 4, 'Schneller nachladen', 'Flugabwehr lädt 30 % schneller nach', ['abw2']),
-    T_('abm4', 'Abwehr', 4, 'Raketenabwehr gegen Wasserstoffbomben', 'Die Raketenabwehr fängt auch Wasserstoffbomben ab', ['abm3']),
-    T_('zivil', 'Abwehr', 4, 'Zivilschutz', 'Bedrohte Städte evakuieren von selbst', ['schutz']),
-    T_('abm5', 'Abwehr', 5, 'Raketenabwehr gegen MIRV', 'Die Raketenabwehr fängt einzelne MIRV-Sprengköpfe ab', ['abm4']),
-    T_('rak1', 'Raketen', 1, 'Marschflugkörper', 'Marschflugkörper abfeuern'),
-    T_('rak2', 'Raketen', 2, 'Streubombe', 'Streubombe gegen Truppen an der Front', ['rak1']),
-    T_('rakR', 'Raketen', 2, 'Reichweite', 'Alle konventionellen Waffen reichen 1.25-mal so weit', ['rak1']),
-    T_('rak3a', 'Raketen', 3, 'Bunkerbrecher', 'Zerstört Gebäude trotz Schutzräumen', ['rak2'], 'rak3'),
-    T_('rak3b', 'Raketen', 3, 'Thermobare Bombe', 'Mittleres Gebiet, Truppen und Gebäude, ohne Verstrahlung', ['rak2'], 'rak3'),
-    T_('rakA1', 'Raketen', 3, 'Sprengkraft', 'Marschflugkörper nimmt 35 % der Stufen', ['rak1']),
-    T_('rak4', 'Raketen', 4, 'Kurzstreckenrakete', 'Schnell, schwer abzufangen, kurze Reichweite', ['rak1']),
-    T_('rakA2', 'Raketen', 4, 'Mehr Sprengkraft', 'Marschflugkörper nimmt 50 % der Stufen', ['rakA1']),
-    T_('rakS', 'Raketen', 4, 'Tempo', 'Konventionelle Waffen fliegen 1.3-mal so schnell', ['rakR']),
-    T_('hyper', 'Raketen', 5, 'Hyperschall', 'Marschflugkörper und Kurzstreckenraketen 1.25-mal so schnell, die Flugabwehr erfasst sie erst später (80 % ihrer Reichweite)', ['rak4']),
-    T_('atom', 'Atomwaffen', 4, 'Atombombe', 'Atombombe bauen (nicht verbesserbar)'),
-    T_('hydro', 'Atomwaffen', 5, 'Wasserstoffbombe', 'Wasserstoffbombe bauen', ['atom']),
-    T_('mirv', 'Atomwaffen', 5, 'MIRV', 'MIRV bauen (ab Minute 60)', ['hydro']),
+    // Heer
     T_('heer1', 'Heer', 1, 'Eingraben', 'Eingegrabene Truppen halten besser: Angreifer bis 2.2-mal so viele Verluste (ohne 1.8)'),
-    T_('infra', 'Heer', 2, 'Infrastruktur', 'Städte versorgen im doppelten Umkreis, eine Stadt ab Stufe 2 voll'),
     T_('heer2', 'Heer', 2, 'Schienen', 'Auf Schienen marschieren Truppen schneller', ['heer1']),
     T_('heer3a', 'Heer', 3, 'Warthog', 'Angriffe in Reichweite eines eigenen Flugplatzes verlieren 15 % weniger Truppen', ['heer2'], 'heer3'),
     T_('heer3b', 'Heer', 3, 'Apache', 'Feinde kommen hinter deiner Front 1.3-mal langsamer voran', ['heer2'], 'heer3'),
-    T_('posten', 'Heer', 3, 'Stärkere Posten', 'Verteidigungsposten 1.3-mal so stark', ['heer1']),
     T_('heer4', 'Heer', 4, 'Panzerkeil', 'Deine Angriffe verlieren 30 % langsamer Schwung', ['heer2', 'blitz']),
-    T_('heer5', 'Heer', 5, 'Stärkstes Eingraben', 'Eingegrabene Truppen: Angreifer bis 2.6-mal so viele Verluste', ['heer1', 'tief']),
     T_('pionier', 'Heer', 5, 'Pioniere', 'Gebirge, Wald und Flüsse bremsen deinen Angriff weniger', ['heer2']),
-    T_('abw5', 'Abwehr', 5, 'Gegen Tarnbomber', 'Raketenabwehr ab Stufe 5 trifft Tarnbomber (wenn sie ihn 3 s erfasst)', ['abw4']),
+    T_('posten', 'Heer', 3, 'Stärkere Posten', 'Verteidigungsposten 1.3-mal so stark', ['heer1'], '', 0.8),
+    T_('heer5', 'Heer', 5, 'Stärkstes Eingraben', 'Eingegrabene Truppen: Angreifer bis 2.6-mal so viele Verluste', ['heer1', 'tief']),
+    T_('infra', 'Heer', 2, 'Infrastruktur', 'Städte versorgen im doppelten Umkreis, eine Stadt ab Stufe 2 voll'),
+    T_('total', 'Heer', 5, 'Totaler Krieg', 'Erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit', [], '', 1.5),
+    // Aufklärung
+    T_('auf1', 'Aufklärung', 1, 'Radarstation', 'Radar bauen (Taste X)'),
+    T_('auf2', 'Aufklärung', 2, 'Grösserer Radarkreis', 'Radare sehen 1.5-mal so weit', ['auf1']),
+    T_('radB', 'Aufklärung', 2, 'Radar: billiger ausbauen', 'Eine Radarstufe kostet 40 % weniger', ['auf1'], '', 0.6),
+    T_('auf3', 'Aufklärung', 3, 'Tarnung erkennen', 'Im Kreis eigener Radare sind getarnte Gebäude sichtbar', ['auf2']),
+    T_('auf4', 'Aufklärung', 4, 'Frühwarnradar', 'Bomben und Raketen siehst du im dreifachen Radarkreis', ['auf3']),
+    T_('auf5', 'Aufklärung', 5, 'Satellit', 'Jeder Raketenstart auf der Welt ist zu sehen', ['auf4'], '', 1.5),
+    T_('spy2', 'Aufklärung', 2, 'Bessere Spione', 'Spione bleiben doppelt so lange, kosten die Hälfte'),
     T_('reco', 'Aufklärung', 2, 'Aufklärungsflugzeug', 'Deckt vom Flugplatz aus kurz ein Gebiet auf', ['luft1']),
+    // Abwehr
+    T_('abw1', 'Abwehr', 1, 'Flugabwehr', 'Flugabwehr und Raketenabwehr in der halben Zeit gebaut (bauen kann man sie auch ohne)'),
+    T_('abw2', 'Abwehr', 2, 'Mehr Schüsse', 'Kleine Flugabwehr: 3 statt 2 Schüsse pro Stufe', ['abw1']),
+    T_('abw3a', 'Abwehr', 3, 'Noch mehr Schüsse', 'Kleine Flugabwehr: ein Schuss mehr pro Stufe', ['abw2'], 'abw3'),
+    T_('abw3b', 'Abwehr', 3, 'Mehr Reichweite', 'Flugabwehr reicht 1.3-mal so weit', ['abw2'], 'abw3'),
+    T_('abw4', 'Abwehr', 4, 'Schneller nachladen', 'Flugabwehr lädt 30 % schneller nach', ['abw2']),
+    T_('samS', 'Abwehr', 3, 'Schnelle Abfangraketen', 'Abfangraketen fliegen 1.3-mal so schnell', ['abw1'], '', 0.8),
+    T_('abm3', 'Abwehr', 3, 'Raketenabwehr gegen Atombomben', 'Die Raketenabwehr fängt Atombomben ab', ['abw1'], '', 1.3),
+    T_('abmR', 'Abwehr', 3, 'Raketenabwehr: Reichweite', 'Die Raketenabwehr reicht 1.25-mal so weit', ['abm3'], '', 0.8),
+    T_('abm4', 'Abwehr', 4, 'Raketenabwehr gegen Wasserstoffbomben', 'Die Raketenabwehr fängt auch Wasserstoffbomben ab', ['abm3'], '', 1.3),
+    T_('abm5', 'Abwehr', 5, 'Raketenabwehr gegen MIRV', 'Die Raketenabwehr fängt einzelne MIRV-Sprengköpfe ab', ['abm4'], '', 1.3),
+    T_('schutz', 'Abwehr', 2, 'Schutzräume', 'Ausbau der Stadt: halber Schaden durch Bomben'),
+    T_('schutz2', 'Abwehr', 3, 'Stärkere Schutzräume', 'Schutzräume lassen nur noch 30 % des Schadens durch', ['schutz']),
+    T_('zivil', 'Abwehr', 4, 'Zivilschutz', 'Bedrohte Städte evakuieren von selbst', ['schutz']),
+    // Raketen
+    T_('rak1', 'Raketen', 1, 'Marschflugkörper', 'Marschflugkörper abfeuern'),
+    T_('cruR', 'Raketen', 2, 'Marschflugkörper: Reichweite', 'Marschflugkörper reichen 1.25-mal so weit', ['rak1'], '', 0.7),
+    T_('cruS', 'Raketen', 3, 'Marschflugkörper: Tempo', 'Marschflugkörper fliegen 1.3-mal so schnell', ['rak1'], '', 0.7),
+    T_('rakA1', 'Raketen', 3, 'Sprengkraft', 'Marschflugkörper nimmt 35 % der Stufen', ['rak1']),
+    T_('rakA2', 'Raketen', 4, 'Mehr Sprengkraft', 'Marschflugkörper nimmt 50 % der Stufen', ['rakA1']),
+    T_('rak4', 'Raketen', 4, 'Kurzstreckenrakete', 'Schnell, schwer abzufangen, kurze Reichweite', ['rak1'], '', 1.2),
+    T_('srbR', 'Raketen', 4, 'Kurzstrecke: Reichweite', 'Kurzstreckenraketen reichen 1.25-mal so weit', ['rak4'], '', 0.7),
+    T_('hyper', 'Raketen', 5, 'Hyperschall', 'Marschflugkörper und Kurzstreckenraketen 1.25-mal so schnell, die Flugabwehr erfasst sie erst später (80 % ihrer Reichweite)', ['rak4']),
+    // Atomwaffen
+    T_('atom', 'Atomwaffen', 4, 'Atombombe', 'Atombombe bauen (nicht verbesserbar)', [], '', 1.5),
+    T_('atomA', 'Atomwaffen', 4, 'Schneller scharf', 'Atomwaffen sind im Silo 40 % schneller scharf', ['atom'], '', 0.8),
+    T_('hydro', 'Atomwaffen', 5, 'Wasserstoffbombe', 'Wasserstoffbombe bauen', ['atom'], '', 1.5),
+    T_('mirv', 'Atomwaffen', 5, 'MIRV', 'MIRV bauen (ab Minute 60)', ['hydro'], '', 1.5),
+    // Luftwaffe
     T_('luft1', 'Luftwaffe', 1, 'Flugplatz', 'Flugplatz bauen (Taste 9); ohne ihn keine Luftwaffe'),
     T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze schicken Jäger gegen Bomber und Marschflugkörper in ihrer Reichweite', ['luft1']),
-    T_('luft3', 'Luftwaffe', 3, 'Luftbetankung', 'Flugplätze reichen 1.5-mal so weit', ['luft2']),
-    T_('luftbr', 'Luftwaffe', 3, 'Luftbrücke', 'Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht', ['luft1']),
+    T_('jagdS', 'Luftwaffe', 3, 'Schnellere Jäger', 'Abfangjäger fliegen 1.3-mal so schnell', ['luft2'], '', 0.7),
     T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber treffen Truppen und Gebäude im Zielgebiet; vorerst schiesst sie nichts ab', ['luft2']),
-    T_('luft5', 'Luftwaffe', 5, 'Tarnbomber', 'Tarnbomber mit Atombombe (mit Wasserstoffbombe, wenn erforscht), kaum zu erfassen', ['luft4', 'atom']),
-    // Paket 6: the navy (destroyer, battleship and submarine lines, mines, the carrier)
-    T_('mar2', 'Marine', 2, 'Schnelle Zerstörer', 'Zerstörer fahren 1.25-mal so schnell'),
+    T_('bombS', 'Luftwaffe', 4, 'Schnellere Bomber', 'Bomber fliegen 1.3-mal so schnell', ['luft4'], '', 0.7),
+    T_('bombH', 'Luftwaffe', 5, 'Schwere Bomben', 'Bomber nehmen Gebäuden 40 % statt 25 % der Stufen', ['luft4'], '', 0.8),
+    T_('luft3', 'Luftwaffe', 3, 'Luftbetankung', 'Flugplätze reichen 1.5-mal so weit', ['luft1']),
+    T_('luftbr', 'Luftwaffe', 3, 'Luftbrücke', 'Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht', ['luft1']),
+    // Marine
+    T_('werft', 'Marine', 1, 'Werften', 'Kriegsschiffe kosten 15 % weniger'),
+    T_('mar2', 'Marine', 2, 'Schnelle Zerstörer', 'Zerstörer fahren 1.25-mal so schnell', ['werft']),
+    T_('zPanz', 'Marine', 2, 'Zerstörer: Panzerung', 'Zerstörer halten 1.3-mal so viel aus', ['werft'], '', 0.7),
     T_('sonar', 'Marine', 3, 'Sonar', 'Zerstörer finden U-Boote und Seeminen in ihrer Nähe', ['mar2']),
     T_('mar4', 'Marine', 4, 'Flugabwehr an Bord', 'Zerstörer schiessen Bomber und Marschflugkörper in der Nähe ab', ['sonar']),
-    T_('bs2', 'Marine', 2, 'Panzerung', 'Schlachtschiffe halten 1.3-mal so viel aus'),
+    T_('marinf', 'Marine', 3, 'Marineinfanterie', 'Deine Boote landen mit 1.25-mal so vielen Truppen', ['mar2']),
+    T_('bs2', 'Marine', 2, 'Schlachtschiff: Panzerung', 'Schlachtschiffe halten 1.3-mal so viel aus'),
+    T_('bsS', 'Marine', 3, 'Schlachtschiff: schneller', 'Schlachtschiffe fahren 1.25-mal so schnell', ['bs2'], '', 0.7),
     T_('bs3', 'Marine', 3, 'Weitreichende Geschütze', 'Schlachtschiffe schiessen 1.3-mal so weit', ['bs2']),
     T_('bs4', 'Marine', 4, 'Schwere Granaten', 'Schlachtschiffe treffen 1.3-mal so hart', ['bs3']),
-    // the submarine (28.11.2026): first it only takes merchants, the sonar makes it a hunter of warships, then missiles
-    T_('werft', 'Marine', 1, 'Werften', 'Kriegsschiffe kosten 15 % weniger'),
-    T_('ub1', 'Marine', 2, 'U-Boot', 'U-Boote bauen: unsichtbar, kapern Handelsschiffe (brauchen einen eigenen Hafen am selben Gewässer)'),
-    T_('ubsonar', 'Marine', 3, 'U-Boot-Sonar', 'U-Boote greifen auch Kriegsschiffe an und finden feindliche U-Boote in ihrer Nähe', ['ub1']),
-    T_('mine', 'Marine', 2, 'Seeminen', 'Seeminen legen: unsichtbar, versenken Boote und Handelsschiffe, beschädigen Kriegsschiffe', ['ub1']),
+    T_('ub1', 'Marine', 2, 'U-Boot', 'U-Boote bauen: unsichtbar, kapern Handelsschiffe (brauchen einen eigenen Hafen am selben Gewässer)', [], '', 1.2),
+    T_('ubS', 'Marine', 3, 'U-Boot: schneller', 'U-Boote fahren 1.25-mal so schnell', ['ub1'], '', 0.7),
     T_('ub2', 'Marine', 3, 'Leise U-Boote', 'Sonar findet deine U-Boote erst auf 60 % der Entfernung', ['ub1']),
+    T_('ubsonar', 'Marine', 3, 'U-Boot-Sonar', 'U-Boote greifen auch Kriegsschiffe an und finden feindliche U-Boote in ihrer Nähe', ['ub1']),
     T_('ub4', 'Marine', 4, 'Stärkere Torpedos', 'U-Boote treffen 1.5-mal so hart', ['ubsonar']),
-    T_('traeger', 'Marine', 4, 'Flugzeugträger', 'Flugzeugträger: ein Flugplatz auf See', ['luft1', 'mar2']),
-    T_('geleit', 'Marine', 5, 'Geleitschutz', 'Zu jedem Flugzeugträger fährt ein Zerstörer mit', ['traeger']),
-    T_('rads', 'Marine', 2, 'Radarschiff', 'Radarschiff bauen: hebt den Nebel um sich auf, auch über dem Meer', ['auf1']),
-    T_('abws', 'Marine', 3, 'Abwehrschiff', 'Abwehrschiff bauen: schiesst Marschflugkörper, Raketen und Flugzeuge in der Nähe ab', ['mar2']),
-    T_('marinf', 'Marine', 3, 'Marineinfanterie', 'Deine Boote landen mit 1.25-mal so vielen Truppen', ['mar2']),
-    // Paket 9: the brakes on conquest are gone. 28.11.2026: research points like every step, no gold
-    T_('total', 'Heer', 5, 'Totaler Krieg', 'Erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit'),
-    T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ubsonar', 'rak1'])
+    T_('ub3', 'Marine', 4, 'Raketen-U-Boot', 'Das U-Boot feuert selbst Marschflugkörper, mit Atombombe oder Wasserstoffbombe erforscht auch diese', ['ubsonar', 'rak1'], '', 1.3),
+    T_('traeger', 'Marine', 4, 'Flugzeugträger', 'Flugzeugträger: ein Flugplatz auf See', ['luft1', 'mar2'], '', 1.4),
+    T_('tPanz', 'Marine', 4, 'Träger: Panzerung', 'Flugzeugträger halten 1.4-mal so viel aus', ['traeger'], '', 0.7),
+    T_('geleit', 'Marine', 5, 'Geleitschutz', 'Zu jedem Flugzeugträger fährt ein Zerstörer mit', ['traeger'])
   ];
   // 29.11.2026, Plan Schritt 1: fewer things, each with a clear use. Cut for now (the code stays, so
   // they can come back one by one): cluster bomb, bunker buster, thermobaric bomb, stealth bomber,
@@ -695,8 +711,10 @@
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
   const TECH = G.TECH_BY = {};
   for (const t of G.TECH) TECH[t.id] = t;
+  // The step a step stands under in the tree: the first it needs in its own branch ('' at the top).
+  G.techParent = function (t) { for (const n of t.needs) if (TECH[n] && TECH[n].br === t.br) return n; return ''; };
   // What a step costs in points, and from when its tier can be researched.
-  Game.prototype.techCost = function (id) { return G.LANG.tierCost[TECH[id].tier - 1]; };
+  Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
   Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
   // Has p researched id? Bots have nothing; nations everything of the tiers open (src: langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
@@ -715,7 +733,7 @@
     const t = TECH[id], tech = p.tech || (p.tech = {});
     tech[id] = 1;
     if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
-    for (const u of p.units) if (u.res && u.res.id === id) u.res = null;
+    if (p.lab) for (let i = p.lab.length - 1; i >= 0; i--) if (p.lab[i].id === id) p.lab.splice(i, 1);
     if (p === this.human) this.say('Erforscht: ' + t.name, 'good');
     if (t.id === 'auf2' || t.id === 'abw2' || t.id === 'abw3a') for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
   };
@@ -729,7 +747,7 @@
     for (const v of p.units) if (v.uni) n++;
     if (n >= L.uniMax) return 'Höchstens ' + L.uniMax + ' Unis';
     if (p.gold < L.uniCost && !this.opts.infiniteGold) return 'Zu wenig Gold';
-    p.gold -= L.uniCost; u.uni = 1; u.res = null;
+    p.gold -= L.uniCost; u.uni = 1;
     return '';
   };
   // Order: a university (the free one, or the one asked for) works on id.
@@ -742,14 +760,25 @@
       this.techDone(p, id);
       return '';
     }
-    for (const v of p.units) if (v.res && v.res.id === id) return 'Wird schon erforscht';
-    let uni = tile >= 0 ? this.structNear(tile, 4) : null;
-    if (uni && (uni.owner !== p || !uni.uni)) uni = null;
-    if (!uni) for (const v of p.units) if (v.uni && !v.res) { uni = v; break; }
-    if (!uni) return 'Keine freie Uni';
-    const kept = p.techPts && p.techPts[id] || 0;   // what a fallen university had done is kept
-    uni.res = { id: id, pts: kept };
+    const lab = p.lab || (p.lab = []);
+    for (const r of lab) if (r.id === id) return 'Wird schon erforscht';
+    if (!p.units.some(function (v) { return v.uni; })) return 'Keine Uni';
+    if (lab.length >= G.LANG.labMax) return 'Schon ' + G.LANG.labMax + ' Forschungen gleichzeitig';
+    lab.push({ id: id, pts: p.techPts && p.techPts[id] || 0 });   // what was done before is kept
     return '';
+  };
+  // Order: stop a step; its points are kept for later.
+  Game.prototype.researchStop = function (p, id) {
+    const lab = p.lab || [];
+    for (let i = 0; i < lab.length; i++) if (lab[i].id === id) { lab.splice(i, 1); return ''; }
+    return 'Läuft nicht';
+  };
+  // Points per tick p's universities bring now (with research money while something runs).
+  Game.prototype.labRate = function (p) {
+    const L = G.LANG, f = p.fund | 0, run = !!(p.lab && p.lab.length);
+    let r = 0;
+    for (const u of p.units) if (u.uni && u.type === UT.CITY) r += this.uniRate(u) * (run && f && p.gold >= L.fundCost[f] * 10 ? L.fundMul[f] : 1);
+    return r;
   };
   // Points per tick of a university: uniRp x (1 + level / 10) of its city.
   Game.prototype.uniRate = function (u) { return G.LANG.uniRp * (1 + u.level / 10); };
@@ -760,17 +789,24 @@
       const p = ps[i];
       if (!p.alive) continue;
       if (p.type === PT.NATION) { this.langNationTech(p); continue; }
+      const lab = p.lab, run = !!(lab && lab.length);
+      let pts = 0;
       for (const u of p.units) {
         if (!u.uni || u.type !== UT.CITY) continue;
         const pay = Math.min(p.gold, L.uniUpkeep * 10);
         p.gold -= pay;
-        if (!u.res || pay < L.uniUpkeep * 10) continue;   // without gold a university stands still
-        // research money (Paket 9): paid only while the university works; without the gold the base rate
+        if (!run || pay < L.uniUpkeep * 10) continue;   // without gold a university stands still
+        // research money (Paket 9): paid only while something runs; without the gold the base rate
         const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
         if (paid) p.gold -= extra;
-        u.res.pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
-        (p.techPts || (p.techPts = {}))[u.res.id] = u.res.pts;
-        if (u.res.pts >= this.techCost(u.res.id)) this.techDone(p, u.res.id);
+        pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
+      }
+      if (!run || !pts) continue;
+      const each = pts / lab.length, tp = p.techPts || (p.techPts = {});
+      for (let k = lab.length - 1; k >= 0; k--) {
+        const r = lab[k];
+        r.pts += each; tp[r.id] = r.pts;
+        if (r.pts >= this.techCost(r.id)) this.techDone(p, r.id);
       }
     }
   };
@@ -835,7 +871,7 @@
   // What p researches right now (for the screen: neighbours, allies and spies see it).
   Game.prototype.researching = function (p) {
     const out = [];
-    for (const u of p.units) if (u.res) out.push(TECH[u.res.id].name);
+    if (p.lab) for (const r of p.lab) out.push(TECH[r.id].name);
     return out;
   };
   // Giving and selling technology to an ally: the giver offers (price 0 = a gift), the taker accepts.
@@ -902,10 +938,13 @@
     if (p.gold < res.cost) { res.why = 'Zu wenig Gold'; return; }
     res.ok = true;
   };
+  // Research for one kind each (29.11.2026): Schneller scharf, Schnellere Jäger, Schnellere Bomber.
+  Game.prototype.armMul = function (p, type) { return (type === UT.ATOM || type === UT.HYDRO || type === UT.MIRV) && this.has(p, 'atomA') ? 0.6 : 1; };
+  Game.prototype.planeMul = function (p, type) { return (type === UT.FIGHTER && this.has(p, 'jagdS')) || (type === UT.BOMBER && this.has(p, 'bombS')) ? 1.3 : 1; };
   Game.prototype.newPlane = function (p, type, field, tx, ty) {
     const u = this.newUnit(type, p, field.tile);
     u.sx = u.x; u.sy = u.y; u.dx = tx; u.dy = ty; u.dist = Math.max(1, Math.hypot(tx - u.sx, ty - u.sy));
-    u.prog = 0; u.speed = this.R.nukeSpeed * G.LANG.planeSpeed[type]; u.tid = this.owner[ty * this.W + tx]; u.sam = false; u.delay = 0;
+    u.prog = 0; u.speed = this.R.nukeSpeed * G.LANG.planeSpeed[type] * this.planeMul(p, type); u.tid = this.owner[ty * this.W + tx]; u.sam = false; u.delay = 0;
     u.home = field.id; u.leg = 0; u.hp = type === UT.STEALTH ? G.LANG.stealthHp : 0;
     return u;
   };
@@ -944,7 +983,7 @@
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare);
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1));
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
   };
@@ -1009,9 +1048,9 @@
   // airfield, with carrierSlots sorties. Sea mines lie unseen on the water.
   Game.prototype.shipFull = function (u) {
     const c = u.cls || 0, p = u.owner;
-    return G.SHIP_CLASS[c].hp * G.LANG.shipHp * (c === 1 && this.has(p, 'bs2') ? 1.3 : 1) * (c === 3 ? G.LANG.carrierHp : 1);
+    return G.SHIP_CLASS[c].hp * G.LANG.shipHp * ((c === 1 && this.has(p, 'bs2')) || (c === 0 && this.has(p, 'zPanz')) ? 1.3 : 1) * (c === 3 ? G.LANG.carrierHp * (this.has(p, 'tPanz') ? 1.4 : 1) : 1);
   };
-  Game.prototype.shipSpeed = function (u) { return G.SHIP_CLASS[u.cls || 0].speed * (!u.cls && this.has(u.owner, 'mar2') ? 1.25 : 1); };
+  Game.prototype.shipSpeed = function (u) { const c = u.cls || 0, p = u.owner; return G.SHIP_CLASS[c].speed * ((c === 0 && this.has(p, 'mar2')) || (c === 1 && this.has(p, 'bsS')) || (c === 2 && this.has(p, 'ubS')) ? 1.25 : 1); };
   Game.prototype.langShip = function (u) {
     u.hp = this.shipFull(u);
     if (u.cls === 3) { u.ready = []; for (let i = 0; i < G.LANG.carrierSlots; i++) u.ready.push(0); }
