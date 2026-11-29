@@ -365,6 +365,31 @@ Gemessen mit `node test/stress_view.js 0,100,1000` (headless Chrome ohne Grafikk
 - **Speicher:** pro Bild 3 Grössen, Canvas pro Spielerfarbe und Richtung, nur für Gesehenes. Die Seite wird 170 kB grösser (Bildercode und das Schiffs-Sheet als Data-URL).
 - `G.ShipGL` (`?schiffe=gl`) ist im Langen Spiel aus; klassisch unverändert.
 
+## Geändert am 29.11.2026: Pixel-Version mit Zoom-Stufen und Bau-Budget (doku/stil.md, «Zoom-Stufen»)
+Die Pixel-Version (`build/pixel.html`) zeichnet rausgezoomt die Zeichen des normalen Spiels, nah die Pixel-Modelle (`G.PIXLOD`). Rausgezoomt läuft also derselbe Code wie im normalen Langen Spiel, und es wird kein Pixelbild gebaut.
+
+Neu: Ein Bild das erste Mal zu bauen kostet höchstens `G.PIXLOD.buildMs` (6 ms) pro Bild der Karte; was darüber geht, kommt in den nächsten Bildern, bis dahin steht ein Punkt in Spielerfarbe. Das gilt nur für die Karte; Bauleiste, Menüs und Testseite bekommen ihr Bild immer sofort (`soon` in `PixDraw.building` und `PixDraw.ship`).
+
+**Gemessen** (headless Chrome ohne Grafikkarte, Prozessor 4-mal langsamer, Erde, eigenes Land mit allen Gebäudearten und Schiffsklassen; erstes Reinzoomen von zz 1.2 auf zz 6, Zeit pro Bild):
+| | erstes Bild mit Modellen | danach | Bilder gebaut |
+| --- | --- | --- | --- |
+| ohne Budget | 360 bis 470 ms (sichtbarer Hänger) | 2 bis 15 ms | alle im selben Bild |
+| mit Budget 6 ms | 20 bis 55 ms pro Bild, etwa 23 Bilder lang (0.4 s, während der Überblendung) | 2 bis 15 ms | verteilt |
+
+Einzelne grosse Bilder lassen sich nicht teilen: der Flugzeugträger kostet auf dem gedrosselten Prozessor etwa 40 ms, Stadt E etwa 24 ms. Das passiert einmal pro Bildart und Spiel.
+
+`test/handy.js` mit Zoom-Wechsel (`ZOOM=1,3,6,2.2,9`, jede Sekunde ein anderer Zoom über dem eigenen Land, Welt, 25 s, Prozessor 4-mal langsamer, neu: `MODE=lang` für das normale Lange Spiel):
+| | Bild im Mittel | 95 % unter | über 50 ms | längster |
+| --- | --- | --- | --- | --- |
+| Langes Spiel normal | 26.6 ms | 50 ms | 53 bis 55 | 83 bis 100 ms |
+| Pixel-Version | 25.7 bis 26.5 ms | 50 ms | 37 bis 40 | 83 ms |
+
+`test/stress_view.js` mit `OWN=1` (zusätzliche eigene Schiffe, ganze Karte / mittel / nah, ms): +1000 Schiffe Pixel 32.7 / 27.1 / 6.2, Langes Spiel normal 26.6 / 23.0 / 10.3; +5000 Schiffe Pixel 131.8 / 96.0 / 38.4, normal 112.6 / 85.9 / 50.9. Rausgezoomt gleich wie normal (gleicher Code, Streuung), nah schneller (vorbereitete Bilder statt gedrehter Zeichnungen).
+
+- **Echt:** Die Pixel-Version ist auf dem gedrosselten Prozessor so schnell wie das normale Lange Spiel. Der Hänger beim ersten Reinzoomen ist weg.
+- **Wahrscheinlich:** Auf einem echten Handy mit Grafikkarte ist die Karte schneller als hier; die Pixelbilder sind fertige Canvas und werden nur kopiert.
+- **Noch offen:** Wer will, kann die Bilder der eigenen Gebäudearten in ruhigen Momenten vorbauen (`requestIdleCallback`), dann gäbe es auch die 40-ms-Bilder nicht mehr. Auf einem echten Handy messen.
+
 ## Plan (27.11.2026), nach Nutzen. Wartet auf OK
 Ersetzt den Plan vom 24.11. Dessen Punkt 2 (Worker) ist gebaut, die übrigen Punkte gehen hier auf. Ziel: die Erde auf einem mittleren Handy, mit Platz für mehr Einheiten. Heute braucht der Worker 19 ms pro Tick, im Speicher liegen rund 640 MB Arrays.
 

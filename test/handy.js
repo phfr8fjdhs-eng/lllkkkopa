@@ -2,7 +2,9 @@
 // page CPU times slower (default 4; the worker is not slowed). Plays SECS seconds, attacking, and
 // counts the gaps between pictures, long tasks on the page and ticks.   First `python3 tools/build.py`.
 //   node test/handy.js [karte] [sekunden] [cpu]      DPR=1|2|3, Q='&gl=1', PROF=1 (where the page's time goes),
-//   HTML=build/rohstoffe.html for the version «Rohstoffe»
+//   HTML=build/rohstoffe.html for the version «Rohstoffe», HTML=build/pixel.html for the pixel version;
+//   ZOOM=1.5,3,6: every second the camera flies over your land to the next of these zooms (zz, the
+//   zoom in OpenFront's tiles), so the pixel version changes between signs and models (G.PIXLOD)
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
 const HTML = process.env.HTML ? path.resolve(process.env.HTML) : path.join(__dirname, '..', 'build', 'index.html');
@@ -18,6 +20,7 @@ const [MAP, SECS, CPU] = [process.argv[2] || 'welt', +(process.argv[3] || 20), +
   const t0 = Date.now();
   await page.goto('file://' + HTML + '?karte=' + MAP + (process.env.Q || ''));
   await page.waitForTimeout(800);
+  if (process.env.MODE) await page.evaluate((m) => { const b = document.querySelector('#fMode [data-id="' + m + '"]'); if (b) b.click(); }, process.env.MODE);   // MODE=lang: «Langes Spiel»
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   const tStart = Date.now();
   await page.click('#fStart');
@@ -39,6 +42,14 @@ const [MAP, SECS, CPU] = [process.argv[2] || 'welt', +(process.argv[3] || 20), +
       if (tgt >= 0) G.debug.host.exec(h.id, { k: 'strike', t: tgt, r: 0.3 }, () => {});
     }, 700);
   });
+  if (process.env.ZOOM) await page.evaluate((zs) => {
+    let i = 0;
+    window.__zoom = setInterval(() => {
+      const g = G.debug.game, h = g && g.human, v = G.debug.view; if (!h || !h.alive || !h.border) return;
+      let sx = 0, sy = 0, n = 0; for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 400) break; }
+      if (n) v.flyTo(sx / n, sy / n, zs[i++ % zs.length] / (g.S || 1));
+    }, 1000);
+  }, process.env.ZOOM.split(',').map(Number));
   if (process.env.PROF) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
   }
   await page.waitForTimeout(SECS * 1000);
@@ -51,12 +62,12 @@ const [MAP, SECS, CPU] = [process.argv[2] || 'welt', +(process.argv[3] || 20), +
   for (const [k, v] of top) console.log((v / tot * 100).toFixed(1).padStart(5) + ' %  ' + k);
   }
   const r = await page.evaluate(() => {
-    clearInterval(window.__play);
+    clearInterval(window.__play); clearInterval(window.__zoom);
     const S = window.__S, s = S.gap.slice(5).sort((a, b) => a - b), g = G.debug.game;
     const m = performance.memory || {};
     return { bilder: s.length, mittel: +(s.reduce((a, b) => a + b, 0) / s.length).toFixed(1), p95: +s[Math.floor(s.length * 0.95)].toFixed(1), max: +s[s.length - 1].toFixed(1),
       ueber50ms: s.filter((x) => x > 50).length, langeAufgaben: S.long.length, laengste: Math.round(Math.max(0, ...S.long)), ticks: g.ticks - S.t0,
-      worker: !G.debug.host.local, heapMB: Math.round((m.usedJSHeapSize || 0) / 1048576), gl: !!(G.debug.view && G.debug.view.glm), schaerfe: G.debug.view.dpr };
+      worker: !G.debug.host.local, heapMB: Math.round((m.usedJSHeapSize || 0) / 1048576), gl: !!(G.debug.view && G.debug.view.glm), schaerfe: G.debug.view.dpr, pixelBilder: G.PixDraw ? G.PixDraw.built : null };
   });
   r.ladenS = loadS; r.fehler = errors.slice(0, 3);
   console.log(MAP, 'CPU x' + CPU, 'DPR ' + (process.env.DPR || 2), JSON.stringify(r));

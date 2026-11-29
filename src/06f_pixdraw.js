@@ -16,8 +16,10 @@
   // zoom in OpenFront's tiles (src/06_view.js). Below `modelOut` the map shows the signs of the
   // plain game (buildings and ships), above `modelIn` the pixel models; between the two the view
   // keeps what it has (hysteresis), so a zoom held near the edge does not flicker. A change fades
-  // over `fadeMs`.
-  G.PIXLOD = { modelIn: 2.4, modelOut: 2.0, fadeMs: 250 };
+  // over `fadeMs`. Building a picture the first time costs (on a phone up to some 40 ms for a large
+  // one): at most `buildMs` of that per frame, the rest in the next frames (a dot in the owner's
+  // colour stands there until then), so the first zoom into a late game does not stall.
+  G.PIXLOD = { modelIn: 2.4, modelOut: 2.0, fadeMs: 250, buildMs: 6 };
   const OUT = X.C('#16273b'), OUTW = X.C('#2e2118');
 
   // ---------------------------------------------------------------- pictures, once
@@ -28,6 +30,22 @@
     return p;
   }
   D.pix = pix;
+  // the time spent this frame on new pictures and their canvases (G.PIXLOD.buildMs); D.frame()
+  // at the start of each frame. `perf` only in the page (the view), never in the simulation.
+  let spent = 0;
+  const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
+  D.frame = function () { spent = 0; };
+  function over() { return spent >= G.PIXLOD.buildMs; }
+  // like pix, but with `soon` (the map) null when this frame's time for new pictures is used up;
+  // the build bar, the menus and the test page always get their picture
+  function pixSoon(key, make, soon) {
+    const p = PIX.get(key);
+    if (p) return p;
+    if (soon && over()) return null;
+    const t0 = perf.now(), q = pix(key, make);
+    spent += perf.now() - t0;
+    return q;
+  }
   // the eight ships of the sheet arrive when the image has loaded (a moment after the page)
   if (typeof document !== 'undefined') X.loadShips(function (s) { s.war4 = F.war4(s.war0); D.ships = s; });
 
@@ -119,16 +137,24 @@
   // art pixel (its natural size), from the prepared sizes times a whole number. anchor: 'plate'
   // (the middle of a building's base plate), 'mid' (the middle of the picture) or its own anchor.
   // Returns the drawn width, or 0 when not even the quarter size fits (the caller draws a dot).
+  // Also 0 for a picture not built yet (null, see pixSoon) or one whose size or colour would be
+  // made new while this frame's time for that is used up.
   D.blitFit = function (ctx, p, owner, x, y, wMax, uMax, dpr, mirror, anchor) {
+    if (!p) return 0;
     let lv = -1, n = 0, best = 0;
+    const t0 = perf.now();
     for (let l = 0; l < 3; l++) {
       // a ship ('mid') may lie in any direction: its longer side counts, a building its width
+      if (l && !(p.lv && p.lv[l]) && over()) break;
       const q = level(p, l), side = anchor === 'mid' ? Math.max(q.w, q.h) : q.w;
       const k = Math.min(8, Math.floor(wMax * dpr / side), Math.floor(uMax * dpr * (1 << l) + 1e-6));
       if (k >= 1 && side * k > best) { best = side * k; lv = l; n = k; }
     }
-    if (lv < 0) return 0;
-    const q = level(p, lv), cv = canvasOf(q, owner, mirror);
+    if (lv < 0) { spent += perf.now() - t0; return 0; }
+    const q = level(p, lv), key = (owner ? owner.id + 1 : 0) * 2 + (mirror ? 1 : 0);
+    if (!(q.cvs && q.cvs.has(key)) && over()) { spent += perf.now() - t0; return 0; }
+    const cv = canvasOf(q, owner, mirror);
+    spent += perf.now() - t0;
     let ax, ay;
     if (anchor === 'plate') { ax = q.w / 2; ay = q.ay - q.w * G.PIX_VIEW.gy / 4; }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
@@ -157,20 +183,20 @@
   };
   // The picture of a building: kind, stage of its level, the turning dish's frame, lit windows.
   const SK = ['', '', '', '', ''];
-  D.building = function (kind, lvl, built, frame) {
+  D.building = function (kind, lvl, built, frame, soon) {
     const st = A.stage(lvl);
-    if (!built) return pix(kind + '/bau', () => A.building(kind, 0, { build: true }));
+    if (!built) return pixSoon(kind + '/bau', () => A.building(kind, 0, { build: true }), soon);
     const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;
     const key = kind + st + (turn ? '/' + turn : '') + (kind === 'city' && st === 4 && (frame & 4) ? '*' : '');
-    return pix(key, () => (kind === 'city' && st === 4 && (frame & 4)) ? A.city(4, 1) : A[kind](st, turn));
+    return pixSoon(key, () => (kind === 'city' && st === 4 && (frame & 4)) ? A.city(4, 1) : A[kind](st, turn), soon);
   };
   void SK;
   // A ship's picture: the sheet's (merchant, warship) or ours (troop boat), null until the sheet is there.
   // A ship's picture, seen from above, for one of 8 directions (src/06i_pixships.js, 29.11.2026;
   // before the cut out ships of the reference, at one slant, mirrored by the heading)
-  D.ship = function (type, cls, dir) {
+  D.ship = function (type, cls, dir, soon) {
     const kind = type === UT.TRANSPORT ? 'boat' : (type === UT.TRADE ? 'trade' : 'war') + (cls || 0), d = dir || 0;
-    return pix('ship' + kind + d, () => G.PixShips.ship(kind, d));
+    return pixSoon('ship' + kind + d, () => G.PixShips.ship(kind, d), soon);
   };
   D.mine = function () { return pix('mine', F.mine); };
   D.target = function () { return pix('target', F.target); };

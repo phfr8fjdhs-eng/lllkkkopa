@@ -10817,6 +10817,7 @@ void main() {
     NOW = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     PIXEL = !!g.lang && !!PD && this.lodStep(z * (g.S || 1), now) > 0;
+    if (PIXEL) PD.frame();
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
@@ -11499,12 +11500,13 @@ void main() {
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, u.level, u.built, frame), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const pic = PD.building(kind, u.level, u.built, frame, true), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
-        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame), own, x, y, wMax, u0, dpr, false, 'plate');
+        const own0 = w > 0;   // its own picture, not picture A instead
+        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
-          if (!far && u.built && pic.smoke && PD.lastLv === 0 && PD.lastN >= 1) smoke(ctx, pic, u.id);   // only at full size: smaller, a puff would be a block
+          if (own0 && !far && u.built && pic.smoke && PD.lastLv === 0 && PD.lastN >= 1) smoke(ctx, pic, u.id);   // only at full size: smaller, a puff would be a block
         } else {
           const o = u.owner;
           ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
@@ -12160,7 +12162,7 @@ void main() {
     for (let i = 0; i < L.length; i++) {
       const u = L[i], ty = u.type, cls = ty === UT.TRADE ? u.kind : u.cls;
       // seen from above, a ship points where it sails: one of 8 drawn directions (src/06i_pixships.js)
-      const pic = PD.ship(ty, cls, PD.dir8(u.va || 0)), mirror = false;
+      const pic = PD.ship(ty, cls, PD.dir8(u.va || 0), true), mirror = false;
       const x = (u.vx + 0.5) * z + ox, y = (u.vy + 0.5) * z + oy;
       // as long as the ship of the plain style (its hull on the map), the middle on its position:
       // so it covers no land and no other ship more than before (28.11.2026)
