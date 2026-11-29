@@ -58,6 +58,18 @@
 
   G.NEUES = [
     {
+      n: 159, date: '29.11.2026', title: 'Langes Spiel: Abfangraketen starten richtig', lang: true,
+      text: 'Feuert deine Flugabwehr, siehst du einen richtigen Raketenstart: Blitz und Staubwolke am Werfer, eine Flamme hinter der Rakete und eine Rauchspur, die noch eine Weile am Himmel steht. Gegen Atombomben steigt mehr Rauch auf, und der Treffer ist viel grösser.',
+      map: { w: 320, h: 200, seed: 959, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
+      me: { x: 80, y: 100, r: 64, troops: 60000, gold: 0, build: [[UT.SAM, 100, 80, 5], [4.5, 100, 125, 4], [UT.CITY, 60, 90, 3]] },
+      foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 230, 100, 5], [UT.SILO, 215, 75, 5]] }],
+      allow: ALL, quest: none, cam: [112, 100, 6],
+      // the missile defence may take on atom bombs (research abm3), nuclear weapons allowed at once
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'abm3'); }]],
+      loop: [6, 6, function (Q, k) { if (k % 2) Q.fire(Q.foe[0], UT.ATOM, 72 + (k % 4) * 3, 122); else Q.fire(Q.foe[0], UT.CRUISE, 96 + (k % 3) * 3, 86); }],
+      tips: [{ text: 'Deine Raketenabwehr: Sie holt die Atombomben herunter.', pins: function (Q) { return Q.me.units.filter(function (u) { return u.type === UT.SAM && u.cls === 1; }).map(function (u) { return u.tile; }); } }]
+    },
+    {
       n: 158, date: '29.11.2026', title: 'Langes Spiel: Flugzeuge weiter, Hyperschall abfangbar, Forschung schneller', lang: true,
       text: 'Flugplatz, Bomber und Flugzeugträger reichen doppelt so weit (der Träger so weit wie ein Flugplatz). Hyperschall macht Raketen nur noch etwas schneller: Die Flugabwehr holt sie weiterhin herunter, du musst gezielt schiessen. Forschung kostet rund 40 % weniger Punkte, Unis forschen schneller. Ein Radar sieht mit jeder Stufe gleich viel weiter, der Ausbau kostet immer 500K.',
       map: { w: 320, h: 160, seed: 958, shapes: [rect(10, 20, 310, 140)] },

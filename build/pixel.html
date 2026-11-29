@@ -4596,6 +4596,18 @@ globalThis.G = { VARIANT: 'pixel' };
 
   G.NEUES = [
     {
+      n: 159, date: '29.11.2026', title: 'Langes Spiel: Abfangraketen starten richtig', lang: true,
+      text: 'Feuert deine Flugabwehr, siehst du einen richtigen Raketenstart: Blitz und Staubwolke am Werfer, eine Flamme hinter der Rakete und eine Rauchspur, die noch eine Weile am Himmel steht. Gegen Atombomben steigt mehr Rauch auf, und der Treffer ist viel grösser.',
+      map: { w: 320, h: 200, seed: 959, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
+      me: { x: 80, y: 100, r: 64, troops: 60000, gold: 0, build: [[UT.SAM, 100, 80, 5], [4.5, 100, 125, 4], [UT.CITY, 60, 90, 3]] },
+      foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 230, 100, 5], [UT.SILO, 215, 75, 5]] }],
+      allow: ALL, quest: none, cam: [112, 100, 6],
+      // the missile defence may take on atom bombs (research abm3), nuclear weapons allowed at once
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'abm3'); }]],
+      loop: [6, 6, function (Q, k) { if (k % 2) Q.fire(Q.foe[0], UT.ATOM, 72 + (k % 4) * 3, 122); else Q.fire(Q.foe[0], UT.CRUISE, 96 + (k % 3) * 3, 86); }],
+      tips: [{ text: 'Deine Raketenabwehr: Sie holt die Atombomben herunter.', pins: function (Q) { return Q.me.units.filter(function (u) { return u.type === UT.SAM && u.cls === 1; }).map(function (u) { return u.tile; }); } }]
+    },
+    {
       n: 158, date: '29.11.2026', title: 'Langes Spiel: Flugzeuge weiter, Hyperschall abfangbar, Forschung schneller', lang: true,
       text: 'Flugplatz, Bomber und Flugzeugträger reichen doppelt so weit (der Träger so weit wie ein Flugplatz). Hyperschall macht Raketen nur noch etwas schneller: Die Flugabwehr holt sie weiterhin herunter, du musst gezielt schiessen. Forschung kostet rund 40 % weniger Punkte, Unis forschen schneller. Ein Radar sieht mit jeder Stufe gleich viel weiter, der Ausbau kostet immer 500K.',
       map: { w: 320, h: 160, seed: 958, shapes: [rect(10, 20, 310, 140)] },
@@ -6606,7 +6618,7 @@ globalThis.G = { VARIANT: 'pixel' };
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
         this.addUnit(m);
-        if (this.lang) this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y });   // «Langes Spiel»: who fires is seen
+        if (this.lang) this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, sam: 1, t: n.type });   // «Langes Spiel»: who fires is seen (sam 1: the launch, drawn as a rocket start)
         break;
       }
     }
@@ -6627,9 +6639,9 @@ globalThis.G = { VARIANT: 'pixel' };
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
     this.removeUnit(n);
     // `air`: how high the picture shows the bomb at this point of its arc, so the flash is drawn there
-    this.fx.push({ k: 'pop', x: n.x, y: n.y, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
+    this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
     const h = this.human;
-    if (this.lang) { this.fx.push({ k: 'tracer', x: u.src ? u.src.x : u.x, y: u.src ? u.src.y : u.y, tx: n.x, ty: n.y }); this.shotDown(n, u.src || u, u.owner); return; }   // who shot (src/04c_lang.js)
+    if (this.lang) { this.fx.push({ k: 'tracer', x: u.src ? u.src.x : u.x, y: u.src ? u.src.y : u.y, tx: n.x, ty: n.y, sam: 2 }); this.shotDown(n, u.src || u, u.owner); return; }   // who shot (src/04c_lang.js)
     if (u.owner === h) this.say(G.UNAME[n.type] + ' von ' + n.owner.name + ' abgefangen', 'good');
     else if (n.owner === h) this.say('Deine ' + G.UNAME[n.type] + ' wurde abgefangen', 'warn');
   };
@@ -12661,7 +12673,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     return this.base;
   };
   View.prototype.setMap = function (map) {
-    this.map = map; this.game = null; this.fxList.length = 0; this.mark = -1; this.aim = null;
+    this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
     this.mc = this.mctx = this.img = this.px = null;
@@ -13125,6 +13137,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     this.drawReach(ctx, g, z, ox, oy);
     this.drawStructures(ctx, g, z, ox, oy);
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
     this.drawNames(ctx, g, z, ox, oy);
@@ -14484,6 +14497,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     const np = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist));
     const h = liftAt(n, np) * z;
     const my = y - h * f * (2 - f);                     // steep at first, then levelling off onto the bomb
+    if (g.lang && !PIXEL) { samTrack(u, n, src, gx, gy - h * f * (2 - f) / z); return; }   // «Langes Spiel»: drawn in drawSamTrails
     // smoke from the launcher, bending up the same way
     ctx.lineCap = 'round';
     let px = lx, py = ly;
@@ -14505,6 +14519,147 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     ctx.fillStyle = 'rgba(160,240,255,.45)'; ctx.fill();
     ctx.beginPath(); ctx.arc(x, my, 1.4, 0, 6.2832);
     ctx.fillStyle = '#fff'; ctx.fill();
+  };
+
+  // «Langes Spiel» (not the pixel style, 29.11.2026): an interceptor is a real rocket start. A
+  // flame behind it, and smoke that stays in the sky where it flew, widens, drifts off and fades,
+  // also after the rocket is gone. Interceptors against ballistic bombs (atom, hydrogen, warhead)
+  // leave more and longer smoke. View only: the trail lives here, keyed by the mirror's unit, and
+  // never touches the game. Cost: one trail per interceptor in flight (at most one per bomb, so a
+  // few dozen in a big fight), up to TRAIL_MAX points each, pooled; strings are made once.
+  const SAM_TRAIL = new Map(), TRAIL_FREE = [], TRAIL_MAX = 40;
+  const SMOKE = [], SMOKE_N = 24;
+  for (let i = 0; i <= SMOKE_N; i++) SMOKE.push('rgba(214,219,226,' + (0.62 * i / SMOKE_N).toFixed(3) + ')');
+  function ballistic(t) { return t === UT.ATOM || t === UT.HYDRO || t === UT.WARHEAD || t === UT.MIRV; }
+  View.ballistic = ballistic;
+  function trailAdd(t, x, y, now) {
+    if (t.n >= TRAIL_MAX) {                            // full: close the gap of points already faded, else drop the oldest
+      const s = t.s || 1;
+      t.p.copyWithin(0, s * 3, t.n * 3); t.n -= s; t.s = 0;
+    }
+    const i = t.n * 3;
+    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.n++;
+  }
+  // `wx`, `wy`: where the rocket is, in tiles, already lifted into its arc
+  function samTrack(u, n, src, wx, wy) {
+    const now = NOW;
+    let t = SAM_TRAIL.get(u);
+    if (!t) {
+      t = TRAIL_FREE.pop() || { p: new Float64Array(TRAIL_MAX * 3), n: 0, s: 0, big: false, seen: 0, hx: 0, hy: 0, ha: 0, o: null, ph: 0 };
+      t.n = 0; t.s = 0; t.big = ballistic(n.type); t.o = u.owner; t.ph = (u.id || 0) * 1.7;
+      t.ha = Math.atan2(wy - src.y, wx - src.x);
+      SAM_TRAIL.set(u, t);
+      trailAdd(t, src.x, src.y, now);                  // the smoke starts at the launcher
+    }
+    const j = (t.n - 1) * 3;
+    if (t.n > t.s) {
+      const dx = wx - t.p[j], dy = wy - t.p[j + 1];
+      if (dx * dx + dy * dy > 0.0025) t.ha = Math.atan2(dy, dx);
+      if (dx * dx + dy * dy > 0.09 || now - t.p[j + 2] > 60) trailAdd(t, wx, wy, now);
+    } else trailAdd(t, wx, wy, now);
+    t.hx = wx; t.hy = wy; t.seen = now;
+  }
+  View.prototype.drawSamTrails = function (ctx, z, ox, oy, now) {
+    if (!SAM_TRAIL.size) return;
+    ctx.lineCap = 'round';
+    for (const [u, t] of SAM_TRAIL) {
+      const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
+      while (t.s < t.n && now - p[t.s * 3 + 2] > life) t.s++;
+      if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
+      const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
+      let px = 0, py = 0;
+      for (let i = t.s; i < t.n; i++) {
+        const age = now - p[i * 3 + 2], q = age / life;
+        // the smoke drifts off a little with the wind and rises
+        const sx = (p[i * 3] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 3 + 1] - age * 0.00022 + 0.5) * z + oy;
+        if (i > t.s) {
+          const a = (1 - q) * (1 - q);
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(sx, sy);
+          ctx.strokeStyle = SMOKE[Math.round(a * SMOKE_N)]; ctx.lineWidth = w0 * (1 + 2.8 * q); ctx.stroke();
+        }
+        px = sx; py = sy;
+      }
+      if (!alive) continue;
+      const hx = (t.hx + 0.5) * z + ox, hy = (t.hy + 0.5) * z + oy;
+      if (t.n > t.s) {                                 // the newest bit, from the last point up to the rocket
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(hx, hy);
+        ctx.strokeStyle = SMOKE[SMOKE_N]; ctx.lineWidth = w0; ctx.stroke();
+      }
+      this.drawSamRocket(ctx, t, hx, hy, z, now);
+    }
+    ctx.lineCap = 'butt';
+  };
+  // The rocket itself: a slim light body, the owner's colour on the nose, a flickering flame and
+  // its glow behind.
+  View.prototype.drawSamRocket = function (ctx, t, hx, hy, z, now) {
+    const ca = Math.cos(t.ha), sa = Math.sin(t.ha), L = within(z * 0.9, 4, 9) * (t.big ? 1.3 : 1);
+    const fl = 0.8 + 0.2 * Math.sin(now * 0.07 + t.ph) + 0.12 * Math.sin(now * 0.19 + t.ph * 2);
+    const bx = hx - ca * L * 0.5, by = hy - sa * L * 0.5, F = L * (1.1 + 0.6 * fl), wb = L * 0.3;
+    ctx.beginPath(); ctx.arc(bx, by, L * 0.95 * fl, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,170,80,.22)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx - sa * wb, by + ca * wb); ctx.lineTo(bx - ca * F, by - sa * F); ctx.lineTo(bx + sa * wb, by - ca * wb); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,128,36,.9)'; ctx.fill();
+    const f2 = F * 0.55, w2 = wb * 0.5;
+    ctx.beginPath(); ctx.moveTo(bx - sa * w2, by + ca * w2); ctx.lineTo(bx - ca * f2, by - sa * f2); ctx.lineTo(bx + sa * w2, by - ca * w2); ctx.closePath();
+    ctx.fillStyle = '#fff2c2'; ctx.fill();
+    const nx = hx + ca * L * 0.5, ny = hy + sa * L * 0.5;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(nx, ny);
+    ctx.lineWidth = Math.max(1.6, L * 0.32); ctx.strokeStyle = '#e9eef3'; ctx.stroke();
+    const o = t.o;
+    if (o) {
+      ctx.beginPath(); ctx.arc(nx, ny, Math.max(1, L * 0.17), 0, 6.2832);
+      ctx.fillStyle = o.css || ('rgb(' + o.r + ',' + o.g + ',' + o.b + ')'); ctx.fill();
+    }
+  };
+  // The start at the launcher: a flash, then a cloud of dust and smoke that spreads over the ground
+  // and fades. Bigger when the interceptor goes up against a ballistic bomb.
+  View.prototype.drawSamLaunch = function (ctx, f, x, y, z, k, e) {
+    const r = within(z * 2.2, 6, 18) * (ballistic(f.t) ? 1.5 : 1), seed = (f.x * 13 + f.y * 7) % 6.2832;
+    for (let i = 0; i < 7; i++) {
+      const a = seed + i * 0.8976, d = r * (0.25 + 1.05 * e), pr = r * (0.32 + 0.45 * e) * (0.8 + 0.1 * (i % 3));
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6 - r * 0.25 * e, pr, 0, 6.2832);
+      ctx.fillStyle = 'rgba(222,218,210,' + (0.58 * (1 - k)).toFixed(3) + ')'; ctx.fill();
+    }
+    if (k < 0.2) {
+      const q = 1 - k / 0.2;
+      ctx.beginPath(); ctx.arc(x, y, r * (0.5 + 0.4 * (1 - q)), 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,214,140,' + (0.85 * q).toFixed(3) + ')'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r * 0.25, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,252,236,' + q.toFixed(3) + ')'; ctx.fill();
+    }
+  };
+  // A bomb shot down: flash, ring, splinters flying off, a puff of smoke. Kept small; an atom or
+  // hydrogen bomb or a warhead is much bigger, with a second ring and a dark cloud that lingers.
+  View.prototype.drawSamPop = function (ctx, f, x, y, z, k, e) {
+    const big = ballistic(f.t), ay = y - f.air * z, r = within(z * 3.4, 8, 20) * (big ? 1.8 : 1), a1 = 1 - k;
+    if (big) {
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.571 + 0.4, d = r * 0.45 * e;
+        ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, ay + Math.sin(a) * d - r * 0.3 * e, r * (0.35 + 0.4 * e), 0, 6.2832);
+        ctx.fillStyle = 'rgba(92,90,96,' + (0.4 * a1).toFixed(3) + ')'; ctx.fill();
+      }
+    }
+    ctx.beginPath(); ctx.arc(x, ay, r * (0.3 + 0.7 * e), 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,180,80,' + (0.8 * a1 * a1).toFixed(3) + ')'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, ay, r * 0.35 * a1, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,252,230,' + a1.toFixed(3) + ')'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, ay, r * (0.5 + 1.3 * e), 0, 6.2832);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * a1).toFixed(3) + ')'; ctx.lineWidth = big ? 2.6 : 1.8; ctx.stroke();
+    if (big && k > 0.12) {
+      const k2 = (k - 0.12) / 0.88, e2 = k2 * (2 - k2);
+      ctx.beginPath(); ctx.arc(x, ay, r * (0.4 + 1.9 * e2), 0, 6.2832);
+      ctx.strokeStyle = 'rgba(255,236,200,' + (0.5 * (1 - k2)).toFixed(3) + ')'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    // splinters
+    const ns = big ? 10 : 6, sl = r * 0.3 * a1;
+    ctx.beginPath();
+    for (let i = 0; i < ns; i++) {
+      const a = i * 6.2832 / ns + 0.35, d = r * (0.35 + 1.5 * e), ca = Math.cos(a), sa = Math.sin(a);
+      ctx.moveTo(x + ca * d, ay + sa * d); ctx.lineTo(x + ca * (d + sl), ay + sa * (d + sl) + 3 * k);
+    }
+    ctx.strokeStyle = 'rgba(255,226,170,' + (0.9 * a1).toFixed(3) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, ay - 4 * e, r * (0.4 + 0.5 * e), 0, 6.2832);
+    ctx.fillStyle = 'rgba(150,155,165,' + (0.35 * a1).toFixed(3) + ')'; ctx.fill();
   };
 
   // An engine pulling two wagons along the track.
@@ -14876,12 +15031,15 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
         G.onFx(f, x > -40 && y > -40 && x < cw + 40 && y < ch + 40);
       }
     }
-    const list = this.fxList;
+    const list = this.fxList, SAMFX = !!g.lang && !PIXEL;   // «Langes Spiel» without pixel style: rocket starts (drawSamLaunch)
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : 800) : f.air ? 750 : 420, k = (now - f.t0) / dur;
-      if (k >= 1 || (f.k === 'coin' && !f.mine)) { list.splice(i, 1); continue; }
+      const dur = f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      // the streak from the launcher to the bomb it hit: the smoke shows that now
+      if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
+      if (SAMFX && f.sam === 1) { this.drawSamLaunch(ctx, f, x, y, z, k, e); continue; }
+      if (SAMFX && f.k === 'pop' && f.air) { this.drawSamPop(ctx, f, x, y, z, k, e); continue; }
       if (f.k === 'boom' && NEWLOOK && g.lang && (f.bombs || f.t === UT.CRUISE || G.LANG_WEAPON(f.t))) { this.drawWeaponBoom(ctx, f, x, y, z, k, e); continue; }
       if (f.k === 'boom') {
         const r = Math.max(6, f.r * z) * (0.3 + 0.7 * e);

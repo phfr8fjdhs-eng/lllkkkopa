@@ -9,6 +9,10 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  159: (g, s) => {   // interceptors go up against a cruise missile and against an atom bomb
+    for (const u of g.units) if (u.active && u.type === UT.SAMM && u.target) { if (u.target.type === UT.ATOM) s.a = true; if (u.target.type === UT.CRUISE) s.c = true; }
+    return s.a && s.c;
+  },
   158: (g) => g.units.some((u) => u.active && u.type === UT.BOMBER && u.owner === g.human),   // the bomber reaches 210 tiles away
   157: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; if (g.falls && g.falls.length) s.ring = true; return s.ring && f.tiles < s.t0 * 0.75; },   // the city falls and its land with it
   156: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.6; },   // twice the troops get through a dug-in nation
