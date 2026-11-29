@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 29.11.2026: Zufallskarte entfernt
+- **Wunsch:** Die Zufallskarte auch noch raus.
+- **Geändert:** Auf dem Startbildschirm gibt es nur noch die Erdkarten (Karte, Laden und Vorschaubild der Zufallskarte aus `src/07_ui.js`). Wer die Zufallskarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Der Kartengenerator `G.randomClassMap` (`src/01_map.js`) bleibt, weil die Tests ihn brauchen. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.
+
 ## 29.11.2026: Spezialkarten entfernt
 - **Wunsch:** Alle Spezialkarten raus.
 - **Geändert:** Inselreich, Pangäa, Ringwelt, Zwei Welten und Seenplatte sind weg (`G.SPECIAL_MAPS` und `G.specialMap` aus `src/01_map.js`, Auswahl und Vorschaubilder aus `src/07_ui.js`). Auf dem Startbildschirm bleiben die Erdkarten und die Zufallskarte. Wer eine Spezialkarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.
