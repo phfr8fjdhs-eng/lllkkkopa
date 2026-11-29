@@ -115,8 +115,10 @@
   D.blitFit = function (ctx, p, owner, x, y, wMax, uMax, dpr, mirror, anchor) {
     let lv = -1, n = 0, best = 0;
     for (let l = 0; l < 3; l++) {
-      const q = level(p, l), k = Math.min(8, Math.floor(wMax * dpr / q.w), Math.floor(uMax * dpr * (1 << l) + 1e-6));
-      if (k >= 1 && q.w * k > best) { best = q.w * k; lv = l; n = k; }
+      // a ship ('mid') may lie in any direction: its longer side counts, a building its width
+      const q = level(p, l), side = anchor === 'mid' ? Math.max(q.w, q.h) : q.w;
+      const k = Math.min(8, Math.floor(wMax * dpr / side), Math.floor(uMax * dpr * (1 << l) + 1e-6));
+      if (k >= 1 && side * k > best) { best = side * k; lv = l; n = k; }
     }
     if (lv < 0) return 0;
     const q = level(p, lv), cv = canvasOf(q, owner, mirror);
@@ -157,18 +159,11 @@
   };
   void SK;
   // A ship's picture: the sheet's (merchant, warship) or ours (troop boat), null until the sheet is there.
-  D.ship = function (type, cls) {
-    if (type === UT.TRANSPORT) return pix('boat', A.boat);
-    const s = D.ships;
-    if (!s) return null;
-    if (type === UT.TRADE) return s['trade' + (cls || 0)];
-    return s['war' + (cls || 0)] || s.war0;
-  };
-  // which way the bow of a ship's picture points: 'r' or 'l'
-  D.bow = function (type, cls) {
-    if (type === UT.TRANSPORT) return 'r';
-    const S = X.SHIPS[(type === UT.TRADE ? 'trade' : 'war') + (cls || 0)];
-    return S ? S.bow : 'l';
+  // A ship's picture, seen from above, for one of 8 directions (src/06i_pixships.js, 29.11.2026;
+  // before the cut out ships of the reference, at one slant, mirrored by the heading)
+  D.ship = function (type, cls, dir) {
+    const kind = type === UT.TRANSPORT ? 'boat' : (type === UT.TRADE ? 'trade' : 'war') + (cls || 0), d = dir || 0;
+    return pix('ship' + kind + d, () => G.PixShips.ship(kind, d));
   };
   D.mine = function () { return pix('mine', F.mine); };
   D.target = function () { return pix('target', F.target); };

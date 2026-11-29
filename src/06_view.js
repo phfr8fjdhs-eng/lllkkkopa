@@ -2146,8 +2146,8 @@
   // flicker). It rocks a pixel up and down every 0.8 s. Far out (zoom 1.2 and less) the quarter
   // size; shorter than 8 pixels there: a 3 × 2 dot in the owner's colour.
   // HULL: the ships drawn this frame; HB: where each hull ended up (for the target mark, kept per
-  // ship so no object is made per frame); SIDE: which way each ship faces.
-  const HULL = new Set(), HB = new WeakMap(), SIDE = new WeakMap(), SHIPS_ON = [];
+  // ship so no object is made per frame).
+  const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [];
   View.prototype.drawHullsPix = function (ctx, g, z, ox, oy, zz) {
     const cw = this.cw, ch = this.ch, us = g.units, u0 = pixU(zz), far = zz <= 1.2, dpr = this.dpr, m = 120 * u0;
     HULL.clear();
@@ -2165,14 +2165,9 @@
     const bob = Math.floor(NOW / 800);
     for (let i = 0; i < L.length; i++) {
       const u = L[i], ty = u.type, cls = ty === UT.TRADE ? u.kind : u.cls;
-      const pic = PD.ship(ty, cls);
+      // seen from above, a ship points where it sails: one of 8 drawn directions (src/06i_pixships.js)
+      const pic = PD.ship(ty, cls, PD.dir8(u.va || 0)), mirror = false;
       const x = (u.vx + 0.5) * z + ox, y = (u.vy + 0.5) * z + oy;
-      if (!pic) { if (ty === UT.WARSHIP) warship(ctx, x, y, u.va, warSize(zz, u.cls), u.owner, null, u.cls); else merchant(ctx, x, y, u.va, tradeSize(zz), u.owner, false, u.kind); continue; }
-      const c = Math.cos(u.va || 0);
-      let left = SIDE.get(u);
-      if (c < -0.2) left = true; else if (c > 0.2) left = false; else if (left === undefined) left = false;
-      SIDE.set(u, left);
-      const mirror = left === (PD.bow(ty, cls) === 'r');
       // as long as the ship of the plain style (its hull on the map), the middle on its position:
       // so it covers no land and no other ship more than before (28.11.2026)
       const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';

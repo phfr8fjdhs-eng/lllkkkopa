@@ -79,7 +79,7 @@
   //   the front end shows), 'u' (running up, the back end shows).
   // Anchor (ax, ay): the middle of the car's footprint on the track centre line.
   // The loco carries the owner's colour; wagons keep their load's colours.
-  const CAR = { loco: { L: 24, H: 5 }, 0: { L: 21, H: 5 }, 1: { L: 19, H: 4 }, 2: { L: 19, H: 3 } };
+  const CAR = { loco: { L: 24, H: 3 }, 0: { L: 21, H: 3 }, 1: { L: 19, H: 2 }, 2: { L: 19, H: 2 } };   // walls about half as high since the view is steeper (29.11.2026)
   const CB = 7;                                              // width across the track
   const ROOF = [C('#cbd0d3'), C('#a4acb1'), C('#7f8a95')];
   const TK = [C('#a4acb1'), C('#898d95'), C('#747c89'), C('#5b626e')];
@@ -316,7 +316,7 @@
       ], fin: [[-10, 0], [-13, 0], 4, PC2], badge: [-1, -10]
     }
   };
-  const SQ = 0.8;                                             // the slant: depth shows at 0.8
+  const SQ = 0.95;                                            // the slant: almost from above (29.11.2026, before 0.8)
   function inPoly(x, y, P) {
     let c = false;
     for (let i = 0, j = P.length - 1; i < P.length; j = i++) {

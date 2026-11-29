@@ -4,7 +4,7 @@
 // (building picture A about 32 × 28, picture E at most 96 × 80, outline included: + 2).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 globalThis.G = {};
-for (const f of ['assets/palette.js', '06c_pixel.js', '06d_pixart.js', '06e_pixfx.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), { filename: f });
+for (const f of ['assets/palette.js', '06c_pixel.js', '06d_pixart.js', '06e_pixfx.js', '06i_pixships.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), { filename: f });
 const X = G.Pixel, A = G.PixArt;
 const ok = new Set(X.PAL.values()); ok.add(X.PC1); ok.add(X.PC2); ok.add(X.PC3); ok.add(X.PC4);
 const okRgb = new Set([...X.PAL.values()].map((v) => v & 0xffffff));
@@ -52,6 +52,7 @@ for (const k of ['h', 'v', 'x', 'c0', 'c1', 'c2', 'c3']) check('rail ' + k, F.ra
 for (const k of ['bomber', 'stealth', 'fighter', 'recon']) for (let d = 0; d < 8; d++) { const q = F.plane(k, d); check(k + ' ' + d, q.pix, 46, 46); check(k + ' Schatten ' + d, q.shadow); }
 check('shell', F.shell()); F.explosion(16).forEach((p, i) => check('boom16 ' + i, p, 22, 22)); F.explosion(40).forEach((p, i) => check('boom40 ' + i, p, 50, 50));
 F.splash().forEach((p, i) => check('splash ' + i, p)); F.sink(A.boat()).forEach((p, i) => check('sink ' + i, p)); check('gold', F.gold('+25k')); check('ziel', F.target(), 15, 15);
+for (const k of Object.keys(G.PixShips.DESIGNS)) for (let d = 0; d < 8; d++) check(k + ' von oben ' + d, G.PixShips.ship(k, d), 120, 120);
 check('boat', A.boat(), 54, 54);                       // hull plus foam and wake (redrawn in step 3)
 for (const [lv, st] of [[1, 0], [2, 1], [4, 1], [5, 2], [9, 2], [10, 3], [29, 3], [30, 4], [100, 4]]) if (A.stage(lv) !== st) { fail++; console.log('FEHLER Stufe ' + lv + ' → Bild ' + A.stage(lv)); }
 console.log(fail ? fail + ' Fehler' : 'alles in Ordnung');
