@@ -1304,7 +1304,21 @@
   Game.prototype.samRange = function (u) {
     return Math.round((150 - (this.lang ? 360 : 480) / (u.level + 5)) * this.S * this.reach * (this.lang && this.has(u.owner, 'abw3b') ? 1.3 : 1) * (this.lang && u.cls === 1 && this.has(u.owner, 'abmR') ? 1.25 : 1));
   };
-  Game.prototype.sammSpeed = function (p) { return Math.max(5, 14 * this.S) * (this.lang ? G.LANG.air * (p && this.has(p, 'samS') ? 1.3 : 1) : 1); };
+  // «Langes Spiel» (29.11.2026): with a target, the interceptor flies at a set share of that weapon's
+  // own speed (its owner's research left out, so Tempo and Hyperschall still count): 1.25 x against
+  // ballistic bombs and the short-range missile, as fast as an interceptor really is against them,
+  // 2 x against cruise missiles and planes. It then starts earlier and is seen climbing for a while.
+  G.SAMM_VS = { fast: 1.25, slow: 2 };
+  Game.prototype.weaponBase = function (type) {
+    return this.R.nukeSpeed * (type === UT.SRBM ? G.LANG.srbmSpeed : G.isPlane && G.isPlane(type) ? G.LANG.planeSpeed[type] : G.lowFly(type) ? 1.6 : 1);
+  };
+  Game.prototype.sammSpeed = function (p, n) {
+    if (!this.lang) return Math.max(5, 14 * this.S);
+    const k = p && this.has(p, 'samS') ? 1.3 : 1;
+    if (!n) return Math.max(5, 14 * this.S) * G.LANG.air * k;
+    const slow = G.lowFly(n.type) || (G.isPlane && G.isPlane(n.type));
+    return this.weaponBase(n.type) * (slow ? G.SAMM_VS.slow : G.SAMM_VS.fast) * k;
+  };
   // What an air defence may shoot at. The MIRV itself flies too high; its warheads do not, and
   // the satellite beam comes straight down from orbit (as in OpenFront).
   // Inner and outer ring of a blast.
@@ -1338,9 +1352,9 @@
   // an interceptor fired now would arrive at exactly when the bomb does. So it neither waits
   // until the bomb is overhead and is then too late, nor fires so early that it meets the bomb
   // far outside the area it is supposed to protect.
-  const SOLVE = { x: 0, y: 0, prog: 0 };
+  const SOLVE = { x: 0, y: 0, prog: 0 };   // after a true samSolve: where and at which point of its flight they meet
   Game.prototype.samSolve = function (u, n, sr) {
-    const sp = this.sammSpeed(u.owner), r2 = sr * sr;
+    const sp = this.sammSpeed(u.owner, n), r2 = sr * sr;
     const steps = Math.ceil((1 - n.prog) * n.dist / n.speed) + (n.delay || 0);
     for (let k = 0; k <= steps; k++) {
       const p = this.nukeAt(n, k, SOLVE);
@@ -1373,6 +1387,7 @@
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
+        if (this.lang) { m.ax = SOLVE.x; m.ay = SOLVE.y; m.ap = SOLVE.prog; m.sp = this.sammSpeed(u.owner, n); }   // «Langes Spiel»: straight to where they meet
         this.addUnit(m);
         if (this.lang) this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, sam: 1, t: n.type });   // «Langes Spiel»: who fires is seen (sam 1: the launch, drawn as a rocket start)
         break;
@@ -1387,15 +1402,18 @@
       this.removeUnit(u);
       return;
     }
-    const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), sp = this.sammSpeed(u.owner);
+    // «Langes Spiel» (29.11.2026): straight to the point where it meets the bomb, worked out at the
+    // start (samSolve), as a real interceptor flies; elsewhere it chases the bomb as in OpenFront.
+    const aim = u.ax !== undefined, dx = (aim ? u.ax : n.x) - u.x, dy = (aim ? u.ay : n.y) - u.y, d = Math.hypot(dx, dy), sp = aim ? u.sp : this.sammSpeed(u.owner);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
+    if (aim) { u.x = u.ax; u.y = u.ay; }
     // Contact. An interceptor that reaches its target always kills it, as in OpenFront. («Langes
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
     this.removeUnit(n);
     // `air`: how high the picture shows the bomb at this point of its arc, so the flash is drawn there
-    this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
+    this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });
     const h = this.human;
     if (this.lang) { this.fx.push({ k: 'tracer', x: u.src ? u.src.x : u.x, y: u.src ? u.src.y : u.y, tx: n.x, ty: n.y, sam: 2 }); this.shotDown(n, u.src || u, u.owner); return; }   // who shot (src/04c_lang.js)
     if (u.owner === h) this.say(G.UNAME[n.type] + ' von ' + n.owner.name + ' abgefangen', 'good');

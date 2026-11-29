@@ -73,7 +73,7 @@
     },
     {
       n: 159, date: '29.11.2026', title: 'Langes Spiel: Abfangraketen starten richtig', lang: true,
-      text: 'Feuert deine Flugabwehr, siehst du einen richtigen Raketenstart: Blitz und Staubwolke am Werfer, eine Flamme hinter der Rakete und eine Rauchspur, die noch eine Weile am Himmel steht. Gegen Atombomben steigt mehr Rauch auf, und der Treffer ist viel grösser.',
+      text: 'Feuert deine Flugabwehr, siehst du einen richtigen Raketenstart: Blitz und Rauchsäule am Werfer, die Rakete steigt fast senkrecht auf und biegt dann gerade auf den Treffpunkt ein, mit Flamme und einer Rauchspur, die noch eine Weile am Himmel steht. Gegen Atombomben startet sie früher, und der Treffer ist viel grösser. Auch Bomben aus dem Silo steigen jetzt zuerst steil auf.',
       map: { w: 320, h: 200, seed: 959, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
       me: { x: 80, y: 100, r: 64, troops: 60000, gold: 0, build: [[UT.SAM, 100, 80, 5], [4.5, 100, 125, 4], [UT.CITY, 60, 90, 3]] },
       foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 230, 100, 5], [UT.SILO, 215, 75, 5]] }],

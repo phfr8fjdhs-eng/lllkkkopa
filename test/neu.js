@@ -11,6 +11,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   160: (g) => (g.human.lab || []).length === 4,   // four steps at once
   159: (g, s) => {   // interceptors go up against a cruise missile and against an atom bomb
+    for (const f of g.fx) if (f.k === 'tracer' && f.sam === 1) { if (f.t === UT.ATOM) s.a = true; if (f.t === UT.CRUISE) s.c = true; }   // the starts (fx stays in the list here)
     for (const u of g.units) if (u.active && u.type === UT.SAMM && u.target) { if (u.target.type === UT.ATOM) s.a = true; if (u.target.type === UT.CRUISE) s.c = true; }
     return s.a && s.c;
   },

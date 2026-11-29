@@ -95,7 +95,7 @@
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
-  let PIXEL = false, NOW = 0;
+  let PIXEL = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
   const PD = G.PixDraw;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
   function fogHides(g, u) {
@@ -850,7 +850,7 @@
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); this.drawFog(ctx, g, z, ox, oy); } else FOG = null;
-    PIXEL = !!g.lang && !!PD; NOW = now;
+    PIXEL = !!g.lang && !!PD; NOW = now; ARC = !!g.lang && !PIXEL;
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
@@ -1883,7 +1883,24 @@
   // How high a bomb's arc rises at its top, in tiles, and how high it is at a point of its flight.
   // Only the picture flies in an arc; the simulation moves the bomb along the ground line.
   function liftTop(n) { return Math.min(n.dist * 0.28, 70) * (G.lowFly(n.type) ? 0.12 : 1); }
-  function liftAt(n, prog) { return liftTop(n) * Math.sin(Math.PI * within(prog, 0, 1)); }
+  // The shape of the arc, 0 at the start and the end. «Langes Spiel» without pixel style (29.11.2026):
+  // sin(pi p^0.7), so a rocket goes up almost straight from the silo first and then over, as at a
+  // real launch, and comes down over a longer way; else the plain half sine.
+  const ARC_A = 0.7;
+  // `low`: a weapon that flies low (cruise missile): it climbs in the first 15 % of the way to its
+  // height, flies flat and dives in the last 15 %, as a real cruise missile does.
+  function arcShape(p, low) {
+    p = within(p, 0, 1);
+    if (ARC && low) return p < 0.15 ? Math.sin(1.5708 * p / 0.15) : p > 0.85 ? (1 - p) / 0.15 : 1;
+    return Math.sin(Math.PI * (ARC ? Math.pow(p, ARC_A) : p));
+  }
+  // its slope (d arcShape / d p), for the way the nose points
+  function arcSlope(p, low) {
+    p = within(p, 0.015, 1);
+    if (ARC && low) return p < 0.15 ? Math.cos(1.5708 * p / 0.15) * 1.5708 / 0.15 : p > 0.85 ? -1 / 0.15 : 0;
+    return ARC ? Math.cos(Math.PI * Math.pow(p, ARC_A)) * Math.PI * ARC_A * Math.pow(p, ARC_A - 1) : Math.cos(Math.PI * p) * Math.PI;
+  }
+  function liftAt(n, prog) { return liftTop(n) * arcShape(prog, G.lowFly(n.type)); }
   View.liftAt = liftAt;
 
   // A rocket or bomb in flight, nose along `ang`. `kind`: 0 cruise missile (slim, swept wings),
@@ -2207,7 +2224,16 @@
     const np = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist));
     const h = liftAt(n, np) * z;
     const my = y - h * f * (2 - f);                     // steep at first, then levelling off onto the bomb
-    if (g.lang && !PIXEL) { samTrack(u, n, src, gx, gy - h * f * (2 - f) / z); return; }   // «Langes Spiel»: drawn in drawSamTrails
+    if (g.lang && !PIXEL) {   // «Langes Spiel»: drawn in drawSamTrails
+      if (u.ax === undefined) { samTrack(u, n, src, gx, gy - h * f * (2 - f) / z); return; }
+      // 29.11.2026: straight to where it meets the bomb. Up first, almost straight, then over onto
+      // the bomb at the height it will have there (sin(pi/2 sqrt f)); a low target (cruise missile)
+      // gets a small loft so the start still goes up
+      const D = Math.hypot(u.ax - src.x, u.ay - src.y), ff = D > 0 ? within(done / D, 0, 1) : 1;
+      const meet = liftAt(n, u.ap), loft = (G.lowFly(n.type) ? 0.22 : 0.06) * D;
+      samTrack(u, n, src, gx, gy - meet * Math.sin(1.5708 * Math.sqrt(ff)) - loft * Math.sin(Math.PI * Math.pow(ff, 0.6)));
+      return;
+    }
     // smoke from the launcher, bending up the same way
     ctx.lineCap = 'round';
     let px = lx, py = ly;
@@ -2242,30 +2268,34 @@
   for (let i = 0; i <= SMOKE_N; i++) SMOKE.push('rgba(214,219,226,' + (0.62 * i / SMOKE_N).toFixed(3) + ')');
   function ballistic(t) { return t === UT.ATOM || t === UT.HYDRO || t === UT.WARHEAD || t === UT.MIRV; }
   View.ballistic = ballistic;
-  function trailAdd(t, x, y, now) {
-    if (t.n >= TRAIL_MAX) {                            // full: close the gap of points already faded, else drop the oldest
-      const s = t.s || 1;
-      t.p.copyWithin(0, s * 3, t.n * 3); t.n -= s; t.s = 0;
+  // a point: x, y, time, weight (thicker and longer-lived smoke near the start, 29.11.2026)
+  function trailAdd(t, x, y, now, w) {
+    if (t.n >= TRAIL_MAX) {
+      // full: close the gap of the points already faded; if there is none, keep every other point
+      // (the first, at the launcher, stays), so the whole trail stays and the cost stays bounded
+      const p = t.p;
+      if (t.s) { p.copyWithin(0, t.s * 4, t.n * 4); t.n -= t.s; t.s = 0; }
+      else { let k = 1; for (let i = 2; i < t.n; i += 2) { p.copyWithin(k * 4, i * 4, i * 4 + 4); k++; } t.n = k; }
     }
-    const i = t.n * 3;
-    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.n++;
+    const i = t.n * 4;
+    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.p[i + 3] = w || (now - t.t0 < 350 ? 1.8 : 1); t.n++;
   }
   // `wx`, `wy`: where the rocket is, in tiles, already lifted into its arc
   function samTrack(u, n, src, wx, wy) {
     const now = NOW;
     let t = SAM_TRAIL.get(u);
     if (!t) {
-      t = TRAIL_FREE.pop() || { p: new Float64Array(TRAIL_MAX * 3), n: 0, s: 0, big: false, seen: 0, hx: 0, hy: 0, ha: 0, o: null, ph: 0 };
-      t.n = 0; t.s = 0; t.big = ballistic(n.type); t.o = u.owner; t.ph = (u.id || 0) * 1.7;
+      t = TRAIL_FREE.pop() || { p: new Float64Array(TRAIL_MAX * 4), n: 0, s: 0, big: false, seen: 0, hx: 0, hy: 0, ha: 0, o: null, ph: 0, t0: 0 };
+      t.n = 0; t.s = 0; t.big = ballistic(n.type); t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
       t.ha = Math.atan2(wy - src.y, wx - src.x);
       SAM_TRAIL.set(u, t);
-      trailAdd(t, src.x, src.y, now);                  // the smoke starts at the launcher
+      trailAdd(t, src.x, src.y, now, 2.6);             // the smoke starts at the launcher, thick
     }
-    const j = (t.n - 1) * 3;
+    const j = (t.n - 1) * 4;
     if (t.n > t.s) {
       const dx = wx - t.p[j], dy = wy - t.p[j + 1];
       if (dx * dx + dy * dy > 0.0025) t.ha = Math.atan2(dy, dx);
-      if (dx * dx + dy * dy > 0.09 || now - t.p[j + 2] > 60) trailAdd(t, wx, wy, now);
+      if (dx * dx + dy * dy > 0.25 || now - t.p[j + 2] > 90) trailAdd(t, wx, wy, now);
     } else trailAdd(t, wx, wy, now);
     t.hx = wx; t.hy = wy; t.seen = now;
   }
@@ -2274,18 +2304,18 @@
     ctx.lineCap = 'round';
     for (const [u, t] of SAM_TRAIL) {
       const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
-      while (t.s < t.n && now - p[t.s * 3 + 2] > life) t.s++;
+      while (t.s < t.n && now - p[t.s * 4 + 2] > life * (p[t.s * 4 + 3] > 1 ? 1.6 : 1)) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
       const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
       let px = 0, py = 0;
       for (let i = t.s; i < t.n; i++) {
-        const age = now - p[i * 3 + 2], q = age / life;
+        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * (w > 1 ? 1.6 : 1)));
         // the smoke drifts off a little with the wind and rises
-        const sx = (p[i * 3] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 3 + 1] - age * 0.00022 + 0.5) * z + oy;
-        if (i > t.s) {
+        const sx = (p[i * 4] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 4 + 1] - age * 0.00022 + 0.5) * z + oy;
+        if (i > t.s && q < 1) {
           const a = (1 - q) * (1 - q);
           ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(sx, sy);
-          ctx.strokeStyle = SMOKE[Math.round(a * SMOKE_N)]; ctx.lineWidth = w0 * (1 + 2.8 * q); ctx.stroke();
+          ctx.strokeStyle = SMOKE[Math.round(a * SMOKE_N)]; ctx.lineWidth = w0 * w * (1 + 2.8 * q); ctx.stroke();
         }
         px = sx; py = sy;
       }
@@ -2321,27 +2351,17 @@
       ctx.fillStyle = o.css || ('rgb(' + o.r + ',' + o.g + ',' + o.b + ')'); ctx.fill();
     }
   };
-  // The start at the launcher: a flash, then a cloud of dust and smoke that spreads over the ground
-  // and fades. Bigger when the interceptor goes up against a ballistic bomb.
+  // The start at the launcher (29.11.2026: a column of smoke, no round cloud). Bigger when the
+  // interceptor goes up against a ballistic bomb.
   View.prototype.drawSamLaunch = function (ctx, f, x, y, z, k, e) {
-    const r = within(z * 2.2, 6, 18) * (ballistic(f.t) ? 1.5 : 1), seed = (f.x * 13 + f.y * 7) % 6.2832;
-    for (let i = 0; i < 7; i++) {
-      const a = seed + i * 0.8976, d = r * (0.25 + 1.05 * e), pr = r * (0.32 + 0.45 * e) * (0.8 + 0.1 * (i % 3));
-      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6 - r * 0.25 * e, pr, 0, 6.2832);
-      ctx.fillStyle = 'rgba(222,218,210,' + (0.58 * (1 - k)).toFixed(3) + ')'; ctx.fill();
-    }
-    if (k < 0.2) {
-      const q = 1 - k / 0.2;
-      ctx.beginPath(); ctx.arc(x, y, r * (0.5 + 0.4 * (1 - q)), 0, 6.2832);
-      ctx.fillStyle = 'rgba(255,214,140,' + (0.85 * q).toFixed(3) + ')'; ctx.fill();
-      ctx.beginPath(); ctx.arc(x, y, r * 0.25, 0, 6.2832);
-      ctx.fillStyle = 'rgba(255,252,236,' + q.toFixed(3) + ')'; ctx.fill();
-    }
+    launchPlume(ctx, x, y, z * 0.8, k * 3, ballistic(f.t) ? 1.3 : 1);   // the same start as from a silo, a bit smaller
   };
   // A bomb shot down: flash, ring, splinters flying off, a puff of smoke. Kept small; an atom or
   // hydrogen bomb or a warhead is much bigger, with a second ring and a dark cloud that lingers.
   View.prototype.drawSamPop = function (ctx, f, x, y, z, k, e) {
-    const big = ballistic(f.t), ay = y - f.air * z, r = within(z * 3.4, 8, 20) * (big ? 1.8 : 1), a1 = 1 - k;
+    const sn = f.pg !== undefined ? Math.sin(Math.PI * within(f.pg, 0, 1)) : 0;
+    const air = sn > 0.05 ? f.air / sn * arcShape(f.pg, G.lowFly(f.t)) : f.air;   // the simulation reckons the half sine (src/04_units.js)
+    const big = ballistic(f.t), ay = y - air * z, r = within(z * 3.4, 8, 20) * (big ? 1.8 : 1), a1 = 1 - k;
     if (big) {
       for (let i = 0; i < 4; i++) {
         const a = i * 1.571 + 0.4, d = r * 0.45 * e;
@@ -2554,6 +2574,33 @@
     ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
     ctx.restore();
   }
+  const TRAIL_SMOKE = [], TRAIL_GLOW = {};
+  for (let i = 0; i <= 22; i++) { const f = i / 22; TRAIL_SMOKE.push('rgba(232,235,240,' + (0.07 + 0.5 * f * f).toFixed(3) + ')'); }
+  function trailGlow(col, i) {
+    let a = TRAIL_GLOW[col];
+    if (!a) { a = TRAIL_GLOW[col] = []; for (let k = 0; k <= 22; k++) a.push('rgba(' + col + ',' + Math.max(0, (k / 22 - 0.8) * 3.6).toFixed(3) + ')'); }
+    return a[i];
+  }
+  // A rocket start (29.11.2026): a short flash, then smoke that rises from the launcher as a
+  // column, widens and fades. `t`: seconds since the start (0 to 3), `big`: size.
+  const PLUME = []; for (let i = 0; i <= 20; i++) PLUME.push('rgba(238,240,244,' + (0.6 * i / 20).toFixed(3) + ')');
+  function launchPlume(ctx, x, y, z, t, big) {
+    const r = within(z * 1.9, 6, 15) * big, k = t / 3, e = 1 - (1 - k) * (1 - k);
+    for (let i = 0; i < 4; i++) {
+      const h = r * (0.2 + i * 0.9) * (0.4 + 0.6 * e), pr = r * (0.55 + 0.18 * i) * (0.6 + 0.7 * e);
+      const a = (1 - k) * (1 - i * 0.18);
+      ctx.beginPath(); ctx.arc(x + (i % 2 ? 1 : -1) * r * 0.15 * e, y - h, pr, 0, 6.2832);
+      ctx.fillStyle = PLUME[Math.max(0, Math.round(a * 20))]; ctx.fill();
+    }
+    if (t < 0.35) {
+      const q = 1 - t / 0.35;
+      ctx.beginPath(); ctx.arc(x, y, r * (0.9 + 0.6 * (1 - q)), 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,214,140,' + (0.8 * q).toFixed(3) + ')'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r * 0.4, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,252,236,' + q.toFixed(3) + ')'; ctx.fill();
+    }
+  }
+  View.launchPlume = launchPlume;
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr); return; }
     if (u.type === UT.LASER) {
@@ -2572,18 +2619,21 @@
     this.drawImpact(ctx, g, u, z, ox, oy);
     if (u.delay > 0) return;
     const ty = u.type, prog = Math.min(1, u.prog + alpha * u.speed / u.dist);
-    const liftMax = liftTop(u);
+    const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
     const sx = (u.sx + 0.5) * z + ox, sy = (u.sy + 0.5) * z + oy;
     const ex = (u.dx + 0.5) * z + ox, ey = (u.dy + 0.5) * z + oy;
     if (Math.max(sx, ex) < -80 || Math.min(sx, ex) > this.cw + 80 || Math.max(sy, ey) < -200 || Math.min(sy, ey) > this.ch + 80) return;
     const steps = ty === UT.WARHEAD ? 6 : 22;
     let x = sx, y = sy;
+    // «Langes Spiel» (29.11.2026): the start at the silo, a flash and a column of smoke that stays a
+    // few seconds; worked out from how long it has flown, nothing kept
+    if (ARC && ty !== UT.WARHEAD) { const tl = (u.prog * u.dist / u.speed + alpha) / 10; if (tl < 3) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : 1); }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.moveTo(sx, sy);
       for (let i = 1; i <= steps; i++) {
         const q = prog * i / steps;
-        x = sx + (ex - sx) * q; y = sy + (ey - sy) * q - Math.sin(Math.PI * q) * liftMax * z;
+        x = sx + (ex - sx) * q; y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z;
         ctx.lineTo(x, y);
       }
       ctx.strokeStyle = 'rgba(' + col + ',0.5)'; ctx.lineWidth = 1; ctx.stroke();
@@ -2594,16 +2644,16 @@
       let px = sx, py = sy;
       for (let i = 1; i <= steps; i++) {
         const f = i / steps, q = prog * f;
-        x = sx + (ex - sx) * q; y = sy + (ey - sy) * q - Math.sin(Math.PI * q) * liftMax * z;
+        x = sx + (ex - sx) * q; y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y);
-        ctx.strokeStyle = 'rgba(232,235,240,' + (0.07 + 0.5 * f * f).toFixed(3) + ')';
+        ctx.strokeStyle = TRAIL_SMOKE[i];   // colours made once (29.11.2026), no new strings per missile and frame
         ctx.lineWidth = 0.8 + 2.6 * (1 - f) + (f > 0.9 ? 0.6 : 0); ctx.stroke();
-        if (f > 0.8) { ctx.strokeStyle = 'rgba(' + col + ',' + ((f - 0.8) * 3.6).toFixed(3) + ')'; ctx.lineWidth = 1.6; ctx.stroke(); }
+        if (f > 0.8) { ctx.strokeStyle = trailGlow(col, i); ctx.lineWidth = 1.6; ctx.stroke(); }
         px = x; py = y;
       }
       ctx.lineCap = 'butt';
       // its shadow runs along the ground below, so the height of the arc can be read
-      const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = Math.sin(Math.PI * prog);
+      const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog, hgt = arcShape(prog, low);
       ctx.beginPath(); ctx.ellipse(gx, gy, 3 + 2.5 * hgt, 1.6 + 1.2 * hgt, 0, 0, 6.2832);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - 0.16 * hgt).toFixed(3) + ')'; ctx.fill();
     }
@@ -2611,7 +2661,7 @@
     // along the arc, with its shadow on the ground below
     if (PIXEL && G.PixArms && G.PixArms.has(ty)) {
       const zz = z * (g.S || 1), u0 = pixU(zz), far = zz <= 1.2;
-      const a8 = PD.dir8(ty === UT.WARHEAD ? Math.atan2(y - sy, x - sx) : Math.atan2((ey - sy) - Math.cos(Math.PI * prog) * Math.PI * liftMax * z, ex - sx));
+      const a8 = PD.dir8(ty === UT.WARHEAD ? Math.atan2(y - sy, x - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx));
       const pic = G.PixArms.arm(ty, a8);
       const gx = sx + (ex - sx) * prog, gy = sy + (ey - sy) * prog;
       PD.blit(ctx, pic.shadow, null, gx, gy, u0, this.dpr, false, far);
@@ -2624,10 +2674,10 @@
       return;
     }
     // the nose points along the arc it is flying
-    const ang = Math.atan2((ey - sy) - Math.cos(Math.PI * prog) * Math.PI * liftMax * z, ex - sx);
+    const ang = Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
     const flick = 0.5 + 0.5 * Math.sin(now / 38 + u.id);
     // higher up it is nearer to the eye: it grows towards the top of the arc
-    const up = 1 + 0.35 * Math.sin(Math.PI * prog) * (ty === UT.CRUISE ? 0.3 : 1);
+    const up = 1 + 0.35 * arcShape(prog, low) * (ty === UT.CRUISE ? 0.3 : 1);
     const blink = (now + u.id * 137) % 620 < 150;
     if (NEWLOOK && G.LANG_WEAPON(ty)) weaponHead(ctx, x, y, ang, within(z * 4.4, 13, 24) * up, ty, flick, now);
     else if (ty === UT.CRUISE || G.LANG_WEAPON(ty)) rocket(ctx, x, y, ang, within(z * (ty === UT.THERMO ? 4.8 : 4.2), 13, 24) * up, col, 0, flick, blink);
