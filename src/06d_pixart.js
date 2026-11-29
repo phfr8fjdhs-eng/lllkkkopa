@@ -121,12 +121,14 @@
     const top = z + h;
     const along = o.along || (a >= b ? 'x' : 'y');
     iso.gable(x - ov, y - ov, top, a + 2 * ov, b + 2 * ov, rh, along, {
-      f: wear(tiles(Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2)), K.tile1, K.tile2, K.tile3), 0.08, 33), g: K.tile3,
+      f: wear(tiles(Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2)), K.tile1, K.tile2, K.tile3), 0.08, 33),
+      // from above both slopes show (29.11.2026): the far one tiled too, a shade lighter (towards the light)
+      g: wear(tiles(Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2)), K.tile0, K.tile1, K.tile2), 0.08, 34),
       e: along === 'x' ? wl[1] : wl[0], es: along === 'x' ? wl[2] : wl[1], ridge: K.tile0, verge: K.tile3, ov, k: 2
     });
     if (o.chimney !== false) {                               // astride the ridge
       const cx = along === 'x' ? x + a * 0.68 : x + a / 2 - 0.5, cy = along === 'x' ? y + b / 2 - 0.5 : y + b * 0.3;
-      iso.box(cx, cy, top + rh - 1.5, 1, 1, 4, { l: bricks(K.brk1, K.brk2), r: bricks(K.brk2, K.brk3), t: K.wd2, hi: K.brk0, k: 2 });
+      iso.box(cx, cy, top + rh - 1.5, 1, 1, 4, { l: bricks(K.brk1, K.brk2), r: bricks(K.brk2, K.brk3), t: (s, t) => (s > 0.3 && s < 0.7 && t > 0.3 && t < 0.7 ? K.wd2 : K.brk2), hi: K.brk0, k: 2 });
     }
     if (o.flag) flag(iso, x + a * 0.25, y + b / 2, top + rh);
   }
@@ -135,10 +137,12 @@
     const [px, py] = iso.at(x, y, z);
     iso.stamp(px + 2.5, py, X.FLAG, { k: K.knob, p: K.pole, a: PC1, b: PC2, c: PC3 }, 1, false);
   }
-  const TREE = ['..aab..', '.abbbc.', 'abbbbcc', 'bbbbccd', 'bbcccdd', '.ccddd.', '..ddd..', '...t...', '...t...'];
+  // A tree seen from above (29.11.2026; before from the side, a crown on a trunk): a round crown,
+  // lit at the upper left, a few lighter leaves; its shadow falls on the plate (finish).
   function tree(iso, x, y, z) {
-    const [px, py] = iso.at(x, y, z);
-    iso.stamp(px, py, TREE, { a: K.gr0, b: K.gr1, c: K.gr2, d: K.gr3, t: K.wd1 }, 2);
+    iso.ball(x, y, z + 3, 3.4, [K.gr0, K.gr1, K.gr2, K.gr3], null, 2);
+    const [px, py] = iso.at(x, y, z + 3);
+    for (const [dx, dy] of [[-1, -2], [1, -1], [-2, 0], [0, 1]]) iso.p.put(px + dx, py + dy, hash(px + dx, py + dy, 171) < 0.5 ? K.gr0 : K.gr1);
   }
 
   // ---------------------------------------------------------------- city, pictures A to E
@@ -196,7 +200,7 @@
     }
     if (o.flag) flag(iso, x + a / 2, y + b / 2, z + h + (o.top ? 2 : 0));
   }
-  const LAMP = ['ab', 'p.', 'p.', 'p.', 'p.', 'q.'];
+  const LAMP = ['ab', 'p.', 'p.', 'q.'];            // seen from above: a short post (29.11.2026)
   function lamp(iso, x, y, z) { const [px, py] = iso.at(x, y, z); iso.stamp(px + 1, py, LAMP, { a: K.lamp, b: K.lamp2, p: K.st4, q: K.st3 }, 1); }
   // A road along x across the plate: asphalt, white dashes.
   function road(iso, y, z, n, w) {
@@ -391,12 +395,12 @@
     const w = [1, 0.5, 0.85, 0.5][f], back = f === 2, sx = [0, 1, 0, -1][f];
     const p = iso.p;
     p.obj(1);
-    const oy = cy - 2 - Math.round(r * 0.75);                                      // centre of the bowl
+    const oy = cy - 1 - Math.round(r * 0.4);                                       // centre of the bowl (short post: seen from above)
     // the post, 2 pixels, and the yoke the bowl hangs in
     for (let i = 0; i < cy - oy; i++) { p.put(cx, cy - i, K.st3); p.put(cx + 1, cy - i, K.st4); }
     for (let i = -1; i <= 2; i++) p.put(cx + i, oy + Math.round(r * 0.45), i < 1 ? K.st2 : K.st4);
     p.obj(1);
-    const rx = Math.max(1.6, r * w * 1.1), ry = back ? r * 0.72 : r * 0.5, ox = cx + sx + 0.5;   // open side tilted up to the sky: a flat oval
+    const rx = Math.max(1.6, r * w * 1.1), ry = back ? r * 0.85 : r * 0.8, ox = cx + sx + 0.5;   // open side tilted up to the sky: a flat oval
     const lip = [];
     for (let py = -Math.ceil(ry); py <= Math.ceil(ry); py++) for (let px = -Math.ceil(rx); px <= Math.ceil(rx); px++) {
       const e = (px * px) / (rx * rx) + (py * py) / (ry * ry);
@@ -431,11 +435,13 @@
       p.put(hx, hy, K.st5); p.put(hx, hy - 1, K.st2);
     }
   }
-  // A lattice mast: two legs, cross braces, h pixels high, from the world point (x, y, z).
+  // A lattice mast: two legs, cross braces, h high in world units (so h · gz pixels, it matches
+  // what stands on it at z + h), from the world point (x, y, z).
   function lattice(iso, x, y, z, h, w) {
     const [cx, cy] = iso.at(x, y, z);
     iso.p.obj(1);
     w = w || 2;
+    h = Math.max(3, Math.round(h * G.PIX_VIEW.gz));
     for (let i = 0; i <= h; i++) {
       const half = Math.round(w * (1 - i / h * 0.6));
       iso.p.put(cx - half, cy - i, K.st3); iso.p.put(cx + half, cy - i, K.st4);
@@ -599,14 +605,14 @@
   // (28.11.2026; before thin white sticks in a row between two lines, which read as a garden fence.)
   function rack(iso, x, y, z, k) {
     concrete(iso, x - 0.5, y - 0.5, z, 2 + k * 1.6, 3.2, 1.5, { stripe: false });
-    const TUBE = ['aabc', 'aabc', 'abbc', 'abbc', 'abbc', 'abbc', 'abbc', 'abbc', 'abcc', 'dddd'];
+    const TUBE = ['aabc', 'abbc', 'abbc', 'abbc', 'abcc', 'dddd'];   // seen from above: short (29.11.2026)
     const cap = ['.ef.', 'efgg'];
     for (let i = k - 1; i >= 0; i--) {                     // back to front along x: later ones in front
       const [px, py] = iso.at(x + 0.5 + i * 1.6, y + 1.4, z + 1.5);
       iso.stamp(px - 1, py, cap.concat(TUBE), { a: MISSILE[0], b: MISSILE[1], c: MISSILE[2], d: K.st4, e: PC1, f: PC2, g: PC3 }, 1);
     }
     // the frame: two posts and a beam over the caps
-    const top = z + 1.5 + TUBE.length + 2;
+    const top = z + 1.5 + (TUBE.length + 2) / G.PIX_VIEW.gz;
     iso.line([x - 0.2, y + 1.4, z + 1.5], [x - 0.2, y + 1.4, top], K.st4, 1, false);
     iso.line([x + 0.8 + k * 1.6, y + 1.4, z + 1.5], [x + 0.8 + k * 1.6, y + 1.4, top], K.st5, 1, false);
     iso.line([x - 0.2, y + 1.4, top], [x + 0.8 + k * 1.6, y + 1.4, top], K.st3, 1, false);
@@ -642,6 +648,7 @@
     // a missile upright on its pad: 3 pixels wide, lit on the left, nose and band in the player colour, two fins
     const [px, py] = iso.at(x, y, z);
     iso.p.obj(1);
+    h = Math.max(6, Math.round(h * G.PIX_VIEW.gz) + 2);      // from above it stands short
     for (let k = 0; k < h; k++) {
       const nose = k >= h - 3, band = k === Math.round(h * 0.55);
       if (k === h - 1) { iso.p.put(px, py - k, PC1); continue; }
@@ -784,13 +791,13 @@
     const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'grass')]);
     const z = 2, c = n / 2, h = st ? 24 : 16;
     concrete(iso, c - 1.5, c - 1.5, z, 3, 3, 2, { stripe: false });
-    const [tx, ty] = lattice(iso, c, c, z + 2, h, 3);
+    const [tx, ty] = lattice(iso, c, c, z + 2, h, 3), hp = Math.round(h * G.PIX_VIEW.gz);
     iso.ball(c, c, z + 2 + h + 1, 2, [PC1, PC2, PC3, PC4], PC1, 1);
     // the net: green speckled cloth hanging from the top in a tent shape
     iso.p.obj(2);
     const NET = [K.gr1, K.gr2, K.gr3, K.gr0, C('#4f4f34')];
-    for (let j = 0; j < h; j++) {
-      const w = 2 + Math.round(j * 0.55), yy = ty + 3 + j;
+    for (let j = 0; j < hp; j++) {
+      const w = 2 + Math.round(j * 1.1), yy = ty + 3 + j;   // from above the tent is wide and low
       for (let i = -w; i <= w; i++) {
         if (hash(i, j, 161) < 0.18 && Math.abs(i) > 1) continue;                    // holes in the net
         const edge = Math.abs(i) >= w - 0;
