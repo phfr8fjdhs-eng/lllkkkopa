@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 158 | 29.11. | Langes Spiel: Flugzeuge weiter, Hyperschall abfangbar, Forschung schneller | Eigener Flugplatz Stufe 3 schickt alle 10 s einen Bomber gut 200 Felder weit bis zur Stadt von Varnholm (vorher zu weit); eigenes Radar Stufe 3 |
+| 157 | 29.11. | Langes Spiel: Mit der Stadt fällt ihr Umland, Handel und Fabriken neu | Alle 30 s wechselt die nahe Stadt von Varnholm den Besitzer; ihr Umland folgt in 20 s, der Ring an der Stadt füllt sich; die ferne Stadt hält ihr Land |
 | 156 | 29.11. | Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich | Dreifache Übermacht greift ein ganz eingegrabenes Varnholm an und kommt durch; Tipp zeigt auf das Gold (Gold pro Minute) |
 | 155 | 28.11. | Langes Spiel: Silo und Waffen im Pixel-Stil, Maus zeigt den Besitzer | Eigenes Silo Stufe 10 feuert alle 5 s reihum die fünf konventionellen Waffen, Varnholm antwortet mit Marschflugkörpern und Kurzstreckenraketen |
 | 154 | 28.11. | Langes Spiel: Forschung, Knopf gleich darunter | Zwei Unis, vier Stufen erforscht (grün), U-Boot läuft; Tipp zeigt auf den Knopf «Forschung» |

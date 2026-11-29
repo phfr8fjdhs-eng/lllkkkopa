@@ -104,7 +104,7 @@
   //           in the last cruiseCool ticks
   //   fog*    fog (only for the eye): you see fogSee cells (16 tiles) beyond your own land
   //   radar*  radar (air defence class 2, key X): price radarCost, sees everything within
-  //           (radarR[0] + radarR[1] x √level) x S tiles
+  //           (radarR + radarUpR x (level - 1)) x S tiles (29.11.2026; before 140 + 40 x √level)
   //   spy*    a spy costs spyCost and shows a realm's troops, density and buildings for spyTicks
   //   ally*   an alliance lasts allyTicks (classic: ALLIANCE_TICKS), shows the partner's sight
   //           after allySight ticks, his radar and leave to build bases in his land after allyRadar
@@ -145,29 +145,41 @@
     range: { 22: 150, 17: 300, 19: 300, 20: 300, 21: 300, 13: 800, 14: 1500 }, rangeW: 2400,
     share: 0.25, cruiseHeat: 0.25, cruiseCool: 300, srbmSpeed: 4, srbmSeen: 0.25,
     // Paket 3: fog, reconnaissance, alliances, bases
-    fogSee: 3, radarCost: 1000000, radarR: [140, 40], spyCost: 500000, spyTicks: 3000,
+    fogSee: 3, radarCost: 1000000, radarR: 180, spyCost: 500000, spyTicks: 3000,
     allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
-    tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [120, 240, 420, 600, 900],
-    uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUpkeep: 50, uniRp: 0.08, shelter2: 0.3,
+    tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
-    fieldCost: 2000000, airR: 250, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
+    fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
     // Paket 6: the navy (doku/langes-spiel.md)
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
     // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
-    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.5, sonarR: 60, subShow: 300, subQuiet: 0.6,
+    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 3.75, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
     // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
     // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
     // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
     // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.6, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 1000, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 1000, cityTroops: 300000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
-    mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80
+    mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
+    // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
+    //   tradeMax, tradeSlow  at most tradeMax merchants at sea (classic G.TRADE_MAX); ports send
+    //           tradeSlow times less often, each ship carries more (tradeGold above): fewer, richer
+    //   fabGold gold per tick and factory level, also without rails
+    //   carrierAir  a carrier's air range as a share of an airfield's
+    //   hyperSpeed, hyperSeen  research Hyperschall: speed, share of its reach a flak sees it at
+    //   radarUp, radarUpR  price of a radar level (not the flak's ladder), reach per level above 1
+    //   fallR, fallTicks, fallMax  a captured city takes its land with it: the old owner's tiles
+    //           within (fallR[0] + fallR[1] x level) x S that lie nearer to it than to any other of
+    //           his cities pass over in fallTicks, at most fallMax tiles (langFallStart)
+    tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
+    radarUp: 500000, radarUpR: 30, fallR: [60, 8], fallTicks: 200, fallMax: 20000
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -482,7 +494,7 @@
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
   // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold : 0) + (this.res ? p.resRate | 0 : 0); };
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold : 0) + (this.res ? p.resRate | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),

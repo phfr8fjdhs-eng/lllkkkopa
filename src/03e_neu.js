@@ -58,6 +58,32 @@
 
   G.NEUES = [
     {
+      n: 158, date: '29.11.2026', title: 'Langes Spiel: Flugzeuge weiter, Hyperschall abfangbar, Forschung schneller', lang: true,
+      text: 'Flugplatz, Bomber und Flugzeugträger reichen doppelt so weit (der Träger so weit wie ein Flugplatz). Hyperschall macht Raketen nur noch etwas schneller: Die Flugabwehr holt sie weiterhin herunter, du musst gezielt schiessen. Forschung kostet rund 40 % weniger Punkte, Unis forschen schneller. Ein Radar sieht mit jeder Stufe gleich viel weiter, der Ausbau kostet immer 500K.',
+      map: { w: 320, h: 160, seed: 958, shapes: [rect(10, 20, 310, 140)] },
+      me: { x: 40, y: 80, box: [0, 0, 110, 160], troops: 80000, gold: 0, build: [[3.5, 40, 80, 3], [4.7, 70, 50, 3]] },
+      foes: [{ name: 'Varnholm', x: 270, y: 80, box: [110, 0, 320, 160], troops: 120000, build: [[UT.CITY, 250, 70, 6], [UT.FACTORY, 265, 105, 3]] }],
+      allow: ALL, quest: none,
+      // the bomb lands about 210 tiles from the airfield: before 29.11.2026 out of reach (about 107)
+      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, 250, 70 + (k % 2) * 35); }],
+      tips: [{ text: 'Dein Flugplatz: Der Bomber fliegt bis ganz nach Varnholm.', pins: function (Q) { return Q.units(Q.me, UT.SILO, 1); } }]
+    },
+    {
+      n: 157, date: '29.11.2026', title: 'Langes Spiel: Mit der Stadt fällt ihr Umland, Handel und Fabriken neu', lang: true,
+      text: 'Eroberst du eine Stadt, fällt dir in 20 Sekunden auch ihr Umland zu: alles Land des Gegners, das näher an dieser Stadt liegt als an seinen anderen. Ein Ring an der Stadt zeigt, wie weit es ist. So greift man gezielt Städte an statt nur eine lange Front. Dazu: weniger Handelsschiffe, jedes bringt mehr; jede Fabrikstufe bringt Gold, auch ohne Schienen; gewonnen ist ab 40 % der Welt.',
+      map: { w: 240, h: 120, seed: 957, shapes: [rect(15, 15, 225, 105)] },
+      me: { x: 40, y: 60, box: [0, 0, 88, 120], troops: 120000, gold: 2000000, build: [[UT.CITY, 35, 60, 5], [UT.FACTORY, 45, 85, 3]] },
+      foes: [{ name: 'Varnholm', x: 190, y: 60, box: [88, 0, 240, 120], troops: 100000, build: [[UT.CITY, 110, 60, 6], [UT.CITY, 195, 60, 6]] }],
+      allow: ALL, quest: none,
+      // every 30 s the near city changes hands: once yours, once Varnholm's again, and its land follows
+      loop: [6, 30, function (Q, k) {
+        const g = Q.g, f = Q.foe[0], t = g.levelTile(110, 60), u = g.structAt.get(t);
+        if (!u || u.type !== UT.CITY) return;
+        if (u.owner === f) g.conquer(Q.me, t); else g.conquer(f, t);
+      }],
+      tips: [{ text: 'Diese Stadt fällt, und ihr Umland mit ihr.', pins: function (Q) { const u = Q.g.structAt.get(Q.g.levelTile(110, 60)); return u ? [u.tile] : []; } }]
+    },
+    {
       n: 156, date: '29.11.2026', title: 'Langes Spiel: Überzahl zählt, weniger Kram, Gold verständlich', lang: true,
       text: 'Überzahl zählt jetzt: Mit doppelt so vielen Truppen kommst du auch gegen eingegrabene Gegner weit voran, mit dreifacher durch. Verteidigungsposten sind viel schwächer, und alle Bremsen zusammen kosten höchstens das Vierfache. Gestrichen (vorerst): Streubombe, Bunkerbrecher, thermobare Bombe, Tarnbomber, Seeminen, Abwehr- und Radarschiff. Ein Bomber bleibt, und ihn schiesst vorerst nichts ab. Tippe auf dein Gold: Dort steht, woher es kommt.',
       map: { w: 200, h: 100, seed: 956, shapes: [rect(20, 20, 180, 80)] },
@@ -147,7 +173,7 @@
     },
     {
       n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
-      text: 'Erobertes Land eines Menschen oder einer Nation ist 2 Minuten «besetzt» und zählt so lange weniger ins Truppen-Limit, eine eroberte Stadt gar nicht. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, Stufe 5): alles Eroberte sofort deins. Mehr Gold, Sieg ab 60 % der Welt. Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      text: 'Erobertes Land eines Menschen oder einer Nation ist 2 Minuten «besetzt» und zählt so lange weniger ins Truppen-Limit, eine eroberte Stadt gar nicht. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, Stufe 5): alles Eroberte sofort deins. Mehr Gold, Sieg ab 40 % der Welt (seit 29.11.2026, vorher 60 %). Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
       map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
       me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
       foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],

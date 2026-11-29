@@ -1,6 +1,11 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 29.11.2026: Langes Spiel nach dem zweiten Testspiel
+- **Wunsch** (vier Sprachnachrichten): Handelsschiffe zu stark und zu viele, Fabriken nutzlos, Forschung zu lang, Flugzeuge mit zu kurzer Reichweite, Hyperschall macht die Flugabwehr nutzlos, Radar-Ausbau bringt nichts, niemand soll die ganze Welt nehmen müssen, grosse Reiche gezielt statt mit Riesenfronten knacken. Nichts grundsätzlich vereinfachen.
+- **Geändert (nur im Langen Spiel):** höchstens 100 Handelsschiffe, seltener, dafür reicher; Fabriken bringen Gold pro Stufe; Forschung 41 % billiger, Unis schneller; Flugplatz und Träger reichen doppelt so weit; Hyperschall schwächer; Radar mit festem Preis und gleich viel Sicht pro Stufe; Sieg ab 40 %; **mit einer eroberten Stadt fällt ihr Umland**. Zahlen, Messung vorher und nachher: `doku/langes-spiel.md`, Abschnitt «Zweites Testspiel».
+- **Nicht gemacht:** die Karte in 2D mit 3D-Look für das ganze Spiel (gehört zur Pixel-Version, eigener Schritt).
+
 ## 29.11.2026: Zufallskarte entfernt
 - **Wunsch:** Die Zufallskarte auch noch raus.
 - **Geändert:** Auf dem Startbildschirm gibt es nur noch die Erdkarten (Karte, Laden und Vorschaubild der Zufallskarte aus `src/07_ui.js`). Wer die Zufallskarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Der Kartengenerator `G.randomClassMap` (`src/01_map.js`) bleibt, weil die Tests ihn brauchen. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.

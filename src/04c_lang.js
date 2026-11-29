@@ -20,6 +20,8 @@
     if (this.phase !== 'play') return;
     if (this.armed && this.armed.length) this.langArmTick();
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
+    if (this.fallQ && this.fallQ.length) { const fq = this.fallQ; this.fallQ = []; for (let i = 0; i < fq.length; i += 3) if (fq[i].owner.id === fq[i + 2]) this.langFallStart(fq[i], this.players[fq[i + 1]], this.players[fq[i + 2]]); }
+    if (this.falls && this.falls.length) this.langFalls();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
@@ -418,7 +420,7 @@
   Game.prototype.weaponPace = function (p, type) {
     let k = 1;
     if ((G.LANG_WEAPON(type) || type === UT.CRUISE) && this.has(p, 'rakS')) k *= 1.3;
-    if ((type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper')) k *= 1.5;
+    if ((type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper')) k *= G.LANG.hyperSpeed;
     return k;
   };
   Game.prototype.cruiseHeatOf = function (p) {
@@ -548,8 +550,8 @@
   // bases in his land after G.LANG.allyRadar. A new alliance starts at nought.
   Game.prototype.allySees = function (a, b) { return this.allyAge(a, b) >= G.LANG.allySight; };
   Game.prototype.allyRadar = function (a, b) { return this.allyAge(a, b) >= G.LANG.allyRadar; };
-  // Reach of a radar: (radarR[0] + radarR[1] x √level) x S tiles.
-  Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR[0] + G.LANG.radarR[1] * Math.sqrt(u.level)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
+  // Reach of a radar: (radarR + radarUpR x (level - 1)) x S tiles; every level adds as much.
+  Game.prototype.radarRange = function (u) { return Math.round((G.LANG.radarR + G.LANG.radarUpR * (u.level - 1)) * this.S * (this.has(u.owner, 'auf2') ? 1.5 : 1)); };
   // A spy (order spy): for G.LANG.spyTicks p sees q's troops, density and buildings.
   Game.prototype.sendSpy = function (p, q) {
     const better = this.has(p, 'spy2'), c = G.LANG.spyCost * (better ? 0.5 : 1);
@@ -600,6 +602,66 @@
     }
   };
 
+  // ---------- 29.11.2026: a captured city takes its land with it ----------
+  // When p takes a city of q, q's land around it passes to p within G.LANG.fallTicks: the tiles
+  // within (fallR[0] + fallR[1] x level) x S of the city that lie nearer to it than to any other
+  // city of q, reached over q's own land from the city, nearest first (at most fallMax). Cut off from
+  // the new owner's land it is a pocket like any other (removeClusters, G.KESSEL): it must be relieved. If the city
+  // changes hands again, the rest stays where it is. So a realm falls city by city, not only along
+  // one long front. Cost: one search per captured city (only q's cities within twice the reach are
+  // compared), then a few tiles per tick.
+  Game.prototype.langFallStart = function (u, q, p) {
+    if (!q || !q.alive || !p || !p.alive || this.phase !== 'play') return;
+    const L = G.LANG, W = this.W, H = this.H, own = this.owner, qid = q.id;
+    const R = (L.fallR[0] + L.fallR[1] * u.level) * this.S, R2 = R * R, cx = u.x, cy = u.y;
+    const near = [];
+    for (const v of q.units) if (v !== u && v.type === UT.CITY && v.active && (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= 4 * R2) near.push(v);
+    const mine = function (t) {
+      const x = t % W, y = (t - x) / W, d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d > R2) return false;
+      for (let i = 0; i < near.length; i++) { const v = near[i]; if ((x - v.x) * (x - v.x) + (y - v.y) * (y - v.y) < d) return false; }
+      return true;
+    };
+    const max = L.fallMax, st = this.stamp, sid = this.nextSid(), qu = this.qFor(max + 4);
+    let head = 0, tail = 0;
+    st[u.tile] = sid; qu[tail++] = u.tile;   // the city's own tile is p's already: the search starts there
+    while (head < tail && tail < max) {
+      const t = qu[head++], x = t % W;
+      for (let k = 0; k < 4; k++) {
+        const n = k === 0 ? (x > 0 ? t - 1 : -1) : k === 1 ? (x < W - 1 ? t + 1 : -1) : k === 2 ? (t >= W ? t - W : -1) : (t < (H - 1) * W ? t + W : -1);
+        if (n < 0 || st[n] === sid || own[n] !== qid) continue;
+        st[n] = sid;
+        if (!mine(n)) continue;
+        qu[tail++] = n;
+        if (tail >= max) break;
+      }
+    }
+    if (tail < 2) return;
+    const T = this.ticks;
+    // the list of tiles stays in the worker (fallTiles, in SKIP_GAME); the page sees how far it is
+    // nearest first by straight line, so the land falls as a growing disc, not as a diamond (ties
+    // by tile number: the same order on every device)
+    const key = this.fallN = (this.fallN | 0) + 1, list = qu.slice(1, tail);
+    const d2 = function (t) { const x = t % W, y = (t - x) / W; return (x - cx) * (x - cx) + (y - cy) * (y - cy); };
+    list.sort(function (a, b) { return d2(a) - d2(b) || a - b; });
+    (this.fallTiles || (this.fallTiles = new Map())).set(key, list);
+    (this.falls || (this.falls = [])).push({ u: u, p: p.id, q: qid, k: key, n: tail - 1, i: 0, at: T, end: T + L.fallTicks });
+    const h = this.human;
+    if (h === q) this.say('Das Umland der Stadt fällt an ' + p.name, 'bad');
+    else if (h === p) this.say('Das Umland der Stadt fällt dir zu (' + G.fmt(tail - 1) + ' Felder)', 'good');
+  };
+  // Every tick: each falling city hands over its share of tiles for the time gone by.
+  Game.prototype.langFalls = function () {
+    const T = this.ticks, own = this.owner, fs = this.falls;
+    for (let k = fs.length - 1; k >= 0; k--) {
+      const f = fs[k], p = this.players[f.p], n = f.n, tl = this.fallTiles.get(f.k);
+      if (!tl || !f.u.active || f.u.owner !== p || !p.alive) { fs.splice(k, 1); this.fallTiles.delete(f.k); continue; }
+      const want = T >= f.end ? n : Math.ceil(n * (T - f.at) / (f.end - f.at));
+      while (f.i < want) { const t = tl[f.i++]; if (own[t] === f.q) this.conquer(p, t); }
+      if (f.i >= n) { fs.splice(k, 1); this.fallTiles.delete(f.k); }
+    }
+  };
+
   // ---------- Paket 4: research ----------
   // Universities are an upgrade of a city (u.uni), at most G.LANG.uniMax, only in cities of level
   // uniLevel or more; they cost gold to build and keep, and every one brings research points (the
@@ -638,7 +700,7 @@
     T_('rak4', 'Raketen', 4, 'Kurzstreckenrakete', 'Schnell, schwer abzufangen, kurze Reichweite', ['rak1']),
     T_('rakA2', 'Raketen', 4, 'Mehr Sprengkraft', 'Marschflugkörper nimmt 50 % der Stufen', ['rakA1']),
     T_('rakS', 'Raketen', 4, 'Tempo', 'Konventionelle Waffen fliegen 1.3-mal so schnell', ['rakR']),
-    T_('hyper', 'Raketen', 5, 'Hyperschall', 'Marschflugkörper und Kurzstreckenraketen: kaum abzufangen, kürzere Vorwarnzeit', ['rak4']),
+    T_('hyper', 'Raketen', 5, 'Hyperschall', 'Marschflugkörper und Kurzstreckenraketen 1.25-mal so schnell, die Flugabwehr erfasst sie erst später (80 % ihrer Reichweite)', ['rak4']),
     T_('atom', 'Atomwaffen', 4, 'Atombombe', 'Atombombe bauen (nicht verbesserbar)'),
     T_('hydro', 'Atomwaffen', 5, 'Wasserstoffbombe', 'Wasserstoffbombe bauen', ['atom']),
     T_('mirv', 'Atomwaffen', 5, 'MIRV', 'MIRV bauen (ab Minute 60)', ['hydro']),
@@ -878,7 +940,7 @@
   // An airfield, or a carrier at sea (Paket 6), that can send planes.
   G.isField = function (u) { return u.active && ((u.type === UT.SILO && u.cls === 1 && u.built) || (u.type === UT.WARSHIP && u.cls === 3 && !!u.ready)); };
   Game.prototype.airRange = function (u) {
-    return (u.type === UT.WARSHIP ? 0.6 : 1) * G.LANG.airR / 5600 * Math.max(this.W, G.LANG.rangeW) * (1 + 0.05 * (u.level - 1)) * (this.has(u.owner, 'luft3') ? 1.5 : 1);
+    return (u.type === UT.WARSHIP ? G.LANG.carrierAir : 1) * G.LANG.airR / 5600 * Math.max(this.W, G.LANG.rangeW) * (1 + 0.05 * (u.level - 1)) * (this.has(u.owner, 'luft3') ? 1.5 : 1);
   };
   Game.prototype.planeReach = function (u, type) { return this.airRange(u) * (type === UT.STEALTH ? 2 : 1); };
   Game.prototype.planeCheck = function (p, type, tile, pick, res) {

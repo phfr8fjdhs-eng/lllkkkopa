@@ -23,6 +23,8 @@ Ein Eroberungsspiel wie OpenFront, mit einfacher, klarer Grafik, aber mit Tiefe 
 | 4 | Forschung neu: etwa 25 Kästchen, Punkte (`doku/forschung-entwurf.md`), Doktrinen | offen |
 | parallel | Grafik von aussen (`doku/grafik-vision.md`) | an einen Kollegen gegeben |
 
+**Zweites Testspiel (29.11.2026, Nachmittag):** umgesetzt im Langen Spiel (weniger, reichere Handelsschiffe, Fabriken mit Gold, schnellere Forschung, weitere Flugzeuge, schwächerer Hyperschall, Radar, Sieg ab 40 %, mit der Stadt fällt ihr Umland; `doku/langes-spiel.md`). Offen und gewünscht: das ganze Spiel als Karte in 2D mit 3D-Look (Zoom, Grösse der Schiffe), gehört zur Pixel-Version.
+
 **Ideen für später (vom Testspieler):** Spione nur in einem Radius um das eigene Land schicken, für weitere Strecken das Aufklärungsflugzeug.
 
 ## Leitsätze

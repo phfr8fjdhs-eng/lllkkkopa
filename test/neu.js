@@ -9,6 +9,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  158: (g) => g.units.some((u) => u.active && u.type === UT.BOMBER && u.owner === g.human),   // the bomber reaches 210 tiles away
+  157: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; if (g.falls && g.falls.length) s.ring = true; return s.ring && f.tiles < s.t0 * 0.75; },   // the city falls and its land with it
   156: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.6; },   // twice the troops get through a dug-in nation
   155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && (n.type === UT.CRUISE || G.LANG_WEAPON(n.type))),
   154: (g) => g.has(g.human, 'werft') && g.human.units.some((u) => u.res && u.res.id === 'ub1'),
@@ -25,9 +27,9 @@ const SEEN = {
   143: (g, s) => { for (const f of g.fx) if (f.k === 'tracer') s.n = (s.n || 0) + 1; return s.n >= 2; },
   142: (g) => g.human.units.some((u) => u.active && G.isPlane(u.type) && u.x > 200),
   141: (g, s) => {
-    // the submarine fires twice, one after the other, the silo once
+    // the submarine fires twice, one after the other, the silo once (where from: decided when first seen)
     const sub = g.human.units.find((u) => u.type === UT.WARSHIP && u.cls === 2);
-    for (const n of g.nukes) if (n.active && n.owner === g.human && n.type === UT.CRUISE) (s.from || (s.from = new Map())).set(n.id, sub && Math.abs(n.sx - sub.x) < 3 && Math.abs(n.sy - sub.y) < 3 ? 'sub' : 'silo');
+    for (const n of g.nukes) if (n.active && n.owner === g.human && n.type === UT.CRUISE && !(s.from && s.from.has(n.id))) (s.from || (s.from = new Map())).set(n.id, sub && Math.abs(n.sx - sub.x) < 3 && Math.abs(n.sy - sub.y) < 3 ? 'sub' : 'silo');
     const v = s.from ? Array.from(s.from.values()) : [];
     return v.filter((x) => x === 'sub').length >= 2 && v.includes('silo');
   },

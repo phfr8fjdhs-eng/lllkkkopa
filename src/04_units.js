@@ -124,7 +124,7 @@
     u.owner = np; np.units.push(u);
     if (u.uni) { delete u.uni; u.res = null; }   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
-    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) u.taken = this.ticks; }   // «Langes Spiel»: occupied first (langOcc)
+    if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) { u.taken = this.ticks; (this.fallQ || (this.fallQ = [])).push(u, o.id, np.id); } }   // «Langes Spiel»: occupied first (langOcc); its land follows (langFallStart, next tick: a capture can come in the middle of a search)
     else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.refreshPosts(np); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     // only losses are reported; what you take you see on the map (24.11.2026: «Stadt von … erobert»
@@ -417,9 +417,15 @@
   Game.prototype.canUpgrade = function (p, u) {
     return !!u && u.active && u.owner === p && u.built && u.type <= UT.CLOAK && u.level < G.maxLevel(u.type);
   };
+  // What the next level of u costs (i more levels already planned). «Langes Spiel»: a radar level
+  // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
+  Game.prototype.upCost = function (p, u, i) {
+    if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarUp;
+    return this.cost(p, u.type, p.cnt[u.type] + (i || 0));
+  };
   Game.prototype.upgrade = function (p, u) {
     if (!this.canUpgrade(p, u)) return false;
-    const cost = this.cost(p, u.type);
+    const cost = this.upCost(p, u);
     if (p.gold < cost) return false;
     p.gold -= cost; u.level++; p.cnt[u.type]++;
     if (u.type === UT.CITY) p.cityLv++;
@@ -434,7 +440,7 @@
     if (!this.canUpgrade(p, u)) return res;
     const room = G.maxLevel(u.type) - u.level;
     for (let i = 0; i < want && i < room; i++) {
-      const c = this.cost(p, u.type, p.cnt[u.type] + i);
+      const c = this.upCost(p, u, i);
       if (p.gold < res.cost + c) break;
       res.cost += c; res.n++;
     }
@@ -606,7 +612,7 @@
   };
   Game.prototype.spawnTrade = function (u, dst, path, kind, extra) {
     if (!u.active || !dst.active || !u.owner.alive || !dst.owner.alive || u.owner === dst.owner) return;
-    if (!this.canTrade(u.owner, dst.owner) || this.tradeCount >= G.TRADE_MAX) return;
+    if (!this.canTrade(u.owner, dst.owner) || this.tradeCount >= this.tradeMax()) return;
     const ship = this.newUnit(UT.TRADE, u.owner, u.water);
     ship.path = path; ship.pi = 0; ship.dstPort = dst; ship.captured = false;
     // OpenFront's payout: short hops pay little, from about 300 tiles on a ship is worth its while
@@ -617,12 +623,14 @@
     if (extra) ship.gold += Math.floor(extra);
     this.addUnit(ship);
   };
+  // «Langes Spiel» (29.11.2026): fewer merchants, each worth more (G.LANG.tradeMax, tradeSlow, tradeGold)
+  Game.prototype.tradeMax = function () { return this.lang ? G.LANG.tradeMax : G.TRADE_MAX; };
   Game.prototype.tickPort = function (u) {
     if ((this.ticks + u.id) % 10 !== 0) return;
-    if (this.tradeCount >= G.TRADE_MAX) return;
+    if (this.tradeCount >= this.tradeMax()) return;
     const ports = this.getPorts(), rng = this.rng;
     // a port sends a ship about every `rate` seconds per level: twice as often as before, so the seas are busy
-    const rate = Math.min(25, Math.round(5 * Math.pow(ports.length, 0.6)));
+    const rate = Math.min(25, Math.round(5 * Math.pow(ports.length, 0.6))) * (this.lang ? G.LANG.tradeSlow : 1);
     let go = false, kind = 0, extra = 0;
     if (this.hafen) {
       // by level: sqrt(level) times as often, now and then a larger ship; goods that came by train
@@ -1360,7 +1368,7 @@
         if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
         if (n.type === UT.STEALTH && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
-        if (!this.samSolve(u, n, sr * G.seenAt(n.type) * (this.lang && (n.type === UT.CRUISE || n.type === UT.SRBM) && this.has(n.owner, 'hyper') ? 0.5 : 1))) continue;
+        if (!this.samSolve(u, n, sr * G.seenAt(n.type) * (this.lang && (n.type === UT.CRUISE || n.type === UT.SRBM) && this.has(n.owner, 'hyper') ? G.LANG.hyperSeen : 1))) continue;
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
