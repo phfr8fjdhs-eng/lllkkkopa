@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Städte, Fabriken und Häfen auch im Nebel sichtbar
+- **Wunsch:** Im Langen Spiel soll man trotz Nebel die zivilen Orte sehen, nur das Militär nicht.
+- **Geändert (nur Anzeige):** Fremde Städte, Fabriken und Häfen sind auch im Nebel zu sehen (`fogHides` in `src/06_view.js`). Verteidigungsposten, Silos, Flugplätze, Flugabwehr, Radar, Tarntürme, Schiffe, Flugzeuge und Bomben bleiben im Nebel verborgen. Ein Tarnturm versteckt weiterhin auch Städte. Die Vorkommen der Version «Rohstoffe» lagen schon immer über dem Nebel.
+
 ## 29.11.2026: Raketenstarts wie echt, Abfangraketen früher
 - **Wunsch:** Der Strich der Abfangrakete zeigte in die falsche Richtung, die Wolke am Werfer sah aus wie ein Furz, die Abwehr startete zu spät. Starts sollen episch und realistisch sein (erst hoch, dann hinüber), auch beim eigenen Abschuss, aber die Leistung geht vor.
 - **Geändert (nur Langes Spiel):** Die Abfangrakete fliegt gerade auf den Treffpunkt, den die Abwehr beim Start ausrechnet (`m.ax`, `m.ay`, `m.ap`), statt der Bombe nachzujagen. Ihr Tempo richtet sich nach dem Ziel: 1.25-mal so schnell wie eine ballistische Bombe oder Kurzstreckenrakete, 2-mal so schnell wie ein Marschflugkörper oder Flugzeug (`G.SAMM_VS`, `weaponBase`, ohne die Forschung des Gegners). Darum startet sie gegen Atombomben früher und steigt rund 3 Sekunden lang; sie trifft gleich oft und am selben Ort wie vorher (gemessen in den Szenen 124, 147, 159).

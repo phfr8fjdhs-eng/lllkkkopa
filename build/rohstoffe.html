@@ -10899,6 +10899,9 @@ void main() {
     if (u.type === UT.SILO && g.ticks - (u.firedAt || -1e9) < 600) return false;   // a silo that fired gives itself away for a minute
     if (u.tid === h.id && u.type === UT.TRANSPORT) return false;                    // a boat bound for you
     if (g.spying(h, u.owner)) return false;
+    // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
+    // things (posts, silos, airfields, flak, radar, ships, planes) stay hidden
+    if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT) return false;
     return !fogSeen(g, u.tile);
   }
   G.fogSeen = fogSeen; G.fogHides = fogHides;
