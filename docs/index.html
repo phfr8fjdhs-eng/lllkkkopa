@@ -15742,7 +15742,9 @@ void main() {
   }
   // Points per second of all universities, with research money (Paket 9), shared among what runs.
   function techRate(h) { return game.labRate(h) * 10; }
-  function clock(secs) { return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); }
+  // 30.11.2026: was a second `clock`, which replaced the one above for the whole page, so the
+  // game clock showed «7:20.100000000000023»; the one above already rounds, so it is simply gone
+
   // The research beside the gold (28.11.2026): what runs, how far, points per second.
   function showTechStat(h) {
     const el = $('statTech');

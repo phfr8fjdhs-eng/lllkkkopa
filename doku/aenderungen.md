@@ -1,6 +1,9 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Spieluhr wieder ohne lange Kommazahl
+- **Fehler:** Oben stand die Spielzeit als «7:20.100000000000023». Seit dem 29.11. gab es in `src/07_ui.js` eine zweite Funktion `clock` (für die Forschung), die die erste für die ganze Seite ersetzte und nicht rundete. Die zweite ist weg, alle nutzen wieder die erste, die auf ganze Sekunden rundet.
+
 ## 30.11.2026: Reichweiten als eine Fläche, nur die gewählte gefüllt
 - **Wunsch:** Nur die Reichweite des angeklickten Gebäudes soll eingefärbt sein, und die Ringe der anderen sollen sich nicht überschneiden, sondern zu einer Fläche verbinden.
 - **Geändert (nur Anzeige):** Bei Fabriken, Flugabwehr, Radar, Häfen, Tarntürmen und Verteidigungsposten ist nur noch die Reichweite des gewählten Gebäudes (oder des Gebäudes unter der Maus) gefüllt, und zwar ruhig: Füllung 6 % (vorher 10 %), Linie 70 % deckend (vorher 90 %). Die Linien der anderen Ringe etwas dicker (1.9 statt 1.6 Pixel). Das gewählte Gebäude zeigt seinen Ring ganz. Die Ringe aller anderen Gebäude einer Art bilden zusammen einen einzigen gestrichelten Umriss: Wo sich zwei Ringe überschneiden, fehlen die Bogen im Innern (`drawReach` in `src/06_view.js`: die Schnittpunkte zweier Ringe werden genau berechnet, damit sich der Umriss sauber trifft; nur gegen die Ringe in der Nähe geprüft, kein zusätzlicher Speicher, kein Bild im Hintergrund). Fremde Verteidigungsposten im Krieg bleiben wie vorher.
