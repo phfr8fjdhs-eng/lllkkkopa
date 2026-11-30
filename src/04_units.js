@@ -85,6 +85,7 @@
     if (u.type <= UT.CLOAK) this.structAt.set(u.tile, u);
     else if (u.type === UT.TRANSPORT) u.owner.boats++;
     else if (u.type === UT.TRADE) this.tradeCount++;
+    else if (u.type === UT.CARGO) this.cargoCount = (this.cargoCount | 0) + 1;
     else if (u.type >= UT.ATOM && u.type !== UT.MINE) this.nukes.push(u);
     return u;
   };
@@ -105,6 +106,7 @@
       }
     } else if (u.type === UT.TRANSPORT) o.boats--;
     else if (u.type === UT.TRADE) this.tradeCount--;
+    else if (u.type === UT.CARGO) this.cargoCount--;
   };
   Game.prototype.captureUnit = function (u, np) {
     const o = u.owner;
@@ -1449,7 +1451,7 @@
       if (!u.built) { if (this.ticks >= u.buildEnd) this.finishBuild(u); return; }
       if (ty === UT.PORT) this.tickPort(u);
       else if (ty === UT.SAM) this.tickSam(u);
-      else if (ty === UT.SILO && u.cls === 1 && this.lang) this.tickField(u);
+      else if (ty === UT.SILO && u.cls === 1 && this.lang) { this.tickField(u); this.tickCargoField(u); }
       return;
     }
     u.px = u.x; u.py = u.y;
@@ -1461,6 +1463,7 @@
     else if (ty === UT.SAMM) this.tickSamMissile(u);
     else if (ty >= UT.BOMBER && ty <= UT.FIGHTER) this.tickPlane(u);
     else if (ty === UT.MINE) this.tickMine(u);
+    else if (ty === UT.CARGO) this.tickCargo(u);
     else this.tickNuke(u);
   };
 })(globalThis.G = globalThis.G || {});

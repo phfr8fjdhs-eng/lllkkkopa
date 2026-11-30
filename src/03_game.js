@@ -11,7 +11,10 @@
     // «Langes Spiel», Paket 5: planes (they fly from an airfield, a silo of class 1, and back)
     BOMBER: 23, STEALTH: 24, RECON: 25, FIGHTER: 26,
     // «Langes Spiel», Paket 6: a sea mine (it lies still on the water; not a bomb, see addUnit)
-    MINE: 27
+    MINE: 27,
+    // «Langes Spiel» (30.11.2026): a cargo plane, trade by air from airfield to airfield (tickCargo).
+    // Not a weapon: not in g.nukes, no flak shoots at it
+    CARGO: 28
   };
   // Buildings are the kinds up to the cloaking tower; everything after them moves.
   G.isStruct = function (type) { return type <= UT.CLOAK; };
@@ -175,6 +178,12 @@
     //   carrierAir  a carrier's air range as a share of an airfield's
     //   hyperSpeed, hyperSeen  research Hyperschall: speed, share of its reach a flak sees it at
     //   radarUp, radarUpR  price of a radar level (not the flak's ladder), reach per level above 1
+    //   cargoMax, cargoEvery, cargoGold, cargoR, cargoSpeed  trade by air (30.11.2026, tickCargoField):
+    //           at most cargoMax cargo planes in the air in the whole world (few, so they cost little);
+    //           an airfield sends one about every cargoEvery ticks to a foreign airfield or city within
+    //           cargoR tiles of the Earth (scaled like airR), worth cargoGold of a merchant on that way
+    //           times √(level of the airfield); it flies at cargoSpeed of a bomb and pays on landing
+    cargoMax: 24, cargoEvery: 450, cargoGold: 0.8, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30
   };
@@ -343,7 +352,7 @@
       id: id, name: info.name, type: info.type, strength: info.strength || 1, flag: info.flag || '',
       troops: 0, gold: 0, tiles: 0, peak: 0, border: new Set(), alive: false, spawned: false, spawnTile: -1,
       x0: this.W, y0: this.H, x1: -1, y1: -1,
-      units: [], cnt: new Int32Array(28), cityLv: 0, dposts: [], boats: 0,
+      units: [], cnt: new Int32Array(29), cityLv: 0, dposts: [], boats: 0,
       out: [], inc: [], allies: new Map(), embargo: new Set(), reqCd: new Map(),
       rel: info.type === PT.NATION ? new Map() : null,
       traitorUntil: -1, betrayals: 0, lastChange: 0, lastCluster: 0, ai: null,

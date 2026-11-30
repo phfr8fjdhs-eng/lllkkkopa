@@ -183,5 +183,25 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   const sp0 = g.sammSpeed(A); A.tech.samS = 1;
   check('Schnelle Abfangraketen', Math.abs(g.sammSpeed(A) / sp0 - 1.3) < 1e-9);
 }
+// Trade by air (30.11.2026): two airfields far apart send cargo planes; both sides are paid on landing,
+// never more than G.LANG.cargoMax in the air.
+{
+  const g = new G.Game(map, { seed: 7, bots: 0, nations: false, difficulty: 1, me: 0, lang: true, infiniteGold: true }); g.setup([{ name: 'A' }, { name: 'B' }]);
+  const A = g.addPlayer({ name: 'A', type: G.PT.NATION, strength: 1 }), B = g.addPlayer({ name: 'B', type: G.PT.NATION, strength: 1 });
+  g.phase = 'play'; g.ticks = Math.max(g.ticks, g.immuneUntil + 1);
+  const land = []; for (let t = 0; t < g.N; t++) if (g.map.land[t] && !g.owner[t]) land.push(t);
+  land.sort(function (x, y) { return (x % g.W) - (y % g.W); });
+  const fa = land[(land.length * 0.3) | 0], R = G.LANG.cargoR * g.S * (g.reach || 1);
+  const fb = land.find(function (t) { const d = Math.hypot(t % g.W - fa % g.W, ((t / g.W) | 0) - ((fa / g.W) | 0)); return d > R * 0.5 && d < R * 0.9; });
+  g.spawn(A, fa); g.spawn(B, fb);
+  const mk = function (p, t) { const u = g.newUnit(G.UT.SILO, p, t); u.cls = 1; u.built = true; u.ready = [0]; g.addUnit(u); return u; };
+  mk(A, fa); mk(B, fb);
+  const ga = A.gold, gb = B.gold;
+  let most = 0, seen = 0;
+  for (let i = 0; i < 6000; i++) { g.tick(); most = Math.max(most, g.cargoCount | 0); if (g.cargoCount) seen++; }
+  check('Frachtflugzeuge fliegen', seen > 0 && most <= G.LANG.cargoMax, 'höchstens ' + most + ' gleichzeitig');
+  check('Frachtflug bringt beiden Gold', g.tradePaid > 0, 'bezahlt ' + Math.round(g.tradePaid || 0));
+  check('Frachtflugzeug ist keine Waffe', !g.nukes.some(function (n) { return n.type === G.UT.CARGO; }));
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

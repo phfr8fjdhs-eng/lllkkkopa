@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Langes Spiel, Handel mit Frachtflugzeugen
+- **Wunsch:** Flugplätze sollen auch Flieger schicken, die handeln, schön gezeichnet, aber nicht zu viele.
+- **Neu:** Flugplätze schicken Frachtflugzeuge zu fremden Flugplätzen und Städten; bei der Landung bekommen beide Seiten Gold. Höchstens 24 gleichzeitig auf der Welt. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt «Handel in der Luft». `test/lang.js` prüft, dass sie fliegen, zahlen, die Grenze einhalten und keine Waffe sind.
+
 ## 30.11.2026: Antarktis als Land, Bots schneller und ärmer, Häfen mit reicheren Schiffen
 - **Antarktis** ist auf der Erde, der leichten Erde und der kleinen Weltkarte eine eigene Nation («Antarktis», Flagge AQ, Stärke 2), mit Start im Osten der Antarktis (`G.earthNations` in `src/01_map.js`; die Kartendaten kennen dort kein Land).
 - **Bots breiten sich schneller aus:** Sie entscheiden alle 12 bis 22 Ticks statt alle 21 bis 39 und schicken 60 % statt 40 % ihrer freien Truppen, höchstens 7000 statt 4800 (`src/05_ai.js`). Auf der kleinen Weltkarte ist nach 50 s rund 75 % des Landes vergeben (vorher rund 70 %).

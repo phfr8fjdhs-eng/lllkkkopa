@@ -106,7 +106,7 @@
     if (g.spying(h, u.owner)) return false;
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
     // things (posts, silos, airfields, flak, radar, ships, planes) stay hidden
-    if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT) return false;
+    if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO) return false;
     return !fogSeen(g, u.tile);
   }
   G.fogSeen = fogSeen; G.fogHides = fogHides;
@@ -2119,6 +2119,7 @@
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
+      if (ty === UT.CARGO) { drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war
       if (ty === UT.MINE) { if (subShown(g, u)) { if (PIXEL) PD.blit(ctx, PD.mine(), u.owner, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, pixU(zz), this.dpr, false, zz <= 1.2); else drawMine(ctx, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, z, u.owner); } continue; }
       if (ty >= UT.ATOM) { if (!fogBomb(g, u)) this.drawMissile(ctx, g, u, z, ox, oy, alpha, now); continue; }
       if (FOG && fogHides(g, u)) continue;   // «Langes Spiel»: ships and the like in the fog
@@ -2599,6 +2600,76 @@
     PLANE_SPR.set(key, cv);
     if (PLANE_SPR.size > 2000) PLANE_SPR.clear();
     return cv;
+  }
+  // Trade by air (30.11.2026): a cargo plane seen from above, nose to the right. A wide-body freighter:
+  // a light fuselage with the owner's colour as a stripe along the top and on the tail, swept wings
+  // with two engines each, a dark cockpit, red and green lights at the wing tips. Drawn once per owner
+  // (96 px, about 37 KB, sharp on a phone too), at most 150 kept (under 6 MB).
+  const CARGO_PX = 96, CARGO_SPR = new Map();
+  function cargoSprite(p) {
+    const key = p.id + ':' + p.r + ',' + p.g + ',' + p.b;
+    let cv = CARGO_SPR.get(key);
+    if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = cv.height = CARGO_PX;
+    const c = cv.getContext('2d'), m = CARGO_PX / 2;
+    c.translate(m, m); c.scale(CARGO_PX / 64, CARGO_PX / 64); c.lineJoin = 'round'; c.lineCap = 'round';
+    const own = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', ownD = 'rgb(' + Math.round(p.r * 0.6) + ',' + Math.round(p.g * 0.6) + ',' + Math.round(p.b * 0.6) + ')';
+    const rim = '#1b232c';
+    const poly = function (pts, fill, w) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = w || 1.4; c.strokeStyle = rim; c.stroke(); };
+    const both = function (pts, fill, w) { poly(pts, fill, w); const q = pts.slice(); for (let i = 1; i < q.length; i += 2) q[i] = -q[i]; poly(q, fill, w); };
+    // tailplane in the owner's colour
+    both([-18, 3, -24, 12.5, -28.5, 13, -26.5, 3], own);
+    // engines hang in front of the wing on pylons: a dark nacelle, a light intake
+    for (const e of [[5, 11], [-1.5, 19.5]]) for (const s of [1, -1]) {
+      c.beginPath(); c.roundRect(e[0] - 3.5, e[1] * s - 2.3, 9, 4.6, 2.2); c.fillStyle = '#5b646e'; c.fill(); c.lineWidth = 1.1; c.strokeStyle = rim; c.stroke();
+      c.beginPath(); c.ellipse(e[0] + 5.3, e[1] * s, 1, 1.9, 0, 0, 6.2832); c.fillStyle = '#cfd7de'; c.fill();
+    }
+    // the wings, swept back, with a lighter leading edge and winglets in the owner's colour
+    both([8, 4.5, -8, 27, -12.5, 28, -9, 4.5], '#d6dce2');
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1;
+    for (const s of [1, -1]) { c.beginPath(); c.moveTo(6.5, 5.8 * s); c.lineTo(-8.6, 26.4 * s); c.stroke(); }
+    both([-8, 27, -12.5, 28, -13.5, 30.5, -9.5, 30], own, 1.1);
+    // the fuselage: wide, a round nose, a tapering tail
+    c.beginPath(); c.moveTo(28, 0); c.bezierCurveTo(28, -5.6, 23, -5.6, 18, -5.6); c.lineTo(-19, -5.2); c.quadraticCurveTo(-28, -3.8, -30.5, 0); c.quadraticCurveTo(-28, 3.8, -19, 5.2); c.lineTo(18, 5.6); c.bezierCurveTo(23, 5.6, 28, 5.6, 28, 0); c.closePath();
+    const sh = c.createLinearGradient(0, -5.6, 0, 5.6); sh.addColorStop(0, '#ffffff'); sh.addColorStop(0.55, '#eef1f4'); sh.addColorStop(1, '#c3cad2');
+    c.fillStyle = sh; c.fill(); c.lineWidth = 1.5; c.strokeStyle = rim; c.stroke();
+    // the owner's stripe along the top, the fin seen from above
+    c.fillStyle = own; c.fillRect(-17, -1.5, 34, 3);
+    c.beginPath(); c.moveTo(-16, -1.9); c.lineTo(-30, -1.1); c.lineTo(-30, 1.1); c.lineTo(-16, 1.9); c.closePath(); c.fillStyle = ownD; c.fill();
+    // cockpit: a dark windscreen band right behind the nose
+    c.beginPath(); c.moveTo(25.2, -3.4); c.quadraticCurveTo(23.6, 0, 25.2, 3.4); c.lineTo(23, 3.9); c.quadraticCurveTo(21.3, 0, 23, -3.9); c.closePath(); c.fillStyle = '#263442'; c.fill();
+    c.fillStyle = 'rgba(160,215,255,.8)'; c.fillRect(23.4, -2.6, 0.9, 1.6); c.fillRect(23.4, 1, 0.9, 1.6);
+    // the cargo door, a thin line on the top
+    c.strokeStyle = 'rgba(40,52,64,.45)'; c.lineWidth = 0.7; c.strokeRect(12, -4.4, 4, 2.4);
+    // lights at the wing tips (port red, starboard green)
+    c.fillStyle = '#ff4a3d'; c.beginPath(); c.arc(-11.5, -29.5, 1.4, 0, 6.2832); c.fill();
+    c.fillStyle = '#3ddc6a'; c.beginPath(); c.arc(-11.5, 29.5, 1.4, 0, 6.2832); c.fill();
+    CARGO_SPR.set(key, cv);
+    if (CARGO_SPR.size > 150) CARGO_SPR.clear();
+    return cv;
+  }
+  G.cargoSprite = cargoSprite;   // for a look at it in tests
+  function drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch) {
+    const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
+    const px = u.sx + (u.dx - u.sx) * pr, py = u.sy + (u.dy - u.sy) * pr;
+    const x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, s = within(z * 8, 18, 46);
+    if (x < -s || y < -s || x > cw + s || y > ch + s) return;
+    const a = Math.atan2(u.dy - u.sy, u.dx - u.sx), ca = Math.cos(a), sa = Math.sin(a);
+    // a thin contrail behind it, fading
+    const tl = s * 1.6, tx = x - ca * s * 0.45, ty = y - sa * s * 0.45;
+    const gr = ctx.createLinearGradient(tx, ty, tx - ca * tl, ty - sa * tl);
+    gr.addColorStop(0, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = gr; ctx.lineWidth = Math.max(1, s * 0.06); ctx.lineCap = 'round';
+    for (const k of [0.29, -0.29]) {
+      const ex = tx - sa * s * k, ey = ty + ca * s * k;
+      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - ca * tl, ey - sa * tl); ctx.stroke();
+    }
+    const cv = cargoSprite(u.owner);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.globalAlpha = 0.22; ctx.drawImage(cv, -s / 2 + s * 0.08, -s / 2 + s * 0.12, s, s); ctx.globalAlpha = 1;   // its shadow below
+    ctx.drawImage(cv, -s / 2, -s / 2, s, s);
+    if (((now / 600) | 0) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(-s * 0.46, 0, Math.max(1, s * 0.035), 0, 6.2832); ctx.fill(); }   // a white strobe on the tail
+    ctx.restore();
   }
   // «Langes Spiel», Paket 5: a plane, a small dark silhouette in its owner's colour pointing where it flies
   function drawPlane(ctx, g, u, z, ox, oy, alpha, dpr) {

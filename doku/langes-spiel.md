@@ -497,3 +497,9 @@ Rückmeldung des Besitzers nach zwei Runden (vier Sprachnachrichten). Hier steht
 **Bedenken:** Bei vierfachem Tempo braucht die Erde ab Minute 40 im Worker 15 bis 20 ms pro Tick (auf dem Server), also 600 bis 800 ms Rechnen pro Sekunde. Auf einem schwachen Gerät reicht das nicht mehr, dann hält das Spieltempo nicht mit. Weniger Handelsschiffe helfen dabei nur wenig.
 
 Szene 158 (Reichweite der Flugzeuge, Hyperschall, Forschung, Radar).
+
+## Handel in der Luft (30.11.2026)
+- **Frachtflugzeuge:** Jeder Flugplatz schickt etwa alle 45 s (`cargoEvery` 450 Ticks, im Mittel) ein Frachtflugzeug zu einem fremden Flugplatz oder einer fremden Stadt in Reichweite (`cargoR` 900 Felder der Erde, wie `airR` mitskaliert; nicht näher als 20 Felder). Nur zu Reichen, mit denen man handeln darf (`canTrade`) und nicht im Krieg ist. Flugplätze werden doppelt so oft gewählt wie Städte.
+- **Gold:** wie ein Handelsschiff auf dieser Strecke (OpenFronts Formel × `tradeGold`) × `cargoGold` 0.8 × √(Stufe des Flugplatzes). Bei der Landung bekommen beide Seiten das Gold, wie beim Seehandel. Ist das Ziel weg, im Krieg oder gesperrt, verfällt die Ladung.
+- **Wenige:** Höchstens 24 Frachtflugzeuge gleichzeitig auf der ganzen Welt (`cargoMax`), damit sie kaum Speicher und Rechenzeit kosten. Ein Frachtflugzeug ist keine Waffe: nicht in `g.nukes`, keine Flugabwehr schiesst darauf. Es ist auch im Nebel zu sehen (Handel, kein Militär).
+- **Bild:** ein Grossraum-Frachter von oben, Rumpf hell, Streifen, Leitwerk und Flügelspitzen in der Besitzerfarbe, vier Triebwerke, Cockpit, rote und grüne Lichter, ein weisses Blitzlicht am Heck, Schatten und zwei Kondensstreifen (`cargoSprite`, `drawCargo` in `src/06_view.js`; pro Besitzer einmal gezeichnet, 96 px, höchstens 150 gemerkt). Code der Simulation: `tickCargoField`, `tickCargo` in `src/04c_lang.js`, Typ `UT.CARGO` (28).

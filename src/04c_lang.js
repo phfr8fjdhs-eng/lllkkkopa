@@ -993,6 +993,49 @@
     if (!f) { this.removeUnit(u); return; }
     u.leg = 1; u.sx = u.x; u.sy = u.y; u.dx = f.x; u.dy = f.y; u.prog = 0; u.dist = Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)); u.sam = false;
   };
+  // Trade by air (30.11.2026): an airfield now and then sends a cargo plane to a foreign airfield or
+  // city in reach, of a realm it may trade with and is not at war with. Checked once a second per
+  // airfield; the candidates are only looked for when a plane is due. Few planes (G.LANG.cargoMax).
+  Game.prototype.tickCargoField = function (f) {
+    const L = G.LANG;
+    if ((this.ticks + f.id) % 10 !== 0 || (this.cargoCount | 0) >= L.cargoMax || this.ticks < this.immuneUntil) return;
+    if (!this.rng.chance(L.cargoEvery / 10)) return;
+    const p = f.owner, r = L.cargoR * this.S * (this.reach || 1), r2 = r * r, cand = [];
+    for (const v of this.units) {
+      if (!v.active || !v.built || v.owner === p || !v.owner.alive) continue;
+      if (!(v.type === UT.CITY || (v.type === UT.SILO && v.cls === 1))) continue;
+      const dx = v.x - f.x, dy = v.y - f.y, d2 = dx * dx + dy * dy;
+      if (d2 > r2 || d2 < 400 * this.S * this.S) continue;            // not next door: a flight worth its while
+      if (!this.canTrade(p, v.owner) || this.atWar(p, v.owner)) continue;
+      cand.push(v);
+      if (v.type === UT.SILO) cand.push(v);                            // airfields twice as likely
+    }
+    if (!cand.length) return;
+    const v = this.rng.pick(cand), u = this.newUnit(UT.CARGO, p, f.tile);
+    u.sx = u.x; u.sy = u.y; u.dx = v.x; u.dy = v.y; u.dist = Math.max(1, Math.hypot(v.x - u.x, v.y - u.y));
+    u.prog = 0; u.speed = this.R.nukeSpeed * L.cargoSpeed; u.dst = v.id; u.tid = v.owner.id;
+    const d = (Math.abs(v.x - f.x) + Math.abs(v.y - f.y)) / this.S;   // as a merchant's way (spawnTrade)
+    u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.tradeGold * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
+    this.addUnit(u);
+  };
+  // A cargo plane flies straight; on landing both sides are paid, as for a merchant ship.
+  Game.prototype.tickCargo = function (u) {
+    u.prog += u.speed / u.dist;
+    if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
+    u.x = u.dx; u.y = u.dy;
+    const p = u.owner, q = this.players[u.tid];
+    let ok = false;
+    if (q && q.alive && p.alive && this.canTrade(p, q) && !this.atWar(p, q)) for (const v of q.units) if (v.id === u.dst && v.active) { ok = true; break; }
+    if (ok) {
+      p.gold += u.gold; q.gold += u.gold;
+      this.tradePaid = (this.tradePaid || 0) + u.gold;
+      const h = this.human;
+      this.fx.push({ k: 'coin', x: u.dx, y: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });
+      if (this.fx.length > 300) this.fx.splice(0, 150);
+      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.airTotal = (h.airTotal || 0) + u.gold; }
+    }
+    this.removeUnit(u);
+  };
   // An airfield with fighters looks every 5 ticks for enemy bombers and cruise missiles in its reach.
   Game.prototype.tickField = function (f) {
     if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !this.has(f.owner, 'luft2')) return;

@@ -2015,6 +2015,7 @@
     const ty = u.type;
     if (ty === UT.WARSHIP) return G.SHIP_CLASS[u.cls || 0].name + ' · Leben ' + Math.max(0, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp))) + ' % · ' + fleetDoing(u);
     if (ty === UT.TRADE) return 'Handelsschiff' + (u.captured ? ' (gekapert)' : '') + (u.gold ? ' · ' + fmt(u.gold) + ' Gold an Bord' : '');
+    if (ty === UT.CARGO) return 'Frachtflugzeug · ' + fmt(u.gold) + ' Gold an Bord' + (u.tid && game.players[u.tid] ? ' · fliegt nach ' + game.players[u.tid].name : '');
     if (ty === UT.TRANSPORT) return 'Boot mit ' + G.fmtTroops(u.troops) + ' Truppen' + (u.tid && game.players[u.tid] ? ' · auf dem Weg zu ' + game.players[u.tid].name : '');
     const dst = u.tid && game.players[u.tid] ? game.players[u.tid].name : '';
     if (G.isPlane(ty)) return plain(ty) + ' · ' + fleetDoing(u) + (dst && u.leg !== 1 ? ' (' + dst + ')' : '');
