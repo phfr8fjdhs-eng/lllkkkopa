@@ -1,6 +1,9 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Spieluhr wieder ohne lange Kommazahl
+- **Fehler:** Oben stand die Spielzeit als «7:20.100000000000023». Seit dem 29.11. gab es in `src/07_ui.js` eine zweite Funktion `clock` (für die Forschung), die die erste für die ganze Seite ersetzte und nicht rundete. Die zweite ist weg, alle nutzen wieder die erste, die auf ganze Sekunden rundet.
+
 ## 30.11.2026: Städte, Fabriken und Häfen auch im Nebel sichtbar
 - **Wunsch:** Im Langen Spiel soll man trotz Nebel die zivilen Orte sehen, nur das Militär nicht.
 - **Geändert (nur Anzeige):** Fremde Städte, Fabriken und Häfen sind auch im Nebel zu sehen (`fogHides` in `src/06_view.js`). Verteidigungsposten, Silos, Flugplätze, Flugabwehr, Radar, Tarntürme, Schiffe, Flugzeuge und Bomben bleiben im Nebel verborgen. Ein Tarnturm versteckt weiterhin auch Städte. Die Vorkommen der Version «Rohstoffe» lagen schon immer über dem Nebel.
