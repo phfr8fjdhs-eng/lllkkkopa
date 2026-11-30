@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Städte, Fabriken und Häfen auch im Nebel sichtbar
+- **Wunsch:** Im Langen Spiel soll man trotz Nebel die zivilen Orte sehen, nur das Militär nicht.
+- **Geändert (nur Anzeige):** Fremde Städte, Fabriken und Häfen sind auch im Nebel zu sehen (`fogHides` in `src/06_view.js`). Verteidigungsposten, Silos, Flugplätze, Flugabwehr, Radar, Tarntürme, Schiffe, Flugzeuge und Bomben bleiben im Nebel verborgen. Ein Tarnturm versteckt weiterhin auch Städte. Die Vorkommen der Version «Rohstoffe» lagen schon immer über dem Nebel.
+
 ## 30.11.2026: Landfarben auf der Erde wieder ruhig wie in OpenFront
 - **Wunsch:** Die Farben der Länder waren zu markant. Auf der Erde lag die Besitzerfarbe fast deckend (88 %, nur ein Hauch Gelände) über dem Land; seit es nur noch Erdkarten gibt, sah man das in jedem Spiel.
 - **Geändert:** Auch auf der Erde gilt jetzt OpenFronts Regel wie früher auf den anderen Karten: die Besitzerfarbe mit 85 % Sättigung zu 59 % über dem Gelände. Wald, Wüste, Schnee und Gebirge schimmern durch. Flüsse bleiben etwas kräftiger (53 %). Grenzen unverändert. `View.color` in `src/06_view.js` und gleich im Shader `FS_TILE` (`src/06b_gl.js`), `test/gl.js` prüft, dass beide gleich zeichnen.
