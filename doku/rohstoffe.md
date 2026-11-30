@@ -3,6 +3,8 @@
 Eine eigene Spielversion neben dem klassischen Spiel: dieselbe Karte «Erde», aber jedes Land hat Rohstoffe zum Abbauen und eine eigene Fabrikware. Das klassische Spiel bleibt, wie es ist.
 **Spielen:** https://phfr8fjdhs-eng.github.io/lllkkkopa/rohstoffe/ · Code: `src/03c_res.js` (Tabellen und Regeln), Länderkarte in `src/07_ui.js` (`setLand`, `renderLand`, `showIncome`), Zeichen auf der Karte `View.drawRes`.
 
+**Modus «Markt» (29.11.2026):** Auf dem Startbildschirm wählt man unter «Wirtschaft» zwischen «Vorkommen» (alles unten) und «Markt»: Anlagen zum Übernehmen und Weltpreise aus Angebot und Nachfrage, beschrieben in `doku/markt.md`. «Vorkommen» bleibt, wie es ist.
+
 ## Regeln
 Es gibt zwei Arten von Gütern, pro Land höchstens zwei Rohstoffe und genau eine Fabrikware.
 - **Abbauen und ernten (Rohstoffe).** Jeder Rohstoff eines Landes liegt als Vorkommen an einer festen Stelle auf der Karte. Das Vorkommen allein bringt nichts: Wem das Feld gehört, muss dort eine Anlage bauen, die zum Rohstoff passt (`G.DIG`, `G.DIG_OF`). Mine für Kohle, Eisen, Kupfer, Gold, Edelsteine, Uran, Lithium und Seltene Erden; Bohrturm für Erdöl und Erdgas; Staudamm für Wasserkraft; Holzfällerei für Holz; Farm für Getreide; Plantage für Kaffee, Kakao, Baumwolle, Früchte und Wein; Viehhof für Vieh; Fischerei für Fisch. Erst die fertige Anlage bringt das Gold des Vorkommens pro Tick, zusätzlich zum Grundeinkommen (100). Eine Meldung sagt, wenn ein Vorkommen erobert oder verloren wurde und wenn eine Anlage fertig ist.

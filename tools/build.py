@@ -18,12 +18,14 @@ root = pathlib.Path(__file__).resolve().parent.parent
 # the page: drawing, sound, network, controls.
 SIM = ["00_util.js", "01_map.js", "02_path.js", "03_game.js", "03b_posture.js", "03d_level.js", "03e_neu.js", "04_units.js", "04b_rail.js", "04c_lang.js", "05_ai.js", "05b_sync.js"]
 PAGE = ["06a_audio.js", "06b_gl.js", "06_view.js", "08_net.js", "08b_host.js", "07_ui.js", "07b_level.js", "07c_neu.js"]
+# only in the version «Rohstoffe»: the page part of its mode «Markt» (src/03f_markt.js is its simulation)
+RES_PAGE = ["07d_markt.js"]
 FILES = SIM + PAGE
 # The pixel style (doku/stil.md): palette, shapes, pictures, and 06f_pixdraw.js that puts them on
 # the map. Only in the version «Langes Spiel – Pixel» (pixel.html), before 06_view.js. The ship
 # sheet goes in as a data URL.
 PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06f_pixdraw.js", "06g_pixarms.js"]
-PAGE_ALL = PAGE + PIX_PAGE
+PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06g_pixarms.js"]
 # The map picture (plan «Karte mit Höhenkurven», src/06h_pixmap.js) reads the climate of
 # 01_map.js; the test page shows it on cuts of the real maps (tools/karte_ausschnitte.js).
@@ -56,7 +58,7 @@ page("index.html", FILES)
 laender = root / "build" / "laender.json"
 if laender.exists():
     i = FILES.index("03_game.js") + 1
-    page("rohstoffe.html", FILES[:i] + ["03c_res.js"] + FILES[i:], head="globalThis.G = { VARIANT: 'rohstoffe' };\n",
+    page("rohstoffe.html", FILES[:i] + ["03c_res.js", "03f_markt.js"] + FILES[i:] + RES_PAGE, head="globalThis.G = { VARIANT: 'rohstoffe' };\n",
          title="Grenzland · Rohstoffe", ctry=json.loads(laender.read_text()))
 i = FILES.index("06_view.js")
 page("pixel.html", FILES[:i] + PIX_PAGE + FILES[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel")

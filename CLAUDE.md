@@ -9,7 +9,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 
 ## Arbeitsablauf
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
-2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe») und `build/pixel.html` (Version «Langes Spiel – Pixel»); danach nach `docs/index.html`, `docs/rohstoffe/index.html` und `docs/pixel.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten.
+2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt») und `build/pixel.html` (Version «Langes Spiel – Pixel»); danach nach `docs/index.html`, `docs/rohstoffe/index.html` und `docs/pixel.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
 4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen.
 
@@ -39,6 +39,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `02_path.js` | 270 | Seerouten (A*), `G.SeaGraph` |
 | `03_game.js` | 1100 | Spielkern `G.Game`, Spielertypen `PT`, Einheiten `UT` (Gebäude zuerst, `G.isStruct`), Eroberung und Angriff (`conquer`, `attack`, `tickAttack`), Konstanten `G.COMBAT` (Bodenkampf), `G.MOMENTUM` (Schwung), `G.KESSEL`, `G.TERRAIN`, `G.groundSpeed`, `G.groundLoss`, `G.PACE`, `G.LANG` (Modus «Langes Spiel»), `G.START_GOLD`, `G.BOT_BOUNTY`, `G.LAND_GOLD`, `G.NUKE_PEACE`, `pathLane` |
 | `03c_res.js` | 270 | nur Version «Rohstoffe» (eingefroren): `G.RAW`, `G.WARE`, `G.RES_ICON`, Ländertabelle, Vorkommen (`attachCountries`, `map.deposits`), Anlagen auf Vorkommen (`G.DIG`, `G.DIG_OF`, `digCheck`, `dig`, `digGold`, `digAuto`, Zustand `game.dg`), `resTick`, `wareOf`; im klassischen Build nicht enthalten |
+| `03f_markt.js` | 330 | nur Version «Rohstoffe», Modus «Markt» (`game.markt`, `doku/markt.md`): Güter `G.MK_GOODS`, Zahlen `G.MK`, Ländertabelle, Anlagen (`G.attachMarket`, `map.plants`, `G.marktFake` für Szenen), Übernahme (`marktCap`, `marktProg`), Weltmarkt (`marktTick`, Zustand `game.mk`), Grund einer Preisbewegung (`G.marktWhy`, `G.marktDir`, `G.marktHist`) |
 | `03b_posture.js` | 330 | Aufstellung (Truppen-Netz): `postEffect`, `HAND` |
 | `03d_level.js` | 440 | Feldzug: Levels als Daten `G.LEVELS`, `G.levelMap`, `levelSetup`, `levelTick`, `levelAllows`, Zustand `game.lv` |
 | `03e_neu.js` | 140 | «Änderungen»: jede Änderung als Szene `G.NEUES` (Nummern ab 101), `G.levelDef` steht in `03d_level.js` |
@@ -61,6 +62,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `08b_host.js` | 110 | Wo das Spiel läuft: `G.Host` (Worker oder mit `?worker=0` auf der Seite), `exec`, `order`, `step`, `ready` |
 | `07b_level.js` | 210 | Feldzug auf dem Bildschirm: `G.Feldzug` (Levelseite, Quest-Leiste `#lvBar`, Tipps `#lvTip`, Endfenster); nutzt `G.ui` aus `07_ui.js` |
 | `07c_neu.js` | 110 | «Änderungen» auf dem Bildschirm: `G.Neuheiten` (Liste, Leiste `#nwBar`, Bildausschnitt `frame`) |
+| `07d_markt.js` | 280 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
 Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, Node), `build/` und `docs/` (Ausgabe).
@@ -76,6 +78,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, No
 | Erdkarte, Daten, Lizenzen der Daten, Gelände | `erde.md` |
 | Mehrspieler, Vermittler | `mehrspieler.md` |
 | Version «Rohstoffe»: Länder, Preise, Länderkarte | `rohstoffe.md` |
+| Modus «Markt» der Rohstoff-Version: Anlagen, Übernahme, Weltpreise | `markt.md` |
 | Herkunft der Zahlen, Abweichungen von OpenFront | `openfront-abgleich.md` |
 | Welcher Test wofür | `tests.md` |
 | Feldzug: Levels, Quests, Sterne, wie man ein Level anlegt | `feldzug.md` |
@@ -94,7 +97,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, No
 - Gleichlauf auf allen Geräten: `node test/det.js`, `node test/det.js arsenal`, `node test/posture.js`
 - Tarnturm: `node test/tarn.js`
 - Schalter (Truppenkonzentration, Netz, Richtung, Pfeile): `node test/pfeile.js`
-- Version «Rohstoffe»: `node --max-old-space-size=4096 test/res.js`
+- Version «Rohstoffe»: `node --max-old-space-size=4096 test/res.js`; Modus «Markt»: `node --max-old-space-size=4096 test/markt.js`, Browser `node test/markt_ui.js [desktop] [worker]`
 - Feldzug (jedes Level baut sich, bleibt gleich, ist zu gewinnen): `node test/level.js`
 - «Änderungen» (jede Szene baut sich, bleibt gleich, zeigt ihre Änderung): `node test/neu.js`
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`

@@ -28,6 +28,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - **Geändert (nur im Langen Spiel):** höchstens 100 Handelsschiffe, seltener, dafür reicher; Fabriken bringen Gold pro Stufe; Forschung 41 % billiger, Unis schneller; Flugplatz und Träger reichen doppelt so weit; Hyperschall schwächer; Radar mit festem Preis und gleich viel Sicht pro Stufe; Sieg ab 40 %; **mit einer eroberten Stadt fällt ihr Umland**. Zahlen, Messung vorher und nachher: `doku/langes-spiel.md`, Abschnitt «Zweites Testspiel».
 - **Nicht gemacht:** die Karte in 2D mit 3D-Look für das ganze Spiel (gehört zur Pixel-Version, eigener Schritt).
 
+## 29.11.2026: Rohstoffe, Modus «Markt»
+- **Wunsch:** Ein eigener Modus in der Rohstoff-Version, übersichtlich: Anlagen als eroberbare Punkte mit Übernahme (20/40/60 s), wenige Güter (Öl, Gold, Eisen, Getreide; Elektronik, Medikamente, Nahrung), ein Weltmarkt mit Preisen aus Angebot und Nachfrage, Marktleiste mit Kurve und Grund, Länderkarte, «?»; Markt nur jede Sekunde, wenig Speicher, Logik getrennt von der Anzeige. Normales Spiel und alte Rohstoff-Version unverändert.
+- **Geändert:** Neue Dateien `src/03f_markt.js` (Regeln, im Worker) und `src/07d_markt.js` (Anzeige), nur im Rohstoff-Build. Kleine Haken: `src/03_game.js` (`game.markt`, Einkommen, Tick), `src/06_view.js` (eine Zeile zum Zeichnen), `src/07_ui.js` (Wahl «Wirtschaft» auf dem Startbildschirm, Klick aufs Land, «?», Taste R, Gold pro Sekunde abzüglich Einkauf), `src/template.html` (Leiste und Kurve), `src/03d_level.js` und `src/07c_neu.js` (Szenen mit Ländern). Szene 161. Regeln: `doku/markt.md`.
+- **Entscheide:** Anlagen auf freiem Land liefern an den Weltmarkt (sonst stünden alle Preise am Anfang beim Vierfachen). Selbst gebaute Fabriken stellen die Ware ihres Landes her.
+- **Geprüft:** `test/markt.js` und `test/markt_ui.js` (neu), Prüfsumme der Simulation im klassischen Spiel vorher und nachher gleich (`SUM=1 node test/stress.js`), `det.js`, `posture.js`, `res.js`, `neu.js`, `level.js`, `worker.js` (klassisch, «Vorkommen» und «Markt»).
+
 ## 29.11.2026: Zufallskarte entfernt
 - **Wunsch:** Die Zufallskarte auch noch raus.
 - **Geändert:** Auf dem Startbildschirm gibt es nur noch die Erdkarten (Karte, Laden und Vorschaubild der Zufallskarte aus `src/07_ui.js`). Wer die Zufallskarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Der Kartengenerator `G.randomClassMap` (`src/01_map.js`) bleibt, weil die Tests ihn brauchen. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.

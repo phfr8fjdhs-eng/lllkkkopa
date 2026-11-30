@@ -14,6 +14,8 @@
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
   //   arsenal  the scene needs the «Arsenal» mode
   //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
+  //   markt    a change of the mode «Markt» of the version «Rohstoffe»: listed only there; the
+  //            countries of the little map with their plants (G.marktFake in src/03f_markt.js)
   //   lang     the scene runs in the mode «Langes Spiel» (the player then has everything researched,
   //            unless research: true)
   // A new change gets a scene here (at the top of the list), see CLAUDE.md.
@@ -57,6 +59,20 @@
   }
 
   G.NEUES = [
+    {
+      n: 161, date: '29.11.2026', title: 'Rohstoffe: neuer Modus «Markt»', markt: [
+        ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
+        ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
+        ['FR', 'Fabrikreich', 160, 240, [['elek', 2, 200, 70], ['med', 1, 210, 85]]]],
+      text: 'In der Version «Rohstoffe» gibt es den Modus «Markt». Ölfelder, Minen, Farmen und Fabriken gehören dir erst nach einer Übernahme (Ladebalken). Oben stehen die Weltpreise: Ist ein Ölfeld offline, steigt der Ölpreis.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 36, y: 70, r: 32, troops: 60000, gold: 500000, build: [[UT.FACTORY, 30, 98, 2]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 70, r: 30, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 3.2],
+      // the oil field is taken over again every 65 s: offline, the price of oil goes up, then it pays
+      loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
+      tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
+    },
     {
       n: 160, date: '29.11.2026', title: 'Langes Spiel: Forschungsbaum, vier Forschungen gleichzeitig', lang: true, research: true,
       text: 'Die Forschung ist ein Baum, von oben nach unten: Was ein Schritt freischaltet, steht darunter (U-Boot, darunter Sonar, Torpedos, Raketen-U-Boot). Ein Reiter pro Zweig. Bis vier Forschungen laufen gleichzeitig, die Punkte deiner Unis teilen sich auf sie auf; kleine Verbesserungen gehen schneller, grosse Waffen dauern länger. Neu sind Verbesserungen für einzelne Einheiten, etwa Zerstörer-Panzerung oder schnellere Jäger. Dazu: Die Flugabwehr reicht am Anfang weiter, und jede Art lässt sich nur mit sich selbst ausbauen.',
