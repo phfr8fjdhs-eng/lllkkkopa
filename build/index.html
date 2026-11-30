@@ -12834,10 +12834,12 @@ void main() {
     if (PLANE_SPR.size > 2000) PLANE_SPR.clear();
     return cv;
   }
-  // Trade by air (30.11.2026): a cargo plane seen from above, nose to the right. A wide-body freighter:
-  // a light fuselage with the owner's colour as a stripe along the top and on the tail, swept wings
-  // with two engines each, a dark cockpit, red and green lights at the wing tips. Drawn once per owner
-  // (96 px, about 37 KB, sharp on a phone too), at most 150 kept (under 6 MB).
+  // Trade by air (30.11.2026): a cargo plane seen from above, nose to the right, drawn like a real
+  // wide-body freighter rather than a toy (second try, 30.11.2026): a slender fuselage (8:1), wings
+  // swept 35 degrees with a kinked trailing edge, four long engine nacelles ahead of the wing, a
+  // tailplane; light from the upper left as soft shading, hairline edges instead of black outlines.
+  // The owner's colour only where an airline puts it: the fin, the engine cowls and the winglets.
+  // Drawn once per owner (96 px, about 37 KB), at most 120 kept (under 5 MB).
   const CARGO_PX = 96, CARGO_SPR = new Map();
   function cargoSprite(p) {
     const key = p.id + ':' + p.r + ',' + p.g + ',' + p.b;
@@ -12845,41 +12847,65 @@ void main() {
     if (cv) return cv;
     cv = document.createElement('canvas'); cv.width = cv.height = CARGO_PX;
     const c = cv.getContext('2d'), m = CARGO_PX / 2;
-    c.translate(m, m); c.scale(CARGO_PX / 64, CARGO_PX / 64); c.lineJoin = 'round'; c.lineCap = 'round';
-    const own = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')', ownD = 'rgb(' + Math.round(p.r * 0.6) + ',' + Math.round(p.g * 0.6) + ',' + Math.round(p.b * 0.6) + ')';
-    const rim = '#1b232c';
-    const poly = function (pts, fill, w) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fillStyle = fill; c.fill(); c.lineWidth = w || 1.4; c.strokeStyle = rim; c.stroke(); };
-    const both = function (pts, fill, w) { poly(pts, fill, w); const q = pts.slice(); for (let i = 1; i < q.length; i += 2) q[i] = -q[i]; poly(q, fill, w); };
-    // tailplane in the owner's colour
-    both([-18, 3, -24, 12.5, -28.5, 13, -26.5, 3], own);
-    // engines hang in front of the wing on pylons: a dark nacelle, a light intake
-    for (const e of [[5, 11], [-1.5, 19.5]]) for (const s of [1, -1]) {
-      c.beginPath(); c.roundRect(e[0] - 3.5, e[1] * s - 2.3, 9, 4.6, 2.2); c.fillStyle = '#5b646e'; c.fill(); c.lineWidth = 1.1; c.strokeStyle = rim; c.stroke();
-      c.beginPath(); c.ellipse(e[0] + 5.3, e[1] * s, 1, 1.9, 0, 0, 6.2832); c.fillStyle = '#cfd7de'; c.fill();
+    c.translate(m, m); c.scale(CARGO_PX / 66, CARGO_PX / 66); c.lineJoin = 'round'; c.lineCap = 'round';
+    const rgb = function (k) { return 'rgb(' + Math.min(255, Math.round(p.r * k)) + ',' + Math.min(255, Math.round(p.g * k)) + ',' + Math.min(255, Math.round(p.b * k)) + ')'; };
+    const edge = 'rgba(28,36,46,.55)';
+    const shape = function (pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); };
+    const flip = function (pts) { const q = pts.slice(); for (let i = 1; i < q.length; i += 2) q[i] = -q[i]; return q; };
+    const paint = function (pts, fill, side) {
+      for (const q of [pts, flip(pts)]) { shape(q); c.fillStyle = typeof fill === 'function' ? fill(q === pts ? -1 : 1) : fill; c.fill(); c.lineWidth = 0.45; c.strokeStyle = edge; c.stroke(); }
+    };
+    // the wing: leading edge straight back to the tip, trailing edge kinked at the inner engine
+    const wing = [6.5, -3.4, -12, -29, -14.6, -29.4, -10.6, -11, -8.5, -3.4];
+    paint(wing, function (s) { const gr = c.createLinearGradient(0, 0, -6, 29 * s); gr.addColorStop(0, s < 0 ? '#e3e7eb' : '#cfd5db'); gr.addColorStop(1, s < 0 ? '#d2d8de' : '#bcc3ca'); return gr; });
+    // flaps and ailerons: a hairline along the trailing edge
+    c.strokeStyle = 'rgba(70,82,94,.35)'; c.lineWidth = 0.35;
+    for (const s of [1, -1]) { c.beginPath(); c.moveTo(-8.2, 4.6 * s); c.lineTo(-10, 11 * s); c.lineTo(-13.4, 26.5 * s); c.stroke(); }
+    // winglets
+    paint([-12, -29, -14.6, -29.4, -15.2, -30.6, -12.6, -30.2], rgb(1));
+    // the tailplane
+    paint([-23, -2.4, -29.2, -11.2, -31.2, -11.4, -29.4, -2.4], function (s) { return s < 0 ? '#dde2e7' : '#c7cdd4'; });
+    // four engines on pylons ahead of the wing: a long nacelle, a lit cowl in the owner's colour, a dark intake
+    for (const e of [[1.6, 10.4], [-4.4, 19]]) for (const s of [1, -1]) {
+      const x0 = e[0] - 4.6, x1 = e[0] + 5.4, y = e[1] * s, w = 1.75;
+      c.beginPath(); c.moveTo(x1, y - w); c.lineTo(x0 + 1.2, y - w * 0.85); c.quadraticCurveTo(x0 - 0.8, y, x0 + 1.2, y + w * 0.85); c.lineTo(x1, y + w); c.closePath();
+      const gr = c.createLinearGradient(0, y - w, 0, y + w); gr.addColorStop(0, '#9aa3ac'); gr.addColorStop(0.45, '#6d7781'); gr.addColorStop(1, '#4b545d');
+      c.fillStyle = gr; c.fill(); c.lineWidth = 0.4; c.strokeStyle = edge; c.stroke();
+      c.fillStyle = rgb(1); c.fillRect(x1 - 2.4, y - w + 0.15, 1.9, 2 * w - 0.3);
+      c.beginPath(); c.ellipse(x1, y, 0.55, w - 0.2, 0, 0, 6.2832); c.fillStyle = '#2a3139'; c.fill();
     }
-    // the wings, swept back, with a lighter leading edge and winglets in the owner's colour
-    both([8, 4.5, -8, 27, -12.5, 28, -9, 4.5], '#d6dce2');
-    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1;
-    for (const s of [1, -1]) { c.beginPath(); c.moveTo(6.5, 5.8 * s); c.lineTo(-8.6, 26.4 * s); c.stroke(); }
-    both([-8, 27, -12.5, 28, -13.5, 30.5, -9.5, 30], own, 1.1);
-    // the fuselage: wide, a round nose, a tapering tail
-    c.beginPath(); c.moveTo(28, 0); c.bezierCurveTo(28, -5.6, 23, -5.6, 18, -5.6); c.lineTo(-19, -5.2); c.quadraticCurveTo(-28, -3.8, -30.5, 0); c.quadraticCurveTo(-28, 3.8, -19, 5.2); c.lineTo(18, 5.6); c.bezierCurveTo(23, 5.6, 28, 5.6, 28, 0); c.closePath();
-    const sh = c.createLinearGradient(0, -5.6, 0, 5.6); sh.addColorStop(0, '#ffffff'); sh.addColorStop(0.55, '#eef1f4'); sh.addColorStop(1, '#c3cad2');
-    c.fillStyle = sh; c.fill(); c.lineWidth = 1.5; c.strokeStyle = rim; c.stroke();
-    // the owner's stripe along the top, the fin seen from above
-    c.fillStyle = own; c.fillRect(-17, -1.5, 34, 3);
-    c.beginPath(); c.moveTo(-16, -1.9); c.lineTo(-30, -1.1); c.lineTo(-30, 1.1); c.lineTo(-16, 1.9); c.closePath(); c.fillStyle = ownD; c.fill();
-    // cockpit: a dark windscreen band right behind the nose
-    c.beginPath(); c.moveTo(25.2, -3.4); c.quadraticCurveTo(23.6, 0, 25.2, 3.4); c.lineTo(23, 3.9); c.quadraticCurveTo(21.3, 0, 23, -3.9); c.closePath(); c.fillStyle = '#263442'; c.fill();
-    c.fillStyle = 'rgba(160,215,255,.8)'; c.fillRect(23.4, -2.6, 0.9, 1.6); c.fillRect(23.4, 1, 0.9, 1.6);
-    // the cargo door, a thin line on the top
-    c.strokeStyle = 'rgba(40,52,64,.45)'; c.lineWidth = 0.7; c.strokeRect(12, -4.4, 4, 2.4);
-    // lights at the wing tips (port red, starboard green)
-    c.fillStyle = '#ff4a3d'; c.beginPath(); c.arc(-11.5, -29.5, 1.4, 0, 6.2832); c.fill();
-    c.fillStyle = '#3ddc6a'; c.beginPath(); c.arc(-11.5, 29.5, 1.4, 0, 6.2832); c.fill();
+    // the fuselage: an ogive nose, a long straight body, the tail cone narrowing to the APU
+    c.beginPath(); c.moveTo(31.5, 0);
+    c.bezierCurveTo(31.5, -2.4, 28.5, -3.6, 24, -3.6); c.lineTo(-17, -3.6); c.bezierCurveTo(-24, -3.6, -29, -1.6, -32.2, -0.5); c.lineTo(-32.2, 0.5);
+    c.bezierCurveTo(-29, 1.6, -24, 3.6, -17, 3.6); c.lineTo(24, 3.6); c.bezierCurveTo(28.5, 3.6, 31.5, 2.4, 31.5, 0); c.closePath();
+    const body = c.createLinearGradient(0, -3.6, 0, 3.6); body.addColorStop(0, '#ffffff'); body.addColorStop(0.35, '#f4f6f8'); body.addColorStop(0.8, '#d9dee3'); body.addColorStop(1, '#bfc6cd');
+    c.fillStyle = body; c.fill(); c.lineWidth = 0.5; c.strokeStyle = edge; c.stroke();
+    // the fin seen from above: a narrow blade along the tail in the owner's colour
+    c.beginPath(); c.moveTo(-17.5, -1.15); c.lineTo(-31.6, -0.6); c.lineTo(-31.6, 0.6); c.lineTo(-17.5, 1.15); c.closePath();
+    const fin = c.createLinearGradient(-19, 0, -31.4, 0); fin.addColorStop(0, rgb(1.05)); fin.addColorStop(1, rgb(0.7)); c.fillStyle = fin; c.fill();
+    // the livery: a stripe along the crown, from the fin to behind the cockpit, so the owner reads also when small
+    const st = c.createLinearGradient(-18, 0, 24, 0); st.addColorStop(0, rgb(1)); st.addColorStop(0.85, rgb(1)); st.addColorStop(1, rgb(1).replace('rgb', 'rgba').replace(')', ',0)'));
+    c.fillStyle = st; c.fillRect(-18, -0.85, 42, 1.7);
+    // a faint line where the wing box meets the body, the main cargo door, the cockpit windows
+    c.strokeStyle = 'rgba(70,82,94,.25)'; c.lineWidth = 0.35;
+    c.beginPath(); c.moveTo(6.5, -3.3); c.lineTo(-8.5, -3.3); c.moveTo(6.5, 3.3); c.lineTo(-8.5, 3.3); c.stroke();
+    c.strokeRect(14, -3.4, 4.2, 1.4);
+    c.fillStyle = '#2b3846';
+    c.beginPath(); c.moveTo(28.9, -1.7); c.quadraticCurveTo(29.6, 0, 28.9, 1.7); c.lineTo(28.1, 1.5); c.quadraticCurveTo(28.7, 0, 28.1, -1.5); c.closePath(); c.fill();
+    // navigation lights: port red, starboard green
+    c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(-13.4, -30.4, 0.6, 0, 6.2832); c.fill();
+    c.fillStyle = '#4be07a'; c.beginPath(); c.arc(-13.4, 30.4, 0.6, 0, 6.2832); c.fill();
     CARGO_SPR.set(key, cv);
-    if (CARGO_SPR.size > 150) CARGO_SPR.clear();
+    if (CARGO_SPR.size > 120) CARGO_SPR.clear();
     return cv;
+  }
+  // the shadow: the same outline in black, one for all owners (made once from the first sprite)
+  let CARGO_SHADOW = null;
+  function cargoShadow(cv) {
+    if (CARGO_SHADOW) return CARGO_SHADOW;
+    const sh = document.createElement('canvas'); sh.width = sh.height = CARGO_PX;
+    const c = sh.getContext('2d'); c.drawImage(cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0a0f14'; c.fillRect(0, 0, CARGO_PX, CARGO_PX);
+    return (CARGO_SHADOW = sh);
   }
   G.cargoSprite = cargoSprite;   // for a look at it in tests
   function drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch) {
@@ -12888,20 +12914,20 @@ void main() {
     const x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, s = within(z * 8, 18, 46);
     if (x < -s || y < -s || x > cw + s || y > ch + s) return;
     const a = Math.atan2(u.dy - u.sy, u.dx - u.sx), ca = Math.cos(a), sa = Math.sin(a);
-    // a thin contrail behind it, fading
-    const tl = s * 1.6, tx = x - ca * s * 0.45, ty = y - sa * s * 0.45;
-    const gr = ctx.createLinearGradient(tx, ty, tx - ca * tl, ty - sa * tl);
-    gr.addColorStop(0, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.strokeStyle = gr; ctx.lineWidth = Math.max(1, s * 0.06); ctx.lineCap = 'round';
-    for (const k of [0.29, -0.29]) {
-      const ex = tx - sa * s * k, ey = ty + ca * s * k;
-      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - ca * tl, ey - sa * tl); ctx.stroke();
+    // four thin contrails from the engines, soft and fading
+    const tl = s * 1.9;
+    ctx.lineWidth = Math.max(0.8, s * 0.035); ctx.lineCap = 'round';
+    for (const k of [0.16, 0.29, -0.16, -0.29]) {
+      const bx = x - ca * s * 0.1 - sa * s * k, by = y - sa * s * 0.1 + ca * s * k;
+      const gr = ctx.createLinearGradient(bx, by, bx - ca * tl, by - sa * tl);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.12, 'rgba(255,255,255,.32)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = gr; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - ca * tl, by - sa * tl); ctx.stroke();
     }
     const cv = cargoSprite(u.owner);
     ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    ctx.globalAlpha = 0.22; ctx.drawImage(cv, -s / 2 + s * 0.08, -s / 2 + s * 0.12, s, s); ctx.globalAlpha = 1;   // its shadow below
+    ctx.globalAlpha = 0.2; ctx.drawImage(cargoShadow(cv), -s / 2 + s * 0.1, -s / 2 + s * 0.16, s, s); ctx.globalAlpha = 1;   // its shadow on the ground
     ctx.drawImage(cv, -s / 2, -s / 2, s, s);
-    if (((now / 600) | 0) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(-s * 0.46, 0, Math.max(1, s * 0.035), 0, 6.2832); ctx.fill(); }   // a white strobe on the tail
+    if (((now / 120) | 0) % 10 === 0) { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(-s * 0.49, 0, Math.max(0.8, s * 0.022), 0, 6.2832); ctx.fill(); }   // a short white flash on the tail now and then
     ctx.restore();
   }
   // «Langes Spiel», Paket 5: a plane, a small dark silhouette in its owner's colour pointing where it flies
