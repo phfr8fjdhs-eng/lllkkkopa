@@ -73,13 +73,9 @@ void main() {
       (g.y > 0 && (ownAt(l + ivec2(0, -1)) & ${OWN}u) != o) || (g.y < uMap.y - 1 && (ownAt(l + ivec2(0, 1)) & ${OWN}u) != o);
     if (edge) c = pal((w & ${DEF}u) != 0u && ((g.x + g.y) & 1) == 1 ? 1 : 0, o);
     else if (uFeat == 1) {
-      ivec3 pc = pal(2, o);
-      if (bt.a > 0.5) c = dense(o, g, (b * 120 + pc * 136) >> 8);
-      else {
-        int lum = (b.r * 77 + b.g * 150 + b.b * 29) >> 8, f = 226 + lum * 40 / 190;
-        ivec3 r = (((pc * f) >> 8) * 226 + b * 30) >> 8;
-        c = dense(o, g, min(r, ivec3(255)));
-      }
+      // 30.11.2026: as OpenFront like the other maps (View.color), rivers a little stronger
+      if (bt.a > 0.5) c = dense(o, g, (b * 120 + pal(3, o) * 136) >> 8);
+      else c = dense(o, g, (b * 105 + pal(3, o) * 151) >> 8);
     } else c = dense(o, g, (b * 105 + pal(3, o) * 151) >> 8);
   }
   outc = vec4(vec3(c) / 255.0, 1.0);

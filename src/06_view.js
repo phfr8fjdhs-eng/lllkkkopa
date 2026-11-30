@@ -487,19 +487,11 @@
       const br = b & 255, bg = (b >>> 8) & 255, bb = (b >>> 16) & 255;
       if (g.map.feat[t] & 1) {
         // a river stays a river under any flag: it is a line of defence, and you have to see it
-        return this.dense(o, t, pack((br * 120 + p.r * 136) >> 8, (bg * 120 + p.g * 136) >> 8, (bb * 120 + p.b * 136) >> 8));
-      } else {
-        // On the Earth the owner's colour takes on the light and dark of the ground under it:
-        // forest shows as a darker stretch, desert and snow as lighter ones, ranges keep their
-        // relief. The hue stays the owner's, so borders read cleanly, and the terrain that
-        // decides the next attack can still be seen.
-        const lum = (br * 77 + bg * 150 + bb * 29) >> 8;
-        // only a hint of it: the land is one calm colour, forest and ranges a shade deeper
-        const f = 226 + ((lum * 40 / 190) | 0);
-        let r = (p.r * f) >> 8, gg = (p.g * f) >> 8, bl = (p.b * f) >> 8;
-        r = (r * 226 + br * 30) >> 8; gg = (gg * 226 + bg * 30) >> 8; bl = (bl * 226 + bb * 30) >> 8;
-        return this.dense(o, t, pack(r > 255 ? 255 : r, gg > 255 ? 255 : gg, bl > 255 ? 255 : bl));
+        return this.dense(o, t, pack((br * 120 + p.rs * 136) >> 8, (bg * 120 + p.gs * 136) >> 8, (bb * 120 + p.bs * 136) >> 8));
       }
+      // 30.11.2026: on the Earth too as OpenFront (below). Until then the owner's colour nearly
+      // solid (88 %, only a hint of the ground), too striking now that every map is the Earth.
+      return this.dense(o, t, pack((br * 105 + p.rs * 151) >> 8, (bg * 105 + p.gs * 151) >> 8, (bb * 105 + p.bs * 151) >> 8));
     } else {
       // as OpenFront: the owner's colour at 85 % saturation laid over the ground at 59 % (until
       // 23.11.2026 67 %, full colour, and highland and mountains lightened on top)

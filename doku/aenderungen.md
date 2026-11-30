@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Landfarben auf der Erde wieder ruhig wie in OpenFront
+- **Wunsch:** Die Farben der Länder waren zu markant. Auf der Erde lag die Besitzerfarbe fast deckend (88 %, nur ein Hauch Gelände) über dem Land; seit es nur noch Erdkarten gibt, sah man das in jedem Spiel.
+- **Geändert:** Auch auf der Erde gilt jetzt OpenFronts Regel wie früher auf den anderen Karten: die Besitzerfarbe mit 85 % Sättigung zu 59 % über dem Gelände. Wald, Wüste, Schnee und Gebirge schimmern durch. Flüsse bleiben etwas kräftiger (53 %). Grenzen unverändert. `View.color` in `src/06_view.js` und gleich im Shader `FS_TILE` (`src/06b_gl.js`), `test/gl.js` prüft, dass beide gleich zeichnen.
+
 ## 29.11.2026: Raketenstarts wie echt, Abfangraketen früher
 - **Wunsch:** Der Strich der Abfangrakete zeigte in die falsche Richtung, die Wolke am Werfer sah aus wie ein Furz, die Abwehr startete zu spät. Starts sollen episch und realistisch sein (erst hoch, dann hinüber), auch beim eigenen Abschuss, aber die Leistung geht vor.
 - **Geändert (nur Langes Spiel):** Die Abfangrakete fliegt gerade auf den Treffpunkt, den die Abwehr beim Start ausrechnet (`m.ax`, `m.ay`, `m.ap`), statt der Bombe nachzujagen. Ihr Tempo richtet sich nach dem Ziel: 1.25-mal so schnell wie eine ballistische Bombe oder Kurzstreckenrakete, 2-mal so schnell wie ein Marschflugkörper oder Flugzeug (`G.SAMM_VS`, `weaponBase`, ohne die Forschung des Gegners). Darum startet sie gegen Atombomben früher und steigt rund 3 Sekunden lang; sie trifft gleich oft und am selben Ort wie vorher (gemessen in den Szenen 124, 147, 159).
