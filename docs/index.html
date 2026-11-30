@@ -12834,17 +12834,11 @@ void main() {
     if (PLANE_SPR.size > 2000) PLANE_SPR.clear();
     return cv;
   }
-  // Trade by air (30.11.2026): a cargo plane seen from above, nose to the right, drawn like a real
-  // wide-body freighter rather than a toy (second try, 30.11.2026): a slender fuselage (8:1), wings
-  // swept 35 degrees with a kinked trailing edge, four long engine nacelles ahead of the wing, a
-  // tailplane; light from the upper left as soft shading, hairline edges instead of black outlines.
-  // The owner's colour only where an airline puts it: the fin, the engine cowls and the winglets.
-  // Drawn once per owner (96 px, about 37 KB), at most 120 kept (under 5 MB).
-  // Third look (30.11.2026, «pixelig, aber genauer»): the same freighter is painted small, 44 art
-  // pixels across, already turned to one of 16 headings, then made into pixel art: hard edges (no
-  // half-transparent pixels), colours in steps, a dark one-pixel outline. Shown at whole multiples
-  // without smoothing, so the pixels stay crisp. Only the headings actually flown are made, about
-  // 8 KB each, at most 400 kept (under 4 MB); the shadow is one per heading for everyone.
+  // Trade by air (30.11.2026): a cargo plane seen from above, nose to the right. Third look
+  // («pixelig, aber genauer»): a wide-body freighter painted small, 44 art pixels across, already
+  // turned to one of 16 headings, then made into pixel art: hard edges, a small palette, a dark
+  // one-pixel outline. Shown at whole multiples without smoothing, so the pixels stay crisp. Only the
+  // headings actually flown are made, 8.5 KB each, at most 400 kept (under 3.5 MB); one shadow per heading.
   const CARGO_ART = 44, CARGO_C = CARGO_ART + 2, CARGO_DIRS = 16, CARGO_SPR = new Map(), CARGO_SH = [];
   // The freighter in flat colours (pixel art wants areas, not gradients or hairlines): the side
   // towards the light lighter, the other a shade darker; the owner's colour on the fin, a stripe on
