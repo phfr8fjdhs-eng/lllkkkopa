@@ -152,16 +152,21 @@
   };
 
   // ---------------------------------------------------------------- isometric shapes
-  // World: x runs to the lower right, y to the lower left, z up. One step in x or y is
-  // 2 pixels across and 1 down (2 : 1 stairs), one step in z is 1 pixel up.
+  // The view (29.11.2026, steeper; before: 2 : 1 stairs, about 30° high, almost from the side).
+  // World: x runs to the lower right, y to the lower left, z up. One step in x or y is 2 pixels
+  // across and `gy` down, one step in z is `gz` pixels up. gy = 2: the ground is seen from above,
+  // a square of the map stays square (1 : 1 stairs, as clean as the 2 : 1 ones), and the walls keep
+  // 1 pixel per step of height: roofs and decks get twice the room against the walls, about 70°.
+  // The map (src/06h_pixmap.js) is drawn straight from above as well.
+  const PV = G.PIX_VIEW = { gy: 2, gz: 0.5 };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
   Iso.prototype.sx = function (x, y) { return this.ox + 2 * (x - y); };
-  Iso.prototype.sy = function (x, y, z) { return this.oy + x + y - z; };
+  Iso.prototype.sy = function (x, y, z) { return this.oy + PV.gy * (x + y) - PV.gz * z; };
   Iso.prototype.at = function (x, y, z) { return [Math.round(this.sx(x, y)), Math.round(this.sy(x, y, z || 0))]; };
   // A flat face O + u·U + v·V (u, v in [0, 1), or u + v <= 1 for a triangle), each pixel
-  // coloured by tex(u, v, px, py); pixel centres decide, so 2 : 1 edges come out as clean stairs.
+  // coloured by tex(u, v, px, py); pixel centres decide, so the edges come out as clean stairs.
   Iso.prototype.face = function (O, U, V, tri, tex) {
-    const ax = 2 * (U[0] - U[1]), ay = U[0] + U[1] - U[2], bx = 2 * (V[0] - V[1]), by = V[0] + V[1] - V[2];
+    const ax = 2 * (U[0] - U[1]), ay = PV.gy * (U[0] + U[1]) - PV.gz * U[2], bx = 2 * (V[0] - V[1]), by = PV.gy * (V[0] + V[1]) - PV.gz * V[2];
     const det = ax * by - ay * bx;
     if (Math.abs(det) < 1e-9) return;
     const x0 = this.sx(O[0], O[1]), y0 = this.sy(O[0], O[1], O[2]);
@@ -244,7 +249,8 @@
   //   m: ramp [light, mid, dark, darkest] across the side, top, rim, bands (heights of rings)
   Iso.prototype.cyl = function (x, y, z, r, h, m, edge) {
     this.p.obj(m.k, edge);
-    const cx = this.sx(x, y), cy = this.sy(x, y, z), A = 2 * Math.SQRT2 * r, Bv = Math.SQRT2 * r, ramp = m.ramp;
+    const cx = this.sx(x, y), cy = this.sy(x, y, z), A = 2 * Math.SQRT2 * r, Bv = Math.SQRT2 * r * PV.gy, ramp = m.ramp;
+    h *= PV.gz;
     for (let px = Math.floor(cx - A); px <= Math.ceil(cx + A); px++) {
       const dx = px + 0.5 - cx;
       if (Math.abs(dx) >= A) continue;

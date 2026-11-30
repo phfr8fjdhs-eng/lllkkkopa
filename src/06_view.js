@@ -850,7 +850,11 @@
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); this.drawFog(ctx, g, z, ox, oy); } else FOG = null;
-    PIXEL = !!g.lang && !!PD; NOW = now; ARC = !!g.lang && !PIXEL;
+    NOW = now;
+    // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
+    PIXEL = !!g.lang && !!PD && this.lodStep(z * (g.S || 1), now) > 0;
+    if (PIXEL) PD.frame();
+    ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
@@ -1437,8 +1441,36 @@
   // `zz`: the zoom in OpenFront's tiles. A tile of ours is 1 / S of theirs (S = 0.59 on the world
   // map), so the same view is zz = z x S there; without it signs and rails were nearly twice as
   // large as in OpenFront and buildings at the least distance covered each other.
+  // Zoom levels of the pixel page (G.PIXLOD in src/06f_pixdraw.js). Returns MODEL, the share of
+  // the models in the picture: 0 = only the signs of the plain game (the pixel code is not called,
+  // no picture is built), 1 = only the models, between them a short crossfade. Only the zoom
+  // decides, with a gap between the way in and the way out; a turn back during a fade goes on
+  // from where the fade is, so nothing jumps.
+  let MODEL = 0, SYMA = 1;
+  View.prototype.lodStep = function (zz, now) {
+    const L = G.PIXLOD;
+    if (this.lodOn === undefined) { this.lodOn = zz >= L.modelIn; this.lodT = -1e9; }
+    const on = this.lodOn ? zz > L.modelOut : zz >= L.modelIn;
+    if (on !== this.lodOn) {
+      const t = within((now - this.lodT) / L.fadeMs, 0, 1);
+      this.lodOn = on; this.lodT = now - (1 - t) * L.fadeMs;
+    }
+    const t = within((now - this.lodT) / L.fadeMs, 0, 1), e = t * t * (3 - 2 * t);
+    MODEL = this.lodOn ? e : 1 - e;
+    return MODEL;
+  };
   View.prototype.drawStructures = function (ctx, g, z, ox, oy) {
-    if (PIXEL) { this.drawStructuresPix(ctx, g, z, ox, oy); return; }
+    if (PIXEL) {
+      // during a fade both: the signs fading out, the models fading in
+      if (MODEL < 1) { SYMA = 1 - MODEL; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
+      SYMA = MODEL; ctx.globalAlpha = SYMA;
+      this.drawStructuresPix(ctx, g, z, ox, oy);
+      SYMA = 1; ctx.globalAlpha = 1;
+      return;
+    }
+    this.drawStructuresSym(ctx, g, z, ox, oy);
+  };
+  View.prototype.drawStructuresSym = function (ctx, g, z, ox, oy) {
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1);
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
@@ -1449,10 +1481,10 @@
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
       const veil = !far && u.cloak && u.owner === h;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
-      if (veil) ctx.globalAlpha = 0.55;
-      if (occ) { ctx.globalAlpha = 0.6; ctx.filter = 'grayscale(1)'; }
+      if (veil) ctx.globalAlpha = SYMA * 0.55;
+      if (occ) { ctx.globalAlpha = SYMA * 0.6; ctx.filter = 'grayscale(1)'; }
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
-      if (veil || occ) { ctx.globalAlpha = 1; ctx.filter = 'none'; }
+      if (veil || occ) { ctx.globalAlpha = SYMA; ctx.filter = 'none'; }
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
@@ -1504,15 +1536,16 @@
     for (let i = 0; i < L.length; i++) {
       const u = L[i], x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, kind = PD.kindOf(u);
       const veil = !far && u.cloak && u.owner === h;
-      if (veil) ctx.globalAlpha = 0.55;
+      if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, u.level, u.built, frame), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const pic = PD.building(kind, u.level, u.built, frame, true), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
-        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame), own, x, y, wMax, u0, dpr, false, 'plate');
+        const own0 = w > 0;   // its own picture, not picture A instead
+        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
-          if (!far && u.built && pic.smoke && PD.lastN >= 1) smoke(ctx, pic, u.id);
+          if (own0 && !far && u.built && pic.smoke && PD.lastLv === 0 && PD.lastN >= 1) smoke(ctx, pic, u.id);   // only at full size: smaller, a puff would be a block
         } else {
           const o = u.owner;
           ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
@@ -1520,7 +1553,7 @@
           top = y - 2;
         }
       } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
-      if (veil) ctx.globalAlpha = 1;
+      if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
       if (far) {
@@ -1552,11 +1585,11 @@
       for (let i = 0; i < 4; i++) {
         const ph = ((NOW / 1000 + i * 0.7 + id * 0.37 + c * 0.5) % 2.8) / 2.8, r = 1 + Math.round(ph * 2.5);
         const px = x0 + (sx + Math.round(ph * 5) - r / 2) * n, py = y0 + (sy - 2 - Math.round(ph * 16) - r / 2) * n;
-        ctx.globalAlpha = 0.55 * (1 - ph);
+        ctx.globalAlpha = SYMA * 0.55 * (1 - ph);
         ctx.fillRect(Math.round(px), Math.round(py), r * n, r * n);
       }
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = SYMA;
   }
   // A silo arming a nuclear weapon: a pulsing red ring that closes as the launch comes nearer, and
   // the seconds above the sign (src/04c_lang.js, armSilo).
@@ -2049,7 +2082,8 @@
   };
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
     const cw = this.cw, ch = this.ch, us = g.units;
-    if (PIXEL) this.drawHullsPix(ctx, g, z, ox, oy, zz);
+    if (PIXEL) { ctx.globalAlpha = MODEL; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
+    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? 1 - MODEL : 1;   // the plain ships, fading out in a crossfade
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
@@ -2099,7 +2133,7 @@
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (!SHIP_GL && !PIXEL) warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls);
+        if (SYM) { ctx.globalAlpha = sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -2127,7 +2161,7 @@
         }
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
-        if (!SHIP_GL && !PIXEL) drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p);
+        if (SYM) { ctx.globalAlpha = sa; drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -2135,8 +2169,7 @@
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (PIXEL) { if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); } }
-        else if (!SHIP_GL) merchant(ctx, x, y, ang, s, p, u.captured, u.kind);
+        if (SYM) { ctx.globalAlpha = sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -2165,8 +2198,8 @@
   // flicker). It rocks a pixel up and down every 0.8 s. Far out (zoom 1.2 and less) the quarter
   // size; shorter than 8 pixels there: a 3 × 2 dot in the owner's colour.
   // HULL: the ships drawn this frame; HB: where each hull ended up (for the target mark, kept per
-  // ship so no object is made per frame); SIDE: which way each ship faces.
-  const HULL = new Set(), HB = new WeakMap(), SIDE = new WeakMap(), SHIPS_ON = [];
+  // ship so no object is made per frame).
+  const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [];
   View.prototype.drawHullsPix = function (ctx, g, z, ox, oy, zz) {
     const cw = this.cw, ch = this.ch, us = g.units, u0 = pixU(zz), far = zz <= 1.2, dpr = this.dpr, m = 120 * u0;
     HULL.clear();
@@ -2184,14 +2217,9 @@
     const bob = Math.floor(NOW / 800);
     for (let i = 0; i < L.length; i++) {
       const u = L[i], ty = u.type, cls = ty === UT.TRADE ? u.kind : u.cls;
-      const pic = PD.ship(ty, cls);
+      // seen from above, a ship points where it sails: one of 8 drawn directions (src/06i_pixships.js)
+      const pic = PD.ship(ty, cls, PD.dir8(u.va || 0), true), mirror = false;
       const x = (u.vx + 0.5) * z + ox, y = (u.vy + 0.5) * z + oy;
-      if (!pic) { if (ty === UT.WARSHIP) warship(ctx, x, y, u.va, warSize(zz, u.cls), u.owner, null, u.cls); else merchant(ctx, x, y, u.va, tradeSize(zz), u.owner, false, u.kind); continue; }
-      const c = Math.cos(u.va || 0);
-      let left = SIDE.get(u);
-      if (c < -0.2) left = true; else if (c > 0.2) left = false; else if (left === undefined) left = false;
-      SIDE.set(u, left);
-      const mirror = left === (PD.bow(ty, cls) === 'r');
       // as long as the ship of the plain style (its hull on the map), the middle on its position:
       // so it covers no land and no other ship more than before (28.11.2026)
       const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';

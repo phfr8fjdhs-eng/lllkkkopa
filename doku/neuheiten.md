@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 162 | 29.11. | Pixel-Version: steiler von oben, Zeichen von weitem | Eine Reihe aller Gebäude (Bild D) an der Küste, alle Schiffsklassen davor, alle 10 s ein Truppenboot; die Ansicht zoomt alle 4 s hinein (Pixelbilder) und hinaus (Zeichen), bis man selbst zoomt (`look`, `G.Neuheiten.flyTo`) |
 | 161 | 29.11. | Rohstoffe: neuer Modus «Markt» | Nur auf der Rohstoff-Seite. Drei Länder mit Anlagen; dein Ölfeld wird übernommen (Ladebalken, Ölpreis steigt), danach liefert es; alle 65 s von vorn. Varnholm übernimmt seine Elektronik-Fabrik. Tipp zeigt auf die Marktleiste |
 | 160 | 29.11. | Langes Spiel: Forschungsbaum, vier Forschungen gleichzeitig | Zwei Unis, vier Forschungen laufen (U-Boot, Zerstörer-Panzerung, Abfangjäger, Mehr Schüsse); eine Flugabwehr und ein Radar; Tipp zeigt auf den Knopf «Forschung» |
 | 159 | 29.11. | Langes Spiel: Abfangraketen starten richtig | Vellmar schiesst alle 6 s abwechselnd Marschflugkörper und Atombomben; eigene Flugabwehr und Raketenabwehr starten mit Staubwolke, Flamme und Rauchspur, der Treffer auf die Atombombe ist gross |

@@ -58,7 +58,38 @@
     }
   }
 
+  // the camera of scene 162 (page only, never the game): every 4 s in and out across the zoom levels
+  // of the pixel version (G.PIXLOD), until the player zooms; then the camera is theirs. Near: the
+  // row of buildings and the ships off the coast, as much as fits (zz 2.7 to 4.5); far: the whole map.
+  function zoomTour(v, g) {
+    const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, fly: false, off: false });
+    if (a.off || !v.cam || !N || !N.flyTo) return;
+    if (a.fly) { if (v.fly) return; a.fly = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 25) / 40);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.fly = true;
+    const S = g.S || 1, zz = Math.max(2.7, Math.min(4.5, N.fitZoom(110, 50) * S));   // near, but always above modelIn
+    if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(222, 152, zz / S);
+  }
+  // scene 162: one of each building in a row near the coast (picture D, level 15)
+  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
+
   G.NEUES = [
+    {
+      n: 162, date: '29.11.2026', title: 'Pixel-Version: steiler von oben, Zeichen von weitem', lang: true, pixel: true,
+      text: 'Die Pixel-Version schaut jetzt fast senkrecht von oben: Gebäude zeigen mehr Dach, Schiffe mehr Deck und fahren in acht Richtungen. Weit weg stehen die bekannten Zeichen, nah die Pixelbilder, dazwischen blendet die Karte kurz über. Hier zoomt die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 340, h: 235, rough: 3, seed: 956, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 60, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 170, 60, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.PORT, 260, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        Q.ship(Q.me, 160, 163, 0); Q.ship(Q.me, 185, 173, 1); Q.ship(Q.me, 212, 164, 3); Q.ship(Q.me, 240, 174, 2); Q.ship(Q.me, 265, 163, 4); Q.ship(Q.me, 292, 173, 5);
+      }]],
+      loop: [5, 10, function (Q) { Q.boat(Q.me, 170, 228, 2000); }],
+      look: zoomTour
+    },
     {
       n: 161, date: '29.11.2026', title: 'Rohstoffe: neuer Modus «Markt»', markt: [
         ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],

@@ -34,6 +34,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - **Entscheide:** Anlagen auf freiem Land liefern an den Weltmarkt (sonst stünden alle Preise am Anfang beim Vierfachen). Selbst gebaute Fabriken stellen die Ware ihres Landes her.
 - **Geprüft:** `test/markt.js` und `test/markt_ui.js` (neu), Prüfsumme der Simulation im klassischen Spiel vorher und nachher gleich (`SUM=1 node test/stress.js`), `det.js`, `posture.js`, `res.js`, `neu.js`, `level.js`, `worker.js` (klassisch, «Vorkommen» und «Markt»).
 
+## 29.11.2026: Pixel-Version steiler von oben, mit Zoom-Stufen
+- **Wunsch:** Nur in der Version «Langes Spiel – Pixel»: Kamera steiler (etwa 60 bis 70 Grad), gleicher Pixel-Stil; Gebäude und Schiffe mit mehr Dach und Deck; Karte passend. Weit weg die bekannten Zeichen, nah die 3D-Modelle, dazwischen kurz überblenden, Schwellen mit Hysterese an einer Stelle. Flüssig auf einem Mittelklasse-Handy, auch auf der Erde.
+- **Geändert:** `G.PIX_VIEW` (Blickwinkel), alle Gebäude angepasst, Schiffe neu von oben in 8 Richtungen (`src/06i_pixships.js`), Karte der Testseite angepasst; Zoom-Stufen `G.PIXLOD` (rein ab zz 2.4, raus unter 2.0, 250 ms Überblendung); erstes Bauen der Bilder auf mehrere Bilder verteilt. Szene 162 (beim Zusammenführen von 156 umbenannt). Einzelheiten in `doku/stil.md`, Messungen in `doku/leistung.md`.
+- **Unverändert:** das normale Spiel, das normale Lange Spiel, «Rohstoffe», der Feldzug (Bildvergleich vorher und nachher: gleich) und die Simulation.
+
 ## 29.11.2026: Zufallskarte entfernt
 - **Wunsch:** Die Zufallskarte auch noch raus.
 - **Geändert:** Auf dem Startbildschirm gibt es nur noch die Erdkarten (Karte, Laden und Vorschaubild der Zufallskarte aus `src/07_ui.js`). Wer die Zufallskarte gespeichert hatte, bekommt beim nächsten Öffnen die erste Erdkarte. Der Kartengenerator `G.randomClassMap` (`src/01_map.js`) bleibt, weil die Tests ihn brauchen. Keine Szene in «Änderungen», weil es nichts Neues zu zeigen gibt.

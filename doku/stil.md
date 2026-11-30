@@ -2,7 +2,7 @@
 
 In der Version «Langes Spiel – Pixel» soll alles auf der Karte aussehen wie im Vorbild 2 (`docs/assets/vorbild2.jpg`, obere Reihe; Vorbild 1 zeigt denselben Stil von der Seite). Seit dem 28.11.2026 abends ist das eine **eigene Version** wie «Rohstoffe»: die Seite `build/pixel.html` (`docs/pixel.html`, `G.VARIANT === 'pixel'`), gleiche Regeln wie das Lange Spiel, neue Grafik. Auf dem Startbildschirm ist sie der Spielmodus «Langes Spiel – Pixel»; wer ihn wählt, kommt auf die eigene Seite, und von dort mit einem anderen Modus zurück. Nur diese Seite enthält die Pixel-Dateien (`PIX_PAGE` in `tools/build.py`); das normale Spiel mit allen Modi, auch dem normalen Langen Spiel, zeichnet wie vorher. Im Code: `PIXEL = !!game.lang && !!G.PixDraw` (`src/06_view.js`); jede Stelle, die anders zeichnet, fragt `PIXEL`. Szenen der Pixel-Version tragen `pixel: true` und stehen nur dort in «Änderungen».
 
-Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo und die Waffen im Flug (Runde 4, unten). Testseite: `docs/pixel-test.html`.
+Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo und die Waffen im Flug (Runde 4, unten). Seit 29.11.2026 steiler von oben, Schiffe in 8 Richtungen und Zoom-Stufen (Zeichen von weitem, Modelle nah; Abschnitt «Steiler Blick und Zoom-Stufen» unten). Wo ältere Abschnitte etwas anderes sagen (Raute 2 : 1, Schiffe aus dem Sheet, gespiegelt), gilt der neue. Testseite: `docs/pixel-test.html`.
 
 ## Regeln für jede Grafik
 - **Pixelgrösse:** 1 Kunstpixel = 1 Pixel im Sprite (im Vorbild 2 sind es 2.7 Bildpixel).
@@ -56,10 +56,11 @@ Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo un
 - **Einschläge:** Granate trifft: kleine Explosion (6 Bilder); daneben ins Wasser: Fontäne (3); Schiff zerstört: grosse Explosion (6). Das Sinken zeigt nur die Testseite (die Simulation sagt beim Untergang nicht, welches Schiff es war).
 - **Schienen** ab Zoom 6 von oben in den Farben der Palette, im Massstab der Karte; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder (`G.PixDraw.iconImg`).
 
-## Bug-Richtung
+## Bug-Richtung (bis 29.11.2026)
+Seit 29.11.2026 nicht mehr gebraucht: Die Schiffe sind von oben in 8 Richtungen gezeichnet (unten). Früher:
 Im Vorbild zeigt der Bug nicht bei allen Schiffen nach rechts oben: bei Containerschiff, Zerstörer und U-Boot nach links unten (`bow: 'l'`), bei Kutter, Frachter, Schlachtschiff, Träger und Radarschiff nach rechts (`bow: 'r'`), ebenso beim Truppenboot. `SHIPS[k].bow` hält das pro Schiff fest; beim Fahren wird ein Schiff gespiegelt, wenn sein Bug sonst gegen die Fahrtrichtung zeigt (Runde 3).
 
-## Schräge Rümpfe
+## Schräge Rümpfe (bis 29.11.2026)
 Schiffe liegen steiler als das Gebäuderaster (etwa 0.7 statt 0.5, wie Zerstörer und Containerschiff). Dafür gibt es `Iso.obox`: ein Kasten in beliebigem Winkel, gezeichnet werden nur die Seiten zum Betrachter, nach links unten hell, nach rechts unten dunkel.
 
 ## Nachbesserung 28.11.2026 (nach Durchsicht der ganzen Testseite)
@@ -93,3 +94,25 @@ Die Karte selbst im gleichen Pixel-Stil, **nur für die Pixel-Version** (Entsche
 - **Detailstufen:** weit (K < 1.6) ohne Relief, nur Zählkurven, keine Linien auf Schnee, Wald als Fläche, nur Ströme; mittel (K < 4) Relief, alle Kurven, Kronen, lange Flüsse; nah dazu Steine, Schneeflecken, Muster, kleine Flüsse.
 - **Rauschen** nur aus der Lage auf der ganzen Karte (Hash), nie aus Zufall oder Zeit. `node test/pixmap.js` prüft, dass ein Ausschnitt gleich aussieht wie die ganze Karte an dieser Stelle (bis auf höchstens 1 Pixel in 100 000, wo eine Rundung im letzten Bit eine Schwelle kippt).
 - **Noch offen (Runde 3):** Spielerfarbe darüber, Shader, Einbau in die Pixel-Version (nicht ins Lange Spiel), Messung. Auf der kleinen Karte `welt` liegt viel Schnee, weil ihre erfundene Höhe (bis 4500 m) die gleiche Schneeregel trifft.
+
+## Steiler Blick und Zoom-Stufen (29.11.2026)
+**Blickwinkel.** Die Kamera schaut fast senkrecht von oben, leicht schräg (etwa 65 bis 70 Grad). Eine Stelle im Code: `G.PIX_VIEW = { gy: 2, gz: 0.5 }` in `src/06c_pixel.js`. Ein Schritt am Boden ist 2 Pixel quer und `gy` Pixel nach unten (die Grundfläche ist eine Raute 1 : 1 statt 2 : 1, die Kanten Treppen 1 : 1), eine Einheit Höhe nur `gz` Pixel. Alle Formen (`Iso.sy`, `face`, `cyl`) rechnen damit, also auch Gebäude, Platten, Kronen und Schüsseln. Stil, Palette, Licht, Umriss und Schatten bleiben.
+- **Gebäude:** mehr Dach, weniger Wand. Dächer bekommen Ziegelreihen und Gebrauchsspuren auf der ganzen Fläche, Bäume sind von oben runde Kronen, Gittermasten, Raketen und Tarnnetze sind niedriger (Höhe × `gz`). Grössen in `test/pixel.js` (Bild E höchstens 98 × 104).
+- **Schiffe** (`src/06i_pixships.js`, `G.PixShips.ship(kind, dir)`): neu von oben gezeichnet, nicht mehr aus dem Sheet und nicht gespiegelt. 8 Richtungen (`dir` 0 = Osten, im Uhrzeigersinn), jede aus Rumpfform, Deck und Aufbauten gerechnet, das Licht bleibt oben links. Sichtbar sind das Deck und die Bordwand zum Betrachter. Pro Klasse eine Beschreibung in `DESIGNS` (Länge, Breite, Rumpf, Deck, Aufbauten): Truppenboot, drei Handelsschiffe (Flagge und Streifen in Spielerfarbe), Zerstörer, Schlachtschiff, U-Boot, Träger, Abwehrschiff und Radarschiff (Akzente in Spielerfarbe). Schaum, Gischt und Kielwasser wie bisher.
+- **Karte** (nur Testseite, `src/06h_pixmap.js`): Nadelbäume von oben rund, Felder auf dem 1 : 1-Raster der Gebäude.
+
+**Zoom-Stufen.** Rausgezoomt zeigt die Pixel-Version die Zeichen des normalen Spiels (Gebäude wie `structIcon`, Schiffe wie `warship`, `merchant`, `drawShip`), nah die Pixel-Modelle. Alle Zahlen an einer Stelle, `G.PIXLOD` in `src/06f_pixdraw.js`:
+| Feld | Wert | Bedeutung |
+| --- | --- | --- |
+| `modelIn` | 2.4 | ab diesem Zoom (zz, Zoom in Feldern von OpenFront) kommen die Modelle |
+| `modelOut` | 2.0 | unter diesem Zoom kommen die Zeichen zurück |
+| `fadeMs` | 250 | so lange blendet die Karte über |
+| `buildMs` | 6 | so viel Zeit pro Bild darf das erste Bauen neuer Pixelbilder kosten |
+
+- **Hysterese:** Zwischen 2.0 und 2.4 bleibt, was gerade gezeigt wird. Wer den Zoom an der Schwelle hält, sieht kein Flackern.
+- **Überblendung:** ein einziger Zustand für die ganze Ansicht (`View.lodStep` in `src/06_view.js`). Beim Wechsel werden 250 ms lang beide gezeichnet, die Zeichen blassen aus, die Modelle ein (weicher Verlauf). Kehrt man während der Überblendung um, geht sie von dort zurück, nichts springt.
+- **Weit weg wird kein Pixelbild gebaut.** Dann ist `PIXEL` falsch und es läuft genau der Code des normalen Langen Spiels (auch Züge, Flugzeuge, Minen und Effekte).
+- **Gebäude schrumpfen mit der Karte:** nah höchstens so breit wie der kleinste Abstand zweier Gebäude (siehe «Auf der Karte»).
+- **Erstes Bauen verteilt:** Ein neues Bild kostet auf einem Handy bis etwa 40 ms. Pro Bild der Karte höchstens `buildMs`, der Rest in den nächsten Bildern; bis dahin ein Punkt in Spielerfarbe. Bauleiste, Menüs und Testseite bekommen ihr Bild immer sofort. Messungen in `doku/leistung.md`.
+- **Fabrikrauch** nur bei voller Bildgrösse (bei kleinen Bildern waren die Rauchwolken grosse Blöcke).
+- Szene 162 in «Änderungen» zoomt von selbst hinein und hinaus, bis man selbst zoomt (`look` in `src/03e_neu.js`, Kamera über `G.Neuheiten.flyTo`).

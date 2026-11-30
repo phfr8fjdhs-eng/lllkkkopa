@@ -24,9 +24,9 @@ FILES = SIM + PAGE
 # The pixel style (doku/stil.md): palette, shapes, pictures, and 06f_pixdraw.js that puts them on
 # the map. Only in the version «Langes Spiel – Pixel» (pixel.html), before 06_view.js. The ship
 # sheet goes in as a data URL.
-PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06f_pixdraw.js", "06g_pixarms.js"]
+PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE
-PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06g_pixarms.js"]
+PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
 # The map picture (plan «Karte mit Höhenkurven», src/06h_pixmap.js) reads the climate of
 # 01_map.js; the test page shows it on cuts of the real maps (tools/karte_ausschnitte.js).
 PIXMAP = ["00_util.js", "01_map.js", "06h_pixmap.js"]
