@@ -1,6 +1,11 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Am PC flüssiger mit scharfem Bildschirm
+- **Wunsch:** Das Spiel laggt auch am PC.
+- **Geändert:** Die Schärfe der Karte sinkt jetzt auch am Computer automatisch in Schritten bis 1, wenn ein Bild länger als 30 ms braucht, und steigt wieder, wenn es unter 18 ms geht (bisher nur auf Touch-Geräten). Wirkt nur auf Bildschirmen mit Schärfe über 1 (scharfe Laptops, 4K, Windows-Skalierung 125 % und mehr). Knöpfe und Menüs bleiben scharf. `?schaerfe=2` setzt sie fest. Zahlen in `doku/leistung.md`.
+- **Nicht geändert:** Spielregeln, Simulation. Darum keine Szene in «Änderungen».
+
 ## 30.11.2026: Langes Spiel, Handel mit Frachtflugzeugen
 - **Wunsch:** Flugplätze sollen auch Flieger schicken, die handeln, schön gezeichnet, aber nicht zu viele.
 - **Neu:** Flugplätze schicken Frachtflugzeuge zu fremden Flugplätzen und Städten; bei der Landung bekommen beide Seiten Gold. Höchstens 24 gleichzeitig auf der Welt. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt «Handel in der Luft». `test/lang.js` prüft, dass sie fliegen, zahlen, die Grenze einhalten und keine Waffe sind.

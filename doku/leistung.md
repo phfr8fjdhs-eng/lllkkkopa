@@ -505,3 +505,12 @@ Regel dabei: Das Spiel rechnet genau gleich. Geprüft mit `det.js` (alle vier Ar
 - PC und iPhone zusammen: Die Simulation nutzt nur Rechnungen, die überall gleich herauskommen (alle heiklen über `G.M`, Sortieren mit festen Vergleichen). `test/geraete.js` vergleicht Chrome und WebKit, braucht aber WebKit (`npx playwright install webkit`), hier nicht vorhanden. Restrisiko: Safari liest das Kartenbild im privaten Modus mit Rauschen (Schutz vor Fingerabdrücken). Dann wäre die Karte auf dem iPhone anders; die Prüfsumme jedes 100. Ticks meldet das.
 - Auf einem echten Handy mit Grafikkarte messen.
 
+
+## Gemessen am 29. und 30.11.2026: laggt es am PC?
+Headless Chrome ohne Grafikkarte, 1600 × 900, Erde, Runde 10 bis 25 Minuten vorgespult (`FF`), danach echte Zeit mit Zoomen und Schieben. Werkzeug: Chrome-Trace (Zeit des Haupt-Threads pro Art) und Zeitmessung jeder `View`-Methode.
+
+- **Kein Rückschritt seit dem 24.11.:** Simulation `phasen.js` Erde, 600 Bots, Nationen, 3000 Ticks: 24.11. 17.3 ms/Tick, heute 15.6 ms. Bild klassisch mit WebGL (Software): zwei Läufe 28.5/29.8 ms (24.11.) gegen 35.7/28.8 ms (heute), also Streuung.
+- **Es wird mit der Rundenlänge schwerer:** klassisch, Schärfe 1, nach 25 Minuten 1700 Einheiten (477 Städte, 299 Handelsschiffe, 230 Züge, 194 Häfen, 116 Kriegsschiffe): Bilder über 25 ms 24 → 118 pro 30 s, freie Zeit 47 → 24 %. Teuerste Teile: Karte neu malen ohne WebGL (`flush`, `paint`, `dense`) 4 ms im Mittel (Budget `FLUSH_MS`), Einheiten 2 ms.
+- **Schärfe 2 kostet am meisten:** klassisch 17 → 26 ms pro Bild, Langes Spiel 17 → 48 bis 74 ms. Im Langen Spiel ist der Nebel (`drawFog`, ein über die ganze Karte gestrecktes, geglättetes Bild) der grösste Teil: ohne ihn 48 → 20 ms (hier ohne Grafikkarte; mit Grafikkarte ist das Strecken wohl billig, nicht gemessen). Den Nebel nur im sichtbaren Ausschnitt zu zeichnen (Quell-Rechteck) war hier **dreimal langsamer** (47 → 144 ms), wohl ein anderer Weg in Chrome für Bildausschnitte. Verworfen.
+- **Umgesetzt:** automatische Schärfe auch am Computer (`sharpTick`, `src/06_view.js`). Langes Spiel, Schärfe 2: 74 ms → 30 ms pro Bild (Schärfe am Ende 1). Klassisch bei 20 ms: bleibt bei 2, weil schnell genug.
+- **Offen:** auf einem PC mit Grafikkarte messen (Entwicklerwerkzeuge, Leistung); `?schiffe=gl` dort gegen ohne vergleichen; Nebel billiger, falls er mit Grafikkarte noch zählt (zum Beispiel nur bei Kamera- oder Nebeländerung in eine Leinwand in Bildschirmgrösse rechnen).

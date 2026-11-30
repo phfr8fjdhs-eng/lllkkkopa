@@ -11215,19 +11215,20 @@ void main() {
     this.resize();
   }
 
-  // Sharpness (pixels per CSS pixel). A computer draws at up to 2. A phone or tablet (touch only)
-  // draws at up to 1.5 and goes down in steps to 1 while a picture takes over 30 ms, back up
-  // when they take under 18 ms again (26.11.2026: on a phone the browser spends most of a picture putting
-  // the pixels together, sharpness 1 instead of 2 gave nearly twice the pictures). Only the
-  // picture changes, never the game. ?schaerfe=1 fixes it, for tests.
+  // Sharpness (pixels per CSS pixel). A computer draws at up to 2, a phone or tablet (touch only)
+  // at up to 1.5. Both go down in steps to 1 while a picture takes over 30 ms, back up when they
+  // take under 18 ms again (26.11.2026: on a phone the browser spends most of a picture putting
+  // the pixels together, sharpness 1 instead of 2 gave nearly twice the pictures; since 30.11.2026
+  // also on a computer, where a sharp screen at 2 cost the same). Only the picture changes, never
+  // the game. ?schaerfe=1 fixes it, for tests.
   const TOUCH = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
   const SHARP = (function () { try { const v = +new URLSearchParams(location.search).get('schaerfe'); return v > 0 ? v : 0; } catch (e) { return 0; } })();
   View.prototype.sharpCap = function () { return SHARP || Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1); };
-  // called once a picture: the average gap between pictures decides the sharpness on touch screens
+  // called once a picture: the average gap between pictures decides the sharpness
   View.prototype.sharpTick = function (now) {
     const s = this.sharp || (this.sharp = { last: now, avg: 16, since: now, k: 1 });
     const dt = now - s.last; s.last = now;
-    if (!TOUCH || SHARP || dt <= 0 || dt > 500 || document.hidden) { s.since = now; return; }
+    if (SHARP || dt <= 0 || dt > 500 || document.hidden) { s.since = now; return; }
     s.avg += (dt - s.avg) * 0.05;
     const cap = this.sharpCap(), lo = Math.min(1, cap);
     if (s.avg > 30 && this.dpr > lo && now - s.since > 2000) { s.k = Math.max(lo / cap, s.k - 0.25 / cap); s.since = now; this.resize(); }
