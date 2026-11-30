@@ -1068,7 +1068,7 @@
         const o = cs[j], dx = o.x - c.x, dy = o.y - c.y, d2 = dx * dx + dy * dy;
         if (d2 < (o.r + c.r) * (o.r + c.r)) near.push(o);
       }
-      ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.6;
+      ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
       ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.stroke(); continue; }
