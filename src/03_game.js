@@ -1461,7 +1461,7 @@
   G.WARHEAD_KILL = 1.5;
   G.NUKE_KILL = 3;        // the same for atom and hydrogen bombs, cruise missiles and the beam (OpenFront: 5)
   G.LAND_GOLD = 60;
-  G.BOT_LOOT = 0.8;       // a conquered bot pays 20 % less (its gold and the bounty)
+  G.BOT_LOOT = 0.5;       // a conquered bot pays half (its gold and the bounty; 30.11.2026, was 0.8)
   Game.prototype.bounty = function (t) {
     const b = Math.max(t.peak || 0, t.tiles) * G.LAND_GOLD;
     return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT) : Math.round(b);

@@ -1167,7 +1167,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       landTiles: landTiles,
       // Ranges are tuned for a two-million-tile world; smaller maps scale them down.
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: meta.id, name: meta.name, nations: meta.nations || []
+      id: meta.id, name: meta.name, nations: G.earthNations(meta)
     }, lats);
   };
 
@@ -1254,6 +1254,17 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   // at least two of its four pixels are land; it takes the most common ground, keeps every river
   // and lake mark (or of the bits, so rivers stay unbroken), snow by majority, the mean crossing
   // cost and the mean height. Islands are counted in the smaller tiles (G.MIN_ISLAND / 4).
+  // 30.11.2026: Antarctica takes the field as a nation of its own on the Earth (the data has no
+  // country there). On the ice of East Antarctica; the light Earth has half the tiles.
+  G.earthNations = function (def) {
+    const list = (def.nations || []).slice();
+    const id = String(def.id || '');
+    if ((id === 'erde' || id === 'erde-leicht') && !list.some(function (n) { return n[0] === 'Antarktis'; })) {
+      const half = id === 'erde-leicht';
+      list.push(['Antarktis', half ? 2000 : 4000, half ? 1400 : 2800, 2, 'AQ']);
+    } else if (id === 'welt' && !list.some(function (n) { return n[0] === 'Antarktis'; })) list.push(['Antarktis', 600, 775, 2, 'AQ']);
+    return list;
+  };
   G.lightEarth = function (def) {
     return {
       id: def.id + '-leicht', name: def.name + ' (leicht)', v: 2, half: true, src: def,
@@ -1428,7 +1439,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       W: W, H: H, N: N, land: land, mag: mag, shore: shore, wcomp: wcomp, wsize: wsize, landTiles: landTiles,
       cover: cover, feat: feat, snow: snow, hgt: hgt, hw: W >> 1, hh: H >> 1,
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: def.id, name: def.name, nations: def.nations || [], credit: def.credit || '', isle: isle
+      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle
     }, G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }));
   };
 })(globalThis.G = globalThis.G || {});
@@ -3166,7 +3177,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   G.WARHEAD_KILL = 1.5;
   G.NUKE_KILL = 3;        // the same for atom and hydrogen bombs, cruise missiles and the beam (OpenFront: 5)
   G.LAND_GOLD = 60;
-  G.BOT_LOOT = 0.8;       // a conquered bot pays 20 % less (its gold and the bounty)
+  G.BOT_LOOT = 0.5;       // a conquered bot pays half (its gold and the bounty; 30.11.2026, was 0.8)
   Game.prototype.bounty = function (t) {
     const b = Math.max(t.peak || 0, t.tiles) * G.LAND_GOLD;
     return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT) : Math.round(b);
@@ -6581,6 +6592,8 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     ship.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (dist - 300))) + 50 * dist) * (this.lang ? G.LANG.tradeGold : 1));
     ship.kind = kind || 0; ship.hits = 1;
     if (this.hafen) { const k = G.HAFEN.ships[ship.kind]; ship.gold = Math.floor(ship.gold * k.gold); ship.hits = k.hits; }
+    // the level pays in gold, not in more ships (tickPort): as much as the extra ships brought
+    ship.gold = Math.floor(ship.gold * (this.hafen ? Math.sqrt(Math.max(1, u.level)) : Math.max(1, u.level)));
     if (extra) ship.gold += Math.floor(extra);
     this.addUnit(ship);
   };
@@ -6597,9 +6610,11 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       // by level: sqrt(level) times as often, now and then a larger ship; goods that came by train
       // send one more
       if ((u.load || 0) >= G.HAFEN.trainShip) { go = true; extra = (u.cargo || 0) * 0.5; u.load -= G.HAFEN.trainShip; u.cargo = 0; }
-      else go = rng.next() * rate < Math.sqrt(Math.max(1, u.level));
+      // 30.11.2026 (every game): a higher level no longer sends more ships, each ship pays more
+      // instead (spawnTrade), so the sea stays calmer for the same gold
+      else go = rng.next() * rate < 1;
       if (go) kind = this.shipTop(u.level);      // what it could send; the way decides below
-    } else for (let i = 0; i < u.level && !go; i++) go = rng.chance(rate);
+    } else go = rng.chance(rate);
     if (!go) return;
     const p = u.owner, wc = this.map.wcomp, comp = wc[u.water], cand = [];
     const reach = this.hafen ? this.portRange(u.level, kind) * this.S * this.reach : 0, r2 = reach * reach;
@@ -8967,7 +8982,8 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     const r = g.rng;
     this.g = g; this.p = p;
     // bots act a little more often than before (28-52 ticks until 25.11.2026), so they spread faster
-    this.rate = p.type === PT.BOT ? r.int(21, 39) : r.int(40, 80); this.off = r.int(0, this.rate);
+    // 30.11.2026: bots every 1.2 to 2.2 s (was 2.1 to 3.9 s), they spread faster
+    this.rate = p.type === PT.BOT ? r.int(12, 22) : r.int(40, 80); this.off = r.int(0, this.rate);
     if (p.type === PT.BOT) { this.trigger = r.int(60, 90) / 100; this.reserve = r.int(30, 60) / 100; }
     else { this.trigger = r.int(50, 60) / 100; this.reserve = r.int(30, 40) / 100; }
     this.expand = r.int(10, 20) / 100;
@@ -9025,7 +9041,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       // never more than the land still missing needs (a free tile costs about ten troops)
       // at the start a bot keeps back far less, so it spreads from the first seconds on
       const keep = g.maxTroops(p) * this.reserve * (p.tiles < this.cap * 0.3 ? 0.5 : 1);
-      const troops = Math.min((p.troops - keep) * 0.4, (this.cap - p.tiles) * 10, 4800);
+      const troops = Math.min((p.troops - keep) * 0.6, (this.cap - p.tiles) * 10, 7000);   // 30.11.2026: 0.6 and 7000 (was 0.4 and 4800)
       if (troops >= 1 && !this.stretch(troops)) g.attack(p, 0, troops, -1);
     }
     if (g.ticks < g.immuneUntil) return;

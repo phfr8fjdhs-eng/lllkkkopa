@@ -620,6 +620,8 @@
     ship.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (dist - 300))) + 50 * dist) * (this.lang ? G.LANG.tradeGold : 1));
     ship.kind = kind || 0; ship.hits = 1;
     if (this.hafen) { const k = G.HAFEN.ships[ship.kind]; ship.gold = Math.floor(ship.gold * k.gold); ship.hits = k.hits; }
+    // the level pays in gold, not in more ships (tickPort): as much as the extra ships brought
+    ship.gold = Math.floor(ship.gold * (this.hafen ? Math.sqrt(Math.max(1, u.level)) : Math.max(1, u.level)));
     if (extra) ship.gold += Math.floor(extra);
     this.addUnit(ship);
   };
@@ -636,9 +638,11 @@
       // by level: sqrt(level) times as often, now and then a larger ship; goods that came by train
       // send one more
       if ((u.load || 0) >= G.HAFEN.trainShip) { go = true; extra = (u.cargo || 0) * 0.5; u.load -= G.HAFEN.trainShip; u.cargo = 0; }
-      else go = rng.next() * rate < Math.sqrt(Math.max(1, u.level));
+      // 30.11.2026 (every game): a higher level no longer sends more ships, each ship pays more
+      // instead (spawnTrade), so the sea stays calmer for the same gold
+      else go = rng.next() * rate < 1;
       if (go) kind = this.shipTop(u.level);      // what it could send; the way decides below
-    } else for (let i = 0; i < u.level && !go; i++) go = rng.chance(rate);
+    } else go = rng.chance(rate);
     if (!go) return;
     const p = u.owner, wc = this.map.wcomp, comp = wc[u.water], cand = [];
     const reach = this.hafen ? this.portRange(u.level, kind) * this.S * this.reach : 0, r2 = reach * reach;

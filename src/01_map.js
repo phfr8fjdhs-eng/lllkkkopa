@@ -181,7 +181,7 @@
       landTiles: landTiles,
       // Ranges are tuned for a two-million-tile world; smaller maps scale them down.
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: meta.id, name: meta.name, nations: meta.nations || []
+      id: meta.id, name: meta.name, nations: G.earthNations(meta)
     }, lats);
   };
 
@@ -268,6 +268,17 @@
   // at least two of its four pixels are land; it takes the most common ground, keeps every river
   // and lake mark (or of the bits, so rivers stay unbroken), snow by majority, the mean crossing
   // cost and the mean height. Islands are counted in the smaller tiles (G.MIN_ISLAND / 4).
+  // 30.11.2026: Antarctica takes the field as a nation of its own on the Earth (the data has no
+  // country there). On the ice of East Antarctica; the light Earth has half the tiles.
+  G.earthNations = function (def) {
+    const list = (def.nations || []).slice();
+    const id = String(def.id || '');
+    if ((id === 'erde' || id === 'erde-leicht') && !list.some(function (n) { return n[0] === 'Antarktis'; })) {
+      const half = id === 'erde-leicht';
+      list.push(['Antarktis', half ? 2000 : 4000, half ? 1400 : 2800, 2, 'AQ']);
+    } else if (id === 'welt' && !list.some(function (n) { return n[0] === 'Antarktis'; })) list.push(['Antarktis', 600, 775, 2, 'AQ']);
+    return list;
+  };
   G.lightEarth = function (def) {
     return {
       id: def.id + '-leicht', name: def.name + ' (leicht)', v: 2, half: true, src: def,
@@ -442,7 +453,7 @@
       W: W, H: H, N: N, land: land, mag: mag, shore: shore, wcomp: wcomp, wsize: wsize, landTiles: landTiles,
       cover: cover, feat: feat, snow: snow, hgt: hgt, hw: W >> 1, hh: H >> 1,
       S: G.within(Math.sqrt(N / 2e6), 0.4, 1),
-      id: def.id, name: def.name, nations: def.nations || [], credit: def.credit || '', isle: isle
+      id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle
     }, G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }));
   };
 })(globalThis.G = globalThis.G || {});

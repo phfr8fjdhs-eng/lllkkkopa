@@ -28,7 +28,7 @@ Kessel und Schwung gehören zum Kampfsystem «Grenzland» (`doku/kampfsysteme.md
 - **Abgestimmt** (Weltkarte, nur Computer-Spieler, Bahn-Gold pro Minute nach 10 / 20 / 30 Minuten): bisher 2.3M / 4.7M / 5.2M, mit Lieferungen 1.7M / 4.5M / 5.5M.
 
 ## Häfen nach Stufe (`G.HAFEN`, `tickPort`, `shipKind`, `portRange` in `src/04_units.js`)
-- **Takt:** Ein Hafen der Stufe L schickt √L-mal so oft ein Schiff wie einer der Stufe 1.
+- **Takt:** Seit 30.11.2026 schickt jeder Hafen gleich oft ein Schiff, egal welche Stufe. Dafür bringt jedes Schiff eines Hafens der Stufe L √L-mal so viel Gold (Stufe 4 doppelt, Stufe 16 viermal). Vorher schickte er √L-mal so oft eines. Gleiches Gold, ruhigeres Meer.
 - **Drei Schiffsklassen** (seit 23.11.2026; Reichweite in OpenFronts Feldern, Gold nach OpenFronts Formel für die Strecke mal Faktor):
 
 | Klasse | ab Hafenstufe | Reichweite | Tempo | Gold | Treffer zum Kapern |

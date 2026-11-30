@@ -1,6 +1,12 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 30.11.2026: Antarktis als Land, Bots schneller und ärmer, Häfen mit reicheren Schiffen
+- **Antarktis** ist auf der Erde, der leichten Erde und der kleinen Weltkarte eine eigene Nation («Antarktis», Flagge AQ, Stärke 2), mit Start im Osten der Antarktis (`G.earthNations` in `src/01_map.js`; die Kartendaten kennen dort kein Land).
+- **Bots breiten sich schneller aus:** Sie entscheiden alle 12 bis 22 Ticks statt alle 21 bis 39 und schicken 60 % statt 40 % ihrer freien Truppen, höchstens 7000 statt 4800 (`src/05_ai.js`). Auf der kleinen Weltkarte ist nach 50 s rund 75 % des Landes vergeben (vorher rund 70 %).
+- **Bots geben weniger Gold:** Beute aus einem eroberten Bot (sein Gold und die Prämie) mal 0.5 statt 0.8 (`G.BOT_LOOT`).
+- **Häfen, in jedem Spiel:** Ein Hafen schickt unabhängig von seiner Stufe gleich oft ein Handelsschiff, jedes bringt dafür √Stufe mal so viel Gold (`tickPort`, `spawnTrade` in `src/04_units.js`). Gleiches Gold, weniger Schiffe auf dem Meer.
+
 ## 30.11.2026: Spieluhr wieder ohne lange Kommazahl
 - **Fehler:** Oben stand die Spielzeit als «7:20.100000000000023». Seit dem 29.11. gab es in `src/07_ui.js` eine zweite Funktion `clock` (für die Forschung), die die erste für die ganze Seite ersetzte und nicht rundete. Die zweite ist weg, alle nutzen wieder die erste, die auf ganze Sekunden rundet.
 
