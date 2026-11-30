@@ -1072,24 +1072,28 @@
       ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.9 : 0.7) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.stroke(); continue; }
-      // walk round the ring and draw only the stretches outside every other ring
-      const n = Math.max(32, Math.min(240, Math.round(c.r / 3))), step = 6.2832 / n;
-      const out = function (k) {
-        const a = k * step, px = c.x + Math.cos(a) * c.r, py = c.y + Math.sin(a) * c.r;
-        for (const o of near) { const dx = px - o.x, dy = py - o.y; if (dx * dx + dy * dy < o.r * o.r - 0.5) return false; }
-        return true;
-      };
-      // start at a point inside another ring, so every stretch is whole
-      let k0 = 0; while (k0 < n && out(k0)) k0++;
-      if (k0 === n) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.stroke(); continue; }
-      ctx.beginPath();
-      let on = false;
-      for (let s = 1; s <= n; s++) {
-        const k = k0 + s, o = out(k);
-        if (o && !on) { ctx.moveTo(c.x + Math.cos((k - 1) * step) * c.r, c.y + Math.sin((k - 1) * step) * c.r); on = true; }
-        if (on) ctx.lineTo(c.x + Math.cos(k * step) * c.r, c.y + Math.sin(k * step) * c.r);
-        if (!o) on = false;
+      // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
+      // so the outline meets cleanly at the crossings; then draw what is left
+      const cov = [];
+      let all = false;
+      for (const o of near) {
+        const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d + c.r <= o.r) { all = true; break; }          // this ring lies wholly inside the other
+        if (d + o.r <= c.r || d < 1e-6) continue;            // the other lies inside this one
+        const a = Math.atan2(dy, dx), w = Math.acos(Math.max(-1, Math.min(1, (c.r * c.r + d * d - o.r * o.r) / (2 * c.r * d))));
+        let s0 = a - w; s0 -= Math.floor(s0 / 6.283185) * 6.283185;   // 0 .. 2 pi
+        const s1 = s0 + 2 * w;
+        if (s1 > 6.283185) { cov.push([s0, 6.283185]); cov.push([0, s1 - 6.283185]); } else cov.push([s0, s1]);
       }
+      if (all) continue;
+      cov.sort(function (p, q) { return p[0] - q[0]; });
+      ctx.beginPath();
+      let at = 0;
+      for (const iv of cov) {
+        if (iv[0] > at) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, iv[0]); }
+        if (iv[1] > at) at = iv[1];
+      }
+      if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ctx.stroke();
     }
     ctx.setLineDash([]);
