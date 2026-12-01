@@ -33,7 +33,7 @@
   // in world x, y; with gy = 2 the ground is a similarity, so a ship keeps its length in every direction
   function frame(dir) {
     const a = dir * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
-    let ux = (c + s * 2 / PV.gy) / 4, uy = (s * 2 / PV.gy - c) / 4;
+    let ux = PV.grid ? c : (c + s * 2 / PV.gy) / 4, uy = PV.grid ? s : (s * 2 / PV.gy - c) / 4;   // round 4: the screen's directions are the world's
     const n = Math.hypot(ux, uy); ux /= n; uy /= n;
     return { u: [ux, uy], v: [-uy, ux] };
   }
@@ -55,8 +55,8 @@
       if (len < 1e-6) continue;
       let nx = ey / len, ny = -ex / len;                   // outward: away from the middle of the hull
       if (nx * (A0[0] + B0[0]) + ny * (A0[1] + B0[1]) < 0) { nx = -nx; ny = -ny; }
-      if (nx + ny <= 0) continue;
-      const lit = ny > nx;
+      if (!X.Iso.facing(nx, ny)) continue;
+      const lit = X.Iso.lit(nx, ny);
       iso.face([A0[0], A0[1], 0], [ex, ey, 0], [0, 0, h], false, (s2, t2) => (t2 * h < 1.6 ? M.low : d.stripe && t2 * h >= h - 1.2 && t2 * h < h - 0.4 ? PC2 : lit ? M.side : M.shade));
     }
     // the deck: every pixel whose point on the deck plane lies inside the hull
@@ -102,10 +102,9 @@
     const p = iso.p;
     let r = 0;
     for (const q of poly) r = Math.max(r, Math.hypot(q[0], q[1]));
-    const R = Math.ceil(r * 2 * Math.SQRT2 + 2), cy = iso.oy - PV.gz * h;
+    const R = Math.ceil(r * (PV.grid ? PV.s : 2 * Math.SQRT2) + 2), cy = iso.oy - PV.gz * h;
     for (let py = Math.floor(cy - R); py <= cy + R; py++) for (let px = Math.floor(iso.ox - R); px <= iso.ox + R; px++) {
-      const a = (px + 0.5 - iso.ox) / 2, b = (py + 0.5 - iso.oy + PV.gz * h) / PV.gy;   // x − y, x + y
-      const x = (a + b) / 2, y = (b - a) / 2, s = x * u[0] + y * u[1], t = x * v[0] + y * v[1];
+      const w = iso.world(px + 0.5, py + 0.5, h), x = w[0], y = w[1], s = x * u[0] + y * u[1], t = x * v[0] + y * v[1];
       if (!inPoly(s, t, poly)) continue;
       const c = tex(s, t, px, py, edgeDist(s, t, poly));
       if (c) p.put(px, py, c);
@@ -115,7 +114,7 @@
   // of foam where the hull meets the water, a short wake behind the stern
   function water(p, iso, poly, u, v, d, F) {
     const w = p.w, hh = p.h, add = [];
-    const at = (s, t) => { const x = s * u[0] + t * v[0], y = s * u[1] + t * v[1]; return [Math.round(iso.ox + 2 * (x - y)), Math.round(iso.oy + PV.gy * (x + y))]; };
+    const at = (s, t) => { const x = s * u[0] + t * v[0], y = s * u[1] + t * v[1]; return [Math.round(iso.sx(x, y)), Math.round(iso.sy(x, y, 0))]; };
     p.obj(0, false);
     // shadow: the hull's own pixels moved 2 to the right and 2 down, where nothing is
     const src = [];

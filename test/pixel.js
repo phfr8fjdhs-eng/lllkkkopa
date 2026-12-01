@@ -4,7 +4,7 @@
 // (building picture A about 32 × 28, picture E at most 96 × 80, outline included: + 2).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 globalThis.G = {};
-for (const f of ['assets/palette.js', '06c_pixel.js', '06d_pixart.js', '06e_pixfx.js', '06i_pixships.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), { filename: f });
+for (const f of ['assets/palette.js', '00_util.js', '01_map.js', '06c_pixel.js', '06d_pixart.js', '06e_pixfx.js', '06i_pixships.js', '06h_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), { filename: f });
 const X = G.Pixel, A = G.PixArt;
 const ok = new Set(X.PAL.values()); ok.add(X.PC1); ok.add(X.PC2); ok.add(X.PC3); ok.add(X.PC4);
 const okRgb = new Set([...X.PAL.values()].map((v) => v & 0xffffff));

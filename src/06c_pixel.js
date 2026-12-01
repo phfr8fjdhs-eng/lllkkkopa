@@ -155,6 +155,32 @@
     for (let i = 0; i < w * h; i++) if (out[i]) { d[i] = out[i]; k[i] = 0; id[i] = 0; }
     return this;
   };
+  // Round 4: shadows by height (needs this.z, the height of every pixel, from Iso.face and ball):
+  // each pixel standing above the ground throws its shadow along the light (to the lower right); it
+  // falls on the ground (empty pixels: see-through black of the one shadow strength) or on a lower
+  // thing (one step darker), never on the thing itself. hk: world steps per step of height.
+  Pix.prototype.castShadows = function (hk) {
+    const w = this.w, h = this.h, d = this.d, z = this.z, id = this.id;
+    if (!z) return this;
+    const S = PV.grid ? PV.s : 2, dx = S * hk, dy = S * hk + PV.gz, sa = pack(0, 0, 0, Math.round(G.PIX_STYLE.shade * 255));
+    const hit = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, zi = z[i];
+      if (!d[i] || zi < 1 || !this.k[i]) continue;
+      for (let t = 1; t <= zi + 0.5; t++) {
+        const tx = Math.round(x + dx * t), ty = Math.round(y + dy * t);
+        if (tx >= w || ty >= h) break;
+        const j = ty * w + tx, zz = zi - t;
+        if (zz <= 0.5) { if (!d[j] || hit[j] === 1) hit[j] = 1; break; }
+        if (d[j] && id[j] !== id[i] && this.k[j] && z[j] > 0 && Math.abs(z[j] - zz) <= 1.6) { hit[j] = hit[j] || 2; break; }
+      }
+    }
+    for (let i = 0; i < w * h; i++) {
+      if (hit[i] === 1 && !d[i]) { d[i] = sa; this.k[i] = 0; id[i] = 0; }
+      else if (hit[i] === 2 && d[i] && (d[i] >>> 24) === 255) d[i] = darker(d[i]);
+    }
+    return this;
+  };
   // Cut away empty rows and columns; ax, ay (the anchor) move along.
   Pix.prototype.trim = function () {
     const w = this.w, h = this.h, d = this.d;
@@ -181,7 +207,12 @@
   // a square of the map stays square (1 : 1 stairs, as clean as the 2 : 1 ones), and the walls keep
   // 1 pixel per step of height: roofs and decks get twice the room against the walls, about 70°.
   // The map (src/06h_pixmap.js) is drawn straight from above as well.
-  const PV = G.PIX_VIEW = { gy: 2, gz: 0.5 };
+  // Round 4 (doku/pixel-auftrag.md): the view stands straight to the map's grid, as the landscape,
+  // the fields, the roads and the rails do: x to the right, y down the screen, both s pixels per
+  // step (a square of the ground stays square, seen from above), z up gz pixels per step. Of the
+  // walls only those facing the viewer (south) show; roofs and tops take most of the picture. Before
+  // (rounds 1 to 3): turned 45°, every building a diamond on the grid of the land (grid: false).
+  const PV = G.PIX_VIEW = { grid: true, s: 3, gy: 2, gz: 0.75 };
   // The style rules for everything of the pixel version (doku/stil.md, «Stilregeln», plan «Songs of
   // Conquest», doku/pixel-auftrag.md): map, buildings, ships, trains, planes, weapons, effects all
   // read their numbers from here.
@@ -206,13 +237,23 @@
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }
   G.pixK = function (structDist) { return Math.max(G.PIX_STYLE.minK, Math.round(G.PIX_STYLE.gap / Math.max(1, structDist))); };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
-  Iso.prototype.sx = function (x, y) { return this.ox + 2 * (x - y); };
-  Iso.prototype.sy = function (x, y, z) { return this.oy + PV.gy * (x + y) - PV.gz * z; };
+  Iso.prototype.sx = function (x, y) { return PV.grid ? this.ox + PV.s * x : this.ox + 2 * (x - y); };
+  Iso.prototype.sy = function (x, y, z) { return PV.grid ? this.oy + PV.s * y - PV.gz * z : this.oy + PV.gy * (x + y) - PV.gz * z; };
+  // a step (dx, dy, dz) of the world on the screen, and back (on the ground plane at height z)
+  const proj = function (dx, dy, dz) { return PV.grid ? [PV.s * dx, PV.s * dy - PV.gz * dz] : [2 * (dx - dy), PV.gy * (dx + dy) - PV.gz * dz]; };
+  Iso.prototype.world = function (px, py, z) {
+    if (PV.grid) return [(px - this.ox) / PV.s, (py - this.oy + PV.gz * (z || 0)) / PV.s];
+    const a = (px - this.ox) / 2, b = (py - this.oy + PV.gz * (z || 0)) / PV.gy;
+    return [(a + b) / 2, (b - a) / 2];
+  };
+  // does a wall whose outward normal is (nx, ny) on the ground face the viewer, and is it lit?
+  Iso.facing = function (nx, ny) { return PV.grid ? ny > 0.05 : nx + ny > 0; };
+  Iso.lit = function (nx, ny) { return PV.grid ? nx <= 0.05 : ny > nx; };
   Iso.prototype.at = function (x, y, z) { return [Math.round(this.sx(x, y)), Math.round(this.sy(x, y, z || 0))]; };
   // A flat face O + u·U + v·V (u, v in [0, 1), or u + v <= 1 for a triangle), each pixel
   // coloured by tex(u, v, px, py); pixel centres decide, so the edges come out as clean stairs.
   Iso.prototype.face = function (O, U, V, tri, tex) {
-    const ax = 2 * (U[0] - U[1]), ay = PV.gy * (U[0] + U[1]) - PV.gz * U[2], bx = 2 * (V[0] - V[1]), by = PV.gy * (V[0] + V[1]) - PV.gz * V[2];
+    const pu = proj(U[0], U[1], U[2]), pv = proj(V[0], V[1], V[2]), ax = pu[0], ay = pu[1], bx = pv[0], by = pv[1];
     const det = ax * by - ay * bx;
     if (Math.abs(det) < 1e-9) return;
     const x0 = this.sx(O[0], O[1]), y0 = this.sy(O[0], O[1], O[2]);
@@ -224,7 +265,7 @@
       const u = (dx * by - dy * bx) / det, v = (ax * dy - ay * dx) / det;
       if (u < -e || v < -e || u >= 1 - e || v >= 1 - e || (tri && u + v > 1 + e)) continue;
       const c = typeof tex === 'function' ? tex(Math.max(0, u), Math.max(0, v), px, py) : tex;
-      if (c) this.p.put(px, py, c);
+      if (c) { this.p.put(px, py, c); if (this.p.z && px >= 0 && py >= 0 && px < this.p.w && py < this.p.h) this.p.z[py * this.p.w + px] = O[2] + u * U[2] + v * V[2]; }
     }
   };
   const fn = (f) => typeof f === 'function' ? f : () => f;
@@ -259,8 +300,8 @@
     const sides = [[P(0, 0), U, lu, [-V[0] / lv, -V[1] / lv], 'v-'], [P(1, 0), V, lv, [U[0] / lu, U[1] / lu], 'u+'],
       [P(0, 1), U, lu, [V[0] / lv, V[1] / lv], 'v+'], [P(0, 0), V, lv, [-U[0] / lu, -U[1] / lu], 'u-']];
     if (h > 0) for (const [S, E, len, n, name] of sides) {
-      if (n[0] + n[1] <= 0) continue;
-      const f = fn(n[1] > n[0] ? m.l : m.r);
+      if (!Iso.facing(n[0], n[1])) continue;
+      const f = fn(Iso.lit(n[0], n[1]) ? m.l : m.r);
       this.face([S[0], S[1], z], [E[0], E[1], 0], [0, 0, h], false, (u, v, px, py) => (m.lo && v * h < 1 ? m.lo : f(u * len, v * h, name, px, py)));
     }
     if (!m.t) return;
@@ -295,7 +336,7 @@
   //   m: ramp [light, mid, dark, darkest] across the side, top, rim, bands (heights of rings)
   Iso.prototype.cyl = function (x, y, z, r, h, m, edge) {
     this.p.obj(m.k, edge);
-    const cx = this.sx(x, y), cy = this.sy(x, y, z), A = 2 * Math.SQRT2 * r, Bv = Math.SQRT2 * r * PV.gy, ramp = m.ramp;
+    const cx = this.sx(x, y), cy = this.sy(x, y, z), A = PV.grid ? PV.s * r : 2 * Math.SQRT2 * r, Bv = PV.grid ? PV.s * r : Math.SQRT2 * r * PV.gy, ramp = m.ramp;
     h *= PV.gz;
     for (let px = Math.floor(cx - A); px <= Math.ceil(cx + A); px++) {
       const dx = px + 0.5 - cx;
@@ -338,6 +379,7 @@
       if (dx * dx + dy * dy > r * r || (cut !== undefined && dy > cut)) continue;
       const l = (-dx * 0.7 - dy * 0.75) / r;
       this.p.put(px, py, l > 0.45 ? ramp[0] : l > -0.05 ? ramp[1] : l > -0.5 ? ramp[2] : ramp[3]);
+      if (this.p.z && px >= 0 && py >= 0 && px < this.p.w && py < this.p.h) this.p.z[py * this.p.w + px] = z;
     }
     if (glint) this.p.put(Math.round(cx - r * 0.45), Math.round(cy - r * 0.5), glint);
   };

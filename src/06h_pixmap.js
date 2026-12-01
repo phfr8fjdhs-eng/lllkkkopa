@@ -118,6 +118,170 @@
     }
     return SNAP;
   };
+  // ---------------------------------------------------------------- the plans of the buildings (round 4)
+  // A building's plan, the same for the landscape (its ground: streets, pavements, squares, lawns,
+  // car parks, yards, runway, src/06h_pixmap.js render) and the page (its picture: the houses and
+  // towers standing on that ground, src/06d_pixart.js). In art pixels of the full size from the
+  // middle of the building's tile, x to the right, y down, on the grid of the map: the streets run
+  // across and down, as the fields, the roads and the rails outside (they leave a tile through its
+  // middle, the roads beside them on the lower or right side, src/06_view.js roadShape).
+  //   ground  [x0, y0, x1, y1, material], later over earlier (G.PM_MAT)
+  //   b       [type, x0, y0, x1, y1, height, variant] (the picture's things: houses, blocks, towers ...)
+  //   trees   [x, y]; cars [x, y, along x?]; R: how far it reaches
+  // Only for the modern era; the medieval towns (laid aside) keep their round ground.
+  const MAT = G.PM_MAT = { ASPH: 1, WALK: 2, PLAZA: 3, LAWN: 4, PARKING: 5, CONC: 6, GRAVEL: 7, DIRT: 8, PITCH: 9, RUNWAY: 10, HEDGE: 11, DRIVE: 12, GARDEN: 13, TRACK: 14, APRON: 15, BED: 16, MARK: 17 };
+  const PLANS = new Map();
+  // the cells of a town: index ±1, ±2 from the crossing of its two avenues (the avenue across lies
+  // at y −3..9, the one down at x −3..9: the rail on 0 in the median, the road lanes on the lower or
+  // right side); a cell 16 × 16, side streets 4 wide
+  const CELL = { 1: [9, 25], 2: [29, 45], '-1': [-19, -3], '-2': [-39, -23] };
+  function cityPlan(st) {
+    const g = [], b = [], trees = [], cars = [];
+    const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
+    const B = (t, x0, y0, x1, y1, h, v) => b.push([t, x0, y0, x1, y1, h, v || 0]);
+    const T = (x, y) => trees.push([x, y]);
+    const Car = (x, y, ax) => cars.push([x, y, ax ? 1 : 0]);
+    // which cells, and what stands in each: by stage (A village .. E metropolis)
+    const L = st === 0 ? [] : st === 1 ? [[1, 1, 'square'], [-1, 1, 'homes'], [1, -1, 'school'], [-1, -1, 'homes2']]
+      : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [1, 2, 'park'], [-2, -1, 'homes2']]
+        : st === 3 ? [[1, 1, 'office'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'perim'], [2, -1, 'mixed'], [1, 2, 'park'], [-1, 2, 'homes'], [-2, 1, 'parking'], [-2, -1, 'flats'], [1, -2, 'homes2'], [-1, -2, 'school'], [2, 2, 'homes']]
+          : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [-2, 2, 'homes2'], [2, -2, 'school']];
+    const has = new Set(L.map((c) => c[0] + ',' + c[1]));
+    // reach of the avenues: the town's cells plus a stub, at least the village street
+    let ex0 = -14, ex1 = 22, ey0 = -14, ey1 = 22;
+    for (const [i, j] of L) { const cx = CELL[i], cy = CELL[j]; ex0 = Math.min(ex0, cx[0] - 4); ex1 = Math.max(ex1, cx[1] + 4); ey0 = Math.min(ey0, cy[0] - 4); ey1 = Math.max(ey1, cy[1] + 4); }
+    // the avenues (wider from C on: a median with the rail, pavements); the village has one street each way
+    const aw = st >= 2 ? 0 : 3;
+    R(ex0, -3 + aw, ex1, 9 - aw, MAT.ASPH); R(-3 + aw, ey0, 9 - aw, ey1, MAT.ASPH);
+    if (st >= 2) { R(ex0, -3, ex1, -2, MAT.WALK); R(ex0, 8, ex1, 9, MAT.WALK); R(-3, ey0, -2, ey1, MAT.WALK); R(8, ey0, 9, ey1, MAT.WALK); R(-3, -3, 9, 9, MAT.ASPH); R(ex0, 4, -3, 5, MAT.MARK); R(9, 4, ex1, 5, MAT.MARK); R(4, ey0, 5, -3, MAT.MARK); R(4, 9, 5, ey1, MAT.MARK); }
+    // side streets: between two cells that are there, and round the outer side of a cell that is not
+    // houses or a park (those border the land: the town frays there); 4 wide, joined at the corners
+    const NB = (i, d) => { const k = i + d; return k === 0 ? (d > 0 ? 1 : -1) : k; };
+    for (const [i, j, kind] of L) {
+      const cx = CELL[i], cy = CELL[j], soft = kind.indexOf('homes') === 0 || kind === 'park';
+      for (const d of [-1, 1]) {
+        const ni = NB(i, d), nj = NB(j, d);
+        // across x: the side at cx[0] (d −1) or cx[1] (d +1), unless the avenue is there
+        if (!((i === 1 && d < 0) || (i === -1 && d > 0))) { const inside = has.has(ni + ',' + j); if (inside || !soft) { const sx = d > 0 ? cx[1] : cx[0] - 4; R(sx, cy[0] - (inside || !soft ? 4 : 0), sx + 4, cy[1] + 4, MAT.ASPH); } }
+        if (!((j === 1 && d < 0) || (j === -1 && d > 0))) { const inside = has.has(i + ',' + nj); if (inside || !soft) { const sy = d > 0 ? cy[1] : cy[0] - 4; R(cx[0] - 4, sy, cx[1] + 4, sy + 4, MAT.ASPH); } }
+      }
+    }
+    // the cells
+    for (const [i, j, kind] of L) {
+      const [x0, x1] = CELL[i], [y0, y1] = CELL[j];
+      R(x0, y0, x1, y1, MAT.WALK);
+      const a = x0 + 2, c = y0 + 2, e = x1 - 2, f = y1 - 2;   // the lot inside the pavement, 12 × 12
+      const sd = (i * 7 + j * 3 + st) & 3;                    // a little variety between the cells
+      if (kind === 'towers') {                                // a tall glass tower and an office slab on a plaza
+        R(a, c, e, f, MAT.PLAZA);
+        B('glass', a, c, a + 6, c + 6, 46, 1); B('office', a + 7, c + 1, e, f - 4, 22, 2); B('low', a, f - 3, a + 9, f, 7, 0);
+        T(e - 1, f - 1);
+      } else if (kind === 'tower2') {                         // a stepped tower with a helipad, a small plaza
+        R(a, c, e, f, MAT.PLAZA);
+        B('step', a + 1, c + 1, a + 11, c + 11, 38, 0); T(a, f); T(e, f);
+      } else if (kind === 'office' || kind === 'office2') {   // a wide office building and a narrow tower
+        R(a, c, e, f, MAT.CONC);
+        if (kind === 'office') { B('office', a, c + 4, e, f, 18, 1); B('glass', a + 1, c, a + 5, c + 4, 30, 0); B('slab', a + 6, c, e, c + 3, 12, 0); }
+        else { B('glass', a, c, a + 5, c + 6, 34, 2); B('office', a + 6, c, e, c + 7, 20, 0); B('low', a, c + 8, e, f, 8, 1); }
+      } else if (kind === 'flats') {                          // two slabs of flats round a green court
+        R(a, c, e, f, MAT.LAWN);
+        B('slab', a, c, e, c + 4, 12 + sd * 2, 0); B('slab', a, f - 4, e, f, 14 - sd, 1);
+        R(a + 5, c + 5, a + 7, f - 5, MAT.WALK); T(a + 2, c + 6); T(e - 2, c + 7);
+      } else if (kind === 'perim') {                          // a block round a court (three sides)
+        R(a, c, e, f, MAT.LAWN);
+        B('slab', a, c, e, c + 4, 14, 2); B('slab', a, c + 4, a + 4, f, 12, 0); B('slab', e - 4, c + 4, e, f, 16, 1); T(a + 7, f - 3);
+      } else if (kind === 'mixed') {                          // low shops and a car park
+        R(a, c, e, f, MAT.PARKING);
+        B('low', a, c, a + 5, c + 6, 8, 2); B('low', a + 6, c, e, c + 6, 6, 1);
+        for (let k = 0; k < 4; k++) Car(a + 1 + k * 3, c + 9, false);
+      } else if (kind === 'parking') {                        // a car park with trees round it
+        R(a, c, e, f, MAT.PARKING);
+        for (let k = 0; k < 4; k++) { Car(a + 1 + k * 3, c + 2, false); if (k !== 2) Car(a + 1 + k * 3, c + 8, false); }
+        T(a, f); T(e, c);
+      } else if (kind === 'square') {                         // the town hall on its square, a fountain, trees
+        R(a, c, e, f, MAT.PLAZA);
+        B('hall', a + 1, c, e - 1, c + 5, 12, 0);
+        B('fount', a + 5, c + 8, a + 7, c + 10, 1, 0);
+        T(a, f); T(e, f); T(a, c + 7);
+      } else if (kind === 'park') {                           // a park: lawn, two paths, trees, a pond
+        R(x0, y0, x1, y1, MAT.LAWN);
+        R(x0, y0 + 7, x1, y0 + 9, MAT.WALK); R(x0 + 7, y0, x0 + 9, y1, MAT.WALK);
+        for (const [tx, ty] of [[3, 3], [12, 2], [3, 12], [13, 13], [5, 5]]) T(x0 + tx, y0 + ty);
+        B('pond', x0 + 10, y0 + 10, x0 + 14, y0 + 13, 0, 0);
+      } else if (kind === 'school') {                         // a long low school and its pitch
+        R(a, c, e, f, MAT.LAWN);
+        B('low', a, c, e, c + 5, 9, 1); R(a + 1, c + 7, e - 1, f, MAT.PITCH);
+      } else if (kind === 'station') {                        // the station on the avenue: a hall, a platform roof, cars
+        R(a, c, e, f, MAT.CONC);
+        B('hall2', a, f - 6, e, f, 9, 0); B('canopy', a, f - 9, e, f - 7, 6, 0);
+        Car(a + 1, c + 1, true); Car(a + 5, c + 1, true); T(e, c);
+      } else if (kind === 'stadium') {                        // the stadium
+        R(x0, y0, x1, y1, MAT.CONC);
+        B('stadium', x0 + 1, y0 + 1, x1 - 1, y1 - 1, 7, 0);
+      } else if (kind === 'homes' || kind === 'homes2') {     // four houses with gardens, drives to the street
+        R(x0, y0, x1, y1, MAT.GARDEN);
+        homeLots(R, B, T, x0, y0, x1, y1, kind === 'homes2' ? 1 : 0, sd);
+      }
+    }
+    // the village (A): a crossing, the town hall, four houses, a few trees; B..: more houses at the stub of the avenues
+    if (st === 0) {
+      R(-14, 9, 1, 22, MAT.GARDEN); R(9, -14, 22, -3, MAT.GARDEN); R(9, 9, 22, 22, MAT.GARDEN); R(-14, -14, -3, -3, MAT.PLAZA);
+      B('hall', -13, -12, -4, -6, 9, 1); T(-12, -4); T(-5, -4);
+      homeLots(R, B, T, -15, 9, -3, 22, 0, 1, true); homeLots(R, B, T, 9, -15, 22, -3, 1, 2, true); homeLots(R, B, T, 9, 9, 22, 22, 0, 3, true);
+    }
+    let r = 0;
+    for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
+    return { ground: g, b: b, trees: trees, cars: cars, R: r };
+  }
+  // houses on their lots in a cell (x0..x1 × y0..y1): two or four lots, a house set back from the
+  // street (its front to the street), a lawn behind, a hedge between the lots, a drive to the street
+  function homeLots(R, B, T, x0, y0, x1, y1, turn, sd, two) {
+    // round 4: two lots per cell (fewer houses, each clearly drawn): the upper one faces the street
+    // above, the lower one the street below; the house 9 × 5 (an L at some), a drive at its side
+    const hh = Math.floor((y1 - y0) / 2), lots = two ? [[x0, y0, x1, y1, (turn & 1) === 0]] : [[x0, y0, x1, y0 + hh, true], [x0, y0 + hh, x1, y1, false]];
+    let k = 0;
+    for (const [a, c, e, f, top] of lots) {
+      k++;
+      R(a, c, e, f, MAT.GARDEN);
+      if (!two && top) R(a, f - 1, e, f, MAT.HEDGE);       // a hedge between the two lots
+      R(a, c, a + 1, f, MAT.HEDGE);                         // and on the left of each
+      const v = (sd + k * 3 + turn) & 7, L = v === 3 || v === 6;
+      const hw = 9, hd = L ? 6 : 5, hx = a + 2 + ((v & 1) ? 0 : 1), hy = top ? c + 1 : f - 1 - hd;
+      B(L ? 'homeL' : 'home', hx, hy, hx + hw, hy + hd, 5, v);
+      const dx = hx + hw + 1 <= e - 2 ? hx + hw + 1 : hx - 3;
+      if (top) R(dx, c, dx + 2, hy + hd, MAT.DRIVE); else R(dx, hy, dx + 2, f, MAT.DRIVE);
+      T(top ? e - 2 : a + 3, top ? f - 3 : c + 2);
+    }
+  }
+  // the plan of the other buildings: a yard on the grid, by kind (2 factory, 3 port, 4 defence,
+  // 5 air defence and radar, 6 airfield, 7 silo) and stage; the picture puts its things on it
+  function yardPlan(kind, st) {
+    const g = [], b = [];
+    const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
+    // as large as the picture's square (src/06d_pixart.js: SIZE for factory, port, airfield, MSIZE for the military) and a rim
+    const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = (kind === 2 || kind === 3 || kind === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st];
+    const r = Math.round(PS * n / 2 + (kind === 2 ? 4 : kind === 6 ? 6 : 3));
+    if (kind === 2) {          // factory: a gravel yard, a concrete apron along the front, a track at the back
+      R(-r, -r + 4, r, r, MAT.GRAVEL); R(-r, r - 7, r, r, MAT.CONC); R(-r + 4, -r + 4, -r + 6, r - 7, MAT.DRIVE);
+    } else if (kind === 3) {   // port: a paved quay; the landscape lays it along the coast (render, kind 3)
+      R(-r, -r, r, r, MAT.CONC);
+    } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
+      R(-r, -r + 8, r, r - 4, MAT.LAWN); R(-r, 4, r, 11, MAT.RUNWAY); R(-r + 6, -r + 8, r - 6, -2, MAT.APRON); R(-3, -2, 1, 4, MAT.APRON);
+    } else {                   // military: concrete in a fenced square, a drive
+      R(-r, -r, r, r, MAT.CONC);
+    }
+    return { ground: g, b: b, trees: [], cars: [], R: r };
+  }
+  // the plan of a building kind (1 town .. 7 silo) at a stage (0 A .. 4 E); null: none (the
+  // medieval towns, laid aside, keep their round ground)
+  function plan(kind, st) {
+    if (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' && kind === 1) return null;
+    if (kind < 1 || kind > 7) return null;
+    const key = kind * 8 + st;
+    let p = PLANS.get(key);
+    if (!p) { p = kind === 1 ? cityPlan(st) : yardPlan(kind, st); PLANS.set(key, p); }
+    return p;
+  }
   // The small houses round a town (round 2), the same for the worker (their gardens) and the page
   // (their pictures): along the four roads out of the town (the game's roads run straight across
   // and down), on both sides, denser near the town, only on land. Returns per house: art pixel x, y
@@ -592,8 +756,12 @@
     // kind 99: a tile of a rail (only for the houses of the country, src/06j_pixworld.js)
     const RAILS = new Set();
     if (st) for (let q = 0; q < st.length; q += SN) if (st[q + 2] === 99) RAILS.add(st[q + 1] * 65536 + st[q]);
+    // round 4: the ground of a building from its plan (G.PixMap.plan): GM the material per art pixel
+    const GM = new Uint8Array(NB);
     if (st && st.length) for (let q = 0; q < st.length; q += SN) {
       if (st[q + 2] === 99) continue;
+      const pl = plan(st[q + 2], st[q + 3]);
+      if (pl) { planGround(pl, st[q + 2], st[q + 3], (st[q] + 0.5) * K - bx0, (st[q + 1] + 0.5) * K - by0); continue; }
       const kind = st[q + 2], stg = st[q + 3], R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7) * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
       const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0, ce = Math.max(0, src.elev(st[q] + 0.5, st[q + 1] + 0.5));
       const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
@@ -608,6 +776,28 @@
         const rim = R + noise(hx * 0.3, hy * 0.3, 81) * P.groundRim * sc;
         if (d < rim) { GR[i] = kind; GS[i] = stg; if (d > rim - 1.2) GE[i] = 1; }
         else if (d < rim + 1.3 * Math.max(1, sc * 1.5) && ((hx + hy) & 1)) { GR[i] = kind; GS[i] = stg; GE[i] = 2; }
+      }
+    }
+    function planGround(pl, kind, stg, cx, cy) {
+      const ce = Math.max(0, src.elev((cx + bx0) / K, (cy + by0) / K)), R = pl.R * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
+      // the clearing and the flat ground round the plan's square
+      const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        // round, not square (a square terrace would show in the relief); the square plan lies inside R · 1.2
+        const i = y * bw + x, ddx = x + 0.5 - cx, ddy = y + 0.5 - cy, d = Math.sqrt(ddx * ddx + ddy * ddy) / 1.2, hx = bx0 + x + ox, hy = by0 + y + oy;
+        if (d < Rc + noise(hx * 0.2, hy * 0.2, 83) * 2 * sc) CL[i] = 1;
+        if (Lnd[i] && d < Rf + 6 * sc) { const w = d <= R ? 1 : Math.max(0, (Rf + 6 * sc - d) / (Rf + 6 * sc - R)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w); }
+      }
+      // the ground, rectangle by rectangle (a port's only near the water: a quay along the coast)
+      const g = pl.ground;
+      for (let r = 0; r < g.length; r++) {
+        const q = g[r], X0 = Math.max(0, Math.round(cx + q[0] * sc)), X1 = Math.min(bw, Math.round(cx + q[2] * sc)), Y0 = Math.max(0, Math.round(cy + q[1] * sc)), Y1 = Math.min(bh, Math.round(cy + q[3] * sc));
+        for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+          const i = y * bw + x;
+          if (!Lnd[i] || (kind === 3 && DW[i] >= 8 && Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) > 12 * sc)) continue;
+          GM[i] = q[4]; GR[i] = kind; GS[i] = stg;
+          if (r === 0 && kind >= 4 && kind !== 6 && (x === X0 || y === Y0 || x === X1 - 1 || y === Y1 - 1)) GE[i] = 1;   // a fence round military ground
+        }
       }
     }
     // 1d. small things around the buildings, only close up (plan «Songs of Conquest»): fields with
@@ -839,6 +1029,7 @@
     const MAT = [null, null, null, null, null, null, null, null].map(function () { return null; });
     MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
     MAT[9] = P.lawnC.map(rgb);
+    const asph = [rgb('#4f515e'), rgb('#3d4552')], lineC = rgb('#cbd0d3');
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const lotC = P.lotC.map(rgb), hedgeC = P.hedgeC.map(rgb), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), fenceP = rgb("#2c303d"), LUT = P.snap ? snapTable() : null;
     const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
@@ -945,6 +1136,29 @@
       // drawn over it are its bridges
       if (GR[i] && rv === 2) { /* the river stays */ }
       else if (GR[i] && feat && (riverAt(i - 1) === 2 || riverAt(i + 1) === 2 || riverAt(i - bw) === 2 || riverAt(i + bw) === 2)) put(quayC[0]);
+      else if (GM[i]) {
+        // round 4: the material of the plan (G.PM_MAT), calm: one tone and a pattern of joints or lines, flat
+        const gm = GM[i];
+        if (gm === 1) put(hash(hx >> 1, hy >> 1, 120) < 0.03 ? asph[1] : asph[0]);                                   // asphalt, a few patches
+        else if (gm === 17) put(((hx + hy) >> 1) & 1 ? asph[0] : lineC);                                             // a dashed lane line
+        else if (gm === 2) put((hx & 3) === 0 && (hy & 1) ? MAT[8][1] : MAT[8][2]);                                // pavement: slabs, a joint every 4
+        else if (gm === 3) { const cy2 = Math.floor(hy / 3), cx2 = Math.floor((hx + (cy2 & 1) * 2) / 4), hs = hash(cx2, cy2, 88), lx = hx + (cy2 & 1) * 2 - cx2 * 4, ly = hy - cy2 * 3; put(MAT[8][ly === 0 && lx < 2 && hs < 0.3 ? 0 : 1]); }   // a square: staggered stones
+        else if (gm === 4) put(hash(hx >> 1, hy >> 1, 121) < 0.06 ? MAT[9][2] : MAT[9][1]);                         // lawn
+        else if (gm === 13) put(Math.floor(hy / 3) & 1 ? MAT[9][2] : MAT[9][1]);                                     // a garden, mown in stripes
+        else if (gm === 11) put(hedgeC[(hx + hy) % 3 === 0 ? 0 : 1]);                                                // a hedge
+        else if (gm === 12) put(MAT[8][1]);                                                                          // a drive
+        else if (gm === 5) put(hx % 3 === 0 && (hy % 10 < 4 || hy % 10 > 6) ? lineC : asph[0]);                      // a car park: bays
+        else if (gm === 6) put((hx % 6 === 0 || hy % 6 === 0) && ((hx + hy) & 1) ? MAT[4][0] : MAT[4][1]);         // concrete slabs
+        else if (gm === 7) put(MAT[2][hash(hx, hy, 91) < 0.05 ? 0 : hash(hx, hy, 92) < 0.04 ? 2 : 1]);             // gravel
+        else if (gm === 8) put(MAT[1][noise(hx * 0.12, hy * 0.12, 89) > 0.35 ? 2 : 1]);                            // trodden earth
+        else if (gm === 9) put((hx % 12 === 0 || hy % 9 === 0) ? lineC : (hx >> 2) & 1 ? MAT[9][1] : MAT[9][2]);     // a pitch: stripes, lines
+        else if (gm === 10) { const ly = hy % 7; put(ly === 3 && ((hx >> 2) & 1) ? lineC : asph[1]); }              // runway: dark, a dashed middle line
+        else if (gm === 15) put(MAT[4][0]);                                                                          // apron
+        else if (gm === 14) put(MAT[1][0]);                                                                          // track
+        else put(MAT[4][1]);
+        mul(sh < 0.95 ? 0.95 : sh > 1.05 ? 1.05 : sh);
+        if (GE[i] === 1) put((hx + hy) % 3 === 0 ? fenceP : rimC);
+      }
       else if (GR[i]) {
         const kd = GR[i], gs = GS[i];
         const m = kd === 1 ? (gs >= 2 ? MAT[8] : modern ? MAT[9] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];   // round 3: a modern village stands on lawn
@@ -1074,5 +1288,5 @@
     }
     return out;
   }
-  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay };
+  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan };
 })(globalThis.G = globalThis.G || {});

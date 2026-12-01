@@ -151,7 +151,15 @@
   const SIZE = [8, 11, 14, 18, 24];                         // plate edge in world units, per picture
   const MSIZE = [8, 10, 12, 15, 19];                        // military buildings: smaller plates, fuller
   function canvas(n, extra) {
-    const gy = G.PIX_VIEW.gy, w = 4 * n + 8, h = gy * 2 * n + extra + 8;   // the plate: 4n across, gy · 2n down
+    const PV = G.PIX_VIEW;
+    if (PV.grid) {   // round 4: the square of the ground straight on the grid, s pixels per step; the tile in its middle
+      const S = PV.s, pad = 14, w = Math.ceil(S * n) + 2 * pad, h = Math.ceil(S * n) + extra + 2 * pad;
+      const p = new X.Pix(w, h), iso = new X.Iso(p, pad, extra + pad);
+      p.ax = w / 2; p.ay = extra + pad + S * n + 2;
+      p.cx = pad + S * n / 2; p.cy = extra + pad + S * n / 2;
+      return iso;
+    }
+    const gy = PV.gy, w = 4 * n + 8, h = gy * 2 * n + extra + 8;   // the plate: 4n across, gy · 2n down
     const p = new X.Pix(w, h), iso = new X.Iso(p, w / 2, extra + 4);
     p.ax = w / 2; p.ay = extra + 4 + gy * 2 * n + 2;
     p.cx = w / 2; p.cy = extra + 4 + gy * n;   // the middle of the plate's diamond: the building's tile (also without the plate)
@@ -420,78 +428,88 @@
   function stadium(iso, x, y, z, r) {
     iso.cyl(x, y, z, r, 4, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.gr1, rim: K.wh0, lo: K.wh4, k: 1 });
   }
+  // ---------------------------------------------------------------- the modern town on its plan (round 4)
+  // The town stands on the grid of the map: G.PixMap.plan (src/06h_pixmap.js) gives its streets,
+  // squares, lawns and lots, which the landscape lays as ground, and the things standing on them,
+  // which this picture draws, each in its place (art pixels of the plan = pixels of the picture).
+  // Kinds of things: glass (a glass tower; variant 0 flat roof with plant, 1 crown and antenna, 2
+  // stepped top), office (a wide office block), slab (flats), low (shops, a school), step (a stepped
+  // tower with a helipad), hall (the town hall, roof edge and flag in the player's colour), hall2
+  // (the station), canopy (the platform roof), fount, pond, stadium, home and homeL (a house, an L).
+  // Shadows by height (Pix.castShadows): the towers' fall on the streets and the lower houses.
+  const HK = 0.1;                                          // shadow: world steps per step of height
+  function onPlan(pl, extra) {
+    const S = G.PIX_VIEW.s, n = Math.ceil((2 * pl.R + 4) / S);
+    const iso = canvas(n, extra);
+    iso.p.z = new Float32Array(iso.p.w * iso.p.h);
+    // plan pixels → world (the tile in the middle of the square n × n)
+    const W = (v) => n / 2 + v / S;
+    return { iso: iso, W: W, S: S };
+  }
+  // a house of the country and the suburbs (round 4): a clear plan (a rectangle, at some an L), white
+  // or light walls with windows and a door on the side to the viewer, a pitched roof (the slope to
+  // the light lighter, a ridge), a chimney at some; v 0..7 picks walls, roof, turn
+  const HROOF = ['red', 'slate', 'red', 'dark', 'red', 'slate', 'dark', 'red'];
+  const HWALL = ['white', 'plaster', 'white', 'light', 'white', 'white', 'plaster', 'light'];
+  function home2(iso, x, y, z, a, b, v, L) {
+    const along = a >= b ? 'x' : 'y', roof = HROOF[v & 7], wall = HWALL[(v >> 1) & 7 & 7] || 'white';
+    if (L) {                                               // an L: the main house along x, a wing down at one end
+      const wa = a * 0.42, right = v & 1;
+      th(iso, x, y, z, a, b * 0.62, 5, { along: 'x', rh: b * 0.62 * 0.7 * 2, roof: roof, wall: wall, chimney: !(v & 2), seed: v });
+      th(iso, right ? x + a - wa : x, y + b * 0.3, z, wa, b * 0.7, 5, { along: 'y', rh: wa * 0.7 * 2, roof: roof, wall: wall, door: true, seed: v + 1 });
+      return;
+    }
+    th(iso, x, y, z, a, b, 5, { along: along, rh: Math.min(a, b) * 0.7 * 2, roof: roof, wall: wall, chimney: (v & 3) === 0, door: true, seed: v });
+  }
+  function gtower(iso, x, y, z, a, b, h, v) {
+    tower(iso, x, y, z, a, b, h, { lit: 0.12, top: v === 1, antenna: v === 1 });
+    if (v === 0) { iso.box(x + a * 0.25, y + b * 0.3, z + h, a * 0.5, b * 0.4, 3, { l: K.st1, r: K.st3, t: K.st2, hi: K.st0, k: 1 }); }
+    if (v === 2) { tower(iso, x + a * 0.2, y + b * 0.2, z + h, a * 0.6, b * 0.6, 6, { lit: 0.1 }); }
+  }
+  function stepTower(iso, x, y, z, a, b, h) {
+    block(iso, x, y, z, a, b, Math.round(h * 0.35), { floor: 3, tone: 2, ac: true });
+    tower(iso, x + a * 0.15, y + b * 0.15, z + Math.round(h * 0.35), a * 0.7, b * 0.7, Math.round(h * 0.4), { lit: 0.1 });
+    const z2 = z + Math.round(h * 0.75), a2 = a * 0.42, x2 = x + a * 0.29, y2 = y + b * 0.29;
+    tower(iso, x2, y2, z2, a2, a2, Math.round(h * 0.25), { lit: 0.1 });
+    // the helipad: a dark disc with a light ring and an H
+    const zt = z2 + Math.round(h * 0.25), [px, py] = iso.at(x2 + a2 / 2, y2 + a2 / 2, zt);
+    iso.p.obj(1, false);
+    for (let yy = -3; yy <= 3; yy++) for (let xx = -3; xx <= 3; xx++) { const r2 = xx * xx + yy * yy; if (r2 <= 10) iso.p.put(px + xx, py + yy, r2 >= 7 ? K.wh0 : K.as0); }
+    for (const [xx, yy] of [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1], [0, 0]]) iso.p.put(px + xx, py + yy, K.wh0);
+  }
+  function stadium2(iso, x, y, z, a, b) {
+    // stands round a pitch: a low ring of stands (grey, seats in rows), the pitch flat inside
+    iso.box(x, y, z, a, b, 5, { l: K.wh2, r: K.wh4, t: (s, t) => (s < 1 || t < 1 || s > a - 1 || t > b - 1 ? ((Math.floor(s * 3 + t * 3) & 1) ? K.wh1 : K.wh3) : null), hi: K.wh0, k: 1 });
+    iso.p.obj(0, false);
+    iso.face([x + 1, y + 1, z + 5], [a - 2, 0, 0], [0, b - 2, 0], false, (u, v2) => (Math.abs(u - 0.5) < 0.02 || u < 0.03 || u > 0.97 || v2 < 0.04 || v2 > 0.96 ? K.knob : (Math.floor(u * 8) & 1 ? K.gr1 : C('#609761'))));
+    for (const [cx, cy] of [[x, y], [x + a, y], [x, y + b], [x + a, y + b]]) { const [px, py] = iso.at(cx, cy, z + 5); iso.stamp(px, py, ['a', 'p', 'p', 'p', 'p', 'p'], { a: K.knob, p: K.st3 }, 1, false); }
+  }
   function cityModern(st, alt) {
     LIT = alt ? 7 : 0;
-    const n = SIZE[st], iso = canvas(n, 72), g = new Set([plate(iso, n, st >= 2 ? 'pave' : 'grass')]);
-    const z = 2, L = [];
-    const B = (x, y, f) => L.push(T(x, y, f));
-    const Hm = (x, y, a, b, o) => B(x + a, y + b, () => home(iso, x, y, z, a, b, o));
-    const Bl = (x, y, a, b, h, o) => B(x + a, y + b, () => block(iso, x, y, z, a, b, h, Object.assign({ toned: true }, o || {})));
-    const Tw = (x, y, a, b, h, o) => B(x + a, y + b, () => modernTower(iso, x, y, z, a, b, h, o));
-    const Tr = (x, y) => B(x, y, () => tree(iso, x, y, z));
-    const grid = [];            // the streets first (they lie flat on the ground)
-    const S = (dir, at, from, to, w) => grid.push(() => street(iso, dir, at, from, to, z, w));
-    const Ar = (x, y, a, b, kind) => grid.push(() => area(iso, x, y, z, a, b, kind));
-    if (st === 0) {                       // a village: houses with gardens along one street
-      S('x', 3.4, 0.3, n - 0.3, 1.2);
-      Hm(1, 1, 2.2, 1.8, { flag: true, chimney: true }); Hm(4.6, 1.1, 2, 1.8, { roof: 'red' });
-      Hm(1.2, 5.4, 2, 1.8, { roof: 'red' }); Hm(4.8, 5.3, 2.2, 1.8, {});
-      Tr(3.6, 1.6); Tr(3.8, 6.6);
-    } else if (st === 1) {                // a small town: a centre with shops, a square, a school, a car park
-      S('x', 5, 0.3, n - 0.3, 1.2); S('y', 5, 0.3, n - 0.3, 1.2);
-      Ar(1, 1, 3.6, 3.6, 'square');
-      Bl(1.2, 1.2, 1.6, 3.2, 6, { stripe: true, hut: true }); Bl(3.2, 1.2, 1.4, 1.6, 6, { ac: true });
-      L.push(T(4.2, 4, () => flag(iso, 2, 2.4, z + 6)));
-      B(10, 4.4, () => low(iso, 6.6, 1, z, 3.6, 3.2, 6, { hut: true }));        // the school
-      Ar(6.6, 4.4, 3.6, 0.01, 'yard');
-      Ar(1, 6.6, 3.6, 3.4, 'parking');
-      for (const [cx, cy, c] of [[1.4, 7, K.cnt[0]], [2.6, 7, K.cnt[2]], [1.4, 8.8, K.cnt[4]], [3.2, 8.8, K.wh1]]) L.push(T(cx, cy, () => car(iso, cx, cy, z, c, false)));
-      Hm(6.6, 6.6, 2, 1.8, { roof: 'red' }); Hm(8.8, 6.8, 1.8, 1.8, {}); Hm(6.8, 8.8, 1.8, 1.8, {}); Hm(8.8, 8.9, 1.8, 1.7, { roof: 'red' });
-    } else if (st === 2) {                // a town on a grid: blocks of flats, the station, a park, the town hall
-      const R = [0.4, 4.6, 9.4, 13.6], w = 1.2;
-      S('x', 4.6, 0.3, n - 0.3, w); S('x', 9.4, 0.3, n - 0.3, w); S('y', 4.6, 0.3, n - 0.3, w); S('y', 9.4, 0.3, n - 0.3, w);
-      void R;
-      Bl(1, 1, 3.2, 3.2, 10, { hut: true, ac: true }); Bl(5.9, 1, 3.2, 3.2, 12, { green: true, ac: true });
-      B(13.6, 4.2, () => low(iso, 10.7, 1, z, 3.2, 3.2, 5, { hut: false }));                 // the station: a long low hall
-      Ar(10.7, 1, 3.2, 0.5, 'square');
-      Bl(1, 5.9, 3.2, 3.2, 12, { green: true }); Bl(5.9, 5.9, 3.2, 3.2, 8, { stripe: true, hut: true });
-      L.push(T(9.2, 9.2, () => flag(iso, 7.5, 7.5, z + 8)));
-      Ar(10.7, 5.9, 3.2, 3.2, 'park'); Tr(11.4, 6.8); Tr(13, 7.4); Tr(11.8, 8.6);
-      Bl(1, 10.7, 3.2, 3.2, 9, { ac: true }); Hm(5.9, 10.8, 1.5, 1.4, {}); Hm(7.6, 10.8, 1.5, 1.4, { roof: 'red' }); Hm(5.9, 12.4, 1.5, 1.4, { roof: 'red' }); Hm(7.6, 12.4, 1.5, 1.4, {});
-      Bl(10.7, 10.7, 3.2, 3.2, 10, { green: true });
-    } else if (st === 3) {                // a city: dense centre, a few offices, a main street, industry at the edge
-      const w = 1.4;
-      S('x', 5.8, 0.3, n - 0.3, w); S('x', 11.8, 0.3, n - 0.3, 1.8); S('y', 5.8, 0.3, n - 0.3, w); S('y', 11.8, 0.3, n - 0.3, w);
-      Bl(1, 1, 2.2, 4.4, 12, { ac: true }); Bl(3.4, 1, 2.2, 4.4, 14, { green: true });
-      Tw(7.4, 1, 3.6, 3.6, 26, { glass: true, top: true, flag: true }); Bl(7.4, 4.8, 3.6, 0.8, 8, {});
-      B(17, 5.4, () => hall(iso, 13.2, 1, z, 4, 4.2, 7, {}));                               // industry at the edge
-      Bl(1, 7.4, 4.4, 4.2, 16, { hut: true, ac: true }); Tw(7.4, 7.4, 4.2, 4.2, 30, { lit: 0.2, flag: true, stripe: true });
-      Bl(13.4, 7.4, 3.8, 1.9, 10, { green: true }); Bl(13.4, 9.5, 3.8, 1.9, 12, { ac: true });
-      Ar(1, 13.8, 4.4, 3.4, 'park'); Tr(1.8, 14.6); Tr(3.6, 15.6); Tr(2.4, 16.6);
-      Bl(7.4, 13.8, 4.2, 3.4, 14, { ac: true, green: true }); Bl(13.4, 13.8, 3.8, 3.4, 10, { hut: true });
-    } else {                               // a metropolis: towers in the middle, flats round them, a stadium, wide streets
-      const w = 1.4, W2 = 2;
-      S('x', 7.2, 1.6, n - 1.6, W2); S('x', 14.8, 1.6, n - 1.6, W2); S('y', 7.2, 1.6, n - 1.6, W2); S('y', 14.8, 1.6, n - 1.6, W2);
-      S('x', 3.8, 1.6, 7.2, w); S('y', 3.8, 1.6, 7.2, w);
-      // the middle: three towers and a square
-      Tw(9.6, 9.6, 2.6, 2.6, 40, { glass: true, top: true, antenna: true, flag: true, lit: 0.2 });
-      Tw(12.6, 9.6, 1.8, 2.4, 32, { lit: 0.2 });
-      Tw(9.6, 12.6, 2.4, 1.8, 34, { glass: true, top: true, lit: 0.18 });
-      Ar(12.4, 12.4, 2, 2, 'square');
-      // round them: blocks of flats, offices
-      for (const [x, y, h, o] of [[2, 2, 12, { ac: true }], [5.4, 2, 10, { green: true }], [9.6, 2, 18, { hut: true }], [12.6, 2, 14, { green: true }], [2, 9.6, 16, { ac: true }], [5, 9.6, 12, { green: true }], [2, 12.6, 14, { hut: true }], [5, 12.6, 10, {}]]) Bl(x, y, x < 9 && y < 9 ? 1.6 : 2.6, x < 9 && y < 9 ? 1.6 : 2.4, h, o);
-      Bl(2, 5.4, 1.6, 1.6, 10, { hut: true }); Bl(5.4, 5.4, 1.6, 1.6, 8, { green: true });
-      Bl(9.6, 5.2, 4.8, 1.6, 16, { stripe: true, ac: true });
-      // the stadium in one corner, a park in another, more flats
-      L.push(T(20, 20, () => stadium(iso, 19.2, 19.2, z, 2.6)));
-      Ar(17, 2, 5, 4.8, 'park'); Tr(18, 3); Tr(20.4, 3.6); Tr(19, 5.2); Tr(21, 5.4);
-      Bl(17, 9.4, 2.4, 4.8, 14, { ac: true }); Bl(19.8, 9.4, 2.2, 4.8, 12, { green: true });
-      Bl(2, 17, 4.8, 2.2, 12, { hut: true }); Bl(2, 19.6, 4.8, 2.2, 10, { green: true });
-      Bl(9.4, 17, 2.4, 4.8, 12, {}); Bl(12.2, 17, 2.2, 4.8, 14, { ac: true });
+    const pl = G.PixMap.plan(1, st), o = onPlan(pl, st >= 4 ? 64 : st >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;
+    const L = [];                                          // things, drawn from the back (top of the screen) to the front
+    const put = (yb, f) => L.push({ k: yb, f: f });
+    for (const q of pl.b) {
+      const [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
+      if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
+      else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2 }));
+      else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2 }));
+      else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true }));
+      else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));
+      else if (t === 'hall') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 1, stripe: true, hut: true }); flag(iso, x + a / 2, y + b / 2, z + h + 3); });
+      else if (t === 'hall2') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 2 }); iso.box(x + 0.4, y + 0.4, z + h, a - 0.8, b - 0.8, 2, { l: K.gl1, r: K.gl3, t: (s) => (Math.floor(s * 2) & 1 ? K.gl0 : K.gl2), hi: K.wh0, k: 1 }); });
+      else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 1, { l: K.st2, r: K.st3, t: (s, t2) => (Math.floor(s * 3) & 1 ? K.wh1 : K.wh2), hi: K.wh0, k: 1 }); });
+      else if (t === 'fount') put(y + b, () => { iso.cyl(x + a / 2, y + b / 2, z, a / 2, 1.5, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: C('#88a7c3'), rim: K.wh0, k: 1 }); });
+      else if (t === 'pond') put(y, () => { iso.p.obj(1, false); iso.face([x, y, z], [a, 0, 0], [0, b, 0], false, (u, v2) => (u < 0.12 || v2 < 0.15 ? C('#7692ac') : C('#88a7c3'))); });
+      else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
+      else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
-    for (const f of grid) f();
-    town(iso, L.filter((it) => it.k > 0));
-    iso.p.finish({ ground: g });
+    for (const [tx, ty] of pl.trees) put(W(ty) / 1 + 0.01, () => tree(iso, W(tx), W(ty), z));
+    for (const [cx, cy, ax] of pl.cars) put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
+    L.sort((p, q) => p.k - q.k);
+    for (const it of L) it.f();
+    iso.p.finish({});
+    iso.p.castShadows(HK);
     return iso.p.trim();
   }
   // a house of the country (round 3, modern): small, white with a grey or red roof; v 4, 5: a farm
@@ -1091,7 +1109,7 @@
     const w = p.w, h = p.h, d = p.d;
     let top = h;
     for (let y = 0; y < h && top === h; y++) for (let x = 0; x < w; x++) if (d[y * w + x]) { top = y; break; }
-    const cut = Math.round(top + (h - w * G.PIX_VIEW.gy / 2 * 0.62 - top) * 0.55);   // above the plate (its diamond is about w · gy / 2 high)
+    const cut = Math.round(top + (h - (G.PIX_VIEW.grid ? w * 0.7 : w * G.PIX_VIEW.gy / 2 * 0.62) - top) * 0.55);   // above the plate (its diamond is about w · gy / 2 high; round 4: a square)
     const q = new X.Pix(w, h); q.ax = p.ax; q.ay = p.ay;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -1127,7 +1145,7 @@
     const plateBottom = h - 1, char = C('#271e1f');
     let top = h;
     for (let y = 0; y < h && top === h; y++) for (let x = 0; x < w; x++) if (p.d[y * w + x]) { top = y; break; }
-    const bodyBottom = h - Math.round(w * G.PIX_VIEW.gy / 4) + 2;
+    const bodyBottom = h - Math.round(G.PIX_VIEW.grid ? w * 0.3 : w * G.PIX_VIEW.gy / 4) + 2;
     for (let y = top; y < bodyBottom; y++) for (let x = 0; x < w; x++) {
       const j = (y + 14) * w + x, v = q.d[j];
       if (!v || !q.k[j] || (v >>> 24) !== 255) continue;

@@ -398,6 +398,9 @@
     const key = kind + G.PixArt.stage(level);
     let f = FOOT.get(key);
     if (f) return f;
+    // round 4: a building with a plan stands with its tile in the middle of its plan
+    const pl = G.PixMap.plan(KIND[kind] || 0, G.PixArt.stage(level));
+    if (pl) { f = [0, 0, Math.round(pl.R)]; FOOT.set(key, f); return f; }
     const p = G.PixDraw.pix('foot/' + key, function () { return G.PixDraw.building(kind, level, true, 0, false); }), w = p.w;
     let x0 = w, x1 = -1, y1 = -1;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < w; x++) { const v = p.d[y * w + x]; if (v && (v >>> 24) >= 254) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; } }

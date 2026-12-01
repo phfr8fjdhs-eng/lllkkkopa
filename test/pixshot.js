@@ -1,7 +1,7 @@
 // Screenshots of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md): a scene of
 // «Änderungen» or a game on the Earth, far, middle and near, always town and land together.
 //   node test/pixshot.js szene <n> <ordner> [x,y] [zz,zz,zz]     e.g. szene 163 docs/assets/nachher
-//   node test/pixshot.js erde <ordner> [zz,zz,zz]
+//   node test/pixshot.js erde <ordner> [zz,zz,zz]      PHASE=start (right after the start) or spaet (3 minutes, towns)
 // HTML=build/pixel.html (default), W=1280 H=760 DPR=1, Q='&gl=0' for the 2D fallback. Writes
 // <ordner>/<what>_weit.png, _mittel.png, _nah.png and prints the time per frame at each zoom.
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
@@ -46,7 +46,10 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       G.debug.act({ k: 'spawn', t: best });
     });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
-    await page.waitForTimeout(6000);
+    // PHASE=start: right after the start point is chosen (nothing built); PHASE=spaet: about 3
+    // minutes of play (4 × speed) with several towns (round 4)
+    await page.waitForTimeout(process.env.PHASE === 'start' ? 300 : 6000);
+    if (process.env.PHASE === 'spaet') process.env.BAUTEN = '1';
     // BAUTEN=1: a few buildings of the player around the start, so town and land are seen together
     if (process.env.BAUTEN) await page.evaluate(() => {
       const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
@@ -56,6 +59,11 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
       put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
     });
+    if (process.env.PHASE === 'spaet') {
+      await page.click('#bSpeed'); await page.click('#bSpeed');
+      await page.waitForTimeout(45000);
+      await page.click('#bSpeed');
+    }
   }
   fs.mkdirSync(dir, { recursive: true });
   const def = await page.evaluate(([at]) => {

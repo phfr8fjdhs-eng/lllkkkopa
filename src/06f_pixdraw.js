@@ -162,7 +162,7 @@
     const cv = canvasOf(q, owner, mirror);
     spent += perf.now() - t0;
     let ax, ay;
-    if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * G.PIX_VIEW.gy / 4; } }   // middle of the plate's diamond
+    if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * (G.PIX_VIEW.grid ? 0.5 : G.PIX_VIEW.gy / 4); } }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
     else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
     const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);

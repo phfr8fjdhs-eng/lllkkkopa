@@ -704,3 +704,142 @@ Bei der Spiel-Zoomstufe, mit era = 'modern':
 ### Offen nach Runde 3
 - Unter 1 s bis scharf beim Start nur knapp und nicht sicher (Median 1.3 s auf diesem Rechner, die Messung streut stark, weil hier Seite, Simulation und zwei Kachel-Worker auf 4 Kernen laufen). Warm kostet eine nahe Kachel in Node etwa 40 ms, im Browser-Worker 100 bis 350 ms; nächster Schritt wäre, Licht/Schnee und Farben von `render` grundsätzlich zu verbilligen oder eine Vorstufe mit weniger Details zuerst zu zeigen.
 - Brücken als eigene Bilder (Geländer, Pfeiler) gibt es nicht; die Stadtbilder wissen nichts vom Fluss unter ihnen.
+
+# Runde 4 (Auftrag wörtlich)
+
+# Auftrag Runde 4: Pixel-Version — Städte richtig einbauen, Feinschliff
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie in Runde 1 bis 3 (doku/pixel-auftrag.md):
+  EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md begründen.
+- ZUERST: Ist aus Runde 1 bis 3 noch etwas offen oder nicht fertig
+  («Offen nach Runde 3» in doku/pixel-auftrag.md)? Das zuerst fertig
+  machen, dann mit Runde 4 weiter.
+- Selbstprüfung mit Bildern nach jedem Punkt (node test/pixshot.js
+  szene … und erde …). Immer Stadt UND Landschaft zusammen, weit,
+  mittel, nah. Auch ein Bild GLEICH NACH DEM SPIELSTART (Startpunkt
+  gewählt, noch nichts gebaut) und eines nach etwa 3 Minuten Spiel
+  mit mehreren Städten.
+- NEU: STRENGE PRÜFUNG. Ein Haken gilt erst, wenn er auf dem Bild
+  wirklich stimmt. Am Ende jedes Punktes und am Schluss lässt du die
+  Bilder von einem separaten Prüfer beurteilen (Agent ohne Kenntnis
+  deiner Arbeit, nur Bilder + Kriterien, Anweisung: «sei streng, suche
+  Fehler»). Was der Prüfer findet, wird behoben oder ehrlich als offen
+  notiert. Seine Antworten kommen in doku/pixel-auftrag.md.
+- Weiter auf demselben Zweig, zwischendurch committen und pushen.
+  NICHT auf main.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 4») und den Stand laufend nachführen.
+- Liegen Bilder in docs/assets/vorlage/, jedes Prüfbild daneben legen
+  (nach docs/assets/runde4/).
+- Die Stadt bleibt modern (era = 'modern'). Nicht an der
+  mittelalterlichen Variante arbeiten.
+
+## 1. Die Stadt passt zum Raster der Landschaft
+Heute steht jede Stadt als um 45° gedrehte Raute auf der Karte,
+während Felder, Strassen und Schienen gerade (waagrecht/senkrecht)
+laufen. Darum wirkt die Stadt aufgeklebt.
+- Die Stadt richtet sich nach dem gleichen Raster wie Felder, Strassen
+  und Schienen: Strassen der Stadt waagrecht und senkrecht, in
+  Verlängerung der Strassen und Schienen draussen.
+- Kein Rautenumriss mehr: Die Stadt hat einen unregelmässigen,
+  natürlichen Rand, der aus ihren Blöcken entsteht, mit Vororten, die
+  ausfransen.
+- Der Gebäudeboden folgt der Stadtform, nicht einer Raute.
+- Grössere Städte wachsen entlang der Ausfallstrassen nach aussen.
+- Gleiches für Fabrik, Hafen, Flugplatz und Militär: kein Rautensockel,
+  sondern eine Form, die zum Raster und zur Umgebung passt (Hafen der
+  Küste entlang, Flugplatz mit gerader Piste).
+- Wenn der Blickwinkel (G.PIX_VIEW) dafür angepasst werden muss: tun,
+  aber für alles gleich (Gebäude, Schiffe, Landschaft).
+
+## 2. Häuser, die wie Häuser aussehen
+Heute sind die Häuser im Umland graue und rote Rauten wie Spielsteine.
+- Jedes Einfamilienhaus hat einen erkennbaren Grundriss (Rechteck,
+  manchmal L-Form), Satteldach mit Licht- und Schattenseite, First,
+  Schatten auf den Boden, Garten mit Zaun oder Hecke, Einfahrt zur
+  Strasse.
+- Bauernhof: Wohnhaus, Scheune, Silo, Hof, Traktorspuren ins Feld.
+- Häuser stehen an Strassen und schauen zur Strasse, nie quer im Feld.
+- Weniger Häuser, dafür klar gezeichnet.
+
+## 3. Hochhäuser und Innenstadt lebendiger
+Heute sind die Hochhäuser gleichförmige Würfel.
+- Verschiedene Formen und Höhen: schmale Türme, breite Bürohäuser,
+  abgestufte Dächer, ein, zwei markante Gebäude pro Grossstadt.
+- Dachaufbauten (Lüftung, Helikopterlandeplatz, Antennen, Dachgarten).
+- Schatten der hohen Gebäude fallen auf Strassen und Nachbarhäuser
+  (gleiche Richtung wie überall).
+- Dazwischen Plätze, Bäume an Strassen, Parks, Parkplätze mit Autos.
+- Stufe E füllt bei der Spiel-Zoomstufe wirklich einen grossen Teil
+  des Bildschirms (Ziel: etwa ein Viertel der Breite am Computer).
+
+## 4. Kein gelber Scheinwerfer beim Start
+Beim Spielstart ist das gesehene Gebiet gelb aufgehellt (grosser gelber
+Fleck), im mittleren Zoom ein heller Klecks.
+- Das gesehene Gebiet zeigt die Landschaft in NORMALEN Farben.
+- Nur das Ungesehene liegt unter einem ruhigen, dunkleren und leicht
+  entsättigten Schleier (grau-blau aus der Palette).
+- Keine Aufhellung, kein Gelbstich, keine sichtbare Kante, die heller
+  ist als die Landschaft.
+- Prüfbild direkt nach dem Spielstart und nach 3 Minuten.
+
+## 5. Brücken
+- Wo Strassen oder Schienen über Flüsse gehen: Brücke als eigenes Bild
+  (Fahrbahn, Geländer, Pfeiler, Schatten aufs Wasser), im Stil.
+- In Städten: der Kanal mit Steinufer bleibt, die Strassen darüber
+  bekommen Brückengeländer.
+
+## 6. Schneller scharf
+- Ziel bleibt unter 1 s bis scharf beim Start (heute 1.3–1.7 s).
+- Den teuersten Teil von render (Licht/Schnee/Farben) verbilligen,
+  z. B. vorberechnete Tabellen, oder die nahe Stufe zuerst nur für
+  den sichtbaren Ausschnitt in Teilen rechnen.
+- Messen mit test/handy.js und test/pixleistung.js, in
+  doku/leistung.md eintragen. Wenn es nicht erreichbar ist: ehrlich
+  sagen, woran es liegt.
+
+## 7. Kriterien (dagegen prüfst du dich, der Prüfer auch)
+Bei der Spiel-Zoomstufe, era = 'modern':
+- [ ] Keine Stadt und kein Gebäude steht als Raute da; Strassen der
+      Stadt laufen im gleichen Raster wie draussen.
+- [ ] Einfamilienhäuser sehen wie Häuser aus (Dach, Garten, Einfahrt),
+      keine Spielsteine.
+- [ ] Hochhäuser verschieden, mit Schatten; Innenstadt mit Plätzen,
+      Bäumen, Parks.
+- [ ] Stadt E füllt etwa ein Viertel der Bildschirmbreite (Computer).
+- [ ] Beim Spielstart kein gelber oder heller Fleck; gesehenes Land in
+      normalen Farben.
+- [ ] Brücken über Flüsse.
+- [ ] Unter 1 s bis scharf beim Start; flüssig auf dem 4-mal
+      langsameren Prozessor.
+- [ ] Der separate Prüfer findet keinen groben Fehler mehr (seine
+      letzte Antwort steht in doku/pixel-auftrag.md).
+
+## 8. Schluss
+- Tests: node test/pixel.js, node test/pixmap.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main>, node test/det.js,
+  node test/det.js lang, node test/posture.js, SUM=1 node
+  test/stress.js (gleich wie main), HTML=build/pixel.html node
+  test/ui.js.
+- Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version):
+  eine moderne Stadt wächst von A bis E im Raster, mit Vorort,
+  Bauernhof, Brücke über den Fluss, Fabrik und Hafen.
+- Doku: doku/stil.md, doku/aenderungen.md, doku/neuheiten.md,
+  doku/leistung.md, doku/pixel-auftrag.md (Stand), CLAUDE.md.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz: Bilder Runde 3 und Runde 4 nebeneinander (weit,
+  mittel, nah, Spielstart), Kriterien mit Haken, Urteil des Prüfers,
+  was offen ist.
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Keine Rauten als Sockel, keine Emojis, keine weichen Verläufe,
+  keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 4
+(wird laufend nachgeführt)
