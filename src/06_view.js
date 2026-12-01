@@ -1724,7 +1724,7 @@
   // them (the landscape has their gardens), pictures in the style of the towns; near and middle only.
   const COTTAGES = new WeakMap();
   View.prototype.drawCottages = function (ctx, g, L, z, ox, oy) {
-    const PW = G.PixWorld, K = PW.K(g), src = PW.source(g.map), dpr = this.dpr;
+    const PW = G.PixWorld, K = PW.K(g), src = { map: g.map, W: g.W, H: g.H, ox: 0, oy: 0 }, dpr = this.dpr;   // what townHouses reads (no Source on the page)
     for (const u of L) {
       if (u.type !== UT.CITY || !u.built) continue;
       const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y;

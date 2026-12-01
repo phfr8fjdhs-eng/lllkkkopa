@@ -153,7 +153,8 @@
       const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
-      const n = Math.max(1, Math.min(2, cores - 2));
+      // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
+      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? 2 : 3, cores - 1));
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
         w.onmessage = function (e) { done(slot, e.data); };
@@ -384,13 +385,15 @@
   let HOME = null, HOMEAT = -1e9;
   function prewarm(g, lv) {
     const h = g.human;
-    if (!h || !h.alive || !h.border || !h.border.size) return;
+    if (!h) return;
+    const spawn = h.spawnTile !== undefined && h.spawnTile >= 0;   // chosen, even before the game runs: start then
+    if (!spawn && (!h.alive || !h.border || !h.border.size)) return;
     const F = S.tile;
     if (FRAME - HOMEAT > 60 || !HOME) {
       HOMEAT = FRAME;
       let sx = 0, sy = 0, n = 0;
-      for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 200) break; }
-      HOME = [sx / n, sy / n];
+      if (h.border) for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 200) break; }
+      HOME = n ? [sx / n, sy / n] : [h.spawnTile % g.W, (h.spawnTile / g.W) | 0];
       for (const u of h.units) if (u.type === G.UT.CITY && u.active !== false && HOME.length < 8) HOME.push(u.x, u.y);   // the first three towns
     }
     if (lv > 2) buckets(g, F);

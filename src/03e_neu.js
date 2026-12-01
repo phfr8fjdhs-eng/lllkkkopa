@@ -117,6 +117,23 @@
   }
   G.NEUES = [
     {
+      n: 164, date: '01.12.2026', title: 'Pixel-Version: Städte aus einem Guss, Umland, Nebel', lang: true, pixel: true,
+      text: 'Alle Städte haben jetzt einen Baustil: Ziegeldächer, helle Wände, vom Weiler über das Dorf mit Brunnen und die Kleinstadt mit Kirche bis zur Stadt mit Mauer. Um die Städte stehen Häuschen mit Gärten an den Wegen, die Felder sind ruhig und von Hecken gesäumt, die Wege schmal und geschwungen. Grenzen sind glatt, der Nebel ein ausgefranster Schleier.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.PORT, 34, 26, 12], [UT.FACTORY, 41, 11, 8], [UT.SAM, 30, 4, 6]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 25, 4]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, UT.CITY, 4 + i * 7, 19, lv); });
+        Q.ship(Q.me, 30, 32, 0); Q.ship(Q.me, 41, 31, 1); Q.ship(Q.me, 20, 33, 3);
+      }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(32, 20, N.fitZoom(20, 12));
+      }
+    },
+    {
       n: 163, date: '01.12.2026', title: 'Pixel-Version: Landschaft und Gebäude aus einem Guss', lang: true, pixel: true,
       text: 'Die Pixel-Version hat jetzt eine Landschaft wie in einem Strategiespiel: Relief im Licht, Wald, Schnee, Strand und Wasser in Stufen. Gebäude stehen auf eigenem Boden, werfen Schatten, der Wald weicht ihnen aus. Karte und Gebäude haben die gleiche Pixelgrösse. Die Länder liegen nur leicht getönt darüber, die Grenzen sind kräftig.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

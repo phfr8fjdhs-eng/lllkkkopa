@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 26.11.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 164 | 01.12. | Pixel-Version: Städte aus einem Guss, Umland, Nebel | Nur auf der Pixel-Seite. Gleiche Karte wie 163; die Kamera fliegt zur Stadt mit Mauer: ein Baustil von Weiler bis Stadt, Häuschen mit Gärten an den Wegen, ruhige Felder mit Hecken, geschwungene Wege neben den Schienen, glatte Grenzen |
 | 163 | 01.12. | Pixel-Version: Landschaft und Gebäude aus einem Guss | Nur auf der Pixel-Seite. Das Musterstück des Auftrags «Songs of Conquest» (`doku/pixel-auftrag.md`): eigene Karte (`map.paint` setzt Höhe, Bedeckung und Fluss) mit Küste, Strand, Wiese, Feldern, Wald, Berg mit Schnee, Fluss; die fünf Stadtbilder A bis E in einer Reihe, Fabrik, Hafen mit Schiffen, Flugabwehr, Nachbar «Ostland» mit Grenze. Die Kamera fliegt einmal zur Stadtreihe |
 | 162 | 29.11. | Pixel-Version: steiler von oben, Zeichen von weitem | Eine Reihe aller Gebäude (Bild D) an der Küste, alle Schiffsklassen davor, alle 10 s ein Truppenboot; die Ansicht zoomt alle 4 s hinein (Pixelbilder) und hinaus (Zeichen), bis man selbst zoomt (`look`, `G.Neuheiten.flyTo`) |
 | 161 | 29.11. | Rohstoffe: neuer Modus «Markt» | Nur auf der Rohstoff-Seite. Drei Länder mit Anlagen; dein Ölfeld wird übernommen (Ladebalken, Ölpreis steigt), danach liefert es; alle 65 s von vorn. Varnholm übernimmt seine Elektronik-Fabrik. Tipp zeigt auf die Marktleiste |

@@ -11,6 +11,14 @@ Seit 1.12.2026 (Auftrag «Songs of Conquest», `doku/pixel-auftrag.md`). Jede Gr
 6. **Gleicher Umriss.** Alles, was steht (Gebäude, Schiffe, Kronen am Waldrand), hat einen dunklen Rand in einer dunkleren Farbe der Palette (`#16273b` kühl, `#2e2118` warm, an Kronen das dunkelste Grün); der flache Boden hat keinen. Nie Schwarz.
 7. **Massstab.** Stadt E (bis 80 Kunstpixel, Boden 84) ist viel grösser als ein Baum (bis 9) und ein Haus (6 bis 12), aber nie grösser als der kleinste Abstand zweier Gebäude (90).
 
+### Runde 2 (1.12.2026): was dazukam
+- **Städte:** ein Baustil (Ziegel rot, ocker, Schiefer; Putz und Stein; Holz), wächst dichter und grösser: A Weiler, B Dorf mit Platz und Brunnen, C Kleinstadt mit Kirche, D Stadt mit Gassen und Markt, E Stadt in der Ringmauer. Spielerfarbe nur auf dem Rathausdach und den Fahnen. Häuschen im Umland (`cottage`) im gleichen Stil, an den Ausfallwegen (`G.PixMap.townHouses`).
+- **Boden:** ruhig, einzelne Steine statt Schachbrett, Rand als eine Reihe Mischpixel.
+- **Felder:** achsparallele Parzellen in vier ruhigen Farben, Hecken mit einzelnen Bäumen, Furchen nur nah; nur um Städte und in Flusstälern.
+- **Wege:** 3 Kunstpixel, geschwungen, Rand gemischt, neben den Schienen; ab Stufe C zwischen Städten heller Stein (5).
+- **Zeichen:** Bahnsteigdach statt grüner Punkt (nur nah), Stufenzahl nur beim Zeigen, Namen in der Pixelschrift.
+- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, eigene kräftig, fremde leise; Nebel als grau-blauer Schleier mit ausgefranstem Rand.
+
 ### Merkmale der Vorlage (Songs of Conquest)
 In `docs/assets/vorlage/` liegen keine Bilder; geprüft wird gegen diese Liste aus dem Auftrag:
 - Landschaft mit weichem Relief, das man am Licht sieht, nicht an Linien.
