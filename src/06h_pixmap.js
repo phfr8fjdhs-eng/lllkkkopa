@@ -1378,7 +1378,7 @@
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 87, fr = 99, fgc = 106, fb = 121;
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 64, fr = 108, fgc = 112, fb = 126;   // (third pass: #6c707e at 25 %)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;
