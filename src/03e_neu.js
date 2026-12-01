@@ -124,11 +124,11 @@
       foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { Q.g.levelPlace(Q.me, UT.CITY, 24, 18, 1); }]],
-      // every 7 s the town grows a picture: A, B, C, D, E, then from A again (G.neuStufe: held at one, for the tests' pictures)
+      // every 7 s the town grows a picture: A, B, C, D, E, then from A again (G.neuStufe 0..4: held at A..E, for the tests' pictures)
       loop: [6, 7, function (Q, k) {
         const g = Q.g, me = Q.me, old = me.units.find(function (u) { return u.type === UT.CITY && Math.abs(u.x - 24) < 3 && Math.abs(u.y - 18) < 3; });
         if (old) g.removeUnit(old);
-        g.levelPlace(me, UT.CITY, 24, 18, [3, 7, 15, 40, 1][(G.neuStufe !== undefined ? G.neuStufe : k) % 5]);
+        g.levelPlace(me, UT.CITY, 24, 18, [3, 7, 15, 40, 1][(G.neuStufe !== undefined ? G.neuStufe + 4 : k) % 5]);
       }],
       look: function (v, g) {
         const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });

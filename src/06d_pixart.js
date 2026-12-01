@@ -139,10 +139,11 @@
   }
   // A tree seen from above (29.11.2026; before from the side, a crown on a trunk): a round crown,
   // lit at the upper left, a few lighter leaves; its shadow falls on the plate (finish).
-  function tree(iso, x, y, z) {
-    iso.ball(x, y, z + 3, 3.4, [K.gr0, K.gr1, K.gr2, K.gr3], null, 2);
+  function tree(iso, x, y, z, r) {
+    const R = r || 3.4;
+    iso.ball(x, y, z + 3, R, [K.gr0, K.gr1, K.gr2, K.gr3], null, 2);
     const [px, py] = iso.at(x, y, z + 3);
-    for (const [dx, dy] of [[-1, -2], [1, -1], [-2, 0], [0, 1]]) iso.p.put(px + dx, py + dy, hash(px + dx, py + dy, 171) < 0.5 ? K.gr0 : K.gr1);
+    if (R > 3) for (const [dx, dy] of [[-1, -2], [1, -1], [-2, 0], [0, 1]]) iso.p.put(px + dx, py + dy, hash(px + dx, py + dy, 171) < 0.5 ? K.gr0 : K.gr1);
   }
 
   // ---------------------------------------------------------------- city, pictures A to E
@@ -510,7 +511,7 @@
       else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
-    for (const [tx, ty] of pl.trees) put(W(ty) / 1 + 0.01, () => tree(iso, W(tx), W(ty), z));
+    for (const [tx, ty, tr] of pl.trees) put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr));
     for (const [cx, cy, ax] of pl.cars) put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     L.sort((p, q) => p.k - q.k);
     for (const it of L) it.f();

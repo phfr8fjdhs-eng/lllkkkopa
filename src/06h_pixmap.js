@@ -230,6 +230,12 @@
       B('hall', -13, -12, -4, -6, 7, 1); T(-12, -4); T(-5, -4);
       homeLots(R, B, T, -15, 9, -3, 22, 0, 1, true); homeLots(R, B, T, 9, -15, 22, -3, 1, 2, true); homeLots(R, B, T, 9, 9, 22, 22, 0, 3, true);
     }
+    // street trees along the avenues from C on (small crowns on the pavement), not at the crossings
+    if (st >= 2) {
+      const cross = (v) => Math.abs(v - 3) < 9 || (v > 23 && v < 31) || (v > -25 && v < -17);
+      for (let v = ex0 + 4; v < ex1 - 3; v += 7) if (!cross(v)) { trees.push([v, -3, 2]); trees.push([v, 9, 2]); }
+      for (let v = ey0 + 4; v < ey1 - 3; v += 7) if (!cross(v)) { trees.push([-3, v, 2]); trees.push([9, v, 2]); }
+    }
     let r = 0;
     for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
     return { ground: g, b: b, trees: trees, cars: cars, R: r };
@@ -338,7 +344,16 @@
       for (let q = 0; q < others.length; q += 3) { const dx = Math.abs(ax - others[q]), dy = Math.abs(ay - others[q + 1]), rr = others[q + 2] + r; if (dx < rr && dy < rr) return false; }
       return true;
     };
-    const railAt = function (ax, ay) { if (!rails || !rails.size) return false; const hx = Math.floor(ax / K) - src.ox, hy = Math.floor(ay / K) - src.oy; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (rails.has((hy + dy) * 65536 + hx + dx)) return true; return false; };
+    // a rail within 8 art pixels of the house (the middle of a rail's tile; on maps with many art pixels per tile the tile is wide)
+    const railAt = function (ax, ay) {
+      if (!rails || !rails.size) return false;
+      const hx = Math.floor(ax / K) - src.ox, hy = Math.floor(ay / K) - src.oy, r = Math.ceil(8 / K);
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (!rails.has((hy + dy) * 65536 + hx + dx)) continue;
+        if (Math.abs((hx + dx + src.ox + 0.5) * K - ax) < 8 + K / 2 - 0.5 && Math.abs((hy + dy + src.oy + 0.5) * K - ay) < 8 + K / 2 - 0.5 && (Math.abs((hx + dx + src.ox + 0.5) * K - ax) < 8 || Math.abs((hy + dy + src.oy + 0.5) * K - ay) < 8)) return true;
+      }
+      return false;
+    };
     let farmDone = false;
     for (let dir = 0; dir < 4; dir++) {
       const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0, across = uy === 0;

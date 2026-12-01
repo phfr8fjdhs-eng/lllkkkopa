@@ -434,11 +434,25 @@
     return out;
   }
   const PREW = [];
-  function prewarm(g, lv) {
+  let IDLE = null;
+  function prewarm(g, lv, v) {
     const h = g.human;
     if (!h) return;
     const spawn = h.spawnTile !== undefined && h.spawnTile >= 0;   // chosen, even before the game runs: start then
-    if (!spawn && (!h.alive || !h.border || !h.border.size)) return;
+    if (!spawn && (!h.alive || !h.border || !h.border.size)) {
+      // round 4: while the start point is being chosen, the workers make near tiles round the middle of
+      // the view, last of all: in Chrome the first pictures of a worker take 4 to 6 times longer (the
+      // compiler); so the near view after the start comes at the speed of a warm worker
+      if (v && g.phase !== 'play') {
+        const F = fieldsOf(0), cx = Math.floor((v.vx0 + v.vx1) / 2 / F), cy = Math.floor((v.vy0 + v.vy1) / 2 / F);
+        if (!IDLE || IDLE[0] !== cx || IDLE[1] !== cy) IDLE = [cx, cy, 0];
+        if (IDLE[2] < 4 && !QUEUE.length && WK && WK.length && WK.every(function (sl) { return !sl.job; })) {
+          const k = IDLE[2]++, tx = cx + (k & 1), ty = cy + (k >> 1);
+          if (tx >= 0 && ty >= 0 && tx * F < g.W && ty * F < g.H && g.map.land[Math.min(g.H - 1, ty * F + (F >> 1)) * g.W + Math.min(g.W - 1, tx * F + (F >> 1))]) want(0, tx, ty, '', NONE, 200);
+        }
+      }
+      return;
+    }
     if (FRAME - HOMEAT > 60 || !HOME) {
       HOMEAT = FRAME;
       let sx = 0, sy = 0, n = 0;
@@ -524,6 +538,9 @@
           const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
+          // round 4: the fog over a stand-in too (it has no overlay of this stage): never a bright patch
+          const fc = viewObj.fogCv;
+          if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
           ctx.imageSmoothingEnabled = lv > 2;
           found = true;
         }
@@ -547,10 +564,11 @@
         }
       }
       // and the next coarser one is asked for, so a stand-in comes soon
-      // round 4: before anything else (it is cheap): no plain map of the other style shows through for long
-      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, -1); }
+      // round 4: at the middle and far stage before anything else (it is cheap): no plain map of the
+      // other style shows through for long; near, the parts in view come first (sharp sooner)
+      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, lv ? -1 : 50); }
     }
-    prewarm(g, lv);
+    prewarm(g, lv, v);
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;

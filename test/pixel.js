@@ -1,7 +1,7 @@
 // Pixel style (src/06c_pixel.js, src/06d_pixart.js, doku/stil.md): every picture built here in
 // Node uses only the measured palette (src/assets/palette.js), the player colour placeholders and
 // the drop shadow; it comes out the same twice; the sizes stay within the plan
-// (building picture A about 32 × 28, picture E at most 96 × 80, outline included: + 2).
+// (round 4: town picture A at most 48 × 52, picture E at most 104 × 110, its plan included).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 globalThis.G = {};
 for (const f of ['assets/palette.js', '00_util.js', '01_map.js', '06c_pixel.js', '06d_pixart.js', '06e_pixfx.js', '06i_pixships.js', '06h_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), { filename: f });
@@ -30,8 +30,8 @@ const check = (name, p, maxW, maxH) => {
 const same = (a, b) => a.w === b.w && a.h === b.h && a.d.every((v, i) => v === b.d[i]);
 for (const k of ['city', 'factory']) for (let s = 0; s < 5; s++) {
   const p = A[k](s);
-  // seen from above (29.11.2026, G.PIX_VIEW): the plate's diamond as high as it is wide, the walls half as high
-  check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 36 : 98, s === 0 ? 38 : 104);
+  // round 4 (G.PIX_VIEW.grid): straight on the grid; a town on its plan (G.PixMap.plan) at most 98 art pixels across, the towers above it
+  check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 48 : 104, s === 0 ? 52 : 110);
   if (!same(p, A[k](s))) { fail++; console.log('FEHLER ' + k + ' ' + s + ' nicht gleich beim zweiten Mal'); }
 }
 for (const k of ['port', 'defense', 'sam0', 'sam1', 'radar', 'airfield', 'cloak']) for (let s = 0; s < (k === 'cloak' ? 2 : 5); s++) {

@@ -875,7 +875,7 @@
       ctx.drawImage(this.mc, 0, 0);
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) G.PixWorld.draw(this, ctx, this.game, z, ox, oy);
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, ctx, this.game, z, ox, oy); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
