@@ -1,0 +1,310 @@
+# Auftrag: Pixel-Version wie «Songs of Conquest», in EINEM Durchlauf
+# Karte und Gebäude aus einem Guss (Repo lllkkkopa)
+
+(Wörtlich, wie erteilt am 1.12.2026. Darunter der Abschnitt «Stand», laufend nachgeführt.)
+
+## So arbeitest du (wichtig)
+- Arbeite den ganzen Auftrag in einem Durchlauf ab, von Schritt 0 bis
+  Schritt 7. Halte NICHT an und frage NICHT nach. Wenn etwas zu
+  entscheiden ist, entscheide selbst nach den Regeln hier, schreib den
+  Entscheid mit Begründung in doku/aenderungen.md und mach weiter.
+- Du prüfst dich selbst: Nach jedem Schritt machst du Bildschirmfotos
+  (Playwright, build/pixel.html?worker=0, Szene über
+  G.Neuheiten.start(n), Kamera über G.Neuheiten.flyTo), schaust sie
+  dir an (Read auf die PNG-Datei), legst sie neben die Vorlage und
+  beurteilst ehrlich, was noch nicht passt. Verbessern, neu
+  fotografieren, wieder prüfen, bis die Kriterien in Schritt 6
+  erfüllt sind (höchstens etwa 5 Runden pro Schritt, danach weiter
+  und das Offene notieren).
+- Immer Stadt UND Landschaft zusammen im Bild, nie ein Gebäude allein.
+  Immer weit, mittel und nah.
+- Ein grüner Test ist keine Abnahme. Abnahme ist: Das Bild hält neben
+  der Vorlage stand.
+- Alles auf dem Zweig «pixel-songs-of-conquest». Zwischendurch
+  committen und pushen, damit nichts verloren geht. NICHT auf main;
+  das mache ich nach dem Anschauen.
+- Wenn der Kontext knapp wird: Stand in doku/pixel-auftrag.md
+  festhalten (was fertig ist, was als Nächstes kommt), committen und
+  dort weitermachen. Eine neue Sitzung muss mit diesem Auftrag und
+  dieser Datei ohne Rückfragen weitermachen können.
+
+## Worum es geht
+Die Pixel-Version (build/pixel.html, G.VARIANT === 'pixel') sieht heute
+schlecht aus. Das Land ist eine flache Farbe (lachsrosa), die Küste
+eine eckige Treppe und das Wasser einfach blau. Die Gebäude sind
+winzige Briefmarken, die über der Karte schweben. Ziel ist ein Bild
+wie bei Songs of Conquest (Abenteuerkarte): eine Landschaft mit
+Relief, Wald, Schnee und Wasser, und Gebäude und Schiffe, die darin
+EINGEBAUT wirken.
+
+Das Wichtigste: Karte und Gebäude müssen zusammenpassen, mit gleicher
+Pixelgrösse, gleichen Farben, gleichem Licht, gleichem Blickwinkel
+und gleicher Detailtiefe. Wenn die Stadt feinere Pixel hat als die
+Karte, sieht sie aus wie ein Aufkleber. Darum entstehen Karte und
+Gebäude zusammen und werden immer zusammen angeschaut.
+
+Nicht ändern: das normale Spiel, das Lange Spiel, die Version
+«Rohstoffe» (mit «Markt») und den Feldzug. Die Simulation bleibt genau
+gleich (det.js, posture.js, Prüfsumme mit SUM=1 node test/stress.js).
+
+## Schritt 0: Die Wünsche festschreiben (zuerst!)
+Damit ich mich nie wiederholen muss:
+- Neue Datei doku/pixel-auftrag.md: dieser ganze Auftrag, wörtlich,
+  plus darunter ein Abschnitt «Stand» (was fertig ist, was offen
+  ist), den du laufend nachführst.
+- In CLAUDE.md unter «Feste Regeln» einen Punkt dazu: «Pixel-Version:
+  Vorbild Songs of Conquest. Karte und Gebäude immer zusammen nach
+  den Stilregeln in doku/stil.md; jede Änderung mit Bild prüfen, Stadt
+  und Landschaft zusammen. Auftrag und Stand: doku/pixel-auftrag.md.»
+  Dazu in der Tabelle «Welche Datei in doku/» die neue Datei eintragen.
+- In CLAUDE.md den veralteten Satz «Die Pixel-Version gibt es noch
+  nicht als eigenen Build» anpassen.
+- Committen.
+
+## Schritt 1: Anschauen
+- Lies CLAUDE.md, doku/stil.md (besonders «Karte» und «Steiler Blick
+  und Zoom-Stufen»), doku/grafik-vision.md, doku/leistung.md.
+- Schau dir an: src/06c_pixel.js (Pix, Iso, G.PIX_VIEW),
+  src/06d_pixart.js, src/06i_pixships.js, src/06f_pixdraw.js
+  (G.PIXLOD), src/06h_pixmap.js (G.PixMap), src/06b_gl.js, View.color
+  und flush in src/06_view.js, src/assets/palette.js.
+- Bildschirmfotos vom heutigen Stand: Szene 162 und ein Spiel auf der
+  Erde, jeweils weit, mittel und nah. Ablegen in
+  docs/assets/vorher/. Das ist das «Vorher».
+- Vorlage: Liegen Bilder in docs/assets/vorlage/, nimm sie. Wenn
+  nicht, schreib in doku/stil.md auf, was Songs of Conquest
+  ausmacht (siehe «Merkmale der Vorlage» unten), und prüfe dagegen.
+- Kurz in doku/pixel-auftrag.md festhalten: wie gross ein Kunstpixel
+  heute bei Gebäuden, Schiffen und der Karte (06h) ist und wo das
+  nicht zusammenpasst.
+
+### Merkmale der Vorlage (Songs of Conquest)
+- Landschaft mit weichem Relief, das man am Licht sieht, nicht an
+  Linien.
+- Wald als dichtes, buschiges Blätterdach mit Schatten am Rand.
+- Wasser mit Tiefenstufen, heller Schaum an runder Küste.
+- Gebäude stehen auf eigenem Boden (Pflaster, Erde, Holz), werfen
+  Schatten, der Wald ist um sie gerodet, Wege führen hin.
+- Alles hat die gleiche Pixelgrösse, Farben satt, aber nicht grell,
+  Licht von oben links.
+- Spielerfarbe nur als Akzent (Flaggen, Dächer, Grenzen), nie als
+  flache Fläche über allem.
+- Eine Stadt ist bei der Spiel-Zoomstufe gross (etwa ein Viertel der
+  Bildschirmbreite).
+
+## Schritt 2: Feste Stilregeln
+Neuer Abschnitt ganz oben in doku/stil.md: «Stilregeln (gelten für
+alles)». Jede Grafik der Pixel-Version hält sich daran: Karte,
+Gebäude, Schiffe, Züge, Flugzeuge, Waffen, Effekte. Die Zahlen an
+einer Stelle im Code (z. B. G.PIX_STYLE in src/06c_pixel.js), von der
+alle Dateien lesen.
+1. EINE PIXELGRÖSSE: Ein Kunstpixel ist auf dem Bildschirm für alles
+   gleich gross. Festlegen, wie viele Kunstpixel ein Feld hat
+   (Vorschlag 4) und wie gross ein Gebäude in Kunstpixeln ist. Beim
+   Zoomen wird alles zusammen grösser, nie nur die Stadt oder nur die
+   Karte. Nur ganze Vergrösserungen (1x, 2x, 3x ...), damit die Pixel
+   scharf und gleich gross bleiben.
+2. EINE PALETTE: Karte und Gebäude nehmen ihre Farben aus derselben
+   Palette (src/assets/palette.js). G.PIX_PAL und G.PIX_PAL_MAP
+   zusammenführen oder aufeinander abstimmen.
+3. EIN LICHT: Licht von oben links, Schatten nach rechts unten, gleich
+   lang und gleich dunkel bei Bergen, Bäumen, Häusern und Schiffen.
+4. EIN BLICKWINKEL: G.PIX_VIEW gilt auch für die Karte.
+5. GLEICHE DETAILTIEFE: Ein Fenster ist nicht feiner als eine
+   Baumkrone. Was kleiner als 1 Kunstpixel wäre, fällt weg. Keine
+   Zwischentöne an Kanten, keine weichen Verläufe, nur Stufen aus der
+   Palette.
+6. GLEICHER UMRISS: Entweder alles mit dunklem Umriss oder nichts; der
+   Umriss ist eine dunklere Farbe aus der Palette, nicht schwarz.
+7. MASSSTAB: Eine Stadt Stufe E ist deutlich grösser als ein Baum und
+   ein Haus, aber nie grösser als der Abstand zur nächsten Stadt.
+- Ein kleines Musterbild (Baum, Haus, Wiese, Wasser nebeneinander)
+  nach docs/assets/stil-muster.png.
+
+## Schritt 3: Das Musterstück
+Ein kleiner Ausschnitt, an dem gearbeitet wird, bis er gut ist. Erst
+danach geht es auf die ganze Erde.
+- Als Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version)
+  und auf der Testseite: etwa 40 × 25 Felder mit Küste, Strand,
+  Wiese, Wald, einem Hügel bis Berg mit Schnee, einem Fluss, einer
+  Stadt (alle Stufen A bis E nebeneinander), einer Fabrik, einem Hafen
+  mit Schiffen, einer Flugabwehr und zwei Spielern mit einer Grenze.
+- SPIEL-ZOOMSTUFE festlegen: so nah, dass eine Stadt etwa ein Viertel
+  der Bildschirmbreite füllt. Das ist die Hauptansicht beim Spielen;
+  die Weitsicht dient nur zur Übersicht.
+
+### 3.1 Technik für die Landschaft wählen
+Zwei Wege am selben Musterstück ausprobieren:
+- A) Die heutige Karte aus src/06h_pixmap.js (Relief, Höhenkurven,
+  Schnee, Wald als Kronen), angepasst an die Stilregeln.
+- B) Eine echte 3D-Landschaft: Höhen aus map.hgt bzw. map.mag als
+  Gitter, Licht und Schatten von der Grafikkarte (WebGL 2), in KLEINER
+  Auflösung gerechnet (ein Pixel pro Kunstpixel), dann scharf
+  vergrössert, Farben auf die Palette gezogen.
+- Für beide: Bild weit, mittel, nah, Zeit pro Bild, Speicher,
+  Schätzung fürs Handy (4-mal langsamer).
+- SELBST ENTSCHEIDEN: Es gewinnt der Weg, der neben der Vorlage
+  besser aussieht, solange er auf dem Handy flüssig bleiben kann
+  (unter etwa 16 ms pro Bild auf dem 4-mal langsameren Prozessor bei
+  der Spiel-Zoomstufe). Beide Bilder nach docs/assets/vergleich/,
+  Entscheid und Gründe in doku/aenderungen.md.
+
+### 3.2 Landschaft fertig machen
+- Wiese mit leichten Flecken, Strand, Felsen, Schnee an den Gipfeln
+  (Regeln aus doku/stil.md «Karte» behalten, wo sie passen).
+- Wald als buschiges Blätterdach von oben, mit Schatten am Rand.
+- Wasser mit Tiefenstufen, Schaum an der Küste, die Küste rund statt
+  treppig.
+- Flüsse glatt, nur die grossen.
+- Höhenkurven nur fein; sie dürfen nicht wie eine Landkarte wirken,
+  wenn das Licht schon genug Relief zeigt.
+
+### 3.3 Spielerfarbe leicht, Grenzen kräftig
+- Die Gebiete liegen nur als leichte, durchsichtige Farbe über der
+  Landschaft (Vorschlag 20–30 %). Berge, Wald und Flüsse bleiben
+  sichtbar.
+- Die Grenzlinien sind kräftig in Spielerfarbe, 1–2 Kunstpixel breit.
+- Nebel, Fallout und verteidigte Grenzen bleiben erkennbar.
+
+### 3.4 Gebäude eingebaut
+Alle Gebäude nach den Stilregeln prüfen und anpassen (Pixelgrösse,
+Palette, Licht, Detailtiefe). Dann einbauen:
+- SCHATTEN: Jedes Gebäude wirft einen Schatten nach rechts unten, im
+  gleichen Licht wie das Relief. Am Fuss ist der Boden 2–3 Kunstpixel
+  dunkler (Kontaktschatten).
+- EIGENER BODEN: Stadt auf Pflaster oder festgetretener Erde, Fabrik
+  auf Kies oder Beton, Flugabwehr und Silo auf Beton mit Rand, Hafen
+  mit Steg und Kaimauer im Wasser. Der Rand ist ausgefranst und geht
+  weich in Gras, Sand oder Schnee über. Die Grösse richtet sich nach
+  der Stufe (A bis E).
+- DIE LANDSCHAFT WEICHT AUS: Unter und rund ums Gebäude keine
+  Baumkronen; der Wald endet mit einem natürlichen Rand. Am Hang wirkt
+  der Boden unter dem Gebäude flach. Dafür eine Maske «hier steht ein
+  Gebäude».
+- KLEINE DINGE RINGSUM (nur nah): Felder und Zäune um die Stadt, ab
+  höherer Stufe Häuser, die nach aussen wachsen; Kisten, Fässer und
+  Lagerplatz bei der Fabrik; kleine Boote am Hafen. Alles fest aus der
+  Lage (Hash), nie Zufall oder Zeit.
+- WEGE: Erdwege oder Strassen zwischen den eigenen Städten, Fabriken
+  und Häfen, wo heute die Schienen laufen (railGeo).
+- Die Zahl über dem Gebäude (Stufe) kleiner und dezenter.
+
+### 3.5 Schiffe sitzen im Wasser
+- Unten am Rumpf ein Wasserrand: Der untere Teil ist leicht verdeckt
+  und heller, das Schiff sitzt im Wasser statt darauf.
+- Kielwasser und ein leichter Schatten auf dem Wasser, gleiches Licht.
+- Gleiche Pixelgrösse wie Gebäude und Karte.
+
+### 3.6 Selbstprüfung Musterstück
+- Bilder weit, mittel und nah neben der Vorlage, nach
+  docs/assets/nachher/.
+- Gegen die Kriterien in Schritt 6 prüfen. Verbessern, bis sie
+  erfüllt sind, dann weiter.
+
+## Schritt 4: Auf die ganze Erde
+
+### 4.1 Einbau nur in die Pixel-Seite
+- Neue Dateien und src/06h_pixmap.js nur in PIX_PAGE in
+  tools/build.py, sonst nirgends.
+- Nur Zeichnen auf der Seite, nichts im Worker oder in der Simulation.
+
+### 4.2 Karte in Kacheln
+- Kacheln von 64 × 64 Feldern, drei Detailstufen (weit, mittel, nah)
+  passend zum Zoom.
+- Nur sichtbare Kacheln plus ein kleiner Rand.
+- Zwischenspeicher mit fester Grenze (Vorschlag 64 MB, Zahl an einer
+  Stelle); die am längsten nicht gesehenen fliegen zuerst raus.
+- Pro Bild höchstens etwa 6 ms Rechnen, der Rest in den nächsten
+  Bildern.
+- Bis eine Kachel fertig ist, eine einfache Fassung (die weite Stufe
+  vergrössert); kein schwarzes Loch, kein Flackern.
+- Auf der Grafikkarte, wenn möglich; ohne Grafikkarte das Gleiche im
+  2D-Bild.
+- Wird gebaut oder zerstört, nur die betroffenen Kacheln neu rechnen.
+
+### 4.3 Zoom-Stufen zusammen
+- Gebäude und Karte wechseln ihre Detailstufe zusammen (G.PIXLOD und
+  die Kachelstufen an einer Stelle), nie eine feine Stadt auf grober
+  Karte oder umgekehrt.
+- Weit weg weiter die Zeichen wie heute, aber auf der neuen Karte in
+  der weiten Stufe.
+
+### 4.4 Leistung
+- Messen auf der ganzen Erde: Zeit pro Bild beim Verschieben und
+  Zoomen, auch mit 4-mal langsamerem Prozessor (test/handy.js,
+  HTML=build/pixel.html, ZOOM=1.5,3,6), Arbeitsspeicher, Ladezeit am
+  Anfang, viele Gebäude (z. B. 300 Städte).
+- Ziel: flüssig auf einem mittleren Handy. Werte in
+  doku/leistung.md.
+- Reicht es nicht: selbst messen, was wie viel kostet, und das
+  Teuerste vereinfachen (zuerst die kleinen Dinge ringsum, dann die
+  nahe Detailstufe), bis es reicht. Notieren, was du weggelassen hast.
+
+## Schritt 5: Menü passend
+- Die Leisten unten und oben im gleichen Pixel-Stil: Rahmen aus der
+  Palette, Pixel-Schrift für Zahlen, Symbole aus G.PixDraw.iconImg.
+- Nur in der Pixel-Version. Bedienung und Tastenkürzel bleiben gleich,
+  test/ui.js bleibt grün.
+
+## Schritt 6: Kriterien (dagegen prüfst du dich)
+Das Ergebnis ist fertig, wenn bei der Spiel-Zoomstufe gilt:
+- [ ] Kein Land ist eine flache Farbe; Relief, Wald und Wasser sind
+      zu sehen, auch in eroberten Gebieten.
+- [ ] Die Küste ist rund, nicht treppig.
+- [ ] Kein Gebäude schwebt: Jedes hat Boden, Schatten und
+      Kontaktschatten, um keines stehen Bäume.
+- [ ] Gebäude, Bäume, Schiffe und Boden haben sichtbar die gleiche
+      Pixelgrösse (im Bild nachmessen).
+- [ ] Alle Schatten zeigen in die gleiche Richtung.
+- [ ] Eine Stadt füllt etwa ein Viertel der Bildschirmbreite.
+- [ ] Grenzen sind kräftig, Gebietsfarbe ist leicht.
+- [ ] Schiffe sitzen im Wasser.
+- [ ] Flüssig auf dem 4-mal langsameren Prozessor.
+- [ ] Neben der Vorlage gelegt, wirkt es wie aus der gleichen Art Spiel.
+Was nicht erfüllt ist, steht ehrlich im Bericht.
+
+## Schritt 7: Schluss und Bericht
+- Tests: node test/pixel.js, node test/pixmap.js, node test/neu.js,
+  test/gl.js; Bildvergleich des normalen Spiels, des Langen Spiels,
+  von «Rohstoffe» und dem Feldzug vorher/nachher (gleich);
+  node test/det.js, node test/det.js lang, node test/posture.js,
+  SUM=1 node test/stress.js (gleich wie main).
+- Doku: doku/stil.md, doku/aenderungen.md, doku/neuheiten.md,
+  doku/leistung.md, CLAUDE.md (neue Dateien in der Tabelle),
+  doku/pixel-auftrag.md (Stand: fertig, was offen bleibt).
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht an mich, kurz: die Bilder Vorher und Nachher (weit, mittel,
+  nah) und das Vergleichsbild mit der Vorlage, die Kriterien-Liste
+  mit Haken, welche Technik du gewählt hast und warum, was offen ist.
+  Danach entscheide ich, ob es auf main kommt.
+
+## Später möglich: Grafiken von Hand
+- Werden Gebäude oder Schiffe von Hand gezeichnet (z. B. Aseprite),
+  sollen sie als PNG einfach hineingehen: Ordner src/assets/sprites/,
+  ein Bild pro Gebäude und Stufe, Spielerfarbe über eine feste Farbe
+  im Bild, die ersetzt wird. Ohne PNG kommt weiter das Bild aus dem
+  Code. In doku/stil.md beschreiben, wie man so ein Bild zeichnet
+  (Grösse, Farben, Lichtrichtung). Den Anschluss dafür in diesem
+  Durchlauf schon bauen.
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln.
+- Keine Emojis, keine weichen Verläufe, keine Zwischentöne an Kanten.
+- Nicht Karte oder Gebäude allein fertig machen: immer beides zusammen.
+- Nicht die ganze Erde angehen, bevor das Musterstück die Kriterien
+  erfüllt.
+- Nicht auf main pushen.
+
+---
+
+# Stand
+
+Zweig: `claude/pixel-songs-of-conquest-2vy6wu` (der Zweigname «pixel-songs-of-conquest» aus dem Auftrag mit dem Präfix, das die Sitzung vorgibt; nur dorthin wird gepusht).
+
+- [x] Schritt 0: Auftrag festgeschrieben, CLAUDE.md nachgeführt.
+- [ ] Schritt 1: Anschauen, Vorher-Bilder
+- [ ] Schritt 2: Stilregeln
+- [ ] Schritt 3: Musterstück
+- [ ] Schritt 4: ganze Erde
+- [ ] Schritt 5: Menü
+- [ ] Schritt 7: Schluss und Bericht

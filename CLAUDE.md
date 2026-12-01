@@ -17,7 +17,8 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 - Die Simulation muss auf jedem Gerät dieselben Zahlen liefern (Mehrspieler schickt nur Befehle). Darum `const Math = G.M`, Zufall nur über den RNG mit Startwert (`src/00_util.js`), kein `Math.random` oder `Date.now` in der Simulation. `node test/det.js` und `node test/posture.js` prüfen das.
 - Die Zahlen stammen aus dem OpenFront-Quellcode. Bewusste Abweichungen stehen in `doku/openfront-abgleich.md`; dort nachführen, wenn eine dazukommt.
 - Die Quellenangabe der Kartendaten auf dem Startbildschirm muss bleiben (`doku/erde.md`).
-- Die 3D-Karte (Höhenkurven, Relief, Schnee, Wald als Baumkronen; `src/06h_pixmap.js`, `doku/grafik-vision.md`, Plan «Karte mit Höhenkurven») gehört nur in die Pixel-Version. Das normale Spiel, das Lange Spiel, die Version «Rohstoffe» und der Feldzug (Levels) behalten die heutige Karte (`View.color`, `src/06b_gl.js`). Nicht dort einbauen, auch nicht hinter `game.lang` oder einem Schalter. Die Pixel-Version gibt es noch nicht als eigenen Build; bis dahin lebt die Karte nur auf der Testseite `docs/pixel-test.html`.
+- Die 3D-Karte (Höhenkurven, Relief, Schnee, Wald als Baumkronen; `src/06h_pixmap.js`, `doku/grafik-vision.md`, Plan «Karte mit Höhenkurven») gehört nur in die Pixel-Version. Das normale Spiel, das Lange Spiel, die Version «Rohstoffe» und der Feldzug (Levels) behalten die heutige Karte (`View.color`, `src/06b_gl.js`). Nicht dort einbauen, auch nicht hinter `game.lang` oder einem Schalter. Die Pixel-Version ist ein eigener Build (`build/pixel.html`, `docs/pixel.html`, `G.VARIANT === 'pixel'`); nur ihre Seite (`PIX_PAGE` in `tools/build.py`) enthält die Karte, dazu die Testseite `docs/pixel-test.html`.
+- Pixel-Version: Vorbild Songs of Conquest. Karte und Gebäude immer zusammen nach den Stilregeln in doku/stil.md; jede Änderung mit Bild prüfen, Stadt und Landschaft zusammen. Auftrag und Stand: doku/pixel-auftrag.md.
 - Die Reihenfolge der Dateien steht in `tools/build.py`; eine neue `src`-Datei dort eintragen (`SIM` für die Simulation, die auch im Worker läuft, `PAGE` für die Seite).
 - Das Spiel läuft im Browser in einem Web Worker, die Seite liest eine Kopie, den Spiegel (`src/05b_sync.js`, `src/08b_host.js`). Die Anzeige verändert das Spiel nie, auch nicht nebenbei (siehe `postDensSeen`). Neue Felder der Simulation gehen von selbst hinüber. Reiner Arbeitsspeicher der Simulation (Heaps, Raster, Listen zum Wiederverwenden) kommt in `SKIP_GAME` und Co. `node test/worker.js` prüft, dass der Spiegel gleich bleibt.
 
@@ -89,6 +90,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python), `test/` (Tests, No
 | Leistung: Messungen, Engpässe, Plan | `leistung.md` |
 | Pixel-Stil des Langen Spiels: Regeln, Spielerfarbe, Aufbau | `stil.md` |
 | Grafik-Vision (2D mit 3D-Look von oben) und Vorgabe für Einheitenbilder von aussen | `grafik-vision.md` |
+| Auftrag Pixel-Version wie «Songs of Conquest» (wörtlich) und Stand der Arbeit | `pixel-auftrag.md` |
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
 
