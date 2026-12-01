@@ -64,11 +64,11 @@
   // ---------------------------------------------------------------- the cache
   // key: stage, tile x, tile y. A tile: { lv, tx, ty, cv (canvas), mask (canvas: alpha on land),
   // sig (the buildings it was made with), seen (last frame), bytes }
-  const CACHE = new Map(), QUEUE = [];
+  const CACHE = new Map(), QUEUE = [], PARTS = new Map();   // PARTS (round 3): the part in view of a near tile not made yet
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -104,6 +104,7 @@
       new Uint32Array(im.data.buffer).set(r.px);
       cx.putImageData(im, 0, 0);
     }
+    if (job.part) { PARTS.set(job.key, { cv: cv, part: job.part, lv: job.lv, tx: job.tx, ty: job.ty }); return; }
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
     const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
@@ -180,7 +181,8 @@
   }
   function geom(job) {
     const g = GAME, map = g.map, K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);
-    const fx0 = job.tx * F, fy0 = job.ty * F, fw = Math.min(F, map.W - fx0), fh = Math.min(F, map.H - fy0);
+    let fx0 = job.tx * F, fy0 = job.ty * F, fw = Math.min(F, map.W - fx0), fh = Math.min(F, map.H - fy0);
+    if (job.part) { fx0 = job.part[0]; fy0 = job.part[1]; fw = job.part[2]; fh = job.part[3]; }   // only the part of the tile in view
     job.ax0 = Math.round(fx0 * k); job.ay0 = Math.round(fy0 * k);
     job.aw = Math.round((fx0 + fw) * k) - job.ax0; job.ah = Math.round((fy0 + fh) * k) - job.ay0;
     job.k = k; job.K = K; job.detail = Math.max(0, 2 - lv); job.scale = 1 / (1 << lv);
@@ -409,6 +411,19 @@
       }
     }
   }
+  // For the tests: is the near view sharp (every tile in view made, or the part of it in view)?
+  PW.sharp = function (viewObj, g) {
+    const z = viewObj.cam.z, v = view(viewObj, g, z, viewObj.cw / 2 - viewObj.cam.x * z, viewObj.ch / 2 - viewObj.cam.y * z);
+    if (v.lv !== 0) return false;
+    for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
+      const t = CACHE.get(keyOf(0, tx, ty));
+      if (t && t.cv) continue;
+      let part = false;
+      for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(0, tx, ty) + ':') === 0) { part = true; break; }
+      if (!part) return false;
+    }
+    return true;
+  };
   // Is everything in view drawn by tiles (of this or a coarser stage)? Then the plain map under it
   // is not needed (src/06_view.js skips it).
   PW.covers = function (viewObj, g, z, ox, oy) {
@@ -448,7 +463,7 @@
       const prio = (inView ? 0 : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
-      if (t) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); continue; }
+      if (t) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
       // a coarser stage stands in (its tiles cover this one); else the plain map shows through
       let found = false;
       for (let l2 = lv + 1; l2 <= lv + 4 && !found; l2++) {
@@ -463,10 +478,29 @@
           found = true;
         }
       }
+      // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
+      // view is sharp sooner than when its tiles are made whole
+      if (lv === 0) {
+        const px0 = Math.max(tx * F, Math.floor(v.vx0 / 8) * 8), py0 = Math.max(ty * F, Math.floor(v.vy0 / 8) * 8);
+        const px1 = Math.min((tx + 1) * F, W, Math.ceil(v.vx1 / 8) * 8), py1 = Math.min((ty + 1) * F, H, Math.ceil(v.vy1 / 8) * 8);
+        if (px1 > px0 && py1 > py0 && (px1 - px0) * (py1 - py0) < 0.6 * F * F) {
+          const pk = 'p' + keyOf(lv, tx, ty) + ':' + px0 + ',' + py0 + ',' + (px1 - px0) + ',' + (py1 - py0), pt = PARTS.get(pk);
+          if (pt) {
+            pt.seen = FRAME;
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
+            const fc = viewObj.fogCv;
+            if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, px0 / CS, py0 / CS, (px1 - px0) / CS, (py1 - py0) / CS, OX + px0 * zd, OY + py0 * zd, (px1 - px0) * zd, (py1 - py0) * zd); }
+            ctx.imageSmoothingEnabled = lv > 2;
+          } else if (!BUSY.has(pk) && !QUEUE.some(function (j) { return j.key === pk; })) QUEUE.push({ key: pk, lv: 0, tx: tx, ty: ty, sig: sig, structs: list.slice(), prio: prio - 0.5, frame: FRAME, part: [px0, py0, px1 - px0, py1 - py0] });
+          else { const q = QUEUE.find(function (j) { return j.key === pk; }); if (q) q.frame = FRAME; }
+        }
+      }
       // and the next coarser one is asked for, so a stand-in comes soon
       if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, 50); }
     }
     prewarm(g, lv);
+    if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;
     for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].frame === FRAME) QUEUE[n++] = QUEUE[i];

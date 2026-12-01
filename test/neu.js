@@ -11,6 +11,8 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   // the sample piece of the pixel version: five towns A to E, factory, port, air defence, three ships, and the neighbour with its town
+  // the modern town grows: a city in the middle at level 15 or more once, factory, port, air defence
+  165: (g, s) => { if (g.human.units.some((u) => u.type === UT.CITY && u.level >= 15 && Math.abs(u.x - 22) < 3)) s.big = 1; return !!s.big && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)); },
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),

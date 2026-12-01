@@ -3461,8 +3461,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const W = Math.max(5, Math.round(P.lotW * sc)), H = Math.max(4, Math.round(P.lotH * sc));
     const ry = Math.floor(hy / H), sx = hx + Math.floor(hash(ry, 3, 107) * W), rx = Math.floor(sx / W), lx = sx - rx * W, ly = hy - ry * H;
     const hl = hash(rx, ry, 108);
-    // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in)
-    if ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45)) return hl < 0.08 && ((lx + ly) % 6 === 0) ? 5 : 0;
+    // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in);
+    // only near (round 3: further out the hedges read as a dashed line)
+    if (detail === 2 && ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45))) return hl < 0.08 && ((lx + ly) % 6 === 0) ? 5 : 0;
     const kind = 1 + Math.floor(hash(rx, ry, 109) * 4);
     const fur = detail === 2 && ((hl < 0.5 ? lx : ly) % 3 === 0) && kind !== 2;
     return kind + (fur ? 16 : 0);
@@ -3819,16 +3820,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // skip the B-spline (the same answer, a third of the time on most of a tile)
     const UF = new Uint8Array(tn), mland = src.map.land, MW = src.W, MH = src.H;
     for (let y = 1; y < th - 2; y++) for (let x = 1; x < tw - 2; x++) {
-      let la = 1, wa = 1, fa = 1, fn = 1, rn = 1;
+      let la = 1, wa = 1, fa = 1, fn = 1, rn = 1, cu = 1;
+      const c0 = LW[y * tw + x] & 7;
       for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
         let gx = tx0 + x + dx, gy = ty0 + y + dy;
         gx = gx < 0 ? 0 : gx >= MW ? MW - 1 : gx; gy = gy < 0 ? 0 : gy >= MH ? MH - 1 : gy;
         const l = mland[gy * MW + gx], wi = (y + dy) * tw + x + dx, lw = LW[wi];
         if (l) wa = 0; else la = 0;
         if (lw & L_FOREST) fn = 0; else fa = 0;
+        if ((lw & 7) !== c0) cu = 0;
         if (feat && (RW[wi] || RW[tn + wi] || RW[2 * tn + wi])) rn = 0;
       }
-      UF[y * tw + x] = la | (wa << 1) | (fa << 2) | (fn << 3) | (rn << 4);
+      UF[y * tw + x] = la | (wa << 1) | (fa << 2) | (fn << 3) | (rn << 4) | (cu << 5);   // 32: one cover all round
     }
     // the mean height of the land around (snow line), once per tile of the window, bilinear between
     // the tile centres (it changes over 16 tiles; before a B-spline of 16 values per pixel)
@@ -3987,13 +3990,19 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
       SH[i] = detail === 0 ? 1 : sh;     // far: no relief, only colour and the strong lines
       // cover: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
-      const jx = noise(nx0 * 1.3, ny0 * 1.3, 11) * 0.6, jy = noise(nx0 * 1.3, ny0 * 1.3, 12) * 0.6;
-      const cv = LW[(Math.floor(fy + jy) - ty0) * tw + Math.floor(fx + jx) - tx0] & 7 || 1;
+      let cv;
+      if (ufAt(fx, fy) & 32) cv = LW[(Math.floor(fy) - ty0) * tw + Math.floor(fx) - tx0] & 7 || 1;   // the same cover all round: no jitter needed
+      else {
+        const jx = noise(nx0 * 1.3, ny0 * 1.3, 11) * 0.6, jy = noise(nx0 * 1.3, ny0 * 1.3, 12) * 0.6;
+        cv = LW[(Math.floor(fy + jy) - ty0) * tw + Math.floor(fx + jx) - tx0] & 7 || 1;
+      }
       CV[i] = cv;
       // snow: cold enough at this height, the rim shifted by fixed noise, lower in hollows
       const mass = massAt(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
-      const hs = h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
-      const lap = (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
+      // far below the line (more than the noise, the hollows and the patches could lift it): no noise needed
+      const low = h + P.snowCoarse + P.snowFine + P.valley + P.fringe + 40 < line;
+      const hs = low ? -1e9 : h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
+      const lap = low ? 0 : (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
       let snow = hs > line || (hs > line - P.valley && lap > P.hollow) || cv === 6;
       // the snow cap of the data (map.snow) only where the ground stands out: it marks much of Tibet
       if (!snow && snowBits && h > mass + P.snowRelief / 2 && src.soft(snowBits, fx, fy, 1) > 0.5) snow = true;

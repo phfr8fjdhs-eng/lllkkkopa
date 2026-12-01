@@ -22,6 +22,8 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
   await page.click('#fStart');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 600000 });
   const load = (Date.now() - t0) / 1000;
+  // a player looks for a start point for a few seconds; meanwhile the workers get the map (round 3)
+  await page.waitForTimeout(+(process.env.PICK || 3000));
   // the player in Central Europe, then N towns spread over the land around (levels 1 to 40)
   const towns = await page.evaluate((N) => {
     const g = G.debug.game, W = g.W, x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);
@@ -37,9 +39,7 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
     for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 200) break; }
     v.fly = null; v.cam.x = sx / n; v.cam.y = sy / n; v.cam.z = 6; v.clampCam();
     const loop = () => {
-      const z = v.cam.z, ox = v.cw / 2 - v.cam.x * z, oy = v.ch / 2 - v.cam.y * z, K = G.PixWorld.K(g), F = 64;
-      let ok = G.PixWorld.stage(K, z, v.dpr) === 0;
-      for (let ty = Math.floor(-oy / z / F); ok && ty * F < (v.ch - oy) / z; ty++) for (let tx = Math.floor(-ox / z / F); ok && tx * F < (v.cw - ox) / z; tx++) { const t = G.PixWorld.cache.get((0 * 4096 + ty) * 4096 + tx); if (!(t && t.cv)) ok = false; }
+      const ok = G.PixWorld.sharp(v, g);   // every tile in view made, or the part of it in view (round 3)
       if (ok || performance.now() - t0 > 20000) { done(Math.round(performance.now() - t0)); return; }
       requestAnimationFrame(loop);
     };
