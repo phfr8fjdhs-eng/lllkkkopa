@@ -37,9 +37,9 @@ def pixel_js():
     js += "\nG.PIX_CUTS = " + (root / "src" / "assets" / "karte-ausschnitte.json").read_text() + ";\n"
     assert '"/*__PIX_SHEET__*/"' in js
     return js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet_url()))
-def page(name, files, head="", title=None, ctry=None):
+def page(name, files, head="", title=None, ctry=None, pre_js=""):
     sim = head + "\n".join((root / "src" / f).read_text() for f in files if f not in PAGE_ALL)
-    js = "\n".join((root / "src" / f).read_text() for f in files if f in PAGE_ALL)
+    js = pre_js + "\n".join((root / "src" / f).read_text() for f in files if f in PAGE_ALL)
     js = js.replace('"/*__PIX_SHEET__*/"', json.dumps(sheet_url()))      # the ship sheet of the pixel style
     maps = json.loads((root / "build" / "maps.json").read_text())
     erde = root / "build" / "erde.json"
@@ -61,7 +61,9 @@ if laender.exists():
     page("rohstoffe.html", FILES[:i] + ["03c_res.js", "03f_markt.js"] + FILES[i:] + RES_PAGE, head="globalThis.G = { VARIANT: 'rohstoffe' };\n",
          title="Grenzland · Rohstoffe", ctry=json.loads(laender.read_text()))
 i = FILES.index("06_view.js")
-page("pixel.html", FILES[:i] + PIX_PAGE + FILES[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel")
+# the landscape's workers (src/06j_pixworld.js) get the code of the map picture as text
+pixmap_src = json.dumps((root / "src" / "06h_pixmap.js").read_text())
+page("pixel.html", FILES[:i] + PIX_PAGE + FILES[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel", pre_js="G.PIXMAP_SRC = " + pixmap_src + ";\n")
 test = (root / "src" / "pixel-test.html").read_text().replace("/*__JS__*/", pixel_js())
 (root / "build" / "pixel-test.html").write_text(test)
 print("wrote", root / "build" / "pixel-test.html", len(test.encode()), "bytes")

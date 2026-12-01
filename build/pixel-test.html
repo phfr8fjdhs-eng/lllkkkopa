@@ -3602,10 +3602,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           }
         } else if (kind === 3) {
           // small boats on the water by a port
-          const g2 = 9, Rb = R + 14, y0b = Math.floor((cy - Rb) / g2), y1b = Math.ceil((cy + Rb) / g2), x0b = Math.floor((cx - Rb) / g2), x1b = Math.ceil((cx + Rb) / g2);
+          let nb = 0;
+          const g2 = 9, Rb = R + 10, y0b = Math.floor((cy - Rb) / g2), y1b = Math.ceil((cy + Rb) / g2), x0b = Math.floor((cx - Rb) / g2), x1b = Math.ceil((cx + Rb) / g2);
           for (let gy2 = y0b; gy2 <= y1b; gy2++) for (let gx2 = x0b; gx2 <= x1b; gx2++) {
             const hx = gx2 + Math.floor((bx0 + ox) / g2), hy = gy2 + Math.floor((by0 + oy) / g2);
-            if (hash(hx, hy, 102) > 0.35) continue;
+            if (nb >= 3 || hash(hx, hy, 102) > 0.3) continue;
             const px = gx2 * g2 + Math.floor(hash(hx, hy, 103) * 4), py = gy2 * g2 + Math.floor(hash(hx, hy, 104) * 4);
             let ok = px >= 1 && py >= 1 && px + 6 < bw && py + 3 < bh;
             for (let yy = py - 1; yy <= py + 2 && ok; yy++) for (let xx = px - 1; xx <= px + 6; xx++) { const j = yy * bw + xx; if (Lnd[j] || DW[j] < 3 || DEC[j]) { ok = false; break; } }
@@ -3615,6 +3616,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
             dot(px + 2, py - 1, C.sail);
             for (let xx = 1; xx <= 5; xx++) shd(px + xx, py + 2);
             dot(px - 1, py + 1, C.foam);
+            nb++;
           }
         }
       }

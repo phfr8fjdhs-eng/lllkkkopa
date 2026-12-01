@@ -66,7 +66,7 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); };
+  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -78,32 +78,19 @@
   }
 
   // ---------------------------------------------------------------- buildings in a tile
-  // The ground of a building and its clearing depend on its kind and picture; per tile a list of
-  // [x, y, kind, stage] of the buildings in it and in a rim around it, and a signature of that list.
+  // The ground of a building and its clearing depend on its kind and picture (src/06h_pixmap.js,
+  // P.groundR); per tile the list x, y, kind, picture of the buildings in it and in a rim around it
+  // (buckets, once per frame), and a signature of that list: a tile is made anew when it changes.
   const KIND = { city: 1, factory: 2, port: 3, defense: 4, sam0: 5, sam1: 5, radar: 5, airfield: 6, silo: 7, cloak: 4 };
   PW.KIND = KIND;
-  function structsIn(g, x0, y0, x1, y1, list) {
-    list.length = 0;
-    const r = g.R.structDist;
-    for (const u of g.structAt.values()) {
-      if (u.x < x0 - r || u.y < y0 - r || u.x >= x1 + r || u.y >= y1 + r) continue;
-      const kind = G.PixDraw.kindOf(u);
-      if (!kind) continue;
-      list.push(u.x, u.y, KIND[kind] || 1, u.built ? G.PixArt.stage(u.level) : 0);
-    }
-    return list;
-  }
-  const LIST = [];
   function sigOf(list) { let s = ''; for (let i = 0; i < list.length; i++) s += list[i] + ','; return s; }
 
   // ---------------------------------------------------------------- work: one tile
   function make(job) {
-    const g = GAME, map = g.map, src = source(map), K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);
-    const fx0 = job.tx * F, fy0 = job.ty * F, fw = Math.min(F, map.W - fx0), fh = Math.min(F, map.H - fy0);
-    const ax0 = Math.round(fx0 * k), ay0 = Math.round(fy0 * k), aw = Math.round((fx0 + fw) * k) - ax0, ah = Math.round((fy0 + fh) * k) - ay0;
-    const mask = new Uint8Array(aw * ah);
-    const px = PM.render(src, ax0, ay0, aw, ah, k, Math.max(0, 2 - lv), null, { structs: job.structs, mask: mask, scale: 1 / (1 << lv), K: K });
-    return { px: px, mask: mask, aw: aw, ah: ah };
+    geom(job);
+    const mask = new Uint8Array(job.aw * job.ah);
+    const px = PM.render(source(GAME.map), job.ax0, job.ay0, job.aw, job.ah, job.k, job.detail, null, { structs: job.structs, mask: mask, scale: job.scale, K: job.K });
+    return { px: px, mask: mask, aw: job.aw, ah: job.ah };
   }
   function store(job, r) {
     if (typeof document === 'undefined') return;
@@ -111,17 +98,82 @@
     const cx = cv.getContext('2d'), im = cx.createImageData(r.aw, r.ah);
     new Uint32Array(im.data.buffer).set(r.px);
     cx.putImageData(im, 0, 0);
-    const mk = document.createElement('canvas'); mk.width = r.aw; mk.height = r.ah;
-    const mx = mk.getContext('2d'), mi = mx.createImageData(r.aw, r.ah), md = mi.data;
-    for (let i = 0; i < r.mask.length; i++) if (r.mask[i]) md[4 * i + 3] = 255;
-    mx.putImageData(mi, 0, 0);
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
-    const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, mask: mk, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 8, busy: false };
+    const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
     CACHE.set(key, t);
     BYTES += t.bytes;
     PW.stats.tiles = CACHE.size; PW.stats.bytes = BYTES;
     evict();
+  }
+  // ---------------------------------------------------------------- workers
+  // The tiles are worked out in workers of their own (not the game's), so the page never waits:
+  // each gets the code of src/06h_pixmap.js (G.PIXMAP_SRC, put in by tools/build.py) and the map
+  // once. Without workers (or ?pixworker=0) the page does it itself, G.PIX_STYLE.budgetMs per frame.
+  let WK = null, GEN = 0, JOBID = 0;
+  const BUSY = new Map();
+  function workerMain() {
+    let src = null;
+    onmessage = function (e) {
+      const m = e.data;
+      if (m.map) { src = new G.PixMap.Source(m.map); return; }
+      const mask = new Uint8Array(m.aw * m.ah);
+      const px = G.PixMap.render(src, m.ax0, m.ay0, m.aw, m.ah, m.k, m.detail, null, { structs: m.structs, mask: mask, scale: m.scale, K: m.K });
+      postMessage({ id: m.id, gen: m.gen, px: px, mask: mask }, [px.buffer, mask.buffer]);
+    };
+  }
+  function workers() {
+    if (WK) return WK;
+    WK = [];
+    let off = false;
+    try { off = /[?&]pixworker=0/.test(location.search); } catch (e) { off = true; }
+    if (off || typeof Worker === 'undefined' || typeof Blob === 'undefined' || !G.PIXMAP_SRC) return WK;
+    try {
+      const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
+      const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
+      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
+      const n = Math.max(1, Math.min(2, cores - 2));
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url), slot = { w: w, job: null, map: null };
+        w.onmessage = function (e) { done(slot, e.data); };
+        w.onerror = function () { slot.dead = true; };
+        WK.push(slot);
+      }
+    } catch (e) { WK = []; }
+    return WK;
+  }
+  // what the map picture reads of a map (a copy goes to each worker)
+  function mapMsg(map) {
+    const o = { W: map.W, H: map.H, ox: 0, oy: 0, land: map.land, mag: map.mag, rowT: map.rowT };
+    for (const k of ['cover', 'feat', 'snow', 'hgt', 'hw', 'hh']) if (map[k] !== undefined) o[k] = map[k];
+    return o;
+  }
+  function done(slot, m) {
+    const job = slot.job;
+    slot.job = null;
+    if (!job || m.gen !== GEN) return;
+    BUSY.delete(job.key);
+    store(job, { px: m.px, mask: m.mask, aw: job.aw, ah: job.ah });
+    PW.stats.jobs++; PW.stats.ms = perf.now() - job.t0;
+  }
+  function geom(job) {
+    const g = GAME, map = g.map, K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);
+    const fx0 = job.tx * F, fy0 = job.ty * F, fw = Math.min(F, map.W - fx0), fh = Math.min(F, map.H - fy0);
+    job.ax0 = Math.round(fx0 * k); job.ay0 = Math.round(fy0 * k);
+    job.aw = Math.round((fx0 + fw) * k) - job.ax0; job.ah = Math.round((fy0 + fh) * k) - job.ay0;
+    job.k = k; job.K = K; job.detail = Math.max(0, 2 - lv); job.scale = 1 / (1 << lv);
+  }
+  function pump() {
+    const ws = workers().filter(function (s) { return !s.dead; });
+    if (!ws.length) { runInline(); return; }
+    for (const slot of ws) {
+      if (slot.job || !QUEUE.length) continue;
+      if (slot.map !== GAME.map) { slot.w.postMessage({ map: mapMsg(GAME.map) }); slot.map = GAME.map; }
+      const job = QUEUE.shift();
+      geom(job);
+      job.t0 = perf.now(); slot.job = job; BUSY.set(job.key, job);
+      slot.w.postMessage({ id: ++JOBID, gen: GEN, ax0: job.ax0, ay0: job.ay0, aw: job.aw, ah: job.ah, k: job.k, K: job.K, detail: job.detail, scale: job.scale, structs: job.structs });
+    }
   }
   // one job at a time on the page, as long as this frame's time allows (at least one per frame,
   // so a tile larger than the budget still comes)
@@ -142,16 +194,23 @@
     if (t && t.cv && t.sig === sig) { t.seen = FRAME; return t; }
     if (!t) { t = { lv: lv, tx: tx, ty: ty, cv: null, sig: null, seen: FRAME, bytes: 0, busy: false }; CACHE.set(key, t); }
     t.seen = FRAME;
-    if (!QUEUE.some(function (j) { return j.key === key && j.sig === sig; })) {
-      for (let i = QUEUE.length - 1; i >= 0; i--) if (QUEUE[i].key === key) QUEUE.splice(i, 1);
-      QUEUE.push({ key: key, lv: lv, tx: tx, ty: ty, sig: sig, structs: structs.slice(), prio: prio });
+    const busy = BUSY.get(key);
+    if (busy && busy.sig === sig) return t.cv ? t : null;
+    const q = QUEUE.find(function (j) { return j.key === key; });
+    if (q && q.sig === sig) { q.prio = Math.min(q.prio, prio); q.frame = FRAME; }
+    else {
+      if (q) QUEUE.splice(QUEUE.indexOf(q), 1);
+      QUEUE.push({ key: key, lv: lv, tx: tx, ty: ty, sig: sig, structs: structs.slice(), prio: prio, frame: FRAME });
     }
     return t.cv ? t : null;   // an older picture of this tile (a building changed) stays until the new one is there
   }
 
   // ---------------------------------------------------------------- the realms over the land
-  // per tile of stage 0 (64 × 64 tiles of the game): a canvas of one pixel per tile with the
-  // owner's colour at G.PIX_STYLE.tint (fallout greenish), and the borders as rectangles per owner
+  // Per tile of the game's 64 × 64 tiles: the owner's colour per tile (fallout greenish) and the
+  // borders as rectangles per owner (G.PIX_STYLE.border art pixels, and a lighter band inside).
+  // A tile is worked out anew when the game marks one of its tiles (PW.mark, from View.flush),
+  // at most budgetMs / 3 per frame, the visible ones first. Over the landscape the colour lies as
+  // an overlay per landscape tile, only on its land (the coast is round, the game's tiles square).
   const TINT = new Map();
   PW.mark = function (g, dirty, n) {
     if (!TINT.size) return;
@@ -165,21 +224,18 @@
       if (lx === 0 || ly === 0 || lx === F - 1 || ly === F - 1) for (const k of [ty * 4096 + tx - 1, ty * 4096 + tx + 1, (ty - 1) * 4096 + tx, (ty + 1) * 4096 + tx]) { const b = TINT.get(k); if (b) b.dirty = true; }
     }
   };
+  let TBUDGET = 0;
   function tintOf(g, tx, ty) {
     const key = ty * 4096 + tx;
     let a = TINT.get(key);
-    if (a && !a.dirty) return a;
+    if (a && (!a.dirty || perf.now() > TBUDGET)) return a;   // over this frame's time: the last state stays a frame longer
     const F = S.tile, W = g.W, H = g.H, x0 = tx * F, y0 = ty * F, w = Math.min(F, W - x0), h = Math.min(F, H - y0);
-    if (!a) {
-      a = { cv: document.createElement('canvas'), paths: new Map(), bands: new Map(), dirty: true };
-      a.cv.width = F; a.cv.height = F;
-      TINT.set(key, a);
-    }
-    a.dirty = false;
-    const cx = a.cv.getContext('2d'), im = cx.createImageData(F, F), d = new Uint32Array(im.data.buffer);
-    const own = g.owner, fall = g.fallout, land = g.map.land, al = Math.round(S.tint * 255) << 24, bw = S.border / PW.K(g);
+    if (!a) { a = { px: new Uint32Array(F * F), paths: new Map(), bands: new Map(), dirty: true, ver: 0 }; TINT.set(key, a); }
+    a.dirty = false; a.ver++;
+    const d = a.px;
+    d.fill(0);
+    const own = g.owner, fall = g.fallout, land = g.map.land, al = Math.round(S.tint * 255) << 24, K = PW.K(g), bw = S.border / K, bb = S.band / K;
     a.paths.clear(); a.bands.clear();
-    const bb = S.band / PW.K(g);
     const path = function (o, m) {
       let p = m.get(o);
       if (!p) { p = new Path2D(); m.set(o, p); }
@@ -200,106 +256,145 @@
       if (U) { pa.rect(gx, gy, 1, bw); pb.rect(gx, gy + bw, 1, bb); }
       if (D) { pa.rect(gx, gy + 1 - bw, 1, bw); pb.rect(gx, gy + 1 - bw - bb, 1, bb); }
     }
-    cx.putImageData(im, 0, 0);
     return a;
+  }
+  // the overlay of a landscape tile: the owners' colour on its land, at its art pixels
+  function overlay(g, t, K) {
+    const F = fieldsOf(t.lv), F0 = S.tile, k = kOf(K, t.lv), x0 = t.tx * F, y0 = t.ty * F;
+    // the tint tiles under it and their versions
+    let ver = '';
+    const n0 = F / F0;
+    for (let j = 0; j < n0; j++) for (let i = 0; i < n0; i++) {
+      const a = (x0 / F0 + i) * F0 < g.W && (y0 / F0 + j) * F0 < g.H ? tintOf(g, x0 / F0 + i, y0 / F0 + j) : null;
+      ver += (a ? a.ver : 0) + ',';
+    }
+    if (t.ovVer === ver) return t.ov;
+    if (t.ov && perf.now() > TBUDGET) return t.ov;
+    t.ovVer = ver;
+    const aw = t.cv.width, ah = t.cv.height;
+    if (!t.ov) { t.ov = document.createElement('canvas'); t.ov.width = aw; t.ov.height = ah; t.ovIm = t.ov.getContext('2d').createImageData(aw, ah); }
+    const out = new Uint32Array(t.ovIm.data.buffer), m = t.maskA, ax0 = t.ax0, ay0 = t.ay0;
+    const one = F === F0 ? TINT.get(t.ty * 4096 + t.tx) : null;
+    for (let y = 0; y < ah; y++) {
+      const fy = Math.floor((ay0 + y + 0.5) / k), ty = Math.floor(fy / F0), ly = fy - ty * F0;
+      for (let x = 0; x < aw; x++) {
+        const i = y * aw + x;
+        if (!m[i]) { out[i] = 0; continue; }
+        const fx = Math.floor((ax0 + x + 0.5) / k), tx = Math.floor(fx / F0), a = one || TINT.get(ty * 4096 + tx);
+        out[i] = a ? a.px[ly * F0 + fx - tx * F0] : 0;
+      }
+    }
+    t.ov.getContext('2d').putImageData(t.ovIm, 0, 0);
+    return t.ov;
   }
 
   // ---------------------------------------------------------------- drawing
-  let LAYER = null;
-  // Draws the landscape, the tint and the borders for the camera (z tiles to device... CSS pixels
-  // per tile, ox, oy the screen position of tile 0). Returns false when nothing could be drawn
-  // (the plain map stays).
-  PW.draw = function (view, ctx, g, z, ox, oy) {
+  // the buildings per tile of the stage (once per frame): x, y, kind, picture, in the tile and a rim
+  const BUCKET = new Map();
+  function buckets(g, F) {
+    BUCKET.clear();
+    const r = g.R.structDist, KIND = PW.KIND;
+    for (const u of g.structAt.values()) {
+      const kind = G.PixDraw.kindOf(u);
+      if (!kind) continue;
+      const st = u.built ? G.PixArt.stage(u.level) : 0;
+      for (let ty = Math.floor((u.y - r) / F); ty <= Math.floor((u.y + r) / F); ty++) for (let tx = Math.floor((u.x - r) / F); tx <= Math.floor((u.x + r) / F); tx++) {
+        const key = ty * 4096 + tx;
+        let b = BUCKET.get(key);
+        if (!b) { b = []; BUCKET.set(key, b); }
+        b.push(u.x, u.y, KIND[kind] || 1, st);
+      }
+    }
+  }
+  const NONE = [];
+  // the visible tiles of the stage for the camera
+  function view(viewObj, g, z, ox, oy) {
+    const dpr = viewObj.dpr, K = PW.K(g), lv = PW.stage(K, z, dpr), F = fieldsOf(lv), W = g.W, H = g.H;
+    const vx0 = Math.max(0, Math.floor(-ox / z)), vy0 = Math.max(0, Math.floor(-oy / z));
+    const vx1 = Math.min(W, Math.ceil((viewObj.cw - ox) / z)), vy1 = Math.min(H, Math.ceil((viewObj.ch - oy) / z));
+    return { K: K, lv: lv, F: F, k: kOf(K, lv), vx0: vx0, vy0: vy0, vx1: vx1, vy1: vy1 };
+  }
+  // Is everything in view drawn by tiles (of this or a coarser stage)? Then the plain map under it
+  // is not needed (src/06_view.js skips it).
+  PW.covers = function (viewObj, g, z, ox, oy) {
+    if (GAME !== g) return false;
+    const v = view(viewObj, g, z, ox, oy);
+    if (v.vx1 <= v.vx0) return true;
+    for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
+      let ok = false;
+      for (let l2 = v.lv; l2 <= v.lv + 4 && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
+      if (!ok) return false;
+    }
+    return true;
+  };
+  // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
+  // the screen position of tile 0).
+  PW.draw = function (viewObj, ctx, g, z, ox, oy) {
     if (GAME !== g) { PW.clear(); GAME = g; }
     FRAME++;
-    const dpr = view.dpr, K = PW.K(g), lv = PW.stage(K, z, dpr), F = fieldsOf(lv), k = kOf(K, lv);
-    const cw = view.cw, ch = view.ch, W = g.W, H = g.H;
-    // visible tiles of the game, with one tile of the stage around
-    const vx0 = Math.max(0, Math.floor(-ox / z)), vy0 = Math.max(0, Math.floor(-oy / z));
-    const vx1 = Math.min(W, Math.ceil((cw - ox) / z)), vy1 = Math.min(H, Math.ceil((ch - oy) / z));
-    if (vx1 <= vx0 || vy1 <= vy0) return true;
-    const tx0 = Math.max(0, Math.floor(vx0 / F) - 1), ty0 = Math.max(0, Math.floor(vy0 / F) - 1);
-    const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((vy1 - 1) / F) + 1);
-    const cxm = (vx0 + vx1) / 2 / F, cym = (vy0 + vy1) / 2 / F;
+    const t0 = perf.now();
+    TBUDGET = t0 + S.budgetMs / 3;
+    const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
+    if (v.vx1 <= v.vx0 || v.vy1 <= v.vy0) return true;
+    const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);
+    const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((v.vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((v.vy1 - 1) / F) + 1);
+    const cxm = (v.vx0 + v.vx1) / 2 / F, cym = (v.vy0 + v.vy1) / 2 / F;
+    if (lv <= 2) buckets(g, F);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = lv > 2;     // the overview is drawn smoothed, the stages near to far pixel for pixel
-    const s = z * dpr / k;                    // device pixels per art pixel of this stage (a whole number from stage 0 to 2)
+    const s = z * dpr / k, zd = z * dpr;      // device pixels per art pixel of this stage (a whole number from stage 0 to 2)
     const OX = Math.round(ox * dpr), OY = Math.round(oy * dpr);
     const drawn = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const sig = lv <= 2 ? sigOf(structsIn(g, tx * F, ty * F, (tx + 1) * F, (ty + 1) * F, LIST)) : '';
-      const inView = tx * F < vx1 && (tx + 1) * F > vx0 && ty * F < vy1 && (ty + 1) * F > vy0;
+      const list = lv <= 2 ? (BUCKET.get(ty * 4096 + tx) || NONE) : NONE, sig = lv <= 2 ? sigOf(list) : '';
+      const inView = tx * F < v.vx1 && (tx + 1) * F > v.vx0 && ty * F < v.vy1 && (ty + 1) * F > v.vy0;
       const prio = (inView ? 0 : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
-      const t = want(lv, tx, ty, sig, LIST, prio);
+      const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
-      if (t) { blitTile(ctx, t, K, s, OX, OY, z * dpr); drawn.push(t); continue; }
+      if (t) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); continue; }
       // a coarser stage stands in (its tiles cover this one); else the plain map shows through
-      let done = false;
-      for (let l2 = lv + 1; l2 <= lv + 4 && !done; l2++) {
+      let found = false;
+      for (let l2 = lv + 1; l2 <= lv + 4 && !found; l2++) {
         const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
         if (t2 && t2.cv) {
           t2.seen = FRAME;
           const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
           const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * z * dpr, OY + y * z * dpr, w * z * dpr, h * z * dpr);
+          ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
           ctx.imageSmoothingEnabled = lv > 2;
-          done = true;
+          found = true;
         }
       }
-      if (!done) { for (let l2 = lv + 1; l2 <= lv + 4; l2++) { const F2 = fieldsOf(l2); want(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2), l2 <= 2 ? sigOf(structsIn(g, Math.floor(tx * F / F2) * F2, Math.floor(ty * F / F2) * F2, (Math.floor(tx * F / F2) + 1) * F2, (Math.floor(ty * F / F2) + 1) * F2, LIST)) : '', LIST, 50); if (l2 >= 2) break; } }
+      // and the next coarser one is asked for, so a stand-in comes soon
+      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, 50); }
     }
+    // only what this frame asked for stays in the queue (the camera moves on)
+    let n = 0;
+    for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].frame === FRAME) QUEUE[n++] = QUEUE[i];
+    QUEUE.length = n;
     QUEUE.sort(function (a, b) { return a.prio - b.prio; });
-    runInline();
-    // the realms: tint on the land only, then the borders
-    if (drawn.length) tint(view, ctx, g, z, OX, OY, dpr, drawn, K, lv);
+    pump();
+    // the realms: the overlay per drawn tile (on its land only), then the borders
+    ctx.imageSmoothingEnabled = lv > 2;
+    for (const t of drawn) { const ov = overlay(g, t, K); if (ov) blitTile(ctx, t, ov, s, OX, OY, zd); }
+    if (lv <= 2) {
+      ctx.setTransform(zd, 0, 0, zd, OX, OY);
+      const F0 = S.tile, A = [];
+      for (let ty = Math.floor(v.vy0 / F0); ty * F0 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F0); tx * F0 < v.vx1; tx++) { const a = TINT.get(ty * 4096 + tx); if (a) A.push(a); }
+      ctx.globalAlpha = S.bandA;
+      for (const a of A) for (const [o, p] of a.bands) { const pl = g.players[o]; ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')'; ctx.fill(p); }
+      ctx.globalAlpha = 1;
+      for (const a of A) for (const [o, p] of a.paths) { const pl = g.players[o]; ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')'; ctx.fill(p); }
+    }
     ctx.restore();
+    PW.stats.drawMs = perf.now() - t0;
     return true;
   };
-  function blitTile(ctx, t, K, s, OX, OY, zd, mask) {
+  function blitTile(ctx, t, cv, s, OX, OY, zd) {
     const F = fieldsOf(t.lv), x = OX + t.tx * F * zd, y = OY + t.ty * F * zd;
-    ctx.drawImage(mask ? t.mask : t.cv, Math.round(x), Math.round(y), Math.round(t.cv.width * s), Math.round(t.cv.height * s));
-  }
-  function tint(view, ctx, g, z, OX, OY, dpr, drawn, K, lv) {
-    const cw = view.cv.width, ch = view.cv.height;
-    if (!LAYER) LAYER = document.createElement('canvas');
-    if (LAYER.width !== cw || LAYER.height !== ch) { LAYER.width = cw; LAYER.height = ch; }
-    const lx = LAYER.getContext('2d'), zd = z * dpr, F0 = S.tile;
-    lx.setTransform(1, 0, 0, 1, 0, 0);
-    lx.globalCompositeOperation = 'source-over';
-    lx.clearRect(0, 0, cw, ch);
-    lx.imageSmoothingEnabled = false;
-    // the tint per tile of stage 0 under the drawn tiles
-    const vx0 = Math.max(0, Math.floor(-OX / zd)), vy0 = Math.max(0, Math.floor(-OY / zd));
-    const vx1 = Math.min(g.W, Math.ceil((cw - OX) / zd)), vy1 = Math.min(g.H, Math.ceil((ch - OY) / zd));
-    const A = [];
-    for (let ty = Math.floor(vy0 / F0); ty * F0 < vy1; ty++) for (let tx = Math.floor(vx0 / F0); tx * F0 < vx1; tx++) {
-      const a = tintOf(g, tx, ty);
-      A.push(a, tx, ty);
-      lx.drawImage(a.cv, Math.round(OX + tx * F0 * zd), Math.round(OY + ty * F0 * zd), Math.round(F0 * zd), Math.round(F0 * zd));
-    }
-    // only where the landscape is land (the coast is round, the tiles of the game are square)
-    lx.globalCompositeOperation = 'destination-in';
-    const s = zd / kOf(K, lv);
-    for (const t of drawn) blitTile(lx, t, K, s, OX, OY, zd, true);   // the land masks
-    lx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(LAYER, 0, 0);
-    // the borders, in the owner's colour, on whole device pixels (the zoom is snapped)
-    if (lv > 2) return;
-    ctx.setTransform(zd, 0, 0, zd, OX, OY);
-    ctx.globalAlpha = S.bandA;
-    for (let i = 0; i < A.length; i += 3) for (const [o, p] of A[i].bands) {
-      const pl = g.players[o];
-      ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')';
-      ctx.fill(p);
-    }
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < A.length; i += 3) for (const [o, p] of A[i].paths) {
-      const pl = g.players[o];
-      ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')';
-      ctx.fill(p);
-    }
+    ctx.drawImage(cv, Math.round(x), Math.round(y), Math.round(t.cv.width * s), Math.round(t.cv.height * s));
   }
 })(globalThis.G);

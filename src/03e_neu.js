@@ -103,14 +103,14 @@
       const dm = Math.hypot(x - 10, (y - 4) * 1.2), dh = Math.hypot(x - 52, y - 6);
       let e = 1 + n * 2 + Math.max(0, 17 - dm * 1.5 - dm * dm * 0.03) * (0.8 + 0.4 * n) + Math.max(0, 6 - dh * 1.1);
       const dr = riverD(x + 0.5, y + 0.5);
-      if (dr < 3) e = Math.min(e, 1 + dr * 0.8);              // the river runs in a valley
+      if (dr < 4) e = e + (Math.min(e, 1 + dr * 0.6) - e) * (1 - dr / 4);   // the river runs in a soft valley
       map.mag[t] = Math.max(1, Math.min(30, Math.round(e)));
       let cv = C.GRASS;
       // forest: on the lower slopes and in two woods, never on the mountain top
       const wood = (dm > 8 && dm < 15 && n > 0.52) || (x > 20 && x < 31 && y > 1 && y < 9 && n > 0.46) || (x > 46 && y > 11 && y < 23 && n > 0.5) || (x < 7 && y > 12 && y < 17 && n > 0.4);
       if (wood && e < 20) cv = C.FOREST;
       // fields around the towns
-      if (!wood && y > 21 && y < 26 && x > 2 && x < 30 && n > 0.5) cv = C.FARM;
+      if (!wood && fbm(x / 5 + 40, y / 5, 2) > 0.58 && y > 14 && y < 27) cv = C.FARM;
       cover[t] = cv;
       if (dr < 0.75) feat[t] |= G.FEAT.RIVER | G.FEAT.GREAT;
     }

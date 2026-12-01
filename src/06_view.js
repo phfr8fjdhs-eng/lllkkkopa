@@ -834,15 +834,17 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const z = c.z, ox = cw / 2 - c.x * z, oy = ch / 2 - c.y * z;
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
+    // the pixel page: where its landscape covers the view, the plain map under it is not drawn
+    const pwAll = !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-      if (this.map) { if (this.game) this.glm.render(); this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
+      if (this.map) { if (this.game) this.glm.render(); if (!pwAll) this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
     } else {
       ctx.fillStyle = SEA;
       ctx.fillRect(0, 0, this.cv.width, this.cv.height);
     }
     if (!this.map) return;
-    if (!this.glm) {
+    if (!this.glm && !pwAll) {
       ctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
       ctx.imageSmoothingEnabled = z < 1.5;
       ctx.drawImage(this.mc, 0, 0);
