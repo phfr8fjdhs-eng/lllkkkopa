@@ -3794,7 +3794,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // the tiles under the buffer, with room for the B-splines and the jitter of the cover
     const tx0 = Math.floor(bx0 / K) - 4, ty0 = Math.floor(by0 / K) - 4, tw = Math.floor((bx0 + bw) / K) + 5 - tx0, th = Math.floor((by0 + bh) / K) + 5 - ty0;
     const tn = tw * th, LW = new Uint8Array(tn), RW = new Uint8Array(3 * tn), feat = src.map.feat;
-    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+    if (K < 1) {
+      // round 3, speed: the overview (less than one art pixel per tile) reads the map itself, not the
+      // smoothed layers per block (those cost more than the picture there and are not seen)
+      const cov = src.map.cover, lnd = src.map.land, MW2 = src.W, MH2 = src.H;
+      for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+        let gx = tx0 + x, gy = ty0 + y;
+        gx = gx < 0 ? 0 : gx >= MW2 ? MW2 - 1 : gx; gy = gy < 0 ? 0 : gy >= MH2 ? MH2 - 1 : gy;
+        const t = gy * MW2 + gx, c = lnd[t] ? (cov ? cov[t] : 1) : 0, f = feat ? feat[t] : 0;
+        LW[y * tw + x] = c | (c === 3 ? L_FOREST | ((f & 8 ? 2 : f & 4 ? 1 : 0) << 4) : 0) | (f & 2 ? L_GREAT : 0);
+        if (f & 2) RW[y * tw + x] = 255;
+      }
+    } else for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
       LW[y * tw + x] = src.layer(tx0 + x, ty0 + y);
       if (feat) for (let pl = 1; pl <= 3; pl++) RW[(pl - 1) * tn + y * tw + x] = src.layer(tx0 + x, ty0 + y, pl);
     }
@@ -3825,7 +3836,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // land (1) or all water (2), all forest (4) or none (8), without any river (16): such pixels
     // skip the B-spline (the same answer, a third of the time on most of a tile)
     const UF = new Uint8Array(tn), mland = src.map.land, MW = src.W, MH = src.H;
-    for (let y = 1; y < th - 2; y++) for (let x = 1; x < tw - 2; x++) {
+    if (K >= 1) for (let y = 1; y < th - 2; y++) for (let x = 1; x < tw - 2; x++) {   // (the overview has fewer pixels than tiles: no use)
       let la = 1, wa = 1, fa = 1, fn = 1, rn = 1, cu = 1;
       const c0 = LW[y * tw + x] & 7;
       for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
@@ -3842,8 +3853,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // the mean height of the land around (snow line), once per tile of the window, bilinear between
     // the tile centres (it changes over 16 tiles; before a B-spline of 16 values per pixel)
     const MASS = new Float32Array(tn);
-    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) MASS[y * tw + x] = src.massOf(tx0 + x + 0.5, ty0 + y + 0.5);
-    const massAt = function (fx, fy) {
+    if (K >= 1) for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) MASS[y * tw + x] = src.massOf(tx0 + x + 0.5, ty0 + y + 0.5);
+    const massAt = K < 1 ? function (fx, fy) { return src.massOf(fx, fy); } : function (fx, fy) {
       const gx = fx - 0.5 - tx0, gy = fy - 0.5 - ty0, ix = Math.floor(gx), iy = Math.floor(gy), ax = gx - ix, ay = gy - iy, j = iy * tw + ix;
       return (MASS[j] * (1 - ax) + MASS[j + 1] * ax) * (1 - ay) + (MASS[j + tw] * (1 - ax) + MASS[j + tw + 1] * ax) * ay;
     };
