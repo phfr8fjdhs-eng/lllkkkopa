@@ -61,9 +61,10 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
     });
     if (process.env.PHASE === 'spaet') {
-      await page.click('#bSpeed'); await page.click('#bSpeed');
+      const speed = () => page.evaluate(() => { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; document.getElementById('bSpeed').click(); });   // past a message window
+      await speed(); await speed();
       await page.waitForTimeout(45000);
-      await page.click('#bSpeed');
+      await speed();
     }
   }
   fs.mkdirSync(dir, { recursive: true });

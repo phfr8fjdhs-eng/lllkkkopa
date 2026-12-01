@@ -1,6 +1,18 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 02.12.2026, Runde 4: Pixel-Version, Städte im Raster der Landschaft
+Auftrag wörtlich, Prüferantworten und Stand: `doku/pixel-auftrag.md` («Runde 4»). Entscheide:
+- **Blickwinkel gerade statt 45°** (`G.PIX_VIEW.grid`): Die Raute kam nicht von den Bildern, sondern vom Blickwinkel; jedes Gebäude stand gedreht auf dem geraden Raster der Felder, Strassen und Schienen. Neu: Grundriss achsparallel, 3 Pixel pro Schritt, Südwände sichtbar (0.75 Pixel pro Höhenschritt). Gilt für alles (Gebäude, Häuser, Schiffe, Züge, Flugzeuge); die Landschaft war schon gerade von oben. Die mittelalterliche Variante steht unverändert im neuen Blickwinkel.
+- **Ein Plan für Boden und Bild** (`G.PixMap.plan`): Strassen, Gehwege, Plätze, Rasen, Gärten, Parkplätze liegen als Boden in der Landschaftskachel (Worker), die Gebäude als Bild darüber (Seite), aus derselben Liste. So passen sie auf das Kunstpixel und der Boden folgt der Stadtform statt einer Raute. Die Alleen liegen auf der Mittelzeile und -spalte des Felds, weil die Bahnen des Spiels dort aus einem Feld laufen; die Strasse draussen wurde auf eine feste Seite der Bahn gelegt (unten bzw. rechts), damit Allee, Strasse und die Häuser des Vororts zusammenpassen.
+- **Grösse:** Stadt E bis 98 Kunstpixel (bei der Spiel-Zoomstufe knapp ein Drittel der Breite eines Computerbildschirms). Grösser nicht, weil zwei Gebäude im kleinsten Abstand nur 90 Kunstpixel auseinanderliegen; der Vorort reicht darüber hinaus, weicht aber anderen Gebäuden aus.
+- **Höhen gesenkt** nach dem ersten Bild: Türme bis 32 Höhenschritte (24 Pixel), sonst verdecken sie die Strasse hinter sich ganz.
+- **Schatten nach Höhe** (`castShadows`) statt eines festen Versatzes von 2 Pixeln: die Türme werfen lange Schatten auf Strassen und tiefere Häuser.
+- **Vorort nur an Strassen:** Häuser stehen nur dort, wo eine Bahn (und damit eine Strasse) aus der Stadt führt, auf der Seite der Strasse, mit Einfahrt zu ihr. Ohne Bahn kein Vorort (vorher standen Häuser an allen vier Seiten, auch quer im Feld).
+- **Brücken aus dem Spiel:** Ob eine Strasse oder Schiene einen Fluss kreuzt, liest die Seite aus den Flussfeldern der Karte (`feat & 3`); die Brücke reicht über diese Felder und 2 Kunstpixel weiter. In der Stadt wird die Strasse über dem Kanal zur Brücke (Landschaft).
+- **Nebel:** Das gesehene Land hatte immer seine Farben; es wirkte gelb, weil der Schleier daneben stark verdunkelte, Ackerland gelbgrün war und beim Start eine einzelne fertige Kachel in der klassischen Karte stand. Jetzt: Ackerland grün, ein blasser Schleier (mehr entsättigt als dunkler), Länder darunter gedämpft, derselbe Schleier über Platzhalterkacheln und schon im ersten Bild, gröbere Kacheln bei mittlerem und weitem Zoom zuerst (keine klassische Karte mehr dazwischen).
+- **Schneller scharf:** Die Zeit lag nicht am Rechnen allein: Chrome braucht für die ersten Bilder eines Workers 4- bis 6-mal länger (Compiler). Die Kachel-Worker rechnen darum schon während der Startplatzwahl nahe Kacheln um die Kamera (wenn sonst nichts zu tun ist), und Ausschnitte im Bild kommen vor ganzen Kacheln am Rand.
+
 ## 01.12.2026, Runde 3: Pixel-Version mit modernen Städten
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 3»). Entscheide:
 - **Zwei Varianten, ein Schalter:** `G.PIX_STYLE.era` (`src/06c_pixel.js`), Standard `'modern'`; `'mittelalter'` bringt Städte, Häuschen, Festung und Erdwege aus Runde 2 zurück (Code bleibt, `cityMedieval`, `cottageMedieval`), zum Anschauen auch `?era=mittelalter`. Vergleichsbilder: `docs/assets/runde3/modern_mittelalter_*.png`.

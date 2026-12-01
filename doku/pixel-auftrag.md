@@ -841,5 +841,36 @@ Bei der Spiel-Zoomstufe, era = 'modern':
   keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
 - Nicht auf main pushen.
 
-## Stand Runde 4
-(wird laufend nachgeführt)
+## Stand Runde 4 (2.12.2026)
+Zuerst das Offene aus Runde 3 (schneller scharf, Brücken): beides ist in Runde 4 aufgegangen (Punkte 5 und 6). Vorher-Bilder (Stand Runde 3): `docs/assets/runde4/vorher/` (Szene 165, Erde gleich nach dem Start `start/`, nach 3 Minuten `spaet/`). Ein Ordner `docs/assets/vorlage/` existiert nicht, darum liegen die Prüfbilder nur unter `docs/assets/runde4/`.
+
+**Arbeitsweise der Prüfung:** Die Punkte 1 bis 5 hängen zusammen (Blickwinkel, Stadtplan, Häuser und Boden kommen aus demselben Plan), darum hat der Prüfer sie zusammen beurteilt: Satz 1 (`docs/assets/runde4/pruef1/`) nach den Punkten 1 bis 6, Satz 2 (`pruef2/`) nach den Korrekturen. Der Prüfer ist ein eigener Agent ohne Kenntnis der Arbeit, er bekam nur die Bilder und die Kriterien mit der Anweisung «sei streng, suche Fehler».
+
+### Prüfer, Antwort 1 (Satz 1, wörtlich gekürzt auf die Fehlerliste)
+Grob:
+- Stadt E und die Städte in spaet sind rechteckige Asphaltplatten, ohne natürlichen Rand und ohne Vororte (stufe4; spaet/erde_spiel).
+- Die Häuser sehen nicht wie Häuser aus, sondern wie graue Klumpen (stufe0, ganzes Dorf).
+- Beim Start stehen helle, milchige Länderflächen und Kreise mit hellen Umrissen unter dem Nebel (start/erde_mittel, erde_nah, erde_weit).
+
+Mittel:
+- Das gesehene Gebiet leuchtet gelbgrün, mit Kachelnaht (start/erde_weit um x 520–760, y 280–480). Dasselbe gilt in spaet/erde_weit und erde_nah um die Stadt.
+- Die Fabrik steht auf dem Fluss, die Schiene quert ihn ohne Brücke (spaet/erde_spiel, x 290–400, y 330–470).
+- Die Gebäude werfen kaum Schatten, dafür hat alles dicke schwarze Umrisse (stufe4, spaet/erde_spiel).
+- Die Schiene läuft auf bzw. dicht neben der Fahrbahn durch die Stadt und endet im Asphalt (stufe0, x 460–480; stufe4, x 460, y 375–560; spaet, x 840–1030, y 430).
+- szene166_weit, _mittel und _nah sind dasselbe Bild. Die Zoomstufen wurden nicht wirklich aufgenommen, darum lassen sich mittel und nah in der Szene nicht beurteilen.
+
+Klein:
+- Strassen enden stumpf (stufe0 oben und rechts; spaet rechts bei x 1215).
+- Die Bäume stehen in starren Reihen (stufe2, x 300–360, y 400; spaet, x 860–1210, y 405 und 455).
+- Streupixel und ausgefranster Strassenstummel bei der Fabrik (spaet/erde_spiel).
+- Waldkronen sind verrauscht (start/erde_nah).
+
+Urteil: «Ja, es gibt noch grobe Fehler: der rechteckige Stadtrand, die Häuser, die nicht als Häuser lesbar sind, und die hellen Flecken unter dem Nebel beim Start.» Kriterien laut Prüfer: Raster erfüllt, Rand und Vororte nicht erfüllt, Häuser nicht erfüllt, Hochhäuser teilweise, Grösse E erfüllt (29 % der Breite), Spielstart teilweise, Brücken teilweise, Allgemein teilweise.
+
+### Was darauf geändert wurde
+- **Stadtrand:** keine Strassen mehr aussen um die Randblöcke, nur noch zwischen zwei Blöcken; die Aussenseite eines Blocks ist ein Rasenstreifen mit einzelnen Bäumen (unregelmässig nach der Lage); eine zweite Ecke von E bleibt offen (Häuser statt Schule); wo eine Allee endet, läuft ein schmaler Feldweg weiter. Vorort: der Abstand zur Bahn wird in Kunstpixeln geprüft (auf Karten mit 15 Kunstpixeln pro Feld fiel vorher jedes Haus weg).
+- **Häuser:** fast nur rote und braune Dächer (die grauen lasen sich als Klumpen), kleinere Gartenbäume, die das Haus nicht verdecken.
+- **Nebel:** Tönung und Grenzen der Länder unter dem Schleier nur noch zu einem Drittel (die milchigen Flächen); der Schleier ein mittleres Grau-Blau (`#636a79`, 34 %), das mehr entsättigt als verdunkelt: das gesehene Land hebt sich weniger ab.
+- **Schatten:** 60 % länger (`HK` 0.16), damit sie auf dem Asphalt sichtbar sind. Die dunklen Umrisse bleiben (Stilregel 6 seit Runde 1).
+- **Szene:** weit, mittel, nah jetzt mit Zoom 6, 12, 16 (auf der kleinen Karte waren 1.5 und 3 dieselbe, ganz eingepasste Ansicht).
+- **Nicht geändert, offen:** Eine Fabrik, die das Spiel auf einen Fluss setzt, verdeckt ihn (das Spiel wählt den Ort; die Brücke der Schiene liegt unter dem Bild). Die Schiene läuft in der Stadt im Mittelstreifen der Allee und endet in der Mitte (dort ist der Bahnhof des Spiels). Waldkronen: unverändert aus Runde 1.

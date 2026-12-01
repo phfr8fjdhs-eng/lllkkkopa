@@ -231,7 +231,7 @@
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 61 : NEWLOOK ? 14 : 8, vg = PWV ? 69 : NEWLOOK ? 20 : 12, vb = PWV ? 82 : NEWLOOK ? 32 : 20, va = PWV ? 76 : veil;
+    const PWV = !!G.PixWorld, vr = PWV ? 99 : NEWLOOK ? 14 : 8, vg = PWV ? 106 : NEWLOOK ? 20 : 12, vb = PWV ? 121 : NEWLOOK ? 32 : 20, va = PWV ? 87 : veil;
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four

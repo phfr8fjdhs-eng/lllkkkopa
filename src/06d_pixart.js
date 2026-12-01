@@ -439,7 +439,7 @@
   // tower with a helipad), hall (the town hall, roof edge and flag in the player's colour), hall2
   // (the station), canopy (the platform roof), fount, pond, stadium, home and homeL (a house, an L).
   // Shadows by height (Pix.castShadows): the towers' fall on the streets and the lower houses.
-  const HK = 0.1;                                          // shadow: world steps per step of height
+  const HK = 0.16;                                         // shadow: world steps per step of height (after the review: longer, so they show on the asphalt)
   function onPlan(pl, extra) {
     const S = G.PIX_VIEW.s, n = Math.ceil((2 * pl.R + 4) / S);
     const iso = canvas(n, extra);
@@ -451,7 +451,7 @@
   // a house of the country and the suburbs (round 4): a clear plan (a rectangle, at some an L), white
   // or light walls with windows and a door on the side to the viewer, a pitched roof (the slope to
   // the light lighter, a ridge), a chimney at some; v 0..7 picks walls, roof, turn
-  const HROOF = ['red', 'red', 'slate', 'red', 'dark', 'red', 'slate', 'red'];
+  const HROOF = ['red', 'red', 'dark', 'red', 'red', 'dark', 'red', 'slate'];   // after the first strict review: grey roofs read as lumps, so mostly red
   const HWALL = ['white', 'plaster', 'white', 'light', 'white', 'white', 'plaster', 'light'];
   function home2(iso, x, y, z, a, b, v, L) {
     // the ridge runs down the screen: the slope to the light (left) lighter, the other in shade, the

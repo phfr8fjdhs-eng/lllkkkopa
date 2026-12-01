@@ -140,13 +140,13 @@
     const g = [], b = [], trees = [], cars = [];
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
     const B = (t, x0, y0, x1, y1, h, v) => b.push([t, x0, y0, x1, y1, h, v || 0]);
-    const T = (x, y) => trees.push([x, y]);
+    const T = (x, y, r) => trees.push(r ? [x, y, r] : [x, y]);
     const Car = (x, y, ax) => cars.push([x, y, ax ? 1 : 0]);
     // which cells, and what stands in each: by stage (A village .. E metropolis)
     const L = st === 0 ? [] : st === 1 ? [[1, 1, 'square'], [-1, 1, 'homes'], [1, -1, 'school'], [-1, -1, 'homes2']]
       : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [1, 2, 'park'], [-2, -1, 'homes2']]
         : st === 3 ? [[1, 1, 'office'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'perim'], [2, -1, 'mixed'], [1, 2, 'park'], [-1, 2, 'homes'], [-2, 1, 'parking'], [-2, -1, 'flats'], [1, -2, 'homes2'], [-1, -2, 'school'], [2, 2, 'homes']]
-          : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [-2, 2, 'homes2'], [2, -2, 'school']];
+          : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [-2, 2, 'homes2'], [2, -2, 'homes']];
     const has = new Set(L.map((c) => c[0] + ',' + c[1]));
     // reach of the avenues: the town's cells plus a stub, at least the village street
     let ex0 = -14, ex1 = 22, ey0 = -14, ey1 = 22;
@@ -159,18 +159,25 @@
     // houses or a park (those border the land: the town frays there); 4 wide, joined at the corners
     const NB = (i, d) => { const k = i + d; return k === 0 ? (d > 0 ? 1 : -1) : k; };
     for (const [i, j, kind] of L) {
-      const cx = CELL[i], cy = CELL[j], soft = kind.indexOf('homes') === 0 || kind === 'park';
+      const cx = CELL[i], cy = CELL[j];
       for (const d of [-1, 1]) {
         const ni = NB(i, d), nj = NB(j, d);
         // across x: the side at cx[0] (d −1) or cx[1] (d +1), unless the avenue is there
-        if (!((i === 1 && d < 0) || (i === -1 && d > 0))) { const inside = has.has(ni + ',' + j); if (inside || !soft) { const sx = d > 0 ? cx[1] : cx[0] - 4; R(sx, cy[0] - (inside || !soft ? 4 : 0), sx + 4, cy[1] + 4, MAT.ASPH); } }
-        if (!((j === 1 && d < 0) || (j === -1 && d > 0))) { const inside = has.has(i + ',' + nj); if (inside || !soft) { const sy = d > 0 ? cy[1] : cy[0] - 4; R(cx[0] - 4, sy, cx[1] + 4, sy + 4, MAT.ASPH); } }
+        // (after the first strict review: only between two cells; the outer sides border the land, green, see below)
+        if (!((i === 1 && d < 0) || (i === -1 && d > 0)) && has.has(ni + ',' + j)) { const sx = d > 0 ? cx[1] : cx[0] - 4; R(sx, cy[0] - (has.has(ni + ',' + NB(j, -1)) ? 4 : 0), sx + 4, cy[1] + (has.has(ni + ',' + NB(j, 1)) ? 4 : 0), MAT.ASPH); }
+        if (!((j === 1 && d < 0) || (j === -1 && d > 0)) && has.has(i + ',' + nj)) { const sy = d > 0 ? cy[1] : cy[0] - 4; R(cx[0] - (has.has(NB(i, -1) + ',' + nj) ? 4 : 0), sy, cx[1] + (has.has(NB(i, 1) + ',' + nj) ? 4 : 0), sy + 4, MAT.ASPH); }
       }
     }
     // the cells
     for (const [i, j, kind] of L) {
       const [x0, x1] = CELL[i], [y0, y1] = CELL[j];
       R(x0, y0, x1, y1, MAT.WALK);
+      // a side of the cell with no street (no cell beyond, no avenue): a rim of lawn with a few trees, so
+      // the town ends in green, not in a straight edge of pavement
+      const out = [!has.has(NB(i, -1) + ',' + j) && i !== 1, !has.has(NB(i, 1) + ',' + j) && i !== -1, !has.has(i + ',' + NB(j, -1)) && j !== 1, !has.has(i + ',' + NB(j, 1)) && j !== -1];
+      if (out[0]) R(x0 - 3, y0, x0 + 2, y1, MAT.LAWN); if (out[1]) R(x1 - 2, y0, x1 + 3, y1, MAT.LAWN);
+      if (out[2]) R(x0, y0 - 3, x1, y0 + 2, MAT.LAWN); if (out[3]) R(x0, y1 - 2, x1, y1 + 3, MAT.LAWN);
+      for (let q = 0; q < 4; q++) if (out[q]) for (let v = 2; v < 15; v += 5) if (hash(i * 7 + q, j * 13 + v, 131) < 0.6) trees.push(q < 2 ? [q ? x1 : x0, y0 + v, 2.6] : [x0 + v, q === 3 ? y1 : y0, 2.6]);
       const a = x0 + 2, c = y0 + 2, e = x1 - 2, f = y1 - 2;   // the lot inside the pavement, 12 × 12
       const sd = (i * 7 + j * 3 + st) & 3;                    // a little variety between the cells
       if (kind === 'towers') {                                // a tall glass tower and an office slab on a plaza
@@ -233,11 +240,13 @@
     // street trees along the avenues from C on (small crowns on the pavement), not at the crossings
     if (st >= 2) {
       const cross = (v) => Math.abs(v - 3) < 9 || (v > 23 && v < 31) || (v > -25 && v < -17);
-      for (let v = ex0 + 4; v < ex1 - 3; v += 7) if (!cross(v)) { trees.push([v, -3, 2]); trees.push([v, 9, 2]); }
-      for (let v = ey0 + 4; v < ey1 - 3; v += 7) if (!cross(v)) { trees.push([-3, v, 2]); trees.push([9, v, 2]); }
+      for (let v = ex0 + 4; v < ex1 - 3; v += 6) if (!cross(v)) { if (hash(v, 1, 132) < 0.65) trees.push([v, -3, 2]); if (hash(v, 2, 132) < 0.65) trees.push([v, 9, 2]); }
+      for (let v = ey0 + 4; v < ey1 - 3; v += 6) if (!cross(v)) { if (hash(v, 3, 132) < 0.65) trees.push([-3, v, 2]); if (hash(v, 4, 132) < 0.65) trees.push([9, v, 2]); }
     }
     let r = 0;
     for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
+    // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R)
+    R(ex0 - 10, 2, ex0, 4, MAT.DRIVE); R(ex1, 2, ex1 + 10, 4, MAT.DRIVE); R(2, ey0 - 10, 4, ey0, MAT.DRIVE); R(2, ey1, 4, ey1 + 10, MAT.DRIVE);
     return { ground: g, b: b, trees: trees, cars: cars, R: r };
   }
   // houses on their lots in a cell (x0..x1 × y0..y1): two or four lots, a house set back from the
@@ -257,7 +266,7 @@
       B(L ? 'homeL' : 'home', hx, hy, hx + hw, hy + hd, 5, v);
       const dx = hx + hw + 1 <= e - 2 ? hx + hw + 1 : hx - 3;
       if (top) R(dx, c, dx + 2, hy + hd, MAT.DRIVE); else R(dx, hy, dx + 2, f, MAT.DRIVE);
-      T(top ? e - 2 : a + 3, top ? f - 3 : c + 2);
+      T(top ? e - 2 : a + 3, top ? f - 2 : c + 2, 2.3);   // a small garden tree, clear of the house
     }
   }
   // the plan of the other buildings: a yard on the grid, by kind (2 factory, 3 port, 4 defence,
@@ -1236,7 +1245,7 @@
         else if (gm === 12) put(MAT[8][1]);                                                                          // a drive
         else if (gm === 5) put(hx % 3 === 0 && (hy % 10 < 4 || hy % 10 > 6) ? lineC : asph[0]);                      // a car park: bays
         else if (gm === 6) put((hx % 6 === 0 || hy % 6 === 0) && ((hx + hy) & 1) ? MAT[4][0] : MAT[4][1]);         // concrete slabs
-        else if (gm === 7) put(MAT[2][hash(hx, hy, 91) < 0.05 ? 0 : hash(hx, hy, 92) < 0.04 ? 2 : 1]);             // gravel
+        else if (gm === 7) put(MAT[2][hash(hx, hy, 91) < 0.03 ? 0 : hash(hx, hy, 92) < 0.012 ? 2 : 1]);            // gravel
         else if (gm === 8) put(MAT[1][noise(hx * 0.12, hy * 0.12, 89) > 0.35 ? 2 : 1]);                            // trodden earth
         else if (gm === 9) put((hx % 12 === 0 || hy % 9 === 0) ? lineC : (hx >> 2) & 1 ? MAT[9][1] : MAT[9][2]);     // a pitch: stripes, lines
         else if (gm === 10) { const ly = hy % 7; put(ly === 3 && ((hx >> 2) & 1) ? lineC : asph[1]); }              // runway: dark, a dashed middle line
@@ -1355,9 +1364,11 @@
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
     if (fg) {
-      // round 4: a calm veil in the grey blue of the palette (#3d4552) at 30 %: the unseen land darker
-      // and paler, the seen land in its own colours, no edge lighter than the land
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 76, fr = 61, fgc = 69, fb = 82;
+      // round 4: a calm veil over the unseen land only, paler and a little darker; the seen land in its
+      // own colours, no edge lighter than the land
+      // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
+      // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 87, fr = 99, fgc = 106, fb = 121;
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;
@@ -1369,7 +1380,7 @@
           const hx = ax0 + x, hy = ay0 + y;
           if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + noise(hx / 3, hy / 3, 202) * 0.06;
           if (v > 0.56 || (v > 0.48 && ((hx + hy) & 1))) continue;
-          const i = y * aw + x, c = out[i], ca = c >>> 24, A = fa + ca * (255 - fa) / 255, f = fa / A;
+          const i = y * aw + x, c = out[i], ca = Math.round((c >>> 24) * 0.33), A = fa + ca * (255 - fa) / 255, f = fa / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
         }
