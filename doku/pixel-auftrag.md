@@ -521,3 +521,162 @@ Bei der Spiel-Zoomstufe:
 - Grenzen zwischen fremden Ländern wirken im mittleren Zoom leicht gestrichelt (1 Kunstpixel mit 55 %).
 - `test/ui.js` auf der Pixel-Seite: Abbruch wegen der Regeln des Langen Spiels (Atombombe erst nach Forschung), nicht wegen der Pixel-Seite; der Test müsste für das Lange Spiel eigene Schritte bekommen.
 - Schiffe von Hand: angeschlossen, aber noch keine Bilder.
+
+---
+
+# Runde 3 (Auftrag wörtlich)
+
+# Auftrag Runde 3: Pixel-Version — moderne Städte und Feinschliff
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie in Runde 1 und 2 (doku/pixel-auftrag.md):
+  EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md begründen.
+- ZUERST: Ist aus Runde 1 oder 2 noch etwas offen oder nicht fertig
+  (siehe «Offen nach Runde 2» in doku/pixel-auftrag.md)? Dann das
+  zuerst fertig machen, danach mit Runde 3 weiter.
+- Selbstprüfung mit Bildern nach jedem Punkt (node test/pixshot.js
+  szene … und erde …): Bild anschauen, verbessern, bis der Punkt
+  erfüllt ist (höchstens etwa 5 Runden pro Punkt).
+- Immer Stadt UND Landschaft zusammen im Bild, weit, mittel, nah.
+- Weiter auf demselben Zweig, zwischendurch committen und pushen.
+  NICHT auf main.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 3») und den Stand laufend nachführen, damit eine neue
+  Sitzung ohne Rückfragen weitermachen kann.
+- Liegen Bilder in docs/assets/vorlage/, jedes Prüfbild daneben legen
+  (nach docs/assets/runde3/).
+
+## 1. Zwei Stadt-Varianten: modern und mittelalterlich
+Grenzland hat Raketen, Atombomben, Flugzeuge und U-Boote. Die Städte
+aus Runde 2 sind mittelalterlich (Mauer, Kirche, Ziegeldörfer) und
+passen deshalb nicht.
+- Mach ZWEI Varianten der Städte und des Umlands, umschaltbar an einer
+  Stelle (z. B. G.PIX_STYLE.era = 'modern' | 'mittelalter'):
+  - MODERN (wird die richtige): eine heutige Stadt, siehe Punkt 2.
+  - MITTELALTERLICH: der heutige Stand aus Runde 2, so wie er ist.
+- Bilder beider Varianten nebeneinander nach docs/assets/runde3/
+  (szene nah, erde nah, erde mittel), damit ich sie vergleichen kann.
+- Danach die mittelalterliche Variante AUF DIE SEITE LEGEN: Der Code
+  bleibt im Repo, ist aber ausgeschaltet. In doku/stil.md steht, wie
+  man sie wieder einschaltet. Nicht weiter daran arbeiten.
+- Standard ist 'modern'. Ab hier wird NUR noch an der modernen
+  Variante gearbeitet.
+
+## 2. Die moderne Stadt
+Eine heutige Stadt, im gleichen Pixel-Stil, mit der gleichen Palette,
+dem gleichen Licht und der gleichen Pixelgrösse wie die Landschaft.
+- Stufe A: ein Dorf mit Einfamilienhäusern, Gärten und einer Strasse.
+- Stufe B: eine Kleinstadt mit Zentrum, Läden, Platz, Schule und
+  Parkplatz.
+- Stufe C: eine Stadt mit Strassenraster, Wohnblöcken (Flachdächer mit
+  Lüftungen und Dachgärten), Bahnhof und Park.
+- Stufe D: eine grosse Stadt mit dichter Innenstadt, ein paar höheren
+  Bürohäusern, Hauptstrasse mit Kreuzungen und Industrie am Rand.
+- Stufe E: eine Grossstadt mit Hochhäusern in der Mitte, Wohnvierteln
+  rundherum, Sportplatz oder Stadion, breiten Strassen und Brücken über
+  Flüsse.
+- Hochhäuser sind erlaubt, aber im Pixel-Stil und aus der Palette:
+  Beton, Stein und gedämpftes Glas (grau-blau, nicht knallblau), mit
+  Fensterreihen, Dachaufbauten und Schatten. Sie sehen aus wie ein Teil
+  der Stadt und nicht wie aufgeklebt.
+- Spielerfarbe nur als Akzent (Flaggen, ein paar Dächer, Markierung).
+- Die Stadt bildet von oben eine klare Form: Blöcke, Strassen und
+  Plätze, nicht ein Haufen einzelner Häuser.
+- Asphaltstrassen (dunkelgrau mit heller Mittellinie, nur nah) statt
+  Erdwege zwischen Städten ab Stufe C; zwischen kleinen Orten
+  Landstrassen.
+
+## 3. Umland modern und ruhiger
+Heute stehen zu viele grosse Häuschen verstreut.
+- Weniger und kleinere Häuser: Einfamilienhäuser mit Garten in Gruppen
+  an den Strassen am Stadtrand (Vorort), nach aussen schnell dünner.
+- Höchstens wenige Bauernhöfe (Haus mit Scheune und Silo) zwischen
+  den Feldern.
+- Kein Haus auf Schienen, Strassen, Wasser oder einem anderen Gebäude.
+  Die Plätze der Häuser vorher gegen Schienen (railGeo), Wege, Wasser
+  und Gebäudeboden prüfen.
+- Feldränder und Hecken feiner (1 Kunstpixel, nicht dunkler als nötig).
+
+## 4. Andere Gebäude passend zur modernen Stadt
+Alle im gleichen modernen Stil prüfen und angleichen:
+- Fabrik: Hallen mit Sheddach, Kamin, Lagerplatz, Lastwagen, Gleis.
+- Hafen: Kaimauer, Kräne, Container, Lagerhallen.
+- Flugabwehr, Raketenabwehr, Radar, Silo, Flugplatz, Tarnturm:
+  militärisch, Beton, Zaun, Tarnfarben aus der Palette.
+- Jedes Gebäude steht auf eigenem Boden (wie in Runde 1 und 2) und
+  hat gleiche Schatten.
+
+## 5. Massstab
+- Zug, Lastwagen, Schiffe und Flugzeuge im gleichen Massstab wie die
+  Häuser. Heute ist der Zug viel zu gross neben den Häusern. Ein
+  Eisenbahnwagen ist etwa so lang wie zwei bis drei Einfamilienhäuser.
+- Kriegsschiffe deutlich grösser als ein Haus, ein Flugzeugträger
+  etwa so lang wie ein Stadtviertel.
+
+## 6. Mittlerer Zoom und Grenzen
+- Das eigene gesehene Gebiet ist heute ein helles Rechteck. Es darf
+  nicht rechteckig sein: Der Nebel ausserhalb liegt als ruhiger,
+  dunklerer Schleier, mit runder, ausgefranster Kante, die dem Gebiet
+  folgt. Kein heller Kasten.
+- Grenzen fremder Länder nicht gestrichelt: durchgehend, leiser als
+  die eigenen, glatt.
+- Ländernamen gut lesbar, nicht zu viele auf einmal.
+
+## 7. Offen aus Runde 2
+- Unter 1 s bis scharf beim Start (heute 2.3 s): die Farbstufe von
+  render verbilligen oder die ersten Kacheln in Vierteln rechnen,
+  vorwärmen um Startpunkt und Städte.
+- test/ui.js auf der Pixel-Seite: eigene Schritte für das Lange Spiel
+  (Atombombe erst nach Forschung), damit der Test durchläuft.
+- Leistung neu messen (test/handy.js, test/pixleistung.js) und in
+  doku/leistung.md eintragen.
+
+## 8. Kriterien (dagegen prüfst du dich)
+Bei der Spiel-Zoomstufe, mit era = 'modern':
+- [ ] Die Städte sehen aus wie heutige Städte (Strassen, Blöcke,
+      Wohnhäuser, ab D/E Hochhäuser) und passen zu Raketen und
+      Flugzeugen.
+- [ ] Nichts Mittelalterliches mehr zu sehen (keine Mauern, Burgtürme,
+      Fachwerk) — die mittelalterliche Variante ist ausgeschaltet,
+      aber im Code noch da.
+- [ ] Stufe A bis E klar unterscheidbar.
+- [ ] Hochhäuser passen in den Stil (Palette, Licht, Pixelgrösse),
+      kein knallblaues Glas.
+- [ ] Umland ruhig: wenige kleine Häuser in Gruppen, keines auf
+      Schienen, Strassen oder Wasser.
+- [ ] Fabrik, Hafen und Militär im gleichen modernen Stil.
+- [ ] Zug, Schiffe und Flugzeuge im richtigen Massstab zu den Häusern.
+- [ ] Kein helles Rechteck im mittleren Zoom; Grenzen durchgehend.
+- [ ] Unter 1 s bis scharf beim Start; flüssig auf dem 4-mal
+      langsameren Prozessor.
+- [ ] Die Bilder modern/mittelalterlich nebeneinander liegen in
+      docs/assets/runde3/.
+
+## 9. Schluss
+- Tests: node test/pixel.js, node test/pixmap.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main> (andere Versionen
+  gleich), node test/det.js, node test/det.js lang,
+  node test/posture.js, SUM=1 node test/stress.js (gleich wie main),
+  node test/ui.js auf der Pixel-Seite.
+- Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version):
+  eine moderne Stadt wächst von A bis E, mit Fabrik, Hafen, Zug und
+  Flugabwehr.
+- Doku: doku/stil.md (moderne Stadt, Schalter era), doku/aenderungen.md,
+  doku/neuheiten.md, doku/leistung.md, doku/pixel-auftrag.md (Stand),
+  CLAUDE.md (neue Namen in der Tabelle).
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz: Bilder Runde 2 und Runde 3 (weit, mittel, nah), das
+  Vergleichsbild modern/mittelalterlich, Kriterien mit Haken, was
+  offen ist.
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln.
+- Die mittelalterliche Variante nicht löschen, nur ausschalten.
+- Keine Emojis, keine weichen Verläufe, keine Zwischentöne an Kanten,
+  kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 3
+- [ ] 0 Offenes aus Runde 2 · [ ] 1 era-Schalter · [ ] 2 moderne Stadt · [ ] 3 Umland · [ ] 4 andere Gebäude · [ ] 5 Massstab · [ ] 6 Nebel/Grenzen/Namen · [ ] 7 Start < 1 s, ui.js · [ ] 9 Schluss
