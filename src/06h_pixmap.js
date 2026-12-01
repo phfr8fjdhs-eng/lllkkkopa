@@ -125,7 +125,7 @@
   function townHouses(src, tx, ty, stg, fdx, fdy, R, K) {
     const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = 10 + stg * 7;
     const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
-    const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W]; };
+    const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x, f = map.feat; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W] && !(f && (f[t] & 3)); };   // not on a river
     for (let dir = 0; dir < 4; dir++) {
       const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0;
       for (let t = R + 6; t < R + reach; t += 9) for (const side of [-1, 1]) {
@@ -879,7 +879,7 @@
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
-      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = GR[i] ? 0 : 1; continue; }   // no tint on a building's ground
+      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = GR[i] ? 2 : 1; continue; }   // 1 land, 2 a building's ground (no tint there, only fog)
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;
     }

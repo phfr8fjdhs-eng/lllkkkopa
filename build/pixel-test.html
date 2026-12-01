@@ -880,7 +880,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // the same house as in the towns, small; v 0..3 picks roof and turn
   function cottage(v) {
     const iso = canvas(3, 20), g = new Set([plate(iso, 3, 'grass')]);
-    th(iso, 0.3, 0.5, 2, v & 1 ? 1.8 : 2.4, v & 1 ? 2.4 : 1.8, 4, { roof: ['red', 'dark', 'red', 'slate'][v & 3], along: v & 1 ? 'y' : 'x', rh: 1.1, chimney: v === 2, wall: v === 1 ? 'light' : 'plaster', door: true });
+    th(iso, 0.3, 0.5, 2, v & 1 ? 1.8 : 2.4, v & 1 ? 2.4 : 1.8, 4, { roof: ['red', 'dark', 'red', 'red'][v & 3], along: v & 1 ? 'y' : 'x', rh: 1.7, chimney: v === 2, wall: v === 1 ? 'light' : 'plaster', door: true });
     iso.p.finish({ ground: g });
     return iso.p.trim();
   }
@@ -3273,13 +3273,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   function townHouses(src, tx, ty, stg, fdx, fdy, R, K) {
     const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = 10 + stg * 7;
     const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
-    const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W]; };
+    const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x, f = map.feat; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W] && !(f && (f[t] & 3)); };   // not on a river
     for (let dir = 0; dir < 4; dir++) {
       const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0;
       for (let t = R + 6; t < R + reach; t += 9) for (const side of [-1, 1]) {
         const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + side * 13;
         if (hash(h0, h1, 96) > 0.95 - (t - R) / (reach + 6)) continue;
-        const off = 7 + Math.floor(hash(h0, h1, 97) * 3), ax = Math.round(cx + ux * t - uy * side * off), ay = Math.round(cy + uy * t + ux * side * off);
+        const off = 12 + Math.floor(hash(h0, h1, 97) * 3), ax = Math.round(cx + ux * t - uy * side * off), ay = Math.round(cy + uy * t + ux * side * off);
         if (!landAt(ax, ay)) continue;
         out.push(ax, ay, hash(h0, h1, 100), side);
       }
@@ -4027,7 +4027,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
-      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = GR[i] ? 0 : 1; continue; }   // no tint on a building's ground
+      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = GR[i] ? 2 : 1; continue; }   // 1 land, 2 a building's ground (no tint there, only fog)
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;
     }

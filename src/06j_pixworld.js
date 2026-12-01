@@ -68,7 +68,7 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); DIRTY = null; DW = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -218,103 +218,110 @@
     return t.cv ? t : null;   // an older picture of this tile (a building changed) stays until the new one is there
   }
 
-  // ---------------------------------------------------------------- the realms over the land
-  // Per tile of the game's 64 × 64 tiles: the owner's colour per tile (fallout greenish) and the
-  // borders as rectangles per owner (G.PIX_STYLE.border art pixels, and a lighter band inside).
-  // A tile is worked out anew when the game marks one of its tiles (PW.mark, from View.flush),
-  // at most budgetMs / 3 per frame, the visible ones first. Over the landscape the colour lies as
-  // an overlay per landscape tile, only on its land (the coast is round, the game's tiles square).
-  const TINT = new Map();
-  let DIRTY = null, DW = 0;    // per tint tile: 1 when one of its tiles changed
+  // ---------------------------------------------------------------- the realms and the fog over the land
+  // Round 2: one overlay per landscape tile at its art pixels, worked out anew when the game marks
+  // one of its tiles (PW.mark, from View.flush) or the fog changes, at most budgetMs / 3 per frame,
+  // the visible ones first (until then the last one stays):
+  //  - the realm of each art pixel from the four tiles around it, weighted by distance (so a border
+  //    runs straight or round across the tiles, not in their stairs), only on the land;
+  //  - its colour light (G.PIX_STYLE.tint), a band inside the border, the border strong where the
+  //    player's own realm meets another (S.border art pixels), quieter between two others (1, 55 %);
+  //  - the fog («Langes Spiel», View.fogScan): a dark veil over land and water, its edge round and
+  //    frayed by a fixed noise, a row of mixed pixels at the rim; never the cells' squares.
+  let TVER = null, TW = 0, TH2 = 0;
   PW.mark = function (g, dirty, n) {
-    if (!TINT.size) return;
     const W = g.W, F = S.tile;
-    if (!DIRTY || DW !== Math.ceil(W / F)) { DW = Math.ceil(W / F); DIRTY = new Uint8Array(DW * Math.ceil(g.H / F) + DW); }
-    const D = DIRTY;
-    for (let i = 0; i < n; i++) {
-      const t = dirty[i], x = t % W, y = (t - x) / W, tx = (x / F) | 0, ty = (y / F) | 0, j = ty * DW + tx;
-      D[j] = 1;
-      // a border tile at the edge of a tile changes the neighbour's border too
-      const lx = x - tx * F, ly = y - ty * F;
-      if (lx === 0 && tx > 0) D[j - 1] = 1; else if (lx === F - 1 && tx < DW - 1) D[j + 1] = 1;
-      if (ly === 0 && ty > 0) D[j - DW] = 1; else if (ly === F - 1) D[j + DW] = 1;
-    }
+    if (!TVER || TW !== Math.ceil(W / F)) { TW = Math.ceil(W / F); TH2 = Math.ceil(g.H / F); TVER = new Uint32Array(TW * TH2); }
+    for (let i = 0; i < n; i++) { const t = dirty[i], x = t % W, y = (t - x) / W; TVER[((y / F) | 0) * TW + ((x / F) | 0)]++; }
   };
   let TBUDGET = 0;
-  function tintOf(g, tx, ty) {
-    const key = ty * 4096 + tx;
-    let a = TINT.get(key);
-    const di = DIRTY && DW ? ty * DW + tx : -1;
-    if (a && (di < 0 || !DIRTY[di] || perf.now() > TBUDGET)) return a;   // over this frame's time: the last state stays a frame longer
-    if (!a && perf.now() > TBUDGET + S.budgetMs / 3) return null;   // a new one waits for the next frame
-    const F = S.tile, W = g.W, H = g.H, x0 = tx * F, y0 = ty * F, w = Math.min(F, W - x0), h = Math.min(F, H - y0);
-    if (!a) { a = { px: new Uint32Array(F * F), paths: new Map(), bands: new Map(), ver: 0 }; TINT.set(key, a); }
-    if (di >= 0) DIRTY[di] = 0;
-    a.ver++;
-    const d = a.px;
-    d.fill(0);
-    const own = g.owner, fall = g.fallout, land = g.map.land, al = Math.round(S.tint * 255) << 24, K = PW.K(g), bw = S.border / K, bb = S.band / K;
-    a.paths.clear(); a.bands.clear();
-    const path = function (o, m) {
-      let p = m.get(o);
-      if (!p) { p = new Path2D(); m.set(o, p); }
-      return p;
-    };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const gx = x0 + x, gy = y0 + y, t = gy * W + gx, o = own[t];
-      if (!o) { if (fall[t]) d[y * F + x] = (0x60 << 24) | (78 << 16) | (214 << 8) | 104; continue; }
-      const p = g.players[o];
-      d[y * F + x] = (al | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
-      // a border toward other land (the coast is the landscape's own edge)
-      const L = gx > 0 && land[t - 1] && own[t - 1] !== o, R = gx < W - 1 && land[t + 1] && own[t + 1] !== o;
-      const U = gy > 0 && land[t - W] && own[t - W] !== o, D = gy < H - 1 && land[t + W] && own[t + W] !== o;
-      if (!(L || R || U || D)) continue;
-      const pa = path(o, a.paths), pb = path(o, a.bands);
-      if (L) { pa.rect(gx, gy, bw, 1); pb.rect(gx + bw, gy, bb, 1); }
-      if (R) { pa.rect(gx + 1 - bw, gy, bw, 1); pb.rect(gx + 1 - bw - bb, gy, bb, 1); }
-      if (U) { pa.rect(gx, gy, 1, bw); pb.rect(gx, gy + bw, 1, bb); }
-      if (D) { pa.rect(gx, gy + 1 - bw, 1, bw); pb.rect(gx, gy + 1 - bw - bb, 1, bb); }
-    }
-    return a;
+  const TINT = new Map();   // kept for PW.clear
+  function verOf(g, t, viewObj) {
+    const F = fieldsOf(t.lv), F0 = S.tile, x0 = Math.floor(t.tx * F / F0) - 1, y0 = Math.floor(t.ty * F / F0) - 1, x1 = Math.floor(((t.tx + 1) * F - 1) / F0) + 1, y1 = Math.floor(((t.ty + 1) * F - 1) / F0) + 1;
+    let v = 0;
+    if (TVER) for (let y = Math.max(0, y0); y <= Math.min(TH2 - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(TW - 1, x1); x++) v = (v * 31 + TVER[y * TW + x]) | 0;
+    return v + ':' + (viewObj.fogGrid ? viewObj.fogScanN : 0);
   }
-  // the colour of a tint tile as a canvas of one pixel per tile (for landscape tiles without coast)
-  function tintCanvas(a) {
-    if (a.cvVer === a.ver) return a.cv;
-    const F = S.tile;
-    if (!a.cv) { a.cv = document.createElement('canvas'); a.cv.width = F; a.cv.height = F; a.im = a.cv.getContext('2d').createImageData(F, F); }
-    new Uint32Array(a.im.data.buffer).set(a.px);
-    a.cv.getContext('2d').putImageData(a.im, 0, 0);
-    a.cvVer = a.ver;
-    return a.cv;
-  }
-  // the overlay of a landscape tile: the owners' colour on its land, at its art pixels. Inland
-  // (all land) it is the tint tile itself, enlarged; only at a coast is it worked out per art pixel.
-  function overlay(g, t, K) {
-    if (t.land === undefined) { let n = 0; const m = t.maskA; for (let i = 0; i < m.length; i++) n += m[i]; t.land = n === m.length ? 2 : n ? 1 : 0; }
-    if (!t.land) return null;
-    if (t.land === 2 && fieldsOf(t.lv) === S.tile && t.cv.width === Math.round(S.tile * kOf(K, t.lv)) && t.cv.height === t.cv.width) { const a = tintOf(g, t.tx, t.ty); return a ? tintCanvas(a) : null; }
-    const F = fieldsOf(t.lv), F0 = S.tile, k = kOf(K, t.lv), x0 = t.tx * F, y0 = t.ty * F;
-    // the tint tiles under it and their versions
-    let ver = '';
-    const n0 = F / F0;
-    for (let j = 0; j < n0; j++) for (let i = 0; i < n0; i++) {
-      const a = (x0 / F0 + i) * F0 < g.W && (y0 / F0 + j) * F0 < g.H ? tintOf(g, x0 / F0 + i, y0 / F0 + j) : null;
-      ver += (a ? a.ver : 0) + ',';
-    }
+  const OWN = { buf: null };
+  function overlay(g, t, K, viewObj, force) {
+    const ver = verOf(g, t, viewObj);
     if (t.ovVer === ver) return t.ov;
-    if (perf.now() > TBUDGET) return t.ov;   // the last one (or none yet) until a frame has time
+    if (!force && perf.now() > TBUDGET) return t.ov;   // the last one (or none yet) until a frame has time
     t.ovVer = ver;
-    const aw = t.cv.width, ah = t.cv.height;
+    const aw = t.cv.width, ah = t.cv.height, k = kOf(K, t.lv), m = t.maskA, ax0 = t.ax0, ay0 = t.ay0;
     if (!t.ov) { t.ov = document.createElement('canvas'); t.ov.width = aw; t.ov.height = ah; t.ovIm = t.ov.getContext('2d').createImageData(aw, ah); }
-    const out = new Uint32Array(t.ovIm.data.buffer), m = t.maskA, ax0 = t.ax0, ay0 = t.ay0;
-    const one = F === F0 ? TINT.get(t.ty * 4096 + t.tx) : null;
-    for (let y = 0; y < ah; y++) {
-      const fy = Math.floor((ay0 + y + 0.5) / k), ty = Math.floor(fy / F0), ly = fy - ty * F0;
-      for (let x = 0; x < aw; x++) {
-        const i = y * aw + x;
-        if (!m[i]) { out[i] = 0; continue; }
-        const fx = Math.floor((ax0 + x + 0.5) / k), tx = Math.floor(fx / F0), a = one || TINT.get(ty * 4096 + tx);
-        out[i] = a ? a.px[ly * F0 + fx - tx * F0] : 0;
+    const out = new Uint32Array(t.ovIm.data.buffer), own = g.owner, W = g.W, H = g.H, h = g.human ? g.human.id : -1;
+    // 1. the realm of every art pixel, with a rim of B pixels for the borders
+    const B = 2, bw2 = aw + 2 * B, bh2 = ah + 2 * B, n2 = bw2 * bh2;
+    if (!OWN.buf || OWN.buf.length < n2) OWN.buf = new Int32Array(n2);
+    const O = OWN.buf;
+    const at = function (x, y) { x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y; return own[y * W + x]; };
+    for (let y = 0; y < bh2; y++) {
+      const fy = (ay0 + y - B + 0.5) / k - 0.5, iy = Math.floor(fy), wy = fy - iy;
+      for (let x = 0; x < bw2; x++) {
+        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix;
+        const a = at(ix, iy), b = at(ix + 1, iy), c = at(ix, iy + 1), d = at(ix + 1, iy + 1);
+        let o = a;
+        if (!(a === b && a === c && a === d)) {
+          // the owner with the most weight of the four (a smooth line between the tile centres)
+          const wa = (1 - wx) * (1 - wy), wb = wx * (1 - wy), wc = (1 - wx) * wy, wd = wx * wy;
+          let best = -1, bwt = -1;
+          for (const cand of [a, b, c, d]) {
+            const s2 = (cand === a ? wa : 0) + (cand === b ? wb : 0) + (cand === c ? wc : 0) + (cand === d ? wd : 0);
+            if (s2 > bwt + 1e-9 || (Math.abs(s2 - bwt) <= 1e-9 && cand > best)) { bwt = s2; best = cand; }
+          }
+          o = best;
+        }
+        O[y * bw2 + x] = o;
+      }
+    }
+    // 2. colour: tint, band, border (only on the land)
+    const al = Math.round(S.tint * 255), sc = t.lv ? 1 : 1, bwA = Math.max(1, Math.round(S.border / (1 << t.lv))), bandA = Math.max(1, Math.round(S.band / (1 << t.lv)));
+    void sc;
+    const P = g.players;
+    for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
+      const i = y * aw + x;
+      let col = 0;
+      if (m[i] === 1) {
+        const j = (y + B) * bw2 + x + B, o = O[j];
+        if (o) {
+          // the nearest other realm within the border's width (4 directions), and whether it is the player's
+          let dist = 99, other = 0;
+          for (let r = 1; r <= Math.max(bwA, bandA + bwA) && r <= B + 1 && dist === 99; r++) {
+            if (r > B) break;
+            const q1 = O[j - r], q2 = O[j + r], q3 = O[j - r * bw2], q4 = O[j + r * bw2];
+            if (q1 !== o) { dist = r; other = q1; } else if (q2 !== o) { dist = r; other = q2; } else if (q3 !== o) { dist = r; other = q3; } else if (q4 !== o) { dist = r; other = q4; }
+          }
+          const p = P[o];
+          const mine = o === h || other === h;
+          if (dist <= (mine ? bwA : 1)) col = ((mine ? 255 : 140) << 24 | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
+          else if (dist <= bwA + bandA && mine) col = (Math.round(S.bandA * 255) << 24 | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
+          else col = (al << 24 | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
+        }
+      }
+      out[i] = col;
+    }
+    // 3. the fog over all of it
+    const FG = viewObj.fogGrid;
+    if (FG) {
+      const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(H / CS), fa = 120, fr = 22, fgc = 40, fb = 58;
+      for (let y = 0; y < ah; y++) {
+        const fy = (ay0 + y + 0.5) / k / CS - 0.5, iy = Math.floor(fy), wy = fy - iy;
+        const y0 = iy < 0 ? 0 : iy >= CH ? CH - 1 : iy, y1 = iy + 1 >= CH ? CH - 1 : iy + 1 < 0 ? 0 : iy + 1;
+        for (let x = 0; x < aw; x++) {
+          const fx = (ax0 + x + 0.5) / k / CS - 0.5, ix = Math.floor(fx), wx = fx - ix;
+          const x0 = ix < 0 ? 0 : ix >= CW ? CW - 1 : ix, x1 = ix + 1 >= CW ? CW - 1 : ix + 1 < 0 ? 0 : ix + 1;
+          // seen (1) or not (0), smooth between the cells, frayed by a fixed noise
+          let v = (FG[y0 * CW + x0] * (1 - wx) + FG[y0 * CW + x1] * wx) * (1 - wy) + (FG[y1 * CW + x0] * (1 - wx) + FG[y1 * CW + x1] * wx) * wy;
+          const hx = ax0 + x, hy = ay0 + y;
+          v += PM.noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + PM.noise(hx / 3, hy / 3, 202) * 0.06;
+          if (v > 0.56 || (v > 0.48 && ((hx + hy) & 1))) continue;   // seen; a row of mixed pixels at the rim
+          const i = y * aw + x, c = out[i], ca = c >>> 24;
+          // the veil over the colour that is there: alpha fa over ca
+          const A = fa + ca * (255 - fa) / 255, f = fa / A;
+          const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
+          out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
+        }
       }
     }
     t.ov.getContext('2d').putImageData(t.ovIm, 0, 0);
@@ -426,18 +433,9 @@
     QUEUE.length = n;
     QUEUE.sort(function (a, b) { return a.prio - b.prio; });
     pump();
-    // the realms: the overlay per drawn tile (on its land only), then the borders
+    // the realms and the fog: the overlay per drawn tile (borders and fog are in it, round 2)
     ctx.imageSmoothingEnabled = lv > 2;
-    for (const t of drawn) { const ov = overlay(g, t, K); if (ov) blitTile(ctx, t, ov, s, OX, OY, zd); }
-    if (lv <= 2) {
-      ctx.setTransform(zd, 0, 0, zd, OX, OY);
-      const F0 = S.tile, A = [];
-      for (let ty = Math.floor(v.vy0 / F0); ty * F0 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F0); tx * F0 < v.vx1; tx++) { const a = TINT.get(ty * 4096 + tx); if (a) A.push(a); }
-      ctx.globalAlpha = S.bandA;
-      for (const a of A) for (const [o, p] of a.bands) { const pl = g.players[o]; ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')'; ctx.fill(p); }
-      ctx.globalAlpha = 1;
-      for (const a of A) for (const [o, p] of a.paths) { const pl = g.players[o]; ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')'; ctx.fill(p); }
-    }
+    for (const t of drawn) { const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs); if (ov) blitTile(ctx, t, ov, s, OX, OY, zd); }
     ctx.restore();
     PW.stats.drawMs = perf.now() - t0;
     return true;

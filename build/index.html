@@ -10493,6 +10493,7 @@ void main() {
     // realms under a spy's eye: all their land
     if (h.spy) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
     FOG = grid; FOG_CW = CW;
+    this.fogGrid = grid; this.fogCW = CW; this.fogScanN = (this.fogScanN || 0) + 1;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
     // the veil: one pixel per cell, drawn stretched over the map
     const c = this.fogCv || (this.fogCv = document.createElement('canvas'));
     if (c.width !== CW || c.height !== CH) { c.width = CW; c.height = CH; }
@@ -11145,7 +11146,7 @@ void main() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
-    if (g.lang) { this.fogScan(now); this.drawFog(ctx, g, z, ox, oy); } else FOG = null;
+    if (g.lang) { this.fogScan(now); if (!G.PixWorld) this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
     NOW = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
@@ -11965,7 +11966,7 @@ void main() {
     L.sort(byY);
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    if (PW_U && PD.fixed && PD.fixed.lv <= 1) this.drawCottages(ctx, g, L, z, ox, oy);
+    if (PW_U && PD.fixed && PD.fixed.lv === 0) this.drawCottages(ctx, g, L, z, ox, oy);
     for (let i = 0; i < L.length; i++) {
       const u = L[i], x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, kind = PD.kindOf(u);
       const veil = !far && u.cloak && u.owner === h;
