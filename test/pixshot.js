@@ -9,7 +9,7 @@ const path = require('path'), fs = require('fs');
 const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
 const [what, a1, a2, a3, a4] = process.argv.slice(2);
 const W = +(process.env.W || 1280), H = +(process.env.H || 760), DPR = +(process.env.DPR || 1);
-const NAMES = ['weit', 'mittel', 'nah'];
+const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
@@ -26,7 +26,11 @@ const NAMES = ['weit', 'mittel', 'nah'];
     await page.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
     await page.waitForTimeout(1500);
     // the scene's own camera tour stops when the camera is moved by hand
-    await page.evaluate(() => { const v = G.debug.view; if (v.nwTour) v.nwTour.off = true; });
+    await page.evaluate((hide) => {
+      const v = G.debug.view, b = document.getElementById('nwBar');
+      if (v.nwTour) { v.nwTour.off = true; v.nwTour.done = true; }
+      if (b && hide) b.style.display = 'none';   // HIDE=1: without the bar of the scene
+    }, !!process.env.HIDE);
   } else {
     dir = a1; tag = 'erde'; zooms = a2 ? a2.split(',').map(Number) : null;
     await page.goto('file://' + HTML + '?worker=0&karte=erde' + (process.env.Q || ''));

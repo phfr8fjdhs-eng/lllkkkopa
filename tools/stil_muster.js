@@ -11,7 +11,7 @@ const K = G.pixK(Math.max(5, Math.round(15 * map.S)));
 // the cut: forest at the left, two towns (pictures B and C), fields, the coast below
 const X0 = 0, Y0 = 11, TW = 24, TH = 18, towns = [[9, 18, 1], [17, 19, 2]];
 const structs = [];
-for (const [x, y, st] of towns) structs.push(x, y, 1, st);
+for (const [x, y, st] of towns) structs.push(x, y, 1, st, 0, 0, 0);
 const w = TW * K, h = TH * K;
 const px = G.PixMap.render(src, X0 * K, Y0 * K, w, h, K, 2, null, { structs: structs, scale: 1, K: K });
 // the buildings on it, their anchor (the middle of the plate) on their tile; see-through pixels blend

@@ -66,7 +66,7 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); DIRTY = null; DW = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -74,6 +74,7 @@
     for (const t of all) {
       if (BYTES <= max * 0.9) break;
       CACHE.delete(keyOf(t.lv, t.tx, t.ty)); BYTES -= t.bytes;
+      if (t.cv && t.cv.close) t.cv.close();   // an ImageBitmap gives its memory back at once
     }
   }
 
@@ -94,10 +95,13 @@
   }
   function store(job, r) {
     if (typeof document === 'undefined') return;
-    const cv = document.createElement('canvas'); cv.width = r.aw; cv.height = r.ah;
-    const cx = cv.getContext('2d'), im = cx.createImageData(r.aw, r.ah);
-    new Uint32Array(im.data.buffer).set(r.px);
-    cx.putImageData(im, 0, 0);
+    let cv = r.bm;
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.width = r.aw; cv.height = r.ah;
+      const cx = cv.getContext('2d'), im = cx.createImageData(r.aw, r.ah);
+      new Uint32Array(im.data.buffer).set(r.px);
+      cx.putImageData(im, 0, 0);
+    }
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
     const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
@@ -119,6 +123,13 @@
       if (m.map) { src = new G.PixMap.Source(m.map); return; }
       const mask = new Uint8Array(m.aw * m.ah);
       const px = G.PixMap.render(src, m.ax0, m.ay0, m.aw, m.ah, m.k, m.detail, null, { structs: m.structs, mask: mask, scale: m.scale, K: m.K });
+      // the picture ready to draw (no work for the page), where the browser can
+      if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined' && m.aw && m.ah) {
+        createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) {
+          postMessage({ id: m.id, gen: m.gen, bm: bm, mask: mask }, [bm, mask.buffer]);
+        }, function () { postMessage({ id: m.id, gen: m.gen, px: px, mask: mask }, [px.buffer, mask.buffer]); });
+        return;
+      }
       postMessage({ id: m.id, gen: m.gen, px: px, mask: mask }, [px.buffer, mask.buffer]);
     };
   }
@@ -153,7 +164,7 @@
     slot.job = null;
     if (!job || m.gen !== GEN) return;
     BUSY.delete(job.key);
-    store(job, { px: m.px, mask: m.mask, aw: job.aw, ah: job.ah });
+    store(job, { px: m.px, bm: m.bm, mask: m.mask, aw: job.aw, ah: job.ah });
     PW.stats.jobs++; PW.stats.ms = perf.now() - job.t0;
   }
   function geom(job) {
@@ -212,26 +223,32 @@
   // at most budgetMs / 3 per frame, the visible ones first. Over the landscape the colour lies as
   // an overlay per landscape tile, only on its land (the coast is round, the game's tiles square).
   const TINT = new Map();
+  let DIRTY = null, DW = 0;    // per tint tile: 1 when one of its tiles changed
   PW.mark = function (g, dirty, n) {
     if (!TINT.size) return;
     const W = g.W, F = S.tile;
+    if (!DIRTY || DW !== Math.ceil(W / F)) { DW = Math.ceil(W / F); DIRTY = new Uint8Array(DW * Math.ceil(g.H / F) + DW); }
+    const D = DIRTY;
     for (let i = 0; i < n; i++) {
-      const t = dirty[i], x = t % W, y = (t - x) / W, tx = (x / F) | 0, ty = (y / F) | 0;
-      const a = TINT.get(ty * 4096 + tx);
-      if (a) a.dirty = true;
+      const t = dirty[i], x = t % W, y = (t - x) / W, tx = (x / F) | 0, ty = (y / F) | 0, j = ty * DW + tx;
+      D[j] = 1;
       // a border tile at the edge of a tile changes the neighbour's border too
       const lx = x - tx * F, ly = y - ty * F;
-      if (lx === 0 || ly === 0 || lx === F - 1 || ly === F - 1) for (const k of [ty * 4096 + tx - 1, ty * 4096 + tx + 1, (ty - 1) * 4096 + tx, (ty + 1) * 4096 + tx]) { const b = TINT.get(k); if (b) b.dirty = true; }
+      if (lx === 0 && tx > 0) D[j - 1] = 1; else if (lx === F - 1 && tx < DW - 1) D[j + 1] = 1;
+      if (ly === 0 && ty > 0) D[j - DW] = 1; else if (ly === F - 1) D[j + DW] = 1;
     }
   };
   let TBUDGET = 0;
   function tintOf(g, tx, ty) {
     const key = ty * 4096 + tx;
     let a = TINT.get(key);
-    if (a && (!a.dirty || perf.now() > TBUDGET)) return a;   // over this frame's time: the last state stays a frame longer
+    const di = DIRTY && DW ? ty * DW + tx : -1;
+    if (a && (di < 0 || !DIRTY[di] || perf.now() > TBUDGET)) return a;   // over this frame's time: the last state stays a frame longer
+    if (!a && perf.now() > TBUDGET + S.budgetMs / 3) return null;   // a new one waits for the next frame
     const F = S.tile, W = g.W, H = g.H, x0 = tx * F, y0 = ty * F, w = Math.min(F, W - x0), h = Math.min(F, H - y0);
-    if (!a) { a = { px: new Uint32Array(F * F), paths: new Map(), bands: new Map(), dirty: true, ver: 0 }; TINT.set(key, a); }
-    a.dirty = false; a.ver++;
+    if (!a) { a = { px: new Uint32Array(F * F), paths: new Map(), bands: new Map(), ver: 0 }; TINT.set(key, a); }
+    if (di >= 0) DIRTY[di] = 0;
+    a.ver++;
     const d = a.px;
     d.fill(0);
     const own = g.owner, fall = g.fallout, land = g.map.land, al = Math.round(S.tint * 255) << 24, K = PW.K(g), bw = S.border / K, bb = S.band / K;
@@ -258,8 +275,22 @@
     }
     return a;
   }
-  // the overlay of a landscape tile: the owners' colour on its land, at its art pixels
+  // the colour of a tint tile as a canvas of one pixel per tile (for landscape tiles without coast)
+  function tintCanvas(a) {
+    if (a.cvVer === a.ver) return a.cv;
+    const F = S.tile;
+    if (!a.cv) { a.cv = document.createElement('canvas'); a.cv.width = F; a.cv.height = F; a.im = a.cv.getContext('2d').createImageData(F, F); }
+    new Uint32Array(a.im.data.buffer).set(a.px);
+    a.cv.getContext('2d').putImageData(a.im, 0, 0);
+    a.cvVer = a.ver;
+    return a.cv;
+  }
+  // the overlay of a landscape tile: the owners' colour on its land, at its art pixels. Inland
+  // (all land) it is the tint tile itself, enlarged; only at a coast is it worked out per art pixel.
   function overlay(g, t, K) {
+    if (t.land === undefined) { let n = 0; const m = t.maskA; for (let i = 0; i < m.length; i++) n += m[i]; t.land = n === m.length ? 2 : n ? 1 : 0; }
+    if (!t.land) return null;
+    if (t.land === 2 && fieldsOf(t.lv) === S.tile && t.cv.width === Math.round(S.tile * kOf(K, t.lv)) && t.cv.height === t.cv.width) { const a = tintOf(g, t.tx, t.ty); return a ? tintCanvas(a) : null; }
     const F = fieldsOf(t.lv), F0 = S.tile, k = kOf(K, t.lv), x0 = t.tx * F, y0 = t.ty * F;
     // the tint tiles under it and their versions
     let ver = '';
@@ -269,7 +300,7 @@
       ver += (a ? a.ver : 0) + ',';
     }
     if (t.ovVer === ver) return t.ov;
-    if (t.ov && perf.now() > TBUDGET) return t.ov;
+    if (perf.now() > TBUDGET) return t.ov;   // the last one (or none yet) until a frame has time
     t.ovVer = ver;
     const aw = t.cv.width, ah = t.cv.height;
     if (!t.ov) { t.ov = document.createElement('canvas'); t.ov.width = aw; t.ov.height = ah; t.ovIm = t.ov.getContext('2d').createImageData(aw, ah); }
@@ -297,16 +328,32 @@
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
       if (!kind) continue;
-      const st = u.built ? G.PixArt.stage(u.level) : 0;
+      const st = u.built ? G.PixArt.stage(u.level) : 0, f = foot(kind, u.built ? u.level : 1);
       for (let ty = Math.floor((u.y - r) / F); ty <= Math.floor((u.y + r) / F); ty++) for (let tx = Math.floor((u.x - r) / F); tx <= Math.floor((u.x + r) / F); tx++) {
         const key = ty * 4096 + tx;
         let b = BUCKET.get(key);
         if (!b) { b = []; BUCKET.set(key, b); }
-        b.push(u.x, u.y, KIND[kind] || 1, st);
+        b.push(u.x, u.y, KIND[kind] || 1, st, f[0], f[1], f[2]);
       }
     }
   }
   const NONE = [];
+  // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
+  // part of what is drawn, a diamond as high as wide) from the middle of its tile, and its radius,
+  // in art pixels of the full size; once per picture. The ground and the clearing follow it.
+  const FOOT = new Map();
+  function foot(kind, level) {
+    const key = kind + G.PixArt.stage(level);
+    let f = FOOT.get(key);
+    if (f) return f;
+    const p = G.PixDraw.pix('foot/' + key, function () { return G.PixDraw.building(kind, level, true, 0, false); }), w = p.w;
+    let x0 = w, x1 = -1, y1 = -1;
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < w; x++) { const v = p.d[y * w + x]; if (v && (v >>> 24) >= 254) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; } }
+    const bw = x1 - x0 + 1, cx = (x0 + x1 + 1) / 2, cy = y1 + 1 - bw / 2;
+    f = [Math.round(cx - p.cx), Math.round(cy - p.cy), Math.min(Math.round(S.gap / 2 - 2), Math.round(bw / 2 + 8))];   // a rim of ground shows around it, never into the next building's
+    FOOT.set(key, f);
+    return f;
+  }
   // the visible tiles of the stage for the camera
   function view(viewObj, g, z, ox, oy) {
     const dpr = viewObj.dpr, K = PW.K(g), lv = PW.stage(K, z, dpr), F = fieldsOf(lv), W = g.W, H = g.H;

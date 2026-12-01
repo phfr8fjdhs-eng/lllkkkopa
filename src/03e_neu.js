@@ -101,7 +101,7 @@
       const n = fbm(x / 9, y / 9, 3);
       // the mountain at the upper left, a hill at the upper right, low land toward the sea
       const dm = Math.hypot(x - 10, (y - 4) * 1.2), dh = Math.hypot(x - 52, y - 6);
-      let e = 1 + n * 2 + Math.max(0, 17 - dm * 1.5 - dm * dm * 0.03) * (0.8 + 0.4 * n) + Math.max(0, 6 - dh * 1.1);
+      let e = 1 + n * 0.9 + Math.max(0, 17 - dm * 1.5 - dm * dm * 0.03) * (0.8 + 0.4 * n) + Math.max(0, 6 - dh * 1.1);
       const dr = riverD(x + 0.5, y + 0.5);
       if (dr < 4) e = e + (Math.min(e, 1 + dr * 0.6) - e) * (1 - dr / 4);   // the river runs in a soft valley
       map.mag[t] = Math.max(1, Math.min(30, Math.round(e)));

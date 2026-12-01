@@ -63,7 +63,11 @@ if laender.exists():
 i = FILES.index("06_view.js")
 # the landscape's workers (src/06j_pixworld.js) get the code of the map picture as text
 pixmap_src = json.dumps((root / "src" / "06h_pixmap.js").read_text())
-page("pixel.html", FILES[:i] + PIX_PAGE + FILES[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel", pre_js="G.PIXMAP_SRC = " + pixmap_src + ";\n")
+# buildings and ships drawn by hand (src/assets/sprites/*.png, doku/stil.md «Grafiken von Hand»): as data URLs
+font = root / "src" / "assets" / "pixelschrift.ttf"   # the numbers in pixels (tools/pixelschrift.py)
+font_url = "data:font/ttf;base64," + base64.b64encode(font.read_bytes()).decode() if font.exists() else ""
+sprites = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((root / "src" / "assets" / "sprites").glob("*.png"))}
+page("pixel.html", FILES[:i] + PIX_PAGE + FILES[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel", pre_js="G.PIXMAP_SRC = " + pixmap_src + ";\nG.PIX_SPRITES = " + json.dumps(sprites) + ";\nG.PIX_FONT = " + json.dumps(font_url) + ";\n")
 test = (root / "src" / "pixel-test.html").read_text().replace("/*__JS__*/", pixel_js())
 (root / "build" / "pixel-test.html").write_text(test)
 print("wrote", root / "build" / "pixel-test.html", len(test.encode()), "bytes")

@@ -188,8 +188,31 @@
   };
   // The picture of a building: kind, stage of its level, the turning dish's frame, lit windows.
   const SK = ['', '', '', '', ''];
+  // Pictures drawn by hand (src/assets/sprites/<kind>_<A–E>.png, doku/stil.md «Grafiken von Hand»):
+  // loaded once when the page starts; the three magenta tones are the player colour, the tile of
+  // the building lies in the middle of the picture's foot (cx = w / 2, cy = h − w / 2).
+  D.hand = new Map();
+  const MAG = { 'ff00ff': X.PC1, 'c000c0': X.PC2, '800080': X.PC3 };
+  if (typeof document !== 'undefined' && G.PIX_SPRITES) for (const name in G.PIX_SPRITES) {
+    const img = new Image();
+    img.onload = function () {
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+      const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+      const d = cx.getImageData(0, 0, img.width, img.height).data, p = new X.Pix(img.width, img.height);
+      for (let i = 0; i < img.width * img.height; i++) {
+        const a = d[4 * i + 3];
+        if (!a) continue;
+        const h = ((d[4 * i] << 16) | (d[4 * i + 1] << 8) | d[4 * i + 2]).toString(16).padStart(6, '0');
+        p.d[i] = MAG[h] || X.pack(d[4 * i], d[4 * i + 1], d[4 * i + 2], a);
+      }
+      p.cx = img.width / 2; p.cy = img.height - img.width / 2; p.ax = p.cx; p.ay = img.height;
+      D.hand.set(name, p);
+    };
+    img.src = G.PIX_SPRITES[name];
+  }
   D.building = function (kind, lvl, built, frame, soon) {
     const st = A.stage(lvl);
+    if (built && D.hand.size) { const h = D.hand.get(kind + '_' + 'ABCDE'[st]); if (h) return h; }
     if (!built) return pixSoon(kind + '/bau', () => A.building(kind, 0, { build: true }), soon);
     const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;
     const key = kind + st + (turn ? '/' + turn : '') + (kind === 'city' && st === 4 && (frame & 4) ? '*' : '');

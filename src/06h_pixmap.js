@@ -92,7 +92,7 @@
     foamW: 1, shallowW: [3, 6], shallowC: ['#5fa8b8', '#4b93a8'], glint: 0.006, glintC: '#a1bdd7',
     // the light and the shadow of the style rules (G.PIX_STYLE): every shadow darkens to 1 - shade
     shade: 0.3, snap: true, minorLines: false, shadowM: 70, ramp: [0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.28],
-    fieldR: 16, lot: 9, fieldShareTown: 0.6, fieldTownC: ['#94a052', '#dbc67a', '#889c46'], fenceC: '#a27544',
+    fieldR: 16, lot: 9, fieldShareTown: 0.6, fieldTownC: ['#94a052', '#c4a76a', '#889c46'], fenceC: '#a27544',
     crag: 260, cragFrom: 500, cragOver: 1500,
     meadow: [0.42, -0.5], meadowC: ['#86a85a', '#6d8c46']
   };
@@ -494,9 +494,12 @@
     // GS: picture, GE: 1 at the rim), the clearing around them (CL) and the flat ground under them
     const sc = o.scale || 1, GR = new Uint8Array(NB), GS = new Uint8Array(NB), GE = new Uint8Array(NB), CL = new Uint8Array(NB);
     const st = o.structs;
-    if (st && st.length) for (let q = 0; q < st.length; q += 4) {
-      const kind = st[q + 2], stg = st[q + 3], R = P.groundR[kind][stg] * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
-      const cx = (st[q] + 0.5) * K - bx0, cy = (st[q + 1] + 0.5) * K - by0, ce = Math.max(0, src.elev(st[q] + 0.5, st[q + 1] + 0.5));
+    // per building 7 numbers: tile x, y, kind, picture, and where its foot stands (dx, dy from the
+    // middle of the tile and radius, art pixels of the full size; src/06j_pixworld.js, foot)
+    const SN = 7;
+    if (st && st.length) for (let q = 0; q < st.length; q += SN) {
+      const kind = st[q + 2], stg = st[q + 3], R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7) * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
+      const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0, ce = Math.max(0, src.elev(st[q] + 0.5, st[q + 1] + 0.5));
       const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const i = y * bw + x, dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy);
@@ -518,9 +521,9 @@
       const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
       const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
       const C = DECOR;
-      for (let q = 0; q < st.length; q += 4) {
-        const kind = st[q + 2], stg = st[q + 3], R = P.groundR[kind][stg];
-        const cx = (st[q] + 0.5) * K - bx0, cy = (st[q + 1] + 0.5) * K - by0;
+      for (let q = 0; q < st.length; q += SN) {
+        const kind = st[q + 2], stg = st[q + 3], R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7);
+        const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) - by0;
         if (kind === 1) {
           // fields: lots on the grid of the buildings, between the ground and fieldR further out
           const Rf = R + P.fieldR, y0 = Math.max(1, Math.floor(cy - Rf)), y1 = Math.min(bh - 2, Math.ceil(cy + Rf)), x0 = Math.max(1, Math.floor(cx - Rf)), x1 = Math.min(bw - 2, Math.ceil(cx + Rf));

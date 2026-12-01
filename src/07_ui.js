@@ -176,6 +176,23 @@
   // the mode is always «pixel» (the rules of «Langes Spiel»); choosing another mode, or choosing
   // «pixel» on the other pages, goes to the other page.
   const PIX = G.VARIANT === 'pixel';
+  // The bars of the pixel version in its style (plan «Songs of Conquest», step 5, doku/stil.md):
+  // square frames in colours of the palette, a pixel font for the numbers (src/assets/pixelschrift.ttf,
+  // only for digits and signs, letters keep the game's font), pictures from G.PixDraw.iconImg (the
+  // build bar already has them). Only CSS under body.pix: the controls and keys stay the same.
+  if (PIX && typeof document !== 'undefined') {
+    const st = document.createElement('style');
+    st.textContent = (G.PIX_FONT ? '@font-face{font-family:GrenzlandPixel;src:url(' + G.PIX_FONT + ') format("truetype");unicode-range:U+0025,U+002B-003A;}' : '') +
+      'body.pix{--display:GrenzlandPixel,"Barlow Condensed","Arial Narrow",sans-serif;--panel:rgba(32,40,58,.95);--panel-solid:#20283a;--line:#3d4552;--accent:#dbc67a;}' +
+      'body.pix .panel{border-radius:0;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e,inset 0 2px 0 1px rgba(177,189,208,.14);-webkit-backdrop-filter:none;backdrop-filter:none;}' +
+      'body.pix button,body.pix .stat>span,body.pix input,body.pix select{border-radius:0!important;}' +
+      'body.pix #hotbar button,body.pix #hotbar .hb{background:#2c303d;border:2px solid #16273b;box-shadow:inset 1px 1px 0 #4f515e,inset -1px -1px 0 #20283a;}' +
+      'body.pix img.pxi,body.pix #hotbar img{image-rendering:pixelated;}' +
+      'body.pix .stat b{font-size:20px;letter-spacing:.06em;text-shadow:2px 2px 0 #16273b;}' +
+      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}';
+    document.head.appendChild(st);
+    document.body.classList.add('pix');
+  }
   function isLang() { return cfg.mode === 'lang' || cfg.mode === 'pixel'; }
   let hoverX = -1, hoverY = -1;
   const RES = G.VARIANT === 'rohstoffe';   // this page is the game version «Rohstoffe» (src/03c_res.js)
