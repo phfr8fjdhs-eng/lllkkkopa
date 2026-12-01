@@ -454,7 +454,7 @@ Nach dem ersten langen Testspiel (Plan in `doku/vision.md`).
   - **Überzahl zählt:** Verluste und Zeit pro Feld fallen weiter bis zur 2.5-fachen Übermacht (`rFloor`: 0.45 und 0.4 statt 0.6 und 0.82 in `tileLoss`, `tileTime`).
   - **Eingraben schwächer:** höchstens 1.8-mal so viele Verluste (`digLoss` 0.8), mit «Eingraben» 2.2, mit «Stärkstes Eingraben» 2.6 (`digLossR` 0.4); 1.4-mal so langsam (`digTime` 0.4).
   - **Verteidigungsposten schwächer als klassisch:** Verluste × (2.5 + 0.5 · Stufe) (`postLoss`), Zeit × (1 + 0.3 · Stufe) (`postTime`), ein Feld im Umkreis zählt mindestens 1.3-fach dicht (`postDens`, vorher 2).
-  - **Obergrenze:** Posten und Eingraben zusammen höchstens 4-mal so viele Verluste und 4-mal so langsam wie das Gelände allein (`defCap`).
+  - **Obergrenze:** Posten und Eingraben zusammen höchstens 4-mal so viele Verluste und 4-mal so langsam wie das Gelände allein (`defCap`). Bis zum 01.12.2026 wirkte sie im echten Kampf nicht (die Zeile stand aus Versehen in der Vorschau `thrustEstimate` statt in `tickAttack`, siehe `aenderungen.md`). Die Messungen unten ohne Posten sind davon nicht betroffen: Eingraben allein bleibt unter dem Vierfachen.
 - **Gemessen** (`node test/kampf.js lang`, ganze Front gegen eine Nation mit 80K auf 3000 Feldern; mit Nachwachsen der Truppen wie im echten Spiel, eigene Messung):
 
 | eingegraben | vorher | nachher |
