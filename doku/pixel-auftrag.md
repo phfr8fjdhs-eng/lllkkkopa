@@ -310,8 +310,17 @@ Zweig: `claude/pixel-songs-of-conquest-2vy6wu` (der Zweigname «pixel-songs-of-c
 - **Schiffe:** im gleichen gedeckelten Massstab wie die Gebäude, aber gegen die Rumpflänge des normalen Stils begrenzt, darum oft eine kleinere Stufe als die Gebäude daneben.
 - **Wo es nicht passt:** Karte ohne Kunstpixel (flache Farbe, Küste als Treppe in Feldgrösse) gegen Gebäude mit 1-Pixel-Details: die Gebäude wirken wie Aufkleber. Gebäude und Schiffe wählen ihre Grösse je für sich (`blitFit`), darum stehen nebeneinander verschiedene Pixelgrössen. Jedes Gebäude hat eine eigene Rautenplatte mit Umriss (Briefmarke), die nicht in den Boden übergeht. Die Spielerfarbe deckt das Land mit 60 % zu.
 - **Vorlage:** In `docs/assets/vorlage/` liegen keine Bilder; geprüft wird gegen die «Merkmale der Vorlage» (jetzt auch in `doku/stil.md`).
-- [ ] Schritt 2: Stilregeln
-- [ ] Schritt 3: Musterstück
-- [ ] Schritt 4: ganze Erde
-- [ ] Schritt 5: Menü
-- [ ] Schritt 7: Schluss und Bericht
+- [x] Schritt 2: Stilregeln (`doku/stil.md` oben, `G.PIX_STYLE` in `src/06c_pixel.js`, `docs/assets/stil-muster.png` aus `node tools/stil_muster.js`)
+- [x] Schritt 3: Musterstück = Szene 163 (`src/03e_neu.js`, Karte mit eigener Höhe, Bedeckung und Fluss über `map.paint`). Technik A gewählt (`node tools/vergleich_b.js`, Entscheid in `doku/aenderungen.md`). Landschaft, Tönung und Grenzen, Gebäude auf eigenem Boden mit Lichtung und Kleinkram, Wege, Schiffe mit Wasserlinie.
+- [x] Schritt 4: ganze Erde in Kacheln (`src/06j_pixworld.js`, Worker, Zwischenspeicher, Stufen); erste Messung mit `test/handy.js` (siehe `doku/leistung.md`)
+- [x] Schritt 5: Leisten im Pixel-Stil (CSS unter `body.pix`, Pixelschrift `tools/pixelschrift.py`)
+- [ ] Schritt 7: Tests, Bildvergleich der anderen Versionen, Doku, Bericht
+
+## Wie es gebaut ist (für eine neue Sitzung)
+- Landschaft: `src/06h_pixmap.js` (`render` mit `o.structs`, `o.mask`, `o.scale`), auf der Seite `src/06j_pixworld.js` (`G.PixWorld`: `snap`, `stage`, Kacheln, Worker, Tönung, Grenzen). Eingebunden in `View.draw` und `clampCam` (`src/06_view.js`), nur wenn `G.PixWorld` da ist (nur `build/pixel.html`).
+- Gebäude ohne eigene Platte (`G.PIX_STYLE.free`, `finish` in `src/06c_pixel.js`), Anker `cx/cy` (Mitte der Platte), gezeichnet in der Stufe der Karte (`G.PixDraw.fixed`).
+- Bilder: `node test/pixshot.js szene 163 <ordner> 18,19 1.5,3,6,24` (HIDE=1 ohne Leiste, NAMES=…) und `node test/pixshot.js erde <ordner> 1.5,3,8`.
+- Grafiken von Hand: `src/assets/sprites/<art>_<A–E>.png` (siehe `doku/stil.md`).
+
+## Offen
+- (wird am Schluss ausgefüllt)
