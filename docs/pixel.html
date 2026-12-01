@@ -4130,8 +4130,8 @@ globalThis.G = { VARIANT: 'pixel' };
     }
     G.cleanupMap(cls, W, H);
     const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
-    if (def.markt && G.marktFake) G.marktFake(map, def.markt);
-    if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)   // a scene of the mode «Markt» (src/03e_neu.js)
+    if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
+    if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)
     return map;
   };
 
@@ -15619,7 +15619,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         continue;
       }
       // the track, straight run by straight run: two rails along it and a sleeper on every tile
-      if (PIXEL && PW_U) { roadPix(ctx, c, n, W, z, ox, oy); continue; }   // the pixel landscape: a dirt road where the rails run
+      if (PIXEL && PW_U) { roadPix(ctx, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr); continue; }   // the pixel landscape: a dirt road where the rails run
       if (PIXEL) { railPix(ctx, c, n, W, z, ox, oy, zz); continue; }
       for (let i = 1; i < n; i++) {
         const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
@@ -15643,17 +15643,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // A dirt road on the art pixel grid (plan «Songs of Conquest», doku/stil.md): 5 art pixels wide, a
   // darker rim, two lighter ruts; the colours of the buildings' trodden earth (G.PIXMAP.dirtC).
   function roadPix(ctx, c, n, W, z, ox, oy) {
-    const u = PW_U, D = G.PIXMAP.dirtC, r = (v) => Math.round(v / u) * u;
+    // on the art pixel grid of the landscape (its origin is the screen position of tile 0)
+    const u = PW_U, D = G.PIXMAP.dirtC, k = z / u, gx = (v) => ox + v * u, gy = (v) => oy + v * u;
     for (let pass = 0; pass < 3; pass++) {
       ctx.fillStyle = D[pass === 0 ? 0 : pass === 1 ? 1 : 2];
-      const hw = pass === 0 ? 2.5 * u : pass === 1 ? 1.5 * u : 0.5 * u;
       for (let i = 1; i < n; i++) {
-        const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
-        const mx = r((Math.min(ax, bx) + 0.5) * z + ox), my = r((Math.min(ay, by) + 0.5) * z + oy), hz = ay === by;
-        const len = r((hz ? Math.abs(bx - ax) : Math.abs(by - ay)) * z);
-        if (pass < 2) { if (hz) ctx.fillRect(mx - hw, my - hw, len + 2 * hw, 2 * hw); else ctx.fillRect(mx - hw, my - hw, 2 * hw, len + 2 * hw); }
-        else if (hz) { ctx.fillRect(mx - 2.5 * u, my - 1.5 * u, len + 5 * u, u); ctx.fillRect(mx - 2.5 * u, my + 0.5 * u, len + 5 * u, u); }
-        else { ctx.fillRect(mx - 1.5 * u, my - 2.5 * u, u, len + 5 * u); ctx.fillRect(mx + 0.5 * u, my - 2.5 * u, u, len + 5 * u); }
+        const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0, hz = ay === by;
+        const px = Math.floor((Math.min(ax, bx) + 0.5) * k), py = Math.floor((Math.min(ay, by) + 0.5) * k);
+        const len = Math.round((hz ? Math.abs(bx - ax) : Math.abs(by - ay)) * k);
+        if (pass === 0) { if (hz) ctx.fillRect(gx(px - 2), gy(py - 2), (len + 5) * u, 5 * u); else ctx.fillRect(gx(px - 2), gy(py - 2), 5 * u, (len + 5) * u); }
+        else if (pass === 1) { if (hz) ctx.fillRect(gx(px - 2), gy(py - 1), (len + 5) * u, 3 * u); else ctx.fillRect(gx(px - 1), gy(py - 2), 3 * u, (len + 5) * u); }
+        else if (hz) { ctx.fillRect(gx(px - 2), gy(py - 1), (len + 5) * u, u); ctx.fillRect(gx(px - 2), gy(py + 1), (len + 5) * u, u); }
+        else { ctx.fillRect(gx(px - 1), gy(py - 2), u, (len + 5) * u); ctx.fillRect(gx(px + 1), gy(py - 2), u, (len + 5) * u); }
       }
     }
   }

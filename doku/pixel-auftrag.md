@@ -314,7 +314,7 @@ Zweig: `claude/pixel-songs-of-conquest-2vy6wu` (der Zweigname «pixel-songs-of-c
 - [x] Schritt 3: Musterstück = Szene 163 (`src/03e_neu.js`, Karte mit eigener Höhe, Bedeckung und Fluss über `map.paint`). Technik A gewählt (`node tools/vergleich_b.js`, Entscheid in `doku/aenderungen.md`). Landschaft, Tönung und Grenzen, Gebäude auf eigenem Boden mit Lichtung und Kleinkram, Wege, Schiffe mit Wasserlinie.
 - [x] Schritt 4: ganze Erde in Kacheln (`src/06j_pixworld.js`, Worker, Zwischenspeicher, Stufen); erste Messung mit `test/handy.js` (siehe `doku/leistung.md`)
 - [x] Schritt 5: Leisten im Pixel-Stil (CSS unter `body.pix`, Pixelschrift `tools/pixelschrift.py`)
-- [ ] Schritt 7: Tests, Bildvergleich der anderen Versionen, Doku, Bericht
+- [x] Schritt 7: Tests, Bildvergleich der anderen Versionen, Doku, Bericht (1.12.2026)
 
 ## Wie es gebaut ist (für eine neue Sitzung)
 - Landschaft: `src/06h_pixmap.js` (`render` mit `o.structs`, `o.mask`, `o.scale`), auf der Seite `src/06j_pixworld.js` (`G.PixWorld`: `snap`, `stage`, Kacheln, Worker, Tönung, Grenzen). Eingebunden in `View.draw` und `clampCam` (`src/06_view.js`), nur wenn `G.PixWorld` da ist (nur `build/pixel.html`).
@@ -322,5 +322,24 @@ Zweig: `claude/pixel-songs-of-conquest-2vy6wu` (der Zweigname «pixel-songs-of-c
 - Bilder: `node test/pixshot.js szene 163 <ordner> 18,19 1.5,3,6,24` (HIDE=1 ohne Leiste, NAMES=…) und `node test/pixshot.js erde <ordner> 1.5,3,8`.
 - Grafiken von Hand: `src/assets/sprites/<art>_<A–E>.png` (siehe `doku/stil.md`).
 
+## Kriterien (Schritt 6), geprüft am 1.12.2026 bei der Spiel-Zoomstufe
+Bilder: `docs/assets/nachher/` (Szene 163 und Erde, weit, mittel, nah = Spiel-Zoomstufe; `vergleich_*.png` vorher und nachher untereinander), `docs/assets/vergleich/` (Technik A und B), `docs/assets/stil-muster.png`.
+- [x] Kein Land ist eine flache Farbe: Relief im Licht mit Schlagschatten, Wiesenflecken, Felder, Wald als Kronendach, Wasser in Stufen, auch in eroberten Gebieten (Tönung 14 %).
+- [x] Die Küste ist rund (B-Spline über das Land, Schaum, flaches Wasser). In der weiten Stufe sind die Tiefenstufen des Meers noch etwas stufig.
+- [x] Kein Gebäude schwebt: eigener Boden nach dem Fuss des Bilds (Pflaster, Erde, Kies, Beton mit Rand, Kaimauer), Schlag- und Kontaktschatten, Lichtung im Wald, Boden flach gemacht.
+- [x] Gleiche Pixelgrösse: im Bild der Spiel-Zoomstufe (4 Gerätepixel pro Kunstpixel) sind 95 % aller gleichfarbigen Läufe Vielfache von 4 (Rest: Schrift, Stationspunkte, Kanten der Oberfläche).
+- [x] Alle Schatten zeigen nach rechts unten (Berge, Waldrand, Häuser, Kisten, Gebäude, Schiffe), gleich dunkel (70 %).
+- [x] Eine Stadt füllt etwa ein Viertel der Bildschirmbreite: Stadt E am Computer (1280) etwa 250 bis 300 Pixel, auf dem Handy etwa 80 von 390.
+- [x] Grenzen kräftig (2 Kunstpixel in Spielerfarbe, innen ein Band von 3 mit 40 %), Gebietsfarbe leicht (14 % statt der vorgeschlagenen 20–30 %, Grund in `doku/aenderungen.md`).
+- [x] Schiffe sitzen im Wasser (Wasserlinie halb durchsichtig, Schaum, Kielwasser, Schatten). Der Effekt ist eher fein.
+- [~] Flüssig auf dem 4-mal langsameren Prozessor: das Zeichnen der Seite braucht im Mittel 10 bis 12 ms (95 %: 15 bis 19 ms) mit 300 Städten; der ganze Bildabstand ohne Grafikkarte 37 ms gegen 30 ms vorher (`doku/leistung.md`). Eine neue nahe Ansicht braucht auf der vollen Erde einige Sekunden, bis alle Kacheln fein sind (bis dahin die gröbere Stufe).
+- [~] Neben der Vorlage: es liegen keine Bilder der Vorlage im Ordner; gegen die Liste der Merkmale erfüllt (Relief am Licht, buschiges Blätterdach, Wasserstufen und Schaum, Gebäude auf eigenem Boden mit Wegen, eine Pixelgrösse, Spielerfarbe als Akzent). Anders als bei Songs of Conquest: die Gebäude stehen schräg auf der Raute (nicht frontal), Spielmarken (Stationspunkte, Namen, Nebel als Rechteck) liegen darüber.
+
 ## Offen
-- (wird am Schluss ausgefüllt)
+- Keine Bilder der Vorlage im Repo (`docs/assets/vorlage/`); ein echter Bildvergleich steht aus.
+- Schiffe von Hand: noch kein Anschluss (nur Gebäude, `src/assets/sprites/`).
+- Weite Stufe: Tiefenstufen des Meers und die Küste noch etwas eckig; Übersicht nur so fein wie die Kacheln.
+- Handy: bis eine nahe Ansicht der vollen Erde fertig ist, vergehen einige Sekunden; die Karte im Worker braucht rund 80 MB (leichte Erde 20 MB). Nicht auf einem echten Gerät mit Grafikkarte gemessen.
+- Nebel des Langen Spiels erscheint als helleres Rechteck; passt noch nicht zum Stil.
+- `test/ui.js` auf der Pixel-Seite bricht vor und nach der Änderung an derselben Stelle ab (Bauleiste des Langen Spiels).
+- Die kleinen Häuser um die Städte sind einfache Dächer (6 × 5); die Stadtbilder tragen noch eigene runde Büsche.

@@ -47,6 +47,15 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
     await page.waitForTimeout(6000);
+    // BAUTEN=1: a few buildings of the player around the start, so town and land are seen together
+    if (process.env.BAUTEN) await page.evaluate(() => {
+      const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
+      let sx = 0, sy = 0, n = 0;
+      for (const b of h.border) { sx += b % W; sy += (b / W) | 0; if (++n > 300) break; }
+      const cx = Math.round(sx / n), cy = Math.round(sy / n);
+      const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
+      put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
+    });
   }
   fs.mkdirSync(dir, { recursive: true });
   const def = await page.evaluate(([at]) => {

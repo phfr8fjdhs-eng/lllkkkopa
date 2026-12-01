@@ -142,6 +142,7 @@ Die Karte selbst im gleichen Pixel-Stil, **nur für die Pixel-Version** (Entsche
 | `fadeMs` | 250 | so lange blendet die Karte über |
 | `buildMs` | 6 | so viel Zeit pro Bild darf das erste Bauen neuer Pixelbilder kosten |
 
+- **Mit der Landschaft (1.12.2026):** Die Zeichen und Modelle wechseln nicht mehr nach `G.PIXLOD.modelIn/modelOut`, sondern mit den Stufen der Karte (`G.PixWorld.stage`): nah, mittel und weit die Modelle (in der Grösse 1/1, 1/2, 1/4, genau wie die Karte), in der Übersicht die Zeichen. Die Hysterese braucht es nicht mehr, weil der Zoom auf ganzen Vergrösserungen steht; die Überblendung bleibt.
 - **Hysterese:** Zwischen 2.0 und 2.4 bleibt, was gerade gezeigt wird. Wer den Zoom an der Schwelle hält, sieht kein Flackern.
 - **Überblendung:** ein einziger Zustand für die ganze Ansicht (`View.lodStep` in `src/06_view.js`). Beim Wechsel werden 250 ms lang beide gezeichnet, die Zeichen blassen aus, die Modelle ein (weicher Verlauf). Kehrt man während der Überblendung um, geht sie von dort zurück, nichts springt.
 - **Weit weg wird kein Pixelbild gebaut.** Dann ist `PIXEL` falsch und es läuft genau der Code des normalen Langen Spiels (auch Züge, Flugzeuge, Minen und Effekte).

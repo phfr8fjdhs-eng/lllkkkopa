@@ -3,6 +3,8 @@
 // stages and at the game zoom, memory, with N towns of the player (they change their tiles).
 //   python3 tools/build.py && node test/pixleistung.js [cpu=4] [staedte=300]
 // Phone-like: 390 × 844, sharpness 2, the page's processor CPU times slower (the workers are not).
+// bild*: the time of View.draw per frame (the page's work); abstand*: the gap between frames, here with
+// the simulation on the page as well (?worker=0, to place the towns), so larger than in a real game.
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
 const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
@@ -46,6 +48,10 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
       v.fly = null; v.cam.x = cx; v.cam.y = 700; v.cam.z = zz; v.clampCam();
       const start = performance.now();
       let ready = -1, frames = [], last = 0, k = 0;
+      // the page's own work per frame: View.draw (the simulation runs in its worker in a real game; here,
+      // with ?worker=0 to place the towns, it runs on the page too and is not counted)
+      const draws = [], orig = v.draw;
+      v.draw = function () { const t = performance.now(); const r = orig.apply(this, arguments); if (ready >= 0) draws.push(performance.now() - t); return r; };
       const loop = (now) => {
         if (ready < 0 && G.PixWorld.covers(v, g, v.cam.z, v.cw / 2 - v.cam.x * v.cam.z, v.ch / 2 - v.cam.y * v.cam.z) && !G.PixWorld.queue.length) ready = now - start;
         if (ready >= 0 || now - start > 20000) {
@@ -53,9 +59,9 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
           last = now;
           v.pan(3, 1);   // pan slowly
           if (++k > 180) {
-            frames.sort((a, b) => a - b);
+            frames.sort((a, b) => a - b); draws.sort((a, b) => a - b); v.draw = orig;
             const m = performance.memory || {};
-            done({ z: +v.cam.z.toFixed(2), fertigMs: Math.round(ready), mittel: +(frames.reduce((a, b) => a + b, 0) / frames.length).toFixed(1), p95: +frames[Math.floor(frames.length * 0.95)].toFixed(1), zeichnenMs: +(G.PixWorld.stats.drawMs || 0).toFixed(2), kacheln: G.PixWorld.stats.tiles, kachelMB: +(G.PixWorld.stats.bytes / 1048576).toFixed(1), heapMB: Math.round((m.usedJSHeapSize || 0) / 1048576) });
+            done({ z: +v.cam.z.toFixed(2), fertigMs: Math.round(ready), bildMittel: +(draws.reduce((a, b) => a + b, 0) / draws.length).toFixed(1), bildP95: +draws[Math.floor(draws.length * 0.95)].toFixed(1), abstandMittel: +(frames.reduce((a, b) => a + b, 0) / frames.length).toFixed(1), abstandP95: +frames[Math.floor(frames.length * 0.95)].toFixed(1), zeichnenMs: +(G.PixWorld.stats.drawMs || 0).toFixed(2), kacheln: G.PixWorld.stats.tiles, kachelMB: +(G.PixWorld.stats.bytes / 1048576).toFixed(1), heapMB: Math.round((m.usedJSHeapSize || 0) / 1048576) });
             return;
           }
         }
