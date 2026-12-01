@@ -14,7 +14,7 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 3»). Entscheide:
 - **`test/ui.js` auf der Pixel-Seite:** `HTML=pixel.html node test/ui.js` mit eigenen Schritten für das Lange Spiel (die Atombombe ist ohne Forschung nicht bereit; der Waffenteil des klassischen Spiels wird dort übersprungen). Läuft durch.
 - **Start:** Teile im Bild zuerst und schnellere Kacheln; 1.7 s statt 2.3 s bis scharf, Ziel 1 s nicht erreicht.
 - **Szene 165:** eine moderne Stadt wächst von A bis E, mit Fabrik und Zug, Hafen, Flugabwehr.
-- **Nachgebessert (Weiter):** Häuser im Umland mit Satteldach und meist roten Dächern (die grauen Walmdächer lasen sich als Rauten); die Bahnen gehen als Art 99 mit den Gebäuden in die Kachel, so dass Worker und Seite dieselben Häuser weglassen; Flüsse laufen als Kanal durch Städte (die Strassen der Stadtbilder darüber wirken als Brücken); drei Kachel-Worker ab 8 Kernen.
+- **Nachgebessert (Weiter):** Häuser im Umland mit Satteldach und meist roten Dächern (die grauen Walmdächer lasen sich als Rauten); die Bahnen gehen als Art 99 mit den Gebäuden in die Kachel, so dass Worker und Seite dieselben Häuser weglassen; Flüsse laufen als Kanal durch Städte (die Strassen der Stadtbilder darüber wirken als Brücken); drei Kachel-Worker ab 8 Kernen. Schneller scharf beim Start (Median 1.3 statt 1.7 s): Kachel-Worker rechnen beim Kartenempfang drei kleine Bilder zum Aufwärmen, Ausschnitte im Bild vor ganzen Kacheln am Rand, Vorwärmen ab dem gewählten Startpunkt mit den Gebäuden. Halb so grosse nahe Kacheln ausprobiert und verworfen (Schwenken nah viel langsamer).
 
 ## 01.12.2026, Runde 2: Pixel-Version, Städte aus einem Guss, Umland, Wege, Zeichen, Nebel
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 2»). Entscheide:

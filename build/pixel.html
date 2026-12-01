@@ -14331,8 +14331,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // ---------------------------------------------------------------- scale and stages
   PW.K = function (g) { return G.pixK(g.R.structDist); };
   // fields per tile and art pixels per field of a stage
-  // round 3: near tiles are half as wide (32 tiles): shorter jobs, the view in sight comes sooner
-  const fieldsOf = function (lv) { return lv === 0 ? S.tile >> 1 : S.tile << Math.max(0, lv - 2); };
+  // (tried in round 3: near tiles half as wide; not sooner sharp, and panning near got much slower)
+  const fieldsOf = function (lv) { return S.tile << Math.max(0, lv - 2); };
   const kOf = function (K, lv) { return K / (1 << lv); };
   // the stage for a zoom: device pixels per art pixel of the full size
   PW.stage = function (K, z, dpr) {
