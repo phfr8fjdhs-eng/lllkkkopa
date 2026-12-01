@@ -1,0 +1,33 @@
+# Prüfung bei jedem Push auf main und bei jedem Pull Request (doku/tests.md, Abschnitt «Schnelle Prüfung»):
+# 1. Passen build/ und docs/ zum Code in src/? (vergessenes Bauen oder Kopieren)
+# 2. Linter und die Tests ohne Browser (node test/schnell.js), etwa eine Minute.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  schnell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build passt zu src
+        run: |
+          python3 tools/build.py
+          git diff --stat --exit-code -- build/index.html build/rohstoffe.html build/pixel.html build/pixel-test.html
+          cmp build/index.html docs/index.html
+          cmp build/rohstoffe.html docs/rohstoffe/index.html
+          cmp build/pixel.html docs/pixel.html
+          cmp build/pixel-test.html docs/pixel-test.html
+      - name: Linter installieren
+        run: npm ci --no-audit --no-fund
+      - name: Bildmodul sharp unter /opt/npm-tools (wie in doku/tests.md)
+        run: |
+          sudo mkdir -p /opt/npm-tools && sudo chown "$USER" /opt/npm-tools
+          cd /opt/npm-tools && npm init -y > /dev/null && npm i --no-audit --no-fund sharp
+      - name: Linter und Tests ohne Browser
+        run: node test/schnell.js
