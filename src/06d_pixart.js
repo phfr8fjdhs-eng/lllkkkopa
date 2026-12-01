@@ -301,6 +301,14 @@
   }
   const T = (x, y, f) => ({ k: x + y, f });
 
+  // a cottage of the country round a town (round 2; placed by G.PixMap.townHouses, drawn by the page):
+  // the same house as in the towns, small; v 0..3 picks roof and turn
+  function cottage(v) {
+    const iso = canvas(3, 20), g = new Set([plate(iso, 3, 'grass')]);
+    th(iso, 0.3, 0.5, 2, v & 1 ? 1.8 : 2.4, v & 1 ? 2.4 : 1.8, 4, { roof: ['red', 'dark', 'red', 'red'][v & 3], along: v & 1 ? 'y' : 'x', rh: 1.7, chimney: v === 2, wall: v === 1 ? 'light' : 'plaster', door: true });
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
   // alt: the other set of lit windows (picture E switches between the two, src/06f_pixdraw.js)
   let LIT = 0;
   function city(st, alt) {
@@ -1087,5 +1095,5 @@
     return q;
   }
 
-  G.PixArt = { city, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();

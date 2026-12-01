@@ -58,6 +58,8 @@
     if (SRCMAP !== map) { SRC = new PM.Source(map); SRCMAP = map; }
     return SRC;
   }
+  PW.source = source;
+  PW.foot = function (kind, level) { return foot(kind, level); };
 
   // ---------------------------------------------------------------- the cache
   // key: stage, tile x, tile y. A tile: { lv, tx, ty, cv (canvas), mask (canvas: alpha on land),

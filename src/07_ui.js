@@ -182,7 +182,7 @@
   // build bar already has them). Only CSS under body.pix: the controls and keys stay the same.
   if (PIX && typeof document !== 'undefined') {
     const st = document.createElement('style');
-    st.textContent = (G.PIX_FONT ? '@font-face{font-family:GrenzlandPixel;src:url(' + G.PIX_FONT + ') format("truetype");unicode-range:U+0025,U+002B-003A;}' : '') +
+    st.textContent = (G.PIX_FONT ? '@font-face{font-family:GrenzlandPixel;src:url(' + G.PIX_FONT + ') format("truetype");unicode-range:U+0025,U+002B-003A;}@font-face{font-family:GrenzlandPixelAll;src:url(' + G.PIX_FONT + ') format("truetype");}' : '') +
       'body.pix{--display:GrenzlandPixel,"Barlow Condensed","Arial Narrow",sans-serif;--panel:rgba(32,40,58,.95);--panel-solid:#20283a;--line:#3d4552;--accent:#dbc67a;}' +
       'body.pix .panel{border-radius:0;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e,inset 0 2px 0 1px rgba(177,189,208,.14);-webkit-backdrop-filter:none;backdrop-filter:none;}' +
       'body.pix button,body.pix .stat>span,body.pix input,body.pix select{border-radius:0!important;}' +
@@ -192,6 +192,7 @@
       'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}';
     document.head.appendChild(st);
     document.body.classList.add('pix');
+    try { if (document.fonts && document.fonts.load) document.fonts.load('10px GrenzlandPixelAll'); } catch (e) { /* the names wait for the font */ }
   }
   function isLang() { return cfg.mode === 'lang' || cfg.mode === 'pixel'; }
   let hoverX = -1, hoverY = -1;

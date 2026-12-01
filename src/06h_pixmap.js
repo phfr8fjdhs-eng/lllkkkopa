@@ -84,7 +84,7 @@
     groundRim: 3, clearing: 7, flatten: 5,
     // materials: trodden earth (towns A and B), paving (towns from C, ports), gravel (factory),
     // concrete with a rim (military), each in three tones; the quay where a port meets the water
-    dirtC: ['#7a6448', '#96805c', '#b29c72'], paveC: ['#827b7b', '#a49d99', '#b4ada6'], gravelC: ['#747c89', '#8e9071', '#a49d99'],
+    dirtC: ['#7a6448', '#96805c', '#b29c72'], paveC: ['#8f7b73', '#a49d99', '#b4ada6'], gravelC: ['#747c89', '#8e9071', '#a49d99'],
     concC: ['#797c86', '#a4acb1', '#b1bdd0'], rimC: '#5b626e', quayC: ['#5b626e', '#3d4552'],
     // beach: land up to beachW art pixels from the water (low and not frozen), wet sand at the water
     beachW: 3, beachMax: 60, sandC: ['#c4a76a', '#dbc67a', '#e2cf94'],
@@ -92,7 +92,9 @@
     foamW: 1, shallowW: [3, 6], shallowC: ['#5fa8b8', '#4b93a8'], glint: 0.006, glintC: '#a1bdd7',
     // the light and the shadow of the style rules (G.PIX_STYLE): every shadow darkens to 1 - shade
     shade: 0.3, snap: true, minorLines: false, shadowM: 70, ramp: [0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.28],
-    fieldR: 16, lot: 9, fieldShareTown: 0.6, fieldTownC: ['#94a052', '#c4a76a', '#889c46'], fenceC: '#a27544',
+    // fields (round 2): lots lotW × lotH art pixels (axis aligned, rows staggered), wheat, grassland,
+    // ploughed, young green; hedges between, a tree in some corners; on farmland only near rivers (valley)
+    fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#456957', '#3f7550', '#2b5d46'], valley: 0.03,
     crag: 260, cragFrom: 500, cragOver: 1500,
     meadow: [0.42, -0.5], meadowC: ['#86a85a', '#6d8c46']
   };
@@ -116,12 +118,45 @@
     }
     return SNAP;
   };
+  // The small houses round a town (round 2), the same for the worker (their gardens) and the page
+  // (their pictures): along the four roads out of the town (the game's roads run straight across
+  // and down), on both sides, denser near the town, only on land. Returns per house: art pixel x, y
+  // (of the full size, on the whole map: the middle of its foot), a number 0..1 for extras, the side.
+  function townHouses(src, tx, ty, stg, fdx, fdy, R, K) {
+    const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = 10 + stg * 7;
+    const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
+    const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W]; };
+    for (let dir = 0; dir < 4; dir++) {
+      const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0;
+      for (let t = R + 6; t < R + reach; t += 9) for (const side of [-1, 1]) {
+        const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + side * 13;
+        if (hash(h0, h1, 96) > 0.95 - (t - R) / (reach + 6)) continue;
+        const off = 12 + Math.floor(hash(h0, h1, 97) * 3), ax = Math.round(cx + ux * t - uy * side * off), ay = Math.round(cy + uy * t + ux * side * off);
+        if (!landAt(ax, ay)) continue;
+        out.push(ax, ay, hash(h0, h1, 100), side);
+      }
+    }
+    return out;
+  }
+  // a lot of the fields at art pixel (hx, hy): 0 hedge, 5 a tree in the hedge, else its kind 1..4
+  // (+16 on a furrow: every third line, across or along by the lot, only close up)
+  const fieldAt = function (hx, hy, sc, detail) {
+    const W = Math.max(5, Math.round(P.lotW * sc)), H = Math.max(4, Math.round(P.lotH * sc));
+    const ry = Math.floor(hy / H), sx = hx + Math.floor(hash(ry, 3, 107) * W), rx = Math.floor(sx / W), lx = sx - rx * W, ly = hy - ry * H;
+    const hl = hash(rx, ry, 108);
+    // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in)
+    if ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45)) return hl < 0.2 && ((lx + ly) % 4 === 0) ? 5 : 0;
+    const kind = 1 + Math.floor(hash(rx, ry, 109) * 4);
+    const fur = detail === 2 && ((hl < 0.5 ? lx : ly) % 3 === 0) && kind !== 2;
+    return kind + (fur ? 16 : 0);
+  };
   const RGB = {};
   const packH = function (h) { const c = hex(h); return (0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0; };
   const DECOR = {
-    roof: [packH('#964340'), packH('#7d363c')], roofB: [packH('#7c423d'), packH('#663d3e')], wall: packH('#aa9976'), door: packH('#774f31'),
+    roof: [packH('#a04143'), packH('#7d363c'), packH('#562f32')], roofB: [packH('#a27544'), packH('#774f31'), packH('#59342f')], wall: packH('#aa9976'), door: packH('#774f31'),
     crate: [packH('#a27544'), packH('#774f31')], barrel: [packH('#5b626e'), packH('#3d4552')],
-    deck: packH('#a27544'), hull: packH('#774f31'), sail: packH('#dde5ee'), foam: packH('#d6e4ea')
+    deck: packH('#a27544'), hull: packH('#774f31'), sail: packH('#dde5ee'), foam: packH('#d6e4ea'),
+    fence: packH('#a27544'), hedge: packH('#305234'), bed: packH('#607436'), bed2: packH('#86a85a'), leaf: [packH('#5a8662'), packH('#86a85a'), packH('#2b5d46')], hay: [packH('#dbc67a'), packH('#c4a76a')]
   };
   const rgb = function (h) { return RGB[h] || (RGB[h] = hex(h)); };
 
@@ -508,8 +543,10 @@
         if (!Lnd[i]) continue;
         if (d < Rf) { const w = d <= R ? 1 : (Rf - d) / (Rf - R); E[i] += (ce - E[i]) * w; }
         // the rim frays: fixed noise, and single pixels dithered in or out (no blend)
-        const rim = R + noise(hx * 0.3, hy * 0.3, 81) * P.groundRim * sc + (hash(hx, hy, 82) < 0.35 ? -1 : 0);
+        // the rim frays with a fixed noise; one band outside it is a mix, every other pixel ground (round 2: no random dither)
+        const rim = R + noise(hx * 0.3, hy * 0.3, 81) * P.groundRim * sc;
         if (d < rim) { GR[i] = kind; GS[i] = stg; if (d > rim - 1.2) GE[i] = 1; }
+        else if (d < rim + 1.3 * Math.max(1, sc * 1.5) && ((hx + hy) & 1)) { GR[i] = kind; GS[i] = stg; GE[i] = 2; }
       }
     }
     // 1d. small things around the buildings, only close up (plan «Songs of Conquest»): fields with
@@ -525,35 +562,33 @@
         const kind = st[q + 2], stg = st[q + 3], R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7);
         const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) - by0;
         if (kind === 1) {
-          // fields: lots on the grid of the buildings, between the ground and fieldR further out
-          const Rf = R + P.fieldR, y0 = Math.max(1, Math.floor(cy - Rf)), y1 = Math.min(bh - 2, Math.ceil(cy + Rf)), x0 = Math.max(1, Math.floor(cx - Rf)), x1 = Math.min(bw - 2, Math.ceil(cx + Rf));
+          // round 2: fields only in a ring round the town (FLD 1: there may be a field; which and
+          // its hedges come from fieldAt, the same lots as in the valleys)
+          const Rf = R + P.fieldR + stg * 4, y0 = Math.max(1, Math.floor(cy - Rf)), y1 = Math.min(bh - 2, Math.ceil(cy + Rf)), x0 = Math.max(1, Math.floor(cx - Rf)), x1 = Math.min(bw - 2, Math.ceil(cx + Rf));
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
             const i = y * bw + x;
             if (!Lnd[i] || GR[i] || DW[i] <= 2) continue;
             const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy), d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
-            if (d > Rf + noise((bx0 + x + ox) * 0.15, (by0 + y + oy) * 0.15, 93) * 4) continue;
-            const hx = bx0 + x + ox, hy = by0 + y + oy, L = P.lot, la = Math.floor((hx + hy) / L), lb = Math.floor((hx - hy) / L), hl = hash(la, lb, 94);
-            if (hl > P.fieldShareTown) continue;
-            const fence = Math.floor((hx + 1 + hy) / L) !== la && hash(la, lb, 105) < 0.45;   // a fence on one side of some lots
-            FLD[i] = fence ? 4 : 1 + Math.floor(hash(la, lb, 95) * 3);
+            if (d > Rf + noise((bx0 + x + ox) * 0.15, (by0 + y + oy) * 0.15, 93) * 5) continue;
+            FLD[i] = 1;
           }
-          // houses outward from picture C on
-          if (stg >= 2) {
-            const g2 = 9, Rh = R + 2 + stg * 2, y0b = Math.floor((cy - Rh) / g2), y1b = Math.ceil((cy + Rh) / g2), x0b = Math.floor((cx - Rh) / g2), x1b = Math.ceil((cx + Rh) / g2);
-            for (let gy2 = y0b; gy2 <= y1b; gy2++) for (let gx2 = x0b; gx2 <= x1b; gx2++) {
-              const hx = gx2 + Math.floor((bx0 + ox) / g2), hy = gy2 + Math.floor((by0 + oy) / g2);
-              if (hash(hx, hy, 96) > 0.5) continue;
-              const px = gx2 * g2 + Math.floor(hash(hx, hy, 97) * 3), py = gy2 * g2 + Math.floor(hash(hx, hy, 98) * 3);
-              const dx = Math.abs(px + 2 - cx), dy = Math.abs(py + 2 - cy), d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
-              if (d < R - 3 || d > Rh) continue;
-              let ok = true;
-              for (let yy = py - 1; yy <= py + 5 && ok; yy++) for (let xx = px - 1; xx <= px + 6; xx++) { const j = yy * bw + xx; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh || !Lnd[j] || (GR[j] && GR[j] !== 1) || DEC[j] || DW[j] <= 2) { ok = false; break; } }
-              if (!ok) continue;
-              const roof = hash(hx, hy, 99) < 0.7 ? C.roof : C.roofB;
-              for (let xx = 0; xx < 6; xx++) { dot(px + xx, py, roof[0]); dot(px + xx, py + 1, roof[0]); dot(px + xx, py + 2, roof[1]); dot(px + xx, py + 3, roof[1]); dot(px + xx, py + 4, xx === 2 ? C.door : C.wall); }
-              for (let xx = 1; xx <= 6; xx++) shd(px + xx, py + 5);
-              for (let yy = 1; yy <= 4; yy++) shd(px + 6, py + yy);
+          // houses in groups along the four roads out of the town: the houses themselves are pictures
+          // in the style of the towns, drawn by the page (G.PixMap.townHouses); here only their
+          // gardens (vegetable rows in a fence) and, at some, a tree or a haystack
+          const hs = townHouses(src, st[q], st[q + 1], stg, st[q + 4] || 0, st[q + 5] || 0, R, K);
+          for (let m = 0; m < hs.length; m += 4) {
+            const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, side = hs[m + 3];
+            for (let yy = -4; yy <= 4; yy++) for (let xx = -5; xx <= 5; xx++) { const k2 = (hy0 + yy) * bw + hx0 + xx; if (k2 >= 0 && k2 < NB) { FLD[k2] = 0; CL[k2] = 1; } }   // its yard: no field, no forest
+            const gx = hx0 + (side > 0 ? 6 : -11), gy = hy0 - 2;
+            for (let yy = 0; yy < 5; yy++) for (let xx = 0; xx < 5; xx++) {
+              const x2 = gx + xx, y2 = gy + yy, k2 = y2 * bw + x2;
+              if (x2 < 0 || y2 < 0 || x2 >= bw || y2 >= bh || !Lnd[k2] || GR[k2] || DW[k2] <= 2) continue;
+              FLD[k2] = 0; CL[k2] = 1;
+              DEC[k2] = yy === 0 || yy === 4 || xx === 0 || xx === 4 ? ((xx + yy) & 1 ? C.fence : 0) || C.bed : (yy & 1 ? C.bed : C.bed2);
             }
+            const ex = hs[m + 2];
+            if (ex < 0.2) { const tx = hx0 + (side > 0 ? -7 : 6), ty = hy0 + 3; for (const [a, b2, c] of [[0, 0, C.leaf[1]], [1, 0, C.leaf[0]], [0, 1, C.leaf[0]], [1, 1, C.leaf[2]]]) dot(tx + a, ty + b2, c); shd(tx + 2, ty + 1); shd(tx + 1, ty + 2); shd(tx + 2, ty + 2); }
+            else if (ex < 0.32) { const tx = hx0 + (side > 0 ? -6 : 5), ty = hy0 + 4; dot(tx, ty, C.hay[0]); dot(tx + 1, ty, C.hay[0]); dot(tx, ty + 1, C.hay[1]); dot(tx + 1, ty + 1, C.hay[1]); shd(tx + 2, ty + 1); shd(tx + 1, ty + 2); }
           }
         } else if (kind === 2) {
           // crates and barrels at the rim of a factory's ground
@@ -716,7 +751,7 @@
     const quayC = P.quayC.map(rgb), shallowC = P.shallowC.map(rgb), glintC = rgb(P.glintC), sandC = P.sandC.map(rgb);
     const MAT = [null, null, null, null, null, null, null, null].map(function () { return null; });
     MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
-    const fieldTownC = P.fieldTownC.map(rgb), fenceC = rgb(P.fenceC), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), LUT = P.snap ? snapTable() : null;
+    const lotC = P.lotC.map(rgb), hedgeC = P.hedgeC.map(rgb), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), LUT = P.snap ? snapTable() : null;
     const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
     const c = [0, 0, 0];
     const put = function (a) { c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; };
@@ -750,21 +785,13 @@
       // ---- ground with its faint pattern (close up only)
       put(ground[cv]);
       // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»), the rim dithered
-      if (detail > 0 && (cv === 1 || cv === 5)) {
+      if (detail > 0 && (cv === 1 || cv === 2 || cv === 5)) {
         const mn = noise(hx / sc / 9, hy / sc / 9, 70) * 0.7 + noise(hx / sc / 3.5, hy / sc / 3.5, 72) * 0.3 + (hash(hx, hy, 71) - 0.5) * 0.15;
         if (mn > P.meadow[0]) put(meadowC[0]); else if (mn < P.meadow[1]) put(meadowC[1]);
       }
       if (detail === 2) {
         if (cv === 1 || cv === 3) { if (hash(hx, hy, 60) < P.tuft) put(tuftC[hash(hx, hy, 61) < 0.5 ? 0 : 1]); }
-        else if (cv === 2) {
-          // most fields keep the base tone, some are a shade greener or yellower
-          // the lots lie on the grid of the buildings (G.PIX_VIEW: 1 : 1 diamonds since 29.11.2026, before 2 : 1)
-          const gq = G.PIX_VIEW ? 2 / G.PIX_VIEW.gy : 2, la = Math.floor((hx + gq * hy) / P.fieldSize), lb = Math.floor((hx - gq * hy) / P.fieldSize), fh = hash(la, lb, 62);
-          // 1.12.2026: the same fields as around a town: crops, wheat, young green, rows, a fence on some lots
-          put(fieldTownC[fh < 0.4 ? 0 : fh < 0.7 ? 1 : 2]);
-          if ((hx + hy) % 3 === 0) mul(0.88);
-          if (Math.floor((hx + 1 + gq * hy) / P.fieldSize) !== la && hash(la, lb, 106) < 0.35) put(fenceC);
-        }
+        // cover 2 (farmland): fields only in the valleys and round the towns (below), else a meadow (round 2)
         else if (cv === 4) {
           if (noise(nx0 * 0.5, ny0 * 0.5, 63) > -0.1) {
             const ph = (hy + noise(hx / 9, hy / 40, 69) * 2.5 + noise(nx0 * 0.7, ny0 * 0.7, 64) * 5) / P.dunePeriod, f = ph - Math.floor(ph);
@@ -829,18 +856,25 @@
         const kd = GR[i], gs = GS[i];
         const m = kd === 1 ? (gs >= 2 ? MAT[8] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];
         let tone = 1;
-        if (m === MAT[8]) tone = ((hx >> 1) + (hy >> 1)) & 1 ? 1 : hash(hx >> 1, hy >> 1, 88) < 0.3 ? 0 : 1;     // paving stones
-        else if (m === MAT[1]) tone = noise(hx * 0.25, hy * 0.25, 89) > 0.25 ? 2 : hash(hx, hy, 90) < 0.1 ? 0 : 1;   // trodden earth
-        else if (m === MAT[2]) tone = hash(hx, hy, 91) < 0.25 ? 0 : hash(hx, hy, 92) < 0.15 ? 2 : 1;               // gravel
+        // round 2: calm, no chessboard, no noise on every pixel
+        if (m === MAT[8]) {                 // paving: one tone, a few stones as a lighter or darker pair of pixels in staggered courses
+          const cy2 = Math.floor(hy / 3), cx2 = Math.floor((hx + (cy2 & 1) * 2) / 4), hs = hash(cx2, cy2, 88), lx = hx + (cy2 & 1) * 2 - cx2 * 4, ly = hy - cy2 * 3;
+          tone = ly === 0 && lx < 2 && hs < 0.22 ? (hs < 0.08 ? 0 : 2) : 1;
+        } else if (m === MAT[1]) tone = noise(hx * 0.12, hy * 0.12, 89) > 0.35 ? 2 : hash(hx >> 1, hy >> 1, 90) < 0.03 ? 0 : 1;   // trodden earth: lighter patches
+        else if (m === MAT[2]) tone = hash(hx, hy, 91) < 0.05 ? 0 : hash(hx, hy, 92) < 0.04 ? 2 : 1;               // gravel: a few pebbles
         else tone = (hx + 2 * hy) % 7 === 0 || (hx - 2 * hy) % 7 === 0 ? 0 : 1;                                 // concrete slabs
         put(m[tone]);
         mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
-        if (GE[i] && kd >= 4) put(rimC);
+        if (GE[i] === 1 && kd >= 4) put(rimC);
       }
       // fields and fences around a town, the small things, their shadows
-      if (FLD[i] && !GR[i] && !F[i] && CAN[i] < 0 && !snow && !rv) {
-        if (FLD[i] === 4) put(fenceC);
-        else { put(fieldTownC[FLD[i] - 1]); if ((hx + hy) % 3 === 0) mul(0.86); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
+      // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
+      // in four colours, hedges between them with a tree here and there, furrows only close up
+      if ((FLD[i] || (cv === 2 && detail > 0 && RG[i] + RL[i] > P.valley)) && !GR[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
+        const f = fieldAt(hx, hy, sc, detail);
+        if (f === 0) put(hedgeC[(hx + hy) & 1 ? 0 : 1]);
+        else if (f === 5) put(hedgeC[2]);
+        else { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
       }
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
@@ -873,5 +907,5 @@
     return m;
   }
 
-  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise };
+  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses };
 })(globalThis.G = globalThis.G || {});
