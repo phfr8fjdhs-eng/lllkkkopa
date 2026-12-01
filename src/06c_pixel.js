@@ -185,6 +185,7 @@
   // The style rules for everything of the pixel version (doku/stil.md, «Stilregeln», plan «Songs of
   // Conquest», doku/pixel-auftrag.md): map, buildings, ships, trains, planes, weapons, effects all
   // read their numbers from here.
+  //  era     the towns: 'modern' (round 3, the default) or 'mittelalter' (round 2, laid aside)
   //  free    buildings stand on the ground of the landscape, without a plate of their own
   //  gap     art pixels between two buildings at the least distance the game allows (structDist):
   //          the map gets K = gap / structDist art pixels per tile (the Earth 90 / 15 = 6, small
@@ -199,8 +200,10 @@
   //          stripe of the colour (alpha bandA) inside the line, so a realm reads with little tint
   //  tile    tiles of the map picture, in tiles of the game; cacheMB: their memory at most;
   //  budgetMs  work on the map pictures per frame on the page at most
-  G.PIX_STYLE = { free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0.14, border: 2, band: 3, bandA: 0.4, tile: 64, cacheMB: 64, budgetMs: 6 };
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0.14, border: 2, band: 3, bandA: 0.4, tile: 64, cacheMB: 64, budgetMs: 6 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
+  // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
+  try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }
   G.pixK = function (structDist) { return Math.max(G.PIX_STYLE.minK, Math.round(G.PIX_STYLE.gap / Math.max(1, structDist))); };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
   Iso.prototype.sx = function (x, y) { return this.ox + 2 * (x - y); };

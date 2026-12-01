@@ -161,13 +161,17 @@
   function block(iso, x, y, z, a, b, h, o) {
     o = o || {};
     const fl = o.floor || 4;
-    const wL = windows(K.wh1, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 + LIT });
-    const wR = windows(K.wh3, { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 + LIT });
+    // round 3: the walls in one of three tones (white, warm stone, grey concrete), by the place, so a town is not all white
+    const TONE = [[K.wh1, K.wh3, K.wh2, K.wh4, K.wh1, K.wh3], [K.bg1, K.bg2, K.bg2, K.bg3, K.bg1, K.bg2], [K.st1, K.st2, K.st2, K.st3, K.st1, K.st2]];
+    const tn = o.tone !== undefined ? o.tone : (G.PIX_STYLE && G.PIX_STYLE.era !== 'mittelalter' && o.toned ? Math.floor(hash(Math.round(x * 3), Math.round(y * 5), 191) * 3) : 0), TC = TONE[tn];
+    const wL = windows(TC[0], { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl1, K.gl3], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 3 + LIT });
+    const wR = windows(TC[1], { s0: 0.5, step: 1.5, w: 1, t0: 2, rs: fl, wh: 2, glass: [K.gl3, K.gl4], rows: Math.floor((h - 3) / fl) + 1, lit: o.lit, seed: 4 + LIT });
     const band = (base, c) => (s, t, px, py) => (t >= h - 1 ? c : base(s, t, px, py));
     iso.box(x, y, z, a, b, h, {
-      l: wear(band(wL, K.wh2), 0.05, 41), r: wear(band(wR, K.wh4), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
-      t: wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? K.wh1 : K.wh3), 0.1, 43)
+      l: wear(band(wL, TC[2]), 0.05, 41), r: wear(band(wR, TC[3]), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
+      t: wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? TC[4] : TC[5]), 0.1, 43)
     });
+    if (o.green) { iso.p.obj(1, false); iso.face([x + 0.7, y + 0.7, z + h], [a - 1.4, 0, 0], [0, b - 1.4, 0], false, (u, v, px, py) => (hash(px >> 1, py, 171) < 0.3 ? K.gr0 : (px + py) % 3 ? K.gr1 : K.gr2)); }   // a roof garden
     if (o.hut) iso.box(x + 0.8, y + 0.8, z + h, 1.5, 1.5, 3, { l: K.wh2, r: K.wh4, t: K.wh1, hi: K.wh0, k: 1 });
     if (o.ac) iso.box(x + a - 1.6, y + b - 1.8, z + h, 1, 1, 1, { l: K.st1, r: K.st3, t: K.st0, k: 1 });
     if (o.stripe) {                                          // player colour along the roof's edge
@@ -225,7 +229,7 @@
   // (Before: red cottages beside glass towers and white blocks, as if from two games.)
   // roof tiles: lit, mid, shaded, eaves (red clay, dark old clay, slate)
   const ROOF = { red: [K.tile0, K.tile1, K.tile2, K.tile3], dark: [K.bg0, K.wd0, K.wd1, K.dt1], slate: [K.wh2, K.wh3, K.wh4, K.wh5] };
-  const WALL = { plaster: [K.bg1, K.bg2, K.bg3], light: [K.bg0, K.bg1, K.bg3], stone: [K.wh1, K.wh3, K.wh4] };
+  const WALL = { white: [K.wh0, K.wh2, K.wh4], plaster: [K.bg1, K.bg2, K.bg3], light: [K.bg0, K.bg1, K.bg3], stone: [K.wh1, K.wh3, K.wh4] };
   // a pitched roof in the player's colour (town hall): PC1 lit, PC2, PC3 shaded
   function tilesPC(rows) { return (s, v) => { const r = Math.floor(v * rows), f = v * rows - r; if (r === 0 && f < 0.5) return PC3; return f < 0.5 ? PC2 : PC1; }; }
   // a house of the town: walls a × b × h (h in height units, 0.5 pixel each), roof along `along`
@@ -303,7 +307,7 @@
 
   // a cottage of the country round a town (round 2; placed by G.PixMap.townHouses, drawn by the page):
   // the same house as in the towns, small; v 0..3 picks roof and turn
-  function cottage(v) {
+  function cottageMedieval(v) {
     const iso = canvas(3, 20), g = new Set([plate(iso, 3, 'grass')]);
     th(iso, 0.3, 0.5, 2, v & 1 ? 1.8 : 2.4, v & 1 ? 2.4 : 1.8, 4, { roof: ['red', 'dark', 'red', 'red'][v & 3], along: v & 1 ? 'y' : 'x', rh: 1.7, chimney: v === 2, wall: v === 1 ? 'light' : 'plaster', door: true });
     iso.p.finish({ ground: g });
@@ -311,7 +315,7 @@
   }
   // alt: the other set of lit windows (picture E switches between the two, src/06f_pixdraw.js)
   let LIT = 0;
-  function city(st, alt) {
+  function cityMedieval(st, alt) {
     LIT = alt ? 7 : 0;
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, st >= 3 ? 'pave' : 'grass')]);
     const z = 2, L = [];
@@ -376,6 +380,135 @@
     return iso.p.trim();
   }
 
+  // ---------------------------------------------------------------- the modern town (round 3)
+  // Grenzland has rockets and aircraft: its towns are of today (G.PIX_STYLE.era 'modern', the
+  // default; 'mittelalter' brings back the towns of round 2, cityMedieval). One style: streets of
+  // asphalt with a light centre line, pavements, white and light grey houses with grey or red
+  // roofs, flat roofed blocks with vents and roof gardens, offices of concrete and muted glass
+  // (grey blue), parks, a car park, a station, at E a stadium. The player's colour only on the
+  // town hall and the flags. Seen from above the town is a clear shape of blocks and streets.
+  const ASPH = [C('#4f515e'), C('#3d4552')];
+  // a street on the ground: along x (dir 'x') or y, width w, with a dashed light centre line
+  function street(iso, dir, at, from, to, z, w) {
+    iso.p.obj(0, false);
+    const len = to - from;
+    if (dir === 'x') iso.face([from, at, z], [len, 0, 0], [0, w, 0], false, (u, v) => (Math.abs(v * w - w / 2) < 0.22 && Math.floor(u * len * 1.5) % 2 === 0 ? K.wh2 : v * w < 0.3 || v * w > w - 0.3 ? K.pv2 : ASPH[0]));
+    else iso.face([at, from, z], [w, 0, 0], [0, len, 0], false, (u, v) => (Math.abs(u * w - w / 2) < 0.22 && Math.floor(v * len * 1.5) % 2 === 0 ? K.wh2 : u * w < 0.3 || u * w > w - 0.3 ? K.pv2 : ASPH[0]));
+  }
+  // a flat area on the ground: a square, a park lawn, a car park, a sports field
+  function area(iso, x, y, z, a, b, kind) {
+    iso.p.obj(0, false);
+    iso.face([x, y, z], [a, 0, 0], [0, b, 0], false, (u, v, px, py) => {
+      const s2 = u * a, t2 = v * b;
+      if (kind === 'park') return hash(px >> 1, py >> 1, 181) < 0.15 ? K.gr0 : K.gr1;
+      if (kind === 'square') return (Math.floor(s2 * 2) + Math.floor(t2 * 2)) % 2 ? K.pv1 : K.pv0;
+      if (kind === 'parking') return (Math.floor(s2 * 1.6) % 2 === 0 && t2 > 0.3 && t2 < b - 0.3 && (s2 * 1.6) % 1 < 0.2) ? K.wh2 : ASPH[0];
+      if (kind === 'field') return s2 < 0.3 || t2 < 0.3 || s2 > a - 0.3 || t2 > b - 0.3 || Math.abs(s2 - a / 2) < 0.12 ? K.wh1 : (Math.floor(s2) % 2 ? K.gr1 : K.gr2);
+      if (kind === 'yard') return C('#9d303c');
+      return K.pv1;
+    });
+  }
+  function car(iso, x, y, z, c, along) { iso.box(x, y, z, along ? 1.1 : 0.6, along ? 0.6 : 1.1, 1, { l: c, r: X.darker(c), t: X.lighter(c), k: 1 }); }
+  // a single family house: white walls, a hip of grey or red tiles
+  function home(iso, x, y, z, a, b, o) { th(iso, x, y, z, a, b, o && o.h || 4, { along: a >= b ? 'x' : 'y', rh: Math.min(a, b) * 0.9, roof: o && o.roof || 'slate', wall: 'white', chimney: o && o.chimney, flag: o && o.flag, pc: o && o.pc }); }
+  // a school or a station: a long low building with a flat roof
+  function low(iso, x, y, z, a, b, h, o) { block(iso, x, y, z, a, b, h, Object.assign({ floor: 4 }, o || {})); }
+  function modernTower(iso, x, y, z, a, b, h, o) {
+    if (o && o.glass) tower(iso, x, y, z, a, b, h, o);
+    else block(iso, x, y, z, a, b, h, Object.assign({ floor: 3, hut: true }, o || {}));
+  }
+  function stadium(iso, x, y, z, r) {
+    iso.cyl(x, y, z, r, 4, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.gr1, rim: K.wh0, lo: K.wh4, k: 1 });
+  }
+  function cityModern(st, alt) {
+    LIT = alt ? 7 : 0;
+    const n = SIZE[st], iso = canvas(n, 72), g = new Set([plate(iso, n, st >= 2 ? 'pave' : 'grass')]);
+    const z = 2, L = [];
+    const B = (x, y, f) => L.push(T(x, y, f));
+    const Hm = (x, y, a, b, o) => B(x + a, y + b, () => home(iso, x, y, z, a, b, o));
+    const Bl = (x, y, a, b, h, o) => B(x + a, y + b, () => block(iso, x, y, z, a, b, h, Object.assign({ toned: true }, o || {})));
+    const Tw = (x, y, a, b, h, o) => B(x + a, y + b, () => modernTower(iso, x, y, z, a, b, h, o));
+    const Tr = (x, y) => B(x, y, () => tree(iso, x, y, z));
+    const grid = [];            // the streets first (they lie flat on the ground)
+    const S = (dir, at, from, to, w) => grid.push(() => street(iso, dir, at, from, to, z, w));
+    const Ar = (x, y, a, b, kind) => grid.push(() => area(iso, x, y, z, a, b, kind));
+    if (st === 0) {                       // a village: houses with gardens along one street
+      S('x', 3.4, 0.3, n - 0.3, 1.2);
+      Hm(1, 1, 2.2, 1.8, { flag: true, chimney: true }); Hm(4.6, 1.1, 2, 1.8, { roof: 'red' });
+      Hm(1.2, 5.4, 2, 1.8, { roof: 'red' }); Hm(4.8, 5.3, 2.2, 1.8, {});
+      Tr(3.6, 1.6); Tr(3.8, 6.6);
+    } else if (st === 1) {                // a small town: a centre with shops, a square, a school, a car park
+      S('x', 5, 0.3, n - 0.3, 1.2); S('y', 5, 0.3, n - 0.3, 1.2);
+      Ar(1, 1, 3.6, 3.6, 'square');
+      Bl(1.2, 1.2, 1.6, 3.2, 6, { stripe: true, hut: true }); Bl(3.2, 1.2, 1.4, 1.6, 6, { ac: true });
+      L.push(T(4.2, 4, () => flag(iso, 2, 2.4, z + 6)));
+      B(10, 4.4, () => low(iso, 6.6, 1, z, 3.6, 3.2, 6, { hut: true }));        // the school
+      Ar(6.6, 4.4, 3.6, 0.01, 'yard');
+      Ar(1, 6.6, 3.6, 3.4, 'parking');
+      for (const [cx, cy, c] of [[1.4, 7, K.cnt[0]], [2.6, 7, K.cnt[2]], [1.4, 8.8, K.cnt[4]], [3.2, 8.8, K.wh1]]) L.push(T(cx, cy, () => car(iso, cx, cy, z, c, false)));
+      Hm(6.6, 6.6, 2, 1.8, { roof: 'red' }); Hm(8.8, 6.8, 1.8, 1.8, {}); Hm(6.8, 8.8, 1.8, 1.8, {}); Hm(8.8, 8.9, 1.8, 1.7, { roof: 'red' });
+    } else if (st === 2) {                // a town on a grid: blocks of flats, the station, a park, the town hall
+      const R = [0.4, 4.6, 9.4, 13.6], w = 1.2;
+      S('x', 4.6, 0.3, n - 0.3, w); S('x', 9.4, 0.3, n - 0.3, w); S('y', 4.6, 0.3, n - 0.3, w); S('y', 9.4, 0.3, n - 0.3, w);
+      void R;
+      Bl(1, 1, 3.2, 3.2, 10, { hut: true, ac: true }); Bl(5.9, 1, 3.2, 3.2, 12, { green: true, ac: true });
+      B(13.6, 4.2, () => low(iso, 10.7, 1, z, 3.2, 3.2, 5, { hut: false }));                 // the station: a long low hall
+      Ar(10.7, 1, 3.2, 0.5, 'square');
+      Bl(1, 5.9, 3.2, 3.2, 12, { green: true }); Bl(5.9, 5.9, 3.2, 3.2, 8, { stripe: true, hut: true });
+      L.push(T(9.2, 9.2, () => flag(iso, 7.5, 7.5, z + 8)));
+      Ar(10.7, 5.9, 3.2, 3.2, 'park'); Tr(11.4, 6.8); Tr(13, 7.4); Tr(11.8, 8.6);
+      Bl(1, 10.7, 3.2, 3.2, 9, { ac: true }); Hm(5.9, 10.8, 1.5, 1.4, {}); Hm(7.6, 10.8, 1.5, 1.4, { roof: 'red' }); Hm(5.9, 12.4, 1.5, 1.4, { roof: 'red' }); Hm(7.6, 12.4, 1.5, 1.4, {});
+      Bl(10.7, 10.7, 3.2, 3.2, 10, { green: true });
+    } else if (st === 3) {                // a city: dense centre, a few offices, a main street, industry at the edge
+      const w = 1.4;
+      S('x', 5.8, 0.3, n - 0.3, w); S('x', 11.8, 0.3, n - 0.3, 1.8); S('y', 5.8, 0.3, n - 0.3, w); S('y', 11.8, 0.3, n - 0.3, w);
+      Bl(1, 1, 2.2, 4.4, 12, { ac: true }); Bl(3.4, 1, 2.2, 4.4, 14, { green: true });
+      Tw(7.4, 1, 3.6, 3.6, 26, { glass: true, top: true, flag: true }); Bl(7.4, 4.8, 3.6, 0.8, 8, {});
+      B(17, 5.4, () => hall(iso, 13.2, 1, z, 4, 4.2, 7, {}));                               // industry at the edge
+      Bl(1, 7.4, 4.4, 4.2, 16, { hut: true, ac: true }); Tw(7.4, 7.4, 4.2, 4.2, 30, { lit: 0.2, flag: true, stripe: true });
+      Bl(13.4, 7.4, 3.8, 1.9, 10, { green: true }); Bl(13.4, 9.5, 3.8, 1.9, 12, { ac: true });
+      Ar(1, 13.8, 4.4, 3.4, 'park'); Tr(1.8, 14.6); Tr(3.6, 15.6); Tr(2.4, 16.6);
+      Bl(7.4, 13.8, 4.2, 3.4, 14, { ac: true, green: true }); Bl(13.4, 13.8, 3.8, 3.4, 10, { hut: true });
+    } else {                               // a metropolis: towers in the middle, flats round them, a stadium, wide streets
+      const w = 1.4, W2 = 2;
+      S('x', 7.2, 1.6, n - 1.6, W2); S('x', 14.8, 1.6, n - 1.6, W2); S('y', 7.2, 1.6, n - 1.6, W2); S('y', 14.8, 1.6, n - 1.6, W2);
+      S('x', 3.8, 1.6, 7.2, w); S('y', 3.8, 1.6, 7.2, w);
+      // the middle: three towers and a square
+      Tw(9.6, 9.6, 2.6, 2.6, 40, { glass: true, top: true, antenna: true, flag: true, lit: 0.2 });
+      Tw(12.6, 9.6, 1.8, 2.4, 32, { lit: 0.2 });
+      Tw(9.6, 12.6, 2.4, 1.8, 34, { glass: true, top: true, lit: 0.18 });
+      Ar(12.4, 12.4, 2, 2, 'square');
+      // round them: blocks of flats, offices
+      for (const [x, y, h, o] of [[2, 2, 12, { ac: true }], [5.4, 2, 10, { green: true }], [9.6, 2, 18, { hut: true }], [12.6, 2, 14, { green: true }], [2, 9.6, 16, { ac: true }], [5, 9.6, 12, { green: true }], [2, 12.6, 14, { hut: true }], [5, 12.6, 10, {}]]) Bl(x, y, x < 9 && y < 9 ? 1.6 : 2.6, x < 9 && y < 9 ? 1.6 : 2.4, h, o);
+      Bl(2, 5.4, 1.6, 1.6, 10, { hut: true }); Bl(5.4, 5.4, 1.6, 1.6, 8, { green: true });
+      Bl(9.6, 5.2, 4.8, 1.6, 16, { stripe: true, ac: true });
+      // the stadium in one corner, a park in another, more flats
+      L.push(T(20, 20, () => stadium(iso, 19.2, 19.2, z, 2.6)));
+      Ar(17, 2, 5, 4.8, 'park'); Tr(18, 3); Tr(20.4, 3.6); Tr(19, 5.2); Tr(21, 5.4);
+      Bl(17, 9.4, 2.4, 4.8, 14, { ac: true }); Bl(19.8, 9.4, 2.2, 4.8, 12, { green: true });
+      Bl(2, 17, 4.8, 2.2, 12, { hut: true }); Bl(2, 19.6, 4.8, 2.2, 10, { green: true });
+      Bl(9.4, 17, 2.4, 4.8, 12, {}); Bl(12.2, 17, 2.2, 4.8, 14, { ac: true });
+    }
+    for (const f of grid) f();
+    town(iso, L.filter((it) => it.k > 0));
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
+  // a house of the country (round 3, modern): small, white with a grey or red roof; v 4, 5: a farm
+  // (a house, a red barn, a round silo)
+  function cottageModern(v) {
+    const iso = canvas(4, 24), g = new Set([plate(iso, 4, 'grass')]);
+    if (v >= 4) {
+      th(iso, 0.3, 0.4, 2, 1.8, 1.5, 3, { roof: 'slate', wall: 'white', along: 'x', rh: 0.9 });
+      th(iso, 2.4, 0.3, 2, 1.4, 2.6, 4, { roof: 'dark', wall: 'light', along: 'y', rh: 0.9, door: false });
+      iso.cyl(1, 2.9, 2, 0.5, 7, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.wh2, rim: K.wh0, lo: K.wh4, k: 1 });
+    } else th(iso, 0.4, 0.6, 2, v & 1 ? 1.4 : 1.8, v & 1 ? 1.8 : 1.4, 3, { roof: v === 2 ? 'red' : 'slate', wall: 'white', along: v & 1 ? 'y' : 'x', rh: 0.9 });
+    iso.p.finish({ ground: g });
+    return iso.p.trim();
+  }
+  function city(st, alt) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval : cityModern)(st, alt); }
+  function cottage(v) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cottageMedieval : cottageModern)(v); }
+
   // ---------------------------------------------------------------- factory, pictures A to E
   // A hall with a sawtooth roof: brick walls, rust red slopes, glass strips facing the light.
   function hall(iso, x, y, z, a, b, h, o) {
@@ -420,9 +553,20 @@
     iso.face([x0, y + 1, z0], [len, 0, rise], [0, 0, -1], false, () => K.st4);
     for (let i = 1; i < 3; i++) { const f = i / 3; iso.box(x0 + len * f, y + 0.3, 2, 0.5, 0.5, z0 + rise * f - 2, { l: K.st3, r: K.st4, t: K.st2, k: 1 }); }
   }
+  // a lorry of the factory: a grey cab and a box in a container colour
+  function lorry(iso, x, y, z, c) {
+    iso.box(x, y, z + 0.4, 3.2, 1.4, 2.6, { l: c[0], r: c[1], t: X.lighter(c[0]), lo: K.st4, k: 1 });
+    iso.box(x + 3.3, y + 0.1, z + 0.4, 1.2, 1.2, 2.2, { l: (s, t) => (t > 1.4 ? K.gl3 : K.wh2), r: (s, t) => (t > 1.4 ? K.gl4 : K.wh4), t: K.wh1, k: 1 });
+  }
+  // a siding: sleepers and two rails along x on the ground
+  function siding(iso, y, z, x0, x1) {
+    iso.p.obj(0, false);
+    iso.face([x0, y, z], [x1 - x0, 0, 0], [0, 1.2, 0], false, (u, v, px) => (v * 1.2 > 0.25 && v * 1.2 < 0.45 || v * 1.2 > 0.75 && v * 1.2 < 0.95 ? K.st2 : (px % 3 === 0 ? K.wd1 : K.st5)));
+  }
   function factory(st) {
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
     const z = 2;
+    if (st >= 2) siding(iso, n - 1.6, z, 0.4, n - 0.4);              // round 3: a track along the front
     if (st === 0) {
       chimney(iso, 5.5, 1, z, 16);
       hall(iso, 1, 2.5, z, 6, 4.5, 6, { flag: true, stripe: true });
@@ -456,6 +600,8 @@
       crate(iso, 2, 18.5, z); crate(iso, 3.7, 18.5, z, [K.cnt[0], C('#2f5e82')]); crate(iso, 2, 20.2, z, [K.cnt[4], C('#856d1c')]);
       crate(iso, 16, 19, z, [K.cnt[2], K.tile3]); crate(iso, 17.7, 19, z, [K.cnt[1], C('#2b5d46')]);
     }
+    if (st >= 1) lorry(iso, 0.6, n - (st >= 2 ? 4.2 : 2.6), z, [K.cnt[0], C('#2f5e82')]);   // round 3: a lorry at the gate
+    if (st >= 3) lorry(iso, 5.6, n - 4.2, z, [K.cnt[3], C('#934e1a')]);
     iso.p.finish({ ground: g });
     return iso.p.trim();
   }
@@ -668,8 +814,11 @@
     } else {
       const big = st >= 4;
       if (st >= 2) wire(iso, n, z, 0.6);
-      if (big) {                                           // fortress: wall, two towers, the bunker inside
+      const fort = big && G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter';   // round 3: the fortress walls only in the towns of round 2
+      if (fort) {                                          // fortress: wall, two towers, the bunker inside
         concrete(iso, 2, 2, z, n - 4, 1.2, 5, { stripe: false }); concrete(iso, 2, 3.2, z, 1.2, n - 5.2, 5, { stripe: false });
+      } else if (big) {                                    // today: sandbag lines in front, two pillboxes at the corners
+        bags(iso, 2, 2.4, z, 5, 1, 2); bags(iso, 2.4, 3.4, z, 1, 4, 2);
       }
       const a = big ? 7 : st === 1 ? 5.5 : 6.5, b = big ? 6 : st === 1 ? 4.5 : 5.5, h = big ? 8 : 7, x = c - a / 2, y = c - b / 2;
       concrete(iso, x, y, z, a, b, h, { slit: true });
@@ -678,7 +827,11 @@
         iso.line([x + a / 2 + 1, y + b / 2 - 0.5, z + h + 2], [x + a / 2 + 4.5, y + b / 2 - 0.5, z + h + 2.6], C('#2c303d'), 1);
       }
       if (st === 1) bags(iso, x - 1.6, y + b + 0.4, z, 3, 1, 2);
-      if (big) {
+      if (big && !fort) {
+        for (const [tx, ty] of [[n - 4.6, 2.2], [2.2, n - 4.6]]) concrete(iso, tx, ty, z, 2.6, 2.6, 5, { slit: true });
+        bags(iso, n - 6, n - 3.2, z, 4, 1, 2); bags(iso, n - 3.2, n - 6, z, 1, 3, 2);
+      }
+      if (fort) {
         for (const [tx, ty] of [[1.2, 1.2], [n - 4.4, 1.2], [1.2, n - 4.4]]) {
           concrete(iso, tx, ty, z, 3.2, 3.2, 11);
           for (let i = 0; i < 3; i++) iso.box(tx + i * 1.1, ty + 2.4, z + 11, 0.8, 0.8, 1.2, { l: CON.l, r: CON.r, t: PC2, k: 1 });

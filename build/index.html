@@ -11730,12 +11730,13 @@ void main() {
     let P = pts;
     for (let r = 0; r < 2 && P.length > 2; r++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; }
     const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = (big ? 6 : 5) * sc, amp = 1.6 * sc, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
-    const body = new Set(), rim = new Set(), mid = new Set();
+    const body = new Set(), rim = new Set(), mid = new Set(), line = new Set();
     let s = 0;
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
       for (let t = 0; t <= len; t += 0.5, s += 0.5) {
         const w = off + amp * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
+        if (big && (s % 6) < 3) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern)
         const R2 = Math.ceil(rad + 1);
         for (let yy = Math.floor(y - R2); yy <= Math.ceil(y + R2); yy++) for (let xx = Math.floor(x - R2); xx <= Math.ceil(x + R2); xx++) {
           const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y), key2 = yy * 65536 + xx;
@@ -11746,7 +11747,7 @@ void main() {
     }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     for (const v of body) rim.delete(v);
-    m = { key: key, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null };
+    m = { key: key, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: big ? toPath(line) : null };
     ROADS.set(e, m);
     return m;
   }
@@ -11756,9 +11757,16 @@ void main() {
     const m = roadShape(e, c, W, K, lv, big);
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
-    ctx.fillStyle = D[1]; ctx.fill(m.rim);
-    ctx.fillStyle = big ? '#a49d99' : D[1]; ctx.fill(m.body);
-    if (m.mid) { ctx.fillStyle = '#b4ada6'; ctx.fill(m.mid); }
+    if (G.PIX_STYLE.era !== 'mittelalter') {
+      // round 3, today: asphalt; between towns from C on wide, with a dashed light centre line (only near); else a narrow country road
+      ctx.fillStyle = '#6c707e'; ctx.fill(m.rim);
+      ctx.fillStyle = big ? '#4f515e' : '#5b5f6c'; ctx.fill(m.body);
+      if (m.line && lv === 0) { ctx.fillStyle = '#a4acb1'; ctx.fill(m.line); }
+    } else {
+      ctx.fillStyle = D[1]; ctx.fill(m.rim);
+      ctx.fillStyle = big ? '#a49d99' : D[1]; ctx.fill(m.body);
+      if (m.mid) { ctx.fillStyle = '#b4ada6'; ctx.fill(m.mid); }
+    }
     // the rails: on the tile centres, sleepers 3 art pixels wide every other pixel, one rail in the middle (only near)
     if (lv === 0) {
       const k = K;
@@ -12030,24 +12038,41 @@ void main() {
   function byY(a, b) { return a.y - b.y || a.x - b.x; }
   // The cottages round the towns (round 2, plan «Songs of Conquest»): where G.PixMap.townHouses puts
   // them (the landscape has their gardens), pictures in the style of the towns; near and middle only.
-  const COTTAGES = new WeakMap();
+  const COTTAGES = new WeakMap(), RAILT = new WeakMap();
   View.prototype.drawCottages = function (ctx, g, L, z, ox, oy) {
     const PW = G.PixWorld, K = PW.K(g), src = { map: g.map, W: g.W, H: g.H, ox: 0, oy: 0 }, dpr = this.dpr;   // what townHouses reads (no Source on the page)
+    // round 3: the tiles of the rails and one round them (no house on a track or the road beside it)
+    let rt = RAILT.get(g);
+    if (!rt || rt.n !== g.rails.length || rt.at !== g.ticks >> 6) {
+      rt = { n: g.rails.length, at: g.ticks >> 6, set: new Set() };
+      for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const t = c[i]; for (let d = -1; d <= 1; d++) { rt.set.add(t + d); rt.set.add(t + d * g.W); } } }
+      RAILT.set(g, rt);
+    }
     for (const u of L) {
       if (u.type !== UT.CITY || !u.built) continue;
-      const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y;
+      const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y + ':' + g.structAt.size;
       let c = COTTAGES.get(u);   // kept by the view, never on the unit (the game stays untouched)
       if (!c || c.key !== key) {
-        const f = PW.foot('city', u.level), R = Math.max(f[2], G.PIXMAP.groundR[1][st] * 0.7);
-        c = { key: key, hs: G.PixMap.townHouses(src, u.x, u.y, st, f[0], f[1], R, K) }; COTTAGES.set(u, c);
+        const f = PW.foot('city', u.level), R = Math.max(f[2], G.PIXMAP.groundR[1][st] * 0.7), oth = [], r = g.R.structDist * 2;
+        for (const o of g.structAt.values()) {
+          if (o === u || Math.abs(o.x - u.x) > r || Math.abs(o.y - u.y) > r) continue;
+          const kd = G.PixDraw.kindOf(o);
+          if (!kd) continue;
+          const fo = PW.foot(kd, o.built ? o.level : 1), so = o.built ? G.PixArt.stage(o.level) : 0;
+          oth.push((o.x + 0.5) * K + fo[0], (o.y + 0.5) * K + fo[1], Math.max(fo[2], G.PIXMAP.groundR[PW.KIND[kd] || 1][so] * 0.7));
+        }
+        c = { key: key, hs: G.PixMap.townHouses(src, u.x, u.y, st, f[0], f[1], R, K, oth) }; COTTAGES.set(u, c);
       }
       const hs = c.hs;
       for (let m = 0; m < hs.length; m += 4) {
-        const v = Math.floor(hs[m + 2] * 97) & 3, pic = PD.pix('cottage' + v, function () { return G.PixArt.cottage(v); });
+        const tx = Math.floor(hs[m] / K), ty = Math.floor(hs[m + 1] / K);
+        if (rt.set.has(ty * g.W + tx)) continue;
+        const v = hs[m + 2] >= 0.9 ? 4 + (Math.floor(hs[m + 2] * 1000) & 1) : Math.floor(hs[m + 2] * 97) & 3, pic = PD.pix('cottage' + (G.PIX_STYLE.era || '') + v, function () { return G.PixArt.cottage(v); });
         PD.blitFit(ctx, pic, null, hs[m] / K * z + ox, hs[m + 1] / K * z + oy, 1e9, 1e9, dpr, false, 'plate');
       }
     }
   };
+
   // Smoke from the chimneys of a factory: 4 puffs each, rising and fading, on the art pixel grid.
   function smoke(ctx, pic, id) {
     const n = PD.lastN, x0 = PD.lastX, y0 = PD.lastTop;
@@ -12929,7 +12954,8 @@ void main() {
     const zz = z * (g.S || 1), u0 = pixU(zz), dpr = this.dpr, far = zz <= 1.2, p = u.owner;
     railAt(geo, head, RP);
     const horiz = Math.abs(Math.cos(RP.a)) >= Math.abs(Math.sin(RP.a));
-    const len = (horiz ? PD.car('loco', 'h').w : PD.car('loco', 'd').h) * u0 * 0.8;
+    const down = PW_U ? 1 : 0;   // the landscape (round 3): a car half as large, about two or three houses long
+    const len = (horiz ? PD.car('loco', 'h').w : PD.car('loco', 'd').h) * u0 * 0.8 / (1 << down);
     const gap = Math.max(1, len / z);
     for (let k = 0; k < 3; k++) {
       railAt(geo, within(head - dir * k * gap, 0, n - 1), RP);
@@ -12940,7 +12966,7 @@ void main() {
     for (let i = 0; i < 3; i++) {
       const c = TCARS[order[i]], cs = Math.cos(c.a), sn = Math.sin(c.a);
       const d = Math.abs(cs) >= Math.abs(sn) ? (cs < 0 ? 'l' : 'h') : (sn > 0 ? 'd' : 'u');
-      PD.blit(ctx, PD.car(c.k ? (u.id + c.k) % 3 : 'loco', d), p, c.x, c.y, u0, dpr, false, far);
+      PD.blit(ctx, PD.car(c.k ? (u.id + c.k) % 3 : 'loco', d), p, c.x, c.y, u0, dpr, false, far, down);
     }
   };
   const ORDER_DOWN = [0, 1, 2], ORDER_UP = [2, 1, 0];

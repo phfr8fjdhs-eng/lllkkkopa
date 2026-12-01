@@ -124,8 +124,9 @@
   // Draw picture p with its anchor at (x, y) (CSS pixels), u CSS pixels per art pixel.
   // Returns the drawn size in CSS pixels (width; D.lastH the height, D.lastTop the top edge,
   // D.lastN CSS pixels per art pixel of the full size, D.lastLv the prepared size used: 0 = 1/1).
-  D.blit = function (ctx, p, owner, x, y, u, dpr, mirror, far) {
-    const k = pick(u, dpr), lv = far ? 2 : k.lv, n = far ? 1 : k.n, q = level(p, lv), cv = canvasOf(q, owner, mirror);
+  // down: that many prepared sizes smaller at the same pixel size (round 3: trains to the scale of the houses)
+  D.blit = function (ctx, p, owner, x, y, u, dpr, mirror, far, down) {
+    const k = pick(u, dpr), lv = far ? 2 : Math.min(2, k.lv + (down || 0)), n = far ? 1 : k.n, q = level(p, lv), cv = canvasOf(q, owner, mirror);
     const ax = mirror ? q.w - q.ax : q.ax;
     const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - q.ay * n);
     const w = q.w * n / dpr, h = q.h * n / dpr;

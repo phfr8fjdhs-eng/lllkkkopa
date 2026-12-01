@@ -85,7 +85,7 @@
     // materials: trodden earth (towns A and B), paving (towns from C, ports), gravel (factory),
     // concrete with a rim (military), each in three tones; the quay where a port meets the water
     dirtC: ['#7a6448', '#96805c', '#b29c72'], paveC: ['#8f7b73', '#a49d99', '#b4ada6'], gravelC: ['#747c89', '#8e9071', '#a49d99'],
-    concC: ['#797c86', '#a4acb1', '#b1bdd0'], rimC: '#5b626e', quayC: ['#5b626e', '#3d4552'],
+    concC: ['#797c86', '#a4acb1', '#b1bdd0'], lawnC: ['#6d8c46', '#7a9a4c', '#86a85a'], rimC: '#5b626e', quayC: ['#5b626e', '#3d4552'],
     // beach: land up to beachW art pixels from the water (low and not frozen), wet sand at the water
     beachW: 3, beachMax: 60, sandC: ['#c4a76a', '#dbc67a', '#e2cf94'],
     // water near the coast in art pixels: foam, then shallow and its rim; small glints on the water
@@ -94,7 +94,7 @@
     shade: 0.3, snap: true, minorLines: false, shadowM: 70, ramp: [0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.28],
     // fields (round 2): lots lotW × lotH art pixels (axis aligned, rows staggered), wheat, grassland,
     // ploughed, young green; hedges between, a tree in some corners; on farmland only near rivers (valley)
-    fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#456957', '#3f7550', '#2b5d46'], valley: 0.03,
+    fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#5a8662', '#456957', '#3f7550'], valley: 0.03,
     crag: 260, cragFrom: 500, cragOver: 1500,
     meadow: [0.42, -0.5], meadowC: ['#86a85a', '#6d8c46']
   };
@@ -122,18 +122,30 @@
   // (their pictures): along the four roads out of the town (the game's roads run straight across
   // and down), on both sides, denser near the town, only on land. Returns per house: art pixel x, y
   // (of the full size, on the whole map: the middle of its foot), a number 0..1 for extras, the side.
-  function townHouses(src, tx, ty, stg, fdx, fdy, R, K) {
-    const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = 10 + stg * 7;
+  // round 3: `others` (x, y, radius in art pixels of the full size, on the whole map) are the other
+  // buildings near: no house on their ground. The modern era (G.PIX_STYLE.era): fewer, smaller
+  // houses in a suburb close to the town, thinning out fast, and one farm a little further out
+  // (extra >= 0.9 marks it: the page draws a farm, house, barn and silo).
+  function townHouses(src, tx, ty, stg, fdx, fdy, R, K, others) {
+    const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
+    const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = modern ? 5 + stg * 4 : 10 + stg * 7, step = modern ? 7 : 9;
     const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
     const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x, f = map.feat; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W] && !(f && (f[t] & 3)); };   // not on a river
+    const free = function (ax, ay) {
+      if (!others) return true;
+      for (let q = 0; q < others.length; q += 3) { const dx = ax - others[q], dy = ay - others[q + 1], r = others[q + 2] + 7; if (dx * dx + dy * dy < r * r) return false; }
+      return true;
+    };
     for (let dir = 0; dir < 4; dir++) {
       const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0;
-      for (let t = R + 6; t < R + reach; t += 9) for (const side of [-1, 1]) {
-        const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + side * 13;
-        if (hash(h0, h1, 96) > 0.95 - (t - R) / (reach + 6)) continue;
-        const off = 12 + Math.floor(hash(h0, h1, 97) * 3), ax = Math.round(cx + ux * t - uy * side * off), ay = Math.round(cy + uy * t + ux * side * off);
-        if (!landAt(ax, ay)) continue;
-        out.push(ax, ay, hash(h0, h1, 100), side);
+      for (let t = R + 6; t < R + reach + (modern ? 14 : 0); t += step) for (const side of [-1, 1]) {
+        const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + side * 13, far = modern && t >= R + reach;
+        const p = modern ? (far ? (side > 0 && hash(tx, ty, 98 + dir) < 0.35 ? 1 : 0) : 0.75 - (t - R) / (reach + 4)) : 0.95 - (t - R) / (reach + 6);
+        if (hash(h0, h1, 96) > p) continue;
+        const off = (modern ? 11 : 12) + Math.floor(hash(h0, h1, 97) * 3), ax = Math.round(cx + ux * t - uy * side * off), ay = Math.round(cy + uy * t + ux * side * off);
+        if (!landAt(ax, ay) || !free(ax, ay)) continue;
+        out.push(ax, ay, far ? 0.9 + hash(h0, h1, 100) * 0.09 : hash(h0, h1, 100) * 0.89, side);
+        if (far) break;
       }
     }
     return out;
@@ -145,7 +157,7 @@
     const ry = Math.floor(hy / H), sx = hx + Math.floor(hash(ry, 3, 107) * W), rx = Math.floor(sx / W), lx = sx - rx * W, ly = hy - ry * H;
     const hl = hash(rx, ry, 108);
     // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in)
-    if ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45)) return hl < 0.2 && ((lx + ly) % 4 === 0) ? 5 : 0;
+    if ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45)) return hl < 0.08 && ((lx + ly) % 6 === 0) ? 5 : 0;
     const kind = 1 + Math.floor(hash(rx, ry, 109) * 4);
     const fur = detail === 2 && ((hl < 0.5 ? lx : ly) % 3 === 0) && kind !== 2;
     return kind + (fur ? 16 : 0);
@@ -600,7 +612,9 @@
           // houses in groups along the four roads out of the town: the houses themselves are pictures
           // in the style of the towns, drawn by the page (G.PixMap.townHouses); here only their
           // gardens (vegetable rows in a fence) and, at some, a tree or a haystack
-          const hs = townHouses(src, st[q], st[q + 1], stg, st[q + 4] || 0, st[q + 5] || 0, R, K);
+          const oth = [];
+          for (let q2 = 0; q2 < st.length; q2 += SN) if (q2 !== q) oth.push((st[q2] + 0.5) * K + (st[q2 + 4] || 0) + src.ox * K, (st[q2 + 1] + 0.5) * K + (st[q2 + 5] || 0) + src.oy * K, Math.max(st[q2 + 6] || 0, P.groundR[st[q2 + 2]][st[q2 + 3]] * 0.7));
+          const hs = townHouses(src, st[q], st[q + 1], stg, st[q + 4] || 0, st[q + 5] || 0, R, K, oth);
           for (let m = 0; m < hs.length; m += 4) {
             const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, side = hs[m + 3];
             for (let yy = -4; yy <= 4; yy++) for (let xx = -5; xx <= 5; xx++) { const k2 = (hy0 + yy) * bw + hx0 + xx; if (k2 >= 0 && k2 < NB) { FLD[k2] = 0; CL[k2] = 1; } }   // its yard: no field, no forest
@@ -793,7 +807,9 @@
     const quayC = P.quayC.map(rgb), shallowC = P.shallowC.map(rgb), glintC = rgb(P.glintC), sandC = P.sandC.map(rgb);
     const MAT = [null, null, null, null, null, null, null, null].map(function () { return null; });
     MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
-    const lotC = P.lotC.map(rgb), hedgeC = P.hedgeC.map(rgb), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), LUT = P.snap ? snapTable() : null;
+    MAT[9] = P.lawnC.map(rgb);
+    const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
+    const lotC = P.lotC.map(rgb), hedgeC = P.hedgeC.map(rgb), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), fenceP = rgb("#2c303d"), LUT = P.snap ? snapTable() : null;
     const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
     const c = [0, 0, 0];
     const put = function (a) { c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; };
@@ -896,7 +912,7 @@
       // ---- the ground of a building, flat and lit as the land around
       if (GR[i]) {
         const kd = GR[i], gs = GS[i];
-        const m = kd === 1 ? (gs >= 2 ? MAT[8] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];
+        const m = kd === 1 ? (gs >= 2 ? MAT[8] : modern ? MAT[9] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];   // round 3: a modern village stands on lawn
         let tone = 1;
         // round 2: calm, no chessboard, no noise on every pixel
         if (m === MAT[8]) {                 // paving: one tone, a few stones as a lighter or darker pair of pixels in staggered courses
@@ -907,7 +923,7 @@
         else tone = (hx + 2 * hy) % 7 === 0 || (hx - 2 * hy) % 7 === 0 ? 0 : 1;                                 // concrete slabs
         put(m[tone]);
         mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
-        if (GE[i] === 1 && kd >= 4) put(rimC);
+        if (GE[i] === 1 && kd >= 4) put((hx + hy) % 3 === 0 ? fenceP : rimC);   // round 3: a fence round military ground (posts and wire)
       }
       // fields and fences around a town, the small things, their shadows
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
