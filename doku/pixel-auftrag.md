@@ -343,3 +343,160 @@ Bilder: `docs/assets/nachher/` (Szene 163 und Erde, weit, mittel, nah = Spiel-Zo
 - Nebel des Langen Spiels erscheint als helleres Rechteck; passt noch nicht zum Stil.
 - `test/ui.js` auf der Pixel-Seite bricht vor und nach der Änderung an derselben Stelle ab (Bauleiste des Langen Spiels).
 - Die kleinen Häuser um die Städte sind einfache Dächer (6 × 5); die Stadtbilder tragen noch eigene runde Büsche.
+
+---
+
+# Runde 2 (Auftrag wörtlich, erteilt nach dem Bericht von Runde 1)
+
+# Auftrag Runde 2: Pixel-Version wie «Songs of Conquest»
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie in Runde 1 (doku/pixel-auftrag.md): EIN
+  Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden und
+  in doku/aenderungen.md begründen.
+- Selbstprüfung mit Bildern nach jedem Punkt (node test/pixshot.js
+  szene 163 … und erde …), Bild anschauen, verbessern, bis der Punkt
+  erfüllt ist (höchstens etwa 5 Runden pro Punkt).
+- Immer Stadt UND Landschaft zusammen im Bild, weit, mittel, nah.
+- Weiter auf demselben Zweig, zwischendurch committen und pushen.
+  NICHT auf main.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 2») und den Stand dort laufend nachführen, damit eine neue
+  Sitzung ohne Rückfragen weitermachen kann.
+- Liegen Bilder in docs/assets/vorlage/, ist JEDES Prüfbild neben eine
+  Vorlage zu legen (Vergleichsbild nach docs/assets/runde2/) und
+  ehrlich zu beurteilen.
+
+## Was in Runde 1 erreicht wurde (behalten)
+Landschaft in Kacheln mit Relief, Schnee, Kronendach, Flüssen, Wasser in
+Stufen und runder Küste; Gebäude auf eigenem Boden mit Schatten und
+Lichtung; eine Pixelgrösse; leichte Tönung, kräftige Grenzen; Leisten
+im Pixel-Stil. Das alles bleibt und wird nur verbessert.
+
+## 1. Städte aus einem Guss
+Heute stehen rote Fachwerkdächer neben blauen Glas-Hochhäusern. Das
+wirkt wie aus zwei Spielen.
+- Ein Baustil für alle Städte: Ziegeldächer (Spielerfarbe als Akzent),
+  helle Stein- und Putzwände, Holz, aus der Palette.
+- Eine Stadt wächst, indem sie DICHTER und GRÖSSER wird, nicht indem
+  Glastürme kommen: Stufe A ein Weiler mit 3–4 Häusern, B ein Dorf mit
+  Platz, C eine Kleinstadt mit Kirche oder Turm, D eine Stadt mit
+  Strassen und einem Markt, E eine grosse Stadt mit Mauer oder Ring,
+  dichten Häuserblöcken und ein paar höheren Gebäuden im GLEICHEN Stil
+  (Stein, Ziegel), keine blauen Glasfassaden.
+- Die Häuser stehen an Gassen, nicht wild verteilt. Die Gassen gehen
+  in die Wege über.
+- Die Stadt bildet von oben eine klare Form (Häuserblöcke mit Gassen
+  dazwischen), wie bei Songs of Conquest.
+
+## 2. Boden unter den Gebäuden
+Heute: ein graues Schachbrett-Rauschen.
+- Stadt: ruhiges Pflaster (2–3 warme Grau- und Beigetöne), einzelne
+  Steine angedeutet, kein Schachbrett, kein Rauschen auf jedem Pixel.
+- Fabrik: Kies oder gestampfte Erde, ruhig.
+- Der Rand ist ausgefranst und hat einen leichten Übergang ins Gras
+  (eine Reihe Mischpixel aus der Palette, keine harte Kante).
+
+## 3. Umland der Städte
+Heute: verstreute rote Rechtecke wie Konfetti.
+- Kleine Häuser nur in Gruppen entlang der Wege, mit Gärten und Zäunen,
+  zur Stadt hin dichter, nach aussen dünner.
+- Jedes kleine Haus ist ein richtiges Mini-Haus (Dach mit Licht und
+  Schatten, 2 Farben), keine Rechtecke.
+- Dazu Bäume, Obstgärten, Heuhaufen oder Brunnen in kleiner Zahl.
+
+## 4. Felder ruhiger
+Heute: überall ein schräges Strichmuster, unruhig wie ein Bildfehler.
+- Felder als ruhige Flächen in 3–4 Farben (Getreide gelb, Grünland,
+  Acker braun), Furchen nur als feine Linien in einer Richtung pro Feld,
+  nur nah sichtbar.
+- Felder nur um Städte und Dörfer und in Tälern, nicht über die
+  ganze Karte.
+- Klare Ränder mit Hecken oder Baumreihen dazwischen.
+- Das schräge Strichmuster ganz weg.
+
+## 5. Wege natürlicher
+Heute: dicke, gerade braune Balken, nur waagrecht und senkrecht.
+- Wege schmaler (3 Kunstpixel), leicht geschwungen (die Linie zwischen
+  den Punkten glätten, fest aus der Lage, kein Zufall).
+- Der Rand geht weich ins Gras über.
+- Zwischen grossen Städten (ab Stufe C) eine breitere Strasse mit
+  hellem Belag.
+- Die Schienen (Züge) bleiben als eigene Linie neben dem Weg erkennbar.
+
+## 6. Zeichen über der Karte
+Heute: grüne Punkte (Stationen) und Zahlen liegen über allem.
+- Grüne Punkte weg. Stattdessen, wenn nötig, ein kleines Pixel-Zeichen
+  im Stil (z. B. ein Bahnhofsdach), nur nah.
+- Die Stufenzahl nur, wenn man auf ein Gebäude zeigt oder es antippt,
+  und in der Pixelschrift.
+- Spielernamen und Ländernamen in der Pixelschrift, mit dunklem Rand,
+  ruhiger und kleiner.
+
+## 7. Mittlerer und weiter Zoom
+- Grenzen glatt statt treppig (gleich wie die Küste über einen
+  B-Spline), 2 Kunstpixel kräftig.
+- Den gelben Schein um das eigene Land entfernen (oder, falls er
+  etwas zeigt, durch eine ruhige Darstellung ersetzen und begründen).
+- Meer in der weiten Stufe: Tiefenstufen weich statt eckig.
+- Ländergrenzen zwischen fremden Ländern leiser als die eigenen.
+
+## 8. Nebel im Stil
+Heute: ein helles Rechteck.
+- Nebel als Wolkendecke im Pixel-Stil (weiche Wolkenformen aus der
+  Palette, leicht durchscheinend) oder als abgedunkelte, entsättigte
+  Landschaft. Am Rand ausgefranst, nie rechteckig.
+
+## 9. Schiffe im Wasser
+- Die Wasserlinie deutlicher: unterer Rumpf sichtbar verdeckt, heller
+  Schaumrand um den Rumpf, Kielwasser länger.
+- Schiffe von Hand: Anschluss wie bei den Gebäuden
+  (src/assets/sprites/schiff_<art>_<richtung>.png).
+
+## 10. Handy und Offenes aus Runde 1
+- Ladezeit: Die Kacheln um den Startpunkt und um die eigenen Städte im
+  Voraus rechnen (vorwärmen), damit die nahe Ansicht nicht Sekunden
+  unscharf ist. Ziel: unter 1 s bis scharf beim Spielstart.
+- test/ui.js auf der Pixel-Seite: den Abbruch (Bauleiste des Langen
+  Spiels) finden und beheben, falls es an der Pixel-Seite liegt.
+- Leistung neu messen (test/handy.js, test/pixleistung.js) und in
+  doku/leistung.md eintragen.
+
+## 11. Kriterien (dagegen prüfst du dich)
+Bei der Spiel-Zoomstufe:
+- [ ] Alle Städte sehen aus wie aus einem Spiel: ein Baustil, keine
+      Glastürme, Stufe A bis E als Weiler bis grosse Stadt erkennbar.
+- [ ] Der Boden unter Gebäuden ist ruhig, ohne Schachbrett.
+- [ ] Keine verstreuten Rechtecke; kleine Häuser stehen in Gruppen an
+      Wegen.
+- [ ] Kein schräges Strichmuster; Felder ruhig mit Hecken.
+- [ ] Wege schmal und geschwungen.
+- [ ] Keine grünen Punkte, Zahlen nur bei Bedarf.
+- [ ] Grenzen glatt, kein gelber Schein.
+- [ ] Nebel nicht rechteckig.
+- [ ] Unter 1 s bis scharf beim Start; flüssig auf dem 4-mal
+      langsameren Prozessor.
+- [ ] Neben der Vorlage gelegt (falls vorhanden), wirkt es wie aus der
+      gleichen Art Spiel.
+
+## 12. Schluss
+- Tests: node test/pixel.js, node test/pixmap.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main> (andere Versionen
+  gleich), node test/det.js, node test/det.js lang,
+  node test/posture.js, SUM=1 node test/stress.js (gleich wie main).
+- Doku: doku/stil.md, doku/aenderungen.md, doku/neuheiten.md,
+  doku/leistung.md, doku/pixel-auftrag.md (Stand), CLAUDE.md.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz: Bilder Vorher (Runde 1) und Nachher (Runde 2), weit,
+  mittel, nah, Kriterien mit Haken, was offen ist.
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln.
+- Keine Glasfassaden, keine Emojis, keine weichen Verläufe, keine
+  Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 2
+- [ ] 1 Städte · [ ] 2 Boden · [ ] 3 Umland · [ ] 4 Felder · [ ] 5 Wege · [ ] 6 Zeichen · [ ] 7 Zoom/Grenzen · [ ] 8 Nebel · [ ] 9 Schiffe · [ ] 10 Handy · [ ] 12 Schluss
+- Vorher-Bilder (Stand Runde 1): `docs/assets/nachher/` (Runde 1). Runde 2 schreibt nach `docs/assets/runde2/`.
