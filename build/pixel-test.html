@@ -874,8 +874,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const along = o.along || (a >= b ? 'x' : 'y'), rh = o.rh || Math.min(a, b) * 0.6, n = Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2));
     iso.gable(x - 0.4, y - 0.4, z + h, a + 0.8, b + 0.8, rh, along, {
       // o.clear (round 4, seen from above): one clear tone per slope, the courses as a line every 2 pixels
-      f: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 2 === 0 ? rf[3] : rf[2]) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
-      g: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 2 === 0 ? rf[1] : rf[0]) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
+      // (second review: one solid tone per slope, a course line every 3 pixels, so light and shade read)
+      f: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 3 === 0 ? X.darker(rf[3]) : rf[3]) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
+      g: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 3 === 0 ? rf[1] : rf[0]) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
       e: along === 'x' ? wl[1] : wl[0], es: along === 'x' ? wl[2] : wl[1], ridge: o.pc ? PC1 : rf[0], verge: o.pc ? PC3 : rf[3], ov: 0.25, k: 2
     });
     if (o.chimney) { const cx = along === 'x' ? x + a * 0.7 : x + a / 2 - 0.5, cy = along === 'x' ? y + b / 2 - 0.5 : y + b * 0.3; iso.box(cx, cy, z + h + rh - 1.5, 1, 1, 3, { l: bricks(K.brk1, K.brk2), r: bricks(K.brk2, K.brk3), t: K.brk3, hi: K.brk0, k: 2 }); }
@@ -3537,7 +3538,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const L = st === 0 ? [] : st === 1 ? [[1, 1, 'square'], [-1, 1, 'homes'], [1, -1, 'school'], [-1, -1, 'homes2']]
       : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [1, 2, 'park'], [-2, -1, 'homes2']]
         : st === 3 ? [[1, 1, 'office'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'perim'], [2, -1, 'mixed'], [1, 2, 'park'], [-1, 2, 'homes'], [-2, 1, 'parking'], [-2, -1, 'flats'], [1, -2, 'homes2'], [-1, -2, 'school'], [2, 2, 'homes']]
-          : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [-2, 2, 'homes2'], [2, -2, 'homes']];
+          : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [2, -2, 'homes']];
     const has = new Set(L.map((c) => c[0] + ',' + c[1]));
     // reach of the avenues: the town's cells plus a stub, at least the village street
     let ex0 = -14, ex1 = 22, ey0 = -14, ey1 = 22;
@@ -3636,28 +3637,37 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
     let r = 0;
     for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
-    // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R)
+    // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R),
+    // from C on with a house or two beside it (the town frays along its roads)
     R(ex0 - 10, 2, ex0, 4, MAT.DRIVE); R(ex1, 2, ex1 + 10, 4, MAT.DRIVE); R(2, ey0 - 10, 4, ey0, MAT.DRIVE); R(2, ey1, 4, ey1 + 10, MAT.DRIVE);
+    if (st >= 2) {
+      const fr = [[ex1 + 1, 6, 0], [ex0 - 11, 6, 1], [6, ey1 + 1, 2], [6, ey0 - 11, 3]];
+      for (const [fx, fy, d] of fr) {
+        if (hash(st, d, 133) > 0.75) continue;
+        R(fx, fy, fx + 11, fy + 10, MAT.GARDEN); R(fx, fy + 9, fx + 11, fy + 10, MAT.HEDGE);
+        B('home', fx + 2, fy + 2, fx + 9, fy + 8, 5, (st * 3 + d) & 7); T(fx + 10, fy + 8, 2.3);
+      }
+    }
     return { ground: g, b: b, trees: trees, cars: cars, R: r };
   }
   // houses on their lots in a cell (x0..x1 × y0..y1): two or four lots, a house set back from the
   // street (its front to the street), a lawn behind, a hedge between the lots, a drive to the street
   function homeLots(R, B, T, x0, y0, x1, y1, turn, sd, two) {
-    // round 4: two lots per cell (fewer houses, each clearly drawn): the upper one faces the street
-    // above, the lower one the street below; the house 9 × 5 (an L at some), a drive at its side
-    const hh = Math.floor((y1 - y0) / 2), lots = two ? [[x0, y0, x1, y1, (turn & 1) === 0]] : [[x0, y0, x1, y0 + hh, true], [x0, y0 + hh, x1, y1, false]];
+    // round 4 (second review): the houses of a cell side by side on one street (the upper one, or the
+    // lower one at homes2), each 7 × 6 on its lot with the garden behind, a hedge between the lots and
+    // a drive to the street; no house behind another (they read as a heap)
+    const top = (turn & 1) === 0, hw = Math.floor((x1 - x0) / 2), lots = two ? [[x0, x1]] : [[x0, x0 + hw], [x0 + hw, x1]];
     let k = 0;
-    for (const [a, c, e, f, top] of lots) {
+    for (const [a, e] of lots) {
       k++;
-      R(a, c, e, f, MAT.GARDEN);
-      if (!two && top) R(a, f - 1, e, f, MAT.HEDGE);       // a hedge between the two lots
-      R(a, c, a + 1, f, MAT.HEDGE);                         // and on the left of each
-      const v = (sd + k * 3 + turn) & 7, L = v === 3 || v === 6;
-      const hw = L ? 9 : 7, hd = 6, hx = a + 2 + ((v & 1) ? 0 : 1), hy = top ? c + 1 : f - 1 - hd;
-      B(L ? 'homeL' : 'home', hx, hy, hx + hw, hy + hd, 5, v);
-      const dx = hx + hw + 1 <= e - 2 ? hx + hw + 1 : hx - 3;
-      if (top) R(dx, c, dx + 2, hy + hd, MAT.DRIVE); else R(dx, hy, dx + 2, f, MAT.DRIVE);
-      T(top ? e - 2 : a + 3, top ? f - 2 : c + 2, 2.3);   // a small garden tree, clear of the house
+      R(a, y0, e, y1, MAT.GARDEN);
+      if (e < x1) R(e - 1, y0 + (top ? 7 : 0), e, y1 - (top ? 0 : 7), MAT.HEDGE);
+      const v = (sd + k * 5 + turn) & 7, L = two && (v === 3 || v === 6), w = L ? 9 : 7;
+      const hx = a + 1 + (k === 1 ? 0 : 1), hy = top ? y0 + 1 : y1 - 7;
+      B(L ? 'homeL' : 'home', hx, hy, hx + w, hy + 6, 5, v);
+      const dx = Math.min(e - 3, hx + w);
+      if (top) R(dx, y0, dx + 2, hy + 6, MAT.DRIVE); else R(dx, hy, dx + 2, y1, MAT.DRIVE);
+      T(top ? a + 4 : a + 4, top ? y1 - 3 : y0 + 3, 2.3);
     }
   }
   // the plan of the other buildings: a yard on the grid, by kind (2 factory, 3 port, 4 defence,
@@ -4277,8 +4287,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
             const i = y * bw + x;
             if (!Lnd[i] || GR[i] || DW[i] <= 2) continue;
-            const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy), d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
-            if (d > Rf + noise((bx0 + x + ox) * 0.15, (by0 + y + oy) * 0.15, 93) * 5) continue;
+            const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy), d = modernT ? Math.max(dx, dy) * 0.85 + Math.min(dx, dy) * 0.25 : (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
+            if (d > Rf + noise((bx0 + x + ox) * (modernT ? 0.06 : 0.15), (by0 + y + oy) * (modernT ? 0.06 : 0.15), 93) * (modernT ? 12 : 5)) continue;   // round 4: not a circle drawn with compasses
             FLD[i] = 1;
           }
           // houses in groups along the four roads out of the town: the houses themselves are pictures
@@ -4375,6 +4385,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       sh = 1 + (sh - 1) * st;
       sh = Math.round((sh - 1) * P.steps) / P.steps + 1;
       sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
+      if (h < 600 && sh > 1.08) sh = 1.08;   // round 4 (second review): sunny slopes of the low land not lime green
       SH[i] = detail === 0 ? 1 : sh;     // far: no relief, only colour and the strong lines
       // cover: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
       let cv;
@@ -4750,7 +4761,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         if (q3 !== o) { dist = r; other = q3; break; } if (q4 !== o) { dist = r; other = q4; break; }
       }
       const rgb = pal[o] & 0xffffff, mine = o === h || other === h;
-      out[i] = ((dist <= (mine ? bwA : 1) ? (mine ? 255 : 140) : dist <= bwA + bandA && mine ? ba : al) << 24 | rgb) >>> 0;
+      out[i] = ((dist <= (mine ? bwA : 1) ? (mine ? 255 : 140) : dist <= bwA + bandA && mine ? ba : (o === h ? al : al >> 1)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
@@ -4770,7 +4781,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           if (v > 0.85) continue;
           const hx = ax0 + x, hy = ay0 + y;
           if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + noise(hx / 3, hy / 3, 202) * 0.06;
-          if (v > 0.56 || (v > 0.48 && ((hx + hy) & 1))) continue;
+          if (v > 0.52) continue;   // round 4 (second review): the edge from the fixed noise only, no checker band
           const i = y * aw + x, c = out[i], ca = Math.round((c >>> 24) * 0.33), A = fa + ca * (255 - fa) / 255, f = fa / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;

@@ -254,8 +254,9 @@
     const along = o.along || (a >= b ? 'x' : 'y'), rh = o.rh || Math.min(a, b) * 0.6, n = Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2));
     iso.gable(x - 0.4, y - 0.4, z + h, a + 0.8, b + 0.8, rh, along, {
       // o.clear (round 4, seen from above): one clear tone per slope, the courses as a line every 2 pixels
-      f: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 2 === 0 ? rf[3] : rf[2]) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
-      g: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 2 === 0 ? rf[1] : rf[0]) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
+      // (second review: one solid tone per slope, a course line every 3 pixels, so light and shade read)
+      f: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 3 === 0 ? X.darker(rf[3]) : rf[3]) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
+      g: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 3 === 0 ? rf[1] : rf[0]) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
       e: along === 'x' ? wl[1] : wl[0], es: along === 'x' ? wl[2] : wl[1], ridge: o.pc ? PC1 : rf[0], verge: o.pc ? PC3 : rf[3], ov: 0.25, k: 2
     });
     if (o.chimney) { const cx = along === 'x' ? x + a * 0.7 : x + a / 2 - 0.5, cy = along === 'x' ? y + b / 2 - 0.5 : y + b * 0.3; iso.box(cx, cy, z + h + rh - 1.5, 1, 1, 3, { l: bricks(K.brk1, K.brk2), r: bricks(K.brk2, K.brk3), t: K.brk3, hi: K.brk0, k: 2 }); }

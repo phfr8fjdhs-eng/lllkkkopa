@@ -30,8 +30,8 @@ const check = (name, p, maxW, maxH) => {
 const same = (a, b) => a.w === b.w && a.h === b.h && a.d.every((v, i) => v === b.d[i]);
 for (const k of ['city', 'factory']) for (let s = 0; s < 5; s++) {
   const p = A[k](s);
-  // round 4 (G.PIX_VIEW.grid): straight on the grid; a town on its plan (G.PixMap.plan) at most 98 art pixels across, the towers above it
-  check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 48 : 104, s === 0 ? 52 : 110);
+  // round 4 (G.PIX_VIEW.grid): straight on the grid; a town on its plan (G.PixMap.plan) at most 98 art pixels across, a house at the end of each avenue beyond, the towers above it
+  check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 48 : (k === 'city' ? 124 : 104), s === 0 ? 52 : (k === 'city' ? 130 : 110));
   if (!same(p, A[k](s))) { fail++; console.log('FEHLER ' + k + ' ' + s + ' nicht gleich beim zweiten Mal'); }
 }
 for (const k of ['port', 'defense', 'sam0', 'sam1', 'radar', 'airfield', 'cloak']) for (let s = 0; s < (k === 'cloak' ? 2 : 5); s++) {

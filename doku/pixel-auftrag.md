@@ -874,3 +874,32 @@ Urteil: «Ja, es gibt noch grobe Fehler: der rechteckige Stadtrand, die Häuser,
 - **Schatten:** 60 % länger (`HK` 0.16), damit sie auf dem Asphalt sichtbar sind. Die dunklen Umrisse bleiben (Stilregel 6 seit Runde 1).
 - **Szene:** weit, mittel, nah jetzt mit Zoom 6, 12, 16 (auf der kleinen Karte waren 1.5 und 3 dieselbe, ganz eingepasste Ansicht).
 - **Nicht geändert, offen:** Eine Fabrik, die das Spiel auf einen Fluss setzt, verdeckt ihn (das Spiel wählt den Ort; die Brücke der Schiene liegt unter dem Bild). Die Schiene läuft in der Stadt im Mittelstreifen der Allee und endet in der Mitte (dort ist der Bahnhof des Spiels). Waldkronen: unverändert aus Runde 1.
+
+### Prüfer, Antwort 2 (Satz 2, Fehlerliste wörtlich)
+Grob:
+- Beim Start ist das gesehene Gebiet ein heller, gelbgrüner Fleck mit Rasterring und drei Tonstufen (start/erde_weit, start/erde_mittel, Mitte).
+- Stadt E ist ein starres Rechteck ohne ausfransende Vororte und ohne Wachstum entlang der Strassen (stufe4, erde_spiel, szene166_mittel).
+
+Mittel:
+- Die Schiene führt in erde_spiel durch die Stadt (y≈380) und verschwindet dabei unter dem Heliport-Gebäude. Ein Schienenast läuft senkrecht mitten auf der Hauptstrasse (x≈640, y≈380–470).
+- Die Strassen enden als dünne, blasse Stummel im Acker (stufe2/4 links, rechts, oben). Die rechte Stadt in erde_spiel endet bei x≈1220 abrupt.
+- Die Häuser sind rote Klumpen ohne lesbares Satteldach, teils überlappend (erde_spiel oben Mitte). Ihre Ausrichtung zur Strasse stimmt nicht (stufe0).
+- Die Brücke ist eine überlange Platte ohne Schatten aufs Wasser (stufe0, rechts).
+- Gebäude werfen keinen erkennbaren Schatten (stufe4, erde_spiel).
+- Die Felder um die linke Stadt bilden einen kreisrunden Ring (szene166_mittel, links).
+
+Klein:
+- Braun-kariertes Muster entlang der Flüsse (start/erde_nah, start/erde_mittel).
+- Zwei Umrissfarben: Gebäude blauschwarz, Bäume braunschwarz (erde_spiel).
+- Der Sockel der Flugabwehr ist eine sehr grosse, gepunktete Fläche (erde_spiel, links oben).
+- Das Dorf ist streng symmetrisch angelegt (stufe0).
+
+Urteil: «Ja: den hellen gelbgrünen Fleck beim Spielstart und die rechteckige Stadt ohne natürlichen Rand.» Kriterien laut Prüfer: Raster teilweise, Rand nicht erfüllt, Häuser teilweise, Hochhäuser teilweise, Grösse E erfüllt, Spielstart nicht erfüllt, Brücken teilweise, Allgemein teilweise.
+
+### Was darauf geändert wurde
+- **Fleck beim Start:** Die gemessenen Farben des gesehenen Landes (bis RGB 158/192/112) waren die besonnten Hänge der Ebene; das Licht im Tiefland (unter 600 m) hebt jetzt höchstens um 8 %. Der Nebelrand hat keine Schachbrett-Reihe mehr (nur noch der feste Rauschrand), fremde Länder werden halb so stark getönt (die dritte Tonstufe).
+- **Stadtrand:** E hat eine dritte offene Ecke (ein Kreuz mit zwei Ecken), an den Enden der Alleen stehen ab C ein bis vier Häuser mit Garten am Feldweg (die Stadt franst entlang ihrer Strassen aus).
+- **Häuser:** die Häuser eines Blocks stehen nebeneinander an einer Strasse (keines mehr hinter einem anderen), jede Dachhälfte in einem Ton (hell zum Licht, dunkel im Schatten), ein Ziegelstrich nur alle 3 Pixel.
+- **Brücke:** nur noch um die Mitte des Flussfelds (wo der Fluss läuft), nicht über das ganze Feld.
+- **Feldring:** eckig und unregelmässig statt eines Kreises.
+- **Nicht geändert:** Die Schiene im Mittelstreifen der Allee (so gewollt, eine Stadtbahn; sie kommt aus der Mitte des Felds, wo der Bahnhof des Spiels ist); dass hohe Häuser die Allee hinter sich verdecken, gehört zum Blickwinkel. Bäume haben warme, Gebäude kühle Umrisse (Stilregel 6 seit Runde 1). Das braune Muster an den Flüssen sind die Felder in den Flusstälern (Runde 2). Der grosse Betonboden der Flugabwehr folgt der Grösse ihres Bilds.

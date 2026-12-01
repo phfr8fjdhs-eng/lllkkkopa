@@ -12446,7 +12446,9 @@ void main() {
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         if (inside) continue;
         // over a river: a bridge (drawn by roadPix over the road), from the river's tiles and 2 art pixels on
-        const tt = Math.floor(y / k) * W + Math.floor(x / k), wet = feat && (feat[tt] & 3);
+        // (second review: only near the middle of the river's tile, where the river runs, not over the whole tile)
+        const tt = Math.floor(y / k) * W + Math.floor(x / k), along = Math.abs(dx) >= Math.abs(dy) ? Math.abs(x - (Math.floor(x / k) + 0.5) * k) : Math.abs(y - (Math.floor(y / k) + 0.5) * k);
+        const wet = feat && (feat[tt] & 3) && along <= Math.min(k / 2, 4 * Math.max(sc, 0.5));
         if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); }
         else br = null;
         if (big && (s % 6) < 3) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern)
