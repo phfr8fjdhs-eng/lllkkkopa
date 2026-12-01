@@ -215,50 +215,155 @@
     return iso.p.cur;
   }
 
+  // ---------------------------------------------------------------- town (plan «Songs of Conquest», round 2)
+  // One style for every town, 1.12.2026: tiled roofs, light plaster and stone walls, wood; the
+  // player's colour only on the roof of the town hall and the flags. A town grows denser and
+  // larger: A a hamlet (3–4 houses), B a village round a square with a well, C a small town with a
+  // church, D a town with lanes, rows of houses and a market, E a large town in a ring wall with
+  // corner towers, dense blocks, a few tall stone houses and a minster. The houses stand along
+  // lanes; the lanes are the ground of the landscape (src/06h_pixmap.js) showing between them.
+  // (Before: red cottages beside glass towers and white blocks, as if from two games.)
+  // roof tiles: lit, mid, shaded, eaves (red clay, dark old clay, slate)
+  const ROOF = { red: [K.tile0, K.tile1, K.tile2, K.tile3], dark: [K.bg0, K.wd0, K.wd1, K.dt1], slate: [K.wh2, K.wh3, K.wh4, K.wh5] };
+  const WALL = { plaster: [K.bg1, K.bg2, K.bg3], light: [K.bg0, K.bg1, K.bg3], stone: [K.wh1, K.wh3, K.wh4] };
+  // a pitched roof in the player's colour (town hall): PC1 lit, PC2, PC3 shaded
+  function tilesPC(rows) { return (s, v) => { const r = Math.floor(v * rows), f = v * rows - r; if (r === 0 && f < 0.5) return PC3; return f < 0.5 ? PC2 : PC1; }; }
+  // a house of the town: walls a × b × h (h in height units, 0.5 pixel each), roof along `along`
+  function th(iso, x, y, z, a, b, h, o) {
+    o = o || {};
+    const wl = WALL[o.wall || 'plaster'];
+    const rows = Math.max(1, Math.floor((h - 2) / 5));
+    const winL = windows(wl[0], { s0: 0.6, step: 1.5, w: 1, t0: 1.5, rs: 5, wh: 2, glass: [K.gl2, K.gl4], rows: rows });
+    const winR = windows(wl[1], { s0: 0.6, step: 1.5, w: 1, t0: 1.5, rs: 5, wh: 2, glass: [K.gl3, K.gl4], rows: rows });
+    const door = (s, t, px, py) => { const d0 = a / 2 - 0.5; if (o.door !== false && s >= d0 && s < d0 + 1 && t < 3) return K.wd1; return winL(s, t, px, py); };
+    iso.box(x, y, z, a, b, h, { l: wear(door, 0.04, 31), r: wear(winR, 0.04, 32), t: null, lo: wl[2], lo2: K.bg4, k: 2 });
+    const rf = ROOF[o.roof || 'red'];
+    const along = o.along || (a >= b ? 'x' : 'y'), rh = o.rh || Math.min(a, b) * 0.6, n = Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2));
+    iso.gable(x - 0.4, y - 0.4, z + h, a + 0.8, b + 0.8, rh, along, {
+      f: o.pc ? tilesPC(n) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
+      g: o.pc ? tilesPC(n) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
+      e: along === 'x' ? wl[1] : wl[0], es: along === 'x' ? wl[2] : wl[1], ridge: o.pc ? PC1 : rf[0], verge: o.pc ? PC3 : rf[3], ov: 0.25, k: 2
+    });
+    if (o.chimney) { const cx = along === 'x' ? x + a * 0.7 : x + a / 2 - 0.5, cy = along === 'x' ? y + b / 2 - 0.5 : y + b * 0.3; iso.box(cx, cy, z + h + rh - 1.5, 1, 1, 3, { l: bricks(K.brk1, K.brk2), r: bricks(K.brk2, K.brk3), t: K.brk3, hi: K.brk0, k: 2 }); }
+    if (o.flag) flag(iso, x + a * 0.5, y + b * 0.5, z + h + rh);
+  }
+  // a row of houses joined wall to wall, each a little different (height, roof tone)
+  function row(iso, x, y, z, a, b, along, o) {
+    const n = Math.max(1, Math.round((along === 'x' ? a : b) / (o && o.w || 3))), w = (along === 'x' ? a : b) / n;
+    for (let i = 0; i < n; i++) {
+      const hh = (o && o.h || 6) + Math.floor(hash(i, Math.round(x * 7 + y * 13), 141) * 3) * 2, rr = hash(i, Math.round(x * 5 + y * 3), 146), roof = rr < 0.55 ? 'red' : rr < 0.85 ? 'dark' : 'slate';
+      if (along === 'x') th(iso, x + i * w, y, z, w, b, hh, { along: 'y', rh: b * 0.55, roof: roof, wall: hash(i, Math.round(x + y), 142) < 0.3 ? 'light' : o && o.wall, seed: i, chimney: hash(i, Math.round(y), 143) < 0.4 });
+      else th(iso, x, y + i * w, z, a, w, hh, { along: 'x', rh: a * 0.55, roof: roof, wall: hash(i, Math.round(x + y), 144) < 0.3 ? 'light' : o && o.wall, seed: i, chimney: hash(i, Math.round(x), 145) < 0.4 });
+    }
+  }
+  // a pyramid roof (spire, tower top) over a × a, apex h above z
+  function spire(iso, x, y, z, a, h, c) {
+    iso.p.obj(2);
+    const P = [x + a / 2, y + a / 2, z + h];
+    const tri = (O, U, col) => iso.face(O, U, [P[0] - O[0], P[1] - O[1], P[2] - O[2]], true, col);
+    tri([x, y, z], [a, 0, 0], c[0]);            // back (away from the viewer)
+    tri([x, y + a, z], [0, -a, 0], c[0]);
+    tri([x + a, y, z], [0, a, 0], c[2]);        // front right, shaded
+    tri([x, y + a, z], [a, 0, 0], c[1]);        // front left, lit
+  }
+  // a tower of stone with a spire (church, wall corner); h high
+  function steeple(iso, x, y, z, a, h, o) {
+    o = o || {};
+    const wl = WALL.stone;
+    const slit = (c) => (s, t) => (t > h - 5 && t < h - 2 && Math.abs(s - a / 2) < 0.5 ? K.gl4 : c);
+    iso.box(x, y, z, a, a, h, { l: wear(slit(wl[0]), 0.05, 151), r: wear(slit(wl[1]), 0.05, 152), t: wl[0], lo: wl[2], hi: K.wh0, k: 1 });
+    spire(iso, x - 0.2, y - 0.2, z + h, a + 0.4, o.rh || a * 2.2, [K.tile1, K.tile2, K.tile3]);
+    if (o.flag) flag(iso, x + a / 2, y + a / 2, z + h + (o.rh || a * 2.2));
+  }
+  // a church: nave with a tiled roof, the tower at its west end
+  function church(iso, x, y, z, a, b, o) {
+    th(iso, x + 1.6, y, z, a - 1.6, b, 9, { along: 'x', rh: b * 0.7, wall: 'stone', door: false });
+    steeple(iso, x, y + b / 2 - 0.9, z, 1.8, 18, o);
+  }
+  // a well or a fountain: a stone ring with water, a little roof on two posts
+  function well(iso, x, y, z) {
+    iso.cyl(x, y, z, 0.8, 2, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.gl1, rim: K.wh0, lo: K.wh4, k: 1 });
+  }
+  // a market stall: a coloured awning on posts (seen from above: the awning)
+  function stall(iso, x, y, z, c) {
+    iso.box(x, y, z + 2, 1.6, 1.2, 0.5, { l: c[1], r: c[1], t: (s) => (Math.floor(s * 2) % 2 ? c[0] : K.wh1), hi: c[0], k: 2 });
+  }
+  // a stretch of the ring wall: stone, a walk on top
+  function wall(iso, x, y, z, a, b) { iso.box(x, y, z, a, b, 5, { l: wear(WALL.stone[0], 0.06, 161), r: wear(WALL.stone[1], 0.06, 162), t: (s, t, px) => (px % 3 === 0 ? K.wh3 : K.wh1), lo: K.wh4, hi: K.wh0, k: 1 }); }
+  function cornerTower(iso, x, y, z) {
+    iso.cyl(x, y, z, 1.1, 9, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.wh2, rim: K.wh0, lo: K.wh4, k: 1 });
+    spire(iso, x - 1.1, y - 1.1, z + 9, 2.2, 4, [K.tile1, K.tile2, K.tile3]);
+  }
+  // draw back to front: what stands further up the screen first
+  function town(iso, list) {
+    list.sort((p, q) => (p.k - q.k));
+    for (const it of list) it.f();
+  }
+  const T = (x, y, f) => ({ k: x + y, f });
+
   // alt: the other set of lit windows (picture E switches between the two, src/06f_pixdraw.js)
   let LIT = 0;
   function city(st, alt) {
     LIT = alt ? 7 : 0;
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, st >= 3 ? 'pave' : 'grass')]);
-    const z = 2;
-    if (st === 0) {
-      house(iso, 1.5, 2, z, 5, 4, 7, { flag: true, rh: 4 });
-    } else if (st === 1) {
-      house(iso, 1, 1.5, z, 4, 3.5, 6, { rh: 3 });
-      house(iso, 6, 1, z, 4, 4.5, 10, { along: 'y', rh: 4, flag: true });
-      tree(iso, 2, 8, z);
-      house(iso, 3.5, 6, z, 4.5, 3.5, 6, { rh: 3, chimney: false });
-      tree(iso, 9, 8.5, z);
-    } else if (st === 2) {
-      block(iso, 7.5, 1, z, 5, 4, 17, { hut: true, ac: true, stripe: true });
-      house(iso, 1, 1.5, z, 4.5, 3.5, 7, { rh: 3.5 });
-      flag(iso, 10, 3, z + 17);
-      tree(iso, 1.5, 7.5, z);
-      house(iso, 7, 7.5, z, 5, 4, 7, { rh: 4 });
-      house(iso, 3, 7, z, 3.5, 5, 9, { along: 'y', rh: 3, chimney: false });
-      tree(iso, 12, 12, z);
-    } else if (st === 3) {
-      tower(iso, 10.5, 1, z, 4, 4, 30, { top: true, flag: true });
-      block(iso, 3, 1, z, 5, 4, 17, { hut: true, stripe: true });
-      house(iso, 1, 7, z, 4, 3.5, 7, { rh: 3 });
-      block(iso, 10, 7, z, 5, 3, 9, { ac: true, floor: 4 });
-      tree(iso, 7, 9.5, z);
-      house(iso, 15.5, 6.5, z, 2, 3.5, 6, { along: 'y', rh: 2.5, chimney: false });
-      g.add(road(iso, 13, z, n, 3));
-      lamp(iso, 4, 16.8, z); lamp(iso, 12, 16.8, z);
-      tree(iso, 8, 17.3, z); tree(iso, 16, 17.3, z);
-    } else {
-      tower(iso, 4.5, 2, z, 4, 4, 24, { top: true, lit: 0.18 });
-      tower(iso, 10, 1, z, 5, 5, 34, { top: true, antenna: true, lit: 0.22, flag: true });
-      tower(iso, 16.5, 2.5, z, 4, 4, 29, { lit: 0.2, top: true });
-      block(iso, 1.5, 9, z, 4.5, 4, 13, { hut: true, lit: 0.2, stripe: true });
-      tree(iso, 8.5, 11.5, z);
-      block(iso, 10, 9.5, z, 5, 4, 11, { ac: true, lit: 0.25 });
-      house(iso, 17, 9.5, z, 5, 4, 7, { rh: 3.5 });
-      g.add(road(iso, 17.5, z, n, 3));
-      lamp(iso, 5, 21.3, z); lamp(iso, 13, 21.3, z); lamp(iso, 21, 21.3, z);
-      tree(iso, 9, 22, z); tree(iso, 17, 22, z);
+    const z = 2, L = [];
+    const H = (x, y, a, b, h, o) => L.push(T(x + a, y + b, () => th(iso, x, y, z, a, b, h, o)));
+    const R = (x, y, a, b, along, o) => L.push(T(x + a, y + b, () => row(iso, x, y, z, a, b, along, o)));
+    const Tr = (x, y) => L.push(T(x, y, () => tree(iso, x, y, z)));
+    if (st === 0) {                       // a hamlet: three houses and a barn round a yard
+      H(1.2, 1.2, 3.4, 2.6, 6, { flag: true, chimney: true });
+      H(5.0, 1.8, 2.4, 3.2, 5, { along: 'y', wall: 'light', roof: 'dark' });
+      H(1.6, 4.8, 2.8, 2.2, 5, { wall: 'light', door: false });
+      Tr(6.2, 6.2);
+    } else if (st === 1) {                // a village round a square with a well
+      H(1, 1, 3.4, 2.6, 6, { chimney: true });
+      H(4.8, 0.8, 3.4, 2.8, 7, { pc: true, flag: true });
+      H(8.6, 1.4, 2.2, 3.2, 5, { along: 'y', wall: 'light' });
+      H(0.8, 4.4, 2.4, 3.2, 6, { along: 'y', wall: 'light', roof: 'dark' });
+      L.push(T(5.4, 5.4, () => well(iso, 5.4, 5.4, z)));
+      H(8.2, 5.2, 2.4, 3, 6, { along: 'y', chimney: true });
+      H(1.6, 8.2, 3.4, 2.2, 5, { roof: 'dark' });
+      H(5.6, 8.4, 3, 2.2, 6, { wall: 'light' });
+      Tr(9.6, 9.4);
+    } else if (st === 2) {                // a small town: two rows along a lane, a church, a square
+      R(1, 1.2, 6.6, 3, 'x', { w: 3.2 });
+      H(8.4, 1, 3.6, 3.2, 7, { pc: true, flag: true, chimney: true });
+      R(11.6, 4.6, 2.4, 3.2, 'y', { w: 3.2 });
+      R(1, 8.4, 3.4, 4.4, 'y', { w: 2.2 });
+      L.push(T(7, 6.8, () => well(iso, 7, 6.8, z)));
+      L.push(T(6, 9.4, () => church(iso, 5.2, 8.6, z, 6.4, 2.8, {})));
+      Tr(12.6, 11.8);
+    } else if (st === 3) {                // a town: blocks along two lanes, a market, the church
+      R(1, 1, 7, 3, 'x', { w: 2.4 });
+      R(9.6, 1, 7.2, 3, 'x', { w: 2.4, h: 8 });
+      R(1, 5.8, 3, 5, 'y', { w: 2.5 });
+      H(13.4, 5.2, 3.6, 3.4, 9, { pc: true, flag: true, chimney: true });
+      for (const [sx, sy, c] of [[6.2, 6.6, [K.tile0, K.tile2]], [8.6, 6.6, [C('#448549'), C('#305234')]], [6.2, 9, [C('#c6b63f'), C('#856d1c')]], [8.6, 9, [K.cnt[0], C('#2f5e82')]]]) L.push(T(sx, sy, () => stall(iso, sx, sy, z, c)));
+      L.push(T(11.4, 8.4, () => well(iso, 11.4, 8.4, z)));
+      R(1, 12.8, 7, 3, 'x', { w: 2.4 });
+      L.push(T(10, 14.2, () => church(iso, 9.6, 12.6, z, 7.2, 3, {})));
+    } else {                               // a large town in a ring wall: dense blocks, tall stone houses, a minster
+      const a0 = 2, a1 = n - 2;
+      L.push(T(a0, a0, () => wall(iso, a0, a0, z, a1 - a0, 0.8)));
+      L.push(T(a0, a0 + 1, () => wall(iso, a0, a0, z, 0.8, a1 - a0)));
+      L.push(T(a0, a0, () => cornerTower(iso, a0 + 0.4, a0 + 0.4, z)));
+      L.push(T(a1, a0, () => cornerTower(iso, a1 - 0.4, a0 + 0.4, z)));
+      L.push(T(a0, a1, () => cornerTower(iso, a0 + 0.4, a1 - 0.4, z)));
+      // blocks: three by three, lanes 1.2 between them
+      const B = [3.2, 9, 14.8], S = 4.2;
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+        const x = B[i], y = B[j];
+        if (i === 1 && j === 1) { L.push(T(x + S, y + S - 1, () => church(iso, x - 0.2, y + 0.8, z, S + 0.4, 3.2, { flag: true }))); continue; }
+        if (i === 2 && j === 0) { H(x, y, S, 3, 14, { wall: 'stone', pc: true, flag: true, chimney: true }); R(x, y + 3.4, S, 1.6, 'x', { w: 2.3, h: 10 }); continue; }
+        if ((i + j) % 2 === 0) { R(x, y, S, 2.2, 'x', { w: 2.3, h: 8 + (i === 0 ? 4 : 0) }); R(x, y + 2.6, S, 2.2, 'x', { w: 2.3, h: 8 }); }
+        else { R(x, y, 2.2, S, 'y', { w: 2.3, h: 8 }); R(x + 2.6, y, 2.2, S, 'y', { w: 2.3, h: 10 }); }
+      }
+      // the front walls and the gate tower come last (they stand in front of everything)
+      L.push(T(2 * a1 + 10, 0, () => { wall(iso, a1 - 0.8, a0, z, 0.8, a1 - a0); }));
+      L.push(T(2 * a1 + 11, 0, () => { wall(iso, a0, a1 - 0.8, z, 5.6, 0.8); wall(iso, a0 + 7.8, a1 - 0.8, z, a1 - a0 - 7.8, 0.8); }));
+      L.push(T(2 * a1 + 12, 0, () => cornerTower(iso, a1 - 0.4, a1 - 0.4, z)));
     }
+    town(iso, L);
     iso.p.finish({ ground: g });
     return iso.p.trim();
   }
