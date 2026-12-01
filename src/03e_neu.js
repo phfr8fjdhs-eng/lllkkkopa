@@ -117,6 +117,26 @@
   }
   G.NEUES = [
     {
+      n: 166, date: '02.12.2026', title: 'Pixel-Version: Städte im Raster der Landschaft', lang: true, pixel: true,
+      text: 'Die Städte der Pixel-Version stehen jetzt im gleichen Raster wie Felder, Strassen und Schienen: gerade Strassen in Verlängerung der Strassen draussen, Blöcke mit Wohnhäusern, Büros und Türmen, Plätze, Parks und Parkplätze, ein ausfransender Rand mit Vorort und Bauernhof. Häuser haben Satteldach, Garten, Hecke und Einfahrt, Hochhäuser werfen lange Schatten. Brücken führen Strassen und Schienen über den Fluss. Fabrik, Hafen und Militär stehen auf geraden Höfen statt auf Rauten.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.PORT, 34, 26, 12], [UT.FACTORY, 38, 14, 8], [UT.SAM, 30, 4, 6], [UT.CITY, 10, 13, 7]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.levelPlace(Q.me, UT.CITY, 24, 18, 1); }]],
+      // every 7 s the town grows a picture: A, B, C, D, E, then from A again (G.neuStufe: held at one, for the tests' pictures)
+      loop: [6, 7, function (Q, k) {
+        const g = Q.g, me = Q.me, old = me.units.find(function (u) { return u.type === UT.CITY && Math.abs(u.x - 24) < 3 && Math.abs(u.y - 18) < 3; });
+        if (old) g.removeUnit(old);
+        g.levelPlace(me, UT.CITY, 24, 18, [3, 7, 15, 40, 1][(G.neuStufe !== undefined ? G.neuStufe : k) % 5]);
+      }],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(27, 18, N.fitZoom(24, 14));
+      }
+    },
+    {
       n: 165, date: '01.12.2026', title: 'Pixel-Version: moderne Städte', lang: true, pixel: true,
       text: 'Die Städte der Pixel-Version sind jetzt von heute: Ein Dorf mit Einfamilienhäusern wächst zur Kleinstadt mit Schule und Parkplatz, zur Stadt mit Wohnblöcken und Bahnhof, zur Grossstadt mit Bürohäusern und zuletzt zur Metropole mit Hochhäusern und Stadion. Dazu Fabrik mit Lastwagen, Hafen, Zug und Flugabwehr auf Beton hinter dem Zaun.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

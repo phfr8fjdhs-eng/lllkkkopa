@@ -379,7 +379,8 @@
       const c = e.path.pts || e.path;
       for (let i = 0; i < c.length; i++) {
         const x = c[i] % g.W, y = (c[i] / g.W) | 0;
-        const tx0 = Math.floor((x - 2) / F), tx1 = Math.floor((x + 2) / F), ty0 = Math.floor((y - 2) / F), ty1 = Math.floor((y + 2) / F);
+        // round 4: as far round as the buildings (the suburb of a town in the tile looks for the rails leaving it)
+        const rr = r + 2, tx0 = Math.floor((x - rr) / F), tx1 = Math.floor((x + rr) / F), ty0 = Math.floor((y - rr) / F), ty1 = Math.floor((y + rr) / F);
         for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
           const key = ty * 4096 + tx;
           let b = BUCKET.get(key);
@@ -429,7 +430,7 @@
       const f = foot(kind, u.built ? u.level : 1);
       out.push(u.x, u.y, KIND[kind] || 1, u.built ? G.PixArt.stage(u.level) : 0, f[0], f[1], f[2]);
     }
-    for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - 2 && x < (tx + 1) * F + 2 && y >= ty * F - 2 && y < (ty + 1) * F + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
+    for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
     return out;
   }
   const PREW = [];
@@ -546,7 +547,8 @@
         }
       }
       // and the next coarser one is asked for, so a stand-in comes soon
-      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, 50); }
+      // round 4: before anything else (it is cheap): no plain map of the other style shows through for long
+      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, -1); }
     }
     prewarm(g, lv);
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);

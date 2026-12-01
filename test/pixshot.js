@@ -22,9 +22,10 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     dir = a2; tag = 'szene' + a1; at = a3 ? a3.split(',').map(Number) : null; zooms = a4 ? a4.split(',').map(Number) : null;
     await page.goto('file://' + HTML + '?worker=0' + (process.env.Q || ''));
     await page.waitForTimeout(800);
-    await page.evaluate((n) => { G.Neuheiten.start(n); }, +a1);
+    // STUFE=0..4: a scene that grows a town holds it at that picture (G.neuStufe, scene 166)
+    await page.evaluate(([n, st]) => { if (st !== '') G.neuStufe = +st; G.Neuheiten.start(n); }, [+a1, process.env.STUFE || '']);
     await page.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(process.env.STUFE ? 8000 : 1500);
     // the scene's own camera tour stops when the camera is moved by hand
     await page.evaluate((hide) => {
       const v = G.debug.view, b = document.getElementById('nwBar');

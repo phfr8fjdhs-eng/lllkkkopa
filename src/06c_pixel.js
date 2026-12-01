@@ -324,12 +324,12 @@
       const hb = b / 2;
       this.face([x, y, z], [a, 0, 0], [0, hb, rh], false, (u, v, px, py) => g(u * a, v, px, py));       // back slope
       this.face([x + a - ov, y + ov, z + zo], [0, b - 2 * ov, 0], [0, hb - ov, rh - zo], true, (u, v, px, py) => (u + v > 1 - 0.12 || v < 0.12 ? (m.es || e(u, v, px, py)) : e(u, v, px, py)));   // gable end, right
-      this.face([x, y + b, z], [a, 0, 0], [0, -hb, rh], false, (u, v, px, py) => (m.ridge && v > 1 - 1.2 / Math.max(rh, hb) ? m.ridge : m.verge && u * a > a - 0.5 ? m.verge : f(u * a, v, px, py)));
+      this.face([x, y + b, z], [a, 0, 0], [0, -hb, rh], false, (u, v, px, py) => (m.ridge && v > 1 - (PV.grid ? 1 / (PV.s * hb) : 1.2 / Math.max(rh, hb)) ? m.ridge : m.verge && u * a > a - 0.5 ? m.verge : f(u * a, v, px, py)));
     } else {
       const ha = a / 2;
       this.face([x, y, z], [0, b, 0], [ha, 0, rh], false, (u, v, px, py) => g(u * b, v, px, py));
       this.face([x + ov, y + b - ov, z + zo], [a - 2 * ov, 0, 0], [ha - ov, 0, rh - zo], true, (u, v, px, py) => (u + v > 1 - 0.12 || v < 0.12 ? (m.es || e(u, v, px, py)) : e(u, v, px, py)));   // gable end, left
-      this.face([x + a, y, z], [0, b, 0], [-ha, 0, rh], false, (u, v, px, py) => (m.ridge && v > 1 - 1.2 / Math.max(rh, ha) ? m.ridge : m.verge && u * b > b - 0.5 ? m.verge : f(u * b, v, px, py)));
+      this.face([x + a, y, z], [0, b, 0], [-ha, 0, rh], false, (u, v, px, py) => (m.ridge && v > 1 - (PV.grid ? 1 / (PV.s * ha) : 1.2 / Math.max(rh, ha)) ? m.ridge : m.verge && u * b > b - 0.5 ? m.verge : f(u * b, v, px, py)));
     }
   };
   // A standing cylinder (tank, round chimney) of radius r around (x, y), from z, h high.

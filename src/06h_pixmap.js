@@ -40,7 +40,8 @@
     snowLines: ['#b1bdd0', '#9ccced'],          // contour lines on snow: fine, strong
     fringe: 70, fringeShare: 0.18,             // single snow patches (2 × 2) on the rock up to 70 m below the line
     // ground by cover (G.COVER): base tone; the forest is drawn over it; ice as snow
-    ground: [null, '#7a9a4c', '#94a052', '#7a9a4c', '#d1be6d', '#aa9976', '#dde5ee', '#5a8662'],
+    // round 4: farmland in the green of the grass (its yellow green read as a yellow light over the seen land)
+    ground: [null, '#7a9a4c', '#7a9a4c', '#7a9a4c', '#d1be6d', '#aa9976', '#dde5ee', '#5a8662'],
     window: 3,                   // cover smoothed by the majority in (2·3 + 1)² tiles
     // patterns, only close up and faint: grass tufts, fields on the grid of the buildings
     // (lots of fieldSize art pixels), dunes (light and dark arcs), moss on the tundra, cracks in
@@ -174,25 +175,25 @@
       const sd = (i * 7 + j * 3 + st) & 3;                    // a little variety between the cells
       if (kind === 'towers') {                                // a tall glass tower and an office slab on a plaza
         R(a, c, e, f, MAT.PLAZA);
-        B('glass', a, c, a + 6, c + 6, 46, 1); B('office', a + 7, c + 1, e, f - 4, 22, 2); B('low', a, f - 3, a + 9, f, 7, 0);
+        B('glass', a, c, a + 6, c + 6, 32, 1); B('office', a + 7, c + 1, e, f - 4, 15, 2); B('low', a, f - 3, a + 9, f, 5, 0);
         T(e - 1, f - 1);
       } else if (kind === 'tower2') {                         // a stepped tower with a helipad, a small plaza
         R(a, c, e, f, MAT.PLAZA);
-        B('step', a + 1, c + 1, a + 11, c + 11, 38, 0); T(a, f); T(e, f);
+        B('step', a + 1, c + 1, a + 11, c + 11, 28, 0); T(a, f); T(e, f);
       } else if (kind === 'office' || kind === 'office2') {   // a wide office building and a narrow tower
         R(a, c, e, f, MAT.CONC);
-        if (kind === 'office') { B('office', a, c + 4, e, f, 18, 1); B('glass', a + 1, c, a + 5, c + 4, 30, 0); B('slab', a + 6, c, e, c + 3, 12, 0); }
-        else { B('glass', a, c, a + 5, c + 6, 34, 2); B('office', a + 6, c, e, c + 7, 20, 0); B('low', a, c + 8, e, f, 8, 1); }
+        if (kind === 'office') { B('office', a, c + 4, e, f, 12, 1); B('glass', a + 1, c, a + 5, c + 4, 22, 0); B('slab', a + 6, c, e, c + 3, 8, 0); }
+        else { B('glass', a, c, a + 5, c + 6, 25, 2); B('office', a + 6, c, e, c + 7, 13, 0); B('low', a, c + 8, e, f, 6, 1); }
       } else if (kind === 'flats') {                          // two slabs of flats round a green court
         R(a, c, e, f, MAT.LAWN);
-        B('slab', a, c, e, c + 4, 12 + sd * 2, 0); B('slab', a, f - 4, e, f, 14 - sd, 1);
+        B('slab', a, c, e, c + 5, 8 + sd, 0); B('slab', a, f - 5, e, f, 10 - sd, 1);
         R(a + 5, c + 5, a + 7, f - 5, MAT.WALK); T(a + 2, c + 6); T(e - 2, c + 7);
       } else if (kind === 'perim') {                          // a block round a court (three sides)
         R(a, c, e, f, MAT.LAWN);
-        B('slab', a, c, e, c + 4, 14, 2); B('slab', a, c + 4, a + 4, f, 12, 0); B('slab', e - 4, c + 4, e, f, 16, 1); T(a + 7, f - 3);
+        B('slab', a, c, e, c + 4, 10, 2); B('slab', a, c + 4, a + 4, f, 8, 0); B('slab', e - 4, c + 4, e, f, 11, 1); T(a + 7, f - 3);
       } else if (kind === 'mixed') {                          // low shops and a car park
         R(a, c, e, f, MAT.PARKING);
-        B('low', a, c, a + 5, c + 6, 8, 2); B('low', a + 6, c, e, c + 6, 6, 1);
+        B('low', a, c, a + 5, c + 6, 6, 2); B('low', a + 6, c, e, c + 6, 5, 1);
         for (let k = 0; k < 4; k++) Car(a + 1 + k * 3, c + 9, false);
       } else if (kind === 'parking') {                        // a car park with trees round it
         R(a, c, e, f, MAT.PARKING);
@@ -200,7 +201,7 @@
         T(a, f); T(e, c);
       } else if (kind === 'square') {                         // the town hall on its square, a fountain, trees
         R(a, c, e, f, MAT.PLAZA);
-        B('hall', a + 1, c, e - 1, c + 5, 12, 0);
+        B('hall', a + 1, c, e - 1, c + 5, 9, 0);
         B('fount', a + 5, c + 8, a + 7, c + 10, 1, 0);
         T(a, f); T(e, f); T(a, c + 7);
       } else if (kind === 'park') {                           // a park: lawn, two paths, trees, a pond
@@ -210,14 +211,14 @@
         B('pond', x0 + 10, y0 + 10, x0 + 14, y0 + 13, 0, 0);
       } else if (kind === 'school') {                         // a long low school and its pitch
         R(a, c, e, f, MAT.LAWN);
-        B('low', a, c, e, c + 5, 9, 1); R(a + 1, c + 7, e - 1, f, MAT.PITCH);
+        B('low', a, c, e, c + 5, 6, 1); R(a + 1, c + 7, e - 1, f, MAT.PITCH);
       } else if (kind === 'station') {                        // the station on the avenue: a hall, a platform roof, cars
         R(a, c, e, f, MAT.CONC);
-        B('hall2', a, f - 6, e, f, 9, 0); B('canopy', a, f - 9, e, f - 7, 6, 0);
+        B('hall2', a, f - 6, e, f, 7, 0); B('canopy', a, f - 9, e, f - 7, 5, 0);
         Car(a + 1, c + 1, true); Car(a + 5, c + 1, true); T(e, c);
       } else if (kind === 'stadium') {                        // the stadium
         R(x0, y0, x1, y1, MAT.CONC);
-        B('stadium', x0 + 1, y0 + 1, x1 - 1, y1 - 1, 7, 0);
+        B('stadium', x0 + 1, y0 + 1, x1 - 1, y1 - 1, 5, 0);
       } else if (kind === 'homes' || kind === 'homes2') {     // four houses with gardens, drives to the street
         R(x0, y0, x1, y1, MAT.GARDEN);
         homeLots(R, B, T, x0, y0, x1, y1, kind === 'homes2' ? 1 : 0, sd);
@@ -226,7 +227,7 @@
     // the village (A): a crossing, the town hall, four houses, a few trees; B..: more houses at the stub of the avenues
     if (st === 0) {
       R(-14, 9, 1, 22, MAT.GARDEN); R(9, -14, 22, -3, MAT.GARDEN); R(9, 9, 22, 22, MAT.GARDEN); R(-14, -14, -3, -3, MAT.PLAZA);
-      B('hall', -13, -12, -4, -6, 9, 1); T(-12, -4); T(-5, -4);
+      B('hall', -13, -12, -4, -6, 7, 1); T(-12, -4); T(-5, -4);
       homeLots(R, B, T, -15, 9, -3, 22, 0, 1, true); homeLots(R, B, T, 9, -15, 22, -3, 1, 2, true); homeLots(R, B, T, 9, 9, 22, 22, 0, 3, true);
     }
     let r = 0;
@@ -246,7 +247,7 @@
       if (!two && top) R(a, f - 1, e, f, MAT.HEDGE);       // a hedge between the two lots
       R(a, c, a + 1, f, MAT.HEDGE);                         // and on the left of each
       const v = (sd + k * 3 + turn) & 7, L = v === 3 || v === 6;
-      const hw = 9, hd = L ? 6 : 5, hx = a + 2 + ((v & 1) ? 0 : 1), hy = top ? c + 1 : f - 1 - hd;
+      const hw = L ? 9 : 7, hd = 6, hx = a + 2 + ((v & 1) ? 0 : 1), hy = top ? c + 1 : f - 1 - hd;
       B(L ? 'homeL' : 'home', hx, hy, hx + hw, hy + hd, 5, v);
       const dx = hx + hw + 1 <= e - 2 ? hx + hw + 1 : hx - 3;
       if (top) R(dx, c, dx + 2, hy + hd, MAT.DRIVE); else R(dx, hy, dx + 2, f, MAT.DRIVE);
@@ -292,6 +293,7 @@
   // (extra >= 0.9 marks it: the page draws a farm, house, barn and silo).
   function townHouses(src, tx, ty, stg, fdx, fdy, R, K, others, rails) {
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
+    if (modern) return suburb(src, tx, ty, stg, R, K, others, rails);
     const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = modern ? 5 + stg * 4 : 10 + stg * 7, step = modern ? 7 : 9;
     const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
     const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x, f = map.feat; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W] && !(f && (f[t] & 3)); };   // not on a river
@@ -316,6 +318,45 @@
         }
         out.push(ax, ay, far ? 0.9 + hash(h0, h1, 100) * 0.09 : hash(h0, h1, 100) * 0.89, side);
         if (far) break;
+      }
+    }
+    return out;
+  }
+  // Round 4, modern: the suburb. Houses only along a road out of the town, on its side away from the
+  // rail (the roads run on the lower side of a rail across, on the right of one down: src/06_view.js
+  // roadShape), each facing the road with its drive; thinning out; at the end of one road a farm.
+  // Returns per house: x, y (its middle, art pixels of the full size on the whole map), extra (from
+  // 0.9: a farm), o (0 along a road across: the house below it; 1 along a road down: right of it).
+  // A road is where a rail leaves the town (rails: tiles y · 65536 + x); none: no suburb.
+  const SUB = { gap: 13, off: 13, farm: 20 };
+  function suburb(src, tx, ty, stg, R, K, others, rails) {
+    const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = 10 + stg * 7;
+    const cx = (tx + 0.5) * K + src.ox * K, cy = (ty + 0.5) * K + src.oy * K;
+    const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x, f = map.feat; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W] && !(f && (f[t] & 3)); };
+    const free = function (ax, ay, r) {
+      if (!others) return true;
+      for (let q = 0; q < others.length; q += 3) { const dx = Math.abs(ax - others[q]), dy = Math.abs(ay - others[q + 1]), rr = others[q + 2] + r; if (dx < rr && dy < rr) return false; }
+      return true;
+    };
+    const railAt = function (ax, ay) { if (!rails || !rails.size) return false; const hx = Math.floor(ax / K) - src.ox, hy = Math.floor(ay / K) - src.oy; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (rails.has((hy + dy) * 65536 + hx + dx)) return true; return false; };
+    let farmDone = false;
+    for (let dir = 0; dir < 4; dir++) {
+      const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0, across = uy === 0;
+      // is there a rail (and so a road) leaving the town this way?
+      let road = false;
+      if (rails && rails.size) for (let k = 1; k <= Math.ceil(R / K) + 2 && !road; k++) if (rails.has((ty + uy * k) * 65536 + tx + ux * k)) road = true;
+      if (!road) continue;
+      for (let t = R + 9; t < R + reach; t += SUB.gap) {
+        const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + 13;
+        if (hash(h0, h1, 96) > 0.85 - (t - R) / (reach + 10)) continue;
+        const ax = Math.round(across ? cx + ux * t : cx + SUB.off + 0.5), ay = Math.round(across ? cy + SUB.off : cy + uy * t);
+        if (!landAt(ax, ay) || !free(ax, ay, 8) || railAt(ax + (across ? 0 : 4), ay + (across ? 4 : 0))) continue;
+        out.push(ax, ay, hash(h0, h1, 100) * 0.89, across ? 0 : 1);
+      }
+      // the farm: at the end of the first road, a little further out
+      if (!farmDone) {
+        const t = R + reach + 8, ax = Math.round(across ? cx + ux * t : cx + SUB.farm), ay = Math.round(across ? cy + SUB.farm : cy + uy * t);
+        if (landAt(ax, ay) && landAt(ax + 8, ay + 6) && free(ax, ay, 14) && !railAt(ax, ay + (across ? 6 : 0))) { out.push(ax, ay, 0.9 + hash(tx, ty, 101) * 0.09, across ? 0 : 1); farmDone = true; }
       }
     }
     return out;
@@ -805,6 +846,7 @@
     // factory; small boats at a port. Everything from the place (hash), never from chance or time.
     // DEC: a colour (0 none), DSH: a shadow of one of them, FLD: a field (kind + 1)
     const DEC = new Uint32Array(NB), DSH = new Uint8Array(NB), FLD = new Uint8Array(NB);
+    const modernT = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     if (st && st.length && detail === 2 && sc === 1) {
       const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
       const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
@@ -830,7 +872,30 @@
           const oth = [];
           for (let q2 = 0; q2 < st.length; q2 += SN) if (q2 !== q && st[q2 + 2] !== 99) oth.push((st[q2] + 0.5) * K + (st[q2 + 4] || 0) + src.ox * K, (st[q2 + 1] + 0.5) * K + (st[q2 + 5] || 0) + src.oy * K, Math.max(st[q2 + 6] || 0, P.groundR[st[q2 + 2]][st[q2 + 3]] * 0.7));
           const hs = townHouses(src, st[q], st[q + 1], stg, st[q + 4] || 0, st[q + 5] || 0, R, K, oth, RAILS);
-          for (let m = 0; m < hs.length; m += 4) {
+          if (modernT) {
+            // round 4: each house on its lot: a garden, a hedge round three sides, a drive to the road;
+            // a farm: a yard of trodden earth and two tracks of the tractor into the field
+            const rc = (x0, y0, x1, y1, mat) => { for (let yy = Math.max(0, y0); yy < Math.min(bh, y1); yy++) for (let xx = Math.max(0, x0); xx < Math.min(bw, x1); xx++) { const k2 = yy * bw + xx; if (!Lnd[k2] || GR[k2] || DW[k2] <= 1) continue; GM[k2] = mat; FLD[k2] = 0; CL[k2] = 1; } };
+            const ccx = Math.round(cx), ccy = Math.round(cy);
+            for (let m = 0; m < hs.length; m += 4) {
+              const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, o2 = hs[m + 3];
+              if (hs[m + 2] >= 0.9) {
+                rc(hx0 - 13, hy0 - 10, hx0 + 14, hy0 + 11, MAT.DIRT);
+                if (o2 === 0) { rc(hx0 - 4, hy0 + 11, hx0 - 3, hy0 + 30, MAT.TRACK); rc(hx0, hy0 + 11, hx0 + 1, hy0 + 30, MAT.TRACK); rc(hx0 - 5, ccy + 7, hx0 - 2, hy0 - 10, MAT.DRIVE); }
+                else { rc(hx0 + 14, hy0 - 2, hx0 + 32, hy0 - 1, MAT.TRACK); rc(hx0 + 14, hy0 + 2, hx0 + 32, hy0 + 3, MAT.TRACK); rc(ccx + 7, hy0 - 1, hx0 - 13, hy0 + 2, MAT.DRIVE); }
+                continue;
+              }
+              if (o2 === 0) {      // below a road across: the lot 13 × 11, the drive up on its right
+                rc(hx0 - 6, hy0 - 5, hx0 + 7, hy0 + 6, MAT.GARDEN);
+                rc(hx0 - 6, hy0 - 5, hx0 - 5, hy0 + 6, MAT.HEDGE); rc(hx0 + 6, hy0 - 5, hx0 + 7, hy0 + 6, MAT.HEDGE); rc(hx0 - 6, hy0 + 5, hx0 + 7, hy0 + 6, MAT.HEDGE);
+                rc(hx0 + 4, ccy + 7, hx0 + 6, hy0 + 1, MAT.DRIVE);
+              } else {             // right of a road down: the lot 12 × 13, the drive on its lower side
+                rc(hx0 - 5, hy0 - 6, hx0 + 7, hy0 + 7, MAT.GARDEN);
+                rc(hx0 - 5, hy0 - 6, hx0 + 7, hy0 - 5, MAT.HEDGE); rc(hx0 - 5, hy0 + 6, hx0 + 7, hy0 + 7, MAT.HEDGE); rc(hx0 + 6, hy0 - 6, hx0 + 7, hy0 + 7, MAT.HEDGE);
+                rc(ccx + 7, hy0 + 3, hx0 - 2, hy0 + 5, MAT.DRIVE);
+              }
+            }
+          } else for (let m = 0; m < hs.length; m += 4) {
             const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, side = hs[m + 3];
             for (let yy = -4; yy <= 4; yy++) for (let xx = -5; xx <= 5; xx++) { const k2 = (hy0 + yy) * bw + hx0 + xx; if (k2 >= 0 && k2 < NB) { FLD[k2] = 0; CL[k2] = 1; } }   // its yard: no field, no forest
             const gx = hx0 + (side > 0 ? 6 : -11), gy = hy0 - 2;
@@ -1029,7 +1094,7 @@
     const MAT = [null, null, null, null, null, null, null, null].map(function () { return null; });
     MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
     MAT[9] = P.lawnC.map(rgb);
-    const asph = [rgb('#4f515e'), rgb('#3d4552')], lineC = rgb('#cbd0d3');
+    const asph = [rgb('#4f515e'), rgb('#3d4552')], lineC = rgb('#cbd0d3'), railC = rgb('#a4acb1');
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const lotC = P.lotC.map(rgb), hedgeC = P.hedgeC.map(rgb), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), fenceP = rgb("#2c303d"), LUT = P.snap ? snapTable() : null;
     const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
@@ -1134,7 +1199,14 @@
       // ---- the ground of a building, flat and lit as the land around
       // round 3: a river runs on through a town as a canal between stone banks; the town's streets
       // drawn over it are its bridges
-      if (GR[i] && rv === 2) { /* the river stays */ }
+      // round 4: a street of the plan over the canal is a bridge: its deck, a railing where it meets the
+      // water, a shadow on the water below it
+      const STR = function (j) { const m = GM[j]; return m === 1 || m === 17 || m === 2; };
+      if (GR[i] && rv === 2 && STR(i)) {
+        const edge = !STR(i - 1) || !STR(i + 1) || !STR(i - bw) || !STR(i + bw);
+        if (edge) put((hx + hy) % 3 === 0 ? rimC : railC); else put(GM[i] === 2 ? MAT[8][2] : asph[0]);
+      }
+      else if (GR[i] && rv === 2) { if (STR(i - bw) && GR[i - bw]) mul(1 - P.shade); }   // the canal stays; in the bridge's shadow below it
       else if (GR[i] && feat && (riverAt(i - 1) === 2 || riverAt(i + 1) === 2 || riverAt(i - bw) === 2 || riverAt(i + bw) === 2)) put(quayC[0]);
       else if (GM[i]) {
         // round 4: the material of the plan (G.PM_MAT), calm: one tone and a pattern of joints or lines, flat
@@ -1177,7 +1249,7 @@
       // fields and fences around a town, the small things, their shadows
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
       // in four colours, hedges between them with a tree here and there, furrows only close up
-      if ((FLD[i] || (cv === 2 && detail > 0 && RG[i] + RL[i] > P.valley)) && !GR[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
+      if ((FLD[i] || (cv === 2 && detail > 0 && RG[i] + RL[i] > P.valley)) && !GR[i] && !GM[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
         const f = fieldAt(hx, hy, sc, detail);
         if (f === 0) put(hedgeC[(hx + hy) & 1 ? 0 : 1]);
         else if (f === 5) put(hedgeC[2]);
@@ -1268,7 +1340,9 @@
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
     if (fg) {
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 112, fr = 40, fgc = 48, fb = 64;   // a calm grey blue veil: darker and paler, not black (round 3: a little darker)
+      // round 4: a calm veil in the grey blue of the palette (#3d4552) at 30 %: the unseen land darker
+      // and paler, the seen land in its own colours, no edge lighter than the land
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 76, fr = 61, fgc = 69, fb = 82;
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

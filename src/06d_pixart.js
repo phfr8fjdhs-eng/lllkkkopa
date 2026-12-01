@@ -252,8 +252,9 @@
     const rf = ROOF[o.roof || 'red'];
     const along = o.along || (a >= b ? 'x' : 'y'), rh = o.rh || Math.min(a, b) * 0.6, n = Math.max(2, Math.round((rh + (along === 'x' ? b : a) / 2) / 2));
     iso.gable(x - 0.4, y - 0.4, z + h, a + 0.8, b + 0.8, rh, along, {
-      f: o.pc ? tilesPC(n) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
-      g: o.pc ? tilesPC(n) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
+      // o.clear (round 4, seen from above): one clear tone per slope, the courses as a line every 2 pixels
+      f: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 2 === 0 ? rf[3] : rf[2]) : wear(tiles(n, rf[1], rf[2], rf[3]), 0.07, 33 + (o.seed || 0)),
+      g: o.pc ? tilesPC(n) : o.clear ? (s2, v2, px, py) => ((along === 'y' ? py : px) % 2 === 0 ? rf[1] : rf[0]) : wear(tiles(n, rf[0], rf[1], rf[2]), 0.07, 34 + (o.seed || 0)),
       e: along === 'x' ? wl[1] : wl[0], es: along === 'x' ? wl[2] : wl[1], ridge: o.pc ? PC1 : rf[0], verge: o.pc ? PC3 : rf[3], ov: 0.25, k: 2
     });
     if (o.chimney) { const cx = along === 'x' ? x + a * 0.7 : x + a / 2 - 0.5, cy = along === 'x' ? y + b / 2 - 0.5 : y + b * 0.3; iso.box(cx, cy, z + h + rh - 1.5, 1, 1, 3, { l: bricks(K.brk1, K.brk2), r: bricks(K.brk2, K.brk3), t: K.brk3, hi: K.brk0, k: 2 }); }
@@ -449,17 +450,22 @@
   // a house of the country and the suburbs (round 4): a clear plan (a rectangle, at some an L), white
   // or light walls with windows and a door on the side to the viewer, a pitched roof (the slope to
   // the light lighter, a ridge), a chimney at some; v 0..7 picks walls, roof, turn
-  const HROOF = ['red', 'slate', 'red', 'dark', 'red', 'slate', 'dark', 'red'];
+  const HROOF = ['red', 'red', 'slate', 'red', 'dark', 'red', 'slate', 'red'];
   const HWALL = ['white', 'plaster', 'white', 'light', 'white', 'white', 'plaster', 'light'];
   function home2(iso, x, y, z, a, b, v, L) {
-    const along = a >= b ? 'x' : 'y', roof = HROOF[v & 7], wall = HWALL[(v >> 1) & 7 & 7] || 'white';
-    if (L) {                                               // an L: the main house along x, a wing down at one end
-      const wa = a * 0.42, right = v & 1;
-      th(iso, x, y, z, a, b * 0.62, 5, { along: 'x', rh: b * 0.62 * 0.7 * 2, roof: roof, wall: wall, chimney: !(v & 2), seed: v });
-      th(iso, right ? x + a - wa : x, y + b * 0.3, z, wa, b * 0.7, 5, { along: 'y', rh: wa * 0.7 * 2, roof: roof, wall: wall, door: true, seed: v + 1 });
+    // the ridge runs down the screen: the slope to the light (left) lighter, the other in shade, the
+    // gable with the door to the viewer; an L gets a wing across at the front; a garage at some
+    const S = G.PIX_VIEW.s, gz = G.PIX_VIEW.gz, roof = HROOF[v & 7], wall = HWALL[(v * 3) & 7];
+    const rise = (w) => w * S / 2 / gz * 0.5;              // a roof seen from above: the back gable shows a little
+    if (L) {
+      const wb = b * 0.5, ma = a * 0.5;
+      th(iso, x, y, z, ma, b, 6, { along: 'y', rh: rise(ma), roof: roof, wall: wall, chimney: !(v & 2), door: false, seed: v, clear: true });
+      th(iso, x + ma - 0.1, y + b - wb, z, a - ma + 0.1, wb, 6, { along: 'x', rh: rise(wb) * 0.8, roof: roof, wall: wall, door: true, seed: v + 1, clear: true });
       return;
     }
-    th(iso, x, y, z, a, b, 5, { along: along, rh: Math.min(a, b) * 0.7 * 2, roof: roof, wall: wall, chimney: (v & 3) === 0, door: true, seed: v });
+    const ga = v === 5 || v === 1 ? 3.2 / S : 0;            // a garage beside (to the right), flat roofed
+    th(iso, x, y, z, a, b, 6, { along: 'y', rh: rise(a), roof: roof, wall: wall, chimney: (v & 3) === 0, door: true, seed: v, clear: true });
+    if (ga) iso.box(x + a + 0.05, y + b * 0.3, z, ga, b * 0.7, 4, { l: (s2, t) => (s2 > 0.2 && s2 < ga - 0.2 && t < 3 ? (Math.floor(t * 2) & 1 ? K.wh3 : K.wh2) : K.wh1), r: K.wh3, t: K.wh2, hi: K.wh0, lo: K.wh4, k: 1 });
   }
   function gtower(iso, x, y, z, a, b, h, v) {
     tower(iso, x, y, z, a, b, h, { lit: 0.12, top: v === 1, antenna: v === 1 });
@@ -514,14 +520,34 @@
   }
   // a house of the country (round 3, modern): small, white with a grey or red roof; v 4, 5: a farm
   // (a house, a red barn, a round silo)
+  // round 4: a house of the country as in the suburbs (home2), 7 × 6; v 4, 5: a farm, a house, a
+  // big barn (wooden walls, a dark roof, the gate to the viewer) and a silo round a yard (the yard
+  // and the tractor tracks into the field are the landscape's, src/06h_pixmap.js)
   function cottageModern(v) {
-    const iso = canvas(4, 24), g = new Set([plate(iso, 4, 'grass')]);
+    const S = G.PIX_VIEW.s;
     if (v >= 4) {
-      th(iso, 0.3, 0.4, 2, 1.8, 1.5, 3, { roof: 'slate', wall: 'white', along: 'x', rh: 0.9 });
-      th(iso, 2.4, 0.3, 2, 1.4, 2.6, 4, { roof: 'dark', wall: 'light', along: 'y', rh: 0.9, door: false });
-      iso.cyl(1, 2.9, 2, 0.5, 7, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.wh2, rim: K.wh0, lo: K.wh4, k: 1 });
-    } else th(iso, 0.4, 0.6, 2, v & 1 ? 1.4 : 2.0, v & 1 ? 2.0 : 1.4, 3, { roof: ['red', 'dark', 'red', 'slate'][v & 3], wall: 'white', along: v & 1 ? 'y' : 'x', rh: 1.3, chimney: v === 0 });   // a pitched roof, mostly red: friendlier than grey hips
-    iso.p.finish({ ground: g });
+      const iso = canvas(8, 30), z = 0;
+      iso.p.z = new Float32Array(iso.p.w * iso.p.h);
+      const L = [];
+      L.push([1.6, () => home2(iso, 0.4, 0.3, z, 7 / S, 6 / S, v === 4 ? 2 : 4, false)]);
+      L.push([4.4, () => {
+        const bx = 3.4, by = 0.6, ba = 4.3, bb = 3.6;
+        iso.box(bx, by, z, ba, bb, 7, { l: (s2, t) => (Math.abs(s2 - ba / 2) < 0.7 && t < 5 ? (Math.floor(s2 * 6) & 1 ? K.wd1 : K.wd2) : (Math.floor(s2 * 3) & 1 ? K.brk1 : K.brk2)), r: K.brk3, t: null, lo: K.brk4, k: 2 });
+        iso.gable(bx - 0.2, by - 0.2, z + 7, ba + 0.4, bb + 0.4, 7, 'x', { f: wear(tiles(4, K.st2, K.st3, K.st4), 0.05, 61), g: wear(tiles(3, K.st1, K.st2, K.st3), 0.05, 62), e: K.brk2, es: K.brk3, ridge: K.st1, verge: K.st4, ov: 0.2, k: 2 });
+      }]);
+      L.push([5.4, () => iso.cyl(1.4, 4.4, z, 0.75, 14, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.wh2, rim: K.wh0, lo: K.wh4, bands: [4, 8], k: 1 })]);
+      L.push([6.5, () => tree(iso, 7.3, 6.2, z)]);
+      L.sort((p, q) => p[0] - q[0]);
+      for (const it of L) it[1]();
+      iso.p.finish({});
+      iso.p.castShadows(HK);
+      return iso.p.trim();
+    }
+    const iso = canvas(4, 22);
+    iso.p.z = new Float32Array(iso.p.w * iso.p.h);
+    home2(iso, 2 - 3.5 / S, 2 - 3 / S, 0, 7 / S, 6 / S, v * 2 + 1, v === 3);
+    iso.p.finish({});
+    iso.p.castShadows(HK);
     return iso.p.trim();
   }
   function city(st, alt) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval : cityModern)(st, alt); }
