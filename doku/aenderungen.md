@@ -1,6 +1,20 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 01.12.2026, Runde 3: Pixel-Version mit modernen Städten
+Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 3»). Entscheide:
+- **Zwei Varianten, ein Schalter:** `G.PIX_STYLE.era` (`src/06c_pixel.js`), Standard `'modern'`; `'mittelalter'` bringt Städte, Häuschen, Festung und Erdwege aus Runde 2 zurück (Code bleibt, `cityMedieval`, `cottageMedieval`), zum Anschauen auch `?era=mittelalter`. Vergleichsbilder: `docs/assets/runde3/modern_mittelalter_*.png`.
+- **Moderne Stadt:** Dorf, Kleinstadt (Zentrum, Schule, Parkplatz), Stadt (Raster, Wohnblöcke mit Dachgärten, Bahnhof, Park), Grossstadt (Bürohaus aus gedämpftem Glas, Hauptstrasse, Industriehalle), Metropole (Hochhäuser, Stadion, Park). Glas nur grau-blau aus der Palette; Wände in drei Tönen nach der Lage, damit nicht alles weiss ist. **Nicht gebaut:** Brücken über Flüsse (eine Stadt E bekommt ihr Bild unabhängig vom Gelände; eine Brücke müsste aus der Karte kommen).
+- **Umland:** viel weniger, kleinere Häuser, nur nahe am Stadtrand an den Ausfallwegen, höchstens ein Bauernhof pro Stadt. Geprüft werden Flüsse, der Boden anderer Gebäude (Seite und Worker rechnen dieselbe Liste) und die Felder der Bahnen (nur die Seite kennt sie: dort fehlt dann das Haus, der Garten bleibt).
+- **Strassen:** Asphalt; ab Stufe C zwischen Städten breit mit gestrichelter Mittellinie, sonst schmale Landstrasse.
+- **Fabrik und Militär:** Lastwagen und Gleis bei der Fabrik; der Verteidigungsposten E ohne Festungsmauer und Türme (Sandsäcke, Bunker); Zaun um militärischen Boden. Hafen, Flugabwehr, Radar, Flugplatz, Silo waren schon modern und bleiben.
+- **Massstab:** Die Züge werden in der halben vorbereiteten Grösse gezeichnet (gleiche Pixelgrösse): ein Wagen ist so etwa zwei bis drei Häuser lang. Schiffe und Flugzeuge bleiben (ein Zerstörer etwa 5 Häuser, ein Träger so lang wie ein Stadtviertel).
+- **Nebel ohne Kasten:** Das gesehene Gebiet war ein Rechteck, weil das Spiel die Sicht in Zellen-Schritten mit Diagonalen als 1 zählt. Nur fürs Bild (Pixel-Seite) zählt der Abstand jetzt rund (3 / 4), der Schleier folgt dem Land; was das Spiel zeigt (`FOG`, `fogHides`), bleibt gleich. Schleier etwas dunkler.
+- **«Gestrichelte» Grenzen:** Es waren die Hecken der Talfelder in der mittleren Stufe; Hecken gibt es jetzt nur nah. Fremde Grenzen sind durchgehend (1 Kunstpixel, 55 %).
+- **`test/ui.js` auf der Pixel-Seite:** `HTML=pixel.html node test/ui.js` mit eigenen Schritten für das Lange Spiel (die Atombombe ist ohne Forschung nicht bereit; der Waffenteil des klassischen Spiels wird dort übersprungen). Läuft durch.
+- **Start:** Teile im Bild zuerst und schnellere Kacheln; 1.7 s statt 2.3 s bis scharf, Ziel 1 s nicht erreicht.
+- **Szene 165:** eine moderne Stadt wächst von A bis E, mit Fabrik und Zug, Hafen, Flugabwehr.
+
 ## 01.12.2026, Runde 2: Pixel-Version, Städte aus einem Guss, Umland, Wege, Zeichen, Nebel
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 2»). Entscheide:
 - **Städte (Punkt 1):** ein Baustil für alle Stufen (`city` in `src/06d_pixart.js`, Teile `th`, `row`, `church`, `steeple`, `spire`, `well`, `stall`, `wall`, `cornerTower`): Ziegeldächer in drei Tönen (rot, ocker, Schiefer, damit die Dächer sich voneinander abheben), helle Putz- und Steinwände, das Dach des Rathauses in Spielerfarbe, Fahnen. A Weiler (3 Häuser, Baum), B Dorf um einen Platz mit Brunnen, C Kleinstadt mit Häuserzeile, Rathaus und Kirche, D Stadt mit zwei Gassen, Häuserzeilen und Markt mit Ständen, E Stadt in einer Ringmauer mit Ecktürmen, 3 × 3 Häuserblöcken, hohen Steinhäusern und Münster. Die Gassen sind der Boden der Karte, der zwischen den Häusern sichtbar bleibt. Keine Glastürme und Flachdachblöcke mehr in der Stadt.

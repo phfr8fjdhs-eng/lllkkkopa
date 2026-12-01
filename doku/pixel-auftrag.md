@@ -678,5 +678,24 @@ Bei der Spiel-Zoomstufe, mit era = 'modern':
   kein Rauschen auf jedem Pixel.
 - Nicht auf main pushen.
 
-## Stand Runde 3
-- [ ] 0 Offenes aus Runde 2 · [ ] 1 era-Schalter · [ ] 2 moderne Stadt · [ ] 3 Umland · [ ] 4 andere Gebäude · [ ] 5 Massstab · [ ] 6 Nebel/Grenzen/Namen · [ ] 7 Start < 1 s, ui.js · [ ] 9 Schluss
+## Stand Runde 3 (1.12.2026)
+- [x] 0 Offenes aus Runde 2 (ui.js, Häuser auf Schienen; Start siehe unten) · [x] 1 era-Schalter · [x] 2 moderne Stadt · [x] 3 Umland · [x] 4 andere Gebäude · [x] 5 Massstab · [x] 6 Nebel/Grenzen/Namen · [~] 7 Start (1.7 s), ui.js ok · [x] 9 Schluss
+- Bilder: `docs/assets/runde3/` (Szene 165 und Erde weit, mittel, nah; `vergleich_*.png` Runde 2 gegen Runde 3; `modern_mittelalter_*.png`).
+
+### Kriterien Runde 3 (Spiel-Zoomstufe, era = 'modern')
+- [x] Städte von heute: Strassen, Blöcke, Wohnhäuser, ab D/E Hochhäuser.
+- [x] Nichts Mittelalterliches zu sehen (die Variante ist aus, aber im Code).
+- [x] Stufe A bis E klar verschieden (Dorf, Kleinstadt, Raster, dichte Stadt, Metropole mit Stadion).
+- [x] Hochhäuser im Stil, Glas grau-blau aus der Palette.
+- [x] Umland ruhig: wenige kleine Häuser in Gruppen, ein Bauernhof; keines auf Flüssen, Bahnen oder anderem Gebäudeboden. (Ein Garten kann neben einer Bahn liegen, wenn dort das Haus fehlt.)
+- [x] Fabrik, Hafen, Militär modern.
+- [x] Zug im Massstab der Häuser, Schiffe und Flugzeuge passend.
+- [x] Kein helles Rechteck; Grenzen durchgehend.
+- [~] Flüssig auf dem 4-mal langsameren Prozessor: ja. Unter 1 s bis scharf: nein, 1.7 s.
+- [x] Bilder modern/mittelalterlich in `docs/assets/runde3/`.
+
+### Offen nach Runde 3
+- Unter 1 s bis scharf beim Start (1.7 s): eine nahe Kachel kostet 200 bis 350 ms im Worker; nächster Schritt wäre, Licht/Schnee und Farben von `render` grundsätzlich zu verbilligen oder eine Vorstufe mit weniger Details zuerst zu zeigen.
+- Brücken über Flüsse in der Stadt E fehlen.
+- Die Einfamilienhäuser im Umland lesen sich von oben eher als graue Rauten (Walmdach); ein Satteldach mit Gärten würde sie freundlicher machen.
+- Gärten können neben Bahnen liegen, wo die Seite das Haus weglässt (der Worker kennt die Bahnen nicht).
