@@ -1,5 +1,29 @@
 # Pixel-Stil («Langes Spiel»)
 
+## Stilregeln (gelten für alles)
+Seit 1.12.2026 (Auftrag «Songs of Conquest», `doku/pixel-auftrag.md`). Jede Grafik der Pixel-Version hält sich daran: Karte, Gebäude, Schiffe, Züge, Flugzeuge, Waffen, Effekte. Die Zahlen stehen an einer Stelle, `G.PIX_STYLE` in `src/06c_pixel.js`; die Karte (`G.PIXMAP` in `src/06h_pixmap.js`), die Gebäude (`src/06d_pixart.js`), die Schiffe (`src/06i_pixships.js`) und das Zeichnen (`src/06f_pixdraw.js`, `src/06j_pixworld.js`) lesen von dort. Musterbild: `docs/assets/stil-muster.png` (`node tools/stil_muster.js`: Wald, Wiese, Felder, Wasser und zwei Städte aus dem gleichen Code wie im Spiel).
+
+1. **Eine Pixelgrösse.** Ein Kunstpixel ist für Karte, Gebäude, Bäume und Schiffe gleich gross. Die Karte hat `K = gap / structDist` Kunstpixel pro Feld (`G.pixK`): der kleinste Abstand zweier Gebäude (`structDist`) ist immer `gap` = 90 Kunstpixel. Auf der Erde (Abstand 15 Felder) sind das **6 Kunstpixel pro Feld** (der Vorschlag 4 hätte Stadt E auf 60 Kunstpixel begrenzt, die Gebäude hätten ganz neu gezeichnet werden müssen); auf kleinen Karten mehr (Szenen: Abstand 6, also 15). Gebäude: Bild A etwa 22, Bild E höchstens 80 Kunstpixel breit, ihr Boden höchstens 84; ein Haus 6 bis 12, eine Baumkrone 5 bis 9, ein Zerstörer etwa 48. Die Kamera steht nur auf ganzen Vergrösserungen: nah 1, 2, 3, 4 Gerätepixel pro Kunstpixel, mittel und weit genau 1 (`G.PixWorld.snap`, `clampCam` in `src/06_view.js`). Beim Zoomen wird alles zusammen grösser.
+2. **Eine Palette.** `G.PIX_PAL` (die gemessenen Farben der Bilder) und `G.PIX_PAL_MAP` (die Farben der Karte) bilden zusammen `G.PIX_PAL_ALL`. Jede Kartenfarbe gibt es dazu in 7 Lichtstufen (`G.PIXMAP.ramp`, × 0.6 bis × 1.28, wie ein Gebäude seine dunkleren und helleren Nachbarn hat). Jedes Kunstpixel der Karte wird am Ende auf die nächste dieser Farben gezogen (Tabelle 32 × 32 × 32, `snapTable`): nur Stufen, keine Verläufe.
+3. **Ein Licht.** Von oben links (`light: [-1, -1, 1.3]`). Jeder Schatten fällt nach rechts unten und dunkelt den Boden auf `1 − shade` = 70 %: Schlagschatten der Berge (`shadowM` 70 m Steigung pro Kunstpixel), Waldrand, Häuser, Kisten, Gebäude (durchsichtiges Schwarz mit derselben Stärke, `finish`), Schiffe (`SHADOW`).
+4. **Ein Blickwinkel.** `G.PIX_VIEW` (fast senkrecht von oben); die Karte ist gerade von oben, ihre Felder und Parzellen liegen auf dem Raster der Gebäude.
+5. **Gleiche Detailtiefe.** Ein Fenster ist 1 Kunstpixel, eine Krone 5 bis 9, ein Hausdach 6 × 4. Was kleiner als 1 Kunstpixel wäre, fällt weg; mittel und weit zeigen Karte und Gebäude zusammen die halbe bzw. Viertelgrösse (`levels`), die Kronen werden mit kleiner (`scale`). Ränder sind gerastert (einzelne Pixel hinein oder hinaus, `hash`), nie halb durchsichtig. Ausnahme: die Tönung der Länder und Schatten (durchsichtig, so verlangt).
+6. **Gleicher Umriss.** Alles, was steht (Gebäude, Schiffe, Kronen am Waldrand), hat einen dunklen Rand in einer dunkleren Farbe der Palette (`#16273b` kühl, `#2e2118` warm, an Kronen das dunkelste Grün); der flache Boden hat keinen. Nie Schwarz.
+7. **Massstab.** Stadt E (bis 80 Kunstpixel, Boden 84) ist viel grösser als ein Baum (bis 9) und ein Haus (6 bis 12), aber nie grösser als der kleinste Abstand zweier Gebäude (90).
+
+### Merkmale der Vorlage (Songs of Conquest)
+In `docs/assets/vorlage/` liegen keine Bilder; geprüft wird gegen diese Liste aus dem Auftrag:
+- Landschaft mit weichem Relief, das man am Licht sieht, nicht an Linien.
+- Wald als dichtes, buschiges Blätterdach mit Schatten am Rand.
+- Wasser mit Tiefenstufen, heller Schaum an runder Küste.
+- Gebäude stehen auf eigenem Boden (Pflaster, Erde, Holz), werfen Schatten, der Wald ist um sie gerodet, Wege führen hin.
+- Alles hat die gleiche Pixelgrösse, Farben satt, aber nicht grell, Licht von oben links.
+- Spielerfarbe nur als Akzent (Flaggen, Dächer, Grenzen), nie als flache Fläche über allem.
+- Eine Stadt ist bei der Spiel-Zoomstufe gross (etwa ein Viertel der Bildschirmbreite).
+
+### Spiel-Zoomstufe
+Die Hauptansicht beim Spielen ist die nahe Stufe mit so vielen Gerätepixeln pro Kunstpixel, dass Stadt E (80 Kunstpixel) etwa ein Viertel der Bildschirmbreite füllt: am Computer (1280 Pixel breit) 4 Gerätepixel pro Kunstpixel, auf dem Handy (390 CSS-Pixel, Schärfe 2) 2 Gerätepixel, also 1 CSS-Pixel. Auf der Erde ist das Zoom 24 (Computer) bzw. 6 (Handy) Bildschirmpixel pro Feld. Die mittlere und die weite Stufe dienen der Übersicht; ganz weit (Übersicht, unter K / 4) zeigen die Gebäude ihre Zeichen wie im normalen Spiel, auf der Landschaft in gröberen Stufen.
+
 In der Version «Langes Spiel – Pixel» soll alles auf der Karte aussehen wie im Vorbild 2 (`docs/assets/vorbild2.jpg`, obere Reihe; Vorbild 1 zeigt denselben Stil von der Seite). Seit dem 28.11.2026 abends ist das eine **eigene Version** wie «Rohstoffe»: die Seite `build/pixel.html` (`docs/pixel.html`, `G.VARIANT === 'pixel'`), gleiche Regeln wie das Lange Spiel, neue Grafik. Auf dem Startbildschirm ist sie der Spielmodus «Langes Spiel – Pixel»; wer ihn wählt, kommt auf die eigene Seite, und von dort mit einem anderen Modus zurück. Nur diese Seite enthält die Pixel-Dateien (`PIX_PAGE` in `tools/build.py`); das normale Spiel mit allen Modi, auch dem normalen Langen Spiel, zeichnet wie vorher. Im Code: `PIXEL = !!game.lang && !!G.PixDraw` (`src/06_view.js`); jede Stelle, die anders zeichnet, fragt `PIXEL`. Szenen der Pixel-Version tragen `pixel: true` und stehen nur dort in «Änderungen».
 
 Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo und die Waffen im Flug (Runde 4, unten). Seit 29.11.2026 steiler von oben, Schiffe in 8 Richtungen und Zoom-Stufen (Zeichen von weitem, Modelle nah; Abschnitt «Steiler Blick und Zoom-Stufen» unten). Wo ältere Abschnitte etwas anderes sagen (Raute 2 : 1, Schiffe aus dem Sheet, gespiegelt), gilt der neue. Testseite: `docs/pixel-test.html`.

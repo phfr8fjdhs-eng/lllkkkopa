@@ -756,8 +756,11 @@
         else if (cv === 2) {
           // most fields keep the base tone, some are a shade greener or yellower
           // the lots lie on the grid of the buildings (G.PIX_VIEW: 1 : 1 diamonds since 29.11.2026, before 2 : 1)
-          const gq = G.PIX_VIEW ? 2 / G.PIX_VIEW.gy : 2, fh = hash(Math.floor((hx + gq * hy) / P.fieldSize), Math.floor((hx - gq * hy) / P.fieldSize), 62);
-          if (fh >= P.fieldShare) put(fieldC[fh < (1 + P.fieldShare) / 2 ? 1 : 2]);
+          const gq = G.PIX_VIEW ? 2 / G.PIX_VIEW.gy : 2, la = Math.floor((hx + gq * hy) / P.fieldSize), lb = Math.floor((hx - gq * hy) / P.fieldSize), fh = hash(la, lb, 62);
+          // 1.12.2026: the same fields as around a town: crops, wheat, young green, rows, a fence on some lots
+          put(fieldTownC[fh < 0.4 ? 0 : fh < 0.7 ? 1 : 2]);
+          if ((hx + hy) % 3 === 0) mul(0.88);
+          if (Math.floor((hx + 1 + gq * hy) / P.fieldSize) !== la && hash(la, lb, 106) < 0.35) put(fenceC);
         }
         else if (cv === 4) {
           if (noise(nx0 * 0.5, ny0 * 0.5, 63) > -0.1) {
