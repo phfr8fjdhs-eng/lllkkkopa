@@ -112,7 +112,29 @@
           if (d[j] && !o.ground.has(id[j]) && id[j] && k[j]) { sh[i] = 1; break; }
         }
       }
-      for (let i = 0; i < w * h; i++) if (sh[i]) {
+      if (G.PIX_STYLE.free && !o.keepPlate) {
+        // Free standing (plan «Songs of Conquest», 1.12.2026): the plate is not drawn, the building
+        // stands on the ground the landscape gives it (src/06h_pixmap.js). What stays of the plate:
+        // the cast shadow and, right at the foot, a contact shadow, both as see-through black of
+        // the one shadow strength (G.PIX_STYLE.shade), so the ground under them shows.
+        const foot = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!d[i] || !o.ground.has(id[i])) continue;
+          for (let dy = -1; dy <= 1 && !foot[i]; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            const j = yy * w + xx;
+            if (d[j] && id[j] && !o.ground.has(id[j]) && k[j]) { foot[i] = 1; break; }
+          }
+        }
+        const sa = Math.round(G.PIX_STYLE.shade * 255), fa = Math.round(Math.min(0.5, G.PIX_STYLE.shade * 1.5) * 255);
+        for (let i = 0; i < w * h; i++) {
+          if (!d[i] || !o.ground.has(id[i])) continue;
+          d[i] = foot[i] ? pack(0, 0, 0, fa) : sh[i] ? pack(0, 0, 0, sa) : 0;
+          k[i] = 0; id[i] = 0;
+        }
+      } else for (let i = 0; i < w * h; i++) if (sh[i]) {
         const v = d[i], f = 1 - SHADE;
         d[i] = pack(Math.round(R(v) * f), Math.round(Gc(v) * f), Math.round(B(v) * f), A(v));
       }
@@ -147,6 +169,7 @@
       p.d[j] = d[i]; p.id[j] = this.id[i]; p.k[j] = this.k[i];
     }
     p.ax = (this.ax || 0) - x0; p.ay = (this.ay || 0) - y0;
+    if (this.cx !== undefined) { p.cx = this.cx - x0; p.cy = this.cy - y0; }
     if (this.smoke) p.smoke = this.smoke.map((q) => [q[0] - x0, q[1] - y0]);   // chimney tops (src/06d_pixart.js)
     return p;
   };
@@ -159,6 +182,26 @@
   // 1 pixel per step of height: roofs and decks get twice the room against the walls, about 70°.
   // The map (src/06h_pixmap.js) is drawn straight from above as well.
   const PV = G.PIX_VIEW = { gy: 2, gz: 0.5 };
+  // The style rules for everything of the pixel version (doku/stil.md, «Stilregeln», plan «Songs of
+  // Conquest», doku/pixel-auftrag.md): map, buildings, ships, trains, planes, weapons, effects all
+  // read their numbers from here.
+  //  free    buildings stand on the ground of the landscape, without a plate of their own
+  //  gap     art pixels between two buildings at the least distance the game allows (structDist):
+  //          the map gets K = gap / structDist art pixels per tile (the Earth 90 / 15 = 6, small
+  //          maps more), so a town of picture E (its ground about 84 art pixels) never reaches the
+  //          next one, and a tree, a house and a tile of the map share one pixel size
+  //  minK    at least this many art pixels per tile
+  //  levels  detail stages: art pixels of the full size per drawn art pixel (near, middle, far);
+  //          the buildings use their prepared sizes 1/1, 1/2, 1/4 at the same stage as the map
+  //  light   from the upper left, a little from above: relief, trees, buildings, ships
+  //  shade   every cast shadow darkens the ground to (1 - shade): mountains, crowns, houses, ships
+  //  tint    the colour of a realm over the land (alpha); border: its line in art pixels, band: a
+  //          stripe of the colour (alpha bandA) inside the line, so a realm reads with little tint
+  //  tile    tiles of the map picture, in tiles of the game; cacheMB: their memory at most;
+  //  budgetMs  work on the map pictures per frame on the page at most
+  G.PIX_STYLE = { free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0.14, border: 2, band: 3, bandA: 0.4, tile: 64, cacheMB: 64, budgetMs: 6 };
+  // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
+  G.pixK = function (structDist) { return Math.max(G.PIX_STYLE.minK, Math.round(G.PIX_STYLE.gap / Math.max(1, structDist))); };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
   Iso.prototype.sx = function (x, y) { return this.ox + 2 * (x - y); };
   Iso.prototype.sy = function (x, y, z) { return this.oy + PV.gy * (x + y) - PV.gz * z; };

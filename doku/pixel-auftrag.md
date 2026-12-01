@@ -302,7 +302,14 @@ Was nicht erfüllt ist, steht ehrlich im Bericht.
 Zweig: `claude/pixel-songs-of-conquest-2vy6wu` (der Zweigname «pixel-songs-of-conquest» aus dem Auftrag mit dem Präfix, das die Sitzung vorgibt; nur dorthin wird gepusht).
 
 - [x] Schritt 0: Auftrag festgeschrieben, CLAUDE.md nachgeführt.
-- [ ] Schritt 1: Anschauen, Vorher-Bilder
+- [x] Schritt 1: Anschauen, Vorher-Bilder (`docs/assets/vorher/`, gemacht mit `node test/pixshot.js`)
+
+## Befund Schritt 1: Kunstpixel heute (1.12.2026)
+- **Karte:** Die Pixel-Version zeichnet die Karte gar nicht im Pixel-Stil, sondern wie das normale Spiel (`View.color`, ein Feld = eine Farbfläche; bei Zoom 8 ist ein Feld 8 × 8 Bildschirmpixel gross, auf kleinen Karten 20 × 20). Die Karte aus `src/06h_pixmap.js` lebt nur auf der Testseite, dort mit frei gewähltem K (1, 3 oder 5 Kunstpixel pro Feld).
+- **Gebäude:** ein Kunstpixel ist `pixU(zz)` Bildschirmpixel, höchstens so gross, dass Bild A (34 Kunstpixel) in den kleinsten Gebäudeabstand passt (`PU_CAP`); passt das volle Bild nicht, kommt die halbe oder Viertelgrösse. Bild A ist 34, Bild E 98 Kunstpixel breit (Platte 4 × 8 bis 4 × 24).
+- **Schiffe:** im gleichen gedeckelten Massstab wie die Gebäude, aber gegen die Rumpflänge des normalen Stils begrenzt, darum oft eine kleinere Stufe als die Gebäude daneben.
+- **Wo es nicht passt:** Karte ohne Kunstpixel (flache Farbe, Küste als Treppe in Feldgrösse) gegen Gebäude mit 1-Pixel-Details: die Gebäude wirken wie Aufkleber. Gebäude und Schiffe wählen ihre Grösse je für sich (`blitFit`), darum stehen nebeneinander verschiedene Pixelgrössen. Jedes Gebäude hat eine eigene Rautenplatte mit Umriss (Briefmarke), die nicht in den Boden übergeht. Die Spielerfarbe deckt das Land mit 60 % zu.
+- **Vorlage:** In `docs/assets/vorlage/` liegen keine Bilder; geprüft wird gegen die «Merkmale der Vorlage» (jetzt auch in `doku/stil.md`).
 - [ ] Schritt 2: Stilregeln
 - [ ] Schritt 3: Musterstück
 - [ ] Schritt 4: ganze Erde

@@ -649,6 +649,7 @@
   // stays marked and comes with the next call. Without a budget everything is painted.
   View.prototype.flush = function (budget) {
     const g = this.game, n = g.dirtyN;
+    if (n && g.lang && G.PixWorld) G.PixWorld.mark(g, g.dirty, n);   // the pixel page: tint and borders of these tiles anew
     if (this.glm) {
       // the graphics card: only the numbers of the changed tiles, the colours are its work
       const d = g.dirty, f = g.dirtyFlag, glm = this.glm;
@@ -768,7 +769,11 @@
   View.prototype.clampCam = function () {
     const m = this.map, c = this.cam;
     if (!m) return;
-    c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, 28);
+    // the pixel page (src/06j_pixworld.js): the zoom stands at whole device pixels per art pixel
+    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null, K = pw ? pw.K(this.game) : 0;
+    const zMax = pw ? Math.max(28, pw.zMax(K, this.dpr)) : 28;
+    c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, zMax);
+    if (pw) { c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
     c.x = within(c.x, 0, m.W); c.y = within(c.y, 0, m.H);
   };
   View.prototype.fit = function (cover) {
@@ -779,7 +784,7 @@
   };
   View.prototype.zoomAt = function (sx, sy, f) {
     const c = this.cam, wx = (sx - this.cw / 2) / c.z + c.x, wy = (sy - this.ch / 2) / c.z + c.y;
-    c.z *= f; this.clampCam();
+    c.z = (c.zw !== undefined && c.zs === c.z ? c.zw : c.z) * f; this.clampCam();   // snapped zoom (pixel page): from the wanted one
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
   };
@@ -842,17 +847,24 @@
       ctx.imageSmoothingEnabled = z < 1.5;
       ctx.drawImage(this.mc, 0, 0);
     }
+    // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
+    if (this.game && this.game.lang && G.PixWorld) G.PixWorld.draw(this, ctx, this.game, z, ox, oy);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); this.drawFog(ctx, g, z, ox, oy); } else FOG = null;
     NOW = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
-    PIXEL = !!g.lang && !!PD && this.lodStep(z * (g.S || 1), now) > 0;
+    // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
+    // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
+    const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
+    PW_U = PWK ? z / PWK : 0;
+    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); } }
+    PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) <= 2 ? 99 : 0) : z * (g.S || 1), now) > 0;
     if (PIXEL) PD.frame();
     ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
-    PU_CAP = PIXEL ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
+    PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
     this.drawReach(ctx, g, z, ox, oy);
@@ -1362,6 +1374,7 @@
         continue;
       }
       // the track, straight run by straight run: two rails along it and a sleeper on every tile
+      if (PIXEL && PW_U) { roadPix(ctx, c, n, W, z, ox, oy); continue; }   // the pixel landscape: a dirt road where the rails run
       if (PIXEL) { railPix(ctx, c, n, W, z, ox, oy, zz); continue; }
       for (let i = 1; i < n; i++) {
         const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
@@ -1382,6 +1395,23 @@
 
   // Pixel style (doku/stil.md): the track seen from above in the palette's colours, at the map's
   // scale: grey ballast, a brown sleeper across every tile, two dark rails.
+  // A dirt road on the art pixel grid (plan «Songs of Conquest», doku/stil.md): 5 art pixels wide, a
+  // darker rim, two lighter ruts; the colours of the buildings' trodden earth (G.PIXMAP.dirtC).
+  function roadPix(ctx, c, n, W, z, ox, oy) {
+    const u = PW_U, D = G.PIXMAP.dirtC, r = (v) => Math.round(v / u) * u;
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.fillStyle = D[pass === 0 ? 0 : pass === 1 ? 1 : 2];
+      const hw = pass === 0 ? 2.5 * u : pass === 1 ? 1.5 * u : 0.5 * u;
+      for (let i = 1; i < n; i++) {
+        const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
+        const mx = r((Math.min(ax, bx) + 0.5) * z + ox), my = r((Math.min(ay, by) + 0.5) * z + oy), hz = ay === by;
+        const len = r((hz ? Math.abs(bx - ax) : Math.abs(by - ay)) * z);
+        if (pass < 2) { if (hz) ctx.fillRect(mx - hw, my - hw, len + 2 * hw, 2 * hw); else ctx.fillRect(mx - hw, my - hw, 2 * hw, len + 2 * hw); }
+        else if (hz) { ctx.fillRect(mx - 2.5 * u, my - 1.5 * u, len + 5 * u, u); ctx.fillRect(mx - 2.5 * u, my + 0.5 * u, len + 5 * u, u); }
+        else { ctx.fillRect(mx - 1.5 * u, my - 2.5 * u, u, len + 5 * u); ctx.fillRect(mx + 0.5 * u, my - 2.5 * u, u, len + 5 * u); }
+      }
+    }
+  }
   function railPix(ctx, c, n, W, z, ox, oy, zz) {
     const hw = zz * 0.45, rw = Math.max(1, Math.round(zz / 8)), sw = Math.max(1, zz * 0.22);
     for (let i = 1; i < n; i++) {
@@ -1417,7 +1447,8 @@
   // Never larger than the map allows (28.11.2026: pictures covered the land and each other): at most
   // so large that picture A fits into the least distance between two buildings (PU_CAP, per frame).
   let PU_CAP = Infinity;
-  function pixU(zz) { return Math.min(ICON_PX * iconScaleAt(zz) * 1.6 / 34, PU_CAP); }
+  let PW_U = 0;   // the pixel page with its landscape: CSS pixels per art pixel, the same for everything
+  function pixU(zz) { return PW_U || Math.min(ICON_PX * iconScaleAt(zz) * 1.6 / 34, PU_CAP); }
   G.pixU = pixU;
   function poly(ctx, x, y, r, n, rot) {
     for (let i = 0; i < n; i++) {
@@ -1476,6 +1507,14 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(3, fs * 0.32); ctx.strokeStyle = '#0b1016'; ctx.strokeText(String(n), x, ty);
     ctx.fillStyle = '#fff'; ctx.fillText(String(n), x, ty);
+  }
+  // the level on the pixel landscape: small and quiet, a dark tag above the picture (plan «Songs of Conquest»)
+  function pixTag(ctx, n, x, top) {
+    const t = String(n);
+    ctx.font = '700 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = Math.round(ctx.measureText(t).width) + 6, X = Math.round(x - w / 2), Y = Math.round(top - 9);
+    ctx.fillStyle = 'rgba(22,39,59,0.72)'; ctx.fillRect(X, Y, w, 11);
+    ctx.fillStyle = '#dde5ee'; ctx.fillText(t, Math.round(x), Y + 6);
   }
   G.structIcon = structIcon;
   // Buildings: up to zoom 1.2 the bare outline small, without its sign; nearer the full sign, the
@@ -1611,7 +1650,7 @@
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (u.level > 1) levelTag(ctx, u.level, lx, tagY, side);
+      } else if (u.level > 1) { if (PW_U) pixTag(ctx, u.level, lx, top); else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
     }

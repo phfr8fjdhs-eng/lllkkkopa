@@ -14,8 +14,12 @@
   const G = globalThis.G, X = G.Pixel, A = G.PixArt, C = X.C, hash = X.hash, K = A.K;
   const PC1 = X.PC1, PC2 = X.PC2, PC3 = X.PC3, PC4 = X.PC4;
   const PV = G.PIX_VIEW;
+  const OUTC = C('#16273b'), OUTW = C('#2e2118');
   const FOAM = [C('#7692ac'), C('#88a7c3'), C('#a1bdd7'), C('#cbd0d3')];
-  const SHADOW = X.pack(0, 0, 0, 70);
+  const SHADOW = X.pack(0, 0, 0, Math.round(G.PIX_STYLE.shade * 255));   // one shadow strength for everything (G.PIX_STYLE)
+  // the water line (plan «Songs of Conquest»): the lowest row of the hull lies under see-through
+  // water, the outline below it too, so the ship sits in the water instead of on it
+  const WL = [X.pack(0x88, 0xa7, 0xc3, 170), X.pack(0x76, 0x92, 0xac, 120)];
 
   // materials (palette only)
   const RED = { side: C('#7d363c'), shade: C('#663d3e'), low: C('#4c1d23'), deck: C('#59342f'), deck2: C('#49292d'), rim: C('#8a4544') };
@@ -137,6 +141,13 @@
       const x = add[i], y = add[i + 1];
       if (x < 0 || y < 0 || x >= w || y >= hh || p.d[y * w + x]) continue;
       p.put(x, y, add[i + 2]);
+    }
+    // the water line: the hull's lowest row (M.low) and the outline right under it go see-through
+    const M = d.mat, lowSet = [];
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (p.d[y * w + x] === M.low) lowSet.push(y * w + x);
+    for (const i of lowSet) {
+      p.d[i] = WL[0];
+      for (let k = 1; k <= 2; k++) { const j = i + k * w; if (j < w * hh && (p.d[j] === OUTC || p.d[j] === OUTW)) p.d[j] = WL[1]; }
     }
   }
 

@@ -4130,7 +4130,8 @@ globalThis.G = { VARIANT: 'pixel' };
     }
     G.cleanupMap(cls, W, H);
     const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
-    if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
+    if (def.markt && G.marktFake) G.marktFake(map, def.markt);
+    if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)   // a scene of the mode «Markt» (src/03e_neu.js)
     return map;
   };
 
@@ -4703,7 +4704,64 @@ globalThis.G = { VARIANT: 'pixel' };
   // scene 162: one of each building in a row near the coast (picture D, level 15)
   const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
 
+  // Scene 163, the sample piece of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md):
+  // a coast with beach, meadow, fields, forest, a mountain with snow, a great river, the five
+  // pictures of a town side by side, a factory, a port with ships, an air defence and a second
+  // realm across a border. The map sets its own height (map.mag, 150 m per step), cover and river.
+  const SAMPLE = { w: 60, h: 36 };
+  function samplePaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1163), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N), feat = map.feat = new Uint8Array(N);
+    map.snow = new Uint8Array(N);
+    // the river: from the mountain down to the bay, as a chain of points
+    const RIV = [[17, 0], [18, 5], [22, 9], [27, 11], [31, 14], [33, 18], [37, 21], [39, 24]];
+    const riverD = function (x, y) {
+      let best = 1e9;
+      for (let i = 0; i + 1 < RIV.length; i++) {
+        const [x0, y0] = RIV[i], [x1, y1] = RIV[i + 1], vx = x1 - x0, vy = y1 - y0, l = vx * vx + vy * vy;
+        const k = G.within(((x - x0) * vx + (y - y0) * vy) / l, 0, 1), d = Math.hypot(x - x0 - vx * k, y - y0 - vy * k);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t]) continue;
+      const n = fbm(x / 9, y / 9, 3);
+      // the mountain at the upper left, a hill at the upper right, low land toward the sea
+      const dm = Math.hypot(x - 10, (y - 4) * 1.2), dh = Math.hypot(x - 52, y - 6);
+      let e = 1 + n * 2 + Math.max(0, 17 - dm * 1.5 - dm * dm * 0.03) * (0.8 + 0.4 * n) + Math.max(0, 6 - dh * 1.1);
+      const dr = riverD(x + 0.5, y + 0.5);
+      if (dr < 3) e = Math.min(e, 1 + dr * 0.8);              // the river runs in a valley
+      map.mag[t] = Math.max(1, Math.min(30, Math.round(e)));
+      let cv = C.GRASS;
+      // forest: on the lower slopes and in two woods, never on the mountain top
+      const wood = (dm > 8 && dm < 15 && n > 0.52) || (x > 20 && x < 31 && y > 1 && y < 9 && n > 0.46) || (x > 46 && y > 11 && y < 23 && n > 0.5) || (x < 7 && y > 12 && y < 17 && n > 0.4);
+      if (wood && e < 20) cv = C.FOREST;
+      // fields around the towns
+      if (!wood && y > 21 && y < 26 && x > 2 && x < 30 && n > 0.5) cv = C.FARM;
+      cover[t] = cv;
+      if (dr < 0.75) feat[t] |= G.FEAT.RIVER | G.FEAT.GREAT;
+    }
+  }
   G.NEUES = [
+    {
+      n: 163, date: '01.12.2026', title: 'Pixel-Version: Landschaft und Gebäude aus einem Guss', lang: true, pixel: true,
+      text: 'Die Pixel-Version hat jetzt eine Landschaft wie in einem Strategiespiel: Relief im Licht, Wald, Schnee, Strand und Wasser in Stufen. Gebäude stehen auf eigenem Boden, werfen Schatten, der Wald weicht ihnen aus. Karte und Gebäude haben die gleiche Pixelgrösse. Die Länder liegen nur leicht getönt darüber, die Grenzen sind kräftig.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.PORT, 34, 26, 12], [UT.FACTORY, 41, 11, 8], [UT.SAM, 30, 4, 6]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 25, 4]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, UT.CITY, 4 + i * 7, 19, lv); });
+        Q.ship(Q.me, 30, 32, 0); Q.ship(Q.me, 41, 31, 1); Q.ship(Q.me, 20, 33, 3);
+      }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(22, 20, N.fitZoom(34, 20));
+      }
+    },
     {
       n: 162, date: '29.11.2026', title: 'Pixel-Version: steiler von oben, Zeichen von weitem', lang: true, pixel: true,
       text: 'Die Pixel-Version schaut jetzt fast senkrecht von oben: Gebäude zeigen mehr Dach, Schiffe mehr Deck und fahren in acht Richtungen. Weit weg stehen die bekannten Zeichen, nah die Pixelbilder, dazwischen blendet die Karte kurz über. Hier zoomt die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
@@ -10239,7 +10297,11 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
 // The colours of the map (plan «Karte mit Höhenkurven», src/06h_pixmap.js, only for the pixel
 // version): ground, rock, water, rivers, foam, snow, forest crowns. A list of their own: the
 // sprites pick nearest colours from G.PIX_PAL, and the map must not change them.
-G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a"];
+G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a",
+  // plan «Songs of Conquest» (1.12.2026): ground of buildings (trodden earth, paving), beach, shallow water
+  "#7a6448", "#96805c", "#b29c72", "#b4ada6", "#e2cf94", "#5fa8b8", "#4b93a8", "#6d8c46"];
+// The one palette of the pixel version (doku/stil.md, «Stilregeln» 2): sprites and map choose from both lists.
+G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
 
 // Pixel style for «Langes Spiel» (plan «Pixel-Stil», rules in doku/stil.md).
 //
@@ -10355,7 +10417,29 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
           if (d[j] && !o.ground.has(id[j]) && id[j] && k[j]) { sh[i] = 1; break; }
         }
       }
-      for (let i = 0; i < w * h; i++) if (sh[i]) {
+      if (G.PIX_STYLE.free && !o.keepPlate) {
+        // Free standing (plan «Songs of Conquest», 1.12.2026): the plate is not drawn, the building
+        // stands on the ground the landscape gives it (src/06h_pixmap.js). What stays of the plate:
+        // the cast shadow and, right at the foot, a contact shadow, both as see-through black of
+        // the one shadow strength (G.PIX_STYLE.shade), so the ground under them shows.
+        const foot = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!d[i] || !o.ground.has(id[i])) continue;
+          for (let dy = -1; dy <= 1 && !foot[i]; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            const j = yy * w + xx;
+            if (d[j] && id[j] && !o.ground.has(id[j]) && k[j]) { foot[i] = 1; break; }
+          }
+        }
+        const sa = Math.round(G.PIX_STYLE.shade * 255), fa = Math.round(Math.min(0.5, G.PIX_STYLE.shade * 1.5) * 255);
+        for (let i = 0; i < w * h; i++) {
+          if (!d[i] || !o.ground.has(id[i])) continue;
+          d[i] = foot[i] ? pack(0, 0, 0, fa) : sh[i] ? pack(0, 0, 0, sa) : 0;
+          k[i] = 0; id[i] = 0;
+        }
+      } else for (let i = 0; i < w * h; i++) if (sh[i]) {
         const v = d[i], f = 1 - SHADE;
         d[i] = pack(Math.round(R(v) * f), Math.round(Gc(v) * f), Math.round(B(v) * f), A(v));
       }
@@ -10390,6 +10474,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
       p.d[j] = d[i]; p.id[j] = this.id[i]; p.k[j] = this.k[i];
     }
     p.ax = (this.ax || 0) - x0; p.ay = (this.ay || 0) - y0;
+    if (this.cx !== undefined) { p.cx = this.cx - x0; p.cy = this.cy - y0; }
     if (this.smoke) p.smoke = this.smoke.map((q) => [q[0] - x0, q[1] - y0]);   // chimney tops (src/06d_pixart.js)
     return p;
   };
@@ -10402,6 +10487,26 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   // 1 pixel per step of height: roofs and decks get twice the room against the walls, about 70°.
   // The map (src/06h_pixmap.js) is drawn straight from above as well.
   const PV = G.PIX_VIEW = { gy: 2, gz: 0.5 };
+  // The style rules for everything of the pixel version (doku/stil.md, «Stilregeln», plan «Songs of
+  // Conquest», doku/pixel-auftrag.md): map, buildings, ships, trains, planes, weapons, effects all
+  // read their numbers from here.
+  //  free    buildings stand on the ground of the landscape, without a plate of their own
+  //  gap     art pixels between two buildings at the least distance the game allows (structDist):
+  //          the map gets K = gap / structDist art pixels per tile (the Earth 90 / 15 = 6, small
+  //          maps more), so a town of picture E (its ground about 84 art pixels) never reaches the
+  //          next one, and a tree, a house and a tile of the map share one pixel size
+  //  minK    at least this many art pixels per tile
+  //  levels  detail stages: art pixels of the full size per drawn art pixel (near, middle, far);
+  //          the buildings use their prepared sizes 1/1, 1/2, 1/4 at the same stage as the map
+  //  light   from the upper left, a little from above: relief, trees, buildings, ships
+  //  shade   every cast shadow darkens the ground to (1 - shade): mountains, crowns, houses, ships
+  //  tint    the colour of a realm over the land (alpha); border: its line in art pixels, band: a
+  //          stripe of the colour (alpha bandA) inside the line, so a realm reads with little tint
+  //  tile    tiles of the map picture, in tiles of the game; cacheMB: their memory at most;
+  //  budgetMs  work on the map pictures per frame on the page at most
+  G.PIX_STYLE = { free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0.14, border: 2, band: 3, bandA: 0.4, tile: 64, cacheMB: 64, budgetMs: 6 };
+  // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
+  G.pixK = function (structDist) { return Math.max(G.PIX_STYLE.minK, Math.round(G.PIX_STYLE.gap / Math.max(1, structDist))); };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
   Iso.prototype.sx = function (x, y) { return this.ox + 2 * (x - y); };
   Iso.prototype.sy = function (x, y, z) { return this.oy + PV.gy * (x + y) - PV.gz * z; };
@@ -10827,6 +10932,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     const gy = G.PIX_VIEW.gy, w = 4 * n + 8, h = gy * 2 * n + extra + 8;   // the plate: 4n across, gy · 2n down
     const p = new X.Pix(w, h), iso = new X.Iso(p, w / 2, extra + 4);
     p.ax = w / 2; p.ay = extra + 4 + gy * 2 * n + 2;
+    p.cx = w / 2; p.cy = extra + 4 + gy * n;   // the middle of the plate's diamond: the building's tile (also without the plate)
     return iso;
   }
   // A flat roofed block: white walls with rows of windows, a rim around the roof.
@@ -12172,8 +12278,12 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   const G = globalThis.G, X = G.Pixel, A = G.PixArt, C = X.C, hash = X.hash, K = A.K;
   const PC1 = X.PC1, PC2 = X.PC2, PC3 = X.PC3, PC4 = X.PC4;
   const PV = G.PIX_VIEW;
+  const OUTC = C('#16273b'), OUTW = C('#2e2118');
   const FOAM = [C('#7692ac'), C('#88a7c3'), C('#a1bdd7'), C('#cbd0d3')];
-  const SHADOW = X.pack(0, 0, 0, 70);
+  const SHADOW = X.pack(0, 0, 0, Math.round(G.PIX_STYLE.shade * 255));   // one shadow strength for everything (G.PIX_STYLE)
+  // the water line (plan «Songs of Conquest»): the lowest row of the hull lies under see-through
+  // water, the outline below it too, so the ship sits in the water instead of on it
+  const WL = [X.pack(0x88, 0xa7, 0xc3, 170), X.pack(0x76, 0x92, 0xac, 120)];
 
   // materials (palette only)
   const RED = { side: C('#7d363c'), shade: C('#663d3e'), low: C('#4c1d23'), deck: C('#59342f'), deck2: C('#49292d'), rim: C('#8a4544') };
@@ -12295,6 +12405,13 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
       const x = add[i], y = add[i + 1];
       if (x < 0 || y < 0 || x >= w || y >= hh || p.d[y * w + x]) continue;
       p.put(x, y, add[i + 2]);
+    }
+    // the water line: the hull's lowest row (M.low) and the outline right under it go see-through
+    const M = d.mat, lowSet = [];
+    for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (p.d[y * w + x] === M.low) lowSet.push(y * w + x);
+    for (const i of lowSet) {
+      p.d[i] = WL[0];
+      for (let k = 1; k <= 2; k++) { const j = i + k * w; if (j < w * hh && (p.d[j] === OUTC || p.d[j] === OUTW)) p.d[j] = WL[1]; }
     }
   }
 
@@ -12467,7 +12584,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
 (function () {
   'use strict';
   const G = globalThis.G, X = G.Pixel, A = G.PixArt, F = G.PixFx;
-  const D = G.PixDraw = { ships: null, built: 0 };
+  const D = G.PixDraw = { ships: null, built: 0, fixed: null };
   // Zoom levels (LOD), the only place for these numbers (doku/stil.md, «Zoom-Stufen»). `zz` is the
   // zoom in OpenFront's tiles (src/06_view.js). Below `modelOut` the map shows the signs of the
   // plain game (buildings and ships), above `modelIn` the pixel models; between the two the view
@@ -12538,6 +12655,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     }
     for (const i of add) q.d[i] = OUT;
     q.ax = (p.ax || 0) / 2; q.ay = (p.ay || 0) / 2;
+    if (p.cx !== undefined) { q.cx = p.cx / 2; q.cy = p.cy / 2; }
     q.smoke = p.smoke && p.smoke.map((s) => [s[0] / 2, s[1] / 2]);
     return q;
   }
@@ -12599,7 +12717,11 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     if (!p) return 0;
     let lv = -1, n = 0, best = 0;
     const t0 = perf.now();
-    for (let l = 0; l < 3; l++) {
+    // with the landscape (src/06j_pixworld.js): the stage and the whole number of the map, for all
+    if (D.fixed) {
+      if (D.fixed.lv > 0 && !(p.lv && p.lv[D.fixed.lv]) && over()) return 0;
+      lv = D.fixed.lv; n = D.fixed.n;
+    } else for (let l = 0; l < 3; l++) {
       // a ship ('mid') may lie in any direction: its longer side counts, a building its width
       if (l && !(p.lv && p.lv[l]) && over()) break;
       const q = level(p, l), side = anchor === 'mid' ? Math.max(q.w, q.h) : q.w;
@@ -12612,7 +12734,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     const cv = canvasOf(q, owner, mirror);
     spent += perf.now() - t0;
     let ax, ay;
-    if (anchor === 'plate') { ax = q.w / 2; ay = q.ay - q.w * G.PIX_VIEW.gy / 4; }   // middle of the plate's diamond
+    if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * G.PIX_VIEW.gy / 4; } }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
     else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
     const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
@@ -12766,6 +12888,1182 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     arm: function (type, dir) { const D = G.PixDraw; return D.pix('arm' + type + '/' + dir, function () { return F.plane('arm_' + NAME[type], dir); }); }
   };
 })();
+
+// The map in the pixel style (plan «Karte mit Höhenkurven», doku/stil.md, section «Karte»), only
+// for the pixel version: the classic game, «Langes Spiel», «Rohstoffe» and the campaign keep the
+// map of View.color and src/06b_gl.js (CLAUDE.md, «Feste Regeln»). Here: the ground rises in
+// terraces with a light upper and a dark lower edge (contour lines every 250 m, stronger every
+// 1000 m), the colour follows the height (hills olive, rock grey brown), snow lies on top with a
+// ragged rim, forests are canopies of round crowns, the water gets darker away from the coast.
+//
+// Display only: nothing here touches the game. Everything comes from the position (a hash of the
+// art pixel or of the tile), never from chance or time, so the same place looks the same in every
+// frame. Each art pixel is worked out on its own from a few samples around it, as the graphics card
+// will do it (src/06b_gl.js); the JavaScript here is the reference and the fallback without a card.
+//
+// Coordinates: one art pixel is 1/K of a tile; art pixel (ax, ay) covers the tiles
+// [ax / K, (ax + 1) / K) and so on. K depends on the zoom (5 in the sample picture).
+(function (G) {
+  'use strict';
+  const hex = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
+
+  // All fixed numbers of the map picture in one place.
+  const P = G.PIXMAP = {
+    // relief: light from the upper left (north-west), a bit from above
+    light: [-1, -1, 1.3],
+    tilt: 0.03,                 // metres per tile of slope → tilt of the surface (0.09 per art pixel at K = 5)
+    steps: 7, lo: 0.6, hi: 1.28, // brightness rounded to sevenths, kept within lo..hi
+    flat: 0.3, reliefFrom: 150, reliefTo: 1000,   // relief strength: 0.12 in the lowlands, full from 1350 m
+    // contour lines: every 250 m (from 300 m up) fine, every 1000 m strong with a shadow below right
+    minor: { step: 250, from: 300, light: 1.08, dark: 0.82 },
+    major: { step: 1000, from: 0, light: 1, dark: 0.88, drop: 1 },   // 1.12.2026: fine, no light edge (before 1.22 / 0.6 / 0.9)
+    // colour by height: toward hill olive from 400 m, rock from 1300 m, lighter rock from 2000 m
+    hyp: [{ from: 400, over: 900, k: 0.8, c: '#8e9071' }, { from: 1300, over: 900, k: 1, c: '#857868' }, { from: 2000, over: 600, k: 0.6, c: '#9b9290' }],
+    stones: 0.05,                // share of rock pixels with a small stone (only close up)
+    // snow: where the mean temperature (as map.tempOf, with the smooth height) is at most snowT,
+    // which puts the line in the Alps at about 2350 m (as in the sample), lower in the north,
+    // higher in the tropics. That alone covered all of Tibet and Lapland, so the line also stays
+    // at least snowRelief above the mean height of the land around (blocks of massTiles², sea
+    // counts 0): on a high plateau or a cold lowland only the mountains standing out get snow.
+    // The rim moves up and down with a fixed noise and lies 180 m lower in hollows.
+    snowT: -5.5, snowRelief: 500, massTiles: 16, snowCoarse: 170, snowFine: 25, valley: 180, hollow: 20,
+    snow: ['#b1bdd0', '#dde5ee', '#f2f4fe'],   // shadow side, face, sunny side
+    snowLines: ['#b1bdd0', '#9ccced'],          // contour lines on snow: fine, strong
+    fringe: 70, fringeShare: 0.18,             // single snow patches (2 × 2) on the rock up to 70 m below the line
+    // ground by cover (G.COVER): base tone; the forest is drawn over it; ice as snow
+    ground: [null, '#7a9a4c', '#94a052', '#7a9a4c', '#d1be6d', '#aa9976', '#dde5ee', '#5a8662'],
+    window: 3,                   // cover smoothed by the majority in (2·3 + 1)² tiles
+    // patterns, only close up and faint: grass tufts, fields on the grid of the buildings
+    // (lots of fieldSize art pixels), dunes (light and dark arcs), moss on the tundra, cracks in
+    // the ice, water holes in the swamp
+    tuft: 0.012, tuftC: ['#86a85a', '#607436'],
+    fieldSize: 14, fieldShare: 0.75, fieldC: ['#94a052', '#889c46', '#9d9e5e'],
+    duneC: ['#dbc67a', '#c4a76a'], dunePeriod: 7,
+    moss: 0.06, mossC: ['#8e9071', '#787146'],
+    crack: '#b1bdd0', swampHole: 0.04, swampC: '#3a69a2',
+    // forest: the forest tiles joined into areas (blur forestBlur tiles, cut at one half, open once,
+    // drop areas under forestMin tiles), at the art pixels again blurred (B-spline) with a ragged
+    // rim. On it round crowns, one per cell of clumpCell art pixels at a fixed place, the lower
+    // right one in front; lit at the upper left (5 greens), each crown a shade lighter or darker
+    // (crownTone), dark gaps where none reaches. The tree line lies at treeShare of the snow line
+    // (Alps about 1850 m, as in the sample; the plan's «colder than 0 C» left no taiga at all),
+    // the forest thinner over the treeFade below it.
+    forestBlur: 1.4, forestMin: 15, forestRim: 0.12, clumpCell: 4, edgeShade: 0.72, crownTone: [0.92, 1, 1.07],
+    treeShare: 0.79, treeFade: 150,
+    // per kind: radii of the crowns, share of the cells with one, colours from the gap to the lit side
+    woods: [
+      { r: [2, 4], n: 0.9, c: ['#1f3f2c', '#2b5d46', '#3f7550', '#5a8662', '#86a85a'] },            // broadleaf
+      { r: [2, 3], n: 1, c: ['#093f49', '#2b5d46', '#456957', '#38836f', '#82978d'], tall: 1 },   // taiga: darker, bluer, pointed
+      { r: [3, 5], n: 0.8, c: ['#1f3f2c', '#305234', '#448549', '#609761', '#889c46'] }          // rain forest: rich, big, almost no gaps
+    ],
+    forest: '#2b5d46', forestFar: '#3f7550', forestLo: 0.75, forestHi: 1.15,
+    // water: lighter near the coast; bounds in art pixels from the coast
+    deep: [2, 6, 14, 28, 60], water: ['#6f9cc4', '#5a86ad', '#4a7298', '#3c6287', '#2f5476', '#20456f'],
+    foam: '#d6e4ea', shore: 0.55,
+    // rivers: the great ones (map.feat GREAT) 2 art pixels wide, long ones (riverMin tiles and
+    // more in one piece) 1; close up 4 and 3, as in the sample; a shadow to the lower right. Small
+    // ones only close up, a fine dark line.
+    river: '#4f7fb0', riverShade: 0.8, riverMin: 60, brook: '#3c6287', riverBlur: 0.8, riverMin0: 0.1, riverPeak: 0.6, riverTop: 0.82,
+    // detail by art pixels per tile: far (only the strong lines, calm forest, great rivers),
+    // middle (relief, all lines, crowns, long rivers), close (stones, snow rim, patterns, brooks)
+    far: 1.6, close: 4,
+    // plan «Songs of Conquest» (1.12.2026, doku/pixel-auftrag.md): buildings stand on ground of
+    // their own, the forest clears around them, the ground under them is flat. Radius of the ground
+    // in art pixels of the full size, per kind (1 town, 2 factory, 3 port, 4 defence, 5 air
+    // defence and radar, 6 airfield, 7 silo) and picture A to E; the rim frays by groundRim.
+    groundR: [null, [13, 19, 24, 30, 38], [14, 19, 23, 30, 39], [13, 19, 24, 30, 40], [12, 13, 20, 26, 34], [11, 12, 15, 22, 28], [10, 15, 20, 25, 33], [6, 10, 11, 14, 18]],
+    groundRim: 3, clearing: 7, flatten: 5,
+    // materials: trodden earth (towns A and B), paving (towns from C, ports), gravel (factory),
+    // concrete with a rim (military), each in three tones; the quay where a port meets the water
+    dirtC: ['#7a6448', '#96805c', '#b29c72'], paveC: ['#827b7b', '#a49d99', '#b4ada6'], gravelC: ['#747c89', '#8e9071', '#a49d99'],
+    concC: ['#797c86', '#a4acb1', '#b1bdd0'], rimC: '#5b626e', quayC: ['#5b626e', '#3d4552'],
+    // beach: land up to beachW art pixels from the water (low and not frozen), wet sand at the water
+    beachW: 3, beachMax: 60, sandC: ['#c4a76a', '#dbc67a', '#e2cf94'],
+    // water near the coast in art pixels: foam, then shallow and its rim; small glints on the water
+    foamW: 1, shallowW: [3, 6], shallowC: ['#5fa8b8', '#4b93a8'], glint: 0.006, glintC: '#a1bdd7',
+    // the light and the shadow of the style rules (G.PIX_STYLE): every shadow darkens to 1 - shade
+    shade: 0.3, snap: true, minorLines: false, shadowM: 70, ramp: [0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.28],
+    fieldR: 16, lot: 9, fieldShareTown: 0.6, fieldTownC: ['#94a052', '#dbc67a', '#889c46'], fenceC: '#a27544',
+    crag: 260, cragFrom: 500, cragOver: 1500,
+    meadow: [0.42, -0.5], meadowC: ['#86a85a', '#6d8c46']
+  };
+  if (G.PIX_STYLE) { P.light = G.PIX_STYLE.light; P.shade = G.PIX_STYLE.shade; P.edgeShade = 1 - G.PIX_STYLE.shade; }
+  // Every colour of the picture is a colour of the one palette (G.PIX_PAL and G.PIX_PAL_MAP, src/assets/palette.js):
+  // the shaded colour goes to the nearest one (a table of 32 × 32 × 32), so there are only steps, no blends.
+  let SNAP = null;
+  const snapTable = function () {
+    if (SNAP) return SNAP;
+    // the palette, and every colour of the map in its steps of light (P.ramp): the ramps of the
+    // landscape, as a sprite has its darker and lighter neighbours
+    const pal = (G.PIX_PAL || []).concat(G.PIX_PAL_MAP || []).map(function (h) { return hex(h); });
+    for (const h of (G.PIX_PAL_MAP || [])) for (const f of P.ramp) { const c = hex(h); pal.push([Math.min(255, Math.round(c[0] * f)), Math.min(255, Math.round(c[1] * f)), Math.min(255, Math.round(c[2] * f))]); }
+    SNAP = new Uint32Array(32768);
+    for (let i = 0; i < 32768; i++) {
+      const r = ((i >> 10) & 31) * 8 + 4, g = ((i >> 5) & 31) * 8 + 4, b = (i & 31) * 8 + 4;
+      let best = 0, bd = 1e9;
+      for (let k = 0; k < pal.length; k++) { const q = pal[k], d = (q[0] - r) * (q[0] - r) * 3 + (q[1] - g) * (q[1] - g) * 4 + (q[2] - b) * (q[2] - b) * 2; if (d < bd) { bd = d; best = k; } }
+      const q = pal[best];
+      SNAP[i] = (0xff000000 | (q[2] << 16) | (q[1] << 8) | q[0]) >>> 0;
+    }
+    return SNAP;
+  };
+  const RGB = {};
+  const packH = function (h) { const c = hex(h); return (0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0; };
+  const DECOR = {
+    roof: [packH('#964340'), packH('#7d363c')], roofB: [packH('#7c423d'), packH('#663d3e')], wall: packH('#aa9976'), door: packH('#774f31'),
+    crate: [packH('#a27544'), packH('#774f31')], barrel: [packH('#5b626e'), packH('#3d4552')],
+    deck: packH('#a27544'), hull: packH('#774f31'), sail: packH('#dde5ee'), foam: packH('#d6e4ea')
+  };
+  const rgb = function (h) { return RGB[h] || (RGB[h] = hex(h)); };
+
+  // ---------- hash and noise from the position only ----------
+  // 32-bit integer hash of two whole numbers, as uint arithmetic in GLSL; 0 <= result < 1
+  const hash = function (x, y, s) {
+    let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x2c1b3c6d);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h ^= h >>> 13;
+    h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+  // value noise in -1..1, smooth between lattice points one unit apart
+  const noise = function (x, y, s) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    let fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy, s), b = hash(ix + 1, iy, s), c = hash(ix, iy + 1, s), d = hash(ix + 1, iy + 1, s);
+    return ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) * 2 - 1;
+  };
+
+  // ---------- the source: what a map gives the picture ----------
+  // Height: the Earth has map.hgt (a byte per 2 × 2 tiles, sqrt(height / 8850 m)); other maps
+  // 150 m per step of map.mag on land. Both read through a cubic B-spline, smooth with round
+  // contours: the data are coarse (14 km per value on the Earth), cut into steps directly they
+  // would make stairs the size of a tile.
+  function Source(map) {
+    this.map = map;
+    this.W = map.W; this.H = map.H;
+    this.ox = map.ox || 0; this.oy = map.oy || 0;   // a cut of a map (test page): where it lies on the whole map
+    if (map.hgt) {
+      this.eg = map.hgt; this.ew = map.hw; this.eh = map.hh; this.es = 2;
+      const lut = this.lut = new Float32Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = v * v * 8850 / 65025;
+    } else {
+      const N = map.W * map.H, e = new Uint8Array(N);
+      for (let i = 0; i < N; i++) e[i] = map.land[i] ? map.mag[i] : 0;
+      this.eg = e; this.ew = map.W; this.eh = map.H; this.es = 1;
+      const lut = this.lut = new Float32Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = v * G.CLIMATE.step;
+    }
+    this.blocks = new Map();   // derived layers per block of 64 × 64 tiles, made when first seen
+    // the mean height in blocks of P.massTiles² tiles (sea counts 0), for the snow line
+    const B = Math.max(1, Math.round(P.massTiles / this.es)), mw = Math.ceil(this.ew / B), mh = Math.ceil(this.eh / B);
+    const mass = new Float32Array(mw * mh), lut = this.lut, land = map.land, W = map.W, es = this.es;
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+      let sum = 0, cnt = 0;
+      for (let j = y * B; j < Math.min(this.eh, (y + 1) * B); j++) for (let i = x * B; i < Math.min(this.ew, (x + 1) * B); i++) {
+        cnt++;
+        if (land[j * es * W + i * es]) sum += lut[this.eg[j * this.ew + i]];
+      }
+      mass[y * mw + x] = cnt ? sum / cnt : 0;
+    }
+    this.mass = mass; this.mw = mw; this.mh = mh; this.ms = B * es;
+    // The long rivers: river tiles (map.feat RIVER, 8 neighbours) that are not great ones, in
+    // pieces of P.riverMin and more (a short stream running into a great river is not long); a
+    // bit per tile. A cut of a map brings them from the whole map.
+    if (map.longRiver) this.long = map.longRiver;
+    else {
+      const N = W * map.H, feat = map.feat, long = this.long = new Uint8Array((N + 7) >> 3);
+      if (feat) {
+        const seen = new Uint8Array((N + 7) >> 3), q = [];
+        for (let s0 = 0; s0 < N; s0++) {
+          if ((feat[s0] & 3) !== 1 || (seen[s0 >> 3] & (1 << (s0 & 7)))) continue;
+          q.length = 0; q.push(s0); seen[s0 >> 3] |= 1 << (s0 & 7);
+          for (let k = 0; k < q.length; k++) {
+            const t = q[k], x = t % W, y = (t - x) / W;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+              const xx = x + dx, yy = y + dy;
+              if (xx < 0 || yy < 0 || xx >= W || yy >= map.H) continue;
+              const u = yy * W + xx;
+              if ((feat[u] & 3) === 1 && !(seen[u >> 3] & (1 << (u & 7)))) { seen[u >> 3] |= 1 << (u & 7); q.push(u); }
+            }
+          }
+          if (q.length >= P.riverMin) for (const t of q) long[t >> 3] |= 1 << (t & 7);
+        }
+      }
+    }
+  }
+  // cubic B-spline weights for the fraction t
+  const bwt = new Float64Array(4);
+  const bspl = function (t) {
+    const s = 1 - t, t2 = t * t, t3 = t2 * t;
+    bwt[0] = s * s * s / 6; bwt[1] = (3 * t3 - 6 * t2 + 4) / 6; bwt[2] = (-3 * t3 + 3 * t2 + 3 * t + 1) / 6; bwt[3] = t3 / 6;
+  };
+  // height in metres at tile position (fx, fy) (continuous: tile x covers fx in [x, x + 1))
+  Source.prototype.elev = function (fx, fy) {
+    const es = this.es, gx = fx / es - 0.5, gy = fy / es - 0.5, ix = Math.floor(gx), iy = Math.floor(gy);
+    const g = this.eg, lut = this.lut, w = this.ew, h = this.eh;
+    bspl(gx - ix); const wx0 = bwt[0], wx1 = bwt[1], wx2 = bwt[2], wx3 = bwt[3];
+    bspl(gy - iy);
+    let v = 0;
+    for (let j = 0; j < 4; j++) {
+      let yy = iy - 1 + j; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+      const r = yy * w;
+      let x0 = ix - 1, x1 = ix, x2 = ix + 1, x3 = ix + 2;
+      x0 = x0 < 0 ? 0 : x0 >= w ? w - 1 : x0; x1 = x1 < 0 ? 0 : x1 >= w ? w - 1 : x1;
+      x2 = x2 < 0 ? 0 : x2 >= w ? w - 1 : x2; x3 = x3 < 0 ? 0 : x3 >= w ? w - 1 : x3;
+      v += bwt[j] * (wx0 * lut[g[r + x0]] + wx1 * lut[g[r + x1]] + wx2 * lut[g[r + x2]] + wx3 * lut[g[r + x3]]);
+    }
+    return v;
+  };
+  // mean height of the land around (fx, fy), smooth (B-spline over the blocks of P.massTiles)
+  Source.prototype.massOf = function (fx, fy) {
+    const ms = this.ms, gx = fx / ms - 0.5, gy = fy / ms - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), w = this.mw, h = this.mh, g = this.mass;
+    bspl(gx - ix); const wx = [bwt[0], bwt[1], bwt[2], bwt[3]];
+    bspl(gy - iy);
+    let v = 0;
+    for (let j = 0; j < 4; j++) {
+      let yy = iy - 1 + j; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+      for (let k = 0; k < 4; k++) { let xx = ix - 1 + k; xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx; v += bwt[j] * wx[k] * g[yy * w + xx]; }
+    }
+    return v;
+  };
+  // the same B-spline over a byte per tile that is 0 or 1 (land, snow cap), 0..1
+  Source.prototype.soft = function (arr, fx, fy, bit) {
+    const gx = fx - 0.5, gy = fy - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), W = this.W, H = this.H;
+    bspl(gx - ix); const wx0 = bwt[0], wx1 = bwt[1], wx2 = bwt[2], wx3 = bwt[3];
+    bspl(gy - iy);
+    let v = 0;
+    for (let j = 0; j < 4; j++) {
+      let yy = iy - 1 + j; yy = yy < 0 ? 0 : yy >= H ? H - 1 : yy;
+      const r = yy * W;
+      let x0 = ix - 1, x1 = ix, x2 = ix + 1, x3 = ix + 2;
+      x0 = x0 < 0 ? 0 : x0 >= W ? W - 1 : x0; x1 = x1 < 0 ? 0 : x1 >= W ? W - 1 : x1;
+      x2 = x2 < 0 ? 0 : x2 >= W ? W - 1 : x2; x3 = x3 < 0 ? 0 : x3 >= W ? W - 1 : x3;
+      v += bwt[j] * (wx0 * (arr[r + x0] & bit ? 1 : 0) + wx1 * (arr[r + x1] & bit ? 1 : 0) + wx2 * (arr[r + x2] & bit ? 1 : 0) + wx3 * (arr[r + x3] & bit ? 1 : 0));
+    }
+    return v;
+  };
+  // water: distance to the land in tiles, bilinear over map.mag (on water the distance, capped at 30)
+  Source.prototype.depth = function (fx, fy) {
+    const gx = fx - 0.5, gy = fy - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), W = this.W, H = this.H;
+    const land = this.map.land, mag = this.map.mag, ax = gx - ix, ay = gy - iy;
+    const at = function (x, y) { x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y; const t = y * W + x; return land[t] ? 0 : mag[t]; };
+    return (at(ix, iy) * (1 - ax) + at(ix + 1, iy) * ax) * (1 - ay) + (at(ix, iy + 1) * (1 - ax) + at(ix + 1, iy + 1) * ax) * ay;
+  };
+
+  // the same as a B-spline: round lines of equal depth instead of steps the size of a tile (1.12.2026)
+  Source.prototype.depthS = function (fx, fy) {
+    const gx = fx - 0.5, gy = fy - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), W = this.W, H = this.H, land = this.map.land, mag = this.map.mag;
+    bspl(gx - ix); const w0 = bwt[0], w1 = bwt[1], w2 = bwt[2], w3 = bwt[3];
+    bspl(gy - iy);
+    let v = 0;
+    for (let j = 0; j < 4; j++) {
+      let yy = iy - 1 + j; yy = yy < 0 ? 0 : yy >= H ? H - 1 : yy;
+      const r = yy * W;
+      let s = 0;
+      for (let k = 0; k < 4; k++) { let xx = ix - 1 + k; xx = xx < 0 ? 0 : xx >= W ? W - 1 : xx; const t = r + xx; s += (k === 0 ? w0 : k === 1 ? w1 : k === 2 ? w2 : w3) * (land[t] ? 0 : mag[t]); }
+      v += bwt[j] * s;
+    }
+    return v;
+  };
+
+  // ---------- derived layers per tile, once per block ----------
+  // One byte per tile: bits 0-2 the cover smoothed (the most common cover of the land in 7 × 7
+  // tiles, ties keep the tile's own, so no small patches remain), bit 3 forest joined into areas,
+  // bits 4-5 its kind (0 broadleaf, 1 taiga, 2 rain forest), bit 6 a long river, bit 7 a great one.
+  // Worked out per block of 64 × 64 tiles from a window 21 tiles wider on each side: what a tile
+  // gets does not depend on where the block lies (blur 4, opening 1, pieces of 15).
+  const BS = 64, FM = 21, FR = 4;
+  const L_FOREST = 8, L_LONG = 64, L_GREAT = 128;
+  const gk = (function () {     // Gaussian of P.forestBlur tiles, radius FR
+    const k = [];
+    let s = 0;
+    for (let i = -FR; i <= FR; i++) { const v = Math.exp(-i * i / (2 * P.forestBlur * P.forestBlur)); k.push(v); s += v; }
+    return k.map(function (v) { return v / s; });
+  })();
+  Source.prototype.block = function (bx, by) {
+    const key = by * 65536 + bx;
+    let b = this.blocks.get(key);
+    if (b) return b;
+    const W = this.W, H = this.H, map = this.map, R = P.window, cover = map.cover, land = map.land, feat = map.feat, long = this.long;
+    const x0 = bx * BS, y0 = by * BS;
+    b = new Uint8Array(4 * BS * BS);
+    // the forest areas in the window
+    const wx0 = Math.max(0, x0 - FM), wy0 = Math.max(0, y0 - FM), wx1 = Math.min(W, x0 + BS + FM), wy1 = Math.min(H, y0 + BS + FM);
+    const ww = wx1 - wx0, wh = wy1 - wy0, wn = ww * wh;
+    let fa = null, kind = null;
+    if (cover) {
+      const raw = new Float32Array(wn), tmp = new Float32Array(wn);
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) { const t = (wy0 + y) * W + wx0 + x; raw[y * ww + x] = land[t] && cover[t] === 3 ? 1 : 0; }
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        let v = 0;
+        for (let k = -FR; k <= FR; k++) { let xx = x + k; xx = xx < 0 ? 0 : xx >= ww ? ww - 1 : xx; v += gk[k + FR] * raw[y * ww + xx]; }
+        tmp[y * ww + x] = v;
+      }
+      const m = new Uint8Array(wn), e = new Uint8Array(wn), o = new Uint8Array(wn);
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        let v = 0;
+        for (let k = -FR; k <= FR; k++) { let yy = y + k; yy = yy < 0 ? 0 : yy >= wh ? wh - 1 : yy; v += gk[k + FR] * tmp[yy * ww + x]; }
+        m[y * ww + x] = v > 0.5 ? 1 : 0;
+      }
+      // opening: erode, then grow again (4 neighbours; outside counts as empty)
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        const i = y * ww + x;
+        e[i] = m[i] && x > 0 && m[i - 1] && x < ww - 1 && m[i + 1] && y > 0 && m[i - ww] && y < wh - 1 && m[i + ww] ? 1 : 0;
+      }
+      for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+        const i = y * ww + x;
+        o[i] = e[i] || (x > 0 && e[i - 1]) || (x < ww - 1 && e[i + 1]) || (y > 0 && e[i - ww]) || (y < wh - 1 && e[i + ww]) ? 1 : 0;
+      }
+      // pieces (4 neighbours) of P.forestMin tiles and more stay
+      fa = new Uint8Array(wn);
+      const q = new Int32Array(wn);
+      for (let s0 = 0; s0 < wn; s0++) {
+        if (!o[s0] || fa[s0]) continue;
+        let qt = 0;
+        q[qt++] = s0; fa[s0] = 2;
+        for (let k = 0; k < qt; k++) {
+          const i = q[k], x = i % ww;
+          if (x > 0 && o[i - 1] && !fa[i - 1]) { fa[i - 1] = 2; q[qt++] = i - 1; }
+          if (x < ww - 1 && o[i + 1] && !fa[i + 1]) { fa[i + 1] = 2; q[qt++] = i + 1; }
+          if (i >= ww && o[i - ww] && !fa[i - ww]) { fa[i - ww] = 2; q[qt++] = i - ww; }
+          if (i + ww < wn && o[i + ww] && !fa[i + ww]) { fa[i + ww] = 2; q[qt++] = i + ww; }
+        }
+        const keep = qt >= P.forestMin ? 1 : 3;
+        for (let k = 0; k < qt; k++) fa[q[k]] = keep;
+      }
+      kind = new Uint8Array(wn);
+    }
+    const cnt = new Int32Array(8);
+    for (let y = 0; y < BS; y++) for (let x = 0; x < BS; x++) {
+      const tx = x0 + x, ty = y0 + y;
+      if (tx >= W || ty >= H) continue;
+      const t = ty * W + tx;
+      let v = 0;
+      if (feat && (long[t >> 3] & (1 << (t & 7)))) v |= L_LONG;
+      if (feat && (feat[t] & 2)) v |= L_GREAT;
+      if (!land[t]) { b[y * BS + x] = v; continue; }
+      if (!cover) { b[y * BS + x] = v | 1; continue; }
+      cnt.fill(0);
+      let taiga = 0, jungle = 0, wood = 0;
+      for (let dy = -R; dy <= R; dy++) {
+        const yy = ty + dy;
+        if (yy < 0 || yy >= H) continue;
+        for (let dx = -R; dx <= R; dx++) {
+          const xx = tx + dx;
+          if (xx < 0 || xx >= W) continue;
+          const u = yy * W + xx;
+          if (!land[u]) continue;
+          cnt[cover[u]]++;
+          if (cover[u] === 3) { wood++; if (feat[u] & 4) taiga++; if (feat[u] & 8) jungle++; }
+        }
+      }
+      let best = cover[t], bn = cnt[best];
+      for (let c = 1; c < 8; c++) if (cnt[c] > bn) { best = c; bn = cnt[c]; }
+      v |= best;
+      if (fa[(ty - wy0) * ww + tx - wx0] === 1) v |= L_FOREST | ((jungle * 2 > wood ? 2 : taiga * 2 > wood ? 1 : 0) << 4);
+      b[y * BS + x] = v;
+    }
+    // the rivers blurred over the tiles (Gaussian of P.riverBlur), 0..255, in planes 1 to 3: great,
+    // long, small; the picture draws a river along the ridge of this
+    if (feat) {
+      const rk = [], RR = 3;
+      let sum = 0;
+      for (let i = -RR; i <= RR; i++) { const v = Math.exp(-i * i / (2 * P.riverBlur * P.riverBlur)); rk.push(v); sum += v; }
+      for (let i = 0; i < rk.length; i++) rk[i] /= sum;
+      const raw = new Float32Array(wn), tmp = new Float32Array(wn);
+      for (let pl = 1; pl <= 3; pl++) {
+        for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+          const t = (wy0 + y) * W + wx0 + x, f = feat[t], lg = (long[t >> 3] >> (t & 7)) & 1;
+          raw[y * ww + x] = pl === 1 ? (f & 2 ? 1 : 0) : pl === 2 ? lg : ((f & 3) === 1 && !lg ? 1 : 0);
+        }
+        for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+          let v = 0;
+          for (let k = -RR; k <= RR; k++) { let xx = x + k; xx = xx < 0 ? 0 : xx >= ww ? ww - 1 : xx; v += rk[k + RR] * raw[y * ww + xx]; }
+          tmp[y * ww + x] = v;
+        }
+        for (let y = 0; y < BS; y++) for (let x = 0; x < BS; x++) {
+          const tx = x0 + x - wx0, ty = y0 + y - wy0;
+          if (x0 + x >= W || y0 + y >= H) continue;
+          let v = 0;
+          for (let k = -RR; k <= RR; k++) { let yy = ty + k; yy = yy < 0 ? 0 : yy >= wh ? wh - 1 : yy; v += rk[k + RR] * tmp[yy * ww + tx]; }
+          b[pl * BS * BS + y * BS + x] = Math.round(v * 255);
+        }
+      }
+    }
+    this.blocks.set(key, b);
+    return b;
+  };
+  // plane 0: the layer byte; 1 to 3: the blurred rivers (great, long, small)
+  Source.prototype.layer = function (tx, ty, plane) {
+    const W = this.W, H = this.H;
+    tx = tx < 0 ? 0 : tx >= W ? W - 1 : tx; ty = ty < 0 ? 0 : ty >= H ? H - 1 : ty;
+    const b = this.block((tx / BS) | 0, (ty / BS) | 0);
+    return b[(plane || 0) * BS * BS + (ty % BS) * BS + (tx % BS)];
+  };
+  Source.prototype.coverAt = function (tx, ty) { return this.layer(tx, ty) & 7; };
+  // mean temperature of the row at tile row fy, in degrees
+  Source.prototype.rowT = function (fy) {
+    const H = this.H, y = fy < 0 ? 0 : fy >= H ? H - 1 : fy | 0;
+    return this.map.rowT[y] / 10;
+  };
+
+  // ---------- one picture ----------
+  // The art pixels ax0 .. ax0 + aw - 1, ay0 .. ay0 + ah - 1 at K art pixels per tile, into a
+  // Uint32Array (RGBA bytes in memory order, as ImageData). `detail`: 0 far, 1 middle, 2 close
+  // (by default from K, see P.far and P.close).
+  // In steps over a buffer with a margin: height and land; then per art pixel the light, the
+  // snow, the forest and the cover; then the crowns; then the colour. Each step reads only
+  // neighbours at a fixed distance, so the graphics card can do the same per pixel.
+  const LV = [-0.5, -0.05, 0.35, 0.75];
+  function render(src, ax0, ay0, aw, ah, K, detail, out, o) {
+    o = o || {};
+    const mask = o.mask || null;
+    if (detail === undefined || detail === null) detail = K < P.far ? 0 : K < P.close ? 1 : 2;
+    out = out || new Uint32Array(aw * ah);
+    const n = Math.max(1, Math.round(K)), M = n + 12, bw = aw + 2 * M, bh = ah + 2 * M, NB = bw * bh;
+    const bx0 = ax0 - M, by0 = ay0 - M;                       // art pixel of buffer index 0
+    const ox = Math.round(src.ox * K), oy = Math.round(src.oy * K);
+    // the tiles under the buffer, with room for the B-splines and the jitter of the cover
+    const tx0 = Math.floor(bx0 / K) - 4, ty0 = Math.floor(by0 / K) - 4, tw = Math.floor((bx0 + bw) / K) + 5 - tx0, th = Math.floor((by0 + bh) / K) + 5 - ty0;
+    const tn = tw * th, LW = new Uint8Array(tn), RW = new Uint8Array(3 * tn), feat = src.map.feat;
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+      LW[y * tw + x] = src.layer(tx0 + x, ty0 + y);
+      if (feat) for (let pl = 1; pl <= 3; pl++) RW[(pl - 1) * tn + y * tw + x] = src.layer(tx0 + x, ty0 + y, pl);
+    }
+    const softW = function (arr, bit, fx, fy) {
+      const gx = fx - 0.5 - tx0, gy = fy - 0.5 - ty0, ix = Math.floor(gx), iy = Math.floor(gy);
+      bspl(gx - ix); const w0 = bwt[0], w1 = bwt[1], w2 = bwt[2], w3 = bwt[3];
+      bspl(gy - iy);
+      let v = 0;
+      for (let j = 0; j < 4; j++) {
+        const r = (iy - 1 + j) * tw + ix - 1;
+        v += bwt[j] * (w0 * (arr[r] & bit ? 1 : 0) + w1 * (arr[r + 1] & bit ? 1 : 0) + w2 * (arr[r + 2] & bit ? 1 : 0) + w3 * (arr[r + 3] & bit ? 1 : 0));
+      }
+      return v;
+    };
+    // the same over the blurred rivers (plane 0 great, 1 long, 2 small), 0..1
+    const softR = function (pl, fx, fy) {
+      const gx = fx - 0.5 - tx0, gy = fy - 0.5 - ty0, ix = Math.floor(gx), iy = Math.floor(gy);
+      bspl(gx - ix); const w0 = bwt[0], w1 = bwt[1], w2 = bwt[2], w3 = bwt[3];
+      bspl(gy - iy);
+      let v = 0;
+      for (let j = 0; j < 4; j++) {
+        const r = pl * tn + (iy - 1 + j) * tw + ix - 1;
+        v += bwt[j] * (w0 * RW[r] + w1 * RW[r + 1] + w2 * RW[r + 2] + w3 * RW[r + 3]);
+      }
+      return v / 255;
+    };
+    // 1. height and land
+    const E = new Float32Array(NB), Lnd = new Uint8Array(NB);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, i = y * bw + x;
+      Lnd[i] = src.soft(src.map.land, fx, fy, 1) > 0.5 ? 1 : 0;
+      E[i] = Lnd[i] ? Math.max(0, src.elev(fx, fy)) : 0;
+      // crags (1.12.2026): mountains get a ridged fixed noise, so the light finds rock to show
+      if (E[i] > P.cragFrom) {
+        const nx = fx + src.ox, ny = fy + src.oy, a = Math.min(1, (E[i] - P.cragFrom) / P.cragOver) * P.crag;
+        E[i] += a * ((1 - Math.abs(noise(nx * 1.1, ny * 1.1, 31))) * 0.65 + (1 - Math.abs(noise(nx * 2.7, ny * 2.7, 32))) * 0.35 - 0.6);
+      }
+    }
+    // 1b. distance to the other side of the coast in art pixels, up to 8 (land: to the water, water:
+    // to the land), two passes of a chamfer
+    const DW = new Uint8Array(NB);
+    for (let i = 0; i < NB; i++) DW[i] = 8;
+    for (let y = 1; y < bh; y++) for (let x = 1; x < bw - 1; x++) {
+      const i = y * bw + x, l = Lnd[i];
+      if (Lnd[i - 1] !== l || Lnd[i - bw] !== l) { DW[i] = 1; continue; }
+      const v = Math.min(DW[i - 1], DW[i - bw], DW[i - bw - 1], DW[i - bw + 1]) + 1;
+      if (v < DW[i]) DW[i] = v;
+    }
+    for (let y = bh - 2; y >= 0; y--) for (let x = bw - 2; x >= 1; x--) {
+      const i = y * bw + x, l = Lnd[i];
+      if (Lnd[i + 1] !== l || Lnd[i + bw] !== l) { DW[i] = 1; continue; }
+      const v = Math.min(DW[i + 1], DW[i + bw], DW[i + bw + 1], DW[i + bw - 1]) + 1;
+      if (v < DW[i]) DW[i] = v;
+    }
+    // 1c. buildings (o.structs: x, y, kind, picture per building, in tiles): their ground (GR: kind,
+    // GS: picture, GE: 1 at the rim), the clearing around them (CL) and the flat ground under them
+    const sc = o.scale || 1, GR = new Uint8Array(NB), GS = new Uint8Array(NB), GE = new Uint8Array(NB), CL = new Uint8Array(NB);
+    const st = o.structs;
+    if (st && st.length) for (let q = 0; q < st.length; q += 4) {
+      const kind = st[q + 2], stg = st[q + 3], R = P.groundR[kind][stg] * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
+      const cx = (st[q] + 0.5) * K - bx0, cy = (st[q + 1] + 0.5) * K - by0, ce = Math.max(0, src.elev(st[q] + 0.5, st[q + 1] + 0.5));
+      const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = y * bw + x, dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy);
+        const d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3, hx = bx0 + x + ox, hy = by0 + y + oy;
+        if (d < Rc + noise(hx * 0.2, hy * 0.2, 83) * 2 * sc) CL[i] = 1;
+        if (!Lnd[i]) continue;
+        if (d < Rf) { const w = d <= R ? 1 : (Rf - d) / (Rf - R); E[i] += (ce - E[i]) * w; }
+        // the rim frays: fixed noise, and single pixels dithered in or out (no blend)
+        const rim = R + noise(hx * 0.3, hy * 0.3, 81) * P.groundRim * sc + (hash(hx, hy, 82) < 0.35 ? -1 : 0);
+        if (d < rim) { GR[i] = kind; GS[i] = stg; if (d > rim - 1.2) GE[i] = 1; }
+      }
+    }
+    // 1d. small things around the buildings, only close up (plan «Songs of Conquest»): fields with
+    // fences around a town and, from picture C, houses growing outward; crates and barrels at a
+    // factory; small boats at a port. Everything from the place (hash), never from chance or time.
+    // DEC: a colour (0 none), DSH: a shadow of one of them, FLD: a field (kind + 1)
+    const DEC = new Uint32Array(NB), DSH = new Uint8Array(NB), FLD = new Uint8Array(NB);
+    if (st && st.length && detail === 2 && sc === 1) {
+      const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
+      const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
+      const C = DECOR;
+      for (let q = 0; q < st.length; q += 4) {
+        const kind = st[q + 2], stg = st[q + 3], R = P.groundR[kind][stg];
+        const cx = (st[q] + 0.5) * K - bx0, cy = (st[q + 1] + 0.5) * K - by0;
+        if (kind === 1) {
+          // fields: lots on the grid of the buildings, between the ground and fieldR further out
+          const Rf = R + P.fieldR, y0 = Math.max(1, Math.floor(cy - Rf)), y1 = Math.min(bh - 2, Math.ceil(cy + Rf)), x0 = Math.max(1, Math.floor(cx - Rf)), x1 = Math.min(bw - 2, Math.ceil(cx + Rf));
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+            const i = y * bw + x;
+            if (!Lnd[i] || GR[i] || DW[i] <= 2) continue;
+            const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy), d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
+            if (d > Rf + noise((bx0 + x + ox) * 0.15, (by0 + y + oy) * 0.15, 93) * 4) continue;
+            const hx = bx0 + x + ox, hy = by0 + y + oy, L = P.lot, la = Math.floor((hx + hy) / L), lb = Math.floor((hx - hy) / L), hl = hash(la, lb, 94);
+            if (hl > P.fieldShareTown) continue;
+            const fence = Math.floor((hx + 1 + hy) / L) !== la && hash(la, lb, 105) < 0.45;   // a fence on one side of some lots
+            FLD[i] = fence ? 4 : 1 + Math.floor(hash(la, lb, 95) * 3);
+          }
+          // houses outward from picture C on
+          if (stg >= 2) {
+            const g2 = 9, Rh = R + 2 + stg * 2, y0b = Math.floor((cy - Rh) / g2), y1b = Math.ceil((cy + Rh) / g2), x0b = Math.floor((cx - Rh) / g2), x1b = Math.ceil((cx + Rh) / g2);
+            for (let gy2 = y0b; gy2 <= y1b; gy2++) for (let gx2 = x0b; gx2 <= x1b; gx2++) {
+              const hx = gx2 + Math.floor((bx0 + ox) / g2), hy = gy2 + Math.floor((by0 + oy) / g2);
+              if (hash(hx, hy, 96) > 0.5) continue;
+              const px = gx2 * g2 + Math.floor(hash(hx, hy, 97) * 3), py = gy2 * g2 + Math.floor(hash(hx, hy, 98) * 3);
+              const dx = Math.abs(px + 2 - cx), dy = Math.abs(py + 2 - cy), d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
+              if (d < R - 3 || d > Rh) continue;
+              let ok = true;
+              for (let yy = py - 1; yy <= py + 5 && ok; yy++) for (let xx = px - 1; xx <= px + 6; xx++) { const j = yy * bw + xx; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh || !Lnd[j] || (GR[j] && GR[j] !== 1) || DEC[j] || DW[j] <= 2) { ok = false; break; } }
+              if (!ok) continue;
+              const roof = hash(hx, hy, 99) < 0.7 ? C.roof : C.roofB;
+              for (let xx = 0; xx < 6; xx++) { dot(px + xx, py, roof[0]); dot(px + xx, py + 1, roof[0]); dot(px + xx, py + 2, roof[1]); dot(px + xx, py + 3, roof[1]); dot(px + xx, py + 4, xx === 2 ? C.door : C.wall); }
+              for (let xx = 1; xx <= 6; xx++) shd(px + xx, py + 5);
+              for (let yy = 1; yy <= 4; yy++) shd(px + 6, py + yy);
+            }
+          }
+        } else if (kind === 2) {
+          // crates and barrels at the rim of a factory's ground
+          const g2 = 4, y0b = Math.floor((cy - R) / g2), y1b = Math.ceil((cy + R) / g2), x0b = Math.floor((cx - R) / g2), x1b = Math.ceil((cx + R) / g2);
+          for (let gy2 = y0b; gy2 <= y1b; gy2++) for (let gx2 = x0b; gx2 <= x1b; gx2++) {
+            const hx = gx2 + Math.floor((bx0 + ox) / g2), hy = gy2 + Math.floor((by0 + oy) / g2), px = gx2 * g2, py = gy2 * g2;
+            const dx = Math.abs(px + 1 - cx), dy = Math.abs(py + 1 - cy), d = (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
+            if (d < R - 9 || d > R - 3 || hash(hx, hy, 100) > 0.4) continue;
+            const j = py * bw + px;
+            if (px < 1 || py < 1 || px + 3 >= bw || py + 3 >= bh || GR[j] !== 2) continue;
+            const c = hash(hx, hy, 101) < 0.6 ? C.crate : C.barrel;
+            dot(px, py, c[0]); dot(px + 1, py, c[0]); dot(px, py + 1, c[1]); dot(px + 1, py + 1, c[1]);
+            shd(px + 2, py + 1); shd(px + 2, py + 2); shd(px + 1, py + 2);
+          }
+        } else if (kind === 3) {
+          // small boats on the water by a port
+          const g2 = 9, Rb = R + 14, y0b = Math.floor((cy - Rb) / g2), y1b = Math.ceil((cy + Rb) / g2), x0b = Math.floor((cx - Rb) / g2), x1b = Math.ceil((cx + Rb) / g2);
+          for (let gy2 = y0b; gy2 <= y1b; gy2++) for (let gx2 = x0b; gx2 <= x1b; gx2++) {
+            const hx = gx2 + Math.floor((bx0 + ox) / g2), hy = gy2 + Math.floor((by0 + oy) / g2);
+            if (hash(hx, hy, 102) > 0.35) continue;
+            const px = gx2 * g2 + Math.floor(hash(hx, hy, 103) * 4), py = gy2 * g2 + Math.floor(hash(hx, hy, 104) * 4);
+            let ok = px >= 1 && py >= 1 && px + 6 < bw && py + 3 < bh;
+            for (let yy = py - 1; yy <= py + 2 && ok; yy++) for (let xx = px - 1; xx <= px + 6; xx++) { const j = yy * bw + xx; if (Lnd[j] || DW[j] < 3 || DEC[j]) { ok = false; break; } }
+            if (!ok) continue;
+            for (let xx = 1; xx < 5; xx++) dot(px + xx, py, C.deck);
+            dot(px, py + 1, C.hull); for (let xx = 1; xx < 5; xx++) dot(px + xx, py + 1, C.hull); dot(px + 5, py + 1, C.hull);
+            dot(px + 2, py - 1, C.sail);
+            for (let xx = 1; xx <= 5; xx++) shd(px + xx, py + 2);
+            dot(px - 1, py + 1, C.foam);
+          }
+        }
+      }
+    }
+    // 2. per art pixel: light (SH), snow (S), cover (CV), forest (F, its kind KD, how full TH)
+    const L = P.light, ll = Math.hypot(L[0], L[1], L[2]), Lx = L[0] / ll, Ly = L[1] / ll, Lz = L[2] / ll;
+    const SH = new Float32Array(NB), S = new Uint8Array(NB), CV = new Uint8Array(NB), F = new Uint8Array(NB), KD = new Uint8Array(NB), TH = new Float32Array(NB);
+    const snowBits = src.map.snow;
+    for (let y = n; y < bh - n; y++) for (let x = n; x < bw - n; x++) {
+      const i = y * bw + x;
+      if (!Lnd[i]) continue;
+      const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, nx0 = fx + src.ox, ny0 = fy + src.oy, hx = bx0 + x + ox, hy = by0 + y + oy, h = E[i];
+      // relief: slope in metres per tile from the neighbours one art pixel away
+      const gx = (E[i + 1] - E[i - 1]) * 0.5 * K, gy = (E[i + bw] - E[i - bw]) * 0.5 * K;
+      const nx = -gx * P.tilt, ny = -gy * P.tilt;
+      let sh = (nx * Lx + ny * Ly + Lz) / Math.sqrt(nx * nx + ny * ny + 1) / Lz;
+      let st = (h - P.reliefFrom) / (P.reliefTo - P.reliefFrom);
+      st = st < P.flat ? P.flat : st > 1 ? 1 : st;
+      sh = 1 + (sh - 1) * st;
+      sh = Math.round((sh - 1) * P.steps) / P.steps + 1;
+      sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
+      SH[i] = detail === 0 ? 1 : sh;     // far: no relief, only colour and the strong lines
+      // cover: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
+      const jx = noise(nx0 * 1.3, ny0 * 1.3, 11) * 0.6, jy = noise(nx0 * 1.3, ny0 * 1.3, 12) * 0.6;
+      const cv = LW[(Math.floor(fy + jy) - ty0) * tw + Math.floor(fx + jx) - tx0] & 7 || 1;
+      CV[i] = cv;
+      // snow: cold enough at this height, the rim shifted by fixed noise, lower in hollows
+      const mass = src.massOf(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
+      const hs = h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
+      const lap = (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
+      let snow = hs > line || (hs > line - P.valley && lap > P.hollow) || cv === 6;
+      // the snow cap of the data (map.snow) only where the ground stands out: it marks much of Tibet
+      if (!snow && snowBits && h > mass + P.snowRelief / 2 && src.soft(snowBits, fx, fy, 1) > 0.5) snow = true;
+      if (!snow && detail === 2 && hs > line - P.fringe && hash(hx >> 1, hy >> 1, 5) < P.fringeShare) snow = true;
+      S[i] = snow ? 1 : 0;
+      // forest: the joined areas with a ragged rim, below the tree line, thinner just under it
+      if (snow || CL[i] || FLD[i] || DEC[i]) continue;
+      const tree = line * P.treeShare;
+      if (h >= tree) continue;
+      if (softW(LW, L_FOREST, fx, fy) + noise(nx0 * 1.7, ny0 * 1.7, 51) * P.forestRim <= 0.5) continue;
+      F[i] = 1;
+      TH[i] = Math.min(1, (tree - h) / P.treeFade);
+      KD[i] = (LW[(Math.floor(fy) - ty0) * tw + Math.floor(fx) - tx0] >> 4) & 3;
+    }
+    // 2b. cast shadows (plan «Songs of Conquest»): a pixel lies in the shadow of the land toward the
+    // light when that rises more than shadowM metres per art pixel of distance (the same shade as
+    // trees and buildings, G.PIX_STYLE.shade). Only within the buffer's margin, so tiles meet.
+    const SHD = new Uint8Array(NB);
+    if (detail > 0) {
+      const sm = P.shadowM / sc, T = Math.min(12, M - 1);
+      for (let y = M - 2; y < M + ah + 2; y++) for (let x = M - 2; x < M + aw + 2; x++) {
+        const i = y * bw + x;
+        if (!Lnd[i]) continue;
+        const hp = E[i];
+        for (let t = 1; t <= T; t++) if (E[i - t * (bw + 1)] - hp > t * sm) { SHD[i] = 1; break; }
+      }
+    }
+    // 3. crowns: per art pixel the front crown over it (-1 none) and its kind, with 2 art pixels
+    // more to the upper left for the shadow at the rim
+    const CAN = new Int8Array(NB).fill(-1), CK = new Uint8Array(NB), CT = new Uint8Array(NB), g = Math.max(2, Math.round(P.clumpCell * sc));
+    if (detail > 0) for (let y = M - 2; y < M + ah; y++) for (let x = M - 2; x < M + aw; x++) {
+      const i = y * bw + x;
+      // a crown only on the forest or right next to it (the rim frays out by one art pixel)
+      if (!(F[i] || F[i - 1] || F[i + 1] || F[i - bw] || F[i + bw] || F[i - bw - 1] || F[i - bw + 1] || F[i + bw - 1] || F[i + bw + 1])) continue;
+      const hx = bx0 + x + ox, hy = by0 + y + oy, gx = Math.floor(hx / g), gy = Math.floor(hy / g);
+      let best = -1, bk = 0, bt = 1, key = -1e9;
+      for (let cy = gy - 2; cy <= gy + 2; cy++) for (let cx = gx - 2; cx <= gx + 2; cx++) {
+        const ccx = cx * g + Math.floor(hash(cx, cy, 40) * g), ccy = cy * g + Math.floor(hash(cx, cy, 41) * g);
+        const ci = (ccy - oy - by0) * bw + ccx - ox - bx0;
+        if (!F[ci] || hash(cx, cy, 43) >= TH[ci]) continue;
+        const kd = KD[ci], wd = P.woods[kd];
+        if (wd.n < 1 && hash(cx, cy, 46) >= wd.n) continue;
+        const r = Math.max(1, (wd.r[0] + Math.floor(hash(cx, cy, 42) * (wd.r[1] - wd.r[0] + 1))) * sc);
+        const dx = hx - ccx, dy = hy - ccy;
+        if ((wd.tall ? 1.2 * dx * dx : dx * dx) + dy * dy > r * r + 1) continue;   // seen from above (29.11.2026): conifers almost round, before 2× as narrow (from the side)
+        const kk = ccx + ccy + hash(cx, cy, 44) * 0.5;
+        if (kk <= key) continue;
+        key = kk; bk = kd; bt = Math.floor(hash(cx, cy, 47) * 3);
+        const lit = -(dy + dx) / (2 * r);
+        best = lit < LV[0] ? 0 : lit < LV[1] ? 1 : lit < LV[2] ? 2 : lit < LV[3] ? 3 : 4;
+      }
+      CAN[i] = best; CK[i] = bk; CT[i] = bt;
+    }
+    // rivers: the B-spline of each kind over the tiles, 1 art pixel around the picture; a river
+    // runs where it is highest across (a ridge), so the line stays 1 art pixel wide at every zoom
+    const RG = new Float32Array(NB), RL = new Float32Array(NB), RS = new Float32Array(NB), rr = Math.max(2, Math.round(K * P.riverPeak));
+    if (feat) for (let y = M - 3 - rr; y < M + ah + 2 + rr; y++) for (let x = M - 3 - rr; x < M + aw + 2 + rr; x++) {
+      const i = y * bw + x, fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K;
+      RG[i] = softR(0, fx, fy);
+      if (detail > 0) RL[i] = softR(1, fx, fy);
+      if (detail === 2) RS[i] = softR(2, fx, fy);
+    }
+    // a ridge: highest across the line. «Across» is the one of four directions (across, down, two
+    // diagonals) in which the value bends down most; along it the pixel must be the highest.
+    const DIRS = [1, bw, bw + 1, bw - 1];
+    const ridge = function (R, i) {
+      const v = R[i];
+      if (v <= P.riverMin0) return false;
+      let d = 1, best = 1e9;
+      for (let k = 0; k < 4; k++) {
+        const o = DIRS[k], c2 = (R[i + o] + R[i - o] - 2 * v) / (k < 2 ? 1 : 2);
+        if (c2 < best) { best = c2; d = o; }
+      }
+      if (!(v > R[i - d] && v >= R[i + d])) return false;
+      // and nearly as high as the highest around: no side ridges on the bumps of the river data
+      for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (R[i + dy * bw + dx] * P.riverTop > v) return false;
+      return true;
+    };
+    // 0 none, 1 brook, 2 river; wide: the ridge or its neighbours (2: left and up, 3: all four, 4: two to the left and up)
+    const wideAt = function (R, i, w) {
+      if (ridge(R, i)) return true;
+      if (w < 2) return false;
+      if (ridge(R, i - 1) || ridge(R, i - bw)) return true;
+      if (w > 2 && (ridge(R, i + 1) || ridge(R, i + bw))) return true;
+      return w > 3 && (ridge(R, i - 2) || ridge(R, i - 2 * bw) || ridge(R, i - bw - 1));
+    };
+    const wG = detail === 2 ? 4 : detail === 1 ? 2 : 1, wL = detail === 2 ? 3 : 1;
+    const riverAt = function (i) {
+      if (!Lnd[i] || S[i]) return 0;
+      if (wideAt(RG, i, wG) || (detail > 0 && wideAt(RL, i, wL))) return 2;
+      return detail === 2 && ridge(RS, i) ? 1 : 0;
+    };
+    // 4. the colours
+    const band = function (i, step, own) { return Lnd[i] ? Math.floor(E[i] / step) : own; };
+    const sea = P.water.map(rgb), foam = rgb(P.foam), sn = P.snow.map(rgb), snl = P.snowLines.map(rgb), hyp = P.hyp.map(function (h) { return rgb(h.c); });
+    const ground = P.ground.map(function (h) { return h ? rgb(h) : null; });
+    const woods = P.woods.map(function (w) { return w.c.map(rgb); }), forest = rgb(P.forest), forestFar = rgb(P.forestFar);
+    const river = rgb(P.river), brook = rgb(P.brook), crack = rgb(P.crack), swamp = rgb(P.swampC);
+    const quayC = P.quayC.map(rgb), shallowC = P.shallowC.map(rgb), glintC = rgb(P.glintC), sandC = P.sandC.map(rgb);
+    const MAT = [null, null, null, null, null, null, null, null].map(function () { return null; });
+    MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
+    const fieldTownC = P.fieldTownC.map(rgb), fenceC = rgb(P.fenceC), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), LUT = P.snap ? snapTable() : null;
+    const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
+    const c = [0, 0, 0];
+    const put = function (a) { c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; };
+    const mul = function (f) { c[0] *= f; c[1] *= f; c[2] *= f; };
+    for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
+      const i = (y + M) * bw + x + M, fx = (ax0 + x + 0.5) / K, fy = (ay0 + y + 0.5) / K;
+      const nx0 = fx + src.ox, ny0 = fy + src.oy, hx = ax0 + x + ox, hy = ay0 + y + oy;
+      if (!Lnd[i]) {
+        // ---- water: steps of depth by the distance to the coast, foam where land touches
+        const dl = DW[i];
+        let col;
+        // a quay where a port's ground meets the water
+        if (dl <= 1 && (GR[i - 1] === 3 || GR[i + 1] === 3 || GR[i - bw] === 3 || GR[i + bw] === 3)) col = quayC[hash(hx, hy, 84) < 0.5 ? 0 : 1];
+        else if (dl <= P.foamW && hash(hx >> 1, hy >> 1, 85) < 0.85) col = foam;
+        else if (dl <= P.shallowW[0]) col = shallowC[0];
+        else if (dl <= P.shallowW[1]) col = shallowC[1];
+        else {
+          const d = (src.depthS(fx, fy) - 0.5) * K;
+          let k = 0;
+          while (k < P.deep.length && d >= P.deep[k]) k++;
+          col = sea[Math.max(2, k)];
+          if (detail === 2 && hash(hx >> 2, hy, 86) < P.glint && (hx & 3) !== 0) col = glintC;   // small glints, 3 pixels long
+        }
+        if (DEC[i]) { out[y * aw + x] = DEC[i]; if (mask) mask[y * aw + x] = 0; continue; }
+        if (DSH[i]) { out[y * aw + x] = 0xff000000 | (Math.round(col[2] * (1 - P.shade)) << 16) | (Math.round(col[1] * (1 - P.shade)) << 8) | Math.round(col[0] * (1 - P.shade)); if (mask) mask[y * aw + x] = 0; continue; }
+        out[y * aw + x] = 0xff000000 | (col[2] << 16) | (col[1] << 8) | col[0];
+        if (mask) mask[y * aw + x] = 0;
+        continue;
+      }
+      const h = E[i], sh = SH[i], cv = CV[i], snow = S[i];
+      // ---- ground with its faint pattern (close up only)
+      put(ground[cv]);
+      // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»), the rim dithered
+      if (detail > 0 && (cv === 1 || cv === 5)) {
+        const mn = noise(hx / sc / 9, hy / sc / 9, 70) * 0.7 + noise(hx / sc / 3.5, hy / sc / 3.5, 72) * 0.3 + (hash(hx, hy, 71) - 0.5) * 0.15;
+        if (mn > P.meadow[0]) put(meadowC[0]); else if (mn < P.meadow[1]) put(meadowC[1]);
+      }
+      if (detail === 2) {
+        if (cv === 1 || cv === 3) { if (hash(hx, hy, 60) < P.tuft) put(tuftC[hash(hx, hy, 61) < 0.5 ? 0 : 1]); }
+        else if (cv === 2) {
+          // most fields keep the base tone, some are a shade greener or yellower
+          // the lots lie on the grid of the buildings (G.PIX_VIEW: 1 : 1 diamonds since 29.11.2026, before 2 : 1)
+          const gq = G.PIX_VIEW ? 2 / G.PIX_VIEW.gy : 2, fh = hash(Math.floor((hx + gq * hy) / P.fieldSize), Math.floor((hx - gq * hy) / P.fieldSize), 62);
+          if (fh >= P.fieldShare) put(fieldC[fh < (1 + P.fieldShare) / 2 ? 1 : 2]);
+        }
+        else if (cv === 4) {
+          if (noise(nx0 * 0.5, ny0 * 0.5, 63) > -0.1) {
+            const ph = (hy + noise(hx / 9, hy / 40, 69) * 2.5 + noise(nx0 * 0.7, ny0 * 0.7, 64) * 5) / P.dunePeriod, f = ph - Math.floor(ph);
+            if (f < 1 / P.dunePeriod) put(duneC[0]); else if (f < 2 / P.dunePeriod) put(duneC[1]);
+          }
+        } else if (cv === 5) { if (hash(hx >> 1, hy >> 1, 65) < P.moss) put(mossC[hash(hx >> 1, hy >> 1, 66) < 0.5 ? 0 : 1]); }
+      }
+      // colour by height
+      for (let k = 0; k < 3; k++) {
+        const hp = P.hyp[k];
+        let t = (h - hp.from) / hp.over;
+        if (t <= 0) continue;
+        t = (t > 1 ? 1 : t) * hp.k;
+        c[0] += (hyp[k][0] - c[0]) * t; c[1] += (hyp[k][1] - c[1]) * t; c[2] += (hyp[k][2] - c[2]) * t;
+      }
+      mul(sh);
+      if (detail === 2 && h > P.hyp[1].from + P.hyp[1].over * 0.5 && hash(hx, hy, 3) < P.stones) mul(hash(hx, hy, 4) < 0.5 ? 0.8 : 1.12);
+      if (detail === 2 && cv === 7 && hash(hx, hy, 67) < P.swampHole) put(swamp);
+      // ---- snow, light by the relief; ice gets fine cracks
+      if (snow) {
+        put(sh > 1.05 ? sn[2] : sh < 0.85 ? sn[0] : sn[1]);
+        if (cv === 6 && detail === 2 && Math.abs(noise(nx0 * 0.8, ny0 * 0.8, 68)) < 0.025) put(crack);
+      }
+      // ---- terraces: contour lines, light where the ground falls toward the upper left, dark toward the lower right
+      for (let pass = P.minorLines ? (detail === 0 ? 1 : 0) : 1; pass < 2; pass++) {   // only fine lines (1.12.2026): the light shows the relief
+        const cl = pass ? P.major : P.minor;
+        if (h <= cl.from) continue;
+        const b = Math.floor(h / cl.step);
+        if (b <= 0) continue;
+        const dr = band(i + bw, cl.step, b) < b || band(i + 1, cl.step, b) < b;
+        const ul = !dr && (band(i - bw, cl.step, b) < b || band(i - 1, cl.step, b) < b);
+        if (dr) {
+          if (snow && detail === 0) { /* far: no lines on the snow, they would only flicker */ } else if (snow) put(snl[pass]); else mul(cl.dark);
+        } else if (ul) {
+          if (!snow) { c[0] = c[0] * cl.light + 6; c[1] = c[1] * cl.light + 6; c[2] = c[2] * cl.light + 6; }
+        } else if (pass && !snow) {
+          // the strong line casts one art pixel of shadow to the lower right
+          const j = i - bw - 1, bj = band(j, cl.step, 0);
+          if (bj > 0 && E[j] > cl.from && (band(j + bw, cl.step, bj) < bj || band(j + 1, cl.step, bj) < bj)) mul(cl.drop);
+        }
+      }
+      // ---- forest: far a calm area, else the crowns; gaps dark, where it thins out the ground shows
+      const fr = sh < P.forestLo ? P.forestLo : sh > P.forestHi ? P.forestHi : sh;
+      if (detail === 0) {
+        if (F[i]) { put(hash(hx >> 1, hy >> 1, 45) < 0.12 ? forestFar : forest); mul(fr); }
+      } else if (CAN[i] >= 0) { put(woods[CK[i]][CAN[i]]); mul(fr * P.crownTone[CT[i]]); }
+      else if (F[i]) { if (TH[i] >= 1) { put(woods[KD[i]][0]); mul(fr); } }
+      else if (!snow && CAN[i - 2 * bw - 2] >= 0) mul(P.edgeShade);      // crowns cast a shadow onto the open land
+      // ---- rivers over everything on the land, with a shadow to the lower right
+      const rv = feat ? riverAt(i) : 0;
+      if (rv === 2) put(river);
+      else if (rv === 1) put(brook);
+      else if (feat && riverAt(i - bw - 1) === 2) mul(P.riverShade);
+      if (SHD[i]) mul(1 - P.shade);
+      // ---- beach: low land at the water, not frozen, not under trees or a building
+      const dw = DW[i];
+      if (dw <= Math.max(1, Math.round(P.beachW * sc)) && h < P.beachMax && !snow && cv !== 6 && CAN[i] < 0 && !F[i] && !GR[i] && !rv) {
+        put(sandC[dw <= 1 ? 0 : hash(hx, hy, 87) < 0.2 ? 2 : 1]);
+      } else if (dw <= 1 && !GR[i]) mul(P.shore);       // a steep or wooded coast: one art pixel darker
+      // ---- the ground of a building, flat and lit as the land around
+      if (GR[i]) {
+        const kd = GR[i], gs = GS[i];
+        const m = kd === 1 ? (gs >= 2 ? MAT[8] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];
+        let tone = 1;
+        if (m === MAT[8]) tone = ((hx >> 1) + (hy >> 1)) & 1 ? 1 : hash(hx >> 1, hy >> 1, 88) < 0.3 ? 0 : 1;     // paving stones
+        else if (m === MAT[1]) tone = noise(hx * 0.25, hy * 0.25, 89) > 0.25 ? 2 : hash(hx, hy, 90) < 0.1 ? 0 : 1;   // trodden earth
+        else if (m === MAT[2]) tone = hash(hx, hy, 91) < 0.25 ? 0 : hash(hx, hy, 92) < 0.15 ? 2 : 1;               // gravel
+        else tone = (hx + 2 * hy) % 7 === 0 || (hx - 2 * hy) % 7 === 0 ? 0 : 1;                                 // concrete slabs
+        put(m[tone]);
+        mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
+        if (GE[i] && kd >= 4) put(rimC);
+      }
+      // fields and fences around a town, the small things, their shadows
+      if (FLD[i] && !GR[i] && !F[i] && CAN[i] < 0 && !snow && !rv) {
+        if (FLD[i] === 4) put(fenceC);
+        else { put(fieldTownC[FLD[i] - 1]); if ((hx + hy) % 3 === 0) mul(0.86); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
+      }
+      if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
+      else if (DSH[i]) mul(1 - P.shade);
+      let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
+      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = GR[i] ? 0 : 1; continue; }   // no tint on a building's ground
+      out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
+      if (mask) mask[y * aw + x] = 1;
+    }
+    return out;
+  }
+
+  // A cut of a map for the test page (tools/karte_ausschnitte.js): `cut` the description, `b` its
+  // bytes, inflated. Gives what the picture reads of a map, the same numbers as the whole map.
+  function fromCut(cut, b) {
+    const W = cut.W, H = cut.H, n = W * H, hn = cut.earth ? (W >> 1) * (H >> 1) : 0;
+    const m = { W: W, H: H, ox: cut.ox, oy: cut.oy, land: new Uint8Array(n), mag: b.slice(n, 2 * n), rowT: new Int16Array(H) };
+    if (cut.cover) { m.cover = new Uint8Array(n); m.feat = new Uint8Array(n); m.snow = new Uint8Array(n); }
+    for (let i = 0; i < n; i++) {
+      const c = b[i];
+      m.land[i] = c & 7 ? 1 : 0;
+      if (!m.cover) continue;
+      m.cover[i] = c & 7; m.snow[i] = c >> 7;
+      m.feat[i] = ((c >> 3) & 1) | (((c >> 4) & 1) << 1) | (((c >> 5) & 1) << 2) | (((c >> 6) & 1) << 3);
+    }
+    if (hn) { m.hgt = b.slice(2 * n, 2 * n + hn); m.hw = W >> 1; m.hh = H >> 1; }
+    for (let y = 0; y < H; y++) m.rowT[y] = (b[2 * n + hn + 2 * y] | (b[2 * n + hn + 2 * y + 1] << 8)) << 16 >> 16;
+    const lr = 2 * n + hn + 2 * H;
+    m.longRiver = new Uint8Array((n + 7) >> 3);
+    for (let i = 0; i < n; i++) if (b[lr + i]) m.longRiver[i >> 3] |= 1 << (i & 7);
+    return m;
+  }
+
+  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise };
+})(globalThis.G = globalThis.G || {});
+
+// The landscape of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md, doku/stil.md
+// «Stilregeln»): the map picture of src/06h_pixmap.js on the whole map, in tiles, at the same art
+// pixel as the buildings, ships and trees (G.PIX_STYLE). Only on the pixel page (PIX_PAGE in
+// tools/build.py), only drawing: nothing here touches the game.
+//
+//  - The map has K = G.pixK(structDist) art pixels per tile. Near (stage 0) the picture has all
+//    K, middle (1) K / 2, far (2) K / 4; further out (overview, stages 3 and up) K / 8, K / 16 ...
+//    The buildings use their prepared sizes 1/1, 1/2, 1/4 at the same stage (G.PIXLOD and the
+//    stages in one place: PW.stage), so a fine town never stands on a coarse map.
+//  - The camera snaps to whole numbers of device pixels per art pixel (PW.snap): 1×, 2×, 3× ...
+//    The pixels stay sharp and of one size.
+//  - Tiles of 64 × 64 tiles of the game (overview: 128, 256 ...), worked out in a worker of their
+//    own (or here, at most G.PIX_STYLE.budgetMs per frame), kept up to G.PIX_STYLE.cacheMB; the
+//    longest unseen go first. Until a tile is there, a coarser one stands in (scaled), or the
+//    plain map. A tile is worked out again when a building in or near it comes or goes.
+//  - Over the landscape: the realms as a light tint (G.PIX_STYLE.tint), only on the land, and
+//    their borders, G.PIX_STYLE.border art pixels wide, strong in the owner's colour.
+(function (G) {
+  'use strict';
+  const S = G.PIX_STYLE, PM = G.PixMap;
+  const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0 } };
+  const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
+
+  // ---------------------------------------------------------------- scale and stages
+  PW.K = function (g) { return G.pixK(g.R.structDist); };
+  // fields per tile and art pixels per field of a stage
+  const fieldsOf = function (lv) { return S.tile << Math.max(0, lv - 2); };
+  const kOf = function (K, lv) { return K / (1 << lv); };
+  // the stage for a zoom: device pixels per art pixel of the full size
+  PW.stage = function (K, z, dpr) {
+    const d = z * dpr / K;
+    if (d >= 1 - 1e-6) return 0;
+    let lv = 1;
+    while (lv < 7 && d * (1 << lv) < 1 - 1e-6) lv++;
+    return lv;
+  };
+  // The zooms the camera may stand at: n device pixels per art pixel at stage 0, 1, 2; below that
+  // free (the overview is drawn smoothed). Snap to the nearest (in steps of the logarithm).
+  PW.snap = function (K, z, dpr, zMax) {
+    const lo = K / 4 / dpr;
+    if (z <= lo) return z;
+    let best = lo, bd = Math.abs(Math.log(z / lo));
+    for (let lv = 0; lv < 3; lv++) {
+      const k = kOf(K, lv);
+      for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) {   // the middle and far stage only at 1 device pixel per art pixel
+        const c = n * k / dpr, dd = Math.abs(Math.log(z / c));
+        if (dd < bd - 1e-9) { bd = dd; best = c; }
+      }
+    }
+    return best;
+  };
+  PW.zMax = function (K, dpr) { return 4 * K / dpr; };
+
+  // ---------------------------------------------------------------- the source of the map pictures
+  // one Source per map (the derived layers per block are kept in it)
+  let SRC = null, SRCMAP = null;
+  function source(map) {
+    if (SRCMAP !== map) { SRC = new PM.Source(map); SRCMAP = map; }
+    return SRC;
+  }
+
+  // ---------------------------------------------------------------- the cache
+  // key: stage, tile x, tile y. A tile: { lv, tx, ty, cv (canvas), mask (canvas: alpha on land),
+  // sig (the buildings it was made with), seen (last frame), bytes }
+  const CACHE = new Map(), QUEUE = [];
+  PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
+  let FRAME = 0, BYTES = 0, GAME = null;
+  const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
+  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); };
+  function evict() {
+    const max = S.cacheMB * 1048576;
+    if (BYTES <= max) return;
+    const all = [...CACHE.values()].filter(function (t) { return t.cv && t.seen < FRAME; }).sort(function (a, b) { return a.seen - b.seen; });
+    for (const t of all) {
+      if (BYTES <= max * 0.9) break;
+      CACHE.delete(keyOf(t.lv, t.tx, t.ty)); BYTES -= t.bytes;
+    }
+  }
+
+  // ---------------------------------------------------------------- buildings in a tile
+  // The ground of a building and its clearing depend on its kind and picture; per tile a list of
+  // [x, y, kind, stage] of the buildings in it and in a rim around it, and a signature of that list.
+  const KIND = { city: 1, factory: 2, port: 3, defense: 4, sam0: 5, sam1: 5, radar: 5, airfield: 6, silo: 7, cloak: 4 };
+  PW.KIND = KIND;
+  function structsIn(g, x0, y0, x1, y1, list) {
+    list.length = 0;
+    const r = g.R.structDist;
+    for (const u of g.structAt.values()) {
+      if (u.x < x0 - r || u.y < y0 - r || u.x >= x1 + r || u.y >= y1 + r) continue;
+      const kind = G.PixDraw.kindOf(u);
+      if (!kind) continue;
+      list.push(u.x, u.y, KIND[kind] || 1, u.built ? G.PixArt.stage(u.level) : 0);
+    }
+    return list;
+  }
+  const LIST = [];
+  function sigOf(list) { let s = ''; for (let i = 0; i < list.length; i++) s += list[i] + ','; return s; }
+
+  // ---------------------------------------------------------------- work: one tile
+  function make(job) {
+    const g = GAME, map = g.map, src = source(map), K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);
+    const fx0 = job.tx * F, fy0 = job.ty * F, fw = Math.min(F, map.W - fx0), fh = Math.min(F, map.H - fy0);
+    const ax0 = Math.round(fx0 * k), ay0 = Math.round(fy0 * k), aw = Math.round((fx0 + fw) * k) - ax0, ah = Math.round((fy0 + fh) * k) - ay0;
+    const mask = new Uint8Array(aw * ah);
+    const px = PM.render(src, ax0, ay0, aw, ah, k, Math.max(0, 2 - lv), null, { structs: job.structs, mask: mask, scale: 1 / (1 << lv), K: K });
+    return { px: px, mask: mask, aw: aw, ah: ah };
+  }
+  function store(job, r) {
+    if (typeof document === 'undefined') return;
+    const cv = document.createElement('canvas'); cv.width = r.aw; cv.height = r.ah;
+    const cx = cv.getContext('2d'), im = cx.createImageData(r.aw, r.ah);
+    new Uint32Array(im.data.buffer).set(r.px);
+    cx.putImageData(im, 0, 0);
+    const mk = document.createElement('canvas'); mk.width = r.aw; mk.height = r.ah;
+    const mx = mk.getContext('2d'), mi = mx.createImageData(r.aw, r.ah), md = mi.data;
+    for (let i = 0; i < r.mask.length; i++) if (r.mask[i]) md[4 * i + 3] = 255;
+    mx.putImageData(mi, 0, 0);
+    const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
+    if (old && old.cv) BYTES -= old.bytes;
+    const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, mask: mk, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 8, busy: false };
+    CACHE.set(key, t);
+    BYTES += t.bytes;
+    PW.stats.tiles = CACHE.size; PW.stats.bytes = BYTES;
+    evict();
+  }
+  // one job at a time on the page, as long as this frame's time allows (at least one per frame,
+  // so a tile larger than the budget still comes)
+  function runInline() {
+    const t0 = perf.now();
+    let n = 0;
+    while (QUEUE.length && (n === 0 || perf.now() - t0 < S.budgetMs)) {
+      const job = QUEUE.shift(), t1 = perf.now();
+      store(job, make(job));
+      PW.stats.jobs++; PW.stats.ms = perf.now() - t1;
+      n++;
+      if (perf.now() - t0 >= S.budgetMs) break;
+    }
+  }
+  function want(lv, tx, ty, sig, structs, prio) {
+    const key = keyOf(lv, tx, ty);
+    let t = CACHE.get(key);
+    if (t && t.cv && t.sig === sig) { t.seen = FRAME; return t; }
+    if (!t) { t = { lv: lv, tx: tx, ty: ty, cv: null, sig: null, seen: FRAME, bytes: 0, busy: false }; CACHE.set(key, t); }
+    t.seen = FRAME;
+    if (!QUEUE.some(function (j) { return j.key === key && j.sig === sig; })) {
+      for (let i = QUEUE.length - 1; i >= 0; i--) if (QUEUE[i].key === key) QUEUE.splice(i, 1);
+      QUEUE.push({ key: key, lv: lv, tx: tx, ty: ty, sig: sig, structs: structs.slice(), prio: prio });
+    }
+    return t.cv ? t : null;   // an older picture of this tile (a building changed) stays until the new one is there
+  }
+
+  // ---------------------------------------------------------------- the realms over the land
+  // per tile of stage 0 (64 × 64 tiles of the game): a canvas of one pixel per tile with the
+  // owner's colour at G.PIX_STYLE.tint (fallout greenish), and the borders as rectangles per owner
+  const TINT = new Map();
+  PW.mark = function (g, dirty, n) {
+    if (!TINT.size) return;
+    const W = g.W, F = S.tile;
+    for (let i = 0; i < n; i++) {
+      const t = dirty[i], x = t % W, y = (t - x) / W, tx = (x / F) | 0, ty = (y / F) | 0;
+      const a = TINT.get(ty * 4096 + tx);
+      if (a) a.dirty = true;
+      // a border tile at the edge of a tile changes the neighbour's border too
+      const lx = x - tx * F, ly = y - ty * F;
+      if (lx === 0 || ly === 0 || lx === F - 1 || ly === F - 1) for (const k of [ty * 4096 + tx - 1, ty * 4096 + tx + 1, (ty - 1) * 4096 + tx, (ty + 1) * 4096 + tx]) { const b = TINT.get(k); if (b) b.dirty = true; }
+    }
+  };
+  function tintOf(g, tx, ty) {
+    const key = ty * 4096 + tx;
+    let a = TINT.get(key);
+    if (a && !a.dirty) return a;
+    const F = S.tile, W = g.W, H = g.H, x0 = tx * F, y0 = ty * F, w = Math.min(F, W - x0), h = Math.min(F, H - y0);
+    if (!a) {
+      a = { cv: document.createElement('canvas'), paths: new Map(), bands: new Map(), dirty: true };
+      a.cv.width = F; a.cv.height = F;
+      TINT.set(key, a);
+    }
+    a.dirty = false;
+    const cx = a.cv.getContext('2d'), im = cx.createImageData(F, F), d = new Uint32Array(im.data.buffer);
+    const own = g.owner, fall = g.fallout, land = g.map.land, al = Math.round(S.tint * 255) << 24, bw = S.border / PW.K(g);
+    a.paths.clear(); a.bands.clear();
+    const bb = S.band / PW.K(g);
+    const path = function (o, m) {
+      let p = m.get(o);
+      if (!p) { p = new Path2D(); m.set(o, p); }
+      return p;
+    };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const gx = x0 + x, gy = y0 + y, t = gy * W + gx, o = own[t];
+      if (!o) { if (fall[t]) d[y * F + x] = (0x60 << 24) | (78 << 16) | (214 << 8) | 104; continue; }
+      const p = g.players[o];
+      d[y * F + x] = (al | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
+      // a border toward other land (the coast is the landscape's own edge)
+      const L = gx > 0 && land[t - 1] && own[t - 1] !== o, R = gx < W - 1 && land[t + 1] && own[t + 1] !== o;
+      const U = gy > 0 && land[t - W] && own[t - W] !== o, D = gy < H - 1 && land[t + W] && own[t + W] !== o;
+      if (!(L || R || U || D)) continue;
+      const pa = path(o, a.paths), pb = path(o, a.bands);
+      if (L) { pa.rect(gx, gy, bw, 1); pb.rect(gx + bw, gy, bb, 1); }
+      if (R) { pa.rect(gx + 1 - bw, gy, bw, 1); pb.rect(gx + 1 - bw - bb, gy, bb, 1); }
+      if (U) { pa.rect(gx, gy, 1, bw); pb.rect(gx, gy + bw, 1, bb); }
+      if (D) { pa.rect(gx, gy + 1 - bw, 1, bw); pb.rect(gx, gy + 1 - bw - bb, 1, bb); }
+    }
+    cx.putImageData(im, 0, 0);
+    return a;
+  }
+
+  // ---------------------------------------------------------------- drawing
+  let LAYER = null;
+  // Draws the landscape, the tint and the borders for the camera (z tiles to device... CSS pixels
+  // per tile, ox, oy the screen position of tile 0). Returns false when nothing could be drawn
+  // (the plain map stays).
+  PW.draw = function (view, ctx, g, z, ox, oy) {
+    if (GAME !== g) { PW.clear(); GAME = g; }
+    FRAME++;
+    const dpr = view.dpr, K = PW.K(g), lv = PW.stage(K, z, dpr), F = fieldsOf(lv), k = kOf(K, lv);
+    const cw = view.cw, ch = view.ch, W = g.W, H = g.H;
+    // visible tiles of the game, with one tile of the stage around
+    const vx0 = Math.max(0, Math.floor(-ox / z)), vy0 = Math.max(0, Math.floor(-oy / z));
+    const vx1 = Math.min(W, Math.ceil((cw - ox) / z)), vy1 = Math.min(H, Math.ceil((ch - oy) / z));
+    if (vx1 <= vx0 || vy1 <= vy0) return true;
+    const tx0 = Math.max(0, Math.floor(vx0 / F) - 1), ty0 = Math.max(0, Math.floor(vy0 / F) - 1);
+    const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((vy1 - 1) / F) + 1);
+    const cxm = (vx0 + vx1) / 2 / F, cym = (vy0 + vy1) / 2 / F;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingEnabled = lv > 2;     // the overview is drawn smoothed, the stages near to far pixel for pixel
+    const s = z * dpr / k;                    // device pixels per art pixel of this stage (a whole number from stage 0 to 2)
+    const OX = Math.round(ox * dpr), OY = Math.round(oy * dpr);
+    const drawn = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const sig = lv <= 2 ? sigOf(structsIn(g, tx * F, ty * F, (tx + 1) * F, (ty + 1) * F, LIST)) : '';
+      const inView = tx * F < vx1 && (tx + 1) * F > vx0 && ty * F < vy1 && (ty + 1) * F > vy0;
+      const prio = (inView ? 0 : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
+      const t = want(lv, tx, ty, sig, LIST, prio);
+      if (!inView) continue;
+      if (t) { blitTile(ctx, t, K, s, OX, OY, z * dpr); drawn.push(t); continue; }
+      // a coarser stage stands in (its tiles cover this one); else the plain map shows through
+      let done = false;
+      for (let l2 = lv + 1; l2 <= lv + 4 && !done; l2++) {
+        const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
+        if (t2 && t2.cv) {
+          t2.seen = FRAME;
+          const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
+          const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * z * dpr, OY + y * z * dpr, w * z * dpr, h * z * dpr);
+          ctx.imageSmoothingEnabled = lv > 2;
+          done = true;
+        }
+      }
+      if (!done) { for (let l2 = lv + 1; l2 <= lv + 4; l2++) { const F2 = fieldsOf(l2); want(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2), l2 <= 2 ? sigOf(structsIn(g, Math.floor(tx * F / F2) * F2, Math.floor(ty * F / F2) * F2, (Math.floor(tx * F / F2) + 1) * F2, (Math.floor(ty * F / F2) + 1) * F2, LIST)) : '', LIST, 50); if (l2 >= 2) break; } }
+    }
+    QUEUE.sort(function (a, b) { return a.prio - b.prio; });
+    runInline();
+    // the realms: tint on the land only, then the borders
+    if (drawn.length) tint(view, ctx, g, z, OX, OY, dpr, drawn, K, lv);
+    ctx.restore();
+    return true;
+  };
+  function blitTile(ctx, t, K, s, OX, OY, zd, mask) {
+    const F = fieldsOf(t.lv), x = OX + t.tx * F * zd, y = OY + t.ty * F * zd;
+    ctx.drawImage(mask ? t.mask : t.cv, Math.round(x), Math.round(y), Math.round(t.cv.width * s), Math.round(t.cv.height * s));
+  }
+  function tint(view, ctx, g, z, OX, OY, dpr, drawn, K, lv) {
+    const cw = view.cv.width, ch = view.cv.height;
+    if (!LAYER) LAYER = document.createElement('canvas');
+    if (LAYER.width !== cw || LAYER.height !== ch) { LAYER.width = cw; LAYER.height = ch; }
+    const lx = LAYER.getContext('2d'), zd = z * dpr, F0 = S.tile;
+    lx.setTransform(1, 0, 0, 1, 0, 0);
+    lx.globalCompositeOperation = 'source-over';
+    lx.clearRect(0, 0, cw, ch);
+    lx.imageSmoothingEnabled = false;
+    // the tint per tile of stage 0 under the drawn tiles
+    const vx0 = Math.max(0, Math.floor(-OX / zd)), vy0 = Math.max(0, Math.floor(-OY / zd));
+    const vx1 = Math.min(g.W, Math.ceil((cw - OX) / zd)), vy1 = Math.min(g.H, Math.ceil((ch - OY) / zd));
+    const A = [];
+    for (let ty = Math.floor(vy0 / F0); ty * F0 < vy1; ty++) for (let tx = Math.floor(vx0 / F0); tx * F0 < vx1; tx++) {
+      const a = tintOf(g, tx, ty);
+      A.push(a, tx, ty);
+      lx.drawImage(a.cv, Math.round(OX + tx * F0 * zd), Math.round(OY + ty * F0 * zd), Math.round(F0 * zd), Math.round(F0 * zd));
+    }
+    // only where the landscape is land (the coast is round, the tiles of the game are square)
+    lx.globalCompositeOperation = 'destination-in';
+    const s = zd / kOf(K, lv);
+    for (const t of drawn) blitTile(lx, t, K, s, OX, OY, zd, true);   // the land masks
+    lx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(LAYER, 0, 0);
+    // the borders, in the owner's colour, on whole device pixels (the zoom is snapped)
+    if (lv > 2) return;
+    ctx.setTransform(zd, 0, 0, zd, OX, OY);
+    ctx.globalAlpha = S.bandA;
+    for (let i = 0; i < A.length; i += 3) for (const [o, p] of A[i].bands) {
+      const pl = g.players[o];
+      ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')';
+      ctx.fill(p);
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < A.length; i += 3) for (const [o, p] of A[i].paths) {
+      const pl = g.players[o];
+      ctx.fillStyle = 'rgb(' + pl.r + ',' + pl.g + ',' + pl.b + ')';
+      ctx.fill(p);
+    }
+  }
+})(globalThis.G);
 
 (function (G) {
   'use strict';
@@ -13418,6 +14716,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   // stays marked and comes with the next call. Without a budget everything is painted.
   View.prototype.flush = function (budget) {
     const g = this.game, n = g.dirtyN;
+    if (n && g.lang && G.PixWorld) G.PixWorld.mark(g, g.dirty, n);   // the pixel page: tint and borders of these tiles anew
     if (this.glm) {
       // the graphics card: only the numbers of the changed tiles, the colours are its work
       const d = g.dirty, f = g.dirtyFlag, glm = this.glm;
@@ -13537,7 +14836,11 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   View.prototype.clampCam = function () {
     const m = this.map, c = this.cam;
     if (!m) return;
-    c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, 28);
+    // the pixel page (src/06j_pixworld.js): the zoom stands at whole device pixels per art pixel
+    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null, K = pw ? pw.K(this.game) : 0;
+    const zMax = pw ? Math.max(28, pw.zMax(K, this.dpr)) : 28;
+    c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, zMax);
+    if (pw) { c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
     c.x = within(c.x, 0, m.W); c.y = within(c.y, 0, m.H);
   };
   View.prototype.fit = function (cover) {
@@ -13548,7 +14851,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   };
   View.prototype.zoomAt = function (sx, sy, f) {
     const c = this.cam, wx = (sx - this.cw / 2) / c.z + c.x, wy = (sy - this.ch / 2) / c.z + c.y;
-    c.z *= f; this.clampCam();
+    c.z = (c.zw !== undefined && c.zs === c.z ? c.zw : c.z) * f; this.clampCam();   // snapped zoom (pixel page): from the wanted one
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
   };
@@ -13611,17 +14914,24 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
       ctx.imageSmoothingEnabled = z < 1.5;
       ctx.drawImage(this.mc, 0, 0);
     }
+    // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
+    if (this.game && this.game.lang && G.PixWorld) G.PixWorld.draw(this, ctx, this.game, z, ox, oy);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
     if (g.lang) { this.fogScan(now); this.drawFog(ctx, g, z, ox, oy); } else FOG = null;
     NOW = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
-    PIXEL = !!g.lang && !!PD && this.lodStep(z * (g.S || 1), now) > 0;
+    // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
+    // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
+    const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
+    PW_U = PWK ? z / PWK : 0;
+    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); } }
+    PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) <= 2 ? 99 : 0) : z * (g.S || 1), now) > 0;
     if (PIXEL) PD.frame();
     ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
-    PU_CAP = PIXEL ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
+    PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
     this.drawReach(ctx, g, z, ox, oy);
@@ -14131,6 +15441,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
         continue;
       }
       // the track, straight run by straight run: two rails along it and a sleeper on every tile
+      if (PIXEL && PW_U) { roadPix(ctx, c, n, W, z, ox, oy); continue; }   // the pixel landscape: a dirt road where the rails run
       if (PIXEL) { railPix(ctx, c, n, W, z, ox, oy, zz); continue; }
       for (let i = 1; i < n; i++) {
         const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
@@ -14151,6 +15462,23 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
 
   // Pixel style (doku/stil.md): the track seen from above in the palette's colours, at the map's
   // scale: grey ballast, a brown sleeper across every tile, two dark rails.
+  // A dirt road on the art pixel grid (plan «Songs of Conquest», doku/stil.md): 5 art pixels wide, a
+  // darker rim, two lighter ruts; the colours of the buildings' trodden earth (G.PIXMAP.dirtC).
+  function roadPix(ctx, c, n, W, z, ox, oy) {
+    const u = PW_U, D = G.PIXMAP.dirtC, r = (v) => Math.round(v / u) * u;
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.fillStyle = D[pass === 0 ? 0 : pass === 1 ? 1 : 2];
+      const hw = pass === 0 ? 2.5 * u : pass === 1 ? 1.5 * u : 0.5 * u;
+      for (let i = 1; i < n; i++) {
+        const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
+        const mx = r((Math.min(ax, bx) + 0.5) * z + ox), my = r((Math.min(ay, by) + 0.5) * z + oy), hz = ay === by;
+        const len = r((hz ? Math.abs(bx - ax) : Math.abs(by - ay)) * z);
+        if (pass < 2) { if (hz) ctx.fillRect(mx - hw, my - hw, len + 2 * hw, 2 * hw); else ctx.fillRect(mx - hw, my - hw, 2 * hw, len + 2 * hw); }
+        else if (hz) { ctx.fillRect(mx - 2.5 * u, my - 1.5 * u, len + 5 * u, u); ctx.fillRect(mx - 2.5 * u, my + 0.5 * u, len + 5 * u, u); }
+        else { ctx.fillRect(mx - 1.5 * u, my - 2.5 * u, u, len + 5 * u); ctx.fillRect(mx + 0.5 * u, my - 2.5 * u, u, len + 5 * u); }
+      }
+    }
+  }
   function railPix(ctx, c, n, W, z, ox, oy, zz) {
     const hw = zz * 0.45, rw = Math.max(1, Math.round(zz / 8)), sw = Math.max(1, zz * 0.22);
     for (let i = 1; i < n; i++) {
@@ -14186,7 +15514,8 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
   // Never larger than the map allows (28.11.2026: pictures covered the land and each other): at most
   // so large that picture A fits into the least distance between two buildings (PU_CAP, per frame).
   let PU_CAP = Infinity;
-  function pixU(zz) { return Math.min(ICON_PX * iconScaleAt(zz) * 1.6 / 34, PU_CAP); }
+  let PW_U = 0;   // the pixel page with its landscape: CSS pixels per art pixel, the same for everything
+  function pixU(zz) { return PW_U || Math.min(ICON_PX * iconScaleAt(zz) * 1.6 / 34, PU_CAP); }
   G.pixU = pixU;
   function poly(ctx, x, y, r, n, rot) {
     for (let i = 0; i < n; i++) {
@@ -14245,6 +15574,14 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(3, fs * 0.32); ctx.strokeStyle = '#0b1016'; ctx.strokeText(String(n), x, ty);
     ctx.fillStyle = '#fff'; ctx.fillText(String(n), x, ty);
+  }
+  // the level on the pixel landscape: small and quiet, a dark tag above the picture (plan «Songs of Conquest»)
+  function pixTag(ctx, n, x, top) {
+    const t = String(n);
+    ctx.font = '700 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = Math.round(ctx.measureText(t).width) + 6, X = Math.round(x - w / 2), Y = Math.round(top - 9);
+    ctx.fillStyle = 'rgba(22,39,59,0.72)'; ctx.fillRect(X, Y, w, 11);
+    ctx.fillStyle = '#dde5ee'; ctx.fillText(t, Math.round(x), Y + 6);
   }
   G.structIcon = structIcon;
   // Buildings: up to zoom 1.2 the bare outline small, without its sign; nearer the full sign, the
@@ -14380,7 +15717,7 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (u.level > 1) levelTag(ctx, u.level, lx, tagY, side);
+      } else if (u.level > 1) { if (PW_U) pixTag(ctx, u.level, lx, top); else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
     }

@@ -75,7 +75,64 @@
   // scene 162: one of each building in a row near the coast (picture D, level 15)
   const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
 
+  // Scene 163, the sample piece of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md):
+  // a coast with beach, meadow, fields, forest, a mountain with snow, a great river, the five
+  // pictures of a town side by side, a factory, a port with ships, an air defence and a second
+  // realm across a border. The map sets its own height (map.mag, 150 m per step), cover and river.
+  const SAMPLE = { w: 60, h: 36 };
+  function samplePaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1163), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N), feat = map.feat = new Uint8Array(N);
+    map.snow = new Uint8Array(N);
+    // the river: from the mountain down to the bay, as a chain of points
+    const RIV = [[17, 0], [18, 5], [22, 9], [27, 11], [31, 14], [33, 18], [37, 21], [39, 24]];
+    const riverD = function (x, y) {
+      let best = 1e9;
+      for (let i = 0; i + 1 < RIV.length; i++) {
+        const [x0, y0] = RIV[i], [x1, y1] = RIV[i + 1], vx = x1 - x0, vy = y1 - y0, l = vx * vx + vy * vy;
+        const k = G.within(((x - x0) * vx + (y - y0) * vy) / l, 0, 1), d = Math.hypot(x - x0 - vx * k, y - y0 - vy * k);
+        if (d < best) best = d;
+      }
+      return best;
+    };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t]) continue;
+      const n = fbm(x / 9, y / 9, 3);
+      // the mountain at the upper left, a hill at the upper right, low land toward the sea
+      const dm = Math.hypot(x - 10, (y - 4) * 1.2), dh = Math.hypot(x - 52, y - 6);
+      let e = 1 + n * 2 + Math.max(0, 17 - dm * 1.5 - dm * dm * 0.03) * (0.8 + 0.4 * n) + Math.max(0, 6 - dh * 1.1);
+      const dr = riverD(x + 0.5, y + 0.5);
+      if (dr < 3) e = Math.min(e, 1 + dr * 0.8);              // the river runs in a valley
+      map.mag[t] = Math.max(1, Math.min(30, Math.round(e)));
+      let cv = C.GRASS;
+      // forest: on the lower slopes and in two woods, never on the mountain top
+      const wood = (dm > 8 && dm < 15 && n > 0.52) || (x > 20 && x < 31 && y > 1 && y < 9 && n > 0.46) || (x > 46 && y > 11 && y < 23 && n > 0.5) || (x < 7 && y > 12 && y < 17 && n > 0.4);
+      if (wood && e < 20) cv = C.FOREST;
+      // fields around the towns
+      if (!wood && y > 21 && y < 26 && x > 2 && x < 30 && n > 0.5) cv = C.FARM;
+      cover[t] = cv;
+      if (dr < 0.75) feat[t] |= G.FEAT.RIVER | G.FEAT.GREAT;
+    }
+  }
   G.NEUES = [
+    {
+      n: 163, date: '01.12.2026', title: 'Pixel-Version: Landschaft und Gebäude aus einem Guss', lang: true, pixel: true,
+      text: 'Die Pixel-Version hat jetzt eine Landschaft wie in einem Strategiespiel: Relief im Licht, Wald, Schnee, Strand und Wasser in Stufen. Gebäude stehen auf eigenem Boden, werfen Schatten, der Wald weicht ihnen aus. Karte und Gebäude haben die gleiche Pixelgrösse. Die Länder liegen nur leicht getönt darüber, die Grenzen sind kräftig.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.PORT, 34, 26, 12], [UT.FACTORY, 41, 11, 8], [UT.SAM, 30, 4, 6]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 25, 4]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, UT.CITY, 4 + i * 7, 19, lv); });
+        Q.ship(Q.me, 30, 32, 0); Q.ship(Q.me, 41, 31, 1); Q.ship(Q.me, 20, 33, 3);
+      }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(22, 20, N.fitZoom(34, 20));
+      }
+    },
     {
       n: 162, date: '29.11.2026', title: 'Pixel-Version: steiler von oben, Zeichen von weitem', lang: true, pixel: true,
       text: 'Die Pixel-Version schaut jetzt fast senkrecht von oben: Gebäude zeigen mehr Dach, Schiffe mehr Deck und fahren in acht Richtungen. Weit weg stehen die bekannten Zeichen, nah die Pixelbilder, dazwischen blendet die Karte kurz über. Hier zoomt die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',

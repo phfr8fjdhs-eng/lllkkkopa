@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const G = globalThis.G, X = G.Pixel, A = G.PixArt, F = G.PixFx;
-  const D = G.PixDraw = { ships: null, built: 0 };
+  const D = G.PixDraw = { ships: null, built: 0, fixed: null };
   // Zoom levels (LOD), the only place for these numbers (doku/stil.md, «Zoom-Stufen»). `zz` is the
   // zoom in OpenFront's tiles (src/06_view.js). Below `modelOut` the map shows the signs of the
   // plain game (buildings and ships), above `modelIn` the pixel models; between the two the view
@@ -82,6 +82,7 @@
     }
     for (const i of add) q.d[i] = OUT;
     q.ax = (p.ax || 0) / 2; q.ay = (p.ay || 0) / 2;
+    if (p.cx !== undefined) { q.cx = p.cx / 2; q.cy = p.cy / 2; }
     q.smoke = p.smoke && p.smoke.map((s) => [s[0] / 2, s[1] / 2]);
     return q;
   }
@@ -143,7 +144,11 @@
     if (!p) return 0;
     let lv = -1, n = 0, best = 0;
     const t0 = perf.now();
-    for (let l = 0; l < 3; l++) {
+    // with the landscape (src/06j_pixworld.js): the stage and the whole number of the map, for all
+    if (D.fixed) {
+      if (D.fixed.lv > 0 && !(p.lv && p.lv[D.fixed.lv]) && over()) return 0;
+      lv = D.fixed.lv; n = D.fixed.n;
+    } else for (let l = 0; l < 3; l++) {
       // a ship ('mid') may lie in any direction: its longer side counts, a building its width
       if (l && !(p.lv && p.lv[l]) && over()) break;
       const q = level(p, l), side = anchor === 'mid' ? Math.max(q.w, q.h) : q.w;
@@ -156,7 +161,7 @@
     const cv = canvasOf(q, owner, mirror);
     spent += perf.now() - t0;
     let ax, ay;
-    if (anchor === 'plate') { ax = q.w / 2; ay = q.ay - q.w * G.PIX_VIEW.gy / 4; }   // middle of the plate's diamond
+    if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * G.PIX_VIEW.gy / 4; } }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
     else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
     const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);

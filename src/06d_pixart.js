@@ -154,6 +154,7 @@
     const gy = G.PIX_VIEW.gy, w = 4 * n + 8, h = gy * 2 * n + extra + 8;   // the plate: 4n across, gy · 2n down
     const p = new X.Pix(w, h), iso = new X.Iso(p, w / 2, extra + 4);
     p.ax = w / 2; p.ay = extra + 4 + gy * 2 * n + 2;
+    p.cx = w / 2; p.cy = extra + 4 + gy * n;   // the middle of the plate's diamond: the building's tile (also without the plate)
     return iso;
   }
   // A flat roofed block: white walls with rows of windows, a rim around the roof.

@@ -5,4 +5,8 @@ G.PIX_PAL = ["#091525", "#271e1f", "#2e2118", "#192032", "#551808", "#16273b", "
 // The colours of the map (plan «Karte mit Höhenkurven», src/06h_pixmap.js, only for the pixel
 // version): ground, rock, water, rivers, foam, snow, forest crowns. A list of their own: the
 // sprites pick nearest colours from G.PIX_PAL, and the map must not change them.
-G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a"];
+G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad", "#4a7298", "#3c6287", "#2f5476", "#4f7fb0", "#d6e4ea", "#dde5ee", "#1f3f2c", "#3f7550", "#86a85a",
+  // plan «Songs of Conquest» (1.12.2026): ground of buildings (trodden earth, paving), beach, shallow water
+  "#7a6448", "#96805c", "#b29c72", "#b4ada6", "#e2cf94", "#5fa8b8", "#4b93a8", "#6d8c46"];
+// The one palette of the pixel version (doku/stil.md, «Stilregeln» 2): sprites and map choose from both lists.
+G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);

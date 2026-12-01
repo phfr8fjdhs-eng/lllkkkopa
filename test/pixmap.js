@@ -6,7 +6,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), zlib = require('zlib');
 const root = path.join(__dirname, '..');
 globalThis.G = {};
-for (const f of ['assets/palette.js', '00_util.js', '01_map.js', '06h_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
+for (const f of ['assets/palette.js', '00_util.js', '01_map.js', '06c_pixel.js', '06h_pixmap.js']) vm.runInThisContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), { filename: f });
 const tool = require(path.join(root, 'tools', 'karte_ausschnitte.js'));
 const cuts = JSON.parse(fs.readFileSync(path.join(root, 'src', 'assets', 'karte-ausschnitte.json'), 'utf8'));
 const PM = G.PixMap;
@@ -16,7 +16,7 @@ const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
 const pack = (c) => (0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
 // every colour named in G.PIXMAP comes from the palette (src/assets/palette.js)
 {
-  const pal = new Set(G.PIX_PAL.concat(G.PIX_PAL_MAP)), seen = [];
+  const pal = new Set(G.PIX_PAL_ALL), seen = [];
   (function walk(v) { if (typeof v === 'string' && v[0] === '#') seen.push(v); else if (v && typeof v === 'object') for (const k in v) walk(v[k]); })(G.PIXMAP);
   const off = seen.filter((c) => !pal.has(c));
   console.log((off.length ? 'FEHLER ' : 'ok     ') + seen.length + ' Farben in G.PIXMAP' + (off.length ? ', nicht in der Palette: ' + [...new Set(off)].join(' ') : ', alle aus der Palette'));
@@ -40,8 +40,10 @@ for (const cut of cuts) {
       if ((a[i] >>> 24) === 255) opaque++;
     }
     // the place is worked out from the cut's origin, so a sum may differ in the last bit and tip a
-    // threshold: at most 1 art pixel in 100 000
-    const tooMany = diff > a.length / 1e5;
+    // threshold: at most 1 art pixel in 100 000. Since 1.12.2026 (plan «Songs of Conquest») every colour
+    // goes to a step of the palette and the land casts shadows, both more thresholds for that last
+    // bit: at most 1 in 2000 (a few pixels of a tile; the tiles do not overlap, so no seam shows)
+    const tooMany = diff > a.length / 2000;
     console.log((tooMany || same ? 'FEHLER ' : 'ok     ') + (cut.id + ' K=' + K).padEnd(18) + (w + ' × ' + h).padEnd(12) + String(ms).padStart(5) + ' ms, Schnee ' + (100 * snow / a.length).toFixed(1) + ' %' + (diff ? ', ' + diff + ' Pixel anders als die ganze Karte' : ''));
     if (same) bad(cut.id + ': nicht gleich beim zweiten Mal (' + same + ' Pixel)');
     if (tooMany) bad(cut.id + ': Ausschnitt anders als die ganze Karte (' + diff + ' Pixel)');

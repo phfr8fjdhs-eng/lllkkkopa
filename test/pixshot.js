@@ -1,0 +1,75 @@
+// Screenshots of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md): a scene of
+// «Änderungen» or a game on the Earth, far, middle and near, always town and land together.
+//   node test/pixshot.js szene <n> <ordner> [x,y] [zz,zz,zz]     e.g. szene 163 docs/assets/nachher
+//   node test/pixshot.js erde <ordner> [zz,zz,zz]
+// HTML=build/pixel.html (default), W=1280 H=760 DPR=1, Q='&gl=0' for the 2D fallback. Writes
+// <ordner>/<what>_weit.png, _mittel.png, _nah.png and prints the time per frame at each zoom.
+const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
+const path = require('path'), fs = require('fs');
+const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
+const [what, a1, a2, a3, a4] = process.argv.slice(2);
+const W = +(process.env.W || 1280), H = +(process.env.H || 760), DPR = +(process.env.DPR || 1);
+const NAMES = ['weit', 'mittel', 'nah'];
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  let dir, tag, at = null, zooms;
+  if (what === 'szene') {
+    dir = a2; tag = 'szene' + a1; at = a3 ? a3.split(',').map(Number) : null; zooms = a4 ? a4.split(',').map(Number) : null;
+    await page.goto('file://' + HTML + '?worker=0' + (process.env.Q || ''));
+    await page.waitForTimeout(800);
+    await page.evaluate((n) => { G.Neuheiten.start(n); }, +a1);
+    await page.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
+    // the scene's own camera tour stops when the camera is moved by hand
+    await page.evaluate(() => { const v = G.debug.view; if (v.nwTour) v.nwTour.off = true; });
+  } else {
+    dir = a1; tag = 'erde'; zooms = a2 ? a2.split(',').map(Number) : null;
+    await page.goto('file://' + HTML + '?worker=0&karte=erde' + (process.env.Q || ''));
+    await page.waitForTimeout(800);
+    await page.click('#fStart');
+    await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 300000 });
+    await page.evaluate(() => {
+      const g = G.debug.game, W = g.W;
+      // the Alps: Lombardy, Po and the snow of the Alps, coast of Liguria
+      const x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);
+      let best = -1;
+      for (let y = 600; y < 900 && best < 0; y++) { const t = y * W + x0; if (g.canSpawnAt(t)) best = t; }
+      G.debug.act({ k: 'spawn', t: best });
+    });
+    await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
+    await page.waitForTimeout(6000);
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  const def = await page.evaluate(([at]) => {
+    const g = G.debug.game, h = g.human, S = g.S || 1;
+    let x, y;
+    if (at) { x = at[0]; y = at[1]; }
+    else {
+      const c = h.units.find((u) => u.type === G.UT.CITY) || h.units[0];
+      if (c) { x = c.x; y = c.y; } else { x = h.x0 !== undefined ? (h.x0 + h.x1) / 2 : g.W / 2; y = h.y0 !== undefined ? (h.y0 + h.y1) / 2 : g.H / 2; }
+    }
+    return { x: x, y: y, S: S };
+  }, [at]);
+  const zz = zooms || [1.5, 3, 8];
+  for (let i = 0; i < zz.length; i++) {
+    await page.evaluate(([x, y, z]) => { const v = G.debug.view; v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z; v.clampCam(); }, [def.x, def.y, zz[i] / def.S]);
+    // let tiles and pictures finish (budgeted per frame)
+    await page.waitForTimeout(+(process.env.WAIT || 2500));
+    const ms = await page.evaluate(() => new Promise((res) => {
+      const v = G.debug.view, t = [];
+      let n = 0;
+      const step = () => { const t0 = performance.now(); v.draw(0, performance.now()); t.push(performance.now() - t0); if (++n < 20) requestAnimationFrame(step); else { t.sort((a, b) => a - b); res(t[10]); } };
+      requestAnimationFrame(step);
+    }));
+    const name = NAMES[i] || ('z' + zz[i]);
+    await page.screenshot({ path: path.join(dir, tag + '_' + name + '.png') });
+    console.log(tag, name, 'zz', zz[i], 'Bild', ms.toFixed(1), 'ms');
+  }
+  if (errors.length) console.log('Fehler:', errors.slice(0, 5));
+  await browser.close();
+})().catch((e) => { console.error('ERR', e.message); process.exit(1); });
