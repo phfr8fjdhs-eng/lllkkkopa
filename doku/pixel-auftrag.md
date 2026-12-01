@@ -694,8 +694,12 @@ Bei der Spiel-Zoomstufe, mit era = 'modern':
 - [~] Flüssig auf dem 4-mal langsameren Prozessor: ja. Unter 1 s bis scharf: nein, 1.7 s.
 - [x] Bilder modern/mittelalterlich in `docs/assets/runde3/`.
 
+### Nach Runde 3 erledigt («Weiter», 1.12.2026)
+- Einfamilienhäuser mit Satteldach, meist rot oder ocker, wenig Schiefer, etwas grösser (2 × 1.4), einzelne mit Kamin.
+- Der Worker kennt die Bahnen (in der Liste der Gebäude als Art 99): Häuser und ihre Gärten fallen auf beiden Seiten gleich weg, kein Garten mehr ohne Haus neben einer Bahn.
+- Flüsse laufen als Kanal mit Steinufer durch den Boden der Städte weiter; die Strassen der Stadt darüber sind die Brücken.
+- Drei Kachel-Worker auf der vollen Erde ab 8 Kernen (die meisten Handys); hier (4 Kerne) nicht messbar.
+
 ### Offen nach Runde 3
-- Unter 1 s bis scharf beim Start (1.7 s): eine nahe Kachel kostet 200 bis 350 ms im Worker; nächster Schritt wäre, Licht/Schnee und Farben von `render` grundsätzlich zu verbilligen oder eine Vorstufe mit weniger Details zuerst zu zeigen.
-- Brücken über Flüsse in der Stadt E fehlen.
-- Die Einfamilienhäuser im Umland lesen sich von oben eher als graue Rauten (Walmdach); ein Satteldach mit Gärten würde sie freundlicher machen.
-- Gärten können neben Bahnen liegen, wo die Seite das Haus weglässt (der Worker kennt die Bahnen nicht).
+- Unter 1 s bis scharf beim Start (1.7 s auf diesem Rechner): eine nahe Kachel kostet 200 bis 350 ms im Worker, davon etwa 50 ms fest pro Auftrag; nächster Schritt wäre, Licht/Schnee und Farben von `render` grundsätzlich zu verbilligen oder eine Vorstufe mit weniger Details zuerst zu zeigen.
+- Brücken als eigene Bilder (Geländer, Pfeiler) gibt es nicht; die Stadtbilder wissen nichts vom Fluss unter ihnen.

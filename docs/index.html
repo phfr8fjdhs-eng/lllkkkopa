@@ -12087,12 +12087,12 @@ void main() {
     let rt = RAILT.get(g);
     if (!rt || rt.n !== g.rails.length || rt.at !== g.ticks >> 6) {
       rt = { n: g.rails.length, at: g.ticks >> 6, set: new Set() };
-      for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const t = c[i]; for (let d = -1; d <= 1; d++) { rt.set.add(t + d); rt.set.add(t + d * g.W); } } }
+      for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const t = c[i], x = t % g.W; rt.set.add(((t - x) / g.W) * 65536 + x); } }   // as the worker sees them (y · 65536 + x)
       RAILT.set(g, rt);
     }
     for (const u of L) {
       if (u.type !== UT.CITY || !u.built) continue;
-      const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y + ':' + g.structAt.size;
+      const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y + ':' + g.structAt.size + ':' + rt.set.size;
       let c = COTTAGES.get(u);   // kept by the view, never on the unit (the game stays untouched)
       if (!c || c.key !== key) {
         const f = PW.foot('city', u.level), R = Math.max(f[2], G.PIXMAP.groundR[1][st] * 0.7), oth = [], r = g.R.structDist * 2;
@@ -12103,12 +12103,10 @@ void main() {
           const fo = PW.foot(kd, o.built ? o.level : 1), so = o.built ? G.PixArt.stage(o.level) : 0;
           oth.push((o.x + 0.5) * K + fo[0], (o.y + 0.5) * K + fo[1], Math.max(fo[2], G.PIXMAP.groundR[PW.KIND[kd] || 1][so] * 0.7));
         }
-        c = { key: key, hs: G.PixMap.townHouses(src, u.x, u.y, st, f[0], f[1], R, K, oth) }; COTTAGES.set(u, c);
+        c = { key: key, hs: G.PixMap.townHouses(src, u.x, u.y, st, f[0], f[1], R, K, oth, rt.set) }; COTTAGES.set(u, c);
       }
       const hs = c.hs;
       for (let m = 0; m < hs.length; m += 4) {
-        const tx = Math.floor(hs[m] / K), ty = Math.floor(hs[m + 1] / K);
-        if (rt.set.has(ty * g.W + tx)) continue;
         const v = hs[m + 2] >= 0.9 ? 4 + (Math.floor(hs[m + 2] * 1000) & 1) : Math.floor(hs[m + 2] * 97) & 3, pic = PD.pix('cottage' + (G.PIX_STYLE.era || '') + v, function () { return G.PixArt.cottage(v); });
         PD.blitFit(ctx, pic, null, hs[m] / K * z + ox, hs[m + 1] / K * z + oy, 1e9, 1e9, dpr, false, 'plate');
       }

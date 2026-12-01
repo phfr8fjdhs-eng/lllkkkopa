@@ -155,7 +155,7 @@
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
       // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
-      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? 2 : 3, cores - 1));
+      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? (cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones)
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
         w.onmessage = function (e) { done(slot, e.data); };
@@ -355,6 +355,20 @@
         let b = BUCKET.get(key);
         if (!b) { b = []; BUCKET.set(key, b); }
         b.push(u.x, u.y, KIND[kind] || 1, st, f[0], f[1], f[2]);
+      }
+    }
+    // the rails too (kind 99), for the houses of the country: none on or right beside a track
+    for (const e of g.rails) {
+      const c = e.path.pts || e.path;
+      for (let i = 0; i < c.length; i++) {
+        const x = c[i] % g.W, y = (c[i] / g.W) | 0;
+        const tx0 = Math.floor((x - 2) / F), tx1 = Math.floor((x + 2) / F), ty0 = Math.floor((y - 2) / F), ty1 = Math.floor((y + 2) / F);
+        for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+          const key = ty * 4096 + tx;
+          let b = BUCKET.get(key);
+          if (!b) { b = []; BUCKET.set(key, b); }
+          b.push(x, y, 99, 0, 0, 0, 0);
+        }
       }
     }
   }

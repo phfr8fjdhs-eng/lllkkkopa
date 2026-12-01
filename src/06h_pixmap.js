@@ -126,7 +126,7 @@
   // buildings near: no house on their ground. The modern era (G.PIX_STYLE.era): fewer, smaller
   // houses in a suburb close to the town, thinning out fast, and one farm a little further out
   // (extra >= 0.9 marks it: the page draws a farm, house, barn and silo).
-  function townHouses(src, tx, ty, stg, fdx, fdy, R, K, others) {
+  function townHouses(src, tx, ty, stg, fdx, fdy, R, K, others, rails) {
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = modern ? 5 + stg * 4 : 10 + stg * 7, step = modern ? 7 : 9;
     const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
@@ -144,6 +144,12 @@
         if (hash(h0, h1, 96) > p) continue;
         const off = (modern ? 11 : 12) + Math.floor(hash(h0, h1, 97) * 3), ax = Math.round(cx + ux * t - uy * side * off), ay = Math.round(cy + uy * t + ux * side * off);
         if (!landAt(ax, ay) || !free(ax, ay)) continue;
+        if (rails && rails.size) {   // not on a track, nor on the road beside it (one tile round)
+          const hx = Math.floor(ax / K) - src.ox, hy = Math.floor(ay / K) - src.oy;
+          let near = false;
+          for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (rails.has((hy + dy) * 65536 + hx + dx)) { near = true; break; }
+          if (near) continue;
+        }
         out.push(ax, ay, far ? 0.9 + hash(h0, h1, 100) * 0.09 : hash(h0, h1, 100) * 0.89, side);
         if (far) break;
       }
@@ -572,7 +578,11 @@
     // per building 7 numbers: tile x, y, kind, picture, and where its foot stands (dx, dy from the
     // middle of the tile and radius, art pixels of the full size; src/06j_pixworld.js, foot)
     const SN = 7;
+    // kind 99: a tile of a rail (only for the houses of the country, src/06j_pixworld.js)
+    const RAILS = new Set();
+    if (st) for (let q = 0; q < st.length; q += SN) if (st[q + 2] === 99) RAILS.add(st[q + 1] * 65536 + st[q]);
     if (st && st.length) for (let q = 0; q < st.length; q += SN) {
+      if (st[q + 2] === 99) continue;
       const kind = st[q + 2], stg = st[q + 3], R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7) * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
       const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0, ce = Math.max(0, src.elev(st[q] + 0.5, st[q + 1] + 0.5));
       const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
@@ -599,6 +609,7 @@
       const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
       const C = DECOR;
       for (let q = 0; q < st.length; q += SN) {
+        if (st[q + 2] === 99) continue;
         const kind = st[q + 2], stg = st[q + 3], R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7);
         const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) - by0;
         if (kind === 1) {
@@ -616,8 +627,8 @@
           // in the style of the towns, drawn by the page (G.PixMap.townHouses); here only their
           // gardens (vegetable rows in a fence) and, at some, a tree or a haystack
           const oth = [];
-          for (let q2 = 0; q2 < st.length; q2 += SN) if (q2 !== q) oth.push((st[q2] + 0.5) * K + (st[q2 + 4] || 0) + src.ox * K, (st[q2 + 1] + 0.5) * K + (st[q2 + 5] || 0) + src.oy * K, Math.max(st[q2 + 6] || 0, P.groundR[st[q2 + 2]][st[q2 + 3]] * 0.7));
-          const hs = townHouses(src, st[q], st[q + 1], stg, st[q + 4] || 0, st[q + 5] || 0, R, K, oth);
+          for (let q2 = 0; q2 < st.length; q2 += SN) if (q2 !== q && st[q2 + 2] !== 99) oth.push((st[q2] + 0.5) * K + (st[q2 + 4] || 0) + src.ox * K, (st[q2 + 1] + 0.5) * K + (st[q2 + 5] || 0) + src.oy * K, Math.max(st[q2 + 6] || 0, P.groundR[st[q2 + 2]][st[q2 + 3]] * 0.7));
+          const hs = townHouses(src, st[q], st[q + 1], stg, st[q + 4] || 0, st[q + 5] || 0, R, K, oth, RAILS);
           for (let m = 0; m < hs.length; m += 4) {
             const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, side = hs[m + 3];
             for (let yy = -4; yy <= 4; yy++) for (let xx = -5; xx <= 5; xx++) { const k2 = (hy0 + yy) * bw + hx0 + xx; if (k2 >= 0 && k2 < NB) { FLD[k2] = 0; CL[k2] = 1; } }   // its yard: no field, no forest
@@ -919,7 +930,11 @@
         put(sandC[dw <= 1 ? 0 : hash(hx, hy, 87) < 0.2 ? 2 : 1]);
       } else if (dw <= 1 && !GR[i]) mul(P.shore);       // a steep or wooded coast: one art pixel darker
       // ---- the ground of a building, flat and lit as the land around
-      if (GR[i]) {
+      // round 3: a river runs on through a town as a canal between stone banks; the town's streets
+      // drawn over it are its bridges
+      if (GR[i] && rv === 2) { /* the river stays */ }
+      else if (GR[i] && feat && (riverAt(i - 1) === 2 || riverAt(i + 1) === 2 || riverAt(i - bw) === 2 || riverAt(i + bw) === 2)) put(quayC[0]);
+      else if (GR[i]) {
         const kd = GR[i], gs = GS[i];
         const m = kd === 1 ? (gs >= 2 ? MAT[8] : modern ? MAT[9] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];   // round 3: a modern village stands on lawn
         let tone = 1;

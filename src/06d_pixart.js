@@ -502,7 +502,7 @@
       th(iso, 0.3, 0.4, 2, 1.8, 1.5, 3, { roof: 'slate', wall: 'white', along: 'x', rh: 0.9 });
       th(iso, 2.4, 0.3, 2, 1.4, 2.6, 4, { roof: 'dark', wall: 'light', along: 'y', rh: 0.9, door: false });
       iso.cyl(1, 2.9, 2, 0.5, 7, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: K.wh2, rim: K.wh0, lo: K.wh4, k: 1 });
-    } else th(iso, 0.4, 0.6, 2, v & 1 ? 1.4 : 1.8, v & 1 ? 1.8 : 1.4, 3, { roof: v === 2 ? 'red' : 'slate', wall: 'white', along: v & 1 ? 'y' : 'x', rh: 0.9 });
+    } else th(iso, 0.4, 0.6, 2, v & 1 ? 1.4 : 2.0, v & 1 ? 2.0 : 1.4, 3, { roof: ['red', 'dark', 'red', 'slate'][v & 3], wall: 'white', along: v & 1 ? 'y' : 'x', rh: 1.3, chimney: v === 0 });   // a pitched roof, mostly red: friendlier than grey hips
     iso.p.finish({ ground: g });
     return iso.p.trim();
   }
