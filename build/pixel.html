@@ -14331,7 +14331,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // ---------------------------------------------------------------- scale and stages
   PW.K = function (g) { return G.pixK(g.R.structDist); };
   // fields per tile and art pixels per field of a stage
-  const fieldsOf = function (lv) { return S.tile << Math.max(0, lv - 2); };
+  // round 3: near tiles are half as wide (32 tiles): shorter jobs, the view in sight comes sooner
+  const fieldsOf = function (lv) { return lv === 0 ? S.tile >> 1 : S.tile << Math.max(0, lv - 2); };
   const kOf = function (K, lv) { return K / (1 << lv); };
   // the stage for a zoom: device pixels per art pixel of the full size
   PW.stage = function (K, z, dpr) {
@@ -14430,7 +14431,22 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     let src = null;
     onmessage = function (e) {
       const m = e.data;
-      if (m.map) { src = new G.PixMap.Source(m.map); return; }
+      if (m.map) {
+        src = new G.PixMap.Source(m.map);
+        // warm up (round 3): a few small pictures on land at the near stage, with a town on one, so
+        // the first real tiles do not wait for the compiler (they took 3 to 8 times longer cold)
+        if (m.warm) try {
+          const W = m.map.W, H = m.map.H, L = m.map.land, K = m.warm;
+          let n = 0;
+          for (let i = 1; i < 40 && n < 3; i++) {
+            const x = ((i * 0.618034) % 1) * (W - 40) + 20 | 0, y = (H * (0.25 + 0.5 * ((i * 0.381966) % 1))) | 0;
+            if (!L[y * W + x] || !L[y * W + x + 12] || !L[(y + 12) * W + x]) continue;
+            n++;
+            G.PixMap.render(src, x * K, y * K, 12 * K, 12 * K, K, 2, null, { structs: n === 1 ? [x + 6, y + 6, 1, 3, 0, 0, 3] : [], mask: new Uint8Array(144 * K * K), scale: 1, K: K });
+          }
+        } catch (err) { /* only a warm-up */ }
+        return;
+      }
       if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
         let px = null;
         try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
@@ -14484,6 +14500,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!job || m.gen !== GEN) return;
     BUSY.delete(job.key);
     store(job, { px: m.px, bm: m.bm, mask: m.mask, aw: job.aw, ah: job.ah });
+    if (PW.log) PW.log.push([Math.round(perf.now()), job.lv, job.part ? 'p' : 't', job.tx, job.ty, Math.round(perf.now() - job.t0), Math.round(job.prio)]);   // tests only
     PW.stats.jobs++; PW.stats.ms = perf.now() - job.t0;
   }
   function geom(job) {
@@ -14499,7 +14516,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!ws.length) { runInline(); return; }
     for (const slot of ws) {
       if (slot.job || !QUEUE.length) continue;
-      if (slot.map !== GAME.map) { slot.w.postMessage({ map: mapMsg(GAME.map) }); slot.map = GAME.map; }
+      if (slot.map !== GAME.map) { slot.w.postMessage({ map: mapMsg(GAME.map), warm: PW.K(GAME) }); slot.map = GAME.map; }
       const job = QUEUE.shift();
       geom(job);
       job.t0 = perf.now(); slot.job = job; BUSY.set(job.key, job);
@@ -14706,31 +14723,44 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // Round 2: the near tiles round the player's own land and towns are asked for even when not in
   // view (after those in view), and kept: the first zoom to the own land is sharp at once.
   let HOME = null, HOMEAT = -1e9;
+  // the buildings and rails for one tile (as buckets does), for the tiles made ahead
+  function listFor(g, F, tx, ty) {
+    const out = [], r = g.R.structDist, x0 = tx * F - r, y0 = ty * F - r, x1 = (tx + 1) * F + r, y1 = (ty + 1) * F + r, KIND = PW.KIND;
+    for (const u of g.structAt.values()) {
+      if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
+      const kind = G.PixDraw.kindOf(u);
+      if (!kind) continue;
+      const f = foot(kind, u.built ? u.level : 1);
+      out.push(u.x, u.y, KIND[kind] || 1, u.built ? G.PixArt.stage(u.level) : 0, f[0], f[1], f[2]);
+    }
+    for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - 2 && x < (tx + 1) * F + 2 && y >= ty * F - 2 && y < (ty + 1) * F + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
+    return out;
+  }
+  const PREW = [];
   function prewarm(g, lv) {
     const h = g.human;
     if (!h) return;
     const spawn = h.spawnTile !== undefined && h.spawnTile >= 0;   // chosen, even before the game runs: start then
     if (!spawn && (!h.alive || !h.border || !h.border.size)) return;
-    const F = S.tile;
     if (FRAME - HOMEAT > 60 || !HOME) {
       HOMEAT = FRAME;
       let sx = 0, sy = 0, n = 0;
       if (h.border) for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 200) break; }
       HOME = n ? [sx / n, sy / n] : [h.spawnTile % g.W, (h.spawnTile / g.W) | 0];
       for (const u of h.units) if (u.type === G.UT.CITY && u.active !== false && HOME.length < 8) HOME.push(u.x, u.y);   // the first three towns
-    }
-    if (lv > 2) buckets(g, F);
-    for (let i = 0; i < HOME.length; i += 2) {
-      const cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F);
-      const r = i ? 0 : 1;   // round the land's middle 3 × 3 tiles, at a town its own tile (memory: G.PIX_STYLE.cacheMB)
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        const tx = cx + dx, ty = cy + dy;
-        if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;
-        const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigOf(list), d = Math.abs(dx) + Math.abs(dy) + i;
-        want(0, tx, ty, sig, list, 40 + d);
-        if (!i) want(1, tx, ty, sig, list, 60 + d);
+      // near: 3 × 3 tiles round the land's middle (closest first), one at each town; middle: 3 × 3 round the middle
+      PREW.length = 0;
+      for (let i = 0; i < HOME.length; i += 2) for (const lvp of i ? [0] : [0, 1]) {
+        const F = fieldsOf(lvp), cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F), r = i ? 0 : 1;
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          const tx = cx + dx, ty = cy + dy;
+          if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;
+          const list = listFor(g, F, tx, ty);
+          PREW.push({ lv: lvp, tx: tx, ty: ty, list: list, sig: sigOf(list), prio: (lvp ? 60 : 40) + Math.abs(dx) + Math.abs(dy) + i });
+        }
       }
     }
+    for (const p of PREW) want(p.lv, p.tx, p.ty, p.sig, p.list, p.prio);
   }
   // For the tests: is the near view sharp (every tile in view made, or the part of it in view)?
   PW.sharp = function (viewObj, g) {
@@ -14781,7 +14811,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const list = lv <= 2 ? (BUCKET.get(ty * 4096 + tx) || NONE) : NONE, sig = lv <= 2 ? sigOf(list) : '';
       const inView = tx * F < v.vx1 && (tx + 1) * F > v.vx0 && ty * F < v.vy1 && (ty + 1) * F > v.vy0;
-      const prio = (inView ? 0 : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
+      // near, a tile only partly in view: its part comes first, the whole tile after the others in view
+      const partly = lv === 0 && inView && (Math.min((tx + 1) * F, v.vx1) - Math.max(tx * F, v.vx0)) * (Math.min((ty + 1) * F, v.vy1) - Math.max(ty * F, v.vy0)) < 0.6 * F * F;
+      const prio = (inView ? (partly ? 10 : 0) : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
       if (t) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
@@ -14813,7 +14845,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
             const fc = viewObj.fogCv;
             if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, px0 / CS, py0 / CS, (px1 - px0) / CS, (py1 - py0) / CS, OX + px0 * zd, OY + py0 * zd, (px1 - px0) * zd, (py1 - py0) * zd); }
             ctx.imageSmoothingEnabled = lv > 2;
-          } else if (!BUSY.has(pk) && !QUEUE.some(function (j) { return j.key === pk; })) QUEUE.push({ key: pk, lv: 0, tx: tx, ty: ty, sig: sig, structs: list.slice(), prio: prio - 0.5, frame: FRAME, part: [px0, py0, px1 - px0, py1 - py0] });
+          } else if (!BUSY.has(pk) && !QUEUE.some(function (j) { return j.key === pk; })) QUEUE.push({ key: pk, lv: 0, tx: tx, ty: ty, sig: sig, structs: list.slice(), prio: prio - 10.5, frame: FRAME, part: [px0, py0, px1 - px0, py1 - py0] });
           else { const q = QUEUE.find(function (j) { return j.key === pk; }); if (q) q.frame = FRAME; }
         }
       }
