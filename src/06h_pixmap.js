@@ -497,11 +497,36 @@
       }
       return v / 255;
     };
+    // round 2, speed: per tile of the window, whether the 4 × 4 tiles a B-spline reads there are all
+    // land (1) or all water (2), all forest (4) or none (8), without any river (16): such pixels
+    // skip the B-spline (the same answer, a third of the time on most of a tile)
+    const UF = new Uint8Array(tn), mland = src.map.land, MW = src.W, MH = src.H;
+    for (let y = 1; y < th - 2; y++) for (let x = 1; x < tw - 2; x++) {
+      let la = 1, wa = 1, fa = 1, fn = 1, rn = 1;
+      for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
+        let gx = tx0 + x + dx, gy = ty0 + y + dy;
+        gx = gx < 0 ? 0 : gx >= MW ? MW - 1 : gx; gy = gy < 0 ? 0 : gy >= MH ? MH - 1 : gy;
+        const l = mland[gy * MW + gx], wi = (y + dy) * tw + x + dx, lw = LW[wi];
+        if (l) wa = 0; else la = 0;
+        if (lw & L_FOREST) fn = 0; else fa = 0;
+        if (feat && (RW[wi] || RW[tn + wi] || RW[2 * tn + wi])) rn = 0;
+      }
+      UF[y * tw + x] = la | (wa << 1) | (fa << 2) | (fn << 3) | (rn << 4);
+    }
+    // the mean height of the land around (snow line), once per tile of the window, bilinear between
+    // the tile centres (it changes over 16 tiles; before a B-spline of 16 values per pixel)
+    const MASS = new Float32Array(tn);
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) MASS[y * tw + x] = src.massOf(tx0 + x + 0.5, ty0 + y + 0.5);
+    const massAt = function (fx, fy) {
+      const gx = fx - 0.5 - tx0, gy = fy - 0.5 - ty0, ix = Math.floor(gx), iy = Math.floor(gy), ax = gx - ix, ay = gy - iy, j = iy * tw + ix;
+      return (MASS[j] * (1 - ax) + MASS[j + 1] * ax) * (1 - ay) + (MASS[j + tw] * (1 - ax) + MASS[j + tw + 1] * ax) * ay;
+    };
+    const ufAt = function (fx, fy) { return UF[(Math.floor(fy - 0.5) - ty0) * tw + Math.floor(fx - 0.5) - tx0]; };
     // 1. height and land
     const E = new Float32Array(NB), Lnd = new Uint8Array(NB);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
-      const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, i = y * bw + x;
-      Lnd[i] = src.soft(src.map.land, fx, fy, 1) > 0.5 ? 1 : 0;
+      const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, i = y * bw + x, uf = ufAt(fx, fy);
+      Lnd[i] = uf & 1 ? 1 : uf & 2 ? 0 : src.soft(src.map.land, fx, fy, 1) > 0.5 ? 1 : 0;
       E[i] = Lnd[i] ? Math.max(0, src.elev(fx, fy)) : 0;
       // crags (1.12.2026): mountains get a ridged fixed noise, so the light finds rock to show
       if (E[i] > P.cragFrom) {
@@ -647,7 +672,7 @@
       const cv = LW[(Math.floor(fy + jy) - ty0) * tw + Math.floor(fx + jx) - tx0] & 7 || 1;
       CV[i] = cv;
       // snow: cold enough at this height, the rim shifted by fixed noise, lower in hollows
-      const mass = src.massOf(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
+      const mass = massAt(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
       const hs = h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
       const lap = (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
       let snow = hs > line || (hs > line - P.valley && lap > P.hollow) || cv === 6;
@@ -659,7 +684,9 @@
       if (snow || CL[i] || FLD[i] || DEC[i]) continue;
       const tree = line * P.treeShare;
       if (h >= tree) continue;
-      if (softW(LW, L_FOREST, fx, fy) + noise(nx0 * 1.7, ny0 * 1.7, 51) * P.forestRim <= 0.5) continue;
+      const ufw = ufAt(fx, fy);
+      if (ufw & 8) continue;   // no forest anywhere near
+      if (!(ufw & 4) && softW(LW, L_FOREST, fx, fy) + noise(nx0 * 1.7, ny0 * 1.7, 51) * P.forestRim <= 0.5) continue;
       F[i] = 1;
       TH[i] = Math.min(1, (tree - h) / P.treeFade);
       KD[i] = (LW[(Math.floor(fy) - ty0) * tw + Math.floor(fx) - tx0] >> 4) & 3;
@@ -680,34 +707,49 @@
     // 3. crowns: per art pixel the front crown over it (-1 none) and its kind, with 2 art pixels
     // more to the upper left for the shadow at the rim
     const CAN = new Int8Array(NB).fill(-1), CK = new Uint8Array(NB), CT = new Uint8Array(NB), g = Math.max(2, Math.round(P.clumpCell * sc));
-    if (detail > 0) for (let y = M - 2; y < M + ah; y++) for (let x = M - 2; x < M + aw; x++) {
-      const i = y * bw + x;
-      // a crown only on the forest or right next to it (the rim frays out by one art pixel)
-      if (!(F[i] || F[i - 1] || F[i + 1] || F[i - bw] || F[i + bw] || F[i - bw - 1] || F[i - bw + 1] || F[i + bw - 1] || F[i + bw + 1])) continue;
-      const hx = bx0 + x + ox, hy = by0 + y + oy, gx = Math.floor(hx / g), gy = Math.floor(hy / g);
-      let best = -1, bk = 0, bt = 1, key = -1e9;
-      for (let cy = gy - 2; cy <= gy + 2; cy++) for (let cx = gx - 2; cx <= gx + 2; cx++) {
-        const ccx = cx * g + Math.floor(hash(cx, cy, 40) * g), ccy = cy * g + Math.floor(hash(cx, cy, 41) * g);
-        const ci = (ccy - oy - by0) * bw + ccx - ox - bx0;
-        if (!F[ci] || hash(cx, cy, 43) >= TH[ci]) continue;
+    // round 2, speed: every cell's crown worked out once (place, whether one grows, kind, radius,
+    // tone, its order), the pixels then only compare (before: five hashes per cell and pixel)
+    if (detail > 0) {
+      const gx0 = Math.floor((bx0 + ox) / g) - 3, gy0 = Math.floor((by0 + oy) / g) - 3, gw = Math.ceil(bw / g) + 7, gh = Math.ceil(bh / g) + 7, gn = gw * gh;
+      const CCX = new Int32Array(gn), CCY = new Int32Array(gn), CR = new Float32Array(gn), CKD = new Int8Array(gn).fill(-1), CTN = new Uint8Array(gn), CKK = new Float32Array(gn), CTL = new Uint8Array(gn);
+      for (let cy = 0; cy < gh; cy++) for (let cx = 0; cx < gw; cx++) {
+        const X = gx0 + cx, Y = gy0 + cy, ccx = X * g + Math.floor(hash(X, Y, 40) * g), ccy = Y * g + Math.floor(hash(X, Y, 41) * g), q = cy * gw + cx;
+        const bxx = ccx - ox - bx0, byy = ccy - oy - by0;
+        if (bxx < 0 || byy < 0 || bxx >= bw || byy >= bh) continue;
+        const ci = byy * bw + bxx;
+        if (!F[ci] || hash(X, Y, 43) >= TH[ci]) continue;
         const kd = KD[ci], wd = P.woods[kd];
-        if (wd.n < 1 && hash(cx, cy, 46) >= wd.n) continue;
-        const r = Math.max(1, (wd.r[0] + Math.floor(hash(cx, cy, 42) * (wd.r[1] - wd.r[0] + 1))) * sc);
-        const dx = hx - ccx, dy = hy - ccy;
-        if ((wd.tall ? 1.2 * dx * dx : dx * dx) + dy * dy > r * r + 1) continue;   // seen from above (29.11.2026): conifers almost round, before 2× as narrow (from the side)
-        const kk = ccx + ccy + hash(cx, cy, 44) * 0.5;
-        if (kk <= key) continue;
-        key = kk; bk = kd; bt = Math.floor(hash(cx, cy, 47) * 3);
-        const lit = -(dy + dx) / (2 * r);
-        best = lit < LV[0] ? 0 : lit < LV[1] ? 1 : lit < LV[2] ? 2 : lit < LV[3] ? 3 : 4;
+        if (wd.n < 1 && hash(X, Y, 46) >= wd.n) continue;
+        CCX[q] = ccx; CCY[q] = ccy; CKD[q] = kd; CTL[q] = wd.tall ? 1 : 0;
+        CR[q] = Math.max(1, (wd.r[0] + Math.floor(hash(X, Y, 42) * (wd.r[1] - wd.r[0] + 1))) * sc);
+        CKK[q] = ccx + ccy + hash(X, Y, 44) * 0.5; CTN[q] = Math.floor(hash(X, Y, 47) * 3);
       }
-      CAN[i] = best; CK[i] = bk; CT[i] = bt;
+      for (let y = M - 2; y < M + ah; y++) for (let x = M - 2; x < M + aw; x++) {
+        const i = y * bw + x;
+        // a crown only on the forest or right next to it (the rim frays out by one art pixel)
+        if (!(F[i] || F[i - 1] || F[i + 1] || F[i - bw] || F[i + bw] || F[i - bw - 1] || F[i - bw + 1] || F[i + bw - 1] || F[i + bw + 1])) continue;
+        const hx = bx0 + x + ox, hy = by0 + y + oy, gx = Math.floor(hx / g) - gx0, gy = Math.floor(hy / g) - gy0;
+        let best = -1, bk = 0, bt = 1, key = -1e9;
+        for (let cy = gy - 2; cy <= gy + 2; cy++) for (let cx = gx - 2; cx <= gx + 2; cx++) {
+          const q = cy * gw + cx;
+          if (CKD[q] < 0) continue;
+          const r = CR[q], dx = hx - CCX[q], dy = hy - CCY[q];
+          if ((CTL[q] ? 1.2 * dx * dx : dx * dx) + dy * dy > r * r + 1) continue;   // seen from above (29.11.2026): conifers almost round
+          const kk = CKK[q];
+          if (kk <= key) continue;
+          key = kk; bk = CKD[q]; bt = CTN[q];
+          const lit = -(dy + dx) / (2 * r);
+          best = lit < LV[0] ? 0 : lit < LV[1] ? 1 : lit < LV[2] ? 2 : lit < LV[3] ? 3 : 4;
+        }
+        CAN[i] = best; CK[i] = bk; CT[i] = bt;
+      }
     }
     // rivers: the B-spline of each kind over the tiles, 1 art pixel around the picture; a river
     // runs where it is highest across (a ridge), so the line stays 1 art pixel wide at every zoom
     const RG = new Float32Array(NB), RL = new Float32Array(NB), RS = new Float32Array(NB), rr = Math.max(2, Math.round(K * P.riverPeak));
     if (feat) for (let y = M - 3 - rr; y < M + ah + 2 + rr; y++) for (let x = M - 3 - rr; x < M + aw + 2 + rr; x++) {
       const i = y * bw + x, fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K;
+      if (ufAt(fx, fy) & 16) continue;   // no river near: all three stay 0
       RG[i] = softR(0, fx, fy);
       if (detail > 0) RL[i] = softR(1, fx, fy);
       if (detail === 2) RS[i] = softR(2, fx, fy);

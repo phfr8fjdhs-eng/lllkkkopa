@@ -497,6 +497,27 @@ Bei der Spiel-Zoomstufe:
   Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
 - Nicht auf main pushen.
 
-## Stand Runde 2
-- [ ] 1 Städte · [ ] 2 Boden · [ ] 3 Umland · [ ] 4 Felder · [ ] 5 Wege · [ ] 6 Zeichen · [ ] 7 Zoom/Grenzen · [ ] 8 Nebel · [ ] 9 Schiffe · [ ] 10 Handy · [ ] 12 Schluss
-- Vorher-Bilder (Stand Runde 1): `docs/assets/nachher/` (Runde 1). Runde 2 schreibt nach `docs/assets/runde2/`.
+## Stand Runde 2 (1.12.2026, fertig bis auf das Offene unten)
+- [x] 1 Städte · [x] 2 Boden · [x] 3 Umland · [x] 4 Felder · [x] 5 Wege · [x] 6 Zeichen · [x] 7 Zoom/Grenzen · [x] 8 Nebel · [x] 9 Schiffe · [~] 10 Handy · [x] 12 Schluss
+- Bilder: Vorher (Runde 1) `docs/assets/nachher/`, Nachher `docs/assets/runde2/` (Szene 164 und Erde, weit, mittel, nah; `vergleich_*.png` untereinander). Keine Vorlage-Bilder im Repo.
+- Entscheide: `doku/aenderungen.md`, «Runde 2». Messungen: `doku/leistung.md`.
+- Hinweis zu Szene 163/164: die Karte ist klein (60 × 36), weiter als bis zur nahen Stufe lässt sie sich nicht zoomen; mittel und weit zeigen die Bilder der Erde.
+
+### Kriterien Runde 2 (bei der Spiel-Zoomstufe)
+- [x] Alle Städte aus einem Spiel: ein Baustil, keine Glastürme, A Weiler bis E Stadt mit Mauer.
+- [x] Boden ruhig, ohne Schachbrett.
+- [x] Keine verstreuten Rechtecke; Häuschen im Stil der Städte in Gruppen an den Ausfallwegen, mit Gärten.
+- [x] Kein schräges Strichmuster; Felder ruhig, Hecken an etwa der Hälfte der Ränder.
+- [x] Wege schmal (3) und geschwungen, neben den Schienen; ab Stufe C heller Stein.
+- [x] Keine grünen Punkte; Zahlen nur beim Zeigen oder Antippen.
+- [x] Grenzen glatt; der «gelbe Schein» war der Nebel des Langen Spiels, jetzt ein ruhiger grau-blauer Schleier.
+- [x] Nebel nicht rechteckig (Rand rund und ausgefranst; die gesehene Fläche selbst folgt den Zellen des Spiels).
+- [~] Flüssig auf dem 4-mal langsameren Prozessor: ja (Bild der Seite 7 bis 10 ms, Bildabstand wie `main`). Unter 1 s bis scharf beim Start: **nein**, 2.3 s.
+- [~] Neben der Vorlage: keine Vorlage-Bilder vorhanden, gegen die Merkmale geprüft.
+
+### Offen nach Runde 2
+- Unter 1 s bis scharf beim Start (heute 2.3 s auf der vollen Erde): eine nahe Kachel ist noch zu teuer; nächster Schritt wäre, die Farbstufe der Karte (`render`, Abschnitt «4. the colours», gut 40 % der Zeit) zu verbilligen oder die ersten Kacheln in Vierteln zu rechnen.
+- Häuschen stehen manchmal auf den Schienen (die Wege des Spiels sind nicht immer dort, wo die Ausfallwege vermutet werden).
+- Grenzen zwischen fremden Ländern wirken im mittleren Zoom leicht gestrichelt (1 Kunstpixel mit 55 %).
+- `test/ui.js` auf der Pixel-Seite: Abbruch wegen der Regeln des Langen Spiels (Atombombe erst nach Forschung), nicht wegen der Pixel-Seite; der Test müsste für das Lange Spiel eigene Schritte bekommen.
+- Schiffe von Hand: angeschlossen, aber noch keine Bilder.
