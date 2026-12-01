@@ -10454,8 +10454,8 @@ void main() {
     if (sig === this.fogSig && FOG) return;
     this.fogSig = sig;
     const CW = g.CW, CH = g.CH, n = CW * CH, D = G.LANG.fogSee;
-    if (!this.fogGrid || this.fogGrid.length !== n) { this.fogGrid = new Uint8Array(n); this.fogDist = new Int16Array(n); this.fogQ = new Int32Array(n); }
-    const grid = this.fogGrid, dist = this.fogDist, q = this.fogQ;
+    if (!this.fogBuf || this.fogBuf.length !== n) { this.fogBuf = new Uint8Array(n); this.fogDist = new Int16Array(n); this.fogQ = new Int32Array(n); }
+    const grid = this.fogBuf, dist = this.fogDist, q = this.fogQ;
     grid.fill(0); dist.fill(-1);
     let qh = 0, qt = 0;
     const seed = (p) => { if (p.post) for (const id of p.post.cells.keys()) if (dist[id] < 0) { dist[id] = 0; grid[id] = 1; q[qt++] = id; } };
@@ -10510,7 +10510,29 @@ void main() {
     // realms under a spy's eye: all their land
     if (h.spy) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
     FOG = grid; FOG_CW = CW;
-    this.fogGrid = grid; this.fogCW = CW; this.fogScanN = (this.fogScanN || 0) + 1;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
+    this.fogCW = CW; this.fogScanN = (this.fogScanN || 0) + 1;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
+    // round 3, only the pixel page: the veil follows the land round, not in the square steps of the
+    // cells (the steps outward count diagonals as one, so the seen area was a box). For the picture
+    // only: a cell seen from the land stays seen within a round distance (chamfer 3 / 4, about
+    // euclidean) of D cells; what the game shows does not change (FOG, fogHides).
+    if (G.PixWorld) {
+      const rd = this.fogRound && this.fogRound.length === n ? this.fogRound : (this.fogRound = new Uint8Array(n)), cd = this.fogCh && this.fogCh.length === n ? this.fogCh : (this.fogCh = new Int32Array(n));
+      for (let i = 0; i < n; i++) cd[i] = dist[i] === 0 ? 0 : 1e9;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const i = y * CW + x; let v = cd[i];
+        if (x > 0 && cd[i - 1] + 3 < v) v = cd[i - 1] + 3;
+        if (y > 0) { if (cd[i - CW] + 3 < v) v = cd[i - CW] + 3; if (x > 0 && cd[i - CW - 1] + 4 < v) v = cd[i - CW - 1] + 4; if (x < CW - 1 && cd[i - CW + 1] + 4 < v) v = cd[i - CW + 1] + 4; }
+        cd[i] = v;
+      }
+      for (let y = CH - 1; y >= 0; y--) for (let x = CW - 1; x >= 0; x--) {
+        const i = y * CW + x; let v = cd[i];
+        if (x < CW - 1 && cd[i + 1] + 3 < v) v = cd[i + 1] + 3;
+        if (y < CH - 1) { if (cd[i + CW] + 3 < v) v = cd[i + CW] + 3; if (x < CW - 1 && cd[i + CW + 1] + 4 < v) v = cd[i + CW + 1] + 4; if (x > 0 && cd[i + CW - 1] + 4 < v) v = cd[i + CW - 1] + 4; }
+        cd[i] = v;
+      }
+      for (let i = 0; i < n; i++) rd[i] = grid[i] && (dist[i] < 0 || cd[i] <= D * 3 + 1) ? 1 : 0;   // planes, recon and spies: as the game
+      this.fogGrid = rd;
+    } else this.fogGrid = grid;
     // the veil: one pixel per cell, drawn stretched over the map
     const c = this.fogCv || (this.fogCv = document.createElement('canvas'));
     if (c.width !== CW || c.height !== CH) { c.width = CW; c.height = CH; }

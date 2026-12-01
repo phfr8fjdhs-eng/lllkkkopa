@@ -156,8 +156,9 @@
     const W = Math.max(5, Math.round(P.lotW * sc)), H = Math.max(4, Math.round(P.lotH * sc));
     const ry = Math.floor(hy / H), sx = hx + Math.floor(hash(ry, 3, 107) * W), rx = Math.floor(sx / W), lx = sx - rx * W, ly = hy - ry * H;
     const hl = hash(rx, ry, 108);
-    // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in)
-    if ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45)) return hl < 0.08 && ((lx + ly) % 6 === 0) ? 5 : 0;
+    // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in);
+    // only near (round 3: further out the hedges read as a dashed line)
+    if (detail === 2 && ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45))) return hl < 0.08 && ((lx + ly) % 6 === 0) ? 5 : 0;
     const kind = 1 + Math.floor(hash(rx, ry, 109) * 4);
     const fur = detail === 2 && ((hl < 0.5 ? lx : ly) % 3 === 0) && kind !== 2;
     return kind + (fur ? 16 : 0);
@@ -1019,7 +1020,7 @@
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
     if (fg) {
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 96, fr = 52, fgc = 60, fb = 76;   // a grey blue veil: darker and paler, not black
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 112, fr = 40, fgc = 48, fb = 64;   // a calm grey blue veil: darker and paler, not black (round 3: a little darker)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;
