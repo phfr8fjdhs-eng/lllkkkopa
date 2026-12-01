@@ -68,7 +68,7 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -123,6 +123,14 @@
     onmessage = function (e) {
       const m = e.data;
       if (m.map) { src = new G.PixMap.Source(m.map); return; }
+      if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
+        let px = null;
+        try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
+        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined') {
+          createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) { postMessage({ gen: m.gen, bm: bm }, [bm]); }, function () { postMessage({ gen: m.gen, px: px }, [px.buffer]); });
+        } else postMessage({ gen: m.gen, px: px }, [px.buffer]);
+        return;
+      }
       const mask = new Uint8Array(m.aw * m.ah);
       const px = G.PixMap.render(src, m.ax0, m.ay0, m.aw, m.ah, m.k, m.detail, null, { structs: m.structs, mask: mask, scale: m.scale, K: m.K });
       // the picture ready to draw (no work for the page), where the browser can
@@ -240,91 +248,92 @@
     const F = fieldsOf(t.lv), F0 = S.tile, x0 = Math.floor(t.tx * F / F0) - 1, y0 = Math.floor(t.ty * F / F0) - 1, x1 = Math.floor(((t.tx + 1) * F - 1) / F0) + 1, y1 = Math.floor(((t.ty + 1) * F - 1) / F0) + 1;
     let v = 0;
     if (TVER) for (let y = Math.max(0, y0); y <= Math.min(TH2 - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(TW - 1, x1); x++) v = (v * 31 + TVER[y * TW + x]) | 0;
-    return v + ':' + (viewObj.fogGrid ? viewObj.fogScanN : 0);
-  }
-  const OWN = { buf: null };
-  function overlay(g, t, K, viewObj, force) {
-    const ver = verOf(g, t, viewObj);
-    if (t.ovVer === ver) return t.ov;
-    if (!force && perf.now() > TBUDGET) return t.ov;   // the last one (or none yet) until a frame has time
-    t.ovVer = ver;
-    const aw = t.cv.width, ah = t.cv.height, k = kOf(K, t.lv), m = t.maskA, ax0 = t.ax0, ay0 = t.ay0;
-    if (!t.ov) { t.ov = document.createElement('canvas'); t.ov.width = aw; t.ov.height = ah; t.ovIm = t.ov.getContext('2d').createImageData(aw, ah); }
-    const out = new Uint32Array(t.ovIm.data.buffer), own = g.owner, W = g.W, H = g.H, h = g.human ? g.human.id : -1;
-    // 1. the realm of every art pixel, with a rim of B pixels for the borders
-    const B = 2, bw2 = aw + 2 * B, bh2 = ah + 2 * B, n2 = bw2 * bh2;
-    if (!OWN.buf || OWN.buf.length < n2) OWN.buf = new Int32Array(n2);
-    const O = OWN.buf;
-    const at = function (x, y) { x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y; return own[y * W + x]; };
-    for (let y = 0; y < bh2; y++) {
-      const fy = (ay0 + y - B + 0.5) / k - 0.5, iy = Math.floor(fy), wy = fy - iy;
-      for (let x = 0; x < bw2; x++) {
-        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix;
-        const a = at(ix, iy), b = at(ix + 1, iy), c = at(ix, iy + 1), d = at(ix + 1, iy + 1);
-        let o = a;
-        if (!(a === b && a === c && a === d)) {
-          // the owner with the most weight of the four (a smooth line between the tile centres)
-          const wa = (1 - wx) * (1 - wy), wb = wx * (1 - wy), wc = (1 - wx) * wy, wd = wx * wy;
-          let best = -1, bwt = -1;
-          for (const cand of [a, b, c, d]) {
-            const s2 = (cand === a ? wa : 0) + (cand === b ? wb : 0) + (cand === c ? wc : 0) + (cand === d ? wd : 0);
-            if (s2 > bwt + 1e-9 || (Math.abs(s2 - bwt) <= 1e-9 && cand > best)) { bwt = s2; best = cand; }
-          }
-          o = best;
-        }
-        O[y * bw2 + x] = o;
-      }
-    }
-    // 2. colour: tint, band, border (only on the land)
-    const al = Math.round(S.tint * 255), sc = t.lv ? 1 : 1, bwA = Math.max(1, Math.round(S.border / (1 << t.lv))), bandA = Math.max(1, Math.round(S.band / (1 << t.lv)));
-    void sc;
-    const P = g.players;
-    for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
-      const i = y * aw + x;
-      let col = 0;
-      if (m[i] === 1) {
-        const j = (y + B) * bw2 + x + B, o = O[j];
-        if (o) {
-          // the nearest other realm within the border's width (4 directions), and whether it is the player's
-          let dist = 99, other = 0;
-          for (let r = 1; r <= Math.max(bwA, bandA + bwA) && r <= B + 1 && dist === 99; r++) {
-            if (r > B) break;
-            const q1 = O[j - r], q2 = O[j + r], q3 = O[j - r * bw2], q4 = O[j + r * bw2];
-            if (q1 !== o) { dist = r; other = q1; } else if (q2 !== o) { dist = r; other = q2; } else if (q3 !== o) { dist = r; other = q3; } else if (q4 !== o) { dist = r; other = q4; }
-          }
-          const p = P[o];
-          const mine = o === h || other === h;
-          if (dist <= (mine ? bwA : 1)) col = ((mine ? 255 : 140) << 24 | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
-          else if (dist <= bwA + bandA && mine) col = (Math.round(S.bandA * 255) << 24 | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
-          else col = (al << 24 | (p.b << 16) | (p.g << 8) | p.r) >>> 0;
-        }
-      }
-      out[i] = col;
-    }
-    // 3. the fog over all of it
+    // the fog cells under the tile (only those: a scan that changes nothing here keeps the overlay)
     const FG = viewObj.fogGrid;
     if (FG) {
-      const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(H / CS), fa = 120, fr = 22, fgc = 40, fb = 58;
-      for (let y = 0; y < ah; y++) {
-        const fy = (ay0 + y + 0.5) / k / CS - 0.5, iy = Math.floor(fy), wy = fy - iy;
-        const y0 = iy < 0 ? 0 : iy >= CH ? CH - 1 : iy, y1 = iy + 1 >= CH ? CH - 1 : iy + 1 < 0 ? 0 : iy + 1;
-        for (let x = 0; x < aw; x++) {
-          const fx = (ax0 + x + 0.5) / k / CS - 0.5, ix = Math.floor(fx), wx = fx - ix;
-          const x0 = ix < 0 ? 0 : ix >= CW ? CW - 1 : ix, x1 = ix + 1 >= CW ? CW - 1 : ix + 1 < 0 ? 0 : ix + 1;
-          // seen (1) or not (0), smooth between the cells, frayed by a fixed noise
-          let v = (FG[y0 * CW + x0] * (1 - wx) + FG[y0 * CW + x1] * wx) * (1 - wy) + (FG[y1 * CW + x0] * (1 - wx) + FG[y1 * CW + x1] * wx) * wy;
-          const hx = ax0 + x, hy = ay0 + y;
-          v += PM.noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + PM.noise(hx / 3, hy / 3, 202) * 0.06;
-          if (v > 0.56 || (v > 0.48 && ((hx + hy) & 1))) continue;   // seen; a row of mixed pixels at the rim
-          const i = y * aw + x, c = out[i], ca = c >>> 24;
-          // the veil over the colour that is there: alpha fa over ca
-          const A = fa + ca * (255 - fa) / 255, f = fa / A;
-          const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
-          out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
-        }
-      }
+      const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(g.H / CS), F0f = S.tile;
+      const c0 = Math.max(0, Math.floor(x0 * F0f / CS) - 1), r0 = Math.max(0, Math.floor(y0 * F0f / CS) - 1), c1 = Math.min(CW - 1, Math.ceil((x1 + 1) * F0f / CS)), r1 = Math.min(CH - 1, Math.ceil((y1 + 1) * F0f / CS));
+      let f = 1;
+      for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
+      return v + ':' + f;
     }
-    t.ov.getContext('2d').putImageData(t.ovIm, 0, 0);
+    return v + ':-';
+  }
+  // the colour of every player by id (0xBBGGRR), made anew when players come
+  let PAL = null;
+  function palOf(g) {
+    const P = g.players;
+    if (!PAL || PAL.length !== P.length) {
+      PAL = new Uint32Array(P.length);
+      for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = (P[i].b << 16) | (P[i].g << 8) | P[i].r;
+    }
+    return PAL;
+  }
+  // the overlay job of a tile: everything G.PixMap.overlay needs, copied (the game goes on meanwhile)
+  function ovJob(g, t, K, viewObj) {
+    const k = kOf(K, t.lv), aw = t.cv.width, ah = t.cv.height, W = g.W, H = g.H;
+    const rx0 = Math.max(0, Math.floor(t.ax0 / k) - 2), ry0 = Math.max(0, Math.floor(t.ay0 / k) - 2);
+    const rx1 = Math.min(W, Math.ceil((t.ax0 + aw) / k) + 2), ry1 = Math.min(H, Math.ceil((t.ay0 + ah) / k) + 2), rw = rx1 - rx0, rh = ry1 - ry0;
+    const own = new Uint16Array(rw * rh), O = g.owner;
+    for (let y = 0; y < rh; y++) { const r = (ry0 + y) * W + rx0; for (let x = 0; x < rw; x++) own[y * rw + x] = O[r + x]; }
+    let fog = null;
+    const FG = viewObj.fogGrid;
+    if (FG) {
+      const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(H / CS);
+      const cx0 = Math.max(0, Math.floor(rx0 / CS) - 1), cy0 = Math.max(0, Math.floor(ry0 / CS) - 1), cx1 = Math.min(CW, Math.ceil(rx1 / CS) + 1), cy1 = Math.min(CH, Math.ceil(ry1 / CS) + 1);
+      const cw = cx1 - cx0, ch = cy1 - cy0, grid = new Uint8Array(cw * ch);
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) grid[y * cw + x] = FG[(cy0 + y) * CW + cx0 + x] ? 1 : 0;
+      fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
+    }
+    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, border: S.border, band: S.band, bandA: S.bandA };
+  }
+  let OVW = null, OVFIRST = false;
+  const OVBUSY = [];
+  function ovWorker() {
+    if (OVW !== null) return OVW;
+    OVW = false;
+    if (!workers().length) return OVW;   // the same code as the tile workers, without a map
+    try {
+      const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
+      const w = new Worker(URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' })));
+      w.onmessage = function (e) {
+        const m = e.data, t = OVBUSY.shift();
+        if (!t) return;
+        t.ovBusy = false;
+        if (m.err) { PW.stats.ovErr = m.err; return; }
+        if (m.gen !== GEN) return;
+        if (t.ov && t.ov.close) t.ov.close();
+        if (m.bm) t.ov = m.bm;
+        else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
+        t.ovVer = t.ovWant;
+      };
+      OVW = w;
+    } catch (e) { OVW = false; }
+    return OVW;
+  }
+  function overlay(g, t, K, viewObj, force) {
+    const ver = verOf(g, t, viewObj);
+    if (t.ovVer === ver || t.ovBusy) return t.ov;
+    const w = ovWorker();
+    if (w) {
+      // a few at a time; a tile that has one waits a little (the front changes every tick), so the
+      // tiles without any come first and none starves
+      if (OVBUSY.length >= 4 || (t.ov && OVFIRST) || (t.ov && perf.now() - (t.ovAt || 0) < 300)) return t.ov;
+      t.ovAt = perf.now();
+      t.ovBusy = true; t.ovWant = ver; OVBUSY.push(t);
+      const m = ovJob(g, t, K, viewObj);
+      m.ov = true; m.gen = GEN;
+      w.postMessage(m, [m.own.buffer, m.mask.buffer]);
+      return t.ov;
+    }
+    // no worker: here, as long as this frame's time allows
+    if (!force && perf.now() > TBUDGET) return t.ov;
+    t.ovVer = ver;
+    const px = PM.overlay(ovJob(g, t, K, viewObj));
+    if (!t.ov || t.ov.close) { t.ov = document.createElement('canvas'); t.ov.width = t.cv.width; t.ov.height = t.cv.height; }
+    const cx = t.ov.getContext('2d'), im = cx.createImageData(t.ov.width, t.ov.height);
+    new Uint32Array(im.data.buffer).set(px); cx.putImageData(im, 0, 0);
     return t.ov;
   }
 
@@ -369,6 +378,33 @@
     const vx0 = Math.max(0, Math.floor(-ox / z)), vy0 = Math.max(0, Math.floor(-oy / z));
     const vx1 = Math.min(W, Math.ceil((viewObj.cw - ox) / z)), vy1 = Math.min(H, Math.ceil((viewObj.ch - oy) / z));
     return { K: K, lv: lv, F: F, k: kOf(K, lv), vx0: vx0, vy0: vy0, vx1: vx1, vy1: vy1 };
+  }
+  // Round 2: the near tiles round the player's own land and towns are asked for even when not in
+  // view (after those in view), and kept: the first zoom to the own land is sharp at once.
+  let HOME = null, HOMEAT = -1e9;
+  function prewarm(g, lv) {
+    const h = g.human;
+    if (!h || !h.alive || !h.border || !h.border.size) return;
+    const F = S.tile;
+    if (FRAME - HOMEAT > 60 || !HOME) {
+      HOMEAT = FRAME;
+      let sx = 0, sy = 0, n = 0;
+      for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 200) break; }
+      HOME = [sx / n, sy / n];
+      for (const u of h.units) if (u.type === G.UT.CITY && u.active !== false && HOME.length < 8) HOME.push(u.x, u.y);   // the first three towns
+    }
+    if (lv > 2) buckets(g, F);
+    for (let i = 0; i < HOME.length; i += 2) {
+      const cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F);
+      const r = i ? 0 : 1;   // round the land's middle 3 × 3 tiles, at a town its own tile (memory: G.PIX_STYLE.cacheMB)
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const tx = cx + dx, ty = cy + dy;
+        if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;
+        const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigOf(list), d = Math.abs(dx) + Math.abs(dy) + i;
+        want(0, tx, ty, sig, list, 40 + d);
+        if (!i) want(1, tx, ty, sig, list, 60 + d);
+      }
+    }
   }
   // Is everything in view drawn by tiles (of this or a coarser stage)? Then the plain map under it
   // is not needed (src/06_view.js skips it).
@@ -427,6 +463,7 @@
       // and the next coarser one is asked for, so a stand-in comes soon
       if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, 50); }
     }
+    prewarm(g, lv);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;
     for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].frame === FRAME) QUEUE[n++] = QUEUE[i];
@@ -435,7 +472,20 @@
     pump();
     // the realms and the fog: the overlay per drawn tile (borders and fog are in it, round 2)
     ctx.imageSmoothingEnabled = lv > 2;
-    for (const t of drawn) { const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs); if (ov) blitTile(ctx, t, ov, s, OX, OY, zd); }
+    OVFIRST = drawn.some(function (t) { return !t.ov && !t.ovBusy; });
+    drawn.sort(function (a, b) { return Math.abs(a.tx + 0.5 - cxm) + Math.abs(a.ty + 0.5 - cym) - Math.abs(b.tx + 0.5 - cxm) - Math.abs(b.ty + 0.5 - cym); });
+    for (const t of drawn) {
+      const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
+      if (ov) { blitTile(ctx, t, ov, s, OX, OY, zd); continue; }
+      // no overlay yet: the fog of the game, smooth, over this tile (never a bright square)
+      const fc = viewObj.fogCv;
+      if (viewObj.fogGrid && fc) {
+        const CS = G.POST.cell, Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd, w = Math.min(Fd, W - x), h = Math.min(Fd, H - y);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd);
+        ctx.imageSmoothingEnabled = lv > 2;
+      }
+    }
     ctx.restore();
     PW.stats.drawMs = perf.now() - t0;
     return true;

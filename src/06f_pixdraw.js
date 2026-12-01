@@ -205,7 +205,8 @@
         const h = ((d[4 * i] << 16) | (d[4 * i + 1] << 8) | d[4 * i + 2]).toString(16).padStart(6, '0');
         p.d[i] = MAG[h] || X.pack(d[4 * i], d[4 * i + 1], d[4 * i + 2], a);
       }
-      p.cx = img.width / 2; p.cy = img.height - img.width / 2; p.ax = p.cx; p.ay = img.height;
+      if (name.indexOf('schiff_') === 0) { p.cx = img.width / 2; p.cy = img.height / 2; p.ax = p.cx; p.ay = p.cy; }   // a ship: its middle
+      else { p.cx = img.width / 2; p.cy = img.height - img.width / 2; p.ax = p.cx; p.ay = img.height; }
       D.hand.set(name, p);
     };
     img.src = G.PIX_SPRITES[name];
@@ -224,6 +225,8 @@
   // before the cut out ships of the reference, at one slant, mirrored by the heading)
   D.ship = function (type, cls, dir, soon) {
     const kind = type === UT.TRANSPORT ? 'boat' : (type === UT.TRADE ? 'trade' : 'war') + (cls || 0), d = dir || 0;
+    // a ship drawn by hand: src/assets/sprites/schiff_<kind>_<direction 0–7>.png (doku/stil.md), the ship in the middle of the picture
+    if (D.hand.size) { const h = D.hand.get('schiff_' + kind + '_' + d); if (h) return h; }
     return pixSoon('ship' + kind + d, () => G.PixShips.ship(kind, d), soon);
   };
   D.mine = function () { return pix('mine', F.mine); };

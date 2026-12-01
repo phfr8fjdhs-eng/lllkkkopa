@@ -57,7 +57,7 @@
       if (nx * (A0[0] + B0[0]) + ny * (A0[1] + B0[1]) < 0) { nx = -nx; ny = -ny; }
       if (nx + ny <= 0) continue;
       const lit = ny > nx;
-      iso.face([A0[0], A0[1], 0], [ex, ey, 0], [0, 0, h], false, (s2, t2) => (t2 * h < 1 ? M.low : d.stripe && t2 * h >= h - 1.2 && t2 * h < h - 0.4 ? PC2 : lit ? M.side : M.shade));
+      iso.face([A0[0], A0[1], 0], [ex, ey, 0], [0, 0, h], false, (s2, t2) => (t2 * h < 1.6 ? M.low : d.stripe && t2 * h >= h - 1.2 && t2 * h < h - 0.4 ? PC2 : lit ? M.side : M.shade));
     }
     // the deck: every pixel whose point on the deck plane lies inside the hull
     deck(iso, poly, u, v, h, (s, t, px, py, e) => d.deck(s, t, px, py, e, M));
@@ -126,16 +126,17 @@
       const k = i / 160, a = k * Math.PI * 2, q = poly[Math.floor(k * poly.length)], q2 = poly[(Math.floor(k * poly.length) + 1) % poly.length];
       const f = k * poly.length - Math.floor(k * poly.length), s = q[0] + (q2[0] - q[0]) * f, t = q[1] + (q2[1] - q[1]) * f;
       const [x, y] = at(s * 1.04 + Math.sign(s) * 0.25, t * 1.15 + Math.sign(t) * 0.25);
-      if (hash(x, y, 301) < 0.2) continue;
-      add.push(x, y, FOAM[hash(x, y, 302) < 0.6 ? 1 : 2]);
+      if (hash(x, y, 301) < 0.08) continue;   // round 2: a fuller, lighter rim of foam
+      add.push(x, y, FOAM[hash(x, y, 302) < 0.5 ? 2 : 3]);
       void a;
     }
     // bow spray, wake behind the stern
     const [bx, by] = at(d.L / 2 + 0.6, 0);
     add.push(bx, by, FOAM[3]);
-    for (let k = 1; k <= 7; k++) {
+    for (let k = 1; k <= 14; k++) {   // round 2: twice as long
       const s = -d.L / 2 - k * 0.55, spread = d.W * 0.18 + k * 0.12;   // the wake opens behind the stern
-      for (const t of [-spread, spread]) { const [x, y] = at(s, t); if (hash(x, y, 303) < 0.75) add.push(x, y, FOAM[k < 3 ? 2 : k < 5 ? 1 : 0]); }
+      for (const t of [-spread, spread]) { const [x, y] = at(s, t); if (hash(x, y, 303) < (k < 8 ? 0.8 : 0.5)) add.push(x, y, FOAM[k < 4 ? 3 : k < 7 ? 2 : k < 10 ? 1 : 0]); }
+      if (k < 6) { const [x, y] = at(s, 0); if (hash(x, y, 304) < 0.6) add.push(x, y, FOAM[1]); }   // the churned water right behind
     }
     for (let i = 0; i < add.length; i += 3) {
       const x = add[i], y = add[i + 1];

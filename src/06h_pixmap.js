@@ -907,5 +907,79 @@
     return m;
   }
 
-  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses };
+  // The overlay of a landscape tile (round 2, src/06j_pixworld.js): realms, borders and fog at its
+  // art pixels, worked out in a worker of its own. m: aw, ah, ax0, ay0 (art pixels), k (art pixels
+  // per tile), lv; own: the owners of the tiles rx0..rx0+rw × ry0..ry0+rh; W, H the map; pal: the
+  // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
+  // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
+  // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
+  function overlay(m) {
+    const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
+    const out = new Uint32Array(aw * ah), B = 2, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);
+    const at = function (x, y) {
+      x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
+      x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
+      return own[y * rw + x];
+    };
+    // 1. the realm of every art pixel: of the four tiles round it, the one with the most weight
+    for (let y = 0; y < bh2; y++) {
+      const fy = (ay0 + y - B + 0.5) / k - 0.5, iy = Math.floor(fy), wy = fy - iy;
+      let lx = -1e9, a = 0, b = 0, c = 0, d = 0;
+      for (let x = 0; x < bw2; x++) {
+        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix;
+        if (ix !== lx) { lx = ix; a = at(ix, iy); b = at(ix + 1, iy); c = at(ix, iy + 1); d = at(ix + 1, iy + 1); }
+        let o = a;
+        if (!(a === b && a === c && a === d)) {
+          const wa = (1 - wx) * (1 - wy), wb = wx * (1 - wy), wc = (1 - wx) * wy, wd = wx * wy;
+          let best = -1, bwt = -1;
+          for (let q = 0; q < 4; q++) {
+            const cand = q === 0 ? a : q === 1 ? b : q === 2 ? c : d;
+            const s2 = (cand === a ? wa : 0) + (cand === b ? wb : 0) + (cand === c ? wc : 0) + (cand === d ? wd : 0);
+            if (s2 > bwt + 1e-9 || (Math.abs(s2 - bwt) <= 1e-9 && cand > best)) { bwt = s2; best = cand; }
+          }
+          o = best;
+        }
+        O[y * bw2 + x] = o;
+      }
+    }
+    // 2. tint, band, border on the land
+    const al = Math.round(m.tint * 255), bwA = Math.max(1, Math.round(m.border / (1 << m.lv))), bandA = Math.max(1, Math.round(m.band / (1 << m.lv))), ba = Math.round(m.bandA * 255);
+    for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
+      const i = y * aw + x;
+      if (mask[i] !== 1) continue;
+      const j = (y + B) * bw2 + x + B, o = O[j];
+      if (!o) continue;
+      let dist = 99, other = 0;
+      for (let r = 1; r <= B; r++) {
+        const q1 = O[j - r], q2 = O[j + r], q3 = O[j - r * bw2], q4 = O[j + r * bw2];
+        if (q1 !== o) { dist = r; other = q1; break; } if (q2 !== o) { dist = r; other = q2; break; }
+        if (q3 !== o) { dist = r; other = q3; break; } if (q4 !== o) { dist = r; other = q4; break; }
+      }
+      const rgb = pal[o] & 0xffffff, mine = o === h || other === h;
+      out[i] = ((dist <= (mine ? bwA : 1) ? (mine ? 255 : 140) : dist <= bwA + bandA && mine ? ba : al) << 24 | rgb) >>> 0;
+    }
+    // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
+    const fg = m.fog;
+    if (fg) {
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 96, fr = 52, fgc = 60, fb = 76;   // a grey blue veil: darker and paler, not black
+      for (let y = 0; y < ah; y++) {
+        const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
+        const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;
+        for (let x = 0; x < aw; x++) {
+          const fx = (ax0 + x + 0.5) / k / CS - 0.5 - fg.cx0, ix = Math.floor(fx), wx = fx - ix;
+          const x0 = ix < 0 ? 0 : ix >= cw ? cw - 1 : ix, x1 = ix + 1 >= cw ? cw - 1 : ix + 1 < 0 ? 0 : ix + 1;
+          let v = (grid[y0 * cw + x0] * (1 - wx) + grid[y0 * cw + x1] * wx) * (1 - wy) + (grid[y1 * cw + x0] * (1 - wx) + grid[y1 * cw + x1] * wx) * wy;
+          if (v > 0.85) continue;
+          const hx = ax0 + x, hy = ay0 + y;
+          if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + noise(hx / 3, hy / 3, 202) * 0.06;
+          if (v > 0.56 || (v > 0.48 && ((hx + hy) & 1))) continue;
+          const i = y * aw + x, c = out[i], ca = c >>> 24, A = fa + ca * (255 - fa) / 255, f = fa / A;
+          const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
+          out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
+        }
+      }
+    }
+    return out;
+  }
+  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay };
 })(globalThis.G = globalThis.G || {});

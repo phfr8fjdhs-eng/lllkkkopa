@@ -71,13 +71,18 @@ U = {
 for ch, rows in U.items():
     G.setdefault(ch, rows)
 PX, ASC = 100, 800            # one pixel = 100 units, the line 1000 units
-def glyph(rows):
+def cols(rows):
+    xs = [x for row in rows for x, c in enumerate(row) if c == "#"]
+    return (min(xs), max(xs)) if xs else (0, 0)
+# round 2: proportional (a dot or an i is narrow), one pixel of space after each glyph; digits keep one width
+def glyph(rows, fixed=False):
     pen = TTGlyphPen(None)
+    c0 = 0 if fixed else cols(rows)[0]
     for y, row in enumerate(rows):
         for x, c in enumerate(row):
             if c != "#":
                 continue
-            x0, y0 = x * PX + 50, (6 - y) * PX     # baseline under the 7th row
+            x0, y0 = (x - c0) * PX, (6 - y) * PX     # baseline under the 7th row
             pen.moveTo((x0, y0)); pen.lineTo((x0, y0 + PX)); pen.lineTo((x0 + PX, y0 + PX)); pen.lineTo((x0 + PX, y0)); pen.closePath()
     return pen.glyph()
 
@@ -86,12 +91,16 @@ fb = FontBuilder(1000, isTTF=True)
 fb.setupGlyphOrder(names)
 cmap = {32: "space"}
 glyphs = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}
+adv = {".notdef": 600, "space": 400}
 for i, (ch, rows) in enumerate(G.items()):
+    fixed = ch.isdigit()
     cmap[ord(ch)] = "g%d" % i
-    glyphs["g%d" % i] = glyph(rows)
+    glyphs["g%d" % i] = glyph(rows, fixed)
+    a, b = cols(rows)
+    adv["g%d" % i] = 600 if fixed else (b - a + 2) * PX
 fb.setupCharacterMap(cmap)
 fb.setupGlyf(glyphs)
-fb.setupHorizontalMetrics({n: (600, 0) for n in names})
+fb.setupHorizontalMetrics({n: (adv[n], 0) for n in names})
 fb.setupHorizontalHeader(ascent=ASC, descent=-200)
 fb.setupNameTable({"familyName": "GrenzlandPixel", "styleName": "Regular"})
 fb.setupOS2(sTypoAscender=ASC, usWinAscent=ASC, usWinDescent=200)

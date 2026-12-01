@@ -29,6 +29,22 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
     return x0;
   }, N);
   await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 300000 });
+  // round 2: from the start of play, how long until the near view of the own land is sharp
+  // (the tiles round it are made ahead, G.PixWorld prewarm); the camera at the game zoom there
+  const sharp = await page.evaluate(() => new Promise((done) => {
+    const v = G.debug.view, g = G.debug.game, h = g.human, t0 = performance.now();
+    let sx = 0, sy = 0, n = 0;
+    for (const b of h.border) { sx += b % g.W; sy += (b / g.W) | 0; if (++n >= 200) break; }
+    v.fly = null; v.cam.x = sx / n; v.cam.y = sy / n; v.cam.z = 6; v.clampCam();
+    const loop = () => {
+      const z = v.cam.z, ox = v.cw / 2 - v.cam.x * z, oy = v.ch / 2 - v.cam.y * z, K = G.PixWorld.K(g), F = 64;
+      let ok = G.PixWorld.stage(K, z, v.dpr) === 0;
+      for (let ty = Math.floor(-oy / z / F); ok && ty * F < (v.ch - oy) / z; ty++) for (let tx = Math.floor(-ox / z / F); ok && tx * F < (v.cw - ox) / z; tx++) { const t = G.PixWorld.cache.get((0 * 4096 + ty) * 4096 + tx); if (!(t && t.cv)) ok = false; }
+      if (ok || performance.now() - t0 > 20000) { done(Math.round(performance.now() - t0)); return; }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }));
   const placed = await page.evaluate((N) => {
     const g = G.debug.game, h = g.human, W = g.W, cx = Math.round((9.2 - G.EARTH_LON0) / 360 * W), cy = 700, LV = [1, 3, 7, 15, 40];
     let n = 0;
@@ -71,7 +87,7 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
     }), [zz]);
     res.push(name + ' ' + JSON.stringify(r));
   }
-  console.log('Erde, CPU x' + CPU + ', Laden ' + load.toFixed(1) + ' s, Städte ' + placed);
+  console.log('Erde, CPU x' + CPU + ', Laden ' + load.toFixed(1) + ' s, scharf nach dem Start ' + sharp + ' ms, Städte ' + placed);
   for (const r of res) console.log('  ' + r);
   if (errors.length) console.log('Fehler', errors.slice(0, 3));
   await browser.close();
