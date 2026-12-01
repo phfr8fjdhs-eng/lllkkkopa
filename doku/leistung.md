@@ -514,3 +514,15 @@ Headless Chrome ohne Grafikkarte, 1600 × 900, Erde, Runde 10 bis 25 Minuten vor
 - **Schärfe 2 kostet am meisten:** klassisch 17 → 26 ms pro Bild, Langes Spiel 17 → 48 bis 74 ms. Im Langen Spiel ist der Nebel (`drawFog`, ein über die ganze Karte gestrecktes, geglättetes Bild) der grösste Teil: ohne ihn 48 → 20 ms (hier ohne Grafikkarte; mit Grafikkarte ist das Strecken wohl billig, nicht gemessen). Den Nebel nur im sichtbaren Ausschnitt zu zeichnen (Quell-Rechteck) war hier **dreimal langsamer** (47 → 144 ms), wohl ein anderer Weg in Chrome für Bildausschnitte. Verworfen.
 - **Umgesetzt:** automatische Schärfe auch am Computer (`sharpTick`, `src/06_view.js`). Langes Spiel, Schärfe 2: 74 ms → 30 ms pro Bild (Schärfe am Ende 1). Klassisch bei 20 ms: bleibt bei 2, weil schnell genug.
 - **Offen:** auf einem PC mit Grafikkarte messen (Entwicklerwerkzeuge, Leistung); `?schiffe=gl` dort gegen ohne vergleichen; Nebel billiger, falls er mit Grafikkarte noch zählt (zum Beispiel nur bei Kamera- oder Nebeländerung in eine Leinwand in Bildschirmgrösse rechnen).
+
+## Geändert am 30.11.2026: Rausgezoomt in langen Runden
+`node test/zoom_lang.js welt 6000` mit `MODE=lang` (Chrome ohne Grafikkarte, 1600 x 900), Abstand zwischen zwei Bildern im Mittel:
+| Zoom (zz) | vorher | nachher |
+| --- | --- | --- |
+| 0.76 (ganze Karte) | 187 ms | 16.7 ms |
+| 1.51 | 185 ms | 16.7 ms |
+| 3.78 | 86 ms | 16.7 ms |
+| 11.3 (nah) | 16.6 ms | 16.7 ms |
+
+- **Echt:** Die Zeit lag nicht im JavaScript (ein Bild 1 bis 3 ms), sondern im Malen des Browsers: `ctx.filter = 'grayscale(1)'` für frisch eroberte Städte. Jeder Filter ist eine eigene Ebene. Ersetzt durch grau gerechnete Farben.
+- **Bleibt:** Auf der leichten Erde nach 9000 Ticks (737 Gebäude, WebGL in Software) ganze Karte 42 statt 19 ms nah; davon Nebel und Gebäude je etwa 8 bis 10 ms Malen in Software. Mit echter Grafikkarte wahrscheinlich kein Thema, noch nicht auf einem echten PC gemessen.

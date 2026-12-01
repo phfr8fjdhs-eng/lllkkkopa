@@ -14211,12 +14211,21 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
     else poly(ctx, x, y + r * 0.15, r, 3, -1.5708);
   }
   // k: iconScaleAt(zoom). `sign` false draws the bare outline (far out).
-  function structIcon(ctx, type, x, y, k, p, built, sign) {
+  // `grey`: the sign in grey tones (a city just taken). 30.11.2026: before, ctx.filter = 'grayscale(1)'
+  // did this, but a filter makes the browser paint a layer of its own for every such sign; zoomed out
+  // in a long game, with a dozen of them in view, one picture took 150 to 250 ms instead of 1.
+  // Now the colours are made grey once per player (same weights as the filter).
+  function greyOf(css) {
+    const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
+    return 'rgb(' + l + ',' + l + ',' + l + ')';
+  }
+  function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
+    if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
     shape(ctx, type, x, y, r);
-    ctx.fillStyle = built ? p.cssI : '#c6c6c6'; ctx.fill();
+    ctx.fillStyle = built ? (grey ? p.cssIg : p.cssI) : '#c6c6c6'; ctx.fill();
     shape(ctx, type, x, y, r - rim / 2);
-    ctx.lineWidth = rim; ctx.strokeStyle = built ? p.cssR : '#7f7f7f'; ctx.stroke();
+    ctx.lineWidth = rim; ctx.strokeStyle = built ? (grey ? p.cssRg : p.cssR) : '#7f7f7f'; ctx.stroke();
     if (NEWLOOK && type === 4.5) { ctx.beginPath(); poly(ctx, x, y, r * 0.72, 4, 0.7854); ctx.lineWidth = rim * 0.55; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.stroke(); }
     if (!sign) return side;
     ctx.fillStyle = '#fff';
@@ -14284,9 +14293,9 @@ G.PIX_PAL_MAP = ["#7a9a4c", "#94a052", "#857868", "#9b9290", "#6f9cc4", "#5a86ad
       const veil = !far && u.cloak && u.owner === h;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = SYMA * 0.55;
-      if (occ) { ctx.globalAlpha = SYMA * 0.6; ctx.filter = 'grayscale(1)'; }
-      const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
-      if (veil || occ) { ctx.globalAlpha = SYMA; ctx.filter = 'none'; }
+      if (occ) ctx.globalAlpha = SYMA * 0.6;
+      const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
+      if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;

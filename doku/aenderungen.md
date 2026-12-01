@@ -6,6 +6,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - **Geändert:** Die Schärfe der Karte sinkt jetzt auch am Computer automatisch in Schritten bis 1, wenn ein Bild länger als 30 ms braucht, und steigt wieder, wenn es unter 18 ms geht (bisher nur auf Touch-Geräten). Wirkt nur auf Bildschirmen mit Schärfe über 1 (scharfe Laptops, 4K, Windows-Skalierung 125 % und mehr). Knöpfe und Menüs bleiben scharf. `?schaerfe=2` setzt sie fest. Zahlen in `doku/leistung.md`.
 - **Nicht geändert:** Spielregeln, Simulation. Darum keine Szene in «Änderungen».
 
+## 30.11.2026: Rausgezoomt kein Ruckeln mehr in langen Runden
+- **Wunsch:** Wer weit rauszoomt, hatte vor allem in langen Runden starkes Ruckeln.
+- **Ursache:** Eine frisch eroberte Stadt im Langen Spiel wird grau gezeichnet. Das machte `ctx.filter = 'grayscale(1)'`, und für jeden solchen Filter malt der Browser eine eigene Ebene. In langen Runden gibt es viele solche Städte (Erde leicht nach 15 Minuten: 56), und rausgezoomt sind alle im Bild. Gemessen (`node test/zoom_lang.js`, Welt, Langes Spiel, 6000 Ticks, Chrome ohne Grafikkarte): Abstand zwischen zwei Bildern ganze Karte 175 bis 220 ms, nah 17 ms.
+- **Geändert (nur Anzeige):** Die Farben des Zeichens werden einmal pro Spieler grau gerechnet (gleiche Gewichte wie der Filter), ohne Filter (`structIcon`, `greyOf` in `src/06_view.js`). Sieht gleich aus (nur Randpixel weichen um Rundung ab). Jetzt ganze Karte 16.7 ms, also 60 Bilder pro Sekunde auf jeder Zoomstufe.
+- **Neue Messbank:** `test/zoom_lang.js` spielt eine lange Runde schnell vor und misst Bild und Bildabstand auf sechs Zoomstufen.
+
 ## 30.11.2026: Langes Spiel, Handel mit Frachtflugzeugen
 - **Wunsch:** Flugplätze sollen auch Flieger schicken, die handeln, schön gezeichnet, aber nicht zu viele.
 - **Neu:** Flugplätze schicken Frachtflugzeuge zu fremden Flugplätzen und Städten; bei der Landung bekommen beide Seiten Gold. Höchstens 24 gleichzeitig auf der Welt. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt «Handel in der Luft». `test/lang.js` prüft, dass sie fliegen, zahlen, die Grenze einhalten und keine Waffe sind.
