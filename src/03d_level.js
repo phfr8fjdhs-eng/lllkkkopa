@@ -37,8 +37,8 @@
     }
     G.cleanupMap(cls, W, H);
     const map = G.buildMap(W, H, cls, m.seed, { id: 'level' + def.n, name: def.name, nations: [] });
-    if (def.markt && G.marktFake) G.marktFake(map, def.markt);
-    if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)   // a scene of the mode «Markt» (src/03e_neu.js)
+    if (def.markt && G.marktFake) G.marktFake(map, def.markt);   // a scene of the mode «Markt» (src/03e_neu.js)
+    if (m.paint) m.paint(map);   // a scene that sets height, cover and rivers itself (src/03e_neu.js, scene 163)
     return map;
   };
 

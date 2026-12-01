@@ -40,6 +40,15 @@ Stand: Runde 3, im Spiel (Langes Spiel). Seit 28.11.2026 auch das Raketensilo un
 - **Grundplatte:** jedes Gebäude steht auf einer isometrischen Platte, 2 Pixel dick: Rasen, Pflaster (Stadt ab Bild D) oder Beton (Fabrik). Ankerpunkt unten Mitte.
 - **Grösse:** Gebäude Bild A etwa 32 × 28, Bild E höchstens 96 × 80 (Platte 8, 11, 14, 18, 24 Felder breit). Schiffe wie im Sheet: Kutter 51, Containerschiff 71 × 55, Träger 111 × 98.
 
+## Grafiken von Hand (Anschluss, 1.12.2026)
+Gebäude können von Hand gezeichnet werden (z. B. in Aseprite) und gehen ohne Code hinein:
+- **Ordner und Name:** `src/assets/sprites/<art>_<bild>.png`, `<art>` wie `G.PixDraw.kindOf` (`city`, `factory`, `port`, `defense`, `sam0`, `sam1`, `radar`, `airfield`, `silo`, `cloak`), `<bild>` A bis E (Stufe 1, 2–4, 5–9, 10–29, 30+). Beispiel: `city_C.png`. Fehlt ein Bild, kommt das aus dem Code. `python3 tools/build.py` nimmt alle PNG als Data-URL auf (`G.PIX_SPRITES`), `src/06f_pixdraw.js` lädt sie beim Start (`G.PixDraw.hand`).
+- **Grösse:** 1 Pixel im Bild = 1 Kunstpixel (Stilregel 1). Bild A etwa 24 × 26, Bild E höchstens 80 breit (der Boden um das Gebäude kommt von der Karte und reicht etwa 8 Kunstpixel über das Bild hinaus). Nichts kleiner als 1 Pixel, keine Kantenglättung.
+- **Lage:** das Feld des Gebäudes liegt in der Mitte des Fusses: waagrecht in der Mitte des Bilds, senkrecht eine halbe Bildbreite über dem unteren Rand (die Grundfläche ist eine Raute, so hoch wie breit, `G.PIX_VIEW`). Durchsichtiger Hintergrund; keine eigene Platte zeichnen, den Boden (Pflaster, Kies, Beton) gibt die Karte.
+- **Farben:** nur aus der Palette (`src/assets/palette.js`, `G.PIX_PAL_ALL`). Spielerfarbe über drei feste Farben, die ersetzt werden: `#FF00FF` hell, `#C000C0` mittel, `#800080` dunkel (wie in `doku/grafik-vision.md`).
+- **Licht:** von oben links; Dach oben links heller, rechte Wand dunkler; Umriss 1 Pixel in `#16273b` (kühl) oder `#2e2118` (warm), nie Schwarz. Der Schlagschatten nach rechts unten darf ins Bild: Schwarz mit 30 % Deckkraft (`G.PIX_STYLE.shade`).
+- Schiffe von Hand: noch nicht angeschlossen (Vorgabe für 32 Richtungen in `doku/grafik-vision.md`).
+
 ## Gebäude wachsen in 5 Bildern
 | Bild | A | B | C | D | E |
 |---|---|---|---|---|---|

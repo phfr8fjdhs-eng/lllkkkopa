@@ -1,6 +1,6 @@
 // Loads a map for the headless tests: the class maps of build/maps.json, or the Earth (build/erde.json).
 const fs = require('fs'), path = require('path');
-const sharp = require('/opt/npm-tools/node_modules/sharp');
+const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 const root = path.join(__dirname, '..');
 async function gray(b64) {
   const r = await sharp(Buffer.from(b64, 'base64'), { limitInputPixels: false }).raw().toBuffer({ resolveWithObject: true });
