@@ -1,6 +1,24 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 04.12.2026, Runde 6: Pixel-Version, Bahnhöfe, Brücken, Stadtformen, Nebelrand
+Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md` («Runde 6»). Alles nur in der Pixel-Version und nur Anzeige; Wege und Fahrplan der Züge, Spielregeln, die anderen Versionen und die mittelalterliche Variante bleiben (`det.js`, `posture.js`, `SUM=1 stress.js` und `pixgleich.js` gleich wie `main`). Entscheide:
+- **Bahnhof im Plan jeder Stadt** (`stationPlan` in `src/06h_pixmap.js`): Haltestelle (A), Bahnhof mit zwei Bahnsteigen (B/C), Bahnhof mit Glashalle über drei Gleisen (D/E). Die Gleise des Bahnhofs malt die Landschaft wie den übrigen Plan, mit den Farben der Trasse der Seite; in der Zone des Bahnhofs zeichnet die Seite die Strecke nicht nochmals (`inStation`). Prellböcke stehen an den Enden, an denen keine Bahn hinausgeht; ohne Bahn an beiden.
+- **Züge halten am Bahnsteig** (`parkedTrains`, `View.tPark`): Nur Anzeige. Ein Zug, den das Spiel am Ende seines Wegs nicht mehr zeichnet, bleibt 4 s am Halt des Bahnhofs stehen. Der Fahrplan des Spiels wird nicht angefasst, darum keine echte Haltezeit.
+- **Brücken statt Ausweichen:** Trasse und Strasse weichen dem Fluss nicht mehr aus (das machte die Buckel), sie queren gerade. Wo der gezeichnete Fluss darunter liegt, steht eine Brücke: Widerlager aus Stein, Träger, Pfeiler alle 6 Kunstpixel, Schatten nur auf dem Wasser; Lücken unter 6 Kunstpixeln bleiben eine Brücke.
+- **Ausfahrt auf der eigenen Zeile** (`easePath` in `src/06_view.js`): Biegt der Weg des Spiels noch in der Stadt ab, zeichnet die Seite Gleis und Strasse bis zum Stadtrand auf der Zeile von Bahnhof und Hauptstrasse und schwenkt erst draussen in einem S-Bogen (mindestens 2.5 Felder längs pro Feld quer). Liegen zwei Städte dafür zu nah, rückt das Bild der kleineren um 1 bis 3 Felder auf die Linie der grösseren (`townShifts` in `G.PixWorld.placeOf`, wie ein Hof neben einem Fluss). Vorher sprang die Hauptstrasse am Stadtrand um zwei Felder und die Bahn wechselte im Zickzack. Die Seite des Bahnhofs (`railDirs`) zählt jetzt nach der Seite, auf der die Strecke die Stadt verlässt.
+- **Stadtformen** nach dem Ort (`FORM` in `cityPlan`): Kreuz, Hauptstrasse quer, Hauptstrasse längs, T, Raster; der Bahnhof behält seinen Platz. Bäume nur in einer Reihe an der Hauptallee, als Gruppen im Park, einzeln im Hof; keine Bäume mehr an jeder Gebäudeecke.
+- **Gebiet und Nebel rund:** Wem ein Kunstpixel gehört, entscheidet ein B-Spline über 4 × 4 Felder (an Ecken über 8 × 8 mit doppelter Breite und kleinem Vorrang des nahen Felds); der Nebelrand ist ein B-Spline über 4 × 4 Nebelzellen mit langsamem Rauschen. Unter dem Nebel keine Grenzlinien mehr (sie zeigten die geraden Felder). Ein einzelnes Feld oder eine Linie von einem Feld Breite behält einen Kern (sonst verschwand sie in der Glättung). Messung in `doku/pixel-auftrag.md`.
+- **Offenes aus Runde 5:**
+  - Fluss mit Ufer (Erde, Schilf in Büscheln, ab und zu ein Stein), auch zwischen Feldern.
+  - Die Flussmündung läuft bis ins Meer: ein Meerfeld neben einem Flussfeld zählt für die Linie mit. Vorher endete sie ein Feld vor der Küste, mit einem Rest daneben.
+  - Wiese statt Feld um Bauernhöfe (`NOF`).
+  - Parzellen je Gegend anders ausgerichtet.
+  - Lichtung um Städte mit langsamen Buchten statt eines runden Lochs im Wald.
+  - Schatten der Hochhäuser in Palettentönen auf jedem Boden.
+  - Kurven der Trasse weiter (Radius bis 3.2 Felder).
+- **Leistung:** Bis scharf, abwechselnd mit Runde 5 gemessen, nicht langsamer (Mittel 1.0 s gegen 1.7 s); Handy abwechselnd mit Runde 4 am selben Tag gleich (33.0 ms gegen 33.7 ms). Die 28.6 ms aus Runde 4 waren ein anderer Tag mit anderer Last; Zahlen in `doku/leistung.md`.
+
 ## 03.12.2026, Runde 5: Pixel-Version, Bahntrasse, Fluss frei, natürliche Felder
 Auftrag wörtlich, Prüferantworten und Stand: `doku/pixel-auftrag.md` («Runde 5»). Entscheide:
 - **Trasse nur in der Anzeige:** Die Strecke des Spiels bleibt (Züge zählen ihre Schritte darauf); die Seite zeichnet eine eigene Linie, deren Punkte die Schritte der Strecke kennen, darum fahren die Züge auf der gezeichneten Trasse. In der Stadt hat die Bahn im Plan einen eigenen Streifen, nicht die Allee: so liegt sie nie auf der Strasse und nie unter einem Haus, und der Bahnhof steht am Streifen.

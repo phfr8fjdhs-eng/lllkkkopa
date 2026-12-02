@@ -398,6 +398,30 @@ Nur `build/pixel.html`. Die Landschaft (`src/06h_pixmap.js`) wird in Kacheln von
 - **Was zuerst gemessen teuer war und geändert ist:** (1) die Tönung über einen bildschirmgrossen Zwischenlayer mit Masken (drei volle Bildflächen pro Bild, über 40 ms ohne Grafikkarte) → Tönung pro Kachel, inland ohne Maske; (2) das Umwandeln jeder fertigen Kachel auf der Seite (`putImageData`) → `ImageBitmap` aus dem Worker; (3) alte Aufträge für Kacheln, die nicht mehr im Bild sind, blieben in der Warteschlange → pro Bild nur, was dieses Bild verlangt; (4) die Markierung geänderter Felder über eine Map → ein Bit-Feld pro Kachel.
 - **Weggelassen, um das Ziel zu halten:** keine. Die kleinen Dinge ringsum (Felder, Zäune, Häuser, Kisten, Boote) gibt es nur in der nahen Stufe, im Worker. Offen: auf dem Handy dauert es bei der vollen Erde einige Sekunden, bis die nahe Stufe eines neuen Blicks fertig ist (Speicher der Karte im Worker: rund 80 MB für die volle Erde, 20 MB für die leichte).
 
+## Gemessen am 04.12.2026, Runde 6 der Pixel-Version
+Neu sind:
+- Bahnhöfe im Plan (Boden in der Landschaftskachel).
+- Ufer der Flüsse: Fluss einmal pro Pixel der Kachel vorgerechnet, `RVA`.
+- Wiese um Höfe (`NOF`).
+- Gebiet über einen B-Spline der Felder, Nebelrand über einen B-Spline der Zellen (Überlagerung im eigenen Worker).
+- Ausfahrt aus der Stadt (`easePath`, einmal pro Strecke und Stufe der Städte gemerkt).
+- Gerückte Nachbarstädte (`townShifts`, höchstens einmal pro Sekunde neu).
+
+Messungen:
+- **Bis scharf nach dem Start**, abwechselnd mit dem Stand von Runde 5 (gleicher Ablauf wie `pixleistung.js`, 4-mal gedrosselt, allein auf dem Rechner). Mittel 1.0 s gegen 1.7 s; die Kacheln der nahen Stufe brauchen im Worker im Mittel 280 bis 490 ms gegen 350 bis 660 ms. Ziel unter 1 s: in zwei von vier Läufen erreicht, im Mittel knapp. Ein Lauf von `pixleistung.js` allein streut von 0.9 bis 2.8 s (mit einem zweiten Browser daneben gemessen: 2.8 s). Darum zählen nur abwechselnde Vergleiche.
+
+  | Stand | Lauf 1 | Lauf 2 | Lauf 3 | Lauf 4 |
+  | --- | --- | --- | --- | --- |
+  | Runde 6 | 1213 ms | 944 ms | 870 ms | 996 ms |
+  | Runde 5 | 2009 ms | 762 ms | 2264 ms | 1782 ms |
+- **Handy** (`HTML=… ZOOM=1.5,3,6 node test/handy.js erde 20 4`), abwechselnd mit dem Stand von Runde 4 am selben Tag. **Nicht langsamer als Runde 4.** Die 28.6 ms von Runde 4 kamen an einem anderen Tag; derselbe Stand misst heute 32.8 bis 34.5 ms.
+
+  | Stand | Bildabstand Mittel | 95 % | lange Aufgaben |
+  | --- | --- | --- | --- |
+  | Runde 6 | 33.0 / 31.2 / 35.2 / 32.6 ms | 66.6 bis 66.7 ms | 10 bis 17 |
+  | Runde 4 | 34.5 / 32.8 ms | 66.7 ms | 20 bis 22 |
+- **Zeit für ein Bild der Seite** (`node test/pixleistung.js`): weit 12.6 ms (95 %: 26.2), mittel 9.1 (16.8), nah 14.6 (28.0), Spiel-Zoom 10.7 (23.4). Das ist im Rahmen von Runde 5; der Lauf hatte einen zweiten Browser daneben.
+
 ## Gemessen am 03.12.2026, Runde 5 der Pixel-Version
 Neu: eigene Bahntrasse (Linie, Bett, Übergänge, Brücken; Formen pro Strecke und Stufe gemerkt, neu nur wenn über der Strecke eine nahe Kachel ankommt), Fluss aus der Maske der Kacheln (`riverPx`), Felder in Parzellen, grössere Kronen, mittlere Stufe 5 × 5 Kacheln vorgewärmt (der äussere Ring zuletzt).
 - **Kachel:** warm 44 ms in Node (Runde 4: 41 ms), also kaum teurer.

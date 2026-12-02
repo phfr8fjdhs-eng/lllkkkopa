@@ -11,6 +11,33 @@ Seit 1.12.2026 (Auftrag «Songs of Conquest», `doku/pixel-auftrag.md`). Jede Gr
 6. **Gleicher Umriss.** Alles, was steht (Gebäude, Schiffe, Kronen am Waldrand), hat einen dunklen Rand in einer dunkleren Farbe der Palette (`#16273b` kühl, `#2e2118` warm, an Kronen das dunkelste Grün); der flache Boden hat keinen. Nie Schwarz.
 7. **Massstab.** Stadt E (bis 80 Kunstpixel, Boden 84) ist viel grösser als ein Baum (bis 9) und ein Haus (6 bis 12), aber nie grösser als der kleinste Abstand zweier Gebäude (90).
 
+### Runde 6 (4.12.2026): Bahnhöfe, Brücken, Stadtformen, Nebelrand
+Auftrag, Messung und Prüfung: `doku/pixel-auftrag.md` («Runde 6»).
+- **Bahnhof** in jeder Stadt (`stationPlan` in `src/06h_pixmap.js`, aus `cityPlan`):
+  - Der Bahnhof liegt am Bahnstreifen des Plans (Gleismitte 2 Kunstpixel über der Mitte des Felds) und gibt seine Gleiszone zurück (`plan.trk`: `x0`, `x1` und der Halt `sx`).
+  - Gleise aus Bett `#5b626e`, Schwellen `#59342f`, Schienen `#a4acb1`, Rand `#8e9071` (`G.PM_MAT` TBED, TSLEEP, TRAIL, TRIM).
+  - Prellbock rot und weiss (`buffer`) an jedem Ende, an dem keine Bahn hinausgeht.
+  - A: ein Bahnsteig mit Dach (`shelter`), Häuschen (`hut`), Velos und ein Auto auf Kies, Weg zur Strasse.
+  - B/C: Empfangsgebäude mit Uhr (`hall2`), Hausbahnsteig und Mittelbahnsteig mit Treppe zur Unterführung, Vorplatz mit Bus und Taxi.
+  - D/E: Empfangsgebäude, dahinter eine Glashalle (`glasshall`, Stützen und Glasgiebel mit Stahlrippen) über drei Gleisen, grosser Vorplatz zur Hauptstrasse, zwei Busse, drei Taxis.
+- **Züge am Bahnsteig:** `View.parkedTrains` zeigt einen Zug am Ende seines Wegs noch 4 s am Halt `sx` (nur Anzeige).
+- **Brücken** (`trackShape`, `roadShape`): Die Trasse quert den gezeichneten Fluss gerade. Die Brücke hat Widerlager `#8e9071`, Fahrbahn `#3d4552`, Träger `#a4acb1`, Pfeiler `#747c89` alle 6 Kunstpixel und einen Schatten `#2c303d` nur auf dem Wasser. Die Strasse hat Geländerpfosten und Schattenstriche alle 6 Kunstpixel.
+- **Ausfahrt** (`easePath` in `src/06_view.js`, `townShifts` in `src/06j_pixworld.js`): Gleis und Strasse verlassen die Stadt auf der Zeile von Bahnhof und Hauptstrasse und schwenken erst ausserhalb im S-Bogen auf die Linie der Strecke. Bei zu nahen Städten rückt das Bild der kleineren um 1 bis 3 Felder auf die Linie der grösseren.
+- **Stadtform** (`FORM` in `cityPlan`, aus der Variante des Orts, Bits 4 bis 6 von `railDirs`): Kreuz, Hauptstrasse quer (`x`), längs (`y`), T (`t`), Raster (`g`). Die Bahnhofszelle bleibt fest, die anderen Zellen besetzen die Plätze der Form der Reihe nach. Bäume:
+  - in einer Reihe alle 7 Kunstpixel an der Hauptallee;
+  - ein Paar am Platz;
+  - zwei Gruppen im Park;
+  - einer im Hof eines Wohnblocks.
+- **Gebiet und Nebel** (`overlay` in `src/06h_pixmap.js`): Gebiete enden in runden Bögen (B-Spline über die Felder), der Nebelrand ebenso (B-Spline über die Nebelzellen, Rauschen 0.26 / 0.1 / 0.04). Unter dem Nebel stehen keine Grenzlinien. Ein einzelnes Feld oder eine Linie eines Reichs behält einen Kern von 0.7 Feldern.
+- **Fluss:**
+  - Ufer nur in der nahen Stufe (`RVA`, `rvOf`): Erde `#8e9071`, Schilf `#305234`/`#448549` in Büscheln, Steine `#898d95`; auch zwischen Feldern.
+  - Mündung: Ein Meerfeld neben einem Flussfeld zählt für die geglättete Linie, so läuft der Fluss bis an die Küste.
+- **Land:**
+  - Parzellen je Gegend quer oder längs (`fieldAt`).
+  - Wiese von ±21 × ±18 Kunstpixeln um jeden Hof (`NOF`), kein Hof auf einem Feld.
+  - Lichtung mit langsamen Buchten und Büscheln statt eines runden Lochs im Wald.
+- **Schatten der Hochhäuser** (`SHC` in `src/06d_pixart.js`): auf jedem Material ein dunklerer Palettenton, auch auf den Gleisen und Treppen des Bahnhofs.
+
 ### Runde 5 (3.12.2026): Bahn, Fluss, Felder, Wald
 Auftrag und Prüfung: `doku/pixel-auftrag.md` («Runde 5»).
 - **Eigene Bahntrasse** (`pixRailGeo`, `trackShape`, `trackPix` in `src/06_view.js`): Die Linie des Spiels bleibt; die Anzeige zeichnet ein Schotterbett (`#5b626e`) mit Kiesrand (`#8e9071`), Schwellen jedes zweite Kunstpixel und zwei Schienen. Draussen liegt sie auf der Linie des Spiels (die Strasse daneben, unten bzw. rechts). Im Stadtplan hat die Bahn einen eigenen grünen Streifen (y −3..1 quer, x −3..1 längs), die Allee liegt daneben (1..9); die Trasse läuft darauf zum **Bahnhof** (Bahnsteig, Dach, Halle, Vorplatz) am Rand der Innenstadt (Zelle +1/−1), im Dorf zu einer Haltestelle. An einem Hof (Fabrik, Hafen ...) endet sie an dessen Rand. Wo sie eine Strasse quert, ein **Bahnübergang** (weisse Balken auf der Fahrbahn, rote Schrankenpfosten); über einem Fluss eine Stahlbrücke mit Schatten. Züge fahren auf der gezeichneten Linie (sie kennt zu jedem Punkt den Schritt der Strecke).
