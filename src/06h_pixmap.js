@@ -454,11 +454,13 @@
   const FW = 46, FH = 34, FA = [0, 0];
   const fieldAt = function (hx, hy, sc, detail) {
     const X0 = hx / sc, Y0 = hy / sc;
-    const X = X0 + noise(X0 / 61, Y0 / 61, 140) * 9, Y = Y0 + noise(X0 / 61, Y0 / 61, 141) * 7;
+    const X = X0 + noise(X0 / 71, Y0 / 71, 140) * 6, Y = Y0 + noise(X0 / 71, Y0 / 71, 141) * 5;   // (review 5.2: gentler, no sharp slivers)
     const ry = Math.floor(Y / FH), sx = X + Math.floor(hash(ry, 3, 107) * FW), rx = Math.floor(sx / FW);
     const lx = sx - rx * FW, ly = Y - ry * FH, hp = hash(rx, ry, 108);
     FA[0] = (rx + 0.5) * FW - Math.floor(hash(ry, 3, 107) * FW); FA[1] = (ry + 0.5) * FH;   // the parcel's middle (full size, unwarped about)
-    // the big edges: hedge, field track or nothing (a hedge only close up, never as dots)
+    // the big edges: hedge, field track or nothing (a hedge only close up, never as dots); none on a
+    // meadow's own edge (review 5.2: strokes of hedge in the grass)
+    if (hp > 0.76) return 6;
     const eR = FW - lx, eB = FH - ly, pw = 1 / sc;
     if (detail === 2 && (eR < pw * 1.01 || eB < pw * 1.01)) {
       const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110);

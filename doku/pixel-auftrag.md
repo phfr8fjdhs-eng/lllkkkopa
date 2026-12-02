@@ -1187,3 +1187,40 @@ Gesamt laut Prüfer: 6 grobe und 8 mittlere Fehler.
 - (M4) Dörfer und Kleinstädte je nach Ort verschieden (vier Varianten: wo das Gemeindehaus steht, welche Zelle Platz, Häuser, Schule ist).
 - (M5) Der Rand der modernen Strasse durchgehend statt gezackt.
 - (M6) Schatten noch länger (`HK` 0.22).
+
+### Prüfer Runde 5, Antwort 2 (Satz `pruef2`, Fehlerliste wörtlich)
+**Grob**
+1. Fluss auf etwa 25 Kunstpixeln unter der Bahntrasse verschwunden, dazu ein längs liegendes Geländer: `szene167_stufe0`, `stufe2`, `stufe4`, `nah` (x≈880, y≈250–360).
+2. Heller lindgrüner Fleck um den Startort: `start/erde_weit` (x≈550–710, y≈290–430).
+3. Kreisrunde helle Scheiben bzw. Lichtungen um Städte und einzelne Bauten, Ostland im Waldring: `szene167_weit` (beide Orte), `szene167_mittel` (x≈20–250, y≈170–480), `spaet/erde_nah` (Flugabwehr x≈555/305, Fabrik x≈530/400, Silo x≈380/425)
+4. Gleis endet in Matsch, der «H»-Bau steht auf der Gleisachse, kein Bahnhof erkennbar: `erde_spiel` (x≈510–640, y≈365–390) und `szene167_mittel` (x≈110–170, y≈300).
+
+**Mittel**
+5. Gerade Kachel- oder Rechteckkante schneidet die helle Scheibe: `szene167_mittel` (y≈173, x≈50–210, und senkrecht bei x≈250).
+6. Feldbänder entlang aller Flüsse, alle gleich gestreift: `start` und `spaet`, `erde_mittel` und `erde_nah`.
+7. Spitze Feld-Vielecke und ein Feld über den Fluss hinweg: `stufe4` (x≈760–850, y≈390–470 und x≈900–1150, y≈480–600).
+8. Graues Begleitband neben den Gleisen mit Treppenkante: weder Strasse noch Schatten (`stufe4`, y≈205–230, x≈0–760).
+9. Bahnbrücke viel länger als der Fluss breit ist: `stufe4` (x≈765–840, y≈190).
+10. Hochhausschatten nicht lesbar: `nah`, `erde_spiel`.
+11. Lindgrüne Stadtplatten und Bäume an jedem Block nach Schema: `nah` (x≈290–420, y≈340–450) und `stufe4`.
+
+**Klein**
+12. Einzelne dunkle senkrechte Striche im Gras: `szene167_mittel` (x≈250, y≈250–282 und x≈372, y≈405–515).
+13. Bläuliche Flecken im Wald: `start/erde_nah` (x≈1180–1240, y≈170–200).
+14. Graue Kreise und ein Rechteck im Gelände: `start/erde_weit` (x≈535, y≈350 und x≈460–510, y≈455–490).
+15. Ausfallstrassen enden als dünne graue Stummel im Gras: `erde_spiel` (x≈1040, y≈290–660 und x≈655, y≈165–200).
+
+Zählung laut Prüfer: 4 grobe, 7 mittlere.
+
+### Was darauf geändert wurde
+- (G1, M9) Wo der gezeichnete Fluss über mehr als 8 Kunstpixel unter dem Bett läge, rückt die Trasse bis 7 Kunstpixel zur Seite (weg von der Strasse, wenn dort kein Fluss ist), weich ein- und ausgeschwungen; kurze Querungen bleiben Brücken.
+- (G2) Schleier 12 % (gemessen vorher: innen 109/140/70, aussen 104/129/73).
+- (G3, M5) Lichtung und Ebnung folgen dem Quadrat des Plans mit ausgefranstem Rand (Rauschen) statt einer Kreisscheibe; die Ebnung wirkt schwächer (80 %).
+- (G4) Die Höhe eines Hauses richtet sich nach seiner Oberkante, nicht nach seinem Fuss: kein Dach reicht mehr über Allee oder Bahnstreifen. Die Türme von E stehen in der nördlichen Reihe (dort liegt nördlich Grün, sie dürfen höher sein); der Bahnhof ist die Backsteinhalle mit Glasdach und Uhrturm am Bahnstreifen.
+- (M6) Felder auf Ackerland in Flecken (Rauschen mit 14 Feldern Weite), nicht mehr nur in Flusstälern.
+- (M8) Die Landstrasse bekommt nah eine kurze Mittellinie (sie liest sich als Strasse).
+- (M10) Turmschatten auf Asphalt im dunkelsten Grau der Palette (`#20283a`).
+- (M11, M15) Rasen der Stadt im Grün des Landes; Bäume in den Zellen nur bei etwa zwei Dritteln; Feldwege an den Alleeenden nur, wo eine Strasse weitergeht.
+- Szene 167: Ackerland in einem ausgefransten Fleck um die wachsende Stadt (eigene Karte `farmPaint`), sonst wie 163.
+- (M7) Verzerrung der Parzellen sanfter (keine spitzen Splitter). (12) Keine Hecke mehr am Rand einer Wiese (die Striche im Gras). (14) Grenzen fremder Länder unter dem Schleier sind dunkler als der Schleier (Runde 4).
+- **Nicht geändert:** (13) die bläulichen Flecken im Wald sind Seen der Karte zwischen den Kronen (Wasser des Spiels).
