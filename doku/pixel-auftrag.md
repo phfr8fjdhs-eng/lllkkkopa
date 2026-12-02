@@ -1259,3 +1259,42 @@ Summe laut Prüfer: 3 grobe und 8 mittlere Fehler (dazu 4 kleine).
 - (M8) Bäume am grünen Rand nur noch an einem Viertel der Zellen, Bäume in den Zellen an der Hälfte.
 - (M9) Feldbäume seltener und am Rand der Parzelle, Feldwege an etwa einem Fünftel der Grossränder.
 - **Offen (keine Spielregel, in dieser Runde nicht mehr gelöst):** (M11) Schnee rauscht und wirkt rosa (Schneefarben aus Runde 1 nach dem Ziehen auf die Palette); (M5, 12) der Ausweichbogen der Trasse über dem Fluss und die Schwellen auf geraden Stücken (jedes zweite Kunstpixel, als Streifen); (13, 14) Flussgabelung, helle Wiesenflecken (Wiesenmuster aus Runde 2).
+
+### Prüfer Runde 5, Antwort 4 (Schlussbilder `docs/assets/runde5/nachher/`, Fehlerliste wörtlich)
+*Grob*
+1. Lindgrüner, heller Fleck mit Kachelrändern beim Start (start/erde_weit, Spielermitte).
+2. Eckige, hellere Rasenplatten unter den Städten und Dörfern (Szene mittel: Stadt und Westdorf; erde_nah: Norddorf).
+
+*Mittel*
+1. Die Bahn quert Flüsse ohne Brücke und mit seltsamem Buckel (Szene bei der Fabrik; erde_nah Österreich).
+2. Strasse und Schiene treffen sich bei der Fabrik ohne Übergang. Die Strasse endet unter der Kurve (Szene nah 770–820/255–270).
+3. Kein lesbarer Bahnhof: in der Szene ein grüner Fleckhaufen, auf der Erde gar keiner. Das Gleis endet blind im Norddorf.
+4. Die Flussmündung endet vor der Küste, mit einem blauen Fehlpixel-Kreuz (Szene nah, mittel, weit).
+5. In erde_spiel ist die Hauptstrasse versetzt unterbrochen (um 640–700/540–575). Die Bahn wechselt dort im Zickzack die Seite.
+6. Die Felder sind alle achsparallel und halbtransparent überlagert, auf der Erde ein gleichförmiger Flickenteppich (erde_mittel).
+7. Die Städte sind kreuzsymmetrisch, mit Bäumen an jeder Gebäudeecke als Schablone (erde_spiel, Szene Stufe 4, Ostland).
+8. Ostland liegt im engen Waldring, der wie ausgestanzt wirkt (Szene weit).
+9. Die Hochhausschatten sind nicht als Schatten lesbar (erde_spiel).
+
+*Klein*
+- Das Spielergebiet ist ein achtzackiger Stern mit rautenartigen Spitzen (start/erde_nah um 615–665/355–400).
+- Die Diagonalen der Gleise sind harte 45°-Treppen.
+- Der Fluss ist ein flaches Band ohne Ufer (erde_spiel links).
+- Die Wiese in der Szene ist gleichmässig fleckig gesprenkelt.
+- Der Hof steht auf einem Feld (erde_spiel).
+
+Anzahl laut Prüfer: 2 grobe und 9 mittlere Fehler. Gemessen vom Prüfer am Start (weit): innen RGB 111/141/74, aussen 105/132/73.
+
+### Danach noch geändert (nicht mehr vom Prüfer gesehen)
+- (G2) Rasen und Gärten der Stadt im Grün des Landes (keine hellere Stufe mehr), mit dem Licht des Landes; die Ebnung um eine Stadt nur noch halb (das Relief bleibt): im Kontrollbild (Szene, mittel) liegt die Stadt ohne helle Platte im Land.
+
+### Kriterien Runde 5 (Spiel-Zoomstufe, era = 'modern'), Stand 3.12.2026
+- [ ] Keine Schiene auf einer Strasse oder unter einem Gebäude; Bahnhof in der Stadt; Bahnübergänge: **teilweise.** Eigene Trasse mit Bett, Schwellen, Schienen neben den Strassen, in der Stadt auf eigenem Streifen, nie unter einem Haus (Prüfer 4: «Die Trasse ist sauber»), Bahnübergänge mit Balken und Pfosten. Offen: der Bahnhof liest sich klein noch nicht als Gebäude; an einer Kurve bei der Fabrik trifft eine Strasse die Bahn ohne Übergang.
+- [ ] Kein Fluss verschwindet unter einem Gebäude: **teilweise.** Unter keinem Gebäude mehr (die Fabrik rückt); Strasse und Bahn rücken aus, wo der Fluss lang darunter läge. Offen: wo die Trasse ausweicht und den Fluss dann quert, liest sich die Brücke nicht immer (Prüfer: «Buckel ohne Brücke»).
+- [ ] Felder natürlich: **teilweise.** Verschiedene Grössen, Streifen quer und längs, Wiesen dazwischen, kein Feldblock um jede Stadt, Hecken durchgehend und selten. Offen: auf der Erde wirkt das Ackerland in der mittleren Ansicht noch als gleichmässige Decke achsparalleler Parzellen.
+- [ ] Stadt ohne Baumring, Blöcke verschieden, Form nicht symmetrisch: **teilweise.** Kein Baumring mehr; die Grundform bleibt ein Kreuz aus zwei Alleen (sie folgt den Bahnen); Bäume in den Zellen wirken dem Prüfer noch schablonenhaft.
+- [ ] Beim Start kein heller Fleck: **nicht erreicht** nach dem Urteil der Prüfer. Gemessen ist der Unterschied klein (innen 111/141/74, aussen 105/132/73; Tabelle oben), aber mit jedem Schleier sichtbar; ganz verschwinden kann er nur ohne Schleier.
+- [ ] Schatten lesbar, Wald ruhig, Brücken gerade: **teilweise.** Wald ruhig und Strassenbrücken gerade (Prüfer 4); die Schatten der Türme sind auf dem Asphalt noch schwer zu lesen.
+- [ ] Unter 1 s bis scharf, flüssig: **teilweise.** `pixleistung.js` 590 ms, Einzelläufe 0.96 bis 1.93 s; Handy im Mittel 34.5 ms (Runde 4: 28.6).
+- [ ] Prüfer findet keinen groben und höchstens zwei mittlere Fehler: **nicht erreicht** (letzte Prüfung: 2 grobe, 9 mittlere; Runde-5-Prüfungen: 6/8, 4/7, 3/8, 2/9).
+- [ ] Nichts mehr «bewusst offen»: Es gibt keinen Punkt, der offen bleibt, weil er eine Spielregel ändern würde. Die offenen Punkte oben sind Anzeige und in dieser Runde nicht mehr gelöst.
