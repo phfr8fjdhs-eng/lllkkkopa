@@ -422,6 +422,8 @@ Messungen:
   | Runde 4 | 34.5 / 32.8 ms | 66.7 ms | 20 bis 22 |
 - **Zeit für ein Bild der Seite** (`node test/pixleistung.js`): weit 12.6 ms (95 %: 26.2), mittel 9.1 (16.8), nah 14.6 (28.0), Spiel-Zoom 10.7 (23.4). Das ist im Rahmen von Runde 5; der Lauf hatte einen zweiten Browser daneben.
 
+- **Nach dem zweiten Prüfer** (Umleitung am Fluss, Weichen, Stadtformen, bis zu zwei Worker für die Überlagerung), wieder abwechselnd mit Runde 5: bis scharf 2303 / 1271 / 636 / 1074 ms gegen 2097 / 2241 / 2142 / 1030 ms, im Mittel 1.3 s gegen 1.9 s. Nicht langsamer als Runde 5, das Ziel unter 1 s aber nur in einem von vier Läufen. Die Umleitung am Fluss (`riverDetour`) rechnet einmal pro Strecke und Stufe der Städte mit (wie `easePath`). Der zweite Worker der Überlagerung läuft nur mit mehr als 4 Kernen, ein Handy mit 4 Kernen behält einen.
+
 ## Gemessen am 03.12.2026, Runde 5 der Pixel-Version
 Neu: eigene Bahntrasse (Linie, Bett, Übergänge, Brücken; Formen pro Strecke und Stufe gemerkt, neu nur wenn über der Strecke eine nahe Kachel ankommt), Fluss aus der Maske der Kacheln (`riverPx`), Felder in Parzellen, grössere Kronen, mittlere Stufe 5 × 5 Kacheln vorgewärmt (der äussere Ring zuletzt).
 - **Kachel:** warm 44 ms in Node (Runde 4: 41 ms), also kaum teurer.

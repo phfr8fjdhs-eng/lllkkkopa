@@ -69,7 +69,7 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -309,27 +309,37 @@
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, border: S.border, band: S.band, bandA: S.bandA };
   }
+  // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
+  // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
   let OVW = null, OVFIRST = false;
-  const OVBUSY = [];
+  const OVBUSY = [];   // all tiles in work (PW.clear empties it)
   function ovWorker() {
     if (OVW !== null) return OVW;
     OVW = false;
     if (!workers().length) return OVW;   // the same code as the tile workers, without a map
     try {
       const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
-      const w = new Worker(URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' })));
-      w.onmessage = function (e) {
-        const m = e.data, t = OVBUSY.shift();
-        if (!t) return;
-        t.ovBusy = false;
-        if (m.err) { PW.stats.ovErr = m.err; return; }
-        if (m.gen !== GEN) return;
-        if (t.ov && t.ov.close) t.ov.close();
-        if (m.bm) t.ov = m.bm;
-        else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
-        t.ovVer = t.ovWant; t.ovFog = t.ovFogWant;
-      };
-      OVW = w;
+      const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
+      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2, n = Math.max(1, Math.min(2, cores - 3));   // (beside the tile workers: two from 5 cores)
+      const pool = [];
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(url), slot = { w: w, busy: [] };
+        w.onmessage = function (e) {
+          const m = e.data, t = slot.busy.shift();
+          if (!t) return;
+          const k = OVBUSY.indexOf(t);
+          if (k >= 0) OVBUSY.splice(k, 1);
+          t.ovBusy = false;
+          if (m.err) { PW.stats.ovErr = m.err; return; }
+          if (m.gen !== GEN) return;
+          if (t.ov && t.ov.close) t.ov.close();
+          if (m.bm) t.ov = m.bm;
+          else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
+          t.ovVer = t.ovWant; t.ovFog = t.ovFogWant;
+        };
+        pool.push(slot);
+      }
+      OVW = pool;
     } catch (e) { OVW = false; }
     return OVW;
   }
@@ -343,13 +353,15 @@
     if (w) {
       // a few at a time; a tile that has one waits a little (the front changes every tick), so the
       // tiles without any come first and none starves
-      if (OVBUSY.length >= 4 || (OV && OVFIRST) || (OV && perf.now() - (t.ovAt || 0) < 300)) return OV;
+      if (OVBUSY.length >= 4 * w.length || (OV && OVFIRST) || (OV && perf.now() - (t.ovAt || 0) < 300)) return OV;
+      let slot = w[0];
+      for (const q of w) if (q.busy.length < slot.busy.length) slot = q;
       t.ovAt = perf.now();
-      t.ovBusy = true; t.ovWant = ver; OVBUSY.push(t);
+      t.ovBusy = true; t.ovWant = ver; OVBUSY.push(t); slot.busy.push(t);
       const m = ovJob(g, t, K, viewObj);
       t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
-      w.postMessage(m, [m.own.buffer, m.mask.buffer]);
+      slot.w.postMessage(m, [m.own.buffer, m.mask.buffer]);
       return OV;
     }
     // no worker: here, as long as this frame's time allows

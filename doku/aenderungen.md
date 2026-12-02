@@ -24,6 +24,13 @@ Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md
   - **Strassenbrücken:** Widerlager aus Stein an beiden Ufern und ein weisses Geländer auf beiden Seiten (nur modern).
   - **Keine Terrasse um die Stadt:** Das Gelände wurde im Quadrat des Plans eingeebnet, mit 5 Kunstpixeln Übergang. Am Hang gab das ein eckiges Podest mit gebündelten Höhenlinien. Jetzt rund, ab 0.7 der halben Grösse über 18 Kunstpixel und mit langsamen Buchten. Die Lichtung ist runder; der Boden des Plans ist immer gerodet. So endet der Wald nicht mehr gerade entlang des Quadrats.
   - **Felder:** Mehr Wiese zwischen den Feldflecken (Schwelle des Rauschens −0.1 statt −0.45), damit die mittlere Ansicht keine Decke aus Parzellen ist; das Relief schattiert die Felder nur noch halb (0.95 bis 1.05), sie wirkten durchsichtig.
+- **Nach dem zweiten Prüfer** (Antwort wörtlich in `doku/pixel-auftrag.md`):
+  - **Städte verschieden:** Die Variante einer Stadt kam aus einer Streuung, die auf der Karte für fast alle Orte dieselbe Zahl gab, und die Form verschob nur Zellen. Jetzt mischt eine bessere Streuung die Lage, und die Hauptallee hat drei Formen: ganz durch, nur nach Süden (T) oder als schmale Gasse durch einen Grünstreifen. Busse halten nur an einer Allee.
+  - **Weichen in der Glashalle:** Die zwei Nebengleise enden nicht mehr an der Hallenwand. Sie laufen über Weichen schräg aufs Hauptgleis, und Prellböcke stehen nur am westlichen Ende im Hof.
+  - **Umleitung am Fluss schon ab 1.15 Feldern** auf der Linie eines Flusses (vorher 1.4). Kürzere Stücke unter Bahn und Strasse waren noch zu sehen.
+  - **Mündung:** Nahe der Küste wird der Fluss an Land und im ersten Meerpixel um bis zu zwei Kunstpixel breiter, so dass er die Küstenlinie durchbricht. Vorher endete er 1–2 Kunstpixel davor.
+  - **Kein Rasenrechteck unter der Stadt:** Rasen, Gärten und der Rand eines Dorfs zeigen das Gras der Landschaft selbst, mit der Tönung des Gebiets wie das Land daneben. Vorher stand jede Stadt auf einem hellgrünen Rechteck ohne Tönung, mit harter Kante.
+  - **Nebel weit:** Kacheln ohne fertige Überlagerung zeigten kurz den groben Nebel des Spiels als Rechtecke. Die Überlagerung rechnen jetzt bis zu zwei Worker (je nach Kernen), damit diese Zeit kurz bleibt.
 - **Leistung:** Bis scharf, abwechselnd mit Runde 5 gemessen, nicht langsamer (Mittel 1.0 s gegen 1.7 s); Handy abwechselnd mit Runde 4 am selben Tag gleich (33.0 ms gegen 33.7 ms). Die 28.6 ms aus Runde 4 waren ein anderer Tag mit anderer Last; Zahlen in `doku/leistung.md`.
 
 ## 03.12.2026, Runde 5: Pixel-Version, Bahntrasse, Fluss frei, natürliche Felder

@@ -19,13 +19,13 @@ Auftrag, Messung und Prüfung: `doku/pixel-auftrag.md` («Runde 6»).
   - Prellbock rot und weiss (`buffer`) an jedem Ende, an dem keine Bahn hinausgeht.
   - A: ein Bahnsteig mit Dach (`shelter`), Häuschen (`hut`), Velos und ein Auto auf Kies, Weg zur Strasse.
   - B/C: Empfangsgebäude mit Uhr (`hall2`), Hausbahnsteig und Mittelbahnsteig mit Treppe zur Unterführung, Vorplatz mit Bus und Taxi.
-  - D/E: Empfangsgebäude, dahinter eine Glashalle (`glasshall`) über allen drei Gleisen, auch dem Hauptgleis: Stahlbögen `wh1`/`st1` auf Stützen an beiden Seiten, Glas `gl0`/`gl1` nur über den zwei Bahnsteigen (um die Höhe des Dachs nach Süden gerückt, damit es im Bild über ihnen liegt), ohne Umriss zwischen den Teilen, so sieht man Gleise und Züge zwischen den Bögen. Grosser Vorplatz zur Hauptstrasse, zwei Busse, drei Taxis in einer Reihe.
+  - D/E: Empfangsgebäude, dahinter eine Glashalle (`glasshall`) über allen drei Gleisen (die Nebengleise laufen östlich über Weichen schräg aufs Hauptgleis, Prellböcke nur im Westen), auch dem Hauptgleis: Stahlbögen `wh1`/`st1` auf Stützen an beiden Seiten, Glas `gl0`/`gl1` nur über den zwei Bahnsteigen (um die Höhe des Dachs nach Süden gerückt, damit es im Bild über ihnen liegt), ohne Umriss zwischen den Teilen, so sieht man Gleise und Züge zwischen den Bögen. Grosser Vorplatz zur Hauptstrasse, zwei Busse, drei Taxis in einer Reihe.
   - Hof (Fabrik, Hafen ...): das Gleis läuft 3 Kunstpixel in den Hof und endet an einem Prellbock `#66282e`/`#edeef4` über die ganze Breite des Betts; das Abstellgleis der Fabrik hat an beiden Enden einen.
 - **Züge am Bahnsteig:** `View.parkedTrains` zeigt einen Zug am Ende seines Wegs noch 4 s am Halt `sx` (nur Anzeige).
 - **Brücken** (`trackShape`, `roadShape`): Die Trasse quert den gezeichneten Fluss gerade. Die Brücke hat Widerlager `#8e9071`, Fahrbahn `#3d4552`, Träger `#a4acb1`, Pfeiler `#747c89` alle 6 Kunstpixel und einen Schatten `#2c303d` nur auf dem Wasser. Die Strasse hat Widerlager `#8e9071` an beiden Ufern, ein weisses Geländer `#edeef4` auf beiden Seiten, Pfosten und Schattenstriche alle 6 Kunstpixel.
-- **Fluss längs unter der Linie** (`riverDetour` in `easePath`): Liegt die gezeichnete Linie mehr als 1.4 Felder auf der Linie eines Flusses (Hauptachse der Flussfelder des Spiels), läuft sie am einen Ufer, quert kurz und möglichst rechtwinklig und kehrt am anderen Ufer zurück. Die Kurven rundet `roundLine` wie überall.
+- **Fluss längs unter der Linie** (`riverDetour` in `easePath`): Liegt die gezeichnete Linie mehr als 1.15 Felder auf der Linie eines Flusses (Hauptachse der Flussfelder des Spiels), läuft sie am einen Ufer, quert kurz und möglichst rechtwinklig und kehrt am anderen Ufer zurück. Die Kurven rundet `roundLine` wie überall.
 - **Ausfahrt** (`easePath` in `src/06_view.js`, `townShifts` in `src/06j_pixworld.js`): Gleis und Strasse verlassen die Stadt auf der Zeile von Bahnhof und Hauptstrasse und schwenken erst ausserhalb im S-Bogen auf die Linie der Strecke. Bei zu nahen Städten rückt das Bild der kleineren um 1 bis 3 Felder auf die Linie der grösseren.
-- **Stadtform** (`FORM` in `cityPlan`, aus der Variante des Orts, Bits 4 bis 6 von `railDirs`): Kreuz, Hauptstrasse quer (`x`), längs (`y`), T (`t`), Raster (`g`). Die Bahnhofszelle bleibt fest, die anderen Zellen besetzen die Plätze der Form der Reihe nach. Bäume:
+- **Stadtform** (`FORM` in `cityPlan`, aus der Variante des Orts, Bits 4 bis 6 von `railDirs`, gestreut aus x und y): Kreuz, Hauptstrasse quer (`x`), längs (`y`), T (`t`), Raster (`g`). Die Allee nord-süd ganz durch, nur nach Süden (`south`) oder als Gasse von 4 Kunstpixeln durch einen Grünstreifen (`lane`); Busse nur an einer Allee. Rasen, Gärten und Dorfrand im Gras und in der Tönung der Landschaft (kein Rechteck unter der Stadt). Die Bahnhofszelle bleibt fest, die anderen Zellen besetzen die Plätze der Form der Reihe nach. Bäume:
   - in einer Reihe alle 7 Kunstpixel an der Hauptallee;
   - ein Paar am Platz;
   - zwei Gruppen im Park;
@@ -33,7 +33,7 @@ Auftrag, Messung und Prüfung: `doku/pixel-auftrag.md` («Runde 6»).
 - **Gebiet und Nebel** (`overlay` in `src/06h_pixmap.js`): Gebiete enden in runden Bögen (B-Spline über die Felder), der Nebelrand ebenso (B-Spline über die Nebelzellen, Rauschen 0.26 / 0.1 / 0.04). Unter dem Nebel stehen keine Grenzlinien. Ein einzelnes Feld oder eine Linie eines Reichs behält einen Kern von 0.7 Feldern.
 - **Fluss:**
   - Ufer nur in der nahen Stufe (`RVA`, `rvOf`): Erde `#8e9071`, Schilf `#305234`/`#448549` in Büscheln, Steine `#898d95`; auch zwischen Feldern.
-  - Mündung: Ein Meerfeld neben einem Flussfeld zählt für die geglättete Linie, so läuft der Fluss bis an die Küste.
+  - Mündung: Ein Meerfeld neben einem Flussfeld zählt für die geglättete Linie, so läuft der Fluss bis an die Küste. Nahe der Küste (bis 2 Kunstpixel) wird er an Land um bis zu 2 Kunstpixel breiter und färbt das erste Meerpixel neben sich, so durchbricht er die Küstenlinie.
 - **Land:**
   - Parzellen je Gegend quer oder längs (`fieldAt`).
   - Wiese von ±21 × ±18 Kunstpixeln um jeden Hof (`NOF`), kein Hof auf einem Feld.

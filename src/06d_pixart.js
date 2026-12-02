@@ -519,12 +519,12 @@
       else if (t === 'glasshall') put(y + b, () => {
         // (review 6: the hall stood beside the track, its roof hid the tracks) a roof of steel ribs across
         // all three tracks, the main one too, on columns at both sides; glass only over the two
-        // platforms (stationPlan: they lie at 0.26..0.39 and 0.61..0.74 of its depth; moved by the height,
+        // platforms (stationPlan: they lie at 0.24..0.38 and 0.62..0.76 of its depth; moved by the height,
         // so on the screen they lie over them), so the tracks and the trains show between the ribs
         // (no outline round the parts, k 0: the ground shows between them; a light frame, not a cage)
         const n = Math.max(2, Math.round(a / 2.4)), sp = (a - 0.3) / n;
         for (let k = 0; k <= n; k++) for (const yy of [y, y + b - 0.3]) iso.box(x + k * sp, yy, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 0 }, false);
-        for (const [f0, f1] of [[0.26, 0.39], [0.61, 0.74]]) iso.box(x, y + b * f0 + G.PIX_VIEW.gz * h / G.PIX_VIEW.s, z + h, a, b * (f1 - f0), 0.3, { l: K.gl1, r: K.gl2, t: (s2) => (Math.floor(s2 / sp * 2) % 2 ? K.gl0 : K.gl1), k: 0 }, false);
+        for (const [f0, f1] of [[0.24, 0.38], [0.62, 0.76]]) iso.box(x, y + b * f0 + G.PIX_VIEW.gz * h / G.PIX_VIEW.s, z + h, a, b * (f1 - f0), 0.3, { l: K.gl1, r: K.gl2, t: (s2) => (Math.floor(s2 / sp * 2) % 2 ? K.gl0 : K.gl1), k: 0 }, false);
         for (let k = 0; k <= n; k++) iso.box(x + k * sp, y, z + h, 0.3, b, 0.4, { l: K.st1, r: K.st2, t: K.wh1, k: 0 }, false);
         for (const yy of [y, y + b - 0.4]) iso.box(x, yy, z + h, a, 0.4, 0.5, { l: K.st1, r: K.st2, t: K.wh1, k: 0 }, false);
       });
