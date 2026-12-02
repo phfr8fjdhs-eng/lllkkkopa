@@ -365,7 +365,7 @@
     const r = g.R.structDist, KIND = PW.KIND;
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
-      if (!kind) continue;
+      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
       const st = u.built ? G.PixArt.stage(u.level) : 0, f = foot(kind, u.built ? u.level : 1);
       for (let ty = Math.floor((u.y - r) / F); ty <= Math.floor((u.y + r) / F); ty++) for (let tx = Math.floor((u.x - r) / F); tx <= Math.floor((u.x + r) / F); tx++) {
         const key = ty * 4096 + tx;
@@ -426,7 +426,7 @@
     for (const u of g.structAt.values()) {
       if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
       const kind = G.PixDraw.kindOf(u);
-      if (!kind) continue;
+      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;
       const f = foot(kind, u.built ? u.level : 1);
       out.push(u.x, u.y, KIND[kind] || 1, u.built ? G.PixArt.stage(u.level) : 0, f[0], f[1], f[2]);
     }

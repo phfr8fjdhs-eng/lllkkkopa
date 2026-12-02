@@ -83,6 +83,7 @@
     if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = g.hiddenFrom(u, g.human) || fogHides(g, u); }
     return u.hidV;
   }
+  G.pixHidden = hid;   // round 4: the landscape lays no ground for a building the player does not see (src/06j_pixworld.js)
   // ---------- «Langes Spiel»: fog (only for the eye, doku/langes-spiel.md) ----------
   // FOG holds one byte per cell of the troop net (16 x 16 tiles): 1 = in sight. In sight is what
   // lies at most G.LANG.fogSee cells beyond your own land (by steps, not in a circle), the land of
@@ -231,7 +232,7 @@
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 108 : NEWLOOK ? 14 : 8, vg = PWV ? 112 : NEWLOOK ? 20 : 12, vb = PWV ? 126 : NEWLOOK ? 32 : 20, va = PWV ? 64 : veil;
+    const PWV = !!G.PixWorld, vr = PWV ? 44 : NEWLOOK ? 14 : 8, vg = PWV ? 48 : NEWLOOK ? 20 : 12, vb = PWV ? 61 : NEWLOOK ? 32 : 20, va = PWV ? 56 : veil;
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four

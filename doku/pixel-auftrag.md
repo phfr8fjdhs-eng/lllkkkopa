@@ -903,3 +903,30 @@ Urteil: «Ja: den hellen gelbgrünen Fleck beim Spielstart und die rechteckige S
 - **Brücke:** nur noch um die Mitte des Flussfelds (wo der Fluss läuft), nicht über das ganze Feld.
 - **Feldring:** eckig und unregelmässig statt eines Kreises.
 - **Nicht geändert:** Die Schiene im Mittelstreifen der Allee (so gewollt, eine Stadtbahn; sie kommt aus der Mitte des Felds, wo der Bahnhof des Spiels ist); dass hohe Häuser die Allee hinter sich verdecken, gehört zum Blickwinkel. Bäume haben warme, Gebäude kühle Umrisse (Stilregel 6 seit Runde 1). Das braune Muster an den Flüssen sind die Felder in den Flusstälern (Runde 2). Der grosse Betonboden der Flugabwehr folgt der Grösse ihres Bilds.
+
+### Prüfer, Antwort 3 (Satz 3, `docs/assets/runde4/pruef3/`, Fehlerliste wörtlich)
+Grob:
+- Keiner.
+
+Mittel:
+1. Nebel dunkelt nicht ab: dunkle Flächen werden unter dem Schleier heller, das gesehene Gebiet wirkt als heller Fleck (start/erde_weit, start/erde_mittel).
+2. Der Fluss läuft ins Fabrikgelände bis an den Kamin, ohne Brücke (spaet/erde_spiel, x 230–330 / y 300–420).
+3. Graue Quadrate mit Punktmuster, ohne Gebäude, Umriss und Stil, wie Platzhalter (spaet/erde_nah bei x 303/y 410, x 268/y 498, x 1012/y 295; viele in spaet/erde_mittel und erde_weit).
+4. Die Bahnlinie ist mitten auf die Fahrbahn gezeichnet (stufe4_spiel Hauptstrasse; spaet/erde_spiel Ost-West-Strasse x 470–640, y 380).
+5. Der Stadtrand der Szenenstadt ist rechteckig, ohne Vororte (stufe4_spiel, szene166_weit).
+6. Die Häuser schauen nicht zur Strasse und haben keine Einfahrt (stufe0_spiel).
+
+Klein:
+7. Helle Grenzlinien sind heller als die Landschaft (start/erde_weit, start/erde_nah).
+8. Die Brücke ist zu lang, die Fahrbahn versetzt, kaum Schatten aufs Wasser (stufe0_spiel rechts).
+9. Hochhäuser oft gleiche Kästen, kaum Schlagschatten, kein Park, kein Parkplatz (stufe4_spiel).
+10. Die Feldflächen sind als Rechtecke ins Grasland gesetzt (szene166_weit).
+11. Die Waldkronen sind sehr unruhig (spaet/erde_mittel).
+12. Die Landstrassen laufen als schräge Treppen, nicht im Raster (szene166_mittel).
+
+Urteil: «Nein, ich sehe keinen groben Fehler mehr, aber mehrere mittlere, vor allem beim Nebel und bei Fluss und Fabrik.» Kriterien laut Prüfer: Raster erfüllt, Rand teilweise, Häuser teilweise, Hochhäuser teilweise, Grösse E erfüllt, Spielstart teilweise, Brücken teilweise, Allgemein teilweise.
+
+### Was darauf noch geändert wurde
+- **Nebel (1, 7):** Der Schleier ist jetzt das dunkelste Grau-Blau der Palette (`#2c303d`) zu 22 %: dunkler als jede Farbe der Landschaft, er hellt also nichts mehr auf (vorher wurde dunkler Wald unter dem helleren Grau heller). Grenzlinien fremder Länder schwächer (90 statt 140 von 255).
+- **Graue Quadrate (3):** Das waren die Höfe von Gebäuden, die der Spieler im Nebel nicht sieht: die Landschaft legte ihren Boden trotzdem (und verriet sie). Jetzt bekommt ein verborgenes Gebäude auch keinen Boden (`G.pixHidden`, dieselbe Prüfung wie für sein Bild).
+- **Offen, bewusst nicht geändert:** (2) Die Fabrik steht dort, wo das Spiel sie hinsetzt, auch an einem Fluss; ihr Bild verdeckt ihn. (4) Die Schiene im Mittelstreifen der Allee ist eine Stadtbahn (sie verlässt das Feld in seiner Mitte, wo der Bahnhof des Spiels ist). (5, 6) In der Szene führt nur eine Bahn aus der Stadt, darum nur dort ein Vorort; die Häuser des Dorfs zeigen ihre Giebelseite nach Süden (im Blickwinkel sieht man nur Südwände), ihre Einfahrt führt zur Strasse oberhalb oder unterhalb. (8) Die Brücke reicht über die Flussmitte ±4 Kunstpixel; wo der Fluss schräg läuft, ist sie länger als er breit ist. (9) Parks und Parkplätze gibt es in C bis E (einzelne Blöcke), nicht in jedem Bildausschnitt. (10, 11, 12) Felder, Waldkronen und Landstrassen sind aus Runde 1 und 2 und nicht Teil dieses Auftrags.
