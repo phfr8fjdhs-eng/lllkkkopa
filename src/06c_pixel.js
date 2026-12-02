@@ -159,7 +159,7 @@
   // each pixel standing above the ground throws its shadow along the light (to the lower right); it
   // falls on the ground (empty pixels: see-through black of the one shadow strength) or on a lower
   // thing (one step darker), never on the thing itself. hk: world steps per step of height.
-  Pix.prototype.castShadows = function (hk) {
+  Pix.prototype.castShadows = function (hk, groundShade) {
     const w = this.w, h = this.h, d = this.d, z = this.z, id = this.id;
     if (!z) return this;
     const S = PV.grid ? PV.s : 2, dx = S * hk, dy = S * hk + PV.gz, sa = pack(0, 0, 0, Math.round(G.PIX_STYLE.shade * 255));
@@ -176,7 +176,7 @@
       }
     }
     for (let i = 0; i < w * h; i++) {
-      if (hit[i] === 1 && !d[i]) { d[i] = sa; this.k[i] = 0; id[i] = 0; }
+      if (hit[i] === 1 && !d[i]) { const gc = groundShade ? groundShade(i % w, (i / w) | 0) : 0; d[i] = gc || sa; this.k[i] = 0; id[i] = 0; }   // round 5: on a known ground its own darker tone of the palette
       else if (hit[i] === 2 && d[i] && (d[i] >>> 24) === 255) d[i] = darker(d[i]);
     }
     return this;

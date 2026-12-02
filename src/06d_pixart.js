@@ -519,7 +519,13 @@
     L.sort((p, q) => p.k - q.k);
     for (const it of L) it.f();
     iso.p.finish({});
-    iso.p.castShadows(HK);
+    // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
+    const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
+    for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
+    const SHC = { 1: C('#2c303d'), 17: C('#2c303d'), 5: C('#2c303d'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
+    const pcx = iso.p.cx, pcy = iso.p.cy;
+    const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
+    iso.p.castShadows(HK, groundShade);
     return iso.p.trim();
   }
   // a house of the country (round 3, modern): small, white with a grey or red roof; v 4, 5: a farm

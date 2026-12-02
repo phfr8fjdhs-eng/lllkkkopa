@@ -41,7 +41,8 @@
     fringe: 70, fringeShare: 0.18,             // single snow patches (2 × 2) on the rock up to 70 m below the line
     // ground by cover (G.COVER): base tone; the forest is drawn over it; ice as snow
     // round 4: farmland in the green of the grass (its yellow green read as a yellow light over the seen land)
-    ground: [null, '#7a9a4c', '#7a9a4c', '#7a9a4c', '#d1be6d', '#aa9976', '#dde5ee', '#5a8662'],
+    // round 5: grass and farmland a calmer green (#6d8c46; the lighter one read as lime in the plains)
+    ground: [null, '#6d8c46', '#6d8c46', '#7a9a4c', '#d1be6d', '#aa9976', '#dde5ee', '#5a8662'],
     window: 3,                   // cover smoothed by the majority in (2·3 + 1)² tiles
     // patterns, only close up and faint: grass tufts, fields on the grid of the buildings
     // (lots of fieldSize art pixels), dunes (light and dark arcs), moss on the tundra, cracks in
@@ -58,13 +59,14 @@
     // (crownTone), dark gaps where none reaches. The tree line lies at treeShare of the snow line
     // (Alps about 1850 m, as in the sample; the plan's «colder than 0 C» left no taiga at all),
     // the forest thinner over the treeFade below it.
-    forestBlur: 1.4, forestMin: 15, forestRim: 0.12, clumpCell: 4, edgeShade: 0.72, crownTone: [0.92, 1, 1.07],
+    // round 5: calmer crowns, larger (cells of 6), the tones of neighbours closer, a clear lit and shaded half
+    forestBlur: 1.4, forestMin: 15, forestRim: 0.12, clumpCell: 6, edgeShade: 0.72, crownTone: [0.96, 1, 1.04],
     treeShare: 0.79, treeFade: 150,
     // per kind: radii of the crowns, share of the cells with one, colours from the gap to the lit side
     woods: [
-      { r: [2, 4], n: 0.9, c: ['#1f3f2c', '#2b5d46', '#3f7550', '#5a8662', '#86a85a'] },            // broadleaf
-      { r: [2, 3], n: 1, c: ['#093f49', '#2b5d46', '#456957', '#38836f', '#82978d'], tall: 1 },   // taiga: darker, bluer, pointed
-      { r: [3, 5], n: 0.8, c: ['#1f3f2c', '#305234', '#448549', '#609761', '#889c46'] }          // rain forest: rich, big, almost no gaps
+      { r: [3, 5], n: 0.95, c: ['#1f3f2c', '#2b5d46', '#3f7550', '#5a8662', '#86a85a'] },           // broadleaf
+      { r: [3, 4], n: 1, c: ['#093f49', '#2b5d46', '#456957', '#38836f', '#82978d'], tall: 1 },   // taiga: darker, bluer, pointed
+      { r: [4, 6], n: 0.9, c: ['#1f3f2c', '#305234', '#448549', '#609761', '#889c46'] }          // rain forest: rich, big, almost no gaps
     ],
     forest: '#2b5d46', forestFar: '#3f7550', forestLo: 0.75, forestHi: 1.15,
     // water: lighter near the coast; bounds in art pixels from the coast
@@ -97,7 +99,7 @@
     // ploughed, young green; hedges between, a tree in some corners; on farmland only near rivers (valley)
     fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#5a8662', '#456957', '#3f7550'], valley: 0.03,
     crag: 260, cragFrom: 500, cragOver: 1500,
-    meadow: [0.42, -0.5], meadowC: ['#86a85a', '#6d8c46']
+    meadow: [0.42, -0.5], meadowC: ['#7a9a4c', '#607436']
   };
   if (G.PIX_STYLE) { P.light = G.PIX_STYLE.light; P.shade = G.PIX_STYLE.shade; P.edgeShade = 1 - G.PIX_STYLE.shade; }
   // Every colour of the picture is a colour of the one palette (G.PIX_PAL and G.PIX_PAL_MAP, src/assets/palette.js):
@@ -191,7 +193,8 @@
       const out = [!has.has(NB(i, -1) + ',' + j) && i !== 1, !has.has(NB(i, 1) + ',' + j) && i !== -1, !has.has(i + ',' + NB(j, -1)) && j !== 1, !has.has(i + ',' + NB(j, 1)) && j !== -1];
       if (out[0]) R(x0 - 3, y0, x0 + 2, y1, MAT.LAWN); if (out[1]) R(x1 - 2, y0, x1 + 3, y1, MAT.LAWN);
       if (out[2]) R(x0, y0 - 3, x1, y0 + 2, MAT.LAWN); if (out[3]) R(x0, y1 - 2, x1, y1 + 3, MAT.LAWN);
-      for (let q = 0; q < 4; q++) if (out[q]) for (let v = 2; v < 15; v += 5) if (hash(i * 7 + q, j * 13 + v, 131) < 0.6) trees.push(q < 2 ? [q ? x1 : x0, y0 + v, 2.6] : [x0 + v, q === 3 ? y1 : y0, 2.6]);
+      // (round 5: no ring of trees round every block) one tree on the green rim of some cells, at a place of its own
+      { const q = Math.floor(hash(i, j, 134) * 4); if (out[q] && hash(i, j, 131) < 0.45) { const v = 3 + Math.floor(hash(i, j, 135) * 10); trees.push(q < 2 ? [q ? x1 : x0, y0 + v, 2.6] : [x0 + v, q === 3 ? y1 : y0, 2.6]); } }
       const a = x0 + 2, c = y0 + 2, e = x1 - 2, f = y1 - 2;   // the lot inside the pavement, 12 × 12
       const sd = (i * 7 + j * 3 + st) & 3;                    // a little variety between the cells
       if (kind === 'towers') {                                // a tall glass tower and an office slab on a plaza
@@ -431,15 +434,41 @@
   }
   // a lot of the fields at art pixel (hx, hy): 0 hedge, 5 a tree in the hedge, else its kind 1..4
   // (+16 on a furrow: every third line, across or along by the lot, only close up)
+  // Round 5: natural fields. In art pixels of the full size (the same fields at every stage), warped by
+  // a slow noise (edges bend and slant); big parcels of about 46 × 34 in staggered rows, a quarter of
+  // them meadow (the ground shows: fields go over into meadow), some one broad field, most split into
+  // two to five strips of uneven width, across or along. Edges are only a change of colour; a hedge
+  // (a continuous line, only close up) on about a quarter of the big edges, a field track on a few,
+  // a single tree in some parcels, furrows along the strips close up.
+  // Returns 0 hedge, 5 a tree's crown, 6 meadow (no field), 7 a field track, else the kind 1..4 (+16 on a furrow).
+  const FW = 46, FH = 34, FA = [0, 0];
   const fieldAt = function (hx, hy, sc, detail) {
-    const W = Math.max(5, Math.round(P.lotW * sc)), H = Math.max(4, Math.round(P.lotH * sc));
-    const ry = Math.floor(hy / H), sx = hx + Math.floor(hash(ry, 3, 107) * W), rx = Math.floor(sx / W), lx = sx - rx * W, ly = hy - ry * H;
-    const hl = hash(rx, ry, 108);
-    // a hedge on the right edge of some lots and the lower edge of others (not every lot is walled in);
-    // only near (round 3: further out the hedges read as a dashed line)
-    if (detail === 2 && ((lx === W - 1 && hash(rx, ry, 110) < 0.55) || (ly === H - 1 && hash(rx, ry, 111) < 0.45))) return hl < 0.08 && ((lx + ly) % 6 === 0) ? 5 : 0;
-    const kind = 1 + Math.floor(hash(rx, ry, 109) * 4);
-    const fur = detail === 2 && ((hl < 0.5 ? lx : ly) % 3 === 0) && kind !== 2;
+    const X0 = hx / sc, Y0 = hy / sc;
+    const X = X0 + noise(X0 / 61, Y0 / 61, 140) * 9, Y = Y0 + noise(X0 / 61, Y0 / 61, 141) * 7;
+    const ry = Math.floor(Y / FH), sx = X + Math.floor(hash(ry, 3, 107) * FW), rx = Math.floor(sx / FW);
+    const lx = sx - rx * FW, ly = Y - ry * FH, hp = hash(rx, ry, 108);
+    FA[0] = (rx + 0.5) * FW - Math.floor(hash(ry, 3, 107) * FW); FA[1] = (ry + 0.5) * FH;   // the parcel's middle (full size, unwarped about)
+    // the big edges: hedge, field track or nothing (a hedge only close up, never as dots)
+    const eR = FW - lx, eB = FH - ly, pw = 1 / sc;
+    if (detail === 2 && (eR < pw * 1.01 || eB < pw * 1.01)) {
+      const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110);
+      if (he < 0.25) return 0;
+      if (he > 0.93) return 7;
+    }
+    if (detail > 0 && (eR < 2 * pw || eB < 2 * pw)) { const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110); if (he > 0.93) return 7; }
+    // a single tree (a crown of 3 × 3 art pixels) in some parcels
+    if (detail === 2 && hp < 0.22) {
+      const tx = 8 + hash(rx, ry, 112) * (FW - 16), ty = 7 + hash(rx, ry, 113) * (FH - 14);
+      if (Math.abs(lx - tx) < 1.6 && Math.abs(ly - ty) < 1.6) return 5;
+    }
+    if (hp > 0.76) return 6;                                  // meadow
+    // strips: two to five along or across, of uneven widths (or one broad field)
+    const along = hash(rx, ry, 114) < 0.5, n = hp < 0.12 ? 1 : 2 + Math.floor(hash(rx, ry, 115) * 4), len = along ? FH : FW, at = along ? ly : lx;
+    let k = 0, acc = 0, tot = 0;
+    for (let q = 0; q < n; q++) tot += 0.5 + hash(rx * 7 + q, ry, 116);
+    for (k = 0; k < n - 1; k++) { acc += (0.5 + hash(rx * 7 + k, ry, 116)) / tot * len; if (at < acc) break; }
+    const kind = 1 + Math.floor(hash(rx * 13 + k, ry * 7 + k, 109) * 4);
+    const fur = detail === 2 && kind !== 2 && Math.floor(along ? lx : ly) % 3 === 0;
     return kind + (fur ? 16 : 0);
   };
   const RGB = {};
@@ -750,7 +779,7 @@
   // In steps over a buffer with a margin: height and land; then per art pixel the light, the
   // snow, the forest and the cover; then the crowns; then the colour. Each step reads only
   // neighbours at a fixed distance, so the graphics card can do the same per pixel.
-  const LV = [-0.5, -0.05, 0.35, 0.75];
+  const LV = [-0.55, -0.1, 0.3, 0.8];   // round 5: a little more of each crown in its two middle tones (fewer single light pixels)
   function render(src, ax0, ay0, aw, ah, K, detail, out, o) {
     o = o || {};
     const mask = o.mask || null;
@@ -915,6 +944,7 @@
     // DEC: a colour (0 none), DSH: a shadow of one of them, FLD: a field (kind + 1)
     const DEC = new Uint32Array(NB), DSH = new Uint8Array(NB), FLD = new Uint8Array(NB);
     const modernT = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
+    const GAPF = (G.PIX_STYLE && G.PIX_STYLE.gap) || 90;   // round 5: fields reach no further than every tile knows the buildings (its rim)
     const PMM = G.PM_MAT;   // the plan's materials (MAT is taken below by the colours of the ground)
     if (st && st.length && detail === 2 && sc === 1) {
       const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
@@ -927,12 +957,14 @@
         if (kind === 1) {
           // round 2: fields only in a ring round the town (FLD 1: there may be a field; which and
           // its hedges come from fieldAt, the same lots as in the valleys)
-          const Rf = R + P.fieldR + stg * 4, y0 = Math.max(1, Math.floor(cy - Rf)), y1 = Math.min(bh - 2, Math.ceil(cy + Rf)), x0 = Math.max(1, Math.floor(cx - Rf)), x1 = Math.min(bw - 2, Math.ceil(cx + Rf));
+          const Rf = R + P.fieldR + stg * 4, Rl = modernT ? Math.min(Rf * 1.8, GAPF) : Rf, y0 = Math.max(1, Math.floor(cy - Rl)), y1 = Math.min(bh - 2, Math.ceil(cy + Rl)), x0 = Math.max(1, Math.floor(cx - Rl)), x1 = Math.min(bw - 2, Math.ceil(cx + Rl));   // round 5: the loop as far as the ragged edge can reach
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
             const i = y * bw + x;
             if (!Lnd[i] || GR[i] || DW[i] <= 2) continue;
             const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy), d = modernT ? Math.max(dx, dy) * 0.85 + Math.min(dx, dy) * 0.25 : (dx + dy) * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
-            if (d > Rf + noise((bx0 + x + ox) * (modernT ? 0.06 : 0.15), (by0 + y + oy) * (modernT ? 0.06 : 0.15), 93) * (modernT ? 12 : 5)) continue;   // round 4: not a circle drawn with compasses
+            // round 5: a ragged edge between 60 and 100 % of a reach that stays inside what every tile knows (GAPF): no straight cut
+            const Rb = Math.min(Rf * 1.3, (GAPF - 6) * 0.85), nf = (noise((bx0 + x + ox) * 0.035, (by0 + y + oy) * 0.035, 93) * 0.7 + noise((bx0 + x + ox) * 0.09, (by0 + y + oy) * 0.09, 94) * 0.3) * 0.5 + 0.5;
+            if (modernT ? d > Rb * (0.6 + 0.4 * nf) : d > Rf + noise((bx0 + x + ox) * 0.15, (by0 + y + oy) * 0.15, 93) * 5) continue;
             FLD[i] = 1;
           }
           // houses in groups along the four roads out of the town: the houses themselves are pictures
@@ -1029,7 +1061,7 @@
       sh = 1 + (sh - 1) * st;
       sh = Math.round((sh - 1) * P.steps) / P.steps + 1;
       sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
-      if (h < 600 && sh > 1.08) sh = 1.08;   // round 4 (second review): sunny slopes of the low land not lime green
+      if (h < 600 && sh > 1.05) sh = 1.05;   // round 4/5: sunny slopes of the low land not lime green
       SH[i] = detail === 0 ? 1 : sh;     // far: no relief, only colour and the strong lines
       // cover: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
       let cv;
@@ -1102,7 +1134,7 @@
         let best = -1, bk = 0, bt = 1, key = -1e9;
         for (let cy = gy - 2; cy <= gy + 2; cy++) for (let cx = gx - 2; cx <= gx + 2; cx++) {
           const q = cy * gw + cx;
-          if (CKD[q] < 0) continue;
+          if (CKD[q] < 0) continue;   // (cells of 6 and radii to 6: two cells round are enough)
           const r = CR[q], dx = hx - CCX[q], dy = hy - CCY[q];
           if ((CTL[q] ? 1.2 * dx * dx : dx * dx) + dy * dy > r * r + 1) continue;   // seen from above (29.11.2026): conifers almost round
           const kk = CKK[q];
@@ -1165,6 +1197,7 @@
     MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
     MAT[9] = P.lawnC.map(rgb);
     const asph = [rgb('#4f515e'), rgb('#3d4552')], lineC = rgb('#cbd0d3'), railC = rgb('#a4acb1');
+    const mapCover = src.map.cover, K0f = (o && o.K) || K;   // art pixels of the full size per tile
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const lotC = P.lotC.map(rgb), hedgeC = P.hedgeC.map(rgb), meadowC = P.meadowC.map(rgb), rimC = rgb(P.rimC), fenceP = rgb("#2c303d"), LUT = P.snap ? snapTable() : null;
     const tuftC = P.tuftC.map(rgb), fieldC = P.fieldC.map(rgb), duneC = P.duneC.map(rgb), mossC = P.mossC.map(rgb);
@@ -1321,15 +1354,19 @@
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
       // in four colours, hedges between them with a tree here and there, furrows only close up
       if ((FLD[i] || (cv === 2 && detail > 0 && RG[i] + RL[i] > P.valley)) && !GR[i] && !GM[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
-        const f = fieldAt(hx, hy, sc, detail);
-        if (f === 0) put(hedgeC[(hx + hy) & 1 ? 0 : 1]);
+        let f = fieldAt(hx, hy, sc, detail);
+        // round 5: on farmland the parcel decides as a whole (by the cover at its middle), so the edge of
+        // the fields follows the parcels' bent edges, not the squares of the map's cover
+        if (!FLD[i] && f !== 6 && mapCover) { const mx = Math.floor(FA[0] / K0f) - src.ox, my = Math.floor(FA[1] / K0f) - src.oy; if (mx >= 0 && my >= 0 && mx < src.W && my < src.H && mapCover[my * src.W + mx] !== 2) f = 6; }
+        if (f === 0) put(hedgeC[1]);                          // round 5: a hedge in one tone, continuous
         else if (f === 5) put(hedgeC[2]);
-        else { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
+        else if (f === 7) put(MAT[1][1]);                     // a field track
+        else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
       }
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
-      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = GR[i] ? 2 : 1; continue; }   // 1 land, 2 a building's ground (no tint there, only fog)
+      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = rv === 2 && !(GR[i] && GM[i]) ? 3 : GR[i] ? 2 : 1; continue; }   // 1 land, 2 a building's ground (no tint there, only fog), 3 a river (round 5: the bridges ask)
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;
     }
@@ -1415,7 +1452,7 @@
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 56, fr = 44, fgc = 48, fb = 61;   // (after the third review: #2c303d at 22 %, darker than every colour of the land, so it never lightens the forest)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 64, fr = 79, fgc = 81, fb = 94;   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

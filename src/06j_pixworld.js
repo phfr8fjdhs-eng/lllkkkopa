@@ -108,8 +108,9 @@
     if (job.part) { PARTS.set(job.key, { cv: cv, part: job.part, lv: job.lv, tx: job.tx, ty: job.ty }); return; }
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
-    const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
+    const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
     CACHE.set(key, t);
+    if (job.lv === 0 && perf.now() - RIVAT > 400) { RIVAT = perf.now(); PW.riverVer++; }   // round 5: bridges look again (at most every 0.4 s)
     BYTES += t.bytes;
     PW.stats.tiles = CACHE.size; PW.stats.bytes = BYTES;
     evict();
@@ -395,12 +396,26 @@
     }
   }
   const NONE = [];
+  // Round 5: is the art pixel (ax, ay) of the full size a river as the landscape draws it (its mask: 3)?
+  // From a near tile that is there; else from the game's river tiles (feat). Roads and rails ask it for
+  // their bridges, so a bridge stands where the drawn river is (riverVer: a near tile came, ask again).
+  let RIVAT = 0;
+  PW.riverVer = 0;
+  PW.riverPx = function (g, ax, ay) {
+    const K = PW.K(g), F = fieldsOf(0), tx = Math.floor(ax / K / F), ty = Math.floor(ay / K / F), t = CACHE.get(keyOf(0, tx, ty));
+    if (t && t.maskA && t.aw) {
+      const x = Math.floor(ax) - t.ax0, y = Math.floor(ay) - t.ay0;
+      if (x >= 0 && y >= 0 && x < t.aw && y * t.aw + x < t.maskA.length) return t.maskA[y * t.aw + x] === 3;
+    }
+    const feat = g.map.feat, X = Math.floor(ax / K), Y = Math.floor(ay / K);
+    return !!(feat && X >= 0 && Y >= 0 && X < g.W && Y < g.H && (feat[Y * g.W + X] & 3)) && Math.abs(ax - (X + 0.5) * K) < K * 0.3 && Math.abs(ay - (Y + 0.5) * K) < K * 0.3;
+  };
   // round 5: the stage of a building for the landscape; a town's carries the directions its rails leave in
   function stCode(u, kind) { const st = u.built ? G.PixArt.stage(u.level) : 0; return kind === 'city' && G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st; }
   // round 5: where a building's picture and ground stand off its tile (art pixels), so no river runs
   // under it (filled in below, point 2 of round 5); null: on its tile
   // Round 5: no river runs under a building. A yard (factory, port, military, airfield, silo) moves its
-  // picture and ground off its tile, as little as it can (rings of 6 art pixels, at most 30), until its
+  // picture and ground off its tile, as little as it can (rings of 6 art pixels, at most 60), until its
   // square no longer lies on a river's tile; a town keeps its place and leaves out the houses of its
   // plan that would stand on the river (there the canal runs on, its streets are bridges, render).
   // Returns [dx, dy, skip] (art pixels; skip: the indices of the plan's things left out, or null), or
@@ -431,8 +446,8 @@
     } else if (pl) {
       const n = (KD === 2 || KD === 3 || KD === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st], h = 1.5 * n + 2;
       if (wet(cx - h, cy - h, cx + h, cy + h)) {
-        search: for (let d = 6; d <= 30; d += 6) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-          const dx = ax * d, dy = ay * d, t = Math.floor((cy + dy) / K) * W + Math.floor((cx + dx) / K);
+        search: for (let d = 6; d <= 60; d += 6) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 1], [-2, 1], [2, -1], [-2, -1], [1, 2], [-1, 2], [1, -2], [-1, -2]]) {
+          const dx = Math.round(ax * d / Math.hypot(ax, ay)), dy = Math.round(ay * d / Math.hypot(ax, ay)), t = Math.floor((cy + dy) / K) * W + Math.floor((cx + dx) / K);
           if (!map.land[t] || wet(cx + dx - h, cy + dy - h, cx + dx + h, cy + dy + h)) continue;
           v = [dx, dy, null]; break search;
         }

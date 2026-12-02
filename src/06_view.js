@@ -232,7 +232,7 @@
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 44 : NEWLOOK ? 14 : 8, vg = PWV ? 48 : NEWLOOK ? 20 : 12, vb = PWV ? 61 : NEWLOOK ? 32 : 20, va = PWV ? 56 : veil;
+    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 64 : veil;
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
@@ -1495,6 +1495,13 @@
     const P = planOf(u);
     if (!P || !P.pl) return null;
     const ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0, ux = u.x + ox, uy = u.y + oy, Rt = P.pl.R / K;
+    // a yard moved off its tile (a river, G.PixWorld.placeOf): the track runs on from the tile to the
+    // nearest point of the yard's edge, and ends there
+    if (!P.city && (Math.abs(px[0] - ux) > Rt || Math.abs(py[0] - uy) > Rt)) {
+      const bx = Math.max(ux - Rt, Math.min(ux + Rt, px[0])), by = Math.max(uy - Rt, Math.min(uy + Rt, py[0]));
+      const pts = Math.abs(bx - px[0]) > 1e-6 && Math.abs(by - py[0]) > 1e-6 ? [[bx, by], [bx, py[0]]] : [[bx, by]];
+      return { pts: pts, ps: pts.map(function () { return 0; }), i: 0, tight: pts.length + 1 };
+    }
     let i = 1;
     while (i < px.length && Math.abs(px[i] - ux) <= Rt && Math.abs(py[i] - uy) <= Rt) i++;
     if (i >= px.length) return null;
@@ -1555,10 +1562,11 @@
   // on both sides, red and white barrier posts at its edges). Pixel sets, once per route and stage.
   const TSHAPE = new WeakMap();
   function trackShape(e, g, lv) {
-    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv + ':' + ROADV.size;
+    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv + ':' + ROADV.size + ':' + G.PixWorld.riverVer;
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
-    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set();
+    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set(), deck = new Set(), gird = new Set(), shadow = new Set();
+    const gg = G.debug && G.debug.game, overRiver = function (x, y) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, x / sc, y / sc) : false; };
     // the roads to cross: every road's body at this stage, and the avenues of the towns at both ends
     const bodies = [];
     for (const r of ROADV) if (r.bodySet && r.lv === lv) bodies.push(r.bodySet);
@@ -1584,8 +1592,15 @@
       for (let t = 0; t <= len; t += 0.5, s += 0.5) {
         const x = ax + dx * t / len, y = ay + dy * t / len, X = Math.floor(x), Y = Math.floor(y);
         const cross = lv === 0 && onRoad(x, y);
+        // over the drawn river (and a pixel before and after): a steel girder bridge, its shadow on the water
+        const wet = overRiver(x, y) || overRiver(x + dx / len * 1.5, y + dy / len * 1.5) || overRiver(x - dx / len * 1.5, y - dy / len * 1.5);
+        if (wet) {
+          for (let o = -wB - 1; o <= wB + 1; o++) { const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o); (Math.abs(o) === wB + 1 ? gird : deck).add(qy * 65536 + qx); }
+          for (let o = 0; o <= wB + 2; o++) shadow.add(Math.floor(y + Math.abs(ny) * 0 + (Math.abs(nx) > Math.abs(ny) ? wB + 2 : o - 1)) * 65536 + Math.floor(x + (Math.abs(nx) > Math.abs(ny) ? o - 1 : wB + 2)));
+        }
         for (let o = -wB - 1; o <= wB + 1; o++) {
           const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), q = qy * 65536 + qx;
+          if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(q); if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0) sleep.add(q); continue; }
           if (Math.abs(o) <= wB) { if (!cross) bed.add(q); } else if (!cross) rim.add(q);
           if (lv === 0 && Math.abs(o) === 1) rail.add(q);
           if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0 && !cross) sleep.add(q);
@@ -1600,8 +1615,10 @@
     }
     for (const q of rail) { sleep.delete(q); }
     for (const q of bed) rim.delete(q);
+    for (const q of deck) { bed.delete(q); rim.delete(q); shadow.delete(q); }
+    for (const q of gird) { bed.delete(q); rim.delete(q); shadow.delete(q); }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
-    m = { key: key, bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts) };
+    m = { key: key, bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow) };
     TSHAPE.set(e, m);
     return m;
   }
@@ -1609,6 +1626,9 @@
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(m.shadow);   // the bridge's shadow on the water
+    ctx.fillStyle = '#3d4552'; ctx.fill(m.deck);     // the bridge: a steel deck
+    ctx.fillStyle = '#747c89'; ctx.fill(m.gird);     // and its girders at the sides
     ctx.fillStyle = '#8e9071'; ctx.fill(m.rim);      // gravel at the edge
     ctx.fillStyle = '#5b626e'; ctx.fill(m.bed);      // the ballast
     ctx.fillStyle = '#59342f'; ctx.fill(m.sleep);    // sleepers
@@ -1619,7 +1639,7 @@
   }
   function roadShape(e, c, W, K, lv, big, feat) {
     let m = ROADS.get(e);
-    const key = c.length + ':' + c[0] + ':' + c[c.length - 1] + ':' + K + ':' + lv + ':' + big + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level);
+    const key = c.length + ':' + c[0] + ':' + c[c.length - 1] + ':' + K + ':' + lv + ':' + big + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + (G.PixWorld ? G.PixWorld.riverVer : 0);
     if (m && m.key === key) return m;
     const k = K / (1 << lv), sc = 1 / (1 << lv);
     // the corners of the path (tile centres, art pixels of this stage)
@@ -1633,7 +1653,8 @@
     let P = pts;
     for (let r = 0; r < 2 && P.length > 2; r++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; }
     const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = (big ? 6 : 5) * sc, amp = 1.6 * sc, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
-    const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [];
+    const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [], gg = G.debug && G.debug.game;
+    const RIV = function (ax, ay) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, ax, ay) : true; };
     let br = null;   // round 4: the bridge being followed: [x0, y0, x1, y1, across?]
     // round 4: the road on a fixed side of the rail, below one across and right of one down (the
     // suburbs' houses face it, G.PixMap.townHouses), turning over smoothly at a corner; inside the
@@ -1643,22 +1664,40 @@
       const kd = u && PL && PD.kindOf(u), pl = kd && PL(G.PixWorld.KIND[kd] || 0, u.built ? G.PixArt.stage(u.level) : 0);
       if (pl) clip.push((t0 % W + 0.5) * k, (((t0 / W) | 0) + 0.5) * k, (pl.R - 2) * sc);
     }
-    let s = 0, pnx = 0, pny = 0;
+    // round 5: first where the road crosses a river (on its line without the wave), then the wave is
+    // let out round each crossing (14 art pixels before and after): the road runs straight onto the bridge
+    const WET = [];
+    {
+      let qx = 0, qy = 0;
+      for (let i = 0; i + 1 < P.length; i++) {
+        const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+        let tnx = -dy / len, tny = dx / len;
+        if (Math.abs(dx) >= Math.abs(dy) ? tny < 0 : tnx < 0) { tnx = -tnx; tny = -tny; }
+        for (let t = 0; t <= len; t += 0.5) {
+          if (!qx && !qy) { qx = tnx; qy = tny; } else { qx = qx * 0.94 + tnx * 0.06; qy = qy * 0.94 + tny * 0.06; const nl = Math.hypot(qx, qy) || 1; qx /= nl; qy /= nl; }
+          const x = a[0] + dx * t / len + qx * off, y = a[1] + dy * t / len + qy * off;
+          WET.push(feat && (feat[Math.floor(y / k) * W + Math.floor(x / k)] & 3) && RIV(x / sc, y / sc) ? 1 : 0);
+        }
+      }
+    }
+    const DAMP = new Float32Array(WET.length).fill(1), reach = Math.round(28 * Math.max(sc, 0.25));
+    for (let q = 0; q < WET.length; q++) if (WET[q]) for (let r = -reach - 8; r <= reach + 8; r++) { const j = q + r; if (j >= 0 && j < WET.length) DAMP[j] = Math.min(DAMP[j], Math.max(0, (Math.abs(r) - reach) / 8)); }
+    let s = 0, pnx = 0, pny = 0, si = 0;
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
       let tnx = -dy / len, tny = dx / len;
       if (Math.abs(dx) >= Math.abs(dy) ? tny < 0 : tnx < 0) { tnx = -tnx; tny = -tny; }
-      for (let t = 0; t <= len; t += 0.5, s += 0.5) {
+      for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
         if (!pnx && !pny) { pnx = tnx; pny = tny; } else { pnx = pnx * 0.94 + tnx * 0.06; pny = pny * 0.94 + tny * 0.06; const nl = Math.hypot(pnx, pny) || 1; pnx /= nl; pny /= nl; }
         const nx = pnx, ny = pny;
-        const w = off + amp * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
+        const w = off + amp * (si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         if (inside) continue;
         // over a river: a bridge (drawn by roadPix over the road), from the river's tiles and 2 art pixels on
         // (second review: only near the middle of the river's tile, where the river runs, not over the whole tile)
-        const tt = Math.floor(y / k) * W + Math.floor(x / k), along = Math.abs(dx) >= Math.abs(dy) ? Math.abs(x - (Math.floor(x / k) + 0.5) * k) : Math.abs(y - (Math.floor(y / k) + 0.5) * k);
-        const wet = feat && (feat[tt] & 3) && along <= Math.min(k / 2, 4 * Math.max(sc, 0.5));
+        // (round 5: where the landscape draws the river, G.PixWorld.riverPx, so the bridge is as long as the river is wide)
+        const wet = si < WET.length && WET[si] && RIV(x / sc, y / sc);
         if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); }
         else br = null;
         if (big && (s % 6) < 3) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern)
@@ -1672,7 +1711,7 @@
     }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     for (const v of body) rim.delete(v);
-    const bw2 = rad + 1.5, ext = 2 * Math.max(sc, 0.5) + 1;
+    const bw2 = rad + 1.5, ext = 1 + Math.max(sc, 0.5);   // round 5: one art pixel of bank on each side
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }
     m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: big ? toPath(line) : null, bridges: bridges };
     const old = ROADS.get(e); if (old) ROADV.delete(old);
