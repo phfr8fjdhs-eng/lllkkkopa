@@ -1,6 +1,15 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 03.12.2026, Runde 5: Pixel-Version, Bahntrasse, Fluss frei, natürliche Felder
+Auftrag wörtlich, Prüferantworten und Stand: `doku/pixel-auftrag.md` («Runde 5»). Entscheide:
+- **Trasse nur in der Anzeige:** Die Strecke des Spiels bleibt (Züge zählen ihre Schritte darauf); die Seite zeichnet eine eigene Linie, deren Punkte die Schritte der Strecke kennen, darum fahren die Züge auf der gezeichneten Trasse. In der Stadt hat die Bahn im Plan einen eigenen Streifen, nicht die Allee: so liegt sie nie auf der Strasse und nie unter einem Haus, und der Bahnhof steht am Streifen.
+- **Fluss frei durch Versetzen:** Ein Hof rückt im Bild bis 60 Kunstpixel vom Fluss weg (Boden und Gleis gehen mit). In einer Stadt fallen stattdessen die Häuser auf dem Fluss weg (eine ganze Stadt zu versetzen wäre zu weit von ihrem Feld).
+- **Brücken am gezeichneten Fluss:** Der Fluss der Landschaft ist geglättet und liegt nicht genau auf den Flussfeldern des Spiels; darum gibt jede nahe Kachel ihre Flusspixel zurück (Maske 3), und Brücken stehen dort. Liegt ein Fluss lang unter Bett oder Strasse, rückt die Trasse oder Strasse aus.
+- **Felder:** Parzellen in Kunstpixeln der vollen Grösse (gleich auf allen Stufen), verzerrt; die moderne Stadt hat keinen eigenen Feldring mehr (die Prüfer sahen ihn als Block), Felder kommen vom Ackerland der Karte in Flecken.
+- **Nebel und Tiefland:** Grünland ruhiger (`#6d8c46`), Licht in der Ebene höchstens +5 %, Schleier 12 %: Innen und aussen unterscheiden sich gemessen um weniger als 1 Punkt Helligkeit.
+- **Stadtform nach Bahnen:** Die Stufe einer Stadt trägt die Richtungen ihrer Bahnen und eine Variante nach dem Ort (`railDirs`); Arme ohne Bahn verlieren Zellen, Dörfer und Kleinstädte unterscheiden sich.
+
 ## 02.12.2026, Runde 4: Pixel-Version, Städte im Raster der Landschaft
 Auftrag wörtlich, Prüferantworten und Stand: `doku/pixel-auftrag.md` («Runde 4»). Entscheide:
 - **Blickwinkel gerade statt 45°** (`G.PIX_VIEW.grid`): Die Raute kam nicht von den Bildern, sondern vom Blickwinkel; jedes Gebäude stand gedreht auf dem geraden Raster der Felder, Strassen und Schienen. Neu: Grundriss achsparallel, 3 Pixel pro Schritt, Südwände sichtbar (0.75 Pixel pro Höhenschritt). Gilt für alles (Gebäude, Häuser, Schiffe, Züge, Flugzeuge); die Landschaft war schon gerade von oben. Die mittelalterliche Variante steht unverändert im neuen Blickwinkel.
