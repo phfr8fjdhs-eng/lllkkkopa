@@ -1514,7 +1514,9 @@
     const out = 4 / K, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, ny = side === 's' ? 1 : side === 'n' ? -1 : 0;
     let pts;
     if (P.city) {
-      const yc = uy - 2 / K, xc = ux - 2 / K, S = [ux + 17 / K, yc];   // the middle of the rail strip (−4..1)
+      // the middle of the rail strip (−4..1), on the same row of art pixels as the station's track of the
+      // plan (round 6: G.PixMap.plan rounds its rows from the tile's middle); the train stops at the platform
+      const T = P.pl.trk, yc = (Math.round((uy + 0.5) * K - 2) + 0.5) / K - 0.5, xc = (Math.round((ux + 0.5) * K - 2) + 0.5) / K - 0.5, S = [ux + (T ? T.sx : 17) / K, yc];
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
       pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);
@@ -1571,8 +1573,17 @@
     // the roads to cross: every road's body at this stage, and the avenues of the towns at both ends
     const bodies = [];
     for (const r of ROADV) if (r.bodySet && r.lv === lv) bodies.push(r.bodySet);
-    const aves = [];
-    for (const u of [e.a, e.b]) { const P = planOf(u); if (P && P.city) { const ox = P.off ? P.off[0] : 0, oy = P.off ? P.off[1] : 0; aves.push((u.x + 0.5) * k + ox * sc, (u.y + 0.5) * k + oy * sc, P.pl.R * sc); } }
+    const aves = [], stz = [];
+    for (const u of [e.a, e.b]) {
+      const P = planOf(u);
+      if (P && P.city) {
+        const ox = P.off ? P.off[0] : 0, oy = P.off ? P.off[1] : 0, cx = (u.x + 0.5) * k + ox * sc, cy = (u.y + 0.5) * k + oy * sc;
+        aves.push(cx, cy, P.pl.R * sc);
+        // round 6: the station's own track (the plan draws it): the route's is not drawn there
+        if (P.pl.trk) stz.push(cx + P.pl.trk.x0 * sc - 0.5, cy - 6 * sc, cx + P.pl.trk.x1 * sc + 0.5, cy + 2 * sc);
+      }
+    }
+    const inStation = function (x, y) { for (let q = 0; q < stz.length; q += 4) if (x >= stz[q] && x <= stz[q + 2] && y >= stz[q + 1] && y <= stz[q + 3]) return true; return false; };
     const onRoad = function (x, y) {
       const key2 = Math.floor(y) * 65536 + Math.floor(x);
       for (const b of bodies) if (b.has(key2)) return true;
@@ -1608,6 +1619,7 @@
     let inX = false;
     for (let q = 0, s = 0; q < SX.length; q++, s += 0.5) {
       const x = SX[q], y = SY[q], nx = SNX[q], ny = SNY[q], X = Math.floor(x), Y = Math.floor(y), dx = SDX[q], dy = SDY[q], len = 1;
+      if (inStation(x, y)) { inX = false; continue; }
       const cross = lv === 0 && onRoad(x, y) && onRoad(x + nx * 4, y + ny * 4) && onRoad(x - nx * 4, y - ny * 4);   // a road across, not one beside
       const wet = SW[q] === 1;
       if (wet) {
@@ -2548,7 +2560,26 @@
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
     SHIP_GL = !PIXEL && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // not with the pixel style
-    try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
+    try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); if (PIXEL && PW_U && G.PixWorld) this.parkedTrains(ctx, g, z, ox, oy, now); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
+  };
+  // Round 6 (only the picture): a train that reached the end of its route (the game takes it off
+  // there) stands on at the platform of the station for a few seconds before it goes. The page
+  // remembers the trains it drew (tSeen); one gone at the end of its route is parked (tPark) and
+  // drawn at the stop of the station's track (endFix) for PARK_MS of page time. The game never knows.
+  const PARK_MS = 4000;
+  View.prototype.parkedTrains = function (ctx, g, z, ox, oy, now) {
+    const seen = this.tSeen, park = this.tPark || (this.tPark = []);
+    if (seen) for (const [id, t] of seen) {
+      if (t.f === this.frame) continue;
+      seen.delete(id);   // (at the end of its route the game no longer draws it, and soon takes it off)
+      if (t.dir > 0 ? t.head >= t.n - 3.5 : t.head <= 2.5) park.push({ u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, until: now + PARK_MS });
+    }
+    for (let i = park.length - 1; i >= 0; i--) {
+      const p = park[i];
+      if (now > p.until || g.rails.indexOf(p.u.edge) < 0 || (seen && seen.has(p.u.id))) { park.splice(i, 1); continue; }   // (drawn again: it runs on)
+      if (hid(g, p.u.edge.a) || hid(g, p.u.edge.b)) continue;
+      this.drawTrainPix(ctx, g, p.u, z, ox, oy, pixRailGeo(p.u.edge, g), p.head, p.dir, p.n, true);
+    }
   };
   // With the map on the graphics card, the hulls of all ships go there too, in one draw
   // (G.ShipGL, 27.11.2026), and land in the picture here as one image, where drawUnitList would
@@ -2954,8 +2985,12 @@
   // else, drawn for each of the four directions (never mirrored or turned; src/06e_pixfx.js, car).
   // Anchored on the middle of the track; the cars are drawn from the top of the screen down.
   const TCARS = [{ x: 0, y: 0, a: 0, k: 0 }, { x: 0, y: 0, a: 0, k: 0 }, { x: 0, y: 0, a: 0, k: 0 }];
-  View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n) {
+  View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked) {
     const zz = z * (g.S || 1), u0 = pixU(zz), dpr = this.dpr, far = zz <= 1.2, p = u.owner;
+    if (!parked && PW_U) {   // round 6: remember it (parkedTrains)
+      const sn = this.tSeen || (this.tSeen = new Map()), t = sn.get(u.id);
+      if (t) { t.f = this.frame; t.head = head; t.dir = dir; t.n = n; t.e = u.edge; t.u = u; } else sn.set(u.id, { f: this.frame, head: head, dir: dir, n: n, e: u.edge, u: u });
+    }
     railAt(geo, head, RP);
     const horiz = Math.abs(Math.cos(RP.a)) >= Math.abs(Math.sin(RP.a));
     const down = PW_U ? 1 : 0;   // the landscape (round 3): a car half as large, about two or three houses long

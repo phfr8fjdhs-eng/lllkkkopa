@@ -514,13 +514,27 @@
         if (v) { iso.box(x + 0.2, y + b - 1.3, z, 1.1, 1.1, h + 9, { l: (s2, t2, px, py) => (t2 > h + 4 && t2 < h + 7 && s2 > 0.3 && s2 < 0.8 ? K.knob : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: K.st2, hi: K.brk0, k: 2 }); }
       });
       else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 1, { l: K.st2, r: K.st3, t: (s, t2) => (Math.floor(s * 3) & 1 ? K.wh1 : K.wh2), hi: K.wh0, k: 1 }); });
+      // round 6: the glass hall over the tracks of a big station (steel ribs across, columns at its
+      // south edge), a bus shelter, the hut of a halt, a buffer stop (red and white across the track)
+      else if (t === 'glasshall') put(y + b, () => {
+        for (let k = 0; k <= Math.floor(a / 2); k++) iso.box(x + Math.min(a - 0.3, k * 2), y + b - 0.3, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 });
+        iso.gable(x, y, z + h, a, b, 3, 'x', { f: (s2) => (Math.floor(s2 * 3) % 5 === 0 ? K.st1 : K.gl0), g: (s2) => (Math.floor(s2 * 3) % 5 === 0 ? K.st2 : K.gl1), e: K.st2, es: K.st3, ridge: K.st0, verge: K.st2, k: 2 });
+      });
+      else if (t === 'shelter') put(y + b, () => { iso.box(x, y, z, a, 0.25, h, { l: K.gl1, r: K.st3, t: K.st2, k: 1 }); iso.box(x, y, z + h, a, b, 0.6, { l: K.st2, r: K.st3, t: K.st1, hi: K.st0, k: 1 }); });
+      else if (t === 'hut') put(y + b, () => { iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 2.5 && Math.abs(s2 - a / 2) < 0.4 ? K.wd1 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 }); iso.gable(x - 0.1, y - 0.1, z + h, a + 0.2, b + 0.2, 3, 'x', { f: K.tile1, g: K.tile2, e: K.brk2, es: K.brk3, ridge: K.tile0, verge: K.tile3, k: 2 }); });
+      else if (t === 'buffer') put(y + b, () => iso.box(x, y, z, a, b, h, { l: (s2, t2) => (t2 > 1 ? K.wh0 : C('#9d303c')), r: C('#66282e'), t: C('#9d303c'), k: 0 }));
       else if (t === 'fount') put(y + b, () => { iso.cyl(x + a / 2, y + b / 2, z, a / 2, 1.5, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: C('#88a7c3'), rim: K.wh0, k: 1 }); });
       else if (t === 'pond') put(y, () => { iso.p.obj(1, false); iso.face([x, y, z], [a, 0, 0], [0, b, 0], false, (u, v2) => (u < 0.12 || v2 < 0.15 ? C('#7692ac') : C('#88a7c3'))); });
       else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
     for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
-    for (const [cx, cy, ax] of pl.cars) put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
+    for (const [cx, cy, ax, kd] of pl.cars) {
+      // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
+      if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.wh1), r: K.wh3, t: K.wh0, k: 1 }));
+      else if (kd === 3) put(W(cy) + 0.3, () => iso.box(W(cx), W(cy), z, ax ? 0.6 : 0.3, ax ? 0.3 : 0.6, 0.6, { l: K.st5, r: K.st5, t: K.st4, k: 1 }));
+      else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
+    }
     L.sort((p, q) => p.k - q.k);
     for (const it of L) it.f();
     iso.p.finish({});
@@ -528,7 +542,7 @@
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
     // (review 5.3: on asphalt not black, a darker asphalt)
-    const SHC = { 1: C('#3d4552'), 17: C('#3d4552'), 5: C('#3d4552'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
+    const SHC = { 1: C('#3d4552'), 17: C('#3d4552'), 5: C('#3d4552'), 19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
     iso.p.castShadows(HK, groundShade);
