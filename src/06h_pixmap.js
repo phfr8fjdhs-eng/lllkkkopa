@@ -1585,7 +1585,14 @@
             }
           }
           bwt = -1;
-          for (let j = 0; j < n; j++) { const w = CW2[j] + (CO2[j] === near ? 0.15 * 4 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO2[j] > best)) { bwt = w; best = CO2[j]; } }
+          for (let j = 0; j < n; j++) { const w = CW2[j] + (CO2[j] === near ? 0.05 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO2[j] > best)) { bwt = w; best = CO2[j]; } }   // (round 6, measured: a small lead only, the edge rounder)
+        }
+        // round 6 (measured): the middle of every tile (0.7 of a tile) keeps its realm, so a single tile
+        // or a line one tile wide stays seen (a smaller round patch, a narrower line) and never vanishes
+        // (only a tile alone or in a line: a lone tip of a realm, one neighbour, rounds off like the rest)
+        if (best !== near && near && Math.abs(fx - nx) < 0.35 && Math.abs(fy - ny) < 0.35) {
+          const e = at(nx + 1, ny) === near, w = at(nx - 1, ny) === near, s2 = at(nx, ny + 1) === near, n2 = at(nx, ny - 1) === near;
+          if (!(e || w || s2 || n2) || (e && w && !s2 && !n2) || (s2 && n2 && !e && !w)) best = near;
         }
         O[y * bw2 + x] = best;
       }
