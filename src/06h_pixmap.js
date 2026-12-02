@@ -880,6 +880,7 @@
     // DEC: a colour (0 none), DSH: a shadow of one of them, FLD: a field (kind + 1)
     const DEC = new Uint32Array(NB), DSH = new Uint8Array(NB), FLD = new Uint8Array(NB);
     const modernT = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
+    const PMM = G.PM_MAT;   // the plan's materials (MAT is taken below by the colours of the ground)
     if (st && st.length && detail === 2 && sc === 1) {
       const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
       const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
@@ -913,19 +914,19 @@
             for (let m = 0; m < hs.length; m += 4) {
               const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, o2 = hs[m + 3];
               if (hs[m + 2] >= 0.9) {
-                rc(hx0 - 13, hy0 - 10, hx0 + 14, hy0 + 11, MAT.DIRT);
-                if (o2 === 0) { rc(hx0 - 4, hy0 + 11, hx0 - 3, hy0 + 30, MAT.TRACK); rc(hx0, hy0 + 11, hx0 + 1, hy0 + 30, MAT.TRACK); rc(hx0 - 5, ccy + 7, hx0 - 2, hy0 - 10, MAT.DRIVE); }
-                else { rc(hx0 + 14, hy0 - 2, hx0 + 32, hy0 - 1, MAT.TRACK); rc(hx0 + 14, hy0 + 2, hx0 + 32, hy0 + 3, MAT.TRACK); rc(ccx + 7, hy0 - 1, hx0 - 13, hy0 + 2, MAT.DRIVE); }
+                rc(hx0 - 13, hy0 - 10, hx0 + 14, hy0 + 11, PMM.DIRT);
+                if (o2 === 0) { rc(hx0 - 4, hy0 + 11, hx0 - 3, hy0 + 30, PMM.TRACK); rc(hx0, hy0 + 11, hx0 + 1, hy0 + 30, PMM.TRACK); rc(hx0 - 5, ccy + 7, hx0 - 2, hy0 - 10, PMM.DRIVE); }
+                else { rc(hx0 + 14, hy0 - 2, hx0 + 32, hy0 - 1, PMM.TRACK); rc(hx0 + 14, hy0 + 2, hx0 + 32, hy0 + 3, PMM.TRACK); rc(ccx + 7, hy0 - 1, hx0 - 13, hy0 + 2, PMM.DRIVE); }
                 continue;
               }
               if (o2 === 0) {      // below a road across: the lot 13 × 11, the drive up on its right
-                rc(hx0 - 6, hy0 - 5, hx0 + 7, hy0 + 6, MAT.GARDEN);
-                rc(hx0 - 6, hy0 - 5, hx0 - 5, hy0 + 6, MAT.HEDGE); rc(hx0 + 6, hy0 - 5, hx0 + 7, hy0 + 6, MAT.HEDGE); rc(hx0 - 6, hy0 + 5, hx0 + 7, hy0 + 6, MAT.HEDGE);
-                rc(hx0 + 4, ccy + 7, hx0 + 6, hy0 + 1, MAT.DRIVE);
+                rc(hx0 - 6, hy0 - 5, hx0 + 7, hy0 + 6, PMM.GARDEN);
+                rc(hx0 - 6, hy0 - 5, hx0 - 5, hy0 + 6, PMM.HEDGE); rc(hx0 + 6, hy0 - 5, hx0 + 7, hy0 + 6, PMM.HEDGE); rc(hx0 - 6, hy0 + 5, hx0 + 7, hy0 + 6, PMM.HEDGE);
+                rc(hx0 + 4, ccy + 7, hx0 + 6, hy0 + 1, PMM.DRIVE);
               } else {             // right of a road down: the lot 12 × 13, the drive on its lower side
-                rc(hx0 - 5, hy0 - 6, hx0 + 7, hy0 + 7, MAT.GARDEN);
-                rc(hx0 - 5, hy0 - 6, hx0 + 7, hy0 - 5, MAT.HEDGE); rc(hx0 - 5, hy0 + 6, hx0 + 7, hy0 + 7, MAT.HEDGE); rc(hx0 + 6, hy0 - 6, hx0 + 7, hy0 + 7, MAT.HEDGE);
-                rc(ccx + 7, hy0 + 3, hx0 - 2, hy0 + 5, MAT.DRIVE);
+                rc(hx0 - 5, hy0 - 6, hx0 + 7, hy0 + 7, PMM.GARDEN);
+                rc(hx0 - 5, hy0 - 6, hx0 + 7, hy0 - 5, PMM.HEDGE); rc(hx0 - 5, hy0 + 6, hx0 + 7, hy0 + 7, PMM.HEDGE); rc(hx0 + 6, hy0 - 6, hx0 + 7, hy0 + 7, PMM.HEDGE);
+                rc(ccx + 7, hy0 + 3, hx0 - 2, hy0 + 5, PMM.DRIVE);
               }
             }
           } else for (let m = 0; m < hs.length; m += 4) {

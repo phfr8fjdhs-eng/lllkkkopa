@@ -51,5 +51,22 @@ for (const cut of cuts) {
     if (cut.id === 'alpen' && K === 5 && (snow < a.length * 0.004 || snow > a.length * 0.05)) bad('Alpen: Schnee ' + snow + ' Pixel, erwartet 0.4 bis 5 %');
   }
 }
+// round 4: a tile with towns A to E on their plans (G.PixMap.plan) and a rail leaving each (their suburb,
+// gardens, farm) renders without error and lays the plan's ground (streets) under the town
+{
+  const cut = cuts[0], m = PM.fromCut(cut, new Uint8Array(zlib.inflateSync(Buffer.from(cut.data, 'base64')))), src = new PM.Source(m);
+  let lx = -1, ly = -1;
+  for (let y = 20; y < m.H - 20 && lx < 0; y++) for (let x = 20; x < m.W - 60; x++) { let ok = true; for (let k = 0; k < 40 && ok; k++) ok = m.land[y * m.W + x + k] && !(m.feat && (m.feat[y * m.W + x + k] & 3)); if (ok) { lx = x; ly = y; break; } }
+  for (let st = 0; st < 5; st++) {
+    const K = 6, structs = [lx + 4, ly, 1, st, 0, 0, Math.round(PM.plan(1, st).R)];
+    for (let k = 5; k < 40; k++) structs.push(lx + k, ly, 99, 0, 0, 0, 0);
+    let err = null, px = null;
+    try { px = PM.render(src, (lx - 8) * K, (ly - 12) * K, 40 * K, 24 * K, K, 2, null, { structs: structs, mask: new Uint8Array(40 * 24 * K * K), scale: 1, K: K }); } catch (e) { err = e.message; }
+    const asph = px ? px.filter((v) => (v & 0xffffff) === 0x5e514f).length : 0;   // #4f515e, the asphalt of the plan
+    const ok = !err && asph > 50;
+    if (!ok) fail++;
+    console.log((ok ? 'ok     ' : 'FEHLER ') + 'Stadt ' + 'ABCDE'[st] + ' mit Bahn und Vorort'.padEnd(12) + (err ? ': ' + err : ', Asphalt ' + asph + ' Pixel'));
+  }
+}
 console.log(fail ? fail + ' Fehler' : 'alles in Ordnung');
 process.exit(fail ? 1 : 0);
