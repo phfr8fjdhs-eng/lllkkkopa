@@ -326,7 +326,7 @@
         if (t.ov && t.ov.close) t.ov.close();
         if (m.bm) t.ov = m.bm;
         else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
-        t.ovVer = t.ovWant;
+        t.ovVer = t.ovWant; t.ovFog = t.ovFogWant;
       };
       OVW = w;
     } catch (e) { OVW = false; }
@@ -334,22 +334,26 @@
   }
   function overlay(g, t, K, viewObj, force) {
     const ver = verOf(g, t, viewObj);
-    if (t.ovVer === ver || t.ovBusy) return t.ov;
+    // round 4 (last review): an overlay made before there was fog (a tile made ahead while the start
+    // point was being chosen) is not shown once there is fog: the fog of the game stands in until the new one
+    const OV = viewObj.fogGrid && t.ov && !t.ovFog ? null : t.ov;
+    if (t.ovVer === ver || t.ovBusy) return OV;
     const w = ovWorker();
     if (w) {
       // a few at a time; a tile that has one waits a little (the front changes every tick), so the
       // tiles without any come first and none starves
-      if (OVBUSY.length >= 4 || (t.ov && OVFIRST) || (t.ov && perf.now() - (t.ovAt || 0) < 300)) return t.ov;
+      if (OVBUSY.length >= 4 || (OV && OVFIRST) || (OV && perf.now() - (t.ovAt || 0) < 300)) return OV;
       t.ovAt = perf.now();
       t.ovBusy = true; t.ovWant = ver; OVBUSY.push(t);
       const m = ovJob(g, t, K, viewObj);
+      t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
       w.postMessage(m, [m.own.buffer, m.mask.buffer]);
-      return t.ov;
+      return OV;
     }
     // no worker: here, as long as this frame's time allows
-    if (!force && perf.now() > TBUDGET) return t.ov;
-    t.ovVer = ver;
+    if (!force && perf.now() > TBUDGET) return OV;
+    t.ovVer = ver; t.ovFog = !!viewObj.fogGrid;
     const px = PM.overlay(ovJob(g, t, K, viewObj));
     if (!t.ov || t.ov.close) { t.ov = document.createElement('canvas'); t.ov.width = t.cv.width; t.ov.height = t.cv.height; }
     const cx = t.ov.getContext('2d'), im = cx.createImageData(t.ov.width, t.ov.height);

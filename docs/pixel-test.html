@@ -4800,7 +4800,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           const hx = ax0 + x, hy = ay0 + y;
           if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + noise(hx / 3, hy / 3, 202) * 0.06;
           if (v > 0.52) continue;   // round 4 (second review): the edge from the fixed noise only, no checker band
-          const i = y * aw + x, c = out[i], ca = Math.round((c >>> 24) * 0.33), A = fa + ca * (255 - fa) / 255, f = fa / A;
+          // under the veil a realm's tint at a third; its border line (last review: lighter than the land) a
+          // shade darker than the veil instead, so the land's shape stays, never lighter
+          const i = y * aw + x, c0 = out[i], line = (c0 >>> 24) >= 80, c = line ? 0 : c0, ca = Math.round((c >>> 24) * 0.33), fl = line ? Math.min(255, fa * 2) : fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
         }

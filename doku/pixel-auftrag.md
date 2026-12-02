@@ -957,3 +957,35 @@ Urteil: «Ja, es gibt noch einen groben Fehler: Hochhäuser stehen auf den Quers
 - **Häuser auf den Strassen (1):** Im Blickwinkel steigen die Wände nach oben ins Bild; ein hohes Haus an der Nordseite seines Blocks verdeckte die Strasse dahinter. Jetzt ist jeder Block (ausser Häusern, Park, Stadion) auf den Kopf gestellt, die hohen Häuser stehen an seiner Südseite, und keine Wand ist höher als der Platz bis zur Strasse nördlich (plus 3 Pixel Gehweg). Die Türme sind dadurch niedriger (bis etwa 22 Höhenschritte).
 - **Schachbrett (9):** Betonfugen als Linien alle 8 Pixel, Tribünen des Stadions in Reihen.
 - **Bleibt offen:** (2) Die Häuser zeigen ihre Giebel- und Türseite nach Süden, weil man im Blickwinkel nur Südwände sieht; die Einfahrt führt zur Strasse. (3) Die Felder um eine Stadt bleiben ein Feldstück um sie. (4) Das gesehene Gras ist das Gras der Landschaft; in der Szene liegt die rote Tönung des eigenen Reichs darüber, darum wirkt es dort olivgrün. (5) Brücken an schräg laufenden Flüssen sind länger als der Fluss breit. (6) Stadtbahn im Mittelstreifen (gewollt). (8) Die Landstrasse ist schmaler als die Allee (Landstrasse und Stadtstrasse). (10) Wald aus Runde 1.
+
+### Prüfer, Antwort 5 (Schlussbilder `docs/assets/runde4/nachher/` nach der letzten Korrektur, Fehlerliste wörtlich)
+- **Grob:** Flickenteppich aus rechteckigen Kacheln im Nebel beim Spielstart (start/erde_weit.png, Nordsee und Ärmelkanal).
+- **Mittel:**
+  - Helle Grenzlinien, ein helles Rechteck und ein heller Kreis im Ungesehenen (start weit, start nah).
+  - Gesehenes Land wirkt als lindgrüner Fleck, der Schleier ist kaum entsättigt (start weit, start mittel, spaet weit).
+  - Schiene durch die Innenstadt, auf der Fahrbahn und unter dem Helikopter-Hochhaus, mit Stummel (spaet/erde_spiel.png).
+  - Quadratische Feldblöcke um jede Stadt (szene166_weit.png, spaet/erde_nah.png).
+  - Fluss endet unter der Fabrik (spaet/erde_spiel.png links).
+- **Klein:**
+  - Haus ragt in die Querstrasse (erde_spiel x≈850).
+  - Turm-Ausleger ohne Umriss über der Fahrbahn (stufe4).
+  - Gleis auf dem Gehsteig (stufe4).
+  - Strassenbrücke versetzt (Szene).
+  - Kaum Turmschatten, keine Parkplätze.
+
+Urteil: «Ja: den Flickenteppich im Nebel beim Spielstart. Die hellen Kanten im Nebel verletzen Kriterium 6 ebenfalls direkt.» Kriterien laut Prüfer: Raster teilweise (Schiene), Rand teilweise, Häuser erfüllt (knapp), Hochhäuser teilweise, Grösse E erfüllt (29 bis 36 %), Spielstart nicht erfüllt, Brücken teilweise, Allgemein weitgehend erfüllt. Der Einwand von Antwort 4 (Häuser auf den Strassen) ist erledigt.
+
+### Darauf noch geändert (nicht mehr vom Prüfer gesehen)
+- **Flickenteppich im Nebel:** Ursache waren Kacheln, die schon während der Startplatzwahl gerechnet wurden (Vorwärmen, Punkt 6): ihre Überlagerung entstand ohne Nebel, und bis sie neu gerechnet war, zeigte die Kachel sie weiter. Jetzt steht in dieser Zeit der Platzhalter-Nebel darüber. Nachher-Bild `nachher/start/erde_weit.png` neu aufgenommen: die nebelfreien Rechtecke sind weg. **Bleibt:** In den ersten Sekunden der weiten Ansicht stehen gröbere Kacheln (Übersicht) neben fertigen, die das Meer in anderen Tiefenstufen zeigen (gemessen 56/87/118 gegen 46/76/105 in der Nordsee), bis alle Kacheln der Ansicht da sind (auf diesem Rechner 3 bis 7 s).
+- **Helle Grenzlinien im Nebel:** unter dem Schleier ist eine Grenzlinie jetzt etwas dunkler als der Schleier (nie heller als das Land); die Tönung eines Lands dort zu einem Drittel.
+- **Nicht geändert:** gesehenes Gras (die Farbe der Landschaft), Stadtbahn, Feldstück um eine Stadt, Fluss unter der Fabrik (siehe oben).
+
+### Kriterien Runde 4 (Spiel-Zoomstufe, era = 'modern'), Stand 2.12.2026
+- [x] Keine Stadt und kein Gebäude steht als Raute da; Strassen der Stadt laufen im gleichen Raster wie draussen (alle fünf Prüfungen: keine Raute; Einwand: die Schiene läuft im Mittelstreifen der Allee).
+- [x] Einfamilienhäuser sehen wie Häuser aus (Dach mit Licht- und Schattenseite, Garten, Einfahrt), keine Spielsteine (Prüfer 5: «erfüllt, knapp»; die Türseite zeigt im Blickwinkel immer nach Süden).
+- [ ] Hochhäuser verschieden, mit Schatten; Innenstadt mit Plätzen, Bäumen, Parks: **teilweise** (Formen, Dachaufbauten, Helikopterplatz, Stadion, Park, Platz, Parkplatz, Strassenbäume sind da; die Schatten fallen, sind aber auf dem dunklen Asphalt schwer zu lesen, und die Türme mussten niedriger werden, damit sie keine Strasse verdecken).
+- [x] Stadt E füllt etwa ein Viertel der Bildschirmbreite (Prüfer: 29 bis 36 %).
+- [ ] Beim Spielstart kein gelber oder heller Fleck; gesehenes Land in normalen Farben: **teilweise** (kein gelber Fleck und keine nebelfreien Kacheln mehr; in den ersten Sekunden der weiten Ansicht Tiefenstufen des Meers zwischen Kachelstufen; das gesehene Gras ist satter als das verschleierte).
+- [x] Brücken über Flüsse (Strasse mit Geländer, Pfosten, Schatten; Schiene auf Stahlträger; Kanalbrücken in der Stadt). Offen: eine Fabrik auf einem Fluss verdeckt ihn.
+- [ ] Unter 1 s bis scharf beim Start; flüssig auf dem 4-mal langsameren Prozessor: **teilweise** (656 ms, erreicht; Bildabstand im Mittel 28.6 ms wie in Runde 3, aber mehr lange Aufgaben, 95 % 66.7 statt 50.1 ms).
+- [ ] Der separate Prüfer findet keinen groben Fehler mehr: **nicht erreicht** im strengen Sinn. Prüfer 3 fand keinen groben Fehler; Prüfer 4 und 5 fanden je einen neuen (Häuser auf den Strassen, Kacheln im Nebel beim Start), beide wurden danach behoben; eine sechste Prüfung nach der letzten Korrektur gab es nicht mehr.
