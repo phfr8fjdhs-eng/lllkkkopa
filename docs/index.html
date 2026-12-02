@@ -11950,7 +11950,7 @@ void main() {
     const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv;   // (the roads known when it is made; again when a near tile comes, geo.key)
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
-    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set(), deck = new Set(), gird = new Set(), shadow = new Set(), pier = new Set();
+    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set(), deck = new Set(), gird = new Set(), shadow = new Set(), pier = new Set(), abut = new Set();
     const gg = G.debug && G.debug.game, overRiver = function (x, y) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, x / sc, y / sc) : false; };
     // the roads to cross: every road's body at this stage, and the avenues of the towns at both ends
     const bodies = [];
@@ -11968,47 +11968,68 @@ void main() {
       return false;
     };
     const xs = geo.xs, ys = geo.ys, wB = lv ? 1 : 2;
-    let s = 0, inX = false;
+    // the samples along the line (every half art pixel), and where the drawn river is under any part
+    // of the bed (review 5.1); round 6: gaps shorter than 6 art pixels are closed, so one crossing is
+    // one bridge, also over a river that runs along the track for a while
+    const SX = [], SY = [], SNX = [], SNY = [], SDX = [], SDY = [], SW = [];
     for (let i = 0; i + 1 < xs.length; i++) {
       const ax = (xs[i] + 0.5) * k, ay = (ys[i] + 0.5) * k, bx = (xs[i + 1] + 0.5) * k, by = (ys[i + 1] + 0.5) * k;
       const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
       if (len < 1e-6) continue;
-      const nx = -dy / len, ny = dx / len;
-      for (let t = 0; t <= len; t += 0.5, s += 0.5) {
-        const x = ax + dx * t / len, y = ay + dy * t / len, X = Math.floor(x), Y = Math.floor(y);
-        const cross = lv === 0 && onRoad(x, y) && onRoad(x + nx * 4, y + ny * 4) && onRoad(x - nx * 4, y - ny * 4);   // a road across, not one beside
-        // over the drawn river (and a pixel before and after): a steel girder bridge, its shadow on the water
-        // (review 5.1: wherever the river is under any part of the bed, and 2 art pixels on)
-        let wet = false;
-        for (let o = -wB - 1; o <= wB + 1 && !wet; o++) for (const a2 of [-2, 0, 2]) if (overRiver(x + nx * o + dx / len * a2, y + ny * o + dy / len * a2)) { wet = true; break; }
-        if (wet) {
-          for (let o = -wB - 1; o <= wB + 1; o++) { const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o); (Math.abs(o) === wB + 1 ? gird : deck).add(qy * 65536 + qx); shadow.add((qy + 1) * 65536 + qx + 1); }
-          // round 6: a pier every 5 art pixels, its head beside the deck on the lower right
-          if (lv === 0 && (Math.floor(s) % 5) === 0) { const side = nx + ny >= 0 ? 1 : -1; pier.add(Math.floor(y + ny * side * (wB + 2)) * 65536 + Math.floor(x + nx * side * (wB + 2))); }
-        }
-        for (let o = -wB - 1; o <= wB + 1; o++) {
-          const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), q = qy * 65536 + qx;
-          if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(q); if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0) sleep.add(q); continue; }
-          if (Math.abs(o) <= wB) { if (!cross) bed.add(q); } else if (!cross) rim.add(q);
-          if (lv === 0 && Math.abs(o) === 1) rail.add(q);
-          if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0 && !cross) sleep.add(q);
-        }
-        if (lv > 0) rail.add(Y * 65536 + X);
-        if (cross) {
-          for (const o of [-3, 3]) bars.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
-          if (!inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o - dy / len) * 65536 + Math.floor(x + nx * o - dx / len));
-        } else if (inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
-        inX = cross;
+      for (let t = 0; t <= len; t += 0.5) {
+        const x = ax + dx * t / len, y = ay + dy * t / len, nx = -dy / len, ny = dx / len;
+        let wet = 0;
+        for (let o = -wB - 1; o <= wB + 1 && !wet; o++) for (const a2 of [-2, 0, 2]) if (overRiver(x + nx * o + dx / len * a2, y + ny * o + dy / len * a2)) { wet = 1; break; }
+        SX.push(x); SY.push(y); SNX.push(nx); SNY.push(ny); SDX.push(dx / len); SDY.push(dy / len); SW.push(wet);
       }
+    }
+    for (let q = 0; q < SW.length;) {
+      if (SW[q]) { q++; continue; }
+      let j = q; while (j < SW.length && !SW[j]) j++;
+      if (q > 0 && j < SW.length && j - q < 12) for (let r2 = q; r2 < j; r2++) SW[r2] = 1;
+      q = j;
+    }
+    let inX = false;
+    for (let q = 0, s = 0; q < SX.length; q++, s += 0.5) {
+      const x = SX[q], y = SY[q], nx = SNX[q], ny = SNY[q], X = Math.floor(x), Y = Math.floor(y), dx = SDX[q], dy = SDY[q], len = 1;
+      const cross = lv === 0 && onRoad(x, y) && onRoad(x + nx * 4, y + ny * 4) && onRoad(x - nx * 4, y - ny * 4);   // a road across, not one beside
+      const wet = SW[q] === 1;
+      if (wet) {
+        // round 6: a steel bridge: a deck with the sleepers on it, a light girder at each side, its
+        // shadow on the water (2 art pixels down and right), at each bank a stone abutment across the
+        // whole width, and a pier under it every 6 art pixels, its head showing on the shadow side
+        const end = q === 0 || q === SX.length - 1 || !SW[q - 1] || !SW[q + 1];
+        for (let o = -wB - 1; o <= wB + 1; o++) {
+          const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), v = qy * 65536 + qx;
+          if (end && lv === 0) abut.add(v); else (Math.abs(o) === wB + 1 ? gird : deck).add(v);
+          for (let d = 1; d <= (lv ? 1 : 2); d++) if (overRiver(qx + d + 0.5, qy + d + 0.5)) shadow.add((qy + d) * 65536 + qx + d);   // only on the water
+        }
+        if (lv === 0 && !end && (Math.floor(s) % 6) === 0 && (s % 1) === 0) { const side = nx + ny >= 0 ? 1 : -1; for (const o of [wB + 2, wB + 3]) pier.add(Math.floor(y + ny * side * o) * 65536 + Math.floor(x + nx * side * o)); }
+      }
+      for (let o = -wB - 1; o <= wB + 1; o++) {
+        const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), v = qy * 65536 + qx;
+        if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(v); if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0) sleep.add(v); continue; }
+        if (Math.abs(o) <= wB) { if (!cross) bed.add(v); } else if (!cross) rim.add(v);
+        if (lv === 0 && Math.abs(o) === 1) rail.add(v);
+        if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0 && !cross) sleep.add(v);
+      }
+      if (lv > 0) rail.add(Y * 65536 + X);
+      if (cross) {
+        for (const o of [-3, 3]) bars.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
+        if (!inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o - dy / len) * 65536 + Math.floor(x + nx * o - dx / len));
+      } else if (inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
+      inX = cross;
     }
     for (const q of rail) { sleep.delete(q); }
     for (const q of bed) rim.delete(q);
-    for (const q of deck) { bed.delete(q); rim.delete(q); shadow.delete(q); }
-    for (const q of gird) { bed.delete(q); rim.delete(q); shadow.delete(q); }
+    for (const q of abut) { deck.delete(q); gird.delete(q); }
+    for (const q of [...deck, ...gird, ...abut]) { bed.delete(q); rim.delete(q); shadow.delete(q); }
+    for (const q of abut) { sleep.delete(q); }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
-    for (const q of deck) pier.delete(q);
-    for (const q of gird) pier.delete(q);
-    m = { key: key, bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier) };
+    for (const q of [...deck, ...gird, ...abut]) pier.delete(q);
+    for (const q of pier) shadow.delete(q);
+    for (const b of bodies) { for (const q of shadow) if (b.has(q)) shadow.delete(q); for (const q of pier) if (b.has(q)) pier.delete(q); }   // not on a road beside
+    m = { key: key, abut: toPath(abut), bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier) };
     TSHAPE.set(e, m);
     return m;
   }
@@ -12016,10 +12037,11 @@ void main() {
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(m.shadow);   // the bridge's shadow on the water
-    ctx.fillStyle = '#2c303d'; ctx.fill(m.pier);     // its piers
+    ctx.fillStyle = '#2c303d'; ctx.fill(m.shadow);   // the bridge's shadow on the water (one flat tone, no soft blend)
+    ctx.fillStyle = '#747c89'; ctx.fill(m.pier);     // its piers (concrete heads)
     ctx.fillStyle = '#3d4552'; ctx.fill(m.deck);     // the bridge: a steel deck
-    ctx.fillStyle = '#747c89'; ctx.fill(m.gird);     // and its girders at the sides
+    ctx.fillStyle = '#a4acb1'; ctx.fill(m.gird);     // and its light girders at the sides
+    ctx.fillStyle = '#8e9071'; ctx.fill(m.abut);     // stone abutments at the banks
     ctx.fillStyle = '#8e9071'; ctx.fill(m.rim);      // gravel at the edge
     ctx.fillStyle = '#5b626e'; ctx.fill(m.bed);      // the ballast
     ctx.fillStyle = '#59342f'; ctx.fill(m.sleep);    // sleepers
@@ -12046,7 +12068,7 @@ void main() {
     const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = (big ? 6 : 5) * sc, amp = 1.6 * sc, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
     const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [], gg = G.debug && G.debug.game;
     const RIV = function (ax, ay) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, ax, ay) : true; };
-    let br = null;   // round 4: the bridge being followed: [x0, y0, x1, y1, across?]
+    let br = null, brLast = -99;   // round 4: the bridge being followed: [x0, y0, x1, y1, across?]
     // round 4: the road on a fixed side of the rail, below one across and right of one down (the
     // suburbs' houses face it, G.PixMap.townHouses), turning over smoothly at a corner; inside the
     // plan of the building at either end (a town's avenue goes on there) it is not drawn
@@ -12068,11 +12090,12 @@ void main() {
         for (let t = 0; t <= len; t += 0.5) {
           if (!qx && !qy) { qx = tnx; qy = tny; } else { qx = qx * 0.94 + tnx * 0.06; qy = qy * 0.94 + tny * 0.06; const nl = Math.hypot(qx, qy) || 1; qx /= nl; qy /= nl; }
           const x = a[0] + dx * t / len + qx * off, y = a[1] + dy * t / len + qy * off;
-          WET.push(feat && (feat[Math.floor(y / k) * W + Math.floor(x / k)] & 3) && RIV(x / sc, y / sc) ? 1 : 0);
+          WET.push(feat && RIV(x / sc, y / sc) ? 1 : 0);   // (round 6: where the landscape draws the river, also beyond the game's river tiles)
         }
       }
     }
     const DAMP = new Float32Array(WET.length).fill(1), reach = Math.round(28 * Math.max(sc, 0.25));
+    for (let q = 0; q < WET.length; q++) if (WET[q]) for (let r = -reach - 8; r <= reach + 8; r++) { const j = q + r; if (j >= 0 && j < WET.length) DAMP[j] = Math.min(DAMP[j], Math.max(0, (Math.abs(r) - reach) / 8)); }
     let s = 0, pnx = 0, pny = 0, si = 0;
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
@@ -12089,8 +12112,8 @@ void main() {
         // (second review: only near the middle of the river's tile, where the river runs, not over the whole tile)
         // (round 5: where the landscape draws the river, G.PixWorld.riverPx, so the bridge is as long as the river is wide)
         const wet = si < WET.length && WET[si] && RIV(x / sc, y / sc);
-        if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); }
-        else br = null;
+        if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); brLast = si; }
+        else if (si - brLast > 12) br = null;   // (round 6: a gap under 6 art pixels stays one bridge)
         if ((big ? (s % 6) < 3 : lv === 0 && (s % 8) < 2) && !(si < DAMP.length && DAMP[si] < 1)) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern; round 5: a short dash on the country road too, it reads as a road)
         const R2 = Math.ceil(rad + 1);
         for (let yy = Math.floor(y - R2); yy <= Math.ceil(y + R2); yy++) for (let xx = Math.floor(x - R2); xx <= Math.ceil(x + R2); xx++) {
@@ -12137,13 +12160,14 @@ void main() {
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     if (across) ctx.fillRect(x0 + 1, y0 + h, w, lv ? 1 : 2); else ctx.fillRect(x0 + w, y0 + 1, lv ? 1 : 2, h);
     ctx.fillStyle = '#3d4552';
-    if (lv === 0) for (let q = 2; q < (across ? w : h) - 1; q += 4) { if (across) ctx.fillRect(x0 + q, y0 + h, 1, 1); else ctx.fillRect(x0 + w, y0 + q, 1, 1); }
+    if (lv === 0) for (let q = 2; q < (across ? w : h) - 1; q += 6) { if (across) ctx.fillRect(x0 + q, y0 + h, 1, 1); else ctx.fillRect(x0 + w, y0 + q, 1, 1); }
     ctx.fillStyle = deck; ctx.fillRect(x0, y0, w, h);
     ctx.fillStyle = '#a4acb1';
     if (across) { ctx.fillRect(x0, y0, w, 1); ctx.fillRect(x0, y0 + h - 1, w, 1); } else { ctx.fillRect(x0, y0, 1, h); ctx.fillRect(x0 + w - 1, y0, 1, h); }
     if (lv === 0) {
       ctx.fillStyle = '#6c707e';
-      for (let q = 0; q < (across ? w : h); q += 3) { if (across) { ctx.fillRect(x0 + q, y0, 1, 1); ctx.fillRect(x0 + q, y0 + h - 1, 1, 1); } else { ctx.fillRect(x0, y0 + q, 1, 1); ctx.fillRect(x0 + w - 1, y0 + q, 1, 1); } }
+      // (round 6: a post every 6 art pixels, the railing reads as a line, not dotted)
+      for (let q = 2; q < (across ? w : h) - 1; q += 6) { if (across) { ctx.fillRect(x0 + q, y0, 1, 1); ctx.fillRect(x0 + q, y0 + h - 1, 1, 1); } else { ctx.fillRect(x0, y0 + q, 1, 1); ctx.fillRect(x0 + w - 1, y0 + q, 1, 1); } }
     }
   }
   function railPix(ctx, c, n, W, z, ox, oy, zz) {
