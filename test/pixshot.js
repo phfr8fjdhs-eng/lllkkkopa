@@ -91,7 +91,8 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     }));
     const name = NAMES[i] || ('z' + zz[i]);
     await page.screenshot({ path: path.join(dir, tag + '_' + name + '.png') });
-    console.log(tag, name, 'zz', zz[i], 'Bild', ms.toFixed(1), 'ms');
+    const mem = await page.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0) + ' MB, Kacheln ' + (G.PixWorld ? G.PixWorld.stats.tiles + ' / ' + Math.round(G.PixWorld.stats.bytes / 1048576) + ' MB' : '-'));
+    console.log(tag, name, 'zz', zz[i], 'Bild', ms.toFixed(1), 'ms', mem);
   }
   if (errors.length) console.log('Fehler:', errors.slice(0, 5));
   await browser.close();
