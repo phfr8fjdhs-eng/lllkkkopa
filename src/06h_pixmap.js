@@ -88,7 +88,8 @@
     // materials: trodden earth (towns A and B), paving (towns from C, ports), gravel (factory),
     // concrete with a rim (military), each in three tones; the quay where a port meets the water
     dirtC: ['#7a6448', '#96805c', '#b29c72'], paveC: ['#8f7b73', '#a49d99', '#b4ada6'], gravelC: ['#747c89', '#8e9071', '#a49d99'],
-    concC: ['#797c86', '#a4acb1', '#b1bdd0'], lawnC: ['#6d8c46', '#7a9a4c', '#86a85a'], rimC: '#5b626e', quayC: ['#5b626e', '#3d4552'],
+    // round 5: the town's lawns in the green of the land (review: lime plates)
+    concC: ['#797c86', '#a4acb1', '#b1bdd0'], lawnC: ['#607436', '#6d8c46', '#7a9a4c'], rimC: '#5b626e', quayC: ['#5b626e', '#3d4552'],
     // beach: land up to beachW art pixels from the water (low and not frozen), wet sand at the water
     beachW: 3, beachMax: 60, sandC: ['#c4a76a', '#dbc67a', '#e2cf94'],
     // water near the coast in art pixels: foam, then shallow and its rim; small glints on the water
@@ -150,12 +151,12 @@
     const L0 = st === 0 ? [] : st === 1 ? [[1, 1, KB[0]], [-1, 1, KB[1]], [1, -1, 'station'], [-1, -1, KB[2]]]
       : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [1, 2, 'park'], [-2, -1, 'homes2']]
         : st === 3 ? [[1, 1, 'office'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'perim'], [2, -1, 'mixed'], [1, 2, 'park'], [-1, 2, 'homes'], [-2, 1, 'parking'], [-2, -1, 'flats'], [1, -2, 'homes2'], [-1, -2, 'school'], [2, 2, 'homes']]
-          : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [2, -2, 'homes']];
+          : [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'office'], [2, 1, 'office2'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'mixed'], [-2, 1, 'perim'], [-2, -1, 'flats'], [1, -2, 'towers'], [-1, -2, 'tower2'], [2, 2, 'stadium'], [2, -2, 'homes']];
     // (round 5) the town grows unevenly, along the roads out of it: an arm with no rail leaving that
     // way loses its outer cell (for D and E one more); with no rail at all the plan stays as drawn
     const D = dirs || 0, drop = new Set();
     if (D && st >= 2) {
-      const ARM = { 1: [[2, -1], [2, 1]], 2: [[-2, 1], [-2, -1]], 4: [[-1, 2], [1, 2]], 8: [[1, -2], [-1, -2]] };
+      const ARM = { 1: [[2, -1], [2, 1]], 2: [[-2, 1], [-2, -1]], 4: [[-1, 2], [1, 2]], 8: [[2, -2], [-2, -2]] };   // north: the corners go, the towers of E stay
       for (const d of [1, 2, 4, 8]) if (!(D & d)) { drop.add(ARM[d][0].join(',')); if (st >= 3) drop.add(ARM[d][1].join(',')); }
     }
     const L = L0.filter((c) => !drop.has(c[0] + ',' + c[1]));
@@ -188,7 +189,7 @@
     const cellsAt = [];
     for (const [i, j, kind] of L) {
       const [x0, x1] = CELL[i], [y0, y1] = CELL[j];
-      cellsAt.push([y0, y1, b.length, g.length + 1, trees.length, cars.length, kind]);
+      cellsAt.push([y0, y1, b.length, g.length + 1, trees.length, cars.length, kind, i, j]);
       R(x0, y0, x1, y1, MAT.WALK);
       // a side of the cell with no street (no cell beyond, no avenue): a rim of lawn with a few trees, so
       // the town ends in green, not in a straight edge of pavement
@@ -265,7 +266,9 @@
         for (let q = t0; q < t1; q++) if (trees[q][1] >= y0 && trees[q][1] <= y1) trees[q][1] = y0 + y1 - trees[q][1];
         for (let q = c0; q < c1; q++) cars[q][1] = y0 + y1 - cars[q][1];
       }
-      for (let q = b0; q < b1; q++) { const o = b[q], room = (o[4] - y0) / GZ + 3 / GZ; if (o[5] > room) o[5] = Math.max(4, Math.floor(room)); }
+      // (review 5.2: the top of a building counts, not its foot) a street north of the cell: 3 pixels of its pavement; green: 12
+      const [ci, cj] = cellsAt[n].slice(7, 9), green = !(cj === 1 || has.has(ci + ',' + NB(cj, -1)));
+      for (let q = b0; q < b1; q++) { const o = b[q], room = (o[2] - y0 + (green ? 12 : 3)) / GZ; if (o[5] > room) o[5] = Math.max(4, Math.floor(room)); }
     }
     // the village (A): a crossing, the town hall, four houses, a few trees; B..: more houses at the stub of the avenues
     if (st === 0) {
@@ -290,7 +293,7 @@
     for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
     // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R),
     // from C on with a house or two beside it (the town frays along its roads)
-    R(ex0 - 10, 4, ex0, 6, MAT.DRIVE); R(ex1, 4, ex1 + 10, 6, MAT.DRIVE); R(4, ey0 - 10, 6, ey0, MAT.DRIVE); R(4, ey1, 6, ey1 + 10, MAT.DRIVE);
+    if (!dirs || (dirs & 2)) R(ex0 - 10, 4, ex0, 6, MAT.DRIVE); if (!dirs || (dirs & 1)) R(ex1, 4, ex1 + 10, 6, MAT.DRIVE); if (!dirs || (dirs & 8)) R(4, ey0 - 10, 6, ey0, MAT.DRIVE); if (!dirs || (dirs & 4)) R(4, ey1, 6, ey1 + 10, MAT.DRIVE);   // (review 5.2) only where a road goes on
     if (st >= 2) {
       const fr = [[ex1 + 1, 10, 0], [ex0 - 11, 10, 1], [10, ey1 + 1, 2], [10, ey0 - 11, 3]];   // beside the road (below or right of it)
       for (const [fx, fy, d] of fr) {
@@ -929,10 +932,11 @@
       // the clearing and the flat ground round the plan's square
       const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        // round, not square (a square terrace would show in the relief); the square plan lies inside R · 1.2
-        const i = y * bw + x, ddx = x + 0.5 - cx, ddy = y + 0.5 - cy, d = Math.sqrt(ddx * ddx + ddy * ddy) / 1.2, hx = bx0 + x + ox, hy = by0 + y + oy;
-        if (d < Rc + noise(hx * 0.2, hy * 0.2, 83) * 2 * sc) CL[i] = 1;
-        if (Lnd[i] && d < Rf + 6 * sc) { const w = d <= R ? 1 : Math.max(0, (Rf + 6 * sc - d) / (Rf + 6 * sc - R)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w); }
+        // (round 5, review: round discs round every building) the plan's square with a ragged edge: the
+        // forest stands back a few pixels, the ground evens out towards the plan, no circle
+        const i = y * bw + x, hx = bx0 + x + ox, hy = by0 + y + oy, d = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) + noise(hx * 0.12, hy * 0.12, 83) * 4 * sc;
+        if (d < R + 3 * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc) CL[i] = 1;
+        if (Lnd[i] && d < Rf) { const w = d <= R ? 1 : Math.max(0, (Rf - d) / (Rf - R)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.8; }
       }
       // the ground, rectangle by rectangle (a port's only near the water: a quay along the coast)
       const g = pl.ground;
@@ -1361,11 +1365,13 @@
       // fields and fences around a town, the small things, their shadows
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
       // in four colours, hedges between them with a tree here and there, furrows only close up
-      if ((FLD[i] || (cv === 2 && detail > 0 && RG[i] + RL[i] > P.valley)) && !GR[i] && !GM[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
+      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
         let f = fieldAt(hx, hy, sc, detail);
         // round 5: on farmland the parcel decides as a whole (by the cover at its middle), so the edge of
         // the fields follows the parcels' bent edges, not the squares of the map's cover
         if (!FLD[i] && f !== 6 && mapCover) { const mx = Math.floor(FA[0] / K0f) - src.ox, my = Math.floor(FA[1] / K0f) - src.oy; if (mx >= 0 && my >= 0 && mx < src.W && my < src.H && mapCover[my * src.W + mx] !== 2) f = 6; }
+        // (review 5.2: bands of fields along every river) on farmland fields lie in patches of a slow noise, wherever the rivers are
+        if (!FLD[i] && f !== 6 && noise(FA[0] / (K0f * 14), FA[1] / (K0f * 14), 150) < -0.45) f = 6;   // patches about 14 tiles across
         if (f === 0) put(hedgeC[1]);                          // round 5: a hedge in one tone, continuous
         else if (f === 5) put(hedgeC[2]);
         else if (f === 8) put(hedgeC[0]);                     // the lit side of a field tree's crown
@@ -1461,7 +1467,7 @@
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 44, fr = 79, fgc = 81, fb = 94;   // (after review 5.1: 17 %)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 32, fr = 79, fgc = 81, fb = 94;   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

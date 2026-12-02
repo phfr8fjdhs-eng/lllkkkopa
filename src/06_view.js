@@ -1529,8 +1529,52 @@
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
     return { pts: pts, ps: ps, i: i, tight: pts.length };   // its points turn tightly (inside the town's strip)
   }
+  // (review 5.2: a river under the bed for a long way) where the drawn river would lie under the bed
+  // for more than 8 art pixels, the track moves aside, up to 7 art pixels, to the side away from the
+  // road (above a track across, left of one down) unless the river is there, easing in and out over
+  // 12 art pixels; a short crossing stays a bridge. Line in tiles, resampled every half art pixel.
+  function awayFromRiver(r, g, K) {
+    if (!G.PixWorld.riverPx) return r;
+    const xs = [], ys = [], ps = [], nx = [], ny = [], step = 0.5 / K;
+    for (let i = 0; i + 1 < r.xs.length; i++) {
+      const dx = r.xs[i + 1] - r.xs[i], dy = r.ys[i + 1] - r.ys[i], len = Math.hypot(dx, dy);
+      if (len < 1e-9) continue;
+      for (let t = 0; t < len; t += step) { xs.push(r.xs[i] + dx * t / len); ys.push(r.ys[i] + dy * t / len); ps.push(r.ps[i] + (r.ps[i + 1] - r.ps[i]) * t / len); nx.push(-dy / len); ny.push(dx / len); }
+    }
+    const n = xs.length;
+    if (n < 4) return r;
+    const wetAt = function (k, o) {
+      for (let q = -3; q <= 3; q++) if (G.PixWorld.riverPx(g, (xs[k] + 0.5 + nx[k] * (o + q) / K) * K, (ys[k] + 0.5 + ny[k] * (o + q) / K) * K)) return true;
+      return false;
+    };
+    const W0 = new Uint8Array(n);
+    let any = false;
+    for (let k = 0; k < n; k++) if (wetAt(k, 0)) { W0[k] = 1; any = true; }
+    if (!any) return r;
+    const OFF = new Float32Array(n);
+    for (let k = 0; k < n;) {
+      if (!W0[k]) { k++; continue; }
+      let j = k;
+      while (j < n && W0[j]) j++;
+      if (j - k > 16) {
+        // away from the road: the road lies on +normal for a run across, on +x for one down
+        const m = (k + j) >> 1, roadSide = Math.abs(nx[m]) < Math.abs(ny[m]) ? Math.sign(ny[m]) || 1 : Math.sign(nx[m]) || 1;
+        let side = -roadSide, best = 1e9;
+        for (const sd of [-roadSide, roadSide]) { let c = 0; for (let q = k; q < j; q += 4) if (wetAt(q, sd * 7)) c++; if (c < best) { best = c; side = sd; } }
+        for (let q = Math.max(0, k - 24); q < Math.min(n, j + 24); q++) {
+          const ramp = q < k ? 1 - (k - q) / 24 : q >= j ? 1 - (q - j + 1) / 24 : 1, o = side * 7 * ramp * ramp * (3 - 2 * ramp);
+          if (Math.abs(o) > Math.abs(OFF[q])) OFF[q] = o;
+        }
+      }
+      k = j;
+    }
+    const X = [], Y = [], PS = [];
+    for (let k = 0; k < n; k++) { X.push(xs[k] + nx[k] * OFF[k] / K); Y.push(ys[k] + ny[k] * OFF[k] / K); PS.push(ps[k]); }
+    X.push(r.xs[r.xs.length - 1]); Y.push(r.ys[r.ys.length - 1]); PS.push(r.ps[r.ps.length - 1]);
+    return { xs: X, ys: Y, ps: PS };
+  }
   function pixRailGeo(e, g) {
-    const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length;
+    const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverVer;
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
     const W = g.W, c = path.pts || path, n = c.length, px = [], py = [], idx = [0];
@@ -1552,7 +1596,7 @@
     for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 2.2);
     // steps must not go back (a link drawn round the outside): keep them rising
     for (let k = 1; k < I2.length; k++) if (I2[k] < I2[k - 1]) I2[k] = I2[k - 1];
-    const r = roundLine(X2, Y2, I2, RM);
+    const r0 = roundLine(X2, Y2, I2, RM), r = awayFromRiver(r0, g, K);
     geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
     TGEO.set(e, geo);
     return geo;
@@ -1700,7 +1744,7 @@
         const wet = si < WET.length && WET[si] && RIV(x / sc, y / sc);
         if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); }
         else br = null;
-        if (big && (s % 6) < 3) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern)
+        if ((big ? (s % 6) < 3 : lv === 0 && (s % 8) < 2) && !(si < DAMP.length && DAMP[si] < 1)) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern; round 5: a short dash on the country road too, it reads as a road)
         const R2 = Math.ceil(rad + 1);
         for (let yy = Math.floor(y - R2); yy <= Math.ceil(y + R2); yy++) for (let xx = Math.floor(x - R2); xx <= Math.ceil(x + R2); xx++) {
           const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y), key2 = yy * 65536 + xx;
@@ -1713,7 +1757,7 @@
     for (const v of body) rim.delete(v);
     const bw2 = rad + 1.5, ext = 1 + Math.max(sc, 0.5);   // round 5: one art pixel of bank on each side
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }
-    m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: big ? toPath(line) : null, bridges: bridges };
+    m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: line.size ? toPath(line) : null, bridges: bridges };
     const old = ROADS.get(e); if (old) ROADV.delete(old);
     ROADS.set(e, m); ROADV.add(m);
     if (ROADV.size > 4000) ROADV.clear();   // a long game: forget, the shapes come back as they are drawn
@@ -1729,7 +1773,7 @@
       // round 3, today: asphalt; between towns from C on wide, with a dashed light centre line (only near); else a narrow country road
       ctx.fillStyle = '#6c707e'; ctx.fill(m.rim);
       ctx.fillStyle = big ? '#4f515e' : '#5b5f6c'; ctx.fill(m.body);
-      if (m.line && lv === 0) { ctx.fillStyle = '#a4acb1'; ctx.fill(m.line); }
+      if (m.line && lv === 0) { ctx.fillStyle = big ? '#a4acb1' : '#898d95'; ctx.fill(m.line); }
     } else {
       ctx.fillStyle = D[1]; ctx.fill(m.rim);
       ctx.fillStyle = big ? '#a49d99' : D[1]; ctx.fill(m.body);

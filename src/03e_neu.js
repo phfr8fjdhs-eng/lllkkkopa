@@ -115,11 +115,22 @@
       if (dr < 0.75) feat[t] |= G.FEAT.RIVER | G.FEAT.GREAT;
     }
   }
+  // scene 167: the same land, with farmland in a wide ragged patch round the growing town (not on the forest, the river or the mountain)
+  function farmPaint(map) {
+    samplePaint(map);
+    const W = map.W, H = map.H, fbm = G.makeNoise(1167), C = G.COVER;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t] || map.cover[t] === C.FOREST || (map.feat[t] & 3) || map.mag[t] > 8) continue;
+      const d = Math.hypot(x - 22, (y - 19) * 1.2) + fbm(x / 6, y / 6, 2) * 9;
+      if (d < 17 && d > 3) map.cover[t] = C.FARM;
+    }
+  }
   G.NEUES = [
     {
       n: 167, date: '03.12.2026', title: 'Pixel-Version: Bahnhof, Trasse, Fluss frei, natürliche Felder', lang: true, pixel: true,
       text: 'Die Bahn hat in der Pixel-Version eine eigene Trasse mit Schotterbett, Schwellen und zwei Schienen neben der Strasse. In der Stadt läuft sie auf einem eigenen Streifen zum Bahnhof am Rand der Innenstadt, wo sie eine Strasse quert, steht ein Bahnübergang, über Flüssen eine Stahlbrücke. Die Fabrik am Fluss rückt zur Seite, der Fluss bleibt frei. Die Felder um die Stadt sind verschieden gross und gerichtet, mit Wiesen dazwischen, wenigen Hecken, Feldwegen und einzelnen Bäumen.',
-      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.PORT, 34, 26, 12], [UT.FACTORY, 31, 13, 8], [UT.SAM, 30, 4, 6], [UT.CITY, 10, 13, 7]] },
       foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
       allow: ALL, quest: none,

@@ -548,7 +548,7 @@
           const tx = cx + dx, ty = cy + dy;
           if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;
           const list = listFor(g, F, tx, ty);
-          PREW.push({ lv: lvp, tx: tx, ty: ty, list: list, sig: sigOf(list), prio: (lvp ? 60 : 40) + Math.abs(dx) + Math.abs(dy) + i });
+          PREW.push({ lv: lvp, tx: tx, ty: ty, list: list, sig: sigOf(list), prio: (lvp ? (Math.max(Math.abs(dx), Math.abs(dy)) > 1 ? 90 : 60) : 40) + Math.abs(dx) + Math.abs(dy) + i });   // the outer ring of the middle stage last
         }
       }
     }

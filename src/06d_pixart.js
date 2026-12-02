@@ -519,7 +519,7 @@
       else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
-    for (const [tx, ty, tr] of pl.trees) put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr));
+    for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.35) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
     for (const [cx, cy, ax] of pl.cars) put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     L.sort((p, q) => p.k - q.k);
     for (const it of L) it.f();
@@ -527,7 +527,7 @@
     // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
-    const SHC = { 1: C('#2c303d'), 17: C('#2c303d'), 5: C('#2c303d'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
+    const SHC = { 1: C('#20283a'), 17: C('#20283a'), 5: C('#20283a'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
     iso.p.castShadows(HK, groundShade);
