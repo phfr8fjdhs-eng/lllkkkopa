@@ -185,10 +185,11 @@
     buf(hx, x1, -10, true, true); buf(hx, x1, -18, true, true);
     R(x0, -20, hx, -5, MAT.PLAZA);
     B('hall2', x0 + 4, -17, hx, -9, 9, 1);
-    B('glasshall', hx, -20, x1, -5, 6, 0);
+    B('glasshall', hx, -21, x1, 1, 4, 0);   // (review 6) over all three tracks, the main one too
     B('shelter', x0, -8, x0 + 2, -5, 3, 0);
     Car(7, -16, false, 1); Car(7, -9, false, 1);
-    for (let k = 0; k < 3; k++) Car(x0 + 1, -19 + k * 4, false, 2);
+    for (let k = 0; k < 3; k++) Car(x0 + 4 + k * 3, -7, true, 2);   // (review 6) taxis in a row before the building
+    Car(x0 + 3, -19, true, 1);
     buf(x0, x1, -2, west, east);
     return { x0: x0, x1: x1, sx: Math.round((hx + x1) / 2) };
   }
@@ -1017,21 +1018,27 @@
       }
     }
     function planGround(pl, kind, stg, cx, cy) {
-      const ce = Math.max(0, src.elev((cx + bx0) / K, (cy + by0) / K)), R = pl.R * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
+      const ce = Math.max(0, src.elev((cx + bx0) / K, (cy + by0) / K)), R = pl.R * sc, Rc = R + P.clearing * sc, Rf = R + 18 * sc;
       // the clearing and the flat ground round the plan's square
-      const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
+      // (review 6: a town on a slope stood on a square terrace, its contour lines bunched along the
+      // square) the ground evens out round, not square, from 0.7 of the square's half size out over
+      // 18 art pixels and slow lobes; the plan's ground covers the relief inside anyway
+      const RF = Math.max(Rc + 12 * sc, Rf), y0 = Math.max(0, Math.floor(cy - RF - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + RF + 2)), x0 = Math.max(0, Math.floor(cx - RF - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + RF + 2));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         // (round 5, review: round discs round every building) the plan's square with a ragged edge: the
         // forest stands back a few pixels, the ground evens out towards the plan, no circle
         // (review 5.3: square clearings) between square and round, with a slow wide fraying
         const i = y * bw + x, hx = bx0 + x + ox, hy = by0 + y + oy, ax2 = Math.abs(x + 0.5 - cx), ay2 = Math.abs(y + 0.5 - cy);
-        const d = 0.55 * Math.max(ax2, ay2) + 0.45 * Math.hypot(ax2, ay2) * 0.85 + noise(hx * 0.05, hy * 0.05, 83) * 7 * sc + noise(hx * 0.15, hy * 0.15, 85) * 2.5 * sc;
+        // (review 6: the forest beside a town ended in a straight edge along its square) rounder, the
+        // plan's own ground is cleared below anyway
+        const d = 0.25 * Math.max(ax2, ay2) + 0.75 * Math.hypot(ax2, ay2) * 0.85 + noise(hx * 0.05, hy * 0.05, 83) * 7 * sc + noise(hx * 0.15, hy * 0.15, 85) * 2.5 * sc;
         // round 6 (no forest round a town like a punched hole): the clearing reaches out in slow lobes
         // (up to 12 art pixels), and beyond it the forest begins in clumps of 4 art pixels that thicken
         // over 10 art pixels: an open edge, not a ring
         const lobe = Math.max(0, noise(hx * 0.04, hy * 0.04, 86) * 9 + 3) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc;
         if (de < lobe || (de < lobe + 10 * sc && hash(hx >> 2, hy >> 2, 87) < 0.6 * (1 - (de - lobe) / (10 * sc)))) CL[i] = 1;
-        if (Lnd[i] && d < Rf) { const w = d <= R ? 1 : Math.max(0, (Rf - d) / (Rf - R)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }   // (review 5.4: half, the relief stays round a town)
+        const df = Math.hypot(ax2, ay2) + noise(hx * 0.05, hy * 0.05, 88) * 6 * sc, f0 = R * 0.7;
+        if (Lnd[i] && df < Rf) { const w = df <= f0 ? 1 : Math.max(0, (Rf - df) / (Rf - f0)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }   // (review 5.4: half, the relief stays round a town)
       }
       // the ground, rectangle by rectangle (a port's only near the water: a quay along the coast)
       const g = pl.ground;
@@ -1040,7 +1047,7 @@
         for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
           const i = y * bw + x;
           if (!Lnd[i] || (kind === 3 && DW[i] >= 8 && Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) > 12 * sc)) continue;
-          GM[i] = q[4]; GR[i] = kind; GS[i] = stg;
+          GM[i] = q[4]; GR[i] = kind; GS[i] = stg; CL[i] = 1;
           if (r === 0 && kind >= 4 && kind !== 6 && (x === X0 || y === Y0 || x === X1 - 1 || y === Y1 - 1)) GE[i] = 1;   // a fence round military ground
         }
       }
@@ -1487,12 +1494,12 @@
         // the fields follows the parcels' bent edges, not the squares of the map's cover
         if (!FLD[i] && f !== 6 && mapCover) { const mx = Math.floor(FA[0] / K0f) - src.ox, my = Math.floor(FA[1] / K0f) - src.oy; if (mx >= 0 && my >= 0 && mx < src.W && my < src.H && mapCover[my * src.W + mx] !== 2) f = 6; }
         // (review 5.2: bands of fields along every river) on farmland fields lie in patches of a slow noise, wherever the rivers are
-        if (!FLD[i] && f !== 6 && noise(FA[0] / (K0f * 14), FA[1] / (K0f * 14), 150) < -0.45) f = 6;   // patches about 14 tiles across
+        if (!FLD[i] && f !== 6 && noise(FA[0] / (K0f * 14), FA[1] / (K0f * 14), 150) < -0.1) f = 6;   // patches about 14 tiles across (review 6: no blanket of parcels at the middle stage, more meadow between)
         if (f === 0) put(hedgeC[1]);                          // round 5: a hedge in one tone, continuous
         else if (f === 5) put(hedgeC[2]);
         else if (f === 8) put(hedgeC[0]);                     // the lit side of a field tree's crown
         else if (f === 7) put(MAT[1][1]);                     // a field track
-        else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
+        else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.95 ? 0.95 : sh > 1.05 ? 1.05 : sh); }   // (review 6: fields seemed see-through, the relief under them: half the shading)
       }
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);

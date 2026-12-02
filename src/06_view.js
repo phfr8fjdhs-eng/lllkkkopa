@@ -1519,7 +1519,7 @@
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
       if (!eased) pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);   // (round 6: eased, the S begins at the edge, easePath)
-    } else pts = [[ex + nx * out, ey + ny * out]];   // a yard: the track ends at its edge
+    } else pts = [[ex - nx * 3 / K, ey - ny * 3 / K]];   // a yard: the track runs 3 art pixels into it and ends at a buffer stop (round 6: no blind end out in front, trackShape)
     // steps: the drawn points inside share the route's steps up to the edge, by length
     let L = 0;
     const len = [0];
@@ -1630,9 +1630,124 @@
       }
       for (let k = 1; k < I.length; k++) if (I[k] < I[k - 1]) I[k] = I[k - 1];
     }
+    // round 6 (review: a river lengthwise under track and road): cross it short, on one bridge
+    const gm = G.debug && G.debug.game;
+    if (gm && gm.map && gm.map.feat && gm.W === W && X.length > 1) {
+      // a yard moved off its tile (a river): the line from the nearest point of its edge, as endFix links it
+      for (const [u, first] of [[e.a, true], [e.b, false]]) {
+        const P = planOf(u);
+        if (!P || P.city || !P.pl || !P.off) continue;
+        const ux = u.x + P.off[0] / K, uy = u.y + P.off[1] / K, Rt = P.pl.R / K, k0 = first ? 0 : X.length - 1, x0 = X[k0], y0 = Y[k0];
+        if (Math.abs(x0 - ux) <= Rt && Math.abs(y0 - uy) <= Rt) continue;
+        const bx = Math.max(ux - Rt, Math.min(ux + Rt, x0)), by = Math.max(uy - Rt, Math.min(uy + Rt, y0));
+        const lx = Math.abs(bx - x0) > 1e-6 && Math.abs(by - y0) > 1e-6 ? [bx, bx] : [bx], ly = lx.length === 2 ? [by, y0] : [by];
+        if (first) { X = lx.concat(X); Y = ly.concat(Y); I = lx.map(function () { return I[0]; }).concat(I); }
+        else { X = X.concat(lx.slice().reverse()); Y = Y.concat(ly.slice().reverse()); I = I.concat(lx.map(function () { return I[I.length - 1]; })); }
+      }
+      const lo = townRt(e.a, K), hi = townRt(e.b, K), D = riverDetour(X, Y, I, gm.map.feat, W, gm.H, lo ? lo + 0.4 : 0, hi ? hi + 0.4 : 0);
+      if (D) { X = D.x; Y = D.y; I = D.i; }
+    }
     r = { key: key, x: X, y: Y, i: I, total: total, ea: ea, eb: eb };   // ea, eb: an S at that end (endFix: no straight piece out of the town)
     EASE.set(e, r);
     return r;
+  }
+  // Round 6 (review 6: the river runs lengthwise under the track and the road beside it for tiles): where
+  // the drawn line runs along a river (more than 1.4 tiles of it over the river's line), it is drawn
+  // round it: along the one bank, across the river short and as square as it can (one bridge), along
+  // the other bank back to the route. Only the drawing (track, road, trains on it); the game's route
+  // stays. The river's line from the game's river tiles (the same on every device, at once).
+  // The river near (x, y) (tile coordinates, tile centres at whole numbers): the middle and the direction
+  // of its tiles within r (principal axis), or null
+  function riverNear(feat, W, H, x, y, r) {
+    let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    for (let ty = Math.ceil(y - r); ty <= Math.floor(y + r); ty++) for (let tx = Math.ceil(x - r); tx <= Math.floor(x + r); tx++) {
+      if (tx < 0 || ty < 0 || tx >= W || ty >= H || !(feat[ty * W + tx] & 3) || (tx - x) * (tx - x) + (ty - y) * (ty - y) > r * r) continue;
+      n++; sx += tx; sy += ty; sxx += tx * tx; syy += ty * ty; sxy += tx * ty;
+    }
+    if (!n) return null;
+    const mx = sx / n, my = sy / n, th = 0.5 * Math.atan2(2 * (sxy / n - mx * my), (sxx / n - mx * mx) - (syy / n - my * my));
+    return { n: n, mx: mx, my: my, dx: Math.cos(th), dy: Math.sin(th) };
+  }
+  // is (x, y) on the river's line (within half a tile of the axis of its tiles near)
+  function riverOn(feat, W, H, x, y) {
+    const r = riverNear(feat, W, H, x, y, 1.5);
+    if (!r) return false;
+    return (r.n === 1 ? Math.hypot(x - r.mx, y - r.my) : Math.abs((x - r.mx) * r.dy - (y - r.my) * r.dx)) < 0.5;
+  }
+  // how much of the polyline (xs, ys) lies on a river (tiles)
+  function wetLen(feat, W, H, xs, ys) {
+    let w = 0;
+    for (let k = 0; k + 1 < xs.length; k++) {
+      const dx = xs[k + 1] - xs[k], dy = ys[k + 1] - ys[k], len = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(len / 0.1));
+      for (let t = 0; t < n; t++) if (riverOn(feat, W, H, xs[k] + dx * (t + 0.5) / n, ys[k] + dy * (t + 0.5) / n)) w += len / n;
+    }
+    return w;
+  }
+  // the drawn line (X, Y, steps I) with each long run along a river replaced by a short crossing; lo, hi:
+  // how far from either end it may not change (a town's square). null when nothing changes.
+  function riverDetour(X, Y, I, feat, W, H, lo, hi) {
+    const S = [0];
+    for (let k = 1; k < X.length; k++) S.push(S[k - 1] + Math.hypot(X[k] - X[k - 1], Y[k] - Y[k - 1]));
+    const L = S[S.length - 1];
+    if (L < 2) return null;
+    const at = function (s) {   // the point and step at arc s
+      let k = 1;
+      while (k < S.length - 1 && S[k] < s) k++;
+      const f = S[k] > S[k - 1] ? Math.max(0, Math.min(1, (s - S[k - 1]) / (S[k] - S[k - 1]))) : 0;
+      return [X[k - 1] + (X[k] - X[k - 1]) * f, Y[k - 1] + (Y[k] - Y[k - 1]) * f, I[k - 1] + (I[k] - I[k - 1]) * f];
+    };
+    // the runs over the river (gaps under 0.6 tiles closed)
+    const runs = [];
+    let r0 = -1, last = -9;
+    for (let s = 0.05; s < L; s += 0.1) {
+      const p = at(s);
+      if (!riverOn(feat, W, H, p[0], p[1])) continue;
+      if (s - last > 0.6) { if (r0 >= 0) runs.push([r0, last]); r0 = s; }
+      last = s;
+    }
+    if (r0 >= 0) runs.push([r0, last]);
+    let out = null, from = 0;
+    const nx = [], ny = [], ni = [];
+    for (const [a0, a1] of runs) {
+      if (a1 - a0 < 1.4 || a0 < lo || a1 > L - hi) continue;
+      const before = a0 - 2.5, after = a1 + 2.5;
+      const sA0 = Math.max(lo, from, before), sD0 = Math.min(L - hi, after);
+      const pA = at(Math.max(lo, a0 - 0.5)), pD = at(Math.min(L - hi, a1 + 0.5)), tl = Math.hypot(pD[0] - pA[0], pD[1] - pA[1]) || 1, tx = (pD[0] - pA[0]) / tl, ty = (pD[1] - pA[1]) / tl;
+      const orig = wetLen(feat, W, H, [at(sA0)[0], at(sD0)[0]], [at(sA0)[1], at(sD0)[1]]);
+      let best = null;
+      for (let m = a0; m <= a1 + 1e-6; m += 0.25) {
+        const M = at(m), rv = riverNear(feat, W, H, M[0], M[1], 2);
+        if (!rv) continue;
+        for (const sg of [1, -1]) for (const tilt of [0, 0.4, -0.4]) {
+          let qx = -rv.dy * sg + tx * tilt, qy = rv.dx * sg + ty * tilt;
+          const ql = Math.hypot(qx, qy) || 1;
+          qx /= ql; qy /= ql;
+          if (qx * tx + qy * ty < -0.1) continue;
+          for (const h of [0.7, 1, 1.4]) for (const aa of [1, 2]) for (const dd of [1, 2]) {
+            const sA = Math.max(lo, from, a0 - aa), sD = Math.min(L - hi, a1 + dd), A = at(sA), D = at(sD);
+            const xs = [A[0], M[0] - qx * h, M[0] + qx * h, D[0]], ys = [A[1], M[1] - qy * h, M[1] + qy * h, D[1]];
+            const w = wetLen(feat, W, H, xs, ys);
+            let len = 0;
+            for (let k = 0; k + 1 < xs.length; k++) len += Math.hypot(xs[k + 1] - xs[k], ys[k + 1] - ys[k]);
+            const sc = w * 4 + (len - (sD - sA));
+            if (!best || sc < best.sc) best = { sc: sc, w: w, xs: xs, ys: ys, sA: sA, sD: sD, iA: A[2], iD: D[2], len: len };
+          }
+        }
+      }
+      if (!best || best.w > 1.4 || best.w > orig - 0.5) continue;
+      // the line up to the detour, the detour (its steps spread by length), on from its end
+      for (let k = 0; k < X.length; k++) if (S[k] >= from - 1e-9 && S[k] < best.sA - 1e-9) { nx.push(X[k]); ny.push(Y[k]); ni.push(I[k]); }
+      let l = 0;
+      for (let k = 0; k < best.xs.length; k++) {
+        if (k) l += Math.hypot(best.xs[k] - best.xs[k - 1], best.ys[k] - best.ys[k - 1]);
+        nx.push(best.xs[k]); ny.push(best.ys[k]); ni.push(best.iA + (best.iD - best.iA) * l / best.len);
+      }
+      from = best.sD + 1e-6;
+      out = true;
+    }
+    if (!out) return null;
+    for (let k = 0; k < X.length; k++) if (S[k] >= from) { nx.push(X[k]); ny.push(Y[k]); ni.push(I[k]); }
+    return { x: nx, y: ny, i: ni };
   }
   // The drawn track of one route at a stage: a bed of grey ballast with a rim of gravel, a sleeper every
   // other art pixel, two rails; where it crosses a road a level crossing (white bars across the road
@@ -1722,6 +1837,18 @@
       } else if (inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
       inX = cross;
     }
+    // round 6: a buffer stop where the track ends in a yard (factory, port ...): a bar across the
+    // track, red and white, the last 2 art pixels of the line
+    const bufR = new Set(), bufW = new Set();
+    if (lv === 0 && SX.length > 4) for (const [u, q0, sg] of [[e.a, 0, 1], [e.b, SX.length - 1, -1]]) {
+      const P = planOf(u);
+      if (!P || P.city || !P.pl) continue;
+      for (let t = 0; t < 4; t++) {
+        const q = q0 + sg * t, x = SX[q], y = SY[q], nx = SNX[q], ny = SNY[q];
+        for (let o = -wB - 1; o <= wB + 1; o++) { const v = Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o); (((o + wB + 1) >> 1) & 1 ? bufW : bufR).add(v); }
+      }
+    }
+    for (const q of [...bufR, ...bufW]) { rail.delete(q); sleep.delete(q); }
     for (const q of rail) { sleep.delete(q); }
     for (const q of bed) rim.delete(q);
     for (const q of abut) { deck.delete(q); gird.delete(q); }
@@ -1731,7 +1858,7 @@
     for (const q of [...deck, ...gird, ...abut]) pier.delete(q);
     for (const q of pier) shadow.delete(q);
     for (const b of bodies) { for (const q of shadow) if (b.has(q)) shadow.delete(q); for (const q of pier) if (b.has(q)) pier.delete(q); }   // not on a road beside
-    m = { key: key, abut: toPath(abut), bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier) };
+    m = { key: key, abut: toPath(abut), bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier), bufR: toPath(bufR), bufW: toPath(bufW) };
     TSHAPE.set(e, m);
     return m;
   }
@@ -1750,6 +1877,8 @@
     ctx.fillStyle = '#a4acb1'; ctx.fill(m.rail);     // rails
     ctx.fillStyle = '#edeef4'; ctx.fill(m.bars);     // level crossing: white bars on the road
     ctx.fillStyle = '#9d303c'; ctx.fill(m.posts);    // and the barrier posts
+    ctx.fillStyle = '#66282e'; ctx.fill(m.bufR);     // round 6: the buffer stop in a yard, red
+    ctx.fillStyle = '#edeef4'; ctx.fill(m.bufW);     // and white
     ctx.restore();
   }
   function roadShape(e, c, W, K, lv, big, feat) {
@@ -1864,7 +1993,11 @@
     ctx.fillStyle = '#3d4552';
     if (lv === 0) for (let q = 2; q < (across ? w : h) - 1; q += 6) { if (across) ctx.fillRect(x0 + q, y0 + h, 1, 1); else ctx.fillRect(x0 + w, y0 + q, 1, 1); }
     ctx.fillStyle = deck; ctx.fillRect(x0, y0, w, h);
-    ctx.fillStyle = '#a4acb1';
+    // (review 6: a road over a river read as road, no bridge) stone abutments at both banks, 2 art pixels
+    // across the whole width, and a white railing on both sides
+    const mod = G.PIX_STYLE.era !== 'mittelalter';   // (the medieval towns, laid aside, keep theirs)
+    if (lv === 0 && mod) { ctx.fillStyle = '#8e9071'; if (across) { ctx.fillRect(x0 - 2, y0, 2, h); ctx.fillRect(x0 + w, y0, 2, h); } else { ctx.fillRect(x0, y0 - 2, w, 2); ctx.fillRect(x0, y0 + h, w, 2); } }
+    ctx.fillStyle = lv === 0 && mod ? '#edeef4' : '#a4acb1';
     if (across) { ctx.fillRect(x0, y0, w, 1); ctx.fillRect(x0, y0 + h - 1, w, 1); } else { ctx.fillRect(x0, y0, 1, h); ctx.fillRect(x0 + w - 1, y0, 1, h); }
     if (lv === 0) {
       ctx.fillStyle = '#6c707e';

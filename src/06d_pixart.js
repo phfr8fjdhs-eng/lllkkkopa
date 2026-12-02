@@ -517,8 +517,16 @@
       // round 6: the glass hall over the tracks of a big station (steel ribs across, columns at its
       // south edge), a bus shelter, the hut of a halt, a buffer stop (red and white across the track)
       else if (t === 'glasshall') put(y + b, () => {
-        for (let k = 0; k <= Math.floor(a / 2); k++) iso.box(x + Math.min(a - 0.3, k * 2), y + b - 0.3, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 });
-        iso.gable(x, y, z + h, a, b, 3, 'x', { f: (s2) => (Math.floor(s2 * 3) % 5 === 0 ? K.st1 : K.gl0), g: (s2) => (Math.floor(s2 * 3) % 5 === 0 ? K.st2 : K.gl1), e: K.st2, es: K.st3, ridge: K.st0, verge: K.st2, k: 2 });
+        // (review 6: the hall stood beside the track, its roof hid the tracks) a roof of steel ribs across
+        // all three tracks, the main one too, on columns at both sides; glass only over the two
+        // platforms (stationPlan: they lie at 0.26..0.39 and 0.61..0.74 of its depth; moved by the height,
+        // so on the screen they lie over them), so the tracks and the trains show between the ribs
+        // (no outline round the parts, k 0: the ground shows between them; a light frame, not a cage)
+        const n = Math.max(2, Math.round(a / 2.4)), sp = (a - 0.3) / n;
+        for (let k = 0; k <= n; k++) for (const yy of [y, y + b - 0.3]) iso.box(x + k * sp, yy, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 0 }, false);
+        for (const [f0, f1] of [[0.26, 0.39], [0.61, 0.74]]) iso.box(x, y + b * f0 + G.PIX_VIEW.gz * h / G.PIX_VIEW.s, z + h, a, b * (f1 - f0), 0.3, { l: K.gl1, r: K.gl2, t: (s2) => (Math.floor(s2 / sp * 2) % 2 ? K.gl0 : K.gl1), k: 0 }, false);
+        for (let k = 0; k <= n; k++) iso.box(x + k * sp, y, z + h, 0.3, b, 0.4, { l: K.st1, r: K.st2, t: K.wh1, k: 0 }, false);
+        for (const yy of [y, y + b - 0.4]) iso.box(x, yy, z + h, a, 0.4, 0.5, { l: K.st1, r: K.st2, t: K.wh1, k: 0 }, false);
       });
       else if (t === 'shelter') put(y + b, () => { iso.box(x, y, z, a, 0.25, h, { l: K.gl1, r: K.st3, t: K.st2, k: 1 }); iso.box(x, y, z + h, a, b, 0.6, { l: K.st2, r: K.st3, t: K.st1, hi: K.st0, k: 1 }); });
       else if (t === 'hut') put(y + b, () => { iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 2.5 && Math.abs(s2 - a / 2) < 0.4 ? K.wd1 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 }); iso.gable(x - 0.1, y - 0.1, z + h, a + 0.2, b + 0.2, 3, 'x', { f: K.tile1, g: K.tile2, e: K.brk2, es: K.brk3, ridge: K.tile0, verge: K.tile3, k: 2 }); });
@@ -636,6 +644,8 @@
   function siding(iso, y, z, x0, x1) {
     iso.p.obj(0, false);
     iso.face([x0, y, z], [x1 - x0, 0, 0], [0, 1.2, 0], false, (u, v, px) => (v * 1.2 > 0.25 && v * 1.2 < 0.45 || v * 1.2 > 0.75 && v * 1.2 < 0.95 ? K.st2 : (px % 3 === 0 ? K.wd1 : K.st5)));
+    // round 6: a buffer stop at both ends, red and white (no blind end, reviewer of round 6)
+    for (const bx of [x0, x1 - 0.5]) iso.box(bx, y, z, 0.5, 1.2, 0.8, { l: (s2, t2) => (t2 > 0.4 ? K.wh0 : C('#9d303c')), r: C('#66282e'), t: C('#9d303c'), k: 0 });
   }
   function factory(st) {
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);
