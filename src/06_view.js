@@ -1482,10 +1482,10 @@
       const ax = px[i] - px[i - 1], ay = py[i] - py[i - 1], bx = px[i + 1] - px[i], by = py[i + 1] - py[i];
       const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
       if (la < 1e-6 || lb < 1e-6) continue;
-      const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 2.2, la * 0.45, lb * 0.45);
+      const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 3.2, la * 0.45, lb * 0.45);   // (round 6: wider curves, no hard 45° piece)
       const x0 = px[i] - ax / la * r, y0 = py[i] - ay / la * r, x1 = px[i] + bx / lb * r, y1 = py[i] + by / lb * r;
       const p0 = idx[i] - r * (idx[i] - idx[i - 1]) / la, p1 = idx[i] + r * (idx[i + 1] - idx[i]) / lb;
-      for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; xs.push(u * u * x0 + 2 * u * t * px[i] + t * t * x1); ys.push(u * u * y0 + 2 * u * t * py[i] + t * t * y1); ps.push(p0 + (p1 - p0) * t); }
+      for (let k = 0; k <= 12; k++) { const t = k / 12, u = 1 - t; xs.push(u * u * x0 + 2 * u * t * px[i] + t * t * x1); ys.push(u * u * y0 + 2 * u * t * py[i] + t * t * y1); ps.push(p0 + (p1 - p0) * t); }
     }
     xs.push(px[n - 1]); ys.push(py[n - 1]); ps.push(idx[n - 1]);
     return { xs: xs, ys: ys, ps: ps };
@@ -1551,7 +1551,7 @@
     X2.reverse(); Y2.reverse(); I2 = I2.map(function (v) { return total - v; }).reverse();
     // corners inside a town turn within its strip (2 art pixels), elsewhere eased as the game's line
     const nB = Bf ? Bf.tight : 0, RM = [];
-    for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 2.2);
+    for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 3.2);
     // steps must not go back (a link drawn round the outside): keep them rising
     for (let k = 1; k < I2.length; k++) if (I2[k] < I2[k - 1]) I2[k] = I2[k - 1];
     const r = roundLine(X2, Y2, I2, RM);   // (round 6: straight, no swerve round a river: it crosses on a bridge)

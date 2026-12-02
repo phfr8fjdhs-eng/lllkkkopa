@@ -541,8 +541,8 @@
     // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
-    // (review 5.3: on asphalt not black, a darker asphalt)
-    const SHC = { 1: C('#3d4552'), 17: C('#3d4552'), 5: C('#3d4552'), 19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
+    // (review 5.3: on asphalt not black, a darker asphalt; round 6: the darkest blue grey, so the towers' shadows read)
+    const SHC = { 1: C('#2c303d'), 17: C('#2c303d'), 5: C('#2c303d'), 19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
     iso.p.castShadows(HK, groundShade);

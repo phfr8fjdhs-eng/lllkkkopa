@@ -128,6 +128,26 @@
   }
   G.NEUES = [
     {
+      n: 168, date: '04.12.2026', title: 'Pixel-Version: Bahnhöfe, Brücken, Stadtformen', lang: true, pixel: true,
+      text: 'Jede Siedlung der Pixel-Version hat jetzt einen Bahnhof nach ihrer Grösse: das Dorf eine Haltestelle mit Dach, Hütte und Velos, die Kleinstadt einen Bahnhof mit zwei Bahnsteigen, Treppen zur Unterführung, Bushaltestelle und Bus, die Grossstadt eine Glashalle über drei Gleisen mit Kopfbau, Vorplatz, Taxis und Bussen. Das Gleis führt in den Bahnhof, wo kein Zug herkommt, steht ein Prellbock. Ein ankommender Zug bleibt einen Moment am Bahnsteig stehen. Die Bahn quert den Fluss gerade auf einer Stahlbrücke mit Widerlagern und Pfeilern. Städte haben verschiedene Grundformen (Kreuz, Hauptstrasse, T, Raster), Bäume stehen in Reihen und Gruppen, der Fluss hat ein Ufer mit Schilf und Steinen, das Startgebiet ist rund.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.FACTORY, 31, 13, 8], [UT.SAM, 30, 4, 6]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.levelPlace(Q.me, UT.CITY, 20, 13, 1); }]],
+      // the rail from the factory crosses the river to the town; every 7 s the town grows a picture, A (a halt) to E (a big station) (G.neuStufe 0..4: held, for the tests' pictures)
+      loop: [6, 7, function (Q, k) {
+        const g = Q.g, me = Q.me, old = me.units.find(function (u) { return u.type === UT.CITY && Math.abs(u.x - 20) < 3 && Math.abs(u.y - 13) < 3; });
+        if (old) g.removeUnit(old);
+        g.levelPlace(me, UT.CITY, 20, 13, [3, 7, 15, 40, 1][(G.neuStufe !== undefined ? G.neuStufe + 4 : k) % 5]);
+      }],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(25, 13, N.fitZoom(16, 10));
+      }
+    },
+    {
       n: 167, date: '03.12.2026', title: 'Pixel-Version: Bahnhof, Trasse, Fluss frei, natürliche Felder', lang: true, pixel: true,
       text: 'Die Bahn hat in der Pixel-Version eine eigene Trasse mit Schotterbett, Schwellen und zwei Schienen neben der Strasse. In der Stadt läuft sie auf einem eigenen Streifen zum Bahnhof am Rand der Innenstadt, wo sie eine Strasse quert, steht ein Bahnübergang, über Flüssen eine Stahlbrücke. Die Fabrik am Fluss rückt zur Seite, der Fluss bleibt frei. Die Felder um die Stadt sind verschieden gross und gerichtet, mit Wiesen dazwischen, wenigen Hecken, Feldwegen und einzelnen Bäumen.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

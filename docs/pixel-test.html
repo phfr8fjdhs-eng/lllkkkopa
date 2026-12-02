@@ -1161,8 +1161,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
-    // (review 5.3: on asphalt not black, a darker asphalt)
-    const SHC = { 1: C('#3d4552'), 17: C('#3d4552'), 5: C('#3d4552'), 19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
+    // (review 5.3: on asphalt not black, a darker asphalt; round 6: the darkest blue grey, so the towers' shadows read)
+    const SHC = { 1: C('#2c303d'), 17: C('#2c303d'), 5: C('#2c303d'), 19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
     iso.p.castShadows(HK, groundShade);
@@ -3944,11 +3944,16 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // Returns 0 hedge, 5 a tree's crown, 6 meadow (no field), 7 a field track, else the kind 1..4 (+16 on a furrow).
   const FW = 46, FH = 34, FA = [0, 0];
   const fieldAt = function (hx, hy, sc, detail) {
-    const X0 = hx / sc, Y0 = hy / sc;
+    let X0 = hx / sc, Y0 = hy / sc;
+    // round 6: in about half of the land the parcels run the other way (regions of about 330 art pixels,
+    // bent by the noise): no blanket of parcels all lying the same way
+    const swp = noise(X0 / 330, Y0 / 330, 147) > 0;
+    if (swp) { const t = X0; X0 = Y0 + 5000; Y0 = t; }
     const X = X0 + noise(X0 / 71, Y0 / 71, 140) * 6, Y = Y0 + noise(X0 / 71, Y0 / 71, 141) * 5;   // (review 5.2: gentler, no sharp slivers)
     const ry = Math.floor(Y / FH), sx = X + Math.floor(hash(ry, 3, 107) * FW), rx = Math.floor(sx / FW);
     const lx = sx - rx * FW, ly = Y - ry * FH, hp = hash(rx, ry, 108);
     FA[0] = (rx + 0.5) * FW - Math.floor(hash(ry, 3, 107) * FW); FA[1] = (ry + 0.5) * FH;   // the parcel's middle (full size, unwarped about)
+    if (swp) { const t = FA[0]; FA[0] = FA[1]; FA[1] = t - 5000; }
     // the big edges: hedge, field track or nothing (a hedge only close up, never as dots); none on a
     // meadow's own edge (review 5.2: strokes of hedge in the grass)
     if (hp > 0.76) return 6;
@@ -4430,7 +4435,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         // (review 5.3: square clearings) between square and round, with a slow wide fraying
         const i = y * bw + x, hx = bx0 + x + ox, hy = by0 + y + oy, ax2 = Math.abs(x + 0.5 - cx), ay2 = Math.abs(y + 0.5 - cy);
         const d = 0.55 * Math.max(ax2, ay2) + 0.45 * Math.hypot(ax2, ay2) * 0.85 + noise(hx * 0.05, hy * 0.05, 83) * 7 * sc + noise(hx * 0.15, hy * 0.15, 85) * 2.5 * sc;
-        if (d < R + 3 * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc) CL[i] = 1;
+        // round 6 (no forest round a town like a punched hole): the clearing reaches out in slow lobes
+        // (up to 12 art pixels), and beyond it the forest begins in clumps of 4 art pixels that thicken
+        // over 10 art pixels: an open edge, not a ring
+        const lobe = Math.max(0, noise(hx * 0.04, hy * 0.04, 86) * 9 + 3) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc;
+        if (de < lobe || (de < lobe + 10 * sc && hash(hx >> 2, hy >> 2, 87) < 0.6 * (1 - (de - lobe) / (10 * sc)))) CL[i] = 1;
         if (Lnd[i] && d < Rf) { const w = d <= R ? 1 : Math.max(0, (Rf - d) / (Rf - R)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }   // (review 5.4: half, the relief stays round a town)
       }
       // the ground, rectangle by rectangle (a port's only near the water: a quay along the coast)
@@ -4449,7 +4458,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // fences around a town and, from picture C, houses growing outward; crates and barrels at a
     // factory; small boats at a port. Everything from the place (hash), never from chance or time.
     // DEC: a colour (0 none), DSH: a shadow of one of them, FLD: a field (kind + 1)
-    const DEC = new Uint32Array(NB), DSH = new Uint8Array(NB), FLD = new Uint8Array(NB);
+    const DEC = new Uint32Array(NB), DSH = new Uint8Array(NB), FLD = new Uint8Array(NB), NOF = new Uint8Array(NB);   // round 6: NOF no field (meadow round a farm)
     const modernT = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const GAPF = (G.PIX_STYLE && G.PIX_STYLE.gap) || 90;   // round 5: fields reach no further than every tile knows the buildings (its rim)
     const PMM = G.PM_MAT;   // the plan's materials (MAT is taken below by the colours of the ground)
@@ -4489,6 +4498,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
               const hx0 = Math.round(hs[m]) - bx0 - ox, hy0 = Math.round(hs[m + 1]) - by0 - oy, o2 = hs[m + 3];
               if (hs[m + 2] >= 0.9) {
                 rc(hx0 - 13, hy0 - 10, hx0 + 14, hy0 + 11, PMM.DIRT);
+                // round 6: meadow round the farm (8 art pixels), so it never stands on a field
+                for (let yy = Math.max(0, hy0 - 18); yy < Math.min(bh, hy0 + 19); yy++) for (let xx = Math.max(0, hx0 - 21); xx < Math.min(bw, hx0 + 22); xx++) NOF[yy * bw + xx] = 1;
                 if (o2 === 0) { rc(hx0 - 4, hy0 + 11, hx0 - 3, hy0 + 30, PMM.TRACK); rc(hx0, hy0 + 11, hx0 + 1, hy0 + 30, PMM.TRACK); rc(hx0 - 5, ccy + 7, hx0 - 2, hy0 - 10, PMM.DRIVE); }
                 else { rc(hx0 + 14, hy0 - 2, hx0 + 32, hy0 - 1, PMM.TRACK); rc(hx0 + 14, hy0 + 2, hx0 + 32, hy0 + 3, PMM.TRACK); rc(ccx + 7, hy0 - 1, hx0 - 13, hy0 + 2, PMM.DRIVE); }
                 continue;
@@ -4712,6 +4723,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const c = [0, 0, 0];
     const put = function (a) { c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; };
     const mul = function (f) { c[0] *= f; c[1] *= f; c[2] *= f; };
+    // round 6: close up the rivers once per pixel of the tile and a pixel round it (their banks ask the neighbours)
+    const RVA = detail === 2 && feat ? new Uint8Array(NB) : null;
+    if (RVA) for (let y = M - 1; y < ah + M + 1; y++) for (let x = M - 1; x < aw + M + 1; x++) { const j = y * bw + x; if (j >= 0 && j < NB) RVA[j] = riverAt(j) + 1; }
+    const rvOf = function (j) { return RVA && RVA[j] ? RVA[j] - 1 : riverAt(j); };
+    const bankC = rgb('#8e9071'), reedC = [rgb('#305234'), rgb('#448549')], stoneC = rgb('#898d95');
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = (y + M) * bw + x + M, fx = (ax0 + x + 0.5) / K, fy = (ay0 + y + 0.5) / K;
       const nx0 = fx + src.ox, ny0 = fy + src.oy, hx = ax0 + x + ox, hy = ay0 + y + oy;
@@ -4797,10 +4813,16 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       else if (F[i]) { if (TH[i] >= 1) { put(woods[KD[i]][0]); mul(fr); } }
       else if (!snow && CAN[i - 2 * bw - 2] >= 0) mul(P.edgeShade);      // crowns cast a shadow onto the open land
       // ---- rivers over everything on the land, with a shadow to the lower right
-      const rv = feat ? riverAt(i) : 0;
+      const rv = feat ? rvOf(i) : 0;
       if (rv === 2) put(river);
       else if (rv === 1) put(brook);
-      else if (feat && riverAt(i - bw - 1) === 2) mul(P.riverShade);
+      else if (RVA && !GR[i] && CAN[i] < 0 && !F[i] && !snow && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2)) {
+        // round 6: the bank close up: a line of earth along the water, reeds in clumps, a stone here and there
+        const hr = hash(hx >> 2, hy >> 2, 301);
+        put(hr < 0.2 ? reedC[hr < 0.08 ? 1 : 0] : hash(hx >> 1, hy >> 1, 303) < 0.04 ? stoneC : bankC);   // reeds in clumps of a few pixels, one tone each
+        mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
+      }
+      else if (feat && rvOf(i - bw - 1) === 2) mul(P.riverShade);
       if (SHD[i]) mul(1 - P.shade);
       // ---- beach: low land at the water, not frozen, not under trees or a building
       const dw = DW[i];
@@ -4866,7 +4888,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // fields and fences around a town, the small things, their shadows
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
       // in four colours, hedges between them with a tree here and there, furrows only close up
-      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
+      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !NOF[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
         let f = fieldAt(hx, hy, sc, detail);
         // round 5: on farmland the parcel decides as a whole (by the cover at its middle), so the edge of
         // the fields follows the parcels' bent edges, not the squares of the map's cover
