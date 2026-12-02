@@ -1457,17 +1457,16 @@
     const g = G.debug && G.debug.game;
     if (!g || !g.rails) return 0;
     let c = RDIRS.get(g);
-    if (!c || c.n !== g.rails.length) {
-      c = { n: g.rails.length, m: new Map() };
+    const stg = u.built ? G.PixArt.stage(u.level) : 0;   // (round 6: the side depends on the town's size; again when a town grows)
+    if (!c || c.n !== g.rails.length || (c.st.has(u.id) && c.st.get(u.id) !== stg)) {
+      c = { n: g.rails.length, m: new Map(), st: new Map() };
       const W = g.W;
       for (const e of g.rails) {
         const p = e.path.pts || e.path;
         if (p.length < 2) continue;
-        for (const [s, a, b] of [[e.a, p[0], p[1]], [e.b, p[p.length - 1], p[p.length - 2]]]) {
-          const dx = b % W - a % W, dy = ((b / W) | 0) - ((a / W) | 0);
-          const d = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 2) : (dy > 0 ? 4 : 8);
-          c.m.set(s.id, (c.m.get(s.id) || 0) | d);
-        }
+        // round 6: the side by which the route leaves the town's square (the drawing eases it out there, easePath)
+        const K = G.PixWorld.K(g);
+        for (const [s, rev] of [[e.a, false], [e.b, true]]) { c.m.set(s.id, (c.m.get(s.id) || 0) | exitDir(p, W, s, K, rev)); c.st.set(s.id, s.built ? G.PixArt.stage(s.level) : 0); }
       }
       RDIRS.set(g, c);
     }
@@ -1492,7 +1491,7 @@
   }
   // the end of a route at a building with a plan: the drawn points from the building outward, and
   // the index of the first point of the route outside its square (px, py, idx from that end)
-  function endFix(px, py, idx, u, K) {
+  function endFix(px, py, idx, u, K, eased) {
     const P = planOf(u);
     if (!P || !P.pl) return null;
     const ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0, ux = u.x + ox, uy = u.y + oy, Rt = P.pl.R / K;
@@ -1511,7 +1510,7 @@
     if (ax !== bx && (Math.abs(bx - ux) > Rt)) { ex = ux + Math.sign(bx - ux) * Rt; ey = ay + (by - ay) * (ex - ax) / (bx - ax); side = bx > ux ? 'e' : 'w'; }
     else { ey = uy + Math.sign(by - uy) * Rt; ex = ax + (bx - ax) * (ey - ay) / ((by - ay) || 1); side = by > uy ? 's' : 'n'; }
     const iE = idx[i - 1] + Math.max(Math.abs(ex - ax), Math.abs(ey - ay));
-    const out = 4 / K, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, ny = side === 's' ? 1 : side === 'n' ? -1 : 0;
+    const out = eased ? 0 : 4 / K, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, ny = side === 's' ? 1 : side === 'n' ? -1 : 0;
     let pts;
     if (P.city) {
       // the middle of the rail strip (−4..1), on the same row of art pixels as the station's track of the
@@ -1519,7 +1518,7 @@
       const T = P.pl.trk, yc = (Math.round((uy + 0.5) * K - 2) + 0.5) / K - 0.5, xc = (Math.round((ux + 0.5) * K - 2) + 0.5) / K - 0.5, S = [ux + (T ? T.sx : 17) / K, yc];
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
-      pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);
+      if (!eased) pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);   // (round 6: eased, the S begins at the edge, easePath)
     } else pts = [[ex + nx * out, ey + ny * out]];   // a yard: the track ends at its edge
     // steps: the drawn points inside share the route's steps up to the edge, by length
     let L = 0;
@@ -1529,23 +1528,21 @@
     if (!P.city) ps[0] = iE;
     // drop the route's points that the link already passed (still inside or behind the pushed edge)
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
-    return { pts: pts, ps: ps, i: i, tight: pts.length };   // its points turn tightly (inside the town's strip)
+    return { pts: pts, ps: ps, i: i, tight: eased && P.city ? pts.length - 1 : pts.length };   // its points turn tightly (inside the town's strip)
   }
   function pixRailGeo(e, g) {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
-    const W = g.W, c = path.pts || path, n = c.length, px = [], py = [], idx = [0];
-    for (let i = 0; i < n; i++) { px.push(c[i] % W); py.push((c[i] / W) | 0); }
-    for (let i = 1; i < n; i++) idx.push(idx[i - 1] + Math.max(Math.abs(px[i] - px[i - 1]), Math.abs(py[i] - py[i - 1])));
-    const total = idx[n - 1];
+    const W = g.W, c = path.pts || path, EP = easePath(e, c, W, K), px = EP.x, py = EP.y, idx = EP.i, n = px.length;   // (round 6: eased out of the towns)
+    const total = EP.total;
     let X = px, Y = py, I = idx;
-    const A = n > 1 ? endFix(X, Y, I, e.a, K) : null;
+    const A = n > 1 ? endFix(X, Y, I, e.a, K, EP.ea) : null;
     if (A) { X = A.pts.map(function (p) { return p[0]; }).concat(X.slice(A.i)); Y = A.pts.map(function (p) { return p[1]; }).concat(Y.slice(A.i)); I = A.ps.concat(I.slice(A.i)); }
     const nA = A ? A.tight : 0;
     // the other end: the same from its side, on the reversed line (steps counted back)
     const rx = X.slice().reverse(), ry = Y.slice().reverse(), ri = I.map(function (v) { return total - v; }).reverse();
-    const Bf = rx.length > 1 ? endFix(rx, ry, ri, e.b, K) : null;
+    const Bf = rx.length > 1 ? endFix(rx, ry, ri, e.b, K, EP.eb) : null;
     let X2 = rx, Y2 = ry, I2 = ri;
     if (Bf) { X2 = Bf.pts.map(function (p) { return p[0]; }).concat(rx.slice(Bf.i)); Y2 = Bf.pts.map(function (p) { return p[1]; }).concat(ry.slice(Bf.i)); I2 = Bf.ps.concat(ri.slice(Bf.i)); }
     X2.reverse(); Y2.reverse(); I2 = I2.map(function (v) { return total - v; }).reverse();
@@ -1560,6 +1557,83 @@
     return geo;
   }
   G.pixRailGeo = pixRailGeo;
+  // Round 6 (review 5: the main street offset, the rail changing sides): a route that leaves a town on
+  // another row (or column) than the town's own (the game's path turns inside the town) is drawn out of
+  // the town on the town's row, past its edge, and eases over to the route's row in a long S (at least
+  // 2.5 tiles along per tile across), track and road alike. Only the drawing: the route stays.
+  // The town's half size in tiles, the same for every direction (the plan without the rail's directions).
+  function townRt(u, K) {
+    const kd = u && PD.kindOf(u);
+    if (kd !== 'city' || !G.PixMap || !G.PixMap.plan) return 0;
+    const st = u.built ? G.PixArt.stage(u.level) : 0;
+    return G.PixMap.plan(G.PixWorld.KIND.city, st).R / K;
+  }
+  // which side a path leaves a town by (1 east, 2 west, 4 south, 8 north): the step at which it first
+  // leaves the town's square (p from the town outward, tile indices)
+  function exitDir(p, W, u, K, rev) {
+    const n = p.length, at = function (i) { return p[rev ? n - 1 - i : i]; }, Rt = townRt(u, K) || 1, x0 = at(0) % W, y0 = (at(0) / W) | 0;
+    let j = 1;
+    while (j < n && Math.abs(at(j) % W - x0) <= Rt && Math.abs(((at(j) / W) | 0) - y0) <= Rt) j++;
+    if (j >= n) j = n - 1;
+    const dx = at(j) % W - at(j - 1) % W, dy = ((at(j) / W) | 0) - ((at(j - 1) / W) | 0);
+    return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 2) : (dy > 0 ? 4 : 8);
+  }
+  // one end (X, Y, I from the town outward): the town's row out to its edge (p1), then the S over to the
+  // route's row (p2) within the room before the next corner or the town at the other end (lim, along);
+  // m: the first of the route's points kept after it. null when the route leaves on the town's row.
+  function easeEnd(X, Y, I, u, K, lim) {
+    const P = planOf(u), n = X.length;
+    if (!P || !P.city || !P.pl || n < 2) return null;
+    const Rt = P.pl.R / K, x0 = X[0] + (P.off ? P.off[0] / K : 0), y0 = Y[0] + (P.off ? P.off[1] / K : 0);   // (the same square as endFix; a town's picture moved over to its neighbour's row, G.PixWorld.placeOf)
+    let j = 1;
+    while (j < n && Math.abs(X[j] - x0) <= Rt && Math.abs(Y[j] - y0) <= Rt) j++;
+    if (j >= n) return null;
+    const hor = Math.abs(X[j] - X[j - 1]) >= Math.abs(Y[j] - Y[j - 1]), d = hor ? Y[j] - y0 : X[j] - x0;
+    if (Math.abs(d) < 0.01) return null;
+    const sg = hor ? Math.sign(X[j] - X[j - 1]) : Math.sign(Y[j] - Y[j - 1]), along = function (i) { return (hor ? X[i] - x0 : Y[i] - y0) * sg; };
+    let L = j;   // how far the route runs on in the row (column) it left by
+    while (L + 1 < n && (hor ? Y[L + 1] === Y[j] : X[L + 1] === X[j])) L++;
+    const out = Rt - 0.05, endAt = Math.max(out + 0.6, Math.min(out + Math.max(3, 2.5 * Math.abs(d)), along(L) - (L < n - 1 ? 1.5 : 0), lim - 0.05));
+    let m = j;
+    while (m < n && along(m) <= endAt + 1e-6 && (hor ? Y[m] === Y[j] : X[m] === X[j])) m++;
+    const step = function (at) { return Math.min(I[Math.min(m, n - 1)], I[j] + Math.max(0, at - along(j))); };
+    const p1 = hor ? [x0 + sg * out, y0] : [x0, y0 + sg * out], p2 = hor ? [x0 + sg * endAt, Y[j]] : [X[j], y0 + sg * endAt];
+    return { x: [x0, p1[0], p2[0]], y: [y0, p1[1], p2[1]], i: [I[0], Math.min(I[j], step(out)), step(endAt)], m: m, near: endAt > lim - 1.5 };   // near: the S ends at the other town
+  }
+  // how far along from the town (X[0], Y[0]) the other end's town begins, on the row the route leaves by
+  function limOf(X, Y, far, K) {
+    const P = planOf(far);
+    if (!P || !P.city || !P.pl) return Infinity;
+    const Rt = P.pl.R / K, n = X.length, fx = X[n - 1], fy = Y[n - 1];
+    return Math.max(Math.abs(fx - X[0]), Math.abs(fy - Y[0])) - Rt;
+  }
+  // the route as drawn (tile coordinates and steps), both ends eased; once per route and town levels
+  const EASE = new WeakMap();
+  function easePath(e, c, W, K) {
+    const key = c.length + ':' + c[0] + ':' + c[c.length - 1] + ':' + K + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + (e.a && e.a.built) + ':' + (e.b && e.b.built);
+    let r = EASE.get(e);
+    if (r && r.key === key) return r;
+    const n = c.length;
+    let X = [], Y = [], I = [0];
+    for (let i = 0; i < n; i++) { X.push(c[i] % W); Y.push((c[i] / W) | 0); }
+    for (let i = 1; i < n; i++) I.push(I[i - 1] + Math.max(Math.abs(X[i] - X[i - 1]), Math.abs(Y[i] - Y[i - 1])));
+    const total = I[n - 1], RX = X.slice().reverse(), RY = Y.slice().reverse(), RI = I.map(function (v) { return total - v; }).reverse();
+    const A = n > 1 ? easeEnd(X, Y, I, e.a, K, limOf(X, Y, e.b, K)) : null, B = n > 1 ? easeEnd(RX, RY, RI, e.b, K, limOf(RX, RY, e.a, K)) : null;
+    const ea = !!A || !!(B && B.near), eb = !!B || !!(A && A.near);
+    if (A || B) {
+      const bx = B ? B.x.slice().reverse() : [], by = B ? B.y.slice().reverse() : [], bi = B ? B.i.map(function (v) { return total - v; }).reverse() : [];
+      const k0 = A ? A.m : 0, k1 = B ? n - 1 - B.m : n - 1;
+      if (A && B && k0 > k1) {   // no room for both: one S from the one town's row to the other's
+        X = [A.x[0], A.x[1]].concat(bx.slice(1)); Y = [A.y[0], A.y[1]].concat(by.slice(1)); I = [A.i[0], A.i[1]].concat(bi.slice(1));
+      } else {
+        X = (A ? A.x : []).concat(X.slice(k0, k1 + 1), bx); Y = (A ? A.y : []).concat(Y.slice(k0, k1 + 1), by); I = (A ? A.i : []).concat(I.slice(k0, k1 + 1), bi);
+      }
+      for (let k = 1; k < I.length; k++) if (I[k] < I[k - 1]) I[k] = I[k - 1];
+    }
+    r = { key: key, x: X, y: Y, i: I, total: total, ea: ea, eb: eb };   // ea, eb: an S at that end (endFix: no straight piece out of the town)
+    EASE.set(e, r);
+    return r;
+  }
   // The drawn track of one route at a stage: a bed of grey ballast with a rim of gravel, a sleeper every
   // other art pixel, two rails; where it crosses a road a level crossing (white bars across the road
   // on both sides, red and white barrier posts at its edges). Pixel sets, once per route and stage.
@@ -1684,11 +1758,11 @@
     if (m && m.key === key) return m;
     const k = K / (1 << lv), sc = 1 / (1 << lv);
     // the corners of the path (tile centres, art pixels of this stage)
-    const pts = [];
-    for (let i = 0; i < c.length; i++) {
-      const x = (c[i] % W + 0.5) * k, y = (((c[i] / W) | 0) + 0.5) * k;
-      if (i && i < c.length - 1) { const px = c[i - 1] % W, py = (c[i - 1] / W) | 0, nx = c[i + 1] % W, ny = (c[i + 1] / W) | 0; if ((px === nx) || (py === ny)) continue; }
-      pts.push([x, y]);
+    // (round 6: the route as drawn, eased out of the towns on their rows, easePath)
+    const pts = [], EP = easePath(e, c, W, K), EX = EP.x, EY = EP.y, EN = EX.length;
+    for (let i = 0; i < EN; i++) {
+      if (i && i < EN - 1 && Math.abs((EX[i] - EX[i - 1]) * (EY[i + 1] - EY[i]) - (EY[i] - EY[i - 1]) * (EX[i + 1] - EX[i])) < 1e-9) continue;
+      pts.push([(EX[i] + 0.5) * k, (EY[i] + 0.5) * k]);
     }
     // round the corners (Chaikin, twice), then sample every half art pixel
     let P = pts;

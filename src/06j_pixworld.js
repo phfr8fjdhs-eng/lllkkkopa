@@ -428,6 +428,32 @@
   // Returns [dx, dy, skip] (art pixels; skip: the indices of the plan's things left out, or null), or
   // null when nothing is in the way. Only the picture: the game's tile stays where it is.
   const PLACE = new WeakMap();
+  // Round 6 (review 5: main street offset, rail changing sides): two towns joined by a rail so close
+  // that the line cannot swing over between their rows (or columns) in the land between them: the
+  // smaller one's picture moves the one to three rows over to the bigger one's (only the picture,
+  // like a yard off a river; src/06_view.js easePath then draws the line straight through).
+  // Map town → [dx, dy] in tiles; again when the rails or the towns' sizes change (looked at once a second).
+  let SH = null;
+  function townShifts(g, K) {
+    const now = perf.now(), n = g.rails ? g.rails.length : 0;
+    if (SH && SH.g === g && SH.n === n && now - SH.t < 1000) return SH.m;
+    let sig = 0;
+    for (const e of g.rails) sig = (sig * 31 + (e.a.built ? e.a.level : 0) * 7 + (e.b.built ? e.b.level : 0)) | 0;
+    if (SH && SH.g === g && SH.n === n && SH.sig === sig) { SH.t = now; return SH.m; }
+    const m = new Map(), big = new Map(), Rof = function (u) { return G.PixMap.plan(1, u.built ? G.PixArt.stage(u.level) : 0).R / K; };
+    for (const e of g.rails) {
+      const a = e.a, b = e.b;
+      if (!a || !b || G.PixDraw.kindOf(a) !== 'city' || G.PixDraw.kindOf(b) !== 'city') continue;
+      const la = a.built ? a.level : 0, lb = b.built ? b.level : 0, aBig = la > lb || (la === lb && a.id < b.id), o = aBig ? a : b, s2 = aBig ? b : a;
+      const dx = s2.x - o.x, dy = s2.y - o.y, hor = Math.abs(dx) >= Math.abs(dy), d = hor ? dy : dx, gap = (hor ? Math.abs(dx) : Math.abs(dy)) - Rof(o) - Rof(s2);
+      if (!d || Math.abs(d) > 3 || gap >= 1.25 * Math.abs(d) + 1.5) continue;   // room for the S: easePath
+      const lo = aBig ? la : lb;
+      if ((big.get(s2) || -1) >= lo) continue;   // the biggest neighbour wins
+      big.set(s2, lo); m.set(s2, hor ? [0, -d] : [-d, 0]);
+    }
+    SH = { g: g, n: n, t: now, sig: sig, m: m };
+    return m;
+  }
   PW.placeOf = function (u) {
     const g = GAME, map = g && g.map, feat = map && map.feat;
     if (!feat) return null;
@@ -436,8 +462,9 @@
     const st = u.built ? G.PixArt.stage(u.level) : 0, code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
     const rn = g.rails ? g.rails.length : 0;
-    if (c && c.code === code && c.rn === rn) return c.v;
-    const K = PW.K(g), W = map.W, H = map.H, cx = (u.x + 0.5) * K, cy = (u.y + 0.5) * K;
+    const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
+    if (c && c.code === code && c.rn === rn && c.sk === sk) return c.v;
+    const W = map.W, H = map.H, cx = (u.x + 0.5 + (sh ? sh[0] : 0)) * K, cy = (u.y + 0.5 + (sh ? sh[1] : 0)) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
       for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
         if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
@@ -464,7 +491,7 @@
         const q = pl.b[i], far = Math.max(Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]), Math.abs(q[4])) > pl.R;
         if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4]) || (far && onRail(cx + q[1], cy + q[2], cx + q[3], cy + q[4]))) skip.push(i);
       }
-      if (skip.length) v = [0, 0, skip];
+      if (skip.length || sh) v = [sh ? sh[0] * K : 0, sh ? sh[1] * K : 0, skip.length ? skip : null];
     } else if (pl) {
       const n = (KD === 2 || KD === 3 || KD === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st], h = 1.5 * n + 2;
       if (wet(cx - h, cy - h, cx + h, cy + h)) {
@@ -475,7 +502,7 @@
         }
       }
     }
-    PLACE.set(u, { code: code, rn: rn, v: v });
+    PLACE.set(u, { code: code, rn: rn, sk: sk, v: v });
     return v;
   };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
