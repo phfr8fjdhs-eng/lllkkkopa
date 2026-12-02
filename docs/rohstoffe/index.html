@@ -12484,8 +12484,8 @@ void main() {
       }
       RDIRS.set(g, c);
     }
-    // and, from bit 4, a variant by the place (villages and small towns differ)
-    return (c.m.get(u.id) || 0) | ((((u.x * 7 + u.y * 13) >>> 0) & 3) << 4);
+    // and, from bit 4, a variant by the place (villages and towns differ; round 6: their form, G.PixMap.plan)
+    return (c.m.get(u.id) || 0) | ((((u.x * 7 + u.y * 13) >>> 0) & 7) << 4);   // (round 6: 8 variants, the form of the town)
   }
   G.pixRailDirs = railDirs;
   // round a polyline's corners as railGeo does (quadratic, radius at most 2.2 tiles)

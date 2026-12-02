@@ -273,7 +273,7 @@
     const FG = viewObj.fogGrid;
     if (FG) {
       const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(g.H / CS), F0f = S.tile;
-      const c0 = Math.max(0, Math.floor(x0 * F0f / CS) - 1), r0 = Math.max(0, Math.floor(y0 * F0f / CS) - 1), c1 = Math.min(CW - 1, Math.ceil((x1 + 1) * F0f / CS)), r1 = Math.min(CH - 1, Math.ceil((y1 + 1) * F0f / CS));
+      const c0 = Math.max(0, Math.floor(x0 * F0f / CS) - 2), r0 = Math.max(0, Math.floor(y0 * F0f / CS) - 2), c1 = Math.min(CW - 1, Math.ceil((x1 + 1) * F0f / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((y1 + 1) * F0f / CS) + 1);
       let f = 1;
       for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
       return v + ':' + f;
@@ -301,7 +301,7 @@
     const FG = viewObj.fogGrid;
     if (FG) {
       const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(H / CS);
-      const cx0 = Math.max(0, Math.floor(rx0 / CS) - 1), cy0 = Math.max(0, Math.floor(ry0 / CS) - 1), cx1 = Math.min(CW, Math.ceil(rx1 / CS) + 1), cy1 = Math.min(CH, Math.ceil(ry1 / CS) + 1);
+      const cx0 = Math.max(0, Math.floor(rx0 / CS) - 2), cy0 = Math.max(0, Math.floor(ry0 / CS) - 2), cx1 = Math.min(CW, Math.ceil(rx1 / CS) + 2), cy1 = Math.min(CH, Math.ceil(ry1 / CS) + 2);   // (round 6: two cells on, the B-spline of the fog's edge reaches that far)
       const cw = cx1 - cx0, ch = cy1 - cy0, grid = new Uint8Array(cw * ch);
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) grid[y * cw + x] = FG[(cy0 + y) * CW + cx0 + x] ? 1 : 0;
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };

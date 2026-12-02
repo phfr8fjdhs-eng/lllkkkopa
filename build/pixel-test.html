@@ -3634,6 +3634,23 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       for (const d of [1, 2, 4, 8]) if (!(D & d)) { drop.add(ARM[d][0].join(',')); if (st >= 3) drop.add(ARM[d][1].join(',')); }
       if (st >= 3) drop.delete('2,-1');   // round 6: the glass hall of the station (D, E) keeps its room
     }
+    // round 6: the form of the town, from its place (VAR): a cross of avenues, a main street across or
+    // down with the blocks along it, a T, a compact grid; the station keeps its place by the rail
+    // strip, the other blocks take the places of the form in the order of their weight (C on)
+    const FORM = [null, 'x', 'y', 't', 'g', 'x', null, 't'][VAR & 7], FP = {
+      x: [[1, 1], [-1, 1], [-1, -1], [2, 1], [-2, 1], [-2, -1], [2, -1], [1, 2], [-1, -2], [-1, 2], [2, 2], [-2, 2], [1, -2], [-2, -2], [2, -2]],
+      y: [[1, 1], [-1, 1], [-1, -1], [1, 2], [-1, 2], [-1, -2], [1, -2], [2, 1], [-2, -1], [2, 2], [-2, 2], [-2, 1], [-2, -2], [2, -2], [2, -1]],
+      t: [[-1, -1], [-2, -1], [2, -1], [1, 1], [-1, 1], [1, 2], [-1, 2], [2, 1], [-2, 1], [2, 2], [-2, 2], [1, -2], [-1, -2], [-2, -2], [2, -2]],
+      g: [[1, 1], [-1, 1], [-1, -1], [2, 1], [2, -1], [1, 2], [-1, 2], [2, 2], [-2, 1], [-2, -1], [1, -2], [-1, -2], [-2, 2], [2, -2], [-2, -2]]
+    };
+    if (FORM && st >= 2) {
+      const fixed = L0.filter((c) => c[2] === 'station' || c[2] === 'station2'), taken = new Set(fixed.map((c) => c[0] + ',' + c[1]));
+      const pos = FP[FORM].filter((q) => !taken.has(q[0] + ',' + q[1])), rest = L0.filter((c) => c[2] !== 'station' && c[2] !== 'station2');
+      L0.length = 0;
+      for (const c of fixed) L0.push(c);
+      for (let k = 0; k < rest.length && k < pos.length; k++) L0.push([pos[k][0], pos[k][1], rest[k][2]]);
+      drop.clear();   // the form is the town's shape (no arms to cut)
+    }
     const L = L0.filter((c) => !drop.has(c[0] + ',' + c[1]));
     const has = new Set(L.map((c) => c[0] + ',' + c[1]));
     // reach of the avenues: the town's cells plus a stub, at least the village street
@@ -3679,10 +3696,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (kind === 'towers') {                                // a tall glass tower and an office slab on a plaza
         R(a, c, e, f, MAT.PLAZA);
         B('glass', a, c, a + 6, c + 6, 32, 1); B('office', a + 7, c + 1, e, f - 4, 15, 2); B('low', a, f - 3, a + 9, f, 5, 0);
-        T(e - 1, f - 1);
       } else if (kind === 'tower2') {                         // a stepped tower with a helipad, a small plaza
         R(a, c, e, f, MAT.PLAZA);
-        B('step', a + 1, c + 1, a + 11, c + 11, 28, 0); T(a, f); T(e, f);
+        B('step', a + 1, c + 1, a + 11, c + 11, 28, 0);
       } else if (kind === 'office' || kind === 'office2') {   // a wide office building and a narrow tower
         R(a, c, e, f, MAT.CONC);
         if (kind === 'office') { B('office', a, c + 4, e, f, 12, 1); B('glass', a + 1, c, a + 5, c + 4, 22, 0); B('slab', a + 6, c, e, c + 3, 8, 0); }
@@ -3690,7 +3706,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       } else if (kind === 'flats') {                          // two slabs of flats round a green court
         R(a, c, e, f, MAT.LAWN);
         B('slab', a, c, e, c + 5, 8 + sd, 0); B('slab', a, f - 5, e, f, 10 - sd, 1);
-        R(a + 5, c + 5, a + 7, f - 5, MAT.WALK); T(a + 2, c + 6); T(e - 2, c + 7);
+        R(a + 5, c + 5, a + 7, f - 5, MAT.WALK); T(sd & 1 ? a + 2 : e - 2, c + 6 + (sd >> 1));   // round 6: one tree in the court
       } else if (kind === 'perim') {                          // a block round a court (three sides)
         R(a, c, e, f, MAT.LAWN);
         B('slab', a, c, e, c + 4, 10, 2); B('slab', a, c + 4, a + 4, f, 8, 0); B('slab', e - 4, c + 4, e, f, 11, 1); T(a + 7, f - 3);
@@ -3701,16 +3717,15 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       } else if (kind === 'parking') {                        // a car park with trees round it
         R(a, c, e, f, MAT.PARKING);
         for (let k = 0; k < 4; k++) { Car(a + 1 + k * 3, c + 2, false); if (k !== 2) Car(a + 1 + k * 3, c + 8, false); }
-        T(a, f); T(e, c);
       } else if (kind === 'square') {                         // the town hall on its square, a fountain, trees
         R(a, c, e, f, MAT.PLAZA);
         B('hall', a + 1, c, e - 1, c + 5, 9, 0);
         B('fount', a + 5, c + 8, a + 7, c + 10, 1, 0);
-        T(a, f); T(e, f); T(a, c + 7);
+        T(a + 2, f - 1); T(a + 4, f);   // round 6: a pair at one side of the square, not one at each corner
       } else if (kind === 'park') {                           // a park: lawn, two paths, trees, a pond
         R(x0, y0, x1, y1, MAT.LAWN);
         R(x0, y0 + 7, x1, y0 + 9, MAT.WALK); R(x0 + 7, y0, x0 + 9, y1, MAT.WALK);
-        for (const [tx, ty] of [[3, 3], [12, 2], [3, 12], [13, 13], [5, 5]]) T(x0 + tx, y0 + ty);
+        for (const [tx, ty] of [[3, 3], [5, 4], [3, 5], [12, 12], [14, 11], [12, 14]]) T(x0 + tx, y0 + ty);   // round 6: two groups of trees
         B('pond', x0 + 10, y0 + 10, x0 + 14, y0 + 13, 0, 0);
       } else if (kind === 'school') {                         // a long low school and its pitch
         R(a, c, e, f, MAT.LAWN);
@@ -3759,9 +3774,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // street trees along the avenues from C on (small crowns on the pavement), not at the crossings
     if (st >= 2) {
       const cross = (v) => Math.abs(v - 3) < 9 || (v > 23 && v < 31) || (v > -25 && v < -17);
-      // (round 5: on the far side of the avenue from the rail only, sparser; no row along every block)
-      for (let v = ex0 + 4; v < ex1 - 3; v += 8) if (!cross(v) && hash(v, 2, 132) < 0.55) trees.push([v, 9, 2]);
-      for (let v = ey0 + 4; v < ey1 - 3; v += 8) if (!cross(v) && hash(v, 4, 132) < 0.55) trees.push([9, v, 2]);
+      // (round 5: on the far side of the avenue from the rail only)
+      // round 6: a row of trees, one every 7 pixels, along the main avenue of the town only (down for a
+      // town along a main street down, else across), none along the other
+      if (FORM === 'y') { for (let v = ey0 + 4; v < ey1 - 3; v += 7) if (!cross(v)) trees.push([9, v, 2]); }
+      else for (let v = ex0 + 4; v < ex1 - 3; v += 7) if (!cross(v)) trees.push([v, 9, 2]);
     }
     let r = 0;
     for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
@@ -4907,25 +4924,55 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
       return own[y * rw + x];
     };
-    // 1. the realm of every art pixel: of the four tiles round it, the one with the most weight
+    // 1. the realm of every art pixel. Round 6: weighed over the 4 × 4 tiles round it with a cubic
+    // B-spline (a soft round kernel), the tile it lies on a little more (+0.12, so a single tile or a
+    // line one tile wide stays), the heaviest wins: realms end in round curves at the art pixels, no
+    // stairs of tiles, no star at the start (only the picture; the game's tiles stay)
+    const BS = function (t, q) { const u = 1 - t; return q === 0 ? u * u * u / 6 : q === 1 ? (3 * t * t * t - 6 * t * t + 4) / 6 : q === 2 ? (-3 * t * t * t + 3 * t * t + 3 * t + 1) / 6 : t * t * t / 6; };
+    const WX = new Float64Array(4), WY = new Float64Array(4), CO = new Int32Array(16), CW = new Float64Array(16), CO2 = new Int32Array(64), CW2 = new Float64Array(64);
+    const BW = function (u) { u = u < 0 ? -u : u; return u < 1 ? (4 - 6 * u * u + 3 * u * u * u) / 6 : u < 2 ? (2 - u) * (2 - u) * (2 - u) / 6 : 0; };   // the cubic B-spline by distance
     for (let y = 0; y < bh2; y++) {
       const fy = (ay0 + y - B + 0.5) / k - 0.5, iy = Math.floor(fy), wy = fy - iy;
-      let lx = -1e9, a = 0, b = 0, c = 0, d = 0;
+      for (let q = 0; q < 4; q++) WY[q] = BS(wy, q);
+      const ny = wy < 0.5 ? iy : iy + 1;
       for (let x = 0; x < bw2; x++) {
-        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix;
-        if (ix !== lx) { lx = ix; a = at(ix, iy); b = at(ix + 1, iy); c = at(ix, iy + 1); d = at(ix + 1, iy + 1); }
-        let o = a;
-        if (!(a === b && a === c && a === d)) {
-          const wa = (1 - wx) * (1 - wy), wb = wx * (1 - wy), wc = (1 - wx) * wy, wd = wx * wy;
-          let best = -1, bwt = -1;
-          for (let q = 0; q < 4; q++) {
-            const cand = q === 0 ? a : q === 1 ? b : q === 2 ? c : d;
-            const s2 = (cand === a ? wa : 0) + (cand === b ? wb : 0) + (cand === c ? wc : 0) + (cand === d ? wd : 0);
-            if (s2 > bwt + 1e-9 || (Math.abs(s2 - bwt) <= 1e-9 && cand > best)) { bwt = s2; best = cand; }
-          }
-          o = best;
+        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
+        let same = true;
+        for (let dy = -1; dy <= 2 && same; dy++) for (let dx = -1; dx <= 2; dx++) if (at(ix + dx, iy + dy) !== near) { same = false; break; }
+        if (same) { O[y * bw2 + x] = near; continue; }
+        for (let q = 0; q < 4; q++) WX[q] = BS(wx, q);
+        let n = 0;
+        for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) {
+          const o = at(ix + dx - 1, iy + dy - 1), w = WX[dx] * WY[dy];
+          let j = 0;
+          while (j < n && CO[j] !== o) j++;
+          if (j === n) { CO[n] = o; CW[n] = 0; n++; }
+          CW[j] += w;
         }
-        O[y * bw2 + x] = o;
+        let best = near, bwt = -1, wn = 0;
+        for (let j = 0; j < n; j++) { if (CO[j] === near) wn = CW[j]; const w = CW[j] + (CO[j] === near ? 0.12 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO[j] > best)) { bwt = w; best = CO[j]; } }
+        // where the near tile's realm is not clearly there (a corner, a stair), the same over 8 × 8 tiles
+        // with the kernel twice as wide: corners of two or three tiles round off too (the start's realm
+        // a round patch, no star); a line or a single tile (wn high) stays as it is
+        if (wn < 0.75) {
+          n = 0;
+          for (let dy = -3; dy <= 4; dy++) {
+            const wyy = BW((dy - wy) / 2);
+            if (!wyy) continue;
+            for (let dx = -3; dx <= 4; dx++) {
+              const w = BW((dx - wx) / 2) * wyy;
+              if (!w) continue;
+              const o = at(ix + dx, iy + dy);
+              let j = 0;
+              while (j < n && CO2[j] !== o) j++;
+              if (j === n) { CO2[n] = o; CW2[n] = 0; n++; }
+              CW2[j] += w;
+            }
+          }
+          bwt = -1;
+          for (let j = 0; j < n; j++) { const w = CW2[j] + (CO2[j] === near ? 0.15 * 4 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO2[j] > best)) { bwt = w; best = CO2[j]; } }
+        }
+        O[y * bw2 + x] = best;
       }
     }
     // 2. tint, band, border on the land
@@ -4959,13 +5006,25 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           const fx = (ax0 + x + 0.5) / k / CS - 0.5 - fg.cx0, ix = Math.floor(fx), wx = fx - ix;
           const x0 = ix < 0 ? 0 : ix >= cw ? cw - 1 : ix, x1 = ix + 1 >= cw ? cw - 1 : ix + 1 < 0 ? 0 : ix + 1;
           let v = (grid[y0 * cw + x0] * (1 - wx) + grid[y0 * cw + x1] * wx) * (1 - wy) + (grid[y1 * cw + x0] * (1 - wx) + grid[y1 * cw + x1] * wx) * wy;
+          if (v > 0.99) continue;
+          // round 6: near the edge the seen share over 4 × 4 cells with the cubic B-spline (round, no
+          // straight pieces or stairs of cells), then the slow noise frays it
+          if (v > 0.01) {
+            v = 0;
+            for (let dy = 0; dy < 4; dy++) {
+              const yy = Math.max(0, Math.min(ch - 1, iy + dy - 1)), by = BS(wy, dy);
+              for (let dx = 0; dx < 4; dx++) v += grid[yy * cw + Math.max(0, Math.min(cw - 1, ix + dx - 1))] * BS(wx, dx) * by;
+            }
+          }
           if (v > 0.85) continue;
           const hx = ax0 + x, hy = ay0 + y;
-          if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.18 + noise(hx / 3, hy / 3, 202) * 0.06;
+          if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.26 + noise(hx / (2.5 * k), hy / (2.5 * k), 203) * 0.1 + noise(hx / 3, hy / 3, 202) * 0.04;   // (round 6: wavier, no long straight piece)
           if (v > 0.52) continue;   // round 4 (second review): the edge from the fixed noise only, no checker band
           // under the veil a realm's tint at a third; its border line (last review: lighter than the land) a
           // shade darker than the veil instead, so the land's shape stays, never lighter
-          const i = y * aw + x, c0 = out[i], line = (c0 >>> 24) >= 80, c = line ? 0 : c0, ca = Math.round((c >>> 24) * 0.33), fl = line ? Math.min(255, fa * 2) : fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
+          // (round 6: no border lines under the veil, they showed the straight tiles; a line pixel takes the
+          // realm's faint tint like its neighbours)
+          const i = y * aw + x, c0 = out[i], line = (c0 >>> 24) >= 80, c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
         }
