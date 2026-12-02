@@ -4245,10 +4245,21 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       for (let i = -RR; i <= RR; i++) { const v = Math.exp(-i * i / (2 * P.riverBlur * P.riverBlur)); rk.push(v); sum += v; }
       for (let i = 0; i < rk.length; i++) rk[i] /= sum;
       const raw = new Float32Array(wn), tmp = new Float32Array(wn);
+      const rawOf = function (t, pl) { const f = feat[t], lg = (long[t >> 3] >> (t & 7)) & 1; return pl === 1 ? (f & 2 ? 1 : 0) : pl === 2 ? lg : ((f & 3) === 1 && !lg ? 1 : 0); };
       for (let pl = 1; pl <= 3; pl++) {
         for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
-          const t = (wy0 + y) * W + wx0 + x, f = feat[t], lg = (long[t >> 3] >> (t & 7)) & 1;
-          raw[y * ww + x] = pl === 1 ? (f & 2 ? 1 : 0) : pl === 2 ? lg : ((f & 3) === 1 && !lg ? 1 : 0);
+          const t = (wy0 + y) * W + wx0 + x;
+          let v = rawOf(t, pl);
+          // round 6: a river's mouth: a sea tile beside a river's tile counts as river too, so the line runs
+          // on to the coast (it is not drawn on the sea) instead of fading a tile before it
+          if (!v && !land[t]) {
+            const tx = wx0 + x, ty = wy0 + y;
+            for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nx = tx + ex, ny = ty + ey;
+              if (nx >= 0 && ny >= 0 && nx < W && ny < H && land[ny * W + nx] && rawOf(ny * W + nx, pl)) { v = 1; break; }
+            }
+          }
+          raw[y * ww + x] = v;
         }
         for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
           let v = 0;
@@ -4814,11 +4825,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       else if (!snow && CAN[i - 2 * bw - 2] >= 0) mul(P.edgeShade);      // crowns cast a shadow onto the open land
       // ---- rivers over everything on the land, with a shadow to the lower right
       const rv = feat ? rvOf(i) : 0;
+      let bk = false;   // round 6: a pixel of the bank (no field over it)
       if (rv === 2) put(river);
       else if (rv === 1) put(brook);
       else if (RVA && !GR[i] && CAN[i] < 0 && !F[i] && !snow && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2)) {
         // round 6: the bank close up: a line of earth along the water, reeds in clumps, a stone here and there
         const hr = hash(hx >> 2, hy >> 2, 301);
+        bk = true;
         put(hr < 0.2 ? reedC[hr < 0.08 ? 1 : 0] : hash(hx >> 1, hy >> 1, 303) < 0.04 ? stoneC : bankC);   // reeds in clumps of a few pixels, one tone each
         mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
       }
@@ -4888,7 +4901,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // fields and fences around a town, the small things, their shadows
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
       // in four colours, hedges between them with a tree here and there, furrows only close up
-      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !NOF[i] && !F[i] && CAN[i] < 0 && !snow && !rv && DW[i] > 2) {
+      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !NOF[i] && !F[i] && CAN[i] < 0 && !snow && !rv && !bk && DW[i] > 2) {
         let f = fieldAt(hx, hy, sc, detail);
         // round 5: on farmland the parcel decides as a whole (by the cover at its middle), so the edge of
         // the fields follows the parcels' bent edges, not the squares of the map's cover
