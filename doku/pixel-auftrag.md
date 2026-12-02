@@ -1135,5 +1135,55 @@ Bei der Spiel-Zoomstufe, era = 'modern':
   Verläufe, keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
 - Nicht auf main pushen.
 
-## Stand Runde 5
-(wird laufend nachgeführt)
+## Stand Runde 5 (3.12.2026)
+Zuerst das Offene aus Runde 4 nach der neuen Regel (nur eine Spielregel darf etwas offen lassen): Stadtbahn auf der Allee → eigene Trasse (Punkt 1); Fluss unter der Fabrik → Fabrik rückt im Bild (Punkt 2); Feldstück um jede Stadt → Felder aus Parzellen (Punkt 3); gesehenes Gras zu hell → Tiefland ruhiger (Punkt 5); Tiefenstufen des Meers beim Start → gröbere Kacheln mittel und weit zuerst (Runde 4) und breiteres Vorwärmen; Waldkronen → Punkt 6. Die Türseite der Häuser nach Süden bleibt (im Blickwinkel sieht man nur Südwände; der Blickwinkel ist vorgegeben).
+
+**Messung Nebelrand** (Punkt 5, `docs/assets/runde5/pruef1/`, Wiesen und Felder ohne Wald, mittlere Helligkeit L und Sättigung S nach HLS in %):
+| Wo | L | S |
+| --- | --- | --- |
+| Start, gesehen (innen) | 41.8 | 27.7 |
+| Start, unter dem Schleier (aussen) | 41.1 | 26.6 |
+| Nach 3 Minuten, gesehen, Mitte | 42.7 | 26.8 |
+| Runde 4, Start, innen | 44.4 | 28.3 |
+Innen ist das Land nicht heller und nicht satter als dieselbe Landschaft ohne Nebel (42.7 / 26.8): 0.9 Punkte dunkler, 0.9 satter, also gleich. Am Rand unterscheiden sich innen und aussen um 0.7 Punkte Helligkeit (Runde 4: 1.3 bei hellerem Grün). Danach wurde der Schleier noch blasser (17 %).
+
+### Prüfer Runde 5, Antwort 1 (Satz `pruef1`, Fehlerliste wörtlich)
+Grob:
+1. Lindgrüner Fleck beim Start und noch nach 3 Minuten (start/erde_weit, start/erde_mittel, spaet/erde_weit).
+2. Eine Kachel in anderer Pixelgrösse (start/erde_mittel unten rechts).
+3. Fluss unter dem Bahndamm, Brücke neben dem Gleis (Szene, x 865–920, y 230–360).
+4. Haus steht auf dem Gleis (spaet/erde_spiel, x 840–885, y 395–445).
+5. Feldblock um jede Stadt (szene167_weit, spaet/erde_nah).
+6. Baumring um jeden Block (spaet/erde_spiel, stufe4).
+
+Mittel:
+1. Bahnübergänge ohne Strasse (stufe4, x 735–790 und x 855–895).
+2. Gleis direkt an der Strasse und in der Kreuzung (spaet/erde_spiel, y 365–440).
+3. Bahnhof nur als Zeichen, kein Gebäude (spaet/erde_spiel, x ≈ 595, y 385).
+4. Kleinstädte spiegelgleich (spaet/erde_nah, drei Orte).
+5. Breite, zackige Bahnschatten (stufe0, y 205–230; spaet/erde_spiel, y 395–410).
+6. Hochhausschatten nicht lesbar (spaet/erde_spiel, Innenstadt).
+7. Felder einförmig: nur waagrechte Streifen, Treppenränder, keine Wege, keine Einzelbäume (alle Szenenbilder).
+8. Fremdes Gebiet heller, der Nebelrand zeigt sich als Helligkeitssprung (szene167_weit ab x 885; szene167_mittel ab x 1130).
+
+Klein:
+1. Heller Hof um die Verteidigungsposten (spaet/erde_nah, bei 838,165 und 915,577).
+2. Wasser schimmert unter den Waldkronen durch (spaet/erde_nah, x 775–815, y 260–290).
+3. Feldsporn (stufe4, x 745–770, y 385–420).
+4. Diagonale Strichel auf allen Kronen.
+
+Gesamt laut Prüfer: 6 grobe und 8 mittlere Fehler.
+
+### Was darauf geändert wurde
+- (G1, M8) Schleier blasser (`#4f515e` zu 17 %), fremde Länder nur noch zu einem Viertel getönt.
+- (G2) Die mittlere Stufe wird um das eigene Land 5 × 5 Kacheln weit vorgewärmt (vorher 3 × 3): beim Start steht dort keine gröbere Kachel mehr.
+- (G3) Die Bahnbrücke liegt überall, wo der gezeichnete Fluss unter irgendeinem Teil des Betts liegt, und 2 Kunstpixel weiter; ihr Schatten ist das Deck um ein Pixel versetzt (M5).
+- (G4) Häuser am Ende der Alleen, über die eine Bahn läuft, fallen weg (`placeOf`, wie Häuser über dem Fluss).
+- (G5, M7) Moderne Städte haben keinen eigenen Feldbereich mehr; Felder kommen vom Ackerland der Karte (in Parzellen). Feldbäume grösser (rund, mit heller Seite), Feldwege an etwa 14 % der Grossränder.
+- (G6) Strassenbäume nur noch auf der bahnabgewandten Seite der Allee, weiter auseinander.
+- (M1) Ein Bahnübergang nur, wo die Strasse auf beiden Seiten des Gleises liegt (keine Querbalken bei einer Strasse daneben).
+- (M2) Zwischen Bett und Allee liegt ein Pixel Grün (Bahnstreifen y −4..1, die Blöcke auf der Seite der Bahn ein Pixel weiter weg).
+- (M3) Bahnhof: Backsteinhalle mit langem Glasdach, Bahnsteig mit Dach, in grösseren Städten ein Uhrturm.
+- (M4) Dörfer und Kleinstädte je nach Ort verschieden (vier Varianten: wo das Gemeindehaus steht, welche Zelle Platz, Häuser, Schule ist).
+- (M5) Der Rand der modernen Strasse durchgehend statt gezackt.
+- (M6) Schatten noch länger (`HK` 0.22).
