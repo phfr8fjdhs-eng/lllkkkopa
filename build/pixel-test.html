@@ -3600,7 +3600,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // a second track, an island platform between, the house platform, the building, stairs down
       track(x0, x1, -10); R(x0, -7, x1, -4, MAT.PLATFORM); R(x0, -15, x1, -12, MAT.PLATFORM); R(x0, -13, x1, -12, MAT.TRIM);
       buf(x0, x1, -10, true, true);
-      B('canopy', x0 + 2, -7, x1 - 5, -5, 3, 0);   // (review 6: low, it hid the track behind it)
+      // (review 6.3: a roof over the island platform hid the north track and the house platform behind it: the two platforms stay open)
       R(x1 - 4, -7, x1 - 2, -5, MAT.STAIRS); R(x1 - 4, -15, x1 - 2, -13, MAT.STAIRS);
       // the forecourt between the avenue and the building, a bus stop, a bus at the kerb
       R(x0, -20, x0 + 5, -15, MAT.PLAZA); B('hall2', x0 + 5, -20, x1, -15, 6, 1);
