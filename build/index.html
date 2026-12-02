@@ -11913,50 +11913,6 @@ void main() {
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
     return { pts: pts, ps: ps, i: i, tight: pts.length };   // its points turn tightly (inside the town's strip)
   }
-  // (review 5.2: a river under the bed for a long way) where the drawn river would lie under the bed
-  // for more than 8 art pixels, the track moves aside, up to 7 art pixels, to the side away from the
-  // road (above a track across, left of one down) unless the river is there, easing in and out over
-  // 12 art pixels; a short crossing stays a bridge. Line in tiles, resampled every half art pixel.
-  function awayFromRiver(r, g, K) {
-    if (!G.PixWorld.riverPx) return r;
-    const xs = [], ys = [], ps = [], nx = [], ny = [], step = 0.5 / K;
-    for (let i = 0; i + 1 < r.xs.length; i++) {
-      const dx = r.xs[i + 1] - r.xs[i], dy = r.ys[i + 1] - r.ys[i], len = Math.hypot(dx, dy);
-      if (len < 1e-9) continue;
-      for (let t = 0; t < len; t += step) { xs.push(r.xs[i] + dx * t / len); ys.push(r.ys[i] + dy * t / len); ps.push(r.ps[i] + (r.ps[i + 1] - r.ps[i]) * t / len); nx.push(-dy / len); ny.push(dx / len); }
-    }
-    const n = xs.length;
-    if (n < 4) return r;
-    const wetAt = function (k, o) {
-      for (let q = -3; q <= 3; q++) if (G.PixWorld.riverPx(g, (xs[k] + 0.5 + nx[k] * (o + q) / K) * K, (ys[k] + 0.5 + ny[k] * (o + q) / K) * K)) return true;
-      return false;
-    };
-    const W0 = new Uint8Array(n);
-    let any = false;
-    for (let k = 0; k < n; k++) if (wetAt(k, 0)) { W0[k] = 1; any = true; }
-    if (!any) return r;
-    const OFF = new Float32Array(n);
-    for (let k = 0; k < n;) {
-      if (!W0[k]) { k++; continue; }
-      let j = k;
-      while (j < n && W0[j]) j++;
-      if (j - k > 16) {
-        // away from the road: the road lies on +normal for a run across, on +x for one down
-        const m = (k + j) >> 1, roadSide = Math.abs(nx[m]) < Math.abs(ny[m]) ? Math.sign(ny[m]) || 1 : Math.sign(nx[m]) || 1;
-        let side = -roadSide, best = 1e9;
-        for (const sd of [-roadSide, roadSide]) { let c = 0; for (let q = k; q < j; q += 4) if (wetAt(q, sd * 7)) c++; if (c < best) { best = c; side = sd; } }
-        for (let q = Math.max(0, k - 24); q < Math.min(n, j + 24); q++) {
-          const ramp = q < k ? 1 - (k - q) / 24 : q >= j ? 1 - (q - j + 1) / 24 : 1, o = side * 7 * ramp * ramp * (3 - 2 * ramp);
-          if (Math.abs(o) > Math.abs(OFF[q])) OFF[q] = o;
-        }
-      }
-      k = j;
-    }
-    const X = [], Y = [], PS = [];
-    for (let k = 0; k < n; k++) { X.push(xs[k] + nx[k] * OFF[k] / K); Y.push(ys[k] + ny[k] * OFF[k] / K); PS.push(ps[k]); }
-    X.push(r.xs[r.xs.length - 1]); Y.push(r.ys[r.ys.length - 1]); PS.push(r.ps[r.ps.length - 1]);
-    return { xs: X, ys: Y, ps: PS };
-  }
   function pixRailGeo(e, g) {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
     let geo = TGEO.get(e);
@@ -11980,7 +11936,7 @@ void main() {
     for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 2.2);
     // steps must not go back (a link drawn round the outside): keep them rising
     for (let k = 1; k < I2.length; k++) if (I2[k] < I2[k - 1]) I2[k] = I2[k - 1];
-    const r0 = roundLine(X2, Y2, I2, RM), r = awayFromRiver(r0, g, K);
+    const r = roundLine(X2, Y2, I2, RM);   // (round 6: straight, no swerve round a river: it crosses on a bridge)
     geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
     TGEO.set(e, geo);
     return geo;
@@ -11994,7 +11950,7 @@ void main() {
     const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv;   // (the roads known when it is made; again when a near tile comes, geo.key)
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
-    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set(), deck = new Set(), gird = new Set(), shadow = new Set();
+    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set(), deck = new Set(), gird = new Set(), shadow = new Set(), pier = new Set();
     const gg = G.debug && G.debug.game, overRiver = function (x, y) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, x / sc, y / sc) : false; };
     // the roads to cross: every road's body at this stage, and the avenues of the towns at both ends
     const bodies = [];
@@ -12025,7 +11981,11 @@ void main() {
         // (review 5.1: wherever the river is under any part of the bed, and 2 art pixels on)
         let wet = false;
         for (let o = -wB - 1; o <= wB + 1 && !wet; o++) for (const a2 of [-2, 0, 2]) if (overRiver(x + nx * o + dx / len * a2, y + ny * o + dy / len * a2)) { wet = true; break; }
-        if (wet) for (let o = -wB - 1; o <= wB + 1; o++) { const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o); (Math.abs(o) === wB + 1 ? gird : deck).add(qy * 65536 + qx); shadow.add((qy + 1) * 65536 + qx + 1); }
+        if (wet) {
+          for (let o = -wB - 1; o <= wB + 1; o++) { const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o); (Math.abs(o) === wB + 1 ? gird : deck).add(qy * 65536 + qx); shadow.add((qy + 1) * 65536 + qx + 1); }
+          // round 6: a pier every 5 art pixels, its head beside the deck on the lower right
+          if (lv === 0 && (Math.floor(s) % 5) === 0) { const side = nx + ny >= 0 ? 1 : -1; pier.add(Math.floor(y + ny * side * (wB + 2)) * 65536 + Math.floor(x + nx * side * (wB + 2))); }
+        }
         for (let o = -wB - 1; o <= wB + 1; o++) {
           const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), q = qy * 65536 + qx;
           if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(q); if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0) sleep.add(q); continue; }
@@ -12046,7 +12006,9 @@ void main() {
     for (const q of deck) { bed.delete(q); rim.delete(q); shadow.delete(q); }
     for (const q of gird) { bed.delete(q); rim.delete(q); shadow.delete(q); }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
-    m = { key: key, bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow) };
+    for (const q of deck) pier.delete(q);
+    for (const q of gird) pier.delete(q);
+    m = { key: key, bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier) };
     TSHAPE.set(e, m);
     return m;
   }
@@ -12055,6 +12017,7 @@ void main() {
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill(m.shadow);   // the bridge's shadow on the water
+    ctx.fillStyle = '#2c303d'; ctx.fill(m.pier);     // its piers
     ctx.fillStyle = '#3d4552'; ctx.fill(m.deck);     // the bridge: a steel deck
     ctx.fillStyle = '#747c89'; ctx.fill(m.gird);     // and its girders at the sides
     ctx.fillStyle = '#8e9071'; ctx.fill(m.rim);      // gravel at the edge
@@ -12110,16 +12073,6 @@ void main() {
       }
     }
     const DAMP = new Float32Array(WET.length).fill(1), reach = Math.round(28 * Math.max(sc, 0.25));
-    // (review 5.3: a road lying along a river) a run of wet samples longer than 8 art pixels: the road
-    // moves 7 art pixels further from the rail there, easing in and out
-    const AWAY = new Float32Array(WET.length);
-    for (let q = 0; q < WET.length;) {
-      if (!WET[q]) { q++; continue; }
-      let j = q; while (j < WET.length && WET[j]) j++;
-      if (j - q > 16 * Math.max(sc, 0.25) * 2) for (let r2 = Math.max(0, q - 24); r2 < Math.min(WET.length, j + 24); r2++) { const ramp = r2 < q ? 1 - (q - r2) / 24 : r2 >= j ? 1 - (r2 - j + 1) / 24 : 1; AWAY[r2] = Math.max(AWAY[r2], 7 * sc * ramp * ramp * (3 - 2 * ramp)); }
-      q = j;
-    }
-    for (let q = 0; q < WET.length; q++) if (WET[q]) for (let r = -reach - 8; r <= reach + 8; r++) { const j = q + r; if (j >= 0 && j < WET.length) DAMP[j] = Math.min(DAMP[j], Math.max(0, (Math.abs(r) - reach) / 8)); }
     let s = 0, pnx = 0, pny = 0, si = 0;
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
@@ -12128,7 +12081,7 @@ void main() {
       for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
         if (!pnx && !pny) { pnx = tnx; pny = tny; } else { pnx = pnx * 0.94 + tnx * 0.06; pny = pny * 0.94 + tny * 0.06; const nl = Math.hypot(pnx, pny) || 1; pnx /= nl; pny /= nl; }
         const nx = pnx, ny = pny;
-        const w = off + (si < AWAY.length ? AWAY[si] : 0) + amp * (si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
+        const w = off + amp * (si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         if (inside) continue;
