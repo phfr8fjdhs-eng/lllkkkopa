@@ -989,3 +989,151 @@ Urteil: «Ja: den Flickenteppich im Nebel beim Spielstart. Die hellen Kanten im 
 - [x] Brücken über Flüsse (Strasse mit Geländer, Pfosten, Schatten; Schiene auf Stahlträger; Kanalbrücken in der Stadt). Offen: eine Fabrik auf einem Fluss verdeckt ihn.
 - [ ] Unter 1 s bis scharf beim Start; flüssig auf dem 4-mal langsameren Prozessor: **teilweise** (656 ms, erreicht; Bildabstand im Mittel 28.6 ms wie in Runde 3, aber mehr lange Aufgaben, 95 % 66.7 statt 50.1 ms).
 - [ ] Der separate Prüfer findet keinen groben Fehler mehr: **nicht erreicht** im strengen Sinn. Prüfer 3 fand keinen groben Fehler; Prüfer 4 und 5 fanden je einen neuen (Häuser auf den Strassen, Kacheln im Nebel beim Start), beide wurden danach behoben; eine sechste Prüfung nach der letzten Korrektur gab es nicht mehr.
+
+# Runde 5 (Auftrag wörtlich)
+
+# Auftrag Runde 5: Pixel-Version — die offenen Punkte lösen, natürlicher
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie in Runde 1 bis 4 (doku/pixel-auftrag.md):
+  EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md begründen.
+- ZUERST: Ist aus Runde 1 bis 4 noch etwas offen oder nicht fertig?
+  Das zuerst fertig machen, dann mit Runde 5 weiter.
+- Selbstprüfung mit Bildern nach jedem Punkt (pixshot: Szene, Erde
+  beim Start, Erde nach 3 Minuten; weit, mittel, nah, spiel).
+- Strenge Prüfung wie in Runde 4: ein separater Prüfer (Agent ohne
+  Kenntnis deiner Arbeit, nur Bilder + Kriterien, «sei streng, suche
+  Fehler») nach jedem grösseren Punkt und am Schluss. Antworten
+  wörtlich in doku/pixel-auftrag.md.
+- NEUE REGEL: «Bewusst nicht geändert» ist nur erlaubt, wenn die
+  Lösung eine SPIELREGEL ändern würde (Simulation, Platz, den das
+  Spiel wählt). Alles, was nur die Anzeige betrifft, wird gelöst.
+  Dann zeichnet die Anzeige eben anders (Bild versetzen, Fluss um das
+  Gebäude führen, eigene Trasse zeichnen) — die Simulation bleibt
+  gleich.
+- Weiter auf demselben Zweig, zwischendurch committen und pushen.
+  NICHT auf main.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 5») und den Stand laufend nachführen.
+- Die Stadt bleibt modern (era = 'modern'). Nicht an der
+  mittelalterlichen Variante arbeiten. Der gerade Blick von oben
+  (G.PIX_VIEW grid) bleibt.
+
+## 1. Die Schiene nicht auf der Strasse
+Die Schiene läuft mitten auf der Hauptstrasse und unter Hochhäusern
+durch. Der Prüfer hat das fünfmal gemeldet. Es wird jetzt gelöst.
+- Die Bahn hat eine EIGENE Trasse: Schotterbett, zwei Schienen,
+  Schwellen, Rand aus Kies. Sie läuft NEBEN den Strassen, nie darauf,
+  und nie unter einem Gebäude.
+- In der Stadt endet oder hält sie an einem Bahnhof: eigenes Gebäude
+  (Bahnhofshalle mit Dach, Bahnsteige, Vorplatz zur Strasse). Der
+  Bahnhof steht am Rand der Innenstadt, der Stadtplan lässt dafür
+  einen Streifen frei.
+- Wo die Bahn eine Strasse kreuzt: Bahnübergang (Schranken, Markierung)
+  oder Brücke.
+- Die Linie des Spiels (railGeo) bleibt gleich; nur die Anzeige legt
+  die Trasse daneben, so nah wie nötig. Züge fahren auf der
+  gezeichneten Trasse.
+
+## 2. Kein Fluss unter einem Gebäude
+Heute endet der Fluss unter der Fabrik.
+- Ein Fluss verschwindet nie unter einem Gebäude. Wenn das Spiel ein
+  Gebäude an einen Fluss setzt: das Bild wird so versetzt oder
+  zugeschnitten, dass der Fluss frei bleibt, ODER der Fluss läuft als
+  Kanal mit Ufermauer durchs Gelände, mit Brücke für Wege darüber.
+- Gilt für alle Gebäude (Fabrik, Militär, Hafen, Stadt).
+
+## 3. Natürliche Felder
+Heute: ein starres Schachbrett aus Rechtecken mit gepunkteten Rändern
+überall, als Block um jede Stadt.
+- Felder verschieden gross und lang (schmale Streifen und breite
+  Flächen gemischt), nicht alle gleich ausgerichtet; an Hängen und
+  Flüssen folgen sie dem Gelände (Ränder schräg oder gebogen).
+- Ränder: meist nur ein Farbwechsel; Hecken oder Baumreihen nur an
+  etwa einem Viertel der Ränder, durchgehend, nicht gepunktet.
+- Kein fester Feldblock um jede Stadt: Felder gehen weich in Wiese,
+  Wald und Weiden über, mit Wiesenflächen dazwischen.
+- Ein paar Feldwege und einzelne Bäume in den Feldern.
+
+## 4. Lebendigere Stadt
+Heute hat jeder Block einen Baumring, die Stadt sieht aus wie ein
+Plus aus Kästchen.
+- Nicht jeder Block bekommt Bäume rundum: Strassenbäume an den
+  Hauptstrassen (Allee), sonst einzelne Bäume, Höfe, Plätze.
+- Blöcke verschieden: ganz bebaut, Hof in der Mitte, Platz, Park,
+  Parkplatz, Schule mit Sportplatz.
+- Die Stadtform weniger regelmässig: Blöcke verschieden gross,
+  Strassen dürfen leicht abknicken, wo ein Fluss oder Hang ist; die
+  Stadt wächst ungleich in die Richtungen der Ausfallstrassen.
+- Vororte in Gruppen an den Ausfallstrassen, nicht in einem Ring.
+
+## 5. Kein heller Fleck beim Start
+Beim Start ist das gesehene Land immer noch ein hellerer, lindgrüner
+Fleck.
+- Messen: mittlere Helligkeit und Sättigung derselben Landschaft innen
+  und aussen am Nebelrand. Innen darf das Land nicht heller oder
+  satter sein als dieselbe Landschaft ohne Nebel irgendwo sonst.
+- Das Licht im Tiefland so einstellen, dass Ebenen nicht lindgrün
+  leuchten (ruhiges Grün wie in der Szene).
+- Prüfbild beim Start: man soll den Nebelrand nur am Schleier
+  erkennen, nicht an einem Helligkeitssprung.
+
+## 6. Schatten, Wald, Brücken
+- Schatten der Hochhäuser lesbar: auf Asphalt ein eigener, dunklerer
+  Ton der Palette; Länge nach Höhe; gleiche Richtung wie überall.
+- Waldkronen ruhiger: grössere Kronen, weniger Einzelpixel, klare
+  Licht- und Schattenseite, Rand zum Feld weich.
+- Strassenbrücken ohne Versatz: Fahrbahn gerade über den Fluss,
+  Geländer beidseitig, Schatten aufs Wasser, so lang wie der Fluss
+  breit ist.
+
+## 7. Leistung
+- Nach allen Änderungen neu messen (test/handy.js, test/pixleistung.js):
+  unter 1 s bis scharf beim Start, flüssig auf dem 4-mal
+  langsameren Prozessor. In doku/leistung.md.
+
+## 8. Kriterien (dagegen prüfst du dich, der Prüfer auch)
+Bei der Spiel-Zoomstufe, era = 'modern':
+- [ ] Keine Schiene auf einer Strasse oder unter einem Gebäude; Bahnhof
+      in der Stadt; Bahnübergänge.
+- [ ] Kein Fluss verschwindet unter einem Gebäude.
+- [ ] Felder natürlich: verschiedene Grössen und Richtungen, kein
+      Schachbrett, keine gepunkteten Ränder, kein Feldblock um jede
+      Stadt.
+- [ ] Stadt ohne Baumring um jeden Block; Blöcke verschieden; Form
+      nicht symmetrisch.
+- [ ] Beim Start kein heller Fleck (Messung innen/aussen steht in
+      doku/pixel-auftrag.md).
+- [ ] Schatten der Hochhäuser lesbar, Wald ruhig, Brücken gerade.
+- [ ] Unter 1 s bis scharf, flüssig auf dem langsamen Prozessor.
+- [ ] Der Prüfer findet keinen groben und höchstens zwei mittlere
+      Fehler.
+- [ ] Nichts mehr «bewusst offen», ausser es würde eine Spielregel
+      ändern (dann begründet).
+
+## 9. Schluss
+- Tests: node test/pixel.js, node test/pixmap.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main>, node test/det.js,
+  node test/det.js lang, node test/posture.js, SUM=1 node
+  test/stress.js (gleich wie main), HTML=build/pixel.html node
+  test/ui.js.
+- Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version):
+  Bahnhof mit Trasse, Fluss mit Brücke an der Fabrik, natürliche
+  Felder um eine wachsende Stadt.
+- Doku: doku/stil.md, doku/aenderungen.md, doku/neuheiten.md,
+  doku/leistung.md, doku/pixel-auftrag.md (Stand), CLAUDE.md.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz: Bilder Runde 4 und Runde 5 nebeneinander (Start,
+  spät, Szene), Kriterien mit Haken, Urteil des Prüfers, was offen ist.
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Keine Rauten, keine gepunkteten Ränder, keine Emojis, keine weichen
+  Verläufe, keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 5
+(wird laufend nachgeführt)

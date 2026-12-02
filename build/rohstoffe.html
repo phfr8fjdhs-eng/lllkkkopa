@@ -12363,6 +12363,7 @@ void main() {
     const W = g.W, x0 = -ox / z - 2, y0 = -oy / z - 2, x1 = (this.cw - ox) / z + 2, y1 = (this.ch - oy) / z + 2;
     const detail = zz >= RAIL_DETAIL, q = zz / 3, hw = zz / 2;   // one of their tiles wide: zz pixels
     ctx.globalAlpha = fade;
+    TRK.length = 0;
     for (const e of rails) {
       if (e.x1 < x0 || e.x0 > x1 || e.y1 < y0 || e.y0 > y1) continue;
       if (hid(g, e.a) || hid(g, e.b)) continue;   // a track would give a hidden station away
@@ -12379,7 +12380,7 @@ void main() {
         continue;
       }
       // the track, straight run by straight run: two rails along it and a sleeper on every tile
-      if (PIXEL && PW_U) { roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr); continue; }   // the pixel landscape: a dirt road where the rails run
+      if (PIXEL && PW_U) { roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr); TRK.push(e); continue; }   // the pixel landscape: a road beside the rails, the track after all roads (round 5)
       if (PIXEL) { railPix(ctx, c, n, W, z, ox, oy, zz); continue; }
       for (let i = 1; i < n; i++) {
         const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0;
@@ -12395,8 +12396,11 @@ void main() {
         }
       }
     }
+    for (const e of TRK) trackPix(ctx, e, g, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, this.dpr);
+    TRK.length = 0;
     ctx.globalAlpha = 1;
   };
+  const TRK = [];
 
   // Pixel style (doku/stil.md): the track seen from above in the palette's colours, at the map's
   // scale: grey ballast, a brown sleeper across every tile, two dark rails.
@@ -12407,7 +12411,189 @@ void main() {
   // never chance), its rim a band of mixed pixels into the grass; between towns from picture C on a
   // wider road of light stone. The rails stay their own thin line (sleepers and a rail) on the tile
   // centres, where the trains run. The shapes are worked out once per path and stage and kept.
-  const ROADS = new WeakMap();
+  const ROADS = new WeakMap(), ROADV = new Set();   // ROADV: the shapes now in use (round 5: the track looks for its level crossings)
+  // ---------------------------------------------------------------- round 5: the track of the pixel landscape
+  // The rail of the game (railGeo) runs through the middles of the tiles, in a town along its avenue
+  // and under its blocks. The pixel page draws it on a bed of its own beside the roads: outside on
+  // the game's line (the road runs beside it, roadShape), in a town along the town's rail strip
+  // (G.PixMap.plan: y −3..1 across, x −3..1 down, from the middle of its tile) to its station at the
+  // edge of the centre; at a yard (factory, port ...) the track ends at the yard's edge. Between the
+  // town's edge and the game's line a short link runs round the outside of the town. Each point of
+  // the drawn line knows the step of the route it stands for (ps), so the trains ride on it
+  // (drawTrainPix). Only the picture changes, never the route.
+  const TGEO = new WeakMap();
+  function planOf(u) {
+    const kd = u && PD.kindOf(u);
+    if (!kd || !G.PixMap || !G.PixMap.plan) return null;
+    const st = u.built ? G.PixArt.stage(u.level) : 0, KD = G.PixWorld.KIND[kd] || 0;
+    return { pl: G.PixMap.plan(KD, kd === 'city' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null };
+  }
+  // the directions in which rails leave a town (1 east, 2 west, 4 south, 8 north), from the game's routes
+  const RDIRS = new WeakMap();
+  function railDirs(u) {
+    const g = G.debug && G.debug.game;
+    if (!g || !g.rails) return 0;
+    let c = RDIRS.get(g);
+    if (!c || c.n !== g.rails.length) {
+      c = { n: g.rails.length, m: new Map() };
+      const W = g.W;
+      for (const e of g.rails) {
+        const p = e.path.pts || e.path;
+        if (p.length < 2) continue;
+        for (const [s, a, b] of [[e.a, p[0], p[1]], [e.b, p[p.length - 1], p[p.length - 2]]]) {
+          const dx = b % W - a % W, dy = ((b / W) | 0) - ((a / W) | 0);
+          const d = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 2) : (dy > 0 ? 4 : 8);
+          c.m.set(s.id, (c.m.get(s.id) || 0) | d);
+        }
+      }
+      RDIRS.set(g, c);
+    }
+    return c.m.get(u.id) || 0;
+  }
+  G.pixRailDirs = railDirs;
+  // round a polyline's corners as railGeo does (quadratic, radius at most 2.2 tiles)
+  function roundLine(px, py, idx, rmax) {
+    const n = px.length, xs = [px[0]], ys = [py[0]], ps = [idx[0]];
+    for (let i = 1; i < n - 1; i++) {
+      const ax = px[i] - px[i - 1], ay = py[i] - py[i - 1], bx = px[i + 1] - px[i], by = py[i + 1] - py[i];
+      const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+      if (la < 1e-6 || lb < 1e-6) continue;
+      const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 2.2, la * 0.45, lb * 0.45);
+      const x0 = px[i] - ax / la * r, y0 = py[i] - ay / la * r, x1 = px[i] + bx / lb * r, y1 = py[i] + by / lb * r;
+      const p0 = idx[i] - r * (idx[i] - idx[i - 1]) / la, p1 = idx[i] + r * (idx[i + 1] - idx[i]) / lb;
+      for (let k = 0; k <= 6; k++) { const t = k / 6, u = 1 - t; xs.push(u * u * x0 + 2 * u * t * px[i] + t * t * x1); ys.push(u * u * y0 + 2 * u * t * py[i] + t * t * y1); ps.push(p0 + (p1 - p0) * t); }
+    }
+    xs.push(px[n - 1]); ys.push(py[n - 1]); ps.push(idx[n - 1]);
+    return { xs: xs, ys: ys, ps: ps };
+  }
+  // the end of a route at a building with a plan: the drawn points from the building outward, and
+  // the index of the first point of the route outside its square (px, py, idx from that end)
+  function endFix(px, py, idx, u, K) {
+    const P = planOf(u);
+    if (!P || !P.pl) return null;
+    const ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0, ux = u.x + ox, uy = u.y + oy, Rt = P.pl.R / K;
+    let i = 1;
+    while (i < px.length && Math.abs(px[i] - ux) <= Rt && Math.abs(py[i] - uy) <= Rt) i++;
+    if (i >= px.length) return null;
+    const ax = px[i - 1], ay = py[i - 1], bx = px[i], by = py[i];
+    let ex, ey, side;
+    if (ax !== bx && (Math.abs(bx - ux) > Rt)) { ex = ux + Math.sign(bx - ux) * Rt; ey = ay + (by - ay) * (ex - ax) / (bx - ax); side = bx > ux ? 'e' : 'w'; }
+    else { ey = uy + Math.sign(by - uy) * Rt; ex = ax + (bx - ax) * (ey - ay) / ((by - ay) || 1); side = by > uy ? 's' : 'n'; }
+    const iE = idx[i - 1] + Math.max(Math.abs(ex - ax), Math.abs(ey - ay));
+    const out = 4 / K, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, ny = side === 's' ? 1 : side === 'n' ? -1 : 0;
+    let pts;
+    if (P.city) {
+      const yc = uy - 1 / K, xc = ux - 1 / K, S = [ux + 17 / K, yc];
+      const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
+      pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
+      pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);
+    } else pts = [[ex + nx * out, ey + ny * out]];   // a yard: the track ends at its edge
+    // steps: the drawn points inside share the route's steps up to the edge, by length
+    let L = 0;
+    const len = [0];
+    for (let k = 1; k < pts.length; k++) { L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); len.push(L); }
+    const ps = len.map(function (l) { return L > 0 ? iE * l / L : iE; });
+    if (!P.city) ps[0] = iE;
+    // drop the route's points that the link already passed (still inside or behind the pushed edge)
+    while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
+    return { pts: pts, ps: ps, i: i, tight: pts.length };   // its points turn tightly (inside the town's strip)
+  }
+  function pixRailGeo(e, g) {
+    const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length;
+    let geo = TGEO.get(e);
+    if (geo && geo.key === key) return geo;
+    const W = g.W, c = path.pts || path, n = c.length, px = [], py = [], idx = [0];
+    for (let i = 0; i < n; i++) { px.push(c[i] % W); py.push((c[i] / W) | 0); }
+    for (let i = 1; i < n; i++) idx.push(idx[i - 1] + Math.max(Math.abs(px[i] - px[i - 1]), Math.abs(py[i] - py[i - 1])));
+    const total = idx[n - 1];
+    let X = px, Y = py, I = idx;
+    const A = n > 1 ? endFix(X, Y, I, e.a, K) : null;
+    if (A) { X = A.pts.map(function (p) { return p[0]; }).concat(X.slice(A.i)); Y = A.pts.map(function (p) { return p[1]; }).concat(Y.slice(A.i)); I = A.ps.concat(I.slice(A.i)); }
+    const nA = A ? A.tight : 0;
+    // the other end: the same from its side, on the reversed line (steps counted back)
+    const rx = X.slice().reverse(), ry = Y.slice().reverse(), ri = I.map(function (v) { return total - v; }).reverse();
+    const Bf = rx.length > 1 ? endFix(rx, ry, ri, e.b, K) : null;
+    let X2 = rx, Y2 = ry, I2 = ri;
+    if (Bf) { X2 = Bf.pts.map(function (p) { return p[0]; }).concat(rx.slice(Bf.i)); Y2 = Bf.pts.map(function (p) { return p[1]; }).concat(ry.slice(Bf.i)); I2 = Bf.ps.concat(ri.slice(Bf.i)); }
+    X2.reverse(); Y2.reverse(); I2 = I2.map(function (v) { return total - v; }).reverse();
+    // corners inside a town turn within its strip (2 art pixels), elsewhere eased as the game's line
+    const nB = Bf ? Bf.tight : 0, RM = [];
+    for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 2.2);
+    // steps must not go back (a link drawn round the outside): keep them rising
+    for (let k = 1; k < I2.length; k++) if (I2[k] < I2[k - 1]) I2[k] = I2[k - 1];
+    const r = roundLine(X2, Y2, I2, RM);
+    geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
+    TGEO.set(e, geo);
+    return geo;
+  }
+  G.pixRailGeo = pixRailGeo;
+  // The drawn track of one route at a stage: a bed of grey ballast with a rim of gravel, a sleeper every
+  // other art pixel, two rails; where it crosses a road a level crossing (white bars across the road
+  // on both sides, red and white barrier posts at its edges). Pixel sets, once per route and stage.
+  const TSHAPE = new WeakMap();
+  function trackShape(e, g, lv) {
+    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv + ':' + ROADV.size;
+    let m = TSHAPE.get(e);
+    if (m && m.key === key) return m;
+    const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set();
+    // the roads to cross: every road's body at this stage, and the avenues of the towns at both ends
+    const bodies = [];
+    for (const r of ROADV) if (r.bodySet && r.lv === lv) bodies.push(r.bodySet);
+    const aves = [];
+    for (const u of [e.a, e.b]) { const P = planOf(u); if (P && P.city) { const ox = P.off ? P.off[0] : 0, oy = P.off ? P.off[1] : 0; aves.push((u.x + 0.5) * k + ox * sc, (u.y + 0.5) * k + oy * sc, P.pl.R * sc); } }
+    const onRoad = function (x, y) {
+      const key2 = Math.floor(y) * 65536 + Math.floor(x);
+      for (const b of bodies) if (b.has(key2)) return true;
+      for (let q = 0; q < aves.length; q += 3) {
+        const dx = (x - aves[q]) / sc, dy = (y - aves[q + 1]) / sc;
+        if (Math.abs(dx) > aves[q + 2] / sc || Math.abs(dy) > aves[q + 2] / sc) continue;
+        if ((dx >= 1 && dx < 9) || (dy >= 1 && dy < 9)) return true;
+      }
+      return false;
+    };
+    const xs = geo.xs, ys = geo.ys, wB = lv ? 1 : 2;
+    let s = 0, inX = false;
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const ax = (xs[i] + 0.5) * k, ay = (ys[i] + 0.5) * k, bx = (xs[i + 1] + 0.5) * k, by = (ys[i + 1] + 0.5) * k;
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+      if (len < 1e-6) continue;
+      const nx = -dy / len, ny = dx / len;
+      for (let t = 0; t <= len; t += 0.5, s += 0.5) {
+        const x = ax + dx * t / len, y = ay + dy * t / len, X = Math.floor(x), Y = Math.floor(y);
+        const cross = lv === 0 && onRoad(x, y);
+        for (let o = -wB - 1; o <= wB + 1; o++) {
+          const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), q = qy * 65536 + qx;
+          if (Math.abs(o) <= wB) { if (!cross) bed.add(q); } else if (!cross) rim.add(q);
+          if (lv === 0 && Math.abs(o) === 1) rail.add(q);
+          if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0 && !cross) sleep.add(q);
+        }
+        if (lv > 0) rail.add(Y * 65536 + X);
+        if (cross) {
+          for (const o of [-3, 3]) bars.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
+          if (!inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o - dy / len) * 65536 + Math.floor(x + nx * o - dx / len));
+        } else if (inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
+        inX = cross;
+      }
+    }
+    for (const q of rail) { sleep.delete(q); }
+    for (const q of bed) rim.delete(q);
+    const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
+    m = { key: key, bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts) };
+    TSHAPE.set(e, m);
+    return m;
+  }
+  function trackPix(ctx, e, g, z, ox, oy, dpr) {
+    const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
+    ctx.save();
+    ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
+    ctx.fillStyle = '#8e9071'; ctx.fill(m.rim);      // gravel at the edge
+    ctx.fillStyle = '#5b626e'; ctx.fill(m.bed);      // the ballast
+    ctx.fillStyle = '#59342f'; ctx.fill(m.sleep);    // sleepers
+    ctx.fillStyle = '#a4acb1'; ctx.fill(m.rail);     // rails
+    ctx.fillStyle = '#edeef4'; ctx.fill(m.bars);     // level crossing: white bars on the road
+    ctx.fillStyle = '#9d303c'; ctx.fill(m.posts);    // and the barrier posts
+    ctx.restore();
+  }
   function roadShape(e, c, W, K, lv, big, feat) {
     let m = ROADS.get(e);
     const key = c.length + ':' + c[0] + ':' + c[c.length - 1] + ':' + K + ':' + lv + ':' + big + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level);
@@ -12465,8 +12651,10 @@ void main() {
     for (const v of body) rim.delete(v);
     const bw2 = rad + 1.5, ext = 2 * Math.max(sc, 0.5) + 1;
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }
-    m = { key: key, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: big ? toPath(line) : null, bridges: bridges };
-    ROADS.set(e, m);
+    m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: big ? toPath(line) : null, bridges: bridges };
+    const old = ROADS.get(e); if (old) ROADV.delete(old);
+    ROADS.set(e, m); ROADV.add(m);
+    if (ROADV.size > 4000) ROADV.clear();   // a long game: forget, the shapes come back as they are drawn
     return m;
   }
   function roadPix(ctx, e, c, n, W, z, ox, oy, g, dpr) {
@@ -12487,31 +12675,7 @@ void main() {
     }
     // round 4: bridges over the rivers: a shadow on the water, pillar heads, the deck, a railing with posts
     for (const b of m.bridges) bridgePix(ctx, b, lv, G.PIX_STYLE.era !== 'mittelalter' ? (big ? '#4f515e' : '#5b5f6c') : '#a49d99');
-    // the rails: on the tile centres, sleepers 3 art pixels wide every other pixel, one rail in the middle (only near)
-    if (lv === 0) {
-      const k = K, feat = g.map.feat, PL = G.PixMap.plan, cl = [];
-      // round 4: inside a town's plan the rail runs only along its avenues (on its middle row or
-      // column); where it would cross the blocks it goes under ground (is not drawn)
-      for (const u of [e.a, e.b]) { const kd = u && PD.kindOf(u), pl = kd === 'city' && PL(1, u.built ? G.PixArt.stage(u.level) : 0); if (pl) cl.push((u.x + 0.5) * k, (u.y + 0.5) * k, pl.R); }
-      const hide = function (x, y) { for (let q = 0; q < cl.length; q += 3) { const dx = x - cl[q], dy = y - cl[q + 1]; if (Math.abs(dx) < cl[q + 2] && Math.abs(dy) < cl[q + 2] && Math.abs(dx) > 1 && Math.abs(dy) > 1) return true; } return false; };
-      for (let i = 1; i < n; i++) {
-        const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, bx = c[i] % W, by = (c[i] / W) | 0, hz = ay === by;
-        const px = Math.floor((Math.min(ax, bx) + 0.5) * k), py = Math.floor((Math.min(ay, by) + 0.5) * k), len = Math.round((hz ? Math.abs(bx - ax) : Math.abs(by - ay)) * k);
-        // a steel girder bridge where the rail crosses a river
-        if (feat) for (let tt = 0; tt <= (hz ? Math.abs(bx - ax) : Math.abs(by - ay)); tt++) {
-          const tx = hz ? Math.min(ax, bx) + tt : ax, ty = hz ? ay : Math.min(ay, by) + tt;
-          if (!(feat[ty * W + tx] & 3)) continue;
-          const x0 = hz ? tx * k - 2 : px - 2, y0 = hz ? py - 2 : ty * k - 2, w = hz ? k + 4 : 5, h = hz ? 5 : k + 4;
-          ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x0 + 1, y0 + 1, w, h);
-          ctx.fillStyle = '#3d4552'; ctx.fillRect(x0, y0, w, h);
-          ctx.fillStyle = '#5b626e'; for (let q = 0; q < (hz ? w : h); q += 2) { if (hz) { ctx.fillRect(x0 + q, y0 + 1, 1, 1); ctx.fillRect(x0 + q + 1, y0 + 3, 1, 1); } else { ctx.fillRect(x0 + 1, y0 + q, 1, 1); ctx.fillRect(x0 + 3, y0 + q + 1, 1, 1); } }
-        }
-        ctx.fillStyle = '#59342f';
-        for (let t = 0; t <= len; t += 2) { if (hz ? hide(px + t, py) : hide(px, py + t)) continue; if (hz) ctx.fillRect(px + t, py - 1, 1, 3); else ctx.fillRect(px - 1, py + t, 3, 1); }
-        ctx.fillStyle = '#747c89';
-        for (let t = 0; t <= len; t++) { if (hz ? hide(px + t, py) : hide(px, py + t)) continue; if (hz) ctx.fillRect(px + t, py, 1, 1); else ctx.fillRect(px, py + t, 1, 1); }
-      }
-    }
+    // (round 5) the rails are drawn after all roads, on a bed of their own (trackPix)
     ctx.restore();
   }
   // a road bridge (round 4): b = [x0, y0, x1, y1, across?] in art pixels of the stage
@@ -12741,12 +12905,13 @@ void main() {
     ctx.imageSmoothingEnabled = false;
     if (PW_U && PD.fixed && PD.fixed.lv === 0) this.drawCottages(ctx, g, L, z, ox, oy);
     for (let i = 0; i < L.length; i++) {
-      const u = L[i], x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, kind = PD.kindOf(u);
+      const u = L[i], kind = PD.kindOf(u), off = PW_U && G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
+      const x = (u.x + 0.5) * z + ox + (off ? off[0] * PW_U : 0), y = (u.y + 0.5) * z + oy + (off ? off[1] * PW_U : 0);   // round 5: off a river (placeOf)
       const veil = !far && u.cloak && u.owner === h;
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, u.level, u.built, frame, true), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const pic = PD.building(kind, u.level, u.built, frame, true, kind === 'city' && PW_U ? railDirs(u) : 0, off && off[2]), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
         if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
@@ -12767,7 +12932,7 @@ void main() {
         if (u.built && u.level > 2 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, lx, tagY, side, 12);
         continue;
       }
-      if (PW_U && g.bahn && u.built && u.owner === h && G.isStation(u.type) && g.railAdj.has(u.id)) { if (PD.fixed && PD.fixed.lv === 0) stationPix(ctx, x, y, this.dpr); }
+      if (PW_U && g.bahn && u.built && u.owner === h && G.isStation(u.type) && g.railAdj.has(u.id)) { if (PD.fixed && PD.fixed.lv === 0 && !planOf(u)) stationPix(ctx, x, y, this.dpr); }   // a building with a plan has its station or siding (round 5)
       else if (g.bahn && zz >= 3 && u.built && u.owner === h && G.isStation(u.type) && g.railAdj.has(u.id)) {
         const dx = x + side * 0.36, dy = y - side * 0.05, dr = Math.max(2.5, side * 0.09);
         ctx.beginPath(); ctx.arc(dx, dy, dr, 0, 6.2832);
@@ -13673,7 +13838,7 @@ void main() {
     const head = within(u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), 0, n - 1);
     // Big enough to make out even on a map zoomed right out, where a train used to be three
     // specks melting into the track.
-    if (PIXEL) { this.drawTrainPix(ctx, g, u, z, ox, oy, geo, head, dir, n); return; }
+    if (PIXEL) { this.drawTrainPix(ctx, g, u, z, ox, oy, PW_U && G.PixWorld ? pixRailGeo(u.edge, g) : geo, head, dir, n); return; }   // round 5: on the drawn track
     const L = Math.max(7, z * 1.3), B = Math.max(3.4, z * 0.72);
     // Keep the carriages a carriage-length apart on the screen, not a fixed number of tiles,
     // so they stay separate instead of piling up when zoomed out.

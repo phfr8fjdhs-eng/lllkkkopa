@@ -370,12 +370,12 @@
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
       if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
-      const st = u.built ? G.PixArt.stage(u.level) : 0, f = foot(kind, u.built ? u.level : 1);
+      const st = stCode(u, kind), f = foot(kind, u.built ? u.level : 1), off = PW.placeOf(u);
       for (let ty = Math.floor((u.y - r) / F); ty <= Math.floor((u.y + r) / F); ty++) for (let tx = Math.floor((u.x - r) / F); tx <= Math.floor((u.x + r) / F); tx++) {
         const key = ty * 4096 + tx;
         let b = BUCKET.get(key);
         if (!b) { b = []; BUCKET.set(key, b); }
-        b.push(u.x, u.y, KIND[kind] || 1, st, f[0], f[1], f[2]);
+        b.push(u.x, u.y, KIND[kind] || 1, st, off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
       }
     }
     // the rails too (kind 99), for the houses of the country: none on or right beside a track
@@ -395,6 +395,52 @@
     }
   }
   const NONE = [];
+  // round 5: the stage of a building for the landscape; a town's carries the directions its rails leave in
+  function stCode(u, kind) { const st = u.built ? G.PixArt.stage(u.level) : 0; return kind === 'city' && G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st; }
+  // round 5: where a building's picture and ground stand off its tile (art pixels), so no river runs
+  // under it (filled in below, point 2 of round 5); null: on its tile
+  // Round 5: no river runs under a building. A yard (factory, port, military, airfield, silo) moves its
+  // picture and ground off its tile, as little as it can (rings of 6 art pixels, at most 30), until its
+  // square no longer lies on a river's tile; a town keeps its place and leaves out the houses of its
+  // plan that would stand on the river (there the canal runs on, its streets are bridges, render).
+  // Returns [dx, dy, skip] (art pixels; skip: the indices of the plan's things left out, or null), or
+  // null when nothing is in the way. Only the picture: the game's tile stays where it is.
+  const PLACE = new WeakMap();
+  PW.placeOf = function (u) {
+    const g = GAME, map = g && g.map, feat = map && map.feat;
+    if (!feat) return null;
+    const kd = G.PixDraw.kindOf(u), KD = kd && KIND[kd];
+    if (!KD) return null;
+    const st = u.built ? G.PixArt.stage(u.level) : 0, code = KD === 1 ? stCode(u, kd) : st;
+    let c = PLACE.get(u);
+    if (c && c.code === code) return c.v;
+    const K = PW.K(g), W = map.W, H = map.H, cx = (u.x + 0.5) * K, cy = (u.y + 0.5) * K;
+    const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
+      for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
+        if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+        if (feat[ty * W + tx] & 3) return true;
+      }
+      return false;
+    };
+    let v = null;
+    const pl = G.PixMap.plan(KD, code);
+    if (KD === 1 && pl) {
+      const skip = [];
+      for (let i = 0; i < pl.b.length; i++) { const q = pl.b[i]; if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4])) skip.push(i); }
+      if (skip.length) v = [0, 0, skip];
+    } else if (pl) {
+      const n = (KD === 2 || KD === 3 || KD === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st], h = 1.5 * n + 2;
+      if (wet(cx - h, cy - h, cx + h, cy + h)) {
+        search: for (let d = 6; d <= 30; d += 6) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          const dx = ax * d, dy = ay * d, t = Math.floor((cy + dy) / K) * W + Math.floor((cx + dx) / K);
+          if (!map.land[t] || wet(cx + dx - h, cy + dy - h, cx + dx + h, cy + dy + h)) continue;
+          v = [dx, dy, null]; break search;
+        }
+      }
+    }
+    PLACE.set(u, { code: code, v: v });
+    return v;
+  };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
   // part of what is drawn, a diamond as high as wide) from the middle of its tile, and its radius,
   // in art pixels of the full size; once per picture. The ground and the clearing follow it.
@@ -432,7 +478,8 @@
       const kind = G.PixDraw.kindOf(u);
       if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;
       const f = foot(kind, u.built ? u.level : 1);
-      out.push(u.x, u.y, KIND[kind] || 1, u.built ? G.PixArt.stage(u.level) : 0, f[0], f[1], f[2]);
+      const off = PW.placeOf(u);
+      out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }
     for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
     return out;

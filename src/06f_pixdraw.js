@@ -212,8 +212,11 @@
     };
     img.src = G.PIX_SPRITES[name];
   }
-  D.building = function (kind, lvl, built, frame, soon) {
+  D.building = function (kind, lvl, built, frame, soon, dirs, skip) {
     const st = A.stage(lvl);
+    // round 5: a modern town grows along the rails leaving it (G.PixMap.plan): its picture by those
+    // directions, without the houses that would stand on a river (skip, G.PixWorld.placeOf)
+    if (built && kind === 'city' && (dirs || skip) && !(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter')) return pixSoon('city' + st + 'd' + (dirs || 0) + (skip ? 's' + skip.join('.') : '') + ((st === 4 && (frame & 4)) ? '*' : ''), () => A.city(st + 8 * (dirs || 0), st === 4 && (frame & 4) ? 1 : 0, skip), soon);
     if (built && D.hand.size) { const h = D.hand.get(kind + '_' + 'ABCDE'[st]); if (h) return h; }
     if (!built) return pixSoon(kind + '/bau', () => A.building(kind, 0, { build: true }), soon);
     const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;

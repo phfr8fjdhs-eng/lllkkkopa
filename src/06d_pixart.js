@@ -492,13 +492,15 @@
     iso.face([x + 1, y + 1, z + 5], [a - 2, 0, 0], [0, b - 2, 0], false, (u, v2) => (Math.abs(u - 0.5) < 0.02 || u < 0.03 || u > 0.97 || v2 < 0.04 || v2 > 0.96 ? K.knob : (Math.floor(u * 8) & 1 ? K.gr1 : C('#609761'))));
     for (const [cx, cy] of [[x, y], [x + a, y], [x, y + b], [x + a, y + b]]) { const [px, py] = iso.at(cx, cy, z + 5); iso.stamp(px, py, ['a', 'p', 'p', 'p', 'p', 'p'], { a: K.knob, p: K.st3 }, 1, false); }
   }
-  function cityModern(st, alt) {
+  function cityModern(st, alt, skip) {
     LIT = alt ? 7 : 0;
-    const pl = G.PixMap.plan(1, st), o = onPlan(pl, st >= 4 ? 64 : st >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;
+    const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
-    for (const q of pl.b) {
-      const [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
+    const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
+    for (let qi = 0; qi < pl.b.length; qi++) {
+      if (SK && SK.has(qi)) continue;
+      const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
       if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
       else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2 }));
       else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2 }));
@@ -552,7 +554,7 @@
     iso.p.castShadows(HK);
     return iso.p.trim();
   }
-  function city(st, alt) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval : cityModern)(st, alt); }
+  function city(st, alt, skip) { return G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval(st & 7, alt) : cityModern(st, alt, skip); }
   function cottage(v) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cottageMedieval : cottageModern)(v); }
 
   // ---------------------------------------------------------------- factory, pictures A to E
