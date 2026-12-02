@@ -10611,7 +10611,7 @@ void main() {
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 44 : veil;
+    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 32 : veil;   // as the overlay's veil (12 %)
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
@@ -11953,7 +11953,7 @@ void main() {
     return { xs: X, ys: Y, ps: PS };
   }
   function pixRailGeo(e, g) {
-    const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverVer;
+    const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
     const W = g.W, c = path.pts || path, n = c.length, px = [], py = [], idx = [0];
@@ -11986,7 +11986,7 @@ void main() {
   // on both sides, red and white barrier posts at its edges). Pixel sets, once per route and stage.
   const TSHAPE = new WeakMap();
   function trackShape(e, g, lv) {
-    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv + ':' + ROADV.size + ':' + G.PixWorld.riverVer;
+    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv;   // (the roads known when it is made; again when a near tile comes, geo.key)
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
     const bed = new Set(), rim = new Set(), sleep = new Set(), rail = new Set(), bars = new Set(), posts = new Set(), deck = new Set(), gird = new Set(), shadow = new Set();
@@ -12062,7 +12062,7 @@ void main() {
   }
   function roadShape(e, c, W, K, lv, big, feat) {
     let m = ROADS.get(e);
-    const key = c.length + ':' + c[0] + ':' + c[c.length - 1] + ':' + K + ':' + lv + ':' + big + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + (G.PixWorld ? G.PixWorld.riverVer : 0);
+    const key = c.length + ':' + c[0] + ':' + c[c.length - 1] + ':' + K + ':' + lv + ':' + big + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + (G.PixWorld && G.debug && G.debug.game ? G.PixWorld.riverKey(G.debug.game, e) : 0);
     if (m && m.key === key) return m;
     const k = K / (1 << lv), sc = 1 / (1 << lv);
     // the corners of the path (tile centres, art pixels of this stage)
@@ -12085,7 +12085,8 @@ void main() {
     const PL = G.PixMap && G.PixMap.plan, clip = [];
     for (const [u, t0] of [[e.a, c[0]], [e.b, c[c.length - 1]]]) {
       const kd = u && PL && PD.kindOf(u), pl = kd && PL(G.PixWorld.KIND[kd] || 0, u.built ? G.PixArt.stage(u.level) : 0);
-      if (pl) clip.push((t0 % W + 0.5) * k, (((t0 / W) | 0) + 0.5) * k, (pl.R - 2) * sc);
+      const off2 = pl && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;   // round 5: a yard moved off a river
+      if (pl) clip.push((t0 % W + 0.5) * k + (off2 ? off2[0] * sc : 0), (((t0 / W) | 0) + 0.5) * k + (off2 ? off2[1] * sc : 0), (pl.R - 2) * sc);
     }
     // round 5: first where the road crosses a river (on its line without the wave), then the wave is
     // let out round each crossing (14 art pixels before and after): the road runs straight onto the bridge
@@ -12104,6 +12105,15 @@ void main() {
       }
     }
     const DAMP = new Float32Array(WET.length).fill(1), reach = Math.round(28 * Math.max(sc, 0.25));
+    // (review 5.3: a road lying along a river) a run of wet samples longer than 8 art pixels: the road
+    // moves 7 art pixels further from the rail there, easing in and out
+    const AWAY = new Float32Array(WET.length);
+    for (let q = 0; q < WET.length;) {
+      if (!WET[q]) { q++; continue; }
+      let j = q; while (j < WET.length && WET[j]) j++;
+      if (j - q > 16 * Math.max(sc, 0.25) * 2) for (let r2 = Math.max(0, q - 24); r2 < Math.min(WET.length, j + 24); r2++) { const ramp = r2 < q ? 1 - (q - r2) / 24 : r2 >= j ? 1 - (r2 - j + 1) / 24 : 1; AWAY[r2] = Math.max(AWAY[r2], 7 * sc * ramp * ramp * (3 - 2 * ramp)); }
+      q = j;
+    }
     for (let q = 0; q < WET.length; q++) if (WET[q]) for (let r = -reach - 8; r <= reach + 8; r++) { const j = q + r; if (j >= 0 && j < WET.length) DAMP[j] = Math.min(DAMP[j], Math.max(0, (Math.abs(r) - reach) / 8)); }
     let s = 0, pnx = 0, pny = 0, si = 0;
     for (let i = 0; i + 1 < P.length; i++) {
@@ -12113,7 +12123,7 @@ void main() {
       for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
         if (!pnx && !pny) { pnx = tnx; pny = tny; } else { pnx = pnx * 0.94 + tnx * 0.06; pny = pny * 0.94 + tny * 0.06; const nl = Math.hypot(pnx, pny) || 1; pnx /= nl; pny /= nl; }
         const nx = pnx, ny = pny;
-        const w = off + amp * (si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
+        const w = off + (si < AWAY.length ? AWAY[si] : 0) + amp * (si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         if (inside) continue;

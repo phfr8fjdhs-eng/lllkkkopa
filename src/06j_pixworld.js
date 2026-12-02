@@ -401,6 +401,13 @@
   // their bridges, so a bridge stands where the drawn river is (riverVer: a near tile came, ask again).
   let RIVAT = 0;
   PW.riverVer = 0;
+  // how many near tiles over a rail's box are there (a road's or track's shape asks again only when this changes)
+  PW.riverKey = function (g, e) {
+    const F = fieldsOf(0);
+    let n = 0;
+    for (let ty = Math.floor((e.y0 - 2) / F); ty <= Math.floor((e.y1 + 2) / F); ty++) for (let tx = Math.floor((e.x0 - 2) / F); tx <= Math.floor((e.x1 + 2) / F); tx++) { const t = CACHE.get(keyOf(0, tx, ty)); if (t && t.maskA) n++; }
+    return n;
+  };
   PW.riverPx = function (g, ax, ay) {
     const K = PW.K(g), F = fieldsOf(0), tx = Math.floor(ax / K / F), ty = Math.floor(ay / K / F), t = CACHE.get(keyOf(0, tx, ty));
     if (t && t.maskA && t.aw) {

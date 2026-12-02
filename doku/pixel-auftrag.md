@@ -1224,3 +1224,38 @@ Zählung laut Prüfer: 4 grobe, 7 mittlere.
 - Szene 167: Ackerland in einem ausgefransten Fleck um die wachsende Stadt (eigene Karte `farmPaint`), sonst wie 163.
 - (M7) Verzerrung der Parzellen sanfter (keine spitzen Splitter). (12) Keine Hecke mehr am Rand einer Wiese (die Striche im Gras). (14) Grenzen fremder Länder unter dem Schleier sind dunkler als der Schleier (Runde 4).
 - **Nicht geändert:** (13) die bläulichen Flecken im Wald sind Seen der Karte zwischen den Kronen (Wasser des Spiels).
+
+### Prüfer Runde 5, Antwort 3 (Satz `pruef3`, Fehlerliste wörtlich)
+*Grob*
+1. Strasse liegt längs auf dem Fluss, der Fluss verschwindet darunter (stufe0/2/4 x 885–915, y 285–355; nah x 825–848, y 307–362).
+2. Hellgrüner Fleck mit harter Kante um den Spieler beim Start (start/erde_weit.png, Mitte), auch spät (spaet/erde_weit.png).
+3. Rechteckige Lichtungen um Städte mit geraden Wald- und Bergkanten (szene167_weit.png Ostland; szene167_mittel.png Kleinstadt links).
+
+*Mittel*
+4. Kein Bahnhof erkennbar. Die Bahn endet stumpf oder zerfasert (nah x 460–560, y 505–520; mittel x≈165, y≈285).
+5. Bahnbuckel über dem Fluss ohne erkennbare Brücke (stufe0 x 730–870, y 160–200).
+6. Schatten fast schwarz statt dunklerer Asphalt (spaet/erde_spiel.png, Kreuzung und Südstrasse).
+7. Städte als symmetrisches Pluszeichen (Ostland; spaet/erde_nah.png).
+8. Baumgruppe an fast jedem Block (spaet/erde_spiel.png, stufe4).
+9. Felder durchweg achsparallel, Flickendecke ohne Feldwege, Einzelbaum mittig im Feld (start/erde_mittel.png, start/erde_nah.png).
+10. Strasse parallel zur Bahn, die ins Nichts endet (stufe0, y≈215–235, x 0–795).
+11. Schnee verrauscht und rosa getönt (szene167_weit.png, Berg oben links).
+
+*Klein*
+12. Schwellen auf geraden Bahnstücken nicht sichtbar, schräge Stücke treppig (stufe0 x 740–870, y 160–260).
+13. Lücke oder Kreuz in einer Flussverzweigung (start/erde_nah.png x 335–350, y 117–128).
+14. Weiche ovale Aufhellungen im Gras (start/erde_nah.png x≈450–540, y≈110–140).
+15. Dünner heller Strassenstummel nördlich der Hochhäuser (stufe4 x≈355–365, y 345–360).
+
+Summe laut Prüfer: 3 grobe und 8 mittlere Fehler (dazu 4 kleine).
+
+### Was darauf geändert wurde
+- (G1) Eine Strasse, die über mehr als 8 Kunstpixel auf dem gezeichneten Fluss läge, rückt dort 7 Kunstpixel weiter von der Bahn weg (wie die Trasse).
+- (G2) Der Platzhalter-Nebel (über gröberen Kacheln, in der weiten Ansicht beim Start) hatte noch 17 % statt 12 %: gemessen aussen 104/129/73 statt 106/134/71. Jetzt gleich wie die Überlagerung.
+- (G3) Lichtungen um Gebäude zwischen Quadrat und Kreis mit breitem, langsamem Ausfransen (keine geraden Waldkanten).
+- (M4) Der Bahnhof bekommt ein langes rotes Satteldach mit Glasfirst (liest sich als Bahnhof); (M10) eine Strasse zu einem versetzten Hof endet an dessen neuem Rand.
+- (M6) Schatten auf Asphalt `#3d4552` (dunklerer Asphalt statt fast Schwarz).
+- (M7) Eine Stadt ohne Bahn verliert je nach Ort einen Arm (kein symmetrisches Plus).
+- (M8) Bäume am grünen Rand nur noch an einem Viertel der Zellen, Bäume in den Zellen an der Hälfte.
+- (M9) Feldbäume seltener und am Rand der Parzelle, Feldwege an etwa einem Fünftel der Grossränder.
+- **Offen (keine Spielregel, in dieser Runde nicht mehr gelöst):** (M11) Schnee rauscht und wirkt rosa (Schneefarben aus Runde 1 nach dem Ziehen auf die Palette); (M5, 12) der Ausweichbogen der Trasse über dem Fluss und die Schwellen auf geraden Stücken (jedes zweite Kunstpixel, als Streifen); (13, 14) Flussgabelung, helle Wiesenflecken (Wiesenmuster aus Runde 2).

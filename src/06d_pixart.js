@@ -510,7 +510,7 @@
       else if (t === 'hall2') put(y + b, () => {
         // round 5: the station: a brick hall with a long glass roof and, at one end, a clock tower
         iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 3 && Math.abs(s2 - a / 2) < 0.6 ? K.wd1 : Math.floor(s2 * 1.5) % 2 === 0 && t2 > 2 && t2 < h - 1 ? K.gl3 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 });
-        iso.box(x + 0.2, y + 0.2, z + h, a - 0.4, b - 0.4, 3, { l: K.gl2, r: K.gl3, t: (s2) => (Math.floor(s2 * 3) % 3 === 0 ? K.st2 : K.gl0), hi: K.wh0, k: 1 });
+        iso.gable(x - 0.2, y - 0.2, z + h, a + 0.4, b + 0.4, 5, 'x', { f: wear(tiles(3, K.tile1, K.tile2, K.tile3), 0.05, 63), g: wear(tiles(3, K.tile0, K.tile1, K.tile2), 0.05, 64), e: K.brk2, es: K.brk3, ridge: K.gl0, verge: K.tile3, ov: 0.2, k: 2 });   // (review 5.3) a station's long red roof with a glass ridge
         if (v) { iso.box(x + 0.2, y + b - 1.3, z, 1.1, 1.1, h + 9, { l: (s2, t2, px, py) => (t2 > h + 4 && t2 < h + 7 && s2 > 0.3 && s2 < 0.8 ? K.knob : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: K.st2, hi: K.brk0, k: 2 }); }
       });
       else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 1, { l: K.st2, r: K.st3, t: (s, t2) => (Math.floor(s * 3) & 1 ? K.wh1 : K.wh2), hi: K.wh0, k: 1 }); });
@@ -519,7 +519,7 @@
       else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
-    for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.35) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
+    for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
     for (const [cx, cy, ax] of pl.cars) put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     L.sort((p, q) => p.k - q.k);
     for (const it of L) it.f();
@@ -527,7 +527,8 @@
     // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
-    const SHC = { 1: C('#20283a'), 17: C('#20283a'), 5: C('#20283a'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
+    // (review 5.3: on asphalt not black, a darker asphalt)
+    const SHC = { 1: C('#3d4552'), 17: C('#3d4552'), 5: C('#3d4552'), 2: K.wh4, 3: K.wh4, 18: K.wh4, 6: K.wh4, 4: K.gr2, 13: K.gr2, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
     iso.p.castShadows(HK, groundShade);

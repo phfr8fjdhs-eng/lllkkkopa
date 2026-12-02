@@ -154,7 +154,7 @@
           : [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'office'], [2, 1, 'office2'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'mixed'], [-2, 1, 'perim'], [-2, -1, 'flats'], [1, -2, 'towers'], [-1, -2, 'tower2'], [2, 2, 'stadium'], [2, -2, 'homes']];
     // (round 5) the town grows unevenly, along the roads out of it: an arm with no rail leaving that
     // way loses its outer cell (for D and E one more); with no rail at all the plan stays as drawn
-    const D = dirs || 0, drop = new Set();
+    const D = dirs || (st >= 2 ? [14, 13, 11, 7][VAR & 3] : 0), drop = new Set();   // no rail: one arm shorter by the place (review 5.3: a symmetric plus)
     if (D && st >= 2) {
       const ARM = { 1: [[2, -1], [2, 1]], 2: [[-2, 1], [-2, -1]], 4: [[-1, 2], [1, 2]], 8: [[2, -2], [-2, -2]] };   // north: the corners go, the towers of E stay
       for (const d of [1, 2, 4, 8]) if (!(D & d)) { drop.add(ARM[d][0].join(',')); if (st >= 3) drop.add(ARM[d][1].join(',')); }
@@ -197,7 +197,7 @@
       if (out[0]) R(x0 - 3, y0, x0 + 2, y1, MAT.LAWN); if (out[1]) R(x1 - 2, y0, x1 + 3, y1, MAT.LAWN);
       if (out[2]) R(x0, y0 - 3, x1, y0 + 2, MAT.LAWN); if (out[3]) R(x0, y1 - 2, x1, y1 + 3, MAT.LAWN);
       // (round 5: no ring of trees round every block) one tree on the green rim of some cells, at a place of its own
-      { const q = Math.floor(hash(i, j, 134) * 4); if (out[q] && hash(i, j, 131) < 0.45) { const v = 3 + Math.floor(hash(i, j, 135) * 10); trees.push(q < 2 ? [q ? x1 : x0, y0 + v, 2.6] : [x0 + v, q === 3 ? y1 : y0, 2.6]); } }
+      { const q = Math.floor(hash(i, j, 134) * 4); if (out[q] && hash(i, j, 131) < 0.25) { const v = 3 + Math.floor(hash(i, j, 135) * 10); trees.push(q < 2 ? [q ? x1 : x0, y0 + v, 2.6] : [x0 + v, q === 3 ? y1 : y0, 2.6]); } }
       const a = x0 + 2, c = y0 + 2, e = x1 - 2, f = y1 - 2;   // the lot inside the pavement, 12 × 12
       const sd = (i * 7 + j * 3 + st) & 3;                    // a little variety between the cells
       if (kind === 'towers') {                                // a tall glass tower and an office slab on a plaza
@@ -465,12 +465,12 @@
     if (detail === 2 && (eR < pw * 1.01 || eB < pw * 1.01)) {
       const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110);
       if (he < 0.25) return 0;
-      if (he > 0.86) return 7;
+      if (he > 0.78) return 7;
     }
-    if (detail > 0 && (eR < 2 * pw || eB < 2 * pw)) { const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110); if (he > 0.86) return 7; }
+    if (detail > 0 && (eR < 2 * pw || eB < 2 * pw)) { const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110); if (he > 0.78) return 7; }
     // a single tree (a crown of 3 × 3 art pixels) in some parcels
-    if (detail === 2 && hp < 0.22) {
-      const tx = 8 + hash(rx, ry, 112) * (FW - 16), ty = 7 + hash(rx, ry, 113) * (FH - 14);
+    if (detail === 2 && hp < 0.1) {
+      const tx = hash(rx, ry, 112) < 0.5 ? 4 + hash(rx, ry, 116) * 6 : FW - 4 - hash(rx, ry, 116) * 6, ty = 5 + hash(rx, ry, 113) * (FH - 10);   // near the parcel's side, not in its middle
       const ddx = lx - tx, ddy = ly - ty;
       if (ddx * ddx + ddy * ddy < 7.5) return ddx + ddy < -0.5 ? 8 : 5;   // a round crown of five, its upper left lit
     }
@@ -936,7 +936,9 @@
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         // (round 5, review: round discs round every building) the plan's square with a ragged edge: the
         // forest stands back a few pixels, the ground evens out towards the plan, no circle
-        const i = y * bw + x, hx = bx0 + x + ox, hy = by0 + y + oy, d = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) + noise(hx * 0.12, hy * 0.12, 83) * 4 * sc;
+        // (review 5.3: square clearings) between square and round, with a slow wide fraying
+        const i = y * bw + x, hx = bx0 + x + ox, hy = by0 + y + oy, ax2 = Math.abs(x + 0.5 - cx), ay2 = Math.abs(y + 0.5 - cy);
+        const d = 0.55 * Math.max(ax2, ay2) + 0.45 * Math.hypot(ax2, ay2) * 0.85 + noise(hx * 0.05, hy * 0.05, 83) * 7 * sc + noise(hx * 0.15, hy * 0.15, 85) * 2.5 * sc;
         if (d < R + 3 * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc) CL[i] = 1;
         if (Lnd[i] && d < Rf) { const w = d <= R ? 1 : Math.max(0, (Rf - d) / (Rf - R)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.8; }
       }
