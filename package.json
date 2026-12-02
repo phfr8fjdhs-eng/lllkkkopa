@@ -1,0 +1,15 @@
+{
+  "name": "grenzland",
+  "private": true,
+  "description": "Grenzland: Echtzeit-Eroberungsspiel im Browser (Nachbau von OpenFront)",
+  "license": "MIT",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "lint": "eslint src",
+    "test": "node test/schnell.js"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "globals": "^17.0.0"
+  }
+}

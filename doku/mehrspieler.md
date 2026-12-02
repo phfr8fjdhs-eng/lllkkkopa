@@ -11,3 +11,6 @@ Liegt ein Spielfenster im Hintergrund, stoppt der Browser die Bilder und bremst 
 
 ## Reserve beim Gast (28.11.2026)
 Der Gast hält 3 Züge in Reserve (`MP_LEAD`, `mpRate` in `src/07_ui.js`) und passt sein Tempo sanft an (halbes bis 4-faches Tempo), damit kurze Aussetzer der Leitung kein Standbild geben. Der Gastgeber holt nur auf, wenn er zurückliegt.
+
+## Sicherheit: noch offen (Prüfung 01.12.2026)
+Die Nachrichten laufen offen über einen öffentlichen Vermittler, ohne Unterschrift. Wer den Raumcode kennt oder alle Räume auf dem Vermittler mitliest (`grenzland1/#`), sieht die Kennungen der Spieler in der Lobby und kann Befehle in ihrem Namen schicken (`t: 'cmd'` mit fremder `id`): der Gastgeber nimmt sie an, und alle Geräte führen sie gleich aus. Gefälschte Züge an die Gäste (`t: 'turn'`) bringen die Geräte nur auseinander, das meldet die Prüfsumme. Für Spiele unter Freunden reicht das. Bevor um Geld gespielt wird, braucht es einen eigenen Server, der weiss, wer wer ist (oder mindestens unterschriebene Befehle, `crypto.subtle`, mit einer Nummer gegen Wiederholen).

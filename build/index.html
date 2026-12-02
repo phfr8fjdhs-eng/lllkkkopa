@@ -2767,10 +2767,11 @@ body.placing #cv { cursor: crosshair; }
             dens = cs.n > 0 && dAvg > 0 ? cs.c / cs.n / dAvg : 1;
           }
           let mag = 80 * gl, speed = 16.5 * gs, inPost = false;
+          const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped (as tickAttack)
           if (dp && dp.length) for (let i = 0; i < dp.length; i++) { const dx = dp[i].x - x, dy = dp[i].y - y; if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; } }
           let dk = pc ? Math.min(CB.densMax, dens) : 1;
           if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
-        if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
+          if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
           loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, p.type !== PT.BOT && t.type === PT.BOT, traitor);
@@ -3089,14 +3090,17 @@ body.placing #cv { cursor: crosshair; }
       const hold = t ? 1 : TR.free;
       const ph = this.lang && this.has(a, 'pionier') ? hold * 0.6 : hold;   // research Pioniere: the ground slows your attack less
       let mag = 80 * (1 + (gl - 1) * ph), speed = 16.5 * (1 + (gs - 1) * ph), inPost = false;
-      const mag0 = mag, speed0 = speed;   // «Langes Spiel»: the ground alone, the brakes on top are capped
+      // «Langes Spiel»: the ground alone (and fallout, below); posts and digging in on top are capped
+      // together at G.LANG.defCap of it. (29.11.2026 to 01.12.2026 the cap stood in thrustEstimate by
+      // mistake: in a real fight it never held, and the preview of a thrust broke off.)
+      let mag0 = mag, speed0 = speed;
       if (dp && dp.length) {
         for (let i = 0; i < dp.length; i++) {
           const dx = dp[i].x - x, dy = dp[i].y - y;
           if (dx * dx + dy * dy <= dr2) { mag *= this.postMag(dp[i].level, t); speed *= this.postSpd(dp[i].level); inPost = true; break; }   // level 1: losses x5, speed cost x3
         }
       }
-      if (fo[tile]) { const f = 5 - 2 * this.falloutCount / landTiles; mag *= f; speed *= f; }
+      if (fo[tile]) { const f = 5 - 2 * this.falloutCount / landTiles; mag *= f; speed *= f; mag0 *= f; speed0 *= f; }
       let loss, used;
       if (t) {
         // Every attack on a realm, the whole front as well as a wedge, fights as in OpenFront
@@ -3111,6 +3115,7 @@ body.placing #cv { cursor: crosshair; }
         let dk = pc ? Math.min(CB.densMax, this.postDens(t, pc)) : 1;
         // «Langes Spiel»: a post holds its ground even when thin, a quiet cell digs in (src/04c_lang.js)
         if (this.lang && pc) { if (inPost) dk = Math.max(dk, G.LANG.postDens); const e = this.digOf(pc, t); mag *= 1 + this.digLossOf(t) * e; speed *= 1 + G.LANG.digTime * e; }
+        if (this.lang) { mag = Math.min(mag, mag0 * G.LANG.defCap[0]); speed = Math.min(speed, speed0 * G.LANG.defCap[1]); }   // posts and digging in together at most defCap
         const R = t.troops / Math.max(1, at.troops);
         loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, a.type !== PT.BOT && t.type === PT.BOT, traitor);
         if (this.lang) {

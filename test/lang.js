@@ -203,5 +203,36 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   check('Frachtflug bringt beiden Gold', g.tradePaid > 0, 'bezahlt ' + Math.round(g.tradePaid || 0));
   check('Frachtflugzeug ist keine Waffe', !g.nukes.some(function (n) { return n.type === G.UT.CARGO; }));
 }
+// 01.12.2026: the cap on posts and digging in (defCap) holds in a real fight, and the preview of a
+// thrust works in the mode (from 29.11. it broke off with «mag0 is not defined», so right-drag
+// planning showed no arrow)
+{
+  const UT = G.UT, g = new G.Game(map, { seed: 31, bots: 12, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }]);
+  for (let t = 0; t < map.N; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(1, { k: 'spawn', t: t }); break; }
+  while (g.phase !== 'play') g.tick();
+  const A = g.players[1], W = g.W;
+  let foe = null, edge = -1, dir = 1;
+  for (let i = 0; i < 3000 && !foe; i++) {
+    g.tick(); A.troops = Math.max(A.troops, 50000);
+    if (i % 20 === 0) for (const b of A.border) { for (const n of [b - 1, b + 1, b - W, b + W]) { const o = g.owner[n]; if (o && o !== A.id) { foe = g.players[o]; edge = n; dir = n - b; break; } } if (foe) break; }
+    if (!foe && i % 50 === 0) for (const b of A.border) { const n = b + 1; if (map.land[n] && !g.owner[n]) { g.attack(A, 0, A.troops * 0.3, -1, n); break; } }
+  }
+  check('Testaufbau: Nachbar gefunden', !!foe, foe ? foe.name : '');
+  if (foe) {
+    const post = g.newUnit(UT.DEFENSE, foe, edge); post.built = true; post.level = 5; g.addUnit(post); g.finishBuild(post);
+    let goal = edge; for (let s = 2; s < 10; s++) { const t = edge + dir * s; if (g.owner[t] === foe.id) goal = t; else break; }
+    let est = null, err = '';
+    try { const r = g.thrustRoute(A, foe.id, goal, g.thrustWidth(1)); est = r ? g.thrustEstimate(A, r, A.troops * 0.5) : { reach: 0, left: 0 }; } catch (e) { err = e.message; }
+    check('Vorschau eines Stosses rechnet im Langen Spiel', !err && est && est.reach >= 0, err || 'reicht ' + Math.round(est.reach * 100) + ' %');
+    // posts far stronger than allowed: what reaches tileLoss must stay within defCap of the ground
+    const pm = g.postMag; g.postMag = function () { return 1000; };
+    const tl = g.tileLoss; let most = 0;
+    g.tileLoss = function (mag) { if (mag > most) most = mag; return tl.apply(this, arguments); };
+    A.troops = 400000; g.attack(A, foe.id, A.troops * 0.5, -1, edge);
+    for (let i = 0; i < 40; i++) g.tick();
+    g.postMag = pm; g.tileLoss = tl;
+    check('Obergrenze für Posten und Eingraben wirkt im Kampf', most > 0 && most <= 80 * 1.5 * 3 * G.LANG.defCap[0], 'höchstens ' + Math.round(most) + ' pro Feld (ohne Obergrenze über 80 000)');
+  }
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

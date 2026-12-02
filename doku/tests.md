@@ -4,11 +4,18 @@ Alle Tests liegen in `test/` und laufen mit `node test/<name>.js`. Seit dem 24.1
 `node test/rail.js` (Fabriken und Gleise im Browser), `node test/sim.js` (Simulation), `node test/all.js` (alle Karten), `node test/play.js [desktop]` (Browser-Durchlauf mit Screenshots, braucht Playwright + Chrome).
 `node test/det.js` (zwei Kopien desselben Spiels bleiben mit denselben Befehlen gleich), `node test/ui.js [desktop]` (Start, Kreismenü, Baumenü, Ausbau, Zielen, Beute), `node test/net.js` (zwei Browser spielen über einen lokalen Vermittler zusammen; braucht `npm install aedes websocket-stream` in /tmp/broker).
 
+## Schnelle Prüfung (seit 01.12.2026)
+`node test/schnell.js` prüft in etwa einer Minute alles, was ohne Browser geht: den Linter (`npx eslint src`, Regeln in `eslint.config.mjs`: unbekannte Namen, doppelte Schlüssel, unerreichbarer Code und Ähnliches, kein Stil) und die Tests `fuzz`, `lang`, `det` in fünf Varianten, `tarn`, `neu`, `level`, `pixel`, `posture`, `pfeile`, `kampf`, `sim`. Für den Linter einmal `npm install` im Repo (legt `node_modules/` an, wird nicht eingecheckt). Tests, die `sharp` brauchen, werden ohne `/opt/npm-tools` ausgelassen und gemeldet. Mit Wörtern als Argument nur die passenden Tests: `node test/schnell.js det lang`.
+
+Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe (`.github/workflows/tests.yml`), dazu die Prüfung, dass `build/` und `docs/` zu `src/` passen (neu gebaut und kopiert). Anlass: Am 29.11.2026 rutschte eine Zeile in die falsche Funktion (`mag0` in `thrustEstimate`); der Linter und `fuzz.js` hätten das sofort gemeldet, gemerkt hat es zwei Tage niemand.
+
 ## Welcher Test wofür
 | Test | Prüft |
 | --- | --- |
 | `sim.js` | Simulation ohne Browser: Regeln, Buchhaltung, Tempo |
 | `all.js` | jede Karte kurz mit Prüfungen, dazu die erfundene Karte |
+| `fuzz.js [modus] [ticks] [start]` | Robustheit: in jedem Modus (klassisch, arsenal, grenzen, lang) ein ganzes Spiel mit zufälligen Befehlen, ein Viertel davon mit Unsinn in jedem Feld (NaN, Text, negative Zahlen), dazu alle Fragen der Bedienung (`actionsAt`, `buildCheck`, `cost`, Vorschau eines Stosses). Nichts darf abstürzen, kein Bestand NaN oder unter null werden, jede Felderzahl muss zur Karte passen |
+| `schnell.js [wörter]` | Linter und alle Tests ohne Browser, siehe oben |
 | `det.js [arsenal]` | zwei Kopien desselben Spiels bleiben mit denselben Befehlen gleich, auch mit Stössen; mit `arsenal` auch mit Tarntürmen |
 | `neu.js` | «Änderungen»: jede Szene baut sich, alle starten mit Land und Gebäuden, zwei Kopien bleiben gleich, keine endet, und was sie zeigen soll, passiert in 90 s |
 | `pixel.js` | Pixel-Stil: jedes Bild aus `src/06d_pixart.js` und `src/06e_pixfx.js` (Gebäude A bis E, Zustände, Züge, Flugzeuge in 8 Richtungen, Effekte) nur in den Farben der Palette (plus Spielerfarbe und Schatten), innerhalb der Grössen aus dem Plan, beim zweiten Bauen gleich; Stufe → Bild A bis E |
@@ -42,7 +49,7 @@ Alle Tests liegen in `test/` und laufen mit `node test/<name>.js`. Seit dem 24.1
 | `worker.js [karte] [sekunden]` | Browser: das Spiel im Worker, die Seite liest den Spiegel. Spielt in Echtzeit (angreifen, bauen mit unbegrenztem Gold) und prüft danach, dass der Spiegel Feld für Feld und Wert für Wert dem Worker gleicht; `HTML=$PWD/build/rohstoffe.html` für die Version «Rohstoffe», dazu `ECON=markt` für ihren Modus «Markt» |
 | `gl.js [karte] [sekunden]` | Browser: die Karte auf der Grafikkarte. Liest die Farbe jedes Felds zurück und vergleicht sie mit `View.color`, auch in Stücke geschnitten, dazu der Rückfall auf das 2D-Bild, wenn die Grafikkarte verloren geht. Läuft auch ohne Grafikkarte (`?gl=1`). Dazu die Schiffsrümpfe auf der Grafikkarte (`G.ShipGL`) gegen dasselbe Bild in 2D, Pixel für Pixel, auf drei Zoomstufen |
 | `insel.js` | Tipp auf das Festland eines Gegners greift übers Land an, Tipp auf seine Insel schickt ein Boot, auch während der Landangriff läuft |
-| `lang.js` | Spielmodus «Langes Spiel»: Tempo und Reichweiten auf dem Meer und in der Luft gegenüber dem klassischen Spiel, Bodenkampf unverändert (`doku/langes-spiel.md`); Gleichlauf mit `node test/det.js lang` |
+| `lang.js` | Spielmodus «Langes Spiel»: Tempo und Reichweiten auf dem Meer und in der Luft gegenüber dem klassischen Spiel, Bodenkampf unverändert (`doku/langes-spiel.md`); Gleichlauf mit `node test/det.js lang`; seit 01.12.2026 auch: die Vorschau eines Stosses rechnet im Modus, und die Obergrenze für Posten und Eingraben (`defCap`) wirkt im echten Kampf |
 | `inseln.js` | «Langes Spiel», Paket 8: Die 25 Stützpunkt-Inseln (`G.ISLES`) haben auf der Erde Land, die klassische Erde bleibt gleich, keine Nation startet auf einer (braucht `build/erde.json`, viel Speicher) |
 | `load.js` | Hilfsdatei, lädt die Karten für die anderen Tests (kein Test) |
 - `node test/pfeile.js`: Schalter: Netz aus lässt nichts malen, Netz an wie bisher, mehrere Pfeile teilen den Anteil gleichmässig, zwei Läufe gleich. Punktangriff: nimmt nur Land im Ring um die Stelle.
