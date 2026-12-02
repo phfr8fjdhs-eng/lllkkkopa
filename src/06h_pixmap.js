@@ -35,7 +35,8 @@
     // at least snowRelief above the mean height of the land around (blocks of massTiles², sea
     // counts 0): on a high plateau or a cold lowland only the mountains standing out get snow.
     // The rim moves up and down with a fixed noise and lies 180 m lower in hollows.
-    snowT: -5.5, snowRelief: 500, massTiles: 16, snowCoarse: 170, snowFine: 25, valley: 180, hollow: 20,
+    // valley: 0.03 m (round 6: the object had the key twice, the later 0.03 always won; kept, so the snow stays as it is drawn)
+    snowT: -5.5, snowRelief: 500, massTiles: 16, snowCoarse: 170, snowFine: 25, valley: 0.03, hollow: 20,
     snow: ['#b1bdd0', '#dde5ee', '#f2f4fe'],   // shadow side, face, sunny side
     snowLines: ['#b1bdd0', '#9ccced'],          // contour lines on snow: fine, strong
     fringe: 70, fringeShare: 0.18,             // single snow patches (2 × 2) on the rock up to 70 m below the line
@@ -98,7 +99,7 @@
     shade: 0.3, snap: true, minorLines: false, shadowM: 70, ramp: [0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.28],
     // fields (round 2): lots lotW × lotH art pixels (axis aligned, rows staggered), wheat, grassland,
     // ploughed, young green; hedges between, a tree in some corners; on farmland only near rivers (valley)
-    fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#5a8662', '#456957', '#3f7550'], valley: 0.03,
+    fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#5a8662', '#456957', '#3f7550'],
     crag: 260, cragFrom: 500, cragOver: 1500,
     meadow: [0.42, -0.5], meadowC: ['#7a9a4c', '#607436']
   };

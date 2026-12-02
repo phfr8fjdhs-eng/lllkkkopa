@@ -1298,3 +1298,155 @@ Anzahl laut Prüfer: 2 grobe und 9 mittlere Fehler. Gemessen vom Prüfer am Star
 - [ ] Unter 1 s bis scharf, flüssig: **teilweise.** `pixleistung.js` 590 ms, Einzelläufe 0.96 bis 1.93 s; Handy im Mittel 34.5 ms (Runde 4: 28.6).
 - [ ] Prüfer findet keinen groben und höchstens zwei mittlere Fehler: **nicht erreicht** (letzte Prüfung: 2 grobe, 9 mittlere; Runde-5-Prüfungen: 6/8, 4/7, 3/8, 2/9).
 - [ ] Nichts mehr «bewusst offen»: Es gibt keinen Punkt, der offen bleibt, weil er eine Spielregel ändern würde. Die offenen Punkte oben sind Anzeige und in dieser Runde nicht mehr gelöst.
+
+# Runde 6 (Auftrag wörtlich)
+
+# Auftrag Runde 6: Pixel-Version — Bahnhöfe, Brücken, Stadtform, Abschluss
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie in Runde 1 bis 5 (doku/pixel-auftrag.md):
+  EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md begründen.
+- ZUERST: Ist aus Runde 1 bis 5 noch etwas offen oder nicht fertig?
+  Das zuerst fertig machen (die offenen Kriterien von Runde 5 stehen
+  unten noch einmal), dann mit Runde 6 weiter.
+- Selbstprüfung mit Bildern nach jedem Punkt (pixshot: Szene, Erde
+  beim Start, Erde nach 3 Minuten; weit, mittel, nah, spiel).
+- Strenge Prüfung wie bisher: ein separater Prüfer (Agent ohne
+  Kenntnis deiner Arbeit, nur Bilder + Kriterien, «sei streng, suche
+  Fehler») nach jedem grösseren Punkt und am Schluss. Antworten
+  wörtlich in doku/pixel-auftrag.md.
+- «Bewusst nicht geändert» nur, wenn die Lösung eine Spielregel ändern
+  würde. Alles, was nur die Anzeige betrifft, wird gelöst.
+- Weiter auf demselben Zweig, zwischendurch committen und pushen.
+  NICHT auf main.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 6») und den Stand laufend nachführen.
+- Modern (era = 'modern') und gerader Blick von oben bleiben.
+
+## 0. Zuerst: main holen und die neue Prüfung grün machen
+Auf main gibt es seit 2.12. eine automatische Prüfung bei jedem Push
+(.github/workflows/tests.yml, node test/schnell.js mit ESLint).
+- origin/main in den Zweig holen (merge). Konflikte in CLAUDE.md und
+  doku/aenderungen.md: beide Inhalte behalten.
+- npm install, dann node test/schnell.js. Der Zweig hat heute einen
+  ESLint-Fehler: src/06h_pixmap.js Zeile ~101 «Duplicate key
+  'valley'». Beheben, ohne das Bild zu ändern (prüfen, welcher Wert
+  gilt).
+- node test/schnell.js muss am Ende von Runde 6 «alles gut» melden.
+
+## 1. Jedes Dorf und jede Stadt hat einen Bahnhof
+Wunsch: Zu jedem Dorf gehört ein Bahnhof. Heute gibt es keinen
+lesbaren Bahnhof, das Gleis endet blind im Dorf.
+- JEDE Siedlung (jede Stadt des Spiels, Stufe A bis E) bekommt im
+  Stadtplan einen Bahnhof. Er gehört zum Plan wie Strassen und Blöcke.
+- Grösse nach Stufe:
+  - A (Dorf): kleine Haltestelle, ein Bahnsteig mit Dach, Häuschen,
+    ein paar Velos/Autos, Weg zur Dorfstrasse.
+  - B/C: Bahnhofsgebäude mit Vorplatz, zwei Bahnsteige, Unterführung
+    oder Übergang, Bushalt.
+  - D/E: grosser Bahnhof mit Halle oder Glasdach über mehreren
+    Gleisen, Vorplatz zur Hauptstrasse, Taxis, Busse.
+- Lage: am Rand der Innenstadt, an einer Strasse, mit freiem Streifen
+  für die Gleise; nie mitten in einem Block.
+- Gleise: Läuft eine Bahn des Spiels (railGeo) zu oder durch die
+  Siedlung, führt die gezeichnete Trasse IN den Bahnhof (Durchgang
+  oder Endbahnhof mit Prellbock). Kein Gleis endet mehr blind.
+- Gibt es (noch) keine Bahn zur Siedlung: der Bahnhof steht trotzdem,
+  mit seinem Gleisstück am Bahnsteig und Prellböcken an beiden Enden.
+  Kommt später eine Bahn, wird sie angeschlossen.
+- Züge halten sichtbar am Bahnsteig, wenn ihr Weg dort durchgeht
+  (nur Anzeige; Fahrplan und Wege des Spiels bleiben gleich).
+- Weit weg (Zeichen): kein eigener Bahnhof nötig.
+
+## 2. Bahnbrücken statt Buckel
+- Wo die Trasse einen Fluss quert: richtige Bahnbrücke (Stahl- oder
+  Steinbrücke, Pfeiler, Geländer, Schatten aufs Wasser), gerade über
+  den Fluss, ohne Buckel und Zickzack.
+- Die Trasse quert Flüsse möglichst rechtwinklig; vorher und nachher
+  gerade Stücke.
+- Gleiche Regel für Strassen.
+
+## 3. Stadtform freier
+Heute ist jede Stadt ein Kreuz aus zwei Alleen, mit Bäumen an jeder
+Gebäudeecke wie eine Schablone.
+- Nicht jede Stadt gleich: Grundformen abwechseln, fest aus der Lage
+  (z. B. Hauptstrasse mit Seitenstrassen, Raster, Ring, T-Form, Stadt
+  an einem Fluss oder an der Küste entlang).
+- Die Alleen folgen nicht zwingend den Bahnen; die Bahn hat ihren
+  eigenen Streifen zum Bahnhof (Punkt 1).
+- Bäume: an Alleen in Reihen, in Parks in Gruppen, in Höfen einzeln;
+  nicht an jeder Gebäudeecke.
+- Ränder unregelmässig, Vororte an den Ausfallstrassen.
+
+## 4. Start: Nebelrand ruhig (erfüllbare Regel)
+Der Nebel macht das Ungesehene dunkler; dass das Gesehene daneben
+heller wirkt, ist gewollt. Darum gilt ab jetzt diese Regel statt
+«kein heller Fleck»:
+- Das Gesehene hat dieselbe Farbe wie dieselbe Landschaft ohne Nebel
+  anderswo (kein Lindgrün, kein Gelbstich, gleicher Farbton).
+- Der Rand des Gesehenen ist weich und folgt dem Land (rund, natürlich).
+  KEINE Kachelkanten, keine geraden Stücke, keine Treppen.
+- Das Spielergebiet am Start ist rund, kein Stern mit Zacken.
+- Messung (Farbton innen gleich wie ohne Nebel, Rand ohne gerade
+  Stücke) in doku/pixel-auftrag.md.
+
+## 5. Offen aus Runde 5
+- Strasse und Schiene bei der Fabrik mit sauberem Übergang, keine
+  Strasse, die unter einer Kurve endet.
+- Flussmündung bis ins Meer, ohne Fehlpixel.
+- Hauptstrasse nicht versetzt unterbrochen; die Bahn wechselt nicht im
+  Zickzack die Seite.
+- Felder auf der Erde (mittlere Ansicht): nicht als gleichmässige Decke
+  gleich ausgerichteter Parzellen; nicht halbdurchsichtig über dem
+  Gelände.
+- Kein Wald, der eine Siedlung wie ausgestanzt umschliesst.
+- Schatten der Hochhäuser lesbar.
+- Diagonale Gleise ohne harte 45°-Treppen (Kurven glätten).
+- Fluss mit Ufer (Uferlinie, Schilf, Steine), nicht nur ein Band.
+- Kein Hof auf einem Feld.
+- Unter 1 s bis scharf beim Start; Handy-Bild nicht langsamer als in
+  Runde 4 (28.6 ms).
+
+## 6. Kriterien (dagegen prüfst du dich, der Prüfer auch)
+Bei der Spiel-Zoomstufe, era = 'modern':
+- [ ] Jede Siedlung hat einen Bahnhof passend zu ihrer Stufe; kein
+      Gleis endet blind; Züge halten am Bahnsteig.
+- [ ] Bahn und Strassen queren Flüsse auf richtigen Brücken, ohne
+      Buckel.
+- [ ] Städte haben verschiedene Grundformen, keine Baum-Schablone.
+- [ ] Start: Farbe des Gesehenen wie ohne Nebel, Rand weich ohne
+      Kachelkanten, Spielergebiet rund.
+- [ ] Alle Punkte aus «5. Offen aus Runde 5» erledigt.
+- [ ] Unter 1 s bis scharf; Handy nicht langsamer als Runde 4.
+- [ ] Der Prüfer findet keinen groben und höchstens zwei mittlere
+      Fehler.
+- [ ] node test/schnell.js meldet «alles gut» (mit ESLint).
+
+## 7. Schluss
+- Tests: node test/schnell.js, node test/pixmap.js,
+  node test/pixgleich.js <worktree-von-main> (andere Versionen
+  gleich), SUM=1 node test/stress.js (gleich wie main),
+  HTML=build/pixel.html node test/ui.js.
+- Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version):
+  ein Dorf mit Haltestelle wird zur Stadt mit grossem Bahnhof, ein Zug
+  hält, die Bahn quert den Fluss auf einer Brücke.
+- Doku: doku/stil.md, doku/aenderungen.md, doku/neuheiten.md,
+  doku/leistung.md, doku/pixel-auftrag.md (Stand), CLAUDE.md.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz: Bilder Runde 5 und Runde 6 nebeneinander (Start,
+  spät, Szene), Kriterien mit Haken, Urteil des Prüfers, was offen ist,
+  und ob der Zweig jetzt bereit für main ist (schnell.js grün, keine
+  Konflikte).
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln
+  (Bahnhöfe sind nur Anzeige; Wege und Fahrplan der Züge bleiben).
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Keine Rauten, keine gepunkteten Ränder, keine Emojis, keine weichen
+  Verläufe, keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 6
+- **Punkt 0:** `origin/main` hineingeholt (Konflikte in `CLAUDE.md` und `doku/aenderungen.md`, beide Inhalte behalten). ESLint-Fehler «Duplicate key 'valley'» in `G.PIXMAP`: der zweite Eintrag (0.03, für die Felder in Flusstälern) gewann immer, auch für den Schnee, wo 180 m gemeint waren. Damit das Bild gleich bleibt, steht jetzt beim Schnee `valley: 0.03`, der zweite Eintrag ist weg (die Felder brauchen ihn seit Runde 5 nicht mehr).
