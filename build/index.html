@@ -10600,7 +10600,7 @@ void main() {
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 64 : veil;
+    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 44 : veil;
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
@@ -11839,7 +11839,8 @@ void main() {
       }
       RDIRS.set(g, c);
     }
-    return c.m.get(u.id) || 0;
+    // and, from bit 4, a variant by the place (villages and small towns differ)
+    return (c.m.get(u.id) || 0) | ((((u.x * 7 + u.y * 13) >>> 0) & 3) << 4);
   }
   G.pixRailDirs = railDirs;
   // round a polyline's corners as railGeo does (quadratic, radius at most 2.2 tiles)
@@ -11881,7 +11882,7 @@ void main() {
     const out = 4 / K, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, ny = side === 's' ? 1 : side === 'n' ? -1 : 0;
     let pts;
     if (P.city) {
-      const yc = uy - 1 / K, xc = ux - 1 / K, S = [ux + 17 / K, yc];
+      const yc = uy - 2 / K, xc = ux - 2 / K, S = [ux + 17 / K, yc];   // the middle of the rail strip (−4..1)
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
       pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);
@@ -11959,13 +11960,12 @@ void main() {
       const nx = -dy / len, ny = dx / len;
       for (let t = 0; t <= len; t += 0.5, s += 0.5) {
         const x = ax + dx * t / len, y = ay + dy * t / len, X = Math.floor(x), Y = Math.floor(y);
-        const cross = lv === 0 && onRoad(x, y);
+        const cross = lv === 0 && onRoad(x, y) && onRoad(x + nx * 4, y + ny * 4) && onRoad(x - nx * 4, y - ny * 4);   // a road across, not one beside
         // over the drawn river (and a pixel before and after): a steel girder bridge, its shadow on the water
-        const wet = overRiver(x, y) || overRiver(x + dx / len * 1.5, y + dy / len * 1.5) || overRiver(x - dx / len * 1.5, y - dy / len * 1.5);
-        if (wet) {
-          for (let o = -wB - 1; o <= wB + 1; o++) { const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o); (Math.abs(o) === wB + 1 ? gird : deck).add(qy * 65536 + qx); }
-          for (let o = 0; o <= wB + 2; o++) shadow.add(Math.floor(y + Math.abs(ny) * 0 + (Math.abs(nx) > Math.abs(ny) ? wB + 2 : o - 1)) * 65536 + Math.floor(x + (Math.abs(nx) > Math.abs(ny) ? o - 1 : wB + 2)));
-        }
+        // (review 5.1: wherever the river is under any part of the bed, and 2 art pixels on)
+        let wet = false;
+        for (let o = -wB - 1; o <= wB + 1 && !wet; o++) for (const a2 of [-2, 0, 2]) if (overRiver(x + nx * o + dx / len * a2, y + ny * o + dy / len * a2)) { wet = true; break; }
+        if (wet) for (let o = -wB - 1; o <= wB + 1; o++) { const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o); (Math.abs(o) === wB + 1 ? gird : deck).add(qy * 65536 + qx); shadow.add((qy + 1) * 65536 + qx + 1); }
         for (let o = -wB - 1; o <= wB + 1; o++) {
           const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), q = qy * 65536 + qx;
           if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(q); if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0) sleep.add(q); continue; }
@@ -12073,7 +12073,7 @@ void main() {
         for (let yy = Math.floor(y - R2); yy <= Math.ceil(y + R2); yy++) for (let xx = Math.floor(x - R2); xx <= Math.ceil(x + R2); xx++) {
           const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y), key2 = yy * 65536 + xx;
           if (d <= rad) { body.add(key2); if (big && d <= rad - 1) mid.add(key2); }
-          else if (d <= rad + 1 && ((xx + yy) & 1)) rim.add(key2);
+          else if (d <= rad + 1 && (G.PIX_STYLE.era !== 'mittelalter' || ((xx + yy) & 1))) rim.add(key2);   // round 5: the modern road's rim solid (review: zigzag)
         }
       }
     }

@@ -137,15 +137,17 @@
   // the cells of a town: index ±1, ±2 from the crossing of its two avenues (the avenue across lies
   // at y −3..9, the one down at x −3..9: the rail on 0 in the median, the road lanes on the lower or
   // right side); a cell 16 × 16, side streets 4 wide
-  const CELL = { 1: [9, 25], 2: [29, 45], '-1': [-19, -3], '-2': [-39, -23] };
-  function cityPlan(st, dirs) {
+  const CELL = { 1: [9, 25], 2: [29, 45], '-1': [-20, -4], '-2': [-40, -24] };   // round 5: the rail strip y −4..1, a green pixel between bed and avenue
+  function cityPlan(st, dirs, VAR) {
+    VAR = VAR || 0;
     const g = [], b = [], trees = [], cars = [];
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
     const B = (t, x0, y0, x1, y1, h, v) => b.push([t, x0, y0, x1, y1, h, v || 0]);
     const T = (x, y, r) => trees.push(r ? [x, y, r] : [x, y]);
     const Car = (x, y, ax) => cars.push([x, y, ax ? 1 : 0]);
     // which cells, and what stands in each: by stage (A village .. E metropolis)
-    const L0 = st === 0 ? [] : st === 1 ? [[1, 1, 'square'], [-1, 1, 'homes'], [1, -1, 'station'], [-1, -1, 'school']]
+    const KB = [['square', 'homes', 'school'], ['homes', 'school', 'square'], ['school', 'square', 'homes'], ['homes2', 'square', 'school']][VAR & 3];
+    const L0 = st === 0 ? [] : st === 1 ? [[1, 1, KB[0]], [-1, 1, KB[1]], [1, -1, 'station'], [-1, -1, KB[2]]]
       : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [1, 2, 'park'], [-2, -1, 'homes2']]
         : st === 3 ? [[1, 1, 'office'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'perim'], [2, -1, 'mixed'], [1, 2, 'park'], [-1, 2, 'homes'], [-2, 1, 'parking'], [-2, -1, 'flats'], [1, -2, 'homes2'], [-1, -2, 'school'], [2, 2, 'homes']]
           : [[1, 1, 'towers'], [-1, 1, 'tower2'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'office'], [2, -1, 'perim'], [1, 2, 'park'], [-1, 2, 'flats'], [-2, 1, 'perim'], [-2, -1, 'office2'], [1, -2, 'flats'], [-1, -2, 'mixed'], [2, 2, 'stadium'], [2, -2, 'homes']];
@@ -165,7 +167,7 @@
     // (round 5) the rail has a strip of its own (y −3..1 across, x −3..1 down: a green verge, the page
     // lays the bed and the track on it, src/06_view.js trackPix); the avenue beside it (y 1..9, x 1..9),
     // where the road from outside runs on
-    R(ex0, -3, ex1, 1, MAT.LAWN); R(-3, ey0, 1, ey1, MAT.LAWN);
+    R(ex0, -4, ex1, 1, MAT.LAWN); R(-4, ey0, 1, ey1, MAT.LAWN);
     const aw = st >= 2 ? 0 : 1;
     R(ex0, 1 + aw, ex1, 9 - aw, MAT.ASPH); R(1 + aw, ey0, 9 - aw, ey1, MAT.ASPH);
     if (st >= 2) { R(ex0, 1, ex1, 2, MAT.WALK); R(ex0, 8, ex1, 9, MAT.WALK); R(1, ey0, 2, ey1, MAT.WALK); R(8, ey0, 9, ey1, MAT.WALK); R(1, 1, 9, 9, MAT.ASPH); R(ex0, 4, 1, 5, MAT.MARK); R(9, 4, ex1, 5, MAT.MARK); R(4, ey0, 5, 1, MAT.MARK); R(4, 9, 5, ey1, MAT.MARK); }
@@ -240,7 +242,7 @@
         R(x0, y0, x1, y1, MAT.PLAZA);
         R(x0, y1 - 3, x1, y1, MAT.PLATFORM);
         B('canopy', x0 + 1, y1 - 3, x1 - 1, y1 - 1, 5, 0);
-        B('hall2', x0 + 5, y1 - 10, x1 - 2, y1 - 4, 8, 0);
+        B('hall2', x0 + 3, y1 - 11, x1 - 1, y1 - 4, 9, 1);
         Car(x0 + 1, y0 + 2, false); Car(x0 + 1, y0 + 6, false); T(x1 - 2, y0 + 2, 2.3);
       } else if (kind === 'stadium') {                        // the stadium
         R(x0, y0, x1, y1, MAT.CONC);
@@ -267,17 +269,22 @@
     }
     // the village (A): a crossing, the town hall, four houses, a few trees; B..: more houses at the stub of the avenues
     if (st === 0) {
-      R(-14, 9, 1, 22, MAT.GARDEN); R(9, -14, 22, -3, MAT.GARDEN); R(9, 9, 22, 22, MAT.GARDEN); R(-14, -14, -3, -3, MAT.PLAZA);
-      B('hall', -13, -12, -4, -6, 7, 1); T(-12, -4); T(-5, -4);
-      homeLots(R, B, T, -15, 9, -3, 22, 0, 1, true); homeLots(R, B, T, 9, 9, 22, 22, 0, 3, true);
+      // the hall in one of three corners, houses in the other two (by the place: villages differ)
+      const vq = VAR % 3, Q = [[-15, -15, -4, -4], [-15, 9, -4, 22], [9, 9, 22, 22]];
+      for (let q = 0; q < 3; q++) {
+        const [qx0, qy0, qx1, qy1] = Q[q];
+        if (q === vq) { R(qx0, qy0, qx1, qy1, MAT.PLAZA); B('hall', qx0 + 2, qy0 + (q ? 5 : 3), qx1 - 1, qy0 + (q ? 11 : 9), 7, 1); T(qx0 + 2, qy1 - 2); T(qx1 - 2, qy1 - 2); }
+        else homeLots(R, B, T, qx0, qy0, qx1, qy1, q === 0 ? 0 : (q + VAR) & 1, q + VAR, true);
+      }
       // (round 5) the halt of the village on the rail strip: a platform with a small roof
-      R(9, -12, 22, -3, MAT.PLAZA); R(9, -6, 22, -3, MAT.PLATFORM); B('canopy', 10, -6, 21, -4, 5, 0); B('low', 12, -11, 19, -6, 5, 1); T(21, -11, 2.3);
+      R(9, -14, 22, -4, MAT.PLAZA); R(9, -7, 22, -4, MAT.PLATFORM); B('canopy', 10, -7, 21, -5, 5, 0); B('hall2', 12, -13, 20, -8, 6, 0); T(21, -12, 2.3);
     }
     // street trees along the avenues from C on (small crowns on the pavement), not at the crossings
     if (st >= 2) {
       const cross = (v) => Math.abs(v - 3) < 9 || (v > 23 && v < 31) || (v > -25 && v < -17);
-      for (let v = ex0 + 4; v < ex1 - 3; v += 6) if (!cross(v)) { if (hash(v, 1, 132) < 0.65) trees.push([v, -3, 2]); if (hash(v, 2, 132) < 0.65) trees.push([v, 9, 2]); }
-      for (let v = ey0 + 4; v < ey1 - 3; v += 6) if (!cross(v)) { if (hash(v, 3, 132) < 0.65) trees.push([-3, v, 2]); if (hash(v, 4, 132) < 0.65) trees.push([9, v, 2]); }
+      // (round 5: on the far side of the avenue from the rail only, sparser; no row along every block)
+      for (let v = ex0 + 4; v < ex1 - 3; v += 8) if (!cross(v) && hash(v, 2, 132) < 0.55) trees.push([v, 9, 2]);
+      for (let v = ey0 + 4; v < ey1 - 3; v += 8) if (!cross(v) && hash(v, 4, 132) < 0.55) trees.push([9, v, 2]);
     }
     let r = 0;
     for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
@@ -342,7 +349,7 @@
     if (kind < 1 || kind > 7) return null;
     const key = kind * 1024 + (kind === 1 ? st : st & 7);
     let p = PLANS.get(key);
-    if (!p) { p = kind === 1 ? cityPlan(st & 7, st >> 3) : yardPlan(kind, st & 7); PLANS.set(key, p); }
+    if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, st >> 7) : yardPlan(kind, st & 7); PLANS.set(key, p); }
     return p;
   }
   // The small houses round a town (round 2), the same for the worker (their gardens) and the page
@@ -453,13 +460,14 @@
     if (detail === 2 && (eR < pw * 1.01 || eB < pw * 1.01)) {
       const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110);
       if (he < 0.25) return 0;
-      if (he > 0.93) return 7;
+      if (he > 0.86) return 7;
     }
-    if (detail > 0 && (eR < 2 * pw || eB < 2 * pw)) { const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110); if (he > 0.93) return 7; }
+    if (detail > 0 && (eR < 2 * pw || eB < 2 * pw)) { const right = eR < eB, he = hash(right ? rx : rx + 1000, right ? ry : ry + 1000, 110); if (he > 0.86) return 7; }
     // a single tree (a crown of 3 × 3 art pixels) in some parcels
     if (detail === 2 && hp < 0.22) {
       const tx = 8 + hash(rx, ry, 112) * (FW - 16), ty = 7 + hash(rx, ry, 113) * (FH - 14);
-      if (Math.abs(lx - tx) < 1.6 && Math.abs(ly - ty) < 1.6) return 5;
+      const ddx = lx - tx, ddy = ly - ty;
+      if (ddx * ddx + ddy * ddy < 7.5) return ddx + ddy < -0.5 ? 8 : 5;   // a round crown of five, its upper left lit
     }
     if (hp > 0.76) return 6;                                  // meadow
     // strips: two to five along or across, of uneven widths (or one broad field)
@@ -965,7 +973,7 @@
             // round 5: a ragged edge between 60 and 100 % of a reach that stays inside what every tile knows (GAPF): no straight cut
             const Rb = Math.min(Rf * 1.3, (GAPF - 6) * 0.85), nf = (noise((bx0 + x + ox) * 0.035, (by0 + y + oy) * 0.035, 93) * 0.7 + noise((bx0 + x + ox) * 0.09, (by0 + y + oy) * 0.09, 94) * 0.3) * 0.5 + 0.5;
             if (modernT ? d > Rb * (0.6 + 0.4 * nf) : d > Rf + noise((bx0 + x + ox) * 0.15, (by0 + y + oy) * 0.15, 93) * 5) continue;
-            FLD[i] = 1;
+            if (!modernT) FLD[i] = 1;   // round 5: the modern towns have no field patch of their own (review: a block round every town); farmland makes the fields
           }
           // houses in groups along the four roads out of the town: the houses themselves are pictures
           // in the style of the towns, drawn by the page (G.PixMap.townHouses); here only their
@@ -1360,6 +1368,7 @@
         if (!FLD[i] && f !== 6 && mapCover) { const mx = Math.floor(FA[0] / K0f) - src.ox, my = Math.floor(FA[1] / K0f) - src.oy; if (mx >= 0 && my >= 0 && mx < src.W && my < src.H && mapCover[my * src.W + mx] !== 2) f = 6; }
         if (f === 0) put(hedgeC[1]);                          // round 5: a hedge in one tone, continuous
         else if (f === 5) put(hedgeC[2]);
+        else if (f === 8) put(hedgeC[0]);                     // the lit side of a field tree's crown
         else if (f === 7) put(MAT[1][1]);                     // a field track
         else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh); }
       }
@@ -1443,7 +1452,7 @@
         if (q3 !== o) { dist = r; other = q3; break; } if (q4 !== o) { dist = r; other = q4; break; }
       }
       const rgb = pal[o] & 0xffffff, mine = o === h || other === h;
-      out[i] = ((dist <= (mine ? bwA : 1) ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (o === h ? al : al >> 1)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint
+      out[i] = ((dist <= (mine ? bwA : 1) ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (o === h ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
@@ -1452,7 +1461,7 @@
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 64, fr = 79, fgc = 81, fb = 94;   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 44, fr = 79, fgc = 81, fb = 94;   // (after review 5.1: 17 %)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

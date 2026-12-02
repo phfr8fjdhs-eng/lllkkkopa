@@ -428,7 +428,8 @@
     if (!KD) return null;
     const st = u.built ? G.PixArt.stage(u.level) : 0, code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
-    if (c && c.code === code) return c.v;
+    const rn = g.rails ? g.rails.length : 0;
+    if (c && c.code === code && c.rn === rn) return c.v;
     const K = PW.K(g), W = map.W, H = map.H, cx = (u.x + 0.5) * K, cy = (u.y + 0.5) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
       for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
@@ -441,7 +442,21 @@
     const pl = G.PixMap.plan(KD, code);
     if (KD === 1 && pl) {
       const skip = [];
-      for (let i = 0; i < pl.b.length; i++) { const q = pl.b[i]; if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4])) skip.push(i); }
+      // (review 5.1) and the houses at the ends of the avenues (outside the plan's square) that a rail would cross
+      const RT = new Set();
+      if (g.rails) for (const e of g.rails) { if (e.a !== u && e.b !== u) continue; const p = e.path.pts || e.path; for (let i = 1; i < p.length; i++) { const ax = p[i - 1] % W, ay = (p[i - 1] / W) | 0, bx = p[i] % W, by = (p[i] / W) | 0; for (let t = 0; t <= Math.max(Math.abs(bx - ax), Math.abs(by - ay)); t++) RT.add((ay + Math.sign(by - ay) * t) * W + ax + Math.sign(bx - ax) * t); } }
+      const onRail = function (x0, y0, x1, y1) {
+        for (let ty = Math.floor((y0 - 6) / K); ty <= Math.floor((y1 + 6) / K); ty++) for (let tx = Math.floor((x0 - 6) / K); tx <= Math.floor((x1 + 6) / K); tx++) {
+          if (!RT.has(ty * W + tx)) continue;
+          const mx = (tx + 0.5) * K, my = (ty + 0.5) * K;
+          if (mx > x0 - 6 && mx < x1 + 6 && my > y0 - 6 && my < y1 + 6) return true;
+        }
+        return false;
+      };
+      for (let i = 0; i < pl.b.length; i++) {
+        const q = pl.b[i], far = Math.max(Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]), Math.abs(q[4])) > pl.R;
+        if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4]) || (far && onRail(cx + q[1], cy + q[2], cx + q[3], cy + q[4]))) skip.push(i);
+      }
       if (skip.length) v = [0, 0, skip];
     } else if (pl) {
       const n = (KD === 2 || KD === 3 || KD === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st], h = 1.5 * n + 2;
@@ -453,7 +468,7 @@
         }
       }
     }
-    PLACE.set(u, { code: code, v: v });
+    PLACE.set(u, { code: code, rn: rn, v: v });
     return v;
   };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
@@ -528,7 +543,7 @@
       // near: 3 × 3 tiles round the land's middle (closest first), one at each town; middle: 3 × 3 round the middle
       PREW.length = 0;
       for (let i = 0; i < HOME.length; i += 2) for (const lvp of i ? [0] : [0, 1]) {
-        const F = fieldsOf(lvp), cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F), r = i ? 0 : 1;
+        const F = fieldsOf(lvp), cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F), r = i ? 0 : lvp ? 2 : 1;   // round 5: the middle stage 5 × 5 round home (review: a coarse tile at the start)
         for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
           const tx = cx + dx, ty = cy + dy;
           if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;

@@ -440,7 +440,7 @@
   // tower with a helipad), hall (the town hall, roof edge and flag in the player's colour), hall2
   // (the station), canopy (the platform roof), fount, pond, stadium, home and homeL (a house, an L).
   // Shadows by height (Pix.castShadows): the towers' fall on the streets and the lower houses.
-  const HK = 0.16;                                         // shadow: world steps per step of height (after the review: longer, so they show on the asphalt)
+  const HK = 0.22;                                         // shadow: world steps per step of height (after the review: longer, so they show on the asphalt)
   function onPlan(pl, extra) {
     const S = G.PIX_VIEW.s, n = Math.ceil((2 * pl.R + 4) / S);
     const iso = canvas(n, extra);
@@ -507,7 +507,12 @@
       else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true }));
       else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));
       else if (t === 'hall') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 1, stripe: true, hut: true }); flag(iso, x + a / 2, y + b / 2, z + h + 3); });
-      else if (t === 'hall2') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 2 }); iso.box(x + 0.4, y + 0.4, z + h, a - 0.8, b - 0.8, 2, { l: K.gl1, r: K.gl3, t: (s) => (Math.floor(s * 2) & 1 ? K.gl0 : K.gl2), hi: K.wh0, k: 1 }); });
+      else if (t === 'hall2') put(y + b, () => {
+        // round 5: the station: a brick hall with a long glass roof and, at one end, a clock tower
+        iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 3 && Math.abs(s2 - a / 2) < 0.6 ? K.wd1 : Math.floor(s2 * 1.5) % 2 === 0 && t2 > 2 && t2 < h - 1 ? K.gl3 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 });
+        iso.box(x + 0.2, y + 0.2, z + h, a - 0.4, b - 0.4, 3, { l: K.gl2, r: K.gl3, t: (s2) => (Math.floor(s2 * 3) % 3 === 0 ? K.st2 : K.gl0), hi: K.wh0, k: 1 });
+        if (v) { iso.box(x + 0.2, y + b - 1.3, z, 1.1, 1.1, h + 9, { l: (s2, t2, px, py) => (t2 > h + 4 && t2 < h + 7 && s2 > 0.3 && s2 < 0.8 ? K.knob : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: K.st2, hi: K.brk0, k: 2 }); }
+      });
       else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 1, { l: K.st2, r: K.st3, t: (s, t2) => (Math.floor(s * 3) & 1 ? K.wh1 : K.wh2), hi: K.wh0, k: 1 }); });
       else if (t === 'fount') put(y + b, () => { iso.cyl(x + a / 2, y + b / 2, z, a / 2, 1.5, { ramp: [K.wh1, K.wh2, K.wh3, K.wh4], top: C('#88a7c3'), rim: K.wh0, k: 1 }); });
       else if (t === 'pond') put(y, () => { iso.p.obj(1, false); iso.face([x, y, z], [a, 0, 0], [0, b, 0], false, (u, v2) => (u < 0.12 || v2 < 0.15 ? C('#7692ac') : C('#88a7c3'))); });
