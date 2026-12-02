@@ -487,7 +487,7 @@
   }
   function stadium2(iso, x, y, z, a, b) {
     // stands round a pitch: a low ring of stands (grey, seats in rows), the pitch flat inside
-    iso.box(x, y, z, a, b, 5, { l: K.wh2, r: K.wh4, t: (s, t) => (s < 1 || t < 1 || s > a - 1 || t > b - 1 ? ((Math.floor(s * 3 + t * 3) & 1) ? K.wh1 : K.wh3) : null), hi: K.wh0, k: 1 });
+    iso.box(x, y, z, a, b, 5, { l: K.wh2, r: K.wh4, t: (s, t) => (s < 1 || t < 1 || s > a - 1 || t > b - 1 ? ((Math.floor((s < 1 || s > a - 1 ? s : t) * 3) & 1) ? K.wh1 : K.wh3) : null), hi: K.wh0, k: 1 });
     iso.p.obj(0, false);
     iso.face([x + 1, y + 1, z + 5], [a - 2, 0, 0], [0, b - 2, 0], false, (u, v2) => (Math.abs(u - 0.5) < 0.02 || u < 0.03 || u > 0.97 || v2 < 0.04 || v2 > 0.96 ? K.knob : (Math.floor(u * 8) & 1 ? K.gr1 : C('#609761'))));
     for (const [cx, cy] of [[x, y], [x + a, y], [x, y + b], [x + a, y + b]]) { const [px, py] = iso.at(cx, cy, z + 5); iso.stamp(px, py, ['a', 'p', 'p', 'p', 'p', 'p'], { a: K.knob, p: K.st3 }, 1, false); }

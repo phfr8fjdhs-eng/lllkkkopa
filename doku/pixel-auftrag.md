@@ -930,3 +930,30 @@ Urteil: «Nein, ich sehe keinen groben Fehler mehr, aber mehrere mittlere, vor a
 - **Nebel (1, 7):** Der Schleier ist jetzt das dunkelste Grau-Blau der Palette (`#2c303d`) zu 22 %: dunkler als jede Farbe der Landschaft, er hellt also nichts mehr auf (vorher wurde dunkler Wald unter dem helleren Grau heller). Grenzlinien fremder Länder schwächer (90 statt 140 von 255).
 - **Graue Quadrate (3):** Das waren die Höfe von Gebäuden, die der Spieler im Nebel nicht sieht: die Landschaft legte ihren Boden trotzdem (und verriet sie). Jetzt bekommt ein verborgenes Gebäude auch keinen Boden (`G.pixHidden`, dieselbe Prüfung wie für sein Bild).
 - **Offen, bewusst nicht geändert:** (2) Die Fabrik steht dort, wo das Spiel sie hinsetzt, auch an einem Fluss; ihr Bild verdeckt ihn. (4) Die Schiene im Mittelstreifen der Allee ist eine Stadtbahn (sie verlässt das Feld in seiner Mitte, wo der Bahnhof des Spiels ist). (5, 6) In der Szene führt nur eine Bahn aus der Stadt, darum nur dort ein Vorort; die Häuser des Dorfs zeigen ihre Giebelseite nach Süden (im Blickwinkel sieht man nur Südwände), ihre Einfahrt führt zur Strasse oberhalb oder unterhalb. (8) Die Brücke reicht über die Flussmitte ±4 Kunstpixel; wo der Fluss schräg läuft, ist sie länger als er breit ist. (9) Parks und Parkplätze gibt es in C bis E (einzelne Blöcke), nicht in jedem Bildausschnitt. (10, 11, 12) Felder, Waldkronen und Landstrassen sind aus Runde 1 und 2 und nicht Teil dieses Auftrags.
+
+### Prüfer, Antwort 4 (Schlussbilder vor der letzten Korrektur, Fehlerliste wörtlich)
+*Grob*
+1. Gebäude stehen auf den Querstrassen und sperren sie (stufe4_spiel und szene166_nah):
+   - der blaue Turm in der Mitte (x≈500–560) über der östlichen Querstrasse (y≈385–400)
+   - der Turm mit dem Helikopterplatz (x≈395–440) über der westlichen Querstrasse
+   - in erde_spiel ebenso, x≈680–720/y≈350–470 und 570–620/350–460
+
+*Mittel*
+2. Die Einfamilienhäuser schauen nicht zur Strasse, einige stehen ganz ohne Strasse (erde_spiel, stufe0_spiel).
+3. Stadt E ist symmetrisch und kantig, ohne Vororte entlang der Ausfallstrassen. Die Felder um die Siedlungen sind gestempelte Rechtecke (stufe4_spiel, spaet/erde_nah).
+4. Das Gesehene leuchtet beim Start als lindgrüner Fleck, mit Zwischenband (start/erde_weit, start/erde_mittel).
+5. Die Brücken sind überlang und die Strassenbrücke hat einen Knick (szene166_nah).
+6. Die Schiene läuft mitten auf der Hauptstrasse bzw. unter Gebäuden durch (stufe4_spiel x≈455/y≈380–540; erde_spiel y≈380).
+
+*Klein*
+7. Helle Grenzlinien und Kreise sind heller als das Land (start/erde_mittel, start/erde_nah, spaet/erde_nah).
+8. Zwei Strassenstile (dunkler Asphalt, helle dünne Linie) und tote Strassenstummel (stufe0_spiel).
+9. Das Schachbrettmuster wirkt wie ein Platzhalter (Flugabwehr, Stadion).
+10. Rauschen und Schraffur im Wald, es fehlen Plätze und Parks in der Innenstadt, Schatten sind kaum zu lesen.
+
+Urteil: «Ja, es gibt noch einen groben Fehler: Hochhäuser stehen auf den Querstrassen und sperren sie.» Kriterien laut Prüfer: Raster erfüllt, Rand teilweise, Häuser teilweise, Hochhäuser teilweise, Grösse E erfüllt (30 bis 36 %), Spielstart teilweise («kein gelber Fleck, der Schleier ist ruhig und dunkler», aber das gesehene Gras satter als in der Szene), Brücken teilweise, Allgemein teilweise.
+
+### Letzte Korrektur
+- **Häuser auf den Strassen (1):** Im Blickwinkel steigen die Wände nach oben ins Bild; ein hohes Haus an der Nordseite seines Blocks verdeckte die Strasse dahinter. Jetzt ist jeder Block (ausser Häusern, Park, Stadion) auf den Kopf gestellt, die hohen Häuser stehen an seiner Südseite, und keine Wand ist höher als der Platz bis zur Strasse nördlich (plus 3 Pixel Gehweg). Die Türme sind dadurch niedriger (bis etwa 22 Höhenschritte).
+- **Schachbrett (9):** Betonfugen als Linien alle 8 Pixel, Tribünen des Stadions in Reihen.
+- **Bleibt offen:** (2) Die Häuser zeigen ihre Giebel- und Türseite nach Süden, weil man im Blickwinkel nur Südwände sieht; die Einfahrt führt zur Strasse. (3) Die Felder um eine Stadt bleiben ein Feldstück um sie. (4) Das gesehene Gras ist das Gras der Landschaft; in der Szene liegt die rote Tönung des eigenen Reichs darüber, darum wirkt es dort olivgrün. (5) Brücken an schräg laufenden Flüssen sind länger als der Fluss breit. (6) Stadtbahn im Mittelstreifen (gewollt). (8) Die Landstrasse ist schmaler als die Allee (Landstrasse und Stadtstrasse). (10) Wald aus Runde 1.
