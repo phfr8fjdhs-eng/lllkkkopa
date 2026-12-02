@@ -22,7 +22,7 @@ Karten neu erzeugen: `python3 tools/build_maps.py geo build`.
 | Aufbau des Codes (zum Einarbeiten, auch für Claude) | [CLAUDE.md](CLAUDE.md) |
 
 ## Mitmachen
-Jede Person arbeitet auf einem eigenen Branch und führt Änderungen per Pull Request nach `main` zurück. Nach Änderungen in `src/` neu bauen und `build/index.html` nach `docs/index.html` kopieren.
+Jede Person arbeitet auf einem eigenen Branch und führt Änderungen per Pull Request nach `main` zurück. Nach Änderungen in `src/` neu bauen und die Seiten aus `build/` nach `docs/` kopieren (Liste in [CLAUDE.md](CLAUDE.md)). Vor dem Push: `node test/schnell.js` (Linter und Tests ohne Browser, etwa eine Minute; einmal `npm install`). Auf GitHub läuft dieselbe Prüfung bei jedem Push.
 
 ## Lizenz und Quellen
 Der Code steht unter der MIT-Lizenz (siehe [LICENSE](LICENSE)). Für die Kartendaten gelten eigene Bedingungen: Natural Earth (gemeinfrei) und Global Map (© Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations). Die Quelle muss genannt werden, Einzelheiten stehen in [doku/erde.md](doku/erde.md).
