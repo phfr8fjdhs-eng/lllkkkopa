@@ -4568,7 +4568,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // 1b. distance to the other side of the coast in art pixels, up to 8 (land: to the water, water:
     // to the land), two passes of a chamfer
     const DW = new Uint8Array(NB);
-    for (let i = 0; i < NB; i++) DW[i] = 8;
+    for (let i = 0; i < NB; i++) DW[i] = 30;   // (round 7: up to 30, the shallow steps are in tiles of the map)
     for (let y = 1; y < bh; y++) for (let x = 1; x < bw - 1; x++) {
       const i = y * bw + x, l = Lnd[i];
       if (Lnd[i - 1] !== l || Lnd[i - bw] !== l) { DW[i] = 1; continue; }
@@ -4596,7 +4596,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (st && st.length) for (let q = 0; q < st.length; q += SN) {
       if (st[q + 2] === 99) continue;
       const pl = plan(st[q + 2], st[q + 3]);
-      if (pl) { planGround(pl, st[q + 2], st[q + 3] & 7, (st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0); continue; }
+      if (pl) { planGround(pl, st[q + 2], st[q + 3] & 7, st[q], st[q + 1], (st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0); continue; }
       const kind = st[q + 2], stg = st[q + 3] & 7, R = Math.max(st[q + 6] || 0, P.groundR[kind][stg] * 0.7) * sc, Rc = R + P.clearing * sc, Rf = R + P.flatten * sc;
       const cx = (st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, cy = (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0, ce = Math.max(0, src.elev(st[q] + 0.5, st[q + 1] + 0.5));
       const y0 = Math.max(0, Math.floor(cy - Rc - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + Rc + 2)), x0 = Math.max(0, Math.floor(cx - Rc - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + Rc + 2));
@@ -4613,13 +4613,31 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         else if (d < rim + 1.3 * Math.max(1, sc * 1.5) && ((hx + hy) & 1)) { GR[i] = kind; GS[i] = stg; GE[i] = 2; }
       }
     }
-    function planGround(pl, kind, stg, cx, cy) {
+    function planGround(pl, kind, stg, utx, uty, cx, cy) {
       const ce = Math.max(0, src.elev((cx + bx0) / K, (cy + by0) / K)), R = pl.R * sc, Rc = R + P.clearing * sc, Rf = R + 18 * sc;
       // the clearing and the flat ground round the plan's square
       // (review 6: a town on a slope stood on a square terrace, its contour lines bunched along the
       // square) the ground evens out round, not square, from 0.7 of the square's half size out over
       // 18 art pixels and slow lobes; the plan's ground covers the relief inside anyway
-      const RF = Math.max(Rc + 12 * sc, Rf), y0 = Math.max(0, Math.floor(cy - RF - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + RF + 2)), x0 = Math.max(0, Math.floor(cx - RF - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + RF + 2));
+      // round 7 (review 6: a wood round the town as a ring or a hook, Ostland): a town keeps forest beside it
+      // on one side only (about 70° to 120°, toward most of the wood); on the rest the clearing reaches 70 art pixels
+      // further, ragged, the forest beyond thinning as before (no further than every tile knows the town: the gap
+      // and 60, G.PixWorld buckets)
+      // (the kept side: towards most of the wood round it, within 6 tiles; with no wood, by its place)
+      // (only where the wood stands round it on five of eight sides or more: a ring or a hook to come)
+      let OPEN = 0, th0 = 0;
+      if (kind === 1 && src.map.cover) {
+        let vx = 0, vy = 0, sec = 0;
+        const cov = src.map.cover, MW = src.W, MH = src.H, lx = utx - src.ox, ly = uty - src.oy;
+        for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+          const x = lx + dx, y = ly + dy;
+          if ((dx || dy) && x >= 0 && y >= 0 && x < MW && y < MH && cov[y * MW + x] === 3) { const d = Math.hypot(dx, dy); vx += dx / d; vy += dy / d; sec |= 1 << (Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI / 4)) & 7); }
+        }
+        let ns = 0;
+        for (let b = 0; b < 8; b++) if (sec & (1 << b)) ns++;
+        if (ns >= 5) { OPEN = 70 * sc; th0 = Math.atan2(vy, vx); }
+      }
+      const RF = Math.max(Rc + 12 * sc, Rf) + OPEN, y0 = Math.max(0, Math.floor(cy - RF - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + RF + 2)), x0 = Math.max(0, Math.floor(cx - RF - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + RF + 2));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         // (round 5, review: round discs round every building) the plan's square with a ragged edge: the
         // forest stands back a few pixels, the ground evens out towards the plan, no circle
@@ -4631,7 +4649,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         // round 6 (no forest round a town like a punched hole): the clearing reaches out in slow lobes
         // (up to 26 art pixels, round 6.3: wider and slower, the ring read as punched out), and beyond it the forest begins in clumps of 4 art pixels that thicken
         // over 28 art pixels: an open edge, not a ring
-        const lobe = Math.max(0, noise(hx * 0.025, hy * 0.025, 86) * 18 + noise(hx * 0.07, hy * 0.07, 85) * 6 + 2) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc;
+        let opn = 0;
+        if (OPEN && Math.hypot(ax2, ay2) < (((G.PIX_STYLE && G.PIX_STYLE.gap) || 90) + 54 - noise(hx * 0.06, hy * 0.06, 90) * 6) * sc) { let da = Math.abs(Math.atan2(y + 0.5 - cy, x + 0.5 - cx) - th0) % (Math.PI * 2); if (da > Math.PI) da = Math.PI * 2 - da; const u = Math.max(0, Math.min(1, (da - 0.6) / 0.4)), w = u * u * (3 - 2 * u); opn = OPEN * w - 22 * sc * (1 - w); }   // (the kept side: the wood comes close, one mass, not a thin arc)
+        const lobe = Math.max(0, noise(hx * 0.025, hy * 0.025, 86) * 18 + noise(hx * 0.07, hy * 0.07, 85) * 6 + 2) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc - opn;
         if (de < lobe || (de < lobe + 28 * sc && hash(hx >> 2, hy >> 2, 87) < 0.75 * (1 - (de - lobe) / (28 * sc)))) CL[i] = 1;   // (review 6.3: thinning over 28 art pixels, the forest opens toward the town)
         const df = Math.hypot(ax2, ay2) + noise(hx * 0.05, hy * 0.05, 88) * 6 * sc, f0 = R * 0.7;
         if (Lnd[i] && df < Rf) { const w = df <= f0 ? 1 : Math.max(0, (Rf - df) / (Rf - f0)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }   // (review 5.4: half, the relief stays round a town)
@@ -4924,6 +4944,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const RVA = detail === 2 && feat ? new Uint8Array(NB) : null;
     if (RVA) for (let y = M - 1; y < ah + M + 1; y++) for (let x = M - 1; x < aw + M + 1; x++) { const j = y * bw + x; if (j >= 0 && j < NB) RVA[j] = riverAt(j) + 1; }
     const rvOf = function (j) { return RVA && RVA[j] ? RVA[j] - 1 : riverAt(j); };
+    // round 7: the shallow steps as wide in tiles at every stage as at the far one (a coarser stage
+    // standing in for a tile no longer shows a wider light rim along the coast)
+    const KDp = o && o.K ? o.K / 4 : K, SWK = K / KDp, SW0 = Math.max(1, Math.round(P.shallowW[0] * SWK)), SW1 = Math.max(SW0 + 1, Math.round(P.shallowW[1] * SWK));
     const bankC = rgb('#8e9071'), reedC = [rgb('#305234'), rgb('#448549')], stoneC = rgb('#898d95');
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = (y + M) * bw + x + M, fx = (ax0 + x + 0.5) / K, fy = (ay0 + y + 0.5) / K;
@@ -4938,10 +4961,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         // foam and the first shallow pixels (its line reaches one tile into the sea, block planes above)
         else if (feat && dl <= 2 && (rvOf(i) === 2 || (dl <= 1 && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2)))) col = river;
         else if (dl <= P.foamW && hash(hx >> 1, hy >> 1, 85) < 0.85) col = foam;
-        else if (dl <= P.shallowW[0]) col = shallowC[0];
-        else if (dl <= P.shallowW[1]) col = shallowC[1];
+        else if (dl <= SW0) col = shallowC[0];
+        else if (dl <= SW1) col = shallowC[1];
         else {
-          const d = (src.depthS(fx, fy) - 0.5) * K;
+          // round 7: the steps of depth in tiles of the map, the same at every stage (as at the far
+          // stage); in art pixels of the stage, a coarser stage standing in for a tile showed a lighter
+          // square in the sea until the tile came
+          const d = (src.depthS(fx, fy) - 0.5) * KDp;
           let k = 0;
           while (k < P.deep.length && d >= P.deep[k]) k++;
           col = sea[Math.max(2, k)];
@@ -5015,7 +5041,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // ---- rivers over everything on the land, with a shadow to the lower right
       let rv = feat ? rvOf(i) : 0;
       // round 6: at the coast the river widens by up to two art pixels, so its mouth reaches the sea
-      if (feat && !rv && DW[i] <= 2 && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2 || rvOf(i - 2) === 2 || rvOf(i + 2) === 2 || rvOf(i - 2 * bw) === 2 || rvOf(i + 2 * bw) === 2)) rv = 2;
+      // (round 7: over the last 4 art pixels of land, a funnel; no green patch beside its end)
+      if (feat && !rv && DW[i] <= Math.max(2, Math.round(4 * sc)) && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2 || rvOf(i - 2) === 2 || rvOf(i + 2) === 2 || rvOf(i - 2 * bw) === 2 || rvOf(i + 2 * bw) === 2)) rv = 2;
       let bk = false, lawn = false;   // round 6: bk a pixel of the bank (no field over it); lawn a town lawn in the land's own grass, tinted like the land
       if (rv === 2) put(river);
       else if (rv === 1) put(brook);
@@ -5097,12 +5124,15 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         // the fields follows the parcels' bent edges, not the squares of the map's cover
         if (!FLD[i] && f !== 6 && mapCover) { const mx = Math.floor(FA[0] / K0f) - src.ox, my = Math.floor(FA[1] / K0f) - src.oy; if (mx >= 0 && my >= 0 && mx < src.W && my < src.H && mapCover[my * src.W + mx] !== 2) f = 6; }
         // (review 5.2: bands of fields along every river) on farmland fields lie in patches of a slow noise, wherever the rivers are
-        if (!FLD[i] && f !== 6 && noise(FA[0] / (K0f * 14), FA[1] / (K0f * 14), 150) < -0.1) f = 6;   // patches about 14 tiles across (review 6: no blanket of parcels at the middle stage, more meadow between)
+        // (round 7: larger patches, about 24 tiles, and fewer: no even blanket over the whole view)
+        if (!FLD[i] && f !== 6 && noise(FA[0] / (K0f * 24), FA[1] / (K0f * 24), 150) + 0.35 * noise(FA[0] / (K0f * 9), FA[1] / (K0f * 9), 151) < 0.08) f = 6;
+        // round 7: never a field right at a river (two art pixels of meadow along its banks)
+        if (f !== 6 && f !== 0 && (rvOf(i - 2) || rvOf(i + 2) || rvOf(i - 2 * bw) || rvOf(i + 2 * bw) || rvOf(i - 1) || rvOf(i + 1) || rvOf(i - bw) || rvOf(i + bw))) f = 6;
         if (f === 0) put(hedgeC[1]);                          // round 5: a hedge in one tone, continuous
         else if (f === 5) put(hedgeC[2]);
         else if (f === 8) put(hedgeC[0]);                     // the lit side of a field tree's crown
         else if (f === 7) put(MAT[1][1]);                     // a field track
-        else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); mul(sh < 0.95 ? 0.95 : sh > 1.05 ? 1.05 : sh); }   // (review 6: fields seemed see-through, the relief under them: half the shading)
+        else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); }   // (round 7: a parcel in one tone, opaque: the relief no longer shows through it in blobs)
       }
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
@@ -5220,8 +5250,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         if (q1 !== o) { dist = r; other = q1; break; } if (q2 !== o) { dist = r; other = q2; break; }
         if (q3 !== o) { dist = r; other = q3; break; } if (q4 !== o) { dist = r; other = q4; break; }
       }
-      const rgb = pal[o] & 0xffffff, mine = o === h || other === h;
-      out[i] = ((dist <= (mine ? bwA : m.lv >= 2 ? 0 : 1) ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (o === h ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint (review 6.4: far, no line between foreign realms, a hair line of one screen pixel that showed their young square shapes)
+      // round 7: where a foreign realm meets the player's, only the player's side draws the line (before,
+      // both did: a second line in the neighbour's colour beside the own, «a double border»)
+      const rgb = pal[o] & 0xffffff, mine = o === h, line = mine ? dist <= bwA : other !== h && dist <= (m.lv >= 2 ? 0 : 1);
+      out[i] = ((line ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (mine ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint (review 6.4: far, no line between foreign realms, a hair line of one screen pixel that showed their young square shapes)
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;

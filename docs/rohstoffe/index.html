@@ -12460,6 +12460,9 @@ void main() {
       const o = e.a.owner, c = e.path.pts || e.path, n = c.length;
       const col = o === h ? '#bfbfbf' : o.cssR2 || (o.cssR2 = 'rgb(' + Math.round(o.r * 0.55) + ',' + Math.round(o.g * 0.55) + ',' + Math.round(o.b * 0.55) + ')');
       ctx.fillStyle = col; ctx.strokeStyle = col;
+      // round 7: the pixel landscape draws its own track (with curves) at the middle and far stage too,
+      // not OpenFront's line with square corners
+      if (PIXEL && PW_U) { roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr); TRK.push(e); continue; }
       if (!detail) {
         ctx.beginPath();
         for (let i = 0; i < n; i++) {
@@ -13053,7 +13056,7 @@ void main() {
     // round the corners (Chaikin, twice), then sample every half art pixel
     let P = pts;
     for (let r = 0; r < 2 && P.length > 2; r++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; }
-    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = (big ? 6 : 5) * sc, amp = 1.6 * sc, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
+    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 5 * sc, amp = 1.6 * sc, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
     const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [], gg = G.debug && G.debug.game;
     const RIV = function (ax, ay) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, ax, ay) : true; };
     let br = null, brLast = -99;   // round 4: the bridge being followed: [x0, y0, x1, y1, across?]
@@ -13092,7 +13095,12 @@ void main() {
       for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
         if (!pnx && !pny) { pnx = tnx; pny = tny; } else { pnx = pnx * 0.94 + tnx * 0.06; pny = pny * 0.94 + tny * 0.06; const nl = Math.hypot(pnx, pny) || 1; pnx /= nl; pny /= nl; }
         const nx = pnx, ny = pny;
-        const w = off + amp * (si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = a[0] + dx * t / len + nx * w, y = a[1] + dy * t / len + ny * w;
+        // (review 7.1: the road met the town's avenue with a wave and 1 pixel off) straight and on the
+        // avenue's middle (5 art pixels from the rail's line, wide and narrow alike) within 24 art pixels of a town
+        const bx0 = a[0] + dx * t / len, by0 = a[1] + dy * t / len;
+        let near = 1;
+        for (let q = 0; q < clip.length; q += 3) near = Math.min(near, Math.max(0, Math.max(Math.abs(bx0 - clip[q]), Math.abs(by0 - clip[q + 1])) - clip[q + 2]) / (24 * sc));
+        const w = off + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = bx0 + nx * w, y = by0 + ny * w;
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         if (inside) continue;
@@ -13130,7 +13138,7 @@ void main() {
     if (G.PIX_STYLE.era !== 'mittelalter') {
       // round 3, today: asphalt; between towns from C on wide, with a dashed light centre line (only near); else a narrow country road
       ctx.fillStyle = '#6c707e'; ctx.fill(m.rim);
-      ctx.fillStyle = big ? '#4f515e' : '#5b5f6c'; ctx.fill(m.body);
+      ctx.fillStyle = '#4f515e'; ctx.fill(m.body);   // (review 7.1: the town's asphalt, no change of grey where a road leaves a town)
       if (m.line && lv === 0) { ctx.fillStyle = big ? '#a4acb1' : '#898d95'; ctx.fill(m.line); }
     } else {
       ctx.fillStyle = D[1]; ctx.fill(m.rim);
@@ -13138,7 +13146,7 @@ void main() {
       if (m.mid) { ctx.fillStyle = '#b4ada6'; ctx.fill(m.mid); }
     }
     // round 4: bridges over the rivers: a shadow on the water, pillar heads, the deck, a railing with posts
-    for (const b of m.bridges) bridgePix(ctx, b, lv, G.PIX_STYLE.era !== 'mittelalter' ? (big ? '#4f515e' : '#5b5f6c') : '#a49d99');
+    for (const b of m.bridges) bridgePix(ctx, b, lv, G.PIX_STYLE.era !== 'mittelalter' ? '#4f515e' : '#a49d99');
     // (round 5) the rails are drawn after all roads, on a bed of their own (trackPix)
     ctx.restore();
   }

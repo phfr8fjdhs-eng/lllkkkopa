@@ -69,7 +69,7 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   let FRAME = 0, BYTES = 0, GAME = null;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -377,14 +377,37 @@
   // ---------------------------------------------------------------- drawing
   // the buildings per tile of the stage (once per frame): x, y, kind, picture, in the tile and a rim
   const BUCKET = new Map();
-  function buckets(g, F) {
+  // round 7: how many tiles further than structDist a town is known to the tiles round it (its clearing in a
+  // wood reaches 60 art pixels further than other ground: G.PIX_STYLE.gap + 60)
+  // (only a town with forest round it on 5 of 8 sides has that clearing: the same test as planGround;
+  // the others keep structDist, so the tiles do not carry more towns than they draw)
+  function RC(g, u) {
+    const cov = g.map.cover;
+    if (!cov) return 0;
+    const key = u.y * g.W + u.x;
+    let v = OPENC.get(key);
+    if (v === undefined) {
+      let sec = 0;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        const x = u.x + dx, y = u.y + dy;
+        if ((dx || dy) && x >= 0 && y >= 0 && x < g.W && y < g.H && cov[y * g.W + x] === 3) sec |= 1 << (Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI / 4)) & 7);
+      }
+      let ns = 0;
+      for (let b = 0; b < 8; b++) if (sec & (1 << b)) ns++;
+      v = ns >= 5 ? Math.ceil(60 / PW.K(g)) : 0;
+      OPENC.set(key, v);
+    }
+    return v;
+  }
+  const OPENC = new Map();
+  function buckets(g, F, towns) {   // towns: only the towns (the overview: their clearing), no rails
     BUCKET.clear();
     const r = g.R.structDist, KIND = PW.KIND;
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
-      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
-      const st = stCode(u, kind), f = foot(kind, u.built ? u.level : 1), off = PW.placeOf(u);
-      for (let ty = Math.floor((u.y - r) / F); ty <= Math.floor((u.y + r) / F); ty++) for (let tx = Math.floor((u.x - r) / F); tx <= Math.floor((u.x + r) / F); tx++) {
+      if (!kind || (towns && kind !== 'city') || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
+      const st = stCode(u, kind), f = foot(kind, u.built ? u.level : 1), off = PW.placeOf(u), ru = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
+      for (let ty = Math.floor((u.y - ru) / F); ty <= Math.floor((u.y + ru) / F); ty++) for (let tx = Math.floor((u.x - ru) / F); tx <= Math.floor((u.x + ru) / F); tx++) {
         const key = ty * 4096 + tx;
         let b = BUCKET.get(key);
         if (!b) { b = []; BUCKET.set(key, b); }
@@ -392,7 +415,7 @@
       }
     }
     // the rails too (kind 99), for the houses of the country: none on or right beside a track
-    for (const e of g.rails) {
+    if (!towns) for (const e of g.rails) {
       const c = e.path.pts || e.path;
       for (let i = 0; i < c.length; i++) {
         const x = c[i] % g.W, y = (c[i] / g.W) | 0;
@@ -548,10 +571,12 @@
   let HOME = null, HOMEAT = -1e9;
   // the buildings and rails for one tile (as buckets does), for the tiles made ahead
   function listFor(g, F, tx, ty) {
-    const out = [], r = g.R.structDist, x0 = tx * F - r, y0 = ty * F - r, x1 = (tx + 1) * F + r, y1 = (ty + 1) * F + r, KIND = PW.KIND;
+    const out = [], r = g.R.structDist, rc = r + Math.ceil(60 / PW.K(g)), x0 = tx * F - rc, y0 = ty * F - rc, x1 = (tx + 1) * F + rc, y1 = (ty + 1) * F + rc, KIND = PW.KIND;
     for (const u of g.structAt.values()) {
       if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
       const kind = G.PixDraw.kindOf(u);
+      const rr = kind === 'city' ? r + RC(g, u) : r;   // (as buckets)
+      if (u.x < tx * F - rr || u.y < ty * F - rr || u.x >= (tx + 1) * F + rr || u.y >= (ty + 1) * F + rr) continue;
       if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;
       const f = foot(kind, u.built ? u.level : 1);
       const off = PW.placeOf(u);
@@ -615,13 +640,43 @@
   };
   // Is everything in view drawn by tiles (of this or a coarser stage)? Then the plain map under it
   // is not needed (src/06_view.js skips it).
+  // round 7 (start): a stage shows only once it covers the whole view (until then the finest coarser
+  // stage that does, the same over the whole view): no straight edges between big and small pixels
+  // while a new view comes. Once there, a tile coming into view while the camera moves on at the same
+  // stage has a coarser one standing in (at the rim of the view), as before. A new stage, or a jump
+  // of the camera further than the view, asks anew.
+  const SHOW = { lv: -1, ok: false, x: 0, y: 0 };
+  function complete(v, l) {
+    const F2 = fieldsOf(l);
+    for (let ty = Math.floor(v.vy0 / F2); ty * F2 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F2); tx * F2 < v.vx1; tx++) {
+      const t = CACHE.get(keyOf(l, tx, ty));
+      if (t && t.cv) continue;
+      let part = false;
+      if (l === 0) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(0, tx, ty) + ':') === 0) { part = true; break; }
+      if (!part) return false;
+    }
+    return true;
+  }
+  function floorOf(v) {
+    const cx = (v.vx0 + v.vx1) / 2, cy = (v.vy0 + v.vy1) / 2;
+    if (SHOW.lv !== v.lv || Math.abs(cx - SHOW.x) > v.vx1 - v.vx0 || Math.abs(cy - SHOW.y) > v.vy1 - v.vy0) SHOW.ok = false;
+    SHOW.lv = v.lv; SHOW.x = cx; SHOW.y = cy;
+    if (SHOW.ok) return v.lv;
+    for (let l = v.lv; l <= v.lv + 4; l++) if (complete(v, l)) { if (l === v.lv) SHOW.ok = true; return l; }
+    return -1;
+  }
   PW.covers = function (viewObj, g, z, ox, oy) {
     if (GAME !== g) return false;
     const v = view(viewObj, g, z, ox, oy);
     if (v.vx1 <= v.vx0) return true;
+    const fl = floorOf(v);
+    if (fl < 0) return false;
+    if (fl > v.lv) return true;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       let ok = false;
       for (let l2 = v.lv; l2 <= v.lv + 4 && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
+      // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
+      if (!ok && v.lv === 0) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(0, tx, ty) + ':') === 0) { ok = true; break; }
       if (!ok) return false;
     }
     return true;
@@ -638,7 +693,18 @@
     const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);
     const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((v.vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((v.vy1 - 1) / F) + 1);
     const cxm = (v.vx0 + v.vx1) / 2 / F, cym = (v.vy0 + v.vy1) / 2 / F;
-    if (lv <= 2) buckets(g, F);
+    buckets(g, F, lv > 2);   // (round 7: the overview knows the towns too, for their clearing in a wood: no ring round Ostland)
+    // round 7 (start): a coarse stand-in (2 stages up, a few tiles for the whole view) is always
+    // kept, and asked for first while it is missing. Until tiles of this stage or a coarser one cover
+    // the whole view the plain map stays alone (nothing is drawn, the tiles are only asked for): never
+    // single landscape tiles with straight edges beside the plain map
+    // (then the stage between, so the view sharpens in whole steps: coarse, half, sharp)
+    for (let d = 2; d >= 1; d--) {
+      const lvC = Math.min(lv + d, 7), FC = fieldsOf(lvC);
+      for (let ty = Math.floor(v.vy0 / FC); ty * FC < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / FC); tx * FC < v.vx1; tx++) want(lvC, tx, ty, '', NONE, (lv ? -100 : -5) + 40 * (2 - d));   // (near after the parts in view: sharp first)
+    }
+    const FL = floorOf(v);
+    if (FL < 0) ctx = NOCTX;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -647,17 +713,17 @@
     const OX = Math.round(ox * dpr), OY = Math.round(oy * dpr);
     const drawn = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const list = lv <= 2 ? (BUCKET.get(ty * 4096 + tx) || NONE) : NONE, sig = lv <= 2 ? sigOf(list) : '';
+      const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigOf(list);
       const inView = tx * F < v.vx1 && (tx + 1) * F > v.vx0 && ty * F < v.vy1 && (ty + 1) * F > v.vy0;
       // near, a tile only partly in view: its part comes first, the whole tile after the others in view
       const partly = lv === 0 && inView && (Math.min((tx + 1) * F, v.vx1) - Math.max(tx * F, v.vx0)) * (Math.min((ty + 1) * F, v.vy1) - Math.max(ty * F, v.vy0)) < 0.6 * F * F;
       const prio = (inView ? (partly ? 10 : 0) : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
-      if (t) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
+      if (t && FL <= lv) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
       // a coarser stage stands in (its tiles cover this one); else the plain map shows through
       let found = false;
-      for (let l2 = lv + 1; l2 <= lv + 4 && !found; l2++) {
+      for (let l2 = Math.max(lv + 1, FL); l2 <= lv + 4 && !found; l2++) {
         const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
         if (t2 && t2.cv) {
           t2.seen = FRAME;
@@ -666,8 +732,11 @@
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
           // round 4: the fog over a stand-in too (it has no overlay of this stage): never a bright patch
-          const fc = viewObj.fogCv;
-          if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
+          // (round 7: its own overlay, worked out like any tile's: the same frayed fog edge and the realms,
+          // not the smooth veil of the cells with two or three bands of half tones at its edge)
+          const o2 = overlay(g, t2, K, viewObj, false), fc = viewObj.fogCv;
+          if (o2) ctx.drawImage(o2, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
+          else if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
           ctx.imageSmoothingEnabled = lv > 2;
           found = true;
         }
@@ -681,6 +750,7 @@
           const pk = 'p' + keyOf(lv, tx, ty) + ':' + px0 + ',' + py0 + ',' + (px1 - px0) + ',' + (py1 - py0), pt = PARTS.get(pk);
           if (pt) {
             pt.seen = FRAME;
+            if (FL > 0) continue;   // (round 7: shown once the whole view is there)
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
             const fc = viewObj.fogCv;
@@ -712,7 +782,21 @@
       const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
       if (ov) { blitTile(ctx, t, ov, s, OX, OY, zd); continue; }
       noOv++;
-      // no overlay yet: the fog of the game, smooth, over this tile (never a bright square)
+      // no overlay yet: a coarser tile's overlay (round 7: the same edge of the fog), else the fog of
+      // the game, smooth, over this tile (never a bright square)
+      let o2 = null, t2 = null;
+      for (let l2 = t.lv + 1; l2 <= t.lv + 4 && !o2; l2++) {
+        const F2 = fieldsOf(l2), Fd = fieldsOf(t.lv);
+        t2 = CACHE.get(keyOf(l2, Math.floor(t.tx * Fd / F2), Math.floor(t.ty * Fd / F2)));
+        if (t2 && t2.cv && t2.ov && (!viewObj.fogGrid || t2.ovFog)) o2 = t2.ov;
+      }
+      if (o2) {
+        const F2 = fieldsOf(t2.lv), Fd = fieldsOf(t.lv), k2 = kOf(K, t2.lv), x = t.tx * Fd, y = t.ty * Fd, w = Math.min(Fd, W - x), h = Math.min(Fd, H - y);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(o2, (x - t2.tx * F2) * k2, (y - t2.ty * F2) * k2, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
+        ctx.imageSmoothingEnabled = lv > 2;
+        continue;
+      }
       const fc = viewObj.fogCv;
       if (viewObj.fogGrid && fc) {
         const CS = G.POST.cell, Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd, w = Math.min(Fd, W - x), h = Math.min(Fd, H - y);
@@ -725,6 +809,7 @@
     PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;   // (tiles drawn without their overlay yet: the stand-in fog)
     return true;
   };
+  const NOCTX = { save: function () {}, restore: function () {}, setTransform: function () {}, drawImage: function () {}, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over' };
   function blitTile(ctx, t, cv, s, OX, OY, zd) {
     const F = fieldsOf(t.lv), x = OX + t.tx * F * zd, y = OY + t.ty * F * zd;
     ctx.drawImage(cv, Math.round(x), Math.round(y), Math.round(t.cv.width * s), Math.round(t.cv.height * s));
