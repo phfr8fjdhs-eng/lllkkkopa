@@ -128,7 +128,7 @@
   }
   // scene 169: five towns of picture E side by side, one of each form (round 7, doku/stil.md): grass with
   // patches of fields, a wood at the top, a bay at the lower right for the town along the water
-  const FORMS169 = [[9, 11, 1, 0, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
+  const FORMS169 = [[9, 11, 1, 1, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
   function formPaint(map) {
     const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1169), C = G.COVER;
     const cover = map.cover = new Uint8Array(N);
@@ -137,9 +137,10 @@
       const t = y * W + x;
       if (!map.land[t]) continue;
       const n = fbm(x / 8, y / 8, 3);
-      map.mag[t] = Math.max(1, Math.min(6, Math.round(1.5 + n * 1.6 + (y < 4 ? 1 : 0))));
+      const edge = 3 + 3 * fbm(x / 6 + 50, 7, 2);   // (round 7: the wood's edge winds, no straight row)
+      map.mag[t] = Math.max(1, Math.min(3, Math.round(1.5 + n * 0.8 + Math.max(0, edge - y) * 0.2)));   // (review 7.1: low hills, no long cast shadows)
       let cv = C.GRASS;
-      if (y < 4 && n > 0.35) cv = C.FOREST;
+      if (y < edge && n > 0.3) cv = C.FOREST;
       else if (y > 18 && fbm(x / 5 + 30, y / 5, 2) > 0.5) cv = C.FARM;
       cover[t] = cv;
     }
@@ -148,7 +149,7 @@
     {
       n: 169, date: '05.12.2026', title: 'Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen', lang: true, pixel: true,
       text: 'Die Städte der Pixel-Version haben fünf Grundformen, die man auf den ersten Blick unterscheidet: eine Hauptstrasse mit schmalen Gassen, ein Raster aus gleichen Blöcken, ein Ring um einen runden Platz mit dem Rathaus, ein T aus zwei Strassen und eine Stadt längs am Wasser mit Promenade. Der grosse Bahnhof hat seinen Vorplatz mit Bus und Taxis an der Strasse, die Gleise liegen hinter dem Gebäude unter einer Glashalle, durch die man Gleise und Bahnsteige sieht. Weichen und Gleisecken sind Bögen, Strassen queren Flüsse ohne Buckel.',
-      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 20, 6, 0)] },
+      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 19, 6, 0)] },
       me: { x: 37, y: 18, box: [0, 0, 76, 30], troops: 90000, gold: 5000000, build: FORMS169.map(function (f) { return [UT.CITY, f[0], f[1], 40]; }).concat([[UT.FACTORY, 30, 21, 8]]) },
       foes: [],
       allow: ALL, quest: none,

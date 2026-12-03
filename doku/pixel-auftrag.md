@@ -2015,3 +2015,57 @@ Achsenkreuz. Die Formen müssen auf den ersten Blick verschieden sein:
 - Nicht auf main pushen.
 
 ## Stand Runde 7
+
+### Prüfer Runde 7, Antwort 1 (Bahnhöfe und Stadtformen, wörtlich)
+
+Bilder: Szene 169 (fünf Städte, Buchstaben vertauscht: A Ring, B am Wasser, C Hauptstrasse, D T, E Raster), Szene 168 Stufen A, C, E im Spielzoom.
+
+> Prüfbericht Pixel-Städte und Bahnhöfe. Ich habe die Bilder vergrössert und die Pixel ausgezählt. Die Ortsangaben sind Bildschirm-Pixel (x, y) im genannten Bild.
+>
+> **Aufgabe 1: Grundformen**
+> 1. **A:** Ring um einen Platz. Kreisel mit Gebäude in der Mitte, vier Strassen gehen davon ab. Sicher (etwa 90 %). Unklar macht es nur, dass der Ring an der Bahnlinie hängt und von dort aus eher wie eine Kreuzung wirkt.
+> 2. **B:** Gedacht ist wohl eine Stadt an der Küste (Allee längs des Sees). Unsicher (etwa 50 %), denn sie liest sich ebenso als Hauptstrasse mit Gassen. Die Häuser stehen nur nördlich der Strasse und kehren dem See den Rücken. Zwischen Allee und Ufer liegen etwa 30 px leere Wiese, und nichts reicht ans Wasser.
+> 3. **C:** Hauptstrasse mit Gassen. Ziemlich sicher (etwa 75 %). Unklar machen es die Gassen: 1 Kunstpixel breite graue Striche, die im Gras enden und wie Masten oder Zäune aussehen.
+> 4. **D:** T-Form, mit Ost-West-Hauptstrasse und Arm nach Süden. Sicher (etwa 85 %). Unklar macht es der Stummel nach Norden zum Bahnhof, der das T zum Kreuz macht. Dazu endet der Südarm an einem einzelnen Haus.
+> 5. **E:** Raster (Schachbrett). Mittel sicher (etwa 70 %). Es ist eigentlich nur ein Strassenkreuz mit vier gleichen Vierteln zu je 2×2 Grundstücken. Die Querstrassen sind unmarkierte Asphaltflächen, ein echtes Netz ist nicht zu sehen.
+>
+> **Aufgabe 2: Bahnhöfe**
+> 6. **grob:** In der Glashalle (A x 685–780, y 165–270; gleich in B–E und bahnhof_stufe4 x 625–720, y 285–390) sind durch das Glas keine Gleise zu sehen. Man sieht waagrechte Blaustreifen und eine schräge Treppenlinie. Das liest sich als Bürobau mit Rolltreppe, nicht als Halle.
+> 7. **grob:** Die Halle steht nicht über den Bahnsteiggleisen. Etwa drei Viertel ihrer Fläche liegen nördlich über Boden ohne Gleis, und nur an der Unterkante läuft ein Gleis durch (A, E, bahnhof_stufe4).
+> 8. **mittel:** Der Übergang zwischen Empfangsgebäude und Halle ist unsauber. Die Dachkante läuft als blaugraues Band über das rote Gebäude, und dessen untere Hälfte ist fleckig abgedunkelt, wie halb überdeckt (bahnhof_stufe4 x 590–630, y 280–360; A x 650–690, y 160–300).
+> 9. **mittel:** Der Vorplatz liegt nicht an der Hauptstrasse. Bus und Taxis stehen an einem Stummel nördlich des Bahnübergangs, der nach zwei Grundstücken im Gras endet. Die Ost-West-Hauptstrasse liegt jenseits der Gleise. Das Gleis liegt zwischen Stadt und Bahnhof, nicht hinter dem Gebäude (bahnhof_stufe4 x 530–600, y 285–400; A x 590–640, y 165–270).
+> 10. **klein:** Einen Vorplatz als Fläche gibt es nicht. Bus und Taxis kleben in einer 1-Feld-Lücke zwischen Strasse und Gebäude, und die Taxis sind drei gelbe Rechtecke ohne Fahrzeugform (A x 620–650, y 175–240).
+> 11. **grob:** In E steht das Stadion direkt am Bahnhof, nur durch die Strasse vom Vorplatz getrennt (E x 505–570, y 130–220).
+> 12. **mittel:** In D steht das Stadion ebenfalls nah am Bahnhof, ein Grundstück plus Strasse daneben (D x 425–490, y 150–245). In alle_fuenf sieht man beides (x 180–215 und x 985–1015).
+> 13. **mittel:** Die Treppen in der mittleren Stadt sind nur zwei schwarze Rechtecke ohne Stufen und lesen sich als Löcher (bahnhof_stufe2 x 566–590, y 325–332 und y 357–365). Immerhin sind sie auf beiden Bahnsteigen vorhanden.
+> 14. **mittel:** Bei der Bushaltestelle der mittleren Stadt parkt der Bus (hellblaues Rechteck) direkt am Gebäude. Es gibt kein Wartehäuschen, kein Haltestellenzeichen und keinen Vorplatz (bahnhof_stufe2 x 558–595, y 300–322).
+> 15. **mittel:** Das zweite Gleis der mittleren Stadt hat an beiden Enden einen Prellbock und keine Weiche. Es ist ein Gleisstück ohne Anschluss (bahnhof_stufe2 x 558–622, y 333–348).
+> 16. **grob:** In der kleinsten Stadt sind keine Velos erkennbar, nur drei graue 1-Kunstpixel-Striche (bahnhof_stufe0 x 570–592, y 362–370). Das Kriterium «3 bis 5 sichtbare Velos» ist nicht erfüllt.
+> 17. **klein:** Das Empfangsgebäude der kleinsten Stadt ist ein Brei aus Dunkelblau, Rot und Blau ohne lesbare Form (bahnhof_stufe0 x 555–625, y 315–360).
+> 18. **grob:** Es gibt einen 1-px-Versatz. In D liegt das Streckengleis am Ostende des Bahnhofs 1 Kunstpixel (4 Bildpixel) tiefer als das Bahnhofsgleis (Schwellen y 254–257 gegen y 258–261), und es hat andere Grautöne (#9ba0a7/#575e6a gegen #a4acb1/#5b626e). Ort: D x ≈ 842, y 250–265. A, C, E und bahnhof_stufe4 sind dort pixelgenau.
+> 19. **mittel:** Die Gleistextur wechselt abrupt zwischen durchgehendem Schwellenband und Einzelschwellen, auch auf freier Strecke: A y 255 bei x ≈ 850 und ≈ 1150, E y 315 bei x ≈ 305. In bahnhof_stufe2 (y 375) sitzt bei x ≈ 620 eine doppelte Schwelle und bei x ≈ 700–725 ein Schwellenblock als Naht.
+> 20. **klein:** Alle Zufahrten zum Bahnhof enden stumpf im Gras (A x 590–615, y 165; C y 225; D y 165; E y 145; bahnhof_stufe2 y 285). In B endet die Hauptstrasse eckig im Gras (B x 858, y 330–355).
+>
+> **Aufgabe 3: Stadtformen**
+> 21. **mittel:** Alle Blöcke sind gleich gross, jedes Gebäude steht auf einem gleich grossen Los. Grosse und kleine Blöcke fehlen, und die vier Viertel von E sind identisch.
+> 22. **mittel:** Alle fünf Städte sind gleich ausgerichtet. Die Hauptstrasse läuft immer Ost-West an derselben Bahn, und der Bahnhof steht immer nordöstlich der Kreuzung, als identisches Modul (alle_fuenf x 230–360, x 640–770 und x 1060–1190, je y 270–330).
+> 23. **mittel:** Ausser dem Ring in A gibt es keine Plätze und keine Parks. B bis E haben nur einzelne Baumgruppen (C x 700–770, y 345–420; E x 700–770, y 350–420).
+> 24. **mittel:** Die Gassen von C sind 1-Kunstpixel-Striche ohne Ziel. Sie lesen sich als Masten (C x 410, 490, 690, 770; y 210–240 und y 400–450).
+> 25. **klein:** B ist eine Stadt am Ufer, aber ohne Ufer: Uferweg, Steg oder Häuser am Wasser fehlen (B y 350–410).
+> 26. **klein:** In E liegt der Asphalt als harter Rechteck-Teppich mit Ausbuchtung um das Stadion. Die Strassen zwischen den Blöcken sind nicht markiert (E x 405–860, y 145–520).
+> 27. **mittel:** In A und E (Fabrik) steht ein Baum auf dem Werkgleis, und der Anschluss an die Hauptlinie ist unter Gebäuden versteckt. Das Gleis scheint unter dem Baum zu beginnen (A x 150–175, y 345–380; E x 990–1010, y 405–440).
+> 28. **klein:** Bei den Fabriken hängen braune Striche ins Gras (A x 105–130, y 380–460; E x 945–1000, y 440–480).
+> 29. **klein:** alle_fuenf zeigt nur drei Städte (links E, Mitte A, rechts D). B und C fehlen, darum kann ich sie nicht vergleichen.
+>
+> **Aufgabe 4: Verbotenes**
+> 30. **grob:** Gerade Kante im Gelände. In B läuft ein senkrechtes dunkles Band mit schnurgeraden, parallelen Kanten in drei Tonstufen über etwa 260 px (B x 240–345, y 0–260). Ähnlich, aber weniger gerade, ist es in A (x 250–370, y 0–230).
+> 31. **mittel:** Es gibt weiche Verläufe in Stufen: 4 bis 5 konzentrische Olivtöne um Hügel und Täler, mit Zwischentönen am Rand (A x 960–1230, y 330–520; E x 1100–1200, y 40–280).
+> 32. **mittel:** Die Gebäudedächer rauschen. Jedes Hochhausdach ist ein Mosaik aus vielen Graustufen ohne grosse ruhige Flächen und liest sich als Pixelbrei (B x 340–600, y 130–300; C x 345–570, y 210–410). Die Vorbilder (vorbild1.jpg, vorbild2.jpg; dort sind es Schiffe) haben dagegen grosse ruhige Flächen mit wenigen Tönen.
+> 33. **klein:** Auf der ganzen Wiese liegen einzelne helle und dunkle Pixel als Sprenkel. Es rauscht nicht jedes Pixel, aber es geht in diese Richtung (überall in A und E).
+> 34. **klein:** Der helle Bordstein des Rings in A wirkt treppig und gepunktet, und auf dem Asphalt rechts liegen dunkle Flecken mit Zwischentönen (A x 540–700, y 300–420).
+> 35. **klein:** Am Übergang von der Stadtstrasse zur Landstrasse wechselt der Grauton, und es gibt 1 Kunstpixel Versatz mit gewellten Kanten (bahnhof_stufe0 x 600–680, y 395–415; A x 760–1280, y 285–300).
+> 36. **ohne Befund:** Rauten und rechtwinklige Gleisecken habe ich nicht gefunden. Abzweige laufen als Treppe, Kreise als Stufen. Pixel ausserhalb des Kunstpixel-Rasters (4×4) gibt es keine; nur die Bedienleiste und die Beschriftung «Spieler» weichen ab.
+>
+> Bereinigt: **6 grob, 14 mittel, 10 klein.**
+>
+> **Gesamturteil:** Raster und Palette sind sauber, und die Stadtformen A, C und D sind erkennbar. Aber die Glashalle liest sich nicht als Halle, der Bahnhof steht falsch zur Hauptstrasse, die Velos fehlen, in D gibt es einen Gleisversatz, und alle Städte wiederholen dasselbe Muster. So erfüllt der Stand die Bahnhof-Kriterien noch nicht und braucht eine weitere Runde.

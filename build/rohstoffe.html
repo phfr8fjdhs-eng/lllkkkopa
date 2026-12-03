@@ -5390,7 +5390,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   }
   // scene 169: five towns of picture E side by side, one of each form (round 7, doku/stil.md): grass with
   // patches of fields, a wood at the top, a bay at the lower right for the town along the water
-  const FORMS169 = [[9, 11, 1, 0, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
+  const FORMS169 = [[9, 11, 1, 1, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
   function formPaint(map) {
     const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1169), C = G.COVER;
     const cover = map.cover = new Uint8Array(N);
@@ -5399,9 +5399,10 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       const t = y * W + x;
       if (!map.land[t]) continue;
       const n = fbm(x / 8, y / 8, 3);
-      map.mag[t] = Math.max(1, Math.min(6, Math.round(1.5 + n * 1.6 + (y < 4 ? 1 : 0))));
+      const edge = 3 + 3 * fbm(x / 6 + 50, 7, 2);   // (round 7: the wood's edge winds, no straight row)
+      map.mag[t] = Math.max(1, Math.min(3, Math.round(1.5 + n * 0.8 + Math.max(0, edge - y) * 0.2)));   // (review 7.1: low hills, no long cast shadows)
       let cv = C.GRASS;
-      if (y < 4 && n > 0.35) cv = C.FOREST;
+      if (y < edge && n > 0.3) cv = C.FOREST;
       else if (y > 18 && fbm(x / 5 + 30, y / 5, 2) > 0.5) cv = C.FARM;
       cover[t] = cv;
     }
@@ -5410,7 +5411,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     {
       n: 169, date: '05.12.2026', title: 'Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen', lang: true, pixel: true,
       text: 'Die Städte der Pixel-Version haben fünf Grundformen, die man auf den ersten Blick unterscheidet: eine Hauptstrasse mit schmalen Gassen, ein Raster aus gleichen Blöcken, ein Ring um einen runden Platz mit dem Rathaus, ein T aus zwei Strassen und eine Stadt längs am Wasser mit Promenade. Der grosse Bahnhof hat seinen Vorplatz mit Bus und Taxis an der Strasse, die Gleise liegen hinter dem Gebäude unter einer Glashalle, durch die man Gleise und Bahnsteige sieht. Weichen und Gleisecken sind Bögen, Strassen queren Flüsse ohne Buckel.',
-      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 20, 6, 0)] },
+      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 19, 6, 0)] },
       me: { x: 37, y: 18, box: [0, 0, 76, 30], troops: 90000, gold: 5000000, build: FORMS169.map(function (f) { return [UT.CITY, f[0], f[1], 40]; }).concat([[UT.FACTORY, 30, 21, 8]]) },
       foes: [],
       allow: ALL, quest: none,
@@ -12571,13 +12572,22 @@ void main() {
   }
   G.pixRailDirs = railDirs;
   // round a polyline's corners as railGeo does (quadratic, radius at most 2.2 tiles)
+  // the angle a polyline turns by at its point i (radians)
+  function turn(px, py, i) {
+    const a = Math.atan2(py[i] - py[i - 1], px[i] - px[i - 1]), b = Math.atan2(py[i + 1] - py[i], px[i + 1] - px[i]);
+    let d = Math.abs(b - a);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    return d;
+  }
   function roundLine(px, py, idx, rmax) {
     const n = px.length, xs = [px[0]], ys = [py[0]], ps = [idx[0]];
     for (let i = 1; i < n - 1; i++) {
       const ax = px[i] - px[i - 1], ay = py[i] - py[i - 1], bx = px[i + 1] - px[i], by = py[i + 1] - py[i];
       const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
       if (la < 1e-6 || lb < 1e-6) continue;
-      const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 3.2, la * 0.45, lb * 0.45);   // (round 6: wider curves, no hard 45° piece)
+      // (round 7: a gentle bend next door takes little of the leg between: the curve may use more of it)
+      const fa = i > 1 && turn(px, py, i - 1) < 0.5 ? 0.75 : 0.45, fb = i < n - 2 && turn(px, py, i + 1) < 0.5 ? 0.75 : 0.45;
+      const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 3.2, la * fa, lb * fb);   // (round 6: wider curves, no hard 45° piece)
       const x0 = px[i] - ax / la * r, y0 = py[i] - ay / la * r, x1 = px[i] + bx / lb * r, y1 = py[i] + by / lb * r;
       const p0 = idx[i] - r * (idx[i] - idx[i - 1]) / la, p1 = idx[i] + r * (idx[i + 1] - idx[i]) / lb;
       for (let k = 0; k <= 12; k++) { const t = k / 12, u = 1 - t; xs.push(u * u * x0 + 2 * u * t * px[i] + t * t * x1); ys.push(u * u * y0 + 2 * u * t * py[i] + t * t * y1); ps.push(p0 + (p1 - p0) * t); }
@@ -12613,19 +12623,25 @@ void main() {
       // plan (round 6: G.PixMap.plan rounds its rows from the tile's middle); the train stops at the platform
       const T = P.pl.trk, yc = (Math.round((uy + 0.5) * K - 2) + 0.5) / K - 0.5, xc = (Math.round((ux + 0.5) * K - 2) + 0.5) / K - 0.5, S = [ux + (T ? T.sx : 17) / K, yc];
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
-      pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
+      pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];   // (round 7: the corner of a route out north or south as a curve, pixRailGeo)
       if (!eased) pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);   // (round 6: eased, the S begins at the edge, easePath)
     } else if (P.fac >= 0) {
       // (review 6.3: the route ended at a buffer stop in front of the factory, its siding apart) into the
       // factory's siding (src/06d_pixart.js factory: along the plate's front, 0.4 from its ends, 2 art
       // pixels up): in at the near end, under the siding's picture along it, out at the far end onto the
       // yard's rim, where it ends at a buffer stop (trackShape)
+      // round 7 (no right-angled track corner): a route from the north or south no longer runs under the
+      // hall to the siding and turns square into it: out of the siding past the yard's side, a curve, along
+      // the side outside the yard and an S over to the route's line; from the east or west along the
+      // siding's row out of the yard and an S over to the route's row
       const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = [8, 11, 14, 18, 24][P.fac], sy = uy + (PS * (n / 2 - 1) - 1.5) / K;
-      const sg = side === 'w' ? -1 : side === 'e' ? 1 : (ex >= ux ? 1 : -1), xn = ux + sg * PS * (n / 2 - 0.4) / K, xf = ux - sg * (PS * n / 2 + 2.5) / K;
-      const E1 = [ex - nx * 3 / K, ey - ny * 3 / K];
-      pts = [[xf, sy], [xn, sy]];
-      if (Math.abs(E1[1] - sy) > 0.5 / K) pts.push([E1[0], sy]);
-      pts.push(E1);
+      const sg = side === 'w' ? -1 : side === 'e' ? 1 : (ex >= ux ? 1 : -1), xf = ux - sg * (PS * n / 2 + 2.5) / K;
+      let al, d;
+      if (nx) { pts = [[xf, sy], [ux + nx * (Rt + 0.3), sy]]; d = Math.abs(ey - sy); al = Rt + 0.3; }
+      else { const xs = ux + sg * (Rt + 4 / K); pts = [[xf, sy], [xs, sy], [xs, uy + ny * (Rt + 0.3)]]; d = Math.abs(xs - ex); al = Rt + 0.3; }
+      const end = al + Math.max(1.2, 2.5 * d);
+      while (i < px.length - 1 && (nx ? (px[i] - ux) * nx : (py[i] - uy) * ny) < end) i++;
+      return { pts: pts, ps: pts.map(function () { return iE; }), i: i, tight: 0, rm: nx ? [0, 3.2] : [0, 6 / K, 3.2] };
     } else pts = [[ex - nx * 3 / K, ey - ny * 3 / K]];   // a yard: the track runs 3 art pixels into it and ends at a buffer stop (round 6: no blind end out in front, trackShape)
     // steps: the drawn points inside share the route's steps up to the edge, by length
     let L = 0;
@@ -12635,7 +12651,7 @@ void main() {
     if (!P.city) for (let k = 0; k < ps.length; k++) ps[k] = iE;   // (trains stop at the yard's edge)
     // drop the route's points that the link already passed (still inside or behind the pushed edge)
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
-    return { pts: pts, ps: ps, i: i, tight: eased && P.city ? pts.length - 1 : pts.length };   // its points turn tightly (inside the town's strip)
+    return { pts: pts, ps: ps, i: i, tight: eased && P.city ? pts.length - 1 : pts.length, rm: P.city && !nx ? [2 / K, 7 / K] : null };   // its points turn tightly (inside the town's strip)
   }
   function pixRailGeo(e, g) {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
@@ -12659,9 +12675,26 @@ void main() {
     // corners inside a town turn within its strip (2 art pixels), elsewhere eased as the game's line
     const nB = Bf ? Bf.tight : 0, RM = [];
     for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 3.2);
+    // round 7: a factory's own radii (its siding's curve, endFix)
+    if (A && A.rm) for (let k = 0; k < A.rm.length; k++) RM[k] = A.rm[k];
+    if (Bf && Bf.rm) for (let k = 0; k < Bf.rm.length; k++) RM[X2.length - 1 - k] = Bf.rm[k];
     // steps must not go back (a link drawn round the outside): keep them rising
     for (let k = 1; k < I2.length; k++) if (I2[k] < I2[k - 1]) I2[k] = I2[k - 1];
-    const r = roundLine(X2, Y2, I2, RM);   // (round 6: straight, no swerve round a river: it crosses on a bridge)
+    // round 7 (review 6: a junction as a T with a tight curve): between the towns' own points, points
+    // that bend the line only a little (within 0.12 tiles of a straight line, Douglas–Peucker) are left out,
+    // so the legs are long and every corner gets a wide curve
+    const keep = new Uint8Array(X2.length), lo = Math.max(0, nA - 1), hi = Math.min(X2.length - 1, X2.length - nB);
+    for (let k = 0; k < X2.length; k++) if (k <= lo || k >= hi || RM[k] !== 3.2) keep[k] = 1;
+    const dp = function (a, b) {
+      let best = -1, bd = 0.12;
+      const dx = X2[b] - X2[a], dy = Y2[b] - Y2[a], L = Math.hypot(dx, dy) || 1;
+      for (let k = a + 1; k < b; k++) { const d = Math.abs((X2[k] - X2[a]) * dy - (Y2[k] - Y2[a]) * dx) / L; if (d > bd) { bd = d; best = k; } }
+      if (best >= 0) { keep[best] = 1; dp(a, best); dp(best, b); }
+    };
+    for (let a = 0, b = 1; b < X2.length; b++) if (keep[b]) { if (b - a > 1) dp(a, b); a = b; }
+    const KX = [], KY = [], KI = [], KR = [];
+    for (let k = 0; k < X2.length; k++) if (keep[k]) { KX.push(X2[k]); KY.push(Y2[k]); KI.push(I2[k]); KR.push(RM[k]); }
+    const r = roundLine(KX, KY, KI, KR);   // (round 6: straight, no swerve round a river: it crosses on a bridge)
     geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
     TGEO.set(e, geo);
     return geo;
@@ -12703,12 +12736,18 @@ void main() {
     const sg = hor ? Math.sign(X[j] - X[j - 1]) : Math.sign(Y[j] - Y[j - 1]), along = function (i) { return (hor ? X[i] - x0 : Y[i] - y0) * sg; };
     let L = j;   // how far the route runs on in the row (column) it left by
     while (L + 1 < n && (hor ? Y[L + 1] === Y[j] : X[L + 1] === X[j])) L++;
-    const out = Rt - 0.05, endAt = Math.max(out + 0.6, Math.min(out + Math.max(3, 2.5 * Math.abs(d)), along(L) - (L < n - 1 ? 1.5 : 0), lim - 0.05));
+    // round 7 (review 6: hard 45° stairs, uneven steps): the S's middle runs straight at 1 : 3 (else 1 : 2)
+    // across, so every step of the stair is equally long, with short curves at its two corners
+    const out = Rt - 0.05, ad = Math.abs(d), room = Math.min(along(L) - (L < n - 1 ? 1.5 : 0), lim - 0.05) - out;
+    const span = room >= 3 * ad + 0.6 ? 3 * ad : room >= 2 * ad + 0.4 ? 2 * ad : Math.max(0.6, Math.min(Math.max(3, 2.5 * ad), room));
+    const endAt = out + span, rr = Math.min(0.6, span * 0.2);
     let m = j;
-    while (m < n && along(m) <= endAt + 1e-6 && (hor ? Y[m] === Y[j] : X[m] === X[j])) m++;
+    while (m < n && along(m) <= endAt + rr + 1e-6 && (hor ? Y[m] === Y[j] : X[m] === X[j])) m++;
     const step = function (at) { return Math.min(I[Math.min(m, n - 1)], I[j] + Math.max(0, at - along(j))); };
-    const p1 = hor ? [x0 + sg * out, y0] : [x0, y0 + sg * out], p2 = hor ? [x0 + sg * endAt, Y[j]] : [X[j], y0 + sg * endAt];
-    return { x: [x0, p1[0], p2[0]], y: [y0, p1[1], p2[1]], i: [I[0], Math.min(I[j], step(out)), step(endAt)], m: m, near: endAt > lim - 1.5 };   // near: the S ends at the other town
+    const p1 = hor ? [x0 + sg * out, y0] : [x0, y0 + sg * out], p2 = hor ? [x0 + sg * endAt, Y[j]] : [X[j], y0 + sg * endAt], p3 = hor ? [p2[0] + sg, p2[1]] : [p2[0], p2[1] + sg];
+    const S = roundLine([x0, p1[0], p2[0], p3[0]], [y0, p1[1], p2[1], p3[1]], [I[0], Math.min(I[j], step(out)), step(endAt), step(endAt + 1)], [0, rr, rr, 0]);
+    S.xs.pop(); S.ys.pop(); S.ps.pop();
+    return { x: S.xs, y: S.ys, i: S.ps, m: m, near: endAt > lim - 1.5 };   // near: the S ends at the other town
   }
   // how far along from the town (X[0], Y[0]) the other end's town begins, on the row the route leaves by
   function limOf(X, Y, far, K) {
@@ -12734,7 +12773,7 @@ void main() {
       const bx = B ? B.x.slice().reverse() : [], by = B ? B.y.slice().reverse() : [], bi = B ? B.i.map(function (v) { return total - v; }).reverse() : [];
       const k0 = A ? A.m : 0, k1 = B ? n - 1 - B.m : n - 1;
       if (A && B && k0 > k1) {   // no room for both: one S from the one town's row to the other's
-        X = [A.x[0], A.x[1]].concat(bx.slice(1)); Y = [A.y[0], A.y[1]].concat(by.slice(1)); I = [A.i[0], A.i[1]].concat(bi.slice(1));
+        X = [A.x[0], A.x[1], B.x[1], B.x[0]]; Y = [A.y[0], A.y[1], B.y[1], B.y[0]]; I = [A.i[0], A.i[1], total - B.i[1], total - B.i[0]];   // (round 7: the S's are dense, their first point out)
       } else {
         X = (A ? A.x : []).concat(X.slice(k0, k1 + 1), bx); Y = (A ? A.y : []).concat(Y.slice(k0, k1 + 1), by); I = (A ? A.i : []).concat(I.slice(k0, k1 + 1), bi);
       }
@@ -12920,10 +12959,14 @@ void main() {
       q = j;
     }
     let inX = false;
+    const slX = function (qx) { return (qx & 1) === 0; }, slY = function (qx, qy) { return (qy & 1) === 0; };
     for (let q = 0, s = 0; q < SX.length; q++, s += 0.5) {
       const x = SX[q], y = SY[q], nx = SNX[q], ny = SNY[q], X = Math.floor(x), Y = Math.floor(y), dx = SDX[q], dy = SDY[q], len = 1;
       if (inStation(x, y)) { inX = false; continue; }
       const cross = lv === 0 && onRoad(x, y) && onRoad(x + nx * 4, y + ny * 4) && onRoad(x - nx * 4, y - ny * 4);   // a road across, not one beside
+      // (review 7.1: a band of sleepers here, single ones there, a double one at the seam) a sleeper on every
+      // other art pixel along the line, counted on the map (as the station's track: even columns), not by samples
+      const sl = Math.abs(dx) >= Math.abs(dy) ? slX : slY;
       const wet = SW[q] === 1;
       if (wet) {
         // round 6: a steel bridge: a deck with the sleepers on it, a light girder at each side, its
@@ -12939,10 +12982,10 @@ void main() {
       }
       for (let o = -wB - 1; o <= wB + 1; o++) {
         const qx = Math.floor(x + nx * o), qy = Math.floor(y + ny * o), v = qy * 65536 + qx;
-        if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(v); if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0) sleep.add(v); continue; }
+        if (wet) { if (lv === 0 && Math.abs(o) === 1) rail.add(v); if (lv === 0 && Math.abs(o) <= 1 && sl(qx, qy)) sleep.add(v); continue; }
         if (Math.abs(o) <= wB) { if (!cross) bed.add(v); } else if (!cross) rim.add(v);
         if (lv === 0 && Math.abs(o) === 1) rail.add(v);
-        if (lv === 0 && Math.abs(o) <= 1 && (Math.floor(s) & 1) === 0 && !cross) sleep.add(v);
+        if (lv === 0 && Math.abs(o) <= 1 && sl(qx, qy) && !cross) sleep.add(v);
       }
       if (lv > 0) rail.add(Y * 65536 + X);
       if (cross) {

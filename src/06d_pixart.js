@@ -524,17 +524,23 @@
         // stationPlan: tracks at plan y −18, −10, −2 (rails one above and below), platforms −15..−12 and
         // −7..−4; the north track runs down to the middle one at 1:2 over the hall's last L pixels.
         const PS = S, GZ = G.PIX_VIEW.gz, wpx = Math.round(a * PS), L = v ? 16 : 8, ds = wpx - L;
+        // round 7 (review 7.1: blue stripes under the glass read as an office with an escalator): clear
+        // glass, the ground under it in its own colours (ballast, light rails, brown sleepers every other
+        // pixel, light platforms), a parked train on the middle track (red cars with gaps), dark steel ribs
+        // across every 6 pixels (still seen at half size) and a dark frame
+        const tr = C('#9d303c'), trD = C('#66282e');
         const pat = (rx, ry) => {   // rx, ry: plan pixels from the hall's corner (ry 0 = plan y −20)
           const yy = ry - 20, cn = rx < ds ? -18 : Math.round(-18 + (rx - ds + 0.5) * 8 / L);
-          for (const c of [cn, -10, -2]) { if (yy === c - 1 || yy === c + 1) return K.gl3; if (yy === c) return K.gl2; }
-          if ((yy >= -7 && yy < -4) || (yy >= -15 && yy < -12 && rx < ds - 1)) return K.gl0;
-          return K.gl1;
+          if (yy >= -12 && yy <= -8 && rx >= 3 && rx < wpx - 7) return (rx - 3) % 12 === 11 ? K.st5 : (yy === -12 || yy === -8) ? trD : tr;
+          for (const c of [cn, -10, -2]) { if (yy === c - 1 || yy === c + 1) return K.st0; if (yy === c) return (rx & 1) ? K.st3 : K.dt2; if (yy >= c - 2 && yy <= c + 2) return K.st3; }
+          if ((yy >= -7 && yy < -4) || (yy >= -15 && yy < -12 && rx < ds - 1)) return yy === -5 || yy === -13 ? K.wh1 : K.wh0;
+          return K.st3;
         };
-        const rib = (rx) => rx % 4 === 0 || rx === wpx - 1;
+        const rib = (rx) => rx % 6 === 0 || rx === wpx - 1;
         iso.box(x, y, z, a, b, h, {
-          l: (s2, t2) => { const rx = Math.floor(s2 * PS); return rib(rx) ? K.st2 : X.darker(pat(rx, Math.floor(b * PS - GZ * t2))); },
-          r: K.st3,
-          t: (s2, t2) => { const rx = Math.floor(s2 * PS), ry = Math.floor(t2 * PS - GZ * h), hpx = Math.round(b * PS); return rx === 0 || ry < 0 || t2 * PS >= hpx - 1 ? K.st2 : rib(rx) ? K.st1 : pat(rx, ry); },
+          l: (s2, t2) => { const rx = Math.floor(s2 * PS); return rib(rx) ? K.st4 : X.darker(pat(rx, Math.floor(b * PS - GZ * t2))); },
+          r: K.st4,
+          t: (s2, t2) => { const rx = Math.floor(s2 * PS), ry = Math.floor(t2 * PS - GZ * h), hpx = Math.round(b * PS); return rx === 0 || ry < 0 || t2 * PS >= hpx - 1 ? K.st4 : rib(rx) ? K.st4 : pat(rx, ry); },
           k: 1
         });
       });
@@ -550,7 +556,7 @@
     for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
       if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.wh1), r: K.wh3, t: K.wh0, k: 1 }));
-      else if (kd === 3) put(W(cy) + 1, () => iso.box(W(cx), W(cy), z, ax ? 1.7 : 0.67, ax ? 0.67 : 1.7, 0.4, { l: K.st5, r: K.st5, t: (s2, t2) => ((ax ? s2 : t2) > 0.3 && (ax ? s2 : t2) < 0.7 ? K.cnt[Math.abs(cx | 0) % 5] : K.st5), k: 0 }));   // (round 7) a bike seen: dark wheels, a coloured frame, 2 × 5
+      else if (kd === 3) put(W(cy) + 1, () => iso.box(W(cx), W(cy), z, ax ? 2 : 0.55, ax ? 0.55 : 2, 0.4, { l: K.st5, r: K.st5, t: (s2, t2) => ((ax ? s2 : t2) > 0.35 && (ax ? s2 : t2) < 1.65 ? K.cnt[Math.abs(Math.round(cx * 3)) % 5] : K.st5), k: 0 }));   // (round 7) a bike seen: dark wheels at its ends, a coloured frame between, 1.5 × 6 with gravel between bikes (review 7.1)
       else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     }
     L.sort((p, q) => p.k - q.k);
