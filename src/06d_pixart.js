@@ -523,24 +523,27 @@
         // and an outline (k 1: a clear edge; the page's shadow falls from its height). The pattern follows
         // stationPlan: tracks at plan y −18, −10, −2 (rails one above and below), platforms −15..−12 and
         // −7..−4; the north track runs down to the middle one at 1:2 over the hall's last L pixels.
-        const PS = S, GZ = G.PIX_VIEW.gz, wpx = Math.round(a * PS), L = v ? 16 : 8, ds = wpx - L;
+        // round 7 (review 7.2: the switches under the roof as strokes, one platform, the hall not read as
+        // a hall): the hall over two straight tracks (plan y −10 and −2) and two platforms (−15..−12 and
+        // −7..−4), from plan y −16; the switch lies in the open east of it (stationPlan)
+        const PS = S, GZ = G.PIX_VIEW.gz, wpx = Math.round(a * PS);
         // round 7 (review 7.1: blue stripes under the glass read as an office with an escalator): clear
         // glass, the ground under it in its own colours (ballast, light rails, brown sleepers every other
-        // pixel, light platforms), a parked train on the middle track (red cars with gaps), dark steel ribs
+        // pixel, light platforms), a parked train on the north track (red cars with gaps), dark steel ribs
         // across every 6 pixels (still seen at half size) and a dark frame
         const tr = C('#9d303c'), trD = C('#66282e');
-        const pat = (rx, ry) => {   // rx, ry: plan pixels from the hall's corner (ry 0 = plan y −20)
-          const yy = ry - 20, cn = rx < ds ? -18 : Math.round(-18 + (rx - ds + 0.5) * 8 / L);
-          if (yy >= -12 && yy <= -8 && rx >= 3 && rx < wpx - 7) return (rx - 3) % 12 === 11 ? K.st5 : (yy === -12 || yy === -8) ? trD : tr;
-          for (const c of [cn, -10, -2]) { if (yy === c - 1 || yy === c + 1) return K.st0; if (yy === c) return (rx & 1) ? K.st3 : K.dt2; if (yy >= c - 2 && yy <= c + 2) return K.st3; }
-          if ((yy >= -7 && yy < -4) || (yy >= -15 && yy < -12 && rx < ds - 1)) return yy === -5 || yy === -13 ? K.wh1 : K.wh0;
+        const pat = (rx, ry) => {   // rx, ry: plan pixels from the hall's corner (ry 0 = plan y −16)
+          const yy = ry - 16;
+          if (yy >= -12 && yy <= -8 && rx >= 3 && rx < wpx - 4) return (rx - 3) % 12 === 11 ? K.st5 : (yy === -12 || yy === -8) ? trD : tr;
+          for (const c of [-10, -2]) { if (yy === c - 1 || yy === c + 1) return K.st0; if (yy === c) return (rx & 1) ? K.st3 : K.dt2; if (yy >= c - 2 && yy <= c + 2) return K.st3; }
+          if ((yy >= -7 && yy < -4) || (yy >= -15 && yy < -12)) return yy === -5 || yy === -13 ? K.wh1 : K.wh0;
           return K.st3;
         };
         const rib = (rx) => rx % 6 === 0 || rx === wpx - 1;
         iso.box(x, y, z, a, b, h, {
           l: (s2, t2) => { const rx = Math.floor(s2 * PS); return rib(rx) ? K.st4 : X.darker(pat(rx, Math.floor(b * PS - GZ * t2))); },
           r: K.st4,
-          t: (s2, t2) => { const rx = Math.floor(s2 * PS), ry = Math.floor(t2 * PS - GZ * h), hpx = Math.round(b * PS); return rx === 0 || ry < 0 || t2 * PS >= hpx - 1 ? K.st4 : rib(rx) ? K.st4 : pat(rx, ry); },
+          t: (s2, t2) => { const rx = Math.floor(s2 * PS), ry = Math.floor(t2 * PS - GZ * h), hpx = Math.round(b * PS); const mid = hpx >> 1; if (rx === 0 || ry < 0 || t2 * PS >= hpx - 1 || rib(rx)) return K.st4; if (ry === mid) return K.wh0; return ry < mid ? X.lighter(pat(rx, ry)) : pat(rx, ry); },   // (review 7.2) a gabled glass roof: a light ridge along it, its north slope in the light
           k: 1
         });
       });
@@ -565,8 +568,13 @@
     // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
-    // (review 5.3: on asphalt not black, a darker asphalt; round 6: the darkest blue grey, so the towers' shadows read)
-    const SHC = { 1: C('#2c303d'), 17: C('#2c303d'), 5: C('#2c303d'), 19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
+    // round 7 (review: green patches over the rails): the lawn of the rail strips (y −5..1 across, x −5..1
+    // down) carries the page's track; a shadow there is the ballast's dark tone, not the lawn's green
+    for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) { const i = (yy + RR) * SW + xx + RR; if ((yy >= -5 && yy <= 1) || (xx >= -5 && xx <= 1)) MG[i] = 0; }   // (review 7.2: dark blocks over the rails: no shadow on the strip at all)
+    // (review 5.3: on asphalt not black, a darker asphalt; round 6: the darkest blue grey, so the towers' shadows read;
+    // round 7, review «dark blocks on the road»: one step lighter, the asphalt's own dark tone)
+    const SHC = { 5: C('#3d4552'),   // (review 7.2: dark blocks on the roadway: no shadow on asphalt and its marks)
+      19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
     iso.p.castShadows(HK, groundShade);

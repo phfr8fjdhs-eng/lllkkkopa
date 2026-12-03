@@ -149,7 +149,7 @@
     {
       n: 169, date: '05.12.2026', title: 'Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen', lang: true, pixel: true,
       text: 'Die Städte der Pixel-Version haben fünf Grundformen, die man auf den ersten Blick unterscheidet: eine Hauptstrasse mit schmalen Gassen, ein Raster aus gleichen Blöcken, ein Ring um einen runden Platz mit dem Rathaus, ein T aus zwei Strassen und eine Stadt längs am Wasser mit Promenade. Der grosse Bahnhof hat seinen Vorplatz mit Bus und Taxis an der Strasse, die Gleise liegen hinter dem Gebäude unter einer Glashalle, durch die man Gleise und Bahnsteige sieht. Weichen und Gleisecken sind Bögen, Strassen queren Flüsse ohne Buckel.',
-      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 19, 6, 0)] },
+      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 18, 5, 0), circ(71, 21, 4, 0), circ(63, 21, 3, 0), circ(66, 23, 3, 0), circ(60, 18, 2, 0), circ(69, 14, 2, 0), circ(74, 23, 3, 0)] },   // (round 7: a bay of three rounds, no octagon)
       me: { x: 37, y: 18, box: [0, 0, 76, 30], troops: 90000, gold: 5000000, build: FORMS169.map(function (f) { return [UT.CITY, f[0], f[1], 40]; }).concat([[UT.FACTORY, 30, 21, 8]]) },
       foes: [],
       allow: ALL, quest: none,

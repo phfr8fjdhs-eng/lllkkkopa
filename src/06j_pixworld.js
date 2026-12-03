@@ -630,15 +630,32 @@
     for (const p of PREW) want(p.lv, p.tx, p.ty, p.sig, p.list, p.prio);
   }
   // For the tests: is the near view sharp (every tile in view made, or the part of it in view)?
+  // round 7: the part of a near tile in view (snapped to 8 fields) in pieces of at most 32 × 32 fields
+  // (on the grid of 32), so two workers share a big part; [x0, y0, w, h] in fields
+  function partsOf(v, tx, ty) {
+    const F = fieldsOf(0), W = GAME ? GAME.W : 0, H = GAME ? GAME.H : 0, out = [];
+    const px0 = Math.max(tx * F, Math.floor(v.vx0 / 8) * 8), py0 = Math.max(ty * F, Math.floor(v.vy0 / 8) * 8);
+    const px1 = Math.min((tx + 1) * F, W, Math.ceil(v.vx1 / 8) * 8), py1 = Math.min((ty + 1) * F, H, Math.ceil(v.vy1 / 8) * 8);
+    for (let y = py0; y < py1; y = (Math.floor(y / 32) + 1) * 32) for (let x = px0; x < px1; x = (Math.floor(x / 32) + 1) * 32) {
+      const x1 = Math.min(px1, (Math.floor(x / 32) + 1) * 32), y1 = Math.min(py1, (Math.floor(y / 32) + 1) * 32);
+      out.push([x, y, x1 - x, y1 - y]);
+    }
+    return out;
+  }
+  function partKey(tx, ty, p) { return 'p' + keyOf(0, tx, ty) + ':' + p[0] + ',' + p[1] + ',' + p[2] + ',' + p[3]; }
+  function partsDone(v, tx, ty) {
+    const L = partsOf(v, tx, ty);
+    if (!L.length) return false;
+    for (const p of L) if (!PARTS.has(partKey(tx, ty, p))) return false;
+    return true;
+  }
   PW.sharp = function (viewObj, g) {
     const z = viewObj.cam.z, v = view(viewObj, g, z, viewObj.cw / 2 - viewObj.cam.x * z, viewObj.ch / 2 - viewObj.cam.y * z);
     if (v.lv !== 0) return false;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       const t = CACHE.get(keyOf(0, tx, ty));
       if (t && t.cv) continue;
-      let part = false;
-      for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(0, tx, ty) + ':') === 0) { part = true; break; }
-      if (!part) return false;
+      if (!partsDone(v, tx, ty)) return false;
     }
     return true;
   };
@@ -655,9 +672,7 @@
     for (let ty = Math.floor(v.vy0 / F2); ty * F2 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F2); tx * F2 < v.vx1; tx++) {
       const t = CACHE.get(keyOf(l, tx, ty));
       if (t && t.cv) continue;
-      let part = false;
-      if (l === 0) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(0, tx, ty) + ':') === 0) { part = true; break; }
-      if (!part) return false;
+      if (l !== 0 || !partsDone(v, tx, ty)) return false;
     }
     return true;
   }
@@ -680,7 +695,7 @@
       let ok = false;
       for (let l2 = v.lv; l2 <= v.lv + 4 && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
       // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
-      if (!ok && v.lv === 0) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(0, tx, ty) + ':') === 0) { ok = true; break; }
+      if (!ok && v.lv === 0) ok = partsDone(v, tx, ty);
       if (!ok) return false;
     }
     return true;
@@ -703,8 +718,10 @@
     // the whole view the plain map stays alone (nothing is drawn, the tiles are only asked for): never
     // single landscape tiles with straight edges beside the plain map
     // (then the stage between, so the view sharpens in whole steps: coarse, half, sharp)
+    // (near, the coarse one is stage 3, not 2: stage 2 has tiles of the near stage's size, 6 to 9 for the
+    // view, each a job of 100 ms before the sharp parts; stage 3 is 1 to 2 of them)
     for (let d = 2; d >= 1; d--) {
-      const lvC = Math.min(lv + d, 7), FC = fieldsOf(lvC);
+      const lvC = Math.min(lv + d + (lv === 0 && d === 2 ? 1 : 0), 7), FC = fieldsOf(lvC);
       for (let ty = Math.floor(v.vy0 / FC); ty * FC < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / FC); tx * FC < v.vx1; tx++) want(lvC, tx, ty, '', NONE, (lv ? -100 : -5) + 40 * (2 - d));   // (near after the parts in view: sharp first)
     }
     const FL = floorOf(v);
@@ -720,7 +737,7 @@
       const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigOf(list);
       const inView = tx * F < v.vx1 && (tx + 1) * F > v.vx0 && ty * F < v.vy1 && (ty + 1) * F > v.vy0;
       // near, a tile only partly in view: its part comes first, the whole tile after the others in view
-      const partly = lv === 0 && inView && (Math.min((tx + 1) * F, v.vx1) - Math.max(tx * F, v.vx0)) * (Math.min((ty + 1) * F, v.vy1) - Math.max(ty * F, v.vy0)) < 0.6 * F * F;
+      const partly = lv === 0 && inView;   // (round 7: every one; its parts in view come first, partsOf)
       const prio = (inView ? (partly ? 10 : 0) : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
@@ -748,21 +765,25 @@
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
       if (lv === 0) {
-        const px0 = Math.max(tx * F, Math.floor(v.vx0 / 8) * 8), py0 = Math.max(ty * F, Math.floor(v.vy0 / 8) * 8);
-        const px1 = Math.min((tx + 1) * F, W, Math.ceil(v.vx1 / 8) * 8), py1 = Math.min((ty + 1) * F, H, Math.ceil(v.vy1 / 8) * 8);
-        if (px1 > px0 && py1 > py0 && (px1 - px0) * (py1 - py0) < 0.6 * F * F) {
-          const pk = 'p' + keyOf(lv, tx, ty) + ':' + px0 + ',' + py0 + ',' + (px1 - px0) + ',' + (py1 - py0), pt = PARTS.get(pk);
+        // (round 7: in pieces of at most 32 × 32 fields, so both workers share a big part, partsOf)
+        let allP = true;
+        for (const pp of partsOf(v, tx, ty)) {
+          const px0 = pp[0], py0 = pp[1], pk = partKey(tx, ty, pp), pt = PARTS.get(pk);
           if (pt) {
             pt.seen = FRAME;
             if (FL > 0) continue;   // (round 7: shown once the whole view is there)
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
             const fc = viewObj.fogCv;
-            if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, px0 / CS, py0 / CS, (px1 - px0) / CS, (py1 - py0) / CS, OX + px0 * zd, OY + py0 * zd, (px1 - px0) * zd, (py1 - py0) * zd); }
+            if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, px0 / CS, py0 / CS, pp[2] / CS, pp[3] / CS, OX + px0 * zd, OY + py0 * zd, pp[2] * zd, pp[3] * zd); }
             ctx.imageSmoothingEnabled = lv > 2;
-          } else if (!BUSY.has(pk) && !QUEUE.some(function (j) { return j.key === pk; })) QUEUE.push({ key: pk, lv: 0, tx: tx, ty: ty, sig: sig, structs: list.slice(), prio: prio - 10.5, frame: FRAME, part: [px0, py0, px1 - px0, py1 - py0] });
+            continue;
+          }
+          allP = false;
+          if (!BUSY.has(pk) && !QUEUE.some(function (j) { return j.key === pk; })) QUEUE.push({ key: pk, lv: 0, tx: tx, ty: ty, sig: sig, structs: list.slice(), prio: prio - 10.5, frame: FRAME, part: pp });
           else { const q = QUEUE.find(function (j) { return j.key === pk; }); if (q) q.frame = FRAME; }
         }
+        if (allP && FL > 0) continue;
       }
       // and the next coarser one is asked for, so a stand-in comes soon
       // round 4: at the middle and far stage before anything else (it is cheap): no plain map of the

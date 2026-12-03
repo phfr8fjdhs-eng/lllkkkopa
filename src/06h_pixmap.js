@@ -134,7 +134,7 @@
   //   b       [type, x0, y0, x1, y1, height, variant] (the picture's things: houses, blocks, towers ...)
   //   trees   [x, y]; cars [x, y, along x?]; R: how far it reaches
   // Only for the modern era; the medieval towns (laid aside) keep their round ground.
-  const MAT = G.PM_MAT = { ASPH: 1, WALK: 2, PLAZA: 3, LAWN: 4, PARKING: 5, CONC: 6, GRAVEL: 7, DIRT: 8, PITCH: 9, RUNWAY: 10, HEDGE: 11, DRIVE: 12, GARDEN: 13, TRACK: 14, APRON: 15, BED: 16, MARK: 17, PLATFORM: 18, TBED: 19, TRAIL: 20, TSLEEP: 21, TRIM: 22, STAIRS: 24 };   // round 6: 19..22 a station's track (ballast, rail, sleepers, gravel rim), 24 the stairs to an underpass
+  const MAT = G.PM_MAT = { ASPH: 1, WALK: 2, PLAZA: 3, LAWN: 4, PARKING: 5, CONC: 6, GRAVEL: 7, DIRT: 8, PITCH: 9, RUNWAY: 10, HEDGE: 11, DRIVE: 12, GARDEN: 13, TRACK: 14, APRON: 15, BED: 16, MARK: 17, PLATFORM: 18, TBED: 19, TRAIL: 20, TSLEEP: 21, TRIM: 22, PORTAL: 23, STAIRS: 24 };   // round 6: 19..22 a station's track (ballast, rail, sleepers, gravel rim), 24 the stairs to an underpass
   const PLANS = new Map();
   // the cells of a town: index ±1, ±2 from the crossing of its two avenues (the avenue across lies
   // at y −3..9, the one down at x −3..9: the rail on 0 in the median, the road lanes on the lower or
@@ -167,10 +167,10 @@
       buf(x0, x1, -2, west, east);
       return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2) };
     }
-    const diag = (xa, ya, xb, yb) => {
-      // (review 6.5: rails of one pixel per column touched only at a corner) every rail is a closed line:
-      // at each step the column holds both rows; no sleepers on the slant
-      const at = (x) => Math.round(ya + (x - xa + 0.5) * (yb - ya) / (xb - xa));
+    const smoothS = (xa, ya, xb, yb) => {
+      // (review 6.5: rails of one pixel per column touched only at a corner) every rail a closed line;
+      // round 7 (review 7.2: 45° stairs) along a smooth S (steps long at its ends, short in its middle: a curve, no stair)
+      const at = (x) => { const t = (x - xa + 0.5) / (xb - xa), f = t * t * (3 - 2 * t); return Math.round(ya + (yb - ya) * f); };
       for (let x = xa; x < xb; x++) R(x, at(x) - 3, x + 1, at(x) + 4, MAT.TBED);
       for (let x = xa; x < xb; x++) {
         const c = at(x), p = x > xa ? at(x - 1) : c, lo = Math.min(c, p), hi = Math.max(c, p);
@@ -182,9 +182,9 @@
       // (review 7.1: the second track had a buffer stop at each end, no switch) it joins the main track at
       // the east end by a switch at 1:2, like D and E (round 7: over the second cell, 16 pixels for 8 rows;
       // on one cell it was 8 for 8, a 45° stair)
-      const sl = sm >= 2 ? 16 : 8;
+      const sl = sm >= 2 ? 20 : 8;
       track(x0, x1 - sl, -10); R(x0, -7, x1 - sl - 1, -4, MAT.PLATFORM); R(x0, -15, x1, -12, MAT.PLATFORM); R(x0, -13, x1, -12, MAT.TRIM);
-      diag(x1 - sl, -10, x1, -2); R(x1 - sl, -3, x1, -2, MAT.TRAIL); R(x1 - sl, -1, x1, 0, MAT.TRAIL);
+      smoothS(x1 - sl, -10, x1, -2); R(x1 - sl, -3, x1, -2, MAT.TRAIL); R(x1 - sl, -1, x1, 0, MAT.TRAIL);
       buf(x0, x1, -10, true, false);
       // (review 6.3: a roof over the island platform hid the north track and the house platform behind it: the two platforms stay open)
       // round 7: the stairs to the underpass on both platforms, 4 wide (a dark opening and steps)
@@ -197,26 +197,30 @@
       buf(x0, x1, -2, west, east);
       return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2) };
     }
-    // D, E (round 7): from the west the forecourt on the street down (taxis, a bus, the bus stop), the
-    // building across the heads of the hall's tracks (the tracks behind it, never between it and the
-    // street), the glass hall over all three tracks, and the throat: the north track joins the middle
-    // one, that one the main track, each by a switch at 1:2 (steps of two pixels, no 45° stairs)
-    const pz = x0 + 9, hx = x0 + (sm >= 3 ? 17 : 15), hE = x1 - (sm >= 3 ? 16 : 8);
-    const sw = sm >= 3 ? hE - 16 : hE - 8;   // where the north track starts down
-    R(hx, -22, hE, -3, MAT.CONC); R(hE, -22, x1, -3, MAT.LAWN);   // (review 6.4: concrete under the hall; review 7.1: no light plate with a stair line; round 7: the throat on the lawn, as the line outside, no light gravel square)
-    track(hx, hE, -10); track(hx, sw, -18);
-    R(hx, -7, hE, -4, MAT.PLATFORM); R(hx, -15, sw - 1, -12, MAT.PLATFORM);
-    diag(sw, -18, hE, -10); diag(hE, -10, x1, -2);
+    // D, E (round 7, review 7.2: the track lay between the building and the main street, no forecourt on
+    // it, the switches under the roof as 45° strokes): the forecourt on the corner of the avenue and the
+    // street down (bus at the stop, taxis beside the building, all along the avenue), the building at
+    // the head of the hall down to the avenue, the glass hall over two tracks and two platforms, the
+    // tracks behind the building; the throat east of the hall in the open, one switch as a curve. A
+    // route from the west runs under the forecourt and the building (a portal at the street down; the
+    // page hides the train there, src/06_view.js drawTrainPix)
+    const Ls = sm >= 3 ? 20 : 16, pz = x0 + (sm >= 3 ? 10 : 6), hx = pz + (sm >= 3 ? 8 : 6), hE = x1 - Ls;
+    R(hx, -22, x1, -16, MAT.LAWN); R(hE, -16, x1, -3, MAT.LAWN);   // behind the hall and the throat: the strip's lawn
+    R(hx, -16, hE, -3, MAT.CONC);
+    track(hx, hE, -10);
+    R(hx, -7, hE, -4, MAT.PLATFORM); R(hx, -15, hE, -12, MAT.PLATFORM); R(hx, -16, hE, -15, MAT.TRIM);
+    smoothS(hE, -10, x1, -2);
     R(hE, -3, x1, -2, MAT.TRAIL); R(hE, -1, x1, 0, MAT.TRAIL);   // the main track's rails through the switch
-    buf(hx, hE, -10, true, false); buf(hx, sw, -18, true, false);
-    R(x0, -20, pz, -5, MAT.PLAZA);
-    B('hall2', pz, -19, hx, -6, 9, 1);
-    B('glasshall', hx, -20, hE, 1, 4, sm >= 3 ? 1 : 0);
-    B('shelter', x0, -8, x0 + 2, -6, 3, 0);
-    Car(x0 + 1, -19, false, 1);   // the bus at the stop
-    for (let k = 0; k < 3; k++) Car(x0 + 5, -19 + k * 5, false, 2);   // taxis in a row (a gap between them)
-    buf(x0, x1, -2, west, east);
-    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2) };
+    buf(hx, hE, -10, true, false);
+    R(x0, -20, hx, 2, MAT.PLAZA);   // the forecourt, over the tracks' way in from the west
+    if (!west) buf(hx, x1, -2, true, false);
+    else { R(x0, -5, x0 + 2, 1, MAT.TRIM); R(x0, -4, x0 + 2, 0, MAT.PORTAL); }   // the portal of the way under the forecourt
+    B('hall2', pz, -20, hx, 0, 9, 1);
+    B('glasshall', hx, -16, hE, 1, 4, sm >= 3 ? 1 : 0);
+    B('shelter', x0 + 2.5, -6, x0 + 8, -4.5, 3, 0); Car(x0 + 2.5, -3.6, true, 1);   // the bus stop on the avenue, the bus in front of it
+    for (let k = 0; k < 3; k++) Car(x0 + 2.5, -18 + k * 4, true, 2);   // taxis waiting, one behind the other, beside the building
+    buf(hx, x1, -2, false, east);
+    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? [x0, hx] : null };
   }
   // round 7: the places of the blocks of a town by its form, nearest first (cell indices i, j; the
   // station's cells (1 .. 3, −1) are left out by the caller). AX, SD: see cityPlan.
@@ -248,7 +252,8 @@
     // square, 4 a T, 5 a town along the water (AX: the water north or south (0) or east or west (1),
     // SD: south or east). 0: the plan of round 6 (a cross, by VAR), for the measures without a place.
     const FORM = st >= 2 ? (['', 'main', 'grid', 'ring', 't', 'long'][FM] || '') : '';
-    const SM = !FORM || st < 3 ? 2 : 3;   // the station's cells: B, C two, D, E three (round 7: room for switches at 1:2)
+    const SM = st < 3 ? 2 : 3;   // the station's cells: B, C two, D, E three (round 7: room for switches; review 7.2: D, E without a form too)
+    if (!FORM && st >= 3) L0.push([3, -1, 'station2']);
     const RC = [5, 27], RI = 12, RO = 17;                  // the ring: its middle, inner and outer radius
     let FORM0 = null;
     const drop = new Set();
@@ -1657,7 +1662,8 @@
         else if (gm === 20) put(tkC[1]);                                                                             // a rail
         else if (gm === 21) put((hx & 1) ? tkC[0] : tkC[2]);                                                         // a sleeper every other pixel
         else if (gm === 22) put(tkC[3]);                                                                             // the gravel rim
-        else if (gm === 24) put(tkC[4]);                                                                             // stairs down to the underpass (round 7: one dark opening)
+        else if (gm === 24) put((hx & 1) ? tkC[4] : tkC[0]);                                                     // stairs down to the underpass (review 7.2: steps seen, a dark and a grey stripe)
+        else if (gm === 23) put(tkC[4]);                                                                             // round 7: the portal of a big station's way in
         else put(MAT[4][1]);
         if (gm !== 4 && gm !== 13) mul(sh < 0.95 ? 0.95 : sh > 1.05 ? 1.05 : sh);   // green of a town takes the land's light like the land
         if (GE[i] === 1) put(fenceP);   // (review 6.3: posts every third pixel read as a dotted edge) the fence one dark line

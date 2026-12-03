@@ -1580,7 +1580,7 @@
       else { const xs = ux + sg * (Rt + 4 / K); pts = [[xf, sy], [xs, sy], [xs, uy + ny * (Rt + 0.3)]]; d = Math.abs(xs - ex); al = Rt + 0.3; }
       const end = al + Math.max(1.2, 2.5 * d);
       while (i < px.length - 1 && (nx ? (px[i] - ux) * nx : (py[i] - uy) * ny) < end) i++;
-      return { pts: pts, ps: pts.map(function () { return iE; }), i: i, tight: 0, rm: nx ? [0, 3.2] : [0, 6 / K, 3.2] };
+      return { pts: pts, ps: pts.map(function () { return iE; }), i: i, tight: 0, rm: nx ? [0, 3.2] : [0, 16 / K, 3.2] };   // (review 7.2: the siding's corner as a wide curve, over the yard's paved rim)
     } else pts = [[ex - nx * 3 / K, ey - ny * 3 / K]];   // a yard: the track runs 3 art pixels into it and ends at a buffer stop (round 6: no blind end out in front, trackShape)
     // steps: the drawn points inside share the route's steps up to the edge, by length
     let L = 0;
@@ -1635,6 +1635,14 @@
     for (let k = 0; k < X2.length; k++) if (keep[k]) { KX.push(X2[k]); KY.push(Y2[k]); KI.push(I2[k]); KR.push(RM[k]); }
     const r = roundLine(KX, KY, KI, KR);   // (round 6: straight, no swerve round a river: it crosses on a bridge)
     geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
+    // round 7 (review 7.2: the track between the station and the main street): where a route from the
+    // west runs under a big station's forecourt and building (stationPlan cov), the train is not drawn
+    for (const u of [e.a, e.b]) {
+      const P = planOf(u), cv = P && P.city && P.pl && P.pl.trk && P.pl.trk.cov;
+      if (!cv) continue;
+      const ux = u.x + (P.off ? P.off[0] / K : 0), uy = u.y + (P.off ? P.off[1] / K : 0);
+      (geo.cov || (geo.cov = [])).push(ux + (cv[0] - 1) / K, uy - 6 / K, ux + cv[1] / K, uy + 2 / K);
+    }
     TGEO.set(e, geo);
     return geo;
   }
@@ -1902,7 +1910,7 @@
     for (let q = 0, s = 0; q < SX.length; q++, s += 0.5) {
       const x = SX[q], y = SY[q], nx = SNX[q], ny = SNY[q], X = Math.floor(x), Y = Math.floor(y), dx = SDX[q], dy = SDY[q], len = 1;
       if (inStation(x, y)) { inX = false; continue; }
-      const cross = lv === 0 && onRoad(x, y) && onRoad(x + nx * 4, y + ny * 4) && onRoad(x - nx * 4, y - ny * 4);   // a road across, not one beside
+      const cross = lv === 0 && onRoad(x, y) && (onRoad(x + nx * 4, y + ny * 4) || onRoad(x - nx * 4, y - ny * 4));   // a road across, not one beside (round 7: also a flat crossing, the road on one side; one beside never touches the middle)
       // (review 7.1: a band of sleepers here, single ones there, a double one at the seam) a sleeper on every
       // other art pixel along the line, counted on the map (as the station's track: even columns), not by samples
       const sl = Math.abs(dx) >= Math.abs(dy) ? slX : slY;
@@ -3315,7 +3323,7 @@
   // Pixel style: the engine and two wagons as pictures, seen from above at a slant like everything
   // else, drawn for each of the four directions (never mirrored or turned; src/06e_pixfx.js, car).
   // Anchored on the middle of the track; the cars are drawn from the top of the screen down.
-  const TCARS = [{ x: 0, y: 0, a: 0, k: 0 }, { x: 0, y: 0, a: 0, k: 0 }, { x: 0, y: 0, a: 0, k: 0 }];
+  const TCARS = [{ x: 0, y: 0, a: 0, k: 0, h: false }, { x: 0, y: 0, a: 0, k: 0, h: false }, { x: 0, y: 0, a: 0, k: 0, h: false }];
   View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked) {
     const zz = z * (g.S || 1), u0 = pixU(zz), dpr = this.dpr, far = zz <= 1.2, p = u.owner;
     if (!parked && PW_U) {   // round 6: remember it (parkedTrains)
@@ -3331,10 +3339,13 @@
       railAt(geo, within(head - dir * k * gap, 0, n - 1), RP);
       const c = TCARS[k];
       c.x = (RP.x + 0.5) * z + ox; c.y = (RP.y + 0.5) * z + oy; c.a = RP.a; c.k = k;
+      c.h = false;
+      if (geo.cov) for (let q = 0; q < geo.cov.length; q += 4) if (RP.x >= geo.cov[q] && RP.x <= geo.cov[q + 2] && RP.y >= geo.cov[q + 1] && RP.y <= geo.cov[q + 3]) c.h = true;   // (under a station's forecourt)
     }
     const order = TCARS[0].y <= TCARS[2].y ? ORDER_DOWN : ORDER_UP;
     for (let i = 0; i < 3; i++) {
       const c = TCARS[order[i]], cs = Math.cos(c.a), sn = Math.sin(c.a);
+      if (c.h) continue;
       const d = Math.abs(cs) >= Math.abs(sn) ? (cs < 0 ? 'l' : 'h') : (sn > 0 ? 'd' : 'u');
       PD.blit(ctx, PD.car(c.k ? (u.id + c.k) % 3 : 'loco', d), p, c.x, c.y, u0, dpr, false, far, down);
     }

@@ -2069,3 +2069,88 @@ Bilder: Szene 169 (fünf Städte, Buchstaben vertauscht: A Ring, B am Wasser, C 
 > Bereinigt: **6 grob, 14 mittel, 10 klein.**
 >
 > **Gesamturteil:** Raster und Palette sind sauber, und die Stadtformen A, C und D sind erkennbar. Aber die Glashalle liest sich nicht als Halle, der Bahnhof steht falsch zur Hauptstrasse, die Velos fehlen, in D gibt es einen Gleisversatz, und alle Städte wiederholen dasselbe Muster. So erfüllt der Stand die Bahnhof-Kriterien noch nicht und braucht eine weitere Runde.
+
+### Prüfer Runde 7, Antwort 2 (alle Punkte, nach Strassen, Weichen und Start, wörtlich)
+
+Bilder: Szene 167 und 168 (weit, mittel, nah, Stufen A, C, E im Spielzoom), Szene 169 (fünf Formen und alle zusammen), Erde beim Start und nach 3 Minuten. Stand `cfe6a3c`.
+
+> **Grob**
+>
+> 1. **Gleis liegt zwischen Empfangsgebäude und Hauptstrasse (alle Bahnhöfe D/E).** Bilder: szene168_stufe4_spiel (Gleis y≈365–380 zwischen Gebäude 590–630/275–360 und Hauptstrasse y≈390–410), szene167_stufe4_spiel (560–780, 305–325), form1–5 und spaet/erde_spiel (560–790, 365–380). Es gibt keinen Vorplatz an der Hauptstrasse. Bus und 3 Taxis stehen senkrecht aufgereiht an der Seitenstrasse (168_stufe4 ≈560–590, 295–355).
+> 2. **Die Glashalle liest sich nicht als Halle.** Bild 168_stufe4 (625–720, 285–385), gleich in 167_stufe4 und form1–5. Das Dach ist eine graue, halbdurchsichtige Fläche mit 4 senkrechten Rippen. Darunter liegen diagonale Weichenstriche statt paralleler Bahnsteiggleise, und es gibt nur einen hellen Bahnsteig. Das Streckengleis läuft am unteren Rand halb unter dem Dach durch.
+> 3. **Harte 45°-Treppen statt Bögen.**
+>    - Weichenfächer östlich der Halle: 168_stufe4 (720–790, 335–385), 168_stufe2 (650–700, 340–375), 167_stufe4 (730–790, 280–320).
+>    - Einmündung des Stadtgleises ins Längsgleis als 45°-Leiter mit T-Stoss: 167_stufe4 (1018–1065, 270–327).
+> 4. **Werkgleis der Fabrik mit fast rechtwinkligen Ecken** (Radius 1–2 Kunstpixel). Bild spaet/erde_spiel (395–420, 362–385 und 395–420, 470–500). In szene169_alle ist die Ecke unten links an der Fabrik gleich (≈508–520, 495–505).
+> 5. **Mittlere Ansicht 168: Bahn und Strasse sind zwischen Stadt und Strecke unterbrochen.** Bild szene168_mittel.
+>    - Lücke von etwa 40 px: Bahnhofsgleis endet bei x≈690, die Strecke beginnt erst bei x≈731 (y≈375).
+>    - Die Strasse endet bei 685, dann folgt ein rosa Streifen bis 705 (y≈390).
+>    - Splitterpixel der Weiche bei (690–705, 357–372).
+>    - Der Kreisel fehlt und erscheint als flache rosa Fläche (611–633, 399–424).
+> 6. **Strassen enden stumpf am Gleis.**
+>    - Hauptstrasse endet treppig an der Gleiskurve: 167_stufe4 (980–1040, 325–342).
+>    - Strassenschleife nördlich des Bahnhofs endet am Gleis: 167_stufe4 (795, 230–300) und 167_stufe2 (702–718, 230–302).
+> 7. **Gleis überfährt eine Strasse ohne Bahnübergang** (Gleis und Fahrbahn überlagern sich). Bild szene169_form2 (965–995, 370–420).
+> 8. **Gleis von grünen Flecken übermalt, dunkle Flecken auf der Fahrbahn.**
+>    - Dunkelgrüne Gartenflächen über den Schienen: form3 (442–586, 243–265) und form5 (365–575, 365–385).
+>    - Dunkle Schattenblöcke auf Gleis und Strasse: form3 (466–522, 269–293), form5 (390–560, 390–405), 168_stufe4 (405–460, 387–412).
+> 9. **See als Achteck mit geraden 45°-Kanten.** Bild szene169_alle (990–1175, 370–540), auch in form5 (1000–1030, 650–700) sichtbar. Die Tiefenbänder innen sind ebenfalls polygonal, das mittlere Band als Raute (≈1020–1145, 395–510).
+> 10. **Strassenstummel und blinde Enden.**
+>     - Stummel südlich des Kreisels: 168_stufe2 (527–556, 560–578).
+>     - Westende der Hauptstrasse im Gras: 168_stufe4 (265, 390–412) und 168_stufe2 (345, 390–412).
+>     - Gasse vom Kreisel endet am Hochhaus: 168_stufe4 (422–472, 480–500).
+>     - Strasse von der Fabrik endet im Gras: spaet/erde_spiel (420–505, 385–405).
+>     - Ostende von Strasse und Gleis: form5 (838–858, 370–410) und spaet/erde_spiel (1075, 385–400).
+>     - Gassenenden mit grauen Quadraten: 167_nah (545–562, 290–302; 626–642, 290–302; 545–562, 482–495; 626–642, 481–495; 662–678, 481–495; 742–755, 480–495).
+> 11. **Gleisabzweig mitten auf der Strassenkreuzung**, diagonal über Bahnübergang und Fahrbahn. Bild spaet/erde_spiel (630–655, 365–390).
+>
+> **Mittel**
+>
+> 12. **Stufe A: Velos nicht als Velos lesbar.** Es sind 3 senkrechte Farbbalken (grün, gelb, rot), 4 px hoch. Bilder: 168_stufe0 (≈577–592, 326–337) und 167_stufe0 (≈578–605, 266–280).
+> 13. **Stufe C: Unterführung schwach, Bus an der Seitenstrasse.** Die Treppen sind nur dunkle Rechtecke ohne Stufen (168_stufe2 ≈566–590, 326–334 und 358–366). Der Bus steht an der Seitenstrasse statt an einem Vorplatz.
+> 14. **Gleis endet mit Prellbock vor der Nachbarstadt**, deren Gleis versetzt und in anderem Stil weiterläuft. Bild 168_stufe4 (1202–1250, 362–385).
+> 15. **Versatz und Stufen in der Fahrbahn.**
+>     - Unterkante springt um 1 Kunstpixel: 168_stufe4 (1182, 408–414).
+>     - Breite Strasse endet mit weisser Linie, die schmale Fortsetzung läuft treppig schräg weiter: 167_stufe4 (1070–1135, 690–725).
+>     - Weisser Balken mit Schatten liegt frei auf der breiten Strasse, ohne Gleis: 167_stufe4 (1066–1105, 310–322).
+> 16. **Gleisdiagonalen mit ungleichen Stufenlängen.**
+>     - S-Kurve: 167_stufe4 (1000–1060, 60–260).
+>     - Diagonalgleise: form2 (930–1000, 410–760).
+>     - Knick statt Bogen bei form4 (840, 260). Die Diagonale dort (840–1040, 270–320) hat einen Strassen-Mittelstreifen, der in Einzelpixel zerfällt.
+> 17. **Fabrik: Anschluss und Lage am Fluss.**
+>     - Der Anschluss an den Fabrikhof ist ein grauer Fleck mit Sprenkeln: spaet/erde_spiel (380–395, 400–450).
+>     - Das Werkgleis liegt ohne Brücke auf dem Flussufer: spaet/erde_spiel (415–420, 470–490).
+>     - In szene169_alle endet die Zufahrtsstrasse am Schornstein statt im Hof (≈540, 440–450).
+> 18. **Gebäude ragen in die Fahrbahn.** 168_stufe4 (367–420, 402–412), form3 (430–490, 283–300).
+> 19. **Flussufer als 1-px-Treppenlinie** mit Zacken (Sand- und Wasserpixel ragen ein) und dunklen Einzelpixeln. Schilf erscheint nur als flache grüne Blöcke, Steine fast keine. Bild 168_nah (760–1000, 100–250), z. B. dunkle Pixel bei (786, 123) und (1080, 220).
+> 20. **Seeufer ohne Schilf und Steine**, ein Feld stösst direkt an den See. Bild szene169_alle (1030–1085, 528–580).
+> 21. **Nebelrand in der weiten Ansicht in 2–3 sichtbaren Stufenbändern**, um das Startgebiet herum. Bild start/erde_weit (Stufenkanten etwa bei 545–580, 300–400 und 600–700, 290–300; mit Kontrastverstärkung deutlich).
+> 22. **Flüsse gepunktet oder unterbrochen.**
+>     - In der weiten Ansicht als gepunktete blaue Linie: start/erde_weit (620–900, 400–450, ebenso 840–870, 440–520).
+>     - In der mittleren Ansicht mit Lücken: start/erde_mittel (≈1030–1055, 382–392).
+> 23. **Felder als gleichmässige Decke** über die ganze mittlere Ansicht, von Belgien bis Polen in gleicher Dichte. Bilder start/erde_mittel und spaet/erde_mittel. Zudem läuft ein Fluss durch die Felder: start/erde_mittel (≈940–950, 270–350).
+> 24. **Feldwege als schnurgerade helle Linien über Wald** (Mischton auf den Kronen).
+>     - start/erde_mittel: senkrecht x≈573–576 (y 250–480), waagrecht y≈312 und y≈409.
+>     - spaet/erde_nah: (400–470, 400–410) und (510–525, 280–375).
+> 25. **Startgebiet in der mittleren Ansicht eckig** (Achteck mit senkrechter rechter Kante). Bild start/erde_mittel (627–655, 362–392). In der nahen Ansicht ist es rund.
+> 26. **Stadtformen 1 und 4 auf den ersten Blick kaum verschieden.** Beide zeigen eine lange Strasse quer zur Bahn mit Häuserzeilen; Seitengassen fehlen.
+> 27. **Schneefeld als flacher Fleck mit Rauschen.** Es hat gepunktete hellblaue Linien und gerade senkrechte und waagrechte Kanten an der Unterseite. Bilder: 168_mittel (200–430, 20–185) und 167_mittel (600–720, 150–185).
+> 28. **Gerade Küste am Kartenrand der Szenen.** Bilder: 168_weit (oben y≈185, links x≈340), 167_weit und szene169_alle (Waldkante oben gerade bei y≈163).
+>
+> **Klein**
+>
+> 29. Bäume stehen auf dem Kreiselring: 168_stufe2 (465–500, 510–560).
+> 30. Die Strasse quert den Fluss schräg (≈45°): 168_stufe4 (1105–1150, 390–410). Der dunkle Brückenschatten liegt auch auf dem Gras links (1106–1134, 410–418).
+> 31. Wald in der weiten Ansicht mit Schachbrett-Sprenkeln: start/erde_weit (840–1000, 400–480) und Schweden (700–800, 20–150).
+> 32. Rote, gestufte Strichlinie quer durch eine Gartenparzelle: spaet/erde_spiel (575–600, 325–380).
+> 33. Feldränder treppig, mit dunkler 1-px-Linie: spaet/erde_spiel (905–970, 125–170 und 1148–1153, 200–290).
+> 34. Der Wald legt sich als Haken um die Westseite der Stadt: 167_mittel (330–560, 270–500) und 167_nah (100–480, 160–530). Kein ganzer Ring.
+> 35. Dunkelblaue Einzelpunkte im Wald (Fluss unter den Kronen): start/erde_mittel (570–590, 295–310).
+>
+> **In Ordnung:** Stadion nirgends direkt am Bahnhof. Strassenbrücke in 168 ohne Buckel, mit Geländer auf beiden Seiten. Flussmündung in 168_mittel (1130–1160, 620–640) offen ins Meer. In der Nordsee (start/erde_weit) keine Kachel ohne Überlagerung gefunden.
+>
+> **Die fünf Formen:** form1 Hauptstrasse (etwa 60 %: lange Nord-Süd-Strasse, beidseits Häuser; Seitengassen nicht sichtbar, könnte auch ein Kreuz oder T sein); form2 Raster (etwa 90 %); form3 Ring um einen Platz (etwa 95 %); form4 T-Form (etwa 75 %: Querstrasse mit langem Ast nach Süden); form5 Stadt längs der Küste (etwa 85 %: Uferpromenade mit Baumreihe am See).
+>
+> **Zählung:** 11 grob, 17 mittel, 7 klein.
+>
+> **Gesamturteil:** Die Bahnhöfe verfehlen die Kernregel: In allen Stufen D/E liegt das Gleis zwischen Empfangsgebäude und Hauptstrasse, und die Glashalle liest sich nicht als Halle mit parallelen Bahnsteiggleisen. Gleise und Strassen haben noch viele harte 45°-Treppen und rechtwinklige Werkgleis-Ecken, dazu blinde Strassenenden, Kreuzungen ohne Übergang und grüne bzw. dunkle Flecken auf Gleis und Fahrbahn. In der mittleren Ansicht reisst die Verbindung Stadt–Strecke ab. Die Landschaft ist in der Nähe ordentlich, hat aber einen achteckigen See, gepunktete Flüsse in der weiten Ansicht, einen gestuften Nebelrand und gerade Feldwege über dem Wald; zusammen mit den Gleisfehlern ist der Stand noch nicht abnahmereif.
