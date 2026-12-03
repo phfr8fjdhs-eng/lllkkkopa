@@ -126,7 +126,40 @@
       if (d < 17 && d > 3) map.cover[t] = C.FARM;
     }
   }
+  // scene 169: five towns of picture E side by side, one of each form (round 7, doku/stil.md): grass with
+  // patches of fields, a wood at the top, a bay at the lower right for the town along the water
+  const FORMS169 = [[9, 11, 1, 0, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
+  function formPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1169), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N);
+    map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t]) continue;
+      const n = fbm(x / 8, y / 8, 3);
+      map.mag[t] = Math.max(1, Math.min(6, Math.round(1.5 + n * 1.6 + (y < 4 ? 1 : 0))));
+      let cv = C.GRASS;
+      if (y < 4 && n > 0.35) cv = C.FOREST;
+      else if (y > 18 && fbm(x / 5 + 30, y / 5, 2) > 0.5) cv = C.FARM;
+      cover[t] = cv;
+    }
+  }
   G.NEUES = [
+    {
+      n: 169, date: '05.12.2026', title: 'Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen', lang: true, pixel: true,
+      text: 'Die Städte der Pixel-Version haben fünf Grundformen, die man auf den ersten Blick unterscheidet: eine Hauptstrasse mit schmalen Gassen, ein Raster aus gleichen Blöcken, ein Ring um einen runden Platz mit dem Rathaus, ein T aus zwei Strassen und eine Stadt längs am Wasser mit Promenade. Der grosse Bahnhof hat seinen Vorplatz mit Bus und Taxis an der Strasse, die Gleise liegen hinter dem Gebäude unter einer Glashalle, durch die man Gleise und Bahnsteige sieht. Weichen und Gleisecken sind Bögen, Strassen queren Flüsse ohne Buckel.',
+      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 20, 6, 0)] },
+      me: { x: 37, y: 18, box: [0, 0, 76, 30], troops: 90000, gold: 5000000, build: FORMS169.map(function (f) { return [UT.CITY, f[0], f[1], 40]; }).concat([[UT.FACTORY, 30, 21, 8]]) },
+      foes: [],
+      allow: ALL, quest: none,
+      // the forms are only the picture: the page reads them from G.PIX_FORMS (src/06_view.js townForm)
+      look: function (v, g) {
+        if (!G.PIX_FORMS || G.PIX_FORMS.g !== g) { G.PIX_FORMS = new Map(FORMS169.map(function (f) { return [f[0] + ',' + f[1], [f[2], f[3], f[4]]]; })); G.PIX_FORMS.g = g; }
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(37, 13, N.fitZoom(72, 22));
+      }
+    },
     {
       n: 168, date: '04.12.2026', title: 'Pixel-Version: Bahnhöfe, Brücken, Stadtformen', lang: true, pixel: true,
       text: 'Jede Siedlung der Pixel-Version hat jetzt einen Bahnhof nach ihrer Grösse: das Dorf eine Haltestelle mit Dach, Hütte und Velos, die Kleinstadt einen Bahnhof mit zwei Bahnsteigen, Treppen zur Unterführung, Bushaltestelle und Bus, die Grossstadt eine Glashalle über drei Gleisen mit Kopfbau, Vorplatz, Taxis und Bussen. Das Gleis führt in den Bahnhof, wo kein Zug herkommt, steht ein Prellbock. Ein ankommender Zug bleibt einen Moment am Bahnsteig stehen. Die Bahn quert den Fluss gerade auf einer Stahlbrücke mit Widerlagern und Pfeilern. Städte haben verschiedene Grundformen (Kreuz, Hauptstrasse, T, Raster), Bäume stehen in Reihen und Gruppen, der Fluss hat ein Ufer mit Schilf und Steinen, das Startgebiet ist rund.',

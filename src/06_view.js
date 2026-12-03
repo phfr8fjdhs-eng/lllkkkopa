@@ -1475,7 +1475,33 @@
     // and, from bit 4, a variant by the place (villages and towns differ; round 6: their form, G.PixMap.plan)
     let v = (Math.imul(u.x, 0x27d4eb2d) ^ Math.imul(u.y, 0x165667b1)) >>> 0;   // (review 6: neighbours had the same form; a mixed hash of the place)
     v ^= v >>> 15; v = Math.imul(v, 0x2c1b3c6d) >>> 0; v ^= v >>> 12;
-    return (c.m.get(u.id) || 0) | ((v & 7) << 4);   // (round 6: 8 variants, the form of the town)
+    return (c.m.get(u.id) || 0) | ((v & 7) << 4) | townForm(g, u, v);   // (round 6: 8 variants; round 7: the form)
+  }
+  // Round 7: the form of a town from its place (G.PixMap.plan, doku/stil.md «Runde 7»), as bits from 7 on
+  // (st + 8 · this): 3 bits the form (1 main street, 2 grid, 3 ring, 4 T, 5 along the water), 1 bit its
+  // axis (down), 1 bit its side (the water south or east). Water (sea, lake, river) within three tiles
+  // makes a town along it, else the place picks one of the four. G.PIX_FORMS (a Map 'x,y' → [form,
+  // axis, side]) can set it, for a scene that shows them side by side. Only the picture.
+  const FORMC = new WeakMap();
+  function townForm(g, u, v) {
+    const ov = G.PIX_FORMS && G.PIX_FORMS.g === g && G.PIX_FORMS.get(u.x + ',' + u.y);
+    if (ov) return (ov[0] << 7) | ((ov[1] || 0) << 10) | ((ov[2] || 0) << 11);
+    const f = FORMC.get(u);
+    if (f && f.x === u.x && f.y === u.y) return f.v;
+    const map = g.map, W = g.W, H = g.H, land = map.land, feat = map.feat;
+    let n = 0, so = 0, e = 0, w = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const x = u.x + dx, y = u.y + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H || (!dx && !dy)) continue;
+      const t = y * W + x;
+      if (land[t] && !(feat && (feat[t] & 3))) continue;
+      if (dy < 0) n++; if (dy > 0) so++; if (dx < 0) w++; if (dx > 0) e++;
+    }
+    let r;
+    if (n + so + e + w >= 6) { const ax = n + so >= e + w ? 0 : 1; r = (5 << 7) | (ax << 10) | ((ax ? e > w : so > n) ? 1 << 11 : 0); }
+    else r = ((1 + ((v >>> 3) & 3)) << 7) | (((v >>> 5) & 1) << 10);
+    FORMC.set(u, { x: u.x, y: u.y, v: r });
+    return r;
   }
   G.pixRailDirs = railDirs;
   // round a polyline's corners as railGeo does (quadratic, radius at most 2.2 tiles)
@@ -1549,7 +1575,10 @@
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
-    const W = g.W, c = path.pts || path, EP = easePath(e, c, W, K), px = EP.x, py = EP.y, idx = EP.i, n = px.length;   // (round 6: eased out of the towns)
+    const W = g.W, c = path.pts || path, EP = easePath(e, c, W, K), idx = EP.i, n = EP.x.length;   // (round 6: eased out of the towns)
+    // round 7 (no 1-px step where the line meets a station): the line on the art-pixel row (column) of the
+    // towns' station tracks (endFix: 2 art pixels before the tile's middle, rounded), not on the middle
+    const o = (Math.round(K / 2 - 2) + 0.5 - K / 2) / K, px = EP.x.map(function (v) { return v + o; }), py = EP.y.map(function (v) { return v + o; });
     const total = EP.total;
     let X = px, Y = py, I = idx;
     const A = n > 1 ? endFix(X, Y, I, e.a, K, EP.ea) : null;
@@ -1581,7 +1610,7 @@
     const kd = u && PD.kindOf(u);
     if (kd !== 'city' || !G.PixMap || !G.PixMap.plan) return 0;
     const st = u.built ? G.PixArt.stage(u.level) : 0;
-    return G.PixMap.plan(G.PixWorld.KIND.city, st).R / K;
+    return G.PixMap.cityR(st) / K;   // (round 7: as far as its largest form)
   }
   // which side a path leaves a town by (1 east, 2 west, 4 south, 8 north): the step at which it first
   // leaves the town's square (p from the town outward, tile indices)

@@ -517,16 +517,26 @@
       // round 6: the glass hall over the tracks of a big station (steel ribs across, columns at its
       // south edge), a bus shelter, the hut of a halt, a buffer stop (red and white across the track)
       else if (t === 'glasshall') put(y + b, () => {
-        // (review 6: the hall stood beside the track, its roof hid the tracks) a roof of steel ribs across
-        // all three tracks, the main one too, on columns at both sides; glass only over the two
-        // platforms (stationPlan: they lie at 0.24..0.38 and 0.62..0.76 of its depth; moved by the height,
-        // so on the screen they lie over them), so the tracks and the trains show between the ribs
-        // (no outline round the parts, k 0: the ground shows between them; a light frame, not a cage)
-        const n = Math.max(2, Math.round(a / 2.4)), sp = (a - 0.3) / n;
-        for (let k = 0; k <= n; k++) for (const yy of [y, y + b - 0.3]) iso.box(x + k * sp, yy, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 0 }, false);
-        for (const [f0, f1] of [[0.24, 0.38], [0.62, 0.76]]) iso.box(x, y + b * f0 + G.PIX_VIEW.gz * h / G.PIX_VIEW.s, z + h, a, b * (f1 - f0), 0.3, { l: K.gl1, r: K.gl2, t: (s2) => (Math.floor(s2 / sp * 2) % 2 ? K.gl0 : K.gl1), k: 0 }, false);
-        for (let k = 0; k <= n; k++) iso.box(x + k * sp, y, z + h, 0.3, b, 0.4, { l: K.st1, r: K.st2, t: K.wh1, k: 0 }, false);
-        for (const yy of [y, y + b - 0.4]) iso.box(x, yy, z + h, a, 0.4, 0.5, { l: K.st1, r: K.st2, t: K.wh1, k: 0 }, false);
+        // round 7 (review 6.5: the hall read as a grey plate, the tracks under it as broken dots): one
+        // roof of glass over all the tracks, on which the ground under it shows through, a tone lighter:
+        // ballast gl1, rails gl3, sleepers gl2, platforms gl0; steel ribs across every 4 pixels, a frame
+        // and an outline (k 1: a clear edge; the page's shadow falls from its height). The pattern follows
+        // stationPlan: tracks at plan y −18, −10, −2 (rails one above and below), platforms −15..−12 and
+        // −7..−4; the north track runs down to the middle one at 1:2 over the hall's last L pixels.
+        const PS = S, GZ = G.PIX_VIEW.gz, wpx = Math.round(a * PS), L = v ? 16 : 8, ds = wpx - L;
+        const pat = (rx, ry) => {   // rx, ry: plan pixels from the hall's corner (ry 0 = plan y −20)
+          const yy = ry - 20, cn = rx < ds ? -18 : Math.round(-18 + (rx - ds + 0.5) * 8 / L);
+          for (const c of [cn, -10, -2]) { if (yy === c - 1 || yy === c + 1) return K.gl3; if (yy === c) return K.gl2; }
+          if ((yy >= -7 && yy < -4) || (yy >= -15 && yy < -12 && rx < ds - 1)) return K.gl0;
+          return K.gl1;
+        };
+        const rib = (rx) => rx % 4 === 0 || rx === wpx - 1;
+        iso.box(x, y, z, a, b, h, {
+          l: (s2, t2) => { const rx = Math.floor(s2 * PS); return rib(rx) ? K.st2 : X.darker(pat(rx, Math.floor(b * PS - GZ * t2))); },
+          r: K.st3,
+          t: (s2, t2) => { const rx = Math.floor(s2 * PS), ry = Math.floor(t2 * PS - GZ * h), hpx = Math.round(b * PS); return rx === 0 || ry < 0 || t2 * PS >= hpx - 1 ? K.st2 : rib(rx) ? K.st1 : pat(rx, ry); },
+          k: 1
+        });
       });
       else if (t === 'shelter') put(y + b, () => { iso.box(x, y, z, a, 0.25, h, { l: K.gl1, r: K.st3, t: K.st2, k: 1 }); iso.box(x, y, z + h, a, b, 0.6, { l: K.st2, r: K.st3, t: K.st1, hi: K.st0, k: 1 }); });
       else if (t === 'hut') put(y + b, () => { iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 2.5 && Math.abs(s2 - a / 2) < 0.4 ? K.wd1 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 }); iso.gable(x - 0.1, y - 0.1, z + h, a + 0.2, b + 0.2, 3, 'x', { f: K.tile1, g: K.tile2, e: K.brk2, es: K.brk3, ridge: K.tile0, verge: K.tile3, k: 2 }); });
@@ -540,7 +550,7 @@
     for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
       if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.wh1), r: K.wh3, t: K.wh0, k: 1 }));
-      else if (kd === 3) put(W(cy) + 0.3, () => iso.box(W(cx), W(cy), z, ax ? 0.6 : 0.3, ax ? 0.3 : 0.6, 0.6, { l: K.st5, r: K.st5, t: K.st4, k: 1 }));
+      else if (kd === 3) put(W(cy) + 1, () => iso.box(W(cx), W(cy), z, ax ? 1.7 : 0.67, ax ? 0.67 : 1.7, 0.4, { l: K.st5, r: K.st5, t: (s2, t2) => ((ax ? s2 : t2) > 0.3 && (ax ? s2 : t2) < 0.7 ? K.cnt[Math.abs(cx | 0) % 5] : K.st5), k: 0 }));   // (round 7) a bike seen: dark wheels, a coloured frame, 2 × 5
       else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     }
     L.sort((p, q) => p.k - q.k);

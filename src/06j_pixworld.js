@@ -452,7 +452,7 @@
     let sig = 0;
     for (const e of g.rails) sig = (sig * 31 + (e.a.built ? e.a.level : 0) * 7 + (e.b.built ? e.b.level : 0)) | 0;
     if (SH && SH.g === g && SH.n === n && SH.sig === sig) { SH.t = now; return SH.m; }
-    const m = new Map(), big = new Map(), Rof = function (u) { return G.PixMap.plan(1, u.built ? G.PixArt.stage(u.level) : 0).R / K; };
+    const m = new Map(), big = new Map(), Rof = function (u) { return G.PixMap.cityR(u.built ? G.PixArt.stage(u.level) : 0) / K; };   // (round 7: the largest form)
     for (const e of g.rails) {
       const a = e.a, b = e.b;
       if (!a || !b || G.PixDraw.kindOf(a) !== 'city' || G.PixDraw.kindOf(b) !== 'city') continue;
@@ -527,7 +527,7 @@
     if (f) return f;
     // round 4: a building with a plan stands with its tile in the middle of its plan
     const pl = G.PixMap.plan(KIND[kind] || 0, G.PixArt.stage(level));
-    if (pl) { f = [0, 0, Math.round(pl.R)]; FOOT.set(key, f); return f; }
+    if (pl) { f = [0, 0, Math.round(kind === 'city' ? G.PixMap.cityR(G.PixArt.stage(level)) : pl.R)]; FOOT.set(key, f); return f; }   // (round 7: a town as far as its largest form)
     const p = G.PixDraw.pix('foot/' + key, function () { return G.PixDraw.building(kind, level, true, 0, false); }), w = p.w;
     let x0 = w, x1 = -1, y1 = -1;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < w; x++) { const v = p.d[y * w + x]; if (v && (v >>> 24) >= 254) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; } }

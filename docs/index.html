@@ -4759,7 +4759,40 @@ body.placing #cv { cursor: crosshair; }
       if (d < 17 && d > 3) map.cover[t] = C.FARM;
     }
   }
+  // scene 169: five towns of picture E side by side, one of each form (round 7, doku/stil.md): grass with
+  // patches of fields, a wood at the top, a bay at the lower right for the town along the water
+  const FORMS169 = [[9, 11, 1, 0, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
+  function formPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1169), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N);
+    map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t]) continue;
+      const n = fbm(x / 8, y / 8, 3);
+      map.mag[t] = Math.max(1, Math.min(6, Math.round(1.5 + n * 1.6 + (y < 4 ? 1 : 0))));
+      let cv = C.GRASS;
+      if (y < 4 && n > 0.35) cv = C.FOREST;
+      else if (y > 18 && fbm(x / 5 + 30, y / 5, 2) > 0.5) cv = C.FARM;
+      cover[t] = cv;
+    }
+  }
   G.NEUES = [
+    {
+      n: 169, date: '05.12.2026', title: 'Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen', lang: true, pixel: true,
+      text: 'Die Städte der Pixel-Version haben fünf Grundformen, die man auf den ersten Blick unterscheidet: eine Hauptstrasse mit schmalen Gassen, ein Raster aus gleichen Blöcken, ein Ring um einen runden Platz mit dem Rathaus, ein T aus zwei Strassen und eine Stadt längs am Wasser mit Promenade. Der grosse Bahnhof hat seinen Vorplatz mit Bus und Taxis an der Strasse, die Gleise liegen hinter dem Gebäude unter einer Glashalle, durch die man Gleise und Bahnsteige sieht. Weichen und Gleisecken sind Bögen, Strassen queren Flüsse ohne Buckel.',
+      map: { w: 76, h: 30, rough: 2, seed: 1169, paint: formPaint, shapes: [rect(0, 0, 76, 30), circ(67, 20, 6, 0)] },
+      me: { x: 37, y: 18, box: [0, 0, 76, 30], troops: 90000, gold: 5000000, build: FORMS169.map(function (f) { return [UT.CITY, f[0], f[1], 40]; }).concat([[UT.FACTORY, 30, 21, 8]]) },
+      foes: [],
+      allow: ALL, quest: none,
+      // the forms are only the picture: the page reads them from G.PIX_FORMS (src/06_view.js townForm)
+      look: function (v, g) {
+        if (!G.PIX_FORMS || G.PIX_FORMS.g !== g) { G.PIX_FORMS = new Map(FORMS169.map(function (f) { return [f[0] + ',' + f[1], [f[2], f[3], f[4]]]; })); G.PIX_FORMS.g = g; }
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(37, 13, N.fitZoom(72, 22));
+      }
+    },
     {
       n: 168, date: '04.12.2026', title: 'Pixel-Version: Bahnhöfe, Brücken, Stadtformen', lang: true, pixel: true,
       text: 'Jede Siedlung der Pixel-Version hat jetzt einen Bahnhof nach ihrer Grösse: das Dorf eine Haltestelle mit Dach, Hütte und Velos, die Kleinstadt einen Bahnhof mit zwei Bahnsteigen, Treppen zur Unterführung, Bushaltestelle und Bus, die Grossstadt eine Glashalle über drei Gleisen mit Kopfbau, Vorplatz, Taxis und Bussen. Das Gleis führt in den Bahnhof, wo kein Zug herkommt, steht ein Prellbock. Ein ankommender Zug bleibt einen Moment am Bahnsteig stehen. Die Bahn quert den Fluss gerade auf einer Stahlbrücke mit Widerlagern und Pfeilern. Städte haben verschiedene Grundformen (Kreuz, Hauptstrasse, T, Raster), Bäume stehen in Reihen und Gruppen, der Fluss hat ein Ufer mit Schilf und Steinen, das Startgebiet ist rund.',
@@ -11879,7 +11912,33 @@ void main() {
     // and, from bit 4, a variant by the place (villages and towns differ; round 6: their form, G.PixMap.plan)
     let v = (Math.imul(u.x, 0x27d4eb2d) ^ Math.imul(u.y, 0x165667b1)) >>> 0;   // (review 6: neighbours had the same form; a mixed hash of the place)
     v ^= v >>> 15; v = Math.imul(v, 0x2c1b3c6d) >>> 0; v ^= v >>> 12;
-    return (c.m.get(u.id) || 0) | ((v & 7) << 4);   // (round 6: 8 variants, the form of the town)
+    return (c.m.get(u.id) || 0) | ((v & 7) << 4) | townForm(g, u, v);   // (round 6: 8 variants; round 7: the form)
+  }
+  // Round 7: the form of a town from its place (G.PixMap.plan, doku/stil.md «Runde 7»), as bits from 7 on
+  // (st + 8 · this): 3 bits the form (1 main street, 2 grid, 3 ring, 4 T, 5 along the water), 1 bit its
+  // axis (down), 1 bit its side (the water south or east). Water (sea, lake, river) within three tiles
+  // makes a town along it, else the place picks one of the four. G.PIX_FORMS (a Map 'x,y' → [form,
+  // axis, side]) can set it, for a scene that shows them side by side. Only the picture.
+  const FORMC = new WeakMap();
+  function townForm(g, u, v) {
+    const ov = G.PIX_FORMS && G.PIX_FORMS.g === g && G.PIX_FORMS.get(u.x + ',' + u.y);
+    if (ov) return (ov[0] << 7) | ((ov[1] || 0) << 10) | ((ov[2] || 0) << 11);
+    const f = FORMC.get(u);
+    if (f && f.x === u.x && f.y === u.y) return f.v;
+    const map = g.map, W = g.W, H = g.H, land = map.land, feat = map.feat;
+    let n = 0, so = 0, e = 0, w = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const x = u.x + dx, y = u.y + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H || (!dx && !dy)) continue;
+      const t = y * W + x;
+      if (land[t] && !(feat && (feat[t] & 3))) continue;
+      if (dy < 0) n++; if (dy > 0) so++; if (dx < 0) w++; if (dx > 0) e++;
+    }
+    let r;
+    if (n + so + e + w >= 6) { const ax = n + so >= e + w ? 0 : 1; r = (5 << 7) | (ax << 10) | ((ax ? e > w : so > n) ? 1 << 11 : 0); }
+    else r = ((1 + ((v >>> 3) & 3)) << 7) | (((v >>> 5) & 1) << 10);
+    FORMC.set(u, { x: u.x, y: u.y, v: r });
+    return r;
   }
   G.pixRailDirs = railDirs;
   // round a polyline's corners as railGeo does (quadratic, radius at most 2.2 tiles)
@@ -11953,7 +12012,10 @@ void main() {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
-    const W = g.W, c = path.pts || path, EP = easePath(e, c, W, K), px = EP.x, py = EP.y, idx = EP.i, n = px.length;   // (round 6: eased out of the towns)
+    const W = g.W, c = path.pts || path, EP = easePath(e, c, W, K), idx = EP.i, n = EP.x.length;   // (round 6: eased out of the towns)
+    // round 7 (no 1-px step where the line meets a station): the line on the art-pixel row (column) of the
+    // towns' station tracks (endFix: 2 art pixels before the tile's middle, rounded), not on the middle
+    const o = (Math.round(K / 2 - 2) + 0.5 - K / 2) / K, px = EP.x.map(function (v) { return v + o; }), py = EP.y.map(function (v) { return v + o; });
     const total = EP.total;
     let X = px, Y = py, I = idx;
     const A = n > 1 ? endFix(X, Y, I, e.a, K, EP.ea) : null;
@@ -11985,7 +12047,7 @@ void main() {
     const kd = u && PD.kindOf(u);
     if (kd !== 'city' || !G.PixMap || !G.PixMap.plan) return 0;
     const st = u.built ? G.PixArt.stage(u.level) : 0;
-    return G.PixMap.plan(G.PixWorld.KIND.city, st).R / K;
+    return G.PixMap.cityR(st) / K;   // (round 7: as far as its largest form)
   }
   // which side a path leaves a town by (1 east, 2 west, 4 south, 8 north): the step at which it first
   // leaves the town's square (p from the town outward, tile indices)
