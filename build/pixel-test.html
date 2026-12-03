@@ -3668,10 +3668,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     buf(hx, hE, -10, true, false);
     R(x0, -20, hx, 2, MAT.PLAZA);   // the forecourt, over the tracks' way in from the west
     if (west) buf(hx, x1, -2, true, false);   // (west: no route comes in from the west)
-    else { R(x0, -5, x0 + 2, 1, MAT.TRIM); R(x0, -4, x0 + 2, 0, MAT.PORTAL); }   // the portal of the way under the forecourt
+    else { R(x0, -8, x0 + 4, 3, MAT.CONC); R(x0, -5, x0 + 3, 1, MAT.PORTAL); }   // the portal of the way under the forecourt (review 7.4: a wall with a dark mouth, wider than the track)
     B('hall2', pz, -20, hx, 0, 9, 1);
     B('glasshall', hx, -16, hE, 1, 4, sm >= 3 ? 1 : 0);
-    B('shelter', x0 + 2.5, -6, x0 + 8, -4.5, 3, 0); Car(x0 + 0.5, -3.6, true, 1);   // (review 7.3: clear of the building) the bus stop on the avenue, the bus in front of it
+    B('shelter', x0 + 0.5, -13, x0 + 2, -7.5, 3, 0); Car(x0 + 3, -13, false, 1);   // (review 7.4: the bus stood on the way in, read as a bus on the track) the bus stop on the forecourt, clear of the portal
     for (let k = 0; k < 3; k++) Car(x0 + 1.5 + k * 2.6, -17, false, 2);   // taxis waiting side by side at the rank (review 7.2: a column of them read as a striped post)
     buf(hx, x1, -2, false, east);
     return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? null : [x0, hx] };
@@ -3783,6 +3783,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       for (const [ya, yb] of VR) if (VA !== 'lane') { R(1, ya, 2, yb, MAT.WALK); R(8, ya, 9, yb, MAT.WALK); }
       R(1, 1, 9, 9, MAT.ASPH); R(ex0, 4, 1, 5, MAT.MARK); R(9, 4, ex1, 5, MAT.MARK);
       if (VA !== 'lane') for (const [ya, yb] of VR) { if (ya < 1) R(4, ya, 5, Math.min(1, yb), MAT.MARK); if (yb > 9) R(4, Math.max(9, ya), 5, yb, MAT.MARK); }
+      if (st >= 3 && VR[0][0] === VE) R(1, VE, 9, VE + 6, MAT.PLAZA);   // (review 7.4: the street ended blunt beside the square) it runs into the station's forecourt
     }
     // round 7 (review 7.2: the avenue ended blunt in the grass): an end of the avenue (or the street down)
     // that no road goes on from ends in a turning circle, its pavement round it

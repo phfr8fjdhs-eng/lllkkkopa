@@ -2259,3 +2259,123 @@ Bilder: Szene 167 und 168 (weit, mittel, nah, Stufen A, C, E im Spielzoom), Szen
 > - **form5: Stadt längs am Wasser, 75 %.** Uferpromenade mit Baumreihe; die Bebauung liegt aber nur auf der Landseite und wirkt wie eine gewöhnliche Strassenzeile.
 >
 > Insgesamt sind 2, 3 und 5 auf den ersten Blick verschieden, 1 und 4 nicht sicher.
+
+
+### Was darauf geändert wurde (Antwort 3)
+- Portal und Abdeckung des Gleises bei einer Strecke von Westen (die Bedingung war vertauscht; grob 1).
+- Allee ohne Lücke bis zum Rand des Plans, Wendeplätze zählen nicht zur Grösse des Plans; Häuschen am Stadtrand erst 16 Kunstpixel nach dem Plan (grob 3).
+- Form «Hauptstrasse»: Häuser niedrig genug, dass die Gassen sichtbar bleiben (grob 2, verbessert).
+- Werkgleis eines vom Fluss weggerückten Hofs endet im Hof statt an einem Prellbock davor (grob 4).
+- Bus frei vom Empfangsgebäude, Hausbahnsteig B/C endet mit dem Gleis.
+
+### Prüfer Runde 7, Antwort 4 (Schlussprüfung auf den Bildern nach Antwort 3, wörtlich)
+> Ich habe alle 25 Bilder und die zwei Vorbilder gelesen (beide Vorbilder zeigen nur Schiffe). Dazu habe ich gut 45 Ausschnitte vergrössert (d1.png bis d49.png im Scratchpad) und an verdächtigen Stellen Pixelwerte gemessen. Koordinaten sind in Pixeln des jeweiligen Originalbilds (1280 × 760) angegeben, ohne Unterordnerpräfix bei szene/, start/, spaet/.
+>
+> ## Grob
+>
+> 1. **Bahnhof D/E: Gleis zwischen Vorplatz und Hauptstrasse, Tunnel nicht lesbar.** Betroffen sind szene169_form2, form3, form4, form5, szene168_stufe4_spiel und spaet/erde_spiel.
+>    - Das Streckengleis läuft direkt nördlich der E-W-Hauptstrasse, quert die N-S-Strasse mit Schranken und läuft dann unter Bus und Empfangsgebäude in die Halle. Das Gleis liegt also genau zwischen Vorplatz/Empfangsgebäude und Hauptstrasse.
+>    - Vom «Tunnelportal» sind nur 1 bis 3 px dunkles Navy zu sehen (form2 etwa x 618–621, y 305–322). Unmittelbar daneben steht der Bus auf den Gleiszeilen (Bus etwa x 620–650, y 285–322, Gleis y 305–320).
+>    - Es liest sich als «Bus parkt hinter dem Bahnübergang auf dem Gleis», nicht als Tunnel.
+>    - Weitere Stellen: form3 und form4 x 585–700, y 180–270; form5 x 585–700, y 300–390; szene168_stufe4 x 530–640, y 300–395; spaet/erde_spiel x 630–700, y 300–385.
+> 2. **Vorplatz nicht an der Hauptstrasse** (form2–5, szene168_stufe4, spaet/erde_spiel). Taxis und Bus stehen an einem kurzen N-S-Stich nördlich der Hauptstrasse. Man erreicht ihn nur über den Bahnübergang, und der Stich endet blind über dem Bahnhof (form3/form4 x 588–615, y 180–245; form5 x 588–615, y 300–365). Nur in form1 liegt der Vorplatz an einer durchgehenden Strasse.
+> 3. **Harte 45°-Treppe an jedem Bahnhof.** Die Verbindung vom oberen Hallen- bzw. Bahnsteiggleis zur Strecke ist eine gerade 45°-Pixeltreppe ohne Bogen. Sie fällt im Spielzoom sofort als grauer Keil auf.
+>    - szene169_form1–5: x 765–835, y 270–310 (form5 y 330–370)
+>    - szene167_stufe2: x 640–700, y 280–310; szene167_stufe4: x 700–780, y 280–320; szene167_nah: x 755–800, y 330–360
+>    - szene168_stufe2: x 640–700, y 330–370
+>    - spaet/erde_spiel: x 780–835, y 345–368 und x 1000–1060, y 335–370
+> 4. **Rechtwinklige Gleisecken.** spaet/erde_spiel:
+>    - Das Werkgleis der Fabrik zweigt mit einer 90°-Ecke von der Strecke ab (x 395–420, y 362–380).
+>    - Das Stadtgleis mündet an der Hauptkreuzung fast rechtwinklig in die Strecke (x 628–648, y 365–385). Dort bilden sich kreuzende weisse Schranken einen Kasten über der ganzen Kreuzung.
+> 5. **Werkgleis liegt im Flussbett.** spaet/erde_spiel x 395–420, y 365–475: Der Fluss verschwindet von oben unter dem Gleis und taucht unten wieder auf.
+> 6. **Strecke unterbrochen.** spaet/erde_spiel: Das untere Hallengleis endet nach etwa 18 px im Gras (x 778–796, y 370–380). Bis x 838 folgt eine Lücke, die Strecke ist nur über die 45°-Treppe angebunden.
+>
+> ## Mittel
+>
+> 7. **Glashalle liest sich nicht als Halle** (alle D/E, z. B. form2 x 690–765, y 245–330).
+>    - Sie wirkt wie ein Kasten oder eine Vitrine mit drei hellen Fenstern.
+>    - Es ist nur ein Gleis sichtbar, der Zug steht in einer hellblauen Fläche, ein Bahnsteig ist nicht erkennbar.
+>    - Die Dachkante hat keinen Schlagschatten; der Südrand stösst direkt an die Strasse.
+>    - Das rote Empfangsgebäude ragt oben über den Hallenrahmen hinaus. In form5 liegt es auf der hinteren Strasse (x 650–695, y 280–295).
+> 8. **Blind endende Strassen und Stummel.**
+>    - szene167_nah: N-S-Strasse endet oben (x 650–680, y 300). Dazu frei im Gras liegende helle Quadrate bzw. Strassenenden bei x 548–562 und x 627–642 (y 290–302) sowie bei x 548–562, 627–642, 662–677 und 743–757 (y 482–493).
+>    - form1: Seitengassen enden an einem hellen Quadrat (x 490–560, y 150–160 und y 228–240).
+>    - form3: Ringspeichen West (x 420–540, y 362–372) und Ost (x 660–760, y 362–372) enden blind; kurzer Stummel bei x 707–730, y 326–333.
+>    - spaet/erde_spiel: Seitengassen x 572–585, y 455–465 und y 515–525.
+>    - szene167_stufe4: Strassenstück neben dem Gleis endet bei x 1027–1053, y 95–177.
+> 9. **Strasse verschwindet unter dem Gleis ohne Übergang.** szene169_form2: Der linke Ast des Strassen-Y endet bei x 985–1000, y 400–415 am Gleis.
+> 10. **Zweifarbige Fahrbahn.**
+>     - szene168_stufe4: Die Strassen sind teils mauve (96,82,92), teils grau (79,81,94). Ein grauer Block bei x 430–460, y 385–415 sitzt in der mauvefarbenen Strasse, der N-S-Stich ist grau.
+>     - szene167_stufe4: Kreisel zweifarbig (x 520–560, y 105–150; x 305–355, y 320–370; x 520–560, y 505–555).
+>     - spaet/erde_spiel: heller Fleck auf der Fahrbahn über der Mittellinie (x 766–796, y 391–398).
+> 11. **Fluss schräg gequert.** szene168_mittel x 930–960, y 375–400: Strasse und Bahn gehen gerade über einen Fluss im 45°-Winkel. Die zwei Brücken sind gegeneinander versetzt. Die Geländer sind beidseitig vorhanden und flach.
+> 12. **Flussmündung zu.** Die Küstenlinie (dunkelbraun und weiss) läuft unter dem Flussende durch: szene168_mittel x 1145–1160, y 630–640; szene167_weit x 1040–1050, y 503–508.
+> 13. **Ufer.**
+>     - Eine 1-px-Treppenlinie in Hellbraun bzw. Grau. Schilf und Steine kommen nur vereinzelt als Einzelpixel vor, dazu dunkle Einzelpixel: spaet/erde_nah x 350–420, y 120–180; szene168_mittel Fluss x 560–700, y 0–260.
+>     - Bei spaet/erde_nah x 330–350, y 112–130 ist der Fluss unterbrochen, mit einem X-förmigen Rest.
+> 14. **Felder über dem Fluss.** spaet/erde_nah: brauner Acker x 355–400, y 106–141, der Fluss schneidet seine Ecke; Streifenfeld auf beiden Ufern x 380–407, y 140–177.
+> 15. **Wald als Haken um die Stadt.** szene167_mittel x 330–560, y 270–500 und szene167_nah x 180–470, y 160–520: Der Wald legt sich bogenförmig um die Westseite, der Kreisel stösst an den Waldrand.
+> 16. **Gepunktete Ränder.**
+>     - Heckenrahmen aus abwechselnd zwei Grüntönen: form1 x 500–560, y 240–305; form3 x 700–760, y 300–360; form4 x 500–565, y 180–215. In szene168_mittel als Strichellinien sichtbar (x 560–585, y 420–470).
+>     - Rote Gebietsgrenze gestrichelt bzw. treppig mitten in der Stadt: spaet/erde_spiel x 575–640, y 310–365.
+>     - Sägezahnrand der Promenade: form5 x 330–850, y 432–440.
+> 17. **Stadtgleis entlang der Hauptstrasse.** spaet/erde_spiel x 625–648, y 380–640: Das Gleis liegt ohne Gehsteig zwischen den Häusern und der N-S-Strasse.
+> 18. **Formen zu ähnlich.**
+>     - form1 und form4 lesen sich beide als Strassenkreuz mit Wendekreisen.
+>     - In allen fünf Formen ist der Bahnhofsblock identisch und steht immer an derselben Stelle (Nordostecke der Kreuzung).
+>     - form5 ist kein Band am Wasser, sondern ein kompakter Hochhausblock nördlich der Strasse mit einer Baumreihe zum Wasser.
+> 19. **Stufe A: Velos nicht lesbar.** szene167_stufe0 x 575–600, y 265–285 und szene168_stufe0: Es sind drei einfarbige Balken (grün, gelb, rot) von 2–3 × 4 px. Die Anzahl stimmt, aber sie lesen sich als Tonnen oder Kästen.
+> 20. **Stufe B/C: Treppe auf dem oberen Bahnsteig fast ganz vom Bus verdeckt.** szene168_stufe2 x 563–590, y 327–333; szene167_nah x 690–740, y 330–335. Auf der langen Bahnsteigkante rechts des Gebäudes (szene167_nah x 742–825, y 322–330) gibt es keine Treppe.
+>
+> ## Klein
+>
+> 21. Fahle 1-px-Linien in Mischton (138,153,123) laufen treppig über Wiese, Feld und Wald: spaet/erde_spiel x 784–800, y 520–530 (Bogen x 570–900, y 440–560); spaet/erde_nah x 470–560, y 60–260. Ob das Feldwege oder Grenzen sind, ist nicht erkennbar.
+> 22. In der weiten Ansicht ist der Fluss eine gepunktete Linie: start/erde_weit und spaet/erde_weit x 630–870, y 400–440.
+> 23. Der Nebelrand in der weiten Ansicht ist weich, aber grobstufig mit zwei Tönen: start/erde_weit x 560–720, y 300–420.
+> 24. form5: Der Wendekreis schneidet ins Wasser (x 845–895, y 375–420). Ein graues Bruchstück liegt unter dem Haus bei x 318–335, y 425–455.
+> 25. Busse ragen auf Gehsteig bzw. Bahnsteig: szene167_nah x 678–715, y 287–322.
+> 26. szene167_stufe4: Schranken ohne Strasse bei x 1043–1073, y 213–233. Das Gleis klebt an der Kante der Landebahn (x 1050–1075, y 80–700).
+> 27. Die Zufahrt zur Fabrik endet am Kamin statt im Hof: szene169_alle x 538–545, y 445–455.
+> 28. Die Schwellen auf dem schrägen Streckenstück sind unregelmässig (einzeln oder paarweise): form4 x 840–1080, y 250–330; form5 x 0–230, y 300–390.
+> 29. Einzelpixel im Wasser: blaues Kreuz bei spaet/erde_spiel x 172, y 215; dunkle Pixel am Werkgleis x 410–418, y 472–482.
+> 30. Das Startgebiet ist in der weiten Ansicht nur ein Fleck von etwa 4 × 3 px und halb vom Namen verdeckt (start/erde_weit x 637–645, y 378–384).
+>
+> ## In Ordnung
+>
+> - **Vorplatz:** Drei gelbe Taxis und ein Bus stehen auf dem Vorplatz (D/E).
+> - **Kein Grossbau am Bahnhof:** Kein Stadion steht direkt am Bahnhof; die Stadien liegen jeweils mindestens einen Block entfernt.
+> - **Bahnhof B/C:** Bus am Bushalt vorhanden; Treppe auf dem unteren Bahnsteig sichtbar. Prellböcke rot und klar.
+> - **Kein Gleisversatz:** Wo ich gemessen habe, sitzen Bahnhofsgleis und Streckengleis auf derselben Zeile.
+> - **Kurven:** Die Schleife zum Fabrikgleis in szene169_alle und der Bogen in szene167 sind recht gleichmässig.
+> - **Fabrik in szene168:** Gleis und Strasse sind an den Hof angeschlossen; die Brücken sind flach mit Geländer auf beiden Seiten.
+> - **Felder:** In der mittleren Ansicht deckend und unregelmässig verteilt, keine gleichmässige Decke. Die hellbraunen Wege zwischen den Feldern sind ohne Mischtöne.
+> - **Startgebiet:** In der nahen Ansicht rund (start/erde_nah).
+> - **Kacheln:** Keine Kachel ohne Überlagerung gefunden. Eine Suche nach langen geraden Farbkanten fand nur Feld- und Küstenkanten, keine Kachelnähte.
+> - **Stilverbote:** Keine Rauten, keine Emojis, keine weichen Verläufe gesehen.
+> - **Tunnel:** Die gewollte Unterführung ist so nicht lesbar (siehe Punkt 1).
+>
+> ## Die fünf Formen
+>
+> - **form1:** Hauptstrasse mit Seitengassen (N-S-Achse mit Wendekreisen, kurze Gassen nach Westen), 55 %. Leicht mit T-Form bzw. Kreuz zu verwechseln.
+> - **form2:** Raster (Blöcke, von Strassen umrahmt), 70 %.
+> - **form3:** Ring um einen Platz, 90 %.
+> - **form4:** T-Form (lange E-W-Strasse, Stiel nach Süden mit Wendekreis), 75 %.
+> - **form5:** Stadt längs am Wasser, 60 %. Erkennbar vor allem an Promenade und Bucht, die Bebauung selbst ist kompakt und nicht längs.
+
+### Was darauf geändert wurde (Antwort 4)
+- **Portal (grob 1):** Statt 2 Kunstpixeln Dunkel eine Mauer aus Beton quer über den Bahnstreifen (4 × 11) mit einer dunklen Öffnung (3 × 6), breiter als das Gleis.
+- **Bus nicht mehr auf der Einfahrt (grob 1):** Bus längs und Wartehäuschen auf dem Vorplatz nördlich des Bahnstreifens, nicht mehr über dem Gleis unter dem Vorplatz.
+- **Strasse endet im Vorplatz (grob 2):** Wo die Strasse nach Norden am Bahnhof endet, geht ihr Ende in den Vorplatz über (Pflaster über die ganze Breite), statt stumpf neben ihm zu enden.
+- Nicht mehr geändert (Zeit; keine Spielregel betroffen): Weiche als Keil (grob 3), Werkgleis an der Fabrik im späten Bild mit Ecke und über dem Fluss (grob 4, 5), Lücke nach der Halle in einer Stadt des späten Bilds (grob 6), Glashalle, Ufer, Mündung, Felder über dem Fluss, Hecken, Velos, Formen 1 und 4.
+
+### Kriterien Runde 7, Stand am Schluss
+- [~] 1. Bahnhöfe: Vorplatz und Empfangsgebäude der Stufen D/E an der Hauptstrasse, Halle mit Gleisen dahinter, Taxis und Bus auf dem Vorplatz, kein Stadion daneben, B/C mit Treppen auf beiden Bahnsteigen und Bus, A mit 3 Velos, kein Versatz der Gleise. Offen: Eine Strecke von Westen läuft durch ein Portal unter dem Vorplatz (Lesbarkeit nach dem letzten Umbau nicht mehr geprüft); die Glashalle liest sich nur halb als Halle; die Velos lesen sich als Kästen.
+- [~] 2. Gleise mit Bögen: Weichen als S-Bogen, Bögen teilen ihr Stück, Werkgleis mit Bogen. Offen: Die Weiche östlich der Halle wirkt im Spielzoom noch als Keil; an einer Fabrik am Fluss im späten Bild eine Ecke.
+- [~] 3. Strassen: Brücken flach mit Geländer, Bahnübergang an der Fabrik, Wendeplätze statt blinder Enden, Verjüngung, kein Schatten auf der Fahrbahn. Offen: einzelne Gassen und Ringspeichen enden blind, eine Strasse in Szene 167 zweifarbig, eine Querung unter 45° in Szene 168.
+- [~] 4. Fünf Formen: Raster, Ring und T sicher erkannt (70–90 %), Hauptstrasse und Wasser unsicher (55–60 %).
+- [~] 5. Landschaft: Felder deckend und unregelmässig, Feldwege ohne Mischtöne. Offen: Waldhaken in Szene 167, Mündung, Ufer als Linie, Felder über einem Fluss.
+- [~] 6. Start: keine Kachel ohne Überlagerung, keine gerade Kachelkante, Startgebiet rund (alle Prüfer). Nebelrand weich, aber zweistufig.
+- [ ] Unter 1 s bis scharf in 3 von 4 Läufen: nein (Runde 7 im Mittel 1.48 s, Runde 6 1.41 s am selben Tag, abwechselnd gemessen).
+- [x] Handy nicht langsamer als Runde 6: 39.5 ms gegen 41.3 ms am selben Tag.
+- [ ] Prüfer 0 grob, höchstens 2 mittel: Antwort 4 grob 6, mittel 14 (vor den Änderungen darauf; grob 1 und 2 seither angegangen).
+- [x] `node test/schnell.js` «alles gut»; `pixmap.js`, `pixel.js`, `neu.js`, `pixgleich.js` (andere Versionen gleich wie Runde 6), `SUM=1 stress.js` gleich wie main, `det.js`, `posture.js`, `ui.js` auf der Pixel-Seite ohne Fehler.

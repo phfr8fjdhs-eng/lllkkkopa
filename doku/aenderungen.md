@@ -20,6 +20,10 @@ Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md
   - **Form «Hauptstrasse»:** Häuser so niedrig, dass die Gassen nördlich der Allee sichtbar bleiben.
   - **Fabrik neben dem Fluss:** Das Werkgleis eines verschobenen Hofs endet nicht mehr an einem Prellbock vor dem Hof.
   - **Bahnhof:** Bus frei vom Empfangsgebäude; Hausbahnsteig von B/C endet mit dem Gleis statt im Gras.
+- **Nach der zweiten Schlussprüfung (Antwort 4):**
+  - Das Portal der Einfahrt unter dem Vorplatz ist eine Mauer mit dunkler Öffnung, breiter als das Gleis; vorher las es sich als zwei dunkle Pixel neben einem Bus auf dem Gleis.
+  - Bus und Wartehäuschen der Stufen D/E stehen auf dem Vorplatz nördlich des Bahnstreifens, nicht mehr über dem verdeckten Gleis.
+  - Die Strasse nach Norden, die am Bahnhof endet, läuft in den Vorplatz statt stumpf daneben zu enden.
 - **Bewusst nicht geändert:** keine Spielregel betroffen; offen geblieben sind Punkte, für die die Zeit nicht reichte (Liste in `doku/pixel-auftrag.md`, «Stand Runde 7»).
 - **Leistung:** bis scharf gleich wie Runde 6 (1.48 s gegen 1.41 s), Ziel unter 1 s nicht erreicht; Handy nicht langsamer (39.5 ms gegen 41.3 ms). Zahlen in `doku/leistung.md`.
 
