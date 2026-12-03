@@ -707,9 +707,11 @@
     ctx.imageSmoothingEnabled = lv > 2;
     OVFIRST = drawn.some(function (t) { return !t.ov && !t.ovBusy; });
     drawn.sort(function (a, b) { return Math.abs(a.tx + 0.5 - cxm) + Math.abs(a.ty + 0.5 - cym) - Math.abs(b.tx + 0.5 - cxm) - Math.abs(b.ty + 0.5 - cym); });
+    let noOv = 0;
     for (const t of drawn) {
       const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
       if (ov) { blitTile(ctx, t, ov, s, OX, OY, zd); continue; }
+      noOv++;
       // no overlay yet: the fog of the game, smooth, over this tile (never a bright square)
       const fc = viewObj.fogCv;
       if (viewObj.fogGrid && fc) {
@@ -720,7 +722,7 @@
       }
     }
     ctx.restore();
-    PW.stats.drawMs = perf.now() - t0;
+    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;   // (tiles drawn without their overlay yet: the stand-in fog)
     return true;
   };
   function blitTile(ctx, t, cv, s, OX, OY, zd) {

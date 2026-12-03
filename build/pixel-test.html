@@ -3618,7 +3618,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       for (let x = xa; x < xb; x++) R(x, at(x) - 2, x + 1, at(x) + 3, MAT.TBED);
       for (let x = xa; x < xb; x++) { const c = at(x); R(x, c - 1, x + 1, c, MAT.TRAIL); R(x, c + 1, x + 1, c + 2, MAT.TRAIL); R(x, c, x + 1, c + 1, MAT.TSLEEP); }
     };
-    R(hx, -22, x1, -3, MAT.TRIM);   // (review 6.3: grass showed through the hall and under the switches) a field of ballast under the hall and the switches, as a station's throat
+    R(hx, -22, x1, -3, MAT.CONC);   // (review 6.4: concrete, the gravel's olive read as a lawn) (review 6.3: grass showed through the hall and under the switches) a field of ballast under the hall and the switches, as a station's throat
     track(hx, sw, -10); track(hx, sw - 8, -18);
     R(hx, -7, sw, -4, MAT.PLATFORM); R(hx, -15, sw - 8, -12, MAT.PLATFORM);
     diag(sw - 8, -18, sw, -10); diag(sw, -10, x1, -2);
@@ -5076,7 +5076,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         if (q3 !== o) { dist = r; other = q3; break; } if (q4 !== o) { dist = r; other = q4; break; }
       }
       const rgb = pal[o] & 0xffffff, mine = o === h || other === h;
-      out[i] = ((dist <= (mine ? bwA : 1) ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (o === h ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint
+      out[i] = ((dist <= (mine ? bwA : m.lv >= 2 ? 0 : 1) ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (o === h ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint (review 6.4: far, no line between foreign realms, a hair line of one screen pixel that showed their young square shapes)
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;

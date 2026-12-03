@@ -1748,3 +1748,75 @@ Anzahl: grob 11, mittel 14, klein 10.
 - **Kachelkanten beim Start (Nr. 5–8):** Das waren Kacheln, die 2.5 s nach dem Zoom noch nicht fertig waren (grobere Stufe darunter). Der Testrechner hat keine Grafikkarte (SwiftShader) und rechnet die Kacheln langsamer als ein Handy. Die Bilder der Erde sind jetzt 5 s nach dem Zoom aufgenommen. Wie schnell es scharf wird, misst `doku/leistung.md` getrennt (im Mittel 1.3 s, gedrosselt).
 - **Gebäude im Raster (Nr. 20):** Die Bilder der Gebäude lagen auf ganzen Bildschirmpixeln, nicht auf dem Raster der Kunstpixel der Landschaft, und rutschten so um ein halbes Kunstpixel. `PixDraw.blitFit` legt sie jetzt auf das Raster der Karte (`PD.fixed.ox`, `oy` aus dem Ursprung der Landschaft). Gemessen in szene167_stufe2: alle Farbwechsel bei x % 4 = 2, vorher bei Gebäuden 0.
 - **Nicht geändert:** Ein Zug an der Haltestelle A (Nr. 19). Ein Zug hält nur, wo ein Zug des Spiels fährt, und das Bild der Stufe A zeigt den Moment ohne Zug; einen Zug nur fürs Bild zu stellen, hiesse den Fahrplan anfassen. Velos und Auto stehen im Plan (1 bis 2 Kunstpixel gross). Die Grundformen (Nr. 22) bleiben wie nach Antwort 2: drei Formen der Allee, in 167 und 168 sind es T und Gasse.
+
+### Prüfer Runde 6, Antwort 4 (Bilder nach den Änderungen auf Antwort 3, wörtlich)
+Prüfbericht: Pixel-Version, Runde 6 «nachher»
+
+Geprüft habe ich nur die Bilder. Vergrösserte Ausschnitte liegen in /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/pruef4/
+
+**Kriterien**
+
+1. **Bahnhof je Stufe: teilweise.**
+   - Stufe A hat einen Bahnsteig mit kleinem Dach, ein Endgleis mit Prellbock und liegt an der Dorfstrasse. Velos oder Autos sind nicht zu sehen.
+   - Stufe C hat ein Bahnhofsgebäude und zwei Gleise. Eine Unterführung, einen Übergang, einen Bushalt oder einen Vorplatz erkenne ich nicht.
+   - Stufe E: Die «Halle» ist nur ein hohles Gitter neben dem Gebäude. Sie überspannt die Gleise nicht, die Gleise darin enden ohne Prellbock an der Gebäudewand, und die Anschlüsse sind 45°-Treppen. In den Szenen gibt es weder Taxis noch Busse, und zur Hauptstrasse liegt kein Vorplatz (die Gleise liegen dazwischen).
+   - Der Zug in szene167_nah hält am Bahnsteig, steht aber über dessen Ende hinaus.
+2. **Brücken: nicht erfüllt.** Keine Brücke hat sichtbare Pfeiler. Die Bahn in Szene 167 quert den Fluss diagonal als 45°-Treppe. An den Brückenenden von Szene 168 trennen Grasstreifen Brücke und Weg. Die Strassenbrücken sind kurze Stummel, die an der Bahn enden. Ein Geländer gibt es nur auf einer Seite.
+3. **Stadtformen und Bäume: teilweise.** Die Allee in Stufe C und die Baumgruppe (Park) in Stufe E sind richtig. Aber die Städte in Szene 167, Szene 168 und Ostland sind alle dasselbe Strassenkreuz mit Blöcken in den Vierteln. Im späten Spiel stehen Bäume an vielen Gebäudeecken. Am Rand gibt es einzelne Häuschen, aber die Umrisse sind blockig.
+4. **Start mit Nebel: nicht erfüllt.**
+   - In erde_weit hat der Rand des Gesehenen gerade senkrechte und waagrechte Stücke (Kachelkanten).
+   - In erde_nah ist das Spielergebiet nicht rund: links stossen zwei Geraden in einer Spitze zusammen, rechts gibt es ein gerades senkrechtes Stück, und die Randlinie hat zwei Farben.
+   - In erde_mittel und erde_nah ist kein Nebelrand erkennbar. Ob das Gesehene dieselbe Farbe hat wie ohne Nebel, lässt sich ohne Vergleichsbild nicht beurteilen.
+5. **Weitere: teilweise.** Gut sind: Prellbock im Fabrikhof, Parkplatz mit Autos, Schatten unter den Hochhäusern.
+   - Mängel: Strassen enden blind an der Bahn, ein Gleis endet im Fabrikdach, und die Mündung erreicht das Meer nicht.
+   - Ostland ist ringförmig von Wald umschlossen.
+   - Diagonale Gleise sind harte 45°-Treppen.
+   - Ein Fluss läuft rechtwinklig den Feldrändern entlang.
+   - Die Felder in der mittleren Ansicht wirken blass, die Reliefschatten scheinen durch.
+   - Das Ufer in der nahen Ansicht ist nur eine gleichmässige Linie: kaum Schilf, keine Steine.
+6. **Stil: teilweise.** Gelände und Gebäude haben dieselbe Pixelgrösse und dasselbe Raster. Rauten, Emojis und weiche Verläufe sehe ich nicht. Die Glashalle wirkt halbdurchsichtig, die Schneekappe ist ein Fleck mit harter Kante und streifigem Inneren, und die Gleise haben Treppenstufen.
+
+**Fehlerliste**
+
+1. **grob**: szene167_stufe4_spiel.png (615–700, 230–325), szene168_stufe4_spiel.png (615–700, 290–380), spaet/erde_spiel.png (700–775, 310–380). Die Glashalle ist nur ein Rahmengitter mit zwei blauen Scheiben neben dem Gebäude, und durch die oberen Felder sieht man Gras. Sie deckt die durchgehenden Gleise nicht. Die Gleise darin beginnen ohne Prellbock an der Gebäudewand. Daneben liegt eine helle olive Fläche mit harten Kanten (Szene 167: 665–700, 235–310).
+2. **mittel**: dieselben Bilder (Szene 167: 640–700, 250–310). Die Anschlüsse der Hallengleise an die Strecke sind harte 45°-Treppen.
+3. **mittel**: szene167_stufe4_spiel.png und szene168_stufe4_spiel.png, Bahnhof (560–620, 230–360). Kein Vorplatz zur Hauptstrasse, das Gebäude liegt nördlich, die Gleise trennen es von der Strasse. Keine Taxis, keine Busse.
+4. **mittel**: szene167_stufe2_spiel.png (555–700, 200–320), szene168_stufe2_spiel.png (555–630, 260–360). Keine Unterführung und kein Übergang zwischen den Bahnsteigen erkennbar, kein Bushalt, kein Vorplatz.
+5. **klein**: szene167_stufe0_spiel.png (555–640, 255–330). An der Haltestelle stehen keine Velos oder Autos.
+6. **grob**: szene167_stufe*_spiel.png (1055–1110, 45–95). Die Bahn quert den Fluss diagonal als 45°-Treppe, ohne Pfeiler und Geländer. Die Strassenbrücke daneben (1075–1105, 95–120) ist ein quadratischer Stummel mit weissen Ecken und einem dunklen Fleck.
+7. **grob**: szene168_stufe*_spiel.png (1062–1150, 366–412) und szene168_nah.png (1183–1274, 365–415). Zwischen Brücke und Gleis sowie zwischen Brücke und Strasse liegen an beiden Enden olive Graskolonnen, die Strasse ist sichtbar unterbrochen (nah: 1218–1226 und 1266–1274). Keine Pfeiler. Geländer nur an der Südseite der Strassenbrücke.
+8. **mittel**: spaet/erde_spiel.png (380–430, 368–415).
+   - Das Gleis knickt direkt nach der Brücke im harten rechten Winkel ab (382, 380).
+   - Die Strassenbrücke endet als Stummel am Gleis, ohne Anschluss an die Fabrik.
+   - Die Zufahrt (427–505, 392–405) ist gezackt, hat keine Mittelstriche und ist gegenüber der Hauptstrasse (ab 508, 387–397) versetzt.
+9. **mittel**: szene167_stufe0_spiel.png (1000–1080, 300–360). Die Strasse neben der Bahn endet bei x≈1025 blind am Gleis und läuft jenseits (x≈1075) ohne Bahnübergang weiter. Das Zweiggleis stösst mit einem groben 2-Pixel-Knick an die senkrechte Strecke (1040–1060, 300–320).
+10. **mittel**: szene167_stufe0_spiel.png (600–1030, 330–350). Die Strasse neben der Bahn ist abschnittweise um 1–2 px versetzt, die Mittelstriche sind unregelmässig.
+11. **mittel**: spaet/erde_nah.png (970–980, 400–428). Das Gleis von Norden läuft in das Dach der Fabrik bei Österreich und endet dort ohne Prellbock.
+12. **mittel**: spaet/erde_nah.png (970–1000, 560–570). Ein Gleisstück ragt westlich über den Bahnsteig hinaus ins Gras, ein Baum steht darauf, und das linke Ende hat einen roten Haken (971–978, 563–567). Die Strasse von Norden (980–984, 530–546) endet blind über dem Gleis.
+13. **klein**: spaet/erde_nah.png (535–552, 160–175). Das Bahnhofsgleis geht mit einem Versatz in die Strecke über. Die Strasse neben der Strecke endet nach etwa 15 px.
+14. **grob**: szene168_weit.png (1040–1220, 355–500) und szene167_weit.png (1185–1280, 355–500). Ein Waldbogen umschliesst Ostland wie ausgestanzt.
+15. **mittel**: szene168_mittel.png (1145–1160, 625–640). Der Fluss endet ein Pixel vor dem Meer. Küstenlinie und Grenze laufen quer über die Mündung, dazwischen liegen dunkle olive Fehlpixel.
+16. **grob**: start/erde_weit.png. Der Rand des Gesehenen hat gerade Stücke wie Kachelkanten: senkrecht bei x≈605 (y 302–344), waagrecht bei y≈300 (x 605–680), senkrecht bei x≈701–710 (y 302–345), waagrecht bei y≈344 (x 710–740).
+17. **grob**: start/erde_nah.png (613–664, 355–402). Das Spielergebiet ist nicht rund: links treffen zwei Geraden in einer Spitze zusammen (613, 381), rechts gibt es ein gerades senkrechtes Stück (664, 370–392). Die lila Aussenlinie gibt es nur auf der oberen Hälfte.
+18. **klein**: start/erde_nah.png (615–660, 360–400). Das Innere des Spielergebiets wirkt grau und verwaschen gegenüber dem Wald daneben.
+19. **mittel**: szene167_stufe4_spiel.png, szene168_stufe4_spiel.png, szene168_weit.png (Ostland, 1080–1200, 400–500). Alle Städte haben dieselbe Grundform: ein Strassenkreuz mit rechteckigen Blöcken in den Vierteln.
+20. **mittel**: spaet/erde_spiel.png (673–717, 393–413), (813–860, 423–438), (1013–1077, 430–447). Bäume stehen paarweise an den Gebäudeecken.
+21. **mittel**: start/erde_mittel.png (868–952, 330–367). Der Fluss läuft mit rechten Winkeln den Feldrändern entlang, eine unnatürliche Rechteckschleife.
+22. **mittel**: start/erde_mittel.png (820–1020, 280–420), szene167_weit.png (887–920, 537–555). Die Felder sind blass und kontrastarm, die Reliefschatten scheinen durch. Sie wirken halbdurchsichtig.
+23. **klein**: szene168_nah.png (790–800, 120–145). Ein Uferpixel ragt ins Wasser, dunkle Pixel stehen im Fluss. Das Ufer ist durchgehend nur eine hellbraune 1-px-Treppenlinie, mit wenigen Schilfpixeln und ohne Steine.
+24. **klein**: szene167_nah.png (740–820, 362–387). Die hinteren Wagen des Zugs stehen über das östliche Bahnsteigende hinaus.
+25. **klein**: spaet/erde_spiel.png (487–495, 490–502) und (505–513, 515–523). Einzelne dunkelgrüne Blöcke liegen im Gras, wie Reste.
+26. **klein**: szene167_mittel.png (500–730, 15–185). Die Schneekappe ist ein runder Fleck mit harter Kante und streifigem Inneren.
+27. **klein**: spaet/erde_spiel.png (628–643, 400–640). Das Gleis läuft dicht neben der Hauptstrasse durch die Stadt, Baumkronen liegen darüber.
+
+Anzahl: grob 6, mittel 13, klein 8.
+
+### Was darauf geändert wurde (Antwort 4)
+- **Brücke in Szene 167 (Nr. 6):** Die Umleitung am Fluss liess nur gerade Querungen in Richtung der Strecke zu. Bei einer Strecke, die einen schrägen Fluss entlangläuft, gab das wieder die schräge Querung. Jetzt sind auch gerade Querungen quer zur Strecke erlaubt; die Bahn quert dort waagrecht auf einer geraden Brücke. Die Umleitung greift erst ab 1.5 Feldern auf dem Fluss (vorher 1.15). Eine gerade Linie, die einen Fluss unter 45° quert (1.41), bleibt so, wie sie ist, denn ihre Brücke ist gerade.
+- **Graskolonnen an den Brücken (Nr. 7):** Das waren die Widerlager in `#8e9071` (Oliv), dieselbe Farbe wie Kies und trockenes Gras. Jetzt sind sie aus grauem Stein `#898d95`, bei der Bahn wie bei der Strasse.
+- **Olive Fläche am grossen Bahnhof (Nr. 1):** Das Feld unter Halle und Weichen ist jetzt aus Beton statt aus Kies.
+- **Gerade Stücke am Rand des Gesehenen (Nr. 16):** Nachgemessen: 5 s nach dem Start haben 32 von 33 Kacheln der weiten Stufe ihre Überlagerung (`PW.stats.noOv`). Der Nebelrand selbst ist rund. Die geraden Stücke waren die haarfeinen Grenzlinien eines fremden Reichs, das am Anfang noch eckig ist. In der weiten Stufe gibt es jetzt keine Linie mehr zwischen fremden Reichen, nur noch ihre Tönung.
+- **Nicht geändert:**
+  - Die Form des eigenen Gebiets am Start (Nr. 17). Oben ist es rund. Unten stösst es mit der Schräge des Gebiets im Spiel an freies Land, links trifft es in einer Spitze auf das Nachbarreich. Rund gezeichnet ist es nur bis zu einem B-Spline über 8 × 8 Felder; mehr würde fremdes Gebiet überdecken.
+  - Der Waldbogen um Ostland (Nr. 14). Der Wald der Karte liegt dort als Bogen; die Lichtung ist seit Antwort 3 grösser und dünnt aus.
+  - Alles, was ein Umbau des Plans wäre (Vorplatz zur Hauptstrasse beim grossen Bahnhof, Nr. 3; Grundformen, Nr. 19): offen für die nächste Runde, siehe Stand.

@@ -41,6 +41,11 @@ Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md
   - **Zaun als Linie:** Der Zaun um Militärgelände ist eine durchgehende Linie statt jedes dritten Pixels.
   - **Lichtung:** grössere Buchten, der Wald dünnt über 28 statt 10 Kunstpixel aus.
   - **Bilder der Erde 5 s nach dem Zoom:** Der Testrechner ohne Grafikkarte zeigte nach 2.5 s noch grobe Kacheln, die der Prüfer als Kachelkanten las. Die Zeit bis scharf ist getrennt gemessen.
+- **Nach dem vierten Prüfer:**
+  - Die Umleitung am Fluss erlaubt auch gerade Querungen quer zur Strecke und greift erst ab 1.5 Feldern auf dem Fluss. Eine gerade Querung unter 45° bleibt gerade.
+  - Die Widerlager der Brücken sind aus grauem Stein `#898d95` statt Oliv, das wie Gras wirkte.
+  - Das Feld unter Glashalle und Weichen ist aus Beton.
+  - In der weiten Stufe gibt es keine Linie mehr zwischen fremden Reichen (sie zeigte deren eckige junge Gebiete als gerade Stücke).
 - **Leistung:** Bis scharf, abwechselnd mit Runde 5 gemessen, nicht langsamer (Mittel 1.0 s gegen 1.7 s); Handy abwechselnd mit Runde 4 am selben Tag gleich (33.0 ms gegen 33.7 ms). Die 28.6 ms aus Runde 4 waren ein anderer Tag mit anderer Last; Zahlen in `doku/leistung.md`.
 
 ## 03.12.2026, Runde 5: Pixel-Version, Bahntrasse, Fluss frei, natürliche Felder

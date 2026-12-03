@@ -12700,7 +12700,7 @@ void main() {
     return r;
   }
   // Round 6 (review 6: the river runs lengthwise under the track and the road beside it for tiles): where
-  // the drawn line runs along a river (more than 1.15 tiles of it over the river's line: also a slant crossing), it is drawn
+  // the drawn line runs along a river (more than 1.5 tiles of it over the river's line: a crossing flatter than about 42°), it is drawn
   // round it: along the one bank, across the river short and as square as it can (one bridge), along
   // the other bank back to the route. Only the drawing (track, road, trains on it); the game's route
   // stays. The river's line from the game's river tiles (the same on every device, at once).
@@ -12757,7 +12757,7 @@ void main() {
     let out = null, from = 0;
     const nx = [], ny = [], ni = [];
     for (const [a0, a1] of runs) {
-      if (a1 - a0 < 1.15 || a0 < lo || a1 > L - hi) continue;
+      if (a1 - a0 < 1.5 || a0 < lo || a1 > L - hi) continue;   // (review 6.4: 1.5, a straight line across a river at 45° (1.41) stays: its bridge is straight)
       const before = a0 - 2.5, after = a1 + 2.5;
       const sA0 = Math.max(lo, from, before), sD0 = Math.min(L - hi, after);
       const pA = at(Math.max(lo, a0 - 0.5)), pD = at(Math.min(L - hi, a1 + 0.5)), tl = Math.hypot(pD[0] - pA[0], pD[1] - pA[1]) || 1, tx = (pD[0] - pA[0]) / tl, ty = (pD[1] - pA[1]) / tl;
@@ -12774,7 +12774,7 @@ void main() {
           else { qx = [1, -1, 0, 0][c - 6]; qy = [0, 0, 1, -1][c - 6]; }
           const ql = Math.hypot(qx, qy) || 1;
           qx /= ql; qy /= ql;
-          if (qx * tx + qy * ty < (ax ? 0.3 : -0.1)) continue;
+          if (qx * tx + qy * ty < -0.1) continue;   // (review 6.4: a straight crossing sideways to the run, too)
           for (const h of [0.7, 1, 1.4]) for (const aa of [1, 2]) for (const dd of [1, 2]) {
             const sA = Math.max(lo, from, a0 - aa), sD = Math.min(L - hi, a1 + dd), A = at(sA), D = at(sD);
             const xs = [A[0], M[0] - qx * h, M[0] + qx * h, D[0]], ys = [A[1], M[1] - qy * h, M[1] + qy * h, D[1]];
@@ -12922,7 +12922,7 @@ void main() {
     ctx.fillStyle = '#747c89'; ctx.fill(m.pier);     // its piers (concrete heads)
     ctx.fillStyle = '#3d4552'; ctx.fill(m.deck);     // the bridge: a steel deck
     ctx.fillStyle = '#a4acb1'; ctx.fill(m.gird);     // and its light girders at the sides
-    ctx.fillStyle = '#8e9071'; ctx.fill(m.abut);     // stone abutments at the banks
+    ctx.fillStyle = '#898d95'; ctx.fill(m.abut);     // stone abutments at the banks (review 6.4: grey stone, the olive read as grass)
     ctx.fillStyle = '#8e9071'; ctx.fill(m.rim);      // gravel at the edge
     ctx.fillStyle = '#5b626e'; ctx.fill(m.bed);      // the ballast
     ctx.fillStyle = '#59342f'; ctx.fill(m.sleep);    // sleepers
@@ -13048,7 +13048,7 @@ void main() {
     // (review 6: a road over a river read as road, no bridge) stone abutments at both banks, 2 art pixels
     // across the whole width, and a white railing on both sides
     const mod = G.PIX_STYLE.era !== 'mittelalter';   // (the medieval towns, laid aside, keep theirs)
-    if (lv === 0 && mod) { ctx.fillStyle = '#8e9071'; if (across) { ctx.fillRect(x0 - 2, y0, 2, h); ctx.fillRect(x0 + w, y0, 2, h); } else { ctx.fillRect(x0, y0 - 2, w, 2); ctx.fillRect(x0, y0 + h, w, 2); } }
+    if (lv === 0 && mod) { ctx.fillStyle = '#898d95'; if (across) { ctx.fillRect(x0 - 2, y0, 2, h); ctx.fillRect(x0 + w, y0, 2, h); } else { ctx.fillRect(x0, y0 - 2, w, 2); ctx.fillRect(x0, y0 + h, w, 2); } }
     ctx.fillStyle = lv === 0 && mod ? '#edeef4' : '#a4acb1';
     if (across) { ctx.fillRect(x0, y0, w, 1); ctx.fillRect(x0, y0 + h - 1, w, 1); } else { ctx.fillRect(x0, y0, 1, h); ctx.fillRect(x0 + w - 1, y0, 1, h); }
     if (lv === 0) {
