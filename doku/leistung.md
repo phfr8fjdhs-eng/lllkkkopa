@@ -398,6 +398,21 @@ Nur `build/pixel.html`. Die Landschaft (`src/06h_pixmap.js`) wird in Kacheln von
 - **Was zuerst gemessen teuer war und geändert ist:** (1) die Tönung über einen bildschirmgrossen Zwischenlayer mit Masken (drei volle Bildflächen pro Bild, über 40 ms ohne Grafikkarte) → Tönung pro Kachel, inland ohne Maske; (2) das Umwandeln jeder fertigen Kachel auf der Seite (`putImageData`) → `ImageBitmap` aus dem Worker; (3) alte Aufträge für Kacheln, die nicht mehr im Bild sind, blieben in der Warteschlange → pro Bild nur, was dieses Bild verlangt; (4) die Markierung geänderter Felder über eine Map → ein Bit-Feld pro Kachel.
 - **Weggelassen, um das Ziel zu halten:** keine. Die kleinen Dinge ringsum (Felder, Zäune, Häuser, Kisten, Boote) gibt es nur in der nahen Stufe, im Worker. Offen: auf dem Handy dauert es bei der vollen Erde einige Sekunden, bis die nahe Stufe eines neuen Blicks fertig ist (Speicher der Karte im Worker: rund 80 MB für die volle Erde, 20 MB für die leichte).
 
+## Gemessen am 05.12.2026, Runde 7 der Pixel-Version
+Neu sind:
+- Die nahe Stufe rechnet die sichtbaren Teile einer Kachel in Stücken von 32 × 32 Feldern (`partsOf`, `partsDone` in `src/06j_pixworld.js`), das Bild zuerst; die grobe Vorlage der nahen Ansicht ist Stufe 3 statt 2.
+- Eine Kachel behält beim Neurechnen ihre alte Überlagerung (keine Kachel ohne Gebiet und Nebel).
+- Bahnhof D/E über drei Zellen auch ohne Stadtform; Wendeplätze, S-Weichen, Plan der Stadt einmal pro Stufe und Form gemerkt wie bisher.
+
+Messungen (dieser Rechner, ohne Grafikkarte; alles abwechselnd mit dem Stand von Runde 6, `origin/main` e74386f):
+- **Bis scharf nach dem Start** (Ablauf wie `pixleistung.js`, Handy-Grösse, 4-mal gedrosselt). Die Stücke machen eine nahe Kachel im Worker kürzer (im Mittel 150 bis 190 ms pro Stück gegen 450 bis 590 ms pro Kachel), bis scharf ist es gleich schnell wie Runde 6. **Ziel unter 1 s nicht erreicht**, auch Runde 6 erreicht es am selben Tag nur in einem von vier Läufen.
+
+  | Stand | Lauf 1 | Lauf 2 | Lauf 3 | Lauf 4 | Mittel |
+  | --- | --- | --- | --- | --- | --- |
+  | Runde 7 | 1226 ms | 2070 ms | 1435 ms | 1204 ms | 1.48 s |
+  | Runde 6 | 1934 ms | 925 ms | 1718 ms | 1072 ms | 1.41 s |
+- **Handy** (`HTML=… ZOOM=1.5,3,6 node test/handy.js erde 20 4`), abwechselnd mit Runde 6 am selben Tag: Runde 7 39.5 ms (95 %: 83.2, lange Aufgaben 33), Runde 6 41.3 ms (95 %: 83.3, lange Aufgaben 39). **Nicht langsamer als Runde 6.** Die 33 ms von Runde 6 kamen an einem anderen Tag mit weniger Last.
+
 ## Gemessen am 04.12.2026, Runde 6 der Pixel-Version
 Neu sind:
 - Bahnhöfe im Plan (Boden in der Landschaftskachel).

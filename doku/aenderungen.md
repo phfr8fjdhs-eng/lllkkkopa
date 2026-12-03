@@ -1,6 +1,21 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 05.12.2026, Runde 7: Pixel-Version, Aufräumen nach Runde 6
+Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md` («Runde 7»). Alles nur in der Pixel-Version und nur Anzeige; Spielregeln, Wege und Fahrplan der Züge, die anderen Versionen und die mittelalterliche Variante bleiben (`det.js`, `posture.js`, `SUM=1 stress.js` gleich wie main, `pixgleich.js` gleich). Entscheide:
+- **Bahnhof D/E umgebaut statt verschoben:** Der Bahnstreifen liegt in jeder Stadt direkt nördlich der Hauptstrasse, darum lag das Gleis zwischen Empfangsgebäude und Strasse. Jetzt stehen Vorplatz und Empfangsgebäude bis an die Hauptstrasse, die Halle liegt dahinter. Eine Strecke von Westen läuft unter Vorplatz und Gebäude durch (Portal an der Strasse nach Norden, der Zug wird dort nicht gezeichnet). Der andere Weg, die Gleise nach Norden hinter das Gebäude zu führen, hätte vor dem Bahnhof Platz für Rampen gebraucht, den die Nachbarzelle und die Strasse nach Norden nicht haben.
+- **Glashalle über zwei Gleisen statt drei:** Die Weichen lagen unter dem Dach und lasen sich als Striche. Mit zwei Gleisen passt die eine Weiche als Bogen östlich der Halle ins Freie; dafür zwei Bahnsteige und ein Dach mit First und heller Nordhälfte. D und E haben immer drei Zellen (vorher ohne Stadtform zwei, die Halle wäre zu kurz geworden).
+- **Weichen als S-Bogen** (`smoothS`) statt einer geraden Schräge 1:2, die die Prüfer als 45°-Treppe lasen; B/C über 20 statt 16 Pixel.
+- **Bögen teilen ihr Stück** (`roundLine`): Zwei Ecken nahmen zusammen bis 120 % eines Stücks, das Gleis lief zurück und der Bogen wurde eng (Einmündung in Szene 167). Jetzt höchstens 100 %.
+- **Werkgleis** mit Radius 16 Kunstpixeln an der Ecke zur Hofseite.
+- **Strassen:** Welle neben dem Gleis entfernt (Stufen); Verjüngung am Stadtrand; Rand der Landstrasse nicht über der Allee; Bahnübergang auch bei einer Strasse auf nur einer Seite des Gleises; Wendeplatz an Enden ohne weiterführende Strecke (vorher stumpf im Gras); Gassen nördlich des Bahnstreifens bis zur Hauptstrasse, wo kein Gleis liegt; keine Strassen an den Seiten und hinter dem Bahnhof.
+- **Keine Schatten auf Fahrbahn und Bahnstreifen:** Der Schatten der Hochhäuser lag als dunkler Block auf Schienen und Asphalt. `castShadows` kennt jetzt «kein Schatten» (−1) für einen Boden.
+- **Taxistand:** drei Taxis nebeneinander statt untereinander (las sich als gestreifter Pfosten).
+- **See der Szene 169** aus sieben Kreisen (vorher drei, ein Achteck).
+- **Start:** Kachel behält ihre alte Überlagerung beim Neurechnen (die Allee war kurz getönt, weil die gröbere Vorlage galt); grobe Vorlage der nahen Ansicht Stufe 3; nahe Stufe in Stücken von 32 × 32 Feldern.
+- **Bewusst nicht geändert:** keine Spielregel betroffen; offen geblieben sind Punkte, für die die Zeit nicht reichte (Liste in `doku/pixel-auftrag.md`, «Stand Runde 7»).
+- **Leistung:** bis scharf gleich wie Runde 6 (1.48 s gegen 1.41 s), Ziel unter 1 s nicht erreicht; Handy nicht langsamer (39.5 ms gegen 41.3 ms). Zahlen in `doku/leistung.md`.
+
 ## 04.12.2026, Runde 6: Pixel-Version, Bahnhöfe, Brücken, Stadtformen, Nebelrand
 Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md` («Runde 6»). Alles nur in der Pixel-Version und nur Anzeige; Wege und Fahrplan der Züge, Spielregeln, die anderen Versionen und die mittelalterliche Variante bleiben (`det.js`, `posture.js`, `SUM=1 stress.js` und `pixgleich.js` gleich wie `main`). Entscheide:
 - **Bahnhof im Plan jeder Stadt** (`stationPlan` in `src/06h_pixmap.js`): Haltestelle (A), Bahnhof mit zwei Bahnsteigen (B/C), Bahnhof mit Glashalle über drei Gleisen (D/E). Die Gleise des Bahnhofs malt die Landschaft wie den übrigen Plan, mit den Farben der Trasse der Seite; in der Zone des Bahnhofs zeichnet die Seite die Strecke nicht nochmals (`inStation`). Prellböcke stehen an den Enden, an denen keine Bahn hinausgeht; ohne Bahn an beiden.

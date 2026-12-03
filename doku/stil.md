@@ -11,6 +11,23 @@ Seit 1.12.2026 (Auftrag «Songs of Conquest», `doku/pixel-auftrag.md`). Jede Gr
 6. **Gleicher Umriss.** Alles, was steht (Gebäude, Schiffe, Kronen am Waldrand), hat einen dunklen Rand in einer dunkleren Farbe der Palette (`#16273b` kühl, `#2e2118` warm, an Kronen das dunkelste Grün); der flache Boden hat keinen. Nie Schwarz.
 7. **Massstab.** Stadt E (bis 80 Kunstpixel, Boden 84) ist viel grösser als ein Baum (bis 9) und ein Haus (6 bis 12), aber nie grösser als der kleinste Abstand zweier Gebäude (90).
 
+### Runde 7 (5.12.2026): Aufräumen nach Runde 6
+Auftrag, Messung und Prüfung: `doku/pixel-auftrag.md` («Runde 7»).
+- **Bahnhof D/E** (`stationPlan`): Vorplatz `PLAZA` an der Ecke von Hauptstrasse und Strasse nach Norden, mit Bushalt (`shelter`, Bus längs der Hauptstrasse) und einem Taxistand (drei Taxis nebeneinander). Das Empfangsgebäude (`hall2`) steht am Kopf der Halle bis an die Hauptstrasse, die Gleise liegen dahinter. Glashalle (`glasshall`, Plan y −16 bis 1) über zwei geraden Gleisen (y −10 und −2) und zwei Bahnsteigen; Dach mit heller First (`wh0`) in der Mitte, Nordhälfte eine Stufe heller, Rippen alle 6 Pixel. Die Weiche liegt östlich der Halle im Freien. Kommt eine Strecke von Westen, läuft sie unter Vorplatz und Gebäude durch: Portal `PORTAL` (`#2c303d`) an der Strasse nach Norden, der Zug wird dort nicht gezeichnet (`trk.cov`, `geo.cov`, `drawTrainPix`). D und E haben immer drei Zellen, auch ohne Stadtform.
+- **B/C:** Weiche über 20 Pixel. Treppen zur Unterführung auf beiden Bahnsteigen mit Stufen (abwechselnd `#2c303d` und `#5b626e`).
+- **Weichen als Bogen** (`smoothS`): Das Gleis folgt einer S-Kurve (Smoothstep), die Stufen sind an den Enden lang und in der Mitte kurz. Keine geraden 45°-Treppen mehr.
+- **Bögen der Strecke** (`roundLine`): Zwei Ecken teilen sich ein Stück: eine scharfe neben einer sanften nimmt 0.75, die sanfte 0.25, sonst je 0.45. Vorher konnten beide zusammen mehr als das ganze Stück nehmen, das Gleis lief zurück und der Bogen wurde eng.
+- **Werkgleis der Fabrik:** Ecke zum Gleis längs der Hofseite mit Radius 16 Kunstpixeln statt 6.
+- **Strassen:**
+  - Landstrasse ohne Welle neben dem Gleis; am Stadtrand verjüngt sie sich über die letzten Pixel auf die Breite der Allee, die Mittellinie läuft gerade weiter.
+  - Brücken flach mit Geländer auf beiden Seiten; Bahnübergang auch dort, wo die Strasse nur auf einer Seite ans Gleis stösst.
+  - Ein Ende der Hauptstrasse (oder der Strasse nach Norden oder Süden), an dem keine Strecke weitergeht, endet in einem Wendeplatz (Radius 6, Gehweg rundum; `bulb` in `cityPlan`).
+  - Gassen nördlich des Bahnstreifens laufen bis zur Hauptstrasse durch, wo auf dem Streifen kein Gleis liegt. Keine Strasse an den Seiten und hinter dem Bahnhof (`STN`), sie endete am Gleis oder im Gras.
+  - Keine Schatten auf Asphalt, Markierung und Bahnstreifen (`groundShade` gibt −1, `castShadows` lässt den Pixel leer).
+- **Fünf Stadtformen** (`FORM`, `formCells`): Hauptstrasse mit Gassen, Raster, Ring um einen runden Platz, T, Stadt längs am Wasser mit Promenade. Nichts Grosses (Stadion, Türme, Büros) neben dem Bahnhof.
+- **Landschaft:** Ufer mit Schilf und Steinen, Wiese zwischen den Feldern, Felder in der mittleren Ansicht deckend, Seen ohne Grenzlinie. Der See der Szene 169 ist eine Bucht aus sieben Kreisen statt eines Achtecks.
+- **Start:** Eine Kachel behält beim Neurechnen ihre alte Überlagerung (keine Kachel ohne Gebiet und Nebel, keine gerade Kante). Die grobe Vorlage der nahen Ansicht ist Stufe 3, die nahe Stufe rechnet die sichtbaren Teile in Stücken von 32 × 32 Feldern (`partsOf`, `partsDone`), Bild zuerst.
+
 ### Runde 6 (4.12.2026): Bahnhöfe, Brücken, Stadtformen, Nebelrand
 Auftrag, Messung und Prüfung: `doku/pixel-auftrag.md` («Runde 6»).
 - **Bahnhof** in jeder Stadt (`stationPlan` in `src/06h_pixmap.js`, aus `cityPlan`):
