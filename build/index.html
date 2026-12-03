@@ -12330,7 +12330,7 @@ void main() {
       // round 8 (review 7.4: barriers with no road, a box of them over a junction): a town's road where its
       // plan lays one (asphalt, lane line, drive; the last rect at a point decides), not a band assumed
       for (let q = 0; q < aves.length; q += 4) {
-        const dx = (x - aves[q]) / sc, dy = (y - aves[q + 1]) / sc;
+        const dx = (Math.floor(x) - Math.round(aves[q])) / sc, dy = (Math.floor(y) - Math.round(aves[q + 1])) / sc;   // (the plan's pixel p holds its x p − round(cx), G.PixMap.render)
         if (Math.abs(dx) > aves[q + 2] / sc || Math.abs(dy) > aves[q + 2] / sc) continue;
         const gr = aves[q + 3];
         for (let k = gr.length - 1; k >= 0; k--) { const r = gr[k]; if (dx >= r[0] && dx < r[2] && dy >= r[1] && dy < r[3]) { const m = r[4]; if (m === 1 || m === 17 || m === 12) return true; break; } }
@@ -12359,7 +12359,8 @@ void main() {
       if (q > 0 && j < SW.length && j - q < 12) for (let r2 = q; r2 < j; r2++) SW[r2] = 1;
       q = j;
     }
-    let inX = false;
+    let inX = false, lastSl = -1;
+    const slope = new Set();   // the sleepers off the axes (over the rails where a rail steps across the middle)
     const SC = G.pixTest ? [] : null;   // round 8: per sample 2 in a station (not drawn), 1 a level crossing (test/pixfehler.js)
     const slX = function (qx) { return (qx & 1) === 0; }, slY = function (qx, qy) { return (qy & 1) === 0; };
     for (let q = 0, s = 0; q < SX.length; q++, s += 0.5) {
@@ -12372,7 +12373,10 @@ void main() {
       const sl0 = Math.abs(dx) >= Math.abs(dy) ? slX : slY;
       // round 8 (review 7.4: on a slope single sleepers and pairs) off the axes a sleeper every 2 art pixels
       // along the line (by length), on the axes on the even columns (rows) as the station's track
-      const axis = Math.abs(dx) < 0.02 || Math.abs(dy) < 0.02, sl = axis ? sl0 : function () { return (s % 2) === 0; };
+      // round 8 (test/pixfehler.js: sleepers of two sizes on a slope): off the axes one sleeper pixel on the
+      // line's middle in every other column (row), so they are all alike and equally far apart along it
+      const axis = Math.abs(dx) < 0.02 || Math.abs(dy) < 0.02, sl = axis ? sl0 : function () { return false; };
+      if (!axis && lv === 0 && !cross) { const col = Math.abs(dx) >= Math.abs(dy) ? X : Y; if ((col & 1) === 0 && col !== lastSl) { slope.add(Y * 65536 + X); lastSl = col; } }
       const wet = SW[q] === 1;
       if (wet) {
         // round 6: a steel bridge: a deck with the sleepers on it, a light girder at each side, its
@@ -12395,7 +12399,7 @@ void main() {
       }
       if (lv > 0) rail.add(Y * 65536 + X);
       if (cross) {
-        for (const o of [-3, 3]) bars.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
+        for (const o of [-3, 3]) { const bx2 = Math.floor(x + nx * o), by2 = Math.floor(y + ny * o); if (onRoad(bx2 + 0.5, by2 + 0.5)) bars.add(by2 * 65536 + bx2); }   // (round 8: only on the road, review 7.4 26)
         if (!inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o - dy / len) * 65536 + Math.floor(x + nx * o - dx / len));
       } else if (inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
       inX = cross;
@@ -12413,6 +12417,7 @@ void main() {
     }
     for (const q of [...bufR, ...bufW]) { rail.delete(q); sleep.delete(q); }
     for (const q of rail) { sleep.delete(q); }
+    for (const q of slope) if (!bufR.has(q) && !bufW.has(q)) { sleep.add(q); rail.delete(q); }
     for (const q of bed) rim.delete(q);
     for (const q of abut) { deck.delete(q); gird.delete(q); }
     for (const q of [...deck, ...gird, ...abut]) { bed.delete(q); rim.delete(q); shadow.delete(q); }
@@ -12421,7 +12426,7 @@ void main() {
     for (const q of [...deck, ...gird, ...abut]) pier.delete(q);
     for (const q of pier) shadow.delete(q);
     for (const b of bodies) { for (const q of shadow) if (b.has(q)) shadow.delete(q); for (const q of pier) if (b.has(q)) pier.delete(q); }   // not on a road beside
-    if (G.pixTest) TSETS.set(e, { bed: bed, rim: rim, sleep: sleep, rail: rail, bars: bars, posts: posts, deck: deck, gird: gird, abut: abut, bufR: bufR, bufW: bufW, SX: SX, SY: SY, SW: SW, SC: SC });   // round 8: for test/pixfehler.js
+    if (G.pixTest && lv === 0) TSETS.set(e, { bed: bed, rim: rim, sleep: sleep, rail: rail, bars: bars, posts: posts, deck: deck, gird: gird, abut: abut, bufR: bufR, bufW: bufW, SX: SX, SY: SY, SW: SW, SC: SC });   // round 8: for test/pixfehler.js
     m = { key: key, abut: toPath(abut), bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier), bufR: toPath(bufR), bufW: toPath(bufW) };
     TSHAPE.set(e, m);
     return m;
@@ -12462,8 +12467,34 @@ void main() {
     // round the corners (Chaikin, twice), then sample every half art pixel
     let P = pts;
     for (let r = 0; r < 2 && P.length > 2; r++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; }
+    // round 8 (review 7.4: the road under the track's bed in an S, a slant crossing at every bend): the road
+    // follows the track as drawn (pixRailGeo, its line moved back onto the tiles' middle), so the verge
+    // between the bed and the road is the same on straights and in curves
+    const gT = G.debug && G.debug.game;
+    if (gT && gT.W === W && e.path) {
+      const geo = pixRailGeo(e, gT), o = (Math.round(K / 2 - 2) + 0.5 - K / 2) / K, Q = [];
+      for (let i = 0; i < geo.xs.length; i++) { const x = (geo.xs[i] - o + 0.5) * k, y = (geo.ys[i] - o + 0.5) * k, l = Q[Q.length - 1]; if (!l || Math.hypot(x - l[0], y - l[1]) > 0.3) Q.push([x, y]); }
+      if (Q.length > 1) P = Q;
+    }
+    // the side per sample: below a line across, right of one down (as the towns' avenues), relative to the
+    // line's left normal; near 45° the side kept (no flip back and forth); where it changes, the road crosses
+    // the track in a short S (6 art pixels on either side), square enough for a level crossing
+    const SGN = [];
+    {
+      let cur = 0;
+      for (let i = 0; i + 1 < P.length; i++) {
+        const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], len = Math.hypot(dx, dy) || 1, lx = -dy / len, ly = dx / len;
+        const want = Math.abs(dx) >= Math.abs(dy) ? (ly >= 0 ? 1 : -1) : (lx >= 0 ? 1 : -1);
+        if (!cur || Math.abs(dx) > Math.abs(dy) * 1.25 || Math.abs(dy) > Math.abs(dx) * 1.25) cur = want;
+        for (let t = 0; t <= len; t += 0.5) SGN.push(cur);
+      }
+    }
+    const SEF = new Float32Array(SGN.length);
+    for (let q = 0; q < SGN.length; q++) SEF[q] = SGN[q];
+    for (let q = 1; q < SGN.length; q++) if (SGN[q] !== SGN[q - 1]) for (let r = -12; r < 12; r++) { const j = q + r; if (j < 0 || j >= SGN.length) continue; const u = (r + 12) / 24, f = u * u * (3 - 2 * u); SEF[j] = SGN[q - 1] + (SGN[q] - SGN[q - 1]) * f; }
     // (round 7, review: steps beside the track) no wave any more: a road beside a straight rail runs straight
-    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 5 * sc, amp = 0, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
+    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 6 * sc,   // (round 8: 6, two art pixels of verge beside the track's bed, as the town's avenue)
+      amp = 0, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
     const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [], gg = G.debug && G.debug.game;
     const RIV = function (ax, ay) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, ax, ay) : true; };
     let br = null, brLast = -99;   // round 4: the bridge being followed: [x0, y0, x1, y1, across?]
@@ -12480,28 +12511,22 @@ void main() {
     // let out round each crossing (14 art pixels before and after): the road runs straight onto the bridge
     const WET = [];
     {
-      let qx = 0, qy = 0;
+      let q2 = 0;
       for (let i = 0; i + 1 < P.length; i++) {
         const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-        let tnx = -dy / len, tny = dx / len;
-        if (Math.abs(dx) >= Math.abs(dy) ? tny < 0 : tnx < 0) { tnx = -tnx; tny = -tny; }
-        for (let t = 0; t <= len; t += 0.5) {
-          if (!qx && !qy) { qx = tnx; qy = tny; } else { qx = qx * 0.94 + tnx * 0.06; qy = qy * 0.94 + tny * 0.06; const nl = Math.hypot(qx, qy) || 1; qx /= nl; qy /= nl; }
-          const x = a[0] + dx * t / len + qx * off, y = a[1] + dy * t / len + qy * off;
+        for (let t = 0; t <= len; t += 0.5, q2++) {
+          const f = SEF[q2], x = a[0] + dx * t / len - dy / len * off * f, y = a[1] + dy * t / len + dx / len * off * f;
           WET.push(feat && RIV(x / sc, y / sc) ? 1 : 0);   // (round 6: where the landscape draws the river, also beyond the game's river tiles)
         }
       }
     }
     const DAMP = new Float32Array(WET.length).fill(1), reach = Math.round(28 * Math.max(sc, 0.25));
     for (let q = 0; q < WET.length; q++) if (WET[q]) for (let r = -reach - 8; r <= reach + 8; r++) { const j = q + r; if (j >= 0 && j < WET.length) DAMP[j] = Math.min(DAMP[j], Math.max(0, (Math.abs(r) - reach) / 8)); }
-    let s = 0, pnx = 0, pny = 0, si = 0;
+    let s = 0, si = 0;
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
-      let tnx = -dy / len, tny = dx / len;
-      if (Math.abs(dx) >= Math.abs(dy) ? tny < 0 : tnx < 0) { tnx = -tnx; tny = -tny; }
       for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
-        if (!pnx && !pny) { pnx = tnx; pny = tny; } else { pnx = pnx * 0.94 + tnx * 0.06; pny = pny * 0.94 + tny * 0.06; const nl = Math.hypot(pnx, pny) || 1; pnx /= nl; pny /= nl; }
-        const nx = pnx, ny = pny;
+        const fs = SEF[si], sg = fs >= 0 ? 1 : -1, nx = -dy / len * sg, ny = dx / len * sg, fa = Math.abs(fs);
         // (review 7.1: the road met the town's avenue with a wave and 1 pixel off) straight and on the
         // avenue's middle (5 art pixels from the rail's line, wide and narrow alike) within 24 art pixels of a town
         const bx0 = a[0] + dx * t / len, by0 = a[1] + dy * t / len;
@@ -12510,7 +12535,7 @@ void main() {
         // round 7 (review: «an offset where the wide and the narrow road meet»): the avenue's asphalt is 6
         // art pixels (y 2..7 of the plan), the road 5; near a town it grows by one on the side away from the
         // rail (the big road moves by half), one step 7 art pixels out: the narrow road tapers into the avenue
-        const tw = near < 0.3 ? 0.5 * sc : 0, w = off + tw + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w, rd = big ? rad : rad + tw;
+        const tw = near < 0.3 ? 0.5 * sc : 0, sl = Math.min(1, 4 * Math.abs(dx * dy) / (len * len)) * sc, w = (off + sl + tw) * fa + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w, rd = big ? rad : rad + tw;
         // (and over the end of the avenue, 2 art pixels past where the road starts, no rim: no light bar across the asphalt)
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
@@ -12544,7 +12569,7 @@ void main() {
       }
       if (hi >= lo) { if (b[4]) { b[1] = lo; b[3] = hi + 1; } else { b[0] = lo; b[2] = hi + 1; } }
     }
-    if (G.pixTest) RSETS.set(e, { body: body, rim: rim, line: line, P: P, clip: clip });   // round 8: for test/pixfehler.js
+    if (G.pixTest && lv === 0) RSETS.set(e, { body: body, rim: rim, line: line, P: P, clip: clip });   // round 8: for test/pixfehler.js
     m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: line.size ? toPath(line) : null, bridges: bridges };
     const old = ROADS.get(e); if (old) ROADV.delete(old);
     ROADS.set(e, m); ROADV.add(m);

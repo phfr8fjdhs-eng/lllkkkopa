@@ -111,9 +111,16 @@ function build(d) {
   const lay = (list, code) => { for (const v of list) { const [x, y] = XY(v), i = at(x, y); if (i >= 0) pg[i] = code; } };
   for (const r of d.rails) { lay(r.rrim, 2); lay(r.body, 1); }
   for (const r of d.rails) { lay(r.rim, 3); lay(r.bed, 4); lay(r.sleep, 5); lay(r.rail, 6); lay(r.bars, 7); lay(r.deck, 8); lay(r.gird, 8); lay(r.abut, 8); lay(r.bufR, 9); lay(r.bufW, 9); }
+  // the inside of the level crossings (the road across the track's width, between the bars)
+  const xz = new Uint8Array(n);
+  for (const r of d.rails) for (let q = 1; q + 1 < r.SC.length; q++) {
+    if (r.SC[q] !== 1) continue;
+    const tx = r.SX[q + 1] - r.SX[q - 1], ty = r.SY[q + 1] - r.SY[q - 1], tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
+    for (let o = -3; o <= 3; o += 0.5) { const i = at(Math.floor(r.SX[q] + nx * o), Math.floor(r.SY[q] + ny * o)); if (i >= 0) xz[i] = 1; }
+  }
   // buildings of the plans (their footprints, art pixels)
   const bld = new Uint8Array(n), K = d.K;
-  const planXY = (p) => { const ox = p.off ? p.off[0] : 0, oy = p.off ? p.off[1] : 0; return [(p.x + 0.5) * K + ox, (p.y + 0.5) * K + oy]; };
+  const planXY = (p) => { const ox = p.off ? p.off[0] : 0, oy = p.off ? p.off[1] : 0; return [Math.round((p.x + 0.5) * K + ox), Math.round((p.y + 0.5) * K + oy)]; };   // (the plan's x q lies on the pixel round(cx) + q, as G.PixMap.render lays it)
   for (const p of d.plans) {
     const [cx, cy] = planXY(p);
     for (const q of p.b) { if (q[0] === 'buffer') continue; for (let y = Math.floor(cy + q[2]); y < Math.ceil(cy + q[4]); y++) for (let x = Math.floor(cx + q[1]); x < Math.ceil(cx + q[3]); x++) { const i = at(x, y); if (i >= 0) bld[i] = 1; } }
@@ -122,7 +129,7 @@ function build(d) {
   const isRoad = (i) => i >= 0 && (pg[i] === 1 || pg[i] === 7 || (!pg[i] && ROADC.has(cls[i])) || (pg[i] === 2 && false));
   const TRKC = new Set([119, 120, 121, 122]);
   const isTrack = (i) => i >= 0 && ((pg[i] >= 3 && pg[i] <= 6) || pg[i] === 9 || (!pg[i] && TRKC.has(cls[i])));
-  return { cls, pg, bld, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K };
+  return { cls, pg, bld, xz, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K };
 }
 // group places closer than r into one (an error counts once per place)
 function places(list, r) {
@@ -271,7 +278,7 @@ function gleise(d, B, out) {
   out('gleise', 'Schranke ohne kreuzende Strasse', places(noRoad, 6));
   out('gleise', 'Schranken längs einer Strasse (Kasten)', places(along, 8));
   // 6. a road that ends at a track without crossing it
-  out('gleise', 'Strasse endet am Gleis, ohne es zu queren', places(roadEnds(B, B.isTrack), 6));
+  out('gleise', 'Strasse endet am Gleis, ohne es zu queren', places(roadEnds(B, (i) => B.isTrack(i) && !B.bld[i]), 6));
   // 7. sleepers on a straight piece: all the same and the same distance apart
   const irr = [];
   for (const r of d.rails) {
@@ -288,6 +295,8 @@ function gleise(d, B, out) {
       for (let i = 10; i + 30 < f.length; i += 20) {
         const a = f[i], b = f[i + 20], c2 = f[i + 30], t1 = [b[0] - a[0], b[1] - a[1]], t2 = [c2[0] - b[0], c2[1] - b[1]];
         if (ang(t1[0], t1[1], t2[0], t2[1]) > 2) continue;
+        let xing = false; for (let q = pc.q0 + i; q <= pc.q0 + i + 30 && !xing; q++) xing = r.SC[q] === 1;   // (no sleepers in a level crossing)
+        if (xing) continue;
         const L = Math.hypot(t1[0], t1[1]) || 1, ux = t1[0] / L, uy = t1[1] / L;
         const on = comps.filter((q) => { const px = q[0] - a[0], py = q[1] - a[1], al = px * ux + py * uy, ac = Math.abs(-px * uy + py * ux); return al >= 0 && al <= L && ac < 1.6; }).map((q) => [(q[0] - a[0]) * ux + (q[1] - a[1]) * uy, q[2]]).sort((p, q) => p[0] - q[0]);
         if (on.length < 3) continue;
@@ -298,11 +307,11 @@ function gleise(d, B, out) {
     }
   }
   out('gleise', 'Schwellen ungleich auf einem geraden Stück', places(irr, 10));
-  // 8. a track with no room beside it: its bed within 2 art pixels of a road or a house (not at a crossing)
+  // 8. a track with no room beside it: its bed within 2 art pixels (along a row or a column) of a road or a house (not at a crossing)
   const tight = [];
   for (const r of d.rails) for (const v of r.bed) {
     const [x, y] = B.XY(v); let hit = false;
-    for (let dy = -2; dy <= 2 && !hit; dy++) for (let dx = -2; dx <= 2 && !hit; dx++) { const i = B.at(x + dx, y + dy); if (i < 0) continue; if (B.bld[i] || ((B.pg[i] === 1 || (!B.pg[i] && (B.cls[i] === 101 || B.cls[i] === 110 || B.cls[i] === 115))) && !barsNear(B, x, y))) hit = true; }
+    for (let dy = -2; dy <= 2 && !hit; dy++) for (let dx = -2; dx <= 2 && !hit; dx++) { if (Math.abs(dx) + Math.abs(dy) > 2) continue; const i = B.at(x + dx, y + dy); if (i < 0) continue; if (B.bld[i] || ((B.pg[i] === 1 || (!B.pg[i] && (B.cls[i] === 101 || B.cls[i] === 110 || B.cls[i] === 115))) && !barsNear(B, x, y))) hit = true; }
     if (hit) tight.push([x, y]);
   }
   out('gleise', 'Gleis ohne Rand neben Strasse, Haus oder Piste', places(tight, 8));
@@ -315,7 +324,7 @@ function barsNear(B, x, y) { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; 
 function roadEnds(B, isStop) {
   const res = [];
   for (let y = B.ay0; y < B.ay0 + B.ah; y++) for (let x = B.ax0; x < B.ax0 + B.aw; x++) {
-    const i = B.at(x, y); if (!B.isRoad(i)) continue;
+    const i = B.at(x, y); if (!B.isRoad(i) || B.pg[i] === 7 || B.xz[i]) continue;   // (the bars of a crossing run along the track's side)
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (!isStop(B.at(x + dx, y + dy))) continue;
       if (!B.isRoad(B.at(x - dx, y - dy)) || !B.isRoad(B.at(x - 2 * dx, y - 2 * dy)) || !B.isRoad(B.at(x - 3 * dx, y - 3 * dy))) continue;

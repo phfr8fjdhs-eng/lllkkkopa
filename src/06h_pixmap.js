@@ -140,7 +140,7 @@
   // at y −3..9, the one down at x −3..9: the rail on 0 in the median, the road lanes on the lower or
   // right side); a cell 16 × 16, side streets 4 wide
   // (round 7: any index, a cell every 20 pixels outwards: 1 → 9..25, 2 → 29..45, −1 → −20..−4, …)
-  const CELL = function (i) { return i > 0 ? [9 + (i - 1) * 20, 25 + (i - 1) * 20] : [-20 + (i + 1) * 20, -4 + (i + 1) * 20]; };   // round 5: the rail strip y −4..1, a green pixel between bed and avenue
+  const CELL = function (i) { return i > 0 ? [9 + (i - 1) * 20, 25 + (i - 1) * 20] : [-20 + (i + 1) * 20, -6 + (i + 1) * 20]; };   // round 5: the rail strip y −4..1, a green pixel between bed and avenue; round 8 (review 7.4 17: houses on the track's rim): the cells by the strip end 2 art pixels earlier, a verge between
   // Round 6: the station of every town, by stage, on the rail strip and north of it (doku/stil.md,
   // «Runde 6»). Its main track lies on the strip (centre y −2, as the page's track: ballast y −4..0,
   // rails at −3 and −1, gravel at −5), from x0 to x1; the page's track of a route ends where it
@@ -337,14 +337,16 @@
     if (!FORM) R(-4, ey0, VA === 'full' ? 1 : 9, ey1, MAT.LAWN);
     else if (dirs & 12) R(-4, ey0, 1, ey1, MAT.LAWN);
     else for (const [ya, yb] of VR) R(-4, ya, 1, yb, MAT.LAWN);
+    // round 8 (review 7.4, 17: the track without a verge beside the street): the asphalt from 3 on the
+    // rail's side (y 3..7, x 3..7), two art pixels of verge or pavement between the track's bed and the road
     const aw = st >= 2 ? 0 : 1;
-    R(ex0, 1 + aw, ex1, 9 - aw, MAT.ASPH);
-    for (const [ya, yb] of VR) { if (VA === 'lane') R(3, ya, 7, yb, MAT.ASPH); else R(1 + aw, ya, 9 - aw, yb, MAT.ASPH); }
+    R(ex0, 3, ex1, 9 - aw, MAT.ASPH);
+    for (const [ya, yb] of VR) { if (VA === 'lane') R(3, ya, 7, yb, MAT.ASPH); else R(3, ya, 9 - aw, yb, MAT.ASPH); }
     if (st >= 2) {
-      R(ex0, 1, ex1, 2, MAT.WALK); R(ex0, 8, ex1, 9, MAT.WALK);
-      for (const [ya, yb] of VR) if (VA !== 'lane') { R(1, ya, 2, yb, MAT.WALK); R(8, ya, 9, yb, MAT.WALK); }
-      R(1, 1, 9, 9, MAT.ASPH); R(ex0, 4, 1, 5, MAT.MARK); R(9, 4, ex1, 5, MAT.MARK);
-      if (VA !== 'lane') for (const [ya, yb] of VR) { if (ya < 1) R(4, ya, 5, Math.min(1, yb), MAT.MARK); if (yb > 9) R(4, Math.max(9, ya), 5, yb, MAT.MARK); }
+      R(ex0, 1, ex1, 3, MAT.WALK); R(ex0, 8, ex1, 9, MAT.WALK);
+      for (const [ya, yb] of VR) if (VA !== 'lane') { R(1, ya, 3, yb, MAT.WALK); R(8, ya, 9, yb, MAT.WALK); }
+      R(1, 3, 9, 8, MAT.ASPH); R(3, 1, 8, 9, MAT.ASPH); R(ex0, 5, 1, 6, MAT.MARK); R(9, 5, ex1, 6, MAT.MARK);
+      if (VA !== 'lane') for (const [ya, yb] of VR) { if (ya < 1) R(5, ya, 6, Math.min(1, yb), MAT.MARK); if (yb > 9) R(5, Math.max(9, ya), 6, yb, MAT.MARK); }
       if (st >= 3 && VR[0][0] === VE) R(1, VE, 9, VE + 6, MAT.PLAZA);   // (review 7.4: the street ended blunt beside the square) it runs into the station's forecourt
     }
     // round 7 (review 7.2: the avenue ended blunt in the grass): an end of the avenue (or the street down)
@@ -408,8 +410,9 @@
           else {
             // (review 7.2: a lane ended blunt at the rail strip) north of the rail with no track on the
             // strip there (no route that way): on across the strip into the avenue
-            const thru = j === -1 && !(sx < 0 ? dirs & 2 : dirs & 1);
-            R(sx, cy[0] - (has.has(ni + ',' + NB(j, -1)) || FORM === 'grid' ? 4 : 0), sx + 4, thru ? 2 : cy[1] + (has.has(ni + ',' + NB(j, 1)) || FORM === 'grid' ? 4 : 0), MAT.ASPH);
+            // round 8 (review 7.4 9: a street ended at the track): across a route's track too, on a level crossing
+            const thru = j === -1;
+            R(sx, cy[0] - (has.has(ni + ',' + NB(j, -1)) || FORM === 'grid' ? 4 : 0), sx + 4, thru ? 3 : cy[1] + (has.has(ni + ',' + NB(j, 1)) || FORM === 'grid' ? 4 : 0), MAT.ASPH);
           }
         }
         if (!((j === 1 && d < 0) || (j === -1 && d > 0)) && (has.has(i + ',' + nj) || (FORM === 'grid' && !STN.has(i + ',' + j)))) {   // (review 7.2: a street behind the station ended in the grass)
@@ -550,12 +553,12 @@
     const toR = (x0, y0, x1, y1, across) => {
       R(x0, y0, x1, y1, MAT.ASPH);
       if (st < 2) return;
-      if (across) { R(x0, 1, x1, 2, MAT.WALK); R(x0, 8, x1, 9, MAT.WALK); R(x0, 4, x1, 5, MAT.MARK); } else { R(1, y0, 2, y1, MAT.WALK); R(8, y0, 9, y1, MAT.WALK); R(4, y0, 5, y1, MAT.MARK); }
+      if (across) { R(x0, 1, x1, 3, MAT.WALK); R(x0, 8, x1, 9, MAT.WALK); R(x0, 5, x1, 6, MAT.MARK); } else { R(1, y0, 3, y1, MAT.WALK); R(8, y0, 9, y1, MAT.WALK); R(5, y0, 6, y1, MAT.MARK); }
     };
-    if (dirs & 2 && ex0 > -r) toR(-r, 1 + aw, ex0, 9 - aw, true);
-    if (dirs & 1 && ex1 < r) toR(ex1, 1 + aw, r, 9 - aw, true);
-    if (dirs & 4 && VR[VR.length - 1][1] === ey1 && ey1 < r) toR(1 + aw, ey1, 9 - aw, r, false);
-    if (dirs & 8 && VR[0][0] === ey0 && ey0 > -r) toR(1 + aw, -r, 9 - aw, ey0, false);
+    if (dirs & 2 && ex0 > -r) toR(-r, 3, ex0, 9 - aw, true);   // (round 8: from 3, as the avenue)
+    if (dirs & 1 && ex1 < r) toR(ex1, 3, r, 9 - aw, true);
+    if (dirs & 4 && VR[VR.length - 1][1] === ey1 && ey1 < r) toR(3, ey1, 9 - aw, r, false);
+    if (dirs & 8 && VR[0][0] === ey0 && ey0 > -r) toR(3, -r, 9 - aw, ey0, false);
     // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R),
     // from C on with a house or two beside it (the town frays along its roads)
     if (!dirs || (dirs & 2)) R(ex0 - 10, 4, ex0, 6, MAT.DRIVE); if (!dirs || (dirs & 1)) R(ex1, 4, ex1 + 10, 6, MAT.DRIVE); if ((!dirs || (dirs & 8)) && VA === 'full') R(4, ey0 - 10, 6, ey0, MAT.DRIVE); if ((!dirs || (dirs & 4)) && VA !== 'lane' && VA !== 'stub') R(4, ey1, 6, ey1 + 10, MAT.DRIVE);   // (review 5.2) only where a road goes on
