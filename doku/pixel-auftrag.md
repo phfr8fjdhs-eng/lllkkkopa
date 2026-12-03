@@ -1820,3 +1820,76 @@ Anzahl: grob 6, mittel 13, klein 8.
   - Die Form des eigenen Gebiets am Start (Nr. 17). Oben ist es rund. Unten stösst es mit der Schräge des Gebiets im Spiel an freies Land, links trifft es in einer Spitze auf das Nachbarreich. Rund gezeichnet ist es nur bis zu einem B-Spline über 8 × 8 Felder; mehr würde fremdes Gebiet überdecken.
   - Der Waldbogen um Ostland (Nr. 14). Der Wald der Karte liegt dort als Bogen; die Lichtung ist seit Antwort 3 grösser und dünnt aus.
   - Alles, was ein Umbau des Plans wäre (Vorplatz zur Hauptstrasse beim grossen Bahnhof, Nr. 3; Grundformen, Nr. 19): offen für die nächste Runde, siehe Stand.
+
+### Prüfer Runde 6, Antwort 5 (Bilder nach den Änderungen auf Antwort 4, wörtlich)
+**Kriterien (Spiel-Zoomstufe)**
+
+1. **Bahnhof pro Stufe: teilweise.** Jede Siedlung hat einen Bahnhof. Die Gleise enden an Prellböcken oder laufen durch. In szene167_nah steht ein Zug am Bahnsteig.
+   - Stufe A passt: Bahnsteig mit Dach, Häuschen, Auto, direkt an der Dorfstrasse. Velos sehe ich keine.
+   - Stufe C hat Bahnhofsgebäude und zwei Bahnsteiggleise. Es fehlen Unterführung oder Übergang zwischen den Bahnsteigen und ein Bushalt.
+   - Stufe E: Die «Glashalle» liest sich nicht als Halle über mehreren Gleisen. Es gibt keinen Vorplatz zur Hauptstrasse, weil das Gleis das Empfangsgebäude von ihr trennt. Die gelben Fahrzeuge stehen auf der Gleisseite.
+2. **Brücken: teilweise.** Pfeiler, Geländer auf der Bahnbrücke und Schatten aufs Wasser sind vorhanden. Aber die Strasse hat vor und nach der Brücke Stufen (Buckel). In Szene 168 quert der Fluss diagonal. Die Strassenbrücke hat oben kein Geländer.
+3. **Stadtformen und Bäume: teilweise.** Die Alleebäume stehen in Reihen, in Parks gibt es kleine Gruppen. Aber alle grossen Städte haben dasselbe Achsenkreuz aus Rechteckblöcken (167 E, 168 E, Erde spät, Ostland). Bäume stehen wiederholt an beiden oberen Ecken der Blöcke. Die Ränder sind leicht unregelmässig, mit einzelnen Häusern draussen.
+4. **Nebel am Start: teilweise.** Das Startgebiet ist annähernd rund, eher achteckig. Gesehenes und Ungesehenes unterscheiden sich nur wenig, das passt. Aber der Rand des Gesehenen besteht in der weiten Ansicht aus 2–3 gestuften Bändern mit Treppen und Lappen. In der Nordsee gibt es eine klare gerade Kachelkante.
+5. **Weitere Punkte: nicht erfüllt.** Bei der Fabrik endet die Strasse stumpf am Gleis. Die Flussmündung ist durch die Küstenlinie abgetrennt. Ein Wald umschliesst die Ostland-Stadt als Ring. Die Felder in der mittleren Ansicht sind halbdurchsichtig. Diagonale Gleise sind harte 45°-Treppen, dazu kommen rechtwinklige Gleisecken. Das Ufer in der nahen Ansicht hat kaum Schilf oder Steine. Gut sind die Schatten der Hochhäuser; einen Hof auf einem Feld habe ich nicht gesehen.
+6. **Stil: teilweise.** Gelände und Gebäude haben im Wesentlichen eine Pixelgrösse und ein Raster. Verstösse:
+   - Die Weichengleise in den Hallen sind gepunktet und schachbrettartig.
+   - Feldwege und Felder sind halbdurchsichtig und erzeugen Mischtöne.
+   - Im Gras liegen einzelne Fehlpixel-Klumpen.
+
+**Fehlerliste**
+
+1. **grob**, szene167_stufe2_spiel.png (558–633, 333–350) und szene168_stufe2_spiel.png (635–715, 393–410): Die Häuserzeile steht auf der Hauptstrasse. Fahrbahn und Mittellinie verschwinden unter den Dächern, dahinter geht die Strasse weiter.
+2. **grob**, szene167_stufe4_spiel.png (617–702, 230–307) und szene168_stufe4_spiel.png (613–702, 290–377): Die «Glashalle» wirkt wie eine graue Platte mit Glasfeldern. Die Gleise darunter erscheinen nur als abgebrochene Punktreihen, das Weichengleis als gepunktete 45°-Treppe. Die Halle liegt neben dem Durchgangsgleis statt über mehreren Bahnsteiggleisen.
+3. **grob**, szene167_stufe4_spiel.png (565–615, 225–305), szene168_stufe4_spiel.png (565–615, 285–365) und spaet/erde_spiel.png (675–775, 300–372): Stufe E ohne Vorplatz zur Hauptstrasse. Das Gleis trennt das Empfangsgebäude von der Hauptstrasse, Zugang gibt es nur über Seitenstrassen oder Stummel.
+4. **grob**, start/erde_weit.png (430–610, 151–330): Gerade Kachelkante in der Nordsee. Die tiefste Wasserstufe beginnt exakt bei x=509 und y=151 und bildet ein L mit Stufe bei y≈245.
+5. **grob**, szene168_weit.png (1035–1220, 355–510): Der Wald umschliesst die Ostland-Stadt als Haken bzw. Ring. Die Lichtung folgt der Stadtform wie ausgestanzt.
+6. **grob**, start/erde_mittel.png (930–985, 335–397): Die Felder sind halbdurchsichtig, Relief und Gras scheinen durch. Feldrechtecke liegen über dem Fluss (865–950, 330–365). Die Felder bilden über die ganze Ansicht eine gleichmässige Decke.
+7. **grob**, spaet/erde_spiel.png (393–450, 390–413): Die Strasse von Osten endet nach der Brücke stumpf am Fabrikgleis. Es gibt weder Übergang noch Anschluss an den Fabrikhof.
+8. **mittel**, spaet/erde_spiel.png (377–397, 372–392) und (377–390, 490–507): Das Fabrikgleis hat rechtwinklige 90°-Ecken ohne Bogen.
+9. **mittel**, spaet/erde_spiel.png (628–642, 370–385): Das Nord-Süd-Gleis zweigt als rechtwinkliges T ohne Bogen vom Hauptgleis ab.
+10. **mittel**, szene167_stufe0_spiel.png (1038–1066, 298–322): Das Dorfgleis mündet als harte 45°-Treppe in die Strecke. Auch der Bogen vor der Brücke (1007–1040, 75–110) ist eine Treppe.
+11. **mittel**, szene167_stufe2_spiel.png (725–738, 307–325) und szene168_stufe2_spiel.png (725–740, 362–390): Bahnhofsgleis und Streckengleis sind um ein Kunstpixel versetzt, mit sichtbarer Stufe. Die breite Hauptstrasse springt versetzt auf eine schmalere Landstrasse (167: 698–718, 330–345).
+12. **mittel**, szene168_stufe0/2/4_spiel.png (1041–1055, 395–417) und (1197–1217, 395–417): Die Strasse hat vor und nach der Brücke Stufen (Buckel). Der Fluss quert etwa im 45°-Winkel, nicht rechtwinklig. Die Strassenbrücke hat oben kein Geländer, nur unten eine weisse Kante.
+13. **mittel**, szene167_stufe4_spiel.png (353–430, 347–363), szene168_stufe4_spiel.png (570–627, 407–423), szene168_stufe2_spiel.png (567–622, 404–422) und spaet/erde_spiel.png (675–718, 397–417): Bäume stehen paarweise an den Ecken der Gebäudeblöcke.
+14. **mittel**, szene167_stufe4_spiel.png, szene168_stufe4_spiel.png, spaet/erde_spiel.png und szene168_weit.png (Ostland, 1090–1200, 400–500): Alle grösseren Städte haben dieselbe Grundform, ein Achsenkreuz mit Rechteckblöcken.
+15. **mittel**, szene167_stufe4_spiel.png (480–566, 226–241): Zwei Strassenstummel mit Lücke bei 522–542. Der linke endet im Gras.
+16. **mittel**, szene167_stufe4_spiel.png (578–590, 214–225): Das Stadion stösst an das Bahnhofsgebäude, dessen Turm den Stadionrand überdeckt.
+17. **mittel**, szene167_stufe4_spiel.png (573–613, 290–302) und szene168_stufe4_spiel.png (574–610, 350–362): Gelbe Fahrzeuge (Bus/Taxis) stehen zwischen Empfangsgebäude und Gleis, also auf der Bahnsteigseite.
+18. **mittel**, szene167_stufe2_spiel.png (555–625, 260–325) und szene168_stufe2_spiel.png (558–622, 325–385): Stufe C ohne erkennbare Unterführung oder Übergang zwischen den Bahnsteigen und ohne Bushalt.
+19. **mittel**, szene168_mittel.png (1147–1158, 634–637): Dunkle Küstenlinie und weisse Brandung laufen quer über das Flussende. Der Fluss ist vom Meer abgetrennt.
+20. **mittel**, szene168_nah.png (786–804, 120–144): Der Fluss hat einen Knick mit Versatz, die Uferlinie ist unterbrochen, dazu dunkle Einzelpixel. Sonst besteht das Ufer nur aus einer gleichförmigen hellen 1-px-Treppenlinie mit kaum Schilf oder Steinen.
+21. **mittel**, start/erde_weit.png (555–740, 290–450): Der Rand des Gesehenen besteht aus 2–3 gestuften Farbbändern mit Treppen und Lappen. Er ist weder rund noch weich.
+22. **klein**, szene167_stufe0_spiel.png und szene168_stufe0_spiel.png (Haltestelle um 555–620, 260–330 bzw. 555–620, 320–390): Keine Velos sichtbar.
+23. **klein**, start/erde_mittel.png (628–653, 370–391): Das Startgebiet ist eher ein Achteck mit geraden Stücken, die linke Kante ist senkrecht.
+24. **klein**, spaet/erde_spiel.png (487–496, 491–503) und (505–514, 515–524): Dunkle Fehlpixel-Klumpen im Gras neben dem Stadion, einer L-förmig, einer quadratisch.
+25. **klein**, spaet/erde_spiel.png (784–860, 494–497): Ein halbdurchsichtiger Feldweg liegt über Gras und Feld, mit Mischtönen (rosa auf dem Feld).
+26. **klein**, szene167_stufe0_spiel.png (1030–1074, 330–340): Die Strasse entlang des Dorfgleises endet blind vor der Nord-Süd-Strasse.
+27. **klein**, szene167_stufe0_spiel.png (595–620, 334–355): Die Landstrasse mündet mit Versatz in die Dorfstrasse.
+28. **klein**, spaet/erde_spiel.png (645–665, 510–530): Ein hellgrauer Fleck unterbricht die Fahrbahn und Mittellinie der Nord-Süd-Strasse.
+
+Anzahl: grob 7, mittel 14, klein 7.
+
+### Was darauf geändert wurde (Antwort 5)
+- **Häuser auf der Hauptstrasse (Nr. 1):** Der Plan stimmte (die Häuser stehen unter der Allee, y 10 bis 16 gegen 1 bis 9). Aber Wand und Dach eines Hauses ragen im Bild etwa 8 Kunstpixel über seinen Fuss nach oben. Seit den Stadtformen der Runde 6 liegt eine Häuserzelle auch direkt unter der Allee, dann deckten die Dächer die Fahrbahn. Häuser an der oberen Strasse stehen jetzt 7 statt 1 Pixel unter dem Rand ihres Grundstücks; das Dach endet auf dem Trottoir, davor ein Vorgarten (`homeLots`).
+- **Bäume paarweise an den Blöcken (Nr. 13):** Jedes Grundstück hatte einen Baum, also zwei an jedem Häuserblock. Jetzt steht in einem Block nur noch ein Baum, im Garten hinter einem Haus an der unteren Strasse.
+- **Gepunktete Weichen (Nr. 2, Stil):** Unter 45° berührte jedes Schienenpixel das nächste nur an der Ecke, das ergab ein Schachbrett. Jede Schiene ist auf der Schräge jetzt pro Spalte 2 Pixel hoch, also eine geschlossene Treppenlinie, ohne Schwellen als Punkte.
+- **Taxis auf der Gleisseite (Nr. 17):** Die drei Taxis stehen jetzt in einer Reihe auf dem Vorplatz zur Allee vor der Tür, der zweite Bus vor dem Gebäude ist weg (der Bus an der Allee bleibt).
+- **Nicht geändert, offen für die nächste Runde:**
+  - Vorplatz der Stufe E zur Hauptstrasse (Nr. 3), Unterführung und Bushalt der Stufe C deutlicher (Nr. 18), Grundformen (Nr. 14), Stadion am Bahnhof (Nr. 16): ein Umbau des Plans.
+  - Strasse an der Fabrik (Nr. 7) und Gleisecken (Nr. 8 bis 10): ein Bogen braucht die Kurven der Trasse auch an den Enden.
+  - Wald um Ostland (Nr. 5): Kartendaten.
+  - Nebelrand in der weiten Ansicht und gerade Wasserkante (Nr. 4, 21): Eine Kachel, deren Überlagerung noch fehlt, zeigt nach 5 s ihre Grundfarbe (32 von 33 Kacheln sind dann fertig).
+  - Felder in der mittleren Ansicht (Nr. 6, 25): Sie haben die halbe Schattierung des Reliefs, das ist gewollt (Runde 5), wirkt auf den Prüfer aber halbdurchsichtig.
+  - Ufer, Brückenrampen und Buckel der Strasse (Nr. 12, 19, 20).
+
+### Kriterien Runde 6, Stand am Schluss
+- [~] Bahnhof je Stufe A, B/C, D/E, kein blindes Gleis, Züge halten am Bahnsteig: alle drei Stufen gebaut, Gleise enden an Prellböcken oder laufen durch, Züge stehen 4 s am Bahnsteig. Offen: die Glashalle liest sich schlecht, Vorplatz der Stufe E zur Hauptstrasse, Unterführung der Stufe C deutlicher, Velos der Haltestelle sichtbarer.
+- [~] Brücken mit Pfeilern, Geländer, Schatten, gerade Querung: Bahnbrücken gerade, Pfeiler alle 6 Pixel, Schatten, Widerlager aus Stein; Szene 167 quert jetzt waagrecht. Offen: Rampen der Strasse und Geländer der Strassenbrücke von oben.
+- [~] Verschiedene Stadtformen, Bäume in Reihen und Gruppen: fünf Formen nach dem Ort, Alleen in Reihen, Parks in Gruppen, ein Baum pro Häuserblock. Die Prüfer sehen die Formen noch als dasselbe Achsenkreuz.
+- [~] Nebel am Start: Farbe gleich wie ohne Nebel (gemessen), Rand rund (gemessen, längstes gerades Stück 13 Pixel), eigenes Gebiet rund bis auf die Stelle am Nachbarreich. Offen: eine Kachel ohne Überlagerung in den ersten Sekunden.
+- [~] Offenes aus Runde 5: Fabrik mit Werkgleis, Mündung offen, Hauptstrasse gerade zwischen nahen Städten, Hochhausschatten, Wiese um Höfe erledigt. Offen: Gleisecken ohne Bogen an Fabrik und Abzweig, Strasse an der Fabrik, Ufer.
+- [ ] Unter 1 s bis scharf: im Mittel 1.3 s (Runde 5: 1.9 s), unter 1 s in einem von vier Läufen.
+- [x] Handy nicht langsamer als Runde 4: 33.0 ms gegen 33.7 ms am selben Tag.
+- [ ] Prüfer höchstens 0 grob und 2 mittel: zuletzt grob 7, mittel 14 (Antwort 5, vor den Änderungen darauf).
+- [x] `node test/schnell.js`: «alles gut»; dazu `pixmap.js`, `pixel.js`, `neu.js`, `pixgleich.js` (andere Versionen gleich), `SUM=1 stress.js` gleich wie `main`, `ui.js` auf der Pixel-Seite ohne Fehler.

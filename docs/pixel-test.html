@@ -3615,8 +3615,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const hx = x0 + 14, sw = x1 - 9;
     const diag = (xa, ya, xb, yb) => {
       const at = (x) => Math.round(ya + (x - xa + 0.5) * (yb - ya) / (xb - xa));
-      for (let x = xa; x < xb; x++) R(x, at(x) - 2, x + 1, at(x) + 3, MAT.TBED);
-      for (let x = xa; x < xb; x++) { const c = at(x); R(x, c - 1, x + 1, c, MAT.TRAIL); R(x, c + 1, x + 1, c + 2, MAT.TRAIL); R(x, c, x + 1, c + 1, MAT.TSLEEP); }
+      // (review 6.5: one pixel of rail per column touched the next only at a corner, a dotted chessboard)
+      // each rail two pixels high per column, so it is a closed line of steps; no sleepers on the slant
+      for (let x = xa; x < xb; x++) R(x, at(x) - 3, x + 1, at(x) + 4, MAT.TBED);
+      for (let x = xa; x < xb; x++) { const c = at(x); R(x, c - 2, x + 1, c, MAT.TRAIL); R(x, c + 1, x + 1, c + 3, MAT.TRAIL); }
     };
     R(hx, -22, x1, -3, MAT.CONC);   // (review 6.4: concrete, the gravel's olive read as a lawn) (review 6.3: grass showed through the hall and under the switches) a field of ballast under the hall and the switches, as a station's throat
     track(hx, sw, -10); track(hx, sw - 8, -18);
@@ -3629,8 +3631,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     B('glasshall', hx, -20, sw, 1, 4, 0);
     B('shelter', x0, -8, x0 + 2, -5, 3, 0);
     if (ave) Car(5, -16, false, 1);   // (review 6.3: a second bus reached over the level crossing)   // (review 6: on the avenue's lane, not over the station; none where no avenue runs)
-    for (let k = 0; k < 3; k++) Car(x0 + 4 + k * 3, -7, true, 2);   // (review 6) taxis in a row before the building
-    Car(x0 + 3, -19, true, 1);
+    // (review 6.5: the taxis stood between the building and the track) taxis in a row on the forecourt to
+    // the avenue down, before the building's door; the bus at the avenue's kerb
+    for (let k = 0; k < 3; k++) Car(x0 + 1, -19 + k * 4, false, 2);
     buf(x0, x1, -2, west, east);
     return { x0: x0, x1: x1, sx: Math.round((hx + x1) / 2) };
   }
@@ -3843,11 +3846,15 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       R(a, y0, e, y1, MAT.GARDEN);
       if (e < x1) R(e - 1, y0 + (top ? 7 : 0), e, y1 - (top ? 0 : 7), MAT.HEDGE);
       const v = (sd + k * 5 + turn) & 7, L = two && (v === 3 || v === 6), w = L ? 9 : 7;
-      const hx = a + 1 + (k === 1 ? 0 : 1), hy = top ? y0 + 1 : y1 - 7;
+      // (review 6.5: the roof of a house facing the street above reached over that street: its front and
+      // roof rise about 8 art pixels above its foot) a house on the upper street stands 7 below its edge
+      const hx = a + 1 + (k === 1 ? 0 : 1), hy = top ? Math.min(y0 + 7, y1 - 7) : y1 - 7;
       B(L ? 'homeL' : 'home', hx, hy, hx + w, hy + 6, 5, v);
       const dx = Math.min(e - 3, hx + w);
       if (top) R(dx, y0, dx + 2, hy + 6, MAT.DRIVE); else R(dx, hy, dx + 2, y1, MAT.DRIVE);
-      T(top ? a + 4 : a + 4, top ? y1 - 3 : y0 + 3, 2.3);
+      // (review 6.5: two trees on every block read as a pair at its corners) one tree in a garden behind a
+      // house on the lower street, in one of the lots
+      if (!top && (lots.length === 1 || k === 1 + (sd & 1))) T(a + 4, y0 + 3, 2.3);
     }
   }
   // the plan of the other buildings: a yard on the grid, by kind (2 factory, 3 port, 4 defence,

@@ -46,6 +46,12 @@ Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md
   - Die Widerlager der Brücken sind aus grauem Stein `#898d95` statt Oliv, das wie Gras wirkte.
   - Das Feld unter Glashalle und Weichen ist aus Beton.
   - In der weiten Stufe gibt es keine Linie mehr zwischen fremden Reichen (sie zeigte deren eckige junge Gebiete als gerade Stücke).
+- **Nach dem fünften Prüfer** (grob 7, mittel 14, klein 7):
+  - Häuser an der oberen Strasse eines Blocks stehen 7 Pixel unter dem Rand ihres Grundstücks. Wand und Dach ragen im Bild etwa 8 Pixel über den Fuss, und seit den Stadtformen liegt ein Häuserblock auch direkt unter der Allee: Die Dächer deckten dort die Fahrbahn.
+  - Ein Baum pro Häuserblock statt einer pro Grundstück (die Prüfer sahen Paare an jedem Block).
+  - Weichen unter 45°: jede Schiene 2 Pixel hoch pro Spalte, eine geschlossene Treppenlinie statt Punkten im Schachbrett (Stilverbot «gepunktet»).
+  - Taxis des grossen Bahnhofs auf dem Vorplatz zur Allee statt zwischen Gebäude und Gleis.
+  - Nicht geändert (ein Umbau des Plans oder der Trassenenden): Vorplatz der Stufe E zur Hauptstrasse, Grundformen, Gleisecken an der Fabrik, Strasse an der Fabrik; offen für Runde 7, siehe `doku/pixel-auftrag.md`.
 - **Leistung:** Bis scharf, abwechselnd mit Runde 5 gemessen, nicht langsamer (Mittel 1.0 s gegen 1.7 s); Handy abwechselnd mit Runde 4 am selben Tag gleich (33.0 ms gegen 33.7 ms). Die 28.6 ms aus Runde 4 waren ein anderer Tag mit anderer Last; Zahlen in `doku/leistung.md`.
 
 ## 03.12.2026, Runde 5: Pixel-Version, Bahntrasse, Fluss frei, natürliche Felder
