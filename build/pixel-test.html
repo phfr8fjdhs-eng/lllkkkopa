@@ -3494,7 +3494,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // patterns, only close up and faint: grass tufts, fields on the grid of the buildings
     // (lots of fieldSize art pixels), dunes (light and dark arcs), moss on the tundra, cracks in
     // the ice, water holes in the swamp
-    tuft: 0.012, tuftC: ['#86a85a', '#607436'],
+    tuft: 0.006, tuftC: ['#86a85a', '#607436'],
     fieldSize: 14, fieldShare: 0.75, fieldC: ['#94a052', '#889c46', '#9d9e5e'],
     duneC: ['#dbc67a', '#c4a76a'], dunePeriod: 7,
     moss: 0.06, mossC: ['#8e9071', '#787146'],
@@ -3626,16 +3626,19 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (st <= 2) {
       // a second track, an island platform between, the house platform, the building, stairs down
       // (review 7.1: the second track had a buffer stop at each end, no switch) it joins the main track at
-      // the east end by a switch at 1:2, like D and E
-      track(x0, x1 - 8, -10); R(x0, -7, x1 - 9, -4, MAT.PLATFORM); R(x0, -15, x1, -12, MAT.PLATFORM); R(x0, -13, x1, -12, MAT.TRIM);
-      diag(x1 - 8, -10, x1, -2); R(x1 - 8, -3, x1, -2, MAT.TRAIL); R(x1 - 8, -1, x1, 0, MAT.TRAIL);
+      // the east end by a switch at 1:2, like D and E (round 7: over the second cell, 16 pixels for 8 rows;
+      // on one cell it was 8 for 8, a 45° stair)
+      const sl = sm >= 2 ? 16 : 8;
+      track(x0, x1 - sl, -10); R(x0, -7, x1 - sl - 1, -4, MAT.PLATFORM); R(x0, -15, x1, -12, MAT.PLATFORM); R(x0, -13, x1, -12, MAT.TRIM);
+      diag(x1 - sl, -10, x1, -2); R(x1 - sl, -3, x1, -2, MAT.TRAIL); R(x1 - sl, -1, x1, 0, MAT.TRAIL);
       buf(x0, x1, -10, true, false);
       // (review 6.3: a roof over the island platform hid the north track and the house platform behind it: the two platforms stay open)
       // round 7: the stairs to the underpass on both platforms, 4 wide (a dark opening and steps)
       R(x0 + 1, -7, x0 + 9, -4, MAT.TRIM); R(x0 + 2, -6, x0 + 8, -4, MAT.STAIRS);   // round 7: a dark opening with a light rim on both platforms
       R(x0 + 1, -15, x0 + 9, -12, MAT.TRIM); R(x0 + 2, -14, x0 + 8, -12, MAT.STAIRS);   // west of the building, so its wall does not hide them
       // round 7: the forecourt at the west end, on the street down (x 1..9), a bus stop with its bus
-      R(x0, -20, x0 + 9, -15, MAT.PLAZA); B('hall2', x0 + 9, -20, x1, -15, 6, 1);
+      R(x0, -20, x0 + 9, -15, MAT.PLAZA); B('hall2', x0 + 9, -20, x0 + 16, -15, 6, 1);
+      if (sm >= 2) { T(x0 + 20, -18, 2.4); T(x0 + 27, -17, 2.2); }   // (the second cell: lawn and two trees behind the platform)
       B('shelter', x0 + 1, -20, x0 + 7, -18, 3, 0); Car(x0 + 0.5, -17.6, true, 1);   // (review 7.1: a shelter one could see, the bus in front of it)
       buf(x0, x1, -2, west, east);
       return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2) };
@@ -3646,7 +3649,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // one, that one the main track, each by a switch at 1:2 (steps of two pixels, no 45° stairs)
     const pz = x0 + 9, hx = x0 + (sm >= 3 ? 17 : 15), hE = x1 - (sm >= 3 ? 16 : 8);
     const sw = sm >= 3 ? hE - 16 : hE - 8;   // where the north track starts down
-    R(hx, -22, hE, -3, MAT.CONC); R(hE, -22, x1, -3, MAT.GRAVEL);   // (review 6.4: concrete under the hall; review 7.1: the throat on gravel, its track on ballast, no light plate with a stair line)
+    R(hx, -22, hE, -3, MAT.CONC); R(hE, -22, x1, -3, MAT.LAWN);   // (review 6.4: concrete under the hall; review 7.1: no light plate with a stair line; round 7: the throat on the lawn, as the line outside, no light gravel square)
     track(hx, hE, -10); track(hx, sw, -18);
     R(hx, -7, hE, -4, MAT.PLATFORM); R(hx, -15, sw - 1, -12, MAT.PLATFORM);
     diag(sw, -18, hE, -10); diag(hE, -10, x1, -2);
@@ -3682,8 +3685,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     let trk = null;   // round 6: the station's track (stationPlan)
     // which cells, and what stands in each: by stage (A village .. E metropolis)
     const KB = [['square', 'homes', 'school'], ['homes', 'school', 'square'], ['school', 'square', 'homes'], ['homes2', 'square', 'school']][VAR & 3];
-    const L0 = st === 0 ? [] : st === 1 ? [[1, 1, KB[0]], [-1, 1, KB[1]], [1, -1, 'station'], [-1, -1, KB[2]]]
-      : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [1, 2, 'park'], [-2, -1, 'homes2']]
+    const L0 = st === 0 ? [] : st === 1 ? [[1, 1, KB[0]], [-1, 1, KB[1]], [1, -1, 'station'], [-1, -1, KB[2]], [2, -1, 'station2']]
+      : st === 2 ? [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'mixed'], [2, 1, 'homes'], [2, -1, 'station2'], [1, 2, 'park'], [-2, -1, 'homes2']]
         : st === 3 ? [[1, 1, 'office'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'square'], [2, 1, 'perim'], [2, -1, 'station2'], [1, 2, 'park'], [-1, 2, 'homes'], [-2, 1, 'parking'], [-2, -1, 'flats'], [1, -2, 'homes2'], [-1, -2, 'school'], [2, 2, 'homes']]
           : [[1, 1, 'square'], [-1, 1, 'flats'], [1, -1, 'station'], [-1, -1, 'office'], [2, 1, 'office2'], [2, -1, 'station2'], [1, 2, 'park'], [-1, 2, 'mixed'], [-2, 1, 'perim'], [-2, -1, 'flats'], [1, -2, 'towers'], [-1, -2, 'tower2'], [2, 2, 'stadium'], [2, -2, 'homes']];
     // round 7: the form of the town (from C on), chosen by the page from its place (src/06_view.js
@@ -3691,7 +3694,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // square, 4 a T, 5 a town along the water (AX: the water north or south (0) or east or west (1),
     // SD: south or east). 0: the plan of round 6 (a cross, by VAR), for the measures without a place.
     const FORM = st >= 2 ? (['', 'main', 'grid', 'ring', 't', 'long'][FM] || '') : '';
-    const SM = !FORM || st < 3 ? (st >= 3 ? 2 : 1) : 3;   // the station's cells: D, E three (round 7: room for switches at 1:2)
+    const SM = !FORM || st < 3 ? 2 : 3;   // the station's cells: B, C two, D, E three (round 7: room for switches at 1:2)
     const RC = [5, 27], RI = 12, RO = 17;                  // the ring: its middle, inner and outer radius
     let FORM0 = null;
     const drop = new Set();
@@ -3750,10 +3753,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // rail leaves north or south: a town along a main street across ('x') has a narrow lane down through
     // a green strip, a T ('t') its avenue down only to the south
     // round 7: every form has the street down north of the rail as far as the station's forecourt (x 1..9,
-    // y −24..1), the forecourt of every station lies on it; the rest by the form
+    // y −20..1, the village −14..1), the forecourt of every station lies on it; the rest by the form
     const VA = !FORM ? (st < 2 || !FORM0 || FORM0 === 'y' || FORM0 === 'g' || (dirs & 12) ? 'full' : FORM0 === 't' ? 'south' : 'lane')
       : (dirs & 12) || FORM === 'grid' || ((FORM === 'main' || FORM === 'long') && AX) ? 'full' : FORM === 't' ? 'south' : FORM === 'ring' ? 'ring' : 'stub';
-    const VR = VA === 'full' ? [[ey0, ey1]] : VA === 'lane' ? [[ey0 + 4, ey1 - 4]] : VA === 'south' ? [[FORM ? -24 : 1, ey1]] : VA === 'stub' ? [[-24, 9]] : [[-24, 9], [RC[1] + RO - 1, ey1]];
+    const VE = st === 0 ? -14 : -20;   // round 7 (review 7.1: a stub past the square into the grass): the street ends at the station's square
+    const VR = VA === 'full' ? [[ey0, ey1]] : VA === 'lane' ? [[ey0 + 4, ey1 - 4]] : VA === 'south' ? [[FORM ? VE : 1, ey1]] : VA === 'stub' ? [[VE, 9]] : [[VE, 9], [RC[1] + RO - 1, ey1]];
     R(ex0, -4, ex1, 1, MAT.LAWN);
     if (!FORM) R(-4, ey0, VA === 'full' ? 1 : 9, ey1, MAT.LAWN);
     else if (dirs & 12) R(-4, ey0, 1, ey1, MAT.LAWN);
@@ -4941,8 +4945,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const put = function (a) { c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; };
     const mul = function (f) { c[0] *= f; c[1] *= f; c[2] *= f; };
     // round 6: close up the rivers once per pixel of the tile and a pixel round it (their banks ask the neighbours)
-    const RVA = detail === 2 && feat ? new Uint8Array(NB) : null;
-    if (RVA) for (let y = M - 1; y < ah + M + 1; y++) for (let x = M - 1; x < aw + M + 1; x++) { const j = y * bw + x; if (j >= 0 && j < NB) RVA[j] = riverAt(j) + 1; }
+    const RVA = detail >= 1 && feat ? new Uint8Array(NB) : null;   // (round 7: at the middle stage too, for its bank)
+    if (RVA) for (let y = M - 2; y < ah + M + 2; y++) for (let x = M - 2; x < aw + M + 2; x++) { const j = y * bw + x; if (j >= 0 && j < NB) RVA[j] = riverAt(j) + 1; }
     const rvOf = function (j) { return RVA && RVA[j] ? RVA[j] - 1 : riverAt(j); };
     // round 7: the shallow steps as wide in tiles at every stage as at the far one (a coarser stage
     // standing in for a tile no longer shows a wider light rim along the coast)
@@ -4982,9 +4986,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const h = E[i], sh = SH[i], cv = CV[i], snow = S[i];
       // ---- ground with its faint pattern (close up only)
       put(ground[cv]);
-      // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»), the rim dithered
+      // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»)
       if (detail > 0 && (cv === 1 || cv === 2 || cv === 5)) {
-        const mn = noise(hx / sc / 9, hy / sc / 9, 70) * 0.7 + noise(hx / sc / 3.5, hy / sc / 3.5, 72) * 0.3 + (hash(hx, hy, 71) - 0.5) * 0.15;
+        const mn = noise(hx / sc / 9, hy / sc / 9, 70) * 0.7 + noise(hx / sc / 3.5, hy / sc / 3.5, 72) * 0.3;   // (round 7: no noise per pixel at the rim: it left clumps of stray pixels in the grass)
         if (mn > P.meadow[0]) put(meadowC[0]); else if (mn < P.meadow[1]) put(meadowC[1]);
       }
       if (detail === 2) {
@@ -5046,14 +5050,17 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       let bk = false, lawn = false;   // round 6: bk a pixel of the bank (no field over it); lawn a town lawn in the land's own grass, tinted like the land
       if (rv === 2) put(river);
       else if (rv === 1) put(brook);
-      else if (RVA && !GR[i] && CAN[i] < 0 && !F[i] && !snow && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2)) {
+      // (round 7: two art pixels wide close up, one at the middle stage, the diagonal neighbours too: a band
+      // along the water, no stair line of single pixels)
+      else if (RVA && !GR[i] && CAN[i] < 0 && !F[i] && !snow && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2 || rvOf(i - bw - 1) === 2 || rvOf(i - bw + 1) === 2 || rvOf(i + bw - 1) === 2 || rvOf(i + bw + 1) === 2 ||
+        (detail === 2 && (rvOf(i - 2) === 2 || rvOf(i + 2) === 2 || rvOf(i - 2 * bw) === 2 || rvOf(i + 2 * bw) === 2)))) {
         // round 6: the bank close up: a line of earth along the water, reeds in clumps, a stone here and there
         const hr = hash(hx >> 2, hy >> 2, 301);
         bk = true;
         put(hr < 0.2 ? reedC[hr < 0.08 ? 1 : 0] : hash(hx >> 1, hy >> 1, 303) < 0.04 ? stoneC : bankC);   // reeds in clumps of a few pixels, one tone each
         mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
       }
-      else if (feat && rvOf(i - bw - 1) === 2) mul(P.riverShade);
+      // (round 7: no darker pixel below a river's stair any more, it left dark single pixels along the bank)
       if (SHD[i]) mul(1 - P.shade);
       // ---- beach: low land at the water, not frozen, not under trees or a building
       const dw = DW[i];
@@ -5075,7 +5082,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       else if (GM[i]) {
         // round 4: the material of the plan (G.PM_MAT), calm: one tone and a pattern of joints or lines, flat
         const gm = GM[i];
-        if (gm === 1) put(hash(hx >> 1, hy >> 1, 120) < 0.03 ? asph[1] : asph[0]);                                   // asphalt, a few patches
+        if (gm === 1) put(asph[0]);                                   // asphalt (round 7: no dark patches, «grey spots on the road»)
         else if (gm === 17) put(((hx + hy) >> 1) & 1 ? asph[0] : lineC);                                             // a dashed lane line
         else if (gm === 2) put((hx & 3) === 0 && (hy & 1) ? MAT[8][1] : MAT[8][2]);                                // pavement: slabs, a joint every 4
         else if (gm === 3) { const cy2 = Math.floor(hy / 3), cx2 = Math.floor((hx + (cy2 & 1) * 2) / 4), hs = hash(cx2, cy2, 88), lx = hx + (cy2 & 1) * 2 - cx2 * 4, ly = hy - cy2 * 3; put(MAT[8][ly === 0 && lx < 2 && hs < 0.3 ? 0 : 1]); }   // a square: staggered stones
@@ -5177,8 +5184,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
-      return own[y * rw + x];
+      return LND && !LND[y * rw + x] ? -1 : own[y * rw + x];   // round 7: water −1, it has no say (no border along a coast)
     };
+    const LND = m.lnd || null;
     // 1. the realm of every art pixel. Round 6: weighed over the 4 × 4 tiles round it with a cubic
     // B-spline (a soft round kernel), the tile it lies on a little more (+0.12, so a single tile or a
     // line one tile wide stays), the heaviest wins: realms end in round curves at the art pixels, no
@@ -5199,6 +5207,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         let n = 0;
         for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) {
           const o = at(ix + dx - 1, iy + dy - 1), w = WX[dx] * WY[dy];
+          if (o < 0) continue;
           let j = 0;
           while (j < n && CO[j] !== o) j++;
           if (j === n) { CO[n] = o; CW[n] = 0; n++; }
@@ -5218,6 +5227,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
               const w = BW((dx - wx) / 2) * wyy;
               if (!w) continue;
               const o = at(ix + dx, iy + dy);
+              if (o < 0) continue;
               let j = 0;
               while (j < n && CO2[j] !== o) j++;
               if (j === n) { CO2[n] = o; CW2[n] = 0; n++; }
@@ -5230,7 +5240,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         // round 6 (measured): the middle of every tile (0.7 of a tile) keeps its realm, so a single tile
         // or a line one tile wide stays seen (a smaller round patch, a narrower line) and never vanishes
         // (only a tile alone or in a line: a lone tip of a realm, one neighbour, rounds off like the rest)
-        if (best !== near && near && Math.abs(fx - nx) < 0.35 && Math.abs(fy - ny) < 0.35) {
+        if (best !== near && near > 0 && Math.abs(fx - nx) < 0.35 && Math.abs(fy - ny) < 0.35) {
           const e = at(nx + 1, ny) === near, w = at(nx - 1, ny) === near, s2 = at(nx, ny + 1) === near, n2 = at(nx, ny - 1) === near;
           if (!(e || w || s2 || n2) || (e && w && !s2 && !n2) || (s2 && n2 && !e && !w)) best = near;
         }
@@ -5243,12 +5253,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const i = y * aw + x;
       if (mask[i] !== 1) continue;
       const j = (y + B) * bw2 + x + B, o = O[j];
-      if (!o) continue;
+      if (o <= 0) continue;
       let dist = 99, other = 0;
       for (let r = 1; r <= B; r++) {
-        const q1 = O[j - r], q2 = O[j + r], q3 = O[j - r * bw2], q4 = O[j + r * bw2];
-        if (q1 !== o) { dist = r; other = q1; break; } if (q2 !== o) { dist = r; other = q2; break; }
-        if (q3 !== o) { dist = r; other = q3; break; } if (q4 !== o) { dist = r; other = q4; break; }
+        const q1 = O[j - r], q2 = O[j + r], q3 = O[j - r * bw2], q4 = O[j + r * bw2];   // (round 7: water, −1, is no neighbour)
+        if (q1 !== o && q1 >= 0) { dist = r; other = q1; break; } if (q2 !== o && q2 >= 0) { dist = r; other = q2; break; }
+        if (q3 !== o && q3 >= 0) { dist = r; other = q3; break; } if (q4 !== o && q4 >= 0) { dist = r; other = q4; break; }
       }
       // round 7: where a foreign realm meets the player's, only the player's side draws the line (before,
       // both did: a second line in the neighbour's colour beside the own, «a double border»)

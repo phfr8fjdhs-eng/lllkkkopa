@@ -12452,7 +12452,10 @@ void main() {
     const fade = within((zz - RAIL_MIN) / (RAIL_FULL - RAIL_MIN), 0, 1), h = g.human;
     const W = g.W, x0 = -ox / z - 2, y0 = -oy / z - 2, x1 = (this.cw - ox) / z + 2, y1 = (this.ch - oy) / z + 2;
     const detail = zz >= RAIL_DETAIL, q = zz / 3, hw = zz / 2;   // one of their tiles wide: zz pixels
-    ctx.globalAlpha = fade;
+    // round 7: the pixel landscape fades nothing in (no half tones): its tracks and roads whole from
+    // zoom 2 on, none further out
+    if (PIXEL && PW_U && zz < 2) return;
+    ctx.globalAlpha = PIXEL && PW_U ? 1 : fade;
     TRK.length = 0;
     for (const e of rails) {
       if (e.x1 < x0 || e.x0 > x1 || e.y1 < y0 || e.y0 > y1) continue;
@@ -13039,6 +13042,8 @@ void main() {
     ctx.fillStyle = '#9d303c'; ctx.fill(m.posts);    // and the barrier posts
     ctx.fillStyle = '#66282e'; ctx.fill(m.bufR);     // round 6: the buffer stop in a yard, red
     ctx.fillStyle = '#edeef4'; ctx.fill(m.bufW);     // and white
+    const rm = ROADS.get(e);
+    if (rm && rm.lv === lv) for (const b of rm.bridges) bridgeRail(ctx, b, lv);   // round 7: the road bridge's railings over the rail bed's rim
     ctx.restore();
   }
   function roadShape(e, c, W, K, lv, big, feat) {
@@ -13056,7 +13061,8 @@ void main() {
     // round the corners (Chaikin, twice), then sample every half art pixel
     let P = pts;
     for (let r = 0; r < 2 && P.length > 2; r++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; }
-    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 5 * sc, amp = 1.6 * sc, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
+    // (round 7, review: steps beside the track) no wave any more: a road beside a straight rail runs straight
+    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 5 * sc, amp = 0, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
     const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [], gg = G.debug && G.debug.game;
     const RIV = function (ax, ay) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, ax, ay) : true; };
     let br = null, brLast = -99;   // round 4: the bridge being followed: [x0, y0, x1, y1, across?]
@@ -13100,7 +13106,11 @@ void main() {
         const bx0 = a[0] + dx * t / len, by0 = a[1] + dy * t / len;
         let near = 1;
         for (let q = 0; q < clip.length; q += 3) near = Math.min(near, Math.max(0, Math.max(Math.abs(bx0 - clip[q]), Math.abs(by0 - clip[q + 1])) - clip[q + 2]) / (24 * sc));
-        const w = off + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed) , x = bx0 + nx * w, y = by0 + ny * w;
+        // round 7 (review: «an offset where the wide and the narrow road meet»): the avenue's asphalt is 6
+        // art pixels (y 2..7 of the plan), the road 5; near a town it grows by one on the side away from the
+        // rail (the big road moves by half), one step 7 art pixels out: the narrow road tapers into the avenue
+        const tw = near < 0.3 ? 0.5 * sc : 0, w = off + tw + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w, rd = big ? rad : rad + tw;
+        // (and over the end of the avenue, 2 art pixels past where the road starts, no rim: no light bar across the asphalt)
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         if (inside) continue;
@@ -13110,12 +13120,12 @@ void main() {
         const wet = si < WET.length && WET[si] && RIV(x / sc, y / sc);
         if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); brLast = si; }
         else if (si - brLast > 12) br = null;   // (round 6: a gap under 6 art pixels stays one bridge)
-        if ((big ? (s % 6) < 3 : lv === 0 && (s % 8) < 2) && !(si < DAMP.length && DAMP[si] < 1)) line.add(Math.floor(y) * 65536 + Math.floor(x));   // the dashed centre line (modern; round 5: a short dash on the country road too, it reads as a road)
-        const R2 = Math.ceil(rad + 1);
+        if ((big ? (s % 6) < 3 : lv === 0 && (s % 8) < 2) && !(si < DAMP.length && DAMP[si] < 1)) line.add(Math.floor(y - ny * tw) * 65536 + Math.floor(x - nx * tw));   // the dashed centre line (modern; round 5: a short dash on the country road too, it reads as a road)
+        const R2 = Math.ceil(rd + 1);
         for (let yy = Math.floor(y - R2); yy <= Math.ceil(y + R2); yy++) for (let xx = Math.floor(x - R2); xx <= Math.ceil(x + R2); xx++) {
           const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y), key2 = yy * 65536 + xx;
-          if (d <= rad) { body.add(key2); if (big && d <= rad - 1) mid.add(key2); }
-          else if (d <= rad + 1 && (G.PIX_STYLE.era !== 'mittelalter' || ((xx + yy) & 1))) rim.add(key2);   // round 5: the modern road's rim solid (review: zigzag)
+          if (d <= rd) { body.add(key2); if (big && d <= rd - 1) mid.add(key2); }
+          else if (d <= rd + 1 && near >= 0.1 && (G.PIX_STYLE.era !== 'mittelalter' || ((xx + yy) & 1))) rim.add(key2);   // round 5: the modern road's rim solid (review: zigzag)
         }
       }
     }
@@ -13123,6 +13133,16 @@ void main() {
     for (const v of body) rim.delete(v);
     const bw2 = rad + 1.5, ext = 1 + Math.max(sc, 0.5);   // round 5: one art pixel of bank on each side
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }
+    // round 7 (review: steps, «a hump», before and after the bridge): the deck exactly as wide as the
+    // road with its rim where it meets the bridge, so the road runs flat and straight onto it
+    for (const b of bridges) {
+      let lo = 1e9, hi = -1e9;
+      for (const set of [body, rim]) for (const v of set) {
+        const y = Math.floor(v / 65536), x = v - y * 65536;
+        if (b[4] ? (x === b[0] || x === b[2] - 1) : (y === b[1] || y === b[3] - 1)) { const c2 = b[4] ? y : x; if (c2 < lo) lo = c2; if (c2 > hi) hi = c2; }
+      }
+      if (hi >= lo) { if (b[4]) { b[1] = lo; b[3] = hi + 1; } else { b[0] = lo; b[2] = hi + 1; } }
+    }
     m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: line.size ? toPath(line) : null, bridges: bridges };
     const old = ROADS.get(e); if (old) ROADV.delete(old);
     ROADS.set(e, m); ROADV.add(m);
@@ -13153,7 +13173,7 @@ void main() {
   // a road bridge (round 4): b = [x0, y0, x1, y1, across?] in art pixels of the stage
   function bridgePix(ctx, b, lv, deck) {
     const x0 = b[0], y0 = b[1], w = b[2] - b[0], h = b[3] - b[1], across = b[4];
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = '#2c303d';   // (round 7: the shadow in one flat tone, as under the rail bridge)
     if (across) ctx.fillRect(x0 + 1, y0 + h, w, lv ? 1 : 2); else ctx.fillRect(x0 + w, y0 + 1, lv ? 1 : 2, h);
     ctx.fillStyle = '#3d4552';
     if (lv === 0) for (let q = 2; q < (across ? w : h) - 1; q += 6) { if (across) ctx.fillRect(x0 + q, y0 + h, 1, 1); else ctx.fillRect(x0 + w, y0 + q, 1, 1); }
@@ -13162,6 +13182,12 @@ void main() {
     // across the whole width, and a white railing on both sides
     const mod = G.PIX_STYLE.era !== 'mittelalter';   // (the medieval towns, laid aside, keep theirs)
     if (lv === 0 && mod) { ctx.fillStyle = '#898d95'; if (across) { ctx.fillRect(x0 - 2, y0, 2, h); ctx.fillRect(x0 + w, y0, 2, h); } else { ctx.fillRect(x0, y0 - 2, w, 2); ctx.fillRect(x0, y0 + h, w, 2); } }
+    bridgeRail(ctx, b, lv);
+  }
+  // its railing on both sides (round 7: drawn again after the rails, so the side next to the track,
+  // under the rail bed's rim, shows too)
+  function bridgeRail(ctx, b, lv) {
+    const x0 = b[0], y0 = b[1], w = b[2] - b[0], h = b[3] - b[1], across = b[4], mod = G.PIX_STYLE.era !== 'mittelalter';
     ctx.fillStyle = lv === 0 && mod ? '#edeef4' : '#a4acb1';
     if (across) { ctx.fillRect(x0, y0, w, 1); ctx.fillRect(x0, y0 + h - 1, w, 1); } else { ctx.fillRect(x0, y0, 1, h); ctx.fillRect(x0 + w - 1, y0, 1, h); }
     if (lv === 0) {

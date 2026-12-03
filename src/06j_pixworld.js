@@ -109,6 +109,10 @@
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
     const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
+    // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
+    // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
+    // but for what changed); not while the old one still waits for a worker (it would close it)
+    if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; }
     CACHE.set(key, t);
     if (job.lv === 0 && perf.now() - RIVAT > 400) { RIVAT = perf.now(); PW.riverVer++; }   // round 5: bridges look again (at most every 0.4 s)
     BYTES += t.bytes;
@@ -295,8 +299,8 @@
     const k = kOf(K, t.lv), aw = t.cv.width, ah = t.cv.height, W = g.W, H = g.H;
     const rx0 = Math.max(0, Math.floor(t.ax0 / k) - 2), ry0 = Math.max(0, Math.floor(t.ay0 / k) - 2);
     const rx1 = Math.min(W, Math.ceil((t.ax0 + aw) / k) + 2), ry1 = Math.min(H, Math.ceil((t.ay0 + ah) / k) + 2), rw = rx1 - rx0, rh = ry1 - ry0;
-    const own = new Uint16Array(rw * rh), O = g.owner;
-    for (let y = 0; y < rh; y++) { const r = (ry0 + y) * W + rx0; for (let x = 0; x < rw; x++) own[y * rw + x] = O[r + x]; }
+    const own = new Uint16Array(rw * rh), O = g.owner, LD = g.map.land, lnd = new Uint8Array(rw * rh);
+    for (let y = 0; y < rh; y++) { const r = (ry0 + y) * W + rx0; for (let x = 0; x < rw; x++) { own[y * rw + x] = O[r + x]; lnd[y * rw + x] = LD[r + x] ? 1 : 0; } }   // (round 7: the water has no say in a realm's shape)
     let fog = null;
     const FG = viewObj.fogGrid;
     if (FG) {
@@ -306,7 +310,7 @@
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) grid[y * cw + x] = FG[(cy0 + y) * CW + cx0 + x] ? 1 : 0;
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
-    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
+    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, border: S.border, band: S.band, bandA: S.bandA };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
@@ -361,7 +365,7 @@
       const m = ovJob(g, t, K, viewObj);
       t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
-      slot.w.postMessage(m, [m.own.buffer, m.mask.buffer]);
+      slot.w.postMessage(m, [m.own.buffer, m.mask.buffer, m.lnd.buffer]);
       return OV;
     }
     // no worker: here, as long as this frame's time allows
