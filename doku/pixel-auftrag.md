@@ -2154,3 +2154,108 @@ Bilder: Szene 167 und 168 (weit, mittel, nah, Stufen A, C, E im Spielzoom), Szen
 > **Zählung:** 11 grob, 17 mittel, 7 klein.
 >
 > **Gesamturteil:** Die Bahnhöfe verfehlen die Kernregel: In allen Stufen D/E liegt das Gleis zwischen Empfangsgebäude und Hauptstrasse, und die Glashalle liest sich nicht als Halle mit parallelen Bahnsteiggleisen. Gleise und Strassen haben noch viele harte 45°-Treppen und rechtwinklige Werkgleis-Ecken, dazu blinde Strassenenden, Kreuzungen ohne Übergang und grüne bzw. dunkle Flecken auf Gleis und Fahrbahn. In der mittleren Ansicht reisst die Verbindung Stadt–Strecke ab. Die Landschaft ist in der Nähe ordentlich, hat aber einen achteckigen See, gepunktete Flüsse in der weiten Ansicht, einen gestuften Nebelrand und gerade Feldwege über dem Wald; zusammen mit den Gleisfehlern ist der Stand noch nicht abnahmereif.
+
+### Prüfer Runde 7, Antwort 3 (Schlussprüfung, wörtlich)
+
+Bilder: Szene 167 und 168 (weit, mittel, nah, Stufen A, C, E im Spielzoom), Szene 169 (fünf Formen und alle zusammen), Erde beim Start und nach 3 Minuten. Stand `728a4b8`.
+
+> Die Vorbilder vorbild1.jpg und vorbild2.jpg zeigen nur Schiffe. Für Städte, Bahn und Landschaft taugen sie als Massstab nur für den Stil: harte Konturen, wenige Töne, keine Verläufe.
+>
+> **Grob**
+>
+> 1. **Durchgangsgleis vor dem Bahnhof (Stufe E, Formen 2 bis 5).** Die Strecke läuft zwischen Empfangsgebäude/Glashalle und Hauptstrasse durch und quer über den Vorplatz. Der Bus steht auf dem Gleis, der Bahnübergang liegt direkt am Vorplatz. Das verletzt Kriterium 1 klar.
+>    - szene169_form2.png: Gleis 585–830 / 305–325, Bus 622–660 / 283–320
+>    - szene169_form3.png und szene169_form4.png: 585–830 / 245–268
+>    - szene169_form5.png: 585–840 / 360–385
+> 2. **Form 1: Seitengassen kaputt.** Gebäudeblöcke stehen auf den Seitengassen, sichtbar bleiben nur hellgraue Stummel.
+>    - Stummel in szene169_form1.png bei x≈490–500 (y 150, 233, 428, 510) und x≈680–690 (y 152, 430, 588)
+>    - Die Gasse links bei 490–566 / 225–242 hat keine Verbindung zur Hauptstrasse (Grasstreifen dazwischen).
+>    - Die rechte obere Gasse (≈640–690 / 145–160) beginnt erst hinter einem Baum.
+>    - Eine Gasse endet in der Wand des Empfangsgebäudes (≈600–650 / 225–242).
+> 3. **Häuser auf der Strasse.**
+>    - szene169_form3.png 245–330 / 270–340: zwei Häuser stehen auf dem Strassenzug, der vom Y-Abzweig kommt. Die Strasse taucht erst bei x≈325 wieder auf.
+>    - szene169_form4.png 610–655 / 530–640: rotes Haus und grauer Bau auf dem südlichen Wendekreis.
+>    - szene169_form2.png 320–405 / 333–350: Die Hauptstrasse von Westen bricht bei x≈320 ab, in der Lücke steht ein Haus (365–400).
+> 4. **Fabrik ohne Gleisanschluss (Szene 168).** Die Strecke endet mit Prellbock vor dem Fabrikhof. Das Werkgleis beginnt erst danach und liegt um etwa 4 px versetzt.
+>    - szene168_mittel.png ≈980–1000 / 375–390
+>    - szene168_stufe4_spiel.png ≈1200–1235 / 365–390
+>
+> **Mittel**
+>
+> 5. **Glashalle liest sich als Glasvitrine mit Zug, nicht als Halle.** Unter dem Dach sieht man nur eine Schwellenreihe am Unterrand, keine Bahnsteige. Eine klare Dachkante mit Schatten fehlt.
+>    - szene167_stufe4_spiel.png 630–705 / 240–330
+>    - szene168_stufe4_spiel.png 630–705 / 300–385
+> 6. **Bus ragt unter das Empfangsgebäude (Stufe E).**
+>    - szene167_stufe4_spiel.png ≈590–602 / 300–320
+>    - szene169_form2.png ≈650–662 / 285–320
+> 7. **Bahnhofsstrasse endet blind, ohne Wendeplatz.**
+>    - szene168_stufe2_spiel.png und szene168_stufe4_spiel.png bei 530–555 / y≈300
+>    - spaet/erde_spiel.png 935–950 / y≈320
+> 8. **Bahnsteigleiste (B/C) ragt über das Gleisende hinaus ins Gras.**
+>    - szene167_stufe2_spiel.png 620–700 / 262–270
+>    - szene168_stufe2_spiel.png 615–700 / 322–328
+>    - spaet/erde_spiel.png 1008–1062 / 335–341
+> 9. **Stufe A: Die «Velos» lesen sich nicht als Velos.** Es sind drei farbige Klötze (grün, gelb, rot) ohne Räder, der rote überlappt die Hütte.
+>    - szene167_stufe0_spiel.png ≈577–600 / 268–285
+>    - szene168_stufe0_spiel.png ≈575–600 / 328–345
+> 10. **Gleis- und Strassenversatz ohne Übergangsbogen.** Harter Knick in die Diagonale, die Diagonale als Treppe. Die Mittelstreifen der Strasse zerfallen in graue Fetzen.
+>     - szene169_form4.png 865–1010 / 245–345
+>     - szene169_form5.png 25–210 / 300–385
+> 11. **Y-Abzweig mit Strasse, die das Gleis spitzwinklig mitten in der Weiche quert.** Die diagonalen Strassen haben Treppenränder. szene169_form2.png 940–1040 / 300–420.
+> 12. **Strasse verjüngt sich in Stufen und endet blind im Gras vor dem Gleis.** szene167_stufe4_spiel.png ≈990–1040 / 328–345.
+> 13. **Auffällige breite Fahrbahn (Szene 167).** Etwa 40 px breit, doppelt so breit wie die Stadtstrasse, ohne Markierung. Quer darüber liegen weiss-schwarze Balken wie Brückengeländer mit Schatten, ohne Fluss (y≈85, 313, 695); bei y≈313 läuft ein Gleisstummel hinein. szene167_stufe4_spiel.png 1065–1105 / 80–700.
+> 14. **Flüsse schräg gequert (etwa 45°), weder Strasse noch Gleis rechtwinklig.**
+>     - szene168_stufe4_spiel.png 1080–1160 / 355–410
+>     - szene168_mittel.png 905–955 / 370–400
+>     - szene167_stufe4_spiel.png 1055–1080 / 55–70
+> 15. **Flussmündungen verschlossen.** Die braune Küstenkontur und die weisse Gischtlinie laufen quer über die Mündung, dazu ein harter Farbsprung von Flussblau zu Meertürkis.
+>     - szene168_mittel.png ≈1145–1160 / 625–640
+>     - szene167_weit.png ≈1043–1050 / 503–510
+> 16. **Ufer als 1-px-Treppenlinie, kein Schilf, keine Steine.**
+>     - Küste mit brauner Kante und weisser Gischt als 45°-Treppe: szene169_form5.png 440–560 / 470–545
+>     - Flussufer als 1-px-Sandlinie mit dunkelgrünen Einzelpixeln statt Schilf: szene168_stufe4_spiel.png 1130–1200 / 410–480; start/erde_nah.png ≈985–1015 / 158–185
+> 17. **Wald als Haken um die Westseite der Stadt.**
+>     - szene167_nah.png 70–560 / 160–520: Der Waldrand umfasst den Wendekreis und reicht nördlich und südlich um die Stadt.
+>     - szene167_mittel.png 330–560 / 270–470
+> 18. **Gepunktete Ränder (Stilverbot).** Grün gestrichelte Gartenzäune:
+>     - szene167_stufe4_spiel.png 440–520 / 240–305
+>     - szene168_stufe4_spiel.png ≈636–700 / 420–480
+>     - szene169_form1.png 500–565 / 240–300
+>     - szene167_nah.png ≈480–545 / 445–480
+> 19. **Fluss in der weiten Ansicht gepunktet**, in einzelne blaue Striche zerfallen.
+>     - start/erde_weit.png 630–870 / 405–440
+>     - spaet/erde_weit.png ≈620–780 / 400–430
+> 20. **Lose graue Quadrate (Stummel) neben der Stadt.** szene167_nah.png bei (553,295), (633,295), (548,487), (633,487), (668,487), (748,487).
+> 21. **Fabrik ohne Anschluss.** Zwei dünne braune Linien enden im Gras, keine Strasse und kein Gleis. spaet/erde_spiel.png 742–796 / 719–732.
+>
+> **Klein**
+>
+> 22. **B/C: Bahnhofsgleise liegen zwischen Empfangsgebäude und Hauptstrasse.** Die Regel ist zwar für D/E formuliert, aber derselbe Fehler. szene167_stufe2_spiel.png 555–700 / 270–330, szene168_stufe2_spiel.png.
+> 23. **Strasse führt auf den Fabrikkamin statt in den Hof.** szene169_alle.png ≈538–543 / 390–450.
+> 24. **Feld beidseits eines Flusses**, der Fluss schneidet das Feld. start/erde_nah.png ≈986–1010 / 163–175.
+> 25. **Felder mit 45°-Treppenkanten.** spaet/erde_spiel.png 1090–1160 / 200–380; start/erde_nah.png ≈381–390 / 255–266.
+> 26. **Dunkle blaugrüne 1-px-Linien zwischen Feldern** (Mischton). start/erde_nah.png ≈985–1000 / 210–280; spaet/erde_spiel.png x≈1150 / 200–290.
+> 27. **Stufe im Strassenstoss, Haus überlappt den Strassenrand.** szene169_form4.png ≈1125–1165 / 330–390.
+> 28. **Graue Baumschatten auf dem Wasser** unter der Baumreihe. szene169_form5.png ≈640–850 / 425–440.
+> 29. **Heller Hof um das Startgebiet** in der weiten Ansicht nur mit zwei harten, eckigen Stufen, nicht wirklich weich. start/erde_weit.png ≈560–720 / 290–400.
+> 30. **Keine Gebietsgrenze des Spielers sichtbar** in spaet/erde_nah.png, erde_spiel.png und erde_mittel.png, während der Start eine rote Grenze zeigt. Ob hier die Überlagerung fehlt oder das Gebiet verloren ist («Stadt an Schweiz verloren»), lässt sich aus den Bildern nicht entscheiden.
+>
+> **In Ordnung:**
+> - **Stufe E:** Vorplatz mit drei Taxis und Bus vorhanden. Bahnhofsgleis und Streckengleis ohne Versatz (Schwellenreihen auf gleicher Höhe in szene167/168_stufe4 und form2–5). Kein Stadion oder grosser Bau direkt am Bahnhof (Stadien jeweils mindestens einen Block entfernt).
+> - **B/C:** Treppen auf beiden Bahnsteigen sichtbar, Bus beim Gebäude.
+> - **Strassen und Brücken:** Brücken flach, weisses Geländer beidseits, Schatten darunter (szene168_stufe4, szene168_nah). Bahnübergänge an der Bahnhofsstrasse weiss-rot markiert.
+> - **Gleise:** Der Fabrikanschluss in szene169_alle läuft als runder Bogen ins Werkgleis. Der grosse Gleisbogen nach Norden in szene167_stufe4 hat gleichmässige Stufen.
+> - **Landschaft und Start:**
+>   - Wald in szene169_alle als Band am Rand, in Szene 168 und im späten Spielbild kein Ring.
+>   - Startgebiet rund (start mittel und nah).
+>   - Keine gerade Kachelkante und keine Kachel ohne Überlagerung in den Startbildern gefunden.
+> - **Stil:** Gebäude ohne Rauten, Emojis oder weiche Verläufe, Konturen hart.
+>
+> **Die fünf Formen:**
+> - **form1: Hauptstrasse (Nord–Süd) mit Seitengassen, 55 %.** Liest sich eher als Kreuz mit Querstrasse, weil die Gassen unter den Blöcken verschwinden. Leicht mit form4 zu verwechseln.
+> - **form2: Raster, 85 %.**
+> - **form3: Ring um einen Platz, 95 %.**
+> - **form4: T-Form, 70 %.**
+> - **form5: Stadt längs am Wasser, 75 %.** Uferpromenade mit Baumreihe; die Bebauung liegt aber nur auf der Landseite und wirkt wie eine gewöhnliche Strassenzeile.
+>
+> Insgesamt sind 2, 3 und 5 auf den ersten Blick verschieden, 1 und 4 nicht sicher.

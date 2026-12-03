@@ -3637,7 +3637,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // the east end by a switch at 1:2, like D and E (round 7: over the second cell, 16 pixels for 8 rows;
       // on one cell it was 8 for 8, a 45° stair)
       const sl = sm >= 2 ? 20 : 8;
-      track(x0, x1 - sl, -10); R(x0, -7, x1 - sl - 1, -4, MAT.PLATFORM); R(x0, -15, x1, -12, MAT.PLATFORM); R(x0, -13, x1, -12, MAT.TRIM);
+      track(x0, x1 - sl, -10); R(x0, -7, x1 - sl - 1, -4, MAT.PLATFORM); R(x0, -15, x1 - sl, -12, MAT.PLATFORM); R(x0, -13, x1 - sl, -12, MAT.TRIM);   // (review 7.3: not past the track's end into the grass)
       smoothS(x1 - sl, -10, x1, -2); R(x1 - sl, -3, x1, -2, MAT.TRAIL); R(x1 - sl, -1, x1, 0, MAT.TRAIL);
       buf(x0, x1, -10, true, false);
       // (review 6.3: a roof over the island platform hid the north track and the house platform behind it: the two platforms stay open)
@@ -3671,7 +3671,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     else { R(x0, -5, x0 + 2, 1, MAT.TRIM); R(x0, -4, x0 + 2, 0, MAT.PORTAL); }   // the portal of the way under the forecourt
     B('hall2', pz, -20, hx, 0, 9, 1);
     B('glasshall', hx, -16, hE, 1, 4, sm >= 3 ? 1 : 0);
-    B('shelter', x0 + 2.5, -6, x0 + 8, -4.5, 3, 0); Car(x0 + 2.5, -3.6, true, 1);   // the bus stop on the avenue, the bus in front of it
+    B('shelter', x0 + 2.5, -6, x0 + 8, -4.5, 3, 0); Car(x0 + 0.5, -3.6, true, 1);   // (review 7.3: clear of the building) the bus stop on the avenue, the bus in front of it
     for (let k = 0; k < 3; k++) Car(x0 + 1.5 + k * 2.6, -17, false, 2);   // taxis waiting side by side at the rank (review 7.2: a column of them read as a striped post)
     buf(hx, x1, -2, false, east);
     return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? null : [x0, hx] };
