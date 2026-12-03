@@ -1457,6 +1457,7 @@
     const st = u.built ? G.PixArt.stage(u.level) : 0, KD = G.PixWorld.KIND[kd] || 0;
     return { pl: G.PixMap.plan(KD, kd === 'city' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
   }
+  G.pixPlanOf = planOf;   // (for the tests: the plan of a building as the page draws it)
   // the directions in which rails leave a town (1 east, 2 west, 4 south, 8 north), from the game's routes
   const RDIRS = new WeakMap();
   function railDirs(u) {
@@ -1525,7 +1526,10 @@
       const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
       if (la < 1e-6 || lb < 1e-6) continue;
       // (round 7: a gentle bend next door takes little of the leg between: the curve may use more of it)
-      const fa = i > 1 && turn(px, py, i - 1) < 0.5 ? 0.75 : 0.45, fb = i < n - 2 && turn(px, py, i + 1) < 0.5 ? 0.75 : 0.45;
+      // (review 7.2: a reversal where both curves took 0.75 and 0.45 of one leg) the two corners of a leg
+      // share it: a sharp one next to a gentle one takes 0.75, the gentle one 0.25, else each 0.45
+      const me = turn(px, py, i) < 0.5, share = function (j) { if (j < 1 || j > n - 2) return 0.45; const o = turn(px, py, j) < 0.5; return o && !me ? 0.75 : me && !o ? 0.25 : 0.45; };
+      const fa = share(i - 1), fb = share(i + 1);
       const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 3.2, la * fa, lb * fb);   // (round 6: wider curves, no hard 45° piece)
       const x0 = px[i] - ax / la * r, y0 = py[i] - ay / la * r, x1 = px[i] + bx / lb * r, y1 = py[i] + by / lb * r;
       const p0 = idx[i] - r * (idx[i] - idx[i - 1]) / la, p1 = idx[i] + r * (idx[i + 1] - idx[i]) / lb;

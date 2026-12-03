@@ -176,7 +176,7 @@
       }
     }
     for (let i = 0; i < w * h; i++) {
-      if (hit[i] === 1 && !d[i]) { const gc = groundShade ? groundShade(i % w, (i / w) | 0) : 0; d[i] = gc || sa; this.k[i] = 0; id[i] = 0; }   // round 5: on a known ground its own darker tone of the palette
+      if (hit[i] === 1 && !d[i]) { const gc = groundShade ? groundShade(i % w, (i / w) | 0) : 0; if (gc === -1) continue; d[i] = gc || sa; this.k[i] = 0; id[i] = 0; }   // (round 7: −1, no shadow on that ground)   // round 5: on a known ground its own darker tone of the palette
       else if (hit[i] === 2 && d[i] && (d[i] >>> 24) === 255) d[i] = darker(d[i]);
     }
     return this;

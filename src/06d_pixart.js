@@ -570,10 +570,10 @@
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
     // round 7 (review: green patches over the rails): the lawn of the rail strips (y −5..1 across, x −5..1
     // down) carries the page's track; a shadow there is the ballast's dark tone, not the lawn's green
-    for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) { const i = (yy + RR) * SW + xx + RR; if ((yy >= -5 && yy <= 1) || (xx >= -5 && xx <= 1)) MG[i] = 0; }   // (review 7.2: dark blocks over the rails: no shadow on the strip at all)
+    for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) { const i = (yy + RR) * SW + xx + RR; if ((yy >= -5 && yy <= 1) || (xx >= -5 && xx <= 1)) MG[i] = 255; }   // (review 7.2: dark blocks over the rails: no shadow on the strip at all, SHC −1)
     // (review 5.3: on asphalt not black, a darker asphalt; round 6: the darkest blue grey, so the towers' shadows read;
     // round 7, review «dark blocks on the road»: one step lighter, the asphalt's own dark tone)
-    const SHC = { 5: C('#3d4552'),   // (review 7.2: dark blocks on the roadway: no shadow on asphalt and its marks)
+    const SHC = { 1: -1, 17: -1, 255: -1, 5: C('#3d4552'),   // (review 7.2: dark blocks on the roadway: no shadow on asphalt, its marks and the rail strip, −1)
       19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };

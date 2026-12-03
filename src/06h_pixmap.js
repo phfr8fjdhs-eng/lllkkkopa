@@ -218,7 +218,7 @@
     B('hall2', pz, -20, hx, 0, 9, 1);
     B('glasshall', hx, -16, hE, 1, 4, sm >= 3 ? 1 : 0);
     B('shelter', x0 + 2.5, -6, x0 + 8, -4.5, 3, 0); Car(x0 + 2.5, -3.6, true, 1);   // the bus stop on the avenue, the bus in front of it
-    for (let k = 0; k < 3; k++) Car(x0 + 2.5, -18 + k * 4, true, 2);   // taxis waiting, one behind the other, beside the building
+    for (let k = 0; k < 3; k++) Car(x0 + 1.5 + k * 2.6, -17, false, 2);   // taxis waiting side by side at the rank (review 7.2: a column of them read as a striped post)
     buf(hx, x1, -2, false, east);
     return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? [x0, hx] : null };
   }
@@ -330,6 +330,20 @@
       R(1, 1, 9, 9, MAT.ASPH); R(ex0, 4, 1, 5, MAT.MARK); R(9, 4, ex1, 5, MAT.MARK);
       if (VA !== 'lane') for (const [ya, yb] of VR) { if (ya < 1) R(4, ya, 5, Math.min(1, yb), MAT.MARK); if (yb > 9) R(4, Math.max(9, ya), 5, yb, MAT.MARK); }
     }
+    // round 7 (review 7.2: the avenue ended blunt in the grass): an end of the avenue (or the street down)
+    // that no road goes on from ends in a turning circle, its pavement round it
+    const bulb = (bx, by) => {
+      const r = st >= 2 ? 6 : 5;
+      for (const [rr, m] of [[r + 1, MAT.WALK], [r, MAT.ASPH]]) for (let y = by - rr; y < by + rr; y++) {
+        const w = Math.sqrt(Math.max(0, rr * rr - (y + 0.5 - by) * (y + 0.5 - by)));
+        const xa = Math.round(bx - w), xb = Math.round(bx + w);
+        if (xb > xa) R(xa, y, xb, y + 1, m);
+      }
+    };
+    if (dirs && !(dirs & 2)) bulb(ex0 - 3, 5);   // (just past the last block)
+    if (dirs && !(dirs & 1)) bulb(ex1 + 3, 5);
+    if (dirs && !(dirs & 4) && VR[VR.length - 1][1] === ey1) bulb(5, ey1 + 3);
+    if (dirs && !(dirs & 8) && VR[0][0] === ey0) bulb(5, ey0 - 3);
     if (FORM === 'ring') {
       // round 7: a round street (5 wide, a pavement on both sides) round a round square; it touches the
       // avenue across at its top, streets go off it west, east and south
@@ -357,6 +371,7 @@
     // side streets: between two cells that are there, and round the outer side of a cell that is not
     // houses or a park (those border the land: the town frays there); 4 wide, joined at the corners
     const NB = (i, d) => { const k = i + d; return k === 0 ? (d > 0 ? 1 : -1) : k; };
+    const STN = new Set(L.filter((c) => c[2] === 'station' || c[2] === 'station2').map((c) => c[0] + ',' + c[1]));   // round 7 (review 7.2: a street down the station's side ended at the track)
     for (const [i, j, kind] of L) {
       const cx = CELL(i), cy = CELL(j);
       for (const d of [-1, 1]) {
@@ -367,13 +382,18 @@
         // posts at half size), running on into the land narrower; a grid has a street round every block,
         // but the cells 1 and 2 out in the second row south are one long block each
         const lane = FORM === 'main' && kind !== 'station' && kind !== 'station2';
-        if (!((i === 1 && d < 0) || (i === -1 && d > 0)) && (has.has(ni + ',' + j) || FORM === 'grid')) {
+        if (!((i === 1 && d < 0) || (i === -1 && d > 0)) && (has.has(ni + ',' + j) || FORM === 'grid') && !STN.has(i + ',' + j) && !STN.has(ni + ',' + j)) {
           const sx = d > 0 ? cx[1] : cx[0] - 4;
           if (lane && !AX) { if (d > 0) R(sx, cy[0], sx + 4, cy[1] + (j > 0 ? 3 : 0), MAT.ASPH); }
           else if (FORM === 'grid' && j === 2 && Math.min(Math.abs(i), Math.abs(ni)) === 1 && has.has(ni + ',' + j)) R(sx, cy[0], sx + 4, cy[1], MAT.WALK);   // (review 7.1: blocks of one size) two cells, one block: a path between
-          else R(sx, cy[0] - (has.has(ni + ',' + NB(j, -1)) || FORM === 'grid' ? 4 : 0), sx + 4, cy[1] + (has.has(ni + ',' + NB(j, 1)) || FORM === 'grid' ? 4 : 0), MAT.ASPH);
+          else {
+            // (review 7.2: a lane ended blunt at the rail strip) north of the rail with no track on the
+            // strip there (no route that way): on across the strip into the avenue
+            const thru = j === -1 && !(sx < 0 ? dirs & 2 : dirs & 1);
+            R(sx, cy[0] - (has.has(ni + ',' + NB(j, -1)) || FORM === 'grid' ? 4 : 0), sx + 4, thru ? 2 : cy[1] + (has.has(ni + ',' + NB(j, 1)) || FORM === 'grid' ? 4 : 0), MAT.ASPH);
+          }
         }
-        if (!((j === 1 && d < 0) || (j === -1 && d > 0)) && (has.has(i + ',' + nj) || FORM === 'grid')) {
+        if (!((j === 1 && d < 0) || (j === -1 && d > 0)) && (has.has(i + ',' + nj) || (FORM === 'grid' && !STN.has(i + ',' + j)))) {   // (review 7.2: a street behind the station ended in the grass)
           const sy = d > 0 ? cy[1] : cy[0] - 4;
           if (lane && AX) { if (d > 0) R(cx[0] - (i < 0 ? 3 : 0), sy, cx[1] + (i > 0 ? 3 : 0), sy + 4, MAT.ASPH); }
           else R(cx[0] - (has.has(NB(i, -1) + ',' + nj) || FORM === 'grid' ? 4 : 0), sy, cx[1] + (has.has(NB(i, 1) + ',' + nj) || FORM === 'grid' ? 4 : 0), sy + 4, MAT.ASPH);
