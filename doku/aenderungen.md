@@ -13,6 +13,13 @@ Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md
 - **Taxistand:** drei Taxis nebeneinander statt untereinander (las sich als gestreifter Pfosten).
 - **See der Szene 169** aus sieben Kreisen (vorher drei, ein Achteck).
 - **Start:** Kachel behält ihre alte Überlagerung beim Neurechnen (die Allee war kurz getönt, weil die gröbere Vorlage galt); grobe Vorlage der nahen Ansicht Stufe 3; nahe Stufe in Stücken von 32 × 32 Feldern.
+- **Nach der Schlussprüfung (Antwort 3):**
+  - **Portal bei einer Strecke von Westen:** Die Bedingung war vertauscht (`west` heisst im Plan «keine Strecke von Westen»), darum lag in Städten mit Strecke von Westen das Gleis vor dem Bahnhof. Jetzt Portal und Abdeckung genau dort.
+  - **Keine Lücke in der Allee:** Die Wendeplätze zählen nicht mehr zur Grösse des Plans, an der die Landstrasse abgeschnitten wird; die Allee läuft auf den Seiten mit Strecke bis zu diesem Rand (`toR`).
+  - **Keine Häuser auf Wendeplatz und Allee:** Die Häuschen am Stadtrand beginnen 16 statt 8 Kunstpixel nach dem Rand des Plans.
+  - **Form «Hauptstrasse»:** Häuser so niedrig, dass die Gassen nördlich der Allee sichtbar bleiben.
+  - **Fabrik neben dem Fluss:** Das Werkgleis eines verschobenen Hofs endet nicht mehr an einem Prellbock vor dem Hof.
+  - **Bahnhof:** Bus frei vom Empfangsgebäude; Hausbahnsteig von B/C endet mit dem Gleis statt im Gras.
 - **Bewusst nicht geändert:** keine Spielregel betroffen; offen geblieben sind Punkte, für die die Zeit nicht reichte (Liste in `doku/pixel-auftrag.md`, «Stand Runde 7»).
 - **Leistung:** bis scharf gleich wie Runde 6 (1.48 s gegen 1.41 s), Ziel unter 1 s nicht erreicht; Handy nicht langsamer (39.5 ms gegen 41.3 ms). Zahlen in `doku/leistung.md`.
 
