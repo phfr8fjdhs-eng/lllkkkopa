@@ -2379,3 +2379,401 @@ Bilder: Szene 167 und 168 (weit, mittel, nah, Stufen A, C, E im Spielzoom), Szen
 - [x] Handy nicht langsamer als Runde 6: 39.5 ms gegen 41.3 ms am selben Tag.
 - [ ] Prüfer 0 grob, höchstens 2 mittel: Antwort 4 grob 6, mittel 14 (vor den Änderungen darauf; grob 1 und 2 seither angegangen).
 - [x] `node test/schnell.js` «alles gut»; `pixmap.js`, `pixel.js`, `neu.js`, `pixgleich.js` (andere Versionen gleich wie Runde 6), `SUM=1 stress.js` gleich wie main, `det.js`, `posture.js`, `ui.js` auf der Pixel-Seite ohne Fehler.
+
+## Runde 8 (Auftrag wörtlich)
+
+# Auftrag Runde 8: Pixel-Version — fertig machen, was dreimal nicht ging
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie Runde 1 bis 7 (doku/pixel-auftrag.md):
+  EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md begründen.
+- KEINE neuen Dinge. Nur die Fehler unten. Nichts umbauen, was der
+  Prüfer in Runde 7 als «in Ordnung» gemeldet hat (doku/pixel-auftrag.md,
+  Runde 7, Antwort 4, Abschnitt «In Ordnung»); nach jeder Phase
+  prüfen, dass es noch stimmt.
+- Fehlernummern unten («grob 3», «mittel 12», «klein 26») meinen die
+  Fehlerliste in doku/pixel-auftrag.md, Runde 7, Antwort 4. Dort stehen
+  Bild und Koordinaten.
+- Gearbeitet wird in PHASEN, in der Reihenfolge unten. Jede Phase
+  endet mit einem TOR. Erst wenn das Tor bestanden ist, kommt die
+  nächste Phase.
+- Viele dieser Fehler kamen in Runde 5, 6 UND 7 zurück, weil nur nach
+  Augenmass korrigiert wurde und jeder Umbau neue Fehler machte.
+  Darum gilt diese Runde für jede Phase:
+  1. ZUERST eine automatische Messung schreiben (test/pixfehler.js,
+     ein Abschnitt pro Phase). Sie misst auf den Daten (Stadtplan,
+     Gleis- und Strassenpixel aus trackShape/roadShape, Kartenbild
+     aus PixMap.render ohne Menü, Nebel und Gebiete), nicht auf
+     Screenshots mit Menü. Sie muss auf dem Stand von Runde 7
+     (Commit 5a80c7c) den Fehler FINDEN (rot), bevor du etwas
+     änderst. In doku/pixel-auftrag.md notieren: Messung, Zahl vorher.
+  2. Ein kleines Musterbild nur für diesen Fehler (pixshot,
+     Ausschnitt), daran arbeiten, bis die Messung 0 meldet.
+  3. Dann alle Bilder neu (Szene 167, 168, 169 alle fünf Formen und
+     «alle», Erde beim Start und nach 3 Minuten; weit, mittel, nah,
+     spiel) und die Messung über alles laufen lassen: 0.
+  4. Prüfer (Agent ohne Kenntnis deiner Arbeit, nur die Bilder und
+     die Kriterien der Phase, «sei streng, suche Fehler»). Sag ihm:
+     docs/assets/vorbild1.jpg und vorbild2.jpg zeigen nur Schiffe;
+     für Städte, Flüsse und Bahnhöfe gibt es kein Vorbild, er prüft
+     nach den Kriterien und doku/stil.md. Antwort wörtlich in
+     doku/pixel-auftrag.md.
+  5. TOR: Messung 0 auf allen Bildern UND der Prüfer findet in dieser
+     Phase keinen groben und keinen mittleren Fehler.
+     Nicht bestanden: korrigieren und Schritt 3 bis 5 wiederholen,
+     höchstens 3 Mal. Nach dem 3. Mal in doku/pixel-auftrag.md genau
+     festhalten, was noch falsch ist und WARUM (Bild, Koordinaten,
+     Codestelle), dann zur nächsten Phase. Nicht endlos an einer
+     Phase hängen.
+- test/pixfehler.js bleibt im Repo und läuft nach jeder Phase über
+  ALLE Abschnitte. Wird eine frühere Phase wieder rot: zuerst das
+  reparieren.
+- Nach jeder Phase committen und pushen und in doku/pixel-auftrag.md
+  den Stand nachführen (Phase, Messung vorher/nachher, Tor ja/nein,
+  Versuche, NÄCHSTER SCHRITT). Bricht die Sitzung ab, macht eine
+  neue Sitzung genau dort weiter.
+- «Bewusst nicht geändert» nur, wenn die Lösung eine Spielregel ändern
+  würde. «Zeit», «Kartendaten», «Umbau des Plans» sind kein Grund.
+- NICHT auf main pushen.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 8»).
+- Modern (era = 'modern') und gerader Blick von oben bleiben.
+- Stilregeln aus doku/stil.md gelten überall: Palette, Stufen statt
+  Verläufe, Treppen im Pixelraster sind erlaubt, wo sie gleichmässig
+  sind.
+
+## Phase 0: Ausgangslage
+- Falls origin/main neuer ist: in den Zweig holen (merge; Konflikte in
+  CLAUDE.md und doku/aenderungen.md: beide Inhalte behalten).
+  npm install, node test/schnell.js grün.
+- Bilder des heutigen Stands als «vorher» nach
+  docs/assets/runde8/vorher/.
+- Die letzten Änderungen von Runde 7 (Portal als Mauer, Bus auf dem
+  Vorplatz, Strasse endet im Vorplatz) wurden nie geprüft: Prüfer nur
+  auf Bahnhof D/E. Frage an ihn: «Liest sich das Portal als Tunnel
+  unter dem Vorplatz?» Die Antwort entscheidet in Phase 2.
+
+## Phase 1: Gleise (seit Runde 5 offen)
+Fehler: grob 3, 4, 5, 6; mittel 9, 17; klein 26, 28.
+- Harte 45°-Treppe vom oberen Hallen- bzw. Bahnsteiggleis zur Strecke
+  an JEDEM Bahnhof (grauer Keil im Spielzoom). smoothS in
+  src/06h_pixmap.js ist im Plan als Bogen gedacht, im Bild aber nicht.
+  Ursache zuerst finden: Plan gegen gezeichnete Gleispixel vergleichen.
+- Werkgleis der Fabrik: 90°-Ecke an der Abzweigung und liegt im
+  Flussbett (spaet/erde_spiel). Gleise und Strassen liegen NIE auf
+  einem Fluss, nur auf einer Brücke quer darüber.
+- Stadtgleis mündet rechtwinklig in die Strecke; Schranken bilden
+  einen Kasten über der ganzen Kreuzung. Nur eine Schranke je
+  Gleis und Strasse.
+- Unteres Hallengleis endet nach 18 px im Gras, Lücke bis zur Strecke.
+- Stadtgleis ohne Abstand direkt neben Häusern und Strasse: eigener
+  Streifen mit Rand (Schotter/Zaun), mindestens 2 Kunstpixel.
+- Schranken ohne Strasse; Gleis klebt an der Kante der Landebahn.
+- Schwellen auf Schrägen unregelmässig (einzeln oder paarweise).
+- Strasse verschwindet unter dem Gleis ohne Übergang (form2).
+Messung (Abschnitt «gleise»):
+- Richtungswechsel des Gleises um mehr als 45° auf weniger als
+  8 Kunstpixeln: 0.
+- 45°-Stück länger als 6 Kunstpixel ohne Bogen davor und danach: 0.
+- Gleispixel auf Flusspixel ohne Brücke: 0.
+- Gleisende, das weder an einem Prellbock noch an einem anderen
+  Gleis liegt: 0.
+- Schranke ohne kreuzende Strasse: 0.
+- Strasse, die an einem Gleis endet, ohne es zu queren: 0.
+- Abstand Schwelle zu Schwelle auf einem geraden Stück: überall gleich.
+
+## Phase 2: Bahnhof D/E und Glashalle (seit Runde 6 offen)
+Fehler: grob 1, 2; mittel 7, 18 (Teil «Bahnhof überall gleich»);
+klein 25.
+- Das Gleis darf NICHT zwischen Vorplatz/Empfangsgebäude und
+  Hauptstrasse liegen. Hat der Prüfer in Phase 0 das Portal NICHT klar
+  als Tunnel gelesen: Bahnhof so legen, dass das Gleis von hinten in
+  die Halle läuft (Bahnhof auf die andere Seite der Strasse oder
+  gedreht nach der Richtung der Strecke), ohne Tunnel.
+- Vorplatz liegt direkt an der Hauptstrasse, erreichbar ohne
+  Bahnübergang; kein Stich, der blind über dem Bahnhof endet.
+- Glashalle muss sich als HALLE lesen (dreimal gescheitert).
+  Vorbild ist eine echte Bahnhofshalle von oben:
+  - Quer über die Gleise laufende Rippen/Bögen in dunklem Stahlton,
+    dazwischen Glasstreifen, durch die man Gleise und Bahnsteige sieht
+    (Glas nur als Palettenstufe heller, Gleise darunter durchgehend).
+  - Mindestens 3 Gleise und 2 Bahnsteige unter der Halle sichtbar,
+    ein Zug darunter erkennbar.
+  - Halle an beiden Enden offen, Gleise laufen hinaus.
+  - Schlagschatten der Dachkante auf den Boden.
+  - Empfangsgebäude quer am Kopf, ragt nicht über den Hallenrahmen,
+    liegt nie auf einer Strasse.
+  - Zuerst ein Musterbild nur der Halle in 3 Varianten. Der Prüfer
+    wählt die, die am klarsten «Bahnhofshalle» ist; erst dann einbauen.
+- Der Bahnhofsblock steht nicht in allen fünf Formen gleich und an
+  derselben Stelle: Lage nach Form und Richtung der Strecke.
+- Busse und Taxis ganz auf dem Vorplatz, nie auf Gehsteig oder
+  Bahnsteig.
+Messung (Abschnitt «bahnhof»): Gleispixel zwischen Vorplatz und
+Hauptstrasse: 0; Vorplatz berührt die Hauptstrasse: ja; Fahrzeug
+ausserhalb von Fahrbahn, Vorplatz oder Parkplatz: 0; sichtbare Gleise
+unter der Halle: mindestens 3; Bahnhof an derselben Stelle relativ zur
+Stadtmitte in allen fünf Formen: nein.
+
+## Phase 3: Bahnhof A und B/C
+Fehler: mittel 19, 20.
+- Velos (zweimal gescheitert): von oben zwei dunkle Räder (je
+  1 Kunstpixel) an den Enden, dazwischen ein farbiger Rahmen; etwa
+  halb so lang wie ein Auto, schräg oder quer nebeneinander in einem
+  Ständer (helle Linie), 3 bis 5 Stück. Zuerst ein Musterbild; der
+  Prüfer muss ohne Hinweis «Velos» sagen.
+- Stufe B/C: Treppe auf BEIDEN Bahnsteigen frei sichtbar, kein Bus
+  darüber; auf einer langen Bahnsteigkante auch eine Treppe.
+Messung: Treppenpixel unter einem Fahrzeug oder Dach: 0.
+
+## Phase 4: Strassen
+Fehler: mittel 8, 10, 11; klein 24, 27.
+- Keine blind endenden Strassen, Stummel, Seitengassen mit hellem
+  Quadrat am Ende, Ringspeichen ohne Ziel, Strassenenden frei im Gras
+  (alle Stellen in mittel 8). Jede Strasse endet an einer Strasse,
+  einem Platz, einem Hof oder einem Wendeplatz (Häuser am Rand des
+  Wendeplatzes, nicht darauf).
+- Eine Strasse hat auf ihrer ganzen Länge eine Fahrbahnfarbe (heute
+  mauve und grau gemischt, Kreisel zweifarbig); keine hellen Flecken
+  auf der Fahrbahn.
+- Strasse und Bahn queren Flüsse fast rechtwinklig; zwei Brücken
+  nebeneinander nicht gegeneinander versetzt (szene168_mittel).
+- Wendekreis nicht im Wasser; kein graues Bruchstück unter Häusern.
+- Zufahrt zur Fabrik endet im Hof, nicht am Kamin.
+Messung (Abschnitt «strassen»): Strassenenden ohne Anschluss: 0;
+Strassen mit mehr als einer Fahrbahnfarbe: 0; Winkel Brücke zu Fluss
+70° bis 110°; Strassenpixel auf Wasser ohne Brücke: 0.
+
+## Phase 5: Stadtformen (seit Runde 6 offen)
+Fehler: mittel 18. Form 1 (Hauptstrasse) und Form 4 (T) werden
+verwechselt; Form 5 (am Wasser) ist ein kompakter Block statt ein Band.
+- Form 1: EINE lange Hauptstrasse durch die ganze Stadt, bebaute
+  Fläche mindestens doppelt so lang wie breit (innerhalb des Plans,
+  groundR), Häuser beidseitig in Reihe, nur kurze Gassen, KEINE
+  Wendekreise an der Achse.
+- Form 4 (T): Querbalken und Stiel deutlich, ein Platz an der
+  Kreuzung; nur der Stiel endet in einem Wendeplatz.
+- Form 5: Stadt als Band dem Ufer entlang, bebaute Fläche mindestens
+  doppelt so lang wie tief, Promenade als gleichmässige Linie ohne
+  Sägezahn.
+- Prüfer bekommt die fünf Bilder ohne Namen und muss jede Form
+  benennen. Ziel: jede mindestens 80 % sicher.
+Messung: Seitenverhältnis der bebauten Fläche für Form 1 und 5:
+mindestens 2.
+
+## Phase 6: Landschaft (seit Runde 5 offen)
+Fehler: mittel 12, 13, 14, 15, 16; klein 21, 22, 29.
+- Wald als Haken/Ring um eine Stadt (dreimal gescheitert): Die
+  Lichtung folgt nicht mehr der Stadtform. Der Wald hört in
+  unregelmässigem Abstand auf (Abstand je Richtung fest aus der Lage),
+  mindestens eine Seite ganz offen zu Feldern/Wiese, dazwischen
+  Felder, Höfe, Einzelbäume. Kreisel und Strassen stossen nie an den
+  Waldrand. Auch wenn die Ursache in den Kartendaten liegt: in der
+  Anzeige lösen (planGround, clearing in src/06h_pixmap.js,
+  06j_pixworld.js um Zeile 384).
+  Messung: Waldanteil auf einem Ring 10 bis 30 Kunstpixel um die
+  Stadt in jedem Viertel höchstens 60 %, in mindestens einem Viertel
+  unter 20 %.
+- Flussmündung (dreimal gescheitert): Küstenlinie und Brandung laufen
+  nie über das Flussende, in allen Stufen (auch weit, szene167_weit).
+  Ursache in src/06h_pixmap.js um Zeile 1557 und 1640 bis 1662
+  (Mündung, P.shore).
+  Messung: Küstenlinien- oder Brandungspixel auf oder direkt neben
+  dem Flussende: 0.
+- Ufer (dreimal gescheitert), in den Stufen nah und spiel: kein
+  1-px-Treppenstrich. Ufer 2 bis 3 Kunstpixel breit, Wechsel aus
+  Kies/Sand, Schilfbüscheln (3 bis 5 Pixel, mindestens alle
+  12 Kunstpixel) und einzelnen Steinen; keine dunklen Einzelpixel;
+  Fluss ohne Unterbruch und Versatz (spaet/erde_nah).
+  Messung (nah/spiel): Uferstück von 20 Kunstpixeln ohne Schilf oder
+  Stein: 0; Lücken im Fluss: 0.
+- Felder nie über einem Fluss (zweimal gescheitert): Felder halten
+  mindestens 2 Kunstpixel Abstand zum Ufer.
+  Messung: Feldpixel auf oder direkt neben Flusspixeln: 0.
+- Keine gepunkteten Ränder: Hecken in EINEM Ton (nicht abwechselnd
+  zwei Grüntöne); Gebietsgrenze in der Stadt als durchgehende Linie
+  ohne Striche.
+- Fahle Linien im Mischton (138,153,123) über Wiese, Feld und Wald:
+  weg, oder als klar erkennbarer Feldweg in Wegfarbe.
+- Fluss in der weiten Ansicht durchgehend, nicht gepunktet.
+- Keine Einzelpixel im Wasser.
+Messung (Abschnitt «stil», auf PixMap.render ohne Nebel, Gebiete und
+Menü): Farbe ausserhalb von G.PIX_PAL_ALL samt Lichtstufen: 0;
+Einzelpixel im Wasser oder Gras, die sich von allen 8 Nachbarn
+unterscheiden: 0.
+
+## Phase 7: Start und Geschwindigkeit (seit Runde 5 offen)
+Fehler: klein 23, 30.
+- Nebelrand in der weiten Ansicht: EINE Stufe (kein zweites Band),
+  Form rund; keine weichen Verläufe (Stilregel).
+- Startgebiet in der weiten Ansicht nicht unter dem Namen versteckt
+  (Name daneben oder darüber).
+- Unter 1 s bis scharf (dreimal gescheitert, heute 1.48 s, gemessen
+  mit node test/pixleistung.js): ZUERST messen, wohin die Zeit geht
+  (Kacheln rechnen, Überlagerung, Gebäude-Pläne, Zeichnen; pro Lauf in
+  doku/leistung.md). Dann das Teuerste angehen (z. B. zuerst nur das
+  Stück im Bild in der Spielstufe, Rest danach; Pläne der Gebäude
+  zwischenspeichern). Ziel: 3 von 4 Läufen unter 1 s.
+  Handy nicht langsamer als Runde 7 (39.5 ms, am selben Tag
+  abwechselnd gemessen).
+- Geht unter 1 s nach 3 Versuchen nicht: genaue Aufteilung der Zeit
+  und was es bräuchte in doku/leistung.md.
+
+## Phase 8: Schlussprüfung
+- node test/pixfehler.js über alles: jede Messung 0.
+- Prüfer auf ALLE Bilder mit ALLEN Kriterien (wie Runde 7, Antwort 4).
+  Grobe oder mittlere Fehler: korrigieren, höchstens 2 weitere
+  Durchgänge, jeder mit Prüfer. Kein Ende mit ungeprüften Änderungen:
+  die letzte Änderung wird geprüft.
+- Kriterien:
+  - [ ] Phase 1 bis 7: jedes Tor bestanden (oder genau begründet).
+  - [ ] test/pixfehler.js: alles 0.
+  - [ ] Prüfer: kein grober, höchstens zwei mittlere Fehler.
+  - [ ] Alles aus «In Ordnung» von Runde 7 noch in Ordnung.
+  - [ ] Unter 1 s bis scharf in 3 von 4 Läufen; Handy nicht langsamer.
+  - [ ] node test/schnell.js «alles gut» (mit ESLint).
+
+## Schluss
+- Tests: node test/schnell.js, node test/pixfehler.js,
+  node test/pixmap.js, node test/pixel.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main> (andere Versionen
+  gleich), SUM=1 node test/stress.js (gleich wie main),
+  node test/det.js, node test/posture.js,
+  HTML=build/pixel.html node test/ui.js.
+- test/pixfehler.js in doku/tests.md und in CLAUDE.md («Welcher Test»)
+  eintragen.
+- Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version):
+  Zug fährt im Bogen in die Glashalle, Vorplatz an der Hauptstrasse,
+  Fluss mit Ufer und offener Mündung ins Meer.
+- Doku: doku/stil.md (neue Regeln: Halle, Velos, Ufer, Lichtung),
+  doku/aenderungen.md, doku/neuheiten.md, doku/leistung.md,
+  doku/pixel-auftrag.md (Stand pro Phase), CLAUDE.md.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz:
+  - Tabelle Phase 1 bis 7: Messung vorher → nachher, Tor ja/nein,
+    Versuche.
+  - Bilder Runde 7 und Runde 8 nebeneinander (Bahnhof D/E, Fabrik,
+    Fluss mit Mündung, Stadt mit Wald, fünf Formen, Start).
+  - Urteil des letzten Prüfers (Anzahl grob/mittel/klein).
+  - Was offen ist und warum.
+  - Ob der Zweig bereit für main ist (schnell.js grün, keine Konflikte).
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln
+  (Bahnhöfe, Gleise, Strassen sind nur Anzeige; Wege und Fahrplan der
+  Züge bleiben).
+- Keine neuen Gebäude oder Funktionen.
+- Nichts umbauen, was in Runde 7 «in Ordnung» war.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Keine Rauten, keine gepunkteten Ränder, keine Emojis, keine weichen
+  Verläufe, keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 8
+
+### Phase 0: Vorbereitung
+
+- `main` ist schon im Zweig (nichts zusammenzuführen), `npm install` ist gemacht.
+- Bilder vorher (Stand Runde 7, Commit 5a80c7c): `docs/assets/runde8/vorher/`
+  (`spaet/`, `start/`, `szene/` mit 167 und 168 weit/mittel/nah/spiel,
+  `szene169_form1` bis `form5` und `alle`).
+- Für die Messung hat die Pixel-Version Haken nur für Tests (`G.pixTest`,
+  `G.pixDbg`, `PW.testRender`, Klassen pro Kunstpixel `o.cls` in
+  `PixMap.render`). Ohne `G.pixTest` ändern sie nichts am Bild.
+
+Prüfer Phase 0 (nur Bahnhof D/E, Frage «Liest sich das Portal als Tunnel
+unter dem Vorplatz?»), Antwort wörtlich:
+
+> ## Prüfung Bahnhof D/E (Runde 8, Bilder «vorher»)
+>
+> Geprüft habe ich nur den grossen Bahnhof, in allen 8 Bildern und mit 4- bis 10-fachen Ausschnitten. Alle Koordinaten sind Bildpixel (1280 × 760). Dateien habe ich keine verändert. Die Ausschnitte liegen unter /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p0_1.png bis p0_13.png.
+>
+> Eine Strecke von Westen und damit ein Portal gibt es nur in form2, form3, form4, form5 und erde_spiel. In szene168, szene167 und form1 kommt die Strecke nur von Osten.
+>
+> ### Hauptfrage: Liest sich das Portal als Tunnel unter dem Vorplatz?
+> **Nein.** Ein Spieler würde es ohne Erklärung nicht als Tunneleinfahrt verstehen. Gründe:
+>
+> 1. **Bahnübergang direkt davor.** Die Strecke quert die Strasse nach Norden auf einem ebenen Bahnübergang (weisse Balken, rote Pfosten). Gleich danach, ohne Rampe und ohne Einschnitt, folgt der dunkle Block.
+>    - form2: Übergang x 582–617, y 302–330, Block x 618–630, y 302–326.
+>    - Gleich in form3 (y 242–266), form4 (y 242–266), form5 (y 362–386) und erde_spiel (x 667–676, y 365–383).
+>    - Ein Gleis auf Strassenhöhe kann nicht im nächsten Pixel unter der Erde sein.
+> 2. **Keine Schienen in der Öffnung.** Die Öffnung ist eine einheitlich dunkle Fläche von etwa 12 × 24 px. Zwischen Übergang und Block deckt der Gehweg der Querstrasse die Schienen ganz ab (form2 x 614–618, y 302–330; form3 x 613–618). Das Gleis wirkt also schon vor dem Block abgebrochen.
+> 3. **Die «helle Mauer» liest sich nicht als Mauer.**
+>    - Sie ist nur ein 2–4 px breiter, heller Streifen rechts und unten am Block, ohne dunklen Umriss (Stilregel 6) und ohne Schlagschatten nach rechts unten (Stilregel 3). Sie wirkt wie flacher Belag, nicht wie etwas Stehendes.
+>    - Oben ist keine Mauer zu sehen, dort steht das graue Auto bzw. der Bus.
+> 4. **Der Block sieht aus wie ein weiteres Fahrzeug.** Er steht in derselben Spalte und gleich breit wie das graue Auto direkt darüber (form2 x 614–630, y 258–282). Man sieht eher ein dunkles Fahrzeug, eine Garage oder einen Gleisabschluss als eine Tunneleinfahrt.
+> 5. **Kein Hinweis auf das Gleis unter dem Vorplatz.** Auf dem Platz ist keine Spur, und am Hallenende gibt es kein Gegenstück zum Portal. Das Gleis taucht erst in der Halle wieder auf.
+> 6. **Der Sockel ragt in die Hauptstrasse.** Er reicht 3–4 px über die Kante der Hauptstrasse in die Fahrbahn: form2 x 618–634, y 326–334; form3 y 266–274; form5 y 386–394; erde y 383–388.
+>
+> ### Kriterien Bahnhof D/E
+>
+> **1. Das Gleis liegt nicht zwischen Vorplatz/Empfangsgebäude und Hauptstrasse: erfüllt, mit einer Einschränkung.**
+> - Sichtbar liegt nirgends ein Gleis dazwischen. In 168, 167 und form1 kommt die Strecke von Osten in die Halle (z. B. szene168 x 706–790, y 330–385).
+> - Einschränkung: In form2 bis form5 und erde steht der Portalblock samt Sockel genau zwischen dem westlichen Teil des Vorplatzes (wo Bus und Taxis stehen) und der Hauptstrasse (form2 x 618–634, y 302–334).
+>
+> **2. Vorplatz direkt an der Hauptstrasse, ohne Bahnübergang erreichbar, kein blinder Strassenstich: nicht erfüllt.**
+> - form1: Eine Gasse geht von der Strasse nach Norden ab und endet blind an der Westwand des Empfangsgebäudes (x 614–650, y 226–242).
+> - erde_spiel: dasselbe (x 664–692, y 305–320).
+> - form3 und form4: Die Strasse nach Norden ist nur ein Stich. Er quert das Gleis mit einem Bahnübergang und endet im Vorplatz (form3 x 590–613, y 206–242; form4 x 590–614, y 206–243).
+> - form5: ebenso ein Stich (x 590–614, y 326–360).
+> - Der Vorplatz berührt die Hauptstrasse in form2 bis form5 nur auf etwa 20 px zwischen Portal und Gebäude (form2 x 634–654, y 326–330).
+> - Nur in 168 und 167 ist die Ecke sauber (szene168 Vorplatz x 527–592, y 300–385).
+>
+> **3. Die Glashalle liest sich als Halle: nicht erfüllt.**
+>
+> | Punkt | Befund |
+> | --- | --- |
+> | Rippen quer über die Gleise | **teilweise.** Es gibt nur 2 Rippen auf etwa 70 px (szene168 x 654–658 und 678–682, y 318–386). Das sieht aus wie ein Fenster mit drei Scheiben, nicht wie eine Halle mit Rippen. |
+> | Glasstreifen dazwischen | **nicht erfüllt.** Ein heller Streifen liegt nur oben in den Feldern (szene168 y 322–330), darunter grosse hellblaue Flächen. Man kann nicht unterscheiden, was Glas und was Bahnsteig ist. Das obere Viertel des Dachs ist geschlossen dunkel (szene168 x 630–702, y 306–318). |
+> | 3 Gleise, 2 Bahnsteige | **nicht erfüllt.** Erkennbar sind höchstens 2 Gleise: das Gleis unter dem Zug (y ≈ 343–347) und das untere Gleis (y 374–378). Ein Bahnsteig ist sicher zu sehen (y 350–362), ein zweiter nur vielleicht. |
+> | Zug erkennbar | **erfüllt.** Ein roter Wagen über alle drei Felder (szene168 x 642–686, y 334–350). |
+> | An beiden Enden offen | **nicht erfüllt.** Der dunkle Umriss läuft an der Ostseite ohne Unterbruch über das Gleis (szene168 x 702–706, y 302–386; erde x 776–778, y 320–386). Im Westen schliesst das Empfangsgebäude ab. |
+> | Schlagschatten der Dachkante | **nur ansatzweise.** Ein dunkelgraues Stück liegt östlich der Halle und deckt nur einen Teil der Höhe (szene168 x 706–714, y 330–358; form1 x 766–774, y 270–302). Nach Süden ist kein Schatten zu sehen. |
+> | Empfangsgebäude quer am Kopf, nicht über den Hallenrahmen ragend | **nicht erfüllt.** Es steht quer, ragt aber in allen Bildern 15–30 px nach Norden über den Rahmen: szene168 Dach y 270–302 gegen Hallenoberkante y 302; form1 y 222 gegen 242; erde y 305 gegen 320. |
+> | Nie auf einer Strasse | **nicht erfüllt.** In form5 steht das Gebäude auf der Querstrasse nördlich: Die Strasse läuft links und rechts weiter und ist vom Gebäude unterbrochen (x 602–780, y 286–302; Gebäude x 650–698). Der untere Rahmen der Halle liegt zudem auf der Gehwegzeile der Hauptstrasse (szene168 x 630–702, y 386–390). |
+>
+> **4. Der Bahnhof steht nicht in allen Städten gleich und an derselben Stelle: nicht erfüllt.**
+> In allen 8 Bildern ist es dasselbe Bild an derselben Stelle: an der Nordostecke der Kreuzung von Hauptstrasse und Strasse nach Norden, nördlich der Hauptstrasse, das rote Gebäude im Westen, die Halle mit drei Feldern im Osten, die Fahrzeuge links davon.
+> - szene168: x 555–706, y 270–390
+> - szene167: x 555–706, y 210–330
+> - form1–form5: jeweils x 614–765
+> - erde_spiel: sogar zweimal auf einem Bild (x 664–778, y 305–386 und x 690–780, y 585–640)
+> - Die Stadtform (Ring, T, am Wasser) ändert nichts daran.
+>
+> **5. Busse und Taxis ganz auf dem Vorplatz: nicht erfüllt.**
+> - Der linke Umriss des grauen Autos liegt auf dem Gehweg der Strasse nach Norden:
+>   - form1 x 614–618, y 258–282
+>   - form2 x 614–618, y 258–282
+>   - form3 x 613–618, y 198–222
+>   - erde x 664–667, y 322–350
+> - Die Fahrzeuge überdecken sich gegenseitig: Von den drei Taxis sieht man nur die gelben Dächer, darüber liegen Auto und Bus (form1 x 618–650, y 250–266; szene168 x 560–592, y 306–327).
+> - Das dritte Taxi ist vom Empfangsgebäude angeschnitten (form2 x 645–650, y 251–266; erde x 687–691, y 323–334).
+>
+> ### Fehlerliste (nur Bahnhof D/E)
+>
+> **Grob**
+> 1. Das Portal liest sich nicht als Tunnel: ebener Bahnübergang direkt davor, keine Schienen in der Öffnung, die Wand ohne Umriss und Schatten, der Block sieht aus wie ein dunkles Fahrzeug. (form2 x 582–634, y 302–334; form3, form4 y 242–274; form5 y 362–394; erde x 640–676, y 365–388)
+> 2. Der Bahnhof ist überall gleich und an derselben Stelle (alle 8 Bilder, siehe Kriterium 4; erde zweimal: y 305–386 und 585–640).
+> 3. Die Halle liest sich nicht als Halle: nur 2 Rippen, keine erkennbaren Glasstreifen, höchstens 2 Gleise, beide Enden mit Umriss geschlossen. (szene168 x 630–706, y 302–390; erde x 721–778, y 320–386)
+> 4. Blind endende Strassen am Bahnhof: eine Gasse endet an der Wand des Empfangsgebäudes (form1 x 614–650, y 226–242; erde x 664–692, y 305–320), und das Empfangsgebäude steht auf der Querstrasse (form5 x 602–780, y 286–302).
+>
+> **Mittel**
+> 5. Das Empfangsgebäude ragt 15–30 px nach Norden über den Hallenrahmen (alle Bilder, z. B. szene168 x 590–637, y 270–302; form1 y 222–242).
+> 6. Die Zufahrt zum Vorplatz ist in form3, form4 und form5 ein Strassenstich mit Bahnübergang (form3 x 590–613, y 206–242; form4 x 590–614, y 206–243; form5 x 590–614, y 326–360). Zur Hauptstrasse hin ist der Vorplatz nur etwa 20 px offen (form2 x 634–654).
+> 7. Fahrzeuge auf dem Gehweg der Strasse nach Norden (form1, form2 x 614–618, y 258–282; form3 x 613–618, y 198–222; erde x 664–667, y 322–350).
+> 8. Fahrzeuge überdecken sich: Taxis unter Auto und Bus, ein Taxi vom Gebäude angeschnitten (form1 x 618–650, y 250–266; szene168 x 560–592, y 306–327; erde x 667–691, y 323–334).
+> 9. Der Portalsockel ragt 3–4 px in die Fahrbahn der Hauptstrasse (form2 x 618–634, y 326–334; form3 y 266–274; form5 y 386–394; erde y 383–388).
+>
+> **Klein**
+> 10. Zwischen Bahnübergang und Portal fehlen die Schienen, der Gehweg ist darübergelegt (form2 x 614–618, y 302–330; form3 x 613–618, y 242–270).
+> 11. Schlagschatten der Halle nur als kurzes Stück im Osten, nicht über die ganze Kante (szene168 x 706–714, y 330–358; form1 x 766–774, y 270–302).
+> 12. Der untere Hallenrahmen liegt auf der Gehwegzeile der Hauptstrasse (szene168 x 630–702, y 386–390; erde x 721–776, y 383–386).
+> 13. Das obere Viertel des Hallendachs ist geschlossen dunkel ohne Glas, eine helle First ist nicht zu sehen (szene168 x 630–702, y 306–318).
+> 14. Das Empfangsgebäude wirkt wie zwei gestapelte Klötze: oben ein rotes Dach, dann ein hellblaues Band, darunter ein dunklerer Körper (szene168 x 590–637, y 270–302 / 302–306 / 306–385).
+> 15. Der Bus steht nord-süd auf dem Vorplatz, nicht längs der Hauptstrasse, wie es `doku/stil.md` (Runde 7) beschreibt (szene168 x 555–582, y 317–365; form1 x 626–646, y 262–306).
+> 16. Die Weiche östlich der Halle liest sich als breites helles Band mit dunklen Punkten, eher als Rampe denn als zwei Gleise (szene168 x 714–790, y 330–380).
+
+Entscheid: Das Portal liest sich nicht als Tunnel. Nach dem Auftrag kommt
+das Gleis darum in Phase 2 von hinten in die Halle, ohne Tunnel.

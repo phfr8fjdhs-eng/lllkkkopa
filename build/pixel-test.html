@@ -3606,7 +3606,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // three tracks, the building at its head, a forecourt to the avenue with taxis and buses.
   // Returns the track's ends and where a train stops (x).
   function stationPlan(R, B, T, Car, st, dirs, x0, x1, sm) {   // sm: the cells it spans (D, E of round 7: three)
-    const track = (a, e, c) => { R(a, c - 2, e, c + 3, MAT.TBED); R(a, c - 1, e, c, MAT.TRAIL); R(a, c + 1, e, c + 2, MAT.TRAIL); R(a, c, e, c + 1, MAT.TSLEEP); };
+    const LN = [];   // round 8: the tracks' middle lines, pixel by pixel ([x, y, ...] per track; test/pixfehler.js)
+    const track = (a, e, c) => { const l = []; for (let x = a; x < e; x++) l.push(x, c); LN.push(l); R(a, c - 2, e, c + 3, MAT.TBED); R(a, c - 1, e, c, MAT.TRAIL); R(a, c + 1, e, c + 2, MAT.TRAIL); R(a, c, e, c + 1, MAT.TSLEEP); };
     const west = !dirs || !(dirs & 14), east = !dirs || !(dirs & 1);   // the ends no route comes in at (west: from W, N or S)
     const buf = (a, e, c, w, ea) => { if (w) B('buffer', a, c - 1, a + 1, c + 2, 2, 0); if (ea) B('buffer', e - 1, c - 1, e, c + 2, 2, 0); };
     R(x0, -5, x1, -4, MAT.TRIM); track(x0, x1, -2);
@@ -3619,17 +3620,32 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       R(x0 + 4.5, -14, x0 + 12.5, -13, MAT.TRIM);
       for (let k = 0; k < 3; k++) Car(x0 + 4.8 + k * 2.6, -14, false, 3);
       buf(x0, x1, -2, west, east);
-      return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2) };
+      return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2), lines: LN };
     }
     const smoothS = (xa, ya, xb, yb) => {
-      // (review 6.5: rails of one pixel per column touched only at a corner) every rail a closed line;
-      // round 7 (review 7.2: 45° stairs) along a smooth S (steps long at its ends, short in its middle: a curve, no stair)
-      const at = (x) => { const t = (x - xa + 0.5) / (xb - xa), f = t * t * (3 - 2 * t); return Math.round(ya + (yb - ya) * f); };
-      for (let x = xa; x < xb; x++) R(x, at(x) - 3, x + 1, at(x) + 4, MAT.TBED);
-      for (let x = xa; x < xb; x++) {
-        const c = at(x), p = x > xa ? at(x - 1) : c, lo = Math.min(c, p), hi = Math.max(c, p);
-        R(x, lo - 1, x + 1, hi, MAT.TRAIL); R(x, lo + 1, x + 1, hi + 2, MAT.TRAIL);
-      }
+      // round 8 (review 7.4: «a grey wedge», a straight slope of 2:1 right off the straight track): a curve
+      // in pixel steps, the steps long at both ends and short in the middle, each at most twice the next
+      // plus one, the first at least 4 (test/pixfehler.js, «Schräge ohne Bogen»); the rails thin lines
+      // (one pixel per column, no stair of double pixels), the bed and a sleeper every other column as
+      // on a straight track
+      // (the rows ya and yb belong to the straight tracks before and after: the curve has the D − 1 rows between)
+      const D = Math.abs(yb - ya), L = xb - xa, sg = yb > ya ? 1 : -1, n = Math.max(1, D - 1), run = [];
+      const base = Math.floor(L / n);
+      for (let k = 0; k < n; k++) run.push(base);
+      let rem = L - base * n;
+      for (let k = 0; rem > 0; k = (k + 1) % Math.ceil(n / 2)) { run[k]++; rem--; if (rem > 0 && n - 1 - k !== k) { run[n - 1 - k]++; rem--; } }
+      // the ends at least 4: taken from the middle (never below 1)
+      for (const e of [0, n - 1]) while (run[e] < 4) { let m = -1; for (let k = 1; k < n - 1; k++) if (run[k] > 1 && (m < 0 || Math.abs(k - (n - 1) / 2) < Math.abs(m - (n - 1) / 2))) m = k; if (m < 0) break; run[m]--; run[e]++; }
+      // long at the ends, short in the middle: the runs sorted and laid out from both ends inward
+      const srt = run.slice().sort((p, q) => q - p), lay = new Array(n);
+      for (let k = 0, lo = 0, hi = n - 1; k < n; k++) { if (k % 2 === 0) lay[lo++] = srt[k]; else lay[hi--] = srt[k]; }
+      const rowAt = [];
+      for (let k = 0; k < n; k++) for (let j = 0; j < lay[k]; j++) rowAt.push(ya + sg * (k + 1));
+      while (rowAt.length < L) rowAt.push(yb - sg);
+      const l = [];
+      for (let i = 0; i < L; i++) { const xx = xa + i, c = rowAt[i]; l.push(xx, c); R(xx, c - 2, xx + 1, c + 3, MAT.TBED); }
+      for (let i = 0; i < L; i++) { const xx = xa + i, c = rowAt[i]; R(xx, c - 1, xx + 1, c, MAT.TRAIL); R(xx, c + 1, xx + 1, c + 2, MAT.TRAIL); R(xx, c, xx + 1, c + 1, MAT.TSLEEP); }
+      LN.push(l);
     };
     if (st <= 2) {
       // a second track, an island platform between, the house platform, the building, stairs down
@@ -3649,7 +3665,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (sm >= 2) { T(x0 + 20, -18, 2.4); T(x0 + 27, -17, 2.2); }   // (the second cell: lawn and two trees behind the platform)
       B('shelter', x0 + 1, -20, x0 + 7, -18, 3, 0); Car(x0 + 0.5, -17.6, true, 1);   // (review 7.1: a shelter one could see, the bus in front of it)
       buf(x0, x1, -2, west, east);
-      return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2) };
+      return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2), lines: LN };
     }
     // D, E (round 7, review 7.2: the track lay between the building and the main street, no forecourt on
     // it, the switches under the roof as 45° strokes): the forecourt on the corner of the avenue and the
@@ -3674,7 +3690,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     B('shelter', x0 + 0.5, -13, x0 + 2, -7.5, 3, 0); Car(x0 + 3, -13, false, 1);   // (review 7.4: the bus stood on the way in, read as a bus on the track) the bus stop on the forecourt, clear of the portal
     for (let k = 0; k < 3; k++) Car(x0 + 1.5 + k * 2.6, -17, false, 2);   // taxis waiting side by side at the rank (review 7.2: a column of them read as a striped post)
     buf(hx, x1, -2, false, east);
-    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? null : [x0, hx] };
+    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? null : [x0, hx], lines: LN };
   }
   // round 7: the places of the blocks of a town by its form, nearest first (cell indices i, j; the
   // station's cells (1 .. 3, −1) are left out by the caller). AX, SD: see cityPlan.
@@ -4530,7 +4546,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   const LV = [-0.55, -0.1, 0.3, 0.8];   // round 5: a little more of each crown in its two middle tones (fewer single light pixels)
   function render(src, ax0, ay0, aw, ah, K, detail, out, o) {
     o = o || {};
-    const mask = o.mask || null;
+    const mask = o.mask || null, cls = o.cls || null;   // round 8: cls, what each pixel shows (test/pixfehler.js, PW.testRender)
     if (detail === undefined || detail === null) detail = K < P.far ? 0 : K < P.close ? 1 : 2;
     out = out || new Uint32Array(aw * ah);
     const n = Math.max(1, Math.round(K)), M = n + 12, bw = aw + 2 * M, bh = ah + 2 * M, NB = bw * bh;
@@ -5024,6 +5040,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           col = sea[Math.max(2, k)];
           if (detail === 2 && hash(hx >> 2, hy, 86) < P.glint && (hx & 3) !== 0) col = glintC;   // small glints, 3 pixels long
         }
+        if (cls) cls[y * aw + x] = col === foam ? 11 : col === river ? 3 : 10;
         if (DEC[i]) { out[y * aw + x] = DEC[i]; if (mask) mask[y * aw + x] = 0; continue; }
         if (DSH[i]) { out[y * aw + x] = 0xff000000 | (Math.round(col[2] * (1 - P.shade)) << 16) | (Math.round(col[1] * (1 - P.shade)) << 8) | Math.round(col[0] * (1 - P.shade)); if (mask) mask[y * aw + x] = 0; continue; }
         out[y * aw + x] = 0xff000000 | (col[2] << 16) | (col[1] << 8) | col[0];
@@ -5031,6 +5048,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         continue;
       }
       const h = E[i], sh = SH[i], cv = CV[i], snow = S[i];
+      let cl = snow ? 7 : 2;   // round 8 (cls): 2 land, 3 river, 4 bank (41 reeds, 42 a stone), 5 forest, 6 brook, 7 snow, 12 dark coast, 13 sand, 20 hedge, 21 field track, 22 field, 90 a building's ground, 100 + the plan's material
       // ---- ground with its faint pattern (close up only)
       put(ground[cv]);
       // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»)
@@ -5085,9 +5103,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // ---- forest: far a calm area, else the crowns; gaps dark, where it thins out the ground shows
       const fr = sh < P.forestLo ? P.forestLo : sh > P.forestHi ? P.forestHi : sh;
       if (detail === 0) {
-        if (F[i]) { put(hash(hx >> 1, hy >> 1, 45) < 0.12 ? forestFar : forest); mul(fr); }
-      } else if (CAN[i] >= 0) { put(woods[CK[i]][CAN[i]]); mul(fr * P.crownTone[CT[i]]); }
-      else if (F[i]) { if (TH[i] >= 1) { put(woods[KD[i]][0]); mul(fr); } }
+        if (F[i]) { put(hash(hx >> 1, hy >> 1, 45) < 0.12 ? forestFar : forest); mul(fr); cl = 5; }
+      } else if (CAN[i] >= 0) { put(woods[CK[i]][CAN[i]]); mul(fr * P.crownTone[CT[i]]); cl = 5; }
+      else if (F[i]) { if (TH[i] >= 1) { put(woods[KD[i]][0]); mul(fr); cl = 5; } }
       else if (!snow && CAN[i - 2 * bw - 2] >= 0) mul(P.edgeShade);      // crowns cast a shadow onto the open land
       // ---- rivers over everything on the land, with a shadow to the lower right
       let rv = feat ? rvOf(i) : 0;
@@ -5095,8 +5113,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // (round 7: over the last 4 art pixels of land, a funnel; no green patch beside its end)
       if (feat && !rv && DW[i] <= Math.max(2, Math.round(4 * sc)) && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2 || rvOf(i - 2) === 2 || rvOf(i + 2) === 2 || rvOf(i - 2 * bw) === 2 || rvOf(i + 2 * bw) === 2)) rv = 2;
       let bk = false, lawn = false;   // round 6: bk a pixel of the bank (no field over it); lawn a town lawn in the land's own grass, tinted like the land
-      if (rv === 2) put(river);
-      else if (rv === 1) put(brook);
+      if (rv === 2) { put(river); cl = 3; }
+      else if (rv === 1) { put(brook); cl = 6; }
       // (round 7: two art pixels wide close up, one at the middle stage, the diagonal neighbours too: a band
       // along the water, no stair line of single pixels)
       else if (RVA && !GR[i] && CAN[i] < 0 && !F[i] && !snow && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2 || rvOf(i - bw - 1) === 2 || rvOf(i - bw + 1) === 2 || rvOf(i + bw - 1) === 2 || rvOf(i + bw + 1) === 2 ||
@@ -5105,6 +5123,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         const hr = hash(hx >> 2, hy >> 2, 301);
         bk = true;
         put(hr < 0.2 ? reedC[hr < 0.08 ? 1 : 0] : hash(hx >> 1, hy >> 1, 303) < 0.04 ? stoneC : bankC);   // reeds in clumps of a few pixels, one tone each
+        cl = hr < 0.2 ? 41 : hash(hx >> 1, hy >> 1, 303) < 0.04 ? 42 : 4;
         mul(sh < 0.9 ? 0.9 : sh > 1.1 ? 1.1 : sh);
       }
       // (round 7: no darker pixel below a river's stair any more, it left dark single pixels along the bank)
@@ -5112,8 +5131,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // ---- beach: low land at the water, not frozen, not under trees or a building
       const dw = DW[i];
       if (dw <= Math.max(1, Math.round(P.beachW * sc)) && h < P.beachMax && !snow && cv !== 6 && CAN[i] < 0 && !F[i] && !GR[i] && !rv) {
-        put(sandC[dw <= 1 ? 0 : hash(hx, hy, 87) < 0.2 ? 2 : 1]);
-      } else if (dw <= 1 && !GR[i] && !rv) mul(P.shore);   // (review 6.3: not over a river's mouth, the dark line closed it)       // a steep or wooded coast: one art pixel darker
+        put(sandC[dw <= 1 ? 0 : hash(hx, hy, 87) < 0.2 ? 2 : 1]); cl = 13;
+      } else if (dw <= 1 && !GR[i] && !rv) { mul(P.shore); cl = 12; }   // (review 6.3: not over a river's mouth, the dark line closed it)       // a steep or wooded coast: one art pixel darker
       // ---- the ground of a building, flat and lit as the land around
       // round 3: a river runs on through a town as a canal between stone banks; the town's streets
       // drawn over it are its bridges
@@ -5129,6 +5148,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       else if (GM[i]) {
         // round 4: the material of the plan (G.PM_MAT), calm: one tone and a pattern of joints or lines, flat
         const gm = GM[i];
+        cl = 100 + gm;
         if (gm === 1) put(asph[0]);                                   // asphalt (round 7: no dark patches, «grey spots on the road»)
         else if (gm === 17) put(((hx + hy) >> 1) & 1 ? asph[0] : lineC);                                             // a dashed lane line
         else if (gm === 2) put((hx & 3) === 0 && (hy & 1) ? MAT[8][1] : MAT[8][2]);                                // pavement: slabs, a joint every 4
@@ -5158,6 +5178,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       }
       else if (GR[i]) {
         const kd = GR[i], gs = GS[i];
+        cl = 90;
         const m = kd === 1 ? (gs >= 2 ? MAT[8] : modern ? MAT[9] : MAT[1]) : kd === 3 ? MAT[8] : kd === 2 ? MAT[2] : MAT[4];   // round 3: a modern village stands on lawn
         let tone = 1;
         // round 2: calm, no chessboard, no noise on every pixel
@@ -5183,6 +5204,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         if (!FLD[i] && f !== 6 && noise(FA[0] / (K0f * 24), FA[1] / (K0f * 24), 150) + 0.35 * noise(FA[0] / (K0f * 9), FA[1] / (K0f * 9), 151) < 0.08) f = 6;
         // round 7: never a field right at a river (two art pixels of meadow along its banks)
         if (f !== 6 && f !== 0 && (rvOf(i - 2) || rvOf(i + 2) || rvOf(i - 2 * bw) || rvOf(i + 2 * bw) || rvOf(i - 1) || rvOf(i + 1) || rvOf(i - bw) || rvOf(i + bw))) f = 6;
+        if (f === 0 || f === 5 || f === 8) cl = 20; else if (f === 7) cl = 21; else if (f !== 6) cl = 22;
         if (f === 0) put(hedgeC[1]);                          // round 5: a hedge in one tone, continuous
         else if (f === 5) put(hedgeC[2]);
         else if (f === 8) put(hedgeC[0]);                     // the lit side of a field tree's crown
@@ -5192,6 +5214,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
+      if (cls) cls[y * aw + x] = cl;
       if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) mask[y * aw + x] = rv === 2 && !(GR[i] && GM[i]) ? 3 : GR[i] && !lawn ? 2 : 1; continue; }   // 1 land, 2 a building's ground (no tint there, only fog), 3 a river (round 5: the bridges ask)
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;

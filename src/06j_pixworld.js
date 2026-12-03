@@ -589,6 +589,19 @@
     for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
     return out;
   }
+  // round 8 (test/pixfehler.js): the landscape of a piece of the map at the near stage, as a tile
+  // would show it (the buildings' ground and plans of the tiles around), with what each pixel shows
+  PW.testRender = function (g, fx0, fy0, fw, fh) {
+    const K = PW.K(g), F = fieldsOf(0), seen = new Set(), structs = [];
+    for (let ty = Math.floor(fy0 / F); ty * F < fy0 + fh; ty++) for (let tx = Math.floor(fx0 / F); tx * F < fx0 + fw; tx++) {
+      const l = listFor(g, F, tx, ty);
+      for (let i = 0; i < l.length; i += 7) { const key = l.slice(i, i + 7).join(','); if (!seen.has(key)) { seen.add(key); for (let j = 0; j < 7; j++) structs.push(l[i + j]); } }
+    }
+    const ax0 = Math.round(fx0 * K), ay0 = Math.round(fy0 * K), aw = Math.round((fx0 + fw) * K) - ax0, ah = Math.round((fy0 + fh) * K) - ay0;
+    const mask = new Uint8Array(aw * ah), cls = new Uint8Array(aw * ah);
+    const px = PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: structs, mask: mask, cls: cls, scale: 1, K: K });
+    return { px: px, mask: mask, cls: cls, ax0: ax0, ay0: ay0, aw: aw, ah: ah, K: K };
+  };
   const PREW = [];
   let IDLE = null;
   function prewarm(g, lv, v) {

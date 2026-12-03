@@ -12525,6 +12525,15 @@ void main() {
     return { pl: G.PixMap.plan(KD, kd === 'city' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
   }
   G.pixPlanOf = planOf;   // (for the tests: the plan of a building as the page draws it)
+  // round 8 (test/pixfehler.js): the shapes of a route's track and road at the near stage, as drawn
+  // (the sets of art pixels kept while G.pixTest is set; the roads first, the tracks cross them)
+  G.pixDbg = {
+    road: function (e, g) { const c = e.path.pts || e.path, big = e.a.type === UT.CITY && e.b.type === UT.CITY && e.a.level >= 5 && e.b.level >= 5; return roadShape(e, c, g.W, G.PixWorld.K(g), 0, big, g.map.feat); },
+    track: function (e, g) { return trackShape(e, g, 0); },
+    geo: function (e, g) { return pixRailGeo(e, g); },
+    tsets: function (e) { return TSETS.get(e); },
+    rsets: function (e) { return RSETS.get(e); }
+  };
   // the directions in which rails leave a town (1 east, 2 west, 4 south, 8 north), from the game's routes
   const RDIRS = new WeakMap();
   function railDirs(u) {
@@ -12923,7 +12932,7 @@ void main() {
   // The drawn track of one route at a stage: a bed of grey ballast with a rim of gravel, a sleeper every
   // other art pixel, two rails; where it crosses a road a level crossing (white bars across the road
   // on both sides, red and white barrier posts at its edges). Pixel sets, once per route and stage.
-  const TSHAPE = new WeakMap();
+  const TSHAPE = new WeakMap(), TSETS = new WeakMap(), RSETS = new WeakMap();   // (round 8: the sets for the tests, only with G.pixTest)
   function trackShape(e, g, lv) {
     const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv;   // (the roads known when it is made; again when a near tile comes, geo.key)
     let m = TSHAPE.get(e);
@@ -12938,7 +12947,7 @@ void main() {
       const P = planOf(u);
       if (P && P.city) {
         const ox = P.off ? P.off[0] : 0, oy = P.off ? P.off[1] : 0, cx = (u.x + 0.5) * k + ox * sc, cy = (u.y + 0.5) * k + oy * sc;
-        aves.push(cx, cy, P.pl.R * sc);
+        aves.push(cx, cy, P.pl.R * sc, P.pl.ground);
         // round 6: the station's own track (the plan draws it): the route's is not drawn there
         if (P.pl.trk) stz.push(cx + P.pl.trk.x0 * sc - 0.5, cy - 6 * sc, cx + P.pl.trk.x1 * sc + 0.5, cy + 2 * sc);
       }
@@ -12947,10 +12956,13 @@ void main() {
     const onRoad = function (x, y) {
       const key2 = Math.floor(y) * 65536 + Math.floor(x);
       for (const b of bodies) if (b.has(key2)) return true;
-      for (let q = 0; q < aves.length; q += 3) {
+      // round 8 (review 7.4: barriers with no road, a box of them over a junction): a town's road where its
+      // plan lays one (asphalt, lane line, drive; the last rect at a point decides), not a band assumed
+      for (let q = 0; q < aves.length; q += 4) {
         const dx = (x - aves[q]) / sc, dy = (y - aves[q + 1]) / sc;
         if (Math.abs(dx) > aves[q + 2] / sc || Math.abs(dy) > aves[q + 2] / sc) continue;
-        if ((dx >= 1 && dx < 9) || (dy >= 1 && dy < 9)) return true;
+        const gr = aves[q + 3];
+        for (let k = gr.length - 1; k >= 0; k--) { const r = gr[k]; if (dx >= r[0] && dx < r[2] && dy >= r[1] && dy < r[3]) { const m = r[4]; if (m === 1 || m === 17 || m === 12) return true; break; } }
       }
       return false;
     };
@@ -12977,14 +12989,19 @@ void main() {
       q = j;
     }
     let inX = false;
+    const SC = G.pixTest ? [] : null;   // round 8: per sample 2 in a station (not drawn), 1 a level crossing (test/pixfehler.js)
     const slX = function (qx) { return (qx & 1) === 0; }, slY = function (qx, qy) { return (qy & 1) === 0; };
     for (let q = 0, s = 0; q < SX.length; q++, s += 0.5) {
       const x = SX[q], y = SY[q], nx = SNX[q], ny = SNY[q], X = Math.floor(x), Y = Math.floor(y), dx = SDX[q], dy = SDY[q], len = 1;
-      if (inStation(x, y)) { inX = false; continue; }
+      if (inStation(x, y)) { inX = false; if (SC) SC[q] = 2; continue; }
       const cross = lv === 0 && onRoad(x, y) && (onRoad(x + nx * 4, y + ny * 4) || onRoad(x - nx * 4, y - ny * 4));   // a road across, not one beside (round 7: also a flat crossing, the road on one side; one beside never touches the middle)
+      if (SC) SC[q] = cross ? 1 : 0;
       // (review 7.1: a band of sleepers here, single ones there, a double one at the seam) a sleeper on every
       // other art pixel along the line, counted on the map (as the station's track: even columns), not by samples
-      const sl = Math.abs(dx) >= Math.abs(dy) ? slX : slY;
+      const sl0 = Math.abs(dx) >= Math.abs(dy) ? slX : slY;
+      // round 8 (review 7.4: on a slope single sleepers and pairs) off the axes a sleeper every 2 art pixels
+      // along the line (by length), on the axes on the even columns (rows) as the station's track
+      const axis = Math.abs(dx) < 0.02 || Math.abs(dy) < 0.02, sl = axis ? sl0 : function () { return (s % 2) === 0; };
       const wet = SW[q] === 1;
       if (wet) {
         // round 6: a steel bridge: a deck with the sleepers on it, a light girder at each side, its
@@ -13033,6 +13050,7 @@ void main() {
     for (const q of [...deck, ...gird, ...abut]) pier.delete(q);
     for (const q of pier) shadow.delete(q);
     for (const b of bodies) { for (const q of shadow) if (b.has(q)) shadow.delete(q); for (const q of pier) if (b.has(q)) pier.delete(q); }   // not on a road beside
+    if (G.pixTest) TSETS.set(e, { bed: bed, rim: rim, sleep: sleep, rail: rail, bars: bars, posts: posts, deck: deck, gird: gird, abut: abut, bufR: bufR, bufW: bufW, SX: SX, SY: SY, SW: SW, SC: SC });   // round 8: for test/pixfehler.js
     m = { key: key, abut: toPath(abut), bed: toPath(bed), rim: toPath(rim), sleep: toPath(sleep), rail: toPath(rail), bars: toPath(bars), posts: toPath(posts), deck: toPath(deck), gird: toPath(gird), shadow: toPath(shadow), pier: toPath(pier), bufR: toPath(bufR), bufW: toPath(bufW) };
     TSHAPE.set(e, m);
     return m;
@@ -13155,6 +13173,7 @@ void main() {
       }
       if (hi >= lo) { if (b[4]) { b[1] = lo; b[3] = hi + 1; } else { b[0] = lo; b[2] = hi + 1; } }
     }
+    if (G.pixTest) RSETS.set(e, { body: body, rim: rim, line: line, P: P, clip: clip });   // round 8: for test/pixfehler.js
     m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: line.size ? toPath(line) : null, bridges: bridges };
     const old = ROADS.get(e); if (old) ROADV.delete(old);
     ROADS.set(e, m); ROADV.add(m);

@@ -1,0 +1,387 @@
+// Round 8 of the pixel version (doku/pixel-auftrag.md, «Runde 8»): the errors the reviewers found in
+// rounds 5 to 7, measured on the data the page draws from, not on screenshots: the plans of the towns
+// (G.pixPlanOf), the pixels of tracks and roads (trackShape, roadShape in src/06_view.js, kept with
+// G.pixTest) and the landscape as a tile shows it, with what each pixel is (G.PixWorld.testRender,
+// G.PixMap.render with o.cls; no menu, fog or realms).
+//   node test/pixfehler.js [abschnitt,...] [ort,...]
+// Abschnitte: gleise (more to come per phase). Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
+// start spaet (default all). HTML=build/pixel.html. Every number must be 0 («alles 0»).
+const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
+const path = require('path'), fs = require('fs'), zlib = require('zlib');
+const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
+const ALL_SEC = ['gleise'];
+const ALL_ORT = ['s167-0', 's167-2', 's167-4', 's168-0', 's168-2', 's168-4', 's169', 'start', 'spaet'];
+const SEC = process.argv[2] && process.argv[2] !== 'alle' ? process.argv[2].split(',') : ALL_SEC;
+const ORT = process.argv[3] ? process.argv[3].split(',') : ALL_ORT;
+const VERB = !!process.env.V;   // V=1: every error with its place
+
+// ------------------------------------------------------------------ the page: set up and read out
+async function open(browser, ort) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  if (ort === 'start' || ort === 'spaet') {
+    await page.goto('file://' + HTML + '?worker=0&karte=erde');
+    await page.evaluate(() => { G.pixTest = true; });
+    await page.waitForTimeout(800);
+    await page.click('#fStart');
+    await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 300000 });
+    await page.evaluate(() => {
+      const g = G.debug.game, W = g.W, x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);   // as test/pixshot.js: Lombardy
+      let best = -1;
+      for (let y = 600; y < 900 && best < 0; y++) { const t = y * W + x0; if (g.canSpawnAt(t)) best = t; }
+      G.debug.act({ k: 'spawn', t: best });
+    });
+    await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
+    await page.waitForTimeout(ort === 'start' ? 300 : 6000);
+    if (ort === 'spaet') {
+      await page.evaluate(() => {   // as test/pixshot.js, BAUTEN
+        const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
+        let sx = 0, sy = 0, n = 0;
+        for (const b of h.border) { sx += b % W; sy += (b / W) | 0; if (++n > 300) break; }
+        const cx = Math.round(sx / n), cy = Math.round(sy / n);
+        const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
+        put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
+      });
+      const speed = () => page.evaluate(() => { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; document.getElementById('bSpeed').click(); });
+      await speed(); await speed();
+      await page.waitForTimeout(45000);
+      await speed();
+    }
+  } else {
+    const [n, st] = ort.slice(1).split('-');
+    await page.goto('file://' + HTML + '?worker=0');
+    await page.evaluate(() => { G.pixTest = true; });
+    await page.waitForTimeout(800);
+    await page.evaluate(([n, st]) => { if (st !== undefined) G.neuStufe = +st; G.Neuheiten.start(+n); }, [n, st]);
+    await page.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
+    await page.waitForTimeout(st !== undefined ? 8000 : 4000);
+    await page.evaluate(() => { const v = G.debug.view; if (v.nwTour) { v.nwTour.off = true; v.nwTour.done = true; } });
+  }
+  // draw once near, so placeOf and the shifts of the towns are known as on the screen
+  await page.evaluate(() => { const v = G.debug.view, g = G.debug.game, h = g.human, c = (h && h.units.find((u) => u.type === G.UT.CITY)) || [...g.structAt.values()][0]; if (c) { v.cam.x = c.x + 0.5; v.cam.y = c.y + 0.5; } v.cam.z = 40 / (g.S || 1); v.clampCam(); v.draw(0, performance.now()); });
+  await page.waitForTimeout(500);
+  return { page, errs };
+}
+
+// read out all that is measured: plans, routes (track and road pixels), the landscape with classes
+const COLLECT = function () {
+  const g = G.debug.game, K = G.PixWorld.K(g), D = G.pixDbg, W = g.W, h = g.human;
+  const hc = h && h.units.find((u) => u.type === G.UT.CITY);
+  const near = (u) => !hc || g.mode !== undefined && false || (Math.abs(u.x - hc.x) < 70 && Math.abs(u.y - hc.y) < 70);
+  const rails = g.rails.filter((e) => near(e.a) && near(e.b));
+  for (const e of rails) D.road(e, g);
+  const arr = (set) => set ? Array.from(set) : [];
+  let fx0 = 1e9, fy0 = 1e9, fx1 = -1e9, fy1 = -1e9;
+  const grow = (x, y, r) => { fx0 = Math.min(fx0, x - r); fy0 = Math.min(fy0, y - r); fx1 = Math.max(fx1, x + r); fy1 = Math.max(fy1, y + r); };
+  const R = rails.map((e) => {
+    D.track(e, g);
+    const t = D.tsets(e) || {}, r = D.rsets(e) || {}, c = e.path.pts || e.path;
+    for (let i = 0; i < c.length; i++) grow(c[i] % W, (c[i] / W) | 0, 4);
+    return {
+      a: [e.a.x, e.a.y, e.a.type], b: [e.b.x, e.b.y, e.b.type],
+      bed: arr(t.bed), rim: arr(t.rim), sleep: arr(t.sleep), rail: arr(t.rail), bars: arr(t.bars), posts: arr(t.posts), deck: arr(t.deck), gird: arr(t.gird), abut: arr(t.abut), bufR: arr(t.bufR), bufW: arr(t.bufW),
+      SX: t.SX || [], SY: t.SY || [], SC: t.SC || [], SW: t.SW || [],
+      body: arr(r.body), rrim: arr(r.rim)
+    };
+  });
+  const plans = [];
+  for (const u of g.structAt.values()) {
+    if (!near(u)) continue;
+    const P = G.pixPlanOf(u);
+    if (!P || !P.pl) continue;
+    grow(u.x, u.y, P.pl.R / K + 3);
+    plans.push({ x: u.x, y: u.y, type: u.type, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
+  }
+  if (fx0 > fx1) return { K: K, none: true };
+  fx0 = Math.max(0, Math.floor(fx0)); fy0 = Math.max(0, Math.floor(fy0)); fx1 = Math.min(W, Math.ceil(fx1)); fy1 = Math.min(g.H, Math.ceil(fy1));
+  const img = G.PixWorld.testRender(g, fx0, fy0, fx1 - fx0, fy1 - fy0);
+  let s = ''; const c8 = img.cls; for (let i = 0; i < c8.length; i += 8192) s += String.fromCharCode.apply(null, c8.subarray(i, i + 8192));
+  return { K: K, ax0: img.ax0, ay0: img.ay0, aw: img.aw, ah: img.ah, cls: btoa(s), rails: R, plans: plans };
+};
+
+// ------------------------------------------------------------------ the composite and helpers
+function build(d) {
+  const { aw, ah, ax0, ay0 } = d, n = aw * ah;
+  const cls = Uint8Array.from(Buffer.from(d.cls, 'base64'));
+  const at = (x, y) => (x < ax0 || y < ay0 || x >= ax0 + aw || y >= ay0 + ah) ? -1 : (y - ay0) * aw + (x - ax0);
+  const XY = (v) => { const y = Math.floor(v / 65536); return [v - y * 65536, y]; };
+  // page layers over the landscape: road body 1, road rim 2; track rim 3, bed 4, sleeper 5, rail 6, bars 7, bridge 8, buffer 9
+  const pg = new Uint8Array(n);
+  const lay = (list, code) => { for (const v of list) { const [x, y] = XY(v), i = at(x, y); if (i >= 0) pg[i] = code; } };
+  for (const r of d.rails) { lay(r.rrim, 2); lay(r.body, 1); }
+  for (const r of d.rails) { lay(r.rim, 3); lay(r.bed, 4); lay(r.sleep, 5); lay(r.rail, 6); lay(r.bars, 7); lay(r.deck, 8); lay(r.gird, 8); lay(r.abut, 8); lay(r.bufR, 9); lay(r.bufW, 9); }
+  // buildings of the plans (their footprints, art pixels)
+  const bld = new Uint8Array(n), K = d.K;
+  const planXY = (p) => { const ox = p.off ? p.off[0] : 0, oy = p.off ? p.off[1] : 0; return [(p.x + 0.5) * K + ox, (p.y + 0.5) * K + oy]; };
+  for (const p of d.plans) {
+    const [cx, cy] = planXY(p);
+    for (const q of p.b) { if (q[0] === 'buffer') continue; for (let y = Math.floor(cy + q[2]); y < Math.ceil(cy + q[4]); y++) for (let x = Math.floor(cx + q[1]); x < Math.ceil(cx + q[3]); x++) { const i = at(x, y); if (i >= 0) bld[i] = 1; } }
+  }
+  const ROADC = new Set([101, 117, 112, 105, 103]);   // asphalt, lane line, drive, car park, square
+  const isRoad = (i) => i >= 0 && (pg[i] === 1 || pg[i] === 7 || (!pg[i] && ROADC.has(cls[i])) || (pg[i] === 2 && false));
+  const TRKC = new Set([119, 120, 121, 122]);
+  const isTrack = (i) => i >= 0 && ((pg[i] >= 3 && pg[i] <= 6) || pg[i] === 9 || (!pg[i] && TRKC.has(cls[i])));
+  return { cls, pg, bld, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K };
+}
+// group places closer than r into one (an error counts once per place)
+function places(list, r) {
+  const out = [];
+  for (const p of list) if (!out.some((q) => Math.abs(q[0] - p[0]) <= r && Math.abs(q[1] - p[1]) <= r)) out.push(p);
+  return out;
+}
+const ang = (ax, ay, bx, by) => { const d = Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)); return d * 180 / Math.PI; };
+
+// the drawn pieces of a route's middle line: [[x, y], ...] every half art pixel, split where it is not drawn (a station)
+function pieces(r) {
+  const out = []; let cur = null;
+  for (let q = 0; q < r.SX.length; q++) {
+    if (r.SC[q] === 2) { cur = null; continue; }
+    if (!cur) { cur = { pts: [], q0: q, endA: q === 0, stA: q > 0 }; out.push(cur); }
+    cur.pts.push([r.SX[q], r.SY[q]]); cur.q1 = q; cur.endB = q === r.SX.length - 1; cur.stB = q < r.SX.length - 1;
+  }
+  return out;
+}
+// every track's middle line as a chain of pixels: the routes as drawn, the stations' tracks of the plans
+function chains(d, B) {
+  const out = [];
+  for (const r of d.rails) for (const pc of pieces(r)) {
+    const ch = [];
+    for (const [x, y] of pc.pts) { const X = Math.floor(x), Y = Math.floor(y); const l = ch[ch.length - 1]; if (!l || l[0] !== X || l[1] !== Y) ch.push([X, Y]); }
+    out.push({ px: ch, f: pc.pts, kind: 'strecke' });
+  }
+  for (const p of d.plans) if (p.trk && p.trk.lines) {
+    const [cx, cy] = B.planXY(p);
+    let ls = p.trk.lines.map((l) => { const ch = []; for (let i = 0; i < l.length; i += 2) ch.push([Math.floor(cx + l[i]), Math.floor(cy + l[i + 1])]); return ch; }).filter((l) => l.length);
+    // a track and the curve that goes on from its end are one line (the switch out of the hall)
+    for (let again = true; again;) {
+      again = false;
+      for (let a = 0; a < ls.length && !again; a++) for (let b = 0; b < ls.length && !again; b++) {
+        if (a === b) continue;
+        const e = ls[a][ls[a].length - 1], f = ls[b][0];
+        if (Math.abs(e[0] - f[0]) <= 1 && Math.abs(e[1] - f[1]) <= 1 && f[0] > e[0]) { ls[a] = ls[a].concat(ls[b]); ls.splice(b, 1); again = true; }
+      }
+    }
+    for (const ch of ls) out.push({ px: ch, f: ch.map((q) => [q[0] + 0.5, q[1] + 0.5]), kind: 'bahnhof' });
+  }
+  return out;
+}
+// runs of a pixel chain along one axis: sequences of run lengths between steps across (null splits)
+function runs(ch, ax) {
+  const seqs = []; let seq = [], cur = 1;
+  for (let i = 1; i < ch.length; i++) {
+    const dx = ch[i][0] - ch[i - 1][0], dy = ch[i][1] - ch[i - 1][1];
+    const along = ax === 'x' ? dx : dy, across = ax === 'x' ? dy : dx;
+    if (across === 0 && along !== 0) cur++;
+    else if (along !== 0 && across !== 0) { seq.push([cur, i]); cur = 1; }
+    else { seq.push([cur, i]); if (seq.length > 1) seqs.push(seq); seq = []; cur = 1; }
+  }
+  seq.push([cur, ch.length - 1]); if (seq.length > 1) seqs.push(seq);
+  return seqs;
+}
+
+// ------------------------------------------------------------------ section «gleise» (phase 1)
+function gleise(d, B, out) {
+  const CH = chains(d, B);
+  // 1. a turn of more than 45° within less than 8 art pixels (the middle line as drawn)
+  const knick = [];
+  for (const c of CH) {
+    const f = c.f, s = [0];
+    for (let i = 1; i < f.length; i++) s.push(s[i - 1] + Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1]));
+    const tan = (i) => { let a = i, b = i; while (a > 0 && s[i] - s[a] < 1.5) a--; while (b < f.length - 1 && s[b] - s[i] < 1.5) b++; return [f[b][0] - f[a][0], f[b][1] - f[a][1]]; };
+    if (s[s.length - 1] < 4) continue;
+    for (let i = 0; i < f.length; i++) {
+      const ti = tan(i);
+      for (let j = i + 1; j < f.length && s[j] - s[i] < 8; j++) { const tj = tan(j); if (ang(ti[0], ti[1], tj[0], tj[1]) > 45) { knick.push([Math.round(f[i][0]), Math.round(f[i][1])]); break; } }
+    }
+  }
+  out('gleise', 'Knick über 45° auf weniger als 8 Kunstpixeln', places(knick, 8));
+  // 2. a slope without a curve: in a curve the steps grow and shrink gradually (a run at most twice the
+  // next, plus one); out of a straight (8 and more) the first step at least 4 long. A 45° stair or a
+  // straight slope off a straight track breaks it
+  const bad = [];
+  for (const c of CH) for (const ax of ['x', 'y']) for (const seq of runs(c.px, ax)) {
+    for (let k = 0; k + 1 < seq.length; k++) {
+      const a = seq[k][0], b = seq[k + 1][0], firstOrLast = k === 0 || k + 1 === seq.length - 1;
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      // a partial run at the end of a chain counts only when it is long (a straight)
+      if (firstOrLast && ((k === 0 && a < 8 && a < b) || (k + 1 === seq.length - 1 && b < 8 && b < a))) continue;
+      const wrong = hi >= 8 ? lo < 4 : hi > 2 * lo + 1;
+      if (wrong) { const p = c.px[seq[k][1]]; bad.push([p[0], p[1], c.kind]); }
+    }
+  }
+  out('gleise', 'Schräge ohne Bogen (45°-Treppe, Keil)', places(bad, 6));
+  // 3. track on a river without a bridge
+  const wet = [];
+  for (const r of d.rails) for (const list of [r.bed, r.rim, r.rail, r.sleep]) for (const v of list) { const [x, y] = B.XY(v), i = B.at(x, y); if (i >= 0 && (B.cls[i] === 3 || B.cls[i] === 6) && B.pg[i] !== 8) wet.push([x, y]); }
+  out('gleise', 'Gleis auf einem Fluss ohne Brücke', places(wet, 6));
+  // 3b. a bridge along a river (the track in its bed): a crossing is short, at most 14 art pixels
+  const longBr = [];
+  for (const r of d.rails) { let run = 0, q0 = 0; for (let q = 0; q <= r.SW.length; q++) { if (q < r.SW.length && r.SW[q] === 1 && r.SC[q] !== 2) { if (!run) q0 = q; run++; continue; } if (run > 28) longBr.push([Math.floor(r.SX[q0]), Math.floor(r.SY[q0]), (run / 2) + ' px']); run = 0; } }
+  out('gleise', 'Gleisbrücke länger als 14 Kunstpixel (längs im Fluss)', places(longBr, 8));
+  // 4. a track that ends neither at a buffer stop nor at another track
+  const ends = [];
+  const trackNear = (x, y, rad, self) => { for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const i = B.at(x + dx, y + dy); if (i >= 0 && B.isTrack(i) && !(self && self.has((y + dy) * 65536 + x + dx))) return true; } return false; };
+  for (const r of d.rails) {
+    const own = new Set([...r.bed, ...r.rim, ...r.rail, ...r.sleep]);
+    for (const pc of pieces(r)) for (const [isA, isEnd, inSt] of [[true, pc.endA, pc.stA], [false, pc.endB, pc.stB]]) {
+      const p = isA ? pc.pts[0] : pc.pts[pc.pts.length - 1], X = Math.floor(p[0]), Y = Math.floor(p[1]);
+      if (inSt) {
+        // the station's track must go on where the route's stops (within 3 art pixels on)
+        const q = isA ? pc.pts[Math.min(4, pc.pts.length - 1)] : pc.pts[Math.max(0, pc.pts.length - 5)];
+        const ux = p[0] - q[0], uy = p[1] - q[1], ul = Math.hypot(ux, uy) || 1;
+        let ok = false;
+        for (let t = 2; t <= 6 && !ok; t++) { const i = B.at(Math.floor(p[0] + ux / ul * t), Math.floor(p[1] + uy / ul * t)); ok = i >= 0 && (B.cls[i] === 120 || B.cls[i] === 121 || B.cls[i] === 119); }
+        if (!ok) ends.push([X, Y, 'Lücke zum Bahnhof']);
+        continue;
+      }
+      if (!isEnd) continue;
+      const u = isA ? r.a : r.b;
+      const hasBuf = r.bufR.length && [...r.bufR].some((v) => { const [bx, by] = B.XY(v); return Math.abs(bx - X) < 6 && Math.abs(by - Y) < 6; });
+      if (hasBuf) continue;
+      if (trackNear(X, Y, 3, own)) continue;
+      ends.push([X, Y, 'offenes Ende bei ' + u.join(',')]);
+    }
+  }
+  for (const p of d.plans) if (p.trk && p.trk.lines) {
+    const [cx, cy] = B.planXY(p), bufs = p.b.filter((q) => q[0] === 'buffer');
+    const lines = p.trk.lines.map((l) => { const a = []; for (let i = 0; i < l.length; i += 2) a.push([cx + l[i], cy + l[i + 1]]); return a; });
+    lines.forEach((l, li) => {
+      for (const e of [l[0], l[l.length - 1]]) {
+        const atBuf = bufs.some((q) => e[0] >= cx + q[1] - 2 && e[0] <= cx + q[3] + 1 && e[1] >= cy + q[2] - 2 && e[1] <= cy + q[4] + 1);
+        const atLine = lines.some((m, mi) => mi !== li && m.some((q) => Math.abs(q[0] - e[0]) <= 1.5 && Math.abs(q[1] - e[1]) <= 1.5));
+        let atRoute = false;
+        for (const r of d.rails) { for (let q = 0; q < r.SX.length && !atRoute; q += 2) if (r.SC[q] !== 2 && Math.abs(r.SX[q] - e[0] - 0.5) <= 3 && Math.abs(r.SY[q] - e[1] - 0.5) <= 3) atRoute = true; if (atRoute) break; }
+        if (!atBuf && !atLine && !atRoute) ends.push([Math.floor(e[0]), Math.floor(e[1]), 'Bahnhofsgleis offen']);
+      }
+    });
+  }
+  out('gleise', 'Gleisende ohne Prellbock und ohne Anschluss', places(ends, 4));
+  // 5. a level crossing without a road across, and barriers along a road (a box over the junction)
+  const noRoad = [], along = [];
+  for (const r of d.rails) {
+    for (const v of r.bars) { const [x, y] = B.XY(v), i = B.at(x, y); if (i < 0) continue; if (!roadUnder(d, B, x, y)) noRoad.push([x, y]); }
+    let run = 0, q0 = 0;
+    for (let q = 0; q <= r.SC.length; q++) {
+      if (q < r.SC.length && r.SC[q] === 1) { if (!run) q0 = q; run++; continue; }
+      if (run > 28) along.push([Math.floor(r.SX[q0]), Math.floor(r.SY[q0])]);
+      run = 0;
+    }
+  }
+  out('gleise', 'Schranke ohne kreuzende Strasse', places(noRoad, 6));
+  out('gleise', 'Schranken längs einer Strasse (Kasten)', places(along, 8));
+  // 6. a road that ends at a track without crossing it
+  out('gleise', 'Strasse endet am Gleis, ohne es zu queren', places(roadEnds(B, B.isTrack), 6));
+  // 7. sleepers on a straight piece: all the same and the same distance apart
+  const irr = [];
+  for (const r of d.rails) {
+    const sl = new Set(r.sleep), seen = new Set(), comps = [];
+    for (const v of r.sleep) {
+      if (seen.has(v)) continue;
+      const st = [v]; seen.add(v); let n = 0, sx = 0, sy = 0;
+      while (st.length) { const w = st.pop(); const [x, y] = B.XY(w); n++; sx += x; sy += y; for (const nb of [w + 1, w - 1, w + 65536, w - 65536]) if (sl.has(nb) && !seen.has(nb)) { seen.add(nb); st.push(nb); } }
+      comps.push([sx / n, sy / n, n]);
+    }
+    // along each drawn piece: the components near its straight stretches, in order
+    for (const pc of pieces(r)) {
+      const f = pc.pts; if (f.length < 40) continue;
+      for (let i = 10; i + 30 < f.length; i += 20) {
+        const a = f[i], b = f[i + 20], c2 = f[i + 30], t1 = [b[0] - a[0], b[1] - a[1]], t2 = [c2[0] - b[0], c2[1] - b[1]];
+        if (ang(t1[0], t1[1], t2[0], t2[1]) > 2) continue;
+        const L = Math.hypot(t1[0], t1[1]) || 1, ux = t1[0] / L, uy = t1[1] / L;
+        const on = comps.filter((q) => { const px = q[0] - a[0], py = q[1] - a[1], al = px * ux + py * uy, ac = Math.abs(-px * uy + py * ux); return al >= 0 && al <= L && ac < 1.6; }).map((q) => [(q[0] - a[0]) * ux + (q[1] - a[1]) * uy, q[2]]).sort((p, q) => p[0] - q[0]);
+        if (on.length < 3) continue;
+        const sizes = on.map((q) => q[1]), gaps = []; for (let k = 1; k < on.length; k++) gaps.push(on[k][0] - on[k - 1][0]);
+        const gmin = Math.min(...gaps), gmax = Math.max(...gaps);
+        if (Math.min(...sizes) !== Math.max(...sizes) || gmax - gmin > 0.75) irr.push([Math.floor(a[0]), Math.floor(a[1])]);
+      }
+    }
+  }
+  out('gleise', 'Schwellen ungleich auf einem geraden Stück', places(irr, 10));
+  // 8. a track with no room beside it: its bed within 2 art pixels of a road or a house (not at a crossing)
+  const tight = [];
+  for (const r of d.rails) for (const v of r.bed) {
+    const [x, y] = B.XY(v); let hit = false;
+    for (let dy = -2; dy <= 2 && !hit; dy++) for (let dx = -2; dx <= 2 && !hit; dx++) { const i = B.at(x + dx, y + dy); if (i < 0) continue; if (B.bld[i] || ((B.pg[i] === 1 || (!B.pg[i] && (B.cls[i] === 101 || B.cls[i] === 110 || B.cls[i] === 115))) && !barsNear(B, x, y))) hit = true; }
+    if (hit) tight.push([x, y]);
+  }
+  out('gleise', 'Gleis ohne Rand neben Strasse, Haus oder Piste', places(tight, 8));
+}
+const ROADLIKE = (B, i) => i >= 0 && (B.cls[i] === 101 || B.cls[i] === 117 || B.cls[i] === 112 || B.cls[i] === 103 || B.cls[i] === 102);
+function roadUnder(d, B, x, y) { const i = B.at(x, y); return ROADLIKE(B, i) || d.rails.some((r) => r.body.includes(y * 65536 + x)); }
+function barsNear(B, x, y) { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const i = B.at(x + dx, y + dy); if (i >= 0 && B.pg[i] === 7) return true; } return false; }
+// road pixels that end at something (a track) without going on across it: a street running up to it
+// (3 pixels of road before), nothing of road within 16 pixels beyond, and the end not a long edge along it
+function roadEnds(B, isStop) {
+  const res = [];
+  for (let y = B.ay0; y < B.ay0 + B.ah; y++) for (let x = B.ax0; x < B.ax0 + B.aw; x++) {
+    const i = B.at(x, y); if (!B.isRoad(i)) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!isStop(B.at(x + dx, y + dy))) continue;
+      if (!B.isRoad(B.at(x - dx, y - dy)) || !B.isRoad(B.at(x - 2 * dx, y - 2 * dy)) || !B.isRoad(B.at(x - 3 * dx, y - 3 * dy))) continue;
+      let across = false;
+      for (let k = 2; k <= 16 && !across; k++) across = B.isRoad(B.at(x + k * dx, y + k * dy));
+      if (across) continue;
+      // the width of the end along the stop: a street ends with 3 to 12 pixels, a road along it is longer
+      let w = 1;
+      for (const s of [1, -1]) for (let k = 1; k < 20; k++) { const xx = x + s * k * dy, yy = y + s * k * dx; if (B.isRoad(B.at(xx, yy)) && isStop(B.at(xx + dx, yy + dy))) w++; else break; }
+      if (w <= 12) res.push([x, y]);
+    }
+  }
+  return res;
+}
+
+// ------------------------------------------------------------------ a picture of the classes (BILD=ordner)
+function png(file, w, h, rgb) {
+  const crc = (b) => { let c, t = png.t || (png.t = Array.from({ length: 256 }, (_, n) => { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; })); c = 0xffffffff; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const cr = Buffer.alloc(4); cr.writeUInt32BE(crc(td)); return Buffer.concat([len, td, cr]); };
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) { raw[y * (w * 3 + 1)] = 0; rgb.copy(raw, y * (w * 3 + 1) + 1, y * w * 3, (y + 1) * w * 3); }
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
+}
+const COL = { 10: [40, 70, 120], 11: [220, 230, 235], 3: [80, 130, 190], 6: [60, 100, 140], 4: [150, 140, 110], 41: [50, 90, 55], 42: [140, 140, 150], 5: [30, 70, 45], 7: [230, 235, 245], 12: [70, 80, 60], 13: [210, 190, 120], 20: [60, 100, 50], 21: [150, 120, 80], 22: [190, 180, 90], 90: [170, 160, 150], 2: [110, 140, 70] };
+function picture(file, B, marks) {
+  const S = 2, w = B.aw * S, h = B.ah * S, rgb = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < B.ah; y++) for (let x = 0; x < B.aw; x++) {
+    const i = y * B.aw + x, c = B.cls[i], p = B.pg[i];
+    let col = COL[c] || (c >= 100 ? ({ 101: [70, 72, 85], 117: [200, 200, 200], 102: [170, 160, 150], 103: [190, 175, 150], 104: [100, 130, 65], 119: [90, 95, 105], 120: [165, 170, 175], 121: [90, 55, 50], 122: [140, 140, 110], 118: [210, 210, 200], 124: [40, 45, 60], 123: [30, 30, 40] }[c] || [150, 150, 150]) : [255, 0, 255]);
+    if (B.bld[i]) col = [150, 60, 50];
+    if (p === 1) col = [60, 62, 75]; else if (p === 2) col = [105, 110, 125]; else if (p === 3) col = [142, 144, 113]; else if (p === 4) col = [91, 98, 110]; else if (p === 5) col = [89, 52, 47]; else if (p === 6) col = [190, 195, 200]; else if (p === 7) col = [255, 255, 255]; else if (p === 8) col = [120, 80, 160]; else if (p === 9) col = [220, 30, 40];
+    for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++) { const o = ((y * S + dy) * w + x * S + dx) * 3; rgb[o] = col[0]; rgb[o + 1] = col[1]; rgb[o + 2] = col[2]; }
+  }
+  for (const m of marks) { const cx = (m[0] - B.ax0) * S, cy = (m[1] - B.ay0) * S; for (let k = -7; k <= 7; k++) for (const [x, y] of [[cx + k, cy - 7], [cx + k, cy + 7], [cx - 7, cy + k], [cx + 7, cy + k]]) { if (x < 0 || y < 0 || x >= w || y >= h) continue; const o = (y * w + x) * 3; rgb[o] = 255; rgb[o + 1] = 0; rgb[o + 2] = 0; } }
+  png(file, w, h, rgb);
+}
+
+// ------------------------------------------------------------------ run
+(async () => {
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const total = {};
+  let fail = 0;
+  for (const ort of ORT) {
+    const t0 = Date.now();
+    const { page, errs } = await open(browser, ort);
+    const d = await page.evaluate(COLLECT);
+    await page.context().close();
+    if (d.none) { console.log(ort.padEnd(8), 'nichts zu messen'); continue; }
+    const B = build(d);
+    const marks = [];
+    const out = (sec, what, list) => {
+      const key = sec + ': ' + what;
+      for (const p of list) marks.push(p);
+      total[key] = (total[key] || 0) + list.length;
+      if (list.length) fail++;
+      console.log((list.length ? 'FEHLER ' : 'ok     ') + ort.padEnd(8) + key.padEnd(62) + list.length + (VERB && list.length ? '  ' + list.slice(0, 12).map((p) => p.join(':')).join(' ') : ''));
+    };
+    if (SEC.includes('gleise')) gleise(d, B, out);
+    if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
+    if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
+    console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne');
+  }
+  await browser.close();
+  console.log('\nSumme:');
+  for (const k in total) console.log('  ' + k.padEnd(62) + total[k]);
+  console.log(fail ? 'nicht alles 0' : 'alles 0');
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('ERR', e.stack || e.message); process.exit(2); });
