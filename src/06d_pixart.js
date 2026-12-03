@@ -644,8 +644,8 @@
   function siding(iso, y, z, x0, x1) {
     iso.p.obj(0, false);
     iso.face([x0, y, z], [x1 - x0, 0, 0], [0, 1.2, 0], false, (u, v, px) => (v * 1.2 > 0.25 && v * 1.2 < 0.45 || v * 1.2 > 0.75 && v * 1.2 < 0.95 ? K.st2 : (px % 3 === 0 ? K.wd1 : K.st5)));
-    // round 6: a buffer stop at both ends, red and white (no blind end, reviewer of round 6)
-    for (const bx of [x0, x1 - 0.5]) iso.box(bx, y, z, 0.5, 1.2, 0.8, { l: (s2, t2) => (t2 > 0.4 ? K.wh0 : C('#9d303c')), r: C('#66282e'), t: C('#9d303c'), k: 0 });
+    // (review 6.3) no buffer stops here: the route runs through the siding and ends at a buffer stop on the
+    // yard's rim beyond it (src/06_view.js endFix), so it joins the siding
   }
   function factory(st) {
     const n = SIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'concrete')]);

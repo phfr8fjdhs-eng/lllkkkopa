@@ -188,6 +188,7 @@
       for (let x = xa; x < xb; x++) R(x, at(x) - 2, x + 1, at(x) + 3, MAT.TBED);
       for (let x = xa; x < xb; x++) { const c = at(x); R(x, c - 1, x + 1, c, MAT.TRAIL); R(x, c + 1, x + 1, c + 2, MAT.TRAIL); R(x, c, x + 1, c + 1, MAT.TSLEEP); }
     };
+    R(hx, -22, x1, -3, MAT.TRIM);   // (review 6.3: grass showed through the hall and under the switches) a field of ballast under the hall and the switches, as a station's throat
     track(hx, sw, -10); track(hx, sw - 8, -18);
     R(hx, -7, sw, -4, MAT.PLATFORM); R(hx, -15, sw - 8, -12, MAT.PLATFORM);
     diag(sw - 8, -18, sw, -10); diag(sw, -10, x1, -2);
@@ -197,7 +198,7 @@
     B('hall2', x0 + 4, -17, hx, -9, 9, 1);
     B('glasshall', hx, -20, sw, 1, 4, 0);
     B('shelter', x0, -8, x0 + 2, -5, 3, 0);
-    if (ave) { Car(5, -16, false, 1); Car(5, -9, false, 1); }   // (review 6: on the avenue's lane, not over the station; none where no avenue runs)
+    if (ave) Car(5, -16, false, 1);   // (review 6.3: a second bus reached over the level crossing)   // (review 6: on the avenue's lane, not over the station; none where no avenue runs)
     for (let k = 0; k < 3; k++) Car(x0 + 4 + k * 3, -7, true, 2);   // (review 6) taxis in a row before the building
     Car(x0 + 3, -19, true, 1);
     buf(x0, x1, -2, west, east);
@@ -1056,10 +1057,10 @@
         // plan's own ground is cleared below anyway
         const d = 0.25 * Math.max(ax2, ay2) + 0.75 * Math.hypot(ax2, ay2) * 0.85 + noise(hx * 0.05, hy * 0.05, 83) * 7 * sc + noise(hx * 0.15, hy * 0.15, 85) * 2.5 * sc;
         // round 6 (no forest round a town like a punched hole): the clearing reaches out in slow lobes
-        // (up to 12 art pixels), and beyond it the forest begins in clumps of 4 art pixels that thicken
-        // over 10 art pixels: an open edge, not a ring
-        const lobe = Math.max(0, noise(hx * 0.04, hy * 0.04, 86) * 9 + 3) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc;
-        if (de < lobe || (de < lobe + 10 * sc && hash(hx >> 2, hy >> 2, 87) < 0.6 * (1 - (de - lobe) / (10 * sc)))) CL[i] = 1;
+        // (up to 26 art pixels, round 6.3: wider and slower, the ring read as punched out), and beyond it the forest begins in clumps of 4 art pixels that thicken
+        // over 28 art pixels: an open edge, not a ring
+        const lobe = Math.max(0, noise(hx * 0.025, hy * 0.025, 86) * 18 + noise(hx * 0.07, hy * 0.07, 85) * 6 + 2) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc;
+        if (de < lobe || (de < lobe + 28 * sc && hash(hx >> 2, hy >> 2, 87) < 0.75 * (1 - (de - lobe) / (28 * sc)))) CL[i] = 1;   // (review 6.3: thinning over 28 art pixels, the forest opens toward the town)
         const df = Math.hypot(ax2, ay2) + noise(hx * 0.05, hy * 0.05, 88) * 6 * sc, f0 = R * 0.7;
         if (Lnd[i] && df < Rf) { const w = df <= f0 ? 1 : Math.max(0, (Rf - df) / (Rf - f0)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }   // (review 5.4: half, the relief stays round a town)
       }
@@ -1456,7 +1457,7 @@
       const dw = DW[i];
       if (dw <= Math.max(1, Math.round(P.beachW * sc)) && h < P.beachMax && !snow && cv !== 6 && CAN[i] < 0 && !F[i] && !GR[i] && !rv) {
         put(sandC[dw <= 1 ? 0 : hash(hx, hy, 87) < 0.2 ? 2 : 1]);
-      } else if (dw <= 1 && !GR[i]) mul(P.shore);       // a steep or wooded coast: one art pixel darker
+      } else if (dw <= 1 && !GR[i] && !rv) mul(P.shore);   // (review 6.3: not over a river's mouth, the dark line closed it)       // a steep or wooded coast: one art pixel darker
       // ---- the ground of a building, flat and lit as the land around
       // round 3: a river runs on through a town as a canal between stone banks; the town's streets
       // drawn over it are its bridges
@@ -1496,7 +1497,7 @@
         else if (gm === 24) put((hy & 1) ? tkC[4] : tkC[0]);                                                         // stairs down to the underpass
         else put(MAT[4][1]);
         if (gm !== 4 && gm !== 13) mul(sh < 0.95 ? 0.95 : sh > 1.05 ? 1.05 : sh);   // green of a town takes the land's light like the land
-        if (GE[i] === 1) put((hx + hy) % 3 === 0 ? fenceP : rimC);
+        if (GE[i] === 1) put(fenceP);   // (review 6.3: posts every third pixel read as a dotted edge) the fence one dark line
       }
       else if (GR[i]) {
         const kd = GR[i], gs = GS[i];

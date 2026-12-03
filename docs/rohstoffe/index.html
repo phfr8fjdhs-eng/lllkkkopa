@@ -11920,7 +11920,7 @@ void main() {
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
-    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); } }
+    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
     PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) <= 2 ? 99 : 0) : z * (g.S || 1), now) > 0;
     if (PIXEL) PD.frame();
     ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
@@ -12482,7 +12482,7 @@ void main() {
     const kd = u && PD.kindOf(u);
     if (!kd || !G.PixMap || !G.PixMap.plan) return null;
     const st = u.built ? G.PixArt.stage(u.level) : 0, KD = G.PixWorld.KIND[kd] || 0;
-    return { pl: G.PixMap.plan(KD, kd === 'city' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null };
+    return { pl: G.PixMap.plan(KD, kd === 'city' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
   }
   // the directions in which rails leave a town (1 east, 2 west, 4 south, 8 north), from the game's routes
   const RDIRS = new WeakMap();
@@ -12491,8 +12491,10 @@ void main() {
     if (!g || !g.rails) return 0;
     let c = RDIRS.get(g);
     const stg = u.built ? G.PixArt.stage(u.level) : 0;   // (round 6: the side depends on the town's size; again when a town grows)
-    if (!c || c.n !== g.rails.length || (c.st.has(u.id) && c.st.get(u.id) !== stg)) {
-      c = { n: g.rails.length, m: new Map(), st: new Map() };
+    // (review 6.3: a route removed and another built kept the count, the town's side stayed unknown and its
+    // station got a buffer stop on the line) also when the last route is another one
+    if (!c || c.n !== g.rails.length || c.last !== g.rails[g.rails.length - 1] || (c.st.has(u.id) && c.st.get(u.id) !== stg)) {
+      c = { n: g.rails.length, last: g.rails[g.rails.length - 1], m: new Map(), st: new Map() };
       const W = g.W;
       for (const e of g.rails) {
         const p = e.path.pts || e.path;
@@ -12532,7 +12534,7 @@ void main() {
     const ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0, ux = u.x + ox, uy = u.y + oy, Rt = P.pl.R / K;
     // a yard moved off its tile (a river, G.PixWorld.placeOf): the track runs on from the tile to the
     // nearest point of the yard's edge, and ends there
-    if (!P.city && (Math.abs(px[0] - ux) > Rt || Math.abs(py[0] - uy) > Rt)) {
+    if (!P.city && (Math.abs(px[0] - ux) > Rt + 1e-6 || Math.abs(py[0] - uy) > Rt + 1e-6)) {   // (review 6.3: the edge point easePath put there counted as outside by a rounding)
       const bx = Math.max(ux - Rt, Math.min(ux + Rt, px[0])), by = Math.max(uy - Rt, Math.min(uy + Rt, py[0]));
       const pts = Math.abs(bx - px[0]) > 1e-6 && Math.abs(by - py[0]) > 1e-6 ? [[bx, by], [bx, py[0]]] : [[bx, by]];
       return { pts: pts, ps: pts.map(function () { return 0; }), i: 0, tight: pts.length + 1 };
@@ -12554,13 +12556,24 @@ void main() {
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];
       if (!eased) pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);   // (round 6: eased, the S begins at the edge, easePath)
+    } else if (P.fac >= 0) {
+      // (review 6.3: the route ended at a buffer stop in front of the factory, its siding apart) into the
+      // factory's siding (src/06d_pixart.js factory: along the plate's front, 0.4 from its ends, 2 art
+      // pixels up): in at the near end, under the siding's picture along it, out at the far end onto the
+      // yard's rim, where it ends at a buffer stop (trackShape)
+      const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = [8, 11, 14, 18, 24][P.fac], sy = uy + (PS * (n / 2 - 1) - 1.5) / K;
+      const sg = side === 'w' ? -1 : side === 'e' ? 1 : (ex >= ux ? 1 : -1), xn = ux + sg * PS * (n / 2 - 0.4) / K, xf = ux - sg * (PS * n / 2 + 2.5) / K;
+      const E1 = [ex - nx * 3 / K, ey - ny * 3 / K];
+      pts = [[xf, sy], [xn, sy]];
+      if (Math.abs(E1[1] - sy) > 0.5 / K) pts.push([E1[0], sy]);
+      pts.push(E1);
     } else pts = [[ex - nx * 3 / K, ey - ny * 3 / K]];   // a yard: the track runs 3 art pixels into it and ends at a buffer stop (round 6: no blind end out in front, trackShape)
     // steps: the drawn points inside share the route's steps up to the edge, by length
     let L = 0;
     const len = [0];
     for (let k = 1; k < pts.length; k++) { L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); len.push(L); }
     const ps = len.map(function (l) { return L > 0 ? iE * l / L : iE; });
-    if (!P.city) ps[0] = iE;
+    if (!P.city) for (let k = 0; k < ps.length; k++) ps[k] = iE;   // (trains stop at the yard's edge)
     // drop the route's points that the link already passed (still inside or behind the pushed edge)
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
     return { pts: pts, ps: ps, i: i, tight: eased && P.city ? pts.length - 1 : pts.length };   // its points turn tightly (inside the town's strip)
@@ -12753,23 +12766,27 @@ void main() {
       for (let m = a0; m <= a1 + 1e-6; m += 0.25) {
         const M = at(m), rv = riverNear(feat, W, H, M[0], M[1], 2);
         if (!rv) continue;
-        for (const sg of [1, -1]) for (const tilt of [0, 0.4, -0.4]) {
-          let qx = -rv.dy * sg + tx * tilt, qy = rv.dx * sg + ty * tilt;
+        // (review 6.3: a slant bridge drawn in pixels is a stair nobody reads as a bridge) also the four
+        // straight crossings, across or down, preferred: a straight deck between two straight girders
+        for (let c = 0; c < 10; c++) {
+          let qx, qy, ax = c >= 6;
+          if (!ax) { const sg = c < 3 ? 1 : -1, tilt = [0, 0.4, -0.4][c % 3]; qx = -rv.dy * sg + tx * tilt; qy = rv.dx * sg + ty * tilt; }
+          else { qx = [1, -1, 0, 0][c - 6]; qy = [0, 0, 1, -1][c - 6]; }
           const ql = Math.hypot(qx, qy) || 1;
           qx /= ql; qy /= ql;
-          if (qx * tx + qy * ty < -0.1) continue;
+          if (qx * tx + qy * ty < (ax ? 0.3 : -0.1)) continue;
           for (const h of [0.7, 1, 1.4]) for (const aa of [1, 2]) for (const dd of [1, 2]) {
             const sA = Math.max(lo, from, a0 - aa), sD = Math.min(L - hi, a1 + dd), A = at(sA), D = at(sD);
             const xs = [A[0], M[0] - qx * h, M[0] + qx * h, D[0]], ys = [A[1], M[1] - qy * h, M[1] + qy * h, D[1]];
             const w = wetLen(feat, W, H, xs, ys);
             let len = 0;
             for (let k = 0; k + 1 < xs.length; k++) len += Math.hypot(xs[k + 1] - xs[k], ys[k + 1] - ys[k]);
-            const sc = w * 4 + (len - (sD - sA));
+            const sc = w * 4 + (len - (sD - sA)) - (ax ? 2 : 0);
             if (!best || sc < best.sc) best = { sc: sc, w: w, xs: xs, ys: ys, sA: sA, sD: sD, iA: A[2], iD: D[2], len: len };
           }
         }
       }
-      if (!best || best.w > 1.4 || best.w > orig - 0.2) continue;
+      if (!best || best.w > 1.7 || best.w > orig - 0.2) continue;
       // the line up to the detour, the detour (its steps spread by length), on from its end
       for (let k = 0; k < X.length; k++) if (S[k] >= from - 1e-9 && S[k] < best.sA - 1e-9) { nx.push(X[k]); ny.push(Y[k]); ni.push(I[k]); }
       let l = 0;

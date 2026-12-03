@@ -165,7 +165,10 @@
     if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * (G.PIX_VIEW.grid ? 0.5 : G.PIX_VIEW.gy / 4); } }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
     else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
-    const X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
+    let X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
+    // (review 6.3: buildings sat half an art pixel off the landscape's grid) on the grid of the map's art
+    // pixels (a ship, 'mid', moves freely)
+    if (D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
     const w = q.w * n / dpr, h = q.h * n / dpr;
     ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
     D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv); D.lastLv = lv;

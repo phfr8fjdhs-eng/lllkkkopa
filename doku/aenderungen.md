@@ -31,6 +31,16 @@ Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md
   - **Mündung:** Nahe der Küste wird der Fluss an Land und im ersten Meerpixel um bis zu zwei Kunstpixel breiter, so dass er die Küstenlinie durchbricht. Vorher endete er 1–2 Kunstpixel davor.
   - **Kein Rasenrechteck unter der Stadt:** Rasen, Gärten und der Rand eines Dorfs zeigen das Gras der Landschaft selbst, mit der Tönung des Gebiets wie das Land daneben. Vorher stand jede Stadt auf einem hellgrünen Rechteck ohne Tönung, mit harter Kante.
   - **Nebel weit:** Kacheln ohne fertige Überlagerung zeigten kurz den groben Nebel des Spiels als Rechtecke. Die Überlagerung rechnen jetzt bis zu zwei Worker (je nach Kernen), damit diese Zeit kurz bleibt.
+- **Nach dem dritten Prüfer:**
+  - **Gerade Brücken:** Ein schräger Fluss wurde bisher senkrecht zu seiner Achse gequert, also unter 45°. In Pixeln ist das eine Treppe, die man nicht als Brücke liest. Die Umleitung nimmt jetzt bevorzugt eine waagrechte oder senkrechte Querung: ein gerades Deck zwischen geraden Trägern, Widerlager an beiden Ufern.
+  - **Anschluss an die Fabrik:** Die Strecke läuft ins Werkgleis der Fabrik und endet am anderen Ende auf dem Rand des Hofs an einem Prellbock. Das Werkgleis im Bild hat dafür keine eigenen Prellböcke mehr. Ein Rundungsfehler beim Rand eines verschobenen Hofs verhinderte das vorher.
+  - **Mündung:** Die dunkle Linie der steilen Küste zeichnet sich nicht mehr über dem Fluss.
+  - **Prellbock auf der Strecke:** Die Seiten der Bahn einer Stadt werden auch neu gezählt, wenn eine Strecke durch eine andere ersetzt wurde.
+  - **Bahnhöfe:** Unter Glashalle und Weichen der grossen Bahnhöfe liegt Schotter statt Gras. B/C ohne Dach über dem Mittelbahnsteig, es verdeckte ein Gleis. Kein zweiter Bus über dem Bahnübergang.
+  - **Gebäude auf dem Raster der Karte:** Die Bilder lagen auf ganzen Bildschirmpixeln und rutschten um ein halbes Kunstpixel gegen Strassen und Felder. Jetzt liegen sie auf dem Raster der Landschaft.
+  - **Zaun als Linie:** Der Zaun um Militärgelände ist eine durchgehende Linie statt jedes dritten Pixels.
+  - **Lichtung:** grössere Buchten, der Wald dünnt über 28 statt 10 Kunstpixel aus.
+  - **Bilder der Erde 5 s nach dem Zoom:** Der Testrechner ohne Grafikkarte zeigte nach 2.5 s noch grobe Kacheln, die der Prüfer als Kachelkanten las. Die Zeit bis scharf ist getrennt gemessen.
 - **Leistung:** Bis scharf, abwechselnd mit Runde 5 gemessen, nicht langsamer (Mittel 1.0 s gegen 1.7 s); Handy abwechselnd mit Runde 4 am selben Tag gleich (33.0 ms gegen 33.7 ms). Die 28.6 ms aus Runde 4 waren ein anderer Tag mit anderer Last; Zahlen in `doku/leistung.md`.
 
 ## 03.12.2026, Runde 5: Pixel-Version, Bahntrasse, Fluss frei, natürliche Felder
