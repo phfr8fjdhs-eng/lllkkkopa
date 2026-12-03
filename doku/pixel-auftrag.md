@@ -1893,3 +1893,125 @@ Anzahl: grob 7, mittel 14, klein 7.
 - [x] Handy nicht langsamer als Runde 4: 33.0 ms gegen 33.7 ms am selben Tag.
 - [ ] Prüfer höchstens 0 grob und 2 mittel: zuletzt grob 7, mittel 14 (Antwort 5, vor den Änderungen darauf).
 - [x] `node test/schnell.js`: «alles gut»; dazu `pixmap.js`, `pixel.js`, `neu.js`, `pixgleich.js` (andere Versionen gleich), `SUM=1 stress.js` gleich wie `main`, `ui.js` auf der Pixel-Seite ohne Fehler.
+
+## Runde 7 (Auftrag wörtlich)
+
+# Auftrag Runde 7: Pixel-Version — Aufräumen nach Runde 6
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## So arbeitest du
+- Gleiche Arbeitsweise wie Runde 1 bis 6 (doku/pixel-auftrag.md):
+  EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md begründen.
+- Diese Runde bringt KEINE neuen Dinge. Ziel: alles, was der Prüfer
+  in Runde 6 (Antwort 5) gefunden hat und unter «Nicht geändert, offen
+  für die nächste Runde» steht, wird gelöst.
+- Selbstprüfung mit Bildern nach jedem Punkt (pixshot: Szene 167 und
+  168, Erde beim Start, Erde nach 3 Minuten; weit, mittel, nah, spiel).
+- Separater Prüfer (Agent ohne Kenntnis deiner Arbeit, nur Bilder,
+  Kriterien und die Vorbilder docs/assets/vorbild1.jpg und
+  vorbild2.jpg, «sei streng, suche Fehler») nach jedem grösseren
+  Punkt und am Schluss. Antworten wörtlich in doku/pixel-auftrag.md.
+- «Bewusst nicht geändert» nur, wenn die Lösung eine Spielregel ändern
+  würde. «Kartendaten» oder «Umbau des Plans» sind kein Grund mehr:
+  alles, was nur die Anzeige betrifft, wird gelöst.
+- Zuerst origin/main in den Zweig holen, zwischendurch committen und
+  pushen. NICHT auf main.
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 7») und den Stand laufend nachführen.
+- Modern (era = 'modern') und gerader Blick von oben bleiben.
+
+## 1. Bahnhöfe fertig machen
+- Stufe D/E: Vorplatz direkt an der Hauptstrasse, das Gleis liegt
+  HINTER dem Empfangsgebäude, nie zwischen Gebäude und Strasse.
+  Taxis und Busse auf dem Vorplatz.
+- Glashalle muss sich als Halle lesen: Dach über allen Bahnsteig-
+  gleisen, Gleise darunter durchgehend sichtbar (durch Glasfelder),
+  Bahnsteige dazwischen, klare Dachkante mit Schatten.
+- Stadion und andere grosse Bauten nie direkt am Bahnhof.
+- Stufe B/C: Unterführung (Treppen auf beiden Bahnsteigen) oder
+  Übergang deutlich sichtbar, Bushalt mit Bus am Vorplatz.
+- Stufe A: Velos sichtbar (Velo-Ständer mit 3 bis 5 Velos).
+- Bahnhofsgleis und Streckengleis ohne Versatz von einem Pixel.
+
+## 2. Gleise mit Bögen
+- Keine rechtwinkligen Gleisecken mehr: Werkgleis der Fabrik,
+  Abzweig Nord-Süd (heute ein T), Einmündung des Dorfgleises.
+  Jede Richtungsänderung als Bogen, auch an den Enden der Trasse.
+- Keine harten 45°-Treppen bei Schrägen und vor Brücken; Kurven
+  glatt im Pixelraster (wie gute Pixel-Art-Linien: gleichmässige
+  Stufenlängen).
+
+## 3. Strassen sauber
+- Strassenbrücken ohne Buckel: Rampe flach und gerade, keine Stufen
+  vor und nach der Brücke. Geländer von oben auf beiden Seiten.
+- Strasse quert Flüsse möglichst rechtwinklig (wie die Bahn).
+- Strasse an der Fabrik: Bahnübergang oder Anschluss an den
+  Fabrikhof, kein stumpfes Ende am Gleis.
+- Keine Strassenstummel, keine blind endenden Strassen, kein Versatz
+  wo breite und schmale Strasse sich treffen (Übergang verjüngt),
+  keine grauen Flecken auf der Fahrbahn.
+
+## 4. Stadtformen, die man wirklich unterscheidet
+Die Prüfer sehen die fünf Formen (FORM) noch immer als dasselbe
+Achsenkreuz. Die Formen müssen auf den ersten Blick verschieden sein:
+- Hauptstrasse mit Seitengassen, Raster, Ring um einen Platz,
+  T-Form, Stadt längs an Fluss oder Küste.
+- Auch Blockgrössen, Ausrichtung und Platz/Park unterschiedlich.
+- Prüfbild: alle fünf Formen nebeneinander in Stufe E. Der Prüfer
+  muss jede Form ohne Erklärung benennen können.
+
+## 5. Landschaft
+- Kein Wald, der eine Stadt als Ring oder Haken umschliesst (Ostland):
+  Lichtung unregelmässig, mit Feldern und Wiese, Waldrand natürlich.
+  Auch wenn die Ursache in den Kartendaten liegt, in der Anzeige lösen.
+- Flussmündung: Küstenlinie und Brandung laufen nie quer über den
+  Fluss, der Fluss geht offen ins Meer über.
+- Ufer mit Schilf und Steinen sichtbar, keine 1-px-Treppenlinie,
+  kein Knick mit Versatz, keine dunklen Einzelpixel.
+- Felder in der mittleren Ansicht deckend (keine Halbdurchsicht,
+  Relief nur über Palettenstufen), nicht über Flüssen, keine
+  gleichmässige Decke über die ganze Ansicht.
+- Feldwege ohne Mischtöne, keine Fehlpixel-Klumpen im Gras.
+
+## 6. Start
+- Keine Kachel ohne Überlagerung, auch nicht in den ersten Sekunden
+  (keine gerade Kachelkante, z. B. in der Nordsee): eine Kachel wird
+  erst gezeigt, wenn ihre Überlagerung da ist, oder in der Grundfarbe
+  ohne sichtbare Kante.
+- Nebelrand in der weiten Ansicht weich, nicht 2–3 gestufte Bänder.
+- Startgebiet rund, kein Achteck, keine senkrechte Kante.
+- Unter 1 s bis scharf (heute im Mittel 1.3 s), in mindestens 3 von
+  4 Läufen. Handy nicht langsamer als heute (33 ms).
+
+## 7. Kriterien (Spiel-Zoomstufe, era = 'modern')
+- [ ] Alle Punkte 1 bis 6 erledigt.
+- [ ] Prüfer: kein grober und höchstens zwei mittlere Fehler.
+- [ ] Unter 1 s bis scharf; Handy nicht langsamer als Runde 6.
+- [ ] node test/schnell.js meldet «alles gut» (mit ESLint).
+
+## 8. Schluss
+- Tests: node test/schnell.js, node test/pixmap.js,
+  node test/pixel.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main> (andere Versionen
+  gleich), SUM=1 node test/stress.js (gleich wie main),
+  HTML=build/pixel.html node test/ui.js.
+- Szene in «Änderungen» (nächste freie Nummer, nur Pixel-Version):
+  die fünf Stadtformen nebeneinander, ein Zug fährt im Bogen in einen
+  grossen Bahnhof mit Vorplatz.
+- Doku: doku/stil.md, doku/aenderungen.md, doku/neuheiten.md,
+  doku/leistung.md, doku/pixel-auftrag.md (Stand), CLAUDE.md.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht kurz: Bilder Runde 6 und Runde 7 nebeneinander (Start,
+  spät, Szene, fünf Stadtformen), Kriterien mit Haken, Urteil des
+  Prüfers, was offen ist, und ob der Zweig bereit für main ist.
+
+## Nicht machen
+- Nichts ausserhalb der Pixel-Version ändern, keine Spielregeln.
+- Keine neuen Gebäude oder Funktionen in dieser Runde.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Keine Rauten, keine gepunkteten Ränder, keine Emojis, keine weichen
+  Verläufe, keine Zwischentöne an Kanten, kein Rauschen auf jedem Pixel.
+- Nicht auf main pushen.
+
+## Stand Runde 7
