@@ -17720,7 +17720,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // never chance), its rim a band of mixed pixels into the grass; between towns from picture C on a
   // wider road of light stone. The rails stay their own thin line (sleepers and a rail) on the tile
   // centres, where the trains run. The shapes are worked out once per path and stage and kept.
-  const ROADS = new WeakMap(), ROADV = new Set();   // ROADV: the shapes now in use (round 5: the track looks for its level crossings)
+  const ROADS = new WeakMap(), ROADV = new Set(), RSIDE = new WeakMap();   // RSIDE (round 8): a route's road side along its line, for the routes sharing it   // ROADV: the shapes now in use (round 5: the track looks for its level crossings)
   // ---------------------------------------------------------------- round 5: the track of the pixel landscape
   // The rail of the game (railGeo) runs through the middles of the tiles, in a town along its avenue
   // and under its blocks. The pixel page draws it on a bed of its own beside the roads: outside on
@@ -17814,10 +17814,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const ax = px[i] - px[i - 1], ay = py[i] - py[i - 1], bx = px[i + 1] - px[i], by = py[i + 1] - py[i];
       const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
       if (la < 1e-6 || lb < 1e-6) continue;
+      if (turn(px, py, i) < 0.06) { xs.push(px[i]); ys.push(py[i]); ps.push(idx[i]); continue; }   // (round 8: a point on a straight: no curve, its neighbours' curves may use its legs)
       // (round 7: a gentle bend next door takes little of the leg between: the curve may use more of it)
       // (review 7.2: a reversal where both curves took 0.75 and 0.45 of one leg) the two corners of a leg
       // share it: a sharp one next to a gentle one takes 0.75, the gentle one 0.25, else each 0.45
-      const me = turn(px, py, i) < 0.5, share = function (j) { if (j < 1 || j > n - 2) return 0.45; const o = turn(px, py, j) < 0.5; return o && !me ? 0.75 : me && !o ? 0.25 : 0.45; };
+      const me = turn(px, py, i) < 0.5, share = function (j) { if (j < 1 || j > n - 2) return 0.45; if (turn(px, py, j) < 0.06) return 0.95; const o = turn(px, py, j) < 0.5;   // (round 8: a point on a straight next door needs none of the leg: a knick at a junction)
+      return o && !me ? 0.75 : me && !o ? 0.25 : 0.45; };
       const fa = share(i - 1), fb = share(i + 1);
       const r = Math.min(rmax && rmax[i] !== undefined ? rmax[i] : 3.2, la * fa, lb * fb);   // (round 6: wider curves, no hard 45° piece)
       const x0 = px[i] - ax / la * r, y0 = py[i] - ay / la * r, x1 = px[i] + bx / lb * r, y1 = py[i] + by / lb * r;
@@ -17883,7 +17885,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!P.city) for (let k = 0; k < ps.length; k++) ps[k] = iE;   // (trains stop at the yard's edge)
     // drop the route's points that the link already passed (still inside or behind the pushed edge)
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
-    return { pts: pts, ps: ps, i: i, tight: eased && P.city ? pts.length - 1 : pts.length, rm: P.city && !nx ? [2 / K, 7 / K] : null };   // its points turn tightly (inside the town's strip)
+    return { pts: pts, ps: ps, i: i, tight: pts.length,   /* round 8: the edge point kept too, so a curve after it does not begin inside the town */ rm: P.city && !nx ? [2 / K, 7 / K] : null };   // its points turn tightly (inside the town's strip)
   }
   function pixRailGeo(e, g) {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
@@ -17906,7 +17908,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     X2.reverse(); Y2.reverse(); I2 = I2.map(function (v) { return total - v; }).reverse();
     // corners inside a town turn within its strip (2 art pixels), elsewhere eased as the game's line
     const nB = Bf ? Bf.tight : 0, RM = [];
-    for (let k = 0; k < X2.length; k++) RM.push(k < nA || k >= X2.length - nB ? 2 / K : 3.2);
+    // (round 8: a knick where a route left a town and turned at once: a point of the link outside the
+    // town's square turns as wide as the line elsewhere)
+    const sq = [e.a, e.b].map(function (u) { const P = planOf(u); return P && P.pl ? [u.x + (P.off ? P.off[0] / K : 0), u.y + (P.off ? P.off[1] / K : 0), P.pl.R / K + 0.2] : null; });
+    const inSq = function (k, q) { return q && Math.abs(X2[k] - q[0]) <= q[2] && Math.abs(Y2[k] - q[1]) <= q[2]; };
+    for (let k = 0; k < X2.length; k++) RM.push((k < nA && inSq(k, sq[0])) || (k >= X2.length - nB && inSq(k, sq[1])) ? 2 / K : 3.2);
     // round 7: a factory's own radii (its siding's curve, endFix)
     if (A && A.rm) for (let k = 0; k < A.rm.length; k++) RM[k] = A.rm[k];
     if (Bf && Bf.rm) for (let k = 0; k < Bf.rm.length; k++) RM[X2.length - 1 - k] = Bf.rm[k];
@@ -17925,9 +17931,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     };
     for (let a = 0, b = 1; b < X2.length; b++) if (keep[b]) { if (b - a > 1) dp(a, b); a = b; }
     const KX = [], KY = [], KI = [], KR = [];
-    for (let k = 0; k < X2.length; k++) if (keep[k]) { KX.push(X2[k]); KY.push(Y2[k]); KI.push(I2[k]); KR.push(RM[k]); }
+    for (let k = 0; k < X2.length; k++) if (keep[k]) {
+      const l = KX.length - 1;
+      if (l >= 0 && Math.abs(KX[l] - X2[k]) < 1e-6 && Math.abs(KY[l] - Y2[k]) < 1e-6) { KR[l] = Math.min(KR[l], RM[k]); KI[l] = I2[k]; continue; }   // (round 8: a point twice made its corner's curve tight)
+      KX.push(X2[k]); KY.push(Y2[k]); KI.push(I2[k]); KR.push(RM[k]);
+    }
     const r = roundLine(KX, KY, KI, KR);   // (round 6: straight, no swerve round a river: it crosses on a bridge)
     geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
+    if (G.pixTest) geo.keep = { x: KX, y: KY, r: KR, nA: nA, nB: nB };
     // round 7 (review 7.2: the track between the station and the main street): where a route from the
     // west runs under a big station's forecourt and building (stationPlan cov), the train is not drawn
     for (const u of [e.a, e.b]) {
@@ -17978,7 +17989,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     while (L + 1 < n && (hor ? Y[L + 1] === Y[j] : X[L + 1] === X[j])) L++;
     // round 7 (review 6: hard 45° stairs, uneven steps): the S's middle runs straight at 1 : 3 (else 1 : 2)
     // across, so every step of the stair is equally long, with short curves at its two corners
-    const out = Rt - 0.05, ad = Math.abs(d), room = Math.min(along(L) - (L < n - 1 ? 1.5 : 0), lim - 0.05) - out;
+    const out = Rt + 1, ad = Math.abs(d),   // (round 8: the S, its curve 0.6 before, begins past the avenue's end, not over its last pixels)
+      room = Math.min(along(L) - (L < n - 1 ? 1.5 : 0), lim - 0.05) - out;
     const span = room >= 3 * ad + 0.6 ? 3 * ad : room >= 2 * ad + 0.4 ? 2 * ad : Math.max(0.6, Math.min(Math.max(3, 2.5 * ad), room));
     const endAt = out + span, rr = Math.min(0.6, span * 0.2);
     let m = j;
@@ -18312,30 +18324,76 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 8 (review 7.4: the road under the track's bed in an S, a slant crossing at every bend): the road
     // follows the track as drawn (pixRailGeo, its line moved back onto the tiles' middle), so the verge
     // between the bed and the road is the same on straights and in curves
+    // (on the track's own line; the avenue's side lies 6 art pixels from the tiles' middle, the track
+    // −oT·K before it: so 6 − oT·K from the track, on either side)
     const gT = G.debug && G.debug.game;
+    let oPx = 0;
     if (gT && gT.W === W && e.path) {
-      const geo = pixRailGeo(e, gT), o = (Math.round(K / 2 - 2) + 0.5 - K / 2) / K, Q = [];
-      for (let i = 0; i < geo.xs.length; i++) { const x = (geo.xs[i] - o + 0.5) * k, y = (geo.ys[i] - o + 0.5) * k, l = Q[Q.length - 1]; if (!l || Math.hypot(x - l[0], y - l[1]) > 0.3) Q.push([x, y]); }
-      if (Q.length > 1) P = Q;
+      const geo = pixRailGeo(e, gT), oT = (Math.round(K / 2 - 2) + 0.5 - K / 2) / K, Q = [];
+      for (let i = 0; i < geo.xs.length; i++) { const x = (geo.xs[i] + 0.5) * k, y = (geo.ys[i] + 0.5) * k, l = Q[Q.length - 1]; if (!l || Math.hypot(x - l[0], y - l[1]) > 0.3) Q.push([x, y]); }
+      if (Q.length > 1) { P = Q; oPx = -oT * k; }
     }
     // the side per sample: below a line across, right of one down (as the towns' avenues), relative to the
     // line's left normal; near 45° the side kept (no flip back and forth); where it changes, the road crosses
     // the track in a short S (6 art pixels on either side), square enough for a level crossing
     const SGN = [];
     {
-      let cur = 0;
+      // round 8 (review 7.4: the road crossing the track at every bend and junction): the side is the
+      // town's (its avenue) at an end in a town and kept along the whole route, relative to its direction
+      // (round a bend the road stays inside or outside); only where the two towns want different sides it
+      // crosses, once, in the middle of the longest straight
+      const segs = [];
       for (let i = 0; i + 1 < P.length; i++) {
         const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], len = Math.hypot(dx, dy) || 1, lx = -dy / len, ly = dx / len;
-        const want = Math.abs(dx) >= Math.abs(dy) ? (ly >= 0 ? 1 : -1) : (lx >= 0 ? 1 : -1);
-        if (!cur || Math.abs(dx) > Math.abs(dy) * 1.25 || Math.abs(dy) > Math.abs(dx) * 1.25) cur = want;
-        for (let t = 0; t <= len; t += 0.5) SGN.push(cur);
+        segs.push([len, Math.abs(dx) >= Math.abs(dy) ? (ly >= 0 ? 1 : -1) : (lx >= 0 ? 1 : -1)]);
       }
+      const PA = planOf(e.a), PB = planOf(e.b), cA = !!(PA && PA.city), cB = !!(PB && PB.city);
+      const f0 = segs.find(function (q) { return q[0] >= 2; }) || segs[0], f1 = segs.slice().reverse().find(function (q) { return q[0] >= 2; }) || segs[segs.length - 1];
+      let sA = f0 ? f0[1] : 1, sB = f1 ? f1[1] : 1;
+      if (!cA && cB) sA = sB; else if (!cB) sB = sA;
+      let fl = -1;
+      if (sA !== sB) { let best = -1; for (let i = 0; i < segs.length; i++) if (segs[i][0] > best) { best = segs[i][0]; fl = i; } }
+      for (let i = 0; i < segs.length; i++) { const len = segs[i][0]; for (let t = 0; t <= len; t += 0.5) SGN.push(fl < 0 || i < fl ? sA : i > fl ? sB : (t < len / 2 ? sA : sB)); }
+    }
+    // round 8 (review 7.4: two roads beside one track to a factory, one crossing it): where a route earlier in
+    // the game's list from the same building runs on the same line, the road keeps that route's side, so
+    // the two roads are one; where the lines part, it crosses over to its own side in a short S
+    {
+      const gq = G.debug && G.debug.game, idx = gq && gq.W === W ? gq.rails.indexOf(e) : -1, others = [];
+      for (let j = 0; j < idx; j++) {
+        const o = gq.rails[j];
+        if (o === e || !o.path || !(o.a === e.a || o.a === e.b || o.b === e.a || o.b === e.b)) continue;
+        if (!RSIDE.get(o)) roadShape(o, o.path.pts || o.path, W, K, lv, o.a.type === UT.CITY && o.b.type === UT.CITY && o.a.level >= 5 && o.b.level >= 5, feat);
+        if (RSIDE.get(o)) others.push(RSIDE.get(o));
+      }
+      const own = new Map();
+      let q = 0;
+      for (let i = 0; i + 1 < P.length; i++) {
+        const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+        for (let t = 0; t <= len; t += 0.5, q++) {
+          const tx = (a[0] + dx * t / len) / k, ty = (a[1] + dy * t / len) / k;
+          let hit = 0;
+          for (const side of others) {
+            const cx = Math.floor(tx * 4), cy = Math.floor(ty * 4);
+            for (let gy = cy - 1; gy <= cy + 1 && !hit; gy++) for (let gx = cx - 1; gx <= cx + 1 && !hit; gx++) {
+              const L = side.get(gy * 65536 + gx);
+              if (L) for (let r = 0; r < L.length && !hit; r += 6) if (Math.abs(L[r] - tx) < 0.07 && Math.abs(L[r + 1] - ty) < 0.07 && Math.abs(L[r + 2] * ux + L[r + 3] * uy) > 0.95) hit = (-uy * L[r + 4] + ux * L[r + 5]) >= 0 ? 1 : -1;
+            }
+            if (hit) break;
+          }
+          if (hit) SGN[q] = hit;
+          const key = Math.floor(ty * 4) * 65536 + Math.floor(tx * 4);
+          let L = own.get(key); if (!L) own.set(key, L = []);
+          L.push(tx, ty, ux, uy, -uy * SGN[q], ux * SGN[q]);
+        }
+      }
+      if (!RSIDE.get(e)) RSIDE.set(e, own);
     }
     const SEF = new Float32Array(SGN.length);
     for (let q = 0; q < SGN.length; q++) SEF[q] = SGN[q];
-    for (let q = 1; q < SGN.length; q++) if (SGN[q] !== SGN[q - 1]) for (let r = -12; r < 12; r++) { const j = q + r; if (j < 0 || j >= SGN.length) continue; const u = (r + 12) / 24, f = u * u * (3 - 2 * u); SEF[j] = SGN[q - 1] + (SGN[q] - SGN[q - 1]) * f; }
+    for (let q = 1; q < SGN.length; q++) if (SGN[q] !== SGN[q - 1]) for (let r = -6; r < 6; r++) { const j = q + r; if (j < 0 || j >= SGN.length) continue; const u = (r + 6) / 12, f = u * u * (3 - 2 * u); SEF[j] = SGN[q - 1] + (SGN[q] - SGN[q - 1]) * f; }
     // (round 7, review: steps beside the track) no wave any more: a road beside a straight rail runs straight
-    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 6 * sc,   // (round 8: 6, two art pixels of verge beside the track's bed, as the town's avenue)
+    const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 6 * sc + oPx,   // (round 8: 6, two art pixels of verge beside the track's bed, as the town's avenue)
       amp = 0, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
     const body = new Set(), rim = new Set(), mid = new Set(), line = new Set(), bridges = [], gg = G.debug && G.debug.game;
     const RIV = function (ax, ay) { return gg && G.PixWorld.riverPx ? G.PixWorld.riverPx(gg, ax, ay) : true; };
