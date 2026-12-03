@@ -213,14 +213,14 @@
     R(hE, -3, x1, -2, MAT.TRAIL); R(hE, -1, x1, 0, MAT.TRAIL);   // the main track's rails through the switch
     buf(hx, hE, -10, true, false);
     R(x0, -20, hx, 2, MAT.PLAZA);   // the forecourt, over the tracks' way in from the west
-    if (!west) buf(hx, x1, -2, true, false);
+    if (west) buf(hx, x1, -2, true, false);   // (west: no route comes in from the west)
     else { R(x0, -5, x0 + 2, 1, MAT.TRIM); R(x0, -4, x0 + 2, 0, MAT.PORTAL); }   // the portal of the way under the forecourt
     B('hall2', pz, -20, hx, 0, 9, 1);
     B('glasshall', hx, -16, hE, 1, 4, sm >= 3 ? 1 : 0);
     B('shelter', x0 + 2.5, -6, x0 + 8, -4.5, 3, 0); Car(x0 + 2.5, -3.6, true, 1);   // the bus stop on the avenue, the bus in front of it
     for (let k = 0; k < 3; k++) Car(x0 + 1.5 + k * 2.6, -17, false, 2);   // taxis waiting side by side at the rank (review 7.2: a column of them read as a striped post)
     buf(hx, x1, -2, false, east);
-    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? [x0, hx] : null };
+    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), cov: west ? null : [x0, hx] };
   }
   // round 7: the places of the blocks of a town by its form, nearest first (cell indices i, j; the
   // station's cells (1 .. 3, −1) are left out by the caller). AX, SD: see cityPlan.
@@ -340,10 +340,12 @@
         if (xb > xa) R(xa, y, xb, y + 1, m);
       }
     };
+    const gB = g.length;   // (review 7.3: the circles are not counted in R, as the lanes into the land: the road from outside is cut at R)
     if (dirs && !(dirs & 2)) bulb(ex0 - 3, 5);   // (just past the last block)
     if (dirs && !(dirs & 1)) bulb(ex1 + 3, 5);
     if (dirs && !(dirs & 4) && VR[VR.length - 1][1] === ey1) bulb(5, ey1 + 3);
     if (dirs && !(dirs & 8) && VR[0][0] === ey0) bulb(5, ey0 - 3);
+    const gE = g.length;
     if (FORM === 'ring') {
       // round 7: a round street (5 wide, a pavement on both sides) round a round square; it touches the
       // avenue across at its top, streets go off it west, east and south
@@ -490,7 +492,7 @@
       }
       // (review 5.2: the top of a building counts, not its foot) a street north of the cell: 3 pixels of its pavement; green: 12
       const [ci, cj] = cellsAt[n].slice(7, 9), green = !(cj === 1 || has.has(ci + ',' + NB(cj, -1)));
-      for (let q = b0; q < b1; q++) { const o = b[q], room = (o[2] - y0 + (green ? 12 : 3)) / GZ; if (o[5] > room) o[5] = Math.max(4, Math.floor(room)); }
+      for (let q = b0; q < b1; q++) { const o = b[q], room = (o[2] - y0 + (green ? 12 : FORM === 'main' && AX ? 0 : 3)) / GZ; if (o[5] > room) o[5] = Math.max(4, Math.floor(room)); }   // (review 7.3: a lane of the main street has no pavement: no wall over it)
     }
     // the village (A): a crossing, the town hall, four houses, a few trees; B..: more houses at the stub of the avenues
     if (st === 0) {
@@ -525,7 +527,18 @@
       for (const an of [0.6, 2.5, 3.9, 5.4]) Car(Math.round(RC[0] + Math.cos(an) * 14.5), Math.round(RC[1] + Math.sin(an) * 14.5), Math.abs(Math.sin(an)) > 0.7, 0);
     }
     let r = 0;
-    for (const q of g) r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]));
+    for (let k = 0; k < g.length; k++) { if (k >= gB && k < gE) continue; const q = g[k]; r = Math.max(r, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3])); }
+    // (review 7.3: a gap in the avenue before the road from outside, which begins at the town's reach R)
+    // where a route leaves, the avenue (or the street down) runs on to R
+    const toR = (x0, y0, x1, y1, across) => {
+      R(x0, y0, x1, y1, MAT.ASPH);
+      if (st < 2) return;
+      if (across) { R(x0, 1, x1, 2, MAT.WALK); R(x0, 8, x1, 9, MAT.WALK); R(x0, 4, x1, 5, MAT.MARK); } else { R(1, y0, 2, y1, MAT.WALK); R(8, y0, 9, y1, MAT.WALK); R(4, y0, 5, y1, MAT.MARK); }
+    };
+    if (dirs & 2 && ex0 > -r) toR(-r, 1 + aw, ex0, 9 - aw, true);
+    if (dirs & 1 && ex1 < r) toR(ex1, 1 + aw, r, 9 - aw, true);
+    if (dirs & 4 && VR[VR.length - 1][1] === ey1 && ey1 < r) toR(1 + aw, ey1, 9 - aw, r, false);
+    if (dirs & 8 && VR[0][0] === ey0 && ey0 > -r) toR(1 + aw, -r, 9 - aw, ey0, false);
     // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R),
     // from C on with a house or two beside it (the town frays along its roads)
     if (!dirs || (dirs & 2)) R(ex0 - 10, 4, ex0, 6, MAT.DRIVE); if (!dirs || (dirs & 1)) R(ex1, 4, ex1 + 10, 6, MAT.DRIVE); if ((!dirs || (dirs & 8)) && VA === 'full') R(4, ey0 - 10, 6, ey0, MAT.DRIVE); if ((!dirs || (dirs & 4)) && VA !== 'lane' && VA !== 'stub') R(4, ey1, 6, ey1 + 10, MAT.DRIVE);   // (review 5.2) only where a road goes on
@@ -678,7 +691,7 @@
       let road = false;
       if (rails && rails.size) for (let k = 1; k <= Math.ceil(R / K) + 2 && !road; k++) if (rails.has((ty + uy * k) * 65536 + tx + ux * k)) road = true;
       if (!road) continue;
-      for (let t = R + 9; t < R + reach; t += SUB.gap) {
+      for (let t = R + 16; t < R + reach + 7; t += SUB.gap) {   // (review 7.3: houses on the turning circle at the end of the street: 7 further out)
         const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + 13;
         if (hash(h0, h1, 96) > 0.85 - (t - R) / (reach + 10)) continue;
         const ax = Math.round(across ? cx + ux * t : cx + SUB.off + 0.5), ay = Math.round(across ? cy + SUB.off : cy + uy * t);

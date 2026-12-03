@@ -1546,7 +1546,7 @@
     const ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0, ux = u.x + ox, uy = u.y + oy, Rt = P.pl.R / K;
     // a yard moved off its tile (a river, G.PixWorld.placeOf): the track runs on from the tile to the
     // nearest point of the yard's edge, and ends there
-    if (!P.city && (Math.abs(px[0] - ux) > Rt + 1e-6 || Math.abs(py[0] - uy) > Rt + 1e-6)) {   // (review 6.3: the edge point easePath put there counted as outside by a rounding)
+    if (!P.city && P.fac < 0 && (Math.abs(px[0] - ux) > Rt + 1e-6 || Math.abs(py[0] - uy) > Rt + 1e-6)) {   // (review 7.3: a factory moved off the river: into its siding all the same, below)   // (review 6.3: the edge point easePath put there counted as outside by a rounding)
       const bx = Math.max(ux - Rt, Math.min(ux + Rt, px[0])), by = Math.max(uy - Rt, Math.min(uy + Rt, py[0]));
       const pts = Math.abs(bx - px[0]) > 1e-6 && Math.abs(by - py[0]) > 1e-6 ? [[bx, by], [bx, py[0]]] : [[bx, by]];
       return { pts: pts, ps: pts.map(function () { return 0; }), i: 0, tight: pts.length + 1 };
