@@ -44,7 +44,7 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       const x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);
       let best = -1;
       for (let y = 600; y < 900 && best < 0; y++) { const t = y * W + x0; if (g.canSpawnAt(t)) best = t; }
-      G.debug.act({ k: 'spawn', t: best });
+      G.debug.act({ k: 'spawn', t: best }); window.__spawn = best;   // (round 8: the towns of «spaet» around it, the same every run)
     });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
     // PHASE=start: right after the start point is chosen (nothing built); PHASE=spaet: about 3
@@ -56,7 +56,7 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
       let sx = 0, sy = 0, n = 0;
       for (const b of h.border) { sx += b % W; sy += (b / W) | 0; if (++n > 300) break; }
-      const cx = Math.round(sx / n), cy = Math.round(sy / n);
+      const cx = window.__spawn !== undefined ? window.__spawn % W : Math.round(sx / n), cy = window.__spawn !== undefined ? (window.__spawn / W) | 0 : Math.round(sy / n);
       const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
       put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
     });

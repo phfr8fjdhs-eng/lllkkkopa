@@ -4,12 +4,12 @@
 // G.pixTest) and the landscape as a tile shows it, with what each pixel is (G.PixWorld.testRender,
 // G.PixMap.render with o.cls; no menu, fog or realms).
 //   node test/pixfehler.js [abschnitt,...] [ort,...]
-// Abschnitte: gleise (more to come per phase). Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
+// Abschnitte: gleise, bahnhof (more to come per phase). Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
 // start spaet (default all). HTML=build/pixel.html. Every number must be 0 («alles 0»).
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs'), zlib = require('zlib');
 const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
-const ALL_SEC = ['gleise'];
+const ALL_SEC = ['gleise', 'bahnhof'];
 const ALL_ORT = ['s167-0', 's167-2', 's167-4', 's168-0', 's168-2', 's168-4', 's169', 'start', 'spaet'];
 const SEC = process.argv[2] && process.argv[2] !== 'alle' ? process.argv[2].split(',') : ALL_SEC;
 const ORT = process.argv[3] ? process.argv[3].split(',') : ALL_ORT;
@@ -30,7 +30,7 @@ async function open(browser, ort) {
       const g = G.debug.game, W = g.W, x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);   // as test/pixshot.js: Lombardy
       let best = -1;
       for (let y = 600; y < 900 && best < 0; y++) { const t = y * W + x0; if (g.canSpawnAt(t)) best = t; }
-      G.debug.act({ k: 'spawn', t: best });
+      G.debug.act({ k: 'spawn', t: best }); window.__spawn = best;   // (round 8: the towns of «spaet» around it, the same every run)
     });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
     await page.waitForTimeout(ort === 'start' ? 300 : 6000);
@@ -39,7 +39,7 @@ async function open(browser, ort) {
         const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
         let sx = 0, sy = 0, n = 0;
         for (const b of h.border) { sx += b % W; sy += (b / W) | 0; if (++n > 300) break; }
-        const cx = Math.round(sx / n), cy = Math.round(sy / n);
+        const cx = window.__spawn !== undefined ? window.__spawn % W : Math.round(sx / n), cy = window.__spawn !== undefined ? (window.__spawn / W) | 0 : Math.round(sy / n);
         const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
         put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
       });
@@ -82,7 +82,10 @@ const COLLECT = function () {
       a: [e.a.x, e.a.y, e.a.type], b: [e.b.x, e.b.y, e.b.type],
       bed: arr(t.bed), rim: arr(t.rim), sleep: arr(t.sleep), rail: arr(t.rail), bars: arr(t.bars), posts: arr(t.posts), deck: arr(t.deck), gird: arr(t.gird), abut: arr(t.abut), bufR: arr(t.bufR), bufW: arr(t.bufW),
       SX: t.SX || [], SY: t.SY || [], SC: t.SC || [], SW: t.SW || [],
-      body: arr(r.body), rrim: arr(r.rim)
+      body: arr(r.body), rrim: arr(r.rim),
+      keep: (() => { const k = G.pixRailGeo(e, g).keep; return k ? k.x.map((x, i) => [+((x + 0.5) * K).toFixed(1), +((k.y[i] + 0.5) * K).toFixed(1), +k.r[i].toFixed(2)]) : null; })(),
+      ease: (() => { const k = G.pixRailGeo(e, g).keep; return k ? k.ex.map((x, i) => [+((x + 0.5) * K).toFixed(1), +((k.ey[i] + 0.5) * K).toFixed(1)]) : null; })(),
+      path: (() => { const o = []; for (let i = 0; i < c.length; i++) o.push([c[i] % W, (c[i] / W) | 0]); return o; })()
     };
   });
   const plans = [];
@@ -91,9 +94,11 @@ const COLLECT = function () {
     const P = G.pixPlanOf(u);
     if (!P || !P.pl) continue;
     grow(u.x, u.y, P.pl.R / K + 3);
-    plans.push({ x: u.x, y: u.y, type: u.type, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
+    plans.push({ x: u.x, y: u.y, type: u.type, st: u.built ? G.PixArt.stage(u.level) : 0, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
   }
   if (fx0 > fx1) return { K: K, none: true };
+  // (the late Earth: at most 120 tiles around the human's town, else the picture's buffers fail)
+  if (hc) { fx0 = Math.max(fx0, hc.x - 60); fx1 = Math.min(fx1, hc.x + 60); fy0 = Math.max(fy0, hc.y - 60); fy1 = Math.min(fy1, hc.y + 60); }
   fx0 = Math.max(0, Math.floor(fx0)); fy0 = Math.max(0, Math.floor(fy0)); fx1 = Math.min(W, Math.ceil(fx1)); fy1 = Math.min(g.H, Math.ceil(fy1));
   const img = G.PixWorld.testRender(g, fx0, fy0, fx1 - fx0, fy1 - fy0);
   let s = ''; const c8 = img.cls; for (let i = 0; i < c8.length; i += 8192) s += String.fromCharCode.apply(null, c8.subarray(i, i + 8192));
@@ -119,17 +124,19 @@ function build(d) {
     for (let o = -3; o <= 3; o += 0.5) { const i = at(Math.floor(r.SX[q] + nx * o), Math.floor(r.SY[q] + ny * o)); if (i >= 0) xz[i] = 1; }
   }
   // buildings of the plans (their footprints, art pixels)
-  const bld = new Uint8Array(n), K = d.K;
+  const bld = new Uint8Array(n), yard = new Uint8Array(n), K = d.K;
   const planXY = (p) => { const ox = p.off ? p.off[0] : 0, oy = p.off ? p.off[1] : 0; return [Math.round((p.x + 0.5) * K + ox), Math.round((p.y + 0.5) * K + oy)]; };   // (the plan's x q lies on the pixel round(cx) + q, as G.PixMap.render lays it)
   for (const p of d.plans) {
     const [cx, cy] = planXY(p);
+    // (the paved yard of a factory or port: no street, it runs up to its own siding)
+    if (!p.city) for (let y = cy - p.R; y <= cy + p.R; y++) for (let x = cx - p.R; x <= cx + p.R; x++) { const i = at(x, y); if (i >= 0) yard[i] = 1; }
     for (const q of p.b) { if (q[0] === 'buffer') continue; for (let y = Math.floor(cy + q[2]); y < Math.ceil(cy + q[4]); y++) for (let x = Math.floor(cx + q[1]); x < Math.ceil(cx + q[3]); x++) { const i = at(x, y); if (i >= 0) bld[i] = 1; } }
   }
   const ROADC = new Set([101, 117, 112, 105, 103]);   // asphalt, lane line, drive, car park, square
   const isRoad = (i) => i >= 0 && (pg[i] === 1 || pg[i] === 7 || (!pg[i] && ROADC.has(cls[i])) || (pg[i] === 2 && false));
-  const TRKC = new Set([119, 120, 121, 122]);
+  const TRKC = new Set([119, 120, 121]);   // (ballast, rail, sleeper; the light rim 122 also rims platforms and stairs)
   const isTrack = (i) => i >= 0 && ((pg[i] >= 3 && pg[i] <= 6) || pg[i] === 9 || (!pg[i] && TRKC.has(cls[i])));
-  return { cls, pg, bld, xz, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K };
+  return { cls, pg, bld, yard, xz, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K };
 }
 // group places closer than r into one (an error counts once per place)
 function places(list, r) {
@@ -204,7 +211,8 @@ function gleise(d, B, out) {
   }
   out('gleise', 'Knick über 45° auf weniger als 8 Kunstpixeln', places(knick, 8));
   // 2. a slope without a curve: in a curve the steps grow and shrink gradually (a run at most twice the
-  // next, plus one); out of a straight (8 and more) the first step at least 4 long. A 45° stair or a
+  // next, plus one); out of a straight (8 and more) the first step at least 3 long (a circle of 19 art pixels,
+  // the curves on the Earth, begins with 6, 3, 2, ...; the S's of round 7 run at 1 : 3). A 45° stair or a
   // straight slope off a straight track breaks it
   const bad = [];
   for (const c of CH) for (const ax of ['x', 'y']) for (const seq of runs(c.px, ax)) {
@@ -213,7 +221,7 @@ function gleise(d, B, out) {
       const lo = Math.min(a, b), hi = Math.max(a, b);
       // a partial run at the end of a chain counts only when it is long (a straight)
       if (firstOrLast && ((k === 0 && a < 8 && a < b) || (k + 1 === seq.length - 1 && b < 8 && b < a))) continue;
-      const wrong = hi >= 8 ? lo < 4 : hi > 2 * lo + 1;
+      const wrong = hi >= 8 ? lo < 3 : hi > 2 * lo + 1;
       if (wrong) { const p = c.px[seq[k][1]]; bad.push([p[0], p[1], c.kind]); }
     }
   }
@@ -222,12 +230,15 @@ function gleise(d, B, out) {
   const wet = [];
   for (const r of d.rails) for (const list of [r.bed, r.rim, r.rail, r.sleep]) for (const v of list) { const [x, y] = B.XY(v), i = B.at(x, y); if (i >= 0 && (B.cls[i] === 3 || B.cls[i] === 6) && B.pg[i] !== 8) wet.push([x, y]); }
   out('gleise', 'Gleis auf einem Fluss ohne Brücke', places(wet, 6));
-  // 3b. a bridge along a river (the track in its bed): a crossing is short, at most 14 art pixels
+  // 3b. a bridge along a river (the track in its bed): a crossing is short, at most 24 art pixels (a river 6 wide crossed at 45°, with the abutments)
   const longBr = [];
-  for (const r of d.rails) { let run = 0, q0 = 0; for (let q = 0; q <= r.SW.length; q++) { if (q < r.SW.length && r.SW[q] === 1 && r.SC[q] !== 2) { if (!run) q0 = q; run++; continue; } if (run > 28) longBr.push([Math.floor(r.SX[q0]), Math.floor(r.SY[q0]), (run / 2) + ' px']); run = 0; } }
-  out('gleise', 'Gleisbrücke länger als 14 Kunstpixel (längs im Fluss)', places(longBr, 8));
+  for (const r of d.rails) { let run = 0, q0 = 0; for (let q = 0; q <= r.SW.length; q++) { if (q < r.SW.length && r.SW[q] === 1 && r.SC[q] !== 2) { if (!run) q0 = q; run++; continue; } if (run > 48) longBr.push([Math.floor(r.SX[q0]), Math.floor(r.SY[q0]), (run / 2) + ' px']); run = 0; } }
+  out('gleise', 'Gleisbrücke länger als 24 Kunstpixel (längs im Fluss)', places(longBr, 8));
   // 4. a track that ends neither at a buffer stop nor at another track
-  const ends = [];
+  // (the big stations D and E, with their forecourt and hall, are built anew in phase 2: their open ends
+  // count there, section «bahnhof»)
+  const ends = [], endsDE = [];
+  const deNear = (x, y) => d.plans.some((p) => { if (!p.city || p.st < 3) return false; const [cx, cy] = B.planXY(p); return Math.abs(cx - x) <= p.R + 2 && Math.abs(cy - y) <= p.R + 2; });   // (a gap within the square of a D or E town)
   const trackNear = (x, y, rad, self) => { for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) { const i = B.at(x + dx, y + dy); if (i >= 0 && B.isTrack(i) && !(self && self.has((y + dy) * 65536 + x + dx))) return true; } return false; };
   for (const r of d.rails) {
     const own = new Set([...r.bed, ...r.rim, ...r.rail, ...r.sleep]);
@@ -239,7 +250,7 @@ function gleise(d, B, out) {
         const ux = p[0] - q[0], uy = p[1] - q[1], ul = Math.hypot(ux, uy) || 1;
         let ok = false;
         for (let t = 2; t <= 6 && !ok; t++) { const i = B.at(Math.floor(p[0] + ux / ul * t), Math.floor(p[1] + uy / ul * t)); ok = i >= 0 && (B.cls[i] === 120 || B.cls[i] === 121 || B.cls[i] === 119); }
-        if (!ok) ends.push([X, Y, 'Lücke zum Bahnhof']);
+        if (!ok) (deNear(X, Y) ? endsDE : ends).push([X, Y, 'Lücke zum Bahnhof']);
         continue;
       }
       if (!isEnd) continue;
@@ -255,15 +266,17 @@ function gleise(d, B, out) {
     const lines = p.trk.lines.map((l) => { const a = []; for (let i = 0; i < l.length; i += 2) a.push([cx + l[i], cy + l[i + 1]]); return a; });
     lines.forEach((l, li) => {
       for (const e of [l[0], l[l.length - 1]]) {
+        if (B.at(Math.floor(e[0]), Math.floor(e[1])) < 0) continue;   // (outside the picture measured)
         const atBuf = bufs.some((q) => e[0] >= cx + q[1] - 2 && e[0] <= cx + q[3] + 1 && e[1] >= cy + q[2] - 2 && e[1] <= cy + q[4] + 1);
         const atLine = lines.some((m, mi) => mi !== li && m.some((q) => Math.abs(q[0] - e[0]) <= 1.5 && Math.abs(q[1] - e[1]) <= 1.5));
         let atRoute = false;
         for (const r of d.rails) { for (let q = 0; q < r.SX.length && !atRoute; q += 2) if (r.SC[q] !== 2 && Math.abs(r.SX[q] - e[0] - 0.5) <= 3 && Math.abs(r.SY[q] - e[1] - 0.5) <= 3) atRoute = true; if (atRoute) break; }
-        if (!atBuf && !atLine && !atRoute) ends.push([Math.floor(e[0]), Math.floor(e[1]), 'Bahnhofsgleis offen']);
+        if (!atBuf && !atLine && !atRoute) (p.st >= 3 ? endsDE : ends).push([Math.floor(e[0]), Math.floor(e[1]), 'Bahnhofsgleis offen']);
       }
     });
   }
   out('gleise', 'Gleisende ohne Prellbock und ohne Anschluss', places(ends, 4));
+  out('bahnhof', 'Bahnhof D/E: Gleisende offen oder Lücke zur Halle', places(endsDE, 4));
   // 5. a level crossing without a road across, and barriers along a road (a box over the junction)
   const noRoad = [], along = [];
   for (const r of d.rails) {
@@ -295,7 +308,7 @@ function gleise(d, B, out) {
       for (let i = 10; i + 30 < f.length; i += 20) {
         const a = f[i], b = f[i + 20], c2 = f[i + 30], t1 = [b[0] - a[0], b[1] - a[1]], t2 = [c2[0] - b[0], c2[1] - b[1]];
         if (ang(t1[0], t1[1], t2[0], t2[1]) > 2) continue;
-        let xing = false; for (let q = pc.q0 + i; q <= pc.q0 + i + 30 && !xing; q++) xing = r.SC[q] === 1;   // (no sleepers in a level crossing)
+        let xing = false; for (let q = pc.q0 + i; q <= pc.q0 + i + 30 && !xing; q++) xing = r.SC[q] === 1 || r.SW[q] === 1;   // (no sleepers in a level crossing, none on a bridge's deck)
         if (xing) continue;
         const L = Math.hypot(t1[0], t1[1]) || 1, ux = t1[0] / L, uy = t1[1] / L;
         const on = comps.filter((q) => { const px = q[0] - a[0], py = q[1] - a[1], al = px * ux + py * uy, ac = Math.abs(-px * uy + py * ux); return al >= 0 && al <= L && ac < 1.6; }).map((q) => [(q[0] - a[0]) * ux + (q[1] - a[1]) * uy, q[2]]).sort((p, q) => p[0] - q[0]);
@@ -311,6 +324,8 @@ function gleise(d, B, out) {
   const tight = [];
   for (const r of d.rails) for (const v of r.bed) {
     const [x, y] = B.XY(v); let hit = false;
+    // (into its own yard at a factory, port ...: the siding runs into the paved yard)
+    if (d.plans.some((p) => !p.city && ((p.x === r.a[0] && p.y === r.a[1]) || (p.x === r.b[0] && p.y === r.b[1])) && (() => { const [cx, cy] = B.planXY(p); return Math.abs(x - cx) <= p.R && Math.abs(y - cy) <= p.R; })())) continue;
     for (let dy = -2; dy <= 2 && !hit; dy++) for (let dx = -2; dx <= 2 && !hit; dx++) { if (Math.abs(dx) + Math.abs(dy) > 2) continue; const i = B.at(x + dx, y + dy); if (i < 0) continue; if (B.bld[i] || ((B.pg[i] === 1 || (!B.pg[i] && (B.cls[i] === 101 || B.cls[i] === 110 || B.cls[i] === 115))) && !barsNear(B, x, y))) hit = true; }
     if (hit) tight.push([x, y]);
   }
@@ -324,7 +339,7 @@ function barsNear(B, x, y) { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; 
 function roadEnds(B, isStop) {
   const res = [];
   for (let y = B.ay0; y < B.ay0 + B.ah; y++) for (let x = B.ax0; x < B.ax0 + B.aw; x++) {
-    const i = B.at(x, y); if (!B.isRoad(i) || B.pg[i] === 7 || B.xz[i]) continue;   // (the bars of a crossing run along the track's side)
+    const i = B.at(x, y); if (!B.isRoad(i) || B.pg[i] === 7 || B.xz[i] || (B.yard[i] && !B.pg[i])) continue;   // (the bars of a crossing run along the track's side)
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if (!isStop(B.at(x + dx, y + dy))) continue;
       if (!B.isRoad(B.at(x - dx, y - dy)) || !B.isRoad(B.at(x - 2 * dx, y - 2 * dy)) || !B.isRoad(B.at(x - 3 * dx, y - 3 * dy))) continue;
@@ -359,8 +374,9 @@ function picture(file, B, marks) {
     if (p === 1) col = [60, 62, 75]; else if (p === 2) col = [105, 110, 125]; else if (p === 3) col = [142, 144, 113]; else if (p === 4) col = [91, 98, 110]; else if (p === 5) col = [89, 52, 47]; else if (p === 6) col = [190, 195, 200]; else if (p === 7) col = [255, 255, 255]; else if (p === 8) col = [120, 80, 160]; else if (p === 9) col = [220, 30, 40];
     for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++) { const o = ((y * S + dy) * w + x * S + dx) * 3; rgb[o] = col[0]; rgb[o + 1] = col[1]; rgb[o + 2] = col[2]; }
   }
-  for (const m of marks) { const cx = (m[0] - B.ax0) * S, cy = (m[1] - B.ay0) * S; for (let k = -7; k <= 7; k++) for (const [x, y] of [[cx + k, cy - 7], [cx + k, cy + 7], [cx - 7, cy + k], [cx + 7, cy + k]]) { if (x < 0 || y < 0 || x >= w || y >= h) continue; const o = (y * w + x) * 3; rgb[o] = 255; rgb[o + 1] = 0; rgb[o + 2] = 0; } }
+  if (!process.env.NOMARK) for (const m of marks) { const cx = (m[0] - B.ax0) * S, cy = (m[1] - B.ay0) * S; for (let k = -7; k <= 7; k++) for (const [x, y] of [[cx + k, cy - 7], [cx + k, cy + 7], [cx - 7, cy + k], [cx + 7, cy + k]]) { if (x < 0 || y < 0 || x >= w || y >= h) continue; const o = (y * w + x) * 3; rgb[o] = 255; rgb[o + 1] = 0; rgb[o + 2] = 0; } }
   png(file, w, h, rgb);
+  fs.writeFileSync(file + '.json', JSON.stringify({ ax0: B.ax0, ay0: B.ay0 }));
 }
 
 // ------------------------------------------------------------------ run
@@ -371,19 +387,24 @@ function picture(file, B, marks) {
   for (const ort of ORT) {
     const t0 = Date.now();
     const { page, errs } = await open(browser, ort);
-    const d = await page.evaluate(COLLECT);
+    let d;
+    for (let k = 0; ; k++) {   // (the late Earth: an allocation can fail once while the page is full; again after a pause)
+      try { d = await page.evaluate(COLLECT); break; } catch (e) { if (k >= 2 || !/allocation/.test(e.message)) throw e; await page.waitForTimeout(3000); }
+    }
     await page.context().close();
     if (d.none) { console.log(ort.padEnd(8), 'nichts zu messen'); continue; }
     const B = build(d);
     const marks = [];
     const out = (sec, what, list) => {
+      if (!SEC.includes(sec)) return;
       const key = sec + ': ' + what;
       for (const p of list) marks.push(p);
       total[key] = (total[key] || 0) + list.length;
       if (list.length) fail++;
       console.log((list.length ? 'FEHLER ' : 'ok     ') + ort.padEnd(8) + key.padEnd(62) + list.length + (VERB && list.length ? '  ' + list.slice(0, 12).map((p) => p.join(':')).join(' ') : ''));
     };
-    if (SEC.includes('gleise')) gleise(d, B, out);
+    if (process.env.KEEP) { const [kx, ky] = process.env.KEEP.split(',').map(Number); for (const r of d.rails) if (r.keep && r.keep.some((q, i) => i && Math.hypot(q[0] - kx, q[1] - ky) + Math.hypot(r.keep[i - 1][0] - kx, r.keep[i - 1][1] - ky) < Math.hypot(q[0] - r.keep[i - 1][0], q[1] - r.keep[i - 1][1]) + 30)) console.log('KEEP', JSON.stringify({ a: r.a, b: r.b, keep: r.keep, ease: r.ease, path: r.path })); for (const p of d.plans) if (p.city) { console.log('PLAN', p.x, p.y, 'st', p.st, B.planXY(p).join(','), p.trk ? Object.keys(p.trk).join('/') + ' cov ' + JSON.stringify(p.trk.cov) + ' sx ' + p.trk.sx : ''); if (process.env.PQ) { const [qx, qy] = process.env.PQ.split(',').map(Number); console.log('  at', qx, qy, JSON.stringify(p.ground.filter((q) => qx >= q[0] && qx < q[2] && qy >= q[1] && qy < q[3]).slice(-3))); } } }
+    if (SEC.includes('gleise') || SEC.includes('bahnhof')) gleise(d, B, out);
     if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
     if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
     console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne');
