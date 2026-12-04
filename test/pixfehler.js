@@ -20,6 +20,7 @@ async function open(browser, ort) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
+  if (process.env.PCON) page.on('console', (m) => console.log('PAGE', m.text()));
   if (ort === 'start' || ort === 'spaet') {
     await page.goto('file://' + HTML + '?worker=0&karte=erde');
     await page.evaluate(() => { G.pixTest = true; });
@@ -116,7 +117,7 @@ const COLLECT = function () {
     const P = G.pixPlanOf(u);
     if (!P || !P.pl) continue;
     grow(u.x, u.y, P.pl.R / K + 3);
-    plans.push({ x: u.x, y: u.y, type: u.type, st: u.built ? G.PixArt.stage(u.level) : 0, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
+    plans.push({ code: P.pl.code, x: u.x, y: u.y, type: u.type, st: u.built ? G.PixArt.stage(u.level) : 0, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
   }
   if (fx0 > fx1) return { K: K, none: true };
   // (the late Earth: at most 120 tiles around the human's town, else the picture's buffers fail)
@@ -379,7 +380,11 @@ function roadEnds(B, isStop) {
       // the width of the end along the stop: a street ends with 3 to 12 pixels, a road along it is longer
       let w = 1;
       for (const s of [1, -1]) for (let k = 1; k < 20; k++) { const xx = x + s * k * dy, yy = y + s * k * dx; if (B.isRoad(B.at(xx, yy)) && isStop(B.at(xx + dx, yy + dy))) w++; else break; }
-      if (w <= 12) res.push([x, y]);
+      // (round 8: the edge of a street the track crosses at a slant in a curve: the street runs on along
+      // the stop, over more than 12, with free ground ahead: no end)
+      let ws = 1;
+      for (const s of [1, -1]) for (let k = 1; k < 20; k++) { if (B.isRoad(B.at(x + s * k * dy, y + s * k * dx))) ws++; else break; }
+      if (w <= 12 && ws <= 12) res.push([x, y]);
     }
   }
   return res;
@@ -549,6 +554,7 @@ async function screen(page, d) {
 }
 function strassen(d, B, out, scr) {
   const ends = [], seams = [], angles = [], wet = [];
+  if (process.env.PEEK) { const [px0, py0] = process.env.PEEK.split(',').map(Number); for (let y = py0 - 8; y <= py0 + 8; y++) { let l = String(y).padStart(5) + ' '; for (let x = px0 - 10; x <= px0 + 10; x++) { const i = B.at(x, y); l += i < 0 ? '   -' : (B.bld[i] ? '  H' : '   ') + String(B.pg[i] ? 'p' + B.pg[i] : B.cls[i]).padStart(B.bld[i] ? 1 : 1); l += ' '; } console.log(l); } }   // (debug: the classes round a place)
   const WATER = new Set([3, 6, 10, 11]), RIVER = new Set([3, 6]);
   const n = B.aw * B.ah, brg = new Uint8Array(n);
   // the bridges: page road bridges (their rectangles) and the rail decks
@@ -567,14 +573,32 @@ function strassen(d, B, out, scr) {
   for (let y = B.ay0; y < B.ay0 + B.ah; y++) for (let x = B.ax0; x < B.ax0 + B.aw; x++) {
     const i = B.at(x, y);
     if (brg[i]) continue;
-    if ((B.pg[i] === 1 || (!B.pg[i] && B.isRoad(i))) && WATER.has(B.bare[i])) wet.push([x, y, 'Strasse auf Wasser']);
+    if ((B.pg[i] === 1 || (!B.pg[i] && B.isRoad(i))) && WATER.has(B.bare[i]) && !(!B.pg[i] && pcity[i] && !RIVER.has(B.bare[i]))) wet.push([x, y, 'Strasse auf Wasser']);   // (a town's street at the coast on land filled up under it, a quay: render)
     else if (PAVE.has(pmat[i]) && WATER.has(B.cls[i]) && !B.pg[i]) wet.push([x, y, 'Strasse vom Wasser abgeschnitten']);
   }
   // 2. ends: a street (3 pixels of road before) that stops at something that is no road, no square, no
   // yard and no turning circle, with no road within 16 beyond; narrow (≤ 12, a road along it is longer)
   const road = (i) => i >= 0 && (B.isRoad(i) || B.pg[i] === 2);   // (a page road's rim is road too)
+  // (a drive's patch with a house on it or beside it is the house's yard: its edge is no street's end)
+  const yard112 = new Uint8Array(n);
+  {
+    const lab = new Int32Array(n), stk = [];
+    let id = 0;
+    for (let i0 = 0; i0 < n; i0++) {
+      if (lab[i0] || B.cls[i0] !== 112 || B.pg[i0]) continue;
+      id++; lab[i0] = id; stk.push(i0); const pix = []; let house = false;
+      while (stk.length) {
+        const i = stk.pop(), x = i % B.aw, y = (i / B.aw) | 0; pix.push(i);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= B.aw || yy >= B.ah) continue; const j = yy * B.aw + xx; if (B.bld[j]) house = true; if (!lab[j] && B.cls[j] === 112 && !B.pg[j]) { lab[j] = id; stk.push(j); } }
+      }
+      if (house) for (const i of pix) yard112[i] = 1;
+    }
+  }
   for (let y = B.ay0; y < B.ay0 + B.ah; y++) for (let x = B.ax0; x < B.ax0 + B.aw; x++) {
     const i = B.at(x, y); if (!road(i) || B.pg[i] === 7 || B.xz[i]) continue;
+    if (!B.pg[i] && B.cls[i] !== 101 && B.cls[i] !== 117 && B.cls[i] !== 112) continue;   // (a street ends; a square or a car park meets a building with its edge)
+    if (B.bld[i] && !B.pg[i]) continue;   // (under a house: what shows ends at the house)
+    if (x < B.ax0 + 3 || y < B.ay0 + 3 || x >= B.ax0 + B.aw - 3 || y >= B.ay0 + B.ah - 3) continue;   // (at the picture's edge: what lies beyond is not known)
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const j = B.at(x + dx, y + dy);
       if (j < 0 || road(j) || B.isTrack(j) || brg[j]) continue;   // (at a track: test «gleise»)
@@ -594,8 +618,12 @@ function strassen(d, B, out, scr) {
       if (!capped) continue;
       // into a yard (a factory's, a port's: paved, no building), a house's drive at its house
       if (pcity[j] === 2 && !B.bld[j]) continue;
-      if (B.cls[i] === 112 && B.bld[j] && pcity[j] === 1) continue;
-      ends.push([x, y, 'Ende an ' + (B.bld[j] ? 'Gebäude' : 'Klasse ' + B.cls[j])]);
+      // (along a yard's edge up to its corner: the yard beside the end, within 6 of its side)
+      { let yd = false; for (let t = 1; t <= w + 6 && !yd; t++) for (const s2 of [-1, 1]) { const q = B.at(x + s2 * t * dy, y + s2 * t * dx); if (q >= 0 && pcity[q] === 2 && !B.bld[q]) yd = true; } if (yd) continue; }
+      // (a drive ends at its house, or in the garden in front of it: a building within 3 ahead)
+      if (yard112[B.at(x, y)]) continue;
+      if (B.cls[i] === 112 && pcity[j] === 1) { let near = false; for (let yy = -4; yy <= 4 && !near; yy++) for (let xx = -4; xx <= 4 && !near; xx++) { const q = B.at(x + xx, y + yy); near = q >= 0 && !!B.bld[q]; } if (near) continue; }   // (a house's yard: the house on it or beside it)
+      ends.push([x, y, 'Ende an ' + (B.bld[j] ? 'Gebäude' : 'Klasse ' + B.cls[j]) + (process.env.V ? ' (von ' + B.cls[i] + ', Plan ' + pcity[i] + ')' : '')]);
     }
   }
   // 2b. loose pieces: a patch of road (fewer than 60 pixels) that touches no other road, alone in the grass
@@ -604,13 +632,24 @@ function strassen(d, B, out, scr) {
     let id = 0;
     for (let i0 = 0; i0 < n; i0++) {
       if (lab[i0] || !road(i0) || B.pg[i0] === 7) continue;
-      id++; lab[i0] = id; st.push(i0); let cnt = 0, edge = false, sx = 0, sy = 0;
+      id++; lab[i0] = id; st.push(i0); let cnt = 0, edge = false, sx = 0, sy = 0, yardOf = true, sqOf = true, hidden = true; const pix = [];
       while (st.length) {
         const i = st.pop(), x = i % B.aw, y = (i / B.aw) | 0; cnt++; sx += x; sy += y;
         if (x === 0 || y === 0 || x === B.aw - 1 || y === B.ah - 1) edge = true;
+        if (B.cls[i] !== 112) yardOf = false;
+        if (B.cls[i] !== 103) sqOf = false;
+        if (!B.bld[i] || B.pg[i]) hidden = false;
+        if (pix.length < 80) pix.push(i);
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= B.aw || yy >= B.ah) continue; const j = yy * B.aw + xx; if (!lab[j] && (road(j) || B.pg[j] === 7 || B.xz[j])) { lab[j] = id; st.push(j); } }
       }
-      if (cnt < 60 && !edge) ends.push([B.ax0 + Math.round(sx / cnt), B.ay0 + Math.round(sy / cnt), 'loses Strassenstück (' + cnt + ' px)']);
+      // (a drive's patch at its house: the yard in front of a house, a house standing on it)
+      let atHouse = false;
+      if (yardOf && cnt < 60) for (const i of pix) { const x = i % B.aw, y = (i / B.aw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < B.aw && yy < B.ah && B.bld[yy * B.aw + xx]) atHouse = true; } }
+      // (a square on the pavement: a forecourt beside the walk, no street)
+      if (sqOf && cnt < 60) for (const i of pix) { const x = i % B.aw, y = (i / B.aw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < B.aw && yy < B.ah && B.cls[yy * B.aw + xx] === 102) atHouse = true; } }
+      // (a drive inside a factory's yard, from its gravel to its apron or its siding: ends in the yard)
+      if (yardOf && cnt < 60 && !atHouse) { let gr = false, ap = false; for (const i of pix) { const x = i % B.aw, y = (i / B.aw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= B.aw || yy >= B.ah) continue; const q = yy * B.aw + xx, c = B.cls[q]; if (c === 107) gr = true; if (c === 106 || (B.pg[q] >= 3 && B.pg[q] <= 6)) ap = true; } } if (gr && ap) atHouse = true; }
+      if (cnt < 60 && !edge && !atHouse && !hidden) ends.push([B.ax0 + Math.round(sx / cnt), B.ay0 + Math.round(sy / cnt), 'loses Strassenstück (' + cnt + ' px)']);
     }
   }
   // 3. the bridges' angle to the river: the axis of the road (its pixels round the bridge) against the river's (its pixels there)
@@ -681,7 +720,7 @@ function strassen(d, B, out, scr) {
       for (const p of list) marks.push(p);
       total[key] = (total[key] || 0) + list.length;
       if (list.length) fail++;
-      console.log((list.length ? 'FEHLER ' : 'ok     ') + ort.padEnd(8) + key.padEnd(62) + list.length + (VERB && list.length ? '  ' + list.slice(0, 12).map((p) => p.join(':')).join(' ') : ''));
+      console.log((list.length ? 'FEHLER ' : 'ok     ') + ort.padEnd(8) + key.padEnd(62) + list.length + (VERB && list.length ? '  ' + list.slice(0, +(process.env.VN || 12)).map((p) => p.join(':')).join(' ') : ''));
     };
     if (process.env.KEEP) { const [kx, ky] = process.env.KEEP.split(',').map(Number); for (const r of d.rails) if (r.keep && r.keep.some((q, i) => i && Math.hypot(q[0] - kx, q[1] - ky) + Math.hypot(r.keep[i - 1][0] - kx, r.keep[i - 1][1] - ky) < Math.hypot(q[0] - r.keep[i - 1][0], q[1] - r.keep[i - 1][1]) + 30)) console.log('KEEP', JSON.stringify({ a: r.a, b: r.b, keep: r.keep, ease: r.ease, path: r.path })); for (const p of d.plans) if (p.city) { console.log('PLAN', p.x, p.y, 'st', p.st, B.planXY(p).join(','), p.trk ? Object.keys(p.trk).join('/') + ' cov ' + JSON.stringify(p.trk.cov) + ' sx ' + p.trk.sx : ''); if (process.env.PQ) { const [qx, qy] = process.env.PQ.split(',').map(Number); console.log('  at', qx, qy, JSON.stringify(p.ground.filter((q) => qx >= q[0] && qx < q[2] && qy >= q[1] && qy < q[3]).slice(-3))); } } }
     if (SEC.includes('gleise') || SEC.includes('bahnhof')) gleise(d, B, out);
@@ -690,7 +729,7 @@ function strassen(d, B, out, scr) {
     if (SEC.includes('strassen')) strassen(d, B, out, scr);
     if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
     if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
-    console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne');
+    console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne' + (process.env.V ? ' ' + d.plans.map((p) => p.x + ',' + p.y + ':' + p.code).join(' ') : ''));
   }
   await browser.close();
   console.log('\nSumme:');

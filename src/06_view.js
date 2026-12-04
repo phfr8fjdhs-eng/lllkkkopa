@@ -1612,7 +1612,7 @@
         // just past the hall's plate; is that wet too, on the yard's other side
         const gm = G.debug && G.debug.game, wet = function (x) {
           if (!gm || !G.PixWorld.riverPx) return false;
-          for (let t = -Rt; t <= Rt + 1.5; t += 0.25) for (let o = -4; o <= 4; o += 2) if (G.PixWorld.riverPx(gm, (x + 0.5) * K + o, (uy + ny * t + 0.5) * K)) return true;
+          for (let t = -Rt; t <= Rt + 1.5; t += 0.25) for (let o = -4; o <= 4; o += 2) if (G.PixWorld.riverPx(gm, (x + 0.5) * K + o, (uy + ny * t + 0.5) * K, true)) return true;   // (round 8: the river before a track's leg moved it: no loop)
           return false;
         };
         xs = ux + sg * (Rt + 4 / K);
@@ -2216,10 +2216,11 @@
     // round 4: the road on a fixed side of the rail, below one across and right of one down (the
     // suburbs' houses face it, G.PixMap.townHouses), turning over smoothly at a corner; inside the
     // plan of the building at either end (a town's avenue goes on there) it is not drawn
-    const PL = G.PixMap && G.PixMap.plan, clip = [];
+    const PL = G.PixMap && G.PixMap.plan, clip = [], town = [];
     for (const [u, t0] of [[e.a, c[0]], [e.b, c[c.length - 1]]]) {
       const kd = u && PL && PD.kindOf(u), pl = kd && PL(G.PixWorld.KIND[kd] || 0, u.built ? G.PixArt.stage(u.level) : 0);
       const off2 = pl && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;   // round 5: a yard moved off a river
+      if (pl) town.push(kd === 'city');   // (round 8: the avenue's taper only at a town, not at a yard: no nub at the yard's corner)
       if (pl) clip.push((t0 % W + 0.5) * k + (off2 ? off2[0] * sc : 0), (((t0 / W) | 0) + 0.5) * k + (off2 ? off2[1] * sc : 0), (pl.R - 2) * sc);
     }
     // round 5: first where the road crosses a river (on its line without the wave), then the wave is
@@ -2256,8 +2257,8 @@
     // nearer than its verge allows), and on from there as long as that track is still near at any angle
     // (else the road stopped right at the track's rim where the other track curved away from it)
     let SKIP = null;
-    if (OT.size) {
-      const CL = [], NR = [];
+    if (OT.size || clip.length) {   // (round 8: with a square too, for the stubs below)
+      const CL = [], NR = [], PXY = [];
       for (let i = 0, q = 0; i + 1 < P.length; i++) {
         const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
         for (let t = 0; t <= len; t += 0.5, q++) {
@@ -2274,7 +2275,7 @@
               if (Math.abs(L[r + 2] * ux + L[r + 3] * uy) > 0.5) cl = 1;   // (a crossing steeper than 60° stays)
             }
           }
-          CL.push(cl); NR.push(nr);
+          CL.push(cl); NR.push(nr); PXY.push(x, y, -uy * sg, ux * sg);
         }
       }
       SKIP = new Uint8Array(CL.length);
@@ -2285,8 +2286,52 @@
         if (any) SKIP.fill(1, q, e2);
         q = e2;
       }
+      // (round 8: a piece of road left between two such stretches, shorter than 16 art pixels, goes too:
+      // no loose stub with a turning circle in a track's loop)
+      // (also one between such a stretch and a town's or a yard's square where the route ends: a stub out of the yard)
+      const inSq = function (q, tol) { const x = PXY[q * 4], y = PXY[q * 4 + 1]; for (let c2 = 0; c2 < clip.length; c2 += 3) if (Math.abs(x - clip[c2]) < clip[c2 + 2] + tol && Math.abs(y - clip[c2 + 1]) < clip[c2 + 2] + tol) return true; return false; };
+      for (let q = 0; q < SKIP.length;) {
+        if (SKIP[q]) { q++; continue; }
+        let e2 = q, vis = 0;
+        while (e2 < SKIP.length && !SKIP[e2]) { if (!inSq(e2, 0)) vis++; e2++; }
+        const sq0 = q === 0 && inSq(0, 3 * sc), sq1 = e2 === SKIP.length && inSq(SKIP.length - 1, 3 * sc);
+        // (round 8: a piece cut off by tracks at both ends, a road from turning circle to turning circle
+        // that leads nowhere, also when longer, up to 128 art pixels: 256 samples)
+        if ((q > 0 || sq0) && (e2 < SKIP.length || sq1) && (vis < 32 * sc || (q > 0 && e2 < SKIP.length && vis < 256 * sc))) SKIP.fill(1, q, e2);
+        q = e2;
+      }
+      // (a few samples just outside a square's edge, between it and the route's end or the square again: no nub)
+      for (let q = 0; q < SKIP.length;) {
+        if (SKIP[q] || inSq(q, 0)) { q++; continue; }
+        let e2 = q;
+        while (e2 < SKIP.length && !SKIP[e2] && !inSq(e2, 0)) e2++;
+        if (e2 - q < 8 * sc && (q === 0 || inSq(q - 1, 0)) && (e2 === SKIP.length || inSq(e2, 0))) SKIP.fill(1, q, e2);
+        q = e2;
+      }
+      // (and where the road meets such a stretch with no room for its turning circle (below), it ends
+      // further back, where there is room, within 40 art pixels; else that piece goes)
+      const rb0 = Math.max(4, Math.round(5 * sc)), sh0 = Math.max(0, rb0 - rad - 1), room = function (q) {
+        if (q < 0 || q >= SKIP.length || SKIP[q]) return false;
+        const cx = PXY[q * 4] + PXY[q * 4 + 2] * sh0, cy = PXY[q * 4 + 1] + PXY[q * 4 + 3] * sh0;
+        for (let gy = Math.floor(cy / 8) - 1; gy <= Math.floor(cy / 8) + 1; gy++) for (let gx = Math.floor(cx / 8) - 1; gx <= Math.floor(cx / 8) + 1; gx++) {
+          const L = OT.get(gy * 65536 + gx);
+          if (L) for (let r2 = 0; r2 < L.length; r2 += 5) if (Math.hypot(L[r2] - cx, L[r2 + 1] - cy) < rb0 + 5 * sc + 1) return false;
+        }
+        return true;
+      };
+      const B2 = Math.round(rb0 * 2);
+      for (let q = 1; q < SKIP.length; q++) {
+        if (SKIP[q] === SKIP[q - 1]) continue;
+        const dir = SKIP[q] ? -1 : 1, e0 = SKIP[q] ? q - 1 : q;   // e0: the drawn end, dir: back along the road
+        let k = 0;
+        while (k < 80 * Math.max(sc, 0.5) && !room(e0 + dir * (k + B2))) k++;
+        if (!room(e0 + dir * (k + B2))) continue;
+        for (let t = 0; t < k; t++) SKIP[e0 + dir * t] = 1;
+        if (dir === 1) q = e0 + k;
+      }
     }
     let s = 0, si = 0;
+    const SMP = [];   // round 8: each sample's middle, its side away from the rail and whether drawn (1), in a plan (0), left out by a track (2)
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
       for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
@@ -2294,15 +2339,16 @@
         // (review 7.1: the road met the town's avenue with a wave and 1 pixel off) straight and on the
         // avenue's middle (5 art pixels from the rail's line, wide and narrow alike) within 24 art pixels of a town
         const bx0 = a[0] + dx * t / len, by0 = a[1] + dy * t / len;
-        let near = 1;
-        for (let q = 0; q < clip.length; q += 3) near = Math.min(near, Math.max(0, Math.max(Math.abs(bx0 - clip[q]), Math.abs(by0 - clip[q + 1])) - clip[q + 2]) / (24 * sc));
+        let near = 1, nearT = 1;
+        for (let q = 0; q < clip.length; q += 3) { const v = Math.max(0, Math.max(Math.abs(bx0 - clip[q]), Math.abs(by0 - clip[q + 1])) - clip[q + 2]) / (24 * sc); near = Math.min(near, v); if (town[q / 3]) nearT = Math.min(nearT, v); }
         // round 7 (review: «an offset where the wide and the narrow road meet»): the avenue's asphalt is 6
         // art pixels (y 2..7 of the plan), the road 5; near a town it grows by one on the side away from the
         // rail (the big road moves by half), one step 7 art pixels out: the narrow road tapers into the avenue
-        const tw = near < 0.3 ? 0.5 * sc : 0, sl = Math.min(1, 4 * Math.abs(dx * dy) / (len * len)) * sc, w = (off + sl + tw) * fa + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w, rd = big ? rad : rad + tw;
+        const tw = nearT < 0.3 ? 0.5 * sc : 0, sl = Math.min(1, 4 * Math.abs(dx * dy) / (len * len)) * sc, w = (off + sl + tw) * fa + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w, rd = big ? rad : rad + tw;
         // (and over the end of the avenue, 2 art pixels past where the road starts, no rim: no light bar across the asphalt)
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
+        SMP.push(x, y, nx, ny, inside ? 0 : SKIP && SKIP[si] ? 2 : 1);
         if (inside) continue;
         // round 8 (review 7.4: a road running into another route's track at a slant, no verge): SKIP above
         if (SKIP && SKIP[si]) continue;
@@ -2318,6 +2364,41 @@
           const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y), key2 = yy * 65536 + xx;
           if (d <= rd) { body.add(key2); if (big && d <= rd - 1) mid.add(key2); }
           else if (d <= rd + 1 && near >= 0.1 && (G.PIX_STYLE.era !== 'mittelalter' || ((xx + yy) & 1))) rim.add(key2);   // round 5: the modern road's rim solid (review: zigzag)
+        }
+      }
+    }
+    // round 8 (phase 4: a road stopped in the grass where another route's track came near): where the road
+    // is left out by a track (or its route ends with no plan), it ends in a turning circle, on its side away
+    // from the rail, clear of the tracks
+    {
+      const NS = SMP.length / 5, rb = Math.max(4, Math.round(5 * sc)), ends = [];
+      for (let q = 0; q < NS; q++) {
+        if (SMP[q * 5 + 4] !== 1) continue;
+        const pv = q > 0 ? SMP[(q - 1) * 5 + 4] : -1, nv = q + 1 < NS ? SMP[(q + 1) * 5 + 4] : -1;
+        if (pv === 2 || (pv === -1 && NS > 1)) ends.push(q, 1);
+        if (nv === 2 || (nv === -1 && NS > 1)) ends.push(q, -1);
+      }
+      for (let k = 0; k < ends.length; k += 2) {
+        const q = ends[k], dir = ends[k + 1];   // dir: the way back along the drawn road
+        // (a route's end beside a plan is joined there: only where the route itself ends with no plan near)
+        if (SMP[q * 5 + 4] === 1 && (q === 0 || q === NS - 1)) { let pl = false; for (let c2 = 0; c2 < clip.length; c2 += 3) if (Math.max(Math.abs(SMP[q * 5] - clip[c2]), Math.abs(SMP[q * 5 + 1] - clip[c2 + 1])) < clip[c2 + 2] + 6 * sc) pl = true; if (pl) continue; }
+        // the middle: back along the road by rb, out to its
+        // far side by rb − rad − 1; none where another route's track leaves no room
+        const sh = Math.max(0, rb - rad - 1);
+        let cx = 0, cy = 0, ok = false;
+        for (let back = 1; back <= 1 && !ok; back++) {
+          const qb = q + dir * Math.round(rb * 2 * back);
+          if (qb < 0 || qb >= NS || SMP[qb * 5 + 4] !== 1) break;
+          cx = SMP[qb * 5] + SMP[qb * 5 + 2] * sh; cy = SMP[qb * 5 + 1] + SMP[qb * 5 + 3] * sh; ok = true;
+          for (let gy = Math.floor(cy / 8) - 1; gy <= Math.floor(cy / 8) + 1 && ok; gy++) for (let gx = Math.floor(cx / 8) - 1; gx <= Math.floor(cx / 8) + 1 && ok; gx++) {
+            const L = OT.get(gy * 65536 + gx);
+            if (L) for (let r2 = 0; r2 < L.length && ok; r2 += 5) if (Math.hypot(L[r2] - cx, L[r2 + 1] - cy) < rb + 5 * sc + 1) ok = false;
+          }
+        }
+        if (!ok) continue;
+        for (let yy = Math.floor(cy - rb - 1); yy <= Math.ceil(cy + rb + 1); yy++) for (let xx = Math.floor(cx - rb - 1); xx <= Math.ceil(cx + rb + 1); xx++) {
+          const d = Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy), key2 = yy * 65536 + xx;
+          if (d <= rb) body.add(key2); else if (d <= rb + 1) rim.add(key2);
         }
       }
     }

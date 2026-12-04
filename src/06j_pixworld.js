@@ -108,7 +108,7 @@
     if (job.part) { PARTS.set(job.key, { cv: cv, part: job.part, lv: job.lv, tx: job.tx, ty: job.ty }); return; }
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
-    const t = { lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
+    const t = { stamp: ++STAMP, lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
     // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
     // but for what changed); not while the old one still waits for a worker (it would close it)
@@ -381,6 +381,37 @@
   // ---------------------------------------------------------------- drawing
   // the buildings per tile of the stage (once per frame): x, y, kind, picture, in the tile and a rim
   const BUCKET = new Map();
+  // round 8, Phase 4: the straight legs of the drawn tracks (G.pixRailGeo), along a row or a column for
+  // a tile or more: under them a river crosses square (src/06h_pixmap.js, kind 98). Per leg the tiles
+  // it touches with the river's bend round it (2 tiles), and the 7 numbers of the struct
+  // (a factory's siding looks where the river ran before, G.PixWorld.riverPx orig: no loop from the
+  // leg over the river to the siding, the line and the leg)
+  function railLegs(g, e) {
+    const geo = G.pixRailGeo ? G.pixRailGeo(e, g) : null;
+    if (!geo) return NONE;
+    if (geo.legs) return geo.legs;
+    const xs = geo.xs, ys = geo.ys, out = [];
+    const flat = function (j) { const ux = xs[j] - xs[j - 1], uy = ys[j] - ys[j - 1]; return Math.abs(uy) <= 0.01 * Math.abs(ux) ? 1 : Math.abs(ux) <= 0.01 * Math.abs(uy) ? 2 : Math.abs(ux) + Math.abs(uy) < 1e-6 ? 3 : 0; };
+    const push = function (hor, a, b, c) {
+      if (b - a < 1) return;
+      const x0 = Math.floor((hor ? a : c) - 2), x1 = Math.ceil((hor ? b : c) + 2), y0 = Math.floor((hor ? c : a) - 2), y1 = Math.ceil((hor ? c : b) + 2);
+      out.push([x0, y0, x1, y1, [Math.round(hor ? a : c), Math.round(hor ? c : a), 98, hor ? 0 : 1, Math.round(a * 1024), Math.round(b * 1024), Math.round(c * 1024)]]);
+    };
+    for (let i = 1; i < xs.length; i++) {
+      // (nearly straight: a long line between two towns' rows may drop a pixel over 20 tiles)
+      const f = flat(i);
+      if (f !== 1 && f !== 2) continue;
+      const hor = f === 1, dx = xs[i] - xs[i - 1], dy = ys[i] - ys[i - 1];
+      // (a straight runs over several points: one leg from its first to its last)
+      let k = i;
+      while (k + 1 < xs.length && (flat(k + 1) === f || flat(k + 1) === 3) && (hor ? Math.sign(xs[k + 1] - xs[k]) !== -Math.sign(dx) : Math.sign(ys[k + 1] - ys[k]) !== -Math.sign(dy))) k++;
+      const ex = xs[k], ey = ys[k], sx = xs[i - 1], sy = ys[i - 1];
+      i = k;
+      push(hor, hor ? Math.min(ex, sx) : Math.min(ey, sy), hor ? Math.max(ex, sx) : Math.max(ey, sy), hor ? (ey + sy) / 2 : (ex + sx) / 2);
+    }
+    geo.legs = out;
+    return out;
+  }
   // round 7: how many tiles further than structDist a town is known to the tiles round it (its clearing in a
   // wood reaches 60 art pixels further than other ground: G.PIX_STYLE.gap + 60)
   // (only a town with forest round it on 5 of 8 sides has that clearing: the same test as planGround;
@@ -432,26 +463,34 @@
           b.push(x, y, 99, 0, 0, 0, 0);
         }
       }
+      for (const L of railLegs(g, e)) for (let ty = Math.floor(L[1] / F); ty <= Math.floor(L[3] / F); ty++) for (let tx = Math.floor(L[0] / F); tx <= Math.floor(L[2] / F); tx++) {
+        const key = ty * 4096 + tx;
+        let b = BUCKET.get(key);
+        if (!b) { b = []; BUCKET.set(key, b); }
+        for (let j = 0; j < 7; j++) b.push(L[4][j]);
+      }
     }
   }
   const NONE = [];
   // Round 5: is the art pixel (ax, ay) of the full size a river as the landscape draws it (its mask: 3)?
   // From a near tile that is there; else from the game's river tiles (feat). Roads and rails ask it for
   // their bridges, so a bridge stands where the drawn river is (riverVer: a near tile came, ask again).
-  let RIVAT = 0;
+  let RIVAT = 0, STAMP = 0;
   PW.riverVer = 0;
-  // how many near tiles over a rail's box are there (a road's or track's shape asks again only when this changes)
+  // which near tiles over a rail's box are there (a road's or track's shape asks again only when this changes;
+  // round 8: also when one of them is made again, its river may have moved square under a track)
   PW.riverKey = function (g, e) {
     const F = fieldsOf(0);
     let n = 0;
-    for (let ty = Math.floor((e.y0 - 2) / F); ty <= Math.floor((e.y1 + 2) / F); ty++) for (let tx = Math.floor((e.x0 - 2) / F); tx <= Math.floor((e.x1 + 2) / F); tx++) { const t = CACHE.get(keyOf(0, tx, ty)); if (t && t.maskA) n++; }
+    for (let ty = Math.floor((e.y0 - 2) / F); ty <= Math.floor((e.y1 + 2) / F); ty++) for (let tx = Math.floor((e.x0 - 2) / F); tx <= Math.floor((e.x1 + 2) / F); tx++) { const t = CACHE.get(keyOf(0, tx, ty)); if (t && t.maskA) n = (n * 31 + t.stamp) | 0; }
     return n;
   };
-  PW.riverPx = function (g, ax, ay) {
+  // (orig: the river as it ran before a track's leg moved it square under the track, mask 4 and 5)
+  PW.riverPx = function (g, ax, ay, orig) {
     const K = PW.K(g), F = fieldsOf(0), tx = Math.floor(ax / K / F), ty = Math.floor(ay / K / F), t = CACHE.get(keyOf(0, tx, ty));
     if (t && t.maskA && t.aw) {
       const x = Math.floor(ax) - t.ax0, y = Math.floor(ay) - t.ay0;
-      if (x >= 0 && y >= 0 && x < t.aw && y * t.aw + x < t.maskA.length) return t.maskA[y * t.aw + x] === 3;
+      if (x >= 0 && y >= 0 && x < t.aw && y * t.aw + x < t.maskA.length) { const v = t.maskA[y * t.aw + x]; return v === 3 || v === (orig ? 4 : 5); }
     }
     const feat = g.map.feat, X = Math.floor(ax / K), Y = Math.floor(ay / K);
     return !!(feat && X >= 0 && Y >= 0 && X < g.W && Y < g.H && (feat[Y * g.W + X] & 3)) && Math.abs(ax - (X + 0.5) * K) < K * 0.3 && Math.abs(ay - (Y + 0.5) * K) < K * 0.3;
@@ -587,6 +626,7 @@
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }
     for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
+      for (const e of g.rails) for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
     return out;
   }
   // round 8 (test/pixfehler.js): the landscape of a piece of the map at the near stage, as a tile
@@ -599,10 +639,14 @@
     }
     const ax0 = Math.round(fx0 * K), ay0 = Math.round(fy0 * K), aw = Math.round((fx0 + fw) * K) - ax0, ah = Math.round((fy0 + fh) * K) - ay0;
     const mask = new Uint8Array(aw * ah), cls = new Uint8Array(aw * ah);
-    const px = PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: structs, mask: mask, cls: cls, scale: 1, K: K });
+    const rv = new Uint8Array(aw * ah);
+    const px = PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: structs, mask: mask, cls: cls, rv: rv, scale: 1, K: K });
     // round 8, Phase 4: the land without the buildings' plans too (what lies under a street: water?)
     const bare = new Uint8Array(aw * ah);
-    PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: [], mask: new Uint8Array(aw * ah), cls: bare, scale: 1, K: K });
+    const legs = []; for (let i = 0; i < structs.length; i += 7) if (structs[i + 2] === 98) for (let j = 0; j < 7; j++) legs.push(structs[i + j]);   // (the rivers square under the tracks as drawn)
+    PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: legs, mask: new Uint8Array(aw * ah), cls: bare, scale: 1, K: K });
+    // (its rivers as the full picture draws them: a river moved square under a track keeps clear of a town's plan there)
+    for (let k = 0; k < aw * ah; k++) if (rv[k]) { if (rv[k] === 3) bare[k] = 3; else if (rv[k] === 2) bare[k] = 6; else if (bare[k] === 3 || bare[k] === 6) bare[k] = 2; }
     return { px: px, mask: mask, cls: cls, bare: bare, ax0: ax0, ay0: ay0, aw: aw, ah: ah, K: K };
   };
   const PREW = [];
