@@ -75,6 +75,8 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     });
     if (process.env.PHASE === 'spaet') {
       await tickTo(1860);   // (about 45 s at four times the speed)
+      await page.evaluate(() => { document.getElementById('bPause').click(); const b = document.getElementById('spawnBar'); if (b) b.hidden = true; });   // on again, so the bar and the clock show the game
+      await page.waitForTimeout(1500);
     }
   }
   fs.mkdirSync(dir, { recursive: true });

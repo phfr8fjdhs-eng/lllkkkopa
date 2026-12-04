@@ -2886,3 +2886,348 @@ Viele Punkte betreffen die Bahnhöfe D/E und B/C (Lücke Halle–Strecke,
 Knoten an der Stadtkreuzung, Kasten aus Schranken, Einmündung bei der
 Halle); sie werden in Phase 2 neu gebaut. Versuch 2 der Phase 1 folgt darum
 nach Phase 2 mit denselben Bildern.
+
+Prüfer Phase 1 (Versuch 2, Bilder nach Phase 2), Antwort wörtlich:
+
+> Prüfbericht Gleise (Pixel-Version). Bilder: r8p2/szene, r8p2/spaet, r8p2/start
+>
+> Geprüft habe ich alle Bilder in Vergrösserung (nearest neighbour, Ausschnitte in /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p1rev2/). Die Schwellenreihen und Farben habe ich pro Spalte nachgemessen.
+> - Ein Kunstpixel ist in den Szenenbildern «nah» und «stufe*_spiel» 4 Bildpunkte gross, in erde_spiel 2 bis 3, in erde_nah 1.
+> - Die Bilder im Ordner start zeigen noch keine Gleise.
+>
+> ## Kriterien
+>
+> 1. **Teilweise erfüllt.** Es gibt keine harte 45°-Treppe. Die Weichen an den Hallen sind aber keine Bögen, sondern gleichmässige Rampen von etwa 27° (1 Pixel tiefer je 2 Pixel). Die Stufen messen in form1 2-2-4-2-2 Pixel, sie sind an den Enden also nicht länger. Die Rampe beginnt und endet mit einem Knick. Graue Flächen gibt es an drei Stellen:
+>    - neben jeder Halle ein grauer Betonblock, der eckig im Gras endet;
+>    - im Westbahnhof der Erde zwei Rampen dicht nebeneinander, mit einem Keil dazwischen;
+>    - im Ostbahnhof der Erde mündet das Nebengleis kurz vor dem Prellbock in einen hellgrauen Block.
+> 2. **Nicht erfüllt.** Die Werkgleise haben keine 90°-Ecke. In Szene 167 fliesst der Fluss aber ohne Brücke unter einer Kreuzung durch. Dort treffen sich Strasse, Bahnübergang und ein Gleisbogen.
+> 3. **Nicht erfüllt.** Auf der Erde stösst ein Stadtgleis im rechten Winkel stumpf an die Strecke, ohne Weiche. Jeder Bahnübergang hat zwei weisse Balken und vier rote Pfosten, bildet also einen Kasten. Auf der Erde stossen zwei solche Kästen an der Kreuzung aneinander.
+> 4. **Teilweise erfüllt.** Alle Enden, die ich gesehen habe, haben einen Prellbock. Es gibt aber drei Probleme:
+>    - Das Gleis auf der Erde, das rechtwinklig an die Strecke stösst, endet ohne Übergang.
+>    - In vielen Hallen sind zwei Gleise an beiden Enden mit Prellböcken abgeschlossen, ohne jede Weiche.
+>    - An der Fabrik in Szene 167 steht ein Prellbock mitten im durchgehenden Gleis.
+> 5. **Nicht erfüllt.** Der Kiesrand ist zwar da, er grenzt aber fast überall direkt (0 Pixel) an den Gehweg. Ein Stadion steht mit seinen Masten auf dem Gleisbett. Häuser stehen 0 bis 1 Pixel neben dem Gleis.
+> 6. **Weitgehend erfüllt.** Es gibt keine Schranke ohne Strasse und kein Gleis an einer Landebahn. Zwei Übergänge führen aber auf Stichstrassen, die gleich danach im Gras oder an einem Gebäude enden.
+> 7. **Erfüllt.** Schwellen liegen auf jedem zweiten Pixel, auch auf der Schräge. In form4 habe ich durchgehend 8 Bildpunkte Abstand über 400 Bildpunkte gemessen. Auch in den Bögen sind sie regelmässig.
+> 8. **Nicht erfüllt.**
+>    - In Szene 167 quert ein Gleisbogen die Strasse schräg, ohne Übergang.
+>    - Begleitstrassen enden an Abzweigen stumpf neben dem Gleis: in Szene 167 zweimal, in form2 zweimal (davon einmal unter einem Haus) und in form3 einmal.
+> 9. **Teilweise erfüllt.**
+>    - Am Stadtrand hat das Gleis eine Stufe von 1 Kunstpixel. Das ist in jedem Stadtbild so, also systematisch.
+>    - In Szene 167 gibt es einen Knoten an der Kreuzung über dem Fluss und einen S-Buckel in einer sonst geraden Linie.
+>    - In form5 gibt es eine Mulde vor dem Bahnhof.
+>    - In Szene 168 (stufe4) gibt es eine Stufe mit einer doppelt hohen Schwelle.
+> 10. **Weitgehend erfüllt.** Eine gerade Strecke hat genau 6 Palettenfarben. Es gibt keine Rauten, keine Verläufe und keine halbtransparenten Kanten. Kleinigkeiten:
+>    - dunkle Flecken `#3d4552` in der Weiche der Bahnhöfe B/C;
+>    - ein verschattetes Werkgleis mit anderen Schwellen;
+>    - auf der Erde verschiebt die Tönung der Länder die Farben, das ist erlaubt.
+>
+> ## Fehler
+>
+> ### Grob
+>
+> 1. **Fluss unter einer Kreuzung ohne Brücke (Szene 167).** An einer Stelle treffen sich der Gleisbogen, die Rückfahrt der Fabrikschleife, die senkrechte Strasse und ein Bahnübergang. Der Fluss läuft schräg darunter durch und taucht an der Strassenkante auf. Das Gleis quert die Fahrbahn schräg, mit Schienenknoten und dunklen `#2c303d`-Flecken. Der weisse Balken quer über die Fahrbahn hat keine Pfosten. Fundstellen:
+>    - szene167_stufe4_spiel.png (1040–1100, 70–110), ebenso in stufe0 und stufe2;
+>    - szene167_mittel.png (1255–1280, 415–445);
+>    - szene167_weit.png (950–965, 400–415).
+> 2. **Stadtgleis stösst rechtwinklig auf die Strecke (Erde).** Das Gleis zum zweiten Bahnhof endet von unten stumpf am Kiesrand der Strecke, ohne Weiche und ohne Bogen. Fundstellen:
+>    - spaet/erde_nah.png (635–642, 379–384);
+>    - spaet/erde_spiel.png (625–646, 383–390).
+> 3. **Bahnübergänge als Kasten.** Je zwei weisse Balken mit vier roten Pfosten:
+>    - szene169_form2.png (594–614, 302–330), (682–698, 302–330), (762–778, 302–330);
+>    - szene169_form4.png (478–502, 242–270);
+>    - szene169_alle.png (434–439, 331–338), (825–831, 331–338);
+>    - spaet/erde_nah.png (643–648, 375–382), (739–744, 375–382) und das Stadtgleis (635–642, 383–388);
+>    - spaet/erde_spiel.png (649–664, 365–386), (937–952, 365–386), (625–646, 389–404).
+>
+>    Auf der Erde liegen die Kästen von Strecke und Stadtgleis an derselben Kreuzung direkt nebeneinander.
+>
+> ### Mittel
+>
+> 4. **Weichen der Bahnhöfe D/E und B/C sind gerade Rampen statt S-Bögen.** Gleiche Stufen, sichtbare Treppe, Knick am Anfang und am Ende:
+>    - szene169_form1.png (786–834, 294–317) und (1178–1240, 294–313);
+>    - szene168_stufe4_spiel.png (723–811, 354–381);
+>    - szene169_form3.png (495–557, 210–260);
+>    - szene169_form5.png (346–378, 362–374);
+>    - szene168_nah.png (742–822, 338–378);
+>    - spaet/erde_spiel.png (573–637, 330–372).
+> 5. **Stufe von 1 Kunstpixel, wo das Stadtgleis in die Strecke übergeht:**
+>    - szene167_nah.png (1118–1122, 372–381);
+>    - szene168_nah.png (886–890, 374–381);
+>    - szene167_mittel.png (885, 377–380);
+>    - szene168_stufe4_spiel.png (811–813, 374–381), mit doppelt hoher Schwelle.
+> 6. **Grauer Block oder Keil am Zusammenlauf:**
+>    - spaet/erde_spiel.png (1037–1060, 365–381): Das Nebengleis mündet unmittelbar vor dem Prellbock in einen hellgrauen Block.
+>    - spaet/erde_spiel.png (573–640, 330–372): Zwei Rampen laufen eng nebeneinander auf die Strecke, mit einem Gras- und Grau-Keil dazwischen.
+>    - Betonblöcke neben den Hallen enden eckig im Gras: szene168_stufe4_spiel.png (720–746, 294–342) und szene169_form1.png (778–806, 250–298).
+> 7. **Hallengleise ohne Anschluss (an beiden Enden ein Prellbock, keine Weiche):**
+>    - szene168_stufe4_spiel.png (562–745, 290–335);
+>    - szene169_form1.png (622–805, 228–272);
+>    - szene169_form3.png (380–522, 170–215);
+>    - spaet/erde_nah.png (581–625, 452–469).
+> 8. **Gebäude zu nah am Gleis:**
+>    - szene169_form2.png: Die Masten des Stadions stehen auf dem Gleisbett (778–786 und 838–846, 322–330).
+>    - szene169_form4.png: Stadion 1 Pixel vom Gleis (420–480, 238–244).
+>    - szene169_form2.png: Haus und Garage am Gleisbogen (935–955, 340–395).
+>    - spaet/erde_nah.png: Das Stadtgleis liegt zwischen Häusern (1 Pixel) und Strasse (0 Pixel), bei (628–646, 390–440).
+> 9. **Bahnstreifen ohne Abstand.** Der Kiesrand grenzt direkt an den Gehweg der Hauptstrasse:
+>    - szene169_form2.png (560–800, 328–332);
+>    - szene169_form1.png (640–860, 322–326);
+>    - szene168_stufe4_spiel.png (762–774, 382–386);
+>    - szene169_form3.png (420–560, 263–268).
+> 10. **Begleitstrassen enden stumpf neben dem Gleis:**
+>     - szene167_stufe4_spiel.png (1018–1034, 246–278), als verformte Rundung;
+>     - szene167_weit.png (939–950, 405–460), dazu zwei Stummel in der Fabrikschleife (1006–1012, 390–400) und (982–1005, 401–405);
+>     - szene169_form2.png: die linke Strasse endet unter dem Haus (933–953, 390–403), die rechte bei (1000–1010, 405–415);
+>     - szene169_form3.png (160–170, 345–355).
+> 11. **S-Buckel in gerader Strecke.** Das Gleis weicht etwa 7 Kunstpixel nach links aus. Die Strasse daneben verbreitert sich dabei von 3 auf 7 Kunstpixel Asphalt. Fundstelle: szene167_stufe4_spiel.png (1018–1060, 100–300), ebenso in stufe0 und stufe2.
+> 12. **Prellbock mitten im durchgehenden Gleis.** Die Strecke von Westen und das Werkgleis stossen Rücken an Rücken. Fundstelle: szene167_weit.png (963–966, 378–385).
+> 13. **Bahnübergang auf einer Stichstrasse ohne Ziel:**
+>     - szene169_form4.png: Die Strasse endet bei (478–502, 182) im Gras.
+>     - spaet/erde_spiel.png: Die Strasse endet bei (937–952, 320).
+>
+> ### Klein
+>
+> 14. **Mulde vor dem Bahnhof.** Die Strecke sinkt unter die Höhe des Bahnhofsgleises und steigt dann auf 6 Kunstpixeln wieder an. Fundstelle: szene169_form5.png (290–378, 362–377).
+> 15. **Bahnbrücken als Parallelogramm.** Das obere und das untere Geländer sind um etwa 1 Kunstpixel versetzt. Die Pfeilerköpfe stehen auf dem Land bzw. auf der Strassenkante. Fundstellen:
+>     - szene168_nah.png (1182 und 1208, 393–402);
+>     - szene168_stufe4_spiel.png (1062–1090, 394–400);
+>     - szene167_mittel.png (1211–1241, 386–390).
+> 16. **Werkgleis im Schatten der Fabrik.** Dunkles Bett, braune Schwellen und am Anfang 1 Pixel Versatz der Schwellenreihe. Fundstellen:
+>     - szene168_stufe4_spiel.png (1230–1280, 381–387);
+>     - szene168_mittel.png (995–1007, 373–380);
+>     - spaet/erde_nah.png (511–555, 418–421).
+> 17. **Dunkle Flecken `#3d4552`** im Bett der Weiche B/C, unregelmässig, wohl Gebäudeschatten auf dem Bahnstreifen:
+>     - szene168_nah.png (758–770, 338–360);
+>     - szene167_nah.png (742–790, 337–360).
+> 18. **Prellböcke direkt am Gehweg der Querstrasse:**
+>     - szene168_nah.png (678–682, 330–380);
+>     - spaet/erde_spiel.png (955–958, 341–356).
+> 19. **Asphaltkeil, wo das Gleis abbiegt.** Die Strasse füllt die Lücke zwischen Gleisbogen und zweiter Strasse. Fundstellen:
+>     - szene167_weit.png (951–962, 566–583);
+>     - szene167_stufe4_spiel.png (1054–1082, 150–280).
+> 20. **Enger Bogen ins Bahnhofsgleis.** Radius etwa 10 Kunstpixel, also 45° auf etwa 8 Pixeln. Das liegt genau an der Grenze. Fundstelle: spaet/erde_nah.png (628–640, 450–463).
+>
+> ## In Ordnung
+>
+> - Farben sauber: eine gerade Strecke besteht aus genau 6 Palettenfarben (Bett `#5b626e`, Schienen `#a4acb1`, Schwellen `#59342f`, Kies `#8e9071`). Harte Kanten, keine Verläufe, keine Rauten, kein Rauschen.
+> - Schwellen auf jedem zweiten Pixel, auch auf langen Schrägen und in Bögen gleichmässig. Die Schräge zwischen zwei Städten in form4 ist eine saubere Treppe mit gleichmässigen Stufen.
+> - Prellböcke rot-weiss an allen Enden, die ich gesehen habe: Haltestelle im Dorf, Hafen, Hallen, Werkgleis.
+> - Werkgleise ohne 90°-Ecke: die Schleife um die Fabrik auf der Erde, die Ecke an der Fabrik in Szene 169 und der Bogen an der Fabrik in Szene 167 sind runde Bögen. Das Werkgleis endet am Hofrand am Prellbock.
+> - Bahnbrücken über die Hauptflüsse queren gerade, mit Geländer und Schatten auf dem Wasser (Szene 168, Hauptstrecke 167, Fabrik auf der Erde). Die Strassenbrücken daneben haben weisse Geländer.
+> - Kein Gleis an einer Landebahn, keine Schranke ganz ohne Strasse.
+> - Der Abzweig zur Fabrik in form2 und der Bogen zum Hafen in Szene 167 sind als Bögen gezeichnet, nicht als Ecke.
+> - Die Haltestelle im Dorf (Stufe A) ist sauber: Prellbock, Bahnsteig, Abstand zur Strasse.
+
+Tor: nein (Prüfer grob 1 bis 3). Versuch 2 von 3. Offen für Versuch 3: der
+Fluss unter der Kreuzung in Szene 167, das Stadtgleis, das auf der Erde
+rechtwinklig auf die Strecke stösst, und die Bahnübergänge als Kasten. Zuerst
+wird Phase 2 (Versuch 2) gebaut, weil die Hallengleise ohne Anschluss
+(mittel 7) und die Weichen (mittel 4, 6) zum Bahnhof gehören.
+
+### Phase 2: Bahnhof D/E und Glashalle
+
+Messung `node test/pixfehler.js bahnhof` (Szene 169, 168 Stufe 4,
+167 Stufe 4, Erde spät).
+
+| Fehler | vorher (Runde 7) | nachher (Versuch 1) |
+| --- | --- | --- |
+| Gleisende oder Lücke im Bahnhof | 9 | 0 |
+| Gleis zwischen Vorplatz und Hauptstrasse | 5 | 0 |
+| Vorplatz nicht an der Hauptstrasse | 0 | 0 |
+| Fahrzeug neben der Fahrbahn oder auf einem anderen | 26 | 0 |
+| Weniger als 3 Gleise unter der Halle | 9 | 0 |
+| Empfangsgebäude in der Halle oder auf der Strasse | 9 | 0 |
+| Bahnhof in allen Formen an derselben Stelle | 3 | 0 |
+
+Musterbild der Halle in drei Varianten, Antwort des Prüfers wörtlich:
+
+> ## 1. Ich wähle Variante A
+>
+> A ist als einzige der drei Varianten knapp lesbar als «Halle über Gleisen». Unter dem Dach sieht man 3 Gleisreihen und 2 Bahnsteige. Der Zug bleibt ein ganzer roter Körper, und die Rippen laufen sauber quer darüber. B zerschneidet den Zug und lässt das mittlere Gleis verschwinden. C deckt das dritte Gleis mit einer dunklen Traufe zu und wirkt oben schwer. Gut ist aber auch A nicht. Die Halle liest sich eher als hellblaues Blechdach mit gepunkteten Linien als als Glas über Gleisen (siehe Punkt 3).
+>
+> Gemessen habe ich in den Originalen. Ein Kunstpixel ist dort 4 × 4 Bildpunkte gross. Die Halle reicht in szene168 von x 582 bis 717 und y 286 bis 349, in szene169 von x 406 bis 493 und y 222 bis 281. Die Vergrösserungen liegen unter `/tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/halle/rev/` (`h168_v0.png` bis `h168_v2.png`, `h169_v0.png` bis `h169_v2.png`).
+>
+> ## 2. Die drei Varianten
+>
+> **A**
+> - Gut:
+>   - Die Rippen sind 1 Kunstpixel breit, dunkel (#3d4552) und laufen über Glas und Zug durch.
+>   - Der Zug ist ganz und klar unter dem Dach.
+>   - Es sind 3 Schwellenreihen und 2 Bahnsteige (#cddddb) sichtbar.
+>   - Die Stirnseiten haben keine Rippe, wirken also offen.
+> - Schlecht:
+>   - Die Felder zwischen den Rippen sind mit 6 Kunstpixeln breit, es gibt nur 3 bis 5 Rippen. Das wirkt wie ein Rahmen, nicht wie ein Hallendach.
+>   - Die Teilung ist ungleich: Das erste Feld ist 2 Kunstpixel breit, das letzte 8. In szene168 sitzen die Rippen bei x 590, 614, 638, 662 und 686, die Halle endet bei 718. In szene169 sitzen sie bei 414, 438 und 462, die Halle endet bei 494.
+>
+> **B**
+> - Gut:
+>   - Am dichtesten im Rhythmus (alle 4 Kunstpixel) und am gleichmässigsten.
+>   - Das Glas ist gut als Fläche zwischen den Rippen erkennbar.
+> - Schlecht:
+>   - Grob: Das mittlere Gleis ist weg. Die Schwellenreihe bei y 254–257 (szene169) wird zu Glas (#b1bdd0), und zwar auch quer durch den Zug. Der Zug zerfällt in zwei rote Balken und liest sich wie eine gestreifte Markise. In szene168 passiert dasselbe bei y 318.
+>   - Die vielen Rippen wirken wie ein Gitter oder Zaun.
+>   - In szene169 fehlt bei y 260 die Rippe x 430: Sie bricht am Turm ab.
+>
+> **C**
+> - Gut:
+>   - In szene169 ist die Teilung gleichmässig: Rippen alle 5 Kunstpixel bei x 414, 434, 454 und 474.
+>   - Die doppelte Traufe oben (#3d4552 bei y 226–229) gibt der Dachkante Gewicht.
+> - Schlecht:
+>   - Grob: Die verbreiterte untere Traufe deckt das dritte Gleis ganz zu. In szene169 ist bei y 278 statt der Schwellen #3d4552 zu sehen, in szene168 bei y 342. Damit sind nur noch 2 Gleise sichtbar, das Kriterium ist verfehlt.
+>   - Die obere Doppelkante frisst die Glasreihe über Gleis 1. Das Dach wirkt geschlossen und schwer.
+>   - Die dunklen Wagenübergänge im Zug liegen nahe bei den Rippen. In szene169 ist das x 462–465. In szene168 entstehen zwei kurze, dunkle Balken nur auf dem Zug (etwa x 617 und 640, y 310–329). Das liest sich wie Rippen, die am Bahnsteig enden.
+>   - In szene168 bleibt das letzte Feld unregelmässig: Rippe 690, Ende 718, also 7 statt 5 Kunstpixel.
+>
+> ## 3. Was an A fehlt oder stört
+>
+> **Grob**
+> - **Die Gleise unter dem Glas laufen nicht durch.** Die Schwellenreihen innen liegen gegenüber den Gleisen draussen 2 bis 3 Kunstpixel versetzt.
+>   - In szene168 liegen sie innen bei y 294, 318 und 342, aussen bei y 302, 326 und 354 (gemessen bei x 725).
+>   - In szene169 liegen sie innen bei y 230 und 254, aussen bei y 242 und 266 (gemessen bei x 395).
+>   - Der Bahnsteig innen (y 306–313 in szene168) liegt genau auf der Höhe einer Schwellenreihe draussen. An der Hallenkante endet also jedes Gleis und ein anderes beginnt.
+> - **Das Glas ist keine Tönung, es ersetzt die Gleise.**
+>   - Draussen besteht ein Gleis aus 5 Zeilen: #5b626e, #a4acb1, Schwellen #59342f, #a4acb1, #5b626e.
+>   - Unter dem Glas wird alles ausser der Schwellenreihe zu flachem #b1bdd0. Das ist für #a4acb1 eine Stufe, für #5b626e aber 4 bis 5 Stufen heller.
+>   - So verschwinden die dunklen Ränder der Gleise, und jedes Gleis wird eine gepunktete Linie.
+>   - Es braucht dieselbe 5-Zeilen-Struktur, jede Farbe genau eine Stufe heller (etwa #5b626e → #6c707e, #a4acb1 → #b1bdd0).
+> - **Die Halle ist an beiden Enden nicht offen.**
+>   - Ihre Gleise sind kurze Stummel. Sie enden 3 Kunstpixel vor der Halle an roten Querbalken (Prellböcken): in szene168 bei x 566–570 und x 730–733 (y 286–345), in szene169 bei x 390–393 und x 506–509.
+>   - Die Stummel haben keine Verbindung zur Hauptstrecke. Sie liest sich wie ein abgeschlossener Kasten.
+>   - Das liegt nicht am Dach, betrifft also alle drei Varianten.
+> - **Es gibt keinen echten Schlagschatten.**
+>   - Auf der Ostseite (x ≥ 718 in szene168, x ≥ 494 in szene169) fehlt jeder Schatten. Gras und Gleise behalten volle Farbe.
+>   - Im Süden gibt es nur ein flaches Band in #3d4552 (szene168: x 688–717, y 350–357). Es hat dieselbe Farbe wie die Rippen und liest sich als zweite Traufe, nicht als abgedunkelter Boden.
+>   - Es braucht etwa 2 Kunstpixel Schatten nach Süden und Osten, als jeweils eine Stufe dunklere Bodenfarbe.
+>
+> **Mittel**
+> - **Ungleiche Rippenteilung** (Endfeld 2 bzw. 8 statt 6 Kunstpixel, siehe Punkt 2).
+>   - Die Felder sollten gleich breit sein, besser 4 bis 5 Kunstpixel, mit gleichem Abstand zu beiden Stirnseiten.
+> - **Der Turm des Empfangsgebäudes steht mitten im Gleisfeld.**
+>   - Gemeint ist der graue Block bei x 422–434, y 254–270 (szene169) bzw. x 590–602, y 318–334 (szene168).
+>   - Er deckt Gleis 2 und das Westende des Zugs zu und schneidet die erste Rippe. Er gehört vor die Halle.
+> - **Das dritte Gleis ist nur eine halbe Reihe direkt an der Traufe.**
+>   - szene168: y 342–345; szene169: y 278–281.
+>   - Links ist es vom Gebäude verdeckt, rechts nur 2 bis 3 Felder breit sichtbar. Das dritte Gleis braucht einen ganzen Gleisquerschnitt.
+> - **Die Bahnsteige (#cddddb) sind fast so hell wie das Glas.** Gleis und Bahnsteig trennen sich kaum. Die Bahnsteige brauchen eine Kante oder einen eigenen Ton.
+>
+> **Klein**
+> - In szene168 liegt der Wagenübergang des Zugs (dunkel, etwa x 682–685) direkt neben der Rippe x 686. Das sieht aus wie eine doppelte Rippe; der Übergang sollte zwischen zwei Rippen liegen.
+> - Die obere Traufe (#2c303d, 1 Kunstpixel, szene168: y 286; szene169: y 222) ist dunkler als die Rippen, die untere ebenso. Die Stirnseiten haben keinen Abschluss, nicht einmal einen hellen Glanzpixel. Eine einzelne helle Kante an der Nordseite würde das Glas deutlicher machen.
+> - Die Glasfelder sind ganz flach #b1bdd0, ohne Spiegelung. Ein Pixel #cddddb oben links je Feld würde «Glas» sofort lesbar machen, sparsam und nur eine Stufe.
+
+Eingebaut: Variante A, mit gleichmässiger Teilung und dichteren Rippen.
+
+Prüfer Phase 2 (Versuch 1), Antwort wörtlich:
+
+> Prüfbericht: grosser Bahnhof (Stufen D und E)
+>
+> Geprüft habe ich szene169_form1 bis form5 und szene169_alle, szene167/168_stufe4_spiel, spaet/erde_spiel und spaet/erde_nah. Die Ausschnitte habe ich 5- bis 8-fach vergrössert (nearest neighbour) und die Farben pixelweise ausgelesen. In szene169 und stufe4 ist ein Kunstpixel 4 Bildpunkte gross, in erde_spiel 3 und in erde_nah 1. Die Ansichten nah, mittel und weit von szene167/168 zeigen nur kleine Bahnhöfe (A bis C); dort ist kein Bahnhof D/E zu sehen.
+>
+> ## Kriterien
+>
+> **1. Kein Gleis zwischen Vorplatz/Empfangsgebäude und Hauptstrasse, Gleis von hinten, ohne Tunnel: teilweise erfüllt**
+> - Erfüllt: Zwischen Gebäude und Gehsteig liegt nirgends ein Gleis, und ein Tunnelportal ist nirgends zu sehen.
+> - Nicht erfüllt: Das Gleis kommt nicht von hinten (Norden).
+>   - Die Strecke läuft auf der Höhe des Gebäudes direkt am Gehsteig entlang.
+>   - Sie steigt erst neben dem Bus bzw. Gebäude über eine schräge Weiche ins vorderste Hallengleis, also seitlich an der Vorderkante.
+>   - Belege: form2, form3, form4, erde_spiel (die Strecke y 366–382 läuft links und rechts des Gebäudes in derselben Zeile).
+>
+> **2. Vorplatz an der Hauptstrasse, ohne Bahnübergang erreichbar, kein blinder Strassenstich: teilweise erfüllt**
+> - Erfüllt: Die Tür des Gebäudes geht direkt auf den Gehsteig, also kein Bahnübergang nötig. Es gibt keinen Strassenstich, der am Bahnhof endet.
+> - Nicht erfüllt: Einen Vorplatz gibt es praktisch nicht. Das einzige Pflaster (#a49d99) ist ein Fleck von 4 × 2 Kunstpixeln zwischen Bus und Gebäude.
+>
+> **3. Glashalle liest sich als Halle: teilweise erfüllt**
+> - Rippen: erfüllt. Quer laufende dunkle Rippen (#3d4552, 1 px, alle 5–6 px) gehen über alle Gleise und auch über den Zug.
+> - Glas: erfüllt. Darunter sind die Gleise eine Stufe heller durchgehend sichtbar (Bett #5b626e→#6c707e, Schiene #a4acb1→#b1bdd0, Schwelle #59342f→#663d3e).
+> - Gleise: erfüllt, es sind 3.
+> - Bahnsteige: nicht erfüllt. Sie sind nur je eine helle Linie von 1 Kunstpixel (#cddddb) und lesen sich als Glanzlinie, nicht als Bahnsteig. Ausserhalb der Halle gibt es keinen Bahnsteig.
+> - Zug: nur knapp erkennbar. Er ist ein roter Balken ohne Fenster, Wagentrennung oder Stirnseiten.
+> - Beide Enden offen: nur halb. Die Halle hat zwar keine Stirnwände, aber 2 von 3 Gleisen enden 3–7 px ausserhalb an Prellböcken, an beiden Enden.
+> - Schlagschatten: nur 1 Kunstpixel breit, auf dem Gleisbett östlich und als dunkles Band im Süden.
+> - Empfangsgebäude: nicht «quer am Kopf». Es steht längs an der Südseite, parallel zu den Gleisen. Es liegt auf keiner Strasse, schneidet aber 1 px in die Halle (deckt die südliche Schiene des untersten Gleises).
+>
+> **4. Nicht in allen Formen gleich und an derselben Stelle: teilweise erfüllt**
+> - Erfüllt: Die Lage in der Stadt wechselt (form1 NO der Kreuzung, form2 NW, form3 W des Rings, form4 O der Nord-Süd-Strasse, form5 W der Blöcke).
+> - Nicht erfüllt: Der Bahnhof ist überall dasselbe Bild in derselben Ausrichtung: nördlich der Hauptstrasse, Gleise ost-west, Gebäude und Bus im Süden. Es wechseln nur die Breite (3 oder 5 Rippen) und die Reihenfolge Bus/Gebäude.
+> - form1 ist identisch mit szene167_stufe4 und szene168_stufe4.
+>
+> **5. Busse und Taxis ganz auf dem Vorplatz: nicht erfüllt**
+> - Taxis gibt es in keinem Bild.
+> - Das einzige Fahrzeug (Bus oder Wartedach, nicht eindeutig) klemmt zwischen Hallenrand und Gehsteig. Daneben liegt Gras (form1, szene167) oder Gleisbett bzw. Schatten (form2). Ein Vorplatz darunter ist nicht zu sehen.
+>
+> **6. Allgemein nach doku/stil.md: weitgehend erfüllt**
+> - Keine Verläufe und keine Zwischentöne: 28–39 Farben pro Ausschnitt, keine einzelnen Mischpixel.
+> - Abzüge:
+>   - ein fast schwarzer Pixel;
+>   - die Schwellen der schrägen Weichen liegen als vereinzelte Punkte;
+>   - Treppe statt sauberer Linie.
+>
+> ## Fehler
+>
+> ### Grob
+> 1. **Zwei von drei Hallengleisen haben keinen Anschluss.** Sie haben Prellböcke an beiden Enden, und der Zug steht auf einem dieser abgeschlossenen Gleise.
+>    - form1: oberes Gleis mit Prellböcken bei (623, 226–249) und (803, 226–249). Mittleres Gleis mit dem Zug (667–766, 258–277) und Prellböcken bei (635, 254–273) und (791, 254–273).
+>    - form2: Prellböcke bei (378, 230–250) und (518, 230–250).
+>    - form5: alle drei Gleise enden im Osten an Prellböcken (542–550, 290–358).
+>    - erde_spiel: oberes Gleis mit Prellböcken bei (487, 308–326) und (593, 308–326).
+> 2. **Kein Vorplatz.** Das Gebäude stösst direkt an den Gehsteig. Pflaster gibt es nur als Fleck von 4 × 2 px.
+>    - form1 (687–702, 318–325)
+>    - szene167_stufe4 (626–642, 314–326)
+> 3. **Keine erkennbaren Bahnsteige.** Statt Bahnsteigen gibt es je 1 px helle Linie (#cddddb).
+>    - form1 (651–775, 254–257) und (651–775, 278–281)
+>    - gleich in allen Formen
+> 4. **Keine Taxis, kein Bus auf einem Platz.** Das Fahrzeug steht neben Gras oder Gleisbett.
+>    - form1 Bus (647–687, 298–325), Gras westlich (619–646, 302–325)
+>    - szene167_stufe4 Bus (586–626, 298–326)
+>    - form2 Bus (450–486, 298–326) neben dem Gleisbett
+>
+> ### Mittel
+> 1. **Empfangsgebäude längs statt «quer am Kopf».** Es steht an der Südseite, parallel zu den Gleisen, und ist so klein wie der Bus (18 × 8 px bei einer Halle von 32 × 18).
+>    - form1 (699–770, 294–325)
+> 2. **Gleis von vorne statt von hinten.** Die Strecke läuft auf der Höhe des Gebäudes am Gehsteig und steigt seitlich ins vorderste Gleis.
+>    - form2 (320–406, 290–325) und (494–580, 290–325)
+>    - erde_spiel (420–510, 366–382)
+> 3. **Gebäude deckt Teile der Halle.** Es deckt die südliche Schiene des untersten Hallengleises, und die Rippen stossen als dunkle Stummel (#2c3243) auf sein Dach.
+>    - form1: Schiene (703–766, 294–297), Stummel bei (715, 294), (735, 294) und (759, 294)
+>    - form4: Stummel bei (702, 234) und (722, 234)
+> 4. **Bus und Gebäude verschmelzen in form4.** Zwischen ihnen gibt es keinen Umriss, das Dach #7f8a95 läuft durch, dazu Mischpixel #797c86, #353f4e und #5f6372.
+>    - form4 (726–734, 238–262)
+> 5. **Baum auf dem Gleisvorfeld.** Er steht auf dem Betonfeld am Westende der Halle und verdeckt die Prellböcke.
+>    - form1 (615–635, 258–290)
+> 6. **Schlagschatten der Halle nur 1 Kunstpixel breit.** Im Süden ist er fast ganz von Gebäude und Bus verdeckt.
+>    - form1 Ostseite (779–783, 254–297)
+> 7. **Bus oder Wartedach nicht lesbar.** Gleiche Farben wie das Gebäude, keine Räder oder Fahrzeugform; wirkt wie ein Anbau.
+>    - form1 (647–687, 298–325)
+>    - form3 (414–450, 238–266)
+> 8. **Bahnhof überall dasselbe Bild in derselben Ausrichtung.**
+>    - form1 entspricht szene167_stufe4 (590–718, 226–298) und szene168_stufe4.
+>
+> ### Klein
+> 1. **Zug ist ein flacher roter Balken.** Nur oben und unten ein dunkelroter Rand, keine Fenster, Wagengrenzen oder Stirnseiten.
+>    - form1 (667–766, 258–277)
+> 2. **Fast schwarzes Pixel #091525** (Regel 6: nie Schwarz).
+>    - form3 (450–453, 246–249)
+> 3. **Schwellen der schrägen Weichen als verstreute Einzelpunkte**, die Kanten als Treppe mit Kiesrand.
+>    - form2 (370–400, 290–310)
+>    - form1 (785–815, 290–320)
+> 4. **Rote Grenzlinie (Gebiet) über das Vorfeld neben dem Gebäude.**
+>    - erde_spiel (570–578, 370–383)
+> 5. **Dicker dunkler Balken an der Nordkante der Halle** (2 px, #16273b und #2c303d). Er liegt auf der Lichtseite und wirkt eher wie eine Wand als wie eine Dachkante.
+>    - form1 (651–775, 226–233)
+>
+> ## In Ordnung
+> - Die Rippen laufen quer über alle Gleise und über den Zug. Das sagt eindeutig «Dach über den Gleisen».
+> - Das Glas ist sauber gelöst: Gleise und Schwellen bleiben darunter durchgehend und sind genau eine Palettenstufe heller.
+> - Die Halle hat keine Stirnwände, man sieht die Gleise an beiden Enden hinauslaufen.
+> - Zwischen Gebäude und Hauptstrasse liegt nie ein Gleis, ein Tunnel oder Portal kommt nicht vor, und das Gebäude liegt nie auf einer Strasse.
+> - Die Lage des Bahnhofs in der Stadt wechselt mit der Stadtform.
+> - Die Pixel sind sauber: eine Pixelgrösse, nur Palettenfarben, keine Verläufe, keine halbdurchsichtigen Kanten und kein Rauschen.
+> - Die Umrisse sind kühl (#16273b) bzw. warm (#2e2118) wie vorgeschrieben.
+> - Die Prellböcke sind rot und weiss und gut lesbar.
+> - Auch in der kleinen Ansicht (erde_nah, 1 px pro Kunstpixel) ist der Bahnhof als gestreifte Halle mit Zug zu erkennen.
+>
+> Die Vergrösserungen liegen in /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p2rev/ (zum Beispiel f1_st.png, f1_bus.png, form2_st.png, szene167_stufe4_spiel.png, sp_st.png).
+
+Tor: nein (Prüfer grob 1 bis 4). Versuch 1 von 3.

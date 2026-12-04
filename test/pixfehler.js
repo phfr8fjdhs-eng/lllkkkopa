@@ -9,7 +9,7 @@
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs'), zlib = require('zlib');
 const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
-const ALL_SEC = ['gleise', 'bahnhof'];
+const ALL_SEC = ['gleise', 'bahnhof', 'treppe'];
 const ALL_ORT = ['s167-0', 's167-2', 's167-4', 's168-0', 's168-2', 's168-4', 's169', 'start', 'spaet'];
 const SEC = process.argv[2] && process.argv[2] !== 'alle' ? process.argv[2].split(',') : ALL_SEC;
 const ORT = process.argv[3] ? process.argv[3].split(',') : ALL_ORT;
@@ -406,8 +406,45 @@ function picture(file, B, marks) {
 // samples: the track between the forecourt and the main street, the forecourt on the street, vehicles
 // on the carriageway, square or car park only and not on each other, tracks under the hall, the
 // building beside the hall and off the streets, the station not the same in every town
-const M = { ASPH: 1, WALK: 2, PLAZA: 3, PARK: 5, DRIVE: 12, MARK: 17, TBED: 19, TRAIL: 20, TSLEEP: 21, PORTAL: 23 };
+const M = { ASPH: 1, WALK: 2, PLAZA: 3, PARK: 5, DRIVE: 12, MARK: 17, PLATFORM: 18, TBED: 19, TRAIL: 20, TSLEEP: 21, PORTAL: 23, STAIRS: 24 };
 function matAt(p, x, y) { for (let k = p.ground.length - 1; k >= 0; k--) { const r = p.ground[k]; if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) return r[4]; } return 0; }
+// ------------------------------------------------------------------ section «treppe» (phase 3)
+// A and B/C: the stairs on both platforms of B/C seen (no vehicle over them, no roof), a second stairs on
+// a long platform edge, 3 to 5 bikes at A
+function treppe(d, B, out) {
+  const under = [], none = [], long = [], bikes = [];
+  for (const p of d.plans) {
+    if (!p.city || p.st > 2) continue;
+    const [cx, cy] = B.planXY(p), at = (x, y) => [cx + x, cy + y];
+    // what stands over the ground, on the screen: a vehicle or a building rises 0.75 of its height, and
+    // its dark outline is one pixel more
+    const cover = [];
+    for (const c of p.cars) { const [x, y, ax, kd] = c; if (kd === 3) continue; const w = kd === 1 ? (ax ? 8.4 : 2.7) : (ax ? 3.3 : 1.8), h = kd === 1 ? (ax ? 2.7 : 8.4) : (ax ? 1.8 : 3.3); cover.push([x, y - (kd === 1 ? 1.5 : 0.75), x + w, y + h]); }
+    for (const q of p.b) if (q[0] !== 'buffer') cover.push([q[1], q[2] - q[5] * 0.75, q[3], q[4]]);
+    const stairs = [];
+    for (const r of p.ground) if (r[4] === M.STAIRS) for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) if (matAt(p, x, y) === M.STAIRS) stairs.push([x, y]);
+    for (const [x, y] of stairs) if (cover.some((c) => x + 2 > c[0] && x - 1 < c[2] && y + 2 > c[1] && y - 1 < c[3])) { under.push([...at(x, y), 'Treppe verdeckt']); break; }
+    if (p.st >= 1) {
+      const seen = new Set();
+      for (const r of p.ground) {
+        if (r[4] !== M.PLATFORM) continue;
+        const k = r.slice(0, 4).join(','); if (seen.has(k)) continue; seen.add(k);
+        // the stairs on this platform, as groups along it
+        const xs = [...new Set(stairs.filter(([x, y]) => x >= r[0] - 1 && x <= r[2] && y >= r[1] - 1 && y <= r[3]).map((q) => q[0]))].sort((a, b) => a - b);
+        let groups = 0; for (let i = 0; i < xs.length; i++) if (!i || xs[i] - xs[i - 1] > 1) groups++;
+        if (!groups) none.push([...at(r[0], r[1]), 'Bahnsteig ohne Treppe']);
+        else if (r[2] - r[0] >= 30 && groups < 2) long.push([...at(r[0], r[1]), 'lange Bahnsteigkante mit einer Treppe']);
+      }
+    } else {
+      const n = p.cars.filter((c) => c[3] === 3).length;
+      if (n < 3 || n > 5) bikes.push([...at(0, -14), n + ' Velos']);
+    }
+  }
+  out('treppe', 'Treppe unter einem Fahrzeug oder Dach', under);
+  out('treppe', 'Bahnsteig von B/C ohne Treppe', none);
+  out('treppe', 'Lange Bahnsteigkante mit nur einer Treppe', long);
+  out('treppe', 'Haltestelle A nicht mit 3 bis 5 Velos', bikes);
+}
 function bahnhof(d, B, out) {
   const between = [], notOn = [], cars = [], few = [], bld = [], sig = [];
   const TRK = new Set([M.TBED, M.TRAIL, M.TSLEEP, M.PORTAL]), CARON = new Set([M.ASPH, M.PLAZA, M.PARK, M.DRIVE, M.MARK]);
@@ -501,6 +538,7 @@ function bahnhof(d, B, out) {
     if (process.env.KEEP) { const [kx, ky] = process.env.KEEP.split(',').map(Number); for (const r of d.rails) if (r.keep && r.keep.some((q, i) => i && Math.hypot(q[0] - kx, q[1] - ky) + Math.hypot(r.keep[i - 1][0] - kx, r.keep[i - 1][1] - ky) < Math.hypot(q[0] - r.keep[i - 1][0], q[1] - r.keep[i - 1][1]) + 30)) console.log('KEEP', JSON.stringify({ a: r.a, b: r.b, keep: r.keep, ease: r.ease, path: r.path })); for (const p of d.plans) if (p.city) { console.log('PLAN', p.x, p.y, 'st', p.st, B.planXY(p).join(','), p.trk ? Object.keys(p.trk).join('/') + ' cov ' + JSON.stringify(p.trk.cov) + ' sx ' + p.trk.sx : ''); if (process.env.PQ) { const [qx, qy] = process.env.PQ.split(',').map(Number); console.log('  at', qx, qy, JSON.stringify(p.ground.filter((q) => qx >= q[0] && qx < q[2] && qy >= q[1] && qy < q[3]).slice(-3))); } } }
     if (SEC.includes('gleise') || SEC.includes('bahnhof')) gleise(d, B, out);
     if (SEC.includes('bahnhof')) bahnhof(d, B, out);
+    if (SEC.includes('treppe')) treppe(d, B, out);
     if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
     if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
     console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne');
