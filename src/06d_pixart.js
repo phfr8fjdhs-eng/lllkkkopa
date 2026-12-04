@@ -498,6 +498,10 @@
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
+    // the plan's ground, a material per plan pixel (round 8: the glass hall shows it through its roof; the shadows below)
+    const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
+    for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
+    const mgAt = (xx, yy) => (xx < -RR || yy < -RR || xx > RR || yy > RR ? 0 : MG[(yy + RR) * SW + xx + RR]);
     for (let qi = 0; qi < pl.b.length; qi++) {
       if (SK && SK.has(qi)) continue;
       const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
@@ -507,6 +511,12 @@
       else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true }));
       else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));
       else if (t === 'hall') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 1, stripe: true, hut: true }); flag(iso, x + a / 2, y + b / 2, z + h + 3); });
+      else if (t === 'hall2' && v === 2) put(y + b, () => {
+        // round 8 (review of the hall: «the tower stands in the track field»): the building of a big
+        // station in front of its glass hall, low and flat, so the hall behind it stays seen:
+        // light walls with tall windows and a door in the middle, a flat grey roof with a light rim
+        iso.box(x, y, z, a, b, h, { l: (s2, t2) => (t2 < h - 0.5 && Math.abs(s2 - a / 2) < 0.7 ? K.wd1 : t2 > 0.4 && t2 < h - 0.5 && Math.floor(s2 * S) % 3 === 1 ? K.gl3 : K.wh1), r: K.wh3, t: (s2, t2) => (s2 < 0.35 || t2 < 0.35 || s2 > a - 0.35 || t2 > b - 0.35 ? K.wh0 : K.st1), lo: K.wh3, k: 2 });
+      });
       else if (t === 'hall2') put(y + b, () => {
         // round 5: the station: a brick hall with a long glass roof and, at one end, a clock tower
         iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 3 && Math.abs(s2 - a / 2) < 0.6 ? K.wd1 : Math.floor(s2 * 1.5) % 2 === 0 && t2 > 2 && t2 < h - 1 ? K.gl3 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 });
@@ -526,26 +536,46 @@
         // round 7 (review 7.2: the switches under the roof as strokes, one platform, the hall not read as
         // a hall): the hall over two straight tracks (plan y −10 and −2) and two platforms (−15..−12 and
         // −7..−4), from plan y −16; the switch lies in the open east of it (stationPlan)
-        const PS = S, GZ = G.PIX_VIEW.gz, wpx = Math.round(a * PS);
-        // round 7 (review 7.1: blue stripes under the glass read as an office with an escalator): clear
-        // glass, the ground under it in its own colours (ballast, light rails, brown sleepers every other
-        // pixel, light platforms), a parked train on the north track (red cars with gaps), dark steel ribs
-        // across every 6 pixels (still seen at half size) and a dark frame
-        const tr = C('#9d303c'), trD = C('#66282e');
-        const pat = (rx, ry) => {   // rx, ry: plan pixels from the hall's corner (ry 0 = plan y −16)
-          const yy = ry - 16;
-          if (yy >= -12 && yy <= -8 && rx >= 3 && rx < wpx - 4) return (rx - 3) % 12 === 11 ? K.st5 : (yy === -12 || yy === -8) ? trD : tr;
-          for (const c of [-10, -2]) { if (yy === c - 1 || yy === c + 1) return K.st0; if (yy === c) return (rx & 1) ? K.st3 : K.dt2; if (yy >= c - 2 && yy <= c + 2) return K.st3; }
-          if ((yy >= -7 && yy < -4) || (yy >= -15 && yy < -12)) return yy === -5 || yy === -13 ? K.wh1 : K.wh0;
-          return K.st3;
+        // round 8 (review 7.4 mittel 7, Phase 0: «a box with three windows», two tracks, both ends shut;
+        // the reviewer of the three samples chose A, ribs every 5 or 6): the hall over three tracks and two
+        // platforms of stationPlan (src/06h_pixmap.js). Its roof is glass: the plan's own ground under it,
+        // each tone one palette step lighter (ballast, rails, sleepers, platforms with a dark edge), a train
+        // on the middle track; dark steel ribs across at equal spaces, a glint at the top of each field;
+        // an outline only along the sides, the ends open (no frame, no outline across the tracks). The box
+        // is set back by its height, so its roof lies on the screen exactly over the tracks it covers (the
+        // tracks run on through the glass without a step), and it throws its shadow to the lower right.
+        const wpx = x1 - x0, y0p = y0 - 1, hpx = y1 - y0 + 2;   // one row of frame beyond each side
+        const sb = h * G.PIX_VIEW.gz / S, n = Math.max(2, Math.round(wpx / 5)), RB = new Set();
+        for (let k = 1; k < n; k++) RB.add(Math.round(k * wpx / n));
+        const tr = C('#9d303c'), trD = C('#66282e'), Lt = (c) => X.lighter(C(c));
+        const YT = q[7] !== undefined ? q[7] : -14;   // the middle track (plan y)
+        const glass = (rx, ry) => {
+          const px = x0 + rx, py = y0p + ry;
+          if (py >= YT - 2 && py <= YT + 2 && rx >= 3 && rx < wpx - 3) return py === YT - 2 || py === YT + 2 ? trD : tr;
+          const m = mgAt(px, py);
+          if (m === 20) return Lt('#a4acb1');
+          if (m === 21) return (px & 1) ? Lt('#5b626e') : Lt('#59342f');
+          if (m === 19) return Lt('#5b626e');
+          if (m === 18) { const ed = mgAt(px, py - 1) !== 18 || mgAt(px, py + 1) !== 18; return ed ? C('#797c86') : C('#cddddb'); }
+          return Lt('#a4acb1');
         };
-        const rib = (rx) => rx % 6 === 0 || rx === wpx - 1;
-        iso.box(x, y, z, a, b, h, {
-          l: (s2, t2) => { const rx = Math.floor(s2 * PS); return rib(rx) ? K.st4 : X.darker(pat(rx, Math.floor(b * PS - GZ * t2))); },
+        const X0 = W(x0), YB0 = W(y0p) + sb, BB = hpx / S;
+        iso.box(X0, YB0, z, a, BB, h, {
+          l: (s2) => (RB.has(Math.floor(s2 * S)) ? K.st5 : K.st4),
           r: K.st4,
-          t: (s2, t2) => { const rx = Math.floor(s2 * PS), ry = Math.floor(t2 * PS - GZ * h), hpx = Math.round(b * PS); const mid = hpx >> 1; if (rx === 0 || ry < 0 || t2 * PS >= hpx - 1 || rib(rx)) return K.st4; if (ry === mid) return K.wh0; return ry < mid ? X.lighter(pat(rx, ry)) : pat(rx, ry); },   // (review 7.2) a gabled glass roof: a light ridge along it, its north slope in the light
+          t: (s2, t2) => {
+            const rx = Math.floor(s2 * S), ry = Math.floor(t2 * S);
+            if (ry <= 0 || ry >= hpx - 1) return K.st5;   // the sides along the tracks
+            if (RB.has(rx)) return K.st4;
+            if (ry === 1 && RB.has(rx - 1)) return C('#cddddb');   // a glint at the top of each field
+            return glass(rx, ry);
+          },
           k: 1
         });
+        // the ends open: no outline across the tracks (the first and last column of every row casts no line)
+        const id = iso.p.cur, P = iso.p, lo = new Map(), hi = new Map();
+        for (let yy = 0; yy < P.h; yy++) for (let xx = 0; xx < P.w; xx++) if (P.id[yy * P.w + xx] === id) { if (!lo.has(yy)) lo.set(yy, xx); hi.set(yy, xx); }
+        for (const [yy, xx] of lo) { P.k[yy * P.w + xx] = 0; P.k[yy * P.w + hi.get(yy)] = 0; }
       });
       else if (t === 'shelter') put(y + b, () => { iso.box(x, y, z, a, 0.25, h, { l: K.gl1, r: K.st3, t: K.st2, k: 1 }); iso.box(x, y, z + h, a, b, 0.6, { l: K.st2, r: K.st3, t: K.st1, hi: K.st0, k: 1 }); });
       else if (t === 'hut') put(y + b, () => { iso.box(x, y, z, a, b, h, { l: (s2, t2, px, py) => (t2 < 2.5 && Math.abs(s2 - a / 2) < 0.4 ? K.wd1 : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: null, lo: K.brk4, k: 2 }); iso.gable(x - 0.1, y - 0.1, z + h, a + 0.2, b + 0.2, 3, 'x', { f: K.tile1, g: K.tile2, e: K.brk2, es: K.brk3, ridge: K.tile0, verge: K.tile3, k: 2 }); });
@@ -565,9 +595,7 @@
     L.sort((p, q) => p.k - q.k);
     for (const it of L) it.f();
     iso.p.finish({});
-    // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green
-    const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
-    for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
+    // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green (MG: above)
     // round 7 (review: green patches over the rails): the lawn of the rail strips (y −5..1 across, x −5..1
     // down) carries the page's track; a shadow there is the ballast's dark tone, not the lawn's green
     for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) { const i = (yy + RR) * SW + xx + RR; if ((yy >= -5 && yy <= 1) || (xx >= -5 && xx <= 1)) MG[i] = 255; }   // (review 7.2: dark blocks over the rails: no shadow on the strip at all, SHC −1)

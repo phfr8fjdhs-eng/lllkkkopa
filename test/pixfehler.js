@@ -24,16 +24,29 @@ async function open(browser, ort) {
     await page.goto('file://' + HTML + '?worker=0&karte=erde');
     await page.evaluate(() => { G.pixTest = true; });
     await page.waitForTimeout(800);
+    await page.evaluate(() => { let q = 20260; Math.random = () => { q = (q * 1103515245 + 12345) % 2147483648; return q / 2147483648; }; });   // (round 8: the game's seed fixed, the same game every run)
     await page.click('#fStart');
-    await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 300000 });
+    if (ort === 'spaet') await page.evaluate(() => { window.__byTicks = true; });
+    await page.waitForFunction(() => {
+      const g = G.debug.game;
+      if (!g || g.players.length <= 5) return false;
+      if (window.__byTicks && !window.__held) { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; document.getElementById('bPause').click(); window.__held = true; }   // (round 8: paused at once, «spaet» by ticks)
+      return true;
+    }, null, { timeout: 300000, polling: 'raf' });
+    if (ort === 'spaet') await page.evaluate(() => { const g = G.debug.game; while (g.ticks < 8) g.tick(); });   // (the start point always at the same tick)
     await page.evaluate(() => {
       const g = G.debug.game, W = g.W, x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);   // as test/pixshot.js: Lombardy
       let best = -1;
       for (let y = 600; y < 900 && best < 0; y++) { const t = y * W + x0; if (g.canSpawnAt(t)) best = t; }
       G.debug.act({ k: 'spawn', t: best }); window.__spawn = best;   // (round 8: the towns of «spaet» around it, the same every run)
     });
+    if (ort === 'spaet') await page.evaluate(() => { const g = G.debug.game; while (g.phase !== 'play') g.tick(); });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
-    await page.waitForTimeout(ort === 'start' ? 300 : 6000);
+    // round 8: «spaet» by ticks, not by the clock (as test/pixshot.js): paused, the game run on to a
+    // fixed tick, so every run measures the same routes and towns
+    const tickTo = (n) => page.evaluate((n) => { const g = G.debug.game; while (g.ticks < g.playStart + n) g.tick(); }, n);
+    if (ort === 'spaet') { await page.evaluate(() => { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; }); await tickTo(60); }
+    else await page.waitForTimeout(300);
     if (ort === 'spaet') {
       await page.evaluate(() => {   // as test/pixshot.js, BAUTEN
         const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
@@ -43,10 +56,7 @@ async function open(browser, ort) {
         const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
         put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
       });
-      const speed = () => page.evaluate(() => { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; document.getElementById('bSpeed').click(); });
-      await speed(); await speed();
-      await page.waitForTimeout(45000);
-      await speed();
+      await tickTo(1860);   // (about 45 s at four times the speed)
     }
   } else {
     const [n, st] = ort.slice(1).split('-');
@@ -57,6 +67,18 @@ async function open(browser, ort) {
     await page.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 });
     await page.waitForTimeout(st !== undefined ? 8000 : 4000);
     await page.evaluate(() => { const v = G.debug.view; if (v.nwTour) { v.nwTour.off = true; v.nwTour.done = true; } });
+  }
+  // round 8: «spaet»: the tiles over every route seen once (a route's drawing goes round a river only
+  // when the tile with the river has come, G.PixWorld.riverKey), so every run measures the same lines
+  if (ort === 'spaet') {
+    const mids = await page.evaluate(() => { const g = G.debug.game, h = g.human, c = h.units.find((u) => u.type === G.UT.CITY); return g.rails.filter((e) => Math.abs(e.a.x - c.x) < 70 && Math.abs(e.a.y - c.y) < 70 && Math.abs(e.b.x - c.x) < 70 && Math.abs(e.b.y - c.y) < 70).flatMap((e) => [[e.a.x, e.a.y], [(e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2], [e.b.x, e.b.y]]); });
+    for (const [x, y] of mids) { await page.evaluate(([x, y]) => { const v = G.debug.view, g = G.debug.game; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = 12 / (g.S || 1); v.clampCam(); v.draw(0, performance.now()); }, [x, y]); await page.waitForTimeout(400); }
+    let last = '', same = 0;
+    for (let k = 0; k < 60 && same < 4; k++) {
+      await page.waitForTimeout(500);
+      const key = await page.evaluate(() => { const g = G.debug.game; return g.rails.map((e) => G.PixWorld.riverKey(g, e)).join(','); });
+      same = key === last ? same + 1 : 0; last = key;
+    }
   }
   // draw once near, so placeOf and the shifts of the towns are known as on the screen
   await page.evaluate(() => { const v = G.debug.view, g = G.debug.game, h = g.human, c = (h && h.units.find((u) => u.type === G.UT.CITY)) || [...g.structAt.values()][0]; if (c) { v.cam.x = c.x + 0.5; v.cam.y = c.y + 0.5; } v.cam.z = 40 / (g.S || 1); v.clampCam(); v.draw(0, performance.now()); });
@@ -130,7 +152,7 @@ function build(d) {
     const [cx, cy] = planXY(p);
     // (the paved yard of a factory or port: no street, it runs up to its own siding)
     if (!p.city) for (let y = cy - p.R; y <= cy + p.R; y++) for (let x = cx - p.R; x <= cx + p.R; x++) { const i = at(x, y); if (i >= 0) yard[i] = 1; }
-    for (const q of p.b) { if (q[0] === 'buffer') continue; for (let y = Math.floor(cy + q[2]); y < Math.ceil(cy + q[4]); y++) for (let x = Math.floor(cx + q[1]); x < Math.ceil(cx + q[3]); x++) { const i = at(x, y); if (i >= 0) bld[i] = 1; } }
+    for (const q of p.b) { if (q[0] === 'buffer' || q[0] === 'glasshall') continue;   /* (round 8: the hall's own tracks run out of it) */ for (let y = Math.floor(cy + q[2]); y < Math.ceil(cy + q[4]); y++) for (let x = Math.floor(cx + q[1]); x < Math.ceil(cx + q[3]); x++) { const i = at(x, y); if (i >= 0) bld[i] = 1; } }
   }
   const ROADC = new Set([101, 117, 112, 105, 103]);   // asphalt, lane line, drive, car park, square
   const isRoad = (i) => i >= 0 && (pg[i] === 1 || pg[i] === 7 || (!pg[i] && ROADC.has(cls[i])) || (pg[i] === 2 && false));
@@ -379,6 +401,79 @@ function picture(file, B, marks) {
   fs.writeFileSync(file + '.json', JSON.stringify({ ax0: B.ax0, ay0: B.ay0 }));
 }
 
+// ------------------------------------------------------------------ phase 2: the big station (D, E)
+// measured on the towns' plans (plan pixels, x from the tile's middle, y north negative) and the routes'
+// samples: the track between the forecourt and the main street, the forecourt on the street, vehicles
+// on the carriageway, square or car park only and not on each other, tracks under the hall, the
+// building beside the hall and off the streets, the station not the same in every town
+const M = { ASPH: 1, WALK: 2, PLAZA: 3, PARK: 5, DRIVE: 12, MARK: 17, TBED: 19, TRAIL: 20, TSLEEP: 21, PORTAL: 23 };
+function matAt(p, x, y) { for (let k = p.ground.length - 1; k >= 0; k--) { const r = p.ground[k]; if (x >= r[0] && x < r[2] && y >= r[1] && y < r[3]) return r[4]; } return 0; }
+function bahnhof(d, B, out) {
+  const between = [], notOn = [], cars = [], few = [], bld = [], sig = [];
+  const TRK = new Set([M.TBED, M.TRAIL, M.TSLEEP, M.PORTAL]), CARON = new Set([M.ASPH, M.PLAZA, M.PARK, M.DRIVE, M.MARK]);
+  for (const p of d.plans) {
+    if (!p.city) continue;
+    const [cx, cy] = B.planXY(p), at = (x, y) => [cx + x, cy + y];
+    // vehicles (bus 1, taxi 2, car 0; bikes stand in their rack): on a road, the square or a car park, not over one another
+    const fp = p.cars.filter((c) => c[3] !== 3).map((c) => { const [x, y, ax, kd] = c, w = kd === 1 ? (ax ? 8.4 : 2.7) : (ax ? 3.3 : 1.8), h = kd === 1 ? (ax ? 2.7 : 8.4) : (ax ? 1.8 : 3.3), up = kd === 1 ? 1.5 : 0.75; return [x, y, x + w, y + h, up, kd]; });
+    for (const f of fp) {
+      let bad = 0;
+      for (let y = Math.floor(f[1]); y < Math.ceil(f[3]); y++) for (let x = Math.floor(f[0]); x < Math.ceil(f[2]); x++) if (!CARON.has(matAt(p, x, y))) bad++;
+      if (bad) cars.push([...at(Math.floor(f[0]), Math.floor(f[1])), 'Fahrzeug ' + f[5] + ' neben der Fahrbahn ' + f[0] + ',' + f[1]]);
+    }
+    for (let a = 0; a < fp.length; a++) for (let c = a + 1; c < fp.length; c++) { const f = fp[a], g = fp[c]; if (f[0] < g[2] && g[0] < f[2] && f[1] - f[4] < g[3] && g[1] - g[4] < f[3]) cars.push([...at(Math.floor(f[0]), Math.floor(f[1])), 'Fahrzeuge übereinander']); }
+    if (p.st < 3 || !p.trk) continue;
+    const t = p.trk, hall = p.b.find((q) => q[0] === 'glasshall'), house = p.b.find((q) => q[0] === 'hall2');
+    const xa = Math.min(t.x0, t.x1) - 12, xb = Math.max(t.x0, t.x1) + 12;
+    // the forecourt: the square of the station (north of the main street, within the station's reach)
+    const fore = (x, y) => matAt(p, x, y) === M.PLAZA;
+    const inB = (q, x, y) => q && x >= q[1] && x < q[3] && y >= q[2] && y < q[4];
+    let touch = 0;
+    for (let x = xa; x < xb; x++) {
+      let ymax = -1e9;
+      for (let y = -40; y < 1; y++) if (fore(x, y) || inB(house, x, y)) ymax = y;
+      if (ymax < -1e8) continue;
+      let trk = false;
+      for (let y = ymax + 1; y < 3; y++) if (TRK.has(matAt(p, x, y))) trk = true;
+      if (trk) between.push([...at(x, ymax + 1), 'Gleis zwischen Vorplatz und Strasse']);
+      else if (ymax >= -1 && fore(x, ymax) && matAt(p, x, 3) === M.ASPH) touch++;
+    }
+    // the routes' line under the forecourt or the building (a way in under them)
+    for (const r of d.rails) for (let q = 0; q < r.SX.length; q += 2) {
+      const x = Math.floor(r.SX[q]) - cx, y = Math.floor(r.SY[q]) - cy;
+      if (x < xa || x >= xb || y < -40 || y > 2) continue;
+      if (fore(x, y) || inB(house, x, y)) { between.push([cx + x, cy + y, 'Strecke unter Vorplatz oder Gebäude']); break; }
+    }
+    if (touch < 8) notOn.push([...at(t.x0, 0), 'Vorplatz nicht an der Hauptstrasse (' + touch + ' px)']);
+    // the tracks under the hall: rows of sleepers over most of its length
+    if (hall) {
+      let rows = 0;
+      for (let y = hall[2]; y < hall[4]; y++) { let n = 0; for (let x = hall[1]; x < hall[3]; x++) if (matAt(p, x, y) === M.TSLEEP) n++; if (n >= 0.6 * (hall[3] - hall[1])) rows++; }
+      if (rows < 3) few.push([...at(hall[1], hall[2]), rows + ' Gleise unter der Halle']);
+    } else few.push([...at(t.x0, -10), 'keine Halle']);
+    // the building: off the streets, beside the hall (along one of its sides, not past it)
+    if (house) {
+      let road = 0;
+      for (let y = Math.floor(house[2]); y < Math.ceil(house[4]); y++) for (let x = Math.floor(house[1]); x < Math.ceil(house[3]); x++) { const m = matAt(p, x, y); if (m === M.ASPH || m === M.MARK) road++; }
+      if (road) bld.push([...at(house[1], house[2]), 'Empfangsgebäude auf der Strasse']);
+      if (hall) {
+        const inX = house[1] >= hall[1] && house[3] <= hall[3], inY = house[2] >= hall[2] && house[4] <= hall[4];
+        const touches = house[1] <= hall[3] && hall[1] <= house[3] && house[2] <= hall[4] + 2 && hall[2] <= house[4];   /* (+2: the hall's front wall stands on the 2 rows before it, the building against it) */
+        if (!touches || !(inX || inY)) bld.push([...at(house[1], house[2]), 'Empfangsgebäude ragt über die Halle']);
+      }
+    }
+    sig.push([p, JSON.stringify([t.x0, t.x1, hall && hall.slice(1, 5), house && house.slice(1, 5)])]);
+  }
+  out('bahnhof', 'Gleis zwischen Vorplatz und Hauptstrasse', places(between, 6));
+  out('bahnhof', 'Vorplatz nicht an der Hauptstrasse', notOn);
+  out('bahnhof', 'Fahrzeug neben der Fahrbahn oder auf einem anderen', places(cars, 2));
+  out('bahnhof', 'Weniger als 3 Gleise unter der Halle', few);
+  out('bahnhof', 'Empfangsgebäude auf der Strasse oder über die Halle', bld);
+  // (scene 169: five towns of five forms; the late Earth: its D and E towns)
+  const same = sig.length >= 2 && sig.every((s) => s[1] === sig[0][1]) ? [[...B.planXY(sig[0][0]), sig.length + ' Bahnhöfe gleich']] : [];
+  out('bahnhof', 'Bahnhof in allen Städten gleich und an derselben Stelle', same);
+}
+
 // ------------------------------------------------------------------ run
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -405,6 +500,7 @@ function picture(file, B, marks) {
     };
     if (process.env.KEEP) { const [kx, ky] = process.env.KEEP.split(',').map(Number); for (const r of d.rails) if (r.keep && r.keep.some((q, i) => i && Math.hypot(q[0] - kx, q[1] - ky) + Math.hypot(r.keep[i - 1][0] - kx, r.keep[i - 1][1] - ky) < Math.hypot(q[0] - r.keep[i - 1][0], q[1] - r.keep[i - 1][1]) + 30)) console.log('KEEP', JSON.stringify({ a: r.a, b: r.b, keep: r.keep, ease: r.ease, path: r.path })); for (const p of d.plans) if (p.city) { console.log('PLAN', p.x, p.y, 'st', p.st, B.planXY(p).join(','), p.trk ? Object.keys(p.trk).join('/') + ' cov ' + JSON.stringify(p.trk.cov) + ' sx ' + p.trk.sx : ''); if (process.env.PQ) { const [qx, qy] = process.env.PQ.split(',').map(Number); console.log('  at', qx, qy, JSON.stringify(p.ground.filter((q) => qx >= q[0] && qx < q[2] && qy >= q[1] && qy < q[3]).slice(-3))); } } }
     if (SEC.includes('gleise') || SEC.includes('bahnhof')) gleise(d, B, out);
+    if (SEC.includes('bahnhof')) bahnhof(d, B, out);
     if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
     if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
     console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne');

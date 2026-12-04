@@ -2777,3 +2777,112 @@ unter dem Vorplatz?»), Antwort wörtlich:
 
 Entscheid: Das Portal liest sich nicht als Tunnel. Nach dem Auftrag kommt
 das Gleis darum in Phase 2 von hinten in die Halle, ohne Tunnel.
+
+
+### Phase 1: Gleise
+
+Messung `node test/pixfehler.js gleise` über Szene 167 und 168 (Stufe 0, 2,
+4), Szene 169 (form1 bis 5, alle) und Erde spät.
+
+| Fehler | vorher (Runde 7) | nachher |
+| --- | --- | --- |
+| Knick über 45° | 8 | 0 (spät 2) |
+| harte Schräge (Treppe) | 22 | 0 |
+| Gleis im Fluss | 0 | 0 |
+| Gleisende offen | 16 | 0 |
+| Schranke ohne Strasse / doppelt | 20 | 0 |
+| Kasten aus Schranken | 0 | 0 |
+| Strasse endet am Gleis | 113 | 0 (spät 2) |
+| Schwellen unregelmässig | 5 | 0 |
+| Gleis ohne Rand | 206 | 0 |
+| Brücke (s168-4 / s167-4 / spät) | 1 / 2 / 1 | 0 |
+
+Rest in «spät»: der Bogen des Stadtgleises von Norden nach Süden in der
+mittleren Stadt (Knick 2, Strasse endet 2). Er hängt am Bahnhof D/E und wird
+mit Phase 2 neu gebaut.
+
+Prüfer Phase 1 (Versuch 1), Antwort wörtlich:
+
+> ## Prüfung Phase 1 (Gleise)
+>
+> Alle Koordinaten sind (x, y) in Pixeln des Originalbilds. Vergrösserte Ausschnitte liegen in /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p1rev/.
+>
+> 1. **Weiche vom oberen Hallengleis zur Strecke: weitgehend erfüllt, mit Mängeln.** Eine harte 45°-Treppe gibt es nicht mehr. Die Weiche fällt mit etwa 1:3 (rund 18°) ab.
+>    - Sie ist aber eine gerade, gleichmässige Schräge und kein S-Bogen.
+>    - In form1 hat der erste Schritt direkt an der Halle nur 1 Kunstpixel, ist also ein 45°-Knick (774–778, 280–284).
+>    - Wo die Weiche in die Strecke mündet, verschmelzen die Schienen zu einem hellgrauen Fleck von etwa 4 × 4 Kunstpixeln:
+>      - szene167_stufe4_spiel (765–783, 304–312)
+>      - szene168_stufe4_spiel (766–782, 365–382)
+>      - szene169_form1 (826–842, 305–322)
+>      - szene169_form5 direkt am Prellbock (826–842, 362–382)
+>      - spaet/erde_spiel, rechter Bahnhof am Prellbock (1045–1063, 365–382)
+> 2. **Kein Richtungswechsel über 45° auf kurzer Strecke: nicht erfüllt.**
+>    - spaet/erde_spiel (625–650, 368–395): Das Gleis Nord-Süd biegt auf etwa 6 Kunstpixeln um 90° in das Gleis Ost-West ab. Man sieht einen Schienenknäuel.
+>    - spaet/erde_nah (809–816, 515–531): Ein Gleis von Norden stösst rechtwinklig als T auf das Dorfgleis, ohne Bogen und ohne Weiche.
+>    - spaet/erde_nah (636–650, 469–477): sehr enger 90°-Bogen in den unteren Bahnhof.
+>    - Szene 168: Wo das Stadtgleis in die Strecke mündet, springt das Gleis um 1 Kunstpixel (4 px) nach unten, als senkrechte Stufe: stufe0 (802, 373–385), stufe2 (770, 373–385), stufe4 (810, 373–387).
+>    - szene168_stufe4_spiel (1230–1246, 378–390): Am Übergang zum Werkgleis der Fabrik springt das Gleis wieder um 1 Kunstpixel, und die obere Schiene bricht ab.
+>    - spaet/erde_nah (868–910, 481–492): Über der Flussbrücke macht das Gleis einen Buckel, zuerst hinauf, dann hinunter, dann wieder hinauf.
+> 3. **Gleis nie auf dem Fluss: teilweise erfüllt.** Die meisten Querungen sind saubere Brücken. In zwei Fällen nicht:
+>    - Szene 167 hat einen Knoten aus Strassenbrücke, Gleisbogen und Bahnübergang über dem Fluss. Der Fluss entspringt scheinbar unter dem Gleis: stufe0/2/4 (1060–1100, 70–110). In szene167_weit liegt das Brückendeck (#3d4552) längs auf etwa 22 px, mit Schatten und Pfeilern auf Strasse und Land statt auf Wasser (945–956, 409–431).
+>    - spaet/erde_nah (880–890, 483–490): Die Weiche des Bogens von Nordwesten liegt auf der Flussbrücke.
+> 4. **Kein offenes Gleisende, keine Lücke: nicht erfüllt.**
+>    - spaet/erde_spiel, Ostende des mittleren Bahnhofs (778–840, 345–385): Das untere Hallengleis endet nach etwa 18 px im Gras (796, 370–380). Das schräge obere Gleis endet ebenfalls im Gras (835, 365–368). Die Strecke beginnt erst bei 838, eine Reihe tiefer.
+>    - Dieselbe Lücke ist in spaet/erde_nah (690–706, 375–381) und in erde_mittel (665–675, 377–380) zu sehen.
+> 5. **Nur eine Schranke je Gleis und Strasse: nicht erfüllt.** spaet/erde_spiel (625–667, 365–407): Vier Schrankenpaare bilden einen geschlossenen weissen Kasten über der Kreuzung von Allee, Strasse und den zwei Gleisen. Gleich in spaet/erde_nah (627–650, 372–392). Die Übergänge in den Städten der Szene 169 sind dagegen sauber (siehe «In Ordnung»).
+> 6. **Eigener Streifen und Rand: teilweise erfüllt.**
+>    - spaet/erde_nah (730–790, 536–542): Das Gleis liegt direkt an der Oberkante der Landebahn, nur 1 bis 2 px dazwischen.
+>    - szene169_form2 (940–955, 355–390): Ein Haus mit Garage stösst ohne Abstand an den Gleisbogen.
+>    - Klein: In form2 berührt eine Baumkrone den Gleisrand (548–568, 300–305). Die schrägen Weichengleise haben keinen Kiesrand (#8e9071), z. B. in form1 (780–830, 285–300).
+>    - Sonst hat das Stadtgleis 1 Kunstpixel Rand und 1 Kunstpixel Gehweg. Das sind knapp 2 Kunstpixel.
+> 7. **Schwellen gleichmässig: erfüllt.** Gemessen an den Schrägen form4 (880–1130, 250–330) und form5 (0–290, 300–400): Schwellen in jeder zweiten Spalte, ohne Lücken. Auf den Bögen wirken sie leicht unruhig, aber ohne Lücken.
+> 8. **Keine Strasse endet am Gleis: nicht erfüllt.**
+>    - Szene 167 stufe0/2/4: Eine Strasse von Norden läuft neben dem Gleis und endet stumpf im Gras, 2 px vor dem Gleis (1000–1035, 60–280, Ende bei 1020, 277). In szene167_mittel ist es dieselbe Strasse (1235–1250, 430–545).
+>    - szene169_form2 (1005–1020, 395–415): Eine gebogene Strasse endet im Gras neben dem Gleisbogen.
+>
+> ## Fehlerliste
+> **Grob**
+> 1. Lücke zwischen Halle und Strecke am mittleren Bahnhof; zwei Gleisenden im Gras. spaet/erde_spiel (778–840, 345–385), ebenso erde_nah (690–706, 375–381).
+> 2. Abzweig mit 90° auf etwa 6 Kunstpixeln mitten in der Stadt, als Schienenknäuel. spaet/erde_spiel (625–650, 368–395).
+> 3. Schrankenkasten aus vier Paaren an derselben Kreuzung. spaet/erde_spiel (625–667, 365–407).
+> 4. T-Einmündung ohne Bogen. spaet/erde_nah (809–816, 515–531).
+>
+> **Mittel**
+> 5. Stufe von 1 Kunstpixel, wo das Stadtgleis in die Strecke mündet, in Szene 168: stufe0 (802, 373–385), stufe2 (770, 373–385), stufe4 (810, 373–387).
+> 6. Strassenstummel enden neben dem Gleis. szene167_stufe0/2/4 (1020, 277), szene167_mittel (1250, 540), szene169_form2 (1010–1020, 395–415).
+> 7. Gleis klebt an der Landebahn. spaet/erde_nah (730–790, 536–542).
+> 8. Haus stösst direkt an den Gleisbogen. szene169_form2 (940–955, 355–390).
+> 9. Fluss verschwindet unter dem Knoten aus Strassenbrücke und Gleisbogen; in der Ansicht «weit» liegt das Brückendeck längs und wirft Schatten auf Land. szene167_stufe4_spiel (1060–1100, 70–110), szene167_weit (945–956, 409–431).
+> 10. Gleis mit Buckel über der Flussbrücke; die Weiche liegt auf der Brücke. spaet/erde_nah (868–910, 481–492).
+> 11. Grauer Fleck an jeder Weichenmündung am Bahnhof, besonders dort, wo die Weiche direkt am Prellbock mündet. form5 (826–842, 362–382), erde_spiel (1045–1063, 365–382), szene168_stufe4 (766–782, 365–382).
+> 12. Enger 90°-Bogen in den unteren Bahnhof. spaet/erde_nah (636–650, 469–477).
+>
+> **Klein**
+> 13. Die Weiche ist eine gerade Schräge statt eines S-Bogens; der erste Schritt an der Halle ist 45°. form1 (774–778, 280–284), szene167_stufe4 (706–760, 280–306).
+> 14. Stufe von 1 Kunstpixel und abgebrochene Schiene am Übergang zum Werkgleis. szene168_stufe4_spiel (1230–1246, 378–390).
+> 15. Die schrägen Weichengleise haben keinen Kiesrand. form1 (780–830, 285–300), szene168_stufe4 (706–760, 340–365).
+> 16. Prellbock nur rot, ohne Weiss: szene168_stufe0 (558–562, 365–382), szene167_stufe0 (558, 300–320), form5 (838–842, 362–380). Der Prellbock der Fabrik in erde_spiel ist dagegen richtig rot-weiss.
+> 17. Baumkrone berührt den Gleisrand. form2 (548–568, 300–305).
+>
+> ## In Ordnung
+> - An den Bahnhöfen gibt es keine harte 45°-Treppe mehr.
+> - Brücken queren den Fluss sauber, mit Deck, Pfeilern und Schatten auf dem Wasser:
+>   - szene168_stufe4 (1062–1139, 365–390)
+>   - spaet/erde_spiel an der Fabrik (390–417, 370–385)
+>   - spaet/erde_nah, Gleis Nord-Süd (809–816, 505–515), und die Strecke zur Fabrik in Tschechien (1185–1200, 570–580)
+> - Der Werkgleis-Ring um die Fabrik in erde_spiel ist weich gebogen und endet am rot-weissen Prellbock über die ganze Bettbreite (382–388, 491–511).
+> - Die Fabrik in szene169_alle (480–580, 340–520) ist richtig angebunden.
+> - Die Bögen der Strecke sind weich:
+>   - szene167, grosser Bogen (1000–1060, 60–320), mit sauberer Abzweigung nach Westen (1030–1066, 290–320)
+>   - szene169_form2, Gabel (900–1100, 300–420)
+>   - die langen Schrägen in form4 und form5
+> - Die Bahnübergänge in den Städten der Szene 169 haben genau ein Schrankenpaar je Strasse, auch dort, wo eine Gasse nur von einer Seite kommt (form2 und form5).
+> - Die Schwellen sind auf geraden und schrägen Stücken regelmässig, jede zweite Spalte.
+> - Das Stadtgleis hat in den Formen 2 bis 5 meist Rand und Gehweg zur Strasse und Abstand zu den Häusern.
+> - In start/ gibt es noch keine Gleise; dort ist nichts zu bemängeln.
+
+Tor: nein (Messung nicht ganz 0, Prüfer grob 1 bis 4). Versuch 1 von 3.
+Viele Punkte betreffen die Bahnhöfe D/E und B/C (Lücke Halle–Strecke,
+Knoten an der Stadtkreuzung, Kasten aus Schranken, Einmündung bei der
+Halle); sie werden in Phase 2 neu gebaut. Versuch 2 der Phase 1 folgt darum
+nach Phase 2 mit denselben Bildern.

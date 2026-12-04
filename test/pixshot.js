@@ -36,8 +36,16 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     dir = a1; tag = 'erde'; zooms = a2 ? a2.split(',').map(Number) : null;
     await page.goto('file://' + HTML + '?worker=0&karte=erde' + (process.env.Q || ''));
     await page.waitForTimeout(800);
+    await page.evaluate(() => { let q = 20260; Math.random = () => { q = (q * 1103515245 + 12345) % 2147483648; return q / 2147483648; }; });   // (round 8: the game's seed fixed, the same game every run)
     await page.click('#fStart');
-    await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 300000 });
+    if (process.env.PHASE === 'spaet') await page.evaluate(() => { window.__byTicks = true; });
+    await page.waitForFunction(() => {
+      const g = G.debug.game;
+      if (!g || g.players.length <= 5) return false;
+      if (window.__byTicks && !window.__held) { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; document.getElementById('bPause').click(); window.__held = true; }   // (round 8: paused at once, «spaet» by ticks)
+      return true;
+    }, null, { timeout: 300000, polling: 'raf' });
+    if (process.env.PHASE === 'spaet') await page.evaluate(() => { const g = G.debug.game; while (g.ticks < 8) g.tick(); });   // (the start point always at the same tick)
     await page.evaluate(() => {
       const g = G.debug.game, W = g.W;
       // the Alps: Lombardy, Po and the snow of the Alps, coast of Liguria
@@ -46,10 +54,15 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       for (let y = 600; y < 900 && best < 0; y++) { const t = y * W + x0; if (g.canSpawnAt(t)) best = t; }
       G.debug.act({ k: 'spawn', t: best }); window.__spawn = best;   // (round 8: the towns of «spaet» around it, the same every run)
     });
+    if (process.env.PHASE === 'spaet') await page.evaluate(() => { const g = G.debug.game; while (g.phase !== 'play') g.tick(); });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 120000 });
     // PHASE=start: right after the start point is chosen (nothing built); PHASE=spaet: about 3
     // minutes of play (4 × speed) with several towns (round 4)
-    await page.waitForTimeout(process.env.PHASE === 'start' ? 300 : 6000);
+    // round 8: «spaet» by ticks, not by the clock (as test/pixfehler.js): paused, the game run on to a
+    // fixed tick, so every run shows the same routes and towns
+    const tickTo = (n) => page.evaluate((n) => { const g = G.debug.game; while (g.ticks < g.playStart + n) g.tick(); }, n);
+    if (process.env.PHASE === 'spaet') { await page.evaluate(() => { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; }); await tickTo(60); }
+    else await page.waitForTimeout(process.env.PHASE === 'start' ? 300 : 6000);
     if (process.env.PHASE === 'spaet') process.env.BAUTEN = '1';
     // BAUTEN=1: a few buildings of the player around the start, so town and land are seen together
     if (process.env.BAUTEN) await page.evaluate(() => {
@@ -61,10 +74,7 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
     });
     if (process.env.PHASE === 'spaet') {
-      const speed = () => page.evaluate(() => { const m = document.getElementById('modal'); if (m) m.style.display = 'none'; document.getElementById('bSpeed').click(); });   // past a message window
-      await speed(); await speed();
-      await page.waitForTimeout(45000);
-      await speed();
+      await tickTo(1860);   // (about 45 s at four times the speed)
     }
   }
   fs.mkdirSync(dir, { recursive: true });

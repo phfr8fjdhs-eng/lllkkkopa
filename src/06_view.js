@@ -1574,13 +1574,22 @@
     else { ey = uy + Math.sign(by - uy) * Rt; ex = ax + (bx - ax) * (ey - ay) / ((by - ay) || 1); side = by > uy ? 's' : 'n'; }
     const iE = idx[i - 1] + Math.max(Math.abs(ex - ax), Math.abs(ey - ay));
     const out = eased ? 0 : 4 / K, nx = side === 'e' ? 1 : side === 'w' ? -1 : 0, ny = side === 's' ? 1 : side === 'n' ? -1 : 0;
-    let pts;
+    let pts, zr = 0;
     if (P.city) {
       // the middle of the rail strip (−4..1), on the same row of art pixels as the station's track of the
       // plan (round 6: G.PixMap.plan rounds its rows from the tile's middle); the train stops at the platform
       const T = P.pl.trk, yc = (Math.round((uy + 0.5) * K - 2) + 0.5) / K - 0.5, xc = (Math.round((ux + 0.5) * K - 2) + 0.5) / K - 0.5, S = [ux + (T ? T.sx : 17) / K, yc];
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];   // (round 7: the corner of a route out north or south as a curve, pixRailGeo)
+      if (T && T.zone) {
+        // round 8 (review 7.4 grob 1: the track between the forecourt and the main street): D, E: the
+        // train stops in the hall on its south track (plan y T.ya), leaves it at the end towards the route
+        // and runs down to the town's rail strip at the station's end in a long S (stationPlan)
+        const ya = (Math.round((uy + 0.5) * K + T.ya) + 0.5) / K - 0.5, tx = side === 'e' ? 1e9 : side === 'w' ? -1e9 : xc;
+        const right = tx > ux + (T.hx + T.hE) / 2 / K;
+        if (!nx) { const yb = T.yb !== undefined ? (Math.round((uy + 0.5) * K + T.yb) + 0.5) / K - 0.5 : ya; pts = [[S[0], yb], [xc, yb], B]; zr = 14 / K; }   // (round 8: a route north or south: on the hall's row out to the rail column, on the hall's middle track (stationPlan: no buffer stop there), a curve into it that is straight before the main street)
+        else pts = [[S[0], ya], [ux + (right ? T.hE : T.hx) / K, ya], [ux + (right ? T.tx1 : T.tx0) / K, yc]].concat(pts.slice(1));
+      }
       if (!eased) pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);   // (round 6: eased, the S begins at the edge, easePath)
     } else if (P.fac >= 0) {
       // (review 6.3: the route ended at a buffer stop in front of the factory, its siding apart) into the
@@ -1635,7 +1644,8 @@
     if (!P.city) for (let k = 0; k < ps.length; k++) ps[k] = iE;   // (trains stop at the yard's edge)
     // drop the route's points that the link already passed (still inside or behind the pushed edge)
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
-    return { pts: pts, ps: ps, i: i, tight: pts.length,   /* round 8: the edge point kept too, so a curve after it does not begin inside the town */ rm: P.city && !nx ? [2 / K, 7 / K] : null };   // its points turn tightly (inside the town's strip)
+    const TZ = P.city && P.pl.trk && P.pl.trk.zone;   // (round 8: D, E: the S out of the hall, as wide as its legs allow)
+    return { pts: pts, ps: ps, i: i, tight: pts.length,   /* round 8: the edge point kept too, so a curve after it does not begin inside the town */ rm: TZ ? (nx ? [0, 8 / K, 8 / K] : zr ? [0, zr] : [0, 8 / K, 8 / K, 7 / K]) : P.city && !nx ? [2 / K, 7 / K] : null };   // its points turn tightly (inside the town's strip)
   }
   function pixRailGeo(e, g) {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
@@ -1653,6 +1663,33 @@
     // the other end: the same from its side, on the reversed line (steps counted back)
     const rx = X.slice().reverse(), ry = Y.slice().reverse(), ri = I.map(function (v) { return total - v; }).reverse();
     const Bf = rx.length > 1 ? endFix(rx, ry, ri, e.b, K, EP.eb) : null;
+    if (Bf && nA && Bf.i > rx.length - nA) {
+      // round 8 (two towns so near that their squares overlap: the other end dropped the first town's
+      // own points, the S out of its station hall began under the roof): those points stay; this end's
+      // points that would lie past them (the line running back) go
+      Bf.i = rx.length - nA;
+      const qx = rx[Bf.i], qy = ry[Bf.i];
+      while (Bf.pts.length > 1) {
+        const p = Bf.pts[Bf.pts.length - 1], b = Bf.pts[Bf.pts.length - 2];
+        if ((qx - p[0]) * (p[0] - b[0]) + (qy - p[1]) * (p[1] - b[1]) >= 0) break;
+        Bf.pts.pop(); Bf.ps.pop();
+      }
+      // the two towns' columns (rows) side by side: this end's corner turns into its column, the other's
+      // edge point lies in the other column; between the two corners an S at 1 : 3 (as easeEnd)
+      const n2 = Bf.pts.length, p = Bf.pts[n2 - 1], b = n2 > 1 ? Bf.pts[n2 - 2] : null, j2 = Bf.i + 1;
+      // (the other town's edge point on the line between this end's corner and the other's: left out, so the corner keeps its curve)
+      if (j2 < rx.length && Math.abs((qx - p[0]) * (ry[j2] - p[1]) - (qy - p[1]) * (rx[j2] - p[0])) < 1e-6 && (qx - p[0]) * (rx[j2] - qx) + (qy - p[1]) * (ry[j2] - qy) > 0) Bf.i = j2;
+      if (b && j2 < rx.length && Math.abs(p[1] - b[1]) < 1e-6 && Math.abs(rx[j2] - qx) < 1e-6 && Math.abs(qx - p[0]) > 1e-6) {
+        const d = Math.abs(qx - p[0]), m = (p[1] + ry[j2]) / 2, sg = Math.sign(ry[j2] - p[1]);
+        if (Math.abs(ry[j2] - p[1]) > 3 * d + 2 * 14 / K) {
+          Bf.pts.push([p[0], m - sg * 1.5 * d], [qx, m + sg * 1.5 * d]); Bf.ps.push(Bf.ps[n2 - 1], Bf.ps[n2 - 1]);
+          Bf.i = j2;
+          if (Bf.rm) Bf.rm = Bf.rm.slice(0, n2).concat([3.2, 3.2]);
+        }
+      }
+      Bf.tight = Bf.pts.length;
+      if (Bf.rm) Bf.rm = Bf.rm.slice(0, Bf.pts.length);
+    }
     let X2 = rx, Y2 = ry, I2 = ri;
     if (Bf) { X2 = Bf.pts.map(function (p) { return p[0]; }).concat(rx.slice(Bf.i)); Y2 = Bf.pts.map(function (p) { return p[1]; }).concat(ry.slice(Bf.i)); I2 = Bf.ps.concat(ri.slice(Bf.i)); }
     X2.reverse(); Y2.reverse(); I2 = I2.map(function (v) { return total - v; }).reverse();
@@ -1695,7 +1732,7 @@
       const P = planOf(u), cv = P && P.city && P.pl && P.pl.trk && P.pl.trk.cov;
       if (!cv) continue;
       const ux = u.x + (P.off ? P.off[0] / K : 0), uy = u.y + (P.off ? P.off[1] / K : 0);
-      (geo.cov || (geo.cov = [])).push(ux + (cv[0] - 1) / K, uy - 6 / K, ux + cv[1] / K, uy + 2 / K);
+      (geo.cov || (geo.cov = [])).push(ux + cv[0] / K, uy + cv[1] / K, ux + cv[2] / K, uy + cv[3] / K);   // (round 8: the hall of D, E; trains in it are under its roof)
     }
     TGEO.set(e, geo);
     return geo;
@@ -1927,7 +1964,7 @@
         const ox = P.off ? P.off[0] : 0, oy = P.off ? P.off[1] : 0, cx = (u.x + 0.5) * k + ox * sc, cy = (u.y + 0.5) * k + oy * sc;
         aves.push(cx, cy, P.pl.R * sc, P.pl.ground);
         // round 6: the station's own track (the plan draws it): the route's is not drawn there
-        if (P.pl.trk) stz.push(cx + P.pl.trk.x0 * sc - 0.5, cy - 6 * sc, cx + P.pl.trk.x1 * sc + 0.5, cy + 2 * sc);
+        if (P.pl.trk) { const z = P.pl.trk.zone; if (z) stz.push(cx + z[0] * sc - 0.5, cy + z[1] * sc, cx + z[2] * sc + 0.5, cy + z[3] * sc); else stz.push(cx + P.pl.trk.x0 * sc - 0.5, cy - 6 * sc, cx + P.pl.trk.x1 * sc + 0.5, cy + 2 * sc); }   // (round 8: D, E: the hall only; the page draws the S out of it)
       }
     }
     const inStation = function (x, y) { for (let q = 0; q < stz.length; q += 4) if (x >= stz[q] && x <= stz[q + 2] && y >= stz[q + 1] && y <= stz[q + 3]) return true; return false; };
