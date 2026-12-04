@@ -3783,6 +3783,338 @@ Kiesrands; B/C behält immer seine zweite Zelle (die Weiche als Bogen über
 unter dem Bogen wieder gelegt; Bus und Unterstand einen Pixel weg vom
 Gebäude.
 
-NÄCHSTER SCHRITT: Phase 4 (Strassen): Messung «strassen» in
-`test/pixfehler.js` (gebaut, auf Runde 7 rot), dann die Fehler beheben,
-alle Bilder, Prüfer für Phase 3 (Versuch 2) und Phase 4 zusammen.
+#### Phase 3, Versuch 2
+
+Messung «treppe» nach Versuch 2: alles 0 (siehe Tabelle oben).
+
+Prüfer Phase 3 (Versuch 2), Antwort wörtlich:
+
+> ## Was ich sehe (ohne Hinweis)
+> Gesehen habe ich vier Haltestellen A: Szene 167 Stufe 0 (um x 560–625, y 255–305), Szene 168 Stufe 0 (um x 560–625, y 315–365), Szene 167 weit (x 829–842, y 455–470) und Erde spät, nah (x 455–475, y 410–420). Alle sind gleich aufgebaut. Am Gleis steht ein Wartedach mit Rand in Dunkelblau und hellblauem Dach, rechts davon ein Häuschen mit rotem Dach. Zwischen beiden und der Strasse, über dem Dach, liegen:
+> - eine leere Kiesfläche, 5 × 6 Kunstpixel (167 Stufe 0: x 558–577, y 261–284). Sie ist leer bis auf einen grauen Einzelpixel in 168 bei (570, 337).
+> - unter einer hellen Querlinie drei schmale, aufrechte Dinger mit je 1 × 4 Kunstpixeln: oben und unten ein dunkler Pixel, dazwischen 2 Pixel rot, blau und rot (167: x 582, 586, 594, y 269–284; 168: dieselben x, y 329–344). In Spielgrösse sieht man nur einen rot-blau-roten Fleck von etwa 12 × 16 Gerätepixeln, ein Fähnchen oder ein Automat. Erst stark vergrössert lese ich «Velos im Ständer», aber ebenso gut «drei stehende Leute» (dunkler Kopf, farbiges Hemd, dunkle Beine). Das rote und das blaue Ding kleben ohne Lücke aneinander und wirken wie ein einziges Ding, 2 Pixel breit. Man sieht also eher zwei Dinge als drei.
+> - unter dem roten Häuschen ein 3 × 3 grosses Kästchen ohne Rand, grau, hellblau und weiss (167: x 610–621, y 293–304). Es könnte eine Wand, ein Automat oder ein Briefkasten sein. Was es ist, lässt sich nicht sagen.
+> - ein Auto sehe ich nirgends.
+>
+> ## Fehler
+> ### grob
+> 1. szene168_stufe4_spiel.png, x 315–500, y 290–385: Westlich der Stadt liegt ein zweiter Bahnhofsboden mit Gleisen, Weichen, Bahnsteigen und Beton. Darauf stehen ein Glasturm (x 365–410, y 230–325) und ein Wohnblock (x 445–495, y 285–350), also Gebäude mitten auf Gleisen und Weichen. Die Gleise enden blind, keine Strecke führt hinaus. (Das gehört nicht zur Phase A/B/C, ist aber im Bild.)
+> 2. szene167_mittel.png, Stadt unten rechts (x 1000–1130, y 495–605): Boden und Bild passen nicht zusammen. Das Bild zeigt Empfangsgebäude und Bus von B/C (x 1019–1056, y 499–535). Am Boden liegt aber eine Haltestelle A mit nur einem Gleisstummel (x 1019–1051, y 545–565), ohne zweiten Bahnsteig und ohne Treppen. Die Strecke von Osten hört bei x 1091 im Gras auf, und zwischen x 1051 und 1091 liegt Gras statt Gleis. Reste der Weiche liegen als lose graue Pixel im Gras (x 1048–1069, y 533–551).
+>
+> ### mittel
+> 3. Velos zu lang (alle A, z. B. szene167_stufe0_spiel.png x 582–597, y 269–284): Jedes Velo ist 4 Kunstpixel lang. Ein Taxi ist innen 4 × 3 Pixel gross, mit Rand 6 × 5 (szene169_form1.png, x 618–673, y 306–325). Ein Velo ist damit gleich lang wie ein Auto oder länger, nicht halb so lang.
+> 4. Velos nicht als Velos zu erkennen (alle A): Sie sind nur 1 Pixel breit, und alle drei haben genau dasselbe Muster dunkel–Farbe–Farbe–dunkel. Ein Rahmen zwischen den Rädern ist nicht zu sehen, weder Lenker noch Lücke. Das rote und das blaue Velo kleben ohne Lücke aneinander (x 582 und 586). Ein Velo ist gerade «quer» gestellt, nicht schräg. Mit 3 Stück liegt die Zahl am unteren Rand, und zu sehen sind zwei Gruppen. Ohne Hinweis lesen sich die Figuren genauso gut als Personen.
+> 5. Kein Auto bei A (167/168 Stufe 0, Erde nah x 455–475, y 410–420): Laut doku/stil.md gehört «ein Auto auf Kies» dazu. Die Kiesfläche (167: x 558–577, y 261–284) ist leer. Ohne Auto gibt es auch keinen Vergleich für die Länge der Velos.
+> 6. B/C ohne Vorplatz und ohne Taxi (szene167_stufe2_spiel.png x 555–635, y 200–270; szene168_stufe2_spiel.png y +60; spaet/erde_spiel.png x 950–1010, y 290–330): Das Empfangsgebäude steht im Gras, ein Taxi fehlt. Der «Bus» (167 Stufe 2: x 558–597, y 229–264) ist nur 10 × 9 Pixel gross, fast quadratisch, und reicht über den Gehweg (x 554–561). Er klebt ohne Lücke an der linken Wand des Gebäudes (gemeinsamer Rand bei x 590–597). Als Bus ist er nicht zu lesen, er wirkt wie ein zweites Wartehäuschen.
+> 7. Hausbahnsteig B/C nur 2 Kunstpixel tief, die Treppe füllt ihn ganz aus (167 Stufe 2: x 566–589, y 269–276; 168: y 329–336). Neben der Treppe bleibt kein Platz zum Gehen. Am Mittelbahnsteig (x 566–589, y 301–308) bleibt nur 1 Pixel.
+> 8. Treppe an einer langen Bahnsteigkante fehlt: Beide Treppen liegen gleich am Westende im Innern der Bahnsteige. An keiner Längskante liegt eine Treppe (alle B/C-Bilder).
+> 9. Zug steht neben dem Bahnsteig (szene167_nah.png, Zug x 724–837, y 362–387): Der Bahnsteig endet bei etwa x 738 bis 770. Nur rund 15 Gerätepixel des Zugs stehen am Bahnsteig, der Rest steht auf der Weiche. Der Bahnsteig ist nur etwa halb so lang wie der Zug.
+> 10. Dunkelgrüne Rechtecke unter den Bäumen am Bahnhof B/C (167 Stufe 2: x 638–654, y 249–265; x 666–682, y 253–269; x 626–657, y 274–285; 168 Stufe 2: x 640–656 und x 668–684, y 300–326; x 628–660, y 336–344; ebenso in szene167_nah.png, szene168_nah.png, spaet/erde_spiel.png und spaet/erde_nah.png): Die Flächen sind flach #2b5d46, ohne Rand, eckig, und eine reicht bis an die Weiche. Als Schatten sind sie falsch: Sie dunkeln den Boden nicht auf 70 % ab, haben einen anderen Farbton als die olivfarbenen Baumschatten anderswo (z. B. Ring in 168) und liegen senkrecht unter der Krone statt nach rechts unten (Regel 3). Als Busch fehlt ihnen der Umriss (Regel 6).
+> 11. szene167_weit.png, kleine Stadt (x 800–860, y 445–495): Rathaus, Häuser und Haltestelle stehen ohne Strassen im Gras. Das Gleis endet bei x 846, vor der Haltestelle. Der Prellbock (x 829, y 465–470) hängt ohne Gleis in der Luft. In Stufe 0 hat derselbe Ort Strassen. Vermutlich war die Kachel noch nicht fertig, sichtbar ist es trotzdem.
+> 12. Ring um den Platz (szene168_stufe2_spiel.png x 470–620, y 418–560; ebenso spaet/erde_spiel.png x 890–1000, y 400–500): Das Rathaus deckt den ganzen inneren Platz und den oberen Teil des Rings zu. Der Vorbau steht auf der Fahrbahn (x 534–550, y 496–509). Bäume stehen auf dem Asphalt des Rings (x 494–514 und x 570–590, y 458–500) und auf seiner Aussenkante (x 462–486 und x 598–622, y 510–538).
+>
+> ### klein
+> 13. Häuschen und Wartedach bei A überlappen sich (167 Stufe 0: x 602–609, y 285–292; 168: y +60). Der Rand des Häuschens liegt auf der rechten Ecke des Dachs, die beiden Dinge kleben zusammen.
+> 14. Das Kästchen unter dem Häuschen (167 Stufe 0: x 610–621, y 293–304) hat keinen Umriss (Regel 6) und ist nicht zu deuten.
+> 15. Das Dach auf dem Mittelbahnsteig B/C (167 Stufe 2: x 594–617, y 297–308) ist ein flaches weiss-hellblaues Rechteck ohne Rand und ohne Schatten (Regel 3 und 6). Auf dem Hausbahnsteig liegen helle Einzelpixel (x 594–609, y 269–272), die wie Rauschen wirken.
+> 16. Die Treppen lesen sich als Gitter oder Bank: 6 × 2 Pixel in senkrechten Streifen, ohne Geländer und ohne dunkleres Ende als Zeichen für die Tiefe.
+> 17. Die Baumkrone rechts am Empfangsgebäude (167 Stufe 2: x 634–650, y 233–265) hat zum Gebäude hin keinen eigenen Umriss und verschmilzt mit dessen Rand.
+> 18. Haltestelle A ohne Strecke (spaet/erde_nah.png x 455–475, y 410–420): Der Gleisstummel hat zwei Prellböcke, und sein Kiesrand stösst ohne Gehweg an den Wendeplatz im Osten (x 472–478, y 427–430).
+> 19. Das Gebäude südöstlich der Kreuzung (spaet/erde_nah.png x 463–470, y 432–437) ragt etwa 5 Pixel über die Fahrbahn der Querstrasse.
+> 20. Die Uhr am Empfangsgebäude ist nur ein weisser Fleck aus 3 Pixeln (167 Stufe 2: x 602–609, y 225–232).
+>
+> ## In Ordnung
+> - Die Treppen auf beiden Bahnsteigen B/C sind in allen Bildern frei sichtbar (167/168 Stufe 2 und nah, Erde spät nah und Spiel). Treppenpixel unter Fahrzeug oder Dach: 0. Bus und Zug liegen nicht darüber.
+> - Die Treppen bestehen aus Stufen in #2c303d und #5b626e wie in stil.md.
+> - Die Velos haben dunkle Räder (#2c303d) an beiden Enden, einen farbigen Rahmen und eine helle Ständerlinie (#cbd0d3) darüber. Es sind 3 Stück.
+> - Der Prellbock am Westende von A ist rot. Eine Weiche B/C ist als S-Bogen zu sehen.
+> - Der Bahnübergang (weisse Balken, rote Pfosten) liegt nur auf der Fahrbahn (spaet/erde_nah.png).
+> - Licht kommt von oben links, die Kunstpixel sind überall gleich gross. In den Stationsbildern finde ich kein Schwarz und keine Halbtransparenz.
+
+Tor: nein (Prüfer grob 1, 2; die Velos liest er erst vergrössert als
+Velos, gleich gut als Personen). Versuch 2 von 3. Die beiden groben Punkte
+sind keine Fehler von A oder B/C: grob 1 ist der Bahnhofsboden von D/E auf
+der falschen Seite in Szene 168 Stufe 4 (auch Phase 1 grob 3, Phase 4
+grob 4), grob 2 wohl eine Kachel, die beim Bild noch nicht neu gezeichnet war
+(Stufe B im Bild, Boden von A; nicht nachgeprüft). Offen für Versuch 3: Velos 2 Pixel breit
+mit Lücke, halb so lang wie ein Auto, ein Auto auf dem Kies, Treppe an der
+Längskante, Bahnsteig so lang wie der Zug.
+
+### Phase 4: Strassen
+
+Messung `node test/pixfehler.js strassen` (alle Orte):
+
+| Fehler | vorher (Runde 7) | nachher |
+| --- | --- | --- |
+| Strassenende ohne Anschluss | 216 | 0 |
+| Strasse mit mehr als einer Fahrbahnfarbe | 4 | 0 |
+| Brücke nicht fast rechtwinklig zum Fluss (70° bis 110°) | 6 | 0 |
+| Strassenpixel auf Wasser ohne Brücke | 17 | 0 |
+
+Alle anderen Abschnitte («gleise», «bahnhof», «treppe») bleiben an allen
+Orten 0. In «gleise» zählt der Rand einer Strasse, die ein Gleis im Bogen
+schräg quert, nicht mehr als Ende am Gleis (die Strasse läuft dort längs
+weiter, `doku/aenderungen.md`).
+
+Was gemacht ist: `doku/aenderungen.md`, Abschnitte «Phase 4».
+
+Prüfer Phase 4 (Versuch 1), Antwort wörtlich:
+
+> ## Fehler
+>
+> ### grob
+>
+> 1. **Häuser stehen auf der Hauptstrasse.** Das Dach deckt die halbe Fahrbahn, an mehreren Stellen auch die Mittellinie.
+>    - szene169_form1.png x 862–905, y 342–400: Das Dach liegt über den Mittelstrichen (y 345).
+>    - szene169_form2.png x 285–330, y 340–400: Der Umriss `#2e2118` liegt bei y 345 auf der Mittellinie.
+>    - szene169_form5.png x 283–330, y 400–460: Der Umriss liegt bei y 402 auf der Mittellinie.
+>    - szene167_nah.png x 845–885, y 402–430: am Stadtausgang.
+>    - szene168_stufe4_spiel.png x 802–854, y 402–460.
+>    - szene168_stufe2_spiel.png x 720–770, y 400–460.
+>    - spaet/erde_spiel.png x 730–762, y 395–437.
+> 2. **Strassen und Wendeplätze ohne jeden Anschluss.**
+>    - szene169_form5.png: Zwei Wendeplätze (x 382–438 und x 465–515, y 177–225) haben keine Zufahrt. Ein Wohnblock (x 427–475, y 195–270) steht halb auf beiden. Der rechte ist zweifarbig: links mauve `#60525c`, rechts grau `#4f515e`.
+>    - szene169_form2.png: Ein Wendeplatz (x 444–497, y 125–180) hat eine Strasse nach Osten. Sie endet bei x 574 (y 145–160), 2 bis 3 Kunstpixel Gras vor dem Gehweg der Allee. Die Strasse ist also nirgends angeschlossen. Die Häuser x 500–575, y 158–215 stehen darauf.
+>    - szene169_form4.png: Die Wendeplätze x 461–508, y 425–478 und x 676–726, y 422–478 erreicht man nur unter den Blöcken hindurch. Die Strasse läuft unter dem Gebäude. Auf der anderen Blockseite enden Stummel blind vor der Allee: x 552–573, y 363–378 und y 442–457, dazu x 676–697, y 360–378.
+>    - szene168_nah.png: Der Wendeplatz südlich des Kreisels (x 640–690, y 566–612) ist vom Ring durch ein Gehwegband getrennt (x 646–678, y 557–566). Es ist eine Asphaltscheibe ohne Zufahrt. Dasselbe in spaet/erde_spiel.png x 922–962, y 511–555.
+> 3. **Eine Strasse, zwei Fahrbahnfarben, mitten in der Stadt.**
+>    - szene169_form5.png: Die Promenadenstrasse ist bis x 488 mauve `#60525c` (Mittelstriche `#cbbfc1`). Ab x 490 ist sie grau `#4f515e` (Striche `#cbd0d3`), mit harter Naht vor dem Bahnhof (y 395–415).
+>    - szene167_nah.png x 878, y 398–410: Die Stadtstrasse ist grau, ab dem Stadtrand mauve. Die Naht verläuft senkrecht, die Breite springt von 2 auf 3 Kunstpixel, und die Mittelstriche wechseln von weiss auf `#92868c`.
+>    - szene168_stufe0_spiel.png x 602–645, y 390–418: Ein Übergangsstück. Ein heller Randstein `#6c707e` steht quer über der Fahrbahn (x 602–605, y 394–410). Die Fahrbahnkante springt um ein Kunstpixel. Daneben liegen hellgrüne Flecken `#6d8c46`, die nicht zur Wiese passen. Ab x 645 ist die Strasse mauve.
+> 4. **Gebäude auf Gleisen.** szene168_stufe4_spiel.png: Ein Hochhaus (x 366–414, y 232–354) und ein Wohnblock (x 450–496, y 284–352) stehen auf den Gleisen und Bahnsteigen der Betonplatte westlich der Glashalle. Die Gleise enden am Plattenrand (x 315, y 345–352) ohne Prellbock. Das widerspricht auch «Nichts Grosses neben dem Bahnhof».
+>
+> ### mittel
+>
+> 5. **Blind endende Gassen und Stummel** (mittel 8 ist weiter offen).
+>    - szene167_stufe4_spiel.png: Zwei Strassen enden bei x 514 im Gras, 2 bis 3 Kunstpixel vor dem Gehweg der Allee (y 146–162 und y 217–242). Dazu ein Stummel x 490–514, y 422–438.
+>    - szene169_form1.png: Die Gassen östlich der Allee enden am Gehweg mit einem hellen, zerfransten Abschluss `#6c707e` (x 682–694; y 418–454, 522–540, 574–600). Das ist die «Seitengasse mit hellem Quadrat am Ende». Die Gassen im Westen enden am Gehwegstreifen x 490–502 (y 139–153, 218–232 und weitere), dort ist keine Strasse.
+>    - szene169_form2.png: Gassen enden blind bei x 574 und bei x 858 (y 422–436).
+>    - spaet/erde_spiel.png: Dasselbe auf der Erde, Gassenenden mit hellem Abschluss `#6c707e` bei x 715–724, y 250–256 und y 305–310.
+> 6. **Ringspeiche ohne richtiges Ende.**
+>    - szene168_nah.png: Die Ostspeiche endet bei x 843–857, y 468–508 in einem unförmigen Klumpen, nicht in einem Wendeplatz mit Radius 6. Eine Kerbe ragt nach oben (x 837–850, y 470–482), dazu dunkle Pixel `#373841` (x 842–850, y 470–494).
+>    - Gleich in spaet/erde_spiel.png x 1060–1088, y 445–470.
+>    - szene169_form3.png: Die Südspeiche führt zu einem Wendeplatz frei im Gras (x 575–630, y 525–575), ohne Haus am Rand. Er steht als dritter in einer Reihe mit x 462–517 und x 660–715, y 512–562.
+> 7. **Wendeplatz nicht am Ende einer Strasse**, sondern an einer durchgehenden Strasse oder hinter einer Einmündung.
+>    - szene167_stufe4_spiel.png: Der Wendeplatz im Westen (x 307–347, y 315–370) wird von der Randstrasse halb durchschnitten. Die Wendeplätze im Norden (x 515–565, y 105–158) und im Süden (x 515–565, y 505–555) liegen hinter der quer laufenden Randstrasse.
+>    - szene169_form1.png: oben x 575–625, y 26–66 und unten x 575–630, y 595–640.
+>    - szene169_form2.png: unten x 575–630, y 505–555.
+> 8. **Wendeplatz am Wasser.** szene169_form5.png x 842–900, y 375–430: Der Rand stösst unten direkt ans Wasser. Das Wasser frisst den Rand an (x 858–862, y 422–430 und x 882–890, y 422–428). Der Baum daneben (x 830–858, y 406–430) steht halb im Wasser.
+> 9. **Versatz an den Brücken.**
+>    - szene168_mittel.png: Die Bahnbrücke liegt oben bei x 919–943 (y 374), unten bei x 917–941 (y 385), also um 2 Bildpixel verschoben. Die Strassenbrücke daneben liegt bei x 915–945. Die Brücke ist schief, das Kriterium ist nicht erfüllt.
+>    - szene168_nah.png: dasselbe, x 1198–1246 (y 368) gegen x 1194–1242 (y 388).
+>    - szene167_mittel.png: gleich, x 1215–1245, y 372–385.
+> 10. **Bahnbrücke schräg über den Fluss.** szene167_stufe0_spiel.png, szene167_stufe2_spiel.png und szene167_stufe4_spiel.png x 1058–1104, y 69–110: Das Gleis quert den Fluss unter etwa 55 bis 60°, also ausserhalb von 70 bis 110°. Die Weiche liegt auf der Brücke. Dunkle Bruchstücke liegen auf dem Deck (x 1078–1094, y 98–110).
+> 11. **Fahrbahnfarbe auf und nach der Brücke.**
+>     - szene168_nah.png: Das Brückendeck ist mauve, grau, mauve (x 1198–1206, x 1206–1234, x 1234–1242, y 400–410).
+>     - szene168_mittel.png: gleich, x 919–941, y 391–397.
+>     - szene168_mittel.png: Die Fabrikzufahrt wechselt bei x 985 von mauve auf grau mit hellen Randsteinen `#a4acb1` und Strichen `#898d95`.
+> 12. **Fabrikzufahrt endet nicht im Hof.** szene168_mittel.png: Die Strasse läuft unter dem Werkgleis aussen am Südrand des Hofs entlang. Sie endet bei x 1084, y 387–399 an der Südostecke im Gras, ausserhalb des Hofs (der Hof reicht etwa bis y 385).
+> 13. **Kreisel zweifarbig, helle Bruchstücke.**
+>     - szene168_nah.png: Im Ring liegt ein Fleck `#5b626e` (Farbe des Gleisbetts) auf `#4f515e` (x 662–690, y 526–537). Verstreute helle Randsteinstücke liegen auf dem Asphalt (x 630–660, y 522–537).
+>     - Das Rathaus deckt den Nordbogen des Rings (x 634–688, y 422–445).
+>     - Bäume stehen auf dem äusseren Ringrand (x 582–605, y 512–535; x 607–630, y 537–560; x 700–722, y 512–535).
+> 14. **Graue Bruchstücke unter Häusern.** szene167_nah.png: im unteren Gehweg `#9b9290` zerfranste Stücke `#6c707e` (x 582–622, y 485–494; x 702–755, y 485–494; x 772–838, y 481–494).
+> 15. **Eckklumpen.** szene167_stufe0_spiel.png, szene167_stufe2_spiel.png und szene167_stufe4_spiel.png x 977–1035, y 330–385: Die Strasse biegt nach Süden über einen achteckigen Klumpen mit Kerbe ab. Ihr Rand `#796d78` berührt das Schotterbett der Bahn.
+> 16. **Landstrasse mit Klumpen.** szene169_form2.png:
+>     - Die Strasse nach Süden hat mitten auf der Strecke eine Ausbuchtung (x 870–918, y 550–592).
+>     - Die Strasse von Osten endet in einem Klumpen neben dem Gleis, ohne Anschluss (x 1002–1052, y 378–418).
+>     - Die Strasse nach Süden beginnt unter dem roten Haus (x 876–900, y 380–400).
+> 17. **Gebäude auf Strasse oder Wendeplatz.**
+>     - szene168_stufe0_spiel.png: Die Kirche ragt auf die Hauptstrasse und an den westlichen Wendeplatz (x 485–507, y 398–413).
+>     - szene167_stufe4_spiel.png: Das Stadion steht auf der oberen Randstrasse (x 362–420, y 146–158). Häuserdächer liegen auf dem Band x 480–514, y 158–162.
+>     - szene169_form5.png: Das Hochhaus deckt den Wendeplatz oben (x 747–770, y 177–210).
+> 18. **Block ohne Zufahrt.** szene168_nah.png x 566–618, y 274–356: Er steht im Gras, ohne Strasse und ohne Boden.
+>
+> ### klein
+>
+> 19. **Lose Heckenstriche** (ein Kunstpixel hoch, abwechselnd hell und dunkel grün, wirken als gepunktete Linie) frei im Gras:
+>     - szene168_nah.png x 426–470, y 470–473
+>     - szene168_stufe4_spiel.png x 226–270, y 470–474 und x 794–840, y 470–474
+>     - szene169_form4.png x 861–902, y 342–347 (zu einem einzelnen Baum)
+>     - spaet/erde_spiel.png x 417–450, y 440–443 und x 780–810, y 437–443
+>
+>     Leere Gartenparzellen mit gepunkteten Hecken und ohne Haus:
+>     - szene169_form1.png x 502–559, y 241–297
+>     - szene167_stufe4_spiel.png x 442–497, y 242–292
+>     - szene169_form5.png x 610–680, y 205–277
+> 20. **Gehweg an den Alleen gepunktet** (abwechselnd `#a49d99` und `#b4ada6` pro Kunstpixel): szene167_stufe4_spiel.png x 530–533, y 410–470; szene169_form1.png Allee x 590–596.
+> 21. **Dunkle Flecken auf dem Asphalt.**
+>     - szene169_form3.png, Wendeplatz: `#433940` (x 470–495, y 540–562). Das ist ein Schatten auf Asphalt.
+>     - szene169_form5.png, Wendeplatz: senkrechter Strich `#373841` (x 862–866, y 377–398), dazu ein heller Fleck `#5b626e` (x 842–850, y 390–394).
+> 22. **Helle Flecken auf der Fahrbahn.** szene167_nah.png: `#898d95` bei x 834–846, y 400–406 und ein heller Fleck bei x 830–838, y 413–417.
+> 23. **Stufe in der Ausfahrt.** szene168_stufe4_spiel.png: Ein graues Stufenstück ragt über die Fahrbahnkante (x 790–816, y 390–400).
+> 24. **Ein Kunstpixel Versatz.** szene167_nah.png: Strasse und Gleis springen um ein Kunstpixel nach unten. Die Strasse springt bei x 1103, das Gleis erst bei x 1113 (y 385–418), also an verschiedenen Stellen.
+> 25. **Brückenschatten und Widerlager.**
+>     - szene168_nah.png: Der Schatten der Strassenbrücke reicht über das Ufer aufs Land (x 1234–1246, y 418–428).
+>     - Die Widerlager sind `#92868c` statt `#898d95` wie in doku/stil.md.
+> 26. **Ganze Städte in verschiedenen Farben.** Form 3 und 4 sind ganz mauve, Form 1 und 2 grau. Der Gehwegrand ist `#b7a19a` gegen `#b4ada6`. Das wirkt uneinheitlich.
+> 27. **Kleinigkeiten am Rand.**
+>     - spaet/erde_spiel.png: Die Fabrikzufahrt endet im Hof mit einem helleren Endstück (x 380–392, y 392–403).
+>     - szene167_nah.png: Der obere Gehweg endet etwa 7 Pixel vor dem Wendeplatz frei im Gras (x 632, y 294).
+>     - szene168_nah.png: Ein grauer Weg endet im Gras (x 510–518, y 498–560).
+>     - szene168_stufe4_spiel.png: Ein leerer beiger Platz mit braunen Punkten liegt neben der Gasse (x 718–774, y 418–474). Der Vorplatz x 314–498, y 356–386 ist ebenso gepunktet.
+>
+> ## In Ordnung
+> - **Bahnbrücke Fabrik auf der Erde:** In spaet/erde_spiel.png (x 392–427, y 360–412) queren Strasse und Bahn den senkrechten Fluss fast rechtwinklig. Die Strassenbrücke hat beidseitig ein Geländer und Pfosten.
+> - **Fabrikzufahrt auf der Erde:** In spaet/erde_spiel.png endet sie im Hof beim Tank, nicht am Kamin.
+> - **Brücken in Szene 167 und 168** (szene168_nah, szene168_mittel, szene167_mittel): Strasse und Bahn queren den senkrechten Fluss im rechten Winkel. Ohne Brücke liegt kein Strassenpixel auf dem Fluss.
+> - **Wendeplätze mit Gebäude am Rand:** Am Westende der Hauptstrasse (szene167_nah.png x 430–480, y 375–425) und an der Strasse nach Norden (szene167_nah.png x 640–686, y 268–304; szene168_nah.png gleich) endet die Strasse sauber im Wendeplatz mit Gehweg rundum. Ein Gebäude steht am Rand, nicht darauf.
+> - **Kreisel:** In szene168_stufe4_spiel.png (x 590–718, y 482–498) und szene169_form3.png führen die Speichen zur Seitenstrasse.
+> - **Hauptachsen der Städte:** Mittellinie gleichmässig, Kanten hart ohne Zwischentöne oder Verlauf. Keine Rauten.
+> - **Spielstart:** start/erde_nah.png, erde_mittel.png und erde_weit.png zeigen noch keine Strassen, also auch keine Fehler.
+> - **Weite Ansicht:** Die weiten Bilder (szene167_weit, szene168_weit, spaet/erde_weit) zeigen bei dieser Grösse keine sichtbaren Strassenfehler.
+
+Tor: nein (Prüfer grob 1 bis 4). Versuch 1 von 3. Die Messung ist 0, sieht
+aber diese Fehler nicht: Häuser auf der Strasse am Stadtausgang (der Plan
+kennt die Strasse von aussen nicht), Wendeplätze und Gassen ohne Anschluss
+an das übrige Netz (die Messung prüft nur Enden, nicht den Zusammenhang),
+die Naht der Tönung an der Grenze eines Gebiets (zwei Reiche, zwei Farben:
+gewollt, die Farbe zeigt den Besitzer) und der Bahnhofsboden auf der
+falschen Seite in Szene 168 Stufe 4. Für Versuch 2 kommen diese drei als
+Messung dazu: Gebäude auf Fahrbahn, Strassenstück ohne Verbindung zum Netz,
+Gleisboden ohne Gleis der Strecke.
+
+### Phase 1, Versuch 3
+
+Messung «gleise» nach Versuch 3: alles 0 an allen Orten.
+
+Prüfer Phase 1 (Versuch 3), Antwort wörtlich:
+
+> ## Fehler
+>
+> Alle Koordinaten sind Bildpixel (x, y) in den Bildern mit 1280 × 760 Pixeln. In `stufe*_spiel` und `szene169_form*` sind 4 Bildpixel ein Kunstpixel, in `spaet/erde_spiel` sind es 3. Die Vergrösserungen liegen in `/tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/rev1/`.
+>
+> ### grob
+>
+> 1. **Die Ausfahrten der Bahnhöfe haben keinen S-Bogen. Jede ist eine gerade Rampe mit harten Knicken und meist mit grauem Keil.** Gemessen an den Schwellen in `szene167_stufe4_spiel.png` (x 736–800, y 284–318): Die Mittellinie rückt gleichmässig 2 Kunstpixel nach rechts pro 1 Kunstpixel nach unten, über etwa 10 Kunstpixel. Das ist eine gerade Schräge von etwa 27°. Bei einem Smoothstep wären die Stufen an den Enden lang und in der Mitte kurz. Hier sind alle Stufen gleich lang, mit einem Knick bei (736, 288) und einem bei (800, 316). Dasselbe Bild an diesen Stellen:
+>    - `szene168_stufe4_spiel.png` (735–812, 345–380)
+>    - `szene169_form1.png` (802–840, 286–318) und (1175–1230, 285–320)
+>    - `szene169_form2.png` (360–392, 285–315) und (515–560, 290–320)
+>    - `szene169_form4.png` (1190–1230, 285–315)
+>
+>    Bei B/C ist zwischen Abzweig und Hauptgleis ein deutlicher grauer Keil aus Bettfläche:
+>    - `szene167_stufe2_spiel.png` (620–685, 278–310)
+>    - `szene168_stufe2_spiel.png` (615–690, 338–368)
+>    - `spaet/erde_spiel.png` (1000–1060, 345–380)
+>
+>    Am Kriterium «45°-Treppe» hat sich also nur die Steigung geändert, kein Bogen ist dazugekommen.
+>
+> 2. **Bei D/E liegen die Weichen in der Glashalle.** In `szene167_stufe4_spiel.png` (640–700, 240–296) laufen zwei schräge Gleise unter dem Glas zwischen den drei Hallengleisen. Es sind gerade Treppen mit einzelnen Schwellenpunkten, die zusammen ein unruhiges Schachbrett bilden. Laut `doku/stil.md` (Runde 7) gehört die Weiche östlich der Halle ins Freie.
+>
+> 3. **In `szene168_stufe4_spiel.png` liegt ein zusätzliches Gleisfeld ohne Anschluss (314–498, 293–360).** Es hat drei Gleise, Bahnsteige und eine 45°-Weichentreppe, aber keine Halle. Es ist mit nichts verbunden: Zwischen x 498 und x 558 liegt Gras bis zum echten Bahnhof. Die Enden bei x 314 und x 498 haben keinen Prellbock. Ein Glasturm (366–410, 232–355) und ein Wohnblock (447–497, 283–355) stehen auf den Gleisen. Das verletzt auch «nichts Grosses neben dem Bahnhof».
+>
+> 4. **In `szene168_mittel.png` sind Bahnhof und Strecke getrennt.** Das Bahnhofsgleis endet bei (691, 379), die Strecke beginnt erst bei (731, 378), dazwischen ist Gras. Beide Enden haben keinen Prellbock. Die Strasse ist ebenso unterbrochen: Die Stadtstrasse endet bei etwa x 690, die Landstrasse beginnt bei x 731.
+>
+> 5. **Ein Stadtgleis kreuzt die Strecke rechtwinklig, ohne Bogen.** In `spaet/erde_spiel.png` (628–645, 355–390) laufen das Nord-Süd-Stadtgleis zum unteren Bahnhof und die Ost-West-Strecke in einer 90°-Kreuzung übereinander. Ein Zug aus dem Süden kommt nur mit einem 90°-Knick auf die Strecke. Genau das verlangt das Kriterium «mündet nicht rechtwinklig».
+>
+> 6. **An einer Spitze müssten Züge wenden.** In `szene169_form2.png` (940–1000, 300–372) und gleich in `szene169_form3.png` (95–165, 240–330) gibt es keine durchgehende Verbindung zwischen den beiden Städten. Beide Strecken biegen in den Zweig nach Süden ein und treffen sich bei etwa (975, 365) unter etwa 90°. Ein Zug von West nach Ost müsste dort um 90° oder mehr drehen. Die Messregel erlaubt höchstens 45° auf 8 Kunstpixeln.
+>
+> 7. **Häuser stehen auf der Landstrasse.** Das Dach deckt 2 bis 3 Kunstpixel der Fahrbahn:
+>    - `szene167_stufe4_spiel.png` (802–850, 340–405)
+>    - `szene168_stufe4_spiel.png` (802–848, 400–460)
+>    - `szene168_stufe2_spiel.png` (722–770, 400–460)
+>    - `szene168_nah.png` (845–890, 400–460)
+>    - `szene169_form1.png` (862–912, 343–400)
+>    - `szene169_form3.png` (282–330, 283–345) und (338–414, 293–345)
+>
+> ### mittel
+>
+> 8. **Ein dunkelgrüner Streifen (#2b5d46, 2 Kunstpixel breit) liegt quer über der Ausfahrt am Ostende der Halle und unterbricht das Gleis.**
+>    - `szene169_form1.png` (796–803, 254–301)
+>    - `szene169_form2.png` (510–517, 277–301)
+>    - `spaet/erde_spiel.png` (586–592, 329–365)
+>
+> 9. **Am Übergang vom Stadtgleis zur Strecke springt das Gleis um 1 Kunstpixel.** Es gibt keinen Übergang, an der Stossstelle stehen zwei Schwellen untereinander.
+>    - `szene168_stufe0_spiel.png` und `szene168_stufe2_spiel.png`: Das Gleis liegt bei y 376, die Strecke bei y 380, der Wechsel ist bei x ≈ 798 bzw. x ≈ 760.
+>    - `szene168_stufe4_spiel.png` (810–813, 360–385)
+>    - `szene167_nah.png` (1115, 365–392). Dort springt auch die Strasse, bei x ≈ 1102.
+>
+> 10. **Der Abzweig liegt am falschen Ende.** In `spaet/erde_spiel.png` (1000–1063, 345–380) mündet das obere Bahnhofsgleis erst direkt vor dem Prellbock bei (1060, 372) ins Hauptgleis. Die Strecke kommt aber von Westen, also ist das obere Gleis von ihr aus nicht anzufahren.
+>
+> 11. **Das Stadtgleis hat keinen eigenen Streifen mit einem Rand von 2 Kunstpixeln.**
+>    - B/C in `szene167_stufe2_spiel.png` (560–720, 322–326) und `szene168_stufe2_spiel.png` (560–700, 382–386): Die Unterkante des Betts stösst ohne Rand an den Gehweg.
+>    - `szene169_form2.png` (515–980, 300–330): Der Rand ist nur 1 Kunstpixel breit. Das Stadion (780–860, 318–440) und das Haus mit Garage (900–955, 330–400) grenzen direkt ans Bett.
+>    - `spaet/erde_spiel.png`: Das senkrechte Stadtgleis (628–642, 380–600) hat zur Allee nur 1 Kunstpixel Rand. Das Hauptgleis in (880–1060, 375–385) liegt direkt am Gehweg.
+>
+> 12. **Strassen enden am Gleis, ohne es zu queren.** In `szene169_form2.png` endet die Strasse von Osten in einem Wendeplatz bei (1005–1050, 380–420) knapp neben dem Gleis. Die Strasse nach Süden (922–955, 385–450) beginnt unter einem Haus. Damit ist die Strasse zwischen West und Ost an der Bahn unterbrochen. Dasselbe in `szene169_form3.png` (165–210, 320–360).
+>
+> 13. **Ein 45°-Stück von mehr als 6 Kunstpixeln hat weder davor noch danach einen Bogen.**
+>    - `spaet/erde_spiel.png` (607–640, 317–350): etwa 9 Kunstpixel unter 45° vom Bahnhofsgleis ins Stadtgleis, mit harten Knicken.
+>    - `spaet/erde_spiel.png` (590–640, 575–610): die Kurve zum unteren Bahnhof.
+>    - `szene169_form5.png` (345–390, 345–378): Nach der flachen Rampe kommt ein steiler 45°-Knick ins Hallengleis.
+>
+> 14. **Eine Brücke liegt schräg über dem Fluss, mit der Weiche darauf.** In `szene167_stufe4_spiel.png` (1060–1105, 68–110) quert die Brücke den Fluss unter etwa 45°. Der Bogen läuft bis aufs Widerlager, die Weiche liegt auf der Brücke. Der Brückenschatten (1078–1097, 98–110) fällt teils aufs Ufer, laut Regel soll er nur aufs Wasser fallen.
+>
+> 15. **In `szene167_weit.png` stimmt einiges nicht.**
+>    - Das Gleisbett im S-Bogen liegt auf der Strasse daneben (947–958, 403–440).
+>    - Ein Brückenschatten liegt neben dem Fluss auf dem Gleis (951–957, 420–429).
+>    - Der Zweig vom Dorf mündet fast rechtwinklig mit einem Bogen von 1 bis 2 Pixeln (945–955, 462–472).
+>    - Ob Strasse und Fluss bei (930–962, 375–395) eine Brücke haben, ist nicht zu erkennen. Der Fluss verschwindet unter Gleis und Strasse und kommt bei (944, 390) wieder hervor.
+>
+> 16. **Auf Landstrassen gibt es grosse Asphaltflächen wie Wendeplätze.** `szene167_stufe4_spiel.png` (975–1040, 330–410) ist die Ecke der Landstrasse als Klumpen. `szene169_form2.png` (870–905, 550–580) und `szene169_alle.png` (503–515, 393–403) sind runde Blasen mitten auf der Landstrasse.
+>
+> ### klein
+>
+> 17. **Die Schwellen auf Schrägen sind unregelmässig.**
+>    - `spaet/erde_spiel.png` (608–627, 369–373): Die Schwellen stehen paarweise.
+>    - In der Halle von `szene167_stufe4_spiel.png` (640–700, 240–296) sind es nur einzelne Punkte.
+>    - Bei (620–640, 335–345) springen die Abstände auf der Schräge zwischen 2 und 3,6 Kunstpixeln.
+>
+> 18. **Das Schotterbett hat helle Lücken.** Zwischen zwei Schwellen hat das Bett die Farbe der Schienen (#a4acb1): `szene168_stufe0_spiel.png` (632–643, 374–378) und `szene168_stufe2_spiel.png` (724–736, 374–378).
+>
+> 19. **Es stehen weiter zwei Schranken je Kreuzung, diagonal gegenüber.** Beispiele: `szene169_form2.png` (590–700, 300–330), `spaet/erde_spiel.png` (640–720, 360–400). Einen Kasten bilden sie nicht mehr, das Kriterium verlangt aber eine. Am Knoten in `spaet/erde_spiel.png` (643–667, 383–398) stehen vier Schranken dicht beieinander.
+>
+> 20. **Wo die Stadtstrasse in die Landstrasse übergeht, wird sie in einem Schritt schmal.** Es gibt keine Verjüngung, dafür einen grauen Block: `szene167_stufe4_spiel.png` (790–800, 338–355), `szene167_stufe0_spiel.png` (614–660, 335–352), `szene168_stufe0_spiel.png` (600–645, 392–416). Die Landstrasse springt zudem um 1 Kunstpixel bei x 780 (y 396–416).
+>
+> 21. **Die Landstrasse liegt ohne Abstand am Gleis.** Die Ränder berühren sich in `szene167_stufe4_spiel.png` (800–1000, 325–335), `szene169_form4.png` und `szene169_form5.png`. Auf den Schrägen wird die Mittellinie zu unregelmässigen Blöcken (`szene169_form4.png` 850–1130, 280–350).
+>
+> 22. **Neben dem oberen Bahnhof liegen lachsrote Flecken im Gras.** `spaet/erde_spiel.png` (631–643, 311–318) und (592–598, 332–338). Wozu sie gehören, ist nicht klar.
+>
+> ## In Ordnung
+>
+> - **Schwellen auf Geraden:** überall alle 2 Kunstpixel. Gemessen in `szene167_stufe0/2/4_spiel.png` bei y 314 (alle Abstände 8 px) und in `spaet/erde_spiel.png` bei y 374 (6 px). Nur auf der Brücke fehlt eine Schwelle.
+> - **Werkgleis der Fabrik in `spaet/erde_spiel.png`:**
+>   - Es liegt nicht mehr im Fluss, der Hof endet vor dem Ufer.
+>   - Es hat keine 90°-Ecke, die Ecken der Schleife haben einen Radius von etwa 8 bis 11 Kunstpixeln.
+>   - Es endet am Prellbock (382–388, 492–512).
+>
+>   In `szene168_mittel.png` endet das Werkgleis gerade am Prellbock (1077–1083, 375–395). In `szene169_alle.png` biegt es rund in den Hof.
+> - **Brücken senkrecht über dem Fluss:** mit Widerlagern, Pfeilern, Geländer und Schatten auf dem Wasser. `szene168_stufe4_spiel.png` (1078–1125, 366–425), `szene168_mittel.png` (918–945, 373–400), `spaet/erde_spiel.png` (397–445, 365–413).
+> - **Prellböcke** an den Westenden der Hallen- und Bahnsteiggleise (`szene167_stufe4_spiel.png` x 600–604, `szene167_stufe0_spiel.png` x 558–562, `szene167_stufe2_spiel.png` x 558–562) und am Hafen (`szene167_stufe4_spiel.png` 1122–1132, 728–748).
+> - **Schranken:** Sie bilden keinen Kasten über der ganzen Kreuzung mehr. Wo Schranken stehen, quert auch eine Strasse.
+> - **Gleis an der Landebahn:** nicht prüfbar, in keinem Bild liegt ein Flugplatz an einem Gleis.
+> - **`start/`:** Diese Bilder haben noch keine Gleise. Karte, Wald und Flüsse folgen den Stilregeln, es fallen keine Bahnfehler an.
+> - **Stilregeln bei Gleisen und Strassen:** Ein Blickwinkel, die Farben der Palette (Bett #5b626e, Schwellen #59342f, Schienen #a4acb1, Rand #8e9071) und das Licht von oben links werden eingehalten.
+
+Tor: nein (Prüfer grob 1 bis 7). Versuch 3 von 3: Phase 1 ist damit
+abgeschlossen, ohne Tor. Was noch falsch ist und warum:
+
+- grob 1 (Ausfahrt als gerade Rampe, grauer Keil bei B/C): die Weiche im
+  Plan (`smoothS` in `src/06h_pixmap.js`) ist eine Smoothstep-Kurve auf dem
+  Raster der Kunstpixel; über 10 Pixel Höhe und 20 Länge bleiben davon
+  gleich lange Stufen, der Bogen zeigt sich nicht. Der Keil ist das Bett
+  zwischen den beiden Gleisen (`TBED` in der Weichenzelle), das als Fläche
+  stehen bleibt. Messung «Knick über 45° auf weniger als 8 Pixeln» ist 0,
+  weil die Rampe flacher als 45° ist; sie misst die Krümmung nicht.
+- grob 2 (Weichen in der Halle D/E): `stationPlan`, die Weiche liegt
+  zwischen `hx` und `hE` unter dem Dach statt östlich davon.
+- grob 3 (Gleisfeld ohne Anschluss, Szene 168 Stufe 4, x 314–498): der
+  Bahnhofsboden von D/E liegt auf der Seite `SIDE`, die der Plan aus den
+  Richtungen der Strecken nimmt (`cityPlan`, `SIDE`), die Gebäude stehen
+  nach der anderen; zu prüfen in Phase 4 Versuch 2.
+- grob 4 (Bahnhof und Strecke in Szene 168 mittel getrennt): die mittlere
+  Stufe zeichnet die Strecke erst ab dem Rand des Quadrats (`endFix` mit
+  `eased`), der Plan der Stadt hat dort sein Gleis nicht bis zum Rand.
+- grob 5 (Stadtgleis kreuzt die Strecke rechtwinklig, Erde spät
+  x 628–645, y 355–390): zwei Strecken der Spielregeln kreuzen sich dort;
+  Kreuzungen sind Spielregel (Wege der Züge), das Bild kann sie nicht
+  weglassen.
+- grob 6 (Spitze, an der Züge wenden): die Wege der Züge laufen dort so
+  (`pathLane`, Spielregel); bewusst nicht geändert.
+- grob 7 (Häuser auf der Landstrasse): siehe Phase 4 grob 1.
+- mittel 8 bis 22: in den Antworten oben mit Ort; nicht mehr bearbeitet.
+
+NÄCHSTER SCHRITT: Phase 4, Versuch 2: Messung erweitern (Gebäude auf
+Fahrbahn, Strasse ohne Verbindung zum Netz, Gleisboden ohne Gleis), dann
+die Häuser am Stadtausgang, die Wendeplätze ohne Zufahrt und den
+Bahnhofsboden in Szene 168 Stufe 4 beheben; danach Phase 3 Versuch 3 mit.

@@ -4,12 +4,12 @@
 // G.pixTest) and the landscape as a tile shows it, with what each pixel is (G.PixWorld.testRender,
 // G.PixMap.render with o.cls; no menu, fog or realms).
 //   node test/pixfehler.js [abschnitt,...] [ort,...]
-// Abschnitte: gleise, bahnhof (more to come per phase). Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
+// Abschnitte: gleise, bahnhof, treppe, strassen, formen. Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
 // start spaet (default all). HTML=build/pixel.html. Every number must be 0 («alles 0»).
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs'), zlib = require('zlib');
 const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
-const ALL_SEC = ['gleise', 'bahnhof', 'treppe', 'strassen'];
+const ALL_SEC = ['gleise', 'bahnhof', 'treppe', 'strassen', 'formen'];
 const ALL_ORT = ['s167-0', 's167-2', 's167-4', 's168-0', 's168-2', 's168-4', 's169', 'start', 'spaet'];
 const SEC = process.argv[2] && process.argv[2] !== 'alle' ? process.argv[2].split(',') : ALL_SEC;
 const ORT = process.argv[3] ? process.argv[3].split(',') : ALL_ORT;
@@ -117,7 +117,7 @@ const COLLECT = function () {
     const P = G.pixPlanOf(u);
     if (!P || !P.pl) continue;
     grow(u.x, u.y, P.pl.R / K + 3);
-    plans.push({ code: P.pl.code, x: u.x, y: u.y, type: u.type, st: u.built ? G.PixArt.stage(u.level) : 0, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
+    plans.push({ code: P.pl.code !== undefined ? P.pl.code : P.city && G.pixRailDirs ? (u.built ? G.PixArt.stage(u.level) : 0) + 8 * G.pixRailDirs(u) : 0, x: u.x, y: u.y, type: u.type, st: u.built ? G.PixArt.stage(u.level) : 0, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
   }
   if (fx0 > fx1) return { K: K, none: true };
   // (the late Earth: at most 120 tiles around the human's town, else the picture's buffers fail)
@@ -697,6 +697,50 @@ function strassen(d, B, out, scr) {
   out('strassen', 'Strassenpixel auf Wasser ohne Brücke', places(wet, 6));
 }
 
+// ------------------------------------------------------------------ Phase 5: the forms of the towns
+// (from C on; the form from the plan's code, src/06h_pixmap.js cityPlan: bits 10..12 the form, 13 the axis)
+// 1 main street, 5 along the water: the built area (all buildings, the station too) at least twice as long
+// as wide; 1: no turning circle on the axis; 4 (T): no turning circle on the cross bar, a square at the crossing
+function formen(d, out) {
+  const asp = [], axb = [], tq = [];
+  for (const p of d.plans) {
+    if (!p.city || p.st < 2) continue;
+    const fm = (p.code >> 10) & 7, ax = (p.code >> 13) & 1;
+    if (fm !== 1 && fm !== 4 && fm !== 5) continue;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const q of p.b) { if (q[0] === 'buffer') continue; x0 = Math.min(x0, q[1]); y0 = Math.min(y0, q[2]); x1 = Math.max(x1, q[3]); y1 = Math.max(y1, q[4]); }
+    const a = Math.max(x1 - x0, y1 - y0) / Math.max(1, Math.min(x1 - x0, y1 - y0));
+    if (process.env.FV) console.log('  Form', fm, 'ax', ax, 'Stufe', p.st, 'bei', p.x, p.y, Math.round(x1 - x0) + ' × ' + Math.round(y1 - y0), a.toFixed(2));
+    if ((fm === 1 || fm === 5) && a < 2) asp.push([p.x, p.y, 'Form ' + fm + (ax ? ' senkrecht' : ' waagrecht') + ' Stufe ' + p.st + ': ' + Math.round(x1 - x0) + ' × ' + Math.round(y1 - y0) + ' (' + a.toFixed(2) + ')']);
+    // the turning circles: places where a square of 7 × 7 is all asphalt (a street is at most 6 wide; the crossing of the two avenues at 5, 5 is none)
+    const PM = 64, PW = 2 * PM, pm = new Uint8Array(PW * PW);
+    for (const q of p.ground) for (let y = Math.max(q[1], -PM); y < Math.min(q[3], PM); y++) for (let x = Math.max(q[0], -PM); x < Math.min(q[2], PM); x++) pm[(y + PM) * PW + x + PM] = q[4];
+    const asph = (x, y) => { const v = pm[(y + PM) * PW + x + PM]; return v === 1 || v === 17; };
+    const bul = [];
+    for (let y = -PM + 4; y < PM - 4; y++) for (let x = -PM + 4; x < PM - 4; x++) {
+      let all = true;
+      for (let yy = -3; yy <= 3 && all; yy++) for (let xx = -3; xx <= 3 && all; xx++) if (!asph(x + xx, y + yy)) all = false;
+      if (all && Math.max(Math.abs(x - 5), Math.abs(y - 5)) > 6 && !bul.some((q) => Math.abs(q[0] - x) <= 8 && Math.abs(q[1] - y) <= 8)) bul.push([x + 0.5, y + 0.5]);
+    }
+    if (process.env.FV) console.log('    Wendeplätze', JSON.stringify(bul));
+    for (const q of bul) {
+      const onX = Math.abs(q[1] - 5.5) <= 4, onY = Math.abs(q[0] - 5.5) <= 4;   // (on the avenue across, y 3..9; on the street down, x 3..9)
+      if (fm === 1 && (ax ? onY : onX)) axb.push([p.x, p.y, 'Wendeplatz auf der Achse bei ' + Math.round(q[0]) + ',' + Math.round(q[1])]);
+      if (fm === 4 && onX) tq.push([p.x, p.y, 'Wendeplatz am Querbalken bei ' + Math.round(q[0]) + ',' + Math.round(q[1])]);
+    }
+    if (fm === 4) {
+      // the square at the crossing: the plan's ground painted, square pixels within 18 of the crossing (5, 5)
+      const M = 24, W = 2 * M, m = new Uint8Array(W * W);
+      for (const q of p.ground) for (let y = Math.max(q[1], 5 - M); y < Math.min(q[3], 5 + M); y++) for (let x = Math.max(q[0], 5 - M); x < Math.min(q[2], 5 + M); x++) m[(y - 5 + M) * W + x - 5 + M] = q[4];
+      let n = 0; for (let y = -18; y <= 18; y++) for (let x = -18; x <= 18; x++) if (m[(y + M) * W + x + M] === 3) n++;
+      if (n < 60) tq.push([p.x, p.y, 'kein Platz an der Kreuzung (' + n + ' Pixel)']);
+    }
+  }
+  out('formen', 'Form 1, 5: bebaute Fläche nicht doppelt so lang wie breit', asp);
+  out('formen', 'Form 1: Wendeplatz auf der Achse', axb);
+  out('formen', 'Form 4: Wendeplatz am Querbalken, kein Platz an der Kreuzung', tq);
+}
+
 // ------------------------------------------------------------------ run
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -727,6 +771,7 @@ function strassen(d, B, out, scr) {
     if (SEC.includes('bahnhof')) bahnhof(d, B, out);
     if (SEC.includes('treppe')) treppe(d, B, out);
     if (SEC.includes('strassen')) strassen(d, B, out, scr);
+    if (SEC.includes('formen')) formen(d, out);
     if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
     if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
     console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne' + (process.env.V ? ' ' + d.plans.map((p) => p.x + ',' + p.y + ':' + p.code).join(' ') : ''));
