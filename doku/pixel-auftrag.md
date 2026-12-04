@@ -3231,3 +3231,558 @@ Prüfer Phase 2 (Versuch 1), Antwort wörtlich:
 > Die Vergrösserungen liegen in /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p2rev/ (zum Beispiel f1_st.png, f1_bus.png, form2_st.png, szene167_stufe4_spiel.png, sp_st.png).
 
 Tor: nein (Prüfer grob 1 bis 4). Versuch 1 von 3.
+
+Prüfer Phase 2 (Versuch 2), Antwort wörtlich:
+
+> # Prüfbericht: grosser Bahnhof (Stufen D/E), Pixel-Version
+>
+> Massstab: In allen `szene`-Bildern ist 1 Kunstpixel (KP) = 4 Bildpixel, in `spaet/erde_spiel.png` 3 Bildpixel. Alle Koordinaten (x, y) beziehen sich auf das Originalbild. Vergrösserte Ausschnitte liegen in `/tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p2rev2/` (f1.png, f1h.png, f1w.png, f1e.png, f2.png bis f5.png, s167.png, s167e.png, s168.png, s168e.png, es1.png, es2.png, en.png).
+>
+> Wichtigster Befund vorweg: Es gibt zwei ganz verschiedene grosse Bahnhöfe. Der **Kopfbahnhof** (Form 1, Form 5, Szenen 167 und 168, zweiter Bahnhof auf der Erde) erfüllt die Lage-Kriterien weitgehend. Der **Durchgangsbahnhof** (Formen 2, 3 und 4 sowie der erste Bahnhof in `erde_spiel` und `erde_nah`) verstösst gegen das erste und wichtigste Kriterium: Die Strecke läuft verdeckt zwischen Halle und Hauptstrasse durch, und ein Empfangsgebäude fehlt.
+>
+> ---
+>
+> ## 1. Kriterien
+>
+> ### K1: Gleis nicht zwischen Vorplatz/Empfangsgebäude und Hauptstrasse; Gleis läuft von hinten in die Halle, ohne Tunnel
+> **Teilweise.** Erfüllt nur beim Kopfbahnhof, beim Durchgangsbahnhof nicht.
+> - Erfüllt:
+>   - `szene169_form1.png`: Empfangsgebäude bei x 614–657, y 230–301, Halle bei x 678–793, y 226–317, Vorplatz bei y 318–333, Hauptstrasse ab y 334. Das Gleis kommt von Osten und läuft bei x 794–840, y 290–330 in die Halle, also an ihrem dem Empfangsgebäude abgewandten Ende.
+>   - `szene167_stufe4_spiel.png` und `szene168_stufe4_spiel.png`: gleich gebaut (Empfangsgebäude x 558–599, Halle x 618–734).
+>   - `szene169_form5.png`: gespiegelt (Empfangsgebäude Ost bei x 518–558, y 294–362; Gleis von Westen bei x 340–390, y 341–387).
+>   - `erde_nah.png`, zweiter Bahnhof (x 580–625, y 452–478): Gleis kommt von Nordosten.
+> - Nicht erfüllt:
+>   - `szene169_form3.png`: Die Strecke steigt von Westen (x 330–389, y 254→241) in die Südwand der Halle (x 390–509, y 238–245). Erst bei x 510 kommt sie wieder hervor und fällt nach Osten (x 510–580, y 234–263). Dazwischen stehen Bus, Taxi und Kasten auf ihr (x 398–501, y 242–269), direkt über dem Gehsteig (y 266–273) und der Hauptstrasse (ab y 274). Das ist genau der verbotene Fall: Gleis zwischen Bahnhof und Hauptstrasse, verdeckt, also faktisch ein Tunnel.
+>   - `szene169_form2.png`: gleich. Strecke bei x 320–390 und x 518–580, y 301–327, verdeckt unter den Fahrzeugen bei x 402–498, y 301–329.
+>   - `szene169_form4.png`: gleich. Strecke bei x 600–666 und x 794–860, y 241–267, verdeckt bei x 678–778, y 242–270.
+>   - `spaet/erde_spiel.png`: Das Gleis von der Fabrik (x 470–495, y 357–378) verschwindet unter dem Bus (x 502–534, y 366–382), dem Taxi (x 538–552) und dem Kasten (x 556–579, y 366–386). Es kommt bei x 586–640, y 357–378 wieder hervor und liegt dort sichtbar zwischen Hallenecke und Hauptstrasse (Gehsteig y 383–388).
+>   - `spaet/erde_nah.png`, erster Bahnhof: x 590–622, y 374–381, dasselbe.
+>
+> ### K2: Vorplatz direkt an der Hauptstrasse, ohne Bahnübergang, kein blinder Stich
+> **Teilweise.**
+> - Kopfbahnhof: erfüllt. Der Vorplatz liegt direkt am Gehsteig der Hauptstrasse, zum Beispiel `szene169_form1.png` bei x 614–785, y 318–333 und `szene167_stufe4_spiel.png` bei x 554–725, y 314–327. Ein Stich, der über dem Bahnhof endet, ist in keinem Bild zu sehen. Die Wendeplätze liegen neben dem Bahnhof, nicht über ihm.
+> - Mängel:
+>   - `szene169_form1.png`: Der Vorplatz endet bei x 785. Unter der Südostecke der Halle liegt Gras (x 786–793, y 319–330).
+>   - Formen 2, 3, 4 und erster Bahnhof der Erde: Es gibt **keinen Vorplatz**, nur einen Streifen von etwa 1–2 KP aus Gras und Gehsteig über der verdeckten Strecke (`szene169_form3.png` x 386–525, y 246–265: Gras `#7a8548` neben und unter den Fahrzeugen).
+>
+> ### K3: Glashalle liest sich als Halle
+> **Teilweise.** Rahmen, Südwand und Rippen tragen den Eindruck. Das Innere ist unruhig, die Bahnsteige sind falsch angeordnet, und der Abschluss im Osten ist zu.
+> - **Rippen quer, dunkler Stahlton, Glas dazwischen:** erfüllt.
+>   - `szene169_form1.png`: 6 senkrechte Rippen `#3d4552`, 1 KP breit, alle 5 KP (x 698, 718, 738, 754, 774, 794), quer zu den Gleisen.
+>   - Das Glas ist sauber eine Palettenstufe heller: Bett `#5b626e`→`#6c707e`, Schwellen `#59342f`→`#663d3e`, Schienen `#a4acb1`→`#b1bdd0`. Die Gleise laufen unter den Rippen durch.
+>   - Mangel: Die Rippen sind flach und einfarbig, ohne Lichtkante. Es entsteht kein Bogen- oder Gewölbeeindruck, eher ein Gitterkäfig. Die in `doku/stil.md` genannte helle First (`wh0`) und die hellere Nordhälfte sind im Bild nicht zu erkennen.
+> - **Mindestens 3 Gleise und 2 Bahnsteige, Zug erkennbar:** teilweise.
+>   - Drei Gleislinien gibt es (`szene169_form1.png`: oben y 238–253 mit Zug, Mitte y 266→282, unten y 290). Das obere Gleis beginnt aber erst in der Hallenmitte mit einer Weiche unter dem Dach (x 700–745, y 234–266). Im Westteil sieht man nur 2 Gleise.
+>   - Die zwei Bahnsteige liegen **versetzt hintereinander**, nie nebeneinander: x 678–737, y 274–285 im Westen und x 742–793, y 254–261 im Osten. An keinem Querschnitt gibt es 2 Bahnsteige. Der östliche ist nur 2 KP breit.
+>   - Gleiches Muster in Form 2 (x 390–450 und x 446–510), Form 4, Form 5, `szene167_stufe4_spiel.png` und `szene168_stufe4_spiel.png`.
+>   - Der Zug (rot `#9d303c`, `szene169_form1.png` x 742–793, y 238–253) ist als roter Körper zu sehen, aber ohne Wagenteilung und ohne Fenster. Er liest sich auch als rotes Dach.
+> - **Halle an beiden Enden offen, Gleise laufen hinaus:** nicht erfüllt.
+>   - Kopfende: in Ordnung, die Gleise laufen 2–3 KP hinaus zu den Prellböcken (`szene169_form1.png` x 662–677).
+>   - Gegenende: Eine graue Betonplatte schliesst die Halle optisch ab (`szene169_form1.png` x 794–813, y 234–281; `szene167_stufe4_spiel.png` x 734–753, y 234–282; `szene169_form2.png` x 510–530; `szene169_form3.png` x 510–530, y 174–233).
+>   - Davon läuft nur das untere Gleis hinaus. Das obere endet 2–4 KP nach der Halle am Prellbock (`szene169_form1.png` x 810–813, y 226–249; `szene167_stufe4_spiel.png` x 750–753, y 232–249). Das mittlere endet blind an der Hallenkante (siehe K6).
+> - **Schlagschatten der Dachkante:** teilweise, uneinheitlich.
+>   - Vorhanden nur im Osten mit 2 KP: `szene169_form1.png` x 794–801, y 234–301 (`#3d4552` auf Beton, `#2b5d46` auf Gras) und `spaet/erde_spiel.png` x 586–591.
+>   - Fehlt ganz in `szene167_stufe4_spiel.png` (x 734–753 ungedunkelter Beton `#5b626e`), in `szene168_stufe4_spiel.png` (x 734–753) und in `szene169_form2.png` (x 510–529).
+>   - Nach Süden, also auf den Vorplatz, fällt nirgends ein Schatten. Unter der Südwand liegt ungedunkeltes Pflaster `#a49d99` (`szene167_stufe4_spiel.png` y 314–327).
+> - **Empfangsgebäude quer am Kopf, nicht über dem Rahmen, nicht auf der Strasse:** nur beim Kopfbahnhof erfüllt.
+>   - `szene169_form1.png`: x 614–657, y 230–301, also 11 × 18 KP quer zu den Gleisen. Es liegt innerhalb der Hallenhöhe (y 226–317) und neben dem Gehsteig (x 614–617), nicht auf der Strasse.
+>   - Ebenso in `szene167_stufe4_spiel.png` (x 558–598, y 234–302), `szene168_stufe4_spiel.png` und `szene169_form5.png`.
+>   - **Fehlt** in den Formen 2, 3 und 4 und im ersten Bahnhof von `erde_spiel` und `erde_nah`. Dort steht nur ein Kasten von 9 × 7 KP im gleichen Material (Dach `#898d95` mit Rahmen `#b1bdd0`, Rand `#2e2118`). Er steht vor der Südwand und überdeckt sie (`szene169_form3.png` x 466–501, y 242–269; `erde_spiel.png` x 556–579, y 366–386).
+>
+> ### K4: Bahnhofsblock nicht in allen fünf Formen gleich und an derselben Stelle
+> **Teilweise erfüllt.**
+> - Die Lage wechselt:
+>   - Form 1: nordöstlich der Kreuzung, Kopf West (`szene169_form1.png` x 614–813).
+>   - Form 2: nordwestlich (`szene169_form2.png` x 370–530).
+>   - Form 3: nordwestlich des Rings (`szene169_form3.png` x 370–530).
+>   - Form 4: nordöstlich (`szene169_form4.png` x 650–815).
+>   - Form 5: am Westende der Promenade, Kopf Ost (`szene169_form5.png` x 370–558).
+> - In Form 1 und Form 5 folgt die Lage des Kopfes der Richtung der Strecke.
+> - Aber: Die Formen 2, 3 und 4 haben denselben Durchgangsblock mit identischem Inhalt. Der Bahnhof liegt immer nördlich der Hauptstrasse, ost-west ausgerichtet und nie gedreht.
+>
+> ### K5: Busse und Taxis ganz auf dem Vorplatz
+> **Teilweise.**
+> - Kopfbahnhof: Die Fussflächen liegen auf dem Vorplatz (`szene169_form1.png` Taxis x 618–678, y 306–326; Bus x 746–777, unterer Rand y 326, Vorplatz y 318–333).
+> - Durchgangsbahnhof: nicht erfüllt. Der Bus steht über der verdeckten Strecke und teils auf Gras (`szene169_form3.png` Bus x 398–441, y 242–265; Grasstreifen x 502–525, y 250–262; `erde_spiel.png` Bus x 502–534, y 366–382 direkt über dem Gleis, das bei x 470–495, y 366–376 hineinläuft).
+> - In den Formen 2, 3 und 4 steht nur 1 Taxi statt der in `stil.md` beschriebenen drei.
+>
+> ### K6: Jedes Gleis hat Anschluss, Enden nur an Prellböcken; nichts verdeckt die Halle; Bus und Taxis lesbar
+> **Nicht erfüllt.**
+> - **Blindes Gleisende:** Das schräge Weichengleis vom mittleren Gleis (y 266) zum unteren (y 290) bricht an der Ostkante der Halle bei y 278–282 ab, ohne Prellbock und ohne Fortsetzung. Daneben liegen nur Schatten, Beton und Gras (`szene169_form1.png` x 793, y 278–281; `szene167_stufe4_spiel.png` x 733, y 278–282). Damit haben das mittlere und das obere Gleis (mit dem Zug) keinen sichtbaren Anschluss an die Strecke. Das obere hängt nur über die Innenweiche am mittleren.
+> - **Prellböcke:** nur rot `#9d303c`, 1 KP breit, ohne Weiss (`szene169_form1.png` x 662–669, y 254–297; x 810–813). `stil.md` verlangt rot und weiss. Die beiden westlichen Prellböcke sind gegeneinander versetzt (x 666–669 und x 662–665), und der untere ragt in den Bahnsteigkopf (y 278–289).
+> - **Verdeckung:** Der Bus überdeckt in jedem Bild die Südwand der Halle um 3–4 KP (`szene169_form1.png` x 742–777, y 302–317; `szene167_stufe4_spiel.png` x 686–717, y 302–314; `szene169_form5.png` x 398–438, y 366–374). In den Formen 2 bis 4 überdeckt auch der Kasten (das Empfangsgebäude-Ersatzstück) die Südwand.
+> - **Lesbarkeit:**
+>   - Bus: 8 × 5 KP, blaue Seite `#3c5a95`/`#3c7cc3`, graues Dach `#7f8a95`, eine Fensterreihe `#45576a`. Als blaues Fahrzeug gerade noch lesbar, als Bus schwach.
+>   - Taxis: drei gelbe Kästen von 4 × 5 KP mit dickem dunklem Rand `#16273b` (`szene169_form1.png` x 618–678, y 306–326). Ohne Scheibe, Räder oder Dachschild lesen sie sich als gelbe Würfel oder Kisten, nicht als Autos.
+>
+> ---
+>
+> ## 2. Fehlerliste
+>
+> ### Grob
+> 1. Strecke läuft beim Durchgangsbahnhof zwischen Halle und Hauptstrasse, verdeckt unter Bus, Taxi und Kasten (faktisch ein Tunnel):
+>    - `szene169_form2.png` x 390–518, y 301–327
+>    - `szene169_form3.png` x 390–509, y 238–265
+>    - `szene169_form4.png` x 666–794, y 241–267
+>    - `erde_spiel.png` x 496–585, y 357–382, sichtbar weiter bei x 586–640, y 357–378
+>    - `erde_nah.png` x 590–622, y 374–381
+> 2. Kein Empfangsgebäude bei D/E im Durchgangsbahnhof: Formen 2, 3, 4 und erster Bahnhof der Erde. Höchstens ein Kasten von 9 × 7 KP vor der Südwand (`szene169_form3.png` x 466–501, y 242–269; `erde_spiel.png` x 556–579, y 366–386).
+> 3. Kein Vorplatz beim Durchgangsbahnhof. Die Fahrzeuge stehen auf einem Gras- und Gehsteigstreifen über dem Gleis (`szene169_form3.png` x 386–525, y 246–265).
+> 4. Blindes Gleisende an der Ostkante der Halle; zwei von drei Hallengleisen ohne Anschluss an die Strecke (`szene169_form1.png` x 793, y 278–281; `szene167_stufe4_spiel.png` x 733, y 278–282).
+>
+> ### Mittel
+> 5. Bahnsteige versetzt statt nebeneinander, nirgends 2 parallel (`szene169_form1.png` x 678–737, y 274–285 und x 742–793, y 254–261; gleich in allen anderen Hallen).
+> 6. Weichen unter dem Glasdach statt im Freien (`stil.md`: «Weiche östlich der Halle im Freien»): schräge Gleise und graue Flecken im Inneren (`szene169_form1.png` x 700–745, y 234–266 und x 742–793, y 262–282). Das macht das Innere unruhig.
+> 7. Hallenende gegenüber dem Kopf durch eine Betonplatte zu, nur ein Gleis läuft hinaus (`szene169_form1.png` x 794–813, y 234–281; `szene167_stufe4_spiel.png` x 734–753, y 234–282).
+> 8. Schlagschatten fehlt oder ist uneinheitlich:
+>    - nur Ost, 2 KP, in `szene169_form1.png` (x 794–801) und `erde_spiel.png` (x 586–591)
+>    - ganz ohne in `szene167_stufe4_spiel.png`, `szene168_stufe4_spiel.png` und `szene169_form2.png`
+>    - nie nach Süden auf den Vorplatz
+> 9. Bus verdeckt die Südwand der Halle (`szene169_form1.png` x 742–777, y 302–317 und in allen anderen Bildern).
+> 10. Taxis als Autos nicht lesbar, sie wirken wie gelbe Kästen (`szene169_form1.png` x 618–678, y 306–326).
+> 11. Rippen ohne Licht und Schatten, kein Gewölbe, keine First sichtbar. Die Halle wirkt wie ein Gitter (`szene169_form1.png` x 698–794, y 230–297).
+>
+> ### Klein
+> 12. Prellböcke nur rot, ohne Weiss, versetzt und in den Bahnsteigkopf ragend (`szene169_form1.png` x 662–669, y 254–297).
+> 13. Vorplatz endet vor der Hallenecke, Gras unter der Südostecke (`szene169_form1.png` x 786–793, y 319–330).
+> 14. Nur 1 Taxi statt 3 im Durchgangsbahnhof (`szene169_form3.png` x 446–465; `szene169_form4.png` x 714–726).
+> 15. Zug ohne Wagenteilung und Fenster, liest sich auch als rotes Dach (`szene169_form1.png` x 742–793, y 238–253).
+> 16. Graue Betonfläche ohne Gleis oben links in der Halle, wirkt wie ein loser Kasten (`szene169_form1.png` x 658–677, y 234–257).
+> 17. Versatz um 1 KP in der Ausfahrt mit doppelt hoher Schwelle (`szene168_stufe4_spiel.png` x 808–812, y 374–382).
+> 18. Bahnübergang direkt in der Kreuzung von Haupt- und Nord-Süd-Strasse (`erde_spiel.png` x 626–666, y 363–388). Nicht Teil des Auftrags, fällt aber neben dem Bahnhof auf.
+>
+> ---
+>
+> ## 3. In Ordnung
+> - Der Kopfbahnhof (Form 1, Form 5, Szenen 167 und 168, zweiter Bahnhof der Erde) hat die richtige Lage: Empfangsgebäude quer am Kopf, Gleis von der Gegenseite, Vorplatz direkt an der Hauptstrasse, kein Gleis davor, kein Bahnübergang zum Vorplatz.
+> - Form 1 und Form 5 sind gespiegelt nach der Richtung der Strecke. Die Lage des Blocks wechselt zwischen den Formen.
+> - Das Glas ist sauber als Palettenstufe heller gelöst (`#5b626e`→`#6c707e`, `#59342f`→`#663d3e`, `#a4acb1`→`#b1bdd0`), ohne Verläufe und ohne Halbtransparenz. Die Gleise laufen unter den Rippen sichtbar durch.
+> - Die Rippen laufen quer über die Gleise in einem dunklen Stahlton, gleichmässig im Abstand. Oberer Rahmen und Südwand mit durchlaufenden Rippen geben dem Bau Volumen.
+> - Das Empfangsgebäude des Kopfbahnhofs ragt nicht über den Hallenrahmen und steht nicht auf der Strasse (Gehsteig x 614–617 bleibt frei).
+> - Umrisse nie Schwarz (`#16273b` kühl, `#2e2118` warm). Die Palette ist eingehalten, der Massstab von Gleisen, Fahrzeugen und Gebäuden stimmt zur Stadt.
+> - Kein Stich endet blind über dem Bahnhof; die Wendeplätze liegen seitlich.
+
+Tor: nein (Prüfer grob 1 bis 4). Versuch 2 von 3.
+
+#### Phase 2, Versuch 3
+
+Gebaut (Einzelheiten in `doku/aenderungen.md`): Leiter aus zwei Weichen am
+Ende der Strecke statt einer Weiche an jedem Ende, damit die zwei
+Bahnsteige nebeneinander liegen; am anderen Ende gleich lange Stummel zu
+Prellböcken in einer Reihe, ohne Schotterplatten; Empfangsgebäude am Kopf
+näher, durch eine Zeile Schotter von den Prellböcken getrennt; beim
+Durchgangsbahnhof das Empfangsgebäude quer auf dem Vorplatz, Bus und Taxis
+links und rechts davon.
+
+Messung `node test/pixfehler.js bahnhof` nach Versuch 3: alles 0 (die
+Zählung «Weniger als 3 Gleise unter der Halle» zählt jetzt pro Spalte die
+getrennten Schwellenreihen, Bogen mitgezählt; mehr als die Hälfte der
+Spalten muss drei haben). Die Abschnitte «gleise» und «treppe» bleiben 0.
+
+Prüfer Phase 2 (Versuch 3), Antwort wörtlich:
+
+> Prüfbericht: grosser Bahnhof (Stufen D/E), Pixel-Version
+>
+> Hinweis zu den Koordinaten: Alle Angaben sind Pixel (x, y) im Originalbild mit 1280 × 760 Pixeln. In den Szene-Bildern ist 1 Kunstpixel = 4 Bildpixel, in `spaet/erde_spiel.png` sind es 3 Bildpixel. Die Ausschnitte liegen in /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p2rev3/ (f1_station.png, f1_west.png, f1_east.png, f2_station.png, f3_station.png, f4_station.png, f5_station.png, s168_station.png, s168_stich.png, e1_station.png, e1_east.png, e2_station.png).
+>
+> Es gibt zwei Grundmuster des Bahnhofs:
+> - **Muster A, Kopf:** Das Empfangsgebäude steht quer am Kopf, das Gleis läuft hinten hinaus. So in form1, form5, szene167_stufe4, szene168_stufe4 und beim zweiten Bahnhof in erde_spiel.
+> - **Muster B, Seite:** Das Empfangsgebäude steht an der Längsseite zur Strasse, die Hauptstrecke läuft an der Südkante der Halle durch. So in form2, form3, form4 und beim ersten Bahnhof in erde_spiel.
+>
+> Muster B verletzt mehrere Kriterien grob.
+>
+> ---
+>
+> ## 1. Kriterien
+>
+> **K1: Das Gleis liegt nicht zwischen Vorplatz/Empfangsgebäude und Hauptstrasse, es läuft von hinten in die Halle, ohne Tunnel.** Teilweise erfüllt.
+> - Muster A erfüllt es. In szene169_form1.png steht das Empfangsgebäude bei x 614–658, y 228–302, die Gleise verlassen die Halle im Osten bei x 794, y 286–306. In szene168_stufe4_spiel.png steht das Gebäude bei x 558–600, das Gleis läuft bei x 735–800, y 345–385 hinaus. In form5 ist es gespiegelt: Gebäude bei x 518–558, y 294–362, das Gleis kommt von Westen bei x 330–390.
+> - Muster B erfüllt es nicht:
+>   - szene169_form2.png: Die durchgehende Strecke liegt auf beiden Seiten bei y ≈ 291–327 (x 330–390 und x 515–560). Genau auf dieser Höhe stehen das Empfangsgebäude (x 434–462, y 294–328) und der Bus (x 398–434, y 305–330). Die Strecke verschwindet also unter Gebäude und Bus. Das ist ein verdeckter Durchgang, also faktisch ein Tunnel, und das Gleis liegt zwischen Halle und Hauptstrasse.
+>   - szene169_form3.png: gleich (Strecke y ≈ 231–267, Gebäude x 434–462, y 238–270).
+>   - szene169_form4.png: gleich (Strecke y ≈ 225–267, Gebäude x 710–746, y 238–270, Bus x 676–710).
+>   - erde_spiel.png, Bahnhof 1: Die Hauptstrecke läuft bei y ≈ 350–378 an der Hallenkante unter Empfangsgebäude (x 529–550, y 359–386) und Bus (x 553–580) durch, kommt bei x 592 wieder hervor und quert bei x 645–670 die Strasse nach Norden.
+> - Gedreht ist der Bahnhof nie. Alle Hallen liegen Ost-West nördlich der Hauptstrasse, auch wo die Strecke nach Süden abbiegt (form2, x 940–1000).
+>
+> **K2: Der Vorplatz liegt direkt an der Hauptstrasse, ohne Bahnübergang; kein blinder Stich über dem Bahnhof.** Teilweise erfüllt.
+> - Bei Muster A liegt der Vorplatz an der Ecke Hauptstrasse/Strasse nach Norden und ist ohne Bahnübergang erreichbar. Beispiel: form1, x 618–746, y 302–326.
+> - Der Vorplatz ist aber nur ein Streifen von 2 bis 6 Kunstpixeln unter der Hallenfront und keine Platzfläche.
+>   - form1: Pflaster #a49d99 bei y 318–326 vor dem Bus.
+>   - szene168_stufe4: y 358–386.
+>   - form3: Restfläche nur x 398–422, y 254–266.
+>   - erde_spiel, Bahnhof 1: Fleck x 502–520, y 376–383.
+> - Bei Muster B liegt der Vorplatz auf der Linie der Strecke. Er ist nur «erreichbar», weil das Gleis darunter verschwindet.
+> - Über dem grossen Bahnhof endet kein Stich. Es gibt aber blinde Stiche in der Nähe:
+>   - szene168_stufe4_spiel.png: Gasse x 418–441, y 302–390, endet im Gras zwischen zwei Häusern.
+>   - Zum Vergleich der kleinere Bahnhof in szene168_nah.png: Die Strasse x 655–675, y 300–390 endet stumpf am Bahnhof.
+>
+> **K3: Die Glashalle liest sich als Halle.** Teilweise erfüllt, einzeln:
+> - **Rippen: erfüllt.** Sie laufen senkrecht, also quer zu den Ost-West-Gleisen, in #3d4552, 1 Kunstpixel breit, alle 5 Kunstpixel (form1 bei x 690, 710, 734, 754, 774, y 234–298), mit Kappe #cddddb oben.
+> - **Glas: nicht erfüllt.**
+>   - Unter dem Dach wird der Schotter (#5b626e) durch ein flaches, sehr helles #b1bdd0 ersetzt. Das ist keine Stufe heller als der Boden darunter, sondern eine eigene, fast weisse Fläche.
+>   - Die Bahnsteige sind #cddddb und damit beinahe weiss (form1 x 670–706, y 250–262 und 274–286).
+>   - Die Gleise sind darunter nur noch 1 Kunstpixel breite Linien: #6c707e mit Schwellen #663d3e. Beispiel: Spalte form1 x 728, y 234–294.
+>   - Die Fläche oben links in der Halle ist ganz leer, ohne Gleis (form2/form3 x 390–410, y 235–280).
+>   - Gesamteindruck: helles Paneel oder Gewächshaus mit Linienmuster, kein Glas über Gleisen.
+> - **3 Gleise und 2 Bahnsteige: teilweise.**
+>   - Nur in den ersten zwei Feldern am Kopf zählbar: form1 x 666–706 mit Gleisen bei y 234–242, 266 und 290 und Bahnsteigen bei y 250–262 und 274–286.
+>   - Danach füllt ein Fächer aus 45°-Treppenweichen die restlichen etwa drei Viertel der Halle (form1 x 710–790).
+>   - Massstabsbruch: Draussen ist ein Gleis etwa 6 Kunstpixel breit (Kies, Schotter, zwei Schienen; form1 x 802, y 286–310), in der Halle 1 Kunstpixel. Die kleineren Bahnhöfe (szene167_stufe2_spiel.png x 555–700, y 270–320) zeigen Gleise und Bahnsteige deutlicher als die grosse Halle.
+> - **Zug unter der Halle: kaum erkennbar.**
+>   - form1 und szene168: nur ein roter Block von 5 × 5 Kunstpixeln am Kopf (form1 x 678–698, y 234–254; szene168 x 618–638, y 294–314), ohne Wagen.
+>   - erde_spiel: ein durchgehender roter Balken ohne Wagenfugen, Räder oder Fenster (Bahnhof 1 x 502–580, y 314–328; Bahnhof 2 x 505–570, y 600–615). Er liest sich als rotes Dachband, nicht als Zug.
+> - **Beide Enden offen: teilweise.**
+>   - Am Kopf schliessen Prellbockreihe und Empfangsgebäude ab; das ist so gewollt.
+>   - Am anderen Ende läuft nur ein einziges Gleis hinaus (form1 x 794, y 286–306; form5 x 384–392, y 342–362). Die übrigen Gleise enden im Weichenfächer unter dem Glas.
+> - **Schlagschatten: weitgehend nicht erfüllt.**
+>   - form1 und erde_spiel: nur ein Streifen von 2 Kunstpixeln in #2b5d46 rechts der Halle (form1 x 794–802, y 254–302; erde_spiel x 586–592, y 329–365).
+>   - szene167_stufe4 und szene168_stufe4: gar kein Schatten. Bei x 734 beginnt direkt das Gras #7a8548 (szene168, Zeile y 300: x 720–733 Glas, ab x 734 Gras).
+>   - Unter der Hallenkante auf den Vorplatz fällt nirgends ein Schatten (form1 Spalte x 700: Pflaster ab y 318 unverändert).
+>   - Der Schattenton #2b5d46 ist ein kaltes Dunkelgrün, nicht Gras × 0.7, wie es Stilregel 3 verlangt.
+> - **Empfangsgebäude quer am Kopf: teilweise.**
+>   - Muster A erfüllt es: Das Gebäude liegt innerhalb des Rahmens und nicht auf der Strasse (form1: Gebäude-Umriss ab x 618, Gehweg der Strasse nach Norden endet bei x 618).
+>   - Muster B steht das Gebäude an der Längsseite und ragt in die Hallenfront.
+>     - form4: Dach ab y 238, das Frontband der Halle beginnt bei y 236.
+>     - form4 und erde_spiel, Bahnhof 1: Die Unterkante liegt auf dem Gehweg (form4 y 266–270; erde_spiel y 383–386).
+>
+> **K4: Die Lage hängt von Form und Richtung der Strecke ab.** Teilweise erfüllt.
+> - Es gibt drei Varianten: Kopf im Westen (form1), Kopf im Osten (form5), Seitenbau (form2, form3, form4).
+> - form2 und form3 sind in Lage und Aufbau identisch. Relativ zur Stadtmitte bei x 600 steht die Halle jeweils bei dx −210 bis −85 und unmittelbar nördlich der Hauptstrasse (form2 x 390–515, y 228–325; form3 x 390–515, y 165–268).
+> - Alle fünf Bahnhöfe liegen nördlich der Hauptstrasse und Ost-West. Sie werden nur gespiegelt, nie nach der Strecke gedreht (szene169_alle.png).
+>
+> **K5: Busse und Taxis ganz auf dem Vorplatz.** Nicht erfüllt.
+> - Der Bus liegt in allen Bildern auf dem Frontband der Halle und reicht bis auf den Gehweg:
+>   - form1: x 746–778, y 302–330, Gehweg ab y 326.
+>   - szene168_stufe4: x 686–722, y 362–390.
+>   - form5: x 402–438, y 362–390.
+> - Bei Muster B steht der Bus zudem auf der Linie der Strecke (form2 x 398–434, form4 x 676–710, erde_spiel x 553–580).
+> - Taxis:
+>   - Taxi 3 in form1 (x 662–674, y 306–326) steht unter der Ecke der Halle.
+>   - Taxi 1 in form5 (x 502–514, y 366–386) liegt auf dem Frontband.
+>   - In form3, form4 und erde_spiel, Bahnhof 1 gibt es nur ein Taxi, halb vom Empfangsgebäude verdeckt (form3 x 422–430, y 250–266; erde_spiel x 520–528, y 371–382).
+>
+> **K6: Zusätzliche Punkte.** Teilweise erfüllt.
+> - **Anschluss: erfüllt.** Jedes Hallengleis hat einen Anschluss über den Weichenfächer.
+> - **Hallenmündung passt nicht:**
+>   - form1: inneres Gleis bei y 286, äusseres Gleis mit Mitte y 298; dazwischen bei x 794–802 der grüne Schatten über dem Gleis.
+>   - form5: inneres Gleis bei y 342–346, äusseres mit Mitte y 354 (x 384–392); die untere Schiene läuft in das Frontband.
+>   - erde_spiel: der grüne Streifen x 586–592, y 340–365 liegt über den einlaufenden Gleisen.
+> - **Prellböcke:** Sie sind eine durchgehende, gestrichelte rote Säule über die ganze Hallenhöhe und lesen sich als rote Wand, nicht als einzelne Böcke. Die Säule ragt über die Dachkante hinaus ins Gras (form1 x 662–666, y 226–234; erde_spiel x 490–493, y 308–317).
+> - **«Nichts verdeckt die Halle»: nicht erfüllt.** Bus, Taxi und Empfangsgebäude (Muster B) liegen auf der Hallenfront.
+> - **Lesbarkeit der Fahrzeuge:**
+>   - Bus: 8 × 7 Kunstpixel, fast quadratisch, ein blauer Kasten mit Streifen. Er liest sich eher als Container.
+>   - Taxis: gelbe Blöcke von 3 × 5 Kunstpixeln ohne Scheiben. Sie gehen als Autos gerade noch durch.
+>
+> ---
+>
+> ## 2. Fehlerliste
+>
+> ### Grob
+> 1. **Muster B: Die Hauptstrecke läuft unter Empfangsgebäude, Bus und Vorplatz durch** (verdeckter Durchgang, also Tunnel; Gleis zwischen Halle und Hauptstrasse).
+>    - szene169_form2.png: x 330–560, y 291–327.
+>    - szene169_form3.png: x 330–560, y 231–267.
+>    - szene169_form4.png: x 600–850, y 225–267.
+>    - spaet/erde_spiel.png: x 470–600, y 350–386.
+> 2. **Muster B: Das Empfangsgebäude steht an der Längsseite statt quer am Kopf** und überlappt die Hallenfront.
+>    - form2: x 434–462, y 294–328.
+>    - form3: x 434–462, y 238–270.
+>    - form4: x 710–746, y 238–270.
+>    - erde_spiel: x 529–550, y 359–386.
+> 3. **Die Halle liest sich nicht als Glashalle.** Flaches #b1bdd0 statt Boden eine Stufe heller, die Gleise darunter nur Linien von 1 Kunstpixel, fast weisse Bahnsteige #cddddb, leere Glasfläche ohne Gleis.
+>    - form1: x 666–794, y 234–298.
+>    - form2/form3: x 390–410, y 235–280.
+> 4. **Kein erkennbarer Zug unter der Halle.** Nur ein roter Block (form1 x 678–698, y 234–254) oder ein roter Balken ohne Wagengliederung (erde_spiel x 502–580, y 314–328).
+> 5. **Der Bus steht in allen Bildern auf der Hallenfront und auf dem Gehweg**, bei Muster B zusätzlich auf der Strecke.
+>    - form1: x 746–778, y 302–330.
+>    - szene168_stufe4: x 686–722, y 362–390.
+>    - form5: x 402–438, y 362–390.
+>    - form4: x 676–710, y 240–270.
+>
+> ### Mittel
+> 6. **Massstabsbruch:** Ein Gleis ist draussen etwa 6 Kunstpixel breit, in der Halle 1 Kunstpixel; ein doppelgleisiger Zulauf wird zu einer Linie (form4 x 600–660, y 225–267 gegenüber dem Hallenrand y 229–233).
+> 7. **Hallenmündung versetzt:** Inneres und äusseres Gleis liegen 2 bis 3 Kunstpixel auseinander (form1 x 794–802, y 286 gegenüber 298; form5 x 384–392, y 342 gegenüber 354).
+> 8. **Grüner Schattenstreifen über dem einlaufenden Gleis** (form1 x 794–802, y 286–302; erde_spiel x 586–592, y 340–365).
+> 9. **Weichenfächer unter dem Glas** füllt etwa drei Viertel der Halle; Gleise und Bahnsteige nur in den ersten zwei Feldern (form1 x 666–706). Hinten läuft nur ein Gleis hinaus.
+> 10. **Schlagschatten fehlen oder sind uneinheitlich:** In szene167/168_stufe4 gar keiner (x 734), in form1 nur rechts (x 794–802), nirgends auf den Vorplatz unter der Dachkante.
+> 11. **Vorplatz ist nur ein Streifen** von 2 bis 6 Kunstpixeln (form1 y 318–326; erde_spiel x 502–520, y 376–383; form3 x 398–422, y 254–266).
+> 12. **form2 und form3 haben identische Lage und denselben Aufbau**; kein Bahnhof ist nach der Strecke gedreht (szene169_alle.png).
+> 13. **Taxis teils auf der Hallenfront oder halb verdeckt**, bei Muster B nur ein Taxi (form1 x 662–674, y 306–326; form3 x 422–430, y 250–266; erde_spiel x 520–528, y 371–382).
+> 14. **Bus fast quadratisch**, als Bus kaum lesbar (8 × 7 Kunstpixel, alle Bilder).
+>
+> ### Klein
+> 15. **Die rote Prellbock-Säule** liest sich als Wand und ragt über die Dachkante ins Gras (form1 x 662–666, y 226–234; erde_spiel x 490–493, y 308–317).
+> 16. **Rechte Hallenseite ohne dunklen Umriss**, Verstoss gegen Stilregel 6 (form1 x 794, y 234–298; szene168 x 734).
+> 17. **Schattenton #2b5d46** ist kaltes Dunkelgrün statt Boden × 0.7 (form1 x 794–802).
+> 18. **Empfangsgebäude:** flache graue Kiste ohne sichtbare Südwand, Unterkante auf dem Gehweg (form4 y 266–270; erde_spiel y 383–386).
+> 19. **Blinde Gasse westlich des Bahnhofs** (szene168_stufe4_spiel.png x 418–441, y 302–390). Zum Vergleich: Stich am kleinen Bahnhof in szene168_nah.png (x 655–675, y 300–390).
+> 20. **Hellrote Flecken #d05c54 auf dem Gras** bei der Weichenzone, nicht zuordenbar (erde_spiel x 592–598, y 332–338 und x 625–642, y 312–320).
+>
+> ---
+>
+> ## 3. In Ordnung
+> - Muster A (form1, form5, szene167/168_stufe4, erde_spiel Bahnhof 2) hat die richtige Grundordnung:
+>   - Das Empfangsgebäude steht quer am Kopf, innerhalb des Hallenrahmens und nicht auf der Strasse.
+>   - Der Vorplatz liegt an der Ecke Hauptstrasse/Strasse nach Norden und ist ohne Bahnübergang erreichbar.
+>   - Das Gleis läuft hinten aus der Halle, ohne Tunnelportal.
+> - Rippen quer zu den Gleisen in dunklem Stahlton, regelmässig, mit hellen Kappen; die Rippen liegen über dem Zug.
+> - Gespiegelte Varianten (Kopf im Westen bzw. Osten) gibt es, form1 und form5 unterscheiden sich in der Lage.
+> - Jedes Hallengleis ist über den Fächer an die Strecke angeschlossen, am Kopf enden die Gleise an Prellböcken.
+> - Sauberes Raster: ganze Kunstpixel, keine Halbtöne, keine Kantenglättung. Die Farben stammen sichtbar aus einer gemeinsamen Palette, die Umrisse sind #16273b bzw. #2e2118, nie Schwarz.
+> - Die Taxireihe mit dunklem Umriss liest sich als Reihe parkierter Autos.
+> - Die Strecke zwischen den Städten (szene169_alle.png) und die kleineren Bahnhöfe (szene167_stufe2) sind ruhig und lesbar.
+
+Tor: nein (Prüfer grob 1 bis 5). Versuch 3 von 3: Phase 2 ist damit
+abgeschlossen, ohne das Tor zu bestehen. Was noch falsch ist und warum:
+
+1. **Durchgangsbahnhof (Strecken an beiden Enden): die Strecke liest sich
+   als Gleis unter Vorplatz und Gebäude** (grob 1, 2; `szene169_form2`
+   x 330–560, y 291–327; `form3` x 330–560, y 231–267; `form4`
+   x 600–850, y 225–267; `spaet/erde_spiel` x 470–600, y 350–386). Die
+   Strecke liegt im Bahnstreifen der Stadt (Planzeilen −4 bis 1, seit
+   Runde 7 direkt nördlich der Hauptstrasse, `cityPlan` in
+   `src/06h_pixmap.js`) und steigt erst in den 12 Pixeln vor der Halle
+   (`TS` in `stationPlan`, `src/06h_pixmap.js` etwa Zeile 240) zum
+   Hallengleis (Zeile −8). Der Vorplatz liegt zwischen den zwei Enden in
+   denselben Zeilen; darum sieht man die Strecke links und rechts auf
+   gleicher Höhe und liest sie als durchgehend. Abhilfe wäre, den
+   Bahnhof bei Strecken an beiden Enden 6 Zeilen weiter nördlich zu legen
+   (der Vorplatz dafür doppelt so tief), oder die Strecke schon ausserhalb
+   der Stadt aus dem Bahnstreifen zu führen (`endFix`, `pixRailGeo` in
+   `src/06_view.js`). Beides heisst die Zellen der Stadt neu ordnen; in
+   drei Versuchen nicht gemacht.
+2. **Glas als helles Paneel, Gleise darunter dünne Linien** (grob 3;
+   `szene169_form1` x 666–794, y 234–298). `glasshall` in
+   `src/06d_pixart.js` (Funktion `glass`) nimmt für jeden Boden `X.lighter`;
+   beim Schotter ist dieser Schritt in der Palette sehr gross (#5b626e zu
+   #b1bdd0). Abhilfe: eine eigene Glasstufe pro Bodenfarbe, nur einen Ton
+   heller.
+3. **Zug nur als roter Block** (grob 4; `form1` x 678–698, y 234–254).
+   Der Zug steht nur auf dem geraden Teil des nördlichen Gleises
+   (`str` in `glasshall`), und die Leiter nimmt drei Viertel der Halle.
+4. **Weichenfächer unter dem Glas** (mittel 9; `form1` x 710–790). Der
+   Bahnhof hat drei Zellen (56 Pixel); davon gehen 12 an das S der Strecke
+   und 13 an das Empfangsgebäude, die Leiter braucht 22. Mit einer vierten
+   Zelle (`SM` in `cityPlan`) läge die Leiter im Freien.
+5. **Bus auf der Hallenfront und dem Gehweg** (grob 5; `form1` x 746–778,
+   y 302–330). Der Vorplatz hat nur 6 Zeilen (−5 bis 0) zwischen Hallenwand
+   und Gehweg; ein Bus ist 2,7 tief und ragt mit seiner Höhe 4,5 Zeilen
+   nach oben.
+6. **Schlagschatten** fehlt in Szene 167/168 rechts (x 734) und nirgends
+   auf den Vorplatz (mittel 10, klein 17): der Schatten der Halle fällt
+   nach rechts unten, auf der Südseite liegt der Vorplatz höher im Bild
+   als die Hallenwand.
+
+NÄCHSTER SCHRITT nach Phase 2: Phase 3 (Bahnhof A, B/C).
+
+### Phase 3: Bahnhof A und B/C
+
+Messung `node test/pixfehler.js treppe` (Szene 167 und 168 Stufe 0 und 2,
+Szene 169, Erde):
+
+| Fehler | vorher (Runde 7) | nachher |
+| --- | --- | --- |
+| Treppe unter einem Fahrzeug oder Dach | 5 | 0 |
+| Bahnsteig von B/C ohne Treppe | 0 | 0 |
+| Lange Bahnsteigkante mit nur einer Treppe | 0 | 0 |
+| Haltestelle A nicht mit 3 bis 5 Velos | 0 | 0 |
+
+Musterbild der Velos (`muster1.png`, `muster2.png`, Ausschnitt aus
+Szene 168 Stufe 0, vier Velos), Antwort des Prüfers wörtlich (ohne
+Hinweis, was zu sehen ist):
+
+> Prüfbericht zur Nahaufnahme (Original x 540–650, y 300–380). Ich habe nur die drei Bilder gelesen, keine Projektdateien.
+>
+> Ein Kunstpixel ist im Original 4 × 4 Bildpunkte gross. Das Raster beginnt bei x ≡ 2 und y ≡ 2 (mod 4). Alle Koordinaten unten sind Ecken oben links im Original. Masstab, gemessen am Gleis: 1 Kunstpixel entspricht etwa 0,5–0,7 m. Licht kommt von oben links, Schatten fallen nach unten rechts.
+>
+> ## Objekte, wie ich sie ohne Hinweise lese
+>
+> **1. Strasse mit Wendeplatz (links, x 534–550, ganze Höhe).** Graue Fläche mit beigem Bordstein. In der Umgebung (muster2) ist sie klar ein runder Wendeplatz mit einer Stichstrasse nach unten.
+> - Lesbarkeit: sicher.
+> - Fehler: Der Bordstein des Kreises läuft unten quer über die Einmündung der Stichstrasse (x 534–546, y 334; dazu x 550, y 330). Die Zufahrt wirkt dadurch abgesperrt.
+>
+> **2. Dunkelblau umrandeter Kasten (x 554–574, y 326–354).** Oben ein Streifen mit abwechselnd zwei Grautönen (y 330), darunter ein hellblauer Streifen (y 334). Darunter dunkelgrau mit einer noch dunkleren Mittelspalte (y 338–350). Unten rechts ein Schattenpixel (570, 354).
+> - Lesung: Wartehäuschen oder Unterstand mit Glasfront an einer Bushaltestelle beim Wendeplatz. Alternativen: Billettautomat, Kiosk, Container.
+> - Sicherheit: unsicher.
+> - Was mich unsicher macht:
+>   - Die Grösse (etwa 2 × 4 m) passt zu keinem Automaten.
+>   - Das hellblaue Band liest sich als Glas, aber das Dach ist nicht erkennbar.
+>   - Der Umriss ist unruhig: Oben (y 326–334) ist der Kasten ein Pixel breiter als unten. Der rechte Rand sitzt bei y 334 auf x 574, ab y 338 auf x 570. Bei y 330 fehlt der rechte Rand ganz, dort läuft die helle Linie durch.
+>   - Die Kastenecke bei (574, 334) liegt genau auf dem ersten Pfosten des Veloständers. Die zwei Objekte überlappen.
+>   - Der Kasten klebt ohne Abstand an der Strasse (x 554).
+>
+> **3. Reihe mit vier farbigen Strichen (x 574–606, y 326–346).** Grün (578), blau (586), gelb (594), orange (602) sind je 1 × 2 Pixel gross (y 338–342). Über und unter jedem Strich sitzt ein dunkles Pixel (y 334 und y 346), dazwischen olivgraue Stege (x 574, 582, 590, 598).
+> - Lesung: vier Velos im Veloständer, von oben gesehen. Die dunklen Pixel sind die Räder, der farbige Teil ist der Rahmen.
+> - Sicherheit: wahrscheinlich. Erst die 8-fach-Vergrösserung zeigt die Räder. In muster2 ist es nur noch ein bunter Streifen.
+> - Was mich unsicher macht:
+>   - Alle vier sind gleich lang, genau parallel und gleich gefärbt. Das liest sich auch als Batterien, Recyclingbehälter (Glas, Papier, PET), Schliessfächer oder Ware im Regal.
+>   - Die Räder sind einzelne quadratische Pixel. Ohne Lenker oder Querversatz fehlt der Fahrradcharakter.
+>   - Die Stege haben dieselbe Farbe wie der Schotter (#8e9071). Man liest sie als Kies, nicht als Metallbügel.
+>   - Darüber liegen zwei Streifen ohne klare Bedeutung: ein olivgrauer Streifen mit zwei blaugrauen Punkten (586, 326) und (602, 326), dann eine weisse Linie (y 330). Das könnte ein Dach, ein Bügel oder eine Kante sein, ich kann es nicht entscheiden.
+>   - Das orange Velo (602) stösst ohne Abstand an den roten Gegenstand.
+>
+> **4. Roter Gegenstand mit dunklem Rand (x 606–622, y 314–346).** Er ist 3 Pixel breit und 7 hoch. Oben ist er hellrot (y 318–322), dann mittelrot mit dunkler rechter Spalte (y 326–330), unten dunkelbraun (y 334–342) mit einem einzelnen orangebraunen Pixel (610, 338). Der Schatten fällt nach unten rechts.
+> - Lesung: rotes Auto, roter Kiosk oder Container, eventuell ein Briefkasten oder eine Telefonkabine in Schrägsicht.
+> - Sicherheit: unsicher.
+> - Was mich unsicher macht:
+>   - Die Grösse (etwa 2 × 4,5 m) passt zu einem Auto. Es fehlen aber Scheiben, also dunkle oder bläuliche Querbänder vorne und hinten.
+>   - Die dunkle untere Hälfte wirkt wie eine Vorderseite in Schrägsicht. Das widerspricht der Ansicht gerade von oben.
+>   - Das orange Pixel (610, 338) hat keine erkennbare Bedeutung (Licht? Tür? Schlitz?).
+>   - Der Umriss ist an zwei Stellen fehlerhaft:
+>     - Links ist er bei (606, 330) durch ein blaugraues Pixel unterbrochen; dort läuft die weisse Linie in das Objekt hinein.
+>     - Unten ist er um ein Pixel nach links verschoben: e bei x 606–614, y 346. Das dunkle Pixel (618, 342) grenzt direkt ans Gras.
+>   - Das Objekt steht halb auf dem Perron und halb im Gras.
+>   - Sein Schatten ist ein dünner Diagonalstrich: (614–618, 350) auf dem Perron, dann (622–626, 350), (630–634, 354), (630–638, 358). Er passt nicht zur Form eines 3 × 7 grossen Körpers und wirkt eher wie der Schatten eines Masts.
+>
+> **5. Hellblaue Fläche mit heller Kante (x 558–618, y 350–358).**
+> - Lesung: Perron oder Gehweg.
+> - Sicherheit: wahrscheinlich.
+> - Was mich unsicher macht: Der rechte Rand ist unregelmässig. Bei y 350 endet die Fläche bei x 610, darauf folgen graue Schattenpixel. Bei y 354 reicht sie bis x 618.
+>
+> **6. Gleis (x 558–650, y 362–386).** Schotter, dunkle Kanten, zwei helle Schienen (y 370 und y 378), dazwischen braun-dunkel abwechselnde Schwellen (y 374).
+> - Lesung: Gleis.
+> - Sicherheit: wahrscheinlich, in muster2 sicher.
+> - Was mich unsicher macht:
+>   - Die Schwellen erscheinen nur als gestrichelte Mittellinie zwischen den Schienen und laufen nicht quer unter beiden Schienen durch. In der Nahaufnahme liest sich das auch als Strasse mit Mittelmarkierung.
+>   - Bei (618, 374) und (626, 374) ist das Schwellenmuster durch zwei helle Pixel unterbrochen. Das sieht aus wie ein Fehler oder eine Lücke.
+>
+> **7. Roter senkrechter Strich am linken Gleisende (x 558, y 362–378).**
+> - Lesung: Prellbock, Gleisende.
+> - Sicherheit: wahrscheinlich.
+> - Was mich unsicher macht: Er ist nur 1 Pixel breit. Bei y 374 ist er durch ein dunkles Schienenpixel unterbrochen. Er könnte auch eine rote Markierung oder Schranke sein.
+>
+> **8. Wiese (rechts oben, x 578–650, y 302–358).** Zwei Grüntöne als Flecken.
+> - Lesung: Gras.
+> - Sicherheit: sicher. Keine Gegenstände darin.
+>
+> ## Was sich nicht klar lesen lässt (Koordinaten im Original)
+>
+> 1. Der Bordstein schliesst die Einmündung der Stichstrasse in den Wendeplatz: x 534–546, y 334 (dazu 550, 330).
+> 2. Der dunkelblaue Kasten ist unklar: Wartehäuschen, Automat oder Kiosk? (x 554–574, y 326–354)
+>    - Sein Umriss springt: x 574 bei y 330–334, x 570 ab y 338.
+>    - Bei (574, 330) fehlt der Rand.
+>    - Bei (574, 334) überlappt er den ersten Ständerpfosten.
+> 3. Die vier Velos sind nur mit 8-fach-Vergrösserung als Velos lesbar, sonst als bunte Behälter oder Batterien (x 574–606, y 334–346). Die Stege haben Schotterfarbe.
+> 4. Der Streifen über den Velos hat keine klare Bedeutung (x 574–602, y 326 mit blaugrauen Punkten bei 586 und 602; weisse Linie y 330).
+> 5. Der rote Gegenstand ist unklar (x 606–622, y 314–346):
+>    - Es bleibt offen, ob er ein Auto, ein Kiosk oder ein Briefkasten ist.
+>    - Das orange Pixel (610, 338) ist ohne Bedeutung.
+>    - Der Umriss ist bei (606, 330) unterbrochen und unten verschoben (606–614, y 346; 618, y 342 offen).
+>    - Der Schatten ist ein Strich: (614–638, y 350–358).
+> 6. Die Objekte 2, 3 und 4 stossen ohne einen einzigen Pixel Abstand aneinander und lesen sich als ein Klumpen.
+> 7. Das Schwellenmuster ist bei (618, 374) und (626, 374) unterbrochen. Die Schwellen wirken nur als Mittelstrich (y 374, x 562–650).
+> 8. Der Prellbock ist ein 1 Pixel breiter Strich und bei (558, 374) unterbrochen.
+> 9. Ausserhalb der Nahaufnahme in muster2: Unten links (x 502–506, y 398–410) ist ein rotes Objekt mit dunkelblauem Rand angeschnitten. Auf der Strasse liegen dunkelbraune Umrisspixel (x 566–582, y 410). Beides ist im Ausschnitt nicht bestimmbar.
+
+Der Prüfer nennt die Velos ohne Hinweis («vier Velos im Veloständer, von
+oben gesehen», wahrscheinlich). Eingebaut, mit seinen Punkten: Velos auf
+Pflaster statt Schotter, je ein Pixel Abstand zu Unterstand und Häuschen,
+drei statt vier.
+
+Prüfer Phase 3 (Versuch 1), Antwort wörtlich:
+
+> Bericht: Prüfung der kleinen Bahnhöfe (Stufe A und B/C), Pixel-Version
+>
+> Massstab: 1 Kunstpixel = 4 × 4 Bildpixel. Die Koordinaten gelten im Originalbild (1280 × 760). Die Szenen 167 und 168 sind Pixel für Pixel gleich gezeichnet, in 168 liegt alles 60 Bildpixel tiefer (y + 60). Darum nenne ich die Fundstellen für 167; für 168 gilt dieselbe Stelle mit y + 60.
+>
+> Vergrösserte Ausschnitte liegen hier:
+> - /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p3rev/a167.png
+> - /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p3rev/a167w.png
+> - /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p3rev/a168.png
+> - /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p3rev/b167.png
+> - /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p3rev/b168.png
+> - /tmp/claude-0/-home-user-lllkkkopa/cbf5852f-aa7b-5a4e-ae26-ab6627054a78/scratchpad/p3rev/b167_treppen.png
+>
+> ## 1. Kriterien
+>
+> ### Velos: erfüllt, mit einem kleinen Vorbehalt bei der Lesbarkeit
+> Fundstelle: szene167_stufe0_spiel.png (in 168 y + 60).
+> - **Anzahl und Lage:** 3 Velos, senkrecht (quer zum Gleis), parallel nebeneinander, Abstand 2 Kunstpixel. Sie stehen bei x 582, 590 und 598.
+> - **Räder:** je 1 Kunstpixel #2c303d, oben bei y 274, unten bei y 286.
+> - **Rahmen:** 2 Kunstpixel lang, y 278–285, Farben blau #3c7cc3, rot #9d303c, blau.
+> - **Länge:** 4 Kunstpixel. Das Auto daneben ist 8 Kunstpixel lang (mit Umriss), also genau halb so lang.
+> - **Ständer:** helle Linie #cbd0d3 bei y 270, x 578–605, direkt an den Vorderrädern.
+> - **Vorbehalt:** In Spielgrösse (1:1 im Bild) lesen sich die drei «Hanteln» eher als bunte Poller oder Pfosten. Erst vergrössert erkennt man sicher Velos. Kleiner geht es bei 1 Kunstpixel Breite kaum.
+>
+> ### Stufe B/C, Treppen auf beiden Bahnsteigen frei, kein Bus darüber: erfüllt
+> Fundstelle: szene167_stufe2_spiel.png.
+> - **Hausbahnsteig:** Treppe x 566–586, y 266–273 (drei dunkle Stufenstriche #2c303d bei x 566, 574, 582, dazwischen #5b626e).
+> - **Mittelbahnsteig:** Treppe x 566–590, y 298–305, gleich gebaut.
+> - **Bus:** steht bei x 554–594, y 242–261, endet mit seinem Umriss bei y 258–261. Er deckt keine der beiden Treppen. Zwischen Bus und Treppe liegt eine graue Reihe bei y 262.
+>
+> ### Stufe B/C, «auf einer langen Bahnsteigkante auch eine Treppe»: teilweise erfüllt
+> Meine Lesung des Kriteriums: Eine Treppe soll längs an einer Längskante eines Bahnsteigs liegen, nicht nur am Kopf.
+> - Beide Treppen liegen längs (5–6 Kunstpixel lang, 2 tief).
+> - Beide sitzen aber ganz am Westkopf, 1–2 Kunstpixel neben dem Prellbock (x 558).
+> - Die übrige Längskante ist leer: Hausbahnsteig x 590–618, Mittelbahnsteig x 594–650.
+> - Beim Hausbahnsteig füllt die Treppe die ganze Tiefe des Bahnsteigs (2 Kunstpixel). Neben ihr bleibt kein Durchgang, sie stösst direkt ans Gleis 1 (Gleisbett ab y 274).
+> - Falls eine zweite Treppe in der Mitte einer Längskante gemeint war: Die fehlt.
+>
+> ### Haltestelle A, was ich ohne Hinweis lese
+> Fundstellen: szene167_stufe0_spiel.png; in szene168_stufe0_spiel.png dasselbe mit y + 60.
+>
+> | Gegenstand | Ort (167) | Meine Lesung |
+> | --- | --- | --- |
+> | Graues Kästchen mit blauem Umriss #16273b | x 554–578, y 266–297 | Am ehesten ein graues Auto von oben, Front nach Norden: gestreifte Haube y 270 (#898d95/#a4acb1 abwechselnd), hellblaue Scheibe y 274, dunkles Dach, dunkler Körper ohne Heckscheibe. Ebenso gut lesbar als Wartehäuschen oder Billettautomat mit Glasstreifen. Nicht eindeutig. |
+> | Rotes, schmales Ding mit warmem Umriss #2e2118 | x 606–626, y 254–293 | Auf den ersten Blick ein rotes Auto von oben (3 × 7 innen, abgerundete Ecken, dunkles «Heck»). Erst beim zweiten Hinsehen ein Häuschen: rotes Dach y 258–273 mit dunklerer rechter Spalte, dunkle Südwand y 274–285, Türpixel #774f31 bei (610, 278). |
+> | Drei bunte Striche mit dunklen Enden | x 582/590/598, y 274–289 | Velos (vergrössert). In Spielgrösse eher Poller. |
+> | Helle Linie über den Velos | y 270, x 578–605 | Bordstein oder Ständer; als Ständer lesbar, weil die Velos daran stehen. |
+> | Hellgraue, fleckige Fläche (#b4ada6, #a49d99, #8e9071) | x 578–606, y 266–289 | Kies oder Pflaster. |
+> | Hellblaugraues Band #b1bdd0 mit weisser Kante #cbd0d3 | Band x 578–618, y 290–297; Kante x 558–626, y 298 | Bahnsteig mit Kante. Ein Dach erkenne ich nicht: kein Umriss, keine Stützen, kein Schatten. |
+> | Gleis | y 302–329 | Gleis mit Schwellen, sauber. |
+> | Roter Strich am Westende | x 558, y 302–321 | Prellbock oder Signal. |
+> | Wendeplatz und Strasse | westlich | Wendeplatz und Strasse, klar. |
+>
+> Fazit A: Velos, Gleis und Bahnsteig sind lesbar. «Dach», «Häuschen» und «Auto» sind nicht eindeutig zuzuordnen.
+>
+> ## 2. Fehlerliste
+>
+> ### Grob
+> 1. **A, das Bahnsteigdach ist nicht als Dach lesbar** (szene167_stufe0_spiel.png x 578–618, y 290–297; 168 y 350–357). Es ist eine flache, helle Fläche ohne Umriss, ohne Stützen und ohne Schlagschatten, also gegen Stilregel 3 (Schatten) und 6 (Umriss für alles, was steht). Sie liest sich als Bahnsteigbelag. Damit fehlt der Haltestelle ihr Wahrzeichen.
+> 2. **A, Auto und Häuschen sind in Form und Grösse fast gleich** (Auto x 554–578, y 266–297; Häuschen x 606–626, y 254–293). Beide sind aufrechte, abgerundete Rechtecke von etwa 6 × 8 und 5 × 9 Kunstpixeln. Das Häuschen liest sich zuerst als rotes Auto, das graue Auto als Häuschen. Das Häuschen ist mit 3 Kunstpixeln Innenbreite schmaler als jedes Haus der Stilregel 1 (6–12).
+>
+> ### Mittel
+> 3. **B/C, Bus und Wartehäuschen kleben an der Westwand des Empfangsgebäudes** (szene167_stufe2_spiel.png x 586–594, y 226–261). Sie teilen sich den Umriss, es gibt keinen Abstand. Der Bus steht quer zur Strasse nach Norden, seine Nase reicht ins Trottoir (x 554, y 242–261). Eine Fahrbahn oder Haltebucht ist nicht zu sehen.
+> 4. **B/C, Bahnsteige ohne eigene Farbe.** Haus- und Mittelbahnsteig sind #8e9071, die Farbe des Kiesrands der Gleise (Hausbahnsteig x 562–618, y 266–273; Mittelbahnsteig x 562–650, y 294–305). Sie lesen sich als Gleisrand, nicht als Bahnsteige. Bei A ist der Bahnsteig dagegen hell (#b1bdd0, #cbd0d3): uneinheitlich zwischen A und B/C.
+> 5. **B/C, Hausbahnsteig nur 2 Kunstpixel tief**, und die Treppe füllt ihn ganz aus (x 562–590, y 266–273). Es gibt keinen begehbaren Rest neben der Treppe.
+> 6. **B/C, die Weiche zerfällt** (x 610–702, y 278–310):
+>    - Nordschiene unterbrochen bei (610, 278) und x 618–625, y 278–285.
+>    - Südschiene mit Lücke x 626–646, y 290–297.
+>    - Dazwischen dunkle Blöcke #3d4552 (x 630–646, y 278–301), die wie Treppenstufen wirken.
+>    - Gesamtbild: eine gerade Treppe mit Steigung 1 : 3 (Stufen 3, 3, 3, 1, 2, 3, 4) statt des S-Bogens mit langen Enden und kurzer Mitte, den doku/stil.md («Weichen als Bogen») verlangt.
+> 7. **B/C, Grasflecken im Bahnhof:** am Ostende des Mittelbahnsteigs (x 618–630, y 294–301) und zwischen Bahnsteig und Weiche (x 618–638, y 294–297).
+> 8. **B/C, das Empfangsgebäude liest sich als Kirche** (x 586–630, y 198–265): grauer Turm in der Mitte (y 202–209), Kreuzform. Die «Uhr» sind nur 2–3 weisse Pixel (x 598–606, y 218–225).
+> 9. **B/C, kein Taxi.** doku/stil.md verlangt für B/C «Vorplatz mit Bus und Taxi»; ein Taxi ist in keinem der beiden Bilder zu sehen.
+> 10. **A, das Auto steht auf der Linie des Bahnsteigs.** Die weisse Bahnsteigkante läuft unter ihm durch (x 558–578, y 298), das Auto wirkt wie auf dem Bahnsteig geparkt.
+>
+> ### Klein
+> 11. **Velos in Spielgrösse eher Poller** (x 582–598, y 274–289); siehe Vorbehalt oben.
+> 12. **A, Auto fast ohne Schlagschatten.** Nur 1 Pixel #5b626e bei (578, 294). Das Häuschen daneben wirft einen (x 618–634, y 290–293). Uneinheitlich, gegen Stilregel 3.
+> 13. **B/C, Bus kaum länger als ein Auto:** 10 Kunstpixel (x 554–594) gegen 8 beim Auto von A. Ein Bus müsste etwa doppelt so lang sein.
+> 14. **B/C, die helle Fläche auf dem Mittelbahnsteig hat keinen Umriss** (x 594–618, y 294–305; Dach oder Bank?). Gegen Stilregel 6, und sie ist nicht eindeutig lesbar.
+> 15. **Prellböcke:** Auf dem Gleis nur Rot (A: x 558, y 302–321; B/C: x 558, y 270–289 und 302–321). Das Weiss sitzt als Einzelpixel auf dem Bahnsteigkopf (B/C x 558, y 262–269 und 294–301) und liest sich als Bahnsteigmarke.
+> 16. **A, die Haube des Autos ist ein Streifenmuster** aus zwei Grautönen im Wechsel (x 558–574, y 270), wirkt wie ein Gitter. Das Auto hat keine Heckscheibe.
+> 17. **B/C, fremdes dunkles Pixel #3d4552** in der Schwellenreihe von Gleis 1 (x 614, y 282).
+>
+> ## 3. In Ordnung
+> - Eine Pixelgrösse überall (4 Bildpixel). Keine Kantenglättung, keine Verläufe, nur Palettentöne.
+> - Die Umrisse folgen der Regel: kühl #16273b an grauen und blauen Teilen (Auto, Bus, Wartehäuschen), warm #2e2118 an roten und braunen (Häuschen, Empfangsgebäude). Nie Schwarz.
+> - Das Licht kommt von oben links: Häuschen und Empfangsgebäude haben die rechte Dachspalte dunkler und werfen ihren Schatten nach rechts unten auf das Gras.
+> - Die Velos sind genau nach Vorgabe gebaut: Rad, Rahmen, Rahmen, Rad, drei Farben, Ständerlinie, halbe Autolänge.
+> - Die Treppen von B/C haben Stufen in #2c303d und #5b626e wie in doku/stil.md. Beide sind frei sichtbar, der Bus liegt nicht darüber.
+> - Die Gleise sind sauber: Bett #5b626e, Schwellen #59342f jedes zweite Kunstpixel, Schienen #a4acb1, Kiesrand #8e9071. Gerade Gleise ohne Fehler.
+> - Die Bushaltestelle ist als Paar Wartehäuschen und Bus vorhanden.
+> - Szene 167 und 168 zeigen denselben Bahnhof gleich gezeichnet.
+
+Tor: nein (Prüfer grob 1, 2). Versuch 1 von 3. Versuch 2 (gebaut, Bilder
+und Prüfer zusammen mit Phase 4): Dach der Haltestelle A lang und flach
+über dem Bahnsteig auf Stützen, ohne Streifen, mit Schatten auf dem Gleis;
+Häuschen 4 statt 3 Pixel breit; Velos zwei Zeilen weiter nördlich, frei
+vom Dach; Bahnsteige hell (#b1bdd0 mit weisser Kante) statt im Ton des
+Kiesrands; B/C behält immer seine zweite Zelle (die Weiche als Bogen über
+20 Pixel statt einer Treppe 1:1 über 8); die Schwellen des Streckengleises
+unter dem Bogen wieder gelegt; Bus und Unterstand einen Pixel weg vom
+Gebäude.
+
+NÄCHSTER SCHRITT: Phase 4 (Strassen): Messung «strassen» in
+`test/pixfehler.js` (gebaut, auf Runde 7 rot), dann die Fehler beheben,
+alle Bilder, Prüfer für Phase 3 (Versuch 2) und Phase 4 zusammen.

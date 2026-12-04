@@ -600,7 +600,10 @@
     const ax0 = Math.round(fx0 * K), ay0 = Math.round(fy0 * K), aw = Math.round((fx0 + fw) * K) - ax0, ah = Math.round((fy0 + fh) * K) - ay0;
     const mask = new Uint8Array(aw * ah), cls = new Uint8Array(aw * ah);
     const px = PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: structs, mask: mask, cls: cls, scale: 1, K: K });
-    return { px: px, mask: mask, cls: cls, ax0: ax0, ay0: ay0, aw: aw, ah: ah, K: K };
+    // round 8, Phase 4: the land without the buildings' plans too (what lies under a street: water?)
+    const bare = new Uint8Array(aw * ah);
+    PM.render(source(g.map), ax0, ay0, aw, ah, K, 2, null, { structs: [], mask: new Uint8Array(aw * ah), cls: bare, scale: 1, K: K });
+    return { px: px, mask: mask, cls: cls, bare: bare, ax0: ax0, ay0: ay0, aw: aw, ah: ah, K: K };
   };
   const PREW = [];
   let IDLE = null;
@@ -717,7 +720,7 @@
   // the screen position of tile 0).
   PW.draw = function (viewObj, ctx, g, z, ox, oy) {
     if (GAME !== g) { PW.clear(); GAME = g; }
-    FRAME++;
+    FRAME++; OVN = 0;
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
     const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
@@ -812,13 +815,16 @@
     QUEUE.sort(function (a, b) { return a.prio - b.prio; });
     pump();
     // the realms and the fog: the overlay per drawn tile (borders and fog are in it, round 2)
+    // (round 8, Phase 4: every overlay drawn is kept for the frame, PW.reOverlay lays it again over the
+    // page's roads, so a road has one colour on its whole length, in a town and between)
+    OVN = 0;
     ctx.imageSmoothingEnabled = lv > 2;
     OVFIRST = drawn.some(function (t) { return !t.ov && !t.ovBusy; });
     drawn.sort(function (a, b) { return Math.abs(a.tx + 0.5 - cxm) + Math.abs(a.ty + 0.5 - cym) - Math.abs(b.tx + 0.5 - cxm) - Math.abs(b.ty + 0.5 - cym); });
     let noOv = 0;
     for (const t of drawn) {
       const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
-      if (ov) { blitTile(ctx, t, ov, s, OX, OY, zd); continue; }
+      if (ov) { const F0 = fieldsOf(t.lv); ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); continue; }
       noOv++;
       // no overlay yet: a coarser tile's overlay (round 7: the same edge of the fog), else the fog of
       // the game, smooth, over this tile (never a bright square)
@@ -830,22 +836,40 @@
       }
       if (o2) {
         const F2 = fieldsOf(t2.lv), Fd = fieldsOf(t.lv), k2 = kOf(K, t2.lv), x = t.tx * Fd, y = t.ty * Fd, w = Math.min(Fd, W - x), h = Math.min(Fd, H - y);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(o2, (x - t2.tx * F2) * k2, (y - t2.ty * F2) * k2, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
+        ovDraw(ctx, o2, [(x - t2.tx * F2) * k2, (y - t2.ty * F2) * k2, w * k2, h * k2], [OX + x * zd, OY + y * zd, w * zd, h * zd], false);
         ctx.imageSmoothingEnabled = lv > 2;
         continue;
       }
       const fc = viewObj.fogCv;
       if (viewObj.fogGrid && fc) {
         const CS = G.POST.cell, Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd, w = Math.min(Fd, W - x), h = Math.min(Fd, H - y);
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd);
+        ovDraw(ctx, fc, [x / CS, y / CS, w / CS, h / CS], [OX + x * zd, OY + y * zd, w * zd, h * zd], true);
         ctx.imageSmoothingEnabled = lv > 2;
       }
     }
     ctx.restore();
     PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;   // (tiles drawn without their overlay yet: the stand-in fog)
     return true;
+  };
+  // round 8, Phase 4 (review 7: «the streets partly mauve, partly grey»): the overlays of the last frame,
+  // drawn again over the page's roads (src/06_view.js roadPix: they come after the landscape, untinted)
+  const OVL = [];
+  let OVN = 0;
+  function ovDraw(ctx, img, src, dst, smooth) {
+    ctx.imageSmoothingEnabled = smooth;
+    if (src) ctx.drawImage(img, src[0], src[1], src[2], src[3], dst[0], dst[1], dst[2], dst[3]); else ctx.drawImage(img, dst[0], dst[1], dst[2], dst[3]);
+    if (ctx === NOCTX) return;
+    const e = OVL[OVN] || (OVL[OVN] = {});
+    e.img = img; e.src = src; e.dst = dst; e.sm = smooth; OVN++;
+  }
+  // ctx clipped by the caller to its roads; the overlays at the device's pixels, as PW.draw laid them
+  PW.reOverlay = function (ctx) {
+    if (!OVN) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < OVN; i++) { const e = OVL[i]; ctx.imageSmoothingEnabled = e.sm; if (e.src) ctx.drawImage(e.img, e.src[0], e.src[1], e.src[2], e.src[3], e.dst[0], e.dst[1], e.dst[2], e.dst[3]); else ctx.drawImage(e.img, e.dst[0], e.dst[1], e.dst[2], e.dst[3]); }
+    ctx.restore();
   };
   const NOCTX = { save: function () {}, restore: function () {}, setTransform: function () {}, drawImage: function () {}, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over' };
   function blitTile(ctx, t, cv, s, OX, OY, zd) {

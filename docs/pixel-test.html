@@ -1143,7 +1143,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         iso.gable(x - 0.2, y - 0.2, z + h, a + 0.4, b + 0.4, 5, 'x', { f: wear(tiles(3, K.tile1, K.tile2, K.tile3), 0.05, 63), g: wear(tiles(3, K.tile0, K.tile1, K.tile2), 0.05, 64), e: K.brk2, es: K.brk3, ridge: K.gl0, verge: K.tile3, ov: 0.2, k: 2 });   // (review 5.3) a station's long red roof with a glass ridge
         if (v) { iso.box(x + 0.2, y + b - 1.3, z, 1.1, 1.1, h + 9, { l: (s2, t2, px, py) => (t2 > h + 4 && t2 < h + 7 && s2 > 0.3 && s2 < 0.8 ? K.knob : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: K.st2, hi: K.brk0, k: 2 }); }
       });
-      else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 1, { l: K.st2, r: K.st3, t: (s, t2) => (Math.floor(s * 3) & 1 ? K.wh1 : K.wh2), hi: K.wh0, k: 1 }); });
+      else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 0.6, { l: K.st2, r: K.st3, t: (s, t2) => (t2 < 0.34 ? K.wh0 : K.wh1), hi: K.wh0, k: 1 }); });   // (round 8, Phase 3: a flat roof, a light edge along its north side, no stripes: «a bonnet like a grille»)
       // round 6: the glass hall over the tracks of a big station (steel ribs across, columns at its
       // south edge), a bus shelter, the hut of a halt, a buffer stop (red and white across the track)
       else if (t === 'glasshall') put(y + b, () => {
@@ -1168,15 +1168,17 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         const sb = h * G.PIX_VIEW.gz / S, n = Math.max(2, Math.round(wpx / 5)), RB = new Set();
         for (let k = 1; k < n; k++) RB.add(Math.round(k * wpx / n));
         const tr = C('#9d303c'), trD = C('#66282e'), Lt = (c) => X.lighter(C(c));
-        const YT = q[7] !== undefined ? q[7] : -14;   // the middle track (plan y)
+        // (round 8, Phase 2, try 2: the train on the north track (plan y −20), only where it runs straight,
+        // not over its switch; review: «the platforms a light line»: three rows of paving, no dark edge)
+        const YT = y0 + 2, str = (xx) => mgAt(xx, YT) === 21 && mgAt(xx, YT - 1) === 20 && mgAt(xx, YT + 1) === 20;
         const glass = (rx, ry) => {
           const px = x0 + rx, py = y0p + ry;
-          if (py >= YT - 2 && py <= YT + 2 && rx >= 3 && rx < wpx - 3) return py === YT - 2 || py === YT + 2 ? trD : tr;
+          if (py >= YT - 2 && py <= YT + 2 && rx >= 2 && rx < wpx - 2 && str(px - 2) && str(px + 2)) return py === YT - 2 || py === YT + 2 ? trD : tr;
           const m = mgAt(px, py);
           if (m === 20) return Lt('#a4acb1');
           if (m === 21) return (px & 1) ? Lt('#5b626e') : Lt('#59342f');
           if (m === 19) return Lt('#5b626e');
-          if (m === 18) { const ed = mgAt(px, py - 1) !== 18 || mgAt(px, py + 1) !== 18; return ed ? C('#797c86') : C('#cddddb'); }
+          if (m === 18) return C('#cddddb');
           return Lt('#a4acb1');
         };
         const X0 = W(x0), YB0 = W(y0p) + sb, BB = hpx / S;
@@ -1208,8 +1210,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
     for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
-      if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.wh1), r: K.wh3, t: K.wh0, k: 1 }));
-      else if (kd === 3) put(W(cy) + 1, () => iso.box(W(cx), W(cy), z, ax ? 2 : 0.55, ax ? 0.55 : 2, 0.4, { l: K.st5, r: K.st5, t: (s2, t2) => ((ax ? s2 : t2) > 0.35 && (ax ? s2 : t2) < 1.65 ? K.cnt[Math.abs(Math.round(cx * 3)) % 5] : K.st5), k: 0 }));   // (round 7) a bike seen: dark wheels at its ends, a coloured frame between, 1.5 × 6 with gravel between bikes (review 7.1)
+      // (round 8, review: «bus or shelter, not readable, the building's colours»): a blue roof with a light
+      // band along it, dark windscreens at both ends; windows along its side
+      if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.cnt[0]), r: K.gl2, t: (s2, t2) => { const u = ax ? s2 : t2, v2 = ax ? t2 : s2; return u < 0.3 || u > 2.5 ? K.gl4 : Math.abs(v2 - 0.45) < 0.17 ? K.wh0 : K.cnt[0]; }, k: 1 }));
+      // round 8, Phase 3 (review 7: «the bikes do not read as bikes», twice): a bike from above in single
+      // pixels, upright in a rack: a light bar (the rack) across, under it the front wheel, two pixels of
+      // coloured frame, the back wheel (dark); the next bike two pixels on
+      else if (kd === 3) put(W(cy) + 1, () => {
+        const [px, py] = iso.at(W(cx), W(cy), z), col = K.cnt[Math.abs(Math.round(cx * 7 + cy)) % 5];
+        iso.p.obj(0, false);
+        for (let i = -1; i <= 1; i++) iso.p.put(px + i, py, K.knob);
+        iso.p.put(px, py + 1, K.st5); iso.p.put(px, py + 2, col); iso.p.put(px, py + 3, col); iso.p.put(px, py + 4, K.st5);
+      });
       else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     }
     L.sort((p, q) => p.k - q.k);
@@ -3642,11 +3654,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (st <= 1) R(x0, 1, x1, 2, MAT.TRIM);
     if (st === 0) {
       // the halt: a platform with a roof, a hut, a bike stand (round 7: a rail and three bikes, seen), a path to the village street
-      R(x0, -8, x1, -5, MAT.PLATFORM); B('canopy', x0, -8, x0 + 4.5, -6, 5, 0);
-      R(x0, -14, x1, -8, MAT.GRAVEL); R(x0 - 1, -11, x0 + 4, -8, MAT.WALK);   // round 7: the roof to the west, the bikes in the open beside it
-      B('hut', x1 - 3.5, -13, x1, -9, 4, 0);
-      R(x0 + 4.5, -14, x0 + 12.5, -13, MAT.TRIM);
-      for (let k = 0; k < 3; k++) Car(x0 + 4.8 + k * 2.6, -14, false, 3);
+      // round 8, Phase 3, try 2 (review: «the roof reads as a car or a shelter, the hut as a red car»): a long low
+      // roof over the platform on posts, its shadow on the track; the hut four pixels wide
+      R(x0, -8, x1, -5, MAT.PLATFORM); B('canopy', x0 + 1, -7.6, x0 + 12, -5.6, 1.6, 0);
+      R(x0, -16, x1, -8, MAT.GRAVEL); R(x0 - 1, -11, x0 + 4, -8, MAT.WALK);   // round 7: the roof to the west, the bikes in the open beside it
+      B('hut', x1 - 4, -13, x1, -9, 4, 0);
+      // round 8, Phase 3: four bikes upright in their rack (src/06d_pixart.js: the rack's bar, under it each bike 4 long)
+      R(x0 + 5, -16, x0 + 12, -12, MAT.WALK);   // (review of the sample: «the rack's posts read as gravel»): the bikes on paving
+      for (let k = 0; k < 3; k++) Car(x0 + 5.6 + k * 1.8, -15, false, 3);   // (three, between the roof and the hut, a pixel clear of both)
       buf(x0, x1, -2, west, east);
       return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2), lines: LN };
     }
@@ -3682,16 +3697,16 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // on one cell it was 8 for 8, a 45° stair)
       const sl = sm >= 2 ? 20 : 8;
       track(x0, x1 - sl, -10); R(x0, -7, x1 - sl - 1, -4, MAT.PLATFORM); R(x0, -15, x1 - sl, -12, MAT.PLATFORM); R(x0, -13, x1 - sl, -12, MAT.TRIM);   // (review 7.3: not past the track's end into the grass)
-      smoothS(x1 - sl, -10, x1, -2); R(x1 - sl, -3, x1, -2, MAT.TRAIL); R(x1 - sl, -1, x1, 0, MAT.TRAIL);
+      smoothS(x1 - sl, -10, x1, -2); R(x1 - sl, -3, x1, -2, MAT.TRAIL); R(x1 - sl, -1, x1, 0, MAT.TRAIL); R(x1 - sl, -2, x1, -1, MAT.TSLEEP);   // (round 8, Phase 3, review: «the switch falls apart»: the main track's sleepers laid again over the curve's bed)
       buf(x0, x1, -10, true, false);
       // (review 6.3: a roof over the island platform hid the north track and the house platform behind it: the two platforms stay open)
       // round 7: the stairs to the underpass on both platforms, 4 wide (a dark opening and steps)
       R(x0 + 1, -7, x0 + 9, -4, MAT.TRIM); R(x0 + 2, -6, x0 + 8, -4, MAT.STAIRS);   // round 7: a dark opening with a light rim on both platforms
       R(x0 + 1, -15, x0 + 9, -12, MAT.TRIM); R(x0 + 2, -14, x0 + 8, -12, MAT.STAIRS);   // west of the building, so its wall does not hide them
       // round 7: the forecourt at the west end, on the street down (x 1..9), a bus stop with its bus
-      R(x0, -20, x0 + 9, -15, MAT.PLAZA); B('hall2', x0 + 9, -20, x0 + 16, -15, 6, 1);
+      R(x0, -20, x0 + 10, -15, MAT.PLAZA); B('hall2', x0 + 10, -20, x0 + 17, -15, 6, 1);   // (round 8, Phase 3, review: «bus and shelter stick to the building»: a pixel apart)
       if (sm >= 2) { T(x0 + 20, -18, 2.4); T(x0 + 27, -17, 2.2); }   // (the second cell: lawn and two trees behind the platform)
-      B('shelter', x0 + 1, -20, x0 + 7, -18, 3, 0); Car(x0 + 0.5, -17.8, true, 1);   // (review 7.1: a shelter one could see, the bus in front of it)
+      B('shelter', x0 + 1, -20, x0 + 7, -18, 3, 0); Car(x0 + 0.5, -18.8, true, 1);   // (review 7.1: a shelter one could see, the bus in front of it; round 8, Phase 3: a row further north, its outline off the stairs)
       buf(x0, x1, -2, west, east);
       return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2), lines: LN };
     }
@@ -3703,40 +3718,92 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // an end with a route and runs down to the town's rail strip (−2) in a long S (the page draws it,
     // src/06_view.js endFix), the other two run out of the hall a few pixels and end at buffer stops.
     // x0 is the near end (at the street down), x1 the far end.
-    const TH = 16, near = o && o.near, far = o && o.far;
-    // (review of the hall: «the stubs end at red bars in one column, the hall reads as a closed box»):
-    // at each end a field of ballast, the tracks out of it at different lengths (7, 4, 5), so the
-    // buffer stops stand staggered, not as a frame
-    const hx = near ? x0 + TH : x0 + 8, hE = far ? x1 - TH : x1 - 8, YA = -8, YB = -14, YC = -20, OUT = { [YC]: 7, [YB]: 4, [YA]: 5 };
+    // round 8, Phase 2, try 2 (review: «two of three hall tracks without a connection, no forecourt, the
+    // platforms a light line, no taxis, the building along the hall, not across its head»):
+    // - every hall track has a switch: at the end where the routes' track leaves (X1) the middle track
+    //   joins it, at the other end (X2) the north track joins the middle one; both switches under the
+    //   glass, curves of smoothS, the platform between the two tracks shorter by the switch
+    // - at an end no route leaves (the head), the building stands across the tracks' ends, within the
+    //   hall's rows, the tracks run out of the hall to staggered buffer stops before it; with routes at
+    //   both ends there is no head and the building stands low on the forecourt
+    // - the forecourt along the main street in front of the hall: the bus and the taxis on it, apart
+    // round 8, Phase 2, try 3 (review: «the platforms one behind the other, never side by side», «a concrete
+    // plate shuts the hall's end», «a blind track end at the hall's edge»): a ladder at the route's end
+    // instead of a switch at each end: from the track the route leaves on (P), the far track's curve over
+    // 12 rows (LL) and, LL − LS further in, the middle track's over 6 rows end on the same column, so both
+    // platforms run side by side from there to the other end; at that end the tracks run out of the hall
+    // two pixels to buffer stops in a row (no plates of bare ballast round them)
+    const TS = 12, TK = 13, near = o && o.near, far = o && o.far, nearA = near & 3, farA = far & 3, ns = !!(o && o.ns);
+    const head = !near && !far ? (o && o.bp ? 1 : -1) : !far ? 1 : !near ? -1 : 0;   // 1: the far end, −1: the near end, 0: none
+    const hx = near ? x0 + TS : head < 0 ? x0 + TK : x0 + 8, hE = far ? x1 - TS : head > 0 ? x1 - TK : x1 - 8;
+    const YA = -8, YB = -14, YC = -20, OUT = 2, LS = 14, LL = 22;   // (smoothS: over 6 rows 14 at least, over 12 rows 22)
     R(x0, -22, x1, 1, MAT.LAWN);
     R(hx, -22, hE, -6, MAT.CONC);
-    const rails = (a, e, c) => { const l = []; for (let x = a; x < e; x++) l.push(x, c); LN.push(l); R(a, c - 1, e, c, MAT.TRAIL); R(a, c + 1, e, c + 2, MAT.TRAIL); R(a, c, e, c + 1, MAT.TSLEEP); };
-    R(hx, -12, hE, -9, MAT.PLATFORM); R(hx, -18, hE, -15, MAT.PLATFORM);
-    R(hx - 7, -22, hx, -5, MAT.TBED); R(hE, -22, hE + 7, -5, MAT.TBED);   // the fields of ballast at the ends (the routes' S starts on it)
-    for (const c of [YB, YC]) {   // the two inner tracks: out of the hall at both ends, to a buffer stop
-      const L = OUT[c];
-      rails(hx - L, hE + L, c);
-      if (!(o && o.ns && c === YB)) B('buffer', hx - L, c - 1, hx - L + 1, c + 2, 2, 0);   // (a route north or south leaves on the middle track at the near end: src/06_view.js endFix)
-      B('buffer', hE + L - 1, c - 1, hE + L, c + 2, 2, 0);
+    R(hx, -22, hE, -21, MAT.TBED); R(hx, -7, hE, -5, MAT.TBED);   // (the bed under the hall's front frame: one edge along the forecourt)
+    const rails = (a, e, c) => { const l = []; for (let x = a; x < e; x++) l.push(x, c); LN.push(l); R(a, c - 2, e, c + 3, MAT.TBED); R(a, c - 1, e, c, MAT.TRAIL); R(a, c + 1, e, c + 2, MAT.TRAIL); R(a, c, e, c + 1, MAT.TSLEEP); };
+    const relay = (a, e, c) => { R(a, c - 1, e, c, MAT.TRAIL); R(a, c + 1, e, c + 2, MAT.TRAIL); R(a, c, e, c + 1, MAT.TSLEEP); };
+    // (a route north or south leaves on the north track at the near end: its curve into the rail column,
+    // radius 14, runs straight down before the rail strip and crosses it square)
+    const exN = ns ? YC : nearA ? YA : 0, exF = farA ? YA : 0, both = ns && nearA;
+    const exitAt = (e, c) => (e < 0 ? exN === c || (both && c === YA) : exF === c);
+    // the ladder's end E and its track P; the tracks that reach no route by themselves branch off P there
+    const E = ns ? -1 : nearA && !farA ? -1 : farA ? 1 : -head || 1, P = ns ? YC : YA;
+    const br = [YA, YB, YC].filter((c) => c !== P && !exitAt(-1, c) && !exitAt(1, c)).sort((p, q) => Math.abs(q - P) - Math.abs(p - P));
+    const lad = br.length ? (br.length > 1 || Math.abs(br[0] - P) > 6 ? LL : LS) : 0;   // the ladder's length from the hall's end
+    const ext = (c, e) => (e === E && br.includes(c) ? (e < 0 ? hx + lad : hE - lad) : exitAt(e, c) || (e === E && c === P) ? (e < 0 ? hx : hE) : (e < 0 ? hx - OUT : hE + OUT));
+    if (near) R(hx - 5, -10, hx, -5, MAT.LAWN);   // (the route's S leaves on lawn, src/06_view.js endFix)
+    if (far) R(hE, -10, hE + 5, -5, MAT.LAWN);
+    for (const c of [YA, YB, YC]) {
+      const a = ext(c, -1), e = ext(c, 1);
+      rails(a, e, c);
+      if (a < hx) B('buffer', a, c - 1, a + 1, c + 2, 2, 0);
+      if (e > hE) B('buffer', e - 1, c - 1, e, c + 2, 2, 0);
     }
-    // the routes' track: through the hall; at an end with no route out of it a little to a buffer stop
-    const nearA = near & 3, farA = far & 3;   // (a route north or south leaves on the middle track, not on this one)
-    const ta = nearA ? hx : hx - OUT[YA], tb = farA ? hE : hE + OUT[YA];
-    R(hx, YA + 2, hE, -6, MAT.TBED); rails(ta, tb, YA);
-    if (!nearA) B('buffer', ta, YA - 1, ta + 1, YA + 2, 2, 0);
-    if (!farA) B('buffer', tb - 1, YA - 1, tb, YA + 2, 2, 0);
-    R(hx, -22, hE, -21, MAT.TBED);
-    // the forecourt on the main street (its pavement y 1..3), the building on it across the hall's front
-    // (the forecourt clear of the tracks' stubs beside the hall, and of the S out of it at an end with a route)
-    const fa = near ? hx + 2 : hx, fb = far ? hE - 2 : hE, BW = Math.min(16, fb - fa - 11), bx = o && o.bp ? fb - BW - 1 : fa + 1;
-    R(fa, -6, fb, -5, MAT.CONC); R(fa, -5, fb, 1, MAT.PLAZA);
-    B('hall2', bx, -4, bx + BW, 0, 3, 2);   // (review of the hall: low and flat, no tower, in front of the hall's wall, so the hall behind it stays seen)
-    B('glasshall', hx, -22, hE, -6, 3, sm >= 4 ? 1 : 0);
-    // the bus beside the building, the taxis on after it, all on the forecourt
-    const busX = (o && o.bp ? fa : bx + BW) + 0.5, tx0 = busX + 8.9, tx1 = o && o.bp ? bx - 0.5 : fb;
-    Car(busX, -3, true, 1);   // (the free side of the forecourt; round 8: no shelter over the bus)
-    for (let k = 0; k < Math.min(3, Math.floor((tx1 - tx0) / 4.4)); k++) Car(tx0 + k * 4.4, -1.8, true, 2);
-    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), hx: hx, hE: hE, tx0: x0, tx1: x1, ya: YA, yb: YB, zone: [hx, -22, hE, -6], cov: [hx, -22, hE, -6], lines: LN };
+    // the platforms (three rows each, paved) side by side, from the ladder's end on
+    const pa = hx + (E < 0 ? lad : 0), pe = hE - (E > 0 ? lad : 0);
+    R(pa, -12, pe, -9, MAT.PLATFORM); R(pa, -18, pe, -15, MAT.PLATFORM);
+    // the ladder: the farthest branch first, its curve from the hall's end, the nearer one ends on the same column
+    const cv = [];
+    for (const c of br) {
+      const L = Math.abs(c - P) > 6 ? LL : LS, s0 = E < 0 ? hx + lad - L : hE - lad;
+      if (E < 0) smoothS(s0, P, s0 + L, c); else smoothS(s0, c, s0 + L, P);
+      cv.push(LN[LN.length - 1]);
+    }
+    // (each curve's bed covers the rails beside it: the through track and the earlier curves are laid again)
+    relay(E < 0 ? hx : hE - lad, E < 0 ? hx + lad : hE, P);
+    for (const l of cv.slice(0, -1)) for (let k = 0; k < l.length; k += 2) relay(l[k], l[k] + 1, l[k + 1]);
+    // the head building across the tracks' ends, within the hall's rows; the forecourt along the street
+    let fa = near ? hx + 2 : hx, fb = far ? hE - 2 : hE;
+    if (head) {
+      const ba = head > 0 ? hE + 4 : hx - 12, be = ba + 8;
+      R(head > 0 ? hE + 3 : hx - 13, -22, head > 0 ? hE + 13 : hx - 3, -5, MAT.PLAZA);
+      R(head > 0 ? hE + 2 : hx - 3, -22, head > 0 ? hE + 3 : hx - 2, -5, MAT.TBED);   // (a row of ballast between the buffer stops and the square)
+      B('hall2', ba, -19, be, -6, 3, 2);   // (across the tracks: its narrow front with the door to the forecourt)
+      if (head > 0) fb = be + 1; else fa = ba - 1;
+    }
+    R(fa, -5, fb, 1, MAT.PLAZA);
+    let bx0 = fa + 1, bx1 = fb - 1;
+    // (round 8, Phase 2, try 3, review: «no reception building in the through station, a box of 9 × 7
+    // before the wall»): with no head the building stands in the middle of the forecourt, across it, as
+    // high as the head building; the bus at one side, the taxis at the other, all on the paving and low
+    // enough that the hall's wall shows over them
+    let busX, tx = [];
+    if (!head) {
+      const l = o && o.bp, BW = Math.max(6, Math.min(10, fb - fa - 19)), ma = l ? fb - 9.5 - BW : fa + 9.5;   // (9.5: the bus and its margins)
+      B('hall2', ma, -4, ma + BW, 1, 3, 2);
+      const sa = fa + 0.5, sb = ma - 0.5, ta = ma + BW + 0.5, tb = fb - 0.5;   // the two sides
+      busX = l ? ta + 0.3 : sb - 8.7;
+      const [u0, u1] = l ? [sa, sb] : [ta, tb], nt = Math.max(1, Math.min(2, Math.floor((u1 - u0) / 4.6)));
+      for (let k = 0; k < nt; k++) tx.push(l ? u1 - 3.6 - k * 4.6 : u0 + k * 4.6);
+    } else {
+      const bx0 = fa + 1, bx1 = fb - 1, nt = Math.max(0, Math.min(3, Math.floor((bx1 - bx0 - 10.5) / 4.6)));
+      busX = head > 0 ? bx0 + 0.5 : bx1 - 8.9;
+      for (let k = 0; k < nt; k++) tx.push(head > 0 ? bx1 - 3.8 - k * 4.6 : bx0 + 0.5 + k * 4.6);
+    }
+    B('glasshall', hx, -22, hE, -6, 2, sm >= 4 ? 1 : 0);   // (low: its wall shows one row and a half over the forecourt)
+    Car(busX, -2.2, true, 1);
+    for (const x of tx) Car(x, -1.9, true, 2);
+    return { x0: x0, x1: x1, sx: Math.round((hx + hE) / 2), hx: hx, hE: hE, tx0: x0, tx1: x1, ya: YA, yb: ns ? YC : YB, zone: [hx, -22, hE, -6], cov: [hx, -22, hE, -6], lines: LN };
   }
   // round 7: the places of the blocks of a town by its form, nearest first (cell indices i, j; the
   // station's cells (1 .. 3, −1) are left out by the caller). AX, SD: see cityPlan.
@@ -3790,7 +3857,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (D && st >= 2) {
         const ARM = { 1: [[2, -1], [2, 1]], 2: [[-2, 1], [-2, -1]], 4: [[-1, 2], [1, 2]], 8: [[2, -2], [-2, -2]] };   // north: the corners go, the towers of E stay
         for (const d of [1, 2, 4, 8]) if (!(D & d)) { drop.add(ARM[d][0].join(',')); if (st >= 3) drop.add(ARM[d][1].join(',')); }
-        if (st >= 3) drop.delete('2,-1');   // round 6: the glass hall of the station (D, E) keeps its room
+        if (st >= 1) drop.delete('2,-1');   // round 6: the glass hall of the station (D, E) keeps its room; round 8, Phase 3 (review: «the switch of B/C a stair at 1:1»): B, C too, the switch's curve over the second cell
       }
       // round 6: a cross of avenues, a main street across or down, a T, a compact grid (by VAR)
       FORM0 = [null, 'x', 'y', 't', 'g', 'y', 'g', 'x'][VAR & 7];
@@ -4006,7 +4073,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           trk = stationPlan(R, B, T, Car, st, dirs, x0, sx1, sm, { near: NEAR, far: FAR, ns: dirs & 12, bp: (FM + VAR) & 1 });
         } else {
           // round 8: west of the street down, the station's plan mirrored (its near end at the street down)
-          const sx0 = CELL(-sm)[0], Mx = x1 + 9, wd = (kd, ax) => (kd === 1 ? (ax ? 8.4 : 2.7) : kd === 3 ? (ax ? 6 : 1.65) : (ax ? 3.3 : 1.8));
+          const sx0 = CELL(-sm)[0], Mx = x1 + 9, wd = (kd, ax) => (kd === 1 ? (ax ? 8.4 : 2.7) : kd === 3 ? (ax ? 4 : 1) : (ax ? 3.3 : 1.8));
           R(sx0, y0, x1, y1, MAT.LAWN);
           const t = stationPlan((a, b2, c, e, m) => R(Mx - c, b2, Mx - a, e, m), (tp, a, b2, c, e, h, v) => B(tp, Mx - c, b2, Mx - a, e, h, v), (x, y, r) => T(Mx - x, y, r),
             (x, y, ax, kd) => Car(Mx - x - wd(kd || 0, ax), y, ax, kd), st, dirs, 9, Mx - sx0, sm, { near: NEAR, far: FAR, ns: dirs & 12, bp: (FM + VAR) & 1 });
@@ -5071,7 +5138,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const MAT = [null, null, null, null, null, null, null, null].map(function () { return null; });
     MAT[1] = P.dirtC.map(rgb); MAT[2] = P.gravelC.map(rgb); MAT[4] = P.concC.map(rgb); MAT[8] = P.paveC.map(rgb);
     MAT[9] = P.lawnC.map(rgb);
-    const asph = [rgb('#4f515e'), rgb('#3d4552')], lineC = rgb('#cbd0d3'), railC = rgb('#a4acb1');
+    const asph = [rgb('#4f515e'), rgb('#3d4552')], lineC = rgb('#cbd0d3'), railC = rgb('#a4acb1'), platC = rgb('#b1bdd0');
     const tkC = [rgb('#5b626e'), rgb('#a4acb1'), rgb('#59342f'), rgb('#8e9071'), rgb('#2c303d')];   // round 6: a station's track, as the page draws a route's (src/06_view.js, trackPix)
     const mapCover = src.map.cover, K0f = (o && o.K) || K;   // art pixels of the full size per tile
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
@@ -5238,7 +5305,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         else if (gm === 10) { const ly = hy % 7; put(ly === 3 && ((hx >> 2) & 1) ? lineC : asph[1]); }              // runway: dark, a dashed middle line
         else if (gm === 15) put(MAT[4][0]);                                                                          // apron
         else if (gm === 14) put(MAT[1][0]);                                                                          // track
-        else if (gm === 18) put(((hy + 1) % 3 === 0) ? lineC : MAT[4][2]);                                          // a platform: light, a white edge line
+        else if (gm === 18) put(((hy + 1) % 3 === 0) ? lineC : platC);                                              // a platform: light, a white edge line (round 8, Phase 3, review: «the platforms of B/C the colour of the ballast's rim»: a light blue grey)
         else if (gm === 19) put(tkC[0]);                                                                             // round 6: a station's track: ballast
         else if (gm === 20) put(tkC[1]);                                                                             // a rail
         else if (gm === 21) put((hx & 1) ? tkC[0] : tkC[2]);                                                         // a sleeper every other pixel

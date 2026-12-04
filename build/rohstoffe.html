@@ -12492,11 +12492,15 @@ void main() {
         }
       }
     }
+    // round 8, Phase 4 (review 7: «the streets partly mauve, partly grey»): the realms' overlay (tint,
+    // borders, fog) once more over the page's roads, which came after it: one colour on a road's whole
+    // length, in a town (the plan's asphalt, under the overlay) and between towns
+    if (ROADCLIP.p) { const t = ROADCLIP.tf; ctx.save(); ctx.setTransform(t[0], 0, 0, t[0], t[1], t[2]); ctx.clip(ROADCLIP.p); G.PixWorld.reOverlay(ctx); ctx.restore(); ROADCLIP.p = null; }
     for (const e of TRK) trackPix(ctx, e, g, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, this.dpr);
     TRK.length = 0;
     ctx.globalAlpha = 1;
   };
-  const TRK = [];
+  const TRK = [], ROADCLIP = { p: null, tf: null };
 
   // Pixel style (doku/stil.md): the track seen from above in the palette's colours, at the map's
   // scale: grey ballast, a brown sleeper across every tile, two dark rails.
@@ -13071,6 +13075,11 @@ void main() {
       q = j;
     }
     let inX = false, lastSl = -1;
+    const xBars = [], halfBars = function () {
+      const n = xBars.length / 2;
+      for (let j = 0; j < n; j++) { const o = xBars[2 * j + 1]; if (o < 0 ? j < n / 2 : j >= n / 2) bars.add(xBars[2 * j]); }
+      xBars.length = 0;
+    };
     const slope = new Set();   // the sleepers off the axes (over the rails where a rail steps across the middle)
     const SC = G.pixTest ? [] : null;   // round 8: per sample 2 in a station (not drawn), 1 a level crossing (test/pixfehler.js)
     const slX = function (qx) { return (qx & 1) === 0; }, slY = function (qx, qy) { return (qy & 1) === 0; };
@@ -13109,12 +13118,17 @@ void main() {
         if (lv === 0 && Math.abs(o) <= 1 && sl(qx, qy) && !cross) sleep.add(v);
       }
       if (lv > 0) rail.add(Y * 65536 + X);
+      // round 8, Phase 1 (review: «every crossing a box of two bars and four posts»): half barriers, one
+      // on each side of the track over the half of the road where the traffic comes in, crosswise
+      // (the bar on the one side over the first half of the crossing, on the other over the second),
+      // a post at the root of each
       if (cross) {
-        for (const o of [-3, 3]) { const bx2 = Math.floor(x + nx * o), by2 = Math.floor(y + ny * o); if (onRoad(bx2 + 0.5, by2 + 0.5)) bars.add(by2 * 65536 + bx2); }   // (round 8: only on the road, review 7.4 26)
-        if (!inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o - dy / len) * 65536 + Math.floor(x + nx * o - dx / len));
-      } else if (inX) for (const o of [-3, 3]) posts.add(Math.floor(y + ny * o) * 65536 + Math.floor(x + nx * o));
+        for (const o of [-3, 3]) { const bx2 = Math.floor(x + nx * o), by2 = Math.floor(y + ny * o); if (onRoad(bx2 + 0.5, by2 + 0.5)) xBars.push(by2 * 65536 + bx2, o); }   // (round 8: only on the road, review 7.4 26)
+        if (!inX) posts.add(Math.floor(y + ny * -3 - dy / len) * 65536 + Math.floor(x + nx * -3 - dx / len));
+      } else if (inX) { posts.add(Math.floor(y + ny * 3) * 65536 + Math.floor(x + nx * 3)); halfBars(); }
       inX = cross;
     }
+    halfBars();
     // round 6: a buffer stop where the track ends in a yard (factory, port ...): a bar across the
     // track, red and white, the last 2 art pixels of the line
     const bufR = new Set(), bufW = new Set();
@@ -13388,7 +13402,7 @@ void main() {
       }
       if (hi >= lo) { if (b[4]) { b[1] = lo; b[3] = hi + 1; } else { b[0] = lo; b[2] = hi + 1; } }
     }
-    if (G.pixTest && lv === 0) RSETS.set(e, { body: body, rim: rim, line: line, P: P, clip: clip });   // round 8: for test/pixfehler.js
+    if (G.pixTest && lv === 0) RSETS.set(e, { body: body, rim: rim, line: line, P: P, clip: clip, bridges: bridges });   // round 8: for test/pixfehler.js
     m = { key: key, lv: lv, bodySet: body, rim: toPath(rim), body: toPath(body), mid: big ? toPath(mid) : null, line: line.size ? toPath(line) : null, bridges: bridges };
     const old = ROADS.get(e); if (old) ROADV.delete(old);
     ROADS.set(e, m); ROADV.add(m);
@@ -13413,6 +13427,10 @@ void main() {
     }
     // round 4: bridges over the rivers: a shadow on the water, pillar heads, the deck, a railing with posts
     for (const b of m.bridges) bridgePix(ctx, b, lv, G.PIX_STYLE.era !== 'mittelalter' ? '#4f515e' : '#a49d99');
+    // round 8, Phase 4: the road under the realm's tint as the town's streets (after all roads, ROADCLIP)
+    if (!ROADCLIP.p) ROADCLIP.p = new Path2D();
+    ROADCLIP.p.addPath(m.rim); ROADCLIP.p.addPath(m.body); ROADCLIP.tf = [u * dpr, ox * dpr, oy * dpr];
+    for (const b of m.bridges) ROADCLIP.p.rect(b[0] - 1, b[1] - 1, b[2] - b[0] + 2, b[3] - b[1] + 2);
     // (round 5) the rails are drawn after all roads, on a bed of their own (trackPix)
     ctx.restore();
   }

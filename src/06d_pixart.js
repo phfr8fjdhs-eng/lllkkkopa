@@ -523,7 +523,7 @@
         iso.gable(x - 0.2, y - 0.2, z + h, a + 0.4, b + 0.4, 5, 'x', { f: wear(tiles(3, K.tile1, K.tile2, K.tile3), 0.05, 63), g: wear(tiles(3, K.tile0, K.tile1, K.tile2), 0.05, 64), e: K.brk2, es: K.brk3, ridge: K.gl0, verge: K.tile3, ov: 0.2, k: 2 });   // (review 5.3) a station's long red roof with a glass ridge
         if (v) { iso.box(x + 0.2, y + b - 1.3, z, 1.1, 1.1, h + 9, { l: (s2, t2, px, py) => (t2 > h + 4 && t2 < h + 7 && s2 > 0.3 && s2 < 0.8 ? K.knob : bricks(K.brk1, K.brk2)(s2, t2, px, py)), r: K.brk3, t: K.st2, hi: K.brk0, k: 2 }); }
       });
-      else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 1, { l: K.st2, r: K.st3, t: (s, t2) => (Math.floor(s * 3) & 1 ? K.wh1 : K.wh2), hi: K.wh0, k: 1 }); });
+      else if (t === 'canopy') put(y + b, () => { for (let k = 0; k <= 3; k++) iso.box(x + k * (a - 0.3) / 3, y + b / 2 - 0.15, z, 0.3, 0.3, h, { l: K.st2, r: K.st3, t: K.st1, k: 1 }); iso.box(x, y, z + h, a, b, 0.6, { l: K.st2, r: K.st3, t: (s, t2) => (t2 < 0.34 ? K.wh0 : K.wh1), hi: K.wh0, k: 1 }); });   // (round 8, Phase 3: a flat roof, a light edge along its north side, no stripes: «a bonnet like a grille»)
       // round 6: the glass hall over the tracks of a big station (steel ribs across, columns at its
       // south edge), a bus shelter, the hut of a halt, a buffer stop (red and white across the track)
       else if (t === 'glasshall') put(y + b, () => {
@@ -548,15 +548,17 @@
         const sb = h * G.PIX_VIEW.gz / S, n = Math.max(2, Math.round(wpx / 5)), RB = new Set();
         for (let k = 1; k < n; k++) RB.add(Math.round(k * wpx / n));
         const tr = C('#9d303c'), trD = C('#66282e'), Lt = (c) => X.lighter(C(c));
-        const YT = q[7] !== undefined ? q[7] : -14;   // the middle track (plan y)
+        // (round 8, Phase 2, try 2: the train on the north track (plan y −20), only where it runs straight,
+        // not over its switch; review: «the platforms a light line»: three rows of paving, no dark edge)
+        const YT = y0 + 2, str = (xx) => mgAt(xx, YT) === 21 && mgAt(xx, YT - 1) === 20 && mgAt(xx, YT + 1) === 20;
         const glass = (rx, ry) => {
           const px = x0 + rx, py = y0p + ry;
-          if (py >= YT - 2 && py <= YT + 2 && rx >= 3 && rx < wpx - 3) return py === YT - 2 || py === YT + 2 ? trD : tr;
+          if (py >= YT - 2 && py <= YT + 2 && rx >= 2 && rx < wpx - 2 && str(px - 2) && str(px + 2)) return py === YT - 2 || py === YT + 2 ? trD : tr;
           const m = mgAt(px, py);
           if (m === 20) return Lt('#a4acb1');
           if (m === 21) return (px & 1) ? Lt('#5b626e') : Lt('#59342f');
           if (m === 19) return Lt('#5b626e');
-          if (m === 18) { const ed = mgAt(px, py - 1) !== 18 || mgAt(px, py + 1) !== 18; return ed ? C('#797c86') : C('#cddddb'); }
+          if (m === 18) return C('#cddddb');
           return Lt('#a4acb1');
         };
         const X0 = W(x0), YB0 = W(y0p) + sb, BB = hpx / S;
@@ -588,8 +590,18 @@
     for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
     for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
-      if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.wh1), r: K.wh3, t: K.wh0, k: 1 }));
-      else if (kd === 3) put(W(cy) + 1, () => iso.box(W(cx), W(cy), z, ax ? 2 : 0.55, ax ? 0.55 : 2, 0.4, { l: K.st5, r: K.st5, t: (s2, t2) => ((ax ? s2 : t2) > 0.35 && (ax ? s2 : t2) < 1.65 ? K.cnt[Math.abs(Math.round(cx * 3)) % 5] : K.st5), k: 0 }));   // (round 7) a bike seen: dark wheels at its ends, a coloured frame between, 1.5 × 6 with gravel between bikes (review 7.1)
+      // (round 8, review: «bus or shelter, not readable, the building's colours»): a blue roof with a light
+      // band along it, dark windscreens at both ends; windows along its side
+      if (kd === 1) put(W(cy) + 1.4, () => iso.box(W(cx), W(cy), z, ax ? 2.8 : 0.9, ax ? 0.9 : 2.8, 2, { l: (s2, t2) => (t2 > 1 ? K.gl3 : K.cnt[0]), r: K.gl2, t: (s2, t2) => { const u = ax ? s2 : t2, v2 = ax ? t2 : s2; return u < 0.3 || u > 2.5 ? K.gl4 : Math.abs(v2 - 0.45) < 0.17 ? K.wh0 : K.cnt[0]; }, k: 1 }));
+      // round 8, Phase 3 (review 7: «the bikes do not read as bikes», twice): a bike from above in single
+      // pixels, upright in a rack: a light bar (the rack) across, under it the front wheel, two pixels of
+      // coloured frame, the back wheel (dark); the next bike two pixels on
+      else if (kd === 3) put(W(cy) + 1, () => {
+        const [px, py] = iso.at(W(cx), W(cy), z), col = K.cnt[Math.abs(Math.round(cx * 7 + cy)) % 5];
+        iso.p.obj(0, false);
+        for (let i = -1; i <= 1; i++) iso.p.put(px + i, py, K.knob);
+        iso.p.put(px, py + 1, K.st5); iso.p.put(px, py + 2, col); iso.p.put(px, py + 3, col); iso.p.put(px, py + 4, K.st5);
+      });
       else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     }
     L.sort((p, q) => p.k - q.k);
