@@ -599,8 +599,13 @@
       else if (kd === 3) put(W(cy) + 1, () => {
         const [px, py] = iso.at(W(cx), W(cy), z), col = K.cnt[Math.abs(Math.round(cx * 7 + cy)) % 5];
         iso.p.obj(0, false);
+        // (round 8, Phase 3, try 3: «a bike as long as a car, one pixel wide, two stuck together»): two
+        // pixels wide and three long, half a car: the handlebar (dark), the frame and saddle (colour), the
+        // back wheel (dark); the rack's bar above it, a pixel of gap to the next
         for (let i = -1; i <= 1; i++) iso.p.put(px + i, py, K.knob);
-        iso.p.put(px, py + 1, K.st5); iso.p.put(px, py + 2, col); iso.p.put(px, py + 3, col); iso.p.put(px, py + 4, K.st5);
+        iso.p.put(px, py + 1, K.st5); iso.p.put(px + 1, py + 1, K.st5);
+        iso.p.put(px, py + 2, col); iso.p.put(px + 1, py + 2, col);
+        iso.p.put(px, py + 3, K.st5); iso.p.put(px + 1, py + 3, K.st4);
       });
       else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     }

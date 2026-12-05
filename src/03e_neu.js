@@ -128,7 +128,7 @@
   }
   // scene 169: five towns of picture E side by side, one of each form (round 7, doku/stil.md): grass with
   // patches of fields, a wood at the top, a bay at the lower right for the town along the water
-  const FORMS169 = [[9, 11, 1, 1, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
+  const FORMS169 = [[9, 11, 1, 0, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
   function formPaint(map) {
     const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1169), C = G.COVER;
     const cover = map.cover = new Uint8Array(N);

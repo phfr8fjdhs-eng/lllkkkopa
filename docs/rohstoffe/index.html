@@ -5390,7 +5390,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   }
   // scene 169: five towns of picture E side by side, one of each form (round 7, doku/stil.md): grass with
   // patches of fields, a wood at the top, a bay at the lower right for the town along the water
-  const FORMS169 = [[9, 11, 1, 1, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
+  const FORMS169 = [[9, 11, 1, 0, 0], [23, 11, 2, 0, 0], [37, 11, 3, 0, 0], [51, 11, 4, 0, 0], [65, 12, 5, 0, 1]];
   function formPaint(map) {
     const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1169), C = G.COVER;
     const cover = map.cover = new Uint8Array(N);
@@ -12547,7 +12547,7 @@ void main() {
     const stg = u.built ? G.PixArt.stage(u.level) : 0;   // (round 6: the side depends on the town's size; again when a town grows)
     // (review 6.3: a route removed and another built kept the count, the town's side stayed unknown and its
     // station got a buffer stop on the line) also when the last route is another one
-    if (!c || c.n !== g.rails.length || c.last !== g.rails[g.rails.length - 1] || (c.st.has(u.id) && c.st.get(u.id) !== stg)) {
+    if (!c || c.n !== g.rails.length || c.last !== g.rails[g.rails.length - 1] || (c.st.has(u.y * g.W + u.x) && c.st.get(u.y * g.W + u.x) !== stg)) {
       c = { n: g.rails.length, last: g.rails[g.rails.length - 1], m: new Map(), st: new Map() };
       const W = g.W;
       for (const e of g.rails) {
@@ -12555,14 +12555,17 @@ void main() {
         if (p.length < 2) continue;
         // round 6: the side by which the route leaves the town's square (the drawing eases it out there, easePath)
         const K = G.PixWorld.K(g);
-        for (const [s, rev] of [[e.a, false], [e.b, true]]) { c.m.set(s.id, (c.m.get(s.id) || 0) | exitDir(p, W, s, K, rev)); c.st.set(s.id, s.built ? G.PixArt.stage(s.level) : 0); }
+        for (const [s, rev] of [[e.a, false], [e.b, true]]) { const sk = s.y * W + s.x; c.m.set(sk, (c.m.get(sk) || 0) | exitDir(p, W, s, K, rev)); c.st.set(sk, s.built ? G.PixArt.stage(s.level) : 0); }
       }
       RDIRS.set(g, c);
     }
+    // (round 8, review grob 1: by the town's field, not its id: a town that grows to the next stage is
+    // a new unit for a tick while the route still names the old one; by id it had no direction for that
+    // tick, its tile was made with the station on the other side and stayed so)
     // and, from bit 4, a variant by the place (villages and towns differ; round 6: their form, G.PixMap.plan)
     let v = (Math.imul(u.x, 0x27d4eb2d) ^ Math.imul(u.y, 0x165667b1)) >>> 0;   // (review 6: neighbours had the same form; a mixed hash of the place)
     v ^= v >>> 15; v = Math.imul(v, 0x2c1b3c6d) >>> 0; v ^= v >>> 12;
-    return (c.m.get(u.id) || 0) | ((v & 7) << 4) | townForm(g, u, v);   // (round 6: 8 variants; round 7: the form)
+    return (c.m.get(u.y * g.W + u.x) || 0) | ((v & 7) << 4) | townForm(g, u, v);   // (round 6: 8 variants; round 7: the form)
   }
   // Round 7: the form of a town from its place (G.PixMap.plan, doku/stil.md «Runde 7»), as bits from 7 on
   // (st + 8 · this): 3 bits the form (1 main street, 2 grid, 3 ring, 4 T, 5 along the water), 1 bit its
@@ -12586,7 +12589,9 @@ void main() {
     }
     let r;
     if (n + so + e + w >= 6) { const ax = n + so >= e + w ? 0 : 1; r = (5 << 7) | (ax << 10) | ((ax ? e > w : so > n) ? 1 << 11 : 0); }
-    else r = ((1 + ((v >>> 3) & 3)) << 7) | (((v >>> 5) & 1) << 10);
+    // (round 8, Phase 5: a main street runs across, along the station: down, the station stood out three
+    // cells across it, the town could not be twice as long as wide within the gap to the next town)
+    else { const fm = 1 + ((v >>> 3) & 3); r = (fm << 7) | ((fm === 1 ? 0 : (v >>> 5) & 1) << 10); }
     FORMC.set(u, { x: u.x, y: u.y, v: r });
     return r;
   }
@@ -13047,6 +13052,11 @@ void main() {
       for (let q = 0; q < aves.length; q += 4) {
         const dx = (Math.floor(x) - Math.round(aves[q])) / sc, dy = (Math.floor(y) - Math.round(aves[q + 1])) / sc;   // (the plan's pixel p holds its x p − round(cx), G.PixMap.render)
         if (Math.abs(dx) > aves[q + 2] / sc || Math.abs(dy) > aves[q + 2] / sc) continue;
+        // (round 8, Phase 5: two towns close by: the ground there is the nearer one's, G.PixMap render)
+        let other = false;
+        const dm = Math.max(Math.abs(x - aves[q]), Math.abs(y - aves[q + 1]));
+        for (let q2 = 0; q2 < aves.length && !other; q2 += 4) if (q2 !== q && Math.max(Math.abs(x - aves[q2]), Math.abs(y - aves[q2 + 1])) < dm) other = true;
+        if (other) continue;
         const gr = aves[q + 3];
         for (let k = gr.length - 1; k >= 0; k--) { const r = gr[k]; if (dx >= r[0] && dx < r[2] && dy >= r[1] && dy < r[3]) { const m = r[4]; if (m === 1 || m === 17 || m === 12) return true; break; } }
       }
@@ -13800,17 +13810,18 @@ void main() {
   // The cottages round the towns (round 2, plan «Songs of Conquest»): where G.PixMap.townHouses puts
   // them (the landscape has their gardens), pictures in the style of the towns; near and middle only.
   const COTTAGES = new WeakMap(), RAILT = new WeakMap();
-  View.prototype.drawCottages = function (ctx, g, L, z, ox, oy) {
-    const PW = G.PixWorld, K = PW.K(g), src = { map: g.map, W: g.W, H: g.H, ox: 0, oy: 0 }, dpr = this.dpr;   // what townHouses reads (no Source on the page)
+  // (round 8: the places of one town's cottages, for the drawing and for test/pixfehler.js: art pixels of
+  // the full size, 4 numbers per house as G.PixMap.townHouses gives them)
+  function cottagesOf(g, u) {
+    const PW = G.PixWorld, K = PW.K(g), src = { map: g.map, W: g.W, H: g.H, ox: 0, oy: 0 };   // what townHouses reads (no Source on the page)
     // round 3: the tiles of the rails and one round them (no house on a track or the road beside it)
     let rt = RAILT.get(g);
     if (!rt || rt.n !== g.rails.length || rt.at !== g.ticks >> 6) {
       rt = { n: g.rails.length, at: g.ticks >> 6, set: new Set() };
-      for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const t = c[i], x = t % g.W; rt.set.add(((t - x) / g.W) * 65536 + x); } }   // as the worker sees them (y · 65536 + x)
+      for (const e of g.rails) { const c = PW.railCells(g, e); for (let i = 0; i < c.length; i++) { const t = c[i], x = t % g.W; rt.set.add(((t - x) / g.W) * 65536 + x); } }   // as the worker sees them (y · 65536 + x; round 8: every tile, not only the corners)
       RAILT.set(g, rt);
     }
-    for (const u of L) {
-      if (u.type !== UT.CITY || !u.built) continue;
+    {
       const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y + ':' + g.structAt.size + ':' + rt.set.size;
       let c = COTTAGES.get(u);   // kept by the view, never on the unit (the game stays untouched)
       if (!c || c.key !== key) {
@@ -13824,7 +13835,15 @@ void main() {
         }
         c = { key: key, hs: G.PixMap.townHouses(src, u.x, u.y, st, f[0], f[1], R, K, oth, rt.set) }; COTTAGES.set(u, c);
       }
-      const hs = c.hs;
+      return c.hs;
+    }
+  }
+  G.pixCottages = function (u) { const g = G.debug && G.debug.game; return g && u.type === UT.CITY && u.built ? cottagesOf(g, u) : []; };
+  View.prototype.drawCottages = function (ctx, g, L, z, ox, oy) {
+    const K = G.PixWorld.K(g), dpr = this.dpr;
+    for (const u of L) {
+      if (u.type !== UT.CITY || !u.built) continue;
+      const hs = cottagesOf(g, u);
       for (let m = 0; m < hs.length; m += 4) {
         const v = hs[m + 2] >= 0.9 ? 4 + (Math.floor(hs[m + 2] * 1000) & 1) : Math.floor(hs[m + 2] * 97) & 3, pic = PD.pix('cottage' + (G.PIX_STYLE.era || '') + v, function () { return G.PixArt.cottage(v); });
         PD.blitFit(ctx, pic, null, hs[m] / K * z + ox, hs[m + 1] / K * z + oy, 1e9, 1e9, dpr, false, 'plate');

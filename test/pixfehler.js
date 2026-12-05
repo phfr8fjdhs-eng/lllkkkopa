@@ -119,6 +119,31 @@ const COLLECT = function () {
     grow(u.x, u.y, P.pl.R / K + 3);
     plans.push({ code: P.pl.code !== undefined ? P.pl.code : P.city && G.pixRailDirs ? (u.built ? G.PixArt.stage(u.level) : 0) + 8 * G.pixRailDirs(u) : 0, x: u.x, y: u.y, type: u.type, st: u.built ? G.PixArt.stage(u.level) : 0, city: P.city, off: P.off, fac: P.fac, R: P.pl.R, ground: P.pl.ground, b: P.pl.b.map((q) => q.slice(0, 7)), cars: P.pl.cars, trk: P.pl.trk || null });
   }
+  // (round 8, Phase 4, try 2: the cottages round the towns, the opaque pixels of their pictures in art pixels, as drawCottages lays them)
+  const cott = [];
+  for (const u of g.structAt.values()) {
+    if (!near(u) || u.type !== G.UT.CITY || !u.built) continue;
+    const hs = G.pixCottages(u);
+    for (let m = 0; m < hs.length; m += 4) {
+      const v = hs[m + 2] >= 0.9 ? 4 + (Math.floor(hs[m + 2] * 1000) & 1) : Math.floor(hs[m + 2] * 97) & 3, q = G.PixArt.cottage(v);
+      const ax = q.cx !== undefined ? q.cx : q.w / 2, ay = q.cx !== undefined ? q.cy : q.ay - q.w * (G.PIX_VIEW.grid ? 0.5 : G.PIX_VIEW.gy / 4);
+      const X0 = Math.round(hs[m] - ax), Y0 = Math.round(hs[m + 1] - ay), px = [];
+      for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.d[y * q.w + x]) px.push((Y0 + y) * 65536 + X0 + x);
+      cott.push({ x: Math.round(hs[m]), y: Math.round(hs[m + 1]), px: px });
+    }
+  }
+  // (and the towns' pictures, their buildings and trees as the page draws them: where they cover a street)
+  const tpic = [];
+  for (const u of g.structAt.values()) {
+    if (!near(u) || u.type !== G.UT.CITY || !u.built) continue;
+    const P = G.pixPlanOf(u);
+    if (!P || !P.pl || P.pl.code === undefined) continue;
+    const q = G.PixArt.city(P.pl.code, 0, P.off && P.off[2]);
+    if (!q || q.cx === undefined) continue;
+    const X0 = Math.round((u.x + 0.5) * K + (P.off ? P.off[0] : 0)) - q.cx, Y0 = Math.round((u.y + 0.5) * K + (P.off ? P.off[1] : 0)) - q.cy, px = [];
+    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.d[y * q.w + x]) px.push((Y0 + y) * 65536 + X0 + x);
+    tpic.push({ x: u.x, y: u.y, px: px });
+  }
   if (fx0 > fx1) return { K: K, none: true };
   // (the late Earth: at most 120 tiles around the human's town, else the picture's buffers fail)
   if (hc) { fx0 = Math.max(fx0, hc.x - 60); fx1 = Math.min(fx1, hc.x + 60); fy0 = Math.max(fy0, hc.y - 60); fy1 = Math.min(fy1, hc.y + 60); }
@@ -131,7 +156,7 @@ const COLLECT = function () {
   for (let i = 0; i < base.length; i++) if (c8a[i] === 101) { const k = (px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2]; hist.set(k, (hist.get(k) || 0) + 1); }
   let tone = -1, best = 0; for (const [k, v] of hist) if (v > best) { best = v; tone = k; }
   for (let i = 0; i < base.length; i++) if (((px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2]) === tone) base[i] = 1;
-  return { K: K, ax0: img.ax0, ay0: img.ay0, aw: img.aw, ah: img.ah, cls: b64(img.cls), bare: img.bare ? b64(img.bare) : null, base: b64(base), rails: R, plans: plans };
+  return { K: K, ax0: img.ax0, ay0: img.ay0, aw: img.aw, ah: img.ah, cls: b64(img.cls), bare: img.bare ? b64(img.bare) : null, base: b64(base), rails: R, plans: plans, cott: cott, tpic: tpic };
 };
 
 // ------------------------------------------------------------------ the composite and helpers
@@ -166,7 +191,7 @@ function build(d) {
   const TRKC = new Set([119, 120, 121]);   // (ballast, rail, sleeper; the light rim 122 also rims platforms and stairs)
   const isTrack = (i) => i >= 0 && ((pg[i] >= 3 && pg[i] <= 6) || pg[i] === 9 || (!pg[i] && TRKC.has(cls[i])));
   const bare = d.bare ? Uint8Array.from(Buffer.from(d.bare, 'base64')) : cls, base = Uint8Array.from(Buffer.from(d.base, 'base64'));
-  return { cls, pg, bld, yard, xz, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K, bare, base };
+  return { cls, pg, bld, yard, xz, at, XY, isRoad, isTrack, planXY, aw, ah, ax0, ay0, K, bare, base, cott: d.cott || [], tpic: d.tpic || [] };
 }
 // group places closer than r into one (an error counts once per place)
 function places(list, r) {
@@ -409,6 +434,8 @@ function picture(file, B, marks) {
     if (p === 1) col = [60, 62, 75]; else if (p === 2) col = [105, 110, 125]; else if (p === 3) col = [142, 144, 113]; else if (p === 4) col = [91, 98, 110]; else if (p === 5) col = [89, 52, 47]; else if (p === 6) col = [190, 195, 200]; else if (p === 7) col = [255, 255, 255]; else if (p === 8) col = [120, 80, 160]; else if (p === 9) col = [220, 30, 40];
     for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++) { const o = ((y * S + dy) * w + x * S + dx) * 3; rgb[o] = col[0]; rgb[o + 1] = col[1]; rgb[o + 2] = col[2]; }
   }
+  for (const c of B.cott) for (const v of c.px) { const y = Math.floor(v / 65536), x = v - y * 65536 - B.ax0, yy = y - B.ay0; if (x < 0 || yy < 0 || x >= B.aw || yy >= B.ah) continue; for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++) { const o = ((yy * S + dy) * w + x * S + dx) * 3; rgb[o] = 230; rgb[o + 1] = 60; rgb[o + 2] = 200; } }   // (the cottages' pictures, magenta)
+  if (process.env.TPIC) for (const c of B.tpic) for (const v of c.px) { const y = Math.floor(v / 65536), x = v - y * 65536 - B.ax0, yy = y - B.ay0; if (x < 0 || yy < 0 || x >= B.aw || yy >= B.ah) continue; const i = yy * B.aw + x; if (B.bld[i] || !(B.pg[i] === 1 || (!B.pg[i] && B.cls[i] === 117))) continue; for (let dy = 0; dy < S; dy++) for (let dx = 0; dx < S; dx++) { const o = ((yy * S + dy) * w + x * S + dx) * 3; rgb[o] = 255; rgb[o + 1] = 150; rgb[o + 2] = 0; } }
   if (!process.env.NOMARK) for (const m of marks) { const cx = (m[0] - B.ax0) * S, cy = (m[1] - B.ay0) * S; for (let k = -7; k <= 7; k++) for (const [x, y] of [[cx + k, cy - 7], [cx + k, cy + 7], [cx - 7, cy + k], [cx + 7, cy + k]]) { if (x < 0 || y < 0 || x >= w || y >= h) continue; const o = (y * w + x) * 3; rgb[o] = 255; rgb[o + 1] = 0; rgb[o + 2] = 0; } }
   png(file, w, h, rgb);
   fs.writeFileSync(file + '.json', JSON.stringify({ ax0: B.ax0, ay0: B.ay0 }));
@@ -436,7 +463,7 @@ function treppe(d, B, out) {
     for (const q of p.b) if (q[0] !== 'buffer') cover.push([q[1], q[2] - q[5] * 0.75, q[3], q[4]]);
     const stairs = [];
     for (const r of p.ground) if (r[4] === M.STAIRS) for (let y = r[1]; y < r[3]; y++) for (let x = r[0]; x < r[2]; x++) if (matAt(p, x, y) === M.STAIRS) stairs.push([x, y]);
-    for (const [x, y] of stairs) if (cover.some((c) => x + 2 > c[0] && x - 1 < c[2] && y + 2 > c[1] && y - 1 < c[3])) { under.push([...at(x, y), 'Treppe verdeckt']); break; }
+    for (const [x, y] of stairs) if (cover.some((c) => x + 2 > c[0] && x - 1 < c[2] && y + 2 > c[1] && y - 2 < c[3]))   /* (round 8, Phase 4, try 3: the bus's outline and shadow reach a row further, the reviewer saw only a dark bar) */ { under.push([...at(x, y), 'Treppe verdeckt']); break; }
     if (p.st >= 1) {
       const seen = new Set();
       for (const r of p.ground) {
@@ -468,7 +495,7 @@ function bahnhof(d, B, out) {
     const fp = p.cars.filter((c) => c[3] !== 3).map((c) => { const [x, y, ax, kd] = c, w = kd === 1 ? (ax ? 8.4 : 2.7) : (ax ? 3.3 : 1.8), h = kd === 1 ? (ax ? 2.7 : 8.4) : (ax ? 1.8 : 3.3), up = kd === 1 ? 1.5 : 0.75; return [x, y, x + w, y + h, up, kd]; });
     for (const f of fp) {
       let bad = 0;
-      for (let y = Math.floor(f[1]); y < Math.ceil(f[3]); y++) for (let x = Math.floor(f[0]); x < Math.ceil(f[2]); x++) if (!CARON.has(matAt(p, x, y))) bad++;
+      for (let y = Math.floor(f[1]); y < Math.ceil(f[3]); y++) for (let x = Math.floor(f[0]); x < Math.ceil(f[2]); x++) if (!CARON.has(matAt(p, x, y)) && !(p.st === 0 && matAt(p, x, y) === 7)) bad++;   // (round 8: at the halt A a car on its gravel, doku/stil.md)
       if (bad) cars.push([...at(Math.floor(f[0]), Math.floor(f[1])), 'Fahrzeug ' + f[5] + ' neben der Fahrbahn ' + f[0] + ',' + f[1]]);
     }
     for (let a = 0; a < fp.length; a++) for (let c = a + 1; c < fp.length; c++) { const f = fp[a], g = fp[c]; if (f[0] < g[2] && g[0] < f[2] && f[1] - f[4] < g[3] && g[1] - g[4] < f[3]) cars.push([...at(Math.floor(f[0]), Math.floor(f[1])), 'Fahrzeuge übereinander']); }
@@ -576,6 +603,8 @@ function strassen(d, B, out, scr) {
     if ((B.pg[i] === 1 || (!B.pg[i] && B.isRoad(i))) && WATER.has(B.bare[i]) && !(!B.pg[i] && pcity[i] && !RIVER.has(B.bare[i]))) wet.push([x, y, 'Strasse auf Wasser']);   // (a town's street at the coast on land filled up under it, a quay: render)
     else if (PAVE.has(pmat[i]) && WATER.has(B.cls[i]) && !B.pg[i]) wet.push([x, y, 'Strasse vom Wasser abgeschnitten']);
   }
+  const cotM = new Uint8Array(n);
+  for (const c of d.cott || []) for (const v of c.px) { const [x, y] = B.XY(v), i = B.at(x, y); if (i >= 0) cotM[i] = 1; }
   // 2. ends: a street (3 pixels of road before) that stops at something that is no road, no square, no
   // yard and no turning circle, with no road within 16 beyond; narrow (≤ 12, a road along it is longer)
   const road = (i) => i >= 0 && (B.isRoad(i) || B.pg[i] === 2);   // (a page road's rim is road too)
@@ -622,6 +651,7 @@ function strassen(d, B, out, scr) {
       { let yd = false; for (let t = 1; t <= w + 6 && !yd; t++) for (const s2 of [-1, 1]) { const q = B.at(x + s2 * t * dy, y + s2 * t * dx); if (q >= 0 && pcity[q] === 2 && !B.bld[q]) yd = true; } if (yd) continue; }
       // (a drive ends at its house, or in the garden in front of it: a building within 3 ahead)
       if (yard112[B.at(x, y)]) continue;
+      if (B.cls[i] === 112) { let nc = false; for (let yy = -4; yy <= 4 && !nc; yy++) for (let xx = -4; xx <= 4 && !nc; xx++) { const q = B.at(x + xx, y + yy); nc = q >= 0 && !!cotM[q]; } if (nc) continue; }   // (round 8: a cottage's drive ends at its house)
       if (B.cls[i] === 112 && pcity[j] === 1) { let near = false; for (let yy = -4; yy <= 4 && !near; yy++) for (let xx = -4; xx <= 4 && !near; xx++) { const q = B.at(x + xx, y + yy); near = q >= 0 && !!B.bld[q]; } if (near) continue; }   // (a house's yard: the house on it or beside it)
       ends.push([x, y, 'Ende an ' + (B.bld[j] ? 'Gebäude' : 'Klasse ' + B.cls[j]) + (process.env.V ? ' (von ' + B.cls[i] + ', Plan ' + pcity[i] + ')' : '')]);
     }
@@ -649,8 +679,52 @@ function strassen(d, B, out, scr) {
       if (sqOf && cnt < 60) for (const i of pix) { const x = i % B.aw, y = (i / B.aw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < B.aw && yy < B.ah && B.cls[yy * B.aw + xx] === 102) atHouse = true; } }
       // (a drive inside a factory's yard, from its gravel to its apron or its siding: ends in the yard)
       if (yardOf && cnt < 60 && !atHouse) { let gr = false, ap = false; for (const i of pix) { const x = i % B.aw, y = (i / B.aw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= B.aw || yy >= B.ah) continue; const q = yy * B.aw + xx, c = B.cls[q]; if (c === 107) gr = true; if (c === 106 || (B.pg[q] >= 3 && B.pg[q] <= 6)) ap = true; } } if (gr && ap) atHouse = true; }
+      // (round 8, Phase 4, try 3: a cottage's drive, its middle under the cottage's picture: the pieces round it)
+      if (cnt < 60 && !atHouse) for (const i of pix) { const x = i % B.aw, y = (i / B.aw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < B.aw && yy < B.ah && cotM[yy * B.aw + xx]) atHouse = true; } }
       if (cnt < 60 && !edge && !atHouse && !hidden) ends.push([B.ax0 + Math.round(sx / cnt), B.ay0 + Math.round(sy / cnt), 'loses Strassenstück (' + cnt + ' px)']);
     }
+  }
+  // 2c (round 8, Phase 4, try 2): a street or a turning circle with no way in: a patch of road (60 to 800
+  // pixels; what runs under a building does not join), not at the picture's edge
+  const lost = [];
+  {
+    // (a track between two pieces of road on its row or its column, within 8: a level crossing joins them)
+    const rd = (x, y) => { const j = B.at(x, y); return j >= 0 && road(j) && !B.isTrack(j); };
+    const cross = (i) => { const x = B.ax0 + i % B.aw, y = B.ay0 + ((i / B.aw) | 0); let l = false, r = false, u = false, dn = false; for (let k = 1; k <= 8; k++) { l = l || rd(x - k, y); r = r || rd(x + k, y); u = u || rd(x, y - k); dn = dn || rd(x, y + k); } return (l && r) || (u && dn); };
+    const open = (i) => i >= 0 && ((road(i) || B.pg[i] === 7 || B.xz[i]) && !(B.bld[i] && !B.pg[i]) || (B.isTrack(i) && cross(i)));
+    const lab = new Int32Array(n), st = [];
+    for (let i0 = 0; i0 < n; i0++) {
+      if (lab[i0] || !open(i0)) continue;
+      lab[i0] = 1; st.push(i0); let cnt = 0, edge = false, sx = 0, sy = 0, plain = 0;
+      while (st.length) {
+        const i = st.pop(), x = i % B.aw, y = (i / B.aw) | 0; cnt++; sx += x; sy += y;
+        if (B.cls[i] === 101 || B.cls[i] === 117 || B.pg[i] === 1) plain++;
+        if (x === 0 || y === 0 || x === B.aw - 1 || y === B.ah - 1) edge = true;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= B.aw || yy >= B.ah) continue; const j = yy * B.aw + xx; if (!lab[j] && open(j)) { lab[j] = 1; st.push(j); } }
+      }
+      if (cnt >= 60 && cnt < 800 && !edge && plain >= 30) lost.push([B.ax0 + Math.round(sx / cnt), B.ay0 + Math.round(sy / cnt), 'Strasse ohne Zufahrt (' + cnt + ' px)']);
+    }
+  }
+  // 2d (round 8, Phase 4, try 2): a building on the roadway: a cottage's picture or a plan's building over a road's body
+  const onRoad = [];
+  for (const c of d.cott || []) { let k = 0; for (const v of c.px) { const [x, y] = B.XY(v), i = B.at(x, y); if (i >= 0 && (B.pg[i] === 1 || (!B.pg[i] && (B.cls[i] === 101 || B.cls[i] === 117) && !B.bld[i]))) k++; } if (k >= 2) onRoad.push([c.x, c.y, 'Häuschen auf der Fahrbahn (' + k + ' px)']); }
+  // (a town's picture over a road from outside, or down to the lane line of a main street: a roof over
+  // the middle of the road; a roof over the pavement or the edge of a lane behind it is the view's depth;
+  // cars are not in the picture)
+  // (only what hangs together with a building's foot: the buses and taxis of the picture stand apart)
+  for (const t of d.tpic || []) {
+    const P = d.plans.find((p) => p.city && p.x === t.x && p.y === t.y), car = new Set();
+    if (P && P.cars) { const [cx, cy] = B.planXY(P); for (const c of P.cars) for (let y = Math.floor(cy + c[1]) - 2; y <= cy + c[1] + 10; y++) for (let x = Math.floor(cx + c[0]) - 2; x <= cx + c[0] + 10; x++) car.add(y * 65536 + x); }   // (the vehicles: a box round each)
+    const set = new Set(t.px.filter((v) => !car.has(v))), seen = new Set(), st = [];
+    // (the houses: a monument on a square rises over the avenue behind it as any tall thing does in this view)
+    const home = new Set();
+    // (round 8, Phase 4, try 3, review «town hall, tower, office on the main street, its lane line gone»:
+    // every building of the plan, not only the houses; over the lane line of a street of the town)
+    if (P) { const [cx, cy] = B.planXY(P); for (const q of P.b) if (q[0] !== 'buffer') for (let y = Math.floor(cy + q[2]); y < Math.ceil(cy + q[4]); y++) for (let x = Math.floor(cx + q[1]); x < Math.ceil(cx + q[3]); x++) home.add(y * 65536 + x); }
+    for (const v of set) if (home.has(v)) { seen.add(v); st.push(v); }
+    while (st.length) { const v = st.pop(); for (const dv of [1, -1, 65536, -65536]) { const u = v + dv; if (set.has(u) && !seen.has(u)) { seen.add(u); st.push(u); } } }
+    const mid = (x, y) => { let k = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (B.pg[B.at(x + dx, y + dy)] === 1 && B.pg[B.at(x + 2 * dx, y + 2 * dy)] === 1) k++; return k >= 3; };   // (the middle of a road from outside, 2 from its edges)
+    for (const v of seen) { const [x, y] = B.XY(v), i = B.at(x, y); if (i >= 0 && !home.has(v) && ((B.pg[i] === 1 && mid(x, y)) || (!B.pg[i] && B.cls[i] === 117))) onRoad.push([x, y, 'Gebäude über der Fahrbahn' + (process.env.V && P ? ' (Plan ' + (x - B.planXY(P)[0]) + ',' + (y - B.planXY(P)[1]) + ')' : '')]); }
   }
   // 3. the bridges' angle to the river: the axis of the road (its pixels round the bridge) against the river's (its pixels there)
   const axis = (pts) => { let sx = 0, sy = 0; for (const [x, y] of pts) { sx += x; sy += y; } sx /= pts.length; sy /= pts.length; let a = 0, b = 0, c = 0; for (const [x, y] of pts) { a += (x - sx) * (x - sx); b += (x - sx) * (y - sy); c += (y - sy) * (y - sy); } return 0.5 * Math.atan2(2 * b, a - c); };
@@ -692,13 +766,15 @@ function strassen(d, B, out, scr) {
     }
   }
   out('strassen', 'Strassenende ohne Anschluss', places(ends, 8));
+  out('strassen', 'Strasse oder Wendeplatz ohne Zufahrt', places(lost, 16));
+  out('strassen', 'Gebäude auf der Fahrbahn', places(onRoad, 16));
   out('strassen', 'Strasse mit mehr als einer Fahrbahnfarbe', places(seams, 16));
   out('strassen', 'Brücke nicht fast rechtwinklig zum Fluss (70° bis 110°)', places(angles, 10));
   out('strassen', 'Strassenpixel auf Wasser ohne Brücke', places(wet, 6));
 }
 
 // ------------------------------------------------------------------ Phase 5: the forms of the towns
-// (from C on; the form from the plan's code, src/06h_pixmap.js cityPlan: bits 10..12 the form, 13 the axis)
+// (from C on; the form from the plan's code, src/06h_pixmap.js cityPlan: bits 10..12 the form, 13 the axis (form 1: always across))
 // 1 main street, 5 along the water: the built area (all buildings, the station too) at least twice as long
 // as wide; 1: no turning circle on the axis; 4 (T): no turning circle on the cross bar, a square at the crossing
 function formen(d, out) {
@@ -711,7 +787,7 @@ function formen(d, out) {
     for (const q of p.b) { if (q[0] === 'buffer') continue; x0 = Math.min(x0, q[1]); y0 = Math.min(y0, q[2]); x1 = Math.max(x1, q[3]); y1 = Math.max(y1, q[4]); }
     const a = Math.max(x1 - x0, y1 - y0) / Math.max(1, Math.min(x1 - x0, y1 - y0));
     if (process.env.FV) console.log('  Form', fm, 'ax', ax, 'Stufe', p.st, 'bei', p.x, p.y, Math.round(x1 - x0) + ' × ' + Math.round(y1 - y0), a.toFixed(2));
-    if ((fm === 1 || fm === 5) && a < 2) asp.push([p.x, p.y, 'Form ' + fm + (ax ? ' senkrecht' : ' waagrecht') + ' Stufe ' + p.st + ': ' + Math.round(x1 - x0) + ' × ' + Math.round(y1 - y0) + ' (' + a.toFixed(2) + ')']);
+    if ((fm === 1 || fm === 5) && a < 2) asp.push([p.x, p.y, 'Form ' + fm + (fm === 1 ? '' : ax ? ' senkrecht' : ' waagrecht') + ' Stufe ' + p.st + ': ' + Math.round(x1 - x0) + ' × ' + Math.round(y1 - y0) + ' (' + a.toFixed(2) + ')']);
     // the turning circles: places where a square of 7 × 7 is all asphalt (a street is at most 6 wide; the crossing of the two avenues at 5, 5 is none)
     const PM = 64, PW = 2 * PM, pm = new Uint8Array(PW * PW);
     for (const q of p.ground) for (let y = Math.max(q[1], -PM); y < Math.min(q[3], PM); y++) for (let x = Math.max(q[0], -PM); x < Math.min(q[2], PM); x++) pm[(y + PM) * PW + x + PM] = q[4];
@@ -725,7 +801,7 @@ function formen(d, out) {
     if (process.env.FV) console.log('    Wendeplätze', JSON.stringify(bul));
     for (const q of bul) {
       const onX = Math.abs(q[1] - 5.5) <= 4, onY = Math.abs(q[0] - 5.5) <= 4;   // (on the avenue across, y 3..9; on the street down, x 3..9)
-      if (fm === 1 && (ax ? onY : onX)) axb.push([p.x, p.y, 'Wendeplatz auf der Achse bei ' + Math.round(q[0]) + ',' + Math.round(q[1])]);
+      if (fm === 1 && onX) axb.push([p.x, p.y, 'Wendeplatz auf der Achse bei ' + Math.round(q[0]) + ',' + Math.round(q[1])]);
       if (fm === 4 && onX) tq.push([p.x, p.y, 'Wendeplatz am Querbalken bei ' + Math.round(q[0]) + ',' + Math.round(q[1])]);
     }
     if (fm === 4) {

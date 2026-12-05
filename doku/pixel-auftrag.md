@@ -4114,7 +4114,92 @@ abgeschlossen, ohne Tor. Was noch falsch ist und warum:
 - grob 7 (Häuser auf der Landstrasse): siehe Phase 4 grob 1.
 - mittel 8 bis 22: in den Antworten oben mit Ort; nicht mehr bearbeitet.
 
-NÄCHSTER SCHRITT: Phase 4, Versuch 2: Messung erweitern (Gebäude auf
-Fahrbahn, Strasse ohne Verbindung zum Netz, Gleisboden ohne Gleis), dann
-die Häuser am Stadtausgang, die Wendeplätze ohne Zufahrt und den
-Bahnhofsboden in Szene 168 Stufe 4 beheben; danach Phase 3 Versuch 3 mit.
+#### Phase 4, Versuch 2 (und Phase 3, Versuch 3)
+
+Messung `node test/pixfehler.js alle`, neu in Versuch 2 (Abschnitt «strassen»):
+
+| Fehler | vorher (Stand nach Versuch 1) | nachher |
+| --- | --- | --- |
+| Strasse oder Wendeplatz ohne Zufahrt | 55 | 0 |
+| Gebäude auf der Fahrbahn (Häuschen, Häuser des Plans) | 16 | 0 |
+
+Alle Abschnitte «gleise», «bahnhof», «treppe», «strassen» an allen Orten 0.
+Phase 3, Versuch 3 (gleichzeitig): Velos 2 breit und 3 lang, ein Auto auf
+dem Kies, Treppen eine Reihe tief an der Längskante. Was gemacht ist:
+`doku/aenderungen.md`, «Phase 4, Versuch 2».
+
+Prüfer Phase 3 (Versuch 3) und Phase 4 (Versuch 2), Antwort wörtlich:
+
+> ## Was ich sehe (ohne Hinweis)
+> An der kleinen Haltestelle (szene167_stufe0_spiel.png und szene168_stufe0_spiel.png, je etwa x 555–630 / y 250–330 bzw. y 310–390) stehen nördlich über dem Bahnsteigdach (hellblaues Dach mit dunklem Rand) und links neben dem Häuschen mit rotem Dach drei kleine Dinge nebeneinander: blau, grün und rot, jedes 2 Kunstpixel breit und 3 hoch, oben und unten mit einem dunklen Streifen, darüber eine helle, waagrechte Linie, dazwischen und rundherum ein heller Rahmen. Ich halte sie für **drei farbige Container oder Abfalleimer (Recycling: blau, grün, rot)** oder für Automaten oder Schliessfächer unter einem Vordach. Zusammen mit dem hellen Rahmen sehen sie auch wie die Fassade eines kleinen Hauses mit drei bunten Fensterläden aus. An Velos habe ich nicht gedacht. Das dritte (rote) verschmilzt mit dem roten Dach des Häuschens daneben und sieht wie ein Teil davon aus. Ein Auto auf dem Kies sehe ich nicht. Die nahen Bilder (szene167_nah, szene168_nah) zeigen keine Haltestelle A, sondern einen Bahnhof B/C.
+>
+> ## Fehler
+> ### grob
+> 1. szene167_stufe0_spiel.png x 568–606 / y 272–282, gleich in szene168_stufe0_spiel.png x 568–606 / y 322–332 (Phase 3, Velos): Die «Velos» liest man nicht als Velos. Es sind Blöcke von 2 × 3 Kunstpixeln: Die «Räder» sind je 2 Pixel breit statt 1 Kunstpixel, der «Rahmen» ist ein voller Farbblock von 2 Pixeln, ohne schmale Linie. Sie stehen senkrecht wie Kisten in einer Reihe, nicht schräg, und sie sind hell eingerahmt. Ohne Hinweis heissen sie «Container» oder «Automaten». Es sind nur 3 Stück, und das rote liegt direkt am roten Dach des Häuschens (x ~600) und geht darin auf.
+> 2. szene167_nah.png x 676–716 / y 285–325, szene168_nah.png gleiche Stelle, szene167_stufe2_spiel.png x 556–596 / y 226–262, erde_spiel.png x 952–985 / y 307–335 (Phase 3, B/C): Der Bus steht auf dem Hausbahnsteig genau über der Treppe. Unter dem Bus sieht man nur einen dunklen Balken von 6 Pixeln (`#2c303d`, Reihe direkt unter dem Bus), keine Stufen. Nur der Mittelbahnsteig zeigt die Treppe (eine Reihe dunkel und grau im Wechsel, x ~684–700 / y ~357). Das Kriterium «Treppe auf BEIDEN Bahnsteigen frei, kein Bus darüber» ist in allen vier Bildern verletzt.
+> 3. Gebäude auf der Hauptstrasse, mit Dach, Baum oder Fahne über der Fahrbahn:
+>    - szene169_form3.png x 427–473 / y 280–300: Ein Hochhaus steht in der südlichen Hälfte der Hauptstrasse, dort fehlen die Mittelstriche.
+>    - szene169_form3.png x 702–762 / y 277–295: Ein Bürohaus ragt mit Dach und Umriss in die Hauptstrasse.
+>    - szene169_form1.png x 627–677 / y 338–355: Baum und rote Fahne des Rathauses liegen auf der Fahrbahn.
+>    - szene169_form5.png x 625–675 / y 275–300: Rathaus mit Fahne auf der Querstrasse; daneben x 705–790 / y 283–290 die Umrisse zweier Blöcke auf der Fahrbahn.
+>    - szene167_stufe2_spiel.png x 566–616 / y 338–352: Rathaus mit Baum und Fahne auf der Hauptstrasse.
+>    - erde_spiel.png x 673–710 / y 388–410: Rathaus mit Baum und roter Fahne auf der Südspur der Hauptstrasse, daneben ein roter Block von 6 × 9 Pixeln auf dem Rand der Fahrbahn (x 700–706 / y 389–398).
+> 4. szene169_form3.png x 398–520 / y 440–457: Die Strasse westlich der Gebäudereihe biegt nach Osten ab und läuft unter dem Gebäude x 427–473 / y 442–517 durch (das Gebäude steht auf der Fahrbahn). Die Westspeiche des Rings (x 475–535 / y 362–378) endet an derselben Gebäudereihe, sie hat kein Ziel.
+> 5. Blind endende Strassen und Gassen mit grauem oder hellem Quadrat am Ende:
+>    - szene169_form1.png, Ostseite der Stadt: Die Gassen bei y 137–153, 425–433 und 502–512 sowie die untere Querstrasse bei y 582–597 enden bei x ~682 an einem hellen Gehwegstreifen. Am Ende sitzen graue Rechtecke (`#6c707e`, x 682–693 / y 418–440, 522–542, 575–593), dann kommt Gras.
+>    - szene169_form1.png, Westseite: Alle Gassen (y 137–153, 215–233, 425–433, 502–512, 582–597) enden bei x ~500 an einem hellen Streifen im Gras (x 490–500, y 65–600). Dort gibt es keine Strasse, nur einen Gehweg.
+>    - szene167_stufe2_spiel.png x 700–718 / y 414–437: Die untere Strasse hört rechts neben den Häusern einfach im Gras auf.
+> 6. szene167_mittel.png x 1051–1091 / y 560–573 und szene168_mittel.png x 690–732 / y 370–395: Strasse **und** Gleis sind zwischen Stadt und Strecke unterbrochen. Etwa 30–40 Pixel liegt nur Gras dazwischen, am Stadtende sitzt ein heller Stummel (x 1051–1064 bzw. 690–705).
+> 7. szene168_mittel.png x 600–700 / y 395–470: In der mittleren Ansicht fehlt die Ringstrasse um den runden Platz ganz (in nah und Spiel ist sie da). Das Rathaus steht mit Bäumen im Gras, an seiner Stelle liegt ein helles Quadrat (x 612–633 / y 398–417) und ein heller Stummel (x 675–680 / y 410–423).
+>
+> ### mittel
+> 1. Ein Fleck auf der Fahrbahn am Stadtrand, wo die Landstrasse schmaler wird: ein Rechteck in anderem Asphalt (`#4f515e`) mit hellgrauem Strich, dazu ein Randstreifen (`#796d78`), der senkrecht halb über die Fahrbahn läuft. Zu sehen in szene168_stufe0_spiel.png x 600–650 / y 390–410, szene167_stufe0_spiel.png x 612–642 / y 338–352, szene167_stufe2_spiel.png x 718–758 / y 338–346 und szene167_nah.png x 835–870 / y 397–405.
+> 2. erde_spiel.png x 766–780 / y 392–397: Ein heller Fleck (`#a49d99`) liegt mitten auf der Hauptstrasse an der Stelle eines Mittelstrichs.
+> 3. erde_spiel.png x 648–664 / y 438–446 und erde_nah.png x 650–655 / y 472–477: Ein roter Schrankenbalken liegt quer über der Nord-Süd-Strasse, obwohl dort kein Gleis kreuzt (das Gleis läuft parallel daneben). Dazu kommen viele rot-weisse Pfosten entlang des parallelen Gleises (x 625–645 / y 400–580), die wie Übergänge ohne Übergang wirken.
+> 4. szene169_form3.png x 470–497 / y 538–556: Auf dem Asphalt des Wendeplatzes liegt ein dunkler Schattenfleck (`#433940`), obwohl die Regel «keine Schatten auf Asphalt» gilt. Ähnlich liegt in szene169_form5.png x 862–867 / y 378–397 ein dunkler senkrechter Strich im Wendeplatz.
+> 5. szene169_form5.png x 847–897 / y 405–430: Der Wendeplatz am Ende der Promenade reicht mit dem Rand bis ins Wasser (unten rechts liegt Wasser innerhalb des Kreises). Die Promenadenbäume x 735–855 / y 405–440 stehen mit Kronen und Schatten im Wasser, der untere Gehweg (y 435–440) läuft übers Wasser.
+> 6. szene169_form3.png x 60–110 / y 280–340 und szene167_mittel.png x 1235–1265 / y 560–595: Mitten in einer Kurve neben dem Gleis sitzt ein Wendeplatz, und die Strasse läuft danach weiter. Daneben endet die Strasse von Osten in einem zweiten Wendeplatz (form3 x 167–210 / y 317–360) direkt am Gleis. Die beiden Strassen sind nicht verbunden, beide Enden wirken zufällig.
+> 7. szene168_mittel.png x 985–1085 / y 386–399 (Fabrikzufahrt): Die Strasse fährt nicht in den Hof, sondern läuft aussen an der Südkante entlang. Dort wechselt sie die Farbe zu hellgrau und endet östlich hinter der Fabrik im Gras (x 1085). In erde_spiel.png x 380–393 / y 392–403 endet die Zufahrt mit einem grauen Quadrat am Hofrand, direkt neben dem Tank (der Kamin ist es nicht).
+> 8. szene168_stufe4_spiel.png x 1072–1128 / y 355–425: Strassen- und Bahnbrücke sind gegeneinander versetzt. Die Widerlager der Strassenbrücke reichen etwa 2 Kunstpixel weiter hinaus als die der Bahnbrücke, und das untere Widerlager der Bahnbrücke springt gegenüber dem oberen um 4 Pixel nach links.
+> 9. szene169_form1.png x 560–595 / y 65–80: Die oberste Gasse endet an der Wand des Stadions. Sie führt nicht in einen Hof oder an eine Strasse.
+>
+> ### klein
+> 1. szene167_stufe0_spiel.png x 430–565 / y 230–445: Das Dorf A hat ein Kreuz aus vier ganz kurzen Armen, jeder mit einem Wendeplatz, für drei Häuser. Das wirkt wie ein Symbol, nicht wie ein Dorf.
+> 2. Haltestelle A (beide stufe0-Bilder): Das Auto auf dem Kies fehlt, die Kiesfläche x 565–585 / y 275–295 ist leer.
+> 3. szene169_form5.png x 587–617 / y 395–405: Auf der Promenadenstrasse fehlen die Mittelstriche, und unten liegen helle Gehwegstücke in der Lücke der Baumreihe.
+> 4. szene169_form5.png x 750–763 / y 390–393 und x 843–850 / y 390–393: kleine graue Rechtecke auf dem Gehweg an Einmündungen.
+> 5. Brückenfahrbahn (szene168_stufe4_spiel.png x 1085–1115 / y 395–420): andere Farbe als die Strasse und keine Mittelstriche. Das ist nach der Doku gewollt, wirkt aber wie ein Farbwechsel der Strasse.
+> 6. szene169_form1.png x 500–560 / y 240–300, szene168_stufe4_spiel.png x 640–700 / y 415–490, szene169_form5.png x 615–680 / y 220–275: leere Parzellen mit gestrichelten grünen Rändern und hellen Wegstücken, die im Nichts enden.
+> 7. szene169_form3.png x 0–200 / y 280–400: Die Wagen eines Zuges an der Abzweigung liegen quer übereinander (Lok waagrecht, Wagen senkrecht, überlappend).
+> 8. Strassenbäume ragen mit dem Umriss in die Gassen (szene169_form1.png x 615–640 / y 137–150).
+>
+> ## In Ordnung
+> - Bahnhof B/C: Der Mittelbahnsteig zeigt die Treppe mit Stufen (dunkel und grau im Wechsel), frei von Fahrzeugen.
+> - Haltestelle A: Bahnsteig mit Dach, Häuschen, Prellbock rot-weiss am Westende und heller Weg zur Strasse sind klar erkennbar.
+> - Strassen- und Bahnbrücken queren die Flüsse fast rechtwinklig (szene168 x ~1100, erde_spiel x ~400), mit weissem Geländer, Widerlagern und Schatten aufs Wasser.
+> - Asphalt der Hauptstrasse durchgehend in einem Ton (`#60525c` in den Szenen, `#525461` auf der Erde). Der Wechsel der Mittellinie von Stadt zu Land ist sauber.
+> - Die Wendeplätze an Haupt- und Nordstrassen sind rund, mit Gehweg rundum, keine Häuser darauf (z. B. szene168_stufe4 x 230–275 / y 375–425).
+> - Einfahrten der Häuser an der Landstrasse (szene169_form1 x 935–1050 / y 355–375) enden am Haus.
+> - Werkgleis der Fabrik mit Prellbock am Hofrand (erde_spiel x 380–390 / y 495–510), Gleis nicht unter Gebäuden.
+> - Harte Konturen, wenige Töne, keine Verläufe auf Strassen und Bahnanlagen.
+
+Tor Phase 4: nein (Prüfer grob 3 bis 7). Versuch 2 von 3.
+
+Tor Phase 3: nein (grob 1, 2). Versuch 3 von 3, die Phase ist damit
+abgeschlossen. Was falsch bleibt und warum:
+- grob 1, Velos (szene167_stufe0_spiel.png x 568–606, y 272–282;
+  `src/06d_pixart.js`, Fahrzeug `kd` 3): Ein Velo ist halb so lang wie ein
+  Auto, also 2 bis 3 Kunstpixel. Auf dieser Fläche lassen sich zwei Räder,
+  ein Rahmen und ein Lenker mit Umriss nicht zeigen; was bleibt, ist ein
+  Farbfleck mit dunklem Ende. Grösser zeichnen hiesse, die Regel «halb so
+  lang wie ein Auto» (Prüfer Versuch 2, mittel 3) brechen.
+- grob 2, Bus über der Treppe des Hausbahnsteigs B/C (szene167_nah.png
+  x 676–716, y 285–325; `src/06h_pixmap.js` `stationPlan`, Treppe y −15):
+  Der Umriss des Busses reicht eine Reihe weiter, als die Messung rechnete.
+  In Phase 4 Versuch 3 behoben (Treppe eine Reihe tiefer, Messung mit dem
+  Umriss), siehe dort.
+- Offen aus Versuch 2: mittel 9, der Zug ist länger als der Bahnsteig
+  (szene167_nah.png x 724–837, y 362–387): Der Bahnsteig endet vor der
+  Weiche (`stationPlan`, `sl` 20, die Weiche im Verhältnis 1:2). Länger
+  geht er nur mit einer kürzeren Weiche, die in Runde 7 als «Treppe» galt.
+

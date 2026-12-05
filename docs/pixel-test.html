@@ -1219,8 +1219,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       else if (kd === 3) put(W(cy) + 1, () => {
         const [px, py] = iso.at(W(cx), W(cy), z), col = K.cnt[Math.abs(Math.round(cx * 7 + cy)) % 5];
         iso.p.obj(0, false);
+        // (round 8, Phase 3, try 3: «a bike as long as a car, one pixel wide, two stuck together»): two
+        // pixels wide and three long, half a car: the handlebar (dark), the frame and saddle (colour), the
+        // back wheel (dark); the rack's bar above it, a pixel of gap to the next
         for (let i = -1; i <= 1; i++) iso.p.put(px + i, py, K.knob);
-        iso.p.put(px, py + 1, K.st5); iso.p.put(px, py + 2, col); iso.p.put(px, py + 3, col); iso.p.put(px, py + 4, K.st5);
+        iso.p.put(px, py + 1, K.st5); iso.p.put(px + 1, py + 1, K.st5);
+        iso.p.put(px, py + 2, col); iso.p.put(px + 1, py + 2, col);
+        iso.p.put(px, py + 3, K.st5); iso.p.put(px + 1, py + 3, K.st4);
       });
       else put(W(cy) + 0.6, () => car(iso, W(cx), W(cy), z, kd === 2 ? K.cnt[4] : K.cnt[(Math.abs(cx * 3 + cy * 7)) % 5], !!ax));
     }
@@ -3660,8 +3665,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       R(x0, -16, x1, -8, MAT.GRAVEL); R(x0 - 1, -11, x0 + 4, -8, MAT.WALK);   // round 7: the roof to the west, the bikes in the open beside it
       B('hut', x1 - 4, -13, x1, -9, 4, 0);
       // round 8, Phase 3: four bikes upright in their rack (src/06d_pixart.js: the rack's bar, under it each bike 4 long)
-      R(x0 + 5, -16, x0 + 12, -12, MAT.WALK);   // (review of the sample: «the rack's posts read as gravel»): the bikes on paving
-      for (let k = 0; k < 3; k++) Car(x0 + 5.6 + k * 1.8, -15, false, 3);   // (three, between the roof and the hut, a pixel clear of both)
+      R(x0 + 3, -17, x0 + 12, -13, MAT.WALK);   // (review of the sample: «the rack's posts read as gravel»): the bikes on paving
+      for (let k = 0; k < 3; k++) Car(x0 + 4 + k * 3, -16.4, false, 3);   // (three, between the roof and the hut, a pixel clear of both; round 8, Phase 3, try 3: two wide, a pixel apart)
+      Car(x0 + 6, -11.2, true, 0);   // (round 8, Phase 3, try 3, doku/stil.md: a car on the gravel)
       buf(x0, x1, -2, west, east);
       return { x0: x0, x1: x1, sx: Math.round((x0 + x1) / 2), lines: LN };
     }
@@ -3701,8 +3707,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       buf(x0, x1, -10, true, false);
       // (review 6.3: a roof over the island platform hid the north track and the house platform behind it: the two platforms stay open)
       // round 7: the stairs to the underpass on both platforms, 4 wide (a dark opening and steps)
-      R(x0 + 1, -7, x0 + 9, -4, MAT.TRIM); R(x0 + 2, -6, x0 + 8, -4, MAT.STAIRS);   // round 7: a dark opening with a light rim on both platforms
-      R(x0 + 1, -15, x0 + 9, -12, MAT.TRIM); R(x0 + 2, -14, x0 + 8, -12, MAT.STAIRS);   // west of the building, so its wall does not hide them
+      // (round 8, Phase 3, try 3: «the stair fills the platform, no room to walk beside it, no stair at a long
+      // edge»): one row deep along the platform's long side, the rest of the platform free to walk on
+      R(x0 + 1, -6, x0 + 9, -5, MAT.TRIM); R(x0 + 2, -6, x0 + 8, -5, MAT.STAIRS);   // round 7: a dark opening with a light rim on both platforms
+      R(x0 + 1, -14, x0 + 9, -13, MAT.TRIM); R(x0 + 2, -14, x0 + 8, -13, MAT.STAIRS);   // west of the building, so its wall does not hide them (round 8, Phase 4, try 3: a row off the bus, whose outline lay on it)
       // round 7: the forecourt at the west end, on the street down (x 1..9), a bus stop with its bus
       R(x0, -20, x0 + 10, -15, MAT.PLAZA); B('hall2', x0 + 10, -20, x0 + 17, -15, 6, 1);   // (round 8, Phase 3, review: «bus and shelter stick to the building»: a pixel apart)
       if (sm >= 2) { T(x0 + 20, -18, 2.4); T(x0 + 27, -17, 2.2); }   // (the second cell: lawn and two trees behind the platform)
@@ -3818,6 +3826,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   }
   function cityPlan(st, dirs, VAR, FM, AX, SD) {
     VAR = VAR || 0; FM = FM || 0;
+    if (FM === 1) AX = 0;   // round 8, Phase 5: a main street always runs across (src/06_view.js townForm)
     const g = [], b = [], trees = [], cars = [];
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
     const B = (t, x0, y0, x1, y1, h, v) => b.push([t, x0, y0, x1, y1, h, v || 0]);
@@ -3887,7 +3896,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const BIG = { stadium: 1, towers: 1, tower2: 1, office2: 1, office: 1 };
       for (const c of rest) {
         let k = -1;
-        for (let q = 0; q < pos.length && k < 0; q++) if (!used[q] && !(BIG[c[2]] && nearSt(pos[q]))) k = q;
+        for (let q = 0; q < pos.length && k < 0; q++) if (!used[q] && !(BIG[c[2]] && (nearSt(pos[q]) || pos[q][1] === 1))) k = q;   // (round 8, Phase 4, try 3: nothing big in the row south of the avenue: its picture rose over the lane line)
         if (k < 0) continue;
         used[k] = true; L0.push([pos[k][0], pos[k][1], c[2]]);
       }
@@ -3940,10 +3949,16 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     };
     const gB = g.length;   // (review 7.3: the circles are not counted in R, as the lanes into the land: the road from outside is cut at R)
     // round 8 (phase 4: lanes into the grass): a town without a route (dirs 0) has no road out at all, its ends too
-    if (!(dirs & 2)) bulb(ex0 - 3, 5);   // (just past the last block)
-    if (!(dirs & 1)) bulb(ex1 + 3, 5);
-    if (!(dirs & 4) && VR[VR.length - 1][1] === ey1) bulb(5, ey1 + 3);
-    if (!(dirs & 8) && VR[0][0] === ey0) bulb(5, ey0 - 3);
+    // (round 8, Phase 4, try 2: the circle's pavement ring ran across its own street's mouth, a light band
+    // that cut the circle off: the street's asphalt laid again up to the circle's middle)
+    const ya1 = 9 - aw, xs1 = VA === 'lane' ? 7 : 9 - aw;
+    // round 8, Phase 5 (form 1: no turning circle on the axis): the main street ends in a square, a
+    // paved place with a tree in its middle, its pavement round it
+    const endSq = (xa) => { R(xa, -1, xa + 15, 13, MAT.WALK); R(xa + 1, 0, xa + 14, 12, MAT.PLAZA); T(xa + 7.5, 6, 2.6); };
+    if (!(dirs & 2)) { if (FORM === 'main') endSq(ex0 - 15); else { bulb(ex0 - 3, 5); R(ex0 - 3, 3, ex0 + 6, ya1, MAT.ASPH); } }   // (just past the last block)
+    if (!(dirs & 1)) { if (FORM === 'main') endSq(ex1); else { bulb(ex1 + 3, 5); R(ex1 - 6, 3, ex1 + 3, ya1, MAT.ASPH); } }
+    if (!(dirs & 4) && VR[VR.length - 1][1] === ey1) { bulb(5, ey1 + 3); R(3, ey1 - 6, xs1, ey1 + 3, MAT.ASPH); }
+    if (!(dirs & 8) && VR[0][0] === ey0) { bulb(5, ey0 - 3); R(3, ey0 - 3, xs1, ey0 + 6, MAT.ASPH); }
     const gE = g.length;
     if (FORM === 'ring') {
       // round 7: a round street (5 wide, a pavement on both sides) round a round square; it touches the
@@ -3956,6 +3971,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         }
       }
       R(1, 8, 9, RC[1] - RO + 2, MAT.ASPH);                              // into the avenue
+      if (VR[1]) R(3, RC[1] + RO - 2, xs1, RC[1] + RO + 2, MAT.ASPH);   // (round 8, Phase 4, try 2: the ring's outer pavement ran across the mouth of the street south)
       R(CELL(-2)[1], 25, RC[0] - RO + 2, 29, MAT.ASPH); R(RC[0] + RO - 2, 25, CELL(2)[0], 29, MAT.ASPH);   // west and east
     }
     if (FORM === 'long') {
@@ -3999,7 +4015,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         if (!((j === 1 && d < 0) || (j === -1 && d > 0)) && !(st >= 3 && (STN.has(i + ',' + j) || STN.has(i + ',' + nj))) && (has.has(i + ',' + nj) || (FORM === 'grid' && !STN.has(i + ',' + j)))) {   // (review 7.2: a street behind the station ended in the grass; round 8: D, E: the hall up to the street of the blocks behind)
           const sy = d > 0 ? cy[1] : cy[0] - 4;
           if (lane && AX) { if (d > 0) R(i < 0 ? cx[0] - 3 : cx[0], sy, i > 0 ? cx[1] + 3 : 3, sy + 4, MAT.ASPH); }
-          else R(cx[0] - (has.has(NB(i, -1) + ',' + nj) || FORM === 'grid' ? 4 : 0), sy, cx[1] + (has.has(NB(i, 1) + ',' + nj) || FORM === 'grid' ? 4 : 0), sy + 4, MAT.ASPH);
+          else {
+            // (round 8, Phase 4, try 2: a lane west of the street down stopped at the rail column's verge,
+            // x −6..1, a strip of lawn between it and the street: on across the verge into the street)
+            const toSD = i === -1 && VR.some((v) => sy >= v[0] && sy + 4 <= v[1]);
+            R(cx[0] - (has.has(NB(i, -1) + ',' + nj) || FORM === 'grid' ? 4 : 0), sy, toSD ? 3 : cx[1] + (has.has(NB(i, 1) + ',' + nj) || FORM === 'grid' ? 4 : 0), sy + 4, MAT.ASPH);
+          }
         }
       }
       // (review 7.1: the lanes ended in the meadow and read as posts) a back lane along the blocks' far
@@ -4073,7 +4094,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         R(a, c, e, f, MAT.PLAZA);
         B('hall', a + 1, c, e - 1, c + 5, 9, 0);
         B('fount', a + 5, c + 8, a + 7, c + 10, 1, 0);
-        T(a + 2, f - 1); T(a + 4, f);   // round 6: a pair at one side of the square, not one at each corner
+        T(a + 2, c + 8); T(a + 2, c + 10.5);   // round 6: a pair at one side of the square, not one at each corner (round 8, Phase 4, try 3: beside the fountain; at the square's edge, the square turned to the avenue, their crowns hung over its lane line)
       } else if (kind === 'park') {                           // a park: lawn, two paths, trees, a pond
         // (review 7.1: a park read as a few trees on the meadow) mown lawn in a hedge, the paths across
         R(x0, y0, x1, y1, MAT.HEDGE); R(x0 + 1, y0 + 1, x1 - 1, y1 - 1, MAT.GARDEN);
@@ -4173,13 +4194,31 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // where an avenue ends, a narrow lane runs on a little into the land (no blunt end; not counted in R),
     // from C on with a house or two beside it (the town frays along its roads)
     if (st >= 2) {
-      const fr = dirs ? [[ex1 + 1, 11, 0], [ex0 - 11, 11, 1], [10, ey1 + 1, 2], [10, ey0 - 14, 3]] : [[ex1 - 1, 13, 0], [ex0 - 10, 13, 1], [13, ey1 + 1, 2], [13, ey0 - 14, 3]];   // (round 8: beside the turning circle, not on it)   // beside the road (below or right of it; review 6: north a little further off, not over the station)
+      // (round 8, Phase 4, try 2: a house's picture reaches about 9 art pixels above its foot: south of the
+      // avenue (y 3..9) its foot from 20 on, its roof off the carriageway; beside a circle (to y 11) from 21)
+      const fr = dirs ? [[ex1 + 1, 18, 0], [ex0 - 11, 18, 1], [10, ey1 + 1, 2], [10, ey0 - 14, 3]] : [[ex1 - 1, 19, 0], [ex0 - 10, 19, 1], [13, ey1 + 1, 2], [13, ey0 - 14, 3]];   // (round 8: beside the turning circle, not on it)   // beside the road (below or right of it; review 6: north a little further off, not over the station)
       for (const [fx, fy, d] of fr) {
         if (dirs ? !(dirs & (1 << d)) : hash(st, d, 133) > 0.75) continue;   // (round 5) the houses where a road leaves
         if ((d === 3 && VA !== 'full') || (d === 2 && (VA === 'lane' || VA === 'stub'))) continue;   // (round 6) no avenue out that way
         R(fx, fy, fx + 11, fy + 10, MAT.GARDEN); R(fx, fy + 9, fx + 11, fy + 10, MAT.HEDGE);
         B('home', fx + 2, fy + 2, fx + 9, fy + 8, 5, (st * 3 + d) & 7); T(fx + 10, fy + 8, 2.3);
       }
+    }
+    // round 8, Phase 4, try 3 (review grob 3: «a tower in the south half of the main street, its lane line
+    // gone», «town hall, tree and flag on the roadway»): a picture rises 0.75 of a thing's height above
+    // its foot (src/06c_pixel.js PIX_VIEW gz), its outline one more. The front row south of the avenue
+    // across (y 3..9, its lane line 5..6) stays below the lane line: its roofs over the pavement and the
+    // near lane at most, as low as that needs; the town hall's flag counted (z + h + 3, its pole 6 high)
+    for (const q of b) {
+      if (q[2] < 9 || q[2] >= 25 || q[3] <= ex0 || q[1] >= ex1 || q[0] === 'buffer') continue;
+      const top = 7.5 + (q[0] === 'hall' ? 0.75 * 3 + 6 : 1.5), hm = Math.max(1, Math.floor((q[2] - top) / 0.75));
+      if (q[5] > hm) q[5] = hm;
+    }
+    // (a tree's crown shows about 7 above its foot: in the front row from 15 on, or none)
+    for (let k = trees.length - 1; k >= 0; k--) {
+      const t = trees[k];
+      if (t[1] < 9 || t[1] >= 15 || t[0] <= ex0 || t[0] >= ex1) continue;
+      if (b.some((q) => q[0] !== 'buffer' && t[0] + 3 > q[1] && t[0] - 3 < q[3] && 18 > q[2] && 12 < q[4])) trees.splice(k, 1); else t[1] = 15;
     }
     closeEnds(g, b, trees, r, st);
     return { ground: g, b: b, trees: trees, cars: cars, R: r, trk: trk };
@@ -4201,6 +4240,29 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const hard = (i) => i >= 0 && (bl[i] || (m[i] >= MAT.PLATFORM && m[i] <= MAT.STAIRS) || m[i] === MAT.HEDGE);
     const inR = (x, y) => x >= -r && y >= -r && x < r && y < r;
     const R = (x0, y0, x1, y1, v) => { const q = [x0, y0, x1, y1, v]; g.push(q); paint(q); };
+    // (round 8, Phase 4, try 2: circles and lanes with no way in, their way under a block of houses): the
+    // street that cannot be reached from the crossing of the avenues (5, 5) over the street, the squares
+    // and the car parks (the tracks of the station crossed; not under a building) goes back to lawn,
+    // before any end is closed; a piece at the plan's edge stays (the road from outside goes on there)
+    const unlinked = () => {
+      const seen = new Uint8Array(n), stk = [], s0 = at(5, 5), pass = (i) => i >= 0 && !bl[i] && (road(i) || (m[i] >= MAT.TBED && m[i] <= MAT.TRIM));
+      if (!pass(s0)) return;
+      seen[s0] = 1; stk.push(s0);
+      while (stk.length) { const i = stk.pop(), x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= W) continue; const j = yy * W + xx; if (!seen[j] && pass(j)) { seen[j] = 1; stk.push(j); } } }
+      for (let i0 = 0; i0 < n; i0++) {
+        if (seen[i0] || !road(i0) || !(m[i0] === MAT.ASPH || m[i0] === MAT.MARK)) continue;
+        const comp = [], q2 = [i0]; let keep = false; seen[i0] = 1;
+        while (q2.length) {
+          const i = q2.pop(), x = i % W, y = (i - x) / W; comp.push(i);
+          if (!inR(x - M0, y - M0) || !(m[i] === MAT.ASPH || m[i] === MAT.MARK)) keep = true;   // (at the edge; a square or a drive in it: its own yard)
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= W) continue; const j = yy * W + xx; if (!seen[j] && road(j)) { seen[j] = 1; q2.push(j); } }
+        }
+        if (keep || comp.length < 12) continue;
+        comp.sort((p, q) => p - q);
+        for (let k = 0; k < comp.length;) { let e = k + 1; while (e < comp.length && comp[e] === comp[e - 1] + 1 && comp[e] % W) e++; const x = comp[k] % W, y = (comp[k] - x) / W; R(x - M0, y - M0, x - M0 + e - k, y - M0 + 1, MAT.LAWN); k = e; }
+      }
+    };
+    unlinked();
     // first every end that can be joined on is joined (pass 0), then circles (1), then stubs taken back (2 on:
     // a stub taken back can leave another, an L in the green, which may join on now)
     const BUL = [];
@@ -4406,7 +4468,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // Returns per house: x, y (its middle, art pixels of the full size on the whole map), extra (from
   // 0.9: a farm), o (0 along a road across: the house below it; 1 along a road down: right of it).
   // A road is where a rail leaves the town (rails: tiles y · 65536 + x); none: no suburb.
-  const SUB = { gap: 13, off: 13, farm: 20 };
+  const SUB = { gap: 13, off: 13, offA: 22, offD: 17, farm: 20 };
   function suburb(src, tx, ty, stg, R, K, others, rails) {
     const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = 10 + stg * 7;
     const cx = (tx + 0.5) * K + src.ox * K, cy = (ty + 0.5) * K + src.oy * K;
@@ -4427,6 +4489,17 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       }
       return false;
     };
+    // a rail tile's middle (where its track runs) inside the box x0..x1, y0..y1 round (ax, ay)
+    const railBox = function (ax, ay, x0, x1, y0, y1) {
+      if (!rails || !rails.size) return false;
+      const h = K / 2, X0 = Math.floor((ax + x0 - h) / K) - src.ox, X1 = Math.floor((ax + x1 + h) / K) - src.ox, Y0 = Math.floor((ay + y0 - h) / K) - src.oy, Y1 = Math.floor((ay + y1 + h) / K) - src.oy;
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+        if (!rails.has(y * 65536 + x)) continue;
+        const mx = (x + src.ox + 0.5) * K, my = (y + src.oy + 0.5) * K;
+        if (mx > ax + x0 && mx < ax + x1 && my > ay + y0 && my < ay + y1) return true;
+      }
+      return false;
+    };
     let farmDone = false;
     for (let dir = 0; dir < 4; dir++) {
       const ux = dir === 0 ? 1 : dir === 1 ? -1 : 0, uy = dir === 2 ? 1 : dir === 3 ? -1 : 0, across = uy === 0;
@@ -4437,8 +4510,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       for (let t = R + 16; t < R + reach + 7; t += SUB.gap) {   // (review 7.3: houses on the turning circle at the end of the street: 7 further out)
         const h0 = tx * 7 + dir * 31 + Math.round(t), h1 = ty * 7 + 13;
         if (hash(h0, h1, 96) > 0.85 - (t - R) / (reach + 10)) continue;
-        const ax = Math.round(across ? cx + ux * t : cx + SUB.off + 0.5), ay = Math.round(across ? cy + SUB.off : cy + uy * t);
-        if (!landAt(ax, ay) || !free(ax, ay, 8) || railAt(ax + (across ? 0 : 4), ay + (across ? 4 : 0))) continue;
+        // (round 8, Phase 4, try 2: roofs on the road out: the road lies 3 to 10 art pixels beside the track,
+        // a cottage's picture reaches about 12 up from its foot; south of a road across 22 from the town's
+        // row, east of one down 17, and no rail tile (a curve out of the town) under the whole picture)
+        const ax = Math.round(across ? cx + ux * t : cx + SUB.offD + 0.5), ay = Math.round(across ? cy + SUB.offA : cy + uy * t);
+        if (!landAt(ax, ay) || !free(ax, ay, 8) || railBox(ax, ay, across ? -22 : -16, across ? 22 : 8, across ? -21 : -22, 8)) continue;
         out.push(ax, ay, hash(h0, h1, 100) * 0.89, across ? 0 : 1);
       }
       // the farm: at the end of the first road, a little further out
@@ -4932,6 +5008,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (st) for (let q = 0; q < st.length; q += SN) if (st[q + 2] === 99) RAILS.add(st[q + 1] * 65536 + st[q]);
     // round 4: the ground of a building from its plan (G.PixMap.plan): GM the material per art pixel
     const GM = new Uint8Array(NB);
+    // round 8, Phase 5 (two towns close by, a long one beside: the plan of the one over the other's
+    // streets): a town's ground only where it is nearer to its middle than to another town's (as the
+    // page leaves out its buildings there, src/06j_pixworld.js placeOf)
+    const TC = [];
+    if (st && st.length) for (let q = 0; q < st.length; q += SN) if (st[q + 2] === 1) TC.push((st[q] + 0.5) * K + (st[q + 4] || 0) * sc - bx0, (st[q + 1] + 0.5) * K + (st[q + 5] || 0) * sc - by0);
     if (st && st.length) for (let q = 0; q < st.length; q += SN) {
       if (st[q + 2] >= 98) continue;
       const pl = plan(st[q + 2], st[q + 3]);
@@ -5008,6 +5089,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           // off by the water: there the land is filled up under it, as a quay)
           if (!Lnd[i] && kind === 1 && DW[i] <= 6 && (q[4] === G.PM_MAT.ASPH || q[4] === G.PM_MAT.MARK || q[4] === G.PM_MAT.WALK || q[4] === G.PM_MAT.DRIVE)) { Lnd[i] = 1; if (E[i] < 0) E[i] = 0; }
           if (!Lnd[i] || (kind === 3 && DW[i] >= 8 && Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) > 12 * sc)) continue;
+          if (kind === 1 && TC.length > 2) {
+            const dm = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
+            let near = false;
+            for (let k = 0; k < TC.length && !near; k += 2) if ((TC[k] !== cx || TC[k + 1] !== cy) && Math.max(Math.abs(x + 0.5 - TC[k]), Math.abs(y + 0.5 - TC[k + 1])) < dm) near = true;
+            if (near) continue;
+          }
           GM[i] = q[4]; GR[i] = kind; GS[i] = stg; CL[i] = 1;
           if (r === 0 && kind >= 4 && kind !== 6 && (x === X0 || y === Y0 || x === X1 - 1 || y === Y1 - 1)) GE[i] = 1;   // a fence round military ground
         }
@@ -5566,7 +5653,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
       if (cls) cls[y * aw + x] = cl;
-      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) { const wet = rv === 2 && !(GR[i] && GM[i]), was = RVO && RVO[i] ? RVO[i] === 3 : wet; mask[y * aw + x] = wet ? (was ? 3 : 5) : GR[i] && !lawn ? 2 : was ? 4 : 1; } continue; }   // 1 land, 2 a building's ground (no tint there, only fog), 3 a river (round 5: the bridges ask); round 8: 5 a river moved here by a track's leg, 4 land where it was
+      if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) { const wet = rv === 2 && !(GR[i] && GM[i]), was = RVO && RVO[i] ? RVO[i] === 3 : wet; mask[y * aw + x] = wet ? (was ? 3 : 5) : GR[i] && !lawn && !(GM[i] === PMM.ASPH || GM[i] === PMM.MARK) ? 2 : was ? 4 : 1; } continue; }   // (round 8, Phase 4, try 2: a town's carriageway tinted like the road from outside, which the page tints: one colour on a road's whole length)   // 1 land, 2 a building's ground (no tint there, only fog), 3 a river (round 5: the bridges ask); round 8: 5 a river moved here by a track's leg, 4 land where it was
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;
     }

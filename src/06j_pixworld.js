@@ -238,6 +238,10 @@
     const key = keyOf(lv, tx, ty);
     let t = CACHE.get(key);
     if (t && t.cv && t.sig === sig) { t.seen = FRAME; return t; }
+    // (round 8: a stand-in without buildings, sig '', takes any picture of the tile or the one under way:
+    // the middle stage was asked for as a stand-in without buildings and by the warm-up with them in the
+    // same frame, and was made again and again, each time showing the other)
+    if (sig === '' && t && (t.cv || BUSY.has(key) || QUEUE.some(function (j) { return j.key === key; }))) { t.seen = FRAME; const q0 = QUEUE.find(function (j) { return j.key === key; }); if (q0) q0.frame = FRAME; return t.cv ? t : null; }
     if (!t) { t = { lv: lv, tx: tx, ty: ty, cv: null, sig: null, seen: FRAME, bytes: 0, busy: false }; CACHE.set(key, t); }
     t.seen = FRAME;
     const busy = BUSY.get(key);
@@ -451,7 +455,7 @@
     }
     // the rails too (kind 99), for the houses of the country: none on or right beside a track
     if (!towns) for (const e of g.rails) {
-      const c = e.path.pts || e.path;
+      const c = PW.railCells(g, e);
       for (let i = 0; i < c.length; i++) {
         const x = c[i] % g.W, y = (c[i] / g.W) | 0;
         // round 4: as far round as the buildings (the suburb of a town in the tile looks for the rails leaving it)
@@ -472,6 +476,23 @@
     }
   }
   const NONE = [];
+  // (round 8, Phase 4, try 2: a route's path keeps only its corners; the tiles between them, for the
+  // houses round the towns, which keep off every tile a track runs over, not only its corners)
+  const RCELLS = new WeakMap();
+  PW.railCells = function (g, e) {
+    const c = e.path.pts || e.path;
+    let v = RCELLS.get(e);
+    if (v && v.c === c && v.n === c.length) return v.t;
+    const W = g.W, t = [];
+    for (let i = 0; i < c.length; i++) {
+      const bx = c[i] % W, by = (c[i] / W) | 0;
+      if (!i) { t.push(c[i]); continue; }
+      const ax = c[i - 1] % W, ay = (c[i - 1] / W) | 0, n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+      for (let k = 1; k <= n; k++) t.push((ay + Math.round((by - ay) * k / n)) * W + ax + Math.round((bx - ax) * k / n));
+    }
+    RCELLS.set(e, { c: c, n: c.length, t: t });
+    return t;
+  };
   // Round 5: is the art pixel (ax, ay) of the full size a river as the landscape draws it (its mask: 3)?
   // From a near tile that is there; else from the game's river tiles (feat). Roads and rails ask it for
   // their bridges, so a bridge stands where the drawn river is (riverVer: a near tile came, ask again).
@@ -541,7 +562,8 @@
     let c = PLACE.get(u);
     const rn = g.rails ? g.rails.length : 0;
     const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
-    if (c && c.code === code && c.rn === rn && c.sk === sk) return c.v;
+    const ns = g.structAt.size;   // (round 8: a town built near it changes what it leaves out)
+    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) return c.v;
     const W = map.W, H = map.H, cx = (u.x + 0.5 + (sh ? sh[0] : 0)) * K, cy = (u.y + 0.5 + (sh ? sh[1] : 0)) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
       for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
@@ -565,9 +587,14 @@
         }
         return false;
       };
+      // round 8, Phase 5: a building nearer to another town's middle than to its own is left out (its
+      // ground too, G.PixMap render: two plans close by do not lie over each other)
+      const NB = [], RN = Math.ceil(2 * pl.R / K) + 2;
+      for (const o of g.structAt.values()) if (o !== u && Math.abs(o.x - u.x) <= RN && Math.abs(o.y - u.y) <= RN && G.PixDraw.kindOf(o) === 'city') NB.push((o.x + 0.5) * K, (o.y + 0.5) * K);
+      const nearer = function (x, y) { const dm = Math.max(Math.abs(x - cx), Math.abs(y - cy)); for (let k = 0; k < NB.length; k += 2) if (Math.max(Math.abs(x - NB[k]), Math.abs(y - NB[k + 1])) < dm) return true; return false; };
       for (let i = 0; i < pl.b.length; i++) {
         const q = pl.b[i], far = Math.max(Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]), Math.abs(q[4])) > pl.R;
-        if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4]) || (far && onRail(cx + q[1], cy + q[2], cx + q[3], cy + q[4]))) skip.push(i);
+        if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4]) || (far && onRail(cx + q[1], cy + q[2], cx + q[3], cy + q[4])) || (NB.length && nearer(cx + (q[1] + q[3]) / 2, cy + (q[2] + q[4]) / 2))) skip.push(i);
       }
       if (skip.length || sh) v = [sh ? sh[0] * K : 0, sh ? sh[1] * K : 0, skip.length ? skip : null];
     } else if (pl) {
@@ -580,7 +607,7 @@
         }
       }
     }
-    PLACE.set(u, { code: code, rn: rn, sk: sk, v: v });
+    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v });
     return v;
   };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
@@ -625,7 +652,7 @@
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }
-    for (const e of g.rails) { const c = e.path.pts || e.path; for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
+    for (const e of g.rails) { const c = PW.railCells(g, e); for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
       for (const e of g.rails) for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
     return out;
   }
