@@ -374,4 +374,118 @@ Runde 7 (39.5 ms).
   (grep in `src/` und `docs/*.html`).
 - Bilder ab jetzt als PNG mit Palette: `python3 tools/png_palette.py <ordner>` (pngquant fehlt hier; verlustfrei bis 256 Farben, sonst die 256 häufigsten Farben genau und seltene, z. B. Schrift, zur nächsten; ein Szenenbild 98 KB → 33 KB).
 
-NÄCHSTER SCHRITT: Phase 0b (Ausgangslage, Messung schärfen).
+### Phase 0b: Ausgangslage und Messung
+- `origin/main` ist schon im Zweig (nichts zu holen). `node test/schnell.js` grün.
+- Bilder des Stands von Runde 8: `docs/assets/runde9/vorher/` (`szene`, `formen`,
+  `spaet`, `start`), geschossen mit `tools/runde9_bilder.sh <ordner>`.
+- Messung geschärft (`test/pixfehler.js`, alle neuen Prüfungen beginnen mit «R9»):
+  das Bild der Stadt in Teilen (Gebäude, Bäume, jedes Fahrzeug, Glas, ohne
+  Schatten), die Klassen der Landschaft, der Bildschirm und die mittlere Stufe
+  (`PW.testRender(..., lv)` in `src/06j_pixworld.js`, nur für Tests).
+- Messung vorher (Stand Runde 8, alle Orte, `node test/pixfehler.js alle`),
+  was nicht 0 ist:
+
+| Messung | vorher |
+| --- | --- |
+| R9 Gebäudepixel auf Fahrbahn, Gehweg, Gleis oder Bahnsteig | 199 |
+| R9 Baumkrone auf der Fahrbahn | 64 |
+| R9 Strasse ohne Verbindung zum Strassennetz | 11 |
+| R9 Wendeplatz an einer durchgehenden Strasse | 48 |
+| R9 Asphaltklumpen auf der Landstrasse | 9 |
+| R9 Gleisboden ohne Gleis daneben (Keil) | 28 |
+| R9 Gleisfeld ohne Anschluss an eine Strecke | 8 |
+| R9 Gleisbogen nicht als Kreisbogen (Treppe) | 14 |
+| R9 Gleisbogen mit Radius unter 12 Kunstpixeln | 40 |
+| R9 Gleich lange Stufen über mehr als 6 Kunstpixel | 6 |
+| R9 Gleis kreuzt Gleis ohne Kreuzungsstück | 1 |
+| R9 Versatz zwischen zwei Gleisstücken | 42 |
+| R9 Weiche oder Bogen unter dem Hallendach | 22 |
+| R9 Strecke unter Vorplatz oder Empfangsgebäude gelesen, Vorplatz zu klein | 8 |
+| R9 Empfangsgebäude über der Hallenfront | 3 |
+| R9 Fahrzeug berührt Gehweg, Wand oder Bahnsteig | 43 |
+| R9 Fahrbahn mit mehr als einer Farbe auf einer Strasse | 49 |
+| R9 Mittlere Stufe: Stadtgleis nicht bis zum Rand des Quadrats | 20 |
+| R9 Fremde Farbe (Schatten) auf dem Gleis | 6 |
+| R9 Stadtgleis ohne Rand von 2 Kunstpixeln | 63 |
+| R9 Bogen auf der Brücke | 6 |
+| R9 Glas mehr als eine Stufe heller als der Boden | 8 |
+| R9 Zug in der Halle nicht als Zug mit Wagen | 1 |
+| R9 Gleis in der Halle schmaler als draussen | 15 |
+| R9 Kein Schlagschatten der Halle | 12 |
+| R9 Bus nicht doppelt so lang wie breit | 14 |
+| R9 Velo nicht als Velo | 9 |
+| R9 Haltestelle A ohne Auto | 1 |
+| R9 B/C ohne Vorplatz oder Taxi | 6 |
+| R9 Bahnsteig zu schmal neben der Treppe oder kürzer als der Zug | 12 |
+| R9 Flacher Schatten ohne Baum oder als Rechteck | ≥ 1 (neu, s167-2) |
+| R9 Randstein quer über der Fahrbahn | 60 |
+| R9 Brücken nebeneinander versetzt | 1 (neu, s168-4) |
+| Landschaft (Wald 3, Flussende 20, Ufer 8, Lücke 5, Feld 12, Hecke 2) | 50 |
+| Stil: Einzelpixel in Wasser oder Gras | 8456 |
+
+- Probe (Prüferstellen Runde 8, P1 V3, P2 V3, P3 V2, P4 V1 → gefunden). Die
+  Koordinaten der Prüfer gelten für ihre Bilder; `vorher/formen` ist anders
+  geschossen, darum über die Art des Fehlers und den Ort (Szene) zugeordnet.
+
+| Prüferfehler | gefunden | Messung |
+| --- | --- | --- |
+| P1 g1 Rampe, grauer Keil | ja | Kreisbogen (s167-4 475:389, 375:281), Keil (s167-4 776:256) |
+| P1 g2 Weichen unter dem Dach | ja | Weiche unter dem Hallendach |
+| P1 g3 Gleisfeld ohne Anschluss, Turm darauf | ja | Gleisfeld ohne Anschluss, Gebäudepixel auf Gleis |
+| P1 g4 Mittlere Stufe getrennt | ja | Stadtgleis nicht bis zum Rand |
+| P1 g5 Stadtgleis kreuzt Strecke | ja | Gleis kreuzt Gleis ohne Kreuzungsstück (spaet) |
+| P1 g6 Spitze | ja | Radius unter 12 (s169, R 6.5) |
+| P1 g7 Häuser auf der Landstrasse | ja | Gebäudepixel (Häuschen) auf Fahrbahn |
+| P1 m8 grüner Streifen | ja | Fremde Farbe auf dem Gleis |
+| P1 m9 Gleis springt | ja | Versatz |
+| P1 m11 kein Rand | ja | Stadtgleis ohne Rand |
+| P1 m13 45°-Stück | ja | gleich lange Stufen (s169) |
+| P1 m14 schräge Brücke | ja | Bogen auf der Brücke |
+| P1 m16 Asphaltklumpen | ja | Asphaltklumpen |
+| P2 g1 Strecke unter Empfangsgebäude | ja | Strecke unter Vorplatz |
+| P2 g2 Empfangsgebäude auf der Hallenfront | ja | Empfangsgebäude über der Hallenfront (erweitert: Bild statt Grundriss) |
+| P2 g3 Glas | ja | Glas heller |
+| P2 g4 kein Zug | ja | Zug nicht als Zug |
+| P2 g5 Bus auf Hallenfront | ja | Fahrzeug berührt |
+| P2 m6 Gleis in der Halle schmal | ja | Gleis in der Halle schmaler |
+| P2 m7 Hallenmündung versetzt | ja | Versatz |
+| P2 m9 Weichenfächer | ja | Weiche unter dem Hallendach |
+| P2 m10 Schlagschatten | ja | Kein Schlagschatten |
+| P2 m11 Vorplatz Streifen | ja | Vorplatz zu klein |
+| P2 m12 Bahnhof nie gedreht | nein | «Bahnhof in allen Städten gleich» 0: der Bahnhof steht seit Runde 8 je nach Strecke östlich oder westlich (SIDE); offen für Phase 5 |
+| P2 m13 Taxis auf Hallenfront | ja | Fahrzeug berührt |
+| P2 m14 Bus quadratisch | ja | Bus nicht doppelt so lang |
+| P3 g1 Velos | ja | Velo nicht als Velo |
+| P3 g2 Bus über der Treppe | ja | Fahrzeug berührt (Bahnsteig) |
+| P3 m5 kein Auto bei A | ja | Haltestelle A ohne Auto (erweitert: sichtbar, nicht nur im Plan) |
+| P3 m6 B/C ohne Vorplatz | ja | B/C ohne Vorplatz oder Taxi |
+| P3 m7 Bahnsteig 2 px | ja | Bahnsteig zu schmal |
+| P3 m9 Zug neben dem Bahnsteig | ja | Bahnsteig kürzer als der Zug |
+| P3 m10 flache Rechtecke | ja | Flacher Schatten als Rechteck (erweitert: Bildschirm, Füllung ≥ 80 %) |
+| P3 m12 Rathaus deckt Ring | ja | Gebäudepixel, Baumkrone auf der Fahrbahn |
+| P4 g1 Häuser auf der Hauptstrasse | ja | Gebäudepixel |
+| P4 g2 Wendeplätze ohne Anschluss | ja | Strasse ohne Verbindung |
+| P4 g3 zwei Fahrbahnfarben | ja | Fahrbahn mit mehr als einer Farbe |
+| P4 g4 Gebäude auf Gleisen | ja | Gebäudepixel auf Gleis |
+| P4 g4b Strasse unter Gebäude | ja | Gebäudepixel auf Fahrbahn |
+| P4 g5 Gassen blind mit hellem Quadrat | nein | im Stand R8 nicht zu sehen (vorher/formen); Strassenende ohne Anschluss 0 |
+| P4 g6 Mittlere Stufe unterbrochen | ja | Stadtgleis nicht bis zum Rand |
+| P4 g7 Ringstrasse mittel | nein | im Stand R8 vorhanden (szene168_mittel 600–700/395–470 zeigt den Ring) |
+| P4 m1 Randstreifen quer | ja | Randstein quer |
+| P4 m3 Schranke ohne Gleis | nein | die roten Balken in spaet/erde_spiel liegen ausserhalb des gemessenen Ausschnitts «spaet»; Prüfungen «Schranke ohne Gleis» und «mehr als 4 Pfosten» ergänzt, dort 0 |
+| P4 m4 Schatten auf dem Wendeplatz | ja | Fahrbahn mit mehr als einer Farbe (s169) |
+| P4 m5 Wendeplatz im Wasser | nein | im Stand R8 nicht zu sehen; Wendeplatz am Wasser 0 |
+| P4 m6 Wendeplatz in der Kurve | ja | Wendeplatz an einer durchgehenden Strasse |
+| P4 m7 Fabrikzufahrt aussen | nein | Fabrikzufahrt nicht im Hof 0 (nahe Stufe); nur in der mittleren Stufe, offen für Phase 4 |
+| P4 m8 Brücken versetzt | ja | Brücken versetzt (erweitert: eine Brücke pro Deck, ab 1 Kunstpixel) |
+| P4 m9 Gasse an der Stadionwand | nein | im Stand R8 nicht zu sehen (vorher/formen/szene169_form1) |
+
+- Tor 0b: nein. 44 von 51 Stellen gefunden; 4 sind im Stand von Runde 8
+  nicht mehr zu sehen (P4 g5, g7, m9, m5: die Bilder der Prüfer stammen von
+  früheren Versuchen), 3 bleiben offen: P2 m12 (Phase 5), P4 m3 (Messort
+  «spaet» deckt die Stelle nicht), P4 m7 (mittlere Stufe, Phase 4). Nach drei
+  Erweiterungen weiter nach Regel «höchstens 3 Mal»; die Phase, die den Fehler
+  behandelt, erweitert die Messung zuerst.
+
+NÄCHSTER SCHRITT: Phase 1 (Stadtplan neu bauen: Belegungsraster, Bahnhofszone
+SM 4, Durchgangsbahnhof, Kreisbögen).
