@@ -85,13 +85,13 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Herkunft der Zahlen, Abweichungen von OpenFront | `openfront-abgleich.md` |
 | Welcher Test wofür | `tests.md` |
 | Feldzug: Levels, Quests, Sterne, wie man ein Level anlegt | `feldzug.md` |
-| Was wann und warum geändert wurde | `aenderungen.md` |
+| Was wann und warum geändert wurde | `aenderungen.md` (Runde 7 und neuer; älter in `archiv/aenderungen-bis-runde6.md`) |
 | Bereich «Änderungen»: Szenen, wie man eine neue einträgt | `neuheiten.md` |
 | Wohin das Spiel geht, Reihenfolge der nächsten Schritte | `vision.md` |
 | Leistung: Messungen, Engpässe, Plan | `leistung.md` |
 | Pixel-Stil des Langen Spiels: Regeln, Spielerfarbe, Aufbau | `stil.md` |
 | Grafik-Vision (2D mit 3D-Look von oben) und Vorgabe für Einheitenbilder von aussen | `grafik-vision.md` |
-| Auftrag Pixel-Version wie «Songs of Conquest» (wörtlich) und Stand der Arbeit | `pixel-auftrag.md` |
+| Auftrag Pixel-Version wie «Songs of Conquest» (wörtlich) und Stand der Arbeit | `pixel-auftrag.md` (Runde 9: offene Fehler, Auftrag, Stand; Runde 1 bis 8 in `archiv/pixel-auftrag-runde1-8.md`, Prüferantworten in `pruefer/`) |
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
 

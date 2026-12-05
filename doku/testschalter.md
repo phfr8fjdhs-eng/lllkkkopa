@@ -44,7 +44,7 @@ Kessel und Schwung gehören zum Kampfsystem «Grenzland» (`doku/kampfsysteme.md
 - **Züge:** Jeder zweite Zug, der einen Hafen erreicht, schickt ein zusätzliches Schiff mit der Hälfte seines Lohns als Ladung (`trainShip`).
 
 ## Gebäude nach Stufe (entfernt am 23.11.2026)
-Vom 22. bis 23.11.2026 änderte sich das Zeichen mit der Stufe (Dorf, Stadt, Grossstadt; Hafen mit Kran; Fabrik mit zwei Kaminen) und trug Ringe ab Stufe 10 und 25. Ersetzt durch einen gleichen Kreis für alle Gebäude mit der Stufe als Zahl darüber, wie OpenFront (`doku/aenderungen.md`).
+Vom 22. bis 23.11.2026 änderte sich das Zeichen mit der Stufe (Dorf, Stadt, Grossstadt; Hafen mit Kran; Fabrik mit zwei Kaminen) und trug Ringe ab Stufe 10 und 25. Ersetzt durch einen gleichen Kreis für alle Gebäude mit der Stufe als Zahl darüber, wie OpenFront (`doku/archiv/aenderungen-bis-runde6.md`).
 
 ## Bots
 Vorgabe ein Bot je 850 Landfelder (vorher 630), höchstens 600, damit die Erde weniger ruckelt. Eine gespeicherte Zahl wird einmal zurückgesetzt.
