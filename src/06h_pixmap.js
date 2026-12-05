@@ -2316,5 +2316,7 @@
     }
     return out;
   }
-  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR };
+  // (round 8, Phase 6: every colour the landscape may show, the palette and its steps of light, for test/pixfehler.js «stil»)
+  const palSet = function () { const o = new Set(snapTable()); for (const h of (G.PIX_PAL || []).concat(G.PIX_PAL_MAP || [])) { const c = hex(h); o.add((0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0); } return Array.from(o); };
+  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

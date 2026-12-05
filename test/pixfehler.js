@@ -4,12 +4,12 @@
 // G.pixTest) and the landscape as a tile shows it, with what each pixel is (G.PixWorld.testRender,
 // G.PixMap.render with o.cls; no menu, fog or realms).
 //   node test/pixfehler.js [abschnitt,...] [ort,...]
-// Abschnitte: gleise, bahnhof, treppe, strassen, formen. Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
+// Abschnitte: gleise, bahnhof, treppe, strassen, formen, landschaft, stil. Orte: s167-0 s167-2 s167-4 s168-0 s168-2 s168-4 s169
 // start spaet (default all). HTML=build/pixel.html. Every number must be 0 («alles 0»).
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs'), zlib = require('zlib');
 const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
-const ALL_SEC = ['gleise', 'bahnhof', 'treppe', 'strassen', 'formen'];
+const ALL_SEC = ['gleise', 'bahnhof', 'treppe', 'strassen', 'formen', 'landschaft', 'stil'];
 const ALL_ORT = ['s167-0', 's167-2', 's167-4', 's168-0', 's168-2', 's168-4', 's169', 'start', 'spaet'];
 const SEC = process.argv[2] && process.argv[2] !== 'alle' ? process.argv[2].split(',') : ALL_SEC;
 const ORT = process.argv[3] ? process.argv[3].split(',') : ALL_ORT;
@@ -156,7 +156,7 @@ const COLLECT = function () {
   for (let i = 0; i < base.length; i++) if (c8a[i] === 101) { const k = (px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2]; hist.set(k, (hist.get(k) || 0) + 1); }
   let tone = -1, best = 0; for (const [k, v] of hist) if (v > best) { best = v; tone = k; }
   for (let i = 0; i < base.length; i++) if (((px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2]) === tone) base[i] = 1;
-  return { K: K, ax0: img.ax0, ay0: img.ay0, aw: img.aw, ah: img.ah, cls: b64(img.cls), bare: img.bare ? b64(img.bare) : null, base: b64(base), rails: R, plans: plans, cott: cott, tpic: tpic };
+  return { K: K, px: b64(new Uint8Array(img.px.buffer, img.px.byteOffset, img.px.byteLength)), pal: G.PixMap.palSet(), ax0: img.ax0, ay0: img.ay0, aw: img.aw, ah: img.ah, cls: b64(img.cls), bare: img.bare ? b64(img.bare) : null, base: b64(base), rails: R, plans: plans, cott: cott, tpic: tpic };
 };
 
 // ------------------------------------------------------------------ the composite and helpers
@@ -817,6 +817,101 @@ function formen(d, out) {
   out('formen', 'Form 4: Wendeplatz am Querbalken, kein Platz an der Kreuzung', tq);
 }
 
+// ------------------------------------------------------------------ Phase 6: the landscape
+// (on G.PixMap.render as a tile shows it close up, with what each pixel is: cls, src/06h_pixmap.js;
+// no fog, realms or menu). cls: 2 land, 3 river, 4 bank (41 reeds, 42 a stone), 5 forest, 6 brook,
+// 7 snow, 10 sea, 11 foam, 12 dark coast, 13 sand, 20 hedge, 21 field track, 22 field, 90 a building's
+// ground, 100 + the plan's material
+function landschaft(d, B, out) {
+  const { cls, aw, ah, ax0, ay0 } = B, n = aw * ah;
+  const px = Buffer.from(d.px, 'base64'), col = (i) => (px[i * 4] << 16) | (px[i * 4 + 1] << 8) | px[i * 4 + 2];
+  const XYi = (i) => [ax0 + (i % aw), ay0 + ((i / aw) | 0)];
+  const near = (i, r, f) => { const x = i % aw, y = (i / aw) | 0; for (let yy = Math.max(0, y - r); yy <= Math.min(ah - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(aw - 1, x + r); xx++) if (f(yy * aw + xx)) return true; return false; };
+  const water = (c) => c === 10 || c === 11 || c === 3;
+  // 1. the forest round a town: on a ring 10 to 30 art pixels round its built area, in each quarter at
+  // most 60 % forest, in one at least under 20 %
+  const ring = [];
+  for (const p of d.plans) {
+    if (!p.city || !p.b || !p.b.length) continue;
+    const [cx, cy] = B.planXY(p);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const q of p.b) { if (q[0] === 'buffer') continue; x0 = Math.min(x0, q[1]); y0 = Math.min(y0, q[2]); x1 = Math.max(x1, q[3]); y1 = Math.max(y1, q[4]); }
+    const mx = cx + (x0 + x1) / 2, my = cy + (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
+    const tot = [0, 0, 0, 0], fo = [0, 0, 0, 0];
+    let cut = false;
+    for (let y = Math.floor(my - hh - 30); y <= my + hh + 30; y++) for (let x = Math.floor(mx - hw - 30); x <= mx + hw + 30; x++) {
+      const dd = Math.max(Math.abs(x + 0.5 - mx) - hw, Math.abs(y + 0.5 - my) - hh);
+      if (dd < 10 || dd > 30) continue;
+      const i = B.at(x, y);
+      if (i < 0) { cut = true; continue; }
+      const c = cls[i];
+      if (water(c) || c === 12 || c === 13) continue;
+      const dx = x + 0.5 - mx, dy = y + 0.5 - my, qd = Math.abs(dx) * hh >= Math.abs(dy) * hw ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+      tot[qd]++; if (c === 5) fo[qd]++;
+    }
+    if (cut) continue;   // (at the picture's edge: what lies beyond is not known)
+    const sh = tot.map((t, k) => (t > 40 ? fo[k] / t : 0));
+    if (process.env.LV) console.log('  Stadt', p.x, p.y, 'Wald je Viertel N O S W', sh.map((v) => Math.round(v * 100) + ' %').join(' '));
+    if (sh.some((v) => v > 0.6) || !sh.some((v) => v < 0.2)) ring.push([p.x, p.y, 'Wald um die Stadt ' + sh.map((v) => Math.round(v * 100)).join('/') + ' %']);
+  }
+  out('landschaft', 'Wald um eine Stadt (Viertel über 60 % oder keins unter 20 %)', ring);
+  // 2. the river's mouth: no coast line or foam on or right beside the river
+  const mouth = [];
+  for (let i = 0; i < n; i++) if ((cls[i] === 11 || cls[i] === 12) && near(i, 1, (j) => cls[j] === 3)) mouth.push(XYi(i));
+  out('landschaft', 'Küstenlinie oder Brandung am Flussende', places(mouth, 6));
+  // 3. the banks: no stretch of 20 art pixels without reeds or a stone; no gap in a river
+  const bank = [];
+  for (let i = 0; i < n; i++) if (cls[i] === 4 && !near(i, 10, (j) => cls[j] === 41 || cls[j] === 42)) bank.push(XYi(i));
+  out('landschaft', 'Ufer 20 Kunstpixel ohne Schilf oder Stein', places(bank, 10));
+  const gaps = [];
+  {
+    const seen = new Uint8Array(n);
+    for (let i0 = 0; i0 < n; i0++) {
+      if (cls[i0] !== 3 || seen[i0]) continue;
+      const st = [i0], comp = []; seen[i0] = 1; let edge = false, sea = false;
+      while (st.length) {
+        const i = st.pop(), x = i % aw, y = (i / aw) | 0; comp.push(i);
+        if (x < 2 || y < 2 || x >= aw - 2 || y >= ah - 2) edge = true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= aw || yy >= ah) continue;
+          const j = yy * aw + xx;
+          if (cls[j] === 10 || cls[j] === 11) sea = true;
+          if (cls[j] === 3 && !seen[j]) { seen[j] = 1; st.push(j); }
+          if (!B.cls[j] || B.pg[j] || cls[j] >= 90) edge = true;   // (under a bridge, a plan's canal or the page's road: it goes on there)
+        }
+      }
+      if (!edge && !sea) gaps.push(XYi(comp[0]).concat(['Flussstück ohne Anschluss (' + comp.length + ' px)']));
+    }
+  }
+  out('landschaft', 'Lücke im Fluss (Stück ohne Anschluss)', gaps);
+  // 4. fields at least 2 art pixels off the river
+  const fld = [];
+  for (let i = 0; i < n; i++) if (cls[i] === 22 && near(i, 2, (j) => cls[j] === 3 || cls[j] === 4)) fld.push(XYi(i));
+  out('landschaft', 'Feld auf oder neben dem Fluss', places(fld, 8));
+  // 5. hedges in one tone
+  const hedge = [];
+  for (let i = 0; i < n; i++) if (cls[i] === 20) { const x = i % aw; if (x + 1 < aw && cls[i + 1] === 20 && col(i + 1) !== col(i)) hedge.push(XYi(i)); else if (i + aw < n && cls[i + aw] === 20 && col(i + aw) !== col(i)) hedge.push(XYi(i)); }
+  out('landschaft', 'Hecke in mehr als einem Ton (gepunktet)', places(hedge, 8));
+  // 6. the pale lines in the blend tone (138, 153, 123)
+  const pale = [];
+  for (let i = 0; i < n; i++) if (col(i) === 0x8a997b) pale.push(XYi(i));
+  out('landschaft', 'fahle Linie im Mischton (138,153,123)', places(pale, 8));
+  // stil: every colour from the palette and its steps of light; no single pixel in water or grass that
+  // differs from all eight neighbours
+  const pal = new Set(d.pal.map((v) => ((v & 0xff) << 16) | (v & 0xff00) | ((v >>> 16) & 0xff)));
+  const off = [], lone = [];
+  for (let i = 0; i < n; i++) if (!pal.has(col(i))) off.push(XYi(i).concat(['#' + col(i).toString(16).padStart(6, '0')]));
+  for (let y = 1; y < ah - 1; y++) for (let x = 1; x < aw - 1; x++) {
+    const i = y * aw + x, c = cls[i];
+    if (!(c === 2 || c === 3 || c === 10) || B.pg[i]) continue;
+    const v = col(i); let same = false;
+    for (let dy = -1; dy <= 1 && !same; dy++) for (let dx = -1; dx <= 1 && !same; dx++) if ((dx || dy) && col(i + dy * aw + dx) === v) same = true;
+    if (!same) lone.push(XYi(i).concat([c === 2 ? 'Gras' : 'Wasser']));
+  }
+  out('stil', 'Farbe ausserhalb der Palette', places(off, 8));
+  out('stil', 'Einzelpixel in Wasser oder Gras', places(lone, 4));
+}
+
 // ------------------------------------------------------------------ run
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -848,6 +943,7 @@ function formen(d, out) {
     if (SEC.includes('treppe')) treppe(d, B, out);
     if (SEC.includes('strassen')) strassen(d, B, out, scr);
     if (SEC.includes('formen')) formen(d, out);
+    if (SEC.includes('landschaft') || SEC.includes('stil')) landschaft(d, B, out);
     if (process.env.BILD) { fs.mkdirSync(process.env.BILD, { recursive: true }); picture(path.join(process.env.BILD, ort + '.png'), B, marks); }
     if (errs.length) { fail++; console.log('FEHLER ' + ort + ' Seitenfehler: ' + errs.slice(0, 3).join(' | ')); }
     console.log('       ' + ort + ' gemessen in ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s, Bild ' + d.aw + ' × ' + d.ah + ' Kunstpixel ab ' + d.ax0 + ',' + d.ay0 + ', ' + d.rails.length + ' Strecken, ' + d.plans.length + ' Pläne' + (process.env.V ? ' ' + d.plans.map((p) => p.x + ',' + p.y + ':' + p.code).join(' ') : ''));
