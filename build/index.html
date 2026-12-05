@@ -11992,9 +11992,13 @@ void main() {
       // round 8 (a short leg at a yard: the first step off the straight only 3 long): at a route's end the
       // long leg's side may begin the curve further out (up to 1.6 times), so it leaves the straight gently
       const end = i === 1 || i === n - 2, ra = Math.min(qa, (end ? 1.6 : 1) * qb), rb = Math.min(qb, (end ? 1.6 : 1) * qa);
-      const x0 = px[i] - ax / la * ra, y0 = py[i] - ay / la * ra, x1 = px[i] + bx / lb * rb, y1 = py[i] + by / lb * rb;
-      const p0 = idx[i] - ra * (idx[i] - idx[i - 1]) / la, p1 = idx[i] + rb * (idx[i + 1] - idx[i]) / lb;
-      for (let k = 0; k <= 12; k++) { const t = k / 12, u = 1 - t; xs.push(u * u * x0 + 2 * u * t * px[i] + t * t * x1); ys.push(u * u * y0 + 2 * u * t * py[i] + t * t * y1); ps.push(p0 + (p1 - p0) * t); }
+      // round 9, Phase 1 (doku/stil.md «Bogenradius»): a circular arc tangent to both legs (equal tangents,
+      // the shorter one), no quadratic curve: its radius was 0.7 of the tangent in the middle
+      const tq = Math.min(ra, rb), ux = ax / la, uy = ay / la, vx = bx / lb, vy = by / lb, th = Math.acos(Math.max(-1, Math.min(1, ux * vx + uy * vy)));
+      const x0 = px[i] - ux * tq, y0 = py[i] - uy * tq, rad = tq / Math.tan(th / 2), sd = ux * vy - uy * vx > 0 ? 1 : -1;
+      const cxa = x0 - uy * sd * rad, cya = y0 + ux * sd * rad, a0 = Math.atan2(y0 - cya, x0 - cxa);
+      const p0 = idx[i] - tq * (idx[i] - idx[i - 1]) / la, p1 = idx[i] + tq * (idx[i + 1] - idx[i]) / lb, nk = Math.max(4, Math.ceil(th / 0.06));
+      for (let k = 0; k <= nk; k++) { const t = k / nk, a = a0 + sd * th * t; xs.push(cxa + rad * Math.cos(a)); ys.push(cya + rad * Math.sin(a)); ps.push(p0 + (p1 - p0) * t); }
     }
     xs.push(px[n - 1]); ys.push(py[n - 1]); ps.push(idx[n - 1]);
     return { xs: xs, ys: ys, ps: ps };
@@ -12028,14 +12032,42 @@ void main() {
       const T = P.pl.trk, yc = (Math.round((uy + 0.5) * K - 2) + 0.5) / K - 0.5, xc = (Math.round((ux + 0.5) * K - 2) + 0.5) / K - 0.5, S = [ux + (T ? T.sx : 17) / K, yc];
       const B = side === 'e' || side === 'w' ? [ux + nx * Rt, yc] : [xc, uy + ny * Rt];
       pts = side === 'e' || side === 'w' ? [S, B] : [S, [xc, yc], B];   // (round 7: the corner of a route out north or south as a curve, pixRailGeo)
-      if (T && T.zone) {
-        // round 8 (review 7.4 grob 1: the track between the forecourt and the main street): D, E: the
-        // train stops in the hall on its south track (plan y T.ya), leaves it at the end towards the route
-        // and runs down to the town's rail strip at the station's end in a long S (stationPlan)
-        const ya = (Math.round((uy + 0.5) * K + T.ya) + 0.5) / K - 0.5, tx = side === 'e' ? 1e9 : side === 'w' ? -1e9 : xc;
-        const right = tx > ux + (T.hx + T.hE) / 2 / K;
-        if (!nx) { const yb = T.yb !== undefined ? (Math.round((uy + 0.5) * K + T.yb) + 0.5) / K - 0.5 : ya; pts = [[S[0], yb], [xc, yb], B]; zr = 14 / K; }   // (round 8: a route north or south: on the hall's row out to the rail column, on the hall's middle track (stationPlan: no buffer stop there), a curve into it that is straight before the main street)
-        else pts = [[S[0], ya], [ux + (right ? T.hE : T.hx) / K, ya], [ux + (right ? T.tx1 : T.tx0) / K, yc]].concat(pts.slice(1));
+      if (T && T.out) {
+        // round 9, Phase 1 (D, E: the station a zone of its own, src/06h_pixmap.js stationPlan): the plan's own
+        // line of the route (middle coordinates in its art pixels) from the stop in the hall: at the near end
+        // its S down to the rail strip or its turn into the rail column, the page goes on from there to the
+        // edge; at the far end on the hall's row to the town's edge, then an S down to the route's row outside
+        // the town (radius 12 at least), the route's points before its end left out
+        const cxr = Math.round((ux + 0.5) * K), cyr = Math.round((uy + 0.5) * K), tl = function (q) { return [(cxr + q[0]) / K - 0.5, (cyr + q[1]) / K - 0.5]; };
+        const fl = T.out.far, isFar = fl && nx && Math.sign(fl[fl.length - 1][0]) === nx;
+        const L0 = isFar ? fl : nx ? T.out.near : T.out[ny < 0 ? 'n' : 's'];
+        if (L0) {
+          pts = L0.map(tl);
+          if (isFar) {
+            // (round 9: the route turns north or south within 4 tiles of the town's edge: the hall's row runs
+            // on to that corner and turns there, no S down to the rail strip first)
+            let kc = i; while (kc < px.length - 1 && Math.abs(py[kc + 1] - py[kc]) < 1e-6) kc++;
+            if (kc < px.length - 1 && kc > 0 && Math.abs(px[kc + 1] - px[kc]) < 0.5 * Math.abs(py[kc + 1] - py[kc]) && (px[kc] - ux) * nx > Rt && (px[kc] - ux) * nx < Rt + 4) {
+              pts.push([px[kc], pts[pts.length - 1][1]]);
+              let L3 = 0; const len3 = [0];
+              for (let k = 1; k < pts.length; k++) { L3 += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); len3.push(L3); }
+              const iC = idx[kc];
+              return { pts: pts, ps: len3.map(function (l) { return L3 > 0 ? iC * l / L3 : iC; }), i: kc + 1, tight: pts.length - 1, rm: pts.map(function (q, k) { return k === pts.length - 1 ? 3.2 : 0; }) };
+            }
+            const base = pts.length, e0 = fl[fl.length - 1], ycA = (yc + 0.5) * K - cyr, H = Math.abs(ycA - e0[1]), Ls = 36, rr = (Ls * Ls + H * H) / (4 * Math.max(H, 1e-6)), ph = Math.asin(Math.min(1, Ls / 2 / rr)), sg = Math.sign(ycA - e0[1]);
+            if (H > 1e-6) {
+              for (let k = 1; k <= 16; k++) { const t = ph * k / 16; pts.push(tl([e0[0] + nx * rr * Math.sin(t), e0[1] + sg * rr * (1 - Math.cos(t))])); }
+              for (let k = 15; k >= 0; k--) { const t = ph * k / 16; pts.push(tl([e0[0] + nx * (Ls - rr * Math.sin(t)), ycA - sg * rr * (1 - Math.cos(t))])); }
+            }
+            while (i < px.length - 1 && (px[i] - ux) * nx < Rt + Ls / K) i++;
+            let L2 = 0; const len2 = [0];
+            for (let k = 1; k < pts.length; k++) { L2 += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); len2.push(L2); }
+            const iF = idx[i];
+            return { pts: pts, ps: len2.map(function (l) { return L2 > 0 ? iF * l / L2 : iF; }), i: i, tight: pts.length, rm: pts.map(function () { return 0; }), far: base };
+          }
+          pts.push(B);
+          zr = -1;
+        }
       }
       if (!eased) pts.push([B[0] + nx * out, B[1] + ny * out], [ex + nx * out, ey + ny * out]);   // (round 6: eased, the S begins at the edge, easePath)
     } else if (P.fac >= 0) {
@@ -12047,7 +12079,11 @@ void main() {
       // hall to the siding and turns square into it: out of the siding past the yard's side, a curve, along
       // the side outside the yard and an S over to the route's line; from the east or west along the
       // siding's row out of the yard and an S over to the route's row
-      const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = [8, 11, 14, 18, 24][P.fac], sy = uy + (PS * (n / 2 - 1) - 1.5) / K;
+      const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = [8, 11, 14, 18, 24][P.fac];
+      let sy = uy + (PS * (n / 2 - 1) - 1.5) / K;
+      // round 9, Phase 1 (test/pixfehler.js: a step of one or two art pixels reads as a curve of radius 6):
+      // a route out east or west within 3 art pixels of the siding's row: the siding on the route's row
+      if (nx && Math.abs(ey - sy) * K < 3) sy = ey;
       let sg = side === 'w' ? -1 : side === 'e' ? 1 : (ex >= ux ? 1 : -1), xs = 0;
       if (!nx) {
         // round 8 (review 7, grob 4/5: a factory moved off a river ran its siding up the river's bed, on a
@@ -12092,7 +12128,7 @@ void main() {
     // drop the route's points that the link already passed (still inside or behind the pushed edge)
     while (i < px.length && (nx ? (px[i] - (ex + nx * out)) * nx <= 0 : (py[i] - (ey + ny * out)) * ny <= 0)) i++;
     const TZ = P.city && P.pl.trk && P.pl.trk.zone;   // (round 8: D, E: the S out of the hall, as wide as its legs allow)
-    return { pts: pts, ps: ps, i: i, tight: pts.length,   /* round 8: the edge point kept too, so a curve after it does not begin inside the town */ rm: TZ ? (nx ? [0, 8 / K, 8 / K] : zr ? [0, zr] : [0, 8 / K, 8 / K, 7 / K]) : P.city && !nx ? [2 / K, 7 / K] : null };   // its points turn tightly (inside the town's strip)
+    return { pts: pts, ps: ps, i: i, tight: pts.length,   /* round 8: the edge point kept too, so a curve after it does not begin inside the town */ rm: zr < 0 ? pts.map(function (q, k) { return k === pts.length - 1 ? 3.2 : 0; }) : TZ ? null : P.city && !nx ? [2 / K, 13 / K] : null };   // (round 9: the corner of a route north or south a circle of radius 13, the plan lays the same, src/06h_pixmap.js)   // its points turn tightly (inside the town's strip)
   }
   function pixRailGeo(e, g) {
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
@@ -12109,7 +12145,19 @@ void main() {
     const nA = A ? A.tight : 0;
     // the other end: the same from its side, on the reversed line (steps counted back)
     const rx = X.slice().reverse(), ry = Y.slice().reverse(), ri = I.map(function (v) { return total - v; }).reverse();
-    const Bf = rx.length > 1 ? endFix(rx, ry, ri, e.b, K, EP.eb) : null;
+    let Bf = rx.length > 1 ? endFix(rx, ry, ri, e.b, K, EP.eb) : null;
+    // round 9, Phase 1: two big stations whose far ends face each other on the same row (the halls' rows):
+    // the line runs straight from the one hall to the other, no S down and up between
+    const A0 = A && A.far ? A : null;
+    if (A0 && A0.far && Bf && Bf.far && Math.abs(A0.pts[0][1] - Bf.pts[0][1]) < 0.5 / K && Math.sign(Bf.pts[0][0] - A0.pts[0][0]) === Math.sign(A0.pts[A0.far - 1][0] - A0.pts[0][0])) {
+      const pa = A0.pts.slice(0, A0.far), pb = Bf.pts.slice(0, Bf.far).reverse(), ia = A0.ps.slice(0, A0.far), ib = Bf.ps.slice(0, Bf.far).reverse().map(function (v) { return total - v; });
+      X = pa.map(function (q) { return q[0]; }).concat(pb.map(function (q) { return q[0]; })); Y = pa.map(function (q) { return q[1]; }).concat(pb.map(function (q) { return q[1]; })); I = ia.concat(ib);
+      for (let k = 1; k < I.length; k++) if (I[k] < I[k - 1]) I[k] = I[k - 1];
+      const r2 = roundLine(X, Y, I, X.map(function () { return 0; }));
+      geo = { key: key, xs: r2.xs, ys: r2.ys, ps: r2.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
+      if (G.pixTest) geo.keep = { x: X, y: Y, r: X.map(function () { return 0; }), nA: pa.length, nB: pb.length, ex: EP.x, ey: EP.y };
+      return covGeo(geo, e, K);
+    }
     if (Bf && nA && Bf.i > rx.length - nA) {
       // round 8 (two towns so near that their squares overlap: the other end dropped the first town's
       // own points, the S out of its station hall began under the roof): those points stay; this end's
@@ -12170,11 +12218,15 @@ void main() {
       if (l >= 0 && Math.abs(KX[l] - X2[k]) < 1e-6 && Math.abs(KY[l] - Y2[k]) < 1e-6) { KR[l] = Math.min(KR[l], RM[k]); KI[l] = I2[k]; continue; }   // (round 8: a point twice made its corner's curve tight)
       KX.push(X2[k]); KY.push(Y2[k]); KI.push(I2[k]); KR.push(RM[k]);
     }
+    axisLine(KX, KY, KI, KR, K, g);
     const r = roundLine(KX, KY, KI, KR);   // (round 6: straight, no swerve round a river: it crosses on a bridge)
     geo = { key: key, xs: r.xs, ys: r.ys, ps: r.ps, scale: total > 0 ? (path.length - 1) / total : 1 };
-    if (G.pixTest) geo.keep = { x: KX, y: KY, r: KR, nA: nA, nB: nB, ex: EP.x, ey: EP.y };
+    if (G.pixTest) geo.keep = { x: KX, y: KY, r: KR, nA: nA, nB: nB, ex: EP.x, ey: EP.y, fa: A && A.far, fb: Bf && Bf.far, ra: A && A.pts[0], rb: Bf && Bf.pts[0] };
     // round 7 (review 7.2: the track between the station and the main street): where a route from the
     // west runs under a big station's forecourt and building (stationPlan cov), the train is not drawn
+    return covGeo(geo, e, K);
+  }
+  function covGeo(geo, e, K) {
     for (const u of [e.a, e.b]) {
       const P = planOf(u), cv = P && P.city && P.pl && P.pl.trk && P.pl.trk.cov;
       if (!cv) continue;
@@ -12185,6 +12237,81 @@ void main() {
     return geo;
   }
   G.pixRailGeo = pixRailGeo;
+  // Round 9, Phase 1 (doku/stil.md «Bogenradius»; test/pixfehler.js: a straight slope reads as a stair of
+  // equal steps, a jog of one tile as a curve of radius 6): between the towns, the route's line only runs
+  // along the axes. A slanted leg becomes a Z (along, a corner, across, a corner, along) when its offset
+  // across is wide enough for two curves of 14 art pixels, else an S of two circular arcs of radius 20; a
+  // short leg across between two legs the same way (a jog) becomes such an S too. The S's points are dense
+  // and not rounded again (radius 0). Points of the towns' own geometry (radius under 3.2) stay as they are.
+  // In place on the kept points (tile coordinates), KI (steps) interpolated by length.
+  function axisLine(KX, KY, KI, KR, K, g) {
+    const FREE = 3.2 - 1e-6, RS = 20 / K, ZW = 32 / K, ft = g && g.map && g.map.feat;
+    // (a leg over a river stays: riverDetour made it the short crossing, the bridge is on it)
+    // (a river's tile within a tile of the leg; the landscape moves a river square under a track's leg)
+    const wet = function (a, b) {
+      if (!ft) return false;
+      const n = Math.max(1, Math.ceil(Math.hypot(KX[b] - KX[a], KY[b] - KY[a]) * 4));
+      for (let k = 0; k <= n; k++) {
+        const x = Math.round(KX[a] + (KX[b] - KX[a]) * k / n), y = Math.round(KY[a] + (KY[b] - KY[a]) * k / n);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < g.W && Y < g.H && (ft[Y * g.W + X] & 3)) return true; }
+      }
+      return false;
+    };
+    const sPts = function (ax, ay, ux, uy, nx2, ny2, L, H) {   // an S from (ax, ay) heading (ux, uy), over L along, H across (to the side nx2, ny2)
+      const rr = (L * L + H * H) / (4 * H), ph = Math.asin(Math.min(1, L / 2 / rr)), m = Math.max(4, Math.ceil(rr * ph * K / 1.5)), o = [];
+      for (let k = 0; k <= m; k++) { const t = ph * k / m, a = rr * Math.sin(t), b = rr * (1 - Math.cos(t)); o.push([ax + ux * a + nx2 * b, ay + uy * a + ny2 * b]); }
+      const ex = ax + ux * L + nx2 * H, ey = ay + uy * L + ny2 * H;
+      for (let k = m - 1; k >= 0; k--) { const t = ph * k / m, a = rr * Math.sin(t), b = rr * (1 - Math.cos(t)); o.push([ex - ux * a - nx2 * b, ey - uy * a - ny2 * b]); }
+      return o;
+    };
+    const put = function (k, pts, i0, i1) {   // replace the points k+1 .. (k + drop) by pts, steps from i0 to i1 by length
+      let L = 0; const len = [0];
+      for (let q = 1; q < pts.length; q++) { L += Math.hypot(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]); len.push(L); }
+      return pts.map(function (q, j) { return [q[0], q[1], L > 0 ? i0 + (i1 - i0) * len[j] / L : i0]; });
+    };
+    // slanted legs
+    for (let k = 0; k + 1 < KX.length; k++) {
+      const dx = KX[k + 1] - KX[k], dy = KY[k + 1] - KY[k];
+      if (Math.abs(dx) < 1e-6 || Math.abs(dy) < 1e-6 || KR[k] < FREE || KR[k + 1] < FREE || wet(k, k + 1)) continue;
+      const vert = Math.abs(dy) >= Math.abs(dx), M = vert ? Math.abs(dy) : Math.abs(dx), H = vert ? Math.abs(dx) : Math.abs(dy);
+      const ux = vert ? 0 : Math.sign(dx), uy = vert ? Math.sign(dy) : 0, nx2 = vert ? Math.sign(dx) : 0, ny2 = vert ? 0 : Math.sign(dy);
+      let pts;
+      if (H * K < 0.75) continue;
+      if (H >= ZW) { const m = M / 2; pts = [[KX[k] + ux * m, KY[k] + uy * m], [KX[k + 1] - ux * m, KY[k + 1] - uy * m]]; }
+      else {
+        const L = Math.min(M - 0.1, Math.sqrt(Math.max(0, 4 * RS * H - H * H)));
+        if (L <= H) continue;
+        // (the S at a place of its own, 16 art pixels from the leg's south or east end, so two routes on
+        // one path from there draw one S, not two side by side)
+        const fromEnd = vert ? dy > 0 : dx > 0, off = Math.min(M - L, 16 / K), a0 = fromEnd ? M - L - off : off, sx = KX[k] + ux * a0, sy = KY[k] + uy * a0;
+        pts = sPts(sx, sy, ux, uy, nx2, ny2, L, H);
+      }
+      const q = put(k, [[KX[k], KY[k]]].concat(pts, [[KX[k + 1], KY[k + 1]]]), KI[k], KI[k + 1]).slice(1, -1);
+      KX.splice(k + 1, 0, ...q.map(function (v) { return v[0]; })); KY.splice(k + 1, 0, ...q.map(function (v) { return v[1]; }));
+      KI.splice(k + 1, 0, ...q.map(function (v) { return v[2]; })); KR.splice(k + 1, 0, ...q.map(function () { return H >= ZW ? 3.2 : 0; }));
+      k += q.length;
+    }
+    // jogs: a short leg across between two legs the same way
+    for (let k = 1; k + 2 < KX.length; k++) {
+      if (KR[k - 1] < FREE || KR[k] < FREE || KR[k + 1] < FREE || KR[k + 2] < FREE) continue;
+      const ax = KX[k] - KX[k - 1], ay = KY[k] - KY[k - 1], bx = KX[k + 1] - KX[k], by = KY[k + 1] - KY[k], cx = KX[k + 2] - KX[k + 1], cy = KY[k + 2] - KY[k + 1];
+      const hor = Math.abs(ay) < 1e-6 && Math.abs(cy) < 1e-6 && Math.abs(bx) < 1e-6 && Math.sign(ax) === Math.sign(cx) && ax !== 0;
+      const ver = Math.abs(ax) < 1e-6 && Math.abs(cx) < 1e-6 && Math.abs(by) < 1e-6 && Math.sign(ay) === Math.sign(cy) && ay !== 0;
+      if (!hor && !ver) continue;
+      if (wet(k - 1, k) || wet(k, k + 1) || wet(k + 1, k + 2)) continue;
+      const H = hor ? Math.abs(by) : Math.abs(bx);
+      if (H >= ZW || H * K < 0.75) continue;
+      const L = Math.sqrt(Math.max(0, 4 * RS * H - H * H)), la = hor ? Math.abs(ax) : Math.abs(ay), lc = hor ? Math.abs(cx) : Math.abs(cy);
+      if (la < L / 2 + 0.2 || lc < L / 2 + 0.2) continue;
+      const ux = hor ? Math.sign(ax) : 0, uy = hor ? 0 : Math.sign(ay), nx2 = hor ? 0 : Math.sign(bx), ny2 = hor ? Math.sign(by) : 0;
+      const sx = KX[k] - ux * L / 2, sy = KY[k] - uy * L / 2;
+      const i0 = KI[k - 1] + (KI[k] - KI[k - 1]) * (1 - L / 2 / la), i1 = KI[k + 1] + (KI[k + 2] - KI[k + 1]) * (L / 2 / lc);
+      const q = put(k, sPts(sx, sy, ux, uy, nx2, ny2, L, H), i0, i1);
+      KX.splice(k, 2, ...q.map(function (v) { return v[0]; })); KY.splice(k, 2, ...q.map(function (v) { return v[1]; }));
+      KI.splice(k, 2, ...q.map(function (v) { return v[2]; })); KR.splice(k, 2, ...q.map(function (v, j) { return j === 0 || j === q.length - 1 ? 3.2 : 0; }));
+      k += q.length - 1;
+    }
+  }
   // Round 6 (review 5: the main street offset, the rail changing sides): a route that leaves a town on
   // another row (or column) than the town's own (the game's path turns inside the town) is drawn out of
   // the town on the town's row, past its edge, and eases over to the route's row in a long S (at least
@@ -12221,6 +12348,10 @@ void main() {
     const sg = hor ? Math.sign(X[j] - X[j - 1]) : Math.sign(Y[j] - Y[j - 1]), along = function (i) { return (hor ? X[i] - x0 : Y[i] - y0) * sg; };
     let L = j;   // how far the route runs on in the row (column) it left by
     while (L + 1 < n && (hor ? Y[L + 1] === Y[j] : X[L + 1] === X[j])) L++;
+    // round 9, Phase 1 (test/pixfehler.js: a step of one art pixel reads as a curve of radius 6): a town
+    // moved by less than 1.6 art pixels off the route's row: the route's straight runs on the town's row
+    // (easePath moves its points), no S
+    if (Math.abs(d) * K < 1.6) return { snap: true, j: j, L: L, v: hor ? y0 : x0, hor: hor };
     // round 7 (review 6: hard 45° stairs, uneven steps): the S's middle runs straight at 1 : 3 (else 1 : 2)
     // across, so every step of the stair is equally long, with short curves at its two corners
     const out = Rt + 1, ad = Math.abs(d),   // (round 8: the S, its curve 0.6 before, begins past the avenue's end, not over its last pixels)
@@ -12253,7 +12384,11 @@ void main() {
     for (let i = 0; i < n; i++) { X.push(c[i] % W); Y.push((c[i] / W) | 0); }
     for (let i = 1; i < n; i++) I.push(I[i - 1] + Math.max(Math.abs(X[i] - X[i - 1]), Math.abs(Y[i] - Y[i - 1])));
     const total = I[n - 1], RX = X.slice().reverse(), RY = Y.slice().reverse(), RI = I.map(function (v) { return total - v; }).reverse();
-    const A = n > 1 ? easeEnd(X, Y, I, e.a, K, limOf(X, Y, e.b, K)) : null, B = n > 1 ? easeEnd(RX, RY, RI, e.b, K, limOf(RX, RY, e.a, K)) : null;
+    let A = n > 1 ? easeEnd(X, Y, I, e.a, K, limOf(X, Y, e.b, K)) : null, B = n > 1 ? easeEnd(RX, RY, RI, e.b, K, limOf(RX, RY, e.a, K)) : null;
+    // (round 9: a small offset: the run moved onto the town's row; the other end's S from there)
+    if (A && A.snap) { for (let k = 1; k <= A.L; k++) { if (A.hor) Y[k] = A.v; else X[k] = A.v; } A = null; }
+    if (B && B.snap) { for (let k = 1; k <= B.L; k++) { const m = n - 1 - k; if (B.hor) Y[m] = B.v; else X[m] = B.v; } B = null; }
+    if (B === null && n > 1 && Y !== RY) { const RX2 = X.slice().reverse(), RY2 = Y.slice().reverse(); B = easeEnd(RX2, RY2, RI, e.b, K, limOf(RX2, RY2, e.a, K)); if (B && B.snap) B = null; }
     const ea = !!A || !!(B && B.near), eb = !!B || !!(A && A.near);
     if (A || B) {
       const bx = B ? B.x.slice().reverse() : [], by = B ? B.y.slice().reverse() : [], bi = B ? B.i.map(function (v) { return total - v; }).reverse() : [];
@@ -12411,7 +12546,7 @@ void main() {
         const ox = P.off ? P.off[0] : 0, oy = P.off ? P.off[1] : 0, cx = (u.x + 0.5) * k + ox * sc, cy = (u.y + 0.5) * k + oy * sc;
         aves.push(cx, cy, P.pl.R * sc, P.pl.ground);
         // round 6: the station's own track (the plan draws it): the route's is not drawn there
-        if (P.pl.trk) { const z = P.pl.trk.zone; if (z) stz.push(cx + z[0] * sc - 0.5, cy + z[1] * sc, cx + z[2] * sc + 0.5, cy + z[3] * sc); else stz.push(cx + P.pl.trk.x0 * sc - 0.5, cy - 6 * sc, cx + P.pl.trk.x1 * sc + 0.5, cy + 2 * sc); }   // (round 8: D, E: the hall only; the page draws the S out of it)
+        if (P.pl.trk) { const z = P.pl.trk.zone; if (z) for (const z2 of P.pl.trk.zones || [z]) stz.push(cx + z2[0] * sc - 0.5, cy + z2[1] * sc, cx + z2[2] * sc + 0.5, cy + z2[3] * sc); else stz.push(cx + P.pl.trk.x0 * sc - 0.5, cy - 6 * sc, cx + P.pl.trk.x1 * sc + 0.5, cy + 2 * sc); }   // (round 8: D, E: the hall only; the page draws the S out of it)
       }
     }
     const inStation = function (x, y) { for (let q = 0; q < stz.length; q += 4) if (x >= stz[q] && x <= stz[q + 2] && y >= stz[q + 1] && y <= stz[q + 3]) return true; return false; };
@@ -13189,7 +13324,7 @@ void main() {
     let rt = RAILT.get(g);
     if (!rt || rt.n !== g.rails.length || rt.at !== g.ticks >> 6) {
       rt = { n: g.rails.length, at: g.ticks >> 6, set: new Set() };
-      for (const e of g.rails) { const c = PW.railCells(g, e); for (let i = 0; i < c.length; i++) { const t = c[i], x = t % g.W; rt.set.add(((t - x) / g.W) * 65536 + x); } }   // as the worker sees them (y · 65536 + x; round 8: every tile, not only the corners)
+      for (const e of g.rails) { const c = PW.railTiles(g, e); for (let i = 0; i < c.length; i++) { const t = c[i], x = t % g.W; rt.set.add(((t - x) / g.W) * 65536 + x); } }   // as the worker sees them
       RAILT.set(g, rt);
     }
     {

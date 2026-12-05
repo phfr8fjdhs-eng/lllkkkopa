@@ -455,7 +455,7 @@
     }
     // the rails too (kind 99), for the houses of the country: none on or right beside a track
     if (!towns) for (const e of g.rails) {
-      const c = PW.railCells(g, e);
+      const c = PW.railTiles(g, e);
       for (let i = 0; i < c.length; i++) {
         const x = c[i] % g.W, y = (c[i] / g.W) | 0;
         // round 4: as far round as the buildings (the suburb of a town in the tile looks for the rails leaving it)
@@ -479,6 +479,19 @@
   // (round 8, Phase 4, try 2: a route's path keeps only its corners; the tiles between them, for the
   // houses round the towns, which keep off every tile a track runs over, not only its corners)
   const RCELLS = new WeakMap();
+  // round 9, Phase 1 (test/pixfehler.js «Häuschen auf Gleis»): the tiles of the game's path and of the
+  // line as drawn (out of a yard round its side, a loop, an S: src/06_view.js pixRailGeo), for the houses
+  // of the country and of the suburbs (none on a track), the same on the page and in the landscape's worker
+  const RTILES = new WeakMap();
+  PW.railTiles = function (g, e) {
+    const c = PW.railCells(g, e), geo = G.pixRailGeo ? G.pixRailGeo(e, g) : null;
+    let v = RTILES.get(e);
+    if (v && v.c === c && v.geo === geo) return v.t;
+    const set = new Set(c), t = c.slice();
+    if (geo) for (let i = 0; i < geo.xs.length; i++) { const x = Math.round(geo.xs[i]), y = Math.round(geo.ys[i]); if (x < 0 || y < 0 || x >= g.W || y >= g.H) continue; const k = y * g.W + x; if (!set.has(k)) { set.add(k); t.push(k); } }
+    RTILES.set(e, { c: c, geo: geo, t: t });
+    return t;
+  };
   PW.railCells = function (g, e) {
     const c = e.path.pts || e.path;
     let v = RCELLS.get(e);
@@ -652,7 +665,7 @@
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }
-    for (const e of g.rails) { const c = PW.railCells(g, e); for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
+    for (const e of g.rails) { const c = PW.railTiles(g, e); for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
       for (const e of g.rails) for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
     return out;
   }

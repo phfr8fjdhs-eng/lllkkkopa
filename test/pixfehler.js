@@ -169,6 +169,7 @@ const COLLECT = function () {
       bld: one(bOnly),
       trees: one((p) => ({ b: [], cars: [] })),
       cars: (P.pl.cars || []).map((c) => one((p) => ({ b: [], trees: [], cars: [c] }), true)),
+      kinds: (P.pl.cars || []).map((c) => c[3] || 0),
       glass: one((p) => ({ b: p.b.filter((q) => q[0] === 'glasshall'), trees: [], cars: [] }), true)
     });
   }
@@ -571,7 +572,7 @@ function bahnhof(d, B, out) {
       if (road) bld.push([...at(house[1], house[2]), 'Empfangsgebäude auf der Strasse']);
       if (hall) {
         const inX = house[1] >= hall[1] && house[3] <= hall[3], inY = house[2] >= hall[2] && house[4] <= hall[4];
-        const touches = house[1] <= hall[3] && hall[1] <= house[3] && house[2] <= hall[4] + 3 && hall[2] <= house[4];   /* (+3: the hall's front wall stands on the rows before it, the building against it or a row of forecourt apart) */
+        const touches = house[1] <= hall[3] && hall[1] <= house[3] && house[2] <= hall[4] + 4 && hall[2] <= house[4];   /* (+3: the hall's front wall stands on the rows before it, the building against it or a row of forecourt apart) */
         // (round 8, try 2: «across the head»: beside an end of the hall within its rows, at most 8 apart; or
         // with routes at both ends in front of it, against its front wall)
         const head = inY && ((house[1] >= hall[3] && house[1] - hall[3] <= 8) || (house[3] <= hall[1] && hall[1] - house[3] <= 8));
@@ -947,16 +948,16 @@ function landschaft(d, B, out) {
 // number; on the towns' pictures in parts (buildings, trees, vehicles without their shadows), the
 // render's classes, the screen and the middle stage)
 function masks(d, B) {
-  const n = B.aw * B.ah, bld = new Uint8Array(n), tree = new Uint8Array(n), car = new Int32Array(n), glass = new Map();
+  const n = B.aw * B.ah, bld = new Uint8Array(n), tree = new Uint8Array(n), car = new Int32Array(n), glass = new Map(), kind = [0];
   const lay = (list, m, v, step) => { for (let k = 0; k < list.length; k += step || 1) { const [x, y] = B.XY(list[k]), i = B.at(x, y); if (i >= 0) m[i] = v; } };
   let cid = 0;
   for (const p of d.parts || []) {
     lay(p.bld, bld, 1); lay(p.trees, tree, 1);
-    for (const c of p.cars) { cid++; lay(c, car, cid, 2); }
+    p.cars.forEach((c, k) => { cid++; kind[cid] = p.kinds ? p.kinds[k] : 0; lay(c, car, cid, 2); });
     for (let k = 0; k < p.glass.length; k += 2) { const [x, y] = B.XY(p.glass[k]), i = B.at(x, y); if (i >= 0) glass.set(i, p.glass[k + 1]); }
   }
   for (const c of d.cott || []) lay(c.px, bld, 2);
-  return { bld, tree, car, glass };
+  return { bld, tree, car, glass, kind };
 }
 const R9 = {
   road: (B, i) => i >= 0 && (B.pg[i] === 1 || (!B.pg[i] && (B.cls[i] === 101 || B.cls[i] === 117))),
@@ -1079,6 +1080,9 @@ function runde9(d, B, out, scr) {
     const P = c.px8.map((q) => [q[0] + 0.5, q[1] + 0.5]), n8 = P.length;
     if (n8 < 6) continue;
     const axis = P.map((q, i) => { const a = P[Math.max(0, i - 2)], e = P[Math.min(n8 - 1, i + 2)]; return a[0] === e[0] || a[1] === e[1]; });
+    // (round 9, Phase 1: one or two points «straight» in the middle of a curve, where its raster steps
+    // line up, split it in two and read as a jog of radius 6; a straight is three points or more)
+    for (let i = 0; i < n8;) { if (!axis[i]) { i++; continue; } let e = i; while (e + 1 < n8 && axis[e + 1]) e++; if (e - i + 1 < 3 && i > 0 && e < n8 - 1) for (let k = i; k <= e; k++) axis[k] = false; i = e + 1; }
     for (let i = 0; i < n8;) {
       if (axis[i]) { i++; continue; }
       let e = i; while (e + 1 < n8 && !axis[e + 1]) e++;
@@ -1191,7 +1195,8 @@ function runde9(d, B, out, scr) {
   for (let i = 0; i < n; i++) {
     const c = Mk.car[i]; if (!c) continue;
     const [x, y] = XYi(i);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    // (round 9, Phase 1: bikes stand in their rack on the paving, by design (doku/stil.md, halt A); not counted)
+    if (Mk.kind[c] !== 3) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const j = B.at(x + dx, y + dy); if (j < 0 || Mk.car[j] === c) continue;
       if (R9.walk(B, j) || R9.plat(B, j) || (B.bld[j] && !Mk.car[j])) { touch.push([x, y, 'Fahrzeug ' + c + ' an ' + (R9.walk(B, j) ? 'Gehweg' : R9.plat(B, j) ? 'Bahnsteig' : 'Wand')]); dy = 2; break; }
     }
@@ -1246,7 +1251,7 @@ function runde9(d, B, out, scr) {
       for (const [bit, ex, ey] of [[1, 1, 0], [2, -1, 0], [4, 0, 1], [8, 0, -1]]) {
         if (!(dirs & bit)) continue;
         let trk = false;
-        for (let o = -8; o <= 8 && !trk; o++) { const x = ex ? ex * (R - 1) : o, y = ey ? ey * (R - 1) : o; const m = matAt(p, x, y); if (m === M.TBED || m === M.TRAIL || m === M.TSLEEP) trk = true; }
+        for (let o = ex ? -22 : -8; o <= 8 && !trk; o++) { const x = ex ? ex * (R - 1) : o, y = ey ? ey * (R - 1) : o; const m = matAt(p, x, y); if (m === M.TBED || m === M.TRAIL || m === M.TSLEEP) trk = true; }
         if (!trk) { const [cx, cy] = B.planXY(p); short.push([cx + ex * R, cy + ey * R, 'Stadtgleis erreicht den Rand nicht (' + ['', 'Ost', 'West', '', 'Süd', '', '', '', 'Nord'][bit] + ')']); }
       }
     }

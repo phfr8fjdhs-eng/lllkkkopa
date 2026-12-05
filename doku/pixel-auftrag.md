@@ -487,5 +487,62 @@ Runde 7 (39.5 ms).
   Erweiterungen weiter nach Regel «höchstens 3 Mal»; die Phase, die den Fehler
   behandelt, erweitert die Messung zuerst.
 
-NÄCHSTER SCHRITT: Phase 1 (Stadtplan neu bauen: Belegungsraster, Bahnhofszone
-SM 4, Durchgangsbahnhof, Kreisbögen).
+### Phase 1: Stadtplan neu bauen
+
+#### Versuch 1
+- Gebaut:
+  - keine Bahnhofsgebäude in einer Stadt ohne Bahn;
+  - die Seite des Bahnhofs (SIDE) aus einer Regel, nach den Strecken;
+  - das Empfangsgebäude D/E am Westende der Halle;
+  - Weichenstrecke 24/28;
+  - in `axisLine` (`src/06_view.js`) werden schräge Stücke zu Z oder S mit Radius 20, Sprünge zu einem S;
+  - Zeilen der Strecke und des Werkgleises werden unter 1,6 Kunstpixel gleichgesetzt (`easeEnd`, Fabrik);
+  - am fernen Ende D/E eine Ecke, wenn die Strecke senkrecht weitergeht;
+  - eine gerade Linie zwischen zwei Hallen auf derselben Zeile.
+- Bilder: `docs/assets/runde9/phase1/versuch1/`.
+- Messung geändert:
+  - Velos zählen nicht als «Fahrzeug berührt»;
+  - die alte Prüfung des Empfangsgebäudes hat Toleranz +4;
+  - das Fenster «Stadtgleis bis Rand» für Strecken nach O/W beginnt 22 Kunstpixel vor dem Rand;
+  - der Kreisbogen ignoriert gerade Stücke unter 3 Punkten im Bogen (sie lasen sich fälschlich als Radius 6,5).
+- Messung, alle Orte (in Klammern vorher):
+
+| Messung | Versuch 1 |
+| --- | --- |
+| R9 Gleisbogen nicht als Kreisbogen (Treppe) | 13 (14) |
+| R9 Gleisbogen mit Radius unter 12 | 7 (40) |
+| R9 Bogen auf der Brücke | 7 (6) |
+| R9 Fremde Farbe auf dem Gleis | 6 (6) |
+| R9 Gleich lange Stufen | 2 (6) |
+| R9 Gleis kreuzt Gleis / mündet steiler als 45° / Knick (spaet) | 2 / 1 / 1 |
+| Bahnhof D/E: Gleisende offen (spaet) | 3 |
+| R9 Gebäudepixel auf Fahrbahn, Gehweg, Gleis | 34 (199) |
+| R9 Wendeplatz an durchgehender Strasse | 64 (48) |
+| R9 Randstein quer | 53 (60) |
+| Strassenende ohne Anschluss | 49 |
+| R9 Fahrbahn mit mehr als einer Farbe | 25 (49) |
+| R9 Strasse ohne Verbindung | 11 (11) |
+| R9 Asphaltklumpen | 8 (9) |
+| R9 Versatz, Keil, Weiche unter dem Dach, Strecke unter Vorplatz, Stadtgleis bis Rand, Stadtgleis ohne Rand, Gleisfeld ohne Anschluss, Fahrzeug berührt, Baumkrone auf Fahrbahn | 0 (42, 28, 22, 8, 20, 63, 8, 43, 64) |
+| Phase 2/3 (Glas 2, Bus 5, Schlagschatten 2, Velo 6, A ohne Auto 2, B/C ohne Vorplatz 6, Bahnsteig 12, flacher Schatten 21) | offen |
+
+- Prüfer: `doku/pruefer/runde9-phase1-versuch1.md`, grob 9, mittel 12, klein 8. Tor: nein.
+- Vom Prüfer gefunden, von der Messung nicht (grob/mittel):
+  - g1: die Glashalle fehlt in s168 Stufe E;
+  - g2: ein Gleis B/C hat an beiden Enden einen Prellbock und keine Weiche;
+  - g7: die Weichen D/E sind gerade Schrägen (die Messung liest sie nur in s168-4 und spaet);
+  - g9: die Gebietsgrenze liegt als Rechtecke über der Stadt;
+  - m1: der Bus berührt das Gebäude und die Taxis (nur Umriss an Umriss);
+  - m3/m4: Landstrasse und Hauptstrasse sind nicht verbunden;
+  - m8: Weiche auf dem Fluss;
+  - m12: Hauptstrasse ohne Brücke.
+  
+  In Versuch 2 erweitert die Messung zuerst diese Punkte.
+
+NÄCHSTER SCHRITT: Phase 1, Versuch 2:
+1. Die Messung um die Prüferstellen oben erweitern.
+2. Häuschen auf der gezeichneten Bahn auch im Worker (`PW.railTiles`, schon im Quelltext).
+3. Weichen D/E als S-Bögen.
+4. B/C mit Weiche.
+5. Glashalle s168.
+6. Gebäude auf Strassen (34).
