@@ -539,10 +539,180 @@ Runde 7 (39.5 ms).
   
   In Versuch 2 erweitert die Messung zuerst diese Punkte.
 
-NÄCHSTER SCHRITT: Phase 1, Versuch 2:
-1. Die Messung um die Prüferstellen oben erweitern.
-2. Häuschen auf der gezeichneten Bahn auch im Worker (`PW.railTiles`, schon im Quelltext).
-3. Weichen D/E als S-Bögen.
-4. B/C mit Weiche.
-5. Glashalle s168.
-6. Gebäude auf Strassen (34).
+Versuch 2 nicht fertig: Weichen-S länger, Bahnhof auf der trockenen Seite, Glashalle nie wegen eines
+Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte D und E zu gross
+(`test/pixel.js` rot) und wurde nicht übernommen.
+
+**Abgebrochen am 05.12.2026, ersetzt durch Runde 10.**
+
+## Runde 10 (Auftrag wörtlich)
+# Auftrag Runde 10: Pixel-Version einfacher, leichter, klarer
+# (Repo lllkkkopa, Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+## Zuerst: Runde 9 beenden
+- Runde 9 wird hier abgebrochen. Den Stand committen und pushen, falls
+  noch nicht geschehen.
+- In doku/pixel-auftrag.md unter «Stand Runde 9» eintragen:
+  «Abgebrochen am 05.12.2026, ersetzt durch Runde 10.»
+- Diesen Auftrag wörtlich unten in doku/pixel-auftrag.md anhängen
+  («Runde 10»).
+
+## Warum diese Runde anders ist
+- Seit Runde 5 ging die meiste Zeit in Gleise, Weichen, Brücken und
+  Bahnhofsdetails. Das ist zu viel. Gleise sollen einfach sein.
+- Ein Prüfer mit «sei streng, suche Fehler» findet immer etwas. Darum
+  wurde nie eine Runde fertig. Ab jetzt gilt eine feste Liste (unten),
+  und Agenten prüfen nur diese Liste.
+- Das Wichtigste ist wenig Arbeitsspeicher und flüssiges Zoomen. Bei
+  jeder Entscheidung gilt: im Zweifel weniger zeichnen, weniger Varianten,
+  weniger Details.
+
+## So arbeitest du
+- EIN Durchlauf. Nicht anhalten, nicht nachfragen, selbst entscheiden
+  und in doku/aenderungen.md kurz begründen.
+- NACHSCHAUEN STATT HERUMPROBIEREN: Vor jedem Block mit Websuche
+  nachschauen, wie andere das lösen (z. B. OpenFront, Songs of
+  Conquest, Civilization, Anno, Pixel-Art-Strategiespiele, Artikel zu
+  «level of detail», «sprite atlas», «zoom levels map rendering»,
+  «pixel art terrain mountains»). 2 bis 5 Quellen, Ergebnis in 3 bis
+  5 Zeilen in doku/recherche-runde10.md, dann EINE Lösung umsetzen.
+  Nicht drei Varianten hin und her probieren.
+- Vor dem ersten Block den Arbeitsspeicher messen (Heap im Browser
+  nach 3 Minuten auf der Erde, rausgezoomt und reingezoomt, sowie die
+  Zeit pro Bild beim Zoomen) und in doku/leistung.md eintragen. Nach
+  jedem Block nochmals messen. Kein Block darf mehr Speicher brauchen
+  als vorher.
+- Nach jedem Block: committen, pushen, Stand in doku/pixel-auftrag.md
+  («Stand Runde 10», höchstens 15 Zeilen pro Block) mit NÄCHSTER SCHRITT.
+- Ein Block dauert höchstens 2 Stunden. Geht es länger: festhalten,
+  was offen ist und warum, dann weiter.
+- Während der Arbeit nur kleine Musterbilder rendern. Alle Bilder erst
+  am Schluss.
+- Modern (era = 'modern') und gerader Blick von oben bleiben.
+- NICHT auf main pushen.
+
+## Kontrolle durch Agenten (für jeden Block gleich)
+- Am Ende jedes Blocks prüft EIN Agent ohne Kenntnis deiner Arbeit die
+  Bilder dieses Blocks. Er bekommt nur die Punkte des Blocks aus der
+  Liste unten und antwortet pro Punkt «erfüllt ja/nein», mit Bild und
+  Ort. Er sucht KEINE neuen Fehler ausserhalb der Liste.
+- Nein bei einem Punkt: korrigieren und noch einmal prüfen lassen.
+  Höchstens 2 Prüfungen pro Block.
+- Ist nach der 2. Prüfung noch etwas nein: nicht weiter daran arbeiten.
+  In doku/pixel-auftrag.md unter «Offen» eintragen: was, wo, warum
+  (vermutlich falsches System oder falscher Plan), und mit dem nächsten
+  Block weitermachen. Das wird später gemeinsam neu geplant.
+- Am Schluss prüft ein zweiter Agent einmal ALLE Punkte, ebenfalls nur
+  mit ja/nein.
+
+## Block 1: Speicher und Zoomen
+1. Zoomen flüssig: Rein- und Rauszoomen soll ohne Ruckeln und ohne
+   Springen gehen. Zuerst messen, wo die Zeit hingeht (Kacheln neu
+   rechnen, Gebäudebilder, Überlagerung), dann das Teuerste beheben
+   (z. B. Kacheln und Gebäudebilder zwischenspeichern und nur neu
+   rechnen, wenn sich etwas ändert; während des Zoomens die alte Stufe
+   skaliert zeigen, bis die neue fertig ist).
+2. Rausgezoomt lange nur das Symbol: Städte, Fabriken und Häfen
+   erscheinen weit und mittel nur als Symbol (wie heute, die Symbole
+   sind gut). Das gezeichnete Stadtbild erst in der nahen Stufe und
+   im Spielzoom. Die Schwelle in iconScaleAt und den Stufen von
+   src/06_view.js entsprechend weiter nach innen legen.
+3. Details nur ganz nah: Rauch der Fabrik, Fahrzeuge, Velos, Taxis,
+   Züge in der Halle und ähnliche Kleinigkeiten werden nur in der
+   nächsten Stufe gezeichnet und vorher gar nicht berechnet oder
+   geladen.
+4. Keine leuchtenden Fenster mehr in Städten (spart Bilder und
+   Speicher).
+5. Länder rausgezoomt sichtbar: In der weiten und mittleren Ansicht
+   sieht man jedes Land mit seiner Gebietsfarbe und seiner Grenze,
+   dauerhaft, nicht nur kurz. Heute sieht man rausgezoomt kaum, wer
+   wie viel Land hat.
+
+## Block 2: Städte
+6. Stadt kleiner im Verhältnis zur Karte: Eine Stadt darf nicht über
+   eine Landesgrenze hinauswachsen. Ihre Fläche ist deutlich kleiner
+   als heute (in der mittleren Ansicht von heute deckt eine Stadt fast
+   halb Luxemburg). Ziel: höchstens etwa so gross wie das Gebiet, das
+   die Stadt im Spiel tatsächlich belegt.
+7. Eine Stadt sieht aus wie eine Stadt, nicht wie ein Dorf: dichter,
+   mehrere Hochhäuser in der Mitte, nach aussen niedriger. Strassen
+   nur als Hauptachsen sichtbar, keine einzelnen Gassen, Wendeplätze,
+   Gehwege, Randsteine. Weniger Kleinzeug, mehr klare Gebäudemasse.
+8. Keine Glaskuppeln (DOME in src/06d_pixart.js, iso.ball bei den
+   Stadtstufen) und nichts, was darin steht. Ersatzlos weg.
+9. Die Stadt wächst sichtbar mit ihrem Level. Heute ändert sich das
+   Bild nur bei Level 2, 5, 10 und 30, dazwischen nichts. Neu: Bis
+   Level 10 ändert sich das Bild mindestens alle 2 Level sichtbar
+   (mehr und höhere Häuser), Level 30 ist die grösste Stufe. Dafür
+   höchstens 6 Bildstufen insgesamt, die aus wenigen Bausteinen
+   zusammengesetzt und zwischengespeichert werden, damit der Speicher
+   nicht wächst. Die Spielregeln der Level bleiben unverändert, nur
+   das Bild ändert sich.
+10. Wald unter der Stadt: Wird eine Stadt in den Wald gebaut, wird
+    eine saubere, ruhige Fläche gerodet, die genau zur Stadt passt
+    (kleiner Rand), ohne Fransen, Inseln oder einzelne Bäume
+    dazwischen. Vorher nachschauen, wie andere Spiele das machen.
+
+## Block 3: Gleise und Züge (einfach)
+11. Gleise schmal: ein einfaches, schmales Gleis (etwa halb so breit
+    wie heute), ruhige Farben aus der Palette.
+12. Gleise nur gerade, 45° oder 90°. Eine Richtungsänderung frühestens
+    nach einer festen Mindestlänge (etwa 20 Kunstpixel gerade), kein
+    ständiges Hin und Her, keine Treppen aus vielen kleinen Stücken.
+13. Flüsse: Das Gleis wird einfach über den Fluss gezeichnet. Keine
+    Brücken, Widerlager oder Umwege.
+14. Verbindungen Stadt, Fabrik und Hafen einfach: eine direkte Linie
+    nach Regel 12, kein eigener Bahnhofsplan mit Weichenfächern,
+    Hallen und Vorplätzen. An der Stadt endet das Gleis an einem
+    kleinen, einfachen Bahnhof (ein Bild für alle Städte).
+    Der ganze alte Code für Gleisglättung, Weichenleitern, Glashallen,
+    Bahnsteige, Busse und Taxis wird in der Pixel-Version nicht mehr
+    benutzt. Die Wege und der Fahrplan der Züge (Spielregeln) bleiben.
+15. Züge besser: ein Zug ist klar als Zug zu erkennen (Lok und 2 bis 3
+    Wagen, sauberer Umriss, Farbe des Besitzers), in der Grösse wie
+    heute. Vorher nachschauen, wie Züge in Pixel-Art von oben aussehen.
+
+## Block 4: Landschaft, Schiffe, Bots
+16. Berge ruhiger: weniger Textur, weniger Farbtöne, grössere ruhige
+    Flächen. Man sieht, dass es hoch geht (Schattenseite, Schnee
+    oben), aber ohne das unruhige Muster von heute.
+17. Angriffsboote sichtbar: Boote, die man zum Erobern losschickt,
+    sieht man in jeder Zoomstufe klar (Umriss, Farbe des Besitzers,
+    rausgezoomt als Symbol). Handelsschiffe bleiben wie sie sind.
+18. Bots bauen keine Kriegsschiffe in Seen: In src/05_ai.js (Zeilen
+    um 291 bis 307) nur Häfen wählen, deren Wasser mit dem Meer
+    verbunden ist (grosses Wassergebiet). Das ist eine Spielregel der
+    Bots und gilt für ALLE Versionen. Test, der zeigt, dass ein Bot mit
+    nur einem Seehafen kein Kriegsschiff baut.
+
+## Schluss
+- Tests: node test/schnell.js, node test/pixel.js, node test/neu.js,
+  node test/pixgleich.js <worktree-von-main> (andere Versionen
+  gleich, ausser Punkt 18), node test/det.js,
+  HTML=build/pixel.html node test/ui.js.
+- Messung Speicher und Zoom (wie am Anfang) in doku/leistung.md:
+  vorher und nachher.
+- Bilder nach docs/assets/runde10/ (PNG mit Palette,
+  tools/png_palette.py): Erde beim Start und nach 3 Minuten, jeweils
+  weit, mittel, nah, Spielzoom; eine Stadt in allen Bildstufen; Berge;
+  ein Angriffsboot weit und nah.
+- doku/runde10-bilder.md: Runde 9 und Runde 10 nebeneinander.
+- Bauen, nach docs/ kopieren, committen, Zweig pushen.
+- Bericht, höchstens 20 Zeilen:
+  - die 18 Punkte mit ja/nein;
+  - Speicher und Zoomzeit vorher/nachher;
+  - was offen ist und warum;
+  - ob der Zweig bereit für main ist.
+
+## Nicht machen
+- Keine anderen Spielregeln ändern (ausser Punkt 18).
+- Nichts ausserhalb der Pixel-Version ändern (ausser Punkt 18).
+- Keine neuen Gebäude oder Funktionen.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Nicht an Gleisdetails feilen: Was die Regeln 11 bis 14 erfüllt,
+  ist fertig.
+- Keine Rauten, keine gepunkteten Ränder, keine Emojis, keine weichen
+  Verläufe.
+- Nicht auf main pushen.
+
+## Stand Runde 10
