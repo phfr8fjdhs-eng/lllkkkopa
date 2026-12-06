@@ -28,7 +28,7 @@
     major: { step: 1000, from: 0, light: 1, dark: 0.88, drop: 1 },   // 1.12.2026: fine, no light edge (before 1.22 / 0.6 / 0.9)
     // colour by height: toward hill olive from 400 m, rock from 1300 m, lighter rock from 2000 m
     hyp: [{ from: 400, over: 900, k: 0.8, c: '#8e9071' }, { from: 1300, over: 900, k: 1, c: '#857868' }, { from: 2000, over: 600, k: 0.6, c: '#9b9290' }],
-    stones: 0.05,                // share of rock pixels with a small stone (only close up)
+    stones: 0,                   // share of rock pixels with a small stone (only close up; round 10: none, calmer rock)
     // snow: where the mean temperature (as map.tempOf, with the smooth height) is at most snowT,
     // which puts the line in the Alps at about 2350 m (as in the sample), lower in the north,
     // higher in the tropics. That alone covered all of Tibet and Lapland, so the line also stays
@@ -39,7 +39,7 @@
     snowT: -5.5, snowRelief: 500, massTiles: 16, snowCoarse: 170, snowFine: 25, valley: 0.03, hollow: 20,
     snow: ['#b1bdd0', '#dde5ee', '#f2f4fe'],   // shadow side, face, sunny side
     snowLines: ['#b1bdd0', '#9ccced'],          // contour lines on snow: fine, strong
-    fringe: 70, fringeShare: 0.18,             // single snow patches (2 × 2) on the rock up to 70 m below the line
+    fringe: 70, fringeShare: 0,                // single snow patches (2 × 2) on the rock up to 70 m below the line (round 10: none, before 0.18)
     // ground by cover (G.COVER): base tone; the forest is drawn over it; ice as snow
     // round 4: farmland in the green of the grass (its yellow green read as a yellow light over the seen land)
     // round 5: grass and farmland a calmer green (#6d8c46; the lighter one read as lime in the plains)
@@ -100,7 +100,10 @@
     // fields (round 2): lots lotW × lotH art pixels (axis aligned, rows staggered), wheat, grassland,
     // ploughed, young green; hedges between, a tree in some corners; on farmland only near rivers (valley)
     fieldR: 16, lotW: 16, lotH: 11, lotC: ['#c4a76a', '#94a052', '#96805c', '#889c46'], hedgeC: ['#5a8662', '#456957', '#3f7550'],
-    crag: 260, cragFrom: 500, cragOver: 1500,
+    // round 10, block 4 (point 16): calmer mountains. The crags only in the broad ridges (crag2 0:
+    // the fine one made the rock grainy), from calmFrom metres the light in three tones only
+    // (shadow side calmLo, face 1, sunny side calmHi), no stones, no single snow patches
+    crag: 110, crag2: 0, cragFrom: 500, cragOver: 1500, calmFrom: 1000, calmCut: 0.1, calmLo: 0.74, calmHi: 1.16,
     meadow: [0.42, -0.5], meadowC: ['#7a9a4c', '#607436']
   };
   if (G.PIX_STYLE) { P.light = G.PIX_STYLE.light; P.shade = G.PIX_STYLE.shade; P.edgeShade = 1 - G.PIX_STYLE.shade; }
@@ -1598,7 +1601,7 @@
       // crags (1.12.2026): mountains get a ridged fixed noise, so the light finds rock to show
       if (E[i] > P.cragFrom) {
         const nx = fx + src.ox, ny = fy + src.oy, a = Math.min(1, (E[i] - P.cragFrom) / P.cragOver) * P.crag;
-        E[i] += a * ((1 - Math.abs(noise(nx * 1.1, ny * 1.1, 31))) * 0.65 + (1 - Math.abs(noise(nx * 2.7, ny * 2.7, 32))) * 0.35 - 0.6);
+        E[i] += a * ((1 - Math.abs(noise(nx * 1.1, ny * 1.1, 31))) * 0.65 + (P.crag2 ? (1 - Math.abs(noise(nx * 2.7, ny * 2.7, 32))) * 0.35 * P.crag2 : 0) - 0.6);
       }
     }
     // 1b. distance to the other side of the coast in art pixels, up to 8 (land: to the water, water:
@@ -1857,6 +1860,7 @@
       sh = Math.round((sh - 1) * P.steps) / P.steps + 1;
       sh = sh < P.lo ? P.lo : sh > P.hi ? P.hi : sh;
       if (h < 600 && sh > 1.05) sh = 1.05;   // round 4/5: sunny slopes of the low land not lime green
+      if (h > P.calmFrom) sh = sh < 1 - P.calmCut ? P.calmLo : sh > 1 + P.calmCut ? P.calmHi : 1;   // round 10: three tones in the mountains
       SH[i] = detail === 0 ? 1 : sh;     // far: no relief, only colour and the strong lines
       // cover: the smoothed cover, read a little off the tile (fixed noise) so its edges are ragged, not square
       let cv;

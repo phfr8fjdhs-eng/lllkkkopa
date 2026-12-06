@@ -1,6 +1,6 @@
 // Round 10 (doku/pixel-auftrag.md, point 18): bots build no warships on a lake. A map with an ocean
 // (west) and a lake (inland); a bot with a port on each and gold to spare: its warships appear only
-// on the ocean, never on the lake. Also G.seaPort itself, and on the Earth: the Caspian Sea a lake.
+// on the ocean, never on the lake. Also G.seaPort itself (a water body under 5 % of the largest is a lake).
 //   node test/seen.js
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');

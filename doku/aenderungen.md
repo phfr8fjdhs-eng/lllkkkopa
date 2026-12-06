@@ -28,6 +28,17 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: 
   - An jeder Stadt endet das Gleis an einem kleinen Bahnhof: Bahnsteig, Haus mit rotem Dach, Prellbock. Ein Bild für alle Städte. Keine Hallen, Weichen, Vorplätze, Busse, Taxis und abgestellten Züge mehr. Der alte Code bleibt unbenutzt im Code (`pixRailGeoOld`, `trackShapeOld`).
   - Züge von oben: Lok und 3 Wagen, je ein Kasten mit dunklem Umriss in 8 Richtungen; die Wagen in der Farbe des Besitzers mit hellem Dachstreifen, die Lok dunkel mit hellem Fensterband vorne. Wagen, die noch im Hof stehen, fahren gerade aus dem Ende heraus statt zu verschwinden. Fahrplan und Wege der Züge sind unverändert.
 - **Block 4, Punkt 18, Bots und Seen (alle Versionen):** Bots bauen Kriegsschiffe nur an Häfen, deren Wasserfläche mindestens 5 % der grössten der Karte hat (`G.seaPort` in `src/05_ai.js`). Entscheid: Ein fester Anteil statt «die grösste Fläche», weil eine Karte mehrere getrennte Meere haben kann; das Kaspische Meer gilt damit als See. Test: `node test/seen.js`.
+- **Block 4, Punkt 16, ruhigere Berge (nur Pixel-Version, `src/06h_pixmap.js`):**
+  - Ab 1000 m hat das Licht nur noch drei Töne: Schattenseite (0.74), Fläche (1) und Sonnenseite (1.16). Vorher waren es Siebtelstufen von 0.6 bis 1.28.
+  - Von den Felsgraten (`crag`) bleibt nur der breite Teil, mit 110 statt 260 m. Der feine Teil hat den Fels körnig gemacht.
+  - Keine Steinpixel und keine einzelnen Schneeflecken mehr unter der Schneegrenze.
+  - Schnee, seine drei Töne und die Höhenlinien alle 1000 m bleiben.
+  - Entscheid: drei feste Töne statt nur einer schwächeren Schattierung. So entstehen grosse, ruhige Flächen, und die Schattenseite bleibt klar (Recherche: wenige Töne pro Fläche, eine Lichtrichtung).
+- **Block 4, Punkt 17, Angriffsboote (nur Pixel-Version):**
+  - Weit, mittel und nah zeigt ein Truppenboot ein Zeichen fester Grösse (15 × 9 Bildschirmpixel, `boatBadge` in `src/06_view.js`): Rumpf mit Bug in der Farbe des Besitzers, weisses Steuerhaus, dunkler Umriss, heller Rand. Es zeigt nach links oder rechts, je nach Fahrtrichtung.
+  - Ab etwa Zoom 5 (Rumpf mindestens 24 Pixel lang, `BADGE_MIN`) erscheint das Modell. Rumpf und Deck sind jetzt in der Farbe des Besitzers (vorher olivgrün, die Farbe nur als Streifen), mit hellem Deckrand.
+  - Handelsschiffe und Kriegsschiffe sind unverändert.
+  - Entscheid: ein Zeichen fester Grösse statt eines grösseren Modells. Ein Modell, das weit weg wächst, verdeckt Küste und Häfen. Das Zeichen bleibt überall gleich gut lesbar (Recherche: Form und Teamfarbe mit dunklem Umriss).
 
 ## Runde 9: Pixel-Version, Stadtplan umbauen statt flicken (ab 05.12.2026)
 

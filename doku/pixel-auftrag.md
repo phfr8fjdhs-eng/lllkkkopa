@@ -749,6 +749,14 @@ Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte
 - Hinweis des Prüfers: Zwei sehr nahe Städte haben zwei Bahnhöfe Rücken an Rücken und kaum Gleis dazwischen.
 - NÄCHSTER SCHRITT: Block 4: ruhigere Berge (Punkt 16), Angriffsboote sichtbar (Punkt 17). Punkt 18 (Bots ohne Kriegsschiffe auf Seen) ist schon gebaut, mit Test `test/seen.js`.
 
+### Block 4: Landschaft, Schiffe, Bots (fertig, 1 Prüfung: `doku/pruefer/runde10-block4-pruefung1.md`, alle 3 Punkte ja)
+- Punkt 16, ruhigere Berge: ab 1000 m nur drei Lichttöne (Schatten 0.74, Fläche 1, Sonne 1.16), nur breite Felsgrate (110 statt 260 m), keine Steinpixel, keine einzelnen Schneeflecken. Schnee mit drei Tönen und Höhenlinien alle 1000 m bleiben. Der Prüfer zählte im Fels 44 statt 66 Töne (Spielzoom) und 81 statt 98 (nah).
+- Punkt 17, Angriffsboote: weit bis nah ein Zeichen fester Grösse (15 × 9 Pixel: Rumpf in Besitzerfarbe, weisses Steuerhaus, dunkler Umriss, heller Rand). Ab Zoom 5 das Modell, Rumpf und Deck jetzt in Besitzerfarbe. Handelsschiffe unverändert.
+- Punkt 18, Bots und Seen: `G.seaPort` (Wasser unter 5 % der grössten Fläche gilt als See), Test `test/seen.js` in `test/schnell.js`.
+- Heap 518 / 521–522 / 525–526 MB (nach Block 3: 518 / 521 / 525), im Rauschen von ±2 MB. Bilder über 33 ms: 38–56 von 360 (nach Block 3: 65).
+- Hinweise des Prüfers: Der Unterschied zwischen Licht- und Schattenhang im Fels ist eher schwach. Das Zeichen zeigt nur links oder rechts, auch wenn das Boot nach Norden fährt.
+- NÄCHSTER SCHRITT: Schluss. Alle Tests, Messung, Bilder in `docs/assets/runde10/`, `doku/runde10-bilder.md`, Szene in «Änderungen», Schlussprüfung aller 18 Punkte, Bericht.
+
 ### Offen
 - Block 1, Punkt 1: Nach einem schnellen Zoomschritt steht für einen Moment (unter 1 s) die grobe Übersicht da, als Klötzchen mit Kanten neben dem scharfen Teil. Geglättet war es langsamer (84 statt 43 Bilder über 33 ms) und verschwommen. Die Bilder über 33 ms kommen fast ganz vom Zeichnen des Browsers ohne Grafikkarte («(program)» im Profil), nicht vom JavaScript.
 - Block 1, Punkt 3: Beim Spielzoom fehlen Fabrikrauch und Fahrzeuge auf der Strasse. Rauch kommt nur bei der Fabrik des Spielers und dem gezeichneten Kamin. Busse und Taxis verschwinden mit Block 3 (Punkt 14) ohnehin, darum dort nicht weiter verfolgt.

@@ -189,9 +189,10 @@
   // L, W: length and beam in world units (one unit is 2.8 pixels from above), h: side wall height
   const DESIGNS = {
     boat: {
-      L: 8, W: 3.4, h: 2.4, bow: 0.6, stern: 0.4, mat: { side: C('#536753'), shade: C('#456957'), low: C('#305234'), deck: C('#3d4552'), deck2: C('#33465b'), rim: C('#6a797d') },
-      deck: (s, t, px, py, e, M) => (e < 0.45 ? (s > 3.2 ? C('#747c89') : M.rim) : Math.floor(s * 1.2) % 3 === 0 ? M.deck2 : M.deck),
-      stripe: true,
+      // round 10, block 4 (point 17): hull and deck in the owner's colour, a light rim round the
+      // deck, so the boat is seen on any water (before olive green, the colour only a stripe)
+      L: 8, W: 3.4, h: 2.4, bow: 0.6, stern: 0.4, mat: { side: PC2, shade: PC3, low: PC4, deck: PC1, deck2: PC2, rim: C('#cbd0d3') },
+      deck: (s, t, px, py, e, M) => (e < 0.45 ? (s > 3.2 ? C('#edeef4') : M.rim) : Math.floor(s * 1.2) % 3 === 0 ? M.deck2 : M.deck),
       top: (o) => {
         box(o, -2.6, 0, 2, 2, o.h, 2.6, WHITE);                       // wheelhouse aft
         o.iso.p.obj(1);

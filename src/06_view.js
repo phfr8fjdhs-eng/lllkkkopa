@@ -96,7 +96,7 @@
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
-  let PIXEL = false, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
+  let PIXEL = false, PIXV = false, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
   const PD = G.PixDraw;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
   function fogHides(g, u) {
@@ -891,6 +891,7 @@
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
     if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
     // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
@@ -3656,7 +3657,8 @@
         }
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
-        if (SYM) { ctx.globalAlpha = sa; drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
+        if (SYM) { ctx.globalAlpha = sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -3719,6 +3721,8 @@
       // so it covers no land and no other ship more than before (28.11.2026)
       const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';
       const wMax = (HULLS[key] || HULLS.war0)[0] * shipPx(zz);
+      // round 10, block 4 (point 17): a troop boat too small for its model is drawn as its sign
+      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); continue; }
       const yy = y + (((bob + u.id) & 1) && wMax > 40 ? 1 : 0);
       const w = PD.blitFit(ctx, pic, u.owner, x, yy, wMax, u0, dpr, mirror, 'mid');
       if (!w) {
@@ -3734,6 +3738,51 @@
     }
   };
   function byVy(a, b) { return a.vy - b.vy; }
+  // Round 10, block 4 (point 17, doku/recherche-runde10.md): a troop boat far out is a sign of fixed
+  // size, 15 × 9 screen pixels at every zoom: a hull with a pointed bow in the owner's colour (lit
+  // top row, shaded bottom row), a white wheelhouse aft, a dark outline and a light rim round it, so
+  // it stands out on dark and on light water. It shows the side it sails to (mirrored going left,
+  // between -0.2 and 0.2 it keeps the last side). Below BADGE_MIN screen pixels for the model's
+  // hull (OpenFront zoom under about 5) the sign, above it the model. Only drawing.
+  const BADGE_MIN = 24, BADGE = (function () {
+    const rows = [8, 10, 11, 10, 8], W = 15, H = 9, g = [];
+    for (let y = 0; y < H; y++) g.push(new Array(W).fill('.'));
+    for (let r = 0; r < 5; r++) for (let x = 0; x < rows[r]; x++) g[r + 2][x + 2] = r === 0 ? 'l' : r === 4 ? 'd' : 'o';
+    for (let r = 1; r <= 3; r++) for (let x = 3; x <= 4; x++) g[r + 2][x] = 'w';
+    const near = (y, x, c, d8) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!d8 && dx && dy) continue; const v = g[y + dy] && g[y + dy][x + dx]; if (v && c.indexOf(v) >= 0) return true; } return false; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && near(y, x, 'ldow', true)) g[y][x] = 'k';
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && near(y, x, 'k', false)) g[y][x] = 'h';
+    return g.map((r) => r.join(''));
+  })();
+  const BADGES = new Map(), SIDE = new WeakMap();
+  function badgeSprite(p, left) {
+    const key = p.id * 2 + (left ? 1 : 0) + ':' + p.r + ',' + p.g + ',' + p.b;
+    let cv = BADGES.get(key);
+    if (cv) return cv;
+    const W = BADGE[0].length, H = BADGE.length, sh = (k) => 'rgb(' + Math.round(p.r * k) + ',' + Math.round(p.g * k) + ',' + Math.round(p.b * k) + ')';
+    const col = { o: sh(1), l: 'rgb(' + Math.round(p.r + (255 - p.r) * 0.3) + ',' + Math.round(p.g + (255 - p.g) * 0.3) + ',' + Math.round(p.b + (255 - p.b) * 0.3) + ')', d: sh(0.7), w: '#f2f4fe', k: '#16273b', h: '#edeef4' };
+    cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const ch = BADGE[y][x];
+      if (ch === '.') continue;
+      c.fillStyle = col[ch]; c.fillRect(left ? W - 1 - x : x, y, 1, 1);
+    }
+    BADGES.set(key, cv);
+    if (BADGES.size > 400) BADGES.clear();
+    return cv;
+  }
+  function boatBadge(ctx, u, x, y, dpr) {
+    const cs = Math.cos(u.va || 0);
+    let left = SIDE.get(u);
+    if (left === undefined || cs < -0.2 || cs > 0.2) { left = cs < 0; SIDE.set(u, left); }
+    const cv = badgeSprite(u.owner, left), n = Math.max(1, Math.round(dpr)), d = dpr || 1;
+    const X0 = Math.round(x * d - cv.width * n / 2), Y0 = Math.round(y * d - cv.height * n / 2);
+    const sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(cv, X0 / d, Y0 / d, cv.width * n / d, cv.height * n / d);
+    ctx.imageSmoothingEnabled = sm;
+  }
 
   // An interceptor. The simulation flies it along the ground to the point under the bomb; the
   // picture lifts it as it goes, so that it climbs from the launcher to the bomb up in its arc and
