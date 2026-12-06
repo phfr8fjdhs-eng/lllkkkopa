@@ -67,7 +67,9 @@
   // sig (the buildings it was made with), seen (last frame), bytes }
   const CACHE = new Map(), QUEUE = [], PARTS = new Map();   // PARTS (round 3): the part in view of a near tile not made yet
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
-  let FRAME = 0, BYTES = 0, GAME = null;
+  let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1;
+  const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
+  let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
@@ -77,7 +79,9 @@
     for (const t of all) {
       if (BYTES <= max * 0.9) break;
       CACHE.delete(keyOf(t.lv, t.tx, t.ty)); BYTES -= t.bytes;
-      if (t.cv && t.cv.close) t.cv.close();   // an ImageBitmap gives its memory back at once
+      // an ImageBitmap gives its memory back at once (round 11: its texture too, and the overlay's)
+      glDrop(t.cv); if (t.cv && t.cv.close) t.cv.close();
+      if (t.ov && !t.ovBusy) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
     }
   }
 
@@ -113,6 +117,8 @@
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
     // but for what changed); not while the old one still waits for a worker (it would close it)
     if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; }
+    // (round 11: a tile made again was on screen already: no fade-in, PW.draw; its old picture goes)
+    if (old) { t.shown = old.shown === undefined ? undefined : 0; if (old.cv && old.cv !== cv) { glDrop(old.cv); if (old.cv.close) old.cv.close(); } }
     CACHE.set(key, t);
     if (job.lv === 0 && perf.now() - RIVAT > 400) { RIVAT = perf.now(); PW.riverVer++; }   // round 5: bridges look again (at most every 0.4 s)
     BYTES += t.bytes;
@@ -340,7 +346,7 @@
           t.ovBusy = false;
           if (m.err) { PW.stats.ovErr = m.err; return; }
           if (m.gen !== GEN) return;
-          if (t.ov && t.ov.close) t.ov.close();
+          if (t.ov) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
           if (m.bm) t.ov = m.bm;
           else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
           t.ovVer = t.ovWant; t.ovFog = t.ovFogWant;
@@ -356,7 +362,7 @@
     // round 4 (last review): an overlay made before there was fog (a tile made ahead while the start
     // point was being chosen) is not shown once there is fog: the fog of the game stands in until the new one
     const OV = viewObj.fogGrid && t.ov && !t.ovFog ? null : t.ov;
-    if (t.ovVer === ver || t.ovBusy) return OV;
+    if (t.ovVer === ver || t.ovBusy || (HOLD && OV)) return OV;
     const w = ovWorker();
     if (w) {
       // a few at a time; a tile that has one waits a little (the front changes every tick), so the
@@ -379,6 +385,7 @@
     if (!t.ov || t.ov.close) { t.ov = document.createElement('canvas'); t.ov.width = t.cv.width; t.ov.height = t.cv.height; }
     const cx = t.ov.getContext('2d'), im = cx.createImageData(t.ov.width, t.ov.height);
     new Uint32Array(im.data.buffer).set(px); cx.putImageData(im, 0, 0);
+    t.ov.__v = (t.ov.__v || 0) + 1;   // (round 11: changed in place, its texture is loaded again)
     return t.ov;
   }
 
@@ -842,7 +849,15 @@
     if (SHOW.lv !== v.lv || Math.abs(cx - SHOW.x) > v.vx1 - v.vx0 || Math.abs(cy - SHOW.y) > v.vy1 - v.vy0) SHOW.ok = false;
     SHOW.lv = v.lv; SHOW.x = cx; SHOW.y = cy;
     if (SHOW.ok) return v.lv;
-    for (let l = v.lv; l <= TOP; l++) if (complete(v, l)) { if (l === v.lv) SHOW.ok = true; return l; }   // (round 10: up to the overview of the whole map, always there)
+    if (complete(v, v.lv)) { SHOW.ok = true; return v.lv; }
+    // round 11, block 1 (on the graphics card): the stage next to it first, one coarser (zooming in)
+    // or one or two finer (zooming out), scaled; the overview of the whole map only after them: no
+    // coarse blocks after a quick step of the zoom (as map viewers keep the neighbour stage)
+    if (GLX.on) {
+      if (v.lv + 1 <= TOP && complete(v, v.lv + 1)) return v.lv + 1;
+      for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
+    }
+    for (let l = v.lv + 1; l <= TOP; l++) if (complete(v, l)) return l;   // (round 10: up to the overview of the whole map, always there)
     // round 10, block 1: zooming out, the finer stage just left stands in, drawn smaller, until this
     // one is there (as map viewers keep the old tiles scaled): no plain map between two stages
     for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
@@ -891,7 +906,16 @@
       for (let ty = Math.floor(v.vy0 / FC); ty * FC < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / FC); tx * FC < v.vx1; tx++) want(lvC, tx, ty, '', NONE, (lv ? -100 : -5) + 40 * (2 - d));   // (near after the parts in view: sharp first)
     }
     const FL = floorOf(v);
+    // round 11, block 1: for S.settleMs after the zoom changed, while something covers the view, no new
+    // tiles are started and no overlay that is there is made again: the stages passed on the way were
+    // made for nothing and took the cores from the picture (on 4 cores 200 tiles in a sweep of
+    // test/speicher.js), and each new overlay drew the whole view anew; the stage next to it stands in,
+    // scaled, and the tiles of the stage where the zoom stops come then
+    if (z !== ZOOM[0]) { ZOOM[0] = z; ZOOM[1] = t0; }
+    HOLD = FL >= 0 && t0 - ZOOM[1] < S.settleMs;
     if (FL < 0) ctx = NOCTX;
+    if (FL !== LASTFL) { FADEFROM = LASTFL; LASTFL = FL; }
+    const PREVFL = FADEFROM;   // (the stage shown before this one: the fade-in starts from it)
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -908,31 +932,22 @@
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
-      if (t && FL <= lv) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
-      // a coarser stage stands in (its tiles cover this one); else the plain map shows through
-      let found = false;
-      for (let l2 = Math.max(lv + 1, FL); l2 <= TOP && !found; l2++) {
-        const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
-        if (t2 && t2.cv) {
-          t2.seen = FRAME;
-          const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
-          const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
-          // (round 10: drawn smoothed when two stages coarser was tried, as map viewers do: the software
-          // raster took longer, 84 instead of 43 frames over 33 ms in test/speicher.js; coarse pixels it is)
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
-          // round 4: the fog over a stand-in too (it has no overlay of this stage): never a bright patch
-          // (round 7: its own overlay, worked out like any tile's: the same frayed fog edge and the realms,
-          // not the smooth veil of the cells with two or three bands of half tones at its edge)
-          // (round 10, review of block 1: more than two stages coarser, its overlay is left out, its borders
-          // would be thick blocks of colour, smoothed a glow; the landscape alone for that moment)
-          const o2 = l2 - lv <= 2 ? overlay(g, t2, K, viewObj, false) : null, fc = viewObj.fogCv;
-          if (o2) ctx.drawImage(o2, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
-          else if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
+      if (t && FL <= lv) {
+        // round 11, block 1: a tile new on screen fades in over what stood there (the stage shown
+        // before, finer or coarser), in S.fadeMs; on the graphics card only (each a quad more)
+        let a = 1;
+        if (ctx.gl && t.shown !== 0) {
+          if (t.shown === undefined) t.shown = t0;
+          a = (t0 - t.shown) / S.fadeMs;
+          const under = a < 1 && (PREVFL >= 0 && PREVFL < lv ? finer(ctx, g, viewObj, K, PREVFL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd, false) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, false));
+          if (!under || a >= 1) { a = 1; t.shown = 0; }
+          ctx.globalAlpha = a;
           ctx.imageSmoothingEnabled = lv > 2;
-          found = true;
         }
-      }
+        blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
+        ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
+      // a coarser stage stands in (its tiles cover this one); else the plain map shows through
+      const found = coarser(ctx, g, viewObj, K, lv, Math.max(lv + 1, FL), tx, ty, OX, OY, zd, true);
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
       if (lv === 0) {
@@ -968,7 +983,7 @@
     for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].frame === FRAME) QUEUE[n++] = QUEUE[i];
     QUEUE.length = n;
     QUEUE.sort(function (a, b) { return a.prio - b.prio; });
-    pump();
+    if (!HOLD) pump();
     // the realms and the fog: the overlay per drawn tile (borders and fog are in it, round 2)
     // (round 8, Phase 4: every overlay drawn is kept for the frame, PW.reOverlay lays it again over the
     // page's roads, so a road has one colour on its whole length, in a town and between)
@@ -1008,9 +1023,10 @@
   };
   // round 10, block 1: the tiles of a finer stage l2 over the fields x, y, w, h, drawn smaller (with
   // their overlay), while the stage of the zoom is being made
-  function finer(ctx, g, viewObj, K, l2, x, y, w, h, OX, OY, zd) {
+  function finer(ctx, g, viewObj, K, l2, x, y, w, h, OX, OY, zd, withOv) {
     const F2 = fieldsOf(l2), k2 = kOf(K, l2);
     ctx.imageSmoothingEnabled = true;
+    let any = false;
     for (let ty = Math.floor(y / F2); ty * F2 < y + h; ty++) for (let tx = Math.floor(x / F2); tx * F2 < x + w; tx++) {
       const t2 = CACHE.get(keyOf(l2, tx, ty));
       if (!t2 || !t2.cv) continue;
@@ -1019,9 +1035,47 @@
       if (x1 <= x0 || y1 <= y0) continue;
       const sx = (x0 - tx * F2) * k2, sy = (y0 - ty * F2) * k2, sw = (x1 - x0) * k2, sh = (y1 - y0) * k2;
       ctx.drawImage(t2.cv, sx, sy, sw, sh, OX + x0 * zd, OY + y0 * zd, (x1 - x0) * zd, (y1 - y0) * zd);
+      any = true;
+      if (withOv === false) continue;
       const o2 = overlay(g, t2, K, viewObj, false);
+      ctx.ov = true;
       if (o2) ctx.drawImage(o2, sx, sy, sw, sh, OX + x0 * zd, OY + y0 * zd, (x1 - x0) * zd, (y1 - y0) * zd);
+      ctx.ov = false;
     }
+    return any;
+  }
+  // a coarser stage stands in over the tile tx, ty of stage lv (from stage l0 up): its tiles cover
+  // this one; withOv: with its overlay. True when one was there
+  function coarser(ctx, g, viewObj, K, lv, l0, tx, ty, OX, OY, zd, withOv) {
+    const F = fieldsOf(lv), W = g.W, H = g.H;
+    for (let l2 = l0; l2 <= TOP; l2++) {
+      const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
+      if (!t2 || !t2.cv) continue;
+      t2.seen = FRAME;
+      const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
+      const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
+      // (round 10: drawn smoothed when two stages coarser was tried, as map viewers do: the software
+      // raster took longer, 84 instead of 43 frames over 33 ms in test/speicher.js; coarse pixels it is)
+      // (round 11, block 1: on the graphics card smoothing costs nothing: more than one stage coarser
+      // it is smoothed, no blocks)
+      ctx.imageSmoothingEnabled = !!ctx.gl && l2 - lv > 1;
+      ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
+      // round 4: the fog over a stand-in too (it has no overlay of this stage): never a bright patch
+      // (round 7: its own overlay, worked out like any tile's: the same frayed fog edge and the realms,
+      // not the smooth veil of the cells with two or three bands of half tones at its edge)
+      // (round 10, review of block 1: more than two stages coarser, its overlay is left out, its borders
+      // would be thick blocks of colour, smoothed a glow; the landscape alone for that moment)
+      if (withOv) {
+        const o2 = l2 - lv <= 2 ? overlay(g, t2, K, viewObj, false) : null, fc = viewObj.fogCv;
+        ctx.ov = true;
+        if (o2) ctx.drawImage(o2, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
+        else if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
+        ctx.ov = false;
+      }
+      ctx.imageSmoothingEnabled = lv > 2;
+      return true;
+    }
+    return false;
   }
   // round 8, Phase 4 (review 7: «the streets partly mauve, partly grey»): the overlays of the last frame,
   // drawn again over the page's roads (src/06_view.js roadPix: they come after the landscape, untinted)
@@ -1029,7 +1083,9 @@
   let OVN = 0;
   function ovDraw(ctx, img, src, dst, smooth) {
     ctx.imageSmoothingEnabled = smooth;
+    ctx.ov = true;   // (on the graphics card it goes with the landscape under it in one pass, PW.glEnd)
     if (src) ctx.drawImage(img, src[0], src[1], src[2], src[3], dst[0], dst[1], dst[2], dst[3]); else ctx.drawImage(img, dst[0], dst[1], dst[2], dst[3]);
+    ctx.ov = false;
     if (ctx === NOCTX) return;
     const e = OVL[OVN] || (OVL[OVN] = {});
     e.img = img; e.src = src; e.dst = dst; e.sm = smooth; OVN++;
@@ -1048,4 +1104,163 @@
     const F = fieldsOf(t.lv), x = OX + t.tx * F * zd, y = OY + t.ty * F * zd;
     ctx.drawImage(cv, Math.round(x), Math.round(y), Math.round(t.cv.width * s), Math.round(t.cv.height * s));
   }
+
+  // ---------------------------------------------------------------- the graphics card (round 11, block 1)
+  // The tiles as textures on a WebGL 2 canvas of their own, just under the page's canvas (which carries
+  // the roads, buildings and the rest, see-through): PW.draw keeps all its choices and draws through
+  // GLCTX, a stand-in for the 2D context that notes each drawImage as a textured quad; PW.glEnd draws
+  // them. «nearest» where the 2D path drew without smoothing (the pixels stay sharp), linear where it
+  // smoothed. A tile and its overlay (realms, borders, fog) at the same place go in one pass. Each
+  // picture is loaded once, and again when it changed (__v); its texture goes with its tile (glDrop) or
+  // after two seconds unused. Without WebGL 2 (or ?pixgl=0, or the context lost) the 2D path as before.
+  const GLX = { nq: 0, nup: 0, upPx: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null] };
+  const GLVS = '#version 300 es\nuniform vec4 uDst; uniform vec4 uSrc; uniform vec4 uSrc2; uniform vec2 uView; out vec2 vT; out vec2 vO;\n' +
+    'void main() { vec2 p = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)); vT = uSrc.xy + p * uSrc.zw; vO = uSrc2.xy + p * uSrc2.zw;\n' +
+    ' vec2 d = (uDst.xy + p * uDst.zw) / uView; gl_Position = vec4(d.x * 2.0 - 1.0, 1.0 - d.y * 2.0, 0.0, 1.0); }';
+  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform float uA; uniform float uM; in vec2 vT; in vec2 vO; out vec4 o;\n' +
+    'void main() { vec4 c = texture(uT, vT); if (uM > 0.5) { vec4 q = texture(uO, vO); c = q + c * (1.0 - q.a); } o = c * uA; }';
+  function glDrop(img) {
+    if (!img || !GLX.gl) return;
+    const e = GLX.tex.get(img);
+    if (e) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = null; }
+  }
+  PW.glInit = function (under) {
+    if (GLX.tried) return GLX.on;
+    GLX.tried = true;
+    try {
+      if (typeof document === 'undefined' || !under || !under.parentNode) return false;
+      if (/[?&]pixgl=0/.test(location.search)) return false;
+      const cv = document.createElement('canvas');
+      cv.id = 'cvPix'; cv.setAttribute('aria-hidden', 'true');
+      cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+      const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+      if (!gl) return false;
+      const sh = function (type, src) { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, GLVS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GLFS));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr);
+      const U = function (n) { return gl.getUniformLocation(pr, n); };
+      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM') };
+      gl.uniform1i(U('uT'), 0); gl.uniform1i(U('uO'), 1);
+      gl.bindVertexArray(gl.createVertexArray());
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); cv.hidden = true; });
+      under.parentNode.insertBefore(cv, under);
+      GLX.gl = gl; GLX.cv = cv; GLX.on = true;
+    } catch (e) {
+      if (typeof console !== 'undefined') console.warn('Pixel-Landschaft ohne WebGL:', e.message);
+      GLX.on = false;
+    }
+    return GLX.on;
+  };
+  PW.glOn = function () { return GLX.on; };
+  // nothing of the landscape there this frame (the 2D path draws it, or the plain map shows)
+  PW.glBlank = function () { if (GLX.on && !GLX.cv.hidden) GLX.cv.hidden = true; };
+  // The start of a frame: the canvas at the size of the page's, to be cleared (to the sea when the
+  // landscape covers the whole view); then PW.draw with the returned context, then PW.glEnd.
+  // The quads are only noted while PW.draw runs; PW.glEnd draws them when they differ from the last
+  // ones drawn (another camera, a new or changed picture). Else the canvas keeps its picture: a view
+  // that stands still costs the graphics card nothing, and a second View.draw in the same frame
+  // with the same camera neither (the software graphics of the tests fills about 10 ms per screen)
+  const ST = 11;   // numbers per quad: source x, y, w, h, target x, y, w, h, smooth, alpha, overlay
+  const REC = { n: 0, img: [], v: [], f: new Float64Array(0), sea: -1 }, LAST = { n: -1, img: [], v: [], f: new Float64Array(0), w: 0, h: 0, sea: -2 };
+  let PAIR = new Int32Array(0);
+  PW.glFrame = function (cvw, cvh, sea) {
+    if (!GLX.on) return null;
+    const cv = GLX.cv;
+    if (cv.hidden) { cv.hidden = false; LAST.n = -1; }
+    if (cv.width !== cvw || cv.height !== cvh) { cv.width = cvw; cv.height = cvh; LAST.n = -1; }
+    REC.n = 0; REC.sea = sea ? (sea[0] << 16) | (sea[1] << 8) | sea[2] : -1;
+    GLX.frame++;
+    // textures unused for two seconds go (a picture of a tile let go without glDrop, a part, the fog)
+    if (GLX.frame % 60 === 0) for (const [img, e] of GLX.tex) if (e.used < GLX.frame - 120) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = null; }
+    GLCTX.globalAlpha = 1; GLCTX.imageSmoothingEnabled = false; GLCTX.ov = false;
+    return GLCTX;
+  };
+  PW.glEnd = function () {
+    if (!GLX.on) return;
+    const gl = GLX.gl, cv = GLX.cv, n = REC.n, f = REC.f;
+    let same = LAST.n === n && LAST.sea === REC.sea && LAST.w === cv.width && LAST.h === cv.height;
+    for (let i = 0; i < n && same; i++) if (REC.img[i] !== LAST.img[i] || REC.v[i] !== LAST.v[i]) same = false;
+    for (let i = 0; i < n * ST && same; i++) if (f[i] !== LAST.f[i]) same = false;
+    if (same) return;
+    if (GLX.w !== cv.width || GLX.h !== cv.height) { GLX.w = cv.width; GLX.h = cv.height; gl.viewport(0, 0, GLX.w, GLX.h); gl.uniform2f(GLX.u.view, GLX.w, GLX.h); }
+    const sea = REC.sea;
+    if (sea >= 0) gl.clearColor((sea >> 16) / 255, ((sea >> 8) & 255) / 255, (sea & 255) / 255, 1); else gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    // a landscape quad (alpha 1) and an overlay later at exactly the same place: one pass (the tiles of
+    // a stage do not overlap, so the overlay may come sooner)
+    if (PAIR.length < n) PAIR = new Int32Array(Math.max(256, n * 2));
+    PAIR.fill(-1, 0, n);
+    for (let j = 0; j < n; j++) {
+      const oj = j * ST;
+      if (!f[oj + 10] || f[oj + 9] !== 1) continue;
+      for (let i = j - 1; i >= 0; i--) {
+        const oi = i * ST;
+        if (f[oi + 10] || PAIR[i] !== -1 || f[oi + 9] !== 1) continue;
+        if (f[oi + 4] === f[oj + 4] && f[oi + 5] === f[oj + 5] && f[oi + 6] === f[oj + 6] && f[oi + 7] === f[oj + 7]) { PAIR[i] = j; PAIR[j] = -2; break; }
+      }
+    }
+    for (let i = 0; i < n; i++) if (PAIR[i] !== -2) glQuad(i, PAIR[i]);
+    // what was drawn, for the next frame (the lists swap)
+    const ti = LAST.img, tv = LAST.v, tf = LAST.f;
+    LAST.img = REC.img; LAST.v = REC.v; LAST.f = REC.f; LAST.n = n; LAST.sea = sea; LAST.w = cv.width; LAST.h = cv.height;
+    REC.img = ti; REC.v = tv; REC.f = tf;
+  };
+  function rec(img, sx, sy, sw, sh, dx, dy, dw, dh, smooth, alpha, ov) {
+    if (!img || !(img.width > 0) || alpha <= 0) return;
+    const i = REC.n++, o = i * ST;
+    if (REC.f.length < o + ST) { const f2 = new Float64Array(Math.max(64 * ST, REC.f.length * 2)); f2.set(REC.f); REC.f = f2; }
+    const f = REC.f;
+    REC.img[i] = img; REC.v[i] = img.__v || 0;
+    f[o] = sx; f[o + 1] = sy; f[o + 2] = sw; f[o + 3] = sh; f[o + 4] = dx; f[o + 5] = dy; f[o + 6] = dw; f[o + 7] = dh; f[o + 8] = smooth ? 1 : 0; f[o + 9] = alpha; f[o + 10] = ov ? 1 : 0;
+    const e = GLX.tex.get(img);
+    if (e) e.used = GLX.frame;
+  }
+  PW.glStats = function () { let n = 0, b = 0; for (const e of GLX.tex.values()) { n++; b += e.w * e.h * 4; } return { on: GLX.on, tex: n, bytes: b, frames: GLX.frame, quads: GLX.nq, uploads: GLX.nup, upPx: GLX.upPx }; };
+  // the texture of a picture on unit 0 or 1, loaded when new or changed, with its filter
+  function bindTex(unit, img, smooth) {
+    const gl = GLX.gl, v = img.__v || 0;
+    if (GLX.unit !== unit) { gl.activeTexture(gl.TEXTURE0 + unit); GLX.unit = unit; }
+    let e = GLX.tex.get(img);
+    if (!e) { e = { t: gl.createTexture(), v: -1, filt: -1, w: img.width, h: img.height, used: GLX.frame }; GLX.tex.set(img, e); }
+    if (GLX.bound[unit] !== e.t) { gl.bindTexture(gl.TEXTURE_2D, e.t); GLX.bound[unit] = e.t; }
+    if (e.v !== v) {
+      GLX.nup++; GLX.upPx += img.width * img.height;
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+      if (e.v < 0) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      e.v = v; e.w = img.width; e.h = img.height;
+    }
+    const fl = smooth ? gl.LINEAR : gl.NEAREST;
+    if (e.filt !== fl) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fl); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, fl); e.filt = fl; }
+    return e;
+  }
+  // quad i of the list, with quad j (its overlay) in the same pass when j >= 0
+  function glQuad(i, j) {
+    const gl = GLX.gl, u = GLX.u, f = REC.f, o = i * ST;
+    const e = bindTex(0, REC.img[i], f[o + 8] > 0);
+    if (!e) return;
+    gl.uniform4f(u.dst, f[o + 4], f[o + 5], f[o + 6], f[o + 7]);
+    gl.uniform4f(u.src, f[o] / e.w, f[o + 1] / e.h, f[o + 2] / e.w, f[o + 3] / e.h);
+    gl.uniform1f(u.a, f[o + 9]);
+    let m = 0;
+    if (j >= 0) {
+      const p = j * ST, e2 = bindTex(1, REC.img[j], f[p + 8] > 0);
+      if (e2) { m = 1; gl.uniform4f(u.src2, f[p] / e2.w, f[p + 1] / e2.h, f[p + 2] / e2.w, f[p + 3] / e2.h); }
+    }
+    if (GLX.m !== m) { gl.uniform1f(u.m, m); GLX.m = m; }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); GLX.nq++;
+    // (an overlay that could not be loaded: the landscape alone; one that was: drawn)
+  }
+  const GLCTX = {
+    gl: true, ov: false, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over',
+    save: function () {}, restore: function () { this.globalAlpha = 1; }, setTransform: function () {},
+    drawImage: function (img, a, b, c, d, e, f, g, h) {
+      if (e === undefined) rec(img, 0, 0, img.width, img.height, a, b, c, d, this.imageSmoothingEnabled, this.globalAlpha, this.ov);
+      else rec(img, a, b, c, d, e, f, g, h, this.imageSmoothingEnabled, this.globalAlpha, this.ov);
+    }
+  };
 })(globalThis.G);

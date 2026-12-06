@@ -3,6 +3,25 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Runde 11: Pixel-Version, Grafikkarte, Länder, Städte, Bahn (ab 06.12.2026)
+Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: `doku/recherche-runde11.md`, Messung: `doku/leistung.md`.
+- **Block 1, Zoomen mit der Grafikkarte:**
+  - Die Kacheln der Pixel-Landschaft werden als Texturen auf eine eigene WebGL-2-Fläche unter dem Spielbild gezeichnet (`PW.glInit`, `glFrame`, `glEnd` in `src/06j_pixworld.js`), «nearest» wie bisher.
+    - `PW.draw` behält alle Entscheidungen und zeichnet über einen Ersatz-Kontext (`GLCTX`), der jedes `drawImage` als Viereck notiert.
+    - Grund: Mit einer eigenen Fläche bleibt der 2D-Weg Zeile für Zeile derselbe. Er ist der Rückfall ohne WebGL oder mit `?pixgl=0`.
+    - Das Bild in einem Zug ins Spielbild zu kopieren wurde versucht und verworfen: Die Grafik wurde dabei jedes Mal zurückgelesen, 63 statt 27 Bilder über 33 ms.
+  - Die WebGL-Fläche zeichnet nur neu, wenn sich etwas geändert hat. Kachel und Überlagerung gehen in einem Durchgang. Grund: In der Testumgebung kostet jedes neu gezeichnete WebGL-Bild die Software-Grafik etwa eine Bildschirmfüllung; auf dem Handy spart es Strom, wenn die Kamera still steht.
+  - Solange der Zoom sich in den letzten 250 ms bewegt hat, werden keine neuen Kacheln begonnen und vorhandene Überlagerungen nicht neu gemacht (`settleMs`, wie `updateWhenIdle` bei Leaflet).
+    - Grund: Auf 4 Kernen entstanden in einem Zoom-Durchgang über 200 Kacheln für Zwischenstufen, und die Kachel-Worker nahmen dem Bild die Kerne.
+    - Bewegt sich der Zoom und deckt noch keine Stufe die Ansicht, wird wie bisher sofort gearbeitet.
+  - Zuerst steht die Nachbarstufe ein: eine gröbere beim Hineinzoomen, eine feinere beim Herauszoomen. Erst danach kommt die Übersicht. Wer mehr als eine Stufe gröber einsteht, wird geglättet statt in Klötzen gezeigt. Eine neue Stufe blendet in 150 ms über die alte ein (`fadeMs`).
+  - Texturen gehen mit ihrer Kachel, oder nach zwei Sekunden ohne Gebrauch. Eine ersetzte Kachel gibt ihr altes Bild sofort frei, und eine verdrängte Kachel auch ihre Überlagerung. Der Zwischenspeicher der Kacheln ist von 56 auf 52 MB gesenkt, weil die Texturen dazukommen.
+  - `View.flush` (nur auf der Pixel-Seite):
+    - Es legt geänderte Felder erst ins flache 2D-Kartenbild, wenn dieses wirklich gezeigt wird; die Landschaft deckt es fast immer.
+    - Es arbeitet den Rückstau vom Ende her ab, damit der Rest nicht jedes Bild verschoben werden muss.
+    - Beides zusammen kostete bei CPU 4× ein Fünftel des Hauptthreads.
+  - `test/pixfehler.js` liest Pixel aus dem Spielbild und öffnet die Seite darum mit `?pixgl=0`.
+
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
 - **Block 1, Speicher und Zoomen:**

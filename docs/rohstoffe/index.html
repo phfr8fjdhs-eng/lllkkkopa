@@ -11336,6 +11336,7 @@ void main() {
     const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 32 : veil;   // as the overlay's veil (12 %)
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
+    c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
     // times and blurred once per scan (at most once a second), then only stretched over the map
     if (NEWLOOK) {
@@ -11470,7 +11471,9 @@ void main() {
       canvas.parentNode.insertBefore(c, canvas);
     }
     this.glm = null;
-    this.ctx = canvas.getContext('2d', { alpha: this.glOn });
+    // the pixel page (round 11, block 1): its landscape on a WebGL canvas of its own, under this one
+    this.pixGL = !!(G.PixWorld && G.PixWorld.glInit && G.PixWorld.glInit(canvas));
+    this.ctx = canvas.getContext('2d', { alpha: this.glOn || this.pixGL });
     this.cam = { x: 0, y: 0, z: 1 };
     this.fly = null; this.map = null; this.game = null;
     this.fxList = []; this.mark = -1; this.aim = null;
@@ -11791,8 +11794,12 @@ void main() {
     if (!mk || mk.length !== bw * bh) mk = this.blk = new Uint8Array(bw * bh);
     let b0 = bh, b1 = -1, i = 0;
     const t0 = budget ? performance.now() : 0;
+    // (the pixel page, round 11, block 1: from the end of the list, the newest first, so what is left
+    // stays where it is; moving it to the front was 10 ms a frame with a backlog of 3 million tiles,
+    // test/speicher.js with CPU 4×)
+    const e = pw ? n - 1 : 0, s = pw ? -1 : 1;
     while (i < n) {
-      const t = d[i++], x = t % W, y = (t - x) / W, by = y >> BSH;
+      const t = d[e + s * i++], x = t % W, y = (t - x) / W, by = y >> BSH;
       f[t] = 0;
       this.paint(t);
       mk[by * bw + (x >> BSH)] = 1;
@@ -11802,10 +11809,25 @@ void main() {
     }
     // the pixel page: tint and borders of the painted tiles anew (only those: what is left over
     // budget comes again next time; until round 10 the whole backlog was counted every frame)
-    if (pw) pw.mark(g, d, i);
+    if (pw) pw.mark(g, i < n ? d.subarray(n - i, n) : d, i);
     // what is left moves to the front of the list
-    if (i < n) d.copyWithin(0, i, n);
+    else if (i < n) d.copyWithin(0, i, n);
     g.dirtyN = n - i;
+    // the pixel page (round 11, block 1): its landscape covers this picture nearly always; the changed
+    // blocks are only noted, and laid into the picture when it is drawn (View.picFlush): putImageData
+    // was a fifth of the main thread while zooming with CPU 4× in test/speicher.js
+    if (pw) {
+      let pd = this.pend;
+      if (!pd || pd.length !== bw * bh) pd = this.pend = new Uint8Array(bw * bh);
+      for (let by = b0; by <= b1; by++) for (let bx = 0, row = by * bw; bx < bw; bx++) if (mk[row + bx]) { mk[row + bx] = 0; pd[row + bx] = 1; }
+      if (b1 >= b0) this.pendN = 1;
+      return;
+    }
+    this.putBlocks(mk, b0, b1, bw);
+  };
+  // the marked blocks of rows b0 to b1 into the picture (and unmarked)
+  View.prototype.putBlocks = function (mk, b0, b1, bw) {
+    const W = this.game.W, H = this.game.H;
     for (let by = b0; by <= b1; by++) {
       const row = by * bw, y = by * BLK, h = Math.min(BLK, H - y);
       for (let bx = 0; bx < bw; bx++) {
@@ -11966,21 +11988,27 @@ void main() {
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
     // the pixel page: where its landscape covers the view, the plain map under it is not drawn
     const pwAll = !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
+    // the pixel page on the graphics card (round 11, block 1): its landscape is drawn there when it
+    // covers the view, or over the plain map of the graphics card (this canvas, see-through, carries the rest)
+    const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn() && (pwAll || this.glm));
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.map) { if (this.game) this.glm.render(); if (!pwAll) this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
-    } else {
+    } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+    else {
       ctx.fillStyle = SEA;
       ctx.fillRect(0, 0, this.cv.width, this.cv.height);
     }
+    if (this.pixGL && !pgl) G.PixWorld.glBlank();
     if (!this.map) return;
     if (!this.glm && !pwAll) {
+      if (this.pendN && this.game) { const W = this.game.W, bw = (W + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
       ctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
       ctx.imageSmoothingEnabled = z < 1.5;
       ctx.drawImage(this.mc, 0, 0);
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, ctx, this.game, z, ox, oy); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); const pc = pgl && G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll ? SEA_RGB : null); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;

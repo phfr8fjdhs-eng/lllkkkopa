@@ -22,7 +22,7 @@ async function open(browser, ort) {
   page.on('pageerror', (e) => errs.push(e.message));
   if (process.env.PCON) page.on('console', (m) => console.log('PAGE', m.text()));
   if (ort === 'start' || ort === 'spaet') {
-    await page.goto('file://' + HTML + '?worker=0&karte=erde');
+    await page.goto('file://' + HTML + '?worker=0&karte=erde&pixgl=0');   // (round 11: the 2D path, its pixels are read from the page's canvas)
     await page.evaluate(() => { G.pixTest = true; });
     await page.waitForTimeout(800);
     await page.evaluate(() => { let q = 20260; Math.random = () => { q = (q * 1103515245 + 12345) % 2147483648; return q / 2147483648; }; });   // (round 8: the game's seed fixed, the same game every run)
@@ -61,7 +61,7 @@ async function open(browser, ort) {
     }
   } else {
     const [n, st] = ort.slice(1).split('-');
-    await page.goto('file://' + HTML + '?worker=0');
+    await page.goto('file://' + HTML + '?worker=0&pixgl=0');
     await page.evaluate(() => { G.pixTest = true; });
     await page.waitForTimeout(800);
     await page.evaluate(([n, st]) => { if (st !== undefined) G.neuStufe = +st; G.Neuheiten.start(+n); }, [n, st]);

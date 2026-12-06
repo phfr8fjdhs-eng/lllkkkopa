@@ -418,6 +418,11 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | nach Block 4, Pixel, Zoom dreimal (3 Läufe) | 518 / 521–522 / 525–526 MB | 413 / 50–54 MB | 0.7–0.9 / 7.6–9.8 ms | 16.7 / 33–50 ms / 38–56 von 360 |
 | Schluss Runde 10, Pixel, Zoom dreimal | 518 / 522 / 525 MB | 413 / 53 MB | 0.7 / 7.3 ms | 16.7 / 50 ms / 30 von 360 |
 | Schluss Runde 10, klassisch | 423 / 423 / 423 MB | – | 2.6 / 5.2 ms | 16.7 / 16.7 ms / 0 von 360 |
+| Runde 11 vorher, Pixel, Zoom dreimal | 518 / 523 / 526 MB | 413 / 55 MB | 0.7 / 7.3 ms | 16.7 / 33 ms / 21 von 360 |
+| Runde 11 vorher, Pixel, CPU 4×, Zoom dreimal | 518 / 523 / 526 MB | 413 / 54 MB | 3.8 / 17.5 ms | 83 / 133 ms / 352 von 360 |
+| Runde 11 Block 1, alt auf neuer Maschine (4 Kerne), zweimal | 518–519 / 524 / 526 MB | 406–408 / 51 MB | 0.6–1.0 / 7.1–9.1 ms | 16.7 / 33–50 ms / 20, 45, 57, 78 von 360 |
+| Runde 11 Block 1, Pixel mit WebGL, dreimal | 518 / 523 / 525–526 MB | 417–418 / 49–51 MB | 0.6–0.7 / 5.0–7.1 ms | 16.7 / 33 ms / 14, 14, 16 von 360 |
+| Runde 11 Block 1, Pixel mit WebGL, CPU 4× | 518 / 521 / 525 MB | 409 / 48 MB | 3.7 / 25.1 ms | 50 / 117 ms / 250 von 360 |
 
 Runde 10, vorher und nachher (Pixel, gleiche Messung mit drei Zoomläufen):
 - Heap weit / nah / nach dem Zoomen: vorher 522–523 / 524–526 / 528 MB, nachher 518 / 521–522 / 525–526 MB, also 3 bis 5 MB weniger.
@@ -649,3 +654,25 @@ Headless Chrome ohne Grafikkarte, 1600 × 900, Erde, Runde 10 bis 25 Minuten vor
 
 - **Echt:** Die Zeit lag nicht im JavaScript (ein Bild 1 bis 3 ms), sondern im Malen des Browsers: `ctx.filter = 'grayscale(1)'` für frisch eroberte Städte. Jeder Filter ist eine eigene Ebene. Ersetzt durch grau gerechnete Farben.
 - **Bleibt:** Auf der leichten Erde nach 9000 Ticks (737 Gebäude, WebGL in Software) ganze Karte 42 statt 19 ms nah; davon Nebel und Gebäude je etwa 8 bis 10 ms Malen in Software. Mit echter Grafikkarte wahrscheinlich kein Thema, noch nicht auf einem echten PC gemessen.
+
+### Runde 11, Block 1: Zoomen mit der Grafikkarte (06.12.2026)
+Messung mit `node test/speicher.js` (1× und 4×). Die Zeilen sind in der Tabelle oben.
+
+Der Container hatte ab hier 4 Kerne statt vorher mehr. Darum wurde der alte Stand (Runde 10) im selben Container noch einmal gemessen.
+- Die Zahl der Bilder über 33 ms schwankt stark: beim alten Stand 20 bis 78 in vier Läufen.
+- Neu: 14 bis 16.
+
+Was die Testumgebung misst:
+- Playwright startet Chromium mit Software-Grafik (SwiftShader) und `--disable-gpu-compositing`. Ein WebGL-Bild wird darum zurückgelesen und in Software zusammengesetzt.
+- Kleinversuch (eigene Seite mit einer WebGL- und einer 2D-Fläche, nicht eingecheckt): Bei CPU 4× kostet schon ein leeres WebGL-Bild 26 ms (Median), 40 Texturvierecke 32 ms, das gleiche in Canvas 2D 19 ms.
+- Ganz ohne Landschaft (`PW.draw` abgeschaltet) liegt der Median bei CPU 4× bei 33 ms. Der Rest des Spielbilds allein erreicht das Ziel «unter 33 ms» also nicht.
+- Auf einem Gerät mit Grafikkarte entfallen das Zurücklesen und die Füllarbeit auf dem Hauptthread.
+
+Wohin die Zeit ging (gemessen, dann behoben):
+1. Kachel-Worker während des Zoomens. Über 200 Kacheln für Zwischenstufen nahmen dem Bild die Kerne. Ganz zurückgehalten: 9 Bilder über 33 ms. Darum `settleMs`.
+2. Jedes Bild hat die WebGL-Fläche neu gezeichnet. Jetzt geschieht das nur bei Änderungen.
+3. `View.flush` hat das unsichtbare 2D-Kartenbild hochgeladen (`putImageData`, ein Fünftel des Hauptthreads bei 4×) und einen Rückstau von 3.2 Millionen Feldern jedes Bild verschoben. Beides gilt jetzt nur auf der Pixel-Seite und ist dort aufgeschoben bzw. ohne Verschieben.
+
+Bis scharf nach dem Start (`node test/pixleistung.js`): alt 2.3 s, neu 3.9, 2.4 und 1.6 s. Das liegt im bekannten Streubereich desselben Stands (0.9 bis 3.2 s).
+
+Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht erreicht (50 ms, vorher 83 ms).

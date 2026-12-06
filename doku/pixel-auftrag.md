@@ -776,3 +776,185 @@ Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte
 - Block 1, Punkt 5: Steht die Übersicht ein (mehr als zwei Stufen gröber), fehlt für diesen Moment die Überlagerung der Länder. Ihre Grenzen wären dort Farbklötze von 4 bis 16 Feldern. Sobald die Stufe da ist (bei «weit» nach unter 2.5 s), ist jedes Land gefärbt.
 
 NÄCHSTER SCHRITT: Runde 10 ist abgeschlossen (siehe «Schluss»). Offen bleibt Punkt 1, der gemeinsam neu geplant wird.
+
+## Runde 11 (Auftrag wörtlich)
+# Auftrag Runde 11: Pixel-Version (Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+Hänge diesen Auftrag wörtlich an doku/pixel-auftrag.md an («Runde 11») und
+arbeite ihn ab. Grundlage ist der Stand am Ende von Runde 10
+(Schlussprüfung 17 von 18, offen: Punkt 1 Zoomen).
+
+## Worum es geht
+Runde 10 hat die Pixel-Version leichter und schneller gemacht. Auf den
+Schlussbildern (docs/assets/runde10/runde10/) fällt aber auf:
+- Städte sind ein steifes, quadratisches Schachbrett aus gleichen grauen
+  Kästen auf einer rechteckigen Lichtung. Sie sehen aus wie ein Parkplatz
+  oder Solarpanels, nicht wie eine Stadt in der Landschaft. Das Ziel bleibt
+  der Look von «Songs of Conquest»: Gebäude in die Landschaft eingebaut.
+- In der nahen Stufe ist das eigene Gebiet als braune Kreise gefärbt. Das
+  sieht aus wie Erde oder Sand, nicht wie ein Land.
+- In der mittleren Stufe macht die Länderfarbe (34 %) die ganze Landschaft
+  matschig grau-violett, und nach einem Zoomschritt stehen grobe Klötzchen
+  da (Ersatzstufe).
+- Gleise und Bahnhöfe sieht man im Spielzoom fast nicht mehr, Züge gar
+  nicht. In der mittleren Stufe laufen lange dunkle Linien quer über die
+  Karte (prüfen, ob das Bahnlinien sind).
+- Schnee auf den Bergen sieht aus wie Wattebäusche.
+- Zoomen ist schneller, aber nicht ruckelfrei (Punkt 1 aus Runde 10).
+
+Das Wichtigste bleibt: wenig Arbeitsspeicher und flüssiges Zoomen auf
+einem mittleren Handy. Im Zweifel weniger zeichnen.
+
+## So arbeitest du (wie Runde 10)
+- EIN Durchlauf. Nicht anhalten, nicht nachfragen, selbst entscheiden und
+  in doku/aenderungen.md kurz begründen.
+- NACHSCHAUEN STATT HERUMPROBIEREN: Vor JEDEM Block mit Websuche
+  nachschauen, wie andere Spiele das lösen. 2 bis 5 Quellen, Ergebnis in 3
+  bis 5 Zeilen in doku/recherche-runde11.md, dann EINE Lösung umsetzen.
+  Nicht drei Varianten hin und her probieren. Bei jedem Block steht unten,
+  wo du zuerst suchen sollst.
+- Auch während eines Blocks: Wenn etwas nach dem ersten Versuch nicht
+  passt, zuerst wieder nachschauen, wie andere es machen, nicht raten.
+- Vor dem ersten Block messen wie in Runde 10 (`node test/speicher.js`,
+  auch mit CPU 4×) und in doku/leistung.md eintragen. Nach jedem Block
+  nochmals. Kein Block darf mehr Speicher brauchen als vorher.
+- Nach jedem Block: committen, pushen, Stand in doku/pixel-auftrag.md
+  («Stand Runde 11», höchstens 15 Zeilen pro Block) mit NÄCHSTER SCHRITT.
+- Ein Block dauert höchstens 2 Stunden. Geht es länger: festhalten, was
+  offen ist und warum, dann weiter.
+- Während der Arbeit nur kleine Musterbilder. Alle Bilder erst am Schluss,
+  Runde 10 und Runde 11 nebeneinander wie in doku/runde10-bilder.md.
+- Modern (era = 'modern') und gerader Blick von oben bleiben.
+- NICHT auf main pushen.
+
+## Kontrolle durch Agenten (wie Runde 10)
+- Am Ende jedes Blocks prüft EIN Agent ohne Kenntnis deiner Arbeit nur die
+  Punkte dieses Blocks, pro Punkt «ja/nein» mit Bild und Ort. Er sucht
+  KEINE neuen Fehler ausserhalb der Liste.
+- Nein: korrigieren und noch einmal prüfen lassen. Höchstens 2 Prüfungen
+  pro Block. Danach unter «Offen» eintragen (was, wo, warum) und weiter.
+- Am Schluss prüft ein zweiter Agent einmal ALLE Punkte, nur ja/nein.
+
+## Block 1: Zoomen mit der Grafikkarte
+Zuerst nachschauen: OpenFront hat seinen ganzen Renderer von Canvas 2D
+auf WebGL umgestellt (Release-Notes v0.32.16 / v0.32.18). Anschauen, wie
+TerrainLayer und TerritoryLayer dort Kacheln und Gebiete zeichnen. Dazu
+Kartenbibliotheken (Mapbox GL, OpenLayers WebGL-Tiles) zum Überblenden
+zwischen Zoomstufen.
+
+1. Zoomen flüssig: Die Kacheln der Pixel-Version werden mit WebGL
+   gezeichnet (Kacheln als Texturen, «nearest», ohne Glätten). Ziel: bei
+   `test/speicher.js` höchstens 10 von 360 Bildern über 33 ms, und mit
+   CPU 4× ein Median unter 33 ms. Die Simulation und das Spiel bleiben
+   gleich, nur das Zeichnen der Karte ändert sich.
+2. Kein Klötzchen-Bild: Nach einem schnellen Zoomschritt steht nie mehr
+   die grobe Übersicht mit sichtbaren Kanten da. Stattdessen die
+   vorhandene Nachbarstufe skaliert, und die neue Stufe blendet weich ein
+   (höchstens 150 ms).
+3. Rückfall: Hat das Gerät kein WebGL, läuft der bisherige Weg (Canvas 2D)
+   weiter, ohne Fehler.
+4. Speicher: Heap und Kacheln nach dem Zoomen nicht höher als am Ende von
+   Runde 10 (525 MB / 53 MB). Texturen alter Kacheln werden freigegeben.
+
+## Block 2: Länder je nach Zoom
+Zuerst nachschauen: Crusader Kings III (Dev Diary 25 «Map features and
+map modes»: nah Landschaft, weiter weg politische Karte, ganz weit
+«Papierkarte»), Europa Universalis IV/V (Länderfarbe wird beim
+Reinzoomen schwächer), OpenFront (Gebiet mit Grenzlinie auf jeder Stufe).
+
+5. Weit: Jedes Land klar in seiner Farbe (kräftig, deckend), mit Grenze.
+   Die Landschaft darunter nur noch vereinfacht (Wasser, Land, grosse
+   Gebirge). Man sieht auf einen Blick, wem was gehört.
+6. Mittel: Länderfarbe deutlich schwächer als heute (Richtwert 15–20 %)
+   plus klare Grenzlinie. Die Landschaft wirkt nicht mehr matschig.
+7. Nah und Spielzoom: keine Flächenfarbe mehr, nur die Grenzlinie und ein
+   schmaler Farbsaum innen an der Grenze (wie EU/CK). Keine braunen Kreise
+   oder Flecken um Städte.
+8. Der Übergang zwischen den drei Stufen ist weich (Farbe blendet über den
+   Zoom), nicht ein harter Wechsel.
+
+## Block 3: Städte in der Landschaft
+Zuerst nachschauen: Songs of Conquest (2.5D-Pixel-Art, Gebäude stehen
+auf gezeichnetem Boden), Farthest Frontier («Journey Log #08»: jedes
+Gebäude steht auf einem Boden-Decal mit Pflaster, Erde, Wegen), Townscaper
+und watabou «Medieval Fantasy City Generator» (organische Stadtumrisse),
+Pixel-Art-Städte von oben (Dächer, Schatten, Vielfalt mit wenigen
+Bausteinen).
+
+9. Umriss: Die Stadt ist kein Quadrat mehr. Unregelmässiger Umriss, der
+   dem Gelände folgt (Flüsse, Hänge, Küste, Hauptstrassen). Immer noch nie
+   über die Grenze, die sechs Stufen bleiben.
+10. Strassen: Hauptachsen dürfen leicht schräg oder gebogen sein und an
+   die Landstrassen draussen anschliessen. Blöcke unterschiedlich gross
+   (nicht alle 8 × 8).
+11. Dächer: Gebäude von oben mit Dach statt grauer Kasten. 3 bis 4
+   Dachfarben und -formen (flach mit Aufbauten, Satteldach, Hochhaus mit
+   Technikaufbau), ein Schlagschatten in eine Richtung zeigt die Höhe.
+   Weiterhin wenige Bausteine aus einem Atlas (Speicher).
+12. Boden: Die Stadt steht auf einem eigenen Boden (Asphalt, Plätze,
+   etwas Grün) wie die Decals in Farthest Frontier. Keine harte
+   rechteckige Lichtung. Am Rand franst die Stadt mit niedrigen Häusern
+   und Gärten ins Grün aus.
+13. Mitte hoch, aussen niedrig: Man sieht klar Hochhäuser im Kern und
+   niedrige Häuser aussen (in Runde 10 nur schwach sichtbar).
+14. Fabriken und Häfen stehen ebenfalls auf so einem Boden und nicht als
+   Kasten auf der Wiese.
+
+## Block 4: Bahn lesbar, Schnee
+Zuerst nachschauen: OpenFront (Bahnlinien zwischen Fabriken und Städten,
+wie sie auf welcher Zoomstufe gezeichnet werden), OpenTTD/Transport Fever
+(Gleis und Bahnhof aus der Distanz lesbar), Pixel-Art-Berge mit Schnee
+(Slynyrd Pixelblog, Schnee an Graten und Nordseiten).
+
+15. Gleis im Spielzoom und nah klar sichtbar: genug Kontrast zur
+   Landschaft (dunkles Schotterbett, helle Schienen). Die Regeln aus
+   Runde 10 bleiben (gerade, 45°, 90°, einfach über Flüsse, keine
+   Brücken- und Weichendetails).
+16. Bahnhof lesbar: im Spielzoom klar als Bahnhof erkennbar (Bahnsteig,
+   Dach), etwa doppelt so gross wie heute, aber ein Bild für alle.
+17. Züge: Auf den Schlussbildern ist im Spielzoom mindestens ein fahrender
+   Zug zu sehen.
+18. Mittel und weit: Bahnlinien nur als feine Linie in der Farbe des
+   Besitzers oder gar nicht. Keine langen dunklen Linien quer über die
+   Karte.
+19. Schnee folgt Graten und Schattenseiten statt runder Wattebäusche.
+   Die ruhigen Felsflächen aus Runde 10 bleiben.
+
+## Nicht machen
+- Keine Spielregeln ändern.
+- Nichts ausserhalb der Pixel-Version ändern. Das normale Spiel und die
+  Rohstoff-Version bleiben gleich (`node test/pixgleich.js` gegen main).
+- Keine neuen Gebäude oder Funktionen.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Nicht an Gleisdetails feilen: Was die Punkte 15 bis 18 erfüllt, ist
+  fertig.
+- Keine Glaskuppeln, keine leuchtenden Fenster, keine Emojis, keine
+  Rauten, keine gepunkteten Ränder, keine weichen Verläufe in den
+  Pixelbildern (weiches Überblenden beim Zoomen ist erlaubt).
+- Nicht auf main pushen.
+
+## Am Schluss
+- Alle Tests grün (wie Runde 10), Messung in doku/leistung.md.
+- Bilder Runde 10 / Runde 11 nebeneinander in docs/assets/runde11/ mit
+  Beschreibung in doku/runde11-bilder.md.
+- Kurz in doku/pixel-auftrag.md: was geschafft ist, was offen ist und
+  warum, und ob der Zweig bereit für main ist.
+
+## Stand Runde 11
+
+### Block 1: Zoomen mit der Grafikkarte (06.12.2026)
+- **Punkt 1:**
+  - Die Kacheln liegen als Texturen («nearest») auf einer eigenen WebGL-2-Fläche unter dem Spielbild. Diese Fläche zeichnet nur neu, wenn sich etwas ändert. Kachel und Überlagerung gehen in einem Durchgang. Während der Zoom läuft, entstehen keine neuen Kacheln (`settleMs` 250 ms).
+  - `test/speicher.js` 1×: 14, 14 und 16 von 360 Bildern über 33 ms. Der alte Stand im selben Container hatte 20 bis 78, Ziel ist 10.
+  - CPU 4×: Median 50 ms, alt 83 ms, Ziel unter 33 ms.
+  - Grund für den Rest: In der Testumgebung kostet jedes WebGL-Bild die Software-Grafik und wird zurückgelesen. Schon ein leeres WebGL-Bild braucht bei 4× 26 ms, und ohne Landschaft liegt der Rest bei 33 ms (`doku/leistung.md`).
+- **Punkt 2:**
+  - Die Nachbarstufe steht skaliert ein: gröber beim Hineinzoomen, feiner beim Herauszoomen. Mehr als eine Stufe gröber wird geglättet, nicht in Klötzen gezeigt.
+  - Die neue Stufe blendet in 150 ms ein.
+- **Punkt 3:** Ohne WebGL (`--disable-webgl`) und mit `?pixgl=0` läuft der 2D-Weg ohne Fehler. Das Bild mit WebGL ist bis auf 0.04 % der Pixel gleich wie das des 2D-Wegs (Szene 170, weit, mittel und nah).
+- **Punkt 4:**
+  - Heap nach dem Zoomen 525 bis 526 MB, Kacheln 48 bis 51 MB, also nicht höher als am Schluss von Runde 10 (525 / 53 MB).
+  - Texturen gehen mit ihrer Kachel oder nach 2 s ohne Gebrauch.
+  - Der Zwischenspeicher ist von 56 auf 52 MB gesenkt.
+- **Tests:** `schnell`, `pixmap`, `worker`, `pixgleich` gegen main: alles gleich.
+- **NÄCHSTER SCHRITT:** Prüfung durch einen Agenten, dann Block 2 (Länder je nach Zoom).
