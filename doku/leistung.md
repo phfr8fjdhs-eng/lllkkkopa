@@ -398,6 +398,18 @@ Nur `build/pixel.html`. Die Landschaft (`src/06h_pixmap.js`) wird in Kacheln von
 - **Was zuerst gemessen teuer war und geändert ist:** (1) die Tönung über einen bildschirmgrossen Zwischenlayer mit Masken (drei volle Bildflächen pro Bild, über 40 ms ohne Grafikkarte) → Tönung pro Kachel, inland ohne Maske; (2) das Umwandeln jeder fertigen Kachel auf der Seite (`putImageData`) → `ImageBitmap` aus dem Worker; (3) alte Aufträge für Kacheln, die nicht mehr im Bild sind, blieben in der Warteschlange → pro Bild nur, was dieses Bild verlangt; (4) die Markierung geänderter Felder über eine Map → ein Bit-Feld pro Kachel.
 - **Weggelassen, um das Ziel zu halten:** keine. Die kleinen Dinge ringsum (Felder, Zäune, Häuser, Kisten, Boote) gibt es nur in der nahen Stufe, im Worker. Offen: auf dem Handy dauert es bei der vollen Erde einige Sekunden, bis die nahe Stufe eines neuen Blicks fertig ist (Speicher der Karte im Worker: rund 80 MB für die volle Erde, 20 MB für die leichte).
 
+## Runde 10 der Pixel-Version: Speicher und Zoomen (`node test/speicher.js [cpu] [html]`)
+Erde «spät» wie `test/pixshot.js` (fester Startwert, etwa 3 Minuten nach Ticks, Städte um die Alpen),
+Bildschirm 1280 × 760, Simulation auf der Seite (`?worker=0`, darum zählt das Spiel im Heap mit),
+pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) zum Spielzoom (16) und
+60 zurück, ein Schritt pro Bild.
+
+| Stand | Heap weit / nah / nach Zoom | Kacheln | View.draw Median / 95 % | Abstand Median / 95 % / über 33 ms |
+| --- | --- | --- | --- | --- |
+| vorher, klassisch (`build/index.html`) | 424 / 423 / 423 MB | – | 1.6 / 2.7 ms | 16.7 / 16.7 ms / 0 |
+| vorher, Pixel | 524 / 527 / 528 MB | 427 / 34 MB | 2.5 / 10.7 ms | 16.7 / 50 ms / 17 |
+| vorher, Pixel, CPU 4× | – / 525 / 528 MB | 427 / 38 MB | 12.4 / 41.9 ms | 167 / 250 ms / 119 |
+
 ## Gemessen am 05.12.2026, Runde 7 der Pixel-Version
 Neu sind:
 - Die nahe Stufe rechnet die sichtbaren Teile einer Kachel in Stücken von 32 × 32 Feldern (`partsOf`, `partsDone` in `src/06j_pixworld.js`), das Bild zuerst; die grobe Vorlage der nahen Ansicht ist Stufe 3 statt 2.
