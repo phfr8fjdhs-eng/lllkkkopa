@@ -3548,6 +3548,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     snowT: -5.5, snowRelief: 500, massTiles: 16, snowCoarse: 170, snowFine: 25, valley: 0.03, hollow: 20,
     snow: ['#b1bdd0', '#dde5ee', '#f2f4fe'],   // shadow side, face, sunny side
     snowLines: ['#b1bdd0', '#9ccced'],          // contour lines on snow: fine, strong
+    // round 11, block 4: the snow line lower by up to snowLeeMax on the shadow side and by up to
+    // snowRidgeMax on ridges (metres per unit of the raw light and of the bend); 0 = round 10's noise
+    snowLee: 420, snowLeeMax: 260, snowRidge: 1.2, snowRidgeMax: 220,
     fringe: 70, fringeShare: 0,                // single snow patches (2 × 2) on the rock up to 70 m below the line (round 10: none, before 0.18)
     // ground by cover (G.COVER): base tone; the forest is drawn over it; ice as snow
     // round 4: farmland in the green of the grass (its yellow green read as a yellow light over the seen land)
@@ -5534,10 +5537,23 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // snow: cold enough at this height, the rim shifted by fixed noise, lower in hollows
       const mass = massAt(fx, fy), line = Math.max((src.rowT(fy) - P.snowT) * 1000 / G.CLIMATE.lapse, mass + P.snowRelief);
       // far below the line (more than the noise, the hollows and the patches could lift it): no noise needed
-      const low = h + P.snowCoarse + P.snowFine + P.valley + P.fringe + 40 < line;
-      const hs = low ? -1e9 : h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
-      const lap = low ? 0 : (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
-      let snow = hs > line || (hs > line - P.valley && lap > P.hollow) || cv === 6;
+      const low = h + P.snowCoarse + P.snowFine + P.valley + P.fringe + 40 + (P.snowLee ? P.snowLeeMax + P.snowRidgeMax : 0) < line;
+      let hs, lap;
+      if (P.snowLee) {
+        // round 11, block 4 (point 19): no round patches from a coarse noise any more; the snow lies
+        // lower on the side away from the light (the relief's raw light, before the three tones) and
+        // on the ridges (where the ground bends down to all sides), the rim only a little ragged
+        lap = low ? 0 : (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
+        const raw = (nx * Lx + ny * Ly + Lz) / Math.sqrt(nx * nx + ny * ny + 1) / Lz;
+        let lee = (1 - raw) * P.snowLee, rid = -lap * P.snowRidge;
+        lee = lee < -P.snowLeeMax ? -P.snowLeeMax : lee > P.snowLeeMax ? P.snowLeeMax : lee;
+        rid = rid < 0 ? 0 : rid > P.snowRidgeMax ? P.snowRidgeMax : rid;
+        hs = low ? -1e9 : h + lee + rid + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
+      } else {
+        hs = low ? -1e9 : h + noise(nx0 * 0.6, ny0 * 0.6, 21) * P.snowCoarse + noise(nx0 * 1.4, ny0 * 1.4, 22) * P.snowFine;
+        lap = low ? 0 : (E[i - n] + E[i + n] + E[i - n * bw] + E[i + n * bw] - 4 * h) * K * K / (n * n);
+      }
+      let snow = hs > line || (!P.snowLee && hs > line - P.valley && lap > P.hollow) || cv === 6;
       // the snow cap of the data (map.snow) only where the ground stands out: it marks much of Tibet
       if (!snow && snowBits && h > mass + P.snowRelief / 2 && src.soft(snowBits, fx, fy, 1) > 0.5) snow = true;
       if (!snow && detail === 2 && hs > line - P.fringe && hash(hx >> 1, hy >> 1, 5) < P.fringeShare) snow = true;

@@ -1436,7 +1436,11 @@
       ctx.fillStyle = col; ctx.strokeStyle = col;
       // round 7: the pixel landscape draws its own track (with curves) at the middle and far stage too,
       // not OpenFront's line with square corners
-      if (PIXEL && PW_U) { roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr); TRK.push(e); continue; }
+      if (PIXEL && PW_U) {
+        // round 11, block 4 (point 18): at the middle stage no road and no dark bed, only the track's fine line (trackPix)
+        if (G.PIX_STYLE.era === 'mittelalter' || !G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr)) roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
+        TRK.push(e); continue;
+      }
       if (!detail) {
         ctx.beginPath();
         for (let i = 0; i < n; i++) {
@@ -2343,7 +2347,8 @@
     const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), key = geo.key + ':' + lv;
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
-    const rail = new Set(), bed = new Set(), sleep = new Set(), plat = new Set(), platE = new Set(), roof = new Set(), roofD = new Set(), wall = new Set(), buf = new Set();
+    const rail = new Set(), bed = new Set(), sleep = new Set(), plat = new Set(), platE = new Set(), roof = new Set(), roofD = new Set(), wall = new Set(), buf = new Set(), canL = new Set(), canD = new Set();
+    const MOD11 = G.PIX_STYLE.era !== 'mittelalter';
     const xs = geo.xs, ys = geo.ys, N = xs.length, put = function (set, x, y) { set.add(y * 65536 + x); };
     const PX = [], PY = [];
     for (let i = 0; i < N; i++) { PX.push(Math.round((xs[i] + 0.5) * k - 0.5)); PY.push(Math.round((ys[i] + 0.5) * k - 0.5)); }
@@ -2359,6 +2364,9 @@
         const sx = diag ? 1 : Math.round(-uy), sy = diag ? 0 : Math.round(ux);
         put(rail, x + sx, y + sy); put(rail, x - sx, y - sy);
         put((step & 1) ? bed : sleep, x, y);
+        // round 11, block 4 (point 15): a dark bed one art pixel wider on both sides, so the light
+        // rails stand out against the green
+        if (MOD11) { put(bed, x + 2 * sx, y + 2 * sy); put(bed, x - 2 * sx, y - 2 * sy); }
       }
     }
     for (const q of rail) { bed.delete(q); sleep.delete(q); }
@@ -2370,6 +2378,19 @@
       if (ux && uy) uy = 0;   // (a slope at the end: the station along its row)
       if (!ux && !uy) continue;
       const nx = Math.abs(uy), ny = Math.abs(ux);   // the side of the station: north of a row, west of a column
+      if (MOD11) {
+        // round 11, block 4 (point 16): one picture for all towns, about twice the size of round 10:
+        // a platform 20 long with a white edge, a canopy over its middle, the station house behind
+        // with a two-sided roof; the same few colours as before
+        for (let t = 0; t < 20; t++) {
+          const ax = x + ux * t, ay = y + uy * t;
+          put(platE, ax - nx * 2, ay - ny * 2);
+          for (let d = 3; d <= 5; d++) put(t >= 3 && t <= 16 && d <= 4 ? (d === 3 ? canL : canD) : plat, ax - nx * d, ay - ny * d);
+          if (t >= 5 && t <= 14) for (let d = 6; d <= 11; d++) put(d === 6 ? wall : d <= 8 ? roof : roofD, ax - nx * d, ay - ny * d);
+        }
+        for (let o = -2; o <= 2; o++) put(buf, x + nx * o, y + ny * o);
+        continue;
+      }
       for (let t = 0; t < 12; t++) {
         const ax = x + ux * t, ay = y + uy * t;
         put(t === 0 || t === 11 ? platE : plat, ax - nx * 2, ay - ny * 2);
@@ -2379,9 +2400,10 @@
       for (let o = -1; o <= 1; o++) put(buf, x + nx * o, y + ny * o);
     }
     for (const q of buf) { rail.delete(q); bed.delete(q); sleep.delete(q); }
+    if (MOD11) for (const S of [plat, platE, canL, canD, wall, roof, roofD]) for (const q of S) { rail.delete(q); bed.delete(q); sleep.delete(q); }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
-    m = { key: key, simple: true, rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf) };
+    m = { key: key, simple: true, rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
     TSHAPE.set(e, m);
     return m;
   }
@@ -2389,6 +2411,27 @@
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
+    if (m.simple && m.mod) {   // round 11, block 4: a dark bed and light rails near; middle a fine line in the owner's colour
+      if (lv) {
+        const o = e.a.owner;
+        ctx.fillStyle = o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.fill(m.rail);
+        ctx.restore();
+        return;
+      }
+      ctx.fillStyle = '#2c303d'; ctx.fill(m.bed);
+      ctx.fillStyle = '#20283a'; ctx.fill(m.sleep);
+      ctx.fillStyle = '#cbd0d3'; ctx.fill(m.rail);
+      ctx.fillStyle = '#a4acb1'; ctx.fill(m.plat);
+      ctx.fillStyle = '#edeef4'; ctx.fill(m.platE);
+      ctx.fillStyle = '#747c89'; ctx.fill(m.canL);
+      ctx.fillStyle = '#4f515e'; ctx.fill(m.canD);
+      ctx.fillStyle = '#d2d3c9'; ctx.fill(m.wall);
+      ctx.fillStyle = '#934d39'; ctx.fill(m.roof);
+      ctx.fillStyle = '#7c342e'; ctx.fill(m.roofD);
+      ctx.fillStyle = '#9d303c'; ctx.fill(m.buf);
+      ctx.restore();
+      return;
+    }
     if (m.simple) {   // round 10: the narrow track and the small station
       ctx.fillStyle = '#5b626e'; ctx.fill(m.bed);
       ctx.fillStyle = '#4f444d'; ctx.fill(m.sleep);

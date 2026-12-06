@@ -428,6 +428,8 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | Runde 11 Block 3 (mit Nachbesserung 1/2), zweimal | 518–519 / 523 / 525–526 MB | 418 / 47–48 MB | 1.0–1.1 / 7–10 ms | 16.7 / 50–67 ms / 37, 44 von 360 |
 | Runde 11 Block 3, abwechselnd: neu / alter Stadtplan / Block 1 | – | – | 0.6 / 0.8 / 0.7 ms | 21, 35 / 28, 29 / 23, 19 von 360 |
 | Runde 11 Block 3, CPU 4× | 518 / 523 / 526 MB | 410 / 46 MB | 5.0 / 27.8 ms | 67 / 117 ms / 259 von 360 |
+| Runde 11 Block 4 | 519 / 523 / 525 MB | 413 / 46 MB | 0.8 / 6.4 ms | 16.7 / 49.9 ms / 31 von 360 |
+| Runde 11 Block 4, CPU 4× | 519 / 523 / 525 MB | 412 / 48 MB | 4.1 / 19.0 ms | 50.1 / 116.6 ms / 247 von 360 |
 
 Runde 10, vorher und nachher (Pixel, gleiche Messung mit drei Zoomläufen):
 - Heap weit / nah / nach dem Zoomen: vorher 522–523 / 524–526 / 528 MB, nachher 518 / 521–522 / 525–526 MB, also 3 bis 5 MB weniger.
@@ -693,4 +695,8 @@ Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht 
 - Speicher: Heap nach dem Zoomen 525 bis 526 MB, Kacheln 46 bis 48 MB, gleich wie Block 1 und 2. Die vier Fassungen des Stadtplans liegen als kleine Listen im Speicher; gebaut wird nur das Bild der Fassung, die ein Ort braucht.
 - Bilder über 33 ms: Der Unterschied zwischen neuem und altem Stadtplan liegt im Rauschen (abwechselnd gemessen 21 und 35 gegen 28 und 29; Block 1 daneben 23 und 19).
 - `G.pixCityVar` prüft pro Stadt und Stufe einmal vier Pläne gegen das Wasser (bis 40 Lose × wenige Felder), danach aus dem Zwischenspeicher.
+
+### Runde 11, Block 4
+- Speicher gleich (Heap 525 MB, Kacheln 46 bis 48 MB). Das Gleis hat pro Strecke zwei Mengen mehr (Bahnsteigdach), der Bahnhof ist ein Pfad wie bisher; in der mittleren Stufe fällt die Strasse neben dem Gleis weg.
+- Der Schnee braucht pro Kunstpixel eine Lichtrechnung mehr, aber nur nahe der Schneegrenze (sonst wie bisher die frühe Abkürzung `low`); der grobe Zufall fällt weg.
 

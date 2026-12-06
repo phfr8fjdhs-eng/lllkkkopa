@@ -38,6 +38,12 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
   - Die Bauten werden nach Rang vergeben: Die Lose nächst der Mitte bekommen die Glastürme (2 bis 8, quadratisch, mit Technikaufbau, höchstens etwa 15 hoch), dann Büros mit Anlagen auf dem Dach, dann flache Blöcke, am Rand Häuser mit Satteldach in Gärten und einzelne Häuser ausserhalb des Umrisses. In der Mitte liegt ein Platz mit Brunnen, hier und da ein Park.
   - Keine Lichtung mehr: Wald und Wiese weichen nur 1 bis 3 Kunstpixel vom Boden der Stadt zurück. Unter allen Blöcken liegt Belag, damit kein Gras bleibt, wo ein Block an einer schrägen Achse gekürzt ist.
   - Fabrik und Hafen stehen auch auf eigenem Boden ohne Lichtung: Hof mit einer grünen Ecke, Parkplatz und Rasenstreifen an der Seite, beim Hafen eine Strasse hinter dem Kai und ein Parkplatz.
+- **Block 4, Bahn lesbar und Schnee** (`trackShape`, `trackPix`, `drawRails` in `src/06_view.js`, Schnee in `src/06h_pixmap.js`):
+  - Gleis nah und im Spielzoom: Schotterbett dunkel und auf jeder Seite ein Kunstpixel breiter, Schienen hell. Grund: Das graue Bett mit grauen Schienen verschwand im Grün. Die Linienführung aus Runde 10 bleibt.
+  - Bahnhof: ein Bild für alle Städte, etwa doppelt so gross wie in Runde 10. Er hat einen Bahnsteig von 20 Kunstpixeln mit weisser Kante, ein graues Dach über der Mitte des Bahnsteigs und dahinter das Bahnhofsgebäude mit zweiseitigem Dach. Grund: Ein kleines rotes Dach am Gleis las sich wie ein Wohnhaus; der lange Bahnsteig mit Dach ist das Zeichen für einen Bahnhof.
+  - Mittlere Stufe: keine Strasse und kein Schotterbett mehr, nur eine Linie von einem Kunstpixel in der Farbe des Besitzers. Weit gibt es wie bisher keine Bahn.
+  - Schnee: Der grobe Zufall im Verlauf der Schneegrenze fällt weg, er machte die runden Flecken. Die Grenze liegt jetzt tiefer auf der Schattenseite (aus dem Licht des Reliefs, bis 260 m) und auf Graten (wo der Boden nach allen Seiten abfällt, bis 220 m). Ein feiner Zufall bleibt nur für den Rand. Mulden bekommen keinen Schnee mehr extra. Die drei ruhigen Felstöne aus Runde 10 bleiben.
+  - Die mittelalterliche Fassung behält ihr Gleis und ihren Bahnhof (`MOD11`).
 
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.

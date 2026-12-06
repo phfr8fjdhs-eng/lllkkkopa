@@ -985,3 +985,16 @@ wie sie auf welcher Zoomstufe gezeichnet werden), OpenTTD/Transport Fever
 - **Speicher:** gleich (525–526 MB, Kacheln 46–48 MB). **Tests:** `schnell`, `pixmap`, `pixgleich` gegen main: alles gleich.
 - **NÄCHSTER SCHRITT:** Prüfung Block 3 und zweite Prüfung der Punkte 2, 5, 6, 8; dann Block 4 (Bahn lesbar, Schnee).
 
+### Block 4: Bahn lesbar, Schnee (06.12.2026)
+- **Punkt 15:** Gleis nah und im Spielzoom mit dunklem Bett (5 Kunstpixel breit) und hellen Schienen; Linienführung wie Runde 10.
+- **Punkt 16:** Bahnhof als ein Bild für alle, etwa doppelt so gross: Bahnsteig 20 Kunstpixel mit weisser Kante, graues Bahnsteigdach, Gebäude mit zweiseitigem Dach dahinter.
+- **Punkt 17:** Züge fahren wie bisher auf dem Gleis; für die Schlussbilder wird ein Bild mit fahrendem Zug gewählt.
+- **Punkt 18:** Mittel nur eine Linie von einem Kunstpixel in der Farbe des Besitzers, ohne Strasse und Bett; weit keine Bahn.
+- **Punkt 19:** Schneegrenze ohne groben Zufall, tiefer auf der Schattenseite und auf Graten; die ruhigen Felstöne bleiben.
+- **Szene 171** («Änderungen») zeigt Runde 11: grosse und kleine Stadt, Fabrik, Hafen, Züge, Nachbarland.
+- **Tests:** `schnell`, `pixmap`, `pixel`, `neu 171`, `pixgleich` gegen main: alles gleich. `pixfehler` ist wie vor Block 4 nicht überall 0 (Einzelpixel in Wasser und Gras: vorher 6634, jetzt 6602, und die alten Zählungen aus Runde 9).
+- **Speicher:** gleich (525 MB, Kacheln 46–48 MB); 1×: 31 von 360 Bildern über 33 ms, 4×: 247 (Block 3: 37–44 und 259).
+- **Prüfung Block 3** (`doku/pruefer/runde11-block3-pruefung1.md`): 9 nein, 10 ja, 11 nein, 12 nein, 13 ja, 14 nein; zweite Prüfung 5 ja, 6 ja, 2 nein, 8 nein.
+- **Offen (Punkte 2 und 8, nach zwei Prüfungen):** Beim Herauszoomen (mittel → weit, Spielzoom → weit an neuen Orten) steht 0.4 bis 0.6 s die grobe Übersicht ohne Länderfarben da, dann kommen die Kacheln einzeln mit Kanten. Grund: Die feinere Stufe ist für das weite Bild zu gross, um sie verkleinert zu zeigen (viermal so viele Kacheln), und die Übersicht hat keine Länderfarben. Lösung später: eine kleine Länderkarte pro Übersichtskachel, die beim Wechsel sofort da ist.
+- **NÄCHSTER SCHRITT:** Prüfung Block 4; Nachbesserung Block 3 (Schatten, Dachfarben, Stadtboden ohne Felder, Rand, Hafen, Fassung ohne Rechteck) und zweite Prüfung Block 3; dann Schluss.
+
