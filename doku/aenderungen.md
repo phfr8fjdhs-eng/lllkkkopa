@@ -44,6 +44,14 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
   - Mittlere Stufe: keine Strasse und kein Schotterbett mehr, nur eine Linie von einem Kunstpixel in der Farbe des Besitzers. Weit gibt es wie bisher keine Bahn.
   - Schnee: Der grobe Zufall im Verlauf der Schneegrenze fällt weg, er machte die runden Flecken. Die Grenze liegt jetzt tiefer auf der Schattenseite (aus dem Licht des Reliefs, bis 260 m) und auf Graten (wo der Boden nach allen Seiten abfällt, bis 220 m). Ein feiner Zufall bleibt nur für den Rand. Mulden bekommen keinen Schnee mehr extra. Die drei ruhigen Felstöne aus Runde 10 bleiben.
   - Die mittelalterliche Fassung behält ihr Gleis und ihren Bahnhof (`MOD11`).
+- **Nachbesserung Block 3 nach der Prüfung** (`doku/pruefer/runde11-block3-pruefung1.md`):
+  - Schatten: Der Asphalt der neuen Stadt nimmt den Schlagschatten der Türme (einen Ton dunkler). Grund: In der alten Stadt lag im Strassenraster die Bahn, darum fiel dort kein Schatten; die neue Stadt hat dort kein Gleis.
+  - Dachfarben: Flache Blöcke haben nach Ort eines von vier Dächern: den Ton der Wand, Terrakotta, Sand oder dunklen Schiefer. Grund: Die grossen Städte waren fast nur grau.
+  - Rand: Die äusseren Blöcke jeder Stufe sind Reihen von Häusern mit Gärten, ohne Gasse ringsum, hier und da ein Garten ohne Haus. Kleine Städte haben etwa die Hälfte ihrer Blöcke als Häuser. Grund: Die grosse Stadt endete mit einer Reihe grauer Blöcke, und eine kleine Stadt war ein Rahmen aus Gassen.
+  - Der gerade Ring aus Hauptachsen der grössten Stufe fällt weg, er zeichnete ein Quadrat.
+  - Acht statt vier Fassungen; gezählt werden Bauten auf Wasser oder Fluss (doppelt) und Hauptachsen darauf. Grund: Mehr Auswahl, damit eine Stadt am Fluss eine Fassung findet, die ihm ausweicht.
+  - Kein Acker innerhalb der Fläche einer Stadt, einer Fabrik oder eines Hafens (Wiese statt Feld). Grund: Ackerstreifen liefen bis zwischen die Häuser.
+  - Hafen: Beton nur unter dem Bild, auf der Landseite eine Strasse, ein Parkplatz und Rasenstreifen, auch abseits vom Wasser. Grund: Der Boden wurde abseits des Wassers abgeschnitten, übrig blieb die Platte.
 
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.

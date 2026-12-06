@@ -807,7 +807,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const band = (base, c) => (s, t, px, py) => (t >= h - 1 ? c : base(s, t, px, py));
     iso.box(x, y, z, a, b, h, {
       l: wear(band(wL, TC[2]), 0.05, 41), r: wear(band(wR, TC[3]), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
-      t: wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? TC[4] : TC[5]), 0.1, 43)
+      t: o.roof ? wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? o.roof[0] : o.roof[1]), 0.1, 43) : wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? TC[4] : TC[5]), 0.1, 43)
     });
     if (o.green) { iso.p.obj(1, false); iso.face([x + 0.7, y + 0.7, z + h], [a - 1.4, 0, 0], [0, b - 1.4, 0], false, (u, v, px, py) => (hash(px >> 1, py, 171) < 0.3 ? K.gr0 : (px + py) % 3 ? K.gr1 : K.gr2)); }   // a roof garden
     if (o.hut) iso.box(x + 0.8, y + 0.8, z + h, 1.5, 1.5, 3, { l: K.wh2, r: K.wh4, t: K.wh1, hi: K.wh0, k: 1 });
@@ -1127,6 +1127,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, pl.simple ? 16 + s7 * 10 : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
+    // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
+    // in four roof colours by place: the wall's own tone, terracotta, sand, dark slate (rim, face)
+    const RF11 = [null, [C('#7c342e'), C('#934d39')], [C('#9a8e88'), C('#aa9976')], [C('#464952'), C('#55545f')]];
+    const ROOF11 = (x0, y0) => (pl.organic ? RF11[Math.floor(hash(x0 + 101, y0 + 57, 211) * 4)] : null);
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // the plan's ground, a material per plan pixel (round 8: the glass hall shows it through its roof; the shadows below)
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
@@ -1137,8 +1141,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
       if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
       else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2 }));
-      else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2 }));
-      else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true }));
+      else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2, roof: ROOF11(x0, y0) }));
+      else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true, roof: ROOF11(x0, y0) }));
       else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));
       else if (t === 'hall') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 1, stripe: true, hut: true }); flag(iso, x + a / 2, y + b / 2, z + h + 3); });
       else if (t === 'hall2' && v === 2) put(y + b, () => {
@@ -1250,6 +1254,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 7, review «dark blocks on the road»: one step lighter, the asphalt's own dark tone)
     const SHC = { 1: -1, 17: -1, 255: -1, 5: C('#3d4552'),   // (review 7.2: dark blocks on the roadway: no shadow on asphalt, its marks and the rail strip, −1)
       19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
+    // round 11 (review of block 3: «no drop shadow on the asphalt beside the towers»): the town of round 11
+    // has no rail strip in its streets, so its asphalt takes the towers' shadow, one tone darker
+    if (pl.organic) SHC[1] = C('#3d4552');
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const out = pl.simple ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it)
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };
@@ -4478,14 +4485,19 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
     // as large as the picture's square (src/06d_pixart.js: SIZE for factory, port, airfield, MSIZE for the military) and a rim
     const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = (kind === 2 || kind === 3 || kind === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st];
-    const r = Math.round(PS * n / 2 + (kind === 2 ? 4 : kind === 6 ? 6 : 3));
+    const r = Math.round(PS * n / 2 + (kind === 2 ? 4 : kind === 6 ? 6 : kind === 3 ? 10 : 3));   // (round 11: the port a wider yard)
     if (kind === 2) {          // factory: a gravel yard, a concrete apron along the front, a track at the back
       // round 11, block 3 (point 14): on its own ground in the landscape like a town: the yard not a
       // square (a corner left green, the apron shorter), a car park at the side, a strip of lawn
       R(-r, -r + 4, r, r, MAT.GRAVEL); R(-r + 3, r - 7, r, r, MAT.CONC); R(-r + 4, -r + 7, -r + 6, r - 7, MAT.DRIVE);   /* (round 8, phase 4: begins in the yard, not at its rim in the grass) */
       R(r - 7, -r + 4, r, -r + 10, MAT.LAWN); R(-r - 5, r - 14, -r, r - 3, MAT.PARKING); R(-r, r - 3, -r + 3, r, MAT.LAWN); R(-r - 5, -r + 9, -r, r - 14, MAT.LAWN);
     } else if (kind === 3) {   // port: a paved quay; the landscape lays it along the coast (render, kind 3)
-      R(-r, -r, r, r, MAT.CONC); R(-r, r - 4, r, r, MAT.ASPH); R(-r, -r, -r + 7, -r + 9, MAT.PARKING);   // (round 11: a road behind the quay, a car park)
+      // round 11 (review of block 3: «the port a square slab on the meadow»): the quay's concrete only
+      // under the picture, round it on the land side a road, a car park and strips of lawn
+      const rp = r - 7;
+      R(-rp, -rp, rp, rp, MAT.CONC);
+      R(-rp - 4, -rp, -rp, rp + 4, MAT.ASPH); R(-rp - 4, rp, rp, rp + 4, MAT.ASPH);
+      R(-r, -rp, -rp - 4, -rp + 9, MAT.PARKING); R(-r, -rp + 9, -rp - 4, rp + 4, MAT.LAWN); R(-rp, rp + 4, rp - 4, r, MAT.LAWN);
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
       R(-r, -r + 8, r, r - 4, MAT.LAWN); R(-r, 4, r, 11, MAT.RUNWAY); R(-r + 6, -r + 8, r - 6, -2, MAT.APRON); R(-3, -2, 1, 4, MAT.APRON);
     } else {                   // military: concrete in a fenced square, a drive
@@ -4553,7 +4565,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //    low blocks further out, houses with gardens at the rim and a few beyond it (the town frays out);
   //    a square with a fountain in the middle, a park here and there.
   // Only the few building kinds of cityModern (an atlas of pieces), no new ones.
-  const CITY11V = 4;
+  const CITY11V = 8;   // (round 11: 8 variants, so a town finds one that keeps off a river or the coast)
   function cityPlan11(st, vr) {
     const base = cityPlan10(st), RM = base.R, RT = CITY10R[st], g = [], b = [], trees = [];
     const N = RM, SW = 2 * N + 1, AV = new Uint8Array(SW * SW), OCC = new Uint8Array(SW * SW);
@@ -4579,10 +4591,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     };
     runs(avX, -3, 3, true);
     if (st >= 1) runs(avY, -2, 2, false);
-    if (st >= 5) {   // a second pair of avenues, straight, through the inner ring
-      const q = Math.round(RT * 0.55);
-      for (const c of [-q, q]) { R(-q, c - 2, q, c + 2, MAT.ASPH); R(c - 2, -q, c + 2, q, MAT.ASPH); for (let u = -q; u < q; u++) for (let w = c - 2; w < c + 2; w++) { AV[ix(u, w)] = 1; AV[ix(w, u)] = 1; } }
-    }
+    // (review of block 3: no straight ring of avenues in the big town any more, it drew a square)
     // the square in the middle, from stage 3: paving and a fountain
     if (st >= 3) { const h = 2 + (st >> 1); R(-h, -h, h, h, MAT.PLAZA); for (let y = -h - 1; y <= h; y++) for (let x = -h - 1; x <= h; x++) AV[ix(x, y)] = 1; b.push(['fount', -3, -3, 3, 3, 2, 0]); }
     // the blocks: cuts of different sizes along each axis
@@ -4594,7 +4603,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       for (const dir of [1, -1]) { let p = a, i = 0; while (p < N) { const z = SZ[Math.floor(hash(i * dir + 50, sd, 410 + vr * 7 + st) * 8)]; p += z; if (fix && Math.abs(p - q5) < 5) p = q5 - 2; c.add(Math.min(p, N + 1) * dir); if (fix && p === q5 - 2) { p = q5 + 2; c.add(p * dir); } i++; } }
       return [...c].sort((u, w) => u - w);
     };
-    const CX = cuts(1, st >= 1 ? 2 : 0, st >= 5), CY = cuts(2, 3, st >= 5);
+    const CX = cuts(1, st >= 1 ? 2 : 0, false), CY = cuts(2, 3, false);
     const hasAv = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i >= 0 && AV[i]) return true; } return false; };
     const edgeAv = (x0, y0, x1, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i >= 0 && AV[i]) n++; } return n; };
     const occ = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i < 0 || OCC[i]) return true; } return false; };
@@ -4620,17 +4629,21 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const nx = Math.max(x0, Math.min(0, x1 - 1)), ny = Math.max(y0, Math.min(0, y1 - 1));   // (the block's point nearest the middle inside the outline)
       if (fp(nx, ny) > 0.92 * lim(nx, ny)) continue;
       const hv = hash(x0 + 60, y0 + 60, 150 + vr);
-      if (d < 0.9) BASE.push(c0);
-      R(x0, y0, x1, y1, MAT.ASPH);   // a lane on the block's top and left side
+      // (review of block 3: the rim of a big town a row of grey blocks; a square frame of lanes round lawns)
+      // the outer blocks are rows of houses on their gardens at every stage, without a lane round them,
+      // where at least one house fits
+      const homes = (d >= (st >= 4 ? 0.8 : 0.78) || (st <= 1 && hv < 0.5)) && x1 - x0 >= 8 && y1 - y0 >= 7;   // (a small town: about half its blocks houses, so it is no square of four blocks)
+      if (d < 0.9 && !homes) BASE.push(c0);
+      if (!homes) R(x0, y0, x1, y1, MAT.ASPH);   // a lane on the block's top and left side
       if (st >= 2 && d > 0.35 && d < 0.8 && hv < 0.12) {   // a park
         R(x0 + 1, y0 + 1, x1, y1, MAT.LAWN); take(x0, y0, x1, y1);
         trees.push([x0 + 3, y0 + 3, 2.3], [x1 - 3, y1 - 2, 2.6]);
         continue;
       }
-      const homes = d >= 0.9 && st < 4;
-      R(x0 + 1, y0 + 1, x1, y1, homes ? MAT.GARDEN : MAT.CONC);
+      R(x0 + (homes ? 0 : 1), y0 + (homes ? 0 : 1), x1, y1, homes ? MAT.GARDEN : MAT.CONC);
       if (homes) {   // houses side by side on their gardens, one or two rows (a house 6 × 5, a gap of 2)
-        for (let hy = y0 + 2; hy + 5 <= y1 - 1; hy += 8) for (let hx = x0 + 2; hx + 6 <= x1 - 1; hx += 8) {
+        for (let hy = y0 + 1; hy + 5 <= y1 - 1; hy += 8) for (let hx = x0 + 1; hx + 6 <= x1 - 1; hx += 8) {
+          if (hash(hx, hy, 165 + vr) < 0.18) continue;   // (here and there a garden without a house: the rim frays)
           b.push(['home', hx, hy, hx + 6, hy + 5, 5, (hx * 3 + hy + vr) & 7]); take(hx - 1, hy - 1, hx + 7, hy + 6);
           if (hash(hx, hy, 164 + vr) < 0.4) trees.push([hx + 1, hy + 6, 2.3]);
         }
@@ -4682,10 +4695,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   function plan(kind, st) {
     if (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' && kind === 1) return null;
     if (kind < 1 || kind > 7) return null;
-    const key = kind * 65536 + (st & (kind === 1 ? 31 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
+    const key = kind * 65536 + (st & (kind === 1 ? 63 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
-    if (!p && kind === 1) { p = cityPlan11(Math.min(5, st & 7), (st >> 3) & 3); p.code = st & 31; PLANS.set(key, p); }   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
+    if (!p && kind === 1) { p = cityPlan11(Math.min(5, st & 7), (st >> 3) & 7); p.code = st & 63; PLANS.set(key, p); }   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }
@@ -5275,7 +5288,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
     // 1c. buildings (o.structs: x, y, kind, picture per building, in tiles): their ground (GR: kind,
     // GS: picture, GE: 1 at the rim), the clearing around them (CL) and the flat ground under them
-    const sc = o.scale || 1, GR = new Uint8Array(NB), GS = new Uint8Array(NB), GE = new Uint8Array(NB), CL = new Uint8Array(NB);
+    const sc = o.scale || 1, GR = new Uint8Array(NB), GS = new Uint8Array(NB), GE = new Uint8Array(NB), CL = new Uint8Array(NB), GZ = new Uint8Array(NB);   // round 11: GZ the area of a town, a factory or a port (no fields in it)
     const st = o.structs;
     // per building 7 numbers: tile x, y, kind, picture, and where its foot stands (dx, dy from the
     // middle of the tile and radius, art pixels of the full size; src/06j_pixworld.js, foot)
@@ -5375,7 +5388,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           // (round 8, phase 4: a town's street running a few pixels into the sea at the coast is not cut
           // off by the water: there the land is filled up under it, as a quay)
           if (!Lnd[i] && kind === 1 && DW[i] <= 6 && (q[4] === G.PM_MAT.ASPH || q[4] === G.PM_MAT.MARK || q[4] === G.PM_MAT.WALK || q[4] === G.PM_MAT.DRIVE)) { Lnd[i] = 1; if (E[i] < 0) E[i] = 0; }
-          if (!Lnd[i] || (kind === 3 && DW[i] >= 8 && Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) > 12 * sc)) continue;
+          if (!Lnd[i] || (kind === 3 && q[4] === G.PM_MAT.CONC && DW[i] >= 8 && Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) > 12 * sc)) continue;   // (round 11: the port's road, car park and lawn also away from the water)
           if (kind === 1 && TC.length > 2) {
             const dm = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
             let near = false;
@@ -5389,6 +5402,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // round 11, block 3 (point 12): the town lies on its own ground in the landscape, no clearing
       // round it: the wood and the meadows stand back only 1 to 3 art pixels from its ground, by the place
       if (pl.organic) {
+        // (review of block 3: «fields between the houses»): no fields inside the plan's area, meadow there
+        { const Rz = R * (kind === 1 ? 0.95 : 1.1), y0 = Math.max(0, Math.floor(cy - Rz)), y1 = Math.min(bh - 1, Math.ceil(cy + Rz)), x0 = Math.max(0, Math.floor(cx - Rz)), x1 = Math.min(bw - 1, Math.ceil(cx + Rz));
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < Rz) GZ[y * bw + x] = 1; }
         const Rr = R + 4 * sc, y0 = Math.max(0, Math.floor(cy - Rr)), y1 = Math.min(bh - 1, Math.ceil(cy + Rr)), x0 = Math.max(0, Math.floor(cx - Rr)), x1 = Math.min(bw - 1, Math.ceil(cx + Rr));
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const i = y * bw + x;
@@ -5944,7 +5960,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // fields and fences around a town, the small things, their shadows
       // fields (round 2): round the towns, and on farmland in the valleys of the rivers; calm lots
       // in four colours, hedges between them with a tree here and there, furrows only close up
-      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !NOF[i] && !F[i] && CAN[i] < 0 && !snow && !rv && !bk && DW[i] > 2) {
+      if ((FLD[i] || (cv === 2 && detail > 0)) && !GR[i] && !GM[i] && !NOF[i] && !GZ[i] && !F[i] && CAN[i] < 0 && !snow && !rv && !bk && DW[i] > 2) {
         let f = fieldAt(hx, hy, sc, detail);
         // round 5: on farmland the parcel decides as a whole (by the cover at its middle), so the edge of
         // the fields follows the parcels' bent edges, not the squares of the map's cover

@@ -583,9 +583,9 @@
   // the level a building is drawn at (a town held small by its border: the least level of its stage)
   function lvlOf(u, kind) { if (!u.built) return 1; if (kind !== 'city' || G.PIX_STYLE.era === 'mittelalter') return u.level; const st = G.pixStage(u); return st === G.PixArt.cstage(u.level) ? u.level : LV_OF[st]; }
   PW.lvlOf = lvlOf;
-  // round 11, block 3: the variant of a modern town's plan for its place (0..3, G.PixMap cityPlan11):
+  // round 11, block 3: the variant of a modern town's plan for its place (0..7, G.PixMap cityPlan11):
   // the one with the fewest lots on water or a river (the town follows the coast), the place's own
-  // one of the four first among equals; again when its stage changes
+  // one of the eight first among equals; again when its stage changes
   const CVAR = new WeakMap();
   G.pixCityVar = function (u) {
     const g = GAME, map = g && g.map;
@@ -603,7 +603,8 @@
     for (let k = 0; k < n; k++) {
       const v = (h0 + k) % n, pl = G.PixMap.plan(1, st + 8 * v);
       let w = 0;
-      for (const q of pl.b) w += wet(q[1], q[2], q[3], q[4]);
+      for (const q of pl.b) w += 2 * wet(q[1], q[2], q[3], q[4]);
+      for (const q of pl.ground) if (q[4] === 1) w += wet(q[0], q[1], q[2], q[3]);   // (review of block 3: and the avenues over a river or the sea)
       if (w < bn) { bn = w; best = v; }
     }
     CVAR.set(u, { st: st, v: best });

@@ -5409,6 +5409,19 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   }
   G.NEUES = [
     {
+      n: 171, date: '06.12.2026', title: 'Pixel-Version: Länder je nach Zoom, Städte in der Landschaft, Bahn lesbar', lang: true, pixel: true,
+      text: 'Weit weg ist jedes Land kräftig in seiner Farbe, mittel nur leicht getönt mit klarer Grenze, nah gibt es nur noch die Grenzlinie und einen schmalen Saum. Beim Zoomen blendet die neue Stufe weich ein. Städte haben einen unregelmässigen Umriss, leicht schräge Hauptachsen, Blöcke verschiedener Grösse, Türme in der Mitte und Häuser mit Gärten am Rand, und sie stehen ohne Lichtung in der Landschaft. Das Gleis hat ein dunkles Bett mit hellen Schienen, der Bahnhof einen langen Bahnsteig mit Dach. Der Schnee liegt auf Graten und Schattenseiten.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 21, 9], [UT.PORT, 34, 26, 12], [UT.FACTORY, 31, 13, 8]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(24, 15, N.fitZoom(30, 18));
+      }
+    },
+    {
       n: 170, date: '06.12.2026', title: 'Pixel-Version: einfacher, leichter, klarer', lang: true, pixel: true,
       text: 'Die Pixel-Version ist aufgeräumt. Städte sind ein ruhiges Raster aus Blöcken mit Türmen in der Mitte, in sechs Stufen, und bleiben immer in der eigenen Grenze. Die Bahn fährt in geraden Stücken auf einem schmalen Gleis zu einem kleinen Bahnhof, die Züge haben Lok und Wagen in der Farbe des Besitzers. Berge zeigen grosse ruhige Flächen mit Schattenseite und Schnee. Truppenboote sieht man auf jeder Zoomstufe, weit weg als Zeichen in der Farbe des Besitzers. Bots bauen keine Kriegsschiffe mehr auf Seen. Die Karte braucht weniger Speicher und wird beim Zoomen schneller scharf.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

@@ -184,7 +184,7 @@
     const band = (base, c) => (s, t, px, py) => (t >= h - 1 ? c : base(s, t, px, py));
     iso.box(x, y, z, a, b, h, {
       l: wear(band(wL, TC[2]), 0.05, 41), r: wear(band(wR, TC[3]), 0.05, 42), lo: K.wh4, lo2: K.wh5, hi: K.wh0, k: 1,
-      t: wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? TC[4] : TC[5]), 0.1, 43)
+      t: o.roof ? wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? o.roof[0] : o.roof[1]), 0.1, 43) : wear((s, t) => (s < 0.5 || t < 0.5 || s > a - 0.5 || t > b - 0.5 ? TC[4] : TC[5]), 0.1, 43)
     });
     if (o.green) { iso.p.obj(1, false); iso.face([x + 0.7, y + 0.7, z + h], [a - 1.4, 0, 0], [0, b - 1.4, 0], false, (u, v, px, py) => (hash(px >> 1, py, 171) < 0.3 ? K.gr0 : (px + py) % 3 ? K.gr1 : K.gr2)); }   // a roof garden
     if (o.hut) iso.box(x + 0.8, y + 0.8, z + h, 1.5, 1.5, 3, { l: K.wh2, r: K.wh4, t: K.wh1, hi: K.wh0, k: 1 });
@@ -504,6 +504,10 @@
     const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, pl.simple ? 16 + s7 * 10 : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
+    // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
+    // in four roof colours by place: the wall's own tone, terracotta, sand, dark slate (rim, face)
+    const RF11 = [null, [C('#7c342e'), C('#934d39')], [C('#9a8e88'), C('#aa9976')], [C('#464952'), C('#55545f')]];
+    const ROOF11 = (x0, y0) => (pl.organic ? RF11[Math.floor(hash(x0 + 101, y0 + 57, 211) * 4)] : null);
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // the plan's ground, a material per plan pixel (round 8: the glass hall shows it through its roof; the shadows below)
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
@@ -514,8 +518,8 @@
       const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
       if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
       else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2 }));
-      else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2 }));
-      else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true }));
+      else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2, roof: ROOF11(x0, y0) }));
+      else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true, roof: ROOF11(x0, y0) }));
       else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));
       else if (t === 'hall') put(y + b, () => { block(iso, x, y, z, a, b, h, { floor: 4, tone: 1, stripe: true, hut: true }); flag(iso, x + a / 2, y + b / 2, z + h + 3); });
       else if (t === 'hall2' && v === 2) put(y + b, () => {
@@ -627,6 +631,9 @@
     // round 7, review «dark blocks on the road»: one step lighter, the asphalt's own dark tone)
     const SHC = { 1: -1, 17: -1, 255: -1, 5: C('#3d4552'),   // (review 7.2: dark blocks on the roadway: no shadow on asphalt, its marks and the rail strip, −1)
       19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
+    // round 11 (review of block 3: «no drop shadow on the asphalt beside the towers»): the town of round 11
+    // has no rail strip in its streets, so its asphalt takes the towers' shadow, one tone darker
+    if (pl.organic) SHC[1] = C('#3d4552');
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const out = pl.simple ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it)
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };

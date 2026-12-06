@@ -998,3 +998,10 @@ wie sie auf welcher Zoomstufe gezeichnet werden), OpenTTD/Transport Fever
 - **Offen (Punkte 2 und 8, nach zwei Prüfungen):** Beim Herauszoomen (mittel → weit, Spielzoom → weit an neuen Orten) steht 0.4 bis 0.6 s die grobe Übersicht ohne Länderfarben da, dann kommen die Kacheln einzeln mit Kanten. Grund: Die feinere Stufe ist für das weite Bild zu gross, um sie verkleinert zu zeigen (viermal so viele Kacheln), und die Übersicht hat keine Länderfarben. Lösung später: eine kleine Länderkarte pro Übersichtskachel, die beim Wechsel sofort da ist.
 - **NÄCHSTER SCHRITT:** Prüfung Block 4; Nachbesserung Block 3 (Schatten, Dachfarben, Stadtboden ohne Felder, Rand, Hafen, Fassung ohne Rechteck) und zweite Prüfung Block 3; dann Schluss.
 
+### Nachbesserung Block 3, Prüfung Block 4
+- **Prüfung Block 4** (`doku/pruefer/runde11-block4-pruefung1.md`): 15 ja (schräges Gleis wirkt als Schachbrett; nach Auftrag kein Feilen an Gleisdetails), 16 ja (knapp), 17 ja, 18 ja, 19 ja. Hinweis des Prüfers: Im Commit von Block 4 fehlte Szene 171 in den gebauten Seiten; jetzt neu gebaut.
+- **Block 3 nachgebessert:** Schatten der Türme auf dem Asphalt; vier Dachfarben für flache Blöcke; Häuser mit Gärten am Rand jeder Stufe, kleine Städte zur Hälfte Häuser; kein gerader Ring mehr; acht Fassungen, gewählt nach Bauten und Achsen auf Wasser; keine Äcker in der Stadt; Hafen mit Strasse, Parkplatz und Rasen.
+- **Speicher:** Heap 525 MB, Kacheln 50 bis 51 MB (unter 53 MB); 1×: 15 von 360, 4×: 260.
+- **Tests:** `schnell`, `pixmap`, `pixel`, `neu 171`, `pixgleich` gegen main: alles gleich.
+- **NÄCHSTER SCHRITT:** zweite Prüfung Block 3 (Punkte 9, 11, 12, 14); dann Schlussbilder und Schlussprüfung.
+

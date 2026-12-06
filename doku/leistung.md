@@ -430,6 +430,8 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | Runde 11 Block 3, CPU 4× | 518 / 523 / 526 MB | 410 / 46 MB | 5.0 / 27.8 ms | 67 / 117 ms / 259 von 360 |
 | Runde 11 Block 4 | 519 / 523 / 525 MB | 413 / 46 MB | 0.8 / 6.4 ms | 16.7 / 49.9 ms / 31 von 360 |
 | Runde 11 Block 4, CPU 4× | 519 / 523 / 525 MB | 412 / 48 MB | 4.1 / 19.0 ms | 50.1 / 116.6 ms / 247 von 360 |
+| Runde 11 Nachbesserung Block 3 | – / – / 525 MB | 416 / 50 MB | 0.7 / 5.8 ms | 16.7 / 33.4 ms / 15 von 360 |
+| Runde 11 Nachbesserung Block 3, CPU 4× | – / – / 525 MB | 412 / 51 MB | 4.5 / 24.0 ms | 50.1 / 116.7 ms / 260 von 360 |
 
 Runde 10, vorher und nachher (Pixel, gleiche Messung mit drei Zoomläufen):
 - Heap weit / nah / nach dem Zoomen: vorher 522–523 / 524–526 / 528 MB, nachher 518 / 521–522 / 525–526 MB, also 3 bis 5 MB weniger.
@@ -699,4 +701,8 @@ Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht 
 ### Runde 11, Block 4
 - Speicher gleich (Heap 525 MB, Kacheln 46 bis 48 MB). Das Gleis hat pro Strecke zwei Mengen mehr (Bahnsteigdach), der Bahnhof ist ein Pfad wie bisher; in der mittleren Stufe fällt die Strasse neben dem Gleis weg.
 - Der Schnee braucht pro Kunstpixel eine Lichtrechnung mehr, aber nur nahe der Schneegrenze (sonst wie bisher die frühe Abkürzung `low`); der grobe Zufall fällt weg.
+
+### Runde 11, Nachbesserung Block 3
+- Heap gleich (525 MB). Kacheln 50 bis 51 MB statt 46 bis 48 MB: Der Hafen hat einen breiteren Hof und die Städte acht statt vier Fassungen, darum sind einige Gebäudebilder mehr im Speicher. Unter der Grenze aus Runde 10 (53 MB).
+- Bilder über 33 ms: 15 von 360 (1×), 260 (4×); im Rauschen der früheren Messungen.
 
