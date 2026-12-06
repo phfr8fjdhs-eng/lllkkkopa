@@ -716,3 +716,21 @@ Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte
 - Nicht auf main pushen.
 
 ## Stand Runde 10
+
+### Block 1: Speicher und Zoomen (fertig, 2 Prüfungen: `doku/pruefer/runde10-block1-pruefung1.md`, `-pruefung2.md`)
+- Gemessen (`test/speicher.js`, Profil mit `PROF=1`): Das Teuerste war `PW.mark` (13 von 31 s). Es zählte in jedem Bild den ganzen Rückstau geänderter Felder; jetzt nur die gemalten.
+- Die Gebäudeliste pro Kachel wird alle 15 Bilder statt in jedem neu gemacht.
+- Beim Herauszoomen steht die feinere Stufe ein. Die Übersicht der ganzen Karte (Stufe 6, etwa 3 MB) bleibt immer im Speicher, die Obergrenze der Kacheln sinkt dafür von 64 auf 56 MB. Bei mittel und weit gibt es keine Zwischen-Ersatzstufe mehr.
+- `View.draw` beim Zoomen: Median 0.8 statt 3.5 ms, 95 % 10 statt 16 ms. Bilder über 33 ms: 35–59 statt 44–111 von 360. Heap gleich (528 MB), Kacheln 35–43 statt 41–44 MB.
+- Symbole bei mittel und weit; gezeichnete Städte, Fabriken und Häfen nur nah.
+- Fahrzeuge, Rauch und Züge am Bahnsteig nur beim Spielzoom; das Stadtbild mit Fahrzeugen wird erst dort gebaut.
+- Keine leuchtenden Fenster in der modernen Stadt.
+- Bei mittel und weit hat jedes Land Farbe (34 %) und Grenze, auch unter dem Nebel.
+- Prüfung 2: Punkt 2 und 4 ja, Punkt 1, 3 und 5 nein (siehe «Offen»).
+
+### Offen
+- Block 1, Punkt 1: Nach einem schnellen Zoomschritt steht für einen Moment (unter 1 s) die grobe Übersicht da, als Klötzchen mit Kanten neben dem scharfen Teil. Geglättet war es langsamer (84 statt 43 Bilder über 33 ms) und verschwommen. Die Bilder über 33 ms kommen fast ganz vom Zeichnen des Browsers ohne Grafikkarte («(program)» im Profil), nicht vom JavaScript.
+- Block 1, Punkt 3: Beim Spielzoom fehlen Fabrikrauch und Fahrzeuge auf der Strasse. Rauch kommt nur bei der Fabrik des Spielers und dem gezeichneten Kamin. Busse und Taxis verschwinden mit Block 3 (Punkt 14) ohnehin, darum dort nicht weiter verfolgt.
+- Block 1, Punkt 5: Steht die Übersicht ein (mehr als zwei Stufen gröber), fehlt für diesen Moment die Überlagerung der Länder. Ihre Grenzen wären dort Farbklötze von 4 bis 16 Feldern. Sobald die Stufe da ist (bei «weit» nach unter 2.5 s), ist jedes Land gefärbt.
+
+NÄCHSTER SCHRITT: Block 2 (Städte): Recherche, dann ein neues, einfaches Stadtbild mit 6 Stufen, kleiner als heute, nie über die Grenze, mit ruhiger Lichtung.

@@ -470,15 +470,15 @@
     if (ga) iso.box(x + a + 0.05, y + b * 0.3, z, ga, b * 0.7, 4, { l: (s2, t) => (s2 > 0.2 && s2 < ga - 0.2 && t < 3 ? (Math.floor(t * 2) & 1 ? K.wh3 : K.wh2) : K.wh1), r: K.wh3, t: K.wh2, hi: K.wh0, lo: K.wh4, k: 1 });
   }
   function gtower(iso, x, y, z, a, b, h, v) {
-    tower(iso, x, y, z, a, b, h, { lit: 0.12, top: v === 1, antenna: v === 1 });
+    tower(iso, x, y, z, a, b, h, { top: v === 1, antenna: v === 1 });   // (round 10: no lit windows)
     if (v === 0) { iso.box(x + a * 0.25, y + b * 0.3, z + h, a * 0.5, b * 0.4, 3, { l: K.st1, r: K.st3, t: K.st2, hi: K.st0, k: 1 }); }
-    if (v === 2) { tower(iso, x + a * 0.2, y + b * 0.2, z + h, a * 0.6, b * 0.6, 6, { lit: 0.1 }); }
+    if (v === 2) { tower(iso, x + a * 0.2, y + b * 0.2, z + h, a * 0.6, b * 0.6, 6); }
   }
   function stepTower(iso, x, y, z, a, b, h) {
     block(iso, x, y, z, a, b, Math.round(h * 0.35), { floor: 3, tone: 2, ac: true });
-    tower(iso, x + a * 0.15, y + b * 0.15, z + Math.round(h * 0.35), a * 0.7, b * 0.7, Math.round(h * 0.4), { lit: 0.1 });
+    tower(iso, x + a * 0.15, y + b * 0.15, z + Math.round(h * 0.35), a * 0.7, b * 0.7, Math.round(h * 0.4));
     const z2 = z + Math.round(h * 0.75), a2 = a * 0.42, x2 = x + a * 0.29, y2 = y + b * 0.29;
-    tower(iso, x2, y2, z2, a2, a2, Math.round(h * 0.25), { lit: 0.1 });
+    tower(iso, x2, y2, z2, a2, a2, Math.round(h * 0.25));
     // the helipad: a dark disc with a light ring and an H
     const zt = z2 + Math.round(h * 0.25), [px, py] = iso.at(x2 + a2 / 2, y2 + a2 / 2, zt);
     iso.p.obj(1, false);
@@ -492,7 +492,8 @@
     iso.face([x + 1, y + 1, z + 5], [a - 2, 0, 0], [0, b - 2, 0], false, (u, v2) => (Math.abs(u - 0.5) < 0.02 || u < 0.03 || u > 0.97 || v2 < 0.04 || v2 > 0.96 ? K.knob : (Math.floor(u * 8) & 1 ? K.gr1 : C('#609761'))));
     for (const [cx, cy] of [[x, y], [x + a, y], [x, y + b], [x + a, y + b]]) { const [px, py] = iso.at(cx, cy, z + 5); iso.stamp(px, py, ['a', 'p', 'p', 'p', 'p', 'p'], { a: K.knob, p: K.st3 }, 1, false); }
   }
-  function cityModern(st, alt, skip) {
+  // near: with the cars, buses, taxis and bikes (only at the game's zoom, round 10, block 1)
+  function cityModern(st, alt, skip, near) {
     LIT = alt ? 7 : 0;
     const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
@@ -588,7 +589,7 @@
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
     for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
-    for (const [cx, cy, ax, kd] of pl.cars) {
+    if (near) for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
       // (round 8, review: «bus or shelter, not readable, the building's colours»): a blue roof with a light
       // band along it, dark windscreens at both ends; windows along its side
@@ -657,7 +658,7 @@
     iso.p.castShadows(HK);
     return iso.p.trim();
   }
-  function city(st, alt, skip) { return G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval(st & 7, alt) : cityModern(st, alt, skip); }
+  function city(st, alt, skip, near) { return G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval(st & 7, alt) : cityModern(st, alt, skip, near); }
   function cottage(v) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cottageMedieval : cottageModern)(v); }
 
   // ---------------------------------------------------------------- factory, pictures A to E

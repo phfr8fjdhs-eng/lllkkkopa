@@ -73,7 +73,7 @@
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
-    const all = [...CACHE.values()].filter(function (t) { return t.cv && t.seen < FRAME; }).sort(function (a, b) { return a.seen - b.seen; });
+    const all = [...CACHE.values()].filter(function (t) { return t.cv && t.seen < FRAME && t.lv !== TOP; }).sort(function (a, b) { return a.seen - b.seen; });
     for (const t of all) {
       if (BYTES <= max * 0.9) break;
       CACHE.delete(keyOf(t.lv, t.tx, t.ty)); BYTES -= t.bytes;
@@ -315,7 +315,7 @@
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
-      mask: t.maskA.slice(), fog: fog, tint: S.tint, border: S.border, band: S.band, bandA: S.bandA };
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintFar: S.tintFar, border: S.border, band: S.band, bandA: S.bandA };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
@@ -439,8 +439,20 @@
     return v;
   }
   const OPENC = new Map();
+  // round 10, block 1: the lists are made again only when the stage's tile size changes or every
+  // BUCKET_EVERY frames (a quarter second), not every frame (zooming: 2 ms a frame and the garbage
+  // of a signature string per tile); a new building comes into its tile at most that much later
+  const BUCKET_EVERY = 15, SIGS = new Map();
+  let BUCKET_AT = -1e9, BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null;
+  function sigAt(key) {
+    let s = SIGS.get(key);
+    if (s === undefined) { const l = BUCKET.get(key); s = l ? sigOf(l) : ''; SIGS.set(key, s); }
+    return s;
+  }
   function buckets(g, F, towns) {   // towns: only the towns (the overview: their clearing), no rails
-    BUCKET.clear();
+    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && FRAME - BUCKET_AT < BUCKET_EVERY) return;
+    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns; BUCKET_AT = FRAME;
+    BUCKET.clear(); SIGS.clear();
     const r = g.R.structDist, KIND = PW.KIND;
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
@@ -698,7 +710,15 @@
   };
   const PREW = [];
   let IDLE = null;
+  // round 10, block 1: the overview of the whole map (stage TOP, tiles of 1024 fields, one art pixel
+  // for four fields, 18 on the Earth, about 3 MB inside cacheMB) is always kept:
+  // zooming or jumping anywhere, the landscape stands in coarse until the stage comes, never the plain
+  // map of the other style (stage 7 was tried: one art pixel for 8 fields, a blur near); made when the
+  // workers have nothing nearer to do (stage 5 was tried too: 11 MB more than before round 10)
+  const TOP = 6;
   function prewarm(g, lv, v) {
+    const FT = fieldsOf(TOP);
+    for (let ty = 0; ty * FT < g.H; ty++) for (let tx = 0; tx * FT < g.W; tx++) want(TOP, tx, ty, '', NONE, 150 + tx + ty);   // after the view and the home tiles: the first sharp view does not wait
     const h = g.human;
     if (!h) return;
     const spawn = h.spawnTile !== undefined && h.spawnTile >= 0;   // chosen, even before the game runs: start then
@@ -774,12 +794,12 @@
   // stage has a coarser one standing in (at the rim of the view), as before. A new stage, or a jump
   // of the camera further than the view, asks anew.
   const SHOW = { lv: -1, ok: false, x: 0, y: 0 };
-  function complete(v, l) {
+  function complete(v, l, whole) {
     const F2 = fieldsOf(l);
     for (let ty = Math.floor(v.vy0 / F2); ty * F2 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F2); tx * F2 < v.vx1; tx++) {
       const t = CACHE.get(keyOf(l, tx, ty));
       if (t && t.cv) continue;
-      if (l !== 0 || !partsDone(v, tx, ty)) return false;
+      if (l !== 0 || whole || !partsDone(v, tx, ty)) return false;
     }
     return true;
   }
@@ -788,7 +808,10 @@
     if (SHOW.lv !== v.lv || Math.abs(cx - SHOW.x) > v.vx1 - v.vx0 || Math.abs(cy - SHOW.y) > v.vy1 - v.vy0) SHOW.ok = false;
     SHOW.lv = v.lv; SHOW.x = cx; SHOW.y = cy;
     if (SHOW.ok) return v.lv;
-    for (let l = v.lv; l <= v.lv + 4; l++) if (complete(v, l)) { if (l === v.lv) SHOW.ok = true; return l; }
+    for (let l = v.lv; l <= TOP; l++) if (complete(v, l)) { if (l === v.lv) SHOW.ok = true; return l; }   // (round 10: up to the overview of the whole map, always there)
+    // round 10, block 1: zooming out, the finer stage just left stands in, drawn smaller, until this
+    // one is there (as map viewers keep the old tiles scaled): no plain map between two stages
+    for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
     return -1;
   }
   PW.covers = function (viewObj, g, z, ox, oy) {
@@ -797,10 +820,10 @@
     if (v.vx1 <= v.vx0) return true;
     const fl = floorOf(v);
     if (fl < 0) return false;
-    if (fl > v.lv) return true;
+    if (fl !== v.lv) return true;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       let ok = false;
-      for (let l2 = v.lv; l2 <= v.lv + 4 && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
+      for (let l2 = v.lv; l2 <= TOP && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
       // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
       if (!ok && v.lv === 0) ok = partsDone(v, tx, ty);
       if (!ok) return false;
@@ -827,7 +850,9 @@
     // (then the stage between, so the view sharpens in whole steps: coarse, half, sharp)
     // (near, the coarse one is stage 3, not 2: stage 2 has tiles of the near stage's size, 6 to 9 for the
     // view, each a job of 100 ms before the sharp parts; stage 3 is 1 to 2 of them)
-    for (let d = 2; d >= 1; d--) {
+    // (round 10, block 1: at the middle and far stage only the one two stages up; the overview of the
+    // whole map stands in below it, and the stage between was 24 jobs before the view's own on the Earth)
+    for (let d = 2; d >= (lv ? 2 : 1); d--) {
       const lvC = Math.min(lv + d + (lv === 0 && d === 2 ? 1 : 0), 7), FC = fieldsOf(lvC);
       for (let ty = Math.floor(v.vy0 / FC); ty * FC < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / FC); tx * FC < v.vx1; tx++) want(lvC, tx, ty, '', NONE, (lv ? -100 : -5) + 40 * (2 - d));   // (near after the parts in view: sharp first)
     }
@@ -841,28 +866,33 @@
     const OX = Math.round(ox * dpr), OY = Math.round(oy * dpr);
     const drawn = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigOf(list);
+      const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigAt(ty * 4096 + tx);
       const inView = tx * F < v.vx1 && (tx + 1) * F > v.vx0 && ty * F < v.vy1 && (ty + 1) * F > v.vy0;
       // near, a tile only partly in view: its part comes first, the whole tile after the others in view
       const partly = lv === 0 && inView;   // (round 7: every one; its parts in view come first, partsOf)
       const prio = (inView ? (partly ? 10 : 0) : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
+      if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
       if (t && FL <= lv) { blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t); if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
       // a coarser stage stands in (its tiles cover this one); else the plain map shows through
       let found = false;
-      for (let l2 = Math.max(lv + 1, FL); l2 <= lv + 4 && !found; l2++) {
+      for (let l2 = Math.max(lv + 1, FL); l2 <= TOP && !found; l2++) {
         const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
         if (t2 && t2.cv) {
           t2.seen = FRAME;
           const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
           const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
+          // (round 10: drawn smoothed when two stages coarser was tried, as map viewers do: the software
+          // raster took longer, 84 instead of 43 frames over 33 ms in test/speicher.js; coarse pixels it is)
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(t2.cv, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
           // round 4: the fog over a stand-in too (it has no overlay of this stage): never a bright patch
           // (round 7: its own overlay, worked out like any tile's: the same frayed fog edge and the realms,
           // not the smooth veil of the cells with two or three bands of half tones at its edge)
-          const o2 = overlay(g, t2, K, viewObj, false), fc = viewObj.fogCv;
+          // (round 10, review of block 1: more than two stages coarser, its overlay is left out, its borders
+          // would be thick blocks of colour, smoothed a glow; the landscape alone for that moment)
+          const o2 = l2 - lv <= 2 ? overlay(g, t2, K, viewObj, false) : null, fc = viewObj.fogCv;
           if (o2) ctx.drawImage(o2, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
           else if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
           ctx.imageSmoothingEnabled = lv > 2;
@@ -920,7 +950,7 @@
       // no overlay yet: a coarser tile's overlay (round 7: the same edge of the fog), else the fog of
       // the game, smooth, over this tile (never a bright square)
       let o2 = null, t2 = null;
-      for (let l2 = t.lv + 1; l2 <= t.lv + 4 && !o2; l2++) {
+      for (let l2 = t.lv + 1; l2 <= t.lv + 2 && !o2; l2++) {   // (round 10: two stages up at most; further up its borders are thick blocks)
         const F2 = fieldsOf(l2), Fd = fieldsOf(t.lv);
         t2 = CACHE.get(keyOf(l2, Math.floor(t.tx * Fd / F2), Math.floor(t.ty * Fd / F2)));
         if (t2 && t2.cv && t2.ov && (!viewObj.fogGrid || t2.ovFog)) o2 = t2.ov;
@@ -942,6 +972,23 @@
     PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;   // (tiles drawn without their overlay yet: the stand-in fog)
     return true;
   };
+  // round 10, block 1: the tiles of a finer stage l2 over the fields x, y, w, h, drawn smaller (with
+  // their overlay), while the stage of the zoom is being made
+  function finer(ctx, g, viewObj, K, l2, x, y, w, h, OX, OY, zd) {
+    const F2 = fieldsOf(l2), k2 = kOf(K, l2);
+    ctx.imageSmoothingEnabled = true;
+    for (let ty = Math.floor(y / F2); ty * F2 < y + h; ty++) for (let tx = Math.floor(x / F2); tx * F2 < x + w; tx++) {
+      const t2 = CACHE.get(keyOf(l2, tx, ty));
+      if (!t2 || !t2.cv) continue;
+      t2.seen = FRAME;
+      const x0 = Math.max(x, tx * F2), y0 = Math.max(y, ty * F2), x1 = Math.min(x + w, (tx + 1) * F2, g.W), y1 = Math.min(y + h, (ty + 1) * F2, g.H);
+      if (x1 <= x0 || y1 <= y0) continue;
+      const sx = (x0 - tx * F2) * k2, sy = (y0 - ty * F2) * k2, sw = (x1 - x0) * k2, sh = (y1 - y0) * k2;
+      ctx.drawImage(t2.cv, sx, sy, sw, sh, OX + x0 * zd, OY + y0 * zd, (x1 - x0) * zd, (y1 - y0) * zd);
+      const o2 = overlay(g, t2, K, viewObj, false);
+      if (o2) ctx.drawImage(o2, sx, sy, sw, sh, OX + x0 * zd, OY + y0 * zd, (x1 - x0) * zd, (y1 - y0) * zd);
+    }
+  }
   // round 8, Phase 4 (review 7: «the streets partly mauve, partly grey»): the overlays of the last frame,
   // drawn again over the page's roads (src/06_view.js roadPix: they come after the landscape, untinted)
   const OVL = [];

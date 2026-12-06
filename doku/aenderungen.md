@@ -3,6 +3,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
+Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
+- **Block 1, Speicher und Zoomen:**
+  - `PW.mark` zählt nur noch die gemalten Felder statt des ganzen Rückstaus; das war der teuerste Teil beim Zoomen.
+  - Die Gebäudelisten pro Kachel werden alle 15 Bilder neu gemacht statt in jedem. Grund: Ein neues Gebäude erscheint so höchstens eine Viertelsekunde später, der Gewinn ist 2 ms pro Bild.
+  - Beim Herauszoomen steht die feinere Stufe ein, wie bei Kartenansichten im Netz.
+  - Gezeichnete Städte, Fabriken und Häfen gibt es nur noch in der nahen Stufe; bei mittel und weit stehen die Symbole des Spiels.
+  - Autos, Busse, Taxis, Velos, Fabrikrauch und Züge am Bahnsteig erscheinen nur beim Spielzoom (2 Bildpunkte oder mehr pro Kunstpixel). Erst dort wird das Stadtbild mit Fahrzeugen gebaut.
+  - Keine leuchtenden Fenster mehr in der modernen Stadt, darum auch kein zweites Bild zum Umschalten. Die mittelalterliche Variante ist unverändert.
+  - Bei mittel und weit hat jedes Gebiet seine Farbe (34 %) und eine Grenzlinie, auch unter dem Nebel. Entscheid: Der Auftrag verlangt «dauerhaft»; vorher lag die Farbe fremder Länder bei 3,5 % und war damit unsichtbar.
+
 ## Runde 9: Pixel-Version, Stadtplan umbauen statt flicken (ab 05.12.2026)
 
 - **Phase 0, Aufräumen:** `doku/pixel-auftrag.md` war 361 KB gross und füllte jede neue Sitzung. Runde 1 bis 8 liegen unverändert in `doku/archiv/pixel-auftrag-runde1-8.md`; die neue Datei hat nur noch die offenen Fehler von Runde 8 (eine Zeile pro Fehler), «In Ordnung» von Runde 7 und den Auftrag von Runde 9. Prüferantworten kommen in `doku/pruefer/`. Dieses Protokoll ab Runde 6 rückwärts liegt in `doku/archiv/aenderungen-bis-runde6.md`; Entscheid: auch die älteren Einträge zum Spiel (vor den Runden) mitverschieben, weil sie alle älter als Runde 7 sind und die Verweise darauf (Datumsangaben in `erde.md`, `langes-spiel.md`, `testschalter.md`, `leistung.md`, `neuheiten.md`, `stil.md`) auf das Archiv angepasst wurden. Vergleichsbilder von Runde 1 bis 6 aus `docs/assets` gelöscht (in der Git-Geschichte); das Spiel lädt keine davon.

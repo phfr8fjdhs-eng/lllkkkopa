@@ -409,6 +409,23 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | vorher, klassisch (`build/index.html`) | 424 / 423 / 423 MB | – | 1.6 / 2.7 ms | 16.7 / 16.7 ms / 0 |
 | vorher, Pixel | 524 / 527 / 528 MB | 427 / 34 MB | 2.5 / 10.7 ms | 16.7 / 50 ms / 17 |
 | vorher, Pixel, CPU 4× | – / 525 / 528 MB | 427 / 38 MB | 12.4 / 41.9 ms | 167 / 250 ms / 119 |
+| vorher, Pixel, Zoom dreimal (`test/speicher.js` ab Block 1) | 522–523 / 524–526 / 528 MB | 427 / 41–44 MB | 3.1–4.0 / 13.8–19.1 ms | 16.7–33 / 50–67 ms / 44–111 von 360 |
+| nach Block 1, Pixel, Zoom dreimal | 521–523 / 524–526 / 528–530 MB | 427 / 35–43 MB (Obergrenze 56 statt 64 MB) | 0.7–0.9 / 7.9–12.2 ms | 16.7 / 50 ms / 35–59 von 360 |
+| nach Block 1, Pixel, CPU 4×, Zoom dreimal | – / 526 / 530 MB | 427 / 41 MB | 3.8–5.2 / 26–31 ms | 83–100 / 183 ms / 344–349 von 360 |
+
+Ab Block 1 läuft der Zoom dreimal, und vor jeder Heap-Messung gibt es drei Müllabfuhren. Grund: Einzelne Läufe schwankten um 2 MB und um den Faktor 2 bei den Bildern über 33 ms.
+
+Block 1 (Profil mit `PROF=1 node test/speicher.js 4`, Eigenzeit über die 120 Bilder):
+- Vorher gingen 13 von 31 s in `PW.mark`: `View.flush` malt mit Budget (4 ms) nur einen Teil des Rückstaus, aber `PW.mark` zählte in jedem Bild den ganzen Rückstau (nach 30 Minuten Spiel über eine Million Felder) für die Versionen der Überlagerung. Jetzt zählt es nur die gemalten Felder. Das war der teuerste Teil.
+- `buckets` (Gebäude pro Kachel) und die Signatur jeder Kachel als Text liefen in jedem Bild: 2 ms pro Bild und viel Müll. Jetzt nur bei neuer Kachelgrösse oder alle 15 Bilder; die Müllabfuhr fiel bei CPU 1× von 446 auf 30 ms.
+- Beim Herauszoomen steht die feinere Stufe verkleinert, bis die neue fertig ist (vorher kurz die schlichte Karte).
+- Die Übersicht der ganzen Karte (Stufe 6, 18 Kacheln auf der Erde, etwa 3 MB) wird gemacht, wenn die Worker nichts anderes zu tun haben, und bleibt im Speicher. Sie steht überall ein, wo noch nichts Feineres da ist, also nie mehr die schlichte Karte. Die Obergrenze der Kacheln sinkt dafür von 64 auf 56 MB. Versucht und verworfen:
+  - Stufe 7: ein Kunstpixel für 8 Felder, nah nur ein Brei;
+  - Stufe 5: 11 MB mehr;
+  - der Ersatz geglättet gezeichnet: 84 statt 43 Bilder über 33 ms, weil der Browser ohne Grafikkarte glätten muss.
+- Nach Prüfung 1: Bei mittel und weit wird nur noch die Ersatzstufe zwei Stufen höher verlangt, nicht auch die eine dazwischen. Vorher musste der Worker auf der Erde 36 Ersatzkacheln rechnen, bevor die Ansicht selbst drankam. Bei «weit» war die Ansicht nach 2.5 s darum noch nicht gefärbt.
+- Die Überlagerung (Länder, Grenzen) einer Ersatzkachel kommt nur mit, wenn diese höchstens zwei Stufen gröber ist. Bei grösserem Abstand wären die Grenzen dicke Farbklötze; für diesen Moment steht nur die Landschaft da.
+- Was bleibt: Der Abstand zwischen Bildern geht fast ganz in «(program)» (2.4 von 3.5 s bei CPU 1×). Das ist das Zeichnen der Kacheln durch den Browser selbst. Headless läuft das ohne Grafikkarte, und vier Kachel-Worker teilen sich mit der Seite vier Kerne. JavaScript braucht pro Bild im Median noch 0.8 ms. Der Abstand schwankt von Lauf zu Lauf stark (16 bis 30 Bilder über 33 ms), darum stehen Bereiche in der Tabelle.
 
 ## Gemessen am 05.12.2026, Runde 7 der Pixel-Version
 Neu sind:

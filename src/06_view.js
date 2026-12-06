@@ -96,7 +96,7 @@
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
-  let PIXEL = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
+  let PIXEL = false, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
   const PD = G.PixDraw;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
   function fogHides(g, u) {
@@ -674,9 +674,9 @@
   // budget: at most that many milliseconds of painting (checked every 512 tiles); what is left
   // stays marked and comes with the next call. Without a budget everything is painted.
   View.prototype.flush = function (budget) {
-    const g = this.game, n = g.dirtyN;
-    if (n && g.lang && G.PixWorld) G.PixWorld.mark(g, g.dirty, n);   // the pixel page: tint and borders of these tiles anew
+    const g = this.game, n = g.dirtyN, pw = g.lang && G.PixWorld;
     if (this.glm) {
+      if (n && pw) pw.mark(g, g.dirty, n);   // the pixel page: tint and borders of these tiles anew
       // the graphics card: only the numbers of the changed tiles, the colours are its work
       const d = g.dirty, f = g.dirtyFlag, glm = this.glm;
       for (let i = 0; i < n; i++) { const t = d[i]; f[t] = 0; glm.mark(t); }
@@ -699,6 +699,9 @@
       if (by > b1) b1 = by;
       if (budget && (i & 511) === 0 && performance.now() - t0 > budget) break;
     }
+    // the pixel page: tint and borders of the painted tiles anew (only those: what is left over
+    // budget comes again next time; until round 10 the whole backlog was counted every frame)
+    if (pw) pw.mark(g, d, i);
     // what is left moves to the front of the list
     if (i < n) d.copyWithin(0, i, n);
     g.dirtyN = n - i;
@@ -888,7 +891,10 @@
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
     if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
-    PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) <= 2 ? 99 : 0) : z * (g.S || 1), now) > 0;
+    PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
+    // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
+    // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
+    PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2;
     if (PIXEL) PD.frame();
     ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
@@ -2837,13 +2843,13 @@
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, u.level, u.built, frame, true, kind === 'city' && PW_U ? railDirs(u) : 0, off && off[2]), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const pic = PD.building(kind, u.level, u.built, frame, true, kind === 'city' && PW_U ? railDirs(u) : 0, off && off[2], PIX_NEAR), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
         if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
-          if (own0 && !far && u.built && pic.smoke && PD.lastLv === 0 && PD.lastN >= 1) smoke(ctx, pic, u.id);   // only at full size: smaller, a puff would be a block
+          if (own0 && !far && u.built && pic.smoke && PIX_NEAR) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           const o = u.owner;
           ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
@@ -3390,7 +3396,7 @@
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
     SHIP_GL = !PIXEL && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // not with the pixel style
-    try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); if (PIXEL && PW_U && G.PixWorld) this.parkedTrains(ctx, g, z, ox, oy, now); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
+    try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); if (PIXEL && PW_U && G.PixWorld && PIX_NEAR) this.parkedTrains(ctx, g, z, ox, oy, now); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
   };
   // Round 6 (only the picture): a train that reached the end of its route (the game takes it off
   // there) stands on at the platform of the station for a few seconds before it goes. The page

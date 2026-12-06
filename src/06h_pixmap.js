@@ -2331,7 +2331,7 @@
       }
     }
     // 2. tint, band, border on the land
-    const al = Math.round(m.tint * 255), bwA = Math.max(1, Math.round(m.border / (1 << m.lv))), bandA = Math.max(1, Math.round(m.band / (1 << m.lv))), ba = Math.round(m.bandA * 255);
+    const far = m.lv >= 1, alF = Math.round(m.tintFar * 255), al = Math.round(m.tint * 255), bwA = Math.max(1, Math.round(m.border / (1 << m.lv))), bandA = Math.max(1, Math.round(m.band / (1 << m.lv))), ba = Math.round(m.bandA * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
       if (mask[i] !== 1 && mask[i] !== 4) continue;
@@ -2345,7 +2345,15 @@
       }
       // round 7: where a foreign realm meets the player's, only the player's side draws the line (before,
       // both did: a second line in the neighbour's colour beside the own, «a double border»)
-      const rgb = pal[o] & 0xffffff, mine = o === h, line = mine ? dist <= bwA : other !== h && dist <= (m.lv >= 2 ? 0 : 1);
+      const rgb = pal[o] & 0xffffff, mine = o === h;
+      if (far) {
+        // round 10, block 1 (point 5): middle and far, every realm in its colour with its border, the
+        // same for all and always (under the fog too): the countries of the map can be told apart
+        const ln = mine ? dist <= bwA : other !== h && dist <= 1;
+        out[i] = ((ln ? 230 : mine && dist <= bwA + bandA ? ba : alF) << 24 | rgb) >>> 0;
+        continue;
+      }
+      const line = mine ? dist <= bwA : other !== h && dist <= 1;
       out[i] = ((line ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (mine ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint (review 6.4: far, no line between foreign realms, a hair line of one screen pixel that showed their young square shapes)
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
@@ -2381,7 +2389,7 @@
           // shade darker than the veil instead, so the land's shape stays, never lighter
           // (round 6: no border lines under the veil, they showed the straight tiles; a line pixel takes the
           // realm's faint tint like its neighbours)
-          const i = y * aw + x, c0 = out[i], line = (c0 >>> 24) >= 80, c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
+          const i = y * aw + x, c0 = out[i], line = !far && (c0 >>> 24) >= 80, c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = far ? c >>> 24 : Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
         }
