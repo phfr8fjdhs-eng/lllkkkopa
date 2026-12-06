@@ -9,15 +9,15 @@ const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
-const ALL = ['klassisch', 'arsenal', 'grenzen', 'lang'];   // klassisch fights as «Grenzland» (the default)
+const ALL = ['klassisch', 'arsenal', 'grenzen', 'lang', 'neu'];   // neu: «Langes Spiel» with «Neue Änderungen»   // klassisch fights as «Grenzland» (the default)
 const which = process.argv[2] && process.argv[2] !== 'alle' ? [process.argv[2]] : ALL;
 const TICKS = +(process.argv[3] || 1500), SEED = +(process.argv[4] || 7);
 if (which.some((m) => ALL.indexOf(m) < 0)) { console.log('Modus unbekannt: ' + which.join(', ') + ' (' + ALL.join(', ') + ')'); process.exit(2); }
 
 function run(mode) {
-  const LANG = mode === 'lang', ARS = mode === 'arsenal', KAMPF = mode === 'grenzen' ? mode : undefined;
+  const LANG = mode === 'lang' || mode === 'neu', ARS = mode === 'arsenal', KAMPF = mode === 'grenzen' ? mode : undefined;
   const map = G.buildMap(480, 300, G.randomClassMap(480, 300, SEED), SEED, { id: 'zufall', name: 'Test', nations: [] });
-  const g = new G.Game(map, { seed: SEED, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, kampf: KAMPF, pfeile: true, punkt: true });
+  const g = new G.Game(map, { seed: SEED, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, neu: mode === 'neu', kampf: KAMPF, pfeile: true, punkt: true });
   g.setup([{ name: 'A' }, { name: 'B' }]);
   // in the mode both people have everything researched, so every weapon and building is tried
   if (LANG) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; }

@@ -302,7 +302,7 @@
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
       if (ports.length && g.build(p, UT.MINE, this.mineSpot(p, r.pick(ports)))) return;
     }
-    if (c[UT.PORT] >= 1 && c[UT.WARSHIP] < Math.min(3, c[UT.PORT]) && can(UT.WARSHIP, 1.5) && r.chance(3)) {
+    if (c[UT.PORT] >= 1 && c[UT.WARSHIP] + (p.yardN | 0) < Math.min(3, c[UT.PORT]) && can(UT.WARSHIP, 1.5) && r.chance(3)) {
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }

@@ -612,6 +612,11 @@ body.placing #cv { cursor: crosshair; }
 #goldCard .grow span { display: flex; align-items: center; gap: 7px; } #goldCard .grow svg { fill: currentColor; }
 #goldCard .grow b { font: 700 16px var(--display); color: #63d391; } #goldCard .grow.minus b { color: #ff8a80; }
 #goldCard .grow small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+#goldCard .grow.zero b { color: var(--muted); } #goldCard h3 em { float: right; font-style: normal; color: var(--text, #fff); letter-spacing: 0; }
+#goldCard .hint.warn { color: #ff8a80; }
+#goldCard .ptab { width: 100%; border-collapse: collapse; font-size: 13px; } #goldCard .ptab th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 0 4px 8px; }
+#goldCard .ptab td { text-align: right; padding: 5px 0 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; } #goldCard .ptab td:first-child, #goldCard .ptab th:first-child { text-align: left; padding-left: 0; }
+#goldCard .ptab td:first-child { display: flex; align-items: center; gap: 6px; white-space: normal; } #goldCard .ptab svg { fill: currentColor; } #goldCard .ptab tr.lock td { opacity: .55; }
 #statGold { cursor: pointer; }
 /* «Langes Spiel»: the list of own ships and planes */
 #fleetCard .flist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }

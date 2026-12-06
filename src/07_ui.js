@@ -160,14 +160,14 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, neu: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
   // the options of the game that the start screen decides
   function playOpts(c) {
     // planned arrows, rail deliveries and ports by level are always on (24.11.2026), no switch any more
-    return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true };
+    return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true, neu: c.neu !== false };
   }
   let plans = [];          // version «Pfeile»: arrows planned, not launched yet
   const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['arsenal', 'Arsenal', 'Zusätzlich: der Satellitenstrahl. Er kommt aus dem All, braucht kein Silo und lässt sich nicht abfangen. Und der Tarnturm: Er versteckt deine Gebäude ganz in seiner Nähe, bis die anderen nahe herankommen. Auch die Nationen setzen beides ein.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, mit der neuen Grafik im Pixel-Stil: Schiffe, Gebäude und Waffen als kleine Bilder schräg von oben. Eine eigene Version (eigene Seite).']];
@@ -409,6 +409,9 @@
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
         check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
+      // «Neue Änderungen» (6.12.2026): only for «Langes Spiel», shown with that mode
+      h += '<div class="field" id="fNeuBox"' + (isLang() ? '' : ' hidden') + '><div class="lab">Neu</div><div class="checks">' + check('fNeu', 'Neue Änderungen', cfg.neu !== false) + '</div>' +
+        '<p class="hint">Kleinere Schiffe beim Rauszoomen (Handelsschiffe als Punkte), Start nah beim eigenen Land, Bauzeit für Kriegsschiffe im Hafen, Finanzübersicht. Aus: wie bisher, zum Vergleichen.</p></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -450,6 +453,7 @@
         return;
       }
       cfg.mode = b.dataset.id; press(this, b); goSub();
+      if ($('fNeuBox')) $('fNeuBox').hidden = !isLang();
       $('fModeNote').textContent = MODES.find(function (m) { return m[0] === cfg.mode; })[2];
     });
     if ($('fEcon')) $('fEcon').addEventListener('click', function (e) {
@@ -493,6 +497,7 @@
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
       cfg.bots = +$('fBots').value;
     }
+    if ($('fNeu')) cfg.neu = $('fNeu').checked;
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
 
@@ -580,7 +585,7 @@
     turnLeft = 0;
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, neu: !!(m.opts && m.opts.neu), spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
@@ -674,7 +679,7 @@
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
-        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
+        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen, neu: playOpts(cfg).neu,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
@@ -824,7 +829,8 @@
         $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res;
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
-        view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
+        // «Neue Änderungen»: closer in, about 50 tiles across, so the seas around look wide (6.12.2026)
+        view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, game.neu ? within(Math.min(view.cw, view.ch) / 50, 3, 8) : within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
         if (!game.lv) addMsg('Los geht es. Breite dich aus, bevor es andere tun.', 'good');   // a level shows its own tips
         snd('start');
       } else if (e.k === 'raid') {
@@ -2234,7 +2240,80 @@
   // many stations the own network ties together. Hidden as long as there is neither.
   // «Langes Spiel» (29.11.2026): where the gold comes from and where it goes, per minute. The fixed
   // parts are worked out, trade, trains and conquest measured over the last minute (incLog).
+  // «Neue Änderungen» (game.neu, 6.12.2026): the finance card. Every line is one post
+  // { cat, icon, name, n, each, sum, hint } (per minute; n and each where there is a count), grouped
+  // by category: more kinds of income or cost (resources, later) are only more posts. Below the
+  // price list: what the next of each ship and building costs, its upkeep and building time.
+  function financePosts() {
+    const h = game.human, L = G.LANG, T = game.ticks, M = 600;
+    const a = incLog[0] || [T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0, h.shipK0 || 0, h.shipK1 || 0, h.shipK2 || 0, h.airTotal || 0];
+    const k = M / Math.max(50, T - a[0]), got = function (v, i) { return Math.round(((v || 0) - (a[i] || 0)) * k); };
+    const P = [];
+    const add = function (cat, icon, name, n, each, sum, hint) { P.push({ cat: cat, icon: icon, name: name, n: n, each: each, sum: sum, hint: hint || '' }); };
+    add('in', 'gold', 'Grundeinkommen', 0, 0, Math.round(100 * L.gold * M), 'für alle gleich');
+    add('in', 'city', 'Städte', h.cityLv, Math.round(L.cityGold * M), Math.round(h.cityLv * L.cityGold * M), 'pro Stadtstufe');
+    const fl = h.cnt[UT.FACTORY] | 0;
+    add('in', 'factory', 'Fabriken', fl, Math.round(L.fabGold * M), Math.round(fl * L.fabGold * M), 'pro Fabrikstufe, auch ohne Schienen');
+    for (let i = 0; i < 3; i++) add('trade', 'port', G.HAFEN.ships[i].name, 0, 0, got(h['shipK' + i], 4 + i), i === 2 ? 'nur ab Hafenstufe ' + G.HAFEN.ships[2].from : '');
+    add('trade', 'airfield', 'Frachtflüge', 0, 0, got(h.airTotal, 7), '');
+    add('trade', 'factory', 'Züge', 0, 0, got(h.trainTotal, 1), 'Fabrik mit Schienen zu Städten und Häfen');
+    add('war', 'sword', 'Eroberung', 0, 0, got(h.lootTotal, 3), 'Beute, wenn du ein Land ganz einnimmst');
+    // the fleet by class: at sea it costs, in port and on the slip not
+    const sea = [0, 0, 0, 0, 0, 0], port = [0, 0, 0, 0, 0, 0], slip = [0, 0, 0, 0, 0, 0];
+    let unis = 0, research = 0, rent = 0;
+    for (const u of h.units) {
+      if (!u.active) continue;
+      if (u.type === UT.WARSHIP) (u.docked ? port : sea)[u.cls || 0]++;
+      if (u.type === UT.PORT) { if (u.store) for (let c = 0; c < u.store.length; c++) port[c] += u.store[c] || 0; if (u.yard) for (const e of u.yard) slip[e.c]++; }
+      if (u.uni) { unis += L.uniUpkeep * M; if (h.lab && h.lab.length && h.fund) research += L.fundCost[h.fund] * M; }
+      if (u.base && u.built) rent += L.rent * M;
+    }
+    for (let c = 0; c < 6; c++) {
+      if (!sea[c] && !port[c] && !slip[c]) continue;
+      const each = Math.round(G.SHIP_CLASS[c].upkeep * L.shipUpkeep * M);
+      add('fleet', c === 2 ? 'sub' : c === 3 ? 'carrier' : c === 1 ? 'battleship' : 'warship', G.SHIP_CLASS[c].name, sea[c], each, -sea[c] * each,
+        sea[c] + ' auf See' + (port[c] ? ', ' + port[c] + ' im Hafen (gratis)' : '') + (slip[c] ? ', ' + slip[c] + ' im Bau' : ''));
+    }
+    if (unis) add('rest', 'flask', 'Unis', 0, 0, -Math.round(unis), '');
+    if (research) add('rest', 'flask', 'Forschungsgeld', 0, 0, -Math.round(research), 'im Forschungsfenster einstellbar');
+    if (rent) add('rest', 'port', 'Pacht für Stützpunkte', 0, 0, -Math.round(rent), '');
+    return P;
+  }
+  function showFinance() {
+    const h = game.human, L = G.LANG, M = 600, P = financePosts();
+    let net = 0;
+    for (const p of P) net += p.sum;
+    const sign = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(v)); };
+    const row = function (p) {
+      const cnt = p.n && p.each ? p.n + ' × ' + fmt(p.each) + ' · ' : '';
+      return '<div class="grow' + (p.sum < 0 ? ' minus' : '') + (p.sum === 0 ? ' zero' : '') + '"><span>' + svg(p.icon, 16) + p.name + '</span><b>' + sign(p.sum) + '</b>' +
+        (cnt || p.hint ? '<small>' + cnt + p.hint + '</small>' : '') + '</div>';
+    };
+    const CATS = [['in', 'Einnahmen'], ['trade', 'Handel (letzte Minute)'], ['war', 'Krieg (letzte Minute)'], ['fleet', 'Flotte: Unterhalt'], ['rest', 'Weitere Ausgaben']];
+    let s = '<div id="goldCard"><h2>Finanzen</h2><p class="big">' + sign(net) + ' <small>pro Minute · ' + fmt(Math.round(h.gold)) + ' Gold</small></p>';
+    if (net < 0 && h.gold > 0) s += '<p class="hint warn">Bei diesem Saldo reicht dein Gold noch etwa ' + Math.max(1, Math.round(h.gold / -net)) + ' Minuten.</p>';
+    for (const c of CATS) {
+      const rows = P.filter(function (p) { return p.cat === c[0]; });
+      if (!rows.length) continue;
+      let sum = 0; for (const p of rows) sum += p.sum;
+      s += '<h3>' + c[1] + ' <em>' + sign(sum) + '</em></h3>' + rows.map(row).join('');
+    }
+    // price list: ships (price, upkeep, building time) and buildings (the next one)
+    s += '<h3>Preise</h3><table class="ptab"><tr><th></th><th>Preis</th><th>Unterhalt/min</th><th>Bauzeit</th></tr>';
+    const ships = [[UT.WARSHIP, 0], [BS, 1], [7.2, 2], [7.7, 3]];
+    for (const e of ships) {
+      const c = e[1], tech = G.SHIP_TECH[c], lock = tech && !game.has(h, tech);
+      s += '<tr' + (lock ? ' class="lock"' : '') + '><td>' + svg(c === 2 ? 'sub' : c === 3 ? 'carrier' : c === 1 ? 'battleship' : 'warship', 14) + G.SHIP_CLASS[c].name + (lock ? ' <small>(Forschung ' + G.TECH_BY[tech].name + ')</small>' : '') + '</td><td>' + fmt(costOf(h, e[0])) + '</td><td>' +
+        fmt(Math.round(G.SHIP_CLASS[c].upkeep * L.shipUpkeep * M)) + '</td><td>' + Math.round(game.yardTicks(h, c) / 10) + ' s</td></tr>';
+    }
+    const bl = [[UT.CITY, 'city'], [UT.FACTORY, 'factory'], [UT.PORT, 'port'], [UT.DEFENSE, 'defense'], [UT.SAM, 'sam'], [UT.SILO, 'silo']];
+    for (const e of bl) s += '<tr><td>' + svg(e[1], 14) + G.UNAME[e[0]].replace('\u00AD', '') + '</td><td>' + fmt(costOf(h, e[0])) + '</td><td>–</td><td>' + Math.round(G.BUILD_TICKS[e[0]] / 10) + ' s</td></tr>';
+    s += '</table><p class="hint">Schiffe kosten Unterhalt nur auf See; im Hafen und im Bau nichts. Jedes weitere Schiff oder Gebäude derselben Art wird teurer, auch Schiffe, die noch im Bau sind. Ein Hafen baut ein Schiff auf einmal, ab Stufe 3 zwei.</p>';
+    s += '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    openModal(s, 'gold');
+  }
   function showGoldCard() {
+    if (game.neu) { showFinance(); return; }
     const h = game.human, L = G.LANG, T = game.ticks;
     const a = incLog[0] || [T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0], span = Math.max(50, T - a[0]), k = 600 / span;
     const base = Math.round(100 * L.gold * 600), cities = Math.round(h.cityLv * L.cityGold * 600), fabs = Math.round((h.cnt[UT.FACTORY] | 0) * L.fabGold * 600);
@@ -2263,7 +2342,7 @@
   function showIncome() {
     const h = game.human, T = game.ticks, el = $('incLine');
     if (!el) return;
-    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0]);
+    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0, h.shipK0 || 0, h.shipK1 || 0, h.shipK2 || 0, h.airTotal || 0]);
     while (incLog.length > 1 && T - incLog[1][0] >= 600) incLog.shift();
     const a = incLog[0], span = Math.max(50, T - a[0]), k = 600 / span;
     const tr = ((h.trainTotal || 0) - a[1]) * k, sh = ((h.shipTotal || 0) - a[2]) * k;

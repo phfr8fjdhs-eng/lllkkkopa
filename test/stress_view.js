@@ -17,6 +17,8 @@ const sizes = (process.argv[2] || '0,100,1000,5000,10000').split(',').map(Number
   await page.goto('file://' + (process.env.HTML || path.join(__dirname, '..', 'build', 'index.html')) + '?karte=welt&worker=0' + (process.env.GL ? '&gl=1' : ''));
   await page.waitForTimeout(800);
   if (process.env.MODE) await page.evaluate((m) => { const b = document.querySelector('#fMode [data-id="' + m + '"]'); if (b) b.click(); }, process.env.MODE);
+  // NEU=0 / NEU=1: the switch «Neue Änderungen» off or on (only with MODE=lang)
+  if (process.env.NEU) await page.evaluate((on) => { const el = document.getElementById('fNeu'); if (el) el.checked = on; }, process.env.NEU === '1');
   await page.click('#fStart');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 20000 });
   await page.evaluate(() => {

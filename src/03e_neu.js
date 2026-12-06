@@ -126,7 +126,33 @@
       if (d < 17 && d > 3) map.cover[t] = C.FARM;
     }
   }
+  // scene 169 (page only, never the game): every 5 s near the strait and out to the whole map, so
+  // the ships grow from dots and signs into hulls and back, until the player zooms himself
+  function shipTour(v, g) {
+    const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, fly: false, off: false });
+    if (a.off || !v.cam || !N || !N.flyTo) return;
+    if (a.fly) { if (v.fly) return; a.fly = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 20) / 50);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.fly = true;
+    if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(390, 300, Math.max(4, N.fitZoom(110, 70)));
+  }
   G.NEUES = [
+    {
+      n: 169, date: '06.12.2026', title: 'Langes Spiel: kleinere Schiffe, Werft, Finanzen', lang: true, neu: true,
+      text: 'Mit «Neue Änderungen» (Startmenü): Schiffe sind kleiner, von weitem nur noch Punkte und Zeichen. Kriegsschiffe werden im Hafen erst gebaut (blauer Ring). Ein Klick aufs Gold zeigt die Finanzen.',
+      map: { w: 900, h: 600, seed: 969, rough: 8, shapes: [rect(0, 0, 330, 600), rect(570, 0, 900, 600), circ(450, 300, 35)] },
+      me: { x: 160, y: 300, box: [0, 0, 340, 600], troops: 80000, gold: 3000000,
+        build: [[UT.PORT, 330, 120, 8], [UT.PORT, 330, 300, 3], [UT.PORT, 330, 480, 8], [UT.CITY, 200, 200, 5], [UT.FACTORY, 200, 400, 2]] },
+      foes: [{ name: 'Ostmark', x: 740, y: 300, box: [560, 0, 900, 600], troops: 80000,
+        build: [[UT.PORT, 570, 100, 8], [UT.PORT, 570, 300, 8], [UT.PORT, 570, 500, 8]] }],
+      allow: ALL, quest: none,
+      events: [[1, function (Q) { Q.ship(Q.me, 380, 250, 0); Q.ship(Q.me, 390, 350, 1); Q.ship(Q.foe[0], 520, 200, 0); Q.ship(Q.foe[0], 510, 420, 0); }]],
+      loop: [3, 40, function (Q, k) { Q.fire(Q.me, UT.WARSHIP, 360, 300 + (k % 2 ? 40 : -40)); }],
+      look: shipTour,
+      tips: [{ text: 'Hier: Finanzen, was was kostet.', el: '#statGold' }]
+    },
     {
       n: 168, date: '04.12.2026', title: 'Pixel-Version: Bahnhöfe, Brücken, Stadtformen', lang: true, pixel: true,
       text: 'Jede Siedlung der Pixel-Version hat jetzt einen Bahnhof nach ihrer Grösse: das Dorf eine Haltestelle mit Dach, Hütte und Velos, die Kleinstadt einen Bahnhof mit zwei Bahnsteigen, Treppen zur Unterführung, Bushaltestelle und Bus, die Grossstadt eine Glashalle über drei Gleisen mit Kopfbau, Vorplatz, Taxis und Bussen. Das Gleis führt in den Bahnhof, wo kein Zug herkommt, steht ein Prellbock. Ein ankommender Zug bleibt einen Moment am Bahnsteig stehen. Die Bahn quert den Fluss gerade auf einer Stahlbrücke mit Widerlagern und Pfeilern. Städte haben verschiedene Grundformen (Kreuz, Hauptstrasse, T, Raster), Bäume stehen in Reihen und Gruppen, der Fluss hat ein Ufer mit Schilf und Steinen, das Startgebiet ist rund.',

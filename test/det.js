@@ -8,13 +8,15 @@ const G = globalThis.G, UT = G.UT;
 // `node test/det.js arsenal`: the same with the Arsenal mode, cloaking towers included
 const ARS = process.argv[2] === 'arsenal';
 // `node test/det.js lang`: the same in the mode «Langes Spiel»
-const LANG = process.argv[2] === 'lang';
+// `node test/det.js neu`: «Langes Spiel» with the switch «Neue Änderungen» (shipyard, G.WERFT)
+const NEU = process.argv[2] === 'neu';
+const LANG = process.argv[2] === 'lang' || NEU;
 // in the mode: nuclear weapons from the start, so their arming is part of the run too
 if (LANG) { G.LANG.nukeFrom = { 13: 0, 14: 0, 15: 0 }; G.LANG.range = { 13: 1e5, 14: 1e5, 17: 1e5, 19: 1e5, 20: 1e5, 21: 1e5, 22: 1e5 }; }
 // `node test/det.js grenzland` / `node test/det.js grenzen`: one of the two combat systems
 const KAMPF = process.argv[2] === 'grenzland' || process.argv[2] === 'grenzen' ? process.argv[2] : undefined;
 const seed = 4242, map = G.buildMap(480, 300, G.randomClassMap(480, 300, seed), seed, { id: 'zufall', name: 'Test', nations: [] });
-const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
+const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, neu: NEU, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
 const a = make(), b = make();
 // in the mode both players have everything researched, so every weapon and building is tried
 if (LANG) for (const g of [a, b]) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; }
@@ -55,5 +57,5 @@ for (let i = 0; i < 4000; i++) {
 }
 let same = true;
 for (let t = 0; t < map.N; t++) if (a.owner[t] !== b.owner[t] || a.fallout[t] !== b.fallout[t]) { same = false; break; }
-console.log(KAMPF || (ARS ? 'arsenal' : LANG ? 'lang' : 'klassisch'), 'orders', orders, 'armed', a.units.filter((u) => u.active && u.arm).length, 'weapons in the air', a.nukes.filter((u) => u.active).length, 'airfields', a.units.filter((u) => u.active && u.type === UT.SILO && u.cls === 1).length, 'ships', a.units.filter((u) => u.active && u.type === UT.WARSHIP).length, 'mines', a.units.filter((u) => u.active && u.type === UT.MINE).length, 'cloaking towers', a.units.filter((u) => u.active && u.type === UT.CLOAK).length, 'thrusts', thrusts, 'missiles ordered', cruise, 'tiles A/B', a.players[1].tiles, a.players[2].tiles, 'fallout', a.falloutCount, 'identical map:', same, 'checksum differences:', diff);
+console.log(KAMPF || (ARS ? 'arsenal' : NEU ? 'neu' : LANG ? 'lang' : 'klassisch'), 'orders', orders, 'armed', a.units.filter((u) => u.active && u.arm).length, 'weapons in the air', a.nukes.filter((u) => u.active).length, 'airfields', a.units.filter((u) => u.active && u.type === UT.SILO && u.cls === 1).length, 'ships', a.units.filter((u) => u.active && u.type === UT.WARSHIP).length, 'mines', a.units.filter((u) => u.active && u.type === UT.MINE).length, 'cloaking towers', a.units.filter((u) => u.active && u.type === UT.CLOAK).length, 'thrusts', thrusts, 'missiles ordered', cruise, 'tiles A/B', a.players[1].tiles, a.players[2].tiles, 'fallout', a.falloutCount, 'identical map:', same, 'checksum differences:', diff);
 process.exit(same && !diff ? 0 : 1);

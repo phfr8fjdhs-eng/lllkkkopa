@@ -61,7 +61,7 @@
       case UT.SILO: return 3e6;   // 3x OpenFront (1M), deliberate
       case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6);
       case UT.CLOAK: return Math.min(500000, 150000 + c * 100000);   // Arsenal mode only, ours
-      case UT.WARSHIP: return Math.min(1e6, (c + 1) * 250000);
+      case UT.WARSHIP: return Math.min(1e6, (c + (p.yardN | 0) + 1) * 250000);   // ships on the slip count (switch `neu`, G.WERFT)
       case UT.ATOM: return 750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] : 1);
       case UT.CRUISE: return this.lang ? Math.round(350000 * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
       case UT.HYDRO: return 5e6 * (this.lang ? G.LANG.nukeCost[UT.HYDRO] : 1);
@@ -91,6 +91,7 @@
   };
   Game.prototype.removeUnit = function (u) {
     if (!u.active) return;
+    if (u.yard) this.yardDrop(u);
     u.active = false;
     const o = u.owner, i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
@@ -120,6 +121,7 @@
       if (o === this.human) this.say(G.UNAME[u.type] + ' von ' + np.name + ' zerstört', 'bad');
       return;
     }
+    if (u.yard) this.yardDrop(u);
     const i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level; np.cnt[u.type] += u.level;
@@ -395,13 +397,9 @@
       this.addUnit(u);
       if (this.opts.instantBuild) this.finishBuild(u);
     } else if (type === UT.WARSHIP) {
-      u = this.newUnit(type, p, c.port.water);
       if (c.stored) c.port.store[cls]--;
-      u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
-      if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
-      this.addUnit(u);
-      this.sail(u, c.tile, p.type === PT.HUMAN, 'order');
-      if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, c);
+      else if (this.neu && !this.opts.instantBuild) return this.yardOrder(p, c.port, cls, c.tile);   // «Neue Änderungen»: built in the port first
+      u = this.launchShip(p, c.port, cls, c.tile);
     } else if (type === UT.LASER) {
       u = this.fireLaser(p, c.tile);
     } else if (type === UT.MINE) {
@@ -414,6 +412,60 @@
       u = this.launch(p, type, c.silo, c.tile);
     }
     return u;
+  };
+
+  // A new warship sails out of port `port` for the water tile `tile`.
+  Game.prototype.launchShip = function (p, port, cls, tile) {
+    const u = this.newUnit(UT.WARSHIP, p, port.water);
+    u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
+    if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
+    this.addUnit(u);
+    this.sail(u, tile, p.type === PT.HUMAN, 'order');
+    if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, { port: port, tile: tile });
+    return u;
+  };
+
+  // ---------- shipyard (switch «Neue Änderungen», game.neu, 6.12.2026) ----------
+  // A warship bought is paid at once and built in the port first: ticks by class (10 ticks a
+  // second), research Werften a quarter less. A port builds one at a time, from level 3 two; more
+  // orders wait in its queue (port.yard, entries { c: class, t: water tile it is sent to, from,
+  // end: ticks, 0 while waiting }). Ships on the slip count for the price of the next (p.yardN).
+  // A port lost or destroyed loses what is on its slips (the gold too).
+  G.WERFT = { ticks: [300, 900, 600, 1500, 450, 450], slots: 1, slots3: 2, research: 0.75 };
+  Game.prototype.yardTicks = function (p, cls) {
+    return Math.round(G.WERFT.ticks[cls || 0] * (this.has && this.lang && this.has(p, 'werft') ? G.WERFT.research : 1));
+  };
+  Game.prototype.yardSlots = function (port) { return port.level >= 3 ? G.WERFT.slots3 : G.WERFT.slots; };
+  Game.prototype.yardOrder = function (p, port, cls, tile) {
+    const q = port.yard || (port.yard = []);
+    q.push({ c: cls, t: tile, from: 0, end: 0 });
+    p.yardN = (p.yardN | 0) + 1;
+    this.tickYard(port);   // a free slip starts at once
+    if (p === this.human) {
+      const e = q[q.length - 1], n = G.SHIP_CLASS[cls].name;
+      this.say(e.end ? n + ' im Bau: fertig in ' + Math.round((e.end - this.ticks) / 10) + ' s' : n + ' bestellt: wartet auf eine freie Werft (' + (q.length - this.yardSlots(port)) + ' vor dir)', 'info');
+    }
+    return port;
+  };
+  Game.prototype.tickYard = function (port) {
+    const q = port.yard, p = port.owner, T = this.ticks, n = this.yardSlots(port);
+    for (let i = 0; i < q.length && i < n; i++) {
+      const e = q[i];
+      if (!e.end) { e.from = T; e.end = T + this.yardTicks(p, e.c); }
+      if (T < e.end) continue;
+      q.splice(i--, 1);
+      p.yardN--;
+      this.launchShip(p, port, e.c, e.t);
+      if (p === this.human) this.say(G.SHIP_CLASS[e.c].name + ' ist vom Stapel gelaufen', 'good');
+    }
+    if (!q.length) delete port.yard;
+  };
+  // the port is gone or changes hands: what is on its slips is lost
+  Game.prototype.yardDrop = function (port) {
+    const o = port.owner, k = port.yard.length;
+    o.yardN = Math.max(0, (o.yardN | 0) - k);
+    delete port.yard;
+    if (o === this.human && k) this.say(k === 1 ? 'Ein Schiff im Bau ist mit dem Hafen verloren' : k + ' Schiffe im Bau sind mit dem Hafen verloren', 'bad');
   };
 
   Game.prototype.canUpgrade = function (p, u) {
@@ -696,7 +748,7 @@
       if (p === h) this.say('Gekapertes Handelsschiff bringt ' + fmt(u.gold) + ' Gold', 'good');
     } else if (q !== p) {
       q.gold += u.gold;
-      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.shipTotal = (h.shipTotal || 0) + u.gold; }
+      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.shipTotal = (h.shipTotal || 0) + u.gold; const kk = 'shipK' + (u.kind || 0); h[kk] = (h[kk] || 0) + u.gold; }   // by class: the finance card (switch `neu`)
     }
     this.removeUnit(u);
   };
@@ -1449,7 +1501,7 @@
     const ty = u.type;
     if (ty <= UT.CLOAK) {
       if (!u.built) { if (this.ticks >= u.buildEnd) this.finishBuild(u); return; }
-      if (ty === UT.PORT) this.tickPort(u);
+      if (ty === UT.PORT) { if (u.yard) this.tickYard(u); this.tickPort(u); }
       else if (ty === UT.SAM) this.tickSam(u);
       else if (ty === UT.SILO && u.cls === 1 && this.lang) { this.tickField(u); this.tickCargoField(u); }
       return;

@@ -18,6 +18,7 @@ const TESTS = [
   ['det grenzen', ['test/det.js', 'grenzen'], false],
   ['det arsenal', ['test/det.js', 'arsenal'], false],
   ['det lang', ['test/det.js', 'lang'], false],
+  ['det neu', ['test/det.js', 'neu'], false],
   ['tarn', ['test/tarn.js'], false],
   ['neu', ['test/neu.js'], false],
   ['level', ['test/level.js'], false],

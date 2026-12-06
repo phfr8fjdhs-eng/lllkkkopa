@@ -612,6 +612,11 @@ body.placing #cv { cursor: crosshair; }
 #goldCard .grow span { display: flex; align-items: center; gap: 7px; } #goldCard .grow svg { fill: currentColor; }
 #goldCard .grow b { font: 700 16px var(--display); color: #63d391; } #goldCard .grow.minus b { color: #ff8a80; }
 #goldCard .grow small { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+#goldCard .grow.zero b { color: var(--muted); } #goldCard h3 em { float: right; font-style: normal; color: var(--text, #fff); letter-spacing: 0; }
+#goldCard .hint.warn { color: #ff8a80; }
+#goldCard .ptab { width: 100%; border-collapse: collapse; font-size: 13px; } #goldCard .ptab th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 0 4px 8px; }
+#goldCard .ptab td { text-align: right; padding: 5px 0 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; } #goldCard .ptab td:first-child, #goldCard .ptab th:first-child { text-align: left; padding-left: 0; }
+#goldCard .ptab td:first-child { display: flex; align-items: center; gap: 6px; white-space: normal; } #goldCard .ptab svg { fill: currentColor; } #goldCard .ptab tr.lock td { opacity: .55; }
 #statGold { cursor: pointer; }
 /* «Langes Spiel»: the list of own ships and planes */
 #fleetCard .flist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
@@ -1978,6 +1983,9 @@ body.placing #cv { cursor: crosshair; }
     this.schwung = this.opts.schwung !== false;
     this.bahn = this.opts.bahn !== false;
     this.hafen = this.opts.hafen !== false;
+    // `neu` (6.12.2026, only with «Langes Spiel»): the switch «Neue Änderungen» of the start screen.
+    // Rules: warships take time to build in a port (G.WERFT, 04_units.js). The rest is picture only.
+    this.neu = !!this.opts.neu && !!this.opts.lang;
     // Two ways of fighting to compare (`kampf`, 22.11.2026, doku/kampfsysteme.md); without it the
     // single switches above decide, as the tests set them.
     //   'grenzland': the net as passive defence (density: slower, and more fall there), pockets
@@ -4759,7 +4767,33 @@ body.placing #cv { cursor: crosshair; }
       if (d < 17 && d > 3) map.cover[t] = C.FARM;
     }
   }
+  // scene 169 (page only, never the game): every 5 s near the strait and out to the whole map, so
+  // the ships grow from dots and signs into hulls and back, until the player zooms himself
+  function shipTour(v, g) {
+    const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, fly: false, off: false });
+    if (a.off || !v.cam || !N || !N.flyTo) return;
+    if (a.fly) { if (v.fly) return; a.fly = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 20) / 50);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.fly = true;
+    if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(390, 300, Math.max(4, N.fitZoom(110, 70)));
+  }
   G.NEUES = [
+    {
+      n: 169, date: '06.12.2026', title: 'Langes Spiel: kleinere Schiffe, Werft, Finanzen', lang: true, neu: true,
+      text: 'Mit «Neue Änderungen» (Startmenü): Schiffe sind kleiner, von weitem nur noch Punkte und Zeichen. Kriegsschiffe werden im Hafen erst gebaut (blauer Ring). Ein Klick aufs Gold zeigt die Finanzen.',
+      map: { w: 900, h: 600, seed: 969, rough: 8, shapes: [rect(0, 0, 330, 600), rect(570, 0, 900, 600), circ(450, 300, 35)] },
+      me: { x: 160, y: 300, box: [0, 0, 340, 600], troops: 80000, gold: 3000000,
+        build: [[UT.PORT, 330, 120, 8], [UT.PORT, 330, 300, 3], [UT.PORT, 330, 480, 8], [UT.CITY, 200, 200, 5], [UT.FACTORY, 200, 400, 2]] },
+      foes: [{ name: 'Ostmark', x: 740, y: 300, box: [560, 0, 900, 600], troops: 80000,
+        build: [[UT.PORT, 570, 100, 8], [UT.PORT, 570, 300, 8], [UT.PORT, 570, 500, 8]] }],
+      allow: ALL, quest: none,
+      events: [[1, function (Q) { Q.ship(Q.me, 380, 250, 0); Q.ship(Q.me, 390, 350, 1); Q.ship(Q.foe[0], 520, 200, 0); Q.ship(Q.foe[0], 510, 420, 0); }]],
+      loop: [3, 40, function (Q, k) { Q.fire(Q.me, UT.WARSHIP, 360, 300 + (k % 2 ? 40 : -40)); }],
+      look: shipTour,
+      tips: [{ text: 'Hier: Finanzen, was was kostet.', el: '#statGold' }]
+    },
     {
       n: 168, date: '04.12.2026', title: 'Pixel-Version: Bahnhöfe, Brücken, Stadtformen', lang: true, pixel: true,
       text: 'Jede Siedlung der Pixel-Version hat jetzt einen Bahnhof nach ihrer Grösse: das Dorf eine Haltestelle mit Dach, Hütte und Velos, die Kleinstadt einen Bahnhof mit zwei Bahnsteigen, Treppen zur Unterführung, Bushaltestelle und Bus, die Grossstadt eine Glashalle über drei Gleisen mit Kopfbau, Vorplatz, Taxis und Bussen. Das Gleis führt in den Bahnhof, wo kein Zug herkommt, steht ein Prellbock. Ein ankommender Zug bleibt einen Moment am Bahnsteig stehen. Die Bahn quert den Fluss gerade auf einer Stahlbrücke mit Widerlagern und Pfeilern. Städte haben verschiedene Grundformen (Kreuz, Hauptstrasse, T, Raster), Bäume stehen in Reihen und Gruppen, der Fluss hat ein Ufer mit Schilf und Steinen, das Startgebiet ist rund.',
@@ -5584,7 +5618,7 @@ body.placing #cv { cursor: crosshair; }
       case UT.SILO: return 3e6;   // 3x OpenFront (1M), deliberate
       case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6);
       case UT.CLOAK: return Math.min(500000, 150000 + c * 100000);   // Arsenal mode only, ours
-      case UT.WARSHIP: return Math.min(1e6, (c + 1) * 250000);
+      case UT.WARSHIP: return Math.min(1e6, (c + (p.yardN | 0) + 1) * 250000);   // ships on the slip count (switch `neu`, G.WERFT)
       case UT.ATOM: return 750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] : 1);
       case UT.CRUISE: return this.lang ? Math.round(350000 * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
       case UT.HYDRO: return 5e6 * (this.lang ? G.LANG.nukeCost[UT.HYDRO] : 1);
@@ -5614,6 +5648,7 @@ body.placing #cv { cursor: crosshair; }
   };
   Game.prototype.removeUnit = function (u) {
     if (!u.active) return;
+    if (u.yard) this.yardDrop(u);
     u.active = false;
     const o = u.owner, i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
@@ -5643,6 +5678,7 @@ body.placing #cv { cursor: crosshair; }
       if (o === this.human) this.say(G.UNAME[u.type] + ' von ' + np.name + ' zerstört', 'bad');
       return;
     }
+    if (u.yard) this.yardDrop(u);
     const i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level; np.cnt[u.type] += u.level;
@@ -5918,13 +5954,9 @@ body.placing #cv { cursor: crosshair; }
       this.addUnit(u);
       if (this.opts.instantBuild) this.finishBuild(u);
     } else if (type === UT.WARSHIP) {
-      u = this.newUnit(type, p, c.port.water);
       if (c.stored) c.port.store[cls]--;
-      u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
-      if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
-      this.addUnit(u);
-      this.sail(u, c.tile, p.type === PT.HUMAN, 'order');
-      if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, c);
+      else if (this.neu && !this.opts.instantBuild) return this.yardOrder(p, c.port, cls, c.tile);   // «Neue Änderungen»: built in the port first
+      u = this.launchShip(p, c.port, cls, c.tile);
     } else if (type === UT.LASER) {
       u = this.fireLaser(p, c.tile);
     } else if (type === UT.MINE) {
@@ -5937,6 +5969,60 @@ body.placing #cv { cursor: crosshair; }
       u = this.launch(p, type, c.silo, c.tile);
     }
     return u;
+  };
+
+  // A new warship sails out of port `port` for the water tile `tile`.
+  Game.prototype.launchShip = function (p, port, cls, tile) {
+    const u = this.newUnit(UT.WARSHIP, p, port.water);
+    u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
+    if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
+    this.addUnit(u);
+    this.sail(u, tile, p.type === PT.HUMAN, 'order');
+    if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, { port: port, tile: tile });
+    return u;
+  };
+
+  // ---------- shipyard (switch «Neue Änderungen», game.neu, 6.12.2026) ----------
+  // A warship bought is paid at once and built in the port first: ticks by class (10 ticks a
+  // second), research Werften a quarter less. A port builds one at a time, from level 3 two; more
+  // orders wait in its queue (port.yard, entries { c: class, t: water tile it is sent to, from,
+  // end: ticks, 0 while waiting }). Ships on the slip count for the price of the next (p.yardN).
+  // A port lost or destroyed loses what is on its slips (the gold too).
+  G.WERFT = { ticks: [300, 900, 600, 1500, 450, 450], slots: 1, slots3: 2, research: 0.75 };
+  Game.prototype.yardTicks = function (p, cls) {
+    return Math.round(G.WERFT.ticks[cls || 0] * (this.has && this.lang && this.has(p, 'werft') ? G.WERFT.research : 1));
+  };
+  Game.prototype.yardSlots = function (port) { return port.level >= 3 ? G.WERFT.slots3 : G.WERFT.slots; };
+  Game.prototype.yardOrder = function (p, port, cls, tile) {
+    const q = port.yard || (port.yard = []);
+    q.push({ c: cls, t: tile, from: 0, end: 0 });
+    p.yardN = (p.yardN | 0) + 1;
+    this.tickYard(port);   // a free slip starts at once
+    if (p === this.human) {
+      const e = q[q.length - 1], n = G.SHIP_CLASS[cls].name;
+      this.say(e.end ? n + ' im Bau: fertig in ' + Math.round((e.end - this.ticks) / 10) + ' s' : n + ' bestellt: wartet auf eine freie Werft (' + (q.length - this.yardSlots(port)) + ' vor dir)', 'info');
+    }
+    return port;
+  };
+  Game.prototype.tickYard = function (port) {
+    const q = port.yard, p = port.owner, T = this.ticks, n = this.yardSlots(port);
+    for (let i = 0; i < q.length && i < n; i++) {
+      const e = q[i];
+      if (!e.end) { e.from = T; e.end = T + this.yardTicks(p, e.c); }
+      if (T < e.end) continue;
+      q.splice(i--, 1);
+      p.yardN--;
+      this.launchShip(p, port, e.c, e.t);
+      if (p === this.human) this.say(G.SHIP_CLASS[e.c].name + ' ist vom Stapel gelaufen', 'good');
+    }
+    if (!q.length) delete port.yard;
+  };
+  // the port is gone or changes hands: what is on its slips is lost
+  Game.prototype.yardDrop = function (port) {
+    const o = port.owner, k = port.yard.length;
+    o.yardN = Math.max(0, (o.yardN | 0) - k);
+    delete port.yard;
+    if (o === this.human && k) this.say(k === 1 ? 'Ein Schiff im Bau ist mit dem Hafen verloren' : k + ' Schiffe im Bau sind mit dem Hafen verloren', 'bad');
   };
 
   Game.prototype.canUpgrade = function (p, u) {
@@ -6219,7 +6305,7 @@ body.placing #cv { cursor: crosshair; }
       if (p === h) this.say('Gekapertes Handelsschiff bringt ' + fmt(u.gold) + ' Gold', 'good');
     } else if (q !== p) {
       q.gold += u.gold;
-      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.shipTotal = (h.shipTotal || 0) + u.gold; }
+      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.shipTotal = (h.shipTotal || 0) + u.gold; const kk = 'shipK' + (u.kind || 0); h[kk] = (h[kk] || 0) + u.gold; }   // by class: the finance card (switch `neu`)
     }
     this.removeUnit(u);
   };
@@ -6972,7 +7058,7 @@ body.placing #cv { cursor: crosshair; }
     const ty = u.type;
     if (ty <= UT.CLOAK) {
       if (!u.built) { if (this.ticks >= u.buildEnd) this.finishBuild(u); return; }
-      if (ty === UT.PORT) this.tickPort(u);
+      if (ty === UT.PORT) { if (u.yard) this.tickYard(u); this.tickPort(u); }
       else if (ty === UT.SAM) this.tickSam(u);
       else if (ty === UT.SILO && u.cls === 1 && this.lang) { this.tickField(u); this.tickCargoField(u); }
       return;
@@ -8872,7 +8958,7 @@ body.placing #cv { cursor: crosshair; }
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
       if (ports.length && g.build(p, UT.MINE, this.mineSpot(p, r.pick(ports)))) return;
     }
-    if (c[UT.PORT] >= 1 && c[UT.WARSHIP] < Math.min(3, c[UT.PORT]) && can(UT.WARSHIP, 1.5) && r.chance(3)) {
+    if (c[UT.PORT] >= 1 && c[UT.WARSHIP] + (p.yardN | 0) < Math.min(3, c[UT.PORT]) && can(UT.WARSHIP, 1.5) && r.chance(3)) {
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }
@@ -12614,10 +12700,26 @@ void main() {
         ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
+      if (u.yard && u.owner === h) yardRing(ctx, u, x, y, side, T);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
   };
+  // An own port building warships (switch «Neue Änderungen», G.WERFT): a light blue ring for the
+  // ship on the first slip, and how many are ordered in all.
+  function yardRing(ctx, u, x, y, side, T) {
+    const e = u.yard[0];
+    if (e.end) {
+      const q = within((T - e.from) / Math.max(1, e.end - e.from), 0, 1);
+      ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 5, -1.5708, -1.5708 + 6.2832 * q);
+      ctx.strokeStyle = '#7cc7ff'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    const n = u.yard.length, bx = x + side * 0.5, by = y + side * 0.45, r = 7;   // lower right: the level stands on top
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.2832); ctx.fillStyle = '#0b1016'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#7cc7ff'; ctx.stroke();
+    ctx.font = '700 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.fillText(String(n), bx, by + 0.5);
+  }
   // The same in the pixel style: the pictures, from the top of the screen down (lower ones stand in
   // front), the middle of the base plate on the building's tile. Every picture (A to E) is at most
   // as wide as the least distance between two buildings, so none covers another (28.11.2026); when
@@ -12678,6 +12780,7 @@ void main() {
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
+      if (u.yard && u.owner === h) yardRing(ctx, u, lx, ly, side, T);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
     }
@@ -13012,7 +13115,38 @@ void main() {
   // In the first ten levels of the campaign every ship is drawn 1.6 times as large, so a beginner
   // finds the boats easily (25.11.2026). Only the picture changes, the simulation does not.
   let SHIP_BOOST = 1;
-  function shipPx(zz) { return Math.max(1.4, Math.min(zz, ICON_PX * 0.9 * iconScaleAt(zz) / 11)) * SHIP_BOOST; }
+  // «Neue Änderungen» (game.neu, 6.12.2026, not in the pixel style): ships at about their size on
+  // the map, NEU_ART tiles of the map a picture pixel (a destroyer about 3 tiles long, a battleship
+  // 4.5, a troop boat 1.3), never larger than before and with no floor: far out a ship becomes a dot
+  // or a small sign (shipFar), with a crossfade between NEU_FAR and NEU_NEAR screen pixels of hull.
+  // NEU_ZK: map tiles per OpenFront tile (1 / g.S) while the switch is on, else 0; set per frame.
+  let NEU_ZK = 0;
+  const NEU_ART = 0.28, NEU_FAR = 6, NEU_NEAR = 13;
+  function shipPx(zz) {
+    if (NEU_ZK) return Math.min(ICON_PX * 0.9 * iconScaleAt(zz) / 11, zz * NEU_ZK * NEU_ART) * SHIP_BOOST;
+    return Math.max(1.4, Math.min(zz, ICON_PX * 0.9 * iconScaleAt(zz) / 11)) * SHIP_BOOST;
+  }
+  // How much of the full ship picture shows (0 only the far sign, 1 only the ship), by the length
+  // of its hull on the screen. Always 1 without the switch.
+  function shipNear(key, zz) {
+    if (!NEU_ZK) return 1;
+    const t = (HULLS[key][0] * shipPx(zz) - NEU_FAR) / (NEU_NEAR - NEU_FAR);
+    return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  }
+  // The far sign of a ship (only with the switch): a merchant a small dot in its owner's colour, a
+  // warship a small diamond with a dark rim, a troop boat a dot with a white rim (it matters most).
+  // Plain rectangles and one path each, no picture: thousands of them cost little.
+  function shipFar(ctx, ty, x, y, p) {
+    const css = p.css || ('rgb(' + p.r + ',' + p.g + ',' + p.b + ')');
+    if (ty === UT.TRADE) { ctx.fillStyle = css; ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); return; }
+    if (ty === UT.TRANSPORT) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
+      ctx.fillStyle = css; ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      return;
+    }
+    ctx.beginPath(); ctx.moveTo(x, y - 3.6); ctx.lineTo(x + 3.6, y); ctx.lineTo(x, y + 3.6); ctx.lineTo(x - 3.6, y); ctx.closePath();
+    ctx.fillStyle = css; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(8,14,22,.85)'; ctx.stroke();
+  }
   // where the forward gun sits, as a share of the length from the middle (war0, war1)
   const GUN_FORE = 0.26;
   function warship(ctx, x, y, ang, s, p, aim, cls) { const k = 'war' + (cls || 0); drawShip(ctx, k, x, y, ang, s * 2 / HULLS[k][0], p); }
@@ -13167,6 +13301,7 @@ void main() {
 
   View.prototype.drawUnits = function (ctx, g, z, ox, oy, alpha, now) {
     SHIP_BOOST = g.lv && g.lv.def && g.lv.def.n <= 10 ? 1.6 : 1;
+    NEU_ZK = g.neu && !PIXEL ? 1 / (g.S || 1) : 0;
     const cw = this.cw, ch = this.ch, us = g.units;
     const zz = z * (g.S || 1), ws = warSize(zz), bs = boatSize(zz);
     this.frame = (this.frame || 0) + 1;
@@ -13189,7 +13324,7 @@ void main() {
     ctx.lineJoin = 'round';
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
-    SHIP_GL = !PIXEL && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // not with the pixel style
+    SHIP_GL = !PIXEL && !NEU_ZK && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // (with the switch «Neue Änderungen» drawUnitList draws them: far signs)   // not with the pixel style
     try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); if (PIXEL && PW_U && G.PixWorld) this.parkedTrains(ctx, g, z, ox, oy, now); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
   };
   // Round 6 (only the picture): a train that reached the end of its route (the game takes it off
@@ -13295,8 +13430,10 @@ void main() {
         continue;
       }
       if (ty === UT.WARSHIP) {
-        const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM) { ctx.globalAlpha = sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        const s0 = warSize(zz, u.cls), s = NEU_ZK ? Math.max(s0, 4) : s0, tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
+        const nf = SYM ? shipNear('war' + (u.cls || 0), zz) : 1;
+        if (nf < 1) { ctx.globalAlpha = sa * (1 - nf); shipFar(ctx, ty, x, y, p); ctx.globalAlpha = 1; }
+        if (SYM && nf > 0) { ctx.globalAlpha = sa * nf; warship(ctx, x, y, ang, s0, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -13324,15 +13461,19 @@ void main() {
         }
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
-        if (SYM) { ctx.globalAlpha = sa; drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        const nf = SYM ? shipNear('boat', zz) : 1;
+        if (nf < 1) { ctx.globalAlpha = sa * (1 - nf); shipFar(ctx, ty, x, y, p); ctx.globalAlpha = 1; }
+        if (SYM && nf > 0) { ctx.globalAlpha = sa * nf; drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
         if (zz >= RAIL_FULL || (zz >= RAIL_MIN && p === g.human)) this.drawTrain(ctx, g, u, z, ox, oy, alpha);
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
-        const s = tradeSize(zz);
-        if (SYM) { ctx.globalAlpha = sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        const s0 = tradeSize(zz), s = NEU_ZK ? Math.max(s0, 3) : s0;
+        const nf = SYM ? shipNear('trade' + (u.kind || 0), zz) : 1;
+        if (nf < 1) { ctx.globalAlpha = sa * (1 - nf); shipFar(ctx, ty, x, y, p); ctx.globalAlpha = 1; }
+        if (SYM && nf > 0) { ctx.globalAlpha = sa * nf; merchant(ctx, x, y, ang, s0, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -15515,14 +15656,14 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, neu: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
   // the options of the game that the start screen decides
   function playOpts(c) {
     // planned arrows, rail deliveries and ports by level are always on (24.11.2026), no switch any more
-    return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true };
+    return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true, neu: c.neu !== false };
   }
   let plans = [];          // version «Pfeile»: arrows planned, not launched yet
   const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['arsenal', 'Arsenal', 'Zusätzlich: der Satellitenstrahl. Er kommt aus dem All, braucht kein Silo und lässt sich nicht abfangen. Und der Tarnturm: Er versteckt deine Gebäude ganz in seiner Nähe, bis die anderen nahe herankommen. Auch die Nationen setzen beides ein.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, mit der neuen Grafik im Pixel-Stil: Schiffe, Gebäude und Waffen als kleine Bilder schräg von oben. Eine eigene Version (eigene Seite).']];
@@ -15764,6 +15905,9 @@ void main() {
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
         check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
+      // «Neue Änderungen» (6.12.2026): only for «Langes Spiel», shown with that mode
+      h += '<div class="field" id="fNeuBox"' + (isLang() ? '' : ' hidden') + '><div class="lab">Neu</div><div class="checks">' + check('fNeu', 'Neue Änderungen', cfg.neu !== false) + '</div>' +
+        '<p class="hint">Kleinere Schiffe beim Rauszoomen (Handelsschiffe als Punkte), Start nah beim eigenen Land, Bauzeit für Kriegsschiffe im Hafen, Finanzübersicht. Aus: wie bisher, zum Vergleichen.</p></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -15805,6 +15949,7 @@ void main() {
         return;
       }
       cfg.mode = b.dataset.id; press(this, b); goSub();
+      if ($('fNeuBox')) $('fNeuBox').hidden = !isLang();
       $('fModeNote').textContent = MODES.find(function (m) { return m[0] === cfg.mode; })[2];
     });
     if ($('fEcon')) $('fEcon').addEventListener('click', function (e) {
@@ -15848,6 +15993,7 @@ void main() {
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
       cfg.bots = +$('fBots').value;
     }
+    if ($('fNeu')) cfg.neu = $('fNeu').checked;
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
 
@@ -15935,7 +16081,7 @@ void main() {
     turnLeft = 0;
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, neu: !!(m.opts && m.opts.neu), spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
@@ -16029,7 +16175,7 @@ void main() {
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
-        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
+        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen, neu: playOpts(cfg).neu,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
@@ -16179,7 +16325,8 @@ void main() {
         $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res;
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
-        view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
+        // «Neue Änderungen»: closer in, about 50 tiles across, so the seas around look wide (6.12.2026)
+        view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, game.neu ? within(Math.min(view.cw, view.ch) / 50, 3, 8) : within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
         if (!game.lv) addMsg('Los geht es. Breite dich aus, bevor es andere tun.', 'good');   // a level shows its own tips
         snd('start');
       } else if (e.k === 'raid') {
@@ -17589,7 +17736,80 @@ void main() {
   // many stations the own network ties together. Hidden as long as there is neither.
   // «Langes Spiel» (29.11.2026): where the gold comes from and where it goes, per minute. The fixed
   // parts are worked out, trade, trains and conquest measured over the last minute (incLog).
+  // «Neue Änderungen» (game.neu, 6.12.2026): the finance card. Every line is one post
+  // { cat, icon, name, n, each, sum, hint } (per minute; n and each where there is a count), grouped
+  // by category: more kinds of income or cost (resources, later) are only more posts. Below the
+  // price list: what the next of each ship and building costs, its upkeep and building time.
+  function financePosts() {
+    const h = game.human, L = G.LANG, T = game.ticks, M = 600;
+    const a = incLog[0] || [T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0, h.shipK0 || 0, h.shipK1 || 0, h.shipK2 || 0, h.airTotal || 0];
+    const k = M / Math.max(50, T - a[0]), got = function (v, i) { return Math.round(((v || 0) - (a[i] || 0)) * k); };
+    const P = [];
+    const add = function (cat, icon, name, n, each, sum, hint) { P.push({ cat: cat, icon: icon, name: name, n: n, each: each, sum: sum, hint: hint || '' }); };
+    add('in', 'gold', 'Grundeinkommen', 0, 0, Math.round(100 * L.gold * M), 'für alle gleich');
+    add('in', 'city', 'Städte', h.cityLv, Math.round(L.cityGold * M), Math.round(h.cityLv * L.cityGold * M), 'pro Stadtstufe');
+    const fl = h.cnt[UT.FACTORY] | 0;
+    add('in', 'factory', 'Fabriken', fl, Math.round(L.fabGold * M), Math.round(fl * L.fabGold * M), 'pro Fabrikstufe, auch ohne Schienen');
+    for (let i = 0; i < 3; i++) add('trade', 'port', G.HAFEN.ships[i].name, 0, 0, got(h['shipK' + i], 4 + i), i === 2 ? 'nur ab Hafenstufe ' + G.HAFEN.ships[2].from : '');
+    add('trade', 'airfield', 'Frachtflüge', 0, 0, got(h.airTotal, 7), '');
+    add('trade', 'factory', 'Züge', 0, 0, got(h.trainTotal, 1), 'Fabrik mit Schienen zu Städten und Häfen');
+    add('war', 'sword', 'Eroberung', 0, 0, got(h.lootTotal, 3), 'Beute, wenn du ein Land ganz einnimmst');
+    // the fleet by class: at sea it costs, in port and on the slip not
+    const sea = [0, 0, 0, 0, 0, 0], port = [0, 0, 0, 0, 0, 0], slip = [0, 0, 0, 0, 0, 0];
+    let unis = 0, research = 0, rent = 0;
+    for (const u of h.units) {
+      if (!u.active) continue;
+      if (u.type === UT.WARSHIP) (u.docked ? port : sea)[u.cls || 0]++;
+      if (u.type === UT.PORT) { if (u.store) for (let c = 0; c < u.store.length; c++) port[c] += u.store[c] || 0; if (u.yard) for (const e of u.yard) slip[e.c]++; }
+      if (u.uni) { unis += L.uniUpkeep * M; if (h.lab && h.lab.length && h.fund) research += L.fundCost[h.fund] * M; }
+      if (u.base && u.built) rent += L.rent * M;
+    }
+    for (let c = 0; c < 6; c++) {
+      if (!sea[c] && !port[c] && !slip[c]) continue;
+      const each = Math.round(G.SHIP_CLASS[c].upkeep * L.shipUpkeep * M);
+      add('fleet', c === 2 ? 'sub' : c === 3 ? 'carrier' : c === 1 ? 'battleship' : 'warship', G.SHIP_CLASS[c].name, sea[c], each, -sea[c] * each,
+        sea[c] + ' auf See' + (port[c] ? ', ' + port[c] + ' im Hafen (gratis)' : '') + (slip[c] ? ', ' + slip[c] + ' im Bau' : ''));
+    }
+    if (unis) add('rest', 'flask', 'Unis', 0, 0, -Math.round(unis), '');
+    if (research) add('rest', 'flask', 'Forschungsgeld', 0, 0, -Math.round(research), 'im Forschungsfenster einstellbar');
+    if (rent) add('rest', 'port', 'Pacht für Stützpunkte', 0, 0, -Math.round(rent), '');
+    return P;
+  }
+  function showFinance() {
+    const h = game.human, L = G.LANG, M = 600, P = financePosts();
+    let net = 0;
+    for (const p of P) net += p.sum;
+    const sign = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(v)); };
+    const row = function (p) {
+      const cnt = p.n && p.each ? p.n + ' × ' + fmt(p.each) + ' · ' : '';
+      return '<div class="grow' + (p.sum < 0 ? ' minus' : '') + (p.sum === 0 ? ' zero' : '') + '"><span>' + svg(p.icon, 16) + p.name + '</span><b>' + sign(p.sum) + '</b>' +
+        (cnt || p.hint ? '<small>' + cnt + p.hint + '</small>' : '') + '</div>';
+    };
+    const CATS = [['in', 'Einnahmen'], ['trade', 'Handel (letzte Minute)'], ['war', 'Krieg (letzte Minute)'], ['fleet', 'Flotte: Unterhalt'], ['rest', 'Weitere Ausgaben']];
+    let s = '<div id="goldCard"><h2>Finanzen</h2><p class="big">' + sign(net) + ' <small>pro Minute · ' + fmt(Math.round(h.gold)) + ' Gold</small></p>';
+    if (net < 0 && h.gold > 0) s += '<p class="hint warn">Bei diesem Saldo reicht dein Gold noch etwa ' + Math.max(1, Math.round(h.gold / -net)) + ' Minuten.</p>';
+    for (const c of CATS) {
+      const rows = P.filter(function (p) { return p.cat === c[0]; });
+      if (!rows.length) continue;
+      let sum = 0; for (const p of rows) sum += p.sum;
+      s += '<h3>' + c[1] + ' <em>' + sign(sum) + '</em></h3>' + rows.map(row).join('');
+    }
+    // price list: ships (price, upkeep, building time) and buildings (the next one)
+    s += '<h3>Preise</h3><table class="ptab"><tr><th></th><th>Preis</th><th>Unterhalt/min</th><th>Bauzeit</th></tr>';
+    const ships = [[UT.WARSHIP, 0], [BS, 1], [7.2, 2], [7.7, 3]];
+    for (const e of ships) {
+      const c = e[1], tech = G.SHIP_TECH[c], lock = tech && !game.has(h, tech);
+      s += '<tr' + (lock ? ' class="lock"' : '') + '><td>' + svg(c === 2 ? 'sub' : c === 3 ? 'carrier' : c === 1 ? 'battleship' : 'warship', 14) + G.SHIP_CLASS[c].name + (lock ? ' <small>(Forschung ' + G.TECH_BY[tech].name + ')</small>' : '') + '</td><td>' + fmt(costOf(h, e[0])) + '</td><td>' +
+        fmt(Math.round(G.SHIP_CLASS[c].upkeep * L.shipUpkeep * M)) + '</td><td>' + Math.round(game.yardTicks(h, c) / 10) + ' s</td></tr>';
+    }
+    const bl = [[UT.CITY, 'city'], [UT.FACTORY, 'factory'], [UT.PORT, 'port'], [UT.DEFENSE, 'defense'], [UT.SAM, 'sam'], [UT.SILO, 'silo']];
+    for (const e of bl) s += '<tr><td>' + svg(e[1], 14) + G.UNAME[e[0]].replace('\u00AD', '') + '</td><td>' + fmt(costOf(h, e[0])) + '</td><td>–</td><td>' + Math.round(G.BUILD_TICKS[e[0]] / 10) + ' s</td></tr>';
+    s += '</table><p class="hint">Schiffe kosten Unterhalt nur auf See; im Hafen und im Bau nichts. Jedes weitere Schiff oder Gebäude derselben Art wird teurer, auch Schiffe, die noch im Bau sind. Ein Hafen baut ein Schiff auf einmal, ab Stufe 3 zwei.</p>';
+    s += '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    openModal(s, 'gold');
+  }
   function showGoldCard() {
+    if (game.neu) { showFinance(); return; }
     const h = game.human, L = G.LANG, T = game.ticks;
     const a = incLog[0] || [T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0], span = Math.max(50, T - a[0]), k = 600 / span;
     const base = Math.round(100 * L.gold * 600), cities = Math.round(h.cityLv * L.cityGold * 600), fabs = Math.round((h.cnt[UT.FACTORY] | 0) * L.fabGold * 600);
@@ -17618,7 +17838,7 @@ void main() {
   function showIncome() {
     const h = game.human, T = game.ticks, el = $('incLine');
     if (!el) return;
-    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0]);
+    incLog.push([T, h.trainTotal || 0, h.shipTotal || 0, h.lootTotal || 0, h.shipK0 || 0, h.shipK1 || 0, h.shipK2 || 0, h.airTotal || 0]);
     while (incLog.length > 1 && T - incLog[1][0] >= 600) incLog.shift();
     const a = incLog[0], span = Math.max(50, T - a[0]), k = 600 / span;
     const tr = ((h.trainTotal || 0) - a[1]) * k, sh = ((h.shipTotal || 0) - a[2]) * k;
@@ -18744,7 +18964,7 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, neu: !!L.neu, markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }

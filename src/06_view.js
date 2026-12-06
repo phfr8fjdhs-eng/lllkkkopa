@@ -2210,10 +2210,26 @@
         ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
+      if (u.yard && u.owner === h) yardRing(ctx, u, x, y, side, T);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
   };
+  // An own port building warships (switch «Neue Änderungen», G.WERFT): a light blue ring for the
+  // ship on the first slip, and how many are ordered in all.
+  function yardRing(ctx, u, x, y, side, T) {
+    const e = u.yard[0];
+    if (e.end) {
+      const q = within((T - e.from) / Math.max(1, e.end - e.from), 0, 1);
+      ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 5, -1.5708, -1.5708 + 6.2832 * q);
+      ctx.strokeStyle = '#7cc7ff'; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    const n = u.yard.length, bx = x + side * 0.5, by = y + side * 0.45, r = 7;   // lower right: the level stands on top
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.2832); ctx.fillStyle = '#0b1016'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#7cc7ff'; ctx.stroke();
+    ctx.font = '700 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    ctx.fillText(String(n), bx, by + 0.5);
+  }
   // The same in the pixel style: the pictures, from the top of the screen down (lower ones stand in
   // front), the middle of the base plate on the building's tile. Every picture (A to E) is at most
   // as wide as the least distance between two buildings, so none covers another (28.11.2026); when
@@ -2274,6 +2290,7 @@
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
+      if (u.yard && u.owner === h) yardRing(ctx, u, lx, ly, side, T);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
     }
@@ -2608,7 +2625,38 @@
   // In the first ten levels of the campaign every ship is drawn 1.6 times as large, so a beginner
   // finds the boats easily (25.11.2026). Only the picture changes, the simulation does not.
   let SHIP_BOOST = 1;
-  function shipPx(zz) { return Math.max(1.4, Math.min(zz, ICON_PX * 0.9 * iconScaleAt(zz) / 11)) * SHIP_BOOST; }
+  // «Neue Änderungen» (game.neu, 6.12.2026, not in the pixel style): ships at about their size on
+  // the map, NEU_ART tiles of the map a picture pixel (a destroyer about 3 tiles long, a battleship
+  // 4.5, a troop boat 1.3), never larger than before and with no floor: far out a ship becomes a dot
+  // or a small sign (shipFar), with a crossfade between NEU_FAR and NEU_NEAR screen pixels of hull.
+  // NEU_ZK: map tiles per OpenFront tile (1 / g.S) while the switch is on, else 0; set per frame.
+  let NEU_ZK = 0;
+  const NEU_ART = 0.28, NEU_FAR = 6, NEU_NEAR = 13;
+  function shipPx(zz) {
+    if (NEU_ZK) return Math.min(ICON_PX * 0.9 * iconScaleAt(zz) / 11, zz * NEU_ZK * NEU_ART) * SHIP_BOOST;
+    return Math.max(1.4, Math.min(zz, ICON_PX * 0.9 * iconScaleAt(zz) / 11)) * SHIP_BOOST;
+  }
+  // How much of the full ship picture shows (0 only the far sign, 1 only the ship), by the length
+  // of its hull on the screen. Always 1 without the switch.
+  function shipNear(key, zz) {
+    if (!NEU_ZK) return 1;
+    const t = (HULLS[key][0] * shipPx(zz) - NEU_FAR) / (NEU_NEAR - NEU_FAR);
+    return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  }
+  // The far sign of a ship (only with the switch): a merchant a small dot in its owner's colour, a
+  // warship a small diamond with a dark rim, a troop boat a dot with a white rim (it matters most).
+  // Plain rectangles and one path each, no picture: thousands of them cost little.
+  function shipFar(ctx, ty, x, y, p) {
+    const css = p.css || ('rgb(' + p.r + ',' + p.g + ',' + p.b + ')');
+    if (ty === UT.TRADE) { ctx.fillStyle = css; ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); return; }
+    if (ty === UT.TRANSPORT) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 2.5, y - 2.5, 5, 5);
+      ctx.fillStyle = css; ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      return;
+    }
+    ctx.beginPath(); ctx.moveTo(x, y - 3.6); ctx.lineTo(x + 3.6, y); ctx.lineTo(x, y + 3.6); ctx.lineTo(x - 3.6, y); ctx.closePath();
+    ctx.fillStyle = css; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(8,14,22,.85)'; ctx.stroke();
+  }
   // where the forward gun sits, as a share of the length from the middle (war0, war1)
   const GUN_FORE = 0.26;
   function warship(ctx, x, y, ang, s, p, aim, cls) { const k = 'war' + (cls || 0); drawShip(ctx, k, x, y, ang, s * 2 / HULLS[k][0], p); }
@@ -2763,6 +2811,7 @@
 
   View.prototype.drawUnits = function (ctx, g, z, ox, oy, alpha, now) {
     SHIP_BOOST = g.lv && g.lv.def && g.lv.def.n <= 10 ? 1.6 : 1;
+    NEU_ZK = g.neu && !PIXEL ? 1 / (g.S || 1) : 0;
     const cw = this.cw, ch = this.ch, us = g.units;
     const zz = z * (g.S || 1), ws = warSize(zz), bs = boatSize(zz);
     this.frame = (this.frame || 0) + 1;
@@ -2785,7 +2834,7 @@
     ctx.lineJoin = 'round';
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
-    SHIP_GL = !PIXEL && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // not with the pixel style
+    SHIP_GL = !PIXEL && !NEU_ZK && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // (with the switch «Neue Änderungen» drawUnitList draws them: far signs)   // not with the pixel style
     try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); if (PIXEL && PW_U && G.PixWorld) this.parkedTrains(ctx, g, z, ox, oy, now); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
   };
   // Round 6 (only the picture): a train that reached the end of its route (the game takes it off
@@ -2891,8 +2940,10 @@
         continue;
       }
       if (ty === UT.WARSHIP) {
-        const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM) { ctx.globalAlpha = sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        const s0 = warSize(zz, u.cls), s = NEU_ZK ? Math.max(s0, 4) : s0, tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
+        const nf = SYM ? shipNear('war' + (u.cls || 0), zz) : 1;
+        if (nf < 1) { ctx.globalAlpha = sa * (1 - nf); shipFar(ctx, ty, x, y, p); ctx.globalAlpha = 1; }
+        if (SYM && nf > 0) { ctx.globalAlpha = sa * nf; warship(ctx, x, y, ang, s0, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -2920,15 +2971,19 @@
         }
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
-        if (SYM) { ctx.globalAlpha = sa; drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        const nf = SYM ? shipNear('boat', zz) : 1;
+        if (nf < 1) { ctx.globalAlpha = sa * (1 - nf); shipFar(ctx, ty, x, y, p); ctx.globalAlpha = 1; }
+        if (SYM && nf > 0) { ctx.globalAlpha = sa * nf; drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
         if (zz >= RAIL_FULL || (zz >= RAIL_MIN && p === g.human)) this.drawTrain(ctx, g, u, z, ox, oy, alpha);
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
-        const s = tradeSize(zz);
-        if (SYM) { ctx.globalAlpha = sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        const s0 = tradeSize(zz), s = NEU_ZK ? Math.max(s0, 3) : s0;
+        const nf = SYM ? shipNear('trade' + (u.kind || 0), zz) : 1;
+        if (nf < 1) { ctx.globalAlpha = sa * (1 - nf); shipFar(ctx, ty, x, y, p); ctx.globalAlpha = 1; }
+        if (SYM && nf > 0) { ctx.globalAlpha = sa * nf; merchant(ctx, x, y, ang, s0, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {

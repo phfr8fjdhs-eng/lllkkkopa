@@ -1,6 +1,14 @@
 # Änderungsprotokoll
 Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln beschreiben die anderen Dateien in `doku/`.
 
+## 06.12.2026, Langes Spiel: Schalter «Neue Änderungen», kleinere Schiffe, Werft, Finanzen
+Wunsch: Die Schiffe sind viel zu gross, alles klebt aufeinander, das Meer wirkt eng; man soll sich mehrere Schiffe halten, aber nicht unendlich viele bauen können, und sehen, was was kostet. Alles hinter dem neuen Schalter «Neue Änderungen» (Startbildschirm, nur Langes Spiel), damit man alt und neu vergleichen kann. Einzelheiten in `doku/langes-spiel.md` («Schalter Neue Änderungen»).
+- Schiffe ungefähr in ihrer Grösse auf der Karte (Zerstörer etwa 3 statt 11 Felder), von weitem Punkte und Zeichen, weich überblendet; schneller zu zeichnen.
+- Start nah beim eigenen Land.
+- Kriegsschiffe werden im Hafen gebaut (30 bis 150 s), eine Werft pro Hafen, ab Stufe 3 zwei.
+- Finanzübersicht mit Posten nach Kategorie und Preisliste.
+- Noch nicht (Schritt 2): Kapern nur durch U-Boote (Containerschiffe) und Zerstörer (Frachter, Massengutfrachter), langsamere Truppenboote, mehr und günstigere Kriegsschiffe, höhere Siegschwelle. Das Raster unter dem Wasser ist vorerst zurückgestellt.
+
 ## 04.12.2026, Runde 6: Pixel-Version, Bahnhöfe, Brücken, Stadtformen, Nebelrand
 Auftrag wörtlich, Prüferantworten, Messungen und Stand: `doku/pixel-auftrag.md` («Runde 6»). Alles nur in der Pixel-Version und nur Anzeige; Wege und Fahrplan der Züge, Spielregeln, die anderen Versionen und die mittelalterliche Variante bleiben (`det.js`, `posture.js`, `SUM=1 stress.js` und `pixgleich.js` gleich wie `main`). Entscheide:
 - **Bahnhof im Plan jeder Stadt** (`stationPlan` in `src/06h_pixmap.js`): Haltestelle (A), Bahnhof mit zwei Bahnsteigen (B/C), Bahnhof mit Glashalle über drei Gleisen (D/E). Die Gleise des Bahnhofs malt die Landschaft wie den übrigen Plan, mit den Farben der Trasse der Seite; in der Zone des Bahnhofs zeichnet die Seite die Strecke nicht nochmals (`inStation`). Prellböcke stehen an den Enden, an denen keine Bahn hinausgeht; ohne Bahn an beiden.

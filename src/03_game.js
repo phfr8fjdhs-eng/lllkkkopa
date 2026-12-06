@@ -263,6 +263,9 @@
     this.schwung = this.opts.schwung !== false;
     this.bahn = this.opts.bahn !== false;
     this.hafen = this.opts.hafen !== false;
+    // `neu` (6.12.2026, only with «Langes Spiel»): the switch «Neue Änderungen» of the start screen.
+    // Rules: warships take time to build in a port (G.WERFT, 04_units.js). The rest is picture only.
+    this.neu = !!this.opts.neu && !!this.opts.lang;
     // Two ways of fighting to compare (`kampf`, 22.11.2026, doku/kampfsysteme.md); without it the
     // single switches above decide, as the tests set them.
     //   'grenzland': the net as passive defence (density: slower, and more fall there), pockets

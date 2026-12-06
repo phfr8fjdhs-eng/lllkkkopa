@@ -234,5 +234,32 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
     check('Obergrenze für Posten und Eingraben wirkt im Kampf', most > 0 && most <= 80 * 1.5 * 3 * G.LANG.defCap[0], 'höchstens ' + Math.round(most) + ' pro Feld (ohne Obergrenze über 80 000)');
   }
 }
+// 06.12.2026, switch «Neue Änderungen» (game.neu): a warship is built in the port first
+// (G.WERFT); one slip, the second order waits; the price counts ships on the slip; a lost port
+// loses them. Without the switch the ship sails at once, as before.
+for (const neu of [true, false]) {
+  const UT = G.UT, g = new G.Game(map, { seed: 5, bots: 0, nations: false, difficulty: 1, me: 0, lang: true, neu: neu }); g.setup([{ name: 'A' }]);
+  let st = -1;
+  for (let t = 0; t < map.N; t++) if (map.shore[t] === 1 && g.canSpawnAt(t)) { st = t; break; }
+  g.exec(1, { k: 'spawn', t: st });
+  while (g.phase !== 'play') g.tick();
+  const A = g.players[1];
+  for (let i = 0; i < 300; i++) g.tick();
+  A.gold = 1e8;
+  let pt = -1;
+  for (const t of A.border) if (map.shore[t] === 1) { pt = t; break; }
+  const port = g.build(A, UT.PORT, pt); g.finishBuild(port);
+  const w = port.water, c0 = g.cost(A, UT.WARSHIP);
+  const r1 = g.build(A, UT.WARSHIP, w, 0), r2 = g.build(A, UT.WARSHIP, w, 0);
+  const ships = function () { return A.units.filter(function (u) { return u.type === UT.WARSHIP; }).length; };
+  if (!neu) { check('ohne Schalter: Schiff sofort', !!r1 && ships() === 2 && !port.yard); continue; }
+  check('Werft: bestellt, noch kein Schiff', !!r1 && !!r2 && ships() === 0 && port.yard.length === 2 && A.yardN === 2);
+  check('Werft: Schiffe im Bau zählen für den Preis', g.cost(A, UT.WARSHIP) === Math.min(1e6, c0 + 2 * 250000), c0 + ' -> ' + g.cost(A, UT.WARSHIP));
+  check('Werft: nur eine Werft, das zweite wartet', port.yard[0].end > 0 && port.yard[1].end === 0);
+  for (let i = 0; i < G.WERFT.ticks[0] + 2; i++) g.tick();
+  check('Werft: erstes Schiff nach ' + G.WERFT.ticks[0] / 10 + ' s fertig', ships() === 1 && port.yard.length === 1 && port.yard[0].end > 0 && A.yardN === 1);
+  g.removeUnit(port);
+  check('Werft: Hafen weg, Schiff im Bau verloren', !port.yard && A.yardN === 0 && ships() === 1);
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');
