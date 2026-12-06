@@ -12,6 +12,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   // the sample piece of the pixel version: five towns A to E, factory, port, air defence, three ships, and the neighbour with its town
   // the modern town grows: a city in the middle at level 15 or more once, factory, port, air defence
+  170: (g, s) => { if (g.human.units.some((u) => u.type === UT.CITY && u.level >= 30 && Math.abs(u.x - 20) < 3)) s.big = 1; if (g.units.some((u) => u.type === UT.TRANSPORT && u.owner === g.human)) s.boat = 1; return !!s.big && !!s.boat && g.rails && g.rails.length > 0; },
   169: (g) => g.human.units.filter((u) => u.type === UT.CITY && u.level >= 15).length >= 5 && g.rails && g.rails.length > 0,
   168: (g, s) => { if (g.human.units.some((u) => u.type === UT.CITY && u.level >= 15 && Math.abs(u.x - 20) < 3)) s.big = 1; return !!s.big && g.rails && g.rails.length > 0; },
   167: (g, s) => { if (g.human.units.some((u) => u.type === UT.CITY && u.level >= 15 && Math.abs(u.x - 22) < 3)) s.big = 1; return !!s.big && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)); },

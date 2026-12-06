@@ -39,6 +39,9 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: 
   - Ab etwa Zoom 5 (Rumpf mindestens 24 Pixel lang, `BADGE_MIN`) erscheint das Modell. Rumpf und Deck sind jetzt in der Farbe des Besitzers (vorher olivgrün, die Farbe nur als Streifen), mit hellem Deckrand.
   - Handelsschiffe und Kriegsschiffe sind unverändert.
   - Entscheid: ein Zeichen fester Grösse statt eines grösseren Modells. Ein Modell, das weit weg wächst, verdeckt Küste und Häfen. Das Zeichen bleibt überall gleich gut lesbar (Recherche: Form und Teamfarbe mit dunklem Umriss).
+- **Schluss:**
+  - Neue Szene 170 in «Änderungen» (nur Pixel-Seite): Eine Stadt wächst alle 6 s eine der sechs Stufen weiter, die Bahn fährt von der Fabrik zum kleinen Bahnhof, alle 12 s läuft ein Truppenboot nach Ostland aus. Die Berge stehen oben links.
+  - `test/seen.js` prüft zusätzlich einen Bot, der nur einen Hafen am See hat: Er baut kein einziges Kriegsschiff.
 
 ## Runde 9: Pixel-Version, Stadtplan umbauen statt flicken (ab 05.12.2026)
 
