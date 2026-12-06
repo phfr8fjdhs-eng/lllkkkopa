@@ -416,6 +416,14 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | nach Block 2, Pixel, Zoom dreimal | 519 / 522 / 526 MB | 427 / 47–54 MB | 1.1–1.2 / 8.8–12.9 ms | 16.7 / 50–67 ms / 80–90 von 360 |
 | nach Block 3, Pixel, Zoom dreimal | 518 / 521 / 525 MB | 418 / 53 MB | 1.0 / 10.8 ms | 16.7 / 50 ms / 65 von 360 |
 | nach Block 4, Pixel, Zoom dreimal (3 Läufe) | 518 / 521–522 / 525–526 MB | 413 / 50–54 MB | 0.7–0.9 / 7.6–9.8 ms | 16.7 / 33–50 ms / 38–56 von 360 |
+| Schluss Runde 10, Pixel, Zoom dreimal | 518 / 522 / 525 MB | 413 / 53 MB | 0.7 / 7.3 ms | 16.7 / 50 ms / 30 von 360 |
+| Schluss Runde 10, klassisch | 423 / 423 / 423 MB | – | 2.6 / 5.2 ms | 16.7 / 16.7 ms / 0 von 360 |
+
+Runde 10, vorher und nachher (Pixel, gleiche Messung mit drei Zoomläufen):
+- Heap weit / nah / nach dem Zoomen: vorher 522–523 / 524–526 / 528 MB, nachher 518 / 521–522 / 525–526 MB, also 3 bis 5 MB weniger.
+- `View.draw` beim Zoomen: vorher Median 3.1–4.0 ms und 95 % 13.8–19.1 ms, nachher 0.7–0.9 ms und 7.3–9.8 ms.
+- Bilder über 33 ms: vorher 44 bis 111 von 360, nachher 30 bis 56 von 360. Diese Zahl schwankt von Lauf zu Lauf stark. Sie kommt fast ganz vom Zeichnen des Browsers ohne Grafikkarte («(program)» im Profil).
+- Die klassische Version ist unverändert: 423 MB und kein Bild über 33 ms.
 
 Ab Block 1 läuft der Zoom dreimal, und vor jeder Heap-Messung gibt es drei Müllabfuhren. Grund: Einzelne Läufe schwankten um 2 MB und um den Faktor 2 bei den Bildern über 33 ms.
 

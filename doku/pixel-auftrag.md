@@ -757,9 +757,22 @@ Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte
 - Hinweise des Prüfers: Der Unterschied zwischen Licht- und Schattenhang im Fels ist eher schwach. Das Zeichen zeigt nur links oder rechts, auch wenn das Boot nach Norden fährt.
 - NÄCHSTER SCHRITT: Schluss. Alle Tests, Messung, Bilder in `docs/assets/runde10/`, `doku/runde10-bilder.md`, Szene in «Änderungen», Schlussprüfung aller 18 Punkte, Bericht.
 
+### Schluss (Schlussprüfung: `doku/pruefer/runde10-schluss.md`, 17 von 18 Punkten ja)
+- Tests grün:
+  - `node test/schnell.js`, `node test/pixel.js`, `node test/neu.js` (neue Szene 170);
+  - `node test/det.js`;
+  - `HTML=build/pixel.html node test/ui.js`;
+  - `node test/pixgleich.js` gegen `main`: andere Versionen gleich. Level 3 zeigt 0.15 % andere Pixel; das liegt im Rahmen des Tests.
+- Speicher: weit / nah / nach dem Zoomen vorher 522–523 / 524–526 / 528 MB, nachher 518 / 522 / 525 MB.
+- Zoomen: `View.draw` im Median 3.1–4.0 → 0.7 ms, im 95-%-Wert 13.8–19.1 → 7.3 ms. Bilder über 33 ms: 44–111 → 30 von 360.
+- Die klassische Version ist unverändert: 423 MB, kein Bild über 33 ms.
+- Bilder: `docs/assets/runde10/` (Runde 9 und Runde 10), Beschreibung in `doku/runde10-bilder.md`.
+- Nein: Punkt 1. Das Zoomen ist klar schneller, aber nicht ganz ruckelfrei, und nach einem schnellen Zoomschritt steht kurz die grobe Übersicht da (siehe «Offen»).
+- NÄCHSTER SCHRITT: Punkt 1 gemeinsam neu planen. Vermutlich ist dafür das Zeichnen mit der Grafikkarte nötig, statt eines Canvas 2D ohne Grafikkarte im Test.
+
 ### Offen
 - Block 1, Punkt 1: Nach einem schnellen Zoomschritt steht für einen Moment (unter 1 s) die grobe Übersicht da, als Klötzchen mit Kanten neben dem scharfen Teil. Geglättet war es langsamer (84 statt 43 Bilder über 33 ms) und verschwommen. Die Bilder über 33 ms kommen fast ganz vom Zeichnen des Browsers ohne Grafikkarte («(program)» im Profil), nicht vom JavaScript.
 - Block 1, Punkt 3: Beim Spielzoom fehlen Fabrikrauch und Fahrzeuge auf der Strasse. Rauch kommt nur bei der Fabrik des Spielers und dem gezeichneten Kamin. Busse und Taxis verschwinden mit Block 3 (Punkt 14) ohnehin, darum dort nicht weiter verfolgt.
 - Block 1, Punkt 5: Steht die Übersicht ein (mehr als zwei Stufen gröber), fehlt für diesen Moment die Überlagerung der Länder. Ihre Grenzen wären dort Farbklötze von 4 bis 16 Feldern. Sobald die Stufe da ist (bei «weit» nach unter 2.5 s), ist jedes Land gefärbt.
 
-NÄCHSTER SCHRITT: Block 2 (Städte): Recherche, dann ein neues, einfaches Stadtbild mit 6 Stufen, kleiner als heute, nie über die Grenze, mit ruhiger Lichtung.
+NÄCHSTER SCHRITT: Runde 10 ist abgeschlossen (siehe «Schluss»). Offen bleibt Punkt 1, der gemeinsam neu geplant wird.
