@@ -65,13 +65,15 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     else await page.waitForTimeout(process.env.PHASE === 'start' ? 300 : 6000);
     if (process.env.PHASE === 'spaet') process.env.BAUTEN = '1';
     // BAUTEN=1: a few buildings of the player around the start, so town and land are seen together
+    if (process.env.STUFEN) await page.evaluate(() => { window.__stufen = true; });
     if (process.env.BAUTEN) await page.evaluate(() => {
       const g = G.debug.game, h = g.human, UT = G.UT, W = g.W;
       let sx = 0, sy = 0, n = 0;
       for (const b of h.border) { sx += b % W; sy += (b / W) | 0; if (++n > 300) break; }
       const cx = window.__spawn !== undefined ? window.__spawn % W : Math.round(sx / n), cy = window.__spawn !== undefined ? (window.__spawn / W) | 0 : Math.round(sy / n);
-      const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
-      put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
+      const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; for (let ey = -10; ey <= 10; ey++) for (let ex = -10; ex <= 10; ex++) { const q = (y + ey) * W + x + ex; if (ex * ex + ey * ey <= 100 && g.map.land[q] && g.owner[q] !== h.id) g.conquer(h, q); } g.levelPlace(h, ty, x, y, lv); };   // (round 10: the land round it the player's, as in a game: a town never reaches over its border)
+      if (window.__stufen) { [1, 3, 5, 7, 9, 30].forEach((lv, i) => put(UT.CITY, -40 + i * 16, -28, lv)); window.__stufenAt = [cx, cy - 28]; }   // STUFEN=1 (round 10): a town at each picture stage, in a row
+      else { put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6); }
     });
     if (process.env.PHASE === 'spaet') {
       await tickTo(1860);   // (about 45 s at four times the speed)
@@ -84,6 +86,7 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     const g = G.debug.game, h = g.human, S = g.S || 1;
     let x, y;
     if (at) { x = at[0]; y = at[1]; }
+    else if (window.__stufenAt) { x = window.__stufenAt[0]; y = window.__stufenAt[1]; }
     else {
       const c = h.units.find((u) => u.type === G.UT.CITY) || h.units[0];
       if (c) { x = c.x; y = c.y; } else { x = h.x0 !== undefined ? (h.x0 + h.x1) / 2 : g.W / 2; y = h.y0 !== undefined ? (h.y0 + h.y1) / 2 : g.H / 2; }

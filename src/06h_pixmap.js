@@ -84,7 +84,7 @@
     // their own, the forest clears around them, the ground under them is flat. Radius of the ground
     // in art pixels of the full size, per kind (1 town, 2 factory, 3 port, 4 defence, 5 air
     // defence and radar, 6 airfield, 7 silo) and picture A to E; the rim frays by groundRim.
-    groundR: [null, [13, 19, 24, 30, 38], [14, 19, 23, 30, 39], [13, 19, 24, 30, 40], [12, 13, 20, 26, 34], [11, 12, 15, 22, 28], [10, 15, 20, 25, 33], [6, 10, 11, 14, 18]],
+    groundR: [null, [13, 19, 24, 30, 38, 46], [14, 19, 23, 30, 39], [13, 19, 24, 30, 40], [12, 13, 20, 26, 34], [11, 12, 15, 22, 28], [10, 15, 20, 25, 33], [6, 10, 11, 14, 18]],
     groundRim: 3, clearing: 7, flatten: 5,
     // materials: trodden earth (towns A and B), paving (towns from C, ports), gravel (factory),
     // concrete with a rim (military), each in three tones; the quay where a port meets the water
@@ -979,12 +979,58 @@
   // medieval towns, laid aside, keep their round ground)
   // (round 5) st may carry, from bit 3 on, the directions in which a rail leaves a town (1 east, 2
   // west, 4 south, 8 north): the town grows along those (cityPlan)
+  // Round 10, block 2: the modern town, simple. One plan per picture stage (0 to 5, G.PixArt.cstage),
+  // no forms, no station, no side streets: main avenues only (one across, from stage 1 one down, at
+  // stage 5 two more), the blocks between them full of buildings, high in the middle and lower
+  // outward (a tower, an office block, a low block or a house by the distance from the middle). Its
+  // half size R stays below half the least distance between two buildings (90 art pixels): a town
+  // never reaches a neighbour, and the page takes a smaller stage where its border is nearer
+  // (G.pixCityLevel). Ground: concrete under the lots, asphalt on the avenues; round it a clean
+  // clearing (planGround, pl.simple).
+  const CITY10R = [11, 19, 24, 30, 35, 42];
+  function cityPlan10(st) {
+    const RT = CITY10R[st], g = [], b = [], C = 8;
+    const fp = (x, y) => Math.max(Math.abs(x), Math.abs(y)) * 0.55 + Math.hypot(x, y) * 0.45;   // the town's outline: between square and round
+    // the blocks along one axis, from the middle outward: [from, to) each; the avenues between them
+    // (4 wide: the face of the row in front rises over less). Across: an avenue through the middle
+    // always; down: from stage 1; at stage 5 a second ring of avenues after two blocks.
+    const axis = (mid, AV) => {
+      const bl = [], av = mid ? [[-AV / 2, AV / 2]] : [];
+      let p = mid ? AV / 2 : 0;
+      for (let i = 0; p < RT + 2; i++) {
+        if (st >= 5 && i === 2) { av.push([p, p + AV], [-p - AV, -p]); p += AV; }
+        bl.push([p, p + C], [-p - C, -p]); p += C;
+      }
+      return { bl: bl, av: av };
+    };
+    const AX = axis(st >= 1, 4), AY = axis(true, 6);   // (the avenues across 6 wide: the faces of the row below them rise over 4)
+    let R = 0;
+    for (const by of AY.bl) for (const bx of AX.bl) {
+      const x0 = bx[0], x1 = bx[1], y0 = by[0], y1 = by[1], cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;
+      if (fp(cxm, cym) > RT - 3) continue;   // the block's middle inside the outline (its corner may stand out a little)
+      R = Math.max(R, Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1));
+      g.push([x0, y0, x1, y1, MAT.CONC]);   // (the block's ground whole: two pixels of square between the buildings, no lanes)
+      const d = fp(cxm, cym) / RT, v = Math.floor(hash(x0 + 40, y0 + 40, 140 + st) * 3), hv = hash(x0 + 40, y0 + 40, 150);
+      // heights: a few towers in the middle, offices round them, low blocks and houses outward (high
+      // towers everywhere read as a bar chart: the face of a row covers the row behind it)
+      const X0 = x0 + 1, Y0 = y0 + 1, X1 = x1 - 1, Y1 = y1 - 1;
+      if (st >= 2 && d < 0.34) b.push(['glass', X0, Y0, X1, Y1, Math.round(12 + st * 2.5 + hv * 4 - d * 8), v]);
+      else if (st >= 1 && d < 0.7) b.push(['office', X0, Y0, X1, Y1, Math.round(4 + hv * 1.5), v]);
+      else if (d < 0.9 || st >= 3) b.push(['low', X0, Y0, X1, Y1, 2, v]);
+      else b.push(['home', X0, Y0, X1, Y1, 6, (x0 * 3 + y0) & 7]);
+    }
+    // the avenues, as far as the blocks reach
+    for (const a of AY.av) g.unshift([-R, a[0], R, a[1], MAT.ASPH]);
+    for (const a of AX.av) g.unshift([a[0], -R, a[1], R, MAT.ASPH]);
+    return { R: R, ground: g, b: b, trees: [], cars: [], trk: null, simple: true };
+  }
   function plan(kind, st) {
     if (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' && kind === 1) return null;
     if (kind < 1 || kind > 7) return null;
-    const key = kind * 65536 + (kind === 1 ? st : st & 7);
+    const key = kind * 65536 + (st & 7);   // (round 10: a town by its stage alone)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
+    if (!p && kind === 1) { p = cityPlan10(Math.min(5, st & 7)); p.code = st & 7; PLANS.set(key, p); }   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }
@@ -994,6 +1040,7 @@
   function cityR(st) {
     if (CITYR[st] !== undefined) return CITYR[st];
     let r = plan(1, st) ? plan(1, st).R : 0;
+    if (plan(1, st) && plan(1, st).simple) return (CITYR[st] = r);   // (round 10: one form)
     for (let f = 1; f <= 5; f++) for (let ax = 0; ax < 2; ax++) for (let sd = 0; sd < 2; sd++) { const p = plan(1, st + ((f << 10) | (ax << 13) | (sd << 14))); if (p) r = Math.max(r, p.R); }
     return (CITYR[st] = r);
   }
@@ -1007,7 +1054,7 @@
   // (extra >= 0.9 marks it: the page draws a farm, house, barn and silo).
   function townHouses(src, tx, ty, stg, fdx, fdy, R, K, others, rails) {
     const modern = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
-    if (modern) return suburb(src, tx, ty, stg, R, K, others, rails);
+    if (modern) return [];   // round 10: the modern town keeps to its own picture (before: suburb, houses growing outward)
     const out = [], map = src.map, W = src.W, H = src.H, land = map.land, reach = modern ? 5 + stg * 4 : 10 + stg * 7, step = modern ? 7 : 9;
     const cx = (tx + 0.5) * K + fdx + src.ox * K, cy = (ty + 0.5) * K + fdy + src.oy * K;
     const landAt = function (ax, ay) { const x = Math.floor(ax / K) - src.ox, y = Math.floor(ay / K) - src.oy; if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) return false; const t = y * W + x, f = map.feat; return land[t] && land[t - 1] && land[t + 1] && land[t - W] && land[t + W] && !(f && (f[t] & 3)); };   // not on a river
@@ -1619,8 +1666,18 @@
       // and 60, G.PixWorld buckets)
       // (the kept side: towards most of the wood round it, within 6 tiles; with no wood, by its place)
       // (only where the wood stands round it on five of eight sides or more: a ring or a hook to come)
+      // round 10, block 2 (point 10): the simple town's clearing is clean and calm: its outline (as the
+      // plan's) and 4 art pixels round it, no lobes, no thinning clumps, no single trees left in it
+      if (pl.simple) {
+        const Rk = R + 4 * sc, RF2 = Rk + 18 * sc, y0 = Math.max(0, Math.floor(cy - RF2)), y1 = Math.min(bh - 1, Math.ceil(cy + RF2)), x0 = Math.max(0, Math.floor(cx - RF2)), x1 = Math.min(bw - 1, Math.ceil(cx + RF2));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const i = y * bw + x, ax2 = Math.abs(x + 0.5 - cx), ay2 = Math.abs(y + 0.5 - cy), d = Math.max(ax2, ay2) * 0.55 + Math.hypot(ax2, ay2) * 0.45;
+          if (d < Rk) CL[i] = 1;
+          if (Lnd[i] && d < RF2) { const w = d <= Rk ? 1 : (RF2 - d) / (RF2 - Rk); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }
+        }
+      }
       let OPEN = 0, th0 = 0;
-      if (kind === 1 && src.map.cover) {
+      if (kind === 1 && src.map.cover && !pl.simple) {
         let vx = 0, vy = 0, sec = 0;
         const cov = src.map.cover, MW = src.W, MH = src.H, lx = utx - src.ox, ly = uty - src.oy;
         for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
@@ -1632,7 +1689,7 @@
         if (ns >= 5) { OPEN = 70 * sc; th0 = Math.atan2(vy, vx); }
       }
       const RF = Math.max(Rc + 12 * sc, Rf) + OPEN, y0 = Math.max(0, Math.floor(cy - RF - 2)), y1 = Math.min(bh - 1, Math.ceil(cy + RF + 2)), x0 = Math.max(0, Math.floor(cx - RF - 2)), x1 = Math.min(bw - 1, Math.ceil(cx + RF + 2));
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!pl.simple) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         // (round 5, review: round discs round every building) the plan's square with a ragged edge: the
         // forest stands back a few pixels, the ground evens out towards the plan, no circle
         // (review 5.3: square clearings) between square and round, with a slow wide fraying

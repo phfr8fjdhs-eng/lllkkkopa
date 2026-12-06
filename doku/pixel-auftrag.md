@@ -728,6 +728,17 @@ Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte
 - Bei mittel und weit hat jedes Land Farbe (34 %) und Grenze, auch unter dem Nebel.
 - Prüfung 2: Punkt 2 und 4 ja, Punkt 1, 3 und 5 nein (siehe «Offen»).
 
+### Block 2: Städte (fertig, 1 Prüfung: `doku/pruefer/runde10-block2-pruefung1.md`, alle 5 Punkte ja)
+- Neue moderne Stadt (`cityPlan10` in `src/06h_pixmap.js`): Raster aus Blöcken 8 × 8 Kunstpixel, Hauptachsen quer (6) und längs (4), ab Stufe 5 ein zweiter Ring. Türme in der Mitte, Büros darum, niedrige Blöcke und Häuser aussen. Keine Gassen, Parks, Fahrzeuge, Vororte, Kuppeln, kein Bahnhofsplan.
+- Sechs Bildstufen nach Level (1–2, 3–4, 5–6, 7–8, 9–29, ab 30; `G.PixArt.cstage`), 4 bis 56 Blöcke, halbe Breite 11 bis 41 Kunstpixel.
+- Nie über die Grenze: `G.pixStage` nimmt die grösste Stufe, deren Quadrat nur Land des Besitzers hat.
+- Lichtung: Umriss der Stadt plus 4 Kunstpixel, ohne Fransen; Schatten nur auf dem Stadtboden.
+- Radar ohne Glaskuppeln. Die alte Stadt (`cityPlan`) und die mittelalterliche Variante sind unverändert im Code.
+- Szene der Messung und der Bilder: Land im Umkreis von 10 Feldern um jede Stadt erobert (sonst Stufe 0); `STUFEN=1` in `test/pixshot.js` zeigt alle 6 Stufen nebeneinander.
+- Heap gleich (526 MB nach dem Zoomen). Bilder über 33 ms 80–90 gegen 67–79 mit Block 1 in derselben Szene; die Bereiche überlappen fast, der Unterschied liegt im Zeichnen des Browsers (siehe `doku/leistung.md`).
+- Hinweise des Prüfers: Aussen fällt «niedriger» wenig auf (die Höhe sieht man an den Türmen); die Lichtung der kleinen Stadt ist rund statt eckig.
+- NÄCHSTER SCHRITT: Block 3 (Gleise und Züge): Strecke als gerade Stücke in 8 Richtungen, schmales Gleis über alles, ein kleiner Bahnhof für alle Städte, bessere Züge.
+
 ### Offen
 - Block 1, Punkt 1: Nach einem schnellen Zoomschritt steht für einen Moment (unter 1 s) die grobe Übersicht da, als Klötzchen mit Kanten neben dem scharfen Teil. Geglättet war es langsamer (84 statt 43 Bilder über 33 ms) und verschwommen. Die Bilder über 33 ms kommen fast ganz vom Zeichnen des Browsers ohne Grafikkarte («(program)» im Profil), nicht vom JavaScript.
 - Block 1, Punkt 3: Beim Spielzoom fehlen Fabrikrauch und Fahrzeuge auf der Strasse. Rauch kommt nur bei der Fabrik des Spielers und dem gezeichneten Kamin. Busse und Taxis verschwinden mit Block 3 (Punkt 14) ohnehin, darum dort nicht weiter verfolgt.

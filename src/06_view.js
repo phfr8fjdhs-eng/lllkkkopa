@@ -1464,8 +1464,8 @@
   function planOf(u) {
     const kd = u && PD.kindOf(u);
     if (!kd || !G.PixMap || !G.PixMap.plan) return null;
-    const st = u.built ? G.PixArt.stage(u.level) : 0, KD = G.PixWorld.KIND[kd] || 0;
-    return { pl: G.PixMap.plan(KD, kd === 'city' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
+    const st = G.pixStage(u), KD = G.PixWorld.KIND[kd] || 0;   // (round 10: a modern town by its stage alone)
+    return { pl: G.PixMap.plan(KD, kd === 'city' && G.PIX_STYLE.era === 'mittelalter' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
   }
   G.pixPlanOf = planOf;   // (for the tests: the plan of a building as the page draws it)
   // round 8 (test/pixfehler.js): the shapes of a route's track and road at the near stage, as drawn
@@ -1483,7 +1483,7 @@
     const g = G.debug && G.debug.game;
     if (!g || !g.rails) return 0;
     let c = RDIRS.get(g);
-    const stg = u.built ? G.PixArt.stage(u.level) : 0;   // (round 6: the side depends on the town's size; again when a town grows)
+    const stg = G.pixStage(u);   // (round 6: the side depends on the town's size; again when a town grows)
     // (review 6.3: a route removed and another built kept the count, the town's side stayed unknown and its
     // station got a buffer stop on the line) also when the last route is another one
     if (!c || c.n !== g.rails.length || c.last !== g.rails[g.rails.length - 1] || (c.st.has(u.y * g.W + u.x) && c.st.get(u.y * g.W + u.x) !== stg)) {
@@ -1494,7 +1494,7 @@
         if (p.length < 2) continue;
         // round 6: the side by which the route leaves the town's square (the drawing eases it out there, easePath)
         const K = G.PixWorld.K(g);
-        for (const [s, rev] of [[e.a, false], [e.b, true]]) { const sk = s.y * W + s.x; c.m.set(sk, (c.m.get(sk) || 0) | exitDir(p, W, s, K, rev)); c.st.set(sk, s.built ? G.PixArt.stage(s.level) : 0); }
+        for (const [s, rev] of [[e.a, false], [e.b, true]]) { const sk = s.y * W + s.x; c.m.set(sk, (c.m.get(sk) || 0) | exitDir(p, W, s, K, rev)); c.st.set(sk, G.pixStage(s)); }
       }
       RDIRS.set(g, c);
     }
@@ -1888,7 +1888,7 @@
   function townRt(u, K) {
     const kd = u && PD.kindOf(u);
     if (kd !== 'city' || !G.PixMap || !G.PixMap.plan) return 0;
-    const st = u.built ? G.PixArt.stage(u.level) : 0;
+    const st = G.pixStage(u);
     return G.PixMap.cityR(st) / K;   // (round 7: as far as its largest form)
   }
   // which side a path leaves a town by (1 east, 2 west, 4 south, 8 north): the step at which it first
@@ -2369,7 +2369,7 @@
     // plan of the building at either end (a town's avenue goes on there) it is not drawn
     const PL = G.PixMap && G.PixMap.plan, clip = [], town = [];
     for (const [u, t0] of [[e.a, c[0]], [e.b, c[c.length - 1]]]) {
-      const kd = u && PL && PD.kindOf(u), pl = kd && PL(G.PixWorld.KIND[kd] || 0, u.built ? G.PixArt.stage(u.level) : 0);
+      const kd = u && PL && PD.kindOf(u), pl = kd && PL(G.PixWorld.KIND[kd] || 0, G.pixStage(u));
       const off2 = pl && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;   // round 5: a yard moved off a river
       if (pl) town.push(kd === 'city');   // (round 8: the avenue's taper only at a town, not at a yard: no nub at the yard's corner)
       if (pl) clip.push((t0 % W + 0.5) * k + (off2 ? off2[0] * sc : 0), (((t0 / W) | 0) + 0.5) * k + (off2 ? off2[1] * sc : 0), (pl.R - 2) * sc);
@@ -2843,7 +2843,7 @@
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, u.level, u.built, frame, true, kind === 'city' && PW_U ? railDirs(u) : 0, off && off[2], PIX_NEAR), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? railDirs(u) : 0, off && off[2], PIX_NEAR), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
         if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
@@ -2896,7 +2896,7 @@
       RAILT.set(g, rt);
     }
     {
-      const st = G.PixArt.stage(u.level), key = K + ':' + st + ':' + u.x + ':' + u.y + ':' + g.structAt.size + ':' + rt.set.size;
+      const st = G.pixStage(u), key = K + ':' + st + ':' + u.x + ':' + u.y + ':' + g.structAt.size + ':' + rt.set.size;
       let c = COTTAGES.get(u);   // kept by the view, never on the unit (the game stays untouched)
       if (!c || c.key !== key) {
         const f = PW.foot('city', u.level), R = Math.max(f[2], G.PIXMAP.groundR[1][st] * 0.7), oth = [], r = g.R.structDist * 2;
@@ -2904,7 +2904,7 @@
           if (o === u || Math.abs(o.x - u.x) > r || Math.abs(o.y - u.y) > r) continue;
           const kd = G.PixDraw.kindOf(o);
           if (!kd) continue;
-          const fo = PW.foot(kd, o.built ? o.level : 1), so = o.built ? G.PixArt.stage(o.level) : 0;
+          const fo = PW.foot(kd, o.built ? o.level : 1), so = G.pixStage(o);
           oth.push((o.x + 0.5) * K + fo[0], (o.y + 0.5) * K + fo[1], Math.max(fo[2], G.PIXMAP.groundR[PW.KIND[kd] || 1][so] * 0.7));
         }
         c = { key: key, hs: G.PixMap.townHouses(src, u.x, u.y, st, f[0], f[1], R, K, oth, rt.set) }; COTTAGES.set(u, c);

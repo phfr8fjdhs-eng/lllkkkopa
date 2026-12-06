@@ -14,6 +14,14 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: 
   - Keine leuchtenden Fenster mehr in der modernen Stadt, darum auch kein zweites Bild zum Umschalten. Die mittelalterliche Variante ist unverändert.
   - Bei mittel und weit hat jedes Gebiet seine Farbe (34 %) und eine Grenzlinie, auch unter dem Nebel. Entscheid: Der Auftrag verlangt «dauerhaft»; vorher lag die Farbe fremder Länder bei 3,5 % und war damit unsichtbar.
 
+- **Block 2, Städte:**
+  - Neue moderne Stadt aus einem Raster: Blöcke von 8 × 8 Kunstpixeln (ein Gebäude 6 × 6 auf Beton), Hauptachsen dazwischen (quer 6, längs 4 breit), Türme in der Mitte, Büros darum, niedrige Blöcke und Häuser aussen. Keine Gassen, Wendeplätze, Gehwege, Parks, Fahrzeuge, Kuppeln, Vororte und kein Bahnhofsplan mehr. Der alte Plan (`cityPlan`) und die mittelalterliche Stadt bleiben unverändert im Code.
+  - Sechs Bildstufen nach Level: 1–2, 3–4, 5–6, 7–8, 9–29, ab 30 (`G.PixArt.cstage`). Bis Level 10 also alle 2 Level ein neues Bild. Grösse 4, 12, 16, 36, 48, 56 Blöcke, halbe Breite 11 bis 41 Kunstpixel (vorher bis über 60).
+  - Nie über die Grenze: Die Seite nimmt die grösste Stufe, deren Quadrat nur Land des Besitzers enthält (`G.pixStage`, alle 10 Ticks oder bei neuem Level oder Besitzer neu). Entscheid: lieber eine kleinere Stufe als ein abgeschnittenes Bild; die Spielregeln der Level bleiben gleich.
+  - Türme höchstens etwa 12 + 2.5 × Stufe hoch, Büros 4 bis 6, aussen 2. Grund: Bei hohen Häusern überall verdeckt die Front jeder Reihe die nächste; die Stadt sah aus wie ein Balkendiagramm.
+  - Glaskuppeln weg: Die moderne Stadt hat keine mehr, und die drei Kuppeln des Radars (Stufen C bis E, `DOME`) sind ersatzlos gestrichen; Masten und Halle bleiben.
+  - Lichtung: die Umrisslinie der Stadt plus 4 Kunstpixel, ohne Fransen, Zungen und einzelne Bäume. Der Boden wird darum herum sanft eingeebnet. Schatten fallen nur auf den eigenen Boden der Stadt.
+
 ## Runde 9: Pixel-Version, Stadtplan umbauen statt flicken (ab 05.12.2026)
 
 - **Phase 0, Aufräumen:** `doku/pixel-auftrag.md` war 361 KB gross und füllte jede neue Sitzung. Runde 1 bis 8 liegen unverändert in `doku/archiv/pixel-auftrag-runde1-8.md`; die neue Datei hat nur noch die offenen Fehler von Runde 8 (eine Zeile pro Fehler), «In Ordnung» von Runde 7 und den Auftrag von Runde 9. Prüferantworten kommen in `doku/pruefer/`. Dieses Protokoll ab Runde 6 rückwärts liegt in `doku/archiv/aenderungen-bis-runde6.md`; Entscheid: auch die älteren Einträge zum Spiel (vor den Runden) mitverschieben, weil sie alle älter als Runde 7 sind und die Verweise darauf (Datumsangaben in `erde.md`, `langes-spiel.md`, `testschalter.md`, `leistung.md`, `neuheiten.md`, `stil.md`) auf das Archiv angepasst wurden. Vergleichsbilder von Runde 1 bis 6 aus `docs/assets` gelöscht (in der Git-Geschichte); das Spiel lädt keine davon.

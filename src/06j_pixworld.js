@@ -457,7 +457,7 @@
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
       if (!kind || (towns && kind !== 'city') || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
-      const st = stCode(u, kind), f = foot(kind, u.built ? u.level : 1), off = PW.placeOf(u), ru = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
+      const st = stCode(u, kind), f = foot(kind, lvlOf(u, kind)), off = PW.placeOf(u), ru = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
       for (let ty = Math.floor((u.y - ru) / F); ty <= Math.floor((u.y + ru) / F); ty++) for (let tx = Math.floor((u.x - ru) / F); tx <= Math.floor((u.x + ru) / F); tx++) {
         const key = ty * 4096 + tx;
         let b = BUCKET.get(key);
@@ -542,7 +542,41 @@
     return !!(feat && X >= 0 && Y >= 0 && X < g.W && Y < g.H && (feat[Y * g.W + X] & 3)) && Math.abs(ax - (X + 0.5) * K) < K * 0.3 && Math.abs(ay - (Y + 0.5) * K) < K * 0.3;
   };
   // round 5: the stage of a building for the landscape; a town's carries the directions its rails leave in
-  function stCode(u, kind) { const st = u.built ? G.PixArt.stage(u.level) : 0; return kind === 'city' && G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st; }
+  // Round 10, block 2: the picture stage of a building (a modern town: G.PixArt.cstage of its level, but
+  // never larger than its owner's land round it allows: the largest stage whose square, R of the plan
+  // round the tile, holds no land of anyone else; worked out again every 10 ticks or when its level or
+  // owner changes). The page only; the game's levels stay as they are.
+  const CLV = new WeakMap(), LV_OF = [1, 3, 5, 7, 9, 30];
+  G.pixStage = function (u, g) {
+    g = g || GAME;
+    const kind = G.PixDraw.kindOf(u);
+    if (!u.built) return 0;
+    if (kind !== 'city' || !g || (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter')) return G.PixArt.stageOf(kind, u.level);
+    const oid = u.owner ? u.owner.id : 0;
+    let c = CLV.get(u);
+    if (c && c.l === u.level && c.o === oid && g.ticks - c.t < 10 && c.t <= g.ticks) return c.v;
+    const K = PW.K(g), W = g.W, H = g.H, own = g.owner, land = g.map.land;
+    let st = G.PixArt.cstage(u.level);
+    for (; st > 0; st--) {
+      const r = Math.ceil(G.PixMap.plan(1, st).R / K);
+      let ok = true;
+      for (let dy = -r; dy <= r && ok; dy++) for (let dx = -r; dx <= r; dx++) {
+        const x = u.x + dx, y = u.y + dy;
+        if (x < 0 || y < 0 || x >= W || y >= H) { ok = false; break; }
+        const t = y * W + x;
+        if (land[t] && own[t] !== oid) { ok = false; break; }
+      }
+      if (ok) break;
+    }
+    c = { l: u.level, o: oid, t: g.ticks, v: st };
+    CLV.set(u, c);
+    return st;
+  };
+  G.pixLevelOf = function (st) { return LV_OF[st]; };
+  // the level a building is drawn at (a town held small by its border: the least level of its stage)
+  function lvlOf(u, kind) { if (!u.built) return 1; if (kind !== 'city' || G.PIX_STYLE.era === 'mittelalter') return u.level; const st = G.pixStage(u); return st === G.PixArt.cstage(u.level) ? u.level : LV_OF[st]; }
+  PW.lvlOf = lvlOf;
+  function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' && G.pixRailDirs && G.PIX_STYLE.era === 'mittelalter' ? st + 8 * G.pixRailDirs(u) : st; }
   // round 5: where a building's picture and ground stand off its tile (art pixels), so no river runs
   // under it (filled in below, point 2 of round 5); null: on its tile
   // Round 5: no river runs under a building. A yard (factory, port, military, airfield, silo) moves its
@@ -564,7 +598,7 @@
     let sig = 0;
     for (const e of g.rails) sig = (sig * 31 + (e.a.built ? e.a.level : 0) * 7 + (e.b.built ? e.b.level : 0)) | 0;
     if (SH && SH.g === g && SH.n === n && SH.sig === sig) { SH.t = now; return SH.m; }
-    const m = new Map(), big = new Map(), Rof = function (u) { return G.PixMap.cityR(u.built ? G.PixArt.stage(u.level) : 0) / K; };   // (round 7: the largest form)
+    const m = new Map(), big = new Map(), Rof = function (u) { return G.PixMap.cityR(G.pixStage(u, g)) / K; };   // (round 7: the largest form)
     for (const e of g.rails) {
       const a = e.a, b = e.b;
       if (!a || !b || G.PixDraw.kindOf(a) !== 'city' || G.PixDraw.kindOf(b) !== 'city') continue;
@@ -583,7 +617,7 @@
     if (!feat) return null;
     const kd = G.PixDraw.kindOf(u), KD = kd && KIND[kd];
     if (!KD) return null;
-    const st = u.built ? G.PixArt.stage(u.level) : 0, code = KD === 1 ? stCode(u, kd) : st;
+    const st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
     const rn = g.rails ? g.rails.length : 0;
     const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
@@ -640,12 +674,12 @@
   // in art pixels of the full size; once per picture. The ground and the clearing follow it.
   const FOOT = new Map();
   function foot(kind, level) {
-    const key = kind + G.PixArt.stage(level);
+    const key = kind + G.PixArt.stageOf(kind, level);
     let f = FOOT.get(key);
     if (f) return f;
     // round 4: a building with a plan stands with its tile in the middle of its plan
-    const pl = G.PixMap.plan(KIND[kind] || 0, G.PixArt.stage(level));
-    if (pl) { f = [0, 0, Math.round(kind === 'city' ? G.PixMap.cityR(G.PixArt.stage(level)) : pl.R)]; FOOT.set(key, f); return f; }   // (round 7: a town as far as its largest form)
+    const pl = G.PixMap.plan(KIND[kind] || 0, G.PixArt.stageOf(kind, level));
+    if (pl) { f = [0, 0, Math.round(kind === 'city' ? G.PixMap.cityR(G.PixArt.stageOf(kind, level)) : pl.R)]; FOOT.set(key, f); return f; }   // (round 7: a town as far as its largest form)
     const p = G.PixDraw.pix('foot/' + key, function () { return G.PixDraw.building(kind, level, true, 0, false); }), w = p.w;
     let x0 = w, x1 = -1, y1 = -1;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < w; x++) { const v = p.d[y * w + x]; if (v && (v >>> 24) >= 254) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y > y1) y1 = y; } }
@@ -673,7 +707,7 @@
       const rr = kind === 'city' ? r + RC(g, u) : r;   // (as buckets)
       if (u.x < tx * F - rr || u.y < ty * F - rr || u.x >= (tx + 1) * F + rr || u.y >= (ty + 1) * F + rr) continue;
       if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;
-      const f = foot(kind, u.built ? u.level : 1);
+      const f = foot(kind, lvlOf(u, kind));
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }

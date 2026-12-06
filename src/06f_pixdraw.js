@@ -218,12 +218,12 @@
   // near: the game's zoom (2 device pixels or more per art pixel, round 10): the town with its cars
   // and bikes; further out without them, so they are neither worked out nor kept before
   D.building = function (kind, lvl, built, frame, soon, dirs, skip, near) {
-    const st = A.stage(lvl), med = !!(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter');
+    const st = A.stageOf(kind, lvl), med = !!(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter');
     // round 10, block 1 (point 4): a modern town has no lit windows, so no second picture either
     if (kind === 'city' && !med) frame = 0;
     // round 5: a modern town grows along the rails leaving it (G.PixMap.plan): its picture by those
     // directions, without the houses that would stand on a river (skip, G.PixWorld.placeOf)
-    if (built && kind === 'city' && !med) return pixSoon('city' + st + 'd' + (dirs || 0) + (skip ? 's' + skip.join('.') : '') + (near ? 'v' : ''), () => A.city(st + 8 * (dirs || 0), 0, skip, !!near), soon);
+    if (built && kind === 'city' && !med) return pixSoon('city' + st + (skip ? 's' + skip.join('.') : '') + (near ? 'v' : ''), () => A.city(st, 0, skip, !!near), soon);   // (round 10: by its stage alone)
     if (built && D.hand.size) { const h = D.hand.get(kind + '_' + 'ABCDE'[st]); if (h) return h; }
     if (!built) return pixSoon(kind + '/bau', () => A.building(kind, 0, { build: true }), soon);
     const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;

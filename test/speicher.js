@@ -38,7 +38,7 @@ const CPU = +(process.argv[2] || 1), HTML = path.resolve(process.argv[3] || path
   await tickTo(60);
   await page.evaluate(() => {
     const g = G.debug.game, h = g.human, UT = G.UT, W = g.W, cx = window.__spawn % W, cy = (window.__spawn / W) | 0;
-    const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; g.owner[t] = h.id; g.levelPlace(h, ty, x, y, lv); };
+    const put = (ty, dx, dy, lv) => { const x = cx + dx, y = cy + dy, t = y * W + x; if (!g.map.land[t]) return; for (let ey = -10; ey <= 10; ey++) for (let ex = -10; ex <= 10; ex++) { const q = (y + ey) * W + x + ex; if (ex * ex + ey * ey <= 100 && g.map.land[q] && g.owner[q] !== h.id) g.conquer(h, q); } g.levelPlace(h, ty, x, y, lv); };   // (round 10: the land round it the player's, as in a game: a town never reaches over its border)
     put(UT.CITY, 0, 0, 40); put(UT.CITY, 16, 2, 7); put(UT.FACTORY, -15, 4, 5); put(UT.CITY, 2, 16, 15); put(UT.SAM, -14, -12, 6);
   });
   await tickTo(1860);
@@ -47,7 +47,7 @@ const CPU = +(process.argv[2] || 1), HTML = path.resolve(process.argv[3] || path
   const cam = (z) => page.evaluate(([x, y, z]) => { const v = G.debug.view; v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z; v.clampCam(); }, [at[0], at[1], z / at[2]]);
   // (round 10: three collections a little apart, one left about 2 MB behind now and then)
   const heap = async () => { for (let i = 0; i < 3; i++) { await page.evaluate(() => { if (window.gc) window.gc(); }); await page.waitForTimeout(300); } return heap1(); };
-  const heap1 = () => page.evaluate(() => { if (window.gc) window.gc(); const s = G.PixWorld ? G.PixWorld.stats : null; return { heap: Math.round(performance.memory.usedJSHeapSize / 1048576), tiles: s ? s.tiles : 0, tileMB: s ? Math.round(s.bytes / 1048576) : 0 }; });
+  const heap1 = () => page.evaluate(() => { if (window.gc) window.gc(); const s = G.PixWorld ? G.PixWorld.stats : null; return { heap: Math.round(performance.memory.usedJSHeapSize / 1048576), tiles: s ? s.tiles : 0, tileMB: s ? Math.round(s.bytes / 1048576) : 0, jobs: s ? s.jobs : 0 }; });
   const out = {};
   for (const [name, z] of [['weit', 1.5], ['mittel', 3], ['nah', 8], ['spiel', 16]]) {
     await cam(z);
@@ -85,7 +85,7 @@ const CPU = +(process.argv[2] || 1), HTML = path.resolve(process.argv[3] || path
   const f = (v) => v.toFixed(1);
   out.zoom = { bildMedian: f(q(sweep.dr, 0.5)), bild95: f(q(sweep.dr, 0.95)), bildMax: f(q(sweep.dr, 1)), abstandMedian: f(q(sweep.gap, 0.5)), abstand95: f(q(sweep.gap, 0.95)), abstandMax: f(q(sweep.gap, 1)), ueber33ms: sweep.gap.filter((g) => g > 33.4).length };
   out.nachZoom = await heap();
-  for (const k of ['weit', 'mittel', 'nah', 'spiel', 'nachZoom']) console.log(k.padEnd(9), 'Heap', String(out[k].heap).padStart(4), 'MB  Kacheln', out[k].tiles, '/', out[k].tileMB, 'MB');
+  for (const k of ['weit', 'mittel', 'nah', 'spiel', 'nachZoom']) console.log(k.padEnd(9), 'Heap', String(out[k].heap).padStart(4), 'MB  Kacheln', out[k].tiles, '/', out[k].tileMB, 'MB, gebaut', out[k].jobs);
   console.log('Zoom (3 × 120 Bilder, CPU ' + CPU + '×): View.draw Median ' + out.zoom.bildMedian + ' ms, 95 % ' + out.zoom.bild95 + ', max ' + out.zoom.bildMax + '; Abstand Median ' + out.zoom.abstandMedian + ' ms, 95 % ' + out.zoom.abstand95 + ', max ' + out.zoom.abstandMax + ', über 33 ms: ' + out.zoom.ueber33ms);
   if (errors.length) console.log('Fehler:', errors.slice(0, 5));
   await browser.close();

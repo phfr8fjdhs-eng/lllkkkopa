@@ -149,6 +149,12 @@
   // ---------------------------------------------------------------- city, pictures A to E
   // Stage of a building level: A 1, B 2–4, C 5–9, D 10–29, E 30 and more.
   function stage(level) { return level >= 30 ? 4 : level >= 10 ? 3 : level >= 5 ? 2 : level >= 2 ? 1 : 0; }
+  // round 10, block 2: the modern town in six pictures by its level: a new one every two levels up to
+  // level 10 (1–2, 3–4, 5–6, 7–8, 9–29), the largest from level 30; the game's levels stay as they are
+  function cstage(level) { return level >= 30 ? 5 : level >= 9 ? 4 : level >= 7 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0; }
+  const modernCity = () => !(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter');
+  // the picture stage of a building of this kind ('city' modern: cstage, else A to E)
+  function stageOf(kind, level) { return kind === 'city' && modernCity() ? cstage(level) : stage(level); }
   const SIZE = [8, 11, 14, 18, 24];                         // plate edge in world units, per picture
   const MSIZE = [8, 10, 12, 15, 19];                        // military buildings: smaller plates, fuller
   function canvas(n, extra) {
@@ -495,7 +501,7 @@
   // near: with the cars, buses, taxis and bikes (only at the game's zoom, round 10, block 1)
   function cityModern(st, alt, skip, near) {
     LIT = alt ? 7 : 0;
-    const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
+    const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, pl.simple ? 16 + s7 * 10 : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
@@ -616,13 +622,14 @@
     // round 5: the towers' shadows on the plan's ground in tones of the palette: asphalt darker, pavement and squares grey, lawn dark green (MG: above)
     // round 7 (review: green patches over the rails): the lawn of the rail strips (y −5..1 across, x −5..1
     // down) carries the page's track; a shadow there is the ballast's dark tone, not the lawn's green
-    for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) { const i = (yy + RR) * SW + xx + RR; if ((yy >= -5 && yy <= 1) || (xx >= -5 && xx <= 1)) MG[i] = 255; }   // (review 7.2: dark blocks over the rails: no shadow on the strip at all, SHC −1)
+    if (!pl.simple) for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) { const i = (yy + RR) * SW + xx + RR; if ((yy >= -5 && yy <= 1) || (xx >= -5 && xx <= 1)) MG[i] = 255; }   // (review 7.2: dark blocks over the rails: no shadow on the strip at all, SHC −1)
     // (review 5.3: on asphalt not black, a darker asphalt; round 6: the darkest blue grey, so the towers' shadows read;
     // round 7, review «dark blocks on the road»: one step lighter, the asphalt's own dark tone)
     const SHC = { 1: -1, 17: -1, 255: -1, 5: C('#3d4552'),   // (review 7.2: dark blocks on the roadway: no shadow on asphalt, its marks and the rail strip, −1)
       19: C('#3d4552'), 20: C('#5b626e'), 21: C('#3d4552'), 22: C('#5b626e'), 24: C('#2c303d'), 2: K.st3, 3: K.st3, 18: K.st3, 6: K.st3, 4: K.gr3, 13: K.gr3, 11: K.gr3, 12: K.wh4 };
     const pcx = iso.p.cx, pcy = iso.p.cy;
-    const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return 0; return SHC[MG[(gy + RR) * SW + gx + RR]] || 0; };
+    const out = pl.simple ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it)
+    const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };
     iso.p.castShadows(HK, groundShade);
     return iso.p.trim();
   }
@@ -1094,22 +1101,20 @@
   }
 
   // ---------------------------------------------------------------- radar (SAM class 2)
-  const DOME = [PC1, PC2, PC3, PC4];
+  // (round 10, point 8: no glass domes, none in their place; before: domes at C, D and E)
   function radar(st, frame) {
     const n = MSIZE[st], iso = canvas(n, 64), g = new Set([plate(iso, n, 'grass')]);
     const z = 2, f = frame || 0;
     const mast = (x, y, h, r) => { const [tx, ty] = lattice(iso, x, y, z, h, 2); dish(iso, x, y, z + h, r, f); return [tx, ty]; };
     if (st === 0) { concrete(iso, 1.5, 4.5, z, 3, 2.5, 4, {}); mast(5.5, 3, 14, 4); }
     else if (st === 1) { concrete(iso, 1.5, 5.5, z, 3.5, 3, 4, {}); mast(6.5, 3, 16, 6); }
-    else if (st === 2) { iso.ball(3.5, 4, z + 5, 5, DOME, PC1, 1); mast(8.5, 3, 17, 6); concrete(iso, 3, 8.5, z, 4, 2.5, 4, {}); }
-    // D and E: masts on the left and right corners, never in front of the dome or the hall
+    else if (st === 2) { mast(8.5, 3, 17, 6); concrete(iso, 3, 8.5, z, 4, 2.5, 4, {}); }
+    // D and E: masts on the left and right corners, never in front of the hall
     // (before, a mast stood on the front edge and ran straight through the building)
-    else if (st === 3) { iso.ball(4.5, 4.5, z + 6, 6, DOME, PC1, 1); mast(11.5, 2.5, 18, 6); concrete(iso, 2.5, 10.5, z, 5, 3, 4, {}); }
+    else if (st === 3) { mast(11.5, 2.5, 18, 6); concrete(iso, 2.5, 10.5, z, 5, 3, 4, {}); }
     else {
-      iso.ball(3.5, 3, z + 4, 4, DOME, PC1, 1);
       mast(16, 2.5, 20, 6);
       concrete(iso, 5.5, 5.5, z, 8, 8, 5, {});
-      iso.ball(9.5, 9.5, z + 5 + 7, 8, DOME, PC1, 1, true, 5.5);
       mast(2.5, 16, 15, 5);
     }
     iso.p.finish({ ground: g });
@@ -1402,5 +1407,5 @@
     return q;
   }
 
-  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, cstage, stageOf, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();

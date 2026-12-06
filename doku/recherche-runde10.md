@@ -13,3 +13,9 @@ Vor jedem Block: wie andere es lösen (2 bis 5 Quellen), dann eine Lösung (Auft
 - Stadtmodell (Bodenrente, Burgess): Die Höhe nimmt von der Mitte nach aussen ab, Hochhäuser im Kern, aussen niedrige Häuser.
 - Lichtung im Wald: Strategiespiele räumen beim Bauen einen festen Kreis um das Gebäude. Kartenzeichner raten, den Rand eng um die Siedlung zu legen, mit wenigen Bäumen am Rand (ProFantasy-Forum, Steam «Banished»).
 - Gewählt: ein Bild pro Stufe (höchstens 6), gebaut aus wenigen Bausteinen (Turm, Block, Haus), auf einem Raster mit Hauptachsen. Die Höhe hängt am Abstand zur Mitte. Die Lichtung ist ein Kreis um die Stadt mit kleinem Rand und ohne einzelne Bäume darin.
+
+## Block 3: Gleise und Züge
+- Kachelsätze für Gleise von oben (OpenGameArt «train tracks 16x16», «Top down rail track mega pack», Forum des LPC-Projekts «Tracks and trains»): Die meisten kennen nur gerade und rechtwinklige Stücke; im LPC-Forum wird empfohlen, Schrägen ganz wegzulassen, das spare den grössten Teil der Arbeit.
+- OpenTTD und ähnliche Bahnspiele: Strecken in 8 Richtungen, eine Kurve dreht höchstens um 45°, und zwischen zwei Kurven liegt mindestens ein gerades Stück. So entsteht keine Treppe.
+- Züge von oben («2D cars and road» von biscuitlocker mit Zügen, «tiny trains» von kaawan, CC0-Satz «railway locomotive and wagons»): Lok und Wagen als einzelne Rechtecke mit 1 Pixel Umriss, Lücke zwischen den Wagen, die Lok an einem dunkleren Dach oder einer Kabine erkennbar.
+- Gewählt: Die Strecke ist eine Folge gerader Stücke in 8 Richtungen (0°, 45°, 90° …), jedes mindestens 20 Kunstpixel lang. Gezeichnet wird sie als schmales Gleis (2 Schienen, Schwellen in ruhigen Tönen) über alles, auch über Flüsse. Der Zug ist eine Lok und 2 bis 3 Wagen, je ein Rechteck mit dunklem Umriss, Dach in der Farbe des Besitzers, Lücke zwischen den Wagen.

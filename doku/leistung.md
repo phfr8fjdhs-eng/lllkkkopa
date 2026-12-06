@@ -412,6 +412,8 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | vorher, Pixel, Zoom dreimal (`test/speicher.js` ab Block 1) | 522–523 / 524–526 / 528 MB | 427 / 41–44 MB | 3.1–4.0 / 13.8–19.1 ms | 16.7–33 / 50–67 ms / 44–111 von 360 |
 | nach Block 1, Pixel, Zoom dreimal | 521–523 / 524–526 / 528–530 MB | 427 / 35–43 MB (Obergrenze 56 statt 64 MB) | 0.7–0.9 / 7.9–12.2 ms | 16.7 / 50 ms / 35–59 von 360 |
 | nach Block 1, Pixel, CPU 4×, Zoom dreimal | – / 526 / 530 MB | 427 / 41 MB | 3.8–5.2 / 26–31 ms | 83–100 / 183 ms / 344–349 von 360 |
+| Block 1, Szene ab Block 2 (Land um die Städte erobert) | 519 / 522 / 526–529 MB | 427 / 38 MB | 0.9–1.0 / 9.8–12.8 ms | 16.7 / 50–67 ms / 67–79 von 360 |
+| nach Block 2, Pixel, Zoom dreimal | 519 / 522 / 526 MB | 427 / 47–54 MB | 1.1–1.2 / 8.8–12.9 ms | 16.7 / 50–67 ms / 80–90 von 360 |
 
 Ab Block 1 läuft der Zoom dreimal, und vor jeder Heap-Messung gibt es drei Müllabfuhren. Grund: Einzelne Läufe schwankten um 2 MB und um den Faktor 2 bei den Bildern über 33 ms.
 
@@ -426,6 +428,10 @@ Block 1 (Profil mit `PROF=1 node test/speicher.js 4`, Eigenzeit über die 120 Bi
 - Nach Prüfung 1: Bei mittel und weit wird nur noch die Ersatzstufe zwei Stufen höher verlangt, nicht auch die eine dazwischen. Vorher musste der Worker auf der Erde 36 Ersatzkacheln rechnen, bevor die Ansicht selbst drankam. Bei «weit» war die Ansicht nach 2.5 s darum noch nicht gefärbt.
 - Die Überlagerung (Länder, Grenzen) einer Ersatzkachel kommt nur mit, wenn diese höchstens zwei Stufen gröber ist. Bei grösserem Abstand wären die Grenzen dicke Farbklötze; für diesen Moment steht nur die Landschaft da.
 - Was bleibt: Der Abstand zwischen Bildern geht fast ganz in «(program)» (2.4 von 3.5 s bei CPU 1×). Das ist das Zeichnen der Kacheln durch den Browser selbst. Headless läuft das ohne Grafikkarte, und vier Kachel-Worker teilen sich mit der Seite vier Kerne. JavaScript braucht pro Bild im Median noch 0.8 ms. Der Abstand schwankt von Lauf zu Lauf stark (16 bis 30 Bilder über 33 ms), darum stehen Bereiche in der Tabelle.
+
+Block 2 (Städte):
+- Die Szene von `test/speicher.js` und `test/pixshot.js` erobert jetzt das Land im Umkreis von 10 Feldern um jede Stadt, wie im Spiel. Vorher gehörte nur das eine Feld der Stadt dem Spieler; mit der neuen Regel «nie über die Grenze» wären alle Städte auf Stufe 0 geblieben. Darum steht Block 1 mit der neuen Szene als eigene Zeile da.
+- Heap gleich oder 3 MB kleiner. Bilder über 33 ms: 80–90 gegen 67–79 mit Block 1 in derselben Szene, die Bereiche liegen nahe beieinander (ein dritter Lauf mit Block 1 gab 79, mit Block 2 80). Das Profil zeigt dieselbe Verteilung; der Unterschied liegt in «(program)», dem Zeichnen des Browsers. Die Worker rechnen eine Kachel mit Stadt jetzt etwa 20 % schneller (1.1 statt 1.35 s für 8 Kacheln), darum werden während des Zooms mehr Kacheln fertig (124 statt 117) und hochgeladen; die Kacheln belegen danach mehr vom erlaubten Platz (47–54 von 56 MB).
 
 ## Gemessen am 05.12.2026, Runde 7 der Pixel-Version
 Neu sind:
