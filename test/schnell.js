@@ -19,6 +19,7 @@ const TESTS = [
   ['det arsenal', ['test/det.js', 'arsenal'], false],
   ['det lang', ['test/det.js', 'lang'], false],
   ['tarn', ['test/tarn.js'], false],
+  ['seen', ['test/seen.js'], false],
   ['neu', ['test/neu.js'], false],
   ['level', ['test/level.js'], false],
   ['pixel', ['test/pixel.js'], false],

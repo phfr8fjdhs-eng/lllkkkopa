@@ -39,3 +39,5 @@ Die Zahlen stammen aus dem OpenFront-Quellcode (`packages/engine-lib/src/configu
 **Langes Spiel, zweites Testspiel (29.11.2026):** Nur im Modus: höchstens 100 statt 300 Handelsschiffe, Häfen schicken 3-mal seltener, jedes bringt 3.75-mal so viel wie in OpenFront; jede Fabrikstufe bringt 4 Gold pro Tick; Sieg ab 40 % statt 80 %. Begründung und Messung in `doku/langes-spiel.md`, Abschnitt «Zweites Testspiel».
 
 **Flugabwehr im Langen Spiel (29.11.2026):** Reichweite `150 − 360 / (Stufe + 5)` statt OpenFronts `150 − 480 / (Stufe + 5)`: Stufe 1 reicht 90 statt 70 Felder der Erde, Stufe 10 126 statt 118 (Wunsch: am Anfang zu klein). Ausserhalb des Modus wie OpenFront.
+
+**Bots und Seen (seit Runde 10, 06.12.2026):** Bots und Nationen bauen Kriegsschiffe nur an Häfen am Meer, nicht an Seen (Wasserfläche unter 5 % der grössten der Karte, `G.seaPort` in `src/05_ai.js`, Test `node test/seen.js`). OpenFront kennt diese Unterscheidung nicht; dort konnten Bots Kriegsschiffe in Binnenseen bauen, die nie ein Ziel erreichen.

@@ -414,6 +414,7 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | nach Block 1, Pixel, CPU 4×, Zoom dreimal | – / 526 / 530 MB | 427 / 41 MB | 3.8–5.2 / 26–31 ms | 83–100 / 183 ms / 344–349 von 360 |
 | Block 1, Szene ab Block 2 (Land um die Städte erobert) | 519 / 522 / 526–529 MB | 427 / 38 MB | 0.9–1.0 / 9.8–12.8 ms | 16.7 / 50–67 ms / 67–79 von 360 |
 | nach Block 2, Pixel, Zoom dreimal | 519 / 522 / 526 MB | 427 / 47–54 MB | 1.1–1.2 / 8.8–12.9 ms | 16.7 / 50–67 ms / 80–90 von 360 |
+| nach Block 3, Pixel, Zoom dreimal | 518 / 521 / 525 MB | 418 / 53 MB | 1.0 / 10.8 ms | 16.7 / 50 ms / 65 von 360 |
 
 Ab Block 1 läuft der Zoom dreimal, und vor jeder Heap-Messung gibt es drei Müllabfuhren. Grund: Einzelne Läufe schwankten um 2 MB und um den Faktor 2 bei den Bildern über 33 ms.
 

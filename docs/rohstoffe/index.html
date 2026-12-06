@@ -9475,6 +9475,18 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     return false;
   };
 
+  // Round 10 (doku/pixel-auftrag.md, point 18): a port on the sea, not on a lake. Its water is a body
+  // (map.wcomp) at least 5 % as large as the largest of the map: the oceans and the seas joined to them;
+  // a lake (Caspian Sea included on the Earth) is not. A bot builds warships only at such ports.
+  const SEA_MIN = new WeakMap();
+  G.seaPort = function (g, u) {
+    const m = g.map, c = u && u.water >= 0 ? m.wcomp[u.water] : 0;
+    if (!c) return false;
+    let min = SEA_MIN.get(m);
+    if (min === undefined) { let mx = 0; for (let i = 1; i < m.wsize.length; i++) if (m.wsize[i] > mx) mx = m.wsize[i]; min = mx * 0.05; SEA_MIN.set(m, min); }
+    return m.wsize[c] >= min;
+  };
+
   // An own tile at a comfortable rail distance from the given one.
   AI.prototype.tileNear = function (tile) {
     const g = this.g, p = this.p, W = g.W, H = g.H, r = g.rng, d = g.R.structDist;
@@ -9523,12 +9535,12 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     }
     // later, with a fleet already afloat and gold to spare: now and then a battleship
     if (c[UT.WARSHIP] >= 2 && p.gold >= 3e6 && p.gold >= g.cost(p, UT.WARSHIP) * G.SHIP_CLASS[1].cost * 1.5 && r.chance(6)) {
-      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water, 1)) return;
     }
     // «Langes Spiel»: with a fleet afloat, now and then a submarine, and a few mines before the ports
     if (g.lang && c[UT.WARSHIP] >= 2 && g.has(p, 'ub1') && p.gold >= g.cost(p, UT.WARSHIP) * G.SHIP_CLASS[2].cost && r.chance(4)) {
-      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water, 2)) return;
     }
     if (g.lang && c[UT.PORT] >= 1 && (c[UT.MINE] | 0) < 6 && g.has(p, 'mine') && p.gold >= 1e6 && r.chance(8)) {
@@ -9536,7 +9548,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       if (ports.length && g.build(p, UT.MINE, this.mineSpot(p, r.pick(ports)))) return;
     }
     if (c[UT.PORT] >= 1 && c[UT.WARSHIP] < Math.min(3, c[UT.PORT]) && can(UT.WARSHIP, 1.5) && r.chance(3)) {
-      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }
     // every nation gets a silo, richer ones more of them and with more missiles per load
@@ -12765,7 +12777,7 @@ void main() {
     const TZ = P.city && P.pl.trk && P.pl.trk.zone;   // (round 8: D, E: the S out of the hall, as wide as its legs allow)
     return { pts: pts, ps: ps, i: i, tight: pts.length,   /* round 8: the edge point kept too, so a curve after it does not begin inside the town */ rm: zr < 0 ? pts.map(function (q, k) { return k === pts.length - 1 ? 3.2 : 0; }) : TZ ? null : P.city && !nx ? [2 / K, 13 / K] : null };   // (round 9: the corner of a route north or south a circle of radius 13, the plan lays the same, src/06h_pixmap.js)   // its points turn tightly (inside the town's strip)
   }
-  function pixRailGeo(e, g) {
+  function pixRailGeoOld(e, g) {   // (before round 10; no longer used)
     const path = e.path, K = G.PixWorld.K(g), sa = e.a && e.a.level, sb = e.b && e.b.level, key = (path.pts || path).length + ':' + sa + ':' + sb + ':' + K + ':' + g.rails.length + ':' + G.PixWorld.riverKey(g, e);   // (only when a near tile over this rail came)
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
@@ -12860,6 +12872,68 @@ void main() {
     // round 7 (review 7.2: the track between the station and the main street): where a route from the
     // west runs under a big station's forecourt and building (stationPlan cov), the train is not drawn
     return covGeo(geo, e, K);
+  }
+  // Round 10, block 3 (points 12 to 14): the drawn line of a route, simple. From an end at each
+  // building (a town: a small station at its edge, on the side facing the other end; a yard: its edge)
+  // a line of straight runs in 8 directions: along the main axis, at 45° across, along again; each run
+  // 20 art pixels or more where the distance allows. A town's station may slide along its edge so the
+  // two ends lie on one row (then one straight run). Over rivers and roads alike, no bridges, no detours.
+  // Points in tile coordinates (as before: (x + 0.5) · K art pixels), ps the route's steps by length:
+  // the trains run on it as before (railAt); only the picture changes, never the route.
+  const SEG = 20;
+  function railEnd(u, K, ox, oy) {   // the building's middle in art pixels, its reach, whether a town
+    const P = planOf(u), R = P && P.pl ? P.pl.R : 8;
+    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city) };
+  }
+  function pixRailGeo(e, g) {
+    const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
+    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b));
+    let geo = TGEO.get(e);
+    if (geo && geo.key === key) return geo;
+    const A = railEnd(e.a, K, 0, 0), B = railEnd(e.b, K, 0, 0);
+    const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
+    // the ends on the main axis (a town: just outside its ground; a yard: at its edge), and the range
+    // across in which each may lie (a town's station anywhere along its edge but its corners)
+    const end = (E, s, in2) => { const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? -(E.R - 10) : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo }; };
+    // across: the offset d = cb − ca may be anything the two ranges allow. Taken: none (one straight
+    // run) if it can be, else the one nearest the middles' own for which every run is 0 or SEG long or
+    // more (a slope of SEG or more, and the rest along 0 or SEG or more). A yard's end may also lie
+    // further in (up to its middle) where that makes the runs work; else the middles' own offset.
+    const ok = (d, M) => { const m = Math.abs(d); return m <= M && (m === 0 || (m >= SEG && (M - m === 0 || M - m >= SEG))); };
+    const solve = (ia, ib) => {
+      const ea = end(A, sg, ia), eb = end(B, -sg, ib), a0 = ea.c + ea.lo, a1 = ea.c + ea.hi, b0 = eb.c + eb.lo, b1 = eb.c + eb.hi, M = Math.abs(eb.a - ea.a);
+      const dLo = b0 - a1, dHi = b1 - a0, d0 = eb.c - ea.c;
+      let d = null;
+      if (dLo <= 0 && dHi >= 0) d = 0;
+      else for (let r = 0; r <= dHi - dLo && d === null; r++) for (const c of [d0 - r, d0 + r]) if (c >= dLo && c <= dHi && ok(c, M)) { d = c; break; }
+      return { ea: ea, eb: eb, M: M, d: d, a0: a0, a1: a1, b0: b0, b1: b1, dLo: dLo, dHi: dHi, d0: d0 };
+    };
+    const inA = A.city ? 0 : Math.max(0, Math.max(4, A.R - 2) - 2), inB = B.city ? 0 : Math.max(0, Math.max(4, B.R - 2) - 2);
+    let best = solve(0, 0);
+    for (let t = 1; best.d === null && t <= inA + inB; t++) for (let ia = Math.max(0, t - inB); ia <= Math.min(inA, t); ia++) { const r = solve(ia, t - ia); if (r.d !== null) { best = r; break; } }
+    if (best.d === null) { best = solve(0, 0); best.d = Math.max(best.dLo, Math.min(best.dHi, Math.max(-best.M, Math.min(best.M, best.d0)))); }
+    const ea = best.ea, eb = best.eb, M = best.M, d = best.d;
+    const caLo = Math.max(best.a0, best.b0 - d), caHi = Math.min(best.a1, best.b1 - d), ca = Math.round((caLo + caHi) / 2), cb = ca + d;
+    const m = Math.min(M, Math.abs(d)), sc = Math.sign(d), S = M - m;
+    // the straight runs at the two ends round the slope: halves when both reach SEG, else all at one end (a town's)
+    let s1, s2;
+    if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
+    else if (A.city || !B.city) { s1 = S; s2 = 0; } else { s1 = 0; s2 = S; }
+    const P = [[ea.a, ca], [ea.a + sg * s1, ca], [ea.a + sg * (s1 + m), ca + sc * m], [eb.a, cb]];
+    // (the last point: where the slope ends plus s2 along; it is eb.a when m reached; else the rest across)
+    const xs = [], ys = [], L = [0];
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i], x = hor ? q[0] : q[1], y = hor ? q[1] : q[0];
+      if (xs.length && Math.abs(x + 0.5 - (xs[xs.length - 1] + 0.5) * K) < 1e-6 && Math.abs(y + 0.5 - (ys[ys.length - 1] + 0.5) * K) < 1e-6) continue;
+      if (xs.length) { const px = (xs[xs.length - 1] + 0.5) * K - 0.5, py = (ys[ys.length - 1] + 0.5) * K - 0.5; L.push(L[L.length - 1] + Math.hypot(x - px, y - py)); }
+      xs.push((x + 0.5) / K - 0.5); ys.push((y + 0.5) / K - 0.5);
+    }
+    if (xs.length < 2) { xs.push(xs[0]); ys.push(ys[0]); L.push(0); }
+    for (let i = xs.length - 2; i >= 1; i--) { const ux = xs[i] - xs[i - 1], uy = ys[i] - ys[i - 1], vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i]; if (Math.abs(ux * vy - uy * vx) < 1e-9 && ux * vx + uy * vy >= 0) { xs.splice(i, 1); ys.splice(i, 1); L.splice(i, 1); } }   // (one run, not two in a line)
+    const T = L[L.length - 1] || 1, ps = L.map(function (v) { return v / T * (n - 1); });
+    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city, 0], [B.city, xs.length - 1]], T: T };
+    TGEO.set(e, geo);
+    return geo;
   }
   function covGeo(geo, e, K) {
     for (const u of [e.a, e.b]) {
@@ -13165,7 +13239,7 @@ void main() {
   // other art pixel, two rails; where it crosses a road a level crossing (white bars across the road
   // on both sides, red and white barrier posts at its edges). Pixel sets, once per route and stage.
   const TSHAPE = new WeakMap(), TSETS = new WeakMap(), RSETS = new WeakMap();   // (round 8: the sets for the tests, only with G.pixTest)
-  function trackShape(e, g, lv) {
+  function trackShapeOld(e, g, lv) {   // (before round 10; no longer used)
     const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), sc = 1 / (1 << lv), key = geo.key + ':' + lv;   // (the roads known when it is made; again when a near tile comes, geo.key)
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
@@ -13307,10 +13381,74 @@ void main() {
     TSHAPE.set(e, m);
     return m;
   }
+  // Round 10, block 3 (point 11): a narrow track, 3 art pixels wide at the near stage (before 7): two
+  // rails in a light steel grey, between them the ballast with a sleeper on every other step, in the
+  // palette's calm tones; further out one line. Over everything, rivers included (no bridge). At a
+  // town's end (point 14) a small station, one picture for all: a platform beside the last 10 art
+  // pixels, a house with a red roof behind it, a buffer stop across the end.
+  function trackShape(e, g, lv) {
+    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), key = geo.key + ':' + lv;
+    let m = TSHAPE.get(e);
+    if (m && m.key === key) return m;
+    const rail = new Set(), bed = new Set(), sleep = new Set(), plat = new Set(), platE = new Set(), roof = new Set(), roofD = new Set(), wall = new Set(), buf = new Set();
+    const xs = geo.xs, ys = geo.ys, N = xs.length, put = function (set, x, y) { set.add(y * 65536 + x); };
+    const PX = [], PY = [];
+    for (let i = 0; i < N; i++) { PX.push(Math.round((xs[i] + 0.5) * k - 0.5)); PY.push(Math.round((ys[i] + 0.5) * k - 0.5)); }
+    let step = 0;
+    for (let i = 0; i + 1 < N; i++) {
+      const dx = PX[i + 1] - PX[i], dy = PY[i + 1] - PY[i], n = Math.max(Math.abs(dx), Math.abs(dy));
+      if (!n) continue;
+      const ux = dx / n, uy = dy / n, diag = Math.abs(ux) > 0.01 && Math.abs(uy) > 0.01;
+      for (let t = 0; t <= n; t++, step++) {
+        const x = Math.round(PX[i] + ux * t), y = Math.round(PY[i] + uy * t);
+        if (lv) { put(rail, x, y); continue; }
+        // the sides: across an axis, beside a slope in its row (a clean band of 3 per row)
+        const sx = diag ? 1 : Math.round(-uy), sy = diag ? 0 : Math.round(ux);
+        put(rail, x + sx, y + sy); put(rail, x - sx, y - sy);
+        put((step & 1) ? bed : sleep, x, y);
+      }
+    }
+    for (const q of rail) { bed.delete(q); sleep.delete(q); }
+    for (const q of sleep) bed.delete(q);
+    if (!lv && N >= 2) for (const [city, i] of geo.ends) {
+      if (!city) continue;
+      const j = i === 0 ? 1 : N - 2, x = PX[i], y = PY[i];
+      let ux = Math.sign(PX[j] - x), uy = Math.sign(PY[j] - y);
+      if (ux && uy) uy = 0;   // (a slope at the end: the station along its row)
+      if (!ux && !uy) continue;
+      const nx = Math.abs(uy), ny = Math.abs(ux);   // the side of the station: north of a row, west of a column
+      for (let t = 0; t < 12; t++) {
+        const ax = x + ux * t, ay = y + uy * t;
+        put(t === 0 || t === 11 ? platE : plat, ax - nx * 2, ay - ny * 2);
+        put(platE, ax - nx * 3, ay - ny * 3);
+        if (t >= 2 && t <= 9) for (let d = 4; d <= 7; d++) put(d === 4 ? wall : d === 5 || d === 7 ? roofD : roof, ax - nx * d, ay - ny * d);
+      }
+      for (let o = -1; o <= 1; o++) put(buf, x + nx * o, y + ny * o);
+    }
+    for (const q of buf) { rail.delete(q); bed.delete(q); sleep.delete(q); }
+    const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
+    if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
+    m = { key: key, simple: true, rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf) };
+    TSHAPE.set(e, m);
+    return m;
+  }
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
+    if (m.simple) {   // round 10: the narrow track and the small station
+      ctx.fillStyle = '#5b626e'; ctx.fill(m.bed);
+      ctx.fillStyle = '#4f444d'; ctx.fill(m.sleep);
+      ctx.fillStyle = '#898d95'; ctx.fill(m.rail);
+      ctx.fillStyle = '#a4acb1'; ctx.fill(m.plat);
+      ctx.fillStyle = '#5b626e'; ctx.fill(m.platE);
+      ctx.fillStyle = '#d2d3c9'; ctx.fill(m.wall);
+      ctx.fillStyle = '#934d39'; ctx.fill(m.roof);
+      ctx.fillStyle = '#7c342e'; ctx.fill(m.roofD);
+      ctx.fillStyle = '#9d303c'; ctx.fill(m.buf);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = '#2c303d'; ctx.fill(m.shadow);   // the bridge's shadow on the water (one flat tone, no soft blend)
     ctx.fillStyle = '#747c89'; ctx.fill(m.pier);     // its piers (concrete heads)
     ctx.fillStyle = '#3d4552'; ctx.fill(m.deck);     // the bridge: a steel deck
@@ -14463,7 +14601,7 @@ void main() {
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
     SHIP_GL = !PIXEL && !!this.glm && !this.sglOff && this.hullsGL(ctx, g, z, ox, oy, zz);   // not with the pixel style
-    try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); if (PIXEL && PW_U && G.PixWorld && PIX_NEAR) this.parkedTrains(ctx, g, z, ox, oy, now); } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
+    try { this.drawUnitList(ctx, g, z, ox, oy, alpha, now, zz); /* round 10: no trains parked in halls (no halls) */ } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
   };
   // Round 6 (only the picture): a train that reached the end of its route (the game takes it off
   // there) stands on at the platform of the station for a few seconds before it goes. The page
@@ -14888,7 +15026,54 @@ void main() {
   // else, drawn for each of the four directions (never mirrored or turned; src/06e_pixfx.js, car).
   // Anchored on the middle of the track; the cars are drawn from the top of the screen down.
   const TCARS = [{ x: 0, y: 0, a: 0, k: 0, h: false }, { x: 0, y: 0, a: 0, k: 0, h: false }, { x: 0, y: 0, a: 0, k: 0, h: false }];
+  // Round 10, block 3 (point 15): the train from above on the simple line: an engine and three wagons,
+  // each a box along the track (8 directions, as the line runs) with a dark outline, a gap between
+  // them; the wagons in the owner's colour with a lighter roof line, the engine in the owner's dark
+  // shade with a light window band at its front. On the landscape's grid of art pixels (as the track).
+  const TSPR = new Map(), TLEN = [10, 8, 8, 8], TW = 5;
+  function trainSprite(p, k, d8) {
+    const key = p.id + ':' + (k ? 1 : 0) + ':' + d8;
+    let c = TSPR.get(key);
+    if (c) return c;
+    const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), body = new Uint8Array(S * S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) body[j * S + i] = 1; }
+    c = document.createElement('canvas'); c.width = S; c.height = S;
+    const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
+    const rgb = function (r, g2, b) { return [r | 0, g2 | 0, b | 0]; }, OUT = [39, 30, 31], own = rgb(p.r, p.g, p.b), dark = rgb(p.r * 0.55, p.g * 0.55, p.b * 0.55), lite = rgb(p.r + (255 - p.r) * 0.45, p.g + (255 - p.g) * 0.45, p.b + (255 - p.b) * 0.45), WIN = [205, 229, 253];
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const q = j * S + i;
+      if (!body[q]) continue;
+      const edge = !(i > 0 && body[q - 1] && i < S - 1 && body[q + 1] && j > 0 && body[q - S] && j < S - 1 && body[q + S]);
+      const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs;
+      let col = edge ? OUT : k ? (Math.abs(ac) < 0.75 ? lite : own) : (al > L / 2 - 3.2 && al < L / 2 - 1.2 ? WIN : Math.abs(ac) < 0.75 ? own : dark);
+      d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255;
+    }
+    cx.putImageData(im, 0, 0);
+    TSPR.set(key, c);
+    return c;
+  }
   View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked) {
+    if (geo && geo.simple) {
+      const K = G.PixWorld.K(g), dpr = this.dpr, per = (n - 1) / (geo.T || 1), us = z / K, p = u.owner;
+      let at = 0;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
+      for (let k = 0; k < 4; k++) {
+        if (k) at += TLEN[k - 1] / 2 + 1 + TLEN[k] / 2;
+        const f = head - dir * at * per, fc = within(f, 0, n - 1);
+        railAt(geo, fc, RP);
+        // (a car still in the yard or the station: on straight on from the line's end, not piled at it;
+        // always the engine and three wagons)
+        if (f !== fc) { const ex = (f - fc) / per / K; RP.x += Math.cos(RP.a) * ex; RP.y += Math.sin(RP.a) * ex; }
+        let a = RP.a;
+        if (dir < 0) a += Math.PI;   // (the engine leads: its front where the train goes)
+        const d8 = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, px = Math.round((RP.x + 0.5) * K - 0.5), py = Math.round((RP.y + 0.5) * K - 0.5);
+        ctx.drawImage(trainSprite(p, k, d8), px - 6, py - 6);
+      }
+      ctx.restore();
+      return;
+    }
     const zz = z * (g.S || 1), u0 = pixU(zz), dpr = this.dpr, far = zz <= 1.2, p = u.owner;
     if (!parked && PW_U) {   // round 6: remember it (parkedTrains)
       const sn = this.tSeen || (this.tSeen = new Map()), t = sn.get(u.id);

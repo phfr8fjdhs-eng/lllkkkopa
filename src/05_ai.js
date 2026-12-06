@@ -242,6 +242,18 @@
     return false;
   };
 
+  // Round 10 (doku/pixel-auftrag.md, point 18): a port on the sea, not on a lake. Its water is a body
+  // (map.wcomp) at least 5 % as large as the largest of the map: the oceans and the seas joined to them;
+  // a lake (Caspian Sea included on the Earth) is not. A bot builds warships only at such ports.
+  const SEA_MIN = new WeakMap();
+  G.seaPort = function (g, u) {
+    const m = g.map, c = u && u.water >= 0 ? m.wcomp[u.water] : 0;
+    if (!c) return false;
+    let min = SEA_MIN.get(m);
+    if (min === undefined) { let mx = 0; for (let i = 1; i < m.wsize.length; i++) if (m.wsize[i] > mx) mx = m.wsize[i]; min = mx * 0.05; SEA_MIN.set(m, min); }
+    return m.wsize[c] >= min;
+  };
+
   // An own tile at a comfortable rail distance from the given one.
   AI.prototype.tileNear = function (tile) {
     const g = this.g, p = this.p, W = g.W, H = g.H, r = g.rng, d = g.R.structDist;
@@ -290,12 +302,12 @@
     }
     // later, with a fleet already afloat and gold to spare: now and then a battleship
     if (c[UT.WARSHIP] >= 2 && p.gold >= 3e6 && p.gold >= g.cost(p, UT.WARSHIP) * G.SHIP_CLASS[1].cost * 1.5 && r.chance(6)) {
-      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water, 1)) return;
     }
     // «Langes Spiel»: with a fleet afloat, now and then a submarine, and a few mines before the ports
     if (g.lang && c[UT.WARSHIP] >= 2 && g.has(p, 'ub1') && p.gold >= g.cost(p, UT.WARSHIP) * G.SHIP_CLASS[2].cost && r.chance(4)) {
-      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water, 2)) return;
     }
     if (g.lang && c[UT.PORT] >= 1 && (c[UT.MINE] | 0) < 6 && g.has(p, 'mine') && p.gold >= 1e6 && r.chance(8)) {
@@ -303,7 +315,7 @@
       if (ports.length && g.build(p, UT.MINE, this.mineSpot(p, r.pick(ports)))) return;
     }
     if (c[UT.PORT] >= 1 && c[UT.WARSHIP] < Math.min(3, c[UT.PORT]) && can(UT.WARSHIP, 1.5) && r.chance(3)) {
-      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+      const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }
     // every nation gets a silo, richer ones more of them and with more missiles per load

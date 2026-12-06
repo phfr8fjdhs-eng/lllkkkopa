@@ -739,6 +739,16 @@ Flusses weglassen, Ausfahrt als Kreisbogen. Der Zwischenstand machte die Städte
 - Hinweise des Prüfers: Aussen fällt «niedriger» wenig auf (die Höhe sieht man an den Türmen); die Lichtung der kleinen Stadt ist rund statt eckig.
 - NÄCHSTER SCHRITT: Block 3 (Gleise und Züge): Strecke als gerade Stücke in 8 Richtungen, schmales Gleis über alles, ein kleiner Bahnhof für alle Städte, bessere Züge.
 
+### Block 3: Gleise und Züge (fertig, 2 Prüfungen: `doku/pruefer/runde10-block3-pruefung1.md`, `-pruefung2.md`, alle 5 Punkte ja)
+- Strecke neu (`pixRailGeo`): gerade Stücke in 8 Richtungen von Gebäude zu Gebäude, jedes 0 oder mindestens 20 Kunstpixel (auf der Erde nach 3 Minuten 236 von 243; die 7 anderen haben an beiden Enden keinen Spielraum).
+- Schmales Gleis (3 statt 7 Kunstpixel) über Flüsse und Strassen, ohne Brücken und Bahnübergänge; die Landschaft biegt keine Flüsse mehr unter dem Gleis.
+- Kleiner Bahnhof an jeder Stadt (Bahnsteig, Haus, Prellbock), ein Bild für alle. Keine Hallen, Weichen, Busse, Taxis, abgestellten Züge.
+- Züge von oben: Lok und 3 Wagen in 8 Richtungen, dunkler Umriss, Farbe des Besitzers.
+- Prüfung 1: Punkt 15 nein (Wagen im Fabrikhof nicht gezeichnet); behoben, Prüfung 2 ja.
+- Heap 525 MB (vorher 526), Bilder über 33 ms 65 von 360 (vorher 80–90).
+- Hinweis des Prüfers: Zwei sehr nahe Städte haben zwei Bahnhöfe Rücken an Rücken und kaum Gleis dazwischen.
+- NÄCHSTER SCHRITT: Block 4: ruhigere Berge (Punkt 16), Angriffsboote sichtbar (Punkt 17). Punkt 18 (Bots ohne Kriegsschiffe auf Seen) ist schon gebaut, mit Test `test/seen.js`.
+
 ### Offen
 - Block 1, Punkt 1: Nach einem schnellen Zoomschritt steht für einen Moment (unter 1 s) die grobe Übersicht da, als Klötzchen mit Kanten neben dem scharfen Teil. Geglättet war es langsamer (84 statt 43 Bilder über 33 ms) und verschwommen. Die Bilder über 33 ms kommen fast ganz vom Zeichnen des Browsers ohne Grafikkarte («(program)» im Profil), nicht vom JavaScript.
 - Block 1, Punkt 3: Beim Spielzoom fehlen Fabrikrauch und Fahrzeuge auf der Strasse. Rauch kommt nur bei der Fabrik des Spielers und dem gezeichneten Kamin. Busse und Taxis verschwinden mit Block 3 (Punkt 14) ohnehin, darum dort nicht weiter verfolgt.
