@@ -26,3 +26,10 @@
 - Humankind: Spieler fanden die Grenzen schwer lesbar und wünschten dunklere, breitere Linien (community.amplitude-studios.com, Thread 38070).
 - Imperator-Modder stellen Deckkraft und Breite der Grenze getrennt ein (forum.paradoxplaza.com).
 - Umgesetzt: drei Stufen im Overlay der Kachel (weit 82 % deckend mit dunkler Linie, mittel 20 % Tönung in kräftigerem Ton plus dunkle Linie, nah nur Linie und Band); der Wechsel über das Überblenden der Stufe aus Block 1.
+
+## Block 3: Städte in der Landschaft
+- Zu Farthest Frontier selbst fand ich nichts über den Boden unter Gebäuden. Allgemein (Wildfire Games, 0 A.D.; Age of Empires «Splats und Decals»; X-Plane): Ein Gebäude bekommt einen eigenen Boden («Decal»), der über die Grundfläche hinausreicht und es so in das Gelände einbindet; ein «Splat» wird Teil des Geländes.
+- Watabou (Stadtgeneratoren): Strassen werden einzeln erzeugt und biegen um Hügel und zum Wasser; Wunsch der Nutzer: ein freier Umriss der Stadt mit Hauptstrassen hindurch. ProbableTrain: drei Strassenklassen (Haupt-, Neben-, kleine Strassen). Ein Aufsatz von 2022 erzeugt nacheinander Zonen, Strassennetz, Parzellen, Gebäude; Parzellen verschiedener Grösse ergeben Blöcke verschiedener Grösse.
+- Pixel-Kachelsätze für Dächer von oben (Seliel the Shaper, Jarp.pix, HumanIsRed): Dächer aus wenigen Teilen (flach, Sattel), die Schatten als eigene Ebene in eine Richtung.
+- Umgesetzt: Plan in vier Fassungen pro Stufe mit unregelmässigem Umriss, leicht schrägen Hauptachsen, Blöcken verschiedener Grösse und Häusern am Rand; pro Ort die Fassung mit den wenigsten Bauten im Wasser. Boden nur unter dem Plan (Belag, Asphalt, Rasen), keine eigene Lichtung. Dieselben wenigen Bauteile wie bisher.
+- Quellen: wildfiregames.com/forum/topic/14530-terrain-decals, support.ageofempires.com (Splats and Decals), developer.x-plane.com (decals), watabou.itch.io (devlog «experimenting»), probabletrain.itch.io/city-generator, seliel-the-shaper.itch.io/timber-roof-home, jarppix.itch.io/top-down-buildings-rooftops.

@@ -11969,7 +11969,7 @@ void main() {
     const kd = u && PD.kindOf(u);
     if (!kd || !G.PixMap || !G.PixMap.plan) return null;
     const st = G.pixStage(u), KD = G.PixWorld.KIND[kd] || 0;   // (round 10: a modern town by its stage alone)
-    return { pl: G.PixMap.plan(KD, kd === 'city' && G.PIX_STYLE.era === 'mittelalter' ? st + 8 * railDirs(u) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
+    return { pl: G.PixMap.plan(KD, kd === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? st + 8 * railDirs(u) : st + 8 * G.pixCityVar(u)) : st), city: kd === 'city', off: G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null, fac: kd === 'factory' && st >= 2 ? st : -1 };
   }
   G.pixPlanOf = planOf;   // (for the tests: the plan of a building as the page draws it)
   // round 8 (test/pixfehler.js): the shapes of a route's track and road at the near stage, as drawn
@@ -13473,7 +13473,7 @@ void main() {
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? railDirs(u) : 0, off && off[2], PIX_NEAR), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
         if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');

@@ -968,3 +968,20 @@ wie sie auf welcher Zoomstufe gezeichnet werden), OpenTTD/Transport Fever
 - **Tests:** `schnell`, `pixmap`, `pixgleich` gegen main: alles gleich.
 - **Bilder (klein, Arbeitsstand):** weit, mittel, nah, Spielzoom mit `test/pixshot.js erde`.
 - **NÄCHSTER SCHRITT:** Prüfung durch einen Agenten, dann Block 3 (Städte in der Landschaft; Plan steht, `cityPlan11`).
+
+### Nachbesserung Block 1 und 2 (nach der ersten Prüfung)
+- **Prüfung Block 1** (`doku/pruefer/runde11-block1-pruefung1.md`): Punkt 1 nein, 2 nein, 3 ja, 4 ja. Neben den Läufen des Prüfers liefen meine Messungen; seine Zeiten sind darum eher zu schlecht.
+- **Prüfung Block 2** (`doku/pruefer/runde11-block2-pruefung1.md`): 5 nein (blass), 6 nein (violett und braun matschig), 7 ja, 8 nein (Klötze in deckender Farbe, violetter Schleier).
+- **Geändert:** weit kräftigere Farbe (×1.8, 86 %); mittel 15 % Tönung und Band innen für jedes Land; eine grobe Ersatzkachel bringt ihre Länderfarben nicht mehr in eine mittlere oder nahe Ansicht.
+- **Punkt 2 nachgemessen** (Skript des Prüfers): Nach einem Sprung weit → Spielzoom steht keine flache Karte mehr, sondern die geglättete Übersicht, bis die nächste Stufe gebaut ist (an neuen Orten 0.3 bis 0.9 s). Offen: An einem nie gesehenen Ort ist keine Nachbarstufe da; schneller geht es nur mit schnellerem Kachelbau.
+
+### Block 3: Städte in der Landschaft (06.12.2026)
+- **Punkt 9:** Unregelmässiger Umriss in vier Fassungen pro Stufe; pro Ort die Fassung mit den wenigsten Bauten im Wasser. Die Reichweite bleibt die von Runde 10, die 6 Stufen und «nie über die Grenze» bleiben.
+- **Punkt 10:** Hauptachsen leicht schräg, in der Mitte und am Rand gerade (Anschluss an die Strassen nach aussen); Blöcke 7 bis 13 Kunstpixel, Gassen dazwischen.
+- **Punkt 11:** Glastürme quadratisch mit Technikaufbau, Büros flach mit Anlagen, flache Blöcke in drei Tönen, Häuser mit roten oder dunklen Satteldächern; Schatten nach Höhe wie bisher; nur die bisherigen Bauteile.
+- **Punkt 12:** Kein Lichtungs-Quadrat mehr; Belag, Asphalt, Platz, Parks; am Rand Gärten mit Häusern und einzelne Häuser ausserhalb.
+- **Punkt 13:** Türme nach Rang in der Mitte, aussen flach.
+- **Punkt 14:** Fabrik und Hafen ohne Lichtung, mit Parkplatz und Grün am Hof.
+- **Speicher:** gleich (525–526 MB, Kacheln 46–48 MB). **Tests:** `schnell`, `pixmap`, `pixgleich` gegen main: alles gleich.
+- **NÄCHSTER SCHRITT:** Prüfung Block 3 und zweite Prüfung der Punkte 2, 5, 6, 8; dann Block 4 (Bahn lesbar, Schnee).
+

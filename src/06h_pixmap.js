@@ -968,15 +968,18 @@
     const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = (kind === 2 || kind === 3 || kind === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st];
     const r = Math.round(PS * n / 2 + (kind === 2 ? 4 : kind === 6 ? 6 : 3));
     if (kind === 2) {          // factory: a gravel yard, a concrete apron along the front, a track at the back
-      R(-r, -r + 4, r, r, MAT.GRAVEL); R(-r, r - 7, r, r, MAT.CONC); R(-r + 4, -r + 7, -r + 6, r - 7, MAT.DRIVE);   /* (round 8, phase 4: begins in the yard, not at its rim in the grass) */
+      // round 11, block 3 (point 14): on its own ground in the landscape like a town: the yard not a
+      // square (a corner left green, the apron shorter), a car park at the side, a strip of lawn
+      R(-r, -r + 4, r, r, MAT.GRAVEL); R(-r + 3, r - 7, r, r, MAT.CONC); R(-r + 4, -r + 7, -r + 6, r - 7, MAT.DRIVE);   /* (round 8, phase 4: begins in the yard, not at its rim in the grass) */
+      R(r - 7, -r + 4, r, -r + 10, MAT.LAWN); R(-r - 5, r - 14, -r, r - 3, MAT.PARKING); R(-r, r - 3, -r + 3, r, MAT.LAWN); R(-r - 5, -r + 9, -r, r - 14, MAT.LAWN);
     } else if (kind === 3) {   // port: a paved quay; the landscape lays it along the coast (render, kind 3)
-      R(-r, -r, r, r, MAT.CONC);
+      R(-r, -r, r, r, MAT.CONC); R(-r, r - 4, r, r, MAT.ASPH); R(-r, -r, -r + 7, -r + 9, MAT.PARKING);   // (round 11: a road behind the quay, a car park)
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
       R(-r, -r + 8, r, r - 4, MAT.LAWN); R(-r, 4, r, 11, MAT.RUNWAY); R(-r + 6, -r + 8, r - 6, -2, MAT.APRON); R(-3, -2, 1, 4, MAT.APRON);
     } else {                   // military: concrete in a fenced square, a drive
       R(-r, -r, r, r, MAT.CONC);
     }
-    return { ground: g, b: b, trees: [], cars: [], R: r };
+    return { ground: g, b: b, trees: [], cars: [], R: r, organic: kind === 2 || kind === 3 };
   }
   // the plan of a building kind (1 town .. 7 silo) at a stage (0 A .. 4 E); null: none (the
   // medieval towns, laid aside, keep their round ground)
@@ -1027,13 +1030,150 @@
     for (const a of AX.av) g.unshift([a[0], -R, a[1], R, MAT.ASPH]);
     return { R: R, ground: g, b: b, trees: [], cars: [], trk: null, simple: true };
   }
+  // Round 11, block 3: the modern town in the landscape. Four variants per stage (G.pixCityVar picks
+  // the one with the fewest lots on water for a place, so the town follows the coast and the lakes):
+  //  - an irregular outline (two slow waves round the middle), never beyond the round 10 town's reach
+  //    (its R: the neighbours and the border stay as they were, G.pixStage);
+  //  - the main avenues slightly slanted (a step every 5 or 6 pixels, each half its own), straight
+  //    at the middle and at the rim, where the roads out of the town go on;
+  //  - blocks of different sizes, cut back where an avenue runs, a lane of asphalt between them;
+  //  - high in the core (glass towers with a technical top), offices with plant on the roof round it,
+  //    low blocks further out, houses with gardens at the rim and a few beyond it (the town frays out);
+  //    a square with a fountain in the middle, a park here and there.
+  // Only the few building kinds of cityModern (an atlas of pieces), no new ones.
+  const CITY11V = 4;
+  function cityPlan11(st, vr) {
+    const base = cityPlan10(st), RM = base.R, RT = CITY10R[st], g = [], b = [], trees = [];
+    const N = RM, SW = 2 * N + 1, AV = new Uint8Array(SW * SW), OCC = new Uint8Array(SW * SW);
+    const ix = (x, y) => (x < -N || y < -N || x > N || y > N ? -1 : (y + N) * SW + x + N);
+    const p1 = hash(vr, st, 401) * 6.283, p2 = hash(vr, st, 402) * 6.283;
+    const LB = st >= 3 ? RM - 7 : RM * 0.88;   // (room for the houses at the rim)
+    const lim = (x, y) => { const th = Math.atan2(y, x); return LB * (0.92 + 0.07 * Math.sin(2 * th + p1) + 0.05 * Math.sin(3 * th + p2)); };
+    const fp = (x, y) => Math.max(Math.abs(x), Math.abs(y)) * 0.4 + Math.hypot(x, y) * 0.6;
+    const R = (x0, y0, x1, y1, m) => { x0 = Math.max(-N, x0); y0 = Math.max(-N, y0); x1 = Math.min(N + 1, x1); y1 = Math.min(N + 1, y1); if (x1 > x0 && y1 > y0) g.push([x0, y0, x1, y1, m]); };
+    // the avenues: across (6 wide) always, down (4 wide) from stage 1; a slope per half
+    const SL = [0, 1 / 5, -1 / 5, 1 / 6], sR = SL[vr & 3], sL = SL[(vr + 1) & 3], sD = SL[(vr + 2) & 3], sU = SL[(vr + 3) & 3];
+    const bend = (t, s) => { const a = Math.abs(t), u = a < 4 ? 0 : a > N - 3 ? N - 7 : a - 4; return Math.round(Math.sign(t) * u * s); };   // straight at the middle and the rim
+    const avX = (x) => bend(x, x >= 0 ? sR : sL), avY = (y) => bend(y, y >= 0 ? sD : sU);
+    const runs = (at, w0, w1, across) => {   // the avenue as rectangles, a run per offset
+      let a0 = -N, c0 = at(-N);
+      for (let t = -N + 1; t <= N + 1; t++) {
+        const c = t <= N ? at(t) : NaN;
+        if (c === c0) continue;
+        if (across) R(a0, c0 + w0, t, c0 + w1, MAT.ASPH); else R(c0 + w0, a0, c0 + w1, t, MAT.ASPH);
+        for (let u = a0; u < t; u++) for (let w = c0 + w0; w < c0 + w1; w++) { const i = across ? ix(u, w) : ix(w, u); if (i >= 0) AV[i] = 1; }
+        a0 = t; c0 = c;
+      }
+    };
+    runs(avX, -3, 3, true);
+    if (st >= 1) runs(avY, -2, 2, false);
+    if (st >= 5) {   // a second pair of avenues, straight, through the inner ring
+      const q = Math.round(RT * 0.55);
+      for (const c of [-q, q]) { R(-q, c - 2, q, c + 2, MAT.ASPH); R(c - 2, -q, c + 2, q, MAT.ASPH); for (let u = -q; u < q; u++) for (let w = c - 2; w < c + 2; w++) { AV[ix(u, w)] = 1; AV[ix(w, u)] = 1; } }
+    }
+    // the square in the middle, from stage 3: paving and a fountain
+    if (st >= 3) { const h = 2 + (st >> 1); R(-h, -h, h, h, MAT.PLAZA); for (let y = -h - 1; y <= h; y++) for (let x = -h - 1; x <= h; x++) AV[ix(x, y)] = 1; b.push(['fount', -3, -3, 3, 3, 2, 0]); }
+    // the blocks: cuts of different sizes along each axis
+    const SZ = [7, 9, 11, 8, 13, 10, 7, 12], LOTS = [];
+    // (from the avenue's edges outward, so a row of blocks runs along it; the second pair at stage 5 a cut too)
+    const q5 = Math.round(RT * 0.55);
+    const cuts = (sd, a, fix) => {
+      const c = new Set([-a, a]);
+      for (const dir of [1, -1]) { let p = a, i = 0; while (p < N) { const z = SZ[Math.floor(hash(i * dir + 50, sd, 410 + vr * 7 + st) * 8)]; p += z; if (fix && Math.abs(p - q5) < 5) p = q5 - 2; c.add(Math.min(p, N + 1) * dir); if (fix && p === q5 - 2) { p = q5 + 2; c.add(p * dir); } i++; } }
+      return [...c].sort((u, w) => u - w);
+    };
+    const CX = cuts(1, st >= 1 ? 2 : 0, st >= 5), CY = cuts(2, 3, st >= 5);
+    const hasAv = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i >= 0 && AV[i]) return true; } return false; };
+    const edgeAv = (x0, y0, x1, y1) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i >= 0 && AV[i]) n++; } return n; };
+    const occ = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i < 0 || OCC[i]) return true; } return false; };
+    const take = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = ix(x, y); if (i >= 0) OCC[i] = 1; } };
+    const BASE = [];   // pavement under each cell that keeps a block (laid first: no grass left where a block is cut back)
+    for (let j = 0; j + 1 < CY.length; j++) for (let i = 0; i + 1 < CX.length; i++) {
+      let x0 = CX[i], x1 = CX[i + 1], y0 = CY[j], y1 = CY[j + 1];
+      const c0 = [x0, y0, x1, y1];
+      // cut back where an avenue runs: the edge with the most avenue pixels first
+      while (x1 - x0 >= 5 && y1 - y0 >= 5 && hasAv(x0, y0, x1, y1)) {
+        const e = [edgeAv(x0, y0, x0 + 1, y1), edgeAv(x1 - 1, y0, x1, y1), edgeAv(x0, y0, x1, y0 + 1), edgeAv(x0, y1 - 1, x1, y1)], m = Math.max(e[0], e[1], e[2], e[3]);
+        if (m === 0) {   // an avenue through the middle: the larger side of it stays
+          let ax0 = x1, ax1 = x0, ay0 = y1, ay1 = y0;
+          for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = ix(x, y); if (k >= 0 && AV[k]) { ax0 = Math.min(ax0, x); ax1 = Math.max(ax1, x + 1); ay0 = Math.min(ay0, y); ay1 = Math.max(ay1, y + 1); } }
+          const sides = [[ax0 - x0, 0], [x1 - ax1, 1], [ay0 - y0, 2], [y1 - ay1, 3]].sort((u, w) => w[0] - u[0]);
+          if (sides[0][1] === 0) x1 = ax0; else if (sides[0][1] === 1) x0 = ax1; else if (sides[0][1] === 2) y1 = ay0; else y0 = ay1;
+          continue;
+        }
+        if (e[0] === m) x0++; else if (e[1] === m) x1--; else if (e[2] === m) y0++; else y1--;
+      }
+      if (x1 - x0 < 5 || y1 - y0 < 5) continue;
+      const cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2, L = lim(cxm, cym), d = fp(cxm, cym) / L;
+      const nx = Math.max(x0, Math.min(0, x1 - 1)), ny = Math.max(y0, Math.min(0, y1 - 1));   // (the block's point nearest the middle inside the outline)
+      if (fp(nx, ny) > 0.92 * lim(nx, ny)) continue;
+      const hv = hash(x0 + 60, y0 + 60, 150 + vr);
+      if (d < 0.9) BASE.push(c0);
+      R(x0, y0, x1, y1, MAT.ASPH);   // a lane on the block's top and left side
+      if (st >= 2 && d > 0.35 && d < 0.8 && hv < 0.12) {   // a park
+        R(x0 + 1, y0 + 1, x1, y1, MAT.LAWN); take(x0, y0, x1, y1);
+        trees.push([x0 + 3, y0 + 3, 2.3], [x1 - 3, y1 - 2, 2.6]);
+        continue;
+      }
+      const homes = d >= 0.9 && st < 4;
+      R(x0 + 1, y0 + 1, x1, y1, homes ? MAT.GARDEN : MAT.CONC);
+      if (homes) {   // houses side by side on their gardens, one or two rows (a house 6 × 5, a gap of 2)
+        for (let hy = y0 + 2; hy + 5 <= y1 - 1; hy += 8) for (let hx = x0 + 2; hx + 6 <= x1 - 1; hx += 8) {
+          b.push(['home', hx, hy, hx + 6, hy + 5, 5, (hx * 3 + hy + vr) & 7]); take(hx - 1, hy - 1, hx + 7, hy + 6);
+          if (hash(hx, hy, 164 + vr) < 0.4) trees.push([hx + 1, hy + 6, 2.3]);
+        }
+        continue;
+      }
+      // lots: one, two side by side, or four, by the block's size
+      const sx = x1 - x0 >= 12 ? Math.round(x0 + (x1 - x0) * (0.4 + hash(x0, y1, 151) * 0.2)) : 0;
+      const sy = y1 - y0 >= 12 ? Math.round(y0 + (y1 - y0) * (0.4 + hash(x1, y0, 152) * 0.2)) : 0;
+      const XS = sx ? [[x0, sx], [sx, x1]] : [[x0, x1]], YS = sy ? [[y0, sy], [sy, y1]] : [[y0, y1]];
+      for (const [a0, a1] of XS) for (const [c0, c1] of YS) {
+        const X0 = a0 + 2, Y0 = c0 + 2, X1 = a1 - 1, Y1 = c1 - 1;
+        if (X1 - X0 < 3 || Y1 - Y0 < 3) continue;
+        const lc = fp((X0 + X1) / 2, (Y0 + Y1) / 2) / L, hl = hash(X0 + 70, Y0 + 70, 153 + vr), v = Math.floor(hash(X0 + 40, Y0 + 40, 140 + st) * 3);
+        take(X0 - 1, Y0 - 1, X1 + 1, Y1 + 1);
+        LOTS.push([lc, X0, Y0, X1, Y1, hl, v]);
+      }
+    }
+    // high in the core, low outside: the lots nearest the middle the glass towers (2 at stage 2, up
+    // to 8), the next ones offices, the rest low blocks and flats
+    LOTS.sort((u, w) => u[0] - w[0]);
+    const nG = st >= 2 ? Math.round(st * 2 - 2) : 0, nO = Math.round(LOTS.length * 0.45);
+    LOTS.forEach((q, k) => {
+      const [lc, X0, Y0, X1, Y1, hl, v] = q;
+      // (a tower square in its lot, at the lot's end toward the middle: a long lot gave a long bar; the
+      // rest of the lot its forecourt. Not higher: a tall tower's face covers the square north of it)
+      if (k < nG) { const e = Math.min(X1 - X0, Y1 - Y0, 7), tx = X0 + X1 > 0 ? X0 : X1 - e, ty = Y0 + Y1 > 0 ? Y0 : Y1 - e; b.push(['glass', tx, ty, tx + e, ty + e, Math.round(5 + st + hl * 3 - lc * 2), v]); }
+      else if (st >= 1 && k < nG + nO) b.push(['office', X0, Y0, X1, Y1, Math.round(3 + hl * 2), v]);
+      else b.push([hl < 0.25 ? 'slab' : 'low', X0, Y0, X1, Y1, hl < 0.25 ? 3 : 2, v]);
+    });
+    // the rim: a few houses with gardens beyond the outline (the town frays out), not on an avenue
+    const n = 8 + st * 4;
+    for (let k = 0; k < n; k++) {
+      if (hash(k, vr, 160 + st) < 0.35) continue;
+      const th = (k + hash(k, vr, 161) * 0.6) * 6.283 / n, c = Math.cos(th), sn = Math.sin(th);
+      let r = 2;
+      for (; r < N; r++) { const x = r * c, y = r * sn; if (fp(x, y) >= lim(x, y)) break; }
+      r += 2 + Math.floor(hash(k, vr, 162) * 4);
+      const hx = Math.round(r * c) - 4, hy = Math.round(r * sn) - 3;
+      if (hx < -N || hy < -N || hx + 9 > N || hy + 8 > N || occ(hx - 1, hy - 1, hx + 9, hy + 8) || hasAv(hx - 1, hy - 1, hx + 9, hy + 8)) continue;
+      take(hx - 1, hy - 1, hx + 9, hy + 8);
+      R(hx - 1, hy - 1, hx + 9, hy + 8, MAT.GARDEN); R(hx + 6, hy - 1, hx + 8, hy + 8, MAT.DRIVE);
+      b.push(['home', hx, hy, hx + 6, hy + 5, 5, (k * 5 + vr) & 7]);
+      if (hash(k, vr, 163) < 0.5) trees.push([hx + 2, hy + 7, 2.3]);
+    }
+    const gb = [];
+    for (const c of BASE) { const x0 = Math.max(-N, c[0]), y0 = Math.max(-N, c[1]), x1 = Math.min(N + 1, c[2]), y1 = Math.min(N + 1, c[3]); if (x1 > x0 && y1 > y0) gb.push([x0, y0, x1, y1, MAT.WALK]); }
+    return { R: RM, ground: gb.concat(g), b: b, trees: trees, cars: [], trk: null, simple: true, organic: true };
+  }
   function plan(kind, st) {
     if (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' && kind === 1) return null;
     if (kind < 1 || kind > 7) return null;
-    const key = kind * 65536 + (st & 7);   // (round 10: a town by its stage alone)
+    const key = kind * 65536 + (st & (kind === 1 ? 31 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
-    if (!p && kind === 1) { p = cityPlan10(Math.min(5, st & 7)); p.code = st & 7; PLANS.set(key, p); }   // round 10: the simple town (its rails' directions play no part)
+    if (!p && kind === 1) { p = cityPlan11(Math.min(5, st & 7), (st >> 3) & 3); p.code = st & 31; PLANS.set(key, p); }   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }
@@ -1041,6 +1181,7 @@
   // what must hold the whole town whatever its form (buckets of the tiles, the rail's way out)
   const CITYR = [];
   function cityR(st) {
+    st &= 7;
     if (CITYR[st] !== undefined) return CITYR[st];
     let r = plan(1, st) ? plan(1, st).R : 0;
     if (plan(1, st) && plan(1, st).simple) return (CITYR[st] = r);   // (round 10: one form)
@@ -1675,7 +1816,7 @@
         const Rk = R + 4 * sc, RF2 = Rk + 18 * sc, y0 = Math.max(0, Math.floor(cy - RF2)), y1 = Math.min(bh - 1, Math.ceil(cy + RF2)), x0 = Math.max(0, Math.floor(cx - RF2)), x1 = Math.min(bw - 1, Math.ceil(cx + RF2));
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const i = y * bw + x, ax2 = Math.abs(x + 0.5 - cx), ay2 = Math.abs(y + 0.5 - cy), d = Math.max(ax2, ay2) * 0.55 + Math.hypot(ax2, ay2) * 0.45;
-          if (d < Rk) CL[i] = 1;
+          if (d < Rk && !pl.organic) CL[i] = 1;   // (round 11, block 3: the town in the landscape: no clearing of its own, below)
           if (Lnd[i] && d < RF2) { const w = d <= Rk ? 1 : (RF2 - d) / (RF2 - Rk); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }
         }
       }
@@ -1706,7 +1847,7 @@
         let opn = 0;
         if (OPEN && Math.hypot(ax2, ay2) < (((G.PIX_STYLE && G.PIX_STYLE.gap) || 90) + 54 - noise(hx * 0.06, hy * 0.06, 90) * 6) * sc) { let da = Math.abs(Math.atan2(y + 0.5 - cy, x + 0.5 - cx) - th0) % (Math.PI * 2); if (da > Math.PI) da = Math.PI * 2 - da; const u = Math.max(0, Math.min(1, (da - 0.6) / 0.4)), w = u * u * (3 - 2 * u); opn = OPEN * w - 22 * sc * (1 - w); }   // (the kept side: the wood comes close, one mass, not a thin arc)
         const lobe = Math.max(0, noise(hx * 0.025, hy * 0.025, 86) * 18 + noise(hx * 0.07, hy * 0.07, 85) * 6 + 2) * sc + noise(hx * 0.3, hy * 0.3, 84) * 2 * sc, de = d - R - 3 * sc - opn;
-        if (de < lobe || (de < lobe + 28 * sc && hash(hx >> 2, hy >> 2, 87) < 0.75 * (1 - (de - lobe) / (28 * sc)))) CL[i] = 1;   // (review 6.3: thinning over 28 art pixels, the forest opens toward the town)
+        if (!pl.organic && (de < lobe || (de < lobe + 28 * sc && hash(hx >> 2, hy >> 2, 87) < 0.75 * (1 - (de - lobe) / (28 * sc))))) CL[i] = 1;   // (round 11: a factory or a port on its own ground: no clearing, the rim below)   // (review 6.3: thinning over 28 art pixels, the forest opens toward the town)
         const df = Math.hypot(ax2, ay2) + noise(hx * 0.05, hy * 0.05, 88) * 6 * sc, f0 = R * 0.7;
         if (Lnd[i] && df < Rf) { const w = df <= f0 ? 1 : Math.max(0, (Rf - df) / (Rf - f0)); E[i] += (ce - E[i]) * w * w * (3 - 2 * w) * 0.5; }   // (review 5.4: half, the relief stays round a town)
       }
@@ -1731,6 +1872,17 @@
           }
           GM[i] = q[4]; GR[i] = kind; GS[i] = stg; CL[i] = 1;
           if (r === 0 && kind >= 4 && kind !== 6 && (x === X0 || y === Y0 || x === X1 - 1 || y === Y1 - 1)) GE[i] = 1;   // a fence round military ground
+        }
+      }
+      // round 11, block 3 (point 12): the town lies on its own ground in the landscape, no clearing
+      // round it: the wood and the meadows stand back only 1 to 3 art pixels from its ground, by the place
+      if (pl.organic) {
+        const Rr = R + 4 * sc, y0 = Math.max(0, Math.floor(cy - Rr)), y1 = Math.min(bh - 1, Math.ceil(cy + Rr)), x0 = Math.max(0, Math.floor(cx - Rr)), x1 = Math.min(bw - 1, Math.ceil(cx + Rr));
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const i = y * bw + x;
+          if (CL[i] || !Lnd[i]) continue;
+          const rr = Math.round((1 + Math.floor(hash(bx0 + x + ox >> 1, by0 + y + oy >> 1, 89) * 3)) * sc);
+          search: for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < bw && yy < bh && GR[yy * bw + xx] === kind && GM[yy * bw + xx]) { CL[i] = 1; break search; } }
         }
       }
     }
@@ -2415,21 +2567,24 @@
       const rgb = pal[o] & 0xffffff, mine = o === h;
       // (the line far and middle: the colour at 55 %, so two neighbours of like, pale colours still part)
       const dk = (((rgb & 0xff) * 0.55) | 0) | ((((rgb >> 8) & 0xff) * 0.55) | 0) << 8 | ((((rgb >> 16) & 0xff) * 0.55) | 0) << 16;
+      // (round 11, review of block 2: the players' colours are pale; far and in the middle a stronger
+      // shade, further from its grey: far ×1.8, «strong», in the middle ×1.6, less, or it muddies the green)
+      const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = lv >= 2 ? 1.8 : 1.6;
+      const sat = (Math.min(255, Math.max(0, gy + (b0 - gy) * sf)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * sf)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * sf)) | 0);
       if (lv >= 2) {
         const ln = mine ? dist <= bwA : other !== h && dist <= 1;
-        out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | rgb)) >>> 0;
+        out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
         continue;
       }
       const line = mine ? dist <= bwA : other !== h && dist <= 1, band = dist <= bwA + bandA;
       // middle: the dark line (both neighbours draw one art pixel: two together), the own realm a band
       // in its colour inside, the rest the light tint
       if (lv === 1) {
+        // the dark line, inside it a band of 2 art pixels for every realm (the own one stronger), the
+        // rest a light tint: the countries read by their edges, the land in between stays clean
+        // (review of block 2: a tint of 20 % in a strong shade made the violet and brown realms muddy)
         if (line) { out[i] = (255 << 24 | dk) >>> 0; continue; }
-        // (the tint in a stronger shade of the colour, twice as far from its grey: the pale realm
-        // colours at 20 % vanish in the green and brown of the land, a stronger alpha would muddy it)
-        const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3;
-        const sr = Math.min(255, Math.max(0, gy + (r0 - gy) * 2.2)) | 0, sg = Math.min(255, Math.max(0, gy + (g0 - gy) * 2.2)) | 0, sb = Math.min(255, Math.max(0, gy + (b0 - gy) * 2.2)) | 0;
-        out[i] = ((mine && band ? ba : alM) << 24 | sb << 16 | sg << 8 | sr) >>> 0; continue;
+        out[i] = ((dist <= bwA + 2 ? (mine ? ba : ba * 0.7 | 0) : alM) << 24 | sat) >>> 0; continue;
       }
       out[i] = ((line ? (mine ? 255 : 210) : band ? (mine ? ba : ba >> 1) : alN) << 24 | rgb) >>> 0;
     }
@@ -2476,5 +2631,5 @@
   }
   // (round 8, Phase 6: every colour the landscape may show, the palette and its steps of light, for test/pixfehler.js «stil»)
   const palSet = function () { const o = new Set(snapTable()); for (const h of (G.PIX_PAL || []).concat(G.PIX_PAL_MAP || [])) { const c = hex(h); o.add((0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0); } return Array.from(o); };
-  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, palSet: palSet };
+  G.PixMap = { Source: Source, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

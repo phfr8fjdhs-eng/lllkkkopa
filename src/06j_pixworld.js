@@ -583,7 +583,34 @@
   // the level a building is drawn at (a town held small by its border: the least level of its stage)
   function lvlOf(u, kind) { if (!u.built) return 1; if (kind !== 'city' || G.PIX_STYLE.era === 'mittelalter') return u.level; const st = G.pixStage(u); return st === G.PixArt.cstage(u.level) ? u.level : LV_OF[st]; }
   PW.lvlOf = lvlOf;
-  function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' && G.pixRailDirs && G.PIX_STYLE.era === 'mittelalter' ? st + 8 * G.pixRailDirs(u) : st; }
+  // round 11, block 3: the variant of a modern town's plan for its place (0..3, G.PixMap cityPlan11):
+  // the one with the fewest lots on water or a river (the town follows the coast), the place's own
+  // one of the four first among equals; again when its stage changes
+  const CVAR = new WeakMap();
+  G.pixCityVar = function (u) {
+    const g = GAME, map = g && g.map;
+    if (!map || G.PIX_STYLE.era === 'mittelalter' || G.PixDraw.kindOf(u) !== 'city') return 0;
+    const st = G.pixStage(u), c = CVAR.get(u);
+    if (c && c.st === st) return c.v;
+    const K = PW.K(g), W = map.W, H = map.H, feat = map.feat, land = map.land, cx = (u.x + 0.5) * K, cy = (u.y + 0.5) * K, n = G.PixMap.cityVars || 1;
+    const wet = function (x0, y0, x1, y1) {
+      const tx0 = Math.floor((cx + x0) / K), ty0 = Math.floor((cy + y0) / K), tx1 = Math.floor((cx + x1 - 1) / K), ty1 = Math.floor((cy + y1 - 1) / K);
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 1; const t = ty * W + tx; if (!land[t] || (feat && (feat[t] & 3))) return 1; }
+      return 0;
+    };
+    const h0 = ((u.x * 7 + u.y * 13) >>> 0) % n;
+    let best = h0, bn = 1e9;
+    for (let k = 0; k < n; k++) {
+      const v = (h0 + k) % n, pl = G.PixMap.plan(1, st + 8 * v);
+      let w = 0;
+      for (const q of pl.b) w += wet(q[1], q[2], q[3], q[4]);
+      if (w < bn) { bn = w; best = v; }
+    }
+    CVAR.set(u, { st: st, v: best });
+    return best;
+  };
+  function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }
+  PW.stCode = stCode;
   // round 5: where a building's picture and ground stand off its tile (art pixels), so no river runs
   // under it (filled in below, point 2 of round 5); null: on its tile
   // Round 5: no river runs under a building. A yard (factory, port, military, airfield, silo) moves its
@@ -1008,7 +1035,7 @@
       // no overlay yet: a coarser tile's overlay (round 7: the same edge of the fog), else the fog of
       // the game, smooth, over this tile (never a bright square)
       let o2 = null, t2 = null;
-      for (let l2 = t.lv + 1; l2 <= t.lv + 2 && !o2; l2++) {   // (round 10: two stages up at most; further up its borders are thick blocks)
+      for (let l2 = t.lv + 1; l2 <= t.lv + 2 && !o2 && (t.lv >= 2 || l2 < 2); l2++) {   // (round 10: two stages up at most; further up its borders are thick blocks; round 11: no far colours on a middle or near tile)
         const F2 = fieldsOf(l2), Fd = fieldsOf(t.lv);
         t2 = CACHE.get(keyOf(l2, Math.floor(t.tx * Fd / F2), Math.floor(t.ty * Fd / F2)));
         if (t2 && t2.cv && t2.ov && (!viewObj.fogGrid || t2.ovFog)) o2 = t2.ov;
@@ -1075,7 +1102,10 @@
       // (round 10, review of block 1: more than two stages coarser, its overlay is left out, its borders
       // would be thick blocks of colour, smoothed a glow; the landscape alone for that moment)
       if (withOv) {
-        const o2 = l2 - lv <= 2 ? overlay(g, t2, K, viewObj, false) : null, fc = viewObj.fogCv;
+        // (round 11, review of block 2: a stand-in of the far stages, 2 and up, keeps its overlay only for
+        // a far view: its countries in full colour stood as blocks beside the light tint of the middle,
+        // and over the near view as a violet veil while it faded)
+        const o2 = l2 - lv <= 2 && (lv >= 2 || l2 < 2) ? overlay(g, t2, K, viewObj, false) : null, fc = viewObj.fogCv;
         ctx.ov = true;
         if (o2) ctx.drawImage(o2, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
         else if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }

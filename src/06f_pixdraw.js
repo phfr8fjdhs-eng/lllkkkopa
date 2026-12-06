@@ -223,7 +223,9 @@
     if (kind === 'city' && !med) frame = 0;
     // round 5: a modern town grows along the rails leaving it (G.PixMap.plan): its picture by those
     // directions, without the houses that would stand on a river (skip, G.PixWorld.placeOf)
-    if (built && kind === 'city' && !med) return pixSoon('city' + st + (skip ? 's' + skip.join('.') : '') + (near ? 'v' : ''), () => A.city(st, 0, skip, !!near), soon);   // (round 10: by its stage alone)
+    // (round 11, block 3: and its variant for the place, dirs 0..3, G.pixCityVar)
+    const cs = st + 8 * ((dirs || 0) & 3);
+    if (built && kind === 'city' && !med) return pixSoon('city' + cs + (skip ? 's' + skip.join('.') : '') + (near ? 'v' : ''), () => A.city(cs, 0, skip, !!near), soon);   // (round 10: by its stage alone)
     if (built && D.hand.size) { const h = D.hand.get(kind + '_' + 'ABCDE'[st]); if (h) return h; }
     if (!built) return pixSoon(kind + '/bau', () => A.building(kind, 0, { build: true }), soon);
     const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;
