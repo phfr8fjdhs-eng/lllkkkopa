@@ -21,6 +21,13 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
     - Es arbeitet den Rückstau vom Ende her ab, damit der Rest nicht jedes Bild verschoben werden muss.
     - Beides zusammen kostete bei CPU 4× ein Fünftel des Hauptthreads.
   - `test/pixfehler.js` liest Pixel aus dem Spielbild und öffnet die Seite darum mit `?pixgl=0`.
+- **Block 2, Länder je nach Zoom** (Überlagerung pro Kachel, `overlay` in `src/06h_pixmap.js`, Zahlen in `G.PIX_STYLE`):
+  - Weit (Stufe 2 und gröber): jedes Land deckend in seiner Farbe (82 %, `fillFar`), die Grenze eine Linie im selben Ton zu 55 % dunkler. Grund: Weit weg zählt nur, wem was gehört; die Landschaft schimmert nur noch durch.
+  - Mittel (Stufe 1): Tönung 20 % (`tintMid`) und eine dunkle Grenzlinie. Die Tönung nimmt die Landesfarbe mit doppeltem Abstand zum Grau. Grund: Die blassen Spielerfarben verschwanden bei 18 % im Grün und Braun; mehr Deckkraft hätte die Landschaft matschig gemacht.
+  - Nah und Spielzoom (Stufe 0): keine Flächenfarbe mehr (`tint` 0), nur die Grenzlinie und innen ein Band von 3 Kunstpixeln (`bandA` 45 %, fremde Länder halb so stark).
+  - Die «braunen Kreise» waren die Netz-Tönung (`drawNet`) um die Städte; auf der Pixel-Seite gibt es sie nur noch, wenn das Netz eingeschaltet ist.
+  - Wechselt die Stufe, blendet die neue Stufe samt Ländern in 150 ms über die alte.
+  - Jede Überblendung (neue Kachel oder neue Stufe) geht in vier Schritten zu einem Viertel statt in jedem Bild. Grund (gemessen): Die Grafikkarten-Fläche zeichnet nur neu, wenn sich etwas ändert; eine Überblendung änderte jedes Bild, und `test/speicher.js` hatte darum 34 bis 44 statt 17 Bilder über 33 ms. Mit vier Schritten sind es 20 bis 30. Verworfen: keine Überblendung, solange der Zoom läuft (41, kein Gewinn, weil der Zoom auf ganze Vergrösserungen springt und darum selten zweimal kurz nacheinander wechselt).
 
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.

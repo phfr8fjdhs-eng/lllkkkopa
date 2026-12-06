@@ -423,6 +423,8 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | Runde 11 Block 1, alt auf neuer Maschine (4 Kerne), zweimal | 518–519 / 524 / 526 MB | 406–408 / 51 MB | 0.6–1.0 / 7.1–9.1 ms | 16.7 / 33–50 ms / 20, 45, 57, 78 von 360 |
 | Runde 11 Block 1, Pixel mit WebGL, dreimal | 518 / 523 / 525–526 MB | 417–418 / 49–51 MB | 0.6–0.7 / 5.0–7.1 ms | 16.7 / 33 ms / 14, 14, 16 von 360 |
 | Runde 11 Block 1, Pixel mit WebGL, CPU 4× | 518 / 521 / 525 MB | 409 / 48 MB | 3.7 / 25.1 ms | 50 / 117 ms / 250 von 360 |
+| Runde 11 Block 2, Block 1 daneben gemessen (abwechselnd, je dreimal) | 518–519 / 523 / 525–526 MB | 406–413 / 46–50 MB | 0.6–0.8 / 5–8 ms | 16.7 / 33–50 ms / Block 2: 20, 24, 30; Block 1: 13, 23, 16 von 360 |
+| Runde 11 Block 2, CPU 4× (Block 1 daneben) | 519 / 523 / 526 MB (Block 1: 526) | 406 / 46 MB (Block 1: 46) | 4.8 / 25.8 ms | 50 / 117 ms / 259 (Block 1: 300) von 360 |
 
 Runde 10, vorher und nachher (Pixel, gleiche Messung mit drei Zoomläufen):
 - Heap weit / nah / nach dem Zoomen: vorher 522–523 / 524–526 / 528 MB, nachher 518 / 521–522 / 525–526 MB, also 3 bis 5 MB weniger.
@@ -676,3 +678,10 @@ Wohin die Zeit ging (gemessen, dann behoben):
 Bis scharf nach dem Start (`node test/pixleistung.js`): alt 2.3 s, neu 3.9, 2.4 und 1.6 s. Das liegt im bekannten Streubereich desselben Stands (0.9 bis 3.2 s).
 
 Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht erreicht (50 ms, vorher 83 ms).
+
+
+### Runde 11, Block 2
+- Speicher: Heap nach dem Zoomen 525 bis 526 MB, Kacheln 46 bis 50 MB, gleich wie Block 1. Die Überlagerung ist pro Kachel gleich gross wie vorher; nah sucht sie die Grenze 5 statt 2 Kunstpixel weit (im Kachel-Worker, nicht auf der Seite).
+- Bilder über 33 ms bei 1×: Mit Überblendung in jedem Bild 34 bis 44 (Block 1 daneben 17 bis 19). Grund: Die WebGL-Fläche wird in jedem Bild einer Überblendung neu gezeichnet und in der Testumgebung zurückgelesen. Mit vier Schritten pro Überblendung 20 bis 30, Block 1 daneben 13 bis 23. Bei CPU 4× war Block 2 im selben Lauf besser (259 gegen 300); das liegt im Rauschen.
+- Echt: Der Rest kommt von den 4 neuen Bildern pro Überblendung. Auf einem Gerät mit Grafikkarte kostet ein neu gezeichnetes Bild kaum etwas; das ist **wahrscheinlich**, aber hier nicht messbar.
+- Achtung beim Messen: Während ein Prüfer-Agent im selben Container Browser startete, stiegen die Werte auf 55 bis 68. Messungen nur bei ruhiger Maschine und abwechselnd mit dem Vergleichsstand.

@@ -67,7 +67,7 @@
   // sig (the buildings it was made with), seen (last frame), bytes }
   const CACHE = new Map(), QUEUE = [], PARTS = new Map();   // PARTS (round 3): the part in view of a near tile not made yet
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
-  let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1;
+  let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1, FADEAT = -1e9;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
@@ -321,7 +321,7 @@
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
-      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintFar: S.tintFar, border: S.border, band: S.band, bandA: S.bandA };
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
@@ -914,8 +914,7 @@
     if (z !== ZOOM[0]) { ZOOM[0] = z; ZOOM[1] = t0; }
     HOLD = FL >= 0 && t0 - ZOOM[1] < S.settleMs;
     if (FL < 0) ctx = NOCTX;
-    if (FL !== LASTFL) { FADEFROM = LASTFL; LASTFL = FL; }
-    const PREVFL = FADEFROM;   // (the stage shown before this one: the fade-in starts from it)
+    if (FL !== LASTFL) { FADEFROM = LASTFL; LASTFL = FL; FADEAT = t0; }   // (the stage shown before this one: the fade starts from it)
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -933,17 +932,27 @@
       if (!inView) continue;
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
       if (t && FL <= lv) {
-        // round 11, block 1: a tile new on screen fades in over what stood there (the stage shown
-        // before, finer or coarser), in S.fadeMs; on the graphics card only (each a quad more)
+        // round 11, block 1: a tile new on screen fades in over what stood there (a coarser stage), in
+        // S.fadeMs; block 2 (point 8): after a change of the stage shown, the whole view fades from
+        // the stage before, its landscape and its overlay (the colours of the realms change with the
+        // stage). On the graphics card only (each a quad more)
         let a = 1;
-        if (ctx.gl && t.shown !== 0) {
+        if (ctx.gl) {
           if (t.shown === undefined) t.shown = t0;
-          a = (t0 - t.shown) / S.fadeMs;
-          const under = a < 1 && (PREVFL >= 0 && PREVFL < lv ? finer(ctx, g, viewObj, K, PREVFL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd, false) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, false));
-          if (!under || a >= 1) { a = 1; t.shown = 0; }
+          const na = t.shown ? (t0 - t.shown) / S.fadeMs : 1, sa = FADEFROM >= 0 && FADEFROM !== lv ? (t0 - FADEAT) / S.fadeMs : 1;
+          if (na >= 1) t.shown = 0;
+          // round 11, block 2 (measured): in four steps (a quarter each), not every frame: the graphics
+          // card's layer is drawn anew only when something changed, and a fade changed every frame
+          a = Math.min(1, (Math.floor(Math.min(na, sa) * 4) + 1) / 4);
+          if (a < 1) {
+            const x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
+            const under = sa < 1 ? (FADEFROM < lv ? finer(ctx, g, viewObj, K, FADEFROM, x, y, w, h, OX, OY, zd, true) : coarser(ctx, g, viewObj, K, lv, FADEFROM, tx, ty, OX, OY, zd, true)) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);
+            if (!under) a = 1;
+          }
           ctx.globalAlpha = a;
           ctx.imageSmoothingEnabled = lv > 2;
         }
+        t.fadeA = a;
         blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
         ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
       // a coarser stage stands in (its tiles cover this one); else the plain map shows through
@@ -994,7 +1003,7 @@
     let noOv = 0;
     for (const t of drawn) {
       const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
-      if (ov) { const F0 = fieldsOf(t.lv); ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); continue; }
+      if (ov) { const F0 = fieldsOf(t.lv); ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); ctx.globalAlpha = 1; continue; }
       noOv++;
       // no overlay yet: a coarser tile's overlay (round 7: the same edge of the fog), else the fog of
       // the game, smooth, over this tile (never a bright square)

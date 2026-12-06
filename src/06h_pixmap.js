@@ -2324,7 +2324,7 @@
   // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
-    const out = new Uint32Array(aw * ah), B = 2, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);
+    const out = new Uint32Array(aw * ah), B = m.lv ? 2 : 5, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
     const at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
@@ -2391,8 +2391,14 @@
         O[y * bw2 + x] = best;
       }
     }
-    // 2. tint, band, border on the land
-    const far = m.lv >= 1, alF = Math.round(m.tintFar * 255), al = Math.round(m.tint * 255), bwA = Math.max(1, Math.round(m.border / (1 << m.lv))), bandA = Math.max(1, Math.round(m.band / (1 << m.lv))), ba = Math.round(m.bandA * 255);
+    // 2. tint, band, border on the land (round 11, block 2: by the stage)
+    //  - far (stage 2 and up): every realm in a strong colour (fillFar) that covers the landscape
+    //    nearly, its border a line in a darker shade of it, the same for all: a map of the countries
+    //  - middle (stage 1): a light tint (tintMid) and a clear line; the own realm a band inside
+    //  - near (stage 0, also the game zoom): no colour on the land, only the line and a narrow band
+    //    inside it (the own realm stronger): the landscape and the towns in their own colours
+    const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
+    const bwA = Math.max(1, Math.round(m.border / (1 << lv))), bandA = Math.max(1, Math.round(m.band / (1 << lv))), ba = Math.round(m.bandA * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
       if (mask[i] !== 1 && mask[i] !== 4) continue;
@@ -2407,15 +2413,25 @@
       // round 7: where a foreign realm meets the player's, only the player's side draws the line (before,
       // both did: a second line in the neighbour's colour beside the own, «a double border»)
       const rgb = pal[o] & 0xffffff, mine = o === h;
-      if (far) {
-        // round 10, block 1 (point 5): middle and far, every realm in its colour with its border, the
-        // same for all and always (under the fog too): the countries of the map can be told apart
+      // (the line far and middle: the colour at 55 %, so two neighbours of like, pale colours still part)
+      const dk = (((rgb & 0xff) * 0.55) | 0) | ((((rgb >> 8) & 0xff) * 0.55) | 0) << 8 | ((((rgb >> 16) & 0xff) * 0.55) | 0) << 16;
+      if (lv >= 2) {
         const ln = mine ? dist <= bwA : other !== h && dist <= 1;
-        out[i] = ((ln ? 230 : mine && dist <= bwA + bandA ? ba : alF) << 24 | rgb) >>> 0;
+        out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | rgb)) >>> 0;
         continue;
       }
-      const line = mine ? dist <= bwA : other !== h && dist <= 1;
-      out[i] = ((line ? (mine ? 255 : 90) : dist <= bwA + bandA && mine ? ba : (mine ? al : al >> 2)) << 24 | rgb) >>> 0;   // round 4: foreign realms at half the tint (review 6.4: far, no line between foreign realms, a hair line of one screen pixel that showed their young square shapes)
+      const line = mine ? dist <= bwA : other !== h && dist <= 1, band = dist <= bwA + bandA;
+      // middle: the dark line (both neighbours draw one art pixel: two together), the own realm a band
+      // in its colour inside, the rest the light tint
+      if (lv === 1) {
+        if (line) { out[i] = (255 << 24 | dk) >>> 0; continue; }
+        // (the tint in a stronger shade of the colour, twice as far from its grey: the pale realm
+        // colours at 20 % vanish in the green and brown of the land, a stronger alpha would muddy it)
+        const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3;
+        const sr = Math.min(255, Math.max(0, gy + (r0 - gy) * 2.2)) | 0, sg = Math.min(255, Math.max(0, gy + (g0 - gy) * 2.2)) | 0, sb = Math.min(255, Math.max(0, gy + (b0 - gy) * 2.2)) | 0;
+        out[i] = ((mine && band ? ba : alM) << 24 | sb << 16 | sg << 8 | sr) >>> 0; continue;
+      }
+      out[i] = ((line ? (mine ? 255 : 210) : band ? (mine ? ba : ba >> 1) : alN) << 24 | rgb) >>> 0;
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;

@@ -227,13 +227,14 @@
   //          the buildings use their prepared sizes 1/1, 1/2, 1/4 at the same stage as the map
   //  light   from the upper left, a little from above: relief, trees, buildings, ships
   //  shade   every cast shadow darkens the ground to (1 - shade): mountains, crowns, houses, ships
-  //  tint    the colour of a realm over the land (alpha; tintFar at the middle and far stage, every
-  //          realm alike, round 10); border: its line in art pixels, band: a
-  //          stripe of the colour (alpha bandA) inside the line, so a realm reads with little tint
+  //  tint    the colour of a realm over the land near (alpha; round 11: none, only line and band),
+  //          tintMid at the middle stage, fillFar far (a strong colour, a map of the countries);
+  //          border: its line in art pixels, band: a stripe of the colour (alpha bandA) inside the
+  //          line, so a realm reads without tint
   //  tile    tiles of the map picture, in tiles of the game; cacheMB: their memory at most (round 10:
   //          56 instead of 64, the overview of the whole map is always kept inside it);
   //  budgetMs  work on the map pictures per frame on the page at most
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0.14, tintFar: 0.34, border: 2, band: 3, bandA: 0.4, tile: 64, cacheMB: 52, budgetMs: 6, fadeMs: 150, settleMs: 250 };
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.2, fillFar: 0.82, border: 2, band: 3, bandA: 0.45, tile: 64, cacheMB: 52, budgetMs: 6, fadeMs: 150, settleMs: 250 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }

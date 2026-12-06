@@ -958,3 +958,13 @@ wie sie auf welcher Zoomstufe gezeichnet werden), OpenTTD/Transport Fever
   - Der Zwischenspeicher ist von 56 auf 52 MB gesenkt.
 - **Tests:** `schnell`, `pixmap`, `worker`, `pixgleich` gegen main: alles gleich.
 - **NÄCHSTER SCHRITT:** Prüfung durch einen Agenten, dann Block 2 (Länder je nach Zoom).
+
+### Block 2: Länder je nach Zoom (06.12.2026)
+- **Punkt 5 (weit):** Jedes Land deckend in seiner Farbe (82 %), die Grenze eine Linie im selben Ton, 55 % dunkler. Die Landschaft schimmert nur noch durch.
+- **Punkt 6 (mittel):** Tönung 20 % in einem kräftigeren Ton der Landesfarbe und eine dunkle Grenzlinie. Bei 18 % in der blassen Spielerfarbe war die Tönung im Grün nicht zu sehen.
+- **Punkt 7 (nah und Spielzoom):** Keine Flächenfarbe, nur die Grenzlinie und innen ein Band von 3 Kunstpixeln (45 %, fremde Länder halb so stark). Die braunen Kreise waren die Netz-Tönung um die Städte (`drawNet`); auf der Pixel-Seite gibt es sie nur, wenn das Netz offen ist.
+- **Punkt 8:** Wechselt die Stufe, blendet die neue Stufe samt Ländern in 150 ms über die alte, in vier Schritten.
+- **Speicher:** Heap 525–526 MB, Kacheln 46–50 MB, gleich wie Block 1. Bilder über 33 ms bei 1×: 20–30, Block 1 daneben 13–23 (die 4 Schritte der Überblendung zeichnen die WebGL-Fläche neu; `doku/leistung.md`).
+- **Tests:** `schnell`, `pixmap`, `pixgleich` gegen main: alles gleich.
+- **Bilder (klein, Arbeitsstand):** weit, mittel, nah, Spielzoom mit `test/pixshot.js erde`.
+- **NÄCHSTER SCHRITT:** Prüfung durch einen Agenten, dann Block 3 (Städte in der Landschaft; Plan steht, `cityPlan11`).

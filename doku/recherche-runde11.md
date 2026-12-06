@@ -19,3 +19,10 @@
   - Leaflet-Quellcode `GridLayer.js`: https://app.unpkg.com/leaflet@2.0.0-beta.1/files/src/layer/tile/GridLayer.js
   - OpenLayers `TileLayer`: https://openlayers.org/en/latest/apidoc/module-ol_layer_Tile-TileLayer.html
   - OpenLayers, Fehlermeldung zu `updateWhileInteracting`: https://lightrun.com/answers/openlayers-openlayers-updatewhileinteracting-not-working-in-vectorimagelayer
+
+## Block 2: Länder je nach Zoom
+- HOI4-Mods (z. B. «Better Political Map», catalogue.smods.ru/archives/265125, gamepressure) blenden die Länderfarben je nach Zoom: nah Gelände, weit die politische Karte mit deckender Farbe.
+- TripleA legt die politische Ebene halb durchsichtig (etwa 75 %) über das Relief (forums.triplea-game.org/post/56609); bei schwacher Deckkraft verschwinden blasse Farben im Gelände.
+- Humankind: Spieler fanden die Grenzen schwer lesbar und wünschten dunklere, breitere Linien (community.amplitude-studios.com, Thread 38070).
+- Imperator-Modder stellen Deckkraft und Breite der Grenze getrennt ein (forum.paradoxplaza.com).
+- Umgesetzt: drei Stufen im Overlay der Kachel (weit 82 % deckend mit dunkler Linie, mittel 20 % Tönung in kräftigerem Ton plus dunkle Linie, nah nur Linie und Band); der Wechsel über das Überblenden der Stufe aus Block 1.
