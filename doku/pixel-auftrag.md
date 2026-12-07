@@ -1103,4 +1103,25 @@ der Stadt, dort wo das Gleis ankommt.
 - Prüfung 1 (`doku/pruefer/runde11-block3neu-pruefung1.md`): ja 9, 13, 16, Bahnhof; nein 10, 11, 12, 14, 15. Nachgebessert: Platz als Los, Türme versetzt, Schatten dunkel, Hecken, Fassung nach Grenze, Hang und Nachbarn, kein Kreis ohne Acker, Hafen auf hellem Belag, Landstrasse bis zum Rand.
 - Prüfung 2 (`doku/pruefer/runde11-block3neu-pruefung2.md`): ja 9, 10, 13, 14, 16, Bahnhof; nein 11, 12, 15. Danach nur noch: keine Hecken (lasen sich gestrichelt) und ruhiger Belag statt Fugenpunkten.
 - Offen (nach zwei Prüfungen nein): 11 Höhe von oben kaum lesbar, Türme und Blöcke gleich graue Kästen; 12 nur ein Häuschen-Bild, Schatten nicht erkennbar; 15 Fabrik auf rechteckigem Werkhof, Hafenkai mit gerader Kante. Grund: Das Bild der Gebäude (Atlas) und die Ansicht gerade von oben müssten dafür neu gemacht werden, das sprengt den Block.
-- NÄCHSTER SCHRITT: Schluss (Bilder Runde 10 / Runde 11 neu, alle Tests, Schlussprüfung aller Punkte).
+- NÄCHSTER SCHRITT: Schluss (siehe «Schluss Runde 11»).
+
+## Schluss Runde 11
+**Gemacht:**
+- Block 1: WebGL-Kacheln mit Rückfall auf Canvas 2D.
+- Block 2: Länder je nach Zoom (weit deckend, mittel getönt, nah nur Grenze und Saum).
+- Neuer Block 3: Stadt als Haufen ohne Strassen, heller Boden, Bahnhof am Rand.
+- Block 4: Gleis mit dunklem Bett, grosser Bahnhof, Bahn mittel als feine Linie, Schnee auf Graten.
+- Zum Schluss: Zoomen mit Mausrad und Tasten repariert (älterer Fehler, nur Pixel-Seite).
+- Bilder: `docs/assets/runde11/` und `doku/runde11-bilder.md`. Schlussprüfung: `doku/pruefer/runde11-schluss.md`.
+
+**Tests grün:** schnell, det, det lang, neu, ui (klassisch und Pixel), pinsel, worker, gl, pixmap, pixel, pixgleich gegen main («alles gleich»).
+
+**Speicher:** Heap 525 MB, Kacheln 50 bis 51 MB, nicht höher als am Ende von Runde 10.
+
+**Offen (Schlussprüfung nein), mit Grund:**
+- **1, Zoomen flüssig:** 16 bis 36 von 360 Bildern über 33 ms statt höchstens 10, und bei CPU 4× ein Median von 50 ms statt unter 33 ms. Gemessen ohne echte Grafikkarte (SwiftShader); das Zeichnen selbst braucht im Median 0.6 ms (1×) bzw. 3.8 ms (4×).
+- **2 und 8, weicher Übergang:** Nach schnellem Zoomen steht kurz die grobe Übersicht ohne Länderfarben, die Länderfarbe fällt beim Wechsel weit → mittel weg. Grund: Die Ersatzstufe wird ohne Überlagerung gezeigt, bis die Kachel fertig ist.
+- **10 bis 13, Städte:** Der Kern grosser Städte ist fast rechteckig und aus ähnlichen grauen Kästen, Höhe und Schatten von oben kaum lesbar, im Kern wenig Grün. Grund: Dafür müssten die Gebäudebilder (Atlas) neu gemacht werden; die Prüfungen 1 und 2 des Blocks sind ausgeschöpft.
+- **B15:** Ein Gleis unter 45° wirkt als Schachbrett. Nach Auftrag kein Feilen an Gleisdetails.
+
+**Bereit für main?** Nein. Alle Tests sind grün und die anderen Versionen unverändert, ein Merge wäre also technisch möglich. Aber die Ziele «Zoomen flüssig» (Punkt 1) und «weicher Übergang» (Punkte 2 und 8) sind nicht erreicht, und die Stadt erfüllt die Punkte 10 bis 13 nur teilweise. Vorschlag: erst nach einer Runde, die diese Punkte schliesst.

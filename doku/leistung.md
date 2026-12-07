@@ -432,6 +432,8 @@ pausiert. Heap der Seite nach einer Müllabfuhr; Zoom: 60 Bilder von weit (1.5) 
 | Runde 11 neuer Block 3, CPU 4× | 518 / 522 / 525 MB | 413 / 47 MB | 5.7 / 29.6 ms | 67 / 150 ms / 266 von 360 |
 | Runde 11 neuer Block 3, Nachbesserung | – / – / 525 MB | 422 / 51 MB | 0.8 / 7.9 ms | 16.7 / 50 ms / 54 von 360 |
 | Runde 11 neuer Block 3, Nachbesserung, CPU 4× | – / – / 525 MB | 413 / 47 MB | 4.4 / 26.1 ms | 67 / 133 ms / 255 von 360 |
+| Runde 11 Schluss | – / – / 525 MB | 418 / 50 MB | 0.6 / 5.7 ms | 16.7 / 33 ms / 16 von 360 |
+| Runde 11 Schluss, CPU 4× | – / – / 525 MB | 418 / 51 MB | 3.8 / 19.5 ms | 50 / 100 ms / 214 von 360 |
 | Runde 11 Block 4 | 519 / 523 / 525 MB | 413 / 46 MB | 0.8 / 6.4 ms | 16.7 / 49.9 ms / 31 von 360 |
 | Runde 11 Block 4, CPU 4× | 519 / 523 / 525 MB | 412 / 48 MB | 4.1 / 19.0 ms | 50.1 / 116.6 ms / 247 von 360 |
 | Runde 11 Nachbesserung Block 3 | – / – / 525 MB | 416 / 50 MB | 0.7 / 5.8 ms | 16.7 / 33.4 ms / 15 von 360 |
@@ -717,3 +719,7 @@ Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht 
 - `heapReach` läuft einmal pro Strecke und Stufe (in `pixRailGeo` zwischengespeichert), über die Bauten des Plans.
 - Bilder über 33 ms: 46 und 53 von 360 bei 1×, 266 bei 4×. Etwas mehr als bei der letzten Messung (15) und im Bereich von Block 3 (37 bis 44); das Rauschen dieser Umgebung ist gross, die Arbeit pro Bild hat sich nicht geändert (`View.draw` Median 0.8 ms).
 - Nachbesserung: Heap 525 MB, Kacheln 51 MB (1×) und 47 MB (4×), gleich. Neu ist eine zweite Abstandsrechnung pro Stadt und Kachel (für «kein Acker»), gleich gross wie die erste, im Kachel-Worker. `G.pixCityVar` prüft pro Stadt und Stufe einmal zusätzlich Grenze und Hang und die Städte in der Nähe.
+
+### Runde 11, Schluss
+- Speicher am Ende von Runde 11: Heap 525 MB, Kacheln 50 bis 51 MB, gleich wie am Ende von Runde 10 (525 MB / 53 MB).
+- Bilder über 33 ms: 16 von 360 (1×), Ziel höchstens 10 nicht erreicht; die Schlussprüfung mass 31 bis 36 (Streuung dieser Umgebung mit SwiftShader und 4 Kernen). CPU 4×: Median 50 ms, Ziel unter 33 ms nicht erreicht (vor Runde 11: 83 ms).

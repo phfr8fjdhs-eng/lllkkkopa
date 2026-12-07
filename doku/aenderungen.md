@@ -73,6 +73,10 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
 
 - **Nach Prüfung 2 des neuen Blocks 3:** Gärten ohne Hecke (die zwei Töne der Hecke lasen sich als gestrichelte Linie) und Belag unter dem Haufen und im Hafen als ruhige versetzte Steine statt Platten mit Fugenpunkten. Grund: keine gepunkteten Ränder. Offen bleiben die Punkte 11, 12 und 15 (siehe `doku/pixel-auftrag.md`).
 
+- **Nach der Schlussprüfung** (`doku/pruefer/runde11-schluss.md`):
+  - Zoomen mit Mausrad und Tasten: `View.zoomAt` begrenzt die Kamera zweimal, und der zweite Aufruf nahm den gerundeten Zoom als den gewünschten. Ein kleiner Schritt rastete darum auf dieselbe Stufe zurück. Jetzt bleibt der gewünschte Zoom erhalten, solange die Kamera auf ihrem eigenen gerundeten Wert steht. Nur Pixel-Seite (`G.PixWorld`), der Fehler war älter als Runde 11.
+  - Schlussbilder mit 7 statt 2.5 Sekunden Wartezeit neu aufgenommen. Zwei Bilder (`spaet/erde_mittel.png`, `spaet/erde_nah.png`) zeigten noch die Ersatzstufe vor der fertigen Kachel.
+
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
 - **Block 1, Speicher und Zoomen:**

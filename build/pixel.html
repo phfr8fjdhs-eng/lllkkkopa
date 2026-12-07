@@ -18417,7 +18417,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null, K = pw ? pw.K(this.game) : 0;
     const zMax = pw ? Math.max(28, pw.zMax(K, this.dpr)) : 28;
     c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, zMax);
-    if (pw) { c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
+    // (round 11, final review: «the wheel and the keys hardly zoom»: zoomAt clamps twice, and the second call
+    // took the snapped zoom as the wanted one, so a small step snapped back to the same stage) the wanted
+    // zoom is kept while the camera still stands at its own snapped value
+    if (pw) { if (c.zw === undefined || c.zs !== c.z) c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
     c.x = within(c.x, 0, m.W); c.y = within(c.y, 0, m.H);
   };
   View.prototype.fit = function (cover) {
