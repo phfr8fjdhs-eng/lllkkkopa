@@ -30,23 +30,22 @@ Die Zeit im Spiel kann zwischen den Fassungen um einige Sekunden abweichen, weil
 - **Weit und mittel:** wie beim Start. Die Bahn ist mittel eine feine Linie in der Farbe des Besitzers statt einer dunklen Strasse mit Gleis (Punkt 18).
 - **Nah und Spielzoom:**
   - Runde 10: Die Städte sind Quadrate aus gleichen grauen Blöcken auf einer rechteckigen Lichtung.
-  - Runde 11:
-    - Die Städte haben einen unregelmässigen Umriss und stehen ohne Lichtung im Wald und in der Wiese.
-    - Die Hauptachsen sind leicht schräg, die Blöcke verschieden gross.
-    - In der Mitte stehen Glastürme mit Technikaufbau. Daneben Büros mit Anlagen auf dem Dach und flache Blöcke mit Dächern in Grau, Terrakotta, Sand und Schiefer.
-    - Am Rand stehen Häuser mit roten Satteldächern in Gärten (Punkte 9 bis 13).
+  - Runde 11 (neuer Block 3, «Stadt als Haufen»):
+    - Die Städte sind ein dichter Haufen ohne Strassen, mit eigenem Umriss aus Kern und Anbauten.
+    - In der Mitte stehen Glastürme, darum Büros und flache Blöcke mit Dächern in Grau, Terrakotta, Sand und Schiefer, am Rand Häuser mit Gärten und Bäumen (Punkte 9 bis 13).
+    - Unter dem Haufen liegt heller Boden mit gezacktem Rand und einem Band helleren Grases, ohne Lichtung (Punkt 14).
+    - Bahnhof und Landstrasse enden am Rand des Haufens, wo das Gleis ankommt.
   - Das Gleis hat ein dunkles Bett und helle Schienen. Der Bahnhof ist etwa doppelt so gross, mit Bahnsteig, weisser Kante und Bahnsteigdach (Punkte 15 und 16).
-  - Fabrik und Hafen stehen auf eigenem Boden (Punkt 14).
+  - Fabrik und Hafen stehen auf hellem Boden mit weichem Rand (Punkt 15; nach der Prüfung offen, siehe `doku/pixel-auftrag.md`).
 
 ## Eine Stadt in allen Bildstufen (`stufen/erde_stufen_mittel|nah|spiel.png`)
 Sechs Städte stehen in einer Reihe, mit Level 1, 3, 5, 7, 9 und 30.
 
 - **Runde 10:** Raster aus 4 bis über 50 gleichen Blöcken. Jede Stadt ist ein Quadrat.
 - **Runde 11:**
-  - Die kleinen Städte sind zur Hälfte Häuser mit Gärten.
-  - Ab der mittleren Stufe gibt es Türme in der Mitte und Häuser am Rand.
-  - Jede Stadt hat einen anderen Umriss. Für jeden Ort gilt eine von acht Fassungen, die mit den wenigsten Bauten im Wasser.
-  - Jede Stadt bleibt in ihrem Gebiet (Punkt 9).
+  - Die kleinen Städte sind wenige Bauten mit Häusern und Bäumen, ab der mittleren Stufe gibt es Türme in der Mitte und Häuser am Rand; mit jeder Stufe mehr und höhere Türme.
+  - Jede Stadt hat einen anderen Umriss. Für jeden Ort gilt eine von acht Fassungen: die mit den wenigsten Bauten im Wasser, über der Grenze und mit Türmen am Hang; eine Nachbarstadt gleicher Stufe mit derselben Fassung zählt dagegen.
+  - Jede Stadt bleibt in ihrem Gebiet. Äcker reichen bis nahe an den Stadtboden, ohne Kreis darum.
 
 ## Berge (`berge/berg_mittel|nah|spiel.png`, Alpen)
 - **Runde 10:** Der Schnee liegt in runden Flecken («Wattebäusche») auf ruhigem Fels.
@@ -54,7 +53,10 @@ Sechs Städte stehen in einer Reihe, mit Level 1, 3, 5, 7, 9 und 30.
 
 ## Zug (`zug/zug_spiel.png`, Szene 170, Spielzoom)
 - **Runde 10:** Das Gleis ist schmal und grau, kaum vom Gras zu unterscheiden. Die Stadt ist ein Quadrat.
-- **Runde 11:** Ein fahrender Zug (Lok und Wagen in der Farbe des Besitzers) auf dem dunklen Gleis. Die Stadt ist unregelmässig, mit Häusern am Rand (Punkt 17).
+- **Runde 11:** Ein fahrender Zug (Lok und Wagen in der Farbe des Besitzers) auf dem dunklen Gleis. Die Stadt ist ein Haufen mit Häusern am Rand, der Bahnhof steht an ihrem Rand (Punkt 17).
+
+## Stadt im Vergleich (`stadt_vergleich.png`)
+Runde 3 (schräg, Vorbild), Runde 10 und der erste Stand des neuen Blocks 3 nebeneinander, Spielzoom und nah. Aufgenommen während der Arbeit (Musterbild nach 45 Minuten).
 
 ## Nicht als Bild
 - **Punkte 1 bis 4 (Zoomen mit der Grafikkarte, Speicher):** Messung in `doku/leistung.md`, Abschnitte «Runde 11».
