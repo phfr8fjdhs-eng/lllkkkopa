@@ -58,6 +58,9 @@ Sechs Städte stehen in einer Reihe, mit Level 1, 3, 5, 7, 9 und 30.
 ## Stadt im Vergleich (`stadt_vergleich.png`)
 Runde 3 (schräg, Vorbild), Runde 10 und der erste Stand des neuen Blocks 3 nebeneinander, Spielzoom und nah. Aufgenommen während der Arbeit (Musterbild nach 45 Minuten).
 
+## Stadt nach der Rückmeldung (`stadt_vergleich2.png`)
+Runde 3, Musterbild 1 und der Stand nach der Rückmeldung: Name über der Stadt, Blöcke und höhere Türme, rote Häuser nur am Umriss, Belag unter allem, ein Bahnhof pro Stadt auf hellem Boden, Strasse nur zwischen Städten. Die Schlussbilder unter `runde11/` zeigen diesen Stand.
+
 ## Nicht als Bild
 - **Punkte 1 bis 4 (Zoomen mit der Grafikkarte, Speicher):** Messung in `doku/leistung.md`, Abschnitte «Runde 11».
 - **Punkt 8 (weicher Übergang):** Er ist nur beim Zoomen zu sehen. Siehe die Prüfberichte in `doku/pruefer/runde11-*.md` mit Bildfolgen.

@@ -1144,4 +1144,6 @@ Vorher kurz nachschauen, wie andere Spiele Namen über Städten platzieren (z. B
 - 5: Strasse neben dem Gleis nur noch zwischen zwei Städten, nicht mehr zu Fabrik oder Hafen.
 - 6: Ein Bahnhof pro Stadt (an der ersten Strecke der Stadt), weitere Strecken enden am Rand an einem Prellbock. Der Bahnhof steht auf einer Fläche aus hellem Stadtboden, nicht im Wald.
 - Musterbild: `docs/assets/runde11/stadt_vergleich2.png` (Runde 3, Musterbild 1, neu). Speicher gleich (Heap 525 MB, Kacheln 50 bis 51 MB).
-- NÄCHSTER SCHRITT: Schlussbilder neu aufnehmen, Tests, Schlussnotiz nachführen.
+- Schlussbilder in `docs/assets/runde11/runde11/` neu aufgenommen. Tests grün: schnell, det, neu, ui Pixel (einmal ein zufälliger Abbruch, danach dreimal grün), worker, gl, pixmap, pixel, pixgleich («alles gleich»).
+- Schlussnotiz («Schluss Runde 11») gilt weiter: Offen bleiben 1, 2 und 8 (Zoomen) und B15 (45°-Gleis). Die Punkte 10 bis 13 der Städte sind nach der Rückmeldung überarbeitet, aber nicht neu geprüft.
+- NÄCHSTER SCHRITT: auf die Beurteilung des Musterbilds `stadt_vergleich2.png` warten; dann eine Prüfung der Punkte 9 bis 16 durch einen Agenten.
