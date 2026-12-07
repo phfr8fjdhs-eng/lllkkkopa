@@ -71,6 +71,8 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
   - Hafen: Der ganze Hof ist heller Belag wie unter der Stadt, auch abseits vom Wasser; die Container stehen darauf. Grund: harte Kaimauer mit Fugenraster, Container auf Gras.
   - Die Landstrasse neben dem Gleis läuft bis an den Rand des Haufens. Grund: Sie endete am Quadrat des Plans in der Wiese.
 
+- **Nach Prüfung 2 des neuen Blocks 3:** Gärten ohne Hecke (die zwei Töne der Hecke lasen sich als gestrichelte Linie) und Belag unter dem Haufen und im Hafen als ruhige versetzte Steine statt Platten mit Fugenpunkten. Grund: keine gepunkteten Ränder. Offen bleiben die Punkte 11, 12 und 15 (siehe `doku/pixel-auftrag.md`).
+
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
 - **Block 1, Speicher und Zoomen:**

@@ -979,7 +979,7 @@
       // round 11 (review of block 3: «the port a square slab on the meadow»): the quay's concrete only
       // under the picture, round it on the land side a road, a car park and strips of lawn
       const rp = r - 7;
-      R(-rp, -rp, rp, rp, MAT.WALK);   // (review of the new block 3: «a hard quay with a grid of joints, the containers on grass»: the whole yard light paving, as under a town)
+      R(-rp, -rp, rp, rp, MAT.PLAZA);   // (review of the new block 3: «a hard quay with a grid of joints, the containers on grass»: the whole yard light paving, as under a town)
       R(-rp - 4, -rp, -rp, rp + 4, MAT.ASPH); R(-rp - 4, rp, rp, rp + 4, MAT.ASPH);
       R(-r, -rp, -rp - 4, -rp + 9, MAT.PARKING); R(-r, -rp + 9, -rp - 4, rp + 4, MAT.LAWN); R(-rp, rp + 4, rp - 4, r, MAT.LAWN);
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
@@ -1094,7 +1094,7 @@
       const [d, x0, y0, x1, y1, z, hv] = q;
       if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) continue;
       const rim = core((x0 + x1) / 2, (y0 + y1) / 2) > 0.8;
-      R(x0 - 1, y0 - 1, x1 + (rim && hs(x0, y0, 515) < 0.5 ? 0 : 1), y1 + (rim && hs(y0, x0, 516) < 0.5 ? 0 : 1), MAT.WALK);
+      R(x0 - 1, y0 - 1, x1 + (rim && hs(x0, y0, 515) < 0.5 ? 0 : 1), y1 + (rim && hs(y0, x0, 516) < 0.5 ? 0 : 1), MAT.PLAZA);   // (review 2: the pavement's joints read as rows of dots: the calm staggered stones of a square)
     }
     // high in the core, low outside: the lots nearest the middle the towers (more and higher with the stage)
     LOTS.sort((u, w) => u[0] - w[0]);
@@ -1107,8 +1107,8 @@
       // blue disc read as a glass dome; review of the new block 3: a square of its own size cut away
       // every lot it touched and left half a town of empty paving)
       if (sq && d <= 0.62) { sq = false; R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.PLAZA); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.6]); continue; }
-      if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) {   // outside: a house in its garden behind a hedge, a tree now and then
-        R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.HEDGE); R(x0, y0, x1, y1, MAT.GARDEN);
+      if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) {   // outside: a house in its garden, a tree now and then
+        R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.GARDEN);   // (review 2 of the new block 3: a hedge's two tones read as a dashed line, no dotted edges)
         if (hv < 0.12 || w < 7) { trees.push([x0 + 2, y0 + 2, 2.4]); continue; }
         b.push(['home', x0 + 1, y0, x0 + 7, y0 + 5, 5, Math.floor(hv * 8)]);
         if (hv > 0.45) trees.push([x0 + Math.min(w - 2, 8), y0 + Math.min(h - 2, 5), 2.2]);

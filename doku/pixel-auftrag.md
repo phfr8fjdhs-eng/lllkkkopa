@@ -1101,4 +1101,6 @@ der Stadt, dort wo das Gleis ankommt.
 - Musterbild: `docs/assets/runde11/stadt_vergleich.png` (Runde 3, Runde 10, neu).
 - Speicher gleich (Heap 525 MB, Kacheln 47 bis 52 MB). Tests: schnell, pixmap, pixel, pixgleich grün.
 - Prüfung 1 (`doku/pruefer/runde11-block3neu-pruefung1.md`): ja 9, 13, 16, Bahnhof; nein 10, 11, 12, 14, 15. Nachgebessert: Platz als Los, Türme versetzt, Schatten dunkel, Hecken, Fassung nach Grenze, Hang und Nachbarn, kein Kreis ohne Acker, Hafen auf hellem Belag, Landstrasse bis zum Rand.
-- NÄCHSTER SCHRITT: Prüfung 2 der Punkte 9 bis 16, danach Schluss (Bilder Runde 10 / Runde 11 neu, alle Tests, Schlussprüfung aller Punkte).
+- Prüfung 2 (`doku/pruefer/runde11-block3neu-pruefung2.md`): ja 9, 10, 13, 14, 16, Bahnhof; nein 11, 12, 15. Danach nur noch: keine Hecken (lasen sich gestrichelt) und ruhiger Belag statt Fugenpunkten.
+- Offen (nach zwei Prüfungen nein): 11 Höhe von oben kaum lesbar, Türme und Blöcke gleich graue Kästen; 12 nur ein Häuschen-Bild, Schatten nicht erkennbar; 15 Fabrik auf rechteckigem Werkhof, Hafenkai mit gerader Kante. Grund: Das Bild der Gebäude (Atlas) und die Ansicht gerade von oben müssten dafür neu gemacht werden, das sprengt den Block.
+- NÄCHSTER SCHRITT: Schluss (Bilder Runde 10 / Runde 11 neu, alle Tests, Schlussprüfung aller Punkte).
