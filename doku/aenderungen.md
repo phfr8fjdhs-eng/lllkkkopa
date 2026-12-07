@@ -61,6 +61,16 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
   - Bahnhof: Er steht am Rand des Haufens, dort wo das Gleis ankommt. Der Prellbock liegt 2 Kunstpixel vor dem äussersten Bau im Band des Bahnhofs (`heapReach`). Grund: Der Plan ist grösser als der Haufen, der Bahnhof stand vorher abseits im Gras.
   - `test/pixmap.js` prüft bei den Städten den Boden des Plans statt Asphalt, weil die Stadt keine Strassen mehr hat.
 
+- **Nachbesserung neuer Block 3 nach der Prüfung** (`doku/pruefer/runde11-block3neu-pruefung1.md`):
+  - Platz: Er ist das Los nächst der Mitte statt eines eigenen Quadrats. Grund: Das Quadrat schnitt jedes Los weg, das es berührte; eine Fassung bestand aus 4 Türmen auf leerem Belag.
+  - Türme sind Quadrate von 5 bis 7 Kunstpixeln an wechselnder Stelle in ihrem Los, die anderen Blöcke geben nach Ort auf einer Seite einen Pixel ab. Grund: Der Kern las sich als Gitter gleicher Kästen.
+  - Schatten auf Belag und Platz in dunklem Blaugrau statt im Ton der Fassaden. Grund: Er las sich nicht als Schatten.
+  - Häuser am Rand in Gärten mit Hecke; im Kern etwas mehr Lücken mit Baum.
+  - Fassung pro Ort: Neben Wasser zählen jetzt auch Bauten über der Grenze und Türme am Hang; eine Stadt gleicher Stufe in der Nähe mit derselben Fassung zählt dagegen. Grund: Zwei Städte gleicher Stufe waren gleich.
+  - Kein Acker nur noch nahe am Boden der Stadt (nach Abstand, gezackt), nicht mehr in einer Kreisscheibe. Grund: «grüne Kreise» um die Städte.
+  - Hafen: Der ganze Hof ist heller Belag wie unter der Stadt, auch abseits vom Wasser; die Container stehen darauf. Grund: harte Kaimauer mit Fugenraster, Container auf Gras.
+  - Die Landstrasse neben dem Gleis läuft bis an den Rand des Haufens. Grund: Sie endete am Quadrat des Plans in der Wiese.
+
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
 - **Block 1, Speicher und Zoomen:**

@@ -2594,7 +2594,7 @@
       const kd = u && PL && PD.kindOf(u), pl = kd && PL(G.PixWorld.KIND[kd] || 0, G.pixStage(u));
       const off2 = pl && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;   // round 5: a yard moved off a river
       if (pl) town.push(kd === 'city');   // (round 8: the avenue's taper only at a town, not at a yard: no nub at the yard's corner)
-      if (pl) clip.push((t0 % W + 0.5) * k + (off2 ? off2[0] * sc : 0), (((t0 / W) | 0) + 0.5) * k + (off2 ? off2[1] * sc : 0), (pl.R - 2) * sc);
+      if (pl) clip.push((t0 % W + 0.5) * k + (off2 ? off2[0] * sc : 0), (((t0 / W) | 0) + 0.5) * k + (off2 ? off2[1] * sc : 0), kd === 'city' && pl.organic ? 0 : (pl.R - 2) * sc);   // (round 11, new block 3: a heap is smaller than its plan's square: the road runs on beside the track to the heap's rim, where the track ends, pixRailGeo)
     }
     // round 5: first where the road crosses a river (on its line without the wave), then the wave is
     // let out round each crossing (14 art pixels before and after): the road runs straight onto the bridge

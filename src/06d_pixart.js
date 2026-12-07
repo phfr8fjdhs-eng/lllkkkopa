@@ -634,6 +634,9 @@
     // round 11 (review of block 3: «no drop shadow on the asphalt beside the towers»): the town of round 11
     // has no rail strip in its streets, so its asphalt takes the towers' shadow, one tone darker
     if (pl.organic) SHC[1] = C('#3d4552');
+    // (review of the new block 3: «the shadow on the paving has the facades' colour») on the heap's light
+    // paving and square the shadow is the dark blue grey, one tone apart from every wall
+    if (pl.organic) { SHC[2] = C('#3d4552'); SHC[3] = C('#3d4552'); }
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const out = pl.simple ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it)
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };

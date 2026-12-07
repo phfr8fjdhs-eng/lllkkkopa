@@ -1257,6 +1257,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 11 (review of block 3: «no drop shadow on the asphalt beside the towers»): the town of round 11
     // has no rail strip in its streets, so its asphalt takes the towers' shadow, one tone darker
     if (pl.organic) SHC[1] = C('#3d4552');
+    // (review of the new block 3: «the shadow on the paving has the facades' colour») on the heap's light
+    // paving and square the shadow is the dark blue grey, one tone apart from every wall
+    if (pl.organic) { SHC[2] = C('#3d4552'); SHC[3] = C('#3d4552'); }
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const out = pl.simple ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it)
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };
@@ -4495,7 +4498,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // round 11 (review of block 3: «the port a square slab on the meadow»): the quay's concrete only
       // under the picture, round it on the land side a road, a car park and strips of lawn
       const rp = r - 7;
-      R(-rp, -rp, rp, rp, MAT.CONC);
+      R(-rp, -rp, rp, rp, MAT.WALK);   // (review of the new block 3: «a hard quay with a grid of joints, the containers on grass»: the whole yard light paving, as under a town)
       R(-rp - 4, -rp, -rp, rp + 4, MAT.ASPH); R(-rp - 4, rp, rp, rp + 4, MAT.ASPH);
       R(-r, -rp, -rp - 4, -rp + 9, MAT.PARKING); R(-r, -rp + 9, -rp - 4, rp + 4, MAT.LAWN); R(-rp, rp + 4, rp - 4, r, MAT.LAWN);
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
@@ -4612,29 +4615,32 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const rim = core((x0 + x1) / 2, (y0 + y1) / 2) > 0.8;
       R(x0 - 1, y0 - 1, x1 + (rim && hs(x0, y0, 515) < 0.5 ? 0 : 1), y1 + (rim && hs(y0, x0, 516) < 0.5 ? 0 : 1), MAT.WALK);
     }
-    // the square in the middle from stage 2: paving and a tree (no fountain: its light blue disc read
-    // as a glass dome), no building there
-    const sq = st >= 2 ? 2 + (st >> 1) : 0;
-    if (sq) { R(-sq - 1, -sq - 1, sq + 1, sq + 1, MAT.PLAZA); trees.push([-1, -1, 2.6]); }
     // high in the core, low outside: the lots nearest the middle the towers (more and higher with the stage)
     LOTS.sort((u, w) => u[0] - w[0]);
     const nG = [0, 1, 2, 4, 6, 9][st], hG = [0, 6, 7, 9, 11, 13][st];
-    let k = 0;
+    let k = 0, sq = st >= 2;
     for (const q of LOTS) {
       const [d, x0, y0, x1, y1, z, hv] = q;
-      if (sq && x1 > -sq - 1 && x0 < sq + 1 && y1 > -sq - 1 && y0 < sq + 1) continue;
       const w = x1 - x0, h = y1 - y0;
-      if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) {   // outside: a house on its garden, a tree now and then
-        R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.GARDEN);
-        if (hv < 0.12 || w < 7) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + 2, y0 + 2, 2.4]); continue; }
-        b.push(['home', x0, y0, x0 + 6, y0 + 5, 5, Math.floor(hv * 8)]);
-        if (hv > 0.55) trees.push([x0 + 7, y0 + Math.min(h - 1, 4), 2.2]);
+      // the square from stage 2: the lot nearest the middle, paved, a tree on it (no fountain: its light
+      // blue disc read as a glass dome; review of the new block 3: a square of its own size cut away
+      // every lot it touched and left half a town of empty paving)
+      if (sq && d <= 0.62) { sq = false; R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.PLAZA); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.6]); continue; }
+      if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) {   // outside: a house in its garden behind a hedge, a tree now and then
+        R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.HEDGE); R(x0, y0, x1, y1, MAT.GARDEN);
+        if (hv < 0.12 || w < 7) { trees.push([x0 + 2, y0 + 2, 2.4]); continue; }
+        b.push(['home', x0 + 1, y0, x0 + 7, y0 + 5, 5, Math.floor(hv * 8)]);
+        if (hv > 0.45) trees.push([x0 + Math.min(w - 2, 8), y0 + Math.min(h - 2, 5), 2.2]);
         continue;
       }
-      if (k >= nG && hv < (d < 0.35 ? 0.1 : 0.22)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree
-      if (k < nG) { const e = Math.min(w, h, 7); b.push(['glass', x0, y0, x0 + e, y0 + e, Math.max(5, hG - Math.round(d * 6) - (k & 1)), Math.floor(hv * 3)]); }
-      else if (d < 0.42) b.push(['office', x0, y0, x1, y1, Math.round(3 + (1 - d) * 2 + hv), Math.floor(hv * 3)]);
-      else b.push([hv < 0.4 ? 'slab' : 'low', x0, y0, x1, y1, hv < 0.4 ? 3 : 2, Math.floor(hv * 3)]);
+      if (k >= nG && hv < (d < 0.35 ? 0.16 : 0.25)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree
+      // (review of the new block 3: «the core a grid of grey boxes»): a tower a square of 5 to 7 set
+      // somewhere in its lot, the paving round it takes its shadow; the other blocks give up a pixel on
+      // one side or two by the place, so the joints run unevenly
+      const h2 = hash(x0 + 7 * vr, y0 + 3 * st, 517), ix0 = x0 + (h2 < 0.25 ? 1 : 0), iy0 = y0 + (h2 >= 0.5 && h2 < 0.75 ? 1 : 0), ix1 = x1 - (h2 >= 0.25 && h2 < 0.5 ? 1 : 0), iy1 = y1 - (h2 >= 0.75 ? 1 : 0);
+      if (k < nG) { const e = Math.min(w, h, 5 + Math.floor(hv * 3)), gx = x0 + Math.floor(h2 * (w - e + 1)), gy = y0 + Math.floor(hv * (h - e + 1)); b.push(['glass', gx, gy, gx + e, gy + e, Math.max(5, hG - Math.round(d * 6) - (k & 1)), Math.floor(hv * 3)]); }
+      else if (d < 0.42) b.push(['office', ix0, iy0, ix1, iy1, Math.round(3 + (1 - d) * 2 + hv), Math.floor(hv * 3)]);
+      else b.push([hv < 0.4 ? 'slab' : 'low', ix0, iy0, ix1, iy1, hv < 0.4 ? 3 : 2, Math.floor(hv * 3)]);
       k++;
     }
     return { R: RM, ground: g, b: b, trees: trees, cars: [], trk: null, simple: true, organic: true };
@@ -5336,7 +5342,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           // (round 8, phase 4: a town's street running a few pixels into the sea at the coast is not cut
           // off by the water: there the land is filled up under it, as a quay)
           if (!Lnd[i] && kind === 1 && DW[i] <= 6 && (q[4] === G.PM_MAT.ASPH || q[4] === G.PM_MAT.MARK || q[4] === G.PM_MAT.WALK || q[4] === G.PM_MAT.DRIVE)) { Lnd[i] = 1; if (E[i] < 0) E[i] = 0; }
-          if (!Lnd[i] || (kind === 3 && q[4] === G.PM_MAT.CONC && DW[i] >= 8 && Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy)) > 12 * sc)) continue;   // (round 11: the port's road, car park and lawn also away from the water)
+          if (!Lnd[i]) continue;   // (round 11: the port's road, car park and lawn also away from the water; new block 3: its yard too, the containers stand on it)
           if (kind === 1 && TC.length > 2) {
             const dm = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
             let near = false;
@@ -5350,19 +5356,19 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // round 11, block 3 (point 12): the town lies on its own ground in the landscape, no clearing
       // round it: the wood and the meadows stand back only 1 to 3 art pixels from its ground, by the place
       if (pl.organic) {
-        // (review of block 3: «fields between the houses»): no fields inside the plan's area, meadow there
-        { const Rz = R * (kind === 1 ? 0.95 : 1.1), y0 = Math.max(0, Math.floor(cy - Rz)), y1 = Math.min(bh - 1, Math.ceil(cy + Rz)), x0 = Math.max(0, Math.floor(cx - Rz)), x1 = Math.min(bw - 1, Math.ceil(cx + Rz));
-          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < Rz) GZ[y * bw + x] = 1; }
         // round 11, new block 3 (points 14, 15): light ground under the heap and round a yard's paving,
         // ragged by a slow noise, then a band of worn, lighter grass (GZ 2) into the meadow: no hard
         // edge, no ring, no dither (no dotted edges); the distance from the plan's hard ground (not its
         // lawns and gardens: the green stays green outward)
+        // (review of block 3: «fields between the houses»): no fields on the plan's ground and a few art
+        // pixels round it (GZ 1); review of the new block 3: «green circles round the towns»: by the
+        // distance from the plan's ground, ragged, not a disc of the plan's radius
         {
-          const H = Math.max(2, Math.round((kind === 1 ? 6 : 5) * sc)), Rh = R + H + 2, hx0 = Math.max(0, Math.floor(cx - Rh)), hx1 = Math.min(bw - 1, Math.ceil(cx + Rh)), hy0 = Math.max(0, Math.floor(cy - Rh)), hy1 = Math.min(bh - 1, Math.ceil(cy + Rh));
+          const H = Math.max(2, Math.round((kind === 1 ? 6 : 5) * sc)), Rh = R + H + 8 * sc, hx0 = Math.max(0, Math.floor(cx - Rh)), hx1 = Math.min(bw - 1, Math.ceil(cx + Rh)), hy0 = Math.max(0, Math.floor(cy - Rh)), hy1 = Math.min(bh - 1, Math.ceil(cy + Rh));
           const hw = hx1 - hx0 + 1, hh = hy1 - hy0 + 1;
-          if (hw > 0 && hh > 0) {
+          const dist = function (seed) {
             const D = new Float32Array(hw * hh);
-            for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const i = (y + hy0) * bw + x + hx0, m = GM[i]; D[y * hw + x] = GR[i] === kind && m && m !== 4 && m !== 13 && m !== 11 ? 0 : 1e9; }
+            for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) D[y * hw + x] = seed((y + hy0) * bw + x + hx0) ? 0 : 1e9;
             for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
               const j = y * hw + x; let v = D[j];
               if (x > 0) v = Math.min(v, D[j - 1] + 1);
@@ -5375,6 +5381,15 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
               if (y < hh - 1) { v = Math.min(v, D[j + hw] + 1); if (x < hw - 1) v = Math.min(v, D[j + hw + 1] + 1.414); if (x > 0) v = Math.min(v, D[j + hw - 1] + 1.414); }
               D[j] = v;
             }
+            return D;
+          };
+          if (hw > 0 && hh > 0) {
+            const DA = dist(function (i) { return GR[i] === kind && GM[i]; });
+            for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+              const X = x + hx0, Y = y + hy0, hx = bx0 + X + ox, hy = by0 + Y + oy;
+              if (DA[y * hw + x] < (4 + 3 * noise(hx * 0.07, hy * 0.07, 94)) * sc + 2) GZ[Y * bw + X] = 1;
+            }
+            const D = dist(function (i) { const m = GM[i]; return GR[i] === kind && m && m !== 4 && m !== 13 && m !== 11; });
             for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
               const d0 = D[y * hw + x];
               if (!(d0 > 0) || d0 > H + 2) continue;

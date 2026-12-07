@@ -1100,4 +1100,5 @@ der Stadt, dort wo das Gleis ankommt.
 - Kein Brunnen mehr auf dem Platz (las sich als Glaskuppel), dafür ein Baum.
 - Musterbild: `docs/assets/runde11/stadt_vergleich.png` (Runde 3, Runde 10, neu).
 - Speicher gleich (Heap 525 MB, Kacheln 47 bis 52 MB). Tests: schnell, pixmap, pixel, pixgleich grün.
-- NÄCHSTER SCHRITT: Prüfung der Punkte 9 bis 16 durch einen Agenten, danach Schluss (Bilder Runde 10 / Runde 11 neu, alle Tests, Schlussprüfung aller Punkte).
+- Prüfung 1 (`doku/pruefer/runde11-block3neu-pruefung1.md`): ja 9, 13, 16, Bahnhof; nein 10, 11, 12, 14, 15. Nachgebessert: Platz als Los, Türme versetzt, Schatten dunkel, Hecken, Fassung nach Grenze, Hang und Nachbarn, kein Kreis ohne Acker, Hafen auf hellem Belag, Landstrasse bis zum Rand.
+- NÄCHSTER SCHRITT: Prüfung 2 der Punkte 9 bis 16, danach Schluss (Bilder Runde 10 / Runde 11 neu, alle Tests, Schlussprüfung aller Punkte).

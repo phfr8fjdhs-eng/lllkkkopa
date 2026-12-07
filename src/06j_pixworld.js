@@ -598,13 +598,33 @@
       for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 1; const t = ty * W + tx; if (!land[t] || (feat && (feat[t] & 3))) return 1; }
       return 0;
     };
-    const h0 = ((u.x * 7 + u.y * 13) >>> 0) % n;
+    // round 11, new block 3 (point 10, review: «two towns of the same stage alike»): the plan also
+    // keeps off the border (tiles of another owner) and off steep ground, and a town near by of the
+    // same stage with that plan counts against it, so neighbours differ
+    const own = g.owner, oid = u.owner && u.owner.id, el = map.elevOf ? function (tx, ty) { return map.elevOf(ty * W + tx) || 0; } : null;
+    const hill = function (x0, y0, x1, y1) {
+      if (!el) return 0;
+      const tx0 = Math.max(0, Math.floor((cx + x0) / K)), ty0 = Math.max(0, Math.floor((cy + y0) / K)), tx1 = Math.min(W - 1, Math.floor((cx + x1 - 1) / K)), ty1 = Math.min(H - 1, Math.floor((cy + y1 - 1) / K));
+      let lo = Infinity, hi = -Infinity;
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { const e = el(tx, ty); if (e < lo) lo = e; if (e > hi) hi = e; }
+      return hi - lo;
+    };
+    const foreign = function (x0, y0, x1, y1) {
+      if (!own || oid === undefined) return 0;
+      const tx0 = Math.floor((cx + x0) / K), ty0 = Math.floor((cy + y0) / K), tx1 = Math.floor((cx + x1 - 1) / K), ty1 = Math.floor((cy + y1 - 1) / K);
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (tx >= 0 && ty >= 0 && tx < W && ty < H && own[ty * W + tx] !== oid) return 1;
+      return 0;
+    };
+    const near = [];
+    if (g.units) for (const o of g.units) { if (o === u || o.type !== u.type) continue; const c2 = CVAR.get(o); if (c2 && c2.st === st && Math.abs(o.x - u.x) + Math.abs(o.y - u.y) < 80) near.push(c2.v); }
+    const h0 = (((u.x * 73856093) ^ (u.y * 19349663)) >>> 0) % n;
     let best = h0, bn = 1e9;
     for (let k = 0; k < n; k++) {
       const v = (h0 + k) % n, pl = G.PixMap.plan(1, st + 8 * v);
       let w = 0;
-      for (const q of pl.b) w += 2 * wet(q[1], q[2], q[3], q[4]);
+      for (const q of pl.b) { w += 2 * wet(q[1], q[2], q[3], q[4]) + foreign(q[1], q[2], q[3], q[4]); if (q[0] === 'glass' || q[0] === 'office') w += Math.min(1, hill(q[1], q[2], q[3], q[4]) / 300); }   // (a tower on a slope of 300 m and more across its tiles counts as one in the water)
       for (const q of pl.ground) if (q[4] === 1) w += wet(q[0], q[1], q[2], q[3]);   // (review of block 3: and the avenues over a river or the sea)
+      for (const nv of near) if (nv === v) w += 3;
       if (w < bn) { bn = w; best = v; }
     }
     CVAR.set(u, { st: st, v: best });
