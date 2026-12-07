@@ -1314,4 +1314,5 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - 17: Gebäude und Landschaft im Spielzoom in gleicher Pixelgrösse (bei voller Schärfe; mit gesenkter Schärfe streckt der Browser alles gleich). Speicher wie Block 1 (Heap 408 MB, alle Prozesse 1185 MB).
 - 18: Musterbild `stadt_vergleich3.png` gepusht.
 - Tests: `schnell`, `neu`, `det`, `posture`, `pixel`, `pixmap`, `pixgleich` grün.
-- NÄCHSTER SCHRITT: Prüfung von Block 4, dann Schlussprüfung aller Punkte und Bericht.
+- Prüfung 1: 13, 15 bis 18 ja, 14 nein (fast nur Quader). Behoben: Formen schon auf schmalen Grundstücken, jede Stadt nimmt sie der Reihe nach; ab Stufe 4 haben 14 von 16 Städten drei oder vier Formen.
+- NÄCHSTER SCHRITT: Prüfung 2 (nur Punkt 14) mit der Schlussprüfung aller Punkte, dann Bericht.
