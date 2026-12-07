@@ -1315,4 +1315,13 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - 18: Musterbild `stadt_vergleich3.png` gepusht.
 - Tests: `schnell`, `neu`, `det`, `posture`, `pixel`, `pixmap`, `pixgleich` grün.
 - Prüfung 1: 13, 15 bis 18 ja, 14 nein (fast nur Quader). Behoben: Formen schon auf schmalen Grundstücken, jede Stadt nimmt sie der Reihe nach; ab Stufe 4 haben 14 von 16 Städten drei oder vier Formen.
-- NÄCHSTER SCHRITT: Prüfung 2 (nur Punkt 14) mit der Schlussprüfung aller Punkte, dann Bericht.
+- Prüfung 2 (in der Schlussprüfung): 14 ja, knapp.
+
+## Stand Runde 12, Schluss
+- Schlussprüfung aller Punkte (`doku/pruefer/runde12-schluss.md`, Stand 9ae053b): 16 von 18 ja; 3 und 8 nein.
+- Offen 3: Kacheln im späten Spiel 42 bis 46 MB (Ziel 32), weil Kacheln im Bild und Heimkacheln nie verdrängt werden. In der vereinbarten Messung 27 bis 31 MB.
+- Offen 8 (nur CPU 1×): 22 bis 26 von 360 Bildern über 33 ms (Ziel höchstens 10, vor Runde 12: 34). Die Zeit liegt im Browser an den Stufenwechseln. CPU 4× Median 33.3 ms (vorher 66.6), Speicher gleich.
+- Vorher → nachher: Heap 525 → 408 MB, alle Prozesse 1466 → 1183 MB, Kachel-Worker 89 → 42 MB.
+- Tests grün: schnell, neu, det, det lang, posture, pixel, pixmap, pixgleich, worker (klassisch und Pixel), gl, ui (Pixel).
+- Bilder: `docs/assets/runde12/`, beschrieben in `doku/runde12-bilder.md`.
+- NÄCHSTER SCHRITT: Entscheid über main; danach Punkt 3 (Verdrängen von Kacheln im Bild bei Platzmangel) und Punkt 8 (Stufenwechsel auf mehrere Bilder verteilen).

@@ -40,6 +40,7 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: 
   - Speicher unverändert (alle Prozesse 1185 MB, Block 1 1177). Bilder: `doku/runde12-bilder.md`.
   - Prüfung 1 (`doku/pruefer/runde12-block4-pruefung1.md`): 13, 15, 16, 17, 18 ja; 14 nein (76 von 85 Büros Quader, weil die Formen breite Grundstücke brauchten). Danach: L und zwei Stufen ab 1.6 × 1.6 Weltschritten, Hof ab 2, und jeder Block nimmt die Form, die seine Stadt bisher am wenigsten hat und die auf sein Grundstück passt (`pick` in `cityModern`); auch Wohnblöcke und flache Bauten. In allen 48 Stadtbildern jetzt 50 Quader, 40 L, 25 zwei Stufen, 31 Höfe; ab Stufe 4 haben 14 von 16 Städten drei oder vier Formen. Stufe 3 und kleiner hat nur 0 bis 2 Blöcke (der Rest sind Türme und Häuser), dort sind drei Blockformen nicht möglich.
   - Beschriftung des Musterbilds berichtigt: zz 16 ist näher, zz 8 weiter weg.
+- **Schlussprüfung** (`doku/pruefer/runde12-schluss.md`): 16 von 18 Punkten ja, offen 3 (Kacheln im späten Spiel) und 8 (CPU 1×).
 
 ## Runde 11: Pixel-Version, Grafikkarte, Länder, Städte, Bahn (ab 06.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: `doku/recherche-runde11.md`, Messung: `doku/leistung.md`.
