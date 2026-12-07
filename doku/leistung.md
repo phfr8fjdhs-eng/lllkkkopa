@@ -724,3 +724,51 @@ Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht 
 - Speicher am Ende von Runde 11: Heap 525 MB, Kacheln 50 bis 51 MB, gleich wie am Ende von Runde 10 (525 MB / 53 MB).
 - Bilder über 33 ms: 16 von 360 (1×), Ziel höchstens 10 nicht erreicht; die Schlussprüfung mass 31 bis 36 (Streuung dieser Umgebung mit SwiftShader und 4 Kernen). CPU 4×: Median 50 ms, Ziel unter 33 ms nicht erreicht (vor Runde 11: 83 ms).
 - Nach der Rückmeldung zum neuen Block 3: Heap 525 MB, Kacheln 50 MB (1×) und 51 MB (4×); 36 von 360 Bildern über 33 ms (1×), CPU 4× Median 50 ms. Neu pro Bild nur `pixNameLift` (einmal pro Namensposition, sonst aus dem Zwischenspeicher) und pro Strecke `stationRoute` (eine Tabelle pro Stand der Strecken).
+
+## Runde 12 der Pixel-Version: Speicher und Zoomen (ab 07.12.2026)
+Gemessen wie in Runde 10 und 11 (`node test/speicher.js [cpu]`: Erde, Simulation auf der Seite mit `?worker=0`, Heap nach drei Müllabfuhren). Neu:
+- `node test/prozesse.js [html] [sekunden]` misst alle Prozesse eines echten Spiels, mit dem Spiel im Worker (Erde, 40 s gespielt, gezoomt).
+  - Pro JS-Umgebung: Seite und jeder Worker, je mit den Bytes ihrer Typed Arrays (DevTools `Runtime.getHeapUsage`).
+  - Pro Chrome-Prozess: PSS aus `/proc/<pid>/smaps_rollup`, also geteilte Seiten anteilig. Der Prozess «renderer» enthält Seite, Worker und Bilder. «gpu-process» ist die Grafikkarte; hier rechnet SwiftShader sie im Arbeitsspeicher.
+- `SNAP=datei node test/speicher.js` macht nach dem Zoomen einen Heap-Schnappschuss. `node --max-old-space-size=12000 test/heapbrocken.js datei` listet die grössten Brocken mit ihrem Weg.
+
+### Block 1, Punkt 1: Wo die rund 100 MB Unterschied liegen (Heap-Schnappschuss, vorher)
+Seite mit `?worker=0`, Pixel 531 MB gegen klassisch 430 MB:
+
+| Brocken | Pixel | klassisch | Bemerkung |
+| --- | --- | --- | --- |
+| Flache Karte: Grundfarben `View.base` und Bild `View.px` | 62 + 62 MB | 62 + 62 MB | beide gleich; auf der Pixel-Seite fast nie zu sehen, weil die Landschaft sie deckt |
+| `Game.taken` (Int32 pro Feld) | 62 MB | – | Langes Spiel, also Simulation: nicht angefasst |
+| `map.isle` | 15.5 MB | – | Langes Spiel (Stützpunkt-Inseln), Simulation |
+| Karte (`land`, `mag`, `shore`, `cover`, `feat`, `snow`, `wcomp`) und übrige Felder des Spiels | gleich | gleich | |
+| Kachel-Masken, Kachel-Listen, Code der Kachel-Worker (`G.PIXMAP_SRC`) | etwa 8 + 13 MB | – | |
+
+Der Unterschied kommt also zu drei Vierteln vom Spielmodus «Langes Spiel» (`taken`, `isle`, 77 MB). Der Rest sind Kachel-Verwaltung und Code. Sparen liess sich darum vor allem bei dem, was beide Versionen haben, die Pixel-Seite aber nicht braucht: die flache Karte in voller Grösse (124 MB).
+
+### Block 1: Ergebnis
+| Stand | Heap weit / nah / nach Zoom | Kacheln | View.draw Median / 95 % | Abstand Median / 95 % / über 33 ms |
+| --- | --- | --- | --- | --- |
+| Runde 12 vorher, Pixel | 519 / 522 / 525 MB | 418 / 49 MB | 0.8 / 7.4 ms | 16.7 / 50 ms / 36 von 360 |
+| Runde 12 vorher, Pixel, CPU 4× | 518 / 521 / 525 MB | 413 / 51 MB | 4.1 / 23.6 ms | 50 / 133 ms / 247 von 360 |
+| Runde 12 vorher, klassisch | – / – / 423 MB | – | 3.5 / 6.0 ms | 16.7 / 16.8 ms / 0 von 360 |
+| nach Block 1, Pixel | 403 / 406 / 407 MB | 417 / 30 MB (nah kurz 33) | 0.7 / 5.2 ms | 16.7 / 33 ms / 20 von 360 |
+| nach Block 1, Pixel, CPU 4× | 402 / 405 / 407 MB | 419 / 31 MB | 4.1 / 22.0 ms | 33 / 100 ms / 153 von 360 |
+
+Alle Prozesse (`test/prozesse.js`, Spiel im Worker, PSS):
+
+| | Pixel vorher | Pixel nach Block 1 | klassisch |
+| --- | --- | --- | --- |
+| Seite (JS mit Typed Arrays) | 361 MB | 243 MB | 337 MB |
+| Spiel-Worker | 323 MB | 323 MB | 244 MB |
+| Kachel-Worker (2 Stück) | je 89 MB | je 42 MB | – |
+| Überlagerungs-Worker | 4–6 MB | 6 MB | – |
+| Prozess «renderer» (Seite, Worker, Bilder) | 1254 MB | 952 MB | 971 MB |
+| Prozess «gpu-process» (Grafikkarte, SwiftShader) | 103 MB | 113 MB | 49 MB |
+| alle Prozesse zusammen | 1470 MB | 1177 MB | 1133 MB |
+
+- **Punkt 2 (Heap der Seite höchstens 470 MB):** 407 statt 525 MB. Die flache Karte der Pixel-Seite ist nur noch Ersatz, wo die Landschaft fehlt. Darum liegt sie in einem Viertel der Auflösung vor (`View.lf`, auf der Erde 1400 × 726 statt 5600 × 2902). Das spart Grundfarben, Bild und Canvas, je 58 MB. Jedes Pixel zeigt das mittlere Feld seiner 4 × 4 Felder samt Land. Sie ist zugleich die «kleine Länderkarte» für Block 2. MapGL (die flache Karte auf der Grafikkarte) läuft auf der Pixel-Seite nicht mehr. Hier ist das nicht messbar, weil die Testumgebung ohne Grafikkarte läuft. Auf einem Gerät mit Grafikkarte spart es deren Texturen der vollen Karte (**wahrscheinlich** etwa 100 MB).
+- **Punkt 3 (Kacheln höchstens 32 MB):** 30 bis 31 MB nach dem Zoomen, nah kurz 33. Gezählt wird jetzt, was wirklich im Speicher liegt (Textur 4, Maske 1, Textur der Überlagerung 4 Byte pro Kunstpixel, auf Kacheln mit Bahn dazu deren Bild 4). Vorher waren Bild und Textur gezählt, die Überlagerung gar nicht; echt waren es vorher etwa 17 Byte pro Kunstpixel. Eine Kachel liegt nach dem Hochladen nur noch als Textur vor (`glKeep`), ihr Bitmap wird geschlossen. Die Grenze `cacheMB` ist 30 statt 52. Eine Kachel im Bild wird nie verdrängt, darum geht es kurz über die Grenze, mit DPR 2 nah bis 38 MB (`test/pixshot.js`).
+- **Punkt 4 (Kachel-Worker ohne volle Kopie):** Jeder Kachel-Worker bekam bisher `land`, `mag`, `cover`, `feat` und `snow` je ein Byte pro Feld (78 MB auf der Erde). Jetzt bekommt er ein Uint16 pro Feld mit allem (31 MB, `G.PixMap.packMsg`), dazu höchstens 640 abgeleitete Blöcke (10 MB) statt unbegrenzt. Gemessen: 42 statt 89 MB pro Worker. Teilen (`SharedArrayBuffer`) geht nicht, weil GitHub Pages die nötigen Kopfzeilen nicht setzt. Die Bilder sind Pixel für Pixel gleich (28 Ausschnitte der Erde und der Welt auf drei Stufen gegen den alten Code verglichen).
+- **Punkt 5:** `pixgleich` gegen main «alles gleich», `det` und `det lang` ohne Prüfsummenunterschied.
+- Nicht gesenkt: der Spiel-Worker (323 MB) mit den Feldern des Langen Spiels (`taken` 62 MB, `isle` 15 MB). Das ist Simulation und gilt auch im klassischen Langen Spiel. Die Grafikkarte braucht 10 MB mehr, weil die Kacheln mit Bahn ihr Bild der Überlagerung behalten und mehr Texturen gleichzeitig liegen. Zusammen sind es trotzdem 293 MB weniger.
+- Zoom (Block 2 kommt noch): 20 statt 36 von 360 Bildern über 33 ms; bei CPU 4× ein Median von 33 statt 50 ms. Warum, ist nicht gemessen. **Wahrscheinlich** muss der Browser weniger Bitmaps verwalten und weniger Speicher aufräumen.

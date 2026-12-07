@@ -3,6 +3,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Runde 12: Pixel-Version, Speicher, Zoomen, Gleis unter 45°, Gebäude (ab 07.12.2026)
+Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: `doku/recherche-runde12.md`, Messung: `doku/leistung.md` («Runde 12»).
+- **Block 1, Speicher senken** (nur die Pixel-Version; `pixgleich` gegen main «alles gleich»):
+  - Die Kachel-Worker bekommen die Karte gepackt: ein Uint16 pro Feld mit Land, Bedeckung, Flüssen, Schneekappe und `mag` (`G.PixMap.packMsg`, `Source.pk` in `src/06h_pixmap.js`). Grund: Jeder Worker hielt fünf Bytes pro Feld, auf der Erde 78 MB. Teilen geht ohne `SharedArrayBuffer` nicht, und GitHub Pages erlaubt es nicht. Alle Lesestellen lesen jetzt die gepackten Bits. Die Bilder sind gegen den alten Code Pixel für Pixel gleich (Erde und Welt, je 28 Ausschnitte).
+  - Die abgeleiteten Blöcke eines Workers sind begrenzt: höchstens 640 Blöcke zu 16 kB, die ältesten gehen zuerst (`BMAX`). Vorher wuchsen sie mit jedem gesehenen Stück Erde.
+  - Eine Kachel liegt nach dem Hochladen nur noch als Textur vor (`glKeep` in `src/06j_pixworld.js`). Ein Platzhalter mit ihrer Grösse ersetzt das Bitmap, das geschlossen wird. Ihre Textur geht mit der Kachel. Grund: Bild und Textur lagen doppelt vor, so wie es Mapbox und OpenLayers vermeiden. Die Überlagerung behält ihr Bild nur auf Kacheln mit Bahn, weil sie dort in 2D über die Strassen gelegt wird (`PW.reOverlay`).
+  - Der Kachelspeicher zählt jetzt, was wirklich daliegt, auch die Überlagerung. Die Grenze `cacheMB` sinkt von 52 auf 30.
+  - Weil die Kacheln nur noch Texturen sind, zeichnet die Pixel-Seite mit WebGL immer über die eigene Fläche (`pgl`), auch die flache Karte, wo die Landschaft fehlt.
+  - Die flache Karte der Pixel-Seite liegt in einem Viertel der Auflösung vor (`View.lf`, `lowOf`, `repOf`, `worldColors(map, F)` in `src/06_view.js`). Jedes Pixel zeigt das mittlere Feld seiner 4 × 4 Felder samt Land. Grund: Die Landschaft deckt sie fast immer. Die volle Grösse kostete Grundfarben, Bild und Canvas, je 62 MB. Karten bis 1.5 Millionen Felder bleiben in voller Grösse.
+  - MapGL läuft auf der Pixel-Seite nicht mehr (`glOn`). Grund: Die flache Karte ist dort nur Ersatz. Ihre Texturen in voller Grösse kosteten auf einem Gerät mit Grafikkarte Speicher, den man nie sah.
+  - Ergebnis: Heap der Seite 407 statt 525 MB, Kacheln 30 bis 31 statt 49 bis 51 MB, Kachel-Worker 42 statt 89 MB, alle Prozesse 1177 statt 1470 MB.
+  - Neue Messungen: `test/prozesse.js` (alle Prozesse), `test/heapbrocken.js` (grösste Brocken eines Schnappschusses, `SNAP=` in `test/speicher.js`).
+
 ## Runde 11: Pixel-Version, Grafikkarte, Länder, Städte, Bahn (ab 06.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: `doku/recherche-runde11.md`, Messung: `doku/leistung.md`.
 - **Block 1, Zoomen mit der Grafikkarte:**

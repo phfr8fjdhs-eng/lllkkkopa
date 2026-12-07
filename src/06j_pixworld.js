@@ -112,11 +112,18 @@
     if (job.part) { PARTS.set(job.key, { cv: cv, part: job.part, lv: job.lv, tx: job.tx, ty: job.ty }); return; }
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
-    const t = { stamp: ++STAMP, lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * 9, busy: false, ov: null, ovVer: null };
+    // (round 12, bytes per art pixel as they lie in memory: the picture's texture 4 (its bitmap goes
+    // once it is on the graphics card, glKeep), the mask 1, the overlay's texture 4 and, near and
+    // middle, its bitmap 4 where a road can run, a tile with rails (t.road; PW.reOverlay lays it over
+    // the roads in 2D); before, picture and texture were counted, the overlay not)
+    let road = false;
+    if (job.lv < 2 && job.structs) for (let i = 2; i < job.structs.length && !road; i += 7) if (job.structs[i] === 98 || job.structs[i] === 99) road = true;
+    const t = { stamp: ++STAMP, lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * (road ? 13 : 9), busy: false, ov: null, ovVer: null, road: road };
+    if (cv.close) { cv.__own = t; cv.__f = 'cv'; }
     // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
     // but for what changed); not while the old one still waits for a worker (it would close it)
-    if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; }
+    if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; if (t.ov.__own) t.ov.__own = t; if (t.ov.gltok) { if (road) t.ovVer = null; else t.ov.t = t; } }   // (round 12: a token kept for the new tile; one with roads now asks for an overlay with its bitmap)
     // (round 11: a tile made again was on screen already: no fade-in, PW.draw; its old picture goes)
     if (old) { t.shown = old.shown === undefined ? undefined : 0; if (old.cv && old.cv !== cv) { glDrop(old.cv); if (old.cv.close) old.cv.close(); } }
     CACHE.set(key, t);
@@ -140,11 +147,11 @@
         // warm up (round 3): a few small pictures on land at the near stage, with a town on one, so
         // the first real tiles do not wait for the compiler (they took 3 to 8 times longer cold)
         if (m.warm) try {
-          const W = m.map.W, H = m.map.H, L = m.map.land, K = m.warm;
+          const W = m.map.W, H = m.map.H, L = m.map.pk, K = m.warm;   // (round 12: the packed tiles, bit 0 land)
           let n = 0;
           for (let i = 1; i < 40 && n < 3; i++) {
             const x = ((i * 0.618034) % 1) * (W - 40) + 20 | 0, y = (H * (0.25 + 0.5 * ((i * 0.381966) % 1))) | 0;
-            if (!L[y * W + x] || !L[y * W + x + 12] || !L[(y + 12) * W + x]) continue;
+            if (!(L[y * W + x] & 1) || !(L[y * W + x + 12] & 1) || !(L[(y + 12) * W + x] & 1)) continue;
             n++;
             G.PixMap.render(src, x * K, y * K, 12 * K, 12 * K, K, 2, null, { structs: n === 1 ? [x + 6, y + 6, 1, 3, 0, 0, 3] : [], mask: new Uint8Array(144 * K * K), scale: 1, K: K });
           }
@@ -192,11 +199,12 @@
     } catch (e) { WK = []; }
     return WK;
   }
-  // what the map picture reads of a map (a copy goes to each worker)
-  function mapMsg(map) {
-    const o = { W: map.W, H: map.H, ox: 0, oy: 0, land: map.land, mag: map.mag, rowT: map.rowT };
-    for (const k of ['cover', 'feat', 'snow', 'hgt', 'hw', 'hh']) if (map[k] !== undefined) o[k] = map[k];
-    return o;
+  // what the map picture reads of a map (a copy goes to each worker). Round 12: packed, two bytes
+  // per tile instead of five (G.PixMap.packMsg; on the Earth 31 instead of 78 MB per worker); made
+  // once for all workers and let go here right after
+  function mapMsgs(map, slots) {
+    const o = PM.packMsg(map);
+    for (const s of slots) if (s.map !== map) { s.w.postMessage({ map: o, warm: PW.K(GAME) }); s.map = map; }
   }
   function done(slot, m) {
     const job = slot.job;
@@ -218,9 +226,9 @@
   function pump() {
     const ws = workers().filter(function (s) { return !s.dead; });
     if (!ws.length) { runInline(); return; }
+    if (QUEUE.length && ws.some(function (s) { return s.map !== GAME.map; })) mapMsgs(GAME.map, ws);
     for (const slot of ws) {
       if (slot.job || !QUEUE.length) continue;
-      if (slot.map !== GAME.map) { slot.w.postMessage({ map: mapMsg(GAME.map), warm: PW.K(GAME) }); slot.map = GAME.map; }
       const job = QUEUE.shift();
       geom(job);
       job.t0 = perf.now(); slot.job = job; BUSY.set(job.key, job);
@@ -347,7 +355,7 @@
           if (m.err) { PW.stats.ovErr = m.err; return; }
           if (m.gen !== GEN) return;
           if (t.ov) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
-          if (m.bm) t.ov = m.bm;
+          if (m.bm) { t.ov = m.bm; if (!t.road) { m.bm.__own = t; m.bm.__f = 'ov'; } }   // (round 12: on a tile with roads the overlay is laid over them again, PW.reOverlay, in 2D: its bitmap stays)
           else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
           t.ovVer = t.ovWant; t.ovFog = t.ovFogWant;
         };
@@ -382,7 +390,7 @@
     if (!force && perf.now() > TBUDGET) return OV;
     t.ovVer = ver; t.ovFog = !!viewObj.fogGrid;
     const px = PM.overlay(ovJob(g, t, K, viewObj));
-    if (!t.ov || t.ov.close) { t.ov = document.createElement('canvas'); t.ov.width = t.cv.width; t.ov.height = t.cv.height; }
+    if (!t.ov || t.ov.close || t.ov.gltok) { if (t.ov && t.ov.gltok) glDrop(t.ov); t.ov = document.createElement('canvas'); t.ov.width = t.cv.width; t.ov.height = t.cv.height; }
     const cx = t.ov.getContext('2d'), im = cx.createImageData(t.ov.width, t.ov.height);
     new Uint32Array(im.data.buffer).set(px); cx.putImageData(im, 0, 0);
     t.ov.__v = (t.ov.__v || 0) + 1;   // (round 11: changed in place, its texture is loaded again)
@@ -1156,7 +1164,7 @@
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    for (let i = 0; i < OVN; i++) { const e = OVL[i]; ctx.imageSmoothingEnabled = e.sm; if (e.src) ctx.drawImage(e.img, e.src[0], e.src[1], e.src[2], e.src[3], e.dst[0], e.dst[1], e.dst[2], e.dst[3]); else ctx.drawImage(e.img, e.dst[0], e.dst[1], e.dst[2], e.dst[3]); }
+    for (let i = 0; i < OVN; i++) { const e = OVL[i]; if (e.img.gltok || !(e.img.width > 0)) continue; ctx.imageSmoothingEnabled = e.sm; if (e.src) ctx.drawImage(e.img, e.src[0], e.src[1], e.src[2], e.src[3], e.dst[0], e.dst[1], e.dst[2], e.dst[3]); else ctx.drawImage(e.img, e.dst[0], e.dst[1], e.dst[2], e.dst[3]); }
     ctx.restore();
   };
   const NOCTX = { save: function () {}, restore: function () {}, setTransform: function () {}, drawImage: function () {}, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over' };
@@ -1173,7 +1181,7 @@
   // smoothed. A tile and its overlay (realms, borders, fog) at the same place go in one pass. Each
   // picture is loaded once, and again when it changed (__v); its texture goes with its tile (glDrop) or
   // after two seconds unused. Without WebGL 2 (or ?pixgl=0, or the context lost) the 2D path as before.
-  const GLX = { nq: 0, nup: 0, upPx: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null] };
+  const GLX = { nq: 0, nup: 0, upPx: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null], alias: [] };
   const GLVS = '#version 300 es\nuniform vec4 uDst; uniform vec4 uSrc; uniform vec4 uSrc2; uniform vec2 uView; out vec2 vT; out vec2 vO;\n' +
     'void main() { vec2 p = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)); vT = uSrc.xy + p * uSrc.zw; vO = uSrc2.xy + p * uSrc2.zw;\n' +
     ' vec2 d = (uDst.xy + p * uDst.zw) / uView; gl_Position = vec4(d.x * 2.0 - 1.0, 1.0 - d.y * 2.0, 0.0, 1.0); }';
@@ -1207,7 +1215,7 @@
       gl.bindVertexArray(gl.createVertexArray());
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); cv.hidden = true; });
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); cv.hidden = true; PW.clear(); });   // (round 12: the tiles live only as textures: all made again, as bitmaps for the 2D path)
       under.parentNode.insertBefore(cv, under);
       GLX.gl = gl; GLX.cv = cv; GLX.on = true;
     } catch (e) {
@@ -1235,8 +1243,11 @@
     if (cv.width !== cvw || cv.height !== cvh) { cv.width = cvw; cv.height = cvh; LAST.n = -1; }
     REC.n = 0; REC.sea = sea ? (sea[0] << 16) | (sea[1] << 8) | sea[2] : -1;
     GLX.frame++;
-    // textures unused for two seconds go (a picture of a tile let go without glDrop, a part, the fog)
-    if (GLX.frame % 60 === 0) for (const [img, e] of GLX.tex) if (e.used < GLX.frame - 120) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = null; }
+    // the bitmaps of the last frame now held only as textures (glKeep) are forgotten here
+    if (GLX.alias.length) { for (const img of GLX.alias) GLX.tex.delete(img); GLX.alias.length = 0; }
+    // textures unused for two seconds go (a part, the fog, a picture let go without glDrop); not those
+    // of the tiles in the cache, which live only there (round 12; they go with their tile, glDrop)
+    if (GLX.frame % 60 === 0) for (const [img, e] of GLX.tex) if (!(img.gltok && tokLive(img)) && e.used < GLX.frame - 120) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = null; }
     GLCTX.globalAlpha = 1; GLCTX.imageSmoothingEnabled = false; GLCTX.ov = false;
     return GLCTX;
   };
@@ -1293,11 +1304,28 @@
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
       if (e.v < 0) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       e.v = v; e.w = img.width; e.h = img.height;
+      if (img.__own) glKeep(img, e);
     }
     const fl = smooth ? gl.LINEAR : gl.NEAREST;
     if (e.filt !== fl) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fl); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, fl); e.filt = fl; }
     return e;
   }
+  // Round 12 (memory; Mapbox and OpenLayers keep a tile as a texture only): a tile's picture or
+  // overlay, once on the graphics card, is held only there. A token of its size takes its place in
+  // the tile (and as the key of its texture), the bitmap is closed; the texture goes with the tile
+  // (glDrop). This frame's list still names the bitmap: an alias until the next frame.
+  function glKeep(img, e) {
+    const t = img.__own, f = img.__f;
+    img.__own = null;
+    if (!t || t[f] !== img) return;
+    const tok = { width: img.width, height: img.height, __v: img.__v || 0, gltok: true, t: t };
+    GLX.tex.set(tok, e); GLX.alias.push(img);
+    t[f] = tok;
+    if (img.close) img.close();
+  }
+  // a token's tile still in the cache and holding it (else its texture goes after two seconds unused:
+  // a tile let go by PW.clear, or replaced while its overlay went another way)
+  function tokLive(tok) { const t = tok.t; return CACHE.get(keyOf(t.lv, t.tx, t.ty)) === t && (t.cv === tok || t.ov === tok); }
   // quad i of the list, with quad j (its overlay) in the same pass when j >= 0
   function glQuad(i, j) {
     const gl = GLX.gl, u = GLX.u, f = REC.f, o = i * ST;

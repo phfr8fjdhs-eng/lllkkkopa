@@ -1147,3 +1147,135 @@ Vorher kurz nachschauen, wie andere Spiele Namen über Städten platzieren (z. B
 - Schlussbilder in `docs/assets/runde11/runde11/` neu aufgenommen. Tests grün: schnell, det, neu, ui Pixel (einmal ein zufälliger Abbruch, danach dreimal grün), worker, gl, pixmap, pixel, pixgleich («alles gleich»).
 - Schlussnotiz («Schluss Runde 11») gilt weiter: Offen bleiben 1, 2 und 8 (Zoomen) und B15 (45°-Gleis). Die Punkte 10 bis 13 der Städte sind nach der Rückmeldung überarbeitet, aber nicht neu geprüft.
 - NÄCHSTER SCHRITT: auf die Beurteilung des Musterbilds `stadt_vergleich2.png` warten; dann eine Prüfung der Punkte 9 bis 16 durch einen Agenten.
+
+## Runde 12 (Auftrag wörtlich)
+# Auftrag Runde 12: Pixel-Version (Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+Hänge diesen Auftrag wörtlich an doku/pixel-auftrag.md an («Runde 12») und
+arbeite ihn ab. Grundlage ist der Stand nach «Rückmeldung zum neuen
+Block 3» (Musterbild stadt_vergleich2.png). Die Richtung der Stadt (Haufen
+ohne Strassen, Türme in der Mitte) bleibt, sie wird in Block 4 verbessert.
+
+## Worum es geht
+Der Besitzer hat am 5.12. als Wichtigstes gesagt: möglichst wenig
+Arbeitsspeicher, und Rein-/Rauszoomen muss gut gehen. Beides ist nach
+Runde 10 und 11 noch nicht erreicht:
+- Speicher ist nie gesunken, nur gleich geblieben: Pixel 525 MB Heap,
+  klassisch 423 MB. Dazu der Kachel-Worker mit eigener Karte (rund 80 MB).
+- Zoomen: Punkte 1, 2 und 8 aus Runde 11 offen (16–36 von 360 Bildern über
+  33 ms, CPU 4× Median 50 ms, kurz grobe Karte ohne Länderfarben).
+Dazu sichtbar auf den Schlussbildern von Runde 11:
+- Gleise unter 45° sehen aus wie ein Schachbrett (B15).
+- Fabrik und Raketenstellung stehen auf grauen, gekachelten Quadratplatten.
+- Hochhäuser und Blöcke sind gleiche graue Kästen, Höhe kaum lesbar;
+  kleine Städte wirken mit den roten Häuschen wie Dörfer.
+- Wald und Felder haben gröbere Pixel als die Gebäude. Karte und Gebäude
+  sollen gleich fein sein (Wunsch vom 30.11.).
+
+## So arbeitest du (wie Runde 11)
+- EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden und
+  in doku/aenderungen.md kurz begründen.
+- NACHSCHAUEN STATT HERUMPROBIEREN: Vor jedem Block online nachschauen,
+  wie andere Spiele oder Programme das lösen (2 bis 5 Quellen, 3 bis 5
+  Zeilen in doku/recherche-runde12.md), dann EINE Lösung umsetzen. Passt
+  der erste Versuch nicht: wieder nachschauen, nicht raten.
+- Vor dem ersten Block messen (`node test/speicher.js`, 1× und CPU 4×) und
+  NEU auch den Speicher ALLER Prozesse (Seite, Spiel-Worker,
+  Kachel-Worker, Grafikkarte) in doku/leistung.md. Nach jedem Block
+  nochmals.
+- Nach jedem Block committen, pushen, «Stand Runde 12» (höchstens 15
+  Zeilen pro Block) mit NÄCHSTER SCHRITT.
+- Ein Block höchstens 2 Stunden, sonst Offenes notieren und weiter.
+- Screenshots mit DPR=2, Ausschnitte nur ohne Glätten vergrössern.
+- Modern und gerader Blick von oben bleiben. NICHT auf main pushen.
+
+## Kontrolle durch Agenten (wie Runde 11)
+- Am Ende jedes Blocks prüft EIN Agent nur die Punkte dieses Blocks, ja/nein
+  mit Bild und Ort, keine neuen Fehler ausserhalb der Liste.
+- Höchstens 2 Prüfungen pro Block, danach unter «Offen» (was, wo, warum)
+  und weiter. Am Schluss ein zweiter Agent einmal über ALLE Punkte.
+
+## Block 1: Speicher wirklich senken
+Zuerst nachschauen: wie Kartenspiele und Kartenprogramme Speicher sparen
+(Mapbox/OpenLayers Kachel-Cache, Texturen in WebGL statt ImageBitmap plus
+Kopie, Karten-Bytes zusammenpacken), und OpenFront (wie viel es auf der
+Erde braucht und wie).
+1. Zuerst messen, WO die rund 100 MB Unterschied Pixel zu klassisch liegen
+   (Heap-Schnappschuss, Liste der grössten Brocken in doku/leistung.md).
+2. Ziel Pixel-Seite: Heap höchstens 470 MB nach dem Zoomen (heute 525).
+3. Ziel Kacheln: höchstens 32 MB (heute 50). Was schon als WebGL-Textur
+   liegt, nicht zusätzlich als Bild im Speicher behalten.
+4. Kachel-Worker: keine eigene volle Kopie der Karte, wenn sie geteilt
+   oder kleiner gepackt werden kann. Zahl vorher/nachher.
+5. Das Spiel und die anderen Versionen bleiben gleich (pixgleich, det).
+
+## Block 2: Zoomen fertig
+Zuerst nachschauen: Mapbox GL / OpenLayers (Elternkacheln zeigen, bis die
+feineren da sind; Überblenden), OpenFront (WebGL-Renderer).
+6. Nach schnellem Zoomen nie mehr die grobe Karte ohne Länderfarben: Die
+   Übersichtskacheln bekommen eine kleine Länderkarte, die beim Wechsel
+   sofort da ist (Plan aus Runde 11, «Offen»).
+7. Länderfarbe fällt beim Wechsel weit → mittel nicht weg.
+8. Ziel 1×: höchstens 10 von 360 Bildern über 33 ms. CPU 4×: Median unter
+   40 ms. Gemessen mit test/speicher.js, Speicher aus Block 1 nicht höher.
+9. In doku/leistung.md festhalten, wie man es auf einem echten Handy
+   misst (Seite, Schritte), damit der Besitzer selbst testen kann.
+
+## Block 3: Gleis unter 45°
+Zuerst nachschauen: OpenTTD (eigenes Bild für die schräge Richtung),
+Pixel-Art-Linien unter 45° (saubere 1:1-Treppe, durchgehende Farbe).
+10. Ein schräges Gleis ist ein eigenes, sauberes Bild (dunkles Bett, zwei
+    helle Schienen, gleich breit wie gerade), kein Schachbrett und nicht
+    aus geraden Stücken zusammengesetzt.
+11. Übergang gerade → schräg ohne Versatz und ohne Lücke.
+12. Sonst nichts an den Gleisen ändern (Regeln aus Runde 10 bleiben).
+
+## Block 4: Gebäude, die hoch wirken und eingebaut sind
+Zuerst nachschauen: Songs of Conquest (Gebäude auf gezeichnetem Boden),
+Pixel-Art-Hochhäuser von oben (Dach, Seitenwand, langer Schatten),
+Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
+(Boden-Decal unter Gebäuden).
+13. Neue Gebäudebilder im Atlas: Hochhäuser mit eigenem Dach (Aufbauten,
+    Helipad, Technik), einer sichtbaren Seitenwand nach unten und langem
+    Schatten. Man sieht von oben sofort, welche Türme am höchsten sind.
+14. Blöcke in mindestens drei klar verschiedenen Formen und Dachfarben,
+    nicht alle gleich grau.
+15. Kleine Städte (Stufe 1 und 2) sehen schon wie eine kleine Stadt aus:
+    ein bis zwei Türme in der Mitte, rote Häuschen nur am Rand.
+16. Fabrik und Raketenstellung ohne graue gekachelte Quadratplatte: auf
+    einem Boden mit weichem, unregelmässigem Rand wie die Stadt.
+17. Karte und Gebäude gleich fein: Wald, Felder und Ufer im Spielzoom in
+    derselben Pixelgrösse wie die Gebäude (oder die Gebäude angepasst).
+    Speicher dabei nicht höher als nach Block 1.
+18. Musterbild nach höchstens 45 Minuten:
+    docs/assets/runde12/stadt_vergleich3.png (Runde 3, Runde 11, neu),
+    pushen, dann weiterarbeiten.
+
+## Nicht machen
+- Keine Spielregeln ändern. Nichts ausserhalb der Pixel-Version ändern
+  (node test/pixgleich.js gegen main: alles gleich).
+- Keine Strassen in der Stadt. Strassen nur neben dem Gleis zwischen zwei
+  Städten.
+- Keine Glaskuppeln, keine leuchtenden Fenster, keine Emojis, keine
+  Rauten, keine gepunkteten Ränder.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Nicht auf main pushen.
+
+## Am Schluss
+- Alle Tests grün (wie Runde 11), Messung vorher/nachher in
+  doku/leistung.md (auch alle Prozesse).
+- Bilder Runde 11 / Runde 12 nebeneinander in docs/assets/runde12/, mit
+  Beschreibung in doku/runde12-bilder.md.
+- Bericht höchstens 20 Zeilen: Punkte ja/nein, Speicher und Zoom
+  vorher/nachher, was offen ist und warum, ob der Zweig bereit für main
+  ist.
+
+## Stand Runde 12, Block 1 (Speicher)
+- 1: Heap-Schnappschuss Pixel 531 MB, klassisch 430 MB. Den Unterschied machen zu drei Vierteln Felder des Langen Spiels (`taken` 62 MB, `isle` 15 MB; Simulation, nicht angefasst). Der Rest sind Kachel-Listen und Code. Die Liste steht in `doku/leistung.md` («Runde 12»).
+- 2: Heap der Seite nach dem Zoomen 407 MB (vorher 525). Die flache Karte liegt in einem Viertel der Auflösung vor, MapGL läuft auf der Pixel-Seite nicht mehr.
+- 3: Kacheln 30 bis 31 MB, nah kurz 33 MB (vorher 49 bis 51). Gezählt wird ehrlich mit Überlagerung. Die Bitmaps werden nach dem Hochladen geschlossen, nur die Texturen bleiben.
+- 4: Kachel-Worker 42 statt 89 MB, weil die Karte gepackt ist (2 statt 5 Byte pro Feld) und die abgeleiteten Blöcke begrenzt sind.
+- Alle Prozesse (`test/prozesse.js`): 1177 statt 1470 MB (klassisch 1133 MB).
+- 5: pixgleich «alles gleich», det und det lang gleich, schnell, ui Pixel, neu, gl, worker (klassisch und Pixel) und pixmap grün.
+- Zoom schon besser: 20 statt 36 von 360 Bildern über 33 ms, CPU 4× Median 33 statt 50 ms.
+- NÄCHSTER SCHRITT: Prüfung von Block 1 durch einen Agenten, dann Block 2 (Zoomen, kleine Länderkarte unter den Übersichtskacheln).

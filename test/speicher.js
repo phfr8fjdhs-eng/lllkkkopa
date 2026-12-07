@@ -85,6 +85,13 @@ const CPU = +(process.argv[2] || 1), HTML = path.resolve(process.argv[3] || path
   const f = (v) => v.toFixed(1);
   out.zoom = { bildMedian: f(q(sweep.dr, 0.5)), bild95: f(q(sweep.dr, 0.95)), bildMax: f(q(sweep.dr, 1)), abstandMedian: f(q(sweep.gap, 0.5)), abstand95: f(q(sweep.gap, 0.95)), abstandMax: f(q(sweep.gap, 1)), ueber33ms: sweep.gap.filter((g) => g > 33.4).length };
   out.nachZoom = await heap();
+  if (process.env.SNAP) {
+    // SNAP=datei (round 12): a heap snapshot after the zoom, for test/heapbrocken.js (the largest pieces)
+    const fd = require('fs').openSync(process.env.SNAP, 'w');
+    cdp.on('HeapProfiler.addHeapSnapshotChunk', (e) => require('fs').writeSync(fd, e.chunk));
+    await cdp.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+    require('fs').closeSync(fd);
+  }
   for (const k of ['weit', 'mittel', 'nah', 'spiel', 'nachZoom']) console.log(k.padEnd(9), 'Heap', String(out[k].heap).padStart(4), 'MB  Kacheln', out[k].tiles, '/', out[k].tileMB, 'MB, gebaut', out[k].jobs);
   console.log('Zoom (3 × 120 Bilder, CPU ' + CPU + '×): View.draw Median ' + out.zoom.bildMedian + ' ms, 95 % ' + out.zoom.bild95 + ', max ' + out.zoom.bildMax + '; Abstand Median ' + out.zoom.abstandMedian + ' ms, 95 % ' + out.zoom.abstand95 + ', max ' + out.zoom.abstandMax + ', über 33 ms: ' + out.zoom.ueber33ms);
   if (errors.length) console.log('Fehler:', errors.slice(0, 5));

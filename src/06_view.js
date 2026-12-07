@@ -301,7 +301,9 @@
   // with snow on the highest steep peaks. A soft relief, lit from the north-west, is laid over
   // it: plains stay flat, ranges stand out. The same numbers as tools/render_preview.py.
   const COVER_RGB = [[0, 0, 0], [178, 205, 134], [208, 214, 146], [112, 154, 98], [230, 213, 164], [180, 181, 158], [241, 246, 249], [132, 168, 150]];
-  function worldColors(map) {
+  // F (round 12, the pixel page): only every F-th tile each way, the middle one of each F × F, into
+  // a picture F times smaller (without F: every tile, as always)
+  function worldColors(map, F) {
     const W = map.W, H = map.H, N = map.N, hw = map.hw, hh = map.hh, hgt = map.hgt;
     const cover = map.cover, feat = map.feat, mag = map.mag, land = map.land, snowBit = map.snow, ct = map.ctile || null;
     // relief at half resolution: height in metres, slope towards the light, squeezed by tanh
@@ -319,13 +321,15 @@
       const k = Math.pow(Math.min(1, m / 26), 0.8);
       sea[m] = pack(Math.round(98 + (69 - 98) * k), Math.round(140 + (111 - 140) * k), Math.round(174 + (149 - 174) * k));   // one calm blue, a little lighter in the shallows
     }
-    const out = new Uint32Array(N);
-    for (let y = 0, i = 0; y < H; y++) {
+    const LF = F > 1 ? F : 1, OW = Math.ceil(W / LF), OH = Math.ceil(H / LF), out = new Uint32Array(LF > 1 ? OW * OH : N);
+    for (let oy = 0, o = 0; oy < OH; oy++) {
+      const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy;
       const fy = Math.min(hh - 1, Math.max(0, (y + 0.5) / 2 - 0.5)), y0 = fy | 0, y1 = Math.min(hh - 1, y0 + 1), ty = fy - y0;
-      for (let x = 0; x < W; x++, i++) {
-        if (!land[i]) { out[i] = sea[mag[i]]; continue; }
+      for (let ox = 0; ox < OW; ox++, o++) {
+        const x = LF > 1 ? Math.min(W - 1, ox * LF + (LF >> 1)) : ox, i = y * W + x;
+        if (!land[i]) { out[o] = sea[mag[i]]; continue; }
         const f = feat[i];
-        if (f & 2) { out[i] = pack(92, 134, 172); continue; }            // a great river
+        if (f & 2) { out[o] = pack(92, 134, 172); continue; }            // a great river
         const cv = cover[i];
         let r, g, b;
         if (cv === 3 && (f & 4)) { r = 92; g = 132; b = 106; }             // taiga
@@ -345,7 +349,7 @@
           const c = ct[i];
           if ((x < W - 1 && ct[i + 1] && ct[i + 1] !== c) || (y < H - 1 && ct[i + W] && ct[i + W] !== c)) { r *= 0.62; g *= 0.62; b *= 0.62; }
         }
-        out[i] = pack(r > 255 ? 255 : r | 0, g > 255 ? 255 : g | 0, b > 255 ? 255 : b | 0);
+        out[o] = pack(r > 255 ? 255 : r | 0, g > 255 ? 255 : g | 0, b > 255 ? 255 : b | 0);
       }
     }
     return out;
@@ -360,7 +364,9 @@
   // canvas just under it, and this one, see-through, carries everything drawn over the map.
   function View(canvas) {
     this.cv = canvas;
-    this.glOn = !!(G.MapGL && G.MapGL.wanted());
+    // (round 12: not on the pixel page, its landscape covers the map; the plain map under it is a small
+    // picture there, View.lf, drawn by the landscape's own WebGL or in 2D)
+    this.glOn = !!(G.MapGL && G.MapGL.wanted()) && G.VARIANT !== 'pixel';
     // ship hulls on the graphics card (View.hullsGL): for now only with ?schiffe=gl, until it is
     // measured on a device with a real graphics card (doku/leistung.md, 27.11.2026)
     this.sglOff = (function () { try { return new URLSearchParams(location.search).get('schiffe') !== 'gl'; } catch (e) { return true; } })();
@@ -416,11 +422,21 @@
   // The ground colour of every tile. With WebGL it lives on the graphics card only, and the copy
   // here is let go once it is up there (65 MB on the Earth, 27.11.2026); the 2D picture and
   // View.color make it again when they need it.
+  // Round 12 (memory), the pixel page: its landscape covers the plain map nearly always (the overview
+  // of the whole map is always kept), so the plain map there is only a stand-in, a picture LF times
+  // smaller each way (View.lf; on the Earth 4: 1400 × 726 instead of 5600 × 2902, 4 instead of 62 MB
+  // each for the ground colours, the picture and its canvas). Each of its pixels shows the middle
+  // tile of its LF × LF (View.repOf), with the realms (the small map of the countries, round 12 block 2).
+  View.prototype.lowOf = function (t) { const W = this.map.W, F = this.lf, x = t % W, y = (t - x) / W; return ((y / F) | 0) * this.picW + ((x / F) | 0); };
+  View.prototype.repOf = function (i) { const F = this.lf, x = i % this.picW, y = (i - x) / this.picW; return Math.min(this.map.H - 1, y * F + (F >> 1)) * this.map.W + Math.min(this.map.W - 1, x * F + (F >> 1)); };
   View.prototype.ground = function () {
     const map = this.map;
     if (this.base) return this.base;
-    if (map.cover) this.base = worldColors(map);
-    else {
+    if (map.cover) this.base = worldColors(map, this.lf);
+    else if (this.lf > 1) {
+      this.base = new Uint32Array(this.picW * this.picH);
+      for (let i = 0; i < this.base.length; i++) this.base[i] = terrainColor(map, this.repOf(i));
+    } else {
       this.base = new Uint32Array(map.N);
       for (let i = 0; i < map.N; i++) this.base[i] = terrainColor(map, i);
     }
@@ -428,6 +444,8 @@
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
+    this.lf = G.VARIANT === 'pixel' ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf)
+    this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
     this.mc = this.mctx = this.img = this.px = null;
@@ -446,14 +464,21 @@
   };
   // The map as a 2D picture (without WebGL, or after the graphics card was lost).
   View.prototype.picture = function () {
-    const map = this.map, mc = this.mc = document.createElement('canvas');
-    mc.width = map.W; mc.height = map.H;
+    const mc = this.mc = document.createElement('canvas');
+    mc.width = this.picW; mc.height = this.picH;
     this.mctx = mc.getContext('2d');
-    this.img = this.mctx.createImageData(map.W, map.H);
+    this.img = this.mctx.createImageData(this.picW, this.picH);
     this.px = new Uint32Array(this.img.data.buffer);
-    this.px.set(this.ground());
-    if (this.game) for (let t = 0; t < this.game.N; t++) if (this.game.owner[t] || this.game.fallout[t]) this.paint(t);
+    this.paintAll();
     this.mctx.putImageData(this.img, 0, 0);
+  };
+  // the ground, and the realms over it
+  View.prototype.paintAll = function () {
+    this.px.set(this.ground());
+    const g = this.game;
+    if (!g) return;
+    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.repOf(i); if (g.owner[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
+    for (let t = 0; t < g.N; t++) if (g.owner[t] || g.fallout[t]) this.paint(t);
   };
   View.prototype.glLost = function () {
     this.glm = null; this.glOn = false;
@@ -486,9 +511,9 @@
     }
     if (this.glm) this.glm.setGame(game);
     else {
-      this.px.set(this.ground());
-      for (let t = 0; t < game.N; t++) if (game.owner[t] || game.fallout[t]) this.paint(t);
+      this.paintAll();
       this.mctx.putImageData(this.img, 0, 0);
+      this.mc.__v = (this.mc.__v || 0) + 1;
     }
     game.dirtyN = 0; game.dirtyFlag.fill(0);
   };
@@ -496,9 +521,9 @@
   // Colour of one tile: terrain, tinted by its owner, with a darker rim at the border. The map
   // drawn by the graphics card (src/06b_gl.js) works out the same colours in its shader, from
   // the same numbers; test/gl.js compares the two.
-  View.prototype.paint = function (t) { this.px[t] = this.color(t); };
+  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.repOf(i)); } else this.px[t] = this.color(t); };
   View.prototype.color = function (t) {
-    const g = this.game, own = g.owner, o = own[t], b = (this.base || this.ground())[t];
+    const g = this.game, own = g.owner, o = own[t], b = (this.base || this.ground())[this.lf > 1 ? this.lowOf(t) : t];
     if (!o) {
       if (!g.fallout[t]) return b;
       return pack(((b & 255) * 120 + 104 * 136) >> 8, (((b >>> 8) & 255) * 120 + 214 * 136) >> 8, (((b >>> 16) & 255) * 120 + 78 * 136) >> 8);
@@ -688,7 +713,7 @@
       return;
     }
     if (!n) return;
-    const d = g.dirty, f = g.dirtyFlag, W = g.W, H = g.H, bw = (W + BLK - 1) >> BSH, bh = (H + BLK - 1) >> BSH;
+    const d = g.dirty, f = g.dirtyFlag, W = g.W, H = g.H, LF = this.lf || 1, PW = this.picW || W, bw = (PW + BLK - 1) >> BSH, bh = ((this.picH || H) + BLK - 1) >> BSH;
     let mk = this.blk;
     if (!mk || mk.length !== bw * bh) mk = this.blk = new Uint8Array(bw * bh);
     let b0 = bh, b1 = -1, i = 0;
@@ -698,9 +723,15 @@
     // test/speicher.js with CPU 4×)
     const e = pw ? n - 1 : 0, s = pw ? -1 : 1;
     while (i < n) {
-      const t = d[e + s * i++], x = t % W, y = (t - x) / W, by = y >> BSH;
+      const t = d[e + s * i++];
+      let x = t % W, y = (t - x) / W;
       f[t] = 0;
-      this.paint(t);
+      if (LF > 1) {   // (round 12, the small picture of the pixel page: only the middle tile of each pixel shows)
+        const sx = (x / LF) | 0, sy = (y / LF) | 0;
+        if (x !== Math.min(W - 1, sx * LF + (LF >> 1)) || y !== Math.min(H - 1, sy * LF + (LF >> 1))) continue;
+        this.px[sy * PW + sx] = this.color(t); x = sx; y = sy;
+      } else this.paint(t);
+      const by = y >> BSH;
       mk[by * bw + (x >> BSH)] = 1;
       if (by < b0) b0 = by;
       if (by > b1) b1 = by;
@@ -726,7 +757,8 @@
   };
   // the marked blocks of rows b0 to b1 into the picture (and unmarked)
   View.prototype.putBlocks = function (mk, b0, b1, bw) {
-    const W = this.game.W, H = this.game.H;
+    const W = this.picW || this.game.W, H = this.picH || this.game.H;
+    this.mc.__v = (this.mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
     for (let by = b0; by <= b1; by++) {
       const row = by * bw, y = by * BLK, h = Math.min(BLK, H - y);
       for (let bx = 0; bx < bw; bx++) {
@@ -892,7 +924,9 @@
     const pwAll = !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
     // the pixel page on the graphics card (round 11, block 1): its landscape is drawn there when it
     // covers the view, or over the plain map of the graphics card (this canvas, see-through, carries the rest)
-    const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn() && (pwAll || this.glm));
+    // (round 12: always when there is a game, the tiles live only as textures, PixWorld glKeep; the
+    // small plain map then goes there too)
+    const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.map) { if (this.game) this.glm.render(); if (!pwAll) this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
@@ -903,14 +937,19 @@
     }
     if (this.pixGL && !pgl) G.PixWorld.glBlank();
     if (!this.map) return;
+    const pc = pgl ? G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll || !this.glm ? SEA_RGB : null) : null;
     if (!this.glm && !pwAll) {
-      if (this.pendN && this.game) { const W = this.game.W, bw = (W + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
-      ctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
-      ctx.imageSmoothingEnabled = z < 1.5;
-      ctx.drawImage(this.mc, 0, 0);
+      if (this.pendN && this.game) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
+      const LF = this.lf || 1;
+      if (pc) { pc.imageSmoothingEnabled = z < 1.5; pc.drawImage(this.mc, 0, 0, this.mc.width, this.mc.height, ox * dpr, oy * dpr, this.mc.width * LF * z * dpr, this.mc.height * LF * z * dpr); pc.imageSmoothingEnabled = false; }
+      else {
+        ctx.setTransform(z * dpr * LF, 0, 0, z * dpr * LF, ox * dpr, oy * dpr);
+        ctx.imageSmoothingEnabled = z < 1.5;
+        ctx.drawImage(this.mc, 0, 0);
+      }
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); const pc = pgl && G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll ? SEA_RGB : null); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
