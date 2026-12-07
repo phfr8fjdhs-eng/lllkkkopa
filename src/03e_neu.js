@@ -147,6 +147,19 @@
   }
   G.NEUES = [
     {
+      n: 172, date: '07.12.2026', title: 'Pixel-Version: Länderfarben beim Zoomen, Gleis schräg, weniger Speicher', lang: true, pixel: true,
+      text: 'Beim schnellen Zoomen bleiben die Länderfarben immer sichtbar: Eine kleine Länderkarte liegt unter jeder Kachel, die ihre eigenen Farben noch nicht hat, weit weg kräftig, mittel leicht. Ein schräges Gleis ist ein eigenes, sauberes Bild: dunkles Bett, zwei helle Schienen, gleich breit wie das gerade Gleis, und es geht ohne Versatz in das gerade über. Die Pixel-Version braucht rund 300 MB weniger Speicher. Mit ?messen=1 zeigt sie unten links, wie flüssig sie läuft.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(20, 13, N.fitZoom(30, 20));
+      }
+    },
+    {
       n: 171, date: '06.12.2026', title: 'Pixel-Version: Länder je nach Zoom, Städte in der Landschaft, Bahn lesbar', lang: true, pixel: true,
       text: 'Weit weg ist jedes Land kräftig in seiner Farbe, mittel nur leicht getönt mit klarer Grenze, nah gibt es nur noch die Grenzlinie und einen schmalen Saum. Beim Zoomen blendet die neue Stufe weich ein. Städte sind ein dichter Haufen ohne Strassen: in der Mitte Türme, darum Büros und flache Blöcke mit verschiedenen Dächern, am Rand Häuser mit Gärten und Bäumen. Jede Stadt hat einen eigenen Umriss aus Kern und Anbauten, steht auf hellem Boden, der weich ins Gras übergeht, und der Bahnhof steht an ihrem Rand, wo das Gleis ankommt. Das Gleis hat ein dunkles Bett mit hellen Schienen, der Bahnhof einen langen Bahnsteig mit Dach. Der Schnee liegt auf Graten und Schattenseiten.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

@@ -2431,10 +2431,13 @@
     const PX = [], PY = [];
     for (let i = 0; i < N; i++) { PX.push(Math.round((xs[i] + 0.5) * k - 0.5)); PY.push(Math.round((ys[i] + 0.5) * k - 0.5)); }
     let step = 0;
+    const DIAG = [];
     for (let i = 0; i + 1 < N; i++) {
       const dx = PX[i + 1] - PX[i], dy = PY[i + 1] - PY[i], n = Math.max(Math.abs(dx), Math.abs(dy));
       if (!n) continue;
       const ux = dx / n, uy = dy / n, diag = Math.abs(ux) > 0.01 && Math.abs(uy) > 0.01;
+      // round 12, block 3: a slope near is its own picture (below), not stamped row by row
+      if (diag && !lv && MOD) { DIAG.push(i); step += n + 1; continue; }
       for (let t = 0; t <= n; t++, step++) {
         const x = Math.round(PX[i] + ux * t), y = Math.round(PY[i] + uy * t);
         if (lv) { put(rail, x, y); continue; }
@@ -2449,14 +2452,56 @@
     }
     for (const q of rail) { bed.delete(q); sleep.delete(q); }
     for (const q of sleep) bed.delete(q);
+    // Round 12, block 3 (doku/recherche-runde12.md: a 45° line in pixel art is a clean staircase of one,
+    // without smoothing): a slope near is laid by its distance from the track's line, the same rule as
+    // the straight track: under 0.85 art pixels the middle (ballast), from 0.85 to 1.77 a rail, to 2.5
+    // the dark bed. On a straight that is the middle, a rail at 1, the bed at 2, as stamped; under 45°
+    // the rails lie 2 pixels each side in a row, 3 of ballast between them, the bed 3 out (4.9 pixels
+    // across, as the straight's 5): two light staircases on a dark band, no pixel of a rail touching
+    // the other. At its ends the distance counts from the corner too (round), and a pixel belongs to
+    // the slope only where it is nearer to it than to the straight beside: the rails go on from the
+    // straight's into the slope's without a step or gap
+    if (DIAG.length) {
+      const segD = function (j, x, y) {   // distance from segment j, or Infinity outside its strip
+        const ax = PX[j], ay = PY[j], dx = PX[j + 1] - ax, dy = PY[j + 1] - ay, L = Math.hypot(dx, dy);
+        if (!L) return Infinity;
+        const p = ((x - ax) * dx + (y - ay) * dy) / L;
+        return p < -1e-9 || p > L + 1e-9 ? Infinity : Math.abs((x - ax) * dy - (y - ay) * dx) / L;
+      };
+      const isDiag = function (j) { return j >= 0 && j + 1 < N && PX[j + 1] !== PX[j] && PY[j + 1] !== PY[j]; };
+      const own = new Map();   // pixel → [its distance from a slope, kind]
+      for (const i of DIAG) {
+        const x0 = Math.min(PX[i], PX[i + 1]) - 4, x1 = Math.max(PX[i], PX[i + 1]) + 4, y0 = Math.min(PY[i], PY[i + 1]) - 4, y1 = Math.max(PY[i], PY[i + 1]) + 4;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          let d = segD(i, x, y);
+          // the round join at an inner corner (not at the line's ends: those stay square, as the straight's)
+          if (i > 0) d = Math.min(d, Math.hypot(x - PX[i], y - PY[i]));
+          if (i + 2 < N) d = Math.min(d, Math.hypot(x - PX[i + 1], y - PY[i + 1]));
+          if (d > 2.5) continue;
+          // a straight beside, nearer or as near: its own stamp stays
+          let nb = Infinity;
+          for (let j = Math.max(0, i - 3); j <= Math.min(N - 2, i + 3); j++) if (j !== i && !isDiag(j)) nb = Math.min(nb, segD(j, x, y));
+          if (nb <= d) continue;
+          const q = y * 65536 + x, o = own.get(q);
+          if (!o || d < o) own.set(q, d);
+        }
+      }
+      for (const [q, d] of own) {
+        rail.delete(q); bed.delete(q); sleep.delete(q);
+        put(d >= 0.85 && d <= 1.77 ? rail : bed, q % 65536, Math.floor(q / 65536));
+      }
+    }
     if (!lv && N >= 2) for (const [city, i] of geo.ends) {
       if (!city) continue;
       const j = i === 0 ? 1 : N - 2, x = PX[i], y = PY[i];
       let ux = Math.sign(PX[j] - x), uy = Math.sign(PY[j] - y);
+      // round 12, block 3: a slope at the end ends square to itself (above), its buffer stop across it, a
+      // staircase of 3 (a bar across the row left a corner of the slope's bed beyond it)
+      const bx = ux && uy ? -uy : 0, by = ux && uy ? ux : 0, bufAt = function () { if (bx) { for (let o = -1; o <= 1; o++) put(buf, x + bx * o, y + by * o); } else for (let o = -2; o <= 2; o++) put(buf, x + Math.abs(uy) * o, y + Math.abs(ux) * o); };
       if (ux && uy) uy = 0;   // (a slope at the end: the station along its row)
       if (!ux && !uy) continue;
       const nx = Math.abs(uy), ny = Math.abs(ux);   // the side of the station: north of a row, west of a column
-      if (MOD11 && !(i === 0 ? sA : sB)) { for (let o = -2; o <= 2; o++) put(buf, x + nx * o, y + ny * o); continue; }   // (not this town's station route: a buffer stop at the rim)
+      if (MOD11 && !(i === 0 ? sA : sB)) { bufAt(); continue; }   // (not this town's station route: a buffer stop at the rim)
       if (MOD11) {
         // (feedback on the new block 3: «no stations in the forest»): the station stands on a pad of the
         // town's light ground, its corners cut, joining the town's ground at the buffer stop
@@ -2470,7 +2515,7 @@
           for (let d = 3; d <= 5; d++) put(t >= 3 && t <= 16 && d <= 4 ? (d === 3 ? canL : canD) : plat, ax - nx * d, ay - ny * d);
           if (t >= 5 && t <= 14) for (let d = 6; d <= 11; d++) put(d === 6 ? wall : d <= 8 ? roof : roofD, ax - nx * d, ay - ny * d);
         }
-        for (let o = -2; o <= 2; o++) put(buf, x + nx * o, y + ny * o);
+        bufAt();
         continue;
       }
       for (let t = 0; t < 12; t++) {

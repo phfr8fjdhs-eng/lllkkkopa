@@ -22,6 +22,12 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: 
   - Messfeld für echte Handys: `?messen=1` (Bilder pro Sekunde, Abstände, Kacheln, Heap, Knopf «Zoomtest» wie `test/speicher.js`). Anleitung in `doku/leistung.md`.
   - Neuer Test `test/zoomfarbe.js` (Bilder sofort nach dem Wechsel und nach 6 s, Zoom nach Stufe gewählt).
   - Ziel CPU 1× (höchstens 10 von 360 Bildern über 33 ms) nicht erreicht: 23 bis 26. Die Zeit liegt im Browser selbst an den Stufenwechseln, nicht im eigenen Code; Überblendung und Gleise sind es nicht (gemessen). Offen.
+- **Block 3, Gleis unter 45°** (`trackShape` in `src/06_view.js`, nur nah):
+  - Ein schräges Stück wird nicht mehr aus geraden Stempeln zusammengesetzt, sondern als eigenes Bild gesetzt: Jedes Kunstpixel im Streifen des Stücks bekommt nach seinem Abstand zur Mittellinie Bett oder Schiene (Schiene bei 0.85 bis 1.77 Pixel). Damit hat jede Reihe quer zur Strecke dasselbe Muster «Bett, Schiene, drei Bett, Schiene, Bett», dieselbe Breite wie gerade und kein Schachbrett. Grund: Die Recherche (Pixel-Linien 1:1, OpenTTD) zeigt eine schräge Linie als saubere Treppe, nicht als versetzte Kästchen.
+  - An den Ecken gerade → schräg hat das nähere Stück Vorrang (Abstand zu den Nachbarstücken), innen ein runder Stoss. So laufen die Schienen ohne Versatz und ohne Lücke weiter (geprüft: Schienen pro Strecke zwei zusammenhängende Linien).
+  - Der Prellbock am Ende eines schrägen Stücks steht quer zur Schräge (`bufAt`), sonst stand eine Spitze unter ihm.
+  - Sonst an den Gleisen nichts geändert (gerade Stücke, Schwellen, Brücken, Bahnhöfe wie vorher). Bild: `docs/assets/runde12/gleis45.png`.
+  - Szene 172 in «Änderungen» (Länderfarben beim Zoomen, schräges Gleis, Speicher).
 
 ## Runde 11: Pixel-Version, Grafikkarte, Länder, Städte, Bahn (ab 06.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: `doku/recherche-runde11.md`, Messung: `doku/leistung.md`.

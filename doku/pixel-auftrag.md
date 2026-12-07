@@ -1289,5 +1289,13 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - Speicher: Heap 408 MB (Block 1: 407), Kacheln 28 MB, alle Prozesse 1184 MB (1177).
 - 9: ja. Messfeld `?messen=1` mit «Zoomtest», Anleitung in `doku/leistung.md` («Auf einem echten Handy messen»).
 - Bilder: `node test/zoomfarbe.js <ordner>`.
-- Aufgefallen: Mit DPR 2 kommen die mittleren Kacheln hier auch nach 6 s nicht (auch in Block 1 so). Nicht untersucht, wahrscheinlich die langsame Software-Grafik.
+- Aufgefallen: Mit DPR 2 kommen die mittleren Kacheln hier auch nach 6 s nicht (auch in Block 1 so). Grund später gefunden: Auf der langsamen Software-Grafik senkt die Seite die Schärfe (`sharpTick`), das Bild wird gestreckt und unscharf. Bilder darum mit `&schaerfe=2`.
 - NÄCHSTER SCHRITT: Prüfung von Block 2, dann Block 3 (Gleis unter 45°, Code schon begonnen).
+
+## Stand Runde 12, Block 3 (Gleis unter 45°)
+- Recherche: Linien im Pixel-Stil 1:1 und 2:1, Kantenglättung von Hand, OpenTTD-Gleise schräg (`doku/recherche-runde12.md`).
+- 10: ja. Ein schräges Stück ist ein eigenes Bild: dunkles Bett, zwei helle Schienen, gleich breit wie gerade, kein Schachbrett. Jede Reihe quer zur Strecke «Bett, Schiene, drei Bett, Schiene, Bett» (geprüft auf allen Schrägen der Szene 172).
+- 11: ja. Gerade → schräg ohne Versatz und ohne Lücke; die Schienen jeder Strecke sind zwei zusammenhängende Linien. Bild: `docs/assets/runde12/gleis45.png` (links Ecke, rechts Zug auf der Schräge neben der Strasse).
+- 12: ja. Nur die Schrägen und der Prellbock am Ende einer Schräge (quer zu ihr) sind neu. `pixgleich` gegen main: alles gleich.
+- Tests: `schnell`, `neu`, `det`, `pixgleich` grün.
+- NÄCHSTER SCHRITT: Messung nach Block 3 (nach der Prüfung von Block 2, damit die Zeiten nicht gestört sind), Prüfung von Block 3; Block 4 läuft (Musterbild als Nächstes).

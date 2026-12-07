@@ -26,3 +26,15 @@
   - Mapbox `raster-fade-duration`: https://docs.mapbox.com/android/maps/api/latest/mapbox-maps-android/com.mapbox.maps.extension.style.layers.generated/-raster-layer/raster-fade-duration.html
   - OpenFront v0.32.4 (WebGL): https://newreleases.io/project/github/openfrontio/OpenFrontIO/release/v0.32.4
   - OpenFront v0.32.13 (DPR 2): https://newreleases.io/project/github/openfrontio/OpenFrontIO/release/v0.32.13
+
+## Block 3: Gleis unter 45°
+- Pixel-Art: Eine Linie unter 45° ist eine Treppe aus Einzelschritten (1-1-1) und braucht keine Glättung; sie ist neben waagrecht und senkrecht die sauberste Linie. Glättung an 45° macht sie nur unscharf.
+- Zwei 45°-Linien direkt nebeneinander (ein Pixel Versatz) berühren sich über Eck und lesen sich als Schachbrett. Darum braucht jede Schiene ihre eigene Treppe mit Abstand: zwei Pixel in der Reihe, drei Pixel Schotter dazwischen.
+- OpenTTD zeichnet die schrägen Gleisstücke als eigene Sprites (eigene Gruppe von Gleisbildern, nicht aus geraden zusammengesetzt). Gleissätze wie «timberwolfs tracks» zeichnen sie mit derselben Breite des Betts wie die geraden.
+- Gewählt: Das schräge Gleis wird nach dem Abstand zur Mittellinie gelegt, mit derselben Regel wie das gerade (Mitte bis 0.85, Schiene bis 1.77, Bett bis 2.5 Kunstpixel). Unter 45° ergibt das «Bett, Schiene, 3 × Schotter, Schiene, Bett», 4.9 Pixel quer wie die 5 des geraden. Am Übergang gehört ein Pixel dem Stück, dem es näher ist: die Schienen laufen ohne Versatz weiter.
+- Quellen:
+  - Adobe, Pixel Art (Stufenmuster 1-1-1 für 45°): https://www.adobe.com/uk/products/firefly/discover/how-to-make-pixel-art.html
+  - Pixel Grimoire, «How to start making pixel art #5» (keine Glättung an 45°): https://medium.com/pixel-grimoire/how-to-start-making-pixel-art-4-ff4bfcd2d085
+  - OpenGameArt, Kapitel 6 Anti-Aliasing: https://opengameart.org/content/chapter-6-anti-aliasing
+  - OpenTTD, Gleis-Sprites: https://docs.openttd.org/source/d6/d18/group__rail__sprites
+  - timberwolfs tracks (Gleissatz für OpenTTD): https://github.com/mattkimber/timberwolfs_tracks
