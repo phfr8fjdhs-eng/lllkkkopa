@@ -1299,3 +1299,8 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - 12: ja. Nur die Schrägen und der Prellbock am Ende einer Schräge (quer zu ihr) sind neu. `pixgleich` gegen main: alles gleich.
 - Tests: `schnell`, `neu`, `det`, `pixgleich` grün.
 - NÄCHSTER SCHRITT: Messung nach Block 3 (nach der Prüfung von Block 2, damit die Zeiten nicht gestört sind), Prüfung von Block 3; Block 4 läuft (Musterbild als Nächstes).
+
+## Stand Runde 12, Block 4 (Gebäude), Zwischenstand Musterbild
+- Musterbild (Punkt 18): `docs/assets/runde12/stadt_vergleich3.png` (Runde 3, Runde 11, neu; oben zz 16, unten zz 8, DPR 2, nichts geglättet).
+- Neu darin: eigenes Dach pro Turm (Brüstung, Aufbauten, Dachgarten, Tank), der höchste Turm jeder Stadt mit Krone und Helipad, Büros in vier Formen und Dachfarben, Stufe 0 als kleine Stadt (ein Turm, zwei rote Häuser), Flugabwehr und Fabrik auf weichem Fleck statt grauer Platte.
+- NÄCHSTER SCHRITT: Rückmeldung zum Musterbild abwarten ist nicht verlangt; weiter mit Schatten der Türme, Fabrikboden, Messung, Prüfung.

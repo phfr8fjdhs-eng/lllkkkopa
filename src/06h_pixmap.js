@@ -970,11 +970,21 @@
     // as large as the picture's square (src/06d_pixart.js: SIZE for factory, port, airfield, MSIZE for the military) and a rim
     const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = (kind === 2 || kind === 3 || kind === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st];
     const r = Math.round(PS * n / 2 + (kind === 2 ? 4 : kind === 6 ? 6 : kind === 3 ? 10 : 3));   // (round 11: the port a wider yard)
-    if (kind === 2) {          // factory: a gravel yard, a concrete apron along the front, a track at the back
-      // round 11, block 3 (point 14): on its own ground in the landscape like a town: the yard not a
-      // square (a corner left green, the apron shorter), a car park at the side, a strip of lawn
-      R(-r, -r + 4, r, r, MAT.GRAVEL); R(-r + 3, r - 7, r, r, MAT.CONC); R(-r + 4, -r + 7, -r + 6, r - 7, MAT.DRIVE);   /* (round 8, phase 4: begins in the yard, not at its rim in the grass) */
-      R(r - 7, -r + 4, r, -r + 10, MAT.LAWN); R(-r - 5, r - 14, -r, r - 3, MAT.PARKING); R(-r, r - 3, -r + 3, r, MAT.LAWN); R(-r - 5, -r + 9, -r, r - 14, MAT.LAWN);
+    // Round 12, block 4 (point 16): a factory and the military stand on the town's light paving in a
+    // patch of its own shape, no grey square of gravel or concrete with joints (no fence): row by row,
+    // its edge in two slow waves by the kind and the stage, so no two read alike; the soft rim of worn
+    // grass round it as round a town (planGround, organic)
+    const blob = function (rx, ry, seed) {
+      const p1 = hash(kind, st, 530 + seed) * 6.283, p2 = hash(st, kind, 531 + seed) * 6.283;
+      for (let y = -ry; y <= ry; y++) {
+        const f = Math.sqrt(Math.max(0, 1 - (y / (ry + 0.5)) * (y / (ry + 0.5)))), w = 1 + 0.1 * Math.sin(y * 0.32 + p1) + 0.06 * Math.sin(y * 0.81 + p2);
+        const a = Math.round(rx * f * w * (1 + 0.06 * Math.sin(y * 0.5 + p2))), c = Math.round(rx * f * w * (1 + 0.06 * Math.sin(y * 0.43 + p1)));
+        if (a + c > 1) R(-a, y, c + 1, y + 1, MAT.PLAZA);
+      }
+    };
+    if (kind === 2) {          // factory (round 12: on a patch of paving, before a gravel yard and a concrete apron)
+      blob(r - 1, r - 2, 0);
+      R(-r + 4, -r + 7, -r + 6, r - 7, MAT.DRIVE);   /* (round 8, phase 4: begins in the yard, not at its rim in the grass) */
     } else if (kind === 3) {   // port: a paved quay; the landscape lays it along the coast (render, kind 3)
       // round 11 (review of block 3: «the port a square slab on the meadow»): the quay's concrete only
       // under the picture, round it on the land side a road, a car park and strips of lawn
@@ -984,10 +994,10 @@
       R(-r, -rp, -rp - 4, -rp + 9, MAT.PARKING); R(-r, -rp + 9, -rp - 4, rp + 4, MAT.LAWN); R(-rp, rp + 4, rp - 4, r, MAT.LAWN);
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
       R(-r, -r + 8, r, r - 4, MAT.LAWN); R(-r, 4, r, 11, MAT.RUNWAY); R(-r + 6, -r + 8, r - 6, -2, MAT.APRON); R(-3, -2, 1, 4, MAT.APRON);
-    } else {                   // military: concrete in a fenced square, a drive
-      R(-r, -r, r, r, MAT.CONC);
+    } else {                   // military (round 12: a patch of paving, before concrete in a fenced square)
+      blob(r - 1, r - 1, 1);
     }
-    return { ground: g, b: b, trees: [], cars: [], R: r, organic: kind === 2 || kind === 3 };
+    return { ground: g, b: b, trees: [], cars: [], R: r, organic: kind !== 6 };
   }
   // the plan of a building kind (1 town .. 7 silo) at a stage (0 A .. 4 E); null: none (the
   // medieval towns, laid aside, keep their round ground)
@@ -1057,11 +1067,11 @@
   // it). The buildings stand in staggered rows of different widths with a joint of light paving; towers in the core (more and higher with every stage), blocks round them, outside
   // houses with gardens; trees in gaps, more outward; the paving's rim ragged into the grass.
   function cityPlan12(st, vr) {
-    const RM = cityPlan10(st).R, N = RM, g = [], b = [], trees = [];
+    const RM = Math.max(cityPlan10(st).R, st === 0 ? 15 : 0), N = RM, g = [], b = [], trees = [];   // (round 12, point 15: the first stage room for a tower, blocks and houses)
     const R = (x0, y0, x1, y1, m) => { x0 = Math.max(-N, x0); y0 = Math.max(-N, y0); x1 = Math.min(N + 1, x1); y1 = Math.min(N + 1, y1); if (x1 > x0 && y1 > y0) g.push([x0, y0, x1, y1, m]); };
     const hs = (a, c, k) => hash(a + 97 * vr, c + 31 * st, k);
     // the shape: a wobbling core and the annexes (discs at the rim)
-    const rc = N * (st <= 1 ? 0.5 : 0.56), p1 = hs(1, 2, 501) * 6.283, p2 = hs(3, 4, 502) * 6.283;
+    const rc = N * (st === 0 ? 0.66 : st === 1 ? 0.5 : 0.56), p1 = hs(1, 2, 501) * 6.283, p2 = hs(3, 4, 502) * 6.283;
     const nL = 2 + (st >= 3 ? 1 : 0) + (st >= 5 ? 1 : 0), LB = [];
     const a0 = hs(5, 6, 503) * 6.283;
     for (let k = 0; k < nL; k++) {
@@ -1100,8 +1110,10 @@
     // high in the core, low outside: the lots nearest the middle the towers, more and clearly higher with
     // each stage (the stage is read at the middle, as in Polytopia; their long shadows fall on the paving)
     LOTS.sort((u, w) => u[0] - w[0]);
-    const nG = [0, 1, 2, 4, 6, 9][st], hG = [0, 9, 12, 16, 20, 24][st], nH = [0, 1, 2, 3, 5, 7][st];
-    let k = 0, sq = st >= 2, homes = 0;
+    // (round 12, point 15: from the first stage a small town: one tower in the middle, two at the second,
+    // red houses at the rim; the highest of each town a crown with a helipad, G.PixArt gtower v 3)
+    const nG = [1, 2, 2, 4, 6, 9][st], hG = [8, 10, 12, 16, 20, 24][st], nH = [2, 3, 3, 3, 5, 7][st];
+    let k = 0, sq = st >= 2, homes = 0, RES = null;
     for (const q of LOTS) {
       const [d, x0, y0, x1, y1, , hv] = q;
       const w = x1 - x0, h = y1 - y0;
@@ -1110,7 +1122,7 @@
       // every lot it touched and left half a town of empty paving)
       if (sq && d <= 0.6) { sq = false; trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.6]); continue; }
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ml = Math.hypot(mx, my) || 1, rimLot = d > OUT || !inShape(mx + mx / ml * 7, my + my / ml * 7);   // (a lot at the shape's edge: outward of it lies no town)
-      if (rimLot && st >= 1 && homes < nH && w >= 7 && d > 0.45) {   // the rim: a house with a strip of garden and a tree beside it
+      if (rimLot && homes < nH && w >= 7 && d > 0.45) {   // (round 12, point 15: from the first stage)   // the rim: a house with a strip of garden and a tree beside it
         homes++;
         b.push(['home', x0, y0, x0 + 6, y0 + 5, 5, Math.floor(hv * 8)]);
         if (w >= 8) R(x0 + 6, y0, x1, y1, MAT.GARDEN);
@@ -1122,7 +1134,15 @@
       // somewhere in its lot, the paving round it takes its shadow; the other blocks give up a pixel on
       // one side or two by the place, so the joints run unevenly
       const h2 = hash(x0 + 7 * vr, y0 + 3 * st, 517), ix0 = x0 + (h2 < 0.25 ? 1 : 0), iy0 = y0 + (h2 >= 0.5 && h2 < 0.75 ? 1 : 0), ix1 = x1 - (h2 >= 0.25 && h2 < 0.5 ? 1 : 0), iy1 = y1 - (h2 >= 0.75 ? 1 : 0);
-      if (k < nG) { const e = Math.min(w, h, 5 + Math.floor(hv * 3)), gx = x0 + Math.floor(h2 * (w - e + 1)), gy = y0 + Math.floor(hv * (h - e + 1)); b.push(['glass', gx, gy, gx + e, gy + e, Math.max(6, hG - Math.round(d * 10) - (k & 1) * 2), Math.floor(hv * 3)]); }
+      if (RES && x0 < RES[2] + 1 && x1 > RES[0] - 1 && y0 < RES[3] + 1 && y1 > RES[1] - 1) continue;   // under the highest tower's foot: the paving
+      if (k === 0) {
+        // (round 12, point 13: the highest tower of a town, wider than its lot (8 or 9 at the large
+        // stages), centred on it; the lots it reaches into stay paving round its foot; its roof the helipad)
+        const e = st >= 3 ? 9 : 8, gx = Math.round((x0 + x1 - e) / 2), gy = Math.round((y0 + y1 - e) / 2);
+        RES = [gx, gy, gx + e, gy + e];
+        R(gx - 1, gy - 1, gx + e + 1, gy + e + 1, MAT.PLAZA);
+        b.push(['glass', gx, gy, gx + e, gy + e, hG + 3, 3]);
+      } else if (k < nG) { const e = Math.min(w, h, 5 + Math.floor(hv * 3)), gx = x0 + Math.floor(h2 * (w - e + 1)), gy = y0 + Math.floor(hv * (h - e + 1)); b.push(['glass', gx, gy, gx + e, gy + e, Math.max(6, hG - Math.round(d * 10) - (k & 1) * 2), Math.floor(hv * 3)]); }
       else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv), Math.floor(hv * 3)]);
       else b.push([hv < 0.5 ? 'slab' : 'low', ix0, iy0, ix1, iy1, hv < 0.5 ? 3 : 2, Math.floor(hv * 3)]);
       k++;
@@ -1859,7 +1879,7 @@
             if (near) continue;
           }
           GM[i] = q[4]; GR[i] = kind; GS[i] = stg; CL[i] = 1;
-          if (r === 0 && kind >= 4 && kind !== 6 && (x === X0 || y === Y0 || x === X1 - 1 || y === Y1 - 1)) GE[i] = 1;   // a fence round military ground
+          if (r === 0 && kind >= 4 && kind !== 6 && !pl.organic && (x === X0 || y === Y0 || x === X1 - 1 || y === Y1 - 1)) GE[i] = 1;   // a fence round military ground
         }
       }
       // round 11, block 3 (point 12): the town lies on its own ground in the landscape, no clearing

@@ -475,10 +475,74 @@
     th(iso, x, y, z, a, b, 6, { along: 'y', rh: rise(a), roof: roof, wall: wall, chimney: (v & 3) === 0, door: true, seed: v, clear: true });
     if (ga) iso.box(x + a + 0.05, y + b * 0.3, z, ga, b * 0.7, 4, { l: (s2, t) => (s2 > 0.2 && s2 < ga - 0.2 && t < 3 ? (Math.floor(t * 2) & 1 ? K.wh3 : K.wh2) : K.wh1), r: K.wh3, t: K.wh2, hi: K.wh0, lo: K.wh4, k: 1 });
   }
+  // Round 12, block 4 (point 13; doku/recherche-runde12.md: a flat roof reads from above by what stands
+  // on it, lit from the upper left): a tower's roof of its own, laid pixel by pixel on its top: a light
+  // parapet round a mid grey roof, and on it by the variant v
+  //  0 machinery: a stair hut (light top, dark front) and two cooling units
+  //  1 a roof garden: lawn inside the parapet, a light edge, a tree
+  //  2 a water tank (a round light top) and a mast
+  //  3 a helipad: a dark disc with a light ring and an H (the highest towers)
+  function roofTop(iso, x, y, zt, a, b, v) {
+    const p0 = iso.at(x, y, zt), p1 = iso.at(x + a, y + b, zt), x0 = p0[0], y0 = p0[1], w = p1[0] - x0, h = p1[1] - y0;
+    if (w < 4 || h < 4) return;
+    iso.p.obj(1, false);
+    const P = (dx, dy, c) => { if (dx >= 0 && dy >= 0 && dx < w && dy < h) iso.p.put(x0 + dx, y0 + dy, c); };
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) P(xx, yy, xx === 0 || yy === 0 ? K.st0 : xx === w - 1 || yy === h - 1 ? K.st1 : K.st2);
+    if (v === 1) {
+      for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) P(xx, yy, yy === 1 || xx === 1 ? K.gr0 : K.gr1);
+      const tx = w - 3, ty = h - 3;
+      P(tx, ty, K.gr2); P(tx + 1, ty, K.gr3); P(tx, ty + 1, K.gr3); P(tx + 1, ty + 1, K.gr4);
+    } else if (v === 2) {
+      // the tank: a disc of 3 (its corners left), lit at the upper left, a dark pixel of its foot
+      P(1, 2, K.wh1); P(2, 1, K.wh1); P(2, 2, K.wh0); P(3, 2, K.wh2); P(2, 3, K.wh3); P(3, 3, K.st4);
+      P(w - 3, 1, K.st4); P(w - 3, 2, K.st4); P(w - 3, 3, K.tile1);   // the mast, a red light at its foot
+    } else if (v === 3) {
+      const cx = (w - 1) / 2, cy = (h - 1) / 2, r = Math.min(w, h) / 2 - 0.5;
+      for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) { const d = Math.hypot(xx - cx, yy - cy); if (d <= r + 0.2) P(xx, yy, d > r - 0.6 ? K.wh0 : K.as1); }
+      const hx = Math.round(cx), hy = Math.round(cy);
+      if (r >= 2.5) for (const q of [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1], [0, 0]]) P(hx + q[0], hy + q[1], K.wh0);
+      else P(hx, hy, K.wh0);
+    } else {
+      // the stair hut, 3 × 2, and two cooling units of 2 × 1 on a dark foot
+      P(1, 1, K.wh1); P(2, 1, K.wh1); P(3, 1, K.wh2); P(1, 2, K.st4); P(2, 2, K.st5); P(3, 2, K.st4);
+      if (w >= 6 && h >= 6) { P(w - 3, h - 4, K.wh0); P(w - 2, h - 4, K.wh1); P(w - 3, h - 3, K.st4); P(w - 2, h - 3, K.st4); }
+      if (w >= 7) { P(w - 3, 1, K.wh0); P(w - 2, 1, K.wh1); P(w - 3, 2, K.st4); P(w - 2, 2, K.st4); }
+    }
+  }
+  // round 12, block 4: v 0 to 2 a tower with a roof of its own (roofTop); 3 the highest of a town: a
+  // crown set back, two floors, its roof the helipad, so the highest tower is the one seen first
   function gtower(iso, x, y, z, a, b, h, v) {
-    tower(iso, x, y, z, a, b, h, { top: v === 1, antenna: v === 1 });   // (round 10: no lit windows)
-    if (v === 0) { iso.box(x + a * 0.25, y + b * 0.3, z + h, a * 0.5, b * 0.4, 3, { l: K.st1, r: K.st3, t: K.st2, hi: K.st0, k: 1 }); }
-    if (v === 2) { tower(iso, x + a * 0.2, y + b * 0.2, z + h, a * 0.6, b * 0.6, 6); }
+    if (v === 3) {
+      const hc = Math.min(6, Math.round(h * 0.25)), hb = h - hc;
+      tower(iso, x, y, z, a, b, hb);
+      roofTop(iso, x, y, z + hb, a, b, 0);
+      const ia = a * 0.1, ib = b * 0.1;
+      tower(iso, x + ia, y + ib, z + hb, a - 2 * ia, b - 2 * ib, hc);
+      roofTop(iso, x + ia, y + ib, z + h, a - 2 * ia, b - 2 * ib, 3);
+      return;
+    }
+    tower(iso, x, y, z, a, b, h);   // (round 10: no lit windows)
+    roofTop(iso, x, y, z + h, a, b, v);
+  }
+  // round 12, block 4 (point 14): an office block in one of four shapes by its place (s): a plain box,
+  // an L (a lower wing at the front), two tiers (a smaller storey set on a wide base) or a ring round a
+  // courtyard; its roof in one of the roof colours (ROOF11), so the blocks differ in outline and colour
+  function office(iso, x, y, z, a, b, h, v, s, roof, green) {
+    const o = { floor: 3, tone: v % 3, ac: true, roof: roof };
+    if (s === 1 && a > 2.2 && b > 2.2) {
+      block(iso, x, y, z, a, b * 0.55, h, Object.assign({}, o, { hut: true }));
+      block(iso, x, y + b * 0.55, z, a * 0.5, b * 0.45, Math.max(3, h - 2), o);
+    } else if (s === 2 && a > 2.2 && b > 2.2) {
+      const h0 = Math.max(3, Math.round(h * 0.55));
+      block(iso, x, y, z, a, b, h0, Object.assign({}, o, { ac: false }));
+      block(iso, x + a * 0.2, y + b * 0.15, z + h0, a * 0.6, b * 0.6, h - h0 + 2, o);
+    } else if (s === 3 && a > 2.6 && b > 2.6) {
+      const t = 0.34;   // the ring: back, two sides, a lower front; the courtyard shows the paving
+      block(iso, x, y, z, a, b * t, h, o);
+      block(iso, x, y + b * t, z, a * t, b * (1 - t), h, Object.assign({}, o, { ac: false }));
+      block(iso, x + a * (1 - t), y + b * t, z, a * t, b * (1 - t), h, Object.assign({}, o, { ac: false }));
+      block(iso, x + a * t, y + b * (1 - t * 0.8), z, a * (1 - 2 * t), b * t * 0.8, Math.max(3, h - 2), Object.assign({}, o, { ac: false }));
+    } else block(iso, x, y, z, a, b, h, Object.assign({}, o, { hut: v === 1, stripe: v === 2, green: green, roof: green ? null : roof }));
   }
   function stepTower(iso, x, y, z, a, b, h) {
     block(iso, x, y, z, a, b, Math.round(h * 0.35), { floor: 3, tone: 2, ac: true });
@@ -507,7 +571,7 @@
     // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
     // in four roof colours by place: the wall's own tone, terracotta, sand, dark slate (rim, face)
     const RF11 = [null, [C('#7c342e'), C('#934d39')], [C('#9a8e88'), C('#aa9976')], [C('#464952'), C('#55545f')]];
-    const ROOF11 = (x0, y0) => { if (!pl.organic) return null; const r = hash(x0 + 101, y0 + 57, 211); return RF11[r < 0.45 ? 0 : r < 0.6 ? 1 : r < 0.78 ? 2 : 3]; };   // (feedback on the new block 3: grey rules, the coloured roofs fewer)
+    const ROOF11 = (x0, y0) => { if (!pl.organic) return null; const r = hash(x0 + 101, y0 + 57, 211); return RF11[r < 0.3 ? 0 : r < 0.52 ? 1 : r < 0.74 ? 2 : 3]; };   // (feedback on the new block 3: grey rules, the coloured roofs fewer; round 12, point 14: three clear roof colours beside the grey, each about a fifth)
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // the plan's ground, a material per plan pixel (round 8: the glass hall shows it through its roof; the shadows below)
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
@@ -517,6 +581,7 @@
       if (SK && SK.has(qi)) continue;
       const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
       if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
+      else if (t === 'office' && pl.organic) put(y + b, () => office(iso, x, y, z, a, b, h, v, Math.floor(hash(x0 + 29, y0 + 3, 213) * 4), ROOF11(x0, y0), v !== 1 && hash(x0 + 13, y0 + 7, 212) < 0.3));   // (round 12, block 4: four shapes and the roof colours)
       else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2, green: pl.organic && v !== 1 && hash(x0 + 13, y0 + 7, 212) < 0.45 }));   // (round 11: roof gardens on the heap's offices, as in round 3)
       else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2, roof: ROOF11(x0, y0) }));
       else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true, roof: ROOF11(x0, y0) }));

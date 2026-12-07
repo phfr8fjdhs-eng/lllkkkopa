@@ -38,3 +38,16 @@
   - OpenGameArt, Kapitel 6 Anti-Aliasing: https://opengameart.org/content/chapter-6-anti-aliasing
   - OpenTTD, Gleis-Sprites: https://docs.openttd.org/source/d6/d18/group__rail__sprites
   - timberwolfs tracks (Gleissatz für OpenTTD): https://github.com/mattkimber/timberwolfs_tracks
+
+## Block 4: Gebäude, die hoch wirken und eingebaut sind
+- Songs of Conquest: Boden und Felsen sind 3D, Bäume und Gebäude 2D-Bilder darauf, Licht aus einer eigenen Lichtkarte. Die Gebäude stehen also auf dem Boden der Karte, ohne eigene Platte; der Boden läuft weich in sie hinein.
+- Pixel-Gebäude von oben (slynyrd, Pixelblog 3 und 51; Aseprite-Forum «top-down combi building»): Das Dach zuerst zeichnen, Licht von oben links, eine helle Kante oben und links, eine dunkle unten und rechts. Ein flaches Dach liest sich erst durch das, was darauf steht (Aufbauten, Lüftung, Grün). Zusammengesetzte Formen (L, abgesetzte Stufe, Hof) statt lauter Quader.
+- Polytopia: Die Stufe einer Stadt liest man an der Mitte, schon die erste Stufe ist eine kleine Gruppe von Häusern um einen Kern, nicht ein einzelnes Haus.
+- Farthest Frontier (Update ohne Raster): Gebäude auf einem Fleck mit unregelmässigem Rand, der Boden um sie abgetreten statt einer Platte.
+- Gewählt: Jeder Turm bekommt sein eigenes Dach Pixel für Pixel (helle Brüstung, Aufbauten, Dachgarten oder Wassertank), der höchste Turm jeder Stadt eine abgesetzte Krone mit Helipad; Büros in vier Formen (Quader, L, zwei Stufen, Hof) und vier Dachfarben; schon Stufe 0 mit einem Turm in der Mitte und roten Häusern am Rand; Fabrik und Flugabwehr auf einem unregelmässigen Fleck wie die Stadt.
+- Quellen:
+  - 80.lv, 2D-Bilder auf 3D-Boden (Songs of Conquest): https://80.lv/articles/mixing-2d-billboards-and-3d-environments-in-a-game/
+  - slynyrd, Pixelblog 51 City Builder: https://slynyrd.com/blog/2024/7/25/pixelblog-51-city-builder
+  - slynyrd, Pixelblog 3 Graphical Projection: https://www.slynyrd.com/blog/2018/3/14/pixelblog-3-graphical-projections-1
+  - Aseprite-Forum, top-down combi building: https://community.aseprite.org/t/wip-top-down-combi-building/19056
+  - Polytopia Wiki, Buildings: https://polytopia.fandom.com/wiki/Buildings
