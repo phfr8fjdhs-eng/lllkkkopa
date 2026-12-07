@@ -1130,7 +1130,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
     // in four roof colours by place: the wall's own tone, terracotta, sand, dark slate (rim, face)
     const RF11 = [null, [C('#7c342e'), C('#934d39')], [C('#9a8e88'), C('#aa9976')], [C('#464952'), C('#55545f')]];
-    const ROOF11 = (x0, y0) => (pl.organic ? RF11[Math.floor(hash(x0 + 101, y0 + 57, 211) * 4)] : null);
+    const ROOF11 = (x0, y0) => { if (!pl.organic) return null; const r = hash(x0 + 101, y0 + 57, 211); return RF11[r < 0.45 ? 0 : r < 0.6 ? 1 : r < 0.78 ? 2 : 3]; };   // (feedback on the new block 3: grey rules, the coloured roofs fewer)
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // the plan's ground, a material per plan pixel (round 8: the glass hall shows it through its roof; the shadows below)
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
@@ -1140,7 +1140,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (SK && SK.has(qi)) continue;
       const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
       if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
-      else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2 }));
+      else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2, green: pl.organic && v !== 1 && hash(x0 + 13, y0 + 7, 212) < 0.45 }));   // (round 11: roof gardens on the heap's offices, as in round 3)
       else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2, roof: ROOF11(x0, y0) }));
       else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true, roof: ROOF11(x0, y0) }));
       else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));
@@ -4592,15 +4592,17 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const core = (x, y) => { const th = Math.atan2(y, x); return Math.hypot(x, y) / (rc * (1 + 0.1 * Math.sin(2 * th + p1) + 0.07 * Math.sin(3 * th + p2))); };
     const inShape = (x, y) => { if (core(x, y) < 1) return 1; for (const l of LB) if (Math.hypot(x - l[0], y - l[1]) < l[2]) return 2; return 0; };
     // rows of buildings: heights 5 to 8, widths by the zone, each row shifted, a joint of 2 art pixels (the fronts cover one)
-    const LOTS = [];
+    // (feedback on the new block 3: «more town as in round 3»: big grey blocks and towers rule, the houses
+    // with red roofs only a narrow rim right outside, fewer at the small stages)
+    const OUT = st <= 1 ? 0.88 : 0.8, LOTS = [];
     let y = -N + 1, row = 0;
     while (y < N - 3) {
       const rh = 5 + Math.floor(hs(row, 11, 510) * 4);
       let x = -N + 1 + Math.floor(hs(row, 12, 511) * 4);
       let col = 0;
       while (x < N - 3) {
-        const cx = x + 3, cy = y + rh / 2, d = Math.hypot(cx, cy) / N, out = d > 0.62;
-        const w = out ? 8 + Math.floor(hs(row, col, 512) * 3) : 5 + Math.floor(hs(row, col, 513) * 5);
+        const cx = x + 3, cy = y + rh / 2, d = Math.hypot(cx, cy) / N, out = d > OUT;
+        const w = out ? 8 + Math.floor(hs(row, col, 512) * 3) : 6 + Math.floor(hs(row, col, 513) * 5);
         const x1 = Math.min(N, x + w), y1 = Math.min(N, y + rh);
         const z = inShape((x + x1) / 2, (y + y1) / 2);
         if (z && x1 - x >= 4) LOTS.push([d, x, y, x1, y1, z, hs(x, y, 514)]);
@@ -4608,39 +4610,40 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       }
       y += rh + 2; row++;
     }
-    // the paving under the heap (laid first), its rim ragged: a cell at the shape's edge stays grass now and then
+    // the light paving under the whole heap (laid first), the houses' lots too; its rim ragged
     for (const q of LOTS) {
-      const [d, x0, y0, x1, y1, z, hv] = q;
-      if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) continue;
+      const [, x0, y0, x1, y1] = q;
       const rim = core((x0 + x1) / 2, (y0 + y1) / 2) > 0.8;
       R(x0 - 1, y0 - 1, x1 + (rim && hs(x0, y0, 515) < 0.5 ? 0 : 1), y1 + (rim && hs(y0, x0, 516) < 0.5 ? 0 : 1), MAT.PLAZA);   // (review 2: the pavement's joints read as rows of dots: the calm staggered stones of a square)
     }
-    // high in the core, low outside: the lots nearest the middle the towers (more and higher with the stage)
+    // high in the core, low outside: the lots nearest the middle the towers, more and clearly higher with
+    // each stage (the stage is read at the middle, as in Polytopia; their long shadows fall on the paving)
     LOTS.sort((u, w) => u[0] - w[0]);
-    const nG = [0, 1, 2, 4, 6, 9][st], hG = [0, 6, 7, 9, 11, 13][st];
-    let k = 0, sq = st >= 2;
+    const nG = [0, 1, 2, 4, 6, 9][st], hG = [0, 9, 12, 16, 20, 24][st], nH = [0, 1, 2, 3, 5, 7][st];
+    let k = 0, sq = st >= 2, homes = 0;
     for (const q of LOTS) {
-      const [d, x0, y0, x1, y1, z, hv] = q;
+      const [d, x0, y0, x1, y1, , hv] = q;
       const w = x1 - x0, h = y1 - y0;
       // the square from stage 2: the lot nearest the middle, paved, a tree on it (no fountain: its light
       // blue disc read as a glass dome; review of the new block 3: a square of its own size cut away
       // every lot it touched and left half a town of empty paving)
-      if (sq && d <= 0.62) { sq = false; R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.PLAZA); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.6]); continue; }
-      if (d > 0.62 || (z === 2 && d > 0.5 && hv < 0.6)) {   // outside: a house in its garden, a tree now and then
-        R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, MAT.GARDEN);   // (review 2 of the new block 3: a hedge's two tones read as a dashed line, no dotted edges)
-        if (hv < 0.12 || w < 7) { trees.push([x0 + 2, y0 + 2, 2.4]); continue; }
-        b.push(['home', x0 + 1, y0, x0 + 7, y0 + 5, 5, Math.floor(hv * 8)]);
-        if (hv > 0.45) trees.push([x0 + Math.min(w - 2, 8), y0 + Math.min(h - 2, 5), 2.2]);
+      if (sq && d <= 0.6) { sq = false; trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.6]); continue; }
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, ml = Math.hypot(mx, my) || 1, rimLot = d > OUT || !inShape(mx + mx / ml * 7, my + my / ml * 7);   // (a lot at the shape's edge: outward of it lies no town)
+      if (rimLot && st >= 1 && homes < nH && w >= 7 && d > 0.45) {   // the rim: a house with a strip of garden and a tree beside it
+        homes++;
+        b.push(['home', x0, y0, x0 + 6, y0 + 5, 5, Math.floor(hv * 8)]);
+        if (w >= 8) R(x0 + 6, y0, x1, y1, MAT.GARDEN);
+        if (hv > 0.4) trees.push([x0 + Math.min(w - 2, 7), y0 + Math.min(h - 2, 4), 2.2]);
         continue;
       }
-      if (k >= nG && hv < (d < 0.35 ? 0.16 : 0.25)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree
+      if (k >= nG && hv < (d < 0.35 ? 0.14 : rimLot ? 0.35 : 0.22)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree (more of them outward)
       // (review of the new block 3: «the core a grid of grey boxes»): a tower a square of 5 to 7 set
       // somewhere in its lot, the paving round it takes its shadow; the other blocks give up a pixel on
       // one side or two by the place, so the joints run unevenly
       const h2 = hash(x0 + 7 * vr, y0 + 3 * st, 517), ix0 = x0 + (h2 < 0.25 ? 1 : 0), iy0 = y0 + (h2 >= 0.5 && h2 < 0.75 ? 1 : 0), ix1 = x1 - (h2 >= 0.25 && h2 < 0.5 ? 1 : 0), iy1 = y1 - (h2 >= 0.75 ? 1 : 0);
-      if (k < nG) { const e = Math.min(w, h, 5 + Math.floor(hv * 3)), gx = x0 + Math.floor(h2 * (w - e + 1)), gy = y0 + Math.floor(hv * (h - e + 1)); b.push(['glass', gx, gy, gx + e, gy + e, Math.max(5, hG - Math.round(d * 6) - (k & 1)), Math.floor(hv * 3)]); }
-      else if (d < 0.42) b.push(['office', ix0, iy0, ix1, iy1, Math.round(3 + (1 - d) * 2 + hv), Math.floor(hv * 3)]);
-      else b.push([hv < 0.4 ? 'slab' : 'low', ix0, iy0, ix1, iy1, hv < 0.4 ? 3 : 2, Math.floor(hv * 3)]);
+      if (k < nG) { const e = Math.min(w, h, 5 + Math.floor(hv * 3)), gx = x0 + Math.floor(h2 * (w - e + 1)), gy = y0 + Math.floor(hv * (h - e + 1)); b.push(['glass', gx, gy, gx + e, gy + e, Math.max(6, hG - Math.round(d * 10) - (k & 1) * 2), Math.floor(hv * 3)]); }
+      else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv), Math.floor(hv * 3)]);
+      else b.push([hv < 0.5 ? 'slab' : 'low', ix0, iy0, ix1, iy1, hv < 0.5 ? 3 : 2, Math.floor(hv * 3)]);
       k++;
     }
     return { R: RM, ground: g, b: b, trees: trees, cars: [], trk: null, simple: true, organic: true };

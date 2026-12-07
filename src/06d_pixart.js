@@ -507,7 +507,7 @@
     // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
     // in four roof colours by place: the wall's own tone, terracotta, sand, dark slate (rim, face)
     const RF11 = [null, [C('#7c342e'), C('#934d39')], [C('#9a8e88'), C('#aa9976')], [C('#464952'), C('#55545f')]];
-    const ROOF11 = (x0, y0) => (pl.organic ? RF11[Math.floor(hash(x0 + 101, y0 + 57, 211) * 4)] : null);
+    const ROOF11 = (x0, y0) => { if (!pl.organic) return null; const r = hash(x0 + 101, y0 + 57, 211); return RF11[r < 0.45 ? 0 : r < 0.6 ? 1 : r < 0.78 ? 2 : 3]; };   // (feedback on the new block 3: grey rules, the coloured roofs fewer)
     const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // the plan's ground, a material per plan pixel (round 8: the glass hall shows it through its roof; the shadows below)
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
@@ -517,7 +517,7 @@
       if (SK && SK.has(qi)) continue;
       const q = pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
       if (t === 'glass') put(y + b, () => gtower(iso, x, y, z, a, b, h, v));
-      else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2 }));
+      else if (t === 'office') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 3, tone: v % 3, ac: true, hut: v === 1, stripe: v === 2, green: pl.organic && v !== 1 && hash(x0 + 13, y0 + 7, 212) < 0.45 }));   // (round 11: roof gardens on the heap's offices, as in round 3)
       else if (t === 'slab') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, toned: true, green: v === 1, hut: v === 0, ac: v === 2, roof: ROOF11(x0, y0) }));
       else if (t === 'low') put(y + b, () => block(iso, x, y, z, a, b, h, { floor: 4, tone: v % 3, ac: true, roof: ROOF11(x0, y0) }));
       else if (t === 'step') put(y + b, () => stepTower(iso, x, y, z, a, b, h));

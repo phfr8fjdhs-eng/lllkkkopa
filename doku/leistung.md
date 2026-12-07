@@ -723,3 +723,4 @@ Offen: Das Ziel «Median unter 33 ms bei CPU 4×» ist in dieser Umgebung nicht 
 ### Runde 11, Schluss
 - Speicher am Ende von Runde 11: Heap 525 MB, Kacheln 50 bis 51 MB, gleich wie am Ende von Runde 10 (525 MB / 53 MB).
 - Bilder über 33 ms: 16 von 360 (1×), Ziel höchstens 10 nicht erreicht; die Schlussprüfung mass 31 bis 36 (Streuung dieser Umgebung mit SwiftShader und 4 Kernen). CPU 4×: Median 50 ms, Ziel unter 33 ms nicht erreicht (vor Runde 11: 83 ms).
+- Nach der Rückmeldung zum neuen Block 3: Heap 525 MB, Kacheln 50 MB (1×) und 51 MB (4×); 36 von 360 Bildern über 33 ms (1×), CPU 4× Median 50 ms. Neu pro Bild nur `pixNameLift` (einmal pro Namensposition, sonst aus dem Zwischenspeicher) und pro Strecke `stationRoute` (eine Tabelle pro Stand der Strecken).

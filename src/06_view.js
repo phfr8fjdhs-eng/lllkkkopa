@@ -1441,7 +1441,9 @@
       // not OpenFront's line with square corners
       if (PIXEL && PW_U) {
         // round 11, block 4 (point 18): at the middle stage no road and no dark bed, only the track's fine line (trackPix)
-        if (G.PIX_STYLE.era === 'mittelalter' || !G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr)) roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
+        // (feedback on the new block 3: no stubs of road ending in nothing: in the modern town a road beside
+        // the track only where the route really joins two towns, not to a factory or a port)
+        if (G.PIX_STYLE.era === 'mittelalter' || (!G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr) && e.a.type === UT.CITY && e.b.type === UT.CITY)) roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
         TRK.push(e); continue;
       }
       if (!detail) {
@@ -2367,12 +2369,25 @@
   // palette's calm tones; further out one line. Over everything, rivers included (no bridge). At a
   // town's end (point 14) a small station, one picture for all: a platform beside the last 10 art
   // pixels, a house with a red roof behind it, a buffer stop across the end.
+  // feedback on the new block 3: one station per town, at the rim where its first route (in the game's
+  // list) arrives; any other route ends at the heap's rim at a buffer stop. Page only, from the routes.
+  const STN1 = new WeakMap();
+  function stationRoute(g, u) {
+    let c = STN1.get(g);
+    if (!c || c.n !== g.rails.length || c.last !== g.rails[g.rails.length - 1]) {
+      c = { n: g.rails.length, last: g.rails[g.rails.length - 1], m: new Map() };
+      for (const r of g.rails) for (const v of [r.a, r.b]) if (v && v.type === UT.CITY && !c.m.has(v)) c.m.set(v, r);
+      STN1.set(g, c);
+    }
+    return c.m.get(u);
+  }
   function trackShape(e, g, lv) {
-    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), key = geo.key + ':' + lv;
+    const MOD = G.PIX_STYLE.era !== 'mittelalter', sA = !MOD || stationRoute(g, e.a) === e, sB = !MOD || stationRoute(g, e.b) === e;
+    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), key = geo.key + ':' + lv + ':' + sA + sB;
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
-    const rail = new Set(), bed = new Set(), sleep = new Set(), plat = new Set(), platE = new Set(), roof = new Set(), roofD = new Set(), wall = new Set(), buf = new Set(), canL = new Set(), canD = new Set();
-    const MOD11 = G.PIX_STYLE.era !== 'mittelalter';
+    const rail = new Set(), bed = new Set(), sleep = new Set(), plat = new Set(), platE = new Set(), roof = new Set(), roofD = new Set(), wall = new Set(), buf = new Set(), canL = new Set(), canD = new Set(), pad = new Set();
+    const MOD11 = MOD;
     const xs = geo.xs, ys = geo.ys, N = xs.length, put = function (set, x, y) { set.add(y * 65536 + x); };
     const PX = [], PY = [];
     for (let i = 0; i < N; i++) { PX.push(Math.round((xs[i] + 0.5) * k - 0.5)); PY.push(Math.round((ys[i] + 0.5) * k - 0.5)); }
@@ -2402,7 +2417,11 @@
       if (ux && uy) uy = 0;   // (a slope at the end: the station along its row)
       if (!ux && !uy) continue;
       const nx = Math.abs(uy), ny = Math.abs(ux);   // the side of the station: north of a row, west of a column
+      if (MOD11 && !(i === 0 ? sA : sB)) { for (let o = -2; o <= 2; o++) put(buf, x + nx * o, y + ny * o); continue; }   // (not this town's station route: a buffer stop at the rim)
       if (MOD11) {
+        // (feedback on the new block 3: «no stations in the forest»): the station stands on a pad of the
+        // town's light ground, its corners cut, joining the town's ground at the buffer stop
+        for (let t = -1; t <= 21; t++) for (let d = -4; d <= 12; d++) if (!((t === -1 || t === 21) && (d === -4 || d === 12))) put(pad, x + ux * t - nx * d, y + uy * t - ny * d);
         // round 11, block 4 (point 16): one picture for all towns, about twice the size of round 10:
         // a platform 20 long with a white edge, a canopy over its middle, the station house behind
         // with a two-sided roof; the same few colours as before
@@ -2427,7 +2446,7 @@
     if (MOD11) for (const S of [plat, platE, canL, canD, wall, roof, roofD]) for (const q of S) { rail.delete(q); bed.delete(q); sleep.delete(q); }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
-    m = { key: key, simple: true, rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
+    m = { key: key, simple: true, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
     TSHAPE.set(e, m);
     return m;
   }
@@ -2442,6 +2461,7 @@
         ctx.restore();
         return;
       }
+      ctx.fillStyle = '#a49d99'; ctx.fill(m.pad);   // the station's pad of town ground (MAT[8][1] of src/06h_pixmap.js)
       ctx.fillStyle = '#2c303d'; ctx.fill(m.bed);
       ctx.fillStyle = '#20283a'; ctx.fill(m.sleep);
       ctx.fillStyle = '#cbd0d3'; ctx.fill(m.rail);
@@ -4834,6 +4854,31 @@
   // no flags. A name is only drawn once it is big enough on the screen to be read (bots need to
   // be bigger than nations), the biggest come first, and a name that would lie across one
   // already drawn is left out. So zooming out thins the names instead of piling them up.
+  // the pixel page: the town whose heap lies under a name (within its square), and the top middle of the
+  // heap in tiles; once per name position (placeName moves it now and then), never in the game
+  function pixNameLift(g, p) {
+    const key = p.nameX + ',' + p.nameY + ',' + g.units.length;
+    if (p.nmLiftKey === key) return p.nmLift;
+    p.nmLiftKey = key; p.nmLift = null;
+    const K = G.PixWorld.K(g);
+    let best = Infinity;
+    for (const u of g.units) {
+      if (u.type !== UT.CITY || !u.active) continue;
+      const dx = Math.abs(u.x + 0.5 - p.nameX), dy = Math.abs(u.y + 0.5 - p.nameY);
+      if (dx > 6 || dy > 6) continue;
+      const P = planOf(u);
+      if (!P || !P.pl) continue;
+      const Rt = P.pl.R / K, ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0;
+      if (Math.abs(u.x + 0.5 + ox - p.nameX) > Rt || Math.abs(u.y + 0.5 + oy - p.nameY) > Rt + 1) continue;
+      const d = dx + dy;
+      if (d >= best) continue;
+      best = d;
+      let top = 0;   // the highest roof: a building's north edge less 3/4 of its height (the roof stands over its ground by that)
+      for (const q of P.pl.b) top = Math.max(top, -q[2] + 0.75 * q[5]);   // (G.PIX_VIEW.gz: 0.75 art pixel per unit of height)
+      p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K];
+    }
+    return p.nmLift;
+  }
   View.prototype.drawNames = function (ctx, g, z, ox, oy) {
     const ps = g.players, h = g.human, cw = this.cw, ch = this.ch, T = g.ticks;
     let leader = null;
@@ -4864,7 +4909,10 @@
       let fs = p.nameSize * z;
       if (fs < 9) fs = 9;
       if (fs > 44) fs = 44;
-      const x = p.nameX * z + ox, y = p.nameY * z + oy;
+      let x = p.nameX * z + ox, y = p.nameY * z + oy;
+      // round 11, feedback on the new block 3: on the pixel page a name over a town stands above its
+      // heap (as a city banner above the city in Civilization), so the core stays visible
+      if (PW_U) { const up = pixNameLift(g, p); if (up) { x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3; } }
       let label = p.name;
       if (p === leader && fs >= 10 && g.phase === 'play') label = '♛ ' + label;
       if (h && p !== h && h.allies.has(p.id)) {

@@ -77,6 +77,15 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
   - Zoomen mit Mausrad und Tasten: `View.zoomAt` begrenzt die Kamera zweimal, und der zweite Aufruf nahm den gerundeten Zoom als den gewünschten. Ein kleiner Schritt rastete darum auf dieselbe Stufe zurück. Jetzt bleibt der gewünschte Zoom erhalten, solange die Kamera auf ihrem eigenen gerundeten Wert steht. Nur Pixel-Seite (`G.PixWorld`), der Fehler war älter als Runde 11.
   - Schlussbilder mit 7 statt 2.5 Sekunden Wartezeit neu aufgenommen. Zwei Bilder (`spaet/erde_mittel.png`, `spaet/erde_nah.png`) zeigten noch die Ersatzstufe vor der fertigen Kachel.
 
+- **Rückmeldung zum neuen Block 3** (Auftrag wörtlich in `doku/pixel-auftrag.md`):
+  - Spielername über dem Haufen statt auf dem Kern (`pixNameLift`, nur Pixel-Seite). Grund: Wie das Stadtbanner in Civilization; der Kern bleibt sichtbar. Der Name gehört wie bei OpenFront zum Spieler, darum bleibt er an seinem Gebiet und rückt nur über die Stadt.
+  - Stadt: Lose im Kern breiter (6 bis 10), Büros bis 0.6 des Radius, Dachgärten auf etwa der Hälfte der Büros, farbige Dächer auf 55 % statt 75 % der flachen Blöcke. Häuser mit rotem Dach nur an Losen am Umriss (ausserhalb liegt keine Stadt), Stufe 0 keine, dann 1, 2, 3, 5, 7.
+  - Türme bis 9, 12, 16, 20, 24 hoch (vorher bis 13), aussen 10 je Radius niedriger.
+  - Belag unter allen Losen, auch unter den Häusern; ein Streifen Garten nur neben dem Haus.
+  - Strasse neben dem Gleis nur zwischen zwei Städten. Grund: Stücke zu Fabrik oder Hafen endeten im Nichts.
+  - Ein Bahnhof pro Stadt an der ersten Strecke der Stadt in der Liste des Spiels, die anderen Strecken enden am Rand mit Prellbock (`stationRoute`). Unter dem Bahnhof eine Fläche aus hellem Stadtboden. Grund: Städte mit drei Strecken hatten drei Bahnhöfe, einige davon im Wald.
+  - Musterbild `docs/assets/runde11/stadt_vergleich2.png`.
+
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
 - **Block 1, Speicher und Zoomen:**

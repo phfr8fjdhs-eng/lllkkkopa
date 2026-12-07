@@ -1125,3 +1125,23 @@ der Stadt, dort wo das Gleis ankommt.
 - **B15:** Ein Gleis unter 45° wirkt als Schachbrett. Nach Auftrag kein Feilen an Gleisdetails.
 
 **Bereit für main?** Nein. Alle Tests sind grün und die anderen Versionen unverändert, ein Merge wäre also technisch möglich. Aber die Ziele «Zoomen flüssig» (Punkt 1) und «weicher Übergang» (Punkte 2 und 8) sind nicht erreicht, und die Stadt erfüllt die Punkte 10 bis 13 nur teilweise. Vorschlag: erst nach einer Runde, die diese Punkte schliesst.
+
+## Runde 11, Rückmeldung zum neuen Block 3 (wörtlich)
+Zum neuen Block 3 (Musterbild stadt_vergleich.png):
+1. Stadtname und Zahl nicht auf die Stadtmitte, sondern darüber/daneben, damit der Kern sichtbar bleibt.
+2. Mehr Stadt wie in Runde 3: grosse graue Blöcke und Hochhäuser dominieren, Dächer mit Grün/Aufbauten. Rote Satteldach-Häuser nur als schmaler Rand ganz aussen, bei kleinen Stufen weniger.
+3. Hochhäuser im Kern klar höher und mit langem Schatten, Stufe soll man an der Mitte ablesen (wie Polytopia).
+4. Heller Stadtboden unter dem ganzen Haufen sichtbar, Rand weich ins Gras.
+5. Keine Strassenstücke um die Stadt, die im Nichts enden. Strasse nur, wenn sie wirklich zu einer anderen Stadt führt.
+6. Pro Stadt genau EIN Bahnhof, am Rand dort, wo das Gleis ankommt. Keine Bahnhöfe im Wald.
+Vorher kurz nachschauen, wie andere Spiele Namen über Städten platzieren (z. B. Civ, Polytopia, OpenFront). Danach neues Musterbild, dann weiter mit dem Plan.
+
+## Stand Runde 11, Rückmeldung zum neuen Block 3
+- 1: Der Spielername steht in der Pixel-Version über dem Haufen, wenn er auf eine Stadt fiele (`pixNameLift` in `src/06_view.js`).
+- 2: Blöcke und Türme dominieren; Büros mit Dachgarten, Technikhäuschen und Lüftung; farbige Dächer seltener. Rote Häuser nur noch an Losen am Umriss, Stufe 0 keine, Stufe 5 höchstens 7.
+- 3: Türme mit jeder Stufe deutlich höher (Stufe 1 bis 5: bis 9, 12, 16, 20, 24), aussen niedriger; ihr Schatten fällt auf den Belag.
+- 4: Heller Belag unter allen Losen, auch unter den Häusern; Rand gezackt mit Band aus hellerem Gras.
+- 5: Strasse neben dem Gleis nur noch zwischen zwei Städten, nicht mehr zu Fabrik oder Hafen.
+- 6: Ein Bahnhof pro Stadt (an der ersten Strecke der Stadt), weitere Strecken enden am Rand an einem Prellbock. Der Bahnhof steht auf einer Fläche aus hellem Stadtboden, nicht im Wald.
+- Musterbild: `docs/assets/runde11/stadt_vergleich2.png` (Runde 3, Musterbild 1, neu). Speicher gleich (Heap 525 MB, Kacheln 50 bis 51 MB).
+- NÄCHSTER SCHRITT: Schlussbilder neu aufnehmen, Tests, Schlussnotiz nachführen.

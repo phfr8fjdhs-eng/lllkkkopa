@@ -47,3 +47,9 @@
 - Farthest Frontier (Journey Log #08) und Age of Empires («Splats und Decals»): Ein Gebäude steht auf einem eigenen Boden, der weich ins Gelände übergeht.
 - Songs of Conquest und Northgard: Siedlungen sind Haufen von Gebäuden im Gebiet, ohne Strassennetz; Wege entstehen nur nach aussen.
 - Gewählt: Die Stadt aus Runde 3 (dichter Haufen ohne Strassen, Türme in der Mitte, Bäume dazwischen, heller Boden) als Grundlage. Kern als Ring um die Mitte, dazu Anbauten am Rand in Richtungen, die nach Ort und Stufe wechseln und Wasser meiden. Höhe nach Abstand zur Mitte, mit jeder Stufe mehr und höhere Türme. Ein heller Boden, der am Rand in Stufen ins Gras ausläuft.
+
+## Rückmeldung zum neuen Block 3: Namen über Städten
+- Civilization (IV bis VI): Das Stadtbanner mit Name, Grösse und Bau schwebt über dem Stadtfeld, nicht auf der Stadt. Spieler bemängeln, wenn es Einheiten in der Stadt verdeckt (Foren von civfanatics.com).
+- Polytopia: Name und Stufenbalken stehen unter der Stadt, die Stadt selbst bleibt frei; die Stufe liest man an der Grösse der Bauten.
+- OpenFront: Der Spielername steht in der Mitte des Gebiets (NameLayer, `src/client/render/gl/passes/name-pass/`), darum liegt er oft auf der Hauptstadt.
+- Gewählt: Der Name bleibt der Name des Spielers wie bei OpenFront, steht aber in der Pixel-Version über dem Haufen, wenn er auf eine Stadt fiele (wie das Banner bei Civilization). So bleibt der Kern sichtbar.
