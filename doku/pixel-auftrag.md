@@ -1298,7 +1298,8 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - 11: ja. Gerade → schräg ohne Versatz und ohne Lücke; die Schienen jeder Strecke sind zwei zusammenhängende Linien. Bild: `docs/assets/runde12/gleis45.png` (links Ecke, rechts Zug auf der Schräge neben der Strasse).
 - 12: ja. Nur die Schrägen und der Prellbock am Ende einer Schräge (quer zu ihr) sind neu. `pixgleich` gegen main: alles gleich.
 - Tests: `schnell`, `neu`, `det`, `pixgleich` grün.
-- NÄCHSTER SCHRITT: Messung nach Block 3 (nach der Prüfung von Block 2, damit die Zeiten nicht gestört sind), Prüfung von Block 3; Block 4 läuft (Musterbild als Nächstes).
+- Prüfung 1: 10, 11, 12 ja (`doku/pruefer/runde12-block3-pruefung1.md`). Messung nach Block 3 in `doku/leistung.md`.
+- NÄCHSTER SCHRITT: Block 4.
 
 ## Stand Runde 12, Block 4 (Gebäude), Zwischenstand Musterbild
 - Musterbild (Punkt 18): `docs/assets/runde12/stadt_vergleich3.png` (Runde 3, Runde 11, neu; oben zz 16, unten zz 8, DPR 2, nichts geglättet).

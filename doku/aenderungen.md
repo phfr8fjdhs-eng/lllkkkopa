@@ -28,6 +28,7 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: 
   - Der Prellbock am Ende eines schrägen Stücks steht quer zur Schräge (`bufAt`), sonst stand eine Spitze unter ihm.
   - Sonst an den Gleisen nichts geändert (gerade Stücke, Schwellen, Brücken, Bahnhöfe wie vorher). Bild: `docs/assets/runde12/gleis45.png`.
   - Prüfung von Block 2 (`doku/pruefer/runde12-block2-pruefung1.md`): 6, 7, 9 ja; 8 nur Speicher und CPU 4× (Median 33.3 ms in Ruhe), CPU 1× nein. Zweite Prüfung nicht gemacht, der Rest steht unter «Offen» (`doku/leistung.md`).
+  - Prüfung 1 (`doku/pruefer/runde12-block3-pruefung1.md`): Punkte 10, 11, 12 ja (auf der Erde 95 Schrägen, alle 9614 Querreihen im Muster, alle 137 Übergänge zwei saubere Schienen, sonst Pixel für Pixel gleich).
   - Szene 172 in «Änderungen» (Länderfarben beim Zoomen, schräges Gleis, Speicher).
 - **Block 4, Gebäude** (`src/06d_pixart.js`, `src/06h_pixmap.js`, `src/06c_pixel.js`; nur Pixel-Version):
   - Jeder Turm bekommt sein eigenes Dach Pixel für Pixel (`roofTop`): eine helle Brüstung um ein mittelgraues Dach, darauf je nach Art Treppenhaus und Lüftung, ein Dachgarten mit Baum oder ein Wassertank mit Mast. Grund: Ein Flachdach liest sich von oben erst durch das, was darauf steht (Recherche Block 4).
