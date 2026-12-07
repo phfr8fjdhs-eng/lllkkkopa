@@ -230,12 +230,13 @@
   //  tint    the colour of a realm over the land near (alpha; round 11: none, only line and band),
   //          tintMid at the middle stage, fillFar far (a strong colour, a map of the countries);
   //          border: its line in art pixels, band: a stripe of the colour (alpha bandA) inside the
-  //          line, so a realm reads without tint
+  //          line, so a realm reads without tint; ctyMid (round 12): the small map of the countries at
+  //          the middle stage where a tile has no overlay yet (far it is fillFar)
   //  tile    tiles of the map picture, in tiles of the game; cacheMB: their memory at most (round 10:
   //          56 instead of 64, the overview of the whole map is always kept inside it; round 12: 30,
   //          counted as they lie in memory: texture, overlay texture and mask, no bitmap beside);
   //  budgetMs  work on the map pictures per frame on the page at most
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, border: 2, band: 3, bandA: 0.45, tile: 64, cacheMB: 30, budgetMs: 6, fadeMs: 150, settleMs: 250 };
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 3, bandA: 0.45, tile: 64, cacheMB: 30, budgetMs: 6, fadeMs: 150, settleMs: 250 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }

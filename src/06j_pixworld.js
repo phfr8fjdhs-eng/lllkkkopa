@@ -71,7 +71,7 @@
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
@@ -284,7 +284,72 @@
     const W = g.W, F = S.tile;
     if (!TVER || TW !== Math.ceil(W / F)) { TW = Math.ceil(W / F); TH2 = Math.ceil(g.H / F); TVER = new Uint32Array(TW * TH2); }
     for (let i = 0; i < n; i++) { const t = dirty[i], x = t % W, y = (t - x) / W; TVER[((y / F) | 0) * TW + ((x / F) | 0)]++; }
+    if (CTY.g === g) ctyMark(g, dirty, n);
   };
+  // Round 12, block 2 (Mapbox and MapLibre keep a coarser tile in view until the finer one is there,
+  // doku/recherche-runde12.md): the small map of the countries, one pixel per CF × CF fields (on the
+  // Earth 8, 700 × 363), each realm in its strong far colour and a darker line at its edge, kept up to
+  // date from the changed tiles (PW.mark). It stands in wherever a tile or a stand-in has no overlay of
+  // its own yet (a new stage after a fast zoom, the overview two stages and more coarser, the middle
+  // stage after the far one): the countries never drop out of the picture, they only sharpen
+  const CTY = { g: null, f: 1, w: 0, h: 0, px: null, cv: null, cx: null, img: null, r0: 1 << 30, r1: -1 };
+  function ctyRep(i) { const f = CTY.f, g = CTY.g, x = i % CTY.w, y = (i - x) / CTY.w; return Math.min(g.H - 1, y * f + (f >> 1)) * g.W + Math.min(g.W - 1, x * f + (f >> 1)); }
+  function ctyPaint(i) {
+    const g = CTY.g, own = g.owner, land = g.map.land, t = ctyRep(i), o = own[t];
+    if (!o || !land[t]) { CTY.px[i] = 0; return; }
+    const w = CTY.w, x = i % w, y = (i - x) / w, P = palOf(g), rgb = P[o] & 0xffffff;
+    let edge = false;
+    if (x > 0) { const u = ctyRep(i - 1); edge = own[u] !== o && land[u]; }
+    if (!edge && x < w - 1) { const u = ctyRep(i + 1); edge = own[u] !== o && land[u]; }
+    if (!edge && y > 0) { const u = ctyRep(i - w); edge = own[u] !== o && land[u]; }
+    if (!edge && y < CTY.h - 1) { const u = ctyRep(i + w); edge = own[u] !== o && land[u]; }
+    const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff;
+    let r, gg, b;
+    if (edge) { r = r0 * 0.55; gg = g0 * 0.55; b = b0 * 0.55; }   // (as the far overlay, src/06h_pixmap.js: the line at 55 %, the land ×1.8 from its grey)
+    else { const gy = (r0 + g0 + b0) / 3; r = gy + (r0 - gy) * 1.8; gg = gy + (g0 - gy) * 1.8; b = gy + (b0 - gy) * 1.8; }
+    CTY.px[i] = (255 << 24 | (Math.min(255, Math.max(0, b)) | 0) << 16 | (Math.min(255, Math.max(0, gg)) | 0) << 8 | (Math.min(255, Math.max(0, r)) | 0)) >>> 0;
+  }
+  function ctyMark(g, dirty, n) {
+    const W = g.W, f = CTY.f, h = f >> 1, w = CTY.w;
+    for (let k = 0; k < n; k++) {
+      const t = dirty[k], x = t % W, y = (t - x) / W, sx = (x / f) | 0, sy = (y / f) | 0;
+      if (x !== Math.min(W - 1, sx * f + h) || y !== Math.min(g.H - 1, sy * f + h)) continue;   // (only the middle tile of each pixel shows)
+      const i = sy * w + sx;
+      ctyPaint(i);
+      if (sx > 0) ctyPaint(i - 1);
+      if (sx < w - 1) ctyPaint(i + 1);
+      if (sy > 0) ctyPaint(i - w);
+      if (sy < CTY.h - 1) ctyPaint(i + w);
+      if (sy - 1 < CTY.r0) CTY.r0 = Math.max(0, sy - 1);
+      if (sy + 1 > CTY.r1) CTY.r1 = Math.min(CTY.h - 1, sy + 1);
+    }
+  }
+  // the canvas of the small map, up to date (made whole the first time, a few ms on the Earth)
+  function ctyCanvas(g) {
+    if (CTY.g !== g) {
+      // (twice the plain map's View.lf: 1 MB on the Earth, the page's memory as after block 1)
+      CTY.g = g; CTY.f = Math.max(2, 2 * Math.ceil(Math.sqrt(g.W * g.H / 1.5e6))); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f);
+      CTY.cv = document.createElement('canvas'); CTY.cv.width = CTY.w; CTY.cv.height = CTY.h;
+      CTY.cx = CTY.cv.getContext('2d'); CTY.img = CTY.cx.createImageData(CTY.w, CTY.h); CTY.px = new Uint32Array(CTY.img.data.buffer);
+      for (let i = 0; i < CTY.px.length; i++) ctyPaint(i);
+      CTY.r0 = 0; CTY.r1 = CTY.h - 1;
+    }
+    if (CTY.r1 >= CTY.r0) {
+      CTY.cx.putImageData(CTY.img, 0, 0, 0, CTY.r0, CTY.w, CTY.r1 - CTY.r0 + 1);
+      CTY.r0 = 1 << 30; CTY.r1 = -1;
+      CTY.cv.__v = (CTY.cv.__v || 0) + 1;   // (its texture is loaded again)
+    }
+    return CTY.cv;
+  }
+  // the small map over the fields x, y, w, h, in the strength of the view's stage lv: far as the far
+  // overlay (S.fillFar), middle lighter (its overlay is a light tint with a band at the edge), near none
+  function ctyDraw(ctx, g, lv, x, y, w, h, OX, OY, zd) {
+    if (lv < 1 || ctx === NOCTX) return;
+    const cv = ctyCanvas(g), f = CTY.f, a0 = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
+    ctx.globalAlpha = lv >= 2 ? S.fillFar : S.ctyMid; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(cv, x / f, y / f, w / f, h / f, OX + x * zd, OY + y * zd, w * zd, h * zd);
+    ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
+  }
   let TBUDGET = 0;
   const TINT = new Map();   // kept for PW.clear
   function verOf(g, t, viewObj) {
@@ -1076,6 +1141,7 @@
         continue;
       }
       const fc = viewObj.fogCv;
+      { const Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd; ctyDraw(ctx, g, t.lv, x, y, Math.min(Fd, W - x), Math.min(Fd, H - y), OX, OY, zd); }   // (round 12, block 2: the countries at once)
       if (viewObj.fogGrid && fc) {
         const CS = G.POST.cell, Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd, w = Math.min(Fd, W - x), h = Math.min(Fd, H - y);
         ovDraw(ctx, fc, [x / CS, y / CS, w / CS, h / CS], [OX + x * zd, OY + y * zd, w * zd, h * zd], true);
@@ -1106,6 +1172,7 @@
       ctx.ov = true;
       if (o2) ctx.drawImage(o2, sx, sy, sw, sh, OX + x0 * zd, OY + y0 * zd, (x1 - x0) * zd, (y1 - y0) * zd);
       ctx.ov = false;
+      if (!o2) ctyDraw(ctx, g, l2, x0, y0, x1 - x0, y1 - y0, OX, OY, zd);   // (round 12, block 2)
     }
     return any;
   }
@@ -1137,8 +1204,12 @@
         const o2 = l2 - lv <= 2 && (lv >= 2 || l2 < 2) ? overlay(g, t2, K, viewObj, false) : null, fc = viewObj.fogCv;
         ctx.ov = true;
         if (o2) ctx.drawImage(o2, sx, sy, w * k2, h * k2, OX + x * zd, OY + y * zd, w * zd, h * zd);
-        else if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
         ctx.ov = false;
+        if (!o2) {
+          // (round 12, block 2: the small map of the countries, then the fog over it)
+          ctyDraw(ctx, g, lv, x, y, w, h, OX, OY, zd);
+          if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, x / CS, y / CS, w / CS, h / CS, OX + x * zd, OY + y * zd, w * zd, h * zd); }
+        }
       }
       ctx.imageSmoothingEnabled = lv > 2;
       return true;
@@ -1351,4 +1422,56 @@
       else rec(img, a, b, c, d, e, f, g, h, this.imageSmoothingEnabled, this.globalAlpha, this.ov);
     }
   };
+
+  // Round 12, block 2 (point 9, doku/leistung.md «Auf einem echten Handy messen»): with ?messen=1 a small
+  // panel in the corner: frames per second, the gap between frames (median, share over 33 ms) over the
+  // last 10 s, the landscape's tiles and textures, the JS heap where the browser tells it. «Zoomtest»
+  // zooms as test/speicher.js does (3 × 120 frames from far to the game zoom and back, round the middle
+  // of the view) and shows its numbers; they can be read off and copied
+  if (typeof location !== 'undefined' && /[?&]messen=1/.test(location.search)) {
+    const gaps = [], q = function (a, p) { const s2 = a.slice().sort(function (x, y) { return x - y; }); return s2.length ? s2[Math.min(s2.length - 1, Math.floor(p * s2.length))] : 0; };
+    let last = 0, box = null, out = null, run = null;
+    const loop = function (now) {
+      if (last) { gaps.push(now - last); if (gaps.length > 600) gaps.shift(); }
+      last = now;
+      if (run) run(now);
+      requestAnimationFrame(loop);
+    };
+    const show = function () {
+      if (!box) return;
+      const n = gaps.length, md = q(gaps, 0.5), over = gaps.filter(function (x) { return x > 33.4; }).length, gs = PW.glStats(), mem = performance.memory;
+      out.textContent = 'Bilder/s ' + (md ? (1000 / md).toFixed(0) : '-') + ' | Abstand Median ' + md.toFixed(1) + ' ms, über 33 ms ' + over + ' von ' + n +
+        '\nKacheln ' + PW.stats.tiles + ' / ' + (PW.stats.bytes / 1048576).toFixed(0) + ' MB, Texturen ' + gs.tex + ' / ' + (gs.bytes / 1048576).toFixed(0) + ' MB' +
+        (mem ? '\nJS-Heap der Seite ' + (mem.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : '') + (box.res ? '\n' + box.res : '');
+    };
+    const zoomTest = function () {
+      const v = G.debug && G.debug.view, g = v && v.game;
+      if (!v || !g || run) return;
+      const S2 = g.S || 1, cx = v.cam.x, cy = v.cam.y, z0 = v.cam.z, N = 60, all = [];
+      let k = 0, rep = 0, prev = 0;
+      box.res = 'Zoomtest läuft …';
+      run = function (now) {
+        if (prev) all.push(now - prev);
+        prev = now;
+        const f = k < N ? k / (N - 1) : 1 - (k - N) / (N - 1);
+        v.fly = null; v.cam.x = cx; v.cam.y = cy; v.cam.z = 1.5 * Math.pow(16 / 1.5, f) / S2; v.clampCam();
+        if (++k >= 2 * N) { k = 0; prev = 0; if (++rep >= 3) {
+          run = null; v.cam.z = z0; v.clampCam();
+          box.res = 'Zoomtest (3 × 120 Bilder): Abstand Median ' + q(all, 0.5).toFixed(1) + ' ms, 95 % ' + q(all, 0.95).toFixed(1) + ', max ' + q(all, 1).toFixed(0) + ', über 33 ms ' + all.filter(function (x) { return x > 33.4; }).length + ' von ' + all.length;
+        } }
+      };
+    };
+    const make = function () {
+      box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99999;background:rgba(20,22,30,.85);color:#e8e8e8;font:11px/1.35 monospace;padding:4px 6px;white-space:pre;pointer-events:auto;border-radius:3px';
+      out = document.createElement('div');
+      const b = document.createElement('button');
+      b.textContent = 'Zoomtest'; b.style.cssText = 'font:11px monospace;margin-top:3px';
+      b.onclick = zoomTest;
+      box.appendChild(out); box.appendChild(b); document.body.appendChild(box);
+      setInterval(show, 1000);
+      requestAnimationFrame(loop);
+    };
+    if (document.body) make(); else addEventListener('DOMContentLoaded', make);
+  }
 })(globalThis.G);

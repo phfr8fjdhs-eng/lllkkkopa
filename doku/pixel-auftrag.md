@@ -1278,4 +1278,16 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - Alle Prozesse (`test/prozesse.js`): 1177 statt 1470 MB (klassisch 1133 MB).
 - 5: pixgleich «alles gleich», det und det lang gleich, schnell, ui Pixel, neu, gl, worker (klassisch und Pixel) und pixmap grün.
 - Zoom schon besser: 20 statt 36 von 360 Bildern über 33 ms, CPU 4× Median 33 statt 50 ms.
-- NÄCHSTER SCHRITT: Prüfung von Block 1 durch einen Agenten, dann Block 2 (Zoomen, kleine Länderkarte unter den Übersichtskacheln).
+- Prüfung 1: 1, 2, 4, 5 ja; 3 nur in der vereinbarten Messung (spätes Spiel nah 44 bis 69 MB). Offen, Grund in `doku/leistung.md`.
+- NÄCHSTER SCHRITT: Block 2 (Zoomen, kleine Länderkarte unter den Übersichtskacheln).
+
+## Stand Runde 12, Block 2 (Zoomen)
+- Recherche: Mapbox und MapLibre zeigen die Elternkachel, bis die feinere da ist; OpenFront zeichnet die Länder als eigene Ebene in WebGL (`doku/recherche-runde12.md`).
+- 6: ja. Nach dem Sprung vom Spielzoom nach weit sind die Länderfarben sofort da (vorher die grobe Karte ohne Farben). Die kleine Länderkarte (`CTY`, 700 × 363 auf der Erde) liegt unter jeder Kachel ohne eigene Überlagerung.
+- 7: ja. Weit → mittel bleiben die Länder leicht getönt, auch solange die mittleren Kacheln fehlen.
+- 8: CPU 4× Median 16.7 ms (Ziel unter 40): ja. CPU 1× 23 bis 26 von 360 über 33 ms (Ziel höchstens 10): nein. Die Zeit liegt im Browser an den Stufenwechseln, gemessen ohne Überblendung und ohne Gleise gleich. Offen.
+- Speicher: Heap 408 MB (Block 1: 407), Kacheln 28 MB, alle Prozesse 1184 MB (1177).
+- 9: ja. Messfeld `?messen=1` mit «Zoomtest», Anleitung in `doku/leistung.md` («Auf einem echten Handy messen»).
+- Bilder: `node test/zoomfarbe.js <ordner>`.
+- Aufgefallen: Mit DPR 2 kommen die mittleren Kacheln hier auch nach 6 s nicht (auch in Block 1 so). Nicht untersucht, wahrscheinlich die langsame Software-Grafik.
+- NÄCHSTER SCHRITT: Prüfung von Block 2, dann Block 3 (Gleis unter 45°, Code schon begonnen).

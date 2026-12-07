@@ -15,6 +15,13 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: 
   - MapGL läuft auf der Pixel-Seite nicht mehr (`glOn`). Grund: Die flache Karte ist dort nur Ersatz. Ihre Texturen in voller Grösse kosteten auf einem Gerät mit Grafikkarte Speicher, den man nie sah.
   - Ergebnis: Heap der Seite 407 statt 525 MB, Kacheln 30 bis 31 statt 49 bis 51 MB, Kachel-Worker 42 statt 89 MB, alle Prozesse 1177 statt 1470 MB.
   - Neue Messungen: `test/prozesse.js` (alle Prozesse), `test/heapbrocken.js` (grösste Brocken eines Schnappschusses, `SNAP=` in `test/speicher.js`).
+  - Prüfung 1 (`doku/pruefer/runde12-block1-pruefung1.md`): Punkte 1, 2, 4, 5 ja. Punkt 3 nur in der vereinbarten Messung; im späten Spiel nah 44 bis 69 MB, weil Kacheln im Bild nie verdrängt werden. Offen, siehe `doku/leistung.md`.
+- **Block 2, Zoomen fertig:**
+  - Eine kleine Länderkarte (`CTY` in `src/06j_pixworld.js`, ein Pixel pro 8 × 8 Felder auf der Erde) liegt unter jeder Kachel und jedem Ersatz ohne eigene Überlagerung: weit kräftig (`fillFar`), mittel leicht (`G.PIX_STYLE.ctyMid` 0.2), nah nicht. Grund: Nach schnellem Zoomen stand die grobe Übersicht ohne Länderfarben da, und beim Wechsel weit → mittel fielen sie weg, weil eine ferne Überlagerung über der mittleren Stufe ausgeschlossen ist (Runde 11). Wie OpenFront eine eigene Ebene, die immer da ist, statt die Elternkachel mit ihrer Überlagerung zu strecken (Mapbox), weil diese die falschen Farben der Stufe trägt.
+  - Ein Pixel pro 8 × 8 statt 4 × 4 Felder: 1 statt 4 MB, sonst lag der Speicher über Block 1. Die Grenzen sind etwas breiter, sie gelten nur, bis die Überlagerung da ist.
+  - Messfeld für echte Handys: `?messen=1` (Bilder pro Sekunde, Abstände, Kacheln, Heap, Knopf «Zoomtest» wie `test/speicher.js`). Anleitung in `doku/leistung.md`.
+  - Neuer Test `test/zoomfarbe.js` (Bilder sofort nach dem Wechsel und nach 6 s, Zoom nach Stufe gewählt).
+  - Ziel CPU 1× (höchstens 10 von 360 Bildern über 33 ms) nicht erreicht: 23 bis 26. Die Zeit liegt im Browser selbst an den Stufenwechseln, nicht im eigenen Code; Überblendung und Gleise sind es nicht (gemessen). Offen.
 
 ## Runde 11: Pixel-Version, Grafikkarte, Länder, Städte, Bahn (ab 06.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: `doku/recherche-runde11.md`, Messung: `doku/leistung.md`.

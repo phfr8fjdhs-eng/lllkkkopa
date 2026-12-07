@@ -772,3 +772,48 @@ Alle Prozesse (`test/prozesse.js`, Spiel im Worker, PSS):
 - **Punkt 5:** `pixgleich` gegen main «alles gleich», `det` und `det lang` ohne Prüfsummenunterschied.
 - Nicht gesenkt: der Spiel-Worker (323 MB) mit den Feldern des Langen Spiels (`taken` 62 MB, `isle` 15 MB). Das ist Simulation und gilt auch im klassischen Langen Spiel. Die Grafikkarte braucht 10 MB mehr, weil die Kacheln mit Bahn ihr Bild der Überlagerung behalten und mehr Texturen gleichzeitig liegen. Zusammen sind es trotzdem 293 MB weniger.
 - Zoom (Block 2 kommt noch): 20 statt 36 von 360 Bildern über 33 ms; bei CPU 4× ein Median von 33 statt 50 ms. Warum, ist nicht gemessen. **Wahrscheinlich** muss der Browser weniger Bitmaps verwalten und weniger Speicher aufräumen.
+
+**Offen aus Block 1, Punkt 3 (Prüfung 1):** Im späten Spiel liegen die Kacheln nah bei 44 bis 69 MB (`PHASE=spaet test/pixshot.js`, DPR 1), mittel bei 35 bis 40 MB. `speicher.js` misst 28 bis 30 MB, `prozesse.js` 31 MB. Grund: Eine Kachel im Bild wird nie verdrängt. Nah sind 35 Kacheln im Bild, 22 davon mit Bahn, die ihr Bild der Überlagerung behalten (13 statt 9 Byte pro Kunstpixel). Dazu kommen die Heimkacheln aus `prewarm`. Die Grenze `cacheMB` hält also nur, solange Ansicht und Heimkacheln zusammen darunter bleiben. Beheben liesse es sich nur, wenn `PW.reOverlay` die Überlagerung ohne Bild zeichnet (Strassen in WebGL). Das ist ein Umbau und nicht in dieser Runde.
+
+### Block 2: Zoomen fertig
+Neu: eine kleine Länderkarte (`CTY` in `src/06j_pixworld.js`), ein Pixel pro 8 × 8 Felder auf der Erde (700 × 363, 1 MB). Jedes Land hat darin seine kräftige ferne Farbe, mit einer dunkleren Linie am Rand. Sie wird aus den geänderten Feldern nachgeführt (`PW.mark`). Wo eine Kachel oder ihr Ersatz noch keine eigene Überlagerung hat, liegt sie darunter: weit in der Stärke `fillFar`, mittel in `ctyMid` (0.2), nah gar nicht.
+
+`node test/zoomfarbe.js [ordner]` (neu) spielt die Erde wie `speicher.js`, gibt dem Spieler ein grosses Land und macht Bilder mit DPR 2:
+- weit → mittel, sofort und nach 6 s,
+- Spielzoom → weit in einem Sprung,
+- schnell hinein und hinaus (je 20 Bilder).
+
+| Bild | Block 1 | Block 2 |
+| --- | --- | --- |
+| Spielzoom → weit, sofort | grobe Übersicht ohne Länderfarben | alle Länder in Farbe |
+| weit → mittel, nach 6 s (mittlere Kacheln noch nicht da) | keine Länderfarbe | Länder leicht getönt |
+
+| Stand | Heap nach Zoom | Kacheln | Abstand Median / 95 % / über 33 ms, CPU 1× | CPU 4× |
+| --- | --- | --- | --- | --- |
+| nach Block 1 (heute nochmals) | 407 MB | 29 MB | 16.7 / 33 ms / 18, 20, 20 | 33.3 / 100 ms / 153 |
+| nach Block 2 | 408 MB | 28 MB | 16.7 / 33 bis 50 ms / 23, 25, 26 | 16.7 / 83 ms / 108 |
+
+Alle Prozesse nach Block 2 (`prozesse.js`): Seite 244 MB, Spiel-Worker 322, Kachel-Worker je 42, renderer 952, gpu-process 120, zusammen 1184 MB (nach Block 1: 1177).
+
+- **Punkt 6 und 7:** erfüllt, siehe Bilder. Die Länderkarte kostet 1 MB auf der Seite (mit einem Pixel pro 4 × 4 Felder waren es 4 MB, also mehr als nach Block 1).
+- **Punkt 8, CPU 4×:** Median 16.7 ms, Ziel unter 40 ms: erfüllt.
+- **Punkt 8, CPU 1×: nicht erfüllt.** 23 bis 26 von 360 Bildern über 33 ms, Ziel höchstens 10. Gemessen:
+  - Die langen Bilder liegen an den Stufenwechseln (um Bild 10, 25, 45 hinein, 77, 94, 111 hinaus).
+  - Ohne Überblendung (`fadeMs` 0) und ohne Gleise und Strassen bleibt es gleich (23 und 31).
+  - Im Profil sind 3.0 von 6.6 s Leerlauf und 2.5 s «(program)», also Arbeit des Browsers selbst (Canvas zeichnen, Bilder übergeben), nicht unser Code (`View.draw` im Median 0.8 ms).
+  - **Wahrscheinlich** ist es die Grafikkarte in Software (SwiftShader), die sich die 4 Kerne mit den Kachel-Workern teilt. Auf einem Gerät mit echter Grafikkarte nicht gemessen.
+  - Der Unterschied zu Block 1 (18 bis 20 gegen 23 bis 26) liegt nahe an der Streuung. Die Länderkarte wird beim Zoomen öfter gezeichnet, ein Quad mehr pro Kachel ohne Überlagerung.
+
+### Block 2, Punkt 9: Auf einem echten Handy messen
+1. Die Pixel-Version mit `?messen=1` öffnen: https://phfr8fjdhs-eng.github.io/lllkkkopa/pixel.html?messen=1. GitHub Pages zeigt erst den Stand auf `main`. Vor dem Zusammenführen gibt es das Messfeld dort noch nicht.
+2. «Erde» starten, einen Startpunkt wählen und etwa eine Minute spielen.
+3. Unten links steht ein Messfeld, jede Sekunde neu:
+   - Bilder pro Sekunde,
+   - Abstand zwischen zwei Bildern (Median, und wie viele der letzten 600 Bilder über 33 ms lagen),
+   - Kacheln und Texturen der Landschaft in MB,
+   - der JS-Heap der Seite (nur Chrome und Android, Safari zeigt ihn nicht).
+4. «Zoomtest» drücken und nichts berühren. Die Seite zoomt dreimal von weit bis zum Spielzoom und zurück, je 120 Bilder, genau wie `test/speicher.js`. Danach steht das Ergebnis im Feld: Abstand Median, 95 %, längster Abstand, Bilder über 33 ms. Davon ein Bildschirmfoto machen.
+5. Speicher aller Prozesse genauer:
+   - Android: Handy per USB an einen PC, dort in Chrome `chrome://inspect` öffnen und die Seite «inspect» wählen. Im «Performance monitor» stehen Heap und Bilder pro Sekunde; der Tab «Memory» zeigt den Heap pro Worker.
+   - iPhone: Safari am Mac, Menü «Entwickler», das iPhone, die Seite. Die Zeitleiste «Speicher» zeigt den Speicher des Tabs.
+6. Zum Vergleich hier (Testumgebung, 4 Kerne, Grafik in Software): Abstand Median 16.7 ms, 23 bis 26 von 360 über 33 ms; JS-Heap 408 MB mit `?worker=0`, sonst 244 MB.
