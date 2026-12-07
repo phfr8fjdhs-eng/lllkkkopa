@@ -1093,3 +1093,11 @@ Weil es in der Stadt keine Strassen mehr gibt, steht der Bahnhof am Rand
 der Stadt, dort wo das Gleis ankommt.
 
 ## Stand Runde 11, neuer Block 3
+- Gebaut (`cityPlan12` in `src/06h_pixmap.js`): Stadt als dichter Haufen ohne Strassen, Lose in verschobenen Reihen mit hellen Fugen, Kern plus 2 bis 4 Anbauten in wechselnden Richtungen, acht Fassungen pro Stufe (die mit den wenigsten Bauten im Wasser gilt).
+- Höhe von innen nach aussen: Glastürme in der Mitte (mehr und höher mit der Stufe), Büros, flache Blöcke mit vier Dachfarben, am Rand Häuser mit Gärten und Bäumen; Schlagschatten nach rechts unten auf den hellen Boden.
+- Heller Boden unter dem Haufen und um Fabrik und Hafen, gezackter Rand, dann ein Band helleres Gras; keine Lichtung, keine Punkte.
+- Bahnhof am Rand des Haufens, wo das Gleis ankommt (`heapReach` in `src/06_view.js`).
+- Kein Brunnen mehr auf dem Platz (las sich als Glaskuppel), dafür ein Baum.
+- Musterbild: `docs/assets/runde11/stadt_vergleich.png` (Runde 3, Runde 10, neu).
+- Speicher gleich (Heap 525 MB, Kacheln 47 bis 52 MB). Tests: schnell, pixmap, pixel, pixgleich grün.
+- NÄCHSTER SCHRITT: Prüfung der Punkte 9 bis 16 durch einen Agenten, danach Schluss (Bilder Runde 10 / Runde 11 neu, alle Tests, Schlussprüfung aller Punkte).

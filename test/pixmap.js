@@ -52,7 +52,7 @@ for (const cut of cuts) {
   }
 }
 // round 4: a tile with towns A to E on their plans (G.PixMap.plan) and a rail leaving each (their suburb,
-// gardens, farm) renders without error and lays the plan's ground (streets) under the town
+// gardens, farm) renders without error and lays the plan's ground under the town
 {
   const cut = cuts[0], m = PM.fromCut(cut, new Uint8Array(zlib.inflateSync(Buffer.from(cut.data, 'base64')))), src = new PM.Source(m);
   let lx = -1, ly = -1;
@@ -62,10 +62,14 @@ for (const cut of cuts) {
     for (let k = 5; k < 40; k++) structs.push(lx + k, ly, 99, 0, 0, 0, 0);
     let err = null, px = null;
     try { px = PM.render(src, (lx - 8) * K, (ly - 12) * K, 40 * K, 24 * K, K, 2, null, { structs: structs, mask: new Uint8Array(40 * 24 * K * K), scale: 1, K: K }); } catch (e) { err = e.message; }
-    const asph = px ? px.filter((v) => (v & 0xffffff) === 0x5e514f).length : 0;   // #4f515e, the asphalt of the plan
+    // round 11, new block 3: the town is a heap without streets: its ground is the light paving under
+    // the heap (any change against the same tile without the town), not asphalt
+    const bare = err ? null : PM.render(src, (lx - 8) * K, (ly - 12) * K, 40 * K, 24 * K, K, 2, null, { structs: structs.slice(7), mask: new Uint8Array(40 * 24 * K * K), scale: 1, K: K });
+    let asph = 0;
+    if (px && bare) for (let i = 0; i < px.length; i++) if (px[i] !== bare[i]) asph++;
     const ok = !err && asph > 50;
     if (!ok) fail++;
-    console.log((ok ? 'ok     ' : 'FEHLER ') + 'Stadt ' + 'ABCDE'[st] + ' mit Bahn und Vorort'.padEnd(12) + (err ? ': ' + err : ', Asphalt ' + asph + ' Pixel'));
+    console.log((ok ? 'ok     ' : 'FEHLER ') + 'Stadt ' + 'ABCDE'[st] + ' mit Bahn und Vorort'.padEnd(12) + (err ? ': ' + err : ', Boden ' + asph + ' Pixel'));
   }
 }
 console.log(fail ? fail + ' Fehler' : 'alles in Ordnung');

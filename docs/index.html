@@ -4781,7 +4781,7 @@ body.placing #cv { cursor: crosshair; }
   G.NEUES = [
     {
       n: 171, date: '06.12.2026', title: 'Pixel-Version: Länder je nach Zoom, Städte in der Landschaft, Bahn lesbar', lang: true, pixel: true,
-      text: 'Weit weg ist jedes Land kräftig in seiner Farbe, mittel nur leicht getönt mit klarer Grenze, nah gibt es nur noch die Grenzlinie und einen schmalen Saum. Beim Zoomen blendet die neue Stufe weich ein. Städte haben einen unregelmässigen Umriss, leicht schräge Hauptachsen, Blöcke verschiedener Grösse, Türme in der Mitte und Häuser mit Gärten am Rand, und sie stehen ohne Lichtung in der Landschaft. Das Gleis hat ein dunkles Bett mit hellen Schienen, der Bahnhof einen langen Bahnsteig mit Dach. Der Schnee liegt auf Graten und Schattenseiten.',
+      text: 'Weit weg ist jedes Land kräftig in seiner Farbe, mittel nur leicht getönt mit klarer Grenze, nah gibt es nur noch die Grenzlinie und einen schmalen Saum. Beim Zoomen blendet die neue Stufe weich ein. Städte sind ein dichter Haufen ohne Strassen: in der Mitte Türme, darum Büros und flache Blöcke mit verschiedenen Dächern, am Rand Häuser mit Gärten und Bäumen. Jede Stadt hat einen eigenen Umriss aus Kern und Anbauten, steht auf hellem Boden, der weich ins Gras übergeht, und der Bahnhof steht an ihrem Rand, wo das Gleis ankommt. Das Gleis hat ein dunkles Bett mit hellen Schienen, der Bahnhof einen langen Bahnsteig mit Dach. Der Schnee liegt auf Graten und Schattenseiten.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 21, 9], [UT.PORT, 34, 26, 12], [UT.FACTORY, 31, 13, 8]] },
       foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
@@ -12325,7 +12325,23 @@ void main() {
   const SEG = 20;
   function railEnd(u, K, ox, oy) {   // the building's middle in art pixels, its reach, whether a town
     const P = planOf(u), R = P && P.pl ? P.pl.R : 8;
-    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city) };
+    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city), pl: P && P.city && P.pl && P.pl.organic ? P.pl : null };
+  }
+  // round 11, new block 3: a town as a heap (src/06h_pixmap.js cityPlan12) has no streets and is smaller
+  // than its square: how far out its buildings, paving, gardens and trees reach on one side (s along
+  // the main axis), within the band c0..c1 across where the station stands (its house on the north or west)
+  function heapReach(pl, hor, s, c0, c1) {
+    let r = 0;
+    const one = function (x0, y0, x1, y1) {
+      const a0 = hor ? y0 : x0, a1 = hor ? y1 : x1;
+      if (a1 < c0 || a0 > c1) return;
+      const v = s > 0 ? (hor ? x1 : y1) : -(hor ? x0 : y0);
+      if (v > r) r = v;
+    };
+    for (const q of pl.b) one(q[1], q[2], q[3], q[4]);
+    for (const q of pl.ground) one(q[0], q[1], q[2], q[3]);
+    for (const t of pl.trees) one(t[0] - t[2], t[1] - t[2], t[0] + t[2], t[1] + t[2]);
+    return Math.ceil(r);
   }
   function pixRailGeo(e, g) {
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
@@ -12336,7 +12352,12 @@ void main() {
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
     // the ends on the main axis (a town: just outside its ground; a yard: at its edge), and the range
     // across in which each may lie (a town's station anywhere along its edge but its corners)
-    const end = (E, s, in2) => { const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? -(E.R - 10) : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo }; };
+    const end = (E, s, in2) => {
+      // (round 11, new block 3: the station at the heap's rim where the track arrives, its buffer stop 2
+      // art pixels before the outermost building in its band; the station slides less along the edge)
+      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) + 2; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: -5, hi: 5 }; }
+      const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? -(E.R - 10) : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo };
+    };
     // across: the offset d = cb − ca may be anything the two ranges allow. Taken: none (one straight
     // run) if it can be, else the one nearest the middles' own for which every run is 0 or SEG long or
     // more (a slope of SEG or more, and the rest along 0 or SEG or more). A yard's end may also lie

@@ -4612,9 +4612,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const rim = core((x0 + x1) / 2, (y0 + y1) / 2) > 0.8;
       R(x0 - 1, y0 - 1, x1 + (rim && hs(x0, y0, 515) < 0.5 ? 0 : 1), y1 + (rim && hs(y0, x0, 516) < 0.5 ? 0 : 1), MAT.WALK);
     }
-    // the square in the middle from stage 2: paving and a fountain, no building there
+    // the square in the middle from stage 2: paving and a tree (no fountain: its light blue disc read
+    // as a glass dome), no building there
     const sq = st >= 2 ? 2 + (st >> 1) : 0;
-    if (sq) { R(-sq - 1, -sq - 1, sq + 1, sq + 1, MAT.PLAZA); b.push(['fount', -3, -3, 3, 3, 2, 0]); }
+    if (sq) { R(-sq - 1, -sq - 1, sq + 1, sq + 1, MAT.PLAZA); trees.push([-1, -1, 2.6]); }
     // high in the core, low outside: the lots nearest the middle the towers (more and higher with the stage)
     LOTS.sort((u, w) => u[0] - w[0]);
     const nG = [0, 1, 2, 4, 6, 9][st], hG = [0, 6, 7, 9, 11, 13][st];
@@ -5352,6 +5353,39 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         // (review of block 3: «fields between the houses»): no fields inside the plan's area, meadow there
         { const Rz = R * (kind === 1 ? 0.95 : 1.1), y0 = Math.max(0, Math.floor(cy - Rz)), y1 = Math.min(bh - 1, Math.ceil(cy + Rz)), x0 = Math.max(0, Math.floor(cx - Rz)), x1 = Math.min(bw - 1, Math.ceil(cx + Rz));
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < Rz) GZ[y * bw + x] = 1; }
+        // round 11, new block 3 (points 14, 15): light ground under the heap and round a yard's paving,
+        // ragged by a slow noise, then a band of worn, lighter grass (GZ 2) into the meadow: no hard
+        // edge, no ring, no dither (no dotted edges); the distance from the plan's hard ground (not its
+        // lawns and gardens: the green stays green outward)
+        {
+          const H = Math.max(2, Math.round((kind === 1 ? 6 : 5) * sc)), Rh = R + H + 2, hx0 = Math.max(0, Math.floor(cx - Rh)), hx1 = Math.min(bw - 1, Math.ceil(cx + Rh)), hy0 = Math.max(0, Math.floor(cy - Rh)), hy1 = Math.min(bh - 1, Math.ceil(cy + Rh));
+          const hw = hx1 - hx0 + 1, hh = hy1 - hy0 + 1;
+          if (hw > 0 && hh > 0) {
+            const D = new Float32Array(hw * hh);
+            for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const i = (y + hy0) * bw + x + hx0, m = GM[i]; D[y * hw + x] = GR[i] === kind && m && m !== 4 && m !== 13 && m !== 11 ? 0 : 1e9; }
+            for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+              const j = y * hw + x; let v = D[j];
+              if (x > 0) v = Math.min(v, D[j - 1] + 1);
+              if (y > 0) { v = Math.min(v, D[j - hw] + 1); if (x > 0) v = Math.min(v, D[j - hw - 1] + 1.414); if (x < hw - 1) v = Math.min(v, D[j - hw + 1] + 1.414); }
+              D[j] = v;
+            }
+            for (let y = hh - 1; y >= 0; y--) for (let x = hw - 1; x >= 0; x--) {
+              const j = y * hw + x; let v = D[j];
+              if (x < hw - 1) v = Math.min(v, D[j + 1] + 1);
+              if (y < hh - 1) { v = Math.min(v, D[j + hw] + 1); if (x < hw - 1) v = Math.min(v, D[j + hw + 1] + 1.414); if (x > 0) v = Math.min(v, D[j + hw - 1] + 1.414); }
+              D[j] = v;
+            }
+            for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) {
+              const d0 = D[y * hw + x];
+              if (!(d0 > 0) || d0 > H + 2) continue;
+              const X = x + hx0, Y = y + hy0, i = Y * bw + X;
+              if (GR[i] || GM[i] || !Lnd[i]) continue;
+              const hx = bx0 + X + ox, hy = by0 + Y + oy, a = H * (0.45 + 0.4 * noise(hx * 0.09, hy * 0.09, 93));
+              if (d0 < a) { GR[i] = kind; GS[i] = kind === 1 ? Math.max(2, stg) : stg; CL[i] = 1; }
+              else if (d0 < a + 2 * sc) { GZ[i] = 2; CL[i] = 1; }
+            }
+          }
+        }
         const Rr = R + 4 * sc, y0 = Math.max(0, Math.floor(cy - Rr)), y1 = Math.min(bh - 1, Math.ceil(cy + Rr)), x0 = Math.max(0, Math.floor(cx - Rr)), x1 = Math.min(bw - 1, Math.ceil(cx + Rr));
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const i = y * bw + x;
@@ -5924,6 +5958,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         else if (f === 7) put(MAT[1][1]);                     // a field track
         else if (f !== 6) { put(lotC[(f & 15) - 1]); if (f & 16) mul(0.92); }   // (round 7: a parcel in one tone, opaque: the relief no longer shows through it in blobs)
       }
+      if (GZ[i] === 2 && !GR[i] && !GM[i] && !rv) mul(1.1);   // round 11, new block 3: worn grass round a town's or a yard's ground
       if (DEC[i]) { const v = DEC[i]; c[0] = v & 255; c[1] = (v >>> 8) & 255; c[2] = (v >>> 16) & 255; }
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;

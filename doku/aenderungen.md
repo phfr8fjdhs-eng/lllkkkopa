@@ -53,6 +53,14 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: 
   - Kein Acker innerhalb der Fläche einer Stadt, einer Fabrik oder eines Hafens (Wiese statt Feld). Grund: Ackerstreifen liefen bis zwischen die Häuser.
   - Hafen: Beton nur unter dem Bild, auf der Landseite eine Strasse, ein Parkplatz und Rasenstreifen, auch abseits vom Wasser. Grund: Der Boden wurde abseits des Wassers abgeschnitten, übrig blieb die Platte.
 
+- **Neuer Block 3, Stadt als Haufen** (Auftrag geändert: ersetzt Block 3 mit den Punkten 9 bis 14; `cityPlan12` in `src/06h_pixmap.js`, `heapReach` in `src/06_view.js`):
+  - Grundlage ist die Stadt aus Runde 3: ein dichter Haufen ohne Strassen. Die Lose liegen in Reihen von 5 bis 8 Kunstpixeln Höhe, jede Reihe verschoben, dazwischen helle Fugen von 2 Kunstpixeln. Grund: Ohne Strassennetz gibt es kein Raster mehr, das als Quadrat liest.
+  - Umriss: ein welliger Kern und 2 bis 4 Anbauten (Scheiben) am Rand in Richtungen, die nach Fassung und Stufe wechseln (Great Tribes). Für jeden Ort gilt die Fassung mit den wenigsten Bauten im Wasser, darum sehen zwei Städte derselben Stufe verschieden aus.
+  - Höhe: die Lose nächst der Mitte Glastürme (Stufe 1 bis 5: 1, 2, 4, 6, 9 Türme, bis 13 hoch, aussen niedriger), dann Büros, dann flache Blöcke mit Dächern in vier Farben, am Rand Häuser mit Gärten und Bäumen. Ab Stufe 2 ein kleiner Platz in der Mitte mit einem Baum. Grund für den Baum statt eines Brunnens: Die hellblaue Scheibe las sich als Glaskuppel.
+  - Boden: Unter dem Haufen und um den Hof von Fabrik und Hafen liegt heller Boden, sein Rand nach einem langsamen Rauschen gezackt, dann ein Band aus hellerem, abgetretenem Gras. Grund: kein harter Rand und keine Lichtung, aber auch kein gerasterter Übergang (keine gepunkteten Ränder).
+  - Bahnhof: Er steht am Rand des Haufens, dort wo das Gleis ankommt. Der Prellbock liegt 2 Kunstpixel vor dem äussersten Bau im Band des Bahnhofs (`heapReach`). Grund: Der Plan ist grösser als der Haufen, der Bahnhof stand vorher abseits im Gras.
+  - `test/pixmap.js` prüft bei den Städten den Boden des Plans statt Asphalt, weil die Stadt keine Strassen mehr hat.
+
 ## Runde 10: Pixel-Version einfacher, leichter, klarer (ab 05.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 10»), Recherche: `doku/recherche-runde10.md`, Messung: `doku/leistung.md`.
 - **Block 1, Speicher und Zoomen:**

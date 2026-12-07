@@ -1840,7 +1840,23 @@
   const SEG = 20;
   function railEnd(u, K, ox, oy) {   // the building's middle in art pixels, its reach, whether a town
     const P = planOf(u), R = P && P.pl ? P.pl.R : 8;
-    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city) };
+    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city), pl: P && P.city && P.pl && P.pl.organic ? P.pl : null };
+  }
+  // round 11, new block 3: a town as a heap (src/06h_pixmap.js cityPlan12) has no streets and is smaller
+  // than its square: how far out its buildings, paving, gardens and trees reach on one side (s along
+  // the main axis), within the band c0..c1 across where the station stands (its house on the north or west)
+  function heapReach(pl, hor, s, c0, c1) {
+    let r = 0;
+    const one = function (x0, y0, x1, y1) {
+      const a0 = hor ? y0 : x0, a1 = hor ? y1 : x1;
+      if (a1 < c0 || a0 > c1) return;
+      const v = s > 0 ? (hor ? x1 : y1) : -(hor ? x0 : y0);
+      if (v > r) r = v;
+    };
+    for (const q of pl.b) one(q[1], q[2], q[3], q[4]);
+    for (const q of pl.ground) one(q[0], q[1], q[2], q[3]);
+    for (const t of pl.trees) one(t[0] - t[2], t[1] - t[2], t[0] + t[2], t[1] + t[2]);
+    return Math.ceil(r);
   }
   function pixRailGeo(e, g) {
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
@@ -1851,7 +1867,12 @@
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
     // the ends on the main axis (a town: just outside its ground; a yard: at its edge), and the range
     // across in which each may lie (a town's station anywhere along its edge but its corners)
-    const end = (E, s, in2) => { const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? -(E.R - 10) : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo }; };
+    const end = (E, s, in2) => {
+      // (round 11, new block 3: the station at the heap's rim where the track arrives, its buffer stop 2
+      // art pixels before the outermost building in its band; the station slides less along the edge)
+      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) + 2; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: -5, hi: 5 }; }
+      const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? -(E.R - 10) : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo };
+    };
     // across: the offset d = cb − ca may be anything the two ranges allow. Taken: none (one straight
     // run) if it can be, else the one nearest the middles' own for which every run is 0 or SEG long or
     // more (a slope of SEG or more, and the rest along 0 or SEG or more). A yard's end may also lie
