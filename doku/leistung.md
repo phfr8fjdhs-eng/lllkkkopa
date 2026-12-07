@@ -817,3 +817,17 @@ Alle Prozesse nach Block 2 (`prozesse.js`): Seite 244 MB, Spiel-Worker 322, Kach
    - Android: Handy per USB an einen PC, dort in Chrome `chrome://inspect` öffnen und die Seite «inspect» wählen. Im «Performance monitor» stehen Heap und Bilder pro Sekunde; der Tab «Memory» zeigt den Heap pro Worker.
    - iPhone: Safari am Mac, Menü «Entwickler», das iPhone, die Seite. Die Zeitleiste «Speicher» zeigt den Speicher des Tabs.
 6. Zum Vergleich hier (Testumgebung, 4 Kerne, Grafik in Software): Abstand Median 16.7 ms, 23 bis 26 von 360 über 33 ms; JS-Heap 408 MB mit `?worker=0`, sonst 244 MB.
+
+### Block 2: Ergebnis der Prüfung, Messung nachgeholt
+Prüfung 1 (`doku/pruefer/runde12-block2-pruefung1.md`): Punkte 6, 7 und 9 ja, Speicher ja. CPU 1× nein (37 bis 39 von 360, Block 1 im Wechsel 20 bis 37). CPU 4× Median 33 bis 50 ms statt der 16.7 ms oben, bei Last 3 bis 5 durch andere Browser-Tests. In Ruhe nachgemessen (Stand Block 3, Last unter 1.5): CPU 4× Median 33.3 ms, also unter 40 ms, aber knapp. Die 16.7 ms oben waren ein günstiger Lauf; der Median springt zwischen 16.7 und 33.3, weil er auf ganze Bilder fällt.
+
+Grund für «mittlere Kacheln kommen mit DPR 2 nicht»: Auf der langsamen Software-Grafik senkt die Seite die Schärfe (`sharpTick` in `src/06_view.js`). Das Bild wird gestreckt und unscharf, und die Stufe der Landschaft liegt anders, als der Test erwartet. Für Bilder darum `&schaerfe=2`. Auf einem schnellen Gerät tritt das nicht auf.
+
+### Block 3 und Block 4: Messung
+| Stand | Heap nach Zoom | Kacheln | Abstand Median / 95 % / über 33 ms, CPU 1× | CPU 4× | alle Prozesse |
+| --- | --- | --- | --- | --- | --- |
+| nach Block 1 | 407 MB | 29 MB | 16.7 / 33 ms / 18 bis 20 | 33.3 / 100 ms / 153 | 1177 MB |
+| nach Block 3 (8d176c3) | 408 MB | 28 MB | 16.7 / 50 ms / 26 | 33.3 / 100 ms / 149 | 1181 MB |
+| Block 4 (Gebäude) | 408 MB | 28 bis 29 MB | 16.7 / 50 ms / 33 | 33.3 / 117 ms / 150 | 1185 MB |
+
+Alle Prozesse Block 4: renderer 956, gpu-process 117, Kachel-Worker je 43 MB. Block 3 ändert nur das Bild der schrägen Gleise nah, Block 4 nur die Bilder der Gebäude (einmal gebaut); der Speicher bleibt im Rauschen von Block 1 (Punkt 17). Die Zahl über 33 ms bei CPU 1× schwankt zwischen Läufen um ±8 (Block 1 allein 18 bis 37 in der Prüfung).

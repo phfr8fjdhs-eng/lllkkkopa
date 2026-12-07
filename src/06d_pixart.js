@@ -500,8 +500,10 @@
       const cx = (w - 1) / 2, cy = (h - 1) / 2, r = Math.min(w, h) / 2 - 0.5;
       for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) { const d = Math.hypot(xx - cx, yy - cy); if (d <= r + 0.2) P(xx, yy, d > r - 0.6 ? K.wh0 : K.as1); }
       const hx = Math.round(cx), hy = Math.round(cy);
-      if (r >= 2.5) for (const q of [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1], [0, 0]]) P(hx + q[0], hy + q[1], K.wh0);
-      else P(hx, hy, K.wh0);
+      // the H only where it has room (halved for the game zoom, src/06f_pixdraw.js, it read as a «C»);
+      // smaller a light cross in the dark disc, which keeps a light pixel when halved
+      const mk = r >= 3.5 ? [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1], [0, 0]] : [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]];
+      for (const q of mk) P(hx + q[0], hy + q[1], K.wh0);
     } else {
       // the stair hut, 3 × 2, and two cooling units of 2 × 1 on a dark foot
       P(1, 1, K.wh1); P(2, 1, K.wh1); P(3, 1, K.wh2); P(1, 2, K.st4); P(2, 2, K.st5); P(3, 2, K.st4);
@@ -703,9 +705,9 @@
     // paving and square the shadow is the dark blue grey, one tone apart from every wall
     if (pl.organic) { SHC[2] = C('#3d4552'); SHC[3] = C('#3d4552'); }
     const pcx = iso.p.cx, pcy = iso.p.cy;
-    const out = pl.simple ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it)
+    const out = pl.simple && !pl.organic ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it; round 12, point 13: the heap's towers throw their long shadow out over the grass too)
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };
-    iso.p.castShadows(HK, groundShade);
+    iso.p.castShadows(HK, groundShade, !!pl.organic);
     return iso.p.trim();
   }
   // a house of the country (round 3, modern): small, white with a grey or red roof; v 4, 5: a farm

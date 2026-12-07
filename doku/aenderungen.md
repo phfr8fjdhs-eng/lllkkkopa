@@ -27,7 +27,16 @@ Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: 
   - An den Ecken gerade → schräg hat das nähere Stück Vorrang (Abstand zu den Nachbarstücken), innen ein runder Stoss. So laufen die Schienen ohne Versatz und ohne Lücke weiter (geprüft: Schienen pro Strecke zwei zusammenhängende Linien).
   - Der Prellbock am Ende eines schrägen Stücks steht quer zur Schräge (`bufAt`), sonst stand eine Spitze unter ihm.
   - Sonst an den Gleisen nichts geändert (gerade Stücke, Schwellen, Brücken, Bahnhöfe wie vorher). Bild: `docs/assets/runde12/gleis45.png`.
+  - Prüfung von Block 2 (`doku/pruefer/runde12-block2-pruefung1.md`): 6, 7, 9 ja; 8 nur Speicher und CPU 4× (Median 33.3 ms in Ruhe), CPU 1× nein. Zweite Prüfung nicht gemacht, der Rest steht unter «Offen» (`doku/leistung.md`).
   - Szene 172 in «Änderungen» (Länderfarben beim Zoomen, schräges Gleis, Speicher).
+- **Block 4, Gebäude** (`src/06d_pixart.js`, `src/06h_pixmap.js`, `src/06c_pixel.js`; nur Pixel-Version):
+  - Jeder Turm bekommt sein eigenes Dach Pixel für Pixel (`roofTop`): eine helle Brüstung um ein mittelgraues Dach, darauf je nach Art Treppenhaus und Lüftung, ein Dachgarten mit Baum oder ein Wassertank mit Mast. Grund: Ein Flachdach liest sich von oben erst durch das, was darauf steht (Recherche Block 4).
+  - Der höchste Turm jeder Stadt ist breiter als sein Grundstück (8 oder 9), um 3 höher und hat eine abgesetzte Krone mit Helipad (`gtower` Art 3). Die Grundstücke unter seinem Fuss bleiben Belag. Das «H» erscheint nur, wo es Platz hat; im halbierten Bild des Spielzooms wurde es zu einem «C», darum dort ein helles Kreuz.
+  - Büros in vier Formen nach dem Ort (`office`): Quader, L mit niedrigem Flügel, zwei Stufen, Ring um einen Hof. Dachfarben: Grau nur noch etwa 30 %, Terrakotta, Sand und Schiefer je etwa ein Fünftel.
+  - Stufe 0 und 1 sind schon eine kleine Stadt: ein Turm in der Mitte (Stufe 1 und 2 zwei), rote Häuser am Rand; Stufe 0 hat mehr Platz (Radius 15) und einen grösseren Kern.
+  - Schatten: Auf der Stadt füllt jeder Strahl alle leeren Pixel, über die er läuft (`castShadows(…, fill)`). So liegt der Schatten eines Turms als geschlossenes Band bis zur Spitze auf Belag und Gras, statt als Reihe von Punkten. Grund: Vorher lag er nur auf dem eigenen Belag und brach an jedem Nachbarn ab.
+  - Fabrik und Militär liegen auf einem Fleck mit unregelmässigem, weichem Rand (`blob` in `yardPlan`, `organic`) statt auf der grauen Platte mit Zaun, wie die Stadt.
+  - Speicher unverändert (alle Prozesse 1185 MB, Block 1 1177). Bilder: `doku/runde12-bilder.md`.
 
 ## Runde 11: Pixel-Version, Grafikkarte, Länder, Städte, Bahn (ab 06.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 11»), Recherche: `doku/recherche-runde11.md`, Messung: `doku/leistung.md`.

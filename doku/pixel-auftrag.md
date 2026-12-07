@@ -1303,4 +1303,14 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 ## Stand Runde 12, Block 4 (Gebäude), Zwischenstand Musterbild
 - Musterbild (Punkt 18): `docs/assets/runde12/stadt_vergleich3.png` (Runde 3, Runde 11, neu; oben zz 16, unten zz 8, DPR 2, nichts geglättet).
 - Neu darin: eigenes Dach pro Turm (Brüstung, Aufbauten, Dachgarten, Tank), der höchste Turm jeder Stadt mit Krone und Helipad, Büros in vier Formen und Dachfarben, Stufe 0 als kleine Stadt (ein Turm, zwei rote Häuser), Flugabwehr und Fabrik auf weichem Fleck statt grauer Platte.
-- NÄCHSTER SCHRITT: Rückmeldung zum Musterbild abwarten ist nicht verlangt; weiter mit Schatten der Türme, Fabrikboden, Messung, Prüfung.
+- NÄCHSTER SCHRITT: weiter mit Schatten der Türme, Fabrikboden, Messung, Prüfung.
+
+## Stand Runde 12, Block 4 (Gebäude)
+- 13: Turmdächer mit Aufbauten, Dachgarten, Tank; der höchste Turm mit Krone und Helipad; Wand vorne sichtbar; Schatten als geschlossenes Band nach rechts unten.
+- 14: Büros in vier Formen (Quader, L, zwei Stufen, Hof) und vier Dachfarben.
+- 15: Ab Stufe 0 ein Turm in der Mitte, ab Stufe 1 und 2 zwei, rote Häuser nur am Rand (`stufen_r11_r12.png`). Auf einem Fluss fällt der Turm weg wie jedes Gebäude dort.
+- 16: Fabrik und Flugabwehr auf weichem, unregelmässigem Fleck, keine graue Platte, kein Zaun.
+- 17: Gebäude und Landschaft im Spielzoom in gleicher Pixelgrösse (bei voller Schärfe; mit gesenkter Schärfe streckt der Browser alles gleich). Speicher wie Block 1 (Heap 408 MB, alle Prozesse 1185 MB).
+- 18: Musterbild `stadt_vergleich3.png` gepusht.
+- Tests: `schnell`, `neu`, `det`, `posture`, `pixel`, `pixmap`, `pixgleich` grün.
+- NÄCHSTER SCHRITT: Prüfung von Block 4, dann Schlussprüfung aller Punkte und Bericht.

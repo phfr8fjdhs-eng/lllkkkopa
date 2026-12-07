@@ -159,7 +159,9 @@
   // each pixel standing above the ground throws its shadow along the light (to the lower right); it
   // falls on the ground (empty pixels: see-through black of the one shadow strength) or on a lower
   // thing (one step darker), never on the thing itself. hk: world steps per step of height.
-  Pix.prototype.castShadows = function (hk, groundShade) {
+  // fill (round 12, point 13): every empty pixel the ray crosses is in shadow too, so a tower's shadow on
+  // the ground is one solid band from its foot to the tip, not a row of dots where the rays end
+  Pix.prototype.castShadows = function (hk, groundShade, fill) {
     const w = this.w, h = this.h, d = this.d, z = this.z, id = this.id;
     if (!z) return this;
     const S = PV.grid ? PV.s : 2, dx = S * hk, dy = S * hk + PV.gz, sa = pack(0, 0, 0, Math.round(G.PIX_STYLE.shade * 255));
@@ -172,6 +174,7 @@
         if (tx >= w || ty >= h) break;
         const j = ty * w + tx, zz = zi - t;
         if (zz <= 0.5) { if (!d[j] || hit[j] === 1) hit[j] = 1; break; }
+        if (fill && !d[j]) { hit[j] = 1; continue; }
         if (d[j] && id[j] !== id[i] && this.k[j] && z[j] > 0 && Math.abs(z[j] - zz) <= 1.6) { hit[j] = hit[j] || 2; break; }
       }
     }
