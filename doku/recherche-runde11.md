@@ -39,3 +39,11 @@
 - OpenTTD (wiki.openttd.org, Stations Tracks; Quellcode `station_land.h`): Gleis und Bahnhof sind Bilder für die nahe Stufe, die beim Herauszoomen verkleinert werden; das Bahnhofsdach ist eine eigene Ebene über dem Bahnsteig. Lesbar bleibt, was grosse helle und dunkle Flächen hat (Dach, Bahnsteig), nicht die Kleinteile.
 - Licht und Schnee in Pixel-Art (opengameart.org «chapter 4 shadow and light», finearttutorials.com Berge): eine Lichtrichtung; die Kante zwischen Licht und Schatten ist an kantigen Formen (Graten) scharf; Schnee liegt auf den Graten und den Hängen weg von der Sonne, die Sonnenseite zeigt mehr Fels.
 - Umgesetzt: Gleis mit dunklem Bett und hellen Schienen nur in der nahen Stufe und im Spielzoom, mittel und weit eine feine Linie in der Farbe des Besitzers; der Bahnhof als ein grösseres Bild mit Bahnsteig und Dach; Schnee nach Höhe, Steilheit und Lichtseite statt nach runden Flecken.
+
+## Neuer Block 3: Stadt als Haufen (Änderung am Auftrag)
+- Ara: History Untold, Dev Diary «City Layouts» (arahistoryuntold.com/city-layouts, civfanatics.com): Die ersten Städte wirkten gleichförmig «wie Pizzen». Gelöst mit einer kleinen Zahl Grundlayouts, die auf die unregelmässige Region gelegt werden. Dichte und Höhe wachsen von der Mitte aus und mit der Bevölkerung.
+- The Great Tribes (gamedev.net, Devblogs 1 und 32): Eine Stadt besteht aus mehreren «urbanisierten» Feldern. Laut Auftrag (Devblog 31) fiel die quadratische Stadt auf; gelöst mit reinen Zier-Anbauten am Rand, die je nach Wachstumsrichtung wechseln.
+- The Battle of Polytopia: Jede Stufe macht die Stadt höher und reicher an Einzelheiten. Die Stufe liest man an der Höhe der Mitte.
+- Farthest Frontier (Journey Log #08) und Age of Empires («Splats und Decals»): Ein Gebäude steht auf einem eigenen Boden, der weich ins Gelände übergeht.
+- Songs of Conquest und Northgard: Siedlungen sind Haufen von Gebäuden im Gebiet, ohne Strassennetz; Wege entstehen nur nach aussen.
+- Gewählt: Die Stadt aus Runde 3 (dichter Haufen ohne Strassen, Türme in der Mitte, Bäume dazwischen, heller Boden) als Grundlage. Kern als Ring um die Mitte, dazu Anbauten am Rand in Richtungen, die nach Ort und Stufe wechseln und Wasser meiden. Höhe nach Abstand zur Mitte, mit jeder Stufe mehr und höhere Türme. Ein heller Boden, der am Rand in Stufen ins Gras ausläuft.

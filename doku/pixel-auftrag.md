@@ -1005,3 +1005,91 @@ wie sie auf welcher Zoomstufe gezeichnet werden), OpenTTD/Transport Fever
 - **Tests:** `schnell`, `pixmap`, `pixel`, `neu 171`, `pixgleich` gegen main: alles gleich.
 - **NÄCHSTER SCHRITT:** zweite Prüfung Block 3 (Punkte 9, 11, 12, 14); dann Schlussbilder und Schlussprüfung.
 
+## Runde 11, Änderung Block 3 (Auftrag wörtlich)
+# Änderung am Auftrag Runde 11: neuer Block 3 (Städte)
+
+Hänge das wörtlich an doku/pixel-auftrag.md an («Runde 11, Änderung
+Block 3»). Der alte Block 3 (Punkte 9 bis 14) fällt weg und wird durch
+diesen ersetzt. Block 1 ist fertig, Block 2 (Länder je nach Zoom) und
+Block 4 (Bahn, Schnee) bleiben wie geplant. Alle Regeln aus «So arbeitest
+du», «Kontrolle durch Agenten» und «Nicht machen» gelten weiter.
+
+## Warum
+Die Stadt aus Runde 10 (Raster aus gleichen grauen Kästen mit Strassen
+dazwischen, auf einer quadratischen Lichtung) ist hässlich. Sie sieht aus
+wie ein Parkplatz oder ein Schachbrett, nicht wie eine Stadt.
+
+Die moderne Stadt aus Runde 3 hat besser ausgesehen: Commit b3835d2,
+Bild `docs/assets/runde3/modern_mittelalter_szene_nah.png` (linke Hälfte,
+im Git-Verlauf, z. B. `git show 1285d53:docs/assets/runde3/...`). Dort:
+- ein dichter Haufen Gebäude, KEINE Strassen in der Stadt;
+- Hochhäuser in der Mitte, kleinere Gebäude aussen;
+- Bäume und Grün zwischen den Gebäuden;
+- ein heller Stadtboden darunter.
+
+Diese Stadt ist der AUSGANGSPUNKT, nicht das Ziel. Sie soll besser werden,
+nicht einfach zurückkopiert.
+
+## Zuerst nachschauen (Pflicht, vor dem ersten Code)
+Nachschauen, welche Spiele das gleiche Problem hatten (Städte sahen
+eckig, steif oder gleichförmig aus) und wie sie es gelöst haben. Ergebnis
+in doku/recherche-runde11.md, 5 bis 8 Zeilen. Mindestens diese Quellen,
+dazu 2 bis 3 eigene:
+- Ara: History Untold, Developer Diary «City Layouts»
+  (arahistoryuntold.com/city-layouts): Stadtlayouts werden auf die
+  unregelmässige Region angepasst, damit keine zwei gleich aussehen;
+  Gebäude werden mit der Bevölkerung grösser und höher, Dichte von der
+  Mitte aus.
+- The Great Tribes, Devblog 31 (gamedev.net): Die quadratische Stadt fiel
+  den Spielern auf; gelöst mit reinen Zier-Anbauten am Rand, die je nach
+  Wachstumsrichtung wechseln und einen natürlichen Umriss geben.
+- The Battle of Polytopia: Städte wachsen mit jeder Stufe in Höhe und
+  Detail, eine Stadt ist sofort lesbar.
+- Farthest Frontier, Journey Log #08: Jedes Gebäude steht auf einem
+  Boden-Decal (Pflaster, Erde, Wege), so wirkt es eingebaut.
+- Songs of Conquest: Siedlungen als Haufen in der Landschaft.
+- Eigene Suche, z. B. «Old World city art», «Total War campaign map
+  settlement», «Northgard village», «pixel art top down town cluster».
+
+Wenn nach dem ersten Musterbild etwas nicht passt: wieder nachschauen, wie
+andere es machen, nicht herumprobieren.
+
+## Vorgehen
+- Den Code der Runde-3-Stadt aus dem Git-Verlauf holen (b3835d2, die
+  moderne Stadt in src/06h_pixmap.js / src/06d_pixart.js) und als
+  Grundlage nehmen. Auf den heutigen Blick (gerade von oben, Runde 4+)
+  und die sechs Stufen aus Runde 10 übertragen.
+- Nach höchstens 45 Minuten ein Musterbild machen: Runde 3, Runde 10 und
+  neu nebeneinander, gleiche Stufe, im Spielzoom und nah. Als
+  `docs/assets/runde11/stadt_vergleich.png` ablegen und pushen, dann
+  weiterarbeiten (nicht warten).
+- Wenige Bausteine in einem Atlas (Speicher wie Runde 10 oder weniger).
+
+## Punkte (Prüfer: nur ja/nein)
+9. Keine Strassen in der Stadt: Die Gebäude stehen dicht als Haufen.
+   Dazwischen höchstens schmale helle Fugen, kleine Plätze und Bäume.
+   Nur am Rand schliesst die Landstrasse (und das Gleis) an.
+10. Kein Quadrat, keine Raute: Die Stadt hat einen natürlichen Umriss.
+   Kern plus Anbauten am Rand (wie Great Tribes), die je nach Stufe und
+   Gelände (Wasser, Hang, Grenze) in andere Richtungen wachsen. Zwei
+   Städte gleicher Stufe sehen nicht gleich aus.
+11. Höhe von innen nach aussen, klar sichtbar: Hochhäuser im Kern, darum
+   mittlere Blöcke, aussen kleine Häuser mit Gärten. Mit jeder Stufe mehr
+   und höhere Türme (wie Polytopia).
+12. Gebäude verschieden: unterschiedliche Grössen, leicht versetzt, 3 bis
+   4 Dachfarben und -formen, dunkler Umriss, Schlagschatten in eine
+   Richtung. Kein Gitter aus gleichen Kästen.
+13. Grün in der Stadt: Bäume und kleine Grünflächen zwischen den Gebäuden
+   wie in Runde 3, nach aussen mehr Grün.
+14. Eingebaut in die Landschaft: heller Stadtboden unter dem Haufen, dessen
+   Rand weich ins Gras übergeht (wie die Decals in Farthest Frontier).
+   Keine harte rechteckige Lichtung, keine braunen Kreise.
+15. Fabriken und Häfen stehen ebenfalls auf so einem Boden.
+16. Weiter wie Runde 10: nie über die Grenze, sechs Stufen nach Level,
+   keine Glaskuppeln, keine leuchtenden Fenster, Speicher nicht höher.
+
+## Hinweis zu Block 4
+Weil es in der Stadt keine Strassen mehr gibt, steht der Bahnhof am Rand
+der Stadt, dort wo das Gleis ankommt.
+
+## Stand Runde 11, neuer Block 3
