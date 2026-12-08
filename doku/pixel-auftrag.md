@@ -1484,4 +1484,8 @@ Crusader Kings, OpenFront), ruhige Paletten für viele Länder.
   - Punkt 2: höchstens 3 neue Kachelbilder pro Bild (`upMax`, `glTake`). Der Rest kommt im nächsten Bild, bis dahin steht der gröbere Ersatz.
   - Punkt 3: CPU 1× 6 und 9 von 360 über 33 ms (vorher 36). CPU 4× Median 33.2 ms. Heap 408 MB, alle Prozesse 1136 MB, Kachel-Worker 41 MB.
   - Hauptgrund für die langsamen Bilder: Die Worker bauten während des Zoomens Zwischenstufen. Die Sperre hängt jetzt am gewünschten Zoom.
-- NÄCHSTER SCHRITT: Prüfer für Block 1, dann Block 2 (Stadt ruhiger), Musterbild nach höchstens 45 Minuten.
+- Prüfung Block 1: 1 und 2 ja, 3 nein (12 von 360 über 33 ms, Ziel 10; Runde 12 dort 32). Nachbessern nach Block 3.
+- Block 2 (Stadt): grössere Lose, weniger Türme (1, 1, 2, 3, 4, 5) dunkel mit hellem Dach, Sockel unter den Türmen, ruhige helle Dächer mit grossen Dachgärten, dunkler Rand um den Stadtboden, Platz als Park. Turm am Fluss rückt aufs nächste trockene Los, notfalls statt eines Hauses (Stufe 0). Musterbild `docs/assets/runde13/stadt_vergleich4.png`.
+- Block 3: Hafen und Fabrik auf unregelmässigem Fleck ohne Quadrat und ohne Zufahrt. Strasse am Gleis aus sauberer Mittellinie verbreitert: gleich breit auf der Schräge, Treppe 1-1-1, Mittellinie durchgehend, Kreuzung als langes S.
+- Messung nach Block 2 und 3: CPU 1× 9 von 360 über 33 ms, CPU 4× Median 33.3 ms, Heap 408 MB, alle Prozesse 1139 MB, Kachel-Worker 41 MB. Alle Tests grün, pixgleich «alles gleich». Szene 173.
+- NÄCHSTER SCHRITT: Prüfer Block 2 und Block 3, unterdessen Block 4 (Farben ruhiger, Küsten weit) und Nachbesserung Block 1 Punkt 3.

@@ -839,6 +839,8 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | vorher (Runde 12, 1560d46) | 408 MB | 30 MB | 4 / 48 / 41 MB | 16.7 / 50 ms / 36 | 33.3 / 117 ms / 158 | 1182 MB | 42 MB |
 | nach Block 1 | 408 MB | 28 bis 29 MB | 24 / 32 / 26 MB | 16.7 / 33 ms / 6 und 9 (zwei Läufe) | 33.2 / 67 ms / 107 | 1136 MB | 41 MB |
+| Prüfer Block 1 (eigene Worktrees) | 408 MB | – | 23 / 32 / 31 MB | 12 und 12 (Runde 12 dort: 32) | Median 16.8 ms | 1187 und 1075 MB (Runde 12 dort: 1105) | 42 MB |
+| nach Block 2 und 3 | 408 MB | 27 bis 29 MB | – / 26 / 32 MB | 16.7 / 33 ms / 9 | 33.3 / 83 ms / 110 | 1139 MB | 41 MB |
 
 ### Block 1: Wohin die langsamen Bilder gingen
 - Gemessen mit einer Aufzeichnung von Chrome (Tracing) über den Zoomtest. Die Hauptseite war in den langsamen Bildern vor allem am Warten auf die Grafik (`GLES2::ReadPixels`, im Test zeichnet SwiftShader in Software). Die eigenen Skripte brauchten im Mittel 4 ms pro Bild.
@@ -852,3 +854,6 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 - Die harte Grenze `capMB` liegt bei 32 MB, Teile und Kacheln im Bau eingerechnet (`admit` in `src/06j_pixworld.js`). Im späten Spiel bei DPR 2 bleibt sie bei 32 MB statt 48 (zz 8).
 - Kacheln am Rand des Bilds zeigen dann die gröbere Stufe. Bei zz 8 und DPR 2 sieht man das im Bild nicht, weil die mittlere Stufe genügt.
 - Der Zähler `Kacheln` zählt die Teile jetzt mit (vorher nicht).
+
+### Block 2 und 3: Stadt, Hafen, Strasse
+- Die Stadt hat weniger, grössere Gebäude und Bilder. Speicher und Zoom bleiben wie nach Block 1 (Tabelle). Die Strasse neben dem Gleis entsteht jetzt aus einer Linie von Mittelpixeln, die verbreitert wird. Das ist nicht teurer als die Scheiben vorher und wird nur gebaut, wenn sich eine Strecke ändert (`ROADS`).

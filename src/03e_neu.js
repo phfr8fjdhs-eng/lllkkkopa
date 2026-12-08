@@ -147,6 +147,19 @@
   }
   G.NEUES = [
     {
+      n: 173, date: '08.12.2026', title: 'Pixel-Version: ruhigere Städte, Hafen ohne Quadrat, saubere Strasse am Gleis', lang: true, pixel: true,
+      text: 'Städte bestehen aus weniger, dafür grösseren Gebäuden. Die Türme sind dunkel mit hellem Dach und werfen einen deutlichen Schatten, man kann sie auf einen Blick zählen. Die Dächer sind ruhig, oft mit grossem Dachgarten, und ein dunkler Rand fasst die ganze Stadt gegen Wald und Wiese ein. Auch die kleinste Stadt hat einen Turm, an einem Fluss steht er auf dem nächsten trockenen Grund. Hafen und Fabrik stehen auf einem unregelmässigen Fleck statt auf einem Quadrat. Die Strasse neben dem schrägen Gleis ist gleich breit wie die gerade, die Kurve eine saubere Treppe, die Mittellinie durchgehend. Beim Zoomen wechseln die Stufen ruhiger, und im späten Spiel brauchen die Kacheln höchstens 32 MB.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(20, 14, N.fitZoom(30, 20));
+      }
+    },
+    {
       n: 172, date: '07.12.2026', title: 'Pixel-Version: Länderfarben beim Zoomen, Gleis schräg, Hochhäuser mit Dach, weniger Speicher', lang: true, pixel: true,
       text: 'Beim schnellen Zoomen bleiben die Länderfarben immer sichtbar: Eine kleine Länderkarte liegt unter jeder Kachel, die ihre eigenen Farben noch nicht hat, weit weg kräftig, mittel leicht. Ein schräges Gleis ist ein eigenes, sauberes Bild: dunkles Bett, zwei helle Schienen, gleich breit wie das gerade Gleis, und es geht ohne Versatz in das gerade über. Jedes Hochhaus hat ein eigenes Dach mit Aufbauten, Dachgarten oder Wassertank, der höchste Turm jeder Stadt eine Krone mit Helipad. Büros gibt es in vier Formen (Quader, L, zwei Stufen, Hof) und mehreren Dachfarben. Schon die kleinste Stadt hat einen Turm in der Mitte und rote Häuser am Rand. Fabrik und Flugabwehr stehen auf einem Fleck mit weichem Rand statt auf einer grauen Platte. Die Pixel-Version braucht rund 300 MB weniger Speicher. Mit ?messen=1 zeigt sie unten links, wie flüssig sie läuft.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

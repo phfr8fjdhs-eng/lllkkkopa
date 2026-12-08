@@ -45,3 +45,17 @@ Was ich daraus nehme:
 - Saubere Pixelkurven haben gleich lange oder gleichmässig wachsende Stufen (1-1-1, 2-2-2, 3-2-1), keinen Ausreisser wie 3-1-4. Eine Kurve aus vielen überlappenden Scheiben ergibt solche Ausreisser (Klumpen). Darum wird die Strasse als Band mit festem Abstand von einer geglätteten Mittellinie gerastert und nicht aus Scheiben zusammengesetzt; die Mittellinie wird durchgehend gezogen.
 
 Quellen: https://support.ageofempires.com/hc/en-us/articles/4417275201044-Splats-and-Decals · https://wildfiregames.com/forum/topic/14530-terrain-decals · https://polycount.com/discussion/comment/2743561 · https://docs.openttd.org/source/d1/da5/road__cmd_8cpp_source.html · https://www.tt-forums.net/viewtopic.php?p=475675 · https://lospec.com/articles/pixel-art-outlines · https://www.adobe.com/uk/products/firefly/discover/how-to-make-pixel-art.html
+
+## Block 4: Weite Ansicht (Länderfarben, Küsten)
+
+Quellen:
+- Europa Universalis V, «Ultimate Visual Mod» (Länderfarben halb durchsichtig auf hellem Grund, weiche Pastelltöne wie ein Atlas), Paradox-Forum zu den Farbskalen der politischen Karte.
+- OpenFront (`src/core/configuration/Colors.ts`, Gebiete in eigener Ebene).
+- Farbpaletten für viele Kategorien: colorcet (Glasbey), R `colorspace` (HCL-Paletten), seaborn («muted»), EU-Leitfaden «colour for categories».
+
+Was ich daraus nehme:
+- Politische Karten wie EU und CK zeigen Länder in mittelhellen, mässig gesättigten Tönen. Die Länder unterscheiden sich durch den Farbton, nicht durch grelle Sättigung, und die Landschaft bleibt darunter lesbar.
+- Viele Kategorien bleiben unterscheidbar, wenn Helligkeit und Sättigung ähnlich sind und nur der Farbton wandert (HCL, «husl»). Grelle Magenta- und Violetttöne fallen dabei aus der Reihe.
+- Darum: Die Farbe eines Landes auf der Pixel-Karte wird beruhigt (`G.PixMap.calm`). Die Sättigung ist begrenzt, die Helligkeit liegt in der Mitte, Pink wird zu Rosé und Backstein, Violett zu Schieferblau. Die anderen Farbtöne bleiben, und die dunkle Grenzlinie trennt die Nachbarn weiter. Die Verstärkung weit weg sinkt von ×1.8 auf ×1.25.
+
+Quellen: https://catalogue.smods.ru/?p=438100 · https://admin-forum.paradoxplaza.com/forum/threads/updated-political-map-colorscales-with-new-colours.696635 · https://github.com/openfrontio/OpenFrontIO · https://colorcet.holoviz.org/user_guide/Categorical.html · https://colorspace.r-forge.r-project.org/articles/hcl_palettes.html · https://seaborn.pydata.org/tutorial/color_palettes.html · https://data.europa.eu/apps/data-visualisation-guide/colour-for-categories

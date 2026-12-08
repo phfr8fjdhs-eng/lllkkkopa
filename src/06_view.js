@@ -2686,7 +2686,8 @@
     }
     const SEF = new Float32Array(SGN.length);
     for (let q = 0; q < SGN.length; q++) SEF[q] = SGN[q];
-    for (let q = 1; q < SGN.length; q++) if (SGN[q] !== SGN[q - 1]) for (let r = -6; r < 6; r++) { const j = q + r; if (j < 0 || j >= SGN.length) continue; const u = (r + 6) / 12, f = u * u * (3 - 2 * u); SEF[j] = SGN[q - 1] + (SGN[q] - SGN[q - 1]) * f; }
+    // (round 13, block 3: over 20 art pixels, not 6: a slant crossing in even steps, not a hard jog across the track)
+    for (let q = 1; q < SGN.length; q++) if (SGN[q] !== SGN[q - 1]) for (let r = -20; r < 20; r++) { const j = q + r; if (j < 0 || j >= SGN.length) continue; const u = (r + 20) / 40, f = u * u * (3 - 2 * u); SEF[j] = SGN[q - 1] + (SGN[q] - SGN[q - 1]) * f; }
     // (round 7, review: steps beside the track) no wave any more: a road beside a straight rail runs straight
     const seed = (c[0] * 7 + c[c.length - 1] * 13) | 0, off = 6 * sc + oPx,   // (round 8: 6, two art pixels of verge beside the track's bed, as the town's avenue)
       amp = 0, rad = big ? 2 * sc + 0.5 : 1 * sc + 0.5;
@@ -2812,6 +2813,16 @@
     }
     let s = 0, si = 0;
     const SMP = [];   // round 8: each sample's middle, its side away from the rail and whether drawn (1), in a plan (0), left out by a track (2)
+    // round 13, block 3 (point 11: «the road beside the slanted track lumpy in its curve»): the extra
+    // verge on a slant (sl) follows a smoothed slant over 8 art pixels, so the road does not step in and
+    // out where the track turns; the road is no chain of discs any more but one clean line of middle
+    // pixels (each step one pixel, no L corners: steps 1-1-1 on a slant) widened by a square of the
+    // road's width: as many pixels across a row on a slant as on a straight, edges in even steps, and
+    // the middle line drawn whole on that line
+    const SLR = [], CP = [];
+    for (let i = 0; i + 1 < P.length; i++) { const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], len = Math.hypot(dx, dy) || 1, v = Math.min(1, 4 * Math.abs(dx * dy) / (len * len)); for (let t = 0; t <= len; t += 0.5) SLR.push(v); }
+    const SLA = new Float32Array(SLR.length);
+    { let acc = 0; const HW = 16; for (let q = -HW; q < SLR.length + HW; q++) { if (q + HW < SLR.length) acc += SLR[Math.min(SLR.length - 1, q + HW)]; if (q - HW - 1 >= 0) acc -= SLR[q - HW - 1]; if (q >= 0 && q < SLR.length) SLA[q] = acc / (Math.min(SLR.length - 1, q + HW) - Math.max(0, q - HW) + 1); } }
     for (let i = 0; i + 1 < P.length; i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
       for (let t = 0; t <= len; t += 0.5, s += 0.5, si++) {
@@ -2824,28 +2835,67 @@
         // round 7 (review: «an offset where the wide and the narrow road meet»): the avenue's asphalt is 6
         // art pixels (y 2..7 of the plan), the road 5; near a town it grows by one on the side away from the
         // rail (the big road moves by half), one step 7 art pixels out: the narrow road tapers into the avenue
-        const tw = nearT < 0.3 ? 0.5 * sc : 0, sl = Math.min(1, 4 * Math.abs(dx * dy) / (len * len)) * sc, w = (off + sl + tw) * fa + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w, rd = big ? rad : rad + tw;
+        const tw = nearT < 0.3 ? 0.5 * sc : 0, sl = (si < SLA.length ? SLA[si] : 0) * sc, w = (off + sl + tw) * fa + amp * Math.min(near, si < DAMP.length ? DAMP[si] : 1) * Math.sin(s / (14 * Math.max(sc, 0.25)) + seed), x = bx0 + nx * w, y = by0 + ny * w;
         // (and over the end of the avenue, 2 art pixels past where the road starts, no rim: no light bar across the asphalt)
         let inside = false;
         for (let q = 0; q < clip.length; q += 3) if (Math.abs(x - clip[q]) < clip[q + 2] && Math.abs(y - clip[q + 1]) < clip[q + 2]) { inside = true; break; }
         SMP.push(x, y, nx, ny, inside ? 0 : SKIP && SKIP[si] ? 2 : 1);
-        if (inside) continue;
+        if (inside) { CP.push(-1e9); continue; }
         // round 8 (review 7.4: a road running into another route's track at a slant, no verge): SKIP above
-        if (SKIP && SKIP[si]) continue;
+        if (SKIP && SKIP[si]) { CP.push(-1e9); continue; }
         // over a river: a bridge (drawn by roadPix over the road), from the river's tiles and 2 art pixels on
         // (second review: only near the middle of the river's tile, where the river runs, not over the whole tile)
         // (round 5: where the landscape draws the river, G.PixWorld.riverPx, so the bridge is as long as the river is wide)
         const wet = si < WET.length && WET[si] && RIV(x / sc, y / sc);
         if (wet) { if (!br) { br = [x, y, x, y, Math.abs(dx) >= Math.abs(dy)]; bridges.push(br); } br[0] = Math.min(br[0], x); br[1] = Math.min(br[1], y); br[2] = Math.max(br[2], x); br[3] = Math.max(br[3], y); brLast = si; }
         else if (si - brLast > 12) br = null;   // (round 6: a gap under 6 art pixels stays one bridge)
-        if ((big ? (s % 6) < 3 : lv === 0 && (s % 8) < 2) && !(si < DAMP.length && DAMP[si] < 1)) line.add(Math.floor(y - ny * tw) * 65536 + Math.floor(x - nx * tw));   // the dashed centre line (modern; round 5: a short dash on the country road too, it reads as a road)
-        const R2 = Math.ceil(rd + 1);
-        for (let yy = Math.floor(y - R2); yy <= Math.ceil(y + R2); yy++) for (let xx = Math.floor(x - R2); xx <= Math.ceil(x + R2); xx++) {
-          const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y), key2 = yy * 65536 + xx;
-          if (d <= rd) { body.add(key2); if (big && d <= rd - 1) mid.add(key2); }
-          else if (d <= rd + 1 && near >= 0.1 && (G.PIX_STYLE.era !== 'mittelalter' || ((xx + yy) & 1))) rim.add(key2);   // round 5: the modern road's rim solid (review: zigzag)
-        }
+        // the middle pixel (back by the taper: the taper widens the road outward by one, below), whether the
+        // middle line runs here (round 5: on the country road too, it reads as a road; round 13: whole,
+        // not in dashes) and whether it has a rim
+        CP.push(Math.floor(x - nx * tw), Math.floor(y - ny * tw), (big || lv === 0) && !(si < DAMP.length && DAMP[si] < 1) ? 1 : 0, near >= 0.1 ? 1 : 0, tw > 0 && !big ? 1 : 0, Math.round(nx), Math.round(ny));
       }
+    }
+    {
+      // runs of middle pixels between breaks: joined where a step jumps, then thinned (no L corners)
+      const W0 = Math.max(1, Math.round(2 * rad)), a0 = Math.floor((W0 - 1) / 2), a1 = W0 - 1 - a0, med = G.PIX_STYLE.era === 'mittelalter';
+      const stamp = function (x, y, lo, hi, set, chk) { for (let yy = y - lo; yy <= y + hi; yy++) for (let xx = x - lo; xx <= x + hi; xx++) if (!chk || !med || ((xx + yy) & 1)) set.add(yy * 65536 + xx); };
+      const run = [];
+      const flush = function () {
+        if (!run.length) return;
+        const L = [];   // x, y, line, rim, taper, nx, ny
+        for (let q = 0; q < run.length; q += 7) {
+          const x = run[q], y = run[q + 1], n = L.length;
+          if (n) {
+            const px = L[n - 7], py = L[n - 6];
+            if (px === x && py === y) continue;
+            const m2 = Math.max(Math.abs(x - px), Math.abs(y - py));
+            for (let j = 1; j < m2; j++) L.push(Math.round(px + (x - px) * j / m2), Math.round(py + (y - py) * j / m2), run[q + 2], run[q + 3], run[q + 4], run[q + 5], run[q + 6]);
+          }
+          L.push(x, y, run[q + 2], run[q + 3], run[q + 4], run[q + 5], run[q + 6]);
+        }
+        const keep = new Uint8Array(L.length / 7).fill(1);
+        for (let j = 1, pj = 0; j + 1 < keep.length; j++) {
+          const a = pj * 7, b = j * 7, c2 = (j + 1) * 7;
+          if (Math.abs(L[a] - L[c2]) === 1 && Math.abs(L[a + 1] - L[c2 + 1]) === 1 && Math.abs(L[a] - L[b]) + Math.abs(L[a + 1] - L[b + 1]) === 1 && Math.abs(L[c2] - L[b]) + Math.abs(L[c2 + 1] - L[b + 1]) === 1) keep[j] = 0;
+          else pj = j;
+        }
+        for (let j = 0; j < keep.length; j++) {
+          if (!keep[j]) continue;
+          const b = j * 7, x = L[b], y = L[b + 1];
+          stamp(x, y, a0, a1, body, false);
+          if (L[b + 4]) stamp(x + L[b + 5], y + L[b + 6], a0, a1, body, false);
+          if (big && W0 >= 3) stamp(x, y, a0 - 1, a1 - 1, mid, false);
+          if (L[b + 3]) stamp(x, y, a0 + 1, a1 + 1, rim, true);   // round 5: the modern road's rim solid (review: zigzag)
+          if (L[b + 2]) line.add(y * 65536 + x);
+        }
+        run.length = 0;
+      };
+      for (let q = 0; q < CP.length;) {
+        if (CP[q] === -1e9) { flush(); q++; continue; }
+        for (let j = 0; j < 7; j++) run.push(CP[q + j]);
+        q += 7;
+      }
+      flush();
     }
     // round 8 (phase 4: a road stopped in the grass where another route's track came near): where the road
     // is left out by a track (or its route ends with no plan), it ends in a turning circle, on its side away
