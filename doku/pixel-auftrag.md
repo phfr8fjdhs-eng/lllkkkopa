@@ -1486,4 +1486,4 @@ Crusader Kings, OpenFront), ruhige Paletten für viele Länder.
 - Messung zuletzt: Heap 408 MB, Kacheln 29 MB, alle Prozesse 1118 bis 1185 MB (Runde 12: 1183), Kachel-Worker 42 MB. Alle Tests grün, pixgleich «alles gleich».
 - Offen: Kerben von 1 Pixel am äusseren Rand, wo die Strasse am Gleis von schräg nach gerade biegt (Block 3, Punkt 11; `roadShape` in `src/06_view.js`, Querstreifen `span`). Warum: Am Wechsel der Ausrichtung (`HZ`) treffen Streifen in Reihe und in Spalte aufeinander, ihre Enden schliessen aussen nicht ganz. Beide Prüfungen sind gebraucht.
 - Offen: Die Teile der nahen Stufe gehen ohne das Budget pro Bild hoch (`src/06j_pixworld.js`, Hochladen der Teile neben `glTake`). Beim Sprung auf «nah» gibt es ein Bild mit bis zu 27 Texturen. Warum offen: Punkt 3 ist auch so erfüllt, und ein Umbau braucht eine neue Zeitmessung.
-- NÄCHSTER SCHRITT: Vergleichsbilder neu aufnehmen, Schlussprüfer für alle Punkte, Bericht.
+- NÄCHSTER SCHRITT: Schlussprüfung Runde 13 neu starten (brach am Stundenlimit ab), dann Offenes; alles in `doku/uebergabe.md`.
