@@ -831,3 +831,24 @@ Grund für «mittlere Kacheln kommen mit DPR 2 nicht»: Auf der langsamen Softwa
 | Block 4 (Gebäude) | 408 MB | 28 bis 29 MB | 16.7 / 50 ms / 33 | 33.3 / 117 ms / 150 | 1185 MB |
 
 Alle Prozesse Block 4: renderer 956, gpu-process 117, Kachel-Worker je 43 MB. Block 3 ändert nur das Bild der schrägen Gleise nah, Block 4 nur die Bilder der Gebäude (einmal gebaut); der Speicher bleibt im Rauschen von Block 1 (Punkt 17). Die Zahl über 33 ms bei CPU 1× schwankt zwischen Läufen um ±8 (Block 1 allein 18 bis 37 in der Prüfung).
+
+## Runde 13 der Pixel-Version (ab 08.12.2026)
+Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/speicher.js` (CPU 1× und 4×), `test/prozesse.js`, spätes Spiel mit `PHASE=spaet DPR=2 WAIT=10000 Q='&schaerfe=2' NAMES=mittel,spiel,nah node test/pixshot.js erde <ordner> 3,8,16`. Telefonzahlen: keine.
+
+| Stand | Heap nach Zoom | Kacheln (speicher.js) | spätes Spiel mittel / spiel / nah | Abstand Median / 95 % / über 33 ms, CPU 1× | CPU 4× | alle Prozesse | Kachel-Worker |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| vorher (Runde 12, 1560d46) | 408 MB | 30 MB | 4 / 48 / 41 MB | 16.7 / 50 ms / 36 | 33.3 / 117 ms / 158 | 1182 MB | 42 MB |
+| nach Block 1 | 408 MB | 28 bis 29 MB | 24 / 32 / 26 MB | 16.7 / 33 ms / 6 und 9 (zwei Läufe) | 33.2 / 67 ms / 107 | 1136 MB | 41 MB |
+
+### Block 1: Wohin die langsamen Bilder gingen
+- Gemessen mit einer Aufzeichnung von Chrome (Tracing) über den Zoomtest. Die Hauptseite war in den langsamen Bildern vor allem am Warten auf die Grafik (`GLES2::ReadPixels`, im Test zeichnet SwiftShader in Software). Die eigenen Skripte brauchten im Mittel 4 ms pro Bild.
+- Ein reines Neuzeichnen ohne neue Kacheln ist schnell: bei zz 3, 8 und 16 fast alle Bilder unter 17 ms.
+- Langsam wurde es, weil die zwei Kachel-Worker während des Zoomens rechneten: 4.9 und 3.3 s von 7.7 s, auf 4 Kernen neben Seite, Grafik und Compositor. Dafür gab es zwei Gründe:
+  - Die Sperre nach einem Zoom (`settleMs`, Runde 11) hing am gerasterten Zoom. Dieser steht auf einer ganzen Vergrösserung bis zu 15 Bilder lang still, auch wenn weiter gezoomt wird. Nach 250 ms begannen die Worker die Zwischenstufe. Jetzt zählt der gewünschte Zoom vor dem Rastern (`cam.zw`).
+  - Die kleinen groben Ersatzkacheln (Stufe 2 bis 4) flogen als älteste zuerst hinaus und wurden bei jedem Zoom zurück neu gebaut. Jetzt gehen sie erst nach den feinen.
+- Mit beidem baut der Zoomtest keine einzige Kachel mehr, solange gezoomt wird. Erst 250 ms nach dem letzten Zoom geht es weiter.
+
+### Block 1: Kacheln im späten Spiel höchstens 32 MB
+- Die harte Grenze `capMB` liegt bei 32 MB, Teile und Kacheln im Bau eingerechnet (`admit` in `src/06j_pixworld.js`). Im späten Spiel bei DPR 2 bleibt sie bei 32 MB statt 48 (zz 8).
+- Kacheln am Rand des Bilds zeigen dann die gröbere Stufe. Bei zz 8 und DPR 2 sieht man das im Bild nicht, weil die mittlere Stufe genügt.
+- Der Zähler `Kacheln` zählt die Teile jetzt mit (vorher nicht).

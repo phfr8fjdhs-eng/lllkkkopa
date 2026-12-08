@@ -3,6 +3,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Runde 13: Pixel-Version, Kacheln, Stadt ruhiger, Fabrik und Hafen, weite Ansicht (ab 08.12.2026)
+Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 13»), Recherche: `doku/recherche-runde13.md`, Messung: `doku/leistung.md` («Runde 13»).
+- **Block 1, Kacheln und Stufenwechsel** (nur `src/06j_pixworld.js`, `src/06c_pixel.js`):
+  - Harte Grenze `G.PIX_STYLE.capMB` 32 MB für Kacheln, Teile und Kacheln im Bau (`admit`). Vor jedem Auftrag wird Platz gemacht. Zuerst gehen feine Kacheln, die in diesem Bild niemand will, dann grobe, dann Kacheln im Bild weiter weg von der Mitte. Heimkacheln gehen zuletzt (`HOMEK`, `rankOf`). Reicht der Platz nicht, wird die Kachel nicht gebaut, und die gröbere Stufe steht ein. Grund: Wie Mapbox und MapLibre ein festes Budget, statt Kacheln im Bild nie zu verdrängen (Runde 12: im späten Spiel 48 MB).
+  - Höchstens `upMax` 3 neue Kachelbilder pro Bild auf die Grafikkarte (`glTake`). Eine fertige Kachel wartet ein Bild unter ihrem gröberen Ersatz. Grund: Babylon.js und 3DTilesRenderer laden pro Bild nur wenige Texturen, sonst ruckelt es.
+  - Die Sperre nach dem Zoomen hängt am gewünschten Zoom vor dem Rastern (`cam.zw`), nicht mehr am gerasterten. Grund: Der gerasterte Zoom stand während des Zoomens bis zu 15 Bilder still, und die Worker bauten Zwischenstufen. Das kostete auf 4 Kernen die Rechenzeit der Grafik (Chrome-Aufzeichnung, `doku/leistung.md`).
+  - Grobe Kacheln (Stufe 2 und höher) verdrängt nur noch die harte Grenze, nicht die weiche `cacheMB`. Grund: Sie wurden bei jedem Zoom zurück neu gebaut.
+  - Ergebnis: Kacheln im späten Spiel 32 statt 48 MB. Über 33 ms bei CPU 1×: 6 und 9 statt 36 von 360. CPU 4×: Median 33.2 statt 33.3 ms, 107 statt 158 über 33 ms. Heap 408 MB wie vorher, alle Prozesse 1136 statt 1182 MB.
+  - `test/speicher.js` zeigt zusätzlich die Grafikkarte (Uploads, zurückgehaltene Kachelbilder, abgelehnte Kacheln) und nimmt `Q=` für Schalter in der Adresse.
+
 ## Runde 12: Pixel-Version, Speicher, Zoomen, Gleis unter 45°, Gebäude (ab 07.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 12»), Recherche: `doku/recherche-runde12.md`, Messung: `doku/leistung.md` («Runde 12»).
 - **Block 1, Speicher senken** (nur die Pixel-Version; `pixgleich` gegen main «alles gleich»):

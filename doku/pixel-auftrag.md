@@ -1366,3 +1366,122 @@ doku/pixel-auftrag.md an («Auf main»).
 - main vorher/nachher (Commit), Tests, GitHub-Prüfung, die drei Seiten ok.
 - Für den Besitzer in einfachen Worten: wie er auf dem Handy den
   Zoomtest startet und welche Zahlen er zurückschicken soll.
+
+## Runde 13 (Auftrag wörtlich, 08.12.2026)
+# Auftrag Runde 13: Pixel-Version (Zweig claude/pixel-songs-of-conquest-2vy6wu)
+
+Hänge diesen Auftrag wörtlich an doku/pixel-auftrag.md an («Runde 13»).
+Grundlage: Runde 12 (auf main). Offen sind 3 und 8 aus Runde 12 und was
+auf den Schlussbildern noch auffällt.
+
+Messwerte vom Handy des Besitzers (?messen=1, Zoomtest):
+<HIER DIE ZAHLEN EINFÜGEN, ODER «keine»>
+Wenn Zahlen da sind, gelten sie mehr als die Messung ohne Grafikkarte.
+
+## Worum es geht
+- Speicher bleibt das Wichtigste: nichts darf mehr brauchen als nach
+  Runde 12 (Heap 408 MB, alle Prozesse 1183 MB, Kachel-Worker 42 MB).
+- Kacheln im späten Spiel 42 bis 46 MB statt höchstens 32 (Punkt 3).
+- Zoomen 1×: 22 bis 26 von 360 Bildern über 33 ms statt höchstens 10
+  (Punkt 8), die Zeit liegt an den Stufenwechseln.
+- Die Stadt ist besser, aber noch ein unruhiger grauer Haufen. Einzelne
+  Hochhäuser liest man schlecht; die Stadt aus Runde 3 war ruhiger
+  (grosse Blöcke, Dachgärten, klare Türme).
+- Stufe 0 neben einem Fluss ist nur ein rotes Häuschen (Turm fällt weg).
+- Strasse neben dem schrägen Gleis wird in der Kurve klumpig.
+- Backsteinfabrik scheint noch auf einem eckigen hellen Hof zu stehen.
+- Weit: Länderfarben sehr bunt (viel Pink/Violett), Küsten treppig.
+
+## So arbeitest du (wie Runde 12)
+- EIN Durchlauf, nicht anhalten, nicht nachfragen, selbst entscheiden und
+  in doku/aenderungen.md kurz begründen.
+- NACHSCHAUEN STATT HERUMPROBIEREN: Vor jedem Block online nachschauen,
+  wie andere Spiele oder Programme das lösen (2 bis 5 Quellen, 3 bis 5
+  Zeilen in doku/recherche-runde13.md), dann EINE Lösung. Passt der erste
+  Versuch nicht: wieder nachschauen, nicht raten.
+- Vor dem ersten Block und nach jedem Block messen (test/speicher.js 1×
+  und CPU 4×, test/prozesse.js) in doku/leistung.md.
+- Nach jedem Block committen, pushen, «Stand Runde 13» (höchstens 15
+  Zeilen) mit NÄCHSTER SCHRITT. Ein Block höchstens 2 Stunden.
+- Screenshots mit DPR=2 und &schaerfe=2, Ausschnitte ohne Glätten.
+- Modern und gerader Blick von oben bleiben. NICHT auf main pushen.
+
+## Kontrolle durch Agenten (wie Runde 12)
+- Pro Block EIN Agent nur mit den Punkten dieses Blocks, ja/nein mit Bild
+  und Ort, keine neuen Fehler ausserhalb der Liste. Höchstens 2 Prüfungen,
+  danach «Offen» (was, wo, warum) und weiter. Am Schluss ein zweiter Agent
+  einmal über ALLE Punkte.
+
+## Block 1: Kacheln und Stufenwechsel
+Zuerst nachschauen: Mapbox GL / MapLibre (Kachel-Cache mit Obergrenze,
+Verdrängen auch sichtbarer Kacheln zugunsten gröberer), wie Spiele das
+Hochladen von Texturen auf mehrere Bilder verteilen (Upload-Budget pro
+Frame).
+1. Kacheln im späten Spiel höchstens 32 MB: Bei Platzmangel werden auch
+   Kacheln im Bild durch die gröbere Stufe ersetzt, Heimkacheln zuletzt.
+2. Stufenwechsel verteilt: höchstens ein festes Budget an Texturen pro
+   Bild hochladen (z. B. 2 bis 4 Kacheln), der Rest im nächsten Bild.
+3. Ziel 1×: höchstens 10 von 360 Bildern über 33 ms. CPU 4×: Median nicht
+   schlechter als 33 ms. Speicher nicht höher als nach Runde 12.
+
+## Block 2: Stadt ruhiger und lesbarer
+Zuerst nachschauen: Lesbarkeit von Pixel-Art auf kleiner Grösse
+(Silhouette, Helligkeitsunterschied, wenige grosse Formen statt vieler
+kleiner), Songs of Conquest, Polytopia, Pixel-Art-Städte von oben.
+Vergleich immer mit der Stadt aus Runde 3 (git show 1285d53:
+docs/assets/runde3/modern_mittelalter_szene_nah.png, linke Hälfte).
+4. Weniger, aber grössere Gebäude: Nachbarblöcke zu grösseren Massen
+   zusammenfassen, weniger kleine Teile, weniger rote Pünktchen.
+5. Türme klar lesbar: deutlich heller oder dunkler als die Blöcke darum,
+   mit klarem Schatten; man zählt die Türme auf einen Blick.
+6. Ruhige Dachflächen: grosse Dachgärten und flache Dächer wie in
+   Runde 3, Aufbauten nur wenige.
+7. Ein dunkler Umriss um die ganze Stadtmasse, damit sie sich vom Wald
+   abhebt.
+8. Jede Stadt hat ab Stufe 0 mindestens einen Turm. Liegt die Mitte auf
+   einem Fluss, steht der Turm auf dem nächsten freien Land.
+9. Musterbild nach höchstens 45 Minuten:
+   docs/assets/runde13/stadt_vergleich4.png (Runde 3, Runde 12, neu),
+   pushen, dann weiterarbeiten.
+
+## Block 3: Fabrik, Hafen, Strasse am schrägen Gleis
+Zuerst nachschauen: Farthest Frontier (Boden-Decal), OpenTTD
+(schräge Strassen), Pixel-Art-Kurven.
+10. Alle Fabriken (auch die Backsteinfabrik) und Häfen auf weichem,
+    unregelmässigem Boden wie die Stadt, kein eckiger Hof, kein Zaun.
+11. Strasse neben dem schrägen Gleis: gleich breit wie gerade, Kurve als
+    saubere Treppe ohne Klumpen, Mittellinie durchgehend.
+
+## Block 4: Weite Ansicht
+Zuerst nachschauen: Kartenfarben in Strategiespielen (Europa Universalis,
+Crusader Kings, OpenFront), ruhige Paletten für viele Länder.
+12. Länderfarben ruhiger: weniger knallig (weniger Pink und Violett),
+    Nachbarländer trotzdem klar unterscheidbar.
+13. Küsten in der weiten Ansicht ohne grobe Treppen (glatter Rand in der
+    Pixelgrösse der Stufe).
+
+## Nicht machen
+- Keine Spielregeln ändern. Nichts ausserhalb der Pixel-Version ändern
+  (pixgleich gegen main: alles gleich).
+- Keine Strassen in der Stadt; Strassen nur neben dem Gleis zwischen zwei
+  Städten.
+- Keine Glaskuppeln, keine leuchtenden Fenster, keine Emojis, keine
+  Rauten, keine gepunkteten Ränder.
+- Die mittelalterliche Variante nicht löschen und nicht bearbeiten.
+- Am 45°-Gleis nichts mehr ändern (Runde 12 ok).
+- Nicht auf main pushen.
+
+## Am Schluss
+- Alle Tests grün, Messung vorher/nachher in doku/leistung.md.
+- Bilder Runde 12 / Runde 13 nebeneinander in docs/assets/runde13/, mit
+  Beschreibung in doku/runde13-bilder.md.
+- Bericht höchstens 20 Zeilen: Punkte ja/nein, Speicher und Zoom
+  vorher/nachher, was offen ist und warum, ob bereit für main.
+
+## Stand Runde 13
+- Block 1 (Kacheln und Stufenwechsel):
+  - Punkt 1: harte Grenze 32 MB (`capMB`, `admit`). Heimkacheln gehen zuletzt, im Bild weichen zuerst die Kacheln am Rand der gröberen Stufe. Im späten Spiel 24 / 32 / 26 MB statt 4 / 48 / 41 MB.
+  - Punkt 2: höchstens 3 neue Kachelbilder pro Bild (`upMax`, `glTake`). Der Rest kommt im nächsten Bild, bis dahin steht der gröbere Ersatz.
+  - Punkt 3: CPU 1× 6 und 9 von 360 über 33 ms (vorher 36). CPU 4× Median 33.2 ms. Heap 408 MB, alle Prozesse 1136 MB, Kachel-Worker 41 MB.
+  - Hauptgrund für die langsamen Bilder: Die Worker bauten während des Zoomens Zwischenstufen. Die Sperre hängt jetzt am gewünschten Zoom.
+- NÄCHSTER SCHRITT: Prüfer für Block 1, dann Block 2 (Stadt ruhiger), Musterbild nach höchstens 45 Minuten.

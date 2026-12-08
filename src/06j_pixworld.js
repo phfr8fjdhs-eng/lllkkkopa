@@ -18,7 +18,7 @@
 (function (G) {
   'use strict';
   const S = G.PIX_STYLE, PM = G.PixMap;
-  const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0 } };
+  const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0, denied: 0 } };
   const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
 
   // ---------------------------------------------------------------- scale and stages
@@ -72,16 +72,73 @@
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
+  // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
+  // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
+  // it (rank: the job's priority, lower is more important), the home tiles last (round 2, prewarm).
+  // When no room is left the job is not started: the coarser stage stands in for that tile (coarser).
+  // Parts and jobs under way count as well. A tile kept back is asked for again each frame (want)
+  // and comes once room is made (the camera moved).
+  const HOMEK = new Set();
+  // (a coarse tile, stage 2 and up, a few kB, not wanted this frame: after the fine ones, before those
+  // in view; the stand-ins of the stages passed when zooming were made again on each way back, and
+  // took the cores from the picture: test/speicher.js, doku/leistung.md «Runde 13»)
+  function rankOf(t, key) { const r = t.pf === FRAME ? t.pr : t.lv >= 2 ? 200 + (FRAME - t.seen) / 1e4 : 1000 + FRAME - t.seen; return HOMEK.has(key) ? r - 1e6 : r; }
+  function usedBytes() {
+    let b = BYTES;
+    for (const j of BUSY.values()) b += j.need || 0;
+    for (const p of PARTS.values()) b += p.cv.width * p.cv.height * 8;   // (a part: its bitmap and its texture)
+    return b;
+  }
+  let VICT = null;   // the tiles that may give way, worst rank first (once per pump)
+  function admit(job) {
+    const t = CACHE.get(keyOf(job.lv, job.tx, job.ty));
+    job.need = job.part ? job.aw * job.ah * 8 : Math.max(0, job.aw * job.ah * (roadIn(job) ? 13 : 9) - (t && t.cv ? t.bytes : 0));
+    const cap = S.capMB * 1048576;
+    let used = usedBytes();
+    if (used + job.need <= cap) return true;
+    const jr = HOMEK.has(keyOf(job.lv, job.tx, job.ty)) ? job.prio - 1e6 : job.prio;
+    if (!VICT) {
+      VICT = [];
+      for (const [key, c] of CACHE) if (c.cv && c.lv !== TOP && !BUSY.has(key)) VICT.push([rankOf(c, key), key, c]);
+      VICT.sort(function (a, b) { return b[0] - a[0]; });
+    }
+    // (only tiles clearly worse than the job: 1.5 more in rank, so two tiles at the same distance from
+    // the middle do not take each other's place frame after frame)
+    let free = 0;
+    for (const v of VICT) { if (v[0] <= jr + 1.5) break; if (v[2].cv && v[1] !== keyOf(job.lv, job.tx, job.ty)) free += v[2].bytes; }
+    if (used + job.need - free > cap) { PW.stats.denied++; if (t) t.deny = FRAME; return false; }
+    while (used + job.need > cap && VICT.length) {
+      const v = VICT.shift(), c = v[2];
+      if (!c.cv || v[1] === keyOf(job.lv, job.tx, job.ty) || CACHE.get(v[1]) !== c) continue;
+      drop(v[1], c); used -= c.bytes;
+    }
+    return true;
+  }
+  function roadIn(job) {
+    if (job.lv < 2 && job.structs) for (let i = 2; i < job.structs.length; i += 7) if (job.structs[i] === 98 || job.structs[i] === 99) return true;
+    return false;
+  }
+  // the memory of the tiles and parts (test/speicher.js, the panel of ?messen=1)
+  function statsUpd() { let b = BYTES; for (const p of PARTS.values()) b += p.cv.width * p.cv.height * 8; PW.stats.tiles = CACHE.size; PW.stats.bytes = b; }
+  function drop(key, t) {
+    CACHE.delete(key); BYTES -= t.bytes;
+    // an ImageBitmap gives its memory back at once (round 11: its texture too, and the overlay's)
+    glDrop(t.cv); if (t.cv && t.cv.close) t.cv.close();
+    if (t.ov && !t.ovBusy) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
+    statsUpd();
+  }
   function evict() {
     const max = S.cacheMB * 1048576;
     if (BYTES <= max) return;
-    const all = [...CACHE.values()].filter(function (t) { return t.cv && t.seen < FRAME && t.lv !== TOP; }).sort(function (a, b) { return a.seen - b.seen; });
-    for (const t of all) {
+    const all = [];
+    // (round 13: only the fine tiles not wanted this frame; the coarse ones and those in view give way only
+    // to a job under the hard cap, admit)
+    for (const [key, t] of CACHE) if (t.cv && t.seen < FRAME && t.lv < 2 && !HOMEK.has(key)) all.push([rankOf(t, key), key, t]);
+    all.sort(function (a, b) { return b[0] - a[0]; });   // (round 13: the same order as admit, worst first)
+    for (const v of all) {
       if (BYTES <= max * 0.9) break;
-      CACHE.delete(keyOf(t.lv, t.tx, t.ty)); BYTES -= t.bytes;
-      // an ImageBitmap gives its memory back at once (round 11: its texture too, and the overlay's)
-      glDrop(t.cv); if (t.cv && t.cv.close) t.cv.close();
-      if (t.ov && !t.ovBusy) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
+      drop(v[1], v[2]);
     }
   }
 
@@ -109,16 +166,15 @@
       new Uint32Array(im.data.buffer).set(r.px);
       cx.putImageData(im, 0, 0);
     }
-    if (job.part) { PARTS.set(job.key, { cv: cv, part: job.part, lv: job.lv, tx: job.tx, ty: job.ty }); return; }
+    if (job.part) { PARTS.set(job.key, { cv: cv, part: job.part, lv: job.lv, tx: job.tx, ty: job.ty }); statsUpd(); return; }
     const key = keyOf(job.lv, job.tx, job.ty), old = CACHE.get(key);
     if (old && old.cv) BYTES -= old.bytes;
     // (round 12, bytes per art pixel as they lie in memory: the picture's texture 4 (its bitmap goes
     // once it is on the graphics card, glKeep), the mask 1, the overlay's texture 4 and, near and
     // middle, its bitmap 4 where a road can run, a tile with rails (t.road; PW.reOverlay lays it over
     // the roads in 2D); before, picture and texture were counted, the overlay not)
-    let road = false;
-    if (job.lv < 2 && job.structs) for (let i = 2; i < job.structs.length && !road; i += 7) if (job.structs[i] === 98 || job.structs[i] === 99) road = true;
-    const t = { stamp: ++STAMP, lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, bytes: r.aw * r.ah * (road ? 13 : 9), busy: false, ov: null, ovVer: null, road: road };
+    const road = roadIn(job);
+    const t = { stamp: ++STAMP, lv: job.lv, tx: job.tx, ty: job.ty, cv: cv, maskA: r.mask, aw: r.aw, ax0: job.ax0, ay0: job.ay0, sig: job.sig, seen: FRAME, pf: old ? old.pf : -1, pr: old ? old.pr : 0, bytes: r.aw * r.ah * (road ? 13 : 9), busy: false, ov: null, ovVer: null, road: road };
     if (cv.close) { cv.__own = t; cv.__f = 'cv'; }
     // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
@@ -129,7 +185,7 @@
     CACHE.set(key, t);
     if (job.lv === 0 && perf.now() - RIVAT > 400) { RIVAT = perf.now(); PW.riverVer++; }   // round 5: bridges look again (at most every 0.4 s)
     BYTES += t.bytes;
-    PW.stats.tiles = CACHE.size; PW.stats.bytes = BYTES;
+    statsUpd();
     evict();
   }
   // ---------------------------------------------------------------- workers
@@ -227,10 +283,12 @@
     const ws = workers().filter(function (s) { return !s.dead; });
     if (!ws.length) { runInline(); return; }
     if (QUEUE.length && ws.some(function (s) { return s.map !== GAME.map; })) mapMsgs(GAME.map, ws);
+    VICT = null;
     for (const slot of ws) {
       if (slot.job || !QUEUE.length) continue;
-      const job = QUEUE.shift();
-      geom(job);
+      let job = null;
+      while (QUEUE.length && !job) { const j = QUEUE.shift(); geom(j); if (admit(j)) job = j; }
+      if (!job) break;
       job.t0 = perf.now(); slot.job = job; BUSY.set(job.key, job);
       slot.w.postMessage({ id: ++JOBID, gen: GEN, ax0: job.ax0, ay0: job.ay0, aw: job.aw, ah: job.ah, k: job.k, K: job.K, detail: job.detail, scale: job.scale, structs: job.structs });
     }
@@ -240,24 +298,29 @@
   function runInline() {
     const t0 = perf.now();
     let n = 0;
+    VICT = null;
     while (QUEUE.length && (n === 0 || perf.now() - t0 < S.budgetMs)) {
       const job = QUEUE.shift(), t1 = perf.now();
+      geom(job);
+      if (!admit(job)) continue;
       store(job, make(job));
       PW.stats.jobs++; PW.stats.ms = perf.now() - t1;
       n++;
       if (perf.now() - t0 >= S.budgetMs) break;
     }
   }
+  // (round 13: the best priority a tile was asked for this frame, rankOf)
+  function seen(t, prio) { t.seen = FRAME; if (t.pf !== FRAME) { t.pf = FRAME; t.pr = prio; } else if (prio < t.pr) t.pr = prio; }
   function want(lv, tx, ty, sig, structs, prio) {
     const key = keyOf(lv, tx, ty);
     let t = CACHE.get(key);
-    if (t && t.cv && t.sig === sig) { t.seen = FRAME; return t; }
+    if (t && t.cv && t.sig === sig) { seen(t, prio); return t; }
     // (round 8: a stand-in without buildings, sig '', takes any picture of the tile or the one under way:
     // the middle stage was asked for as a stand-in without buildings and by the warm-up with them in the
     // same frame, and was made again and again, each time showing the other)
-    if (sig === '' && t && (t.cv || BUSY.has(key) || QUEUE.some(function (j) { return j.key === key; }))) { t.seen = FRAME; const q0 = QUEUE.find(function (j) { return j.key === key; }); if (q0) q0.frame = FRAME; return t.cv ? t : null; }
+    if (sig === '' && t && (t.cv || BUSY.has(key) || QUEUE.some(function (j) { return j.key === key; }))) { seen(t, prio); const q0 = QUEUE.find(function (j) { return j.key === key; }); if (q0) q0.frame = FRAME; return t.cv ? t : null; }
     if (!t) { t = { lv: lv, tx: tx, ty: ty, cv: null, sig: null, seen: FRAME, bytes: 0, busy: false }; CACHE.set(key, t); }
-    t.seen = FRAME;
+    seen(t, prio);
     const busy = BUSY.get(key);
     if (busy && busy.sig === sig) return t.cv ? t : null;
     const q = QUEUE.find(function (j) { return j.key === key; });
@@ -905,13 +968,14 @@
       HOME = n ? [sx / n, sy / n] : [h.spawnTile % g.W, (h.spawnTile / g.W) | 0];
       for (const u of h.units) if (u.type === G.UT.CITY && u.active !== false && HOME.length < 8) HOME.push(u.x, u.y);   // the first three towns
       // near: 3 × 3 tiles round the land's middle (closest first), one at each town; middle: 3 × 3 round the middle
-      PREW.length = 0;
+      PREW.length = 0; HOMEK.clear();
       for (let i = 0; i < HOME.length; i += 2) for (const lvp of i ? [0] : [0, 1]) {
         const F = fieldsOf(lvp), cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F), r = i ? 0 : lvp ? 2 : 1;   // round 5: the middle stage 5 × 5 round home (review: a coarse tile at the start)
         for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
           const tx = cx + dx, ty = cy + dy;
           if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;
           const list = listFor(g, F, tx, ty);
+          HOMEK.add(keyOf(lvp, tx, ty));
           PREW.push({ lv: lvp, tx: tx, ty: ty, list: list, sig: sigOf(list), prio: (lvp ? (Math.max(Math.abs(dx), Math.abs(dy)) > 1 ? 90 : 60) : 40) + Math.abs(dx) + Math.abs(dy) + i });   // the outer ring of the middle stage last
         }
       }
@@ -1032,7 +1096,11 @@
     // made for nothing and took the cores from the picture (on 4 cores 200 tiles in a sweep of
     // test/speicher.js), and each new overlay drew the whole view anew; the stage next to it stands in,
     // scaled, and the tiles of the stage where the zoom stops come then
-    if (z !== ZOOM[0]) { ZOOM[0] = z; ZOOM[1] = t0; }
+    // (round 13, block 1: the zoom asked for, before the snap, src/06_view.js clampCam: the camera stands on
+    // a whole magnification for up to 15 frames while the wheel or the fingers zoom on, and the stage
+    // there was started after S.settleMs, for nothing; test/speicher.js, doku/leistung.md «Runde 13»)
+    const zw = viewObj.cam && viewObj.cam.zw !== undefined ? viewObj.cam.zw : z;
+    if (zw !== ZOOM[0]) { ZOOM[0] = zw; ZOOM[1] = t0; }
     HOLD = FL >= 0 && t0 - ZOOM[1] < S.settleMs;
     if (FL < 0) ctx = NOCTX;
     if (FL !== LASTFL) { FADEFROM = LASTFL; LASTFL = FL; FADEAT = t0; }   // (the stage shown before this one: the fade starts from it)
@@ -1052,7 +1120,11 @@
       const t = want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
-      if (t && FL <= lv) {
+      // round 13, block 1 (point 2): at most S.upMax new pictures per frame go onto the graphics card
+      // (glTake); a tile made but not loaded yet waits a frame under its stand-in, the coarser stage
+      const up = t && FL <= lv && glTake(ctx, t.cv);
+      if (t && FL <= lv && !up) { coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true); continue; }
+      if (up) {
         // round 11, block 1: a tile new on screen fades in over what stood there (a coarser stage), in
         // S.fadeMs; block 2 (point 8): after a change of the stage shown, the whole view fades from
         // the stage before, its landscape and its overlay (the colours of the realms change with the
@@ -1149,6 +1221,7 @@
       }
     }
     ctx.restore();
+    statsUpd();
     PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;   // (tiles drawn without their overlay yet: the stand-in fog)
     return true;
   };
@@ -1182,7 +1255,7 @@
     const F = fieldsOf(lv), W = g.W, H = g.H;
     for (let l2 = l0; l2 <= TOP; l2++) {
       const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
-      if (!t2 || !t2.cv) continue;
+      if (!t2 || !t2.cv || (l2 < TOP && !glTake(ctx, t2.cv))) continue;
       t2.seen = FRAME;
       const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
       const sx = (x - t2.tx * F2) * k2, sy = (y - t2.ty * F2) * k2;
@@ -1252,7 +1325,7 @@
   // smoothed. A tile and its overlay (realms, borders, fog) at the same place go in one pass. Each
   // picture is loaded once, and again when it changed (__v); its texture goes with its tile (glDrop) or
   // after two seconds unused. Without WebGL 2 (or ?pixgl=0, or the context lost) the 2D path as before.
-  const GLX = { nq: 0, nup: 0, upPx: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null], alias: [] };
+  const GLX = { nq: 0, px: 0, nup: 0, upPx: 0, upLeft: 0, held: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null], alias: [] };
   const GLVS = '#version 300 es\nuniform vec4 uDst; uniform vec4 uSrc; uniform vec4 uSrc2; uniform vec2 uView; out vec2 vT; out vec2 vO;\n' +
     'void main() { vec2 p = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)); vT = uSrc.xy + p * uSrc.zw; vO = uSrc2.xy + p * uSrc2.zw;\n' +
     ' vec2 d = (uDst.xy + p * uDst.zw) / uView; gl_Position = vec4(d.x * 2.0 - 1.0, 1.0 - d.y * 2.0, 0.0, 1.0); }';
@@ -1313,7 +1386,7 @@
     if (cv.hidden) { cv.hidden = false; LAST.n = -1; }
     if (cv.width !== cvw || cv.height !== cvh) { cv.width = cvw; cv.height = cvh; LAST.n = -1; }
     REC.n = 0; REC.sea = sea ? (sea[0] << 16) | (sea[1] << 8) | sea[2] : -1;
-    GLX.frame++;
+    GLX.frame++; GLX.upLeft = S.upMax;
     // the bitmaps of the last frame now held only as textures (glKeep) are forgotten here
     if (GLX.alias.length) { for (const img of GLX.alias) GLX.tex.delete(img); GLX.alias.length = 0; }
     // textures unused for two seconds go (a part, the fog, a picture let go without glDrop); not those
@@ -1329,6 +1402,7 @@
     for (let i = 0; i < n && same; i++) if (REC.img[i] !== LAST.img[i] || REC.v[i] !== LAST.v[i]) same = false;
     for (let i = 0; i < n * ST && same; i++) if (f[i] !== LAST.f[i]) same = false;
     if (same) return;
+    GLX.nd = (GLX.nd || 0) + 1;
     if (GLX.w !== cv.width || GLX.h !== cv.height) { GLX.w = cv.width; GLX.h = cv.height; gl.viewport(0, 0, GLX.w, GLX.h); gl.uniform2f(GLX.u.view, GLX.w, GLX.h); }
     const sea = REC.sea;
     if (sea >= 0) gl.clearColor((sea >> 16) / 255, ((sea >> 8) & 255) / 255, (sea & 255) / 255, 1); else gl.clearColor(0, 0, 0, 0);
@@ -1362,7 +1436,18 @@
     const e = GLX.tex.get(img);
     if (e) e.used = GLX.frame;
   }
-  PW.glStats = function () { let n = 0, b = 0; for (const e of GLX.tex.values()) { n++; b += e.w * e.h * 4; } return { on: GLX.on, tex: n, bytes: b, frames: GLX.frame, quads: GLX.nq, uploads: GLX.nup, upPx: GLX.upPx }; };
+  // round 13, block 1 (point 2; Babylon.js and 3DTilesRenderer load a few textures per frame, doku/recherche-runde13.md):
+  // may this tile's picture be drawn this frame? Yes when its texture is there; a new one only while
+  // the frame's budget lasts (S.upMax, reset in PW.glFrame)
+  function glTake(ctx, img) {
+    if (!ctx.gl || !GLX.on || !img) return true;
+    const e = GLX.tex.get(img);
+    if (e && e.v === (img.__v || 0)) return true;
+    if (GLX.upLeft > 0) { GLX.upLeft--; return true; }
+    GLX.held++;
+    return false;
+  }
+  PW.glStats = function () { let n = 0, b = 0; for (const e of GLX.tex.values()) { n++; b += e.w * e.h * 4; } return { on: GLX.on, tex: n, bytes: b, frames: GLX.frame, quads: GLX.nq, uploads: GLX.nup, upPx: GLX.upPx, held: GLX.held, px: GLX.px, redraws: GLX.nd }; };
   // the texture of a picture on unit 0 or 1, loaded when new or changed, with its filter
   function bindTex(unit, img, smooth) {
     const gl = GLX.gl, v = img.__v || 0;
@@ -1411,7 +1496,7 @@
       if (e2) { m = 1; gl.uniform4f(u.src2, f[p] / e2.w, f[p + 1] / e2.h, f[p + 2] / e2.w, f[p + 3] / e2.h); }
     }
     if (GLX.m !== m) { gl.uniform1f(u.m, m); GLX.m = m; }
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); GLX.nq++;
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); GLX.nq++; GLX.px += Math.max(0, Math.min(GLX.w, f[o + 4] + f[o + 6]) - Math.max(0, f[o + 4])) * Math.max(0, Math.min(GLX.h, f[o + 5] + f[o + 7]) - Math.max(0, f[o + 5]));   // (round 13: the area filled, test/speicher.js)
     // (an overlay that could not be loaded: the landscape alone; one that was: drawn)
   }
   const GLCTX = {

@@ -13,7 +13,7 @@ const CPU = +(process.argv[2] || 1), HTML = path.resolve(process.argv[3] || path
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const cdp = await page.context().newCDPSession(page);
-  await page.goto('file://' + HTML + '?worker=0&karte=erde');
+  await page.goto('file://' + HTML + '?worker=0&karte=erde' + (process.env.Q || ''));   // Q='&pixgl=0' and the like
   await page.waitForTimeout(800);
   await page.evaluate(() => { let q = 20260; Math.random = () => { q = (q * 1103515245 + 12345) % 2147483648; return q / 2147483648; }; });
   await page.click('#fStart');
@@ -94,6 +94,9 @@ const CPU = +(process.argv[2] || 1), HTML = path.resolve(process.argv[3] || path
   }
   for (const k of ['weit', 'mittel', 'nah', 'spiel', 'nachZoom']) console.log(k.padEnd(9), 'Heap', String(out[k].heap).padStart(4), 'MB  Kacheln', out[k].tiles, '/', out[k].tileMB, 'MB, gebaut', out[k].jobs);
   console.log('Zoom (3 × 120 Bilder, CPU ' + CPU + '×): View.draw Median ' + out.zoom.bildMedian + ' ms, 95 % ' + out.zoom.bild95 + ', max ' + out.zoom.bildMax + '; Abstand Median ' + out.zoom.abstandMedian + ' ms, 95 % ' + out.zoom.abstand95 + ', max ' + out.zoom.abstandMax + ', über 33 ms: ' + out.zoom.ueber33ms);
+  // (round 13: the graphics card's layer: on, textures loaded, tiles held back a frame by the upload budget)
+  const gs = await page.evaluate(() => G.PixWorld && G.PixWorld.glStats ? G.PixWorld.glStats() : null);
+  if (gs) console.log('Grafikkarte', gs.on ? 'an' : 'aus', '· hochgeladen', gs.uploads, '(' + (gs.upPx / 1e6).toFixed(1) + ' Mpx) · zurückgehalten', gs.held || 0, '· abgelehnte Kacheln', await page.evaluate(() => G.PixWorld.stats.denied || 0));
   if (errors.length) console.log('Fehler:', errors.slice(0, 5));
   await browser.close();
 })().catch((e) => { console.log('ERR', e.message); process.exit(1); });
