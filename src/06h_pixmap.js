@@ -1769,18 +1769,32 @@
     // 16.9 → 5.8 at 0.375); a small island stays where no land is near it (all eight around under 0.5).
     // Inland and out at sea (soft 0 or 1 at the middle) nothing to smooth
     const SPF = Math.max(1, 1 / K);
+    // (review 2 of block 4: lakes of up to 200 fields and the Dardanelles closed far away) water stays
+    // water where it is clearly water (soft under 0.2), a lake of one pixel (all eight around land) or a
+    // strait (water on two opposite sides): lakes from 50 fields and the straits stay open, teeth per
+    // 100 coast pixels on the whole Earth 8.6 → 4.9 at 0.75, 14.0 → 8.3 at 0.375 (round 12 → 13)
+    // It holds up to 1.5 art pixels per field (the far stage at zoom 1, review 2: its coast was still the
+    // one of round 12)
+    const QN = new Float32Array(9);
     const coastFar = function (fx, fy) {
       const c = src.soft(PKM, fx, fy, 1);
       if (c < 0.02 || c > 0.98) return c > 0.5 ? 1 : 0;
-      let v = 4 * c, mx = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { const q = src.soft(PKM, fx + dx * SPF, fy + dy * SPF, 1); if (q > mx) mx = q; v += (dx && dy ? 1 : 2) * q; }
-      return v / 16 > 0.5 || (c > 0.5 && mx < 0.5) ? 1 : 0;
+      let v = 4 * c, mx = 0, mn = 1;
+      for (let k = 0; k < 9; k++) {
+        if (k === 4) continue;
+        const dx = k % 3 - 1, dy = (k / 3 | 0) - 1, q = src.soft(PKM, fx + dx * SPF, fy + dy * SPF, 1);
+        QN[k] = q; if (q > mx) mx = q; if (q < mn) mn = q; v += (dx && dy ? 1 : 2) * q;
+      }
+      if (c < 0.5) {
+        if (c < 0.2 || mn > 0.5 || (QN[3] < 0.5 && QN[5] < 0.5) || (QN[1] < 0.5 && QN[7] < 0.5) || (QN[0] < 0.5 && QN[8] < 0.5) || (QN[2] < 0.5 && QN[6] < 0.5)) return 0;
+      } else if (mx < 0.5) return 1;
+      return v / 16 > 0.5 ? 1 : 0;
     };
     // 1. height and land
     const E = new Float32Array(NB), Lnd = new Uint8Array(NB);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
       const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, i = y * bw + x, uf = ufAt(fx, fy);
-      Lnd[i] = uf & 1 ? 1 : uf & 2 ? 0 : K <= 1.01 ? coastFar(fx, fy) : src.soft(PKM, fx, fy, 1) > 0.5 ? 1 : 0;
+      Lnd[i] = uf & 1 ? 1 : uf & 2 ? 0 : K <= 1.51 ? coastFar(fx, fy) : src.soft(PKM, fx, fy, 1) > 0.5 ? 1 : 0;
       E[i] = Lnd[i] ? Math.max(0, src.elev(fx, fy)) : 0;
       // crags (1.12.2026): mountains get a ridged fixed noise, so the light finds rock to show
       if (E[i] > P.cragFrom) {
@@ -2352,7 +2366,7 @@
         // (review 6: the foam line ran on across a river's mouth) the river's water goes on through the
         // foam and the first shallow pixels (its line reaches one tile into the sea, block planes above)
         else if (feat && dl <= 2 && (rvOf(i) === 2 || (dl <= 1 && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2)))) col = river;
-        else if (dl <= P.foamW && K > 1.01 && hash(hx >> 1, hy >> 1, 85) < 0.85) col = foam;   // (round 13, block 4: far, an art pixel a field or more, no foam: its gaps made a dotted light line that showed every step of the coast)
+        else if (dl <= P.foamW && K > 2.9) col = foam;   // (round 13, block 4: far, an art pixel a field or more, no foam: its gaps made a dotted light line that showed every step of the coast; review 2: the same at 1.5 art pixels per field, so foam only from the middle stage on, and without gaps)
         else if (dl <= SW0) col = shallowC[0];
         else if (dl <= SW1) col = shallowC[1];
         else {
