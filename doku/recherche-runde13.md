@@ -74,3 +74,9 @@ Was ich daraus nehme: Weit weg (ein Kunstpixel pro Feld oder weniger) entscheide
 Quellen: Songs of Conquest (Türme mit hellem Rand gegen das Licht), SimCity 4 und Cities: Skylines von oben (Glastürme in mittleren Blautönen, dunkel nur die Fugen), Polytopia (jede Einheit freigestellt, nie zwei gleich hohe Formen hintereinander).
 
 Was ich daraus nehme: Der Turm darf nicht so dunkel sein wie die Umrisslinie und die Fugen, sonst fliessen Turm und Fuge zusammen. Darum Glas in mittlerem Blau mit heller Kante an der Lichtseite, Fugen eine Stufe dunkler. Ausserdem steht kein Turm direkt unter einem anderen (gleiche Spalte, weniger als 24 Kunstpixel Abstand), denn die Front eines Turms fällt auf dem Bild nach unten.
+
+### Block 3, Prüfung 1, Punkt 11 (Breite auf der Schräge, Y in der Kurve)
+
+Quellen: Bresenham und «thick lines» (Murphy 1991: eine dicke Linie als Folge von Querstreifen senkrecht zur Hauptrichtung, Länge Breite / cos), Clipper und die Literatur zu Offset-Kurven (an der Innenseite einer Ecke schneidet sich die versetzte Linie selbst, die Schleife wird entfernt), OpenTTD (Strasse und Gleis quer gleich breit).
+
+Was ich daraus nehme: Die Strasse wird nicht mit Quadraten gestempelt, die auf der Schräge 2·W − 1 Pixel pro Reihe ergeben, sondern mit einem Querstreifen pro Pixel der Mittellinie (Murphy). Die versetzte Mittellinie verliert ihre Schleifen an der Innenseite der Kurven.
