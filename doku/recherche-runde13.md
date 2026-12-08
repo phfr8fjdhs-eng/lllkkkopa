@@ -80,3 +80,9 @@ Was ich daraus nehme: Der Turm darf nicht so dunkel sein wie die Umrisslinie und
 Quellen: Bresenham und «thick lines» (Murphy 1991: eine dicke Linie als Folge von Querstreifen senkrecht zur Hauptrichtung, Länge Breite / cos), Clipper und die Literatur zu Offset-Kurven (an der Innenseite einer Ecke schneidet sich die versetzte Linie selbst, die Schleife wird entfernt), OpenTTD (Strasse und Gleis quer gleich breit).
 
 Was ich daraus nehme: Die Strasse wird nicht mit Quadraten gestempelt, die auf der Schräge 2·W − 1 Pixel pro Reihe ergeben, sondern mit einem Querstreifen pro Pixel der Mittellinie (Murphy). Die versetzte Mittellinie verliert ihre Schleifen an der Innenseite der Kurven.
+
+### Block 4, Prüfung 1 (Farben, Küsten, Grenze bei Schärfe 2)
+
+Quellen: colorcet und HCL-Paletten (Kategorien unterscheiden sich am besten durch den Farbton bei gleicher Helligkeit; Zusammendrücken der Farbtöne macht Nachbarn gleich), ArcGIS «Majority Filter» und Gauss- oder Binomialfilter vor der Schwelle (glatte Kontur eines Rasters), Mapbox GL und MapLibre (`maxTileCacheSize` wächst mit der Grösse der Ansicht, sonst fehlen Kacheln im Bild).
+
+Was ich daraus nehme: Farbtöne nicht verschieben, nur Sättigung und Helligkeit begrenzen. Die Küste aus einem breiteren Filter mit Schwelle 0.5 schneiden, kleine Inseln eigens schützen. Die harte Grenze des Kachelspeichers auf die Fläche des Bildschirms in Gerätepixeln beziehen.

@@ -91,10 +91,16 @@
     return b;
   }
   let VICT = null;   // the tiles that may give way, worst rank first (once per pump)
+  // (round 13, review of block 4: at sharpness 2 the far and middle stage stayed coarse, «denied» up to
+  // 59 163, the borders gone): the hard limit holds for a screen of 1280 × 760 device pixels, the size
+  // it was measured at; a screen with more device pixels (sharpness 2, a large window) needs that many
+  // more tile pixels for the same view and gets a limit grown by the same factor, at most 4 (like the
+  // tile caches of Mapbox and MapLibre, which grow with the viewport)
+  let SCRF = 1;
   function admit(job) {
     const t = CACHE.get(keyOf(job.lv, job.tx, job.ty));
     job.need = job.part ? job.aw * job.ah * 8 : Math.max(0, job.aw * job.ah * (roadIn(job) ? 13 : 9) - (t && t.cv ? t.bytes : 0));
-    const cap = S.capMB * 1048576;
+    const cap = S.capMB * SCRF * 1048576;
     let used = usedBytes();
     if (used + job.need <= cap) return true;
     const jr = HOMEK.has(keyOf(job.lv, job.tx, job.ty)) ? job.prio - 1e6 : job.prio;
@@ -1094,6 +1100,7 @@
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
     const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
+    SCRF = Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
     if (v.vx1 <= v.vx0 || v.vy1 <= v.vy0) return true;
     const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);
     const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((v.vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((v.vy1 - 1) / F) + 1);

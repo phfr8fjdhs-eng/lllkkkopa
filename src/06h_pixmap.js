@@ -1763,9 +1763,18 @@
     // teeth and notches go, the steps even out (as a pixel artist evens a curve's runs). A field of land
     // stays land down to 0.3 (a small island keeps showing), a field of water turns land only above 0.7
     // (a strait one field wide stays open)
+    // (review of block 4: the four points changed no pixel on the whole Earth, soft is a B-spline already):
+    // a binomial 3 × 3 over soft, a field or an art pixel apart (the wider), so the coast follows a curve
+    // smoothed over about 4 fields, cut at 0.5 (teeth per 100 coast pixels of the cuts 11.8 → 5.8 at 0.75,
+    // 16.9 → 5.8 at 0.375); a small island stays where no land is near it (all eight around under 0.5).
+    // Inland and out at sea (soft 0 or 1 at the middle) nothing to smooth
+    const SPF = Math.max(1, 1 / K);
     const coastFar = function (fx, fy) {
-      const v = (src.soft(PKM, fx - 0.5, fy - 0.5, 1) + src.soft(PKM, fx + 0.5, fy - 0.5, 1) + src.soft(PKM, fx - 0.5, fy + 0.5, 1) + src.soft(PKM, fx + 0.5, fy + 0.5, 1)) / 4;
-      return src.soft(PKM, fx, fy, 1) > 0.5 ? (v > 0.3 ? 1 : 0) : (v > 0.7 ? 1 : 0);
+      const c = src.soft(PKM, fx, fy, 1);
+      if (c < 0.02 || c > 0.98) return c > 0.5 ? 1 : 0;
+      let v = 4 * c, mx = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) { const q = src.soft(PKM, fx + dx * SPF, fy + dy * SPF, 1); if (q > mx) mx = q; v += (dx && dy ? 1 : 2) * q; }
+      return v / 16 > 0.5 || (c > 0.5 && mx < 0.5) ? 1 : 0;
     };
     // 1. height and land
     const E = new Float32Array(NB), Lnd = new Uint8Array(NB);
@@ -2728,17 +2737,19 @@
   }
   // Round 13, block 4 (point 12: «country colours very loud, much pink and violet»): the colour of a
   // realm on the pixel map, calmer than the player's own: as the political maps of EU and CK, mid light
-  // and of moderate saturation, so the land and the towns stay the stars. Pink and magenta lean to rose
-  // and brick, violet to a slate blue violet, each with less saturation; every other hue keeps its place,
-  // so neighbours still part by hue (and the line at 55 % between them). In: 0xBBGGRR, out the same.
+  // and of moderate saturation, so the land and the towns stay the stars; pink and violet the least
+  // saturated, so neighbours still part by hue (and the line at 55 % between them). In: 0xBBGGRR, out the same.
   function calm(c) {
     const r = (c & 255) / 255, g = ((c >> 8) & 255) / 255, b = ((c >> 16) & 255) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
     let l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
     if (d) h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
     if (h < 0) h += 360;
-    if (h >= 265 && h < 345) { h = h < 310 ? 238 + (h - 265) * 0.5 : 345 + (h - 310) * 0.5; s *= 0.7; }
-    h %= 360; s = Math.min(s, 0.5); l = Math.max(0.42, Math.min(0.66, l));
+    // (review of block 4: squeezing violet and pink onto two narrow hues made neighbours alike, Poland and
+    // Lithuania ΔE 19 → 6): every hue keeps its place; pink and violet at most 0.45 saturated, the rest
+    // 0.62, the lightness within 0.36 to 0.70 (all 171 colours of the Earth: no loud pink or violet,
+    // nearly alike pairs (ΔE < 10) 508, without calm 457, squeezed 752)
+    s = Math.min(s, h >= 265 && h < 345 ? 0.45 : 0.62); l = Math.max(0.36, Math.min(0.70, l));
     const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2, k = Math.floor(h / 60);
     const rr = [C, X, 0, 0, X, C][k], gg = [X, C, C, X, 0, 0][k], bb = [0, 0, X, C, C, X][k];
     return (Math.round((bb + m) * 255) << 16) | (Math.round((gg + m) * 255) << 8) | Math.round((rr + m) * 255);
