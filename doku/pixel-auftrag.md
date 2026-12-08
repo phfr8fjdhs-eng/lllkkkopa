@@ -1479,13 +1479,10 @@ Crusader Kings, OpenFront), ruhige Paletten für viele Länder.
   vorher/nachher, was offen ist und warum, ob bereit für main.
 
 ## Stand Runde 13
-- Block 1 (Kacheln und Stufenwechsel):
-  - Punkt 1: harte Grenze 32 MB (`capMB`, `admit`). Heimkacheln gehen zuletzt, im Bild weichen zuerst die Kacheln am Rand der gröberen Stufe. Im späten Spiel 24 / 32 / 26 MB statt 4 / 48 / 41 MB.
-  - Punkt 2: höchstens 3 neue Kachelbilder pro Bild (`upMax`, `glTake`). Der Rest kommt im nächsten Bild, bis dahin steht der gröbere Ersatz.
-  - Punkt 3: CPU 1× 6 und 9 von 360 über 33 ms (vorher 36). CPU 4× Median 33.2 ms. Heap 408 MB, alle Prozesse 1136 MB, Kachel-Worker 41 MB.
-  - Hauptgrund für die langsamen Bilder: Die Worker bauten während des Zoomens Zwischenstufen. Die Sperre hängt jetzt am gewünschten Zoom.
-- Prüfung Block 1: 1 und 2 ja, 3 nein (12 von 360 über 33 ms, Ziel 10; Runde 12 dort 32). Nachbessern nach Block 3.
-- Block 2 (Stadt): grössere Lose, weniger Türme (1, 1, 2, 3, 4, 5) dunkel mit hellem Dach, Sockel unter den Türmen, ruhige helle Dächer mit grossen Dachgärten, dunkler Rand um den Stadtboden, Platz als Park. Turm am Fluss rückt aufs nächste trockene Los, notfalls statt eines Hauses (Stufe 0). Musterbild `docs/assets/runde13/stadt_vergleich4.png`.
-- Block 3: Hafen und Fabrik auf unregelmässigem Fleck ohne Quadrat und ohne Zufahrt. Strasse am Gleis aus sauberer Mittellinie verbreitert: gleich breit auf der Schräge, Treppe 1-1-1, Mittellinie durchgehend, Kreuzung als langes S.
-- Messung nach Block 2 und 3: CPU 1× 9 von 360 über 33 ms, CPU 4× Median 33.3 ms, Heap 408 MB, alle Prozesse 1139 MB, Kachel-Worker 41 MB. Alle Tests grün, pixgleich «alles gleich». Szene 173.
-- NÄCHSTER SCHRITT: Prüfer Block 2 und Block 3, unterdessen Block 4 (Farben ruhiger, Küsten weit) und Nachbesserung Block 1 Punkt 3.
+- Block 1: Kacheln höchstens 32 MB (`capMB`, `admit`, Heimkacheln zuletzt), höchstens 2 neue Kachelbilder pro Bild (`upMax`; zuerst 3). Prüfung 1: 1 und 2 ja, 3 nein (12 von 360). Nachgebessert: CPU 1× jetzt 1, 6, 7 und 3 von 360 über 33 ms; CPU 4× Median 16.7 ms.
+- Block 2: grössere Lose, Türme aus mittelblauem Glas mit heller Kante, nie direkt untereinander, ruhige Dächer mit Gärten, dunkler Rand, Turm am Fluss auf trockenem Land. Prüfung 1: 5 nein; Prüfung 2: 5 ja, Block 2 ganz ja.
+- Block 3: Hafen und Fabrik auf unregelmässigem Fleck (Prüfung 1: 10 ja). Strasse am Gleis: Querstreifen statt Quadrate, Schleifen in Kurven abgeschnitten, Mittellinie durchgehend. Prüfung 2: Mittellinie ja, Breite knapp nein, Kurve nein; danach Breite mit Rand nachgebessert (7 → 10, 5 → 7). Offen: kleine Kerben am äusseren Rand der Kurven.
+- Block 4: Länderfarben beruhigt (`calm`), Küsten weit über `coastFar`, kein Schaum weit weg, Länderkarte deckt nach Landanteil. Prüfung 1 läuft.
+- Messung zuletzt: Heap 408 MB, Kacheln spätes Spiel 29 bis 30 MB, alle Prozesse 1118 MB, Kachel-Worker 42 MB. Alle Tests grün, pixgleich «alles gleich».
+- Bilder Runde 12 und 13: `docs/assets/runde13/r12_r13_*.png`, `doku/runde13-bilder.md`.
+- NÄCHSTER SCHRITT: Prüfung Block 4 auswerten, Prüfung 2 von Block 1 (Zeiten, allein), dann ein Schlussprüfer für alle Punkte und Bericht.
