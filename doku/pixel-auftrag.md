@@ -1325,3 +1325,44 @@ Polytopia (Stufe an der Höhe der Mitte lesbar), Farthest Frontier
 - Tests grün: schnell, neu, det, det lang, posture, pixel, pixmap, pixgleich, worker (klassisch und Pixel), gl, ui (Pixel).
 - Bilder: `docs/assets/runde12/`, beschrieben in `doku/runde12-bilder.md`.
 - NÄCHSTER SCHRITT: Entscheid über main; danach Punkt 3 (Verdrängen von Kacheln im Bild bei Platzmangel) und Punkt 8 (Stufenwechsel auf mehrere Bilder verteilen).
+
+## Auf main (Auftrag wörtlich, 08.12.2026)
+# Auftrag: Pixel-Version auf main (nach Runde 12)
+
+Der Besitzer hat entschieden: Der Zweig claude/pixel-songs-of-conquest-2vy6wu
+(Stand e86f613, Runde 12) kommt auf main, damit er die Pixel-Version auf
+seinem Handy testen kann. Hänge diesen Auftrag wörtlich an
+doku/pixel-auftrag.md an («Auf main»).
+
+## Schritte
+1. Prüfen, dass main ganz im Zweig enthalten ist
+   (git merge-base --is-ancestor origin/main <zweig>). Wenn ja: main per
+   Fast-Forward auf den Zweig setzen, kein Merge-Commit, nichts umschreiben.
+   Wenn nein: zusammenführen, Konflikte lösen, in doku/aenderungen.md
+   festhalten.
+2. Vor dem Push alle Tests auf genau diesem Stand: schnell, det, det lang,
+   neu, posture, pixel, pixmap, worker (klassisch und Pixel), gl,
+   ui (klassisch und Pixel). Alle grün, sonst NICHT pushen und den Fehler
+   zuerst beheben.
+3. Bauen und prüfen, dass docs/index.html, docs/rohstoffe/index.html und
+   docs/pixel.html zum Stand passen (gebaut aus src, nicht von Hand).
+4. main pushen. Danach prüfen, dass die GitHub-Prüfung
+   (.github/workflows/tests.yml) grün ist.
+5. Nach dem Push von GitHub Pages (1 bis 3 Minuten) diese Seiten öffnen
+   und je einen Screenshot machen:
+   - https://phfr8fjdhs-eng.github.io/lllkkkopa/
+   - https://phfr8fjdhs-eng.github.io/lllkkkopa/rohstoffe/
+   - https://phfr8fjdhs-eng.github.io/lllkkkopa/pixel.html?messen=1
+   Jede Seite startet ohne Fehler in der Konsole, das Messfeld mit
+   «Zoomtest» ist da.
+6. Den Zweig claude/pixel-songs-of-conquest-2vy6wu NICHT löschen, auf ihm
+   geht Runde 13 weiter.
+
+## Nicht machen
+- Keine Änderungen am Spiel oder an der Pixel-Version in diesem Auftrag.
+- Den Zweig claude/eloquent-cori-42ipvb nicht mitnehmen.
+
+## Bericht (höchstens 10 Zeilen)
+- main vorher/nachher (Commit), Tests, GitHub-Prüfung, die drei Seiten ok.
+- Für den Besitzer in einfachen Worten: wie er auf dem Handy den
+  Zoomtest startet und welche Zahlen er zurückschicken soll.
