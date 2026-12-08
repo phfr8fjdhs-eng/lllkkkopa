@@ -1479,10 +1479,11 @@ Crusader Kings, OpenFront), ruhige Paletten für viele Länder.
   vorher/nachher, was offen ist und warum, ob bereit für main.
 
 ## Stand Runde 13
-- Block 1: Kacheln höchstens 32 MB bei 1280 × 760 (`capMB`, `admit`, Heimkacheln zuletzt; grösserer Bildschirm im Verhältnis mehr, `SCRF`), höchstens 2 neue Kachelbilder pro Bild (`upMax`). Prüfung 1: 1 und 2 ja, 3 nein (12 von 360). Nachgebessert: CPU 1× 1 und 2 von 360 über 33 ms, CPU 4× Median 16.7 ms. Prüfung 2 läuft.
+- Block 1: Kacheln höchstens 32 MB bei 1280 × 760 (`capMB`, `admit`, Heimkacheln zuletzt; grösserer Bildschirm im Verhältnis mehr, `SCRF`), höchstens 2 neue Kachelbilder pro Bild (`upMax`). Prüfung 1: 1 und 2 ja, 3 nein (12 von 360). Nachgebessert: CPU 1× 1 und 2 von 360 über 33 ms, CPU 4× Median 16.7 ms. Prüfung 2: alle drei ja (1 und 4 von 360, alle Prozesse 1184 MB gegen 1185 MB von Runde 12 im selben Container).
 - Block 2: Prüfung 2 ganz ja (grössere Lose, Türme zählbar mit Schatten, ruhige Dächer, dunkler Rand, Turm am Fluss).
 - Block 3: Punkt 10 ja. Punkt 11: Mittellinie ja; Breite nach Prüfung 2 nachgebessert (ungeprüft); offen: Kerben am äusseren Rand der Kurven.
 - Block 4: Prüfung 2 beide ja. Danach Nebenbefunde behoben: kein gepunkteter Schaum bei Zoom 1, Seen und Meerengen bleiben weit weg offen.
 - Messung zuletzt: Heap 408 MB, Kacheln 29 MB, alle Prozesse 1118 bis 1185 MB (Runde 12: 1183), Kachel-Worker 42 MB. Alle Tests grün, pixgleich «alles gleich».
 - Offen: Kerben von 1 Pixel am äusseren Rand, wo die Strasse am Gleis von schräg nach gerade biegt (Block 3, Punkt 11; `roadShape` in `src/06_view.js`, Querstreifen `span`). Warum: Am Wechsel der Ausrichtung (`HZ`) treffen Streifen in Reihe und in Spalte aufeinander, ihre Enden schliessen aussen nicht ganz. Beide Prüfungen sind gebraucht.
-- NÄCHSTER SCHRITT: Prüfung 2 von Block 1 auswerten, Vergleichsbilder neu aufnehmen, Schlussprüfer für alle Punkte, Bericht.
+- Offen: Die Teile der nahen Stufe gehen ohne das Budget pro Bild hoch (`src/06j_pixworld.js`, Hochladen der Teile neben `glTake`). Beim Sprung auf «nah» gibt es ein Bild mit bis zu 27 Texturen. Warum offen: Punkt 3 ist auch so erfüllt, und ein Umbau braucht eine neue Zeitmessung.
+- NÄCHSTER SCHRITT: Vergleichsbilder neu aufnehmen, Schlussprüfer für alle Punkte, Bericht.
