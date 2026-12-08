@@ -1479,10 +1479,10 @@ Crusader Kings, OpenFront), ruhige Paletten für viele Länder.
   vorher/nachher, was offen ist und warum, ob bereit für main.
 
 ## Stand Runde 13
-- Block 1: Kacheln höchstens 32 MB (`capMB`, `admit`, Heimkacheln zuletzt), höchstens 2 neue Kachelbilder pro Bild (`upMax`; zuerst 3). Prüfung 1: 1 und 2 ja, 3 nein (12 von 360). Nachgebessert: CPU 1× jetzt 1, 6, 7 und 3 von 360 über 33 ms; CPU 4× Median 16.7 ms.
-- Block 2: grössere Lose, Türme aus mittelblauem Glas mit heller Kante, nie direkt untereinander, ruhige Dächer mit Gärten, dunkler Rand, Turm am Fluss auf trockenem Land. Prüfung 1: 5 nein; Prüfung 2: 5 ja, Block 2 ganz ja.
-- Block 3: Hafen und Fabrik auf unregelmässigem Fleck (Prüfung 1: 10 ja). Strasse am Gleis: Querstreifen statt Quadrate, Schleifen in Kurven abgeschnitten, Mittellinie durchgehend. Prüfung 2: Mittellinie ja, Breite knapp nein, Kurve nein; danach Breite mit Rand nachgebessert (7 → 10, 5 → 7). Offen: kleine Kerben am äusseren Rand der Kurven.
-- Block 4: Länderfarben beruhigt (`calm`), Küsten weit über `coastFar`, kein Schaum weit weg, Länderkarte deckt nach Landanteil. Prüfung 1 läuft.
-- Messung zuletzt: Heap 408 MB, Kacheln spätes Spiel 29 bis 30 MB, alle Prozesse 1118 MB, Kachel-Worker 42 MB. Alle Tests grün, pixgleich «alles gleich».
-- Bilder Runde 12 und 13: `docs/assets/runde13/r12_r13_*.png`, `doku/runde13-bilder.md`.
-- NÄCHSTER SCHRITT: Prüfung Block 4 auswerten, Prüfung 2 von Block 1 (Zeiten, allein), dann ein Schlussprüfer für alle Punkte und Bericht.
+- Block 1: Kacheln höchstens 32 MB bei 1280 × 760 (`capMB`, `admit`, Heimkacheln zuletzt; grösserer Bildschirm im Verhältnis mehr, `SCRF`), höchstens 2 neue Kachelbilder pro Bild (`upMax`). Prüfung 1: 1 und 2 ja, 3 nein (12 von 360). Nachgebessert: CPU 1× 1 und 2 von 360 über 33 ms, CPU 4× Median 16.7 ms. Prüfung 2 läuft.
+- Block 2: Prüfung 2 ganz ja (grössere Lose, Türme zählbar mit Schatten, ruhige Dächer, dunkler Rand, Turm am Fluss).
+- Block 3: Punkt 10 ja. Punkt 11: Mittellinie ja; Breite nach Prüfung 2 nachgebessert (ungeprüft); offen: Kerben am äusseren Rand der Kurven.
+- Block 4: Prüfung 2 beide ja. Danach Nebenbefunde behoben: kein gepunkteter Schaum bei Zoom 1, Seen und Meerengen bleiben weit weg offen.
+- Messung zuletzt: Heap 408 MB, Kacheln 29 MB, alle Prozesse 1118 bis 1185 MB (Runde 12: 1183), Kachel-Worker 42 MB. Alle Tests grün, pixgleich «alles gleich».
+- Offen: Kerben von 1 Pixel am äusseren Rand, wo die Strasse am Gleis von schräg nach gerade biegt (Block 3, Punkt 11; `roadShape` in `src/06_view.js`, Querstreifen `span`). Warum: Am Wechsel der Ausrichtung (`HZ`) treffen Streifen in Reihe und in Spalte aufeinander, ihre Enden schliessen aussen nicht ganz. Beide Prüfungen sind gebraucht.
+- NÄCHSTER SCHRITT: Prüfung 2 von Block 1 auswerten, Vergleichsbilder neu aufnehmen, Schlussprüfer für alle Punkte, Bericht.
