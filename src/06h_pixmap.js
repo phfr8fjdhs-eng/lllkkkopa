@@ -1122,7 +1122,7 @@
     // (round 13, review of point 5: «the towers stand one over the other, their dark fronts melt into one
     // column»): a tower only where no other tower stands in the same column near it (its front falls
     // down the screen), so each one is a dark front of its own on light ground
-    const TW = [], stacked = (a0, a1, cy) => TW.some((t) => a0 < t[1] + 2 && a1 > t[0] - 2 && Math.abs(cy - t[2]) < 24);
+    const TW = [], stacked = (a0, a1, cy) => TW.some((t) => a0 < t[1] + 2 && a1 > t[0] - 2 && Math.abs(cy - t[2]) <= 28);
     for (const q of LOTS) {
       const [d, x0, y0, x1, y1, , hv] = q;
       const w = x1 - x0, h = y1 - y0;
