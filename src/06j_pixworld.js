@@ -355,11 +355,33 @@
   // date from the changed tiles (PW.mark). It stands in wherever a tile or a stand-in has no overlay of
   // its own yet (a new stage after a fast zoom, the overview two stages and more coarser, the middle
   // stage after the far one): the countries never drop out of the picture, they only sharpen
-  const CTY = { g: null, f: 1, w: 0, h: 0, px: null, cv: null, cx: null, img: null, r0: 1 << 30, r1: -1 };
+  const CTY = { g: null, f: 1, w: 0, h: 0, cov: null, px: null, cv: null, cx: null, img: null, r0: 1 << 30, r1: -1 };
   function ctyRep(i) { const f = CTY.f, g = CTY.g, x = i % CTY.w, y = (i - x) / CTY.w; return Math.min(g.H - 1, y * f + (f >> 1)) * g.W + Math.min(g.W - 1, x * f + (f >> 1)); }
+  // Round 13, block 4 (point 13: «coasts in the far view in coarse stairs»): a pixel of the small map
+  // was land when the one field in its middle was, so its coast ran in stairs of CF fields, sharp under
+  // the smoothed scaling. Now its colour is see-through by the share of land in its CF × CF fields
+  // (CTY.cov, counted once: the land does not change): the scaling makes a soft edge along the true
+  // coast; a pixel whose middle is water takes the owner of its first land field
+  function ctyCov(g) {
+    const f = CTY.f, W = g.W, H = g.H, land = g.map.land, cov = new Uint8Array(CTY.w * CTY.h);
+    for (let y = 0; y < CTY.h; y++) for (let x = 0; x < CTY.w; x++) {
+      let n = 0, m = 0;
+      for (let yy = y * f; yy < Math.min(H, y * f + f); yy++) for (let xx = x * f, r = yy * W; xx < Math.min(W, x * f + f); xx++) { m++; if (land[r + xx]) n++; }
+      cov[y * CTY.w + x] = m ? Math.round(255 * n / m) : 0;
+    }
+    return cov;
+  }
+  function ctyLand(i) {
+    const f = CTY.f, g = CTY.g, W = g.W, x = i % CTY.w, y = (i - x) / CTY.w, land = g.map.land;
+    for (let yy = y * f; yy < Math.min(g.H, y * f + f); yy++) for (let xx = x * f; xx < Math.min(W, x * f + f); xx++) if (land[yy * W + xx]) return yy * W + xx;
+    return -1;
+  }
   function ctyPaint(i) {
-    const g = CTY.g, own = g.owner, land = g.map.land, t = ctyRep(i), o = own[t];
-    if (!o || !land[t]) { CTY.px[i] = 0; return; }
+    const g = CTY.g, own = g.owner, land = g.map.land, cv0 = CTY.cov[i];
+    let t = ctyRep(i);
+    if (cv0 && !land[t]) t = ctyLand(i);
+    const o = t >= 0 ? own[t] : 0;
+    if (!o || !cv0) { CTY.px[i] = 0; return; }
     const w = CTY.w, x = i % w, y = (i - x) / w, P = palOf(g), rgb = P[o] & 0xffffff;
     let edge = false;
     if (x > 0) { const u = ctyRep(i - 1); edge = own[u] !== o && land[u]; }
@@ -368,9 +390,9 @@
     if (!edge && y < CTY.h - 1) { const u = ctyRep(i + w); edge = own[u] !== o && land[u]; }
     const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff;
     let r, gg, b;
-    if (edge) { r = r0 * 0.55; gg = g0 * 0.55; b = b0 * 0.55; }   // (as the far overlay, src/06h_pixmap.js: the line at 55 %, the land ×1.8 from its grey)
-    else { const gy = (r0 + g0 + b0) / 3; r = gy + (r0 - gy) * 1.8; gg = gy + (g0 - gy) * 1.8; b = gy + (b0 - gy) * 1.8; }
-    CTY.px[i] = (255 << 24 | (Math.min(255, Math.max(0, b)) | 0) << 16 | (Math.min(255, Math.max(0, gg)) | 0) << 8 | (Math.min(255, Math.max(0, r)) | 0)) >>> 0;
+    if (edge) { r = r0 * 0.55; gg = g0 * 0.55; b = b0 * 0.55; }   // (as the far overlay, src/06h_pixmap.js: the line at 55 %, the land a little from its grey)
+    else { const gy = (r0 + g0 + b0) / 3; r = gy + (r0 - gy) * 1.25; gg = gy + (g0 - gy) * 1.25; b = gy + (b0 - gy) * 1.25; }   // (round 13: ×1.25, as the far overlay)
+    CTY.px[i] = (cv0 << 24 | (Math.min(255, Math.max(0, b)) | 0) << 16 | (Math.min(255, Math.max(0, gg)) | 0) << 8 | (Math.min(255, Math.max(0, r)) | 0)) >>> 0;
   }
   function ctyMark(g, dirty, n) {
     const W = g.W, f = CTY.f, h = f >> 1, w = CTY.w;
@@ -391,7 +413,7 @@
   function ctyCanvas(g) {
     if (CTY.g !== g) {
       // (twice the plain map's View.lf: 1 MB on the Earth, the page's memory as after block 1)
-      CTY.g = g; CTY.f = Math.max(2, 2 * Math.ceil(Math.sqrt(g.W * g.H / 1.5e6))); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f);
+      CTY.g = g; CTY.f = Math.max(2, 2 * Math.ceil(Math.sqrt(g.W * g.H / 1.5e6))); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f); CTY.cov = ctyCov(g);
       CTY.cv = document.createElement('canvas'); CTY.cv.width = CTY.w; CTY.cv.height = CTY.h;
       CTY.cx = CTY.cv.getContext('2d'); CTY.img = CTY.cx.createImageData(CTY.w, CTY.h); CTY.px = new Uint32Array(CTY.img.data.buffer);
       for (let i = 0; i < CTY.px.length; i++) ctyPaint(i);
@@ -436,7 +458,7 @@
     const P = g.players;
     if (!PAL || PAL.length !== P.length) {
       PAL = new Uint32Array(P.length);
-      for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = (P[i].b << 16) | (P[i].g << 8) | P[i].r;
+      for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = G.PixMap.calm((P[i].b << 16) | (P[i].g << 8) | P[i].r);   // (round 13, block 4: calmer colours on the map, G.PixMap.calm)
     }
     return PAL;
   }

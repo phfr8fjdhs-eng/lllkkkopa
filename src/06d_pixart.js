@@ -203,8 +203,11 @@
     // round 13, point 5 (o.dark, the town's towers): dark glass, two steps under the blocks round it,
     // a light cap (roofTop): the towers are counted at a glance by their dark columns and light tops
     if (o.dark) {
-      const DL = (s, t, px, py) => (Math.floor(t) % 3 === 2 ? K.st5 : (px * 0.5 + py) % 16 < 1.5 ? K.gl2 : (px & 1) ? K.gl4 : K.gl3);
-      const DR = (s, t, px) => (Math.floor(t) % 3 === 2 ? K.st5 : (px & 1) ? C('#2a3a4b') : K.st5);
+      // (review of point 5: «the dark fronts and the equally dark joints melt into one column»): the glass
+      // a middle blue, clearly lighter than the outlines and joints, its floor lines a step darker, a
+      // light edge down its lit corner, so every tower is a front of its own
+      const DL = (s, t, px, py) => (s < 0.34 ? K.gl0 : Math.floor(t) % 3 === 2 ? K.gl4 : (px * 0.5 + py) % 16 < 1.5 ? K.gl0 : (px & 1) ? K.gl2 : K.gl1);
+      const DR = (s, t, px) => (Math.floor(t) % 3 === 2 ? K.st5 : (px & 1) ? K.gl4 : K.gl3);
       iso.box(x, y, z, a, b, h, { l: DL, r: DR, t: K.wh1, hi: K.wh0, lo: K.st4, lo2: K.st5, k: 1 });
       return;
     }

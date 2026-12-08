@@ -1118,7 +1118,11 @@
     // red houses at the rim; the highest of each town a crown with a helipad, G.PixArt gtower v 3)
     // (round 13, point 4: fewer houses with red roofs at the rim)
     const nG = [1, 1, 2, 3, 4, 5][st], hG = [8, 10, 12, 16, 20, 24][st], nH = [1, 1, 2, 2, 3, 4][st];   // (round 13, point 5: fewer towers, each counted at a glance)
-    let k = 0, sq = st >= 2, homes = 0, RES = null;
+    let k = 0, sq = st >= 2, homes = 0, RES = null, tw = 0;
+    // (round 13, review of point 5: «the towers stand one over the other, their dark fronts melt into one
+    // column»): a tower only where no other tower stands in the same column near it (its front falls
+    // down the screen), so each one is a dark front of its own on light ground
+    const TW = [], stacked = (a0, a1, cy) => TW.some((t) => a0 < t[1] + 2 && a1 > t[0] - 2 && Math.abs(cy - t[2]) < 24);
     for (const q of LOTS) {
       const [d, x0, y0, x1, y1, , hv] = q;
       const w = x1 - x0, h = y1 - y0;
@@ -1145,13 +1149,14 @@
         // (round 12, point 13: the highest tower of a town, wider than its lot (8 or 9 at the large
         // stages), centred on it; the lots it reaches into stay paving round its foot; its roof the helipad)
         const e = st >= 3 ? 9 : 8, gx = Math.round((x0 + x1 - e) / 2), gy = Math.round((y0 + y1 - e) / 2);
-        RES = [gx, gy, gx + e, gy + e];
+        RES = [gx, gy, gx + e, gy + e]; TW.push([gx, gx + e, gy + e / 2]); tw = 1;
         R(gx - 1, gy - 1, gx + e + 1, gy + e + 1, MAT.PLAZA);
         b.push(['glass', gx, gy, gx + e, gy + e, hG + 3, 3]);
-      } else if (k < nG) {
+      } else if (tw < nG && d < 0.85 && !stacked(ix0 + 1, ix1 - 1, (y0 + y1) / 2)) {
         // (round 13, point 4: a tower stands on a low base that fills its lot, one big building, not a
         // tower alone on a square of paving; the lot in 1 to 4, the base's height in 7, the tower in 8 to 10)
         const e = Math.min(w - 2, h - 2, 5 + Math.floor(hv * 3)), gx = ix0 + 1 + Math.floor(h2 * (ix1 - ix0 - e - 1)), gy = iy0 + 1 + Math.floor(hv * (iy1 - iy0 - e - 1));
+        TW.push([gx, gx + e, gy + e / 2]); tw++;
         b.push(['glass', ix0, iy0, ix1, iy1, Math.max(6, hG - Math.round(d * 10) - (k & 1) * 2), Math.floor(hv * 3), 2, gx, gy, e]);
       }
       else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv), Math.floor(hv * 3)]);
@@ -1752,11 +1757,21 @@
       return (MASS[j] * (1 - ax) + MASS[j + 1] * ax) * (1 - ay) + (MASS[j + tw] * (1 - ax) + MASS[j + tw + 1] * ax) * ay;
     };
     const ufAt = function (fx, fy) { return UF[(Math.floor(fy - 0.5) - ty0) * tw + Math.floor(fx - 0.5) - tx0]; };
+    // round 13, block 4 (point 13: «coasts in the far view in stairs»): far (an art pixel a field or
+    // more) the coast ran field by field, its steps uneven (3-1-4), the sand line on it made them read.
+    // There the land is taken from the soft land a little wider (four points half a field off): single
+    // teeth and notches go, the steps even out (as a pixel artist evens a curve's runs). A field of land
+    // stays land down to 0.3 (a small island keeps showing), a field of water turns land only above 0.7
+    // (a strait one field wide stays open)
+    const coastFar = function (fx, fy) {
+      const v = (src.soft(PKM, fx - 0.5, fy - 0.5, 1) + src.soft(PKM, fx + 0.5, fy - 0.5, 1) + src.soft(PKM, fx - 0.5, fy + 0.5, 1) + src.soft(PKM, fx + 0.5, fy + 0.5, 1)) / 4;
+      return src.soft(PKM, fx, fy, 1) > 0.5 ? (v > 0.3 ? 1 : 0) : (v > 0.7 ? 1 : 0);
+    };
     // 1. height and land
     const E = new Float32Array(NB), Lnd = new Uint8Array(NB);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
       const fx = (bx0 + x + 0.5) / K, fy = (by0 + y + 0.5) / K, i = y * bw + x, uf = ufAt(fx, fy);
-      Lnd[i] = uf & 1 ? 1 : uf & 2 ? 0 : src.soft(PKM, fx, fy, 1) > 0.5 ? 1 : 0;
+      Lnd[i] = uf & 1 ? 1 : uf & 2 ? 0 : K <= 1.01 ? coastFar(fx, fy) : src.soft(PKM, fx, fy, 1) > 0.5 ? 1 : 0;
       E[i] = Lnd[i] ? Math.max(0, src.elev(fx, fy)) : 0;
       // crags (1.12.2026): mountains get a ridged fixed noise, so the light finds rock to show
       if (E[i] > P.cragFrom) {
@@ -2328,7 +2343,7 @@
         // (review 6: the foam line ran on across a river's mouth) the river's water goes on through the
         // foam and the first shallow pixels (its line reaches one tile into the sea, block planes above)
         else if (feat && dl <= 2 && (rvOf(i) === 2 || (dl <= 1 && (rvOf(i - 1) === 2 || rvOf(i + 1) === 2 || rvOf(i - bw) === 2 || rvOf(i + bw) === 2)))) col = river;
-        else if (dl <= P.foamW && hash(hx >> 1, hy >> 1, 85) < 0.85) col = foam;
+        else if (dl <= P.foamW && K > 1.01 && hash(hx >> 1, hy >> 1, 85) < 0.85) col = foam;   // (round 13, block 4: far, an art pixel a field or more, no foam: its gaps made a dotted light line that showed every step of the coast)
         else if (dl <= SW0) col = shallowC[0];
         else if (dl <= SW1) col = shallowC[1];
         else {
@@ -2651,7 +2666,7 @@
       const dk = (((rgb & 0xff) * 0.55) | 0) | ((((rgb >> 8) & 0xff) * 0.55) | 0) << 8 | ((((rgb >> 16) & 0xff) * 0.55) | 0) << 16;
       // (round 11, review of block 2: the players' colours are pale; far and in the middle a stronger
       // shade, further from its grey: far ×1.8, «strong», in the middle ×1.6, less, or it muddies the green)
-      const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = lv >= 2 ? 1.8 : 1.6;
+      const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = lv >= 2 ? 1.25 : 1.3;   // (round 13, block 4: the colours calm already (calm), only a little stronger)
       const sat = (Math.min(255, Math.max(0, gy + (b0 - gy) * sf)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * sf)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * sf)) | 0);
       if (lv >= 2) {
         const ln = mine ? dist <= bwA : other !== h && dist <= 1;
@@ -2711,7 +2726,24 @@
     }
     return out;
   }
+  // Round 13, block 4 (point 12: «country colours very loud, much pink and violet»): the colour of a
+  // realm on the pixel map, calmer than the player's own: as the political maps of EU and CK, mid light
+  // and of moderate saturation, so the land and the towns stay the stars. Pink and magenta lean to rose
+  // and brick, violet to a slate blue violet, each with less saturation; every other hue keeps its place,
+  // so neighbours still part by hue (and the line at 55 % between them). In: 0xBBGGRR, out the same.
+  function calm(c) {
+    const r = (c & 255) / 255, g = ((c >> 8) & 255) / 255, b = ((c >> 16) & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
+    if (d) h = mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    if (h < 0) h += 360;
+    if (h >= 265 && h < 345) { h = h < 310 ? 238 + (h - 265) * 0.5 : 345 + (h - 310) * 0.5; s *= 0.7; }
+    h %= 360; s = Math.min(s, 0.5); l = Math.max(0.42, Math.min(0.66, l));
+    const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2, k = Math.floor(h / 60);
+    const rr = [C, X, 0, 0, X, C][k], gg = [X, C, C, X, 0, 0][k], bb = [0, 0, X, C, C, X][k];
+    return (Math.round((bb + m) * 255) << 16) | (Math.round((gg + m) * 255) << 8) | Math.round((rr + m) * 255);
+  }
   // (round 8, Phase 6: every colour the landscape may show, the palette and its steps of light, for test/pixfehler.js «stil»)
   const palSet = function () { const o = new Set(snapTable()); for (const h of (G.PIX_PAL || []).concat(G.PIX_PAL_MAP || [])) { const c = hex(h); o.add((0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0); } return Array.from(o); };
-  G.PixMap = { Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  G.PixMap = { calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

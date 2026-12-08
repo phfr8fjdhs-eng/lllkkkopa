@@ -59,3 +59,18 @@ Was ich daraus nehme:
 - Darum: Die Farbe eines Landes auf der Pixel-Karte wird beruhigt (`G.PixMap.calm`). Die Sättigung ist begrenzt, die Helligkeit liegt in der Mitte, Pink wird zu Rosé und Backstein, Violett zu Schieferblau. Die anderen Farbtöne bleiben, und die dunkle Grenzlinie trennt die Nachbarn weiter. Die Verstärkung weit weg sinkt von ×1.8 auf ×1.25.
 
 Quellen: https://catalogue.smods.ru/?p=438100 · https://admin-forum.paradoxplaza.com/forum/threads/updated-political-map-colorscales-with-new-colours.696635 · https://github.com/openfrontio/OpenFrontIO · https://colorcet.holoviz.org/user_guide/Categorical.html · https://colorspace.r-forge.r-project.org/articles/hcl_palettes.html · https://seaborn.pydata.org/tutorial/color_palettes.html · https://data.europa.eu/apps/data-visualisation-guide/colour-for-categories
+
+### Block 4, Küsten weit weg
+
+Quellen:
+- ArcGIS «Majority Filter» und «Boundary Clean»: Rasterkanten werden geglättet, indem eine Zelle die Mehrheit ihrer Nachbarn annimmt. Kleine Zacken verschwinden, die grobe Form bleibt.
+- Red Blob Games, «Making maps with noise» und «Polygonal map generation»: Küsten werden aus einem weichen Feld mit einer Schwelle geschnitten, nicht aus einzelnen Zellen.
+- Lospec und Pixeljoint zu «jaggies»: Eine Treppe mit ungleichen Stufen und einzelne helle Punkte auf einer Kante lesen sich als Fehler.
+
+Was ich daraus nehme: Weit weg (ein Kunstpixel pro Feld oder weniger) entscheidet über Land das Mittel von vier Punkten um das Feld, mit einer Schwelle, die vom Land des Felds selbst abhängt (`coastFar`). Einzelne Zacken fallen so weg, und ganze Inseln bleiben erhalten. Der gepunktete Schaum fällt weit weg ganz weg. Die kleine Länderkarte deckt nach dem Landanteil ihres Pixels (`ctyCov`), damit ihre groben Treppen nicht über das Meer laufen.
+
+### Block 2, Prüfung 1, Punkt 5 (Türme verschmelzen)
+
+Quellen: Songs of Conquest (Türme mit hellem Rand gegen das Licht), SimCity 4 und Cities: Skylines von oben (Glastürme in mittleren Blautönen, dunkel nur die Fugen), Polytopia (jede Einheit freigestellt, nie zwei gleich hohe Formen hintereinander).
+
+Was ich daraus nehme: Der Turm darf nicht so dunkel sein wie die Umrisslinie und die Fugen, sonst fliessen Turm und Fuge zusammen. Darum Glas in mittlerem Blau mit heller Kante an der Lichtseite, Fugen eine Stufe dunkler. Ausserdem steht kein Turm direkt unter einem anderen (gleiche Spalte, weniger als 24 Kunstpixel Abstand), denn die Front eines Turms fällt auf dem Bild nach unten.
