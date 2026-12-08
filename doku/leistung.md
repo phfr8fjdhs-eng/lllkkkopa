@@ -842,6 +842,9 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 | Prüfer Block 1 (eigene Worktrees) | 408 MB | – | 23 / 32 / 31 MB | 12 und 12 (Runde 12 dort: 32) | Median 16.8 ms | 1187 und 1075 MB (Runde 12 dort: 1105) | 42 MB |
 | nach Block 2 und 3 | 408 MB | 27 bis 29 MB | – / 26 / 32 MB | 16.7 / 33 ms / 9 | 33.3 / 83 ms / 110 | 1139 MB | 41 MB |
 | nach Block 4 und `upMax` 2 | 408 MB | 29 MB | – / 29 / 29 MB | 16.7 / 17 und 33 ms / 1 und 6 | 16.7 / 67 ms / 69 | 1175 MB | 42 MB |
+| nach Nachbesserung Strasse (304d698) | 408 MB | 29 bis 30 MB | – / 30 / 29 MB | 16.7 / 17 ms / 7 und 3 | 16.7 / 50 ms / 39 | 1118 MB | 42 MB |
+
+- Zur Zeile «nach Nachbesserung Strasse»: «abgelehnte Kacheln» in `test/speicher.js` zählt jeden abgewiesenen Auftrag pro Durchlauf. Dieselbe Kachel kann also in vielen Bildern nacheinander zählen (zwischen 0 und 620 je nach Lauf). Abgewiesen wird, wenn die harte Grenze von 32 MB nur durch Kacheln frei würde, die nicht klar schlechter stehen; dann steht die gröbere Stufe ein (so gewollt, Block 1).
 
 ### Block 1: Wohin die langsamen Bilder gingen
 - Gemessen mit einer Aufzeichnung von Chrome (Tracing) über den Zoomtest. Die Hauptseite war in den langsamen Bildern vor allem am Warten auf die Grafik (`GLES2::ReadPixels`, im Test zeichnet SwiftShader in Software). Die eigenen Skripte brauchten im Mittel 4 ms pro Bild.
