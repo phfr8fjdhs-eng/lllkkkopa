@@ -108,15 +108,17 @@ function buildCells(){
   if(S===1){tl=new Int32Array(L);
     for(let i=0;i<W*H;i++)if(land[i]){cid[i]=N;tl[N]=i;cx[N]=i%W+0.5;cy[N]=((i/W)|0)+0.5;ar[N]=1;N++;}
   }else{
-    const st=new Int32Array(S*S);
+    // a cell is one piece of one kind of ground inside its block: water, but also a change from plains to hills or
+    // mountains splits it, so a valley stays a valley and a pass stays a pass
+    const st=new Int32Array(S*S),kind=v=>v<107?0:v<153?1:2;
     for(let y0=0;y0<H;y0+=S)for(let x0=0;x0<W;x0+=S){const x1=Math.min(W,x0+S),y1=Math.min(H,y0+S);
       for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;if(!land[i]||cid[i]>=0)continue;
-        let sp=0,sx=0,sy=0,n=0;st[sp++]=i;cid[i]=N;
+        let sp=0,sx=0,sy=0,n=0;st[sp++]=i;cid[i]=N;const kd=kind(land[i]);
         while(sp){const j=st[--sp],jx=j%W,jy=(j/W)|0;sx+=jx;sy+=jy;n++;
-          if(jx>x0&&land[j-1]&&cid[j-1]<0){cid[j-1]=N;st[sp++]=j-1;}
-          if(jx<x1-1&&land[j+1]&&cid[j+1]<0){cid[j+1]=N;st[sp++]=j+1;}
-          if(jy>y0&&land[j-W]&&cid[j-W]<0){cid[j-W]=N;st[sp++]=j-W;}
-          if(jy<y1-1&&land[j+W]&&cid[j+W]<0){cid[j+W]=N;st[sp++]=j+W;}}
+          if(jx>x0&&land[j-1]&&cid[j-1]<0&&kind(land[j-1])===kd){cid[j-1]=N;st[sp++]=j-1;}
+          if(jx<x1-1&&land[j+1]&&cid[j+1]<0&&kind(land[j+1])===kd){cid[j+1]=N;st[sp++]=j+1;}
+          if(jy>y0&&land[j-W]&&cid[j-W]<0&&kind(land[j-W])===kd){cid[j-W]=N;st[sp++]=j-W;}
+          if(jy<y1-1&&land[j+W]&&cid[j+W]<0&&kind(land[j+W])===kd){cid[j+W]=N;st[sp++]=j+W;}}
         cx[N]=sx/n+0.5;cy[N]=sy/n+0.5;ar[N]=n;N++;}}
     let E=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=cid[i];if(a<0)continue;
@@ -240,10 +242,13 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 float rough(ivec2 p){return smoothstep(.4,.62,texelFetch(uLand,p,0).r);}
 int cidAt(ivec2 p){if(p.x<0||p.y<0||p.x>=uMap.x||p.y>=uMap.y)return -1;return texelFetch(uCid,p,0).r;}
 // state of cell c: owner, previous owner and how far its conquest has come (0..1, eased)
-void cellState(int c,out int o,out int pr,out float f){
+void cellState(int c,ivec2 p,out int o,out int pr,out float f){
   ivec2 t=ivec2(c%uCW,c/uCW);uvec4 d=texelFetch(uCell,t,0);
   float dur=float(d.a&255u),age=mod(uNow-float(d.b)+65536.,65536.);
-  o=int(d.r);pr=int(d.g);f=age>=dur?1.:smoothstep(0.,1.,age/dur);}
+  o=int(d.r);pr=int(d.g);f=1.;
+  if(age<dur){vec2 cen=texelFetch(uCen,t,0).xy;float an=float(d.a>>8u)/256.*6.2831853;
+    float dd=dot(vec2(p)+.5-cen,vec2(cos(an),sin(an)))/uS;           // -0.7 on the side it came from, +0.7 ahead
+    f=clamp((-.9+age/dur*1.8-dd)*2.2+.5,0.,1.);}}
 // land between a and b (so a border never jumps across a strait)
 bool viaLand(ivec2 a,ivec2 b){return cidAt(ivec2(mix(vec2(a),vec2(b),.33)))>=0&&cidAt(ivec2(mix(vec2(a),vec2(b),.67)))>=0;}
 // what the player sees: the four nearest cell centres vote, weighted bilinearly, so a border is a smooth line
@@ -251,17 +256,18 @@ bool viaLand(ivec2 a,ivec2 b){return cidAt(ivec2(mix(vec2(a),vec2(b),.33)))>=0&&
 // for its old owner, by how far its conquest has come: the front glides on instead of each cell filling by itself.
 int shown(ivec2 p){
   int c=cidAt(p);if(c<0)return -1;
-  int oc,pc;float fc;cellState(c,oc,pc,fc);
+  int oc,pc;float fc;cellState(c,p,oc,pc,fc);
   if(uWarp==0||uS<1.5)return fc>=.5?oc:pc;
   vec2 f=(vec2(p)+.5)/uS-.5,b0=floor(f),fr=f-b0;
-  int id[8];float wt[8];
+  int id[10];float wt[10];bool met=false;
   for(int k=0;k<4;k++){vec2 bb=b0+vec2(float(k&1),float(k>>1));ivec2 q=ivec2(bb*uS+uS*.5);
-    int cq=cidAt(q),o=oc,pr=pc;float fk=fc;
-    if(cq>=0&&cq!=c&&viaLand(p,q))cellState(cq,o,pr,fk);
+    int cq=cidAt(q),o=oc,pr=pc;float fk=fc;if(cq==c)met=true;
+    if(cq>=0&&cq!=c&&viaLand(p,q))cellState(cq,p,o,pr,fk);
     float w=((k&1)==1?fr.x:1.-fr.x)*((k>>1)==1?fr.y:1.-fr.y);
     id[2*k]=o;wt[2*k]=w*fk;id[2*k+1]=pr;wt[2*k+1]=w*(1.-fk);}
+  float wo=met?0.:.5;id[8]=oc;wt[8]=wo*fc;id[9]=pc;wt[9]=wo*(1.-fc);   // a small cell no centre lies in still counts
   float rg=rough(p);int best=oc;float bw=-9.;
-  for(int k=0;k<8;k++){if(wt[k]<=0.)continue;float s=0.;for(int j=0;j<8;j++)if(id[j]==id[k])s+=wt[j];
+  for(int k=0;k<10;k++){if(wt[k]<=0.)continue;float s=0.;for(int j=0;j<10;j++)if(id[j]==id[k])s+=wt[j];
     s+=(vn((vec2(p)+.5)/mix(9.,3.5,rg)+float(id[k])*7.31)-.5)*mix(.06,.3,rg);   // wide, gentle wiggle; more in mountains
     if(s>bw){bw=s;best=id[k];}}
   return best;}
