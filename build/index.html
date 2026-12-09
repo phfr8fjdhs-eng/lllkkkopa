@@ -4780,6 +4780,19 @@ body.placing #cv { cursor: crosshair; }
   }
   G.NEUES = [
     {
+      n: 174, date: '09.12.2026', title: 'Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah', lang: true, pixel: true,
+      text: 'Wo die Strasse neben dem schrägen Gleis gerade wird, hat ihr Rand keine Kerben mehr, die Kurve ist eine saubere Treppe. Beim Sprung auf die nahe Stufe kommen die Bilder in kleinen Portionen auf die Grafikkarte, das Bild stockt nicht mehr.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(25, 19, N.fitZoom(14, 9));
+      }
+    },
+    {
       n: 173, date: '08.12.2026', title: 'Pixel-Version: ruhigere Städte und Länderfarben, Hafen ohne Quadrat, saubere Strasse am Gleis', lang: true, pixel: true,
       text: 'Städte bestehen aus weniger, dafür grösseren Gebäuden. Die Türme sind aus blauem Glas mit heller Kante und hellem Dach, stehen nie direkt hintereinander und werfen einen deutlichen Schatten, man kann sie auf einen Blick zählen. Die Dächer sind ruhig, oft mit grossem Dachgarten, und ein dunkler Rand fasst die ganze Stadt gegen Wald und Wiese ein. Auch die kleinste Stadt hat einen Turm, an einem Fluss steht er auf dem nächsten trockenen Grund. Hafen und Fabrik stehen auf einem unregelmässigen Fleck statt auf einem Quadrat. Die Strasse neben dem schrägen Gleis ist gleich breit wie die gerade, die Kurve eine saubere Treppe, die Mittellinie durchgehend. Die Länderfarben sind ruhiger, mit weniger Pink und Violett, Nachbarn bleiben unterscheidbar. Weit weg laufen die Küsten ohne grobe Treppen und ohne gepunkteten Schaum. Beim Zoomen wechseln die Stufen ruhiger, und im späten Spiel brauchen die Kacheln höchstens 32 MB.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -13479,6 +13492,21 @@ void main() {
       }
     }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
+    // round 14 (open point 11 of round 13: a notch of one pixel on the curve's outer side, where strips in
+    // rows meet strips in columns): a pixel with the road on both opposite sides is road; first the
+    // asphalt, then the rim around it (modern only: the medieval rim is a checker on purpose)
+    if (G.PIX_STYLE.era !== 'mittelalter') {
+      const D = [1, -1, 65536, -65536], fill = function (from, on, into) {
+        const add = [];
+        for (const v of from) for (const d of D) {
+          const u = v + d;
+          if (!on(u) && ((on(u - 1) && on(u + 1)) || (on(u - 65536) && on(u + 65536)))) add.push(u);
+        }
+        for (const u of add) into.add(u);
+      };
+      fill(body, function (u) { return body.has(u); }, body);
+      fill(rim, function (u) { return body.has(u) || rim.has(u); }, rim);
+    }
     for (const v of body) rim.delete(v);
     const bw2 = rad + 1.5, ext = 1 + Math.max(sc, 0.5);   // round 5: one art pixel of bank on each side
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }

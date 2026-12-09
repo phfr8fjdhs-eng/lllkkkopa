@@ -3,6 +3,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Nach Runde 13: Offene Punkte (ab 09.12.2026)
+Grundlage: `doku/uebergabe.md`, «Offen». Szene 174.
+- **Strasse am schrägen Gleis, Kerben in der Kurve** (Runde 13, Punkt 11; `roadShape` in `src/06_view.js`): Nach dem Zeichnen der Querstreifen wird jede Lücke von einem Pixel geschlossen, die links und rechts oder oben und unten Strasse hat. Zuerst im Belag, dann im Rand um Belag und Rand. Grund: Wo die Streifen von Reihen auf Spalten wechseln, blieb aussen ein Pixel offen (Kerbe im Belag, Loch im Rand). Statt die Enden der Streifen einzeln anzupassen, schliesst das wie ein «Schliessen» in der Bildbearbeitung alle solchen Lücken auf einmal, auch an Stellen, die noch niemand gefunden hat. Nur modern: der mittelalterliche Rand ist absichtlich ein Schachbrett und wäre sonst zugefüllt.
+- **Budget pro Bild auch für die Teile der nahen Stufe** (Runde 13, Punkt 2; `src/06j_pixworld.js`): Ein Teil einer nahen Kachel geht nur über `glTake` auf die Grafikkarte, im selben Budget wie die ganzen Kacheln. Bis dahin steht die gröbere Stufe ein, die ohnehin darunter gezeichnet ist. Grund: Beim Sprung auf «nah» kamen bis zu 27 Texturen in einem Bild hoch, danach ein Bild mit 50 ms.
+
 ## Runde 13: Pixel-Version, Kacheln, Stadt ruhiger, Fabrik und Hafen, weite Ansicht (ab 08.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 13»), Recherche: `doku/recherche-runde13.md`, Messung: `doku/leistung.md` («Runde 13»).
 - **Block 1, Kacheln und Stufenwechsel** (nur `src/06j_pixworld.js`, `src/06c_pixel.js`):

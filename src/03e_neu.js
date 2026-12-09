@@ -147,6 +147,19 @@
   }
   G.NEUES = [
     {
+      n: 174, date: '09.12.2026', title: 'Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah', lang: true, pixel: true,
+      text: 'Wo die Strasse neben dem schrägen Gleis gerade wird, hat ihr Rand keine Kerben mehr, die Kurve ist eine saubere Treppe. Beim Sprung auf die nahe Stufe kommen die Bilder in kleinen Portionen auf die Grafikkarte, das Bild stockt nicht mehr.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(25, 19, N.fitZoom(14, 9));
+      }
+    },
+    {
       n: 173, date: '08.12.2026', title: 'Pixel-Version: ruhigere Städte und Länderfarben, Hafen ohne Quadrat, saubere Strasse am Gleis', lang: true, pixel: true,
       text: 'Städte bestehen aus weniger, dafür grösseren Gebäuden. Die Türme sind aus blauem Glas mit heller Kante und hellem Dach, stehen nie direkt hintereinander und werfen einen deutlichen Schatten, man kann sie auf einen Blick zählen. Die Dächer sind ruhig, oft mit grossem Dachgarten, und ein dunkler Rand fasst die ganze Stadt gegen Wald und Wiese ein. Auch die kleinste Stadt hat einen Turm, an einem Fluss steht er auf dem nächsten trockenen Grund. Hafen und Fabrik stehen auf einem unregelmässigen Fleck statt auf einem Quadrat. Die Strasse neben dem schrägen Gleis ist gleich breit wie die gerade, die Kurve eine saubere Treppe, die Mittellinie durchgehend. Die Länderfarben sind ruhiger, mit weniger Pink und Violett, Nachbarn bleiben unterscheidbar. Weit weg laufen die Küsten ohne grobe Treppen und ohne gepunkteten Schaum. Beim Zoomen wechseln die Stufen ruhiger, und im späten Spiel brauchen die Kacheln höchstens 32 MB.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

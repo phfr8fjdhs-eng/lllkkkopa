@@ -2968,6 +2968,21 @@
       }
     }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
+    // round 14 (open point 11 of round 13: a notch of one pixel on the curve's outer side, where strips in
+    // rows meet strips in columns): a pixel with the road on both opposite sides is road; first the
+    // asphalt, then the rim around it (modern only: the medieval rim is a checker on purpose)
+    if (G.PIX_STYLE.era !== 'mittelalter') {
+      const D = [1, -1, 65536, -65536], fill = function (from, on, into) {
+        const add = [];
+        for (const v of from) for (const d of D) {
+          const u = v + d;
+          if (!on(u) && ((on(u - 1) && on(u + 1)) || (on(u - 65536) && on(u + 65536)))) add.push(u);
+        }
+        for (const u of add) into.add(u);
+      };
+      fill(body, function (u) { return body.has(u); }, body);
+      fill(rim, function (u) { return body.has(u) || rim.has(u); }, rim);
+    }
     for (const v of body) rim.delete(v);
     const bw2 = rad + 1.5, ext = 1 + Math.max(sc, 0.5);   // round 5: one art pixel of bank on each side
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }
