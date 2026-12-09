@@ -1,123 +1,116 @@
-# Umbau des Langen Spiels: Konzept (Entwurf, 09.12.2026)
+# Umbau des Langen Spiels: Konzept (2. Entwurf, 09.12.2026)
 
-Entwurf zum Besprechen, noch nichts gebaut. Ziel: eine Mischung aus OpenFront (Anfang, Karte, Bedienung, Truppen als Zahl, Städte, die einfach aufploppen) und Hearts of Iron (Fronten, Angriffspläne, Versorgung, Seegebiete, Weltspannung, Fraktionen). Das kurze Spiel bleibt, wie es ist. Grafik und Handy sind vorerst egal, es geht nur um das Spiel.
+Entwurf zum Besprechen, noch nichts gebaut. Der 1. Entwurf (Regionen, Planungsbonus, Organisation, Flotten mit Aufträgen) ist verworfen: zu viel Hearts of Iron, zu viele unsichtbare Zahlen.
 
-## 1. Befund: Warum das Lange Spiel heute nicht trägt
-| Was man erlebt | Ursache |
-| --- | --- |
-| Gewonnen mit «Städte bauen, Doppelklick, ganze Front» | Es gibt einen Weg, der immer funktioniert. Truppen kommen aus Städten, Städte aus Gold, und mehr Truppen gewinnen. Nichts zwingt zu einer anderen Entscheidung. |
-| Ein Land fällt in 3 Sekunden | Der Angriff frisst Felder pro Tick. Nichts bremst ihn auf Dauer (keine Versorgung, keine Erschöpfung). |
-| Komische, verstreute Gebiete | Land wird Feld für Feld genommen, wo gerade Truppen sind. Zipfel, Inseln und Löcher bleiben, und keine Regel räumt sie auf. |
-| Bots nerven und schicken dauernd Boote | Die KI würfelt (`src/05_ai.js`: `chance(18)` → `boat()`, ohne Grund und ohne Folgen). Wer angreift, zahlt nichts dafür. |
-| Mexiko greift die USA an | Krieg braucht keinen Grund. Klein gegen Gross wird nicht bestraft, und es gibt keine Weltlage. |
-| Häfen, Flughäfen, Forschung: «keine Ahnung, was man macht» | Ein Baukasten ohne System: Jedes Teil ist ein eigenes Extra, keines wird gebraucht. |
-| Schiffe bringen nichts (vorher zu stark) | Schiffe wirken nur dort, wo sie gerade sind. Ohne Seegebiete, Handel und Landungen gibt es nichts, wofür sich eine Flotte lohnt. |
-| Flugabwehr unnötig und zu teuer | Die Luftwaffe bedroht nichts, was man braucht. Also braucht es auch keine Abwehr. |
+## Die Grundidee in einem Satz
+**Der Landkrieg rollt langsam und ehrlich wie in OpenFront, und deine Hände sind mit wenigen, wertvollen Schlägen beschäftigt, die bestimmen, wo er durchbricht.**
 
-Kern: Es fehlen **Einschränkungen**, die Entscheidungen erzwingen: Versorgung, Zeit, Grund für Krieg, Geografie. Hearts of Iron ist gut, weil fast alles davon abhängt: Wo ist die Bahn? Wer hat die Seeherrschaft? Habe ich Öl? Wer ist mit wem verbündet?
+Warum: OpenFront macht Spass, weil man dauernd klickt und sofort etwas passiert. Ein langsames Spiel fühlt sich darum schnell langweilig an. Hearts of Iron hat Tiefe, aber man verbringt die Zeit in Menüs. Die Lösung ist, dass Strategie und Klicken auseinanderliegen:
+- **Strategisch langsam:** Ein Land fällt in Minuten, nicht in Sekunden. Es gibt Zeit zu reagieren, Bündnisse zählen.
+- **In der Hand schnell («zack»):** Bomber losschicken, mit der Flotte die Küste beschiessen, U-Boote auf den Handel ansetzen, landen, eine Rakete abfeuern. Wirkung in Sekunden, sichtbar auf der Karte.
 
-## 2. Leitidee: drei Phasen, eine Runde von 90 bis 120 Minuten
-1. **Landnahme (0 bis etwa 10 Min.), wie OpenFront heute:** spawnen, freies Land einnehmen, ganze Front, schnell. Bots gibt es nur in dieser Phase als freies Land, das sich wehrt.
-2. **Aufbau und Spannung (etwa 10 bis 30 Min.):** Grenzen festigen sich, Regionen entstehen, Wirtschaft, Handel, Bündnisse. Grosse Mächte rüsten auf, die Weltspannung steigt. Krieg geht nur mit Kriegsgrund.
-3. **Krieg (ab etwa 30 Min.):** Fronten, Angriffspläne, Versorgung, See- und Luftherrschaft. Langsam, planbar, mit grossen Momenten wie Kesseln, Landungen oder der Abschaltung des Handels.
+Vorbild für die Schläge ist DEFCON (Introversion): wenige Flotten, Flugplätze und Silos, jede Einheit kostbar, klare Konter, Bündnisse, die man brechen kann. Vorbild für «Krieg weit weg von zu Hause ist schwer» ist Rise of Nations (Abnutzung in Feindesland).
 
-Übergang 1 → 2: Wenn alles freie Land vergeben ist oder nach 10 Minuten. Dann gilt «Feste Front» (Abschnitt 3).
+## 1. Landkrieg: OpenFront, nur ehrlich
+Bleibt: Truppen als Zahl, Klicken, Regler, ganze Front, Städte, die aufploppen.
 
-## 3. Land und Front: keine komischen Gebiete mehr
-**Regionen.** Die Karte bekommt eine zweite Ebene: etwa 300 bis 600 Regionen auf der Erde, mit Flüssen, Gebirgen und Küsten als Grenzen, erzeugt aus den Karten-Daten. Felder bleiben, wie sie sind (OpenFront-Look), aber ab Phase 2 gilt:
-- **Eine Region gehört dem, der ihren Kern (die grösste Stadt oder die Mitte) hält.** Nimmt man den Kern, fällt die ganze Region nach kurzer Zeit (30 s) an einen. Das gibt saubere Grenzen statt Zipfeln.
-- **Abgeschnittene Stücke** ohne Landweg und ohne Hafen zum eigenen Kern verlieren die Versorgung. Nach 60 s fallen sie an den, der sie umschliesst. Kleine Krümel (unter 50 Feldern) fallen sofort.
-- **Regionen sind die Einheit für alles Weitere:** Rohstoffe, Siege, Kriegsziele, Luft- und Seegebiete.
+**Neu ist nur, dass die Dichte zählt, ganz ohne Boni.** Deine Truppen stehen auf deiner Grenze verteilt.
+- **Ganze Front:** Du greifst überall mit dem an, was überall steht. 300 000 gegen 100 000 heisst überall 3 : 1. Du gewinnst, aber langsam, weil du die Truppen über die ganze Länge verteilst. Gegen ein mittleres Land etwa 2 bis 4 Minuten statt 3 Sekunden.
+- **Gezielter Angriff (Pfeil):** Du ziehst Truppen an einen Abschnitt. Dort steht es vielleicht 10 : 1, und du brichst schnell durch. Dafür ist der Rest deiner Front dünner, und man sieht es. Der Gegner kann dort zurückschlagen.
+- **Das ist die ganze Regel.** Kein Planungsbonus, keine Organisation. Was man sieht (Dichte), entscheidet.
 
-**Front.** Zwischen zwei Ländern im Krieg gibt es eine Frontlinie. Truppen bleiben eine Zahl, werden aber auf **Fronten verteilt**. Jede Front zeigt ihre Truppen und ihre Stärke (Truppen × Ausrüstung × Versorgung × Organisation). Wo man nichts tut, verteilt das Spiel die Truppen von selbst nach Bedrohung.
+**Weit weg von zu Hause wird es schwer.** Truppen in Land, das du gerade erobert hast, verlieren langsam Kraft, bis es dir eine Weile gehört. Ein Blitzkrieg durch einen Kontinent läuft sich also von selbst fest. Man sieht es an der blasseren Farbe des frischen Lands.
 
-## 4. Angriffe: Pfeile statt Doppelklick
-**Angriffsplan (Pfeil).** Man zieht von einer Front einen Pfeil zu einem Ziel (Region, Stadt, Küste) und gibt ihm einen Anteil der Truppen dieser Front.
-- **Planung:** Ein Pfeil, der vor dem Start wartet, sammelt einen Planungsbonus, bis +50 % nach 60 s. Beim Vorrücken baut sich der Bonus wieder ab. Vorbereitung lohnt sich, ist aber keine Pflicht (Leitsatz in `vision.md`).
-- **Tempo:** Eine Region braucht 30 bis 120 s, je nach Gelände und Widerstand. Ein ganzes Land fällt in Minuten, nicht in Sekunden.
-- **Organisation:** Angreifen verbraucht Organisation. Ist sie leer, bleibt der Pfeil stehen und muss sich erholen. So entsteht ein Rhythmus aus Stoss, Halt und neuem Stoss, und die Verteidigung hat Zeit zu reagieren.
-- **Gelände:** Fluss ×2, Gebirge ×3, Wald und Stadt ×1.5 Verlust für den Angreifer. Am Pfeil sieht man vor dem Start: überlegen / ausgeglichen / zu schwach, mit Grund («Fluss», «keine Versorgung», «keine Lufthoheit»).
-- **Zange und Kessel:** Treffen sich zwei Pfeile hinter feindlichen Truppen, ist das eingeschlossene Stück ein Kessel. Seine Truppen sind ohne Versorgung, kämpfen schwach und ergeben sich nach einer Zeit. Das ist der grosse Moment, auf den man hinplant.
+**Keine komischen Gebiete mehr:**
+- Land ohne Landverbindung zum eigenen Kernland und ohne eigenen Hafen ist abgeschnitten. Es bekommt keine Truppen und geht nach einer Weile an den Nachbarn.
+- Feindliche Löcher, die ganz in deinem Land liegen, fallen dir nach kurzer Zeit zu.
+- Landungen gibt es nur noch mit Transportern, die man schützen muss (Abschnitt 3). Damit fallen die Boote weg, die heute überall Krümel verteilen.
 
-**Ganze Front.** Bleibt erhalten, wird aber ab Phase 2 teuer: Jeder Abschnitt greift mit dem an, was dort steht, ohne Planungsbonus und mit doppeltem Verlust an Organisation. Gegen eine intakte Front läuft man sich fest. Gegen einen Gegner, dessen Organisation und Versorgung zusammenbrechen, reicht es zum Abschliessen.
-
-## 5. Versorgung: der Ort entscheidet
-- **Versorgung kommt aus der Hauptstadt** und fliesst über Bahnlinien zu **Versorgungsknoten** (eigenes Gebäude oder jede Stadt ab Stufe 2). Häfen versorgen über See, aber nur bei Seeherrschaft (Abschnitt 8).
-- Jeder Knoten versorgt einen Umkreis. Eine Front ausserhalb davon kämpft mit −50 %, ganz abgeschnitten mit −90 %.
-- Der Angreifer läuft sich so von selbst fest, wenn er zu weit vorstösst. Er muss Knoten und Bahn nachziehen. Eroberte Bahnhöfe und Häfen des Gegners sind darum wichtige Ziele.
-- Die bestehende Bahn (`src/04b_rail.js`) wird damit endlich gebraucht.
-
-## 6. Wirtschaft: einfach, aber nach Geografie
-Weiter OpenFront-einfach: keine 30 Fabrikarten, keine Konzerne.
-- **Stadt:** Bevölkerung, daraus Truppen und Gold, wie heute.
-- **Fabrik:** Industriepunkte. Sie gehen in eine kleine Produktionsliste: Ausrüstung fürs Heer, Panzer, Flugzeuge, Schiffe, Raketen. Man entscheidet, wohin die Industrie geht. Mehr Truppen ohne Ausrüstung sind schwach.
-- **Drei Rohstoffe an echten Orten:** Öl (Nahost, Kaukasus, Texas, Venezuela, Rumänien …), Stahl (Ruhr, Ural, Appalachen, Mandschurei …) und Seltene Metalle (Afrika, Südamerika). Gelagert in Regionen. Panzer und Flugzeuge brauchen Öl, Schiffe und Panzer brauchen Stahl, Raketen brauchen Seltene Metalle. Fehlt ein Rohstoff, wird langsamer und schlechter gebaut.
-- **Handel:** Man wählt Handelspartner, zum Beispiel «Öl gegen Gold». Die Handelsroute läuft sichtbar über See oder Bahn. Sie kann gekappt werden: Seeblockade, Krieg, Sanktion. Ein Inselstaat lebt vom Handel und braucht dafür eine Flotte. Ein Land ohne Öl muss handeln oder erobern. Daraus entstehen Kriegsgründe.
-
-## 7. Diplomatie: Krieg braucht einen Grund
-- **Weltspannung (0 bis 100)** für die ganze Welt. Sie steigt, wenn jemand aufrüstet, Kriegsgründe erstellt, Kriege führt oder Atomwaffen baut.
-- **Kriegsgrund:** Krieg gegen ein Land braucht einen gerechtfertigten Kriegsgrund. Das dauert (etwa 2 Minuten), kostet Einfluss und erhöht die Spannung. Der Gegner sieht es kommen. Ohne Grund geht nur ein Überfall: sofortiger Krieg, aber viel Spannung, und alle anderen dürfen gegen einen vorgehen.
-- **Grossmächte:** USA, Russland, China, Deutschland, Grossbritannien, Frankreich, Japan, Indien … starten stärker, mit echten Stärken, etwa die Seemacht Grossbritannien und Japan oder die Landmacht Russland. Kleine starten schwächer, können aber:
-  - sich garantieren lassen (eine Grossmacht tritt in den Krieg ein),
-  - **Koalitionen** bilden (gemeinsame Sicht, Militärzugang, gemeinsame Kriegsziele, geteilte Rohstoffe),
-  - Stützpunkte vergeben (die Grossmacht darf dort Flugplatz und Hafen haben, man bekommt Gold oder Schutz).
-- **Bedrohung:** Wer viel erobert, macht anderen Angst. Ab einer Schwelle bilden die Nachbarn eine Koalition gegen ihn (wie in Europa Universalis). So haben die Kleinen eine Chance, und der Grösste läuft nicht einfach davon.
-- **Sanktionen, Handel abbrechen, Embargo** als Druckmittel ohne Krieg.
-
-## 8. Marine: Seegebiete, eigene Schiffe, Handel
-- **Seegebiete** (etwa 60 auf der Erde: Nordsee, Mittelmeer Ost, Karibik …). Jedes zeigt, wer dort wie stark ist (**Seeherrschaft**).
-- **Flotten** bekommen einen Auftrag für ein Seegebiet: Patrouille, Konvoischutz, Handelskrieg, Blockade, Landung unterstützen. Keine Schiffe, die man einzeln schiebt.
-- **Schiffsbau, nah herangezoomt im Hafen:** Rumpf wählen (klein, mittel, gross, Träger, U-Boot), dazu 2 bis 3 Module (Geschütze, Torpedos, Flak, Sonar, Panzerung, Hangar). Je nach Lage baut man anders: U-Boote gegen den Handel eines Inselstaats, Zerstörer mit Sonar gegen U-Boote, Träger für Fernkrieg. Das ist eine vereinfachte Fassung des Schiffsdesigners aus Hearts of Iron.
-- **Wozu man sie braucht:** Seeherrschaft hält den eigenen Handel und die Versorgung über See offen und kappt die des Gegners. Landungen gehen nur bei Seeherrschaft. Seeblockaden machen Inselstaaten verwundbar. Damit ist die Flotte nie nutzlos und nie allmächtig.
-- **Flugzeugträger** = beweglicher Flugplatz in einem Seegebiet. Er kann Küsten bombardieren und Landungen decken (Abschnitt 9).
-
-## 9. Luftwaffe: Luftzonen statt einzelner Flüge
-- Luftzonen = Gruppen von Regionen. Flugplätze und Träger haben eine Reichweite.
-- Aufträge pro Zone: **Lufthoheit** (Jäger), **Bodenunterstützung** (+ Stärke für Pfeile in der Zone), **strategische Bomben** (Fabriken, Bahn und Knoten treffen: Versorgung und Industrie des Gegners sinken), **Seeangriff**.
-- **Lufthoheit** gibt Pfeilen und Flotten in der Zone einen Bonus, dem Gegner einen Malus.
-- **Flugabwehr** wird billig und örtlich und schützt Fabriken, Städte und Knoten. Weil Bomben jetzt Versorgung und Industrie treffen, braucht man sie auch.
-
-## 10. Raketen und Atomwaffen
-- Raketenstützpunkte stehen an bestimmten Orten, und ihre Reichweite zählt (wie heute `armSilo`, `weaponReach`). Sie treffen Fabriken, Knoten und Häfen.
-- Atomwaffen spät, teuer, mit grossem Sprung der Weltspannung. Ein Einsatz macht einen zum Ziel aller (Bedrohung). Das wirkt als Abschreckung, nicht als Siegknopf.
-
-## 11. Forschung
-Etwa 25 Kästchen in 5 Ästen: Heer, Marine, Luft, Industrie, Raketen. Bezahlt wird mit Forschungspunkten statt mit Unis (`doku/forschung-entwurf.md`). Jedes Kästchen schaltet etwas Sichtbares frei, etwa einen neuen Schiffsrumpf, ein Modul oder schnellere Versorgung, statt +3 %.
-
-## 12. Bots und Nationen
-- **Bots** gibt es nur in der Landnahme. Danach werden sie zu neutralem Land, das man einfach nehmen kann (ohne Kriegsgrund), oder sie lösen sich auf. Keine Boote ohne Grund mehr.
-- **Nationen** haben Ziele und einen Charakter: Rohstoff haben wollen, Nachbarn mit Grund, Seemacht oder Landmacht. Sie halten sich an dieselben Regeln (Kriegsgrund, Versorgung). Ein Angriff kommt angekündigt (Kriegsgrund sichtbar) und aus einem Grund.
-
-## 13. Bedienung
-Zoom bedeutet Ebene:
-- **Weit:** Fronten, Pfeile, Seegebiete, Luftzonen, Handelsrouten, Diplomatie.
-- **Nah:** Städte, Fabriken, Knoten, Häfen, Schiffsbau im Hafen.
-
-Wenige Fenster: Produktion, Handel, Diplomatie und Forschung, je eines.
-
-## 14. Was wegfällt oder anders wird
-Aus dem heutigen Langen Spiel: 8 Bombenarten → 3 (Marschflugkörper, Rakete, Atombombe). Spione → durch Sicht über Bündnisse und Radar ersetzt. Tarnturm, Minen, Radarschiff → zu Modulen im Schiffsbau. Kriegsmüdigkeit nach Feldern → ersetzt durch Bedrohung und Versorgung. Verteidigungsposten → Teil von Gelände und Eingraben an der Front. Was davon später zurückkommt, entscheidet eine Testrunde.
-
-## 15. Technik und Leistung
-- Das klassische Spiel bleibt unberührt. Das neue Lange Spiel kommt in eigene Dateien, statt weiter überall `if (this.lang)` einzustreuen. Die heutigen `this.lang`-Stellen werden schrittweise abgebaut.
-- Regionen, Fronten, Seegebiete und Luftzonen sind wenige hundert Objekte. Das ist billig, auch mit 500 Spielern. Langsamere Angriffe heissen auch weniger geänderte Felder pro Tick, also weniger Arbeit für Simulation und Bild.
-- Gleichlauf bleibt Pflicht (`det.js`): Regionen werden beim Laden aus der Karte berechnet, immer gleich.
-- Zu klären: Ist die Erde mit 16 Mio. Feldern die richtige Karte, oder eine kleinere Erde (etwa 4 Mio.)? Erst messen (`test/skala.js`).
-
-## 16. Reihenfolge (nach jedem Schritt eine Testrunde)
-| Schritt | Was | Frage an die Testrunde |
+## 2. Wirtschaft: vier Dinge
+| Gebäude | Was es gibt | Warum man es baut |
 | --- | --- | --- |
-| 1 | Regionen, saubere Grenzen, Front, Pfeile mit Planung, Organisation und langsamerem Tempo, ganze Front teuer, Bots nur in der Landnahme | Macht Angreifen Spass? Fühlt es sich geplant an? |
-| 2 | Versorgung (Knoten, Bahn), Gelände am Pfeil, Kessel | Muss man jetzt überlegen, wo man angreift? |
-| 3 | Wirtschaft: Fabrik und Produktion, 3 Rohstoffe, Handel | Weiss man, was man bauen soll und warum? |
-| 4 | Diplomatie: Weltspannung, Kriegsgrund, Grossmächte, Koalitionen, Bedrohung | Haben Kleine eine Chance? Kommen Kriege aus Gründen? |
-| 5 | Marine: Seegebiete, Aufträge, Schiffsbau, Handel kappen, Landungen | Lohnt sich eine Flotte, und welche? |
-| 6 | Luftwaffe und Träger, Flugabwehr | Lohnt sich Lufthoheit? |
-| 7 | Raketen, Atomwaffen, Forschung neu | Entscheidet man sich, statt alles zu stapeln? |
+| Stadt | Truppen und Gold | wie heute |
+| Hafen | Handel mit einem gewählten Partner, Werft für Flotten | Gold und Marine |
+| Fabrik | eine Produktionslinie: baut Flugzeuge, Schiffe oder Raketen | ohne Fabrik keine Schläge |
+| Ölfeld (liegt fest an echten Orten) | Öl | Flotten und Staffeln brauchen Öl pro Minute |
+
+**Öl ist der einzige Rohstoff.** Er macht die Geografie wichtig: Nahost, Kaukasus, Texas, Venezuela, Nordsee. Wer keins hat, handelt oder erobert. Ohne Öl stehen Schiffe und Flugzeuge still. Daraus entstehen von selbst Kriegsgründe, Handel und Ziele für U-Boote.
+
+**Handel:** Man klickt ein Land an, schlägt Handel vor, zum Beispiel «Öl gegen Gold». Die Handelsschiffe fahren sichtbar. Ein Embargo stoppt den Handel, U-Boote versenken die Schiffe. Mehr nicht.
+
+## 3. Schläge: wenige Einheiten, direkt geklickt
+Jedes Land hat nur wenige davon, etwa 3 bis 10. Sie kosten eine Fabrik-Linie zum Bauen und Öl im Unterhalt. Jede ist kostbar, ihr Verlust tut weh.
+
+**Flotten (gebaut im Hafen, nah herangezoomt):** Eine Flotte ist eine Einheit auf der Karte. Beim Bau wählt man ihre Art:
+| Flotte | Kann | Schwach gegen |
+| --- | --- | --- |
+| Kampfgruppe | beschiesst die Küste (Truppen dort sterben, Landung wird möglich), versenkt Schiffe | U-Boote, Bomber |
+| Zerstörer | findet und versenkt U-Boote, schützt Handel und Transporter | Kampfgruppe |
+| U-Boote | unsichtbar, versenkt Handelsschiffe und Transporter | Zerstörer |
+| Träger | beweglicher Flugplatz: Bomber starten von dort | U-Boote, wenn ohne Zerstörer |
+| Transporter | trägt Truppen, landet an einer Küste | alles |
+
+Anpassen geht über die Forschung: Jede Art hat 2 bis 3 Verbesserungen zur Wahl, etwa «Kampfgruppe: mehr Reichweite» oder «mehr Flak». Man wählt eine pro Art, also eine kleine Entscheidung, die zur eigenen Lage passt. Kein Designer mit 20 Modulen.
+
+**Luft (Flugplatz):** Eine Staffel ist Bomber oder Jäger.
+- **Bomber:** Ziel anklicken, sie fliegen sichtbar hin. Front-Truppen an dieser Stelle verlieren viel, das öffnet eine Lücke für den Landangriff. Sie können auch Stadt, Fabrik, Hafen oder Ölfeld treffen.
+- **Jäger:** stehen über einem Gebiet und schiessen Bomber ab.
+- **Flugabwehr:** ein billiges Gebäude, das einen Ort schützt.
+
+**Raketen (Silo):** Ziel anklicken. Sie treffen Gebäude. Die Atombombe kommt spät und ist teuer. Wer sie einsetzt, gegen den bildet sich sofort eine Koalition (Abschnitt 4).
+
+**So greift alles ineinander:** Man bricht eine Front mit Bombern auf, nimmt die Küste mit der Kampfgruppe unter Feuer und landet mit den Transportern. Der Gegner antwortet mit Jägern und U-Booten. Der Landkrieg macht die Arbeit, die Schläge bestimmen, wo.
+
+## 4. Diplomatie: Krieg wird angekündigt
+- **Kriegserklärung mit Vorwarnung:** Krieg gegen eine Nation beginnt 60 s nach der Erklärung, und alle sehen sie. Man hat Zeit, Truppen zu verschieben und Verbündete zu rufen. Kein Überfall aus dem Nichts.
+- **Bündnis:** Ein Verbündeter tritt automatisch in deinen Verteidigungskrieg ein. Ihr teilt die Sicht.
+- **Stützpunkt:** Ein Verbündeter erlaubt dir einen Hafen oder Flugplatz auf seinem Land (wie die USA in Japan oder Deutschland). Das gibt Reichweite für deine Schläge.
+- **Koalition gegen den Stärksten:** Wer über etwa 25 % der Weltmacht hat (Truppen und Fläche), gegen den bekommen alle anderen das Angebot «Koalition gegen X». Nationen nehmen es an. So haben die Kleinen eine Chance, und der Grösste muss aufpassen.
+- **Bündnis brechen** geht, kostet aber: Alle anderen Nationen trauen dir weniger.
+
+**Start und Tempo, angelehnt an die Stufen in DEFCON:**
+- **Minute 0 bis 10:** Landnahme wie OpenFront. Nur freies Land, kein Krieg zwischen Nationen.
+- **Minute 10 bis 20:** Kriege mit Erklärung sind erlaubt, Atomwaffen noch nicht.
+- **Ab Minute 30:** Atomwaffen erlaubt.
+
+So hat man am Anfang Zeit, sein Land zu ordnen.
+
+## 5. Bots und Nationen
+- **Im Langen Spiel keine namenlosen Bots.** Freies Land ist neutral und greift nie an.
+- **Nationen entscheiden mit Grund:**
+  - Krieg gegen einen schwächeren Nachbarn ohne starken Verbündeten.
+  - Kein Krieg gegen jemanden, der viel stärker ist, ausser in einer Koalition.
+  - Sie wollen Öl, wenn sie keins haben.
+  - Sie bauen die Konter zu dem, was du baust.
+- Mexiko greift die USA also nur an, wenn die USA schon im Krieg mit anderen stecken und Mexiko in einer Koalition ist.
+
+## 6. Wie eine Runde sich anfühlt (etwa 60 bis 90 Minuten)
+- **0 bis 10 Min.:** Du spawnst und nimmst freies Land, schnell und mit viel Klicken wie OpenFront. Erste Städte, erster Hafen.
+- **10 bis 20 Min.:** Grenzen stehen. Du hast kein Öl, also schlägst du Venezuela Handel vor. Du baust eine Fabrik, dann einen Flugplatz. Dein Nachbar erklärt einem kleinen Land den Krieg. Du siehst die Warnung und schliesst mit dem Kleinen ein Bündnis.
+- **20 bis 40 Min.:** Der Krieg. Die ganze Front bringt wenig, weil es überall nur 1.5 : 1 steht. Du ziehst Truppen an einen Fluss, schickst die Bomber auf die Stelle und brichst durch. Der Gegner hat Jäger: Eine Staffel geht verloren. Seine U-Boote versenken deine Öltanker, du baust Zerstörer.
+- **40 bis 70 Min.:** Du bist der Grösste. Eine Koalition bildet sich gegen dich. Deine Trägergruppe hält die Küste eines Gegners in Schach, eine Landung in seinem Rücken entscheidet den Krieg, oder sie scheitert an seinen U-Booten.
+- **Sieg:** 40 % der Welt, oder als Letzter mit Verbündeten (siehe offene Fragen).
+
+## 7. Was vom heutigen Code bleibt
+Vieles gibt es schon und wird nur neu geordnet: Kriegsschiffe, Transportboote, Handelsschiffe, Flugplätze und Bomber (`planeCheck`, `tickPlane`), Silos und Raketen (`armSilo`, `weaponReach`), Flugabwehr, Bündnisse, Kampf am Ort mit Dichte (`G.COMBAT`, Truppenkonzentration). Weg fallen: Forschung mit Unis, 8 Bombenarten (bleiben 2 plus Atom), Spione, Tarnturm, Minen, Radarschiff, Verteidigungsposten, Kriegsmüdigkeit nach Feldern, Bots im Langen Spiel. Das neue Lange Spiel kommt in eigene Dateien.
+
+## 8. Erster Schritt zum Testen
+Nur der Landkrieg, ohne die Schläge:
+- Dichte zählt.
+- Ganze Front langsam, Pfeil schnell, mit sichtbarem Loch an der dünnen Stelle.
+- Abnutzung in frischem Land.
+- Abgeschnittenes Land fällt weg.
+- Keine Bots.
+- Kriegserklärung mit 60 s Vorwarnung.
+
+Testfrage: Fühlt sich ein Krieg wie Planen an und nicht wie Doppelklick? Erst dann kommen Öl, Flotten, Luft und Raketen.
+
+## Offene Fragen
+- Sieg allein oder als Bündnis? In DEFCON gewinnt nur einer, darum enden Bündnisse im Verrat. Das ist spannend, aber gemein.
+- Karte: ganze Erde (16 Mio. Felder) oder kleiner? Mit weniger Einheiten und langsamerem Land wird die Erde billiger. Erst messen.
 
 ## Quellen (Recherche 09.12.2026)
-- Hearts of Iron IV, Versorgung und Knoten: guildorder.com/games/hoi4/wiki/supply-and-logistics
-- Hearts of Iron IV, Angriffspläne: forum.paradoxplaza.com (Development Diary 45)
-- Hearts of Iron IV, Weltspannung und Fraktionen: guildorder.com/games/hoi4/wiki/diplomacy-and-faction-mechanics; Developer Diary 16 «World Tension»
-- Hearts of Iron IV, Schiffsdesigner und Marineaufträge: thegamer.com/hearts-of-iron-4-design-ships-guide; Paradox «Dev Corner: Hydrodynamics»
-- Supremacy 1914 und Call of War, Moral, Provinzen, Koalitionen: levelwinner.com (Anleitung Supremacy 1914), Steam-Seite Call of War
+- DEFCON: en.wikipedia.org/wiki/DEFCON_(video_game), gamicus.fandom.com/wiki/DEFCON
+- Rise of Nations, Grenzen und Abnutzung: gamespot.com (Test Rise of Nations), riseofnations.fandom.com/wiki/Supply_Wagon
+- OpenFront, spätes Spiel: mintlify.com/openfrontio/OpenFrontIO/guides/strategies, Release-Notes v0.32.9
+- Hearts of Iron IV, Versorgung: guildorder.com/games/hoi4/wiki/supply-and-logistics
