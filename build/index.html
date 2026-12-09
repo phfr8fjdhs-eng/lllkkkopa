@@ -13421,14 +13421,16 @@ void main() {
         };
         // the strip's way (row or column) keeps to itself until the other way clearly rules (a mix at 45°
         // left gaps); where it changes, the pixels near the change take both ways
-        const HZ = new Int8Array(nk), WS = new Uint8Array(nk);
+        const HZ = new Int8Array(nk), WS = new Uint8Array(nk), RW = 5;
         let hzp = -1, wsp = -1;
         for (let j = 0; j < nk; j++) {
           const ja = Math.max(0, j - 6) * 7, jb = Math.min(nk - 1, j + 6) * 7, ddx = Math.abs(L[jb] - L[ja]), ddy = Math.abs(L[jb + 1] - L[ja + 1]), dh = Math.hypot(ddx, ddy) || 1;
           hzp = hzp < 0 ? (ddy >= ddx ? 1 : 0) : hzp ? (ddx > ddy * 1.25 ? 0 : 1) : (ddy > ddx * 1.25 ? 1 : 0);
           // (second review: the whole width with its rim grows on a slant, not the asphalt alone: 7 → 10, 5 → 7)
-          // the width over a longer stretch (±12) and held until it differs clearly, so the edges do not wobble
-          const jc = Math.max(0, j - 12) * 7, jd = Math.min(nk - 1, j + 12) * 7, ex = Math.abs(L[jd] - L[jc]), ey = Math.abs(L[jd + 1] - L[jc + 1]);
+          // the width over a stretch (±RW) and held until it differs clearly, so the edges do not wobble
+          // (round 14: ±12 → ±5, the final review of round 13: over ±12 the width lagged the turn, a slant 5 to 6
+          // wide a row over 6 to 11 rows before and after a curve)
+          const jc = Math.max(0, j - RW) * 7, jd = Math.min(nk - 1, j + RW) * 7, ex = Math.abs(L[jd] - L[jc]), ey = Math.abs(L[jd + 1] - L[jc + 1]);
           const raw = Math.min((W0 + 2) * 1.42, (W0 + 2) * (Math.hypot(ex, ey) || 1) / Math.max(1, hzp ? ey : ex));
           wsp = wsp < 0 || Math.abs(raw - wsp) > 0.75 ? Math.round(raw) : wsp;
           HZ[j] = hzp; WS[j] = Math.max(1, wsp - 2);
