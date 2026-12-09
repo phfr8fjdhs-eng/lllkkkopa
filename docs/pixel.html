@@ -17725,10 +17725,6 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           if (pt) {
             pt.seen = FRAME;
             if (FL > 0) continue;   // (round 7: shown once the whole view is there)
-            // (round 13, review 2 of block 1: the parts went onto the graphics card outside the budget,
-            // 27 textures in the frame of a jump to near) a new part waits under the coarser stage drawn
-            // above until the frame's budget has room
-            if (!glTake(ctx, pt.cv)) { allP = false; continue; }
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
             const fc = viewObj.fogCv;
