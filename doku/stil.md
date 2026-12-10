@@ -237,3 +237,13 @@ Die Karte selbst im gleichen Pixel-Stil, **nur für die Pixel-Version** (Entsche
 - **Erstes Bauen verteilt:** Ein neues Bild kostet auf einem Handy bis etwa 40 ms. Pro Bild der Karte höchstens `buildMs`, der Rest in den nächsten Bildern; bis dahin ein Punkt in Spielerfarbe. Bauleiste, Menüs und Testseite bekommen ihr Bild immer sofort. Messungen in `doku/leistung.md`.
 - **Fabrikrauch** nur bei voller Bildgrösse (bei kleinen Bildern waren die Rauchwolken grosse Blöcke).
 - Szene 162 in «Änderungen» zoomt von selbst hinein und hinaus, bis man selbst zoomt (`look` in `src/03e_neu.js`, Kamera über `G.Neuheiten.flyTo`).
+
+## Blaue Spur (Runde 14, `src/06k_spur.js`)
+Eine Einstellung der Pixel-Version (Menü «Einstellungen», Abschnitt «Grafik»; gespeichert in `cfg.spur`, Standard aus). `?spur=a` bis `?spur=d` in der Adresse wählt eine Variante zum Vergleichen und gilt vor der Einstellung. Recherche: `doku/recherche-runde14.md`.
+- **A Leuchtspur:** Eigene Züge, Handelsschiffe und Frachtflugzeuge ziehen eine Spur so lang wie der Zug hinter sich her, 2.5 Kunstpixel breit, in fünf Stufen ausblendend. Nur nah und mittel (Stufe 0 und 1 der Landschaft), höchstens 40 pro Bild, nur im Bild. Züge: entlang des gezeichneten Gleises (`railAt`). Schiffe: die letzten Punkte ihres Wegs (24 pro Schiff, ein Punkt alle 0.4 Felder). Flugzeuge: gerade zurück zum Abflug.
+- **B Handelswege:** Shift + B oder der Knopf «B» oben rechts schaltet die Ansicht. Die Karte wird etwas dunkler, eigene Gleise und Seewege (der letzten zwei Minuten) liegen als helle Linien darüber, 2 bis 9 Pixel breit nach der Wurzel des Golds der letzten Minute (6 Fächer zu 10 s Spielzeit). Lichtpunkte alle 26 Pixel laufen in Fahrtrichtung.
+- **C Vorschau beim Bauen:** Beim Platzieren von Fabrik, Stadt oder Hafen statt der weissen Linien der Schienen-Vorschau eine blaue gestrichelte Linie mit Ring um jede Stadt, die angeschlossen wird, und ein Schild «≈ +…/min» (`railGuess`) an der kürzesten Linie.
+- **D Puls:** Bringt ein eigener Zug Gold, läuft in 1 s ein Licht vom Bahnhof das Gleis entlang zurück zur Fabrik. Zwischen zwei Gleisen springt es über die Stadt. Höchstens 12 gleichzeitig.
+- **Farbe:** Kern (128, 240, 236), Rand (9, 38, 46), Lichtpunkte (214, 255, 250). Heller und grüner als Meer und Flüsse, der dunkle Rand trennt die Linie von den hellen Schienen.
+- **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
+- **Szene 175** zeigt A, B und D im Wechsel (`def.spur`, `look`). Bilder: `node test/spurshot.js docs/assets/spur` (nach dem Build).

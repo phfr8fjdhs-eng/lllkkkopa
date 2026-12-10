@@ -3,6 +3,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Runde 14: Option «Blaue Spur» (10.12.2026)
+Recherche: `doku/recherche-runde14.md`, Regeln: `doku/stil.md` («Blaue Spur»), Szene 175, Bilder `docs/assets/spur/`.
+- **Neue Einstellung «Blaue Spur»** (nur Pixel-Version; `src/06k_spur.js`, in `PIX_PAGE`): Abschnitt «Grafik» in den Einstellungen mit Aus, A, B, C, D, gemerkt in `cfg.spur`; `?spur=a..d` in der Adresse zum Vergleichen. A: Leuchtspur hinter eigenen Zügen, Handelsschiffen und Frachtflugzeugen (nah und mittel). B: Handelswege-Ansicht mit Shift + B oder Knopf «B», Linien dicker nach dem Gold der letzten Minute, Lichtpunkte in Fahrtrichtung. C: blaue gestrichelte Gleis-Vorschau beim Bauen mit Einnahmen pro Minute. D: blauer Puls vom Bahnhof zur Fabrik, wenn ein Zug Gold bringt. Grund: Der Auftrag wollte zeigen, wo Waren fliessen, und vier Varianten zum Vergleichen.
+- **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welche Züge und Schiffe wohin fuhren. `det.js` bleibt gleich. Einhänger in `src/06_view.js`: `SPUR` (gesetzt in `draw`), `scan` und `routes` vor den Einheiten, `trails` nach den Kielwassern, `pulses` nach den Einheiten, `fx` beim Abholen der Effekte, `preview` in `railPreview`.
+- **Tests:** `test/spurshot.js` (Bilder A bis D nah an Szene 173, `WORKER=1` mit dem Spiel im Worker), `test/spurlast.js` (Kosten mit 60 Zügen, Handy, CPU 4×: rund 1 ms mehr pro Bild, `doku/leistung.md`), `test/pixleistung.js` nimmt `Q=` und `FABRIKEN=1` (Fabriken unter den Städten, damit Züge fahren).
+
 ## Nach Runde 13: Offene Punkte (ab 09.12.2026)
 Grundlage: `doku/uebergabe.md`, «Offen». Szene 174.
 - **Strasse am schrägen Gleis, Kerben in der Kurve** (Runde 13, Punkt 11; `roadShape` in `src/06_view.js`): Nach dem Zeichnen der Querstreifen wird jede Lücke von einem Pixel geschlossen, die links und rechts oder oben und unten Strasse hat. Zuerst im Belag, dann im Rand um Belag und Rand. Grund: Wo die Streifen von Reihen auf Spalten wechseln, blieb aussen ein Pixel offen (Kerbe im Belag, Loch im Rand). Statt die Enden der Streifen einzeln anzupassen, schliesst das wie ein «Schliessen» in der Bildbearbeitung alle solchen Lücken auf einmal, auch an Stellen, die noch niemand gefunden hat. Nur modern: der mittelalterliche Rand ist absichtlich ein Schachbrett und wäre sonst zugefüllt.
