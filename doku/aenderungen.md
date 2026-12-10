@@ -19,6 +19,7 @@ Zweig `zug-bahnhof`, Szene 175, Recherche: `doku/recherche-runde14.md`. Nur die 
   - Bahnhof wächst mit der Stadt (`stationOf`): ab Stufe 3 zwei Lastwagen auf dem Vorplatz, ab Stufe 5 ein Abstellgleis neben dem Bahnhof mit einem wartenden Zug (Lok und Wagen). Das Gleis der Strecke bleibt unverändert.
   - «Erster Zug in Stadt N!» als Meldung mit dem Ton `train`, einmal pro Stadt und Spiel (`railCoin` in `src/07_ui.js`). Städte haben keinen Namen im Spiel, darum die Nummer in der Reihenfolge der Gründung.
   - Mit der Maus über einem eigenen Bahnhof oder Gleis (nur Pixel-Version): Einnahmen der letzten Minute und Zahl der Züge (`railPeek`).
+  - Leistung (`node test/pixleistung.js`, Erde, CPU ×4, 300 Städte; main gegen neu, Mittel / P95 der Zeit pro Bild in ms): weit 11.6 / 24.7 gegen 12.1 / 25.8, mittel 11.5 / 28.9 gegen 12.1 / 25.9, nah 10.0 / 21.0 gegen 8.9 / 17.7, Spiel 7.5 / 16.5 gegen 5.6 / 11.2. Im Rahmen der Streuung im Container, keine Verschlechterung.
   - Noch offen aus dem Auftrag: Einnahmen pro Minute nach Bahn, Häfen und Städten mit Pfeil in der Leiste, der ganze Teil «Nur noch eine Runde» (Ziele mit Balken, Meilensteine, Hinweis nach dem Ausbau, Rückblick am Ende) sowie Lastwagen und Schiffe mit Ladung.
 - **`test/pixshot.js`**: «nah 8» wurde von `clampCam` wieder auf die mittlere Stufe gerastert, «mittel» und «nah» waren dasselbe Bild. Nah ist jetzt `z60` (cam.z 60). Ein Zoom mit vorangestelltem «z» ist cam.z selbst.
 
