@@ -31,14 +31,23 @@ Quellen:
 - Red Blob Games, Raster mit Zufall gegen Poisson: https://redblobgames.com/x/1830-jittered-grid
 - GameDev.net, Poisson Disk zum Platzieren: https://gamedev.net/blogs/entry/2270025-poisson-disk-sampling-for-random-entities-placement
 
-## Tycoon-Gefühl und «Nur noch eine Runde» (Auftrag vom 10.12.2026, noch nicht gebaut)
+## Tycoon-Gefühl und «Nur noch eine Runde» (Auftrag vom 10.12.2026; Bahn gebaut, Rest offen)
 | Spiel | Wie es dort gelöst ist | Was wir übernehmen |
 | --- | --- | --- |
-| OpenTTD | Einnahmen erscheinen als Text, der über dem Fahrzeug langsam aufsteigt; ganz weit weg wird er nicht gezeichnet. | Betrag steigt über dem Bahnhof auf, nur nah und mittel. |
-| OpenTTD | Beim Beladen zeigt das Fahrzeug die Ladung; eine Meldung kommt, wenn der erste Zug an einem Bahnhof ankommt (in der Suche nicht belegt, aus dem Auftrag). | Ladung auf den Wagen; Meldung «Erster Zug in …». |
+| OpenTTD | Einnahmen erscheinen als Text, der über dem Fahrzeug langsam aufsteigt; ganz weit weg wird er nicht gezeichnet. | Gebaut: der vorhandene Betrag (`coin`) steigt in der Pixel-Version in Gold auf, nur nah und mittel, höchstens 30 auf einmal. |
+| OpenTTD | Beim Beladen zeigt das Fahrzeug die Ladung; eine Meldung kommt, wenn der erste Zug an einem Bahnhof ankommt (in der Suche nicht belegt, aus dem Auftrag). | Gebaut: Container auf den Wagen, am Bahnsteig ausgeladen; Meldung «Erster Zug in Stadt N!» mit Ton, einmal pro Stadt. |
+| Anno 1800 | Wohnhäuser steigen in Stufen auf; jede Stufe zeigt eine andere Klasse. Mit «The High Life» werden volle Wohnhäuser zu Hochhäusern mit eigenen Stufen, die sichtbarste Form von Wachstum (Devblog «Residential Tiers», Wiki «Skyscrapers»). Für Cities: Skylines nichts Belastbares gefunden. | Gebaut: Bahnhof ab Stufe 3 mit Lastwagen, ab Stufe 5 mit Abstellgleis und wartendem Zug. |
 | Civilization | Viele mehrstufige Ziele gleichzeitig, immer ist etwas kurz vor dem Abschluss. | 2 bis 4 halb fertige Ziele mit Balken in der Leiste. |
 | Factorio | Ein Problem lösen, dabei das nächste sehen. | Nach einem Ausbau dezent zeigen, was als Nächstes eng wird. |
 | Balatro | «Juice»: Zahlen zählen hoch, Töne steigen bei einer Serie. | Ruhig dosiert: hochzählen, Ton etwas höher bei Serie, kein Flackern. |
 
+Nicht belegt: Factorio «Problem lösen, das nächste sehen» (keine Quelle gefunden, aus dem Auftrag übernommen).
+Grenze (Geldspielgesetz, Echtgeld-Duelle): keine Zufallsbelohnungen, keine Kisten oder Glücksräder, nichts mit echtem Geld kaufbar, keine drängenden Countdowns.
+
 Quellen:
 - OpenTTD, Text auf der Karte (`texteff.cpp`): https://docs.openttd.org/source/d8/d84/texteff_8cpp_source.html
+- Anno 1800, Devblog Wohnstufen: https://www.anno-union.com/en/devblog-residential-tiers/
+- Anno 1800, Hochhäuser (Wiki): https://anno1800.fandom.com/wiki/Skyscrapers
+- Civilization, «one more turn» aus dem Verstehen der Systeme (GameSpot): https://www.gamespot.com/articles/how-civilization-6-aims-to-leave-its-own-legacy/1100-6442279/
+- Balatro, Zahlen zählen hoch, Ton steigt (AV Club): https://www.avclub.com/balatro-hones-the-art-of-making-numbers-go-up
+- Balatro, gestaffelte Rückmeldung (GMTK): https://gmtk.substack.com/p/balatros-cursed-design-problem

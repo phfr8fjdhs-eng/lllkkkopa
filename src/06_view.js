@@ -2445,11 +2445,12 @@
   }
   function trackShape(e, g, lv) {
     const Z = G.ZUG, MOD = G.PIX_STYLE.era !== 'mittelalter', sA = !MOD || Z !== 0 || stationRoute(g, e.a) === e, sB = !MOD || Z !== 0 || stationRoute(g, e.b) === e;
-    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), key = geo.key + ':' + lv + ':' + sA + sB + ':' + Z;
+    const geo = pixRailGeo(e, g), K = G.PixWorld.K(g), k = K / (1 << lv), key = geo.key + ':' + lv + ':' + sA + sB + ':' + Z + ':' + (e.a && e.a.owner ? e.a.owner.id : 0);
     let m = TSHAPE.get(e);
     if (m && m.key === key) return m;
     const rail = new Set(), bed = new Set(), sleep = new Set(), plat = new Set(), platE = new Set(), roof = new Set(), roofD = new Set(), wall = new Set(), buf = new Set(), canL = new Set(), canD = new Set(), pad = new Set();
     const ribs = new Set(), glass = new Set(), portC = new Set(), portD = new Set(), crane = new Set(), craneD = new Set();   // (round 14: drawn over the trains, topPix)
+    const truckC = new Set(), truckB = new Set(), sid = new Set(), sidS = new Set(), wtO = new Set(), wtF = new Set();   // (round 14: the station grows with its town)
     const MOD11 = MOD;
     const xs = geo.xs, ys = geo.ys, N = xs.length, put = function (set, x, y) { set.add(y * 65536 + x); };
     const PX = [], PY = [];
@@ -2526,7 +2527,7 @@
       if (!ux && !uy) continue;
       const nx = Math.abs(uy), ny = Math.abs(ux);   // the side of the station: north of a row, west of a column
       if (MOD11 && !(i === 0 ? sA : sB)) { bufAt(); continue; }   // (not this town's station route: a buffer stop at the rim)
-      if (MOD11 && Z !== 0) { stationOf(Z, endsOf(geo, K)[i === 0 ? 0 : 1], { pad: pad, plat: plat, platE: platE, canL: canL, canD: canD, wall: wall, roof: roof, roofD: roofD, buf: buf, ribs: ribs, glass: glass, portC: portC, portD: portD, crane: crane, craneD: craneD }, put); continue; }
+      if (MOD11 && Z !== 0) { stationOf(Z, endsOf(geo, K)[i === 0 ? 0 : 1], { pad: pad, plat: plat, platE: platE, canL: canL, canD: canD, wall: wall, roof: roof, roofD: roofD, buf: buf, ribs: ribs, glass: glass, portC: portC, portD: portD, crane: crane, craneD: craneD, truckC: truckC, truckB: truckB, sid: sid, sidS: sidS, wtO: wtO, wtF: wtF }, put, ((i === 0 ? e.a : e.b) || {}).level || 1); continue; }
       if (MOD11) {
         // (feedback on the new block 3: «no stations in the forest»): the station stands on a pad of the
         // town's light ground, its corners cut, joining the town's ground at the buffer stop
@@ -2556,14 +2557,36 @@
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
     for (const S of [portC, portD]) for (const q of S) { rail.delete(q); bed.delete(q); sleep.delete(q); }
-    m = { key: key, simple: true, top: ribs.size + glass.size + portC.size + crane.size ? { ribs: toPath(ribs), glass: toPath(glass), portC: toPath(portC), portD: toPath(portD), crane: toPath(crane), craneD: toPath(craneD) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
+    for (const S of [sid, sidS, wtO, wtF, truckC, truckB]) for (const q of S) pad.add(q);
+    m = { key: key, simple: true, grow: sid.size + truckC.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, top: ribs.size + glass.size + portC.size + crane.size ? { ribs: toPath(ribs), glass: toPath(glass), portC: toPath(portC), portD: toPath(portD), crane: toPath(crane), craneD: toPath(craneD) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
     TSHAPE.set(e, m);
     return m;
   }
   // Round 14: a town's end of a route for G.ZUG 1 to 6, into the sets of trackShape (art pixels at the
   // near stage). t runs from the end into the line, d across it (plus: the station's side, north or west).
   // The sets in `o.ribs` to `o.craneD` are drawn after the trains (topPix: a roof, a portal, cranes over them).
-  function stationOf(Z, E, o, put) {
+  // round 14 (doku/recherche-runde14.md, tycoon): the station grows with its town: from level 3 two lorries
+  // on its forecourt, from level 5 a siding beside it with a train waiting (the route's own track unchanged)
+  function stationOf(Z, E, o, put, lvl) {
+    stationBase(Z, E, o, put);
+    if (Z === 4 || (!E.ux && !E.uy)) return;
+    const P = function (set, t, d) { put(set, E.x + E.ux * t - E.nx * d, E.y + E.uy * t - E.ny * d); };
+    const L = Z === 6 ? Math.min(37, Math.max(10, E.st)) : E.L;
+    if (lvl >= 3) {
+      const lorry = function (t0) { for (let t = t0; t < t0 + 5; t++) for (let d = 7; d <= 9; d++) P(t < t0 + 2 ? o.truckC : o.truckB, t, d); };
+      const ts = Z === 6 || Z === 3 ? [L - 6] : [(L - 10 >> 1) + 11, (L - 10 >> 1) - 7];
+      for (const t0 of ts) if (t0 >= 0 && t0 + 5 <= L) lorry(t0);
+    }
+    if (lvl >= 5) {
+      const c = Z === 2 || Z === 3 ? -8 : -7, n = Math.min(L, 30);
+      for (let t = 0; t <= n; t++) { P(o.sid, t, c + 1); P(o.sid, t, c - 1); if (!(t & 1)) P(o.sidS, t, c); }
+      for (let d = c - 1; d <= c + 1; d++) P(o.buf, 0, d);
+      // a short train waiting on it: an engine (10) and a wagon (8), a dark rim round each
+      for (const q of [[2, 11], [13, 20]]) if (q[1] < n) for (let t = q[0]; t <= q[1]; t++) for (let d = c - 2; d <= c + 2; d++) P(t === q[0] || t === q[1] || Math.abs(d - c) === 2 ? o.wtO : o.wtF, t, d);
+      for (let t = -1; t <= n + 1; t++) for (let d = c - 3; d <= c + 3; d++) P(o.pad, t, d);
+    }
+  }
+  function stationBase(Z, E, o, put) {
     const x = E.x, y = E.y, ux = E.ux, uy = E.uy, nx = E.nx, ny = E.ny, L = E.L;
     if (!ux && !uy) return;
     const P = function (set, t, d) { put(set, x + ux * t - nx * d, y + uy * t - ny * d); };
@@ -2649,6 +2672,15 @@
         return;
       }
       ctx.fillStyle = '#a49d99'; ctx.fill(m.pad);   // the station's pad of town ground (MAT[8][1] of src/06h_pixmap.js)
+      if (m.grow) {   // round 14: lorries and a siding with a waiting train
+        const o = e.a.owner, G2 = m.grow;
+        ctx.fillStyle = '#2c303d'; ctx.fill(G2.sidS);
+        ctx.fillStyle = '#cbd0d3'; ctx.fill(G2.sid);
+        ctx.fillStyle = '#271e1f'; ctx.fill(G2.wtO);
+        ctx.fillStyle = o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.fill(G2.wtF);
+        ctx.fillStyle = '#3b4656'; ctx.fill(G2.truckC);
+        ctx.fillStyle = '#d9d5c9'; ctx.fill(G2.truckB);
+      }
       ctx.fillStyle = '#2c303d'; ctx.fill(m.bed);
       ctx.fillStyle = '#20283a'; ctx.fill(m.sleep);
       ctx.fillStyle = '#cbd0d3'; ctx.fill(m.rail);
@@ -3956,7 +3988,7 @@
       seen.delete(id);   // (at the end of its route the game no longer draws it, and soon takes it off)
       if (!(t.dir > 0 ? t.head >= t.n - 3.5 : t.head <= 2.5) || (Z === 5 && !near)) continue;
       const geo = pixRailGeo(t.e, g), E = endsOf(geo, K)[t.dir > 0 ? 1 : 0];
-      const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, until: now + (Z === 5 ? 2 * PARK_MS : PARK_MS) };
+      const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, t1: now, until: now + (Z === 5 ? 2 * PARK_MS : PARK_MS) };
       if (Z === 4 && E.city) { p.coast = Math.max(Math.abs(t.v || 0), (t.n - 1) / (geo.T || 1) * 0.006); p.h0 = t.head; p.t0 = now; p.until = now + 6000; }
       park.push(p);
     }
@@ -3970,7 +4002,9 @@
         const per = (p.n - 1) / (geo.T || 1), rear = p.head - p.dir * 33 * per;
         if (p.dir > 0 ? rear > p.n - 1 + 2 * per : rear < -2 * per) { park.splice(i, 1); continue; }
       }
-      this.drawTrainPix(ctx, g, p.u, z, ox, oy, geo, p.head, p.dir, p.n, true);
+      // (round 14: unloading: the containers go off one by one in the first three quarters of its stop)
+      const left = p.coast ? 3 : Math.max(0, Math.ceil(3 * (1 - (now - p.t1) / (0.75 * (p.until - p.t1)))));
+      this.drawTrainPix(ctx, g, p.u, z, ox, oy, geo, p.head, p.dir, p.n, true, left);
     }
   };
   // With the map on the graphics card, the hulls of all ships go there too, in one draw
@@ -4430,8 +4464,11 @@
   // them; the wagons in the owner's colour with a lighter roof line, the engine in the owner's dark
   // shade with a light window band at its front. On the landscape's grid of art pixels (as the track).
   const TSPR = new Map(), TLEN = [10, 8, 8, 8], TW = 5;
-  function trainSprite(p, k, d8) {
-    const key = p.id + ':' + (k ? 1 : 0) + ':' + d8;
+  // round 14 (tycoon, doku/recherche-runde14.md): a wagon carries 0 to 3 containers in a lighter shade of the
+  // owner's colour (cargo), emptied at the platform after it arrived (parkedTrains)
+  function trainSprite(p, k, d8, cargo) {
+    cargo = k ? cargo | 0 : 0;
+    const key = p.id + ':' + (k ? 1 : 0) + ':' + d8 + ':' + cargo;
     let c = TSPR.get(key);
     if (c) return c;
     const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), body = new Uint8Array(S * S);
@@ -4445,13 +4482,14 @@
       const edge = !(i > 0 && body[q - 1] && i < S - 1 && body[q + 1] && j > 0 && body[q - S] && j < S - 1 && body[q + S]);
       const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs;
       let col = edge ? OUT : k ? (Math.abs(ac) < 0.75 ? lite : own) : (al > L / 2 - 3.2 && al < L / 2 - 1.2 ? WIN : Math.abs(ac) < 0.75 ? own : dark);
+      if (!edge && cargo) { const b = Math.floor((al + L / 2 - 1) / 2); if (b >= 0 && b < 3 && b < cargo && Math.abs(ac) <= 1.3) col = (al + L / 2 - 1) % 2 < 1.6 ? lite : OUT; }
       d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255;
     }
     cx.putImageData(im, 0, 0);
     TSPR.set(key, c);
     return c;
   }
-  View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked) {
+  View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked, cargo) {
     if (geo && geo.simple) {
       const K = G.PixWorld.K(g), dpr = this.dpr, per = (n - 1) / (geo.T || 1), us = z / K, p = u.owner, Z = G.ZUG;
       if (Z && !parked && PW_U) {   // round 14: remember it here too (parkedTrains), with its speed (G.ZUG 4)
@@ -4494,7 +4532,7 @@
         let a = RP.a;
         if (dir < 0) a += Math.PI;   // (the engine leads: its front where the train goes)
         const d8 = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, px = Math.round((RP.x + 0.5) * K - 0.5), py = Math.round((RP.y + 0.5) * K - 0.5);
-        ctx.drawImage(trainSprite(p, k, d8), px - 6, py - 6);
+        ctx.drawImage(trainSprite(p, k, d8, Z ? (cargo === undefined ? 3 : cargo) : 0), px - 6, py - 6);
       }
       ctx.restore();
       return;
@@ -4986,6 +5024,7 @@
     ctx.globalAlpha = 1;
   };
 
+  const COIN_MAX = 30;
   View.prototype.drawFx = function (ctx, g, z, ox, oy, now) {
     const cw = this.cw, ch = this.ch;
     while (g.fx.length) {
@@ -4997,6 +5036,7 @@
       }
     }
     const list = this.fxList, SAMFX = !!g.lang && !PIXEL;   // «Langes Spiel» without pixel style: rocket starts (drawSamLaunch)
+    let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
       const dur = f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
@@ -5056,12 +5096,14 @@
         ctx.globalAlpha = 1;
       } else if (f.k === 'coin') {
         // income at a station or port: small text that drifts up and fades evenly
-        if (f.amt && z >= 1) {
+        // (round 14, tycoon: in the pixel version gold, near and middle only, at most COIN_MAX at once)
+        const pv = PIXV && g.lang && G.PixWorld, pst = pv ? G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr) : 0;
+        if (f.amt && z >= 1 && (!pv || pst <= 1) && coins++ < COIN_MAX) {
           const label = '+ ' + G.fmt(f.amt);
           ctx.globalAlpha = 1 - k;
           ctx.font = '600 ' + within(z * 2.4, 11, 14).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
           ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(13,20,27,.7)'; ctx.strokeText(label, x, y - 10 - 18 * k);
-          ctx.fillStyle = '#ffffff'; ctx.fillText(label, x, y - 10 - 18 * k);
+          ctx.fillStyle = pv ? '#ffd75e' : '#ffffff'; ctx.fillText(label, x, y - 10 - 18 * k);
           if (PIXEL) {                    // the pixel gold coin in front of the amount
             const tw = ctx.measureText(label).width, zz = z * (g.S || 1);
             PD.blit(ctx, PD.coin(), null, x - tw / 2 - 3, y - 10 - 18 * k, Math.max(1, pixU(zz) * 0.7), this.dpr, false, false);
