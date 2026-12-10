@@ -864,3 +864,30 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 
 ### Block 2 und 3: Stadt, Hafen, Strasse
 - Die Stadt hat weniger, grössere Gebäude und Bilder. Speicher und Zoom bleiben wie nach Block 1 (Tabelle). Die Strasse neben dem Gleis entsteht jetzt aus einer Linie von Mittelpixeln, die verbreitert wird. Das ist nicht teurer als die Scheiben vorher und wird nur gebaut, wenn sich eine Strecke ändert (`ROADS`).
+
+## Zoomen schneller und flüssiger (10.12.2026)
+Klage: Zoomen ruckelt und geht zu langsam. Umbau in `doku/aenderungen.md` («Zoomen schneller und flüssiger»).
+
+### Die 91.7 ms bei mittlerem Zoom: nicht echt
+`MODE=lang CPU=4 node test/zoom_lang.js welt 4000` zeigte bei einer Zoomstufe 90 bis 100 ms pro Bild «in `drawStructures`», bei jedem Lauf auf einer anderen Stufe (einmal zz 3.78, einmal zz 1.51). Nachgeprüft mit einem Bild nach dem anderen, jedes mit `getImageData` fertig gemalt:
+- JavaScript von `View.draw`: 2 bis 5 ms bei CPU 4× auf allen Stufen (2D und `&gl=1`). `drawStructuresSym` allein 0.2 bis 2.7 ms.
+- Malen ohne Grafikkarte (Chrome malt das 2D-Bild headless auf dem Prozessor): 25 bis 49 ms pro Bild, einzelne Stapel bis 230 ms.
+- Ursache der Spitze: Der Test zeichnete 30 Bilder hintereinander, ohne sie zu zeigen. Chrome sammelt die Zeichenbefehle und malt den ganzen Stapel, sobald er zu gross wird, in der Funktion, die gerade zeichnet. Im Browser wird jedes Bild gezeigt, der Stapel bleibt klein, und mit Grafikkarte malt sie. `test/zoom_lang.js` malt jetzt jedes Bild fertig und zeigt «malen» getrennt.
+- Echt ist: Ohne WebGL (`?gl=0` oder ein Gerät ohne) kostet die grosse Karte der Erde als 2D-Bild beim Zoomen 10 bis 12 ms JavaScript pro Bild bei CPU 4× (`drawImage` der ganzen Karte, verkleinert und geglättet). Mit Grafikkarte entfällt das. Nicht geändert: Ohne Glätten flimmerte die Karte beim Hinauszoomen.
+
+### Vorher und nachher: `node test/zoom_schnell.js` (Erde, 1000 Ticks, ohne Worker, Chrome headless)
+Ein Klick = deltaY 100, alle Klicks für den ganzen Weg in 1 s hinein, 0.3 s Pause, 1 s hinaus. Vorher derselbe Test gegen `main` vom 10.12.2026. Bildabstand in ms (Mittel / 95 % / max), `View.draw` in ms (Mittel / 95 %). Der Punkt unter der Maus wandert in allen Läufen 0 px.
+
+| Fall | vorher Bild | vorher draw | vorher erreicht | nachher Bild | nachher draw | nachher erreicht |
+| --- | --- | --- | --- | --- | --- | --- |
+| klassisch, CPU 1× | 16.7 / 16.7 / 16.8 | 5.5 / 11.0 | ×26.6 von ×98 | 16.7 / 16.7 / 16.8 | 4.3 / 9.5 | ×98 |
+| klassisch, CPU 4× | 29.9 / 50.1 / 66.8 | 18.4 / 44.2 | ×26.6 | 23.5 / 50.0 / 66.7 | 12.5 / 34.7 | ×98 |
+| Langes Spiel, CPU 1× | 16.7 / 16.8 / 16.8 | 5.2 / 10.2 | ×26.6 | 16.7 / 16.8 / 16.8 | 4.0 / 9.0 | ×98 |
+| Langes Spiel, CPU 4× | 52.1 / 83.3 / 83.4 | 22.7 / 46.0 | ×26.6 | 40.4 / 66.7 / 83.3 | 15.3 / 36.2 | ×98 |
+| Langes Spiel, CPU 4×, `&gl=1` | 62.3 / 83.3 / 83.4 | 6.4 / 13.2 | ×26.6 | 59.7 / 66.8 / 66.8 | 3.9 / 7.6 | ×98 |
+| Pixel-Version, CPU 4× | 31.0 / 66.7 / 83.4 | 6.9 / 16.4 | ×26.6 | 35.9 / 83.4 / 116.6 | 7.9 / 27.1 | ×98 |
+
+- Mit denselben 18 Klicks kam man vorher nur auf ×26.6 (zz 7.6), jetzt ganz nah (×98, zz 28) und ganz hinaus.
+- `View.draw` braucht beim Zoomen 20 bis 40 % weniger, vor allem durch das leichte Bild (Namen, Ringe, Stufenzahlen). Wahrscheinlich, nicht einzeln gemessen: Schrift in jedem Bild in neuer Grösse muss der Browser jedes Mal neu rastern, das fällt weg.
+- Bildabstand headless ohne Grafikkarte: vor allem das Malen auf dem Prozessor (siehe oben), mit `&gl=1` SwiftShader (Grafikkarte in Software). Mit echter Grafikkarte wahrscheinlich nahe 16.7 ms, nicht gemessen.
+- Pixel-Version: Nachher geht derselbe Weg bis zu den nahen Stufen, die vorher gar nicht erreicht wurden. Dort entstehen neue Kacheln, daher die Spitze von 117 ms. Kein Vergleich auf gleicher Strecke; die Sperre nach dem Zoomen (`settleMs` am gewünschten Zoom, Runde 13) gilt während des Gleitens weiter.

@@ -8,9 +8,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 26.11.2026)
+## Die Szenen (Stand 10.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 174 | 10.12. | Zoomen schneller und flüssiger | Grosse Karte wie 119 mit drei eigenen Städten (Stufe 30, 10, 5), Varnholm und Brenna. Alle 4 s gleitet die Ansicht auf die grosse Stadt zu (fünf Klicks auf einmal, `View.zoomGlide`) und wieder hinaus, bis man selbst zoomt; Namen und Stufen fehlen während des Gleitens |
 | 171 | 06.12. | Pixel-Version: Länder je nach Zoom, Städte in der Landschaft, Bahn lesbar | Nur auf der Pixel-Seite. Gleiche Karte wie 170 (Berg mit Schnee oben links); eine grosse Stadt (Level 30, ein Haufen ohne Strassen) und eine kleine, Fabrik und Hafen auf hellem Boden, Züge auf dem Gleis zum Bahnhof; Ostland nebenan für die Länderfarben beim Zoomen |
 | 170 | 06.12. | Pixel-Version: einfacher, leichter, klarer | Nur auf der Pixel-Seite. Gleiche Karte wie 163 (Berg mit Schnee oben links); eine Stadt wächst alle 6 s eine der sechs Stufen weiter (Level 1, 3, 5, 7, 9, 30; `G.neuStufe` 0 bis 5 hält sie), die Bahn von der Fabrik zum kleinen Bahnhof, alle 12 s ein Truppenboot nach Ostland |
 | 169 | 05.12. | Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen | Nur auf der Pixel-Seite. Fünf Städte der Stufe E nebeneinander, je eine Form: Hauptstrasse mit Gassen, Raster, Ring um einen Platz, T, Stadt längs einer Bucht mit Promenade. Der grosse Bahnhof hat den Vorplatz mit Bus und Taxis an der Hauptstrasse, die Gleise liegen hinter dem Gebäude unter der Glashalle, die Weichen sind Bögen. Die Formen kommen aus `G.PIX_FORMS` (nur Bild) |

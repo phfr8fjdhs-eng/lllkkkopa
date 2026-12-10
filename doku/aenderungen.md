@@ -3,6 +3,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Zoomen schneller und flüssiger (10.12.2026)
+Klage eines Spielers: Rein- und Rauszoomen ruckelt, und man kommt nicht schnell genug rein und raus. Messung: `doku/leistung.md` («Zoomen schneller und flüssiger»), Szene 174 in «Änderungen».
+- **Mausrad 30 % pro Klick** statt 600 / (600 + 100), also 14 % wie OpenFront (`ZOOM_STEP` 1.3 im Listener `wheel` in `src/07_ui.js`). Q, E, + und − gleich stark wie ein Klick (vorher 1.25 und 0.8). Von der ganzen Erde bis ganz nah 18 statt 25 Klicks. Zeilen statt Pixel (Firefox) zählen 33 Pixel, drei Zeilen also ein Klick. Ein Touchpad-Pinch (Rad mit Ctrl, kleine Schritte) zählt weiter zehnfach und folgt den Fingern sofort, jetzt mit 1.3^(Schritt / 100) statt 600 / (600 + Schritt) etwa 14 statt 8 % pro Ereignis.
+- **Gleiten** (`View.zoomGlide`, `glideStep` in `src/06_view.js`): Rad und Tasten setzen ein Ziel (`cam.zt`), `View.draw` gleitet pro Bild exponentiell hin (Zeitkonstante 50 ms, nach 0.15 s fehlen 5 %), gleich schnell bei jeder Bildrate. Die Schritte kommen in eine Warteschlange (`zq`) und werden einmal pro Bild genommen: Mehrere Wheel-Events im selben Bild und mehrere Klicks hintereinander zählen zusammen und gleiten in einem Zug. Der Punkt unter der Maus wird in jedem Bild neu unter die Maus gesetzt (vom Ort vor dem Schritt aus, so bleibt auch ein Verschieben mit WASD während des Gleitens erhalten). Das Ziel bleibt zwischen kleinstem und grösstem Zoom (`View.zoomRange`, aus `clampCam` gelöst).
+- Pinch mit zwei Fingern (`zoomTo`), Ctrl-Touchpad (`zoomAt`), Finger oder Maus auf der Karte (`pointerdown`), `fit` und `flyTo` brechen das Gleiten ab (`zoomStop`). Pinch bleibt direkt am Finger.
+- Pixel-Version: Das Gleiten läuft auf dem gewünschten Zoom (`cam.zw`), `clampCam` rastet wie bisher auf ganze Stufen ein.
+- **Leicht zeichnen, solange der Zoom sich bewegt** (`View.zoomLight`, `LATE`): Namen, Reichweiten-Ringe, Stufenzahlen, die Uni-Flasche und Rauch fehlen, solange sich `cam.z` ändert (auch beim Pinch und bei `flyTo`). 150 ms nach der letzten Bewegung blenden sie in 150 ms wieder ein. Sie wechseln also nur einmal und nie hin und her. Karte, Grenzen, Gebäude und Einheiten bleiben. `fit` zählt nicht als Bewegung.
+- **Die 91.7 ms bei mittlerem Zoom waren ein Messfehler** von `test/zoom_lang.js`: Er zeichnete 30 Bilder hintereinander, ohne sie zu zeigen. Ohne Grafikkarte malt Chrome den gesammelten Stapel dann auf einmal auf dem Prozessor, in der Zeichenfunktion, die gerade dran ist (hier `drawStructuresSym`, bei jedem Lauf auf einer anderen Zoomstufe). Das JavaScript eines Bildes braucht 2 bis 5 ms (CPU 4×). Der Test malt jetzt jedes Bild fertig und zeigt das Malen getrennt («malen»).
+- Neuer Test `test/zoom_schnell.js`: in 2 Sekunden mit Wheel-Events von ganz weit nach ganz nah und zurück. `test/pinch.js` lädt Playwright wie die anderen Tests.
+
 ## Runde 13: Pixel-Version, Kacheln, Stadt ruhiger, Fabrik und Hafen, weite Ansicht (ab 08.12.2026)
 Auftrag wörtlich und Stand: `doku/pixel-auftrag.md` («Runde 13»), Recherche: `doku/recherche-runde13.md`, Messung: `doku/leistung.md` («Runde 13»).
 - **Block 1, Kacheln und Stufenwechsel** (nur `src/06j_pixworld.js`, `src/06c_pixel.js`):

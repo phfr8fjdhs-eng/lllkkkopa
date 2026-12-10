@@ -31,10 +31,18 @@ const [MAP, TICKS] = [process.argv[2] || 'welt', +(process.argv[3] || 6000)];
       v.fly = null; v.cam.z = z; v.cam.x = g.map.W / 2; v.cam.y = g.map.H / 2; v.clampCam();
       for (let i = 0; i < 3; i++) v.draw(0.5, performance.now());
       for (const k in parts) parts[k] = 0;
-      const t0 = performance.now();
-      for (let i = 0; i < n; i++) v.draw(0.5, performance.now() + i * 16);
-      const tot = (performance.now() - t0) / n, top = Object.entries(parts).map(([k, x]) => [k, x / n]).filter((e) => e[1] > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0] + ' ' + e[1].toFixed(2));
-      out[name] = { ms: +tot.toFixed(2), zz: +(v.cam.z * (g.S || 1)).toFixed(2), top: top };
+      // (10.12.2026) each picture painted before the next: without it the browser gathers the drawing of
+      // many pictures and paints them all at once, without a graphics card on the processor, in whichever
+      // drawing call comes then (zz 1.5 to 3.8: 90 to 100 ms «in drawStructures», never so in a browser).
+      // The painting (getImageData forces it) is counted apart: «malen».
+      let tot = 0, paint = 0;
+      for (let i = 0; i < n; i++) {
+        const a = performance.now(); v.draw(0.5, performance.now() + i * 16); const b = performance.now();
+        v.ctx.getImageData(0, 0, 1, 1); paint += performance.now() - b; tot += b - a;
+      }
+      tot /= n; paint /= n;
+      const top = Object.entries(parts).map(([k, x]) => [k, x / n]).filter((e) => e[1] > 0.05).sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0] + ' ' + e[1].toFixed(2));
+      out[name] = { ms: +tot.toFixed(2), paint: +paint.toFixed(1), zz: +(v.cam.z * (g.S || 1)).toFixed(2), top: top };
     };
     v.fit(); const zf = v.cam.z;
     time('ganz', zf, 30); time('weit', zf * 2, 30); time('mittel', zf * 5, 30); time('nah', zf * 15, 30);
@@ -56,6 +64,6 @@ const [MAP, TICKS] = [process.argv[2] || 'welt', +(process.argv[3] || 6000)];
     for (const [k, x] of Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 15)) console.log((x / tot * 100).toFixed(1).padStart(5) + ' %  ' + k);
   }
   console.log(MAP, process.env.MODE || 'klassisch', 'Ticks', r.ticks, 'Einheiten', r.units, 'Gebäude', r.structs, 'Reiche', r.alive);
-  for (const k in r.out) console.log(k.padEnd(7), String(r.out[k].ms).padStart(7), 'ms  zz', r.out[k].zz, ' ', r.out[k].top.join(' | '));
+  for (const k in r.out) console.log(k.padEnd(7), String(r.out[k].ms).padStart(7), 'ms  malen', String(r.out[k].paint).padStart(5), 'ms  zz', r.out[k].zz, ' ', r.out[k].top.join(' | '));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });
