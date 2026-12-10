@@ -2761,6 +2761,8 @@
       if (k === 'r' && game.res) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Vorkommen auf der Karte an' : 'Vorkommen auf der Karte aus'); return; }
       if (k === 'r' && game.markt) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Anlagen auf der Karte an' : 'Anlagen auf der Karte aus'); return; }
       if ((k.length === 1 && 'wasd'.indexOf(k) >= 0) || k.indexOf('arrow') === 0) { held.add(k); e.preventDefault(); return; }
+      // Shift+Z (pixel version, round 14): the next way trains stop at a town (G.ZUG, src/06_view.js); only the picture
+      if (e.shiftKey && k === 'z' && G.VARIANT === 'pixel' && G.ZUG_NAMES) { G.ZUG = (G.ZUG + 1) % G.ZUG_NAMES.length; toast('Zug ' + G.ZUG + ': ' + G.ZUG_NAMES[G.ZUG]); return; }
       // Shift with a building's number upgrades one of that kind: the nearest to the pointer that can still grow
       if (e.shiftKey && /^Digit[1-6]$/.test(e.code || '')) {
         if (e.repeat || game.phase !== 'play' || !game.human.alive) return;

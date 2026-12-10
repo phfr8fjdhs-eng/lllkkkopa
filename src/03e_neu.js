@@ -147,6 +147,19 @@
   }
   G.NEUES = [
     {
+      n: 175, date: '10.12.2026', title: 'Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer', lang: true, pixel: true,
+      text: 'Der Zug fährt nicht mehr über die Häuser: Er bleibt ganz auf dem Gleis, steht beim Abfahren kurz am Bahnsteig und hält beim Ankommen mit der Lok am Prellbock. Danach bleibt er ein paar Sekunden stehen. Jedes Gleis hat an einer Stadt seinen eigenen Bahnhof, und der Bahnsteig ist so lang wie das gerade Stück am Ende, bis zur Länge eines ganzen Zuges. Zum Vergleichen gibt es sieben Arten von Bahnhof: Umschalten mit Shift+Z oder mit ?zug=0 bis ?zug=6 in der Adresse. Auf der Wiese liegen grosse, runde helle Flächen und kleine dunkle Büschel statt langer, zackiger Streifen.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(21, 14, N.fitZoom(12, 8));
+      }
+    },
+    {
       n: 174, date: '09.12.2026', title: 'Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah', lang: true, pixel: true,
       text: 'Wo die Strasse neben dem schrägen Gleis gerade wird, hat ihr Rand keine Kerben mehr, die Kurve ist eine saubere Treppe. Beim Sprung auf die nahe Stufe kommen die Bilder in kleinen Portionen auf die Grafikkarte, das Bild stockt nicht mehr.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

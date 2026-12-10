@@ -13,6 +13,7 @@ const SEEN = {
   // the sample piece of the pixel version: five towns A to E, factory, port, air defence, three ships, and the neighbour with its town
   // the modern town grows: a city in the middle at level 15 or more once, factory, port, air defence
   // round 11: a big town, the rail with a train running
+  175: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.type === UT.CITY),   // (round 14: stations, held trains and the meadow show on the page only; the scene has towns on rails)
   174: (g) => g.rails && g.rails.length > 0,   // (round 14: the road's curve and the upload budget show on the page only; the scene has rails)
   173: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.type === G.UT.PORT),   // (round 13: the towns, the yards and the road show on the page only; the scene has a port and rails)
   172: (g, s) => g.rails && g.rails.length > 0,   // (round 12: the slope of the track and the colours while zooming show on the page only)

@@ -6035,8 +6035,19 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       put(ground[cv]);
       // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»)
       if (detail > 0 && (cv === 1 || cv === 2 || cv === 5)) {
-        const mn = noise(hx / sc / 9, hy / sc / 9, 70) * 0.7 + noise(hx / sc / 3.5, hy / sc / 3.5, 72) * 0.3;   // (round 7: no noise per pixel at the rim: it left clumps of stray pixels in the grass)
-        if (mn > P.meadow[0]) put(meadowC[0]); else if (mn < P.meadow[1]) put(meadowC[1]);
+        // round 14 (doku/recherche-runde14.md: a finer second octave cut at a level gave long ragged
+        // «worms»): light only from one slow octave, large and round; dark as small round tufts, one in
+        // about every other cell of a grid (a jittered grid, near Poisson disc), its middle kept 3.3 from
+        // the cell's edge so a pixel looks at its own cell only. Position only: runs in the tiles' worker
+        if (noise(hx / sc / 16, hy / sc / 16, 70) > P.meadow[0]) put(meadowC[0]);
+        else {
+          const C = 14 * sc, gx = Math.floor(hx / C), gy = Math.floor(hy / C);
+          if (hash(gx, gy, 73) < 0.45) {
+            const mg = 3.3 * sc, mx = gx * C + mg + hash(gx, gy, 74) * (C - 2 * mg), my = gy * C + mg + hash(gx, gy, 75) * (C - 2 * mg);
+            const r = (1.6 + 1.6 * hash(gx, gy, 76)) * sc, dx = (hx + 0.5 - mx) / r, dy = (hy + 0.5 - my) / (r * 0.8);
+            if (dx * dx + dy * dy <= 1) put(meadowC[1]);
+          }
+        }
       }
       if (detail === 2) {
         if (cv === 1 || cv === 3) { if (hash(hx, hy, 60) < P.tuft) put(tuftC[hash(hx, hy, 61) < 0.5 ? 0 : 1]); }
