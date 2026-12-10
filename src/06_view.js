@@ -2897,14 +2897,16 @@
         };
         // the strip's way (row or column) keeps to itself until the other way clearly rules (a mix at 45°
         // left gaps); where it changes, the pixels near the change take both ways
-        const HZ = new Int8Array(nk), WS = new Uint8Array(nk);
+        const HZ = new Int8Array(nk), WS = new Uint8Array(nk), RW = 5;
         let hzp = -1, wsp = -1;
         for (let j = 0; j < nk; j++) {
           const ja = Math.max(0, j - 6) * 7, jb = Math.min(nk - 1, j + 6) * 7, ddx = Math.abs(L[jb] - L[ja]), ddy = Math.abs(L[jb + 1] - L[ja + 1]), dh = Math.hypot(ddx, ddy) || 1;
           hzp = hzp < 0 ? (ddy >= ddx ? 1 : 0) : hzp ? (ddx > ddy * 1.25 ? 0 : 1) : (ddy > ddx * 1.25 ? 1 : 0);
           // (second review: the whole width with its rim grows on a slant, not the asphalt alone: 7 → 10, 5 → 7)
-          // the width over a longer stretch (±12) and held until it differs clearly, so the edges do not wobble
-          const jc = Math.max(0, j - 12) * 7, jd = Math.min(nk - 1, j + 12) * 7, ex = Math.abs(L[jd] - L[jc]), ey = Math.abs(L[jd + 1] - L[jc + 1]);
+          // the width over a stretch (±RW) and held until it differs clearly, so the edges do not wobble
+          // (round 14: ±12 → ±5, the final review of round 13: over ±12 the width lagged the turn, a slant 5 to 6
+          // wide a row over 6 to 11 rows before and after a curve)
+          const jc = Math.max(0, j - RW) * 7, jd = Math.min(nk - 1, j + RW) * 7, ex = Math.abs(L[jd] - L[jc]), ey = Math.abs(L[jd + 1] - L[jc + 1]);
           const raw = Math.min((W0 + 2) * 1.42, (W0 + 2) * (Math.hypot(ex, ey) || 1) / Math.max(1, hzp ? ey : ex));
           wsp = wsp < 0 || Math.abs(raw - wsp) > 0.75 ? Math.round(raw) : wsp;
           HZ[j] = hzp; WS[j] = Math.max(1, wsp - 2);
@@ -2968,6 +2970,21 @@
       }
     }
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
+    // round 14 (open point 11 of round 13: a notch of one pixel on the curve's outer side, where strips in
+    // rows meet strips in columns): a pixel with the road on both opposite sides is road; first the
+    // asphalt, then the rim around it (modern only: the medieval rim is a checker on purpose)
+    if (G.PIX_STYLE.era !== 'mittelalter') {
+      const D = [1, -1, 65536, -65536], fill = function (from, on, into) {
+        const add = [];
+        for (const v of from) for (const d of D) {
+          const u = v + d;
+          if (!on(u) && ((on(u - 1) && on(u + 1)) || (on(u - 65536) && on(u + 65536)))) add.push(u);
+        }
+        for (const u of add) into.add(u);
+      };
+      fill(body, function (u) { return body.has(u); }, body);
+      fill(rim, function (u) { return body.has(u) || rim.has(u); }, rim);
+    }
     for (const v of body) rim.delete(v);
     const bw2 = rad + 1.5, ext = 1 + Math.max(sc, 0.5);   // round 5: one art pixel of bank on each side
     for (let q = 0; q < bridges.length; q++) { const b = bridges[q], cxm = (b[0] + b[2]) / 2, cym = (b[1] + b[3]) / 2; bridges[q] = b[4] ? [Math.floor(b[0] - ext), Math.floor(cym - bw2), Math.ceil(b[2] + ext), Math.ceil(cym + bw2), 1] : [Math.floor(cxm - bw2), Math.floor(b[1] - ext), Math.ceil(cxm + bw2), Math.ceil(b[3] + ext), 0]; }

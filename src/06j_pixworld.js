@@ -1189,6 +1189,9 @@
           if (pt) {
             pt.seen = FRAME;
             if (FL > 0) continue;   // (round 7: shown once the whole view is there)
+            // round 14 (open point 2 of round 13: a jump to near loaded up to 27 parts in one frame): a part
+            // goes onto the graphics card within the frame's budget too; till then the stand-in shows
+            if (!glTake(ctx, pt.cv)) continue;
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
             const fc = viewObj.fogCv;
