@@ -865,6 +865,20 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 ### Block 2 und 3: Stadt, Hafen, Strasse
 - Die Stadt hat weniger, grössere Gebäude und Bilder. Speicher und Zoom bleiben wie nach Block 1 (Tabelle). Die Strasse neben dem Gleis entsteht jetzt aus einer Linie von Mittelpixeln, die verbreitert wird. Das ist nicht teurer als die Scheiben vorher und wird nur gebaut, wenn sich eine Strecke ändert (`ROADS`).
 
+### Nach Runde 13: Teile der nahen Stufe im Budget pro Bild (09.12.2026)
+Gemessen im selben Container, nacheinander, ohne andere Browser. `test/speicher.js 1` mit dem alten Stand (`1b81002`) als Argument zum Vergleich.
+
+| | Runde 13 (`1b81002`) | neu |
+| --- | --- | --- |
+| CPU 1×, über 33 ms von 360 | 12, 13, 11, 6 (Mittel 10.5) | 13, 8, 12, 10, 15, 14, 8 (Mittel 11.4) |
+| CPU 1×, längstes Bild | 50 bis 67 ms | 50 bis 67 ms |
+| CPU 4×, Median | 16.7 ms (Schlussprüfung) | 16.7 ms, 95 % 66.7, 70 über 33 ms |
+| Heap nach dem Zoom | 408 MB | 408 MB |
+| Kacheln | höchstens 32 MB | 26 bis 29 MB |
+| Alle Prozesse | 1177 MB (Schlussprüfung) | 1183 MB |
+
+Ergebnis: kein messbarer Unterschied, die Streuung ist grösser als der Effekt. Der Container streut heute stärker als bei Block 1 (dort 1 und 4 von 360). Das Ziel von höchstens 10 von 360 Bildern erfüllt in diesem Container weder der alte noch der neue Stand sicher.
+
 ## Zoomen schneller und flüssiger (10.12.2026)
 Klage: Zoomen ruckelt und geht zu langsam. Umbau in `doku/aenderungen.md` («Zoomen schneller und flüssiger»).
 

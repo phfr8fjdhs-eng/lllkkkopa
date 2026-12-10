@@ -1,72 +1,85 @@
-# Runde 13: Schlussprüfung über alle Punkte
+# Runde 13: Schlussprüfung (alle 13 Punkte)
 
-Geprüft: Commit `ac6e29b` (gebaut, `build/pixel.html`); `src/` ist bis `1b81002` unverändert (`git diff ac6e29b 1b81002 -- src` leer), seit `61675cc` ebenfalls. Vergleich: Runde 12 (`1560d46`, gebaut, nicht verändert). Eigene Bilder mit `test/pixshot.js`, DPR 2, `&schaerfe=2`; spätes Spiel `PHASE=spaet`, bei Zoom 32, 1 und 0.5 `WAIT=25000`. Ausschnitte ohne Glätten vergrössert (PIL NEAREST). Links steht jeweils Runde 12, rechts Runde 13. Runde 12 hat keine Szene 173; die Bilder von Strasse, Fabrik und Hafen zeigen deshalb nur Runde 13. Nichts in `src/` geändert, nichts committet.
+Geprüft: Commit `1b81002` (Worktree, frisch gebaut mit `python3 tools/build.py`). Nichts in `src/` geändert, nichts committet.
 
-Bilder (`docs/assets/runde13/pruefung/`):
-- `s_stadt_zz32.png`: Startstadt im späten Spiel, Zoom 32, Bildpixel 700–1900 × 300–1060.
-- `s_strasse_zz16.png`: Szene 173, Zoom 16, 4 Bildpixel pro Kunstpixel. Links: Hauptstrasse schräg neben dem Gleis (Bildpixel 820–1000 × 420–600). Mitte: Kurve der Nebenstrasse von schräg nach senkrecht (140–320 × 740–920). Rechts: Kurve der Hauptstrasse von schräg nach waagrecht vor der unteren Stadt (1290–1470 × 920–1100). Rot gerahmt sind die Kerben.
-- `s_fabrik_hafen.png`: Szene 173, Zoom 16. Links die Fabrik oben rechts, rechts der Hafen (Kamera 34,24).
-- `s_europa_z1.png`, `s_europa_z05.png`: Europa im späten Spiel bei Zoom 1 und 0.5, Bildpixel 760–2000 × 280–1080.
-- `s_kueste_zz1.png`: Südnorwegen und Skagerrak bei Zoom 1, Bildpixel 1180–1420 × 330–570, 3×.
+Methode:
+- Zeiten und Speicher: `node test/speicher.js 1` (viermal), `node test/speicher.js 4` (einmal), `node test/prozesse.js` (einmal), nacheinander, ohne andere Browser im Hintergrund (4 Kerne, SwiftShader). Kacheln im späten Spiel zusätzlich mit `PHASE=spaet WAIT=25000 node test/pixshot.js erde … 0.5,1,3,8,16` bei 1280 × 760, DPR 1.
+- Bilder: `test/pixshot.js` mit DPR=2, `Q='&schaerfe=2'`, `HIDE=1`; Szene 173 (ganz bei zz 8 und 16, bei Feld 25,19 und 5,16 je zz 16, WAIT 9000), spätes Spiel `PHASE=spaet WAIT=25000` bei zz 0.25, 0.5, 1, 8, 16, 32, dazu `STUFEN=1 PHASE=spaet` bei zz 16. Ausschnitte mit PIL NEAREST, ohne Glätten.
+- Strasse: Kunstpixel-Raster bestimmt (Szene 4 Bildpixel je Kunstpixel, Versatz 2,2; spätes Spiel zz 16: 5, Versatz 0,0), dann je Reihe Rand, Belag und Linie ausgezählt.
+- Code für Punkt 2: `src/06j_pixworld.js` (`admit`, `glTake`, `PW.glFrame`), `src/06c_pixel.js` (`upMax`).
+- Vergleich: Runde 3 (`git show 1285d53:docs/assets/runde3/modern_mittelalter_szene_nah.png`, linke Hälfte), Musterbild `docs/assets/runde13/stadt_vergleich4.png`, Runde 12 nach den Zahlen im Auftrag (Heap 408 MB, alle Prozesse 1183 MB, Kachel-Worker 42 MB).
 
-| Punkt | ja/nein | Beleg | Ort |
+| Punkt | Inhalt | Urteil | Beleg | Ort |
+| --- | --- | --- | --- | --- |
+| 1 | Kacheln spätes Spiel ≤ 32 MB, Kacheln im Bild weichen, Heimkacheln zuletzt | ja, mit Einschränkung | 32 / 32 / 31 / 32 / 32 MB (DPR 1); `speicher.js` höchstens 30 MB; abgelehnt 0 | spätes Spiel zz 0.5–16, `admit`, `rankOf` in `src/06j_pixworld.js` |
+| 2 | höchstens festes Budget an Texturen pro Bild | ja, mit Einschränkung | `upMax: 2`, `glTake` zählt `GLX.upLeft` pro Bild; Teile der nahen Stufe ohne Budget | `src/06c_pixel.js` Z. 244, `src/06j_pixworld.js` Z. 1154, 1287, 1418, 1471, Teile Z. 1186–1197 |
+| 3 | 1× ≤ 10 von 360 über 33 ms, 4× Median ≤ 33 ms, Speicher nicht über Runde 12 | ja, mit Einschränkung | 1×: 7, 11, 5, 9 von 360; 4×: Median 16.7 ms; Heap 408 MB; alle Prozesse 1177 MB; Kachel-Worker 41 / 41 MB | `test/speicher.js`, `test/prozesse.js` |
+| 4 | weniger, grössere Gebäude | ja | `s_stadt_vergleich.png` | Startstadt spätes Spiel zz 32, Szene 173 zz 16 |
+| 5 | Türme lesbar, zählbar, mit Schatten | ja | `s_stadt_vergleich.png`; Glas Helligkeit 141 gegen Blockdächer 170–188, Schatten `#3d4552` (68) | Startstadt zz 32 (5 Türme) |
+| 6 | ruhige Dächer, Dachgärten, wenige Aufbauten | ja, mit Einschränkung | `s_stadt_vergleich.png` | Startstadt zz 32, Szene 173 zz 16 |
+| 7 | dunkler Umriss um die ganze Stadt | ja | `s_stadt_vergleich.png`, `s_stufen.png` | alle Städte |
+| 8 | Turm ab Stufe 0, am Fluss auf freiem Land | ja | `s_stufe0_fluss.png`, `s_stufen.png` | `STUFEN=1 PHASE=spaet` zz 16 |
+| 9 | Musterbild `stadt_vergleich4.png` | ja | Datei vorhanden (Runde 3, Runde 12, Runde 13; nah und weiter) | `docs/assets/runde13/stadt_vergleich4.png` |
+| 10 | Fabrik (auch Backstein) und Hafen auf weichem Boden, kein Hof, kein Zaun | ja | `s_fabrik_hafen.png` | Szene 173 zz 16; spätes Spiel zz 16 |
+| 11 | Strasse am schrägen Gleis: gleich breit, Kurve saubere Treppe, Mittellinie durchgehend | nein (knapp) | `s_strasse_breite.png`, `s_strasse_kurven.png`; Zählung unten | Szene 173 bei 25,19 und 5,16 zz 16; spätes Spiel zz 16 westlich der Startstadt |
+| 12 | Länderfarben ruhiger, Nachbarn unterscheidbar | ja, mit Einschränkung | 0 % grelle Pink/Violett-Pixel (HSV-Sättigung > 0.5) bei zz 0.25, 0.5, 1; ein Nachbarpaar ΔE 8 | `s_europa_z05.png`, `s_europa_z1.png`, `s_nachbarn_z1.png` |
+| 13 | Küsten weit ohne grobe Treppen | ja | `s_kueste.png` | Südnorwegen zz 1, Nordrussland zz 0.25 |
+
+## Begründung je Punkt
+
+**1 (ja, mit Einschränkung).** Bei der vereinbarten Messung (1280 × 760, DPR 1) liegen die Kacheln im späten Spiel bei 32 / 32 / 31 / 32 / 32 MB (zz 0.5, 1, 3, 8, 16), in `speicher.js` höchstens 30 MB, `prozesse.js` 32 MB, nie darüber. `admit` nimmt auch Kacheln im Bild als Opfer (ausser gröbster Stufe), Heimkacheln nur für wichtigere Heimkacheln, `evict` nie. Einschränkung: Die Grenze wächst mit der Bildfläche (`SCRF`, bis 4 ×); bei DPR 2 und `&schaerfe=2` kamen die Kacheln im späten Spiel auf 100 / 128 / 120 / 108 MB (zz 1, 8, 16, 32). Das ist so gebaut, aber «höchstens 32 MB» gilt nur bei DPR 1.
+
+**2 (ja, mit Einschränkung).** `G.PIX_STYLE.upMax = 2`; `PW.glFrame` setzt `GLX.upLeft` jedes Bild neu, `glTake` gibt eine neue Textur nur frei, solange Budget übrig ist, sonst zeichnet `coarser` die gröbere Stufe (Kacheln im Bild und Stellvertreter in `coarser`). Bekannte Einschränkung, im Code bestätigt: Die Teile der nahen Stufe (`PARTS`, `partsOf`, `ctx.drawImage(pt.cv, …)`) laufen nicht über `glTake`, ebenso Nebel und Überlagerung. Beim Sprung auf «nah» können deshalb in einem Bild viel mehr Texturen hochgehen (Block 1, Prüfung 2: 27).
+
+**3 (ja, mit Einschränkung).** 1×: 7, 11, 5 und 9 von 360 Bildern über 33 ms (Mittel 8); ein Lauf von vier liegt mit 11 knapp über dem Ziel. Die Werte streuen stark (Block 1, Prüfung 2: 1 und 4). CPU 4×: Median 16.7 ms (Ziel ≤ 33), 95 % 66.6 ms, 68 von 360 über 33 ms. Heap nach dem Zoom 408 MB in allen fünf Läufen (Runde 12: 408). Alle Prozesse 1177 MB (Runde 12: 1183), Kachel-Worker 41 und 41 MB (Runde 12: 42).
+
+**4 (ja).** Die Startstadt besteht aus etwa 12 grossen Teilen (Türme, breite Blöcke, 4 grosse rote Häuser am Rand) statt des feinen Haufens von Runde 12; kaum noch rote Pünktchen. Gegen Runde 3 noch kleinteiliger (dort grosse Rautenblöcke), aber deutlich ruhiger als Runde 12 (`stadt_vergleich4.png`).
+
+**5 (ja).** In der Startstadt zählt man 5 blaue Glastürme mit heller Kante und eigenem Dach, einer mit Landeplatz. Glas (Helligkeit 141) ist klar dunkler als die hellen Blockdächer (170–188), der Umriss (36) trennt sie. Schattenton `#3d4552` (68) liegt neben den Türmen auf dem Pflaster (rund 12 000 Bildpixel im Ausschnitt). Die Türme heben sich mehr über Farbton und Höhe als über Helligkeit ab, sind aber auf einen Blick zählbar.
+
+**6 (ja, mit Einschränkung).** Dächer sind flach und hell, kaum Aufbauten. Einschränkung: Pro Stadt nur ein grösserer Dachgarten (oben links in der Startstadt), weniger als in Runde 3, und einzelne Blockdächer haben ein körniges Muster (Kies, dunkle Einzelpixel), das unruhiger ist als die glatten Flächen von Runde 3.
+
+**7 (ja).** Ein durchgehender dunkler Rand (`#16273b`) läuft um die ganze Stadtmasse samt Häusern und Gärten, in Szene 173, im späten Spiel und bei allen Stufen 0 bis 5; die Stadt hebt sich vom Wald ab.
+
+**8 (ja).** Alle sechs Städte der Stufen 0 bis 5 haben mindestens einen Turm. Stufe 0 liegt am Fluss: Der Fluss läuft durch den Stadtboden, der Turm steht links davon auf trockenem Land.
+
+**9 (ja).** `docs/assets/runde13/stadt_vergleich4.png` ist da: Runde 3 (linke Hälfte), Runde 12 und Runde 13, je nah (zz 16) und weiter (zz 8), DPR 2, ohne Glätten.
+
+**10 (ja).** Backsteinfabrik in Szene 173 und im späten Spiel sowie der Hafen stehen auf einem hellen Fleck mit unregelmässigem, weichem Rand, ohne Quadrat und ohne Zaun. Gerade Kanten gibt es nur an den Gebäuden selbst, am Werkgleis und an der Kaimauer zum Wasser.
+
+**11 (nein, knapp).** Breite auf der geraden Schräge ja: Hauptstrasse gerade 7 (Rand-Belag-Linie-Belag-Rand 1-2-1-2-1), schräg 10 pro Reihe (1-4-1-3-1, quer 7.07), Nebenstrasse gerade 5 (1-1-1-1-1), schräg 7 (1-2-1-2-1, quer 4.95), Gleis 5 / 7. Mittellinie überall durchgehend, auch durch die Kurven. Kurve nein: (a) am Übergang wird die Breite über 6 bis 11 Reihen von 5 auf 7 hochgefahren; dort ist die schon schräge Nebenstrasse 5 bzw. 6 pro Reihe (quer 3.5 bzw. 4.2 statt 5), im späten Spiel zz 16 westlich der Startstadt 5 Reihen mit 5 und 6 Reihen mit 6, mit Linie aus der Mitte (1-1-1-2-1); (b) am äusseren Rand bleiben Kerben bzw. Buckel von 1 Kunstpixel: Hauptstrasse Szene 173 bei 25,19 (ein Belagpixel in der Randreihe, darunter ein Randpixel eine Reihe tiefer), Nebenstrasse bei 5,16 (äusserer Rand 21 → 22 → 21). Keine grossen Klumpen mehr, aber keine saubere Treppe.
+
+**12 (ja, mit Einschränkung).** Grell Pink/Violett (Farbton 265–345°, HSV-Sättigung > 0.5) kommt in Europa/Nahost bei zz 0.25, 0.5 und 1 auf 0 % der Bildpixel (Block 4, Prüfung 2: Runde 12 3.2 % bei zz 0.5). Einschränkung: Gedämpfte Rosa- und Violetttöne bedecken bei zz 1 noch rund 16 % des Ausschnitts (Ostmitteleuropa, Ukraine, Georgien, Irak), «weniger Pink» heisst hier vor allem «weniger grell». Nachbarn sind meist klar getrennt (Belarus/Ukraine ΔE 29, Ungarn/Ukraine 18), das Paar Ungarn/Land darüber (Litauen) aber nur ΔE 8, dort trennt vor allem die Grenzlinie.
+
+**13 (ja).** Bei zz 1 (Südnorwegen) und zz 0.25 (Nordrussland) läuft die Küste mit feinen Stufen in der Pixelgrösse der Stufe, ohne grobe Treppen und ohne gepunkteten Schaum; Fjorde, Seen und Inseln bleiben offen.
+
+## Messtabelle
+
+| Messung | Ergebnis | Ziel bzw. Runde 12 | erfüllt |
 | --- | --- | --- | --- |
-| 1 Kacheln spät ≤ 32 MB, auch Kacheln im Bild weichen, Heimkacheln zuletzt | ja | eigene Messung `speicher.js 1`: Kacheln 13 / 29 / 29 / 30 / 31 MB; Prüfung 2: spätes Spiel 32 / 32 / 32 / 29 MB, 0 von 291 verdrängten Kacheln waren Heimkacheln | `src/06j_pixworld.js` `admit`, `rankOf`, `HOMEK`, `capMB` |
-| 2 Budget für Texturen pro Bild (2 bis 4) | ja | Prüfung 2: höchstens 2 neue Kachelbilder pro Bild in 4099 Bildern; Teile der nahen Stufe ausserhalb des Budgets (siehe Offen) | `upMax: 2` in `src/06c_pixel.js`, `glTake` in `06j_pixworld.js` |
-| 3 CPU 1× ≤ 10/360 über 33 ms, CPU 4× Median ≤ 33 ms, Speicher ≤ Runde 12 | ja | eigene Messung: **2 von 360**, Heap **408 MB**; Prüfung 2: CPU 4× Median 16.7 ms, alle Prozesse 1184 MB (Runde 12 im selben Container 1185), Kachel-Worker 42 / 41 MB | `test/speicher.js 1`, `test/prozesse.js` |
-| 4 weniger, grössere Gebäude | ja | `s_stadt_zz32.png`; Plan Stufe 5: 24.3 → 16.6 Gebäude, Grundfläche 37 → 71 | `cityPlan12` in `src/06h_pixmap.js` |
-| 5 Türme lesbar, mit Schatten, zählbar | ja | `s_stadt_zz32.png`: 5 blaue Glastürme mit hellem Dach, wie im Plan (5) | `tower` (`o.dark`) in `src/06d_pixart.js` |
-| 6 ruhige Dächer, grosse Dachgärten | ja | `s_stadt_zz32.png`: flache helle Dächer, grosser Garten oben links, kleine Gärten auf Türmen | `block` (`o.green`) in `06d_pixart.js` |
-| 7 dunkler Rand um die Stadtmasse | ja | `s_stadt_zz32.png`: Rand um den ganzen Stadtboden durchgehend, nur bei Gleis und Strasse offen | `townL` in `06h_pixmap.js` |
-| 8 Turm ab Stufe 0, am Fluss auf freiem Land | ja | Plan: jede Stufe und Variante ≥ 1 Turm; Prüfung 2 `p2b_stufen.png` (Stufe 0 am Fluss) | «round 13, point 8» in `06d_pixart.js` |
-| 9 Musterbild | ja | `docs/assets/runde13/stadt_vergleich4.png`: Runde 3, Runde 12, neu; zz 16 und zz 8 | Commit `70451d1` |
-| 10 Fabriken (auch Backstein) und Häfen auf weichem Boden | ja | `s_fabrik_hafen.png`: welliger Fleck, kein Hof, kein Zaun; Backsteinfabrik im späten Spiel: Prüfung 1 `p3_10_spaet_backstein_fabriken.png` | `yardPlan`, `blob` in `06h_pixmap.js` |
-| 11 Strasse am schrägen Gleis: Breite, Kurve, Mittellinie | **nein** | Breite ja (Hauptstrasse 7 → 10 pro Reihe, Nebenstrasse 5 → 7, quer 101 % und 99 %), Mittellinie ja, Kurve nein (Kerben, Doppellinie) | `s_strasse_zz16.png`; `roadShape` in `src/06_view.js` |
-| 12 ruhigere Länderfarben, Nachbarn unterscheidbar | ja | `s_europa_z05.png`, `s_europa_z1.png`; Prüfung 2: grelle Pink/Violett 17 → 3 Nationen, Bildpixel 3.2 % → 0 %, Paare unter ΔE 10: 8 → 8 | `G.PixMap.calm` in `06h_pixmap.js` |
-| 13 Küsten weit weg ohne grobe Treppen | ja | `s_kueste_zz1.png`: helle Saumpixel Südnorwegen **194 → 0**; Zacken pro 100 Küstenpixel auf der Erde 8.6 → 4.9 (zz 0.5) und 14.0 → 8.3 (zz 0.25) | `coastFar` in `06h_pixmap.js` |
+| `speicher.js 1`, Lauf 1 | Median 16.7 ms, 95 % 33.3, max 66.7, über 33 ms: 7 | ≤ 10 von 360 | ja |
+| `speicher.js 1`, Lauf 2 | Median 16.7 ms, 95 % 33.3, max 66.7, über 33 ms: 11 | ≤ 10 von 360 | nein (knapp) |
+| `speicher.js 1`, Lauf 3 | Median 16.7 ms, 95 % 16.8, max 50.0, über 33 ms: 5 | ≤ 10 von 360 | ja |
+| `speicher.js 1`, Lauf 4 | Median 16.7 ms, 95 % 33.3, max 66.7, über 33 ms: 9 | ≤ 10 von 360 | ja |
+| `speicher.js 4` | Median 16.7 ms, 95 % 66.6, max 133.3, über 33 ms: 68; `View.draw` Median 3.3 ms | Median ≤ 33 ms | ja |
+| Heap nach dem Zoom (5 Läufe) | 408 MB | 408 MB | ja |
+| Kacheln `speicher.js` (weit/mittel/nah/spiel/nach Zoom) | 8/24/27/29/28; 8/24/28/29/27; 5/17/25/29/29 (4×) MB | ≤ 32 MB | ja |
+| hochgeladen · zurückgehalten · abgelehnt | 310 · 1905 · 0; 297 · 1917 · 0; 435 · 1382 · 0 (4×) | – | – |
+| `prozesse.js` | alle Prozesse 1177 MB (Renderer 954, GPU 111), Kachel-Worker 41 / 41 MB, Kacheln 32 MB, Texturen 92 / 15 MB | 1183 MB, 42 MB | ja |
+| spätes Spiel DPR 1, Kacheln zz 0.5 / 1 / 3 / 8 / 16 | 32 / 32 / 31 / 32 / 32 MB | ≤ 32 MB | ja |
+| spätes Spiel DPR 2, Kacheln zz 0.25 / 0.5 / 1 / 8 / 16 / 32 | 40 / 63 / 100 / 128 / 120 / 108 MB | (Grenze 32 × `SCRF`) | siehe Punkt 1 |
 
-## Block 1
-**1, ja.** Meine Messung mit `node test/speicher.js 1` (ohne andere Läufe daneben) ergab Kacheln weit / mittel / nah / spiel / nach dem Zoom von 13 / 29 / 29 / 30 / 31 MB. Den Rest übernehme ich aus Prüfung 2, weil der Code seither gleich ist: Im späten Spiel bleiben die Kacheln bei 32 MB. Weichen müssen auch Kacheln im Bild (24 bis 26 Fälle), Heimkacheln nie (0 von 291). Bei DPR 2 wächst die Grenze mit der Bildfläche (`SCRF`, höchstens ×4). Mein spätes Spiel bei DPR 2 brauchte 29 / 54 / 79 MB bei einer Grenze von 128 MB.
+## Tests
 
-**2, ja.** `upMax` steht auf 2, `glTake` gilt pro Bild. Prüfung 2 zählte 0 Bilder über dem Budget. Die Teile der nahen Stufe laufen nicht über `glTake` (siehe Offen). Der Auftrag nennt das Budget in Kacheln, und dieses Budget hält.
+- `node test/schnell.js`: alles gut (Linter nach `npm install` mit), 4 ausgelassen (posture, pfeile, kampf, sim brauchen `sharp` unter `/opt/npm-tools`, hier nicht vorhanden).
+- `node test/pixel.js`: alles in Ordnung. `node test/pixmap.js`: alles in Ordnung. `node test/neu.js`: all scenes fine.
+- Alle Tests liefen nach den Zeitmessungen, nicht gleichzeitig.
 
-**3, ja.** Bei CPU 1× lagen eigene **2 von 360** Bildern über 33 ms (Median 16.7, 95 % 16.8, max 66.7). Hochgeladen wurden 265 Kachelbilder, 1429 zurückgehalten, 0 abgelehnt. Der Heap kam auf 408 MB. Aus Prüfung 2: CPU 4× Median 16.7 ms, alle Prozesse 1184 MB (Runde 12 im selben Container 1185 MB), Kachel-Worker 42 / 41 MB.
+## Bilder
 
-## Block 2
-**4, ja.** In `s_stadt_zz32.png` bilden wenige grosse helle Blöcke die Stadt, wo Runde 12 einen grauen Haufen aus vielen Kleinteilen und vielen roten Dächern zeigt. Rote Dächer gibt es nur noch an 4 Häusern am Rand.
+`docs/assets/runde13/pruefung/`: `s_stadt_vergleich.png`, `s_stufen.png`, `s_stufe0_fluss.png`, `s_fabrik_hafen.png`, `s_strasse_breite.png`, `s_strasse_kurven.png`, `s_europa_z05.png`, `s_europa_z1.png`, `s_nachbarn_z1.png`, `s_kueste.png`. Die älteren `s_kueste_zz1.png`, `s_stadt_zz32.png`, `s_strasse_zz16.png` stammen aus der abgebrochenen Schlussprüfung und gehören nicht zu diesem Bericht.
 
-**5, ja.** In der Startstadt zähle ich 5 Türme: oben links, Mitte mit Landeplatz, rechts daneben, ganz rechts, unten. Das stimmt mit dem Plan (Stufe 5, Variante 7) und mit Prüfung 2 überein. Das Glas ist mittelblau und klar heller als Umriss und Fugen. Neben den Türmen liegt ein eigener grauer Schatten auf dem Pflaster.
+## Nebenbei
 
-**6, ja.** Die Dächer sind flach, hell und ohne Geräte. Oben links liegt ein grosser Dachgarten, auf dem rechten Turm und an weiteren Stellen kleine. Hinweis wie in Prüfung 1: Nicht jeder grosse Block hat einen Garten.
-
-**7, ja.** Um den ganzen Stadtboden läuft eine dunkle Linie (#232b30). Unterbrochen ist sie nur an Gleis und Strasse. Die Stadt hebt sich so vom Wald ab (`s_stadt_zz32.png` rechts, auch `stadt_vergleich4.png` bei zz 8).
-
-**8, ja.** Laut Plan hat jede Stufe und jede Variante mindestens einen Turm. Prüfung 2 zeigt die Stufe 0 am Fluss mit ihrem Turm auf trockenem Boden. Der Code ist seither gleich.
-
-**9, ja.** `docs/assets/runde13/stadt_vergleich4.png` zeigt drei Spalten (Runde 3, Runde 12, Runde 13) bei zz 16 und zz 8. Es ist committet und gepusht.
-
-## Block 3
-**10, ja.** Fabrik und Hafen in Szene 173 stehen auf einem hellen Fleck mit welligem Rand, der weich in die Wiese übergeht (`s_fabrik_hafen.png`). Es gibt keine gerade Seite, keinen quadratischen Hof und keinen Zaun. Gerade ist am Hafen nur die Kaikante. Die Backsteinfabrik im späten Spiel steht ebenfalls auf unregelmässigem Boden (`s_stadt_zz32.png`, links unten teils unter der Bedienleiste; ganz in Prüfung 1).
-
-**11, nein.** Die Breite ist seit Prüfung 2 behoben, die Kurve nicht. Gezählt habe ich Kunstpixel pro Reihe, aus Bildpixeln zurückgerechnet (R Rand, B Belag, L Linie):
-- **Breite: ja.** Die Hauptstrasse misst gerade 7 (R1 B2 L1 B2 R1) und schräg 10 (R1 B3 L1 B4 R1). Quer ergibt das 7.07, also 101 %. In 93 Reihen der Schrägen waren es 93 Mal 10. Die Nebenstrasse misst gerade 5 und schräg 7 (R1 B2 L1 B2 R1), quer 4.95 oder 99 %, die Linie liegt in der Mitte. Zum Vergleich das Gleis: 5 und 7.
-- **Mittellinie: ja.** Auf allen schrägen Stücken hat jede Reihe genau ein Linienpixel (77 + 39 + 50 Reihen).
-- **Kurve: nein.** An der Nebenstrasse beim Wechsel von schräg nach senkrecht fehlt in einer Reihe der linke Rand. In der Reihe darunter liegen zwei Linienstücke (L B L), darunter noch LL. An der Hauptstrasse beim Wechsel von schräg nach waagrecht steht am äusseren Rand ein Belagpixel, und darunter hängt ein einzelnes Randpixel. Das sind dieselben Kerben, die Prüfung 2 beschrieb. Sie sind klein, aber keine saubere Treppe.
-
-## Block 4
-**12, ja.** In `s_europa_z05.png` und `s_europa_z1.png` sind Polen, Ungarn, Belarus und die Ukraine gedämpftes Rosé und Violett statt grelles Magenta. Die Länder bleiben durch Farbton und dunkle Grenze getrennt. Die Zahlen stammen aus Prüfung 2, der Code von `calm` ist seither gleich: grelle Nationen 17 → 3, kein Nachbarpaar fällt neu unter ΔE 10.
-
-**13, ja.** Bei Zoom 1 gibt es keinen gepunkteten hellen Saum mehr. In Südnorwegen und am Skagerrak zählte ich 194 helle Pixel in Runde 12 und **0** in Runde 13 (`s_kueste_zz1.png`). Die Küste läuft in feinen, gleichmässigen Stufen, die Seen in Finnland bleiben blau. Aus `aenderungen.md`: Zacken auf der ganzen Erde 8.6 → 4.9 (0.75 Kunstpixel pro Feld) und 14.0 → 8.3 (0.375), Seen ab 50 Feldern und die geprüften Meerengen bleiben offen.
-
-## Verbote
-- **Keine Strassen in der Stadt: eingehalten.** Gleis und Strasse enden am Stadtrand (`s_stadt_zz32.png`).
-- **Keine Glaskuppeln, leuchtenden Fenster, Rauten oder gepunkteten Ränder: eingehalten.** Auf dem höchsten Turm sitzt ein Landeplatz (Kreis mit Kreuz), die Stockwerkbänder sind dunkelblau, der Schaum bei Zoom 1 ist weg.
-- **Keine Emojis: eingehalten.** Die Krone vor «Spieler» in Szene 173 ist ein Schriftzeichen der Beschriftung, das es schon in Runde 12 gab, kein neues Bild dieser Runde.
-- **Mittelalter unverändert: eingehalten.** `git diff 1560d46 ac6e29b -- src/06d_pixart.js` hat keinen Abschnitt in `cityMedieval` (Zeilen 348–414). `cityMedieval` ruft weder `tower` noch `block` auf, also keine der geänderten Funktionen.
-- **45°-Gleis unverändert: eingehalten.** In `src/06_view.js` liegen alle Änderungen bei Zeile 2686 bis 2930 (`roadShape`, Strasse neben dem Gleis). Das Gleis misst wie in Runde 12 gerade 5 und schräg 7.
-- **Nichts ausserhalb der Pixel-Version: eingehalten.** Geändert sind `03e_neu.js` (Szene 173, Pflicht nach Projektregel), `06_view.js` (nur `roadShape` der Pixel-Version), `06c_pixel.js`, `06d_pixart.js`, `06h_pixmap.js` und `06j_pixworld.js`. Laut `doku/leistung.md` und «Stand Runde 13» meldete `test/pixgleich.js` «alles gleich».
-
-## Offen
-1. **Punkt 11, Kurve:** In beiden Kurven der Strasse neben dem schrägen Gleis bleiben Kerben von 1 Pixel. Sie liegen dort, wo die Querstreifen von Reihe auf Spalte wechseln: ein fehlendes oder überzähliges Randpixel und eine Reihe mit doppelter Mittellinie (`s_strasse_zz16.png`, rot gerahmt; `roadShape` in `src/06_view.js`, Wechsel `HZ`). Es gab schon zwei Prüfungen, deshalb ist nur der Fehler notiert.
-2. **Punkt 2, ausserhalb des Wortlauts:** Die Teile der nahen Stufe (`PARTS`, `partsOf`) gehen ohne `glTake` auf die Grafikkarte. Beim Sprung auf «nah» kommt ein Bild auf 27 Texturen. Die Kachelbilder bleiben im Budget, und Punkt 3 hält auch so.
-3. **Hinweis zu Punkt 11:** Die schräge Hauptstrasse hat 10 Pixel pro Reihe. Dadurch liegt die Linie um ein halbes Pixel neben der Mitte (B3 / B4). Das folgt aus der geraden Zahl und ist kein Fehler.
+- Stufe 0 am Fluss: Der Fluss läuft sichtbar quer über den hellen Stadtboden (`s_stufe0_fluss.png`).
+- Im späten Spiel liegt beim östlichen Nachbarbahnhof eine grosse graue Fläche unter dem Bahnhof (zz 16, östlich der Startstadt), wirkt wie ein Platz ohne Bezug.

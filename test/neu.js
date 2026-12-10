@@ -10,10 +10,11 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  174: (g) => [30, 10, 5].every((l) => g.human.units.some((u) => u.type === UT.CITY && u.level === l)) && g.players.filter((p) => p && p.alive && p !== g.human).length >= 2,   // (the glide of the zoom shows on the page only)
+  175: (g) => [30, 10, 5].every((l) => g.human.units.some((u) => u.type === UT.CITY && u.level === l)) && g.players.filter((p) => p && p.alive && p !== g.human).length >= 2,   // (the glide of the zoom shows on the page only)
   // the sample piece of the pixel version: five towns A to E, factory, port, air defence, three ships, and the neighbour with its town
   // the modern town grows: a city in the middle at level 15 or more once, factory, port, air defence
   // round 11: a big town, the rail with a train running
+  174: (g) => g.rails && g.rails.length > 0,   // (round 14: the road's curve and the upload budget show on the page only; the scene has rails)
   173: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.type === G.UT.PORT),   // (round 13: the towns, the yards and the road show on the page only; the scene has a port and rails)
   172: (g, s) => g.rails && g.rails.length > 0,   // (round 12: the slope of the track and the colours while zooming show on the page only)
   171: (g, s) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN),
