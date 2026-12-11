@@ -53,7 +53,7 @@ const STAGES = { nah: 60, mittel: 15, weit: 15 };
     await cam(page, 21.5, 15.5, STAGES[st]);
     await page.waitForTimeout(1500);
     await waitTrain(page, 'an', 3);
-    await shots(page, st + '_an', 8, 700);
+    await shots(page, st + '_an', +(process.env.AN || 8), 700);
     const s = await state(page);
     console.log(st, 'an: Abstellen', JSON.stringify(s));
     await waitTrain(page, 'ab', 2);
