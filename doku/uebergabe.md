@@ -1,6 +1,6 @@
-# Übergabe: hier weitermachen (Stand 11.12.2026, nach Runde 14 Teil A)
+# Übergabe: hier weitermachen (Stand 11.12.2026, nach Runde 15 «Stadt-Typen»)
 
-Diese Datei ist für eine neue Sitzung, die ohne den alten Chatverlauf weiterarbeitet. Zuerst lesen: `CLAUDE.md` (Projektkarte, Regeln, Tests), dann `doku/pixel-auftrag.md`, Abschnitte «Runde 13 (Auftrag wörtlich)» und «Stand Runde 13», dann unten «Stand Runde 14».
+Diese Datei ist für eine neue Sitzung, die ohne den alten Chatverlauf weiterarbeitet. Zuerst lesen: `CLAUDE.md` (Projektkarte, Regeln, Tests), dann `doku/pixel-auftrag.md`, Abschnitte «Runde 13 (Auftrag wörtlich)» und «Stand Runde 13», dann unten «Stand Runde 15» und «Stand Runde 14».
 
 ## Worum es geht
 - «Grenzland»: Echtzeit-Eroberungsspiel im Browser als eine HTML-Datei. Seit Runde 1 wird die **Pixel-Version** (`build/pixel.html`, `docs/pixel.html`) im Stil von «Songs of Conquest» gebaut: moderner Stil, gerade Ansicht von oben.
@@ -37,8 +37,22 @@ Messung (Runde 12 → Runde 13): Heap 408 → 408 MB. Kacheln im späten Spiel 4
 
 Bilder vorher und nachher (weit, mittel, nah, spätes Spiel auf der Erde): `docs/assets/runde14/vorher/`, `docs/assets/runde14/nachher/`. Tests: `schnell.js` (4 ausgelassen, `sharp`), `pixel.js`, `neu.js` grün, `pixgleich.js` «alles gleich».
 
+## Stand Runde 15 «Stadt-Typen» (11.12.2026, auf `main`)
+Auftrag vom 11.12.2026 (wörtlich): «Lies CLAUDE.md und doku/uebergabe.md. Nur Pixel-Version. Neue Runde «Stadt-Typen». Ziel: Das Einbauen der Stadt in die Landschaft (Lichtung, flach machen, eigener Boden in den Kacheln, src/06h_pixmap.js) verursacht Ruckeln beim Platzieren und Ausbauen, weil Kacheln neu gebaut werden. Das soll weg. 1. Zuerst messen: Zeit pro Bild beim Platzieren und beim Ausbauen einer Stadt (Bilder über 33 ms, CPU 1× und 4×). Ergebnis in doku/leistung.md. 2. Städte nicht mehr in die Kacheln malen. Fabrik, Hafen und Militär bleiben wie sie sind. 3. Drei Stadt-Bilder mit eigener Bodenplatte, wachsend mit der Stufe wie heute: normal, Sandstadt (Lehmhäuser, flache Dächer, Palmen), Schneestadt (Holzhäuser, steile Dächer mit Schnee, Rauch). Bodenplatte mit unregelmässigem, weichem Rand passend zum Typ (Erde/Gras, Dünen, Schnee), deckt den Wald darunter zu und sieht wie eine Lichtung aus, ein paar Baumstümpfe am Rand. Nicht über Wasser. Bisherige Verbote gelten. 4. Typ beim Gründen festlegen, aus der Karte (deterministisch, gleich auf allen Geräten): Kreis mit Radius 6 Feldern, mindestens 50 % Wüste = Sandstadt, mindestens 50 % Schnee oder Eis = Schneestadt, sonst normal. Tundra und Sumpf = normal. Wichtig: Schnee so zählen, wie die Pixel-Version ihn wirklich malt (nicht nur das Schneekappen-Bit), sonst steht eine Schneestadt auf grünem Boden. Einzelne Berggipfel (z. B. Alpen) dürfen keine Schneestadt geben. 5. Test über die ganze Erde (wie viele Städte welchen Typ) und Bilder nah und mittel: Sahara, Grönland, Alpen, Himalaya, Stadt im Wald, Wüstenrand, Küste, Fluss. 6. Nochmals messen wie in Schritt 1, vorher und nachher in doku/leistung.md. 7. Szene in src/03e_neu.js (nächste freie Nummer prüfen), doku/aenderungen.md, doku/uebergabe.md mit Startnachricht, dann auf main. Prüfer-Agent für die Bilder und die Messung, bevor es auf main geht.»
+
+| Punkt | Ergebnis | Beleg |
+| --- | --- | --- |
+| 1 und 6 Messung vorher/nachher | Kacheln neu pro Aktion 2 → 0; CPU 4×, Spiel: 10 bis 22 → 1 bis 3 von 894 Bildern über 33 ms; CPU 1× 0 bis 1 → 0 | `leistung.md`, «Runde 15» |
+| 2 Stadt nicht in den Kacheln | ja, nur moderner Stil (`townsOwn`); Fabrik, Hafen, Militär unverändert | `aenderungen.md`, «Runde 15» |
+| 3 drei Bilder mit Platte | ja (`cityPlate`, `typedLot`) | `docs/assets/stadttypen/typen.png` |
+| 4 Typ aus der Karte | ja, gezählt im gemalten Bild (`townSite`, im Kachel-Worker); Alpen durch weiten Kreis (Radius 18, 50 %) normal | `test/stadttypen.js` |
+| 5 Erde und Orte | Raster alle 60 Felder: normal 70 %, Sand 12 %, Schnee 18 %; Orte wie erwartet | `docs/assets/stadttypen/nachher/` |
+| 7 Szene, Doku | Szene 180 | |
+
+Prüfer-Agent: PRUEFER_ERGEBNIS
+
 ## Nächste Runde
-Runde 15 «Stadt-Typen» ist geplant, noch nicht gebaut: `doku/plan-stadt-typen.md` (mit Startnachricht).
+Noch keine geplant. Offene Punkte unten.
 
 ## Offen (hier weitermachen)
 Erledigt am 09.12.2026 (Zweig `claude/new-session-4iat8u`, PR #38):
@@ -47,6 +61,7 @@ Erledigt am 09.12.2026 (Zweig `claude/new-session-4iat8u`, PR #38):
 - Teile der nahen Stufe gehen über `glTake`. Im Zoomtest nicht messbar, weil der Container stark streut (siehe `doku/leistung.md`, «Nach Runde 13»).
 
 Noch offen:
+00. **Aus Runde 15:** (a) Das Bild einer Stadt wird beim ersten Zeigen einer Stufe gebaut, bei Stufe 30 und CPU 4× bis 56 ms in einem Bild; im Voraus bauen oder verteilen. (b) Grauzone aus dem Plan nicht gebaut (Typ einer Nachbarstadt übernehmen, gegen Flickenteppich am Wüstenrand). (c) Stadt am Fluss: wo der Fluss Grundstücke wegnimmt, bleiben graue Platzflächen. (d) In den Alpen steht nach der Regel eine normale Stadt auf weissem Boden (Absicht des Auftrags: keine Schneestadt durch Gipfel). (e) Mittelalterliche Variante malt die Stadt weiter in die Kacheln (nicht angefasst).
 0. **Teil B des Auftrags vom 09.12.2026: nicht anfangen, zuerst Blackout fragen.**
 1. Punkt 11 (Strasse in der Kurve) nachbessern nach `doku/pruefer/runde14-punkt11.md`, «Was zu tun wäre»: Richtung nur über die behaltenen Punkte messen, den Rand als Rand um den fertigen Belag ziehen (8 Nachbarn), doppelte Linie in einer Reihe auf eine zurücknehmen. Danach Prüfer-Agent.
 1b. Teil A prüfen lassen (Punkte 2 bis 7, ein Prüfer-Agent mit Bildern); ΔE der Nachbarn auf der Erde nachmessen (Ungarn und Nachbar). Die eigene Spielerfarbe läuft weiter nicht durch `calm` (Absicht).
@@ -59,9 +74,9 @@ Noch offen:
 - Nur `src/` ändern. Danach `python3 tools/build.py` und die vier Ausgaben nach `docs/` kopieren (`CLAUDE.md`, Arbeitsablauf 2). Alles mitcommitten.
 - Prüfen: `node test/schnell.js`, `node test/pixel.js`, `node test/pixmap.js`, `HTML=build/pixel.html node test/worker.js`, `HTML=build/pixel.html node test/ui.js`, `node test/neu.js`, `node test/pixgleich.js <worktree von main>`. Speicher und Zeiten: `node test/speicher.js 1`, `node test/speicher.js 4`, `node test/prozesse.js`. Zeiten nie messen, während andere Browser-Tests laufen.
 - Bilder: `test/pixshot.js` mit `DPR=2 Q='&schaerfe=2'`. Im späten Spiel (`PHASE=spaet`) bei Zoom 1 und weiter `WAIT=25000`, sonst stehen noch gröbere Kacheln. Ausschnitte ohne Glätten vergrössern.
-- Sichtbare Änderungen brauchen eine Szene in `src/03e_neu.js` (zuletzt Szene 179).
+- Sichtbare Änderungen brauchen eine Szene in `src/03e_neu.js` (zuletzt Szene 180).
 - Doku in Schweizer Schreibweise, Code-Kommentare englisch, Commit-Texte deutsch. Jede Änderung in `doku/aenderungen.md` begründen, Recherche in `doku/recherche-runde14.md`; ab Runde 14 vor jeder Änderung nachschauen, wie 2 bis 3 bekannte Spiele es lösen.
 - Verbote, die weiter gelten: keine Strassen in der Stadt, keine Glaskuppeln, leuchtenden Fenster, Emojis, Rauten oder gepunkteten Ränder; mittelalterliche Variante nicht anfassen; 45°-Gleis nicht ändern; Pixel-Karte nur in der Pixel-Version.
 
 ## Startnachricht für die neue Sitzung (zum Kopieren)
-> Lies `CLAUDE.md` und `doku/uebergabe.md` («Stand Runde 14» und «Offen»). Arbeite allein. 1. Lass Teil A der Runde 14 (Punkte 2 bis 7, Szene 179, Bilder in `docs/assets/runde14/`) von einem Prüfer-Agenten prüfen, Bericht nach `doku/pruefer/runde14-teilA.md`, bessere nach, was «nein» ist (höchstens 2 Prüfungen). 2. Bessere Punkt 11 (Strasse in der Kurve) nach `doku/pruefer/runde14-punkt11.md` nach und lass ihn nochmals prüfen. 3. Bilder weit, mittel, nah vorher und nachher, `doku/uebergabe.md` nachführen. Teil B nicht anfangen, zuerst mich fragen. Bauen, nach `docs/` kopieren, `node test/schnell.js`, `node test/pixel.js`, `node test/neu.js`, `node test/pixgleich.js <worktree von main>`, auf `main` pushen.
+> Lies `CLAUDE.md` und `doku/uebergabe.md` («Stand Runde 15» und «Offen»). Nur Pixel-Version. Arbeite allein. 1. Runde 15 nachbessern, was der Prüfer (`doku/pruefer/runde15-pruefung1.md`) als Mangel nennt, und Punkt 00 (a) bis (c) aus «Offen»: das Stadtbild für die nächste Stufe im Voraus oder verteilt bauen (messen mit `node test/stadtruckeln.js 4 nah`), Grauzone am Wüstenrand (Typ der nächsten Stadt im Umkreis von 15 Feldern bei 40 bis 60 %), graue Plätze bei Städten am Fluss. 2. Bilder mit `node test/stadttypen.js <ordner>` vorher und nachher, Prüfer-Agent. 3. Danach «Offen» Punkt 1 und 1b (Strasse in der Kurve, Teil A der Runde 14 prüfen lassen). Teil B der Runde 14 nicht anfangen, zuerst mich fragen. Bauen, nach `docs/` kopieren, `node test/schnell.js`, `node test/pixel.js`, `node test/neu.js`, `node test/pixgleich.js <worktree von main>`, auf `main` pushen.

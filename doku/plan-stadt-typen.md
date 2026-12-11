@@ -1,4 +1,4 @@
-# Plan Runde 15: Stadt-Typen (Stand 11.12.2026, noch nicht gebaut)
+# Plan Runde 15: Stadt-Typen (Stand 11.12.2026, gebaut; Abweichungen in `doku/aenderungen.md`, «Runde 15»)
 
 Nur Pixel-Version. Dieser Plan ersetzt das Einbauen der Stadt in die Landschaft durch drei fertige Stadt-Bilder mit eigener Bodenplatte. Die Startnachricht für die Sitzung, die ihn baut, steht ganz unten.
 
