@@ -238,6 +238,14 @@ Die Karte selbst im gleichen Pixel-Stil, **nur für die Pixel-Version** (Entsche
 - **Fabrikrauch** nur bei voller Bildgrösse (bei kleinen Bildern waren die Rauchwolken grosse Blöcke).
 - Szene 162 in «Änderungen» zoomt von selbst hinein und hinaus, bis man selbst zoomt (`look` in `src/03e_neu.js`, Kamera über `G.Neuheiten.flyTo`).
 
+## Stadt-Typen (Runde 15, `src/06d_pixart.js`)
+Die moderne Stadt bringt ihren Boden selbst mit und steht wie Fabrik und Hafen als Bild über der Karte; die Kachel weiss nichts von ihr (`townsOwn`). Drei Typen, alle wachsen mit der Stufe:
+- **normal**: Häuser und Türme wie bisher, Laubbäume, Autos. Platte aus Erde und Gras.
+- **Sand**: Lehmhäuser (`clayHouse`) mit flachem Dach und Brüstung, Palmen (`palm`), keine Autos. Platte aus hellem Sand mit ruhigen, gestampften Flecken (keine Streifen).
+- **Schnee**: Holzhäuser (`woodHouse`) mit dunklen Wänden und steilen, verschneiten Dächern, Rauch aus den Kaminen, Nadelbäume (`fir`). Platte aus festgetretenem Schnee.
+
+Platte (`cityPlate`): unregelmässiger, weicher Rand aus Abstand plus Rauschen, ein Randband eine Stufe dunkler, Baumstümpfe am Rand, wirkt wie eine Lichtung im Wald. Nie über Wasser (Maske aus dem Kachel-Worker). Schatten der Häuser auf der Platte = 0.65 der Bodenfarbe. Nur Farben der Kartenpalette. Typ: Kreis mit Radius 6 Feldern über das gemalte Bild, 50 % Wüste = Sand, 50 % Schnee (und im Kreis mit Radius 18 ebenfalls 50 %) = Schnee, sonst normal (`G.PixMap.townSite`). Musterbild: `docs/assets/stadttypen/typen.png`, Orte auf der Erde: `docs/assets/stadttypen/nachher/`.
+
 ## Blaue Spur (Runde 14, `src/06k_spur.js`)
 Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» oben rechts schaltet sie ein und aus. Recherche: `doku/recherche-runde14.md`. (Bis 11.12.2026 gab es vier Varianten A bis D zur Wahl; geblieben ist B.)
 - **Handelswege:** Die Karte wird etwas dunkler, eigene Gleise und Seewege (der letzten zwei Minuten) liegen als helle Linien darüber, 2 bis 9 Pixel breit nach der Wurzel des Golds der letzten Minute (6 Fächer zu 10 s Spielzeit). Lichtpunkte alle 26 Pixel laufen in Fahrtrichtung.

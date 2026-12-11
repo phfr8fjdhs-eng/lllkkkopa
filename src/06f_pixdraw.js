@@ -217,7 +217,9 @@
   }
   // near: the game's zoom (2 device pixels or more per art pixel, round 10): the town with its cars
   // and bikes; further out without them, so they are neither worked out nor kept before
-  D.building = function (kind, lvl, built, frame, soon, dirs, skip, near) {
+  // typ, wet (round «Stadt-Typen», a modern town): its type (G.pixCityType; −1 not known yet: no picture)
+  // and the water round it (G.PixWorld.cityWet; its id in the key: a town at the water has a picture of its own)
+  D.building = function (kind, lvl, built, frame, soon, dirs, skip, near, typ, wet) {
     const st = A.stageOf(kind, lvl), med = !!(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter');
     // round 10, block 1 (point 4): a modern town has no lit windows, so no second picture either
     if (kind === 'city' && !med) frame = 0;
@@ -225,7 +227,10 @@
     // directions, without the houses that would stand on a river (skip, G.PixWorld.placeOf)
     // (round 11, block 3: and its variant for the place, dirs 0..3, G.pixCityVar)
     const cs = st + 8 * ((dirs || 0) & 7);
-    if (built && kind === 'city' && !med) return pixSoon('city' + cs + (skip ? 's' + skip.join('.') : '') + (near ? 'v' : ''), () => A.city(cs, 0, skip, !!near), soon);   // (round 10: by its stage alone)
+    if (built && kind === 'city' && !med) {
+      if (typ < 0) return null;
+      return pixSoon('city' + cs + (skip ? 's' + skip.join('.') : '') + (near ? 'v' : '') + 't' + (typ | 0) + (wet ? 'w' + wet.id : ''), () => A.city(cs, 0, skip, !!near, typ | 0, wet || null), soon);   // (round 10: by its stage alone)
+    }
     if (built && D.hand.size) { const h = D.hand.get(kind + '_' + 'ABCDE'[st]); if (h) return h; }
     if (!built) return pixSoon(kind + '/bau', () => A.building(kind, 0, { build: true }), soon);
     const turn = (kind === 'radar' || (kind === 'sam0' && st >= 2)) ? frame & 3 : 0;
@@ -233,6 +238,21 @@
     return pixSoon(key, () => (kind === 'city' && st === 4 && (frame & 4)) ? A.city(4, 1) : A[kind](st, turn), soon);
   };
   void SK;
+  // round «Stadt-Typen» (review: single frames up to 117 ms when a town grows at CPU 4×): a town's picture
+  // costs 1 to 4 ms once its code is warm, many times that the first time (the JIT, cold paths). So the
+  // page builds a few town pictures of each type, kept nowhere, in idle moments after it loads: the first
+  // town the player founds or grows then finds warm code. Page only, no effect on the game.
+  if (typeof requestIdleCallback === 'function' && typeof document !== 'undefined') {
+    const WARM = [[1, 0], [3, 1], [3, 2], [5, 0], [5, 1], [5, 2], [2, 2], [2, 1], [4, 0]];
+    let wk = 0;
+    const warm = function () {
+      if (wk >= WARM.length) return;
+      if (G.PIX_STYLE && G.PIX_STYLE.era !== 'mittelalter') { const w = WARM[wk]; try { A.city(w[0], 0, null, false, w[1], null); } catch (e) { wk = WARM.length; return; } }
+      wk++;
+      requestIdleCallback(warm, { timeout: 4000 });
+    };
+    setTimeout(function () { requestIdleCallback(warm, { timeout: 4000 }); }, 1500);
+  }
   // A ship's picture: the sheet's (merchant, warship) or ours (troop boat), null until the sheet is there.
   // A ship's picture, seen from above, for one of 8 directions (src/06i_pixships.js, 29.11.2026;
   // before the cut out ships of the reference, at one slant, mirrored by the heading)

@@ -8,16 +8,20 @@ for (const f of ['assets/palette.js', '00_util.js', '01_map.js', '06c_pixel.js',
 const X = G.Pixel, A = G.PixArt;
 const ok = new Set(X.PAL.values()); ok.add(X.PC1); ok.add(X.PC2); ok.add(X.PC3); ok.add(X.PC4);
 const okRgb = new Set([...X.PAL.values()].map((v) => v & 0xffffff));
+// round «Stadt-Typen»: a town's picture carries its own ground plate, in the landscape's colours too (G.PIX_PAL_ALL)
+const okAll = new Set(ok), shadeAll = new Set();
+for (const h of G.PIX_PAL_ALL) { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); okAll.add(X.pack(r, g, b)); shadeAll.add(X.pack(Math.round(r * 0.65), Math.round(g * 0.65), Math.round(b * 0.65))); }
 // shadow: a palette colour × 0.65
 const shade = new Set();
 for (const v of X.PAL.values()) shade.add(X.pack(Math.round((v & 255) * 0.65), Math.round(((v >>> 8) & 255) * 0.65), Math.round(((v >>> 16) & 255) * 0.65)));
 let fail = 0;
-const check = (name, p, maxW, maxH) => {
+const check = (name, p, maxW, maxH, ground) => {
   let bad = 0, n = 0;
   for (const v of p.d) {
     if (!v) continue;
     n++;
     if (ok.has(v) || shade.has(v)) continue;
+    if (ground && (okAll.has(v) || shadeAll.has(v))) continue;
     // see-through: shadows (black), smoke (palette colours): any alpha below 255
     if ((v >>> 24) < 254 && (okRgb.has(v & 0xffffff) || (v & 0xffffff) === 0)) continue;
     bad++;
@@ -31,14 +35,21 @@ const same = (a, b) => a.w === b.w && a.h === b.h && a.d.every((v, i) => v === b
 for (const k of ['city', 'factory']) for (let s = 0; s < 5; s++) {
   const p = A[k](s);
   // round 4 (G.PIX_VIEW.grid): straight on the grid; a town on its plan (G.PixMap.plan) at most 98 art pixels across, a house at the end of each avenue beyond, the towers above it
-  check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 48 : (k === 'city' ? 164 : 104), s === 0 ? 52 : (k === 'city' ? 130 : 110));   // (round 7: D, E with three station cells, as the towns with a form; round 9: four)
+  check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 48 : (k === 'city' ? 164 : 104), s === 0 ? 52 : (k === 'city' ? 130 : 110), k === 'city');   // (round 7: D, E with three station cells, as the towns with a form; round 9: four)
   if (!same(p, A[k](s))) { fail++; console.log('FEHLER ' + k + ' ' + s + ' nicht gleich beim zweiten Mal'); }
 }
 for (const k of ['port', 'defense', 'sam0', 'sam1', 'radar', 'airfield', 'cloak']) for (let s = 0; s < (k === 'cloak' ? 2 : 5); s++) {
   const p = A[k](s, 0);
   check(k + ' ' + 'ABCDE'[s], p, s === 0 ? 40 : 110, s === 0 ? 46 : 104);
 }
-for (const k of ['city', 'factory', 'defense', 'radar']) { check(k + ' im Bau', A.building(k, 0, { build: true })); check(k + ' kaputt', A.building(k, 2, { damage: 2 })); }
+for (const k of ['city', 'factory', 'defense', 'radar']) { check(k + ' im Bau', A.building(k, 0, { build: true }), 0, 0, k === 'city'); check(k + ' kaputt', A.building(k, 2, { damage: 2 }), 0, 0, k === 'city'); }
+// round «Stadt-Typen»: the three types at every stage (0 normal, 1 sand, 2 snow), same twice, within the plan's size
+for (const ty of [1, 2]) for (let s = 0; s < 6; s++) {
+  const p = A.city(s, 0, null, false, ty, null);
+  check('city ' + ['', 'Sand', 'Schnee'][ty] + ' ' + s, p, s === 0 ? 56 : 170, s === 0 ? 64 : 140, true);
+  if (!same(p, A.city(s, 0, null, false, ty, null))) { fail++; console.log('FEHLER Stadt Typ ' + ty + ' Stufe ' + s + ' nicht gleich beim zweiten Mal'); }
+  if (ty === 2 && s >= 1 && !(p.smoke && p.smoke.length)) { fail++; console.log('FEHLER Schneestadt ' + s + ' ohne Rauch'); }
+}
 for (const f of [0, 1, 2, 3]) { check('sam0 E/' + f, A.sam0(4, f)); check('radar E/' + f, A.radar(4, f)); }
 const F = G.PixFx;
 check('mine', F.mine(), 14, 14);

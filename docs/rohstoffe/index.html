@@ -5432,9 +5432,23 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       cover[t] = cv;
     }
   }
+  // scene 180 (round «Stadt-Typen»): the same land, desert in the west, ice in the east, so
+  // the three town types stand side by side (G.pixCityType reads the land as the pixel version paints it)
+  function typesPaint(map) {
+    samplePaint(map);
+    const W = map.W, H = map.H, fbm = G.makeNoise(1180), C = G.COVER;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t] || (map.feat[t] & 3)) continue;
+      const n = fbm(x / 5, y / 5, 2) * 4;
+      if (x + n < 19) map.cover[t] = C.DESERT;
+      else if (x - n > 39) map.cover[t] = C.ICE;
+    }
+  }
+  const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 180, date: '11.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
+      n: 181, date: '11.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
       text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er steht 6 Sekunden am Bahnsteig und lädt die Container einzeln ab. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sofort weiter in die Stadt; zoomt man hinein, während einer in die Stadt fährt, hält erst der nächste. Der Bahnhof blendet weich ein und aus. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
@@ -5449,6 +5463,29 @@ globalThis.G = { VARIANT: 'rohstoffe' };
         if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
         a.k = k; a.z = 0;
         if (k % 2) N.flyTo(30, 14, N.fitZoom(60, 36)); else N.flyTo(21, 15, N.fitZoom(12, 8));
+      }
+    },
+    {
+      n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
+      text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: typesPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 24, y: 14, box: [0, 0, 60, 27], troops: 90000, gold: 5000000, build: [] },
+      foes: [{ name: 'Ostland', x: 50, y: 25, box: [46, 24, 60, 27], troops: 20000, build: [] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const p of TYPES180) Q.g.levelPlace(Q.me, UT.CITY, p[0], p[1], 1); }]],
+      // every 6 s each town grows a picture (levels 1, 3, 5, 7, 9, 30; G.neuStufe 0..5 holds one)
+      loop: [6, 6, function (Q, k) {
+        const g = Q.g, me = Q.me, lv = [3, 5, 7, 9, 30, 1][(G.neuStufe !== undefined ? G.neuStufe + 5 : k) % 6];
+        for (const p of TYPES180) {
+          const old = me.units.find(function (u) { return u.type === UT.CITY && u.x === p[0] && u.y === p[1]; });
+          if (old) g.removeUnit(old);
+          g.levelPlace(me, UT.CITY, p[0], p[1], lv);
+        }
+      }],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(30, 13, N.fitZoom(60, 26));
       }
     },
     {
@@ -14677,10 +14714,11 @@ void main() {
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
+        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town ? G.pixCityType(u) : 0, wet = town && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
+        const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
-        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)

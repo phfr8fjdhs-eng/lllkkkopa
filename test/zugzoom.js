@@ -1,5 +1,5 @@
 // Zug-Zoom (11.12.2026, doku/aenderungen.md): pictures of a train arriving at and leaving the town at
-// 20,13 of scene 177 (camera on 21,15), near (cam.z 60) and further out, and a zoom from far to near
+// 20,13 of scene 181 (camera on 21,15), near (cam.z 60) and further out, and a zoom from far to near
 // while a train comes in. Checks on the way: near the train stops at the platform (it is still drawn
 // once the game took it off or sent it on), further out it is gone into the town within 4 s.
 //   node test/zugzoom.js <ordner> [nah|mittel|weit|gif|alle]      (after python3 tools/build.py)
@@ -7,7 +7,7 @@
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs');
 const HTML = path.resolve(process.env.HTML || path.join(__dirname, '..', 'build', 'pixel.html'));
-const dir = process.argv[2] || 'zugzoom', what = process.argv[3] || 'alle', SCENE = +(process.env.SZENE || 180);
+const dir = process.argv[2] || 'zugzoom', what = process.argv[3] || 'alle', SCENE = +(process.env.SZENE || 181);
 const W = 1280, H = 760, DPR = +(process.env.DPR || 1);
 const STAGES = { nah: 60, mittel: 15, weit: 15 };
 (async () => {
