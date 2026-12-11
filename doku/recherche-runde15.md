@@ -1,0 +1,13 @@
+# Recherche Runde 15: Stadt-Typen (11.12.2026)
+Frage: Wie zeigen andere Spiele Städte, die zum Gelände passen, ohne das Gelände darunter neu zu malen? Plan: `doku/plan-stadt-typen.md`.
+
+| Spiel | Was nachgeprüft ist | Quelle | Was wir übernehmen |
+| --- | --- | --- | --- |
+| Heroes of Might and Magic III | Jede Stadtart hat ein «heimisches» Gelände: Turm (Tower) auf Schnee, Rampart auf Gras. Das Spiel kennt acht Landgelände, darunter Sand und Schnee. Die Stadt ist ein fertiges Bild auf der Abenteuerkarte. | [Tower (shoutwiki)](https://heroes.shoutwiki.com/wiki/Tower), [Rampart (fandom)](https://mightandmagic.fandom.com/wiki/Rampart) | Stadtart passend zum Gelände, als fertiges Bild mit eigenem Boden |
+| Anno 1800 | Die Gebäude sind nach Region getrennt: Alte Welt, Neue Welt, Arktis, Enbesa. In der Arktis brauchen Häuser Wärme. Der Typ hängt an der Region, nicht am einzelnen Feld. | [Gebäude nach Region (segmentnext)](https://segmentnext.com/anno-1800-buildings-guide), [DevBlog «The Passage» (anno-union)](https://www.anno-union.com/devblog-die-passage) | Typ aus einem grossen Gebiet (Kreis mit 6 und 18 Feldern, `townSite`), nicht aus einem Feld. Bei Schnee Kamine mit Rauch |
+| Age of Empires II | Ein Gebäude hat ein «Foundation Terrain»: Es legt nur im Bild eigenes Gelände unter sich, die Regeln bleiben unberührt. Abziehbilder reichen über den Grundriss hinaus, damit das Gebäude in die Umgebung übergeht. | [Forum: Foundation Terrain nur Grafik](https://forums.ageofempires.com/t/modding-foundation-terrain-only-changes-graphic-not-collision-behavior/176466), [Wildfire Games: Terrain decals](https://wildfiregames.com/forum/topic/14530-terrain-decals) | Bodenplatte im Bild der Stadt (`cityPlate`), die Landschaft in der Kachel bleibt. Unregelmässiger Rand über den Plan hinaus |
+| Songs of Conquest, Civilization VI | Nicht im Netz nachgeprüft (nur aus dem Gedächtnis, siehe Plan): Gebäude auf eigener Platte mit weichem Rand, Steine und Büsche an der Kante; Stadtbilder nach Kultur. | – | Stümpfe am Rand, wo Wald ist |
+
+Ergebnis: Alle drei geprüften Spiele trennen das Bild der Stadt vom Gelände. Keines rechnet das Gelände unter einer neuen Stadt neu. Der Typ der Stadt kommt aus dem Gelände (HoMM3) oder aus der Region (Anno). Bei uns kommt er aus dem gemalten Land im Umkreis (`G.PixMap.townSite`). Der Boden liegt wie bei AoE II als Teil des Stadtbilds darüber (`cityPlate`).
+
+Nachgetragen am 11.12.2026 aus einer zweiten Umsetzung derselben Runde (Zweig `claude/pensive-rubin-j5hdlv`, nicht übernommen). Dort zeigte die Regel «Grauzone 40 bis 60 %: Typ der älteren Nachbarstadt» auf der Erde keine Wirkung (am Wüstenrand 17 Wechsel auf 17 Ketten mit und ohne die Regel). Sie fehlt auf `main` darum zu Recht.
