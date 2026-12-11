@@ -161,6 +161,24 @@
   }
   G.NEUES = [
     {
+      n: 180, date: '11.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
+      text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er steht 6 Sekunden am Bahnsteig und lädt die Container einzeln ab. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sofort weiter in die Stadt; zoomt man hinein, während einer in die Stadt fährt, hält erst der nächste. Der Bahnhof blendet weich ein und aus. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(30, 14, N.fitZoom(60, 36)); else N.flyTo(21, 15, N.fitZoom(12, 8));
+      }
+    },
+    {
       n: 179, date: '11.12.2026', title: 'Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung', lang: true, pixel: true,
       text: 'Die Gleise sind ruhiger als die Städte: mittelgraue Schienen auf einem nur wenig dunkleren Bett statt fast weiss auf fast schwarz. Die Bahnhöfe bleiben hell und fallen auf. Weit weg zeigt die Karte von anderen Ländern nur noch die Städte, Häfen, Fabriken und Verteidigung erst beim Hineinzoomen. Ein Land mit wenig Land, dessen Name weit weg zu klein wäre, behält einen Punkt in seiner Farbe. Nachbarn, die fast gleich aussehen, unterscheiden sich in der Helligkeit. Rangliste, Truppenfeld und Bauleiste sind auf grossen Bildschirmen ein Fünftel kleiner. Die Szene fliegt erst weit hinaus und dann nah an die Gleise.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

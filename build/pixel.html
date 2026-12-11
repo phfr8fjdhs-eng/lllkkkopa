@@ -4806,6 +4806,24 @@ globalThis.G = { VARIANT: 'pixel' };
   }
   G.NEUES = [
     {
+      n: 180, date: '11.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
+      text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er steht 6 Sekunden am Bahnsteig und lädt die Container einzeln ab. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sofort weiter in die Stadt; zoomt man hinein, während einer in die Stadt fährt, hält erst der nächste. Der Bahnhof blendet weich ein und aus. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(30, 14, N.fitZoom(60, 36)); else N.flyTo(21, 15, N.fitZoom(12, 8));
+      }
+    },
+    {
       n: 179, date: '11.12.2026', title: 'Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung', lang: true, pixel: true,
       text: 'Die Gleise sind ruhiger als die Städte: mittelgraue Schienen auf einem nur wenig dunkleren Bett statt fast weiss auf fast schwarz. Die Bahnhöfe bleiben hell und fallen auf. Weit weg zeigt die Karte von anderen Ländern nur noch die Städte, Häfen, Fabriken und Verteidigung erst beim Hineinzoomen. Ein Land mit wenig Land, dessen Name weit weg zu klein wäre, behält einen Punkt in seiner Farbe. Nachbarn, die fast gleich aussehen, unterscheiden sich in der Helligkeit. Rangliste, Truppenfeld und Bauleiste sind auf grossen Bildschirmen ein Fünftel kleiner. Die Szene fliegt erst weit hinaus und dann nah an die Gleise.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -19370,6 +19388,23 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     LATE = t <= 0 ? 0 : t >= ZOOM_FADE ? 1 : t / ZOOM_FADE;
     return LATE;
   };
+  // Zug-Zoom (11.12.2026, wish of Blackout: do not change without asking): a train stops at the
+  // station only near, 2 CSS pixels or more per art pixel (TRN); further out no station is drawn and the
+  // train runs on into the town (or a yard) and is cut off at the track's end. The state changes only
+  // when the zoom rests (not while it glides, flies or pinches); the station fades in and out over
+  // 150 ms (STA), and while the zoom moves the track keeps the shape it has (ZMOV, trackPix).
+  let TRN = false, STA = 0, ZMOV = false;
+  const ST_FADE = 150;
+  View.prototype.trainNear = function (now) {
+    const z = this.cam.z, want = PW_U >= 2 - 1e-6, moving = this.zoomGliding() || !!this.fly || z !== this.trZ;
+    this.trZ = z;
+    if (this.trN === undefined) { this.trN = want; this.trA = want ? 1 : 0; this.trT = now; }
+    else if (!moving) this.trN = want;
+    const dt = within(now - this.trT, 0, 100);
+    this.trT = now;
+    this.trA = within(this.trA + (this.trN ? 1 : -1) * dt / ST_FADE, 0, 1);
+    TRN = this.trN; STA = this.trA; ZMOV = moving;
+  };
   View.prototype.zoomAt = function (sx, sy, f) {
     this.zoomStop();
     const c = this.cam, wx = (sx - this.cw / 2) / c.z + c.x, wy = (sy - this.ch / 2) / c.z + c.y;
@@ -19473,6 +19508,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
     // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
     PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2;
+    if (PWK) this.trainNear(now);
     if (PIXEL) PD.frame();
     ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
@@ -21009,6 +21045,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         put(d >= 0.85 && d <= 1.77 ? rail : bed, q % 65536, Math.floor(q / 65536));
       }
     }
+    // (Zug-Zoom: the whole line without the station's cuts, for the middle stage and the fade)
+    const full = !lv && MOD ? [new Set(rail), new Set(bed), new Set(sleep)] : null;
     if (!lv && N >= 2) for (const [city, i] of geo.ends) {
       if (!city) continue;
       const j = i === 0 ? 1 : N - 2, x = PX[i], y = PY[i];
@@ -21031,7 +21069,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
     for (const S of [sid, sidS, wtO, wtF, truckC, truckB]) for (const q of S) pad.add(q);
-    m = { key: key, simple: true, grow: sid.size + truckC.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
+    m = { key: key, lv: lv, railF: full ? toPath(full[0]) : null, bedF: full ? toPath(full[1]) : null, sleepF: full ? toPath(full[2]) : null, simple: true, grow: sid.size + truckC.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
     TSHAPE.set(e, m);
     return m;
   }
@@ -21066,7 +21104,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
   }
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
-    const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
+    const K = G.PixWorld.K(g);
+    // (Zug-Zoom: while the zoom moves, the shape it has, scaled; made anew once the zoom rests)
+    let m = TSHAPE.get(e);
+    if (!(ZMOV && m && m.simple && m.lv !== undefined)) m = trackShape(e, g, G.PixWorld.stage(K, z, dpr));
+    const lv = m.lv !== undefined ? m.lv : G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv));
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
     if (m.simple && m.mod) {   // round 11, block 4: a dark bed and light rails near; middle a fine line in the owner's colour
@@ -21076,6 +21118,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         ctx.restore();
         return;
       }
+      // Zug-Zoom: the station only near, faded in and out (STA); without it the whole line to the town's rim
+      if (STA < 1 && m.railF) {
+        ctx.fillStyle = '#464b52'; ctx.fill(m.bedF);
+        ctx.fillStyle = '#3e434a'; ctx.fill(m.sleepF);
+        ctx.fillStyle = '#8b9296'; ctx.fill(m.railF);
+        if (STA <= 0) { ctx.restore(); return; }
+      }
+      ctx.globalAlpha = STA < 1 && m.railF ? STA : 1;
       ctx.fillStyle = '#a49d99'; ctx.fill(m.pad);   // the station's pad of town ground (MAT[8][1] of src/06h_pixmap.js)
       if (m.grow) {   // round 14: lorries and a siding with a waiting train
         const o = e.a.owner, G2 = m.grow;
@@ -22391,25 +22441,54 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // there) stands on at the platform of the station for a few seconds before it goes. The page
   // remembers the trains it drew (tSeen); one gone at the end of its route is parked (tPark) and
   // drawn at the stop of the station's track (endFix) for PARK_MS of page time. The game never knows.
-  // Round 14: 4 s at every end.
-  const PARK_MS = 4000;
+  // Round 14: 4 s at every end. Zug-Zoom (11.12.2026): 6 s, and only a train that came in near (held,
+  // mode 1 of trainMode); one that came in further out runs on into the town at its last speed until
+  // it is gone behind the track's end (at most COAST_MS). Zoomed out while one stands: on at once.
+  const PARK_MS = 6000, COAST_MS = 4000;
+  // the speed to run on with (track units per ms): its last speed, and fast enough to be gone in time
+  function coastV(v, h0, dir, n, per) {
+    const dist = dir > 0 ? n - 1 + 36 * per - h0 : h0 + 36 * per;
+    return Math.max(Math.abs(v || 0), dist / (COAST_MS - 400), 0.004 * per);
+  }
+  // where a train held on the track stands (its last wagon 32 art pixels behind the engine's middle,
+  // the engine's front 5 ahead): leaving, at the platform; arriving, the engine at the buffer stop
+  function heldAt(head, dir, n, per) {
+    const lo = (dir > 0 ? 32 : 5) * per, hi = n - 1 - (dir > 0 ? 5 : 32) * per;
+    return lo > hi ? (lo + hi) / 2 : within(head, lo, hi);
+  }
+  // a train that reached the end of a route (taken off, or on to its next route through the town): near it
+  // stands at the platform (it was held), else it runs on into the town from where it was drawn. `id`: its
+  // own, or a key of its own for what stays of it on the route it left (the train itself goes on)
+  View.prototype.trainEnd = function (g, t, id, now) {
+    if (!(t.dir > 0 ? t.head >= t.n - 3.5 : t.head <= 2.5)) return;
+    const park = this.tPark || (this.tPark = []);
+    const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, t1: now, until: now + PARK_MS, v: t.v || 0, left: 3 };
+    if (t.m !== 1) { const geo = pixRailGeo(t.e, g), per = (t.n - 1) / (geo.T || 1); p.h0 = t.dh !== undefined ? t.dh : p.head; p.coast = coastV(p.v, p.h0, p.dir, p.n, per); p.t0 = now; p.until = now + COAST_MS; }
+    park.push(p);
+  };
   View.prototype.parkedTrains = function (ctx, g, z, ox, oy, now) {
     const seen = this.tSeen, park = this.tPark || (this.tPark = []);
     if (seen) for (const [id, t] of seen) {
       if (t.f === this.frame) continue;
       seen.delete(id);   // (at the end of its route the game no longer draws it, and soon takes it off)
-      if (!(t.dir > 0 ? t.head >= t.n - 3.5 : t.head <= 2.5)) continue;
-      const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, t1: now, until: now + PARK_MS };
-      park.push(p);
+      this.trainEnd(g, t, id, now);
     }
     for (let i = park.length - 1; i >= 0; i--) {
       const p = park[i];
-      if (now > p.until || g.rails.indexOf(p.u.edge) < 0 || (seen && seen.has(p.u.id))) { park.splice(i, 1); continue; }   // (drawn again: it runs on)
+      if ((now > p.until && p.coast) || g.rails.indexOf(p.u.edge) < 0 || (seen && seen.has(p.u.id))) { park.splice(i, 1); continue; }   // (drawn again: it runs on)
       if (hid(g, p.u.edge.a) || hid(g, p.u.edge.b)) continue;
-      const geo = pixRailGeo(p.u.edge, g);
-      // (round 14: unloading: the containers go off one by one in the first three quarters of its stop)
-      const left = Math.max(0, Math.ceil(3 * (1 - (now - p.t1) / (0.75 * (p.until - p.t1)))));
-      this.drawTrainPix(ctx, g, p.u, z, ox, oy, geo, p.head, p.dir, p.n, true, left);
+      const geo = pixRailGeo(p.u.edge, g), per = (p.n - 1) / (geo.T || 1);
+      // zoomed out while it stands at the platform, or its stop is over: on into the town from where it
+      // stands (behind the buffer stop, cut off there; not gone at once)
+      if (!p.coast && (!TRN || now > p.until)) {
+        p.h0 = heldAt(p.head, p.dir, p.n, per); p.coast = coastV(p.v, p.h0, p.dir, p.n, per); p.t0 = now; p.until = now + COAST_MS;
+      }
+      if (p.coast) {   // (gone once its last wagon is behind the track's end)
+        p.head = p.h0 + p.dir * p.coast * (now - p.t0);
+        const rear = p.head - p.dir * 33 * per;
+        if (p.dir > 0 ? rear > p.n - 1 + 2 * per : rear < -2 * per) { park.splice(i, 1); continue; }
+      } else p.left = Math.max(0, Math.ceil(3 * (1 - (now - p.t1) / (0.75 * (p.until - p.t1)))));   // (round 14: unloading: the containers go off one by one in the first three quarters of its stop)
+      this.drawTrainPix(ctx, g, p.u, z, ox, oy, geo, p.head, p.dir, p.n, true, p.left, !!p.coast);
     }
   };
   // With the map on the graphics card, the hulls of all ships go there too, in one draw
@@ -22846,8 +22925,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // Keep the carriages a carriage-length apart on the screen, not a fixed number of tiles,
     // so they stay separate instead of piling up when zoomed out.
     const gap = Math.max(1.55, L * 1.3 / z);
+    // Zug-Zoom (pixel version, far stage): on the drawn track, which ends at the town's rim (or in the
+    // yard); a car beyond its end is in the town and not drawn (never over the houses)
+    const pg = PW_U && G.PixWorld ? pixRailGeo(u.edge, g) : null;
     for (let k = 2; k >= 0; k--) {
-      railAt(geo, within(head - dir * k * gap, 0, n - 1), RP);
+      const f = head - dir * k * gap;
+      if (pg && (f < 0 || f > n - 1)) continue;
+      railAt(pg || geo, within(f, 0, n - 1), RP);
       const x = (RP.x + 0.5) * z + ox, y = (RP.y + 0.5) * z + oy;
       ctx.save();
       ctx.translate(x, y); ctx.rotate(RP.a);
@@ -22894,29 +22978,55 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     TSPR.set(key, c);
     return c;
   }
-  View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked, cargo) {
+  // Zug-Zoom (11.12.2026): a train drawn near is held on the track (heldAt); further out it is free and
+  // cut off at the track's ends (`free`: it runs on into the town or the yard, out of it when it leaves;
+  // the town's rim, or the yard's track end, is the edge). Each train keeps its way (t.m: 1 held, 0 free,
+  // 2 running on from where it was held) until a change cannot make it jump: zoomed in while it runs into
+  // the town it does not stop (the next one does); zoomed out while it is held at the buffer stop it runs
+  // on from there at its last speed.
+  View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked, cargo, free) {
     if (geo && geo.simple) {
       const K = G.PixWorld.K(g), dpr = this.dpr, per = (n - 1) / (geo.T || 1), us = z / K, p = u.owner;
-      if (!parked && PW_U) {   // round 14: remember it here too (parkedTrains)
-        const sn = this.tSeen || (this.tSeen = new Map()), t = sn.get(u.id);
-        if (t) { t.f = this.frame; t.head = head; t.dir = dir; t.n = n; t.e = u.edge; t.u = u; }
-        else sn.set(u.id, { f: this.frame, head: head, dir: dir, n: n, e: u.edge, u: u });
-      }
-      {
-        // round 14: the whole train held on the track (its last wagon 32 art pixels behind the engine's
-        // middle, the engine's front 5 ahead): leaving, it stands at the platform a moment; arriving, the
-        // engine stops at the buffer stop
-        const lo = (dir > 0 ? 32 : 5) * per, hi = n - 1 - (dir > 0 ? 5 : 32) * per;
-        head = lo > hi ? (lo + hi) / 2 : within(head, lo, hi);
-      }
+      if (!parked && PW_U) {   // round 14: remember it here too (parkedTrains), with its speed
+        const sn = this.tSeen || (this.tSeen = new Map()), now = NOW;
+        let t = sn.get(u.id);
+        if (t && (t.e !== u.edge || t.dir !== dir)) {   // on to its next route through the town: what stays of it on the last one
+          this.trainEnd(g, t, 'h' + u.id + '.' + this.frame, now);
+          t.e = u.edge; t.head = head; t.tm = now; t.m = TRN ? 1 : 0; t.dh = undefined;
+        }
+        if (t) { if (now > t.tm && t.head !== head) t.v = 0.7 * (t.v || 0) + 0.3 * (head - t.head) / (now - t.tm); t.f = this.frame; t.head = head; t.dir = dir; t.n = n; t.e = u.edge; t.u = u; t.tm = now; }
+        else sn.set(u.id, t = { f: this.frame, head: head, dir: dir, n: n, e: u.edge, u: u, tm: now, v: 0, m: TRN ? 1 : 0 });
+        const want = TRN ? 1 : 0, hh = heldAt(head, dir, n, per);
+        if (t.m !== want && t.m !== 2) {
+          if (Math.abs(hh - head) < 1e-9) t.m = want;   // (where held and free are the same: nothing jumps)
+          else if (t.m === 1 && (dir > 0 ? head > hh : head < hh)) { t.m = 2; t.h0 = t.dh !== undefined ? t.dh : hh; t.t0 = now; t.cv = coastV(t.v, t.h0, dir, n, per); }
+        }
+        if (t.m === 2) {
+          const d = t.h0 + dir * t.cv * (now - t.t0);
+          if (dir > 0 ? d >= head : d <= head) t.m = 0; else head = d;
+        }
+        free = t.m !== 1;
+        if (!free) head = hh;
+        t.dh = head;
+      } else if (!free) head = heldAt(head, dir, n, per);
       let at = 0;
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
+      if (free) for (const E of endsOf(geo, K)) {
+        if (!E.ux && !E.uy) continue;
+        const B9 = 1e6;   // (the half of the plane on the line's side of its end, 1 art pixel in)
+        ctx.beginPath();
+        if (E.ux > 0) ctx.rect(E.x + 1, -B9, B9 * 2, B9 * 2); else if (E.ux < 0) ctx.rect(E.x - B9 * 2, -B9, B9 * 2, B9 * 2);
+        else if (E.uy > 0) ctx.rect(-B9, E.y + 1, B9 * 2, B9 * 2); else ctx.rect(-B9, E.y - B9 * 2, B9 * 2, B9 * 2);
+        ctx.clip();
+      }
       for (let k = 0; k < 4; k++) {
         if (k) at += TLEN[k - 1] / 2 + 1 + TLEN[k] / 2;
         const f = head - dir * at * per, fc = within(f, 0, n - 1);
         railAt(geo, fc, RP);
+        // (free: a car beyond the line's end goes on straight, into the town, cut off there)
+        if (f !== fc && free) { const ex = (f - fc) / per / K; RP.x += Math.cos(RP.a) * ex; RP.y += Math.sin(RP.a) * ex; }
         let a = RP.a;
         if (dir < 0) a += Math.PI;   // (the engine leads: its front where the train goes)
         const d8 = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, px = Math.round((RP.x + 0.5) * K - 0.5), py = Math.round((RP.y + 0.5) * K - 0.5);

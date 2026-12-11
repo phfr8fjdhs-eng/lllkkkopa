@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  180: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human),   // (Zug-Zoom: the stop near, the train gone into the town further out, show on the page only; an own train runs)
   179: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.PORT && u.owner !== g.human),   // (round 14, part A: calmer tracks, the far view, the controls show on the page only; tracks and a foreign port are there)
   175: (g) => [30, 10, 5].every((l) => g.human.units.some((u) => u.type === UT.CITY && u.level === l)) && g.players.filter((p) => p && p.alive && p !== g.human).length >= 2,   // (the glide of the zoom shows on the page only)
   // the sample piece of the pixel version: five towns A to E, factory, port, air defence, three ships, and the neighbour with its town
