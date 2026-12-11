@@ -42,14 +42,14 @@ Auftrag vom 11.12.2026 (wörtlich): «Lies CLAUDE.md und doku/uebergabe.md. Nur 
 
 | Punkt | Ergebnis | Beleg |
 | --- | --- | --- |
-| 1 und 6 Messung vorher/nachher | Kacheln neu pro Aktion 2 → 0; CPU 4×, Spiel: 10 bis 22 → 1 bis 3 von 894 Bildern über 33 ms; CPU 1× 0 bis 1 → 0 | `leistung.md`, «Runde 15» |
+| 1 und 6 Messung vorher/nachher | Kacheln neu pro Aktion 2 → 0; CPU 4×: 7 bis 22 → 0 bis 1 von 894 Bildern über 33 ms, längstes 50 → 33 ms; CPU 1× 0 bis 1 → 0 | `leistung.md`, «Runde 15» |
 | 2 Stadt nicht in den Kacheln | ja, nur moderner Stil (`townsOwn`); Fabrik, Hafen, Militär unverändert | `aenderungen.md`, «Runde 15» |
 | 3 drei Bilder mit Platte | ja (`cityPlate`, `typedLot`) | `docs/assets/stadttypen/typen.png` |
 | 4 Typ aus der Karte | ja, gezählt im gemalten Bild (`townSite`, im Kachel-Worker); Alpen durch weiten Kreis (Radius 18, 50 %) normal | `test/stadttypen.js` |
 | 5 Erde und Orte | Raster alle 60 Felder: normal 70 %, Sand 12 %, Schnee 18 %; Orte wie erwartet | `docs/assets/stadttypen/nachher/` |
 | 7 Szene, Doku | Szene 180 | |
 
-Prüfer-Agent: PRUEFER_ERGEBNIS
+Prüfer-Agent (`doku/pruefer/runde15-pruefung1.md`): 1, 2, 4, 5 ja; 3 teilweise (Häuser auf Wasser, keine Stümpfe sichtbar, Rauch nicht belegt); 6 ja, aber Spitzen bis 117 ms. Nachgebessert (Häuser und Bäume weg vom Wasser, Stümpfe, Code vorwärmen, Bild mit Rauch), nachgemessen; nicht ein zweites Mal von einem Agenten geprüft. Bleibt: grüne Platte in den Alpen auf Schnee (Regel), Schneestadt ab Stufe 3 dicht, graue Wege auf dem Platz einer Stadt am Fluss.
 
 ## Nächste Runde
 Noch keine geplant. Offene Punkte unten.
@@ -61,7 +61,7 @@ Erledigt am 09.12.2026 (Zweig `claude/new-session-4iat8u`, PR #38):
 - Teile der nahen Stufe gehen über `glTake`. Im Zoomtest nicht messbar, weil der Container stark streut (siehe `doku/leistung.md`, «Nach Runde 13»).
 
 Noch offen:
-00. **Aus Runde 15:** (a) Das Bild einer Stadt wird beim ersten Zeigen einer Stufe gebaut, bei Stufe 30 und CPU 4× bis 56 ms in einem Bild; im Voraus bauen oder verteilen. (b) Grauzone aus dem Plan nicht gebaut (Typ einer Nachbarstadt übernehmen, gegen Flickenteppich am Wüstenrand). (c) Stadt am Fluss: wo der Fluss Grundstücke wegnimmt, bleiben graue Platzflächen. (d) In den Alpen steht nach der Regel eine normale Stadt auf weissem Boden (Absicht des Auftrags: keine Schneestadt durch Gipfel). (e) Mittelalterliche Variante malt die Stadt weiter in die Kacheln (nicht angefasst).
+00. **Aus Runde 15:** (a) Das Bild einer Stadt wird beim ersten Zeigen einer Stufe gebaut, nach dem Vorwärmen bei CPU 4× 10 bis 31 ms in einem Bild; wenn nötig in einem Worker bauen. (b) Grauzone aus dem Plan nicht gebaut (Typ einer Nachbarstadt übernehmen, gegen Flickenteppich am Wüstenrand). (c) Stadt am Fluss: graue Wege auf dem Platz, wo der Fluss Grundstücke wegnimmt (Grenzfall zum Verbot «keine Strassen in der Stadt»). (f) Schneestadt ab Stufe 3 dicht, die Holzhäuser schwer zu lesen. (d) In den Alpen steht nach der Regel eine normale Stadt auf weissem Boden (Absicht des Auftrags: keine Schneestadt durch Gipfel). (e) Mittelalterliche Variante malt die Stadt weiter in die Kacheln (nicht angefasst).
 0. **Teil B des Auftrags vom 09.12.2026: nicht anfangen, zuerst Blackout fragen.**
 1. Punkt 11 (Strasse in der Kurve) nachbessern nach `doku/pruefer/runde14-punkt11.md`, «Was zu tun wäre»: Richtung nur über die behaltenen Punkte messen, den Rand als Rand um den fertigen Belag ziehen (8 Nachbarn), doppelte Linie in einer Reihe auf eine zurücknehmen. Danach Prüfer-Agent.
 1b. Teil A prüfen lassen (Punkte 2 bis 7, ein Prüfer-Agent mit Bildern); ΔE der Nachbarn auf der Erde nachmessen (Ungarn und Nachbar). Die eigene Spielerfarbe läuft weiter nicht durch `calm` (Absicht).
@@ -79,4 +79,4 @@ Noch offen:
 - Verbote, die weiter gelten: keine Strassen in der Stadt, keine Glaskuppeln, leuchtenden Fenster, Emojis, Rauten oder gepunkteten Ränder; mittelalterliche Variante nicht anfassen; 45°-Gleis nicht ändern; Pixel-Karte nur in der Pixel-Version.
 
 ## Startnachricht für die neue Sitzung (zum Kopieren)
-> Lies `CLAUDE.md` und `doku/uebergabe.md` («Stand Runde 15» und «Offen»). Nur Pixel-Version. Arbeite allein. 1. Runde 15 nachbessern, was der Prüfer (`doku/pruefer/runde15-pruefung1.md`) als Mangel nennt, und Punkt 00 (a) bis (c) aus «Offen»: das Stadtbild für die nächste Stufe im Voraus oder verteilt bauen (messen mit `node test/stadtruckeln.js 4 nah`), Grauzone am Wüstenrand (Typ der nächsten Stadt im Umkreis von 15 Feldern bei 40 bis 60 %), graue Plätze bei Städten am Fluss. 2. Bilder mit `node test/stadttypen.js <ordner>` vorher und nachher, Prüfer-Agent. 3. Danach «Offen» Punkt 1 und 1b (Strasse in der Kurve, Teil A der Runde 14 prüfen lassen). Teil B der Runde 14 nicht anfangen, zuerst mich fragen. Bauen, nach `docs/` kopieren, `node test/schnell.js`, `node test/pixel.js`, `node test/neu.js`, `node test/pixgleich.js <worktree von main>`, auf `main` pushen.
+> Lies `CLAUDE.md` und `doku/uebergabe.md` («Stand Runde 15» und «Offen»). Nur Pixel-Version. Arbeite allein. 1. Runde 15 nachbessern, was nach der Prüfung (`doku/pruefer/runde15-pruefung1.md`) offen blieb, Punkt 00 (b), (c) und (f) aus «Offen»: Grauzone am Wüstenrand (Typ der nächsten Stadt im Umkreis von 15 Feldern bei 40 bis 60 %), graue Wege bei Städten am Fluss, Schneestadt ab Stufe 3 lockerer. 2. Bilder mit `node test/stadttypen.js <ordner>` vorher und nachher, Prüfer-Agent. 3. Danach «Offen» Punkt 1 und 1b (Strasse in der Kurve, Teil A der Runde 14 prüfen lassen). Teil B der Runde 14 nicht anfangen, zuerst mich fragen. Bauen, nach `docs/` kopieren, `node test/schnell.js`, `node test/pixel.js`, `node test/neu.js`, `node test/pixgleich.js <worktree von main>`, auf `main` pushen.

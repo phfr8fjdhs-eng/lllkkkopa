@@ -725,7 +725,7 @@
     // a few tree stumps (a stone in the sand) just inside the rim
     for (let y = 1; y < h - 2; y++) for (let x = 1; x < w - 2; x++) {
       const i = y * w + x, xx = Math.floor(x - pcx), yy = Math.floor(y - pcy);
-      if (D[i] < base - 1 || D[i] > base + 0.5 || hash(xx >> 2, yy >> 2, 246) > 0.07 || (xx & 3) || (yy & 3)) continue;
+      if (D[i] < base - 2 || D[i] > base + 0.5 || hash(xx >> 2, yy >> 2, 246) > 0.22 || (xx & 3) || (yy & 3)) continue;   // (review: no stump to be seen at 0.07)
       if (d[i] === 0 || d[i + 1] === 0 || d[i + w] === 0 || d[i + w + 1] === 0 || wetAt(xx, yy) || wetAt(xx + 1, yy + 1)) continue;
       if (P.k[i] || P.k[i + 1] || P.k[i + w] || P.k[i + w + 1]) continue;
       if (TY === 1) { d[i] = TYC.clay[0][1]; d[i + 1] = TYC.clay[0][0]; continue; }
@@ -755,7 +755,7 @@
     // dark slate, terracotta rarer)
     const RF11 = [null, [C('#7c342e'), C('#934d39')], [C('#9a8e88'), C('#aa9976')], [K.wh0, K.wh1]];
     const ROOF11 = (x0, y0) => { if (!pl.organic) return null; const r = hash(x0 + 101, y0 + 57, 211); return RF11[r < 0.35 ? 0 : r < 0.47 ? 1 : r < 0.72 ? 2 : 3]; };   // (feedback on the new block 3: grey rules, the coloured roofs fewer; round 12, point 14: three clear roof colours beside the grey, each about a fifth)
-    const SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
+    let SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // (round 12, point 14) each block the shape it can take that the town has least so far (ties by its
     // place in a turn of L, two tiers, courtyard, box), so every town shows as many shapes as its lots allow
     const USED = [0, 0, 0, 0], S0 = st >> 3 & 3;
@@ -770,6 +770,16 @@
     const MG = new Uint8Array((2 * pl.R + 1) * (2 * pl.R + 1)), RR = pl.R, SW = 2 * RR + 1;
     for (const q of pl.ground) for (let yy = Math.max(-RR, q[1]); yy < Math.min(RR + 1, q[3]); yy++) for (let xx = Math.max(-RR, q[0]); xx < Math.min(RR + 1, q[2]); xx++) MG[(yy + RR) * SW + xx + RR] = q[4];
     const mgAt = (xx, yy) => (xx < -RR || yy < -RR || xx > RR || yy > RR ? 0 : MG[(yy + RR) * SW + xx + RR]);
+    // round «Stadt-Typen» (review: houses and trees on the sea, a tower on the river): a lot or a tree on
+    // the water of the landscape (wet, the plate's mask) is left out like a lot on a river, and the plan's
+    // ground under a lot left out is no paving: the plate's own ground lies there (cityPlate)
+    const wetAt = (xx, yy) => { const R = wet.R; return xx < -R || yy < -R || xx > R || yy > R || !!wet.m[(yy + R) * (2 * R + 1) + xx + R]; };
+    if (wet && pl.organic) {
+      pl.b.forEach((q, qi) => {
+        for (let yy = q[2] - 1; yy <= q[4]; yy++) for (let xx = q[1] - 1; xx <= q[3]; xx++) if (wetAt(xx, yy)) { (SK || (SK = new Set())).add(qi); return; }
+      });
+    }
+    if (SK && pl.organic) for (const qi of SK) { const q = pl.b[qi]; if (!q) continue; for (let yy = Math.max(-RR, q[2]); yy < Math.min(RR + 1, q[4]); yy++) for (let xx = Math.max(-RR, q[1]); xx < Math.min(RR + 1, q[3]); xx++) MG[(yy + RR) * SW + xx + RR] = 0; }
     // round 13, point 8: every town keeps its highest tower; when its lot lies on a river (left out, SK),
     // the tower stands on the nearest lot on free land instead of that lot's block
     let MV = -1, MT = null;
@@ -876,7 +886,7 @@
       else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
-    for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; const hv = Math.floor(hash(tx, ty, 178) * 8); put(W(ty) + 0.01, TY === 1 ? () => palm(iso, W(tx), W(ty), z, hv) : TY === 2 ? () => fir(iso, W(tx), W(ty), z, hv) : () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
+    for (const [tx, ty, tr] of pl.trees) { if ((!tr && hash(tx, ty, 177) < 0.5) || (wet && pl.organic && (wetAt(tx, ty) || wetAt(tx, ty - 1)))) continue; const hv = Math.floor(hash(tx, ty, 178) * 8); put(W(ty) + 0.01, TY === 1 ? () => palm(iso, W(tx), W(ty), z, hv) : TY === 2 ? () => fir(iso, W(tx), W(ty), z, hv) : () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
     if (near && !TY) for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
       // (round 8, review: «bus or shelter, not readable, the building's colours»): a blue roof with a light

@@ -238,6 +238,21 @@
     return pixSoon(key, () => (kind === 'city' && st === 4 && (frame & 4)) ? A.city(4, 1) : A[kind](st, turn), soon);
   };
   void SK;
+  // round «Stadt-Typen» (review: single frames up to 117 ms when a town grows at CPU 4×): a town's picture
+  // costs 1 to 4 ms once its code is warm, many times that the first time (the JIT, cold paths). So the
+  // page builds a few town pictures of each type, kept nowhere, in idle moments after it loads: the first
+  // town the player founds or grows then finds warm code. Page only, no effect on the game.
+  if (typeof requestIdleCallback === 'function' && typeof document !== 'undefined') {
+    const WARM = [[1, 0], [3, 1], [3, 2], [5, 0], [5, 1], [5, 2], [2, 2], [2, 1], [4, 0]];
+    let wk = 0;
+    const warm = function () {
+      if (wk >= WARM.length) return;
+      if (G.PIX_STYLE && G.PIX_STYLE.era !== 'mittelalter') { const w = WARM[wk]; try { A.city(w[0], 0, null, false, w[1], null); } catch (e) { wk = WARM.length; return; } }
+      wk++;
+      requestIdleCallback(warm, { timeout: 4000 });
+    };
+    setTimeout(function () { requestIdleCallback(warm, { timeout: 4000 }); }, 1500);
+  }
   // A ship's picture: the sheet's (merchant, warship) or ours (troop boat), null until the sheet is there.
   // A ship's picture, seen from above, for one of 8 directions (src/06i_pixships.js, 29.11.2026;
   // before the cut out ships of the reference, at one slant, mirrored by the heading)

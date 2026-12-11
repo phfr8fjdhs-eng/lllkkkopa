@@ -912,17 +912,17 @@ Ein Klick = deltaY 100, alle Klicks für den ganzen Weg in 1 s hinein, 0.3 s Pau
 - Pixel-Version: Nachher geht derselbe Weg bis zu den nahen Stufen, die vorher gar nicht erreicht wurden. Dort entstehen neue Kacheln, daher die Spitze von 117 ms. Kein Vergleich auf gleicher Strecke; die Sperre nach dem Zoomen (`settleMs` am gewünschten Zoom, Runde 13) gilt während des Gleitens weiter.
 
 ## Runde 15: Stadt gründen und ausbauen ohne Ruckeln (11.12.2026)
-Messung mit `node test/stadtruckeln.js` (Erde, Pixel-Version, Spiel angehalten, eine eigene Stadt auf freiem Land, Chrome headless). Pro Fall sechs Aktionen (Ruhe, Stadt setzen, Ausbau auf Stufe 3, 5, 7, 9 und 30), nach jeder Aktion 149 Bilder, zusammen 894 Bilder. Zoom «Spiel» (cam.z 12) und «nah» (cam.z 60). Vorher = `main` vor der Runde (Worktree, gleich gebaut), nachher = dieser Stand.
+Messung mit `node test/stadtruckeln.js [cpu] [zoom]` (Erde, Pixel-Version, Spiel angehalten, eine eigene Stadt auf freiem Land, Chrome headless). Pro Fall sechs Aktionen (Stadt setzen, Ausbau auf Stufe 3, 5, 7, 9 und 30), nach jeder Aktion 149 Bilder, zusammen 894 Bilder. Zoom «Spiel» (cam.z 12) und «nah» (cam.z 60). Vorher = `main` vor der Runde (Worktree, gleich gebaut), nachher = dieser Stand nach der Nachbesserung (Code vorgewärmt, siehe unten). Mehrere Läufe getrennt durch «;».
 
-| Fall | vorher über 33 ms | vorher längstes Bild | vorher Kacheln neu pro Aktion | nachher über 33 ms | nachher längstes Bild | nachher Kacheln neu |
-| --- | --- | --- | --- | --- | --- | --- |
-| CPU 1×, Spiel | 0 / 894 | 33.3 ms | 2 | 0 / 894 | 33.3 ms | 0 |
-| CPU 1×, nah | 1 / 894 | 33.4 ms | 2 | 0 / 894 | 33.3 ms | 0 |
-| CPU 4×, Spiel | 10 / 894 (zweiter Lauf 22) | 50.1 ms | 2 | 3 / 894 (zweiter Lauf 1) | 50.0 ms | 0 |
-| CPU 4×, nah | 7 / 894 | 50.1 ms | 2 | 5 / 894 | 66.6 ms | 0 |
+| Fall | vorher über 33 ms | vorher längstes Bild | vorher Kacheln neu pro Aktion | nachher über 33 ms | nachher längstes Bild | nachher Kacheln neu | Stadtbild bauen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CPU 1×, Spiel | 0 | 33.3 ms | 2 | 0 | 16.8 ms | 0 | 2 bis 6 ms |
+| CPU 1×, nah | 1 | 33.4 ms | 2 | 0 | 16.8 ms | 0 | 2 bis 19 ms |
+| CPU 4×, Spiel | 10; 22; 13 (Prüfer) | 50.1 ms | 2 | 0; 1 | 33.4 ms | 0 | 10 bis 29 ms |
+| CPU 4×, nah | 7 | 50.1 ms | 2 | 0; 1 | 33.4 ms | 0 | 11 bis 31 ms |
 
-- Echt: Gründen und Ausbauen bauen keine Kachel mehr neu (vorher 2 pro Aktion, auf jeder Zoomstufe, im Kachel-Worker und danach Hochladen auf die Grafikkarte). Bei CPU 4× auf Zoom «Spiel» gehen die Bilder über 33 ms von 10 bis 22 auf 1 bis 3 von 894 zurück.
-- Was bleibt: Das Bild der Stadt wird beim ersten Zeigen einer Stufe einmal gebaut (Häuser, Platte, Schatten). Bei Stufe 30 kostet das bei CPU 4× bis 56 ms in `View.draw` (ein Bild, danach aus dem Speicher). Das ist das längste Bild bei «nah» (66.6 ms). Kleinere Stufen kosten wenige ms. Möglich wäre, das Bild im Voraus zu bauen oder über zwei Bilder zu verteilen; nicht gemacht, weil es nur einmal pro Stadt und Stufe vorkommt.
+- Echt: Gründen und Ausbauen bauen keine Kachel mehr neu (vorher 2 pro Aktion, auf jeder Zoomstufe, im Kachel-Worker und danach Hochladen auf die Grafikkarte). Bei CPU 4× gehen die Bilder über 33 ms von 7 bis 22 auf 0 bis 1 von 894 zurück, das längste Bild von 50 auf 33 ms.
+- Erster Stand (vor der Prüfung): CPU 4×, Spiel 1 bis 3 von 894, aber einzelne Bilder bis 117 ms (Prüfer) und `View.draw` bis 92 ms, immer beim ersten Bild einer neuen Stufe. Ursache: Das Stadtbild kostet mit warmem Code 1 bis 4 ms (Node), beim ersten Mal ein Vielfaches (JIT, kalter Code, Müllabfuhr). Nachbesserung: Die Seite baut nach dem Laden in ruhigen Momenten (`requestIdleCallback`) neun Stadtbilder aller Typen und wirft sie weg (`src/06f_pixdraw.js`). Danach kostet das Bauen bei CPU 4× noch 10 bis 31 ms (Spalte «Stadtbild bauen», gemessen in `stadtruckeln.js` um `G.PixArt.city`).
+- Was bleibt: Ein neues Stadtbild kostet bei CPU 4× bis etwa 30 ms in einem Bild, einmal pro Stadt und Stufe. Wahrscheinlich gut genug. Möglich wäre, es in einem Worker zu bauen.
 - Den Typ der Stadt (Kreis mit Radius 6 und 18 Feldern über das gemalte Bild) rechnet der Kachel-Worker. Auf der Seite hätte das 40 bis 100 ms gekostet, also selbst geruckelt.
 - Ohne Aktion (Ruhe) 0 Bilder über 33 ms in allen Fällen; die Streuung des Containers bleibt (siehe «Runde 13»).
-

@@ -60,6 +60,8 @@ const NF = +(process.env.BILDER || 150);
     const g = G.debug.game, h = g.human, W = g.W, t = y * W + x;
     const gaps = [], draws = [], v = G.debug.view, orig = v.draw, j0 = G.PixWorld.stats.jobs;
     v.draw = function () { const t0 = performance.now(); const r = orig.apply(this, arguments); draws.push(performance.now() - t0); return r; };
+    const PA = G.PixArt, oc = PA.city, pics = [];   // the time of building a town's picture (one per stage and type)
+    PA.city = function () { const t0 = performance.now(); const r = oc.apply(this, arguments); pics.push(performance.now() - t0); return r; };
     let last = 0, k = 0;
     const act = () => {
       if (what === 'ruhe') return;
@@ -71,7 +73,7 @@ const NF = +(process.env.BILDER || 150);
       if (last) gaps.push(now - last);
       last = now;
       if (k === 1) act();
-      if (++k > NF) { v.draw = orig; done({ gaps: gaps, draws: draws, jobs: G.PixWorld.stats.jobs - j0 }); return; }
+      if (++k > NF) { v.draw = orig; PA.city = oc; done({ gaps: gaps, draws: draws, jobs: G.PixWorld.stats.jobs - j0, pics: pics }); return; }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -81,7 +83,7 @@ const NF = +(process.env.BILDER || 150);
   for (const what of ['ruhe', 'setzen', 'stufe3', 'stufe5', 'stufe7', 'stufe9', 'stufe30']) {
     const m = await measure(what), gaps = m.gaps.slice(1), dr = m.draws.slice().sort((a, b) => a - b);
     const s = gaps.slice().sort((a, b) => a - b), over = gaps.filter((v) => v > 33.4).length, mx = s[s.length - 1];
-    rows.push(what.padEnd(8) + ' Bilder ' + gaps.length + ', über 33 ms ' + String(over).padStart(3) + ', Median ' + s[s.length >> 1].toFixed(1) + ' ms, P95 ' + s[Math.floor(s.length * 0.95)].toFixed(1) + ' ms, grösstes ' + mx.toFixed(1) + ' ms; View.draw P95 ' + (dr[Math.floor(dr.length * 0.95)] || 0).toFixed(1) + ' grösstes ' + (dr[dr.length - 1] || 0).toFixed(1) + ' ms; Kacheln gebaut ' + m.jobs);
+    rows.push(what.padEnd(8) + ' Bilder ' + gaps.length + ', über 33 ms ' + String(over).padStart(3) + ', Median ' + s[s.length >> 1].toFixed(1) + ' ms, P95 ' + s[Math.floor(s.length * 0.95)].toFixed(1) + ' ms, grösstes ' + mx.toFixed(1) + ' ms; View.draw P95 ' + (dr[Math.floor(dr.length * 0.95)] || 0).toFixed(1) + ' grösstes ' + (dr[dr.length - 1] || 0).toFixed(1) + ' ms; Kacheln gebaut ' + m.jobs + (m.pics.length ? '; Stadtbild ' + m.pics.map((t) => t.toFixed(0)).join('+') + ' ms' : ''));
     if (process.env.BILD) await page.screenshot({ path: process.env.BILD + '_' + what + '.png' });
     if (what !== 'ruhe') { all.n += gaps.length; all.over += over; all.max = Math.max(all.max, mx); }
     if (process.env.V) console.log(what, await page.evaluate(([x, y]) => { const g = G.debug.game, u = g.structAt.get(y * g.W + x); return u ? [u.level, u.built, G.pixStage(u), g.human.gold, u.owner === g.human] : null; }, at));
