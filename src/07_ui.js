@@ -2589,7 +2589,7 @@
       if (ptr.size === 2) startPinch(); else pinch = null;
       if (ptr.size === 1) { moved = false; downAt = performance.now(); downX = e.clientX; downY = e.clientY; downType = e.pointerType; }
       else moved = true;
-      view.fly = null;
+      view.fly = null; view.zoomStop();   // a finger or the mouse on the map ends a glide of the zoom
       if (netOn) {
         // one finger draws on the net, two move the map. A touch only starts to draw after a
         // moment, so the first finger of a pinch leaves no mark.
@@ -2712,20 +2712,25 @@
       const r = cv.getBoundingClientRect(), tile = view.tileAt(e.clientX - r.left, e.clientY - r.top);
       if (tile >= 0) openRadial(tile, e.clientX - r.left, e.clientY - r.top);
     });
+    const ZOOM_STEP = 1.3;   // one click of the wheel, and Q / E
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
       if (e.shiftKey || (rdrag && rdrag.started)) { setRatio(ratio * 100 + (e.deltaY < 0 ? 5 : -5)); planKey = ''; return; }
       const r = cv.getBoundingClientRect();
-      // as OpenFront (InputHandler, TransformHandler): each step multiplies the zoom by
-      // 600 / (600 + delta); a touchpad pinch (a wheel with Ctrl, small steps) counts ten times.
-      // The wheel in pixels (some browsers count lines or pages). Until 23.11.2026 exp(-delta x
-      // 0.0016) for everything, and a pinch on a touchpad barely zoomed.
+      // The wheel in pixels (some browsers count lines or pages; a click of the wheel is about 100).
+      // 10.12.2026 («zooming is too slow»): a click zooms by 30 % (ZOOM_STEP) and glides there
+      // (View.zoomGlide); clicks in a row add up. Before, as OpenFront, 600 / (600 + delta), 14 % a click,
+      // and 25 clicks from the whole Earth to the nearest zoom. A touchpad pinch (a wheel with Ctrl,
+      // small steps) counts ten times and follows the fingers at once, without a glide.
       let d = e.deltaY || e.deltaX;
-      d *= e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-      if (e.ctrlKey && Math.abs(d) <= 10) d *= 10;
+      d *= e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const pinchPad = e.ctrlKey && Math.abs(d) <= 10;
+      if (pinchPad) d *= 10;
       else if (Math.abs(d) < 2) return;
       d = within(d, -300, 300);
-      view.zoomAt(e.clientX - r.left, e.clientY - r.top, 600 / (600 + d));
+      const f = Math.pow(ZOOM_STEP, -d / 100);
+      if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
+      else view.zoomGlide(e.clientX - r.left, e.clientY - r.top, f);
     }, { passive: false });
     window.addEventListener('resize', function () { view.resize(); });
     document.addEventListener('visibilitychange', function () { last = performance.now(); G.Audio.hush(document.hidden); });
@@ -2768,8 +2773,8 @@
         upgradeKind(b.t);
         return;
       }
-      if (k === 'e' || k === '+' || k === '=') { view.zoomAt(view.cw / 2, view.ch / 2, 1.25); return; }
-      if (k === 'q' || k === '-' || k === '_') { view.zoomAt(view.cw / 2, view.ch / 2, 0.8); return; }
+      if (k === 'e' || k === '+' || k === '=') { view.zoomGlide(view.cw / 2, view.ch / 2, ZOOM_STEP); return; }   // as strong as a click of the wheel
+      if (k === 'q' || k === '-' || k === '_') { view.zoomGlide(view.cw / 2, view.ch / 2, 1 / ZOOM_STEP); return; }
       if (k === 't') { setRatio(ratio * 100 - 10); return; }
       if (k === 'y') { setRatio(ratio * 100 + 10); return; }
       if (k === 'c') { $('bHome').click(); return; }

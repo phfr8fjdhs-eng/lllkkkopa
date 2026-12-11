@@ -72,6 +72,20 @@
     const S = g.S || 1, zz = Math.max(2.7, Math.min(4.5, N.fitZoom(110, 50) * S));   // near, but always above modelIn
     if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(222, 152, zz / S);
   }
+  // Scene 175 (10.12.2026, smooth zoom): every 4 s the view glides in on the big city with the wheel's glide
+  // (View.zoomGlide, 5 clicks at once) and out again, until you zoom yourself. Only the camera, never the game.
+  function glideTour(v, g) {
+    const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, pend: false, off: false });
+    if (a.off || !v.cam || !v.zoomGlide) return;
+    if (v.zoomGliding()) return;
+    if (a.pend) { a.pend = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 20) / 40);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.pend = true;
+    const c = v.cam, sx = (300.5 - c.x) * c.z + v.cw / 2, sy = (200.5 - c.y) * c.z + v.ch / 2;
+    v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -5 : 5));
+  }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
   const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
 
@@ -146,6 +160,17 @@
     }
   }
   G.NEUES = [
+    {
+      n: 175, date: '10.12.2026', title: 'Zoomen schneller und flüssiger',
+      text: 'Ein Klick am Mausrad zoomt jetzt 30 % statt 14 %, Q und E gleich stark: Von der ganzen Erde bis ganz nah sind es 18 Klicks statt 25. Der Zoom gleitet in einer Sechstelsekunde ans Ziel, mehrere Klicks schnell hintereinander in einem Zug, und der Punkt unter der Maus bleibt unter der Maus. Solange sich der Zoom bewegt, fehlen Namen, Reichweiten und Stufenzahlen, kurz danach blenden sie wieder ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
     {
       n: 174, date: '09.12.2026', title: 'Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah', lang: true, pixel: true,
       text: 'Wo die Strasse neben dem schrägen Gleis gerade wird, hat ihr Rand keine Kerben mehr, die Kurve ist eine saubere Treppe. Beim Sprung auf die nahe Stufe kommen die Bilder in kleinen Portionen auf die Grafikkarte, das Bild stockt nicht mehr.',

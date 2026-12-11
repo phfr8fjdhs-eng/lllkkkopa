@@ -849,13 +849,19 @@
   };
 
   // ---------- camera ----------
+  // the least and the most zoom (CSS pixels per tile)
+  View.prototype.zoomRange = function () {
+    const m = this.map;
+    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null;
+    return [Math.min(this.cw / m.W, this.ch / m.H) * 0.75, pw ? Math.max(28, pw.zMax(pw.K(this.game), this.dpr)) : 28];
+  };
   View.prototype.clampCam = function () {
     const m = this.map, c = this.cam;
     if (!m) return;
     // the pixel page (src/06j_pixworld.js): the zoom stands at whole device pixels per art pixel
     const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null, K = pw ? pw.K(this.game) : 0;
-    const zMax = pw ? Math.max(28, pw.zMax(K, this.dpr)) : 28;
-    c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, zMax);
+    const zr = this.zoomRange(), zMax = zr[1];
+    c.z = within(c.z, zr[0], zMax);
     // (round 11, final review: «the wheel and the keys hardly zoom»: zoomAt clamps twice, and the second call
     // took the snapped zoom as the wanted one, so a small step snapped back to the same stage) the wanted
     // zoom is kept while the camera still stands at its own snapped value
@@ -865,10 +871,59 @@
   View.prototype.fit = function (cover) {
     const m = this.map, c = this.cam;
     c.z = cover ? Math.max(this.cw / m.W, this.ch / m.H) : Math.min(this.cw / m.W, this.ch / m.H);
-    c.x = m.W / 2; c.y = m.H / 2; this.fly = null;
+    c.x = m.W / 2; c.y = m.H / 2; this.fly = null; this.zoomStop();
     this.clampCam();
+    this.zPrev = c.z;   // a jump to the whole map, not a zoom in motion: the names stay
+  };
+  // Smooth zoom (10.12.2026, «zooming stutters and is too slow»): the wheel and the keys set a zoom to
+  // reach (cam.zt), and View.draw glides there, about 0.15 s, the same at any frame rate (glideStep).
+  // Steps come in a queue (zq) and are taken once per frame: several clicks in a row, or many wheel
+  // events in one frame, add up and glide in one go. The point under the mouse stays under it all the
+  // way. On the pixel page the glide runs on the zoom wanted (cam.zw); clampCam snaps as before.
+  const ZOOM_TAU = 50;   // ms: e^(-150 / 50) = 5 % of the way left after 0.15 s
+  View.prototype.zoomGlide = function (sx, sy, f) {
+    const q = this.zq || (this.zq = { f: 1, sx: 0, sy: 0, n: 0 });
+    q.f *= f; q.sx = sx; q.sy = sy; q.n++;
+  };
+  View.prototype.zoomStop = function () {
+    this.cam.zt = undefined;
+    if (this.zq) { this.zq.n = 0; this.zq.f = 1; }
+  };
+  View.prototype.zoomGliding = function () { return this.cam.zt !== undefined || !!(this.zq && this.zq.n); };
+  View.prototype.glideStep = function (now) {
+    const c = this.cam, q = this.zq;
+    if (!this.map) return;
+    if (q && q.n) {
+      const zw = c.zw !== undefined && c.zs === c.z ? c.zw : c.z, zr = this.zoomRange();
+      if (c.zt === undefined) { c.zg = zw; this.zLast = now; }
+      c.zt = within((c.zt !== undefined ? c.zt : zw) * q.f, zr[0], zr[1]);
+      c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
+    }
+    if (c.zt === undefined) return;
+    const dt = within(now - this.zLast, 0, 100), k = 1 - Math.exp(-dt / ZOOM_TAU), l = Math.log(c.zt / c.zg);
+    this.zLast = now;
+    c.zg = Math.abs(l * (1 - k)) < 0.002 ? c.zt : c.zg * Math.exp(l * k);
+    // the map point under the anchor now, put back under it at the new zoom (so a pan with the keys meanwhile stays)
+    const ax = c.ax - this.cw / 2, ay = c.ay - this.ch / 2, wx = ax / c.z + c.x, wy = ay / c.z + c.y;
+    c.z = c.zg; this.clampCam();
+    c.x = wx - ax / c.z; c.y = wy - ay / c.z;
+    this.clampCam();
+    if (c.zg === c.zt) c.zt = undefined;
+  };
+  // The light picture while the zoom moves: the names, the rings of reach and the small marks of the
+  // buildings are left out, and come back faded in from 150 ms after the last move (LATE: their alpha).
+  const ZOOM_REST = 150, ZOOM_FADE = 150;
+  let LATE = 1;
+  View.prototype.zoomLight = function (now) {
+    const z = this.cam.z;
+    if (this.zPrev === undefined) this.zPrev = z;
+    if (z !== this.zPrev) { this.zPrev = z; this.zMoveAt = now; }
+    const t = this.zMoveAt === undefined ? 1e9 : now - this.zMoveAt - ZOOM_REST;
+    LATE = t <= 0 ? 0 : t >= ZOOM_FADE ? 1 : t / ZOOM_FADE;
+    return LATE;
   };
   View.prototype.zoomAt = function (sx, sy, f) {
+    this.zoomStop();
     const c = this.cam, wx = (sx - this.cw / 2) / c.z + c.x, wy = (sy - this.ch / 2) / c.z + c.y;
     c.z = (c.zw !== undefined && c.zs === c.z ? c.zw : c.z) * f; this.clampCam();   // snapped zoom (pixel page): from the wanted one
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
@@ -878,6 +933,7 @@
   // that was between the fingers when it began, so the map cannot drift away from the fingers.
   View.prototype.zoomTo = function (wx, wy, sx, sy, z) {
     const c = this.cam;
+    this.zoomStop();   // a pinch stays right at the fingers: no glide
     c.z = z; this.clampCam();
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
@@ -902,6 +958,7 @@
   };
   View.prototype.flyTo = function (x, y, z) {
     const c = this.cam;
+    this.zoomStop();
     this.fly = { x: x, y: y, z: z || c.z, fx: c.x, fy: c.y, fz: c.z, t0: performance.now() };
   };
 
@@ -910,6 +967,7 @@
     this.sharpTick(now);
     if (this.game) { this.checkAllies(); this.shadeScan(now); }
     const ctx = this.ctx, c = this.cam, dpr = this.dpr, cw = this.cw, ch = this.ch;
+    this.glideStep(now);
     if (this.fly) {
       const f = this.fly, k = Math.min(1, (now - f.t0) / 480), e = k * (2 - k);
       c.x = f.fx + (f.x - f.fx) * e; c.y = f.fy + (f.y - f.fy) * e;
@@ -917,6 +975,7 @@
       if (k >= 1) this.fly = null;
       this.clampCam();
     }
+    this.zoomLight(now);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const z = c.z, ox = cw / 2 - c.x * z, oy = ch / 2 - c.y * z;
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
@@ -972,13 +1031,13 @@
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
-    this.drawReach(ctx, g, z, ox, oy);
+    if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     this.drawStructures(ctx, g, z, ox, oy);
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    this.drawNames(ctx, g, z, ox, oy);
+    if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     this.drawRaids(ctx, g, z, ox, oy, now);
     this.drawThrusts(ctx, g, z, ox, oy, now);
@@ -3146,6 +3205,13 @@
   function levelSeenAt(n) { return 1.2 * Math.sqrt(5 / n); }
   G.levelSeenAt = levelSeenAt;
   function levelTag(ctx, n, x, y, s, fsMin) {
+    if (LATE <= 0) return;   // the light picture while the zoom moves (View.zoomLight)
+    const a0 = ctx.globalAlpha;
+    if (LATE < 1) ctx.globalAlpha = a0 * LATE;
+    levelTag0(ctx, n, x, y, s, fsMin);
+    ctx.globalAlpha = a0;
+  }
+  function levelTag0(ctx, n, x, y, s, fsMin) {
     const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
     ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -3162,6 +3228,7 @@
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(X + u, Y + 3 * u, 7 * u, u);
   }
   function pixTag(ctx, n, x, top) {
+    if (LATE < 1) return;
     const t = String(n);
     ctx.font = '10px GrenzlandPixelAll, ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = Math.round(ctx.measureText(t).width) + 6, X = Math.round(x - w / 2), Y = Math.round(top - 9);
@@ -3219,7 +3286,7 @@
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
-      if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
+      if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
         ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = '#2f7fd1'; ctx.fill();
         ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
@@ -3280,7 +3347,7 @@
         if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
-          if (own0 && !far && u.built && pic.smoke && PIX_NEAR) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
+          if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           const o = u.owner;
           ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
