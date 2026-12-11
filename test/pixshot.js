@@ -1,7 +1,8 @@
 // Screenshots of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md): a scene of
 // «Änderungen» or a game on the Earth, far, middle and near, always town and land together.
 //   node test/pixshot.js szene <n> <ordner> [x,y] [zz,zz,zz]     e.g. szene 163 docs/assets/nachher
-//   node test/pixshot.js erde <ordner> [zz,zz,zz]      PHASE=start (right after the start) or spaet (3 minutes, towns)
+//   node test/pixshot.js erde <ordner> [zz,zz,zz]      (zz: OpenFront's zoom, or z60: cam.z itself)
+//        PHASE=start (right after the start) or spaet (3 minutes, towns)
 // HTML=build/pixel.html (default), W=1280 H=760 DPR=1, Q='&gl=0' for the 2D fallback. Writes
 // <ordner>/<what>_weit.png, _mittel.png, _nah.png and prints the time per frame at each zoom.
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
@@ -19,7 +20,7 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   let dir, tag, at = null, zooms;
   if (what === 'szene') {
-    dir = a2; tag = 'szene' + a1; at = a3 ? a3.split(',').map(Number) : null; zooms = a4 ? a4.split(',').map(Number) : null;
+    dir = a2; tag = 'szene' + a1; at = a3 ? a3.split(',').map(Number) : null; zooms = a4 ? a4.split(',').map((v) => v[0] === 'z' ? v : +v) : null;
     await page.goto('file://' + HTML + '?worker=0' + (process.env.Q || ''));
     await page.waitForTimeout(800);
     // STUFE=0..4: a scene that grows a town holds it at that picture (G.neuStufe, scene 166)
@@ -33,7 +34,7 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
       if (b && hide) b.style.display = 'none';   // HIDE=1: without the bar of the scene
     }, !!process.env.HIDE);
   } else {
-    dir = a1; tag = 'erde'; zooms = a2 ? a2.split(',').map(Number) : null;
+    dir = a1; tag = 'erde'; zooms = a2 ? a2.split(',').map((v) => v[0] === 'z' ? v : +v) : null;
     await page.goto('file://' + HTML + '?worker=0&karte=erde' + (process.env.Q || ''));
     await page.waitForTimeout(800);
     await page.evaluate(() => { let q = 20260; Math.random = () => { q = (q * 1103515245 + 12345) % 2147483648; return q / 2147483648; }; });   // (round 8: the game's seed fixed, the same game every run)
@@ -93,9 +94,12 @@ const NAMES = (process.env.NAMES || 'weit,mittel,nah').split(',');
     }
     return { x: x, y: y, S: S };
   }, [at]);
-  const zz = zooms || [1.5, 3, 8];
+  // (round 14: «nah 8» was snapped back to the middle stage by clampCam, «mittel» and «nah» the same
+  // picture: near is cam.z 60 itself, a value with a leading «z» (z60) is cam.z, not OpenFront's zoom)
+  const zz = zooms || [1.5, 3, 'z60'];
   for (let i = 0; i < zz.length; i++) {
-    await page.evaluate(([x, y, z]) => { const v = G.debug.view; v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z; v.clampCam(); }, [def.x, def.y, zz[i] / def.S]);
+    const cz = String(zz[i])[0] === 'z' ? +String(zz[i]).slice(1) : zz[i] / def.S;
+    await page.evaluate(([x, y, z]) => { const v = G.debug.view; v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z; v.clampCam(); }, [def.x, def.y, cz]);
     // let tiles and pictures finish (budgeted per frame)
     await page.waitForTimeout(+(process.env.WAIT || 2500));
     const ms = await page.evaluate(() => new Promise((res) => {

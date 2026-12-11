@@ -2076,6 +2076,10 @@
       if (unit) q = unit.owner;
       else if (o && o !== h.id && game.players[o].alive) q = game.players[o];
     }
+    if (!q && hoverX >= 0 && game.phase === 'play' && $('modal').hidden && !netOn && G.VARIANT === 'pixel' && game.lang) {   // round 14: an own station or track
+      const s0 = railPeek(view.tileAt(hoverX, hoverY));
+      if (s0) { if (el.dataset.html !== s0) { el.innerHTML = s0; el.dataset.html = s0; } el.hidden = false; return; }
+    }
     if (!q) { if (!el.hidden) { el.hidden = true; el.dataset.id = ''; } return; }
     const den = Math.max(1, game.map.landTiles - game.falloutCount), tile = view.tileAt(hoverX, hoverY);
     let tag = q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = '';
@@ -2790,6 +2794,8 @@
       if (k === 'r' && game.res) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Vorkommen auf der Karte an' : 'Vorkommen auf der Karte aus'); return; }
       if (k === 'r' && game.markt) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Anlagen auf der Karte an' : 'Anlagen auf der Karte aus'); return; }
       if ((k.length === 1 && 'wasd'.indexOf(k) >= 0) || k.indexOf('arrow') === 0) { held.add(k); e.preventDefault(); return; }
+      // Shift+Z (pixel version, round 14): the next way trains stop at a town (G.ZUG, src/06_view.js); only the picture
+      if (e.shiftKey && k === 'z' && G.VARIANT === 'pixel' && G.ZUG_NAMES) { G.ZUG = (G.ZUG + 1) % G.ZUG_NAMES.length; toast('Zug ' + G.ZUG + ': ' + G.ZUG_NAMES[G.ZUG]); return; }
       // Shift with a building's number upgrades one of that kind: the nearest to the pointer that can still grow
       if (e.shiftKey && /^Digit[1-6]$/.test(e.code || '')) {
         if (e.repeat || game.phase !== 'play' || !game.human.alive) return;
@@ -3078,10 +3084,61 @@
     view.placeNames(); pump(); if (game) hudTick();
   }
   // Sounds for things that happen on the map.
+  // Round 14 (tycoon, only the page): what each own station took in (the coins of src/04b_rail.js, as the
+  // map shows them), for the pointer (railPeek), and «Erster Zug in …!» once per town and game
+  const railLog = new Map(), firstTown = new Set();
+  let railLogG = null;
+  function railCoin(f) {
+    if (!game || !game.structAt || !game.railAdj) return;
+    if (railLogG !== game) { railLogG = game; railLog.clear(); firstTown.clear(); }
+    const st = game.structAt.get(f.y * game.W + f.x);
+    if (!st || !game.railAdj.has(st.id)) return;   // (a port's ship trade: not the railway)
+    let a = railLog.get(st.id);
+    if (!a) railLog.set(st.id, a = []);
+    a.push(game.ticks, f.amt || 0);
+    while (a.length > 2 && game.ticks - a[0] > 600) a.splice(0, 2);
+    if (st.type === UT.CITY && st.owner === game.human && !firstTown.has(st.id)) {
+      firstTown.add(st.id);
+      toast('Erster Zug in ' + townName(st) + '!');
+      snd('train');
+    }
+  }
+  // a town has no name in the game: its number among the player's towns, in the order they were founded
+  function townName(st) {
+    let n = 0;
+    for (const u of game.human.units) if (u.type === UT.CITY && u.id <= st.id) n++;
+    return 'Stadt ' + n;
+  }
+  // over an own station or track: what it took in over the last minute and how many trains run on it
+  let railTiles = null, railTilesN = -1, railTilesL = null;
+  function railPeek(t) {
+    if (t < 0 || !game.rails || !game.rails.length || !game.railAdj) return '';
+    const h = game.human, W = game.W, x = t % W, y = (t / W) | 0;
+    let st = null, best = 10;
+    for (const u of h.units) if (u.built && G.isStation(u.type) && game.railAdj.has(u.id)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
+    let edges = [];
+    if (st && best <= 3) edges = game.rails.filter(function (r) { return r.a === st || r.b === st; });
+    else {
+      if (railTilesN !== game.rails.length || railTilesL !== game.rails[game.rails.length - 1]) {
+        railTilesN = game.rails.length; railTilesL = game.rails[railTilesN - 1]; railTiles = new Map();
+        for (const r of game.rails) if (r.a.owner === h) { const c = r.path.pts || r.path; for (let i = 0; i < c.length; i++) railTiles.set(c[i], r); }
+      }
+      const r = railTiles.get(t);
+      if (!r) return '';
+      edges = [r]; st = null;
+    }
+    if (!edges.length) return '';
+    const T = game.ticks, sum = function (u) { const a = railLog.get(u.id); let v = 0; if (a) for (let i = 0; i < a.length; i += 2) if (T - a[i] <= 600) v += a[i + 1]; return v; };
+    const inc = st ? sum(st) : sum(edges[0].a) + sum(edges[0].b);
+    let n = 0;
+    for (const u of game.units) if (u.active && u.type === UT.TRAIN && edges.indexOf(u.edge) >= 0) n++;
+    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) + ': Bahnhof' : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
+      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' letzte Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
+  }
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.beam) { if (seen) snd('laser', 0.2); } else if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }
     else if (f.k === 'shipboom') { if (seen) snd('boom', 0.15); }
-    else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); }
+    else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); if (f.mine) railCoin(f); }
     else if (f.k === 'flag') { if (seen) snd('flag', 0.2); }
     else if (f.k === 'launch') { if (f.mine || seen) snd('launch', 0.3); }
     else if (f.k === 'pop' && seen) snd('pop', 0.15);
