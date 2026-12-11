@@ -2,6 +2,11 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Runde 14: Option «Blaue Spur» (10.12.2026)
+Nur Anzeige (`src/06k_spur.js`). Kosten pro Bild: für jedes Fahrzeug im Bild höchstens 13 Punkte auf dem Gleis und 20 Striche (Rand und Kern in je 5 Stufen); höchstens 40 Spuren und 12 Pulse; alles in festen Puffern, keine neuen Objekte pro Bild. Einmal pro Bild ein Blick auf jede Einheit (`scan`), nur wenn eine Variante gewählt ist.
+- `node test/spurlast.js 4 60` (Szene 173 mit 60 zusätzlichen eigenen Zügen, Handy 390 × 844, Schärfe 2, CPU 4× langsamer, mittlere Stufe; Zeit von `View.draw`): aus 2.42 ms (95 %: 3.5), A 3.22 ms (6.0) bei 36 Spuren, B 3.16 ms (5.5), D 3.54 ms (6.4) bei 12 Pulsen. Also rund 1 ms mehr pro Bild an der Grenze, gut unter 16 ms.
+- `FABRIKEN=1 node test/pixleistung.js 4 300` ohne und mit `Q=&spur=a`: kein messbarer Unterschied (Bild Mittel 8.9 bis 12.2 ms ohne, 9.7 bis 11.8 ms mit; die Streuung ist grösser). Auf der Erde fuhren dort fast keine eigenen Züge, darum zeigt `spurlast.js` den schlimmsten Fall.
+
 ## Was «viele Objekte» in diesem Spiel heisst
 Grenzland zählt Truppen als Zahl pro Land, nicht als einzelne Soldaten (siehe `vision.md`: «keine einzelnen Einheiten, die man von Hand schiebt»). Was mit dem Spiel wächst, sind darum:
 - **Felder der Karte:** Weltkarte 0.9 Mio., Erde 16.3 Mio. (5600 x 2902). Das ist die grösste Zahl im Spiel.

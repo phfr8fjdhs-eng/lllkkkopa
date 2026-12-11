@@ -38,7 +38,7 @@ Noch offen:
 - Nur `src/` ändern. Danach `python3 tools/build.py` und die vier Ausgaben nach `docs/` kopieren (`CLAUDE.md`, Arbeitsablauf 2). Alles mitcommitten.
 - Prüfen: `node test/schnell.js`, `node test/pixel.js`, `node test/pixmap.js`, `HTML=build/pixel.html node test/worker.js`, `HTML=build/pixel.html node test/ui.js`, `node test/neu.js`, `node test/pixgleich.js <worktree von main>`. Speicher und Zeiten: `node test/speicher.js 1`, `node test/speicher.js 4`, `node test/prozesse.js`. Zeiten nie messen, während andere Browser-Tests laufen.
 - Bilder: `test/pixshot.js` mit `DPR=2 Q='&schaerfe=2'`. Im späten Spiel (`PHASE=spaet`) bei Zoom 1 und weiter `WAIT=25000`, sonst stehen noch gröbere Kacheln. Ausschnitte ohne Glätten vergrössern.
-- Sichtbare Änderungen brauchen eine Szene in `src/03e_neu.js` (zuletzt Szene 177).
+- Sichtbare Änderungen brauchen eine Szene in `src/03e_neu.js` (zuletzt Szene 178).
 - Doku in Schweizer Schreibweise, Code-Kommentare englisch, Commit-Texte deutsch. Jede Änderung in `doku/aenderungen.md` begründen, Recherche in `doku/recherche-runde14.md`; ab Runde 14 vor jeder Änderung nachschauen, wie 2 bis 3 bekannte Spiele es lösen.
 - Verbote, die weiter gelten: keine Strassen in der Stadt, keine Glaskuppeln, leuchtenden Fenster, Emojis, Rauten oder gepunkteten Ränder; mittelalterliche Variante nicht anfassen; 45°-Gleis nicht ändern; Pixel-Karte nur in der Pixel-Version.
 

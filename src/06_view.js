@@ -83,6 +83,8 @@
     if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = g.hiddenFrom(u, g.human) || fogHides(g, u); }
     return u.hidV;
   }
+  // round 14: option «Blaue Spur» (src/06k_spur.js, pixel version only): the helpers it draws with
+  if (G.Spur) G.Spur.use = { railAt: railAt, hid: hid, fogged: function (g, u) { return !!FOG && fogHides(g, u); }, geo: function (e, g) { return PIXEL && PW_U && G.PixWorld ? pixRailGeo(e, g) : railGeo(e, g.W); } };
   G.pixHidden = hid;   // round 4: the landscape lays no ground for a building the player does not see (src/06j_pixworld.js)
   // ---------- «Langes Spiel»: fog (only for the eye, doku/langes-spiel.md) ----------
   // FOG holds one byte per cell of the troop net (16 x 16 tiles): 1 = in sight. In sight is what
@@ -96,7 +98,7 @@
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
-  let PIXEL = false, PIXV = false, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
+  let PIXEL = false, PIXV = false, SPUR = null, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
   const PD = G.PixDraw;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
   function fogHides(g, u) {
@@ -1033,7 +1035,10 @@
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     this.drawStructures(ctx, g, z, ox, oy);
+    SPUR = PIXV && G.Spur && G.Spur.on() ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
+    if (SPUR) { SPUR.font = FONT; SPUR.cw = this.cw; SPUR.ch = this.ch; SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (SPUR) SPUR.pulses(ctx, g, z, ox, oy, now, PWK);
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
@@ -1350,6 +1355,11 @@
     };
     ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(51,217,77,0.9)';
     for (const e of pv.net) line(e.path.pts || e.path);
+    if (SPUR && SPUR.on() === 'c') {   // round 14: option «Blaue Spur» C: the coming track in blue, with the gold a minute
+      if (pv.per === undefined) pv.per = g.railGuess ? g.railGuess(h, gh.type, gh.tile).perMin : 0;
+      SPUR.preview(ctx, g, z, ox, oy, pv, pv.per);
+      return;
+    }
     ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,255,255,0.5)';
     for (const p of pv.paths) line(p);
   };
@@ -4025,6 +4035,7 @@
       this.pose(g, u, alpha);
     }
     this.drawWakes(ctx, g, z, ox, oy, alpha);
+    if (SPUR) SPUR.trails(this, ctx, g, z, ox, oy, alpha, PD && PD.fixed ? PD.fixed.lv : 9, g.lang && G.PixWorld ? G.PixWorld.K(g) : 4);   // (under the vehicles)
     ctx.lineJoin = 'round';
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
@@ -5097,6 +5108,7 @@
     while (g.fx.length) {
       const f = g.fx.shift();
       f.t0 = now; this.fxList.push(f);
+      if (SPUR) SPUR.fx(f, g, now);   // round 14: whose coin was it (option «Blaue Spur», routes and pulse)
       if (G.onFx) {
         const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy;
         G.onFx(f, x > -40 && y > -40 && x < cw + 40 && y < ch + 40);
