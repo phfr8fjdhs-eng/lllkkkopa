@@ -41,3 +41,5 @@ Die Zahlen stammen aus dem OpenFront-Quellcode (`packages/engine-lib/src/configu
 **Flugabwehr im Langen Spiel (29.11.2026):** Reichweite `150 − 360 / (Stufe + 5)` statt OpenFronts `150 − 480 / (Stufe + 5)`: Stufe 1 reicht 90 statt 70 Felder der Erde, Stufe 10 126 statt 118 (Wunsch: am Anfang zu klein). Ausserhalb des Modus wie OpenFront.
 
 **Bots und Seen (seit Runde 10, 06.12.2026):** Bots und Nationen bauen Kriegsschiffe nur an Häfen am Meer, nicht an Seen (Wasserfläche unter 5 % der grössten der Karte, `G.seaPort` in `src/05_ai.js`, Test `node test/seen.js`). OpenFront kennt diese Unterscheidung nicht; dort konnten Bots Kriegsschiffe in Binnenseen bauen, die nie ein Ziel erreichen.
+
+**Zoom mit dem Mausrad (10.12.2026):** OpenFront zoomt pro Ereignis mit 600 / (600 + delta), ein Klick also etwa 14 %, und springt sofort. Hier zoomt ein Klick 30 % (1.3^(−delta / 100)) und gleitet in etwa 0.15 s ans Ziel; Q und E gleich stark (`src/07_ui.js`, `View.zoomGlide` in `src/06_view.js`, `doku/aenderungen.md`). Grund: Spieler kamen zu langsam von der ganzen Erde bis ganz nah (25 Klicks).

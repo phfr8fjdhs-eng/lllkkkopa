@@ -4705,6 +4705,20 @@ body.placing #cv { cursor: crosshair; }
     const S = g.S || 1, zz = Math.max(2.7, Math.min(4.5, N.fitZoom(110, 50) * S));   // near, but always above modelIn
     if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(222, 152, zz / S);
   }
+  // Scene 175 (10.12.2026, smooth zoom): every 4 s the view glides in on the big city with the wheel's glide
+  // (View.zoomGlide, 5 clicks at once) and out again, until you zoom yourself. Only the camera, never the game.
+  function glideTour(v, g) {
+    const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, pend: false, off: false });
+    if (a.off || !v.cam || !v.zoomGlide) return;
+    if (v.zoomGliding()) return;
+    if (a.pend) { a.pend = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 20) / 40);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.pend = true;
+    const c = v.cam, sx = (300.5 - c.x) * c.z + v.cw / 2, sy = (200.5 - c.y) * c.z + v.ch / 2;
+    v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -5 : 5));
+  }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
   const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
 
@@ -4780,7 +4794,7 @@ body.placing #cv { cursor: crosshair; }
   }
   G.NEUES = [
     {
-      n: 176, date: '10.12.2026', title: 'Pixel-Version: die Bahn bringt sichtbar Geld', lang: true, pixel: true,
+      n: 177, date: '10.12.2026', title: 'Pixel-Version: die Bahn bringt sichtbar Geld', lang: true, pixel: true,
       text: 'Kommt ein eigener Zug am Bahnhof an, steigt der Betrag in Gold über dem Bahnhof auf (nur nah und mittel, höchstens 30 auf einmal). Die Wagen tragen Container in der Spielerfarbe, am Bahnsteig werden sie einer nach dem anderen ausgeladen. Der Bahnhof wächst mit der Stadt: ab Stufe 3 stehen Lastwagen auf dem Vorplatz, ab Stufe 5 wartet ein Zug auf einem Abstellgleis daneben. Der erste Zug in einer Stadt wird mit Ton gemeldet. Zeigt man auf ein eigenes Gleis oder einen Bahnhof, sieht man die Einnahmen der letzten Minute und die Zahl der Züge.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
@@ -4793,7 +4807,7 @@ body.placing #cv { cursor: crosshair; }
       }
     },
     {
-      n: 175, date: '10.12.2026', title: 'Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer', lang: true, pixel: true,
+      n: 176, date: '10.12.2026', title: 'Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer', lang: true, pixel: true,
       text: 'Der Zug fährt nicht mehr über die Häuser: Er bleibt ganz auf dem Gleis, steht beim Abfahren kurz am Bahnsteig und hält beim Ankommen mit der Lok am Prellbock. Danach bleibt er ein paar Sekunden stehen. Jedes Gleis hat an einer Stadt seinen eigenen Bahnhof, und der Bahnsteig ist so lang wie das gerade Stück am Ende, bis zur Länge eines ganzen Zuges. Zum Vergleichen gibt es sieben Arten von Bahnhof: Umschalten mit Shift+Z oder mit ?zug=0 bis ?zug=6 in der Adresse. Auf der Wiese liegen grosse, runde helle Flächen und kleine dunkle Büschel statt langer, zackiger Streifen.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
@@ -4804,6 +4818,17 @@ body.placing #cv { cursor: crosshair; }
         if (a.done || !N || !N.flyTo || g.ticks < 8) return;
         a.done = true; N.flyTo(21, 14, N.fitZoom(12, 8));
       }
+    },
+    {
+      n: 175, date: '10.12.2026', title: 'Zoomen schneller und flüssiger',
+      text: 'Ein Klick am Mausrad zoomt jetzt 30 % statt 14 %, Q und E gleich stark: Von der ganzen Erde bis ganz nah sind es 18 Klicks statt 25. Der Zoom gleitet in einer Sechstelsekunde ans Ziel, mehrere Klicks schnell hintereinander in einem Zug, und der Punkt unter der Maus bleibt unter der Maus. Solange sich der Zoom bewegt, fehlen Namen, Reichweiten und Stufenzahlen, kurz danach blenden sie wieder ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
     },
     {
       n: 174, date: '09.12.2026', title: 'Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah', lang: true, pixel: true,
@@ -11399,13 +11424,19 @@ void main() {
   };
 
   // ---------- camera ----------
+  // the least and the most zoom (CSS pixels per tile)
+  View.prototype.zoomRange = function () {
+    const m = this.map;
+    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null;
+    return [Math.min(this.cw / m.W, this.ch / m.H) * 0.75, pw ? Math.max(28, pw.zMax(pw.K(this.game), this.dpr)) : 28];
+  };
   View.prototype.clampCam = function () {
     const m = this.map, c = this.cam;
     if (!m) return;
     // the pixel page (src/06j_pixworld.js): the zoom stands at whole device pixels per art pixel
     const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null, K = pw ? pw.K(this.game) : 0;
-    const zMax = pw ? Math.max(28, pw.zMax(K, this.dpr)) : 28;
-    c.z = within(c.z, Math.min(this.cw / m.W, this.ch / m.H) * 0.75, zMax);
+    const zr = this.zoomRange(), zMax = zr[1];
+    c.z = within(c.z, zr[0], zMax);
     // (round 11, final review: «the wheel and the keys hardly zoom»: zoomAt clamps twice, and the second call
     // took the snapped zoom as the wanted one, so a small step snapped back to the same stage) the wanted
     // zoom is kept while the camera still stands at its own snapped value
@@ -11415,10 +11446,59 @@ void main() {
   View.prototype.fit = function (cover) {
     const m = this.map, c = this.cam;
     c.z = cover ? Math.max(this.cw / m.W, this.ch / m.H) : Math.min(this.cw / m.W, this.ch / m.H);
-    c.x = m.W / 2; c.y = m.H / 2; this.fly = null;
+    c.x = m.W / 2; c.y = m.H / 2; this.fly = null; this.zoomStop();
     this.clampCam();
+    this.zPrev = c.z;   // a jump to the whole map, not a zoom in motion: the names stay
+  };
+  // Smooth zoom (10.12.2026, «zooming stutters and is too slow»): the wheel and the keys set a zoom to
+  // reach (cam.zt), and View.draw glides there, about 0.15 s, the same at any frame rate (glideStep).
+  // Steps come in a queue (zq) and are taken once per frame: several clicks in a row, or many wheel
+  // events in one frame, add up and glide in one go. The point under the mouse stays under it all the
+  // way. On the pixel page the glide runs on the zoom wanted (cam.zw); clampCam snaps as before.
+  const ZOOM_TAU = 50;   // ms: e^(-150 / 50) = 5 % of the way left after 0.15 s
+  View.prototype.zoomGlide = function (sx, sy, f) {
+    const q = this.zq || (this.zq = { f: 1, sx: 0, sy: 0, n: 0 });
+    q.f *= f; q.sx = sx; q.sy = sy; q.n++;
+  };
+  View.prototype.zoomStop = function () {
+    this.cam.zt = undefined;
+    if (this.zq) { this.zq.n = 0; this.zq.f = 1; }
+  };
+  View.prototype.zoomGliding = function () { return this.cam.zt !== undefined || !!(this.zq && this.zq.n); };
+  View.prototype.glideStep = function (now) {
+    const c = this.cam, q = this.zq;
+    if (!this.map) return;
+    if (q && q.n) {
+      const zw = c.zw !== undefined && c.zs === c.z ? c.zw : c.z, zr = this.zoomRange();
+      if (c.zt === undefined) { c.zg = zw; this.zLast = now; }
+      c.zt = within((c.zt !== undefined ? c.zt : zw) * q.f, zr[0], zr[1]);
+      c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
+    }
+    if (c.zt === undefined) return;
+    const dt = within(now - this.zLast, 0, 100), k = 1 - Math.exp(-dt / ZOOM_TAU), l = Math.log(c.zt / c.zg);
+    this.zLast = now;
+    c.zg = Math.abs(l * (1 - k)) < 0.002 ? c.zt : c.zg * Math.exp(l * k);
+    // the map point under the anchor now, put back under it at the new zoom (so a pan with the keys meanwhile stays)
+    const ax = c.ax - this.cw / 2, ay = c.ay - this.ch / 2, wx = ax / c.z + c.x, wy = ay / c.z + c.y;
+    c.z = c.zg; this.clampCam();
+    c.x = wx - ax / c.z; c.y = wy - ay / c.z;
+    this.clampCam();
+    if (c.zg === c.zt) c.zt = undefined;
+  };
+  // The light picture while the zoom moves: the names, the rings of reach and the small marks of the
+  // buildings are left out, and come back faded in from 150 ms after the last move (LATE: their alpha).
+  const ZOOM_REST = 150, ZOOM_FADE = 150;
+  let LATE = 1;
+  View.prototype.zoomLight = function (now) {
+    const z = this.cam.z;
+    if (this.zPrev === undefined) this.zPrev = z;
+    if (z !== this.zPrev) { this.zPrev = z; this.zMoveAt = now; }
+    const t = this.zMoveAt === undefined ? 1e9 : now - this.zMoveAt - ZOOM_REST;
+    LATE = t <= 0 ? 0 : t >= ZOOM_FADE ? 1 : t / ZOOM_FADE;
+    return LATE;
   };
   View.prototype.zoomAt = function (sx, sy, f) {
+    this.zoomStop();
     const c = this.cam, wx = (sx - this.cw / 2) / c.z + c.x, wy = (sy - this.ch / 2) / c.z + c.y;
     c.z = (c.zw !== undefined && c.zs === c.z ? c.zw : c.z) * f; this.clampCam();   // snapped zoom (pixel page): from the wanted one
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
@@ -11428,6 +11508,7 @@ void main() {
   // that was between the fingers when it began, so the map cannot drift away from the fingers.
   View.prototype.zoomTo = function (wx, wy, sx, sy, z) {
     const c = this.cam;
+    this.zoomStop();   // a pinch stays right at the fingers: no glide
     c.z = z; this.clampCam();
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
@@ -11452,6 +11533,7 @@ void main() {
   };
   View.prototype.flyTo = function (x, y, z) {
     const c = this.cam;
+    this.zoomStop();
     this.fly = { x: x, y: y, z: z || c.z, fx: c.x, fy: c.y, fz: c.z, t0: performance.now() };
   };
 
@@ -11460,6 +11542,7 @@ void main() {
     this.sharpTick(now);
     if (this.game) { this.checkAllies(); this.shadeScan(now); }
     const ctx = this.ctx, c = this.cam, dpr = this.dpr, cw = this.cw, ch = this.ch;
+    this.glideStep(now);
     if (this.fly) {
       const f = this.fly, k = Math.min(1, (now - f.t0) / 480), e = k * (2 - k);
       c.x = f.fx + (f.x - f.fx) * e; c.y = f.fy + (f.y - f.fy) * e;
@@ -11467,6 +11550,7 @@ void main() {
       if (k >= 1) this.fly = null;
       this.clampCam();
     }
+    this.zoomLight(now);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const z = c.z, ox = cw / 2 - c.x * z, oy = ch / 2 - c.y * z;
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
@@ -11522,13 +11606,13 @@ void main() {
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
-    this.drawReach(ctx, g, z, ox, oy);
+    if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     this.drawStructures(ctx, g, z, ox, oy);
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    this.drawNames(ctx, g, z, ox, oy);
+    if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     this.drawRaids(ctx, g, z, ox, oy, now);
     this.drawThrusts(ctx, g, z, ox, oy, now);
@@ -13831,6 +13915,13 @@ void main() {
   function levelSeenAt(n) { return 1.2 * Math.sqrt(5 / n); }
   G.levelSeenAt = levelSeenAt;
   function levelTag(ctx, n, x, y, s, fsMin) {
+    if (LATE <= 0) return;   // the light picture while the zoom moves (View.zoomLight)
+    const a0 = ctx.globalAlpha;
+    if (LATE < 1) ctx.globalAlpha = a0 * LATE;
+    levelTag0(ctx, n, x, y, s, fsMin);
+    ctx.globalAlpha = a0;
+  }
+  function levelTag0(ctx, n, x, y, s, fsMin) {
     const fs = Math.round(Math.max(fsMin || 9, s * 0.3)), ty = y - s * 0.45 - fs * 0.35;
     ctx.font = '800 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -13847,6 +13938,7 @@ void main() {
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(X + u, Y + 3 * u, 7 * u, u);
   }
   function pixTag(ctx, n, x, top) {
+    if (LATE < 1) return;
     const t = String(n);
     ctx.font = '10px GrenzlandPixelAll, ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = Math.round(ctx.measureText(t).width) + 6, X = Math.round(x - w / 2), Y = Math.round(top - 9);
@@ -13904,7 +13996,7 @@ void main() {
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
-      if (u.uni && u.built) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
+      if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
         ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = '#2f7fd1'; ctx.fill();
         ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
@@ -13965,7 +14057,7 @@ void main() {
         if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
-          if (own0 && !far && u.built && pic.smoke && PIX_NEAR) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
+          if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           const o = u.owner;
           ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
@@ -19454,7 +19546,7 @@ void main() {
       if (ptr.size === 2) startPinch(); else pinch = null;
       if (ptr.size === 1) { moved = false; downAt = performance.now(); downX = e.clientX; downY = e.clientY; downType = e.pointerType; }
       else moved = true;
-      view.fly = null;
+      view.fly = null; view.zoomStop();   // a finger or the mouse on the map ends a glide of the zoom
       if (netOn) {
         // one finger draws on the net, two move the map. A touch only starts to draw after a
         // moment, so the first finger of a pinch leaves no mark.
@@ -19577,20 +19669,25 @@ void main() {
       const r = cv.getBoundingClientRect(), tile = view.tileAt(e.clientX - r.left, e.clientY - r.top);
       if (tile >= 0) openRadial(tile, e.clientX - r.left, e.clientY - r.top);
     });
+    const ZOOM_STEP = 1.3;   // one click of the wheel, and Q / E
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
       if (e.shiftKey || (rdrag && rdrag.started)) { setRatio(ratio * 100 + (e.deltaY < 0 ? 5 : -5)); planKey = ''; return; }
       const r = cv.getBoundingClientRect();
-      // as OpenFront (InputHandler, TransformHandler): each step multiplies the zoom by
-      // 600 / (600 + delta); a touchpad pinch (a wheel with Ctrl, small steps) counts ten times.
-      // The wheel in pixels (some browsers count lines or pages). Until 23.11.2026 exp(-delta x
-      // 0.0016) for everything, and a pinch on a touchpad barely zoomed.
+      // The wheel in pixels (some browsers count lines or pages; a click of the wheel is about 100).
+      // 10.12.2026 («zooming is too slow»): a click zooms by 30 % (ZOOM_STEP) and glides there
+      // (View.zoomGlide); clicks in a row add up. Before, as OpenFront, 600 / (600 + delta), 14 % a click,
+      // and 25 clicks from the whole Earth to the nearest zoom. A touchpad pinch (a wheel with Ctrl,
+      // small steps) counts ten times and follows the fingers at once, without a glide.
       let d = e.deltaY || e.deltaX;
-      d *= e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-      if (e.ctrlKey && Math.abs(d) <= 10) d *= 10;
+      d *= e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const pinchPad = e.ctrlKey && Math.abs(d) <= 10;
+      if (pinchPad) d *= 10;
       else if (Math.abs(d) < 2) return;
       d = within(d, -300, 300);
-      view.zoomAt(e.clientX - r.left, e.clientY - r.top, 600 / (600 + d));
+      const f = Math.pow(ZOOM_STEP, -d / 100);
+      if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
+      else view.zoomGlide(e.clientX - r.left, e.clientY - r.top, f);
     }, { passive: false });
     window.addEventListener('resize', function () { view.resize(); });
     document.addEventListener('visibilitychange', function () { last = performance.now(); G.Audio.hush(document.hidden); });
@@ -19635,8 +19732,8 @@ void main() {
         upgradeKind(b.t);
         return;
       }
-      if (k === 'e' || k === '+' || k === '=') { view.zoomAt(view.cw / 2, view.ch / 2, 1.25); return; }
-      if (k === 'q' || k === '-' || k === '_') { view.zoomAt(view.cw / 2, view.ch / 2, 0.8); return; }
+      if (k === 'e' || k === '+' || k === '=') { view.zoomGlide(view.cw / 2, view.ch / 2, ZOOM_STEP); return; }   // as strong as a click of the wheel
+      if (k === 'q' || k === '-' || k === '_') { view.zoomGlide(view.cw / 2, view.ch / 2, 1 / ZOOM_STEP); return; }
       if (k === 't') { setRatio(ratio * 100 - 10); return; }
       if (k === 'y') { setRatio(ratio * 100 + 10); return; }
       if (k === 'c') { $('bHome').click(); return; }
