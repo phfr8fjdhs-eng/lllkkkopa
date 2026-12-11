@@ -762,6 +762,13 @@ body.placing #cv { cursor: crosshair; }
     .setsel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
     .setsel span { white-space: nowrap; }
     .setsel select { flex: 1; min-width: 0; background: #16202a; color: #e8eef3; border: 1px solid #3a4a58; border-radius: 8px; padding: 7px 8px; font: inherit; }
+/* round 14, part A point 4: the pixel version's controls a fifth smaller on a screen of 700 px and
+   more, so the map has room (rankings, troop panel, build bar, tools); all by the same factor, so the
+   build bar keeps its place beside the troop panel */
+@media (min-width: 700px) {
+  body.pix #bottom, body.pix #lb, body.pix #hotbar { zoom: 0.8; }
+  body.pix #tools { zoom: 0.85; }
+}
 </style>
 </head>
 <body>

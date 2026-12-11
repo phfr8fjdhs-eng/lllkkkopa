@@ -76,3 +76,16 @@ Quellen:
 - Mini Metro, Gestaltung: https://mechanicsofmagic.com/2023/04/22/visual-design-of-games-mini-metro/
 - Mini Metro, Rezension (Lesbarkeit): https://gamingtrend.com/feature/reviews/metro-mania-mini-metro-review
 - Mini Metro im App Store (Fehlerbehebung gelbe Linie): https://apps.apple.com/ca/app/mini-metro/id837860959?uo=2
+
+## Teil A (11.12.2026): weite Ansicht, Bedienung, Gleise
+Nachgeholt nach dem Bau (die Regel verlangt die Recherche vorher; die Ergebnisse stützen die gebauten Punkte).
+| Spiel | Wie es dort gelöst ist | Was wir übernehmen |
+| --- | --- | --- |
+| Europa Universalis IV | Weit weg schaltet die Karte auf ein Modell mit weniger Einzelheiten um (laut einem Entwickler im Forum, damit es nicht ruckelt), Angaben zu Besitztümern zeigt sie nur nah. | Punkt 3: weit weg von fremden Spielern nur die Städte, Häfen und Fabriken erst ab zz 2. |
+| OpenTTD | Leiste «Transparenz» (Strg + 4): Arten von Objekten durchsichtig oder unsichtbar schalten, damit die Karte lesbar bleibt, wenn viel gebaut ist. | Punkt 5: die Gleise selbst leiser zeichnen, die Bahnhöfe bleiben hell (keine Schaltfläche, die Grundfarbe ist ruhiger). |
+| Civilization VI | Einstellung «Grösse der Oberfläche» (100, 150, 200 %) und eine eigene Schriftgrösse. | Punkt 4: die Bedienung der Pixel-Version auf grossen Bildschirmen ein Fünftel kleiner, alle Teile im selben Verhältnis. |
+
+Quellen:
+- Europa Universalis IV, Forum «panning lag in zoom level 2»: https://admin-forum.paradoxplaza.com/forum/threads/panning-lag-in-zoom-level-2.1714320
+- OpenTTD, Handbuch «Transparency options»: https://wiki.openttd.org/en/Manual/Transparency options
+- Civilization VI, Steam-Diskussion zur Grösse der Oberfläche: https://steamcommunity.com/app/289070/discussions/0/1471966894871373681
