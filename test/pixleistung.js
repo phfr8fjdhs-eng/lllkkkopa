@@ -15,7 +15,7 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300), FAB = !!proc
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const cdp = await ctx.newCDPSession(page);
-  await page.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&karte=erde' + (process.env.Q || ''));   // Q='&spur=a': with the option «Blaue Spur»
+  await page.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&karte=erde' + (process.env.Q || ''));   // Q='&…': more switches in the address
   await page.waitForTimeout(800);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   const t0 = Date.now();
@@ -67,14 +67,13 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300), FAB = !!proc
       const v = G.debug.view, g = G.debug.game, W = g.W, cx = Math.round((9.2 - G.EARTH_LON0) / 360 * W);
       v.fly = null; v.cam.x = cx; v.cam.y = 700; v.cam.z = zz; v.clampCam();
       const start = performance.now();
-      let ready = -1, frames = [], last = 0, k = 0, sp = 0;
+      let ready = -1, frames = [], last = 0, k = 0;
       // the page's own work per frame: View.draw (the simulation runs in its worker in a real game; here,
       // with ?worker=0 to place the towns, it runs on the page too and is not counted)
       const draws = [], orig = v.draw;
       v.draw = function () { const t = performance.now(); const r = orig.apply(this, arguments); if (ready >= 0) draws.push(performance.now() - t); return r; };
       const loop = (now) => {
         if (ready < 0 && G.PixWorld.covers(v, g, v.cam.z, v.cw / 2 - v.cam.x * v.cam.z, v.ch / 2 - v.cam.y * v.cam.z) && !G.PixWorld.queue.length) ready = now - start;
-        if (G.Spur) sp = Math.max(sp, G.Spur.drawn);
         if (ready >= 0 || now - start > 20000) {
           if (last) frames.push(now - last);
           last = now;
@@ -82,7 +81,7 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300), FAB = !!proc
           if (++k > 180) {
             frames.sort((a, b) => a - b); draws.sort((a, b) => a - b); v.draw = orig;
             const m = performance.memory || {};
-            done({ spuren: sp, z: +v.cam.z.toFixed(2), fertigMs: Math.round(ready), bildMittel: +(draws.reduce((a, b) => a + b, 0) / draws.length).toFixed(1), bildP95: +draws[Math.floor(draws.length * 0.95)].toFixed(1), abstandMittel: +(frames.reduce((a, b) => a + b, 0) / frames.length).toFixed(1), abstandP95: +frames[Math.floor(frames.length * 0.95)].toFixed(1), zeichnenMs: +(G.PixWorld.stats.drawMs || 0).toFixed(2), kacheln: G.PixWorld.stats.tiles, kachelMB: +(G.PixWorld.stats.bytes / 1048576).toFixed(1), heapMB: Math.round((m.usedJSHeapSize || 0) / 1048576) });
+            done({ z: +v.cam.z.toFixed(2), fertigMs: Math.round(ready), bildMittel: +(draws.reduce((a, b) => a + b, 0) / draws.length).toFixed(1), bildP95: +draws[Math.floor(draws.length * 0.95)].toFixed(1), abstandMittel: +(frames.reduce((a, b) => a + b, 0) / frames.length).toFixed(1), abstandP95: +frames[Math.floor(frames.length * 0.95)].toFixed(1), zeichnenMs: +(G.PixWorld.stats.drawMs || 0).toFixed(2), kacheln: G.PixWorld.stats.tiles, kachelMB: +(G.PixWorld.stats.bytes / 1048576).toFixed(1), heapMB: Math.round((m.usedJSHeapSize || 0) / 1048576) });
             return;
           }
         }

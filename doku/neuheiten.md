@@ -11,7 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 10.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 176 | 10.12. | Pixel-Version: Blaue Spur (in den Einstellungen wählbar) | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu ein Hafen von Ostland, damit Handelsschiffe fahren; die Ansicht zeigt im Wechsel (je 9 s) A Leuchtspur, B Handelswege, D Puls bei Einnahmen (`def.spur`, `look`) |
+| 176 | 10.12. | Pixel-Version: Blaue Spur, die Handelswege | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu ein Hafen von Ostland, damit Handelsschiffe fahren; die Handelswege sind von Anfang an eingeschaltet (`def.spur`) |
 | 175 | 10.12. | Zoomen schneller und flüssiger | Grosse Karte wie 119 mit drei eigenen Städten (Stufe 30, 10, 5), Varnholm und Brenna. Alle 4 s gleitet die Ansicht auf die grosse Stadt zu (fünf Klicks auf einmal, `View.zoomGlide`) und wieder hinaus, bis man selbst zoomt; Namen und Stufen fehlen während des Gleitens |
 | 174 | 09.12. | Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Kurve vor der Stadt, wo die Strasse neben dem Gleis von schräg nach gerade biegt (Rand ohne Kerben). Beim Sprung auf nah gehen auch die Teile der nahen Stufe über das Budget pro Bild |
 | 171 | 06.12. | Pixel-Version: Länder je nach Zoom, Städte in der Landschaft, Bahn lesbar | Nur auf der Pixel-Seite. Gleiche Karte wie 170 (Berg mit Schnee oben links); eine grosse Stadt (Level 30, ein Haufen ohne Strassen) und eine kleine, Fabrik und Hafen auf hellem Boden, Züge auf dem Gleis zum Bahnhof; Ostland nebenan für die Länderfarben beim Zoomen |

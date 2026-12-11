@@ -2,7 +2,7 @@
 
 Feste Regel ab Runde 14: Vor jedem Fehler und jeder neuen Funktion nachschauen, wie 2 bis 3 bekannte Spiele dasselbe Problem lösen. Pro Punkt: Spiel, wie es dort gelöst ist, Link, was wir übernehmen. Nur die Idee übernehmen, keine Bilder, Namen oder Logos.
 
-## Zug und Bahnhof (Varianten `?zug=0` bis `?zug=6`)
+## Zug und Bahnhof (Varianten `?zug=0` bis `?zug=6`; gewählt am 11.12.2026: 1, Kopfbahnhof)
 | Spiel | Wie es dort gelöst ist | Was wir übernehmen |
 | --- | --- | --- |
 | OpenTTD | Eine Bahnhofskachel hat mindestens drei Bilder: Gleis mit Boden, Hintergrund und Vordergrund. Der Zug fährt zwischen Hinter- und Vordergrund. Was über die ganze Kachel reicht, kommt in den Hintergrund, der Rest in den Vordergrund, so fährt der Zug «darunter». | Variante 2 (Hallendach) und 4 (Portal): das Dach und das Portal in einem zweiten Durchgang nach den Zügen zeichnen (`topPix`). |
@@ -58,7 +58,7 @@ Quellen:
 - **SimCity (2013), Datenkarten:** Eine Reihe von Datenansichten über der Stadt, mit Kürzeln durchzuschalten. Die Stadt wird dabei blass, die Daten liegen farbig darüber. Schon das erste SimCity hatte eine Ebene «Verkehrsdichte».
 - **Mini Metro:** Kräftige Farben und einfache Formen wie auf einem echten Netzplan, gerade Linien. Rezensionen loben, dass man auch ein volles Netz mit vielen fahrenden Zügen lesen kann. Es gibt einen Nacht- und einen Farbenblind-Modus. Eine Fehlerbehebung betraf Fahrgäste, die man auf der gelben Linie schlecht sah: Kontrast zur Linie ist wichtig.
 
-### Gewählt (Blaue Spur)
+### Gewählt (Blaue Spur; zum Vergleichen, am 11.12.2026 blieb nur B)
 - **A Leuchtspur:** kurz (etwa die Länge des Fahrzeugs), läuft nach hinten aus, 2.5 Kunstpixel breit, halb durchsichtig. Nur nah und mittel, damit die Karte weit weg ruhig bleibt. Höchstens 40 Spuren pro Bild.
 - **B Handelswege:** wie die Datenansichten von SimCity und Cities: Skylines eine eigene Ansicht, die man ein- und ausschaltet (Shift + B oder Knopf «B»). Die Karte wird etwas dunkler, die Routen liegen hell darüber, dicker je mehr Gold sie in der letzten Minute gebracht haben (Wurzel, damit kleine Routen sichtbar bleiben). Lichtpunkte laufen in Fahrtrichtung, wie die Fahrzeuge in der Verkehrsansicht.
 - **C Vorschau:** wie das Hervorheben einer Route in Anno beim Darüberfahren: das kommende Gleis gestrichelt, die Städte mit einem Ring, die Einnahmen an der Linie.

@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, spur: '', keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -218,8 +218,7 @@
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
     applyVol();
-    if (!/^[abcd]?$/.test(cfg.spur)) cfg.spur = '';
-    if (G.Spur) G.Spur.mode = cfg.spur;   // round 14: option «Blaue Spur» (pixel version, src/06k_spur.js)
+    delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
@@ -713,7 +712,7 @@
     $('peek').hidden = true; trainSeen = 0; shipSeen = 0; incAt = -99; incLog.length = 0; $('incLine').hidden = true; $('incLine').dataset.html = '';
     $('bTech').hidden = true; $('techFab').hidden = true; $('bNet').hidden = true; $('bNet').setAttribute('aria-pressed', 'false'); $('netBar').hidden = true; $('commit').textContent = ''; quick = null; $('brushBtns').hidden = true; syncBrushBtns(); showKeys(false);
     $('bRes').hidden = true;
-    if (G.Spur) { G.Spur.reset(); G.Spur.show = false; G.Spur.scene = game.lv && game.lv.def && game.lv.def.spur || ''; if (G.Spur.scene === 'b') G.Spur.show = true; }   // round 14: «Blaue Spur», a scene may show its own
+    if (G.Spur) { G.Spur.reset(); G.Spur.show = !!(game.lv && game.lv.def && game.lv.def.spur); }   // round 14: the trade routes view, a scene may show it
     plans.length = 0; syncPlans();
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
     $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear();
@@ -1157,20 +1156,15 @@
     G.Audio.apply();
   }
   let setBack = 'menu';
-  // round 14: option «Blaue Spur» (pixel version only, src/06k_spur.js)
-  const SPUR_NAMES = [['', 'Aus', 'Keine Spur.'],
-    ['a', 'A · Leuchtspur', 'Deine Züge, Handelsschiffe und Frachtflugzeuge ziehen eine kurze hellblaue Spur hinter sich her (nah und mittel). So siehst du, wo Waren fliessen.'],
-    ['b', 'B · Handelswege', 'Shift + B oder der Knopf «B» oben rechts zeigt alle deine Bahn- und Schiffsrouten als blaue Linien, dicker, je mehr Gold sie in der letzten Minute gebracht haben.'],
-    ['c', 'C · Vorschau beim Bauen', 'Beim Platzieren von Fabrik, Stadt oder Hafen zeigt eine blaue gestrichelte Linie, wo das Gleis hinkommt und mit welchen Städten es verbindet, mit den geschätzten Einnahmen pro Minute.'],
-    ['d', 'D · Puls bei Einnahmen', 'Kommt ein Zug an, läuft ein kurzer blauer Lichtpuls vom Bahnhof das Gleis entlang zurück zur Fabrik.']];
+  // round 14: option «Blaue Spur» (pixel version only, src/06k_spur.js): the trade routes view, Shift + B
   function spurBtn() {
     const b = $('bSpur');
     if (!b) return;
-    b.hidden = !(PIX && G.Spur && game && game.phase !== 'spawn' && G.Spur.on() === 'b');
+    b.hidden = !(PIX && G.Spur && game && game.phase !== 'spawn');
     b.setAttribute('aria-pressed', G.Spur && G.Spur.show ? 'true' : 'false');
   }
   function spurToggle() {
-    if (!G.Spur || G.Spur.on() !== 'b') return;
+    if (!G.Spur) return;
     G.Spur.show = !G.Spur.show;
     spurBtn();
     toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
@@ -1186,8 +1180,6 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX && G.Spur ? '<h4>Grafik</h4><label class="setsel" for="sSpur"><span>Blaue Spur</span><select id="sSpur">' + SPUR_NAMES.map(function (o) { return '<option value="' + o[0] + '"' + (cfg.spur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-        '<p class="notes">' + (SPUR_NAMES.find(function (o) { return o[0] === cfg.spur; }) || SPUR_NAMES[0])[2] + (G.Spur.url ? ' Die Adresse wählt gerade ?spur=' + G.Spur.url + '.' : '') + '</p>' : '') +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
     KEYS.forEach(function (g) {
       h += '<h5>' + g[0] + '</h5>';
@@ -1201,7 +1193,6 @@
     openModal(h, 'settings');
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
-    if ($('sSpur')) $('sSpur').addEventListener('change', function () { cfg.spur = this.value; G.Spur.mode = cfg.spur; G.Spur.show = false; saveCfg(); spurBtn(); showSettings(); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -2794,8 +2785,6 @@
       if (k === 'r' && game.res) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Vorkommen auf der Karte an' : 'Vorkommen auf der Karte aus'); return; }
       if (k === 'r' && game.markt) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Anlagen auf der Karte an' : 'Anlagen auf der Karte aus'); return; }
       if ((k.length === 1 && 'wasd'.indexOf(k) >= 0) || k.indexOf('arrow') === 0) { held.add(k); e.preventDefault(); return; }
-      // Shift+Z (pixel version, round 14): the next way trains stop at a town (G.ZUG, src/06_view.js); only the picture
-      if (e.shiftKey && k === 'z' && G.VARIANT === 'pixel' && G.ZUG_NAMES) { G.ZUG = (G.ZUG + 1) % G.ZUG_NAMES.length; toast('Zug ' + G.ZUG + ': ' + G.ZUG_NAMES[G.ZUG]); return; }
       // Shift with a building's number upgrades one of that kind: the nearest to the pointer that can still grow
       if (e.shiftKey && /^Digit[1-6]$/.test(e.code || '')) {
         if (e.repeat || game.phase !== 'play' || !game.human.alive) return;
@@ -2809,7 +2798,7 @@
       if (k === 'y') { setRatio(ratio * 100 + 10); return; }
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
-      if (k === 'b' && e.shiftKey && G.Spur && G.Spur.on() === 'b') { spurToggle(); return; }   // round 14: the trade routes view
+      if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
