@@ -8,9 +8,12 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 10.12.2026)
+## Die Szenen (Stand 11.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 179 | 11.12. | Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu Hafen und Verteidigung von Ostland; die Ansicht fliegt zuerst weit hinaus (fremder Hafen ohne Zeichen), dann nah an die Gleise östlich der Stadt |
+| 178 | 10.12. | Pixel-Version: die Bahn bringt sichtbar Geld | Nur auf der Pixel-Seite. Gleiche Karte wie 173; Ladung, aufsteigendes Gold, Bahnhof wächst mit der Stadt |
+| 177 | 10.12. | Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Startstadt |
 | 176 | 10.12. | Pixel-Version: Blaue Spur, die Handelswege | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu ein Hafen von Ostland, damit Handelsschiffe fahren; die Handelswege sind von Anfang an eingeschaltet (`def.spur`) |
 | 175 | 10.12. | Zoomen schneller und flüssiger | Grosse Karte wie 119 mit drei eigenen Städten (Stufe 30, 10, 5), Varnholm und Brenna. Alle 4 s gleitet die Ansicht auf die grosse Stadt zu (fünf Klicks auf einmal, `View.zoomGlide`) und wieder hinaus, bis man selbst zoomt; Namen und Stufen fehlen während des Gleitens |
 | 174 | 09.12. | Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Kurve vor der Stadt, wo die Strasse neben dem Gleis von schräg nach gerade biegt (Rand ohne Kerben). Beim Sprung auf nah gehen auch die Teile der nahen Stufe über das Budget pro Bild |

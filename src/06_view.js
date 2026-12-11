@@ -2640,9 +2640,12 @@
         ctx.fillStyle = '#3b4656'; ctx.fill(G2.truckC);
         ctx.fillStyle = '#d9d5c9'; ctx.fill(G2.truckB);
       }
-      ctx.fillStyle = '#2c303d'; ctx.fill(m.bed);
-      ctx.fillStyle = '#20283a'; ctx.fill(m.sleep);
-      ctx.fillStyle = '#cbd0d3'; ctx.fill(m.rail);
+      // round 14, part A point 5 (tracks calmer than the towns): the rails a mid grey on a bed only a
+      // little darker, instead of near white on near black (the contrast of the towns' light roofs);
+      // the stations keep their light colours, so they stand out on the calm line
+      ctx.fillStyle = '#464b52'; ctx.fill(m.bed);
+      ctx.fillStyle = '#3e434a'; ctx.fill(m.sleep);
+      ctx.fillStyle = '#8b9296'; ctx.fill(m.rail);
       ctx.fillStyle = '#a4acb1'; ctx.fill(m.plat);
       ctx.fillStyle = '#edeef4'; ctx.fill(m.platE);
       ctx.fillStyle = '#747c89'; ctx.fill(m.canL);
@@ -3310,7 +3313,11 @@
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
     if (!far) g.cloakScan();
+    // round 14, part A point 3 (the far view thinner): on the pixel page from afar only the towns of
+    // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
+    const thin = PIXV && zz < 2 && h;
     for (const u of g.structAt.values()) {
+      if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
@@ -5198,15 +5205,15 @@
   View.prototype.drawNames = function (ctx, g, z, ox, oy) {
     const ps = g.players, h = g.human, cw = this.cw, ch = this.ch, T = g.ticks;
     let leader = null;
-    const list = this.nmList || (this.nmList = []);
-    list.length = 0;
+    const list = this.nmList || (this.nmList = []), small = this.nmSmall || (this.nmSmall = []);
+    list.length = 0; small.length = 0;
     for (let i = 1; i < ps.length; i++) {
       const p = ps[i];
       if (!p.alive) continue;
       if (!leader || p.tiles > leader.tiles) leader = p;
       if (!p.nameSize) continue;
       const fs = p.nameSize * z, min = p === h || (h && h.allies.has(p.id)) || (h && h.inc.some(function (at) { return at.active && at.a === p && p.type !== PT.BOT; })) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
-      if (fs < min) continue;
+      if (fs < min) { if (PIXV && p.type !== PT.BOT && p.tiles > 0 && Math.sqrt(p.tiles) * z < 14) small.push(p); continue; }   // (round 14: a mark instead, below)
       const x = p.nameX * z + ox, y = p.nameY * z + oy;
       if (x < -160 || y < -40 || x > cw + 160 || y > ch + 40) continue;
       list.push(p);
@@ -5268,6 +5275,22 @@
         ctx.strokeText(tr, x, y + fs * 0.46);
         ctx.fillText(tr, x, y + fs * 0.46);
       }
+    }
+    // Round 14, part A point 7 (small players stand out): on the pixel page a nation or a person too
+    // small for a name and whose land is small in the picture (under about 14 pixels across) keeps a mark from afar, a dot in its colour with a dark and a light rim, where
+    // its name would stand; not over a name, at most 80
+    let nm = 0;
+    for (let i = 0; i < small.length && nm < 80; i++) {
+      const p = small[i], x = p.nameX * z + ox, y = p.nameY * z + oy;
+      if (x < -8 || y < -8 || x > cw + 8 || y > ch + 8) continue;
+      let hit = false;
+      for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
+      if (hit) continue;
+      nm++;
+      const r = p.type === PT.HUMAN ? 4.5 : 3.5;
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r, 0, 6.2832); ctx.fillStyle = p.css || 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.fill();
     }
   };
 

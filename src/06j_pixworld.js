@@ -460,14 +460,51 @@
     return v + ':-';
   }
   // the colour of every player by id (0xBBGGRR), made anew when players come
-  let PAL = null;
+  let PAL = null, PALN = -1;
   function palOf(g) {
     const P = g.players;
-    if (!PAL || PAL.length !== P.length) {
-      PAL = new Uint32Array(P.length);
+    let ns = 0;
+    for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned) ns++;
+    if (!PAL || PAL.length !== P.length || PALN !== ns) {
+      PAL = new Uint32Array(P.length); PALN = ns;
       for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = G.PixMap.calm((P[i].b << 16) | (P[i].g << 8) | P[i].r);   // (round 13, block 4: calmer colours on the map, G.PixMap.calm)
+      apart(g, P, PAL);
     }
     return PAL;
+  }
+  // Round 14, part A point 2 (open since round 13: Hungary and its northern neighbour ΔE 8): two
+  // players who start near each other and whose calm colours are nearly alike (ΔE under 14) part by
+  // lightness: the later one lighter or darker by 0.14, as the political maps part neighbours. Page
+  // only, once when players come (pairs of the spawned: 170 nations, 14 000 pairs).
+  function lab(c) {
+    const f = function (v) { v /= 255; v = v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; return v; };
+    const r = f(c & 255), gg = f((c >> 8) & 255), b = f((c >> 16) & 255);
+    const X = (0.4124 * r + 0.3576 * gg + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * gg + 0.0722 * b, Z = (0.0193 * r + 0.1192 * gg + 0.9505 * b) / 1.08883;
+    const t = function (v) { return v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116; };
+    return [116 * t(Y) - 16, 500 * (t(X) - t(Y)), 200 * (t(Y) - t(Z))];
+  }
+  function lighten(c, dl) {
+    const r = (c & 255) / 255, gg = ((c >> 8) & 255) / 255, b = ((c >> 16) & 255) / 255;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+    let l = (mx + mn) / 2, h = 0;
+    const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    if (d) h = mx === r ? 60 * (((gg - b) / d) % 6) : mx === gg ? 60 * ((b - r) / d + 2) : 60 * ((r - gg) / d + 4);
+    if (h < 0) h += 360;
+    l = Math.max(0.3, Math.min(0.76, l + (l < 0.53 ? dl : -dl)));
+    const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2, k = Math.floor(h / 60) % 6;
+    const rr = [C, X, 0, 0, X, C][k], g2 = [X, C, C, X, 0, 0][k], bb = [0, 0, X, C, C, X][k];
+    return (Math.round((bb + m) * 255) << 16) | (Math.round((g2 + m) * 255) << 8) | Math.round((rr + m) * 255);
+  }
+  function apart(g, P, pal) {
+    const W = g.W, R = Math.max(40, W * 0.09), idx = [], L = [];
+    for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned && P[i].spawnTile >= 0 && P[i] !== g.human) { idx.push(i); L.push(lab(pal[i])); }
+    for (let a = 0; a < idx.length; a++) for (let b = a + 1; b < idx.length; b++) {
+      const i = idx[a], j = idx[b], ti = P[i].spawnTile, tj = P[j].spawnTile, dx = ti % W - tj % W, dy = ((ti / W) | 0) - ((tj / W) | 0);
+      if (dx * dx + dy * dy > R * R) continue;
+      const A = L[a], B = L[b];
+      if (Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) >= 14) continue;
+      pal[j] = lighten(pal[j], 0.14); L[b] = lab(pal[j]);
+    }
   }
   // the overlay job of a tile: everything G.PixMap.overlay needs, copied (the game goes on meanwhile)
   function ovJob(g, t, K, viewObj) {

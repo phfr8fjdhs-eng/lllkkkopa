@@ -762,6 +762,13 @@ body.placing #cv { cursor: crosshair; }
     .setsel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
     .setsel span { white-space: nowrap; }
     .setsel select { flex: 1; min-width: 0; background: #16202a; color: #e8eef3; border: 1px solid #3a4a58; border-radius: 8px; padding: 7px 8px; font: inherit; }
+/* round 14, part A point 4: the pixel version's controls a fifth smaller on a screen of 700 px and
+   more, so the map has room (rankings, troop panel, build bar, tools); all by the same factor, so the
+   build bar keeps its place beside the troop panel */
+@media (min-width: 700px) {
+  body.pix #bottom, body.pix #lb, body.pix #hotbar { zoom: 0.8; }
+  body.pix #tools { zoom: 0.85; }
+}
 </style>
 </head>
 <body>
@@ -4797,6 +4804,21 @@ body.placing #cv { cursor: crosshair; }
     }
   }
   G.NEUES = [
+    {
+      n: 179, date: '11.12.2026', title: 'Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung', lang: true, pixel: true,
+      text: 'Die Gleise sind ruhiger als die Städte: mittelgraue Schienen auf einem nur wenig dunkleren Bett statt fast weiss auf fast schwarz. Die Bahnhöfe bleiben hell und fallen auf. Weit weg zeigt die Karte von anderen Ländern nur noch die Städte, Häfen, Fabriken und Verteidigung erst beim Hineinzoomen. Ein Land mit wenig Land, dessen Name weit weg zu klein wäre, behält einen Punkt in seiner Farbe. Nachbarn, die fast gleich aussehen, unterscheiden sich in der Helligkeit. Rangliste, Truppenfeld und Bauleiste sind auf grossen Bildschirmen ein Fünftel kleiner. Die Szene fliegt erst weit hinaus und dann nah an die Gleise.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 26, 6], [UT.DEFENSE, 55, 10, 2]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false, far: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        if (!a.far) { a.far = true; N.flyTo(30, 14, N.fitZoom(60, 36)); return; }
+        if (g.ticks < 60) return;
+        a.done = true; N.flyTo(26, 12, N.fitZoom(12, 8));
+      }
+    },
     {
       n: 178, date: '10.12.2026', title: 'Pixel-Version: die Bahn bringt sichtbar Geld', lang: true, pixel: true,
       text: 'Kommt ein eigener Zug am Bahnhof an, steigt der Betrag in Gold über dem Bahnhof auf (nur nah und mittel, höchstens 30 auf einmal). Die Wagen tragen Container in der Spielerfarbe, am Bahnsteig werden sie einer nach dem anderen ausgeladen. Der Bahnhof wächst mit der Stadt: ab Stufe 3 stehen Lastwagen auf dem Vorplatz, ab Stufe 5 wartet ein Zug auf einem Abstellgleis daneben. Der erste Zug in einer Stadt wird mit Ton gemeldet. Zeigt man auf ein eigenes Gleis oder einen Bahnhof, sieht man die Einnahmen der letzten Minute und die Zahl der Züge.',
@@ -13233,9 +13255,12 @@ void main() {
         ctx.fillStyle = '#3b4656'; ctx.fill(G2.truckC);
         ctx.fillStyle = '#d9d5c9'; ctx.fill(G2.truckB);
       }
-      ctx.fillStyle = '#2c303d'; ctx.fill(m.bed);
-      ctx.fillStyle = '#20283a'; ctx.fill(m.sleep);
-      ctx.fillStyle = '#cbd0d3'; ctx.fill(m.rail);
+      // round 14, part A point 5 (tracks calmer than the towns): the rails a mid grey on a bed only a
+      // little darker, instead of near white on near black (the contrast of the towns' light roofs);
+      // the stations keep their light colours, so they stand out on the calm line
+      ctx.fillStyle = '#464b52'; ctx.fill(m.bed);
+      ctx.fillStyle = '#3e434a'; ctx.fill(m.sleep);
+      ctx.fillStyle = '#8b9296'; ctx.fill(m.rail);
       ctx.fillStyle = '#a4acb1'; ctx.fill(m.plat);
       ctx.fillStyle = '#edeef4'; ctx.fill(m.platE);
       ctx.fillStyle = '#747c89'; ctx.fill(m.canL);
@@ -13903,7 +13928,11 @@ void main() {
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
     if (!far) g.cloakScan();
+    // round 14, part A point 3 (the far view thinner): on the pixel page from afar only the towns of
+    // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
+    const thin = PIXV && zz < 2 && h;
     for (const u of g.structAt.values()) {
+      if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
       // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
@@ -15790,15 +15819,15 @@ void main() {
   View.prototype.drawNames = function (ctx, g, z, ox, oy) {
     const ps = g.players, h = g.human, cw = this.cw, ch = this.ch, T = g.ticks;
     let leader = null;
-    const list = this.nmList || (this.nmList = []);
-    list.length = 0;
+    const list = this.nmList || (this.nmList = []), small = this.nmSmall || (this.nmSmall = []);
+    list.length = 0; small.length = 0;
     for (let i = 1; i < ps.length; i++) {
       const p = ps[i];
       if (!p.alive) continue;
       if (!leader || p.tiles > leader.tiles) leader = p;
       if (!p.nameSize) continue;
       const fs = p.nameSize * z, min = p === h || (h && h.allies.has(p.id)) || (h && h.inc.some(function (at) { return at.active && at.a === p && p.type !== PT.BOT; })) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
-      if (fs < min) continue;
+      if (fs < min) { if (PIXV && p.type !== PT.BOT && p.tiles > 0 && Math.sqrt(p.tiles) * z < 14) small.push(p); continue; }   // (round 14: a mark instead, below)
       const x = p.nameX * z + ox, y = p.nameY * z + oy;
       if (x < -160 || y < -40 || x > cw + 160 || y > ch + 40) continue;
       list.push(p);
@@ -15860,6 +15889,22 @@ void main() {
         ctx.strokeText(tr, x, y + fs * 0.46);
         ctx.fillText(tr, x, y + fs * 0.46);
       }
+    }
+    // Round 14, part A point 7 (small players stand out): on the pixel page a nation or a person too
+    // small for a name and whose land is small in the picture (under about 14 pixels across) keeps a mark from afar, a dot in its colour with a dark and a light rim, where
+    // its name would stand; not over a name, at most 80
+    let nm = 0;
+    for (let i = 0; i < small.length && nm < 80; i++) {
+      const p = small[i], x = p.nameX * z + ox, y = p.nameY * z + oy;
+      if (x < -8 || y < -8 || x > cw + 8 || y > ch + 8) continue;
+      let hit = false;
+      for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
+      if (hit) continue;
+      nm++;
+      const r = p.type === PT.HUMAN ? 4.5 : 3.5;
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r, 0, 6.2832); ctx.fillStyle = p.css || 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.fill();
     }
   };
 

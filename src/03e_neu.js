@@ -161,6 +161,21 @@
   }
   G.NEUES = [
     {
+      n: 179, date: '11.12.2026', title: 'Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung', lang: true, pixel: true,
+      text: 'Die Gleise sind ruhiger als die Städte: mittelgraue Schienen auf einem nur wenig dunkleren Bett statt fast weiss auf fast schwarz. Die Bahnhöfe bleiben hell und fallen auf. Weit weg zeigt die Karte von anderen Ländern nur noch die Städte, Häfen, Fabriken und Verteidigung erst beim Hineinzoomen. Ein Land mit wenig Land, dessen Name weit weg zu klein wäre, behält einen Punkt in seiner Farbe. Nachbarn, die fast gleich aussehen, unterscheiden sich in der Helligkeit. Rangliste, Truppenfeld und Bauleiste sind auf grossen Bildschirmen ein Fünftel kleiner. Die Szene fliegt erst weit hinaus und dann nah an die Gleise.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 26, 6], [UT.DEFENSE, 55, 10, 2]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false, far: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        if (!a.far) { a.far = true; N.flyTo(30, 14, N.fitZoom(60, 36)); return; }
+        if (g.ticks < 60) return;
+        a.done = true; N.flyTo(26, 12, N.fitZoom(12, 8));
+      }
+    },
+    {
       n: 178, date: '10.12.2026', title: 'Pixel-Version: die Bahn bringt sichtbar Geld', lang: true, pixel: true,
       text: 'Kommt ein eigener Zug am Bahnhof an, steigt der Betrag in Gold über dem Bahnhof auf (nur nah und mittel, höchstens 30 auf einmal). Die Wagen tragen Container in der Spielerfarbe, am Bahnsteig werden sie einer nach dem anderen ausgeladen. Der Bahnhof wächst mit der Stadt: ab Stufe 3 stehen Lastwagen auf dem Vorplatz, ab Stufe 5 wartet ein Zug auf einem Abstellgleis daneben. Der erste Zug in einer Stadt wird mit Ton gemeldet. Zeigt man auf ein eigenes Gleis oder einen Bahnhof, sieht man die Einnahmen der letzten Minute und die Zahl der Züge.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
