@@ -175,6 +175,24 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 181, date: '11.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
+      text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er steht 6 Sekunden am Bahnsteig und lädt die Container einzeln ab. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sofort weiter in die Stadt; zoomt man hinein, während einer in die Stadt fährt, hält erst der nächste. Der Bahnhof blendet weich ein und aus. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(30, 14, N.fitZoom(60, 36)); else N.flyTo(21, 15, N.fitZoom(12, 8));
+      }
+    },
+    {
       n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
       text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: typesPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

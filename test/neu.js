@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  181: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human),   // (Zug-Zoom: the stop near, the train gone into the town further out, show on the page only; an own train runs)
   180: (g) => { const C = G.COVER, on = (c) => g.human.units.some((u) => u.type === UT.CITY && g.map.cover[u.y * g.map.W + u.x] === c); return on(C.DESERT) && on(C.ICE) && g.human.units.filter((u) => u.type === UT.CITY).length >= 3; },   // (round 15: the plate and the picture of each type show on the page only; towns stand on desert, ice and other land)
   179: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.PORT && u.owner !== g.human),   // (round 14, part A: calmer tracks, the far view, the controls show on the page only; tracks and a foreign port are there)
   175: (g) => [30, 10, 5].every((l) => g.human.units.some((u) => u.type === UT.CITY && u.level === l)) && g.players.filter((p) => p && p.alive && p !== g.human).length >= 2,   // (the glide of the zoom shows on the page only)

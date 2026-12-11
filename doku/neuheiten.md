@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 11.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 181 | 11.12. | Pixel-Version: Zug hält nur nah am Bahnhof | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht wechselt alle 12 s zwischen weit (kein Bahnhof, der Zug verschwindet am Stadtrand in der Stadt) und nah an der Stadt bei 21,15 (Bahnhof, Zug hält 6 s und lädt ab), bis man selbst zoomt
 | 180 | 11.12. | Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt | Nur auf der Pixel-Seite. Gleiche Karte wie 173, links Wüste, rechts Eis, dazwischen Wald; drei Städte (Sand, normal, Schnee) wachsen alle 6 Sekunden um eine Stufe |
 | 179 | 11.12. | Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu Hafen und Verteidigung von Ostland; die Ansicht fliegt zuerst weit hinaus (fremder Hafen ohne Zeichen), dann nah an die Gleise östlich der Stadt |
 | 178 | 10.12. | Pixel-Version: die Bahn bringt sichtbar Geld | Nur auf der Pixel-Seite. Gleiche Karte wie 173; Ladung, aufsteigendes Gold, Bahnhof wächst mit der Stadt |
