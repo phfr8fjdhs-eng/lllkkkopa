@@ -759,6 +759,9 @@ body.placing #cv { cursor: crosshair; }
   #sheet { align-items: center; }
   .sheetCard { border-radius: 18px; border-bottom: 1px solid var(--line); }
 }
+    .setsel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+    .setsel span { white-space: nowrap; }
+    .setsel select { flex: 1; min-width: 0; background: #16202a; color: #e8eef3; border: 1px solid #3a4a58; border-radius: 8px; padding: 7px 8px; font: inherit; }
 </style>
 </head>
 <body>
@@ -777,6 +780,7 @@ body.placing #cv { cursor: crosshair; }
       <button id="bNet" data-key="N" class="tb" type="button" aria-label="Aufstellung bearbeiten" aria-pressed="false" hidden></button>
       <button id="bTech" class="tb" type="button" aria-label="Forschung" hidden></button>
       <button id="bRes" class="tb" type="button" aria-label="Rohstoffe und Fabriken" hidden></button>
+      <button id="bSpur" data-key="⇧B" class="tb" type="button" aria-label="Handelswege zeigen" aria-pressed="false" hidden></button>
       <button id="bHome" data-key="C" class="tb" type="button" aria-label="Zu meinem Gebiet"></button>
       <button id="bSound" data-key="O" class="tb" type="button" aria-label="Ton aus" aria-pressed="true"></button>
       <button id="bFull" class="tb" type="button" aria-label="Vollbild" aria-pressed="false"></button>

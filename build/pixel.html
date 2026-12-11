@@ -759,6 +759,9 @@ body.placing #cv { cursor: crosshair; }
   #sheet { align-items: center; }
   .sheetCard { border-radius: 18px; border-bottom: 1px solid var(--line); }
 }
+    .setsel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+    .setsel span { white-space: nowrap; }
+    .setsel select { flex: 1; min-width: 0; background: #16202a; color: #e8eef3; border: 1px solid #3a4a58; border-radius: 8px; padding: 7px 8px; font: inherit; }
 </style>
 </head>
 <body>
@@ -777,6 +780,7 @@ body.placing #cv { cursor: crosshair; }
       <button id="bNet" data-key="N" class="tb" type="button" aria-label="Aufstellung bearbeiten" aria-pressed="false" hidden></button>
       <button id="bTech" class="tb" type="button" aria-label="Forschung" hidden></button>
       <button id="bRes" class="tb" type="button" aria-label="Rohstoffe und Fabriken" hidden></button>
+      <button id="bSpur" data-key="⇧B" class="tb" type="button" aria-label="Handelswege zeigen" aria-pressed="false" hidden></button>
       <button id="bHome" data-key="C" class="tb" type="button" aria-label="Zu meinem Gebiet"></button>
       <button id="bSound" data-key="O" class="tb" type="button" aria-label="Ton aus" aria-pressed="true"></button>
       <button id="bFull" class="tb" type="button" aria-label="Vollbild" aria-pressed="false"></button>
@@ -4794,6 +4798,22 @@ globalThis.G = { VARIANT: 'pixel' };
     }
   }
   G.NEUES = [
+    {
+      n: 176, date: '10.12.2026', title: 'Pixel-Version: Blaue Spur (in den Einstellungen wählbar)', lang: true, pixel: true,
+      text: 'Neu in den Einstellungen unter «Grafik»: die Blaue Spur, vier Arten zu zeigen, wo Waren fliessen. A: Züge, Handelsschiffe und Frachtflugzeuge ziehen eine hellblaue Spur. B: Shift + B zeigt alle Bahn- und Schiffsrouten, dicker, je mehr Gold sie bringen. C: Beim Bauen zeigt eine gestrichelte Linie das kommende Gleis mit den Einnahmen pro Minute. D: Kommt ein Zug an, läuft ein Lichtpuls zurück zur Fabrik. Die Szene zeigt A, B und D im Wechsel.',
+      spur: 'a',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 26, 6]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // the page only: A, B and D in turn, 9 s each (src/06k_spur.js)
+        if (G.Spur) { const m = ['a', 'b', 'd'][Math.floor(g.ticks / 90) % 3]; if (G.Spur.scene !== m) { G.Spur.scene = m; G.Spur.show = m === 'b'; } }
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(27, 14, N.fitZoom(26, 17));
+      }
+    },
     {
       n: 175, date: '10.12.2026', title: 'Zoomen schneller und flüssiger',
       text: 'Ein Klick am Mausrad zoomt jetzt 30 % statt 14 %, Q und E gleich stark: Von der ganzen Erde bis ganz nah sind es 18 Klicks statt 25. Der Zoom gleitet in einer Sechstelsekunde ans Ziel, mehrere Klicks schnell hintereinander in einem Zug, und der Punkt unter der Maus bleibt unter der Maus. Solange sich der Zoom bewegt, fehlen Namen, Reichweiten und Stufenzahlen, kurz danach blenden sie wieder ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
@@ -18167,6 +18187,343 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   }
 })(globalThis.G);
 
+// Option «Blaue Spur» (round 14, doku/stil.md «Blaue Spur», doku/recherche-runde14.md): four ways to
+// show where goods flow, chosen in the settings (section «Grafik») or with ?spur=a..d. Only in the
+// pixel version (PIX_PAGE in tools/build.py). Drawing only: it reads the mirror of the game and keeps
+// its own small notes (which train went where, what a route brought); the game never knows.
+//   a  a glowing trail behind own trains, merchant ships and cargo planes (near and middle stage)
+//   b  the trade routes view (Shift + B or the button): own rail and sea routes as blue lines, thicker
+//      the more gold they brought in the last minute, small lights running along in the direction of travel
+//   c  while placing a factory, city or port: the coming track as a blue dashed line, with the gold a minute
+//   d  a blue pulse running from the station back to the factory when a train pays
+// The view hands its helpers over in `use` (src/06_view.js: railAt, the geometry of a track, the fog).
+(function () {
+  const UT = G.UT;   // (page code, not the simulation: the browser's Math is fine here)
+  // the colour: light, a little turquoise, with a dark rim, so it never reads as water or a river
+  const CORE = 'rgb(128,240,236)', RIM = 'rgb(9,38,46)', GLOW = 'rgb(214,255,250)';
+  const MAX_TRAILS = 40, MAX_PULSES = 12, PULSE_MS = 1000, SLOTS = 6, SLOT = 100;   // (100 ticks = 10 s; 6 of them a minute)
+  const S = G.Spur = {
+    mode: '',          // '', 'a', 'b', 'c' or 'd' (the settings; ?spur= wins)
+    show: false,       // b: the view is on
+    scene: '',         // a scene of «Änderungen» may show a mode of its own (def.spur)
+    use: null,         // the view's helpers: { railAt(geo, f, out), geo(e, g), hid(g, u) }
+    drawn: 0           // trails drawn in the last picture (for test/pixleistung.js)
+  };
+  try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search).get('spur'); if (q && /^[abcd]$/.test(q)) S.url = q; } catch (e) { /* no address */ }
+  S.on = function () { return S.scene || S.url || S.mode; };
+
+  // ---------- notes on own trains and ships (for b and d) ----------
+  const trains = new Map();   // id -> { u, way, goal, fwd, f } of own delivery trains seen
+  const ships = new Map();    // id -> { u, path, dst, f, hx, hy, n, i } of own merchant ships (with the trail's history)
+  const gone = [];            // trains and ships no longer in the game, for a few pictures (their pay comes as a coin)
+  const edgeGold = new Map(); // a track (edge) -> { b: slots of gold, s: slot, dir }
+  const routeGold = new Map(); // a sea route (first and last tile: in the worker's mirror each ship has its own copy of the path) -> { b, s, seen, path }
+  const routeKey = function (p) { return p[0] * 16777216 + p[p.length - 1]; };
+  let frame = 0;
+  const HIST = 24;
+  function book(m, key, ticks, amt) {
+    let r = m.get(key);
+    if (!r) { r = { b: new Float32Array(SLOTS), s: 0, dir: 1, seen: 0 }; m.set(key, r); }
+    roll(r, ticks);
+    r.b[((ticks / SLOT) | 0) % SLOTS] += amt;
+    return r;
+  }
+  function roll(r, ticks) {
+    const s = (ticks / SLOT) | 0;
+    if (s - r.s >= SLOTS) r.b.fill(0);
+    else for (let k = r.s + 1; k <= s; k++) r.b[k % SLOTS] = 0;
+    if (s > r.s) r.s = s;
+  }
+  function sum(r, ticks) { roll(r, ticks); let t = 0; for (let k = 0; k < SLOTS; k++) t += r.b[k]; return t; }
+
+  // Once a picture, before the units are drawn: who is where. Cheap: one look at each unit.
+  S.scan = function (g) {
+    frame++;
+    const h = g.human, m = S.on();
+    if (!h || !m) return;
+    const us = g.units;
+    for (let i = 0; i < us.length; i++) {
+      const u = us[i];
+      if (!u.active || u.owner !== h) continue;
+      if (u.type === UT.TRAIN && u.way) {
+        let t = trains.get(u.id);
+        if (!t) { t = { u: u, way: u.way, goal: u.goal, f: 0 }; trains.set(u.id, t); }
+        t.u = u; t.f = frame;
+        if (u.edge) { const r = edgeGold.get(u.edge); if (r) { r.dir = u.fwd ? 1 : -1; r.seen = g.ticks; } else book(edgeGold, u.edge, g.ticks, 0).dir = u.fwd ? 1 : -1; }
+      } else if (u.type === UT.TRADE && u.path && !u.captured) {
+        let s = ships.get(u.id);
+        if (!s) { s = { u: u, path: u.path, dst: u.dstPort, f: 0, hx: new Float32Array(HIST), hy: new Float32Array(HIST), n: 0, i: 0 }; ships.set(u.id, s); }
+        s.u = u; s.f = frame;
+        const k = routeKey(u.path);
+        let r = routeGold.get(k);
+        if (!r) r = book(routeGold, k, g.ticks, 0);
+        r.seen = g.ticks; r.path = u.path;
+      }
+    }
+    // gone this picture: kept a few pictures for their coin, then forgotten
+    for (const [id, t] of trains) if (t.f !== frame) { trains.delete(id); gone.push({ k: 0, t: t, f: frame }); }
+    for (const [id, s] of ships) if (s.f !== frame) { ships.delete(id); gone.push({ k: 1, t: s, f: frame }); }
+    for (let i = gone.length - 1; i >= 0; i--) if (frame - gone[i].f > 90) gone.splice(i, 1);
+    // routes nobody used for two minutes drop out
+    if (frame % 120 === 0) {
+      for (const [e, r] of edgeGold) if (g.ticks - r.seen > 1200 && sum(r, g.ticks) === 0) edgeGold.delete(e);
+      for (const [p, r] of routeGold) if (g.ticks - r.seen > 1200 && sum(r, g.ticks) === 0) routeGold.delete(p);
+    }
+  };
+  // a coin of the game (src/04b_rail.js, src/04_units.js): whose was it?
+  S.fx = function (f, g, now) {
+    if (f.k !== 'coin' || !f.mine || !f.amt || !S.on()) return;
+    for (let i = gone.length - 1; i >= 0; i--) {
+      const o = gone[i], t = o.t;
+      if (o.k === 0 && t.goal && t.goal.x === f.x && t.goal.y === f.y) {
+        gone.splice(i, 1);
+        for (let w = 0; w < t.way.length; w++) book(edgeGold, t.way[w], g.ticks, f.amt);
+        if (S.on() === 'd') pulse(g, t, now);
+        return;
+      }
+      if (o.k === 1 && t.dst && t.dst.x === f.x && t.dst.y === f.y) { gone.splice(i, 1); book(routeGold, routeKey(t.path), g.ticks, f.amt); return; }
+    }
+  };
+
+  // ---------- drawing helpers ----------
+  const PX = new Float32Array(64), PY = new Float32Array(64);
+  const RP = { x: 0, y: 0, a: 0 };
+  // a trail through the points PX/PY [0, n): the head at 0, fading to nothing at n - 1
+  function trail(ctx, n, w, a0) {
+    if (n < 2) return;
+    const bands = Math.min(5, n - 1);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? CORE : RIM; ctx.lineWidth = pass ? w : w + 2;
+      for (let b = 0; b < bands; b++) {
+        const i0 = Math.floor(b * (n - 1) / bands), i1 = Math.floor((b + 1) * (n - 1) / bands);
+        ctx.globalAlpha = a0 * (1 - b / bands) * (pass ? 1 : 0.6);
+        ctx.beginPath(); ctx.moveTo(PX[i0], PY[i0]);
+        for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(PX[i], PY[i]);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- a: trails behind own trains, merchant ships and cargo planes ----------
+  // Called by drawUnits after the wakes, under the vehicles. lv: the landscape's stage (0 near, 1 middle).
+  S.trails = function (v, ctx, g, z, ox, oy, alpha, lv, K) {
+    S.drawn = 0;
+    if (S.on() !== 'a' || lv > 1 || !S.use) return;
+    const h = g.human, us = g.units, cw = v.cw, ch = v.ch, U = z / (K || 4);
+    const w = Math.max(2.5, 2.5 * U), Lpx = Math.max(16, 36 * U), m = Lpx + 20;
+    let n = 0;
+    for (let i = 0; i < us.length && n < MAX_TRAILS; i++) {
+      const u = us[i];
+      if (!u.active || u.owner !== h) continue;
+      if (u.type === UT.TRAIN && u.edge) {
+        if (S.use.hid(g, u.edge.a) || S.use.hid(g, u.edge.b)) continue;
+        const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
+        if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
+        const geo = S.use.geo(u.edge, g), N = u.edge.path.length, dir = u.fwd ? 1 : -1;
+        const head = G.within(u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), 0, N - 1);
+        // about the train's own length behind it, from just under its last wagon
+        const per = geo.simple ? (N - 1) / (geo.T || 1) : 1, L = geo.simple ? 38 * per : Lpx / z;
+        let k = 0;
+        for (let s = 0; s <= 12; s++) {
+          const f = G.within(head - dir * (L * 0.85 + L * 1.15 * s / 12), 0, N - 1);
+          S.use.railAt(geo, f, RP);
+          PX[k] = (RP.x + 0.5) * z + ox; PY[k] = (RP.y + 0.5) * z + oy;   // (both kinds of track in tiles)
+          k++;
+        }
+        trail(ctx, k, w, 0.8); n++;
+      } else if (u.type === UT.TRADE) {
+        const s = ships.get(u.id);
+        if (!s) continue;
+        const sx = u.vx !== undefined ? u.vx : u.x, sy = u.vy !== undefined ? u.vy : u.y;
+        // the history: a point every 0.4 tiles of the way
+        const li = (s.i + HIST - 1) % HIST;
+        if (!s.n || (sx - s.hx[li]) * (sx - s.hx[li]) + (sy - s.hy[li]) * (sy - s.hy[li]) > 0.16) { s.hx[s.i] = sx; s.hy[s.i] = sy; s.i = (s.i + 1) % HIST; if (s.n < HIST) s.n++; }
+        const x = (sx + 0.5) * z + ox, y = (sy + 0.5) * z + oy;
+        if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
+        if (S.use.fogged && S.use.fogged(g, u)) continue;
+        PX[0] = x; PY[0] = y;
+        let k = 1, len = 0;
+        for (let q = 1; q <= s.n && len < Lpx * 1.2 && k < 40; q++) {
+          const j = (s.i - q + HIST * 2) % HIST, px = (s.hx[j] + 0.5) * z + ox, py = (s.hy[j] + 0.5) * z + oy;
+          len += Math.hypot(px - PX[k - 1], py - PY[k - 1]);
+          PX[k] = px; PY[k] = py; k++;
+        }
+        trail(ctx, k, w, 0.65); n++;
+      } else if (u.type === UT.CARGO) {
+        const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
+        const x = (u.sx + (u.dx - u.sx) * pr + 0.5) * z + ox, y = (u.sy + (u.dy - u.sy) * pr + 0.5) * z + oy;
+        if (x < -m || y < -m || x > cw + m || y > ch + m) continue;
+        const a = Math.atan2(u.dy - u.sy, u.dx - u.sx), back = Math.min(Lpx * 1.3, pr * u.dist * z);
+        for (let q = 0; q <= 6; q++) { PX[q] = x - Math.cos(a) * back * q / 6; PY[q] = y - Math.sin(a) * back * q / 6; }
+        trail(ctx, 7, w, 0.6); n++;
+      }
+    }
+    S.drawn = n;
+  };
+
+  // ---------- b: the trade routes view ----------
+  const BOX = new WeakMap();
+  function boxOf(key, xs, ys, nPts) {
+    let b = BOX.get(key);
+    if (b && b.n === nPts) return b;
+    b = { n: nPts, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (let i = 0; i < nPts; i++) { const x = xs(i), y = ys(i); if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; }
+    BOX.set(key, b);
+    return b;
+  }
+  const LEN = new Float32Array(512);
+  // a route through PX/PY [0, n): a dark rim, the blue line, and lights running along in direction dir
+  function route(ctx, n, w, dir, now) {
+    if (n < 2) return;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(PXL[0], PYL[0]);
+    for (let i = 1; i < n; i++) ctx.lineTo(PXL[i], PYL[i]);
+    ctx.globalAlpha = 0.8; ctx.strokeStyle = RIM; ctx.lineWidth = w + 3; ctx.stroke();
+    ctx.globalAlpha = 0.95; ctx.strokeStyle = CORE; ctx.lineWidth = w; ctx.stroke();
+    // the lights: one every 26 pixels, moving 22 pixels a second
+    LEN[0] = 0;
+    for (let i = 1; i < n; i++) LEN[i] = LEN[i - 1] + Math.hypot(PXL[i] - PXL[i - 1], PYL[i] - PYL[i - 1]);
+    const all = LEN[n - 1], gap = 26, off = ((now * 0.022) % gap + gap) % gap, r = Math.max(1.5, w * 0.45);
+    ctx.globalAlpha = 1; ctx.fillStyle = GLOW;
+    let j = 0;
+    for (let d = off; d < all; d += gap) {
+      const at = dir > 0 ? d : all - d;
+      while (j < n - 2 && LEN[j + 1] < at) j++;
+      while (j > 0 && LEN[j] > at) j--;
+      const seg = LEN[j + 1] - LEN[j] || 1, t = (at - LEN[j]) / seg;
+      ctx.fillRect(PXL[j] + (PXL[j + 1] - PXL[j]) * t - r, PYL[j] + (PYL[j + 1] - PYL[j]) * t - r, r * 2, r * 2);
+    }
+  }
+  const PXL = new Float32Array(512), PYL = new Float32Array(512);
+  S.routes = function (v, ctx, g, z, ox, oy, now, K) {
+    if (S.on() !== 'b' || !S.show || !S.use) return;
+    const h = g.human, cw = v.cw, ch = v.ch, W = g.W;
+    if (!h) return;
+    // the map a little darker, so the routes stand out (a data view)
+    ctx.globalAlpha = 0.32; ctx.fillStyle = 'rgb(6,14,22)'; ctx.fillRect(0, 0, cw, ch); ctx.globalAlpha = 1;
+    let most = 1;
+    for (const r of edgeGold.values()) most = Math.max(most, sum(r, g.ticks));
+    for (const r of routeGold.values()) most = Math.max(most, sum(r, g.ticks));
+    const x0 = -ox / z - 2, y0 = -oy / z - 2, x1 = (cw - ox) / z + 2, y1 = (ch - oy) / z + 2;
+    // own tracks
+    for (const e of g.rails) {
+      if (e.a.owner !== h && e.b.owner !== h) continue;
+      if (S.use.hid(g, e.a) || S.use.hid(g, e.b)) continue;
+      const p = e.path, np = p.length, b = boxOf(e, function (i) { return p[i] % W; }, function (i) { return (p[i] / W) | 0; }, np);
+      if (b.x1 < x0 || b.y1 < y0 || b.x0 > x1 || b.y0 > y1) continue;
+      const geo = S.use.geo(e, g), r = edgeGold.get(e), gold = r ? sum(r, g.ticks) : 0;
+      const n = Math.min(512, geo.xs.length);
+      for (let i = 0; i < n; i++) {
+        const k = Math.floor(i * (geo.xs.length - 1) / Math.max(1, n - 1));
+        PXL[i] = (geo.xs[k] + 0.5) * z + ox; PYL[i] = (geo.ys[k] + 0.5) * z + oy;
+      }
+      route(ctx, n, 2 + 7 * Math.sqrt(gold / most), r ? r.dir : 1, now);
+    }
+    // own sea routes: those sailed in the last two minutes
+    for (const r of routeGold.values()) {
+      if (!r.path || (g.ticks - r.seen > 1200 && !sum(r, g.ticks))) continue;
+      const p = r.path, np = p.length, b = boxOf(p, function (i) { return p[i] % W; }, function (i) { return (p[i] / W) | 0; }, np);
+      if (b.x1 < x0 || b.y1 < y0 || b.x0 > x1 || b.y0 > y1) continue;
+      const step = Math.max(1, Math.ceil(np / 200));
+      let n = 0;
+      for (let i = 0; i < np && n < 511; i += step) { PXL[n] = (p[i] % W + 0.5) * z + ox; PYL[n] = (((p[i] / W) | 0) + 0.5) * z + oy; n++; }
+      PXL[n] = (p[np - 1] % W + 0.5) * z + ox; PYL[n] = (((p[np - 1] / W) | 0) + 0.5) * z + oy; n++;
+      route(ctx, n, 2 + 7 * Math.sqrt(sum(r, g.ticks) / most), 1, now);
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  // ---------- c: the preview while placing ----------
+  // pv: the view's rail preview (paths of tiles to the stations it would join), perMin: railGuess
+  S.preview = function (ctx, g, z, ox, oy, pv, perMin) {
+    const W = g.W;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    let lx = 0, ly = 0, best = 0;
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.setLineDash(pass ? [10, 6] : []);
+      ctx.strokeStyle = pass ? CORE : RIM; ctx.lineWidth = pass ? 4 : 7.5; ctx.globalAlpha = pass ? 1 : 0.8;
+      for (const c of pv.paths) {
+        ctx.beginPath();
+        for (let i = 0; i < c.length; i++) { const x = (c[i] % W + 0.5) * z + ox, y = (((c[i] / W) | 0) + 0.5) * z + oy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+        ctx.stroke();
+        if (!pass && (!best || c.length < best)) { best = c.length; const m = c[Math.min(c.length - 1, 1 + (c.length >> 2))]; lx = (m % W + 0.5) * z + ox; ly = (((m / W) | 0) + 0.5) * z + oy; }   // (the label on the shortest line, a quarter along)
+      }
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // the towns it joins: a blue ring
+    for (const c of pv.paths) {
+      const t = c[c.length - 1], x = (t % W + 0.5) * z + ox, y = (((t / W) | 0) + 0.5) * z + oy;
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.2832);
+      ctx.lineWidth = 5; ctx.strokeStyle = RIM; ctx.globalAlpha = 0.75; ctx.stroke();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = CORE; ctx.globalAlpha = 1; ctx.stroke();
+    }
+    // the estimate at the line
+    if (best && perMin > 0) {
+      const label = '≈ +' + G.fmt(Math.round(perMin)) + '/min';
+      lx = G.within(lx, 70, (S.cw || 800) - 70); ly = G.within(ly, 40, (S.ch || 600) - 20);
+      ctx.font = '700 12px ' + (S.font || 'sans-serif'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width + 14;
+      ctx.fillStyle = 'rgba(9,38,46,.92)';
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(lx - tw / 2, ly - 20, tw, 18, 9); else ctx.rect(lx - tw / 2, ly - 20, tw, 18); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = CORE; ctx.stroke();
+      ctx.fillStyle = GLOW; ctx.fillText(label, lx, ly - 10.5);
+    }
+  };
+
+  // ---------- d: a pulse from the station back to the factory ----------
+  const PULSES = [];
+  for (let i = 0; i < MAX_PULSES; i++) PULSES.push({ on: false, t0: 0, n: 0, x: new Float32Array(400), y: new Float32Array(400), l: new Float32Array(400), gap: new Uint8Array(400) });
+  function pulse(g, t, now) {
+    let p = null;
+    for (const q of PULSES) if (!q.on) { p = q; break; }
+    if (!p) return;   // (at most MAX_PULSES at once)
+    let cur = t.goal, n = 0;
+    p.gap.fill(0);
+    for (let w = t.way.length - 1; w >= 0 && n < 399; w--) {
+      const e = t.way[w], geo = S.use.geo(e, g), rev = e.b === cur, m = geo.xs.length;
+      if (n) p.gap[n - 1] = 1;   // (from one track to the next the light jumps the town, it does not cross it)
+      const step = Math.max(1, Math.ceil(m / 120));
+      for (let k = 0; k < m && n < 399; k += step) { const j = rev ? m - 1 - k : k; p.x[n] = geo.xs[j]; p.y[n] = geo.ys[j]; n++; }
+      const j = rev ? 0 : m - 1; p.x[n] = geo.xs[j]; p.y[n] = geo.ys[j]; n++;
+      cur = rev ? e.a : e.b;
+    }
+    if (n < 2) return;
+    p.l[0] = 0;
+    for (let i = 1; i < n; i++) p.l[i] = p.l[i - 1] + Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1]);
+    p.on = true; p.t0 = now; p.n = n;
+  }
+  S.pulses = function (ctx, g, z, ox, oy, now, K) {
+    const w = Math.max(3, 2.5 * z / (K || 4));
+    if (S.on() !== 'd') { for (const p of PULSES) p.on = false; return; }
+    for (const p of PULSES) {
+      if (!p.on) continue;
+      const k = (now - p.t0) / PULSE_MS;
+      if (k >= 1) { p.on = false; continue; }
+      const all = p.l[p.n - 1], sc = z, head = all * (k * (2 - k)), tail = Math.max(0, head - all * 0.3);
+      // the stretch [tail, head] of the way, fading towards the tail
+      let q = 0, j = 0;
+      for (let s = 0; s <= 10; s++) {
+        const at = head - (head - tail) * s / 10;
+        while (j < p.n - 2 && p.l[j + 1] < at) j++;
+        while (j > 0 && p.l[j] > at) j--;
+        if (p.gap[j] && s) break;
+        const seg = p.l[j + 1] - p.l[j] || 1, t = p.gap[j] ? 1 : Math.min(1, Math.max(0, (at - p.l[j]) / seg));
+        PX[q] = (p.x[j] + (p.x[j + 1] - p.x[j]) * t + 0.5) * sc + ox; PY[q] = (p.y[j] + (p.y[j + 1] - p.y[j]) * t + 0.5) * sc + oy; q++;
+      }
+      const fade = 1 - k * k;
+      trail(ctx, q, w, 0.95 * fade);
+      ctx.globalAlpha = fade; ctx.fillStyle = GLOW;
+      ctx.beginPath(); ctx.arc(PX[0], PY[0], w * 0.9, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  };
+  S.pulseOf = function (g, u, now) { if (u.way && u.goal) pulse(g, u, now); };   // (for test/spurlast.js)
+  S.pulsing = function () { let n = 0; for (const p of PULSES) if (p.on) n++; return n; };   // (for the tests)
+  S.reset = function () { trains.clear(); ships.clear(); gone.length = 0; edgeGold.clear(); routeGold.clear(); for (const p of PULSES) p.on = false; };
+})();
+
 (function (G) {
   'use strict';
   const UT = G.UT, PT = G.PT, within = G.within;
@@ -18252,6 +18609,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = g.hiddenFrom(u, g.human) || fogHides(g, u); }
     return u.hidV;
   }
+  // round 14: option «Blaue Spur» (src/06k_spur.js, pixel version only): the helpers it draws with
+  if (G.Spur) G.Spur.use = { railAt: railAt, hid: hid, fogged: function (g, u) { return !!FOG && fogHides(g, u); }, geo: function (e, g) { return PIXEL && PW_U && G.PixWorld ? pixRailGeo(e, g) : railGeo(e, g.W); } };
   G.pixHidden = hid;   // round 4: the landscape lays no ground for a building the player does not see (src/06j_pixworld.js)
   // ---------- «Langes Spiel»: fog (only for the eye, doku/langes-spiel.md) ----------
   // FOG holds one byte per cell of the troop net (16 x 16 tiles): 1 = in sight. In sight is what
@@ -18265,7 +18624,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
-  let PIXEL = false, PIXV = false, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
+  let PIXEL = false, PIXV = false, SPUR = null, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
   const PD = G.PixDraw;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
   function fogHides(g, u) {
@@ -19202,7 +19561,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     this.drawStructures(ctx, g, z, ox, oy);
+    SPUR = PIXV && G.Spur && G.Spur.on() ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
+    if (SPUR) { SPUR.font = FONT; SPUR.cw = this.cw; SPUR.ch = this.ch; SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (SPUR) SPUR.pulses(ctx, g, z, ox, oy, now, PWK);
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
@@ -19519,6 +19881,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     };
     ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(51,217,77,0.9)';
     for (const e of pv.net) line(e.path.pts || e.path);
+    if (SPUR && SPUR.on() === 'c') {   // round 14: option «Blaue Spur» C: the coming track in blue, with the gold a minute
+      if (pv.per === undefined) pv.per = g.railGuess ? g.railGuess(h, gh.type, gh.tile).perMin : 0;
+      SPUR.preview(ctx, g, z, ox, oy, pv, pv.per);
+      return;
+    }
     ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,255,255,0.5)';
     for (const p of pv.paths) line(p);
   };
@@ -22059,6 +22426,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       this.pose(g, u, alpha);
     }
     this.drawWakes(ctx, g, z, ox, oy, alpha);
+    if (SPUR) SPUR.trails(this, ctx, g, z, ox, oy, alpha, PD && PD.fixed ? PD.fixed.lv : 9, g.lang && G.PixWorld ? G.PixWorld.K(g) : 4);   // (under the vehicles)
     ctx.lineJoin = 'round';
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false; SHIP_DPR = this.dpr;
@@ -23076,6 +23444,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     while (g.fx.length) {
       const f = g.fx.shift();
       f.t0 = now; this.fxList.push(f);
+      if (SPUR) SPUR.fx(f, g, now);   // round 14: whose coin was it (option «Blaue Spur», routes and pulse)
       if (G.onFx) {
         const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy;
         G.onFx(f, x > -40 && y > -40 && x < cw + 40 && y < ch + 40);
@@ -24514,7 +24883,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, spur: '', keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -24572,6 +24941,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
     applyVol();
+    if (!/^[abcd]?$/.test(cfg.spur)) cfg.spur = '';
+    if (G.Spur) G.Spur.mode = cfg.spur;   // round 14: option «Blaue Spur» (pixel version, src/06k_spur.js)
     if (PIX) cfg.mode = 'pixel';
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
@@ -25065,6 +25436,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     $('peek').hidden = true; trainSeen = 0; shipSeen = 0; incAt = -99; incLog.length = 0; $('incLine').hidden = true; $('incLine').dataset.html = '';
     $('bTech').hidden = true; $('techFab').hidden = true; $('bNet').hidden = true; $('bNet').setAttribute('aria-pressed', 'false'); $('netBar').hidden = true; $('commit').textContent = ''; quick = null; $('brushBtns').hidden = true; syncBrushBtns(); showKeys(false);
     $('bRes').hidden = true;
+    if (G.Spur) { G.Spur.reset(); G.Spur.show = false; G.Spur.scene = game.lv && game.lv.def && game.lv.def.spur || ''; if (G.Spur.scene === 'b') G.Spur.show = true; }   // round 14: «Blaue Spur», a scene may show its own
     plans.length = 0; syncPlans();
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
     $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear();
@@ -25175,7 +25547,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res;
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn();
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -25508,6 +25880,24 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     G.Audio.apply();
   }
   let setBack = 'menu';
+  // round 14: option «Blaue Spur» (pixel version only, src/06k_spur.js)
+  const SPUR_NAMES = [['', 'Aus', 'Keine Spur.'],
+    ['a', 'A · Leuchtspur', 'Deine Züge, Handelsschiffe und Frachtflugzeuge ziehen eine kurze hellblaue Spur hinter sich her (nah und mittel). So siehst du, wo Waren fliessen.'],
+    ['b', 'B · Handelswege', 'Shift + B oder der Knopf «B» oben rechts zeigt alle deine Bahn- und Schiffsrouten als blaue Linien, dicker, je mehr Gold sie in der letzten Minute gebracht haben.'],
+    ['c', 'C · Vorschau beim Bauen', 'Beim Platzieren von Fabrik, Stadt oder Hafen zeigt eine blaue gestrichelte Linie, wo das Gleis hinkommt und mit welchen Städten es verbindet, mit den geschätzten Einnahmen pro Minute.'],
+    ['d', 'D · Puls bei Einnahmen', 'Kommt ein Zug an, läuft ein kurzer blauer Lichtpuls vom Bahnhof das Gleis entlang zurück zur Fabrik.']];
+  function spurBtn() {
+    const b = $('bSpur');
+    if (!b) return;
+    b.hidden = !(PIX && G.Spur && game && game.phase !== 'spawn' && G.Spur.on() === 'b');
+    b.setAttribute('aria-pressed', G.Spur && G.Spur.show ? 'true' : 'false');
+  }
+  function spurToggle() {
+    if (!G.Spur || G.Spur.on() !== 'b') return;
+    G.Spur.show = !G.Spur.show;
+    spurBtn();
+    toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
+  }
   function showSettings(back) {
     if (back) setBack = back;
     const top = $('modalCard').scrollTop;
@@ -25519,6 +25909,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      (PIX && G.Spur ? '<h4>Grafik</h4><label class="setsel" for="sSpur"><span>Blaue Spur</span><select id="sSpur">' + SPUR_NAMES.map(function (o) { return '<option value="' + o[0] + '"' + (cfg.spur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+        '<p class="notes">' + (SPUR_NAMES.find(function (o) { return o[0] === cfg.spur; }) || SPUR_NAMES[0])[2] + (G.Spur.url ? ' Die Adresse wählt gerade ?spur=' + G.Spur.url + '.' : '') + '</p>' : '') +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
     KEYS.forEach(function (g) {
       h += '<h5>' + g[0] + '</h5>';
@@ -25532,6 +25924,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     openModal(h, 'settings');
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
+    if ($('sSpur')) $('sSpur').addEventListener('change', function () { cfg.spur = this.value; G.Spur.mode = cfg.spur; G.Spur.show = false; saveCfg(); spurBtn(); showSettings(); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -27133,6 +27526,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (k === 'y') { setRatio(ratio * 100 + 10); return; }
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
+      if (k === 'b' && e.shiftKey && G.Spur && G.Spur.on() === 'b') { spurToggle(); return; }   // round 14: the trade routes view
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -27242,6 +27636,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       closeThrustCard();
     });
     $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
+    if ($('bSpur')) $('bSpur').addEventListener('click', spurToggle);
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }
@@ -27425,6 +27820,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     $('bPause').innerHTML = svg('pause', 18);
     $('bHome').innerHTML = svg('home', 18);
     $('bRes').innerHTML = svg('table', 18);
+    if ($('bSpur')) $('bSpur').innerHTML = '<b>B</b>';
     $('bNet').innerHTML = svg('net', 18);
     // dots close together (more troops here) and far apart (fewer)
     const dots = function (pts) { return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.1" fill="currentColor"/>'; }).join('') + '</svg>'; };

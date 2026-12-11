@@ -161,6 +161,22 @@
   }
   G.NEUES = [
     {
+      n: 176, date: '10.12.2026', title: 'Pixel-Version: Blaue Spur (in den Einstellungen wählbar)', lang: true, pixel: true,
+      text: 'Neu in den Einstellungen unter «Grafik»: die Blaue Spur, vier Arten zu zeigen, wo Waren fliessen. A: Züge, Handelsschiffe und Frachtflugzeuge ziehen eine hellblaue Spur. B: Shift + B zeigt alle Bahn- und Schiffsrouten, dicker, je mehr Gold sie bringen. C: Beim Bauen zeigt eine gestrichelte Linie das kommende Gleis mit den Einnahmen pro Minute. D: Kommt ein Zug an, läuft ein Lichtpuls zurück zur Fabrik. Die Szene zeigt A, B und D im Wechsel.',
+      spur: 'a',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 26, 6]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // the page only: A, B and D in turn, 9 s each (src/06k_spur.js)
+        if (G.Spur) { const m = ['a', 'b', 'd'][Math.floor(g.ticks / 90) % 3]; if (G.Spur.scene !== m) { G.Spur.scene = m; G.Spur.show = m === 'b'; } }
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(27, 14, N.fitZoom(26, 17));
+      }
+    },
+    {
       n: 175, date: '10.12.2026', title: 'Zoomen schneller und flüssiger',
       text: 'Ein Klick am Mausrad zoomt jetzt 30 % statt 14 %, Q und E gleich stark: Von der ganzen Erde bis ganz nah sind es 18 Klicks statt 25. Der Zoom gleitet in einer Sechstelsekunde ans Ziel, mehrere Klicks schnell hintereinander in einem Zug, und der Punkt unter der Maus bleibt unter der Maus. Solange sich der Zoom bewegt, fehlen Namen, Reichweiten und Stufenzahlen, kurz danach blenden sie wieder ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },

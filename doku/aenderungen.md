@@ -3,6 +3,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Runde 14: Option «Blaue Spur» (10.12.2026)
+Recherche: `doku/recherche-runde14.md`, Regeln: `doku/stil.md` («Blaue Spur»), Szene 176, Bilder `docs/assets/spur/`.
+- **Neue Einstellung «Blaue Spur»** (nur Pixel-Version; `src/06k_spur.js`, in `PIX_PAGE`): Abschnitt «Grafik» in den Einstellungen mit Aus, A, B, C, D, gemerkt in `cfg.spur`; `?spur=a..d` in der Adresse zum Vergleichen. A: Leuchtspur hinter eigenen Zügen, Handelsschiffen und Frachtflugzeugen (nah und mittel). B: Handelswege-Ansicht mit Shift + B oder Knopf «B», Linien dicker nach dem Gold der letzten Minute, Lichtpunkte in Fahrtrichtung. C: blaue gestrichelte Gleis-Vorschau beim Bauen mit Einnahmen pro Minute. D: blauer Puls vom Bahnhof zur Fabrik, wenn ein Zug Gold bringt. Grund: Der Auftrag wollte zeigen, wo Waren fliessen, und vier Varianten zum Vergleichen.
+- **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welche Züge und Schiffe wohin fuhren. `det.js` bleibt gleich. Einhänger in `src/06_view.js`: `SPUR` (gesetzt in `draw`), `scan` und `routes` vor den Einheiten, `trails` nach den Kielwassern, `pulses` nach den Einheiten, `fx` beim Abholen der Effekte, `preview` in `railPreview`.
+- **Tests:** `test/spurshot.js` (Bilder A bis D nah an Szene 173, `WORKER=1` mit dem Spiel im Worker), `test/spurlast.js` (Kosten mit 60 Zügen, Handy, CPU 4×: rund 1 ms mehr pro Bild, `doku/leistung.md`), `test/pixleistung.js` nimmt `Q=` und `FABRIKEN=1` (Fabriken unter den Städten, damit Züge fahren).
+
 ## Zoomen schneller und flüssiger (10.12.2026)
 Klage eines Spielers: Rein- und Rauszoomen ruckelt, und man kommt nicht schnell genug rein und raus. Messung: `doku/leistung.md` («Zoomen schneller und flüssiger»), Szene 175 in «Änderungen».
 - **Mausrad 30 % pro Klick** statt 600 / (600 + 100), also 14 % wie OpenFront (`ZOOM_STEP` 1.3 im Listener `wheel` in `src/07_ui.js`). Q, E, + und − gleich stark wie ein Klick (vorher 1.25 und 0.8). Von der ganzen Erde bis ganz nah 18 statt 25 Klicks. Zeilen statt Pixel (Firefox) zählen 33 Pixel, drei Zeilen also ein Klick. Ein Touchpad-Pinch (Rad mit Ctrl, kleine Schritte) zählt weiter zehnfach und folgt den Fingern sofort, jetzt mit 1.3^(Schritt / 100) statt 600 / (600 + Schritt) etwa 14 statt 8 % pro Ereignis.
