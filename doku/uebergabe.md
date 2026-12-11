@@ -21,6 +21,9 @@ Diese Datei ist für eine neue Sitzung, die ohne den alten Chatverlauf weiterarb
 
 Messung (Runde 12 → Runde 13): Heap 408 → 408 MB. Kacheln im späten Spiel 48 → 29 bis 32 MB. Über 33 ms bei CPU 1×: 32 → 1 bis 4 von 360. CPU 4× Median 33.3 → 16.7 ms. Alle Prozesse 1183 → 1118 bis 1185 MB (Rauschen; im selben Container 1185 gegen 1184). Kachel-Worker 42 → 42 MB. Alle Tests grün, `test/pixgleich.js` «alles gleich» (nichts ausserhalb der Pixel-Version geändert). Tabelle: `doku/leistung.md`, «Runde 13».
 
+## Nächste Runde
+Runde 15 «Stadt-Typen» ist geplant, noch nicht gebaut: `doku/plan-stadt-typen.md` (mit Startnachricht).
+
 ## Offen (hier weitermachen)
 Erledigt am 09.12.2026 (Zweig `claude/new-session-4iat8u`, PR #38):
 - Schlussprüfung Runde 13: `doku/pruefer/runde13-schluss.md`. Alle Punkte ja ausser 11 (knapp nein, auf Commit 1b81002).

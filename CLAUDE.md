@@ -94,6 +94,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Grafik-Vision (2D mit 3D-Look von oben) und Vorgabe für Einheitenbilder von aussen | `grafik-vision.md` |
 | Auftrag Pixel-Version wie «Songs of Conquest» (wörtlich) und Stand der Arbeit | `pixel-auftrag.md` (Runde 9: offene Fehler, Auftrag, Stand; Runde 1 bis 8 in `archiv/pixel-auftrag-runde1-8.md`, Prüferantworten in `pruefer/`) |
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
+| Plan Runde 15: drei Stadt-Typen (normal, Sand, Schnee) statt Stadt in den Kacheln | `plan-stadt-typen.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
 
 ## Welcher Test
