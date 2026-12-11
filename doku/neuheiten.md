@@ -11,7 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 11.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 180 | 11.12. | Pixel-Version: Zoomen sauber und flüssig | Nur auf der Pixel-Seite. Grosse Karte wie 175 mit drei eigenen Städten (Stufe 30, 10, 5), Varnholm und Brenna. Alle 5 s gleitet die Ansicht von der ganzen Karte (normale Karte) auf die grosse Stadt (2 Gerätepixel pro Kunstpixel, Pixel-Landschaft) und wieder hinaus, bis man selbst zoomt (`pixTour`) |
+| 181 | 11.12. | Pixel-Version: Zoomen sauber und flüssig | Nur auf der Pixel-Seite. Grosse Karte wie 175 mit drei eigenen Städten (Stufe 30, 10, 5), Varnholm und Brenna. Alle 5 s gleitet die Ansicht von der ganzen Karte (normale Karte) auf die grosse Stadt (2 Gerätepixel pro Kunstpixel, Pixel-Landschaft) und wieder hinaus, bis man selbst zoomt (`pixTour`) |
+| 180 | 11.12. | Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt | Nur auf der Pixel-Seite. Gleiche Karte wie 173, links Wüste, rechts Eis, dazwischen Wald; drei Städte (Sand, normal, Schnee) wachsen alle 6 Sekunden um eine Stufe |
 | 179 | 11.12. | Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu Hafen und Verteidigung von Ostland; die Ansicht fliegt zuerst weit hinaus (fremder Hafen ohne Zeichen), dann nah an die Gleise östlich der Stadt |
 | 178 | 10.12. | Pixel-Version: die Bahn bringt sichtbar Geld | Nur auf der Pixel-Seite. Gleiche Karte wie 173; Ladung, aufsteigendes Gold, Bahnhof wächst mit der Stadt |
 | 177 | 10.12. | Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Startstadt |

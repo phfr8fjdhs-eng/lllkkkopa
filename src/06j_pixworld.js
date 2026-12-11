@@ -232,6 +232,7 @@
         } catch (err) { /* only a warm-up */ }
         return;
       }
+      if (m.town) { let site = null; try { site = G.PixMap.townSite(src, m.x, m.y, m.K, m.ox, m.oy); } catch (err) { /* the page asks again */ } postMessage({ town: m.town, gen: m.gen, site: site }); return; }   // round «Stadt-Typen»
       if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
         let px = null;
         try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
@@ -266,7 +267,7 @@
       const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? (cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones)
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
-        w.onmessage = function (e) { done(slot, e.data); };
+        w.onmessage = function (e) { if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
         w.onerror = function () { slot.dead = true; };
         WK.push(slot);
       }
@@ -579,6 +580,11 @@
     return v;
   }
   const OPENC = new Map();
+  // Round «Stadt-Typen»: a modern town is no longer painted into the tiles (its ground, the clearing, the
+  // flattened land): placing or growing one made the tiles round it anew, a stutter. Its picture brings a
+  // plate of its own (G.PixArt.city). The medieval towns, laid aside, keep their ground in the tiles.
+  function townsOwn() { return G.PIX_STYLE.era !== 'mittelalter'; }
+  PW.townsOwn = townsOwn;
   // round 10, block 1: the lists are made again only when the stage's tile size changes or every
   // BUCKET_EVERY frames (a quarter second), not every frame (zooming: 2 ms a frame and the garbage
   // of a signature string per tile); a new building comes into its tile at most that much later
@@ -597,6 +603,7 @@
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
       if (!kind || (towns && kind !== 'city') || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
+      if (kind === 'city' && townsOwn()) continue;   // round «Stadt-Typen»: a modern town brings its own ground (G.PixArt.city), the tiles stay as they are
       const st = stCode(u, kind), f = foot(kind, lvlOf(u, kind)), off = PW.placeOf(u), ru = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
       for (let ty = Math.floor((u.y - ru) / F); ty <= Math.floor((u.y + ru) / F); ty++) for (let tx = Math.floor((u.x - ru) / F); tx <= Math.floor((u.x + ru) / F); tx++) {
         const key = ty * 4096 + tx;
@@ -763,6 +770,48 @@
     CVAR.set(u, { st: st, v: best });
     return best;
   };
+  // Round «Stadt-Typen» (doku/stil.md, «Stadt-Typen»): the type of a modern town and the water round it,
+  // from the map alone (G.PixMap.townSite), so the same on every device and fixed from its founding (the
+  // map does not change). Worked out in a landscape worker (40 to 100 ms each on the page: a stutter of
+  // its own when a town is founded), on the page only without workers. Until the answer is there
+  // G.pixCityType gives −1 and the town's picture waits (a dot in the owner's colour). Page only.
+  const SITE = new Map(), SITEQ = new Map();
+  let WETID = 0;
+  function siteKey(u, ox, oy) { return u.y * 65536 + u.x + '/' + (ox | 0) + ',' + (oy | 0); }
+  function siteAsk(u, ox, oy) {
+    const g = GAME, key = siteKey(u, ox, oy);
+    let v = SITE.get(key);
+    if (v) return v;
+    if (SITEQ.has(key)) return null;
+    const K = PW.K(g), ws = workers().filter(function (s) { return !s.dead; });
+    if (!ws.length) { v = PM.townSite(source(g.map), u.x, u.y, K, ox | 0, oy | 0); if (v.wet) v.wet.id = ++WETID; SITE.set(key, v); return v; }
+    if (ws.some(function (s) { return s.map !== g.map; })) mapMsgs(g.map, ws);
+    const slot = ws[(SITEQ.size + SITE.size) % ws.length];
+    SITEQ.set(key, GEN);
+    slot.w.postMessage({ town: key, gen: GEN, x: u.x, y: u.y, K: K, ox: ox | 0, oy: oy | 0 });
+    return null;
+  }
+  function siteDone(m) {
+    SITEQ.delete(m.town);
+    if (m.gen !== GEN || !m.site) return;
+    if (m.site.wet) m.site.wet.id = ++WETID;
+    SITE.set(m.town, m.site);
+    if (SITE.size > 4000) { let n = 1000; for (const k of SITE.keys()) { SITE.delete(k); if (--n <= 0) break; } }
+  }
+  // 0 normal, 1 sand town, 2 snow town; −1 not known yet
+  G.pixCityType = function (u) {
+    const g = GAME;
+    if (!g || !g.map || G.PIX_STYLE.era === 'mittelalter') return 0;
+    const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0);
+    return v ? v.type : -1;
+  };
+  // the water round it ({ R, m } or null, G.PixMap.townSite), undefined while not known
+  PW.cityWet = function (u) {
+    const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0);
+    return v ? v.wet : undefined;
+  };
+  // the shares (test/stadttypen.js), worked out at once
+  PW.cityTypeAt = function (g, x, y) { return PM.townSite(source(g.map), x, y, PW.K(g), 0, 0, true); };
   function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }
   PW.stCode = stCode;
   // round 5: where a building's picture and ground stand off its tile (art pixels), so no river runs
@@ -894,7 +943,7 @@
       const kind = G.PixDraw.kindOf(u);
       const rr = kind === 'city' ? r + RC(g, u) : r;   // (as buckets)
       if (u.x < tx * F - rr || u.y < ty * F - rr || u.x >= (tx + 1) * F + rr || u.y >= (ty + 1) * F + rr) continue;
-      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;
+      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u)) || (kind === 'city' && townsOwn())) continue;
       const f = foot(kind, lvlOf(u, kind));
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);

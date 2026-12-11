@@ -89,7 +89,7 @@
     const c = v.cam, sx = (300.5 - c.x) * c.z + v.cw / 2, sy = (200.5 - c.y) * c.z + v.ch / 2;
     v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -5 : 5));
   }
-  // Scene 180 (11.12.2026, the pixel version's zoom): every 5 s the view glides from the whole map in on
+  // Scene 181 (11.12.2026, the pixel version's zoom): every 5 s the view glides from the whole map in on
   // the big city, to two device pixels per art pixel, and out again, with the wheel's glide; it rests on
   // a whole magnification (View.snapRest). Until you zoom yourself. Only the camera, never the game.
   function pixTour(v, g) {
@@ -179,9 +179,23 @@
       cover[t] = cv;
     }
   }
+  // scene 180 (round «Stadt-Typen»): the same land, desert in the west, ice in the east, so
+  // the three town types stand side by side (G.pixCityType reads the land as the pixel version paints it)
+  function typesPaint(map) {
+    samplePaint(map);
+    const W = map.W, H = map.H, fbm = G.makeNoise(1180), C = G.COVER;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t] || (map.feat[t] & 3)) continue;
+      const n = fbm(x / 5, y / 5, 2) * 4;
+      if (x + n < 19) map.cover[t] = C.DESERT;
+      else if (x - n > 39) map.cover[t] = C.ICE;
+    }
+  }
+  const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 180, date: '11.12.2026', title: 'Pixel-Version: Zoomen sauber und flüssig', lang: true, pixel: true,
+      n: 181, date: '11.12.2026', title: 'Pixel-Version: Zoomen sauber und flüssig', lang: true, pixel: true,
       text: 'Weit draussen zeigt die Pixel-Version die normale Karte: scharf, mit Länderfarben, Grenzen, Namen und den gewohnten Zeichen, keine verschwommene Landschaft und keine Flecken mehr. Erst nah kommt die Pixel-Landschaft, mit Städten, Gebäuden und Schiffen zugleich, in einer kurzen Überblendung und erst, wenn das ganze Bild fertig ist. Es gibt nur noch zwei Pixel-Stufen. Der Zoom gleitet frei und rastet erst ein, wenn er stillsteht, sanft auf die nächste ganze Vergrösserung, der Punkt unter der Maus bleibt stehen. Die nahen Teile werden schon vorbereitet, bevor man ankommt. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
       me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
@@ -190,6 +204,29 @@
         { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
       allow: ALL, quest: none,
       look: pixTour
+    },
+    {
+      n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
+      text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: typesPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 24, y: 14, box: [0, 0, 60, 27], troops: 90000, gold: 5000000, build: [] },
+      foes: [{ name: 'Ostland', x: 50, y: 25, box: [46, 24, 60, 27], troops: 20000, build: [] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const p of TYPES180) Q.g.levelPlace(Q.me, UT.CITY, p[0], p[1], 1); }]],
+      // every 6 s each town grows a picture (levels 1, 3, 5, 7, 9, 30; G.neuStufe 0..5 holds one)
+      loop: [6, 6, function (Q, k) {
+        const g = Q.g, me = Q.me, lv = [3, 5, 7, 9, 30, 1][(G.neuStufe !== undefined ? G.neuStufe + 5 : k) % 6];
+        for (const p of TYPES180) {
+          const old = me.units.find(function (u) { return u.type === UT.CITY && u.x === p[0] && u.y === p[1]; });
+          if (old) g.removeUnit(old);
+          g.levelPlace(me, UT.CITY, p[0], p[1], lv);
+        }
+      }],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(30, 13, N.fitZoom(60, 26));
+      }
     },
     {
       n: 179, date: '11.12.2026', title: 'Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung', lang: true, pixel: true,
