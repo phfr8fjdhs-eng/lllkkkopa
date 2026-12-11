@@ -910,3 +910,51 @@ Ein Klick = deltaY 100, alle Klicks für den ganzen Weg in 1 s hinein, 0.3 s Pau
 - `View.draw` braucht beim Zoomen 20 bis 40 % weniger, vor allem durch das leichte Bild (Namen, Ringe, Stufenzahlen). Wahrscheinlich, nicht einzeln gemessen: Schrift in jedem Bild in neuer Grösse muss der Browser jedes Mal neu rastern, das fällt weg.
 - Bildabstand headless ohne Grafikkarte: vor allem das Malen auf dem Prozessor (siehe oben), mit `&gl=1` SwiftShader (Grafikkarte in Software). Mit echter Grafikkarte wahrscheinlich nahe 16.7 ms, nicht gemessen.
 - Pixel-Version: Nachher geht derselbe Weg bis zu den nahen Stufen, die vorher gar nicht erreicht wurden. Dort entstehen neue Kacheln, daher die Spitze von 117 ms. Kein Vergleich auf gleicher Strecke; die Sperre nach dem Zoomen (`settleMs` am gewünschten Zoom, Runde 13) gilt während des Gleitens weiter.
+
+## Pixel-Version: Zoomen sauber und flüssig (11.12.2026)
+Auftrag: weit draussen die normale Karte, nah die Pixel-Version, dazwischen genau ein weicher Wechsel. Umbau in `doku/aenderungen.md` («Pixel-Version: Zoomen sauber und flüssig»). Alle Zahlen Chrome headless, Erde, ohne Worker. Vorher: `main` vom 11.12.2026 (447ba5e). Ohne Grafikkarte (SwiftShader, Grafik in Software) geht der grösste Teil jedes Bildes in «(program)», die Arbeit des Browsers selbst: im Profil von `test/speicher.js` 89 %, das Spiel selbst unter 1 ms pro Bild (`View.draw` Median 0.7 ms). Die Ziele für den Bildabstand (CPU 4×: 95 % unter 33 ms; CPU 1×: 16.7 ms) sind headless nicht zu messen. Das normale Spiel kommt im selben Lauf auf 95 % 33 ms. Echt ist die Zeit von `View.draw`. Der Bildabstand mit echter Grafikkarte wurde nicht gemessen.
+
+### Durchgang 1: Umbau A bis F, `node test/zoom_schnell.js` (Erde, 1000 Ticks, `HTML=build/pixel.html`)
+| Fall | vorher Bild (Mittel / 95 % / max) | vorher draw (Mittel / 95 % / max) | vorher erreicht | nachher Bild | nachher draw | nachher erreicht |
+| --- | --- | --- | --- | --- | --- | --- |
+| CPU 1× | 22.5 bis 24.4 / 50 / 67 bis 300 | 1.8 bis 3.9 / 4.7 bis 9.4 / 36 bis 243 | ×84 von ×98, FEHLER | 20.9 / 50 / 100 | 1.2 / 4.6 / 18 | ×98 |
+| CPU 4× | 54 bis 74 / 83 bis 100 / 1000 bis 1017 | 25 bis 38 / 20 bis 51 / 931 bis 956 | ×63 von ×98, FEHLER | 46 bis 49 / 83 / 100 | 4.7 bis 4.9 / 9.6 bis 14 / 16 bis 36 | ×98 |
+
+- Die Spitze von 1 s war die kleine Länderkarte der Pixel-Seite (`ctyCanvas`, eine Farbe pro Feld beim ersten Zeigen), dazu die Stufen 3 bis 6. Beide sind weg. Beim ersten Nähern kosteten `palOf` und das Anlegen des Workers für die Überlagerung 90 bis 130 ms; das geschieht jetzt, wenn die Ansicht weit draussen ruht.
+- Der Nebel wurde auf dem 2D-Bild dreimal über den ganzen Schirm gelegt; jetzt einmal, auf der Grafikkarte (`drawFog` mit `dev`).
+
+### Durchgang 2: Bilder (`node test/zoombilder.js`, Desktop und Handy) und Speicher
+Gefunden und behoben, alles in `src/06j_pixworld.js` und `src/06_view.js`:
+- Beim schnellen Herauszoomen standen Flecken der normalen Karte zwischen der Landschaft: Beim Herauszoomen schaltet die Landschaft jetzt ganz auf die normale Karte um, sobald sie das Bild nicht mehr deckt (`lodStep`, ein Wechsel statt Flickwerk).
+- Beim Wechsel von mittel auf nah fehlte eine Ecke: Die mittleren Kacheln des Bildes bleiben als Ersatz reserviert (`want(1, …)` bei der nahen Stufe).
+- Die Heimat-Kacheln (rund um das eigene Land) waren fest reserviert. Auf der Erde ist eine nahe Kachel 3.7 MB gross, Heimat und Städte füllten die 32 MB, und Kacheln im Bild wurden abgewiesen. Jetzt stehen sie hinter dem Bild (`rankOf`, Rang höchstens 150).
+- Alter Fehler: Nach `PW.clear` konnte die verspätete Antwort eines Workers den neuen Auftrag verwerfen, die Kachel blieb für immer «in Arbeit». Jetzt hat jeder Auftrag eine Nummer (`done`).
+- Ein Klick über den grössten Zoom hinaus glitt auf 28 (zwischen zwei ganzen Vergrösserungen) und federte zurück. Der grösste Zoom ist jetzt eine ganze Vergrösserung (`PW.zMax`).
+- Beim langsamen Hineinzoomen kam die nahe Stufe erst etwa 1.5 s nach dem letzten Klick: Die Sperre nach jeder Zoomänderung (`settleMs`) liess während der ganzen Fahrt keine Kachel starten. Die Sperre gilt nur noch beim Herauszoomen. Die nahen Kacheln dort, wohin der Zoom zielt (um den Punkt unter der Maus), werden ab 70 % des Wegs vorbereitet.
+
+`node test/speicher.js 1 <seite>` (Erde, 1860 Ticks, Heap nach GC, Kacheln):
+
+| Lauf | Heap weit / nach dem Zoomen | Kacheln gebaut (nach dem Zoomen) | hochgeladen | Bildabstand 95 % |
+| --- | --- | --- | --- | --- |
+| vorher, ohne Grafikkarte | 404 / 409 MB | 205 | 31.4 Mpx | 33.4 ms |
+| nachher, ohne Grafikkarte | 403 / 406 MB | 114 | 13.2 Mpx | 66.7 ms |
+| vorher, `Q='&gl=1'` | 408 MB (nach dem Zoomen) | 202 | 33.8 Mpx | 33.4 ms |
+| nachher, `Q='&gl=1'`, erster Stand | 527 MB | 116 | 8.9 Mpx | 83.3 ms |
+| nachher, `Q='&gl=1'`, nach den zwei Funden unten | 428 / 431 MB | 107 bis 120 | 10 Mpx | 83.4 ms |
+
+- Halb so viele Kacheln gebaut, ein Drittel hochgeladen: Die Stufen 3 bis 6 und die Vorbereitung der ganzen Welt fallen weg.
+- Mit Grafikkarte zeichnet die Pixel-Seite weit draussen die normale Karte wie das normale Spiel (`MapGL`). Zwei Funde im gemeinsamen Code `src/06b_gl.js`, die auch das normale Spiel betreffen (dort 326 → 290 MB beim Start): Die erste Karte auf der Grafikkarte blieb beim zweiten `setMap` über den Listener für einen verlorenen Kontext hängen (31 MB, `free` gibt jetzt die Feldnummern frei). Die Liste der geänderten Felder (`pts`) wuchs bei vielen Änderungen auf einmal auf 64 MB und blieb so gross; jetzt schrumpft sie danach wieder.
+- Übrig bleiben +23 MB mit Grafikkarte: die Feldnummern der normalen Karte (`MapGL.word`, 31 MB auf der Erde), die das normale Spiel genauso hat. Ohne Grafikkarte ist der Heap gleich wie vorher. Die Vorgabe «Speicher darf nicht steigen» ist darum nur ohne Grafikkarte erfüllt.
+- Der Bildabstand in `speicher.js` ist schlechter (95 % 33 → 67 bis 83 ms). Das Profil zeigt 89 % «(program)», also Grafik in Software. Wahrscheinliche Ursache: Vorher rastete der Zoom auf ganzen Vergrösserungen ein, viele Bilder blieben gleich und wurden auf der Grafikkarte übersprungen. Jetzt gleitet der Zoom frei, und jedes Bild wird neu gezeichnet. Auf einer echten Grafikkarte kostet das kaum etwas, nicht gemessen. Die Ebene der normalen Karte wird ausgeblendet, solange die Landschaft das Bild deckt (eine Ebene weniger zum Zusammensetzen).
+
+### Durchgang 3: Handy und schnelles Hin und Her
+`test/zoombilder.js … handy` (390 × 844, Schärfe 2, Zwei-Finger-Zoom über CDP): ein Wechsel an derselben Stelle, kein Flickwerk, kein schwarzes Stück. Gleich nach dem Zoomen steht die mittlere Stufe vergrössert, bis die nahen Kacheln fertig sind (headless etwa 1 s, ein Worker braucht hier 0.5 bis 1.7 s pro naher Kachel). Bildabstand Handy 95 % 33 bis 67 ms, max 50 bis 167 ms; Desktop hin und her 95 % 33 ms, max 67 ms.
+
+Schlussmessung `zoom_schnell` (gleiche Maschine, gleiche Stunde):
+
+| Fall | vorher draw (Mittel / 95 % / max) | vorher erreicht | nachher Bild (Mittel / 95 % / max) | nachher draw | nachher erreicht |
+| --- | --- | --- | --- | --- | --- |
+| CPU 1× | 6.9 / 11 / 444 | ×84, FEHLER | 22.9 / 50 / 83 | 1.3 / 4.8 / 6.7 | ×105 (ganz nah) |
+| CPU 4× | – | ×21, FEHLER | 91 / 133 / 267 | 9.1 / 19.7 / 96 | ×105 |
+
+Der Lauf mit CPU 4× lief, während die Maschine stark belastet war (vorher kam die alte Version nur bis ×21). Die Zahlen von Durchgang 1 sind die ruhigeren.

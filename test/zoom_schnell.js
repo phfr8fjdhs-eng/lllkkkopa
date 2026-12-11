@@ -42,7 +42,7 @@ const STEP = 1.3, SWEEP_MS = 1000;   // a click of the wheel now: 30 %. The clic
       gaps.push(now - last); last = now;
       const sx = (wx - c.x) * c.z + v.cw / 2, sy = (wy - c.y) * c.z + v.ch / 2;
       drift = Math.max(drift, Math.hypot(sx - mx, sy - my));
-      zMax = Math.max(zMax, c.zs !== undefined && c.zs === c.z ? c.zw : c.z);   // the pixel page: the zoom wanted (it snaps below)
+      zMax = Math.max(zMax, c.z);
       if (v.zoomLight && v.zMoveAt !== undefined && now - v.zMoveAt < 150) light.n++;
       if (!done) requestAnimationFrame(frame);
     };
@@ -58,12 +58,12 @@ const STEP = 1.3, SWEEP_MS = 1000;   // a click of the wheel now: 30 %. The clic
         frames: s.length, mean: +mean(s).toFixed(1), p95: +s[Math.floor(s.length * 0.95)].toFixed(1), max: +s[s.length - 1].toFixed(1),
         drawMean: +mean(d).toFixed(2), drawP95: +d[Math.floor(d.length * 0.95)].toFixed(2), drawMax: +d[d.length - 1].toFixed(2),
         drift: +drift.toFixed(2), zIn: +(zMax / z0).toFixed(1), want: +(zr[1] / z0).toFixed(1), clicks: n, zBack: +(c.z / z0).toFixed(2), sent, light: light.n,
-        parts: Object.entries(parts).sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0] + ' ' + (e[1] / drawMs.length).toFixed(2)).join(' | '), gl: !!v.glm, pix: c.zs !== undefined, ms: Math.round(performance.now() - t0), zz: +(zMax * (g.S || 1)).toFixed(1)
+        parts: Object.entries(parts).sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0] + ' ' + (e[1] / drawMs.length).toFixed(2)).join(' | '), gl: !!v.glm, pix: !!(window.G.PixWorld && g.lang), ms: Math.round(performance.now() - t0), zz: +(zMax * (g.S || 1)).toFixed(1)
       });
     }, o.ms * 2 + 900);
   }), { step: STEP, ms: SWEEP_MS, parts: !!process.env.PARTS });
   const name = (process.env.HTML ? path.basename(process.env.HTML) + ' ' : '') + (process.env.MODE || 'klassisch') + (process.env.CPU ? ' CPU=' + process.env.CPU : '');
-  console.log(MAP, name, 'Ticks', TICKS, 'gl', r.gl, r.pix ? '(Zoom rastet ein, Pixel-Landschaft)' : '');
+  console.log(MAP, name, 'Ticks', TICKS, 'gl', r.gl, r.pix ? '(Pixel-Landschaft)' : '');
   console.log('  Bildabstand ms: Mittel', r.mean, ' 95 %', r.p95, ' max', r.max, ' (' + r.frames + ' Bilder in ' + r.ms + ' ms)');
   console.log('  View.draw ms:   Mittel', r.drawMean, ' 95 %', r.drawP95, ' max', r.drawMax, ' leichte Bilder', r.light);
   console.log('  Zoom: ' + r.clicks + ' Klicks hinein bis x' + r.zIn, 'von x' + r.want, '(zz ' + r.zz + '), ebensoviele zurück bis x' + r.zBack, ' Punkt unter der Maus wandert', r.drift, 'px');

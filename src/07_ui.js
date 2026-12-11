@@ -2605,6 +2605,7 @@
       // or the next single finger would count as a pinch against a point that is not there
       if (e.isPrimary && e.pointerType !== 'mouse') ptr.clear();
       ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      view.held = ptr.size;   // (fingers or the mouse on the map: the zoom does not glide to rest, View.snapRest)
       if (ptr.size === 2) startPinch(); else pinch = null;
       if (ptr.size === 1) { moved = false; downAt = performance.now(); downX = e.clientX; downY = e.clientY; downType = e.pointerType; }
       else moved = true;
@@ -2692,6 +2693,7 @@
       }
       if (!ptr.has(e.pointerId)) return;
       ptr.delete(e.pointerId);
+      view.held = ptr.size;
       if (ptr.size === 2) startPinch(); else pinch = null;
       if (stroke && !stroke.key) {
         if (e.type === 'pointerup' && !stroke.started) { const r = cv.getBoundingClientRect(); stroke.started = true; stamp(e.clientX - r.left, e.clientY - r.top); }   // a tap is one dab
