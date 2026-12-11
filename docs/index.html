@@ -14670,8 +14670,14 @@ void main() {
     if (!(t.dir > 0 ? t.head >= t.n - 3.5 : t.head <= 2.5)) return;
     const park = this.tPark || (this.tPark = []);
     const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, t1: now, until: now + PARK_MS, v: t.v || 0, left: 3 };
-    if (t.m !== 1) { const geo = pixRailGeo(t.e, g), per = (t.n - 1) / (geo.T || 1); p.h0 = t.dh !== undefined ? t.dh : p.head; p.coast = coastV(p.v, p.h0, p.dir, p.n, per); p.t0 = now; p.until = now + COAST_MS; }
+    let art = 0;
+    if (t.m !== 1) {
+      const geo = pixRailGeo(t.e, g), per = (t.n - 1) / (geo.T || 1);
+      p.h0 = t.dh !== undefined ? t.dh : p.head; p.coast = coastV(p.v, p.h0, p.dir, p.n, per); p.t0 = now; p.until = now + COAST_MS;
+      art = Math.max(0, (p.dir > 0 ? p.n - 1 + 35 * per - p.h0 : p.h0 + 35 * per) / per);   // (art pixels until its last wagon is gone)
+    }
     park.push(p);
+    return art;
   };
   View.prototype.parkedTrains = function (ctx, g, z, ox, oy, now) {
     const seen = this.tSeen, park = this.tPark || (this.tPark = []);
@@ -15198,14 +15204,20 @@ void main() {
         const sn = this.tSeen || (this.tSeen = new Map()), now = NOW;
         let t = sn.get(u.id);
         if (t && (t.e !== u.edge || t.dir !== dir)) {   // on to its next route through the town: what stays of it on the last one
-          this.trainEnd(g, t, 'h' + u.id + '.' + this.frame, now);
-          t.e = u.edge; t.head = head; t.tm = now; t.m = TRN ? 1 : 0; t.dh = undefined;
+          // (further out: the train comes out of the town only once what stays of it on the last route is
+          // gone (lag, in track units), then catches up at half again its speed: never in two places)
+          const art = this.trainEnd(g, t, 'h' + u.id + '.' + this.frame, now);
+          t.e = u.edge; t.head = head; t.tm = now; t.m = TRN ? 1 : 0; t.dh = undefined; t.lag = !TRN && art ? 1.5 * art * per : 0;   // (out at 1.5 times its speed: not before the last one is in)
+        }
+        if (t && t.lag > 0) {
+          if (t.m === 1) t.lag = 0;
+          else t.lag = Math.max(0, t.lag - 0.5 * Math.max(Math.abs(t.v || 0), 0.004 * per) * within(NOW - t.tm, 0, 100));
         }
         if (t) { if (now > t.tm && t.head !== head) t.v = 0.7 * (t.v || 0) + 0.3 * (head - t.head) / (now - t.tm); t.f = this.frame; t.head = head; t.dir = dir; t.n = n; t.e = u.edge; t.u = u; t.tm = now; }
         else sn.set(u.id, t = { f: this.frame, head: head, dir: dir, n: n, e: u.edge, u: u, tm: now, v: 0, m: TRN ? 1 : 0 });
         const want = TRN ? 1 : 0, hh = heldAt(head, dir, n, per);
         if (t.m !== want && t.m !== 2) {
-          if (Math.abs(hh - head) < 1e-9) t.m = want;   // (where held and free are the same: nothing jumps)
+          if (Math.abs(hh - head) < 1e-9 && !(t.lag > 0)) t.m = want;   // (where held and free are the same: nothing jumps)
           else if (t.m === 1 && (dir > 0 ? head > hh : head < hh)) { t.m = 2; t.h0 = t.dh !== undefined ? t.dh : hh; t.t0 = now; t.cv = coastV(t.v, t.h0, dir, n, per); }
         }
         if (t.m === 2) {
@@ -15214,6 +15226,7 @@ void main() {
         }
         free = t.m !== 1;
         if (!free) head = hh;
+        else if (t.lag > 0) head -= dir * t.lag;
         t.dh = head;
       } else if (!free) head = heldAt(head, dir, n, per);
       let at = 0;
