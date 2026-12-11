@@ -583,9 +583,169 @@
     iso.face([x + 1, y + 1, z + 5], [a - 2, 0, 0], [0, b - 2, 0], false, (u, v2) => (Math.abs(u - 0.5) < 0.02 || u < 0.03 || u > 0.97 || v2 < 0.04 || v2 > 0.96 ? K.knob : (Math.floor(u * 8) & 1 ? K.gr1 : C('#609761'))));
     for (const [cx, cy] of [[x, y], [x + a, y], [x, y + b], [x + a, y + b]]) { const [px, py] = iso.at(cx, cy, z + 5); iso.stamp(px, py, ['a', 'p', 'p', 'p', 'p', 'p'], { a: K.knob, p: K.st3 }, 1, false); }
   }
+  // ---------------------------------------------------------------- town types (round «Stadt-Typen»)
+  // A modern town is no longer painted into the landscape's tiles (src/06j_pixworld.js, townsOwn): its
+  // picture brings its own ground, a plate under the plan that covers the land and the wood under it and
+  // reads as a clearing: an irregular, soft rim (a slow noise, two bands of tone, no dither), a few tree
+  // stumps at its edge. Three types by the place (G.pixCityType): 0 normal (trodden earth and worn grass,
+  // the plan's paving), 1 sand town (loam houses with flat roofs, palms, sand with darker patches), 2 snow
+  // town (wooden houses with steep snowy roofs and smoking chimneys, firs, trodden snow). Not over water
+  // (wet: the water round it as the landscape paints it, G.PixMap.townSite).
+  // the plate is ground: the colours of the landscape's palette too (G.PIX_PAL_ALL, as src/06h_pixmap.js paints the land)
+  const CM = (h) => { if (G.PIX_PAL_ALL && G.PIX_PAL_ALL.indexOf(h) < 0) throw new Error('pixel: colour not in palette: ' + h); return X.pack(parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)); };
+  ROOF.snow = [CM('#f2f4fe'), CM('#dde5ee'), CM('#b1bdd0'), CM('#b1bdd0')];
+  WALL.wood = [K.wd0, K.wd1, K.dt1];
+  const TYC = {
+    // plate: [inside, a darker patch, the rim band], paving of the plan [stone, joint]
+    plate: [[CM('#7a9a4c'), CM('#96805c'), CM('#6d8c46')], [CM('#dbc67a'), CM('#c4a76a'), CM('#d1be6d')], [CM('#f2f4fe'), CM('#dde5ee'), CM('#dde5ee')]],
+    pave: [null, [CM('#c4a76a'), CM('#b29c72')], [CM('#dde5ee'), CM('#b1bdd0')]],
+    stump: [CM('#b29c72'), CM('#6f5036'), CM('#59342f')],
+    clay: [[CM('#c4a76a'), CM('#aa9976'), CM('#e2cf94'), CM('#dbc67a')], [CM('#b29c72'), CM('#96805c'), CM('#dbc67a'), CM('#d1be6d')], [CM('#b4ada6'), CM('#a49d99'), CM('#dde5ee'), CM('#f2f4fe')]],
+    snow: CM('#f2f4fe'), snow2: CM('#dde5ee')
+  };
+  // pixels with a height (for the shadows by height, Pix.castShadows): a stamp whose row r stands zr(r) high
+  function stampZ(iso, px, py, rows, map, zr, k) {
+    const P = iso.p;
+    P.obj(k === undefined ? 2 : k, true);
+    const h = rows.length, w = rows[0].length, x0 = Math.round(px - w / 2), y0 = Math.round(py - h + 1);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const ch = rows[j][i];
+      if (ch === '.') continue;
+      const xx = x0 + i, yy = y0 + j;
+      if (xx < 0 || yy < 0 || xx >= P.w || yy >= P.h) continue;
+      P.put(xx, yy, map[ch]);
+      if (P.z) P.z[yy * P.w + xx] = zr(j);
+    }
+  }
+  // a palm: a thin bent trunk and a crown of fronds
+  const PALM = ['..a...b..', '.abb.bba.', 'ab.cbc.ba', '.b.c.c.b.', 'a..ddd..a', '....t....', '....t....', '...t.....', '...t.....', '...u.....'];
+  function palm(iso, x, y, z, v) {
+    const [px, py] = iso.at(x, y, z), g = (v & 1) ? K.gr1 : K.gr2;
+    stampZ(iso, px, py, PALM, { a: K.gr0, b: g, c: K.gr3, d: K.wd1, t: (v & 2) ? K.wd0 : K.bg1, u: K.wd1 }, (j) => Math.max(0.5, (PALM.length - 1 - j) / G.PIX_VIEW.gz), 2);
+  }
+  // a fir with snow on its tiers
+  const FIR = ['...w...', '..wgw..', '..ggh..', '.wgggw.', '.gggghh', 'wggggghw', '...t....'];
+  function fir(iso, x, y, z, v) {
+    const [px, py] = iso.at(x, y, z), rows = (v & 1) ? FIR.slice(0, 1).concat(FIR.slice(3)) : FIR;
+    stampZ(iso, px, py, rows.map((r) => (r + '........').slice(0, 8)), { w: TYC.snow, g: K.gr3, h: K.gr4, t: K.wd1 }, (j) => Math.max(0.5, (rows.length - 1 - j) / G.PIX_VIEW.gz), 2);
+  }
+  // a loam house: a block with a flat roof, a parapet, small dark windows; at some a second, smaller
+  // storey set back; tw: a tower (high, narrow, windows in rows)
+  function clayHouse(iso, x, y, z, a, b, h, v, tw) {
+    const T = TYC.clay[v % 3];
+    const win = (s2, t2) => {
+      const step = 1.4, ss = s2 - 0.5;
+      if (ss > 0 && ss < a - 0.8 && (ss % step) < 0.45) { const r = tw ? (t2 % 6) : t2; if (tw ? (r > 2.5 && r < 4.2 && t2 < h - 1.5) : (t2 > h - 3.6 && t2 < h - 1.6)) return K.wd2; }
+      if (!tw && Math.abs(s2 - a * 0.5) < 0.45 && t2 < 2.6) return K.wd1;   // the door
+      return T[0];
+    };
+    const roof = (s2, t2) => (s2 < 0.35 || t2 < 0.35 || s2 > a - 0.35 || t2 > b - 0.35 ? T[3] : T[2]);
+    iso.box(x, y, z, a, b, h, { l: wear(win, 0.03, 221 + v), r: T[1], t: roof, lo: T[1], k: 2 });
+    if (!tw && (v & 4) && a > 2 && b > 1.6) iso.box(x + a * 0.45, y + 0.1, z + h, a * 0.5, b * 0.55, 3.5, { l: wear(win, 0.03, 225), r: T[1], t: roof, lo: T[1], k: 2 });
+  }
+  // a wooden house with a steep snowy roof (its ridge along the longer side) and a chimney that smokes
+  function woodHouse(iso, x, y, z, a, b, h, v) {
+    const along = a >= b ? 'x' : 'y', rh = Math.min(a, b) * 0.95;
+    th(iso, x, y, z, a, b, h, { along: along, rh: rh, roof: 'snow', wall: 'wood', clear: true, chimney: true, door: true, seed: v });
+    const cx = along === 'x' ? x + a * 0.7 : x + a / 2 - 0.5, cy = along === 'x' ? y + b / 2 - 0.5 : y + b * 0.3;
+    (iso.p.smoke || (iso.p.smoke = [])).push(iso.at(cx + 0.5, cy + 0.5, z + h + rh + 1.5));
+  }
+  // one lot of the plan for a sand or snow town (t, plan box x0..y1, world x, y, a, b, height h, variant v)
+  function typedLot(iso, TY, put, q, W, S, z) {
+    const t = q[0], x0 = q[1], y0 = q[2], x1 = q[3], y1 = q[4], h = q[5], v = q[6] | 0, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
+    const hv = Math.floor(hash(x0 + 211, y0 + 73, 230) * 8);
+    if (TY === 1) {
+      if (t === 'glass') {   // a tower of loam: narrower, high
+        const ta = Math.max(1.6, a * 0.55), tb = Math.max(1.6, b * 0.55), tx = x + (a - ta) / 2, ty = y + (b - tb) / 2;
+        put(y + b, () => { clayHouse(iso, x, y, z, a, b, 4, hv, false); clayHouse(iso, tx, ty, z + 4, ta, tb, Math.round(Math.min(22, h * 0.7)), hv + 1, true); });
+      } else if (t === 'home') put(y + b, () => { clayHouse(iso, x + 0.2, y + 0.2, z, a * 0.7, b * 0.8, 5, hv, false); palm(iso, x + a * 0.85, y + b * 0.9, z, hv); });
+      else if (a > 3.4) {   // a wide lot: two houses of different height
+        const a1 = a * (0.45 + 0.1 * (hv & 1));
+        put(y + b, () => { clayHouse(iso, x, y, z, a1 - 0.15, b, 5 + (hv & 3), hv, false); clayHouse(iso, x + a1 + 0.15, y + 0.3, z, a - a1 - 0.15, b - 0.3, 4 + ((hv >> 1) & 3), hv + 3, false); });
+      } else put(y + b, () => clayHouse(iso, x, y, z, a, b, 5 + (hv & 3), hv, false));
+      return;
+    }
+    // snow town
+    if (t === 'glass' && v === 3) put(y + b, () => { woodHouse(iso, x, y + b * 0.25, z, a * 0.7, b * 0.75, 9, hv); steeple(iso, x + a * 0.72, y + b * 0.3, z, Math.min(1.8, a * 0.28), Math.round(16 + h * 0.3)); });   // the church
+    else if (t === 'glass') put(y + b, () => woodHouse(iso, x, y, z, a, b, 9, hv));   // a large hall
+    else if (t === 'home') put(y + b, () => { woodHouse(iso, x + 0.2, y + 0.3, z, a * 0.65, b * 0.7, 5, hv); fir(iso, x + a * 0.9, y + b, z, hv); });
+    else if (a > 3.4) {
+      const a1 = a * 0.5;
+      put(y + b, () => { woodHouse(iso, x, y, z, a1 - 0.2, b, 6 + (hv & 1) * 2, hv); woodHouse(iso, x + a1 + 0.2, y + 0.4, z, a - a1 - 0.2, b - 0.4, 5 + ((hv >> 1) & 1) * 2, hv + 1); });
+    } else put(y + b, () => woodHouse(iso, x, y, z, a, b, 6 + (hv & 1) * 2, hv));
+  }
+  // The plate under a town's picture (all three types), laid after the buildings, their outline and
+  // their shadows, so it fills only what is still free: emp marks what was free before the shadows (a
+  // shadow there falls on the plate: the plate's colour × 0.65, opaque, so the land under it does not
+  // show). MG: the plan's ground (G.PM_MAT per plan pixel, RR each way); st the picture stage.
+  function cityPlate(P, TY, st, MG, RR, pcx, pcy, emp, wet) {
+    const SW = 2 * RR + 1, w = P.w, h = P.h, d = P.d, noise = G.PixMap.noise, PL = TYC.plate[TY], PV = TYC.pave[TY];
+    // distance to the plan's ground (chamfer, picture pixels)
+    const D = new Float32Array(w * h).fill(1e9);
+    for (let yy = -RR; yy <= RR; yy++) for (let xx = -RR; xx <= RR; xx++) {
+      const m0 = MG[(yy + RR) * SW + xx + RR];
+      if (!m0 || m0 === 4 || m0 === 13 || m0 === 11) continue;   // (the lawns and gardens of the houses at the rim do not widen it)
+      const px = Math.ceil(pcx + xx), py = Math.ceil(pcy + yy);   // (the pixel whose floor(x − pcx) is xx, as groundShade reads the plan)
+      if (px >= 0 && py >= 0 && px < w && py < h) D[py * w + px] = 0;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; let v = D[i];
+      if (x > 0) v = Math.min(v, D[i - 1] + 1);
+      if (y > 0) { v = Math.min(v, D[i - w] + 1); if (x > 0) v = Math.min(v, D[i - w - 1] + 1.414); if (x < w - 1) v = Math.min(v, D[i - w + 1] + 1.414); }
+      D[i] = v;
+    }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x; let v = D[i];
+      if (x < w - 1) v = Math.min(v, D[i + 1] + 1);
+      if (y < h - 1) { v = Math.min(v, D[i + w] + 1); if (x < w - 1) v = Math.min(v, D[i + w + 1] + 1.414); if (x > 0) v = Math.min(v, D[i + w - 1] + 1.414); }
+      D[i] = v;
+    }
+    const wetAt = (xx, yy) => { if (!wet) return false; const R = wet.R; if (xx < -R || yy < -R || xx > R || yy > R) return true; return !!wet.m[(yy + R) * (2 * R + 1) + xx + R]; };
+    const shade = (c) => X.pack(Math.round((c & 255) * 0.65), Math.round(((c >>> 8) & 255) * 0.65), Math.round(((c >>> 16) & 255) * 0.65));
+    const base = 4 + st * 0.7;   // the plate reaches 4 to 8 art pixels beyond the plan, more with the stage
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, xx = Math.floor(x - pcx), yy = Math.floor(y - pcy);
+      const reach = base + 3 * noise(xx * 0.09 + 17, yy * 0.09 + 5, 241) + 1.2 * noise(xx * 0.3, yy * 0.3, 242);
+      if (D[i] > reach || Math.abs(xx) > RR + 13 || Math.abs(yy) > RR + 13) continue;   // (within the picture's square: onPlan leaves 16 round the plan)
+      const free = !d[i], sh = emp[i] && d[i];   // free: nothing on it; sh: a shadow there
+      if (!free && !sh) continue;
+      if (wetAt(xx, yy)) { if (sh && (d[i] >>> 24) === 255) d[i] = 0; continue; }
+      let c;
+      const m = xx >= -RR && yy >= -RR && xx <= RR && yy <= RR ? MG[(yy + RR) * SW + xx + RR] : 0;
+      if (m && TY === 0) { if (sh && (d[i] >>> 24) === 255) continue; c = null; }   // a normal town: its plan's own ground (below)
+      else if (m) {   // sand or snow: the plan's paving in the type's stone, staggered courses
+        const cy2 = Math.floor(yy / 3), cx2 = Math.floor((xx + (cy2 & 1) * 2) / 4), lx = xx + (cy2 & 1) * 2 - cx2 * 4, ly = yy - cy2 * 3;
+        c = (ly === 0 && lx < 2 && hash(cx2, cy2, 243) < 0.3) ? PV[1] : PV[0];
+        if (m === 4 || m === 13 || m === 11) c = PL[0];
+      } else if (D[i] > reach - 1.6) c = PL[2];   // the rim band, toward the land
+      else c = noise(xx * 0.14 + 3, yy * 0.14 + 9, 245) > 0.38 ? PL[1] : PL[0];   // patches of earth, of trodden snow
+      if (c === null) c = planCol(m, xx, yy);
+      d[i] = sh ? shade(c) : c; P.k[i] = 0; P.id[i] = 0;
+    }
+    // a few tree stumps (a stone in the sand) just inside the rim
+    for (let y = 1; y < h - 2; y++) for (let x = 1; x < w - 2; x++) {
+      const i = y * w + x, xx = Math.floor(x - pcx), yy = Math.floor(y - pcy);
+      if (D[i] < base - 1 || D[i] > base + 0.5 || hash(xx >> 2, yy >> 2, 246) > 0.07 || (xx & 3) || (yy & 3)) continue;
+      if (d[i] === 0 || d[i + 1] === 0 || d[i + w] === 0 || d[i + w + 1] === 0 || wetAt(xx, yy) || wetAt(xx + 1, yy + 1)) continue;
+      if (P.k[i] || P.k[i + 1] || P.k[i + w] || P.k[i + w + 1]) continue;
+      if (TY === 1) { d[i] = TYC.clay[0][1]; d[i + 1] = TYC.clay[0][0]; continue; }
+      d[i] = TY === 2 ? TYC.snow : TYC.stump[0]; d[i + 1] = TY === 2 ? TYC.snow2 : TYC.stump[1]; d[i + w] = TYC.stump[1]; d[i + w + 1] = TYC.stump[2];
+    }
+  }
+  // the colours of a normal town's plan ground (as the landscape painted them, src/06h_pixmap.js)
+  function planCol(m, xx, yy) {
+    const P = G.PIXMAP, pv = P.paveC, cc = P.concC;
+    if (m === 1 || m === 17) return CM('#4f515e');
+    if (m === 4 || m === 13) return (m === 13 && (Math.floor(yy / 3) & 1)) ? CM('#6d8c46') : CM('#7a9a4c');
+    if (m === 11) return CM(P.hedgeC[(xx + yy) % 3 === 0 ? 0 : 1]);
+    if (m === 6) return CM((xx & 7) === 0 || (yy & 7) === 0 ? cc[0] : cc[1]);
+    const cy2 = Math.floor(yy / 3), cx2 = Math.floor((xx + (cy2 & 1) * 2) / 4), lx = xx + (cy2 & 1) * 2 - cx2 * 4, ly = yy - cy2 * 3, hs = hash(cx2, cy2, 88);
+    return CM(pv[ly === 0 && lx < 2 && hs < 0.22 ? (hs < 0.08 ? 0 : 2) : 1]);
+  }
   // near: with the cars, buses, taxis and bikes (only at the game's zoom, round 10, block 1)
-  function cityModern(st, alt, skip, near) {
+  function cityModern(st, alt, skip, near, typ, wet) {
     LIT = alt ? 7 : 0;
+    const TY = typ > 0 ? typ : 0;   // round «Stadt-Typen»: 0 normal, 1 sand, 2 snow (the plate for all)
     const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, pl.simple ? 16 + s7 * 10 : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
@@ -625,6 +785,7 @@
     for (let qi = 0; qi < pl.b.length; qi++) {
       if (SK && SK.has(qi)) continue;
       const q = qi === MV && MT ? MT : pl.b[qi], [t, x0, y0, x1, y1, h, v] = q, x = W(x0), y = W(y0), a = (x1 - x0) / S, b = (y1 - y0) / S;
+      if (TY && pl.organic) { typedLot(iso, TY, put, q, W, S, z); continue; }
       if (t === 'glass' && q[7]) put(y + b, () => {
         // (round 13, point 4) a tower on a low base over its whole lot: the base light, flat, its roof calm
         block(iso, x, y, z, a, b, q[7], { floor: 4, tone: 0, roof: [K.wh0, K.wh1] });
@@ -715,8 +876,8 @@
       else if (t === 'stadium') put(y + b, () => stadium2(iso, x, y, z, a, b));
       else if (t === 'home' || t === 'homeL') put(y + b, () => home2(iso, x, y, z, a, b, v, t === 'homeL'));
     }
-    for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; put(W(ty) + 0.01, () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
-    if (near) for (const [cx, cy, ax, kd] of pl.cars) {
+    for (const [tx, ty, tr] of pl.trees) { if (!tr && hash(tx, ty, 177) < 0.5) continue; const hv = Math.floor(hash(tx, ty, 178) * 8); put(W(ty) + 0.01, TY === 1 ? () => palm(iso, W(tx), W(ty), z, hv) : TY === 2 ? () => fir(iso, W(tx), W(ty), z, hv) : () => tree(iso, W(tx), W(ty), z, tr)); }   // (review 5.2) not the same trees in every block
+    if (near && !TY) for (const [cx, cy, ax, kd] of pl.cars) {
       // round 6: a bus (long, white with a dark band of windows), a taxi (yellow), a bike (a dark stroke)
       // (round 8, review: «bus or shelter, not readable, the building's colours»): a blue roof with a light
       // band along it, dark windscreens at both ends; windows along its side
@@ -757,7 +918,11 @@
     const pcx = iso.p.cx, pcy = iso.p.cy;
     const out = pl.simple && !pl.organic ? -1 : 0;   // (round 10: the simple town's shadows only on its own ground: no speckled shade on the grass round it; round 12, point 13: the heap's towers throw their long shadow out over the grass too)
     const groundShade = function (x, y) { const gx = Math.floor(x - pcx), gy = Math.floor(y - pcy); if (gx < -RR || gy < -RR || gx > RR || gy > RR) return out; const m = MG[(gy + RR) * SW + gx + RR]; return m ? SHC[m] || 0 : out; };
-    iso.p.castShadows(HK, groundShade, !!pl.organic);
+    // round «Stadt-Typen»: what is free before the shadows; on a sand or snow town every shadow falls on its plate (cityPlate)
+    const PP = iso.p, emp = new Uint8Array(PP.w * PP.h);
+    for (let i = 0; i < emp.length; i++) emp[i] = PP.d[i] ? 0 : 1;
+    iso.p.castShadows(HK, pl.organic && TY ? () => 0 : groundShade, !!pl.organic);
+    if (pl.organic) cityPlate(PP, TY, s7, MG, RR, pcx, pcy, emp, wet || null);
     return iso.p.trim();
   }
   // a house of the country (round 3, modern): small, white with a grey or red roof; v 4, 5: a farm
@@ -792,7 +957,7 @@
     iso.p.castShadows(HK);
     return iso.p.trim();
   }
-  function city(st, alt, skip, near) { return G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval(st & 7, alt) : cityModern(st, alt, skip, near); }
+  function city(st, alt, skip, near, typ, wet) { return G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cityMedieval(st & 7, alt) : cityModern(st, alt, skip, near, typ, wet); }
   function cottage(v) { return (G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter' ? cottageMedieval : cottageModern)(v); }
 
   // ---------------------------------------------------------------- factory, pictures A to E

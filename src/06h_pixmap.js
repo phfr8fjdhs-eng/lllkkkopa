@@ -1683,7 +1683,7 @@
   const LV = [-0.55, -0.1, 0.3, 0.8];   // round 5: a little more of each crown in its two middle tones (fewer single light pixels)
   function render(src, ax0, ay0, aw, ah, K, detail, out, o) {
     o = o || {};
-    const mask = o.mask || null, cls = o.cls || null;   // round 8: cls, what each pixel shows (test/pixfehler.js, PW.testRender)
+    const mask = o.mask || null, cls = o.cls || null, kinds = o.kinds || null;   // kinds (round «Stadt-Typen», G.pixCityType): 0 water or river, 1 snow or ice, 2 desert, 3 other land   // round 8: cls, what each pixel shows (test/pixfehler.js, PW.testRender)
     if (detail === undefined || detail === null) detail = K < P.far ? 0 : K < P.close ? 1 : 2;
     out = out || new Uint32Array(aw * ah);
     const n = Math.max(1, Math.round(K)), M = n + 12, bw = aw + 2 * M, bh = ah + 2 * M, NB = bw * bh;
@@ -2571,6 +2571,7 @@
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
       if (cls) cls[y * aw + x] = cl;
+      if (kinds) kinds[y * aw + x] = rv === 2 ? 0 : snow ? 1 : cv === 4 ? 2 : 3;   // round «Stadt-Typen»: water, snow, desert, other land as painted
       if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) { const wet = rv === 2 && !(GR[i] && GM[i]), was = RVO && RVO[i] ? RVO[i] === 3 : wet; mask[y * aw + x] = wet ? (was ? 3 : 5) : GR[i] && !lawn && !(GM[i] === PMM.ASPH || GM[i] === PMM.MARK) ? 2 : was ? 4 : 1; } continue; }   // (round 8, Phase 4, try 2: a town's carriageway tinted like the road from outside, which the page tints: one colour on a road's whole length)   // 1 land, 2 a building's ground (no tint there, only fog), 3 a river (round 5: the bridges ask); round 8: 5 a river moved here by a track's leg, 4 land where it was
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;
@@ -2781,5 +2782,50 @@
   }
   // (round 8, Phase 6: every colour the landscape may show, the palette and its steps of light, for test/pixfehler.js «stil»)
   const palSet = function () { const o = new Set(snapTable()); for (const h of (G.PIX_PAL || []).concat(G.PIX_PAL_MAP || [])) { const c = hex(h); o.add((0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0); } return Array.from(o); };
-  G.PixMap = { calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  // Round «Stadt-Typen» (doku/stil.md): what a modern town's picture needs of its place, as this file
+  // paints the land there (render, o.kinds; no buildings in it, the towns are no longer in the tiles):
+  //  - type: within a circle of 6 fields round its field, of the land, half or more snow or ice
+  //    (as painted: from height, the row's temperature, relief and ice, not only the snow bit): 2, a
+  //    snow town; half or more desert: 1, a sand town; else 0 (tundra and swamp too). A single peak
+  //    covers far less than half of the 113 fields. Less than a fifth land in the circle: 0.
+  //  - wet: the water (sea, lakes, rivers) round the middle of its picture (field and shift ox, oy in
+  //    art pixels), R art pixels each way: { R, m } (m 1 on water) or null when there is none
+  // Runs in a landscape worker (src/06j_pixworld.js, siteAsk). shares: the shares too (tests).
+  const TOWN_WIDE = 0.5;   // a snow town: also half the land of the wide circle snow
+  function townSite(src, x, y, K, ox, oy, shares) {
+    const k = Math.max(1, K / 4), r = 6, n = Math.round((2 * r + 1) * k), ax0 = Math.round((x - r) * k), ay0 = Math.round((y - r) * k);
+    const kinds = new Uint8Array(n * n);
+    render(src, ax0, ay0, n, n, k, 1, null, { kinds: kinds, scale: k / K, K: K });
+    const cx = (x + 0.5) * k - ax0, cy = (y + 0.5) * k - ay0, rr = (r + 0.5) * k;
+    let all = 0, land = 0, sn = 0, ds = 0;
+    for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+      const dx = px + 0.5 - cx, dy = py + 0.5 - cy;
+      if (dx * dx + dy * dy > rr * rr) continue;
+      all++;
+      const q = kinds[py * n + px];
+      if (!q) continue;
+      land++;
+      if (q === 1) sn++; else if (q === 2) ds++;
+    }
+    // the snow of a wide circle (18 fields, one art pixel per field): a mountain range in a green land (the
+    // Alps round Zermatt: 63 % snow in the near circle) is no snow land; Greenland, Tibet, the Arctic are
+    let wide = 0;
+    if (sn * 2 >= land) {
+      const r2 = 18, n2 = 2 * r2 + 1, k2 = new Uint8Array(n2 * n2);
+      render(src, x - r2, y - r2, n2, n2, 1, 1, null, { kinds: k2, scale: 1 / K, K: K });
+      let l2 = 0, s2 = 0;
+      for (let py = 0; py < n2; py++) for (let px = 0; px < n2; px++) { const dx = px - r2, dy = py - r2; if (dx * dx + dy * dy > r2 * r2) continue; const q = k2[py * n2 + px]; if (!q) continue; l2++; if (q === 1) s2++; }
+      wide = l2 ? s2 / l2 : 0;
+    }
+    const type = land < all * 0.2 ? 0 : sn * 2 >= land && wide >= TOWN_WIDE ? 2 : ds * 2 >= land ? 1 : 0;
+    if (shares) return { type: type, snow: land ? sn / land : 0, desert: land ? ds / land : 0, land: all ? land / all : 0, wide: wide };
+    const R = Math.ceil(cityR(5)) + 16, w = 2 * R + 1, mx = Math.round((x + 0.5) * K + ox), my = Math.round((y + 0.5) * K + oy);
+    const kw = new Uint8Array(w * w);
+    render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K });
+    let any = false;
+    const m = new Uint8Array(w * w);
+    for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
+    return { type: type, wet: any ? { R: R, m: m } : null };
+  }
+  G.PixMap = { townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});
