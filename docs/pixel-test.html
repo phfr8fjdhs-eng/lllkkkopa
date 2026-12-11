@@ -342,8 +342,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //          counted as they lie in memory: texture, overlay texture and mask, no bitmap beside);
   //          capMB (round 13): never more, in view too (the coarser stage stands in), parts included;
   //  upMax   (round 13) new tile pictures loaded onto the graphics card per frame at most, the rest next frame;
-  //  budgetMs  work on the map pictures per frame on the page at most
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 3, bandA: 0.45, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, settleMs: 250 };
+  //  budgetMs  work on the map pictures per frame on the page at most (none while the zoom moves)
+  //  fadeMs  a tile new on screen fades in over what stood there; settleMs: no new work is started
+  //          for this long after the zoom moved (what is there shows at once)
+  //  Zooming (11.12.2026, doku/leistung.md «Zoomen in der Pixel-Version»): one switch point for
+  //  landscape, towns, buildings and ships. pixFrom: device pixels per art pixel of the full size
+  //  (K) from which the pixel version shows (0.5 = the middle stage at 1×); below it the plain map
+  //  of the game. pixOut: the way out switches at pixOut × pixFrom (no flicker at the edge); at rest
+  //  only pixFrom counts. swapMs: the one crossfade of the switch. prepAt: from this share of
+  //  pixFrom on the tiles of the middle stage round the middle of the view are made ahead.
+  //  restMs: the zoom stands still this long, then glides over snapMs to the next whole number of
+  //  device pixels per art pixel (while it moves, the tiles are drawn at any scale).
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 3, bandA: 0.45, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, settleMs: 250, pixFrom: 0.5, pixOut: 0.85, swapMs: 200, prepAt: 0.7, restMs: 150, snapMs: 130 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }

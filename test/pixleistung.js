@@ -1,5 +1,5 @@
 // Performance of the pixel landscape on the Earth (plan «Songs of Conquest», step 4.4, doku/leistung.md):
-// load time, how long until the tiles of a view are there, time per frame while panning at the three
+// load time, how long until the tiles of a view are there (far out: the plain map, since 11.12.2026), time per frame while panning at the three
 // stages and at the game zoom, memory, with N towns of the player (they change their tiles).
 //   python3 tools/build.py && node test/pixleistung.js [cpu=4] [staedte=300]
 // Phone-like: 390 × 844, sharpness 2, the page's processor CPU times slower (the workers are not).
@@ -73,7 +73,9 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300), FAB = !!proc
       const draws = [], orig = v.draw;
       v.draw = function () { const t = performance.now(); const r = orig.apply(this, arguments); if (ready >= 0) draws.push(performance.now() - t); return r; };
       const loop = (now) => {
-        if (ready < 0 && G.PixWorld.covers(v, g, v.cam.z, v.cw / 2 - v.cam.x * v.cam.z, v.ch / 2 - v.cam.y * v.cam.z) && !G.PixWorld.queue.length) ready = now - start;
+        // (11.12.2026: further out than the switch point the plain map shows, there is no landscape to wait for)
+        const plain = G.PixWorld.dOf(G.PixWorld.K(g), v.cam.z, v.dpr) < G.PIX_STYLE.pixFrom * G.PIX_STYLE.pixOut;
+        if (ready < 0 && (plain || (G.PixWorld.covers(v, g, v.cam.z, v.cw / 2 - v.cam.x * v.cam.z, v.ch / 2 - v.cam.y * v.cam.z) && !G.PixWorld.queue.length))) ready = now - start;
         if (ready >= 0 || now - start > 20000) {
           if (last) frames.push(now - last);
           last = now;
