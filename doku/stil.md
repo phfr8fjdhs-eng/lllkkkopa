@@ -246,4 +246,4 @@ Eine Einstellung der Pixel-Version (Menü «Einstellungen», Abschnitt «Grafik�
 - **D Puls:** Bringt ein eigener Zug Gold, läuft in 1 s ein Licht vom Bahnhof das Gleis entlang zurück zur Fabrik. Zwischen zwei Gleisen springt es über die Stadt. Höchstens 12 gleichzeitig.
 - **Farbe:** Kern (128, 240, 236), Rand (9, 38, 46), Lichtpunkte (214, 255, 250). Heller und grüner als Meer und Flüsse, der dunkle Rand trennt die Linie von den hellen Schienen.
 - **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
-- **Szene 175** zeigt A, B und D im Wechsel (`def.spur`, `look`). Bilder: `node test/spurshot.js docs/assets/spur` (nach dem Build).
+- **Szene 176** zeigt A, B und D im Wechsel (`def.spur`, `look`). Bilder: `node test/spurshot.js docs/assets/spur` (nach dem Build).
