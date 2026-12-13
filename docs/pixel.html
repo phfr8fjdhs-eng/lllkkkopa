@@ -16980,6 +16980,17 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     return best;
   };
   PW.zMax = function (K, dpr) { return 4 * K / dpr; };
+  // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
+  // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
+  // jumped; View.glideStep takes the next of these for each click)
+  PW.levels = function (K, dpr, zMax) {
+    const out = [];
+    for (let lv = 2; lv >= 0; lv--) {
+      const k = kOf(K, lv);
+      for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) out.push(n * k / dpr);
+    }
+    return out;
+  };
 
   // ---------------------------------------------------------------- the source of the map pictures
   // one Source per map (the derived layers per block are kept in it)
@@ -17153,7 +17164,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
         let px = null;
         try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
-        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined') {
+        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined' && m.aw && m.ah) {   // (13.12.2026: an empty overlay threw in the worker, «ImageData: width is zero»)
           createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) { postMessage({ gen: m.gen, bm: bm }, [bm]); }, function () { postMessage({ gen: m.gen, px: px }, [px.buffer]); });
         } else postMessage({ gen: m.gen, px: px }, [px.buffer]);
         return;
@@ -17206,6 +17217,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     store(job, { px: m.px, bm: m.bm, mask: m.mask, aw: job.aw, ah: job.ah });
     if (PW.log) PW.log.push([Math.round(perf.now()), job.lv, job.part ? 'p' : 't', job.tx, job.ty, Math.round(perf.now() - job.t0), Math.round(job.prio)]);   // tests only
     PW.stats.jobs++; PW.stats.ms = perf.now() - job.t0;
+    // 13.12.2026: the next job at once, not only with the next picture (a browser draws a covered or
+    // background window once a second, and the view then took 20 s instead of 0.5 s to be sharp)
+    if (!HOLD && QUEUE.length) pump();
   }
   function geom(job) {
     const g = GAME, map = g.map, K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);
@@ -19672,6 +19686,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const zw = c.zw !== undefined && c.zs === c.z ? c.zw : c.z, zr = this.zoomRange();
       if (c.zt === undefined) { c.zg = zw; this.zLast = now; }
       c.zt = within((c.zt !== undefined ? c.zt : zw) * q.f, zr[0], zr[1]);
+      // the pixel page stands on whole stages above the far one (PixWorld.snap): each click goes at least
+      // to the next of them, never back onto the stage it stands on (13.12.2026, «zooming is stuck»)
+      const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null;
+      if (pw && q.f !== 1) {
+        const K = pw.K(this.game), L = pw.levels(K, this.dpr, zr[1]), from = pw.snap(K, c.zt / q.f, this.dpr, zr[1]);
+        if (pw.snap(K, c.zt, this.dpr, zr[1]) === from && c.zt >= L[0] * 0.999) {
+          let next = c.zt;
+          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { next = l; break; } }
+          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { next = L[i]; break; }
+          c.zt = within(next, zr[0], zr[1]);
+        }
+      }
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }
     if (c.zt === undefined) return;

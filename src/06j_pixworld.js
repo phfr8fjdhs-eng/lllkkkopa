@@ -51,6 +51,17 @@
     return best;
   };
   PW.zMax = function (K, dpr) { return 4 * K / dpr; };
+  // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
+  // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
+  // jumped; View.glideStep takes the next of these for each click)
+  PW.levels = function (K, dpr, zMax) {
+    const out = [];
+    for (let lv = 2; lv >= 0; lv--) {
+      const k = kOf(K, lv);
+      for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) out.push(n * k / dpr);
+    }
+    return out;
+  };
 
   // ---------------------------------------------------------------- the source of the map pictures
   // one Source per map (the derived layers per block are kept in it)
@@ -224,7 +235,7 @@
       if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
         let px = null;
         try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
-        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined') {
+        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined' && m.aw && m.ah) {   // (13.12.2026: an empty overlay threw in the worker, «ImageData: width is zero»)
           createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) { postMessage({ gen: m.gen, bm: bm }, [bm]); }, function () { postMessage({ gen: m.gen, px: px }, [px.buffer]); });
         } else postMessage({ gen: m.gen, px: px }, [px.buffer]);
         return;
@@ -277,6 +288,9 @@
     store(job, { px: m.px, bm: m.bm, mask: m.mask, aw: job.aw, ah: job.ah });
     if (PW.log) PW.log.push([Math.round(perf.now()), job.lv, job.part ? 'p' : 't', job.tx, job.ty, Math.round(perf.now() - job.t0), Math.round(job.prio)]);   // tests only
     PW.stats.jobs++; PW.stats.ms = perf.now() - job.t0;
+    // 13.12.2026: the next job at once, not only with the next picture (a browser draws a covered or
+    // background window once a second, and the view then took 20 s instead of 0.5 s to be sharp)
+    if (!HOLD && QUEUE.length) pump();
   }
   function geom(job) {
     const g = GAME, map = g.map, K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);

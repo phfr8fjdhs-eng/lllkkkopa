@@ -899,6 +899,18 @@
       const zw = c.zw !== undefined && c.zs === c.z ? c.zw : c.z, zr = this.zoomRange();
       if (c.zt === undefined) { c.zg = zw; this.zLast = now; }
       c.zt = within((c.zt !== undefined ? c.zt : zw) * q.f, zr[0], zr[1]);
+      // the pixel page stands on whole stages above the far one (PixWorld.snap): each click goes at least
+      // to the next of them, never back onto the stage it stands on (13.12.2026, «zooming is stuck»)
+      const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null;
+      if (pw && q.f !== 1) {
+        const K = pw.K(this.game), L = pw.levels(K, this.dpr, zr[1]), from = pw.snap(K, c.zt / q.f, this.dpr, zr[1]);
+        if (pw.snap(K, c.zt, this.dpr, zr[1]) === from && c.zt >= L[0] * 0.999) {
+          let next = c.zt;
+          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { next = l; break; } }
+          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { next = L[i]; break; }
+          c.zt = within(next, zr[0], zr[1]);
+        }
+      }
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }
     if (c.zt === undefined) return;

@@ -3,6 +3,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Zoomen rastet nicht mehr hängen, Karte lädt auch im Hintergrund weiter (13.12.2026)
+Gemessen auf Blackouts PC (AMD Radeon RX 9070 XT, Chrome, 1600 × 900, Erde, Pixel-Version). Nur die Pixel-Version, nur Anzeige (`det.js` gleich).
+- **Jeder Klick am Mausrad zoomt** (`View.glideStep` in `src/06_view.js`, `G.PixWorld.levels` in `src/06j_pixworld.js`): Ab der weiten Stufe steht die Kamera nur auf ganzen Stufen (1.5, 3, 6, 12, 18, 24). Ein Klick sind 30 %, eine Stufe 100 %: Bisher tat jeder zweite Klick nichts, und der nächste sprang doppelt (gemessen: 24, 18, 18, 12, 12, 6, 6, 3, 3). Jetzt geht jeder Klick mindestens auf die nächste Stufe in seiner Richtung (24, 18, 12, 6, 3, 1.5, dann frei weiter).
+- **Nächste Kachel sofort** (`done` in `src/06j_pixworld.js`): Ein Worker bekam den nächsten Auftrag erst mit dem nächsten Bild. Ein verdecktes Fenster zeichnet Chrome nur einmal pro Sekunde, dann kamen 3 Kacheln pro Sekunde und die Spielansicht war erst nach 20 s scharf (sichtbar: 0.3 bis 0.7 s).
+- **Fehler im Worker behoben:** Ein leeres Overlay (Breite 0) warf «ImageData: width is zero» im Worker.
+
 ## Runde 15: Stadt-Typen, Städte ohne Ruckeln (11.12.2026)
 Auftrag vom 11.12.2026 (Wortlaut in `doku/uebergabe.md`, «Stand Runde 15»), Plan: `doku/plan-stadt-typen.md`. Szene 180. Nur die Pixel-Version, nur das Bild (`det.js` gleich, `test/pixgleich.js` «alles gleich»).
 - **Stadt nicht mehr in den Kacheln** (`townsOwn` in `src/06j_pixworld.js`): Im modernen Stil zählt eine Stadt nicht mehr zu den Gebäuden einer Kachel (`buckets`, `listFor`). Lichtung, flacher Boden und Plan der Stadt werden darum nicht mehr in die Landschaft gemalt, und beim Gründen und Ausbauen wird keine Kachel neu gebaut (gemessen: vorher 2 pro Aktion, jetzt 0). Fabrik, Hafen und Militär bleiben in den Kacheln wie bisher. Die mittelalterliche Variante ist unverändert. Grund: Das Neubauen der Kacheln war das Ruckeln (`doku/leistung.md`, «Runde 15»).
