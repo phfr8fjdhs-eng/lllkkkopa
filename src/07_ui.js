@@ -1545,39 +1545,67 @@
     return bar(have / need) + '<div class="tneed"><span>Du hast <b>' + Math.floor(have) + '</b> Punkte</span><span>Braucht <b>' + need + '</b></span><span>Fehlt <b>' + Math.ceil(miss) + '</b></span>' +
       (rate > 0 ? '<span>Etwa <b>' + clock(secs) + '</b>' + (n > 1 ? ' (die Punkte teilen sich auf ' + n + ' Forschungen auf)' : '') + '</span>' : '<span>Keine Uni</span>') + '</div>';
   }
-  // The tree of one branch, read from top to bottom (29.11.2026): a step stands under the step it
-  // needs first in its branch (G.techParent), its children side by side below it, lines between.
-  const TW = 112, TH = 50, TGX = 10, TGY = 26;
-  function techTree(h, br, run, free) {
-    const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
-    for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
-    const pos = {};
-    let col = 0, deep = 0;
-    const place = function (t, d) {
-      deep = Math.max(deep, d);
-      const k = kids[t.id] || [];
-      if (!k.length) { pos[t.id] = { x: col++, d: d }; return; }
-      for (const c of k) place(c, d + 1);
-      pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
-    };
-    for (const r of roots) place(r, 0);
-    const W = col * (TW + TGX) - TGX, H = (deep + 1) * (TH + TGY) - TGY;
-    const X = function (id) { return pos[id].x * (TW + TGX); }, Y = function (id) { return pos[id].d * (TH + TGY); };
-    let lines = '', boxes = '';
-    for (const t of list) {
-      const pa = G.techParent(t);
-      if (pa) {
-        const x1 = X(pa) + TW / 2, y1 = Y(pa) + TH, x2 = X(t.id) + TW / 2, y2 = Y(t.id), ym = y1 + TGY / 2;
-        lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
+  // 13.12.2026 (Blackout: «the research tree as in Nordhold»): four coloured cards side by side, every
+  // branch of a card as its own small tree of square icons (a step under the step it needs first,
+  // G.techParent), lines between them in the card's colour once the upper step is done; the chosen
+  // step explained in a panel beside the cards. The research itself is as before (universities).
+  const TCARDS = [
+    { k: 'land', name: 'Land', br: ['Doktrin', 'Heer'] },
+    { k: 'schutz', name: 'Schutz', br: ['Aufklärung', 'Abwehr'] },
+    { k: 'luft', name: 'Luft', br: ['Raketen', 'Atomwaffen', 'Luftwaffe'] },
+    { k: 'meer', name: 'Meer', br: ['Marine'] }
+  ];
+  const NS = 36, NGX = 8, NGY = 20, NLB = 16, NBR = 16;   // a box, the gaps across and down, the branch's label, the gap between branches
+  function techCardOf(br) { for (const c of TCARDS) if (c.br.indexOf(br) >= 0) return c; return TCARDS[0]; }
+  function techCardTree(h, card, run, free) {
+    let lines = '', boxes = '', labels = '', x0 = 0, H = 0;
+    for (const br of card.br) {
+      const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
+      if (!list.length) continue;
+      for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
+      const pos = {};
+      let col = 0, deep = 0;
+      const place = function (t, d) {
+        deep = Math.max(deep, d);
+        const k = kids[t.id] || [];
+        if (!k.length) { pos[t.id] = { x: col++, d: d }; return; }
+        for (const c of k) place(c, d + 1);
+        pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
+      };
+      for (const r of roots) place(r, 0);
+      const X = function (id) { return x0 + pos[id].x * (NS + NGX); }, Y = function (id) { return NLB + pos[id].d * (NS + NGY); };
+      const w = col * (NS + NGX) - NGX;
+      labels += '<span class="nbr" style="left:' + x0 + 'px;width:' + Math.max(w, 60) + 'px">' + esc(br) + '</span>';
+      for (const t of list) {
+        const pa = G.techParent(t);
+        if (pa) {
+          const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + NGY / 2;
+          lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
+        }
+        const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'];
+        boxes += '<button type="button" class="nk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name) + '">' +
+          svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.mark ? '<em>' + x.mark + '</em>' : t.or ? '<em class="or">/</em>' : '') +
+          (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
       }
-      const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'];
-      const other = t.needs.filter(function (n) { return n !== pa && G.TECH_BY[n]; }).map(function (n) { return (TSHORT[n] || [G.TECH_BY[n].name])[0]; });
-      boxes += '<button type="button" class="tk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px;width:' + TW + 'px;height:' + TH + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '">' +
-        svg(sh[1], 16) + '<b>' + esc(sh[0]) + '</b>' + (x.mark ? '<em>' + x.mark + '</em>' : x.cls === 'done' ? '<em>✓</em>' : '') +
-        '<small class="tp">' + (x.cls === 'done' ? '' : x.cls === 'gone' ? 'ausgeschlossen' : run[t.id] !== undefined ? Math.floor(run[t.id]) + '/' + game.techCost(t.id) : game.techCost(t.id) + ' P') + (t.or ? ' · <i>oder</i>' : '') + (other.length ? ' · +' + esc(other.join(', ')) : '') + '</small>' +
-        (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
+      H = Math.max(H, NLB + (deep + 1) * (NS + NGY) - NGY);
+      x0 += Math.max(w, 60) + NBR;
     }
-    return '<div class="ttree"><div class="tcanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + boxes + '</div></div>';
+    const W = x0 - NBR;
+    return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + labels + boxes + '</div></div>';
+  }
+  function techSide(h, run, free, unis) {
+    const L = G.LANG, st = techSel && G.TECH_BY[techSel];
+    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, grau gesperrt.</p></div>';
+    const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
+    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
+      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' + techNeed(h, st, run) +
+      (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
+        x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
+        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '');
+    // what of this card is done already (as Nordhold's «Current Bonus»)
+    const have = G.TECH.filter(function (t) { return card.br.indexOf(t.br) >= 0 && game.has(h, t.id); });
+    s += '<div class="nhave"><b>Schon erforscht: ' + esc(card.name) + '</b>' + (have.length ? '<ul>' + have.map(function (t) { return '<li><i>' + esc(t.name) + '</i> ' + esc(t.what) + '</li>'; }).join('') + '</ul>' : '<p class="nmut">Noch nichts.</p>') + '</div></div>';
+    return s;
   }
   function showTech() {
     const h = game.human, T = game.ticks, L = G.LANG;
@@ -1608,33 +1636,20 @@
     if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
     else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + L.uniMax + ')</button> Bis ' + L.labMax + ' Forschungen laufen gleichzeitig; die Punkte aller Unis teilen sich auf sie auf.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
-    // one tab per branch, with how much of it is done
-    const branches = [];
-    for (const t of G.TECH) if (branches.indexOf(t.br) < 0) branches.push(t.br);
-    const st = techSel && G.TECH_BY[techSel];
-    if (branches.indexOf(techBr) < 0) techBr = st ? st.br : branches[0];
-    s += '<div class="ttabs">' + branches.map(function (br) {
-      const all = G.TECH.filter(function (t) { return t.br === br; }), done = all.filter(function (t) { return game.has(h, t.id); }).length;
+    // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
+    s += '<div class="nbody"><div class="ncards">' + TCARDS.map(function (c) {
+      const all = G.TECH.filter(function (t) { return c.br.indexOf(t.br) >= 0; }), done = all.filter(function (t) { return game.has(h, t.id); }).length;
       const runs = all.some(function (t) { return run[t.id] !== undefined; });
-      return '<button type="button" class="ttab' + (br === techBr ? ' on' : '') + (runs ? ' runs' : '') + '" data-act="tbr:' + esc(br) + '">' + esc(br) + ' <small>' + done + '/' + all.length + '</small></button>';
-    }).join('') + '</div>';
-    // the chosen step, explained, between the tabs and the tree
-    if (st && st.br === techBr) {
-      const x = techState(h, st, run, free);
-      s += '<div class="tdetail ' + x.cls + '" id="tDetail"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', ab Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button><small class="tdbl">oder das Kästchen nochmals antippen</small>' :
-          x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
-          x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '') + '</div>';
-    } else s += '<p class="hint">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Grün ist erforscht. Tippe ein Kästchen an, dann steht hier, was es tut. Zweimal tippen (oder Doppelklick): gleich erforschen.</p>';
-    s += techTree(h, techBr, run, free);
-    s += '<div class="tlegend"><span class="tk done">erforscht</span><span class="tk can">möglich</span><span class="tk run">läuft</span><span class="tk time">ab Minute</span><span class="tk need">braucht zuerst</span><span class="tk gone">ausgeschlossen</span><span>P = Forschungspunkte, + = braucht auch</span></div>' +
+      return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + techCardTree(h, c, run, free) + '</div>';
+    }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
+    s += '<div class="tlegend"><span class="nk done">erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk time">ab Minute</span><span class="nk need">braucht zuerst</span><span class="nk gone">ausgeschlossen</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {
       if (s !== techHtml) {
-        const card = $('modalCard'), top = card.scrollTop, tr = card.querySelector('.ttree'), left = tr ? tr.scrollLeft : 0;
+        const card = $('modalCard'), top = card.scrollTop, tr = card.querySelector('.ncards'), left = tr ? tr.scrollLeft : 0;
         card.innerHTML = s; card.scrollTop = top; techHtml = s;
-        const t2 = card.querySelector('.ttree'); if (t2) t2.scrollLeft = left;
+        const t2 = card.querySelector('.ncards'); if (t2) t2.scrollLeft = left;
       }
       return;
     }

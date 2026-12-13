@@ -604,7 +604,7 @@ body.placing #cv { cursor: crosshair; }
 #nwBar .nwBtns button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; border: 0; border-radius: 8px; font: 600 14px var(--display); color: var(--ink); background: rgba(255, 255, 255, 0.1); cursor: pointer; }
 #nwBar .nwBtns button:first-child svg { transform: scaleX(-1); }
 #nwBar .nwBtns button:disabled { opacity: .35; cursor: default; }
-#modalCard.techWide { width: min(900px, 100%); }
+#modalCard.techWide { width: min(1560px, 100%); }
 /* «Langes Spiel»: where the gold comes from (29.11.2026) */
 #goldCard .big { font: 700 30px var(--display); color: var(--accent); margin: 4px 0 10px; } #goldCard .big small { font-size: 14px; color: var(--muted); }
 #goldCard h3 { margin: 12px 0 4px; font: 600 13px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -676,6 +676,53 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tcanvas .tk .tp { overflow: hidden; text-overflow: ellipsis; }
 #techCard .tcanvas .tk .tp i { color: var(--accent); font-style: normal; }
 #techCard .tcanvas .tk svg { display: inline; }
+/* 13.12.2026: the research tree as in Nordhold: four coloured cards, square icon boxes, a panel beside */
+#techCard { --cc: #8fd3ff; }
+#techCard .nbody { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+#techCard .ncards { flex: 0 1 auto; min-width: 0; overflow-x: auto; display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 12px; }
+#techCard .ncard { --cc: #2fd2c0; position: relative; padding: 10px 12px 12px; border-radius: 16px; border: 3px solid var(--cc); background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 22%, #0c1f2a), #0b1820 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 18px -6px var(--cc) inset; }
+#techCard .c-land { --cc: #2fd2c0; } #techCard .c-schutz { --cc: #3fd47a; } #techCard .c-luft { --cc: #e8415c; } #techCard .c-meer { --cc: #4aa3ff; }
+#techCard .ncard.runs { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 22px -2px var(--cc); }
+#techCard .ntitle { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 6px; }
+#techCard .ntitle b { font: 700 20px var(--display); color: #f2f4f6; letter-spacing: .02em; }
+#techCard .ntitle span { font: 700 20px var(--display); color: var(--cc); } #techCard .ntitle small { font-size: 13px; color: var(--muted); }
+#techCard .ntree { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+#techCard .ncanvas { position: relative; margin: 0 auto; }
+#techCard .ncanvas > svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+#techCard .ncanvas path { fill: none; stroke: rgba(255,255,255,.2); stroke-width: 3; }
+#techCard .ncanvas path.on { stroke: var(--cc); }
+#techCard .nbr { position: absolute; top: 0; text-align: center; font: 600 10.5px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+#techCard .nk { position: absolute; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border-radius: 7px; border: 2px solid #4c5a66; background: #26313b; color: #aeb8c1; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.35); }
+#techCard .nk svg { fill: currentColor; opacity: .55; }
+#techCard .nk em { position: absolute; right: -5px; top: -7px; min-width: 15px; padding: 0 3px; border-radius: 8px; font: 700 10px/15px var(--display); font-style: normal; background: #0b1820; color: var(--muted); border: 1px solid #4c5a66; }
+#techCard .nk em.or { color: var(--accent); }
+#techCard .nk u { position: absolute; left: 3px; bottom: 3px; height: 4px; max-width: calc(100% - 6px); border-radius: 2px; background: #8fd3ff; text-decoration: none; }
+#techCard .nk.can { border-color: var(--cc); color: #fff; background: color-mix(in srgb, var(--cc) 28%, #1e2a33); } #techCard .nk.can svg { opacity: 1; }
+#techCard .nk.done { border-color: #fff; color: #10202a; background: var(--cc); box-shadow: 0 0 10px -2px var(--cc), inset 0 -3px 0 rgba(0,0,0,.25); } #techCard .nk.done svg { opacity: 1; }
+#techCard .nk.done em { background: #fff; color: #10202a; border-color: #fff; }
+#techCard .nk.run { border-color: #8fd3ff; color: #fff; background: #23405a; } #techCard .nk.run svg { opacity: 1; }
+#techCard .nk.wait { border-color: color-mix(in srgb, var(--cc) 50%, #4c5a66); }
+#techCard .nk.time { opacity: .55; } #techCard .nk.need { opacity: .55; border-style: dashed; } #techCard .nk.gone { opacity: .25; }
+#techCard .nk.sel { outline: 3px solid #fff; outline-offset: 2px; }
+#techCard .nk:hover { filter: brightness(1.15); }
+#techCard .nside { flex: 1 0 280px; max-width: 340px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
+#techCard .nside .nhd { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } #techCard .nside .nhd svg { fill: var(--cc); flex: none; }
+#techCard .nside .nst { display: block; font: 700 19px var(--display); color: #f2f4f6; }
+#techCard .nside small { color: var(--muted); } #techCard .nside small i { color: var(--accent); font-style: normal; }
+#techCard .nside p { margin: 6px 0; }
+#techCard .nside .nline { display: block; margin: 4px 0; }
+#techCard .nside .btn { width: 100%; margin-top: 8px; }
+#techCard .nside .nmut { color: var(--muted); font-size: 13px; }
+#techCard .nside .tbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 6px 0 4px; overflow: hidden; } #techCard .nside .tbar i { display: block; height: 100%; background: #8fd3ff; }
+#techCard .nside .tneed { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; } #techCard .nside .tneed b { color: #fff; }
+#techCard .nhave { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.12); }
+#techCard .nhave > b { font: 700 14px var(--display); color: var(--cc); }
+#techCard .nhave ul { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: #c8d2da; } #techCard .nhave li { margin: 3px 0; } #techCard .nhave li i { font-style: normal; font-weight: 700; color: #fff; }
+#techCard .tlegend .nk { position: static; width: auto; height: auto; padding: 2px 8px; font-size: 11.5px; cursor: default; display: inline-block; }
+#techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #techCard .tfund > div { flex: 1 1 420px; margin: 0; } #techCard .tfund .btn { padding: 5px 4px; font-size: 12.5px; }
+#techCard .notes { margin: 6px 0 0; } #techCard .notes .btn { display: inline-flex; width: auto; padding: 5px 14px; margin: 0 0 0 8px; font-size: 13px; vertical-align: middle; }
+@media (max-width: 1340px) { #techCard .ncards { grid-template-columns: minmax(0, 1fr); } #techCard .ncard { min-width: 0; } }
+@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; } #techCard .ncards { grid-template-columns: 1fr; width: 100%; } }
 #techCard .tlab { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 8px 0; }
 #techCard .tslot { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; background: rgba(111,183,255,.12); border: 1px solid rgba(111,183,255,.5); }
 #techCard .tslot .tname { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
@@ -4819,6 +4866,20 @@ globalThis.G = { VARIANT: 'pixel' };
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 183, date: '13.12.2026', title: 'Langes Spiel: Forschungsbaum wie bei Nordhold', lang: true, research: true,
+      text: 'Das Forschungsfenster zeigt jetzt alles auf einmal, in vier farbigen Karten: Land (Doktrin, Heer), Schutz (Aufklärung, Abwehr), Luft (Raketen, Atomwaffen, Luftwaffe) und Meer (Marine). Jeder Schritt ist ein Kästchen mit Symbol, die Linien leuchten in der Farbe der Karte, sobald der Schritt darüber erforscht ist. Oben auf jeder Karte steht, wie viel schon erforscht ist. Tippst du ein Kästchen an, steht rechts, was es tut, was es braucht und was es kostet, und darunter alles, was du in dieser Karte schon hast. Geforscht wird wie bisher mit den Unis.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.SAM, 150, 60, 1], [4.7, 150, 140, 1]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) {
+        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
+        for (const c of cs) g.buildUni(Q.me, c.tile);
+        for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1', 'luft1']) g.techDone(Q.me, id);
+        for (const id of ['ub1', 'heer2', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+      }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
     {
       n: 182, date: '13.12.2026', title: 'Pixel-Version: ein Bahnhof pro Stadt, nur ein Gleis', lang: true, pixel: true,
       text: 'Jede Stadt hat nur noch einen Bahnhof, auf der Seite, von der die meisten Gleise kommen. Alle Gleise dieser Seite enden dort und laufen ein Stück gemeinsam hinaus, bevor sie sich trennen. Ein Gleis von einer anderen Seite endet ohne Bahnhof am Stadtrand. Der Bahnhof ist so lang wie ein Zug: ein Dorf hat eine kleine Haltestelle, ab Stufe 5 gibt es ein Haus und Lastwagen, erst eine Grossstadt hat ein Abstellgleis mit wartendem Zug. Die Strasse neben dem Gleis ist weg, sie sah aus wie ein zweites Gleis.',
@@ -26740,39 +26801,67 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     return bar(have / need) + '<div class="tneed"><span>Du hast <b>' + Math.floor(have) + '</b> Punkte</span><span>Braucht <b>' + need + '</b></span><span>Fehlt <b>' + Math.ceil(miss) + '</b></span>' +
       (rate > 0 ? '<span>Etwa <b>' + clock(secs) + '</b>' + (n > 1 ? ' (die Punkte teilen sich auf ' + n + ' Forschungen auf)' : '') + '</span>' : '<span>Keine Uni</span>') + '</div>';
   }
-  // The tree of one branch, read from top to bottom (29.11.2026): a step stands under the step it
-  // needs first in its branch (G.techParent), its children side by side below it, lines between.
-  const TW = 112, TH = 50, TGX = 10, TGY = 26;
-  function techTree(h, br, run, free) {
-    const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
-    for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
-    const pos = {};
-    let col = 0, deep = 0;
-    const place = function (t, d) {
-      deep = Math.max(deep, d);
-      const k = kids[t.id] || [];
-      if (!k.length) { pos[t.id] = { x: col++, d: d }; return; }
-      for (const c of k) place(c, d + 1);
-      pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
-    };
-    for (const r of roots) place(r, 0);
-    const W = col * (TW + TGX) - TGX, H = (deep + 1) * (TH + TGY) - TGY;
-    const X = function (id) { return pos[id].x * (TW + TGX); }, Y = function (id) { return pos[id].d * (TH + TGY); };
-    let lines = '', boxes = '';
-    for (const t of list) {
-      const pa = G.techParent(t);
-      if (pa) {
-        const x1 = X(pa) + TW / 2, y1 = Y(pa) + TH, x2 = X(t.id) + TW / 2, y2 = Y(t.id), ym = y1 + TGY / 2;
-        lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
+  // 13.12.2026 (Blackout: «the research tree as in Nordhold»): four coloured cards side by side, every
+  // branch of a card as its own small tree of square icons (a step under the step it needs first,
+  // G.techParent), lines between them in the card's colour once the upper step is done; the chosen
+  // step explained in a panel beside the cards. The research itself is as before (universities).
+  const TCARDS = [
+    { k: 'land', name: 'Land', br: ['Doktrin', 'Heer'] },
+    { k: 'schutz', name: 'Schutz', br: ['Aufklärung', 'Abwehr'] },
+    { k: 'luft', name: 'Luft', br: ['Raketen', 'Atomwaffen', 'Luftwaffe'] },
+    { k: 'meer', name: 'Meer', br: ['Marine'] }
+  ];
+  const NS = 36, NGX = 8, NGY = 20, NLB = 16, NBR = 16;   // a box, the gaps across and down, the branch's label, the gap between branches
+  function techCardOf(br) { for (const c of TCARDS) if (c.br.indexOf(br) >= 0) return c; return TCARDS[0]; }
+  function techCardTree(h, card, run, free) {
+    let lines = '', boxes = '', labels = '', x0 = 0, H = 0;
+    for (const br of card.br) {
+      const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
+      if (!list.length) continue;
+      for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
+      const pos = {};
+      let col = 0, deep = 0;
+      const place = function (t, d) {
+        deep = Math.max(deep, d);
+        const k = kids[t.id] || [];
+        if (!k.length) { pos[t.id] = { x: col++, d: d }; return; }
+        for (const c of k) place(c, d + 1);
+        pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
+      };
+      for (const r of roots) place(r, 0);
+      const X = function (id) { return x0 + pos[id].x * (NS + NGX); }, Y = function (id) { return NLB + pos[id].d * (NS + NGY); };
+      const w = col * (NS + NGX) - NGX;
+      labels += '<span class="nbr" style="left:' + x0 + 'px;width:' + Math.max(w, 60) + 'px">' + esc(br) + '</span>';
+      for (const t of list) {
+        const pa = G.techParent(t);
+        if (pa) {
+          const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + NGY / 2;
+          lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
+        }
+        const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'];
+        boxes += '<button type="button" class="nk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name) + '">' +
+          svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.mark ? '<em>' + x.mark + '</em>' : t.or ? '<em class="or">/</em>' : '') +
+          (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
       }
-      const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'];
-      const other = t.needs.filter(function (n) { return n !== pa && G.TECH_BY[n]; }).map(function (n) { return (TSHORT[n] || [G.TECH_BY[n].name])[0]; });
-      boxes += '<button type="button" class="tk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px;width:' + TW + 'px;height:' + TH + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '">' +
-        svg(sh[1], 16) + '<b>' + esc(sh[0]) + '</b>' + (x.mark ? '<em>' + x.mark + '</em>' : x.cls === 'done' ? '<em>✓</em>' : '') +
-        '<small class="tp">' + (x.cls === 'done' ? '' : x.cls === 'gone' ? 'ausgeschlossen' : run[t.id] !== undefined ? Math.floor(run[t.id]) + '/' + game.techCost(t.id) : game.techCost(t.id) + ' P') + (t.or ? ' · <i>oder</i>' : '') + (other.length ? ' · +' + esc(other.join(', ')) : '') + '</small>' +
-        (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
+      H = Math.max(H, NLB + (deep + 1) * (NS + NGY) - NGY);
+      x0 += Math.max(w, 60) + NBR;
     }
-    return '<div class="ttree"><div class="tcanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + boxes + '</div></div>';
+    const W = x0 - NBR;
+    return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + labels + boxes + '</div></div>';
+  }
+  function techSide(h, run, free, unis) {
+    const L = G.LANG, st = techSel && G.TECH_BY[techSel];
+    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, grau gesperrt.</p></div>';
+    const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
+    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
+      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' + techNeed(h, st, run) +
+      (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
+        x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
+        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '');
+    // what of this card is done already (as Nordhold's «Current Bonus»)
+    const have = G.TECH.filter(function (t) { return card.br.indexOf(t.br) >= 0 && game.has(h, t.id); });
+    s += '<div class="nhave"><b>Schon erforscht: ' + esc(card.name) + '</b>' + (have.length ? '<ul>' + have.map(function (t) { return '<li><i>' + esc(t.name) + '</i> ' + esc(t.what) + '</li>'; }).join('') + '</ul>' : '<p class="nmut">Noch nichts.</p>') + '</div></div>';
+    return s;
   }
   function showTech() {
     const h = game.human, T = game.ticks, L = G.LANG;
@@ -26803,33 +26892,20 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
     else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + L.uniMax + ')</button> Bis ' + L.labMax + ' Forschungen laufen gleichzeitig; die Punkte aller Unis teilen sich auf sie auf.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
-    // one tab per branch, with how much of it is done
-    const branches = [];
-    for (const t of G.TECH) if (branches.indexOf(t.br) < 0) branches.push(t.br);
-    const st = techSel && G.TECH_BY[techSel];
-    if (branches.indexOf(techBr) < 0) techBr = st ? st.br : branches[0];
-    s += '<div class="ttabs">' + branches.map(function (br) {
-      const all = G.TECH.filter(function (t) { return t.br === br; }), done = all.filter(function (t) { return game.has(h, t.id); }).length;
+    // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
+    s += '<div class="nbody"><div class="ncards">' + TCARDS.map(function (c) {
+      const all = G.TECH.filter(function (t) { return c.br.indexOf(t.br) >= 0; }), done = all.filter(function (t) { return game.has(h, t.id); }).length;
       const runs = all.some(function (t) { return run[t.id] !== undefined; });
-      return '<button type="button" class="ttab' + (br === techBr ? ' on' : '') + (runs ? ' runs' : '') + '" data-act="tbr:' + esc(br) + '">' + esc(br) + ' <small>' + done + '/' + all.length + '</small></button>';
-    }).join('') + '</div>';
-    // the chosen step, explained, between the tabs and the tree
-    if (st && st.br === techBr) {
-      const x = techState(h, st, run, free);
-      s += '<div class="tdetail ' + x.cls + '" id="tDetail"><b>' + esc(st.name) + (st.or ? ' <i>oder</i>' : '') + '</b><span>' + esc(st.br) + ', ab Stufe ' + st.tier + '</span><p>' + esc(st.what) + '</p><small>' + esc(x.line) + '</small>' + techNeed(h, st, run) +
-        (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button><small class="tdbl">oder das Kästchen nochmals antippen</small>' :
-          x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
-          x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '') + '</div>';
-    } else s += '<p class="hint">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Grün ist erforscht. Tippe ein Kästchen an, dann steht hier, was es tut. Zweimal tippen (oder Doppelklick): gleich erforschen.</p>';
-    s += techTree(h, techBr, run, free);
-    s += '<div class="tlegend"><span class="tk done">erforscht</span><span class="tk can">möglich</span><span class="tk run">läuft</span><span class="tk time">ab Minute</span><span class="tk need">braucht zuerst</span><span class="tk gone">ausgeschlossen</span><span>P = Forschungspunkte, + = braucht auch</span></div>' +
+      return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + techCardTree(h, c, run, free) + '</div>';
+    }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
+    s += '<div class="tlegend"><span class="nk done">erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk time">ab Minute</span><span class="nk need">braucht zuerst</span><span class="nk gone">ausgeschlossen</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {
       if (s !== techHtml) {
-        const card = $('modalCard'), top = card.scrollTop, tr = card.querySelector('.ttree'), left = tr ? tr.scrollLeft : 0;
+        const card = $('modalCard'), top = card.scrollTop, tr = card.querySelector('.ncards'), left = tr ? tr.scrollLeft : 0;
         card.innerHTML = s; card.scrollTop = top; techHtml = s;
-        const t2 = card.querySelector('.ttree'); if (t2) t2.scrollLeft = left;
+        const t2 = card.querySelector('.ncards'); if (t2) t2.scrollLeft = left;
       }
       return;
     }
