@@ -4028,7 +4028,7 @@
       if (t.f === this.frame) continue;
       seen.delete(id);   // (at the end of its route the game no longer draws it, and soon takes it off)
       if (!(t.dir > 0 ? t.head >= t.n - 3.5 : t.head <= 2.5)) continue;
-      const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, t1: now, until: now + PARK_MS };
+      const p = { u: { id: id, owner: t.u.owner, edge: t.e }, head: t.dir > 0 ? t.n - 1 : 0, dir: t.dir, n: t.n, t1: now, until: now + PARK_MS, fs: t.fE === t.e ? t.fs : null, v: t.v || TS_V };
       park.push(p);
     }
     for (let i = park.length - 1; i >= 0; i--) {
@@ -4036,6 +4036,12 @@
       if (now > p.until || g.rails.indexOf(p.u.edge) < 0 || (seen && seen.has(p.u.id))) { park.splice(i, 1); continue; }   // (drawn again: it runs on)
       if (hid(g, p.u.edge.a) || hid(g, p.u.edge.b)) continue;
       const geo = pixRailGeo(p.u.edge, g);
+      // (Zug-Zoom: further out there is no station; the train ran on into the town, trainFar)
+      if (geo && geo.simple && G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr)) {
+        const K = G.PixWorld.K(g);
+        if (p.fs === null || !farCars(ctx, geo, p.n, p.dir, p.fs + p.v * (now - p.t1), K, p.u.owner, 3, z / K, this.dpr, ox, oy)) p.fs = null;
+        continue;
+      }
       // (round 14: unloading: the containers go off one by one in the first three quarters of its stop)
       const left = Math.max(0, Math.ceil(3 * (1 - (now - p.t1) / (0.75 * (p.until - p.t1)))));
       this.drawTrainPix(ctx, g, p.u, z, ox, oy, geo, p.head, p.dir, p.n, true, left);
@@ -4583,6 +4589,62 @@
     return c;
   }
   const TPOS = [{ x: 0, y: 0, d: 0 }, { x: 0, y: 0, d: 0 }, { x: 0, y: 0, d: 0 }, { x: 0, y: 0, d: 0 }];
+  // Zug-Zoom, further out (13.12.2026): the cars of a train at s art pixels along geo (from where it
+  // entered it), beyond either end straight on and cut off there (its town or its yard is the edge)
+  function farCars(ctx, geo, n, dir, s, K, p, cargo, us, dpr, ox, oy) {
+    const T = geo.T || 1, per = (n - 1) / T, st = dir > 0 ? 0 : n - 1;
+    let at = 0, any = false;
+    for (let k = 0; k < 4; k++) {
+      if (k) at += TLEN[k - 1] / 2 + 1 + TLEN[k] / 2;
+      const a0 = s - at, f = st + dir * a0 * per, fc = within(f, 0, n - 1);
+      railAt(geo, fc, RP);
+      if (f !== fc) { const ex = (f - fc) / per / K; RP.x += Math.cos(RP.a) * ex; RP.y += Math.sin(RP.a) * ex; }
+      const a = RP.a + (dir < 0 ? Math.PI : 0), c = TPOS[k];
+      c.d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; c.x = Math.round((RP.x + 0.5) * K - 0.5); c.y = Math.round((RP.y + 0.5) * K - 0.5);
+      c.on = a0 > -TLEN[k] / 2 && a0 < T + TLEN[k] / 2;   // (wholly beyond an end: in the town, not drawn)
+      if (c.on) any = true;
+    }
+    if (!any) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
+    for (const E of endsOf(geo, K)) {   // (the half of the plane on the line's side of each end)
+      if (!E.ux && !E.uy) continue;
+      const B9 = 1e6;
+      ctx.beginPath();
+      if (E.ux > 0) ctx.rect(E.x + 1, -B9, B9 * 2, B9 * 2); else if (E.ux < 0) ctx.rect(E.x - B9 * 2, -B9, B9 * 2, B9 * 2);
+      else if (E.uy > 0) ctx.rect(-B9, E.y + 1, B9 * 2, B9 * 2); else ctx.rect(-B9, E.y - B9 * 2, B9 * 2, B9 * 2);
+      ctx.clip();
+    }
+    for (let k = 0; k < 4; k++) if (TPOS[k].on) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 5, TPOS[k].y - 5);
+    for (let k = 3; k >= 0; k--) if (TPOS[k].on) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 6, TPOS[k].y - 6);
+    ctx.restore();
+    return true;
+  }
+  // Further out (stage 1 and up): never ahead of the game, at most TS_CATCH times its speed, so a
+  // change of zoom does not make it jump. On its next track it waits (behind its start, in the town)
+  // until what is left of it on the last one is in the town. Keeps the state of trainS up to date, so
+  // zoomed in again it runs on from where it is drawn.
+  View.prototype.trainFar = function (ctx, g, t, u, z, ox, oy, geo, dir, n, simS, T, now, K, cargo) {
+    const e = u.edge, us = z / K, dpr = this.dpr, p = u.owner;
+    if (t.lt && t.lE === e && simS > t.ls && now > t.lt) { const v = (simS - t.ls) / (now - t.lt); if (v < 1) { t.v = t.v ? t.v * 0.9 + v * 0.1 : v; TS_V = t.v; } }
+    const dt = t.lt ? Math.min(100, now - t.lt) : 0, v = t.v || TS_V;
+    t.ls = simS; t.lE = e; t.lt = now;
+    if (t.fE !== e || t.fD !== dir) {
+      if (t.fE && t.fGeo && t.fE !== e) {   // (on to its next track: the rest of the last train runs into the town)
+        const left = Math.max(0, (t.fGeo.T || 1) + TS_LEN - t.fs);
+        t.og = { geo: t.fGeo, n: t.fN, dir: t.fD, s: t.fs };
+        t.fs = Math.min(simS, -left);
+      } else t.fs = t.ed === e && t.dr === dir && t.sd > TS_FREE ? Math.min(t.sd, simS) : simS;   // (from near: where it was drawn)
+      t.fE = e; t.fD = dir; t.fGeo = geo; t.fN = n;
+    } else t.fs = Math.max(t.fs, Math.min(simS, t.fs + TS_CATCH * v * dt));
+    if (t.og) { t.og.s += v * dt; if (!farCars(ctx, t.og.geo, t.og.n, t.og.dir, t.og.s, K, p, cargo, us, dpr, ox, oy)) t.og = null; }
+    farCars(ctx, geo, n, dir, t.fs, K, p, cargo, us, dpr, ox, oy);
+    // (trainS, if zoomed in again: running free on this track from here)
+    t.ed = e; t.dr = dir; t.geo = geo; t.n0 = n; t.T0 = T; t.pe = null; t.far = false;
+    t.sd = t.fs; t.t0 = now - TS_DWELL - TS_ACC;
+    t.ex = TPOS[0].x; t.ey = TPOS[0].y;
+  };
   View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked, cargo) {
     if (geo && geo.simple) {
       const K = G.PixWorld.K(g), dpr = this.dpr, per = (n - 1) / (geo.T || 1), us = z / K, p = u.owner, now = performance.now();
@@ -4597,6 +4659,12 @@
       // the engine's place in art pixels from the start of its run (round 16: trainS); a parked train
       // (parkedTrains) stands with its engine at the stop
       const st = dir > 0 ? 0 : n - 1;
+      // Zug-Zoom (13.12.2026, wish of Blackout, PR #43 brought onto round 16): the station is drawn only
+      // at the near stage (trackShape, lv 0). Further out the train does not brake and stand at the
+      // town's rim, where there is no station: it runs on into the town, cut off at the track's end,
+      // and comes out of it on its next track once the last one is in (trainFar).
+      if (t && !parked && G.PixWorld.stage(K, z, dpr)) { this.trainFar(ctx, g, t, u, z, ox, oy, geo, dir, n, (head - st) * dir / per, T, now, K, cargo); return; }
+      if (t) t.fE = null;
       let s = parked ? T - TS_STOP : t ? trainS(t, u.edge, geo, dir, n, (head - st) * dir / per, T, now, K) : Math.max(TS_LEN, Math.min((head - st) * dir / per, T - TS_STOP));
       if (s > T - TS_STOP) s = T - TS_STOP;
       // (changing track at the platform: it fades out where it stopped and in on the new track)

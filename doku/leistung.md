@@ -2,6 +2,10 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## 13.12.2026: Messanzeige und Fehler aus PR #45
+- Auf einem echten Gerät messen: Seite mit `?mess=1` öffnen (z. B. `pixel.html?mess=1`). Die Werte oben links: Bilder/s, Abstand Median und 95 %, Bilder über 33 ms von den letzten 300, Skriptzeit pro Bild, Ticks/s, Heap, Kacheln.
+- `node test/speicher.js 4` (CPU 4×), vorher (`main` 6c346e3) und nachher, je ein Lauf: Heap 408 und 408 MB, Kacheln 28 MB, `View.draw` Median 1.8 und 1.2 ms (95 % 11.4 und 9.7, längstes 102 und 56 ms), Abstand Median 16.7 ms, 95 % 50 ms, über 33 ms 49 und 50 von 360, längstes Bild 867 und 117 ms. Die Speicherlecks in `MapGL` misst dieser Test nicht (ohne Grafikkarte); laut PR #45 31 MB und bis 64 MB auf der Erde. Das längste Bild nur aus einem Lauf, darum **wahrscheinlich**, nicht sicher.
+
 ## Runde 14: Option «Blaue Spur» (10.12.2026)
 Nur Anzeige (`src/06k_spur.js`). Kosten pro Bild: für jedes Fahrzeug im Bild höchstens 13 Punkte auf dem Gleis und 20 Striche (Rand und Kern in je 5 Stufen); höchstens 40 Spuren und 12 Pulse; alles in festen Puffern, keine neuen Objekte pro Bild. Einmal pro Bild ein Blick auf jede Einheit (`scan`), nur wenn eine Variante gewählt ist.
 - `node test/spurlast.js 4 60` (Szene 173 mit 60 zusätzlichen eigenen Zügen, Handy 390 × 844, Schärfe 2, CPU 4× langsamer, mittlere Stufe; Zeit von `View.draw`): aus 2.42 ms (95 %: 3.5), A 3.22 ms (6.0) bei 36 Spuren, B 3.16 ms (5.5), D 3.54 ms (6.4) bei 12 Pulsen. Also rund 1 ms mehr pro Bild an der Grenze, gut unter 16 ms.

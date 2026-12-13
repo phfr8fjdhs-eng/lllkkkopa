@@ -99,7 +99,7 @@
   // (a coarse tile, stage 2 and up, a few kB, not wanted this frame: after the fine ones, before those
   // in view; the stand-ins of the stages passed when zooming were made again on each way back, and
   // took the cores from the picture: test/speicher.js, doku/leistung.md «Runde 13»)
-  function rankOf(t, key) { const r = t.pf === FRAME ? t.pr : t.lv >= 2 ? 200 + (FRAME - t.seen) / 1e4 : 1000 + FRAME - t.seen; return HOMEK.has(key) ? r - 1e6 : r; }
+  function rankOf(t, key) { const r = t.pf === FRAME ? t.pr : t.lv >= 2 ? 200 + (FRAME - t.seen) / 1e4 : 1000 + FRAME - t.seen; return HOMEK.has(key) ? Math.min(r, 150) : r; }
   function usedBytes() {
     let b = BYTES;
     for (const j of BUSY.values()) b += j.need || 0;
@@ -119,7 +119,7 @@
     const cap = S.capMB * SCRF * DEVF * 1048576;
     let used = usedBytes();
     if (used + job.need <= cap) return true;
-    const jr = HOMEK.has(keyOf(job.lv, job.tx, job.ty)) ? job.prio - 1e6 : job.prio;
+    const jr = job.prio;
     if (!VICT) {
       VICT = [];
       for (const [key, c] of CACHE) if (c.cv && c.lv !== TOP && !BUSY.has(key)) VICT.push([rankOf(c, key), key, c]);
@@ -287,6 +287,9 @@
   }
   function done(slot, m) {
     const job = slot.job;
+    // (13.12.2026, from PR #45: the answer to a job given before PW.clear came while the slot's new job
+    // was under way; it freed the slot, the new job's answer was thrown away and its tile stayed busy for good)
+    if (job && m.id !== job.id) return;
     slot.job = null;
     if (!job || m.gen !== GEN) return;
     BUSY.delete(job.key);
@@ -307,7 +310,7 @@
   }
   function pump() {
     const ws = workers().filter(function (s) { return !s.dead; });
-    if (!ws.length) { runInline(); return; }
+    if (!ws.length) { if (perf.now() - ZOOM[1] >= S.settleMs) runInline(); return; }   // (from PR #45: a tile on the page is some 100 ms, not while zooming)
     if (QUEUE.length && ws.some(function (s) { return s.map !== GAME.map; })) mapMsgs(GAME.map, ws);
     VICT = null;
     for (const slot of ws) {
@@ -315,8 +318,8 @@
       let job = null;
       while (QUEUE.length && !job) { const j = QUEUE.shift(); geom(j); if (admit(j)) job = j; }
       if (!job) break;
-      job.t0 = perf.now(); slot.job = job; BUSY.set(job.key, job);
-      slot.w.postMessage({ id: ++JOBID, gen: GEN, ax0: job.ax0, ay0: job.ay0, aw: job.aw, ah: job.ah, k: job.k, K: job.K, detail: job.detail, scale: job.scale, structs: job.structs });
+      job.t0 = perf.now(); job.id = ++JOBID; slot.job = job; BUSY.set(job.key, job);
+      slot.w.postMessage({ id: job.id, gen: GEN, ax0: job.ax0, ay0: job.ay0, aw: job.aw, ah: job.ah, k: job.k, K: job.K, detail: job.detail, scale: job.scale, structs: job.structs });
     }
   }
   // one job at a time on the page, as long as this frame's time allows (at least one per frame,

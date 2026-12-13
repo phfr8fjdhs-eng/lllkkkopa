@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  185: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human),   // (Zug-Zoom: the stop near, the train gone into the town further out, show on the page only; an own train runs)
   183: (g) => (g.human.lab || []).length === 4,   // (13.12.2026: the new research window; four steps running, as 160)
   184: (g) => SEEN[173](g),   // (13.12.2026: trains at the station, on the page only; same map as 173)
   182: (g) => SEEN[173](g),   // (13.12.2026: one station a town shows on the page only; same map as 173)

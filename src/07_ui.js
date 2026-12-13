@@ -3010,9 +3010,44 @@
   // ---------- main loop ----------
   function frame(now) {
     requestAnimationFrame(frame);
+    const gap = now - frameAt;
     frameAt = now;
+    if (!MESS) { simulate(now); drawFrame(now); return; }
+    const t0 = performance.now();
     simulate(now);
     drawFrame(now);
+    messFrame(now, gap, performance.now() - t0);
+  }
+  // ?mess=1 (13.12.2026): a small readout in the corner, to measure on a real phone (there were no
+  // numbers from one, doku/leistung.md): pictures per second, gap between pictures (median, 95 %,
+  // how many of the last 300 over 33 ms), our own script time per picture, ticks per second, the
+  // JS heap (Chrome only) and the landscape tiles of the pixel version. Display only, read-only.
+  const MESS = (function () { try { return new URLSearchParams(location.search).get('mess') === '1'; } catch (e) { return false; } })();
+  const MS = { el: null, gaps: new Float32Array(300), i: 0, n: 0, work: 0, wn: 0, at: 0, fr: 0, tk: -1, tkAt: 0, tps: 0 };
+  function messFrame(now, gap, work) {
+    if (gap > 0 && gap < 2000) { MS.gaps[MS.i] = gap; MS.i = (MS.i + 1) % 300; if (MS.n < 300) MS.n++; }
+    MS.work += work; MS.wn++; MS.fr++;
+    if (now - MS.at < 500) return;
+    if (!MS.el) {
+      MS.el = document.createElement('div');
+      MS.el.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
+      document.body.appendChild(MS.el);
+    }
+    const el = now - MS.at, fps = MS.at ? MS.fr * 1000 / el : 0;
+    const g = Array.prototype.slice.call(MS.gaps, 0, MS.n).sort(function (a, b) { return a - b; });
+    let slow = 0; for (let k = 0; k < g.length; k++) if (g[k] > 33.4) slow++;
+    const med = g.length ? g[g.length >> 1] : 0, p95 = g.length ? g[Math.min(g.length - 1, Math.floor(g.length * 0.95))] : 0;
+    if (game) {
+      if (MS.tk >= 0 && game.ticks >= MS.tk) MS.tps = (game.ticks - MS.tk) * 1000 / (now - MS.tkAt);
+      MS.tk = game.ticks; MS.tkAt = now;
+    }
+    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats;
+    MS.el.textContent = fps.toFixed(0) + ' Bilder/s   Abstand ' + med.toFixed(1) + ' / 95 % ' + p95.toFixed(0) + ' ms\n' +
+      'über 33 ms: ' + slow + ' von ' + g.length + '   Skript ' + (MS.work / Math.max(1, MS.wn)).toFixed(1) + ' ms\n' +
+      'Ticks/s ' + MS.tps.toFixed(1) + (pm ? '   Heap ' + (pm.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : '') +
+      (pw && pw.bytes ? '   Kacheln ' + (pw.bytes / 1048576).toFixed(0) + ' MB' : '') + '\n' +
+      (view && view.glOn ? 'Grafikkarte' : '2D') + '   DPR ' + (window.devicePixelRatio || 1) + '   ' + innerWidth + '×' + innerHeight;
+    MS.at = now; MS.fr = 0; MS.work = 0; MS.wn = 0;
   }
   // While the window is hidden or covered there are no pictures. When playing together the game
   // still has to keep up with the turns, otherwise the host stops sending them and everyone else
