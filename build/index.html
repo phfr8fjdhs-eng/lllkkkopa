@@ -2018,7 +2018,7 @@ body.placing #cv { cursor: crosshair; }
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, allTech: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -3470,6 +3470,17 @@ body.placing #cv { cursor: crosshair; }
       p.gold += this.goldRate(p);
     }
     if (this.opts.infiniteGold) for (let i = 0; i < this.humans.length; i++) if (this.humans[i].alive) this.humans[i].gold = 1e9;
+    // option «Alle Forschung» (Langes Spiel): every step of the research tree done for the human players
+    // from the start, both sides of an «or» too, without a message for each
+    if (this.opts.allTech && this.lang) for (let i = 0; i < this.humans.length; i++) {
+      const p = this.humans[i];
+      if (!p.alive || p.techAll) continue;
+      p.techAll = 1;
+      const tech = p.tech || (p.tech = {});
+      for (const t of G.TECH) tech[t.id] = 1;
+      if (p.lab) p.lab.length = 0;
+      for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
+    }
 
     const at = this.attacks;
     for (let i = 0; i < at.length; i++) if (at[i].active) this.tickAttack(at[i]);
@@ -4865,6 +4876,15 @@ body.placing #cv { cursor: crosshair; }
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 185, date: '13.12.2026', title: 'Langes Spiel: Option «Alle Forschung»', lang: true, research: true,
+      text: 'Unter «Optionen» auf dem Startbildschirm gibt es neben «Unendlich Gold» und «Unendlich Truppen» jetzt «Alle Forschung». Im Langen Spiel ist damit der ganze Forschungsbaum von Anfang an erforscht, auch beide Seiten einer Wahl, ohne Uni und ohne Warten. Gut zum Ausprobieren aller Waffen. Hier ist schon alles erforscht: Öffne den Forschungsbaum.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) { const tech = Q.me.tech || (Q.me.tech = {}); for (const t of G.TECH) tech[t.id] = 1; }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
     {
       n: 184, date: '13.12.2026', title: 'Pixel-Version: Züge halten ruhig am Bahnhof', lang: true, pixel: true,
       text: 'Ein Zug bremst jetzt sanft in den Bahnhof, steht gut eineinhalb Sekunden am Bahnsteig und fährt dann langsam wieder an. Vorher blieb er stehen, während er im Spiel schon weiterfuhr, und sprang dann auf das nächste Gleis. Fährt er auf einem anderen Gleis weiter, das am selben Bahnhof beginnt, folgen ihm die Wagen aus dem Bahnhof. Wechselt er an ein Gleis, das anderswo am Stadtrand beginnt, blendet er aus und dort wieder ein. Dazu hat jeder Zug einen Schatten und die Lok vorne ein Licht.',
@@ -17336,7 +17356,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -17585,7 +17605,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -17667,7 +17687,7 @@ void main() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
@@ -17852,7 +17872,7 @@ void main() {
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       toast(e.message);

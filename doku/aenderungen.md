@@ -3,6 +3,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Langes Spiel: Option «Alle Forschung» (13.12.2026)
+Wunsch von Blackout: neben «Unendlich Gold» und «Unendlich Truppen» eine Option, mit der der Forschungsbaum gleich ganz freigeschaltet ist. Startbildschirm, «Optionen», Kästchen «Alle Forschung» (`cfg.tech`, `opts.allTech`). Wirkt nur im Langen Spiel (auch in der Pixel-Version): Im ersten Tick bekommen alle menschlichen Spieler jeden Schritt als erforscht (`src/03_game.js`, neben `infiniteGold`), auch beide Seiten eines «oder», ohne Meldung pro Schritt; laufende Forschung wird geleert und die Flugabwehr bekommt ihre Plätze neu (`samSlots`). Bots und Nationen forschen wie bisher. Gleich auf allen Geräten, weil die Option zum Spiel gehört. Szene 185.
+
 ## Pixel-Version: Züge halten ruhig am Bahnhof (13.12.2026)
 Blackout: Die Züge halten bei den Städten an und «laggen dort rum». Ursache: Das Spiel fährt einen Zug gleich schnell bis ans Ende eines Gleises und im selben Tick aufs nächste (oder gewendet zurück). Das Bild hielt ihn am Prellbock fest, während er im Spiel weiterfuhr, und setzte ihn dann mit einem Sprung auf das neue Gleis, nach dem Halt am anderen Ende nochmals. Nur das Bild ist geändert (`trainS`, `drawTrainPix` in `src/06_view.js`), das Spiel weiss nichts davon. Szene 184.
 - **Bremsen:** Auf den letzten 24 Kunstpixeln bremst der Zug sanft bis zum Halt 5 Kunstpixel vor dem Ende (eine kubische Kurve, ohne Ruck am Anfang und am Ende).
