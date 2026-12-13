@@ -3,6 +3,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Fehlersuche, weniger Speicher im Langen Spiel (13.12.2026, Abend)
+Auftrag von Blackout: alles suchen, was buggt, und Ideen sammeln. Ergebnis und Ideenliste in `doku/leistung.md`, «Fehlersuche und Ideen».
+- `taken` im Langen Spiel als Uint16 statt Int32 (−31 MB im Spiel-Worker auf der Erde), Spielregeln gleich (Prüfsumme, auch über den Überlauf).
+- Pixel-Version: weggeworfene Teile der Landschaft geben ihren Speicher in Safari sofort ab (`freeImg`).
+
 ## iPhone: Karte als Rohdaten, Spar-Varianten zum Testen (13.12.2026)
 Blackout: Auf dem iPhone 16 Pro Max bricht die Pixel-Version beim Platzieren und Reinzoomen ab. Nachgestellt in WebKit (Spitze rund 1.9 GB), Messungen in `doku/leistung.md`, «iPhone». Nichts davon ändert eine Spielregel (`det.js`, `schnell.js` gleich).
 - **Karte als Rohdaten** (alle Versionen): Die Erde kommt als gepackte Rohbytes in die Seite statt als drei PNGs und wird ohne Bild und Canvas entpackt (`tools/erde_roh.py`, `raw` in `loadMap`). Gleiche Zahlen Feld für Feld, beim Laden in WebKit etwa 270 MB weniger. Braucht `DecompressionStream` (Safari ab 16.4, Chrome ab 80).

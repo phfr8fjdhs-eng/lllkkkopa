@@ -2,6 +2,25 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Fehlersuche und Ideen (13.12.2026, Abend)
+**Gesucht und nichts gefunden:** `fuzz.js` in allen vier Modi mit 12 Startwerten und 6000 Ticks (48 Spiele): alles robust. `ui.js` und `pinsel.js`: keine Fehler. Lange Spiele mit zufälligem Zoomen, Ziehen, Tippen, Tasten und Bauen (`/home/claude/scripts/soak.js`, nicht im Repo): Pixel-Version Erde in WebKit als iPhone (5 min), klassisch Welt in WebKit, Pixel-Version Erde in Chrome, Rohstoffe Erde in Chrome: keine Fehler und keine Abstürze. Die Warnung «GPU stall due to ReadPixels» kommt von Chrome ohne Grafikkarte (SwiftShader), nicht vom Spiel.
+
+**Geändert:**
+- `taken` (Langes Spiel, nur im Spiel-Worker) als Uint16 statt Int32: −31 MB auf der Erde. Der Zeitstempel wird auf 16 Bit gefaltet (`occStamp` in `src/04c_lang.js`), `occQ` behält den ganzen Tick. Prüfsumme (Welt, 120 Bots, Nationen, 6000 Ticks, `p.tiles`, `p.occ`, Truppen, Besitzer) vorher und nachher gleich, auch über den Überlauf (Tick 62 000 bis 68 000).
+- Landschaft (`freeImg`, `dropPart` in `src/06j_pixworld.js`): Weggeworfene Teile, Kacheln und Überlagerungen geben ihren Speicher sofort ab (Textur löschen, `ImageBitmap.close`, Canvas auf 0 × 0). Grund: WebKit-Fehler 195325, Safari hält den Speicher einer Canvas sonst bis zur nächsten Müllabfuhr und rechnet ihn dem Tab an. Im nachgestellten iPhone nicht messbar (im Rauschen), es schadet aber nicht.
+
+**Was Safari auf dem iPhone erlaubt** (WebKit-Bugzilla und Apple-Forum): Der Prozess einer Seite darf etwa 1,5 GB (weiche Grenze, ab da kann iOS ihn beenden) und höchstens 2 GB (harte Grenze, auch auf Geräten mit 12 GB) brauchen. Unsere Spitze im nachgestellten iPhone lag bei 1,9 bis 2,0 GB. Ziel also: deutlich unter 1,5 GB.
+
+**Wie OpenFront die Karte hält** (Quellcode `GameMapImpl.ts`): 1 Byte Gelände pro Feld (Land-, Ufer- und Meer-Bit, 5 Bit Höhe) und 1 Uint16 Zustand (12 Bit Besitzer, Bit für Verstrahlung, Bit für Verteidigung): 3 Bytes pro Feld. Bei uns im Spiel-Worker etwa 19, auf der Seite etwa 13 Bytes pro Feld. Unsere Werte (gemessen auf der Erde): `land` 0/1, `shore` 0 bis 2, `mag` 0 bis 30, `cover` 0 bis 7, `feat` 0 bis 12, `snow` 0/1, `isle` 0/1, `wcomp` bis 1113.
+
+**Ideen, nach Nutzen** (nicht gebaut, wartet auf Entscheid):
+1. Nach dem Test auf dem iPhone: die beste Variante auf Handys automatisch (Touch und kein `navigator.deviceMemory`, also Safari), ohne Schalter in der Adresse.
+2. Karte gepackt wie bei OpenFront: `land`, `shore`, `mag` in ein Byte, `cover`, `feat`, `snow` in ein zweites, `isle` als Liste. 7 Bytes → 2 pro Feld, auf der Erde −77 MB je Kopie (Seite und Spiel-Worker: −155 MB). Rund 100 Lesestellen, viele in heissen Schleifen; Prüfsumme vorher und nachher.
+3. Besitzer und Verstrahlung in einem Uint16 (wie OpenFront): −15.5 MB je Kopie.
+4. Die Karte nur einmal im Speicher: `SharedArrayBuffer` für Seite, Spiel-Worker und Kachel-Worker. GitHub Pages setzt die nötigen Kopfzeilen nicht, ein Service-Worker kann sie aber nachreichen (Projekt «coi-serviceworker»). Grösster Gewinn (−300 MB und mehr), aber neu und auf Safari zu prüfen.
+5. Spielstand sichern: Das Spiel ist deterministisch, also genügen Startwert und Befehle, um nach einem Abbruch weiterzuspielen (wie die Wiederholungen bei OpenFront). Auf der Erde dauert das Nachrechnen von 10 Minuten aber etwa so lange wie das Spiel; besser alle paar Minuten ein Abbild des Spiegels.
+6. Pixel-Version auf Handys mit halber Kunstpixel-Dichte: die Landschaft braucht ein Viertel des Speichers, sieht aber gröber aus.
+
 ## iPhone: Abbruch beim Platzieren und Reinzoomen (13.12.2026)
 Meldung von Blackout: Auf dem iPhone 16 Pro Max bricht die Pixel-Version zweimal ab, sobald er platziert und hineinzoomt. Safari beendet einen Tab ohne Meldung, wenn er zu viel Speicher braucht.
 

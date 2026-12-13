@@ -92,7 +92,7 @@
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); } CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -148,11 +148,16 @@
   }
   // the memory of the tiles and parts (test/speicher.js, the panel of ?messen=1)
   function statsUpd() { let b = BYTES; for (const p of PARTS.values()) b += p.cv.width * p.cv.height * 8; PW.stats.tiles = CACHE.size; PW.stats.bytes = b; }
+  // (13.12.2026, iPhone: Safari keeps a canvas's memory until it is collected, often long after, and
+  // counts it against the tab: WebKit bug 195325; set to 0 × 0 it goes at once. An ImageBitmap: close)
+  function freeImg(img) { if (!img) return; glDrop(img); if (img.close) img.close(); else if (img.width !== undefined && img.getContext) { img.width = 0; img.height = 0; } }
+  PW.freeImg = freeImg;
+  function dropPart(pk) { const pt = PARTS.get(pk); if (pt) { freeImg(pt.cv); PARTS.delete(pk); } }
   function drop(key, t) {
     CACHE.delete(key); BYTES -= t.bytes;
     // an ImageBitmap gives its memory back at once (round 11: its texture too, and the overlay's)
-    glDrop(t.cv); if (t.cv && t.cv.close) t.cv.close();
-    if (t.ov && !t.ovBusy) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
+    freeImg(t.cv);
+    if (t.ov && !t.ovBusy) freeImg(t.ov);
     statsUpd();
   }
   function evict() {
@@ -1320,7 +1325,7 @@
         }
         t.fadeA = a;
         blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
-        ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
+        ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) dropPart(pk); continue; }
       // (13.12.2026: no coarser stage stands in; the map of the normal game shows through, PW.covers)
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
@@ -1355,7 +1360,7 @@
     }
     if (!FAR && !SPARK) prewarm(g, lv, v);
     if (!SPARK) prefetch(g, lv, v);
-    if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
+    if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) dropPart(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;
     for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].frame === FRAME) QUEUE[n++] = QUEUE[i];

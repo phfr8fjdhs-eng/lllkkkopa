@@ -8575,14 +8575,18 @@ body.placing #cv { cursor: crosshair; }
   // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is
   // occupied for occTicks. taken[t] = tick + 1 of the taking, 0 = not occupied. The queue occQ of
   // the taker holds (tile, stamp) pairs in order; langOcc lets them go.
+  // (13.12.2026, memory on the phone: taken holds the stamp folded into 16 bits, occStamp, 31 MB instead of
+  // 62 on the Earth; occQ keeps the full tick. Two stamps 65535 ticks apart look the same, but an entry of
+  // occQ is let go after occTicks (1200), langOcc runs every 5 s: an old one is never still waiting)
+  const occStamp = function (s) { return ((s - 1) % 65535) + 1; };
   Game.prototype.langTake = function (p, prev, t) {
-    const tk = this.taken || (this.taken = new Int32Array(this.N));
+    const tk = this.taken || (this.taken = new Uint16Array(this.N));
     const was = tk[t];
     if (was) { if (prev) { const q = this.players[prev]; if (q.occ > 0) q.occ--; } tk[t] = 0; }
     // land still occupied comes back free (taken back); land of bots counts at once, as empty land
     if (was || !p || !prev || this.phase !== 'play' || this.players[prev].type === PT.BOT || this.has(p, 'total')) return;
     const s = this.ticks + 1;
-    tk[t] = s; p.occ = (p.occ | 0) + 1;
+    tk[t] = occStamp(s); p.occ = (p.occ | 0) + 1;
     (p.occQ || (p.occQ = [])).push(t, s);
   };
   // Every 5 s: occupied land and cities whose time is up count in full; weariness and the count of
@@ -8597,13 +8601,13 @@ body.placing #cv { cursor: crosshair; }
         let k = p.occI | 0;
         while (k < Q.length && now - Q[k + 1] >= L.occTicks) {
           const t = Q[k];
-          if (tk[t] === Q[k + 1] && own[t] === p.id) { tk[t] = 0; if (p.occ > 0) p.occ--; }
+          if (tk[t] === occStamp(Q[k + 1]) && own[t] === p.id) { tk[t] = 0; if (p.occ > 0) p.occ--; }
           k += 2;
         }
         if (k >= Q.length) { Q.length = 0; k = 0; } else if (k > 4096) { Q.splice(0, k); k = 0; }
         p.occI = k;
       }
-      if (p.occ && this.has(p, 'total')) { if (Q) for (let k = p.occI | 0; k < Q.length; k += 2) if (tk[Q[k]] === Q[k + 1]) tk[Q[k]] = 0; if (Q) Q.length = 0; p.occI = 0; p.occ = 0; }
+      if (p.occ && this.has(p, 'total')) { if (Q) for (let k = p.occI | 0; k < Q.length; k += 2) if (tk[Q[k]] === occStamp(Q[k + 1])) tk[Q[k]] = 0; if (Q) Q.length = 0; p.occI = 0; p.occ = 0; }
       let lv = 0;
       for (const u of p.units) if (u.taken !== undefined) {
         if (now - 1 - u.taken >= L.occTicks || this.has(p, 'total') || u.type !== UT.CITY) delete u.taken;
