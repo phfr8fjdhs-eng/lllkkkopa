@@ -4867,6 +4867,19 @@ globalThis.G = { VARIANT: 'pixel' };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 184, date: '13.12.2026', title: 'Pixel-Version: Züge halten ruhig am Bahnhof', lang: true, pixel: true,
+      text: 'Ein Zug bremst jetzt sanft in den Bahnhof, steht gut eineinhalb Sekunden am Bahnsteig und fährt dann langsam wieder an. Vorher blieb er stehen, während er im Spiel schon weiterfuhr, und sprang dann auf das nächste Gleis. Fährt er auf einem anderen Gleis weiter, das am selben Bahnhof beginnt, folgen ihm die Wagen aus dem Bahnhof. Wechselt er an ein Gleis, das anderswo am Stadtrand beginnt, blendet er aus und dort wieder ein. Dazu hat jeder Zug einen Schatten und die Lok vorne ein Licht.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(23, 12, N.fitZoom(9, 7));
+      }
+    },
+    {
       n: 183, date: '13.12.2026', title: 'Langes Spiel: Forschungsbaum wie bei Nordhold', lang: true, research: true,
       text: 'Das Forschungsfenster zeigt jetzt alles auf einmal, in vier farbigen Karten: Land (Doktrin, Heer), Schutz (Aufklärung, Abwehr), Luft (Raketen, Atomwaffen, Luftwaffe) und Meer (Marine). Jeder Schritt ist ein Kästchen mit Symbol, die Linien leuchten in der Farbe der Karte, sobald der Schritt darüber erforscht ist. Oben auf jeder Karte steht, wie viel schon erforscht ist. Tippst du ein Kästchen an, steht rechts, was es tut, was es braucht und was es kostet, und darunter alles, was du in dieser Karte schon hast. Geforscht wird wie bisher mit den Unis.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
@@ -23420,13 +23433,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) body[j * S + i] = 1; }
     c = document.createElement('canvas'); c.width = S; c.height = S;
     const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
-    const rgb = function (r, g2, b) { return [r | 0, g2 | 0, b | 0]; }, OUT = [39, 30, 31], own = rgb(p.r, p.g, p.b), dark = rgb(p.r * 0.55, p.g * 0.55, p.b * 0.55), lite = rgb(p.r + (255 - p.r) * 0.45, p.g + (255 - p.g) * 0.45, p.b + (255 - p.b) * 0.45), WIN = [205, 229, 253];
+    const rgb = function (r, g2, b) { return [r | 0, g2 | 0, b | 0]; }, OUT = [39, 30, 31], own = rgb(p.r, p.g, p.b), dark = rgb(p.r * 0.55, p.g * 0.55, p.b * 0.55), lite = rgb(p.r + (255 - p.r) * 0.45, p.g + (255 - p.g) * 0.45, p.b + (255 - p.b) * 0.45), WIN = [205, 229, 253], HEAD = [255, 228, 132];   // (round 16: a headlight at the engine's front)
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
       const q = j * S + i;
       if (!body[q]) continue;
       const edge = !(i > 0 && body[q - 1] && i < S - 1 && body[q + 1] && j > 0 && body[q - S] && j < S - 1 && body[q + S]);
       const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs;
-      let col = edge ? OUT : k ? (Math.abs(ac) < 0.75 ? lite : own) : (al > L / 2 - 3.2 && al < L / 2 - 1.2 ? WIN : Math.abs(ac) < 0.75 ? own : dark);
+      let col = edge ? (!k && al > L / 2 - 1.6 && Math.abs(ac) < 0.75 ? HEAD : OUT) : k ? (Math.abs(ac) < 0.75 ? lite : own) : (al > L / 2 - 3.2 && al < L / 2 - 1.2 ? WIN : Math.abs(ac) < 0.75 ? own : dark);
       if (!edge && cargo) { const b = Math.floor((al + L / 2 - 1) / 2); if (b >= 0 && b < 3 && b < cargo && Math.abs(ac) <= 1.3) col = (al + L / 2 - 1) % 2 < 1.6 ? lite : OUT; }
       d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255;
     }
@@ -23434,34 +23447,115 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     TSPR.set(key, c);
     return c;
   }
+  // Round 16 (only the picture): how a train runs through a station. The game moves it at one speed
+  // to the end of a track and on the same tick onto the next one (or back on the same, turned
+  // round). Drawn as it was, it stood still at the platform while the game ran on and then jumped
+  // onto the next track. Now the page keeps a little state per train (in tSeen): it brakes into
+  // the stop (TS_STOP art pixels before the end, over TS_BRAKE), stands TS_DWELL ms at the
+  // platform, then pulls out and runs a bit faster than the game (TS_CATCH) until it is where the
+  // game has it. Pulling out onto another track its wagons still follow on the old one, so the
+  // train runs through the station in one piece. All page time: the game never knows.
+  const TS_STOP = 5, TS_LEN = 37, TS_BRAKE = 24, TS_DWELL = 1600, TS_ACC = 900, TS_CATCH = 1.7, TS_FREE = -1e9;
+  let TS_V = 0.004;   // (art pixels per ms: the last speed seen, for a train not yet measured)
+  // where the picture puts the engine: art pixels along the train's track from where it entered it
+  function trainS(t, e, geo, dir, n, simS, T, now, K) {
+    if (!t.ed) { t.t0 = now; t.pe = null; t.far = false; t.sd = simS < TS_LEN + 4 ? TS_LEN : TS_FREE; }   // (a new train stands a moment first)
+    else if (t.ed !== e || t.dr !== dir) {
+      const same = t.ed === e, pe = same ? null : { e: t.ed, geo: t.geo, n: t.n0, dir: t.dr, T: t.T0 };
+      // does the new track start where the old one ended? (both at one station point; else the train
+      // changes track at the platform: it goes and comes back on the other, faded, below)
+      let far = false;
+      if (pe) {
+        railAt(pe.geo, pe.dir > 0 ? pe.n - 1 : 0, RP); const x0 = RP.x, y0 = RP.y;
+        railAt(geo, dir > 0 ? 0 : n - 1, RP);
+        far = Math.hypot(RP.x - x0, RP.y - y0) * K > 3;
+      }
+      t.pe = pe; t.far = far; t.t0 = now;
+      t.sd = same || far ? TS_LEN : -TS_STOP;
+    }
+    t.ed = e; t.dr = dir; t.geo = geo; t.n0 = n; t.T0 = T;
+    if (t.lt && t.lE === e && simS > t.ls && now > t.lt) { const v = (simS - t.ls) / (now - t.lt); if (v < 1) { t.v = t.v ? t.v * 0.9 + v * 0.1 : v; TS_V = t.v; } }
+    t.ls = simS; t.lE = e;
+    const dt = t.lt ? Math.min(100, now - t.lt) : 0;
+    t.lt = now;
+    // the game's place, braking into the stop: d to the end of the track becomes h(d) to the stop,
+    // h(0) = 0, h(B) = B - STOP, gentle at both ends (a cubic)
+    let sb = simS;
+    const d = T - simS, B = TS_BRAKE;
+    if (T > B + TS_LEN && d < B) { const c = B - TS_STOP, b3 = (1 - 2 * c / B) / (B * B), a2 = (c - b3 * B * B * B) / (B * B); sb = T - TS_STOP - (a2 * d * d + b3 * d * d * d); }
+    else sb = Math.min(sb, T - TS_STOP);
+    if (t.sd === TS_FREE) return (t.sd = sb);
+    const tau = now - t.t0 - TS_DWELL;
+    if (tau <= 0) return t.sd;
+    // pulling out: never back, never faster than TS_CATCH times its speed (from nothing over TS_ACC),
+    // never past where the game has it
+    const vmax = TS_CATCH * (t.v || TS_V) * Math.min(1, 0.15 + tau / TS_ACC);
+    return (t.sd = Math.max(t.sd, Math.min(sb, t.sd + vmax * dt)));
+  }
+  // the train's shadow on the ground, one art pixel down and to the right, as the buildings'
+  const TSHD = new Map();
+  function trainShadow(k, d8) {
+    const key = (k ? 1 : 0) + ':' + d8;
+    let c = TSHD.get(key);
+    if (c) return c;
+    const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a);
+    c = document.createElement('canvas'); c.width = S; c.height = S;
+    const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) { const q = (j * S + i) * 4; d[q] = 20; d[q + 1] = 24; d[q + 2] = 18; d[q + 3] = 90; } }
+    cx.putImageData(im, 0, 0);
+    TSHD.set(key, c);
+    return c;
+  }
+  const TPOS = [{ x: 0, y: 0, d: 0 }, { x: 0, y: 0, d: 0 }, { x: 0, y: 0, d: 0 }, { x: 0, y: 0, d: 0 }];
   View.prototype.drawTrainPix = function (ctx, g, u, z, ox, oy, geo, head, dir, n, parked, cargo) {
     if (geo && geo.simple) {
-      const K = G.PixWorld.K(g), dpr = this.dpr, per = (n - 1) / (geo.T || 1), us = z / K, p = u.owner;
+      const K = G.PixWorld.K(g), dpr = this.dpr, per = (n - 1) / (geo.T || 1), us = z / K, p = u.owner, now = performance.now();
+      let T = geo.T || 1;
+      let t = null;
       if (!parked && PW_U) {   // round 14: remember it here too (parkedTrains)
-        const sn = this.tSeen || (this.tSeen = new Map()), t = sn.get(u.id);
+        const sn = this.tSeen || (this.tSeen = new Map());
+        t = sn.get(u.id);
         if (t) { t.f = this.frame; t.head = head; t.dir = dir; t.n = n; t.e = u.edge; t.u = u; }
-        else sn.set(u.id, { f: this.frame, head: head, dir: dir, n: n, e: u.edge, u: u });
+        else sn.set(u.id, t = { f: this.frame, head: head, dir: dir, n: n, e: u.edge, u: u });
       }
-      {
-        // round 14: the whole train held on the track (its last wagon 32 art pixels behind the engine's
-        // middle, the engine's front 5 ahead): leaving, it stands at the platform a moment; arriving, the
-        // engine stops at the buffer stop
-        const lo = (dir > 0 ? 32 : 5) * per, hi = n - 1 - (dir > 0 ? 5 : 32) * per;
-        head = lo > hi ? (lo + hi) / 2 : within(head, lo, hi);
+      // the engine's place in art pixels from the start of its run (round 16: trainS); a parked train
+      // (parkedTrains) stands with its engine at the stop
+      const st = dir > 0 ? 0 : n - 1;
+      let s = parked ? T - TS_STOP : t ? trainS(t, u.edge, geo, dir, n, (head - st) * dir / per, T, now, K) : Math.max(TS_LEN, Math.min((head - st) * dir / per, T - TS_STOP));
+      if (s > T - TS_STOP) s = T - TS_STOP;
+      // (changing track at the platform: it fades out where it stopped and in on the new track)
+      let alpha = 1, gq = geo, nq = n, dq = dir, Tq = T;
+      if (t && t.far && t.pe) {
+        const w = now - t.t0;
+        if (w < TS_DWELL) { alpha = within((TS_DWELL - w) / 350, 0, 1); gq = t.pe.geo; nq = t.pe.n; dq = t.pe.dir; Tq = t.pe.T; s = Tq - TS_STOP; }
+        else { alpha = within((w - TS_DWELL) / 350, 0, 1); if (alpha >= 1) t.far = false; }
       }
-      let at = 0;
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
+      if (gq !== geo) { geo = gq; n = nq; dir = dq; T = Tq; }
+      const per2 = (n - 1) / T, st2 = dir > 0 ? 0 : n - 1;
+      const pe = t && t.pe && !t.far && s < TS_LEN && g.rails.indexOf(t.pe.e) >= 0 ? t.pe : null;
+      if (t && t.pe && !pe && !t.far) t.pe = null;
+      if (!pe && s < TS_LEN) s = Math.min(TS_LEN, T - TS_STOP);   // (no track behind it: the whole train on this one)
+            let at = 0;
       for (let k = 0; k < 4; k++) {
         if (k) at += TLEN[k - 1] / 2 + 1 + TLEN[k] / 2;
-        const f = head - dir * at * per, fc = within(f, 0, n - 1);
-        railAt(geo, fc, RP);
-        let a = RP.a;
-        if (dir < 0) a += Math.PI;   // (the engine leads: its front where the train goes)
-        const d8 = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, px = Math.round((RP.x + 0.5) * K - 0.5), py = Math.round((RP.y + 0.5) * K - 0.5);
-        ctx.drawImage(trainSprite(p, k, d8, cargo === undefined ? 3 : cargo), px - 6, py - 6);
+        const a0 = s - at;
+        let a;
+        if (a0 >= 0 || !pe) { railAt(geo, within(st2 + dir * a0 * per2, 0, n - 1), RP); a = RP.a + (dir < 0 ? Math.PI : 0); }
+        else {   // (still on the track it came in on, running out of the station)
+          const pn = pe.n, pp = (pn - 1) / (pe.T || 1), pend = pe.dir > 0 ? pn - 1 : 0;
+          railAt(pe.geo, within(pend - pe.dir * Math.min(-a0, pe.T) * pp, 0, pn - 1), RP); a = RP.a + (pe.dir < 0 ? Math.PI : 0);
+        }
+        const c = TPOS[k];
+        c.d = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; c.x = Math.round((RP.x + 0.5) * K - 0.5); c.y = Math.round((RP.y + 0.5) * K - 0.5);
       }
+      if (t) { t.ex = TPOS[0].x; t.ey = TPOS[0].y; }
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      if (alpha < 1) ctx.globalAlpha *= alpha;
+      ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
+      for (let k = 0; k < 4; k++) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 5, TPOS[k].y - 5);   // (round 16: its shadow)
+      for (let k = 3; k >= 0; k--) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 6, TPOS[k].y - 6);
       ctx.restore();
       return;
     }

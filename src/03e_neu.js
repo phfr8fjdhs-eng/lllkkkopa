@@ -175,6 +175,19 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 184, date: '13.12.2026', title: 'Pixel-Version: Züge halten ruhig am Bahnhof', lang: true, pixel: true,
+      text: 'Ein Zug bremst jetzt sanft in den Bahnhof, steht gut eineinhalb Sekunden am Bahnsteig und fährt dann langsam wieder an. Vorher blieb er stehen, während er im Spiel schon weiterfuhr, und sprang dann auf das nächste Gleis. Fährt er auf einem anderen Gleis weiter, das am selben Bahnhof beginnt, folgen ihm die Wagen aus dem Bahnhof. Wechselt er an ein Gleis, das anderswo am Stadtrand beginnt, blendet er aus und dort wieder ein. Dazu hat jeder Zug einen Schatten und die Lok vorne ein Licht.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(23, 12, N.fitZoom(9, 7));
+      }
+    },
+    {
       n: 183, date: '13.12.2026', title: 'Langes Spiel: Forschungsbaum wie bei Nordhold', lang: true, research: true,
       text: 'Das Forschungsfenster zeigt jetzt alles auf einmal, in vier farbigen Karten: Land (Doktrin, Heer), Schutz (Aufklärung, Abwehr), Luft (Raketen, Atomwaffen, Luftwaffe) und Meer (Marine). Jeder Schritt ist ein Kästchen mit Symbol, die Linien leuchten in der Farbe der Karte, sobald der Schritt darüber erforscht ist. Oben auf jeder Karte steht, wie viel schon erforscht ist. Tippst du ein Kästchen an, steht rechts, was es tut, was es braucht und was es kostet, und darunter alles, was du in dieser Karte schon hast. Geforscht wird wie bisher mit den Unis.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

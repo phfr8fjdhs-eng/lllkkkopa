@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 13.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 184 | 13.12. | Pixel-Version: Züge halten ruhig am Bahnhof | Gleiche Karte wie 173, nah an der grossen Stadt mit dem Bahnhof |
 | 183 | 13.12. | Langes Spiel: Forschungsbaum wie bei Nordhold | Gleiche Karte wie 160, zwei Unis, sieben Schritte erforscht, vier laufen; Tipp zeigt auf den Knopf «Forschung» |
 | 182 | 13.12. | Pixel-Version: ein Bahnhof pro Stadt, nur ein Gleis | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Startstadt: ein Bahnhof auf der Seite mit den meisten Gleisen, die anderen Gleise enden am Stadtrand, keine Strasse neben dem Gleis |
 | 181 | 13.12. | Pixel-Version: Zoomen ohne Klötze, weit die normale Karte | Nur auf der Pixel-Seite. Gleiche Karte und Städte wie 175; alle 4 s gleitet die Ansicht hinein und hinaus (`glideTour`): weit die Karte des normalen Spiels, nah blendet die Pixel-Landschaft in einem Zug über |

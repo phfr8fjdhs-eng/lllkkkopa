@@ -3,6 +3,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Pixel-Version: Züge halten ruhig am Bahnhof (13.12.2026)
+Blackout: Die Züge halten bei den Städten an und «laggen dort rum». Ursache: Das Spiel fährt einen Zug gleich schnell bis ans Ende eines Gleises und im selben Tick aufs nächste (oder gewendet zurück). Das Bild hielt ihn am Prellbock fest, während er im Spiel weiterfuhr, und setzte ihn dann mit einem Sprung auf das neue Gleis, nach dem Halt am anderen Ende nochmals. Nur das Bild ist geändert (`trainS`, `drawTrainPix` in `src/06_view.js`), das Spiel weiss nichts davon. Szene 184.
+- **Bremsen:** Auf den letzten 24 Kunstpixeln bremst der Zug sanft bis zum Halt 5 Kunstpixel vor dem Ende (eine kubische Kurve, ohne Ruck am Anfang und am Ende).
+- **Halt:** 1,6 Sekunden am Bahnsteig, dann fährt er in 0,9 Sekunden an und fährt höchstens 1,7-mal so schnell wie im Spiel, bis er wieder dort ist, wo das Spiel ihn hat. Er fährt nie rückwärts und nie über die Stelle im Spiel hinaus. Vorher sprang das Bild auch während der Fahrt ab und zu um bis 14 Kunstpixel zurück.
+- **Weiter auf einem anderen Gleis am selben Bahnhof:** Die Wagen folgen noch auf dem alten Gleis, der Zug fährt in einem Stück aus dem Bahnhof. Beginnt das neue Gleis anderswo (mehr als 3 Kunstpixel weg, etwa am Stadtrand ohne Bahnhof), blendet der Zug am Bahnsteig aus und am neuen Gleis wieder ein.
+- **Wenden:** Der Zug bleibt, wo er steht, die Lok ist danach vorne in der neuen Richtung.
+- **Aussehen:** Schatten unter jedem Wagen (1 Kunstpixel nach rechts unten, wie bei den Gebäuden) und ein Licht vorne an der Lok.
+- Gemessen in Szene 173 (25 Sekunden, drei Züge, 60 Bilder pro Sekunde): vorher 7 Sprünge über 4 Kunstpixel, davon 2 über 15 (42 und 57). Nachher keine, ausser beim Ausblenden, wenn der Zug unsichtbar ist.
+
 ## Langes Spiel: Forschungsbaum wie bei Nordhold (13.12.2026)
 Wunsch von Blackout mit einem Bild aus Nordhold (Fenster «University»: drei farbige Karten Economy, Luck, War, jede ein Baum aus Symbol-Kästchen mit Linien, Zähler oben, rechts Name, Wirkung und «Current Bonus»). Nur die Anzeige (`showTech` in `src/07_ui.js`, Stil in `src/template.html`); die Forschung selbst bleibt wie sie war, mit Unis, Punkten pro Sekunde, Forschungsgeld und bis 4 Forschungen gleichzeitig. Gilt für alle Versionen mit dem Langen Spiel. Szene 183.
 - **Vier Karten statt acht Reiter** (`TCARDS`): Land (Doktrin, Heer), Schutz (Aufklärung, Abwehr), Luft (Raketen, Atomwaffen, Luftwaffe), Meer (Marine), je in eigener Farbe, alle gleichzeitig sichtbar (zwei pro Reihe ab 1340 Pixel Breite, darunter eine pro Reihe, auf dem Handy untereinander).

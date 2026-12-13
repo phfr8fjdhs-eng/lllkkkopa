@@ -11,6 +11,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   183: (g) => (g.human.lab || []).length === 4,   // (13.12.2026: the new research window; four steps running, as 160)
+  184: (g) => SEEN[173](g),   // (13.12.2026: trains at the station, on the page only; same map as 173)
   182: (g) => SEEN[173](g),   // (13.12.2026: one station a town shows on the page only; same map as 173)
   181: (g) => SEEN[175](g),   // (13.12.2026: the three stages of the zoom show on the page only; same towns as 175)
   180: (g) => { const C = G.COVER, on = (c) => g.human.units.some((u) => u.type === UT.CITY && g.map.cover[u.y * g.map.W + u.x] === c); return on(C.DESERT) && on(C.ICE) && g.human.units.filter((u) => u.type === UT.CITY).length >= 3; },   // (round 15: the plate and the picture of each type show on the page only; towns stand on desert, ice and other land)
