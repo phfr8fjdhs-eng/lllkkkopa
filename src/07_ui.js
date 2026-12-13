@@ -257,12 +257,28 @@
           img.src = 'data:image/png;base64,' + b64;
         });
       };
+      // 13.12.2026 (doku/erde.md «Rohdaten»): the same pictures as raw bytes packed with zlib (tools/erde_roh.py),
+      // unpacked straight into one byte per field: no <img>, canvas and RGBA copy of each (on the iPhone
+      // some 200 MB less while loading). [filter, base64]: 1 minus the field to the left, 2 minus the one above
+      const raw = function (r, w, h) {
+        if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Dieser Browser ist zu alt für die Erde'));
+        const bin = atob(r[1]), z = new Uint8Array(bin.length);
+        for (let i = 0; i < z.length; i++) z[i] = bin.charCodeAt(i);
+        return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function (buf) {
+          const a = new Uint8Array(buf);
+          if (a.length !== w * h) throw new Error('Karte konnte nicht geladen werden');
+          if (r[0] === 1) { for (let y = 0; y < h; y++) for (let i = y * w + 1, e = (y + 1) * w; i < e; i++) a[i] = (a[i] + a[i - 1]) & 255; }
+          else if (r[0] === 2) { for (let i = w; i < a.length; i++) a[i] = (a[i] + a[i - w]) & 255; }
+          return a;
+        });
+      };
+      const pic = function (k, w, h) { const s = def.src || def; return s.raw && s.raw[k] ? raw(s.raw[k], w, h) : layer(s[k], w, h); };
       // only one Earth in memory: drop the other one (normal or «leicht») first
       for (const m of MAPS) if (m.v === 2 && m.id !== id) { delete maps[m.id]; delete maps[m.id + '+lang']; }
       const src = def.src || def;
       let cls, cost;
-      return layer(src.png, src.w, src.h).then(function (a) { cls = a; return layer(src.mag, src.w, src.h); })
-        .then(function (a) { cost = a; return layer(src.hgt, src.w >> 1, src.h >> 1); })
+      return pic('png', src.w, src.h).then(function (a) { cls = a; return pic('mag', src.w, src.h); })
+        .then(function (a) { cost = a; return pic('hgt', src.w >> 1, src.h >> 1); })
         .then(function (hgt) {
           if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
           const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });

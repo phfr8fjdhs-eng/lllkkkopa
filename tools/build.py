@@ -46,6 +46,8 @@ def page(name, files, head="", title=None, ctry=None, pre_js=""):
     if erde.exists():                                               # the Earth, built by tools/build_world.py
         e = json.loads(erde.read_text())
         if ctry: e["ctry"] = ctry
+        if "raw" in e:                                              # 13.12.2026: the page reads the raw bytes (tools/erde_roh.py)
+            for k in ("png", "mag", "hgt"): e.pop(k, None)
         maps.insert(0, e)
     html = (root / "src" / "template.html").read_text()
     if title: html = html.replace("<title>Grenzland</title>", "<title>" + title + "</title>")

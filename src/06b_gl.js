@@ -432,6 +432,9 @@ void main() { outc = texture(uColor, vUV); }`;
   // WebGL 2 on a graphics card at hand?
   MapGL.wanted = function () {
     if (asked() === '0') return false;
+    // ?spar=g (13.12.2026, a version to try on the phone): the pixel page without the flat map on the
+    // graphics card (far out the small 2D map as in round 12; the textures of the whole Earth not made)
+    try { if (G.VARIANT === 'pixel' && /g/.test(new URLSearchParams(location.search).get('spar') || '')) return false; } catch (e) { /* no address */ }
     try {
       const c = document.createElement('canvas'), gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !MapGL.forced() });
       if (!gl) return false;

@@ -24,6 +24,11 @@
   // tile workers, so the stage above and below the view fit beside it; phones keep the numbers of round 13
   const DEVF = (function () { try { return (navigator.deviceMemory || 0) >= 8 && (navigator.hardwareConcurrency || 0) >= 8 ? 3 : 1; } catch (e) { return 1; } })();
   PW.devf = DEVF;
+  // ?spar=k (13.12.2026, a version to try on the phone, doku/leistung.md «iPhone»): the landscape thrifty,
+  // one tile worker and one overlay worker, no tiles made ahead (home, next stage), the cap not grown
+  // with the screen. Display only.
+  const SPARK = (function () { try { return /k/.test(new URLSearchParams(location.search).get('spar') || ''); } catch (e) { return false; } })();
+  PW.spark = SPARK;
   const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
 
   // ---------------------------------------------------------------- scale and stages
@@ -268,7 +273,7 @@
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
       // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
-      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
+      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = SPARK ? 1 : Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
         w.onmessage = function (e) { if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
@@ -558,7 +563,7 @@
     try {
       const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
-      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2, n = Math.max(1, Math.min(2, cores - 3));   // (beside the tile workers: two from 5 cores)
+      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2, n = SPARK ? 1 : Math.max(1, Math.min(2, cores - 3));   // (beside the tile workers: two from 5 cores)
       const pool = [];
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, busy: [] };
@@ -1240,7 +1245,7 @@
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
     const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
-    SCRF = Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
+    SCRF = SPARK ? 1 : Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
     if (v.vx1 <= v.vx0 || v.vy1 <= v.vy0) return true;
     const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);
     const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((v.vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((v.vy1 - 1) / F) + 1);
@@ -1348,8 +1353,8 @@
       // other style shows through for long; near, the parts in view come first (sharp sooner)
       // (13.12.2026: no coarser stage asked for as a stand-in, floorOf)
     }
-    if (!FAR) prewarm(g, lv, v);
-    prefetch(g, lv, v);
+    if (!FAR && !SPARK) prewarm(g, lv, v);
+    if (!SPARK) prefetch(g, lv, v);
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;

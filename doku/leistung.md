@@ -2,6 +2,36 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## iPhone: Abbruch beim Platzieren und Reinzoomen (13.12.2026)
+Meldung von Blackout: Auf dem iPhone 16 Pro Max bricht die Pixel-Version zweimal ab, sobald er platziert und hineinzoomt. Safari beendet einen Tab ohne Meldung, wenn er zu viel Speicher braucht.
+
+**Nachgestellt** (`/home/claude/scripts/iphone.js`, nicht im Repo; so gebaut: Playwright WebKit, Gerät «iPhone 15 Pro Max», 430 × 739, `hardwareConcurrency` 6, Erde, Startbildschirm, platzieren in den Alpen, Zoom 2 bis 24, zweimal hin und her; gemessen wird die PSS aller Prozesse des Browsers alle 250 ms). Ein Lauf schwankt um etwa ±150 MB.
+
+| Stand | Spitze aller Prozesse | grösster Prozess |
+| --- | ---: | ---: |
+| `main` vorher | 1929, 1989 MB | 1830, 1887 MB |
+| Karte als Rohdaten (unten), sonst gleich | 1869 MB | 1764 MB |
+| A `?spar=k` Landschaft sparsam | 1825 MB | 1719 MB |
+| B `?spar=g` ohne Karte auf der Grafikkarte | 1673, 1844 MB | 1567, 1739 MB |
+| A + B | 1623 MB (ein Lauf brach ab) | 1517 MB |
+| C `?worker=0` Spiel auf der Seite | 1617, 1638 MB | 1512, 1533 MB |
+| A + B + C | 1212, 1232 MB | 1107, 1127 MB |
+| klassisch (`index.html`), zum Vergleich | 1537 MB | 1435 MB |
+
+**Wohin der Speicher geht** (Chrome, Heap-Schnappschüsse und `/proc`):
+- Spiel-Worker (Node, Erde, Langes Spiel, 1500 Ticks): 316 MB Arrays. Am grössten: `taken` 62 MB (Int32), `wcomp`, `owner`, `stamp` je 31 MB, `dirty` 16 MB, sieben Kartenschichten zu je 15.5 MB, `fallout` und `dirtyFlag` je 15.5 MB.
+- Seite im Spiel: 240 MB, fast alles die zweite Kopie der Karte (`land`, `mag`, `shore`, `cover`, `feat`, `snow`, `isle`, `wcomp`) und der Spiegel (`owner`, `fallout`, `dirtyFlag`).
+- **Der Nebel ist es nicht:** `fogCh`, `fogQ`, `fogDist`, `fogRound` zusammen unter 1 MB.
+- Startbildschirm vorher: Die drei Bilder der Erde (5600 × 2902) gingen je durch `<img>`, Canvas und `getImageData` (RGBA, 65 MB pro Kopie). In WebKit 880 MB eine Sekunde nach dem Laden, danach 610 MB.
+
+**Die Karte als Rohdaten** (für alle Versionen, `tools/erde_roh.py`, `raw` in `loadMap`, `src/07_ui.js`): Die drei Bilder liegen zusätzlich als Rohbytes mit zlib gepackt in `build/erde.json` (pro Bild der kleinste Filter: keiner, minus links oder minus oben). Die Seite entpackt sie mit `DecompressionStream` direkt in ein Byte pro Feld; die PNGs kommen nicht mehr in die Seite (die Seite wird 70 kB grösser). Die Karte ist Feld für Feld gleich: Prüfsummen aller Schichten wie aus den PNGs in Node, in Chrome und in WebKit, auch mit Inseln (Langes Spiel). In WebKit eine Sekunde nach dem Laden 606 statt 879 MB.
+
+**Varianten zum Ausprobieren** (`docs/handy.html`, alle mit `?mess=1`; die Spielregeln sind in allen gleich, nur Anzeige und wo das Spiel läuft):
+- A `?spar=k` (`SPARK` in `src/06j_pixworld.js`): ein Kachel-Worker und ein Überlagerungs-Worker, kein Vorwärmen der Heimat, kein Vorladen der nächsten Stufe, `SCRF` bleibt 1.
+- B `?spar=g` (`MapGL.wanted` in `src/06b_gl.js`): die Pixel-Seite ohne die flache Karte auf der Grafikkarte, weit weg die kleine 2D-Karte wie in Runde 12.
+- C `?worker=0` (gab es schon): Die Karte liegt nur einmal im Speicher. Die Simulation läuft im Hauptfaden, das Bild kann darum mehr ruckeln.
+- **Echt:** A + B + C senken die Spitze im nachgestellten iPhone um etwa 700 MB. **Nicht bekannt:** Ab wie viel Speicher Safari auf dem iPhone 16 Pro Max abbricht, und ob WebGL dort im Prozess der Seite zählt. Das zeigt der Test auf dem Gerät.
+
 ## 13.12.2026: Messanzeige und Fehler aus PR #45
 - Auf einem echten Gerät messen: Seite mit `?mess=1` öffnen (z. B. `pixel.html?mess=1`). Die Werte oben links: Bilder/s, Abstand Median und 95 %, Bilder über 33 ms von den letzten 300, Skriptzeit pro Bild, Ticks/s, Heap, Kacheln.
 - `node test/speicher.js 4` (CPU 4×), vorher (`main` 6c346e3) und nachher, je ein Lauf: Heap 408 und 408 MB, Kacheln 28 MB, `View.draw` Median 1.8 und 1.2 ms (95 % 11.4 und 9.7, längstes 102 und 56 ms), Abstand Median 16.7 ms, 95 % 50 ms, über 33 ms 49 und 50 von 360, längstes Bild 867 und 117 ms. Die Speicherlecks in `MapGL` misst dieser Test nicht (ohne Grafikkarte); laut PR #45 31 MB und bis 64 MB auf der Erde. Das längste Bild nur aus einem Lauf, darum **wahrscheinlich**, nicht sicher.

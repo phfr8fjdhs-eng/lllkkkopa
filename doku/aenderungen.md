@@ -3,6 +3,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## iPhone: Karte als Rohdaten, Spar-Varianten zum Testen (13.12.2026)
+Blackout: Auf dem iPhone 16 Pro Max bricht die Pixel-Version beim Platzieren und Reinzoomen ab. Nachgestellt in WebKit (Spitze rund 1.9 GB), Messungen in `doku/leistung.md`, «iPhone». Nichts davon ändert eine Spielregel (`det.js`, `schnell.js` gleich).
+- **Karte als Rohdaten** (alle Versionen): Die Erde kommt als gepackte Rohbytes in die Seite statt als drei PNGs und wird ohne Bild und Canvas entpackt (`tools/erde_roh.py`, `raw` in `loadMap`). Gleiche Zahlen Feld für Feld, beim Laden in WebKit etwa 270 MB weniger. Braucht `DecompressionStream` (Safari ab 16.4, Chrome ab 80).
+- **Varianten zum Ausprobieren** (`docs/handy.html`): A `?spar=k` Landschaft sparsam, B `?spar=g` ohne Karte auf der Grafikkarte, C `?worker=0` Spiel auf der Seite, D alles zusammen. Ohne diese Schalter bleibt alles wie vorher. Welche bleibt, entscheidet der Test auf dem iPhone.
+
 ## Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten (13.12.2026)
 Wunsch von Blackout: «man sieht viel zu wenig, wo dein Land ist und wo die anderen Länder sind», dazu ein eigener Modus, der die Länder auch in der Pixel-Ansicht einfärbt, der Radius eines Verteidigungspostens beim Drüberfahren und beim Drüberfahren über ein Schiff, wem es gehört, «mit Details, professionell». Nur die Pixel-Version; das normale Spiel, das Lange Spiel und die Rohstoff-Version bleiben gleich.
 - **Grenzen** (`G.PixMap.overlay` in `src/06h_pixmap.js`): Vorher nah nur eine Linie von 2 Kunstpixeln in der blassen Farbe, zwischen zwei fremden Ländern 1 halb durchsichtiges Pixel; auf Wald, Schnee und Städten ging sie unter. Jetzt nah: eigenes Land aussen 1 Kunstpixel fast weiss, dann 2 dunkel (Farbe × 0,55), innen ein Streifen der Farbe (55 %, `bandA`, 4 breit, `band`); fremde Länder 1 dunkel, dahinter 1 hell (Farbe zu 55 % aufgehellt), dann der Streifen (70 % davon). Mittel: eigenes dunkel und hell, fremdes dunkel. Weit (Karte des normalen Spiels) in der Pixel-Seite die fremden Grenzen dunkler, 45 % statt 72 % der Farbe (`borderColors` in `src/06_view.js`).
