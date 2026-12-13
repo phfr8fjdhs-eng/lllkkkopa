@@ -238,6 +238,15 @@
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
+    // (11.12.2026, the pixel page further out: the veil of the normal game over its plain map, one picture,
+    // View.drawFog; its round edge as the landscape's)
+    if (PWV) {
+      const cp = this.fogCvP || (this.fogCvP = document.createElement('canvas'));
+      if (cp.width !== CW || cp.height !== CH) { cp.width = CW; cp.height = CH; }
+      for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = 8; d8[o + 1] = 12; d8[o + 2] = 20; d8[o + 3] = this.fogGrid[i] ? 0 : veil; }
+      cp.getContext('2d').putImageData(img, 0, 0);
+      cp.__v = (cp.__v || 0) + 1;
+    }
     // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
     // times and blurred once per scan (at most once a second), then only stretched over the map
     if (NEWLOOK) {
@@ -252,12 +261,16 @@
     // everything hidden or shown anew: buildings ask again
     for (const u of g.structAt.values()) u.hidT = -1;
   };
-  View.prototype.drawFog = function (ctx, g, z, ox, oy) {
+  View.prototype.drawFog = function (ctx, g, z, ox, oy, a, dev) {
     if (!FOG || !this.fogCv) return;
     const CS = G.POST.cell, sm = ctx.imageSmoothingEnabled;
+    // (dev: ctx counts device pixels, the pixel page's layer on the graphics card)
+    if (dev) { const d = this.dpr; ox *= d; oy *= d; z *= d; ctx.globalAlpha = a; }
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(NEWLOOK && this.fogSoft ? this.fogSoft : this.fogCv, ox, oy, g.CW * CS * z, g.CH * CS * z);
+    // (11.12.2026, the pixel page further out: the veil of the normal game over its plain map, fogCvP)
+    ctx.drawImage(NEWLOOK && this.fogSoft ? this.fogSoft : this.fogCvP || this.fogCv, ox, oy, g.CW * CS * z, g.CH * CS * z);
     ctx.imageSmoothingEnabled = sm;
+    if (dev) ctx.globalAlpha = 1;
   };
   const paths = {};
   function glyph(ctx, name, x, y, s) {
@@ -368,7 +381,9 @@
     this.cv = canvas;
     // (round 12: not on the pixel page, its landscape covers the map; the plain map under it is a small
     // picture there, View.lf, drawn by the landscape's own WebGL or in 2D)
-    this.glOn = !!(G.MapGL && G.MapGL.wanted()) && G.VARIANT !== 'pixel';
+    // (11.12.2026: on the pixel page too, as in the normal game: further out its plain map shows alone,
+    // sharp, and no longer as a small stand-in under the pixel landscape, round 12)
+    this.glOn = !!(G.MapGL && G.MapGL.wanted());
     // ship hulls on the graphics card (View.hullsGL): for now only with ?schiffe=gl, until it is
     // measured on a device with a real graphics card (doku/leistung.md, 27.11.2026)
     this.sglOff = (function () { try { return new URLSearchParams(location.search).get('schiffe') !== 'gl'; } catch (e) { return true; } })();
@@ -446,7 +461,7 @@
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
-    this.lf = G.VARIANT === 'pixel' ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf)
+    this.lf = G.VARIANT === 'pixel' && !this.glOn ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf; 11.12.2026: only without the graphics card)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
@@ -486,6 +501,8 @@
     this.glm = null; this.glOn = false;
     if (this.glc) this.glc.hidden = true;
     this.shade = null; this.shadeAt = 0; this.shadeI = undefined;
+    // (the pixel page: the small picture of round 12 then, not one of every tile)
+    if (this.map && G.VARIANT === 'pixel' && this.lf === 1) { const m = this.map; this.lf = Math.max(1, Math.ceil(Math.sqrt(m.W * m.H / 1.5e6))); this.picW = Math.ceil(m.W / this.lf); this.picH = Math.ceil(m.H / this.lf); this.base = null; }
     if (this.map) this.picture();
   };
   View.prototype.setGame = function (game) {
@@ -855,19 +872,16 @@
   View.prototype.zoomRange = function () {
     const m = this.map;
     const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null;
-    return [Math.min(this.cw / m.W, this.ch / m.H) * 0.75, pw ? Math.max(28, pw.zMax(pw.K(this.game), this.dpr)) : 28];
+    return [Math.min(this.cw / m.W, this.ch / m.H) * 0.75, pw ? pw.zMax(pw.K(this.game), this.dpr) : 28];
   };
   View.prototype.clampCam = function () {
     const m = this.map, c = this.cam;
     if (!m) return;
-    // the pixel page (src/06j_pixworld.js): the zoom stands at whole device pixels per art pixel
-    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === m ? G.PixWorld : null, K = pw ? pw.K(this.game) : 0;
-    const zr = this.zoomRange(), zMax = zr[1];
-    c.z = within(c.z, zr[0], zMax);
-    // (round 11, final review: «the wheel and the keys hardly zoom»: zoomAt clamps twice, and the second call
-    // took the snapped zoom as the wanted one, so a small step snapped back to the same stage) the wanted
-    // zoom is kept while the camera still stands at its own snapped value
-    if (pw) { if (c.zw === undefined || c.zs !== c.z) c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
+    // (the pixel page: until 11.12.2026 the zoom snapped here to whole device pixels per art pixel, and
+    // jumped from value to value while it glided; now it moves freely and glides to the next whole value
+    // once it rests, View.snapRest)
+    const zr = this.zoomRange();
+    c.z = within(c.z, zr[0], zr[1]);
     c.x = within(c.x, 0, m.W); c.y = within(c.y, 0, m.H);
   };
   View.prototype.fit = function (cover) {
@@ -881,14 +895,15 @@
   // reach (cam.zt), and View.draw glides there, about 0.15 s, the same at any frame rate (glideStep).
   // Steps come in a queue (zq) and are taken once per frame: several clicks in a row, or many wheel
   // events in one frame, add up and glide in one go. The point under the mouse stays under it all the
-  // way. On the pixel page the glide runs on the zoom wanted (cam.zw); clampCam snaps as before.
+  // way. (The pixel page: once the zoom rests it glides the same way to a whole magnification, snapRest.)
   const ZOOM_TAU = 50;   // ms: e^(-150 / 50) = 5 % of the way left after 0.15 s
   View.prototype.zoomGlide = function (sx, sy, f) {
     const q = this.zq || (this.zq = { f: 1, sx: 0, sy: 0, n: 0 });
+    this.zStep = true;   // (snapRest: on to the next whole magnification)
     q.f *= f; q.sx = sx; q.sy = sy; q.n++;
   };
   View.prototype.zoomStop = function () {
-    this.cam.zt = undefined;
+    this.cam.zt = undefined; this.zSnap = false;
     if (this.zq) { this.zq.n = 0; this.zq.f = 1; }
   };
   View.prototype.zoomGliding = function () { return this.cam.zt !== undefined || !!(this.zq && this.zq.n); };
@@ -896,13 +911,14 @@
     const c = this.cam, q = this.zq;
     if (!this.map) return;
     if (q && q.n) {
-      const zw = c.zw !== undefined && c.zs === c.z ? c.zw : c.z, zr = this.zoomRange();
-      if (c.zt === undefined) { c.zg = zw; this.zLast = now; }
-      c.zt = within((c.zt !== undefined ? c.zt : zw) * q.f, zr[0], zr[1]);
+      const zr = this.zoomRange();
+      if (c.zt === undefined || this.zSnap) { c.zg = c.z; this.zLast = now; c.zt = undefined; }
+      this.zSnap = false;
+      c.zt = within((c.zt !== undefined ? c.zt : c.z) * q.f, zr[0], zr[1]);
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }
     if (c.zt === undefined) return;
-    const dt = within(now - this.zLast, 0, 100), k = 1 - Math.exp(-dt / ZOOM_TAU), l = Math.log(c.zt / c.zg);
+    const dt = within(now - this.zLast, 0, 100), k = 1 - Math.exp(-dt / (this.zSnap ? G.PIX_STYLE.snapMs / 3 : ZOOM_TAU)), l = Math.log(c.zt / c.zg);
     this.zLast = now;
     c.zg = Math.abs(l * (1 - k)) < 0.002 ? c.zt : c.zg * Math.exp(l * k);
     // the map point under the anchor now, put back under it at the new zoom (so a pan with the keys meanwhile stays)
@@ -910,7 +926,26 @@
     c.z = c.zg; this.clampCam();
     c.x = wx - ax / c.z; c.y = wy - ay / c.z;
     this.clampCam();
-    if (c.zg === c.zt) c.zt = undefined;
+    if (c.zg === c.zt) { c.zt = undefined; this.zSnap = false; }
+  };
+  // The pixel page (11.12.2026): once the zoom has rested G.PIX_STYLE.restMs (no wheel, no fingers on the
+  // map, no glide), it glides over snapMs to the nearest whole number of device pixels per art pixel
+  // (src/06j_pixworld.js PW.snap), about the point it was zoomed at: the pixels are sharp and of one size
+  // again. Only while the pixel version shows (below its switch point the zoom is free).
+  View.prototype.snapRest = function (now) {
+    const c = this.cam, g = this.game, PW = G.PixWorld;
+    if (!PW || !g || !g.lang || g.map !== this.map || !this.lodOn || this.fly || this.held || this.zoomGliding()) return;
+    if (this.nwTour && !this.nwTour.off) return;   // (a scene's camera tour, src/03e_neu.js: its own zooms)
+    if (this.zMoveAt !== undefined && now - this.zMoveAt < G.PIX_STYLE.restMs) return;
+    // (single clicks of the wheel, a rest after each: from a whole value a click of 30 % went back to the
+    // same one; after the wheel or the keys the zoom goes on to the next whole value in the direction it
+    // moved, after a pinch to the nearest)
+    const K = PW.K(g), zMax = this.zoomRange()[1];
+    let t = PW.snap(K, c.z, this.dpr, zMax);
+    if (this.zStep && this.zFrom && Math.abs(t / this.zFrom - 1) < 1e-4 && Math.abs(c.z / t - 1) > 0.02) t = PW.snap(K, c.z, this.dpr, zMax, c.z > t ? 1 : -1);
+    if (Math.abs(t / c.z - 1) < 1e-4) { this.zFrom = t; if (t !== c.z) { const ax = (c.ax === undefined ? this.cw / 2 : c.ax) - this.cw / 2, ay = (c.ay === undefined ? this.ch / 2 : c.ay) - this.ch / 2, wx = ax / c.z + c.x, wy = ay / c.z + c.y; c.z = t; c.x = wx - ax / t; c.y = wy - ay / t; this.clampCam(); } return; }
+    if (c.ax === undefined) { c.ax = this.cw / 2; c.ay = this.ch / 2; }
+    c.zg = c.z; c.zt = t; this.zLast = now; this.zSnap = true; this.zFrom = t;
   };
   // The light picture while the zoom moves: the names, the rings of reach and the small marks of the
   // buildings are left out, and come back faded in from 150 ms after the last move (LATE: their alpha).
@@ -927,7 +962,8 @@
   View.prototype.zoomAt = function (sx, sy, f) {
     this.zoomStop();
     const c = this.cam, wx = (sx - this.cw / 2) / c.z + c.x, wy = (sy - this.ch / 2) / c.z + c.y;
-    c.z = (c.zw !== undefined && c.zs === c.z ? c.zw : c.z) * f; this.clampCam();   // snapped zoom (pixel page): from the wanted one
+    c.ax = sx; c.ay = sy; this.zStep = false;   // (the point a rest glide keeps, snapRest)
+    c.z = c.z * f; this.clampCam();
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
   };
@@ -936,6 +972,7 @@
   View.prototype.zoomTo = function (wx, wy, sx, sy, z) {
     const c = this.cam;
     this.zoomStop();   // a pinch stays right at the fingers: no glide
+    c.ax = sx; c.ay = sy; this.zStep = false;
     c.z = z; this.clampCam();
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
@@ -978,19 +1015,36 @@
       this.clampCam();
     }
     this.zoomLight(now);
+    // the pixel page (11.12.2026): one switch point for the landscape, the towns, the buildings and the
+    // ships (View.lodStep, G.PIX_STYLE.pixFrom); then, once the zoom rests, to a whole magnification
+    const PWG = this.game && this.game.lang && G.PixWorld && this.map && this.game.map === this.map ? G.PixWorld : null;
+    let pA = 0;
+    if (PWG) {
+      const K = PWG.K(this.game), rest = !this.held && !this.zoomGliding() && !this.fly && (this.zMoveAt === undefined || now - this.zMoveAt >= G.PIX_STYLE.restMs);
+      const zz0 = c.z, ox0 = cw / 2 - c.x * zz0, oy0 = ch / 2 - c.y * zz0, self = this;
+      pA = this.lodStep(PWG.dOf(K, zz0, dpr), now, rest, function () { return PWG.ready(self, self.game, zz0, ox0, oy0); });
+      this.snapRest(now);
+      this.zoomLight(now);
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const z = c.z, ox = cw / 2 - c.x * z, oy = ch / 2 - c.y * z;
     shipLook(this.game && this.game.lang);   // ?grafik=neu: the new ship pictures only in «Langes Spiel»
     // the pixel page: where its landscape covers the view, the plain map under it is not drawn
-    const pwAll = !!(this.game && this.game.lang && G.PixWorld && this.map && G.PixWorld.covers(this, this.game, z, ox, oy));
+    // (11.12.2026: not during the crossfade of the switch, nor while a tile fades in over it)
+    const pwAll = !!(PWG && pA >= 1 && PWG.covers(this, this.game, z, ox, oy));
     // the pixel page on the graphics card (round 11, block 1): its landscape is drawn there when it
     // covers the view, or over the plain map of the graphics card (this canvas, see-through, carries the rest)
     // (round 12: always when there is a game, the tiles live only as textures, PixWorld glKeep; the
     // small plain map then goes there too)
-    const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
+    // (11.12.2026: only while the pixel version shows; further out the plain map is drawn as in the normal
+    // game, by its own graphics card layer or on this canvas, and the landscape's layer stays empty)
+    const pgl = !!(this.pixGL && PWG && pA > 0 && G.PixWorld.glOn());
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.map) { if (this.game) this.glm.render(); if (!pwAll) this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
+      // (11.12.2026, the pixel page: the plain map's layer hidden while the landscape covers the view;
+      // three layers to put together each frame instead of two, the browser's work, not the page's)
+      if (this.glc && this.glc.hidden !== pwAll) this.glc.hidden = pwAll;
     } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     else {
       ctx.fillStyle = SEA;
@@ -998,7 +1052,7 @@
     }
     if (this.pixGL && !pgl) G.PixWorld.glBlank();
     if (!this.map) return;
-    const pc = pgl ? G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll || !this.glm ? SEA_RGB : null) : null;
+    const pc = pgl ? G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll || (!this.glm && !(pA > 0 && pA < 1)) ? SEA_RGB : null) : null;
     if (!this.glm && !pwAll) {
       if (this.pendN && this.game) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
       const LF = this.lf || 1;
@@ -1010,24 +1064,40 @@
       }
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    // (11.12.2026: further out than the switch point only the plain map; near it the middle stage is
+    // made ahead, PW.prep. The 2D path without the graphics card shows the landscape from half the
+    // crossfade on, whole)
+    if (PWG) {
+      this.fogScan(now);   // round 4: the fog known before the first picture
+      // the fog over the plain map: on the graphics card, as a quad over it, under the landscape (on the
+      // 2D canvas three full screens smoothed were some 30 ms a frame with CPU 4×, test/zoom_schnell.js)
+      if (pc && pA < 1) this.drawFog(pc, this.game, z, ox, oy, (1 - pA), true);
+      if (pA > 0 && (pc || pA >= 0.5)) PWG.draw(this, pc || ctx, this.game, z, ox, oy, pc ? pA : 1);
+      else PWG.prep(this, this.game, z, ox, oy, this.lodOn || PWG.dOf(PWG.K(this.game), z, dpr) >= G.PIX_STYLE.prepAt * G.PIX_STYLE.pixFrom);
+      if (pc) PWG.glEnd();
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
-    if (g.lang) { this.fogScan(now); if (!G.PixWorld) this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
+    // (the pixel page: its landscape has the fog in its overlay; 11.12.2026: over the plain map further out,
+    // and fading with it in the crossfade of the switch)
+    if (g.lang) { this.fogScan(now); if (!PWG) this.drawFog(ctx, g, z, ox, oy); else if (pA < 1 && !pc) { ctx.globalAlpha = 1 - pA; this.drawFog(ctx, g, z, ox, oy); ctx.globalAlpha = 1; } } else { FOG = null; this.fogGrid = null; }
     NOW = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
-    const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
+    const PWK = PWG ? PWG.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
-    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    // (11.12.2026: the models with the landscape, at both stages; drawn at the landscape's scale, a whole
+    // number once the zoom rests, any while it moves, so a town never stands off its ground)
+    if (PD) { const lv = PWK ? PWG.stage(PWK, z, dpr) : 3; PD.fixed = PWK && pA > 0 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { const n = z * dpr / PWK * (1 << lv), nr = Math.round(n); PD.fixed.lv = lv; PD.fixed.n = Math.abs(n - nr) < 1e-3 ? Math.max(1, nr) : n; PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
-    PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
+    PIXEL = PIXV && pA > 0;   // (round 10 to 14: the drawn towns only near, stage 0; 11.12.2026: with the landscape)
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
     // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
-    PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2;
+    PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2 - 1e-6;
     if (PIXEL) PD.frame();
+    else if (PIXV && PWK && LATE >= 1) this.pixWarm(g, z, ox, oy);
     ARC = !!g.lang && !PD;   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
@@ -3284,11 +3354,24 @@
   // no picture is built), 1 = only the models, between them a short crossfade. Only the zoom
   // decides, with a gap between the way in and the way out; a turn back during a fade goes on
   // from where the fade is, so nothing jumps.
+  // 11.12.2026 (one switch point, doku/leistung.md «Zoomen in der Pixel-Version»): d in device pixels per
+  // art pixel of the full size (G.PixWorld.dOf); rest: the zoom rests, then only modelIn counts (no
+  // pixel version left standing in the gap below it); ready: may it come in now (the landscape's
+  // tiles of the whole view there, G.PixWorld.ready)? Until then the plain map stays.
   let MODEL = 0, SYMA = 1;
-  View.prototype.lodStep = function (zz, now) {
-    const L = G.PIXLOD;
-    if (this.lodOn === undefined) { this.lodOn = zz >= L.modelIn; this.lodT = -1e9; }
-    const on = this.lodOn ? zz > L.modelOut : zz >= L.modelIn;
+  View.prototype.lodStep = function (zz, now, rest, ready) {
+    const L = G.PIXLOD, eps = 1e-6;
+    if (this.lodOn === undefined) { this.lodOn = false; this.lodT = -1e9; }
+    let on = rest ? zz >= L.modelIn - eps : this.lodOn ? zz > L.modelOut : zz >= L.modelIn - eps;
+    if (on && !this.lodOn && ready && !ready()) on = false;
+    // in the band between switching out and in (zooming out), the landscape gives way to the plain map
+    // as soon as it no longer covers the whole view: else a lit square of it stood in the plain map
+    // (the same while zooming out further in: the view grows faster than tiles come, and patches of
+    // plain map stood between the landscape; one fade to the plain map is calmer, it comes back at rest)
+    if (this.lodZ !== undefined && zz < this.lodZ * 0.999) this.lodOut = now;
+    this.lodZ = zz;
+    const outw = now - (this.lodOut || -1e9) < 300;
+    if (on && this.lodOn && (zz < L.modelIn - eps || outw) && ready && !ready()) on = false;
     if (on !== this.lodOn) {
       const t = within((now - this.lodT) / L.fadeMs, 0, 1);
       this.lodOn = on; this.lodT = now - (1 - t) * L.fadeMs;
@@ -3360,6 +3443,29 @@
   // as wide as the least distance between two buildings, so none covers another (28.11.2026); when
   // even the quarter size is too wide, picture A, and when that too, a small square in the owner's colour.
   const PIXLIST = [];
+  // 11.12.2026 (zooming in the pixel version): while the plain map shows and the zoom rests, the pictures
+  // of the buildings round the middle of the view (as far as the view reaches at the switch point) and
+  // of the player's own are built ahead, a few ms a frame (G.PIXLOD.buildMs), at both sizes of the
+  // landscape's stages: the switch draws them at once, no frame builds them
+  View.prototype.pixWarm = function (g, z, ox, oy) {
+    const W = this.pw || (this.pw = { list: [], i: 0, at: -1e9, g: null });
+    if (W.g !== g || NOW - W.at > 2000) {
+      const PW = G.PixWorld, K = PW.K(g), zs = Math.max(z, G.PIX_STYLE.pixFrom * K / this.dpr), cx = (this.cw / 2 - ox) / z, cy = (this.ch / 2 - oy) / z;
+      const hw = this.cw / zs, hh = this.ch / zs, h = g.human;   // (twice the view at the switch point)
+      W.g = g; W.at = NOW; W.i = 0; W.list.length = 0;
+      for (const u of g.structAt.values()) if ((u.owner === h || (Math.abs(u.x - cx) < hw && Math.abs(u.y - cy) < hh)) && !hid(g, u)) W.list.push(u);
+    }
+    PD.frame();
+    while (W.i < W.list.length * 2) {
+      const u = W.list[W.i >> 1], lv = W.i & 1, kind = u.active === false ? null : PD.kindOf(u);
+      if (kind) {
+        const off = G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
+        const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, 0, true, kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], false);
+        if (!pic || !PD.warm(pic, u.built ? u.owner : null, lv)) return;
+      }
+      W.i++;
+    }
+  };
   View.prototype.drawStructuresPix = function (ctx, g, z, ox, oy) {
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1), dpr = this.dpr;
     const far = zz <= 1.2, k = iconScaleAt(zz), side = ICON_PX * k, u0 = pixU(zz), m = 110 * u0 + 20;

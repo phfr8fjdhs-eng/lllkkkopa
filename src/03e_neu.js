@@ -69,7 +69,10 @@
     const k = Math.floor((g.ticks - 25) / 40);
     if (k < 0 || k === a.k) return;
     a.k = k; a.fly = true;
-    const S = g.S || 1, zz = Math.max(2.7, Math.min(4.5, N.fitZoom(110, 50) * S));   // near, but always above modelIn
+    // near, but always above the switch to the pixel version (G.PIX_STYLE.pixFrom device pixels per art
+    // pixel, 11.12.2026), with a margin
+    const S = g.S || 1, PW = G.PixWorld, zIn = PW && PW.K ? 1.3 * G.PIX_STYLE.pixFrom * PW.K(g) / v.dpr * S : 0;
+    const zz = Math.max(2.7, zIn, Math.min(Math.max(4.5, zIn), N.fitZoom(110, 50) * S));
     if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(222, 152, zz / S);
   }
   // Scene 175 (10.12.2026, smooth zoom): every 4 s the view glides in on the big city with the wheel's glide
@@ -85,6 +88,23 @@
     a.k = k; a.pend = true;
     const c = v.cam, sx = (300.5 - c.x) * c.z + v.cw / 2, sy = (200.5 - c.y) * c.z + v.ch / 2;
     v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -5 : 5));
+  }
+  // Scene 181 (11.12.2026, the pixel version's zoom): every 5 s the view glides from the whole map in on
+  // the big city, to two device pixels per art pixel, and out again, with the wheel's glide; it rests on
+  // a whole magnification (View.snapRest). Until you zoom yourself. Only the camera, never the game.
+  function pixTour(v, g) {
+    const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, pend: false, off: false });
+    const PW = G.PixWorld;
+    if (a.off || !v.cam || !v.zoomGlide || !PW || !PW.K) return;
+    if (v.zoomGliding()) return;
+    if (a.pend) { if (g.ticks - a.at < 12) return; a.pend = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 20) / 50);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.pend = true; a.at = g.ticks;
+    const c = v.cam, sx = (300.5 - c.x) * c.z + v.cw / 2, sy = (200.5 - c.y) * c.z + v.ch / 2;
+    const zt = k % 2 ? v.zoomRange()[0] / 0.75 : 2 * PW.K(g) / v.dpr;
+    v.zoomGlide(sx, sy, zt / c.z);
   }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
   const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
@@ -174,6 +194,17 @@
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 181, date: '11.12.2026', title: 'Pixel-Version: Zoomen sauber und flüssig', lang: true, pixel: true,
+      text: 'Weit draussen zeigt die Pixel-Version die normale Karte: scharf, mit Länderfarben, Grenzen, Namen und den gewohnten Zeichen, keine verschwommene Landschaft und keine Flecken mehr. Erst nah kommt die Pixel-Landschaft, mit Städten, Gebäuden und Schiffen zugleich, in einer kurzen Überblendung und erst, wenn das ganze Bild fertig ist. Es gibt nur noch zwei Pixel-Stufen. Der Zoom gleitet frei und rastet erst ein, wenn er stillsteht, sanft auf die nächste ganze Vergrösserung, der Punkt unter der Maus bleibt stehen. Die nahen Teile werden schon vorbereitet, bevor man ankommt. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: pixTour
+    },
     {
       n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
       text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',

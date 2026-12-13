@@ -41,10 +41,11 @@ const OUT = process.argv[2] || '', HTML = path.resolve(process.argv[3] || path.j
     for (let i = 0; i < 20; i++) g.tick();
   });
   const at = await page.evaluate(() => { const g = G.debug.game; return [window.__spawn % g.W, (window.__spawn / g.W) | 0, g.S || 1]; });
-  // the zooms by the landscape's stage (G.PixWorld.stage): 2 far, 1 middle, 0 the game zoom; the
-  // camera in the middle of the stage's range (device pixels per art pixel 0.35, 0.7, 2)
+  // the zooms by the landscape's stage (G.PixWorld.stage): 2 far (since 11.12.2026 the plain map of the
+  // game, the landscape only from G.PIX_STYLE.pixFrom on), 1 middle, 0 the game zoom; the camera in the
+  // middle of the stage's range (device pixels per art pixel 0.35, 0.7, 2)
   const camZ = (lv) => page.evaluate((lv) => { const g = G.debug.game, v = G.debug.view, K = G.PixWorld.K(g); return [0.7, 1.41, 4][2 - lv] * K / 2 / v.dpr; }, lv);
-  const cam = async (lv) => { const z = await camZ(lv); return page.evaluate(([x, y, z, lv]) => { const v = G.debug.view; v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z; v.clampCam(); if (G.PixWorld.stage(G.PixWorld.K(G.debug.game), v.cam.z, v.dpr) !== lv) console.log('Stufe nicht getroffen'); }, [at[0], at[1], z, lv]); };
+  const cam = async (lv) => { const z = await camZ(lv); return page.evaluate(([x, y, z, lv]) => { const v = G.debug.view; v.fly = null; v.cam.x = x + 0.5; v.cam.y = y + 0.5; v.cam.z = z; v.clampCam(); if (lv < 2 && G.PixWorld.stage(G.PixWorld.K(G.debug.game), v.cam.z, v.dpr) !== lv) console.log('Stufe nicht getroffen'); }, [at[0], at[1], z, lv]); };
   // a fast sweep from z0 to z1 (by the logarithm), one step per frame, n frames
   const sweep = (z0, z1, n) => page.evaluate(([x, y, S, z0, z1, n]) => new Promise((done) => {
     const v = G.debug.view;

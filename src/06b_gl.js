@@ -371,6 +371,9 @@ void main() { outc = texture(uColor, vUV); }`;
       }
     }
     this.np = 0;
+    // (11.12.2026: after a frame with very many changed tiles, a start or a big conquest, the list
+    // grew to 64 MB on the Earth and stayed that big; back to its first size)
+    if (this.pts.length > 2 * 65536) { this.pts = new Float32Array(2 * 4096); this.sel = null; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
   // The map on the screen: sea, then the colour picture of every chunk in view. z, ox, oy as in
@@ -415,6 +418,9 @@ void main() { outc = texture(uColor, vUV); }`;
   };
   MapGL.prototype.free = function () {
     const gl = this.gl;
+    // (11.12.2026: the canvas's listener for a lost context holds this map to the end; its numbers for
+    // every tile, 31 MB on the Earth, were kept with it, and a lost context still called the View)
+    this.word = null; this.cells = null; this.game = null; this.onLost = null;
     if (this.lost) return;
     for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); }
     gl.deleteTexture(this.pal); gl.deleteTexture(this.cell);

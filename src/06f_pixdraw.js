@@ -19,7 +19,10 @@
   // over `fadeMs`. Building a picture the first time costs (on a phone up to some 40 ms for a large
   // one): at most `buildMs` of that per frame, the rest in the next frames (a dot in the owner's
   // colour stands there until then), so the first zoom into a late game does not stall.
-  G.PIXLOD = { modelIn: 2.4, modelOut: 2.0, fadeMs: 250, buildMs: 6 };
+  // 11.12.2026 (one switch point): the numbers come from G.PIX_STYLE (pixFrom, pixOut, swapMs), the
+  // same as the landscape's (src/06j_pixworld.js PW.on); `modelIn` and `modelOut` count in device
+  // pixels per art pixel of the full size there, not in zz
+  G.PIXLOD = { modelIn: G.PIX_STYLE.pixFrom, modelOut: G.PIX_STYLE.pixFrom * G.PIX_STYLE.pixOut, fadeMs: G.PIX_STYLE.swapMs, buildMs: 6 };
   const OUT = X.C('#16273b'), OUTW = X.C('#2e2118');
 
   // ---------------------------------------------------------------- pictures, once
@@ -107,6 +110,17 @@
     m.set(key, cv);
     return cv;
   }
+
+  // 11.12.2026: picture p in the prepared size lv and the owner's colour made ahead, within this frame's
+  // time for new pictures (src/06_view.js pixWarm, while the plain map shows and the zoom rests): the
+  // first frames of the pixel version then draw, not build. False when the time is used up.
+  D.warm = function (p, owner, lv) {
+    if (!p || over()) return false;
+    const t0 = perf.now(), q = level(p, lv);
+    canvasOf(q, owner, false);
+    spent += perf.now() - t0;
+    return true;
+  };
 
   // ---------------------------------------------------------------- scale
   // u: screen pixels (CSS) per art pixel. From it and the device's pixel ratio the prepared size
