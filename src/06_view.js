@@ -1559,7 +1559,9 @@
         // round 11, block 4 (point 18): at the middle stage no road and no dark bed, only the track's fine line (trackPix)
         // (feedback on the new block 3: no stubs of road ending in nothing: in the modern town a road beside
         // the track only where the route really joins two towns, not to a factory or a port)
-        if (G.PIX_STYLE.era === 'mittelalter' || (!G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr) && e.a.type === UT.CITY && e.b.type === UT.CITY)) roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
+        // (13.12.2026, Blackout: «only one track, not one there and one back»: the road beside the track
+        // had nearly the grey of the rails and read as a second track; today's towns get none)
+        if (G.PIX_STYLE.era === 'mittelalter') roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr);
         TRK.push(e); continue;
       }
       if (!detail) {
@@ -1979,20 +1981,58 @@
     for (const t of pl.trees) one(t[0] - t[2], t[1] - t[2], t[0] + t[2], t[1] + t[2]);
     return Math.ceil(r);
   }
+  // 13.12.2026 (Blackout: «the stations look bad»; as OpenTTD, Transport Fever or Anno: one station a
+  // town, its tracks come together there): the side of a town (0 east, 1 south, 2 west, 3 north) a
+  // route leaves it by, and the side most of its routes leave by (ties: the side of the oldest route).
+  // The routes on that side end at one point, its middle, and share one station; a route on another
+  // side runs on into the town under its buildings, without a station of its own
+  function sideOf(u, o, K) {
+    const A = railEnd(u, K, 0, 0), B = railEnd(o, K, 0, 0), dx = B.x - A.x, dy = B.y - A.y;
+    return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 2) : (dy >= 0 ? 1 : 3);
+  }
+  const MAINS = { arr: null, n: -1, last: null, K: 0, m: new Map() };
+  function mainSide(u, g, K) {
+    const R = g.rails;
+    if (MAINS.arr !== R || MAINS.n !== R.length || MAINS.last !== R[R.length - 1] || MAINS.K !== K) {
+      MAINS.arr = R; MAINS.n = R.length; MAINS.last = R[R.length - 1]; MAINS.K = K; MAINS.m.clear();
+      const cnt = new Map();
+      for (const e of R) for (const [a, b] of [[e.a, e.b], [e.b, e.a]]) {
+        if (!a || !b) continue;
+        let c = cnt.get(a.id);
+        if (!c) { c = { n: [0, 0, 0, 0], first: -1 }; cnt.set(a.id, c); }
+        const sd = sideOf(a, b, K);
+        c.n[sd]++; if (c.first < 0) c.first = sd;
+      }
+      for (const [id, c] of cnt) { let best = c.first; for (let sd = 0; sd < 4; sd++) if (c.n[sd] > c.n[best]) best = sd; MAINS.m.set(id, best); }
+    }
+    const v = MAINS.m.get(u.id);
+    return v === undefined ? -1 : v;
+  }
+  function mainCount(u, g, K) {   // how many routes leave the town by its main side
+    const sd = mainSide(u, g, K);
+    let n = 0;
+    for (const e of g.rails) if (e.a === u ? e.b && sideOf(u, e.b, K) === sd : e.b === u && e.a && sideOf(u, e.a, K) === sd) n++;
+    return n;
+  }
   function pixRailGeo(e, g) {
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
-    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b));
+    const mA = e.a && e.b ? mainSide(e.a, g, K) === sideOf(e.a, e.b, K) : true, mB = e.a && e.b ? mainSide(e.b, g, K) === sideOf(e.b, e.a, K) : true;
+    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) + ':' + g.rails.length;   // (the routes of a town: its station and shared track)
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
     const A = railEnd(e.a, K, 0, 0), B = railEnd(e.b, K, 0, 0);
+    A.main = mA; B.main = mB;
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
     // the ends on the main axis (a town: just outside its ground; a yard: at its edge), and the range
     // across in which each may lie (a town's station anywhere along its edge but its corners)
     const end = (E, s, in2) => {
       // (round 11, new block 3: the station at the heap's rim where the track arrives, its buffer stop 2
       // art pixels before the outermost building in its band; the station slides less along the edge)
-      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) + 2; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: -5, hi: 5 }; }
-      const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? -(E.R - 10) : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo };
+      // (13.12.2026: a town's main side: at its middle, every route on it the same point, one station;
+      // another side: into the town, under its buildings, no station)
+      if (E.city && !E.main) { const r = (E.pl ? heapReach(E.pl, hor, s, -6, 6) : E.R) + 3; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }   // (at the rim, on a patch of the town's ground, trackShape)
+      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) + 2; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }
+      const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? 0 : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo };
     };
     // across: the offset d = cb − ca may be anything the two ranges allow. Taken: none (one straight
     // run) if it can be, else the one nearest the middles' own for which every run is 0 or SEG long or
@@ -2016,7 +2056,15 @@
     const m = Math.min(M, Math.abs(d)), sc = Math.sign(d), S = M - m;
     // the straight runs at the two ends round the slope: halves when both reach SEG, else all at one end (a town's)
     let s1, s2;
-    if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
+    // 13.12.2026 («only one track»): where several routes leave a town's station, each runs straight
+    // out of it as long as it can and turns only near its other end: the routes share one track out of
+    // the station and part where they go apart (a points), instead of two tracks side by side. The
+    // other end keeps a straight as long as a station (36 art pixels)
+    const nA = A.city && mA ? mainCount(e.a, g, K) : 0, nB = B.city && mB ? mainCount(e.b, g, K) : 0;
+    if ((nA > 1 || nB > 1) && S >= SEG) {
+      const keep = Math.min(S, 36);
+      if (nA >= nB) { s1 = S - keep; s2 = keep; } else { s1 = keep; s2 = S - keep; }
+    } else if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
     else if (A.city || !B.city) { s1 = S; s2 = 0; } else { s1 = 0; s2 = S; }
     const P = [[ea.a, ca], [ea.a + sg * s1, ca], [ea.a + sg * (s1 + m), ca + sc * m], [eb.a, cb]];
     // (the last point: where the slope ends plus s2 along; it is eb.a when m reached; else the rest across)
@@ -2030,7 +2078,7 @@
     if (xs.length < 2) { xs.push(xs[0]); ys.push(ys[0]); L.push(0); }
     for (let i = xs.length - 2; i >= 1; i--) { const ux = xs[i] - xs[i - 1], uy = ys[i] - ys[i - 1], vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i]; if (Math.abs(ux * vy - uy * vx) < 1e-9 && ux * vx + uy * vy >= 0) { xs.splice(i, 1); ys.splice(i, 1); L.splice(i, 1); } }   // (one run, not two in a line)
     const T = L[L.length - 1] || 1, ps = L.map(function (v) { return v / T * (n - 1); });
-    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city, 0], [B.city, xs.length - 1]], T: T };
+    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && mA, 0, e.a ? e.a.level : 1, A.city && !mA], [B.city && mB, xs.length - 1, e.b ? e.b.level : 1, B.city && !mB]], T: T };   // (a town's end without its station: not a town end)
     TGEO.set(e, geo);
     return geo;
   }
@@ -2500,7 +2548,9 @@
       let ux = Math.sign(jx - x), uy = Math.sign(jy - y);
       const st = ux && uy ? 0 : Math.max(Math.abs(jx - x), Math.abs(jy - y));
       if (ux && uy) uy = 0;
-      out.push({ city: !!en[0], x: x, y: y, ux: ux, uy: uy, nx: Math.abs(uy), ny: Math.abs(ux), st: st, L: within(st, 20, 38) });
+      // (13.12.2026: as long as a train, by the town's level, not the whole straight: a halt 14, a station 22, a hall 30)
+      const lvl = en[2] || 1, Lw = lvl >= 13 ? 30 : lvl >= 5 ? 22 : 14;
+      out.push({ city: !!en[0], x: x, y: y, ux: ux, uy: uy, nx: Math.abs(uy), ny: Math.abs(ux), st: st, L: Math.min(Lw, Math.max(12, st)), lvl: lvl });
     }
     geo.eK = K; geo.eI = out;
     return out;
@@ -2577,7 +2627,15 @@
         put(d >= 0.85 && d <= 1.77 ? rail : bed, q % 65536, Math.floor(q / 65536));
       }
     }
-    if (!lv && N >= 2) for (const [city, i] of geo.ends) {
+    if (!lv && N >= 2) for (const [city, i, , join] of geo.ends) {
+      if (join && MOD11) {   // (13.12.2026: a route on a town's other side: no station, the track on a patch of town ground at its rim)
+        const j = i === 0 ? 1 : N - 2;
+        let ux = Math.sign(PX[j] - PX[i]), uy = Math.sign(PY[j] - PY[i]);
+        if (ux && uy) uy = 0;
+        const nx = Math.abs(uy), ny = Math.abs(ux);
+        for (let t = -8; t <= 3; t++) for (let d = -4; d <= 4; d++) if (!((t === -8 || t === 3) && Math.abs(d) === 4)) put(pad, PX[i] + ux * t + nx * d, PY[i] + uy * t + ny * d);
+        continue;
+      }
       if (!city) continue;
       const j = i === 0 ? 1 : N - 2, x = PX[i], y = PY[i];
       let ux = Math.sign(PX[j] - x), uy = Math.sign(PY[j] - y);
@@ -2612,19 +2670,21 @@
     const x = E.x, y = E.y, ux = E.ux, uy = E.uy, nx = E.nx, ny = E.ny, L = E.L;
     if (!ux && !uy) return;
     const P = function (set, t, d) { put(set, x + ux * t - nx * d, y + uy * t - ny * d); };
-    for (let t = -1; t <= L + 1; t++) for (let d = -4; d <= 12; d++) if (!((t === -1 || t === L + 1) && (d === -4 || d === 12))) P(o.pad, t, d);
+    // (13.12.2026: the pad reaches back to the town, no grass between; a halt below level 5 has no house)
+    const big = lvl >= 5, D1 = big ? 12 : 6;
+    for (let t = -10; t <= L + 1; t++) for (let d = -4; d <= D1; d++) if (!((t === -10 || t === L + 1) && (d === -4 || d === D1))) P(o.pad, t, d);
     const hs = (L - 10) >> 1;
     for (let t = 0; t < L; t++) {
       P(o.platE, t, 2);
       for (let d = 3; d <= 5; d++) P(t >= 3 && t <= L - 4 && d <= 4 ? (d === 3 ? o.canL : o.canD) : o.plat, t, d);
     }
-    for (let t = hs; t <= hs + 9; t++) for (let d = 6; d <= 11; d++) P(d === 6 ? o.wall : d <= 8 ? o.roof : o.roofD, t, d);
+    if (big) for (let t = hs; t <= hs + 9; t++) for (let d = 6; d <= 11; d++) P(d === 6 ? o.wall : d <= 8 ? o.roof : o.roofD, t, d);
     for (let d = -2; d <= 2; d++) P(o.buf, 0, d);
-    if (lvl >= 3) {
+    if (lvl >= 5) {
       const lorry = function (t0) { for (let t = t0; t < t0 + 5; t++) for (let d = 7; d <= 9; d++) P(t < t0 + 2 ? o.truckC : o.truckB, t, d); };
       for (const t0 of [(L - 10 >> 1) + 11, (L - 10 >> 1) - 7]) if (t0 >= 0 && t0 + 5 <= L) lorry(t0);
     }
-    if (lvl >= 5) {
+    if (lvl >= 13) {   // (13.12.2026: a siding with a waiting train only at a big town's hall, was from 5)
       const c = -7, n = Math.min(L, 30);
       for (let t = 0; t <= n; t++) { P(o.sid, t, c + 1); P(o.sid, t, c - 1); if (!(t & 1)) P(o.sidS, t, c); }
       for (let d = c - 1; d <= c + 1; d++) P(o.buf, 0, d);

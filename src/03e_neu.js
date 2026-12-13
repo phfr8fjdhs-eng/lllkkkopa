@@ -175,6 +175,19 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 182, date: '13.12.2026', title: 'Pixel-Version: ein Bahnhof pro Stadt, nur ein Gleis', lang: true, pixel: true,
+      text: 'Jede Stadt hat nur noch einen Bahnhof, auf der Seite, von der die meisten Gleise kommen. Alle Gleise dieser Seite enden dort und laufen ein Stück gemeinsam hinaus, bevor sie sich trennen. Ein Gleis von einer anderen Seite endet ohne Bahnhof am Stadtrand. Der Bahnhof ist so lang wie ein Zug: ein Dorf hat eine kleine Haltestelle, ab Stufe 5 gibt es ein Haus und Lastwagen, erst eine Grossstadt hat ein Abstellgleis mit wartendem Zug. Die Strasse neben dem Gleis ist weg, sie sah aus wie ein zweites Gleis.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(21, 14, N.fitZoom(16, 11));
+      }
+    },
+    {
       n: 181, date: '13.12.2026', title: 'Pixel-Version: Zoomen ohne Klötze, weit die normale Karte', lang: true, pixel: true,
       text: 'Weit weg zeigt die Pixel-Version jetzt die Karte des normalen Spiels, scharf und sofort da. Beim Hineinzoomen bleibt diese Karte stehen, bis die Pixel-Landschaft für den ganzen Bildschirm fertig ist, dann blendet sie in einem Zug über, ohne grobe Klötze und ohne Stück für Stück. Jeder Klick am Mausrad zoomt, keiner bleibt mehr hängen. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
