@@ -677,7 +677,10 @@
       p.c32l = pack(Math.round(p.r * 0.5 * 0.55 + 0.45 * 150), Math.round(p.g * 0.5 * 0.55 + 0.45 * 240), Math.round(p.b * 0.5 * 0.55 + 0.45 * 176));
       return;
     }
-    p.c32b = pack(Math.round(p.r * 0.72), Math.round(p.g * 0.72), Math.round(p.b * 0.72));
+    // (13.12.2026, pixel version only: the far map's borders darker, 45 % instead of 72 %: on the
+    // calm map of the countries two neighbours of like colour parted too little)
+    const fk = G.VARIANT === 'pixel' ? 0.45 : 0.72;
+    p.c32b = pack(Math.round(p.r * fk), Math.round(p.g * fk), Math.round(p.b * fk));
     p.c32l = pack(Math.round(p.r * 0.5 + 127), Math.round(p.g * 0.5 + 127), Math.round(p.b * 0.5 + 127));
   };
   // An alliance made or broken repaints the border of whoever it concerns.
@@ -1204,6 +1207,17 @@
   // far their merchants sail), each kind on its own
   G.REACH_ALL = function (t) { return t === UT.SAM || t === UT.FACTORY || t === UT.PORT; };
   const REACH_ALL_ZOOM = 1.4;   // rings of all air defences / factories only from 1.4 times the zoom that shows the whole map
+  // 13.12.2026 (pixel version): a ring of reach on the busy pixel land gets a dark rim under its
+  // dashes and is a little stronger, so it reads on forest, fields and snow alike
+  const ringStroke = function (ctx, main) {
+    if (PIXV) {
+      const ss = ctx.strokeStyle, lw = ctx.lineWidth, a0 = ctx.globalAlpha;
+      ctx.strokeStyle = 'rgba(10,16,24,0.45)'; ctx.lineWidth = lw + 2.4; ctx.stroke();
+      ctx.strokeStyle = ss; ctx.lineWidth = lw + (main ? 0.6 : 0.3); ctx.globalAlpha = Math.min(1, a0 * 1.35);
+      ctx.stroke(); ctx.globalAlpha = a0; ctx.lineWidth = lw; return;
+    }
+    ctx.stroke();
+  };
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
@@ -1227,12 +1241,16 @@
     // map is zoomed out almost completely: there the rings would only be a tangle (a picked one
     // still shows its own). On the Earth that is below about a third of a pixel per tile.
     const hov = this.hoverUnit && this.hoverUnit.active !== false && this.hoverUnit.owner === h ? this.hoverUnit : null;
+    // 13.12.2026 (pixel version): pointing at a defence post shows its reach; the own ones all of them
+    // (gaps show), a foreign one its own ring in its owner's colour (below)
+    const allOf = function (t) { return G.REACH_ALL(t) || (PIXV && t === UT.DEFENSE); };
+    const hovF = PIXV && this.hoverUnit && this.hoverUnit.active !== false && this.hoverUnit.built && this.hoverUnit.type === UT.DEFENSE && this.hoverUnit.owner !== h ? this.hoverUnit : null;
     // (the small maps of levels and «Änderungen» are seen whole anyway: there always)
     const zoomOk = !!g.lv || z >= Math.min(cw / this.map.W, ch / this.map.H) * REACH_ALL_ZOOM;
     let all = -1;
     if (sel && G.REACH_ALL(sel.type)) all = sel.type;
     else if (gh && G.REACH_ALL(gh.type)) all = gh.type;
-    else if (hov && G.REACH_ALL(hov.type)) all = hov.type;
+    else if (hov && allOf(hov.type)) all = hov.type;
     else if (this.reachKind >= 0 && G.REACH_ALL(this.reachKind)) all = this.reachKind;   // kept after closing the card
     if (all >= 0 && zoomOk) {
       for (const u of h.units) if (u.built && u.type === all && u !== sel) show.push(u);
@@ -1245,19 +1263,29 @@
       }
       if (best) show.push(best);
     }
+    if (hov && all < 0 && allOf(hov.type) && hov !== sel) show.push(hov);   // (zoomed far out: the pointed one alone)
     ctx.save();
+    if (hovF) {
+      const x = (hovF.x + 0.5) * z + ox, y = (hovF.y + 0.5) * z + oy, r = g.R.defense * z, p = hovF.owner;
+      if (r >= 4) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+        ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.12)'; ctx.fill();
+        ctx.setLineDash([8, 6]); ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.95)'; ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(10,16,24,0.6)'; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, 6.2832); ctx.stroke();
+      }
+    }
     // 30.11.2026: only the picked (or pointed at) one is filled; the reach of all of them is one
     // outline: where rings overlap they join, the arcs inside another ring are left out
     const cs = [];
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : '255,255,255';
+      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
     for (const c of cs) if (c.main) {
       ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832);
-      ctx.fillStyle = 'rgba(' + c.col + ',0.06)'; ctx.fill();   // calm (30.11.2026, was 0.12)
+      ctx.fillStyle = 'rgba(' + c.col + ',' + (PIXV ? 0.1 : 0.06) + ')'; ctx.fill();   // calm (30.11.2026, was 0.12; pixel version 0.1)
     }
     for (let i = 0; i < cs.length; i++) {
       const c = cs[i], near = [];
@@ -1269,7 +1297,7 @@
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
       ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
-      if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.stroke(); continue; }
+      if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
       // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
       // so the outline meets cleanly at the crossings; then draw what is left
       const cov = [];
@@ -1292,7 +1320,7 @@
         if (iv[1] > at) at = iv[1];
       }
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
-      ctx.stroke();
+      ringStroke(ctx, false);
     }
     ctx.setLineDash([]);
     // the buildings a picked or placed cloaking tower hides get a dashed ring

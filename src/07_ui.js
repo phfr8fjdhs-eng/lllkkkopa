@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: false, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -220,6 +220,7 @@
     applyVol();
     delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
+    if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = !!cfg.fill;   // 13.12.2026: option «Länder einfärben»
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
@@ -409,7 +410,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -493,6 +494,7 @@
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
       cfg.bots = +$('fBots').value;
+      if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -823,7 +825,7 @@
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn();
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn(); fillBtn();
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -1168,6 +1170,21 @@
     G.Spur.show = !G.Spur.show;
     spurBtn();
     toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
+  }
+  // 13.12.2026: option «Länder einfärben» (pixel version only): every realm tinted in its colour at
+  // every zoom, not only far (G.PIX_STYLE.fill, src/06h_pixmap.js overlay); Shift + L, the button «L»,
+  // or on the start screen. Only the picture: the tiles' overlays are made again (src/06j_pixworld.js verOf)
+  function fillBtn() {
+    const b = $('bFill');
+    if (!b) return;
+    b.hidden = !(PIX && G.PIX_STYLE && game && game.phase !== 'spawn');
+    b.setAttribute('aria-pressed', G.PIX_STYLE && G.PIX_STYLE.fill ? 'true' : 'false');
+  }
+  function fillToggle() {
+    if (!PIX || !G.PIX_STYLE) return;
+    G.PIX_STYLE.fill = cfg.fill = !G.PIX_STYLE.fill;
+    saveCfg(); fillBtn();
+    toast(cfg.fill ? 'Länder eingefärbt' : 'Länder nur mit Grenzen');
   }
   function showSettings(back) {
     if (back) setBack = back;
@@ -1738,9 +1755,16 @@
         const W = game.W, x = t % W, y = (t / W) | 0, r = Math.max(2, 16 / view.cam.z);
         let bd = r * r;
         for (const u of h.units) {
-          if (!u.built || !G.REACH_ALL(u.type)) continue;
+          if (!u.built || !(G.REACH_ALL(u.type) || (PIX && u.type === UT.DEFENSE))) continue;
           const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
           if (d <= bd) { bd = d; best = u; }
+        }
+        // 13.12.2026 (pixel version): the mouse over any defence post it can see, an own or a foreign
+        // one, shows the post's reach (View.drawReach); a hidden or fogged one stays unseen
+        if (PIX) for (const u of game.structAt.values()) {
+          if (!u.built || u.type !== UT.DEFENSE || u.owner === h || game.hiddenFrom(u, h) || (game.lang && G.fogHides && G.fogHides(game, u))) continue;
+          const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+          if (d < bd) { bd = d; best = u; }
         }
       }
     }
@@ -2069,6 +2093,80 @@
     if (G.isPlane(ty)) return plain(ty) + ' · ' + fleetDoing(u) + (dst && u.leg !== 1 ? ' (' + dst + ')' : '');
     return plain(ty) + ' im Anflug' + (dst ? ' auf ' + dst : '');
   }
+  // 13.12.2026 (pixel version): the mouse over a ship, a boat or a plane, an own one too: a card beside
+  // the pointer says whose it is and what it is doing (kind, life, cargo, task, reach), so a fleet
+  // reads at a glance; only what the player can see (as peekUnit: fog, hidden submarines stay hidden)
+  let hovCX = -1, hovCY = -1;
+  function hovShip(tile) {
+    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, 16 / view.cam.z);
+    let best = null, bd = r * r;
+    for (const u of g.units) {
+      if (!u.active || !u.owner) continue;
+      const ty = u.type;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty))) continue;
+      if (u.owner !== h) {
+        if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
+        if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
+      }
+      const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+      if (d <= bd) { bd = d; best = u; }
+    }
+    return best;
+  }
+  function shipCard() {
+    const el = $('hov');
+    if (!el) return null;
+    let u = null;
+    if (PIX && hoverX >= 0 && game && game.phase === 'play' && $('modal').hidden && !netOn && !aim) { const t = view.tileAt(hoverX, hoverY); if (t >= 0) u = hovShip(t); }
+    if (!u) { if (!el.hidden) { el.hidden = true; el.dataset.html = ''; } return null; }
+    const h = game.human, q = u.owner, ty = u.type, mine = q === h;
+    let tag = mine ? 'Deins' : q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = mine ? 'own' : '';
+    if (!mine && h.allies.has(q.id)) { tag = 'Verbündet'; cls = 'good'; }
+    else if (!mine && ((game.lang && game.atWar(h, q)) || h.out.some(function (a) { return a.active && a.tid === q.id; }) || h.inc.some(function (a) { return a.active && a.a === q; }))) { tag = 'Im Krieg'; cls = 'bad'; }
+    const C = ty === UT.WARSHIP ? G.SHIP_CLASS[u.cls || 0] : null;
+    let kind, icon, hp = -1;
+    const rows = [];
+    const dst = function (p) { return p && p.name ? p.name : ''; };
+    if (C) {
+      kind = C.name; icon = ['warship', 'battleship', 'sub', 'carrier', 'abm', 'radar'][u.cls || 0];
+      hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : C.hp))));
+      rows.push(['Auftrag', fleetDoing(u)]);
+      if (C.dmg) rows.push(['Feuerkraft', fmt(C.dmg) + ' · Reichweite ' + Math.round(C.range)]);
+      rows.push(['Tempo', (Math.round((game.lang ? game.shipSpeed(u) : C.speed) * 100) / 100).toLocaleString('de-CH') + '×']);
+    } else if (ty === UT.TRADE) {
+      kind = game.hafen && G.HAFEN.ships[u.kind || 0] ? G.HAFEN.ships[u.kind || 0].name : 'Handelsschiff'; icon = 'boat';
+      rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
+      if (u.dstPort && u.dstPort.owner) rows.push(['Ziel', 'Hafen von ' + dst(u.dstPort.owner)]);
+      if (u.captured) rows.push(['Zustand', 'gekapert']);
+    } else if (ty === UT.TRANSPORT) {
+      kind = 'Truppenboot'; icon = 'boat';
+      rows.push(['An Bord', G.fmtTroops(u.troops) + ' Truppen']);
+      if (u.tid && game.players[u.tid]) rows.push(['Ziel', (u.retreat ? 'kehrt um, ' : '') + 'Angriff auf ' + dst(game.players[u.tid])]);
+    } else {
+      kind = plain(ty); icon = ty === UT.BOMBER && u.cls ? 'heavy' : ['bomber', 'stealth', 'recon', 'recon'][ty - UT.BOMBER] || 'bomber';
+      if (ty === UT.STEALTH) hp = Math.max(0, Math.round(100 * u.hp / G.LANG.stealthHp));
+      rows.push(['Auftrag', fleetDoing(u)]);
+      if (u.tid && game.players[u.tid] && u.leg !== 1) rows.push(['Ziel', dst(game.players[u.tid])]);
+    }
+    let s = '<div class="hvTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
+      '<div class="hvKind">' + svg(icon, 18) + '<b>' + esc(kind) + '</b>' + (u.level > 1 ? '<small>Stufe ' + u.level + '</small>' : '') + '</div>';
+    if (hp >= 0) s += '<div class="hvHp"><span><i style="width:' + hp + '%;background:' + (hp > 60 ? '#63d391' : hp > 30 ? '#f4b740' : '#ff6b5e') + '"></i></span><small>' + hp + ' %</small></div>';
+    s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+    if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    el.hidden = false;
+    hovPlace();
+    return u;
+  }
+  // the card beside the pointer, turned to the other side near the edge of the screen
+  function hovPlace() {
+    const el = $('hov');
+    if (!el || el.hidden || hovCX < 0) return;
+    const w = el.offsetWidth, hh = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    let x = hovCX + 18, y = hovCY + 18;
+    if (x + w > vw - 8) x = hovCX - 18 - w;
+    if (y + hh > vh - 8) y = hovCY - 18 - hh;
+    el.style.left = Math.max(8, x) + 'px'; el.style.top = Math.max(8, y) + 'px';
+  }
   function showPeek() {
     const el = $('peek');
     if (!el) return;
@@ -2079,6 +2177,7 @@
       // a foreign ship, plane or weapon under the pointer (also over the sea or over own land):
       // whose it is, since the colours alone do not always tell (28.11.2026)
       unit = t >= 0 ? peekUnit(t) : null;
+      if (PIX && shipCard()) unit = null;   // (13.12.2026: the card beside the pointer tells it)
       if (unit) q = unit.owner;
       else if (o && o !== h.id && game.players[o].alive) q = game.players[o];
     }
@@ -2403,6 +2502,7 @@
         row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), 'Geplante Schläge feuern') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
+      (PIX ? row(K('Shift') + K('L'), 'Länder einfärben ein/aus') + row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
       (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K('R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
       row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
@@ -2644,7 +2744,7 @@
       }
     });
     cv.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hoverUnit(); }
+      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
       if (rdrag && e.pointerType === 'mouse') {
         rdrag.x = hoverX; rdrag.y = hoverY;
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
@@ -2734,7 +2834,7 @@
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; if (view) view.hoverUnit = null; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;
@@ -2814,6 +2914,7 @@
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
+      if (k === 'l' && e.shiftKey && PIX) { fillToggle(); return; }   // 13.12.2026: «Länder einfärben»
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -2924,6 +3025,7 @@
     });
     $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
     if ($('bSpur')) $('bSpur').addEventListener('click', spurToggle);
+    if ($('bFill')) $('bFill').addEventListener('click', fillToggle);
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }
@@ -3194,6 +3296,7 @@
     $('bHome').innerHTML = svg('home', 18);
     $('bRes').innerHTML = svg('table', 18);
     if ($('bSpur')) $('bSpur').innerHTML = '<b>B</b>';
+    if ($('bFill')) $('bFill').innerHTML = '<b>L</b>';
     $('bNet').innerHTML = svg('net', 18);
     // dots close together (more troops here) and far apart (fewer)
     const dots = function (pts) { return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.1" fill="currentColor"/>'; }).join('') + '</svg>'; };

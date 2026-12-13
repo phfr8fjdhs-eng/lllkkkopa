@@ -380,6 +380,26 @@ body.mk #land { top: 96px; }
 .tdetail .tneed { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin-bottom: 6px; }
 .tdetail .tneed b { color: #fff; }
 #statTech b { color: #8fd3ff; }
+/* 13.12.2026, pixel version: the card beside the pointer over a ship (07_ui.js shipCard) */
+#hov { position: fixed; z-index: 30; padding: 8px 12px 9px; min-width: 200px; max-width: 280px; pointer-events: none; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); }
+.hvTop { display: flex; align-items: center; gap: 7px; }
+.hvTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.85); flex: none; }
+.hvTop b { font: 700 15px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hvTop em { margin-left: auto; padding: 1px 7px; font: 600 11px var(--display); font-style: normal; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.hvTop em.good { color: #7fe0a4; border-color: rgba(127, 224, 164, 0.5); }
+.hvTop em.bad { color: var(--bad); border-color: rgba(255, 107, 94, 0.6); }
+.hvTop em.own { color: var(--accent); border-color: rgba(244, 183, 64, 0.55); }
+.hvKind { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.hvKind b { font: 700 14px var(--display); letter-spacing: 0.02em; }
+.hvKind small { margin-left: auto; font: 600 11.5px var(--display); color: var(--muted); }
+.hvHp { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.hvHp span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.hvHp i { display: block; height: 100%; }
+.hvHp small { font: 600 12px var(--display); font-variant-numeric: tabular-nums; color: var(--ink); min-width: 34px; text-align: right; }
+#hov dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 7px 0 0; font-size: 12.5px; line-height: 1.3; }
+#hov dt { color: var(--muted); }
+#hov dd { margin: 0; color: var(--ink); }
+.tb[aria-pressed=true]#bFill, .tb[aria-pressed=true]#bSpur { color: var(--accent); background: rgba(255, 255, 255, 0.12); }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
 .pkTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); flex: none; }
@@ -835,6 +855,7 @@ body.placing #cv { cursor: crosshair; }
       <button id="bTech" class="tb" type="button" aria-label="Forschung" hidden></button>
       <button id="bRes" class="tb" type="button" aria-label="Rohstoffe und Fabriken" hidden></button>
       <button id="bSpur" data-key="⇧B" class="tb" type="button" aria-label="Handelswege zeigen" aria-pressed="false" hidden></button>
+      <button id="bFill" data-key="⇧L" class="tb" type="button" aria-label="Länder einfärben" aria-pressed="false" hidden></button>
       <button id="bHome" data-key="C" class="tb" type="button" aria-label="Zu meinem Gebiet"></button>
       <button id="bSound" data-key="O" class="tb" type="button" aria-label="Ton aus" aria-pressed="true"></button>
       <button id="bFull" class="tb" type="button" aria-label="Vollbild" aria-pressed="false"></button>
@@ -843,6 +864,7 @@ body.placing #cv { cursor: crosshair; }
     </div>
     <div id="keysPanel" class="panel" hidden></div>
     <div id="peek" class="panel" hidden></div>
+    <div id="hov" class="panel" hidden></div>
     <div id="land" class="panel" hidden></div>
     <div id="mkBar" class="panel" role="group" aria-label="Weltmarkt" hidden></div>
     <div id="mkPop" class="panel" hidden></div>

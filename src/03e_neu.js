@@ -175,6 +175,21 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 186, date: '13.12.2026', title: 'Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten', lang: true, pixel: true,
+      text: 'Die Grenzen sind jetzt auf jedem Boden gut zu sehen: dein Land hat aussen eine helle Kante, dann eine dunkle Linie und innen einen Streifen deiner Farbe, fremde Länder eine dunkle Linie mit heller Kante innen, auch zwischen zwei fremden Ländern. Mit Shift + L oder dem Knopf «L» (auch auf dem Startbildschirm unter «Länder einfärben») färbst du jedes Land auf jeder Zoomstufe in seiner Farbe ein. Fährst du mit der Maus über einen Verteidigungsposten, siehst du seinen Radius, bei deinen eigenen alle zusammen. Über einem Schiff steht neben der Maus eine Karte: wem es gehört, was es ist, Leben, Auftrag und Ladung.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      },
+      tips: [{ text: 'Fahre mit der Maus über ein Schiff oder einen Verteidigungsposten.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
       n: 185, date: '13.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
       text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er bremst, steht kurz am Bahnsteig und fährt ruhig wieder an. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sanft an und weiter in die Stadt, ohne Sprung. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

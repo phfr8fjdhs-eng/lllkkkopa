@@ -380,6 +380,26 @@ body.mk #land { top: 96px; }
 .tdetail .tneed { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; margin-bottom: 6px; }
 .tdetail .tneed b { color: #fff; }
 #statTech b { color: #8fd3ff; }
+/* 13.12.2026, pixel version: the card beside the pointer over a ship (07_ui.js shipCard) */
+#hov { position: fixed; z-index: 30; padding: 8px 12px 9px; min-width: 200px; max-width: 280px; pointer-events: none; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); }
+.hvTop { display: flex; align-items: center; gap: 7px; }
+.hvTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.85); flex: none; }
+.hvTop b { font: 700 15px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hvTop em { margin-left: auto; padding: 1px 7px; font: 600 11px var(--display); font-style: normal; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; }
+.hvTop em.good { color: #7fe0a4; border-color: rgba(127, 224, 164, 0.5); }
+.hvTop em.bad { color: var(--bad); border-color: rgba(255, 107, 94, 0.6); }
+.hvTop em.own { color: var(--accent); border-color: rgba(244, 183, 64, 0.55); }
+.hvKind { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.hvKind b { font: 700 14px var(--display); letter-spacing: 0.02em; }
+.hvKind small { margin-left: auto; font: 600 11.5px var(--display); color: var(--muted); }
+.hvHp { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.hvHp span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.hvHp i { display: block; height: 100%; }
+.hvHp small { font: 600 12px var(--display); font-variant-numeric: tabular-nums; color: var(--ink); min-width: 34px; text-align: right; }
+#hov dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 7px 0 0; font-size: 12.5px; line-height: 1.3; }
+#hov dt { color: var(--muted); }
+#hov dd { margin: 0; color: var(--ink); }
+.tb[aria-pressed=true]#bFill, .tb[aria-pressed=true]#bSpur { color: var(--accent); background: rgba(255, 255, 255, 0.12); }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
 .pkTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); flex: none; }
@@ -835,6 +855,7 @@ body.placing #cv { cursor: crosshair; }
       <button id="bTech" class="tb" type="button" aria-label="Forschung" hidden></button>
       <button id="bRes" class="tb" type="button" aria-label="Rohstoffe und Fabriken" hidden></button>
       <button id="bSpur" data-key="⇧B" class="tb" type="button" aria-label="Handelswege zeigen" aria-pressed="false" hidden></button>
+      <button id="bFill" data-key="⇧L" class="tb" type="button" aria-label="Länder einfärben" aria-pressed="false" hidden></button>
       <button id="bHome" data-key="C" class="tb" type="button" aria-label="Zu meinem Gebiet"></button>
       <button id="bSound" data-key="O" class="tb" type="button" aria-label="Ton aus" aria-pressed="true"></button>
       <button id="bFull" class="tb" type="button" aria-label="Vollbild" aria-pressed="false"></button>
@@ -843,6 +864,7 @@ body.placing #cv { cursor: crosshair; }
     </div>
     <div id="keysPanel" class="panel" hidden></div>
     <div id="peek" class="panel" hidden></div>
+    <div id="hov" class="panel" hidden></div>
     <div id="land" class="panel" hidden></div>
     <div id="mkBar" class="panel" role="group" aria-label="Weltmarkt" hidden></div>
     <div id="mkPop" class="panel" hidden></div>
@@ -5494,6 +5516,21 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 186, date: '13.12.2026', title: 'Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten', lang: true, pixel: true,
+      text: 'Die Grenzen sind jetzt auf jedem Boden gut zu sehen: dein Land hat aussen eine helle Kante, dann eine dunkle Linie und innen einen Streifen deiner Farbe, fremde Länder eine dunkle Linie mit heller Kante innen, auch zwischen zwei fremden Ländern. Mit Shift + L oder dem Knopf «L» (auch auf dem Startbildschirm unter «Länder einfärben») färbst du jedes Land auf jeder Zoomstufe in seiner Farbe ein. Fährst du mit der Maus über einen Verteidigungsposten, siehst du seinen Radius, bei deinen eigenen alle zusammen. Über einem Schiff steht neben der Maus eine Karte: wem es gehört, was es ist, Leben, Auftrag und Ladung.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      },
+      tips: [{ text: 'Fahre mit der Maus über ein Schiff oder einen Verteidigungsposten.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
     {
       n: 185, date: '13.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
       text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er bremst, steht kurz am Bahnsteig und fährt ruhig wieder an. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sanft an und weiter in die Stadt, ohne Sprung. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
@@ -12080,7 +12117,10 @@ void main() {
       p.c32l = pack(Math.round(p.r * 0.5 * 0.55 + 0.45 * 150), Math.round(p.g * 0.5 * 0.55 + 0.45 * 240), Math.round(p.b * 0.5 * 0.55 + 0.45 * 176));
       return;
     }
-    p.c32b = pack(Math.round(p.r * 0.72), Math.round(p.g * 0.72), Math.round(p.b * 0.72));
+    // (13.12.2026, pixel version only: the far map's borders darker, 45 % instead of 72 %: on the
+    // calm map of the countries two neighbours of like colour parted too little)
+    const fk = G.VARIANT === 'pixel' ? 0.45 : 0.72;
+    p.c32b = pack(Math.round(p.r * fk), Math.round(p.g * fk), Math.round(p.b * fk));
     p.c32l = pack(Math.round(p.r * 0.5 + 127), Math.round(p.g * 0.5 + 127), Math.round(p.b * 0.5 + 127));
   };
   // An alliance made or broken repaints the border of whoever it concerns.
@@ -12607,6 +12647,17 @@ void main() {
   // far their merchants sail), each kind on its own
   G.REACH_ALL = function (t) { return t === UT.SAM || t === UT.FACTORY || t === UT.PORT; };
   const REACH_ALL_ZOOM = 1.4;   // rings of all air defences / factories only from 1.4 times the zoom that shows the whole map
+  // 13.12.2026 (pixel version): a ring of reach on the busy pixel land gets a dark rim under its
+  // dashes and is a little stronger, so it reads on forest, fields and snow alike
+  const ringStroke = function (ctx, main) {
+    if (PIXV) {
+      const ss = ctx.strokeStyle, lw = ctx.lineWidth, a0 = ctx.globalAlpha;
+      ctx.strokeStyle = 'rgba(10,16,24,0.45)'; ctx.lineWidth = lw + 2.4; ctx.stroke();
+      ctx.strokeStyle = ss; ctx.lineWidth = lw + (main ? 0.6 : 0.3); ctx.globalAlpha = Math.min(1, a0 * 1.35);
+      ctx.stroke(); ctx.globalAlpha = a0; ctx.lineWidth = lw; return;
+    }
+    ctx.stroke();
+  };
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
@@ -12630,12 +12681,16 @@ void main() {
     // map is zoomed out almost completely: there the rings would only be a tangle (a picked one
     // still shows its own). On the Earth that is below about a third of a pixel per tile.
     const hov = this.hoverUnit && this.hoverUnit.active !== false && this.hoverUnit.owner === h ? this.hoverUnit : null;
+    // 13.12.2026 (pixel version): pointing at a defence post shows its reach; the own ones all of them
+    // (gaps show), a foreign one its own ring in its owner's colour (below)
+    const allOf = function (t) { return G.REACH_ALL(t) || (PIXV && t === UT.DEFENSE); };
+    const hovF = PIXV && this.hoverUnit && this.hoverUnit.active !== false && this.hoverUnit.built && this.hoverUnit.type === UT.DEFENSE && this.hoverUnit.owner !== h ? this.hoverUnit : null;
     // (the small maps of levels and «Änderungen» are seen whole anyway: there always)
     const zoomOk = !!g.lv || z >= Math.min(cw / this.map.W, ch / this.map.H) * REACH_ALL_ZOOM;
     let all = -1;
     if (sel && G.REACH_ALL(sel.type)) all = sel.type;
     else if (gh && G.REACH_ALL(gh.type)) all = gh.type;
-    else if (hov && G.REACH_ALL(hov.type)) all = hov.type;
+    else if (hov && allOf(hov.type)) all = hov.type;
     else if (this.reachKind >= 0 && G.REACH_ALL(this.reachKind)) all = this.reachKind;   // kept after closing the card
     if (all >= 0 && zoomOk) {
       for (const u of h.units) if (u.built && u.type === all && u !== sel) show.push(u);
@@ -12648,19 +12703,29 @@ void main() {
       }
       if (best) show.push(best);
     }
+    if (hov && all < 0 && allOf(hov.type) && hov !== sel) show.push(hov);   // (zoomed far out: the pointed one alone)
     ctx.save();
+    if (hovF) {
+      const x = (hovF.x + 0.5) * z + ox, y = (hovF.y + 0.5) * z + oy, r = g.R.defense * z, p = hovF.owner;
+      if (r >= 4) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+        ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.12)'; ctx.fill();
+        ctx.setLineDash([8, 6]); ctx.lineWidth = 2.2; ctx.strokeStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.95)'; ctx.stroke();
+        ctx.setLineDash([]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(10,16,24,0.6)'; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, 6.2832); ctx.stroke();
+      }
+    }
     // 30.11.2026: only the picked (or pointed at) one is filled; the reach of all of them is one
     // outline: where rings overlap they join, the arcs inside another ring are left out
     const cs = [];
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : '255,255,255';
+      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
     for (const c of cs) if (c.main) {
       ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832);
-      ctx.fillStyle = 'rgba(' + c.col + ',0.06)'; ctx.fill();   // calm (30.11.2026, was 0.12)
+      ctx.fillStyle = 'rgba(' + c.col + ',' + (PIXV ? 0.1 : 0.06) + ')'; ctx.fill();   // calm (30.11.2026, was 0.12; pixel version 0.1)
     }
     for (let i = 0; i < cs.length; i++) {
       const c = cs[i], near = [];
@@ -12672,7 +12737,7 @@ void main() {
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
       ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
-      if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ctx.stroke(); continue; }
+      if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
       // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
       // so the outline meets cleanly at the crossings; then draw what is left
       const cov = [];
@@ -12695,7 +12760,7 @@ void main() {
         if (iv[1] > at) at = iv[1];
       }
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
-      ctx.stroke();
+      ringStroke(ctx, false);
     }
     ctx.setLineDash([]);
     // the buildings a picked or placed cloaking tower hides get a dashed ring
@@ -18057,7 +18122,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: false, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -18117,6 +18182,7 @@ void main() {
     applyVol();
     delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
+    if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = !!cfg.fill;   // 13.12.2026: option «Länder einfärben»
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
@@ -18306,7 +18372,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -18390,6 +18456,7 @@ void main() {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
       cfg.bots = +$('fBots').value;
+      if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -18720,7 +18787,7 @@ void main() {
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn();
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn(); fillBtn();
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -19065,6 +19132,21 @@ void main() {
     G.Spur.show = !G.Spur.show;
     spurBtn();
     toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
+  }
+  // 13.12.2026: option «Länder einfärben» (pixel version only): every realm tinted in its colour at
+  // every zoom, not only far (G.PIX_STYLE.fill, src/06h_pixmap.js overlay); Shift + L, the button «L»,
+  // or on the start screen. Only the picture: the tiles' overlays are made again (src/06j_pixworld.js verOf)
+  function fillBtn() {
+    const b = $('bFill');
+    if (!b) return;
+    b.hidden = !(PIX && G.PIX_STYLE && game && game.phase !== 'spawn');
+    b.setAttribute('aria-pressed', G.PIX_STYLE && G.PIX_STYLE.fill ? 'true' : 'false');
+  }
+  function fillToggle() {
+    if (!PIX || !G.PIX_STYLE) return;
+    G.PIX_STYLE.fill = cfg.fill = !G.PIX_STYLE.fill;
+    saveCfg(); fillBtn();
+    toast(cfg.fill ? 'Länder eingefärbt' : 'Länder nur mit Grenzen');
   }
   function showSettings(back) {
     if (back) setBack = back;
@@ -19635,9 +19717,16 @@ void main() {
         const W = game.W, x = t % W, y = (t / W) | 0, r = Math.max(2, 16 / view.cam.z);
         let bd = r * r;
         for (const u of h.units) {
-          if (!u.built || !G.REACH_ALL(u.type)) continue;
+          if (!u.built || !(G.REACH_ALL(u.type) || (PIX && u.type === UT.DEFENSE))) continue;
           const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
           if (d <= bd) { bd = d; best = u; }
+        }
+        // 13.12.2026 (pixel version): the mouse over any defence post it can see, an own or a foreign
+        // one, shows the post's reach (View.drawReach); a hidden or fogged one stays unseen
+        if (PIX) for (const u of game.structAt.values()) {
+          if (!u.built || u.type !== UT.DEFENSE || u.owner === h || game.hiddenFrom(u, h) || (game.lang && G.fogHides && G.fogHides(game, u))) continue;
+          const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+          if (d < bd) { bd = d; best = u; }
         }
       }
     }
@@ -19966,6 +20055,80 @@ void main() {
     if (G.isPlane(ty)) return plain(ty) + ' · ' + fleetDoing(u) + (dst && u.leg !== 1 ? ' (' + dst + ')' : '');
     return plain(ty) + ' im Anflug' + (dst ? ' auf ' + dst : '');
   }
+  // 13.12.2026 (pixel version): the mouse over a ship, a boat or a plane, an own one too: a card beside
+  // the pointer says whose it is and what it is doing (kind, life, cargo, task, reach), so a fleet
+  // reads at a glance; only what the player can see (as peekUnit: fog, hidden submarines stay hidden)
+  let hovCX = -1, hovCY = -1;
+  function hovShip(tile) {
+    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, 16 / view.cam.z);
+    let best = null, bd = r * r;
+    for (const u of g.units) {
+      if (!u.active || !u.owner) continue;
+      const ty = u.type;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty))) continue;
+      if (u.owner !== h) {
+        if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
+        if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
+      }
+      const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+      if (d <= bd) { bd = d; best = u; }
+    }
+    return best;
+  }
+  function shipCard() {
+    const el = $('hov');
+    if (!el) return null;
+    let u = null;
+    if (PIX && hoverX >= 0 && game && game.phase === 'play' && $('modal').hidden && !netOn && !aim) { const t = view.tileAt(hoverX, hoverY); if (t >= 0) u = hovShip(t); }
+    if (!u) { if (!el.hidden) { el.hidden = true; el.dataset.html = ''; } return null; }
+    const h = game.human, q = u.owner, ty = u.type, mine = q === h;
+    let tag = mine ? 'Deins' : q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = mine ? 'own' : '';
+    if (!mine && h.allies.has(q.id)) { tag = 'Verbündet'; cls = 'good'; }
+    else if (!mine && ((game.lang && game.atWar(h, q)) || h.out.some(function (a) { return a.active && a.tid === q.id; }) || h.inc.some(function (a) { return a.active && a.a === q; }))) { tag = 'Im Krieg'; cls = 'bad'; }
+    const C = ty === UT.WARSHIP ? G.SHIP_CLASS[u.cls || 0] : null;
+    let kind, icon, hp = -1;
+    const rows = [];
+    const dst = function (p) { return p && p.name ? p.name : ''; };
+    if (C) {
+      kind = C.name; icon = ['warship', 'battleship', 'sub', 'carrier', 'abm', 'radar'][u.cls || 0];
+      hp = Math.max(0, Math.min(100, Math.round(100 * u.hp / (game.lang ? game.shipFull(u) : C.hp))));
+      rows.push(['Auftrag', fleetDoing(u)]);
+      if (C.dmg) rows.push(['Feuerkraft', fmt(C.dmg) + ' · Reichweite ' + Math.round(C.range)]);
+      rows.push(['Tempo', (Math.round((game.lang ? game.shipSpeed(u) : C.speed) * 100) / 100).toLocaleString('de-CH') + '×']);
+    } else if (ty === UT.TRADE) {
+      kind = game.hafen && G.HAFEN.ships[u.kind || 0] ? G.HAFEN.ships[u.kind || 0].name : 'Handelsschiff'; icon = 'boat';
+      rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
+      if (u.dstPort && u.dstPort.owner) rows.push(['Ziel', 'Hafen von ' + dst(u.dstPort.owner)]);
+      if (u.captured) rows.push(['Zustand', 'gekapert']);
+    } else if (ty === UT.TRANSPORT) {
+      kind = 'Truppenboot'; icon = 'boat';
+      rows.push(['An Bord', G.fmtTroops(u.troops) + ' Truppen']);
+      if (u.tid && game.players[u.tid]) rows.push(['Ziel', (u.retreat ? 'kehrt um, ' : '') + 'Angriff auf ' + dst(game.players[u.tid])]);
+    } else {
+      kind = plain(ty); icon = ty === UT.BOMBER && u.cls ? 'heavy' : ['bomber', 'stealth', 'recon', 'recon'][ty - UT.BOMBER] || 'bomber';
+      if (ty === UT.STEALTH) hp = Math.max(0, Math.round(100 * u.hp / G.LANG.stealthHp));
+      rows.push(['Auftrag', fleetDoing(u)]);
+      if (u.tid && game.players[u.tid] && u.leg !== 1) rows.push(['Ziel', dst(game.players[u.tid])]);
+    }
+    let s = '<div class="hvTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
+      '<div class="hvKind">' + svg(icon, 18) + '<b>' + esc(kind) + '</b>' + (u.level > 1 ? '<small>Stufe ' + u.level + '</small>' : '') + '</div>';
+    if (hp >= 0) s += '<div class="hvHp"><span><i style="width:' + hp + '%;background:' + (hp > 60 ? '#63d391' : hp > 30 ? '#f4b740' : '#ff6b5e') + '"></i></span><small>' + hp + ' %</small></div>';
+    s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+    if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    el.hidden = false;
+    hovPlace();
+    return u;
+  }
+  // the card beside the pointer, turned to the other side near the edge of the screen
+  function hovPlace() {
+    const el = $('hov');
+    if (!el || el.hidden || hovCX < 0) return;
+    const w = el.offsetWidth, hh = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    let x = hovCX + 18, y = hovCY + 18;
+    if (x + w > vw - 8) x = hovCX - 18 - w;
+    if (y + hh > vh - 8) y = hovCY - 18 - hh;
+    el.style.left = Math.max(8, x) + 'px'; el.style.top = Math.max(8, y) + 'px';
+  }
   function showPeek() {
     const el = $('peek');
     if (!el) return;
@@ -19976,6 +20139,7 @@ void main() {
       // a foreign ship, plane or weapon under the pointer (also over the sea or over own land):
       // whose it is, since the colours alone do not always tell (28.11.2026)
       unit = t >= 0 ? peekUnit(t) : null;
+      if (PIX && shipCard()) unit = null;   // (13.12.2026: the card beside the pointer tells it)
       if (unit) q = unit.owner;
       else if (o && o !== h.id && game.players[o].alive) q = game.players[o];
     }
@@ -20300,6 +20464,7 @@ void main() {
         row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), 'Geplante Schläge feuern') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
+      (PIX ? row(K('Shift') + K('L'), 'Länder einfärben ein/aus') + row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
       (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K('R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
       row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
@@ -20541,7 +20706,7 @@ void main() {
       }
     });
     cv.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hoverUnit(); }
+      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
       if (rdrag && e.pointerType === 'mouse') {
         rdrag.x = hoverX; rdrag.y = hoverY;
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
@@ -20631,7 +20796,7 @@ void main() {
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; if (view) view.hoverUnit = null; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;
@@ -20711,6 +20876,7 @@ void main() {
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
+      if (k === 'l' && e.shiftKey && PIX) { fillToggle(); return; }   // 13.12.2026: «Länder einfärben»
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -20821,6 +20987,7 @@ void main() {
     });
     $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
     if ($('bSpur')) $('bSpur').addEventListener('click', spurToggle);
+    if ($('bFill')) $('bFill').addEventListener('click', fillToggle);
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }
@@ -21091,6 +21258,7 @@ void main() {
     $('bHome').innerHTML = svg('home', 18);
     $('bRes').innerHTML = svg('table', 18);
     if ($('bSpur')) $('bSpur').innerHTML = '<b>B</b>';
+    if ($('bFill')) $('bFill').innerHTML = '<b>L</b>';
     $('bNet').innerHTML = svg('net', 18);
     // dots close together (more troops here) and far apart (fewer)
     const dots = function (pts) { return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.1" fill="currentColor"/>'; }).join('') + '</svg>'; };

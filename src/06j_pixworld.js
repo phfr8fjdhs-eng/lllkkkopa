@@ -460,7 +460,7 @@
   function ctyDraw(ctx, g, lv, x, y, w, h, OX, OY, zd) {
     if (lv < 1 || ctx === NOCTX) return;
     const cv = ctyCanvas(g), f = CTY.f, a0 = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
-    ctx.globalAlpha = lv >= 2 ? S.fillFar : S.ctyMid; ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = lv >= 2 ? S.fillFar : S.fill ? Math.max(S.ctyMid, S.fillMid) : S.ctyMid; ctx.imageSmoothingEnabled = true;
     ctx.drawImage(cv, x / f, y / f, w / f, h / f, OX + x * zd, OY + y * zd, w * zd, h * zd);
     ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
   }
@@ -477,9 +477,9 @@
       const c0 = Math.max(0, Math.floor(x0 * F0f / CS) - 2), r0 = Math.max(0, Math.floor(y0 * F0f / CS) - 2), c1 = Math.min(CW - 1, Math.ceil((x1 + 1) * F0f / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((y1 + 1) * F0f / CS) + 1);
       let f = 1;
       for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
-      return v + ':' + f;
+      return v + ':' + f + (S.fill ? 'F' : '');
     }
-    return v + ':-';
+    return v + ':-' + (S.fill ? 'F' : '');
   }
   // the colour of every player by id (0xBBGGRR), made anew when players come
   let PAL = null, PALN = -1;
@@ -545,7 +545,7 @@
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
-      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA };
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map

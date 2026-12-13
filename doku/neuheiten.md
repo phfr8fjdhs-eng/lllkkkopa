@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 13.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 186 | 13.12. | Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten | Nur auf der Pixel-Seite. Gleiche Karte wie 184; zwei eigene Verteidigungsposten, einer von Ostland, ein eigener und ein Zerstörer von Ostland vor der Küste; die Ansicht fliegt an die Grenze zu Ostland |
 | 185 | 13.12. | Pixel-Version: Zug hält nur nah am Bahnhof | Karte aus PR #43 (Zug-Zoom), wechselt alle 12 s zwischen weit und nah, bis man selbst zoomt |
 | 184 | 13.12. | Pixel-Version: Züge halten ruhig am Bahnhof | Gleiche Karte wie 173, nah an der grossen Stadt mit dem Bahnhof |
 | 183 | 13.12. | Langes Spiel: Forschungsbaum wie bei Nordhold | Gleiche Karte wie 160, zwei Unis, sieben Schritte erforscht, vier laufen; Tipp zeigt auf den Knopf «Forschung» |

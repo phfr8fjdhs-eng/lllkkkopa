@@ -2608,7 +2608,7 @@
   // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
-    const out = new Uint32Array(aw * ah), B = m.lv ? 2 : 5, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
+    const out = new Uint32Array(aw * ah), B = m.lv ? 2 : 7, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
     const at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
@@ -2681,7 +2681,7 @@
     //  - middle (stage 1): a light tint (tintMid) and a clear line; the own realm a band inside
     //  - near (stage 0, also the game zoom): no colour on the land, only the line and a narrow band
     //    inside it (the own realm stronger): the landscape and the towns in their own colours
-    const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
+    const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, fillN = Math.round((m.fillNear || 0) * 255), fillM = Math.round((m.fillMid || 0) * 255), alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
     const bwA = Math.max(1, Math.round(m.border / (1 << lv))), bandA = Math.max(1, Math.round(m.band / (1 << lv))), ba = Math.round(m.bandA * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
@@ -2708,17 +2708,23 @@
         out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
         continue;
       }
-      const line = mine ? dist <= bwA : other !== h && dist <= 1, band = dist <= bwA + bandA;
-      // middle: the dark line (both neighbours draw one art pixel: two together), the own realm a band
-      // in its colour inside, the rest the light tint
-      if (lv === 1) {
-        // the dark line, inside it a band of 2 art pixels for every realm (the own one stronger), the
-        // rest a light tint: the countries read by their edges, the land in between stays clean
-        // (review of block 2: a tint of 20 % in a strong shade made the violet and brown realms muddy)
-        if (line) { out[i] = (255 << 24 | dk) >>> 0; continue; }
-        out[i] = ((dist <= bwA + 2 ? (mine ? ba : ba * 0.7 | 0) : alM) << 24 | sat) >>> 0; continue;
+      // 13.12.2026 («man sieht viel zu wenig, wo dein Land ist»): every border a two-tone line that
+      // reads on forest, snow and towns alike: the own realm a light rim outside, then the dark line,
+      // then a strong band of its colour; a foreign realm a dark line with a light line inside it
+      // (also between two foreign realms, before a faint single pixel). Option «Länder einfärben»
+      // (m.fill): the whole realm tinted at every stage, the landscape still shows through
+      const lt = (Math.min(255, (sat & 0xff) + ((255 - (sat & 0xff)) * 0.55)) | 0) | (Math.min(255, ((sat >> 8) & 0xff) + ((255 - ((sat >> 8) & 0xff)) * 0.55)) | 0) << 8 | (Math.min(255, ((sat >> 16) & 0xff) + ((255 - ((sat >> 16) & 0xff)) * 0.55)) | 0) << 16;
+      const fa = lv === 1 ? (m.fill ? Math.max(alM, fillM) : alM) : (m.fill ? fillN : alN), fc = m.fill ? sat : rgb;
+      if (mine) {
+        // (middle: two art pixels only, the dark line outside and the light one inside)
+        if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
+        if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
+        if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
+        out[i] = ((dist <= bwA + 1 + bandA ? Math.max(ba, fa) : fa) << 24 | (dist <= bwA + 1 + bandA ? sat : fc)) >>> 0; continue;
       }
-      out[i] = ((line ? (mine ? 255 : 210) : band ? (mine ? ba : ba >> 1) : alN) << 24 | rgb) >>> 0;
+      if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
+      if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
+      out[i] = ((dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
@@ -2753,7 +2759,7 @@
           // shade darker than the veil instead, so the land's shape stays, never lighter
           // (round 6: no border lines under the veil, they showed the straight tiles; a line pixel takes the
           // realm's faint tint like its neighbours)
-          const i = y * aw + x, c0 = out[i], line = !far && (c0 >>> 24) >= 80, c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = far ? c >>> 24 : Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
+          const i = y * aw + x, c0 = out[i], line = !far && (c0 >>> 24) >= (m.fill ? 200 : 80), c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = far ? c >>> 24 : Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
         }
