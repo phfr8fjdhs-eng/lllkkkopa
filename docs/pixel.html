@@ -16962,6 +16962,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   'use strict';
   const S = G.PIX_STYLE, PM = G.PixMap;
   const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0, denied: 0 } };
+  // 13.12.2026 (as map viewers do: the stages next to the view are loaded ahead, prefetch): a strong device
+  // (8 GB of memory and 8 cores or more, as Chrome reports them) keeps three times the tiles and runs more
+  // tile workers, so the stage above and below the view fit beside it; phones keep the numbers of round 13
+  const DEVF = (function () { try { return (navigator.deviceMemory || 0) >= 8 && (navigator.hardwareConcurrency || 0) >= 8 ? 3 : 1; } catch (e) { return 1; } })();
+  PW.devf = DEVF;
   const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
 
   // ---------------------------------------------------------------- scale and stages
@@ -17054,7 +17059,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   function admit(job) {
     const t = CACHE.get(keyOf(job.lv, job.tx, job.ty));
     job.need = job.part ? job.aw * job.ah * 8 : Math.max(0, job.aw * job.ah * (roadIn(job) ? 13 : 9) - (t && t.cv ? t.bytes : 0));
-    const cap = S.capMB * SCRF * 1048576;
+    const cap = S.capMB * SCRF * DEVF * 1048576;
     let used = usedBytes();
     if (used + job.need <= cap) return true;
     const jr = HOMEK.has(keyOf(job.lv, job.tx, job.ty)) ? job.prio - 1e6 : job.prio;
@@ -17089,7 +17094,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     statsUpd();
   }
   function evict() {
-    const max = S.cacheMB * 1048576;
+    const max = S.cacheMB * DEVF * 1048576;
     if (BYTES <= max) return;
     const all = [];
     // (round 13: only the fine tiles not wanted this frame; the coarse ones and those in view give way only
@@ -17206,7 +17211,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
       // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
-      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? (cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones)
+      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
         w.onmessage = function (e) { if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
@@ -18012,9 +18017,27 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // map of the other style (stage 7 was tried: one art pixel for 8 fields, a blur near); made when the
   // workers have nothing nearer to do (stage 5 was tried too: 11 MB more than before round 10)
   const TOP = 6;
+  // 13.12.2026 (map viewers load the zoom next to the view ahead, Mapbox «prefetchZoomDelta»): when the
+  // workers have nothing of the view left to do, the stage one finer for the middle half of the view (what
+  // a click of the wheel in the middle shows) and the stage one coarser for twice the view, up to the far
+  // stage; at the far stage the middle stage for the middle of the view. Last of all (prio 300 and up),
+  // and never in place of a tile in view (admit ranks by prio)
+  function prefetch(g, lv, v) {
+    if (QUEUE.length || !WK || !WK.length || WK.some(function (sl) { return sl.job; })) return;
+    const F = fieldsOf(lv), cx = (v.vx0 + v.vx1) / 2, cy = (v.vy0 + v.vy1) / 2, hw = (v.vx1 - v.vx0) / 2, hh = (v.vy1 - v.vy0) / 2;
+    const ask = function (l, r, prio0) {
+      if (l < 0 || l >= S.plainLv || fieldsOf(l) !== F) return;   // (the stages 0 to 2 share one tile grid, so the bucket of the view serves)
+      for (let ty = Math.max(0, Math.floor((cy - hh * r) / F)); ty * F < Math.min(g.H, cy + hh * r); ty++) for (let tx = Math.max(0, Math.floor((cx - hw * r) / F)); tx * F < Math.min(g.W, cx + hw * r); tx++) {
+        const key = ty * 4096 + tx;
+        want(l, tx, ty, sigAt(key), BUCKET.get(key) || NONE, prio0 + Math.abs(tx + 0.5 - cx / F) + Math.abs(ty + 0.5 - cy / F));
+      }
+    };
+    if (lv >= S.plainLv) { if (lv === S.plainLv) ask(lv - 1, 0.5, 300); return; }
+    ask(lv - 1, 0.5, 300);
+    ask(lv + 1, 2, 320);
+  }
   function prewarm(g, lv, v) {
-    const FT = fieldsOf(TOP);
-    for (let ty = 0; ty * FT < g.H; ty++) for (let tx = 0; tx * FT < g.W; tx++) want(TOP, tx, ty, '', NONE, 150 + tx + ty);   // after the view and the home tiles: the first sharp view does not wait
+    // (13.12.2026: the overview of the whole map is no more asked for: far the map of the normal game stands)
     const h = g.human;
     if (!h) return;
     const spawn = h.spawnTile !== undefined && h.spawnTile >= 0;   // chosen, even before the game runs: start then
@@ -18266,6 +18289,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // (13.12.2026: no coarser stage asked for as a stand-in, floorOf)
     }
     if (!FAR) prewarm(g, lv, v);
+    prefetch(g, lv, v);
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;
