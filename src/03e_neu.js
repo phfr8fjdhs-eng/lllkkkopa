@@ -175,6 +175,17 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 181, date: '13.12.2026', title: 'Pixel-Version: Zoomen ohne Klötze, weit die normale Karte', lang: true, pixel: true,
+      text: 'Weit weg zeigt die Pixel-Version jetzt die Karte des normalen Spiels, scharf und sofort da. Beim Hineinzoomen bleibt diese Karte stehen, bis die Pixel-Landschaft für den ganzen Bildschirm fertig ist, dann blendet sie in einem Zug über, ohne grobe Klötze und ohne Stück für Stück. Jeder Klick am Mausrad zoomt, keiner bleibt mehr hängen. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
       n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
       text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: typesPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

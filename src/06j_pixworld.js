@@ -1148,6 +1148,16 @@
   // stage has a coarser one standing in (at the rim of the view), as before. A new stage, or a jump
   // of the camera further than the view, asks anew.
   const SHOW = { lv: -1, ok: false, x: 0, y: 0 };
+  // the landscape against the map of the normal game (13.12.2026): since when the zoom is at the far
+  // stages (at), the stage shown before (from); the cross-fade is the opacity of the landscape's canvas
+  const PLAIN = { lv: -1, at: -1e9, from: -1 };
+  // how much of the landscape shows over the map of the normal game now (1: all, the map under it unseen)
+  function plainOp(now, lv, FL) {
+    if (FL < 0) return 0;
+    if (lv >= S.plainLv) return Math.max(0, 1 - (now - PLAIN.at) / S.plainFadeMs);
+    if (FADEFROM < 0) return Math.min(1, (now - FADEAT) / S.plainFadeMs);
+    return 1;
+  }
   function complete(v, l, whole) {
     const F2 = fieldsOf(l);
     for (let ty = Math.floor(v.vy0 / F2); ty * F2 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F2); tx * F2 < v.vx1; tx++) {
@@ -1161,18 +1171,21 @@
     const cx = (v.vx0 + v.vx1) / 2, cy = (v.vy0 + v.vy1) / 2;
     if (SHOW.lv !== v.lv || Math.abs(cx - SHOW.x) > v.vx1 - v.vx0 || Math.abs(cy - SHOW.y) > v.vy1 - v.vy0) SHOW.ok = false;
     SHOW.lv = v.lv; SHOW.x = cx; SHOW.y = cy;
+    // 13.12.2026 («three stages», «zooming builds about, it must be clean»): far, from S.plainLv up,
+    // the map of the normal game (no landscape; the one shown before fades out over it, PLAIN). Nearer,
+    // only this stage or a finer one drawn smaller (zooming out), never a coarser one (it was a blur of
+    // big blocks, the overview of the whole map up to 64 times enlarged): until this stage covers the
+    // whole view the sharp map of the normal game stands there, and the landscape fades in over it at once
+    const now = perf.now();
+    if (v.lv >= S.plainLv) {
+      if (PLAIN.lv < S.plainLv) { PLAIN.at = now; PLAIN.from = LASTFL; }
+      PLAIN.lv = v.lv;
+      const l = PLAIN.from;
+      return now - PLAIN.at < S.plainFadeMs && l >= 0 && l < S.plainLv && complete(v, l, true) ? l : -1;
+    }
+    PLAIN.lv = v.lv;
     if (SHOW.ok) return v.lv;
     if (complete(v, v.lv)) { SHOW.ok = true; return v.lv; }
-    // round 11, block 1 (on the graphics card): the stage next to it first, one coarser (zooming in)
-    // or one or two finer (zooming out), scaled; the overview of the whole map only after them: no
-    // coarse blocks after a quick step of the zoom (as map viewers keep the neighbour stage)
-    if (GLX.on) {
-      if (v.lv + 1 <= TOP && complete(v, v.lv + 1)) return v.lv + 1;
-      for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
-    }
-    for (let l = v.lv + 1; l <= TOP; l++) if (complete(v, l)) return l;   // (round 10: up to the overview of the whole map, always there)
-    // round 10, block 1: zooming out, the finer stage just left stands in, drawn smaller, until this
-    // one is there (as map viewers keep the old tiles scaled): no plain map between two stages
     for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
     return -1;
   }
@@ -1182,10 +1195,11 @@
     if (v.vx1 <= v.vx0) return true;
     const fl = floorOf(v);
     if (fl < 0) return false;
+    if (v.lv >= S.plainLv || LASTFL < 0 || (FADEFROM < 0 && perf.now() - FADEAT < S.plainFadeMs)) return false;   // the map of the normal game under the cross-fade
     if (fl !== v.lv) return true;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       let ok = false;
-      for (let l2 = v.lv; l2 <= TOP && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
+      { const t2 = CACHE.get(keyOf(v.lv, tx, ty)); ok = !!(t2 && t2.cv); }   // (13.12.2026: this stage only, the map of the normal game under a hole)
       // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
       if (!ok && v.lv === 0) ok = partsDone(v, tx, ty);
       if (!ok) return false;
@@ -1215,11 +1229,9 @@
     // view, each a job of 100 ms before the sharp parts; stage 3 is 1 to 2 of them)
     // (round 10, block 1: at the middle and far stage only the one two stages up; the overview of the
     // whole map stands in below it, and the stage between was 24 jobs before the view's own on the Earth)
-    for (let d = 2; d >= (lv ? 2 : 1); d--) {
-      const lvC = Math.min(lv + d + (lv === 0 && d === 2 ? 1 : 0), 7), FC = fieldsOf(lvC);
-      for (let ty = Math.floor(v.vy0 / FC); ty * FC < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / FC); tx * FC < v.vx1; tx++) want(lvC, tx, ty, '', NONE, (lv ? -100 : -5) + 40 * (2 - d));   // (near after the parts in view: sharp first)
-    }
-    const FL = floorOf(v);
+    // (13.12.2026: the coarse stand-in is no more; a coarser stage is never shown, the map of the normal
+    // game stands in until this stage covers the view, floorOf)
+    const FL = floorOf(v), FAR = lv >= S.plainLv;   // FAR: the map of the normal game, no tiles asked for
     // round 11, block 1: for S.settleMs after the zoom changed, while something covers the view, no new
     // tiles are started and no overlay that is there is made again: the stages passed on the way were
     // made for nothing and took the cores from the picture (on 4 cores 200 tiles in a sweep of
@@ -1233,6 +1245,7 @@
     HOLD = FL >= 0 && t0 - ZOOM[1] < S.settleMs;
     if (FL < 0) ctx = NOCTX;
     if (FL !== LASTFL) { FADEFROM = LASTFL; LASTFL = FL; FADEAT = t0; }   // (the stage shown before this one: the fade starts from it)
+    if (GLX.on) { const op = FL < 0 ? 1 : plainOp(t0, lv, FL), o = op >= 1 ? '' : String(Math.round(op * 20) / 20); if (GLX.cv.style.opacity !== o) GLX.cv.style.opacity = o; }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -1246,7 +1259,7 @@
       // near, a tile only partly in view: its part comes first, the whole tile after the others in view
       const partly = lv === 0 && inView;   // (round 7: every one; its parts in view come first, partsOf)
       const prio = (inView ? (partly ? 10 : 0) : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
-      const t = want(lv, tx, ty, sig, list, prio);
+      const t = FAR ? null : want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
       // round 13, block 1 (point 2): at most S.upMax new pictures per frame go onto the graphics card
@@ -1277,8 +1290,7 @@
         t.fadeA = a;
         blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
         ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
-      // a coarser stage stands in (its tiles cover this one); else the plain map shows through
-      const found = coarser(ctx, g, viewObj, K, lv, Math.max(lv + 1, FL), tx, ty, OX, OY, zd, true);
+      // (13.12.2026: no coarser stage stands in; the map of the normal game shows through, PW.covers)
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
       if (lv === 0) {
@@ -1308,9 +1320,9 @@
       // and the next coarser one is asked for, so a stand-in comes soon
       // round 4: at the middle and far stage before anything else (it is cheap): no plain map of the
       // other style shows through for long; near, the parts in view come first (sharp sooner)
-      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, lv ? -1 : 50); }
+      // (13.12.2026: no coarser stage asked for as a stand-in, floorOf)
     }
-    prewarm(g, lv, v);
+    if (!FAR) prewarm(g, lv, v);
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;

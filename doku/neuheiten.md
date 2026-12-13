@@ -8,9 +8,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 11.12.2026)
+## Die Szenen (Stand 13.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 181 | 13.12. | Pixel-Version: Zoomen ohne Klötze, weit die normale Karte | Nur auf der Pixel-Seite. Gleiche Karte und Städte wie 175; alle 4 s gleitet die Ansicht hinein und hinaus (`glideTour`): weit die Karte des normalen Spiels, nah blendet die Pixel-Landschaft in einem Zug über |
 | 180 | 11.12. | Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt | Nur auf der Pixel-Seite. Gleiche Karte wie 173, links Wüste, rechts Eis, dazwischen Wald; drei Städte (Sand, normal, Schnee) wachsen alle 6 Sekunden um eine Stufe |
 | 179 | 11.12. | Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu Hafen und Verteidigung von Ostland; die Ansicht fliegt zuerst weit hinaus (fremder Hafen ohne Zeichen), dann nah an die Gleise östlich der Stadt |
 | 178 | 10.12. | Pixel-Version: die Bahn bringt sichtbar Geld | Nur auf der Pixel-Seite. Gleiche Karte wie 173; Ladung, aufsteigendes Gold, Bahnhof wächst mit der Stadt |

@@ -368,7 +368,9 @@
     this.cv = canvas;
     // (round 12: not on the pixel page, its landscape covers the map; the plain map under it is a small
     // picture there, View.lf, drawn by the landscape's own WebGL or in 2D)
-    this.glOn = !!(G.MapGL && G.MapGL.wanted()) && G.VARIANT !== 'pixel';
+    // (13.12.2026, «far the map as in the normal game»: on the pixel page too; far and while the landscape
+    // of a new view comes, the map of the normal game stands there, sharp, src/06j_pixworld.js plainLv)
+    this.glOn = !!(G.MapGL && G.MapGL.wanted());
     // ship hulls on the graphics card (View.hullsGL): for now only with ?schiffe=gl, until it is
     // measured on a device with a real graphics card (doku/leistung.md, 27.11.2026)
     this.sglOff = (function () { try { return new URLSearchParams(location.search).get('schiffe') !== 'gl'; } catch (e) { return true; } })();
@@ -446,7 +448,7 @@
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
-    this.lf = G.VARIANT === 'pixel' ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf)
+    this.lf = G.VARIANT === 'pixel' && !this.glOn ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf; only without the map on the graphics card)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }

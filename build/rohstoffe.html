@@ -5448,6 +5448,17 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 181, date: '13.12.2026', title: 'Pixel-Version: Zoomen ohne Klötze, weit die normale Karte', lang: true, pixel: true,
+      text: 'Weit weg zeigt die Pixel-Version jetzt die Karte des normalen Spiels, scharf und sofort da. Beim Hineinzoomen bleibt diese Karte stehen, bis die Pixel-Landschaft für den ganzen Bildschirm fertig ist, dann blendet sie in einem Zug über, ohne grobe Klötze und ohne Stück für Stück. Jeder Klick am Mausrad zoomt, keiner bleibt mehr hängen. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
       n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
       text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: typesPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -11649,7 +11660,9 @@ void main() {
     this.cv = canvas;
     // (round 12: not on the pixel page, its landscape covers the map; the plain map under it is a small
     // picture there, View.lf, drawn by the landscape's own WebGL or in 2D)
-    this.glOn = !!(G.MapGL && G.MapGL.wanted()) && G.VARIANT !== 'pixel';
+    // (13.12.2026, «far the map as in the normal game»: on the pixel page too; far and while the landscape
+    // of a new view comes, the map of the normal game stands there, sharp, src/06j_pixworld.js plainLv)
+    this.glOn = !!(G.MapGL && G.MapGL.wanted());
     // ship hulls on the graphics card (View.hullsGL): for now only with ?schiffe=gl, until it is
     // measured on a device with a real graphics card (doku/leistung.md, 27.11.2026)
     this.sglOff = (function () { try { return new URLSearchParams(location.search).get('schiffe') !== 'gl'; } catch (e) { return true; } })();
@@ -11727,7 +11740,7 @@ void main() {
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
-    this.lf = G.VARIANT === 'pixel' ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf)
+    this.lf = G.VARIANT === 'pixel' && !this.glOn ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf; only without the map on the graphics card)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
