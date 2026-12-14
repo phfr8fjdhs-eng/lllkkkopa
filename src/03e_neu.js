@@ -175,8 +175,8 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 191, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true,
-      text: 'Ein Angriff nimmt jetzt immer ein Stück von 4 × 4 Feldern auf einmal statt Feld für Feld. Gleich teuer und gleich schnell wie vorher, aber das Spiel rechnet viel weniger: auf der Erde etwa 40 % weniger pro Tick und deutlich weniger Ruckler. Neu auf dem Startbildschirm: «Testmodus» mit allem gratis, Forschung sofort und einer Anzeige der Leistung oben rechts.',
+      n: 191, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true, zellen: true,
+      text: 'Test im Langen Spiel, Schalter «Stücke 4×4 (Test)» auf dem Startbildschirm: Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so viel weniger. Auf der Grafikkarte sieht die Grenze trotzdem aus wie Feld für Feld: Die Stücke stimmen weich ab, und ein Stück füllt sich von der Seite des Angreifers her. Neu ist auch der «Testmodus»: alles gratis, Forschung sofort, Leistung oben rechts.',
       map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
       me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],

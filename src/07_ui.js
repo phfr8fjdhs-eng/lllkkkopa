@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -430,7 +430,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? '' : check('fZellen', 'Stücke 4×4 (Test, Langes Spiel)', cfg.zellen)) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -512,7 +512,7 @@
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
@@ -699,7 +699,7 @@
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         // test mode: everything free and at once (gold, troops, building, research) and the speed readout
-        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test
+        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test, zellen: cfg.zellen && G.VARIANT !== 'pixel'
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       toast(e.message);

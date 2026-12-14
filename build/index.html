@@ -2057,7 +2057,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, test: false, zellen: true, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, test: false, zellen: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -2124,7 +2124,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.lang = !!this.opts.lang;         // mode «Langes Spiel»
     // «Langes Spiel»: an attack takes the land in pieces of a 4 x 4 block at once (cellExtra), so it
     // does a sixteenth of the work per tile (plan «Zellen», versuch/zellen.html)
-    this.zell = this.lang && this.opts.zellen !== false;
+    this.zell = this.lang && !!this.opts.zellen;   // (still a test: the switch «Stücke 4 × 4 (Test)», off by default)
     const LW = this.lang ? G.LANG.world : 1, LA = this.lang ? G.LANG.air : 1;
     this.langEarly = 0;                  // «Langes Spiel»: ticks a scene adds to the game time for the nuclear weapons
     this.wearFrom = G.LANG.wearFrom;     // «Langes Spiel»: from this tick of play on, over-dense fronts wear (a scene may move it)
@@ -4958,8 +4958,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 191, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true,
-      text: 'Ein Angriff nimmt jetzt immer ein Stück von 4 × 4 Feldern auf einmal statt Feld für Feld. Gleich teuer und gleich schnell wie vorher, aber das Spiel rechnet viel weniger: auf der Erde etwa 40 % weniger pro Tick und deutlich weniger Ruckler. Neu auf dem Startbildschirm: «Testmodus» mit allem gratis, Forschung sofort und einer Anzeige der Leistung oben rechts.',
+      n: 191, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true, zellen: true,
+      text: 'Test im Langen Spiel, Schalter «Stücke 4×4 (Test)» auf dem Startbildschirm: Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so viel weniger. Auf der Grafikkarte sieht die Grenze trotzdem aus wie Feld für Feld: Die Stücke stimmen weich ab, und ein Stück füllt sich von der Seite des Angreifers her. Neu ist auch der «Testmodus»: alles gratis, Forschung sofort, Leistung oben rechts.',
       map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
       me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
@@ -10442,6 +10442,60 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 in vec2 aPos;
 uniform vec2 uOrgF, uSize;
 void main() { gl_Position = vec4((aPos - uOrgF + 0.5) / uSize * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = 1.0; }`;
+  // ---- soft pieces (14.12.2026, the switch «Stücke 4 x 4 (Test)», as versuch/zellen.html) ----
+  const SOFT_FN = `// What a tile shows: its owner, but while its piece is being taken (0.35 s) the old owner on the
+// side away from the attacker, so the piece fills like a wave from where the attack came.
+int shownAt(ivec2 g) {
+  if (g.x < 0 || g.y < 0 || g.x >= uMap.x || g.y >= uMap.y) return -1;
+  uint w = ownAt(clamp(g - uOrg, ivec2(-1), uSz));
+  if ((w & 32768u) == 0u) return -1;                     // water
+  uint o = w & ${OWN}u;
+  uvec4 d = texelFetch(uBlk, g >> 2, 0);
+  if (d.b >= 256u && d.a == o) {
+    float age = mod(uNow - float(d.g) + 65536.0, 65536.0);
+    if (age < 350.0) {
+      float an = float(d.b & 255u) / 256.0 * 6.2831853;
+      float dd = dot(vec2(g & 3) - 1.5, vec2(cos(an), sin(an))) / 4.0;
+      if ((-0.9 + age / 350.0 * 1.8 - dd) * 2.2 + 0.5 < 0.5) return int(d.r);
+    }
+  }
+  return int(o);
+}
+float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
+// The nine nearest pieces vote, weighted with a smooth kernel (each with its tile nearest to this one):
+// the steps of 4 tiles become a round border with steps of one tile, as when every tile is taken alone.
+int soft(ivec2 g) {
+  int c = shownAt(g);
+  if (c < 0) return -1;
+  vec2 f = (vec2(g) + 0.5) / 4.0 - 0.5, ci = floor(f + 0.5), t = f - ci + 0.5;
+  vec3 wx = vec3(0.5 * (1.0 - t.x) * (1.0 - t.x), 0.5 + t.x * (1.0 - t.x), 0.5 * t.x * t.x);
+  vec3 wy = vec3(0.5 * (1.0 - t.y) * (1.0 - t.y), 0.5 + t.y * (1.0 - t.y), 0.5 * t.y * t.y);
+  int uid[10]; float us[10]; int nu = 0; float tw = 0.0;
+  for (int k = 0; k < 10; k++) {
+    int id; float w;
+    if (k < 9) {
+      int kx = k % 3, ky = k / 3;
+      ivec2 bm = ivec2((ci + vec2(float(kx - 1), float(ky - 1))) * 4.0);
+      id = shownAt(clamp(g, bm, bm + 3)); w = wx[kx] * wy[ky];
+      if (id < 0) continue;
+      tw += w;
+    } else { id = c; w = max(0.0, 0.75 - tw); if (w <= 0.0) continue; }
+    int j = 0;
+    for (; j < nu; j++) if (uid[j] == id) break;
+    if (j == nu) { uid[nu] = id; us[nu] = 0.0; nu++; }
+    us[j] += w;
+  }
+  if (nu == 1) return uid[0];
+  int best = c; float bw = -9.0;
+  for (int j = 0; j < nu; j++) {
+    float sc = us[j] + (vn((vec2(g) + 0.5) / 6.0 + float(uid[j]) * 7.31) - 0.5) * 0.12;   // a gentle wiggle
+    if (sc > bw) { bw = sc; best = uid[j]; }
+  }
+  return best;
+}
+`;
   // the colour of one tile, as View.color
   const FS_TILE = `#version 300 es
 precision highp float; precision highp int;
@@ -10451,8 +10505,11 @@ uniform sampler2D uPal;
 uniform highp usampler2D uCell;
 uniform ivec2 uOrg, uMap, uCells;
 uniform int uFeat, uCS, uRows;
+uniform int uSoft;                 // the pieces of 4 x 4 tiles of the Langes Spiel drawn soft (SOFT_FN)
+uniform highp usampler2D uShown;   // ... what each tile shows then, worked out before (FS_SHOWN), + 1
 out vec4 outc;
 uint ownAt(ivec2 l) { return texelFetch(uOwn, l + 1, 0).r; }
+int shown(ivec2 l) { return int(texelFetch(uShown, l + 1, 0).r) - 1; }
 ivec3 pal(int kind, uint o) { int i = int(o); return ivec3(texelFetch(uPal, ivec2(i % ${PALW}, kind * uRows + i / ${PALW}), 0).rgb * 255.0 + 0.5); }
 float stepAt(int cx, int cy, uint o) {
   if (cx < 0 || cy < 0 || cx >= uCells.x || cy >= uCells.y) return 0.0;
@@ -10475,12 +10532,18 @@ ivec3 dense(uint o, ivec2 g, ivec3 c) {
 void main() {
   ivec2 l = ivec2(gl_FragCoord.xy), g = l + uOrg;
   uint w = ownAt(l), o = w & ${OWN}u;
+  if (uSoft == 1) { int s = shown(l); o = s < 0 ? 0u : uint(s); }
   vec4 bt = texelFetch(uBase, l, 0);
   ivec3 b = ivec3(bt.rgb * 255.0 + 0.5), c;
   if (o == 0u) {
     c = (w & ${FALL}u) == 0u ? b : (b * 120 + ivec3(104, 214, 78) * 136) >> 8;
   } else {
-    bool edge = (g.x > 0 && (ownAt(l + ivec2(-1, 0)) & ${OWN}u) != o) || (g.x < uMap.x - 1 && (ownAt(l + ivec2(1, 0)) & ${OWN}u) != o) ||
+    bool edge;
+    if (uSoft == 1) {
+      int s0 = int(o);
+      edge = (g.x > 0 && shown(l + ivec2(-1, 0)) != s0) || (g.x < uMap.x - 1 && shown(l + ivec2(1, 0)) != s0) ||
+        (g.y > 0 && shown(l + ivec2(0, -1)) != s0) || (g.y < uMap.y - 1 && shown(l + ivec2(0, 1)) != s0);
+    } else edge = (g.x > 0 && (ownAt(l + ivec2(-1, 0)) & ${OWN}u) != o) || (g.x < uMap.x - 1 && (ownAt(l + ivec2(1, 0)) & ${OWN}u) != o) ||
       (g.y > 0 && (ownAt(l + ivec2(0, -1)) & ${OWN}u) != o) || (g.y < uMap.y - 1 && (ownAt(l + ivec2(0, 1)) & ${OWN}u) != o);
     if (edge) c = pal((w & ${DEF}u) != 0u && ((g.x + g.y) & 1) == 1 ? 1 : 0, o);
     else if (uFeat == 1) {
@@ -10490,6 +10553,20 @@ void main() {
     } else c = dense(o, g, (b * 105 + pal(3, o) * 151) >> 8);
   }
   outc = vec4(vec3(c) / 255.0, 1.0);
+}`;
+  // The soft pieces, first pass: what each tile shows, into a texture of the chunk with its rim.
+  const FS_SHOWN = `#version 300 es
+precision highp float; precision highp int;
+uniform highp usampler2D uOwn;
+uniform highp usampler2D uBlk;     // per piece: previous owner, start (ms), direction | 256, new owner
+uniform float uNow;
+uniform ivec2 uOrg, uMap, uSz;     // uSz: the chunk's size in tiles
+out uvec4 outs;
+uint ownAt(ivec2 l) { return texelFetch(uOwn, l + 1, 0).r; }
+${SOFT_FN}
+void main() {
+  ivec2 l = ivec2(gl_FragCoord.xy) - 1;
+  outs = uvec4(uint(soft(l + uOrg) + 1), 0u, 0u, 1u);
 }`;
   // the colour picture on the screen
   const VS_MAP = `#version 300 es
@@ -10595,6 +10672,7 @@ void main() { outc = texture(uColor, vUV); }`;
     unpack(gl, 0, 0, 0);
     this.pal = tex(gl); this.palRows = 0; this.palN = 0;
     this.cell = tex(gl); this.cells = null; this.CW = 0; this.CH = 0; this.cellDirty = false;
+    this.blkT = tex(gl); this.soft = false;   // the soft pieces (setGame, softMark)
     this.lost = false;
     const self = this;
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); self.lost = true; if (self.onLost) self.onLost(); }, false);
@@ -10605,6 +10683,7 @@ void main() { outc = texture(uColor, vUV); }`;
   // A new game on the map: every tile from the game, the palette, no shading yet.
   MapGL.prototype.setGame = function (g) {
     this.game = g;
+    this.softSetup(g);
     const map = this.map, N = map.N, w = this.word;
     if (g) for (let t = 0; t < N; t++) w[t] = this.wordOf(g, t);
     else w.fill(0);
@@ -10620,6 +10699,10 @@ void main() { outc = texture(uColor, vUV); }`;
     this.render();
   };
   MapGL.prototype.wordOf = function (g, t) {
+    const w = this.wordOf1(g, t);
+    return this.soft && this.map.land[t] ? w | 0x8000 : w;   // soft pieces: land in bit 15, the vote skips water
+  };
+  MapGL.prototype.wordOf1 = function (g, t) {
     const o = g.owner[t];
     if (!o) return g.fallout[t] ? FALL : 0;
     const p = g.players[o];
@@ -10659,6 +10742,92 @@ void main() { outc = texture(uColor, vUV); }`;
     this.up[(y >> BSH) * this.bw + (x >> BSH)] = 1;
     if (this.np * 2 + 2 > this.pts.length) { const e = new Float32Array(this.pts.length * 2); e.set(this.pts); this.pts = e; }
     this.pts[this.np * 2] = x; this.pts[this.np * 2 + 1] = y; this.np++;
+    if (this.soft) this.softMark(t, x, y);
+  };
+  // ---------- soft pieces (14.12.2026, Langes Spiel with the switch «Stücke 4 × 4 (Test)») ----------
+  // The attack takes pieces of 4 x 4 tiles (G.Game.zell). Drawn as they are, the borders are steps of
+  // 4 tiles and a piece flips at once. Here, as in versuch/zellen.html, only for the picture: the tile
+  // shader lets the nine nearest pieces vote (soft in FS_TILE), and a piece just taken fills in 0.35 s
+  // from the attacker's side (shownAt). Kept per piece on the page alone: bo the owner it went to last,
+  // bd for the card (previous owner, start in ms, direction | 256 while it runs, new owner).
+  // A change reaches 6 tiles around it, so the tiles are coloured anew in squares of 8 x 8 (m8).
+  const SOFT_MS = 350;
+  MapGL.prototype.softSetup = function (g) {
+    this.soft = !!(g && g.zell && G.VARIANT !== 'pixel');
+    if (!this.soft) { this.bo = this.bd = this.m8 = null; this.anim = null; return; }
+    const map = this.map, W = map.W, H = map.H, BW = this.BW4 = (W + 3) >> 2, BH = this.BH4 = (H + 3) >> 2, own = g.owner;
+    this.bo = new Uint16Array(BW * BH); this.bd = new Uint16Array(BW * BH * 4);
+    for (let by = 0; by < BH; by++) for (let bx = 0; bx < BW; bx++) {
+      let o = 0;
+      for (let k = 0; k < 16 && !o; k++) { const x = bx * 4 + (k & 3), y = by * 4 + (k >> 2); if (x < W && y < H) o = own[y * W + x]; }
+      this.bo[by * BW + bx] = o;
+    }
+    this.mw = (W + 7) >> 3; this.mh = (H + 7) >> 3; this.m8 = new Uint8Array(this.mw * this.mh); this.any8 = false;
+    this.anim = []; this.band = new Uint8Array((BH + 7) >> 3);
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.blkT);
+    unpack(gl, 0, 0, 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, BW, BH, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.bd);
+    // what each tile shows, per chunk with its rim (FS_SHOWN), made once
+    if (!this.sprog) this.sprog = program(gl, VS_TILE, FS_SHOWN);
+    for (const k of this.chunks) {
+      if (k.shown) continue;
+      k.shown = tex(gl);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16UI, k.w + 2, k.h + 2, 0, gl.RED_INTEGER, gl.UNSIGNED_SHORT, null);
+      k.sfbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, k.sfbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, k.shown, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer');
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  // the squares of 8 x 8 that piece (bx, by) and its 6 tiles around reach
+  MapGL.prototype.softArea = function (bx, by) {
+    const x0 = Math.max(0, bx * 4 - 6) >> 3, x1 = Math.min(this.map.W - 1, bx * 4 + 9) >> 3;
+    const y0 = Math.max(0, by * 4 - 6) >> 3, y1 = Math.min(this.map.H - 1, by * 4 + 9) >> 3, m = this.m8, mw = this.mw;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y * mw + x] = 1;
+    this.any8 = true;
+  };
+  MapGL.prototype.softMark = function (t, x, y) {
+    const bx = x >> 2, by = y >> 2, BW = this.BW4, b = by * BW + bx, o = this.game.owner[t];
+    if (o !== this.bo[b] && this.map.land[t]) {
+      const now = performance.now(), st = Math.floor(now) & 0xffff, bo = this.bo, bd = this.bd;
+      // the attacker's side: the pieces around that already were the new owner's
+      let vx = 0, vy = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = bx + dx, ny = by + dy;
+        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH4) continue;
+        const n = ny * BW + nx;
+        if (bo[n] === o && !(bd[n * 4 + 2] >= 256 && bd[n * 4 + 1] === st)) { vx += dx; vy += dy; }
+      }
+      const an = (vx || vy) ? Math.atan2(-vy, -vx) : 0;   // the wave runs away from the attacker
+      bd[b * 4] = bo[b]; bd[b * 4 + 1] = st; bd[b * 4 + 2] = 256 | (Math.round((an / (2 * Math.PI) + 1) * 256) & 255); bd[b * 4 + 3] = o;
+      bo[b] = o;
+      this.anim.push(b, now + SOFT_MS + 30, st);
+      this.band[by >> 3] = 1;
+    }
+    this.softArea(bx, by);
+  };
+  // every frame: the pieces still filling coloured anew, the finished ones once more and then still
+  MapGL.prototype.softFrame = function () {
+    const a = this.anim, now = performance.now(), BW = this.BW4;
+    let j = 0;
+    for (let i = 0; i < a.length; i += 3) {
+      const b = a[i], bx = b % BW, by = (b - bx) / BW;
+      this.softArea(bx, by);
+      if (now > a[i + 1]) { if (this.bd[b * 4 + 1] === a[i + 2]) { this.bd[b * 4 + 2] = 0; this.band[by >> 3] = 1; } }   // (unless taken again since)
+      else { a[j++] = b; a[j++] = a[i + 1]; a[j++] = a[i + 2]; }
+    }
+    a.length = j;
+    const gl = this.gl, bh = this.BH4;
+    gl.bindTexture(gl.TEXTURE_2D, this.blkT);
+    for (let k = 0; k < this.band.length; k++) {
+      if (!this.band[k]) continue;
+      this.band[k] = 0;
+      const y0 = k * 8, h = Math.min(8, bh - y0);
+      unpack(gl, 0, 0, 0);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, BW, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.bd.subarray(y0 * BW * 4, (y0 + h) * BW * 4));
+    }
   };
   // the density step of a cell for one owner (View.shadeScan): up to four owners per cell
   MapGL.prototype.shade = function (cell, o, st) {
@@ -10690,7 +10859,8 @@ void main() { outc = texture(uColor, vUV); }`;
   };
   // The changed blocks: their numbers to the card, their colours worked out anew.
   MapGL.prototype.render = function () {
-    if (this.lost || (!this.anyBlk && !this.np)) return;
+    if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.anim.length)))) return;
+    if (this.soft) this.softFrame();
     const gl = this.gl, bw = this.bw, bh = this.bh, W = this.map.W, H = this.map.H;
     if (this.game && this.game.players.length > this.palN) this.palette();
     if (this.cellDirty) {
@@ -10722,6 +10892,22 @@ void main() { outc = texture(uColor, vUV); }`;
     unpack(gl, 0, 0, 0);
     const runs = this.anyBlk ? runsOf(this.blk) : [];
     this.anyBlk = false;
+    if (this.soft) {
+      // the squares of 8 x 8 of the soft pieces, in runs as the blocks; single tiles are in them
+      if (this.any8) {
+        const m = this.m8, mw = this.mw, mh = this.mh;
+        for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+          if (!m[y * mw + x]) continue;
+          let e = x;
+          while (e + 1 < mw && m[y * mw + e + 1]) e++;
+          for (let i = x; i <= e; i++) m[y * mw + i] = 0;
+          runs.push(x * 8, y * 8, Math.min(W, (e + 1) * 8), Math.min(H, (y + 1) * 8));
+          x = e;
+        }
+        this.any8 = false;
+      }
+      this.np = 0;
+    }
     gl.bindVertexArray(this.vao);
     gl.disable(gl.BLEND);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.rects);
@@ -10732,15 +10918,43 @@ void main() { outc = texture(uColor, vUV); }`;
       gl.uniform2i(P.u.uMap, W, H); gl.uniform2i(P.u.uCells, this.CW, this.CH);
       gl.uniform1i(P.u.uFeat, this.map.feat ? 1 : 0); gl.uniform1i(P.u.uCS, G.POST.cell); gl.uniform1i(P.u.uRows, this.palRows);
       gl.uniform1i(P.u.uOwn, 0); gl.uniform1i(P.u.uBase, 1); gl.uniform1i(P.u.uPal, 2); gl.uniform1i(P.u.uCell, 3);
+      gl.uniform1i(P.u.uSoft, this.soft ? 1 : 0); gl.uniform1i(P.u.uShown, 5);
     };
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.cell);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.blkT);
     const one = this.chunks.length === 1;
     for (const k of this.chunks) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, k.fbo);
       gl.viewport(0, 0, k.w, k.h);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, k.own);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.base);
+      // soft pieces: first what each tile of the blocks shows, one tile wider all round (a border looks at its neighbours)
+      if (this.soft && runs.length) {
+        const S = this.sprog, fw = k.w + 2, fh = k.h + 2;
+        let m = 0, e = this.rectData;
+        for (let i = 0; i < runs.length; i += 4) {
+          const x0 = Math.max(runs[i] - 1, k.x0 - 1), y0 = Math.max(runs[i + 1] - 1, k.y0 - 1), x1 = Math.min(runs[i + 2] + 1, k.x0 + k.w + 1), y1 = Math.min(runs[i + 3] + 1, k.y0 + k.h + 1);
+          if (x1 <= x0 || y1 <= y0) continue;
+          if ((m + 1) * 12 > e.length) { const f = new Float32Array(e.length * 2); f.set(e); e = this.rectData = f; }
+          const ax = (x0 - k.x0 + 1) / fw * 2 - 1, bx = (x1 - k.x0 + 1) / fw * 2 - 1, ay = (y0 - k.y0 + 1) / fh * 2 - 1, by = (y1 - k.y0 + 1) / fh * 2 - 1, o = m * 12;
+          e[o] = ax; e[o + 1] = ay; e[o + 2] = bx; e[o + 3] = ay; e[o + 4] = ax; e[o + 5] = by;
+          e[o + 6] = ax; e[o + 7] = by; e[o + 8] = bx; e[o + 9] = ay; e[o + 10] = bx; e[o + 11] = by;
+          m++;
+        }
+        if (m) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, k.sfbo);
+          gl.viewport(0, 0, fw, fh);
+          gl.useProgram(S.p);
+          gl.uniform1i(S.u.uOwn, 0); gl.uniform1i(S.u.uBlk, 4); gl.uniform1f(S.u.uNow, performance.now() % 65536);
+          gl.uniform2i(S.u.uOrg, k.x0, k.y0); gl.uniform2i(S.u.uMap, W, H); gl.uniform2i(S.u.uSz, k.w, k.h);
+          gl.bufferData(gl.ARRAY_BUFFER, e.subarray(0, m * 12), gl.STREAM_DRAW);
+          gl.drawArrays(gl.TRIANGLES, 0, m * 6);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, k.fbo);
+          gl.viewport(0, 0, k.w, k.h);
+        }
+        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, k.shown);
+      }
       // whole blocks
       let n = 0, d = this.rectData;
       for (let i = 0; i < runs.length; i += 4) {
@@ -10831,10 +11045,10 @@ void main() { outc = texture(uColor, vUV); }`;
     const gl = this.gl;
     // (13.12.2026, from PR #45: the canvas's listener for a lost context holds this map to the end; its
     // numbers for every tile, 31 MB on the Earth, were kept with it, and a lost context still called the View)
-    this.word = null; this.cells = null; this.game = null; this.onLost = null;
+    this.word = null; this.cells = null; this.game = null; this.onLost = null; this.bo = this.bd = this.m8 = null;
     if (this.lost) return;
-    for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); }
-    gl.deleteTexture(this.pal); gl.deleteTexture(this.cell);
+    for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); if (k.shown) { gl.deleteTexture(k.shown); gl.deleteFramebuffer(k.sfbo); } }
+    gl.deleteTexture(this.pal); gl.deleteTexture(this.cell); gl.deleteTexture(this.blkT);
     this.chunks = [];
   };
   // ?gl=0: never, ?gl=1: even in software (the tests on a machine without a graphics card)
@@ -17766,7 +17980,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -18036,7 +18250,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? '' : check('fZellen', 'Stücke 4×4 (Test, Langes Spiel)', cfg.zellen)) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -18118,7 +18332,7 @@ void main() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
@@ -18305,7 +18519,7 @@ void main() {
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         // test mode: everything free and at once (gold, troops, building, research) and the speed readout
-        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test
+        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test, zellen: cfg.zellen && G.VARIANT !== 'pixel'
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       toast(e.message);
@@ -21262,7 +21476,7 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }

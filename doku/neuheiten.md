@@ -11,7 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 14.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 191 | 14.12. | Langes Spiel: Land fällt in Stücken, weniger Ruckeln | Alle 25 s ein Angriff auf Varnholm; das Land fällt in Stücken von 4 × 4 Feldern |
+| 191 | 14.12. | Langes Spiel: Land fällt in Stücken, weniger Ruckeln | Mit dem Schalter «Stücke 4×4 (Test)» (Szene: `zellen: true`). Alle 25 s ein Angriff auf Varnholm; das Land fällt in Stücken von 4 × 4 Feldern, auf der Grafikkarte weich gezeichnet (Grenze wie Feld für Feld, Welle von der Seite des Angreifers). Geprüft: Varnholm verliert in der ersten Minute mehr als einen Fünftel seines Landes, und die Stücke sind an |
 | 189 | 14.12. | Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger | Nur auf der Pixel-Seite. Gleiche Karte wie 186; Ostland eingefärbt, das eigene Land nicht, der eigene Streifen an der Grenze breit und kräftig |
 | 187 | 14.12. | Pixel-Version: kein Ersatzzug mehr neben dem Bahnhof | Nur auf der Pixel-Seite. Gleiche Karte wie 182; die Ansicht fliegt nah an die Grossstadt: Bahnhof ohne Abstellgleis |
 | 186 | 13.12. | Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten | Nur auf der Pixel-Seite. Gleiche Karte wie 184; zwei eigene Verteidigungsposten, einer von Ostland, ein eigener und ein Zerstörer von Ostland vor der Küste; die Ansicht fliegt an die Grenze zu Ostland |
