@@ -1060,7 +1060,7 @@
   //    low blocks further out, houses with gardens at the rim and a few beyond it (the town frays out);
   //    a square with a fountain in the middle, a park here and there.
   // Only the few building kinds of cityModern (an atlas of pieces), no new ones.
-  const CITY11V = 8;   // (round 11: 8 variants, so a town finds one that keeps off a river or the coast)
+  const CITY11V = 1;   // plan «Städte besser erkennbar» (14.12.2026): one picture per stage, so a town's level reads at a glance (round 11 to 15: 8 variants, so a town found one that kept off a river or the coast)
   // Round 11, new block 3 (doku/pixel-auftrag.md, «Änderung Block 3»): the town as a dense heap, no
   // streets in it (the town of round 3 as the start, seen straight from above). A core round the middle
   // and two to four annexes at the rim whose directions change with the stage and the variant (the
@@ -1172,7 +1172,7 @@
     const key = kind * 65536 + (st & (kind === 1 ? 63 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
-    if (!p && kind === 1) { p = cityPlan12(Math.min(5, st & 7), (st >> 3) & 7); p.code = st & 63; PLANS.set(key, p); }   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
+    if (!p && kind === 1) { p = cityPlan12(Math.min(5, st & 7), ((st >> 3) & 7) % CITY11V); p.code = st & 63; PLANS.set(key, p); }   // (plan «Städte besser erkennbar»: one variant, CITY11V 1)   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }
@@ -2608,7 +2608,7 @@
   // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
-    const out = new Uint32Array(aw * ah), B = m.lv ? 2 : 7, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
+    const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
     const at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
@@ -2716,11 +2716,18 @@
       const lt = (Math.min(255, (sat & 0xff) + ((255 - (sat & 0xff)) * 0.55)) | 0) | (Math.min(255, ((sat >> 8) & 0xff) + ((255 - ((sat >> 8) & 0xff)) * 0.55)) | 0) << 8 | (Math.min(255, ((sat >> 16) & 0xff) + ((255 - ((sat >> 16) & 0xff)) * 0.55)) | 0) << 16;
       const fa = lv === 1 ? (m.fill ? Math.max(alM, fillM) : alM) : (m.fill ? fillN : alN), fc = m.fill ? sat : rgb;
       if (mine) {
+        // (14.12.2026, Blackout: «every country coloured except your own»: the own realm is never
+        // filled, only its border and band, as without the option)
+        const fa = lv === 1 ? alM : alN, fc = rgb;
         // (middle: two art pixels only, the dark line outside and the light one inside)
         if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
         if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
         if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
-        out[i] = ((dist <= bwA + 1 + bandA ? Math.max(ba, fa) : fa) << 24 | (dist <= bwA + 1 + bandA ? sat : fc)) >>> 0; continue;
+        // (14.12.2026, Blackout: «at the border you should see your colour better»: the own band twice as
+        // wide (near 7 art pixels, middle 2), strong at the line and fading inwards)
+        const bo = lv ? 2 : 2 * bandA - 1, k0 = dist - bwA - 1;
+        if (k0 <= bo) { out[i] = (Math.max(fa, Math.round(255 * (0.9 - 0.5 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | sat) >>> 0; continue; }
+        out[i] = (fa << 24 | fc) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
       if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }

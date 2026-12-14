@@ -827,8 +827,12 @@
   // the one with the fewest lots on water or a river (the town follows the coast), the place's own
   // one of the eight first among equals; again when its stage changes
   const CVAR = new WeakMap();
+  // Plan «Städte besser erkennbar» (doku/plan-stadt-erkennbar.md): one picture per biome and stage, so
+  // always 0 while G.PixMap.cityVars is 1 (water: the lots on the mask drop out, cityModern; a town
+  // near the water is moved off it, townShifts). The choice below stays for more variants.
   G.pixCityVar = function (u) {
     const g = GAME, map = g && g.map;
+    if ((G.PixMap.cityVars || 1) <= 1) return 0;
     if (!map || G.PIX_STYLE.era === 'mittelalter' || G.PixDraw.kindOf(u) !== 'city') return 0;
     const st = G.pixStage(u), c = CVAR.get(u);
     if (c && c.st === st) return c.v;
@@ -988,11 +992,29 @@
       const NB = [], RN = Math.ceil(2 * pl.R / K) + 2;
       for (const o of g.structAt.values()) if (o !== u && Math.abs(o.x - u.x) <= RN && Math.abs(o.y - u.y) <= RN && G.PixDraw.kindOf(o) === 'city') NB.push((o.x + 0.5) * K, (o.y + 0.5) * K);
       const nearer = function (x, y) { const dm = Math.max(Math.abs(x - cx), Math.abs(y - cy)); for (let k = 0; k < NB.length; k += 2) if (Math.max(Math.abs(x - NB[k]), Math.abs(y - NB[k + 1])) < dm) return true; return false; };
-      for (let i = 0; i < pl.b.length; i++) {
-        const q = pl.b[i], far = Math.max(Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]), Math.abs(q[4])) > pl.R;
-        if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4]) || (far && onRail(cx + q[1], cy + q[2], cx + q[3], cy + q[4])) || (NB.length && nearer(cx + (q[1] + q[3]) / 2, cy + (q[2] + q[4]) / 2))) skip.push(i);
+      const skipsAt = function (cx, cy, out) {
+        for (let i = 0; i < pl.b.length; i++) {
+          const q = pl.b[i], far = Math.max(Math.abs(q[1]), Math.abs(q[2]), Math.abs(q[3]), Math.abs(q[4])) > pl.R;
+          if (wet(cx + q[1], cy + q[2], cx + q[3], cy + q[4]) || (far && onRail(cx + q[1], cy + q[2], cx + q[3], cy + q[4])) || (NB.length && nearer(cx + (q[1] + q[3]) / 2, cy + (q[2] + q[4]) / 2))) out.push(i);
+        }
+        return out;
+      };
+      skipsAt(cx, cy, skip);
+      // plan «Städte besser erkennbar»: one picture per stage, no variant to choose; when the water takes
+      // more than a quarter of the lots, the whole picture moves one or two tiles off it (only the
+      // picture; the nearest place that loses the fewest lots)
+      let mv = null;
+      if ((G.PixMap.cityVars || 1) <= 1 && skip.length * 4 > pl.b.length) {
+        let best = skip.length;
+        for (let r = 1; r <= 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const s2 = skipsAt(cx + dx * K, cy + dy * K, []), sc = s2.length + r * 0.5;
+          if (sc < best) { best = sc; mv = [dx, dy, s2]; }
+        }
+        if (mv) { skip.length = 0; for (const i of mv[2]) skip.push(i); }
       }
-      if (skip.length || sh) v = [sh ? sh[0] * K : 0, sh ? sh[1] * K : 0, skip.length ? skip : null];
+      const ox = (sh ? sh[0] : 0) + (mv ? mv[0] : 0), oy = (sh ? sh[1] : 0) + (mv ? mv[1] : 0);
+      if (skip.length || ox || oy) v = [ox * K, oy * K, skip.length ? skip : null];
     } else if (pl) {
       const n = (KD === 2 || KD === 3 || KD === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st], h = 1.5 * n + 2;
       if (wet(cx - h, cy - h, cx + h, cy + h)) {

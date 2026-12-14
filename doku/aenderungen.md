@@ -3,6 +3,37 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+
+## Pixel-Version: fremde Länder eingefärbt, eigener Rand kräftiger (14.12.2026)
+Wunsch von Blackout: «mach, dass jedes Land jetzt eingefärbt ist ausser dein eigenes, aber an der Grenze solltest du deine Farbe besser sehen». Nur Anzeige der Pixel-Version. Szene 189.
+- **Einfärben von Anfang an** (`cfg.fill`, `cfg.fillV` in `src/07_ui.js`): «Länder einfärben» ist jetzt eingeschaltet, auch wenn es vorher im Browser als aus gespeichert war (einmalig über `fillV`). Shift + L und der Knopf «L» schalten es wie bisher aus.
+- **Eigenes Land nie eingefärbt** (`overlay` in `src/06h_pixmap.js`): Auch mit «Länder einfärben» bekommt das eigene Land nur Grenze und Streifen, die Landschaft bleibt in ihren Farben.
+- **Eigener Streifen kräftiger:** Nah 7 statt 4 Kunstpixel breit, an der Linie 90 % Deckkraft, nach innen bis 40 %; mittel 2 Kunstpixel. Dafür sucht die Überlagerung die Grenze nah bis 10 statt 7 Kunstpixel weit, mittel bis 3 statt 2.
+## Pixel-Version: ein Stadtbild pro Stufe (14.12.2026, Szene 188)
+Blackout: «auf Level 1 ist jede Stadt unterschiedlich, und dann erkennt man nicht, was für ein Level die Stadt hat»; die Stadt soll sonst so bleiben, wie sie ist. Ein erster Versuch nach `doku/plan-stadt-erkennbar.md` (neue Häuser, Wahrzeichen, eine Hausart pro Biom) ist verworfen: zu weit weg vom heutigen Bild.
+- `CITY11V` ist 1 (`src/06h_pixmap.js`), `G.pixCityVar` gibt dann sofort 0 zurück (`src/06j_pixworld.js`). Jede Stadt derselben Stufe und desselben Typs (normal, Sand, Schnee) hat das gleiche Bild, das Bild der bisherigen Variante 0. Stufen, Grössen und Stadt-Typen gleich.
+- Wasser: Grundstücke auf Wasser oder Fluss fallen wie bisher weg, jetzt mit ihrer Fuge aus Pflaster (sonst blieb ein grauer Rahmen stehen, `cityModern` in `src/06d_pixart.js`). Fällt mehr als ein Viertel weg, rückt das Bild der Stadt um ein oder zwei Felder dorthin, wo am wenigsten wegfällt (`placeOf`, nur das Bild, das Feld im Spiel bleibt).
+- Bilder: `doku/stadt-erkennbar/vorher_typen.png`, `vorher_varianten.png` (fünf Städte der Stufe 3 bisher), `nachher_typen.png`, `nachher_wasser.png` (Küste, Fluss, Fjord). Musterbild neu bauen: `node tools/stadt_muster.js [datei] [var]`.
+- Offen: An Fjorden bleibt von einer Stadt manchmal wenig übrig, weil kein Platz in zwei Feldern Umkreis besser ist; dort bleiben vereinzelt graue Fugen zwischen den übrigen Grundstücken.
+- Spielregeln gleich (nur Anzeige), `schnell.js`, `pixel.js`, `neu.js`, `stadttypen.js` grün.
+
+## Pixel-Version: kein Ersatzzug neben dem Bahnhof (14.12.2026)
+Wunsch von Blackout: «nimm das dort unten weg, die Ersatzzüge». Das Abstellgleis mit dem wartenden Zug (Lok und Wagen in der Spielerfarbe) neben dem Bahnhof ab Stufe 13 ist weg (`stationOf` in `src/06_view.js`). Er sah aus wie ein zweiter Zug aus leeren Kästchen. Lastwagen, Bahnsteig, Haus und die echten Züge bleiben. Nur Anzeige der Pixel-Version. Szene 187.
+- **Zug wie die Schiffe** (`trainSprite`, `trainShadow`, `carFoot` in `src/06_view.js`): Jeder Wagen ist schräg von oben gesehen wie Schiffe und Häuser: helles Dach, darunter die Wand zum Betrachter (2 Kunstpixel) mit dunklen Drehgestellen, ein dunkler Rand um den ganzen Wagen, eine helle Kante zwischen Dach und Wand. Lok: graue Haube mit zwei Lüftern und hellem First, vorne der Führerstand in Spielerfarbe mit Frontscheibe und Licht. Wagen: dunkler Flachwagen mit 0 bis 3 Containern in Spielerfarbe. 8 Richtungen, jede neu gezeichnet. Wunsch von Blackout: «mehr so wie die Schiffe».
+- **Bahnhof an der Stadt** (Blackout: «der Bahnhof und die Stadt sollten mehr verbunden sein»; `pixRailGeo`, `stationOf`, `trackPix` in `src/06_view.js`): Der Prellbock steht jetzt 1 Kunstpixel innerhalb der äussersten Häuser statt 2 davor, der Bahnhof hängt direkt an der Stadt, ohne Wiese dazwischen. Der Boden reicht 18 statt 10 Kunstpixel zurück. Das Bahnhofshaus hat ein Dach in Spielerfarbe und einen dunklen Rand wie die Häuser der Stadt.
+- **Alle Gleise zum einen Bahnhof** (Blackout: «jetzt hat es nur einen Bahnhof, wie lösen wir das», Weg 1 von 3; `around` in `pixRailGeo`, `src/06_view.js`): Ein Gleis, das von einer anderen Seite kommt als der Bahnhof, endet nicht mehr ohne Bahnhof am Stadtrand. Es fährt mit 8 Kunstpixeln Abstand um die Häuser herum und kommt wie die Gleise der Bahnhofsseite in den einen Bahnhof: aus dem Bahnhof 34 Kunstpixel gerade hinaus (so lang wie der Bahnsteig), dann an der Flanke der Stadt entlang (liegt der Bahnhof gegenüber, auch hinter der Stadt quer) bis dorthin, wo es zur anderen Stadt abbiegt. Nur das Bild; die Strecke im Spiel, die Einnahmen und die Fahrzeit bleiben gleich.
+
+## Handy: Spiel wieder im Worker (14.12.2026, Abend)
+Blackout: Die Pixel-Version muss auf dem Handy ganz flüssig laufen. Auf dem Handy ist `w` (Spiel auf der Seite) nicht mehr Standard: `G.spar` gibt dort `kgl` statt `kgwl` (`src/06b_gl.js`).
+- Grund (gemessen, `test/prozesse.js`, Chrome): Mit «Erde (leicht)» kostet das Spiel im Worker nur noch etwa 60 MB mehr (648 statt 590 MB alles zusammen; Welt 516 statt 480 MB). Auf der Seite hielt jeder Tick das Bild an; im Worker rechnet das Spiel nebenher, und im Mehrspieler hält das Handy die Züge besser mit.
+- `?spar=w` oder `?worker=0` gehen weiter. `docs/handy.html`: D ist jetzt `?spar=kgwl` (alles zusammen), E die Seite ohne Schalter (Standard).
+- Spielregeln gleich.
+
+## `dirtyFlag` mit 2 Bit pro Feld (14.12.2026, Abend)
+Blackout: Vorschlag 4 aus der Speicherliste. `dirtyFlag` (warum ein Feld neu gemalt wird: 0 bis 3) liegt jetzt als vier Werte pro Byte in `G.Flags2` (`src/00_util.js`) statt einem Byte pro Feld, im Spiel und im Spiegel.
+- Spart auf der grossen Erde 12 MB pro Kopie (Spiel-Worker und Seite: 24 MB), auf der «Erde (leicht)» des Handys etwa 3 MB.
+- Spielregeln gleich: `SUM=1 node test/stress.js` vorher und nachher gleiche Prüfsummen, `schnell.js` mit allen Tests (auch `posture`, `pfeile`, `sim`, `kampf`), `worker.js` und `gl.js` grün. Tick-Zeiten im Rauschen.
+
 ## Handy: «Erde (leicht)» im Sparmodus, `stamp` mit 1 Byte (14.12.2026, Nachmittag)
 Blackout: beide Wege, um unter 1 GB zu kommen.
 - **Weg 2, «Erde (leicht)» auf dem Handy** (`G.spar('l')`, Buchstabe `l` in `src/06b_gl.js`; `G.boot`, `loadCfg` in `src/07_ui.js`): Die Pixel-Version auf einem Handy (wie bisher: Touch, grober Zeiger, kein oder höchstens 4 GB gemeldeter Speicher) bietet die volle Erde nicht mehr an und nimmt «Erde (leicht)» (ein Viertel der Felder). Eine früher gewählte Erde wird zur leichten. `?spar=0` bringt die volle Erde zurück. Im nachgestellten iPhone Spitze 966 bis 1015 MB statt 1193 bis 1250 (drei Läufe). Die Pixel-Landschaft sieht auf der leichten Erde gleich aus, nur gröber (Bilder weit, mittel, nah geprüft).

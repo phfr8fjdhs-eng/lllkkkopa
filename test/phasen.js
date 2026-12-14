@@ -45,7 +45,7 @@ const G = globalThis.G, loadMap = require('./load.js');
     const ms = Number(process.hrtime.bigint() - a) / 1e6;
     for (const k in cur) { sum[k] += cur[k]; if (cur[k] > peak[k]) peak[k] = cur[k]; }
     // what the page or the worker does after a tick
-    for (let k = 0; k < g.dirtyN; k++) g.dirtyFlag[g.dirty[k]] = 0;
+    for (let k = 0; k < g.dirtyN; k++) g.dirtyFlag.set(g.dirty[k], 0);
     g.dirtyN = 0; g.fx.length = 0; g.events.length = 0;
     if (i >= 200) times.push(ms);    // the first ticks are the spawn phase
   }

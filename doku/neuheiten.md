@@ -8,9 +8,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 13.12.2026)
+## Die Szenen (Stand 14.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 189 | 14.12. | Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger | Nur auf der Pixel-Seite. Gleiche Karte wie 186; Ostland eingefärbt, das eigene Land nicht, der eigene Streifen an der Grenze breit und kräftig |
+| 187 | 14.12. | Pixel-Version: kein Ersatzzug mehr neben dem Bahnhof | Nur auf der Pixel-Seite. Gleiche Karte wie 182; die Ansicht fliegt nah an die Grossstadt: Bahnhof ohne Abstellgleis |
 | 186 | 13.12. | Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten | Nur auf der Pixel-Seite. Gleiche Karte wie 184; zwei eigene Verteidigungsposten, einer von Ostland, ein eigener und ein Zerstörer von Ostland vor der Küste; die Ansicht fliegt an die Grenze zu Ostland |
 | 185 | 13.12. | Pixel-Version: Zug hält nur nah am Bahnhof | Karte aus PR #43 (Zug-Zoom), wechselt alle 12 s zwischen weit und nah, bis man selbst zoomt |
 | 184 | 13.12. | Pixel-Version: Züge halten ruhig am Bahnhof | Gleiche Karte wie 173, nah an der grossen Stadt mit dem Bahnhof |

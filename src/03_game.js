@@ -301,7 +301,7 @@
     this.human = null; this.humans = []; this.winner = null; this.names = new Set();
     // the tiles changed since the last picture: a list that grows when needed (24.11.2026; one
     // slot for every tile was 65 MB on the Earth, a tick changes some ten thousand)
-    this.dirty = new Int32Array(Math.min(N, 1 << 16)); this.dirtyN = 0; this.dirtyFlag = new Uint8Array(N);
+    this.dirty = new Int32Array(Math.min(N, 1 << 16)); this.dirtyN = 0; this.dirtyFlag = new G.Flags2(N);
     // one bit per tile: the tile is in the border set of its owner (always the same as
     // players[owner[t]].border.has(t)). The sets keep what they hold and its order; the bit only
     // spares the set operations that change nothing and the lookups (27.11.2026, doku/leistung.md).
@@ -524,8 +524,8 @@
     return this.q;
   };
   Game.prototype.markDirty = function (t) {
-    if (this.dirtyFlag[t]) return;
-    this.dirtyFlag[t] = 1;
+    if (this.dirtyFlag.get(t)) return;
+    this.dirtyFlag.set(t, 1);
     if (this.dirtyN === this.dirty.length) { const d = new Int32Array(Math.min(this.N, this.dirty.length * 2)); d.set(this.dirty); this.dirty = d; }
     this.dirty[this.dirtyN++] = t;
   };
@@ -563,7 +563,7 @@
     if (x > p.x1) p.x1 = x;
     if (y < p.y0) p.y0 = y;
     if (y > p.y1) p.y1 = y;
-    this.fixAround(t); this.dirtyFlag[t] = 2;
+    this.fixAround(t); this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
   Game.prototype.relinquish = function (t) {
@@ -574,7 +574,7 @@
     if (this.lang) this.langTake(null, prev, t);
     if (this.res || this.markt) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
-    this.fixAround(t); this.dirtyFlag[t] = 2;
+    this.fixAround(t); this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.removeUnit(u); }
   };
   Game.prototype.forTiles = function (p, fn) {

@@ -779,7 +779,9 @@
         for (let yy = q[2] - 1; yy <= q[4]; yy++) for (let xx = q[1] - 1; xx <= q[3]; xx++) if (wetAt(xx, yy)) { (SK || (SK = new Set())).add(qi); return; }
       });
     }
-    if (SK && pl.organic) for (const qi of SK) { const q = pl.b[qi]; if (!q) continue; for (let yy = Math.max(-RR, q[2]); yy < Math.min(RR + 1, q[4]); yy++) for (let xx = Math.max(-RR, q[1]); xx < Math.min(RR + 1, q[3]); xx++) MG[(yy + RR) * SW + xx + RR] = 0; }
+    // (plan «Städte besser erkennbar»: with one picture per stage more towns lose lots to the water: the joint of paving
+    // round a lot left out goes with it, else its grey frame stays on the plate)
+    if (SK && pl.organic) for (const qi of SK) { const q = pl.b[qi]; if (!q) continue; for (let yy = Math.max(-RR, q[2] - 1); yy < Math.min(RR + 1, q[4] + 1); yy++) for (let xx = Math.max(-RR, q[1] - 1); xx < Math.min(RR + 1, q[3] + 1); xx++) MG[(yy + RR) * SW + xx + RR] = 0; }
     // round 13, point 8: every town keeps its highest tower; when its lot lies on a river (left out, SK),
     // the tower stands on the nearest lot on free land instead of that lot's block
     let MV = -1, MT = null;

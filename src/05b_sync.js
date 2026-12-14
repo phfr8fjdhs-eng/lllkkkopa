@@ -227,7 +227,7 @@
     if (this.first) {
       msg.tiles = { all: true, owner: g.owner.slice(), fallout: g.fallout.slice() };
       xfer.push(msg.tiles.owner.buffer, msg.tiles.fallout.buffer);
-      for (let i = 0; i < g.dirtyN; i++) g.dirtyFlag[g.dirty[i]] = 0;
+      for (let i = 0; i < g.dirtyN; i++) g.dirtyFlag.set(g.dirty[i], 0);
       g.dirtyN = 0;
     } else if (g.dirtyN) {
       // Only the tiles whose owner or fallout changed (flag 2, see markDirty) go with their
@@ -237,12 +237,12 @@
       // 27.11.2026: before, every marked tile went with both numbers, four times as many.
       const n = g.dirtyN, d = g.dirty, fl = g.dirtyFlag, own = g.owner, fo = g.fallout;
       let nc = 0, nr = 0, anyF = false;
-      for (let i = 0; i < n; i++) { const k = d[i], f = fl[k]; if (f === 2) { nc++; if (fo[k]) anyF = true; } else if (f === 3) nr++; }
+      for (let i = 0; i < n; i++) { const k = d[i], f = fl.get(k); if (f === 2) { nc++; if (fo[k]) anyF = true; } else if (f === 3) nr++; }
       const t = new Int32Array(nc), o = new Uint16Array(nc), f = anyF ? new Uint8Array(nc) : null, r = nr ? new Int32Array(nr) : null;
       let ic = 0, ir = 0;
       for (let i = 0; i < n; i++) {
-        const k = d[i], v = fl[k];
-        fl[k] = 0;
+        const k = d[i], v = fl.get(k);
+        fl.set(k, 0);
         if (v === 2) { t[ic] = k; o[ic] = own[k]; if (f) f[ic] = fo[k]; ic++; }
         else if (v === 3) r[ir++] = k;
       }
@@ -311,10 +311,10 @@
     m.owner = new Uint16Array(N); m.fallout = new Uint8Array(N);
     // the tiles to paint again: a list that grows when needed (one for every tile of the map
     // would be 65 MB on the Earth, a tick changes some ten thousand)
-    m.dirty = new Int32Array(1 << 16); m.dirtyN = 0; m.dirtyFlag = new Uint8Array(N);
+    m.dirty = new Int32Array(1 << 16); m.dirtyN = 0; m.dirtyFlag = new G.Flags2(N);
     m.markDirty = function (t) {
-      if (this.dirtyFlag[t]) return;
-      this.dirtyFlag[t] = 1;
+      if (this.dirtyFlag.get(t)) return;
+      this.dirtyFlag.set(t, 1);
       if (this.dirtyN === this.dirty.length) { const d = new Int32Array(Math.min(N, this.dirty.length * 2)); d.set(this.dirty); this.dirty = d; }
       this.dirty[this.dirtyN++] = t;
     };

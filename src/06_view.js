@@ -714,7 +714,7 @@
       if (n && pw) pw.mark(g, g.dirty, n);   // the pixel page: tint and borders of these tiles anew
       // the graphics card: only the numbers of the changed tiles, the colours are its work
       const d = g.dirty, f = g.dirtyFlag, glm = this.glm;
-      for (let i = 0; i < n; i++) { const t = d[i]; f[t] = 0; glm.mark(t); }
+      for (let i = 0; i < n; i++) { const t = d[i]; f.set(t, 0); glm.mark(t); }
       g.dirtyN = 0;
       glm.render();
       return;
@@ -732,7 +732,7 @@
     while (i < n) {
       const t = d[e + s * i++];
       let x = t % W, y = (t - x) / W;
-      f[t] = 0;
+      f.set(t, 0);
       if (LF > 1) {   // (round 12, the small picture of the pixel page: only the middle tile of each pixel shows)
         const sx = (x / LF) | 0, sy = (y / LF) | 0;
         if (x !== Math.min(W - 1, sx * LF + (LF >> 1)) || y !== Math.min(H - 1, sy * LF + (LF >> 1))) continue;
@@ -2071,13 +2071,35 @@
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
     // the ends on the main axis (a town: just outside its ground; a yard: at its edge), and the range
     // across in which each may lie (a town's station anywhere along its edge but its corners)
+    // 14.12.2026 (Blackout: «only one station now, how do we solve that», way 1): a route that reaches
+    // a town by another side than its station's does not end at the rim any more. It runs round the
+    // town, out of reach of its buildings, and comes into the one station like the routes of that side:
+    // out of the station along its side (34 art pixels past the buffer, the platform's length), then
+    // along the town's flank (and, if the station is on the far side, across behind it) to where the
+    // route starts towards the other end. Only the picture: the game's route is unchanged.
+    const around = (E, u, s, O) => {
+      if (!E.city || E.main || !u) return null;
+      const sd = mainSide(u, g, K);
+      if (sd < 0) return null;
+      const mh = sd === 0 || sd === 2, ms = sd === 0 || sd === 1 ? 1 : -1;
+      const reach = (h2, s2) => (E.pl ? heapReach(E.pl, h2, s2, -40, 40) : E.R);
+      const r = E.pl ? heapReach(E.pl, mh, ms, -16, 7) - 1 : E.R + 3, out = r + 34;
+      const a0 = hor ? E.x : E.y, c0 = hor ? E.y : E.x, mA2 = mh === hor ? ms : 0, mC2 = mh === hor ? 0 : ms;
+      if (mA2 === s) return null;
+      const S = [a0 + mA2 * r, c0 + mC2 * r], S2 = [a0 + mA2 * out, c0 + mC2 * out], side = reach(hor, s) + 8;
+      if (!mA2) return { pre: [S, S2], start: [a0 + s * Math.max(side, 10), S2[1]] };
+      const oc = hor ? O.y : O.x, pc = Math.sign(oc - c0) || 1, rp = reach(!hor, pc) + 8;
+      return { pre: [S, S2, [S2[0], c0 + pc * rp]], start: [a0 + s * Math.max(side, 10), c0 + pc * rp] };
+    };
+    A.det = around(A, e.a, sg, B); B.det = around(B, e.b, -sg, A);
     const end = (E, s, in2) => {
+      if (E.det) return { a: E.det.start[0], c: E.det.start[1], lo: 0, hi: 0 };
       // (round 11, new block 3: the station at the heap's rim where the track arrives, its buffer stop 2
       // art pixels before the outermost building in its band; the station slides less along the edge)
       // (13.12.2026: a town's main side: at its middle, every route on it the same point, one station;
       // another side: into the town, under its buildings, no station)
       if (E.city && !E.main) { const r = (E.pl ? heapReach(E.pl, hor, s, -6, 6) : E.R) + 3; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }   // (at the rim, on a patch of the town's ground, trackShape)
-      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) + 2; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }
+      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) - 1; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }
       const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? 0 : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo };
     };
     // across: the offset d = cb − ca may be anything the two ranges allow. Taken: none (one straight
@@ -2113,6 +2135,8 @@
     } else if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
     else if (A.city || !B.city) { s1 = S; s2 = 0; } else { s1 = 0; s2 = S; }
     const P = [[ea.a, ca], [ea.a + sg * s1, ca], [ea.a + sg * (s1 + m), ca + sc * m], [eb.a, cb]];
+    if (A.det) P.unshift(...A.det.pre);
+    if (B.det) P.push(...B.det.pre.slice().reverse());
     // (the last point: where the slope ends plus s2 along; it is eb.a when m reached; else the rest across)
     const xs = [], ys = [], L = [0];
     for (let i = 0; i < P.length; i++) {
@@ -2124,7 +2148,7 @@
     if (xs.length < 2) { xs.push(xs[0]); ys.push(ys[0]); L.push(0); }
     for (let i = xs.length - 2; i >= 1; i--) { const ux = xs[i] - xs[i - 1], uy = ys[i] - ys[i - 1], vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i]; if (Math.abs(ux * vy - uy * vx) < 1e-9 && ux * vx + uy * vy >= 0) { xs.splice(i, 1); ys.splice(i, 1); L.splice(i, 1); } }   // (one run, not two in a line)
     const T = L[L.length - 1] || 1, ps = L.map(function (v) { return v / T * (n - 1); });
-    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && mA, 0, e.a ? e.a.level : 1, A.city && !mA], [B.city && mB, xs.length - 1, e.b ? e.b.level : 1, B.city && !mB]], T: T };   // (a town's end without its station: not a town end)
+    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && (mA || !!A.det), 0, e.a ? e.a.level : 1, A.city && !mA && !A.det], [B.city && (mB || !!B.det), xs.length - 1, e.b ? e.b.level : 1, B.city && !mB && !B.det]], T: T };   // (a town's end without its station: not a town end)
     TGEO.set(e, geo);
     return geo;
   }
@@ -2703,7 +2727,7 @@
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
     for (const S of [sid, sidS, wtO, wtF, truckC, truckB]) for (const q of S) pad.add(q);
-    m = { key: key, simple: true, grow: sid.size + truckC.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
+    m = { key: key, simple: true, grow: sid.size + truckC.size + wtO.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
     TSHAPE.set(e, m);
     return m;
   }
@@ -2711,33 +2735,34 @@
   // from the end into the line, d across it (plus: the station's side, north or west). A terminus at
   // every track: as round 11 (platform with a white edge, a canopy, the house beside), L long.
   // (doku/recherche-runde14.md, tycoon): the station grows with its town: from level 3 two lorries on
-  // its forecourt, from level 5 a siding beside it with a train waiting (the route's own track unchanged)
+  // its forecourt, (14.12.2026: no siding with a waiting train any more)
   function stationOf(E, o, put, lvl) {
     const x = E.x, y = E.y, ux = E.ux, uy = E.uy, nx = E.nx, ny = E.ny, L = E.L;
     if (!ux && !uy) return;
     const P = function (set, t, d) { put(set, x + ux * t - nx * d, y + uy * t - ny * d); };
     // (13.12.2026: the pad reaches back to the town, no grass between; a halt below level 5 has no house)
     const big = lvl >= 5, D1 = big ? 12 : 6;
-    for (let t = -10; t <= L + 1; t++) for (let d = -4; d <= D1; d++) if (!((t === -10 || t === L + 1) && (d === -4 || d === D1))) P(o.pad, t, d);
+    // (14.12.2026, Blackout: «station and town more connected»: the pad reaches 18 back, under the
+    // town's rim, so no grass lies between them)
+    const B0 = -18;
+    for (let t = B0; t <= L + 1; t++) for (let d = -4; d <= D1; d++) if (!((t === B0 || t === L + 1) && (d === -4 || d === D1))) P(o.pad, t, d);
     const hs = (L - 10) >> 1;
     for (let t = 0; t < L; t++) {
       P(o.platE, t, 2);
       for (let d = 3; d <= 5; d++) P(t >= 3 && t <= L - 4 && d <= 4 ? (d === 3 ? o.canL : o.canD) : o.plat, t, d);
     }
-    if (big) for (let t = hs; t <= hs + 9; t++) for (let d = 6; d <= 11; d++) P(d === 6 ? o.wall : d <= 8 ? o.roof : o.roofD, t, d);
+    if (big) {
+      for (let t = hs; t <= hs + 9; t++) for (let d = 6; d <= 11; d++) P(d === 6 ? o.wall : d <= 8 ? o.roof : o.roofD, t, d);
+      // (14.12.2026: a dark outline round the house, as the town's buildings have)
+      for (let t = hs - 1; t <= hs + 10; t++) { P(o.wtO, t, 12); if (t === hs - 1 || t === hs + 10) for (let d = 6; d <= 11; d++) P(o.wtO, t, d); }
+    }
     for (let d = -2; d <= 2; d++) P(o.buf, 0, d);
     if (lvl >= 5) {
       const lorry = function (t0) { for (let t = t0; t < t0 + 5; t++) for (let d = 7; d <= 9; d++) P(t < t0 + 2 ? o.truckC : o.truckB, t, d); };
       for (const t0 of [(L - 10 >> 1) + 11, (L - 10 >> 1) - 7]) if (t0 >= 0 && t0 + 5 <= L) lorry(t0);
     }
-    if (lvl >= 13) {   // (13.12.2026: a siding with a waiting train only at a big town's hall, was from 5)
-      const c = -7, n = Math.min(L, 30);
-      for (let t = 0; t <= n; t++) { P(o.sid, t, c + 1); P(o.sid, t, c - 1); if (!(t & 1)) P(o.sidS, t, c); }
-      for (let d = c - 1; d <= c + 1; d++) P(o.buf, 0, d);
-      // a short train waiting on it: an engine (10) and a wagon (8), a dark rim round each
-      for (const q of [[2, 11], [13, 20]]) if (q[1] < n) for (let t = q[0]; t <= q[1]; t++) for (let d = c - 2; d <= c + 2; d++) P(t === q[0] || t === q[1] || Math.abs(d - c) === 2 ? o.wtO : o.wtF, t, d);
-      for (let t = -1; t <= n + 1; t++) for (let d = c - 3; d <= c + 3; d++) P(o.pad, t, d);
-    }
+    // (14.12.2026, wish of Blackout: the siding with its waiting train beside a big town's station is
+    // gone; it looked like a second, broken train)
   }
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
@@ -2755,8 +2780,7 @@
         const o = e.a.owner, G2 = m.grow;
         ctx.fillStyle = '#2c303d'; ctx.fill(G2.sidS);
         ctx.fillStyle = '#cbd0d3'; ctx.fill(G2.sid);
-        ctx.fillStyle = '#271e1f'; ctx.fill(G2.wtO);
-        ctx.fillStyle = o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.fill(G2.wtF);
+        ctx.fillStyle = '#16273b'; ctx.fill(G2.wtO);   // (14.12.2026: the house's outline, as the town's)
         ctx.fillStyle = '#3b4656'; ctx.fill(G2.truckC);
         ctx.fillStyle = '#d9d5c9'; ctx.fill(G2.truckB);
       }
@@ -2771,8 +2795,11 @@
       ctx.fillStyle = '#747c89'; ctx.fill(m.canL);
       ctx.fillStyle = '#4f515e'; ctx.fill(m.canD);
       ctx.fillStyle = '#d2d3c9'; ctx.fill(m.wall);
-      ctx.fillStyle = '#934d39'; ctx.fill(m.roof);
-      ctx.fillStyle = '#7c342e'; ctx.fill(m.roofD);
+      {   // (14.12.2026: the house's roof in the owner's colour, as the town's roofs)
+        const ow = e.a.owner;
+        ctx.fillStyle = 'rgb(' + ow.r + ',' + ow.g + ',' + ow.b + ')'; ctx.fill(m.roof);
+        ctx.fillStyle = 'rgb(' + (ow.r * 0.72 | 0) + ',' + (ow.g * 0.72 | 0) + ',' + (ow.b * 0.72 | 0) + ')'; ctx.fill(m.roofD);
+      }
       ctx.fillStyle = '#9d303c'; ctx.fill(m.buf);
       ctx.restore();
       return;
@@ -4552,24 +4579,70 @@
   const TSPR = new Map(), TLEN = [10, 8, 8, 8], TW = 5;
   // round 14 (tycoon, doku/recherche-runde14.md): a wagon carries 0 to 3 containers in a lighter shade of the
   // owner's colour (cargo), emptied at the platform after it arrived (parkedTrains)
+  // 14.12.2026 (wish of Blackout: «more like the ships»): every car is seen from above at a slant
+  // as the ships and houses are: a lit roof, below it the wall that faces the viewer (TH art pixels
+  // high) with the bogies dark at its foot, one dark outline round the whole car, a light rim where
+  // roof meets wall. The engine: a grey hood with two vents and a light ridge, the cab at its front
+  // in the owner's colour with a windscreen and a headlight. A wagon: a flat car (dark deck with a
+  // rim) carrying 0 to 3 containers in the owner's colour (cargo, ribbed, the lit end lighter).
+  // Drawn anew for each of the 8 directions (never turned), on the landscape's grid of art pixels.
+  const TH = 2, TS = 15;
+  function carFoot(L, d8) {   // the car's footprint on the ground, TS × TS, its middle at the middle
+    const h = (TS - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), f = new Uint8Array(TS * TS);
+    for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) f[j * TS + i] = 1; }
+    return f;
+  }
   function trainSprite(p, k, d8, cargo) {
     cargo = k ? cargo | 0 : 0;
     const key = p.id + ':' + (k ? 1 : 0) + ':' + d8 + ':' + cargo;
     let c = TSPR.get(key);
     if (c) return c;
-    const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), body = new Uint8Array(S * S);
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) body[j * S + i] = 1; }
-    c = document.createElement('canvas'); c.width = S; c.height = S;
-    const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
-    const rgb = function (r, g2, b) { return [r | 0, g2 | 0, b | 0]; }, OUT = [39, 30, 31], own = rgb(p.r, p.g, p.b), dark = rgb(p.r * 0.55, p.g * 0.55, p.b * 0.55), lite = rgb(p.r + (255 - p.r) * 0.45, p.g + (255 - p.g) * 0.45, p.b + (255 - p.b) * 0.45), WIN = [205, 229, 253], HEAD = [255, 228, 132];   // (round 16: a headlight at the engine's front)
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const q = j * S + i;
-      if (!body[q]) continue;
-      const edge = !(i > 0 && body[q - 1] && i < S - 1 && body[q + 1] && j > 0 && body[q - S] && j < S - 1 && body[q + S]);
-      const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs;
-      let col = edge ? (!k && al > L / 2 - 1.6 && Math.abs(ac) < 0.75 ? HEAD : OUT) : k ? (Math.abs(ac) < 0.75 ? lite : own) : (al > L / 2 - 3.2 && al < L / 2 - 1.2 ? WIN : Math.abs(ac) < 0.75 ? own : dark);
-      if (!edge && cargo) { const b = Math.floor((al + L / 2 - 1) / 2); if (b >= 0 && b < 3 && b < cargo && Math.abs(ac) <= 1.3) col = (al + L / 2 - 1) % 2 < 1.6 ? lite : OUT; }
-      d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255;
+    const L = TLEN[k], h = (TS - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), foot = carFoot(L, d8);
+    const at = function (i, j) { return i >= 0 && i < TS && j >= 0 && j < TS ? foot[j * TS + i] : 0; };
+    // roof: the footprint lifted TH pixels; wall: what lies between roof and footprint
+    const kind = new Uint8Array(TS * TS);   // 0 empty, 1 roof, 2 wall
+    for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+      if (at(i, j + TH)) kind[j * TS + i] = 1;
+      else for (let q = 0; q < TH; q++) if (at(i, j + q)) { kind[j * TS + i] = 2; break; }
+    }
+    const mix = function (c1, c2, t) { return [c1[0] + (c2[0] - c1[0]) * t | 0, c1[1] + (c2[1] - c1[1]) * t | 0, c1[2] + (c2[2] - c1[2]) * t | 0]; };
+    const own = [p.r, p.g, p.b], W8 = [255, 255, 255], B8 = [0, 0, 0];
+    const OUT = [39, 30, 31], PC1 = mix(own, W8, 0.35), PC2 = own, PC3 = mix(own, B8, 0.3), PC4 = mix(own, B8, 0.5);
+    const HOOD = [[164, 172, 177], [137, 141, 149], [108, 112, 126], [79, 81, 94]], DECK = [61, 70, 82], DECK2 = [44, 48, 61], RIM = [203, 208, 211];
+    const GL = [205, 229, 253], GL2 = [137, 170, 214], LAMP = [255, 228, 132], WHEEL = [32, 40, 58];
+    c = document.createElement('canvas'); c.width = TS; c.height = TS;
+    const cx = c.getContext('2d'), im = cx.createImageData(TS, TS), d = im.data;
+    const put = function (q, col) { d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255; };
+    // which way the wall faces: lit when the car runs more across the screen with its near side to the lower left
+    const wallLit = sn * cs < 0 || Math.abs(cs) < 0.2 ? 0 : 1;
+    for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+      const q = j * TS + i, kd = kind[q];
+      if (!kd) continue;
+      const fj = kd === 1 ? j + TH : j;   // the footprint's pixel under it
+      const x = i - h, y = fj - h, al = x * cs + y * sn, ac = -x * sn + y * cs, fr = al / (L / 2);   // fr: −1 back … 1 front
+      const out = (i === 0 || !kind[q - 1]) || (i === TS - 1 || !kind[q + 1]) || (j === 0 || !kind[q - TS]) || (j === TS - 1 || !kind[q + TS]);
+      if (out) { put(q, !k && fr > 0.75 && Math.abs(ac) < 0.8 && kd === 2 ? LAMP : OUT); continue; }
+      if (kd === 2) {   // the wall
+        const foot2 = j === TS - 1 || kind[q + TS] !== 2;   // its lowest row
+        if (foot2) { put(q, Math.abs(Math.abs(al) - (L / 2 - 2)) < 1.1 ? WHEEL : DECK2); continue; }
+        if (!k) put(q, fr > 0.4 ? (Math.abs(ac) < 1.2 && Math.abs(cs) < 0.4 ? GL2 : PC3) : wallLit ? HOOD[2] : HOOD[3]);
+        else put(q, cargo ? (wallLit ? PC3 : PC4) : DECK2);
+        continue;
+      }
+      // the roof; its edge over the wall a light rim
+      const overWall = kind[q + TS] === 2;
+      if (!k) {
+        let col;
+        if (fr > 0.4) col = fr > 0.72 ? GL : Math.abs(ac) < 0.8 ? PC1 : PC2;                    // cab: windscreen at the front, roof in the owner's colour
+        else if (Math.abs(ac) < 0.8) col = HOOD[0];                                            // the hood's light ridge
+        else col = (Math.abs(al + 1.5) < 0.8 || Math.abs(al + 3.4) < 0.8) ? HOOD[3] : HOOD[1]; // two vents
+        put(q, overWall && fr <= 0.4 ? RIM : col);
+        continue;
+      }
+      const b = Math.floor((al + L / 2 - 1) / 2.2);   // container slot along the wagon (0 to 2)
+      const inBox = cargo && b >= 0 && b < 3 && b < cargo && Math.abs(ac) <= 1.3 && ((al + L / 2 - 1) % 2.2) < 1.8;
+      if (inBox) put(q, overWall ? PC1 : ((al + L / 2 - 1) % 2.2) < 0.9 ? PC1 : PC2);
+      else put(q, overWall ? HOOD[2] : Math.abs(ac) > 1.4 ? HOOD[3] : DECK);
     }
     cx.putImageData(im, 0, 0);
     TSPR.set(key, c);
@@ -4626,10 +4699,10 @@
     const key = (k ? 1 : 0) + ':' + d8;
     let c = TSHD.get(key);
     if (c) return c;
-    const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a);
-    c = document.createElement('canvas'); c.width = S; c.height = S;
-    const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) { const q = (j * S + i) * 4; d[q] = 20; d[q + 1] = 24; d[q + 2] = 18; d[q + 3] = 90; } }
+    const f = carFoot(TLEN[k], d8);
+    c = document.createElement('canvas'); c.width = TS; c.height = TS;
+    const cx = c.getContext('2d'), im = cx.createImageData(TS, TS), d = im.data;
+    for (let q = 0; q < TS * TS; q++) if (f[q]) { d[q * 4] = 20; d[q * 4 + 1] = 24; d[q * 4 + 2] = 18; d[q * 4 + 3] = 90; }
     cx.putImageData(im, 0, 0);
     TSHD.set(key, c);
     return c;
@@ -4662,8 +4735,8 @@
       else if (E.uy > 0) ctx.rect(-B9, E.y + 1, B9 * 2, B9 * 2); else ctx.rect(-B9, E.y - B9 * 2, B9 * 2, B9 * 2);
       ctx.clip();
     }
-    for (let k = 0; k < 4; k++) if (TPOS[k].on) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 5, TPOS[k].y - 5);
-    for (let k = 3; k >= 0; k--) if (TPOS[k].on) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 6, TPOS[k].y - 6);
+    for (let k = 0; k < 4; k++) if (TPOS[k].on) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 6, TPOS[k].y - 6);
+    for (let k = 3; k >= 0; k--) if (TPOS[k].on) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 7, TPOS[k].y - 7);
     ctx.restore();
     return true;
   }
@@ -4744,8 +4817,8 @@
       ctx.imageSmoothingEnabled = false;
       if (alpha < 1) ctx.globalAlpha *= alpha;
       ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
-      for (let k = 0; k < 4; k++) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 5, TPOS[k].y - 5);   // (round 16: its shadow)
-      for (let k = 3; k >= 0; k--) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 6, TPOS[k].y - 6);
+      for (let k = 0; k < 4; k++) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 6, TPOS[k].y - 6);   // (round 16: its shadow)
+      for (let k = 3; k >= 0; k--) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 7, TPOS[k].y - 7);
       ctx.restore();
       return;
     }
