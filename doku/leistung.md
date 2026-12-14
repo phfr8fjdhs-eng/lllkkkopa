@@ -2,6 +2,82 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Speicher genau, 14.12.2026
+Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), Pixel-Version, Erde. Die Nachbildung erkennt sich nicht als Handy (Linux meldet keinen groben Zeiger), darum der Sparmodus von Hand (`?spar=kgw`); ein echtes iPhone nimmt ihn von selbst. Je drei Läufe, PSS aller Prozesse:
+
+| | Startbildschirm | platziert | Spitze |
+| --- | ---: | ---: | ---: |
+| leerer Tab (about:blank) | 349 | | |
+| ohne Sparmodus | 850–980 | 1450–1500 | 1780–1900 |
+| Sparmodus `kgw` | 705–718 | 1020–1083 | 1202–1250 |
+| Sparmodus, Ringe und Inseln (heute) | 703–712 | 1038–1076 | 1193–1247 |
+| Sparmodus, ohne jeden Worker | 706–713 | 1003–1019 | 1162–1168 |
+| Sparmodus, ohne WebGL der Landschaft (`pixgl=0`) | 678–688 | 1009–1035 | 1174–1225 |
+| Sparmodus, Karte «Erde (leicht)» | 650–724 | 911–912 | 1013–1076 |
+| Sparmodus mit «Erde (leicht)» von selbst (`kgwl`, ab 14.12.2026 Standard auf dem Handy) | 570–658 | 830–855 | 966–1015 |
+
+JS der Seite (Chrome, `Runtime.getHeapUsage` mit Puffern, Sparmodus): Startbildschirm 180 MB, platziert 298 MB, gezoomt 310 MB. Davon Karte (6 Schichten zu 15.5 MB, `wcomp` 31 MB, `hgt` 4 MB), Spiel (`owner`, `stamp`, `taken` je 31 MB, `dirtyFlag`, `fallout` je 15.5 MB), Seewege 10 MB, Bild 8 MB.
+
+**Was das heisst:** Die Spieldaten sind etwa 310 MB auf der Seite und etwa 50 MB in den Workern. Der grösste Rest (500 MB und mehr in der Nachbildung) ist die Browser-Engine selbst: Code, Seite, Verwaltung des Speichers. Wie viel davon auf einem echten iPhone anfällt, zeigt nur das Gerät (Safari meldet keinen Speicher). Gewinne, die ohne Spieländerung noch gehen: Kartenschichten packen wie OpenFront (`cover`, `feat`, `snow` in ein Byte: −31 MB; `land`, `shore`, `mag` in ein Byte: −31 MB), `stamp` als Uint8 mit Rückstellen alle 255 Durchläufe (−15.5 MB), `dirtyFlag` in 2 Bit (−11.6 MB): zusammen etwa 90 MB. Mit Spieländerung: «Erde (leicht)» auf dem Handy, etwa −180 MB an der Spitze.
+
+## Fehlersuche und Ideen (13.12.2026, Abend)
+**Gesucht und nichts gefunden:** `fuzz.js` in allen vier Modi mit 12 Startwerten und 6000 Ticks (48 Spiele): alles robust. `ui.js` und `pinsel.js`: keine Fehler. Lange Spiele mit zufälligem Zoomen, Ziehen, Tippen, Tasten und Bauen (`/home/claude/scripts/soak.js`, nicht im Repo): Pixel-Version Erde in WebKit als iPhone (5 min), klassisch Welt in WebKit, Pixel-Version Erde in Chrome, Rohstoffe Erde in Chrome: keine Fehler und keine Abstürze. Die Warnung «GPU stall due to ReadPixels» kommt von Chrome ohne Grafikkarte (SwiftShader), nicht vom Spiel.
+
+**Geändert:**
+- `taken` (Langes Spiel, nur im Spiel-Worker) als Uint16 statt Int32: −31 MB auf der Erde. Der Zeitstempel wird auf 16 Bit gefaltet (`occStamp` in `src/04c_lang.js`), `occQ` behält den ganzen Tick. Prüfsumme (Welt, 120 Bots, Nationen, 6000 Ticks, `p.tiles`, `p.occ`, Truppen, Besitzer) vorher und nachher gleich, auch über den Überlauf (Tick 62 000 bis 68 000).
+- Landschaft (`freeImg`, `dropPart` in `src/06j_pixworld.js`): Weggeworfene Teile, Kacheln und Überlagerungen geben ihren Speicher sofort ab (Textur löschen, `ImageBitmap.close`, Canvas auf 0 × 0). Grund: WebKit-Fehler 195325, Safari hält den Speicher einer Canvas sonst bis zur nächsten Müllabfuhr und rechnet ihn dem Tab an. Im nachgestellten iPhone nicht messbar (im Rauschen), es schadet aber nicht.
+
+**Was Safari auf dem iPhone erlaubt** (WebKit-Bugzilla und Apple-Forum): Der Prozess einer Seite darf etwa 1,5 GB (weiche Grenze, ab da kann iOS ihn beenden) und höchstens 2 GB (harte Grenze, auch auf Geräten mit 12 GB) brauchen. Unsere Spitze im nachgestellten iPhone lag bei 1,9 bis 2,0 GB. Ziel also: deutlich unter 1,5 GB.
+
+**Wie OpenFront die Karte hält** (Quellcode `GameMapImpl.ts`): 1 Byte Gelände pro Feld (Land-, Ufer- und Meer-Bit, 5 Bit Höhe) und 1 Uint16 Zustand (12 Bit Besitzer, Bit für Verstrahlung, Bit für Verteidigung): 3 Bytes pro Feld. Bei uns im Spiel-Worker etwa 19, auf der Seite etwa 13 Bytes pro Feld. Unsere Werte (gemessen auf der Erde): `land` 0/1, `shore` 0 bis 2, `mag` 0 bis 30, `cover` 0 bis 7, `feat` 0 bis 12, `snow` 0/1, `isle` 0/1, `wcomp` bis 1113.
+
+**Ideen, nach Nutzen** (nicht gebaut, wartet auf Entscheid):
+1. **Gebaut am 14.12.2026:** A + B + C auf Handys von selbst (Touch, grober Zeiger, `navigator.deviceMemory` fehlt oder höchstens 4), `G.spar` in `src/06b_gl.js`, `?spar=0` schaltet aus. Noch offen: auf dem echten iPhone nachmessen (`docs/handy.html`, `?mess=1`).
+2. Karte gepackt wie bei OpenFront: `land`, `shore`, `mag` in ein Byte, `cover`, `feat`, `snow` in ein zweites, `isle` als Liste. 7 Bytes → 2 pro Feld, auf der Erde −77 MB je Kopie (Seite und Spiel-Worker: −155 MB). Rund 100 Lesestellen, viele in heissen Schleifen; Prüfsumme vorher und nachher.
+3. Besitzer und Verstrahlung in einem Uint16 (wie OpenFront): −15.5 MB je Kopie.
+4. Die Karte nur einmal im Speicher: `SharedArrayBuffer` für Seite, Spiel-Worker und Kachel-Worker. GitHub Pages setzt die nötigen Kopfzeilen nicht, ein Service-Worker kann sie aber nachreichen (Projekt «coi-serviceworker»). Grösster Gewinn (−300 MB und mehr), aber neu und auf Safari zu prüfen.
+5. Spielstand sichern: Das Spiel ist deterministisch, also genügen Startwert und Befehle, um nach einem Abbruch weiterzuspielen (wie die Wiederholungen bei OpenFront). Auf der Erde dauert das Nachrechnen von 10 Minuten aber etwa so lange wie das Spiel; besser alle paar Minuten ein Abbild des Spiegels.
+6. Pixel-Version auf Handys mit halber Kunstpixel-Dichte: die Landschaft braucht ein Viertel des Speichers, sieht aber gröber aus.
+
+## iPhone: Abbruch beim Platzieren und Reinzoomen (13.12.2026)
+Meldung von Blackout: Auf dem iPhone 16 Pro Max bricht die Pixel-Version zweimal ab, sobald er platziert und hineinzoomt. Safari beendet einen Tab ohne Meldung, wenn er zu viel Speicher braucht.
+
+**Nachgestellt** (`/home/claude/scripts/iphone.js`, nicht im Repo; so gebaut: Playwright WebKit, Gerät «iPhone 15 Pro Max», 430 × 739, `hardwareConcurrency` 6, Erde, Startbildschirm, platzieren in den Alpen, Zoom 2 bis 24, zweimal hin und her; gemessen wird die PSS aller Prozesse des Browsers alle 250 ms). Ein Lauf schwankt um etwa ±150 MB.
+
+| Stand | Spitze aller Prozesse | grösster Prozess |
+| --- | ---: | ---: |
+| `main` vorher | 1929, 1989 MB | 1830, 1887 MB |
+| Karte als Rohdaten (unten), sonst gleich | 1869 MB | 1764 MB |
+| A `?spar=k` Landschaft sparsam | 1825 MB | 1719 MB |
+| B `?spar=g` ohne Karte auf der Grafikkarte | 1673, 1844 MB | 1567, 1739 MB |
+| A + B | 1623 MB (ein Lauf brach ab) | 1517 MB |
+| C `?worker=0` Spiel auf der Seite | 1617, 1638 MB | 1512, 1533 MB |
+| A + B + C | 1212, 1232 MB | 1107, 1127 MB |
+| klassisch (`index.html`), zum Vergleich | 1537 MB | 1435 MB |
+
+**Wohin der Speicher geht** (Chrome, Heap-Schnappschüsse und `/proc`):
+- Spiel-Worker (Node, Erde, Langes Spiel, 1500 Ticks): 316 MB Arrays. Am grössten: `taken` 62 MB (Int32), `wcomp`, `owner`, `stamp` je 31 MB, `dirty` 16 MB, sieben Kartenschichten zu je 15.5 MB, `fallout` und `dirtyFlag` je 15.5 MB.
+- Seite im Spiel: 240 MB, fast alles die zweite Kopie der Karte (`land`, `mag`, `shore`, `cover`, `feat`, `snow`, `isle`, `wcomp`) und der Spiegel (`owner`, `fallout`, `dirtyFlag`).
+- **Der Nebel ist es nicht:** `fogCh`, `fogQ`, `fogDist`, `fogRound` zusammen unter 1 MB.
+- Startbildschirm vorher: Die drei Bilder der Erde (5600 × 2902) gingen je durch `<img>`, Canvas und `getImageData` (RGBA, 65 MB pro Kopie). In WebKit 880 MB eine Sekunde nach dem Laden, danach 610 MB.
+
+**Die Karte als Rohdaten** (für alle Versionen, `tools/erde_roh.py`, `raw` in `loadMap`, `src/07_ui.js`): Die drei Bilder liegen zusätzlich als Rohbytes mit zlib gepackt in `build/erde.json` (pro Bild der kleinste Filter: keiner, minus links oder minus oben). Die Seite entpackt sie mit `DecompressionStream` direkt in ein Byte pro Feld; die PNGs kommen nicht mehr in die Seite (die Seite wird 70 kB grösser). Die Karte ist Feld für Feld gleich: Prüfsummen aller Schichten wie aus den PNGs in Node, in Chrome und in WebKit, auch mit Inseln (Langes Spiel). In WebKit eine Sekunde nach dem Laden 606 statt 879 MB.
+
+**Varianten zum Ausprobieren** (`docs/handy.html`, alle mit `?mess=1`; die Spielregeln sind in allen gleich, nur Anzeige und wo das Spiel läuft):
+- A `?spar=k` (`SPARK` in `src/06j_pixworld.js`): ein Kachel-Worker und ein Überlagerungs-Worker, kein Vorwärmen der Heimat, kein Vorladen der nächsten Stufe, `SCRF` bleibt 1.
+- B `?spar=g` (`MapGL.wanted` in `src/06b_gl.js`): die Pixel-Seite ohne die flache Karte auf der Grafikkarte, weit weg die kleine 2D-Karte wie in Runde 12.
+- C `?worker=0` (gab es schon): Die Karte liegt nur einmal im Speicher. Die Simulation läuft im Hauptfaden, das Bild kann darum mehr ruckeln.
+- **Echt:** A + B + C senken die Spitze im nachgestellten iPhone um etwa 700 MB. **Nicht bekannt:** Ab wie viel Speicher Safari auf dem iPhone 16 Pro Max abbricht, und ob WebGL dort im Prozess der Seite zählt. Das zeigt der Test auf dem Gerät.
+
+## 13.12.2026: Messanzeige und Fehler aus PR #45
+- Auf einem echten Gerät messen: Seite mit `?mess=1` öffnen (z. B. `pixel.html?mess=1`). Die Werte oben links: Bilder/s, Abstand Median und 95 %, Bilder über 33 ms von den letzten 300, Skriptzeit pro Bild, Ticks/s, Heap, Kacheln.
+- `node test/speicher.js 4` (CPU 4×), vorher (`main` 6c346e3) und nachher, je ein Lauf: Heap 408 und 408 MB, Kacheln 28 MB, `View.draw` Median 1.8 und 1.2 ms (95 % 11.4 und 9.7, längstes 102 und 56 ms), Abstand Median 16.7 ms, 95 % 50 ms, über 33 ms 49 und 50 von 360, längstes Bild 867 und 117 ms. Die Speicherlecks in `MapGL` misst dieser Test nicht (ohne Grafikkarte); laut PR #45 31 MB und bis 64 MB auf der Erde. Das längste Bild nur aus einem Lauf, darum **wahrscheinlich**, nicht sicher.
+
+## Runde 14: Option «Blaue Spur» (10.12.2026)
+Nur Anzeige (`src/06k_spur.js`). Kosten pro Bild: für jedes Fahrzeug im Bild höchstens 13 Punkte auf dem Gleis und 20 Striche (Rand und Kern in je 5 Stufen); höchstens 40 Spuren und 12 Pulse; alles in festen Puffern, keine neuen Objekte pro Bild. Einmal pro Bild ein Blick auf jede Einheit (`scan`), nur wenn eine Variante gewählt ist.
+- `node test/spurlast.js 4 60` (Szene 173 mit 60 zusätzlichen eigenen Zügen, Handy 390 × 844, Schärfe 2, CPU 4× langsamer, mittlere Stufe; Zeit von `View.draw`): aus 2.42 ms (95 %: 3.5), A 3.22 ms (6.0) bei 36 Spuren, B 3.16 ms (5.5), D 3.54 ms (6.4) bei 12 Pulsen. Also rund 1 ms mehr pro Bild an der Grenze, gut unter 16 ms.
+- `FABRIKEN=1 node test/pixleistung.js 4 300` ohne und mit `Q=&spur=a`: kein messbarer Unterschied (Bild Mittel 8.9 bis 12.2 ms ohne, 9.7 bis 11.8 ms mit; die Streuung ist grösser). Auf der Erde fuhren dort fast keine eigenen Züge, darum zeigt `spurlast.js` den schlimmsten Fall.
+
 ## Was «viele Objekte» in diesem Spiel heisst
 Grenzland zählt Truppen als Zahl pro Land, nicht als einzelne Soldaten (siehe `vision.md`: «keine einzelnen Einheiten, die man von Hand schiebt»). Was mit dem Spiel wächst, sind darum:
 - **Felder der Karte:** Weltkarte 0.9 Mio., Erde 16.3 Mio. (5600 x 2902). Das ist die grösste Zahl im Spiel.
@@ -844,6 +920,7 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 | nach Block 4 und `upMax` 2 | 408 MB | 29 MB | – / 29 / 29 MB | 16.7 / 17 und 33 ms / 1 und 6 | 16.7 / 67 ms / 69 | 1175 MB | 42 MB |
 | nach Nachbesserung Strasse (304d698) | 408 MB | 29 bis 30 MB | – / 30 / 29 MB | 16.7 / 17 ms / 7 und 3 | 16.7 / 50 ms / 39 | 1118 MB | 42 MB |
 | nach Nachbesserung Block 4 (c6d093b, `SCRF`) | 408 MB | 29 MB | – / 29 / 30 MB | 16.7 / 17 ms / 1 und 2 | 16.7 / 50 ms / 26 | 1185 MB | 42 MB |
+| Versuch: Teile nah über `glTake` (e19b986, verworfen) | 408 MB | 29 bis 32 MB | – / 30 / 29 MB | 16.7 / 17 und 33 ms / 4 und 12 | 16.7 / 67 ms / 74 | – | – |
 
 - Zur Zeile «nach Nachbesserung Strasse»: «abgelehnte Kacheln» in `test/speicher.js` zählt jeden abgewiesenen Auftrag pro Durchlauf. Dieselbe Kachel kann also in vielen Bildern nacheinander zählen (zwischen 0 und 620 je nach Lauf). Abgewiesen wird, wenn die harte Grenze von 32 MB nur durch Kacheln frei würde, die nicht klar schlechter stehen; dann steht die gröbere Stufe ein (so gewollt, Block 1).
 - Zur Zeile «nach Nachbesserung Block 4»: Seit `SCRF` wächst die harte Grenze mit der Bildschirmfläche (1280 × 760 bei DPR 1 = 32 MB, höchstens das Vierfache). Bei der Messung (DPR 1) ändert das nichts: abgelehnte Kacheln 0, Kacheln höchstens 29 MB, gezählt in `prozesse.js` 32 MB. Alle Prozesse 1185 MB liegen 2 MB über Runde 12 (1183 MB); das ist im Rauschen dieser Messung (dieselbe Fassung gab 1118 bis 1185 MB).
@@ -863,3 +940,60 @@ Auftrag: `doku/pixel-auftrag.md` («Runde 13»). Messung wie Runde 12: `test/spe
 
 ### Block 2 und 3: Stadt, Hafen, Strasse
 - Die Stadt hat weniger, grössere Gebäude und Bilder. Speicher und Zoom bleiben wie nach Block 1 (Tabelle). Die Strasse neben dem Gleis entsteht jetzt aus einer Linie von Mittelpixeln, die verbreitert wird. Das ist nicht teurer als die Scheiben vorher und wird nur gebaut, wenn sich eine Strecke ändert (`ROADS`).
+
+### Nach Runde 13: Teile der nahen Stufe im Budget pro Bild (09.12.2026)
+Gemessen im selben Container, nacheinander, ohne andere Browser. `test/speicher.js 1` mit dem alten Stand (`1b81002`) als Argument zum Vergleich.
+
+| | Runde 13 (`1b81002`) | neu |
+| --- | --- | --- |
+| CPU 1×, über 33 ms von 360 | 12, 13, 11, 6 (Mittel 10.5) | 13, 8, 12, 10, 15, 14, 8 (Mittel 11.4) |
+| CPU 1×, längstes Bild | 50 bis 67 ms | 50 bis 67 ms |
+| CPU 4×, Median | 16.7 ms (Schlussprüfung) | 16.7 ms, 95 % 66.7, 70 über 33 ms |
+| Heap nach dem Zoom | 408 MB | 408 MB |
+| Kacheln | höchstens 32 MB | 26 bis 29 MB |
+| Alle Prozesse | 1177 MB (Schlussprüfung) | 1183 MB |
+
+Ergebnis: kein messbarer Unterschied, die Streuung ist grösser als der Effekt. Der Container streut heute stärker als bei Block 1 (dort 1 und 4 von 360). Das Ziel von höchstens 10 von 360 Bildern erfüllt in diesem Container weder der alte noch der neue Stand sicher.
+
+## Zoomen schneller und flüssiger (10.12.2026)
+Klage: Zoomen ruckelt und geht zu langsam. Umbau in `doku/aenderungen.md` («Zoomen schneller und flüssiger»).
+
+### Die 91.7 ms bei mittlerem Zoom: nicht echt
+`MODE=lang CPU=4 node test/zoom_lang.js welt 4000` zeigte bei einer Zoomstufe 90 bis 100 ms pro Bild «in `drawStructures`», bei jedem Lauf auf einer anderen Stufe (einmal zz 3.78, einmal zz 1.51). Nachgeprüft mit einem Bild nach dem anderen, jedes mit `getImageData` fertig gemalt:
+- JavaScript von `View.draw`: 2 bis 5 ms bei CPU 4× auf allen Stufen (2D und `&gl=1`). `drawStructuresSym` allein 0.2 bis 2.7 ms.
+- Malen ohne Grafikkarte (Chrome malt das 2D-Bild headless auf dem Prozessor): 25 bis 49 ms pro Bild, einzelne Stapel bis 230 ms.
+- Ursache der Spitze: Der Test zeichnete 30 Bilder hintereinander, ohne sie zu zeigen. Chrome sammelt die Zeichenbefehle und malt den ganzen Stapel, sobald er zu gross wird, in der Funktion, die gerade zeichnet. Im Browser wird jedes Bild gezeigt, der Stapel bleibt klein, und mit Grafikkarte malt sie. `test/zoom_lang.js` malt jetzt jedes Bild fertig und zeigt «malen» getrennt.
+- Echt ist: Ohne WebGL (`?gl=0` oder ein Gerät ohne) kostet die grosse Karte der Erde als 2D-Bild beim Zoomen 10 bis 12 ms JavaScript pro Bild bei CPU 4× (`drawImage` der ganzen Karte, verkleinert und geglättet). Mit Grafikkarte entfällt das. Nicht geändert: Ohne Glätten flimmerte die Karte beim Hinauszoomen.
+
+### Vorher und nachher: `node test/zoom_schnell.js` (Erde, 1000 Ticks, ohne Worker, Chrome headless)
+Ein Klick = deltaY 100, alle Klicks für den ganzen Weg in 1 s hinein, 0.3 s Pause, 1 s hinaus. Vorher derselbe Test gegen `main` vom 10.12.2026. Bildabstand in ms (Mittel / 95 % / max), `View.draw` in ms (Mittel / 95 %). Der Punkt unter der Maus wandert in allen Läufen 0 px.
+
+| Fall | vorher Bild | vorher draw | vorher erreicht | nachher Bild | nachher draw | nachher erreicht |
+| --- | --- | --- | --- | --- | --- | --- |
+| klassisch, CPU 1× | 16.7 / 16.7 / 16.8 | 5.5 / 11.0 | ×26.6 von ×98 | 16.7 / 16.7 / 16.8 | 4.3 / 9.5 | ×98 |
+| klassisch, CPU 4× | 29.9 / 50.1 / 66.8 | 18.4 / 44.2 | ×26.6 | 23.5 / 50.0 / 66.7 | 12.5 / 34.7 | ×98 |
+| Langes Spiel, CPU 1× | 16.7 / 16.8 / 16.8 | 5.2 / 10.2 | ×26.6 | 16.7 / 16.8 / 16.8 | 4.0 / 9.0 | ×98 |
+| Langes Spiel, CPU 4× | 52.1 / 83.3 / 83.4 | 22.7 / 46.0 | ×26.6 | 40.4 / 66.7 / 83.3 | 15.3 / 36.2 | ×98 |
+| Langes Spiel, CPU 4×, `&gl=1` | 62.3 / 83.3 / 83.4 | 6.4 / 13.2 | ×26.6 | 59.7 / 66.8 / 66.8 | 3.9 / 7.6 | ×98 |
+| Pixel-Version, CPU 4× | 31.0 / 66.7 / 83.4 | 6.9 / 16.4 | ×26.6 | 35.9 / 83.4 / 116.6 | 7.9 / 27.1 | ×98 |
+
+- Mit denselben 18 Klicks kam man vorher nur auf ×26.6 (zz 7.6), jetzt ganz nah (×98, zz 28) und ganz hinaus.
+- `View.draw` braucht beim Zoomen 20 bis 40 % weniger, vor allem durch das leichte Bild (Namen, Ringe, Stufenzahlen). Wahrscheinlich, nicht einzeln gemessen: Schrift in jedem Bild in neuer Grösse muss der Browser jedes Mal neu rastern, das fällt weg.
+- Bildabstand headless ohne Grafikkarte: vor allem das Malen auf dem Prozessor (siehe oben), mit `&gl=1` SwiftShader (Grafikkarte in Software). Mit echter Grafikkarte wahrscheinlich nahe 16.7 ms, nicht gemessen.
+- Pixel-Version: Nachher geht derselbe Weg bis zu den nahen Stufen, die vorher gar nicht erreicht wurden. Dort entstehen neue Kacheln, daher die Spitze von 117 ms. Kein Vergleich auf gleicher Strecke; die Sperre nach dem Zoomen (`settleMs` am gewünschten Zoom, Runde 13) gilt während des Gleitens weiter.
+
+## Runde 15: Stadt gründen und ausbauen ohne Ruckeln (11.12.2026)
+Messung mit `node test/stadtruckeln.js [cpu] [zoom]` (Erde, Pixel-Version, Spiel angehalten, eine eigene Stadt auf freiem Land, Chrome headless). Pro Fall sechs Aktionen (Stadt setzen, Ausbau auf Stufe 3, 5, 7, 9 und 30), nach jeder Aktion 149 Bilder, zusammen 894 Bilder. Zoom «Spiel» (cam.z 12) und «nah» (cam.z 60). Vorher = `main` vor der Runde (Worktree, gleich gebaut), nachher = dieser Stand nach der Nachbesserung (Code vorgewärmt, siehe unten). Mehrere Läufe getrennt durch «;».
+
+| Fall | vorher über 33 ms | vorher längstes Bild | vorher Kacheln neu pro Aktion | nachher über 33 ms | nachher längstes Bild | nachher Kacheln neu | Stadtbild bauen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CPU 1×, Spiel | 0 | 33.3 ms | 2 | 0 | 16.8 ms | 0 | 2 bis 6 ms |
+| CPU 1×, nah | 1 | 33.4 ms | 2 | 0 | 16.8 ms | 0 | 2 bis 19 ms |
+| CPU 4×, Spiel | 10; 22; 13 (Prüfer) | 50.1 ms | 2 | 0; 1 | 33.4 ms | 0 | 10 bis 29 ms |
+| CPU 4×, nah | 7 | 50.1 ms | 2 | 0; 1 | 33.4 ms | 0 | 11 bis 31 ms |
+
+- Echt: Gründen und Ausbauen bauen keine Kachel mehr neu (vorher 2 pro Aktion, auf jeder Zoomstufe, im Kachel-Worker und danach Hochladen auf die Grafikkarte). Bei CPU 4× gehen die Bilder über 33 ms von 7 bis 22 auf 0 bis 1 von 894 zurück, das längste Bild von 50 auf 33 ms.
+- Erster Stand (vor der Prüfung): CPU 4×, Spiel 1 bis 3 von 894, aber einzelne Bilder bis 117 ms (Prüfer) und `View.draw` bis 92 ms, immer beim ersten Bild einer neuen Stufe. Ursache: Das Stadtbild kostet mit warmem Code 1 bis 4 ms (Node), beim ersten Mal ein Vielfaches (JIT, kalter Code, Müllabfuhr). Nachbesserung: Die Seite baut nach dem Laden in ruhigen Momenten (`requestIdleCallback`) neun Stadtbilder aller Typen und wirft sie weg (`src/06f_pixdraw.js`). Danach kostet das Bauen bei CPU 4× noch 10 bis 31 ms (Spalte «Stadtbild bauen», gemessen in `stadtruckeln.js` um `G.PixArt.city`).
+- Was bleibt: Ein neues Stadtbild kostet bei CPU 4× bis etwa 30 ms in einem Bild, einmal pro Stadt und Stufe. Wahrscheinlich gut genug. Möglich wäre, es in einem Worker zu bauen.
+- Den Typ der Stadt (Kreis mit Radius 6 und 18 Feldern über das gemalte Bild) rechnet der Kachel-Worker. Auf der Seite hätte das 40 bis 100 ms gekostet, also selbst geruckelt.
+- Ohne Aktion (Ruhe) 0 Bilder über 33 ms in allen Fällen; die Streuung des Containers bleibt (siehe «Runde 13»).

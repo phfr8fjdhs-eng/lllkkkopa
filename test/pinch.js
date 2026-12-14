@@ -1,7 +1,7 @@
 // Two-finger zoom on a phone: the map point that was between the fingers when the pinch began
 // must still be between them afterwards, also while the fingers move sideways, at the zoom limits
 // and after a finger whose lift was never reported.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

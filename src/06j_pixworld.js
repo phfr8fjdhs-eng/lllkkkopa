@@ -19,6 +19,16 @@
   'use strict';
   const S = G.PIX_STYLE, PM = G.PixMap;
   const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0, denied: 0 } };
+  // 13.12.2026 (as map viewers do: the stages next to the view are loaded ahead, prefetch): a strong device
+  // (8 GB of memory and 8 cores or more, as Chrome reports them) keeps three times the tiles and runs more
+  // tile workers, so the stage above and below the view fit beside it; phones keep the numbers of round 13
+  const DEVF = (function () { try { return (navigator.deviceMemory || 0) >= 8 && (navigator.hardwareConcurrency || 0) >= 8 ? 3 : 1; } catch (e) { return 1; } })();
+  PW.devf = DEVF;
+  // ?spar=k (13.12.2026, a version to try on the phone, doku/leistung.md «iPhone»): the landscape thrifty,
+  // one tile worker and one overlay worker, no tiles made ahead (home, next stage), the cap not grown
+  // with the screen. Display only. On phones by itself since 14.12.2026 (G.spar in src/06b_gl.js).
+  const SPARK = !!(G.spar && G.spar('k'));
+  PW.spark = SPARK;
   const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
 
   // ---------------------------------------------------------------- scale and stages
@@ -51,6 +61,17 @@
     return best;
   };
   PW.zMax = function (K, dpr) { return 4 * K / dpr; };
+  // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
+  // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
+  // jumped; View.glideStep takes the next of these for each click)
+  PW.levels = function (K, dpr, zMax) {
+    const out = [];
+    for (let lv = 2; lv >= 0; lv--) {
+      const k = kOf(K, lv);
+      for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) out.push(n * k / dpr);
+    }
+    return out;
+  };
 
   // ---------------------------------------------------------------- the source of the map pictures
   // one Source per map (the derived layers per block are kept in it)
@@ -71,7 +92,7 @@
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; PARTS.clear(); CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); } CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -83,7 +104,7 @@
   // (a coarse tile, stage 2 and up, a few kB, not wanted this frame: after the fine ones, before those
   // in view; the stand-ins of the stages passed when zooming were made again on each way back, and
   // took the cores from the picture: test/speicher.js, doku/leistung.md «Runde 13»)
-  function rankOf(t, key) { const r = t.pf === FRAME ? t.pr : t.lv >= 2 ? 200 + (FRAME - t.seen) / 1e4 : 1000 + FRAME - t.seen; return HOMEK.has(key) ? r - 1e6 : r; }
+  function rankOf(t, key) { const r = t.pf === FRAME ? t.pr : t.lv >= 2 ? 200 + (FRAME - t.seen) / 1e4 : 1000 + FRAME - t.seen; return HOMEK.has(key) ? Math.min(r, 150) : r; }
   function usedBytes() {
     let b = BYTES;
     for (const j of BUSY.values()) b += j.need || 0;
@@ -100,10 +121,10 @@
   function admit(job) {
     const t = CACHE.get(keyOf(job.lv, job.tx, job.ty));
     job.need = job.part ? job.aw * job.ah * 8 : Math.max(0, job.aw * job.ah * (roadIn(job) ? 13 : 9) - (t && t.cv ? t.bytes : 0));
-    const cap = S.capMB * SCRF * 1048576;
+    const cap = S.capMB * SCRF * DEVF * 1048576;
     let used = usedBytes();
     if (used + job.need <= cap) return true;
-    const jr = HOMEK.has(keyOf(job.lv, job.tx, job.ty)) ? job.prio - 1e6 : job.prio;
+    const jr = job.prio;
     if (!VICT) {
       VICT = [];
       for (const [key, c] of CACHE) if (c.cv && c.lv !== TOP && !BUSY.has(key)) VICT.push([rankOf(c, key), key, c]);
@@ -127,15 +148,20 @@
   }
   // the memory of the tiles and parts (test/speicher.js, the panel of ?messen=1)
   function statsUpd() { let b = BYTES; for (const p of PARTS.values()) b += p.cv.width * p.cv.height * 8; PW.stats.tiles = CACHE.size; PW.stats.bytes = b; }
+  // (13.12.2026, iPhone: Safari keeps a canvas's memory until it is collected, often long after, and
+  // counts it against the tab: WebKit bug 195325; set to 0 × 0 it goes at once. An ImageBitmap: close)
+  function freeImg(img) { if (!img) return; glDrop(img); if (img.close) img.close(); else if (img.width !== undefined && img.getContext) { img.width = 0; img.height = 0; } }
+  PW.freeImg = freeImg;
+  function dropPart(pk) { const pt = PARTS.get(pk); if (pt) { freeImg(pt.cv); PARTS.delete(pk); } }
   function drop(key, t) {
     CACHE.delete(key); BYTES -= t.bytes;
     // an ImageBitmap gives its memory back at once (round 11: its texture too, and the overlay's)
-    glDrop(t.cv); if (t.cv && t.cv.close) t.cv.close();
-    if (t.ov && !t.ovBusy) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
+    freeImg(t.cv);
+    if (t.ov && !t.ovBusy) freeImg(t.ov);
     statsUpd();
   }
   function evict() {
-    const max = S.cacheMB * 1048576;
+    const max = S.cacheMB * DEVF * 1048576;
     if (BYTES <= max) return;
     const all = [];
     // (round 13: only the fine tiles not wanted this frame; the coarse ones and those in view give way only
@@ -220,10 +246,11 @@
         } catch (err) { /* only a warm-up */ }
         return;
       }
+      if (m.town) { let site = null; try { site = G.PixMap.townSite(src, m.x, m.y, m.K, m.ox, m.oy); } catch (err) { /* the page asks again */ } postMessage({ town: m.town, gen: m.gen, site: site }); return; }   // round «Stadt-Typen»
       if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
         let px = null;
         try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
-        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined') {
+        if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined' && m.aw && m.ah) {   // (13.12.2026: an empty overlay threw in the worker, «ImageData: width is zero»)
           createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) { postMessage({ gen: m.gen, bm: bm }, [bm]); }, function () { postMessage({ gen: m.gen, px: px }, [px.buffer]); });
         } else postMessage({ gen: m.gen, px: px }, [px.buffer]);
         return;
@@ -251,10 +278,10 @@
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
       // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
-      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = Math.max(1, Math.min(big ? (cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones)
+      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = SPARK ? 1 : Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
-        w.onmessage = function (e) { done(slot, e.data); };
+        w.onmessage = function (e) { if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
         w.onerror = function () { slot.dead = true; };
         WK.push(slot);
       }
@@ -270,12 +297,18 @@
   }
   function done(slot, m) {
     const job = slot.job;
+    // (13.12.2026, from PR #45: the answer to a job given before PW.clear came while the slot's new job
+    // was under way; it freed the slot, the new job's answer was thrown away and its tile stayed busy for good)
+    if (job && m.id !== job.id) return;
     slot.job = null;
     if (!job || m.gen !== GEN) return;
     BUSY.delete(job.key);
     store(job, { px: m.px, bm: m.bm, mask: m.mask, aw: job.aw, ah: job.ah });
     if (PW.log) PW.log.push([Math.round(perf.now()), job.lv, job.part ? 'p' : 't', job.tx, job.ty, Math.round(perf.now() - job.t0), Math.round(job.prio)]);   // tests only
     PW.stats.jobs++; PW.stats.ms = perf.now() - job.t0;
+    // 13.12.2026: the next job at once, not only with the next picture (a browser draws a covered or
+    // background window once a second, and the view then took 20 s instead of 0.5 s to be sharp)
+    if (!HOLD && QUEUE.length) pump();
   }
   function geom(job) {
     const g = GAME, map = g.map, K = PW.K(g), lv = job.lv, k = kOf(K, lv), F = fieldsOf(lv);
@@ -287,7 +320,7 @@
   }
   function pump() {
     const ws = workers().filter(function (s) { return !s.dead; });
-    if (!ws.length) { runInline(); return; }
+    if (!ws.length) { if (perf.now() - ZOOM[1] >= S.settleMs) runInline(); return; }   // (from PR #45: a tile on the page is some 100 ms, not while zooming)
     if (QUEUE.length && ws.some(function (s) { return s.map !== GAME.map; })) mapMsgs(GAME.map, ws);
     VICT = null;
     for (const slot of ws) {
@@ -295,8 +328,8 @@
       let job = null;
       while (QUEUE.length && !job) { const j = QUEUE.shift(); geom(j); if (admit(j)) job = j; }
       if (!job) break;
-      job.t0 = perf.now(); slot.job = job; BUSY.set(job.key, job);
-      slot.w.postMessage({ id: ++JOBID, gen: GEN, ax0: job.ax0, ay0: job.ay0, aw: job.aw, ah: job.ah, k: job.k, K: job.K, detail: job.detail, scale: job.scale, structs: job.structs });
+      job.t0 = perf.now(); job.id = ++JOBID; slot.job = job; BUSY.set(job.key, job);
+      slot.w.postMessage({ id: job.id, gen: GEN, ax0: job.ax0, ay0: job.ay0, aw: job.aw, ah: job.ah, k: job.k, K: job.K, detail: job.detail, scale: job.scale, structs: job.structs });
     }
   }
   // one job at a time on the page, as long as this frame's time allows (at least one per frame,
@@ -437,7 +470,7 @@
   function ctyDraw(ctx, g, lv, x, y, w, h, OX, OY, zd) {
     if (lv < 1 || ctx === NOCTX) return;
     const cv = ctyCanvas(g), f = CTY.f, a0 = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled;
-    ctx.globalAlpha = lv >= 2 ? S.fillFar : S.ctyMid; ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = lv >= 2 ? S.fillFar : S.fill ? Math.max(S.ctyMid, S.fillMid) : S.ctyMid; ctx.imageSmoothingEnabled = true;
     ctx.drawImage(cv, x / f, y / f, w / f, h / f, OX + x * zd, OY + y * zd, w * zd, h * zd);
     ctx.globalAlpha = a0; ctx.imageSmoothingEnabled = sm;
   }
@@ -454,19 +487,56 @@
       const c0 = Math.max(0, Math.floor(x0 * F0f / CS) - 2), r0 = Math.max(0, Math.floor(y0 * F0f / CS) - 2), c1 = Math.min(CW - 1, Math.ceil((x1 + 1) * F0f / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((y1 + 1) * F0f / CS) + 1);
       let f = 1;
       for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
-      return v + ':' + f;
+      return v + ':' + f + (S.fill ? 'F' : '');
     }
-    return v + ':-';
+    return v + ':-' + (S.fill ? 'F' : '');
   }
   // the colour of every player by id (0xBBGGRR), made anew when players come
-  let PAL = null;
+  let PAL = null, PALN = -1;
   function palOf(g) {
     const P = g.players;
-    if (!PAL || PAL.length !== P.length) {
-      PAL = new Uint32Array(P.length);
+    let ns = 0;
+    for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned) ns++;
+    if (!PAL || PAL.length !== P.length || PALN !== ns) {
+      PAL = new Uint32Array(P.length); PALN = ns;
       for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = G.PixMap.calm((P[i].b << 16) | (P[i].g << 8) | P[i].r);   // (round 13, block 4: calmer colours on the map, G.PixMap.calm)
+      apart(g, P, PAL);
     }
     return PAL;
+  }
+  // Round 14, part A point 2 (open since round 13: Hungary and its northern neighbour ΔE 8): two
+  // players who start near each other and whose calm colours are nearly alike (ΔE under 14) part by
+  // lightness: the later one lighter or darker by 0.14, as the political maps part neighbours. Page
+  // only, once when players come (pairs of the spawned: 170 nations, 14 000 pairs).
+  function lab(c) {
+    const f = function (v) { v /= 255; v = v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; return v; };
+    const r = f(c & 255), gg = f((c >> 8) & 255), b = f((c >> 16) & 255);
+    const X = (0.4124 * r + 0.3576 * gg + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * gg + 0.0722 * b, Z = (0.0193 * r + 0.1192 * gg + 0.9505 * b) / 1.08883;
+    const t = function (v) { return v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116; };
+    return [116 * t(Y) - 16, 500 * (t(X) - t(Y)), 200 * (t(Y) - t(Z))];
+  }
+  function lighten(c, dl) {
+    const r = (c & 255) / 255, gg = ((c >> 8) & 255) / 255, b = ((c >> 16) & 255) / 255;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+    let l = (mx + mn) / 2, h = 0;
+    const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+    if (d) h = mx === r ? 60 * (((gg - b) / d) % 6) : mx === gg ? 60 * ((b - r) / d + 2) : 60 * ((r - gg) / d + 4);
+    if (h < 0) h += 360;
+    l = Math.max(0.3, Math.min(0.76, l + (l < 0.53 ? dl : -dl)));
+    const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = l - C / 2, k = Math.floor(h / 60) % 6;
+    const rr = [C, X, 0, 0, X, C][k], g2 = [X, C, C, X, 0, 0][k], bb = [0, 0, X, C, C, X][k];
+    return (Math.round((bb + m) * 255) << 16) | (Math.round((g2 + m) * 255) << 8) | Math.round((rr + m) * 255);
+  }
+  function apart(g, P, pal) {
+    const W = g.W, R = Math.max(40, W * 0.09), idx = [], L = [];
+    for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned && P[i].spawnTile >= 0 && P[i] !== g.human) { idx.push(i); L.push(lab(pal[i])); }
+    for (let a = 0; a < idx.length; a++) for (let b = a + 1; b < idx.length; b++) {
+      const i = idx[a], j = idx[b], ti = P[i].spawnTile, tj = P[j].spawnTile, dx = ti % W - tj % W, dy = ((ti / W) | 0) - ((tj / W) | 0);
+      if (dx * dx + dy * dy > R * R) continue;
+      const A = L[a], B = L[b];
+      if (Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) >= 14) continue;
+      pal[j] = lighten(pal[j], 0.14); L[b] = lab(pal[j]);
+    }
   }
   // the overlay job of a tile: everything G.PixMap.overlay needs, copied (the game goes on meanwhile)
   function ovJob(g, t, K, viewObj) {
@@ -485,7 +555,7 @@
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
-      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA };
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
@@ -498,7 +568,7 @@
     try {
       const pre = 'globalThis.G = ' + JSON.stringify({ CLIMATE: G.CLIMATE, PIX_VIEW: G.PIX_VIEW, PIX_STYLE: G.PIX_STYLE, PIX_PAL: G.PIX_PAL, PIX_PAL_MAP: G.PIX_PAL_MAP }) + ';\n';
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
-      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2, n = Math.max(1, Math.min(2, cores - 3));   // (beside the tile workers: two from 5 cores)
+      const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2, n = SPARK ? 1 : Math.max(1, Math.min(2, cores - 3));   // (beside the tile workers: two from 5 cores)
       const pool = [];
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, busy: [] };
@@ -610,6 +680,11 @@
     return v;
   }
   const OPENC = new Map();
+  // Round «Stadt-Typen»: a modern town is no longer painted into the tiles (its ground, the clearing, the
+  // flattened land): placing or growing one made the tiles round it anew, a stutter. Its picture brings a
+  // plate of its own (G.PixArt.city). The medieval towns, laid aside, keep their ground in the tiles.
+  function townsOwn() { return G.PIX_STYLE.era !== 'mittelalter'; }
+  PW.townsOwn = townsOwn;
   // round 10, block 1: the lists are made again only when the stage's tile size changes or every
   // BUCKET_EVERY frames (a quarter second), not every frame (zooming: 2 ms a frame and the garbage
   // of a signature string per tile); a new building comes into its tile at most that much later
@@ -628,6 +703,7 @@
     for (const u of g.structAt.values()) {
       const kind = G.PixDraw.kindOf(u);
       if (!kind || (towns && kind !== 'city') || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
+      if (kind === 'city' && townsOwn()) continue;   // round «Stadt-Typen»: a modern town brings its own ground (G.PixArt.city), the tiles stay as they are
       const st = stCode(u, kind), f = foot(kind, lvlOf(u, kind)), off = PW.placeOf(u), ru = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
       for (let ty = Math.floor((u.y - ru) / F); ty <= Math.floor((u.y + ru) / F); ty++) for (let tx = Math.floor((u.x - ru) / F); tx <= Math.floor((u.x + ru) / F); tx++) {
         const key = ty * 4096 + tx;
@@ -794,6 +870,48 @@
     CVAR.set(u, { st: st, v: best });
     return best;
   };
+  // Round «Stadt-Typen» (doku/stil.md, «Stadt-Typen»): the type of a modern town and the water round it,
+  // from the map alone (G.PixMap.townSite), so the same on every device and fixed from its founding (the
+  // map does not change). Worked out in a landscape worker (40 to 100 ms each on the page: a stutter of
+  // its own when a town is founded), on the page only without workers. Until the answer is there
+  // G.pixCityType gives −1 and the town's picture waits (a dot in the owner's colour). Page only.
+  const SITE = new Map(), SITEQ = new Map();
+  let WETID = 0;
+  function siteKey(u, ox, oy) { return u.y * 65536 + u.x + '/' + (ox | 0) + ',' + (oy | 0); }
+  function siteAsk(u, ox, oy) {
+    const g = GAME, key = siteKey(u, ox, oy);
+    let v = SITE.get(key);
+    if (v) return v;
+    if (SITEQ.has(key)) return null;
+    const K = PW.K(g), ws = workers().filter(function (s) { return !s.dead; });
+    if (!ws.length) { v = PM.townSite(source(g.map), u.x, u.y, K, ox | 0, oy | 0); if (v.wet) v.wet.id = ++WETID; SITE.set(key, v); return v; }
+    if (ws.some(function (s) { return s.map !== g.map; })) mapMsgs(g.map, ws);
+    const slot = ws[(SITEQ.size + SITE.size) % ws.length];
+    SITEQ.set(key, GEN);
+    slot.w.postMessage({ town: key, gen: GEN, x: u.x, y: u.y, K: K, ox: ox | 0, oy: oy | 0 });
+    return null;
+  }
+  function siteDone(m) {
+    SITEQ.delete(m.town);
+    if (m.gen !== GEN || !m.site) return;
+    if (m.site.wet) m.site.wet.id = ++WETID;
+    SITE.set(m.town, m.site);
+    if (SITE.size > 4000) { let n = 1000; for (const k of SITE.keys()) { SITE.delete(k); if (--n <= 0) break; } }
+  }
+  // 0 normal, 1 sand town, 2 snow town; −1 not known yet
+  G.pixCityType = function (u) {
+    const g = GAME;
+    if (!g || !g.map || G.PIX_STYLE.era === 'mittelalter') return 0;
+    const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0);
+    return v ? v.type : -1;
+  };
+  // the water round it ({ R, m } or null, G.PixMap.townSite), undefined while not known
+  PW.cityWet = function (u) {
+    const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0);
+    return v ? v.wet : undefined;
+  };
+  // the shares (test/stadttypen.js), worked out at once
+  PW.cityTypeAt = function (g, x, y) { return PM.townSite(source(g.map), x, y, PW.K(g), 0, 0, true); };
   function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }
   PW.stCode = stCode;
   // round 5: where a building's picture and ground stand off its tile (art pixels), so no river runs
@@ -909,7 +1027,13 @@
   }
   // the visible tiles of the stage for the camera
   function view(viewObj, g, z, ox, oy) {
-    const dpr = viewObj.dpr, K = PW.K(g), lv = PW.stage(K, z, dpr), F = fieldsOf(lv), W = g.W, H = g.H;
+    const dpr = viewObj.dpr, K = PW.K(g);
+    // (14.12.2026: under two fingers, or gliding after them, the stage of the pinch's start is held while the
+    // zoom stays within half and twice of it: its tiles are drawn larger or smaller instead of waiting for
+    // the tiles of each stage passed, View.zoomFree)
+    let lv = PW.stage(K, z, dpr);
+    if (viewObj.zFree && viewObj.zLock) { const r = z / viewObj.zLock; if (r > 0.5 && r < 2) lv = PW.stage(K, viewObj.zLock, dpr); }
+    const F = fieldsOf(lv), W = g.W, H = g.H;
     const vx0 = Math.max(0, Math.floor(-ox / z)), vy0 = Math.max(0, Math.floor(-oy / z));
     const vx1 = Math.min(W, Math.ceil((viewObj.cw - ox) / z)), vy1 = Math.min(H, Math.ceil((viewObj.ch - oy) / z));
     return { K: K, lv: lv, F: F, k: kOf(K, lv), vx0: vx0, vy0: vy0, vx1: vx1, vy1: vy1 };
@@ -925,7 +1049,7 @@
       const kind = G.PixDraw.kindOf(u);
       const rr = kind === 'city' ? r + RC(g, u) : r;   // (as buckets)
       if (u.x < tx * F - rr || u.y < ty * F - rr || u.x >= (tx + 1) * F + rr || u.y >= (ty + 1) * F + rr) continue;
-      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;
+      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u)) || (kind === 'city' && townsOwn())) continue;
       const f = foot(kind, lvlOf(u, kind));
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
@@ -969,9 +1093,27 @@
   // map of the other style (stage 7 was tried: one art pixel for 8 fields, a blur near); made when the
   // workers have nothing nearer to do (stage 5 was tried too: 11 MB more than before round 10)
   const TOP = 6;
+  // 13.12.2026 (map viewers load the zoom next to the view ahead, Mapbox «prefetchZoomDelta»): when the
+  // workers have nothing of the view left to do, the stage one finer for the middle half of the view (what
+  // a click of the wheel in the middle shows) and the stage one coarser for twice the view, up to the far
+  // stage; at the far stage the middle stage for the middle of the view. Last of all (prio 300 and up),
+  // and never in place of a tile in view (admit ranks by prio)
+  function prefetch(g, lv, v) {
+    if (QUEUE.length || !WK || !WK.length || WK.some(function (sl) { return sl.job; })) return;
+    const F = fieldsOf(lv), cx = (v.vx0 + v.vx1) / 2, cy = (v.vy0 + v.vy1) / 2, hw = (v.vx1 - v.vx0) / 2, hh = (v.vy1 - v.vy0) / 2;
+    const ask = function (l, r, prio0) {
+      if (l < 0 || l >= S.plainLv || fieldsOf(l) !== F) return;   // (the stages 0 to 2 share one tile grid, so the bucket of the view serves)
+      for (let ty = Math.max(0, Math.floor((cy - hh * r) / F)); ty * F < Math.min(g.H, cy + hh * r); ty++) for (let tx = Math.max(0, Math.floor((cx - hw * r) / F)); tx * F < Math.min(g.W, cx + hw * r); tx++) {
+        const key = ty * 4096 + tx;
+        want(l, tx, ty, sigAt(key), BUCKET.get(key) || NONE, prio0 + Math.abs(tx + 0.5 - cx / F) + Math.abs(ty + 0.5 - cy / F));
+      }
+    };
+    if (lv >= S.plainLv) { if (lv === S.plainLv) ask(lv - 1, 0.5, 300); return; }
+    ask(lv - 1, 0.5, 300);
+    ask(lv + 1, 2, 320);
+  }
   function prewarm(g, lv, v) {
-    const FT = fieldsOf(TOP);
-    for (let ty = 0; ty * FT < g.H; ty++) for (let tx = 0; tx * FT < g.W; tx++) want(TOP, tx, ty, '', NONE, 150 + tx + ty);   // after the view and the home tiles: the first sharp view does not wait
+    // (13.12.2026: the overview of the whole map is no more asked for: far the map of the normal game stands)
     const h = g.human;
     if (!h) return;
     const spawn = h.spawnTile !== undefined && h.spawnTile >= 0;   // chosen, even before the game runs: start then
@@ -1048,6 +1190,16 @@
   // stage has a coarser one standing in (at the rim of the view), as before. A new stage, or a jump
   // of the camera further than the view, asks anew.
   const SHOW = { lv: -1, ok: false, x: 0, y: 0 };
+  // the landscape against the map of the normal game (13.12.2026): since when the zoom is at the far
+  // stages (at), the stage shown before (from); the cross-fade is the opacity of the landscape's canvas
+  const PLAIN = { lv: -1, at: -1e9, from: -1 };
+  // how much of the landscape shows over the map of the normal game now (1: all, the map under it unseen)
+  function plainOp(now, lv, FL) {
+    if (FL < 0) return 0;
+    if (lv >= S.plainLv) return Math.max(0, 1 - (now - PLAIN.at) / S.plainFadeMs);
+    if (FADEFROM < 0) return Math.min(1, (now - FADEAT) / S.plainFadeMs);
+    return 1;
+  }
   function complete(v, l, whole) {
     const F2 = fieldsOf(l);
     for (let ty = Math.floor(v.vy0 / F2); ty * F2 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F2); tx * F2 < v.vx1; tx++) {
@@ -1061,18 +1213,21 @@
     const cx = (v.vx0 + v.vx1) / 2, cy = (v.vy0 + v.vy1) / 2;
     if (SHOW.lv !== v.lv || Math.abs(cx - SHOW.x) > v.vx1 - v.vx0 || Math.abs(cy - SHOW.y) > v.vy1 - v.vy0) SHOW.ok = false;
     SHOW.lv = v.lv; SHOW.x = cx; SHOW.y = cy;
+    // 13.12.2026 («three stages», «zooming builds about, it must be clean»): far, from S.plainLv up,
+    // the map of the normal game (no landscape; the one shown before fades out over it, PLAIN). Nearer,
+    // only this stage or a finer one drawn smaller (zooming out), never a coarser one (it was a blur of
+    // big blocks, the overview of the whole map up to 64 times enlarged): until this stage covers the
+    // whole view the sharp map of the normal game stands there, and the landscape fades in over it at once
+    const now = perf.now();
+    if (v.lv >= S.plainLv) {
+      if (PLAIN.lv < S.plainLv) { PLAIN.at = now; PLAIN.from = LASTFL; }
+      PLAIN.lv = v.lv;
+      const l = PLAIN.from;
+      return now - PLAIN.at < S.plainFadeMs && l >= 0 && l < S.plainLv && complete(v, l, true) ? l : -1;
+    }
+    PLAIN.lv = v.lv;
     if (SHOW.ok) return v.lv;
     if (complete(v, v.lv)) { SHOW.ok = true; return v.lv; }
-    // round 11, block 1 (on the graphics card): the stage next to it first, one coarser (zooming in)
-    // or one or two finer (zooming out), scaled; the overview of the whole map only after them: no
-    // coarse blocks after a quick step of the zoom (as map viewers keep the neighbour stage)
-    if (GLX.on) {
-      if (v.lv + 1 <= TOP && complete(v, v.lv + 1)) return v.lv + 1;
-      for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
-    }
-    for (let l = v.lv + 1; l <= TOP; l++) if (complete(v, l)) return l;   // (round 10: up to the overview of the whole map, always there)
-    // round 10, block 1: zooming out, the finer stage just left stands in, drawn smaller, until this
-    // one is there (as map viewers keep the old tiles scaled): no plain map between two stages
     for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
     return -1;
   }
@@ -1082,10 +1237,11 @@
     if (v.vx1 <= v.vx0) return true;
     const fl = floorOf(v);
     if (fl < 0) return false;
+    if (v.lv >= S.plainLv || LASTFL < 0 || (FADEFROM < 0 && perf.now() - FADEAT < S.plainFadeMs)) return false;   // the map of the normal game under the cross-fade
     if (fl !== v.lv) return true;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       let ok = false;
-      for (let l2 = v.lv; l2 <= TOP && !ok; l2++) { const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * v.F / F2), Math.floor(ty * v.F / F2))); ok = !!(t2 && t2.cv); }
+      { const t2 = CACHE.get(keyOf(v.lv, tx, ty)); ok = !!(t2 && t2.cv); }   // (13.12.2026: this stage only, the map of the normal game under a hole)
       // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
       if (!ok && v.lv === 0) ok = partsDone(v, tx, ty);
       if (!ok) return false;
@@ -1100,7 +1256,7 @@
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
     const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
-    SCRF = Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
+    SCRF = SPARK ? 1 : Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
     if (v.vx1 <= v.vx0 || v.vy1 <= v.vy0) return true;
     const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);
     const tx1 = Math.min(Math.ceil(W / F) - 1, Math.floor((v.vx1 - 1) / F) + 1), ty1 = Math.min(Math.ceil(H / F) - 1, Math.floor((v.vy1 - 1) / F) + 1);
@@ -1115,11 +1271,9 @@
     // view, each a job of 100 ms before the sharp parts; stage 3 is 1 to 2 of them)
     // (round 10, block 1: at the middle and far stage only the one two stages up; the overview of the
     // whole map stands in below it, and the stage between was 24 jobs before the view's own on the Earth)
-    for (let d = 2; d >= (lv ? 2 : 1); d--) {
-      const lvC = Math.min(lv + d + (lv === 0 && d === 2 ? 1 : 0), 7), FC = fieldsOf(lvC);
-      for (let ty = Math.floor(v.vy0 / FC); ty * FC < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / FC); tx * FC < v.vx1; tx++) want(lvC, tx, ty, '', NONE, (lv ? -100 : -5) + 40 * (2 - d));   // (near after the parts in view: sharp first)
-    }
-    const FL = floorOf(v);
+    // (13.12.2026: the coarse stand-in is no more; a coarser stage is never shown, the map of the normal
+    // game stands in until this stage covers the view, floorOf)
+    const FL = floorOf(v), FAR = lv >= S.plainLv;   // FAR: the map of the normal game, no tiles asked for
     // round 11, block 1: for S.settleMs after the zoom changed, while something covers the view, no new
     // tiles are started and no overlay that is there is made again: the stages passed on the way were
     // made for nothing and took the cores from the picture (on 4 cores 200 tiles in a sweep of
@@ -1133,6 +1287,7 @@
     HOLD = FL >= 0 && t0 - ZOOM[1] < S.settleMs;
     if (FL < 0) ctx = NOCTX;
     if (FL !== LASTFL) { FADEFROM = LASTFL; LASTFL = FL; FADEAT = t0; }   // (the stage shown before this one: the fade starts from it)
+    if (GLX.on) { const op = FL < 0 ? 1 : plainOp(t0, lv, FL), o = op >= 1 ? '' : String(Math.round(op * 20) / 20); if (GLX.cv.style.opacity !== o) GLX.cv.style.opacity = o; }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -1146,7 +1301,7 @@
       // near, a tile only partly in view: its part comes first, the whole tile after the others in view
       const partly = lv === 0 && inView;   // (round 7: every one; its parts in view come first, partsOf)
       const prio = (inView ? (partly ? 10 : 0) : 100) + Math.abs(tx + 0.5 - cxm) + Math.abs(ty + 0.5 - cym);
-      const t = want(lv, tx, ty, sig, list, prio);
+      const t = FAR ? null : want(lv, tx, ty, sig, list, prio);
       if (!inView) continue;
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
       // round 13, block 1 (point 2): at most S.upMax new pictures per frame go onto the graphics card
@@ -1176,9 +1331,8 @@
         }
         t.fadeA = a;
         blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
-        ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) PARTS.delete(pk); continue; }
-      // a coarser stage stands in (its tiles cover this one); else the plain map shows through
-      const found = coarser(ctx, g, viewObj, K, lv, Math.max(lv + 1, FL), tx, ty, OX, OY, zd, true);
+        ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) dropPart(pk); continue; }
+      // (13.12.2026: no coarser stage stands in; the map of the normal game shows through, PW.covers)
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
       if (lv === 0) {
@@ -1189,6 +1343,9 @@
           if (pt) {
             pt.seen = FRAME;
             if (FL > 0) continue;   // (round 7: shown once the whole view is there)
+            // round 14 (open point 2 of round 13: a jump to near loaded up to 27 parts in one frame): a part
+            // goes onto the graphics card within the frame's budget too; till then the stand-in shows
+            if (!glTake(ctx, pt.cv)) continue;
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
             const fc = viewObj.fogCv;
@@ -1205,10 +1362,11 @@
       // and the next coarser one is asked for, so a stand-in comes soon
       // round 4: at the middle and far stage before anything else (it is cheap): no plain map of the
       // other style shows through for long; near, the parts in view come first (sharp sooner)
-      if (!found && lv + 1 <= 6) { const l2 = Math.max(lv + 1, 2), F2 = fieldsOf(l2), tx2 = Math.floor(tx * F / F2), ty2 = Math.floor(ty * F / F2); want(l2, tx2, ty2, l2 <= 2 ? '' : '', NONE, lv ? -1 : 50); }
+      // (13.12.2026: no coarser stage asked for as a stand-in, floorOf)
     }
-    prewarm(g, lv, v);
-    if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) PARTS.delete(pk);
+    if (!FAR && !SPARK) prewarm(g, lv, v);
+    if (!SPARK) prefetch(g, lv, v);
+    if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) dropPart(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;
     for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].frame === FRAME) QUEUE[n++] = QUEUE[i];

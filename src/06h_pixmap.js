@@ -1683,7 +1683,7 @@
   const LV = [-0.55, -0.1, 0.3, 0.8];   // round 5: a little more of each crown in its two middle tones (fewer single light pixels)
   function render(src, ax0, ay0, aw, ah, K, detail, out, o) {
     o = o || {};
-    const mask = o.mask || null, cls = o.cls || null;   // round 8: cls, what each pixel shows (test/pixfehler.js, PW.testRender)
+    const mask = o.mask || null, cls = o.cls || null, kinds = o.kinds || null;   // kinds (round «Stadt-Typen», G.pixCityType): 0 water or river, 1 snow or ice, 2 desert, 3 other land   // round 8: cls, what each pixel shows (test/pixfehler.js, PW.testRender)
     if (detail === undefined || detail === null) detail = K < P.far ? 0 : K < P.close ? 1 : 2;
     out = out || new Uint32Array(aw * ah);
     const n = Math.max(1, Math.round(K)), M = n + 12, bw = aw + 2 * M, bh = ah + 2 * M, NB = bw * bh;
@@ -2392,8 +2392,19 @@
       put(ground[cv]);
       // a meadow in patches of lighter and darker grass (plan «Songs of Conquest»)
       if (detail > 0 && (cv === 1 || cv === 2 || cv === 5)) {
-        const mn = noise(hx / sc / 9, hy / sc / 9, 70) * 0.7 + noise(hx / sc / 3.5, hy / sc / 3.5, 72) * 0.3;   // (round 7: no noise per pixel at the rim: it left clumps of stray pixels in the grass)
-        if (mn > P.meadow[0]) put(meadowC[0]); else if (mn < P.meadow[1]) put(meadowC[1]);
+        // round 14 (doku/recherche-runde14.md: a finer second octave cut at a level gave long ragged
+        // «worms»): light only from one slow octave, large and round; dark as small round tufts, one in
+        // about every other cell of a grid (a jittered grid, near Poisson disc), its middle kept 3.3 from
+        // the cell's edge so a pixel looks at its own cell only. Position only: runs in the tiles' worker
+        if (noise(hx / sc / 16, hy / sc / 16, 70) > P.meadow[0]) put(meadowC[0]);
+        else {
+          const C = 14 * sc, gx = Math.floor(hx / C), gy = Math.floor(hy / C);
+          if (hash(gx, gy, 73) < 0.45) {
+            const mg = 3.3 * sc, mx = gx * C + mg + hash(gx, gy, 74) * (C - 2 * mg), my = gy * C + mg + hash(gx, gy, 75) * (C - 2 * mg);
+            const r = (1.6 + 1.6 * hash(gx, gy, 76)) * sc, dx = (hx + 0.5 - mx) / r, dy = (hy + 0.5 - my) / (r * 0.8);
+            if (dx * dx + dy * dy <= 1) put(meadowC[1]);
+          }
+        }
       }
       if (detail === 2) {
         if (cv === 1 || cv === 3) { if (hash(hx, hy, 60) < P.tuft) put(tuftC[hash(hx, hy, 61) < 0.5 ? 0 : 1]); }
@@ -2560,6 +2571,7 @@
       else if (DSH[i]) mul(1 - P.shade);
       let r = c[0] > 255 ? 255 : c[0] | 0, gg = c[1] > 255 ? 255 : c[1] | 0, bl = c[2] > 255 ? 255 : c[2] | 0;
       if (cls) cls[y * aw + x] = cl;
+      if (kinds) kinds[y * aw + x] = rv === 2 ? 0 : snow ? 1 : cv === 4 ? 2 : 3;   // round «Stadt-Typen»: water, snow, desert, other land as painted
       if (LUT) { out[y * aw + x] = LUT[((r >> 3) << 10) | ((gg >> 3) << 5) | (bl >> 3)]; if (mask) { const wet = rv === 2 && !(GR[i] && GM[i]), was = RVO && RVO[i] ? RVO[i] === 3 : wet; mask[y * aw + x] = wet ? (was ? 3 : 5) : GR[i] && !lawn && !(GM[i] === PMM.ASPH || GM[i] === PMM.MARK) ? 2 : was ? 4 : 1; } continue; }   // (round 8, Phase 4, try 2: a town's carriageway tinted like the road from outside, which the page tints: one colour on a road's whole length)   // 1 land, 2 a building's ground (no tint there, only fog), 3 a river (round 5: the bridges ask); round 8: 5 a river moved here by a track's leg, 4 land where it was
       out[y * aw + x] = 0xff000000 | (bl << 16) | (gg << 8) | r;
       if (mask) mask[y * aw + x] = 1;
@@ -2596,7 +2608,7 @@
   // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
-    const out = new Uint32Array(aw * ah), B = m.lv ? 2 : 5, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
+    const out = new Uint32Array(aw * ah), B = m.lv ? 2 : 7, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
     const at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
@@ -2669,7 +2681,7 @@
     //  - middle (stage 1): a light tint (tintMid) and a clear line; the own realm a band inside
     //  - near (stage 0, also the game zoom): no colour on the land, only the line and a narrow band
     //    inside it (the own realm stronger): the landscape and the towns in their own colours
-    const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
+    const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, fillN = Math.round((m.fillNear || 0) * 255), fillM = Math.round((m.fillMid || 0) * 255), alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
     const bwA = Math.max(1, Math.round(m.border / (1 << lv))), bandA = Math.max(1, Math.round(m.band / (1 << lv))), ba = Math.round(m.bandA * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
@@ -2696,17 +2708,23 @@
         out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
         continue;
       }
-      const line = mine ? dist <= bwA : other !== h && dist <= 1, band = dist <= bwA + bandA;
-      // middle: the dark line (both neighbours draw one art pixel: two together), the own realm a band
-      // in its colour inside, the rest the light tint
-      if (lv === 1) {
-        // the dark line, inside it a band of 2 art pixels for every realm (the own one stronger), the
-        // rest a light tint: the countries read by their edges, the land in between stays clean
-        // (review of block 2: a tint of 20 % in a strong shade made the violet and brown realms muddy)
-        if (line) { out[i] = (255 << 24 | dk) >>> 0; continue; }
-        out[i] = ((dist <= bwA + 2 ? (mine ? ba : ba * 0.7 | 0) : alM) << 24 | sat) >>> 0; continue;
+      // 13.12.2026 («man sieht viel zu wenig, wo dein Land ist»): every border a two-tone line that
+      // reads on forest, snow and towns alike: the own realm a light rim outside, then the dark line,
+      // then a strong band of its colour; a foreign realm a dark line with a light line inside it
+      // (also between two foreign realms, before a faint single pixel). Option «Länder einfärben»
+      // (m.fill): the whole realm tinted at every stage, the landscape still shows through
+      const lt = (Math.min(255, (sat & 0xff) + ((255 - (sat & 0xff)) * 0.55)) | 0) | (Math.min(255, ((sat >> 8) & 0xff) + ((255 - ((sat >> 8) & 0xff)) * 0.55)) | 0) << 8 | (Math.min(255, ((sat >> 16) & 0xff) + ((255 - ((sat >> 16) & 0xff)) * 0.55)) | 0) << 16;
+      const fa = lv === 1 ? (m.fill ? Math.max(alM, fillM) : alM) : (m.fill ? fillN : alN), fc = m.fill ? sat : rgb;
+      if (mine) {
+        // (middle: two art pixels only, the dark line outside and the light one inside)
+        if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
+        if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
+        if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
+        out[i] = ((dist <= bwA + 1 + bandA ? Math.max(ba, fa) : fa) << 24 | (dist <= bwA + 1 + bandA ? sat : fc)) >>> 0; continue;
       }
-      out[i] = ((line ? (mine ? 255 : 210) : band ? (mine ? ba : ba >> 1) : alN) << 24 | rgb) >>> 0;
+      if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
+      if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
+      out[i] = ((dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
     const fg = m.fog;
@@ -2741,7 +2759,7 @@
           // shade darker than the veil instead, so the land's shape stays, never lighter
           // (round 6: no border lines under the veil, they showed the straight tiles; a line pixel takes the
           // realm's faint tint like its neighbours)
-          const i = y * aw + x, c0 = out[i], line = !far && (c0 >>> 24) >= 80, c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = far ? c >>> 24 : Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
+          const i = y * aw + x, c0 = out[i], line = !far && (c0 >>> 24) >= (m.fill ? 200 : 80), c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = far ? c >>> 24 : Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
           const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
           out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
         }
@@ -2770,5 +2788,50 @@
   }
   // (round 8, Phase 6: every colour the landscape may show, the palette and its steps of light, for test/pixfehler.js «stil»)
   const palSet = function () { const o = new Set(snapTable()); for (const h of (G.PIX_PAL || []).concat(G.PIX_PAL_MAP || [])) { const c = hex(h); o.add((0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0); } return Array.from(o); };
-  G.PixMap = { calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  // Round «Stadt-Typen» (doku/stil.md): what a modern town's picture needs of its place, as this file
+  // paints the land there (render, o.kinds; no buildings in it, the towns are no longer in the tiles):
+  //  - type: within a circle of 6 fields round its field, of the land, half or more snow or ice
+  //    (as painted: from height, the row's temperature, relief and ice, not only the snow bit): 2, a
+  //    snow town; half or more desert: 1, a sand town; else 0 (tundra and swamp too). A single peak
+  //    covers far less than half of the 113 fields. Less than a fifth land in the circle: 0.
+  //  - wet: the water (sea, lakes, rivers) round the middle of its picture (field and shift ox, oy in
+  //    art pixels), R art pixels each way: { R, m } (m 1 on water) or null when there is none
+  // Runs in a landscape worker (src/06j_pixworld.js, siteAsk). shares: the shares too (tests).
+  const TOWN_WIDE = 0.5;   // a snow town: also half the land of the wide circle snow
+  function townSite(src, x, y, K, ox, oy, shares) {
+    const k = Math.max(1, K / 4), r = 6, n = Math.round((2 * r + 1) * k), ax0 = Math.round((x - r) * k), ay0 = Math.round((y - r) * k);
+    const kinds = new Uint8Array(n * n);
+    render(src, ax0, ay0, n, n, k, 1, null, { kinds: kinds, scale: k / K, K: K });
+    const cx = (x + 0.5) * k - ax0, cy = (y + 0.5) * k - ay0, rr = (r + 0.5) * k;
+    let all = 0, land = 0, sn = 0, ds = 0;
+    for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+      const dx = px + 0.5 - cx, dy = py + 0.5 - cy;
+      if (dx * dx + dy * dy > rr * rr) continue;
+      all++;
+      const q = kinds[py * n + px];
+      if (!q) continue;
+      land++;
+      if (q === 1) sn++; else if (q === 2) ds++;
+    }
+    // the snow of a wide circle (18 fields, one art pixel per field): a mountain range in a green land (the
+    // Alps round Zermatt: 63 % snow in the near circle) is no snow land; Greenland, Tibet, the Arctic are
+    let wide = 0;
+    if (sn * 2 >= land) {
+      const r2 = 18, n2 = 2 * r2 + 1, k2 = new Uint8Array(n2 * n2);
+      render(src, x - r2, y - r2, n2, n2, 1, 1, null, { kinds: k2, scale: 1 / K, K: K });
+      let l2 = 0, s2 = 0;
+      for (let py = 0; py < n2; py++) for (let px = 0; px < n2; px++) { const dx = px - r2, dy = py - r2; if (dx * dx + dy * dy > r2 * r2) continue; const q = k2[py * n2 + px]; if (!q) continue; l2++; if (q === 1) s2++; }
+      wide = l2 ? s2 / l2 : 0;
+    }
+    const type = land < all * 0.2 ? 0 : sn * 2 >= land && wide >= TOWN_WIDE ? 2 : ds * 2 >= land ? 1 : 0;
+    if (shares) return { type: type, snow: land ? sn / land : 0, desert: land ? ds / land : 0, land: all ? land / all : 0, wide: wide };
+    const R = Math.ceil(cityR(5)) + 16, w = 2 * R + 1, mx = Math.round((x + 0.5) * K + ox), my = Math.round((y + 0.5) * K + oy);
+    const kw = new Uint8Array(w * w);
+    render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K });
+    let any = false;
+    const m = new Uint8Array(w * w);
+    for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
+    return { type: type, wet: any ? { R: R, m: m } : null };
+  }
+  G.PixMap = { townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

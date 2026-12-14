@@ -323,7 +323,7 @@
     // working memory of the few questions that search (boatPlan, portSite): the marks made on
     // first use, the queue small and grown by qFor
     let stamp = null;
-    Object.defineProperty(m, 'stamp', { get: function () { return stamp || (stamp = new Uint16Array(N)); }, configurable: true });
+    Object.defineProperty(m, 'stamp', { get: function () { return stamp || (stamp = new Uint8Array(N)); }, configurable: true });
     m.q = new Int32Array(1024);
     m.sid = 0;
     this.byU = new Map(); this.byA = new Map(); this.byE = new Map();

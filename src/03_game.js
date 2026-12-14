@@ -284,7 +284,7 @@
     // working memory of the searches over the map: a mark per tile (16 bit, cleared when the marks
     // run out, see nextSid) and a queue that grows to what a search needs (qFor). 27.11.2026: both
     // were 32 bit for every tile, 130 MB on the Earth (doku/leistung.md).
-    this.stamp = new Uint16Array(N); this.sid = 0; this.q = new Int32Array(Math.min(N, 1 << 16));
+    this.stamp = new Uint8Array(N); this.sid = 0; this.q = new Int32Array(Math.min(N, 1 << 16));   // (stamp: 1 byte since 14.12.2026, nextSid)
     this.players = [null];
     this.ticks = 0; this.phase = 'spawn'; this.spawnEnd = this.opts.spawnTicks;
     this.playStart = 0; this.immuneUntil = 0;
@@ -414,7 +414,7 @@
         const xx = x + dx, yy = y + dy;
         if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
         const t = yy * W + xx;
-        if (land[t] && !own[t] && !(isle && isle[t])) return t;   // «Langes Spiel»: no nation starts on a base island
+        if (land[t] && !own[t] && !(isle && isle.has(t))) return t;   // «Langes Spiel»: no nation starts on a base island
       }
     }
     return -1;
@@ -512,8 +512,10 @@
   // page, which marks the neighbours of 2 itself (src/05b_sync.js). Read by nothing in the simulation.
   // A fresh mark for one search over `stamp`. No search runs inside another one, so clearing all
   // marks when they run out gives every search the same answer as before.
+  // (14.12.2026, memory on the phone: one byte a tile instead of two, 15.5 MB less on the Earth; cleared
+  // every 255 searches instead of every 65 000, a few ms on the Earth now and then)
   Game.prototype.nextSid = function () {
-    if (++this.sid > 65000) { this.sid = 1; this.stamp.fill(0); }
+    if (++this.sid > 255) { this.sid = 1; this.stamp.fill(0); }
     return this.sid;
   };
   // The queue of a search, with room for at least n tiles.
@@ -752,19 +754,20 @@
   Game.prototype.landBody = function () {
     const map = this.map;
     if (map.body) return map.body;
-    const W = this.W, H = this.H, N = this.N, land = map.land, body = new Uint16Array(N), q = new Int32Array(N);
+    const W = this.W, H = this.H, N = this.N, land = map.land, body = new Uint16Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;   // (14.12.2026: a ring, 8 MB instead of 62 on the Earth, G.qLen)
     let id = 0;
     for (let s = 0; s < N; s++) {
       if (!land[s] || body[s]) continue;
       if (id < 65535) id++;
       let qh = 0, qt = 0;
-      q[qt++] = s; body[s] = id;
+      q[qt++ & QM] = s; body[s] = id;
       while (qh < qt) {
-        const t = q[qh++], x = t % W;
-        if (x > 0 && land[t - 1] && !body[t - 1]) { body[t - 1] = id; q[qt++] = t - 1; }
-        if (x < W - 1 && land[t + 1] && !body[t + 1]) { body[t + 1] = id; q[qt++] = t + 1; }
-        if (t >= W && land[t - W] && !body[t - W]) { body[t - W] = id; q[qt++] = t - W; }
-        if (t + W < N && land[t + W] && !body[t + W]) { body[t + W] = id; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W;
+        if (x > 0 && land[t - 1] && !body[t - 1]) { body[t - 1] = id; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && land[t + 1] && !body[t + 1]) { body[t + 1] = id; q[qt++ & QM] = t + 1; }
+        if (t >= W && land[t - W] && !body[t - W]) { body[t - W] = id; q[qt++ & QM] = t - W; }
+        if (t + W < N && land[t + W] && !body[t + W]) { body[t + W] = id; q[qt++ & QM] = t + W; }
       }
     }
     return (map.body = body);

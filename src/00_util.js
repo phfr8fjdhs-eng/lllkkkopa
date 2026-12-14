@@ -93,7 +93,12 @@
     hypot: function (x, y) { return Math.sqrt(x * x + y * y); }
   };
 
-  G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
+  // Length of a breadth-first queue over N tiles, used as a ring (index & (length - 1)) (14.12.2026,
+// memory on the phone): the next power of two, at most 2^21 entries (8 MB). A flood over the map holds
+// only its front, far fewer than 2 million tiles even on the Earth; the same order as a queue of N, so
+// the same result. The loops throw if the front were ever longer.
+G.qLen = function (N) { let s = 1; while (s < N && s < (1 << 21)) s <<= 1; return s; };
+G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // 1234 -> "1.23K", 123456 -> "123K", 2500000 -> "2.50M"
   G.fmt = function (n) {

@@ -96,7 +96,7 @@ Grenzland hat Raketen und Flugzeuge, darum sind die Städte von heute. **Schalte
 - **Felder:** achsparallele Parzellen in vier ruhigen Farben, Hecken mit einzelnen Bäumen, Furchen nur nah; nur um Städte und in Flusstälern.
 - **Wege:** 3 Kunstpixel, geschwungen, Rand gemischt, neben den Schienen; ab Stufe C zwischen Städten heller Stein (5).
 - **Zeichen:** Bahnsteigdach statt grüner Punkt (nur nah), Stufenzahl nur beim Zeigen, Namen in der Pixelschrift.
-- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, eigene kräftig, fremde leise; Nebel als grau-blauer Schleier mit ausgefranstem Rand.
+- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, zweifarbig (13.12.2026: eigene helle Kante, dunkle Linie, Farbstreifen; fremde dunkle Linie mit heller Kante innen), Option «Länder einfärben» (`fill`, Shift + L); Nebel als grau-blauer Schleier mit ausgefranstem Rand.
 
 ### Merkmale der Vorlage (Songs of Conquest)
 In `docs/assets/vorlage/` liegen keine Bilder; geprüft wird gegen diese Liste aus dem Auftrag:
@@ -237,3 +237,18 @@ Die Karte selbst im gleichen Pixel-Stil, **nur für die Pixel-Version** (Entsche
 - **Erstes Bauen verteilt:** Ein neues Bild kostet auf einem Handy bis etwa 40 ms. Pro Bild der Karte höchstens `buildMs`, der Rest in den nächsten Bildern; bis dahin ein Punkt in Spielerfarbe. Bauleiste, Menüs und Testseite bekommen ihr Bild immer sofort. Messungen in `doku/leistung.md`.
 - **Fabrikrauch** nur bei voller Bildgrösse (bei kleinen Bildern waren die Rauchwolken grosse Blöcke).
 - Szene 162 in «Änderungen» zoomt von selbst hinein und hinaus, bis man selbst zoomt (`look` in `src/03e_neu.js`, Kamera über `G.Neuheiten.flyTo`).
+
+## Stadt-Typen (Runde 15, `src/06d_pixart.js`)
+Die moderne Stadt bringt ihren Boden selbst mit und steht wie Fabrik und Hafen als Bild über der Karte; die Kachel weiss nichts von ihr (`townsOwn`). Drei Typen, alle wachsen mit der Stufe:
+- **normal**: Häuser und Türme wie bisher, Laubbäume, Autos. Platte aus Erde und Gras.
+- **Sand**: Lehmhäuser (`clayHouse`) mit flachem Dach und Brüstung, Palmen (`palm`), keine Autos. Platte aus hellem Sand mit ruhigen, gestampften Flecken (keine Streifen).
+- **Schnee**: Holzhäuser (`woodHouse`) mit dunklen Wänden und steilen, verschneiten Dächern, Rauch aus den Kaminen, Nadelbäume (`fir`). Platte aus festgetretenem Schnee.
+
+Platte (`cityPlate`): unregelmässiger, weicher Rand aus Abstand plus Rauschen, ein Randband eine Stufe dunkler, Baumstümpfe am Rand, wirkt wie eine Lichtung im Wald. Nie über Wasser (Maske aus dem Kachel-Worker). Schatten der Häuser auf der Platte = 0.65 der Bodenfarbe. Nur Farben der Kartenpalette. Typ: Kreis mit Radius 6 Feldern über das gemalte Bild, 50 % Wüste = Sand, 50 % Schnee (und im Kreis mit Radius 18 ebenfalls 50 %) = Schnee, sonst normal (`G.PixMap.townSite`). Musterbild: `docs/assets/stadttypen/typen.png`, Orte auf der Erde: `docs/assets/stadttypen/nachher/`.
+
+## Blaue Spur (Runde 14, `src/06k_spur.js`)
+Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» oben rechts schaltet sie ein und aus. Recherche: `doku/recherche-runde14.md`. (Bis 11.12.2026 gab es vier Varianten A bis D zur Wahl; geblieben ist B.)
+- **Handelswege:** Die Karte wird etwas dunkler, eigene Gleise und Seewege (der letzten zwei Minuten) liegen als helle Linien darüber, 2 bis 9 Pixel breit nach der Wurzel des Golds der letzten Minute (6 Fächer zu 10 s Spielzeit). Lichtpunkte alle 26 Pixel laufen in Fahrtrichtung.
+- **Farbe:** Kern (128, 240, 236), Rand (9, 38, 46), Lichtpunkte (214, 255, 250). Heller und grüner als Meer und Flüsse, der dunkle Rand trennt die Linie von den hellen Schienen.
+- **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
+- **Szene 176** zeigt die Handelswege von Anfang an (`def.spur`). Bild: `node test/spurshot.js docs/assets/spur` (nach dem Build).

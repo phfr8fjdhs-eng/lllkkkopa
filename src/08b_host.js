@@ -17,6 +17,8 @@
   'use strict';
   function wantWorker() {
     try { if (new URLSearchParams(location.search).get('worker') === '0') return false; } catch (e) { /* no address */ }
+    // pixel version on a phone (G.spar in src/06b_gl.js, 14.12.2026): the map once in memory, not twice
+    if (G.spar && G.spar('w')) return false;
     return typeof Worker === 'function' && typeof Blob === 'function' && !!document.getElementById('sim');
   }
   G.Host = function (map, opts, people, onError) {

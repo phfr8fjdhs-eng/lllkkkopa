@@ -72,6 +72,20 @@
     const S = g.S || 1, zz = Math.max(2.7, Math.min(4.5, N.fitZoom(110, 50) * S));   // near, but always above modelIn
     if (k % 2) N.flyTo(0, 0, 0); else N.flyTo(222, 152, zz / S);
   }
+  // Scene 175 (10.12.2026, smooth zoom): every 4 s the view glides in on the big city with the wheel's glide
+  // (View.zoomGlide, 5 clicks at once) and out again, until you zoom yourself. Only the camera, never the game.
+  function glideTour(v, g) {
+    const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, pend: false, off: false });
+    if (a.off || !v.cam || !v.zoomGlide) return;
+    if (v.zoomGliding()) return;
+    if (a.pend) { a.pend = false; a.z = v.cam.z; }
+    if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+    const k = Math.floor((g.ticks - 20) / 40);
+    if (k < 0 || k === a.k) return;
+    a.k = k; a.pend = true;
+    const c = v.cam, sx = (300.5 - c.x) * c.z + v.cw / 2, sy = (200.5 - c.y) * c.z + v.ch / 2;
+    v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -5 : 5));
+  }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
   const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
 
@@ -145,7 +159,207 @@
       cover[t] = cv;
     }
   }
+  // scene 180 (round «Stadt-Typen»): the same land, desert in the west, ice in the east, so
+  // the three town types stand side by side (G.pixCityType reads the land as the pixel version paints it)
+  function typesPaint(map) {
+    samplePaint(map);
+    const W = map.W, H = map.H, fbm = G.makeNoise(1180), C = G.COVER;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x;
+      if (!map.land[t] || (map.feat[t] & 3)) continue;
+      const n = fbm(x / 5, y / 5, 2) * 4;
+      if (x + n < 19) map.cover[t] = C.DESERT;
+      else if (x - n > 39) map.cover[t] = C.ICE;
+    }
+  }
+  const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 186, date: '13.12.2026', title: 'Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten', lang: true, pixel: true,
+      text: 'Die Grenzen sind jetzt auf jedem Boden gut zu sehen: dein Land hat aussen eine helle Kante, dann eine dunkle Linie und innen einen Streifen deiner Farbe, fremde Länder eine dunkle Linie mit heller Kante innen, auch zwischen zwei fremden Ländern. Mit Shift + L oder dem Knopf «L» (auch auf dem Startbildschirm unter «Länder einfärben») färbst du jedes Land auf jeder Zoomstufe in seiner Farbe ein. Fährst du mit der Maus über einen Verteidigungsposten, siehst du seinen Radius, bei deinen eigenen alle zusammen. Über einem Schiff steht neben der Maus eine Karte: wem es gehört, was es ist, Leben, Auftrag und Ladung.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      },
+      tips: [{ text: 'Fahre mit der Maus über ein Schiff oder einen Verteidigungsposten.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
+      n: 185, date: '13.12.2026', title: 'Pixel-Version: Zug hält nur nah am Bahnhof', lang: true, pixel: true,
+      text: 'Erst wenn man nah heranzoomt, sieht man den Bahnhof und wie der Zug dort hält: Er bremst, steht kurz am Bahnsteig und fährt ruhig wieder an. Weiter weg gibt es keinen Bahnhof und keinen Halt: Das Gleis endet am Stadtrand, der Zug fährt in die Stadt hinein und verschwindet dort, beim Abfahren kommt er aus der Stadt heraus. Gleich bei Fabriken und Häfen. Zoomt man hinaus, während ein Zug steht, fährt er sanft an und weiter in die Stadt, ohne Sprung. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(30, 14, N.fitZoom(60, 36)); else N.flyTo(21, 15, N.fitZoom(12, 8));
+      }
+    },
+    {
+      n: 184, date: '13.12.2026', title: 'Pixel-Version: Züge halten ruhig am Bahnhof', lang: true, pixel: true,
+      text: 'Ein Zug bremst jetzt sanft in den Bahnhof, steht gut eineinhalb Sekunden am Bahnsteig und fährt dann langsam wieder an. Vorher blieb er stehen, während er im Spiel schon weiterfuhr, und sprang dann auf das nächste Gleis. Fährt er auf einem anderen Gleis weiter, das am selben Bahnhof beginnt, folgen ihm die Wagen aus dem Bahnhof. Wechselt er an ein Gleis, das anderswo am Stadtrand beginnt, blendet er aus und dort wieder ein. Dazu hat jeder Zug einen Schatten und die Lok vorne ein Licht.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(23, 12, N.fitZoom(9, 7));
+      }
+    },
+    {
+      n: 183, date: '13.12.2026', title: 'Langes Spiel: Forschungsbaum wie bei Nordhold', lang: true, research: true,
+      text: 'Das Forschungsfenster zeigt jetzt alles auf einmal, in vier farbigen Karten: Land (Doktrin, Heer), Schutz (Aufklärung, Abwehr), Luft (Raketen, Atomwaffen, Luftwaffe) und Meer (Marine). Jeder Schritt ist ein Kästchen mit Symbol, die Linien leuchten in der Farbe der Karte, sobald der Schritt darüber erforscht ist. Oben auf jeder Karte steht, wie viel schon erforscht ist. Tippst du ein Kästchen an, steht rechts, was es tut, was es braucht und was es kostet, und darunter alles, was du in dieser Karte schon hast. Geforscht wird wie bisher mit den Unis.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.SAM, 150, 60, 1], [4.7, 150, 140, 1]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) {
+        const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
+        for (const c of cs) g.buildUni(Q.me, c.tile);
+        for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1', 'luft1']) g.techDone(Q.me, id);
+        for (const id of ['ub1', 'heer2', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+      }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
+    {
+      n: 182, date: '13.12.2026', title: 'Pixel-Version: ein Bahnhof pro Stadt, nur ein Gleis', lang: true, pixel: true,
+      text: 'Jede Stadt hat nur noch einen Bahnhof, auf der Seite, von der die meisten Gleise kommen. Alle Gleise dieser Seite enden dort und laufen ein Stück gemeinsam hinaus, bevor sie sich trennen. Ein Gleis von einer anderen Seite endet ohne Bahnhof am Stadtrand. Der Bahnhof ist so lang wie ein Zug: ein Dorf hat eine kleine Haltestelle, ab Stufe 5 gibt es ein Haus und Lastwagen, erst eine Grossstadt hat ein Abstellgleis mit wartendem Zug. Die Strasse neben dem Gleis ist weg, sie sah aus wie ein zweites Gleis.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(21, 14, N.fitZoom(16, 11));
+      }
+    },
+    {
+      n: 181, date: '13.12.2026', title: 'Pixel-Version: Zoomen ohne Klötze, weit die normale Karte', lang: true, pixel: true,
+      text: 'Weit weg zeigt die Pixel-Version jetzt die Karte des normalen Spiels, scharf und sofort da. Beim Hineinzoomen bleibt diese Karte stehen, bis die Pixel-Landschaft für den ganzen Bildschirm fertig ist, dann blendet sie in einem Zug über, ohne grobe Klötze und ohne Stück für Stück. Jeder Klick am Mausrad zoomt, keiner bleibt mehr hängen. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 180, date: '11.12.2026', title: 'Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt', lang: true, pixel: true,
+      text: 'Eine Stadt bringt ihren Boden jetzt selbst mit: eine Platte mit weichem, unregelmässigem Rand, die den Wald darunter zudeckt wie eine Lichtung, mit ein paar Baumstümpfen am Rand, nie über Wasser. Die Landschaft muss darum beim Gründen und Ausbauen nicht mehr neu gemalt werden, das Ruckeln ist weg. In der Wüste entsteht eine Sandstadt aus Lehmhäusern mit flachen Dächern und Palmen, im Schnee eine Schneestadt aus Holzhäusern mit steilen, verschneiten Dächern und rauchenden Kaminen. Der Typ hängt nur vom Ort ab. Hier wachsen alle drei alle 6 Sekunden um eine Stufe.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: typesPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 24, y: 14, box: [0, 0, 60, 27], troops: 90000, gold: 5000000, build: [] },
+      foes: [{ name: 'Ostland', x: 50, y: 25, box: [46, 24, 60, 27], troops: 20000, build: [] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const p of TYPES180) Q.g.levelPlace(Q.me, UT.CITY, p[0], p[1], 1); }]],
+      // every 6 s each town grows a picture (levels 1, 3, 5, 7, 9, 30; G.neuStufe 0..5 holds one)
+      loop: [6, 6, function (Q, k) {
+        const g = Q.g, me = Q.me, lv = [3, 5, 7, 9, 30, 1][(G.neuStufe !== undefined ? G.neuStufe + 5 : k) % 6];
+        for (const p of TYPES180) {
+          const old = me.units.find(function (u) { return u.type === UT.CITY && u.x === p[0] && u.y === p[1]; });
+          if (old) g.removeUnit(old);
+          g.levelPlace(me, UT.CITY, p[0], p[1], lv);
+        }
+      }],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(30, 13, N.fitZoom(60, 26));
+      }
+    },
+    {
+      n: 179, date: '11.12.2026', title: 'Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung', lang: true, pixel: true,
+      text: 'Die Gleise sind ruhiger als die Städte: mittelgraue Schienen auf einem nur wenig dunkleren Bett statt fast weiss auf fast schwarz. Die Bahnhöfe bleiben hell und fallen auf. Weit weg zeigt die Karte von anderen Ländern nur noch die Städte, Häfen, Fabriken und Verteidigung erst beim Hineinzoomen. Ein Land mit wenig Land, dessen Name weit weg zu klein wäre, behält einen Punkt in seiner Farbe. Nachbarn, die fast gleich aussehen, unterscheiden sich in der Helligkeit. Rangliste, Truppenfeld und Bauleiste sind auf grossen Bildschirmen ein Fünftel kleiner. Die Szene fliegt erst weit hinaus und dann nah an die Gleise.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 26, 6], [UT.DEFENSE, 55, 10, 2]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false, far: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        if (!a.far) { a.far = true; N.flyTo(30, 14, N.fitZoom(60, 36)); return; }
+        if (g.ticks < 60) return;
+        a.done = true; N.flyTo(26, 12, N.fitZoom(12, 8));
+      }
+    },
+    {
+      n: 178, date: '10.12.2026', title: 'Pixel-Version: die Bahn bringt sichtbar Geld', lang: true, pixel: true,
+      text: 'Kommt ein eigener Zug am Bahnhof an, steigt der Betrag in Gold über dem Bahnhof auf (nur nah und mittel, höchstens 30 auf einmal). Die Wagen tragen Container in der Spielerfarbe, am Bahnsteig werden sie einer nach dem anderen ausgeladen. Der Bahnhof wächst mit der Stadt: ab Stufe 3 stehen Lastwagen auf dem Vorplatz, ab Stufe 5 wartet ein Zug auf einem Abstellgleis daneben. Der erste Zug in einer Stadt wird mit Ton gemeldet. Zeigt man auf ein eigenes Gleis oder einen Bahnhof, sieht man die Einnahmen der letzten Minute und die Zahl der Züge.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(22, 13, N.fitZoom(12, 8));
+      }
+    },
+    {
+      n: 177, date: '10.12.2026', title: 'Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer', lang: true, pixel: true,
+      text: 'Der Zug fährt nicht mehr über die Häuser: Er bleibt ganz auf dem Gleis, steht beim Abfahren kurz am Bahnsteig und hält beim Ankommen mit der Lok am Prellbock. Danach bleibt er ein paar Sekunden stehen. Jedes Gleis hat an einer Stadt seinen eigenen Bahnhof, und der Bahnsteig ist so lang wie das gerade Stück am Ende, bis zur Länge eines ganzen Zuges. An jedem Gleisende steht ein Kopfbahnhof mit Bahnsteig, Dach und Haus. Auf der Wiese liegen grosse, runde helle Flächen und kleine dunkle Büschel statt langer, zackiger Streifen.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(21, 14, N.fitZoom(12, 8));
+      }
+    },
+    {
+      n: 176, date: '10.12.2026', title: 'Pixel-Version: Blaue Spur, die Handelswege', lang: true, pixel: true,
+      text: 'Shift + B oder der Knopf «B» oben rechts zeigt, wo deine Waren fliessen: alle eigenen Bahn- und Schiffsrouten als hellblaue Linien, dicker, je mehr Gold sie in der letzten Minute gebracht haben, mit Lichtpunkten in Fahrtrichtung. Die Karte wird dabei etwas dunkler. Nochmals Shift + B schaltet die Ansicht aus. Die Szene zeigt die Handelswege von Anfang an.',
+      spur: true,
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12], [UT.PORT, 50, 26, 6]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(27, 14, N.fitZoom(26, 17));
+      }
+    },
+    {
+      n: 175, date: '10.12.2026', title: 'Zoomen schneller und flüssiger',
+      text: 'Ein Klick am Mausrad zoomt jetzt 30 % statt 14 %, Q und E gleich stark: Von der ganzen Erde bis ganz nah sind es 18 Klicks statt 25. Der Zoom gleitet in einer Sechstelsekunde ans Ziel, mehrere Klicks schnell hintereinander in einem Zug, und der Punkt unter der Maus bleibt unter der Maus. Solange sich der Zoom bewegt, fehlen Namen, Reichweiten und Stufenzahlen, kurz danach blenden sie wieder ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 174, date: '09.12.2026', title: 'Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah', lang: true, pixel: true,
+      text: 'Wo die Strasse neben dem schrägen Gleis gerade wird, hat ihr Rand keine Kerben mehr, die Kurve ist eine saubere Treppe. Beim Sprung auf die nahe Stufe kommen die Bilder in kleinen Portionen auf die Grafikkarte, das Bild stockt nicht mehr.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(25, 19, N.fitZoom(14, 9));
+      }
+    },
     {
       n: 173, date: '08.12.2026', title: 'Pixel-Version: ruhigere Städte und Länderfarben, Hafen ohne Quadrat, saubere Strasse am Gleis', lang: true, pixel: true,
       text: 'Städte bestehen aus weniger, dafür grösseren Gebäuden. Die Türme sind aus blauem Glas mit heller Kante und hellem Dach, stehen nie direkt hintereinander und werfen einen deutlichen Schatten, man kann sie auf einen Blick zählen. Die Dächer sind ruhig, oft mit grossem Dachgarten, und ein dunkler Rand fasst die ganze Stadt gegen Wald und Wiese ein. Auch die kleinste Stadt hat einen Turm, an einem Fluss steht er auf dem nächsten trockenen Grund. Hafen und Fabrik stehen auf einem unregelmässigen Fleck statt auf einem Quadrat. Die Strasse neben dem schrägen Gleis ist gleich breit wie die gerade, die Kurve eine saubere Treppe, die Mittellinie durchgehend. Die Länderfarben sind ruhiger, mit weniger Pink und Violett, Nachbarn bleiben unterscheidbar. Weit weg laufen die Küsten ohne grobe Treppen und ohne gepunkteten Schaum. Beim Zoomen wechseln die Stufen ruhiger, und im späten Spiel brauchen die Kacheln höchstens 32 MB.',

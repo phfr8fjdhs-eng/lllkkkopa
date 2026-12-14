@@ -10,9 +10,22 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  186: (g) => g.units.filter((u) => u.active && u.type === G.UT.WARSHIP).length === 2 && g.units.filter((u) => u.type === G.UT.DEFENSE).length === 3,   // (13.12.2026: borders, fill and the hover cards show on the page only; two ships and three posts to point at)
+  185: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human),   // (Zug-Zoom: the stop near, the train gone into the town further out, show on the page only; an own train runs)
+  183: (g) => (g.human.lab || []).length === 4,   // (13.12.2026: the new research window; four steps running, as 160)
+  184: (g) => SEEN[173](g),   // (13.12.2026: trains at the station, on the page only; same map as 173)
+  182: (g) => SEEN[173](g),   // (13.12.2026: one station a town shows on the page only; same map as 173)
+  181: (g) => SEEN[175](g),   // (13.12.2026: the three stages of the zoom show on the page only; same towns as 175)
+  180: (g) => { const C = G.COVER, on = (c) => g.human.units.some((u) => u.type === UT.CITY && g.map.cover[u.y * g.map.W + u.x] === c); return on(C.DESERT) && on(C.ICE) && g.human.units.filter((u) => u.type === UT.CITY).length >= 3; },   // (round 15: the plate and the picture of each type show on the page only; towns stand on desert, ice and other land)
+  179: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.PORT && u.owner !== g.human),   // (round 14, part A: calmer tracks, the far view, the controls show on the page only; tracks and a foreign port are there)
+  175: (g) => [30, 10, 5].every((l) => g.human.units.some((u) => u.type === UT.CITY && u.level === l)) && g.players.filter((p) => p && p.alive && p !== g.human).length >= 2,   // (the glide of the zoom shows on the page only)
   // the sample piece of the pixel version: five towns A to E, factory, port, air defence, three ships, and the neighbour with its town
   // the modern town grows: a city in the middle at level 15 or more once, factory, port, air defence
   // round 11: a big town, the rail with a train running
+  178: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.type === UT.TRAIN),   // (round 14: coins, cargo and the growing station show on the page only; a train runs)
+  177: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.type === UT.CITY),   // (round 14: stations, held trains and the meadow show on the page only; the scene has towns on rails)
+  176: (g, s) => { if (g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human)) s.t = 1; if (g.units.some((u) => u.active && u.type === UT.TRADE)) s.s = 1; return !!s.t && !!s.s; },   // (round 14: the blue trail is the page's; the scene has trains and merchant ships)
+  174: (g) => g.rails && g.rails.length > 0,   // (round 14: the road's curve and the upload budget show on the page only; the scene has rails)
   173: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.type === G.UT.PORT),   // (round 13: the towns, the yards and the road show on the page only; the scene has a port and rails)
   172: (g, s) => g.rails && g.rails.length > 0,   // (round 12: the slope of the track and the colours while zooming show on the page only)
   171: (g, s) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN),

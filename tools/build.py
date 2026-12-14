@@ -24,7 +24,7 @@ FILES = SIM + PAGE
 # The pixel style (doku/stil.md): palette, shapes, pictures, and 06f_pixdraw.js that puts them on
 # the map. Only in the version «Langes Spiel – Pixel» (pixel.html), before 06_view.js. The ship
 # sheet goes in as a data URL.
-PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js", "06h_pixmap.js", "06j_pixworld.js"]
+PIX_PAGE = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06f_pixdraw.js", "06g_pixarms.js", "06h_pixmap.js", "06j_pixworld.js", "06k_spur.js"]
 PAGE_ALL = PAGE + PIX_PAGE + RES_PAGE
 PIXEL = ["assets/palette.js", "06c_pixel.js", "06d_pixart.js", "06e_pixfx.js", "06i_pixships.js", "06g_pixarms.js"]
 # The map picture (plan «Karte mit Höhenkurven», src/06h_pixmap.js) reads the climate of
@@ -46,6 +46,8 @@ def page(name, files, head="", title=None, ctry=None, pre_js=""):
     if erde.exists():                                               # the Earth, built by tools/build_world.py
         e = json.loads(erde.read_text())
         if ctry: e["ctry"] = ctry
+        if "raw" in e:                                              # 13.12.2026: the page reads the raw bytes (tools/erde_roh.py)
+            for k in ("png", "mag", "hgt"): e.pop(k, None)
         maps.insert(0, e)
     html = (root / "src" / "template.html").read_text()
     if title: html = html.replace("<title>Grenzland</title>", "<title>" + title + "</title>")

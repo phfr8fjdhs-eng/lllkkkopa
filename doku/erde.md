@@ -32,3 +32,7 @@ Alles rechnet mit `G.M` und ganzen Zehntelgraden, bleibt also auf jedem Gerät g
 
 ## Erde (leicht) (28.11.2026)
 Für Computer mit wenig Arbeitsspeicher: dieselbe Erde in halber Breite und Höhe (2800 x 1451, 1.28 Mio. Felder Land), beim Laden aus denselben Bildern verkleinert (`G.lightEarth`, `G.halveEarth` in `src/01_map.js`). Chrome braucht im Spiel rund 1.6 statt 2.1 GB. Regeln der Verkleinerung in `doku/archiv/aenderungen-bis-runde6.md` (28.11.2026). Die Quellenangabe gilt gleich.
+
+## Rohdaten (13.12.2026)
+Nach `tools/build_world.py` und dem Kopieren nach `build/erde.json` einmal `python3 tools/erde_roh.py` laufen lassen. Es legt die drei Bilder (`png`, `mag`, `hgt`) zusätzlich als zlib-gepackte Rohbytes unter `raw` ab (`[Filter, Base64]`). `tools/build.py` lässt dann die PNGs aus der Seite weg; die Seite entpackt die Rohbytes mit `DecompressionStream` (ohne `<img>` und Canvas, weniger Speicher beim Laden). Die Tests in Node lesen weiter die PNGs aus `build/erde.json`.
+

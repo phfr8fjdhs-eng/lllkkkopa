@@ -28,7 +28,7 @@ const G = globalThis.G, load = require('./load.js');
   check('alle ' + G.ISLES.length + ' Inseln mit Land', true, out.join(', '));
   check('Landfläche wächst', m.landTiles > base.landTiles, base.landTiles + ' -> ' + m.landTiles);
   const g = new G.Game(m, { seed: 7, bots: 0, nations: true, lang: true, difficulty: 1 }); g.setup(null);
-  const on = g.players.filter((p) => p && p.type === G.PT.NATION && p.units && [...p.border || []].some((t) => m.isle[t]));
+  const on = g.players.filter((p) => p && p.type === G.PT.NATION && p.units && [...p.border || []].some((t) => m.isle.has(t)));
   check('keine Nation startet auf einer Stützpunkt-Insel', on.length === 0, on.map((p) => p.name).join(', '));
   if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
   console.log('alles gut');

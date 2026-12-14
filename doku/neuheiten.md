@@ -8,9 +8,22 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 26.11.2026)
+## Die Szenen (Stand 13.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 186 | 13.12. | Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten | Nur auf der Pixel-Seite. Gleiche Karte wie 184; zwei eigene Verteidigungsposten, einer von Ostland, ein eigener und ein Zerstörer von Ostland vor der Küste; die Ansicht fliegt an die Grenze zu Ostland |
+| 185 | 13.12. | Pixel-Version: Zug hält nur nah am Bahnhof | Karte aus PR #43 (Zug-Zoom), wechselt alle 12 s zwischen weit und nah, bis man selbst zoomt |
+| 184 | 13.12. | Pixel-Version: Züge halten ruhig am Bahnhof | Gleiche Karte wie 173, nah an der grossen Stadt mit dem Bahnhof |
+| 183 | 13.12. | Langes Spiel: Forschungsbaum wie bei Nordhold | Gleiche Karte wie 160, zwei Unis, sieben Schritte erforscht, vier laufen; Tipp zeigt auf den Knopf «Forschung» |
+| 182 | 13.12. | Pixel-Version: ein Bahnhof pro Stadt, nur ein Gleis | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Startstadt: ein Bahnhof auf der Seite mit den meisten Gleisen, die anderen Gleise enden am Stadtrand, keine Strasse neben dem Gleis |
+| 181 | 13.12. | Pixel-Version: Zoomen ohne Klötze, weit die normale Karte | Nur auf der Pixel-Seite. Gleiche Karte und Städte wie 175; alle 4 s gleitet die Ansicht hinein und hinaus (`glideTour`): weit die Karte des normalen Spiels, nah blendet die Pixel-Landschaft in einem Zug über |
+| 180 | 11.12. | Pixel-Version: Städte ohne Ruckeln, Sandstadt und Schneestadt | Nur auf der Pixel-Seite. Gleiche Karte wie 173, links Wüste, rechts Eis, dazwischen Wald; drei Städte (Sand, normal, Schnee) wachsen alle 6 Sekunden um eine Stufe |
+| 179 | 11.12. | Pixel-Version: ruhigere Gleise, weite Ansicht ausgedünnt, kleinere Bedienung | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu Hafen und Verteidigung von Ostland; die Ansicht fliegt zuerst weit hinaus (fremder Hafen ohne Zeichen), dann nah an die Gleise östlich der Stadt |
+| 178 | 10.12. | Pixel-Version: die Bahn bringt sichtbar Geld | Nur auf der Pixel-Seite. Gleiche Karte wie 173; Ladung, aufsteigendes Gold, Bahnhof wächst mit der Stadt |
+| 177 | 10.12. | Pixel-Version: Bahnhof an jedem Gleis, Zug bleibt auf dem Gleis, Wiese ohne Würmer | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Startstadt |
+| 176 | 10.12. | Pixel-Version: Blaue Spur, die Handelswege | Nur auf der Pixel-Seite. Gleiche Karte wie 173, dazu ein Hafen von Ostland, damit Handelsschiffe fahren; die Handelswege sind von Anfang an eingeschaltet (`def.spur`) |
+| 175 | 10.12. | Zoomen schneller und flüssiger | Grosse Karte wie 119 mit drei eigenen Städten (Stufe 30, 10, 5), Varnholm und Brenna. Alle 4 s gleitet die Ansicht auf die grosse Stadt zu (fünf Klicks auf einmal, `View.zoomGlide`) und wieder hinaus, bis man selbst zoomt; Namen und Stufen fehlen während des Gleitens |
+| 174 | 09.12. | Pixel-Version: Strasse am Gleis ohne Kerben, ruhiger Sprung auf nah | Nur auf der Pixel-Seite. Gleiche Karte wie 173; die Ansicht fliegt nah an die Kurve vor der Stadt, wo die Strasse neben dem Gleis von schräg nach gerade biegt (Rand ohne Kerben). Beim Sprung auf nah gehen auch die Teile der nahen Stufe über das Budget pro Bild |
 | 171 | 06.12. | Pixel-Version: Länder je nach Zoom, Städte in der Landschaft, Bahn lesbar | Nur auf der Pixel-Seite. Gleiche Karte wie 170 (Berg mit Schnee oben links); eine grosse Stadt (Level 30, ein Haufen ohne Strassen) und eine kleine, Fabrik und Hafen auf hellem Boden, Züge auf dem Gleis zum Bahnhof; Ostland nebenan für die Länderfarben beim Zoomen |
 | 170 | 06.12. | Pixel-Version: einfacher, leichter, klarer | Nur auf der Pixel-Seite. Gleiche Karte wie 163 (Berg mit Schnee oben links); eine Stadt wächst alle 6 s eine der sechs Stufen weiter (Level 1, 3, 5, 7, 9, 30; `G.neuStufe` 0 bis 5 hält sie), die Bahn von der Fabrik zum kleinen Bahnhof, alle 12 s ein Truppenboot nach Ostland |
 | 169 | 05.12. | Pixel-Version: fünf Stadtformen, Bahnhof mit Vorplatz, Gleise im Bogen | Nur auf der Pixel-Seite. Fünf Städte der Stufe E nebeneinander, je eine Form: Hauptstrasse mit Gassen, Raster, Ring um einen Platz, T, Stadt längs einer Bucht mit Promenade. Der grosse Bahnhof hat den Vorplatz mit Bus und Taxis an der Hauptstrasse, die Gleise liegen hinter dem Gebäude unter der Glashalle, die Weichen sind Bögen. Die Formen kommen aus `G.PIX_FORMS` (nur Bild) |

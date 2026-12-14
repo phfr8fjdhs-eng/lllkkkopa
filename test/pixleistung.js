@@ -7,7 +7,7 @@
 // the simulation on the page as well (?worker=0, to place the towns), so larger than in a real game.
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
-const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
+const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300), FAB = !!process.env.FABRIKEN;
 (async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--enable-precise-memory-info'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -15,7 +15,7 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const cdp = await ctx.newCDPSession(page);
-  await page.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&karte=erde');
+  await page.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&karte=erde' + (process.env.Q || ''));   // Q='&…': more switches in the address
   await page.waitForTimeout(800);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   const t0 = Date.now();
@@ -45,17 +45,21 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
     };
     requestAnimationFrame(loop);
   }));
-  const placed = await page.evaluate((N) => {
+  const placed = await page.evaluate(([N, FAB]) => {
     const g = G.debug.game, h = g.human, W = g.W, cx = Math.round((9.2 - G.EARTH_LON0) / 360 * W), cy = 700, LV = [1, 3, 7, 15, 40];
     let n = 0;
     for (let r = 0; r < 400 && n < N; r += 15) for (let a = 0; a < 6.283 && n < N; a += 15 / Math.max(15, r)) {
       const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.7), t = y * W + x;
       if (x < 0 || y < 0 || x >= W || y >= g.H || !g.map.land[t] || g.structNear(t, g.R.structDist)) continue;
       g.owner[t] = h.id;   // only for the measurement: a town on this tile
-      if (g.levelPlace(h, G.UT.CITY, x, y, LV[n % 5])) n++;
+      if (g.levelPlace(h, FAB && n % 4 === 3 ? G.UT.FACTORY : G.UT.CITY, x, y, LV[n % 5])) n++;   // FAB: a factory every 4th (trains)
     }
+    if (FAB) g.rebuildRails();
     return n;
-  }, N);
+  }, [N, FAB]);
+  // FABRIKEN=1 (round 14, option «Blaue Spur»): the trains run for a while before the measurement
+  if (FAB) await page.evaluate(() => new Promise((done) => { const g = G.debug.game; for (let i = 0; i < 400; i++) g.tick(); done(); }));
+  if (FAB) console.log('Züge', await page.evaluate(() => G.debug.game.units.filter((u) => u.active && u.type === G.UT.TRAIN && u.owner === G.debug.game.human).length));
   // per zoom: fly there, count until the view's tiles are there, then pan for 3 s and measure the frames
   const res = [];
   for (const [name, zz] of [['weit', 1.5], ['mittel', 3], ['nah', 6], ['spiel', 12]]) {
@@ -87,7 +91,7 @@ const CPU = +(process.argv[2] || 4), N = +(process.argv[3] || 300);
     }), [zz]);
     res.push(name + ' ' + JSON.stringify(r));
   }
-  console.log('Erde, CPU x' + CPU + ', Laden ' + load.toFixed(1) + ' s, scharf nach dem Start ' + sharp + ' ms, Städte ' + placed);
+  console.log((process.env.Q || '') + ' Erde, CPU x' + CPU + ', Laden ' + load.toFixed(1) + ' s, scharf nach dem Start ' + sharp + ' ms, Städte ' + placed);
   for (const r of res) console.log('  ' + r);
   if (errors.length) console.log('Fehler', errors.slice(0, 3));
   await browser.close();

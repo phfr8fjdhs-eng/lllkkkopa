@@ -18,6 +18,26 @@
 // Maps larger than the card's largest texture are cut into pieces (chunks), each with a rim of
 // one tile from its neighbours, so a border between two pieces is found as anywhere else.
 (function (G) {
+  // The thrifty settings of the pixel version (doku/leistung.md «iPhone»), one letter each in ?spar=:
+  //   k  the landscape thrifty (src/06j_pixworld.js)   g  no map on the graphics card (MapGL.wanted)
+  //   w  the game on the page, no worker (src/08b_host.js): the map once in memory, not twice
+  //   l  the Earth as «Erde (leicht)», a quarter of the tiles (G.boot, src/07_ui.js; 14.12.2026)
+  // 14.12.2026: on a phone (touch, coarse pointer, and no or at most 4 GB reported: Safari reports none)
+  // the pixel version takes all three by itself, measured some 700 MB less at the peak; Safari ends a tab
+  // from about 1.5 GB. ?spar=0 turns them off, ?spar=kg picks some. Display and host only, same rules.
+  G.spar = (function () {
+    let s = null;
+    try { s = new URLSearchParams(location.search).get('spar'); } catch (e) { /* no address */ }
+    if (s === null && G.VARIANT === 'pixel') {
+      try {
+        const touch = (navigator.maxTouchPoints || 0) > 0 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+        const mem = navigator.deviceMemory;
+        if (touch && (!mem || mem <= 4)) s = 'kgwl';
+      } catch (e) { /* not a browser */ }
+    }
+    s = s || '';
+    return function (c) { return s.indexOf(c) >= 0; };
+  })();
   'use strict';
   const BSH = 5, BLK = 1 << BSH;          // blocks of 32 x 32 tiles, as View.flush
   const OWN = 0x1fff, DEF = 0x2000, FALL = 0x4000;
@@ -371,6 +391,9 @@ void main() { outc = texture(uColor, vUV); }`;
       }
     }
     this.np = 0;
+    // (13.12.2026, from PR #45: after a frame with very many changed tiles, a start or a big conquest,
+    // the list grew to 64 MB on the Earth and stayed that big; back to its first size)
+    if (this.pts.length > 2 * 65536) { this.pts = new Float32Array(2 * 4096); this.sel = null; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
   // The map on the screen: sea, then the colour picture of every chunk in view. z, ox, oy as in
@@ -415,6 +438,9 @@ void main() { outc = texture(uColor, vUV); }`;
   };
   MapGL.prototype.free = function () {
     const gl = this.gl;
+    // (13.12.2026, from PR #45: the canvas's listener for a lost context holds this map to the end; its
+    // numbers for every tile, 31 MB on the Earth, were kept with it, and a lost context still called the View)
+    this.word = null; this.cells = null; this.game = null; this.onLost = null;
     if (this.lost) return;
     for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); }
     gl.deleteTexture(this.pal); gl.deleteTexture(this.cell);
@@ -426,6 +452,9 @@ void main() { outc = texture(uColor, vUV); }`;
   // WebGL 2 on a graphics card at hand?
   MapGL.wanted = function () {
     if (asked() === '0') return false;
+    // ?spar=g (13.12.2026, on phones by itself since 14.12.2026, G.spar above): the pixel page without the flat
+    // map on the graphics card (far out the small 2D map as in round 12; the textures of the whole Earth not made)
+    if (G.VARIANT === 'pixel' && G.spar('g')) return false;
     try {
       const c = document.createElement('canvas'), gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !MapGL.forced() });
       if (!gl) return false;
