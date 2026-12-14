@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Karte von grob zu fein wie bei Google Earth (14.12.2026, Szene 190)
+Blackout: «die ganze Map sieht man viel zu früh», weit weg soll die ungenaueste Version stehen, der volle Look erst nah; der Übergang von grob zu fein soll geschmeidig sein, das Geladene soll bleiben und nur das Fehlende nachkommen (wie Google Earth).
+- **Eine Pyramide, ein Look** (`detailOf` in `src/06j_pixworld.js`): Die mittlere Stufe hat denselben einfachen Look wie die weite (Farbe des Landes, ruhiger Wald, grosse Flüsse), nur mit doppelt so vielen Pixeln. Relief, Höhenlinien, Baumkronen, Felder und Ufer nur nah. Vorher hatte die mittlere Stufe einen eigenen Look (Detail 1), darum kam beim Reinzoomen Neues dazu. Ganz weit steht wie bisher die Karte des normalen Spiels.
+- **Das Gröbere bleibt stehen** (`floorOf`, `PW.draw`): Beim Reinzoomen steht die eine Stufe gröbere (nur eine, doppelte Pixel, kein Klotz aus mehreren Stufen wie bis 13.12.) unter den Kacheln, die noch fehlen; die feineren blenden darüber ein (`S.fadeMs`). Vorher stand dort die Karte des normalen Spiels, bis die ganze Ansicht fertig war.
+- **Vorladen auch auf dem Handy** (`prefetch`): Die eine Stufe feinere für die Mitte des Bilds wird auch im Sparmodus vorbereitet, wenn die Arbeiter frei sind; die gröbere für die doppelte Fläche weiter nur auf starken Geräten (Speicher).
+- Gemessen (`test/speicher.js`, Erde, CPU 1×, vorher → nachher): Kacheln nah 22 → 22 MB, nach dem Zoomen 27 → 29 MB, Seite 334 → 335 MB; Bildabstand beim Zoomen max 300 → 117 ms, Bilder über 33 ms 23 → 13.
+- Nur Anzeige, nur Pixel-Version. `schnell.js`, `neu.js`, `pixel.js`, `pixmap.js`, `zoom_schnell.js` grün.
+
 ## Pixel-Version: fremde Länder eingefärbt, eigener Rand kräftiger (14.12.2026)
 Wunsch von Blackout: «mach, dass jedes Land jetzt eingefärbt ist ausser dein eigenes, aber an der Grenze solltest du deine Farbe besser sehen». Nur Anzeige der Pixel-Version. Szene 189.
 - **Einfärben von Anfang an** (`cfg.fill`, `cfg.fillV` in `src/07_ui.js`): «Länder einfärben» ist jetzt eingeschaltet, auch wenn es vorher im Browser als aus gespeichert war (einmalig über `fillV`). Shift + L und der Knopf «L» schalten es wie bisher aus.

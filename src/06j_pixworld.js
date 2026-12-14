@@ -33,6 +33,13 @@
 
   // ---------------------------------------------------------------- scale and stages
   PW.K = function (g) { return G.pixK(g.R.structDist); };
+  // 14.12.2026 (Blackout: «die ganze Map sieht man viel zu früh»; as map viewers do, each coarser stage
+  // the same picture with fewer pixels): the full look (relief, contour lines, crowns, fields, banks)
+  // only near; the middle stage as simple as the far one (colour of the land, calm forest, the great
+  // rivers), only with twice the pixels, so zooming in from far to middle only sharpens, nothing pops
+  // in. Before: the middle stage had a look of its own (detail 1). Display only.
+  const detailOf = function (lv) { return lv === 0 ? 2 : 0; };
+  PW.detailOf = detailOf;
   // fields per tile and art pixels per field of a stage
   // (tried in round 3: near tiles half as wide; not sooner sharp, and panning near got much slower)
   const fieldsOf = function (lv) { return S.tile << Math.max(0, lv - 2); };
@@ -316,7 +323,7 @@
     if (job.part) { fx0 = job.part[0]; fy0 = job.part[1]; fw = job.part[2]; fh = job.part[3]; }   // only the part of the tile in view
     job.ax0 = Math.round(fx0 * k); job.ay0 = Math.round(fy0 * k);
     job.aw = Math.round((fx0 + fw) * k) - job.ax0; job.ah = Math.round((fy0 + fh) * k) - job.ay0;
-    job.k = k; job.K = K; job.detail = Math.max(0, 2 - lv); job.scale = 1 / (1 << lv);
+    job.k = k; job.K = K; job.detail = detailOf(lv); job.scale = 1 / (1 << lv);
   }
   function pump() {
     const ws = workers().filter(function (s) { return !s.dead; });
@@ -1092,7 +1099,7 @@
     }
     if (lv) {
       const k = kOf(K, lv), ax0 = Math.round(fx0 * k), ay0 = Math.round(fy0 * k), aw = Math.round((fx0 + fw) * k) - ax0, ah = Math.round((fy0 + fh) * k) - ay0, cls = new Uint8Array(aw * ah);
-      PM.render(source(g.map), ax0, ay0, aw, ah, k, Math.max(0, 2 - lv), null, { structs: structs, mask: new Uint8Array(aw * ah), cls: cls, scale: 1 / (1 << lv), K: K });
+      PM.render(source(g.map), ax0, ay0, aw, ah, k, detailOf(lv), null, { structs: structs, mask: new Uint8Array(aw * ah), cls: cls, scale: 1 / (1 << lv), K: K });
       return { cls: cls, ax0: ax0, ay0: ay0, aw: aw, ah: ah, k: k };
     }
     const ax0 = Math.round(fx0 * K), ay0 = Math.round(fy0 * K), aw = Math.round((fx0 + fw) * K) - ax0, ah = Math.round((fy0 + fh) * K) - ay0;
@@ -1132,7 +1139,7 @@
     };
     if (lv >= S.plainLv) { if (lv === S.plainLv) ask(lv - 1, 0.5, 300); return; }
     ask(lv - 1, 0.5, 300);
-    ask(lv + 1, 2, 320);
+    if (!SPARK) ask(lv + 1, 2, 320);   // (phones: no coarser stage ahead, their memory; zooming out shows the finer tiles smaller)
   }
   function prewarm(g, lv, v) {
     // (13.12.2026: the overview of the whole map is no more asked for: far the map of the normal game stands)
@@ -1251,6 +1258,11 @@
     if (SHOW.ok) return v.lv;
     if (complete(v, v.lv)) { SHOW.ok = true; return v.lv; }
     for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
+    // 14.12.2026 (Blackout: «der Übergang von grob zu fein soll geschmeidig sein», as Google Earth: the
+    // coarser picture stays until the finer one is there): zooming in, the stage one coarser stands in
+    // when it covers the view (only one: twice the pixels, the same simple look since detailOf; not the
+    // blocks of several stages, 13.12.2026), its tiles fade out under the finer ones as they come
+    if (v.lv + 1 < S.plainLv && complete(v, v.lv + 1, true)) return v.lv + 1;
     return -1;
   }
   PW.covers = function (viewObj, g, z, ox, oy) {
@@ -1328,8 +1340,8 @@
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
       // round 13, block 1 (point 2): at most S.upMax new pictures per frame go onto the graphics card
       // (glTake); a tile made but not loaded yet waits a frame under its stand-in, the coarser stage
-      const up = t && FL <= lv && glTake(ctx, t.cv);
-      if (t && FL <= lv && !up) { coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true); continue; }
+      const up = t && FL <= lv + 1 && glTake(ctx, t.cv);
+      if (t && FL <= lv + 1 && !up) { coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true); continue; }
       if (up) {
         // round 11, block 1: a tile new on screen fades in over what stood there (a coarser stage), in
         // S.fadeMs; block 2 (point 8): after a change of the stage shown, the whole view fades from
@@ -1354,6 +1366,7 @@
         t.fadeA = a;
         blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
         ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) dropPart(pk); continue; }
+      if (FL === lv + 1) coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);   // (14.12.2026: the stage one coarser under a tile not there yet, floorOf)
       // (13.12.2026: no coarser stage stands in; the map of the normal game shows through, PW.covers)
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
@@ -1364,7 +1377,7 @@
           const px0 = pp[0], py0 = pp[1], pk = partKey(tx, ty, pp), pt = PARTS.get(pk);
           if (pt) {
             pt.seen = FRAME;
-            if (FL > 0) continue;   // (round 7: shown once the whole view is there)
+            if (FL > 1) continue;   // (round 7: shown once the whole view is there; 14.12.2026: or over the middle stage standing in)
             // round 14 (open point 2 of round 13: a jump to near loaded up to 27 parts in one frame): a part
             // goes onto the graphics card within the frame's budget too; till then the stand-in shows
             if (!glTake(ctx, pt.cv)) continue;
@@ -1387,7 +1400,7 @@
       // (13.12.2026: no coarser stage asked for as a stand-in, floorOf)
     }
     if (!FAR && !SPARK) prewarm(g, lv, v);
-    if (!SPARK) prefetch(g, lv, v);
+    prefetch(g, lv, v);   // (14.12.2026: on phones too, there only the stage one finer for the middle of the view)
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) dropPart(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
     let n = 0;
