@@ -3,6 +3,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+
+## Pixel-Version: fremde Länder eingefärbt, eigener Rand kräftiger (14.12.2026)
+Wunsch von Blackout: «mach, dass jedes Land jetzt eingefärbt ist ausser dein eigenes, aber an der Grenze solltest du deine Farbe besser sehen». Nur Anzeige der Pixel-Version. Szene 189.
+- **Einfärben von Anfang an** (`cfg.fill`, `cfg.fillV` in `src/07_ui.js`): «Länder einfärben» ist jetzt eingeschaltet, auch wenn es vorher im Browser als aus gespeichert war (einmalig über `fillV`). Shift + L und der Knopf «L» schalten es wie bisher aus.
+- **Eigenes Land nie eingefärbt** (`overlay` in `src/06h_pixmap.js`): Auch mit «Länder einfärben» bekommt das eigene Land nur Grenze und Streifen, die Landschaft bleibt in ihren Farben.
+- **Eigener Streifen kräftiger:** Nah 7 statt 4 Kunstpixel breit, an der Linie 90 % Deckkraft, nach innen bis 40 %; mittel 2 Kunstpixel. Dafür sucht die Überlagerung die Grenze nah bis 10 statt 7 Kunstpixel weit, mittel bis 3 statt 2.
 ## Pixel-Version: ein Stadtbild pro Stufe (14.12.2026, Szene 188)
 Blackout: «auf Level 1 ist jede Stadt unterschiedlich, und dann erkennt man nicht, was für ein Level die Stadt hat»; die Stadt soll sonst so bleiben, wie sie ist. Ein erster Versuch nach `doku/plan-stadt-erkennbar.md` (neue Häuser, Wahrzeichen, eine Hausart pro Biom) ist verworfen: zu weit weg vom heutigen Bild.
 - `CITY11V` ist 1 (`src/06h_pixmap.js`), `G.pixCityVar` gibt dann sofort 0 zurück (`src/06j_pixworld.js`). Jede Stadt derselben Stufe und desselben Typs (normal, Sand, Schnee) hat das gleiche Bild, das Bild der bisherigen Variante 0. Stufen, Grössen und Stadt-Typen gleich.

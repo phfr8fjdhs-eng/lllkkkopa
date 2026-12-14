@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: false, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -221,6 +221,9 @@
     applyVol();
     delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
+    // 14.12.2026 (Blackout: «every country coloured, except your own»): on by default, also for a
+    // choice saved before (fillV); the own realm keeps only its border (overlay in src/06h_pixmap.js)
+    if (cfg.fillV !== 2) { cfg.fill = true; cfg.fillV = 2; }
     if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = !!cfg.fill;   // 13.12.2026: option «Länder einfärben»
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;

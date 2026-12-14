@@ -175,6 +175,20 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 189, date: '14.12.2026', title: 'Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger', lang: true, pixel: true,
+      text: 'Jedes fremde Land ist jetzt von Anfang an in seiner Farbe eingefärbt, dein eigenes nicht: Dort siehst du die Landschaft. Dafür ist der Streifen deiner Farbe an deiner Grenze doppelt so breit und kräftig, nach innen wird er weicher. Mit Shift + L oder dem Knopf «L» schaltest du das Einfärben aus.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      }
+    },
+    {
       n: 188, date: '14.12.2026', title: 'Pixel-Version: Jede Stufe einer Stadt sieht gleich aus', lang: true, pixel: true,
       text: 'Bisher sah jede Stadt anders aus, auch auf derselben Stufe. Darum erkannte man nicht, welches Level eine Stadt hat. Jetzt gibt es pro Stufe nur noch ein Stadtbild: Oben stehen vier Städte auf Level 1, unten drei auf Level 5, und alle sehen gleich aus. Wo Wasser im Weg ist, fallen einzelne Häuser weg, und nimmt das Wasser zu viel, rückt das Bild der Stadt ein bis zwei Felder davon weg. Die Wüsten- und die Schneestadt sind ebenfalls nur noch ein Bild pro Stufe.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
