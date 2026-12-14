@@ -3,6 +3,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Pixel-Version spart auf dem Handy von selbst (14.12.2026)
+Blackout: Die Pixel-Version braucht fürs Handy zu viel Speicher. Die Spar-Varianten vom 13.12.2026 (A + B + C) schaltet die Pixel-Version auf Handys jetzt selbst ein, ohne Schalter in der Adresse (Idee 1 in `doku/leistung.md`). Gemessen im nachgestellten iPhone: Spitze etwa 1230 statt 1950 MB; Safari beendet einen Tab ab etwa 1.5 GB.
+- Als Handy gilt: Touch, grober Zeiger, und der Browser meldet keinen oder höchstens 4 GB Speicher (Safari meldet keinen). Computer, auch mit Touchscreen und mehr Speicher, bleiben wie vorher.
+- Ein Schalter für alle drei: `G.spar` in `src/06b_gl.js`, Buchstaben in `?spar=`: `k` Landschaft sparsam, `g` ohne Karte auf der Grafikkarte, `w` Spiel auf der Seite (wie `?worker=0`). `?spar=0` schaltet alles aus, `?spar=kg` wählt einzelne.
+- Folge auf dem Handy: Die Simulation läuft auf der Seite statt im Worker, das Bild kann etwas mehr ruckeln. Weit weg zeigt die Pixel-Version die kleine flache Karte. Spielregeln gleich (`det.js`, `schnell.js`). Klassisch, Langes Spiel und «Rohstoffe» unverändert.
+- `docs/handy.html` angepasst: 0 ist jetzt «Ohne Sparen» (`?spar=0`), C heisst `?spar=w`, D ist die Seite ohne Schalter.
+- Keine Szene in «Änderungen»: Die Szenen laufen auf dem Computer, dort ändert sich nichts.
+
 ## Fehlersuche, weniger Speicher im Langen Spiel (13.12.2026, Abend)
 Auftrag von Blackout: alles suchen, was buggt, und Ideen sammeln. Ergebnis und Ideenliste in `doku/leistung.md`, «Fehlersuche und Ideen».
 - `taken` im Langen Spiel als Uint16 statt Int32 (−31 MB im Spiel-Worker auf der Erde), Spielregeln gleich (Prüfsumme, auch über den Überlauf).

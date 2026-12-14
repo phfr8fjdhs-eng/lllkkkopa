@@ -26,8 +26,8 @@
   PW.devf = DEVF;
   // ?spar=k (13.12.2026, a version to try on the phone, doku/leistung.md «iPhone»): the landscape thrifty,
   // one tile worker and one overlay worker, no tiles made ahead (home, next stage), the cap not grown
-  // with the screen. Display only.
-  const SPARK = (function () { try { return /k/.test(new URLSearchParams(location.search).get('spar') || ''); } catch (e) { return false; } })();
+  // with the screen. Display only. On phones by itself since 14.12.2026 (G.spar in src/06b_gl.js).
+  const SPARK = !!(G.spar && G.spar('k'));
   PW.spark = SPARK;
   const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
 

@@ -14,7 +14,7 @@ Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`)
 **Wie OpenFront die Karte hält** (Quellcode `GameMapImpl.ts`): 1 Byte Gelände pro Feld (Land-, Ufer- und Meer-Bit, 5 Bit Höhe) und 1 Uint16 Zustand (12 Bit Besitzer, Bit für Verstrahlung, Bit für Verteidigung): 3 Bytes pro Feld. Bei uns im Spiel-Worker etwa 19, auf der Seite etwa 13 Bytes pro Feld. Unsere Werte (gemessen auf der Erde): `land` 0/1, `shore` 0 bis 2, `mag` 0 bis 30, `cover` 0 bis 7, `feat` 0 bis 12, `snow` 0/1, `isle` 0/1, `wcomp` bis 1113.
 
 **Ideen, nach Nutzen** (nicht gebaut, wartet auf Entscheid):
-1. Nach dem Test auf dem iPhone: die beste Variante auf Handys automatisch (Touch und kein `navigator.deviceMemory`, also Safari), ohne Schalter in der Adresse.
+1. **Gebaut am 14.12.2026:** A + B + C auf Handys von selbst (Touch, grober Zeiger, `navigator.deviceMemory` fehlt oder höchstens 4), `G.spar` in `src/06b_gl.js`, `?spar=0` schaltet aus. Noch offen: auf dem echten iPhone nachmessen (`docs/handy.html`, `?mess=1`).
 2. Karte gepackt wie bei OpenFront: `land`, `shore`, `mag` in ein Byte, `cover`, `feat`, `snow` in ein zweites, `isle` als Liste. 7 Bytes → 2 pro Feld, auf der Erde −77 MB je Kopie (Seite und Spiel-Worker: −155 MB). Rund 100 Lesestellen, viele in heissen Schleifen; Prüfsumme vorher und nachher.
 3. Besitzer und Verstrahlung in einem Uint16 (wie OpenFront): −15.5 MB je Kopie.
 4. Die Karte nur einmal im Speicher: `SharedArrayBuffer` für Seite, Spiel-Worker und Kachel-Worker. GitHub Pages setzt die nötigen Kopfzeilen nicht, ein Service-Worker kann sie aber nachreichen (Projekt «coi-serviceworker»). Grösster Gewinn (−300 MB und mehr), aber neu und auf Safari zu prüfen.

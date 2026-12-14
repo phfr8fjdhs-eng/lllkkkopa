@@ -10264,6 +10264,25 @@ body.placing #cv { cursor: crosshair; }
 // Maps larger than the card's largest texture are cut into pieces (chunks), each with a rim of
 // one tile from its neighbours, so a border between two pieces is found as anywhere else.
 (function (G) {
+  // The thrifty settings of the pixel version (doku/leistung.md «iPhone»), one letter each in ?spar=:
+  //   k  the landscape thrifty (src/06j_pixworld.js)   g  no map on the graphics card (MapGL.wanted)
+  //   w  the game on the page, no worker (src/08b_host.js): the map once in memory, not twice
+  // 14.12.2026: on a phone (touch, coarse pointer, and no or at most 4 GB reported: Safari reports none)
+  // the pixel version takes all three by itself, measured some 700 MB less at the peak; Safari ends a tab
+  // from about 1.5 GB. ?spar=0 turns them off, ?spar=kg picks some. Display and host only, same rules.
+  G.spar = (function () {
+    let s = null;
+    try { s = new URLSearchParams(location.search).get('spar'); } catch (e) { /* no address */ }
+    if (s === null && G.VARIANT === 'pixel') {
+      try {
+        const touch = (navigator.maxTouchPoints || 0) > 0 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+        const mem = navigator.deviceMemory;
+        if (touch && (!mem || mem <= 4)) s = 'kgw';
+      } catch (e) { /* not a browser */ }
+    }
+    s = s || '';
+    return function (c) { return s.indexOf(c) >= 0; };
+  })();
   'use strict';
   const BSH = 5, BLK = 1 << BSH;          // blocks of 32 x 32 tiles, as View.flush
   const OWN = 0x1fff, DEF = 0x2000, FALL = 0x4000;
@@ -10678,9 +10697,9 @@ void main() { outc = texture(uColor, vUV); }`;
   // WebGL 2 on a graphics card at hand?
   MapGL.wanted = function () {
     if (asked() === '0') return false;
-    // ?spar=g (13.12.2026, a version to try on the phone): the pixel page without the flat map on the
-    // graphics card (far out the small 2D map as in round 12; the textures of the whole Earth not made)
-    try { if (G.VARIANT === 'pixel' && /g/.test(new URLSearchParams(location.search).get('spar') || '')) return false; } catch (e) { /* no address */ }
+    // ?spar=g (13.12.2026, on phones by itself since 14.12.2026, G.spar above): the pixel page without the flat
+    // map on the graphics card (far out the small 2D map as in round 12; the textures of the whole Earth not made)
+    if (G.VARIANT === 'pixel' && G.spar('g')) return false;
     try {
       const c = document.createElement('canvas'), gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: !MapGL.forced() });
       if (!gl) return false;
@@ -17247,6 +17266,8 @@ void main() {
   'use strict';
   function wantWorker() {
     try { if (new URLSearchParams(location.search).get('worker') === '0') return false; } catch (e) { /* no address */ }
+    // pixel version on a phone (G.spar in src/06b_gl.js, 14.12.2026): the map once in memory, not twice
+    if (G.spar && G.spar('w')) return false;
     return typeof Worker === 'function' && typeof Blob === 'function' && !!document.getElementById('sim');
   }
   G.Host = function (map, opts, people, onError) {
