@@ -27,6 +27,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 #stats td{padding:1px 0}#stats td+td{text-align:right;padding-left:14px;white-space:nowrap}
 #help{position:fixed;right:10px;bottom:10px;max-width:340px;background:rgba(15,17,20,.88);border:1px solid #2a2f37;border-radius:8px;padding:8px 12px;font-size:13px;color:var(--mute);z-index:2}
 #help strong{color:var(--ink)}
+#bench{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 20px));background:#14171c;border:1px solid #333a45;border-radius:10px;padding:14px 16px;z-index:4;display:none}
+#bench textarea{width:100%;height:300px;background:#0d0f12;color:var(--ink);border:1px solid #2a2f37;border-radius:6px;font:12px ui-monospace,monospace;padding:8px;box-sizing:border-box}
+#bench p{margin:0 0 8px}#bench .row{display:flex;gap:8px;margin-top:8px}
 #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;pointer-events:none;z-index:3}
 @media(max-width:700px){#help{display:none}}
 </style>
@@ -40,11 +43,13 @@ button:focus-visible{outline:2px solid #fff;outline-offset:1px}
   <div class="grp" id="gT"><span>Tempo</span><button data-v="1">× 1</button><button data-v="3">× 3</button><button data-v="0">Pause</button></div>
   <button id="bFoc">Zu meiner Front</button>
   <button id="bNew">Neu starten</button>
+  <button id="bBench">Messen</button>
 </div>
 <canvas id="c"></canvas>
 <div id="stats"></div>
 <div id="help"><strong>Du bist Blau mit weisser Grenze.</strong> Klick auf ein Land: angreifen. Klick auf freies Land: ausdehnen. Ziehen verschiebt, Mausrad zoomt. Die anderen 15 Länder spielen von selbst. Vergleich: gleiche Karte und gleicher Start in jeder Zellgrösse. «1 × 1» rechnet pro Feld wie heute, aber mit der einfachen Regel dieses Versuchs, nicht mit dem Code von Grenzland.</div>
 <div id="msg"></div>
+<div id="bench" role="dialog" aria-label="Messung"><p id="bTxt"></p><textarea id="bOut" readonly></textarea><div class="row"><button id="bCopy">Bericht kopieren</button><button id="bClose">Schliessen</button></div></div>
 <script>
 function main(){
 const $=id=>document.getElementById(id);
@@ -428,13 +433,62 @@ window.__T={
     const m=measure(ids,vw,vh);m.where=m.where.map(b=>{const tx=Math.floor(b[0]+wx),ty=Math.floor(b[1]+wy),c=cid[ty*W+tx];
       return {tx,ty,shows:b[2],around:b[3],size:b[4],cell:c,cellOwner:c>=0?owner[c]:-1};});let kinds=new Set(ids).size;m.kinds=kinds;if(mode)draw(((T&65535)+frac)%65536,0);return m;},
 };
+
+// ---------- benchmark on the player's own device: same map, 1x1 / 4x4 / 8x8, real frame times with the real GPU ----------
+let bench=null;
+const B_SIZES=[1,4,8],B_PH=[['Anlauf',4000,'fit',0],['Übersicht, ganze Karte',6000,'fit',1],['nah an der Front',6000,'front',1],['nur Zeichnen (Grafikkarte)',3000,'gpu',1]];
+const px1=new Uint8Array(4);
+function syncBtns(){[['gS','S'],['gM','M'],['gT','tempo']].forEach(([g,k])=>$(g).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===set[k]))));}
+function gpuName(){const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);}
+function benchStart(){if(bench)return;$('bench').style.display='none';
+  bench={i:0,out:[],keep:{S:set.S,M:set.M,tempo:set.tempo},run:null};benchNext();}
+function benchNext(){const b=bench;if(b.i>=B_SIZES.length)return benchEnd();
+  set.S=B_SIZES[b.i];set.M=4096;set.tempo=3;syncBtns();start(W!==4096);
+  b.run={S:set.S,ph:-1,t0:0,ph0:0,last:0,res:{}};b.rec=null;}
+function pct(a,q){if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*s.length))];}
+function benchFrame(now){const b=bench,r=b.run;
+  if(!N||msg.textContent==='Karte wird gebaut …'){return true;}
+  if(r.ph<0){r.ph=0;r.ph0=now;r.last=now;b.rec=null;benchPhase(now);}
+  const P=B_PH[r.ph];
+  if(b.rec&&P[2]!=='gpu')b.rec.ft.push(now-r.last);
+  r.last=now;
+  const left=Math.ceil((P[1]-(now-r.ph0))/1000);
+  msg.textContent='Messung '+(b.i+1)+' von '+B_SIZES.length+': Zelle '+r.S+' × '+r.S+', '+P[0]+' … noch '+Math.max(0,left)+' s';
+  if(P[2]==='gpu'){const t0=performance.now();draw(T&65535,0);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);b.rec.gpu.push(performance.now()-t0);}
+  else draw(((T&65535)+acc/100)%65536,0);
+  if(now-r.ph0>=P[1]){if(b.rec)r.res[P[0]]=b.rec;r.ph++;r.ph0=now;
+    if(r.ph>=B_PH.length){b.out.push({S:r.S,N,res:r.res});msg.textContent='';b.i++;benchNext();return true;}
+    benchPhase(now);}
+  return true;}
+function benchPhase(now){const b=bench,P=B_PH[bench.run.ph];
+  if(P[2]==='fit')fit();else if(P[2]==='front'){focusN=0;focusFront(6);}
+  set.tempo=P[2]==='gpu'?0:3;b.rec=P[3]?{ft:[],sim:[],gpu:[]}:null;}
+function benchEnd(){const b=bench;bench=null;msg.textContent='';
+  const f=(x,d)=>x.toFixed(d===undefined?1:d);
+  const L=[];L.push('Versuch Zellen, Messung');L.push('Grafikkarte: '+gpuName());
+  L.push('Bild: '+vw+' × '+vh+' Pixel (Pixeldichte '+dpr+'), Karte 4096 × 2048 = 8,4 Mio. Felder, Tempo × 3 (30 Ticks pro Sekunde)');
+  L.push('Browser: '+navigator.userAgent.replace(/^Mozilla\/5\.0 /,''));L.push('');
+  for(const o of b.out){L.push('Zelle '+o.S+' × '+o.S+' ('+o.N.toLocaleString('de-CH')+' Zellen)');
+    for(const k of Object.keys(o.res)){const r=o.res[k];
+      if(r.gpu.length){L.push('  '+k+': '+f(r.gpu.reduce((a,c)=>a+c,0)/r.gpu.length,2)+' ms pro Bild, schlimmstes '+f(Math.max(...r.gpu),1)+' ms');continue;}
+      const tot=r.ft.reduce((a,c)=>a+c,0),fps=r.ft.length*1000/Math.max(1,tot),slow=r.ft.filter(x=>x>34).length;
+      const sa=r.sim.length?r.sim.reduce((a,c)=>a+c,0)/r.sim.length:0;
+      L.push('  '+k+': '+f(fps,0)+' Bilder/s, 1 % schlechteste '+f(pct(r.ft,.99),1)+' ms, Ruckler über 34 ms '+slow+' von '+r.ft.length+
+        '; Simulation '+f(sa,2)+' ms pro Tick, schlimmster '+f(r.sim.length?Math.max(...r.sim):0,1)+' ms');}
+    L.push('');}
+  set.S=b.keep.S;set.M=b.keep.M;set.tempo=b.keep.tempo;syncBtns();start(W!==set.M);
+  $('bTxt').textContent='Fertig. Kopier den Bericht und füge ihn im Chat ein.';$('bOut').value=L.join('\n');$('bench').style.display='block';}
+$('bBench').addEventListener('click',()=>{$('bTxt').textContent='';benchStart();});
+$('bClose').addEventListener('click',()=>{$('bench').style.display='none';});
+$('bCopy').addEventListener('click',()=>{const t=$('bOut');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>{$('bCopy').textContent='Kopiert';},()=>document.execCommand('copy'));});
 function frame(now){
   const dt=Math.min(250,now-lastT);lastT=now;
   if(N&&set.tempo){acc+=dt*set.tempo;let n=0;
     while(acc>=100&&n<5){changed=0;const t0=performance.now();tick();const ms=performance.now()-t0;
-      simMs.push(ms);if(simMs.length>50)simMs.shift();chg.push(changed);if(chg.length>50)chg.shift();acc-=100;n++;}
+      simMs.push(ms);if(simMs.length>50)simMs.shift();if(bench&&bench.rec)bench.rec.sim.push(ms);chg.push(changed);if(chg.length>50)chg.shift();acc-=100;n++;}
     if(n===5)acc=0;}
-  if(N&&!testing)draw(((T&65535)+(set.tempo?acc/100:0))%65536,0);
+  if(bench&&!benchFrame(now))draw(((T&65535)+(set.tempo?acc/100:0))%65536,0);
+  else if(N&&!testing&&!bench)draw(((T&65535)+(set.tempo?acc/100:0))%65536,0);
   frames++;if(now-lastF>=1000){fps=frames;frames=0;lastF=now;}
   requestAnimationFrame(frame);
 }
