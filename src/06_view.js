@@ -714,7 +714,7 @@
       if (n && pw) pw.mark(g, g.dirty, n);   // the pixel page: tint and borders of these tiles anew
       // the graphics card: only the numbers of the changed tiles, the colours are its work
       const d = g.dirty, f = g.dirtyFlag, glm = this.glm;
-      for (let i = 0; i < n; i++) { const t = d[i]; f[t] = 0; glm.mark(t); }
+      for (let i = 0; i < n; i++) { const t = d[i]; f.set(t, 0); glm.mark(t); }
       g.dirtyN = 0;
       glm.render();
       return;
@@ -732,7 +732,7 @@
     while (i < n) {
       const t = d[e + s * i++];
       let x = t % W, y = (t - x) / W;
-      f[t] = 0;
+      f.set(t, 0);
       if (LF > 1) {   // (round 12, the small picture of the pixel page: only the middle tile of each pixel shows)
         const sx = (x / LF) | 0, sy = (y / LF) | 0;
         if (x !== Math.min(W - 1, sx * LF + (LF >> 1)) || y !== Math.min(H - 1, sy * LF + (LF >> 1))) continue;

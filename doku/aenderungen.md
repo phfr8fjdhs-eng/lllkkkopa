@@ -3,6 +3,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## `dirtyFlag` mit 2 Bit pro Feld (14.12.2026, Abend)
+Blackout: Vorschlag 4 aus der Speicherliste. `dirtyFlag` (warum ein Feld neu gemalt wird: 0 bis 3) liegt jetzt als vier Werte pro Byte in `G.Flags2` (`src/00_util.js`) statt einem Byte pro Feld, im Spiel und im Spiegel.
+- Spart auf der grossen Erde 12 MB pro Kopie (Spiel-Worker und Seite: 24 MB), auf der «Erde (leicht)» des Handys etwa 3 MB.
+- Spielregeln gleich: `SUM=1 node test/stress.js` vorher und nachher gleiche Prüfsummen, `schnell.js` mit allen Tests (auch `posture`, `pfeile`, `sim`, `kampf`), `worker.js` und `gl.js` grün. Tick-Zeiten im Rauschen.
+
 ## Handy: «Erde (leicht)» im Sparmodus, `stamp` mit 1 Byte (14.12.2026, Nachmittag)
 Blackout: beide Wege, um unter 1 GB zu kommen.
 - **Weg 2, «Erde (leicht)» auf dem Handy** (`G.spar('l')`, Buchstabe `l` in `src/06b_gl.js`; `G.boot`, `loadCfg` in `src/07_ui.js`): Die Pixel-Version auf einem Handy (wie bisher: Touch, grober Zeiger, kein oder höchstens 4 GB gemeldeter Speicher) bietet die volle Erde nicht mehr an und nimmt «Erde (leicht)» (ein Viertel der Felder). Eine früher gewählte Erde wird zur leichten. `?spar=0` bringt die volle Erde zurück. Im nachgestellten iPhone Spitze 966 bis 1015 MB statt 1193 bis 1250 (drei Läufe). Die Pixel-Landschaft sieht auf der leichten Erde gleich aus, nur gröber (Bilder weit, mittel, nah geprüft).
