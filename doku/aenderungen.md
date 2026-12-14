@@ -3,6 +3,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Pixel-Version: kein Ersatzzug neben dem Bahnhof (14.12.2026)
+Wunsch von Blackout: «nimm das dort unten weg, die Ersatzzüge». Das Abstellgleis mit dem wartenden Zug (Lok und Wagen in der Spielerfarbe) neben dem Bahnhof ab Stufe 13 ist weg (`stationOf` in `src/06_view.js`). Er sah aus wie ein zweiter Zug aus leeren Kästchen. Lastwagen, Bahnsteig, Haus und die echten Züge bleiben. Nur Anzeige der Pixel-Version. Szene 187.
+
 ## Handy: Spiel wieder im Worker (14.12.2026, Abend)
 Blackout: Die Pixel-Version muss auf dem Handy ganz flüssig laufen. Auf dem Handy ist `w` (Spiel auf der Seite) nicht mehr Standard: `G.spar` gibt dort `kgl` statt `kgwl` (`src/06b_gl.js`).
 - Grund (gemessen, `test/prozesse.js`, Chrome): Mit «Erde (leicht)» kostet das Spiel im Worker nur noch etwa 60 MB mehr (648 statt 590 MB alles zusammen; Welt 516 statt 480 MB). Auf der Seite hielt jeder Tick das Bild an; im Worker rechnet das Spiel nebenher, und im Mehrspieler hält das Handy die Züge besser mit.

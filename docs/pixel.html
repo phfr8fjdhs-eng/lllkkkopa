@@ -4909,6 +4909,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 187, date: '14.12.2026', title: 'Pixel-Version: kein Ersatzzug mehr neben dem Bahnhof', lang: true, pixel: true,
+      text: 'Neben dem Bahnhof einer Grossstadt steht kein Abstellgleis mit wartendem Zug mehr. Er sah aus wie ein zweiter, kaputter Zug. Am Bahnsteig halten nur noch die echten Züge.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(21, 14, N.fitZoom(16, 11));
+      }
+    },
+    {
       n: 186, date: '13.12.2026', title: 'Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten', lang: true, pixel: true,
       text: 'Die Grenzen sind jetzt auf jedem Boden gut zu sehen: dein Land hat aussen eine helle Kante, dann eine dunkle Linie und innen einen Streifen deiner Farbe, fremde Länder eine dunkle Linie mit heller Kante innen, auch zwischen zwei fremden Ländern. Mit Shift + L oder dem Knopf «L» (auch auf dem Startbildschirm unter «Länder einfärben») färbst du jedes Land auf jeder Zoomstufe in seiner Farbe ein. Fährst du mit der Maus über einen Verteidigungsposten, siehst du seinen Radius, bei deinen eigenen alle zusammen. Über einem Schiff steht neben der Maus eine Karte: wem es gehört, was es ist, Leben, Auftrag und Ladung.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -21771,7 +21784,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // from the end into the line, d across it (plus: the station's side, north or west). A terminus at
   // every track: as round 11 (platform with a white edge, a canopy, the house beside), L long.
   // (doku/recherche-runde14.md, tycoon): the station grows with its town: from level 3 two lorries on
-  // its forecourt, from level 5 a siding beside it with a train waiting (the route's own track unchanged)
+  // its forecourt, (14.12.2026: no siding with a waiting train any more)
   function stationOf(E, o, put, lvl) {
     const x = E.x, y = E.y, ux = E.ux, uy = E.uy, nx = E.nx, ny = E.ny, L = E.L;
     if (!ux && !uy) return;
@@ -21790,14 +21803,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const lorry = function (t0) { for (let t = t0; t < t0 + 5; t++) for (let d = 7; d <= 9; d++) P(t < t0 + 2 ? o.truckC : o.truckB, t, d); };
       for (const t0 of [(L - 10 >> 1) + 11, (L - 10 >> 1) - 7]) if (t0 >= 0 && t0 + 5 <= L) lorry(t0);
     }
-    if (lvl >= 13) {   // (13.12.2026: a siding with a waiting train only at a big town's hall, was from 5)
-      const c = -7, n = Math.min(L, 30);
-      for (let t = 0; t <= n; t++) { P(o.sid, t, c + 1); P(o.sid, t, c - 1); if (!(t & 1)) P(o.sidS, t, c); }
-      for (let d = c - 1; d <= c + 1; d++) P(o.buf, 0, d);
-      // a short train waiting on it: an engine (10) and a wagon (8), a dark rim round each
-      for (const q of [[2, 11], [13, 20]]) if (q[1] < n) for (let t = q[0]; t <= q[1]; t++) for (let d = c - 2; d <= c + 2; d++) P(t === q[0] || t === q[1] || Math.abs(d - c) === 2 ? o.wtO : o.wtF, t, d);
-      for (let t = -1; t <= n + 1; t++) for (let d = c - 3; d <= c + 3; d++) P(o.pad, t, d);
-    }
+    // (14.12.2026, wish of Blackout: the siding with its waiting train beside a big town's station is
+    // gone; it looked like a second, broken train)
   }
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);

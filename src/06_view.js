@@ -2711,7 +2711,7 @@
   // from the end into the line, d across it (plus: the station's side, north or west). A terminus at
   // every track: as round 11 (platform with a white edge, a canopy, the house beside), L long.
   // (doku/recherche-runde14.md, tycoon): the station grows with its town: from level 3 two lorries on
-  // its forecourt, from level 5 a siding beside it with a train waiting (the route's own track unchanged)
+  // its forecourt, (14.12.2026: no siding with a waiting train any more)
   function stationOf(E, o, put, lvl) {
     const x = E.x, y = E.y, ux = E.ux, uy = E.uy, nx = E.nx, ny = E.ny, L = E.L;
     if (!ux && !uy) return;
@@ -2730,14 +2730,8 @@
       const lorry = function (t0) { for (let t = t0; t < t0 + 5; t++) for (let d = 7; d <= 9; d++) P(t < t0 + 2 ? o.truckC : o.truckB, t, d); };
       for (const t0 of [(L - 10 >> 1) + 11, (L - 10 >> 1) - 7]) if (t0 >= 0 && t0 + 5 <= L) lorry(t0);
     }
-    if (lvl >= 13) {   // (13.12.2026: a siding with a waiting train only at a big town's hall, was from 5)
-      const c = -7, n = Math.min(L, 30);
-      for (let t = 0; t <= n; t++) { P(o.sid, t, c + 1); P(o.sid, t, c - 1); if (!(t & 1)) P(o.sidS, t, c); }
-      for (let d = c - 1; d <= c + 1; d++) P(o.buf, 0, d);
-      // a short train waiting on it: an engine (10) and a wagon (8), a dark rim round each
-      for (const q of [[2, 11], [13, 20]]) if (q[1] < n) for (let t = q[0]; t <= q[1]; t++) for (let d = c - 2; d <= c + 2; d++) P(t === q[0] || t === q[1] || Math.abs(d - c) === 2 ? o.wtO : o.wtF, t, d);
-      for (let t = -1; t <= n + 1; t++) for (let d = c - 3; d <= c + 3; d++) P(o.pad, t, d);
-    }
+    // (14.12.2026, wish of Blackout: the siding with its waiting train beside a big town's station is
+    // gone; it looked like a second, broken train)
   }
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
     const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
@@ -4552,24 +4546,70 @@
   const TSPR = new Map(), TLEN = [10, 8, 8, 8], TW = 5;
   // round 14 (tycoon, doku/recherche-runde14.md): a wagon carries 0 to 3 containers in a lighter shade of the
   // owner's colour (cargo), emptied at the platform after it arrived (parkedTrains)
+  // 14.12.2026 (wish of Blackout: «more like the ships»): every car is seen from above at a slant
+  // as the ships and houses are: a lit roof, below it the wall that faces the viewer (TH art pixels
+  // high) with the bogies dark at its foot, one dark outline round the whole car, a light rim where
+  // roof meets wall. The engine: a grey hood with two vents and a light ridge, the cab at its front
+  // in the owner's colour with a windscreen and a headlight. A wagon: a flat car (dark deck with a
+  // rim) carrying 0 to 3 containers in the owner's colour (cargo, ribbed, the lit end lighter).
+  // Drawn anew for each of the 8 directions (never turned), on the landscape's grid of art pixels.
+  const TH = 2, TS = 15;
+  function carFoot(L, d8) {   // the car's footprint on the ground, TS × TS, its middle at the middle
+    const h = (TS - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), f = new Uint8Array(TS * TS);
+    for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) f[j * TS + i] = 1; }
+    return f;
+  }
   function trainSprite(p, k, d8, cargo) {
     cargo = k ? cargo | 0 : 0;
     const key = p.id + ':' + (k ? 1 : 0) + ':' + d8 + ':' + cargo;
     let c = TSPR.get(key);
     if (c) return c;
-    const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), body = new Uint8Array(S * S);
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) body[j * S + i] = 1; }
-    c = document.createElement('canvas'); c.width = S; c.height = S;
-    const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
-    const rgb = function (r, g2, b) { return [r | 0, g2 | 0, b | 0]; }, OUT = [39, 30, 31], own = rgb(p.r, p.g, p.b), dark = rgb(p.r * 0.55, p.g * 0.55, p.b * 0.55), lite = rgb(p.r + (255 - p.r) * 0.45, p.g + (255 - p.g) * 0.45, p.b + (255 - p.b) * 0.45), WIN = [205, 229, 253], HEAD = [255, 228, 132];   // (round 16: a headlight at the engine's front)
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const q = j * S + i;
-      if (!body[q]) continue;
-      const edge = !(i > 0 && body[q - 1] && i < S - 1 && body[q + 1] && j > 0 && body[q - S] && j < S - 1 && body[q + S]);
-      const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs;
-      let col = edge ? (!k && al > L / 2 - 1.6 && Math.abs(ac) < 0.75 ? HEAD : OUT) : k ? (Math.abs(ac) < 0.75 ? lite : own) : (al > L / 2 - 3.2 && al < L / 2 - 1.2 ? WIN : Math.abs(ac) < 0.75 ? own : dark);
-      if (!edge && cargo) { const b = Math.floor((al + L / 2 - 1) / 2); if (b >= 0 && b < 3 && b < cargo && Math.abs(ac) <= 1.3) col = (al + L / 2 - 1) % 2 < 1.6 ? lite : OUT; }
-      d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255;
+    const L = TLEN[k], h = (TS - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), foot = carFoot(L, d8);
+    const at = function (i, j) { return i >= 0 && i < TS && j >= 0 && j < TS ? foot[j * TS + i] : 0; };
+    // roof: the footprint lifted TH pixels; wall: what lies between roof and footprint
+    const kind = new Uint8Array(TS * TS);   // 0 empty, 1 roof, 2 wall
+    for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+      if (at(i, j + TH)) kind[j * TS + i] = 1;
+      else for (let q = 0; q < TH; q++) if (at(i, j + q)) { kind[j * TS + i] = 2; break; }
+    }
+    const mix = function (c1, c2, t) { return [c1[0] + (c2[0] - c1[0]) * t | 0, c1[1] + (c2[1] - c1[1]) * t | 0, c1[2] + (c2[2] - c1[2]) * t | 0]; };
+    const own = [p.r, p.g, p.b], W8 = [255, 255, 255], B8 = [0, 0, 0];
+    const OUT = [39, 30, 31], PC1 = mix(own, W8, 0.35), PC2 = own, PC3 = mix(own, B8, 0.3), PC4 = mix(own, B8, 0.5);
+    const HOOD = [[164, 172, 177], [137, 141, 149], [108, 112, 126], [79, 81, 94]], DECK = [61, 70, 82], DECK2 = [44, 48, 61], RIM = [203, 208, 211];
+    const GL = [205, 229, 253], GL2 = [137, 170, 214], LAMP = [255, 228, 132], WHEEL = [32, 40, 58];
+    c = document.createElement('canvas'); c.width = TS; c.height = TS;
+    const cx = c.getContext('2d'), im = cx.createImageData(TS, TS), d = im.data;
+    const put = function (q, col) { d[q * 4] = col[0]; d[q * 4 + 1] = col[1]; d[q * 4 + 2] = col[2]; d[q * 4 + 3] = 255; };
+    // which way the wall faces: lit when the car runs more across the screen with its near side to the lower left
+    const wallLit = sn * cs < 0 || Math.abs(cs) < 0.2 ? 0 : 1;
+    for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+      const q = j * TS + i, kd = kind[q];
+      if (!kd) continue;
+      const fj = kd === 1 ? j + TH : j;   // the footprint's pixel under it
+      const x = i - h, y = fj - h, al = x * cs + y * sn, ac = -x * sn + y * cs, fr = al / (L / 2);   // fr: −1 back … 1 front
+      const out = (i === 0 || !kind[q - 1]) || (i === TS - 1 || !kind[q + 1]) || (j === 0 || !kind[q - TS]) || (j === TS - 1 || !kind[q + TS]);
+      if (out) { put(q, !k && fr > 0.75 && Math.abs(ac) < 0.8 && kd === 2 ? LAMP : OUT); continue; }
+      if (kd === 2) {   // the wall
+        const foot2 = j === TS - 1 || kind[q + TS] !== 2;   // its lowest row
+        if (foot2) { put(q, Math.abs(Math.abs(al) - (L / 2 - 2)) < 1.1 ? WHEEL : DECK2); continue; }
+        if (!k) put(q, fr > 0.4 ? (Math.abs(ac) < 1.2 && Math.abs(cs) < 0.4 ? GL2 : PC3) : wallLit ? HOOD[2] : HOOD[3]);
+        else put(q, cargo ? (wallLit ? PC3 : PC4) : DECK2);
+        continue;
+      }
+      // the roof; its edge over the wall a light rim
+      const overWall = kind[q + TS] === 2;
+      if (!k) {
+        let col;
+        if (fr > 0.4) col = fr > 0.72 ? GL : Math.abs(ac) < 0.8 ? PC1 : PC2;                    // cab: windscreen at the front, roof in the owner's colour
+        else if (Math.abs(ac) < 0.8) col = HOOD[0];                                            // the hood's light ridge
+        else col = (Math.abs(al + 1.5) < 0.8 || Math.abs(al + 3.4) < 0.8) ? HOOD[3] : HOOD[1]; // two vents
+        put(q, overWall && fr <= 0.4 ? RIM : col);
+        continue;
+      }
+      const b = Math.floor((al + L / 2 - 1) / 2.2);   // container slot along the wagon (0 to 2)
+      const inBox = cargo && b >= 0 && b < 3 && b < cargo && Math.abs(ac) <= 1.3 && ((al + L / 2 - 1) % 2.2) < 1.8;
+      if (inBox) put(q, overWall ? PC1 : ((al + L / 2 - 1) % 2.2) < 0.9 ? PC1 : PC2);
+      else put(q, overWall ? HOOD[2] : Math.abs(ac) > 1.4 ? HOOD[3] : DECK);
     }
     cx.putImageData(im, 0, 0);
     TSPR.set(key, c);
@@ -4626,10 +4666,10 @@
     const key = (k ? 1 : 0) + ':' + d8;
     let c = TSHD.get(key);
     if (c) return c;
-    const L = TLEN[k], S = 13, h = (S - 1) / 2, a = d8 * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a);
-    c = document.createElement('canvas'); c.width = S; c.height = S;
-    const cx = c.getContext('2d'), im = cx.createImageData(S, S), d = im.data;
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const x = i - h, y = j - h, al = x * cs + y * sn, ac = -x * sn + y * cs; if (Math.abs(al) <= L / 2 - 0.01 && Math.abs(ac) <= TW / 2 - 0.01) { const q = (j * S + i) * 4; d[q] = 20; d[q + 1] = 24; d[q + 2] = 18; d[q + 3] = 90; } }
+    const f = carFoot(TLEN[k], d8);
+    c = document.createElement('canvas'); c.width = TS; c.height = TS;
+    const cx = c.getContext('2d'), im = cx.createImageData(TS, TS), d = im.data;
+    for (let q = 0; q < TS * TS; q++) if (f[q]) { d[q * 4] = 20; d[q * 4 + 1] = 24; d[q * 4 + 2] = 18; d[q * 4 + 3] = 90; }
     cx.putImageData(im, 0, 0);
     TSHD.set(key, c);
     return c;
@@ -4662,8 +4702,8 @@
       else if (E.uy > 0) ctx.rect(-B9, E.y + 1, B9 * 2, B9 * 2); else ctx.rect(-B9, E.y - B9 * 2, B9 * 2, B9 * 2);
       ctx.clip();
     }
-    for (let k = 0; k < 4; k++) if (TPOS[k].on) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 5, TPOS[k].y - 5);
-    for (let k = 3; k >= 0; k--) if (TPOS[k].on) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 6, TPOS[k].y - 6);
+    for (let k = 0; k < 4; k++) if (TPOS[k].on) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 6, TPOS[k].y - 6);
+    for (let k = 3; k >= 0; k--) if (TPOS[k].on) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 7, TPOS[k].y - 7);
     ctx.restore();
     return true;
   }
@@ -4744,8 +4784,8 @@
       ctx.imageSmoothingEnabled = false;
       if (alpha < 1) ctx.globalAlpha *= alpha;
       ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
-      for (let k = 0; k < 4; k++) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 5, TPOS[k].y - 5);   // (round 16: its shadow)
-      for (let k = 3; k >= 0; k--) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 6, TPOS[k].y - 6);
+      for (let k = 0; k < 4; k++) ctx.drawImage(trainShadow(k, TPOS[k].d), TPOS[k].x - 6, TPOS[k].y - 6);   // (round 16: its shadow)
+      for (let k = 3; k >= 0; k--) ctx.drawImage(trainSprite(p, k, TPOS[k].d, cargo === undefined ? 3 : cargo), TPOS[k].x - 7, TPOS[k].y - 7);
       ctx.restore();
       return;
     }

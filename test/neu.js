@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  187: (g) => SEEN[173](g),   // (14.12.2026: no siding with a waiting train; on the page only; same map as 182)
   186: (g) => g.units.filter((u) => u.active && u.type === G.UT.WARSHIP).length === 2 && g.units.filter((u) => u.type === G.UT.DEFENSE).length === 3,   // (13.12.2026: borders, fill and the hover cards show on the page only; two ships and three posts to point at)
   185: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human),   // (Zug-Zoom: the stop near, the train gone into the town further out, show on the page only; an own train runs)
   183: (g) => (g.human.lab || []).length === 4,   // (13.12.2026: the new research window; four steps running, as 160)
