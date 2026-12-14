@@ -2077,7 +2077,7 @@
       // (13.12.2026: a town's main side: at its middle, every route on it the same point, one station;
       // another side: into the town, under its buildings, no station)
       if (E.city && !E.main) { const r = (E.pl ? heapReach(E.pl, hor, s, -6, 6) : E.R) + 3; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }   // (at the rim, on a patch of the town's ground, trackShape)
-      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) + 2; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }
+      if (E.pl) { const r = heapReach(E.pl, hor, s, -16, 7) - 1; return { a: (hor ? E.x : E.y) + s * r, c: hor ? E.y : E.x, lo: 0, hi: 0 }; }
       const reach = E.city ? E.R + 3 : Math.max(4, E.R - 2) - in2, lo = E.city ? 0 : -Math.max(0, E.R - 8); return { a: (hor ? E.x : E.y) + s * reach, c: hor ? E.y : E.x, lo: lo, hi: -lo };
     };
     // across: the offset d = cb − ca may be anything the two ranges allow. Taken: none (one straight
@@ -2703,7 +2703,7 @@
     const toPath = function (set) { const p = new Path2D(); for (const v of set) { const y = Math.floor(v / 65536), x = v - y * 65536; p.rect(x, y, 1, 1); } return p; };
     if (G.pixTest && lv === 0) TSETS.set(e, { rail: rail, bed: bed, sleep: sleep, plat: plat, roof: roof, PX: PX, PY: PY });
     for (const S of [sid, sidS, wtO, wtF, truckC, truckB]) for (const q of S) pad.add(q);
-    m = { key: key, simple: true, grow: sid.size + truckC.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
+    m = { key: key, simple: true, grow: sid.size + truckC.size + wtO.size ? { truckC: toPath(truckC), truckB: toPath(truckB), sid: toPath(sid), sidS: toPath(sidS), wtO: toPath(wtO), wtF: toPath(wtF) } : null, pad: toPath(pad), rail: toPath(rail), bed: toPath(bed), sleep: toPath(sleep), plat: toPath(plat), platE: toPath(platE), roof: toPath(roof), roofD: toPath(roofD), wall: toPath(wall), buf: toPath(buf), canL: toPath(canL), canD: toPath(canD), mod: MOD11 };
     TSHAPE.set(e, m);
     return m;
   }
@@ -2718,13 +2718,20 @@
     const P = function (set, t, d) { put(set, x + ux * t - nx * d, y + uy * t - ny * d); };
     // (13.12.2026: the pad reaches back to the town, no grass between; a halt below level 5 has no house)
     const big = lvl >= 5, D1 = big ? 12 : 6;
-    for (let t = -10; t <= L + 1; t++) for (let d = -4; d <= D1; d++) if (!((t === -10 || t === L + 1) && (d === -4 || d === D1))) P(o.pad, t, d);
+    // (14.12.2026, Blackout: «station and town more connected»: the pad reaches 18 back, under the
+    // town's rim, so no grass lies between them)
+    const B0 = -18;
+    for (let t = B0; t <= L + 1; t++) for (let d = -4; d <= D1; d++) if (!((t === B0 || t === L + 1) && (d === -4 || d === D1))) P(o.pad, t, d);
     const hs = (L - 10) >> 1;
     for (let t = 0; t < L; t++) {
       P(o.platE, t, 2);
       for (let d = 3; d <= 5; d++) P(t >= 3 && t <= L - 4 && d <= 4 ? (d === 3 ? o.canL : o.canD) : o.plat, t, d);
     }
-    if (big) for (let t = hs; t <= hs + 9; t++) for (let d = 6; d <= 11; d++) P(d === 6 ? o.wall : d <= 8 ? o.roof : o.roofD, t, d);
+    if (big) {
+      for (let t = hs; t <= hs + 9; t++) for (let d = 6; d <= 11; d++) P(d === 6 ? o.wall : d <= 8 ? o.roof : o.roofD, t, d);
+      // (14.12.2026: a dark outline round the house, as the town's buildings have)
+      for (let t = hs - 1; t <= hs + 10; t++) { P(o.wtO, t, 12); if (t === hs - 1 || t === hs + 10) for (let d = 6; d <= 11; d++) P(o.wtO, t, d); }
+    }
     for (let d = -2; d <= 2; d++) P(o.buf, 0, d);
     if (lvl >= 5) {
       const lorry = function (t0) { for (let t = t0; t < t0 + 5; t++) for (let d = 7; d <= 9; d++) P(t < t0 + 2 ? o.truckC : o.truckB, t, d); };
@@ -2749,8 +2756,7 @@
         const o = e.a.owner, G2 = m.grow;
         ctx.fillStyle = '#2c303d'; ctx.fill(G2.sidS);
         ctx.fillStyle = '#cbd0d3'; ctx.fill(G2.sid);
-        ctx.fillStyle = '#271e1f'; ctx.fill(G2.wtO);
-        ctx.fillStyle = o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.fill(G2.wtF);
+        ctx.fillStyle = '#16273b'; ctx.fill(G2.wtO);   // (14.12.2026: the house's outline, as the town's)
         ctx.fillStyle = '#3b4656'; ctx.fill(G2.truckC);
         ctx.fillStyle = '#d9d5c9'; ctx.fill(G2.truckB);
       }
@@ -2765,8 +2771,11 @@
       ctx.fillStyle = '#747c89'; ctx.fill(m.canL);
       ctx.fillStyle = '#4f515e'; ctx.fill(m.canD);
       ctx.fillStyle = '#d2d3c9'; ctx.fill(m.wall);
-      ctx.fillStyle = '#934d39'; ctx.fill(m.roof);
-      ctx.fillStyle = '#7c342e'; ctx.fill(m.roofD);
+      {   // (14.12.2026: the house's roof in the owner's colour, as the town's roofs)
+        const ow = e.a.owner;
+        ctx.fillStyle = 'rgb(' + ow.r + ',' + ow.g + ',' + ow.b + ')'; ctx.fill(m.roof);
+        ctx.fillStyle = 'rgb(' + (ow.r * 0.72 | 0) + ',' + (ow.g * 0.72 | 0) + ',' + (ow.b * 0.72 | 0) + ')'; ctx.fill(m.roofD);
+      }
       ctx.fillStyle = '#9d303c'; ctx.fill(m.buf);
       ctx.restore();
       return;
