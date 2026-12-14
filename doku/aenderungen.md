@@ -3,6 +3,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Pixel-Version: Zoomen mit zwei Fingern ging nicht mehr (14.12.2026)
+Meldung von Blackout auf dem iPhone: «Ich kann nicht mehr rein- und rauszoomen.» Ursache (`pointermove` in `src/07_ui.js`): Die Pixel-Seite rastet den Zoom auf ganze Vergrösserungen ein (`clampCam`, `PW.snap`). Die Prise mass nach jeder Fingerbewegung neu ab dem eingerasteten Zoom, weil `cam.z` fast nie dem verlangten Zoom glich. Das war eigentlich nur für den nächsten und fernsten Zoom gedacht. Eine einzelne Bewegung erreicht nie die nächste Stufe, also blieb der Zoom stehen. Jetzt wird mit dem verlangten Zoom vor dem Einrasten (`cam.zw`) verglichen, er weicht nur am Rand ab. Vor dem Platzieren (Übersicht, ohne Einrasten), am PC mit Mausrad und Tasten und in den anderen Versionen trat der Fehler nicht auf. Geprüft mit Berührungen über CDP auf einem Handy-Chrome (430 × 739, DPR 3): nach dem Platzieren rein bis 28, raus bis 4, auch mit 40 kleinen Schritten pro Prise, auch mit `?spar=kgw`; `zoom_schnell.js` und `ui.js` ohne Fehler.
+
 ## Pixel-Version spart auf dem Handy von selbst (14.12.2026)
 Blackout: Die Pixel-Version braucht fürs Handy zu viel Speicher. Die Spar-Varianten vom 13.12.2026 (A + B + C) schaltet die Pixel-Version auf Handys jetzt selbst ein, ohne Schalter in der Adresse (Idee 1 in `doku/leistung.md`). Gemessen im nachgestellten iPhone: Spitze etwa 1230 statt 1950 MB; Safari beendet einen Tab ab etwa 1.5 GB.
 - Als Handy gilt: Touch, grober Zeiger, und der Browser meldet keinen oder höchstens 4 GB Speicher (Safari meldet keinen). Computer, auch mit Touchscreen und mehr Speicher, bleiben wie vorher.

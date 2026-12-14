@@ -2804,7 +2804,12 @@
         view.zoomTo(pinch.wx, pinch.wy, t.x - r.left, t.y - r.top, z);
         // at the nearest or farthest zoom the fingers go on moving: measure from here, so that
         // turning back zooms at once
-        if (view.cam.z !== z) { pinch.z = view.cam.z; pinch.d = t.d; }
+        // (14.12.2026, «on the phone I cannot zoom any more»: on the pixel page the camera snaps to whole
+        // magnifications, so cam.z was nearly never z, and each small move of the fingers started anew from
+        // the snapped zoom; one move never reached the next stage, and the zoom stood still. The zoom asked
+        // for before the snap, cam.zw, differs from z only at the nearest or farthest zoom)
+        const got = view.cam.zw !== undefined ? view.cam.zw : view.cam.z;
+        if (Math.abs(got - z) > 1e-9 * z) { pinch.z = got; pinch.d = t.d; }
       }
     });
     const up = function (e) {
