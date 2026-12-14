@@ -4923,7 +4923,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 187, date: '14.12.2026', title: 'Pixel-Version: Zug wie die Schiffe, kein Ersatzzug neben dem Bahnhof', lang: true, pixel: true,
-      text: 'Neben dem Bahnhof einer Grossstadt steht kein Abstellgleis mit wartendem Zug mehr. Er sah aus wie ein zweiter, kaputter Zug. Die Züge sehen jetzt aus wie die Schiffe: schräg von oben, mit Wand, dunklem Rand und Schatten, eine graue Lok mit Führerstand in deiner Farbe und Wagen mit Containern. Der Bahnhof hängt direkt an der Stadt, sein Dach hat deine Farbe.',
+      text: 'Neben dem Bahnhof einer Grossstadt steht kein Abstellgleis mit wartendem Zug mehr. Er sah aus wie ein zweiter, kaputter Zug. Die Züge sehen jetzt aus wie die Schiffe: schräg von oben, mit Wand, dunklem Rand und Schatten, eine graue Lok mit Führerstand in deiner Farbe und Wagen mit Containern. Der Bahnhof hängt direkt an der Stadt, sein Dach hat deine Farbe. Alle Gleise einer Stadt fahren um die Häuser herum in ihren einen Bahnhof, keins endet mehr einfach am Stadtrand.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
       foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
@@ -21181,7 +21181,29 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
     // the ends on the main axis (a town: just outside its ground; a yard: at its edge), and the range
     // across in which each may lie (a town's station anywhere along its edge but its corners)
+    // 14.12.2026 (Blackout: «only one station now, how do we solve that», way 1): a route that reaches
+    // a town by another side than its station's does not end at the rim any more. It runs round the
+    // town, out of reach of its buildings, and comes into the one station like the routes of that side:
+    // out of the station along its side (34 art pixels past the buffer, the platform's length), then
+    // along the town's flank (and, if the station is on the far side, across behind it) to where the
+    // route starts towards the other end. Only the picture: the game's route is unchanged.
+    const around = (E, u, s, O) => {
+      if (!E.city || E.main || !u) return null;
+      const sd = mainSide(u, g, K);
+      if (sd < 0) return null;
+      const mh = sd === 0 || sd === 2, ms = sd === 0 || sd === 1 ? 1 : -1;
+      const reach = (h2, s2) => (E.pl ? heapReach(E.pl, h2, s2, -40, 40) : E.R);
+      const r = E.pl ? heapReach(E.pl, mh, ms, -16, 7) - 1 : E.R + 3, out = r + 34;
+      const a0 = hor ? E.x : E.y, c0 = hor ? E.y : E.x, mA2 = mh === hor ? ms : 0, mC2 = mh === hor ? 0 : ms;
+      if (mA2 === s) return null;
+      const S = [a0 + mA2 * r, c0 + mC2 * r], S2 = [a0 + mA2 * out, c0 + mC2 * out], side = reach(hor, s) + 8;
+      if (!mA2) return { pre: [S, S2], start: [a0 + s * Math.max(side, 10), S2[1]] };
+      const oc = hor ? O.y : O.x, pc = Math.sign(oc - c0) || 1, rp = reach(!hor, pc) + 8;
+      return { pre: [S, S2, [S2[0], c0 + pc * rp]], start: [a0 + s * Math.max(side, 10), c0 + pc * rp] };
+    };
+    A.det = around(A, e.a, sg, B); B.det = around(B, e.b, -sg, A);
     const end = (E, s, in2) => {
+      if (E.det) return { a: E.det.start[0], c: E.det.start[1], lo: 0, hi: 0 };
       // (round 11, new block 3: the station at the heap's rim where the track arrives, its buffer stop 2
       // art pixels before the outermost building in its band; the station slides less along the edge)
       // (13.12.2026: a town's main side: at its middle, every route on it the same point, one station;
@@ -21223,6 +21245,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     } else if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
     else if (A.city || !B.city) { s1 = S; s2 = 0; } else { s1 = 0; s2 = S; }
     const P = [[ea.a, ca], [ea.a + sg * s1, ca], [ea.a + sg * (s1 + m), ca + sc * m], [eb.a, cb]];
+    if (A.det) P.unshift(...A.det.pre);
+    if (B.det) P.push(...B.det.pre.slice().reverse());
     // (the last point: where the slope ends plus s2 along; it is eb.a when m reached; else the rest across)
     const xs = [], ys = [], L = [0];
     for (let i = 0; i < P.length; i++) {
@@ -21234,7 +21258,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (xs.length < 2) { xs.push(xs[0]); ys.push(ys[0]); L.push(0); }
     for (let i = xs.length - 2; i >= 1; i--) { const ux = xs[i] - xs[i - 1], uy = ys[i] - ys[i - 1], vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i]; if (Math.abs(ux * vy - uy * vx) < 1e-9 && ux * vx + uy * vy >= 0) { xs.splice(i, 1); ys.splice(i, 1); L.splice(i, 1); } }   // (one run, not two in a line)
     const T = L[L.length - 1] || 1, ps = L.map(function (v) { return v / T * (n - 1); });
-    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && mA, 0, e.a ? e.a.level : 1, A.city && !mA], [B.city && mB, xs.length - 1, e.b ? e.b.level : 1, B.city && !mB]], T: T };   // (a town's end without its station: not a town end)
+    geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && (mA || !!A.det), 0, e.a ? e.a.level : 1, A.city && !mA && !A.det], [B.city && (mB || !!B.det), xs.length - 1, e.b ? e.b.level : 1, B.city && !mB && !B.det]], T: T };   // (a town's end without its station: not a town end)
     TGEO.set(e, geo);
     return geo;
   }
