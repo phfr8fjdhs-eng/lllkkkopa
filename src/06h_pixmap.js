@@ -1067,14 +1067,23 @@
   // place picks the variant with the fewest buildings on water, G.pixCityVar, so they grow away from
   // it). The buildings stand in staggered rows of different widths with a joint of light paving; towers in the core (more and higher with every stage), blocks round them, outside
   // houses with gardens; trees in gaps, more outward; the paving's rim ragged into the grass.
-  function cityPlan12(st, vr) {
-    const RM = Math.max(cityPlan10(st).R, st === 0 ? 15 : 0), N = RM, g = [], b = [], trees = [];   // (round 12, point 15: the first stage room for a tower, blocks and houses)
+  // plan «Stadt alle 10 Level» (14.12.2026): 14 stages (G.PixArt.CLEV). rk is the stage in order of
+  // size; the six stages from before keep their picture exactly (their seed SEED[rk] and the old stage
+  // OLD[rk] for every threshold): rk 5 (level 20) is new between the old 4 and 5, rk 6 is the old 5
+  // (level 30), rk 7 to 13 (levels 40 to 100) are new. The new ones grow a little wider (R up to 45,
+  // half the least distance between two towns) and mostly higher and denser: more and taller towers,
+  // taller offices, fewer gaps.
+  const SEED = [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 13], OLD = [0, 1, 2, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5];
+  const RNEW = { 5: 38, 7: 42, 8: 43, 9: 43, 10: 44, 11: 44, 12: 45, 13: 45 };
+  function cityPlan12(rk, vr) {
+    const st = SEED[rk], so = OLD[rk], up = Math.max(0, rk - 6);
+    const RM = RNEW[rk] || Math.max(cityPlan10(st).R, st === 0 ? 15 : 0), N = RM, g = [], b = [], trees = [];   // (round 12, point 15: the first stage room for a tower, blocks and houses)
     const R = (x0, y0, x1, y1, m) => { x0 = Math.max(-N, x0); y0 = Math.max(-N, y0); x1 = Math.min(N + 1, x1); y1 = Math.min(N + 1, y1); if (x1 > x0 && y1 > y0) g.push([x0, y0, x1, y1, m]); };
     const hs = (a, c, k) => hash(a + 97 * vr, c + 31 * st, k);
     // the shape: a wobbling core and the annexes (discs at the rim)
     // (round 13: the core a little wider, room for the larger lots)
-    const rc = N * (st === 0 ? 0.66 : st <= 2 ? 0.62 : 0.6), p1 = hs(1, 2, 501) * 6.283, p2 = hs(3, 4, 502) * 6.283;
-    const nL = 2 + (st >= 3 ? 1 : 0) + (st >= 5 ? 1 : 0), LB = [];
+    const rc = N * (so === 0 ? 0.66 : so <= 2 ? 0.62 : 0.6), p1 = hs(1, 2, 501) * 6.283, p2 = hs(3, 4, 502) * 6.283;
+    const nL = 2 + (so >= 3 ? 1 : 0) + (so >= 5 ? 1 : 0), LB = [];
     const a0 = hs(5, 6, 503) * 6.283;
     for (let k = 0; k < nL; k++) {
       const th = a0 + k * 6.283 / nL + (hs(k, 7, 504) - 0.5) * 1.2, dd = rc * (0.75 + hs(k, 8, 505) * 0.25), rr = N * (0.24 + hs(k, 9, 506) * 0.14);
@@ -1087,7 +1096,7 @@
     // rows of buildings: heights 5 to 8, widths by the zone, each row shifted, a joint of 2 art pixels (the fronts cover one)
     // (feedback on the new block 3: «more town as in round 3»: big grey blocks and towers rule, the houses
     // with red roofs only a narrow rim right outside, fewer at the small stages)
-    const OUT = st <= 1 ? 0.88 : 0.8, LOTS = [];
+    const OUT = so <= 1 ? 0.88 : 0.8, LOTS = [];
     let y = -N + 1, row = 0;
     // (round 13, point 4: fewer, larger buildings, the rows 7 to 10 high, the lots 9 to 14 wide; a
     // town reads by a few big masses, as in round 3, not by many small parts)
@@ -1117,8 +1126,8 @@
     // (round 12, point 15: from the first stage a small town: one tower in the middle, two at the second,
     // red houses at the rim; the highest of each town a crown with a helipad, G.PixArt gtower v 3)
     // (round 13, point 4: fewer houses with red roofs at the rim)
-    const nG = [1, 1, 2, 3, 4, 5][st], hG = [8, 10, 12, 16, 20, 24][st], nH = [1, 1, 2, 2, 3, 4][st];   // (round 13, point 5: fewer towers, each counted at a glance)
-    let k = 0, sq = st >= 2, homes = 0, RES = null, tw = 0;
+    const nG = [1, 1, 2, 3, 4, 4, 5, 6, 6, 7, 7, 8, 8, 9][rk], hG = [8, 10, 12, 16, 20, 22, 24, 27, 30, 33, 36, 39, 42, 46][rk], nH = [1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 3, 3, 3][rk];   // (plan «Stadt alle 10 Level»: rk, 14 stages)   // (round 13, point 5: fewer towers, each counted at a glance)
+    let k = 0, sq = so >= 2, homes = 0, RES = null, tw = 0;
     // (round 13, review of point 5: «the towers stand one over the other, their dark fronts melt into one
     // column»): a tower only where no other tower stands in the same column near it (its front falls
     // down the screen), so each one is a dark front of its own on light ground
@@ -1139,7 +1148,7 @@
         continue;
       }
       // (round 13, point 4: fewer gaps, none in the small towns: one mass)
-      if (k >= nG && st >= 3 && hv < (d < 0.35 ? 0.07 : rimLot ? 0.25 : 0.12)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree (more of them outward)
+      if (k >= nG && so >= 3 && hv < (d < 0.35 ? 0.07 : rimLot ? 0.25 : 0.12) * (up ? 0.5 : 1)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree (more of them outward)
       // (review of the new block 3: «the core a grid of grey boxes»): a tower a square of 5 to 7 set
       // somewhere in its lot, the paving round it takes its shadow; the other blocks give up a pixel on
       // one side or two by the place, so the joints run unevenly
@@ -1148,7 +1157,7 @@
       if (k === 0) {
         // (round 12, point 13: the highest tower of a town, wider than its lot (8 or 9 at the large
         // stages), centred on it; the lots it reaches into stay paving round its foot; its roof the helipad)
-        const e = st >= 3 ? 9 : 8, gx = Math.round((x0 + x1 - e) / 2), gy = Math.round((y0 + y1 - e) / 2);
+        const e = so >= 3 ? (up >= 3 ? 10 : 9) : 8, gx = Math.round((x0 + x1 - e) / 2), gy = Math.round((y0 + y1 - e) / 2);
         RES = [gx, gy, gx + e, gy + e]; TW.push([gx, gx + e, gy + e / 2]); tw = 1;
         R(gx - 1, gy - 1, gx + e + 1, gy + e + 1, MAT.PLAZA);
         b.push(['glass', gx, gy, gx + e, gy + e, hG + 3, 3]);
@@ -1159,8 +1168,8 @@
         TW.push([gx, gx + e, gy + e / 2]); tw++;
         b.push(['glass', ix0, iy0, ix1, iy1, Math.max(6, hG - Math.round(d * 10) - (k & 1) * 2), Math.floor(hv * 3), 2, gx, gy, e]);
       }
-      else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv), Math.floor(hv * 3)]);
-      else b.push([hv < 0.5 ? 'slab' : 'low', ix0, iy0, ix1, iy1, hv < 0.5 ? 3 : 2, Math.floor(hv * 3)]);
+      else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv) + Math.floor(up * (1.4 - d)), Math.floor(hv * 3)]);
+      else b.push([hv < 0.5 ? 'slab' : 'low', ix0, iy0, ix1, iy1, (hv < 0.5 ? 3 : 2) + (up >= 4 ? 1 : 0), Math.floor(hv * 3)]);
       k++;
     }
     return { R: RM, ground: g, b: b, trees: trees, cars: [], trk: null, simple: true, organic: true };
@@ -1172,7 +1181,8 @@
     const key = kind * 65536 + (st & (kind === 1 ? 63 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
-    if (!p && kind === 1) { p = cityPlan12(Math.min(5, st & 7), ((st >> 3) & 7) % CITY11V); p.code = st & 63; PLANS.set(key, p); }   // (plan «Städte besser erkennbar»: one variant, CITY11V 1)   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
+    if (!p && kind === 1) { p = CITY11V <= 1 ? cityPlan12(Math.min(13, st & 15), 0) : cityPlan12(Math.min(5, st & 7), ((st >> 3) & 7) % CITY11V);   // (plan «Stadt alle 10 Level»: one picture per stage, the stage in bits 0 to 3)
+    p.code = st & 63; PLANS.set(key, p); }   // (plan «Städte besser erkennbar»: one variant, CITY11V 1)   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }
@@ -1180,7 +1190,7 @@
   // what must hold the whole town whatever its form (buckets of the tiles, the rail's way out)
   const CITYR = [];
   function cityR(st) {
-    st &= 7;
+    st &= CITY11V <= 1 ? 15 : 7;
     if (CITYR[st] !== undefined) return CITYR[st];
     let r = plan(1, st) ? plan(1, st).R : 0;
     if (plan(1, st) && plan(1, st).simple) return (CITYR[st] = r);   // (round 10: one form)

@@ -800,7 +800,7 @@
   // never larger than its owner's land round it allows: the largest stage whose square, R of the plan
   // round the tile, holds no land of anyone else; worked out again every 10 ticks or when its level or
   // owner changes). The page only; the game's levels stay as they are.
-  const CLV = new WeakMap(), LV_OF = [1, 3, 5, 7, 9, 30];
+  const CLV = new WeakMap(), LV_OF = G.PixArt.CLEV;   // (plan «Stadt alle 10 Level»: 14 stages)
   G.pixStage = function (u, g) {
     g = g || GAME;
     const kind = G.PixDraw.kindOf(u);

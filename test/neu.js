@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  191: (g) => g.units.filter((u) => u.type === G.UT.CITY && u.built && u.level >= 20).length >= 9,   // (14.12.2026: a town picture every 10 levels from 20 on; on the page only: nine towns of levels 20 to 100)
   190: (g) => count(g, UT.CITY) >= 3,   // (14.12.2026: far and middle simple, near the full look; on the page only)
   189: (g) => SEEN[186](g),   // (14.12.2026: foreign realms filled, the own band stronger; on the page only; same map as 186)
   188: (g) => g.units.filter((u) => u.type === G.UT.CITY && u.built).length >= 8,   // (14.12.2026: one town picture per stage; on the page only: seven towns of two levels and a foe's)

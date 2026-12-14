@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: ab Level 20 alle 10 Level eine neue Stadt (14.12.2026, Szene 191)
+Wunsch von Blackout: nach Level 30 alle 10 Level ein neues Stadtbild, dazu eines ab Level 20; die Stadt soll vor allem höher werden, nur wenig breiter.
+- Stufen jetzt bei Level 1, 3, 5, 7, 9, 20, 30, 40, 50, 60, 70, 80, 90, 100 (`G.PixArt.CLEV`, `cstage`; 14 Stufen 0 bis 13). Die Stufe steht in Bit 0 bis 3 des Codes (`plan`, `cityR`, `cityModern`), solange es nur eine Variante gibt (`CITY11V` 1).
+- `cityPlan12(rk)`: die sechs alten Bilder bleiben Pixel für Pixel gleich (Startwert `SEED[rk]`, alte Stufe `OLD[rk]` für alle Schwellen; geprüft mit md5 über alle 36 Bilder). Neu sind rk 5 (Level 20, R 38) und rk 7 bis 13 (Level 40 bis 100, R 42 bis 45, unter der Hälfte des kleinsten Abstands zweier Städte): mehr und höhere Türme (bis 9, Höhe bis 46), höhere Büros, halb so viele Lücken.
+- Speicher: ein neues Bild ist 61×77 bis 110×104 Pixel gross und braucht 50 bis 123 KB (vorher grösstes 70×82, 62 KB). Alle 14 Stufen × 3 Typen × nah/mittel zusammen 5,1 MB statt 1,2 MB, dazu pro Spielerfarbe eine Kopie (alle Stufen höchstens etwa 1,9 MB statt 0,4 MB). Gebaut wird ein Bild erst, wenn eine Stadt dieser Stufe zu sehen ist.
+- Musterbild: `node tools/stadt_muster.js [datei]` zeigt jetzt alle 14 Stufen.
+
 ## Pixel-Version: Karte von grob zu fein wie bei Google Earth (14.12.2026, Szene 190)
 Blackout: «die ganze Map sieht man viel zu früh», weit weg soll die ungenaueste Version stehen, der volle Look erst nah; der Übergang von grob zu fein soll geschmeidig sein, das Geladene soll bleiben und nur das Fehlende nachkommen (wie Google Earth).
 - **Eine Pyramide, ein Look** (`detailOf` in `src/06j_pixworld.js`): Die mittlere Stufe hat denselben einfachen Look wie die weite (Farbe des Landes, ruhiger Wald, grosse Flüsse), nur mit doppelt so vielen Pixeln. Relief, Höhenlinien, Baumkronen, Felder und Ufer nur nah. Vorher hatte die mittlere Stufe einen eigenen Look (Detail 1), darum kam beim Reinzoomen Neues dazu. Ganz weit steht wie bisher die Karte des normalen Spiels.

@@ -151,7 +151,10 @@
   function stage(level) { return level >= 30 ? 4 : level >= 10 ? 3 : level >= 5 ? 2 : level >= 2 ? 1 : 0; }
   // round 10, block 2: the modern town in six pictures by its level: a new one every two levels up to
   // level 10 (1–2, 3–4, 5–6, 7–8, 9–29), the largest from level 30; the game's levels stay as they are
-  function cstage(level) { return level >= 30 ? 5 : level >= 9 ? 4 : level >= 7 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0; }
+  // the levels at which a modern town's picture changes (plan «Stadt alle 10 Level», 14.12.2026: from
+  // level 20 on a new picture every 10 levels, up to G.MAX_LEVEL 100; 14 stages, 0 to 13)
+  const CLEV = [1, 3, 5, 7, 9, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  function cstage(level) { let k = 0; while (k + 1 < CLEV.length && level >= CLEV[k + 1]) k++; return k; }
   const modernCity = () => !(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter');
   // the picture stage of a building of this kind ('city' modern: cstage, else A to E)
   function stageOf(kind, level) { return kind === 'city' && modernCity() ? cstage(level) : stage(level); }
@@ -746,7 +749,7 @@
   function cityModern(st, alt, skip, near, typ, wet) {
     LIT = alt ? 7 : 0;
     const TY = typ > 0 ? typ : 0;   // round «Stadt-Typen»: 0 normal, 1 sand, 2 snow (the plate for all)
-    const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, pl.simple ? 16 + s7 * 10 : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
+    const pl = G.PixMap.plan(1, st), one = (G.PixMap.cityVars || 1) <= 1, rk = one ? st & 15 : Math.min(5, st & 7), s7 = rk <= 4 ? rk : rk === 5 ? 4.5 : 5 + (rk - 6) * 0.25, o = onPlan(pl, pl.simple ? (rk <= 4 ? 16 + rk * 10 : 66 + Math.max(0, rk - 6) * 8) : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
     // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
@@ -758,7 +761,7 @@
     let SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // (round 12, point 14) each block the shape it can take that the town has least so far (ties by its
     // place in a turn of L, two tiers, courtyard, box), so every town shows as many shapes as its lots allow
-    const USED = [0, 0, 0, 0], S0 = st >> 3 & 3;
+    const USED = [0, 0, 0, 0], S0 = one ? 0 : st >> 3 & 3;   // (one picture per stage: the stage takes bits 0 to 3, plan «Stadt alle 10 Level»)
     let nB = 0;
     const pick = function (a, b, h) {
       let best = 0, bu = 1e9;
@@ -1711,5 +1714,5 @@
     return q;
   }
 
-  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, cstage, stageOf, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, cstage, CLEV, stageOf, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();
