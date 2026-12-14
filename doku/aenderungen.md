@@ -3,6 +3,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Pixel-Version: ein Stadtbild pro Stufe (14.12.2026, Szene 188)
+Blackout: «auf Level 1 ist jede Stadt unterschiedlich, und dann erkennt man nicht, was für ein Level die Stadt hat»; die Stadt soll sonst so bleiben, wie sie ist. Ein erster Versuch nach `doku/plan-stadt-erkennbar.md` (neue Häuser, Wahrzeichen, eine Hausart pro Biom) ist verworfen: zu weit weg vom heutigen Bild.
+- `CITY11V` ist 1 (`src/06h_pixmap.js`), `G.pixCityVar` gibt dann sofort 0 zurück (`src/06j_pixworld.js`). Jede Stadt derselben Stufe und desselben Typs (normal, Sand, Schnee) hat das gleiche Bild, das Bild der bisherigen Variante 0. Stufen, Grössen und Stadt-Typen gleich.
+- Wasser: Grundstücke auf Wasser oder Fluss fallen wie bisher weg, jetzt mit ihrer Fuge aus Pflaster (sonst blieb ein grauer Rahmen stehen, `cityModern` in `src/06d_pixart.js`). Fällt mehr als ein Viertel weg, rückt das Bild der Stadt um ein oder zwei Felder dorthin, wo am wenigsten wegfällt (`placeOf`, nur das Bild, das Feld im Spiel bleibt).
+- Bilder: `doku/stadt-erkennbar/vorher_typen.png`, `vorher_varianten.png` (fünf Städte der Stufe 3 bisher), `nachher_typen.png`, `nachher_wasser.png` (Küste, Fluss, Fjord). Musterbild neu bauen: `node tools/stadt_muster.js [datei] [var]`.
+- Offen: An Fjorden bleibt von einer Stadt manchmal wenig übrig, weil kein Platz in zwei Feldern Umkreis besser ist; dort bleiben vereinzelt graue Fugen zwischen den übrigen Grundstücken.
+- Spielregeln gleich (nur Anzeige), `schnell.js`, `pixel.js`, `neu.js`, `stadttypen.js` grün.
+
 ## Pixel-Version: kein Ersatzzug neben dem Bahnhof (14.12.2026)
 Wunsch von Blackout: «nimm das dort unten weg, die Ersatzzüge». Das Abstellgleis mit dem wartenden Zug (Lok und Wagen in der Spielerfarbe) neben dem Bahnhof ab Stufe 13 ist weg (`stationOf` in `src/06_view.js`). Er sah aus wie ein zweiter Zug aus leeren Kästchen. Lastwagen, Bahnsteig, Haus und die echten Züge bleiben. Nur Anzeige der Pixel-Version. Szene 187.
 - **Zug wie die Schiffe** (`trainSprite`, `trainShadow`, `carFoot` in `src/06_view.js`): Jeder Wagen ist schräg von oben gesehen wie Schiffe und Häuser: helles Dach, darunter die Wand zum Betrachter (2 Kunstpixel) mit dunklen Drehgestellen, ein dunkler Rand um den ganzen Wagen, eine helle Kante zwischen Dach und Wand. Lok: graue Haube mit zwei Lüftern und hellem First, vorne der Führerstand in Spielerfarbe mit Frontscheibe und Licht. Wagen: dunkler Flachwagen mit 0 bis 3 Containern in Spielerfarbe. 8 Richtungen, jede neu gezeichnet. Wunsch von Blackout: «mehr so wie die Schiffe».

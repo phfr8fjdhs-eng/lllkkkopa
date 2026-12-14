@@ -1060,7 +1060,7 @@
   //    low blocks further out, houses with gardens at the rim and a few beyond it (the town frays out);
   //    a square with a fountain in the middle, a park here and there.
   // Only the few building kinds of cityModern (an atlas of pieces), no new ones.
-  const CITY11V = 8;   // (round 11: 8 variants, so a town finds one that keeps off a river or the coast)
+  const CITY11V = 1;   // plan «Städte besser erkennbar» (14.12.2026): one picture per stage, so a town's level reads at a glance (round 11 to 15: 8 variants, so a town found one that kept off a river or the coast)
   // Round 11, new block 3 (doku/pixel-auftrag.md, «Änderung Block 3»): the town as a dense heap, no
   // streets in it (the town of round 3 as the start, seen straight from above). A core round the middle
   // and two to four annexes at the rim whose directions change with the stage and the variant (the
@@ -1172,7 +1172,7 @@
     const key = kind * 65536 + (st & (kind === 1 ? 63 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
-    if (!p && kind === 1) { p = cityPlan12(Math.min(5, st & 7), (st >> 3) & 7); p.code = st & 63; PLANS.set(key, p); }   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
+    if (!p && kind === 1) { p = cityPlan12(Math.min(5, st & 7), ((st >> 3) & 7) % CITY11V); p.code = st & 63; PLANS.set(key, p); }   // (plan «Städte besser erkennbar»: one variant, CITY11V 1)   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }

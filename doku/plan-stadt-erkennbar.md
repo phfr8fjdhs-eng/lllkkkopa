@@ -1,4 +1,4 @@
-# Plan: Städte besser erkennbar, eine Stadt pro Biom (Stand 14.12.2026, noch nicht gebaut)
+# Plan: Städte besser erkennbar, eine Stadt pro Biom (Stand 14.12.2026: nur Teil A gebaut, «Eine Variante statt acht»; Teil B und C von Blackout verworfen, die Stadt bleibt, wie sie ist; siehe `doku/aenderungen.md`)
 
 Nur Pixel-Version, nur das Bild. Wunsch von Blackout (14.12.2026): «mach einen plan wo man die städte besser erkennbar macht und nur eine stadt für jeweilige biom und nicht 3 verschiedene für jede biom aber die lvl grössen der städte lassen».
 

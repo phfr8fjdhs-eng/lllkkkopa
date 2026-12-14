@@ -175,6 +175,19 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 188, date: '14.12.2026', title: 'Pixel-Version: Jede Stufe einer Stadt sieht gleich aus', lang: true, pixel: true,
+      text: 'Bisher sah jede Stadt anders aus, auch auf derselben Stufe. Darum erkannte man nicht, welches Level eine Stadt hat. Jetzt gibt es pro Stufe nur noch ein Stadtbild: Oben stehen vier Städte auf Level 1, unten drei auf Level 5, und alle sehen gleich aus. Wo Wasser im Weg ist, fallen einzelne Häuser weg, und nimmt das Wasser zu viel, rückt das Bild der Stadt ein bis zwei Felder davon weg. Die Wüsten- und die Schneestadt sind ebenfalls nur noch ein Bild pro Stufe.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 6, 6, 1], [UT.CITY, 14, 6, 1], [UT.CITY, 22, 6, 1], [UT.CITY, 30, 6, 1], [UT.CITY, 8, 18, 5], [UT.CITY, 20, 18, 5], [UT.CITY, 32, 18, 5]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 5]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(19, 12, N.fitZoom(32, 20));
+      }
+    },
+    {
       n: 187, date: '14.12.2026', title: 'Pixel-Version: Zug wie die Schiffe, kein Ersatzzug neben dem Bahnhof', lang: true, pixel: true,
       text: 'Neben dem Bahnhof einer Grossstadt steht kein Abstellgleis mit wartendem Zug mehr. Er sah aus wie ein zweiter, kaputter Zug. Die Züge sehen jetzt aus wie die Schiffe: schräg von oben, mit Wand, dunklem Rand und Schatten, eine graue Lok mit Führerstand in deiner Farbe und Wagen mit Containern. Der Bahnhof hängt direkt an der Stadt, sein Dach hat deine Farbe.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
