@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -430,7 +430,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -512,7 +512,7 @@
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
@@ -698,7 +698,8 @@
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
+        // test mode: everything free and at once (gold, troops, building, research) and the speed readout
+        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       toast(e.message);
@@ -1550,6 +1551,7 @@
     if (done) return { cls: 'done', line: 'Erforscht' };
     if (gone) return { cls: 'gone', line: 'Ausgeschlossen: die andere «oder»-Wahl ist erforscht' };
     if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + Math.floor(100 * pts / game.techCost(t.id)) + ' %)', pct: Math.floor(100 * pts / game.techCost(t.id)) };
+    if (game.testFree(h)) return why ? { cls: 'need', line: why } : { cls: 'can', line: 'Testmodus: sofort erforscht' };
     if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
     if (why) return { cls: 'need', line: why };
     return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · schon ' + G.LANG.labMax + ' Forschungen' : ' · keine Uni') };
@@ -1566,6 +1568,7 @@
     el.hidden = false;
     const runs = h.lab || [];
     const rate = techRate(h), r1 = (Math.round(rate * 10) / 10).toLocaleString('de-CH');
+    if (game.testFree(h)) { $('sTech').textContent = 'Testmodus'; $('sTechSub').textContent = 'alles sofort'; el.title = 'Forschung'; return; }
     if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
     const a = runs[0], cost = game.techCost(a.id);
     $('sTech').textContent = Math.floor(a.pts) + ' / ' + cost;
@@ -1670,7 +1673,8 @@
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
       for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
-    if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
+    if (game.testFree(h)) s += '<p class="notes"><b>Testmodus:</b> Jede Forschung ist sofort fertig, ohne Uni und ohne Wartezeit. Zweimal tippen erforscht.</p>';
+    else if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
     else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + L.uniMax + ')</button> Bis ' + L.labMax + ' Forschungen laufen gleichzeitig; die Punkte aller Unis teilen sich auf sie auf.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
@@ -3141,7 +3145,7 @@
     requestAnimationFrame(frame);
     const gap = now - frameAt;
     frameAt = now;
-    if (!MESS) { simulate(now); drawFrame(now); return; }
+    if (!MESS && !(game && game.opts && game.opts.test)) { simulate(now); drawFrame(now); return; }
     const t0 = performance.now();
     simulate(now);
     drawFrame(now);
@@ -3159,7 +3163,7 @@
     if (now - MS.at < 500) return;
     if (!MS.el) {
       MS.el = document.createElement('div');
-      MS.el.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
+      MS.el.style.cssText = 'position:fixed;right:10px;top:64px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
       document.body.appendChild(MS.el);
     }
     const el = now - MS.at, fps = MS.at ? MS.fr * 1000 / el : 0;
@@ -3170,9 +3174,11 @@
       if (MS.tk >= 0 && game.ticks >= MS.tk) MS.tps = (game.ticks - MS.tk) * 1000 / (now - MS.tkAt);
       MS.tk = game.ticks; MS.tkAt = now;
     }
-    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats;
+    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats, tm = G.tickMs || [];
+    let ts = 0, tw = 0; for (let k = 0; k < tm.length; k++) { ts += tm[k]; if (tm[k] > tw) tw = tm[k]; }
     MS.el.textContent = fps.toFixed(0) + ' Bilder/s   Abstand ' + med.toFixed(1) + ' / 95 % ' + p95.toFixed(0) + ' ms\n' +
       'über 33 ms: ' + slow + ' von ' + g.length + '   Skript ' + (MS.work / Math.max(1, MS.wn)).toFixed(1) + ' ms\n' +
+      'Simulation ' + (tm.length ? (ts / tm.length).toFixed(2) : '-') + ' ms/Tick, schlimmster ' + tw.toFixed(1) + ' ms (letzte ' + tm.length + ')\n' +
       'Ticks/s ' + MS.tps.toFixed(1) + (pm ? '   Heap ' + (pm.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : '') +
       (pw && pw.bytes ? '   Kacheln ' + (pw.bytes / 1048576).toFixed(0) + ' MB' : '') + '\n' +
       (view && view.glOn ? 'Grafikkarte' : '2D') + '   DPR ' + (window.devicePixelRatio || 1) + '   ' + innerWidth + '×' + innerHeight;

@@ -175,6 +175,15 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 190, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true,
+      text: 'Ein Angriff nimmt jetzt immer ein Stück von 4 × 4 Feldern auf einmal statt Feld für Feld. Gleich teuer und gleich schnell wie vorher, aber das Spiel rechnet viel weniger: auf der Erde etwa 40 % weniger pro Tick und deutlich weniger Ruckler. Neu auf dem Startbildschirm: «Testmodus» mit allem gratis, Forschung sofort und einer Anzeige der Leistung oben links.',
+      map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
+      me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
+    {
       n: 189, date: '14.12.2026', title: 'Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger', lang: true, pixel: true,
       text: 'Jedes fremde Land ist jetzt von Anfang an in seiner Farbe eingefärbt, dein eigenes nicht: Dort siehst du die Landschaft. Dafür ist der Streifen deiner Farbe an deiner Grenze doppelt so breit und kräftig, nach innen wird er weicher. Mit Shift + L oder dem Knopf «L» schaltest du das Einfärben aus.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

@@ -2,6 +2,18 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Langes Spiel: Eroberung in Stücken, 14.12.2026
+Erde, Langes Spiel, 3000 Ticks, ohne Bots (`test/phasen.js` mit `lang: true`). Beide Läufe erobern gleich viel (2209 und 2262 Felder pro Tick).
+
+| | Feld für Feld | Stücke von 4 × 4 |
+| --- | --- | --- |
+| Tick im Mittel | 16.1 ms | 9.6 ms |
+| 99 % unter | 33 ms | 18 ms |
+| `tickAttack` | 8.2 ms | 3.8 ms |
+| davon `conquer` | 3.9 ms | 1.05 ms |
+
+Was bleibt: Truppendichte (`postTick`) etwa 3 ms, Kessel (`removeClusters`) etwa 1 ms, Bots 0.6 ms. Der längste Tick schwankt stark von Lauf zu Lauf (98 bis 221 ms), Spitzen kommen aus `tickAttack` und `postTick`. Grundlage: `versuch/zellen.html` (Rechnung pro Block 5- bis 15-mal billiger, Zeichnen gleich schnell, gemessen auf einem Mac mit M5 über den Knopf «Messen»).
+
 ## Speicher genau, 14.12.2026
 Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), Pixel-Version, Erde. Die Nachbildung erkennt sich nicht als Handy (Linux meldet keinen groben Zeiger), darum der Sparmodus von Hand (`?spar=kgw`); ein echtes iPhone nimmt ihn von selbst. Je drei Läufe, PSS aller Prozesse:
 

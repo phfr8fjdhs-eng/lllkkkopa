@@ -245,7 +245,7 @@
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, test: false, zellen: true, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -310,6 +310,9 @@
     this.pathLeg = new G.Pathfinder(map, 160000); this.pathCache = new Map(); this.pathQ = []; this.pathJob = null;
     this.pathNear = new G.Pathfinder(map, 260000); this.nearQ = []; this.nearJob = null;   // short hops: a window of at most 260 000 tiles
     this.lang = !!this.opts.lang;         // mode «Langes Spiel»
+    // «Langes Spiel»: an attack takes the land in pieces of a 4 x 4 block at once (cellExtra), so it
+    // does a sixteenth of the work per tile (plan «Zellen», versuch/zellen.html)
+    this.zell = this.lang && this.opts.zellen !== false;
     const LW = this.lang ? G.LANG.world : 1, LA = this.lang ? G.LANG.air : 1;
     this.langEarly = 0;                  // «Langes Spiel»: ticks a scene adds to the game time for the nuclear weapons
     this.wearFrom = G.LANG.wearFrom;     // «Langes Spiel»: from this tick of play on, over-dense fronts wear (a scene may move it)
@@ -548,7 +551,7 @@
     if (y > 0) this.fixBorder(t - W);
     if (y < this.H - 1) this.fixBorder(t + W);
   };
-  Game.prototype.conquer = function (p, t) {
+  Game.prototype.conquer = function (p, t, noFix) {   // noFix: the caller fixes the borders (a whole cell at once)
     const own = this.owner, prev = own[t], id = p.id;
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
@@ -563,7 +566,8 @@
     if (x > p.x1) p.x1 = x;
     if (y < p.y0) p.y0 = y;
     if (y > p.y1) p.y1 = y;
-    this.fixAround(t); this.dirtyFlag.set(t, 2);
+    if (!noFix) this.fixAround(t);
+    this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
   Game.prototype.relinquish = function (t) {
@@ -872,6 +876,34 @@
       at.heap.push(key, n);
     }
   };
+  // «Langes Spiel», cells: the other tiles of `tile`'s 4 x 4 block that the attack takes with it:
+  // land of the defender, joined to `tile` inside the block, and inside a thrust's lane. Into
+  // this.cellBuf; returns how many.
+  Game.prototype.cellExtra = function (at, tile) {
+    const own = this.owner, land = this.map.land, W = this.W, H = this.H, tid = at.tid;
+    const buf = this.cellBuf || (this.cellBuf = new Int32Array(17)), q = this.cellQ || (this.cellQ = new Int32Array(16));
+    const x = tile % W, y = (tile - x) / W, bx = x & ~3, by = y & ~3;
+    let n = 0, qh = 0, qt = 0;
+    q[qt++] = tile;
+    while (qh < qt) {
+      const c = q[qh++], cx = c % W, cy = (c - cx) / W;
+      for (let k = 0; k < 4; k++) {
+        let m;
+        if (k === 0) { if (cx === bx) continue; m = c - 1; }
+        else if (k === 1) { if (cx === bx + 3 || cx === W - 1) continue; m = c + 1; }
+        else if (k === 2) { if (cy === by) continue; m = c - W; }
+        else { if (cy === by + 3 || cy === H - 1) continue; m = c + W; }
+        if (!land[m] || own[m] !== tid || m === tile) continue;
+        let seen = false;
+        for (let i = 0; i < n; i++) if (buf[i] === m) { seen = true; break; }
+        if (seen) continue;
+        if (at.lane && !at.reached && !at.lane.has(m)) continue;
+        buf[n++] = m; q[qt++] = m;
+      }
+    }
+    return n;
+  };
+  Game.prototype.inBuf = function (t, n) { const b = this.cellBuf; for (let i = 0; i <= n; i++) if (b[i] === t) return true; return false; };
   Game.prototype.refreshFront = function (at) {
     at.heap.clear(); at.front.clear();
     for (const b of at.a.border) this.addFront(at, b);
@@ -1363,6 +1395,9 @@
         if (dt !== undefined && dt < headLimit) { defer.push(tile); continue; }
       }
       this.addFront(at, tile);
+      // «Langes Spiel», cells: the rest of this tile's 4 x 4 block that the defender holds comes
+      // along, paid as that many tiles like this one (kc)
+      const ne = this.zell ? this.cellExtra(at, tile) : 0, kc = 1 + ne;
       const m = mg[tile];
       // what the ground adds, as factors over open lowland
       let gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5, gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
@@ -1418,22 +1453,36 @@
           // every tile is dearer and slower
           const MO = G.MOMENTUM, wide = Math.max(4, at.width || 0);
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-          at.mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
+          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
-        if (pc) this.postTake(t, pc, dAvg * Math.pow(dk, CB.dFall));
-        else t.troops = Math.max(0, t.troops - dAvg);
+        if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
+        else t.troops = Math.max(0, t.troops - kc * dAvg);
       } else {
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
-      budget -= used; at.troops -= loss;
+      budget -= kc * used; at.troops -= kc * loss;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
-      at.taken = (at.taken || 0) + 1;
+      at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
-      this.conquer(a, tile);
+      if (ne) {
+        // the whole piece, then its borders once: each tile and the neighbours outside the piece
+        const cb = this.cellBuf;
+        cb[ne] = tile;
+        for (let i = 0; i <= ne; i++) { this.conquer(a, cb[i], true); at.front.delete(cb[i]); }
+        for (let i = 0; i <= ne; i++) {
+          const c = cb[i], cx = c % W;
+          this.fixBorder(c);
+          if (cx > 0 && !this.inBuf(c - 1, ne)) this.fixBorder(c - 1);
+          if (cx < W - 1 && !this.inBuf(c + 1, ne)) this.fixBorder(c + 1);
+          if (c >= W && !this.inBuf(c - W, ne)) this.fixBorder(c - W);
+          if (c + W < this.N && !this.inBuf(c + W, ne)) this.fixBorder(c + W);
+        }
+        for (let i = 0; i < ne; i++) this.addFront(at, cb[i]);
+      } else this.conquer(a, tile);
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took

@@ -21,7 +21,7 @@
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cellBuf', 'cellQ', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
@@ -514,13 +514,15 @@
           me = game.human ? game.human.id : -1;
           send('ready');
         } else if (d.k === 'step') {
-          const acks = [], sums = [];
+          const acks = [], sums = [], tms = [];
           for (const list of d.ticks) {
             for (const o of list) { const why = game.exec(o[0], o[1]); if (o[0] === me) acks.push(o[2] === undefined ? -1 : o[2], why || ''); }
+            const t0 = performance.now();   // only measured for the test display (opts.test); the game never reads it
             game.tick();
+            tms.push(performance.now() - t0);
             if (d.sum && game.ticks % 100 === 0) sums.push(game.ticks, game.checksum());
           }
-          send('state', { acks: acks, sums: sums, n: d.ticks.length });
+          send('state', { acks: acks, sums: sums, n: d.ticks.length, tms: tms });
         } else if (d.k === 'exec') {
           const why = game.exec(d.id, d.c);
           send('ack', { acks: [d.seq, why || ''] });

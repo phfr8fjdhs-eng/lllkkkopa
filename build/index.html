@@ -2057,7 +2057,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, test: false, zellen: true, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -2122,6 +2122,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.pathLeg = new G.Pathfinder(map, 160000); this.pathCache = new Map(); this.pathQ = []; this.pathJob = null;
     this.pathNear = new G.Pathfinder(map, 260000); this.nearQ = []; this.nearJob = null;   // short hops: a window of at most 260 000 tiles
     this.lang = !!this.opts.lang;         // mode «Langes Spiel»
+    // «Langes Spiel»: an attack takes the land in pieces of a 4 x 4 block at once (cellExtra), so it
+    // does a sixteenth of the work per tile (plan «Zellen», versuch/zellen.html)
+    this.zell = this.lang && this.opts.zellen !== false;
     const LW = this.lang ? G.LANG.world : 1, LA = this.lang ? G.LANG.air : 1;
     this.langEarly = 0;                  // «Langes Spiel»: ticks a scene adds to the game time for the nuclear weapons
     this.wearFrom = G.LANG.wearFrom;     // «Langes Spiel»: from this tick of play on, over-dense fronts wear (a scene may move it)
@@ -2360,7 +2363,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (y > 0) this.fixBorder(t - W);
     if (y < this.H - 1) this.fixBorder(t + W);
   };
-  Game.prototype.conquer = function (p, t) {
+  Game.prototype.conquer = function (p, t, noFix) {   // noFix: the caller fixes the borders (a whole cell at once)
     const own = this.owner, prev = own[t], id = p.id;
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
@@ -2375,7 +2378,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (x > p.x1) p.x1 = x;
     if (y < p.y0) p.y0 = y;
     if (y > p.y1) p.y1 = y;
-    this.fixAround(t); this.dirtyFlag.set(t, 2);
+    if (!noFix) this.fixAround(t);
+    this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
   Game.prototype.relinquish = function (t) {
@@ -2684,6 +2688,34 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       at.heap.push(key, n);
     }
   };
+  // «Langes Spiel», cells: the other tiles of `tile`'s 4 x 4 block that the attack takes with it:
+  // land of the defender, joined to `tile` inside the block, and inside a thrust's lane. Into
+  // this.cellBuf; returns how many.
+  Game.prototype.cellExtra = function (at, tile) {
+    const own = this.owner, land = this.map.land, W = this.W, H = this.H, tid = at.tid;
+    const buf = this.cellBuf || (this.cellBuf = new Int32Array(17)), q = this.cellQ || (this.cellQ = new Int32Array(16));
+    const x = tile % W, y = (tile - x) / W, bx = x & ~3, by = y & ~3;
+    let n = 0, qh = 0, qt = 0;
+    q[qt++] = tile;
+    while (qh < qt) {
+      const c = q[qh++], cx = c % W, cy = (c - cx) / W;
+      for (let k = 0; k < 4; k++) {
+        let m;
+        if (k === 0) { if (cx === bx) continue; m = c - 1; }
+        else if (k === 1) { if (cx === bx + 3 || cx === W - 1) continue; m = c + 1; }
+        else if (k === 2) { if (cy === by) continue; m = c - W; }
+        else { if (cy === by + 3 || cy === H - 1) continue; m = c + W; }
+        if (!land[m] || own[m] !== tid || m === tile) continue;
+        let seen = false;
+        for (let i = 0; i < n; i++) if (buf[i] === m) { seen = true; break; }
+        if (seen) continue;
+        if (at.lane && !at.reached && !at.lane.has(m)) continue;
+        buf[n++] = m; q[qt++] = m;
+      }
+    }
+    return n;
+  };
+  Game.prototype.inBuf = function (t, n) { const b = this.cellBuf; for (let i = 0; i <= n; i++) if (b[i] === t) return true; return false; };
   Game.prototype.refreshFront = function (at) {
     at.heap.clear(); at.front.clear();
     for (const b of at.a.border) this.addFront(at, b);
@@ -3175,6 +3207,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (dt !== undefined && dt < headLimit) { defer.push(tile); continue; }
       }
       this.addFront(at, tile);
+      // «Langes Spiel», cells: the rest of this tile's 4 x 4 block that the defender holds comes
+      // along, paid as that many tiles like this one (kc)
+      const ne = this.zell ? this.cellExtra(at, tile) : 0, kc = 1 + ne;
       const m = mg[tile];
       // what the ground adds, as factors over open lowland
       let gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5, gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
@@ -3230,22 +3265,36 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           // every tile is dearer and slower
           const MO = G.MOMENTUM, wide = Math.max(4, at.width || 0);
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-          at.mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
+          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
-        if (pc) this.postTake(t, pc, dAvg * Math.pow(dk, CB.dFall));
-        else t.troops = Math.max(0, t.troops - dAvg);
+        if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
+        else t.troops = Math.max(0, t.troops - kc * dAvg);
       } else {
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
-      budget -= used; at.troops -= loss;
+      budget -= kc * used; at.troops -= kc * loss;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
-      at.taken = (at.taken || 0) + 1;
+      at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
-      this.conquer(a, tile);
+      if (ne) {
+        // the whole piece, then its borders once: each tile and the neighbours outside the piece
+        const cb = this.cellBuf;
+        cb[ne] = tile;
+        for (let i = 0; i <= ne; i++) { this.conquer(a, cb[i], true); at.front.delete(cb[i]); }
+        for (let i = 0; i <= ne; i++) {
+          const c = cb[i], cx = c % W;
+          this.fixBorder(c);
+          if (cx > 0 && !this.inBuf(c - 1, ne)) this.fixBorder(c - 1);
+          if (cx < W - 1 && !this.inBuf(c + 1, ne)) this.fixBorder(c + 1);
+          if (c >= W && !this.inBuf(c - W, ne)) this.fixBorder(c - W);
+          if (c + W < this.N && !this.inBuf(c + W, ne)) this.fixBorder(c + W);
+        }
+        for (let i = 0; i < ne; i++) this.addFront(at, cb[i]);
+      } else this.conquer(a, tile);
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took
@@ -4907,6 +4956,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 190, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true,
+      text: 'Ein Angriff nimmt jetzt immer ein Stück von 4 × 4 Feldern auf einmal statt Feld für Feld. Gleich teuer und gleich schnell wie vorher, aber das Spiel rechnet viel weniger: auf der Erde etwa 40 % weniger pro Tick und deutlich weniger Ruckler. Neu auf dem Startbildschirm: «Testmodus» mit allem gratis, Forschung sofort und einer Anzeige der Leistung oben links.',
+      map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
+      me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
     {
       n: 189, date: '14.12.2026', title: 'Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger', lang: true, pixel: true,
       text: 'Jedes fremde Land ist jetzt von Anfang an in seiner Farbe eingefärbt, dein eigenes nicht: Dort siehst du die Landschaft. Dafür ist der Streifen deiner Farbe an deiner Grenze doppelt so breit und kräftig, nach innen wird er weicher. Mit Shift + L oder dem Knopf «L» schaltest du das Einfärben aus.',
@@ -8524,6 +8582,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
   Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
+  // Test mode (opts.test, a switch on the start screen): the people at the device research everything at once.
+  Game.prototype.testFree = function (p) { return !!this.opts.test && !!p && p.type === PT.HUMAN; };
   // Has p researched id? Bots have nothing; nations everything of the tiers open (src: langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
@@ -8532,6 +8592,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!t) return 'Gibt es nicht';
     if (this.has(p, id)) return 'Schon erforscht';
     if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
+    if (this.testFree(p)) return '';   // test mode: every step open at once
     if (!this.tierOpen(t.tier)) return 'Stufe ' + t.tier + ' ab Minute ' + Math.round(G.LANG.tierFrom[t.tier - 1] / 600);
     for (const n of t.needs) if (!this.has(p, n)) return 'Braucht zuerst: ' + TECH[n].name;
     return '';
@@ -8562,6 +8623,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.research = function (p, id, tile) {
     const why = this.techWhy(p, id);
     if (why) return why;
+    if (this.testFree(p)) { this.techDone(p, id); return ''; }   // test mode: done at once, no university needed
     if (TECH[id].gold) {
       if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
       if (!this.opts.infiniteGold) p.gold -= TECH[id].gold;
@@ -9579,7 +9641,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cellBuf', 'cellQ', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
@@ -10072,13 +10134,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           me = game.human ? game.human.id : -1;
           send('ready');
         } else if (d.k === 'step') {
-          const acks = [], sums = [];
+          const acks = [], sums = [], tms = [];
           for (const list of d.ticks) {
             for (const o of list) { const why = game.exec(o[0], o[1]); if (o[0] === me) acks.push(o[2] === undefined ? -1 : o[2], why || ''); }
+            const t0 = performance.now();   // only measured for the test display (opts.test); the game never reads it
             game.tick();
+            tms.push(performance.now() - t0);
             if (d.sum && game.ticks % 100 === 0) sums.push(game.ticks, game.checksum());
           }
-          send('state', { acks: acks, sums: sums, n: d.ticks.length });
+          send('state', { acks: acks, sums: sums, n: d.ticks.length, tms: tms });
         } else if (d.k === 'exec') {
           const why = game.exec(d.id, d.c);
           send('ack', { acks: [d.seq, why || ''] });
@@ -17442,6 +17506,8 @@ void main() {
   };
 
   // ---------- on the page ----------
+  // how long the last ticks took in the simulation, ms (for the test display, opts.test)
+  G.tickMs = [];
   function LocalHost(map, opts, people) {
     this.local = true; this.busy = false; this.onState = null;
     this.game = new G.Game(map, opts);
@@ -17455,9 +17521,12 @@ void main() {
     const g = this.game, me = g.human ? g.human.id : -1, acks = [], sums = [];
     for (const list of ticks) {
       for (const o of list) { const why = g.exec(o[0], o[1]); if (o[0] === me && o[2] !== undefined) acks.push(o[2], why || ''); }
+      const t0 = performance.now();
       g.tick();
+      G.tickMs.push(performance.now() - t0);
       if (sum && g.ticks % 100 === 0) sums.push(g.ticks, g.checksum());
     }
+    if (G.tickMs.length > 600) G.tickMs.splice(0, G.tickMs.length - 600);
     this.orders.answer(acks);
     if (this.onState) this.onState(ticks.length, sums);
   };
@@ -17490,7 +17559,10 @@ void main() {
       return;
     }
     if (d.acks) this.orders.answer(d.acks);
-    if (d.k === 'state') { this.busy = false; if (this.onState) this.onState(d.n, d.sums); }
+    if (d.k === 'state') {
+      if (d.tms) { for (let i = 0; i < d.tms.length; i++) G.tickMs.push(d.tms[i]); if (G.tickMs.length > 600) G.tickMs.splice(0, G.tickMs.length - 600); }
+      this.busy = false; if (this.onState) this.onState(d.n, d.sums);
+    }
   };
   WorkerHost.prototype.fail = function (msg) {
     if (typeof console !== 'undefined') console.error('Spiel im Worker:', msg);
@@ -17675,7 +17747,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -17945,7 +18017,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -18027,7 +18099,7 @@ void main() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
@@ -18213,7 +18285,8 @@ void main() {
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops
+        // test mode: everything free and at once (gold, troops, building, research) and the speed readout
+        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       toast(e.message);
@@ -19065,6 +19138,7 @@ void main() {
     if (done) return { cls: 'done', line: 'Erforscht' };
     if (gone) return { cls: 'gone', line: 'Ausgeschlossen: die andere «oder»-Wahl ist erforscht' };
     if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + Math.floor(100 * pts / game.techCost(t.id)) + ' %)', pct: Math.floor(100 * pts / game.techCost(t.id)) };
+    if (game.testFree(h)) return why ? { cls: 'need', line: why } : { cls: 'can', line: 'Testmodus: sofort erforscht' };
     if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
     if (why) return { cls: 'need', line: why };
     return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · schon ' + G.LANG.labMax + ' Forschungen' : ' · keine Uni') };
@@ -19081,6 +19155,7 @@ void main() {
     el.hidden = false;
     const runs = h.lab || [];
     const rate = techRate(h), r1 = (Math.round(rate * 10) / 10).toLocaleString('de-CH');
+    if (game.testFree(h)) { $('sTech').textContent = 'Testmodus'; $('sTechSub').textContent = 'alles sofort'; el.title = 'Forschung'; return; }
     if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
     const a = runs[0], cost = game.techCost(a.id);
     $('sTech').textContent = Math.floor(a.pts) + ' / ' + cost;
@@ -19185,7 +19260,8 @@ void main() {
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
       for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
-    if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
+    if (game.testFree(h)) s += '<p class="notes"><b>Testmodus:</b> Jede Forschung ist sofort fertig, ohne Uni und ohne Wartezeit. Zweimal tippen erforscht.</p>';
+    else if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
     else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + L.uniMax + ')</button> Bis ' + L.labMax + ' Forschungen laufen gleichzeitig; die Punkte aller Unis teilen sich auf sie auf.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
@@ -20656,7 +20732,7 @@ void main() {
     requestAnimationFrame(frame);
     const gap = now - frameAt;
     frameAt = now;
-    if (!MESS) { simulate(now); drawFrame(now); return; }
+    if (!MESS && !(game && game.opts && game.opts.test)) { simulate(now); drawFrame(now); return; }
     const t0 = performance.now();
     simulate(now);
     drawFrame(now);
@@ -20674,7 +20750,7 @@ void main() {
     if (now - MS.at < 500) return;
     if (!MS.el) {
       MS.el = document.createElement('div');
-      MS.el.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
+      MS.el.style.cssText = 'position:fixed;right:10px;top:64px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
       document.body.appendChild(MS.el);
     }
     const el = now - MS.at, fps = MS.at ? MS.fr * 1000 / el : 0;
@@ -20685,9 +20761,11 @@ void main() {
       if (MS.tk >= 0 && game.ticks >= MS.tk) MS.tps = (game.ticks - MS.tk) * 1000 / (now - MS.tkAt);
       MS.tk = game.ticks; MS.tkAt = now;
     }
-    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats;
+    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats, tm = G.tickMs || [];
+    let ts = 0, tw = 0; for (let k = 0; k < tm.length; k++) { ts += tm[k]; if (tm[k] > tw) tw = tm[k]; }
     MS.el.textContent = fps.toFixed(0) + ' Bilder/s   Abstand ' + med.toFixed(1) + ' / 95 % ' + p95.toFixed(0) + ' ms\n' +
       'über 33 ms: ' + slow + ' von ' + g.length + '   Skript ' + (MS.work / Math.max(1, MS.wn)).toFixed(1) + ' ms\n' +
+      'Simulation ' + (tm.length ? (ts / tm.length).toFixed(2) : '-') + ' ms/Tick, schlimmster ' + tw.toFixed(1) + ' ms (letzte ' + tm.length + ')\n' +
       'Ticks/s ' + MS.tps.toFixed(1) + (pm ? '   Heap ' + (pm.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : '') +
       (pw && pw.bytes ? '   Kacheln ' + (pw.bytes / 1048576).toFixed(0) + ' MB' : '') + '\n' +
       (view && view.glOn ? 'Grafikkarte' : '2D') + '   DPR ' + (window.devicePixelRatio || 1) + '   ' + innerWidth + '×' + innerHeight;

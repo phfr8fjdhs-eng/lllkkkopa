@@ -716,6 +716,8 @@
   // What a step costs in points, and from when its tier can be researched.
   Game.prototype.techCost = function (id) { const t = TECH[id]; return Math.round(G.LANG.tierCost[t.tier - 1] * t.w); };
   Game.prototype.tierOpen = function (tier) { return this.ticks - this.playStart + this.langEarly >= G.LANG.tierFrom[tier - 1]; };
+  // Test mode (opts.test, a switch on the start screen): the people at the device research everything at once.
+  Game.prototype.testFree = function (p) { return !!this.opts.test && !!p && p.type === PT.HUMAN; };
   // Has p researched id? Bots have nothing; nations everything of the tiers open (src: langNationTech).
   Game.prototype.has = function (p, id) { return !!p && !!p.tech && p.tech[id] === 1; };
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
@@ -724,6 +726,7 @@
     if (!t) return 'Gibt es nicht';
     if (this.has(p, id)) return 'Schon erforscht';
     if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
+    if (this.testFree(p)) return '';   // test mode: every step open at once
     if (!this.tierOpen(t.tier)) return 'Stufe ' + t.tier + ' ab Minute ' + Math.round(G.LANG.tierFrom[t.tier - 1] / 600);
     for (const n of t.needs) if (!this.has(p, n)) return 'Braucht zuerst: ' + TECH[n].name;
     return '';
@@ -754,6 +757,7 @@
   Game.prototype.research = function (p, id, tile) {
     const why = this.techWhy(p, id);
     if (why) return why;
+    if (this.testFree(p)) { this.techDone(p, id); return ''; }   // test mode: done at once, no university needed
     if (TECH[id].gold) {
       if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
       if (!this.opts.infiniteGold) p.gold -= TECH[id].gold;

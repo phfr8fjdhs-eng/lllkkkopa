@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Eroberung in Stücken von 4 × 4 Feldern, Testmodus (14.12.2026, Szene 190)
+Lenno: das Lange Spiel laggt. Vorher im Versuch `versuch/zellen.html` gemessen (Rechnung pro Block statt pro Feld, Grenze weich auf der Grafikkarte). Hier der Mittelweg: Besitz bleibt pro Feld, nur der Angriff arbeitet in Stücken.
+- **Zellen im Angriff** (`cellExtra`, `tickAttack` in `src/03_game.js`, `G.Game.zell`, Schalter `opts.zellen`, im Langen Spiel an): Nimmt ein Angriff ein Feld, kommt der Rest seines 4 × 4-Blocks mit, der dem Verteidiger gehört und im Block mit dem Feld zusammenhängt (bei einem Keil nur in seiner Spur). Bezahlt wird es wie so viele Felder dieser Art: Verluste, Zeit, Truppen des Verteidigers, Schwung. Die Grenzen werden einmal pro Stück nachgeführt (`conquer(p, t, noFix)`, dann `fixBorder` für das Stück und seinen Rand).
+- **Messung** (Erde, Langes Spiel, 3000 Ticks, ohne Bots, gleich viel erobert: 2209 und 2262 Felder pro Tick): Tick im Mittel 16.1 statt 9.6 ms, 99 % unter 33 statt 18 ms; `tickAttack` 8.2 statt 3.8 ms, `conquer` 3.9 statt 1.05 ms. Der längste Tick schwankt von Lauf zu Lauf (98 bis 130 ms statt 147 bis 221 ms).
+- **Noch offen:** Die Vorschau eines Keils (`thrustEstimate`) rechnet weiter Feld für Feld, sie schätzt darum etwas zu langsam. Die Karte zeigt die Stücke als Treppen von 4 Feldern; die weiche Grenze aus dem Versuch (Welle über die Ankunftszeit) ist der nächste Schritt.
+- **Testmodus** (Startbildschirm, Optionen, `cfg.test`, `opts.test`): unendlich Gold und Truppen, sofort bauen, jede Forschung sofort und ohne Uni (`testFree` in `src/04c_lang.js`), dazu die Messanzeige oben links (wie `?mess=1`) mit der Zeit der Simulation pro Tick (`G.tickMs`, gemessen im Worker oder auf der Seite, nur angezeigt).
+
 ## Pixel-Version: fremde Länder eingefärbt, eigener Rand kräftiger (14.12.2026)
 Wunsch von Blackout: «mach, dass jedes Land jetzt eingefärbt ist ausser dein eigenes, aber an der Grenze solltest du deine Farbe besser sehen». Nur Anzeige der Pixel-Version. Szene 189.
 - **Einfärben von Anfang an** (`cfg.fill`, `cfg.fillV` in `src/07_ui.js`): «Länder einfärben» ist jetzt eingeschaltet, auch wenn es vorher im Browser als aus gespeichert war (einmalig über `fillV`). Shift + L und der Knopf «L» schalten es wie bisher aus.
