@@ -181,19 +181,24 @@ function conquer(c,p,from,dur){
   const k=c*4;data[k]=p;data[k+1]=o;data[k+2]=T&65535;
   let a=from>=0?Math.atan2(cy[c]-cy[from],cx[c]-cx[from])/(2*Math.PI):0;a=((a%1)+1)%1;
   data[k+3]=(((a*256)|0)&255)<<8|Math.min(255,Math.max(1,Math.round(dur)));
-  rowDirty(c);changed++;calmNow.push(c);calmWake[(T+(data[k+3]&255)+1)&511].push(c);
+  rowDirty(c);changed++;calmNow.push(c);
 }
 // a calm cell: it and all its neighbours have one owner and none is being taken. The display shows such a cell
 // plainly without the costly vote (bit 15 of the owner field); only a thin strip along borders pays for the vote.
-let calmNow=[],calmWake=[];
+// This is display bookkeeping: the simulation only lists the cells it took (calmNow); the page works out the
+// flags once per frame (calmFlush), each cell at most once, and again when a conquest has finished.
+let calmNow=[],calmWake=new Heap(),calmStamp=null,calmRun=0,calmMs=[];
 function anim(c){const k=c*4;return ((T-data[k+2]+65536)%65536)<(data[k+3]&255);}
-function calmSet(c){const o=owner[c];let ok=!anim(c);
+function calmSet(c){if(calmStamp[c]===calmRun)return;calmStamp[c]=calmRun;const o=owner[c];let ok=!anim(c);
   if(ok){const n=nbs(c,NB3);for(let j=0;j<n;j++){const b=NB3[j];if(owner[b]!==o||anim(b)){ok=false;break;}}}
   const k=c*4,v=ok?(o|0x8000):o;if(data[k]!==v){data[k]=v;rowDirty(c);}}
 const NB4=new Int32Array(512);
 function calmAround(c){calmSet(c);const n=nbs(c,NB4);for(let j=0;j<n;j++)calmSet(NB4[j]);}
-function calmTick(){const w=calmWake[T&511];for(let i=0;i<w.length;i++)calmAround(w[i]);w.length=0;
-  for(let i=0;i<calmNow.length;i++)calmAround(calmNow[i]);calmNow.length=0;}
+function calmFlush(){const t0=performance.now();calmRun++;
+  for(let i=0;i<calmNow.length;i++){const c=calmNow[i];calmAround(c);calmWake.push(T-((T-data[c*4+2]+65536)%65536)+(data[c*4+3]&255)+1,c);}
+  calmNow.length=0;
+  while(calmWake.n&&calmWake.k[0]<=T)calmAround(calmWake.pop());
+  const ms=performance.now()-t0;calmMs.push(ms);if(calmMs.length>300)calmMs.shift();if(bench&&bench.rec)bench.rec.cm.push(ms);}
 function clearHeap(p){const h=heaps[p];for(let i=0;i<h.n;i++)if(queued[h.v[i]]===p)queued[h.v[i]]=0;h.n=0;}
 function reset(){
   T=0;owner=new Uint8Array(N);queued=new Uint8Array(N);data=new Uint16Array(CW*CH*4);
@@ -211,7 +216,7 @@ function reset(){
       const n=nbs(c,NB);for(let j=0;j<n;j++){const b=NB[j];if(!owner[b]){owner[b]=p;q.push(b);}}}
     for(let j=qi;j<q.length;j++)owner[q[j]]=0;
     tgt[p]=0;});
-  calmNow=[];calmWake=[];for(let i=0;i<512;i++)calmWake.push([]);for(let c=0;c<N;c++)calmSet(c);
+  calmNow=[];calmWake=new Heap();calmStamp=new Int32Array(N);calmRun=1;for(let c=0;c<N;c++)calmSet(c);
   seedAll(new Uint8Array(P+1).fill(1));
 }
 function seedAll(flag){
@@ -245,7 +250,6 @@ function tick(){
       conquer(c,p,from,dur*cost[c]);
       for(let j=0;j<n;j++){const b=NB[j];if(owner[b]===t)push(b,p);}}}
   if(pendingSeed){const f=new Uint8Array(P+1);f[1]=1;seedAll(f);pendingSeed=false;}
-  calmTick();
   if(T%20===0)rescan();
 }
 
@@ -415,8 +419,8 @@ function start(newMap){
     simMs=[];chg=[];target='freies Land';msg.textContent='';
   },30);
 }
-let acc=0,lastT=performance.now(),testing=false;
-function draw(now,id){uploadCells();
+let acc=0,lastT=performance.now(),testing=false,lastKey='';
+function draw(now,id){calmFlush();uploadCells();
   gl.viewport(0,0,vw,vh);gl.uniform2f(U.uOff,ox,oy);gl.uniform1f(U.uZoom,zoom);gl.uniform1f(U.uVH,vh);
   gl.uniform1f(U.uNow,now);gl.uniform1f(U.uS,S);gl.uniform2i(U.uMap,W,H);
   gl.uniform1i(U.uCW,CW);gl.uniform1i(U.uWarp,set.warp?1:0);gl.uniform1i(U.uGrid,set.grid?1:0);gl.uniform1i(U.uId,id);gl.uniform1i(U.uCalm,set.calm?1:0);gl.uniform1i(U.uWave,set.wave?1:0);
@@ -502,7 +506,7 @@ function benchFrame(now){const b=bench,r=b.run;
   return true;}
 function benchPhase(now){const b=bench,P=B_PH[bench.run.ph];
   if(P[2]==='fit')fit();else if(P[2]==='front'){focusN=0;focusFront(6);}
-  set.tempo=P[2]==='gpu'?0:3;b.rec=P[3]?{ft:[],sim:[],gpu:[]}:null;}
+  set.tempo=P[2]==='gpu'?0:3;b.rec=P[3]?{ft:[],sim:[],gpu:[],cm:[]}:null;}
 function benchEnd(){const b=bench;bench=null;msg.textContent='';
   const f=(x,d)=>x.toFixed(d===undefined?1:d);
   const L=[];L.push('Versuch Zellen, Messung');L.push('Grafikkarte: '+gpuName());
@@ -514,7 +518,8 @@ function benchEnd(){const b=bench;bench=null;msg.textContent='';
       const tot=r.ft.reduce((a,c)=>a+c,0),fps=r.ft.length*1000/Math.max(1,tot),slow=r.ft.filter(x=>x>34).length;
       const sa=r.sim.length?r.sim.reduce((a,c)=>a+c,0)/r.sim.length:0;
       L.push('  '+k+': '+f(fps,0)+' Bilder/s, 1 % schlechteste '+f(pct(r.ft,.99),1)+' ms, Ruckler über 34 ms '+slow+' von '+r.ft.length+
-        '; Simulation '+f(sa,2)+' ms pro Tick, schlimmster '+f(r.sim.length?Math.max(...r.sim):0,1)+' ms');}
+        '; Simulation '+f(sa,2)+' ms pro Tick, schlimmster '+f(r.sim.length?Math.max(...r.sim):0,1)+' ms'+
+        '; Anzeige-Buchhaltung '+f(r.cm.length?r.cm.reduce((a,c)=>a+c,0)/r.cm.length:0,2)+' ms pro Bild, schlimmste '+f(r.cm.length?Math.max(...r.cm):0,1)+' ms');}
     L.push('');}
   set.S=b.keep.S;set.M=b.keep.M;set.tempo=b.keep.tempo;syncBtns();start(W!==set.M);
   $('bTxt').textContent='Fertig. Kopier den Bericht und füge ihn im Chat ein.';$('bOut').value=L.join('\n');$('bench').style.display='block';}
@@ -528,7 +533,8 @@ function frame(now){
       simMs.push(ms);if(simMs.length>50)simMs.shift();if(bench&&bench.rec)bench.rec.sim.push(ms);chg.push(changed);if(chg.length>50)chg.shift();acc-=100;n++;}
     if(n===5)acc=0;}
   if(bench&&!benchFrame(now))draw(((T&65535)+(set.tempo?acc/100:0))%65536,0);
-  else if(N&&!testing&&!bench)draw(((T&65535)+(set.tempo?acc/100:0))%65536,0);
+  else if(N&&!testing&&!bench){const key=ox+','+oy+','+zoom+','+vw+','+vh+','+set.warp+','+set.grid+','+S+','+T;
+    if(set.tempo||key!==lastKey||dirty1>=dirty0){draw(((T&65535)+(set.tempo?acc/100:0))%65536,0);lastKey=key;}}   // paused and nothing moved: keep the last picture
   frames++;if(now-lastF>=1000){fps=frames;frames=0;lastF=now;}
   requestAnimationFrame(frame);
 }
