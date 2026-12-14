@@ -61,7 +61,7 @@ if(!gl){msg.textContent='Dieser Browser kann kein WebGL 2. Der Versuch braucht e
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 
 // ---------- settings ----------
-const set={S:8,M:2048,warp:true,grid:false,tempo:1};
+const set={S:8,M:2048,warp:true,grid:false,tempo:1,calm:true,pre:true};
 let W=0,H=0,land=null,elv=null;   // land: (elevation, dry) per tile; elv: elevation only
 
 // ---------- map: value-noise continents ----------
@@ -147,7 +147,7 @@ function buildCells(){
   for(let c=0;c<N;c++){const e=es[c]/ar[c]/255;cost[c]=e<0.42?1:e<0.6?1.8:3.5;}
   CH=Math.max(1,Math.ceil(N/CW));
 }
-const NB=new Int32Array(512),NB2=new Int32Array(512);
+const NB=new Int32Array(512),NB2=new Int32Array(512),NB3=new Int32Array(512);
 function nbs(c,out){
   if(S===1){const i=tl[c],x=i%W;let n=0,b;
     if(x>0&&(b=cid[i-1])>=0)out[n++]=b;if(x<W-1&&(b=cid[i+1])>=0)out[n++]=b;
@@ -181,8 +181,19 @@ function conquer(c,p,from,dur){
   const k=c*4;data[k]=p;data[k+1]=o;data[k+2]=T&65535;
   let a=from>=0?Math.atan2(cy[c]-cy[from],cx[c]-cx[from])/(2*Math.PI):0;a=((a%1)+1)%1;
   data[k+3]=(((a*256)|0)&255)<<8|Math.min(255,Math.max(1,Math.round(dur)));
-  rowDirty(c);changed++;
+  rowDirty(c);changed++;calmNow.push(c);calmWake[(T+(data[k+3]&255)+1)&511].push(c);
 }
+// a calm cell: it and all its neighbours have one owner and none is being taken. The display shows such a cell
+// plainly without the costly vote (bit 15 of the owner field); only a thin strip along borders pays for the vote.
+let calmNow=[],calmWake=[];
+function anim(c){const k=c*4;return ((T-data[k+2]+65536)%65536)<(data[k+3]&255);}
+function calmSet(c){const o=owner[c];let ok=!anim(c);
+  if(ok){const n=nbs(c,NB3);for(let j=0;j<n;j++){const b=NB3[j];if(owner[b]!==o||anim(b)){ok=false;break;}}}
+  const k=c*4,v=ok?(o|0x8000):o;if(data[k]!==v){data[k]=v;rowDirty(c);}}
+const NB4=new Int32Array(512);
+function calmAround(c){calmSet(c);const n=nbs(c,NB4);for(let j=0;j<n;j++)calmSet(NB4[j]);}
+function calmTick(){const w=calmWake[T&511];for(let i=0;i<w.length;i++)calmAround(w[i]);w.length=0;
+  for(let i=0;i<calmNow.length;i++)calmAround(calmNow[i]);calmNow.length=0;}
 function clearHeap(p){const h=heaps[p];for(let i=0;i<h.n;i++)if(queued[h.v[i]]===p)queued[h.v[i]]=0;h.n=0;}
 function reset(){
   T=0;owner=new Uint8Array(N);queued=new Uint8Array(N);data=new Uint16Array(CW*CH*4);
@@ -200,6 +211,7 @@ function reset(){
       const n=nbs(c,NB);for(let j=0;j<n;j++){const b=NB[j];if(!owner[b]){owner[b]=p;q.push(b);}}}
     for(let j=qi;j<q.length;j++)owner[q[j]]=0;
     tgt[p]=0;});
+  calmNow=[];calmWake=[];for(let i=0;i<512;i++)calmWake.push([]);for(let c=0;c<N;c++)calmSet(c);
   seedAll(new Uint8Array(P+1).fill(1));
 }
 function seedAll(flag){
@@ -233,6 +245,7 @@ function tick(){
       conquer(c,p,from,dur*cost[c]);
       for(let j=0;j<n;j++){const b=NB[j];if(owner[b]===t)push(b,p);}}}
   if(pendingSeed){const f=new Uint8Array(P+1);f[1]=1;seedAll(f);pendingSeed=false;}
+  calmTick();
   if(T%20===0)rescan();
 }
 
@@ -241,8 +254,8 @@ const VS=`#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0,1);}`;
 const FS=`#version 300 es
 precision highp float;precision highp int;precision highp isampler2D;precision highp usampler2D;
-uniform isampler2D uCid;uniform usampler2D uCell;uniform sampler2D uCen,uLand,uPal;
-uniform vec2 uOff;uniform float uZoom,uVH,uNow,uS;uniform ivec2 uMap;uniform int uCW,uWarp,uGrid,uId;
+uniform isampler2D uCid;uniform usampler2D uCell;uniform sampler2D uCen,uLand,uPal,uPre;uniform int uPass;uniform ivec2 uR0,uRS;
+uniform vec2 uOff;uniform float uZoom,uVH,uNow,uS;uniform ivec2 uMap;uniform int uCW,uWarp,uGrid,uId,uCalm;
 out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -253,7 +266,7 @@ int cidAt(ivec2 p){if(p.x<0||p.y<0||p.x>=uMap.x||p.y>=uMap.y)return -1;return te
 void cellState(int c,ivec2 p,out int o,out int pr,out float f){
   ivec2 t=ivec2(c%uCW,c/uCW);uvec4 d=texelFetch(uCell,t,0);
   float dur=float(d.a&255u),age=mod(uNow-float(d.b)+65536.,65536.);
-  o=int(d.r);pr=int(d.g);f=1.;
+  o=int(d.r&32767u);pr=int(d.g);f=1.;
   if(age<dur){vec2 cen=texelFetch(uCen,t,0).xy;float an=float(d.a>>8u)/256.*6.2831853;
     float dd=dot(vec2(p)+.5-cen,vec2(cos(an),sin(an)))/uS;           // -0.7 on the side it came from, +0.7 ahead
     f=clamp((-.9+age/dur*1.8-dd)*2.2+.5,0.,1.);}}
@@ -264,6 +277,7 @@ bool viaLand(ivec2 a,ivec2 b){return cidAt(ivec2(mix(vec2(a),vec2(b),.33)))>=0&&
 // for its old owner, by how far its conquest has come: the front glides on instead of each cell filling by itself.
 int shown(ivec2 p){
   int c=cidAt(p);if(c<0)return -1;
+  if(uCalm==1){uint r0=texelFetch(uCell,ivec2(c%uCW,c/uCW),0).r;if((r0&32768u)!=0u)return int(r0&32767u);}   // calm: no vote needed
   int oc,pc;float fc;cellState(c,p,oc,pc,fc);
   if(uWarp==0||uS<1.5)return fc>=.5?oc:pc;
   // the nine nearest blocks vote, weighted with a smooth (quadratic B-spline) kernel: bumps the size of one
@@ -278,12 +292,20 @@ int shown(ivec2 p){
     tw+=w;id[2*k]=o;wt[2*k]=w*fk;id[2*k+1]=pr;wt[2*k+1]=w*(1.-fk);}
   float wo=max(.12,.75-tw);   // the pixel's own cell always counts a little, and fills in at a coast
   id[18]=oc;wt[18]=wo*fc;id[19]=pc;wt[19]=wo*(1.-fc);
+  // add up the votes per owner first (in the order they come), then the wiggle once per owner
+  int uid[8];float us[8];int nu=0;
+  for(int k=0;k<20;k++){if(wt[k]<=0.)continue;int j=0;for(;j<nu;j++)if(uid[j]==id[k])break;
+    if(j==nu){if(nu==8)continue;uid[nu]=id[k];us[nu]=0.;nu++;}us[j]+=wt[k];}
+  if(nu==1)return uid[0];
   float rg=rough(p);int best=oc;float bw=-9.;
-  for(int k=0;k<20;k++){if(wt[k]<=0.)continue;float s=0.;for(int j=0;j<20;j++)if(id[j]==id[k])s+=wt[j];
-    s+=(vn((vec2(p)+.5)/mix(9.,3.5,rg)+float(id[k])*7.31)-.5)*mix(.06,.3,rg);   // wide, gentle wiggle; more in mountains
-    if(s>bw){bw=s;best=id[k];}}
+  for(int j=0;j<nu;j++){float s=us[j]+(vn((vec2(p)+.5)/mix(9.,3.5,rg)+float(uid[j])*7.31)-.5)*mix(.06,.3,rg);   // wide, gentle wiggle; more in mountains
+    if(s>bw){bw=s;best=uid[j];}}
   return best;}
+// zoomed in, many screen pixels show one tile: pass 1 works out what every visible tile shows, once per tile,
+// into a small picture; pass 2 only looks it up (with its four neighbours for the speck filter and the border line)
+int sh(ivec2 q){if(uPass==2){ivec2 l=q-uR0;if(l.x>=0&&l.y>=0&&l.x<uRS.x&&l.y<uRS.y)return int(texelFetch(uPre,l,0).r*255.+.5)-1;}return shown(q);}
 void main(){
+  if(uPass==1){ivec2 p=uR0+ivec2(gl_FragCoord.xy);o=vec4(p.x<0||p.y<0||p.x>=uMap.x||p.y>=uMap.y?0.:float(shown(p)+1)/255.,0,0,1);return;}
   vec2 wp=vec2(gl_FragCoord.x,uVH-gl_FragCoord.y)/uZoom+uOff;ivec2 p=ivec2(floor(wp));
   if(p.x<0||p.y<0||p.x>=uMap.x||p.y>=uMap.y){o=uId==1?vec4(254./255.,0,0,1):vec4(.06,.07,.09,1);return;}
   float el=texelFetch(uLand,p,0).r;
@@ -293,8 +315,8 @@ void main(){
   vec3 base=dry>.5?vec3(.84,.76,.54):mix(vec3(.47,.60,.36),vec3(.60,.58,.42),smoothstep(.2,.42,el));
   base=mix(base,vec3(.56,.52,.47),smoothstep(.42,.6,el));base=mix(base,vec3(.93,.94,.96),smoothstep(.78,.86,el));
   base*=1.+clamp((el-e2)*3.,-.18,.18);
-  vec3 col=base;int s=shown(p);
-  int a=shown(p+ivec2(1,0)),b=shown(p-ivec2(1,0)),c=shown(p+ivec2(0,1)),d=shown(p-ivec2(0,1));
+  vec3 col=base;int s=sh(p);
+  int a=sh(p+ivec2(1,0)),b=sh(p-ivec2(1,0)),c=sh(p+ivec2(0,1)),d=sh(p-ivec2(0,1));
   // no lone pixels: a pixel that three of its four neighbours see as one other owner takes theirs
   if(uWarp==1){int v=-2;if(a>=0&&a!=s&&((a==b?1:0)+(a==c?1:0)+(a==d?1:0))>=2)v=a;else if(b>=0&&b!=s&&b==c&&b==d)v=b;if(v>=0)s=v;}
   if(uId==1){o=vec4(float(s)/255.,0,0,1);return;}   // test mode: the owner each pixel shows
@@ -309,7 +331,7 @@ if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInf
 gl.useProgram(prog);
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const al=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-const U={};['uCid','uCell','uCen','uLand','uPal','uOff','uZoom','uVH','uNow','uS','uMap','uCW','uWarp','uGrid','uId'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+const U={};['uCid','uCell','uCen','uLand','uPal','uOff','uZoom','uVH','uNow','uS','uMap','uCW','uWarp','uGrid','uId','uCalm','uPre','uPass','uR0','uRS'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
 function tex(unit,ifmt,fmt,type,w,h,src){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
@@ -327,6 +349,7 @@ function uploadStatic(){
   texs.push(tLand=tex(3,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,W,H,land));
   texs.push(tCell=tex(1,gl.RGBA16UI,gl.RGBA_INTEGER,gl.UNSIGNED_SHORT,CW,CH,data));
   gl.uniform1i(U.uCid,0);gl.uniform1i(U.uCell,1);gl.uniform1i(U.uCen,2);gl.uniform1i(U.uLand,3);gl.uniform1i(U.uPal,4);
+  gl.uniform1i(U.uPre,5);
   dirty0=CH;dirty1=-1;
 }
 function uploadCells(){if(dirty1<dirty0)return;gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tCell);
@@ -396,8 +419,22 @@ let acc=0,lastT=performance.now(),testing=false;
 function draw(now,id){uploadCells();
   gl.viewport(0,0,vw,vh);gl.uniform2f(U.uOff,ox,oy);gl.uniform1f(U.uZoom,zoom);gl.uniform1f(U.uVH,vh);
   gl.uniform1f(U.uNow,now);gl.uniform1f(U.uS,S);gl.uniform2i(U.uMap,W,H);
-  gl.uniform1i(U.uCW,CW);gl.uniform1i(U.uWarp,set.warp?1:0);gl.uniform1i(U.uGrid,set.grid?1:0);gl.uniform1i(U.uId,id);
+  gl.uniform1i(U.uCW,CW);gl.uniform1i(U.uWarp,set.warp?1:0);gl.uniform1i(U.uGrid,set.grid?1:0);gl.uniform1i(U.uId,id);gl.uniform1i(U.uCalm,set.calm?1:0);
+  if(set.pre&&zoom>=1&&set.warp&&S>1){   // pass 1: one vote per visible tile
+    const x0=Math.floor(ox)-2,y0=Math.floor(oy)-2,rw=Math.ceil(vw/zoom)+5,rh=Math.ceil(vh/zoom)+5;
+    if(!preTex||preW<rw||preH<rh){if(preTex)gl.deleteTexture(preTex);preW=Math.max(rw,preW);preH=Math.max(rh,preH);
+      gl.activeTexture(gl.TEXTURE5);preTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,preTex);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,preW,preH,0,gl.RED,gl.UNSIGNED_BYTE,null);
+      if(!preFb)preFb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,preFb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,preTex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+    gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,preFb);gl.viewport(0,0,rw,rh);gl.uniform1i(U.uPass,1);gl.uniform2i(U.uR0,x0,y0);gl.uniform2i(U.uRS,rw,rh);
+    gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.bindTexture(gl.TEXTURE_2D,preTex);gl.viewport(0,0,vw,vh);gl.uniform1i(U.uPass,2);
+  }else gl.uniform1i(U.uPass,0);
   gl.drawArrays(gl.TRIANGLES,0,3);}
+let preTex=null,preFb=null,preW=0,preH=0;
 
 // ---------- test hooks: step the game and draw any moment by hand, so a recording is exact even where
 // the browser draws slowly (no graphics card); and count what looks wrong in the picture ----------
@@ -420,6 +457,8 @@ function measure(ids,w,h){
 }
 window.__T={
   ready:()=>N>0&&!msg.textContent,
+  calm(v){set.calm=v;set.pre=v;},
+  ids(){const px=new Uint8Array(vw*vh*4);draw(T&65535,1);gl.readPixels(0,0,vw,vh,gl.RGBA,gl.UNSIGNED_BYTE,px);let h=0;const o=new Uint8Array(vw*vh);for(let i=0;i<vw*vh;i++)o[i]=px[i*4];return Array.from(o);},
   begin(){testing=true;set.tempo=0;h1=h2=null;},
   step(n){for(let i=0;i<n;i++){changed=0;tick();}},
   T:()=>T,
