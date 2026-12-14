@@ -2,6 +2,23 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Speicher genau, 14.12.2026
+Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), Pixel-Version, Erde. Die Nachbildung erkennt sich nicht als Handy (Linux meldet keinen groben Zeiger), darum der Sparmodus von Hand (`?spar=kgw`); ein echtes iPhone nimmt ihn von selbst. Je drei Läufe, PSS aller Prozesse:
+
+| | Startbildschirm | platziert | Spitze |
+| --- | ---: | ---: | ---: |
+| leerer Tab (about:blank) | 349 | | |
+| ohne Sparmodus | 850–980 | 1450–1500 | 1780–1900 |
+| Sparmodus `kgw` | 705–718 | 1020–1083 | 1202–1250 |
+| Sparmodus, Ringe und Inseln (heute) | 703–712 | 1038–1076 | 1193–1247 |
+| Sparmodus, ohne jeden Worker | 706–713 | 1003–1019 | 1162–1168 |
+| Sparmodus, ohne WebGL der Landschaft (`pixgl=0`) | 678–688 | 1009–1035 | 1174–1225 |
+| Sparmodus, Karte «Erde (leicht)» | 650–724 | 911–912 | 1013–1076 |
+
+JS der Seite (Chrome, `Runtime.getHeapUsage` mit Puffern, Sparmodus): Startbildschirm 180 MB, platziert 298 MB, gezoomt 310 MB. Davon Karte (6 Schichten zu 15.5 MB, `wcomp` 31 MB, `hgt` 4 MB), Spiel (`owner`, `stamp`, `taken` je 31 MB, `dirtyFlag`, `fallout` je 15.5 MB), Seewege 10 MB, Bild 8 MB.
+
+**Was das heisst:** Die Spieldaten sind etwa 310 MB auf der Seite und etwa 50 MB in den Workern. Der grösste Rest (500 MB und mehr in der Nachbildung) ist die Browser-Engine selbst: Code, Seite, Verwaltung des Speichers. Wie viel davon auf einem echten iPhone anfällt, zeigt nur das Gerät (Safari meldet keinen Speicher). Gewinne, die ohne Spieländerung noch gehen: Kartenschichten packen wie OpenFront (`cover`, `feat`, `snow` in ein Byte: −31 MB; `land`, `shore`, `mag` in ein Byte: −31 MB), `stamp` als Uint8 mit Rückstellen alle 255 Durchläufe (−15.5 MB), `dirtyFlag` in 2 Bit (−11.6 MB): zusammen etwa 90 MB. Mit Spieländerung: «Erde (leicht)» auf dem Handy, etwa −180 MB an der Spitze.
+
 ## Fehlersuche und Ideen (13.12.2026, Abend)
 **Gesucht und nichts gefunden:** `fuzz.js` in allen vier Modi mit 12 Startwerten und 6000 Ticks (48 Spiele): alles robust. `ui.js` und `pinsel.js`: keine Fehler. Lange Spiele mit zufälligem Zoomen, Ziehen, Tippen, Tasten und Bauen (`/home/claude/scripts/soak.js`, nicht im Repo): Pixel-Version Erde in WebKit als iPhone (5 min), klassisch Welt in WebKit, Pixel-Version Erde in Chrome, Rohstoffe Erde in Chrome: keine Fehler und keine Abstürze. Die Warnung «GPU stall due to ReadPixels» kommt von Chrome ohne Grafikkarte (SwiftShader), nicht vom Spiel.
 

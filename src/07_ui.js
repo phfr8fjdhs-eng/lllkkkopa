@@ -2711,7 +2711,8 @@
     let pinch = null;
     const startPinch = function () {
       const r = cv.getBoundingClientRect(), t = two(), c = view.cam;
-      pinch = { d: t.d, z: c.z, wx: (t.x - r.left - view.cw / 2) / c.z + c.x, wy: (t.y - r.top - view.ch / 2) / c.z + c.y };
+      pinch = { d: t.d, z: c.z, wx: (t.x - r.left - view.cw / 2) / c.z + c.x, wy: (t.y - r.top - view.ch / 2) / c.z + c.y, sx: t.x - r.left, sy: t.y - r.top };
+      view.zoomFree(true);   // (14.12.2026: on the pixel page the zoom follows the fingers freely, it snaps when they lift)
     };
     document.addEventListener('pointerdown', function () { G.Audio.resume(); }, true);
     document.addEventListener('keydown', function () { G.Audio.resume(); }, true);
@@ -2801,7 +2802,8 @@
         p.x = e.clientX; p.y = e.clientY;
         if (!pinch) startPinch();
         const r = cv.getBoundingClientRect(), t = two(), z = pinch.z * t.d / pinch.d;
-        view.zoomTo(pinch.wx, pinch.wy, t.x - r.left, t.y - r.top, z);
+        pinch.sx = t.x - r.left; pinch.sy = t.y - r.top;
+        view.zoomTo(pinch.wx, pinch.wy, pinch.sx, pinch.sy, z);
         // at the nearest or farthest zoom the fingers go on moving: measure from here, so that
         // turning back zooms at once
         // (14.12.2026, «on the phone I cannot zoom any more»: on the pixel page the camera snaps to whole
@@ -2828,7 +2830,7 @@
       }
       if (!ptr.has(e.pointerId)) return;
       ptr.delete(e.pointerId);
-      if (ptr.size === 2) startPinch(); else pinch = null;
+      if (ptr.size === 2) startPinch(); else { if (pinch) view.zoomFree(false, pinch.sx, pinch.sy); pinch = null; }
       if (stroke && !stroke.key) {
         if (e.type === 'pointerup' && !stroke.started) { const r = cv.getBoundingClientRect(); stroke.started = true; stamp(e.clientX - r.left, e.clientY - r.top); }   // a tap is one dab
         endStroke(e.type === 'pointerup');

@@ -1031,7 +1031,12 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     hypot: function (x, y) { return Math.sqrt(x * x + y * y); }
   };
 
-  G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
+  // Length of a breadth-first queue over N tiles, used as a ring (index & (length - 1)) (14.12.2026,
+// memory on the phone): the next power of two, at most 2^21 entries (8 MB). A flood over the map holds
+// only its front, far fewer than 2 million tiles even on the Earth; the same order as a queue of N, so
+// the same result. The loops throw if the front were ever longer.
+G.qLen = function (N) { let s = 1; while (s < N && s < (1 << 21)) s <<= 1; return s; };
+G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // 1234 -> "1.23K", 123456 -> "123K", 2500000 -> "2.50M"
   G.fmt = function (n) {
@@ -1111,21 +1116,22 @@ globalThis.G = { VARIANT: 'rohstoffe' };
 
   // Turn tiny islands into water and tiny ponds into land, so every piece of the map is playable.
   function cleanup(cls, W, H) {
-    const N = W * H, seen = new Uint8Array(N), q = new Int32Array(N);
+    const N = W * H, seen = new Uint8Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;
     for (let s = 0; s < N; s++) {
       if (seen[s]) continue;
       const isLand = cls[s] > 0;
       let qh = 0, qt = 0;
-      q[qt++] = s; seen[s] = 1;
+      q[qt++ & QM] = s; seen[s] = 1;
       while (qh < qt) {
-        const t = q[qh++], x = t % W, y = (t - x) / W;
-        if (x > 0) { const n = t - 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
-        if (x < W - 1) { const n = t + 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
-        if (y > 0) { const n = t - W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
-        if (y < H - 1) { const n = t + W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W, y = (t - x) / W;
+        if (x > 0) { const n = t - 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
+        if (x < W - 1) { const n = t + 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
+        if (y > 0) { const n = t - W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
+        if (y < H - 1) { const n = t + W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
       }
-      if (isLand && qt < 12) for (let i = 0; i < qt; i++) cls[q[i]] = 0;
-      else if (!isLand && qt < 30) for (let i = 0; i < qt; i++) cls[q[i]] = 1;
+      if (isLand && qt < 12) for (let i = 0; i < qt; i++) cls[q[i & QM]] = 0;
+      else if (!isLand && qt < 30) for (let i = 0; i < qt; i++) cls[q[i & QM]] = 1;
     }
   }
 
@@ -1183,23 +1189,24 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     for (let i = 0; i < N; i++) if (cls[i]) { land[i] = 1; landTiles++; }
 
     // Distance to the nearest tile of the other kind (land <-> water), capped.
-    const dist = new Uint8Array(N), q = new Int32Array(N);
+    const dist = new Uint8Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;
     let qh = 0, qt = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, l = land[i];
       if ((x > 0 && land[i - 1] !== l) || (x < W - 1 && land[i + 1] !== l) ||
           (y > 0 && land[i - W] !== l) || (y < H - 1 && land[i + W] !== l)) {
-        dist[i] = 1; shore[i] = l ? 1 : 2; q[qt++] = i;
+        dist[i] = 1; shore[i] = l ? 1 : 2; q[qt++ & QM] = i;
       }
     }
     while (qh < qt) {
-      const i = q[qh++], d = dist[i];
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+      const i = q[qh++ & QM], d = dist[i];
       if (d >= 30) continue;
       const l = land[i], x = i % W, y = (i - x) / W;
-      if (x > 0 && land[i - 1] === l && !dist[i - 1]) { dist[i - 1] = d + 1; q[qt++] = i - 1; }
-      if (x < W - 1 && land[i + 1] === l && !dist[i + 1]) { dist[i + 1] = d + 1; q[qt++] = i + 1; }
-      if (y > 0 && land[i - W] === l && !dist[i - W]) { dist[i - W] = d + 1; q[qt++] = i - W; }
-      if (y < H - 1 && land[i + W] === l && !dist[i + W]) { dist[i + W] = d + 1; q[qt++] = i + W; }
+      if (x > 0 && land[i - 1] === l && !dist[i - 1]) { dist[i - 1] = d + 1; q[qt++ & QM] = i - 1; }
+      if (x < W - 1 && land[i + 1] === l && !dist[i + 1]) { dist[i + 1] = d + 1; q[qt++ & QM] = i + 1; }
+      if (y > 0 && land[i - W] === l && !dist[i - W]) { dist[i - W] = d + 1; q[qt++ & QM] = i - W; }
+      if (y < H - 1 && land[i + W] === l && !dist[i + W]) { dist[i + W] = d + 1; q[qt++ & QM] = i + W; }
     }
 
     // Elevation: rolling plains everywhere, raised inside plateau and mountain regions.
@@ -1231,13 +1238,14 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     let nc = 0;
     for (let s = 0; s < N; s++) {
       if (land[s] || wcomp[s]) continue;
-      nc++; qh = 0; qt = 0; q[qt++] = s; wcomp[s] = nc;
+      nc++; qh = 0; qt = 0; q[qt++ & QM] = s; wcomp[s] = nc;
       while (qh < qt) {
-        const t = q[qh++], x = t % W, y = (t - x) / W;
-        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++] = t - 1; }
-        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++] = t + 1; }
-        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++] = t - W; }
-        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W, y = (t - x) / W;
+        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++ & QM] = t + 1; }
+        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++ & QM] = t - W; }
+        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++ & QM] = t + W; }
       }
       wsize.push(qt);
     }
@@ -1418,7 +1426,8 @@ globalThis.G = { VARIANT: 'rohstoffe' };
       feat[i] = ((c >> 3) & 1) | (((c >> 4) & 1) << 1) | (((c >> 5) & 1) << 2) | (((c >> 6) & 1) << 3);
     }
     // «Langes Spiel»: the islands of G.ISLES get their ground first (a disc where there is sea)
-    const keep = opt && opt.isles ? new Uint8Array(N) : null, isle = keep ? new Uint8Array(N) : null;
+    // (14.12.2026: the centres and the base islands' tiles as sets, a few thousand tiles, not two arrays of 16 MB)
+    const keep = opt && opt.isles ? new Set() : null, isle = keep ? new Set() : null;
     if (keep) {
       const lats = G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }), R = G.ISLE_R;
       for (const it of G.ISLES) {
@@ -1426,7 +1435,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
         while (y < H - 1 && lats[y] > it[2]) y++;
         const lon = it[1] < G.EARTH_LON0 ? it[1] + 360 : it[1], x = Math.floor((lon - G.EARTH_LON0) / 360 * W);
         if (x < R || y < R || x >= W - R || y >= H - R) continue;
-        keep[y * W + x] = 1;
+        keep.add(y * W + x);
         for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
           if (dx * dx + dy * dy > R * R + R) continue;
           const t = (y + dy) * W + x + dx;
@@ -1439,25 +1448,26 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     // G.MIN_ISLAND tiles goes, also one a nation starts on (18.11.2026): such a nation starts on
     // land close by, or stays out (Game.setup, freeLandNear).
     {
-      const q = new Int32Array(N), seen = new Uint8Array(N);
+      const q = new Int32Array(G.qLen(N)), QM = q.length - 1, seen = new Uint8Array(N);
       for (let s = 0; s < N; s++) {
         if (!land[s] || seen[s]) continue;
         let qh = 0, qt = 0;
-        q[qt++] = s; seen[s] = 1;
+        q[qt++ & QM] = s; seen[s] = 1;
         while (qh < qt) {
-          const t = q[qh++], x = t % W;
-          if (x > 0 && land[t - 1] && !seen[t - 1]) { seen[t - 1] = 1; q[qt++] = t - 1; }
-          if (x < W - 1 && land[t + 1] && !seen[t + 1]) { seen[t + 1] = 1; q[qt++] = t + 1; }
-          if (t >= W && land[t - W] && !seen[t - W]) { seen[t - W] = 1; q[qt++] = t - W; }
-          if (t + W < N && land[t + W] && !seen[t + W]) { seen[t + W] = 1; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+          const t = q[qh++ & QM], x = t % W;
+          if (x > 0 && land[t - 1] && !seen[t - 1]) { seen[t - 1] = 1; q[qt++ & QM] = t - 1; }
+          if (x < W - 1 && land[t + 1] && !seen[t + 1]) { seen[t + 1] = 1; q[qt++ & QM] = t + 1; }
+          if (t >= W && land[t - W] && !seen[t - W]) { seen[t - W] = 1; q[qt++ & QM] = t - W; }
+          if (t + W < N && land[t + W] && !seen[t + W]) { seen[t + W] = 1; q[qt++ & QM] = t + W; }
         }
         if (keep && qt < 20000) {
           let k = false;
-          for (let i = 0; i < qt && !k; i++) if (keep[q[i]]) k = true;
-          if (k) { if (qt < 1000) for (let i = 0; i < qt; i++) isle[q[i]] = 1; continue; }   // Iceland and Sri Lanka stay open to nations
+          for (let i = 0; i < qt && !k; i++) if (keep.has(q[i & QM])) k = true;
+          if (k) { if (qt < 1000) for (let i = 0; i < qt; i++) isle.add(q[i & QM]); continue; }   // Iceland and Sri Lanka stay open to nations
         }
         if (qt >= minIsland) continue;
-        for (let i = 0; i < qt; i++) { const t = q[i]; land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; }
+        for (let i = 0; i < qt; i++) { const t = q[i & QM]; land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; }
         landTiles -= qt;
       }
     }
@@ -1499,19 +1509,20 @@ globalThis.G = { VARIANT: 'rohstoffe' };
     for (let i = 0; i < N; i++) if (!land[i] && d[i] < INF) { const t = (d[i] + 1) / 3 | 0; mag[i] = t > 30 ? 30 : t < 1 ? 1 : t; }
 
     // Connected bodies of water, so ships only sail where they can actually arrive.
-    const wcomp = new Uint16Array(N), wsize = [0], q = new Int32Array(N);
+    const wcomp = new Uint16Array(N), wsize = [0], q = new Int32Array(G.qLen(N)), QM = q.length - 1;
     let nc = 0;
     for (let s = 0; s < N; s++) {
       if (land[s] || wcomp[s]) continue;
       nc++;
       let qh = 0, qt = 0;
-      q[qt++] = s; wcomp[s] = nc;
+      q[qt++ & QM] = s; wcomp[s] = nc;
       while (qh < qt) {
-        const t = q[qh++], x = t % W, y = (t - x) / W;
-        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++] = t - 1; }
-        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++] = t + 1; }
-        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++] = t - W; }
-        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W, y = (t - x) / W;
+        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++ & QM] = t + 1; }
+        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++ & QM] = t - W; }
+        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++ & QM] = t + W; }
       }
       wsize.push(qt);
     }
@@ -2210,7 +2221,7 @@ globalThis.G = { VARIANT: 'rohstoffe' };
         const xx = x + dx, yy = y + dy;
         if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
         const t = yy * W + xx;
-        if (land[t] && !own[t] && !(isle && isle[t])) return t;   // «Langes Spiel»: no nation starts on a base island
+        if (land[t] && !own[t] && !(isle && isle.has(t))) return t;   // «Langes Spiel»: no nation starts on a base island
       }
     }
     return -1;
@@ -2548,19 +2559,20 @@ globalThis.G = { VARIANT: 'rohstoffe' };
   Game.prototype.landBody = function () {
     const map = this.map;
     if (map.body) return map.body;
-    const W = this.W, H = this.H, N = this.N, land = map.land, body = new Uint16Array(N), q = new Int32Array(N);
+    const W = this.W, H = this.H, N = this.N, land = map.land, body = new Uint16Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;   // (14.12.2026: a ring, 8 MB instead of 62 on the Earth, G.qLen)
     let id = 0;
     for (let s = 0; s < N; s++) {
       if (!land[s] || body[s]) continue;
       if (id < 65535) id++;
       let qh = 0, qt = 0;
-      q[qt++] = s; body[s] = id;
+      q[qt++ & QM] = s; body[s] = id;
       while (qh < qt) {
-        const t = q[qh++], x = t % W;
-        if (x > 0 && land[t - 1] && !body[t - 1]) { body[t - 1] = id; q[qt++] = t - 1; }
-        if (x < W - 1 && land[t + 1] && !body[t + 1]) { body[t + 1] = id; q[qt++] = t + 1; }
-        if (t >= W && land[t - W] && !body[t - W]) { body[t - W] = id; q[qt++] = t - W; }
-        if (t + W < N && land[t + W] && !body[t + W]) { body[t + W] = id; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W;
+        if (x > 0 && land[t - 1] && !body[t - 1]) { body[t - 1] = id; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && land[t + 1] && !body[t + 1]) { body[t + 1] = id; q[qt++ & QM] = t + 1; }
+        if (t >= W && land[t - W] && !body[t - W]) { body[t - W] = id; q[qt++ & QM] = t - W; }
+        if (t + W < N && land[t + W] && !body[t + W]) { body[t + W] = id; q[qt++ & QM] = t + W; }
       }
     }
     return (map.body = body);
@@ -12338,7 +12350,8 @@ void main() {
     // (round 11, final review: «the wheel and the keys hardly zoom»: zoomAt clamps twice, and the second call
     // took the snapped zoom as the wanted one, so a small step snapped back to the same stage) the wanted
     // zoom is kept while the camera still stands at its own snapped value
-    if (pw) { if (c.zw === undefined || c.zs !== c.z) c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
+    if (pw && this.zFree) { c.zw = c.zs = c.z; }   // (14.12.2026: a pinch, or the glide after it: free, zoomFree)
+    else if (pw) { if (c.zw === undefined || c.zs !== c.z) c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
     c.x = within(c.x, 0, m.W); c.y = within(c.y, 0, m.H);
   };
   View.prototype.fit = function (cover) {
@@ -12360,6 +12373,7 @@ void main() {
   };
   View.prototype.zoomStop = function () {
     this.cam.zt = undefined;
+    if (this.zFree === 'settle') { this.zFree = false; this.zLock = 0; }   // (another zoom ends the glide after a pinch: snapping again)
     if (this.zq) { this.zq.n = 0; this.zq.f = 1; }
   };
   View.prototype.zoomGliding = function () { return this.cam.zt !== undefined || !!(this.zq && this.zq.n); };
@@ -12393,7 +12407,7 @@ void main() {
     c.z = c.zg; this.clampCam();
     c.x = wx - ax / c.z; c.y = wy - ay / c.z;
     this.clampCam();
-    if (c.zg === c.zt) c.zt = undefined;
+    if (c.zg === c.zt) { c.zt = undefined; if (this.zFree === 'settle') { this.zFree = false; this.zLock = 0; this.clampCam(); } }
   };
   // The light picture while the zoom moves: the names, the rings of reach and the small marks of the
   // buildings are left out, and come back faded in from 150 ms after the last move (LATE: their alpha).
@@ -12422,6 +12436,22 @@ void main() {
     c.z = z; this.clampCam();
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
+  };
+  // Pinch on the pixel page (14.12.2026, «on the phone, near, zooming in and out is not smooth»): the
+  // camera snaps to whole magnifications (PixWorld.snap), so under two fingers the picture jumped from
+  // stage to stage, and on a new stage its tiles were not there yet. Now, while the fingers are down, the
+  // zoom follows them freely and the stage of the landscape is held (zLock, PixWorld view): the tiles there
+  // are drawn larger or smaller. When they lift, the zoom glides in about 0.15 s (glideStep) to the nearest
+  // stage, the point between the fingers stays where it is, and then it snaps as before.
+  View.prototype.zoomFree = function (on, sx, sy) {
+    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null, c = this.cam;
+    if (!pw) { this.zFree = false; return; }
+    if (on) { this.zoomStop(); this.zFree = true; this.zLock = c.z; return; }
+    if (!this.zFree) return;
+    const zr = this.zoomRange(), to = pw.snap(pw.K(this.game), c.z, this.dpr, zr[1]);
+    this.zFree = 'settle';
+    if (Math.abs(to - c.z) < 1e-6 * to) { this.zFree = false; this.clampCam(); return; }
+    c.zg = c.z; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
   };
   View.prototype.pan = function (dx, dy) {
     this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z;
@@ -20701,7 +20731,8 @@ void main() {
     let pinch = null;
     const startPinch = function () {
       const r = cv.getBoundingClientRect(), t = two(), c = view.cam;
-      pinch = { d: t.d, z: c.z, wx: (t.x - r.left - view.cw / 2) / c.z + c.x, wy: (t.y - r.top - view.ch / 2) / c.z + c.y };
+      pinch = { d: t.d, z: c.z, wx: (t.x - r.left - view.cw / 2) / c.z + c.x, wy: (t.y - r.top - view.ch / 2) / c.z + c.y, sx: t.x - r.left, sy: t.y - r.top };
+      view.zoomFree(true);   // (14.12.2026: on the pixel page the zoom follows the fingers freely, it snaps when they lift)
     };
     document.addEventListener('pointerdown', function () { G.Audio.resume(); }, true);
     document.addEventListener('keydown', function () { G.Audio.resume(); }, true);
@@ -20791,7 +20822,8 @@ void main() {
         p.x = e.clientX; p.y = e.clientY;
         if (!pinch) startPinch();
         const r = cv.getBoundingClientRect(), t = two(), z = pinch.z * t.d / pinch.d;
-        view.zoomTo(pinch.wx, pinch.wy, t.x - r.left, t.y - r.top, z);
+        pinch.sx = t.x - r.left; pinch.sy = t.y - r.top;
+        view.zoomTo(pinch.wx, pinch.wy, pinch.sx, pinch.sy, z);
         // at the nearest or farthest zoom the fingers go on moving: measure from here, so that
         // turning back zooms at once
         // (14.12.2026, «on the phone I cannot zoom any more»: on the pixel page the camera snaps to whole
@@ -20818,7 +20850,7 @@ void main() {
       }
       if (!ptr.has(e.pointerId)) return;
       ptr.delete(e.pointerId);
-      if (ptr.size === 2) startPinch(); else pinch = null;
+      if (ptr.size === 2) startPinch(); else { if (pinch) view.zoomFree(false, pinch.sx, pinch.sy); pinch = null; }
       if (stroke && !stroke.key) {
         if (e.type === 'pointerup' && !stroke.started) { const r = cv.getBoundingClientRect(); stroke.started = true; stamp(e.clientX - r.left, e.clientY - r.top); }   // a tap is one dab
         endStroke(e.type === 'pointerup');

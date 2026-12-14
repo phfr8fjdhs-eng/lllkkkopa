@@ -45,21 +45,22 @@
 
   // Turn tiny islands into water and tiny ponds into land, so every piece of the map is playable.
   function cleanup(cls, W, H) {
-    const N = W * H, seen = new Uint8Array(N), q = new Int32Array(N);
+    const N = W * H, seen = new Uint8Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;
     for (let s = 0; s < N; s++) {
       if (seen[s]) continue;
       const isLand = cls[s] > 0;
       let qh = 0, qt = 0;
-      q[qt++] = s; seen[s] = 1;
+      q[qt++ & QM] = s; seen[s] = 1;
       while (qh < qt) {
-        const t = q[qh++], x = t % W, y = (t - x) / W;
-        if (x > 0) { const n = t - 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
-        if (x < W - 1) { const n = t + 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
-        if (y > 0) { const n = t - W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
-        if (y < H - 1) { const n = t + W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++] = n; } }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W, y = (t - x) / W;
+        if (x > 0) { const n = t - 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
+        if (x < W - 1) { const n = t + 1; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
+        if (y > 0) { const n = t - W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
+        if (y < H - 1) { const n = t + W; if (!seen[n] && (cls[n] > 0) === isLand) { seen[n] = 1; q[qt++ & QM] = n; } }
       }
-      if (isLand && qt < 12) for (let i = 0; i < qt; i++) cls[q[i]] = 0;
-      else if (!isLand && qt < 30) for (let i = 0; i < qt; i++) cls[q[i]] = 1;
+      if (isLand && qt < 12) for (let i = 0; i < qt; i++) cls[q[i & QM]] = 0;
+      else if (!isLand && qt < 30) for (let i = 0; i < qt; i++) cls[q[i & QM]] = 1;
     }
   }
 
@@ -117,23 +118,24 @@
     for (let i = 0; i < N; i++) if (cls[i]) { land[i] = 1; landTiles++; }
 
     // Distance to the nearest tile of the other kind (land <-> water), capped.
-    const dist = new Uint8Array(N), q = new Int32Array(N);
+    const dist = new Uint8Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;
     let qh = 0, qt = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, l = land[i];
       if ((x > 0 && land[i - 1] !== l) || (x < W - 1 && land[i + 1] !== l) ||
           (y > 0 && land[i - W] !== l) || (y < H - 1 && land[i + W] !== l)) {
-        dist[i] = 1; shore[i] = l ? 1 : 2; q[qt++] = i;
+        dist[i] = 1; shore[i] = l ? 1 : 2; q[qt++ & QM] = i;
       }
     }
     while (qh < qt) {
-      const i = q[qh++], d = dist[i];
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+      const i = q[qh++ & QM], d = dist[i];
       if (d >= 30) continue;
       const l = land[i], x = i % W, y = (i - x) / W;
-      if (x > 0 && land[i - 1] === l && !dist[i - 1]) { dist[i - 1] = d + 1; q[qt++] = i - 1; }
-      if (x < W - 1 && land[i + 1] === l && !dist[i + 1]) { dist[i + 1] = d + 1; q[qt++] = i + 1; }
-      if (y > 0 && land[i - W] === l && !dist[i - W]) { dist[i - W] = d + 1; q[qt++] = i - W; }
-      if (y < H - 1 && land[i + W] === l && !dist[i + W]) { dist[i + W] = d + 1; q[qt++] = i + W; }
+      if (x > 0 && land[i - 1] === l && !dist[i - 1]) { dist[i - 1] = d + 1; q[qt++ & QM] = i - 1; }
+      if (x < W - 1 && land[i + 1] === l && !dist[i + 1]) { dist[i + 1] = d + 1; q[qt++ & QM] = i + 1; }
+      if (y > 0 && land[i - W] === l && !dist[i - W]) { dist[i - W] = d + 1; q[qt++ & QM] = i - W; }
+      if (y < H - 1 && land[i + W] === l && !dist[i + W]) { dist[i + W] = d + 1; q[qt++ & QM] = i + W; }
     }
 
     // Elevation: rolling plains everywhere, raised inside plateau and mountain regions.
@@ -165,13 +167,14 @@
     let nc = 0;
     for (let s = 0; s < N; s++) {
       if (land[s] || wcomp[s]) continue;
-      nc++; qh = 0; qt = 0; q[qt++] = s; wcomp[s] = nc;
+      nc++; qh = 0; qt = 0; q[qt++ & QM] = s; wcomp[s] = nc;
       while (qh < qt) {
-        const t = q[qh++], x = t % W, y = (t - x) / W;
-        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++] = t - 1; }
-        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++] = t + 1; }
-        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++] = t - W; }
-        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W, y = (t - x) / W;
+        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++ & QM] = t + 1; }
+        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++ & QM] = t - W; }
+        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++ & QM] = t + W; }
       }
       wsize.push(qt);
     }
@@ -352,7 +355,8 @@
       feat[i] = ((c >> 3) & 1) | (((c >> 4) & 1) << 1) | (((c >> 5) & 1) << 2) | (((c >> 6) & 1) << 3);
     }
     // «Langes Spiel»: the islands of G.ISLES get their ground first (a disc where there is sea)
-    const keep = opt && opt.isles ? new Uint8Array(N) : null, isle = keep ? new Uint8Array(N) : null;
+    // (14.12.2026: the centres and the base islands' tiles as sets, a few thousand tiles, not two arrays of 16 MB)
+    const keep = opt && opt.isles ? new Set() : null, isle = keep ? new Set() : null;
     if (keep) {
       const lats = G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }), R = G.ISLE_R;
       for (const it of G.ISLES) {
@@ -360,7 +364,7 @@
         while (y < H - 1 && lats[y] > it[2]) y++;
         const lon = it[1] < G.EARTH_LON0 ? it[1] + 360 : it[1], x = Math.floor((lon - G.EARTH_LON0) / 360 * W);
         if (x < R || y < R || x >= W - R || y >= H - R) continue;
-        keep[y * W + x] = 1;
+        keep.add(y * W + x);
         for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
           if (dx * dx + dy * dy > R * R + R) continue;
           const t = (y + dy) * W + x + dx;
@@ -373,25 +377,26 @@
     // G.MIN_ISLAND tiles goes, also one a nation starts on (18.11.2026): such a nation starts on
     // land close by, or stays out (Game.setup, freeLandNear).
     {
-      const q = new Int32Array(N), seen = new Uint8Array(N);
+      const q = new Int32Array(G.qLen(N)), QM = q.length - 1, seen = new Uint8Array(N);
       for (let s = 0; s < N; s++) {
         if (!land[s] || seen[s]) continue;
         let qh = 0, qt = 0;
-        q[qt++] = s; seen[s] = 1;
+        q[qt++ & QM] = s; seen[s] = 1;
         while (qh < qt) {
-          const t = q[qh++], x = t % W;
-          if (x > 0 && land[t - 1] && !seen[t - 1]) { seen[t - 1] = 1; q[qt++] = t - 1; }
-          if (x < W - 1 && land[t + 1] && !seen[t + 1]) { seen[t + 1] = 1; q[qt++] = t + 1; }
-          if (t >= W && land[t - W] && !seen[t - W]) { seen[t - W] = 1; q[qt++] = t - W; }
-          if (t + W < N && land[t + W] && !seen[t + W]) { seen[t + W] = 1; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+          const t = q[qh++ & QM], x = t % W;
+          if (x > 0 && land[t - 1] && !seen[t - 1]) { seen[t - 1] = 1; q[qt++ & QM] = t - 1; }
+          if (x < W - 1 && land[t + 1] && !seen[t + 1]) { seen[t + 1] = 1; q[qt++ & QM] = t + 1; }
+          if (t >= W && land[t - W] && !seen[t - W]) { seen[t - W] = 1; q[qt++ & QM] = t - W; }
+          if (t + W < N && land[t + W] && !seen[t + W]) { seen[t + W] = 1; q[qt++ & QM] = t + W; }
         }
         if (keep && qt < 20000) {
           let k = false;
-          for (let i = 0; i < qt && !k; i++) if (keep[q[i]]) k = true;
-          if (k) { if (qt < 1000) for (let i = 0; i < qt; i++) isle[q[i]] = 1; continue; }   // Iceland and Sri Lanka stay open to nations
+          for (let i = 0; i < qt && !k; i++) if (keep.has(q[i & QM])) k = true;
+          if (k) { if (qt < 1000) for (let i = 0; i < qt; i++) isle.add(q[i & QM]); continue; }   // Iceland and Sri Lanka stay open to nations
         }
         if (qt >= minIsland) continue;
-        for (let i = 0; i < qt; i++) { const t = q[i]; land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; }
+        for (let i = 0; i < qt; i++) { const t = q[i & QM]; land[t] = 0; cover[t] = 0; feat[t] = 0; snow[t] = 0; mag[t] = 0; }
         landTiles -= qt;
       }
     }
@@ -433,19 +438,20 @@
     for (let i = 0; i < N; i++) if (!land[i] && d[i] < INF) { const t = (d[i] + 1) / 3 | 0; mag[i] = t > 30 ? 30 : t < 1 ? 1 : t; }
 
     // Connected bodies of water, so ships only sail where they can actually arrive.
-    const wcomp = new Uint16Array(N), wsize = [0], q = new Int32Array(N);
+    const wcomp = new Uint16Array(N), wsize = [0], q = new Int32Array(G.qLen(N)), QM = q.length - 1;
     let nc = 0;
     for (let s = 0; s < N; s++) {
       if (land[s] || wcomp[s]) continue;
       nc++;
       let qh = 0, qt = 0;
-      q[qt++] = s; wcomp[s] = nc;
+      q[qt++ & QM] = s; wcomp[s] = nc;
       while (qh < qt) {
-        const t = q[qh++], x = t % W, y = (t - x) / W;
-        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++] = t - 1; }
-        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++] = t + 1; }
-        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++] = t - W; }
-        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W, y = (t - x) / W;
+        if (x > 0 && !land[t - 1] && !wcomp[t - 1]) { wcomp[t - 1] = nc; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && !land[t + 1] && !wcomp[t + 1]) { wcomp[t + 1] = nc; q[qt++ & QM] = t + 1; }
+        if (y > 0 && !land[t - W] && !wcomp[t - W]) { wcomp[t - W] = nc; q[qt++ & QM] = t - W; }
+        if (y < H - 1 && !land[t + W] && !wcomp[t + W]) { wcomp[t + W] = nc; q[qt++ & QM] = t + W; }
       }
       wsize.push(qt);
     }

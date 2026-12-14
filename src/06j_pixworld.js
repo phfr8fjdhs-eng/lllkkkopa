@@ -1027,7 +1027,13 @@
   }
   // the visible tiles of the stage for the camera
   function view(viewObj, g, z, ox, oy) {
-    const dpr = viewObj.dpr, K = PW.K(g), lv = PW.stage(K, z, dpr), F = fieldsOf(lv), W = g.W, H = g.H;
+    const dpr = viewObj.dpr, K = PW.K(g);
+    // (14.12.2026: under two fingers, or gliding after them, the stage of the pinch's start is held while the
+    // zoom stays within half and twice of it: its tiles are drawn larger or smaller instead of waiting for
+    // the tiles of each stage passed, View.zoomFree)
+    let lv = PW.stage(K, z, dpr);
+    if (viewObj.zFree && viewObj.zLock) { const r = z / viewObj.zLock; if (r > 0.5 && r < 2) lv = PW.stage(K, viewObj.zLock, dpr); }
+    const F = fieldsOf(lv), W = g.W, H = g.H;
     const vx0 = Math.max(0, Math.floor(-ox / z)), vy0 = Math.max(0, Math.floor(-oy / z));
     const vx1 = Math.min(W, Math.ceil((viewObj.cw - ox) / z)), vy1 = Math.min(H, Math.ceil((viewObj.ch - oy) / z));
     return { K: K, lv: lv, F: F, k: kOf(K, lv), vx0: vx0, vy0: vy0, vx1: vx1, vy1: vy1 };

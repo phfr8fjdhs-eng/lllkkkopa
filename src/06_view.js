@@ -872,7 +872,8 @@
     // (round 11, final review: «the wheel and the keys hardly zoom»: zoomAt clamps twice, and the second call
     // took the snapped zoom as the wanted one, so a small step snapped back to the same stage) the wanted
     // zoom is kept while the camera still stands at its own snapped value
-    if (pw) { if (c.zw === undefined || c.zs !== c.z) c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
+    if (pw && this.zFree) { c.zw = c.zs = c.z; }   // (14.12.2026: a pinch, or the glide after it: free, zoomFree)
+    else if (pw) { if (c.zw === undefined || c.zs !== c.z) c.zw = c.z; c.z = c.zs = pw.snap(K, c.z, this.dpr, zMax); }
     c.x = within(c.x, 0, m.W); c.y = within(c.y, 0, m.H);
   };
   View.prototype.fit = function (cover) {
@@ -894,6 +895,7 @@
   };
   View.prototype.zoomStop = function () {
     this.cam.zt = undefined;
+    if (this.zFree === 'settle') { this.zFree = false; this.zLock = 0; }   // (another zoom ends the glide after a pinch: snapping again)
     if (this.zq) { this.zq.n = 0; this.zq.f = 1; }
   };
   View.prototype.zoomGliding = function () { return this.cam.zt !== undefined || !!(this.zq && this.zq.n); };
@@ -927,7 +929,7 @@
     c.z = c.zg; this.clampCam();
     c.x = wx - ax / c.z; c.y = wy - ay / c.z;
     this.clampCam();
-    if (c.zg === c.zt) c.zt = undefined;
+    if (c.zg === c.zt) { c.zt = undefined; if (this.zFree === 'settle') { this.zFree = false; this.zLock = 0; this.clampCam(); } }
   };
   // The light picture while the zoom moves: the names, the rings of reach and the small marks of the
   // buildings are left out, and come back faded in from 150 ms after the last move (LATE: their alpha).
@@ -956,6 +958,22 @@
     c.z = z; this.clampCam();
     c.x = wx - (sx - this.cw / 2) / c.z; c.y = wy - (sy - this.ch / 2) / c.z;
     this.clampCam();
+  };
+  // Pinch on the pixel page (14.12.2026, «on the phone, near, zooming in and out is not smooth»): the
+  // camera snaps to whole magnifications (PixWorld.snap), so under two fingers the picture jumped from
+  // stage to stage, and on a new stage its tiles were not there yet. Now, while the fingers are down, the
+  // zoom follows them freely and the stage of the landscape is held (zLock, PixWorld view): the tiles there
+  // are drawn larger or smaller. When they lift, the zoom glides in about 0.15 s (glideStep) to the nearest
+  // stage, the point between the fingers stays where it is, and then it snaps as before.
+  View.prototype.zoomFree = function (on, sx, sy) {
+    const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null, c = this.cam;
+    if (!pw) { this.zFree = false; return; }
+    if (on) { this.zoomStop(); this.zFree = true; this.zLock = c.z; return; }
+    if (!this.zFree) return;
+    const zr = this.zoomRange(), to = pw.snap(pw.K(this.game), c.z, this.dpr, zr[1]);
+    this.zFree = 'settle';
+    if (Math.abs(to - c.z) < 1e-6 * to) { this.zFree = false; this.clampCam(); return; }
+    c.zg = c.z; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
   };
   View.prototype.pan = function (dx, dy) {
     this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z;

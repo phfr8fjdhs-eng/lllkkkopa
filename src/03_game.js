@@ -414,7 +414,7 @@
         const xx = x + dx, yy = y + dy;
         if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
         const t = yy * W + xx;
-        if (land[t] && !own[t] && !(isle && isle[t])) return t;   // «Langes Spiel»: no nation starts on a base island
+        if (land[t] && !own[t] && !(isle && isle.has(t))) return t;   // «Langes Spiel»: no nation starts on a base island
       }
     }
     return -1;
@@ -752,19 +752,20 @@
   Game.prototype.landBody = function () {
     const map = this.map;
     if (map.body) return map.body;
-    const W = this.W, H = this.H, N = this.N, land = map.land, body = new Uint16Array(N), q = new Int32Array(N);
+    const W = this.W, H = this.H, N = this.N, land = map.land, body = new Uint16Array(N), q = new Int32Array(G.qLen(N)), QM = q.length - 1;   // (14.12.2026: a ring, 8 MB instead of 62 on the Earth, G.qLen)
     let id = 0;
     for (let s = 0; s < N; s++) {
       if (!land[s] || body[s]) continue;
       if (id < 65535) id++;
       let qh = 0, qt = 0;
-      q[qt++] = s; body[s] = id;
+      q[qt++ & QM] = s; body[s] = id;
       while (qh < qt) {
-        const t = q[qh++], x = t % W;
-        if (x > 0 && land[t - 1] && !body[t - 1]) { body[t - 1] = id; q[qt++] = t - 1; }
-        if (x < W - 1 && land[t + 1] && !body[t + 1]) { body[t + 1] = id; q[qt++] = t + 1; }
-        if (t >= W && land[t - W] && !body[t - W]) { body[t - W] = id; q[qt++] = t - W; }
-        if (t + W < N && land[t + W] && !body[t + W]) { body[t + W] = id; q[qt++] = t + W; }
+        if (qt - qh > QM) throw new Error('BFS queue too short');
+        const t = q[qh++ & QM], x = t % W;
+        if (x > 0 && land[t - 1] && !body[t - 1]) { body[t - 1] = id; q[qt++ & QM] = t - 1; }
+        if (x < W - 1 && land[t + 1] && !body[t + 1]) { body[t + 1] = id; q[qt++ & QM] = t + 1; }
+        if (t >= W && land[t - W] && !body[t - W]) { body[t - W] = id; q[qt++ & QM] = t - W; }
+        if (t + W < N && land[t + W] && !body[t + W]) { body[t + W] = id; q[qt++ & QM] = t + W; }
       }
     }
     return (map.body = body);
