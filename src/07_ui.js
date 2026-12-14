@@ -204,7 +204,7 @@
   const isMarkt = function () { return RES && cfg.econ === 'markt' && !!G.attachMarket; };
   let ghost = null, ghostKey = '', shiftHeld = false;   // the thing a build key is about to place
 
-  let s0 = {};
+  let s0 = {}, EARTH_TO = null;
   function loadCfg() {
     try {
       const s = JSON.parse(localStorage.getItem('grenzland.v1') || '{}');
@@ -213,6 +213,7 @@
     } catch (e) { /* storage may be unavailable */ }
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
+    if (EARTH_TO && cfg.map === EARTH_TO) cfg.map = EARTH_TO + '-leicht';   // (the Earth chosen before, on a phone: the light one)
     if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
@@ -3313,6 +3314,9 @@
     // (in «Rohstoffe» it plays without raw materials: the country raster fits the full Earth only)
     const earth = defs.find(function (d) { return d.v === 2 && !d.half; });
     if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
+    // the pixel version on a phone (G.spar('l'), src/06b_gl.js; 14.12.2026): only the light Earth, the full one
+    // went over what Safari allows a tab (doku/leistung.md «Speicher genau»); ?spar=0 brings it back
+    if (earth && G.VARIANT === 'pixel' && G.spar && G.spar('l')) { defs.splice(defs.indexOf(earth), 1); EARTH_TO = earth.id; }
     MAPS = defs;
     view = new G.View($('cv'));
     $('bPause').innerHTML = svg('pause', 18);

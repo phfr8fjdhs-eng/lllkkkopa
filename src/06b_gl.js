@@ -21,6 +21,7 @@
   // The thrifty settings of the pixel version (doku/leistung.md «iPhone»), one letter each in ?spar=:
   //   k  the landscape thrifty (src/06j_pixworld.js)   g  no map on the graphics card (MapGL.wanted)
   //   w  the game on the page, no worker (src/08b_host.js): the map once in memory, not twice
+  //   l  the Earth as «Erde (leicht)», a quarter of the tiles (G.boot, src/07_ui.js; 14.12.2026)
   // 14.12.2026: on a phone (touch, coarse pointer, and no or at most 4 GB reported: Safari reports none)
   // the pixel version takes all three by itself, measured some 700 MB less at the peak; Safari ends a tab
   // from about 1.5 GB. ?spar=0 turns them off, ?spar=kg picks some. Display and host only, same rules.
@@ -31,7 +32,7 @@
       try {
         const touch = (navigator.maxTouchPoints || 0) > 0 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
         const mem = navigator.deviceMemory;
-        if (touch && (!mem || mem <= 4)) s = 'kgw';
+        if (touch && (!mem || mem <= 4)) s = 'kgwl';
       } catch (e) { /* not a browser */ }
     }
     s = s || '';

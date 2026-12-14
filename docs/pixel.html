@@ -2091,7 +2091,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // working memory of the searches over the map: a mark per tile (16 bit, cleared when the marks
     // run out, see nextSid) and a queue that grows to what a search needs (qFor). 27.11.2026: both
     // were 32 bit for every tile, 130 MB on the Earth (doku/leistung.md).
-    this.stamp = new Uint16Array(N); this.sid = 0; this.q = new Int32Array(Math.min(N, 1 << 16));
+    this.stamp = new Uint8Array(N); this.sid = 0; this.q = new Int32Array(Math.min(N, 1 << 16));   // (stamp: 1 byte since 14.12.2026, nextSid)
     this.players = [null];
     this.ticks = 0; this.phase = 'spawn'; this.spawnEnd = this.opts.spawnTicks;
     this.playStart = 0; this.immuneUntil = 0;
@@ -2319,8 +2319,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // page, which marks the neighbours of 2 itself (src/05b_sync.js). Read by nothing in the simulation.
   // A fresh mark for one search over `stamp`. No search runs inside another one, so clearing all
   // marks when they run out gives every search the same answer as before.
+  // (14.12.2026, memory on the phone: one byte a tile instead of two, 15.5 MB less on the Earth; cleared
+  // every 255 searches instead of every 65 000, a few ms on the Earth now and then)
   Game.prototype.nextSid = function () {
-    if (++this.sid > 65000) { this.sid = 1; this.stamp.fill(0); }
+    if (++this.sid > 255) { this.sid = 1; this.stamp.fill(0); }
     return this.sid;
   };
   // The queue of a search, with room for at least n tiles.
@@ -9834,7 +9836,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // working memory of the few questions that search (boatPlan, portSite): the marks made on
     // first use, the queue small and grown by qFor
     let stamp = null;
-    Object.defineProperty(m, 'stamp', { get: function () { return stamp || (stamp = new Uint16Array(N)); }, configurable: true });
+    Object.defineProperty(m, 'stamp', { get: function () { return stamp || (stamp = new Uint8Array(N)); }, configurable: true });
     m.q = new Int32Array(1024);
     m.sid = 0;
     this.byU = new Map(); this.byA = new Map(); this.byE = new Map();
@@ -10283,6 +10285,7 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
   // The thrifty settings of the pixel version (doku/leistung.md «iPhone»), one letter each in ?spar=:
   //   k  the landscape thrifty (src/06j_pixworld.js)   g  no map on the graphics card (MapGL.wanted)
   //   w  the game on the page, no worker (src/08b_host.js): the map once in memory, not twice
+  //   l  the Earth as «Erde (leicht)», a quarter of the tiles (G.boot, src/07_ui.js; 14.12.2026)
   // 14.12.2026: on a phone (touch, coarse pointer, and no or at most 4 GB reported: Safari reports none)
   // the pixel version takes all three by itself, measured some 700 MB less at the peak; Safari ends a tab
   // from about 1.5 GB. ?spar=0 turns them off, ?spar=kg picks some. Display and host only, same rules.
@@ -10293,7 +10296,7 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
       try {
         const touch = (navigator.maxTouchPoints || 0) > 0 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
         const mem = navigator.deviceMemory;
-        if (touch && (!mem || mem <= 4)) s = 'kgw';
+        if (touch && (!mem || mem <= 4)) s = 'kgwl';
       } catch (e) { /* not a browser */ }
     }
     s = s || '';
@@ -25795,7 +25798,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   const isMarkt = function () { return RES && cfg.econ === 'markt' && !!G.attachMarket; };
   let ghost = null, ghostKey = '', shiftHeld = false;   // the thing a build key is about to place
 
-  let s0 = {};
+  let s0 = {}, EARTH_TO = null;
   function loadCfg() {
     try {
       const s = JSON.parse(localStorage.getItem('grenzland.v1') || '{}');
@@ -25804,6 +25807,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     } catch (e) { /* storage may be unavailable */ }
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
+    if (EARTH_TO && cfg.map === EARTH_TO) cfg.map = EARTH_TO + '-leicht';   // (the Earth chosen before, on a phone: the light one)
     if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
@@ -28904,6 +28908,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // (in «Rohstoffe» it plays without raw materials: the country raster fits the full Earth only)
     const earth = defs.find(function (d) { return d.v === 2 && !d.half; });
     if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
+    // the pixel version on a phone (G.spar('l'), src/06b_gl.js; 14.12.2026): only the light Earth, the full one
+    // went over what Safari allows a tab (doku/leistung.md «Speicher genau»); ?spar=0 brings it back
+    if (earth && G.VARIANT === 'pixel' && G.spar && G.spar('l')) { defs.splice(defs.indexOf(earth), 1); EARTH_TO = earth.id; }
     MAPS = defs;
     view = new G.View($('cv'));
     $('bPause').innerHTML = svg('pause', 18);

@@ -14,6 +14,7 @@ Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), 
 | Sparmodus, ohne jeden Worker | 706–713 | 1003–1019 | 1162–1168 |
 | Sparmodus, ohne WebGL der Landschaft (`pixgl=0`) | 678–688 | 1009–1035 | 1174–1225 |
 | Sparmodus, Karte «Erde (leicht)» | 650–724 | 911–912 | 1013–1076 |
+| Sparmodus mit «Erde (leicht)» von selbst (`kgwl`, ab 14.12.2026 Standard auf dem Handy) | 570–658 | 830–855 | 966–1015 |
 
 JS der Seite (Chrome, `Runtime.getHeapUsage` mit Puffern, Sparmodus): Startbildschirm 180 MB, platziert 298 MB, gezoomt 310 MB. Davon Karte (6 Schichten zu 15.5 MB, `wcomp` 31 MB, `hgt` 4 MB), Spiel (`owner`, `stamp`, `taken` je 31 MB, `dirtyFlag`, `fallout` je 15.5 MB), Seewege 10 MB, Bild 8 MB.
 
