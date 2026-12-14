@@ -5,6 +5,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 ## Pixel-Version: kein Ersatzzug neben dem Bahnhof (14.12.2026)
 Wunsch von Blackout: «nimm das dort unten weg, die Ersatzzüge». Das Abstellgleis mit dem wartenden Zug (Lok und Wagen in der Spielerfarbe) neben dem Bahnhof ab Stufe 13 ist weg (`stationOf` in `src/06_view.js`). Er sah aus wie ein zweiter Zug aus leeren Kästchen. Lastwagen, Bahnsteig, Haus und die echten Züge bleiben. Nur Anzeige der Pixel-Version. Szene 187.
+- **Zug wie die Schiffe** (`trainSprite`, `trainShadow`, `carFoot` in `src/06_view.js`): Jeder Wagen ist schräg von oben gesehen wie Schiffe und Häuser: helles Dach, darunter die Wand zum Betrachter (2 Kunstpixel) mit dunklen Drehgestellen, ein dunkler Rand um den ganzen Wagen, eine helle Kante zwischen Dach und Wand. Lok: graue Haube mit zwei Lüftern und hellem First, vorne der Führerstand in Spielerfarbe mit Frontscheibe und Licht. Wagen: dunkler Flachwagen mit 0 bis 3 Containern in Spielerfarbe. 8 Richtungen, jede neu gezeichnet. Wunsch von Blackout: «mehr so wie die Schiffe».
 
 ## Handy: Spiel wieder im Worker (14.12.2026, Abend)
 Blackout: Die Pixel-Version muss auf dem Handy ganz flüssig laufen. Auf dem Handy ist `w` (Spiel auf der Seite) nicht mehr Standard: `G.spar` gibt dort `kgl` statt `kgwl` (`src/06b_gl.js`).
