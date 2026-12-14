@@ -10,7 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  190: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (14.12.2026: the attack takes 4 x 4 pieces)
+  191: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (14.12.2026: the attack takes 4 x 4 pieces)
+  190: (g) => count(g, UT.CITY) >= 3,   // (14.12.2026: far and middle simple, near the full look; on the page only)
   189: (g) => SEEN[186](g),   // (14.12.2026: foreign realms filled, the own band stronger; on the page only; same map as 186)
   188: (g) => g.units.filter((u) => u.type === G.UT.CITY && u.built).length >= 8,   // (14.12.2026: one town picture per stage; on the page only: seven towns of two levels and a foe's)
   187: (g) => SEEN[173](g),   // (14.12.2026: no siding with a waiting train; on the page only; same map as 182)
