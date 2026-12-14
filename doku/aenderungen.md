@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: ganz weit auch im Pixel-Stil (14.12.2026, Szene 191)
+Blackout: ganz rausgezoomt soll nicht die Standard-Karte stehen, sondern die erste Stufe der Pixel-Karte, und so immer weiter rein wie bei Google Earth.
+- Ganz weit (ab `plainLv`) zeichnet weiter die Grafikkarte die Karte des normalen Spiels, aber auf der Pixel-Seite in den Farben des einfachen Looks der Landschaft (`worldColors` in `src/06_view.js`, aus `G.PIXMAP`): Boden nach Bedeckung, ruhiger Wald (`forestFar`), Schnee, Farbe nach Höhe (`hyp`), Wasser in Stufen nach dem Abstand zur Küste mit hellem Rand, nur grosse Flüsse; flach wie die mittlere und weite Stufe. Klassisches Spiel und andere Versionen unverändert (`G.VARIANT === 'pixel'`).
+- Verworfen: Kacheln auch ganz weit (`plainLv` 7). Gemessen (`test/speicher.js`): 351 statt 98 Kacheln, 477 abgelehnte, Bildabstand max 267 ms, und ganz weit grobe Klötze. Die Färbung der Grafikkarte kostet nichts extra (gleich grosses `View.base`).
+- `schnell.js`, `gl.js`, `neu.js` grün.
+
 ## Pixel-Version: Karte von grob zu fein wie bei Google Earth (14.12.2026, Szene 190)
 Blackout: «die ganze Map sieht man viel zu früh», weit weg soll die ungenaueste Version stehen, der volle Look erst nah; der Übergang von grob zu fein soll geschmeidig sein, das Geladene soll bleiben und nur das Fehlende nachkommen (wie Google Earth).
 - **Eine Pyramide, ein Look** (`detailOf` in `src/06j_pixworld.js`): Die mittlere Stufe hat denselben einfachen Look wie die weite (Farbe des Landes, ruhiger Wald, grosse Flüsse), nur mit doppelt so vielen Pixeln. Relief, Höhenlinien, Baumkronen, Felder und Ufer nur nah. Vorher hatte die mittlere Stufe einen eigenen Look (Detail 1), darum kam beim Reinzoomen Neues dazu. Ganz weit steht wie bisher die Karte des normalen Spiels.

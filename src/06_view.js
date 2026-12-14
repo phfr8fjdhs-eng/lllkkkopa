@@ -324,6 +324,41 @@
       sea[m] = pack(Math.round(98 + (69 - 98) * k), Math.round(140 + (111 - 140) * k), Math.round(174 + (149 - 174) * k));   // one calm blue, a little lighter in the shallows
     }
     const LF = F > 1 ? F : 1, OW = Math.ceil(W / LF), OH = Math.ceil(H / LF), out = new Uint32Array(LF > 1 ? OW * OH : N);
+    // 14.12.2026 (Blackout: «ganz weit nicht die Standard-Map, sondern wie die erste Stufe der Pixel-Map,
+    // und so immer weiter rein wie Google Earth»): on the pixel page the map far out (src/06j_pixworld.js
+    // plainLv) in the colours of the landscape's simple look (its middle and far stage, detail 0,
+    // G.PIXMAP): the ground per cover, the calm forest, snow, the colour by height, the water in its steps
+    // from the coast, the rivers; flat, no relief, as those stages. So zooming in from it only sharpens.
+    const PX = G.VARIANT === 'pixel' && G.PIXMAP ? G.PIXMAP : null;
+    if (PX) {
+      const hx = function (h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+      const pk = function (c) { return pack(c[0], c[1], c[2]); };
+      const grd = PX.ground.map(function (h) { return h ? hx(h) : null; }), hyp = PX.hyp.map(function (h) { return hx(h.c); });
+      const wat = PX.water.map(hx), deep = PX.deep, fF = hx(PX.forestFar), snow = pk(hx(PX.snow[1])), riv = pk(hx(PX.river)), shal = pk(hx(PX.shallowC[0]));
+      const seaP = new Uint32Array(31);
+      for (let m = 0; m <= 30; m++) { const d = m * 2; let k = 0; while (k < deep.length && d > deep[k]) k++; seaP[m] = m <= 1 ? shal : pk(wat[Math.min(wat.length - 1, k)]); }   // (2 art pixels per field, as the far stage)
+      for (let oy = 0, o = 0; oy < OH; oy++) {
+        const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy, y2 = Math.min(hh - 1, y >> 1);
+        for (let ox = 0; ox < OW; ox++, o++) {
+          const x = LF > 1 ? Math.min(W - 1, ox * LF + (LF >> 1)) : ox, i = y * W + x;
+          if (!land[i]) { out[o] = seaP[Math.min(30, mag[i])]; continue; }
+          const f = feat[i];
+          if (f & 2) { out[o] = riv; continue; }                 // a great river (the far stage draws only those)
+          if (snowBit[i] || cover[i] === 6) { out[o] = snow; continue; }
+          const cv = cover[i], g0 = grd[cv] || grd[1], c = cv === 3 ? [fF[0], fF[1], fF[2]] : [g0[0], g0[1], g0[2]];
+          const h = e[y2 * hw + Math.min(hw - 1, x >> 1)];
+          for (let k = 0; k < 3; k++) {
+            const hp = PX.hyp[k];
+            let t = (h - hp.from) / hp.over;
+            if (t <= 0) continue;
+            t = (t > 1 ? 1 : t) * hp.k;
+            c[0] += (hyp[k][0] - c[0]) * t; c[1] += (hyp[k][1] - c[1]) * t; c[2] += (hyp[k][2] - c[2]) * t;
+          }
+          out[o] = pack(c[0] | 0, c[1] | 0, c[2] | 0);
+        }
+      }
+      return out;
+    }
     for (let oy = 0, o = 0; oy < OH; oy++) {
       const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy;
       const fy = Math.min(hh - 1, Math.max(0, (y + 0.5) / 2 - 0.5)), y0 = fy | 0, y1 = Math.min(hh - 1, y0 + 1), ty = fy - y0;
