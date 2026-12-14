@@ -3,6 +3,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
+## Handy: Spiel wieder im Worker (14.12.2026, Abend)
+Blackout: Die Pixel-Version muss auf dem Handy ganz flüssig laufen. Auf dem Handy ist `w` (Spiel auf der Seite) nicht mehr Standard: `G.spar` gibt dort `kgl` statt `kgwl` (`src/06b_gl.js`).
+- Grund (gemessen, `test/prozesse.js`, Chrome): Mit «Erde (leicht)» kostet das Spiel im Worker nur noch etwa 60 MB mehr (648 statt 590 MB alles zusammen; Welt 516 statt 480 MB). Auf der Seite hielt jeder Tick das Bild an; im Worker rechnet das Spiel nebenher, und im Mehrspieler hält das Handy die Züge besser mit.
+- `?spar=w` oder `?worker=0` gehen weiter. `docs/handy.html`: D ist jetzt `?spar=kgwl` (alles zusammen), E die Seite ohne Schalter (Standard).
+- Spielregeln gleich.
+
 ## `dirtyFlag` mit 2 Bit pro Feld (14.12.2026, Abend)
 Blackout: Vorschlag 4 aus der Speicherliste. `dirtyFlag` (warum ein Feld neu gemalt wird: 0 bis 3) liegt jetzt als vier Werte pro Byte in `G.Flags2` (`src/00_util.js`) statt einem Byte pro Feld, im Spiel und im Spiegel.
 - Spart auf der grossen Erde 12 MB pro Kopie (Spiel-Worker und Seite: 24 MB), auf der «Erde (leicht)» des Handys etwa 3 MB.

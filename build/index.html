@@ -10291,6 +10291,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // 14.12.2026: on a phone (touch, coarse pointer, and no or at most 4 GB reported: Safari reports none)
   // the pixel version takes all three by itself, measured some 700 MB less at the peak; Safari ends a tab
   // from about 1.5 GB. ?spar=0 turns them off, ?spar=kg picks some. Display and host only, same rules.
+  // 14.12.2026, evening: on a phone no longer `w`. With «Erde (leicht)» the game in its worker costs only
+  // some 60 MB more (590 against 648 MB, test/prozesse.js), and on the page every tick held up the picture.
   G.spar = (function () {
     let s = null;
     try { s = new URLSearchParams(location.search).get('spar'); } catch (e) { /* no address */ }
@@ -10298,7 +10300,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       try {
         const touch = (navigator.maxTouchPoints || 0) > 0 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
         const mem = navigator.deviceMemory;
-        if (touch && (!mem || mem <= 4)) s = 'kgwl';
+        if (touch && (!mem || mem <= 4)) s = 'kgl';
       } catch (e) { /* not a browser */ }
     }
     s = s || '';
