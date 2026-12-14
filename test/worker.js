@@ -2,7 +2,7 @@
 // Chrome with the person attacking and building, then checks that the mirror on the page shows
 // exactly the worker's game (every field that crosses over, every tile), and that the pictures
 // keep coming while the worker works.   node test/worker.js [karte] [seconds]   (first `python3 tools/build.py`;
-// HTML=build/rohstoffe.html for the version «Rohstoffe», with ECON=markt for its mode «Markt»)
+// HTML=build/rohstoffe.html for the version «Rohstoffe», with ECON=markt for its mode «Markt»; MODUS=lang for the «Langes Spiel»)
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
 const MAP = process.argv[2] || 'welt', SECS = +(process.argv[3] || 30);
@@ -23,6 +23,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
   await page.evaluate(() => { for (const id of ['fGold', 'fInstant']) { const el = document.getElementById(id); if (el) el.checked = true; } });
   // ECON=markt: the mode «Markt» of the version «Rohstoffe» (with HTML=build/rohstoffe.html)
   if (process.env.ECON) await page.click('#fEcon [data-id="' + process.env.ECON + '"]');
+  // MODUS=lang: the mode «Langes Spiel» (its conquest takes 4 x 4 pieces, every tile of them has to cross)
+  if (process.env.MODUS) await page.click('#fMode [data-id="' + process.env.MODUS + '"]');
   await page.click('#fStart');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 120000 });
   ok(await page.evaluate(() => !G.debug.host.local && G.debug.game.mirror === true), 'the game runs in a worker, the page reads its mirror');

@@ -176,7 +176,7 @@
   G.NEUES = [
     {
       n: 190, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true,
-      text: 'Ein Angriff nimmt jetzt immer ein Stück von 4 × 4 Feldern auf einmal statt Feld für Feld. Gleich teuer und gleich schnell wie vorher, aber das Spiel rechnet viel weniger: auf der Erde etwa 40 % weniger pro Tick und deutlich weniger Ruckler. Neu auf dem Startbildschirm: «Testmodus» mit allem gratis, Forschung sofort und einer Anzeige der Leistung oben links.',
+      text: 'Ein Angriff nimmt jetzt immer ein Stück von 4 × 4 Feldern auf einmal statt Feld für Feld. Gleich teuer und gleich schnell wie vorher, aber das Spiel rechnet viel weniger: auf der Erde etwa 40 % weniger pro Tick und deutlich weniger Ruckler. Neu auf dem Startbildschirm: «Testmodus» mit allem gratis, Forschung sofort und einer Anzeige der Leistung oben rechts.',
       map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
       me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],

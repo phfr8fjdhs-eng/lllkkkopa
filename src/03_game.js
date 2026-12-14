@@ -567,6 +567,7 @@
     if (y < p.y0) p.y0 = y;
     if (y > p.y1) p.y1 = y;
     if (!noFix) this.fixAround(t);
+    else this.markDirty(t);   // in the list before the flag 2, or the tile never crosses to the page (src/05b_sync.js)
     this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
