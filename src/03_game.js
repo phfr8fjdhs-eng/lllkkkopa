@@ -245,7 +245,7 @@
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, allTech: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -1700,6 +1700,17 @@
       p.gold += this.goldRate(p);
     }
     if (this.opts.infiniteGold) for (let i = 0; i < this.humans.length; i++) if (this.humans[i].alive) this.humans[i].gold = 1e9;
+    // option «Alle Forschung» (Langes Spiel): every step of the research tree done for the human players
+    // from the start, both sides of an «or» too, without a message for each
+    if (this.opts.allTech && this.lang) for (let i = 0; i < this.humans.length; i++) {
+      const p = this.humans[i];
+      if (!p.alive || p.techAll) continue;
+      p.techAll = 1;
+      const tech = p.tech || (p.tech = {});
+      for (const t of G.TECH) tech[t.id] = 1;
+      if (p.lab) p.lab.length = 0;
+      for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
+    }
 
     const at = this.attacks;
     for (let i = 0; i < at.length; i++) if (at[i].active) this.tickAttack(at[i]);
