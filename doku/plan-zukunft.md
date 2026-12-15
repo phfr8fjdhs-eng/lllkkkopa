@@ -1,5 +1,7 @@
 # Plan: Sachen für später (Stand 15.12.2026)
 
+Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Phase 2 genauere Version auf Steam.
+
 Sammlung von Wünschen von Blackout, die noch nicht gebaut sind. Neue Punkte kommen unten dazu. Ist ein Punkt gebaut, wird er hier abgehakt und in `doku/aenderungen.md` beschrieben.
 
 ## 1. Links zu Discord, YouTube, Instagram und TikTok (noch nicht gebaut)
@@ -48,6 +50,42 @@ Wunsch von Blackout (15.12.2026): «danach gibt es eine Seite für Modding und E
 **Offen (braucht Blackout)**
 - Zuerst nur den Karten-Editor bauen, und die Waffen später?
 - Sollen auch Gebäude (Preis, Stufen) und Einheiten änderbar sein, oder nur Waffen?
+
+## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
+Wunsch von Blackout (15.12.2026): «Phase zwei: das Game ist komplett genauer und braucht mehr Speicher, das laden wir auf Steam rauf. Die Map wird genauer und wird schon vorher runtergeladen, und somit alles auch, und alles ist dort 100 Prozent flüssiger.»
+
+**Phase 1** ist das heutige Spiel im Browser. Es bleibt leicht (wenig Speicher, auch auf dem Handy) und läuft weiter. **Phase 2** ist eine eigene, schwerere Version für den PC, die man über Steam installiert.
+
+**Was in Phase 2 anders ist**
+- **Genauere Karte:** mehr Felder (zum Beispiel die Erde in doppelter oder vierfacher Auflösung), mehr Höhenstufen, Flüsse und Küsten feiner.
+- **Alles vorher heruntergeladen:** Karte, Landschaft im Pixel-Stil, Gebäude und Töne kommen fertig mit der Installation. Im Spiel wird nichts mehr erzeugt oder nachgeladen. Darum gibt es kein Warten und kein Ruckeln beim Zoomen.
+- **Mehr Speicher und mehr Kerne:** Die Steam-Version darf zum Beispiel 4 bis 8 GB Arbeitsspeicher nutzen und mehrere Prozessorkerne gleichzeitig (mehrere Worker). Die Grafik läuft ganz auf der Grafikkarte.
+- **Derselbe Code:** Die Steam-Version ist dasselbe Spiel, nur mit genaueren Daten. Es wird als Programm für Windows verpackt (mit Electron oder Tauri), dazu kommt die Anbindung an Steam. So muss man nicht zwei Spiele pflegen.
+
+**Was Steam dazu bringt**
+- Freunde einladen und Mehrspieler über Steam.
+- Erfolge (Achievements) und Ranglisten.
+- **Steam Workshop für Mods:** Die eigenen Karten und Waffen aus Punkt 2 kann man dort teilen und herunterladen.
+- Spielstände in der Cloud.
+
+**Wichtig: Spiele um Geld**
+- Steam ist bei echtem Geld sehr streng. Spiele mit Kryptowährung oder NFTs sind verboten, weil Dinge darin echten Geldwert haben. Dazu darf kein Inhalt gegen die Regeln der Zahlungsanbieter verstossen.
+- Darum vorher bei Valve nachfragen. Bis dahin gilt: Die Steam-Version hat **keine Duelle um echtes Geld**. Die Duelle mit Startgeld bleiben auf der eigenen Webseite.
+
+**Mehrspieler zwischen Browser und Steam**
+- Nur möglich, wenn beide dieselbe Karte und dieselben Regeln haben (Gleichlauf, `det.js`). Mit der genaueren Karte spielen Steam-Spieler darum unter sich. Auf den normalen Karten könnten beide zusammen spielen.
+
+**Ablauf (grob)**
+1. Phase 1 im Browser fertig und gut getestet (Playtest-Plan, Stadt, Grafik).
+2. Spiel als Windows-Programm verpacken, ohne Steam. Messen, wie viel schneller es ist.
+3. Genauere Karte und vorher berechnete Landschaft erzeugen (Werkzeuge in `tools/`).
+4. Steam-Konto für Entwickler (Steamworks), Shop-Seite, Anbindung (Freunde, Erfolge, Workshop).
+5. Testen mit ein paar Leuten (Steam Playtest), dann veröffentlichen.
+
+**Offen (braucht Blackout)**
+- Nur Windows oder auch Mac und Linux?
+- Kostet das Spiel auf Steam etwas, oder ist es gratis?
+- Wann soll Phase 2 starten: nach welchem Punkt von Phase 1?
 
 ## Startnachricht Punkt 1 (zum Kopieren, wenn die Adressen feststehen)
 ```
