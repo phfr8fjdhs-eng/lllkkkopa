@@ -40,7 +40,7 @@ Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes L
 - Szene 149, Test `node test/lang.js`.
 
 ## 1a. Die Welt wirkt grösser (26.11.2026)
-Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo. So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
+Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo (seit 15.12.2026 nicht mehr gegen Reiche, siehe «Angriffe auf Länder langsamer» unten). So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
 
 | Was | Faktor | Erde (Massstab S = 1) |
 | --- | --- | --- |
@@ -510,3 +510,9 @@ Kästchen auf dem Startbildschirm (`opts.allTech`): Alle menschlichen Spieler ha
 
 ## Pixel-Version: Schiffe langsamer (15.12.2026)
 Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos, Handelsschiffe unverändert.
+
+## Angriffe auf Länder langsamer (15.12.2026, Plan 3 Schritt 1)
+Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breitet man sich aus, danach soll Land nicht mehr in Sekunden den Besitzer wechseln.
+- Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
+- Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze.
+- Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 196.

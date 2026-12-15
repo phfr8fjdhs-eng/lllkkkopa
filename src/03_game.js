@@ -192,7 +192,12 @@
     //           times √(level of the airfield); it flies at cargoSpeed of a bomb and pays on landing
     cargoMax: 24, cargoEvery: 450, cargoGold: 0.8, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
-    radarUp: 500000, radarUpR: 30
+    radarUp: 500000, radarUpR: 30,
+    // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
+    // bots too) runs at attackPace of the usual pace (G.PACE.attack, all versions); free land keeps
+    // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
+    // second (paceOf, capOf)
+    attackPace: 0.6, capFrom: 3000, capShare: 0.03
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1033,7 +1038,8 @@
       }
     };
     for (const b of p.border) add(b);
-    const step = G.THRUST.speed * this.attackPace, defer = [], MO = G.MOMENTUM;
+    const pace = this.paceOf(t), step = G.THRUST.speed * pace, defer = [], MO = G.MOMENTUM;
+    let capC = 0;   // «Langes Spiel»: the share of a tile left over of the cap, as tickAttack (capOf)
     let left = troops, count = 0, head = start, limit = start, carry = 0, reach = 0, done = false, won = false;
     // momentum as the fight has it (switch `schwung`): starts where the thrust breaks in
     const mom0 = this.schwung && t ? this.momentumStart(p, [route.entry]) : -1;
@@ -1042,9 +1048,11 @@
       limit = Math.max(limit - step, head - 3 * step);
       const dAvg = tT / Math.max(1, tN);
       const n = front.size + 2;
-      let budget = (t ? 1 : n * (p.type === PT.BOT ? 1.9 : 2)) * this.attackPace + carry;
+      let budget = (t ? 1 : n * (p.type === PT.BOT ? 1.9 : 2)) * pace + carry;
       if (budget <= 0) { carry = budget; continue; }
+      let cap = t && this.lang && tN >= G.LANG.capFrom ? tN * G.LANG.capShare / 10 + capC : Infinity;
       while (budget > 0) {
+        if (cap < 1) { budget = 0; break; }
         if (heap.n === 0) { if (!defer.length) done = true; break; }
         const tile = heap.pop();
         front.delete(tile);
@@ -1088,7 +1096,7 @@
           loss = p.type === PT.BOT ? mag / 10 : mag / 5;
           used = within(2000 * Math.max(10, speed) / Math.max(1, left), 5, 100);
         }
-        budget -= used; left -= loss; taken.add(tile); count++;
+        budget -= used; left -= loss; taken.add(tile); count++; cap--;
         if (dt !== undefined && dt < head) head = dt;
         if (start > 0 && dt !== undefined) reach = Math.max(reach, 1 - dt / start);
         if (left < 1) { left = 0; done = true; break; }
@@ -1097,6 +1105,7 @@
         add(tile);
       }
       carry = Math.min(0, budget);
+      if (cap !== Infinity) capC = Math.max(0, Math.min(1, cap));
       for (let i = 0; i < defer.length; i++) { if (!taken.has(defer[i])) { front.add(defer[i]); heap.push(T + 1 + i * 1e-3, defer[i]); } }
       defer.length = 0;
     }
@@ -1305,6 +1314,13 @@
     return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(Math.max(dk, G.COMBAT.densMin), G.COMBAT.dTime);
   };
 
+  // The pace of an attack: against a realm in «Langes Spiel» slower by G.LANG.attackPace, on free
+  // land and in the other versions as ever.
+  Game.prototype.paceOf = function (t) { return t && this.lang ? this.attackPace * G.LANG.attackPace : this.attackPace; };
+  // Tiles one attack may take of realm t per tick: in «Langes Spiel» from G.LANG.capFrom tiles on at
+  // most G.LANG.capShare of the realm per second (ten ticks), otherwise no limit.
+  Game.prototype.capOf = function (t) { return t && this.lang && t.tiles >= G.LANG.capFrom ? t.tiles * G.LANG.capShare / 10 : Infinity; };
+
   Game.prototype.tickAttack = function (at) {
     const a = at.a, tid = at.tid, t = tid ? this.players[tid] : null;
     if (!a.alive) { this.endAttack(at, false); return; }
@@ -1322,7 +1338,12 @@
     // What the front may take this tick: against a realm a whole tick, each tile a share of it
     // (OpenFront, tileTime); on free land a few tiles per tile of front. A tile that costs more
     // than is left is paid off over the following ticks (`carry`).
-    let budget = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * this.attackPace + (at.carry || 0);
+    const pace = this.paceOf(t);
+    let budget = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace + (at.carry || 0);
+    // «Langes Spiel»: what this attack may still take of a large realm this tick (capOf); a share of a
+    // tile left over is kept for the next tick
+    let cap = this.capOf(t);
+    if (cap !== Infinity) cap += at.capC || 0;
     // A narrow attack with momentum that has taken nothing for `stall` ticks has stuck fast: it
     // halts like one out of momentum, its troops stay as defenders. Before 23.11.2026 it could sit
     // there for minutes paying off one dear tile, with its troops tied up and nothing to see.
@@ -1345,7 +1366,7 @@
     // `limit` moves toward the goal by `step` every tick, but runs at most three steps ahead of the
     // head, so a thrust that was held up does not leap forward afterwards.
     if (aimed) {
-      const step = G.THRUST.speed * this.attackPace;
+      const step = G.THRUST.speed * pace;
       if (at.head === undefined) at.head = at.limit = at.dist.get(at.path[0]) || 0;
       at.limit = Math.max(at.limit - step, at.head - 3 * step);
     }
@@ -1353,6 +1374,7 @@
     let guard = 0;
     while (budget > 0) {
       if (at.troops < 1) { if (at.want > 0) { at.carry = 0; return; } this.endAttack(at, false); return; }
+      if (cap < 1) { budget = 0; break; }   // the share of this second is taken: the rest of the budget lapses
       if (at.goal >= 0 && !at.reached && own[at.goal] !== tid) {
         // the goal has fallen (to us or to someone else): from now on the thrust widens around it
         at.reached = true; this.refreshFront(at);
@@ -1440,7 +1462,7 @@
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
-      budget -= used; at.troops -= loss;
+      budget -= used; at.troops -= loss; cap--;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
       at.taken = (at.taken || 0) + 1;
       at.took = this.ticks;
@@ -1456,6 +1478,7 @@
       }
     }
     at.carry = Math.min(0, budget);
+    if (cap !== Infinity) at.capC = Math.max(0, Math.min(1, cap));
     this.redefer(at, defer);
   };
   // Tiles a thrust's head had to leave for later go back onto its front for the next tick.

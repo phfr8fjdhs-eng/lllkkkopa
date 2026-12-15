@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 196 | 15.12. | Langes Spiel: Angriffe auf Länder langsamer | Dein Reich (36 600 Felder) mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 20 s mit 4,8 Mio. an und nimmt höchstens 3 % pro Sekunde. Vor jedem Angriff bekommst du dein Land zurück (`giveBack`) |
 | 195 | 15.12. | Leeres Land ist nicht mehr gratis | Dein Reich mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 15 s mit 5 % an und kommt nur ein Stück weit (vorher nahm es mit dem ersten Angriff den ganzen Westen) |
 | 193 | 15.12. | Pixel-Version: Boote und Kriegsschiffe langsamer | Gleiche Karte wie 186; das Tempo gilt nur auf der Pixel-Seite |
 | 192 | 15.12. | Langes Spiel: Option «Alle Forschung» | Gleiche Karte wie 160, zwei Städte, alles erforscht; Tipp zeigt auf den Knopf «Forschung» |

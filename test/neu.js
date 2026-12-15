@@ -10,6 +10,10 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  // (15.12.2026, Plan 3 step 1: attacks on a realm slower, at most 3 % of a large realm per second)
+  // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
+  // 3.5 % of it in a second (before, 45 % in the second second)
+  196: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
   // (15.12.2026: empty land no longer free) Varnholm has attacked the empty west at least twice and
   // taken only a little of it (before, its first attack ran through the whole west in a second)
   195: (g, s) => { const me = g.human; if (s.t0 === undefined) s.t0 = me.tiles; if (me.inc.some((a) => a.active)) s.hit = (s.hit || 0) + (s.was ? 0 : 1); s.was = me.inc.some((a) => a.active); return s.hit >= 2 && !s.was && me.tiles > s.t0 * 0.9; },

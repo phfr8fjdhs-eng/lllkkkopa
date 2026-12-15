@@ -189,7 +189,23 @@
     }
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
+  // scene 196: what a foe took of the own box goes back to the player (the scene starts over)
+  function giveBack(Q, x0) {
+    const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+    for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
+  }
   G.NEUES = [
+    {
+      n: 196, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
+      text: 'Im Langen Spiel laufen Angriffe auf das Land anderer Spieler jetzt mit 60 Prozent des bisherigen Tempos. Neutrales Land nimmst du so schnell wie bisher. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 Prozent seines Landes pro Sekunde, auch mit grosser Übermacht. Hier stehen deine Truppen im Osten, der Westen ist leer, und Varnholm greift alle 20 Sekunden mit fast zehnfacher Übermacht an. Bisher hätte es fast die Hälfte deines Landes in einer Sekunde genommen, jetzt frisst es sich Schritt für Schritt hinein.',
+      map: { w: 300, h: 200, seed: 996, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 200, y: 100, box: [60, 0, 300, 200], troops: 600000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 35, y: 100, box: [0, 0, 60, 200], troops: 900000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { emptyWest(Q, 200); }]],
+      // before every attack the player gets the land back and the west is emptied again
+      loop: [4, 20, function (Q) { giveBack(Q, 60); emptyWest(Q, 200); Q.foe[0].troops = Math.max(Q.foe[0].troops, 6000000); Q.push(Q.foe[0], Q.me, 0.8, 62, 100); }]
+    },
     {
       n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
       text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
