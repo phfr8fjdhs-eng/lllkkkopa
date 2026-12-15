@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 197 | 15.12. | Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln | Nur auf der Pixel-Seite. Gleiche Karte wie 181, die Ansicht gleitet von selbst hinein und hinaus |
+| 196 | 15.12. | Pixel-Version: Zoomen auch nah sanft | Nur auf der Pixel-Seite. Gleiche Karte wie 181, die Ansicht gleitet von selbst hinein und hinaus |
 | 195 | 15.12. | Leeres Land ist nicht mehr gratis | Dein Reich mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 15 s mit 5 % an und kommt nur ein Stück weit (vorher nahm es mit dem ersten Angriff den ganzen Westen) |
 | 193 | 15.12. | Pixel-Version: Boote und Kriegsschiffe langsamer | Gleiche Karte wie 186; das Tempo gilt nur auf der Pixel-Seite |
 | 192 | 15.12. | Langes Spiel: Option «Alle Forschung» | Gleiche Karte wie 160, zwei Städte, alles erforscht; Tipp zeigt auf den Knopf «Forschung» |

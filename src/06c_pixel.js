@@ -242,10 +242,12 @@
   //          capMB (round 13): never more, in view too (the coarser stage stands in), parts included;
   //  upMax   (round 13) new tile pictures loaded onto the graphics card per frame at most, the rest next frame;
   //  budgetMs  work on the map pictures per frame on the page at most
+  //  stageMs, wholeMs, restMs, aheadN, aheadPhone  (15.12.2026) a new stage comes as one picture: its fade, how long the
+  //          whole view is waited for at most; the mouse still for restMs: so many tiles made ahead there
   //  plainLv   (13.12.2026, «three stages»: far the map of the normal game) from this stage of the
   //          zoom up (2: below zoom 3 on the Earth) no landscape: the plain map of the graphics card, as in
   //          the normal game; plainFadeMs: the cross-fade between it and the landscape, both ways
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, settleMs: 250, plainLv: 2, plainFadeMs: 220 };
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }

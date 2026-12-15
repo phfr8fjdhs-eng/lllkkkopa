@@ -2,6 +2,18 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Zoomen ohne einzelne Felder, 15.12.2026
+`node test/zoomladen.js` (Erde, Mausrad neben der Bildmitte, 1280 × 760, 2 Kerne, Grafikkarte in Software), je mehrere Läufe. «Fleckig»: Zeit, in der scharfe und unscharfe Kacheln nebeneinander standen oder einzeln einblendeten. «Scharf»: ab dem letzten Klick, mit Überblendung.
+
+| Mittel zu nah | fleckig vorher | fleckig jetzt | scharf vorher | scharf jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| PC, daheim (gleich nach dem Start) | 2,8–3,3 s | 0–0,2 s | 5,5–5,7 s | 3,2–4,9 s |
+| PC, anderer Ort | 1,7–1,8 s | 0 s | 3,4–4,6 s | 1,2–2,0 s |
+| Handy-Einstellung, daheim | 3,0–6,6 s | 0 s | 4,2–8,2 s | 1,5–3,2 s |
+| Handy-Einstellung, anderer Ort | 0,9–1,6 s | 0 s | 1,5–2,6 s | 0,8–1,2 s |
+
+Nah verschieben, 900 Pixel pro Sekunde, 3 s: Fläche mit der einfachen Karte in Klötzen vorher 86 %, jetzt 1,4 %. `speicher.js`: Heap 332 MB (vorher 333), Kacheln 28 MB (29), Bilder über 33 ms 1 bis 10 von 360 (8 und 9). Ein echtes Handy ist nicht gemessen.
+
 ## Speicher genau, 14.12.2026
 Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), Pixel-Version, Erde. Die Nachbildung erkennt sich nicht als Handy (Linux meldet keinen groben Zeiger), darum der Sparmodus von Hand (`?spar=kgw`); ein echtes iPhone nimmt ihn von selbst. Je drei Läufe, PSS aller Prozesse:
 
