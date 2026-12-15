@@ -13,6 +13,11 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
 4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 15 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
 
+## Öffentliches Repo `grenzland` (seit 15.12.2026)
+- Dieses Repo (`lllkkkopa`) wird privat: Code, Doku, Tests. Gespielt wird aus dem öffentlichen Repo `phfr8fjdhs-eng/grenzland`: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
+- `.github/workflows/veroeffentlichen.yml` kopiert bei jedem Push auf `main` die Dateien aus `docs/` dorthin. `.github/workflows/app.yml` baut die Windows-Version (`app/`, Electron) und legt sie in `grenzland` unter «Releases». Beides braucht das Secret `GRENZLAND_TOKEN` (Schlüssel nur für `grenzland`, läuft am 14.1.2027 ab, dann neu machen).
+- In `grenzland` nie von Hand etwas ändern, es wird überschrieben. Links für Spieler immer auf `grenzland` zeigen lassen, nicht auf `lllkkkopa`.
+
 ## Feste Regeln
 - Die Simulation muss auf jedem Gerät dieselben Zahlen liefern (Mehrspieler schickt nur Befehle). Darum `const Math = G.M`, Zufall nur über den RNG mit Startwert (`src/00_util.js`), kein `Math.random` oder `Date.now` in der Simulation. `node test/det.js` und `node test/posture.js` prüfen das.
 - Die Zahlen stammen aus dem OpenFront-Quellcode. Bewusste Abweichungen stehen in `doku/openfront-abgleich.md`; dort nachführen, wenn eine dazukommt.
