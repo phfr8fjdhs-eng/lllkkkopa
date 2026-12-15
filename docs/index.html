@@ -4922,6 +4922,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 194, date: '15.12.2026', title: 'Pixel-Version: Ganz weit auch im Pixel-Stil', lang: true, pixel: true,
+      text: 'Ganz weit draussen steht nicht mehr die Karte des normalen Spiels, sondern dieselbe einfache Pixel-Karte wie auf der mittleren Stufe: dieselben Farben für Wiese, Wald, Wüste, Schnee und Berge, das Wasser hell an der Küste und dunkel weiter draussen, nur die grossen Flüsse. Zoomst du hinein, wird es nur schärfer, nah kommen Relief, Baumkronen und Felder dazu. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself (as scene 185)
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(21, 15, N.fitZoom(12, 8)); else N.flyTo(30, 16, N.fitZoom(120, 72));
+      }
+    },
+    {
       n: 193, date: '15.12.2026', title: 'Pixel-Version: Boote und Kriegsschiffe langsamer', lang: true, pixel: true,
       text: 'Im Langen Spiel der Pixel-Version fahren Truppenboote und Kriegsschiffe jetzt langsamer, mit 60 Prozent des bisherigen Tempos. Die Handelsschiffe fahren gleich schnell wie bisher. Auf der Jagd ist ein Kriegsschiff immer noch schneller als ein Handelsschiff und fängt es ab.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -11293,6 +11311,41 @@ void main() {
       sea[m] = pack(Math.round(98 + (69 - 98) * k), Math.round(140 + (111 - 140) * k), Math.round(174 + (149 - 174) * k));   // one calm blue, a little lighter in the shallows
     }
     const LF = F > 1 ? F : 1, OW = Math.ceil(W / LF), OH = Math.ceil(H / LF), out = new Uint32Array(LF > 1 ? OW * OH : N);
+    // 14.12.2026 (Blackout: «ganz weit nicht die Standard-Map, sondern wie die erste Stufe der Pixel-Map,
+    // und so immer weiter rein wie Google Earth»): on the pixel page the map far out (src/06j_pixworld.js
+    // plainLv) in the colours of the landscape's simple look (its middle and far stage, detail 0,
+    // G.PIXMAP): the ground per cover, the calm forest, snow, the colour by height, the water in its steps
+    // from the coast, the rivers; flat, no relief, as those stages. So zooming in from it only sharpens.
+    const PX = G.VARIANT === 'pixel' && G.PIXMAP ? G.PIXMAP : null;
+    if (PX) {
+      const hx = function (h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+      const pk = function (c) { return pack(c[0], c[1], c[2]); };
+      const grd = PX.ground.map(function (h) { return h ? hx(h) : null; }), hyp = PX.hyp.map(function (h) { return hx(h.c); });
+      const wat = PX.water.map(hx), deep = PX.deep, fF = hx(PX.forestFar), snow = pk(hx(PX.snow[1])), riv = pk(hx(PX.river)), shal = pk(hx(PX.shallowC[0]));
+      const seaP = new Uint32Array(31);
+      for (let m = 0; m <= 30; m++) { const d = m * 2; let k = 0; while (k < deep.length && d > deep[k]) k++; seaP[m] = m <= 1 ? shal : pk(wat[Math.min(wat.length - 1, k)]); }   // (2 art pixels per field, as the far stage)
+      for (let oy = 0, o = 0; oy < OH; oy++) {
+        const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy, y2 = Math.min(hh - 1, y >> 1);
+        for (let ox = 0; ox < OW; ox++, o++) {
+          const x = LF > 1 ? Math.min(W - 1, ox * LF + (LF >> 1)) : ox, i = y * W + x;
+          if (!land[i]) { out[o] = seaP[Math.min(30, mag[i])]; continue; }
+          const f = feat[i];
+          if (f & 2) { out[o] = riv; continue; }                 // a great river (the far stage draws only those)
+          if (snowBit[i] || cover[i] === 6) { out[o] = snow; continue; }
+          const cv = cover[i], g0 = grd[cv] || grd[1], c = cv === 3 ? [fF[0], fF[1], fF[2]] : [g0[0], g0[1], g0[2]];
+          const h = e[y2 * hw + Math.min(hw - 1, x >> 1)];
+          for (let k = 0; k < 3; k++) {
+            const hp = PX.hyp[k];
+            let t = (h - hp.from) / hp.over;
+            if (t <= 0) continue;
+            t = (t > 1 ? 1 : t) * hp.k;
+            c[0] += (hyp[k][0] - c[0]) * t; c[1] += (hyp[k][1] - c[1]) * t; c[2] += (hyp[k][2] - c[2]) * t;
+          }
+          out[o] = pack(c[0] | 0, c[1] | 0, c[2] | 0);
+        }
+      }
+      return out;
+    }
     for (let oy = 0, o = 0; oy < OH; oy++) {
       const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy;
       const fy = Math.min(hh - 1, Math.max(0, (y + 0.5) / 2 - 0.5)), y0 = fy | 0, y1 = Math.min(hh - 1, y0 + 1), ty = fy - y0;
