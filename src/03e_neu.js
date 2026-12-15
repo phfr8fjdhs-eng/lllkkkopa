@@ -33,7 +33,7 @@
     g.postPaint(me, ids, vals);
   }
 
-  // scene 194: the own cells west of column x1 stand empty, their troops go to the cells east of it;
+  // scene 195: the own cells west of column x1 stand empty, their troops go to the cells east of it;
   // the net keeps the west thin (weights 0.2 and 6)
   function emptyWest(Q, x1) {
     const g = Q.g, me = Q.me, CS = G.POST.cell, post = me.post;
@@ -191,7 +191,7 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 194, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
+      n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
       text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
       map: { w: 300, h: 200, seed: 993, shapes: [rect(10, 20, 290, 180)] },
       me: { x: 200, y: 100, box: [70, 0, 300, 200], troops: 400000, gold: 300000 },
@@ -200,6 +200,24 @@
       events: [[0, function (Q) { emptyWest(Q, 190); }]],
       // before every attack the west is emptied again (the march would fill it slowly)
       loop: [6, 15, function (Q) { emptyWest(Q, 190); Q.push(Q.foe[0], Q.me, 0.05, 72, 100); }]
+    },
+    {
+      n: 194, date: '15.12.2026', title: 'Pixel-Version: Ganz weit auch im Pixel-Stil', lang: true, pixel: true,
+      text: 'Ganz weit draussen steht nicht mehr die Karte des normalen Spiels, sondern dieselbe einfache Pixel-Karte wie auf der mittleren Stufe: dieselben Farben für Wiese, Wald, Wüste, Schnee und Berge, das Wasser hell an der Küste und dunkel weiter draussen, nur die grossen Flüsse. Zoomst du hinein, wird es nur schärfer, nah kommen Relief, Baumkronen und Felder dazu. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself (as scene 185)
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(21, 15, N.fitZoom(12, 8)); else N.flyTo(30, 16, N.fitZoom(120, 72));
+      }
     },
     {
       n: 193, date: '15.12.2026', title: 'Pixel-Version: Boote und Kriegsschiffe langsamer', lang: true, pixel: true,

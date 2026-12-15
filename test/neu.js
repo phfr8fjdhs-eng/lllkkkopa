@@ -12,7 +12,8 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   // (15.12.2026: empty land no longer free) Varnholm has attacked the empty west at least twice and
   // taken only a little of it (before, its first attack ran through the whole west in a second)
-  194: (g, s) => { const me = g.human; if (s.t0 === undefined) s.t0 = me.tiles; if (me.inc.some((a) => a.active)) s.hit = (s.hit || 0) + (s.was ? 0 : 1); s.was = me.inc.some((a) => a.active); return s.hit >= 2 && !s.was && me.tiles > s.t0 * 0.9; },
+  195: (g, s) => { const me = g.human; if (s.t0 === undefined) s.t0 = me.tiles; if (me.inc.some((a) => a.active)) s.hit = (s.hit || 0) + (s.was ? 0 : 1); s.was = me.inc.some((a) => a.active); return s.hit >= 2 && !s.was && me.tiles > s.t0 * 0.9; },
+  194: (g) => count(g, UT.CITY) >= 3,   // (15.12.2026: far out the pixel colours; on the page only)
   193: (g) => SEEN[186](g),   // (15.12.2026: slower boats and warships in the pixel version; same map as 186)
   192: (g) => G.TECH.every((t) => g.human.tech && g.human.tech[t.id] === 1),   // (15.12.2026: option «Alle Forschung»; the scene does it by hand)
   191: (g) => g.units.filter((u) => u.type === G.UT.CITY && u.built && u.level >= 20).length >= 9,   // (14.12.2026: a town picture every 10 levels from 20 on; on the page only: nine towns of levels 20 to 100)

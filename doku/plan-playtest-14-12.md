@@ -80,8 +80,10 @@ Beide Kampfsysteme zeigen genau dasselbe. Dazu kommen in «Feste Grenzen» noch 
 3. **Neues Land nicht ganz leer** (`postGain`): Davon rate ich ab, denn damit stünden Truppen sofort an Orten, an die sie nicht marschiert sind.
 4. **Kessel** (die Vorschläge oben): Sie beheben den Ping-Pong nicht. Sie betreffen nur «Feste Grenzen», dort aber einen grossen Teil der Felder, und könnten getrennt folgen.
 
-### Umgesetzt (15.12.2026, Szene 194)
+### Umgesetzt (15.12.2026, Szene 195)
 Fix 1 mit **0.05 statt 0.1** (`G.COMBAT.densMin`), in beiden Kampfsystemen und allen Modi. Gegen den Ping-Pong wirken beide Werte gleich: Szene 0 von 6, ganze Spiele Grenzland 14 → 3, Feste Grenzen 8 → 4. Mit 0.1 behielte aber ein Verteidiger, der alles an die Grenze stellt, ein Drittel mehr Truppen als einer, der gleichmässig steht. Dann gäbe die Dichte Stärke, und `kampf.js` schlägt an. Mit 0.05 bleibt alles grün. Leeres Land ist etwa 8-mal schneller und 2.5-mal billiger zu nehmen als ein Feld mit Durchschnitt. Auch mit Angriffen von 10K und 100K gibt es in der Szene keinen Ping-Pong. Einzelheiten in `doku/aenderungen.md`.
+
+Geprüft in allen Modi (Langes Spiel und klassisch, Europa und Welt, beide Kampfsysteme): Ping-Pong im Sinn von «der Sieger verliert das Stück innert 1 s wieder an einen Dritten» noch 2 statt 9 Fälle, beide mit Angriffen von über einer Million.
 
 Offen: die Kessel (Fix 4) und, ob die Fälle mit grosser Übermacht zu schnell sind. Das gehört zu Phase 2.
 
