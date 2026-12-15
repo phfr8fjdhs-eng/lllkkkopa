@@ -191,6 +191,16 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
+      text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
+      map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [56, 45, 5],
+      // into the free land again and again, a quarter of the troops each time
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 6000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
       n: 197, date: '15.12.2026', title: 'Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln', lang: true, pixel: true,
       text: 'Beim Hineinzoomen sah man, wie die Felder eines nach dem anderen scharf wurden. Jetzt bleibt das gröbere Bild stehen, bis alles fertig ist, und wird dann auf einmal weich scharf. Geladen wird dort, wo der Mauszeiger steht (auf dem Handy zwischen den zwei Fingern), schon bevor du hineinzoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },

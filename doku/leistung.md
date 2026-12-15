@@ -14,6 +14,8 @@ Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`)
 
 Nah verschieben, 900 Pixel pro Sekunde, 3 s: Fläche mit der einfachen Karte in Klötzen vorher 86 %, jetzt 1,4 %. `speicher.js`: Heap 332 MB (vorher 333), Kacheln 28 MB (29), Bilder über 33 ms 1 bis 10 von 360 (8 und 9). Ein echtes Handy ist nicht gemessen.
 
+Zusammen mit «Ausbreitung gleitet» (Szene 198, Plan 1 Schritt 1): `speicher.js` gleich (Heap 332 MB, Kacheln 28 MB, über 33 ms 16 von 360). Speicher der Grafikkarte in `test/ausbreitung.js` (Karte «welt», je zwei Läufe): `zoom-vorladen` allein 24,0 und 24,6 MB, `ausbreitung-weich` allein 23,1 und 24,0 MB, beide zusammen 26,6 und 26,6 MB. Die 2,5 MB mehr sind die alten Überlagerungen, die beim Gleiten stehen bleiben (`t.ovOld`), dazu die vorgeladenen Kacheln; unter der Grenze von 32 MB.
+
 ## Speicher genau, 14.12.2026
 Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), Pixel-Version, Erde. Die Nachbildung erkennt sich nicht als Handy (Linux meldet keinen groben Zeiger), darum der Sparmodus von Hand (`?spar=kgw`); ein echtes iPhone nimmt ihn von selbst. Je drei Läufe, PSS aller Prozesse:
 
