@@ -53,3 +53,20 @@ Beide sind fertig, aber nicht auf `main`. Zuerst erledigen, weil Plan 2 an dense
 Stand im Gespräch, fehlte im Plan im Repo.
 - Nach Schritt 2 bis 5 Bilder vom Spielanfang, von Minute 20 und einem späten Spiel machen, am PC und auf dem Handy.
 - Höchstens fünf konkrete Vorschläge, was weg, kleiner oder zusammengelegt werden kann. Schwanasa wählt, erst dann bauen.
+
+### Befund Schritt 6 (15.12.2026)
+Bilder der Pixel-Version, Langes Spiel, Karte «Welt», Bedienung 100 %: Spielanfang, Minute 20 und Minute 45 (Sieg), am PC (1920 × 1080) und auf dem Handy (430 × 932), dazu der Forschungsbaum in Minute 20. Für die Bilder bekam der Testspieler Gold und Truppen und wurde nicht angegriffen, damit er bis Minute 45 lebt. Die Bilder liegen nicht im Repo. Ein Skript, das sie neu macht, gibt es noch nicht (vorhanden: `test/bedienung.js`, `test/forschung.js`).
+
+Was auffällt:
+- Forschung steht dreimal da: in der Bauleiste («Uni / Forschung»), im Truppenfeld («keine Uni · 0 Punkte/s») und als eigener Knopf «Forschung» unten rechts.
+- Alle paar Sekunden kommen «Seehandel bringt … Gold» und «Züge bringen … Gold». Auf dem Handy decken sie die Rangliste zu. Dasselbe steht schon im Truppenfeld («51 Stationen · +361K/min · ⚓ +97.8K/min»).
+- Die obere Leiste hat 13 Knöpfe und ist auf dem Handy so breit wie der Bildschirm.
+- Über dem Truppenfeld liegen die Angriffe (eine Zeile pro Angriff) und darüber «Verdichten / Ausdünnen». Im Feld steht noch einmal eine Reihe für die Truppen («Rechts ziehen: Keil / Abschnitt»).
+- Im Forschungsbaum steht seit Schritt 5 auch bei 1920 nur ein Zweig pro Reihe. Der Baum ist doppelt so lang wie vorher. Das Forschungsgeld nimmt eine ganze Reihe mit fünf grossen Knöpfen ein.
+
+**Vorschläge (Schwanasa wählt, noch nichts gebaut):**
+1. **Forschung nur noch zweimal:** Der Knopf «Forschung» unten rechts fällt weg. Das Feld «keine Uni / N Punkte/s» im Truppenfeld öffnet den Baum. Auf dem Handy wird die Reihe neben «Verdichten / Ausdünnen» frei.
+2. **Keine Meldungen für den Handel:** «Seehandel bringt» und «Züge bringen» fallen weg; die Zahl steht schon im Truppenfeld. Als Meldung bleibt nur, was selten ist und etwas verlangt, z. B. «Iran hat ein Handelsschiff von dir gekapert». Damit ist auch die Rangliste auf dem Handy nicht mehr zugedeckt.
+3. **Obere Leiste kürzer:** «Handelswege» (⇧B), «Länder einfärben» (⇧L), Ton und Vollbild kommen ins Menü; die Tasten bleiben. Damit sind es 9 Knöpfe statt 13, und auf dem Handy hat die Leiste Luft.
+4. **Truppen in einem Block:** «Verdichten / Ausdünnen» kommt als Reihe ins Truppenfeld, zu «Keil / Abschnitt». Die Angriffe stehen dann direkt über dem Feld. Ab drei Angriffen sind sie eine Zeile («3 Angriffe · 74K»), die beim Antippen aufgeht.
+5. **Forschungsbaum kürzer:** Ab 1600 Pixeln Breite stehen zwei Zweige nebeneinander («Land» neben «Schutz»). Das Forschungsgeld wird eine kleine Auswahl in der Kopfzeile neben «Punkte/s».
