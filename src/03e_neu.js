@@ -33,6 +33,22 @@
     g.postPaint(me, ids, vals);
   }
 
+  // scene 193: the own cells west of column x1 stand empty, their troops go to the cells east of it;
+  // the net keeps the west thin (weights 0.2 and 6)
+  function emptyWest(Q, x1) {
+    const g = Q.g, me = Q.me, CS = G.POST.cell, post = me.post;
+    if (!post || !g.CW) return;
+    const ids = [], vals = [], east = [];
+    let moved = 0, n = 0;
+    for (const c of post.cells.values()) {
+      const w = (c.id % g.CW) * CS < x1;
+      ids.push(c.id); vals.push(w ? 0.2 : 6);
+      if (w) { moved += c.u; c.u = 0; } else { east.push(c); n += c.n; }
+    }
+    for (const c of east) c.u += moved * c.n / Math.max(1, n);
+    for (let i = 0; i < ids.length; i += 500) g.postPaint(me, ids.slice(i, i + 500), vals.slice(i, i + 500));
+  }
+
   // a realm's cells between columns x0 and x1 get weight v; a nation keeps it (its own evening out
   // waits), so a scene can show a neighbour gathering troops
   function gather(Q, p, x0, x1, v) {
@@ -174,6 +190,17 @@
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 193, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
+      text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
+      map: { w: 300, h: 200, seed: 993, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 200, y: 100, box: [70, 0, 300, 200], troops: 400000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 35, y: 100, box: [0, 0, 70, 200], troops: 60000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { emptyWest(Q, 190); }]],
+      // before every attack the west is emptied again (the march would fill it slowly)
+      loop: [6, 15, function (Q) { emptyWest(Q, 190); Q.push(Q.foe[0], Q.me, 0.05, 72, 100); }]
+    },
     {
       n: 192, date: '15.12.2026', title: 'Langes Spiel: Option «Alle Forschung»', lang: true, research: true,
       text: 'Unter «Optionen» auf dem Startbildschirm gibt es neben «Unendlich Gold» und «Unendlich Truppen» jetzt «Alle Forschung». Im Langen Spiel ist damit der ganze Forschungsbaum von Anfang an erforscht, auch beide Seiten einer Wahl, ohne Uni und ohne Warten. Gut zum Ausprobieren aller Waffen. Hier ist schon alles erforscht: Öffne den Forschungsbaum.',

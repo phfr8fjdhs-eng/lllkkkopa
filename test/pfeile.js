@@ -64,6 +64,10 @@ const ok = (c, msg) => { if (!c) { console.log('FAIL', msg); process.exitCode = 
     h.troops = 200000;
     let foe = -1;
     for (const b of h.border) { for (const n of [b - 1, b + 1, b - g.W, b + g.W]) if (g.owner[n] && g.owner[n] !== h.id && map.land[n]) { foe = n; break; } if (foe >= 0) break; }
+    // nobody else moves while the band is measured: a nation striking back takes the land again and
+    // says nothing about the band (15.12.2026: with empty land no longer free the game before ran
+    // differently, Italy caught the attack with a counter-attack and took everything back)
+    for (const p of g.players) if (p && p !== h) p.ai = null;
     const tid = g.owner[foe], before = new Set();
     for (let i = 0; i < g.N; i++) if (g.owner[i] === h.id) before.add(i);
     // land that falls to us because it was enclosed (capturePocket) is not the attack's doing

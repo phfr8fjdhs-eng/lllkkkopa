@@ -30,6 +30,7 @@ const SZENE = process.argv[2] === 'szene';
 const KAMPF = process.argv[2] && process.argv[2] !== 'beide' && !SZENE ? [process.argv[2]] : ['grenzland', 'grenzen'];
 const MAP = process.argv[3] || 'europa', SEEDS = +(process.argv[4] || 3), TICKS = +(process.argv[5] || 15000);
 const MIN = +(process.env.MIN || 3000), DROP = 0.4, WIN = 10;
+const HIT = +(process.env.ANGRIFF || 1000);    // szene: troops in the attacks of B and C
 
 async function loadMap(id) {
   const maps = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'build', 'maps.json'), 'utf8'));
@@ -143,7 +144,7 @@ async function main() {
 // ---------- the case from play, by hand ----------
 function szene() {
   return loadMap('welt').then((map) => {
-    console.log('Szene: A (Mensch, 2 Mio. Truppen), B im Westen, C im Süden von beiden; B und C je 200K Truppen daheim. B greift A mit 1000 an, 1 s danach greift C B mit 1000 an.');
+    console.log('Szene: A (Mensch, 2 Mio. Truppen), B im Westen, C im Süden von beiden; B und C je 200K Truppen daheim. B greift A mit ' + HIT + ' an, 1 s danach greift C B mit ' + HIT + ' an.');
     console.log('Gemessen: Felder, die B von A und C von B nehmen, nach 1 s und nach 10 s; dazu was vom Angriff von B nach 1 s übrig ist.\n');
     const rows = [];
     for (const kampf of ['grenzland', 'grenzen']) for (const stand of ['gleich', 'frisch', 'front']) rows.push(play(map, kampf, stand));
@@ -155,7 +156,7 @@ function szene() {
         ' | davon per Kessel ' + r.pocket + ', per Rest ' + r.rest + (r.aDead ? ' | A ist tot' : ''));
       if (r.b10 > 0.2 * r.aTiles) bad++;
     }
-    console.log('\nPing-Pong (B nimmt mit 1000 Truppen mehr als 20 % von A): ' + bad + ' von ' + rows.length + ' Fällen');
+    console.log('\nPing-Pong (B nimmt mit ' + HIT + ' Truppen mehr als 20 % von A): ' + bad + ' von ' + rows.length + ' Fällen');
     process.exit(bad ? 1 : 0);
   });
 }
@@ -204,13 +205,13 @@ function play(map, kampf, stand) {
   book = new Map();
   // tiles that went from one player to another, by any way (or by the way given)
   const count = (from, to, w) => { let n = 0; for (const [k, v] of book) { const m = /^(\d+)>(\d+):(\w+)$/.exec(k); if (m && +m[1] === from.id && (!to || +m[2] === to.id) && (!w || m[3] === w)) n += v; } return n; };
-  g.attack(B, A.id, 1000, -1, firstTile(B, A));
+  g.attack(B, A.id, HIT, -1, firstTile(B, A));
   const bAt = B.out.find((x) => x.active);
   ticks(10, hold); const b1 = count(A, B), bLeft = bAt && bAt.active ? Math.round(bAt.troops) : 0;
   // «kurz danach»: C attacks what B has just taken, one second after B
   const ct = firstTile(C, B);
   let c1 = 0, c10 = 0, cA = 0, cAt = null;
-  if (ct >= 0) { g.attack(C, B.id, 1000, -1, ct); cAt = true; }
+  if (ct >= 0) { g.attack(C, B.id, HIT, -1, ct); cAt = true; }
   ticks(10, hold); if (cAt) c1 = count(B, C);
   ticks(80, hold); const b10 = count(A, B); if (cAt) { c10 = count(B, C); cA = count(A, C); }
   const pocket = count(A, null, 'kessel') + count(B, null, 'kessel'), rest = count(A, null, 'rest') + count(B, null, 'rest');
