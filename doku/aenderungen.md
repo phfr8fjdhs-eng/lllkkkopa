@@ -4,6 +4,18 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Ausbreitung gleitet statt zu springen (15.12.2026, Szene 198)
+Blackout: «wenn man sich ausbreitet, kommt es ruckartig, Ding, Ding, Ding … das sieht laggy aus»; auf dem Handy notfalls ohne, wenn es zu viel kostet. Nur Anzeige der Pixel-Version (`src/06j_pixworld.js`).
+- **Ursache:** Gebiete und Grenzen liegen pro Kachel (64 × 64 Felder) in einem Bild, das ein Worker neu rechnet. Eine Kachel durfte höchstens alle 300 ms neu, jede zu ihrer eigenen Zeit: Die Front sprang an vielen Stellen einzeln.
+- **Im Takt** (`S.ovBeat` 200 ms, Handy 300 ms; `BEAT`, `t.ovReqBeat`): Alle Kacheln im Bild, deren Gebiet sich geändert hat, werden im selben Takt angefragt. Was zurückkommt, wartet auf die anderen desselben Takts (`PEND`, `ovFlush`, höchstens `S.ovHold` 120 ms) und wird zusammen eingesetzt. Eine Kachel ohne Bild bekommt es weiter sofort.
+- **Gleiten** (`S.ovFadeMs` 200 ms, nur mit Grafikkarte): Das alte Bild bleibt (`t.ovOld`) und geht im Shader in das neue über (`uP`, `uF`, vormultipliert gemischt, darum wird eine Grenze, die bleibt, nie blasser). Danach geht das alte (`fadeSweep`, auch bei Kacheln, die nicht mehr im Bild sind). Auf dem Handy (Sparmodus) aus: Dort zeichnet die Grafikkarte sonst in jedem Bild neu. Zum Ausprobieren `?ovfade=300` (und `?ovbeat=`).
+- Gemessen mit dem neuen `test/ausbreitung.js` (Karte «welt», Ausbreitung alle 0,7 s, 10 s, Grafik in Software, vorher → nachher):
+  - mittel (zz 3): vorher 9,8 Wechsel pro Sekunde, fast immer eine Kachel allein (1,1), Abstand höchstens 400 ms; nachher 6,5 bis 7 Schritte pro Sekunde mit 2,4 bis 2,9 Kacheln zusammen, Abstand höchstens 310 ms, jeder Schritt gleitet.
+  - nah (zz 6): 5 → 4,4 bis 4,7 Schritte pro Sekunde (dort ändert sich meist nur eine Kachel), jeder gleitet.
+  - Kosten am Computer: Bilder über 33 ms 21 % → 29 bis 34 % (die Grafik läuft hier in Software, das Gleiten zeichnet in jedem Bild neu; auf einer echten Grafikkarte sind das ein paar Vierecke), Speicher der Grafikkarte 18,5 → 20 bis 21 MB.
+  - Handy (`PHONE=1`, Sparmodus, ohne Gleiten): Bilder über 33 ms 4,4 → 5,7 %, Grafikkarte 6,3 → 7,6 MB, 4 Schritte pro Sekunde mit 1,5 Kacheln.
+- Auf einem echten Handy nicht gemessen. Gleiten dort mit `?ovfade=300` ausprobieren.
+
 ## Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln (15.12.2026, Szene 197)
 Blackout: «man sieht immer die Felder, wie sie neu laden»; Wunsch: dort laden, wo der Pfeil ist, schon bevor man hineinzoomt. Nur Anzeige, nur Pixel-Version (`src/06j_pixworld.js`).
 - **Ein Bild statt vieler Felder** (`floorOf`, `SHOW`, `WAIT` in `PW.draw`): Eine neue Stufe erscheint erst, wenn jede sichtbare Kachel fertig ist, mit Gebieten, Grenzen und Nebel, und auf der Grafikkarte liegt. Bis dahin steht das Bild davor. Dann blendet die ganze Ansicht in `stageMs` (320 ms, vorher 150) über. Reicht die Zeit nicht (`wholeMs`, 4 s) oder lässt die Grenze der Kacheln keinen Platz, kommen sie einzeln, vom Zeiger nach aussen.

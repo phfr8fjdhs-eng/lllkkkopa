@@ -4948,6 +4948,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
+      text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
+      map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [56, 45, 5],
+      // into the free land again and again, a quarter of the troops each time
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 6000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
       n: 197, date: '15.12.2026', title: 'Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln', lang: true, pixel: true,
       text: 'Beim Hineinzoomen sah man, wie die Felder eines nach dem anderen scharf wurden. Jetzt bleibt das gröbere Bild stehen, bis alles fertig ist, und wird dann auf einmal weich scharf. Geladen wird dort, wo der Mauszeiger steht (auf dem Handy zwischen den zwei Fingern), schon bevor du hineinzoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
@@ -11309,7 +11319,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //  plainLv   (13.12.2026, «three stages»: far the map of the normal game) from this stage of the
   //          zoom up (2: below zoom 3 on the Earth) no landscape: the plain map of the graphics card, as in
   //          the normal game; plainFadeMs: the cross-fade between it and the landscape, both ways
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220 };
+  //  ovBeat, ovFadeMs, ovHold (15.12.2026, src/06j_pixworld.js ovFlush): the realms' overlays in view asked
+  //            for together every ovBeat ms, put in place together (waiting at most ovHold ms for the last),
+  //            the old one fading into the new over ovFadeMs (graphics card only); phones 300 / 300
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }
@@ -17374,7 +17387,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
 (function (G) {
   'use strict';
   const S = G.PIX_STYLE, PM = G.PixMap;
-  const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0, denied: 0 } };
+  // swaps: overlays put in place; swapT: the times of the last 256 (test/ausbreitung.js)
+  const PW = G.PixWorld = { stats: { jobs: 0, ms: 0, tiles: 0, bytes: 0, denied: 0, swaps: 0, swapT: [] } };
+  function swapNote() { const s = PW.stats; s.swaps++; s.swapT.push(perf.now()); if (s.swapT.length > 256) s.swapT.shift(); }
   // 13.12.2026 (as map viewers do: the stages next to the view are loaded ahead, prefetch): a strong device
   // (8 GB of memory and 8 cores or more, as Chrome reports them) keeps three times the tiles and runs more
   // tile workers, so the stage above and below the view fit beside it; phones keep the numbers of round 13
@@ -17385,6 +17400,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // with the screen. Display only. On phones by itself since 14.12.2026 (G.spar in src/06b_gl.js).
   const SPARK = !!(G.spar && G.spar('k'));
   PW.spark = SPARK;
+  // 15.12.2026: phones put overlays in place less often (their one overlay worker)
+  // (phones: no fade by default, its every-frame redraw costs; ?ovfade=300 tries it)
+  if (SPARK) { S.ovBeat = Math.max(S.ovBeat, 300); S.ovFadeMs = 0; }
+  if (typeof location !== 'undefined') { const mq = /[?&]ovfade=(\d+)/.exec(location.search), mb = /[?&]ovbeat=(\d+)/.exec(location.search); if (mq) S.ovFadeMs = +mq[1]; if (mb) S.ovBeat = +mb[1]; }   // (tests: test/ausbreitung.js)
   const perf = typeof performance !== 'undefined' ? performance : { now: function () { return 0; } };
 
   // ---------------------------------------------------------------- scale and stages
@@ -17458,7 +17477,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); } CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -17524,6 +17543,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // an ImageBitmap gives its memory back at once (round 11: its texture too, and the overlay's)
     freeImg(t.cv);
     if (t.ov && !t.ovBusy) freeImg(t.ov);
+    if (t.ovOld) { freeImg(t.ovOld); t.ovOld = null; }
+    if (t.ovNew) { freeImg(t.ovNew); t.ovNew = null; }
     statsUpd();
   }
   function evict() {
@@ -17586,6 +17607,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
     // but for what changed); not while the old one still waits for a worker (it would close it)
+    if (old && old.ovOld) { freeImg(old.ovOld); old.ovOld = null; }
     if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; if (t.ov.__own) t.ov.__own = t; if (t.ov.gltok) { if (road) t.ovVer = null; else t.ov.t = t; } }   // (round 12: a token kept for the new tile; one with roads now asks for an overlay with its bitmap)
     // (round 11: a tile made again was on screen already: no fade-in, PW.draw; its old picture goes)
     if (old) { t.shown = old.shown === undefined ? undefined : 0; if (old.cv && old.cv !== cv) { glDrop(old.cv); if (old.cv.close) old.cv.close(); } }
@@ -17943,6 +17965,45 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
   let OVW = null, OVFIRST = false;
+  // 15.12.2026 (Blackout: «die Ausbreitung kommt ruckartig, Ding, Ding, Ding»): the overlays of the
+  // tiles in view are asked for together once per beat (S.ovBeat; before: each tile at most every
+  // 300 ms, each at its own time) and put in place together (PEND, ovFlush); on the graphics card the
+  // old one then fades into the new over S.ovFadeMs (t.ovOld, the shader's uP), so the border glides
+  // instead of jumping. Display only.
+  const PEND = [], FADING = [];
+  let PENDAT = 0, BEAT = 0;
+  // an overlay into its tile; the one it replaces stays for the fade (only on the graphics card, and
+  // only when both have the same fog: a fog coming or going changes at once)
+  function ovPut(t, img, ver, fog) {
+    const old = t.ov;
+    if (old && GLX.on && S.ovFadeMs > 0 && !!t.ovFog === !!fog && old.width === img.width && old.height === img.height) {
+      if (t.ovOld) freeImg(t.ovOld);
+      t.ovOld = old; t.ovOldAt = perf.now(); PW.stats.fades = (PW.stats.fades || 0) + 1; if (FADING.indexOf(t) < 0) FADING.push(t);
+    } else if (old) freeImg(old);
+    t.ov = img;
+    if (!t.road && !img.getContext) { img.__own = t; img.__f = 'ov'; }   // (round 12: on a tile with roads the overlay is laid over them again, PW.reOverlay, in 2D: its bitmap stays)
+    t.ovVer = ver; t.ovFog = fog; swapNote();
+  }
+  // the overlays of a beat in place together: when no tile of that beat is still in work, or after S.ovHold
+  function ovFlush(now) {
+    if (!PEND.length) return;
+    let wait = false;
+    for (const t of OVBUSY) if (t.ov && t.ovReqBeat !== undefined && PEND.some(function (p) { return p.ovReqBeat === t.ovReqBeat; })) { wait = true; break; }
+    if (wait && now - PENDAT < S.ovHold) return;
+    for (const t of PEND) {
+      const img = t.ovNew; t.ovNew = null;
+      if (!img) continue;
+      if (CACHE.get(keyOf(t.lv, t.tx, t.ty)) !== t) { freeImg(img); continue; }
+      ovPut(t, img, t.ovNewVer, t.ovNewFog);
+    }
+    PEND.length = 0; PENDAT = 0;
+  }
+  // old overlays whose fade is over go, also of tiles not drawn any more
+  function fadeSweep(now) {
+    let n = 0;
+    for (const t of FADING) { if (t.ovOld && now - t.ovOldAt >= S.ovFadeMs) { freeImg(t.ovOld); t.ovOld = null; } if (t.ovOld) FADING[n++] = t; }
+    FADING.length = n;
+  }
   const OVBUSY = [];   // all tiles in work (PW.clear empties it)
   function ovWorker() {
     if (OVW !== null) return OVW;
@@ -17963,10 +18024,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           t.ovBusy = false;
           if (m.err) { PW.stats.ovErr = m.err; return; }
           if (m.gen !== GEN) return;
-          if (t.ov) { glDrop(t.ov); if (t.ov.close) t.ov.close(); }
-          if (m.bm) { t.ov = m.bm; if (!t.road) { m.bm.__own = t; m.bm.__f = 'ov'; } }   // (round 12: on a tile with roads the overlay is laid over them again, PW.reOverlay, in 2D: its bitmap stays)
-          else { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); t.ov = cv; }
-          t.ovVer = t.ovWant; t.ovFog = t.ovFogWant;
+          let img = m.bm;
+          if (!img) { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); img = cv; }
+          // 15.12.2026: a tile that has an overlay waits for the others of its beat (ovFlush), so the
+          // front moves in one step on the whole screen; one without any gets it at once
+          if (t.ov && t.ovReqBeat !== undefined) { if (t.ovNew) freeImg(t.ovNew); t.ovNew = img; t.ovNewVer = t.ovWant; t.ovNewFog = t.ovFogWant; if (PEND.indexOf(t) < 0) PEND.push(t); if (!PENDAT) PENDAT = perf.now(); }
+          else ovPut(t, img, t.ovWant, t.ovFogWant);
         };
         pool.push(slot);
       }
@@ -17984,11 +18047,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (w) {
       // a few at a time; a tile that has one waits a little (the front changes every tick), so the
       // tiles without any come first and none starves
-      if (OVBUSY.length >= 4 * w.length || (OV && OVFIRST) || (OV && perf.now() - (t.ovAt || 0) < 300)) return OV;
+      if (OVBUSY.length >= 4 * w.length || (OV && OVFIRST) || (OV && (t.ovReqBeat === BEAT || t.ovNew))) return OV;
       let slot = w[0];
       for (const q of w) if (q.busy.length < slot.busy.length) slot = q;
       t.ovAt = perf.now();
-      t.ovBusy = true; t.ovWant = ver; OVBUSY.push(t); slot.busy.push(t);
+      t.ovBusy = true; t.ovWant = ver; t.ovReqBeat = OV ? BEAT : undefined; OVBUSY.push(t); slot.busy.push(t);
       const m = ovJob(g, t, K, viewObj);
       t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
@@ -18875,12 +18938,23 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // page's roads, so a road has one colour on its whole length, in a town and between)
     OVN = 0;
     ctx.imageSmoothingEnabled = lv > 2;
+    const tNow = perf.now();
+    BEAT = Math.floor(tNow / S.ovBeat);
+    ovFlush(tNow);
+    if (FADING.length) fadeSweep(tNow);
     OVFIRST = drawn.some(function (t) { return !t.ov && !t.ovBusy; });
     drawn.sort(function (a, b) { return Math.abs(a.tx + 0.5 - cxm) + Math.abs(a.ty + 0.5 - cym) - Math.abs(b.tx + 0.5 - cxm) - Math.abs(b.ty + 0.5 - cym); });
     let noOv = 0;
     for (const t of drawn) {
       const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
-      if (ov) { const F0 = fieldsOf(t.lv); ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); ctx.globalAlpha = 1; continue; }
+      if (ov) {
+        const F0 = fieldsOf(t.lv);
+        // 15.12.2026: the overlay it replaced fades into this one (graphics card only, GLCTX.prev)
+        if (t.ovOld) { const a = (tNow - t.ovOldAt) / S.ovFadeMs; if (a >= 1 || ov !== t.ov || !ctx.gl) { freeImg(t.ovOld); t.ovOld = null; } else { ctx.prev = t.ovOld; ctx.mix = Math.max(0, a); } }
+        ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); ctx.globalAlpha = 1;
+        ctx.prev = null; ctx.mix = 1;
+        continue;
+      }
       noOv++;
       // no overlay yet: a coarser tile's overlay (round 7: the same edge of the fog), else the fog of
       // the game, smooth, over this tile (never a bright square)
@@ -19013,16 +19087,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // smoothed. A tile and its overlay (realms, borders, fog) at the same place go in one pass. Each
   // picture is loaded once, and again when it changed (__v); its texture goes with its tile (glDrop) or
   // after two seconds unused. Without WebGL 2 (or ?pixgl=0, or the context lost) the 2D path as before.
-  const GLX = { nq: 0, px: 0, nup: 0, upPx: 0, upLeft: 0, held: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null], alias: [] };
+  const GLX = { nq: 0, px: 0, nup: 0, upPx: 0, upLeft: 0, held: 0, on: false, tried: false, gl: null, cv: null, u: null, tex: new Map(), frame: 0, w: 0, h: 0, unit: 0, bound: [null, null, null], alias: [] };
   const GLVS = '#version 300 es\nuniform vec4 uDst; uniform vec4 uSrc; uniform vec4 uSrc2; uniform vec2 uView; out vec2 vT; out vec2 vO;\n' +
     'void main() { vec2 p = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)); vT = uSrc.xy + p * uSrc.zw; vO = uSrc2.xy + p * uSrc2.zw;\n' +
     ' vec2 d = (uDst.xy + p * uDst.zw) / uView; gl_Position = vec4(d.x * 2.0 - 1.0, 1.0 - d.y * 2.0, 0.0, 1.0); }';
-  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform float uA; uniform float uM; in vec2 vT; in vec2 vO; out vec4 o;\n' +
-    'void main() { vec4 c = texture(uT, vT); if (uM > 0.5) { vec4 q = texture(uO, vO); c = q + c * (1.0 - q.a); } o = c * uA; }';
+  // 15.12.2026: uP the overlay an overlay replaces, uF how far the fade has come (1: none); both
+  // premultiplied, so the mix is exact (no border paler halfway)
+  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform sampler2D uP; uniform float uA; uniform float uM; uniform float uF; in vec2 vT; in vec2 vO; out vec4 o;\n' +
+    'void main() { vec4 c = texture(uT, vT); if (uM > 0.5) { vec4 q = texture(uO, vO); if (uF < 1.0) q = mix(texture(uP, vO), q, uF); c = q + c * (1.0 - q.a); } else if (uF < 1.0) c = mix(texture(uP, vT), c, uF); o = c * uA; }';
   function glDrop(img) {
     if (!img || !GLX.gl) return;
     const e = GLX.tex.get(img);
-    if (e) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = null; }
+    if (e) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = GLX.bound[2] = null; }
   }
   PW.glInit = function (under) {
     if (GLX.tried) return GLX.on;
@@ -19042,8 +19118,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr);
       const U = function (n) { return gl.getUniformLocation(pr, n); };
-      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM') };
-      gl.uniform1i(U('uT'), 0); gl.uniform1i(U('uO'), 1);
+      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM'), f: U('uF') };
+      gl.uniform1i(U('uT'), 0); gl.uniform1i(U('uO'), 1); gl.uniform1i(U('uP'), 2); gl.uniform1f(GLX.u.f, 1); GLX.fm = 1;
       gl.bindVertexArray(gl.createVertexArray());
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -19065,8 +19141,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // ones drawn (another camera, a new or changed picture). Else the canvas keeps its picture: a view
   // that stands still costs the graphics card nothing, and a second View.draw in the same frame
   // with the same camera neither (the software graphics of the tests fills about 10 ms per screen)
-  const ST = 11;   // numbers per quad: source x, y, w, h, target x, y, w, h, smooth, alpha, overlay
-  const REC = { n: 0, img: [], v: [], f: new Float64Array(0), sea: -1 }, LAST = { n: -1, img: [], v: [], f: new Float64Array(0), w: 0, h: 0, sea: -2 };
+  const ST = 12;   // numbers per quad: source x, y, w, h, target x, y, w, h, smooth, alpha, overlay, fade (1: none; REC.img2 the old one)
+  const REC = { n: 0, img: [], img2: [], v: [], f: new Float64Array(0), sea: -1 }, LAST = { n: -1, img: [], img2: [], v: [], f: new Float64Array(0), w: 0, h: 0, sea: -2 };
   let PAIR = new Int32Array(0);
   PW.glFrame = function (cvw, cvh, sea) {
     if (!GLX.on) return null;
@@ -19079,7 +19155,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (GLX.alias.length) { for (const img of GLX.alias) GLX.tex.delete(img); GLX.alias.length = 0; }
     // textures unused for two seconds go (a part, the fog, a picture let go without glDrop); not those
     // of the tiles in the cache, which live only there (round 12; they go with their tile, glDrop)
-    if (GLX.frame % 60 === 0) for (const [img, e] of GLX.tex) if (!(img.gltok && tokLive(img)) && e.used < GLX.frame - 120) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = null; }
+    if (GLX.frame % 60 === 0) for (const [img, e] of GLX.tex) if (!(img.gltok && tokLive(img)) && e.used < GLX.frame - 120) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = GLX.bound[2] = null; }
     GLCTX.globalAlpha = 1; GLCTX.imageSmoothingEnabled = false; GLCTX.ov = false;
     return GLCTX;
   };
@@ -19087,7 +19163,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!GLX.on) return;
     const gl = GLX.gl, cv = GLX.cv, n = REC.n, f = REC.f;
     let same = LAST.n === n && LAST.sea === REC.sea && LAST.w === cv.width && LAST.h === cv.height;
-    for (let i = 0; i < n && same; i++) if (REC.img[i] !== LAST.img[i] || REC.v[i] !== LAST.v[i]) same = false;
+    for (let i = 0; i < n && same; i++) if (REC.img[i] !== LAST.img[i] || REC.v[i] !== LAST.v[i] || REC.img2[i] !== LAST.img2[i]) same = false;
     for (let i = 0; i < n * ST && same; i++) if (f[i] !== LAST.f[i]) same = false;
     if (same) return;
     GLX.nd = (GLX.nd || 0) + 1;
@@ -19110,19 +19186,20 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
     for (let i = 0; i < n; i++) if (PAIR[i] !== -2) glQuad(i, PAIR[i]);
     // what was drawn, for the next frame (the lists swap)
-    const ti = LAST.img, tv = LAST.v, tf = LAST.f;
-    LAST.img = REC.img; LAST.v = REC.v; LAST.f = REC.f; LAST.n = n; LAST.sea = sea; LAST.w = cv.width; LAST.h = cv.height;
-    REC.img = ti; REC.v = tv; REC.f = tf;
+    const ti = LAST.img, tv = LAST.v, tf = LAST.f, t2 = LAST.img2;
+    LAST.img = REC.img; LAST.v = REC.v; LAST.f = REC.f; LAST.img2 = REC.img2; LAST.n = n; LAST.sea = sea; LAST.w = cv.width; LAST.h = cv.height;
+    REC.img = ti; REC.v = tv; REC.f = tf; REC.img2 = t2;
   };
-  function rec(img, sx, sy, sw, sh, dx, dy, dw, dh, smooth, alpha, ov) {
+  function rec(img, sx, sy, sw, sh, dx, dy, dw, dh, smooth, alpha, ov, prev, mix) {
     if (!img || !(img.width > 0) || alpha <= 0) return;
     const i = REC.n++, o = i * ST;
     if (REC.f.length < o + ST) { const f2 = new Float64Array(Math.max(64 * ST, REC.f.length * 2)); f2.set(REC.f); REC.f = f2; }
     const f = REC.f;
-    REC.img[i] = img; REC.v[i] = img.__v || 0;
-    f[o] = sx; f[o + 1] = sy; f[o + 2] = sw; f[o + 3] = sh; f[o + 4] = dx; f[o + 5] = dy; f[o + 6] = dw; f[o + 7] = dh; f[o + 8] = smooth ? 1 : 0; f[o + 9] = alpha; f[o + 10] = ov ? 1 : 0;
+    REC.img[i] = img; REC.v[i] = img.__v || 0; REC.img2[i] = prev && mix < 1 ? prev : null;
+    f[o] = sx; f[o + 1] = sy; f[o + 2] = sw; f[o + 3] = sh; f[o + 4] = dx; f[o + 5] = dy; f[o + 6] = dw; f[o + 7] = dh; f[o + 8] = smooth ? 1 : 0; f[o + 9] = alpha; f[o + 10] = ov ? 1 : 0; f[o + 11] = REC.img2[i] ? mix : 1;
     const e = GLX.tex.get(img);
     if (e) e.used = GLX.frame;
+    if (REC.img2[i]) { const e2 = GLX.tex.get(REC.img2[i]); if (e2) e2.used = GLX.frame; }
   }
   // round 13, block 1 (point 2; Babylon.js and 3DTilesRenderer load a few textures per frame, doku/recherche-runde13.md):
   // may this tile's picture be drawn this frame? Yes when its texture is there; a new one only while
@@ -19179,7 +19256,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   }
   // a token's tile still in the cache and holding it (else its texture goes after two seconds unused:
   // a tile let go by PW.clear, or replaced while its overlay went another way)
-  function tokLive(tok) { const t = tok.t; return CACHE.get(keyOf(t.lv, t.tx, t.ty)) === t && (t.cv === tok || t.ov === tok); }
+  function tokLive(tok) { const t = tok.t; return CACHE.get(keyOf(t.lv, t.tx, t.ty)) === t && (t.cv === tok || t.ov === tok || t.ovOld === tok); }
   // quad i of the list, with quad j (its overlay) in the same pass when j >= 0
   function glQuad(i, j) {
     const gl = GLX.gl, u = GLX.u, f = REC.f, o = i * ST;
@@ -19194,15 +19271,20 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (e2) { m = 1; gl.uniform4f(u.src2, f[p] / e2.w, f[p + 1] / e2.h, f[p + 2] / e2.w, f[p + 3] / e2.h); }
     }
     if (GLX.m !== m) { gl.uniform1f(u.m, m); GLX.m = m; }
+    // 15.12.2026: the overlay's old picture on unit 2 while it fades (same size, same place in it)
+    const k = j >= 0 ? j : i, pk = REC.img2[k];
+    let fm = 1;
+    if (pk && (j >= 0 || f[o + 10])) { const ek = GLX.tex.get(REC.img[k]), ep = bindTex(2, pk, f[k * ST + 8] > 0); if (ep && ek && ep.w === ek.w && ep.h === ek.h) fm = f[k * ST + 11]; }
+    if (GLX.fm !== fm) { gl.uniform1f(u.f, fm); GLX.fm = fm; }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); GLX.nq++; GLX.px += Math.max(0, Math.min(GLX.w, f[o + 4] + f[o + 6]) - Math.max(0, f[o + 4])) * Math.max(0, Math.min(GLX.h, f[o + 5] + f[o + 7]) - Math.max(0, f[o + 5]));   // (round 13: the area filled, test/speicher.js)
     // (an overlay that could not be loaded: the landscape alone; one that was: drawn)
   }
   const GLCTX = {
-    gl: true, ov: false, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over',
+    gl: true, ov: false, prev: null, mix: 1, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over',
     save: function () {}, restore: function () { this.globalAlpha = 1; }, setTransform: function () {},
     drawImage: function (img, a, b, c, d, e, f, g, h) {
-      if (e === undefined) rec(img, 0, 0, img.width, img.height, a, b, c, d, this.imageSmoothingEnabled, this.globalAlpha, this.ov);
-      else rec(img, a, b, c, d, e, f, g, h, this.imageSmoothingEnabled, this.globalAlpha, this.ov);
+      if (e === undefined) rec(img, 0, 0, img.width, img.height, a, b, c, d, this.imageSmoothingEnabled, this.globalAlpha, this.ov, this.prev, this.mix);
+      else rec(img, a, b, c, d, e, f, g, h, this.imageSmoothingEnabled, this.globalAlpha, this.ov, this.prev, this.mix);
     }
   };
 
