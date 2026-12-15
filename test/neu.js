@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  200: (g) => g.human.units.some((u) => u.type === UT.PORT),   // (15.12.2026: the build bar in the middle, with names; on the page only)
   199: (g) => g.human.units.filter((u) => u.type === UT.CITY).length === 2,   // (15.12.2026: the size of the controls; on the page only)
   198: (g) => g.human.tiles > 2500,   // (15.12.2026: the realm spreads; its border glides on the page only)
   197: (g) => SEEN[181](g),   // (15.12.2026: a stage shown as one picture, made ahead at the mouse; on the page only, test/zoomladen.js)

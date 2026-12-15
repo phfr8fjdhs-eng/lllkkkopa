@@ -191,6 +191,14 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 200, date: '15.12.2026', title: 'Pixel-Version: Bauleiste in der Mitte, mit Namen', lang: true, pixel: true,
+      text: 'Die Bauleiste steht jetzt unten in der Mitte, mit grösseren Bildern, und unter jedem Bild steht sein Name und der Preis: «Stadt», «Flugplatz», «Bomber». Lange Namen sind gekürzt («H-Bombe»). Reihenfolge, Tasten und die vier Gruppen (Taste R) bleiben. Ist neben dem Truppenfeld zu wenig Platz, rückt sie nach rechts oder darüber. Auf dem Handy zeigt das Baumenü die Namen wie bisher.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.PORT, 70, 100, 1]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Name und Preis unter jedem Bild. Taste R wechselt die Gruppe.', el: '#hotbar' }]
+    },
+    {
       n: 199, date: '15.12.2026', title: 'Pixel-Version: Bedienung wieder gross und einstellbar', lang: true, pixel: true,
       text: 'Rangliste, Truppenfeld, Bauleiste und die Knöpfe oben sind wieder in voller Grösse (vorher 80 %). Mit «−» und «+» oben rechts oder im Menü stellst du sie zwischen 80 und 150 % ein; das bleibt gespeichert. Was auf dem Bildschirm keinen Platz hat, bleibt von selbst kleiner, auf dem Handy etwa die Knöpfe oben.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

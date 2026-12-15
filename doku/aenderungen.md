@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Bauleiste in der Mitte, mit Namen (15.12.2026, Szene 200)
+Plan 1, Schritt 3. Die Bauleiste (`#hotbar`) stand links neben dem Truppenfeld (`left: 448px`), zeigte unter den Bildern nur den Preis und fehlte unter 1160 px Breite. Nur Pixel-Version (`src/template.html`, `src/07_ui.js`).
+- **Name unter jedem Bild**, darunter der Preis. Lange Namen gekürzt, nie abgeschnitten (`SHORT`): Posten, Silo, Rak.-Abwehr, Schlachtsch., Träger, H-Bombe, Marschflug., Kurzstrecke, Bunkerbr., Thermobar, Aufklärer, Satellit. Der Knopf ist so breit wie sein Name, mindestens 68 px. Bilder 60 × 40 statt 46 × 31. «Uni» trägt darunter «Forschung», «Liste» darunter «alle».
+- **Unten in der Mitte** (`left: 0; right: 0; margin: auto`, gilt bei jeder Grösse der Bedienung). Stösst sie ans Truppenfeld, rückt sie so weit nach rechts wie nötig und bleibt unten (`--hbX`); ist auch dort kein Platz (der Knopf «Forschung» unten rechts), steht sie links über dem Truppenfeld (`--hbB`, `raiseBar`), damit die Mitte der Karte frei bleibt. Die Meldung (toast) steht immer darüber (`--toastB`).
+- Jetzt auf jedem Bildschirm mit Maus ab 700 px Breite, nicht erst ab 1160 px. Reihenfolge (Wunsch vom 24.11.), Tasten und die vier Gruppen bleiben. Auf dem Handy keine zweite Leiste: Das Baumenü zeigt schon in allen vier Gruppen den ganzen Namen (geprüft).
+- Auf 1280 × 760 bei 100 % steht sie unten rechts neben dem Truppenfeld (Mitte bei 60 %), auf 1920 × 1080 genau in der Mitte. Neuer Test `test/bedienung.js` für Schritt 2 und 3.
+
 ## Pixel-Version: Bedienung wieder gross und einstellbar (15.12.2026, Szene 199)
 Plan 1, Schritt 2 (`doku/plan-1-bedienung.md`, Playtest 14.12.): Die Bedienung war seit Runde 14 ab 700 px Breite auf 80 % (Knöpfe oben 85 %) verkleinert, einstellen liess sie sich nicht. Nur Pixel-Version (`src/template.html`, `src/07_ui.js`).
 - **Standard wieder 100 %.** Stufen 80, 90, 100, 115, 130, 150 % in `cfg.ui`, gespeichert wie die anderen Einstellungen. «−» und «+» stehen in der Leiste oben rechts (`#bUiLess`, `#bUiMore`, Titel mit der Stufe) und im Menü («Grösse der Bedienung»). Wirkt sofort.

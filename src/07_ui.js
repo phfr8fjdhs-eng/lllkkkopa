@@ -92,6 +92,10 @@
   }
   const snd = function (name, gap) { G.Audio.play(name, gap); };
   const plain = function (t) { return G.UNAME[t].replace('\u00AD', ''); };
+  // Plan 1, step 3 (15.12.2026): the names under the pictures of the pixel version's build bar, short
+  // ones for the long names (a whole word, never cut off)
+  const SHORT = { 1: 'Posten', 3: 'Silo', 4.5: 'Rak.-Abwehr', 7.5: 'Schlachtsch.', 7.7: 'Träger', 13: 'Atombombe', 14: 'H-Bombe', 17: 'Marschflug.', 18: 'Satellit', 20: 'Bunkerbr.', 21: 'Thermobar', 22: 'Kurzstrecke', 25: 'Aufklärer' };
+  const short = function (t) { return SHORT[t] || plain(t); };
   // what only the Arsenal mode has
   const armory = function (t) { return t === UT.LASER || t === UT.CLOAK; };
   const langOnly = function (t) { return t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
@@ -992,12 +996,12 @@
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
     const items = cells.map(function (c) {
       return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(c.b.note) + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + pxIcon(c.b.t, 46, 31, svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? pxIcon(c.b.t, 60, 40, svg(c.b.icon, 28)) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : pxIcon(c.b.t, 46, 31, svg(c.b.icon, 22))) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
-    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Unis: ohne Uni keine Forschung"><kbd></kbd>' + svg('flask', 22) + '<span>Uni</span></button>' : '';
-    const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', 22) + '<span>Liste</span></button>' : '';
+    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Unis: ohne Uni keine Forschung"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
+    const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', PIX ? 28 : 22) + (PIX ? '<b class="hn">Liste</b><span>alle</span>' : '<span>Liste</span>') + '</button>' : '';
     el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
     fitHud();
   }
@@ -1244,12 +1248,39 @@
     }
     return false;
   }
+  // Plan 1, step 3: the build bar stands in the middle at the bottom. Where it would cover the troop
+  // panel or the buttons above it, it moves right as far as needed (--hbX), staying at the bottom;
+  // with no room there either (a narrow screen, a large step) it stands above the troop panel, on
+  // the left, so the middle of the map stays free (--hbB). z: its zoom (the offsets are zoomed too)
+  function raiseBar(z) {
+    const st = document.body.style, set = function (k, v) { if (st.getPropertyValue(k) !== v) st.setProperty(k, v); };
+    set('--hbB', '8px'); set('--hbX', '0px');
+    const hb = hudRect('hotbar');
+    if (!hb) return;
+    const meet = function (a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+    let right = -Infinity, top = Infinity, left = Infinity;
+    for (const id of ['ctrl', 'netBar', 'aimBar', 'brushBtns']) {
+      const r = hudRect(id);
+      if (!r) continue;
+      if (meet(r, hb)) right = Math.max(right, r.right);
+      left = Math.min(left, r.left); top = Math.min(top, r.top);
+    }
+    if (right === -Infinity) return;
+    let end = innerWidth - 8;
+    const tf = hudRect('techFab');
+    if (tf && tf.top < hb.bottom && hb.top < tf.bottom) end = Math.min(end, tf.left - 6);
+    const dx = right + 8 - hb.left;
+    if (hb.right + dx <= end) { set('--hbX', (dx / z).toFixed(1) + 'px'); return; }
+    set('--hbX', ((left - hb.left) / z).toFixed(1) + 'px');
+    set('--hbB', Math.ceil((innerHeight - top + 6) / z) + 'px');
+  }
   function fitHud() {
     if (!PIX || !game || $('hud').hidden) return;
     const W = innerWidth, H = innerHeight, want = Math.max(0, UI_STEPS.indexOf(cfg.ui)), lv = [want, want, want], st = document.body.style;
     const meet = function (a, b) { return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
     for (let k = 0; k < 3 * UI_STEPS.length; k++) {
       for (let i = 0; i < 3; i++) { const v = String(UI_STEPS[lv[i]] / 100); if (st.getPropertyValue(UI_GROUPS[i][0]) !== v) st.setProperty(UI_GROUPS[i][0], v); }
+      raiseBar(UI_STEPS[lv[2]] / 100);
       const R = UI_GROUPS.map(function (g) { return g[1].map(hudRect).filter(Boolean); }), bad = [false, false, false];
       for (let i = 0; i < 3; i++) {
         for (const r of R[i]) if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) bad[i] = true;
@@ -1273,6 +1304,8 @@
     let news = 8;
     if (W >= 700) for (const id of UI_GROUPS[2][1]) { const r = hudRect(id); if (r && r.right > W - 348) news = Math.max(news, Math.ceil(H - r.top) + 6); }
     st.setProperty('--newsB', news + 'px');
+    const hb = hudRect('hotbar');
+    st.setProperty('--toastB', (hb ? Math.ceil(H - hb.top) + 8 : W >= 700 ? 40 : 132) + 'px');
     uiBtns();
   }
   function uiBtns() {
