@@ -11,7 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 193 | 15.12. | Leeres Land ist nicht mehr gratis | Dein Reich mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 15 s mit 5 % an und kommt nur ein Stück weit (vorher nahm es mit dem ersten Angriff den ganzen Westen) |
+| 194 | 15.12. | Leeres Land ist nicht mehr gratis | Dein Reich mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 15 s mit 5 % an und kommt nur ein Stück weit (vorher nahm es mit dem ersten Angriff den ganzen Westen) |
+| 193 | 15.12. | Pixel-Version: Boote und Kriegsschiffe langsamer | Gleiche Karte wie 186; das Tempo gilt nur auf der Pixel-Seite |
 | 192 | 15.12. | Langes Spiel: Option «Alle Forschung» | Gleiche Karte wie 160, zwei Städte, alles erforscht; Tipp zeigt auf den Knopf «Forschung» |
 | 189 | 14.12. | Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger | Nur auf der Pixel-Seite. Gleiche Karte wie 186; Ostland eingefärbt, das eigene Land nicht, der eigene Streifen an der Grenze breit und kräftig |
 | 187 | 14.12. | Pixel-Version: kein Ersatzzug mehr neben dem Bahnhof | Nur auf der Pixel-Seite. Gleiche Karte wie 182; die Ansicht fliegt nah an die Grossstadt: Bahnhof ohne Abstellgleis |

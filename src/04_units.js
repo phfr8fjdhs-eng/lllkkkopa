@@ -557,11 +557,11 @@
       return;
     }
     if (u.retreat) {
-      if (u.pi > 0) { for (let n = this.stride(u); n > 0 && u.pi > 0; n--) { u.pi--; this.setPos(u, u.path[u.pi]); } }
+      if (u.pi > 0) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi > 0; n--) { u.pi--; this.setPos(u, u.path[u.pi]); } }
       else { p.troops += u.troops; this.removeUnit(u); }
       return;
     }
-    if (u.pi < u.path.length - 1) { for (let n = this.stride(u); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
+    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     this.removeUnit(u);
     if (this.lang && this.has(p, 'marinf')) u.troops *= G.LANG.marines;   // «Langes Spiel»: research Marineinfanterie
     this.landBoat(u);
@@ -883,7 +883,7 @@
           this.removeUnit(u);
           return;
         }
-        if (u.path && u.pi < u.path.length - 1) for (let n = this.stride(u, this.pace * spd); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+        if (u.path && u.pi < u.path.length - 1) for (let n = this.stride(u, this.paceWar * spd); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
         else if (!u.wait && this.nearQ.length <= 12) this.sail(u, sp.water, true, 'dock');
         return;
       }
@@ -974,12 +974,12 @@
       else if (!u.wait && this.nearQ.length < 12 && (u.hunt !== tg || (T + u.id) % 10 === 0)) {
         // Cut it off instead of trailing behind: aim for the first tile of the merchant's own
         // route that this ship (twice as fast on the chase) reaches no later than the merchant.
-        const tp = tg.path, sp = this.pace;
+        const tp = tg.path, sp = this.paceWar, sm = this.pace;   // (own pace, the merchant's pace)
         let aim = tg.tile;
         for (let k = 4; tp && tg.pi + k < tp.length; k += 4) {
           const t = tp[tg.pi + k], ax = t % W - u.x, ay = ((t / W) | 0) - u.y;
           aim = t;
-          if (Math.sqrt(ax * ax + ay * ay) / (2 * sp) <= k / sp) break;
+          if (Math.sqrt(ax * ax + ay * ay) / (2 * sp) <= k / sm) break;
         }
         u.hunt = tg;
         this.sail(u, aim, false, 'hunt');
@@ -988,7 +988,7 @@
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.pace * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;

@@ -33,7 +33,7 @@
     g.postPaint(me, ids, vals);
   }
 
-  // scene 193: the own cells west of column x1 stand empty, their troops go to the cells east of it;
+  // scene 194: the own cells west of column x1 stand empty, their troops go to the cells east of it;
   // the net keeps the west thin (weights 0.2 and 6)
   function emptyWest(Q, x1) {
     const g = Q.g, me = Q.me, CS = G.POST.cell, post = me.post;
@@ -191,7 +191,7 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 193, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
+      n: 194, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
       text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
       map: { w: 300, h: 200, seed: 993, shapes: [rect(10, 20, 290, 180)] },
       me: { x: 200, y: 100, box: [70, 0, 300, 200], troops: 400000, gold: 300000 },
@@ -200,6 +200,21 @@
       events: [[0, function (Q) { emptyWest(Q, 190); }]],
       // before every attack the west is emptied again (the march would fill it slowly)
       loop: [6, 15, function (Q) { emptyWest(Q, 190); Q.push(Q.foe[0], Q.me, 0.05, 72, 100); }]
+    },
+    {
+      n: 193, date: '15.12.2026', title: 'Pixel-Version: Boote und Kriegsschiffe langsamer', lang: true, pixel: true,
+      text: 'Im Langen Spiel der Pixel-Version fahren Truppenboote und Kriegsschiffe jetzt langsamer, mit 60 Prozent des bisherigen Tempos. Die Handelsschiffe fahren gleich schnell wie bisher. Auf der Jagd ist ein Kriegsschiff immer noch schneller als ein Handelsschiff und fängt es ab.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      },
+      tips: [{ text: 'Fahre mit der Maus über ein Schiff oder einen Verteidigungsposten.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
     },
     {
       n: 192, date: '15.12.2026', title: 'Langes Spiel: Option «Alle Forschung»', lang: true, research: true,

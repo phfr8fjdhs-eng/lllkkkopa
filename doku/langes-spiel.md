@@ -507,3 +507,6 @@ Szene 158 (Reichweite der Flugzeuge, Hyperschall, Forschung, Radar).
 
 ## Option «Alle Forschung» (13.12.2026)
 Kästchen auf dem Startbildschirm (`opts.allTech`): Alle menschlichen Spieler haben vom ersten Tick an jeden Schritt des Forschungsbaums erforscht, auch beide Seiten eines «oder». Zum Ausprobieren, wie «Unendlich Gold».
+
+## Pixel-Version: Schiffe langsamer (15.12.2026)
+Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos, Handelsschiffe unverändert.
