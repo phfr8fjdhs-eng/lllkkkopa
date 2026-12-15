@@ -1,0 +1,49 @@
+# Builds Grenzland as a Windows program (app/, Electron) and offers it for download under Releases
+# («Grenzland zum Herunterladen», tag app-latest). Phase 2, doku/plan-zukunft.md.
+name: App für Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, app-download]
+    paths: ['app/**', 'docs/pixel.html', '.github/workflows/app.yml']
+permissions:
+  contents: write
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Grenzland-Windows
+          path: |
+            app/dist/Grenzland-Setup.exe
+            app/dist/Grenzland-Portable.exe
+      - name: Zum Herunterladen anbieten (nur von main)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-latest
+          name: Grenzland zum Herunterladen
+          body: |
+            Grenzland als Programm für Windows, immer der neuste Stand von main.
+            - Grenzland-Setup.exe: installieren (mit Verknüpfung auf dem Desktop)
+            - Grenzland-Portable.exe: ohne Installation starten
+            Beim ersten Start zeigt Windows vielleicht eine Warnung (Programm noch nicht signiert): «Weitere Informationen», dann «Trotzdem ausführen».
+          make_latest: true
+          files: |
+            app/dist/Grenzland-Setup.exe
+            app/dist/Grenzland-Portable.exe
