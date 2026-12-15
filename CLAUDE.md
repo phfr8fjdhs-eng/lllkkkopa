@@ -96,7 +96,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Plan Runde 15: drei Stadt-Typen (normal, Sand, Schnee) statt Stadt in den Kacheln (gebaut, Abweichungen in `aenderungen.md`; Recherche `recherche-runde15.md`) | `plan-stadt-typen.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
-| Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen), noch nicht gebaut | `plan-zukunft.md` |
+| Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen; Phase 2: genauere Version auf Steam), noch nicht gebaut | `plan-zukunft.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
