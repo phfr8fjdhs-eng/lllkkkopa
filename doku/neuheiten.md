@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 14.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 192 | 15.12. | Langes Spiel: Option «Alle Forschung» | Gleiche Karte wie 160, zwei Städte, alles erforscht; Tipp zeigt auf den Knopf «Forschung» |
 | 189 | 14.12. | Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger | Nur auf der Pixel-Seite. Gleiche Karte wie 186; Ostland eingefärbt, das eigene Land nicht, der eigene Streifen an der Grenze breit und kräftig |
 | 187 | 14.12. | Pixel-Version: kein Ersatzzug mehr neben dem Bahnhof | Nur auf der Pixel-Seite. Gleiche Karte wie 182; die Ansicht fliegt nah an die Grossstadt: Bahnhof ohne Abstellgleis |
 | 186 | 13.12. | Pixel-Version: Grenzen deutlich, Länder einfärben, Maus zeigt Schiffe und Posten | Nur auf der Pixel-Seite. Gleiche Karte wie 184; zwei eigene Verteidigungsposten, einer von Ostland, ein eigener und ein Zerstörer von Ostland vor der Küste; die Ansicht fliegt an die Grenze zu Ostland |

@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Option «Alle Forschung» (15.12.2026, Szene 192)
+Wunsch von Blackout: neben «Unendlich Gold» und «Unendlich Truppen» eine Option, mit der der Forschungsbaum gleich ganz freigeschaltet ist. Startbildschirm, «Optionen», Kästchen «Alle Forschung» (`cfg.tech`, `opts.allTech`). Wirkt nur im Langen Spiel (auch in der Pixel-Version): Sobald ein menschlicher Spieler lebt, hat er jeden Schritt erforscht (`src/03_game.js`, neben `infiniteGold`), auch beide Seiten eines «oder», ohne Meldung pro Schritt; laufende Forschung wird geleert und die Flugabwehr bekommt ihre Plätze neu (`samSlots`). Bots und Nationen forschen wie bisher. Gleich auf allen Geräten, weil die Option zum Spiel gehört. Geprüft: mit der Option 72 von 72 Schritten, ohne 0.
+
 ## Pixel-Version: ab Level 20 alle 10 Level eine neue Stadt (14.12.2026, Szene 191)
 Wunsch von Blackout: nach Level 30 alle 10 Level ein neues Stadtbild, dazu eines ab Level 20; die Stadt soll vor allem höher werden, nur wenig breiter.
 - Stufen jetzt bei Level 1, 3, 5, 7, 9, 20, 30, 40, 50, 60, 70, 80, 90, 100 (`G.PixArt.CLEV`, `cstage`; 14 Stufen 0 bis 13). Die Stufe steht in Bit 0 bis 3 des Codes (`plan`, `cityR`, `cityModern`), solange es nur eine Variante gibt (`CITY11V` 1).
