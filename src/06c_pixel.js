@@ -250,7 +250,10 @@
   //  ovBeat, ovFadeMs, ovHold (15.12.2026, src/06j_pixworld.js ovFlush): the realms' overlays in view asked
   //            for together every ovBeat ms, put in place together (waiting at most ovHold ms for the last),
   //            the old one fading into the new over ovFadeMs (graphics card only); phones 300 / 300
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120 };
+  //  coast, coastA  (15.12.2026, plan 2, step 1) the own band along a coast: art pixels near (half in the
+  //          middle), its strength at the water; narrower than at a land border, no line
+  //  smallN, smallA, smallMidA  an own piece of land under smallN fields tinted near / in the middle
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3 };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }

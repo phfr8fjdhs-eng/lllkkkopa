@@ -277,9 +277,11 @@
       if (m.town) { let site = null; try { site = G.PixMap.townSite(src, m.x, m.y, m.K, m.ox, m.oy); } catch (err) { /* the page asks again */ } postMessage({ town: m.town, gen: m.gen, site: site }); return; }   // round «Stadt-Typen»
       if (m.ov) {   // an overlay (realms, borders, fog) for the page; always an answer (the page counts them)
         let px = null;
+        const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
         try { px = G.PixMap.overlay(m); } catch (err) { postMessage({ gen: m.gen, err: String(err && err.message || err) }); return; }
         if (typeof createImageBitmap !== 'undefined' && typeof ImageData !== 'undefined' && m.aw && m.ah) {   // (13.12.2026: an empty overlay threw in the worker, «ImageData: width is zero»)
-          createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) { postMessage({ gen: m.gen, bm: bm }, [bm]); }, function () { postMessage({ gen: m.gen, px: px }, [px.buffer]); });
+          const ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
+          createImageBitmap(new ImageData(new Uint8ClampedArray(px.buffer), m.aw, m.ah)).then(function (bm) { postMessage({ gen: m.gen, bm: bm, ms: ms }, [bm]); }, function () { postMessage({ gen: m.gen, px: px, ms: ms }, [px.buffer]); });
         } else postMessage({ gen: m.gen, px: px }, [px.buffer]);
         return;
       }
@@ -574,6 +576,85 @@
       pal[j] = lighten(pal[j], 0.14); L[b] = lab(pal[j]);
     }
   }
+  // 15.12.2026 (plan 2, step 1: «an own island has no colour close up, only a white coast»): the own
+  // band runs along the coast too, and small own pieces are tinted. Only where the player owns land in
+  // the tile's window (ownIn), only near and middle (far, every realm is filled anyway).
+  function ownIn(own, n, hid) { for (let i = 0; i < n; i++) if (own[i] === hid) return true; return false; }
+  // the water round the tile, WETB[lv] art pixels wide (1 water): from the neighbouring tiles of the
+  // stage when they are made (the coast as painted), else from the map's fields (a coarser coast, only
+  // at a seam whose neighbour is not there yet). Only the rim, in strips: above (bw × B), below (bw × B),
+  // left (B × ah), right (B × ah); the worker puts the tile's own mask in between (G.PixMap.overlay)
+  const WETB = [10, 3];
+  function wetOf(g, t, k) {
+    const B = WETB[t.lv], aw = t.cv.width, ah = t.cv.height, bw = aw + 2 * B, bh = ah + 2 * B, rim = new Uint8Array(2 * bw * B + 2 * B * ah);
+    const W = g.W, H = g.H, LD = g.map.land;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const n = CACHE.get(keyOf(t.lv, t.tx + dx, t.ty + dy)), nm = n && n.maskA && n.aw ? n.maskA : null, nw = nm ? n.aw : 0, nh = nm ? (nm.length / nw) | 0 : 0;
+      // the rim's part on that side
+      const x0 = dx < 0 ? 0 : dx > 0 ? aw + B : B, x1 = dx < 0 ? B : dx > 0 ? bw : aw + B, y0 = dy < 0 ? 0 : dy > 0 ? ah + B : B, y1 = dy < 0 ? B : dy > 0 ? bh : ah + B;
+      for (let y = y0; y < y1; y++) {
+        const Y = t.ay0 + y - B, fy = Math.floor(Y / k), ly = nm ? Y - n.ay0 : 0;
+        for (let x = x0; x < x1; x++) {
+          const X = t.ax0 + x - B;
+          let w = 0;
+          if (nm) { const lx = X - n.ax0; w = lx >= 0 && ly >= 0 && lx < nw && ly < nh && nm[ly * nw + lx] === 0 ? 1 : 0; } else { const fx = Math.floor(X / k); w = fx < 0 || fy < 0 || fx >= W || fy >= H || LD[fy * W + fx] ? 0 : 1; }
+          if (!w) continue;
+          rim[y < B ? y * bw + x : y >= ah + B ? bw * B + (y - ah - B) * bw + x : 2 * bw * B + (x < B ? (y - B) * B + x : B * ah + (y - B) * B + x - aw - B)] = 1;
+        }
+      }
+    }
+    return rim;
+  }
+  // the own pieces of land smaller than S.smallN fields among the fields of the window (1; 0 else):
+  // each piece is counted from one of its fields, the count stopping at S.smallN, so a job costs its
+  // window and a few hundred fields, never the whole realm; worked out only with a new overlay, that is
+  // when the realm changed there (verOf)
+  let SMQ = null, SMS = null;
+  function smallOf(g, hid, rx0, ry0, rw, rh) {
+    const W = g.W, H = g.H, O = g.owner, LD = g.map.land, N = S.smallN, out = new Uint8Array(rw * rh), done = new Uint8Array(rw * rh);
+    if (!SMQ || SMQ.length < N + 8) SMQ = new Int32Array(N + 8);
+    const seen = new Set(), Q = SMQ;
+    for (let y0 = 0; y0 < rh; y0++) for (let x0 = 0; x0 < rw; x0++) {
+      const s = (ry0 + y0) * W + rx0 + x0;
+      if (done[y0 * rw + x0] || O[s] !== hid || !LD[s]) continue;
+      // count the piece (breadth first, the four neighbours as the game's)
+      seen.clear(); seen.add(s);
+      let n = 0, q = 0, big = false;
+      Q[n++] = s;
+      while (q < n) {
+        const c = Q[q++], cx = c % W, cy = (c - cx) / W;
+        for (let d = 0; d < 4; d++) {
+          const nx = cx + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = cy + (d === 2 ? 1 : d === 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const u = ny * W + nx;
+          if (O[u] !== hid || !LD[u] || seen.has(u)) continue;
+          if (n >= N) { big = true; break; }
+          seen.add(u); Q[n++] = u;
+        }
+        if (big) break;
+      }
+      if (!big) {
+        for (let i = 0; i < n; i++) { const c = Q[i], cx = c % W - rx0, cy = ((c / W) | 0) - ry0; if (cx >= 0 && cy >= 0 && cx < rw && cy < rh) { out[cy * rw + cx] = 1; done[cy * rw + cx] = 1; } }
+        continue;
+      }
+      // a big piece: its fields in the window (joined inside it) are done, none counted again
+      if (!SMS || SMS.length < rw * rh) SMS = new Int32Array(rw * rh);
+      let m = 0;
+      SMS[m++] = y0 * rw + x0; done[y0 * rw + x0] = 1;
+      while (m) {
+        const c = SMS[--m], cx = c % rw, cy = (c - cx) / rw;
+        for (let d = 0; d < 4; d++) {
+          const nx = cx + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = cy + (d === 2 ? 1 : d === 3 ? -1 : 0);
+          if (nx < 0 || ny < 0 || nx >= rw || ny >= rh) continue;
+          const v = ny * rw + nx, u = (ry0 + ny) * W + rx0 + nx;
+          if (done[v] || O[u] !== hid || !LD[u]) continue;
+          done[v] = 1; SMS[m++] = v;
+        }
+      }
+    }
+    return out;
+  }
   // the overlay job of a tile: everything G.PixMap.overlay needs, copied (the game goes on meanwhile)
   function ovJob(g, t, K, viewObj) {
     const k = kOf(K, t.lv), aw = t.cv.width, ah = t.cv.height, W = g.W, H = g.H;
@@ -590,7 +671,11 @@
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) grid[y * cw + x] = FG[(cy0 + y) * CW + cx0 + x] ? 1 : 0;
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
-    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: g.human ? g.human.id : -1,
+    const hid = g.human ? g.human.id : -1, mine = hid > 0 && t.lv < 2 && ownIn(own, rw * rh, hid), t0 = mine ? perf.now() : 0;
+    const wet = mine && lnd.indexOf(0) >= 0 ? wetOf(g, t, k) : null, small = mine ? smallOf(g, hid, rx0, ry0, rw, rh) : null;
+    if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
+    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
+      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
@@ -654,6 +739,7 @@
           if (k >= 0) OVBUSY.splice(k, 1);
           t.ovBusy = false;
           if (m.err) { PW.stats.ovErr = m.err; return; }
+          if (m.ms) { PW.stats.ovMs = Math.max(PW.stats.ovMs || 0, m.ms); PW.stats.ovN = (PW.stats.ovN || 0) + 1; PW.stats.ovSum = (PW.stats.ovSum || 0) + m.ms; }   // (the overlay's time in its worker, test/ausbreitung.js)
           if (m.gen !== GEN) return;
           let img = m.bm;
           if (!img) { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); img = cv; }
@@ -686,7 +772,10 @@
       const m = ovJob(g, t, K, viewObj);
       t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
-      slot.w.postMessage(m, [m.own.buffer, m.mask.buffer, m.lnd.buffer]);
+      const tr = [m.own.buffer, m.mask.buffer, m.lnd.buffer];
+      if (m.wet) tr.push(m.wet.buffer);
+      if (m.small) tr.push(m.small.buffer);
+      slot.w.postMessage(m, tr);
       return OV;
     }
     // no worker: here, as long as this frame's time allows

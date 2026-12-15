@@ -2615,7 +2615,8 @@
   // per tile), lv; own: the owners of the tiles rx0..rx0+rw × ry0..ry0+rh; W, H the map; pal: the
   // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
-  // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
+  // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
+  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1). Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
     const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
@@ -2693,6 +2694,22 @@
     //    inside it (the own realm stronger): the landscape and the towns in their own colours
     const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, fillN = Math.round((m.fillNear || 0) * 255), fillM = Math.round((m.fillMid || 0) * 255), alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
     const bwA = Math.max(1, Math.round(m.border / (1 << lv))), bandA = Math.max(1, Math.round(m.band / (1 << lv))), ba = Math.round(m.bandA * 255);
+    // plan 2, step 1 (15.12.2026): the water round the tile (src/06j_pixworld.js wetOf, B pixels of rim,
+    // like O) and the small own pieces per field (smallOf); both only where the player owns land here
+    let WET = null;
+    const SM = lv < 2 ? m.small : null;
+    if (lv < 2 && m.wet && m.wetB === B) {
+      // the rim's strips (above, below, left, right) round the tile's own mask (0: water)
+      const R = m.wet;
+      WET = new Uint8Array(bw2 * bh2);
+      WET.set(R.subarray(0, bw2 * B), 0); WET.set(R.subarray(bw2 * B, 2 * bw2 * B), (ah + B) * bw2);
+      for (let y = 0; y < ah; y++) {
+        const r = (y + B) * bw2, l0 = 2 * bw2 * B + y * B, r0 = 2 * bw2 * B + B * ah + y * B;
+        for (let x = 0; x < B; x++) { WET[r + x] = R[l0 + x]; WET[r + B + aw + x] = R[r0 + x]; }
+        for (let x = 0, q = y * aw; x < aw; x++) if (mask[q + x] === 0) WET[r + B + x] = 1;
+      }
+    }
+    const cW = Math.min(B, Math.max(1, Math.round((m.coast || 0) / (1 << lv)))), smN = Math.round((m.smallA || 0) * 255), smM = Math.round((m.smallMidA || 0) * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
       if (mask[i] !== 1 && mask[i] !== 4) continue;
@@ -2728,7 +2745,24 @@
       if (mine) {
         // (14.12.2026, Blackout: «every country coloured except your own»: the own realm is never
         // filled, only its border and band, as without the option)
-        const fa = lv === 1 ? alM : alN, fc = rgb;
+        // (15.12.2026, plan 2, step 1: a small own piece, under S.smallN fields, lightly tinted; a big
+        // one stays clear, as decided on 14.12.)
+        let fa = lv === 1 ? alM : alN;
+        const fc = rgb;
+        if (SM) {
+          const sx = Math.floor((ax0 + x + 0.5) / k) - rx0, sy = Math.floor((ay0 + y + 0.5) / k) - ry0;
+          let sm = false;
+          for (let dy = -1; dy <= 1 && !sm; dy++) for (let dx = -1; dx <= 1; dx++) { const u = sx + dx, v = sy + dy; if (u >= 0 && v >= 0 && u < rw && v < rh && SM[v * rw + u]) { sm = true; break; } }
+          if (sm) fa = Math.max(fa, lv ? smM : smN);
+        }
+        // (plan 2, step 1: along the coast the own band too, a little narrower than at a land border,
+        // no line: the coast's own light line stays the edge)
+        let ca = 0;
+        if (WET) {
+          let dc = 99;
+          for (let r = 1; r <= cW; r++) if (WET[j - r] || WET[j + r] || WET[j - r * bw2] || WET[j + r * bw2]) { dc = r; break; }
+          if (dc <= cW) ca = Math.round(255 * (m.coastA - (m.coastA - (lv ? 0.7 : 0.5)) * (dc - 1) / Math.max(1, cW - 1)));   // (the middle stage's 3 pixels strong all through)
+        }
         // (middle: two art pixels only, the dark line outside and the light one inside)
         if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
         if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
@@ -2736,8 +2770,8 @@
         // (14.12.2026, Blackout: «at the border you should see your colour better»: the own band twice as
         // wide (near 7 art pixels, middle 2), strong at the line and fading inwards)
         const bo = lv ? 2 : 2 * bandA - 1, k0 = dist - bwA - 1;
-        if (k0 <= bo) { out[i] = (Math.max(fa, Math.round(255 * (0.9 - 0.5 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | sat) >>> 0; continue; }
-        out[i] = (fa << 24 | fc) >>> 0; continue;
+        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.9 - 0.5 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | sat) >>> 0; continue; }
+        out[i] = (ca > fa ? (ca << 24 | sat) : (fa << 24 | fc)) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
       if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
