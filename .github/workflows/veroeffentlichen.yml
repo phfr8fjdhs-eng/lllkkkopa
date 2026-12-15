@@ -1,0 +1,44 @@
+# Copies the finished game (docs/: classic, Pixel, Rohstoffe, Handy) into the public repo
+# phfr8fjdhs-eng/grenzland, whose GitHub Pages serves it. So this repo (code, doku, tests) can be
+# private and the game stays playable. Needs the secret GRENZLAND_TOKEN: a fine-grained token with
+# "Contents: Read and write" on phfr8fjdhs-eng/grenzland only (doku/plan-zukunft.md, Phase 2).
+name: Spiel veröffentlichen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/veroeffentlichen.yml']
+concurrency:
+  group: veroeffentlichen
+  cancel-in-progress: false
+jobs:
+  kopieren:
+    runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.GRENZLAND_TOKEN }}
+    steps:
+      - name: Schlüssel da?
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::warning::GRENZLAND_TOKEN fehlt, nichts kopiert"; fi
+      - uses: actions/checkout@v4
+        if: env.TOKEN != ''
+        with:
+          path: quelle
+      - uses: actions/checkout@v4
+        if: env.TOKEN != ''
+        with:
+          repository: phfr8fjdhs-eng/grenzland
+          token: ${{ secrets.GRENZLAND_TOKEN }}
+          path: ziel
+      - name: Spiel kopieren
+        if: env.TOKEN != ''
+        run: |
+          mkdir -p ziel/rohstoffe
+          cp quelle/docs/index.html quelle/docs/pixel.html quelle/docs/handy.html ziel/
+          cp quelle/docs/rohstoffe/index.html ziel/rohstoffe/index.html
+          touch ziel/.nojekyll
+          cd ziel
+          git add -A
+          if git diff --cached --quiet; then echo "nichts Neues"; exit 0; fi
+          git -c user.name="Grenzland Bot" -c user.email="actions@users.noreply.github.com" commit -m "Spiel aktualisiert (lllkkkopa ${GITHUB_SHA::7})"
+          git push

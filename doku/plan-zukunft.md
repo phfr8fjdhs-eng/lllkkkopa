@@ -54,6 +54,8 @@ Wunsch von Blackout (15.12.2026): «danach gibt es eine Seite für Modding und E
 ## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
 Wunsch von Blackout (15.12.2026): «Phase zwei: das Game ist komplett genauer und braucht mehr Speicher, das laden wir auf Steam rauf. Die Map wird genauer und wird schon vorher runtergeladen, und somit alles auch, und alles ist dort 100 Prozent flüssiger.»
 
+**Stand 15.12.2026:** Das fertige Spiel wird automatisch ins öffentliche Repo `phfr8fjdhs-eng/grenzland` kopiert (`.github/workflows/veroeffentlichen.yml`) und dort gespielt: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html. Die Windows-Version (`app/`, Electron) liegt dort unter «Releases». Beides braucht das Secret `GRENZLAND_TOKEN` in diesem Repo. Danach kann `lllkkkopa` privat werden.
+
 **Phase 1** ist das heutige Spiel im Browser. Es bleibt leicht (wenig Speicher, auch auf dem Handy) und läuft weiter. **Phase 2** ist eine eigene, schwerere Version für den PC, die man über Steam installiert.
 
 **Was in Phase 2 anders ist**
