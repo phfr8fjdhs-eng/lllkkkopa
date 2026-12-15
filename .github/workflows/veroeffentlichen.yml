@@ -1,3 +1,4 @@
+# (15.12.2026: started again once the secret GRENZLAND_TOKEN was set)
 # Copies the finished game (docs/: classic, Pixel, Rohstoffe, Handy) into the public repo
 # phfr8fjdhs-eng/grenzland, whose GitHub Pages serves it. So this repo (code, doku, tests) can be
 # private and the game stays playable. Needs the secret GRENZLAND_TOKEN: a fine-grained token with
