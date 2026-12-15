@@ -191,6 +191,14 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 199, date: '15.12.2026', title: 'Pixel-Version: Bedienung wieder gross und einstellbar', lang: true, pixel: true,
+      text: 'Rangliste, Truppenfeld, Bauleiste und die Knöpfe oben sind wieder in voller Grösse (vorher 80 %). Mit «−» und «+» oben rechts oder im Menü stellst du sie zwischen 80 und 150 % ein; das bleibt gespeichert. Was auf dem Bildschirm keinen Platz hat, bleibt von selbst kleiner, auf dem Handy etwa die Knöpfe oben.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier machst du die Bedienung grösser oder kleiner.', el: '#bUiMore' }]
+    },
+    {
       n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
       text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
       map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },

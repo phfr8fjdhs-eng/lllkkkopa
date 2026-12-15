@@ -829,12 +829,40 @@ body.placing #cv { cursor: crosshair; }
     .setsel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
     .setsel span { white-space: nowrap; }
     .setsel select { flex: 1; min-width: 0; background: #16202a; color: #e8eef3; border: 1px solid #3a4a58; border-radius: 8px; padding: 7px 8px; font: inherit; }
-/* round 14, part A point 4: the pixel version's controls a fifth smaller on a screen of 700 px and
-   more, so the map has room (rankings, troop panel, build bar, tools); all by the same factor, so the
-   build bar keeps its place beside the troop panel */
+/* Plan 1, step 2 (15.12.2026): the size of the pixel version's controls, chosen in steps of 80 to
+   150 % (cfg.ui, buttons «−» and «+» in the tools and in the menu; round 14 had a fixed 80 %). Three
+   groups, each scaled by its own factor (src/07_ui.js fitHud): the tools (--uiT), the rankings (--uiL),
+   the troop panel with the build bar (--uiB). A group that does not fit or would cover another takes
+   the largest step that fits. Offsets inside a zoomed element grow with it, so the build bar keeps
+   its place beside the troop panel; what stands below the tools moves with them. */
+body.pix #tools { zoom: var(--uiT, 1); }
+body.pix #lb { zoom: var(--uiL, 1); }
+body.pix #bottom, body.pix #hotbar { zoom: var(--uiB, 1); }
+body.pix #keysPanel { top: calc(4px + 56px * var(--uiT, 1)); }
+body.pix #spawnBar { top: calc(4px + 56px * var(--uiT, 1)); }
+#tools .uiz { width: 26px; font: 700 17px/1 var(--display); color: var(--muted); }
+#tools .uiz:hover:not(:disabled) { color: var(--ink); }
+#tools .uiz:disabled { opacity: .35; }
+.uirow { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.uirow span { flex: 1; }
+.uirow b { min-width: 54px; text-align: center; font: 700 16px var(--display); font-variant-numeric: tabular-nums; }
+.uirow .btn { width: 44px; margin: 0; padding: 6px 0; }
+@media (min-width: 1160px) and (hover: hover) and (pointer: fine) {
+  body.pix #app #toast { bottom: calc(14px + 70px * var(--uiB, 1)); }
+  body.pix #app:has(#hotbar.groups:not([hidden])) #toast { bottom: calc(10px + 116px * var(--uiB, 1)); }
+}
+body.pix #peek { top: var(--peekTop, 8px); }
 @media (min-width: 700px) {
-  body.pix #bottom, body.pix #lb, body.pix #hotbar { zoom: 0.8; }
-  body.pix #tools { zoom: 0.85; }
+  body.pix #news, body.pix #app:has(#techFab:not([hidden])) #news { bottom: var(--newsB, 8px); }
+}
+@media (max-width: 699px) {
+  /* a phone: the buttons on top a little narrower, so «−» and «+» fit beside them; the rankings and
+     the messages under the tools, at whatever size these have */
+  body.pix #tools .tb { width: 32px; }
+  body.pix #tools .uiz { width: 24px; }
+  body.pix #fabs { flex-wrap: wrap; }   /* «Forschung» on a line of its own when the buttons beside it would stick out */
+  body.pix #lb { top: calc((4px + 56px * var(--uiT, 1)) / var(--uiL, 1)); }
+  body.pix #news { top: calc(2px + 56px * var(--uiT, 1)); }
 }
 </style>
 </head>
@@ -860,6 +888,8 @@ body.placing #cv { cursor: crosshair; }
       <button id="bSound" data-key="O" class="tb" type="button" aria-label="Ton aus" aria-pressed="true"></button>
       <button id="bFull" class="tb" type="button" aria-label="Vollbild" aria-pressed="false"></button>
       <button id="bKeys" data-key="?" class="tb" type="button" aria-label="Tastenkürzel" aria-pressed="false"><b>?</b></button>
+      <button id="bUiLess" class="tb uiz" type="button" aria-label="Bedienung kleiner" hidden>−</button>
+      <button id="bUiMore" class="tb uiz" type="button" aria-label="Bedienung grösser" hidden>+</button>
       <button id="bMenu" class="tb" type="button" aria-label="Menü"></button>
     </div>
     <div id="keysPanel" class="panel" hidden></div>

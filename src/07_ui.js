@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -218,6 +218,7 @@
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
+    if (UI_STEPS.indexOf(cfg.ui) < 0) cfg.ui = 100;
     applyVol();
     delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
@@ -739,10 +740,11 @@
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
     $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear();
     $('lbRows').innerHTML = ''; $('clock').textContent = '0:00';
-    speed = 1; $('bSpeed').textContent = '1×'; acc = 0; stateAt = performance.now(); endShown = false; lbAt = liveAt = -99; tradeAt = 0; aim = null;
+    speed = 1; $('bSpeed').textContent = '1×'; acc = 0; stateAt = performance.now(); endShown = false; lbAt = liveAt = fitAt = -99; tradeAt = 0; aim = null;
     setPaused(false);
     view.placeNames();
     hudTick();
+    uiBtns(); fitHud();
   }
   // Every order of the player goes through here: carried out at once when playing alone (in the
   // worker: as soon as it gets there, its answer comes back), sent to the host of the room when
@@ -845,7 +847,7 @@
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn(); fillBtn();
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn(); fillBtn(); fitHud();
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -997,6 +999,7 @@
     const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Unis: ohne Uni keine Forschung"><kbd></kbd>' + svg('flask', 22) + '<span>Uni</span></button>' : '';
     const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', 22) + '<span>Liste</span></button>' : '';
     el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
+    fitHud();
   }
   // the four tabs of «Langes Spiel», for the bar and the build menu
   function groupTabs(cls) {
@@ -1051,6 +1054,7 @@
       if (T - incAt >= 50) { incAt = T; showIncome(); }
     }
     if (T - lbAt >= 10) { lbAt = T; leaderboard(); }
+    if (T - fitAt >= 50) { fitAt = T; fitHud(); }   // (the troop panel grows with a line of incoming attacks)
     if (T - liveAt >= 3) { liveAt = T; live(); }
     if (T - tradeAt >= 150) {
       tradeAt = T;
@@ -1206,6 +1210,87 @@
     saveCfg(); fillBtn();
     toast(cfg.fill ? 'Länder eingefärbt' : 'Länder nur mit Grenzen');
   }
+  // Plan 1, step 2 (15.12.2026): the size of the controls, pixel version only (CSS in template.html):
+  // cfg.ui in steps, «−» and «+» in the tools and in the menu. Three groups get their own factor: the
+  // tools, the rankings, the troop panel with the build bar. A group that sticks out of the screen or
+  // covers another shrinks a step (on an overlap the larger one, both when equal), until all fit or
+  // stand at the smallest step: on a phone the tools may stay at 100 % while the troop panel grows.
+  const UI_STEPS = [80, 90, 100, 115, 130, 150];
+  const UI_GROUPS = [['--uiT', ['tools']], ['--uiL', ['lb']], ['--uiB', ['ctrl', 'netBar', 'aimBar', 'brushBtns', 'techFab', 'hotbar']]];
+  let uiFit = [100, 100, 100], fitAt = -99;
+  function hudRect(id) {
+    const e = $(id);
+    if (!e || e.hidden) return null;
+    const r = e.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return null;
+    // the rankings as they stand folded: opened (10 rows) they may cover the troop panel, it is the
+    // player's own choice and it must not shrink the controls
+    if (id === 'lb' && lbOpen) {
+      const rows = $('lbRows').children, n = Math.min(rows.length, (view.cw < 700 ? 3 : 5) + 1);
+      if (n) return { left: r.left, top: r.top, right: r.right, bottom: Math.min(r.bottom, rows[n - 1].getBoundingClientRect().bottom + 4) };
+    }
+    return r;
+  }
+  // the troop panel too narrow for its numbers (a phone at a large step): a number cut off, or two
+  // overlapping
+  function squeezed() {
+    const st = $('ctrl').hidden ? [] : $('ctrl').querySelectorAll('.stat:not([hidden])');
+    let right = -1e9;
+    for (const e of st) {
+      if (e.scrollWidth > e.clientWidth + 1) return true;
+      const r = e.getBoundingClientRect();
+      if (r.left < right - 1) return true;
+      right = r.right;
+    }
+    return false;
+  }
+  function fitHud() {
+    if (!PIX || !game || $('hud').hidden) return;
+    const W = innerWidth, H = innerHeight, want = Math.max(0, UI_STEPS.indexOf(cfg.ui)), lv = [want, want, want], st = document.body.style;
+    const meet = function (a, b) { return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
+    for (let k = 0; k < 3 * UI_STEPS.length; k++) {
+      for (let i = 0; i < 3; i++) { const v = String(UI_STEPS[lv[i]] / 100); if (st.getPropertyValue(UI_GROUPS[i][0]) !== v) st.setProperty(UI_GROUPS[i][0], v); }
+      const R = UI_GROUPS.map(function (g) { return g[1].map(hudRect).filter(Boolean); }), bad = [false, false, false];
+      for (let i = 0; i < 3; i++) {
+        for (const r of R[i]) if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) bad[i] = true;
+        for (let a = 0; a < R[i].length; a++) for (let b = a + 1; b < R[i].length; b++) if (meet(R[i][a], R[i][b])) bad[i] = true;
+        // squeezed: on a narrow screen a panel keeps the screen's width, its content wraps or overlaps
+        if (i === 2 && squeezed()) bad[i] = true;
+        for (let j = i + 1; j < 3; j++) for (const a of R[i]) for (const b of R[j]) if (meet(a, b)) { if (lv[i] >= lv[j]) bad[i] = true; if (lv[j] >= lv[i]) bad[j] = true; }
+      }
+      let moved = false;
+      for (let i = 0; i < 3; i++) if (bad[i] && lv[i] > 0) { lv[i]--; moved = true; }
+      if (!moved) break;
+    }
+    uiFit = lv.map(function (i) { return UI_STEPS[i]; });
+    // what is not scaled moves out of the way: the card of the place under the mouse (top middle,
+    // up to 420 px wide) below the tools or the rankings once these reach into the middle; on a
+    // screen of 700 px and more the messages (bottom right) above the troop panel and the build bar
+    const tl = hudRect('tools'), lb = hudRect('lb');
+    let peek = 8;
+    for (const r of [tl, lb]) if (r && r.left < W / 2 + 215 && r.right > W / 2 - 215) peek = Math.max(peek, Math.ceil(r.bottom) + 6);
+    st.setProperty('--peekTop', peek + 'px');
+    let news = 8;
+    if (W >= 700) for (const id of UI_GROUPS[2][1]) { const r = hudRect(id); if (r && r.right > W - 348) news = Math.max(news, Math.ceil(H - r.top) + 6); }
+    st.setProperty('--newsB', news + 'px');
+    uiBtns();
+  }
+  function uiBtns() {
+    const less = $('bUiLess'), more = $('bUiMore');
+    if (!less) return;
+    less.hidden = more.hidden = !PIX;
+    const i = UI_STEPS.indexOf(cfg.ui), lim = Math.min.apply(null, uiFit) < cfg.ui ? ' (teils kleiner: Leiste ' + uiFit[0] + ' %, Rangliste ' + uiFit[1] + ' %, Truppen ' + uiFit[2] + ' %)' : '';
+    less.disabled = i <= 0; more.disabled = i >= UI_STEPS.length - 1;
+    less.title = 'Bedienung kleiner, jetzt ' + cfg.ui + ' %' + lim; more.title = 'Bedienung grösser, jetzt ' + cfg.ui + ' %' + lim;
+    const m = $('mUi'); if (m) m.textContent = cfg.ui + ' %';
+  }
+  // d: a step up (1) or down (-1); or a size in percent
+  function setUi(d) {
+    const i = UI_STEPS.indexOf(cfg.ui), to = Math.abs(d) === 1 ? UI_STEPS[within(i + d, 0, UI_STEPS.length - 1)] : UI_STEPS.indexOf(d) >= 0 ? d : cfg.ui;
+    cfg.ui = to; saveCfg(); fitHud(); uiBtns();
+    const fit = Math.min.apply(null, uiFit);
+    if (game && modalKind !== 'menu') toast('Bedienung ' + to + ' %' + (fit < to ? ' · was hier nicht Platz hat, bleibt kleiner' : ''));
+  }
   function showSettings(back) {
     if (back) setBack = back;
     const top = $('modalCard').scrollTop;
@@ -1263,6 +1348,7 @@
       '<button class="btn" data-act="resume" type="button">Weiterspielen</button>' +
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
+      (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       (game.lv && game.lv.def.show ? '<button class="btn ghost" data-act="nwRetry" type="button">Nochmals von vorn</button><button class="btn ghost" data-act="quit" type="button">Zur Liste der Änderungen</button>'
@@ -1286,6 +1372,7 @@
     if (what === 'close' || what === 'resume') { closeModal(); return; }
     if (what === 'help') { showHelp(false); return; }
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
+    if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
     if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }
@@ -2894,7 +2981,7 @@
       if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
       else view.zoomGlide(e.clientX - r.left, e.clientY - r.top, f);
     }, { passive: false });
-    window.addEventListener('resize', function () { view.resize(); });
+    window.addEventListener('resize', function () { view.resize(); fitHud(); });
     document.addEventListener('visibilitychange', function () { last = performance.now(); G.Audio.hush(document.hidden); });
     const held = new Set();
     document.addEventListener('keyup', function (e) { const k = keyIn(e.key.toLowerCase()); held.delete(k); if (k === 'v') keyBrush(false); });
@@ -3093,6 +3180,8 @@
       else if (h.spawnTile >= 0) view.flyTo(h.spawnTile % game.W, (h.spawnTile / game.W) | 0, 4);
     });
     $('bMenu').addEventListener('click', showMenu);
+    $('bUiLess').addEventListener('click', function () { setUi(-1); });
+    $('bUiMore').addEventListener('click', function () { setUi(1); });
     $('bFull').addEventListener('click', fsToggle);
     document.addEventListener('fullscreenchange', function () { fsShow(); view.resize(); });
     document.addEventListener('webkitfullscreenchange', function () { fsShow(); view.resize(); });
@@ -3357,6 +3446,7 @@
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
+      setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
       toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };

@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Bedienung wieder gross und einstellbar (15.12.2026, Szene 199)
+Plan 1, Schritt 2 (`doku/plan-1-bedienung.md`, Playtest 14.12.): Die Bedienung war seit Runde 14 ab 700 px Breite auf 80 % (Knöpfe oben 85 %) verkleinert, einstellen liess sie sich nicht. Nur Pixel-Version (`src/template.html`, `src/07_ui.js`).
+- **Standard wieder 100 %.** Stufen 80, 90, 100, 115, 130, 150 % in `cfg.ui`, gespeichert wie die anderen Einstellungen. «−» und «+» stehen in der Leiste oben rechts (`#bUiLess`, `#bUiMore`, Titel mit der Stufe) und im Menü («Grösse der Bedienung»). Wirkt sofort.
+- **Drei Gruppen** mit CSS `zoom` über eigene Variablen: Knöpfe oben (`--uiT`), Rangliste (`--uiL`), Truppenfeld mit Bauleiste und den Knöpfen darüber (`--uiB`). `fitHud` setzt alle auf die gewählte Stufe und prüft: ragt eine Gruppe aus dem Bild, überdeckt sie eine andere (dann die grössere, bei gleicher Stufe beide) oder sind im Truppenfeld die Zahlen gequetscht (`squeezed`, auf dem Handy, wo das Feld so breit wie der Bildschirm bleibt), geht diese Gruppe eine Stufe zurück, bis alles passt. Die Rangliste zählt dabei zugeklappt: aufgeklappt ist die Wahl des Spielers.
+- Was nicht mitwächst, weicht aus: Die Karte unter der Maus (`#peek`) rückt unter die Knöpfe, sobald diese in die Mitte reichen (`--peekTop`); die Meldungen unten rechts stehen über Truppenfeld und Bauleiste (`--newsB`); «?»-Liste, Startpunkt-Leiste und auf dem Handy Rangliste und Meldungen stehen unter den Knöpfen, wie gross diese auch sind.
+- Geprüft wird bei jeder Änderung der Stufe, beim Start, wenn sich die Grösse des Fensters oder die Bauleiste ändert, und alle 5 s (eine Zeile mit Angriffen macht das Truppenfeld höher).
+- **Handy:** Die Knöpfe oben sind 32 statt 36 px breit, damit «−» und «+» Platz haben; die drei Knöpfe über dem Truppenfeld brechen um, wenn sie nebeneinander nicht passen. Auf 430 × 932: Knöpfe oben höchstens 100 %, Truppenfeld 115 %, Rangliste bis 150 %.
+- Gemessen (Bilder `hud.js`, Karte «welt»): auf 1280 × 760 und 1920 × 1080 überlappt bei keiner Stufe etwas. Auf 1280 × 760 bleibt das Truppenfeld ab 130 % bei 115 %, weil die Bauleiste sonst unter den Knopf «Forschung» liefe (Schritt 3 stellt sie in die Mitte).
+
 ## Pixel-Version: Ausbreitung gleitet statt zu springen (15.12.2026, Szene 198)
 Blackout: «wenn man sich ausbreitet, kommt es ruckartig, Ding, Ding, Ding … das sieht laggy aus»; auf dem Handy notfalls ohne, wenn es zu viel kostet. Nur Anzeige der Pixel-Version (`src/06j_pixworld.js`).
 - **Ursache:** Gebiete und Grenzen liegen pro Kachel (64 × 64 Felder) in einem Bild, das ein Worker neu rechnet. Eine Kachel durfte höchstens alle 300 ms neu, jede zu ihrer eigenen Zeit: Die Front sprang an vielen Stellen einzeln.
