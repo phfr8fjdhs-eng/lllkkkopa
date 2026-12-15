@@ -6,10 +6,12 @@
 // that changes hands is booked to the way it went: an attack (`tickAttack`), a pocket
 // (`capturePocket`, with `enclosed` the main body), the rest of a realm (`finishOff`) or something
 // else (ships, bombs). Every time a realm of at least `MIN` tiles loses `DROP` of its land within
-// one second, the case is printed: who took what by which way, and the attacks on it.
+// one second, the case is printed: who took what by which way, and the attacks on it. It is a
+// ping-pong when, within 30 s, a third takes half of that piece off the winner again.
 //
 //   node test/pingpong.js                    europa, both combat systems, 3 seeds, 15 000 ticks
 //   node test/pingpong.js grenzen welt 5 20000
+//   KLASSISCH=1 node test/pingpong.js       the same in the classic game
 //
 // `node test/pingpong.js szene`: the case from play, built by hand. A (a person, millions of
 // troops, a large realm) lies between B and C. B attacks A with 1000 troops, then C attacks B
@@ -30,7 +32,8 @@ const SZENE = process.argv[2] === 'szene';
 const KAMPF = process.argv[2] && process.argv[2] !== 'beide' && !SZENE ? [process.argv[2]] : ['grenzland', 'grenzen'];
 const MAP = process.argv[3] || 'europa', SEEDS = +(process.argv[4] || 3), TICKS = +(process.argv[5] || 15000);
 const MIN = +(process.env.MIN || 3000), DROP = 0.4, WIN = 10;
-const HIT = +(process.env.ANGRIFF || 1000);    // szene: troops in the attacks of B and C
+const HIT = +(process.env.ANGRIFF || 1000);
+const LANG = process.env.KLASSISCH !== '1';   // KLASSISCH=1: the classic game instead of «Langes Spiel»    // szene: troops in the attacks of B and C
 
 async function loadMap(id) {
   const maps = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'build', 'maps.json'), 'utf8'));
@@ -81,20 +84,28 @@ function name(g, id) { const p = g.players[id]; return p ? p.name + '#' + id + (
 async function main() {
   if (SZENE) return szene();
   const map = await loadMap(MAP);
-  let cases = 0;
+  let cases = 0, pongs = 0;
   const sum = {};
   for (const kampf of KAMPF) {
     for (let s = 0; s < SEEDS; s++) {
-      const g = new G.Game(map, { seed: 101 + s, bots: 60, difficulty: 2, lang: true, kampf: kampf, spawnTicks: 10 });
+      const g = new G.Game(map, { seed: 101 + s, bots: 60, difficulty: 2, lang: LANG, kampf: kampf, spawnTicks: 10 });
       g.setup(null);
       const hist = [];        // per tick: tiles of every player and the bookings of that tick
       let found = 0;
+      // ping-pong proper: B took a big piece of X; within 30 s a third C takes half of it off B again
+      const watch = [];
       for (let i = 0; i < TICKS; i++) {
         book = new Map(); pocketInfo = null;
         // attacks on every realm before the tick: who, with how much
         const att = new Map();
         for (const at of g.attacks) if (at.active && at.tid) { const l = att.get(at.tid) || []; l.push([at.a.id, Math.round(at.troops)]); att.set(at.tid, l); }
         g.tick(); g.dirtyN = 0; g.dirtyFlag.fill(0); g.events.length = 0;
+        for (let w = watch.length - 1; w >= 0; w--) {
+          const x = watch[w];
+          for (const [key, v] of book) { const m = /^(\d+)>(\d+):(\w+)$/.exec(key); if (m && +m[1] === x.b && +m[2] !== x.x) x.lost += v; }
+          if (x.lost >= x.gain / 2) { pongs++; console.log('   PING-PONG: ' + name(g, x.b) + ' verliert ' + x.lost + ' Felder, ' + ((g.ticks - x.t) / 10).toFixed(0) + ' s nachdem es ' + x.gain + ' von ' + name(g, x.x) + ' nahm'); watch.splice(w, 1); }
+          else if (g.ticks - x.t > 300) watch.splice(w, 1);
+        }
         const tiles = g.players.map((p) => p ? p.tiles : 0), troops = g.players.map((p) => p ? Math.round(p.troops) : 0);
         hist.push({ tick: g.ticks, tiles: tiles, troops: troops, book: book, att: att });
         if (hist.length > WIN + 1) hist.shift();
@@ -129,6 +140,12 @@ async function main() {
           for (let k = 0; k < hist.length; k++) for (const a of (hist[k].att.get(id) || [])) am.set(a[0], Math.max(am.get(a[0]) || 0, a[1]));
           const at = [...am];
           console.log('   Angriffe darauf (grösste Truppen im Fenster): ' + (at.length ? at.map((a) => name(g, a[0]) + ' mit ' + a[1]).join(', ') : 'keine'));
+          // the main taker of this fall is watched for 30 s
+          const takers = new Map();
+          for (let k = 1; k < hist.length; k++) for (const [key, v] of hist[k].book) { const m = /^(\d+)>(\d+):(angriff|kessel|rest|sonst)$/.exec(key); if (m && +m[1] === id) takers.set(+m[2], (takers.get(+m[2]) || 0) + v); }
+          let tb = 0, tg = 0;
+          for (const [b, v] of takers) if (v > tg) { tg = v; tb = b; }
+          if (tb) watch.push({ x: id, b: tb, gain: tg, t: g.ticks, lost: 0 });
           hist.length = 0;    // do not report the same fall twice
           break;
         }
@@ -137,7 +154,7 @@ async function main() {
       console.log('== ' + kampf + ' Seed ' + (101 + s) + ': ' + found + ' Fälle; grösste Nationen am Ende: ' + alive.map((p) => p.name + ' ' + p.tiles).join(', '));
     }
   }
-  console.log('\nFälle insgesamt: ' + cases);
+  console.log('\nFälle insgesamt: ' + cases + ', davon Ping-Pong (der Sieger verliert in 30 s die Hälfte an einen Dritten): ' + pongs);
   console.log('Felder in den Fällen nach Weg:', sum);
 }
 
