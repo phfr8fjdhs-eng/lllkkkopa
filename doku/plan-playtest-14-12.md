@@ -1,15 +1,9 @@
 # Plan: Playtest-Rückmeldung 14.12.2026 (Langes Spiel / Pixel-Version)
 
-Abgeglichen mit `main` (Stand Commit 7e6a5f9, 14.12.2026, 19:13).
-
-Regeln aus `CLAUDE.md` gelten:
-- Nur `src/` ändern, dann `python3 tools/build.py` laufen lassen.
-- Jede sichtbare Änderung bekommt eine Szene in `G.NEUES`.
-- `node test/schnell.js` muss durchlaufen.
-- Bei Änderungen an der Simulation müssen `det.js` und `posture.js` weiter laufen.
-- Bewusste Abweichungen von OpenFront in `doku/openfront-abgleich.md` eintragen, Änderungen in `doku/aenderungen.md`.
-
-**Pro Phase eine Sitzung.** Nach jeder Phase wird gespielt, erst dann geht es weiter.
+**Phase 1 ist erledigt (unten). Alles, was noch fehlt oder nicht gut genug war, steht seit dem 15.12.2026 in drei eigenen Plänen:**
+1. `plan-1-bedienung.md`: fertige Zweige zusammenführen, HUD, Hotbar, Uni, Forschungsbaum
+2. `plan-2-sicht.md`: Inseln, Grenzen, Nebel, Zoom, Ladebildschirm
+3. `plan-3-spielregeln.md`: Angriffstempo, Kessel, Truppen vom Land, Angreifen erst nach Forschung
 
 ---
 
@@ -85,82 +79,4 @@ Fix 1 mit **0.05 statt 0.1** (`G.COMBAT.densMin`), in beiden Kampfsystemen und a
 
 Geprüft in allen Modi (Langes Spiel und klassisch, Europa und Welt, beide Kampfsysteme): Ping-Pong im Sinn von «der Sieger verliert das Stück innert 1 s wieder an einen Dritten» noch 2 statt 9 Fälle, beide mit Angriffen von über einer Million.
 
-Offen: die Kessel (Fix 4) und, ob die Fälle mit grosser Übermacht zu schnell sind. Das gehört zu Phase 2.
-
-## Phase 2: Balancing
-
-- **Angriffe langsamer:** Über `G.PACE` bzw. `G.groundSpeed` im Langen Spiel. Vorher und nachher mit `node test/kampf.js` messen und die Zahlen melden.
-- **Land bringt kaum Truppen:** Das Lange Spiel rechnet mit `langMax` (`src/04c_lang.js`): `tiles^tileExp × tileK`. Besetztes Land zählt schon weniger (`occShare`). Ziel: Den Anteil der Fläche an den maximalen Truppen deutlich senken, Städte und Forschung zählen mehr. Die 40-Minuten-Runde aus `test/sim.js` vorher und nachher vergleichen.
-- **Spieler angreifen erst nach erster Forschung:** neu. Vorher darf man nur neutrales Land, Bots und Wildnis nehmen. Gesperrt in `attack` mit einer klaren Meldung im UI, z. B. «Zuerst eine Uni bauen und X erforschen». Achtung: Eine Uni gibt es erst in einer Stadt ab Stufe 5 (`uniLevel`). Prüfen, ob das zu spät kommt. Auch Nationen (`05_ai.js`) müssen sich daran halten.
-- **Bleibt:** Verteidigungsposten werden bei einer Übernahme zerstört. Der Abstand zwischen Gebäuden bleibt. Der Radius der Flugabwehr ist am Anfang klein und wächst über Forschung und Upgrades.
-
-## Phase 3: Auswahl «Nebel an / aus» in der Pixel-Version
-
-**Entscheid (15.12.2026):** In «Langes Spiel – Pixel» kann man vor dem Spiel wählen, ob mit Nebel oder ohne.
-
-**Stand im Code:**
-- Der Nebel ist in der Pixel-Version eigentlich schon drin. `fogScan` läuft, weil `isLang()` auch für `pixel` gilt, und `overlay` in `src/06h_pixmap.js` zeichnet ihn.
-- Der Schleier hat aber nur etwa **12 %** Deckkraft (`fa = 32`). Darum sieht man ihn im Spiel praktisch nicht.
-- Seit dem 30.11. liegen Städte, Fabriken und Häfen ausserdem immer über dem Nebel. Darum wirkt es, als gäbe es keinen Nebel.
-- Zuerst kurz prüfen, ob `fogHides` und `G.troopsSeen` in der Pixel-Version wirklich greifen. Sonst ist es ein Fehler, und der wird zuerst behoben.
-
-**Fehler zuerst beheben: Rausgezoomt ist der Nebel weg** (Meldung vom 15.12.2026)
-- Ursache im Code: Ab der Stufe «weit» (`plainLv: 2` in `G.PIX_STYLE`, `src/06c_pixel.js`) zeigt die Pixel-Version die Karte des normalen Spiels (`floorOf` und `FAR` in `src/06j_pixworld.js`).
-- Den Nebel zeichnen in der Pixel-Version aber nur die Kacheln der Landschaft (`overlay`). Die normale Karte bekommt keinen, denn `src/06_view.js` (um Zeile 1052) ruft `drawFog` nur auf, wenn `!G.PixWorld`. Darum ist rausgezoomt alles offen.
-- Ausserdem: Auch in einem Loch, solange eine Kachel noch lädt, steht die normale Karte ohne Nebel.
-- Fix: Wo die normale Karte steht (Stufe weit und darüber, Löcher, Überblendung), den Nebel darüber zeichnen, mit `drawFog` oder `fogCv`. Er soll gleich aussehen wie der Schleier der Kacheln, damit beim Zoomen nichts springt.
-- Prüfen mit `node test/pixshot.js` (weit/mittel/nah) und `node test/zoom_schnell.js`.
-
-**Auftrag:**
-1. **Neue Option «Nebel»** auf dem Startbildschirm, nur wenn «Langes Spiel – Pixel» gewählt ist (`src/07_ui.js`). Sie wird im Browser gespeichert (`cfg.fog`) und als `opts.fog` ins Spiel gegeben. Im Mehrspieler gilt die Wahl des Hosts.
-2. **Nebel aus:**
-   - `fogScan` setzt `FOG = null` und `fogGrid = null`. Damit gibt es keinen Schleier, `fogHides` gibt `false`, und man sieht die Truppen genau.
-   - Der Nebel ist nur Anzeige. Darum bleibt die Simulation gleich, und `det.js` muss unverändert bleiben.
-3. **Nebel an:**
-   - Den Schleier so stark machen, dass man ihn klar sieht. Den Wert mit Bildern weit/mittel/nah festlegen (`node test/pixshot.js`) und die Stilregeln in `doku/stil.md` einhalten.
-   - Offen für Schwanasa: Sollen zivile Gebäude (Städte, Fabriken, Häfen) im Nebel versteckt sein? Und darf man Bomben auf Ziele im Nebel schicken?
-4. Das normale Lange Spiel, die Rohstoff-Version und das klassische Spiel bleiben unverändert (`node test/pixgleich.js`).
-5. Eine Szene in «Änderungen» anlegen und `doku/langes-spiel.md` und `doku/aenderungen.md` nachführen.
-
-## Phase 4: HUD und Bedienung
-
-**Stand:** Die Hotbar (`#hotbar`) gibt es schon, aber links (`left: 448px`). In der Pixel-Version ist die Bedienung absichtlich auf `zoom: 0.8` verkleinert (`src/template.html`, früherer Wunsch «Bedienung kleiner»).
-
-**Auftrag:**
-- Die UI-Grösse einstellbar machen: Plus und Minus im Spiel, im Browser gespeichert (`cfg`). Den Standard wieder auf 1.0 setzen.
-- Die Hotbar mit den Gebäuden, Flugzeugen usw. gross unten in die Mitte setzen. Die Reihenfolge aus dem Wunsch vom 24.11. bleibt: Zahlen zuerst, Spezielles rechts.
-- Jedes Symbol mit Namen anschreiben, z. B. «Flugplatz» oder «Bomber». Mit `node test/ui.js` und `node test/pinsel.js` prüfen.
-
-## Phase 5: Uni und Forschung
-
-**Stand:** Der Uni-Knopf öffnet zuerst die Liste «Unis» (`showUnis`, die Tabelle) und nicht den Baum. Das «Level 45» ist in Wahrheit **«ab Minute 45»** (Stufe 5, `tierFrom`). Bei Entweder-oder-Paaren (`or`) kann eine Seite in einer früheren Stufe liegen als die andere.
-
-**Auftrag:**
-- Ein Klick auf «Uni» öffnet direkt den Forschungsbaum. Die Uni-Liste wird nur ein Knopf darin.
-- Gesperrte Felder anschreiben, z. B. «öffnet in 12:30 (Minute 45)» statt einer Zahl, die nach Level aussieht.
-- Bei Entweder-oder-Paaren klar zeigen: «Du wählst eins von beiden, B kommt erst ab Minute X».
-- Hinweis: `doku/forschung-entwurf.md` (Punkte statt Unis) ist noch offen. Nicht hier mischen.
-
-## Phase 6: Grafik (nur Pixel-Version)
-
-**Stand:**
-- Nah ist keine Flächenfarbe da, nur die Grenzlinie und ein Band von 3 Kunstpixeln.
-- Seit heute wird das **eigene Land nie eingefärbt** (Szene 189). Darum erkennt man eigene Inseln nicht.
-- Der Zoom von grob zu fein ist seit heute neu (Szene 190).
-
-**Auftrag:**
-- **Eigene Inseln** und kleine eigene Stücke klar markieren, z. B. mit kräftigem Rand oder Tönung nur bei kleinen Stücken. Mit Szene 189 abstimmen, weil dort das eigene Land bewusst nicht eingefärbt wird.
-- **Grenzen nah** kräftiger machen (`overlay` in `src/06h_pixmap.js`, `bandA`).
-- **Zoom-Übergang:** Nach Szene 190 noch einmal auf dem iPhone testen. Was dann noch springt, mit `node test/zoom_schnell.js` und `test/pixshot.js` (weit/mittel/nah) belegen und weich überblenden.
-
----
-
-**Reihenfolge:**
-1. Bug
-2. Balancing
-3. Nebel
-4. HUD
-5. Forschung
-6. Grafik
-
-Phase 3 und Phase 6 brauchen zuerst einen Entscheid von mir.
+Offen: die Kessel (Fix 4) und, ob die Fälle mit grosser Übermacht zu schnell sind. Beides steht jetzt in `plan-3-spielregeln.md`.

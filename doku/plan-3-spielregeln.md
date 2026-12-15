@@ -1,0 +1,61 @@
+# Plan 3: Spielregeln (15.12.2026)
+
+Einer von drei Plänen aus dem Playtest vom 14.12.2026 (Übersicht in `plan-1-bedienung.md`). Kommt zuletzt, weil er das Spiel am stärksten ändert. **Ein Schritt, dann spielen, dann der nächste.** Sonst weiss man nicht, welche Änderung etwas kaputt gemacht hat.
+
+Gilt für das Lange Spiel, also auch für die Pixel-Version. Klassisch und «Rohstoffe» bleiben gleich. Jede Zahl steht in `G.LANG`, damit man sie leicht ändern kann. Immer grün: `det.js` (beide Kampfsysteme), `posture.js`, `pingpong.js szene`. Abweichungen in `doku/openfront-abgleich.md`.
+
+## Ziel
+Am Anfang breitet man sich aus, um Platz zum Bauen zu haben. Danach soll **Forschen** wichtiger sein als immer mehr Land.
+
+## Schon erledigt
+Ping-Pong-Bug (Szene 195): Mit 1000 Truppen fällt kein grosses Reich mehr. Am 15.12. nachgeprüft: 0 von 6 Fällen.
+
+## Schritt 1: Angriffe langsamer
+**Heute:** unverändert, `G.PACE.attack` ist 1. Offen aus dem Bug: In ganzen Spielen verlieren grosse Reiche in seltenen Fällen noch 40 % in einer Sekunde, immer gegen grosse Übermacht.
+- Eigenes Tempo nur für das Lange Spiel, z. B. `G.LANG.attackPace`, nicht `G.PACE` (das gilt für alle Versionen). Startwert 0.6.
+- Neutrales Land darf schneller bleiben als Land von Spielern.
+- Dazu eine Obergrenze, welchen Anteil eines grossen Reichs (ab 3000 Feldern) ein Angriff pro Sekunde nehmen kann. Startwert 3 %.
+
+**Fertig, wenn:** in `node test/pingpong.js` kein Reich ab 3000 Feldern mehr 40 % in einer Sekunde verliert. Zahlen vorher und nachher melden.
+
+## Schritt 2: Abgeschnittene Gebiete (Kessel)
+**Heute:** In «Feste Grenzen» fällt ein abgeschnittenes Stück auf einen Schlag, und zwar an den mit dem grössten Angriff, nicht an den, der es eingekesselt hat. Auf «Grenzland» (Standard) hält es 30 Sekunden.
+- Nur wer angrenzt, bekommt das Stück.
+- Grosse Stücke fallen nach und nach statt auf einmal.
+
+## Schritt 3: Land bringt kaum Truppen
+**Heute** (`langMax` in `src/04c_lang.js`, ohne Forschung): Sockel 100K, pro Stadtstufe 300K, dazu vom Land:
+
+| Felder | Truppen vom Land |
+| --- | --- |
+| 1 000 | 126K |
+| 5 000 | 331K |
+| 20 000 | 761K |
+| 60 000 | 1.47 Mio. |
+
+- Anteil des Landes auf etwa ein Viertel senken (`tileK` 1000 → 250). Den Sockel so anheben, dass der Start gleich schnell bleibt.
+- Prüfen, ob auch das Nachwachsen der Truppen zu stark am Land hängt.
+- Eine 40-Minuten-Runde vorher und nachher vergleichen (`test/sim.js`): Truppen, Land und Städte der grössten fünf.
+
+## Schritt 4: Andere Spieler erst nach Forschung angreifen
+**Heute:** gibt es nicht, `attack` prüft nur Schutzzeit und Bündnis.
+- Bis die **erste Forschung fertig** ist (egal welche), kann man nur neutrales Land und Bots angreifen, keine Spieler und Nationen. Das gilt auch für Boote, Stösse und Bomben.
+- Wer angegriffen wird, darf gegen diesen Angreifer immer zurückschlagen.
+- Im Spiel klar anzeigen: «Gesperrt: zuerst eine Uni bauen und etwas erforschen», mit Knopf zum Forschungsbaum. Dazu eine Meldung, sobald es offen ist.
+- **Achtung Nationen:** Sie forschen nicht mit Unis, sondern bekommen die Schritte einer Stufe von selbst. Sie wären also sofort frei. Sie brauchen eine eigene Regel: frei, sobald sie eine Stadt auf Stufe 5 haben.
+- **Zuerst messen,** wann ein normaler Spieler die erste Forschung hat (Stadt Stufe 5, dann 1 Mio. Gold für die Uni, dann 80 Punkte). Ziel: Minute 6 bis 8. Dauert es länger, den Preis der ersten Uni senken.
+- Mit der Option «Alle Forschung» ist nichts gesperrt.
+
+## Schritt 5: Luftabwehr näher an Gebäuden (Entscheid offen)
+Im Gespräch war das zuerst ein Wunsch: Die Luftabwehr soll vom Abstand zu anderen Gebäuden ausgenommen sein, weil es mit einem kleinen Land mühsam ist. Am Schluss hiess es, der Abstand könne bleiben. **Ohne neuen Entscheid nichts ändern.**
+
+## Bleibt, wie es ist
+- Verteidigungsposten gehen bei einer Übernahme kaputt.
+- Der Abstand zwischen Gebäuden.
+- Die Luftabwehr startet mit kleinem Kreis und wächst mit Stufe und Forschung.
+
+## Andere offene Wünsche (nicht Teil dieser drei Pläne)
+- Links zu Discord, YouTube, Instagram und TikTok, Seite für Modding, Steam-Version: Zweig `plan-zukunft`, `doku/plan-zukunft.md`.
+- Forschung mit Punkten statt Unis: `doku/forschung-entwurf.md`.
+- Levels 12 bis 21: `doku/feldzug.md`.
+- Alte Pull Requests #43 und #45: prüfen, ob sie noch etwas enthalten, sonst schliessen.
