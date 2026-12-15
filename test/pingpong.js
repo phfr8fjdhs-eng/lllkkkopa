@@ -7,7 +7,8 @@
 // (`capturePocket`, with `enclosed` the main body), the rest of a realm (`finishOff`) or something
 // else (ships, bombs). Every time a realm of at least `MIN` tiles loses `DROP` of its land within
 // one second, the case is printed: who took what by which way, and the attacks on it. It is a
-// ping-pong when, within 30 s, a third takes half of that piece off the winner again.
+// ping-pong when, within 30 s, a third takes half of that piece off the winner again, and that
+// within one second.
 //
 //   node test/pingpong.js                    europa, both combat systems, 3 seeds, 15 000 ticks
 //   node test/pingpong.js grenzen welt 5 20000
@@ -92,7 +93,8 @@ async function main() {
       g.setup(null);
       const hist = [];        // per tick: tiles of every player and the bookings of that tick
       let found = 0;
-      // ping-pong proper: B took a big piece of X; within 30 s a third C takes half of it off B again
+      // ping-pong proper: B took a big piece of X; within 30 s a third C takes half of it off B again,
+      // within one second
       const watch = [];
       for (let i = 0; i < TICKS; i++) {
         book = new Map(); pocketInfo = null;
@@ -102,8 +104,18 @@ async function main() {
         g.tick(); g.dirtyN = 0; g.dirtyFlag.fill(0); g.events.length = 0;
         for (let w = watch.length - 1; w >= 0; w--) {
           const x = watch[w];
-          for (const [key, v] of book) { const m = /^(\d+)>(\d+):(\w+)$/.exec(key); if (m && +m[1] === x.b && +m[2] !== x.x) x.lost += v; }
-          if (x.lost >= x.gain / 2) { pongs++; console.log('   PING-PONG: ' + name(g, x.b) + ' verliert ' + x.lost + ' Felder, ' + ((g.ticks - x.t) / 10).toFixed(0) + ' s nachdem es ' + x.gain + ' von ' + name(g, x.x) + ' nahm'); watch.splice(w, 1); }
+          for (const [key, v] of book) {
+            const m = /^(\d+)>(\d+):(\w+)$/.exec(key);
+            if (!m || +m[1] !== x.b || +m[2] === x.x) continue;
+            const kk = m[3].startsWith('dk') ? '      davon bei ' + DKN[+m[3].slice(2)] : '      an ' + name(g, +m[2]) + ' per ' + m[3];
+            x.by[kk] = (x.by[kk] || 0) + v;
+            if (!m[3].startsWith('dk')) x.now += v;
+          }
+          // what it lost to a third within the last second
+          x.win.push(x.now); x.now = 0; if (x.win.length > 10) x.win.shift();
+          x.lost = x.win.reduce((a, b) => a + b, 0);
+          for (const at of g.attacks) if (at.active && at.tid === x.b && at.a.id !== x.x) x.att.set(at.a.id, Math.max(x.att.get(at.a.id) || 0, Math.round(at.troops)));
+          if (x.lost >= x.gain / 2) { pongs++; console.log('   PING-PONG: ' + name(g, x.b) + ' verliert ' + x.lost + ' Felder in 1 s, ' + ((g.ticks - x.t) / 10).toFixed(0) + ' s nachdem es ' + x.gain + ' von ' + name(g, x.x) + ' nahm'); for (const k of Object.keys(x.by).sort()) console.log(k + ': ' + x.by[k]); console.log('      Angriffe auf ' + name(g, x.b) + ': ' + [...x.att].map((e) => name(g, e[0]) + ' mit ' + e[1]).join(', ') + '; ' + name(g, x.b) + ' hat ' + Math.round(g.players[x.b].troops) + ' Truppen, ' + g.players[x.b].tiles + ' Felder'); watch.splice(w, 1); }
           else if (g.ticks - x.t > 300) watch.splice(w, 1);
         }
         const tiles = g.players.map((p) => p ? p.tiles : 0), troops = g.players.map((p) => p ? Math.round(p.troops) : 0);
@@ -145,7 +157,7 @@ async function main() {
           for (let k = 1; k < hist.length; k++) for (const [key, v] of hist[k].book) { const m = /^(\d+)>(\d+):(angriff|kessel|rest|sonst)$/.exec(key); if (m && +m[1] === id) takers.set(+m[2], (takers.get(+m[2]) || 0) + v); }
           let tb = 0, tg = 0;
           for (const [b, v] of takers) if (v > tg) { tg = v; tb = b; }
-          if (tb) watch.push({ x: id, b: tb, gain: tg, t: g.ticks, lost: 0 });
+          if (tb) watch.push({ x: id, b: tb, gain: tg, t: g.ticks, lost: 0, now: 0, win: [], by: {}, att: new Map() });
           hist.length = 0;    // do not report the same fall twice
           break;
         }
@@ -154,7 +166,7 @@ async function main() {
       console.log('== ' + kampf + ' Seed ' + (101 + s) + ': ' + found + ' Fälle; grösste Nationen am Ende: ' + alive.map((p) => p.name + ' ' + p.tiles).join(', '));
     }
   }
-  console.log('\nFälle insgesamt: ' + cases + ', davon Ping-Pong (der Sieger verliert in 30 s die Hälfte an einen Dritten): ' + pongs);
+  console.log('\nFälle insgesamt: ' + cases + ', davon Ping-Pong (der Sieger verliert in den 30 s danach die Hälfte innert 1 s an einen Dritten): ' + pongs);
   console.log('Felder in den Fällen nach Weg:', sum);
 }
 
