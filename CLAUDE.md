@@ -96,12 +96,14 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Plan Runde 15: drei Stadt-Typen (normal, Sand, Schnee) statt Stadt in den Kacheln (gebaut, Abweichungen in `aenderungen.md`; Recherche `recherche-runde15.md`) | `plan-stadt-typen.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
+| Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
 - Alles Schnelle auf einmal: `node test/schnell.js` (Linter `npx eslint src` für unbekannte Namen und Ähnliches, dazu alle Tests ohne Browser)
 - Robustheit: `node test/fuzz.js` (jeder Modus ein ganzes Spiel mit zufälligen und unsinnigen Befehlen und allen Fragen der Bedienung; nichts darf abstürzen oder NaN werden)
 - Regeln und Zahlen: `node test/sim.js`, `node test/all.js`
 - Bodenkampf: `node test/kampf.js` (Messbank; `systeme` vergleicht die zwei Kampfsysteme), Gleichlauf je System: `node test/det.js grenzland`, `node test/det.js grenzen`
+- Ping-Pong (grosses Reich fällt in unter 1 s): `node test/pingpong.js` (ganze Spiele, Weg und Dichte jedes verlorenen Felds), `node test/pingpong.js szene` (der Fall von Hand)
 - Gleichlauf auf allen Geräten: `node test/det.js`, `node test/det.js arsenal`, `node test/posture.js`
 - Tarnturm: `node test/tarn.js`
 - Schalter (Truppenkonzentration, Netz, Richtung, Pfeile): `node test/pfeile.js`
