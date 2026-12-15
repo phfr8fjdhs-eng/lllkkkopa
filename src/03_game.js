@@ -22,9 +22,16 @@
   // only the density of the cell a tile lies in (src/03b_posture.js).
   //   densMax   the densest a cell counts for (times the realm's average)
   //   base      the yardstick for momentum: what a tile of free land costs a person
+  //   densMin   the thinnest a cell counts for in time and price (15.12.2026): an empty cell (land
+  //             just taken, or troops drawn away to a front) stays easy to take, but no longer free.
+  //             At 0 a tile there cost neither time nor troops, and any attack, 90 troops as well,
+  //             ran through all of it in one tick: a realm of millions fell in under a second, and
+  //             the next one took it off the winner the same way (playtest 14.12.2026, `node
+  //             test/pingpong.js`). 0.1 would also hold, but then a defender with all at the border
+  //             keeps a third more troops than one standing evenly: density would add strength.
   // (Until 23.11.2026 a local fight of its own with more constants here: exchange, fMin, fMax,
   // depth, army, armyFrom, dens.)
-  G.COMBAT = { densMax: 3, dTime: 0.7, dLoss: 0.3, dFall: 0.5, base: 16 };
+  G.COMBAT = { densMax: 3, densMin: 0.05, dTime: 0.7, dLoss: 0.3, dFall: 0.5, base: 16 };
   // Thrusts: an attack aimed at a spot instead of the whole front.
   //   widths  lane width in tiles on the world map for mode 1 (section) and 2 (wedge); scaled by map.S
   //   max     thrusts a player can have under way at once
@@ -1288,12 +1295,14 @@
   // cost of a tick's budget, shared over the front. `mag` and `speed` carry ground, defence posts
   // and fallout. On top the cell's density `dk`, mild on purpose (a buffer that deters, no wall:
   // time x √dk, price x dk^0.25, so three times as dense is 1.7 times as slow and 1.3 times as
-  // dear; until later on 23.11.2026 time x dk, price x √dk) and its hold (cut off).
+  // dear; until later on 23.11.2026 time x dk, price x √dk) and its hold (cut off). The density
+  // counts from `densMin` up, here for the fight and the preview of a thrust alike; what falls of
+  // the defender (`postTake`) goes by the real density.
   Game.prototype.tileLoss = function (mag, R, dAvg, dk, holdF, botHit, traitor) {
-    return mag * (botHit ? 0.7 : 1) * traitor * within(R, this.lang ? G.LANG.rFloor[0] : 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(dk, G.COMBAT.dLoss) * holdF;
+    return mag * (botHit ? 0.7 : 1) * traitor * within(R, this.lang ? G.LANG.rFloor[0] : 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(Math.max(dk, G.COMBAT.densMin), G.COMBAT.dLoss) * holdF;
   };
   Game.prototype.tileTime = function (speed, R, dk, traitor, front) {
-    return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(dk, G.COMBAT.dTime);
+    return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(Math.max(dk, G.COMBAT.densMin), G.COMBAT.dTime);
   };
 
   Game.prototype.tickAttack = function (at) {

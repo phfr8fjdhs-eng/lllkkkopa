@@ -10,7 +10,10 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  195: (g) => SEEN[181](g),   // (15.12.2026: zoom free up to the middle stage, a free glide between stages; on the page only)
+  196: (g) => SEEN[181](g),   // (15.12.2026: zoom free up to the middle stage, a free glide between stages; on the page only)
+  // (15.12.2026: empty land no longer free) Varnholm has attacked the empty west at least twice and
+  // taken only a little of it (before, its first attack ran through the whole west in a second)
+  195: (g, s) => { const me = g.human; if (s.t0 === undefined) s.t0 = me.tiles; if (me.inc.some((a) => a.active)) s.hit = (s.hit || 0) + (s.was ? 0 : 1); s.was = me.inc.some((a) => a.active); return s.hit >= 2 && !s.was && me.tiles > s.t0 * 0.9; },
   194: (g) => count(g, UT.CITY) >= 3,   // (15.12.2026: far out the pixel colours; on the page only)
   193: (g) => SEEN[186](g),   // (15.12.2026: slower boats and warships in the pixel version; same map as 186)
   192: (g) => G.TECH.every((t) => g.human.tech && g.human.tech[t.id] === 1),   // (15.12.2026: option «Alle Forschung»; the scene does it by hand)

@@ -33,6 +33,22 @@
     g.postPaint(me, ids, vals);
   }
 
+  // scene 195: the own cells west of column x1 stand empty, their troops go to the cells east of it;
+  // the net keeps the west thin (weights 0.2 and 6)
+  function emptyWest(Q, x1) {
+    const g = Q.g, me = Q.me, CS = G.POST.cell, post = me.post;
+    if (!post || !g.CW) return;
+    const ids = [], vals = [], east = [];
+    let moved = 0, n = 0;
+    for (const c of post.cells.values()) {
+      const w = (c.id % g.CW) * CS < x1;
+      ids.push(c.id); vals.push(w ? 0.2 : 6);
+      if (w) { moved += c.u; c.u = 0; } else { east.push(c); n += c.n; }
+    }
+    for (const c of east) c.u += moved * c.n / Math.max(1, n);
+    for (let i = 0; i < ids.length; i += 500) g.postPaint(me, ids.slice(i, i + 500), vals.slice(i, i + 500));
+  }
+
   // a realm's cells between columns x0 and x1 get weight v; a nation keeps it (its own evening out
   // waits), so a scene can show a neighbour gathering troops
   function gather(Q, p, x0, x1, v) {
@@ -175,7 +191,7 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 195, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
+      n: 196, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
       text: 'Ganz aussen ging das Zoomen schon sanft. Ein Stück weiter innen sprang die Ansicht beim Hineinzoomen auf einen Schlag doppelt so nah. Jetzt bleibt das Zoomen frei, bis die Pixel-Landschaft beginnt. Danach gleitet jeder Klick am Mausrad weich auf die nächste Stufe, und erst dort rastet die Ansicht wieder auf ganze Pixel ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
       me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
@@ -184,6 +200,17 @@
         { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
       allow: ALL, quest: none,
       look: glideTour
+    },
+    {
+      n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
+      text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
+      map: { w: 300, h: 200, seed: 993, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 200, y: 100, box: [70, 0, 300, 200], troops: 400000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 35, y: 100, box: [0, 0, 70, 200], troops: 60000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { emptyWest(Q, 190); }]],
+      // before every attack the west is emptied again (the march would fill it slowly)
+      loop: [6, 15, function (Q) { emptyWest(Q, 190); Q.push(Q.foe[0], Q.me, 0.05, 72, 100); }]
     },
     {
       n: 194, date: '15.12.2026', title: 'Pixel-Version: Ganz weit auch im Pixel-Stil', lang: true, pixel: true,

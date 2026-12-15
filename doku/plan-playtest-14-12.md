@@ -34,7 +34,7 @@ Regeln aus `CLAUDE.md` gelten:
    - Der Hauptkörper wird nie verschenkt, auch nicht in «Feste Grenzen».
 3. Fertig, wenn das Szenario kein Ping-Pong mehr zeigt und `det.js` (beide Systeme) und `posture.js` grün sind.
 
-### Befund (15.12.2026, noch nichts geändert)
+### Befund (15.12.2026)
 
 Test: `node test/pingpong.js` (ganze Spiele) und `node test/pingpong.js szene` (der Fall von Hand). `src/` ist unverändert.
 
@@ -74,11 +74,18 @@ Beide Kampfsysteme zeigen genau dasselbe. Dazu kommen in «Feste Grenzen» noch 
 - Ganze Spiele, x = 0.1, Grenzland: 3 statt 14 Fälle (5 062 statt 47 529 Felder). Feste Grenzen: 9 Fälle, alle mit 4- bis 25-facher Übermacht. Das ist Tempo (Phase 2), kein Ping-Pong.
 - `kampf.js`: Eine Prüfung schlägt an. Bei «Dichte: 60K gegen 30K, alles an der Grenze» verliert der Verteidiger 82 % statt 100 % («der dichte Verteidiger verliert nicht mehr»). Das leere Hinterland ist dann nicht mehr gratis. Alle anderen Szenarien bleiben wie erwartet.
 
-**Mögliche Fixes (Entscheid offen):**
+**Mögliche Fixes:**
 1. **Untergrenze für die Dichte im Kampf**, z. B. `dk` mindestens 0.1 bis 0.25 in `tileTime` und `tileLoss`. Leeres Land bleibt deutlich leichter (bei 0.1: 5-mal schneller, halber Preis), ist aber nicht mehr gratis. Das ändert den Entscheid vom 24.11. («ohne Untergrenze»). Offen: in beiden Kampfsystemen oder nur im Langen Spiel?
 2. **Tempogrenze statt Preis:** Ein Angriff nimmt leeres Land eines Reichs nie schneller als neutrales Land. Das wurde noch nicht gemessen.
 3. **Neues Land nicht ganz leer** (`postGain`): Davon rate ich ab, denn damit stünden Truppen sofort an Orten, an die sie nicht marschiert sind.
 4. **Kessel** (die Vorschläge oben): Sie beheben den Ping-Pong nicht. Sie betreffen nur «Feste Grenzen», dort aber einen grossen Teil der Felder, und könnten getrennt folgen.
+
+### Umgesetzt (15.12.2026, Szene 195)
+Fix 1 mit **0.05 statt 0.1** (`G.COMBAT.densMin`), in beiden Kampfsystemen und allen Modi. Gegen den Ping-Pong wirken beide Werte gleich: Szene 0 von 6, ganze Spiele Grenzland 14 → 3, Feste Grenzen 8 → 4. Mit 0.1 behielte aber ein Verteidiger, der alles an die Grenze stellt, ein Drittel mehr Truppen als einer, der gleichmässig steht. Dann gäbe die Dichte Stärke, und `kampf.js` schlägt an. Mit 0.05 bleibt alles grün. Leeres Land ist etwa 8-mal schneller und 2.5-mal billiger zu nehmen als ein Feld mit Durchschnitt. Auch mit Angriffen von 10K und 100K gibt es in der Szene keinen Ping-Pong. Einzelheiten in `doku/aenderungen.md`.
+
+Geprüft in allen Modi (Langes Spiel und klassisch, Europa und Welt, beide Kampfsysteme): Ping-Pong im Sinn von «der Sieger verliert das Stück innert 1 s wieder an einen Dritten» noch 2 statt 9 Fälle, beide mit Angriffen von über einer Million.
+
+Offen: die Kessel (Fix 4) und, ob die Fälle mit grosser Übermacht zu schnell sind. Das gehört zu Phase 2.
 
 ## Phase 2: Balancing
 

@@ -1,0 +1,4 @@
+node_modules/
+spiel/
+dist/
+package-lock.json
