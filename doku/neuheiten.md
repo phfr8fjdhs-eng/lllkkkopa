@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 201 | 15.12. | Langes Spiel: «Uni» öffnet gleich die Forschung | Gleiche Karte wie 192, Städte auf Stufe 6 und 3, keine Uni, 4M Gold; Tipp zeigt auf «Forschung» |
 | 200 | 15.12. | Pixel-Version: Bauleiste in der Mitte, mit Namen | Nur auf der Pixel-Seite. Gleiche Karte wie 192, zwei Städte und ein Hafen; Tipp zeigt auf die Bauleiste |
 | 199 | 15.12. | Pixel-Version: Bedienung wieder gross und einstellbar | Nur auf der Pixel-Seite. Gleiche Karte wie 192, zwei Städte; Tipp zeigt auf «+» oben rechts |
 | 198 | 15.12. | Pixel-Version: Ausbreitung gleitet statt zu springen | Nur auf der Pixel-Seite. Kleine Karte, dein Reich links breitet sich alle 4 s mit einem Viertel der Truppen ins freie Land aus (bis 6000 Felder); die Ansicht steht nah an der Front |

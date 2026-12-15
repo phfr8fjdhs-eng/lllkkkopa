@@ -191,6 +191,14 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 201, date: '15.12.2026', title: 'Langes Spiel: «Uni» öffnet gleich die Forschung', lang: true,
+      text: 'Der Knopf «Uni» öffnet jetzt direkt den Forschungsbaum, nicht mehr zuerst die Liste der Städte. Ohne Uni steht oben im Baum «Uni bauen»: Ein Klick baut sie in deiner grössten Stadt. Geht es nicht, steht dort warum, etwa «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)». Die Liste der Städte öffnet «Unis verwalten». Hier hast du eine Stadt auf Stufe 6 und genug Gold.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 6], [UT.CITY, 190, 110, 3]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier öffnest du die Forschung, mit «Uni bauen» oben.', el: '#techFab' }]
+    },
+    {
       n: 200, date: '15.12.2026', title: 'Pixel-Version: Bauleiste in der Mitte, mit Namen', lang: true, pixel: true,
       text: 'Die Bauleiste steht jetzt unten in der Mitte, mit grösseren Bildern, und unter jedem Bild steht sein Name und der Preis: «Stadt», «Flugplatz», «Bomber». Lange Namen sind gekürzt («H-Bombe»). Reihenfolge, Tasten und die vier Gruppen (Taste R) bleiben. Ist neben dem Truppenfeld zu wenig Platz, rückt sie nach rechts oder darüber. Auf dem Handy zeigt das Baumenü die Namen wie bisher.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

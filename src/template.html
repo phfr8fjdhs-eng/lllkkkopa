@@ -739,6 +739,16 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nhave > b { font: 700 14px var(--display); color: var(--cc); }
 #techCard .nhave ul { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: #c8d2da; } #techCard .nhave li { margin: 3px 0; } #techCard .nhave li i { font-style: normal; font-weight: 700; color: #fff; }
 #techCard .tlegend .nk { position: static; width: auto; height: auto; padding: 2px 8px; font-size: 11.5px; cursor: default; display: inline-block; }
+/* Plan 1, step 4: the universities at the top of the research tree: «Uni bauen» with the city it goes
+   into or why it cannot, and the small «Unis verwalten» (the table of the cities) */
+#techCard .tuni { margin: 8px 0; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 10px; background: rgba(244, 183, 64, 0.08); }
+#techCard .tuni.has { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-color: var(--line); background: none; font-size: 13px; color: var(--muted); }
+#techCard .tuni.has span { flex: 1 1 260px; }
+#techCard .tunirow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 7px; }
+#techCard .tunirow .btn { width: auto; margin: 0; padding: 8px 14px; }
+#techCard .tunirow small { flex: 1 1 200px; color: var(--ink); font-size: 13.5px; }
+#techCard .tunirow .btn:disabled + small { color: #ffb4a8; }
+#techCard .tmanage { width: auto; margin: 0 0 0 auto; padding: 4px 10px; font-size: 12.5px; }
 #techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #techCard .tfund > div { flex: 1 1 420px; margin: 0; } #techCard .tfund .btn { padding: 5px 4px; font-size: 12.5px; }
 #techCard .notes { margin: 6px 0 0; } #techCard .notes .btn { display: inline-flex; width: auto; padding: 5px 14px; margin: 0 0 0 8px; font-size: 13px; vertical-align: middle; }
 @media (max-width: 1340px) { #techCard .ncards { grid-template-columns: minmax(0, 1fr); } #techCard .ncard { min-width: 0; } }

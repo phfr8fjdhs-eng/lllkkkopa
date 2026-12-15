@@ -739,6 +739,16 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nhave > b { font: 700 14px var(--display); color: var(--cc); }
 #techCard .nhave ul { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: #c8d2da; } #techCard .nhave li { margin: 3px 0; } #techCard .nhave li i { font-style: normal; font-weight: 700; color: #fff; }
 #techCard .tlegend .nk { position: static; width: auto; height: auto; padding: 2px 8px; font-size: 11.5px; cursor: default; display: inline-block; }
+/* Plan 1, step 4: the universities at the top of the research tree: «Uni bauen» with the city it goes
+   into or why it cannot, and the small «Unis verwalten» (the table of the cities) */
+#techCard .tuni { margin: 8px 0; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 10px; background: rgba(244, 183, 64, 0.08); }
+#techCard .tuni.has { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-color: var(--line); background: none; font-size: 13px; color: var(--muted); }
+#techCard .tuni.has span { flex: 1 1 260px; }
+#techCard .tunirow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 7px; }
+#techCard .tunirow .btn { width: auto; margin: 0; padding: 8px 14px; }
+#techCard .tunirow small { flex: 1 1 200px; color: var(--ink); font-size: 13.5px; }
+#techCard .tunirow .btn:disabled + small { color: #ffb4a8; }
+#techCard .tmanage { width: auto; margin: 0 0 0 auto; padding: 4px 10px; font-size: 12.5px; }
 #techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #techCard .tfund > div { flex: 1 1 420px; margin: 0; } #techCard .tfund .btn { padding: 5px 4px; font-size: 12.5px; }
 #techCard .notes { margin: 6px 0 0; } #techCard .notes .btn { display: inline-flex; width: auto; padding: 5px 14px; margin: 0 0 0 8px; font-size: 13px; vertical-align: middle; }
 @media (max-width: 1340px) { #techCard .ncards { grid-template-columns: minmax(0, 1fr); } #techCard .ncard { min-width: 0; } }
@@ -4987,6 +4997,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
+    {
+      n: 201, date: '15.12.2026', title: 'Langes Spiel: «Uni» öffnet gleich die Forschung', lang: true,
+      text: 'Der Knopf «Uni» öffnet jetzt direkt den Forschungsbaum, nicht mehr zuerst die Liste der Städte. Ohne Uni steht oben im Baum «Uni bauen»: Ein Klick baut sie in deiner grössten Stadt. Geht es nicht, steht dort warum, etwa «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)». Die Liste der Städte öffnet «Unis verwalten». Hier hast du eine Stadt auf Stufe 6 und genug Gold.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 6], [UT.CITY, 190, 110, 3]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier öffnest du die Forschung, mit «Uni bauen» oben.', el: '#techFab' }]
+    },
     {
       n: 200, date: '15.12.2026', title: 'Pixel-Version: Bauleiste in der Mitte, mit Namen', lang: true, pixel: true,
       text: 'Die Bauleiste steht jetzt unten in der Mitte, mit grösseren Bildern, und unter jedem Bild steht sein Name und der Preis: «Stadt», «Flugplatz», «Bomber». Lange Namen sind gekürzt («H-Bombe»). Reihenfolge, Tasten und die vier Gruppen (Taste R) bleiben. Ist neben dem Truppenfeld zu wenig Platz, rückt sie nach rechts oder darüber. Auf dem Handy zeigt das Baumenü die Namen wie bisher.',
@@ -18774,7 +18792,7 @@ void main() {
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
-    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Unis: ohne Uni keine Forschung"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
+    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Forschung: der Baum, ohne Uni dort «Uni bauen»"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
     const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', PIX ? 28 : 22) + (PIX ? '<b class="hn">Liste</b><span>alle</span>' : '<span>Liste</span>') + '</button>' : '';
     el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
     fitHud();
@@ -19197,7 +19215,7 @@ void main() {
     if (what === 'renew') { act({ k: 'renew', p: p.id }); dropAsk('r' + p.id); return; }
     if (what === 'tech') { showTech(); return; }
     if (what === 'unis') { showUnis(); return; }
-    if (what.indexOf('unib:') === 0) { act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(showUnis, 150); return; }
+    if (what.indexOf('unib:') === 0) { const back = modalKind === 'tech' ? showTech : showUnis; act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(function () { if (game && (modalKind === 'tech' || modalKind === 'unis')) back(); }, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) {
       // 28.11.2026: a second tap on the chosen box, or a double click, starts it, no need for the
@@ -19367,7 +19385,7 @@ void main() {
     if (game.lang) {
       // «Langes Spiel»: the same four groups as the bar, as tabs (big enough for a finger)
       html += groupTabs('stab') + '<div class="grid">' + groupItems(barGroup).map(function (c) { return cell(c.b, c.key); }).join('') +
-        (game.lang && barGroup === 0 ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Ohne Uni keine Forschung: in einer Stadt ab Stufe ' + G.LANG.uniLevel + '</small></button>' : '') +
+        (game.lang && barGroup === 0 ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Öffnet die Forschung; ohne Uni dort «Uni bauen» (Stadt ab Stufe ' + G.LANG.uniLevel + ')</small></button>' : '') +
         (barGroup >= 2 ? '<button class="item" type="button" data-fleet="1"><span class="ic">' + svg('table', 24) + '</span><b>Liste</b><small>Alle eigenen Schiffe und Flugzeuge</small></button>' : '') + '</div>';
     } else {
       html += '<h3>Gebäude</h3><div class="grid">' + BUILD.filter(function (b) { return b.t <= UT.CLOAK && offered(b.t); }).map(function (b) { return cell(b); }).join('') + '</div>';
@@ -19538,6 +19556,30 @@ void main() {
     s += '<div class="nhave"><b>Schon erforscht: ' + esc(card.name) + '</b>' + (have.length ? '<ul>' + have.map(function (t) { return '<li><i>' + esc(t.name) + '</i> ' + esc(t.what) + '</li>'; }).join('') + '</ul>' : '<p class="nmut">Noch nichts.</p>') + '</div></div>';
     return s;
   }
+  // Plan 1, step 4 (15.12.2026): «Uni bauen» right in the research tree: the largest own city that can
+  // take one (built, no university yet, level uniLevel or more), or the reason none can
+  function uniPick(h) {
+    const L = G.LANG;
+    let n = 0, best = null;
+    for (const u of h.units) {
+      if (u.type !== UT.CITY || !u.built) continue;
+      if (u.uni) { n++; continue; }
+      if (!best || u.level > best.level) best = u;
+    }
+    if (n >= L.uniMax) return { why: 'Schon ' + L.uniMax + ' Unis, mehr gehen nicht' };
+    if (!best) return { why: n ? 'Jede Stadt hat schon eine Uni: zuerst eine neue Stadt bauen' : 'Zuerst eine Stadt bauen' };
+    if (best.level < L.uniLevel) return { why: 'Stadt zuerst auf Stufe ' + L.uniLevel + ' ausbauen (jetzt ' + best.level + ')', u: best };
+    if (!game.opts.infiniteGold && h.gold < L.uniCost) return { why: 'Zu wenig Gold: ' + fmt(L.uniCost) + ' nötig, du hast ' + fmt(h.gold), u: best };
+    return { why: '', u: best };
+  }
+  function uniBlock(h, unis) {
+    const L = G.LANG, pk = uniPick(h);
+    const manage = '<button class="btn ghost tmanage" data-act="unis" type="button">' + svg('table', 14) + ' Unis verwalten</button>';
+    if (unis) return '<div class="tuni has"><span>' + unis + ' von ' + L.uniMax + ' Unis · bis ' + L.labMax + ' Forschungen gleichzeitig, die Punkte aller Unis teilen sich auf sie auf.</span>' + manage + '</div>';
+    return '<div class="tuni"><b>Noch keine Uni, darum keine Forschung.</b>' +
+      '<div class="tunirow"><button class="btn" type="button"' + (pk.why ? ' disabled' : ' data-act="unib:' + pk.u.tile + '"') + '>' + svg('flask', 16) + ' Uni bauen · ' + fmt(L.uniCost) + ' Gold</button>' +
+      '<small>' + (pk.why ? esc(pk.why) : 'in deiner grössten Stadt (Stufe ' + pk.u.level + ')') + '</small>' + manage + '</div></div>';
+  }
   function showTech() {
     const h = game.human, T = game.ticks, L = G.LANG;
     let unis = 0;
@@ -19550,6 +19592,7 @@ void main() {
       '<span><b>' + lab.length + '</b> von ' + L.labMax + ' laufen</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(L.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
+    s += uniBlock(h, unis);
     // what runs: up to labMax at once, the points of all universities shared among them
     if (lab.length) {
       const each = rate / lab.length;
@@ -19564,8 +19607,6 @@ void main() {
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
       for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
-    if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
-    else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + L.uniMax + ')</button> Bis ' + L.labMax + ' Forschungen laufen gleichzeitig; die Punkte aller Unis teilen sich auf sie auf.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
     s += '<div class="nbody"><div class="ncards">' + TCARDS.map(function (c) {
@@ -19587,6 +19628,7 @@ void main() {
     techHtml = s;
     openModal(s, 'tech');
     $('modalCard').classList.add('techWide');
+    $('modalCard').scrollTop = 0;   // (15.12.2026: it opened scrolled to its end, the head and «Uni bauen» out of sight)
   }
   // «Langes Spiel» (27.11.2026): the own ships and planes as a list, kind, hull, where, what it does;
   // a tap flies the map to it. Opened from the groups «Schiffe» and «Flugzeuge».
@@ -19712,7 +19754,7 @@ void main() {
     const b = e.target.closest('[data-t],[data-up],[data-shelter],[data-uni],[data-unis],[data-grp],[data-fleet]');
     if (!b || b.disabled) return;
     if (b.dataset.fleet) { closeBuild(); showFleet(); return; }
-    if (b.dataset.unis) { closeBuild(); showUnis(); return; }
+    if (b.dataset.unis) { closeBuild(); showTech(); return; }
     if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }   // a tab: the menu stays open
     if (b.dataset.uni) act({ k: 'uni', t: buildTile, say: 'Uni gebaut' });
     else if (b.dataset.shelter) act({ k: 'shelter', t: buildTile, say: 'Schutzräume gebaut' });
@@ -20997,7 +21039,7 @@ void main() {
       if (!b || !game || game.phase !== 'play' || !game.human.alive) return;
       if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }
       if (b.dataset.fleet) { showFleet(); return; }
-      if (b.dataset.unis) { showUnis(); return; }
+      if (b.dataset.unis) { showTech(); return; }
       const t = +b.dataset.t;
       if (aim) stopAim();
       closeRadial(); if (!$('sheet').hidden) closeBuild();

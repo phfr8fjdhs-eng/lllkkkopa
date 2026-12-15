@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: «Uni» öffnet gleich die Forschung (15.12.2026, Szene 201)
+Plan 1, Schritt 4. Der Knopf «Uni» (Bauleiste, Baumenü) öffnete zuerst die Tabelle der Städte (`showUnis`), auch «Uni bauen» im Forschungsbaum führte dorthin. Gilt im Langen Spiel beider Versionen (`src/07_ui.js`).
+- «Uni» öffnet den Forschungsbaum (`showTech`).
+- **Ohne Uni** steht oben im Baum «Uni bauen · 1.00M Gold» (`uniBlock`). Er baut sie in der grössten eigenen Stadt ohne Uni (`uniPick`, ab Stufe `uniLevel` 5). Geht es nicht, ist er grau und daneben steht der Grund: «Zuerst eine Stadt bauen», «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)», «Zu wenig Gold: 1.00M nötig, du hast 500K», «Schon 3 Unis, mehr gehen nicht». Nach dem Bau bleibt der Baum offen.
+- **Mit Uni** steht dort nur eine Zeile (wie viele Unis, bis 4 Forschungen gleichzeitig). Die Tabelle der Städte gibt es nur noch als kleinen Knopf «Unis verwalten».
+- **Fehler dabei behoben:** Der Baum öffnete bis ans Ende gescrollt (erst schmal geöffnet, dann breit gemacht), der Kopf war ausser Sicht; mit dem neuen Block oben wäre «Uni bauen» verdeckt gewesen. Jetzt steht er oben.
+- Neuer Test `test/forschung.js` (beide Versionen).
+
 ## Pixel-Version: Bauleiste in der Mitte, mit Namen (15.12.2026, Szene 200)
 Plan 1, Schritt 3. Die Bauleiste (`#hotbar`) stand links neben dem Truppenfeld (`left: 448px`), zeigte unter den Bildern nur den Preis und fehlte unter 1160 px Breite. Nur Pixel-Version (`src/template.html`, `src/07_ui.js`).
 - **Name unter jedem Bild**, darunter der Preis. Lange Namen gekürzt, nie abgeschnitten (`SHORT`): Posten, Silo, Rak.-Abwehr, Schlachtsch., Träger, H-Bombe, Marschflug., Kurzstrecke, Bunkerbr., Thermobar, Aufklärer, Satellit. Der Knopf ist so breit wie sein Name, mindestens 68 px. Bilder 60 × 40 statt 46 × 31. «Uni» trägt darunter «Forschung», «Liste» darunter «alle».
