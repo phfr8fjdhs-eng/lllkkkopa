@@ -190,7 +190,7 @@ function szene() {
   });
 }
 function play(map, kampf, stand) {
-  const g = new G.Game(map, { seed: 11, bots: 0, difficulty: 1, spawnTicks: 10, lang: true, kampf: kampf });
+  const g = new G.Game(map, { seed: 11, bots: 0, difficulty: 1, spawnTicks: 10, lang: LANG, kampf: kampf });
   g.setup({ name: 'A', color: [220, 60, 50] });
   const A = g.human, W = g.W, N = g.N, land = map.land;
   let seed = -1;
