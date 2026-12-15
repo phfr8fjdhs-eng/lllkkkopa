@@ -15,7 +15,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 
 ## Öffentliches Repo `grenzland` (seit 15.12.2026)
 - Dieses Repo (`lllkkkopa`) wird privat: Code, Doku, Tests. Gespielt wird aus dem öffentlichen Repo `phfr8fjdhs-eng/grenzland`: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
-- `.github/workflows/veroeffentlichen.yml` kopiert bei jedem Push auf `main` die Dateien aus `docs/` dorthin. `.github/workflows/app.yml` baut die Windows-Version (`app/`, Electron) und legt sie in `grenzland` unter «Releases». Beides braucht das Secret `GRENZLAND_TOKEN` (Schlüssel nur für `grenzland`, läuft am 14.1.2027 ab, dann neu machen).
+- `.github/workflows/veroeffentlichen.yml` kopiert bei jedem Push auf `main` die Dateien aus `docs/` dorthin. `.github/workflows/app.yml` baut die Windows-Version (`app/`, Electron) einmal am Tag (nur wenn sich `docs/pixel.html` oder `app/` geändert hat, sonst von Hand unter Actions, «Run workflow») und legt sie in `grenzland` unter «Releases». Weil `lllkkkopa` privat ist, kostet jeder Lauf GitHub-Minuten; keine neuen Abläufe auf jeden Push dazubauen. Beides braucht das Secret `GRENZLAND_TOKEN` (Schlüssel nur für `grenzland`, läuft am 14.1.2027 ab, dann neu machen).
 - In `grenzland` nie von Hand etwas ändern, es wird überschrieben. Links für Spieler immer auf `grenzland` zeigen lassen, nicht auf `lllkkkopa`.
 
 ## Feste Regeln
