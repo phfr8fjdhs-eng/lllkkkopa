@@ -191,6 +191,28 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 197, date: '15.12.2026', title: 'Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln', lang: true, pixel: true,
+      text: 'Beim Hineinzoomen sah man, wie die Felder eines nach dem anderen scharf wurden. Jetzt bleibt das gröbere Bild stehen, bis alles fertig ist, und wird dann auf einmal weich scharf. Geladen wird dort, wo der Mauszeiger steht (auf dem Handy zwischen den zwei Fingern), schon bevor du hineinzoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 196, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
+      text: 'Ganz aussen ging das Zoomen schon sanft. Ein Stück weiter innen sprang die Ansicht beim Hineinzoomen auf einen Schlag doppelt so nah. Jetzt bleibt das Zoomen frei, bis die Pixel-Landschaft beginnt. Danach gleitet jeder Klick am Mausrad weich auf die nächste Stufe, und erst dort rastet die Ansicht wieder auf ganze Pixel ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
       n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
       text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
       map: { w: 300, h: 200, seed: 993, shapes: [rect(10, 20, 290, 180)] },

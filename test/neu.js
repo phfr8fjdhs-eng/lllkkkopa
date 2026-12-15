@@ -10,6 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  197: (g) => SEEN[181](g),   // (15.12.2026: a stage shown as one picture, made ahead at the mouse; on the page only, test/zoomladen.js)
+  196: (g) => SEEN[181](g),   // (15.12.2026: zoom free up to the middle stage, a free glide between stages; on the page only)
   // (15.12.2026: empty land no longer free) Varnholm has attacked the empty west at least twice and
   // taken only a little of it (before, its first attack ran through the whole west in a second)
   195: (g, s) => { const me = g.human; if (s.t0 === undefined) s.t0 = me.tiles; if (me.inc.some((a) => a.active)) s.hit = (s.hit || 0) + (s.was ? 0 : 1); s.was = me.inc.some((a) => a.active); return s.hit >= 2 && !s.was && me.tiles > s.t0 * 0.9; },
