@@ -1,4 +1,4 @@
-# (15.12.2026: started again once the secret GRENZLAND_TOKEN was set, 2nd time)
+# (15.12.2026: started again once the secret GRENZLAND_TOKEN was set, 3rd time)
 # Builds Grenzland as a Windows program (app/, Electron) and offers it for download under Releases
 # («Grenzland zum Herunterladen», tag app-latest). Phase 2, doku/plan-zukunft.md.
 name: App für Windows
