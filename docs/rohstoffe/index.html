@@ -5576,6 +5576,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 199, date: '15.12.2026', title: 'Pixel-Version: Eigene Inseln erkennbar', lang: true, pixel: true,
+      text: 'Gehörte dir eine ganze Insel, sah man von nah keine Farbe, nur die Küste. Jetzt läuft dein Streifen auch der Küste entlang, etwas schmaler als an einer Landgrenze. Kleine eigene Stücke (unter 400 Feldern) sind zusätzlich leicht getönt. Hier gehören dir die grosse Insel links und die kleine oben, die Insel rechts unten gehört niemandem.',
+      map: { w: 240, h: 140, seed: 1199, rough: 4, shapes: [circ(60, 70, 34), circ(130, 30, 9), circ(180, 50, 22), circ(170, 112, 16), circ(218, 115, 12)] },
+      me: { x: 60, y: 70, box: [0, 0, 145, 140], troops: 90000, gold: 5000000, build: [[UT.CITY, 60, 66, 12], [UT.CITY, 130, 30, 3], [UT.PORT, 92, 64, 2]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 50, box: [150, 0, 240, 85], troops: 60000, build: [[UT.CITY, 180, 48, 8]] },
+        { name: 'Brenna', x: 170, y: 112, box: [150, 90, 200, 140], troops: 60000, build: [[UT.CITY, 170, 110, 5]] }],
+      allow: ALL, quest: none, cam: [120, 70, 2.2]
+    },
+    {
       n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
       text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
       map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },
