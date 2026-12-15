@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln (15.12.2026, Szene 197)
+Blackout: «man sieht immer die Felder, wie sie neu laden»; Wunsch: dort laden, wo der Pfeil ist, schon bevor man hineinzoomt. Nur Anzeige, nur Pixel-Version (`src/06j_pixworld.js`).
+- **Ein Bild statt vieler Felder** (`floorOf`, `SHOW`, `WAIT` in `PW.draw`): Eine neue Stufe erscheint erst, wenn jede sichtbare Kachel fertig ist, mit Gebieten, Grenzen und Nebel, und auf der Grafikkarte liegt. Bis dahin steht das Bild davor. Dann blendet die ganze Ansicht in `stageMs` (320 ms, vorher 150) über. Reicht die Zeit nicht (`wholeMs`, 4 s) oder lässt die Grenze der Kacheln keinen Platz, kommen sie einzeln, vom Zeiger nach aussen.
+- **Beim Zeiger vorladen** (`aimAt`, `prefetch`, `View.pointAt`): Ruht die Maus 120 ms, entsteht dort die nächste feinere Stufe (`aheadN` 24 Kacheln, auf starken Geräten dreimal so viele, auf dem Handy `aheadPhone` 8). Auf dem Handy zählt die Mitte zwischen den Fingern. Auch von ganz weit aus, vorher nur kurz vor der mittleren Stufe und immer um die Bildmitte.
+- **Das Ziel schon während des Zoomens** (`nextJob`): Das Ende des Gleitens ist vom ersten Klick an bekannt (`cam.zt`). Vorher stand die Arbeit bis 250 ms nach dem Zoomen still, jetzt läuft sie für die Zielstufe, die Stufen dazwischen bleiben weg.
+- **Beim Verschieben in der Nähe:** Fehlte eine nahe Kachel, stand dort die einfache Karte in groben Klötzen. Jetzt kommt zuerst die mittlere Stufe (rund ein Zehntel der Zeit). Fehlt die Hälfte der Ansicht oder mehr, steht die ganze Ansicht in der mittleren Stufe und wird als ein Bild wieder scharf. Bei sehr schnellem Verschieben kann am Rand noch kurz ein grobes Stück stehen.
+- **Zwei alte Fehler dabei gefunden:** Die gleichen Gebäude in anderer Reihenfolge ergaben eine andere Signatur (`sigOf`), darum wurden vorgeladene Kacheln nochmals gerechnet. Und eine vorgeladene Kachel behielt ihren hintersten Platz in der Schlange, wenn sie ins Bild kam (`want`).
+- Es bleibt bei drei Stufen (weit, mittel, nah) und bei den Grenzen für den Speicher (`cacheMB`, `capMB`).
+- Messung: `node test/zoomladen.js`, Zahlen in `doku/leistung.md`.
+
 ## Pixel-Version: Zoomen auch nah sanft (15.12.2026, Szene 196)
 Blackout: «ganz aussen ist der Zoom sehr clean, doch wenn man nur ein bisschen reinzoomen will, zoomt man sofort direkt rein und nicht so clean». Zwei Ursachen, beide nur Anzeige:
 - **Frei bis zur mittleren Stufe** (`PW.snap`, `PW.levels` in `src/06j_pixworld.js`): Frei war die Kamera nur unter einem Viertel der vollen Grösse (`K / 4`). Schon dort rastete sie ein, und der nächste Klick sprang auf `K / 2`, obwohl dazwischen nur die weite Karte steht, die in jeder Grösse gezeichnet wird. Jetzt ist sie frei bis zur mittleren Stufe (`K / 2`, aus `S.plainLv`), erst ab dort stehen ganze Vergrösserungen.

@@ -1015,6 +1015,13 @@
     if (Math.abs(to - c.z) < 1e-6 * to) { this.zFree = false; this.clampCam(); return; }
     c.zg = c.z; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
   };
+  // Where the mouse rests, or the point between two fingers (-1: neither), in CSS pixels of the view, and
+  // since when: the landscape of the pixel page is made ahead there (PixWorld aimAt, 15.12.2026)
+  View.prototype.pointAt = function (x, y) {
+    const p = this.ptr || (this.ptr = { x: -1, y: -1, at: 0 });
+    if (p.x === x && p.y === y) return;
+    p.x = x; p.y = y; p.at = performance.now();
+  };
   View.prototype.pan = function (dx, dy) {
     this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z;
     this.clampCam();
