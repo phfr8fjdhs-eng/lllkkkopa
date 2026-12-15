@@ -131,7 +131,7 @@
   //   post*   defence posts: radius x postR, losses x (postLoss[0] + postLoss[1] x level), time
   //           x (1 + postTime x level), and a tile they cover counts as at least postDens dense
   G.LANG = {
-    world: 0.5, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
+    world: 0.5, pixSea: 0.6, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
@@ -316,6 +316,9 @@
     this.reach = LW;                      // share of the usual reach at sea and in the air
     this.pace0 = S * G.PACE.move;         // tiles a train or shell covers per tick
     this.pace = this.pace0 * LW;          // tiles a ship covers per tick
+    // tiles a boat or warship covers per tick: in the version «Langes Spiel – Pixel» (opts.pixel)
+    // slower by G.LANG.pixSea; merchants keep this.pace (15.12.2026)
+    this.paceWar = this.pace * (this.lang && this.opts.pixel ? G.LANG.pixSea : 1);
     this.attackPace = S * G.PACE.attack;  // share of OpenFront's tiles per tick a front takes
     this.R = {
       spawn: 4,

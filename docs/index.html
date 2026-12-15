@@ -1943,7 +1943,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   post*   defence posts: radius x postR, losses x (postLoss[0] + postLoss[1] x level), time
   //           x (1 + postTime x level), and a tile they cover counts as at least postDens dense
   G.LANG = {
-    world: 0.5, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
+    world: 0.5, pixSea: 0.6, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
@@ -2128,6 +2128,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.reach = LW;                      // share of the usual reach at sea and in the air
     this.pace0 = S * G.PACE.move;         // tiles a train or shell covers per tick
     this.pace = this.pace0 * LW;          // tiles a ship covers per tick
+    // tiles a boat or warship covers per tick: in the version «Langes Spiel – Pixel» (opts.pixel)
+    // slower by G.LANG.pixSea; merchants keep this.pace (15.12.2026)
+    this.paceWar = this.pace * (this.lang && this.opts.pixel ? G.LANG.pixSea : 1);
     this.attackPace = S * G.PACE.attack;  // share of OpenFront's tiles per tick a front takes
     this.R = {
       spawn: 4,
@@ -4919,6 +4922,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 193, date: '15.12.2026', title: 'Pixel-Version: Boote und Kriegsschiffe langsamer', lang: true, pixel: true,
+      text: 'Im Langen Spiel der Pixel-Version fahren Truppenboote und Kriegsschiffe jetzt langsamer, mit 60 Prozent des bisherigen Tempos. Die Handelsschiffe fahren gleich schnell wie bisher. Auf der Jagd ist ein Kriegsschiff immer noch schneller als ein Handelsschiff und fängt es ab.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      },
+      tips: [{ text: 'Fahre mit der Maus über ein Schiff oder einen Verteidigungsposten.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
       n: 192, date: '15.12.2026', title: 'Langes Spiel: Option «Alle Forschung»', lang: true, research: true,
       text: 'Unter «Optionen» auf dem Startbildschirm gibt es neben «Unendlich Gold» und «Unendlich Truppen» jetzt «Alle Forschung». Im Langen Spiel ist damit der ganze Forschungsbaum von Anfang an erforscht, auch beide Seiten einer Wahl, ohne Uni und ohne Warten. Gut zum Ausprobieren aller Waffen. Hier ist schon alles erforscht: Öffne den Forschungsbaum.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
@@ -6580,11 +6598,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       return;
     }
     if (u.retreat) {
-      if (u.pi > 0) { for (let n = this.stride(u); n > 0 && u.pi > 0; n--) { u.pi--; this.setPos(u, u.path[u.pi]); } }
+      if (u.pi > 0) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi > 0; n--) { u.pi--; this.setPos(u, u.path[u.pi]); } }
       else { p.troops += u.troops; this.removeUnit(u); }
       return;
     }
-    if (u.pi < u.path.length - 1) { for (let n = this.stride(u); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
+    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     this.removeUnit(u);
     if (this.lang && this.has(p, 'marinf')) u.troops *= G.LANG.marines;   // «Langes Spiel»: research Marineinfanterie
     this.landBoat(u);
@@ -6906,7 +6924,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           this.removeUnit(u);
           return;
         }
-        if (u.path && u.pi < u.path.length - 1) for (let n = this.stride(u, this.pace * spd); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+        if (u.path && u.pi < u.path.length - 1) for (let n = this.stride(u, this.paceWar * spd); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
         else if (!u.wait && this.nearQ.length <= 12) this.sail(u, sp.water, true, 'dock');
         return;
       }
@@ -6997,12 +7015,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       else if (!u.wait && this.nearQ.length < 12 && (u.hunt !== tg || (T + u.id) % 10 === 0)) {
         // Cut it off instead of trailing behind: aim for the first tile of the merchant's own
         // route that this ship (twice as fast on the chase) reaches no later than the merchant.
-        const tp = tg.path, sp = this.pace;
+        const tp = tg.path, sp = this.paceWar, sm = this.pace;   // (own pace, the merchant's pace)
         let aim = tg.tile;
         for (let k = 4; tp && tg.pi + k < tp.length; k += 4) {
           const t = tp[tg.pi + k], ax = t % W - u.x, ay = ((t / W) | 0) - u.y;
           aim = t;
-          if (Math.sqrt(ax * ax + ay * ay) / (2 * sp) <= k / sp) break;
+          if (Math.sqrt(ax * ax + ay * ay) / (2 * sp) <= k / sm) break;
         }
         u.hunt = tg;
         this.sail(u, aim, false, 'hunt');
@@ -7011,7 +7029,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.pace * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -18160,7 +18178,7 @@ void main() {
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), pixel: PIX, opts: playOpts(cfg)
       });
     });
   }
@@ -18169,7 +18187,7 @@ void main() {
     turnLeft = 0;
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
@@ -18264,7 +18282,7 @@ void main() {
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       toast(e.message);
@@ -21216,7 +21234,7 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }

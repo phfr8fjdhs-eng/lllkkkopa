@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  193: (g) => SEEN[186](g),   // (15.12.2026: slower boats and warships in the pixel version; same map as 186)
   192: (g) => G.TECH.every((t) => g.human.tech && g.human.tech[t.id] === 1),   // (15.12.2026: option «Alle Forschung»; the scene does it by hand)
   191: (g) => g.units.filter((u) => u.type === G.UT.CITY && u.built && u.level >= 20).length >= 9,   // (14.12.2026: a town picture every 10 levels from 20 on; on the page only: nine towns of levels 20 to 100)
   190: (g) => count(g, UT.CITY) >= 3,   // (14.12.2026: far and middle simple, near the full look; on the page only)

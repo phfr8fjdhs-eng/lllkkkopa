@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Boote und Kriegsschiffe langsamer (15.12.2026, Szene 193)
+Wunsch von Blackout: Im Langen Spiel der Pixel-Version sollen sich die Schiffe langsamer bewegen, ausser die Handelsschiffe. Neue Spieloption `opts.pixel` (die Pixel-Seite setzt sie beim freien Spiel, im Mehrspieler-Raum und in den Szenen) und neue Zahl `G.LANG.pixSea = 0.6`. Daraus `game.paceWar` (`src/03_game.js`): Truppenboote (`tickTransport`) und Kriegsschiffe aller Klassen (Fahrt, Patrouille, Jagd, zurück in den Hafen) fahren mit `paceWar`, Handelsschiffe weiter mit `game.pace`. Das Abfangen rechnet mit beiden Tempi (`sp`, `sm`), auf der Jagd ist ein Kriegsschiff mit dem doppelten Tempo immer noch schneller als ein Handelsschiff (1,2-mal). Das normale Lange Spiel und alle anderen Versionen bleiben gleich (`det.js lang` unverändert). Bewusste Abweichung von OpenFront, siehe `doku/openfront-abgleich.md`.
+
 ## Langes Spiel: Option «Alle Forschung» (15.12.2026, Szene 192)
 Wunsch von Blackout: neben «Unendlich Gold» und «Unendlich Truppen» eine Option, mit der der Forschungsbaum gleich ganz freigeschaltet ist. Startbildschirm, «Optionen», Kästchen «Alle Forschung» (`cfg.tech`, `opts.allTech`). Wirkt nur im Langen Spiel (auch in der Pixel-Version): Sobald ein menschlicher Spieler lebt, hat er jeden Schritt erforscht (`src/03_game.js`, neben `infiniteGold`), auch beide Seiten eines «oder», ohne Meldung pro Schritt; laufende Forschung wird geleert und die Flugabwehr bekommt ihre Plätze neu (`samSlots`). Bots und Nationen forschen wie bisher. Gleich auf allen Geräten, weil die Option zum Spiel gehört. Geprüft: mit der Option 72 von 72 Schritten, ohne 0.
 
