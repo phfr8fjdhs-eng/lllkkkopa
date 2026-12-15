@@ -10,6 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  // (15.12.2026: borders between foreign countries, on the pixel page only) Varnholm and Brenna side by side at x 480
+  200: (g) => { const a = g.owner[290 * g.W + 480], b = g.owner[310 * g.W + 480]; return a > 0 && b > 0 && a !== b && a !== g.human.id && b !== g.human.id; },
   // (15.12.2026: own islands marked on the pixel page only) both own islands, the empty one nobody's
   199: (g) => g.owner[30 * g.W + 130] === g.human.id && g.owner[70 * g.W + 60] === g.human.id && !g.owner[115 * g.W + 218],
   198: (g) => g.human.tiles > 2500,   // (15.12.2026: the realm spreads; its border glides on the page only)

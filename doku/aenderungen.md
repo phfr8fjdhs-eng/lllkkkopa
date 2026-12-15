@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Grenzen zwischen fremden Ländern deutlicher (15.12.2026, Szene 200)
+Plan 2, Schritt 2. Befund mit Bild (Karte der Szene 197, Grenze Varnholm–Brenna): von nah nur eine dünne dunkle Linie, dahinter ein Streifen mit 0,385 Deckkraft, kaum stärker als die Füllung «Länder einfärben» (0,3). Nur Anzeige, nur Pixel-Version (`overlay` in `src/06h_pixmap.js`).
+- **Streifen in der Farbe jedes Landes** (`S.foeBand` 4, `S.foeA` 0,75): Wo zwei fremde Länder zusammenstossen, zeichnet jede Seite nach der dunklen und der hellen Linie einen Streifen in ihrer kräftigen Farbe, nah 4 Kunstpixel (0,75 auf 0,55 auslaufend), mittel 2 Pixel direkt nach der dunklen Linie. An leerem Land und am eigenen Land bleibt es wie bisher.
+- **Die eigene Grenze bleibt am stärksten:** helle Kante, zwei Pixel dunkle Linie, 7 Pixel Streifen ab 0,9.
+- **Im Nebel** bleiben die Grenzen schwach wie bisher (Runde 6: unter dem Schleier keine Linien, sie zeigten die geraden Felder). Gemessen in Szene 197 mitten zwischen Varnholm und Brenna: dort liegt alles im Nebel, darum zeigte das erste Bild keinen Unterschied. Szene 200 fliegt darum an die Dreiländerecke neben dem eigenen Land, wo man sieht.
+- `pixgleich.js` (andere Versionen gleich), `neu.js` grün.
+
 ## Pixel-Version: Eigene Inseln erkennbar (15.12.2026, Szene 199)
 Plan 2, Schritt 1 (`doku/plan-2-sicht.md`). Befund mit Bild: Gehörte einem eine ganze Insel, hatte sie von nah gar keine Farbe, nur die weisse Küstenlinie der Landschaft; der Streifen kam nur an Landgrenzen (Wasser zählt in `overlay` nicht als Nachbar). Eine eigene Insel sah aus wie eine leere. Nur Anzeige, nur Pixel-Version.
 - **Streifen an der Küste** (`overlay` in `src/06h_pixmap.js`, `S.coast` 6, `S.coastA` 0,85): Das eigene Land bekommt den Farbstreifen auch dem Wasser entlang, ohne dunkle Linie (die helle Küstenlinie der Landschaft bleibt der Rand). Nah 6 Kunstpixel, von 0,85 auf 0,5 auslaufend; an einer Landgrenze sind es Kante, Linie und 7 Pixel Streifen. Mittel 3 Pixel, durchgehend kräftig (0,85 bis 0,7), an einer Landgrenze 4. Weit ist ohnehin jedes Land gefüllt.

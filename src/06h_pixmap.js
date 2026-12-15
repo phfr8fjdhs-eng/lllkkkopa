@@ -2616,7 +2616,7 @@
   // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
   // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
-  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1). Returns the pixels (ABGR).
+  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2). Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
     const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
@@ -2709,7 +2709,7 @@
         for (let x = 0, q = y * aw; x < aw; x++) if (mask[q + x] === 0) WET[r + B + x] = 1;
       }
     }
-    const cW = Math.min(B, Math.max(1, Math.round((m.coast || 0) / (1 << lv)))), smN = Math.round((m.smallA || 0) * 255), smM = Math.round((m.smallMidA || 0) * 255);
+    const fW = Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round((m.foeBand || 0) / (1 << lv)))), cW = Math.min(B, Math.max(1, Math.round((m.coast || 0) / (1 << lv)))), smN = Math.round((m.smallA || 0) * 255), smM = Math.round((m.smallMidA || 0) * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
       if (mask[i] !== 1 && mask[i] !== 4) continue;
@@ -2775,6 +2775,13 @@
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
       if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
+      // (15.12.2026, plan 2, step 2: «between two foreign countries close up only a thin grey line»): a
+      // narrow strip in each country's colour on its side, near 3 art pixels after the light line, in the
+      // middle 2 after the dark one; narrower and paler than the own band (7 and 0.9), which stays the strongest
+      if (other > 0 && other !== h) {
+        const s0 = lv ? 2 : 3, k1 = dist - s0;
+        if (k1 >= 0 && k1 < fW) { out[i] = (Math.max(fa, Math.round(255 * (m.foeA - 0.2 * k1 / Math.max(1, fW - 1)))) << 24 | sat) >>> 0; continue; }
+      }
       out[i] = ((dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
