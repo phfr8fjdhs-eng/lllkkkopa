@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 14.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 195 | 15.12. | Pixel-Version: Zoomen auch nah sanft | Nur auf der Pixel-Seite. Gleiche Karte wie 181, die Ansicht gleitet von selbst hinein und hinaus |
 | 193 | 15.12. | Pixel-Version: Boote und Kriegsschiffe langsamer | Gleiche Karte wie 186; das Tempo gilt nur auf der Pixel-Seite |
 | 192 | 15.12. | Langes Spiel: Option «Alle Forschung» | Gleiche Karte wie 160, zwei Städte, alles erforscht; Tipp zeigt auf den Knopf «Forschung» |
 | 189 | 14.12. | Pixel-Version: fremde Länder eingefärbt, dein Rand kräftiger | Nur auf der Pixel-Seite. Gleiche Karte wie 186; Ostland eingefärbt, das eigene Land nicht, der eigene Streifen an der Grenze breit und kräftig |

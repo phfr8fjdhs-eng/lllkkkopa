@@ -946,12 +946,17 @@
       const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null;
       if (pw && q.f !== 1) {
         const K = pw.K(this.game), L = pw.levels(K, this.dpr, zr[1]), from = pw.snap(K, c.zt / q.f, this.dpr, zr[1]);
-        if (pw.snap(K, c.zt, this.dpr, zr[1]) === from && c.zt >= L[0] * 0.999) {
-          let next = c.zt;
-          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { next = l; break; } }
-          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { next = L[i]; break; }
-          c.zt = within(next, zr[0], zr[1]);
+        let to = pw.snap(K, c.zt, this.dpr, zr[1]);
+        if (to === from && c.zt >= L[0] * 0.999) {
+          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { to = l; break; } }
+          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { to = L[i]; break; }
         }
+        c.zt = within(to, zr[0], zr[1]);
+        // 15.12.2026 («a little in and it jumps right in, not clean»): the glide itself runs free, the
+        // stage the camera stood on held and drawn larger or smaller (as after a pinch, zoomFree), and
+        // only where it arrives, on a whole magnification, does it snap again: no jump in one frame
+        if (this.zFree !== 'settle') this.zLock = c.z;
+        this.zFree = 'settle';
       }
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }

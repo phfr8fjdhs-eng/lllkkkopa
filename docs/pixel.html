@@ -4923,6 +4923,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 195, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
+      text: 'Ganz aussen ging das Zoomen schon sanft. Ein Stück weiter innen sprang die Ansicht beim Hineinzoomen auf einen Schlag doppelt so nah. Jetzt bleibt das Zoomen frei, bis die Pixel-Landschaft beginnt. Danach gleitet jeder Klick am Mausrad weich auf die nächste Stufe, und erst dort rastet die Ansicht wieder auf ganze Pixel ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
       n: 194, date: '15.12.2026', title: 'Pixel-Version: Ganz weit auch im Pixel-Stil', lang: true, pixel: true,
       text: 'Ganz weit draussen steht nicht mehr die Karte des normalen Spiels, sondern dieselbe einfache Pixel-Karte wie auf der mittleren Stufe: dieselben Farben für Wiese, Wald, Wüste, Schnee und Berge, das Wasser hell an der Küste und dunkel weiter draussen, nur die grossen Flüsse. Zoomst du hinein, wird es nur schärfer, nah kommen Relief, Baumkronen und Felder dazu. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -17350,11 +17361,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   };
   // The zooms the camera may stand at: n device pixels per art pixel at stage 0, 1, 2; below that
   // free (the overview is drawn smoothed). Snap to the nearest (in steps of the logarithm).
+  // 15.12.2026 («outside the zoom is clean, but a little in and it jumps right in»): the far stage
+  // (S.plainLv and up) is the plain map, drawn at any zoom, so the camera is free up to the middle stage
+  // (K / 2 per field); only from there on does it stand on whole magnifications.
   PW.snap = function (K, z, dpr, zMax) {
-    const lo = K / 4 / dpr;
+    const lo = kOf(K, S.plainLv - 1) / dpr;
     if (z <= lo) return z;
     let best = lo, bd = Math.abs(Math.log(z / lo));
-    for (let lv = 0; lv < 3; lv++) {
+    for (let lv = 0; lv < S.plainLv; lv++) {
       const k = kOf(K, lv);
       for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) {   // the middle and far stage only at 1 device pixel per art pixel
         const c = n * k / dpr, dd = Math.abs(Math.log(z / c));
@@ -17369,7 +17383,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // jumped; View.glideStep takes the next of these for each click)
   PW.levels = function (K, dpr, zMax) {
     const out = [];
-    for (let lv = 2; lv >= 0; lv--) {
+    for (let lv = S.plainLv - 1; lv >= 0; lv--) {
       const k = kOf(K, lv);
       for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) out.push(n * k / dpr);
     }
@@ -20190,12 +20204,17 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null;
       if (pw && q.f !== 1) {
         const K = pw.K(this.game), L = pw.levels(K, this.dpr, zr[1]), from = pw.snap(K, c.zt / q.f, this.dpr, zr[1]);
-        if (pw.snap(K, c.zt, this.dpr, zr[1]) === from && c.zt >= L[0] * 0.999) {
-          let next = c.zt;
-          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { next = l; break; } }
-          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { next = L[i]; break; }
-          c.zt = within(next, zr[0], zr[1]);
+        let to = pw.snap(K, c.zt, this.dpr, zr[1]);
+        if (to === from && c.zt >= L[0] * 0.999) {
+          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { to = l; break; } }
+          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { to = L[i]; break; }
         }
+        c.zt = within(to, zr[0], zr[1]);
+        // 15.12.2026 («a little in and it jumps right in, not clean»): the glide itself runs free, the
+        // stage the camera stood on held and drawn larger or smaller (as after a pinch, zoomFree), and
+        // only where it arrives, on a whole magnification, does it snap again: no jump in one frame
+        if (this.zFree !== 'settle') this.zLock = c.z;
+        this.zFree = 'settle';
       }
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }

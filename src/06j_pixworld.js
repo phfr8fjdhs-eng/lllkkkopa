@@ -54,11 +54,14 @@
   };
   // The zooms the camera may stand at: n device pixels per art pixel at stage 0, 1, 2; below that
   // free (the overview is drawn smoothed). Snap to the nearest (in steps of the logarithm).
+  // 15.12.2026 («outside the zoom is clean, but a little in and it jumps right in»): the far stage
+  // (S.plainLv and up) is the plain map, drawn at any zoom, so the camera is free up to the middle stage
+  // (K / 2 per field); only from there on does it stand on whole magnifications.
   PW.snap = function (K, z, dpr, zMax) {
-    const lo = K / 4 / dpr;
+    const lo = kOf(K, S.plainLv - 1) / dpr;
     if (z <= lo) return z;
     let best = lo, bd = Math.abs(Math.log(z / lo));
-    for (let lv = 0; lv < 3; lv++) {
+    for (let lv = 0; lv < S.plainLv; lv++) {
       const k = kOf(K, lv);
       for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) {   // the middle and far stage only at 1 device pixel per art pixel
         const c = n * k / dpr, dd = Math.abs(Math.log(z / c));
@@ -73,7 +76,7 @@
   // jumped; View.glideStep takes the next of these for each click)
   PW.levels = function (K, dpr, zMax) {
     const out = [];
-    for (let lv = 2; lv >= 0; lv--) {
+    for (let lv = S.plainLv - 1; lv >= 0; lv--) {
       const k = kOf(K, lv);
       for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) out.push(n * k / dpr);
     }

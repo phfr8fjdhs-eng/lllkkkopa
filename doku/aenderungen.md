@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Zoomen auch nah sanft (15.12.2026, Szene 195)
+Blackout: «ganz aussen ist der Zoom sehr clean, doch wenn man nur ein bisschen reinzoomen will, zoomt man sofort direkt rein und nicht so clean». Zwei Ursachen, beide nur Anzeige:
+- **Frei bis zur mittleren Stufe** (`PW.snap`, `PW.levels` in `src/06j_pixworld.js`): Frei war die Kamera nur unter einem Viertel der vollen Grösse (`K / 4`). Schon dort rastete sie ein, und der nächste Klick sprang auf `K / 2`, obwohl dazwischen nur die weite Karte steht, die in jeder Grösse gezeichnet wird. Jetzt ist sie frei bis zur mittleren Stufe (`K / 2`, aus `S.plainLv`), erst ab dort stehen ganze Vergrösserungen.
+- **Gleiten zwischen den Stufen** (`glideStep` in `src/06_view.js`): Das Gleiten lief auf dem gewünschten Zoom, die Kamera rastete aber in jedem Bild ein, also sprang sie im ersten Bild auf die nächste Stufe (doppelt so nah). Jetzt gleitet sie frei wie nach dem Zusammenziehen mit zwei Fingern (`zFree = 'settle'`, `zLock` hält die Stufe, auf der sie stand) und rastet erst am Ziel ein. Das Ziel ist immer eine ganze Stufe.
+- Gemessen in Szene 173 (9 Klicks hinein, 9 hinaus): grösster Sprung von einem Bild zum nächsten vorher 2,0-mal, jetzt 1,33-mal; die Stufen, auf denen die Kamera stehen bleibt, sind gleich (15, 30, 45, 60).
+- Zwischen den Pixel-Stufen bleibt ein Klick doppelt so nah (mittel zu nah), weil die Pixel nur ganz scharf sind, wenn ein Kunstpixel eine ganze Zahl Bildschirmpixel ist. Der Schritt gleitet jetzt aber.
+
 ## Pixel-Version: ganz weit auch im Pixel-Stil (15.12.2026, Szene 194)
 Blackout: ganz rausgezoomt soll nicht die Standard-Karte stehen, sondern die erste Stufe der Pixel-Karte, und so immer weiter rein wie bei Google Earth.
 - Ganz weit (ab `plainLv`) zeichnet weiter die Grafikkarte die Karte des normalen Spiels, aber auf der Pixel-Seite in den Farben des einfachen Looks der Landschaft (`worldColors` in `src/06_view.js`, aus `G.PIXMAP`): Boden nach Bedeckung, ruhiger Wald (`forestFar`), Schnee, Farbe nach Höhe (`hyp`), Wasser in Stufen nach dem Abstand zur Küste mit hellem Rand, nur grosse Flüsse; flach wie die mittlere und weite Stufe. Klassisches Spiel und andere Versionen unverändert (`G.VARIANT === 'pixel'`).
