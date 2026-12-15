@@ -272,6 +272,7 @@
             G.PixMap.render(src, x * K, y * K, 12 * K, 12 * K, K, 2, null, { structs: n === 1 ? [x + 6, y + 6, 1, 3, 0, 0, 3] : [], mask: new Uint8Array(144 * K * K), scale: 1, K: K });
           }
         } catch (err) { /* only a warm-up */ }
+        postMessage({ warm: 1 });   // (plan 2, step 4: the loading screen counts the warm workers, PW.warm)
         return;
       }
       if (m.town) { let site = null; try { site = G.PixMap.townSite(src, m.x, m.y, m.K, m.ox, m.oy); } catch (err) { /* the page asks again */ } postMessage({ town: m.town, gen: m.gen, site: site }); return; }   // round «Stadt-Typen»
@@ -311,7 +312,7 @@
       const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = SPARK ? 1 : Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
-        w.onmessage = function (e) { if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
+        w.onmessage = function (e) { if (e.data && e.data.warm) slot.warm = true; else if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
         w.onerror = function () { slot.dead = true; };
         WK.push(slot);
       }
@@ -323,8 +324,21 @@
   // once for all workers and let go here right after
   function mapMsgs(map, slots) {
     const o = PM.packMsg(map);
-    for (const s of slots) if (s.map !== map) { s.w.postMessage({ map: o, warm: PW.K(GAME) }); s.map = map; }
+    for (const s of slots) if (s.map !== map) { s.w.postMessage({ map: o, warm: PW.K(GAME) }); s.map = map; s.warm = false; }
   }
+  // Plan 2, step 4 (15.12.2026): the loading screen at the start of a game (src/07_ui.js, lade) starts the
+  // workers at once, gives each its copy of the map and lets it warm up (a few small pictures, workerMain),
+  // instead of at the first tile wanted; it also starts the overlay workers. Returns the share of the tile
+  // workers that are warm (1 with none: the page makes the tiles itself).
+  PW.warm = function (g) {
+    if (!g || !g.map) return 1;
+    if (GAME !== g) { PW.clear(); GAME = g; }
+    const ws = workers().filter(function (s) { return !s.dead; });
+    if (!ws.length) return 1;
+    if (ws.some(function (s) { return s.map !== g.map; })) mapMsgs(g.map, ws);
+    ovWorker();
+    return ws.filter(function (s) { return s.warm; }).length / ws.length;
+  };
   function done(slot, m) {
     const job = slot.job;
     // (13.12.2026, from PR #45: the answer to a job given before PW.clear came while the slot's new job

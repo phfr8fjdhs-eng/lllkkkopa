@@ -4947,6 +4947,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 202, date: '15.12.2026', title: 'Pixel-Version: Ladebild beim Spielstart', lang: true, pixel: true,
+      text: 'Beim Start eines Spiels zeigt die Pixel-Version ein Ladebild mit echtem Fortschritt: Karte laden, Spiel aufbauen, Landschaft vorbereiten. Dahinter bekommen die Helfer, die die Landschaft zeichnen, ihre Kopie der Karte und wärmen sich auf. So muss das erste Hineinzoomen nicht mehr auf sie warten. Höchstens 5 Sekunden, dann geht es auf jeden Fall los. Beim Zoomen gibt es nie ein Ladebild. Hier siehst du es einmal kurz.',
+      map: { w: 160, h: 90, seed: 1202, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 50, y: 45, box: [20, 15, 80, 75], troops: 60000, gold: 1000000, build: [[UT.CITY, 50, 45, 8]] },
+      foes: [{ name: 'Ostland', x: 125, y: 45, box: [100, 20, 150, 70], troops: 60000, build: [[UT.CITY, 125, 45, 5]] }],
+      allow: ALL, quest: none, cam: [80, 45, 4],
+      look: function (v, g) {
+        const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || g.ticks < 10 || !G.ui || !G.ui.ladeDemo) return;
+        a.done = true; G.ui.ladeDemo(3000);
+      }
+    },
+    {
       n: 201, date: '15.12.2026', title: 'Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt', lang: true, pixel: true,
       text: 'Der Nebel ist jetzt auf jeder Stufe gleich gut zu sehen, auch ganz weit weg und dort, wo die Karte noch lädt. Im Nebel sind nun auch Städte, Fabriken, Häfen und Handelsschiffe versteckt, bis du sie siehst. Bomben in den Nebel bleiben erlaubt, aber blind: Die Vorschau verrät nichts Verstecktes. Hier siehst du die Stadt von Varnholm an der Grenze, die Hauptstadt, die Fabrik und den Hafen weiter hinten nicht. Auf dem Startbildschirm lässt sich der Nebel mit der Option «Nebel» ausschalten.',
       map: { w: 900, h: 600, seed: 1201, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
@@ -17974,7 +17987,15 @@ void main() {
       'body.pix #hotbar button,body.pix #hotbar .hb{background:#2c303d;border:2px solid #16273b;box-shadow:inset 1px 1px 0 #4f515e,inset -1px -1px 0 #20283a;}' +
       'body.pix img.pxi,body.pix #hotbar img{image-rendering:pixelated;}' +
       'body.pix .stat b{font-size:20px;letter-spacing:0;text-shadow:2px 2px 0 #16273b;}' +
-      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}';
+      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}' +
+      // plan 2, step 4: the loading screen at the start of a game (lade)
+      '#lade{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#16273b;}#lade[hidden]{display:none;}' +
+      '#lade .ladeCard{display:grid;justify-items:center;gap:12px;padding:22px 30px;min-width:280px;}' +
+      '#lade b{font-family:GrenzlandPixelAll,var(--display);font-size:28px;letter-spacing:1px;color:#dbc67a;text-shadow:2px 2px 0 #16273b;}' +
+      '#lade .ladePic img{image-rendering:pixelated;display:block;}' +
+      '#lade .ladeBar{width:240px;height:16px;background:#20283a;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e;}' +
+      '#lade .ladeBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#dbc67a 0 10px,#a08a4a 10px 12px);}' +
+      '#lade small{color:#b1bdd0;font-size:14px;}';
     document.head.appendChild(st);
     document.body.classList.add('pix');
     try { if (document.fonts && document.fonts.load) document.fonts.load('10px GrenzlandPixelAll'); } catch (e) { /* the names wait for the font */ }
@@ -18387,13 +18408,15 @@ void main() {
   function startMp(m) {
     const me = mp.index();
     turnLeft = 0;
+    ladeOpen();
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
         seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
-    }).catch(function (e) { toast(e.message); });
+    }).catch(function (e) { ladeClose(); toast(e.message); });
   }
 
   // Small pictures of every map for the picker.
@@ -18478,16 +18501,60 @@ void main() {
     openModal(helpHtml() + '<button class="btn" data-act="' + (fromStart ? 'start' : 'resume') + '" type="button">' + (fromStart ? 'Zurück' : 'Weiterspielen') + '</button>', fromStart ? 'starthelp' : 'help');
   }
 
+  // Plan 2, step 4 (15.12.2026, pixel version only): a loading screen at the start of a game, in the pixel
+  // style, with the real progress: the map, the game (made by the host), the landscape's workers getting
+  // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
+  // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
+  // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
+  const LADE_MS = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0 };
+  function ladeOpen() {
+    if (!PIX || typeof document === 'undefined') return;
+    let el = $('lade');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'lade';
+      el.innerHTML = '<div class="ladeCard panel"><div class="ladePic"></div><b>Grenzland</b><div class="ladeBar"><i data-pct="0"></i></div><small></small></div>';
+      $('app').appendChild(el);
+    }
+    const pic = el.querySelector('.ladePic');
+    if (!pic.firstChild && G.PixDraw) { try { pic.innerHTML = G.PixDraw.iconImg(G.PixDraw.building('city', 3, true, 0), null, 128, 96); } catch (e) { /* no picture */ } }
+    lade.on = true; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
+  }
+  function ladeSet(step, f) {
+    const el = $('lade');
+    if (!el || !lade.on) return;
+    const pct = Math.round(100 * (step + Math.max(0, Math.min(1, f))) / LADE_STEPS.length), bar = el.querySelector('[data-pct]');
+    bar.dataset.pct = pct; bar.style.width = Math.round(pct / 5) * 5 + '%';   // (in steps of 5 %, chunky as the pixels)
+    el.querySelector('small').textContent = LADE_STEPS[Math.min(step, LADE_STEPS.length - 1)] + ' …';
+  }
+  function ladeClose() { lade.on = false; cancelAnimationFrame(lade.raf); clearTimeout(lade.demo); const el = $('lade'); if (el) el.hidden = true; }
+  // for the scene of «Änderungen» (202): the screen once, its three steps in ms milliseconds
+  function ladeDemo(ms) {
+    if (!PIX) return;
+    ladeOpen();
+    const t0 = performance.now(), step = function () { const f = (performance.now() - t0) / ms * 3; if (f >= 3) { ladeClose(); return; } ladeSet(Math.floor(f), f % 1); lade.demo = setTimeout(step, 100); };
+    step();
+  }
+  // the game shown: the workers warm up behind the screen, then it goes
+  function ladeWarm() {
+    if (!lade.on) return;
+    const f = game && G.PixWorld && G.PixWorld.warm ? G.PixWorld.warm(game) : 1;
+    ladeSet(2, f);
+    if (f >= 1 || !game || performance.now() - lade.t0 > LADE_MS) { ladeClose(); return; }
+    lade.raf = requestAnimationFrame(ladeWarm);
+  }
+
   function startGame() {
     readForm();
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
+    ladeOpen();
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
-      toast(e.message);
+      ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
     });
   }
@@ -18498,6 +18565,7 @@ void main() {
     game = null;
     const h = host = G.Host(map, opts, people, function (why) {
       if (host !== h) return;
+      ladeClose();
       toast('Das Spiel ist abgebrochen: ' + String(why).split('\n')[0]);
       quitGame();
     });
@@ -18529,6 +18597,7 @@ void main() {
     setPaused(false);
     view.placeNames();
     hudTick();
+    if (lade.on) { if (opts.level) ladeClose(); else ladeWarm(); }
   }
   // Every order of the player goes through here: carried out at once when playing alone (in the
   // worker: as soon as it gets there, its answer comes back), sent to the host of the room when
@@ -18563,6 +18632,7 @@ void main() {
   }
   function quitGame() {
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
+    ladeClose();
     if (host) { host.stop(); host = null; }
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;
@@ -21145,7 +21215,7 @@ void main() {
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
-      toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
+      ladeDemo: ladeDemo, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };
     if (G.Markt) G.Markt.wire();

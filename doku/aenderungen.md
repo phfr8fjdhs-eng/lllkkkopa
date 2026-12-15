@@ -4,6 +4,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Ladebild beim Spielstart (15.12.2026, Szene 202)
+Plan 2, Schritt 4. Nur Pixel-Version, nur Seite (`det.js` gleich).
+- **Ladebild** (`lade`, `ladeOpen`, `ladeWarm` in `src/07_ui.js`): beim Klick auf «Start» (und beim Start eines Spiels im Mehrspieler) ein Bild im Pixel-Stil mit Stadt, Titel in der Pixelschrift und einem Balken in Stufen von 5 %. Echter Fortschritt in drei Schritten: Karte laden, Spiel aufbauen (der Host im Worker), Landschaft vorbereiten (Anteil der warmen Kachel-Worker). Der letzte Schritt dauert höchstens 5 s (`LADE_MS`), dann geht es auf jeden Fall los. Nie beim Zoomen, nicht bei Szenen und Levels.
+- **Worker vorher warm** (`PW.warm` in `src/06j_pixworld.js`): Die Kachel-Worker entstehen jetzt beim Ladebild, bekommen ihre Kopie der Karte und wärmen sich mit drei kleinen Bildern auf (schon seit Runde 3, aber erst beim ersten Auftrag); fertig melden sie sich (`{ warm: 1 }`). Die Worker der Überlagerung entstehen ebenfalls schon dort. Keine neuen Worker, kein Speicher dazu: dieselben, nur früher.
+- **Eigenes Gebiet zuerst** nach der Wahl des Startpunkts gab es schon (`prewarm`: nah 3 × 3 Kacheln ums eigene Land, mittel 5 × 5, die ersten Städte). Versucht: mittel vor nah. Kein messbarer Unterschied (Streuung grösser als der Effekt), darum wieder zurück.
+- **Gemessen** mit dem neuen `test/startladen.js` (Erde, 1280 × 760, 4 Kerne, 2 Kachel-Worker, Grafik in Software; vorher = Stand Schritt 3):
+  - Ladebild sichtbar etwa 1,4 bis 1,6 s (Karte 0,8 s, Spiel und warme Worker 0,6 s). Ohne Ladebild war die Karte nach 0,8 s da, die Worker aber kalt.
+  - Sofort nach dem Erscheinen zoomen (`WAHL=0`): mittel scharf nach 4,2 → 3,1 s, längstes Bild 233 → 83 ms, Bilder über 50 ms 24 → 13. Nah 8,1 → 9,0 s (Streuung).
+  - Nach 2 s Wahl (`WAHL=2000`): mittel 3,1 → 3,2 s, nah 6,8 → 6,2 s: gleich, dann sind die Worker auch ohne Ladebild warm.
+  - `test/zoomladen.js` (Spiel sofort nach dem Start im Takt weitergerechnet, die Worker hatten bisher keine Zeit): «daheim» mittel 2,5 → 1,8 s, nah 6,5 → 4,5 s; «fern» mittel 1,2 s gleich.
+  - Was bleibt: Das erste Hineinzoomen braucht so lange, wie die Kacheln zu rechnen sind, nicht weil Worker kalt sind. Eine nahe Kachel braucht im Worker etwa 0,9 s, eine mittlere 0,15 s; für den ersten Blick nah sind es 14 bis 16 nahe Kacheln, mittel etwa 35 mittlere. Schneller ginge es nur mit weniger Arbeit pro Kachel oder mehr Workern (Speicher: jeder hält eine Kopie der Karte).
+  - Speicher wie ein Handy (`HANDY=1`): Seite (Renderer-Prozess, mit Workern) Spitze 488 MB, vorher 491 MB; Kacheln 28 MB. Unter 1 GB. Alle Prozesse des Test-Browsers zusammen 972 MB, davon gehört der grösste Teil dem Grafikprozess mit Software-Grafik, den ein Handy so nicht hat.
+
 ## Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt, Option «Nebel» (15.12.2026, Szene 201)
 Plan 2, Schritt 3. Befund mit Bildern (Erde, gleich nach dem Start, weit, mittel, nah): Weit gab es keinen Nebel (die einfache Karte ohne Schleier), mittel und nah nur `#4f515e` zu 12,5 %, kaum zu sehen. Städte, Fabriken und Häfen standen seit dem 30.11. im Nebel sichtbar da: man konnte gezielt tief ins Land bomben. Nur Pixel-Version, nur Anzeige (`det.js` gleich).
 - **Ein Schleier auf jeder Stufe** (`G.PIX_STYLE.fogA` 0,4, `fogC` `#343a4c`, gewählt aus Bildern mit 0,3 / 0,4 / 0,5): mittel und nah in der Überlagerung jeder Kachel (`overlay`), weit und überall, wo noch keine Kachel liegt, als eigene Ebene `#cvFog` (das Nebelbild `fogCv`, eine Zelle ein Pixel, weich gestreckt) unter den Kacheln (`View.pixFog`). Gleiche Farbe und Stärke, darum kein Sprung beim Zoomen. Ohne Grafikkarte zeichnet die Seite dasselbe Bild auf die Karte. Zum Ausprobieren `?nebel=0.5&nebelfarbe=2c3140`.
