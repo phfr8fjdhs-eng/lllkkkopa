@@ -191,7 +191,16 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
-      n: 201, date: '15.12.2026', title: 'Langes Spiel: «Uni» öffnet gleich die Forschung', lang: true,
+      n: 202, date: '15.12.2026', title: 'Langes Spiel: Forschungsbaum verständlicher', lang: true, research: true,
+      text: 'Unter jedem Kästchen steht jetzt sein Name. Gesperrte haben ein Schloss und darunter den Grund: «in 12 min», bis ihre Stufe aufgeht (vorher stand «15′», das sah aus wie Level 15), oder «zuerst Flugplatz», wenn noch etwas fehlt. Die drei echten Wahlen «entweder oder» stehen in einem Rahmen mit «oder»; tippst du eines an, steht dort, was du damit ausschliesst. Was nicht zusammengehört, steht mit Abstand: «Infrastruktur» und «Totaler Krieg» sind kein Paar. Hier läuft eine Forschung, einige sind erforscht.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'heer1', 'auf1']) Q.g.techDone(Q.me, id); Q.g.research(Q.me, 'rak1'); }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
+    {
+      n: 201, date: '15.12.2026', title: 'Langes Spiel: «Uni» öffnet gleich die Forschung', lang: true, research: true,
       text: 'Der Knopf «Uni» öffnet jetzt direkt den Forschungsbaum, nicht mehr zuerst die Liste der Städte. Ohne Uni steht oben im Baum «Uni bauen»: Ein Klick baut sie in deiner grössten Stadt. Geht es nicht, steht dort warum, etwa «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)». Die Liste der Städte öffnet «Unis verwalten». Hier hast du eine Stadt auf Stufe 6 und genug Gold.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 6], [UT.CITY, 190, 110, 3]] },

@@ -699,7 +699,8 @@ body.placing #cv { cursor: crosshair; }
 /* 13.12.2026: the research tree as in Nordhold: four coloured cards, square icon boxes, a panel beside */
 #techCard { --cc: #8fd3ff; }
 #techCard .nbody { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
-#techCard .ncards { flex: 0 1 auto; min-width: 0; overflow-x: auto; display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 12px; }
+#techCard .ncards { flex: 0 1 auto; min-width: 0; overflow-x: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; }   /* (Plan 1, step 5: the wider trees wrap, one card a row where two do not fit) */
+#techCard .ncard { max-width: 100%; }
 #techCard .ncard { --cc: #2fd2c0; position: relative; padding: 10px 12px 12px; border-radius: 16px; border: 3px solid var(--cc); background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 22%, #0c1f2a), #0b1820 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 18px -6px var(--cc) inset; }
 #techCard .c-land { --cc: #2fd2c0; } #techCard .c-schutz { --cc: #3fd47a; } #techCard .c-luft { --cc: #e8415c; } #techCard .c-meer { --cc: #4aa3ff; }
 #techCard .ncard.runs { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 22px -2px var(--cc); }
@@ -715,14 +716,26 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nk { position: absolute; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border-radius: 7px; border: 2px solid #4c5a66; background: #26313b; color: #aeb8c1; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.35); }
 #techCard .nk svg { fill: currentColor; opacity: .55; }
 #techCard .nk em { position: absolute; right: -5px; top: -7px; min-width: 15px; padding: 0 3px; border-radius: 8px; font: 700 10px/15px var(--display); font-style: normal; background: #0b1820; color: var(--muted); border: 1px solid #4c5a66; }
-#techCard .nk em.or { color: var(--accent); }
+/* Plan 1, step 5: the name under a box and the reason under a locked one; the lock; the «or» frame */
+#techCard .nk .nn { position: absolute; left: 50%; top: calc(100% + 3px); width: var(--nw, 64px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font: 600 10.5px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #dfe6ec; text-align: center; overflow-wrap: anywhere; pointer-events: none; }
+#techCard .nk .nn small { display: flex; align-items: center; gap: 2px; margin-top: 2px; font: 600 9.5px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #ffcf8a; }
+#techCard .nk.run .nn small { color: #8fd3ff; }
+#techCard .nk em.lk { display: grid; place-items: center; width: 17px; height: 17px; min-width: 0; padding: 0; border-radius: 50%; color: #ffcf8a; border-color: #8a6a3a; }
+#techCard .nk em.lk svg { opacity: 1; }
+#techCard .nor { position: absolute; border: 1.5px dashed var(--accent); border-radius: 10px; background: rgba(244, 183, 64, 0.06); pointer-events: none; }
+#techCard .nor i { position: absolute; top: 12px; transform: translateX(-50%); font: 700 10px var(--display); font-style: normal; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
+#techCard .tlegend .nor { position: static; display: inline-block; padding: 2px 8px; font-size: 11.5px; color: var(--accent); }
+#techCard .nside .norw { padding: 6px 8px; border: 1px dashed var(--accent); border-radius: 8px; font-size: 13px; }
+#techCard .nside .norw b { color: var(--accent); }
 #techCard .nk u { position: absolute; left: 3px; bottom: 3px; height: 4px; max-width: calc(100% - 6px); border-radius: 2px; background: #8fd3ff; text-decoration: none; }
 #techCard .nk.can { border-color: var(--cc); color: #fff; background: color-mix(in srgb, var(--cc) 28%, #1e2a33); } #techCard .nk.can svg { opacity: 1; }
 #techCard .nk.done { border-color: #fff; color: #10202a; background: var(--cc); box-shadow: 0 0 10px -2px var(--cc), inset 0 -3px 0 rgba(0,0,0,.25); } #techCard .nk.done svg { opacity: 1; }
 #techCard .nk.done em { background: #fff; color: #10202a; border-color: #fff; }
 #techCard .nk.run { border-color: #8fd3ff; color: #fff; background: #23405a; } #techCard .nk.run svg { opacity: 1; }
-#techCard .nk.wait { border-color: color-mix(in srgb, var(--cc) 50%, #4c5a66); }
-#techCard .nk.time { opacity: .55; } #techCard .nk.need { opacity: .55; border-style: dashed; } #techCard .nk.gone { opacity: .25; }
+#techCard .nk.wait { border-color: color-mix(in srgb, var(--cc) 70%, #4c5a66); }
+#techCard .nk.lock { background: #1b2229; border-color: #3a444d; color: #77838d; box-shadow: none; } #techCard .nk.lock svg { opacity: .45; }
+#techCard .nk.lock .nn { color: #9aa6b0; }
+#techCard .nk.gone { opacity: .45; } #techCard .nk.gone .nn { text-decoration: line-through; }
 #techCard .nk.sel { outline: 3px solid #fff; outline-offset: 2px; }
 #techCard .nk:hover { filter: brightness(1.15); }
 #techCard .nside { flex: 1 0 280px; max-width: 340px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }

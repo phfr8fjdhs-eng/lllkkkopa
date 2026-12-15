@@ -1667,11 +1667,16 @@
   function techRun(h) { const run = {}; if (h.lab) for (const r of h.lab) run[r.id] = r.pts; return run; }
   function techState(h, t, run, free) {
     const done = game.has(h, t.id), gone = h.tech && h.tech[t.id] === -1, why = game.techWhy(h, t.id), pts = run[t.id];
+    // Plan 1, step 5 (15.12.2026): `lock`, the short reason under a locked box: the time left (it said
+    // «45′», read as «level 45»), the research missing first, or the other side of an «or»
     if (done) return { cls: 'done', line: 'Erforscht' };
-    if (gone) return { cls: 'gone', line: 'Ausgeschlossen: die andere «oder»-Wahl ist erforscht' };
-    if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + Math.floor(100 * pts / game.techCost(t.id)) + ' %)', pct: Math.floor(100 * pts / game.techCost(t.id)) };
-    if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
-    if (why) return { cls: 'need', line: why };
+    if (gone) { const o = G.TECH.find(function (x) { return x.or === t.or && x.id !== t.id && game.has(h, x.id); }); return { cls: 'gone', line: 'Ausgeschlossen: ' + (o ? '«' + o.name + '» ist erforscht, es gibt nur das eine oder das andere' : 'die andere Wahl ist erforscht'), lock: 'ausgeschlossen' }; }
+    if (pts !== undefined) { const pct = Math.floor(100 * pts / game.techCost(t.id)); return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + pct + ' %)', pct: pct, sub: pct + ' %' }; }
+    if (!game.tierOpen(t.tier)) {
+      const left = G.LANG.tierFrom[t.tier - 1] - (game.ticks - game.playStart + game.langEarly), m = Math.max(1, Math.ceil(left / 600));
+      return { cls: 'time', line: 'Gesperrt: Stufe ' + t.tier + ' öffnet in ' + m + ' min (ab Minute ' + Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + ')', lock: 'in ' + m + ' min' };
+    }
+    if (why) { const miss = t.needs.find(function (n) { return !game.has(h, n); }); return { cls: 'need', line: 'Gesperrt: ' + why, lock: miss ? 'zuerst ' + (TSHORT[miss] || [G.TECH_BY[miss].name])[0] : 'gesperrt' }; }
     return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · schon ' + G.LANG.labMax + ' Forschungen' : ' · keine Uni') };
   }
   // Points per second of all universities, with research money (Paket 9), shared among what runs.
@@ -1712,50 +1717,70 @@
     { k: 'luft', name: 'Luft', br: ['Raketen', 'Atomwaffen', 'Luftwaffe'] },
     { k: 'meer', name: 'Meer', br: ['Marine'] }
   ];
-  const NS = 36, NGX = 8, NGY = 20, NLB = 16, NBR = 16;   // a box, the gaps across and down, the branch's label, the gap between branches
+  // Plan 1, step 5 (15.12.2026): a name under every box (TSHORT), and under a locked one why; so the
+  // columns are wider (NP) and the rows further apart (NLL: the name and reason under a box). Real
+  // «or» pairs stand in one frame with «oder» between them; steps that do not belong together stand
+  // apart (a gap between the trees of a branch, RG: «Infrastruktur» and «Totaler Krieg» looked like
+  // a pair). Four looks: done, possible, running, locked (with the lock and its reason).
+  const NS = 36, NP = 62, NLL = 34, NGY = 50, NLB = 28, NBR = 24, RG = 34, NE = (NP - NS) / 2;   // NE: room at the edges for the names
   function techCardOf(br) { for (const c of TCARDS) if (c.br.indexOf(br) >= 0) return c; return TCARDS[0]; }
   function techCardTree(h, card, run, free) {
-    let lines = '', boxes = '', labels = '', x0 = 0, H = 0;
+    let lines = '', boxes = '', labels = '', frames = '', x0 = NE, H = 0;
     for (const br of card.br) {
       const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
       if (!list.length) continue;
       for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
       const pos = {};
-      let col = 0, deep = 0;
+      let cx = 0, deep = 0;
       const place = function (t, d) {
         deep = Math.max(deep, d);
         const k = kids[t.id] || [];
-        if (!k.length) { pos[t.id] = { x: col++, d: d }; return; }
+        if (!k.length) { pos[t.id] = { x: cx, d: d }; cx += NP; return; }
         for (const c of k) place(c, d + 1);
         pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
       };
-      for (const r of roots) place(r, 0);
-      const X = function (id) { return x0 + pos[id].x * (NS + NGX); }, Y = function (id) { return NLB + pos[id].d * (NS + NGY); };
-      const w = col * (NS + NGX) - NGX;
+      roots.forEach(function (r, i) { if (i && !(r.or && r.or === roots[i - 1].or)) cx += RG; place(r, 0); });
+      const X = function (id) { return x0 + pos[id].x; }, Y = function (id) { return NLB + pos[id].d * (NS + NGY); };
+      const w = cx - NP + NS;
       labels += '<span class="nbr" style="left:' + x0 + 'px;width:' + Math.max(w, 60) + 'px">' + esc(br) + '</span>';
+      // the «or» pairs of this branch: one frame round both, «oder» between them
+      const ors = {};
+      for (const t of list) if (t.or) (ors[t.or] || (ors[t.or] = [])).push(t.id);
+      for (const k in ors) {
+        const ids = ors[k].sort(function (a, b) { return pos[a].x - pos[b].x; });
+        if (ids.length < 2 || ids.some(function (id) { return pos[id].d !== pos[ids[0]].d; })) continue;
+        const fx = X(ids[0]) - 14, fy = Y(ids[0]) - 7, fw = X(ids[ids.length - 1]) + NS + 14 - fx;
+        let mid = '';
+        for (let i = 1; i < ids.length; i++) mid += '<i style="left:' + ((X(ids[i - 1]) + NS + X(ids[i])) / 2 - fx) + 'px">oder</i>';
+        frames += '<div class="nor" style="left:' + fx + 'px;top:' + fy + 'px;width:' + fw + 'px;height:' + (NS + NLL + 10) + 'px">' + mid + '</div>';
+      }
       for (const t of list) {
         const pa = G.techParent(t);
         if (pa) {
-          const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + NGY / 2;
+          // from under the name of the upper step, so the line never runs through a name
+          const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS + NLL, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + (y2 - y1) / 2;
           lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
         }
-        const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'];
-        boxes += '<button type="button" class="nk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name) + '">' +
-          svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.mark ? '<em>' + x.mark + '</em>' : t.or ? '<em class="or">/</em>' : '') +
-          (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
+        const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'], look = x.lock ? 'lock' : x.cls === 'wait' ? 'can wait' : x.cls;
+        boxes += '<button type="button" class="nk ' + look + ' ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px;--nw:' + (NP - 2) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name + ', ' + x.line) + '">' +
+          svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.lock ? '<em class="lk">' + svg('lock', 10) + '</em>' : '') +
+          (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') +
+          '<span class="nn">' + esc(sh[0]) + (x.lock || x.sub ? '<small>' + esc(x.lock || x.sub) + '</small>' : '') + '</span></button>';
       }
-      H = Math.max(H, NLB + (deep + 1) * (NS + NGY) - NGY);
+      H = Math.max(H, NLB + deep * (NS + NGY) + NS + NLL);
       x0 += Math.max(w, 60) + NBR;
     }
-    const W = x0 - NBR;
-    return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + labels + boxes + '</div></div>';
+    const W = x0 - NBR + NE;
+    return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + frames + labels + boxes + '</div></div>';
   }
   function techSide(h, run, free, unis) {
     const L = G.LANG, st = techSel && G.TECH_BY[techSel];
-    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, grau gesperrt.</p></div>';
+    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
     const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
     let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
-      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' + techNeed(h, st, run) +
+      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
+      (st.or && x.cls !== 'gone' && x.cls !== 'done' ? '<p class="norw"><b>Entweder oder:</b> Erforschst du das, kannst du ' + G.TECH.filter(function (o) { return o.or === st.or && o.id !== st.id; }).map(function (o) { return '«' + esc(o.name) + '»'; }).join(', ') + ' in diesem Spiel nicht mehr erforschen.</p>' : '') +
+      techNeed(h, st, run) +
       (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
         x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
         x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '');
@@ -1822,7 +1847,7 @@
       const runs = all.some(function (t) { return run[t.id] !== undefined; });
       return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + techCardTree(h, c, run, free) + '</div>';
     }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
-    s += '<div class="tlegend"><span class="nk done">erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk time">ab Minute</span><span class="nk need">braucht zuerst</span><span class="nk gone">ausgeschlossen</span></div>' +
+    s += '<div class="tlegend"><span class="nk done">✓ erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk lock">' + svg('lock', 11) + ' gesperrt: Zeit oder fehlende Forschung</span><span class="nor">… oder …</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {

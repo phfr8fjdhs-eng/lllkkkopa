@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Forschungsbaum verständlicher (15.12.2026, Szene 202)
+Plan 1, Schritt 5. Im Playtest wurde «45′» an gesperrten Kästchen als «Level 45» gelesen, die Kästchen hatten keine Namen, und «Infrastruktur» (sofort) und «Totaler Krieg» (45′) standen ohne Linie direkt nebeneinander wie ein Paar. Gilt im Langen Spiel beider Versionen (`techState`, `techCardTree`, `techSide` in `src/07_ui.js`, `#techCard` in `src/template.html`).
+- **Name unter jedem Kästchen** (`TSHORT`), darunter bei einem gesperrten der **Grund**: «in 12 min» (bis seine Stufe öffnet, mit `langEarly` wie `tierOpen`), «zuerst Flugplatz» (die erste fehlende Forschung) oder «ausgeschlossen». Ein Schloss statt «45′». Im Erklärfeld steht es ausführlich, etwa «Gesperrt: Stufe 3 öffnet in 12 min (ab Minute 15)».
+- **Vier Zustände:** erforscht (gefüllt, ✓), möglich (Rand in der Farbe der Karte; ohne freie Uni etwas blasser), läuft (blau, Prozent unter dem Namen), gesperrt (dunkel, Schloss). Vorher sieben, drei davon (Zeit, braucht zuerst, ausgeschlossen) kaum zu unterscheiden. Ausgeschlossen ist durchgestrichen.
+- **Echte Paare im Rahmen:** `doktrin` (Blitzkrieg oder Tiefenverteidigung), `heer3` (Warthog oder Apache), `abw3` (Noch mehr Schüsse oder Mehr Reichweite), gestrichelt mit «oder» zwischen den beiden. Das Erklärfeld sagt, was man ausschliesst («Erforschst du das, kannst du «Apache» in diesem Spiel nicht mehr erforschen»). Der alte Plan meinte, bei «entweder oder» könne eine Seite später öffnen; das stimmt nicht, alle drei Paare liegen in derselben Stufe.
+- **Abstand:** Bäume eines Zweigs, die nicht zusammengehören, stehen 34 px weiter auseinander (`RG`), ausser die beiden Seiten eines Paars. «Infrastruktur» und «Totaler Krieg»: 60 px Abstand, ein Paar 26 px.
+- Damit die Namen Platz haben, sind die Spalten 62 statt 44 px breit und die Zeilen weiter auseinander; die Linien beginnen unter dem Namen. Die Karten stehen nicht mehr fest zu zweit nebeneinander, sondern brechen um: Auf 1600 und 1920 px Breite steht jetzt eine Karte pro Zeile, der Baum ist dadurch etwa doppelt so lang (scrollen). Auf dem Handy wie vorher seitlich scrollen.
+- Nicht hier: Forschung mit Punkten statt Unis (`doku/forschung-entwurf.md`).
+
 ## Langes Spiel: «Uni» öffnet gleich die Forschung (15.12.2026, Szene 201)
 Plan 1, Schritt 4. Der Knopf «Uni» (Bauleiste, Baumenü) öffnete zuerst die Tabelle der Städte (`showUnis`), auch «Uni bauen» im Forschungsbaum führte dorthin. Gilt im Langen Spiel beider Versionen (`src/07_ui.js`).
 - «Uni» öffnet den Forschungsbaum (`showTech`).
