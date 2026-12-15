@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 201 | 15.12. | Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt | Nur auf der Pixel-Seite. Varnholm hat eine Stadt an der Grenze (sichtbar), die Hauptstadt (Stufe 20), eine Fabrik, einen Hafen und einen Verteidigungsposten tief im Nebel (versteckt) |
 | 200 | 15.12. | Pixel-Version: Grenzen zwischen fremden Ländern deutlicher | Nur auf der Pixel-Seite. Gleiche Karte wie 197, dazu eine Stadt von Varnholm und eine von Brenna an ihrer Grenze; die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen |
 | 199 | 15.12. | Pixel-Version: Eigene Inseln erkennbar | Nur auf der Pixel-Seite. Fünf Inseln: die grosse links und die kleine oben gehören dir (die kleine unter 400 Feldern, leicht getönt), Varnholm und Brenna je eine, die rechts unten niemandem |
 | 198 | 15.12. | Pixel-Version: Ausbreitung gleitet statt zu springen | Nur auf der Pixel-Seite. Dein Land greift alle 4 s mit einem Viertel der Truppen ins leere Land an, die Grenze rückt überall gleichzeitig vor |

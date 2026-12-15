@@ -675,7 +675,7 @@
     const wet = mine && lnd.indexOf(0) >= 0 ? wetOf(g, t, k) : null, small = mine ? smallOf(g, hid, rx0, ry0, rw, rh) : null;
     if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
-      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA,
+      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, fogA: S.fogA, fogC: S.fogC,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
@@ -861,6 +861,7 @@
     if (s === undefined) { const l = BUCKET.get(key); s = l ? sigOf(l) : ''; SIGS.set(key, s); }
     return s;
   }
+  function railHid(g, e) { return !!(G.pixHidden && g.human && (G.pixHidden(g, e.a) || G.pixHidden(g, e.b))); }
   function buckets(g, F, towns) {   // towns: only the towns (the overview: their clearing), no rails
     if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && FRAME - BUCKET_AT < BUCKET_EVERY) return;
     BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns; BUCKET_AT = FRAME;
@@ -880,6 +881,7 @@
     }
     // the rails too (kind 99), for the houses of the country: none on or right beside a track
     if (!towns) for (const e of g.rails) {
+      if (railHid(g, e)) continue;   // (plan 2, step 3: a track in the fog would give its towns away)
       const c = PW.railTiles(g, e);
       for (let i = 0; i < c.length; i++) {
         const x = c[i] % g.W, y = (c[i] / g.W) | 0;
@@ -1242,8 +1244,8 @@
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }
-    for (const e of g.rails) { const c = PW.railTiles(g, e); for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
-      for (const e of g.rails) for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
+    for (const e of g.rails) { if (railHid(g, e)) continue; const c = PW.railTiles(g, e); for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
+      for (const e of g.rails) if (!railHid(g, e)) for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
     return out;
   }
   // round 8 (test/pixfehler.js): the landscape of a piece of the map at the near stage, as a tile

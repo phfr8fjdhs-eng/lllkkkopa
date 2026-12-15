@@ -357,9 +357,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //  smallN, smallA, smallMidA  an own piece of land under smallN fields tinted near / in the middle
   //  foeBand, foeA  (step 2) between two foreign countries a strip in each one's colour: art pixels near
   //          (2 in the middle), its strength at the line, fading by 0.2
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.75 };
+  //  fogA, fogC  (step 3) the fog's veil (strength, colour) over the unseen land and sea, at every stage and in the
+  //          layer under the landscape far out (src/06_view.js pixFog); before 12 %, «not noticed»
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.75, fogA: 0.4, fogC: [52, 58, 76] };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
+  try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search), fa = q && +q.get('nebel'), fc = q && q.get('nebelfarbe'); if (fa > 0 && fa <= 1) G.PIX_STYLE.fogA = fa; if (fc && /^[0-9a-f]{6}$/i.test(fc)) G.PIX_STYLE.fogC = [parseInt(fc.slice(0, 2), 16), parseInt(fc.slice(2, 4), 16), parseInt(fc.slice(4, 6), 16)]; } catch (err) { /* no address */ }   // (?nebel=0.4&nebelfarbe=2c3140: to try the veil)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }
   G.pixK = function (structDist) { return Math.max(G.PIX_STYLE.minK, Math.round(G.PIX_STYLE.gap / Math.max(1, structDist))); };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
@@ -6470,7 +6473,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
   // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
-  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2). Returns the pixels (ABGR).
+  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2); fogA the veil's strength (step 3). Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
     const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
@@ -6645,7 +6648,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 32, fr = 79, fgc = 81, fb = 94;   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = Math.round(255 * (m.fogA || 0.125)), FC = m.fogC || [79, 81, 94], fr = FC[0], fgc = FC[1], fb = FC[2];   // (15.12.2026, plan 2, step 3: the strength G.PIX_STYLE.fogA, «the fog is not noticed» at 12 %)   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

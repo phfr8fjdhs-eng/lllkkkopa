@@ -2616,7 +2616,7 @@
   // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
   // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
-  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2). Returns the pixels (ABGR).
+  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2); fogA the veil's strength (step 3). Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
     const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
@@ -2791,7 +2791,7 @@
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 32, fr = 79, fgc = 81, fb = 94;   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = Math.round(255 * (m.fogA || 0.125)), FC = m.fogC || [79, 81, 94], fr = FC[0], fgc = FC[1], fb = FC[2];   // (15.12.2026, plan 2, step 3: the strength G.PIX_STYLE.fogA, «the fog is not noticed» at 12 %)   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

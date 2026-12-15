@@ -191,6 +191,16 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 201, date: '15.12.2026', title: 'Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt', lang: true, pixel: true,
+      text: 'Der Nebel ist jetzt auf jeder Stufe gleich gut zu sehen, auch ganz weit weg und dort, wo die Karte noch lädt. Im Nebel sind nun auch Städte, Fabriken, Häfen und Handelsschiffe versteckt, bis du sie siehst. Bomben in den Nebel bleiben erlaubt, aber blind: Die Vorschau verrät nichts Verstecktes. Hier siehst du die Stadt von Varnholm an der Grenze, die Hauptstadt, die Fabrik und den Hafen weiter hinten nicht. Auf dem Startbildschirm lässt sich der Nebel mit der Option «Nebel» ausschalten.',
+      map: { w: 900, h: 600, seed: 1201, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 300, box: [0, 0, 420, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 260, 20], [UT.CITY, 360, 360, 8], [UT.FACTORY, 250, 330, 2]] },
+      foes: [{ name: 'Varnholm', x: 620, y: 300, box: [420, 0, 900, 600], troops: 60000,
+        build: [[UT.CITY, 452, 300, 6], [UT.CITY, 620, 300, 20], [UT.FACTORY, 640, 220, 3], [UT.PORT, 750, 380, 2], [UT.DEFENSE, 560, 360, 2]] }],
+      allow: ALL, quest: none, cam: [470, 300, 1.4]
+    },
+    {
       n: 200, date: '15.12.2026', title: 'Pixel-Version: Grenzen zwischen fremden Ländern deutlicher', lang: true, pixel: true,
       text: 'Zwischen zwei fremden Ländern sah man von nah nur eine dünne graue Linie. Jetzt hat jede Seite einen schmalen Streifen in der Farbe ihres Landes. Deine eigene Grenze bleibt die kräftigste. Die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen. Im Nebel bleiben die Grenzen schwach.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },

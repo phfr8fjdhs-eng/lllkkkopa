@@ -255,9 +255,12 @@
   //  smallN, smallA, smallMidA  an own piece of land under smallN fields tinted near / in the middle
   //  foeBand, foeA  (step 2) between two foreign countries a strip in each one's colour: art pixels near
   //          (2 in the middle), its strength at the line, fading by 0.2
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.75 };
+  //  fogA, fogC  (step 3) the fog's veil (strength, colour) over the unseen land and sea, at every stage and in the
+  //          layer under the landscape far out (src/06_view.js pixFog); before 12 %, «not noticed»
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.75, fogA: 0.4, fogC: [52, 58, 76] };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
+  try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search), fa = q && +q.get('nebel'), fc = q && q.get('nebelfarbe'); if (fa > 0 && fa <= 1) G.PIX_STYLE.fogA = fa; if (fc && /^[0-9a-f]{6}$/i.test(fc)) G.PIX_STYLE.fogC = [parseInt(fc.slice(0, 2), 16), parseInt(fc.slice(2, 4), 16), parseInt(fc.slice(4, 6), 16)]; } catch (err) { /* no address */ }   // (?nebel=0.4&nebelfarbe=2c3140: to try the veil)
   try { const e = typeof location !== 'undefined' && new URLSearchParams(location.search).get('era'); if (e === 'mittelalter' || e === 'modern') G.PIX_STYLE.era = e; } catch (err) { /* no address */ }
   G.pixK = function (structDist) { return Math.max(G.PIX_STYLE.minK, Math.round(G.PIX_STYLE.gap / Math.max(1, structDist))); };
   function Iso(pix, ox, oy) { this.p = pix; this.ox = ox; this.oy = oy; }
