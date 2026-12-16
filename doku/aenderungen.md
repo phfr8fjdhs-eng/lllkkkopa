@@ -4,6 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Bauleiste wieder mit einfachen Zeichen (16.12.2026)
+Wunsch: unten in der Bauleiste waren 3D-Bilder statt richtiger Symbole. Jetzt wieder die einfachen Zeichen wie früher (`svg(icon)` statt `pxIcon` in `hotbar`, `src/07_ui.js`). Baumenü und Ausbaukarte unverändert.
+- **Nur vorläufig:** Später kommen eigene Pixel-Symbole. Wer am Pixel-Stil arbeitet, darf diese Zeichen ersetzen (Hinweis «HOTBAR SIGNS» im Code).
+
 ## Langes Spiel: Beute ist nur das Gold des Eroberten (16.12.2026, Szene 232)
 Wunsch: Gold gibt es erst, wenn ein Reich ganz erobert ist, und dann das Gold, das es noch hat, nicht Gold pro Feld. Bisher kam dazu eine Prämie nach Landgrösse (60 pro Feld seiner grössten Fläche, bei Bots plus 60 000, seit Szene 226 ein Drittel davon).
 - `bounty` gibt im Langen Spiel 0, `G.LANG.lootShare` entfernt. Es bleibt das Gold des Eroberten: von Nationen alles, von Spielern und Bots die Hälfte (`lootValue`). Klassisch unverändert.

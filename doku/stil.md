@@ -175,7 +175,7 @@ Gebäude können von Hand gezeichnet werden (z. B. in Aseprite) und gehen ohne C
 - **Animation (ein Takt für alles):** Schiffe schaukeln ±1 Pixel alle 0.8 s; Rauch aus jedem Fabrikschornstein; Radarschüsseln drehen (4 Bilder, 4 pro Sekunde); in Stadt E wechseln die beleuchteten Fenster alle 2 s. Hafenkran schwenkt noch nicht.
 - **Zielmarke** auf dem Deck: gewähltes Schiff oder eines mit Schaden.
 - **Einschläge:** Granate trifft: kleine Explosion (6 Bilder); daneben ins Wasser: Fontäne (3); Schiff zerstört: grosse Explosion (6). Das Sinken zeigt nur die Testseite (die Simulation sagt beim Untergang nicht, welches Schiff es war).
-- **Schienen** ab Zoom 6 von oben in den Farben der Palette, im Massstab der Karte; Bauleiste, Baumenü und Ausbaukarte zeigen die Bilder (`G.PixDraw.iconImg`).
+- **Schienen** ab Zoom 6 von oben in den Farben der Palette, im Massstab der Karte; Baumenü und Ausbaukarte zeigen die Bilder (`G.PixDraw.iconImg`); die Bauleiste zeigt seit 16.12.2026 vorläufig wieder die einfachen Zeichen (siehe «Bauleiste»).
 
 ## Bug-Richtung (bis 29.11.2026)
 Seit 29.11.2026 nicht mehr gebraucht: Die Schiffe sind von oben in 8 Richtungen gezeichnet (unten). Früher:
@@ -256,7 +256,7 @@ Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» ob
 
 ## Bedienung (HUD) der Pixel-Version (Stand 16.12.2026, Plan 1 in `doku/plan-1-bedienung.md`)
 - **Grösse:** 100 %, mit «−» und «+» oben rechts oder im Menü von 80 bis 150 % (`cfg.ui`, `setUi`, `fitHud` in `src/07_ui.js`). Was keinen Platz hat, bleibt von selbst kleiner (drei Gruppen: obere Leiste, Rangliste, Truppenfeld mit Bauleiste). Szene 206, Test `test/bedienung.js`.
-- **Bauleiste:** unten in der Mitte, Bild, Name und Preis unter jedem Bild (`SHORT` für lange Namen); stösst sie ans Truppenfeld, rückt sie nach rechts oder darüber (`raiseBar`). Auf dem Handy das Baumenü. Szene 207.
+- **Bauleiste:** unten in der Mitte, Zeichen, Name und Preis unter jedem Zeichen. Seit 16.12.2026 wieder die einfachen Zeichen statt der 3D-Bilder (Wunsch Blackout). Das ist nur vorläufig, bis die richtigen Pixel-Symbole kommen: Wer am Pixel-Stil arbeitet, darf sie ersetzen (Hinweis im Code bei «HOTBAR SIGNS» in `src/07_ui.js`). (`SHORT` für lange Namen); stösst sie ans Truppenfeld, rückt sie nach rechts oder darüber (`raiseBar`). Auf dem Handy das Baumenü. Szene 207.
 - **Obere Leiste:** Uhr, Pause, Tempo, Zu meinem Gebiet, Tasten (?), −, +, Menü. Nicht mehr dort: «Aufstellung» (vorerst ganz weg, auch Taste N; Szene 215), «Handelswege» (Häkchen im Menü, Shift + B), «Länder einfärben» (immer an: fremde Länder eingefärbt, das eigene nur mit Grenze), Ton (Menü), Vollbild (Menü). Szenen 210 und 211.
 - **Über dem Truppenfeld:** keine Knöpfe «Verdichten» und «Ausdünnen» mehr (vorerst auch keine Taste V, kein Doppeltippen: kein Verdichten von Hand); die Angriffe stehen direkt darüber, ab drei eigenen als eine Zeile, die beim Antippen aufgeht. Szenen 210 und 215.
 - **Forschung:** Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld öffnen den Forschungsbaum (vier Karten im Querformat, `doku/langes-spiel.md`, B2); kein Platz «Uni» mehr in der Bauleiste. Szenen 208, 209 und 215.
