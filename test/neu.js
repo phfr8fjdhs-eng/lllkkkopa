@@ -10,12 +10,25 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  204: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
-  203: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)
-  202: (g) => g.human.tech && g.human.tech.blitz === 1 && g.human.tech.tief === -1 && (g.human.lab || []).some((r) => r.id === 'rak1'),   // (15.12.2026: the research tree with names, locks, «or» frames; on the page only)
-  201: (g) => g.human.units.some((u) => u.type === UT.CITY && u.level === 6) && !g.human.units.some((u) => u.uni),   // (15.12.2026: «Uni» opens the tree, «Uni bauen» there; on the page only)
-  200: (g) => g.human.units.some((u) => u.type === UT.PORT),   // (15.12.2026: the build bar in the middle, with names; on the page only)
-  199: (g) => g.human.units.filter((u) => u.type === UT.CITY).length === 2,   // (15.12.2026: the size of the controls; on the page only)
+  211: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
+  210: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)
+  209: (g) => g.human.tech && g.human.tech.blitz === 1 && g.human.tech.tief === -1 && (g.human.lab || []).some((r) => r.id === 'rak1'),   // (15.12.2026: the research tree with names, locks, «or» frames; on the page only)
+  208: (g) => g.human.units.some((u) => u.type === UT.CITY && u.level === 6) && !g.human.units.some((u) => u.uni),   // (15.12.2026: «Uni» opens the tree, «Uni bauen» there; on the page only)
+  207: (g) => g.human.units.some((u) => u.type === UT.PORT),   // (15.12.2026: the build bar in the middle, with names; on the page only)
+  206: (g) => g.human.units.filter((u) => u.type === UT.CITY).length === 2,   // (15.12.2026: the size of the controls; on the page only)
+  205: (g) => !g.human.alive,   // (16.12.2026: out of the game, the own bar goes; on the page only) Varnholm has taken all
+  // (15.12.2026, Plan 3 step 1: attacks on a realm slower, at most 3 % of a large realm per second)
+  // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
+  // 3.5 % of it in a second (before, 45 % in the second second)
+  204: (g) => g.units.some((u) => u.active && G.isPlane(u.type)),   // (16.12.2026: a click on a plane pins its card; on the page only, the scene pins the bomber)
+  203: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
+  202: (g) => count(g, UT.CITY) >= 2,   // (15.12.2026: the loading screen at the start, on the pixel page only; the scene shows it once)
+  // (15.12.2026: fog on the pixel page only) Varnholm's town at the border and the one deep inside both stand
+  201: (g) => g.units.filter((u) => u.type === UT.CITY && u.active && u.owner.name === 'Varnholm').length === 2 && count(g, UT.PORT) >= 1,
+  // (15.12.2026: borders between foreign countries, on the pixel page only) Varnholm and Brenna side by side at x 480
+  200: (g) => { const a = g.owner[290 * g.W + 480], b = g.owner[310 * g.W + 480]; return a > 0 && b > 0 && a !== b && a !== g.human.id && b !== g.human.id; },
+  // (15.12.2026: own islands marked on the pixel page only) both own islands, the empty one nobody's
+  199: (g) => g.owner[30 * g.W + 130] === g.human.id && g.owner[70 * g.W + 60] === g.human.id && !g.owner[115 * g.W + 218],
   198: (g) => g.human.tiles > 2500,   // (15.12.2026: the realm spreads; its border glides on the page only)
   197: (g) => SEEN[181](g),   // (15.12.2026: a stage shown as one picture, made ahead at the mouse; on the page only, test/zoomladen.js)
   196: (g) => SEEN[181](g),   // (15.12.2026: zoom free up to the middle stage, a free glide between stages; on the page only)

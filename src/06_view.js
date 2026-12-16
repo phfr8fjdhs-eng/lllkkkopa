@@ -109,7 +109,9 @@
     if (g.spying(h, u.owner)) return false;
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
     // things (posts, silos, airfields, flak, radar, ships, planes) stay hidden
-    if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO) return false;
+    // (15.12.2026, plan 2, step 3, pixel version only: «no bombing deep into the land on purpose»: they
+    // too only where the player sees, as the military things)
+    if (!PD && (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO)) return false;
     return !fogSeen(g, u.tile);
   }
   G.fogSeen = fogSeen; G.fogHides = fogHides;
@@ -139,6 +141,9 @@
   View.prototype.fogScan = function (now) {
     const g = this.game, h = g && g.human;
     if (!g || !g.lang || !h || !h.post || !g.CW) { FOG = null; return; }
+    // 15.12.2026 (plan 2, step 3): option «Nebel» off (pixel version; in a room the host's): no veil,
+    // nothing hidden, exact troops
+    if (g.opts.fog === false) { if (FOG) { FOG = null; for (const u of g.structAt.values()) u.hidT = -1; } this.fogGrid = null; return; }
     if (now - (this.fogAt || 0) < 1000) return;
     this.fogAt = now;
     let sig = h.lastChange + ':' + ((g.ticks / 100) | 0) + ':' + (h.recon ? h.recon.length : 0);
@@ -234,7 +239,7 @@
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 32 : veil;   // as the overlay's veil (12 %)
+    const PWV = !!G.PixWorld, FC = PWV ? G.PIX_STYLE.fogC : null, vr = PWV ? FC[0] : NEWLOOK ? 14 : 8, vg = PWV ? FC[1] : NEWLOOK ? 20 : 12, vb = PWV ? FC[2] : NEWLOOK ? 32 : 20, va = PWV ? Math.round(255 * G.PIX_STYLE.fogA) : veil;   // as the overlay's veil (G.PIX_STYLE.fogA)
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
@@ -251,6 +256,34 @@
     }
     // everything hidden or shown anew: buildings ask again
     for (const u of g.structAt.values()) u.hidT = -1;
+  };
+  // 15.12.2026 (plan 2, step 3: «far out the fog is missing»): the pixel page draws its fog in the tiles
+  // of the landscape; where none stands (far, the map of the normal game; a gap not made yet) the
+  // same veil lies on the plain map: the canvas of the fog itself (one pixel per cell, fogCv), placed
+  // by the browser over the map, smoothed, between the plain map and the landscape (#cvMap, #cvFog,
+  // #cvPix, #cv), so a tile covers it and nothing is drawn twice. No work per frame but its place.
+  // Without the plain map on the graphics card it is drawn on the plain map before the landscape.
+  View.prototype.pixFog = function (ctx, z, ox, oy, pwAll) {
+    const c = this.fogCv, on = !!(FOG && this.fogGrid && c && this.game && this.game.lang && this.game.opts.fog !== false);
+    if (this.glc && this.glm) {
+      if (on && c.parentNode !== this.glc.parentNode) {
+        c.id = 'cvFog'; c.setAttribute('aria-hidden', 'true');
+        c.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;image-rendering:auto;';
+        this.glc.parentNode.insertBefore(c, this.glc.nextSibling);
+      }
+      if (c && c.parentNode) {
+        const CS = G.POST.cell, tf = on ? 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) scale(' + (CS * z).toFixed(4) + ')' : '';
+        if (c.hidden === on) c.hidden = !on;
+        if (on && c.style.transform !== tf) c.style.transform = tf;
+      }
+      return;
+    }
+    if (!on || pwAll) return;
+    const g = this.game, CS = G.POST.cell, sm = ctx.imageSmoothingEnabled;
+    if (ctx.setTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);   // (device pixels, as the landscape's own recorder on the graphics card)
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(c, ox * this.dpr, oy * this.dpr, g.CW * CS * z * this.dpr, g.CH * CS * z * this.dpr);
+    ctx.imageSmoothingEnabled = sm;
   };
   View.prototype.drawFog = function (ctx, g, z, ox, oy) {
     if (!FOG || !this.fogCv) return;
@@ -631,8 +664,8 @@
       // G.LANG.seeCells cells behind it (doku/langes-spiel.md); marked once per round of the scan
       if (g.lang) {
         const h = g.human, CH = g.CH, R = G.LANG.seeCells, nr = this.shadeNear && this.shadeNear.length === CW0(g) ? this.shadeNear : (this.shadeNear = new Uint8Array(CW0(g)));
-        nr.fill(0);
-        if (h && h.post) for (const id of h.post.cells.keys()) {
+        nr.fill(g.opts.fog === false ? 1 : 0);   // (option «Nebel» off: every realm's density seen)
+        if (h && h.post && g.opts.fog !== false) for (const id of h.post.cells.keys()) {
           const cx = id % g.CW, cy = (id - cx) / g.CW;
           for (let y = Math.max(0, cy - R); y <= Math.min(CH - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(g.CW - 1, cx + R); x++) nr[y * g.CW + x] = 1;
         }
@@ -1092,7 +1125,8 @@
       }
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
@@ -4205,7 +4239,7 @@
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
-      if (ty === UT.CARGO) { drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war
+      if (ty === UT.CARGO) { if (!(FOG && fogHides(g, u))) drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war (the pixel version: not, fogHides)
       if (ty === UT.MINE) { if (subShown(g, u)) { if (PIXEL) PD.blit(ctx, PD.mine(), u.owner, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, pixU(zz), this.dpr, false, zz <= 1.2); else drawMine(ctx, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, z, u.owner); } continue; }
       if (ty >= UT.ATOM) { if (!fogBomb(g, u)) this.drawMissile(ctx, g, u, z, ox, oy, alpha, now); continue; }
       if (FOG && fogHides(g, u)) continue;   // «Langes Spiel»: ships and the like in the fog

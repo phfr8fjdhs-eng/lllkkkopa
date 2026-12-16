@@ -55,7 +55,9 @@ const PHONE = !!process.env.PHONE;
         const q = (a, p) => { const b = a.slice().sort((x, y) => x - y); return b.length ? Math.round(b[Math.min(b.length - 1, Math.floor(p * b.length))]) : 0; };
         done({ swaps: PW.stats.swaps - s0, moments: mom.length, perSec: +(mom.length / secs).toFixed(1), perMoment: +(T.length / Math.max(1, mom.length)).toFixed(1),
           gapMed: q(mg, 0.5), gap90: q(mg, 0.9), gapMax: q(mg, 1), frameMed: q(gaps, 0.5), frame95: q(gaps, 0.95), over33: +(gaps.filter((x) => x > 33).length / gaps.length * 100).toFixed(1),
-          texMB: +(texMax / 1048576).toFixed(1), heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, tiles: PW.stats.tiles, gl: !!(PW.glOn && PW.glOn()), fades: PW.stats.fades || 0, spark: !!PW.spark });
+          texMB: +(texMax / 1048576).toFixed(1), heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, tiles: PW.stats.tiles, gl: !!(PW.glOn && PW.glOn()), fades: PW.stats.fades || 0, spark: !!PW.spark,
+          // (plan 2, step 1) an overlay's time in its worker, and the own coast and small pieces on the page (ms, mean and most)
+          ovMs: +((PW.stats.ovSum || 0) / Math.max(1, PW.stats.ovN || 0)).toFixed(1), ovMax: +(PW.stats.ovMs || 0).toFixed(1), ownMs: +((PW.stats.ownSum || 0) / Math.max(1, PW.stats.ownN || 0)).toFixed(2), ownMax: +(PW.stats.ownMs || 0).toFixed(2) });
       }
     };
     requestAnimationFrame(loop);

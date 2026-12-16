@@ -23,6 +23,12 @@ for (const L of [1, 10]) {
 check('Bündnis dauert 8 Minuten (klassisch 5)', b.allyTicks() === 4800 && a.allyTicks() === 3000 && G.LANG.allyRadar < G.LANG.allyTicks && G.LANG.allySight < G.LANG.allyRadar);
 check('Kriegsschiff Patrouille', Math.abs(b.R.warPatrol - a.R.warPatrol * W) <= 1, a.R.warPatrol + ' -> ' + b.R.warPatrol);
 check('Bodenkampf im Tempo gleich', a.attackPace === b.attackPace);
+// Plan 3, step 1 (15.12.2026): against a realm slower, free land as fast; a large realm loses at most
+// capShare per second to one attack
+const big = { tiles: 20000 }, small = { tiles: 2000 };
+check('Angriff auf ein Reich langsamer', near(b.paceOf(big), a.paceOf(big) * G.LANG.attackPace) && near(a.paceOf(big), a.attackPace), a.paceOf(big).toFixed(3) + ' -> ' + b.paceOf(big).toFixed(3));
+check('neutrales Land gleich schnell', b.paceOf(null) === a.paceOf(null));
+check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(big) * 10, 20000 * G.LANG.capShare) && b.capOf(small) === Infinity && a.capOf(big) === Infinity, b.capOf(big) * 10 + ' Felder pro Sekunde');
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
 check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
 // digging in: a cell 2 minutes quiet is fully dug in, a lost tile takes a little of it
