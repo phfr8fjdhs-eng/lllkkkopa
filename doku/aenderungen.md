@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Gespielt mit Plan 3, Schritt 1 bis 3 (16.12.2026)
+Stand `main` 70cdbd1 (Schritt 1, Schritt 2 mit Kessel in höchstens 20 s, Schritt 3 «Land bringt kaum Truppen», dazu Plan 1 Bedienung).
+- **Keine Fehler gefunden:** zwei ganze Runden im Browser (`test/durchspielen.js`, Pixel-Seite, Worker, Erde, 4×, Grenzland; Start in Mitteleuropa und mit viel freiem Land): keine Fehler der Seite, kein kaputter Text. Endfenster «Algerien gewinnt» nach 64 Minuten. Die Runde aus Mitteleuropa endet nach 70 Minuten ohne Sieger (Kroatien bis 37 %, dann zurück auf 22 %).
+- **Beobachtet, nicht geändert:**
+  - Runde auf der Weltkarte viel kürzer: Simulation (`test/spieler.js`, Langes Spiel, Startwert 5) in Grenzland Sieger nach 15,5 Minuten, vor Schritt 3 nach 33,4. Russland wächst von Minute 10 bis 15 von 18 % auf 39 %, fast alles durch Angriffe auf Pakistan, Polen, Bangladesch. In Feste Grenzen 26 Minuten (vorher 28).
+  - Grosse Sprünge kommen von Angriffen, nicht von Kesseln: in beiden Simulationen kein Kessel über 3000 Felder pro Minute. Auf der Erde wechseln am Ende bis 7 % der Welt in einer Minute (Algerien 23 % → 31 %, Kroatien 29 % → 22 %).
+  - Der Testspieler forscht nie: Er hat in 27 Minuten mit viel freiem Land nie mehr als 0,5 Mio. Gold, keine Stadt erreicht Stufe 5, also keine Uni (`G.LANG.uniLevel`, `uniCost` 1 Mio.). Vor Schritt 1 hatte er nach 10 Minuten eine Uni. Wichtig für Schritt 4 (Angriff auf Spieler erst nach der ersten Forschung, Ziel Minute 6 bis 8).
+  - Nationen greifen weiter früh an: aus Mitteleuropa nach 8,5 Minuten draussen (Frankreich), mit viel freiem Land nach 27 Minuten (Niger).
+
 ## Langes Spiel: Warteschlange für die Forschung (16.12.2026, Szene 218)
 Wunsch aus dem Gespräch: «wenn man etwas forscht, kann man etwas anderes in die Warteschlange tun», mit Rechtsklick, und die Liste sieht man bei der Forschung. Regeln in `doku/langes-spiel.md` («Warteschlange für die Forschung»).
 - `p.queue`, Befehle `queue` und `unqueue`, höchstens 8. Ist eine Forschung fertig, beginnt die nächste, die gehen kann (`langQueue`, im Takt der Forschung jede Sekunde). Eine Sache darf auf das warten, was vor ihr steht.
