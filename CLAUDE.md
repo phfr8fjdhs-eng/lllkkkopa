@@ -118,7 +118,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Feldzug (jedes Level baut sich, bleibt gleich, ist zu gewinnen): `node test/level.js`
 - «Änderungen» (jede Szene baut sich, bleibt gleich, zeigt ihre Änderung): `node test/neu.js`
 - Eine ganze Runde im Browser wie ein Spieler (Pixel-Seite, Worker, Erde, 4×; Fehler, kaputter Text, Endfenster): `node test/durchspielen.js` (nach dem Build, etwa 15 Minuten)
-- Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`
+- Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`; Grösse der Bedienung und Bauleiste der Pixel-Version: `node test/bedienung.js [ordner]`; Forschungsbaum und «Uni bauen»: `node test/forschung.js [ordner]`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`
 - Pixel-Version, Ausbreitung (Grenze im Takt, gleitet): `node test/ausbreitung.js [karte] [sekunden] [zoom]` (nach dem Build, `PHONE=1` wie ein Handy)
 - Pixel-Stil (Palette, Grössen, gleich beim zweiten Mal): `node test/pixel.js`; Bilder weit/mittel/nah `node test/pixshot.js szene 163 <ordner>` bzw. `erde <ordner>`; Leistung der Landschaft `node test/pixleistung.js`; Stadt gründen und ausbauen `node test/stadtruckeln.js [cpu] [zoom]`; Stadt-Typen auf der Erde `node test/stadttypen.js [ordner]`; andere Versionen unverändert `node test/pixgleich.js <worktree-von-main>`; Karte (Ausschnitt gleich wie ganze Karte, gleich beim zweiten Mal): `node test/pixmap.js`; Testseite `docs/pixel-test.html` (nach dem Build)

@@ -10,6 +10,12 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  211: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
+  210: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)
+  209: (g) => g.human.tech && g.human.tech.blitz === 1 && g.human.tech.tief === -1 && (g.human.lab || []).some((r) => r.id === 'rak1'),   // (15.12.2026: the research tree with names, locks, «or» frames; on the page only)
+  208: (g) => g.human.units.some((u) => u.type === UT.CITY && u.level === 6) && !g.human.units.some((u) => u.uni),   // (15.12.2026: «Uni» opens the tree, «Uni bauen» there; on the page only)
+  207: (g) => g.human.units.some((u) => u.type === UT.PORT),   // (15.12.2026: the build bar in the middle, with names; on the page only)
+  206: (g) => g.human.units.filter((u) => u.type === UT.CITY).length === 2,   // (15.12.2026: the size of the controls; on the page only)
   205: (g) => !g.human.alive,   // (16.12.2026: out of the game, the own bar goes; on the page only) Varnholm has taken all
   // (15.12.2026, Plan 3 step 1: attacks on a realm slower, at most 3 % of a large realm per second)
   // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
