@@ -519,3 +519,10 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
 - Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze.
 - Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
+
+## Kessel fallen nach und nach, an wer angrenzt (16.12.2026, Plan 3 Schritt 2)
+- Bisher fiel ein abgeschnittenes Stück auf einen Schlag (`capturePocket`), an den Nachbarn mit dem grössten laufenden Angriff auf das Reich, auch wenn dieser Angriff anderswo lief. In «Feste Grenzen» sofort, auf «Grenzland» nach 30 s (`G.KESSEL`).
+- Jetzt im Langen Spiel (`fallPocket`, `tickFall` in `src/03_game.js`): Das Stück fällt vom Rand nach innen, in Schichten. Jedes Feld geht an den Nachbarn mit den meisten Seiten daran; ein Feld ohne fremden Nachbarn (nur Wasser oder freies Land) an den mit dem längsten Rand am Kessel. Wer den Kessel geschlossen hat, bekommt ihn, geteilt nach Rand.
+- Tempo: `G.LANG.pocketShare` = 3 % des Reichs pro Sekunde (sein Land, wenn der Kessel zu fallen beginnt), mindestens `G.LANG.pocketMin` = 8 Felder pro Tick. Kleine Stücke eines grossen Reichs fallen so in einem Augenblick, ein grosses in Sekunden.
+- Wird der Kessel befreit (ein Feld grenzt wieder an eigenes Land ausserhalb), hält der Rest. Bleiben weniger als 100 Felder vom ganzen Reich, nimmt sie der letzte Nehmer samt Gold (wie bei einem Angriff).
+- Das Halten für 30 s auf «Grenzland» und das sofortige Fallen in «Feste Grenzen» bleiben. Klassisch unverändert. Szene «Änderungen» 212.

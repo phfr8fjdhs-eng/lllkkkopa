@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Kessel fallen nach und nach, an wer angrenzt (16.12.2026, Szene 212)
+Plan 3, Schritt 2 (`doku/plan-3-spielregeln.md`). Befund: Nach Schritt 1 verloren in `pingpong.js` noch zwei Reiche ab 3000 Feldern 40 % in einer Sekunde, beide in «Feste Grenzen» und ganz über Kessel (Ungarn 7680 → 0, Tschechien 3038 → 1631). `capturePocket` gab das ganze Stück auf einmal dem angrenzenden Gegner mit dem grössten laufenden Angriff auf das Reich, egal wo dieser Angriff stand. Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
+- **Vom Rand nach innen** (`fallPocket`, `tickFall`): beim Fallen das ganze Stück in Schichten (Suche von jedem Feld seines Randes), dann jeden Tick ein Teil. Jedes Feld an den Nachbarn mit den meisten Seiten daran, ein Feld ohne fremden Nachbarn an den mit dem längsten Rand am Kessel. Nur wer angrenzt, bekommt etwas.
+- **Tempo** `G.LANG.pocketShare` 3 % des Reichs pro Sekunde, mindestens `pocketMin` 8 Felder pro Tick. Befreit (eigenes Land ausserhalb grenzt an): der Rest hält. Unter 100 Feldern nimmt der letzte Nehmer den Rest samt Gold.
+- Der Auftrag (`p.fall`) ist reiner Arbeitsspeicher der Simulation und geht nicht in den Spiegel (`SKIP_PLAYER`).
+- **Gemessen** mit `node test/pingpong.js` (Europa, beide Kampfsysteme, je 3 Spiele, 25 Minuten): Fälle mit 40 % in einer Sekunde vorher 2, nachher 0, in beiden Kampfsystemen. In denselben 6 Spielen fielen 64 bis 277 Kessel pro Spiel; der grösste (4166 Felder eines Reichs von 22 914) in 5,3 s, ein ganzes kleines Reich von 2093 Feldern in 25 s. Höchstens 688 Felder pro Sekunde aus einem Reich über Kessel (3 % von 22 914). `pingpong.js szene` weiter 0 von 6.
+- `det.js` (beide Kampfsysteme, lang), `posture.js`, `schnell.js` grün.
+
 ## Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt (16.12.2026, Szene 211)
 Plan 1, Schritt 6, Vorschlag 3, mit dem Wunsch dazu: «Das L soll automatisch im Spiel sein.» Nur Pixel-Version.
 - **«Länder einfärben» ist kein Schalter mehr:** Fremde Länder sind immer eingefärbt, das eigene zeigt nur seine Grenze (seit 14.12. schon die Vorgabe). Weg sind der Knopf «L», Shift + L und das Häkchen auf dem Startbildschirm; `cfg.fill` und `cfg.fillV` werden beim Laden gelöscht, `G.PIX_STYLE.fill` ist auf der Seite immer an.

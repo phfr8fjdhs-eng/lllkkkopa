@@ -3,7 +3,7 @@ Auf dem Startbildschirm unter «Kampfsystem». Im Mehrspieler gilt die Wahl des 
 
 | | Grenzland | Feste Grenzen |
 | --- | --- | --- |
-| Verteidigung | Netz von Hand (Taste N): dort langsamer, aber es fallen auch mehr; dunkleres Land; Kessel halten 30 s | kein Netz: deine Truppen stehen gleichmässig; Kessel fallen sofort |
+| Verteidigung | Netz von Hand (Taste N): dort langsamer, aber es fallen auch mehr; dunkleres Land; Kessel halten 30 s | kein Netz: deine Truppen stehen gleichmässig; Kessel fallen sofort (im Langen Spiel nach und nach, an wer angrenzt) |
 | Bremse für schmale Angriffe | Schwung (nur schmale Angriffe, die ganze Front hat keinen): sinkt mit Tiefe und Widerstand, Vorbereitung gibt mehr (`doku/testschalter.md`) | keine eigene (bis 23.11.2026 höchstens 2 Angreifer pro Verteidiger); die Spitze eines Stosses ist in beiden Systemen gleich schnell |
 | Angriffsarten | ganze Front, Keil, Abschnitt | ganze Front, Keil, Abschnitt, Richtung |
 | Truppen eines Angriffs | aus dem ganzen Land | aus dem ganzen Land |

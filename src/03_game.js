@@ -197,7 +197,11 @@
     // bots too) runs at attackPace of the usual pace (G.PACE.attack, all versions); free land keeps
     // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
     // second (paceOf, capOf)
-    attackPace: 0.6, capFrom: 3000, capShare: 0.03
+    attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
+    // borders it, pocketShare of the realm (its land when the pocket starts to fall) a second, at least
+    // pocketMin tiles a tick (fallPocket, tickFall)
+    pocketShare: 0.03, pocketMin: 8
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1571,7 +1575,8 @@
       // a pocket of a person or a nation holds out for a while (`G.KESSEL`) before it gives up;
       // meanwhile it can break out or be relieved, and its troops starve (03b_posture.js)
       if (this.kessel && p.post && !this.pocketReady(p, clusters[i])) continue;
-      this.capturePocket(p, clusters[i]);
+      if (this.lang) this.fallPocket(p, clusters[i]);   // «Langes Spiel»: bit by bit, to those who border it
+      else this.capturePocket(p, clusters[i]);
     }
   };
   // How long a pocket has been one: every tile remembers when it was first seen in a pocket and
@@ -1629,6 +1634,66 @@
       }
     }
     return ex1 >= 0 && ex0 <= cx0 && ey0 <= cy0 && ex1 >= cx1 && ey1 >= cy1;
+  };
+  // «Langes Spiel» (16.12.2026, plan 3, step 2, doku/plan-3-spielregeln.md): a pocket no longer falls in one
+  // go to whoever has the biggest attack on the realm. It falls from its edge inward (the whole pocket in
+  // layers, a search from every tile of its edge), each tile to the neighbour with the most sides on it
+  // (so who encircled it gets it, shared as they border it), G.LANG.pocketShare of the realm a second.
+  // The job (p.fall) is worked off every tick (tickFall); a pocket already falling is not started again.
+  Game.prototype.fallPocket = function (p, cl) {
+    const jobs = p.fall || (p.fall = []);
+    for (let k = 0; k < jobs.length; k++) if (jobs[k].set.has(cl[0])) return;
+    const W = this.W, H = this.H, own = this.owner, id = p.id, set = new Set(), list = [], count = new Map();
+    for (let i = 0; i < cl.length; i++) if (own[cl[i]] === id && !set.has(cl[i])) { set.add(cl[i]); list.push(cl[i]); }
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i], x = t % W, y = (t - x) / W;
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x, ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx, o = own[n];
+        if (o === id) { if (!set.has(n)) { set.add(n); list.push(n); } } else if (o) count.set(o, (count.get(o) || 0) + 1);
+      }
+    }
+    // for a tile with no foreign side (only water or free land round it): the neighbour with the most contact
+    let taker = 0, best = 0;
+    for (const e of count) if (e[1] > best && !this.friendly(p, this.players[e[0]])) { best = e[1]; taker = e[0]; }
+    if (!taker || !list.length) return;
+    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: Math.max(G.LANG.pocketMin, G.LANG.pocketShare * p.tiles / 10) });
+  };
+  Game.prototype.tickFall = function (p) {
+    const W = this.W, H = this.H, own = this.owner, id = p.id, jobs = p.fall;
+    for (let k = jobs.length - 1; k >= 0; k--) {
+      const j = jobs[k];
+      let last = null;
+      j.acc = Math.min(j.acc + j.n, 2 * j.n);
+      while (j.acc >= 1 && j.i < j.list.length) {
+        const t = j.list[j.i++];
+        if (own[t] !== id) continue;
+        const x = t % W, y = (t - x) / W;
+        let bo = 0, bc = 0, free = false;
+        for (let a = 0; a < 4 && !free; a++) {
+          const ax = a === 0 ? x - 1 : a === 1 ? x + 1 : x, ay = a === 2 ? y - 1 : a === 3 ? y + 1 : y;
+          if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue;
+          const o = own[ay * W + ax];
+          if (o === id) { if (!j.set.has(ay * W + ax)) free = true; continue; }   // own land outside the pocket: relieved
+          if (!o || o === bo) continue;
+          let c = 0;
+          for (let b = 0; b < 4; b++) {
+            const bx = b === 0 ? x - 1 : b === 1 ? x + 1 : x, by = b === 2 ? y - 1 : b === 3 ? y + 1 : y;
+            if (bx >= 0 && by >= 0 && bx < W && by < H && own[by * W + bx] === o) c++;
+          }
+          if (c > bc && !this.friendly(p, this.players[o])) { bc = c; bo = o; }
+        }
+        if (free) { j.i = j.list.length; break; }   // the pocket is relieved: what is left holds
+        const q = this.players[bo || j.taker];
+        if (!q || !q.alive || this.friendly(p, q)) continue;
+        this.conquer(q, t); j.acc--; last = q;
+        if (p.tiles <= 0) break;
+      }
+      if (j.i >= j.list.length) jobs.splice(k, 1);
+      if (last && p.tiles > 0 && p.tiles < 100) { this.finishOff(last, p); jobs.length = 0; return; }   // as tickAttack: a sliver is absorbed, gold included
+      if (p.tiles <= 0) { jobs.length = 0; return; }
+    }
   };
   Game.prototype.capturePocket = function (p, cl) {
     const W = this.W, H = this.H, own = this.owner, id = p.id;
@@ -1769,6 +1834,7 @@
       if ((T + i * 7) % 20 === 0 && p.lastChange >= (p.boxAt || 0)) { p.boxAt = T; this.shrinkBox(p); }
       if (p.ai) p.ai.tick();
       if ((T + i * 3) % 20 === 0 && (p.lastChange >= p.lastCluster || T - (p.pocketWait || -1e9) <= 40)) { p.lastCluster = T; this.removeClusters(p); }
+      if (p.fall && p.fall.length && p.alive) this.tickFall(p);   // «Langes Spiel»: pockets falling bit by bit
     }
     if (T % 10 === 0) this.tickDiplomacy();
     this.reap();
