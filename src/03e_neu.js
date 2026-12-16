@@ -196,13 +196,72 @@
   }
   G.NEUES = [
     {
-      n: 221, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
+      n: 226, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
       text: 'Am Rand deines Landes siehst du deine Farbe besser: Das Band innen an der Grenze ist breiter (nah 11 statt 7 Kunstpixel, mittel 5 statt 2), kräftiger gefärbt und läuft langsamer aus. Und ein Truppenboot weit weg zeigt jetzt in 8 Richtungen dorthin, wohin es fährt; bisher zeigte das Zeichen nur nach links oder rechts, und ein Boot nach Nordosten rutschte seitwärts übers Wasser. Hier schickt Tunesien alle 12 Sekunden ein Boot schräg über die Meerenge.',
-      map: { w: 200, h: 140, seed: 1221, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },
+      map: { w: 200, h: 140, seed: 1226, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },
       me: { x: 45, y: 95, box: [0, 40, 100, 140], troops: 200000, gold: 300000 },
       foes: [{ name: 'Tunesien', x: 155, y: 45, box: [100, 0, 200, 100], troops: 300000 }],
       allow: ALL, quest: none, cam: [100, 70, 2],
       loop: [3, 12, function (Q) { Q.boat(Q.foe[0], 60, 52, 4000); }]
+    },
+    {
+      n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
+      text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 5 Minuten offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
+      map: Object.assign({ seed: 925 }, STRAIT),
+      me: { x: 150, y: 180, box: [0, 150, 300, 200], troops: 60000, gold: 3000000, build: [[UT.PORT, 80, 156], [UT.PORT, 220, 156]] },
+      foes: [{ name: 'Quellmark', x: 150, y: 20, box: [0, 0, 300, 50], troops: 80000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 110, 120, 0); Q.ship(Q.me, 130, 125, 0); Q.ship(Q.me, 170, 120, 1); Q.ship(Q.me, 190, 125, 0); }]],
+      loop: [2, 30, function (Q, k) {
+        const g = Q.g, W = g.W, gx = [60, 240, 150][k % 3], gy = [62, 62, 66][k % 3];
+        let i = 0;
+        for (const u of Q.me.units) if (u.type === UT.WARSHIP && u.active) { g.moveWarship(Q.me, (gy + (i >> 1) * 3) * W + gx + (i & 1) * 3, u.id); i++; }
+      }],
+      tips: [{ text: 'Rechte Maustaste auf dem Wasser gedrückt halten und einen Rahmen ziehen.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 2); } }]
+    },
+    {
+      n: 224, date: '16.12.2026', title: 'Langes Spiel: bereit von allen bei Bomben und Flugzeugen', lang: true,
+      text: 'Die kleine Zahl auf den Knöpfen der Bomben, Raketen und Flugzeuge zeigt jetzt, wie viele gerade bereit sind und wie viele du insgesamt hast, zum Beispiel 2/6. Vorher stand beim Nachladen nur 0, und bei Bombern, Aufklärern und der Kurzstreckenrakete fehlte die Zahl ganz. Ein Silo, das gerade eine Bombe scharf macht, zählt nicht als bereit.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 20000000, build: [[UT.CITY, 150, 100, 6], [UT.SILO, 110, 80, 2], [UT.SILO, 190, 80, 2], [UT.SILO, 150, 140, 2]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.levelPlace(Q.me, 3.5, 100, 130, 3); }]],
+      tips: [{ text: 'Unten in der Leiste «Raketen» und «Flugzeuge» öffnen und die kleine Zahl oben rechts anschauen.', el: '#hotbar' }]
+    },
+    {
+      n: 223, date: '16.12.2026', title: 'Langes Spiel: Infos in der Forschung wegwischen', lang: true, research: true,
+      text: 'Das Kästchen mit den Infos im Forschungsfenster kannst du jetzt zur Seite wegwischen, dann ist mehr Platz für den Baum. Es bleibt eine schmale Lasche «Infos»: darüber wischen oder antippen holt es zurück. Am Computer geht es auch mit dem Pfeil oben rechts im Kästchen. Das Spiel merkt sich, ob du es weggewischt hast.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen, ein Kästchen antippen und die Infos zur Seite wischen.', el: '#techFab' }]
+    },
+    {
+      n: 222, date: '16.12.2026', title: 'Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz', lang: true, pixel: true,
+      text: 'Vorher standen da ein paar Schuppen und kleine Jets, die Piste war nur ein dunkler Strich. Jetzt erkennst du ihn sofort: eine breite Piste mit Markierungen und Nummern, Rollwege mit gelber Linie, Hallen, ein Tower in deiner Farbe und Flugzeuge von oben. Hier stehen die fünf Ausbaustufen nebeneinander.',
+      map: { w: 200, h: 120, rough: 2, seed: 956, shapes: [rect(0, 0, 200, 120)] },
+      me: { x: 100, y: 60, box: [0, 0, 200, 120], troops: 60000, gold: 5000000, build: [] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, 3.5, 76 + i * 12, 60, lv); }); }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(100, 60, N.fitZoom(62, 16));
+      }
+    },
+    {
+      n: 221, date: '16.12.2026', title: 'Pixel-Version: kein Flackern mehr beim Zoomen', lang: true, pixel: true,
+      text: 'Beim Rein- und Rauszoomen wurden Dörfer, Fabriken und Schiffe kurz blass oder verschwanden für einen Moment. Jetzt bleibt das alte Bild stehen, bis das neue ganz darüber liegt. Die Ansicht zoomt hier von selbst hinein und hinaus; du kannst auch selbst zoomen.',
+      map: { w: 340, h: 235, rough: 3, seed: 956, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 60, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 170, 60, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
+      }]],
+      look: zoomTour
     },
     {
       n: 220, date: '16.12.2026', title: 'Langes Spiel: jede Uni forscht gleich schnell', lang: true, research: true,

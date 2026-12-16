@@ -4,11 +4,44 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 221)
+## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 226)
 Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.
 - **Eigener Rand** («dass man beim Rand die Farbe besser sieht»): Das Band in der eigenen Farbe innen an der Grenze ist nah 11 statt 7 Kunstpixel breit, mittel 5 statt 2, stärker gesättigt (`ownSat` 1,6 statt 1,3) und läuft von 0,95 auf 0,5 Deckkraft aus statt von 0,9 auf 0,4 (`G.PIX_STYLE.ownBand`, `ownBandMid`, `ownSat`). Damit das Band Platz hat, sucht `G.PixMap.overlay` nah 14 statt 10 und mittel 7 statt 3 Pixel weit nach der Grenze (`WETB` in `06j` gleich). Gemessen mit `test/ausbreitung.js welt 15 6`: Überlagerung im Mittel 121 ms vorher, 122 ms nachher.
 - **Boote weit weg** («beim Rauszoomen fahren die Boote schräg»): Unterhalb von 24 Bildpunkten ist ein Truppenboot ein Zeichen (Runde 10). Das Zeichen kannte nur links und rechts, ein Boot nach Nordosten zeigte also waagrecht und rutschte seitwärts. Jetzt gibt es es in 8 Richtungen wie das Modell: der Rumpf in Schritten von 45° gedreht (nächster Pixel), Licht oben und Schatten unten nach dem Drehen, Umriss und Rand darum (17 × 17). Die Richtung wechselt erst, wenn der Kurs 30° davon abweicht, damit es auf einer Zickzackroute nicht flackert.
 - Geprüft, nicht geändert: Ein Bootangriff, den man bei der Landung mit einem Gegenangriff abfängt, endet im Spiel sofort, mit und ohne Worker (`?worker=0`); das Warnzeichen danach gehört zum nächsten Boot, das schon unterwegs ist. Nationen ohne Landnachbarn schicken ihrem Gegner etwa alle 10 s ein Boot (Entscheid alle 4 bis 8 s, halbe Chance, höchstens 2 unterwegs); in Messungen ohne Krieg kam in 10 Minuten kein Boot. Noch nicht geändert.
+## Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf (16.12.2026, Szene 225)
+Wunsch aus dem Gespräch: «wenn man Rechtsklick gedrückt hält, kann man einen Markierungsrahmen zu seinen Schiffen machen und sagen, wohin man sie schickt, und man sieht auch, wohin». Dann: «nicht ein Nebel soll erscheinen, sondern der Nebel, den es schon gibt, soll so die Karte entdeckt werden».
+- **Rahmen:** Rechte Maustaste auf dem Wasser (oder ausserhalb der Karte) gedrückt halten und ziehen zeichnet einen Rahmen; beim Loslassen sind alle eigenen Kriegsschiffe darin gewählt (weisser Ring, in der Pixel-Version das Zielzeichen). Ein Rechtsziehen, das auf Land beginnt, plant wie bisher einen Angriffspfeil.
+- **Schicken:** Rechtsklick oder Linksklick aufs Wasser schickt alle gewählten Schiffe hin, nebeneinander (je 2 Felder Abstand, nur auf Wasser desselben Meeres); auf einen eigenen Hafen laufen sie ein. Schiffe in einem anderen Meer bleiben. Die Gruppe bleibt gewählt, bis man woanders hinklickt, ein einzelnes Schiff anklickt oder Escape drückt; ein Klick auf ein gewähltes Schiff nimmt es aus der Gruppe.
+- **Anzeige:** Solange die Gruppe gewählt ist, zeigen gestrichelte Linien von jedem Schiff zur Maus, wohin sie fahren würden. Nach dem Befehl führt von jedem Schiff eine laufende gestrichelte Linie zu seinem Ziel; sie wird in 6 Sekunden blasser und verschwindet (auch, sobald das Schiff da ist).
+- **Nebel (Langes Spiel):** Eigene Kriegsschiffe heben den Nebel 40 · S Felder um sich herum auf (`SHIP_SEE`), wie Flugzeuge. Die Zellen, durch die sie gefahren sind, bleiben 5 Minuten offen (`SHIP_WAKE`, 3000 Ticks), dann zieht der Nebel wieder zu (zuerst 30 Sekunden, dann Wunsch «schon so 5 min»). Dort sieht man fremde Schiffe und Gebäude. Nur Anzeige (`fogScan`), wie der ganze Nebel; Radarschiffe sehen weiter ihren grossen Kreis.
+- Ein erster Versuch am selben Tag zeigte am Ziel eine eigene weisse Nebelwolke; die ist wieder weg.
+- Nur Bedienung und Anzeige (`src/07_ui.js`: `shipPickIn`, `shipGroupSend`; `src/06_view.js`: `drawShipOrders`, `fogScan`). Das Spiel bekommt dieselben Befehle `ship` und `dock` wie für ein einzelnes Schiff, die Simulation ist unverändert.
+## Langes Spiel: «bereit / alle» bei Bomben und Flugzeugen (16.12.2026, Szene 224)
+Meldung von Blackout: Die Anzeige, wie viele Atombomben oder Flugzeuge man gerade abfeuern kann, stimmt nicht. Nach 6 Abschüssen steht beim Nachladen nur 0, obwohl man die Silos hat; bei Flugzeugen steht gar nichts.
+- `ownBadge` in `src/07_ui.js` zeigt jetzt «bereit/alle» (zum Beispiel `2/6`), sobald nicht alles bereit ist, sonst nur die Zahl. Darüber steht «2 von 6 bereit».
+- Neu gezählt: Kurzstreckenrakete (`SRBM`), U-Boot mit Marschflugkörpern (nur mit der Forschung, wie `subCan`), Flugzeuge (freie Plätze von Flugplätzen und Trägern, wie `planeCheck`).
+- Ein Silo, das gerade eine Waffe scharf macht (`u.arm`), zählt nicht mehr als bereit (es kann dann auch nicht feuern, siehe `readySilo`).
+- Nur Anzeige.
+
+## Forschung: Infos wegwischen (16.12.2026, Szene 223)
+Wunsch von Blackout: Das Kästchen mit den Infos in der Forschung soll man wegwischen und wieder herwischen können. Gilt für jedes Lange Spiel.
+- Das Kästchen (`.nside`) folgt dem Finger zur Seite und geht ab einem Drittel seiner Breite (60 bis 90 Pixel) oder bei einem schnellen Wisch weg, sonst rutscht es zurück. Hoch und runter blättert wie bisher. Am Computer geht es mit der Maus oder dem Pfeil `›`.
+- Es bleibt eine Lasche «Infos: Name» (`.ntab`): quer und am Computer schmal am rechten Rand, hochkant ein Streifen. Wischen oder Antippen holt das Kästchen zurück. Gemerkt in `cfg.techInfo`.
+- Nebenbei: Hochkant war das Kästchen nur 230 Pixel breit, jetzt nimmt es die ganze Breite.
+- Test: `node test/forschung_wisch.js [ordner]` (echte Touch-Eingaben hochkant und quer, dazu Maus).
+
+## Pixel-Version: neuer Flugplatz (16.12.2026, Szene 222)
+Rückmeldung von Blackout: Der Flugplatz sieht nicht wie ein Flugplatz aus. Die Piste war nur ein dunkler Streifen der Landschaft, halb unter kleinen schrägen Jets.
+- `airfield` in `src/06d_pixart.js` neu, flach von oben, mit eigenem Boden: Piste über die ganze Breite (Randlinien, Schwellen, Nummern 09 und 27, Mittellinie), Rollwege mit gelber Linie, Vorfeld, 1 bis 3 Hallen, Tower in Spielerfarbe, Windsack, 1 bis 5 Flugzeuge von oben, ab Bild B eines auf der Piste. Zwischen Piste und Vorfeld ist das Bild durchsichtig.
+- Grösse 40 × 36 (A) bis 88 × 58 (E) Kunstpixel, schmaler als der kleinste Gebäudeabstand (90). Der Boden darunter (`yardPlan`, Art 6) ist nur noch eine Wiese.
+
+## Pixel-Version: kein Flackern beim Zoomen (16.12.2026, Szene 221)
+Meldung von Blackout: Beim Rein- und Rauszoomen flackern Dörfer, Fabriken, Boote und so weiter (`doku/plan-zukunft.md`, Punkt 5).
+- **Nachgestellt** mit `test/flackern.js` (neu): liest nach jedem Bild, wie stark jedes Gebäude und Schiff gedeckt ist. Vorher in Szene 163: 154 von 6602 Blicken blass (2,3 %), 2 ganz weg. Jetzt: 0 und 0, auch bei CPU 4×.
+- **Ursache 1:** In der Überblendung vom Zeichen zum Modell ergaben beide Deckungen zusammen 1, in der Mitte war alles zu einem Viertel durchsichtig. Jetzt deckt immer eines ganz (`MODA`, `SIGNA` in `src/06_view.js`).
+- **Ursache 2:** Ein Bild, das noch nicht gebaut war (Zeitbudget pro Bild), wurde als Weiler oder als Punkt von 3 Pixeln gezeichnet. Jetzt steht bis dahin das Zeichen, bei Städten wenn möglich dieselbe Stadt ohne oder mit Autos. Gilt auch für Schiffe.
+- Nur Anzeige.
 
 ## Langes Spiel: jede Uni forscht gleich schnell (16.12.2026, Szene 220)
 Wünsche aus dem Gespräch: «ein bisschen langsamer sollte es schon gehen», dann «wie gross die Stadt ist, macht keinen Unterschied, wie schnell die Uni ist».

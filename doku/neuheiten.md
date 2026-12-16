@@ -11,7 +11,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 221 | 16.12. | Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung | Nur auf der Pixel-Seite. Du auf der Insel unten links, Tunesien oben rechts; alle 12 s fährt ein Boot von Tunesien schräg über die Meerenge zu deiner Nordküste |
+| 226 | 16.12. | Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung | Nur auf der Pixel-Seite. Du auf der Insel unten links, Tunesien oben rechts; alle 12 s fährt ein Boot von Tunesien schräg über die Meerenge zu deiner Nordküste |
+| 225 | 16.12. | Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf | Langes Spiel, gleiche Meerenge wie 105, vier eigene Kriegsschiffe; die Szene schickt sie alle 30 s an ein anderes Stück Küste von Quellmark, der Nebel geht um sie auf und hinter ihnen nach 5 Minuten wieder zu. Selbst: Rahmen mit der rechten Maustaste auf dem Wasser, Rechtsklick aufs Ziel |
+| 223 | 16.12. | Langes Spiel: Infos in der Forschung wegwischen | Zwei Städte mit Uni, eine Forschung läuft; das Info-Kästchen geht zur Seite und kommt zurück |
+| 222 | 16.12. | Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz | Die fünf Bilder A bis E nebeneinander |
+| 221 | 16.12. | Pixel-Version: kein Flackern mehr beim Zoomen | Alle Gebäude und drei Schiffe, die Ansicht zoomt von selbst hinein und hinaus |
 | 220 | 16.12. | Langes Spiel: jede Uni forscht gleich schnell | Eine Uni in einer Stadt auf Stufe 3 forscht an «Blitzkrieg» (1:07, mit jeder Uni gleich) |
 | 219 | 16.12. | Langes Spiel: eine Uni forscht an einer Sache | Zwei Städte mit Uni; zwei Forschungen laufen, die dritte wartet in der Warteschlange |
 | 218 | 16.12. | Langes Spiel: Warteschlange für die Forschung | Eine Uni (zwei Städte); «Radarstation» läuft, «Grösserer Radarkreis» und «Flugabwehr» stehen in der Warteschlange |

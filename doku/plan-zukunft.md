@@ -77,7 +77,7 @@ Wunsch von Blackout (16.12.2026): «die Züge müssen bearbeitet werden, angesch
 **Offen (braucht Blackout)**
 - Was stört am meisten: Aussehen, Grösse, Tempo, Halt am Bahnhof oder der Weg der Gleise? Ein Bildschirmfoto hilft.
 
-## 5. Flackern beim Rein- und Rauszoomen (Fehler, noch nicht behoben)
+## 5. Flackern beim Rein- und Rauszoomen (behoben am 16.12.2026, Szene 221, Einzelheiten in `aenderungen.md`)
 Meldung von Blackout (16.12.2026): Beim Rein- und Rauszoomen flackern Dörfer, Fabriken, Boote und so weiter.
 
 **Verdacht aus dem Code, noch nicht nachgestellt**
