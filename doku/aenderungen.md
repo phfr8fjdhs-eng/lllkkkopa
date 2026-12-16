@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Krieg kostet Gold (16.12.2026, Szene 226)
+Wunsch aus dem Gespräch: Truppen werden gratis produziert, darum greift man einfach an. Krieg soll Gold kosten, mit einem Zähler oben links: was man gerade verliert (zählt weiter, wenn man bald wieder angreift, beginnt nach einer langen Pause neu) und was man insgesamt verloren hat. Dafür soll man mehr verdienen, vor allem am Anfang. Plan 4, Schritt 1 (`doku/plan-4-wirtschaft.md`).
+- **Kosten:** Ein laufender Angriff auf ein Reich kostet jeden Tick Gold nach seinen Truppen: 50 Gold pro 1000 angezeigte Truppen und Sekunde (`G.LANG.warGold` 5 auf 1000 innen), gegen Bots die Hälfte, freies Land nichts. Reicht das Gold nicht, verliert der Angriff bis 5 % seiner Truppen pro Sekunde (`warStarve`). `Game.warPay` und `G.warCost` in `src/04c_lang.js`, aufgerufen in `tickAttack`.
+- **Einkommen:** Land bringt 0,09 · Felder^0,75 pro Tick (`goldRate`), Beute ein Drittel (`bounty`). Nationen schicken nur, was sie 30 s lang bezahlen können (`AI.send`).
+- **Anzeige:** `#warBox` oben in der Rangliste (`showWar` in `src/07_ui.js`): «Krieg −X · −Y/s» bis 20 s nach der letzten Zahlung, darunter «Kriegskosten gesamt»; «Kein Gold: der Angriff schrumpft», wenn die Kasse leer ist. Die Zahl unter dem Gold zieht den Krieg ab. Der Streifen oben zeigt über fremdem Land «kostet X Gold/s». Im Endfenster «Kriegskosten». In Levels und Szenen bleibt von der Rangliste nur der Zähler (`lvOnly` in `src/07b_level.js`).
+- **Gemessen:** Weltkarte, nur Nationen: Runde 31 statt 25 Minuten, Einkommen am Anfang 150–250K statt 90–100K pro Minute. Klassisches Spiel und «Rohstoffe» unverändert (Prüfsumme gleich), `det.js` in allen Varianten, `posture.js`, `lang.js` (neue Prüfungen), `neu.js`, `fuzz.js`, `worker.js`, `schnell.js` laufen; im Browser geprüft in der Pixel-Version (Computer und Handy, mit Worker) und im klassischen Build.
+- Offen: Ruhe nach dem Ausbreiten (Schritt 2) und Atombomben (Schritt 3).
+
 ## Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf (16.12.2026, Szene 225)
 Wunsch aus dem Gespräch: «wenn man Rechtsklick gedrückt hält, kann man einen Markierungsrahmen zu seinen Schiffen machen und sagen, wohin man sie schickt, und man sieht auch, wohin». Dann: «nicht ein Nebel soll erscheinen, sondern der Nebel, den es schon gibt, soll so die Karte entdeckt werden».
 - **Rahmen:** Rechte Maustaste auf dem Wasser (oder ausserhalb der Karte) gedrückt halten und ziehen zeichnet einen Rahmen; beim Loslassen sind alle eigenen Kriegsschiffe darin gewählt (weisser Ring, in der Pixel-Version das Zielzeichen). Ein Rechtsziehen, das auf Land beginnt, plant wie bisher einen Angriffspfeil.

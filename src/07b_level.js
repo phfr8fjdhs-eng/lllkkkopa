@@ -94,7 +94,9 @@
     const g = ui().game;
     if (!g || !g.lv) return;
     const lv = g.lv, L = lv.def, Q = lv.Q;
-    $('lb').hidden = true;
+    // the ranking stays off in a level; only the war counter at its top shows («Langes Spiel», plan 4)
+    const lb = $('lb');
+    lb.classList.add('lvOnly'); lb.hidden = $('warBox').hidden;
     // a scene of «Änderungen» (src/07c_neu.js): its own bar at the bottom, the tips as here
     if (L.show) { $('lvBar').hidden = true; G.Neuheiten.hud(g); tips(g); return; }
     const bar = $('lvBar'), spawn = g.phase === 'spawn';

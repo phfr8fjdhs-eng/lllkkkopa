@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  226: (g, s) => { const h = g.human, n = h.warNow || 0; if (n > (s.hi || 0)) s.hi = n; if (s.hi > 0 && n < s.hi) s.reset = 1; return !!s.reset && n > 0 && h.warSum > s.hi && h.warSum > n; },   // (plan 4: the counter adds up, starts anew after a pause; the box itself is on the page only)
   225: (g, s) => count(g, UT.WARSHIP, g.human) === 4 && s.moved > 20,   // (16.12.2026: a group of ships sent at once; the frame, the lines and the mist are on the page only)
   224: (g) => g.human.units.filter((u) => u.type === UT.SILO && !u.cls && u.ready && u.ready.length === 2).length === 3 && g.human.units.some((u) => u.type === UT.SILO && u.cls === 1),   // (16.12.2026: «bereit/alle» on the buttons; on the page only)
   223: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: the info panel of the research swiped aside; on the page only, test/forschung_wisch.js)

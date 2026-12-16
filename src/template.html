@@ -54,6 +54,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 7px 10px 6px; font: 600 12px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
 }
 #lbHead span:last-child { letter-spacing: .02em; text-transform: none; font-size: 12px; }
+/* «Langes Spiel», plan 4: what war costs, the attacks now (gone after a pause) and the whole game */
+#warBox { padding: 6px 10px 5px; border-bottom: 1px solid var(--line); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#warNow { color: #ff8a7a; font-weight: 600; }
+#warNow.dry { color: #ffb347; }
+#warSum { color: var(--muted); font-size: 11.5px; }
+#lb.lvOnly #lbHead, #lb.lvOnly #lbRows { display: none; }
+#lb.lvOnly #warBox { border-bottom: 0; }
 .lbrow {
   display: grid; grid-template-columns: 30px minmax(0, 1fr) 38px 46px; gap: 5px; align-items: center; width: 100%;
   padding: 4px 10px; font-size: 13px; text-align: left; background: none; border: 0; border-top: 1px solid var(--line);
@@ -936,6 +943,7 @@ body.pix #peek { top: var(--peekTop, 8px); }
   <div id="alarm" aria-hidden="true"></div>
   <div id="hud" hidden>
     <div id="lb" class="panel">
+      <div id="warBox" hidden><div id="warNow"></div><div id="warSum"></div></div>
       <button id="lbHead" type="button" aria-expanded="false"><span>Rangliste</span><span id="lbCount"></span></button>
       <div id="lbRows"></div>
     </div>

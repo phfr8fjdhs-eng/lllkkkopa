@@ -547,3 +547,11 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - Tempo (seit 16.12.2026, Szene 214): Bis `G.LANG.pocketAll` = 200 Felder fällt ein Kessel auf einmal. Ein grösserer fällt mit `G.LANG.pocketShare` = 5 % seiner eigenen Grösse pro Sekunde, mindestens 200 Felder pro Sekunde, also in höchstens 20 s, egal wie gross das Reich ist. Vorher waren es 3 % des Reichs pro Sekunde (mindestens 8 Felder pro Tick); in einem grossen Reich war ein Kessel damit fast sofort weg.
 - Wird der Kessel befreit (ein Feld grenzt wieder an eigenes Land ausserhalb), hält der Rest. Bleiben weniger als 100 Felder vom ganzen Reich, nimmt sie der letzte Nehmer samt Gold (wie bei einem Angriff).
 - Das Halten für 30 s auf «Grenzland» und das sofortige Fallen in «Feste Grenzen» bleiben. Klassisch unverändert. Szene «Änderungen» 212.
+
+## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
+Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
+- Ein laufender Angriff auf ein Reich kostet 50 Gold pro 1000 Truppen (wie angezeigt) und Sekunde, gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Dafür bringt Land Gold: 0,09 · Felder^0,75 pro Tick (`landGold`, `landExp`, in `goldRate`). Beute aus Eroberungen nur noch ein Drittel (`lootShare`).
+- Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
+- Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
+- Zahlen, Messung und die nächsten Schritte: `doku/plan-4-wirtschaft.md`. Szene «Änderungen» 226. Prüfung in `test/lang.js`.

@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 226 | 16.12. | Langes Spiel: Krieg kostet Gold | Langes Spiel, zwei Länder nebeneinander. Alle 50 s greift man Varnholm zweimal kurz nacheinander an (der Zähler oben links zählt weiter) und ruft den Angriff nach 20 s zurück; nach der Pause beginnt der Zähler neu, «gesamt» wächst weiter |
 | 225 | 16.12. | Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf | Langes Spiel, gleiche Meerenge wie 105, vier eigene Kriegsschiffe; die Szene schickt sie alle 30 s an ein anderes Stück Küste von Quellmark, der Nebel geht um sie auf und hinter ihnen nach 5 Minuten wieder zu. Selbst: Rahmen mit der rechten Maustaste auf dem Wasser, Rechtsklick aufs Ziel |
 | 223 | 16.12. | Langes Spiel: Infos in der Forschung wegwischen | Zwei Städte mit Uni, eine Forschung läuft; das Info-Kästchen geht zur Seite und kommt zurück |
 | 222 | 16.12. | Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz | Die fünf Bilder A bis E nebeneinander |

@@ -28,6 +28,7 @@ const kampf = process.argv[2] || 'grenzland', minutes = +(process.argv[3] || 40)
   const addU = g.addUnit.bind(g);
   g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type <= UT.MIRV) launches.push(((g.ticks - g.playStart) / 600).toFixed(1) + ' ' + G.UNAME[u.type] + ' von ' + u.owner.name); return addU(u); };
   let prev = g.players.map((p) => p ? p.gold : 0);
+  const warSeen = new Map();   // p.warSum at the last line (plan 4: what war cost)
   for (let i = 1; i <= minutes * 600; i++) {
     for (let k = 1; k < g.players.length; k++) { const p = g.players[k]; if (p && p.alive && p.type !== PT.BOT) A(p).base += g.goldRate(p); }
     step();
@@ -37,9 +38,10 @@ const kampf = process.argv[2] || 'grenzland', minutes = +(process.argv[3] || 40)
       console.log('-- ' + (i / 600) + ' min');
       for (const p of al) {
         const a = A(p), inc = a.base + a.trade + a.rail + a.cargo + a.loot, now = p.gold, spent = inc - (now - prev[p.id]);
-        console.log('  ' + p.name.padEnd(16) + (p.tiles / den * 100).toFixed(1).padStart(5) + ' %  Gold ' + (now / 1e6).toFixed(1).padStart(6) + ' Mio | pro Min: Grund+Städte ' + (a.base / 2e3).toFixed(0) + 'K, Handel ' + (a.trade / 2e3).toFixed(0) + 'K, Bahn ' + (a.rail / 2e3).toFixed(0) + 'K, Fracht ' + (a.cargo / 2e3).toFixed(0) + 'K, Beute ' + (a.loot / 2e3).toFixed(0) + 'K, ausgegeben ' + (spent / 2e3).toFixed(0) + 'K | Truppen ' + (p.troops / 1e6).toFixed(2) + ' Mio, Max ' + (g.maxTroops(p) / 1e6).toFixed(2) + ' Mio, Städte-Stufen ' + p.cityLv + ', Silos ' + (p.cnt[UT.SILO] || 0));
+        console.log('  ' + p.name.padEnd(16) + (p.tiles / den * 100).toFixed(1).padStart(5) + ' %  Gold ' + (now / 1e6).toFixed(1).padStart(6) + ' Mio | pro Min: Grund+Städte ' + (a.base / 2e3).toFixed(0) + 'K, Handel ' + (a.trade / 2e3).toFixed(0) + 'K, Bahn ' + (a.rail / 2e3).toFixed(0) + 'K, Fracht ' + (a.cargo / 2e3).toFixed(0) + 'K, Beute ' + (a.loot / 2e3).toFixed(0) + 'K, ausgegeben ' + (spent / 2e3).toFixed(0) + 'K, davon Krieg ' + (((p.warSum || 0) - (warSeen.get(p.id) || 0)) / 2e3).toFixed(0) + 'K | Truppen ' + (p.troops / 1e6).toFixed(2) + ' Mio, Max ' + (g.maxTroops(p) / 1e6).toFixed(2) + ' Mio, Städte-Stufen ' + p.cityLv + ', Silos ' + (p.cnt[UT.SILO] || 0));
       }
       prev = g.players.map((p) => p ? p.gold : 0);
+      for (const p of g.players) if (p) warSeen.set(p.id, p.warSum || 0);
       acc.clear();
     }
     if (g.winner) { console.log('Sieger ' + g.winner.name + ' nach ' + ((g.ticks - g.playStart) / 600).toFixed(1) + ' min'); break; }

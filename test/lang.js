@@ -29,6 +29,20 @@ const big = { tiles: 20000 }, small = { tiles: 2000 };
 check('Angriff auf ein Reich langsamer', near(b.paceOf(big), a.paceOf(big) * G.LANG.attackPace) && near(a.paceOf(big), a.attackPace), a.paceOf(big).toFixed(3) + ' -> ' + b.paceOf(big).toFixed(3));
 check('neutrales Land gleich schnell', b.paceOf(null) === a.paceOf(null));
 check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(big) * 10, 20000 * G.LANG.capShare) && b.capOf(small) === Infinity && a.capOf(big) === Infinity, b.capOf(big) * 10 + ' Felder pro Sekunde');
+// Plan 4, step 1 (16.12.2026): war costs gold, half on a bot, free land nothing; without the gold the
+// attack shrinks; the counter of the current war starts over after a pause, the total stays
+{
+  const PT = G.PT, L = G.LANG, nat = { type: PT.NATION }, bot = { type: PT.BOT };
+  check('Krieg kostet Gold pro Truppe', near(G.warCost(1e6, nat), L.warGold * 1000) && near(G.warCost(1e6, bot), L.warGold * 1000 * L.warBot) && G.warCost(1e6, null) === 0, G.fmt(G.warCost(1e6, nat)) + ' Gold/s für 1M Truppen (angezeigt 100K)');
+  const p = { type: PT.NATION, gold: 1e6 }, at = { troops: 1e6 }, T0 = b.ticks;
+  for (let i = 0; i < 10; i++) b.warPay(at, p, nat);
+  check('eine Sekunde Krieg', near(p.gold, 1e6 - L.warGold * 1000) && near(p.warNow, L.warGold * 1000) && near(p.warSum, p.warNow) && at.troops === 1e6, G.fmt(1e6 - p.gold) + ' Gold');
+  p.warLast = T0 - L.warReset - 1; b.warPay(at, p, nat);
+  check('nach einer Pause beginnt der Zähler neu, gesamt bleibt', near(p.warNow, L.warGold * 100) && near(p.warSum, L.warGold * 1100));
+  p.gold = 0; b.warPay(at, p, nat);
+  check('ohne Gold schrumpft der Angriff', near(at.troops, 1e6 * (1 - L.warStarve / 10)) && p.gold === 0 && p.warDry === b.ticks, Math.round(at.troops) + ' Truppen');
+  check('klassisch kein Kriegsgeld, Land bringt Gold', a.goldRate({ type: PT.NATION, tiles: 10000, cityLv: 0, cnt: new Array(64).fill(0) }) < b.goldRate({ type: PT.NATION, tiles: 10000, cityLv: 0, cnt: new Array(64).fill(0) }));
+}
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
 check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
 // digging in: a cell 2 minutes quiet is fully dug in, a lost tile takes a little of it

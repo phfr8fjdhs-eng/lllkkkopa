@@ -196,6 +196,23 @@
   }
   G.NEUES = [
     {
+      n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. Dafür bringt jetzt auch Land Gold, und Beute gibt es nur noch ein Drittel.',
+      map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      // every 50 s: two attacks close together (the counter adds up), called back after 20 s; then a
+      // pause of more than 20 s, and the next one starts the counter anew
+      loop: [6, 5, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
+        const g = Q.g, me = Q.me, f = Q.foe[0], step = (k - 1) % 10;
+        if (step === 0) me.troops = Math.max(me.troops, 1000000);
+        if (step <= 1) g.attack(me, f.id, me.troops * 0.2, -1, -1, 0);
+        else if (step === 4) for (const a of me.out) if (a.active && a.tid === f.id) g.retreat(a);
+      }],
+      tips: [{ text: 'Oben links über der Rangliste: was der Krieg gerade kostet und was er insgesamt gekostet hat.', el: '#warBox' }]
+    },
+    {
       n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
       text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 5 Minuten offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
       map: Object.assign({ seed: 925 }, STRAIT),
