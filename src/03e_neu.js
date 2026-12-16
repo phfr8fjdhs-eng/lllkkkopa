@@ -217,8 +217,19 @@
       allow: ALL, quest: none, cam: [150, 100, 1.5]
     },
     {
+      n: 214, date: '16.12.2026', title: 'Langes Spiel: grosser Kessel fällt in 20 Sekunden', lang: true,
+      text: 'Ein grosser Kessel fiel bisher mit 3 Prozent des ganzen Reichs pro Sekunde. In einem grossen Reich war er damit fast sofort weg. Jetzt richtet sich das Tempo nach dem Kessel selbst: Er fällt mit 5 Prozent seiner Grösse pro Sekunde, also in höchstens 20 Sekunden, egal wie gross das Reich ist. Ein kleiner Kessel (bis 200 Felder) fällt weiter auf einmal. Hier liegt ein Stück deines Landes (3000 Felder) abgeschnitten in Varnholm. Nach 30 Sekunden fällt es in 15 Sekunden von aussen nach innen, an Varnholm und an Brenna, je nachdem, wer es berührt.',
+      map: { w: 300, h: 160, seed: 1206, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 250, y: 80, box: [200, 0, 300, 160], troops: 300000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 50, y: 80, box: [0, 0, 150, 160], troops: 300000 },
+        { name: 'Brenna', x: 175, y: 30, box: [150, 0, 200, 160], troops: 300000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      // the pocket: 60 × 50 tiles of Varnholm next to Brenna become the player's
+      events: [[0, function (Q) { const g = Q.g; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(Q.me, t); } }]]
+    },
+    {
       n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen nach und nach, an wer angrenzt', lang: true,
-      text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (höchstens 3 % des ganzen Reichs pro Sekunde), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
+      text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (ein grosses Stück in höchstens 20 Sekunden), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
       map: { w: 300, h: 200, seed: 1212, shapes: [rect(4, 4, 296, 196)] },
       me: { x: 90, y: 100, box: [0, 0, 200, 200], troops: 300000, gold: 300000 },
       foes: [{ name: 'Brenna', x: 250, y: 50, box: [200, 0, 300, 100], troops: 200000 },

@@ -13,6 +13,8 @@ const SEEN = {
   // (16.12.2026: a pocket falls bit by bit, to those who border it) the piece of Varnholm in x 160 to 200,
   // y 40 to 90 gone, shared by you and Brenna, never more than 1000 of its 2000 tiles in a second
   213: (g) => { const b = g.players.find((p) => p && p.name === 'Brenna'); return g.human.tiles > 2 * b.tiles && g.maxTroops(g.human) < 0.3 * g.maxTroops(b); },
+  // (16.12.2026) the big pocket (3000 tiles) falls in some 15 s, never more than 5 % of it in a second
+  214: (g, s) => { const W = g.W, own = g.owner; let me = 0; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) if (own[y * W + x] === g.human.id) me++; if (s.prev !== undefined) s.max = Math.max(s.max || 0, s.prev - me); s.prev = me; return g.ticks > 100 && me === 0 && s.max <= 250; },
   212: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'), b = g.players.find((p) => p && p.name === 'Brenna'); let n = 0, me = 0, br = 0; for (let y = 40; y < 90; y++) for (let x = 160; x < 200; x++) { const o = g.owner[y * g.W + x]; if (o === v.id) n++; else if (o === g.human.id) me++; else if (o === b.id) br++; } if (s.last !== undefined && s.last - n > 1000) s.bad = true; s.last = n; return !s.bad && n === 0 && me > 200 && br > 200; },
   214: (g) => g.human.out.length >= 3,   // (16.12.2026: three own attacks fold into one line in the pixel version; on the page only)
   211: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
