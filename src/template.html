@@ -399,7 +399,9 @@ body.mk #land { top: 96px; }
 #hov dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 7px 0 0; font-size: 12.5px; line-height: 1.3; }
 #hov dt { color: var(--muted); }
 #hov dd { margin: 0; color: var(--ink); }
-.tb[aria-pressed=true]#bFill, .tb[aria-pressed=true]#bSpur { color: var(--accent); background: rgba(255, 255, 255, 0.12); }
+/* 16.12.2026: the pixel version has sound and full screen in the menu, not in the tools */
+body.pix #bSound, body.pix #bFull { display: none; }
+#hov.pin { border-color: #f4d35e; box-shadow: 0 0 0 1px #f4d35e, 0 6px 22px rgba(0, 0, 0, 0.45); }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
 .pkTop i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); flex: none; }
@@ -624,7 +626,7 @@ body.placing #cv { cursor: crosshair; }
 #nwBar .nwBtns button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; border: 0; border-radius: 8px; font: 600 14px var(--display); color: var(--ink); background: rgba(255, 255, 255, 0.1); cursor: pointer; }
 #nwBar .nwBtns button:first-child svg { transform: scaleX(-1); }
 #nwBar .nwBtns button:disabled { opacity: .35; cursor: default; }
-#modalCard.techWide { width: min(1560px, 100%); }
+#modalCard.techWide { width: min(1900px, 100%); }
 /* «Langes Spiel»: where the gold comes from (29.11.2026) */
 #goldCard .big { font: 700 30px var(--display); color: var(--accent); margin: 4px 0 10px; } #goldCard .big small { font-size: 14px; color: var(--muted); }
 #goldCard h3 { margin: 12px 0 4px; font: 600 13px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -699,8 +701,10 @@ body.placing #cv { cursor: crosshair; }
 /* 13.12.2026: the research tree as in Nordhold: four coloured cards, square icon boxes, a panel beside */
 #techCard { --cc: #8fd3ff; }
 #techCard .nbody { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
-#techCard .ncards { flex: 0 1 auto; min-width: 0; overflow-x: auto; display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 12px; }
-#techCard .ncard { --cc: #2fd2c0; position: relative; padding: 10px 12px 12px; border-radius: 16px; border: 3px solid var(--cc); background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 22%, #0c1f2a), #0b1820 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 18px -6px var(--cc) inset; }
+#techCard .ncards { flex: 1 1 auto; min-width: 0; overflow-x: auto; display: grid; grid-template-columns: repeat(2, var(--cw, max-content)); grid-auto-rows: 1fr; justify-content: safe center; gap: 12px; padding-bottom: 4px; }   /* (16.12.2026: four cards of the same size, wider than high, two by two; sideways to scroll where the screen is too small) */
+#techCard .ncard { display: flex; flex-direction: column; } #techCard .ncard .ntree { flex: 1; display: flex; align-items: center; }
+#techCard .ncard { flex: none; }
+#techCard .ncard { --cc: #2fd2c0; position: relative; padding: 8px 12px 8px; border-radius: 16px; border: 3px solid var(--cc); background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 22%, #0c1f2a), #0b1820 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 18px -6px var(--cc) inset; }
 #techCard .c-land { --cc: #2fd2c0; } #techCard .c-schutz { --cc: #3fd47a; } #techCard .c-luft { --cc: #e8415c; } #techCard .c-meer { --cc: #4aa3ff; }
 #techCard .ncard.runs { box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 22px -2px var(--cc); }
 #techCard .ntitle { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin-bottom: 6px; }
@@ -715,17 +719,29 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nk { position: absolute; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border-radius: 7px; border: 2px solid #4c5a66; background: #26313b; color: #aeb8c1; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.35); }
 #techCard .nk svg { fill: currentColor; opacity: .55; }
 #techCard .nk em { position: absolute; right: -5px; top: -7px; min-width: 15px; padding: 0 3px; border-radius: 8px; font: 700 10px/15px var(--display); font-style: normal; background: #0b1820; color: var(--muted); border: 1px solid #4c5a66; }
-#techCard .nk em.or { color: var(--accent); }
+/* Plan 1, step 5: the name under a box and the reason under a locked one; the lock; the «or» frame */
+#techCard .nk .nn { position: absolute; left: 50%; top: calc(100% + 3px); width: var(--nw, 64px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font: 600 10.5px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #dfe6ec; text-align: center; overflow-wrap: anywhere; pointer-events: none; }
+#techCard .nk .nn small { display: flex; align-items: center; gap: 2px; margin-top: 2px; font: 600 9.5px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #ffcf8a; }
+#techCard .nk.run .nn small { color: #8fd3ff; }
+#techCard .nk em.lk { display: grid; place-items: center; width: 17px; height: 17px; min-width: 0; padding: 0; border-radius: 50%; color: #ffcf8a; border-color: #8a6a3a; }
+#techCard .nk em.lk svg { opacity: 1; }
+#techCard .nor { position: absolute; border: 1.5px dashed var(--accent); border-radius: 10px; background: rgba(244, 183, 64, 0.06); pointer-events: none; }
+#techCard .nor i { position: absolute; bottom: -7px; transform: translateX(-50%); padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--cc) 18%, #0c1f2a); line-height: 12px; font: 700 10px var(--display); font-style: normal; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
+#techCard .tlegend .nor { position: static; display: inline-block; padding: 2px 8px; font-size: 11.5px; color: var(--accent); }
+#techCard .nside .norw { padding: 6px 8px; border: 1px dashed var(--accent); border-radius: 8px; font-size: 13px; }
+#techCard .nside .norw b { color: var(--accent); }
 #techCard .nk u { position: absolute; left: 3px; bottom: 3px; height: 4px; max-width: calc(100% - 6px); border-radius: 2px; background: #8fd3ff; text-decoration: none; }
 #techCard .nk.can { border-color: var(--cc); color: #fff; background: color-mix(in srgb, var(--cc) 28%, #1e2a33); } #techCard .nk.can svg { opacity: 1; }
 #techCard .nk.done { border-color: #fff; color: #10202a; background: var(--cc); box-shadow: 0 0 10px -2px var(--cc), inset 0 -3px 0 rgba(0,0,0,.25); } #techCard .nk.done svg { opacity: 1; }
 #techCard .nk.done em { background: #fff; color: #10202a; border-color: #fff; }
 #techCard .nk.run { border-color: #8fd3ff; color: #fff; background: #23405a; } #techCard .nk.run svg { opacity: 1; }
-#techCard .nk.wait { border-color: color-mix(in srgb, var(--cc) 50%, #4c5a66); }
-#techCard .nk.time { opacity: .55; } #techCard .nk.need { opacity: .55; border-style: dashed; } #techCard .nk.gone { opacity: .25; }
+#techCard .nk.wait { border-color: color-mix(in srgb, var(--cc) 70%, #4c5a66); }
+#techCard .nk.lock { background: #1b2229; border-color: #3a444d; color: #77838d; box-shadow: none; } #techCard .nk.lock svg { opacity: .45; }
+#techCard .nk.lock .nn { color: #9aa6b0; }
+#techCard .nk.gone { opacity: .45; } #techCard .nk.gone .nn { text-decoration: line-through; }
 #techCard .nk.sel { outline: 3px solid #fff; outline-offset: 2px; }
 #techCard .nk:hover { filter: brightness(1.15); }
-#techCard .nside { flex: 1 0 280px; max-width: 340px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
+#techCard .nside { flex: 0 0 230px; max-width: 230px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
 #techCard .nside .nhd { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } #techCard .nside .nhd svg { fill: var(--cc); flex: none; }
 #techCard .nside .nst { display: block; font: 700 19px var(--display); color: #f2f4f6; }
 #techCard .nside small { color: var(--muted); } #techCard .nside small i { color: var(--accent); font-style: normal; }
@@ -739,10 +755,27 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nhave > b { font: 700 14px var(--display); color: var(--cc); }
 #techCard .nhave ul { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: #c8d2da; } #techCard .nhave li { margin: 3px 0; } #techCard .nhave li i { font-style: normal; font-weight: 700; color: #fff; }
 #techCard .tlegend .nk { position: static; width: auto; height: auto; padding: 2px 8px; font-size: 11.5px; cursor: default; display: inline-block; }
+/* Plan 1, step 4: the universities at the top of the research tree: «Uni bauen» with the city it goes
+   into or why it cannot, and the small «Unis verwalten» (the table of the cities) */
+#techCard .tuni { margin: 8px 0; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 10px; background: rgba(244, 183, 64, 0.08); }
+#techCard .tuni.has { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-color: var(--line); background: none; font-size: 13px; color: var(--muted); }
+#techCard .tuni.has span { flex: 1 1 260px; }
+#techCard .tunirow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 7px; }
+#techCard .tunirow .btn { width: auto; margin: 0; padding: 8px 14px; }
+#techCard .tunirow small { flex: 1 1 200px; color: var(--ink); font-size: 13.5px; }
+#techCard .tunirow .btn:disabled + small { color: #ffb4a8; }
+#techCard .tmanage { width: auto; margin: 0 0 0 auto; padding: 4px 10px; font-size: 12.5px; }
+/* 16.12.2026: a slim head, so the four cards fit on a screen of 1080: «Noch keine Uni» and its button
+   on one line, the research money as small buttons on the line of its label */
+#techCard .tuni:not(.has) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 10px; }
+#techCard .tuni:not(.has) .tunirow { flex: 1 1 400px; margin-top: 0; }
+#techCard .tunirow .btn { padding: 6px 12px; }
+#techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 4px; }
+#techCard .tfund > div { margin-top: 0; }
+#techCard .tfund .btn { flex: none; width: auto; margin: 0; padding: 4px 12px; }
 #techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #techCard .tfund > div { flex: 1 1 420px; margin: 0; } #techCard .tfund .btn { padding: 5px 4px; font-size: 12.5px; }
 #techCard .notes { margin: 6px 0 0; } #techCard .notes .btn { display: inline-flex; width: auto; padding: 5px 14px; margin: 0 0 0 8px; font-size: 13px; vertical-align: middle; }
-@media (max-width: 1340px) { #techCard .ncards { grid-template-columns: minmax(0, 1fr); } #techCard .ncard { min-width: 0; } }
-@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; } #techCard .ncards { grid-template-columns: 1fr; width: 100%; } }
+@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; } #techCard .ncards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; width: 100%; } #techCard .ncard { max-width: 100%; } }
 #techCard .tlab { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 8px 0; }
 #techCard .tslot { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; background: rgba(111,183,255,.12); border: 1px solid rgba(111,183,255,.5); }
 #techCard .tslot .tname { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
@@ -829,12 +862,51 @@ body.placing #cv { cursor: crosshair; }
     .setsel { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
     .setsel span { white-space: nowrap; }
     .setsel select { flex: 1; min-width: 0; background: #16202a; color: #e8eef3; border: 1px solid #3a4a58; border-radius: 8px; padding: 7px 8px; font: inherit; }
-/* round 14, part A point 4: the pixel version's controls a fifth smaller on a screen of 700 px and
-   more, so the map has room (rankings, troop panel, build bar, tools); all by the same factor, so the
-   build bar keeps its place beside the troop panel */
+/* Plan 1, step 2 (15.12.2026): the size of the pixel version's controls, chosen in steps of 80 to
+   150 % (cfg.ui, buttons «−» and «+» in the tools and in the menu; round 14 had a fixed 80 %). Three
+   groups, each scaled by its own factor (src/07_ui.js fitHud): the tools (--uiT), the rankings (--uiL),
+   the troop panel with the build bar (--uiB). A group that does not fit or would cover another takes
+   the largest step that fits. Offsets inside a zoomed element grow with it, so the build bar keeps
+   its place beside the troop panel; what stands below the tools moves with them. */
+body.pix #tools { zoom: var(--uiT, 1); }
+body.pix #lb { zoom: var(--uiL, 1); }
+body.pix #bottom, body.pix #hotbar { zoom: var(--uiB, 1); }
+body.pix #keysPanel { top: calc(4px + 56px * var(--uiT, 1)); }
+body.pix #spawnBar { top: calc(4px + 56px * var(--uiT, 1)); }
+#tools .uiz { width: 26px; font: 700 17px/1 var(--display); color: var(--muted); }
+#tools .uiz:hover:not(:disabled) { color: var(--ink); }
+#tools .uiz:disabled { opacity: .35; }
+.uirow { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.uirow span { flex: 1; }
+.uirow b { min-width: 54px; text-align: center; font: 700 16px var(--display); font-variant-numeric: tabular-nums; }
+.uirow .btn { width: 44px; margin: 0; padding: 6px 0; }
+/* Plan 1, step 3: the build bar of the pixel version in the middle at the bottom (on every screen
+   with a mouse from 700 px, not only from 1160 px), larger pictures, the name under each; where
+   there is no room beside the troop panel it moves up above it (--hbB, src/07_ui.js raiseBar).
+   Left and right 0 with margin auto: centred at any zoom. The note (toast) stands above it. */
+@media (min-width: 700px) and (hover: hover) and (pointer: fine) {
+  body.pix #hotbar:not([hidden]) { position: absolute; left: 0; right: 0; bottom: var(--hbB, 8px); width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; transform: translateX(var(--hbX, 0px)); display: flex; gap: 4px; padding: 5px; pointer-events: auto; }
+  body.pix #hotbar.groups:not([hidden]) { flex-direction: column; gap: 5px; }
+  body.pix #hotbar .gtabs { justify-content: center; }
+  body.pix #hotbar .hk { width: auto; min-width: 68px; padding: 16px 5px 4px; gap: 0; justify-content: flex-end; }
+  body.pix #hotbar .hk > img, body.pix #hotbar .hk > svg { margin-bottom: 2px; }
+  body.pix #hotbar .hk .hn { font: 600 12.5px/1.15 "Barlow Condensed", "Arial Narrow", sans-serif; color: var(--ink); white-space: nowrap; }
+  body.pix #hotbar .hk.poor .hn { color: var(--muted); }
+  body.pix #hotbar .hk span { font-size: 12px; }
+  body.pix #app #toast, body.pix #app:has(#hotbar.groups:not([hidden])) #toast { bottom: var(--toastB, 84px); }
+}
+body.pix #peek { top: var(--peekTop, 8px); }
 @media (min-width: 700px) {
-  body.pix #bottom, body.pix #lb, body.pix #hotbar { zoom: 0.8; }
-  body.pix #tools { zoom: 0.85; }
+  body.pix #news, body.pix #app:has(#techFab:not([hidden])) #news { bottom: var(--newsB, 8px); }
+}
+@media (max-width: 699px) {
+  /* a phone: the buttons on top a little narrower, so «−» and «+» fit beside them; the rankings and
+     the messages under the tools, at whatever size these have */
+  body.pix #tools .tb { width: 32px; }
+  body.pix #tools .uiz { width: 24px; }
+  body.pix #fabs { flex-wrap: wrap; }   /* «Forschung» on a line of its own when the buttons beside it would stick out */
+  body.pix #lb { top: calc((4px + 56px * var(--uiT, 1)) / var(--uiL, 1)); }
+  body.pix #news { top: calc(2px + 56px * var(--uiT, 1)); }
 }
 </style>
 </head>
@@ -854,12 +926,12 @@ body.placing #cv { cursor: crosshair; }
       <button id="bNet" data-key="N" class="tb" type="button" aria-label="Aufstellung bearbeiten" aria-pressed="false" hidden></button>
       <button id="bTech" class="tb" type="button" aria-label="Forschung" hidden></button>
       <button id="bRes" class="tb" type="button" aria-label="Rohstoffe und Fabriken" hidden></button>
-      <button id="bSpur" data-key="⇧B" class="tb" type="button" aria-label="Handelswege zeigen" aria-pressed="false" hidden></button>
-      <button id="bFill" data-key="⇧L" class="tb" type="button" aria-label="Länder einfärben" aria-pressed="false" hidden></button>
       <button id="bHome" data-key="C" class="tb" type="button" aria-label="Zu meinem Gebiet"></button>
       <button id="bSound" data-key="O" class="tb" type="button" aria-label="Ton aus" aria-pressed="true"></button>
       <button id="bFull" class="tb" type="button" aria-label="Vollbild" aria-pressed="false"></button>
       <button id="bKeys" data-key="?" class="tb" type="button" aria-label="Tastenkürzel" aria-pressed="false"><b>?</b></button>
+      <button id="bUiLess" class="tb uiz" type="button" aria-label="Bedienung kleiner" hidden>−</button>
+      <button id="bUiMore" class="tb uiz" type="button" aria-label="Bedienung grösser" hidden>+</button>
       <button id="bMenu" class="tb" type="button" aria-label="Menü"></button>
     </div>
     <div id="keysPanel" class="panel" hidden></div>

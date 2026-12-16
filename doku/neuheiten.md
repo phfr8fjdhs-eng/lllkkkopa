@@ -8,9 +8,18 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 15.12.2026)
+## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 211 | 16.12. | Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt | Nur auf der Pixel-Seite. Gleiche Karte wie 192, eigenes Land links mit einer Stadt, Ostlan rechts; Tipp zeigt auf das Menü |
+| 210 | 16.12. | Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg | Nur auf der Pixel-Seite. Gleiche Karte wie 114, die Front wird dichter und dünner; Tipp zeigt auf das Truppenfeld |
+| 209 | 15.12. | Langes Spiel: Forschungsbaum verständlicher | Gleiche Karte wie 192, zwei Städte mit Uni; Blitzkrieg (also Tiefenverteidigung ausgeschlossen), Eingraben und Radar erforscht, Marschflugkörper läuft; Tipp zeigt auf «Forschung» |
+| 208 | 15.12. | Langes Spiel: «Uni» öffnet gleich die Forschung | Gleiche Karte wie 192, Städte auf Stufe 6 und 3, keine Uni, 4M Gold; Tipp zeigt auf «Forschung» |
+| 207 | 15.12. | Pixel-Version: Bauleiste in der Mitte, mit Namen | Nur auf der Pixel-Seite. Gleiche Karte wie 192, zwei Städte und ein Hafen; Tipp zeigt auf die Bauleiste |
+| 206 | 15.12. | Pixel-Version: Bedienung wieder gross und einstellbar | Nur auf der Pixel-Seite. Gleiche Karte wie 192, zwei Städte; Tipp zeigt auf «+» oben rechts |
+| 205 | 16.12. | Ausgeschieden: keine alten Zahlen mehr unten | Varnholm erobert dein kleines Land (alle 2 s ein Angriff, bis er läuft; deine Truppen bleiben klein); danach ist die eigene Leiste unten weg |
+| 204 | 16.12. | Pixel-Version: Flugzeug anklicken zeigt seine Daten | Nur auf der Pixel-Seite. Dein Flugplatz schickt alle 10 s einen Bomber nach Varnholm; die Szene heftet seine Karte an, als hätte man ihn angeklickt |
+| 203 | 15.12. | Langes Spiel: Angriffe auf Länder langsamer | Dein Reich (36 600 Felder) mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 20 s mit 4,8 Mio. an und nimmt höchstens 3 % pro Sekunde. Vor jedem Angriff bekommst du dein Land zurück (`giveBack`) |
 | 202 | 15.12. | Pixel-Version: Ladebild beim Spielstart | Nur auf der Pixel-Seite. Zeigt das Ladebild einmal drei Sekunden lang (die drei Schritte nacheinander); dein Land und Ostland mit je einer Stadt |
 | 201 | 15.12. | Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt | Nur auf der Pixel-Seite. Varnholm hat eine Stadt an der Grenze (sichtbar), die Hauptstadt (Stufe 20), eine Fabrik, einen Hafen und einen Verteidigungsposten tief im Nebel (versteckt) |
 | 200 | 15.12. | Pixel-Version: Grenzen zwischen fremden Ländern deutlicher | Nur auf der Pixel-Seite. Gleiche Karte wie 197, dazu eine Stadt von Varnholm und eine von Brenna an ihrer Grenze; die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen |

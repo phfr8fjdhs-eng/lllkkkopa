@@ -189,7 +189,102 @@
     }
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
+  // scene 203: what a foe took of the own box goes back to the player (the scene starts over)
+  function giveBack(Q, x0) {
+    const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+    for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
+  }
   G.NEUES = [
+    {
+      n: 211, date: '16.12.2026', title: 'Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt', lang: true, pixel: true,
+      text: 'Oben rechts sind es vier Knöpfe weniger. «L» ist weg: Fremde Länder sind immer in ihrer Farbe eingefärbt, dein eigenes zeigt nur seine Grenze, darunter die Landschaft. «Handelswege» (B), Ton und Vollbild stehen jetzt im Menü (☰); Shift + B geht weiter. Auf dem Handy hat die Leiste damit wieder Luft.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 110, y: 100, box: [0, 0, 150, 200], troops: 60000, gold: 2000000, build: [[UT.CITY, 100, 90, 4]] },
+      foes: [{ name: 'Ostlan', x: 200, y: 100, box: [150, 0, 300, 200], troops: 50000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Hier sind es jetzt vier Knöpfe weniger. Handelswege, Ton und Vollbild: im Menü.', el: '#bMenu' }]
+    },
+    {
+      n: 210, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
+      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung öffnet weiter mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
+      map: { w: 300, h: 200, seed: 914, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
+      me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 300000 },
+      foes: [{ name: 'Brenn', x: 230, y: 100, box: [150, 0, 300, 200], troops: 70000 }],
+      allow: ALL, quest: none,
+      loop: [1, 8, function (Q, k) { thick(Q, 112, k % 2 ? 4 : 1); }],
+      tips: [{ text: 'Hier standen die zwei Knöpfe. Verdichten: Taste V halten oder doppelt tippen.', el: '#ctrl' }]
+    },
+    {
+      n: 209, date: '15.12.2026', title: 'Langes Spiel: Forschungsbaum verständlicher', lang: true, research: true,
+      text: 'Unter jedem Kästchen steht jetzt sein Name. Gesperrte haben ein Schloss und darunter den Grund: «in 12 min», bis ihre Stufe aufgeht (vorher stand «15′», das sah aus wie Level 15), oder «zuerst Flugplatz», wenn noch etwas fehlt. Die drei echten Wahlen «entweder oder» stehen in einem Rahmen mit «oder»; tippst du eines an, steht dort, was du damit ausschliesst. Was nicht zusammengehört, steht mit Abstand: «Infrastruktur» und «Totaler Krieg» sind kein Paar. Die vier Bereiche Land, Schutz, Luft und Meer sind gleich grosse Karten im Querformat, zwei oben, zwei unten: Am PC siehst du alle auf einmal, auf einem kleineren Bildschirm schiebst du sie zur Seite. Hier läuft eine Forschung, einige sind erforscht.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'heer1', 'auf1']) Q.g.techDone(Q.me, id); Q.g.research(Q.me, 'rak1'); }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
+    {
+      n: 208, date: '15.12.2026', title: 'Langes Spiel: «Uni» öffnet gleich die Forschung', lang: true, research: true,
+      text: 'Der Knopf «Uni» öffnet jetzt direkt den Forschungsbaum, nicht mehr zuerst die Liste der Städte. Ohne Uni steht oben im Baum «Uni bauen»: Ein Klick baut sie in deiner grössten Stadt. Geht es nicht, steht dort warum, etwa «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)». Die Liste der Städte öffnet «Unis verwalten». Hier hast du eine Stadt auf Stufe 6 und genug Gold.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 6], [UT.CITY, 190, 110, 3]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier öffnest du die Forschung, mit «Uni bauen» oben.', el: '#techFab' }]
+    },
+    {
+      n: 207, date: '15.12.2026', title: 'Pixel-Version: Bauleiste in der Mitte, mit Namen', lang: true, pixel: true,
+      text: 'Die Bauleiste steht jetzt unten in der Mitte, mit grösseren Bildern, und unter jedem Bild steht sein Name und der Preis: «Stadt», «Flugplatz», «Bomber». Lange Namen sind gekürzt («H-Bombe»). Reihenfolge, Tasten und die vier Gruppen (Taste R) bleiben. Ist neben dem Truppenfeld zu wenig Platz, rückt sie nach rechts oder darüber. Auf dem Handy zeigt das Baumenü die Namen wie bisher.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.PORT, 70, 100, 1]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Name und Preis unter jedem Bild. Taste R wechselt die Gruppe.', el: '#hotbar' }]
+    },
+    {
+      n: 206, date: '15.12.2026', title: 'Pixel-Version: Bedienung wieder gross und einstellbar', lang: true, pixel: true,
+      text: 'Rangliste, Truppenfeld, Bauleiste und die Knöpfe oben sind wieder in voller Grösse (vorher 80 %). Mit «−» und «+» oben rechts oder im Menü stellst du sie zwischen 80 und 150 % ein; das bleibt gespeichert. Was auf dem Bildschirm keinen Platz hat, bleibt von selbst kleiner, auf dem Handy etwa die Knöpfe oben.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier machst du die Bedienung grösser oder kleiner.', el: '#bUiMore' }]
+    },
+    {
+      n: 205, date: '16.12.2026', title: 'Ausgeschieden: keine alten Zahlen mehr unten',
+      text: 'Wurde dein Land erobert, blieb unten die Leiste mit deinen Truppen, deinem Gold und «+306/s» stehen, eingefroren auf der letzten Sekunde, dazu «Verdichten», «Ausdünnen» und «Forschung». Jetzt verschwindet sie, sobald du ausgeschieden bist, und du schaust nur noch zu. Hier erobert Varnholm dein kleines Land nach ein paar Sekunden; wähle dann «Zuschauen».',
+      map: { w: 200, h: 120, seed: 1204, shapes: [rect(10, 10, 190, 110)] },
+      me: { x: 40, y: 60, box: [0, 0, 60, 120], troops: 3000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 130, y: 60, box: [60, 0, 200, 120], troops: 400000 }],
+      allow: ALL, quest: none,
+      // every 2 s (once the protection at the start is over) until Varnholm attacks; your army stays small
+      loop: [1, 2, function (Q) { const f = Q.foe[0]; if (!Q.me.alive || f.out.some(function (a) { return a.active; })) return; Q.me.troops = Math.min(Q.me.troops, 3000); Q.push(f, Q.me, 0.6, 61, 60); }]
+    },
+    {
+      n: 204, date: '16.12.2026', title: 'Pixel-Version: Flugzeug anklicken zeigt seine Daten', lang: true, pixel: true,
+      text: 'Klickst oder tippst du auf ein Flugzeug, bleibt seine Karte offen: wem es gehört, was es tut und wohin es fliegt. Die Karte fliegt neben dem Flugzeug mit, bis du woanders hinklickst oder es landet. Das geht jetzt auch auf dem Handy, wo man nicht mit der Maus darüberfahren kann, und auch für Frachtflugzeuge. Hier ist der Bomber schon angeklickt.',
+      map: { w: 320, h: 160, seed: 1204, shapes: [rect(10, 20, 310, 140)] },
+      me: { x: 40, y: 80, box: [0, 0, 110, 160], troops: 80000, gold: 0, build: [[3.5, 40, 80, 3], [UT.CITY, 60, 60, 4]] },
+      foes: [{ name: 'Varnholm', x: 270, y: 80, box: [110, 0, 320, 160], troops: 120000, build: [[UT.CITY, 250, 70, 6], [UT.FACTORY, 265, 105, 3]] }],
+      allow: ALL, quest: none, cam: [120, 80, 3],
+      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, 250, 70 + (k % 2) * 35); }],
+      // on the page only: as if the player had clicked the bomber, its card stays beside it
+      look: function (v, g) {
+        if (!G.ui || !G.ui.pinDemo) return;
+        const a = v.nwPin && v.nwPin.g === g ? v.nwPin : (v.nwPin = { g: g, u: null });
+        if (a.u && a.u.active) return;
+        a.u = g.units.find(function (u) { return u.active && G.isPlane(u.type); }) || null;
+        if (a.u) G.ui.pinDemo(a.u);
+      }
+    },
+    {
+      n: 203, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
+      text: 'Im Langen Spiel laufen Angriffe auf das Land anderer Spieler jetzt mit 60 Prozent des bisherigen Tempos. Neutrales Land nimmst du so schnell wie bisher. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 Prozent seines Landes pro Sekunde, auch mit grosser Übermacht. Hier stehen deine Truppen im Osten, der Westen ist leer, und Varnholm greift alle 20 Sekunden mit fast zehnfacher Übermacht an. Bisher hätte es fast die Hälfte deines Landes in einer Sekunde genommen, jetzt frisst es sich Schritt für Schritt hinein.',
+      map: { w: 300, h: 200, seed: 996, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 200, y: 100, box: [60, 0, 300, 200], troops: 600000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 35, y: 100, box: [0, 0, 60, 200], troops: 900000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { emptyWest(Q, 200); }]],
+      // before every attack the player gets the land back and the west is emptied again
+      loop: [4, 20, function (Q) { giveBack(Q, 60); emptyWest(Q, 200); Q.foe[0].troops = Math.max(Q.foe[0].troops, 6000000); Q.push(Q.foe[0], Q.me, 0.8, 62, 100); }]
+    },
     {
       n: 202, date: '15.12.2026', title: 'Pixel-Version: Ladebild beim Spielstart', lang: true, pixel: true,
       text: 'Beim Start eines Spiels zeigt die Pixel-Version ein Ladebild mit echtem Fortschritt: Karte laden, Spiel aufbauen, Landschaft vorbereiten. Dahinter bekommen die Helfer, die die Landschaft zeichnen, ihre Kopie der Karte und wärmen sich auf. So muss das erste Hineinzoomen nicht mehr auf sie warten. Höchstens 5 Sekunden, dann geht es auf jeden Fall los. Beim Zoomen gibt es nie ein Ladebild. Hier siehst du es einmal kurz.',

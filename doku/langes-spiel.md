@@ -40,7 +40,7 @@ Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes L
 - Szene 149, Test `node test/lang.js`.
 
 ## 1a. Die Welt wirkt grösser (26.11.2026)
-Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo. So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
+Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo (seit 15.12.2026 nicht mehr gegen Reiche, siehe «Angriffe auf Länder langsamer» unten). So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
 
 | Was | Faktor | Erde (Massstab S = 1) |
 | --- | --- | --- |
@@ -192,6 +192,7 @@ Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_l
 - Jede Uni bringt 1.2 · (1 + Stufe der Stadt / 10) Punkte pro Sekunde (`uniRp`, bis 29.11.2026 0.8). Stufen kosten Punkte, kein Gold: 80, 150, 250, 350, 500 je Stufe 1 bis 5 (`tierCost`, bis 29.11.2026 120, 240, 420, 600, 900), mal das Gewicht `w` des Schritts (seit 29.11.2026, `techCost`): kleine Verbesserungen 0.6 bis 0.8, grosse neue Waffen 1.2 bis 1.5 (Atombombe 525, MIRV 750).
 - **Vier gleichzeitig (seit 29.11.2026):** Bis 4 Forschungen laufen zugleich (`labMax`, `p.lab`, Befehle `research` und `resstop`). Die Punkte aller Unis teilen sich gleichmässig auf das auf, was läuft; vorher forschte jede Uni an einer Sache. Stoppen behält die Punkte (`techPts`). Eine Uni braucht es trotzdem.
 - Fällt die Stadt, ist die Uni weg und die Forschung wird langsamer; Gesammeltes und Erforschtes bleiben.
+- **Bauen (seit 15.12.2026, Plan 1 Schritt 4):** Der Knopf «Uni» (Bauleiste, Baumenü) öffnet den Forschungsbaum. Ohne Uni steht oben «Uni bauen»: Er baut sie in der grössten eigenen Stadt, die eine nehmen kann (`uniPick` in `src/07_ui.js`), oder nennt den Grund (keine Stadt, «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)», zu wenig Gold, schon 3 Unis). Die Tabelle der Städte gibt es nur noch über «Unis verwalten» im Baum. Bauen in einer bestimmten Stadt geht weiter über deren Ausbau-Karte.
 - Stufe 1 und 2 ab dem Start, 3 ab Minute 15, 4 ab 30, 5 ab 45 (`tierFrom`).
 - Bei **«oder»** schliesst die Wahl die andere für das ganze Spiel aus (`techDone`).
 - **Sichtbar:** In der Info eines Nachbarn, Verbündeten oder Reichs unter Spionage steht «Forscht an: …».
@@ -416,6 +417,8 @@ Code: `showTech`, `techState`, `TSHORT` in `src/07_ui.js`, Stil `#techCard` in `
 - Breiter (bis 900 Pixel), oben Forschungspunkte pro Sekunde, Unis (davon frei) und wann die nächste Stufe aufgeht.
 - **Eine Zeile pro Zweig**, fünf Spalten für die Stufen; jede Forschung ein Kästchen mit kurzem Namen und Zeichen (`TSHORT`). «oder» steht zwischen den beiden Wahlen.
 - **Zustände:** erforscht (grün, ✓), möglich (gelber Rand), möglich aber keine Uni frei (blasser gelber Rand), läuft (blau, Balken unten), gesperrt bis Minute X (grau, «15′»), braucht zuerst etwas (gestrichelt), ausgeschlossen (durchgestrichen, sehr blass). Eine Legende steht unten.
+- **Seit 15.12.2026 (Plan 1, Schritt 5, Baum wie bei Nordhold):** vier Zustände statt sieben: erforscht (gefüllt, ✓), möglich (Rand in der Farbe der Karte; ohne freie Uni etwas blasser), läuft (blau, Prozent unter dem Namen), gesperrt (dunkel, Schloss). Unter jedem Kästchen der Name (`TSHORT`), unter einem gesperrten der Grund: «in 12 min» (bis seine Stufe öffnet, vorher «15′», gelesen als «Level 15»), «zuerst Flugplatz» (was fehlt) oder «ausgeschlossen». Die drei echten «oder»-Paare (`doktrin`, `heer3`, `abw3`) stehen in einem gestrichelten Rahmen mit «oder»; beim Antippen steht, was man damit ausschliesst. Bäume eines Zweigs, die nicht zusammengehören, stehen mit Abstand (`RG`), so wirken «Infrastruktur» und «Totaler Krieg» nicht mehr wie ein Paar. Die Karten brechen um (eine pro Zeile, wo zwei nicht nebeneinander passen).
+- **Seit 16.12.2026 (Wunsch nach den Bildern zu Plan 1, Schritt 6):** Die vier Bereiche Land, Schutz, Luft und Meer sind vier gleich grosse Karten im Querformat (800 × 438 auf 1920 × 1080), zwei oben, zwei unten; auf 1920 × 1080 sind alle vier ohne Scrollen zu sehen. Die Bäume einer Karte brechen in Reihen um (`TW` in `techCardTree`), der Kopf ist schmal («Uni bauen» auf einer Zeile, Forschungsgeld als kleine Knöpfe). Ein kleinerer Bildschirm schiebt die Karten zur Seite (Maus ziehen, Shift + Mausrad), das Handy zeigt sie untereinander. Szene 209, Test `test/forschung.js`.
 - **Erklärung erst beim Antippen** (oben im Fenster: Name, Zweig, was es tut, Zustand, Knopf «Erforschen») oder beim Darüberfahren (Titel). Nochmals antippen schliesst die Erklärung.
 - Auf dem Handy ohne Zeichen, Minute klein in der Ecke, Namen umbrechen.
 - Szene 145.
@@ -510,3 +513,9 @@ Kästchen auf dem Startbildschirm (`opts.allTech`): Alle menschlichen Spieler ha
 
 ## Pixel-Version: Schiffe langsamer (15.12.2026)
 Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos, Handelsschiffe unverändert.
+
+## Angriffe auf Länder langsamer (15.12.2026, Plan 3 Schritt 1)
+Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breitet man sich aus, danach soll Land nicht mehr in Sekunden den Besitzer wechseln.
+- Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
+- Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze.
+- Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
