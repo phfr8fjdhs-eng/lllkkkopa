@@ -11,7 +11,14 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 196 | 15.12. | Langes Spiel: Angriffe auf Länder langsamer | Dein Reich (36 600 Felder) mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 20 s mit 4,8 Mio. an und nimmt höchstens 3 % pro Sekunde. Vor jedem Angriff bekommst du dein Land zurück (`giveBack`) |
+| 203 | 15.12. | Langes Spiel: Angriffe auf Länder langsamer | Dein Reich (36 600 Felder) mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 20 s mit 4,8 Mio. an und nimmt höchstens 3 % pro Sekunde. Vor jedem Angriff bekommst du dein Land zurück (`giveBack`) |
+| 202 | 15.12. | Pixel-Version: Ladebild beim Spielstart | Nur auf der Pixel-Seite. Zeigt das Ladebild einmal drei Sekunden lang (die drei Schritte nacheinander); dein Land und Ostland mit je einer Stadt |
+| 201 | 15.12. | Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt | Nur auf der Pixel-Seite. Varnholm hat eine Stadt an der Grenze (sichtbar), die Hauptstadt (Stufe 20), eine Fabrik, einen Hafen und einen Verteidigungsposten tief im Nebel (versteckt) |
+| 200 | 15.12. | Pixel-Version: Grenzen zwischen fremden Ländern deutlicher | Nur auf der Pixel-Seite. Gleiche Karte wie 197, dazu eine Stadt von Varnholm und eine von Brenna an ihrer Grenze; die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen |
+| 199 | 15.12. | Pixel-Version: Eigene Inseln erkennbar | Nur auf der Pixel-Seite. Fünf Inseln: die grosse links und die kleine oben gehören dir (die kleine unter 400 Feldern, leicht getönt), Varnholm und Brenna je eine, die rechts unten niemandem |
+| 198 | 15.12. | Pixel-Version: Ausbreitung gleitet statt zu springen | Nur auf der Pixel-Seite. Dein Land greift alle 4 s mit einem Viertel der Truppen ins leere Land an, die Grenze rückt überall gleichzeitig vor |
+| 197 | 15.12. | Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln | Nur auf der Pixel-Seite. Gleiche Karte wie 181, die Ansicht gleitet von selbst hinein und hinaus |
+| 196 | 15.12. | Pixel-Version: Zoomen auch nah sanft | Nur auf der Pixel-Seite. Gleiche Karte wie 181, die Ansicht gleitet von selbst hinein und hinaus |
 | 195 | 15.12. | Leeres Land ist nicht mehr gratis | Dein Reich mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 15 s mit 5 % an und kommt nur ein Stück weit (vorher nahm es mit dem ersten Angriff den ganzen Westen) |
 | 193 | 15.12. | Pixel-Version: Boote und Kriegsschiffe langsamer | Gleiche Karte wie 186; das Tempo gilt nur auf der Pixel-Seite |
 | 192 | 15.12. | Langes Spiel: Option «Alle Forschung» | Gleiche Karte wie 160, zwei Städte, alles erforscht; Tipp zeigt auf den Knopf «Forschung» |

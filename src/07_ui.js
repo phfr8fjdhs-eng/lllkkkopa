@@ -160,7 +160,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -189,7 +189,15 @@
       'body.pix #hotbar button,body.pix #hotbar .hb{background:#2c303d;border:2px solid #16273b;box-shadow:inset 1px 1px 0 #4f515e,inset -1px -1px 0 #20283a;}' +
       'body.pix img.pxi,body.pix #hotbar img{image-rendering:pixelated;}' +
       'body.pix .stat b{font-size:20px;letter-spacing:0;text-shadow:2px 2px 0 #16273b;}' +
-      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}';
+      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}' +
+      // plan 2, step 4: the loading screen at the start of a game (lade)
+      '#lade{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#16273b;}#lade[hidden]{display:none;}' +
+      '#lade .ladeCard{display:grid;justify-items:center;gap:12px;padding:22px 30px;min-width:280px;}' +
+      '#lade b{font-family:GrenzlandPixelAll,var(--display);font-size:28px;letter-spacing:1px;color:#dbc67a;text-shadow:2px 2px 0 #16273b;}' +
+      '#lade .ladePic img{image-rendering:pixelated;display:block;}' +
+      '#lade .ladeBar{width:240px;height:16px;background:#20283a;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e;}' +
+      '#lade .ladeBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#dbc67a 0 10px,#a08a4a 10px 12px);}' +
+      '#lade small{color:#b1bdd0;font-size:14px;}';
     document.head.appendChild(st);
     document.body.classList.add('pix');
     try { if (document.fonts && document.fonts.load) document.fonts.load('10px GrenzlandPixelAll'); } catch (e) { /* the names wait for the font */ }
@@ -430,7 +438,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) + check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -515,6 +523,7 @@
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
+      if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -594,20 +603,22 @@
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), pixel: PIX, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
       });
     });
   }
   function startMp(m) {
     const me = mp.index();
     turnLeft = 0;
+    ladeOpen();
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
-    }).catch(function (e) { toast(e.message); });
+    }).catch(function (e) { ladeClose(); toast(e.message); });
   }
 
   // Small pictures of every map for the picker.
@@ -692,16 +703,60 @@
     openModal(helpHtml() + '<button class="btn" data-act="' + (fromStart ? 'start' : 'resume') + '" type="button">' + (fromStart ? 'Zurück' : 'Weiterspielen') + '</button>', fromStart ? 'starthelp' : 'help');
   }
 
+  // Plan 2, step 4 (15.12.2026, pixel version only): a loading screen at the start of a game, in the pixel
+  // style, with the real progress: the map, the game (made by the host), the landscape's workers getting
+  // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
+  // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
+  // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
+  const LADE_MS = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0 };
+  function ladeOpen() {
+    if (!PIX || typeof document === 'undefined') return;
+    let el = $('lade');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'lade';
+      el.innerHTML = '<div class="ladeCard panel"><div class="ladePic"></div><b>Grenzland</b><div class="ladeBar"><i data-pct="0"></i></div><small></small></div>';
+      $('app').appendChild(el);
+    }
+    const pic = el.querySelector('.ladePic');
+    if (!pic.firstChild && G.PixDraw) { try { pic.innerHTML = G.PixDraw.iconImg(G.PixDraw.building('city', 3, true, 0), null, 128, 96); } catch (e) { /* no picture */ } }
+    lade.on = true; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
+  }
+  function ladeSet(step, f) {
+    const el = $('lade');
+    if (!el || !lade.on) return;
+    const pct = Math.round(100 * (step + Math.max(0, Math.min(1, f))) / LADE_STEPS.length), bar = el.querySelector('[data-pct]');
+    bar.dataset.pct = pct; bar.style.width = Math.round(pct / 5) * 5 + '%';   // (in steps of 5 %, chunky as the pixels)
+    el.querySelector('small').textContent = LADE_STEPS[Math.min(step, LADE_STEPS.length - 1)] + ' …';
+  }
+  function ladeClose() { lade.on = false; cancelAnimationFrame(lade.raf); clearTimeout(lade.demo); const el = $('lade'); if (el) el.hidden = true; }
+  // for the scene of «Änderungen» (202): the screen once, its three steps in ms milliseconds
+  function ladeDemo(ms) {
+    if (!PIX) return;
+    ladeOpen();
+    const t0 = performance.now(), step = function () { const f = (performance.now() - t0) / ms * 3; if (f >= 3) { ladeClose(); return; } ladeSet(Math.floor(f), f % 1); lade.demo = setTimeout(step, 100); };
+    step();
+  }
+  // the game shown: the workers warm up behind the screen, then it goes
+  function ladeWarm() {
+    if (!lade.on) return;
+    const f = game && G.PixWorld && G.PixWorld.warm ? G.PixWorld.warm(game) : 1;
+    ladeSet(2, f);
+    if (f >= 1 || !game || performance.now() - lade.t0 > LADE_MS) { ladeClose(); return; }
+    lade.raf = requestAnimationFrame(ladeWarm);
+  }
+
   function startGame() {
     readForm();
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
+    ladeOpen();
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
-      toast(e.message);
+      ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
     });
   }
@@ -712,6 +767,7 @@
     game = null;
     const h = host = G.Host(map, opts, people, function (why) {
       if (host !== h) return;
+      ladeClose();
       toast('Das Spiel ist abgebrochen: ' + String(why).split('\n')[0]);
       quitGame();
     });
@@ -743,6 +799,7 @@
     setPaused(false);
     view.placeNames();
     hudTick();
+    if (lade.on) { if (opts.level) ladeClose(); else ladeWarm(); }
   }
   // Every order of the player goes through here: carried out at once when playing alone (in the
   // worker: as soon as it gets there, its answer comes back), sent to the host of the room when
@@ -777,6 +834,7 @@
   }
   function quitGame() {
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
+    ladeClose();
     if (host) { host.stop(); host = null; }
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;
@@ -1352,7 +1410,7 @@
     let cap;
     if (!a.land) cap = 'Wasser';
     else if (a.own) cap = 'Dein Gebiet';
-    else if (a.target) cap = a.target.name + ' · ' + fmtT(a.target.troops);
+    else if (a.target) cap = a.target.name + ' · ' + (game.lang && PIX ? G.troopsSeen(game, a.target) : fmtT(a.target.troops));   // (15.12.2026, pixel version: in the fog a guess, as everywhere else)
     else cap = (game.fallout[tile] ? 'Verstrahltes Land' : 'Freies Land') + ' · ' + groundName(tile);
     if (a.land && a.target && game.map.cover) cap += ' · ' + groundName(tile);
     $('rCap').textContent = cap;
@@ -1858,7 +1916,9 @@
     let text, warn = false;
     if (!c.ok) { text = c.why; warn = true; }
     else {
-      const sams = aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type);
+      // (15.12.2026, plan 2, step 3, pixel version: a bomb into the fog flies blind: an air defence in the fog is not
+      // counted here, or the warning would give it away)
+      const sams = (aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type)).filter(function (u) { return !(PIX && game.lang && G.fogHides && G.fogHides(game, u)); });
       if (sams.length && aim.type === UT.CRUISE) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr steht' : sams.length + ' Flugabwehren stehen') + ' nah genug am Weg. Marschflugkörper fliegen tief, aber so nah werden sie abgefangen.'; }
       else if (sams.length) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr liegt' : sams.length + ' Flugabwehren liegen') + ' auf dem Weg. Die Bombe wird abgefangen.'; }
       else if (aim.type === UT.LASER) text = 'Kommt aus dem All: keine Flugabwehr hält ihn auf. Tippe auf die Karte, um das Ziel zu verschieben.';
@@ -2765,7 +2825,7 @@
       }
     });
     cv.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
+      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; if (PIX && view) view.pointAt(hoverX, hoverY); hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
       if (rdrag && e.pointerType === 'mouse') {
         rdrag.x = hoverX; rdrag.y = hoverY;
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
@@ -2807,6 +2867,7 @@
         if (!pinch) startPinch();
         const r = cv.getBoundingClientRect(), t = two(), z = pinch.z * t.d / pinch.d;
         pinch.sx = t.x - r.left; pinch.sy = t.y - r.top;
+        view.pointAt(pinch.sx, pinch.sy);
         view.zoomTo(pinch.wx, pinch.wy, pinch.sx, pinch.sy, z);
         // at the nearest or farthest zoom the fingers go on moving: measure from here, so that
         // turning back zooms at once
@@ -2834,7 +2895,7 @@
       }
       if (!ptr.has(e.pointerId)) return;
       ptr.delete(e.pointerId);
-      if (ptr.size === 2) startPinch(); else { if (pinch) view.zoomFree(false, pinch.sx, pinch.sy); pinch = null; }
+      if (ptr.size === 2) startPinch(); else { if (pinch) { view.zoomFree(false, pinch.sx, pinch.sy); view.pointAt(-1, -1); } pinch = null; }
       if (stroke && !stroke.key) {
         if (e.type === 'pointerup' && !stroke.started) { const r = cv.getBoundingClientRect(); stroke.started = true; stamp(e.clientX - r.left, e.clientY - r.top); }   // a tap is one dab
         endStroke(e.type === 'pointerup');
@@ -2861,7 +2922,7 @@
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;
@@ -3356,7 +3417,7 @@
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
-      toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
+      ladeDemo: ladeDemo, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };
     if (G.Markt) G.Markt.wire();

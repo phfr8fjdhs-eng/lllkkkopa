@@ -189,14 +189,14 @@
     }
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
-  // scene 196: what a foe took of the own box goes back to the player (the scene starts over)
+  // scene 203: what a foe took of the own box goes back to the player (the scene starts over)
   function giveBack(Q, x0) {
     const g = Q.g, me = Q.me, own = g.owner, W = g.W;
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
     {
-      n: 196, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
+      n: 203, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
       text: 'Im Langen Spiel laufen Angriffe auf das Land anderer Spieler jetzt mit 60 Prozent des bisherigen Tempos. Neutrales Land nimmst du so schnell wie bisher. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 Prozent seines Landes pro Sekunde, auch mit grosser Übermacht. Hier stehen deine Truppen im Osten, der Westen ist leer, und Varnholm greift alle 20 Sekunden mit fast zehnfacher Übermacht an. Bisher hätte es fast die Hälfte deines Landes in einer Sekunde genommen, jetzt frisst es sich Schritt für Schritt hinein.',
       map: { w: 300, h: 200, seed: 996, shapes: [rect(10, 20, 290, 180)] },
       me: { x: 200, y: 100, box: [60, 0, 300, 200], troops: 600000, gold: 300000 },
@@ -205,6 +205,85 @@
       events: [[0, function (Q) { emptyWest(Q, 200); }]],
       // before every attack the player gets the land back and the west is emptied again
       loop: [4, 20, function (Q) { giveBack(Q, 60); emptyWest(Q, 200); Q.foe[0].troops = Math.max(Q.foe[0].troops, 6000000); Q.push(Q.foe[0], Q.me, 0.8, 62, 100); }]
+    },
+    {
+      n: 202, date: '15.12.2026', title: 'Pixel-Version: Ladebild beim Spielstart', lang: true, pixel: true,
+      text: 'Beim Start eines Spiels zeigt die Pixel-Version ein Ladebild mit echtem Fortschritt: Karte laden, Spiel aufbauen, Landschaft vorbereiten. Dahinter bekommen die Helfer, die die Landschaft zeichnen, ihre Kopie der Karte und wärmen sich auf. So muss das erste Hineinzoomen nicht mehr auf sie warten. Höchstens 5 Sekunden, dann geht es auf jeden Fall los. Beim Zoomen gibt es nie ein Ladebild. Hier siehst du es einmal kurz.',
+      map: { w: 160, h: 90, seed: 1202, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 50, y: 45, box: [20, 15, 80, 75], troops: 60000, gold: 1000000, build: [[UT.CITY, 50, 45, 8]] },
+      foes: [{ name: 'Ostland', x: 125, y: 45, box: [100, 20, 150, 70], troops: 60000, build: [[UT.CITY, 125, 45, 5]] }],
+      allow: ALL, quest: none, cam: [80, 45, 4],
+      look: function (v, g) {
+        const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || g.ticks < 10 || !G.ui || !G.ui.ladeDemo) return;
+        a.done = true; G.ui.ladeDemo(3000);
+      }
+    },
+    {
+      n: 201, date: '15.12.2026', title: 'Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt', lang: true, pixel: true,
+      text: 'Der Nebel ist jetzt auf jeder Stufe gleich gut zu sehen, auch ganz weit weg und dort, wo die Karte noch lädt. Im Nebel sind nun auch Städte, Fabriken, Häfen und Handelsschiffe versteckt, bis du sie siehst. Bomben in den Nebel bleiben erlaubt, aber blind: Die Vorschau verrät nichts Verstecktes. Hier siehst du die Stadt von Varnholm an der Grenze, die Hauptstadt, die Fabrik und den Hafen weiter hinten nicht. Auf dem Startbildschirm lässt sich der Nebel mit der Option «Nebel» ausschalten.',
+      map: { w: 900, h: 600, seed: 1201, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 300, box: [0, 0, 420, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 260, 20], [UT.CITY, 360, 360, 8], [UT.FACTORY, 250, 330, 2]] },
+      foes: [{ name: 'Varnholm', x: 620, y: 300, box: [420, 0, 900, 600], troops: 60000,
+        build: [[UT.CITY, 452, 300, 6], [UT.CITY, 620, 300, 20], [UT.FACTORY, 640, 220, 3], [UT.PORT, 750, 380, 2], [UT.DEFENSE, 560, 360, 2]] }],
+      allow: ALL, quest: none, cam: [470, 300, 1.4]
+    },
+    {
+      n: 200, date: '15.12.2026', title: 'Pixel-Version: Grenzen zwischen fremden Ländern deutlicher', lang: true, pixel: true,
+      text: 'Zwischen zwei fremden Ländern sah man von nah nur eine dünne graue Linie. Jetzt hat jede Seite einen schmalen Streifen in der Farbe ihres Landes. Deine eigene Grenze bleibt die kräftigste. Die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen. Im Nebel bleiben die Grenzen schwach.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 420, 290, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12], [UT.CITY, 490, 270, 4]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7], [UT.CITY, 495, 335, 3]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(472, 300, N.fitZoom(60, 36));
+      }
+    },
+    {
+      n: 199, date: '15.12.2026', title: 'Pixel-Version: Eigene Inseln erkennbar', lang: true, pixel: true,
+      text: 'Gehörte dir eine ganze Insel, sah man von nah keine Farbe, nur die Küste. Jetzt läuft dein Streifen auch der Küste entlang, etwas schmaler als an einer Landgrenze. Kleine eigene Stücke (unter 400 Feldern) sind zusätzlich leicht getönt. Hier gehören dir die grosse Insel links und die kleine oben, die Insel rechts unten gehört niemandem.',
+      map: { w: 240, h: 140, seed: 1199, rough: 4, shapes: [circ(60, 70, 34), circ(130, 30, 9), circ(180, 50, 22), circ(170, 112, 16), circ(218, 115, 12)] },
+      me: { x: 60, y: 70, box: [0, 0, 145, 140], troops: 90000, gold: 5000000, build: [[UT.CITY, 60, 66, 12], [UT.CITY, 130, 30, 3], [UT.PORT, 92, 64, 2]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 50, box: [150, 0, 240, 85], troops: 60000, build: [[UT.CITY, 180, 48, 8]] },
+        { name: 'Brenna', x: 170, y: 112, box: [150, 90, 200, 140], troops: 60000, build: [[UT.CITY, 170, 110, 5]] }],
+      allow: ALL, quest: none, cam: [120, 70, 2.2]
+    },
+    {
+      n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
+      text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
+      map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [56, 45, 5],
+      // into the free land again and again, a quarter of the troops each time
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 6000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 197, date: '15.12.2026', title: 'Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln', lang: true, pixel: true,
+      text: 'Beim Hineinzoomen sah man, wie die Felder eines nach dem anderen scharf wurden. Jetzt bleibt das gröbere Bild stehen, bis alles fertig ist, und wird dann auf einmal weich scharf. Geladen wird dort, wo der Mauszeiger steht (auf dem Handy zwischen den zwei Fingern), schon bevor du hineinzoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 196, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
+      text: 'Ganz aussen ging das Zoomen schon sanft. Ein Stück weiter innen sprang die Ansicht beim Hineinzoomen auf einen Schlag doppelt so nah. Jetzt bleibt das Zoomen frei, bis die Pixel-Landschaft beginnt. Danach gleitet jeder Klick am Mausrad weich auf die nächste Stufe, und erst dort rastet die Ansicht wieder auf ganze Pixel ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
     },
     {
       n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',

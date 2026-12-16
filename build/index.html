@@ -4968,14 +4968,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
-  // scene 196: what a foe took of the own box goes back to the player (the scene starts over)
+  // scene 203: what a foe took of the own box goes back to the player (the scene starts over)
   function giveBack(Q, x0) {
     const g = Q.g, me = Q.me, own = g.owner, W = g.W;
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
     {
-      n: 196, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
+      n: 203, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
       text: 'Im Langen Spiel laufen Angriffe auf das Land anderer Spieler jetzt mit 60 Prozent des bisherigen Tempos. Neutrales Land nimmst du so schnell wie bisher. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 Prozent seines Landes pro Sekunde, auch mit grosser Übermacht. Hier stehen deine Truppen im Osten, der Westen ist leer, und Varnholm greift alle 20 Sekunden mit fast zehnfacher Übermacht an. Bisher hätte es fast die Hälfte deines Landes in einer Sekunde genommen, jetzt frisst es sich Schritt für Schritt hinein.',
       map: { w: 300, h: 200, seed: 996, shapes: [rect(10, 20, 290, 180)] },
       me: { x: 200, y: 100, box: [60, 0, 300, 200], troops: 600000, gold: 300000 },
@@ -4984,6 +4984,85 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       events: [[0, function (Q) { emptyWest(Q, 200); }]],
       // before every attack the player gets the land back and the west is emptied again
       loop: [4, 20, function (Q) { giveBack(Q, 60); emptyWest(Q, 200); Q.foe[0].troops = Math.max(Q.foe[0].troops, 6000000); Q.push(Q.foe[0], Q.me, 0.8, 62, 100); }]
+    },
+    {
+      n: 202, date: '15.12.2026', title: 'Pixel-Version: Ladebild beim Spielstart', lang: true, pixel: true,
+      text: 'Beim Start eines Spiels zeigt die Pixel-Version ein Ladebild mit echtem Fortschritt: Karte laden, Spiel aufbauen, Landschaft vorbereiten. Dahinter bekommen die Helfer, die die Landschaft zeichnen, ihre Kopie der Karte und wärmen sich auf. So muss das erste Hineinzoomen nicht mehr auf sie warten. Höchstens 5 Sekunden, dann geht es auf jeden Fall los. Beim Zoomen gibt es nie ein Ladebild. Hier siehst du es einmal kurz.',
+      map: { w: 160, h: 90, seed: 1202, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 50, y: 45, box: [20, 15, 80, 75], troops: 60000, gold: 1000000, build: [[UT.CITY, 50, 45, 8]] },
+      foes: [{ name: 'Ostland', x: 125, y: 45, box: [100, 20, 150, 70], troops: 60000, build: [[UT.CITY, 125, 45, 5]] }],
+      allow: ALL, quest: none, cam: [80, 45, 4],
+      look: function (v, g) {
+        const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || g.ticks < 10 || !G.ui || !G.ui.ladeDemo) return;
+        a.done = true; G.ui.ladeDemo(3000);
+      }
+    },
+    {
+      n: 201, date: '15.12.2026', title: 'Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt', lang: true, pixel: true,
+      text: 'Der Nebel ist jetzt auf jeder Stufe gleich gut zu sehen, auch ganz weit weg und dort, wo die Karte noch lädt. Im Nebel sind nun auch Städte, Fabriken, Häfen und Handelsschiffe versteckt, bis du sie siehst. Bomben in den Nebel bleiben erlaubt, aber blind: Die Vorschau verrät nichts Verstecktes. Hier siehst du die Stadt von Varnholm an der Grenze, die Hauptstadt, die Fabrik und den Hafen weiter hinten nicht. Auf dem Startbildschirm lässt sich der Nebel mit der Option «Nebel» ausschalten.',
+      map: { w: 900, h: 600, seed: 1201, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 300, box: [0, 0, 420, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 260, 20], [UT.CITY, 360, 360, 8], [UT.FACTORY, 250, 330, 2]] },
+      foes: [{ name: 'Varnholm', x: 620, y: 300, box: [420, 0, 900, 600], troops: 60000,
+        build: [[UT.CITY, 452, 300, 6], [UT.CITY, 620, 300, 20], [UT.FACTORY, 640, 220, 3], [UT.PORT, 750, 380, 2], [UT.DEFENSE, 560, 360, 2]] }],
+      allow: ALL, quest: none, cam: [470, 300, 1.4]
+    },
+    {
+      n: 200, date: '15.12.2026', title: 'Pixel-Version: Grenzen zwischen fremden Ländern deutlicher', lang: true, pixel: true,
+      text: 'Zwischen zwei fremden Ländern sah man von nah nur eine dünne graue Linie. Jetzt hat jede Seite einen schmalen Streifen in der Farbe ihres Landes. Deine eigene Grenze bleibt die kräftigste. Die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen. Im Nebel bleiben die Grenzen schwach.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 420, 290, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12], [UT.CITY, 490, 270, 4]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7], [UT.CITY, 495, 335, 3]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(472, 300, N.fitZoom(60, 36));
+      }
+    },
+    {
+      n: 199, date: '15.12.2026', title: 'Pixel-Version: Eigene Inseln erkennbar', lang: true, pixel: true,
+      text: 'Gehörte dir eine ganze Insel, sah man von nah keine Farbe, nur die Küste. Jetzt läuft dein Streifen auch der Küste entlang, etwas schmaler als an einer Landgrenze. Kleine eigene Stücke (unter 400 Feldern) sind zusätzlich leicht getönt. Hier gehören dir die grosse Insel links und die kleine oben, die Insel rechts unten gehört niemandem.',
+      map: { w: 240, h: 140, seed: 1199, rough: 4, shapes: [circ(60, 70, 34), circ(130, 30, 9), circ(180, 50, 22), circ(170, 112, 16), circ(218, 115, 12)] },
+      me: { x: 60, y: 70, box: [0, 0, 145, 140], troops: 90000, gold: 5000000, build: [[UT.CITY, 60, 66, 12], [UT.CITY, 130, 30, 3], [UT.PORT, 92, 64, 2]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 50, box: [150, 0, 240, 85], troops: 60000, build: [[UT.CITY, 180, 48, 8]] },
+        { name: 'Brenna', x: 170, y: 112, box: [150, 90, 200, 140], troops: 60000, build: [[UT.CITY, 170, 110, 5]] }],
+      allow: ALL, quest: none, cam: [120, 70, 2.2]
+    },
+    {
+      n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
+      text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
+      map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [56, 45, 5],
+      // into the free land again and again, a quarter of the troops each time
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 6000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 197, date: '15.12.2026', title: 'Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln', lang: true, pixel: true,
+      text: 'Beim Hineinzoomen sah man, wie die Felder eines nach dem anderen scharf wurden. Jetzt bleibt das gröbere Bild stehen, bis alles fertig ist, und wird dann auf einmal weich scharf. Geladen wird dort, wo der Mauszeiger steht (auf dem Handy zwischen den zwei Fingern), schon bevor du hineinzoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 196, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
+      text: 'Ganz aussen ging das Zoomen schon sanft. Ein Stück weiter innen sprang die Ansicht beim Hineinzoomen auf einen Schlag doppelt so nah. Jetzt bleibt das Zoomen frei, bis die Pixel-Landschaft beginnt. Danach gleitet jeder Klick am Mausrad weich auf die nächste Stufe, und erst dort rastet die Ansicht wieder auf ganze Pixel ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
     },
     {
       n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
@@ -11171,7 +11250,9 @@ void main() {
     if (g.spying(h, u.owner)) return false;
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
     // things (posts, silos, airfields, flak, radar, ships, planes) stay hidden
-    if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO) return false;
+    // (15.12.2026, plan 2, step 3, pixel version only: «no bombing deep into the land on purpose»: they
+    // too only where the player sees, as the military things)
+    if (!PD && (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO)) return false;
     return !fogSeen(g, u.tile);
   }
   G.fogSeen = fogSeen; G.fogHides = fogHides;
@@ -11201,6 +11282,9 @@ void main() {
   View.prototype.fogScan = function (now) {
     const g = this.game, h = g && g.human;
     if (!g || !g.lang || !h || !h.post || !g.CW) { FOG = null; return; }
+    // 15.12.2026 (plan 2, step 3): option «Nebel» off (pixel version; in a room the host's): no veil,
+    // nothing hidden, exact troops
+    if (g.opts.fog === false) { if (FOG) { FOG = null; for (const u of g.structAt.values()) u.hidT = -1; } this.fogGrid = null; return; }
     if (now - (this.fogAt || 0) < 1000) return;
     this.fogAt = now;
     let sig = h.lastChange + ':' + ((g.ticks / 100) | 0) + ':' + (h.recon ? h.recon.length : 0);
@@ -11296,7 +11380,7 @@ void main() {
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 32 : veil;   // as the overlay's veil (12 %)
+    const PWV = !!G.PixWorld, FC = PWV ? G.PIX_STYLE.fogC : null, vr = PWV ? FC[0] : NEWLOOK ? 14 : 8, vg = PWV ? FC[1] : NEWLOOK ? 20 : 12, vb = PWV ? FC[2] : NEWLOOK ? 32 : 20, va = PWV ? Math.round(255 * G.PIX_STYLE.fogA) : veil;   // as the overlay's veil (G.PIX_STYLE.fogA)
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
@@ -11313,6 +11397,34 @@ void main() {
     }
     // everything hidden or shown anew: buildings ask again
     for (const u of g.structAt.values()) u.hidT = -1;
+  };
+  // 15.12.2026 (plan 2, step 3: «far out the fog is missing»): the pixel page draws its fog in the tiles
+  // of the landscape; where none stands (far, the map of the normal game; a gap not made yet) the
+  // same veil lies on the plain map: the canvas of the fog itself (one pixel per cell, fogCv), placed
+  // by the browser over the map, smoothed, between the plain map and the landscape (#cvMap, #cvFog,
+  // #cvPix, #cv), so a tile covers it and nothing is drawn twice. No work per frame but its place.
+  // Without the plain map on the graphics card it is drawn on the plain map before the landscape.
+  View.prototype.pixFog = function (ctx, z, ox, oy, pwAll) {
+    const c = this.fogCv, on = !!(FOG && this.fogGrid && c && this.game && this.game.lang && this.game.opts.fog !== false);
+    if (this.glc && this.glm) {
+      if (on && c.parentNode !== this.glc.parentNode) {
+        c.id = 'cvFog'; c.setAttribute('aria-hidden', 'true');
+        c.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;image-rendering:auto;';
+        this.glc.parentNode.insertBefore(c, this.glc.nextSibling);
+      }
+      if (c && c.parentNode) {
+        const CS = G.POST.cell, tf = on ? 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) scale(' + (CS * z).toFixed(4) + ')' : '';
+        if (c.hidden === on) c.hidden = !on;
+        if (on && c.style.transform !== tf) c.style.transform = tf;
+      }
+      return;
+    }
+    if (!on || pwAll) return;
+    const g = this.game, CS = G.POST.cell, sm = ctx.imageSmoothingEnabled;
+    if (ctx.setTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);   // (device pixels, as the landscape's own recorder on the graphics card)
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(c, ox * this.dpr, oy * this.dpr, g.CW * CS * z * this.dpr, g.CH * CS * z * this.dpr);
+    ctx.imageSmoothingEnabled = sm;
   };
   View.prototype.drawFog = function (ctx, g, z, ox, oy) {
     if (!FOG || !this.fogCv) return;
@@ -11693,8 +11805,8 @@ void main() {
       // G.LANG.seeCells cells behind it (doku/langes-spiel.md); marked once per round of the scan
       if (g.lang) {
         const h = g.human, CH = g.CH, R = G.LANG.seeCells, nr = this.shadeNear && this.shadeNear.length === CW0(g) ? this.shadeNear : (this.shadeNear = new Uint8Array(CW0(g)));
-        nr.fill(0);
-        if (h && h.post) for (const id of h.post.cells.keys()) {
+        nr.fill(g.opts.fog === false ? 1 : 0);   // (option «Nebel» off: every realm's density seen)
+        if (h && h.post && g.opts.fog !== false) for (const id of h.post.cells.keys()) {
           const cx = id % g.CW, cy = (id - cx) / g.CW;
           for (let y = Math.max(0, cy - R); y <= Math.min(CH - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(g.CW - 1, cx + R); x++) nr[y * g.CW + x] = 1;
         }
@@ -12008,12 +12120,17 @@ void main() {
       const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null;
       if (pw && q.f !== 1) {
         const K = pw.K(this.game), L = pw.levels(K, this.dpr, zr[1]), from = pw.snap(K, c.zt / q.f, this.dpr, zr[1]);
-        if (pw.snap(K, c.zt, this.dpr, zr[1]) === from && c.zt >= L[0] * 0.999) {
-          let next = c.zt;
-          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { next = l; break; } }
-          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { next = L[i]; break; }
-          c.zt = within(next, zr[0], zr[1]);
+        let to = pw.snap(K, c.zt, this.dpr, zr[1]);
+        if (to === from && c.zt >= L[0] * 0.999) {
+          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { to = l; break; } }
+          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { to = L[i]; break; }
         }
+        c.zt = within(to, zr[0], zr[1]);
+        // 15.12.2026 («a little in and it jumps right in, not clean»): the glide itself runs free, the
+        // stage the camera stood on held and drawn larger or smaller (as after a pinch, zoomFree), and
+        // only where it arrives, on a whole magnification, does it snap again: no jump in one frame
+        if (this.zFree !== 'settle') this.zLock = c.z;
+        this.zFree = 'settle';
       }
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }
@@ -12071,6 +12188,13 @@ void main() {
     this.zFree = 'settle';
     if (Math.abs(to - c.z) < 1e-6 * to) { this.zFree = false; this.clampCam(); return; }
     c.zg = c.z; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
+  };
+  // Where the mouse rests, or the point between two fingers (-1: neither), in CSS pixels of the view, and
+  // since when: the landscape of the pixel page is made ahead there (PixWorld aimAt, 15.12.2026)
+  View.prototype.pointAt = function (x, y) {
+    const p = this.ptr || (this.ptr = { x: -1, y: -1, at: 0 });
+    if (p.x === x && p.y === y) return;
+    p.x = x; p.y = y; p.at = performance.now();
   };
   View.prototype.pan = function (dx, dy) {
     this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z;
@@ -12142,7 +12266,8 @@ void main() {
       }
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
@@ -15255,7 +15380,7 @@ void main() {
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
-      if (ty === UT.CARGO) { drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war
+      if (ty === UT.CARGO) { if (!(FOG && fogHides(g, u))) drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war (the pixel version: not, fogHides)
       if (ty === UT.MINE) { if (subShown(g, u)) { if (PIXEL) PD.blit(ctx, PD.mine(), u.owner, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, pixU(zz), this.dpr, false, zz <= 1.2); else drawMine(ctx, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, z, u.owner); } continue; }
       if (ty >= UT.ATOM) { if (!fogBomb(g, u)) this.drawMissile(ctx, g, u, z, ox, oy, alpha, now); continue; }
       if (FOG && fogHides(g, u)) continue;   // «Langes Spiel»: ships and the like in the fog
@@ -17872,7 +17997,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -17901,7 +18026,15 @@ void main() {
       'body.pix #hotbar button,body.pix #hotbar .hb{background:#2c303d;border:2px solid #16273b;box-shadow:inset 1px 1px 0 #4f515e,inset -1px -1px 0 #20283a;}' +
       'body.pix img.pxi,body.pix #hotbar img{image-rendering:pixelated;}' +
       'body.pix .stat b{font-size:20px;letter-spacing:0;text-shadow:2px 2px 0 #16273b;}' +
-      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}';
+      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}' +
+      // plan 2, step 4: the loading screen at the start of a game (lade)
+      '#lade{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#16273b;}#lade[hidden]{display:none;}' +
+      '#lade .ladeCard{display:grid;justify-items:center;gap:12px;padding:22px 30px;min-width:280px;}' +
+      '#lade b{font-family:GrenzlandPixelAll,var(--display);font-size:28px;letter-spacing:1px;color:#dbc67a;text-shadow:2px 2px 0 #16273b;}' +
+      '#lade .ladePic img{image-rendering:pixelated;display:block;}' +
+      '#lade .ladeBar{width:240px;height:16px;background:#20283a;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e;}' +
+      '#lade .ladeBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#dbc67a 0 10px,#a08a4a 10px 12px);}' +
+      '#lade small{color:#b1bdd0;font-size:14px;}';
     document.head.appendChild(st);
     document.body.classList.add('pix');
     try { if (document.fonts && document.fonts.load) document.fonts.load('10px GrenzlandPixelAll'); } catch (e) { /* the names wait for the font */ }
@@ -18142,7 +18275,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) + check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -18227,6 +18360,7 @@ void main() {
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
+      if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -18306,20 +18440,22 @@ void main() {
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), pixel: PIX, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
       });
     });
   }
   function startMp(m) {
     const me = mp.index();
     turnLeft = 0;
+    ladeOpen();
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
-    }).catch(function (e) { toast(e.message); });
+    }).catch(function (e) { ladeClose(); toast(e.message); });
   }
 
   // Small pictures of every map for the picker.
@@ -18404,16 +18540,60 @@ void main() {
     openModal(helpHtml() + '<button class="btn" data-act="' + (fromStart ? 'start' : 'resume') + '" type="button">' + (fromStart ? 'Zurück' : 'Weiterspielen') + '</button>', fromStart ? 'starthelp' : 'help');
   }
 
+  // Plan 2, step 4 (15.12.2026, pixel version only): a loading screen at the start of a game, in the pixel
+  // style, with the real progress: the map, the game (made by the host), the landscape's workers getting
+  // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
+  // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
+  // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
+  const LADE_MS = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0 };
+  function ladeOpen() {
+    if (!PIX || typeof document === 'undefined') return;
+    let el = $('lade');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'lade';
+      el.innerHTML = '<div class="ladeCard panel"><div class="ladePic"></div><b>Grenzland</b><div class="ladeBar"><i data-pct="0"></i></div><small></small></div>';
+      $('app').appendChild(el);
+    }
+    const pic = el.querySelector('.ladePic');
+    if (!pic.firstChild && G.PixDraw) { try { pic.innerHTML = G.PixDraw.iconImg(G.PixDraw.building('city', 3, true, 0), null, 128, 96); } catch (e) { /* no picture */ } }
+    lade.on = true; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
+  }
+  function ladeSet(step, f) {
+    const el = $('lade');
+    if (!el || !lade.on) return;
+    const pct = Math.round(100 * (step + Math.max(0, Math.min(1, f))) / LADE_STEPS.length), bar = el.querySelector('[data-pct]');
+    bar.dataset.pct = pct; bar.style.width = Math.round(pct / 5) * 5 + '%';   // (in steps of 5 %, chunky as the pixels)
+    el.querySelector('small').textContent = LADE_STEPS[Math.min(step, LADE_STEPS.length - 1)] + ' …';
+  }
+  function ladeClose() { lade.on = false; cancelAnimationFrame(lade.raf); clearTimeout(lade.demo); const el = $('lade'); if (el) el.hidden = true; }
+  // for the scene of «Änderungen» (202): the screen once, its three steps in ms milliseconds
+  function ladeDemo(ms) {
+    if (!PIX) return;
+    ladeOpen();
+    const t0 = performance.now(), step = function () { const f = (performance.now() - t0) / ms * 3; if (f >= 3) { ladeClose(); return; } ladeSet(Math.floor(f), f % 1); lade.demo = setTimeout(step, 100); };
+    step();
+  }
+  // the game shown: the workers warm up behind the screen, then it goes
+  function ladeWarm() {
+    if (!lade.on) return;
+    const f = game && G.PixWorld && G.PixWorld.warm ? G.PixWorld.warm(game) : 1;
+    ladeSet(2, f);
+    if (f >= 1 || !game || performance.now() - lade.t0 > LADE_MS) { ladeClose(); return; }
+    lade.raf = requestAnimationFrame(ladeWarm);
+  }
+
   function startGame() {
     readForm();
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
+    ladeOpen();
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
-      toast(e.message);
+      ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
     });
   }
@@ -18424,6 +18604,7 @@ void main() {
     game = null;
     const h = host = G.Host(map, opts, people, function (why) {
       if (host !== h) return;
+      ladeClose();
       toast('Das Spiel ist abgebrochen: ' + String(why).split('\n')[0]);
       quitGame();
     });
@@ -18455,6 +18636,7 @@ void main() {
     setPaused(false);
     view.placeNames();
     hudTick();
+    if (lade.on) { if (opts.level) ladeClose(); else ladeWarm(); }
   }
   // Every order of the player goes through here: carried out at once when playing alone (in the
   // worker: as soon as it gets there, its answer comes back), sent to the host of the room when
@@ -18489,6 +18671,7 @@ void main() {
   }
   function quitGame() {
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
+    ladeClose();
     if (host) { host.stop(); host = null; }
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;
@@ -19064,7 +19247,7 @@ void main() {
     let cap;
     if (!a.land) cap = 'Wasser';
     else if (a.own) cap = 'Dein Gebiet';
-    else if (a.target) cap = a.target.name + ' · ' + fmtT(a.target.troops);
+    else if (a.target) cap = a.target.name + ' · ' + (game.lang && PIX ? G.troopsSeen(game, a.target) : fmtT(a.target.troops));   // (15.12.2026, pixel version: in the fog a guess, as everywhere else)
     else cap = (game.fallout[tile] ? 'Verstrahltes Land' : 'Freies Land') + ' · ' + groundName(tile);
     if (a.land && a.target && game.map.cover) cap += ' · ' + groundName(tile);
     $('rCap').textContent = cap;
@@ -19570,7 +19753,9 @@ void main() {
     let text, warn = false;
     if (!c.ok) { text = c.why; warn = true; }
     else {
-      const sams = aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type);
+      // (15.12.2026, plan 2, step 3, pixel version: a bomb into the fog flies blind: an air defence in the fog is not
+      // counted here, or the warning would give it away)
+      const sams = (aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type)).filter(function (u) { return !(PIX && game.lang && G.fogHides && G.fogHides(game, u)); });
       if (sams.length && aim.type === UT.CRUISE) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr steht' : sams.length + ' Flugabwehren stehen') + ' nah genug am Weg. Marschflugkörper fliegen tief, aber so nah werden sie abgefangen.'; }
       else if (sams.length) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr liegt' : sams.length + ' Flugabwehren liegen') + ' auf dem Weg. Die Bombe wird abgefangen.'; }
       else if (aim.type === UT.LASER) text = 'Kommt aus dem All: keine Flugabwehr hält ihn auf. Tippe auf die Karte, um das Ziel zu verschieben.';
@@ -20477,7 +20662,7 @@ void main() {
       }
     });
     cv.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
+      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; if (PIX && view) view.pointAt(hoverX, hoverY); hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
       if (rdrag && e.pointerType === 'mouse') {
         rdrag.x = hoverX; rdrag.y = hoverY;
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
@@ -20519,6 +20704,7 @@ void main() {
         if (!pinch) startPinch();
         const r = cv.getBoundingClientRect(), t = two(), z = pinch.z * t.d / pinch.d;
         pinch.sx = t.x - r.left; pinch.sy = t.y - r.top;
+        view.pointAt(pinch.sx, pinch.sy);
         view.zoomTo(pinch.wx, pinch.wy, pinch.sx, pinch.sy, z);
         // at the nearest or farthest zoom the fingers go on moving: measure from here, so that
         // turning back zooms at once
@@ -20546,7 +20732,7 @@ void main() {
       }
       if (!ptr.has(e.pointerId)) return;
       ptr.delete(e.pointerId);
-      if (ptr.size === 2) startPinch(); else { if (pinch) view.zoomFree(false, pinch.sx, pinch.sy); pinch = null; }
+      if (ptr.size === 2) startPinch(); else { if (pinch) { view.zoomFree(false, pinch.sx, pinch.sy); view.pointAt(-1, -1); } pinch = null; }
       if (stroke && !stroke.key) {
         if (e.type === 'pointerup' && !stroke.started) { const r = cv.getBoundingClientRect(); stroke.started = true; stamp(e.clientX - r.left, e.clientY - r.top); }   // a tap is one dab
         endStroke(e.type === 'pointerup');
@@ -20573,7 +20759,7 @@ void main() {
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;
@@ -21068,7 +21254,7 @@ void main() {
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
-      toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
+      ladeDemo: ladeDemo, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };
     if (G.Markt) G.Markt.wire();

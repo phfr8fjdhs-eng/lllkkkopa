@@ -13,7 +13,17 @@ const SEEN = {
   // (15.12.2026, Plan 3 step 1: attacks on a realm slower, at most 3 % of a large realm per second)
   // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
   // 3.5 % of it in a second (before, 45 % in the second second)
-  196: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
+  203: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
+  202: (g) => count(g, UT.CITY) >= 2,   // (15.12.2026: the loading screen at the start, on the pixel page only; the scene shows it once)
+  // (15.12.2026: fog on the pixel page only) Varnholm's town at the border and the one deep inside both stand
+  201: (g) => g.units.filter((u) => u.type === UT.CITY && u.active && u.owner.name === 'Varnholm').length === 2 && count(g, UT.PORT) >= 1,
+  // (15.12.2026: borders between foreign countries, on the pixel page only) Varnholm and Brenna side by side at x 480
+  200: (g) => { const a = g.owner[290 * g.W + 480], b = g.owner[310 * g.W + 480]; return a > 0 && b > 0 && a !== b && a !== g.human.id && b !== g.human.id; },
+  // (15.12.2026: own islands marked on the pixel page only) both own islands, the empty one nobody's
+  199: (g) => g.owner[30 * g.W + 130] === g.human.id && g.owner[70 * g.W + 60] === g.human.id && !g.owner[115 * g.W + 218],
+  198: (g) => g.human.tiles > 2500,   // (15.12.2026: the realm spreads; its border glides on the page only)
+  197: (g) => SEEN[181](g),   // (15.12.2026: a stage shown as one picture, made ahead at the mouse; on the page only, test/zoomladen.js)
+  196: (g) => SEEN[181](g),   // (15.12.2026: zoom free up to the middle stage, a free glide between stages; on the page only)
   // (15.12.2026: empty land no longer free) Varnholm has attacked the empty west at least twice and
   // taken only a little of it (before, its first attack ran through the whole west in a second)
   195: (g, s) => { const me = g.human; if (s.t0 === undefined) s.t0 = me.tiles; if (me.inc.some((a) => a.active)) s.hit = (s.hit || 0) + (s.was ? 0 : 1); s.was = me.inc.some((a) => a.active); return s.hit >= 2 && !s.was && me.tiles > s.t0 * 0.9; },

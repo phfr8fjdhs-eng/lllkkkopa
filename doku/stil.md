@@ -96,7 +96,8 @@ Grenzland hat Raketen und Flugzeuge, darum sind die Städte von heute. **Schalte
 - **Felder:** achsparallele Parzellen in vier ruhigen Farben, Hecken mit einzelnen Bäumen, Furchen nur nah; nur um Städte und in Flusstälern.
 - **Wege:** 3 Kunstpixel, geschwungen, Rand gemischt, neben den Schienen; ab Stufe C zwischen Städten heller Stein (5).
 - **Zeichen:** Bahnsteigdach statt grüner Punkt (nur nah), Stufenzahl nur beim Zeigen, Namen in der Pixelschrift.
-- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, zweifarbig (13.12.2026: eigene helle Kante, dunkle Linie, Farbstreifen; fremde dunkle Linie mit heller Kante innen), Option «Länder einfärben» (`fill`, Shift + L); Nebel als grau-blauer Schleier mit ausgefranstem Rand.
+- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, zweifarbig (13.12.2026: eigene helle Kante, dunkle Linie, Farbstreifen; fremde dunkle Linie mit heller Kante innen; 15.12.2026: der eigene Streifen auch der Küste entlang, etwas schmaler, ohne Linie, und eigene Stücke unter 400 Feldern leicht getönt; zwischen zwei fremden Ländern nah 4, mittel 2 Pixel Streifen in der Farbe jedes Landes, schwächer als der eigene), Option «Länder einfärben» (`fill`, Shift + L); Nebel als grau-blauer Schleier mit ausgefranstem Rand (15.12.2026: `fogA` 0,4 in `fogC` `#343a4c` auf jeder Stufe, weit als eigene Ebene `#cvFog` unter den Kacheln, darum auch dort, wo noch keine Kachel liegt; zum Ausprobieren `?nebel=0.5&nebelfarbe=2c3140`).
+- **Ausbreitung** (15.12.2026): Die Gebiete der Kacheln im Bild wechseln im Takt (`ovBeat`, 200 ms) alle zusammen, das alte Bild geht in 200 ms ins neue über (`ovFadeMs`, nur mit Grafikkarte, auf dem Handy aus).
 
 ### Merkmale der Vorlage (Songs of Conquest)
 In `docs/assets/vorlage/` liegen keine Bilder; geprüft wird gegen diese Liste aus dem Auftrag:

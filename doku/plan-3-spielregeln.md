@@ -18,7 +18,7 @@ Ping-Pong-Bug (Szene 195): Mit 1000 Truppen fällt kein grosses Reich mehr. Am 1
 
 **Fertig, wenn:** in `node test/pingpong.js` kein Reich ab 3000 Feldern mehr 40 % in einer Sekunde verliert. Zahlen vorher und nachher melden.
 
-**Stand 15.12.2026: gebaut** (Szene 196, Einzelheiten in `doku/aenderungen.md`). `G.LANG.attackPace` = 0.6 (gilt für Reiche, auch Bots; neutrales Land gleich), `G.LANG.capFrom` = 3000, `G.LANG.capShare` = 0.03 pro Angriff. Fälle in `pingpong.js`: Grenzland 3 → 0, Feste Grenzen 4 → 2. Die zwei übrigen fallen fast ganz über Kessel (11 492 von 11 817 Feldern), das löst erst Schritt 2. **Jetzt spielen**, dann Schritt 2.
+**Stand 15.12.2026: gebaut** (Szene 203, Einzelheiten in `doku/aenderungen.md`). `G.LANG.attackPace` = 0.6 (gilt für Reiche, auch Bots; neutrales Land gleich), `G.LANG.capFrom` = 3000, `G.LANG.capShare` = 0.03 pro Angriff. Fälle in `pingpong.js`: Grenzland 3 → 0, Feste Grenzen 4 → 2. Die zwei übrigen fallen fast ganz über Kessel (11 492 von 11 817 Feldern), das löst erst Schritt 2. **Jetzt spielen**, dann Schritt 2.
 
 ## Schritt 2: Abgeschnittene Gebiete (Kessel)
 **Heute:** In «Feste Grenzen» fällt ein abgeschnittenes Stück auf einen Schlag, und zwar an den mit dem grössten Angriff, nicht an den, der es eingekesselt hat. Auf «Grenzland» (Standard) hält es 30 Sekunden.
