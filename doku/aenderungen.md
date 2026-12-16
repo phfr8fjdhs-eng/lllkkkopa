@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Verdichten nur noch als Option, Angriffe in einer Zeile, kein Platz «Uni» (16.12.2026, Szene 215)
+Plan 1, die zwei offenen Vorschläge, dazu der Wunsch: «Die Verdichtung nehmen wir raus, es soll sie nur noch als Auswahl geben.» Nur Pixel-Version, die Simulation ist unverändert.
+- **Von Hand verdichten nur als Option:** Auf dem Startbildschirm unter «Optionen» das Häkchen «Von Hand verdichten» (`cfg.hand`, aus). Ohne es gibt es kein Fenster «Aufstellung», keinen Knopf im Menü, die Tasten N und V tun nichts, Doppeltippen und Ziehen verdichtet nicht, und die Tastenliste nennt sie nicht (`handOk` in `netOk`). Das Netz als passive Regel bleibt: die Truppen stehen weiter von selbst an der Grenze, wo es brennt. Weil es nur die Bedienung ist, bleibt Mehrspieler gleich; ein Mitspieler mit dem Häkchen schickt dieselben Befehle wie bisher.
+- **Angriffe in einer Zeile:** Ab drei eigenen Angriffen steht über dem Truppenfeld nur «3 Angriffe · Truppen ▾»; antippen klappt die einzelnen Angriffe mit ihrem Knopf «Zurückrufen» auf und wieder zu (`outOpen` in `live`). Angriffe auf dich waren schon auf drei Zeilen begrenzt.
+- **Kein Platz «Uni» in der Bauleiste** (auch nicht im Blatt am Handy): Die Forschung öffnen der Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld (Szene 208). Die klassische Version behält den Platz.
+
 ## Langes Spiel: grosser Kessel fällt in 20 Sekunden (16.12.2026, Szene 214)
 Schritt 2 war doppelt gebaut (siehe unten). Beide Fassungen verteilten den Kessel gleich, nur das Tempo war anders. Entscheid: das Tempo der verworfenen Fassung.
 - **Vorher:** `G.LANG.pocketShare` = 3 % des ganzen Reichs pro Sekunde, mindestens `pocketMin` = 8 Felder pro Tick. In einem grossen Reich war ein Kessel fast sofort weg (Reich von 1 Mio. Feldern: 30 000 Felder pro Sekunde), in einem kleinen fiel er langsam (ein ganzes kleines Reich von 2093 Feldern in 25 s).
@@ -18,12 +24,6 @@ Stand `main` mit beiden Schritten (Schritt 2 in der Fassung `fallPocket`; eine z
   - Patt unter der Siegesgrenze: In der Runde aus Mitteleuropa steht Lettland von Minute 46 bis 70 bei 38,1 bis 38,6 %, das Spiel endet nicht. Gestern blieb eine Runde ebenso bei 38 % stehen.
   - In Feste Grenzen wechselte in einer Minute rund 12 % der Erde von Nordkorea an Mosambik (Minute 48 bis 50), schrittweise, nicht in einer Sekunde. Für sehr grosse Reiche sind 3 % pro Sekunde viele Felder.
   - Nationen greifen weiter früh an: Aus Mitteleuropa war der Testspieler nach 6 Minuten draussen (Frankreich und Dänemark). Das ist Schritt 4.
-
-## Pixel-Version: Verdichten nur noch als Option, Angriffe in einer Zeile, kein Platz «Uni» (16.12.2026, Szene 214)
-Plan 1, die zwei offenen Vorschläge, dazu der Wunsch: «Die Verdichtung nehmen wir raus, es soll sie nur noch als Auswahl geben.» Nur Pixel-Version, die Simulation ist unverändert.
-- **Von Hand verdichten nur als Option:** Auf dem Startbildschirm unter «Optionen» das Häkchen «Von Hand verdichten» (`cfg.hand`, aus). Ohne es gibt es kein Fenster «Aufstellung», keinen Knopf im Menü, die Tasten N und V tun nichts, Doppeltippen und Ziehen verdichtet nicht, und die Tastenliste nennt sie nicht (`handOk` in `netOk`). Das Netz als passive Regel bleibt: die Truppen stehen weiter von selbst an der Grenze, wo es brennt. Weil es nur die Bedienung ist, bleibt Mehrspieler gleich; ein Mitspieler mit dem Häkchen schickt dieselben Befehle wie bisher.
-- **Angriffe in einer Zeile:** Ab drei eigenen Angriffen steht über dem Truppenfeld nur «3 Angriffe · Truppen ▾»; antippen klappt die einzelnen Angriffe mit ihrem Knopf «Zurückrufen» auf und wieder zu (`outOpen` in `live`). Angriffe auf dich waren schon auf drei Zeilen begrenzt.
-- **Kein Platz «Uni» in der Bauleiste** (auch nicht im Blatt am Handy): Die Forschung öffnen der Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld (Szene 208). Die klassische Version behält den Platz.
 
 ## Langes Spiel: Land bringt kaum Truppen, Städte schon (16.12.2026, Szene 213)
 Plan 3, Schritt 3 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
