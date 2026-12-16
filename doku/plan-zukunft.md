@@ -61,7 +61,7 @@ Wunsch von Blackout (16.12.2026): Wenn man eine Stadt erobert, sieht sie danach 
 - Während der 2 Minuten repariert sich die Stadt in 2 bis 3 sichtbaren Schritten. Ist der Balken voll, sieht sie wieder normal aus.
 - Weit weg ein kleines Zeichen für «kaputt» statt Rauch. Rauch nur ganz nah (Speicher, Handy).
 - Bilder erst bauen, wenn eine kaputte Stadt zu sehen ist. Speicher vorher und nachher messen.
-- Im Nebel bleibt auch eine kaputte Stadt versteckt.
+- Im Nebel sieht man nur das normale Symbol, nicht dass die Stadt kaputt ist.
 
 **Offen (braucht Blackout)**
 - Nur Städte, oder auch Fabriken und Häfen?
@@ -98,20 +98,26 @@ Wunsch von Blackout (16.12.2026). Nur Pixel-Version, nur Anzeige (`det.js` bleib
 **a) Schienen: zuerst Nebel aufdecken oder direkt verbinden?**
 - **Heute:** Das Spiel verbindet schon direkt, der Nebel spielt keine Rolle. Eine Fabrik schliesst eigene Stationen und die von Verbündeten in Reichweite an (`src/04b_rail.js`). Das eigene Land liegt nie im Nebel.
 - **Empfehlung: so lassen.** Müsste man zuerst aufdecken, wären Fabriken am Anfang schwächer, und neue Verbündete könnte man erst später anschliessen. Dazu müsste der Nebel in die Simulation, heute ist er nur Anzeige.
-- Fremde Schienen bleiben im Nebel versteckt, sonst verraten sie die Städte.
+- Fremde Schienen bleiben im Nebel versteckt, man sieht nur die Symbole.
 
-**Entscheid von Blackout (16.12.2026):** Städte und Fabriken bleiben im Nebel versteckt (wie seit dem 15.12.2026, Häfen ebenso). Von den Gebäuden werden nur die Flugplätze immer sichtbar.
+**Entscheid von Blackout (16.12.2026, ersetzt den vom 15.12.2026 «versteckt bis gesehen»):** Städte und Fabriken sind auch im Nebel sichtbar, aber nur als Symbol.
+- Das Symbol sieht auf jeder Zoomstufe gleich aus. Auch ganz nah kommt im Nebel kein Modell der Stadt, kein Stadtboden, keine Häuschen, Strassen oder Rauch.
+- Die Stufe ist unbekannt: keine Zahl, gleiche Grösse für alle, auch nicht über Antippen, Maus, Listen oder Zielvorschau.
+- Sobald man die Stelle sieht (eigene Grenze, Radar, Aufklärer, Spion, Verbündete), erscheint das richtige Modell mit Stufe. Geht die Sicht weg, kommt wieder das Symbol.
+- Folge: Man kann Städte und Fabriken im Nebel wieder gezielt bombardieren, weiss aber nicht, ob es sich lohnt. Im Playtest vom 14.12. war genau das Bombardieren tief im Land ein Kritikpunkt. Nach dem Bau darauf achten.
+- Militär (Posten, Silos, Flugabwehr, Radar, Tarnturm, Kriegsschiffe) bleibt ganz versteckt.
 
 **b) Flugplätze immer sichtbar**
 - Wo ein Flugplatz gebaut wird, wissen alle, auch im Nebel (heute versteckt, `fogHides`). Er erscheint schon, während er gebaut wird.
-- Sichtbar sind Ort und Besitzer. Stufe und Flugzeuge darauf sieht man erst ohne Nebel.
+- Auch er erscheint im Nebel nur als Symbol. Sichtbar sind Ort und Besitzer. Stufe und Flugzeuge darauf sieht man erst ohne Nebel.
 - Folge: Man kann Flugplätze im Nebel gezielt bombardieren.
 
 **c) Transportflüge immer sichtbar**
 - Frachtflugzeuge (`UT.CARGO`) sieht man immer, auch im Nebel, mit der Richtung, in die sie fliegen. Das ändert den Entscheid vom 15.12.2026 (dort wurden sie versteckt).
-- Das genaue Ziel wird nicht angezeigt, auch nicht beim Antippen. Landet ein Flugzeug im Nebel bei einer versteckten Stadt, blendet es vorher aus, sonst verrät es die Stadt.
+- Das genaue Ziel wird nicht angezeigt, auch nicht beim Antippen. Weil man die Städte als Symbol sieht, darf man dem Flugzeug bis zur Landung zusehen.
 
 **Offen (braucht Blackout)**
+- Häfen auch als Symbol ohne Stufe? Vorschlag: ja, gleich wie Städte und Fabriken.
 - Gilt «Flüge immer sichtbar» auch für Bomber, Jäger und Aufklärer? Vorschlag: nein, sonst bringen Radar und Tarnbomber kaum noch etwas.
 
 ## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
@@ -164,5 +170,5 @@ Lies CLAUDE.md und doku/plan-zukunft.md, Punkt 2. Bau zuerst den Karten-Editor a
 
 ## Startnachricht Punkt 3 bis 6 (zum Kopieren)
 ```
-Lies CLAUDE.md und doku/plan-zukunft.md, Punkt 3 bis 6. Nur Pixel-Version. Reihenfolge: zuerst Punkt 5 (Flackern beim Zoomen: nachstellen, messen, beheben), dann Punkt 6 (Flugplätze und Transportflüge im Nebel sichtbar, Schienen bleiben wie heute), dann Punkt 3 (eroberte Städte kaputt), zuletzt Punkt 4 (Züge: erst Bilder und Fehlerliste zeigen, dann auf meine Auswahl warten). Offene Fragen: den Vorschlag im Plan nehmen. det.js muss gleich bleiben. Pro Punkt ein Commit, Szene, Doku, Tests, Bilder. Nicht auf main ohne mein OK.
+Lies CLAUDE.md und doku/plan-zukunft.md, Punkt 3 bis 6. Nur Pixel-Version. Reihenfolge: zuerst Punkt 5 (Flackern beim Zoomen: nachstellen, messen, beheben), dann Punkt 6 (Städte, Fabriken und Flugplätze im Nebel als Symbol ohne Stufe, auch ganz nah; Transportflüge sichtbar; Schienen bleiben wie heute), dann Punkt 3 (eroberte Städte kaputt), zuletzt Punkt 4 (Züge: erst Bilder und Fehlerliste zeigen, dann auf meine Auswahl warten). Offene Fragen: den Vorschlag im Plan nehmen. det.js muss gleich bleiben. Pro Punkt ein Commit, Szene, Doku, Tests, Bilder. Nicht auf main ohne mein OK.
 ```
