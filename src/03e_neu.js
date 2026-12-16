@@ -191,6 +191,25 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 204, date: '16.12.2026', title: 'Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt', lang: true, pixel: true,
+      text: 'Oben rechts sind es vier Knöpfe weniger. «L» ist weg: Fremde Länder sind immer in ihrer Farbe eingefärbt, dein eigenes zeigt nur seine Grenze, darunter die Landschaft. «Handelswege» (B), Ton und Vollbild stehen jetzt im Menü (☰); Shift + B geht weiter. Auf dem Handy hat die Leiste damit wieder Luft.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 110, y: 100, box: [0, 0, 150, 200], troops: 60000, gold: 2000000, build: [[UT.CITY, 100, 90, 4]] },
+      foes: [{ name: 'Ostlan', x: 200, y: 100, box: [150, 0, 300, 200], troops: 50000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Hier sind es jetzt vier Knöpfe weniger. Handelswege, Ton und Vollbild: im Menü.', el: '#bMenu' }]
+    },
+    {
+      n: 203, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
+      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
+      map: { w: 300, h: 200, seed: 914, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
+      me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 300000 },
+      foes: [{ name: 'Brenn', x: 230, y: 100, box: [150, 0, 300, 200], troops: 70000 }],
+      allow: ALL, quest: none,
+      loop: [1, 8, function (Q, k) { thick(Q, 112, k % 2 ? 4 : 1); }],
+      tips: [{ text: 'Hier standen die zwei Knöpfe. Verdichten: Taste V halten oder doppelt tippen.', el: '#ctrl' }]
+    },
+    {
       n: 202, date: '15.12.2026', title: 'Langes Spiel: Forschungsbaum verständlicher', lang: true, research: true,
       text: 'Unter jedem Kästchen steht jetzt sein Name. Gesperrte haben ein Schloss und darunter den Grund: «in 12 min», bis ihre Stufe aufgeht (vorher stand «15′», das sah aus wie Level 15), oder «zuerst Flugplatz», wenn noch etwas fehlt. Die drei echten Wahlen «entweder oder» stehen in einem Rahmen mit «oder»; tippst du eines an, steht dort, was du damit ausschliesst. Was nicht zusammengehört, steht mit Abstand: «Infrastruktur» und «Totaler Krieg» sind kein Paar. Hier läuft eine Forschung, einige sind erforscht.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

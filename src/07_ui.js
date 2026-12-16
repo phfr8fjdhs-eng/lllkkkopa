@@ -226,10 +226,10 @@
     applyVol();
     delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
-    // 14.12.2026 (Blackout: «every country coloured, except your own»): on by default, also for a
-    // choice saved before (fillV); the own realm keeps only its border (overlay in src/06h_pixmap.js)
-    if (cfg.fillV !== 2) { cfg.fill = true; cfg.fillV = 2; }
-    if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = !!cfg.fill;   // 13.12.2026: option «Länder einfärben»
+    // 14.12.2026 (Blackout: «every country coloured, except your own»): the own realm keeps only its
+    // border (overlay in src/06h_pixmap.js). 16.12.2026: always so, the option «Länder einfärben» is gone
+    delete cfg.fill; delete cfg.fillV;
+    if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = true;
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
@@ -435,7 +435,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -519,7 +519,6 @@
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
-      if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -851,7 +850,7 @@
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn(); fillBtn(); fitHud();
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = PIX || !h.post || !game.netz; $('bRes').hidden = !game.res; fitHud();   // (16.12.2026: «Verdichten», «Ausdünnen» not in the pixel version, the keys V and Shift + V stay)
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -1187,32 +1186,12 @@
   }
   let setBack = 'menu';
   // round 14: option «Blaue Spur» (pixel version only, src/06k_spur.js): the trade routes view, Shift + B
-  function spurBtn() {
-    const b = $('bSpur');
-    if (!b) return;
-    b.hidden = !(PIX && G.Spur && game && game.phase !== 'spawn');
-    b.setAttribute('aria-pressed', G.Spur && G.Spur.show ? 'true' : 'false');
-  }
+  // (16.12.2026: no button in the tools any more, a line in the menu instead)
   function spurToggle() {
     if (!G.Spur) return;
     G.Spur.show = !G.Spur.show;
-    spurBtn();
+    if ($('mSpur')) $('mSpur').checked = G.Spur.show;
     toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
-  }
-  // 13.12.2026: option «Länder einfärben» (pixel version only): every realm tinted in its colour at
-  // every zoom, not only far (G.PIX_STYLE.fill, src/06h_pixmap.js overlay); Shift + L, the button «L»,
-  // or on the start screen. Only the picture: the tiles' overlays are made again (src/06j_pixworld.js verOf)
-  function fillBtn() {
-    const b = $('bFill');
-    if (!b) return;
-    b.hidden = !(PIX && G.PIX_STYLE && game && game.phase !== 'spawn');
-    b.setAttribute('aria-pressed', G.PIX_STYLE && G.PIX_STYLE.fill ? 'true' : 'false');
-  }
-  function fillToggle() {
-    if (!PIX || !G.PIX_STYLE) return;
-    G.PIX_STYLE.fill = cfg.fill = !G.PIX_STYLE.fill;
-    saveCfg(); fillBtn();
-    toast(cfg.fill ? 'Länder eingefärbt' : 'Länder nur mit Grenzen');
   }
   // Plan 1, step 2 (15.12.2026): the size of the controls, pixel version only (CSS in template.html):
   // cfg.ui in steps, «−» and «+» in the tools and in the menu. Three groups get their own factor: the
@@ -1382,6 +1361,8 @@
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
+      (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
+      (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       (game.lv && game.lv.def.show ? '<button class="btn ghost" data-act="nwRetry" type="button">Nochmals von vorn</button><button class="btn ghost" data-act="quit" type="button">Zur Liste der Änderungen</button>'
@@ -1389,6 +1370,7 @@
         : '<button class="btn ghost" data-act="quit" type="button">Spiel beenden</button>'), 'menu');
     $('mMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('mSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    if ($('mSpur')) $('mSpur').addEventListener('change', function () { if (G.Spur.show !== this.checked) spurToggle(); });
   }
   function setSound(kind, v) {
     cfg[kind] = v; saveCfg();
@@ -1406,6 +1388,7 @@
     if (what === 'help') { showHelp(false); return; }
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
     if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
+    if (what === 'full') { fsToggle(); closeModal(); return; }
     if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }
@@ -2691,7 +2674,7 @@
         row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), 'Geplante Schläge feuern') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
-      (PIX ? row(K('Shift') + K('L'), 'Länder einfärben ein/aus') + row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
+      (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
       (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K('R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
       row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
@@ -3111,7 +3094,6 @@
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
-      if (k === 'l' && e.shiftKey && PIX) { fillToggle(); return; }   // 13.12.2026: «Länder einfärben»
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -3221,8 +3203,6 @@
       closeThrustCard();
     });
     $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
-    if ($('bSpur')) $('bSpur').addEventListener('click', spurToggle);
-    if ($('bFill')) $('bFill').addEventListener('click', fillToggle);
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }
@@ -3497,8 +3477,6 @@
     $('bPause').innerHTML = svg('pause', 18);
     $('bHome').innerHTML = svg('home', 18);
     $('bRes').innerHTML = svg('table', 18);
-    if ($('bSpur')) $('bSpur').innerHTML = '<b>B</b>';
-    if ($('bFill')) $('bFill').innerHTML = '<b>L</b>';
     $('bNet').innerHTML = svg('net', 18);
     // dots close together (more troops here) and far apart (fewer)
     const dots = function (pts) { return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.1" fill="currentColor"/>'; }).join('') + '</svg>'; };

@@ -10,6 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  204: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
+  203: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)
   202: (g) => g.human.tech && g.human.tech.blitz === 1 && g.human.tech.tief === -1 && (g.human.lab || []).some((r) => r.id === 'rak1'),   // (15.12.2026: the research tree with names, locks, «or» frames; on the page only)
   201: (g) => g.human.units.some((u) => u.type === UT.CITY && u.level === 6) && !g.human.units.some((u) => u.uni),   // (15.12.2026: «Uni» opens the tree, «Uni bauen» there; on the page only)
   200: (g) => g.human.units.some((u) => u.type === UT.PORT),   // (15.12.2026: the build bar in the middle, with names; on the page only)

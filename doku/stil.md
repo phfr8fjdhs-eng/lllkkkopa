@@ -96,7 +96,7 @@ Grenzland hat Raketen und Flugzeuge, darum sind die Städte von heute. **Schalte
 - **Felder:** achsparallele Parzellen in vier ruhigen Farben, Hecken mit einzelnen Bäumen, Furchen nur nah; nur um Städte und in Flusstälern.
 - **Wege:** 3 Kunstpixel, geschwungen, Rand gemischt, neben den Schienen; ab Stufe C zwischen Städten heller Stein (5).
 - **Zeichen:** Bahnsteigdach statt grüner Punkt (nur nah), Stufenzahl nur beim Zeigen, Namen in der Pixelschrift.
-- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, zweifarbig (13.12.2026: eigene helle Kante, dunkle Linie, Farbstreifen; fremde dunkle Linie mit heller Kante innen), Option «Länder einfärben» (`fill`, Shift + L); Nebel als grau-blauer Schleier mit ausgefranstem Rand.
+- **Grenzen und Nebel:** pro Kunstpixel (`G.PixMap.overlay`, eigener Worker): glatte Grenzen, zweifarbig (13.12.2026: eigene helle Kante, dunkle Linie, Farbstreifen; fremde dunkle Linie mit heller Kante innen), fremde Länder eingefärbt, das eigene nicht (`fill`, auf der Seite immer an; der Schalter «L» ist seit 16.12.2026 weg); Nebel als grau-blauer Schleier mit ausgefranstem Rand.
 - **Ausbreitung** (15.12.2026): Die Gebiete der Kacheln im Bild wechseln im Takt (`ovBeat`, 200 ms) alle zusammen, das alte Bild geht in 200 ms ins neue über (`ovFadeMs`, nur mit Grafikkarte, auf dem Handy aus).
 
 ### Merkmale der Vorlage (Songs of Conquest)
