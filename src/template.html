@@ -743,6 +743,14 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nk.sel { outline: 3px solid #fff; outline-offset: 2px; }
 #techCard .nk:hover { filter: brightness(1.15); }
 #techCard .nside { flex: 0 0 230px; max-width: 230px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
+/* 16.12.2026: the info panel swiped aside and the tab that stays (src/07_ui.js, techSide) */
+#techCard .nbody { overflow-x: clip; }
+#techCard .nside { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#techCard .nhide { float: right; width: 40px; height: 40px; margin: -8px -10px 0 4px; padding: 0; border: 0; background: none; color: #c8d2da; font: 700 26px/1 var(--display); cursor: pointer; }
+#techCard .ntab { flex: 0 0 40px; align-self: stretch; min-height: 150px; padding: 0; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; color: #f2f4f6; cursor: pointer; touch-action: pan-y; }
+#techCard .ntab > * { position: sticky; top: 14px; display: block; } #techCard .ntab { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding-top: 12px; }
+#techCard .ntab i { font: 700 26px/1 var(--display); font-style: normal; color: var(--cc); } #techCard .ntab b { top: 52px; writing-mode: vertical-rl; font: 600 15px var(--display); letter-spacing: .03em; }
+#techCard .nhide:hover, #techCard .ntab:hover { filter: brightness(1.25); }
 #techCard .nside .nhd { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } #techCard .nside .nhd svg { fill: var(--cc); flex: none; }
 #techCard .nside .nst { display: block; font: 700 19px var(--display); color: #f2f4f6; }
 #techCard .nside small { color: var(--muted); } #techCard .nside small i { color: var(--accent); font-style: normal; }
@@ -785,7 +793,7 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tfund .btn { flex: none; width: auto; margin: 0; padding: 4px 12px; }
 #techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #techCard .tfund > div { flex: 1 1 420px; margin: 0; } #techCard .tfund .btn { padding: 5px 4px; font-size: 12.5px; }
 #techCard .notes { margin: 6px 0 0; } #techCard .notes .btn { display: inline-flex; width: auto; padding: 5px 14px; margin: 0 0 0 8px; font-size: 13px; vertical-align: middle; }
-@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; } #techCard .ncards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; width: 100%; } #techCard .ncard { max-width: 100%; } }
+@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; max-width: none; box-sizing: border-box; } #techCard .ntab { flex: none; width: 100%; min-height: 44px; flex-direction: row; justify-content: center; align-items: center; padding: 0 12px; } #techCard .ntab > * { position: static; } #techCard .ntab b { writing-mode: horizontal-tb; } #techCard .ncards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; width: 100%; } #techCard .ncard { max-width: 100%; } }
 #techCard .tlab { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 8px 0; }
 #techCard .tslot { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; background: rgba(111,183,255,.12); border: 1px solid rgba(111,183,255,.5); }
 #techCard .tslot .tname { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }

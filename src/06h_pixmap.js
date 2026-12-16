@@ -994,7 +994,10 @@
       // picture; toward the water the quay edge comes from the coast (render)
       blob(r - 4, r - 4, 2);
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
-      R(-r, -r + 8, r, r - 4, MAT.LAWN); R(-r, 4, r, 11, MAT.RUNWAY); R(-r + 6, -r + 8, r - 6, -2, MAT.APRON); R(-3, -2, 1, 4, MAT.APRON);
+      // 16.12.2026: the picture brings runway, taxiways and apron itself (src/06d_pixart.js, airfield);
+      // under it only a mown meadow with round corners, a little wider (it shows between the taxiways)
+      const aw = [21, 25, 30, 36, 44][st] + 2, ah = [18, 20, 24, 27, 29][st] + 2;
+      for (let y = -ah; y <= ah; y++) { const c = Math.max(0, Math.abs(y) - ah + 5); R(-aw + c, y, aw - c, y + 1, MAT.LAWN); }
     } else {                   // military (round 12: a patch of paving, before concrete in a fenced square)
       blob(r - 1, r - 1, 1);
     }

@@ -1507,6 +1507,7 @@
       const d = $('tDetail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
+    if (what.indexOf('tinfo:') === 0) { techInfo(what === 'tinfo:1'); return; }
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }
     if (what.indexOf('tstop:') === 0) { act({ k: 'resstop', id: what.slice(6), say: 'Forschung gestoppt, die Punkte bleiben' }); return; }
@@ -1733,6 +1734,7 @@
     sonar: ['Sonar', 'warship'], bs3: ['Geschütze', 'battleship'], ub2: ['Leise U-Boote', 'sub'], abws: ['Abwehrschiff', 'abm'], marinf: ['Marineinf.', 'troops'],
     mar4: ['Flak an Bord', 'warship'], bs4: ['Granaten', 'battleship'], ub4: ['Torpedos', 'sub'], traeger: ['Träger', 'carrier'], ub3: ['Raketen-U-Boot', 'sub'], geleit: ['Geleitschutz', 'carrier']
   };
+  let techSwipe = null, techSwiped = -1e9;
   let techSel = '', techHtml = '', techPress = false, techDrag = null;   // techPress: a finger or button is down, so a click is not lost to a redraw
   let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
   let techHold = null, techHeld = 0;   // a finger held on a box (long press: into the queue), when that last happened
@@ -1895,11 +1897,16 @@
     treeW = Math.max(treeW, W);
     return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + frames + labels + boxes + '</div></div>';
   }
+  // 16.12.2026 (Blackout: «the box with the infos, let me swipe it away and back»): the panel can be swiped
+  // aside (or put away with its arrow); a narrow tab stays, a swipe or a tap on it brings the panel back.
+  // Kept in the settings (cfg.techInfo), so it stays away the next time too. The swipe: techSwipe below.
   function techSide(h, run, free, unis) {
     const L = G.LANG, st = techSel && G.TECH_BY[techSel];
-    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
+    if (cfg.techInfo === false) return '<button type="button" class="ntab' + (st ? ' c-' + techCardOf(st.br).k : '') + '" data-act="tinfo:1" aria-label="Infos zeigen">' + '<i>‹</i><b>Infos' + (st ? ': ' + esc(st.name) : '') + '</b></button>';
+    const hide = '<button type="button" class="nhide" data-act="tinfo:0" title="Infos ausblenden (oder wegwischen)" aria-label="Infos ausblenden">›</button>';
+    if (!st) return '<div class="nside">' + hide + '<b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
     const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
-    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
+    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail">' + hide + '<div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
       '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
       (st.or && x.cls !== 'gone' && x.cls !== 'done' ? '<p class="norw"><b>Entweder oder:</b> Erforschst du das, kannst du ' + G.TECH.filter(function (o) { return o.or === st.or && o.id !== st.id; }).map(function (o) { return '«' + esc(o.name) + '»'; }).join(', ') + ' in diesem Spiel nicht mehr erforschen.</p>' : '') +
       techNeed(h, st, run) +
@@ -1915,6 +1922,7 @@
   }
   // Plan 1, step 4 (15.12.2026): «Uni bauen» right in the research tree: the largest own city that can
   // take one (built, no university yet, level uniLevel or more), or the reason none can
+  function techInfo(on) { cfg.techInfo = on; saveCfg(); if (modalKind === 'tech') showTech(); }
   function uniPick(h) {
     const L = G.LANG;
     let n = 0, best = null;
@@ -3361,6 +3369,38 @@
       if (box && box.scrollWidth > box.clientWidth + 2) techDrag = { box: box, x: e.clientX, left: box.scrollLeft };
     });
     document.addEventListener('pointermove', function (e) { if (techDrag) techDrag.box.scrollLeft = techDrag.left - (e.clientX - techDrag.x); });
+    // 16.12.2026: the info panel follows a sideways swipe and goes (a third of its width, 60 to 90 px, or a
+    // quick flick); let go before, it slides back. A swipe on the tab brings it back (a tap does too).
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      const el = modalKind === 'tech' && e.button === 0 && e.target.closest('#techCard .nside, #techCard .ntab');
+      techSwipe = el ? { el: el, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false, tab: el.classList.contains('ntab') } : null;
+    });
+    document.addEventListener('pointermove', function (e) {
+      const w = techSwipe;
+      if (!w) return;
+      const dx = e.clientX - w.x, dy = e.clientY - w.y;
+      if (!w.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { techSwipe = null; return; }   // up or down: the window scrolls
+        if (Math.abs(dx) < 10) return;
+        w.on = true; w.el.style.transition = 'none';
+      }
+      w.dx = dx;
+      if (!w.tab) { w.el.style.transform = 'translateX(' + dx + 'px)'; w.el.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / (w.el.offsetWidth * 1.2))); }
+    });
+    const swipeEnd = function (e) {
+      const w = techSwipe;
+      techSwipe = null;
+      if (!w || !w.on) return;
+      techSwiped = performance.now();   // (the click after it is not a tap on a button under the finger)
+      const far = Math.abs(w.dx), quick = performance.now() - w.t < 300 && far > 35;
+      if (e.type !== 'pointercancel' && w.tab && far > 20) { techInfo(true); return; }
+      if (e.type === 'pointercancel' || w.tab || !(quick || far > Math.max(60, Math.min(90, w.el.offsetWidth / 3)))) { w.el.style.transition = 'transform .15s, opacity .15s'; w.el.style.transform = ''; w.el.style.opacity = ''; return; }
+      w.el.style.transition = 'transform .15s, opacity .15s'; w.el.style.transform = 'translateX(' + (w.dx > 0 ? 110 : -110) + '%)'; w.el.style.opacity = '0';
+      setTimeout(function () { techInfo(false); }, 150);
+    };
+    document.addEventListener('pointerup', swipeEnd);
+    document.addEventListener('pointercancel', swipeEnd);
+    $('modalCard').addEventListener('click', function (e) { if (performance.now() - techSwiped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
     // 16.12.2026: right click on a box of the research tree, or a finger held on it: into the queue
     $('modalCard').addEventListener('contextmenu', function (e) {
       const b = modalKind === 'tech' && e.target.closest('#techCard [data-act^="tsel:"]');

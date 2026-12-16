@@ -3512,7 +3512,11 @@
   // no picture is built), 1 = only the models, between them a short crossfade. Only the zoom
   // decides, with a gap between the way in and the way out; a turn back during a fade goes on
   // from where the fade is, so nothing jumps.
-  let MODEL = 0, SYMA = 1;
+  // 16.12.2026 («villages, factories and boats flicker when I zoom», test/flackern.js): with the two shares
+  // adding up to 1 a building was a quarter see-through in the middle of the fade. Now one of the two always
+  // covers: the new one comes in over the old one, which stays full until then and only goes after that
+  // (signs 1 and models 0 to 1, then models 1 and signs 1 to 0; going out the other way round).
+  let MODEL = 0, SYMA = 1, MODA = 1, SIGNA = 0;   // MODA, SIGNA: alpha of the models and of the signs
   View.prototype.lodStep = function (zz, now) {
     const L = G.PIXLOD;
     if (this.lodOn === undefined) { this.lodOn = zz >= L.modelIn; this.lodT = -1e9; }
@@ -3523,13 +3527,14 @@
     }
     const t = within((now - this.lodT) / L.fadeMs, 0, 1), e = t * t * (3 - 2 * t);
     MODEL = this.lodOn ? e : 1 - e;
+    MODA = Math.min(1, 2 * MODEL); SIGNA = Math.min(1, 2 * (1 - MODEL));
     return MODEL;
   };
   View.prototype.drawStructures = function (ctx, g, z, ox, oy) {
     if (PIXEL) {
       // during a fade both: the signs fading out, the models fading in
-      if (MODEL < 1) { SYMA = 1 - MODEL; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
-      SYMA = MODEL; ctx.globalAlpha = SYMA;
+      if (MODEL < 1) { SYMA = SIGNA; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
+      SYMA = MODA; ctx.globalAlpha = SYMA;
       this.drawStructuresPix(ctx, g, z, ox, oy);
       SYMA = 1; ctx.globalAlpha = 1;
       return;
@@ -3615,15 +3620,17 @@
         const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
-        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
+        // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
+        if (!w && u.built && kind === 'city' && PW_U) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built && !PW_U) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
-          const o = u.owner;
-          ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
-          ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1.5, 3, 3);
-          top = y - 2;
+          ctx.globalAlpha = veil ? 0.55 : 1;
+          structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
+          ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
       } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
       if (veil) ctx.globalAlpha = SYMA;
@@ -4234,8 +4241,8 @@
   };
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
     const cw = this.cw, ch = this.ch, us = g.units;
-    if (PIXEL) { ctx.globalAlpha = MODEL; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
-    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? 1 - MODEL : 1;   // the plain ships, fading out in a crossfade
+    if (PIXEL) { ctx.globalAlpha = MODA; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
+    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? SIGNA : 1;   // the plain ships, fading out in a crossfade
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
@@ -4286,7 +4293,7 @@
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM) { ctx.globalAlpha = sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -4315,7 +4322,7 @@
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
         // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
-        if (SYM) { ctx.globalAlpha = sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -4323,7 +4330,7 @@
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (SYM) { ctx.globalAlpha = sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -4379,15 +4386,10 @@
       const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';
       const wMax = (HULLS[key] || HULLS.war0)[0] * shipPx(zz);
       // round 10, block 4 (point 17): a troop boat too small for its model is drawn as its sign
-      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); continue; }
+      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); HULL.add(u); continue; }
       const yy = y + (((bob + u.id) & 1) && wMax > 40 ? 1 : 0);
       const w = PD.blitFit(ctx, pic, u.owner, x, yy, wMax, u0, dpr, mirror, 'mid');
-      if (!w) {
-        const o = u.owner;
-        ctx.fillStyle = o.css || ('rgb(' + o.r + ',' + o.g + ',' + o.b + ')');
-        ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1, 3, 2);
-        continue;
-      }
+      if (!w) continue;   // not built yet: drawUnitList draws its sign (16.12.2026, before a dot of 3 × 2 pixels)
       let hb = HB.get(u);
       if (!hb) { hb = { cx: 0, cy: 0, w: 0 }; HB.set(u, hb); }
       hb.cx = PD.lastX + w / 2; hb.cy = PD.lastTop + PD.lastH * 0.55; hb.w = w;
