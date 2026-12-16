@@ -2022,7 +2022,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //           to the host after baseLeave ticks
   //   tier*, uni*  research: tiers open at tierFrom ticks of play and a step of a tier costs
   //           tierCost points x the step's w; one step per university at once; a university (city upgrade from level uniLevel, at most uniMax,
-  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp x (1 + level / 10); the
+  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp, whatever the size of its city; the
   //           first one already from level firstUniLevel for firstUniCost (Plan 3, step 4)
   //   warCity  Plan 3, step 4: a nation may attack players and nations once its cities have this many
   //           levels together, at the latest warAt ticks after the start (nations do not upgrade cities)
@@ -2061,7 +2061,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.09, shelter2: 0.3,
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
@@ -5776,8 +5776,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       loop: [3, 12, function (Q) { Q.boat(Q.foe[0], 60, 52, 4000); }]
     },
     {
-      n: 220, date: '16.12.2026', title: 'Langes Spiel: Forschung etwas langsamer', lang: true, research: true,
-      text: 'Eine Uni bringt ein Viertel weniger Punkte, jede Forschung dauert also ein Drittel länger. Eine Forschung der ersten Stufe braucht mit einer Uni in einer Stadt auf Stufe 3 jetzt 1:08 statt 0:51, in einer Stadt auf Stufe 10 0:44 statt 0:33. Je grösser die Stadt der Uni, desto schneller. Hier forscht deine Uni (Stadt auf Stufe 3) an «Blitzkrieg».',
+      n: 220, date: '16.12.2026', title: 'Langes Spiel: jede Uni forscht gleich schnell', lang: true, research: true,
+      text: 'Jede Uni bringt gleich viele Punkte, 1,2 pro Sekunde, egal wie gross ihre Stadt ist. Bisher war eine Uni in einer grossen Stadt schneller (1,2 · (1 + Stadtstufe / 10)). Eine Forschung der ersten Stufe dauert jetzt mit jeder Uni 1:07, vorher mit einer Stadt auf Stufe 3 0:51, auf Stufe 10 0:33. Grössere Forschungen dauern entsprechend länger. Hier forscht deine Uni an «Blitzkrieg».',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 120, 100, 3]] },
       foes: [], allow: ALL, quest: none,
@@ -9619,7 +9619,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Universities are an upgrade of a city (u.uni), at most G.LANG.uniMax, only in cities of level
   // uniLevel or more; they cost gold to build and keep, and every one brings research points (the
   // larger the city, the more). 16.12.2026: one university works on one step (p.lab): as many
-  // steps run at once as there are universities (labCap), the best university on the first; a
+  // steps run at once as there are universities (labCap), in the order of labUnis; a
   // university with nothing to do brings nothing. From 29.11.2026 up to 4 ran with any number of
   // universities, the points shared out among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
@@ -9887,8 +9887,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Points per tick p's universities bring now, all running steps together.
   Game.prototype.labRate = function (p) { let r = 0; for (const x of this.labRates(p)) r += x; return r; };
-  // Points per tick of a university: uniRp x (1 + level / 10) of its city.
-  Game.prototype.uniRate = function (u) { return G.LANG.uniRp * (1 + u.level / 10); };
+  // Points per tick of a university: uniRp, the size of its city makes no difference (16.12.2026;
+  // until then uniRp x (1 + level / 10) of its city, with uniRp 0.12 and for a few hours 0.09).
+  Game.prototype.uniRate = function () { return G.LANG.uniRp; };
   // Every 10 ticks: universities work and cost their upkeep; nations take what their time allows.
   Game.prototype.langResearch = function () {
     const L = G.LANG, ps = this.players;
@@ -20551,8 +20552,10 @@ void main() {
       }
       // «Langes Spiel»: shelters, an upgrade of the city
       if (game.lang && near.type === UT.CITY) {
-        if (near.uni) btns += '<div class="uprow"><small>Uni: ' + (h.lab && h.lab.length ? 'forscht mit an ' + h.lab.length + ' Sache' + (h.lab.length > 1 ? 'n' : '') : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
-        else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
+        if (near.uni) {
+          const r = h.lab && h.lab[game.labUnis(h).indexOf(near)];   // one university, one step (16.12.2026)
+          btns += '<div class="uprow"><small>Uni: ' + (r ? 'forscht an «' + esc(G.TECH_BY[r.id].name) + '»' : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
+        } else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
       }
       if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';

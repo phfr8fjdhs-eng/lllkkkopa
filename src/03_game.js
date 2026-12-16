@@ -125,7 +125,7 @@
   //           to the host after baseLeave ticks
   //   tier*, uni*  research: tiers open at tierFrom ticks of play and a step of a tier costs
   //           tierCost points x the step's w; one step per university at once; a university (city upgrade from level uniLevel, at most uniMax,
-  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp x (1 + level / 10); the
+  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp, whatever the size of its city; the
   //           first one already from level firstUniLevel for firstUniCost (Plan 3, step 4)
   //   warCity  Plan 3, step 4: a nation may attack players and nations once its cities have this many
   //           levels together, at the latest warAt ticks after the start (nations do not upgrade cities)
@@ -164,7 +164,7 @@
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.09, shelter2: 0.3,
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,

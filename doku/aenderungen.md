@@ -10,12 +10,12 @@ Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.
 - **Boote weit weg** («beim Rauszoomen fahren die Boote schräg»): Unterhalb von 24 Bildpunkten ist ein Truppenboot ein Zeichen (Runde 10). Das Zeichen kannte nur links und rechts, ein Boot nach Nordosten zeigte also waagrecht und rutschte seitwärts. Jetzt gibt es es in 8 Richtungen wie das Modell: der Rumpf in Schritten von 45° gedreht (nächster Pixel), Licht oben und Schatten unten nach dem Drehen, Umriss und Rand darum (17 × 17). Die Richtung wechselt erst, wenn der Kurs 30° davon abweicht, damit es auf einer Zickzackroute nicht flackert.
 - Geprüft, nicht geändert: Ein Bootangriff, den man bei der Landung mit einem Gegenangriff abfängt, endet im Spiel sofort, mit und ohne Worker (`?worker=0`); das Warnzeichen danach gehört zum nächsten Boot, das schon unterwegs ist. Nationen ohne Landnachbarn schicken ihrem Gegner etwa alle 10 s ein Boot (Entscheid alle 4 bis 8 s, halbe Chance, höchstens 2 unterwegs); in Messungen ohne Krieg kam in 10 Minuten kein Boot. Noch nicht geändert.
 
-## Langes Spiel: Forschung etwas langsamer (16.12.2026, Szene 220)
-Wunsch aus dem Gespräch: «ein bisschen langsamer sollte es schon gehen».
-- Eine Uni bringt 0.9 · (1 + Stadtstufe / 10) Punkte pro Sekunde statt 1.2 (`G.LANG.uniRp` 0.12 → 0.09 pro Tick). Jede Forschung dauert ein Drittel länger.
-- Eine Forschung der Stufe 1 (80 Punkte): Uni in einer Stadt auf Stufe 3 1:08 statt 0:51, Stufe 5 0:59 statt 0:44, Stufe 10 0:44 statt 0:33. Stufe 3 (250 Punkte, Gewicht 1) mit einer Stadt auf Stufe 10: 2:19 statt 1:44.
-- Die erste Forschung kommt damit etwa 20 Sekunden später (Plan 3, Schritt 4: vorher 7,3 bis 10,2 Minuten). Nationen forschen nicht mit Unis und sind nicht betroffen.
-- Szene 220.
+## Langes Spiel: jede Uni forscht gleich schnell (16.12.2026, Szene 220)
+Wünsche aus dem Gespräch: «ein bisschen langsamer sollte es schon gehen», dann «wie gross die Stadt ist, macht keinen Unterschied, wie schnell die Uni ist».
+- Eine Uni bringt 1.2 Punkte pro Sekunde (`G.LANG.uniRp` 0.12 pro Tick, `uniRate`), egal wie gross ihre Stadt ist. Vorher 1.2 · (1 + Stadtstufe / 10). Für ein paar Stunden am 16.12. galt 0.9 · (1 + Stadtstufe / 10) (nur langsamer).
+- Eine Forschung der Stufe 1 (80 Punkte) dauert jetzt mit jeder Uni 1:07. Vorher mit einer Stadt auf Stufe 3 0:51, auf Stufe 5 0:44, auf Stufe 10 0:33. Stufe 3 (250 Punkte, Gewicht 1): 3:28, vorher mit Stufe 10 1:44.
+- Die erste Forschung (erste Uni in einer Stadt auf Stufe 3) kommt damit etwa 15 Sekunden später als bisher. Nationen forschen nicht mit Unis und sind nicht betroffen.
+- Im Baumenü einer Stadt mit Uni steht jetzt, woran genau diese Uni forscht («forscht an «Radarstation»»), statt «forscht mit an 2 Sachen».
 
 ## Langes Spiel: eine Uni forscht an einer Sache (16.12.2026, Szene 219)
 Wunsch aus dem Gespräch: «mit einer Uni kann man mehrere Sachen forschen, das sollte nicht sein».
