@@ -14,11 +14,13 @@ const SEEN = {
   // y 40 to 90 gone, shared by you and Brenna, never more than 1000 of its 2000 tiles in a second
   213: (g) => { const b = g.players.find((p) => p && p.name === 'Brenna'); return g.human.tiles > 2 * b.tiles && g.maxTroops(g.human) < 0.3 * g.maxTroops(b); },
   // (16.12.2026) the big pocket (3000 tiles) falls in some 15 s, never more than 5 % of it in a second
+  220: (g) => { const h = g.human, r = h.lab && h.lab[0]; return !!r && r.id === 'blitz' && Math.abs(g.labRate(h) - 0.09 * 1.3) < 1e-9; },
+  219: (g) => { const h = g.human; return !!h.lab && h.lab.length === 2 && g.labCap(h) === 2 && !!h.queue && h.queue.join() === 'abw1'; },
   218: (g) => { const h = g.human; return !!h.lab && h.lab.length === 1 && h.lab[0].id === 'auf1' && !!h.queue && h.queue.join() === 'auf2,abw1'; },
   217: (g) => { const h = g.human, b = g.players.find((p) => p && p.name === 'Brenna'), t = b && b.border.values().next().value; const a = t !== undefined ? g.actionsAt(h, t) : null; return !!a && a.locked === true && a.why === G.WAR_LOCK && g.uniNeed(h).lv === 3 && g.uniNeed(h).cost === 250000; },
   214: (g, s) => { const W = g.W, own = g.owner; let me = 0; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) if (own[y * W + x] === g.human.id) me++; if (s.prev !== undefined) s.max = Math.max(s.max || 0, s.prev - me); s.prev = me; return g.ticks > 100 && me === 0 && s.max <= 250; },
   212: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'), b = g.players.find((p) => p && p.name === 'Brenna'); let n = 0, me = 0, br = 0; for (let y = 40; y < 90; y++) for (let x = 160; x < 200; x++) { const o = g.owner[y * g.W + x]; if (o === v.id) n++; else if (o === g.human.id) me++; else if (o === b.id) br++; } if (s.last !== undefined && s.last - n > 1000) s.bad = true; s.last = n; return !s.bad && n === 0 && me > 200 && br > 200; },
-  219: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path),   // (16.12.2026: the own band, the boat sign in 8 directions; on the page only)
+  221: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path),   // (16.12.2026: the own band, the boat sign in 8 directions; on the page only)
   215: (g) => g.human.out.length >= 3,   // (16.12.2026: three own attacks fold into one line in the pixel version; on the page only)
   211: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
   210: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)
@@ -55,7 +57,7 @@ const SEEN = {
   187: (g) => SEEN[173](g),   // (14.12.2026: no siding with a waiting train; on the page only; same map as 182)
   186: (g) => g.units.filter((u) => u.active && u.type === G.UT.WARSHIP).length === 2 && g.units.filter((u) => u.type === G.UT.DEFENSE).length === 3,   // (13.12.2026: borders, fill and the hover cards show on the page only; two ships and three posts to point at)
   185: (g) => g.rails && g.rails.length > 0 && g.units.some((u) => u.active && u.type === UT.TRAIN && u.owner === g.human),   // (Zug-Zoom: the stop near, the train gone into the town further out, show on the page only; an own train runs)
-  183: (g) => (g.human.lab || []).length === 4,   // (13.12.2026: the new research window; four steps running, as 160)
+  183: (g) => (g.human.lab || []).length === 2,   // (13.12.2026: the new research window; since 16.12.2026 one step per university, two)
   184: (g) => SEEN[173](g),   // (13.12.2026: trains at the station, on the page only; same map as 173)
   182: (g) => SEEN[173](g),   // (13.12.2026: one station a town shows on the page only; same map as 173)
   181: (g) => SEEN[175](g),   // (13.12.2026: the three stages of the zoom show on the page only; same towns as 175)
@@ -82,7 +84,7 @@ const SEEN = {
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
   161: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0 && g.mk.hold[4] === g.lv.foes[0].id; },
-  160: (g) => (g.human.lab || []).length === 4,   // four steps at once
+  160: (g) => (g.human.lab || []).length === 2,   // four steps at once until 16.12.2026; now one per university, two
   159: (g, s) => {   // interceptors go up against a cruise missile and against an atom bomb
     for (const f of g.fx) if (f.k === 'tracer' && f.sam === 1) { if (f.t === UT.ATOM) s.a = true; if (f.t === UT.CRUISE) s.c = true; }   // the starts (fx stays in the list here)
     for (const u of g.units) if (u.active && u.type === UT.SAMM && u.target) { if (u.target.type === UT.ATOM) s.a = true; if (u.target.type === UT.CRUISE) s.c = true; }

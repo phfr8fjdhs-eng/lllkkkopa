@@ -11,8 +11,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 219 | 16.12. | Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung | Nur auf der Pixel-Seite. Du auf der Insel unten links, Tunesien oben rechts; alle 12 s fährt ein Boot von Tunesien schräg über die Meerenge zu deiner Nordküste |
-| 218 | 16.12. | Langes Spiel: Warteschlange für die Forschung | Zwei Städte mit Uni; «Radarstation» läuft, «Grösserer Radarkreis» und «Flugabwehr» stehen in der Warteschlange |
+| 221 | 16.12. | Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung | Nur auf der Pixel-Seite. Du auf der Insel unten links, Tunesien oben rechts; alle 12 s fährt ein Boot von Tunesien schräg über die Meerenge zu deiner Nordküste |
+| 220 | 16.12. | Langes Spiel: Forschung etwas langsamer | Eine Uni in einer Stadt auf Stufe 3 forscht an «Blitzkrieg» (1:08) |
+| 219 | 16.12. | Langes Spiel: eine Uni forscht an einer Sache | Zwei Städte mit Uni; zwei Forschungen laufen, die dritte wartet in der Warteschlange |
+| 218 | 16.12. | Langes Spiel: Warteschlange für die Forschung | Eine Uni (zwei Städte); «Radarstation» läuft, «Grösserer Radarkreis» und «Flugabwehr» stehen in der Warteschlange |
 | 217 | 16.12. | Langes Spiel: andere Länder erst nach der ersten Forschung angreifen | Du mit einer Stadt auf Stufe 3 und 400 000 Gold, rechts Brenna; der Angriff auf Brenna ist gesperrt, bis die Uni steht und etwas erforscht ist |
 | 215 | 16.12. | Pixel-Version: kein Verdichten von Hand, Angriffe in einer Zeile, kein Platz «Uni» | Nur auf der Pixel-Seite. Du in der Mitte, Brenna, Varnholm und Ostlan rundum; alle 6 s greifst du jeden an, der noch keinen Angriff von dir hat; Tipp zeigt auf die Zeile der Angriffe |
 | 214 | 16.12. | Langes Spiel: grosser Kessel fällt in 20 Sekunden | Ein Stück deines Landes (60 × 50 Felder) liegt in Varnholm, Brenna berührt es an der kurzen Seite. Nach 30 s fällt es in 15 s von aussen nach innen (Varnholm 2400, Brenna 600). Prüfung: der Kessel ist weg, in keiner Sekunde fallen mehr als 250 Felder. |

@@ -4,11 +4,27 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 219)
+## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 221)
 Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.
 - **Eigener Rand** («dass man beim Rand die Farbe besser sieht»): Das Band in der eigenen Farbe innen an der Grenze ist nah 11 statt 7 Kunstpixel breit, mittel 5 statt 2, stärker gesättigt (`ownSat` 1,6 statt 1,3) und läuft von 0,95 auf 0,5 Deckkraft aus statt von 0,9 auf 0,4 (`G.PIX_STYLE.ownBand`, `ownBandMid`, `ownSat`). Damit das Band Platz hat, sucht `G.PixMap.overlay` nah 14 statt 10 und mittel 7 statt 3 Pixel weit nach der Grenze (`WETB` in `06j` gleich). Gemessen mit `test/ausbreitung.js welt 15 6`: Überlagerung im Mittel 121 ms vorher, 122 ms nachher.
 - **Boote weit weg** («beim Rauszoomen fahren die Boote schräg»): Unterhalb von 24 Bildpunkten ist ein Truppenboot ein Zeichen (Runde 10). Das Zeichen kannte nur links und rechts, ein Boot nach Nordosten zeigte also waagrecht und rutschte seitwärts. Jetzt gibt es es in 8 Richtungen wie das Modell: der Rumpf in Schritten von 45° gedreht (nächster Pixel), Licht oben und Schatten unten nach dem Drehen, Umriss und Rand darum (17 × 17). Die Richtung wechselt erst, wenn der Kurs 30° davon abweicht, damit es auf einer Zickzackroute nicht flackert.
 - Geprüft, nicht geändert: Ein Bootangriff, den man bei der Landung mit einem Gegenangriff abfängt, endet im Spiel sofort, mit und ohne Worker (`?worker=0`); das Warnzeichen danach gehört zum nächsten Boot, das schon unterwegs ist. Nationen ohne Landnachbarn schicken ihrem Gegner etwa alle 10 s ein Boot (Entscheid alle 4 bis 8 s, halbe Chance, höchstens 2 unterwegs); in Messungen ohne Krieg kam in 10 Minuten kein Boot. Noch nicht geändert.
+
+## Langes Spiel: Forschung etwas langsamer (16.12.2026, Szene 220)
+Wunsch aus dem Gespräch: «ein bisschen langsamer sollte es schon gehen».
+- Eine Uni bringt 0.9 · (1 + Stadtstufe / 10) Punkte pro Sekunde statt 1.2 (`G.LANG.uniRp` 0.12 → 0.09 pro Tick). Jede Forschung dauert ein Drittel länger.
+- Eine Forschung der Stufe 1 (80 Punkte): Uni in einer Stadt auf Stufe 3 1:08 statt 0:51, Stufe 5 0:59 statt 0:44, Stufe 10 0:44 statt 0:33. Stufe 3 (250 Punkte, Gewicht 1) mit einer Stadt auf Stufe 10: 2:19 statt 1:44.
+- Die erste Forschung kommt damit etwa 20 Sekunden später (Plan 3, Schritt 4: vorher 7,3 bis 10,2 Minuten). Nationen forschen nicht mit Unis und sind nicht betroffen.
+- Szene 220.
+
+## Langes Spiel: eine Uni forscht an einer Sache (16.12.2026, Szene 219)
+Wunsch aus dem Gespräch: «mit einer Uni kann man mehrere Sachen forschen, das sollte nicht sein».
+- **Vorher:** bis 4 Forschungen gleichzeitig (`G.LANG.labMax`), egal wie viele Unis; die Punkte aller Unis teilten sich gleichmässig auf.
+- **Jetzt:** so viele gleichzeitig wie Unis (`labCap`, höchstens 3). Jede laufende Forschung bekommt die Punkte einer Uni, die beste Uni die erste (`labUnis`, `labRates`); eine Uni ohne Arbeit bringt nichts, kostet aber weiter Unterhalt. Forschungsgeld zahlt nur eine Uni, die arbeitet. `labMax` ist weg.
+- Eine einzelne Forschung dauert mit mehreren Unis jetzt so lange wie mit der einen Uni, an der sie läuft (vorher: alle Punkte auf eine, also schneller).
+- Geht eine Uni verloren (Stadt erobert), kommt ihre Sache vorne in die Warteschlange; die Punkte bleiben. Die Warteschlange füllt jede freie Uni.
+- Anzeige: «1 von 2 laufen», die Restzeit pro Forschung nach ihrer Uni, «jede Uni forscht schon (Rechtsklick: Warteschlange)».
+- `test/lang.js`: eine Uni eine Sache, drei Unis drei, Punkte pro Uni, Uni weg. Szene 218 hat jetzt nur eine Uni, sonst begänne die zweite Sache sofort.
 
 ## Gespielt mit Plan 3, Schritt 1 bis 3 (16.12.2026)
 Stand `main` 70cdbd1 (Schritt 1, Schritt 2 mit Kessel in höchstens 20 s, Schritt 3 «Land bringt kaum Truppen», dazu Plan 1 Bedienung).

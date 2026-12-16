@@ -1,6 +1,6 @@
-# Plan: Sachen für später (Stand 15.12.2026)
+# Plan: Sachen für später (Stand 16.12.2026)
 
-Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Phase 2 genauere Version auf Steam.
+Inhalt: Punkt 1 Links zu Discord, YouTube, Instagram, TikTok; Punkt 2 Seite für Modding; Punkt 3 eroberte Städte sehen kaputt aus; Punkt 4 Züge überarbeiten; Punkt 5 Flackern beim Zoomen; Punkt 6 Nebel bei Schienen, Flugplätzen und Flügen; Phase 2 genauere Version auf Steam.
 
 Sammlung von Wünschen von Blackout, die noch nicht gebaut sind. Neue Punkte kommen unten dazu. Ist ein Punkt gebaut, wird er hier abgehakt und in `doku/aenderungen.md` beschrieben.
 
@@ -51,6 +51,69 @@ Wunsch von Blackout (15.12.2026): «danach gibt es eine Seite für Modding und E
 - Zuerst nur den Karten-Editor bauen, und die Waffen später?
 - Sollen auch Gebäude (Preis, Stufen) und Einheiten änderbar sein, oder nur Waffen?
 
+## 3. Eroberte Städte sehen kaputt aus (noch nicht gebaut)
+Wunsch von Blackout (16.12.2026): Wenn man eine Stadt erobert, sieht sie danach kaputt aus, im Pixel-Stil. Nur Pixel-Version, nur Anzeige.
+
+**Heute:** Eine eroberte Stadt gilt im Langen Spiel als besetzt (`u.taken`, `G.LANG.occTicks` = 2 Minuten). Man sieht das nur daran, dass sie grau ist und einen Balken hat. Ein Bild «beschädigt» (verkohlte Stellen, Rauch) gibt es schon: `damaged` in `src/06d_pixart.js`.
+
+**Vorschlag**
+- Direkt nach der Eroberung: verkohlte Häuser, fehlende Dächer, Rauch. Das Stadtbild der Stufe bleibt gleich, damit man das Level weiter erkennt.
+- Während der 2 Minuten repariert sich die Stadt in 2 bis 3 sichtbaren Schritten. Ist der Balken voll, sieht sie wieder normal aus.
+- Weit weg ein kleines Zeichen für «kaputt» statt Rauch. Rauch nur ganz nah (Speicher, Handy).
+- Bilder erst bauen, wenn eine kaputte Stadt zu sehen ist. Speicher vorher und nachher messen.
+- Im Nebel bleibt auch eine kaputte Stadt versteckt.
+
+**Offen (braucht Blackout)**
+- Nur Städte, oder auch Fabriken und Häfen?
+- Nur Aussehen, oder soll die Stadt auch eine Stufe verlieren? Vorschlag: nur Aussehen.
+
+## 4. Züge anschauen und überarbeiten (noch nicht gebaut)
+Wunsch von Blackout (16.12.2026): «die Züge müssen bearbeitet werden, angeschaut werden».
+
+- Zuerst anschauen, dann ändern: Bilder und kurze Filme auf jeder Zoomstufe (Fahrt, Kurve, Brücke, Bahnhof, Wenden), daraus eine feste Liste der Fehler. Blackout wählt aus, was gemacht wird.
+- Dann die Liste abarbeiten, ohne endlose Prüfrunden (höchstens 2 Kontrollen, Rest notieren).
+- Frühere Entscheide gelten weiter: ein Bahnhof pro Stadt, ein Gleis, einfache schmale Gleise (gerade, 45°, 90°).
+
+**Offen (braucht Blackout)**
+- Was stört am meisten: Aussehen, Grösse, Tempo, Halt am Bahnhof oder der Weg der Gleise? Ein Bildschirmfoto hilft.
+
+## 5. Flackern beim Rein- und Rauszoomen (Fehler, noch nicht behoben)
+Meldung von Blackout (16.12.2026): Beim Rein- und Rauszoomen flackern Dörfer, Fabriken, Boote und so weiter.
+
+**Verdacht aus dem Code, noch nicht nachgestellt**
+- Beim Wechsel vom Zeichen zum Modell (`lodStep`, `drawStructures` in `src/06_view.js`, `G.PIXLOD`) wird das eine durchsichtig, während das andere erscheint. In der Mitte sind beide halb durchsichtig, das Gebäude wird also kurz blasser.
+- Neue Bilder haben ein Zeitbudget pro Bild (`buildMs`). Ist ein Modell noch nicht fertig, könnte es kurz fehlen.
+- Boden und Gebäude wechseln die Stufe vielleicht nicht im selben Moment.
+
+**Wie**
+1. Nachstellen: langsam und schnell zoomen, Bild für Bild aufnehmen, am Computer und mit Handy-Einstellung. Messen, wie oft ein Gebäude oder Schiff blasser wird oder fehlt.
+2. Regel: Das alte Bild bleibt voll stehen, bis das neue fertig ist, dann blendet das neue darüber. Nie beide gleichzeitig durchsichtig.
+3. Gleich für Dörfer, Städte, Fabriken, Häfen, Schiffe, Boote, Züge und Flugzeuge.
+
+**Fertig, wenn:** in der Aufnahme auf keinem Bild etwas fehlt oder blasser wird, und das Zoomen nicht langsamer ist als vorher (`test/zoom_schnell.js`, `test/zoomladen.js`).
+
+## 6. Nebel: Schienen, Flugplätze und Flüge (noch nicht gebaut)
+Wunsch von Blackout (16.12.2026). Nur Pixel-Version, nur Anzeige (`det.js` bleibt gleich).
+
+**a) Schienen: zuerst Nebel aufdecken oder direkt verbinden?**
+- **Heute:** Das Spiel verbindet schon direkt, der Nebel spielt keine Rolle. Eine Fabrik schliesst eigene Stationen und die von Verbündeten in Reichweite an (`src/04b_rail.js`). Das eigene Land liegt nie im Nebel.
+- **Empfehlung: so lassen.** Müsste man zuerst aufdecken, wären Fabriken am Anfang schwächer, und neue Verbündete könnte man erst später anschliessen. Dazu müsste der Nebel in die Simulation, heute ist er nur Anzeige.
+- Fremde Schienen bleiben im Nebel versteckt, sonst verraten sie die Städte.
+
+**Entscheid von Blackout (16.12.2026):** Städte und Fabriken bleiben im Nebel versteckt (wie seit dem 15.12.2026, Häfen ebenso). Von den Gebäuden werden nur die Flugplätze immer sichtbar.
+
+**b) Flugplätze immer sichtbar**
+- Wo ein Flugplatz gebaut wird, wissen alle, auch im Nebel (heute versteckt, `fogHides`). Er erscheint schon, während er gebaut wird.
+- Sichtbar sind Ort und Besitzer. Stufe und Flugzeuge darauf sieht man erst ohne Nebel.
+- Folge: Man kann Flugplätze im Nebel gezielt bombardieren.
+
+**c) Transportflüge immer sichtbar**
+- Frachtflugzeuge (`UT.CARGO`) sieht man immer, auch im Nebel, mit der Richtung, in die sie fliegen. Das ändert den Entscheid vom 15.12.2026 (dort wurden sie versteckt).
+- Das genaue Ziel wird nicht angezeigt, auch nicht beim Antippen. Landet ein Flugzeug im Nebel bei einer versteckten Stadt, blendet es vorher aus, sonst verrät es die Stadt.
+
+**Offen (braucht Blackout)**
+- Gilt «Flüge immer sichtbar» auch für Bomber, Jäger und Aufklärer? Vorschlag: nein, sonst bringen Radar und Tarnbomber kaum noch etwas.
+
 ## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
 Wunsch von Blackout (15.12.2026): «Phase zwei: das Game ist komplett genauer und braucht mehr Speicher, das laden wir auf Steam rauf. Die Map wird genauer und wird schon vorher runtergeladen, und somit alles auch, und alles ist dort 100 Prozent flüssiger.»
 
@@ -97,4 +160,9 @@ Lies CLAUDE.md und doku/plan-zukunft.md, Punkt 1. Bau die Links zu Discord, YouT
 ## Startnachricht Punkt 2 (zum Kopieren)
 ```
 Lies CLAUDE.md und doku/plan-zukunft.md, Punkt 2. Bau zuerst den Karten-Editor auf einer eigenen Seite docs/modding.html: Gelände malen, Startpunkte setzen, Grösse begrenzt, speichern als .json und Code, im Startbildschirm unter «Eigene Karte» laden, Probespielen gegen Bots. Ein Mod ist nur Daten, mit Prüfsumme für den Mehrspieler; nie in Spielen um Geld. det.js muss gleich bleiben. Szene, Doku, Tests. Nicht auf main ohne mein OK.
+```
+
+## Startnachricht Punkt 3 bis 6 (zum Kopieren)
+```
+Lies CLAUDE.md und doku/plan-zukunft.md, Punkt 3 bis 6. Nur Pixel-Version. Reihenfolge: zuerst Punkt 5 (Flackern beim Zoomen: nachstellen, messen, beheben), dann Punkt 6 (Flugplätze und Transportflüge im Nebel sichtbar, Schienen bleiben wie heute), dann Punkt 3 (eroberte Städte kaputt), zuletzt Punkt 4 (Züge: erst Bilder und Fehlerliste zeigen, dann auf meine Auswahl warten). Offene Fragen: den Vorschlag im Plan nehmen. det.js muss gleich bleiben. Pro Punkt ein Commit, Szene, Doku, Tests, Bilder. Nicht auf main ohne mein OK.
 ```

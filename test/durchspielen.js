@@ -97,7 +97,7 @@ const t0 = Date.now(), log = (...a) => console.log('[' + ((Date.now() - t0) / 10
       const big = cities.filter((u) => u.level >= L.uniLevel && !u.uni).sort((a, b) => b.level - a.level)[0];
       if (big && unis < L.uniMax && h.gold > L.uniCost * 1.1) order({ k: 'uni', t: big.tile });
       else if (!big && cities.length && h.gold > 1.2e6) { const u = cities.sort((a, b) => b.level - a.level)[0]; if (u.level < 20) order({ k: 'up', t: u.tile, n: 1 }); }
-      if (unis && (h.lab || []).length < L.labMax && G.TECH) {
+      if (unis && (h.lab || []).length < unis && G.TECH) {
         const open = G.TECH.filter((t) => !g.has(h, t.id) && !(h.lab || []).some((r) => r.id === t.id) && !g.techWhy(h, t.id));
         if (open.length) order({ k: 'research', id: open[rnd(open.length)].id });
       }

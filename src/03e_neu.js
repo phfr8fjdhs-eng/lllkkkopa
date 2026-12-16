@@ -196,21 +196,39 @@
   }
   G.NEUES = [
     {
-      n: 219, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
+      n: 221, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
       text: 'Am Rand deines Landes siehst du deine Farbe besser: Das Band innen an der Grenze ist breiter (nah 11 statt 7 Kunstpixel, mittel 5 statt 2), kräftiger gefärbt und läuft langsamer aus. Und ein Truppenboot weit weg zeigt jetzt in 8 Richtungen dorthin, wohin es fährt; bisher zeigte das Zeichen nur nach links oder rechts, und ein Boot nach Nordosten rutschte seitwärts übers Wasser. Hier schickt Tunesien alle 12 Sekunden ein Boot schräg über die Meerenge.',
-      map: { w: 200, h: 140, seed: 1219, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },
+      map: { w: 200, h: 140, seed: 1221, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },
       me: { x: 45, y: 95, box: [0, 40, 100, 140], troops: 200000, gold: 300000 },
       foes: [{ name: 'Tunesien', x: 155, y: 45, box: [100, 0, 200, 100], troops: 300000 }],
       allow: ALL, quest: none, cam: [100, 70, 2],
       loop: [3, 12, function (Q) { Q.boat(Q.foe[0], 60, 52, 4000); }]
     },
     {
+      n: 220, date: '16.12.2026', title: 'Langes Spiel: Forschung etwas langsamer', lang: true, research: true,
+      text: 'Eine Uni bringt ein Viertel weniger Punkte, jede Forschung dauert also ein Drittel länger. Eine Forschung der ersten Stufe braucht mit einer Uni in einer Stadt auf Stufe 3 jetzt 1:08 statt 0:51, in einer Stadt auf Stufe 10 0:44 statt 0:33. Je grösser die Stadt der Uni, desto schneller. Hier forscht deine Uni (Stadt auf Stufe 3) an «Blitzkrieg».',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 120, 100, 3]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.research(Q.me, 'blitz', -1); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung und siehst, wie lange es noch dauert.', el: '#techFab' }]
+    },
+    {
+      n: 219, date: '16.12.2026', title: 'Langes Spiel: eine Uni forscht an einer Sache', lang: true, research: true,
+      text: 'Bisher liefen bis zu vier Forschungen gleichzeitig, auch mit nur einer Uni; die Punkte teilten sich auf. Jetzt forscht jede Uni an genau einer Sache: Mit einer Uni läuft eine Forschung, mit drei Unis drei. Jede bekommt die Punkte ihrer eigenen Uni, die grösste Stadt nimmt die erste. Was keinen Platz hat, wartet in der Warteschlange und beginnt, sobald eine Uni frei wird. Hier hast du zwei Unis: Zwei Forschungen laufen, die dritte wartet.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'auf1', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung: «2 von 2 laufen».', el: '#techFab' }]
+    },
+    {
       n: 218, date: '16.12.2026', title: 'Langes Spiel: Warteschlange für die Forschung', lang: true, research: true,
-      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier läuft «Radarstation», danach kommen zwei weitere.',
+      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier hast du eine Uni: «Radarstation» läuft, danach kommen zwei weitere.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
       foes: [], allow: ALL, quest: none,
-      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
       tips: [{ text: 'Hier öffnest du die Forschung. Rechtsklick auf ein Kästchen: in die Warteschlange.', el: '#techFab' }]
     },
     {
