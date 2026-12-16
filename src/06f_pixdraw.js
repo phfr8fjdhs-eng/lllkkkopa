@@ -165,13 +165,18 @@
     if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * (G.PIX_VIEW.grid ? 0.5 : G.PIX_VIEW.gy / 4); } }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
     else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
-    let X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
+    // 16.12.2026 («beim Reinzoomen bewegen sich Städte und Flugplätze»): while the zoom glides between two
+    // stages the landscape grows smoothly (z, src/06j_pixworld.js blitTile), the picture here only in
+    // whole steps on its art-pixel grid, so it slid over the ground and jumped back. Now it grows with the
+    // landscape (f) while the zoom is between whole numbers; at rest f is whole and all is as before.
+    const f = D.fixed && D.fixed.f !== undefined && Math.abs(D.fixed.f - n) > 1e-3 ? D.fixed.f : n;
+    let X0 = Math.round(x * dpr - ax * f), Y0 = Math.round(y * dpr - ay * f);
     // (review 6.3: buildings sat half an art pixel off the landscape's grid) on the grid of the map's art
     // pixels (a ship, 'mid', moves freely)
-    if (D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
-    const w = q.w * n / dpr, h = q.h * n / dpr;
+    if (f === n && D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
+    const w = q.w * f / dpr, h = q.h * f / dpr;
     ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
-    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv); D.lastLv = lv;
+    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = f / dpr * (1 << lv); D.lastLv = lv;
     return w;
   };
 

@@ -12,6 +12,13 @@ Wunsch aus dem Gespräch: «wenn man Rechtsklick gedrückt hält, kann man einen
 - **Nebel (Langes Spiel):** Eigene Kriegsschiffe heben den Nebel 40 · S Felder um sich herum auf (`SHIP_SEE`), wie Flugzeuge. Die Zellen, durch die sie gefahren sind, bleiben 5 Minuten offen (`SHIP_WAKE`, 3000 Ticks), dann zieht der Nebel wieder zu (zuerst 30 Sekunden, dann Wunsch «schon so 5 min»). Dort sieht man fremde Schiffe und Gebäude. Nur Anzeige (`fogScan`), wie der ganze Nebel; Radarschiffe sehen weiter ihren grossen Kreis.
 - Ein erster Versuch am selben Tag zeigte am Ziel eine eigene weisse Nebelwolke; die ist wieder weg.
 - Nur Bedienung und Anzeige (`src/07_ui.js`: `shipPickIn`, `shipGroupSend`; `src/06_view.js`: `drawShipOrders`, `fogScan`). Das Spiel bekommt dieselben Befehle `ship` und `dock` wie für ein einzelnes Schiff, die Simulation ist unverändert.
+## Pixel-Version: Gebäude rutschen beim Zoomen nicht mehr (16.12.2026, Szene 226)
+Meldung von Blackout nach Szene 221: «Städte und Flugplätze flattern immer noch, wenn man reinzoomt bewegen sie sich.»
+- **Ursache:** Während die Ansicht zwischen zwei Stufen gleitet, zeichnet `PW.draw` die Landschaft stufenlos (`z`), `PixDraw.blitFit` die Gebäude aber nur in ganzen Vielfachen `n` und auf dem Raster der Kunstpixel. Ein Gebäude war darum bis zu doppelt so gross wie der Boden darunter, rutschte über ihn und sprang beim Halt zurück.
+- **Jetzt:** `PD.fixed.f` (`src/06_view.js`) ist die genaue Grösse der Landschaft. Solange sie nicht ganzzahlig ist (beim Gleiten), zeichnet `blitFit` das Bild mit `f` und ohne Raster. Im Stillstand ist `f` ganz, alles wie vorher (scharfe Pixel). Schiffe, Züge, Flugzeuge (`PD.blit`) unverändert.
+- **Gemessen** mit `test/wackeln.js` (neu: Mitte und Grösse jedes Gebäudes in Feldern, Bild für Bild beim Hineinzoomen), Szene 163: grösster Sprung einer Stadt Stufe 40 von 0,81 auf 0,11 Felder, die Grösse schwankt bei Fabrik und Hafen ×1,09 statt ×2,0, bei grossen Städten ×1,01 statt ×1,07 bis 1,34. Übrig bleibt der Wechsel vom Zeichen zum gezeichneten Gebäude bei Zoom 11 (anderes Bild, kein Rutschen). `test/flackern.js` weiter ohne Befund.
+- Nur Anzeige.
+
 ## Langes Spiel: «bereit / alle» bei Bomben und Flugzeugen (16.12.2026, Szene 224)
 Meldung von Blackout: Die Anzeige, wie viele Atombomben oder Flugzeuge man gerade abfeuern kann, stimmt nicht. Nach 6 Abschüssen steht beim Nachladen nur 0, obwohl man die Silos hat; bei Flugzeugen steht gar nichts.
 - `ownBadge` in `src/07_ui.js` zeigt jetzt «bereit/alle» (zum Beispiel `2/6`), sobald nicht alles bereit ist, sonst nur die Zahl. Darüber steht «2 von 6 bereit».

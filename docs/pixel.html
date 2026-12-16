@@ -5147,6 +5147,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 226, date: '16.12.2026', title: 'Pixel-Version: Städte und Flugplätze rutschen beim Zoomen nicht mehr', lang: true, pixel: true,
+      text: 'Beim Hineinzoomen wuchs die Landschaft stufenlos, die Gebäude aber nur in ganzen Schritten. Darum rutschten Städte, Häfen, Fabriken und Flugplätze kurz über den Boden und sprangen dann zurück. Jetzt wachsen sie genau gleich mit wie der Boden unter ihnen. Die Ansicht zoomt hier von selbst hinein und hinaus; du kannst auch selbst zoomen.',
+      map: { w: 340, h: 235, rough: 3, seed: 956, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 280, 149, 12], [UT.CITY, 170, 60, 12], [UT.CITY, 120, 90, 40], [UT.FACTORY, 220, 90, 8]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { [[150, 125, 3], [190, 125, 15]].forEach(function (a) { Q.g.levelPlace(Q.me, 3.5, a[0], a[1], a[2]); }); }]],
+      look: zoomTour
+    },
+    {
       n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
       text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 5 Minuten offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
       map: Object.assign({ seed: 925 }, STRAIT),
@@ -14915,13 +14924,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (anchor === 'plate') { if (q.cx !== undefined) { ax = q.cx; ay = q.cy; } else { ax = q.w / 2; ay = q.ay - q.w * (G.PIX_VIEW.grid ? 0.5 : G.PIX_VIEW.gy / 4); } }   // middle of the plate's diamond
     else if (anchor === 'mid') { ax = q.w / 2; ay = q.h / 2; }
     else { ax = mirror ? q.w - q.ax : q.ax; ay = q.ay; }
-    let X0 = Math.round(x * dpr - ax * n), Y0 = Math.round(y * dpr - ay * n);
+    // 16.12.2026 («beim Reinzoomen bewegen sich Städte und Flugplätze»): while the zoom glides between two
+    // stages the landscape grows smoothly (z, src/06j_pixworld.js blitTile), the picture here only in
+    // whole steps on its art-pixel grid, so it slid over the ground and jumped back. Now it grows with the
+    // landscape (f) while the zoom is between whole numbers; at rest f is whole and all is as before.
+    const f = D.fixed && D.fixed.f !== undefined && Math.abs(D.fixed.f - n) > 1e-3 ? D.fixed.f : n;
+    let X0 = Math.round(x * dpr - ax * f), Y0 = Math.round(y * dpr - ay * f);
     // (review 6.3: buildings sat half an art pixel off the landscape's grid) on the grid of the map's art
     // pixels (a ship, 'mid', moves freely)
-    if (D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
-    const w = q.w * n / dpr, h = q.h * n / dpr;
+    if (f === n && D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
+    const w = q.w * f / dpr, h = q.h * f / dpr;
     ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
-    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv); D.lastLv = lv;
+    D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = f / dpr * (1 << lv); D.lastLv = lv;
     return w;
   };
 
@@ -21424,7 +21438,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
-    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.f = z * dpr / PWK * (1 << lv); PD.fixed.n = Math.max(1, Math.round(PD.fixed.f)); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
