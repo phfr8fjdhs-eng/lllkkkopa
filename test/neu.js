@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  224: (g) => g.human.units.filter((u) => u.type === UT.SILO && !u.cls && u.ready && u.ready.length === 2).length === 3 && g.human.units.some((u) => u.type === UT.SILO && u.cls === 1),   // (16.12.2026: «bereit/alle» on the buttons; on the page only)
   223: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: the info panel of the research swiped aside; on the page only, test/forschung_wisch.js)
   222: (g) => g.human.units.filter((u) => u.type === UT.SILO && u.cls === 1).map((u) => u.level).join() === '1,3,7,15,40',
   221: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),   // (no flicker in the zoom: on the page only, test/flackern.js)

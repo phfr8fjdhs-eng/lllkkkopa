@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: «bereit / alle» bei Bomben und Flugzeugen (16.12.2026, Szene 224)
+Meldung von Blackout: Die Anzeige, wie viele Atombomben oder Flugzeuge man gerade abfeuern kann, stimmt nicht. Nach 6 Abschüssen steht beim Nachladen nur 0, obwohl man die Silos hat; bei Flugzeugen steht gar nichts.
+- `ownBadge` in `src/07_ui.js` zeigt jetzt «bereit/alle» (zum Beispiel `2/6`), sobald nicht alles bereit ist, sonst nur die Zahl. Darüber steht «2 von 6 bereit».
+- Neu gezählt: Kurzstreckenrakete (`SRBM`), U-Boot mit Marschflugkörpern (nur mit der Forschung, wie `subCan`), Flugzeuge (freie Plätze von Flugplätzen und Trägern, wie `planeCheck`).
+- Ein Silo, das gerade eine Waffe scharf macht (`u.arm`), zählt nicht mehr als bereit (es kann dann auch nicht feuern, siehe `readySilo`).
+- Nur Anzeige.
+
 ## Forschung: Infos wegwischen (16.12.2026, Szene 223)
 Wunsch von Blackout: Das Kästchen mit den Infos in der Forschung soll man wegwischen und wieder herwischen können. Gilt für jedes Lange Spiel.
 - Das Kästchen (`.nside`) folgt dem Finger zur Seite und geht ab einem Drittel seiner Breite (60 bis 90 Pixel) oder bei einem schnellen Wisch weg, sonst rutscht es zurück. Hoch und runter blättert wie bisher. Am Computer geht es mit der Maus oder dem Pfeil `›`.

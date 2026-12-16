@@ -196,6 +196,15 @@
   }
   G.NEUES = [
     {
+      n: 224, date: '16.12.2026', title: 'Langes Spiel: bereit von allen bei Bomben und Flugzeugen', lang: true,
+      text: 'Die kleine Zahl auf den Knöpfen der Bomben, Raketen und Flugzeuge zeigt jetzt, wie viele gerade bereit sind und wie viele du insgesamt hast, zum Beispiel 2/6. Vorher stand beim Nachladen nur 0, und bei Bombern, Aufklärern und der Kurzstreckenrakete fehlte die Zahl ganz. Ein Silo, das gerade eine Bombe scharf macht, zählt nicht als bereit.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 20000000, build: [[UT.CITY, 150, 100, 6], [UT.SILO, 110, 80, 2], [UT.SILO, 190, 80, 2], [UT.SILO, 150, 140, 2]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.levelPlace(Q.me, 3.5, 100, 130, 3); }]],
+      tips: [{ text: 'Unten in der Leiste «Raketen» und «Flugzeuge» öffnen und die kleine Zahl oben rechts anschauen.', el: '#hotbar' }]
+    },
+    {
       n: 223, date: '16.12.2026', title: 'Langes Spiel: Infos in der Forschung wegwischen', lang: true, research: true,
       text: 'Das Kästchen mit den Infos im Forschungsfenster kannst du jetzt zur Seite wegwischen, dann ist mehr Platz für den Baum. Es bleibt eine schmale Lasche «Infos»: darüber wischen oder antippen holt es zurück. Am Computer geht es auch mit dem Pfeil oben rechts im Kästchen. Das Spiel merkt sich, ob du es weggewischt hast.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

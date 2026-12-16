@@ -5146,6 +5146,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 224, date: '16.12.2026', title: 'Langes Spiel: bereit von allen bei Bomben und Flugzeugen', lang: true,
+      text: 'Die kleine Zahl auf den Knöpfen der Bomben, Raketen und Flugzeuge zeigt jetzt, wie viele gerade bereit sind und wie viele du insgesamt hast, zum Beispiel 2/6. Vorher stand beim Nachladen nur 0, und bei Bombern, Aufklärern und der Kurzstreckenrakete fehlte die Zahl ganz. Ein Silo, das gerade eine Bombe scharf macht, zählt nicht als bereit.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 20000000, build: [[UT.CITY, 150, 100, 6], [UT.SILO, 110, 80, 2], [UT.SILO, 190, 80, 2], [UT.SILO, 150, 140, 2]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.levelPlace(Q.me, 3.5, 100, 130, 3); }]],
+      tips: [{ text: 'Unten in der Leiste «Raketen» und «Flugzeuge» öffnen und die kleine Zahl oben rechts anschauen.', el: '#hotbar' }]
+    },
+    {
       n: 223, date: '16.12.2026', title: 'Langes Spiel: Infos in der Forschung wegwischen', lang: true, research: true,
       text: 'Das Kästchen mit den Infos im Forschungsfenster kannst du jetzt zur Seite wegwischen, dann ist mehr Platz für den Baum. Es bleibt eine schmale Lasche «Infos»: darüber wischen oder antippen holt es zurück. Am Computer geht es auch mit dem Pfeil oben rechts im Kästchen. Das Spiel merkt sich, ob du es weggewischt hast.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
@@ -19344,19 +19353,28 @@ void main() {
     const T = game.ticks;
     if (game.lang && (t === UT.SILO || t === FIELD)) { const k = t === FIELD ? 1 : 0; let n = 0; for (const u of h.units) if (u.type === UT.SILO && (u.cls || 0) === k) n++; return { n: n, cls: '' }; }
     if (t === UT.SAM || t === ABM || t === RADAR) { const k = t === ABM ? 1 : t === RADAR ? 2 : 0; let n = 0; for (const u of h.units) if (u.type === UT.SAM && u.built && (u.cls || 0) === k) n += game.lang ? game.samShotsOf(u) : u.level || 1; return { n: n, cls: '' }; }
-    if (t === UT.ATOM || t === UT.HYDRO || t === UT.MIRV || t === UT.CRUISE) {
-      let n = 0, silos = 0;
+    // 16.12.2026: «bereit / alle», so the count does not drop to a bare 0 while every launcher reloads;
+    // «Langes Spiel» also the short-range missile, a missile submarine (with its research) and the
+    // planes (free slots of airfields and carriers). A silo that is arming a weapon cannot fire.
+    const rt = real(t).u;
+    if (rt === UT.ATOM || rt === UT.HYDRO || rt === UT.MIRV || rt === UT.CRUISE || rt === UT.SRBM || (game.lang && G.isPlane(rt))) {
+      const plane = game.lang && G.isPlane(rt);
+      let n = 0, all = 0;
       for (const u of h.units) {
-        if (u.type !== UT.SILO || !u.built || !u.ready || u.cls) continue;
-        silos++;
+        if (!u.ready) continue;
+        if (plane) { if (!G.isField(u)) continue; }
+        else if (u.type === UT.WARSHIP) { if (!(game.lang && u.cls === 2 && game.subCan(h, rt))) continue; }
+        else if (u.type !== UT.SILO || !u.built || u.cls) continue;
+        all += u.ready.length;
+        if (u.arm) continue;
         for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) n++;
       }
-      return silos ? { n: n, cls: n ? ' ammo' : ' ammo empty', show: true } : { n: 0, cls: '' };
+      return all ? { n: n, all: all, cls: n ? ' ammo' : ' ammo empty', show: true } : { n: 0, cls: '' };
     }
     if (t <= UT.CLOAK) { let n = 0; for (const u of h.units) if (u.type === t) n++; return { n: n, cls: '' }; }
     return { n: 0, cls: '' };
   }
-  function badge(o) { return o.n || o.show ? '<i class="own' + o.cls + '">' + o.n + '</i>' : ''; }
+  function badge(o) { return o.n || o.show ? '<i class="own' + o.cls + '"' + (o.all ? ' title="' + o.n + ' von ' + o.all + ' bereit"' : '') + '>' + o.n + (o.all > o.n ? '/' + o.all : '') + '</i>' : ''; }
   let hotSig = '';
   function renderHotbar() {
     const el = $('hotbar'), h = game.human;
@@ -19368,7 +19386,7 @@ void main() {
       const have = ownBadge(h, b.t);
       return { b: b, key: it.key, cost: wait > 0 ? wait + ' s' : fmt(cost), poor: wait > 0 || (!rich && h.gold < cost), have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + (game.lang && G.PixDraw && G.PixDraw.ships ? 'S' : '') + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + c.have.cls + (c.on ? '*' : ''); }).join('|');
+    const sig = barGroup + ':' + (game.lang && G.PixDraw && G.PixDraw.ships ? 'S' : '') + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
