@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Ganze Runde im Browser gespielt; ausgeschieden ohne alte Zahlen (16.12.2026, Szene 204)
+## Ganze Runde im Browser gespielt; ausgeschieden ohne alte Zahlen (16.12.2026, Szene 205)
 Nach Plan 3, Schritt 1 eine ganze Runde wie ein Spieler, mit dem neuen Test `test/durchspielen.js` (Pixel-Seite `docs/pixel.html` mit Worker, Erde, Grenzland, Tempo 4×), zweimal: Start in Mitteleuropa und Start mit viel freiem Land (`SPAWN=frei`).
 - **Keine Fehler der Seite**, kein NaN, «undefined» oder Infinity im sichtbaren Text, das Spiel stand nie still (37 bis 44 Ticks pro Sekunde bei 4×), Bilder meist unter 50 ms, das längste 183 ms. Runde 1: Ägypten gewinnt nach 44 Minuten mit 43 %. Runde 2: Der Spieler führt ab Minute 1, Uni in Minute 10, nach 20 Minuten 11 Schritte erforscht, nach 70 Minuten alle 72; bei 38 % kommt er ohne Boote nicht weiter, die Runde endet ohne Sieger nach 70 Minuten. Das Endfenster («Sieg!» und «China gewinnt», auch beim Zuschauen nach dem Ausscheiden) eigens geprüft: kommt.
 - **Fehler behoben:** War man ausgeschieden und schaute zu, blieb unten die Leiste mit den letzten Zahlen stehen (Truppen, Gold, «+306/s», Armee), dazu «Verdichten», «Ausdünnen» und «Forschung». Sie wird nur aktualisiert, solange man lebt. Jetzt verschwindet sie (`hud` in `src/07_ui.js`, geprüft bei jedem Bild, weil `stopAim` und die Netzleiste sie wieder zeigen können). Im Browser geprüft, Pixel-Seite und klassisch, auch nach «Zuschauen» und Escape.
@@ -13,6 +13,11 @@ Nach Plan 3, Schritt 1 eine ganze Runde wie ein Spieler, mit dem neuen Test `tes
   - Wer gut startet, hat nach 33 Minuten über 100 Mio. Truppen und 800 Mio. Gold nach 50 Minuten. Das ist Schritt 3 des Plans.
   - Auf der Weltkarte (`spieler.js`, kleiner als die Erde) endet das Lange Spiel seit dem 29./30.11. (Sieg ab 40 %, Antarktis als Nation) nach 20 bis 35 Minuten, am 28.11. nach 44. Auf der Erde dauert es länger (44 Minuten in Runde 1).
   - Runde 1: Ägypten wächst in 2 Minuten von 26 % auf 39 % der Welt.
+## Pixel-Version: Flugzeug anklicken zeigt seine Daten (16.12.2026, Szene 204)
+Wunsch von Blackout: Die Karte eines Flugzeugs (Besitzer, Auftrag, Ziel) gab es nur beim Darüberfahren mit der Maus, auf dem Handy also nie.
+- **Anklicken:** Ein Klick oder Tipp auf ein Flugzeug (eigenes oder fremdes, Bomber, Aufklärer, Jäger, Tarnbomber und jetzt auch Frachtflugzeuge) heftet seine Karte an (`pinU`, `planeTap` in `src/07_ui.js`, Trefferradius 22 Pixel). Sie fliegt neben dem Flugzeug mit (`pinPlace`, jedes Bild aus `drawFrame`), hat einen gelben Rand (`#hov.pin`) und geht weg beim nächsten Klick woanders, bei einem zweiten Klick auf dasselbe Flugzeug, wenn es landet oder im Nebel verschwindet. Der Klick auf ein Flugzeug greift nicht an. Fährt die Maus über eine andere Einheit, zeigt die Karte kurz diese.
+- **Frachtflugzeuge** stehen jetzt auch in der Karte beim Darüberfahren (`hovShip`), mit Ladung und Ziel.
+- Nur Anzeige, nur in der Pixel-Version; die Simulation ist unverändert.
 
 ## Langes Spiel: Angriffe auf Länder langsamer (15.12.2026, Szene 203)
 Plan 3 aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`), Schritt 1. Offen aus dem Ping-Pong-Bug: In ganzen Spielen verloren grosse Reiche in seltenen Fällen noch 40 % in einer Sekunde, immer gegen grosse Übermacht.

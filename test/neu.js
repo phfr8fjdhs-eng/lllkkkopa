@@ -10,10 +10,11 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  204: (g) => !g.human.alive,   // (16.12.2026: out of the game, the own bar goes; on the page only) Varnholm has taken all
+  205: (g) => !g.human.alive,   // (16.12.2026: out of the game, the own bar goes; on the page only) Varnholm has taken all
   // (15.12.2026, Plan 3 step 1: attacks on a realm slower, at most 3 % of a large realm per second)
   // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
   // 3.5 % of it in a second (before, 45 % in the second second)
+  204: (g) => g.units.some((u) => u.active && G.isPlane(u.type)),   // (16.12.2026: a click on a plane pins its card; on the page only, the scene pins the bomber)
   203: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
   202: (g) => count(g, UT.CITY) >= 2,   // (15.12.2026: the loading screen at the start, on the pixel page only; the scene shows it once)
   // (15.12.2026: fog on the pixel page only) Varnholm's town at the border and the one deep inside both stand

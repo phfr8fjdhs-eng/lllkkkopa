@@ -8,10 +8,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 15.12.2026)
+## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 204 | 16.12. | Ausgeschieden: keine alten Zahlen mehr unten | Varnholm erobert dein kleines Land (alle 2 s ein Angriff, bis er läuft; deine Truppen bleiben klein); danach ist die eigene Leiste unten weg |
+| 205 | 16.12. | Ausgeschieden: keine alten Zahlen mehr unten | Varnholm erobert dein kleines Land (alle 2 s ein Angriff, bis er läuft; deine Truppen bleiben klein); danach ist die eigene Leiste unten weg |
+| 204 | 16.12. | Pixel-Version: Flugzeug anklicken zeigt seine Daten | Nur auf der Pixel-Seite. Dein Flugplatz schickt alle 10 s einen Bomber nach Varnholm; die Szene heftet seine Karte an, als hätte man ihn angeklickt |
 | 203 | 15.12. | Langes Spiel: Angriffe auf Länder langsamer | Dein Reich (36 600 Felder) mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 20 s mit 4,8 Mio. an und nimmt höchstens 3 % pro Sekunde. Vor jedem Angriff bekommst du dein Land zurück (`giveBack`) |
 | 202 | 15.12. | Pixel-Version: Ladebild beim Spielstart | Nur auf der Pixel-Seite. Zeigt das Ladebild einmal drei Sekunden lang (die drei Schritte nacheinander); dein Land und Ostland mit je einer Stadt |
 | 201 | 15.12. | Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt | Nur auf der Pixel-Seite. Varnholm hat eine Stadt an der Grenze (sichtbar), die Hauptstadt (Stufe 20), eine Fabrik, einen Hafen und einen Verteidigungsposten tief im Nebel (versteckt) |

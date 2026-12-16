@@ -399,6 +399,7 @@ body.mk #land { top: 96px; }
 #hov dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 7px 0 0; font-size: 12.5px; line-height: 1.3; }
 #hov dt { color: var(--muted); }
 #hov dd { margin: 0; color: var(--ink); }
+#hov.pin { border-color: #f4d35e; box-shadow: 0 0 0 1px #f4d35e, 0 6px 22px rgba(0, 0, 0, 0.45); }
 .tb[aria-pressed=true]#bFill, .tb[aria-pressed=true]#bSpur { color: var(--accent); background: rgba(255, 255, 255, 0.12); }
 #peek { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 7px 12px 8px; min-width: 230px; max-width: min(92vw, 420px); pointer-events: none; }
 .pkTop { display: flex; align-items: center; gap: 8px; }
@@ -5604,7 +5605,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
-      n: 204, date: '16.12.2026', title: 'Ausgeschieden: keine alten Zahlen mehr unten',
+      n: 205, date: '16.12.2026', title: 'Ausgeschieden: keine alten Zahlen mehr unten',
       text: 'Wurde dein Land erobert, blieb unten die Leiste mit deinen Truppen, deinem Gold und «+306/s» stehen, eingefroren auf der letzten Sekunde, dazu «Verdichten», «Ausdünnen» und «Forschung». Jetzt verschwindet sie, sobald du ausgeschieden bist, und du schaust nur noch zu. Hier erobert Varnholm dein kleines Land nach ein paar Sekunden; wähle dann «Zuschauen».',
       map: { w: 200, h: 120, seed: 1204, shapes: [rect(10, 10, 190, 110)] },
       me: { x: 40, y: 60, box: [0, 0, 60, 120], troops: 3000, gold: 100000 },
@@ -5612,6 +5613,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       allow: ALL, quest: none,
       // every 2 s (once the protection at the start is over) until Varnholm attacks; your army stays small
       loop: [1, 2, function (Q) { const f = Q.foe[0]; if (!Q.me.alive || f.out.some(function (a) { return a.active; })) return; Q.me.troops = Math.min(Q.me.troops, 3000); Q.push(f, Q.me, 0.6, 61, 60); }]
+    },
+    {
+      n: 204, date: '16.12.2026', title: 'Pixel-Version: Flugzeug anklicken zeigt seine Daten', lang: true, pixel: true,
+      text: 'Klickst oder tippst du auf ein Flugzeug, bleibt seine Karte offen: wem es gehört, was es tut und wohin es fliegt. Die Karte fliegt neben dem Flugzeug mit, bis du woanders hinklickst oder es landet. Das geht jetzt auch auf dem Handy, wo man nicht mit der Maus darüberfahren kann, und auch für Frachtflugzeuge. Hier ist der Bomber schon angeklickt.',
+      map: { w: 320, h: 160, seed: 1204, shapes: [rect(10, 20, 310, 140)] },
+      me: { x: 40, y: 80, box: [0, 0, 110, 160], troops: 80000, gold: 0, build: [[3.5, 40, 80, 3], [UT.CITY, 60, 60, 4]] },
+      foes: [{ name: 'Varnholm', x: 270, y: 80, box: [110, 0, 320, 160], troops: 120000, build: [[UT.CITY, 250, 70, 6], [UT.FACTORY, 265, 105, 3]] }],
+      allow: ALL, quest: none, cam: [120, 80, 3],
+      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, 250, 70 + (k % 2) * 35); }],
+      // on the page only: as if the player had clicked the bomber, its card stays beside it
+      look: function (v, g) {
+        if (!G.ui || !G.ui.pinDemo) return;
+        const a = v.nwPin && v.nwPin.g === g ? v.nwPin : (v.nwPin = { g: g, u: null });
+        if (a.u && a.u.active) return;
+        a.u = g.units.find(function (u) { return u.active && G.isPlane(u.type); }) || null;
+        if (a.u) G.ui.pinDemo(a.u);
+      }
     },
     {
       n: 203, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
@@ -20656,14 +20674,16 @@ void main() {
   // 13.12.2026 (pixel version): the mouse over a ship, a boat or a plane, an own one too: a card beside
   // the pointer says whose it is and what it is doing (kind, life, cargo, task, reach), so a fleet
   // reads at a glance; only what the player can see (as peekUnit: fog, hidden submarines stay hidden)
-  let hovCX = -1, hovCY = -1;
-  function hovShip(tile) {
-    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, 16 / view.cam.z);
+  // 16.12.2026: a click (or a tap on the phone, which has no mouse to hover) on a plane pins its
+  // card: it stays beside the plane and follows it until the next click elsewhere or the plane is gone
+  let hovCX = -1, hovCY = -1, pinU = null;
+  function hovShip(tile, px) {
+    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, (px || 16) / view.cam.z);
     let best = null, bd = r * r;
     for (const u of g.units) {
       if (!u.active || !u.owner) continue;
       const ty = u.type;
-      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty))) continue;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || ty === UT.CARGO || G.isPlane(ty))) continue;
       if (u.owner !== h) {
         if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
         if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
@@ -20678,6 +20698,11 @@ void main() {
     if (!el) return null;
     let u = null;
     if (PIX && hoverX >= 0 && game && game.phase === 'play' && $('modal').hidden && !netOn && !aim) { const t = view.tileAt(hoverX, hoverY); if (t >= 0) u = hovShip(t); }
+    if (u && u === pinU) u = null;   // the pinned one keeps its card beside the plane, not at the pointer
+    let pinned = false;
+    if (!u && pinU) {
+      if (pinStill()) { u = pinU; pinned = true; } else pinU = null;
+    }
     if (!u) { if (!el.hidden) { el.hidden = true; el.dataset.html = ''; } return null; }
     const h = game.human, q = u.owner, ty = u.type, mine = q === h;
     let tag = mine ? 'Deins' : q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = mine ? 'own' : '';
@@ -20698,6 +20723,10 @@ void main() {
       rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
       if (u.dstPort && u.dstPort.owner) rows.push(['Ziel', 'Hafen von ' + dst(u.dstPort.owner)]);
       if (u.captured) rows.push(['Zustand', 'gekapert']);
+    } else if (ty === UT.CARGO) {
+      kind = 'Frachtflugzeug'; icon = 'recon';
+      rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
+      if (u.tid && game.players[u.tid]) rows.push(['Ziel', dst(game.players[u.tid])]);
     } else if (ty === UT.TRANSPORT) {
       kind = 'Truppenboot'; icon = 'boat';
       rows.push(['An Bord', G.fmtTroops(u.troops) + ' Truppen']);
@@ -20714,8 +20743,42 @@ void main() {
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     el.hidden = false;
-    hovPlace();
+    el.classList.toggle('pin', pinned);
+    if (pinned) pinPlace(); else hovPlace();
     return u;
+  }
+  // the pinned plane still flies and the player may still see it (fog, as in hovShip)
+  function pinStill() {
+    const u = pinU;
+    if (!u || !u.active || !u.owner || !game || game.phase !== 'play' || !$('modal').hidden) return false;
+    if (u.owner !== game.human && game.lang && G.fogHides && G.fogHides(game, u)) return false;
+    return true;
+  }
+  // the pinned card beside its plane, moved every picture (drawFrame) since the plane flies on
+  function pinPlace() {
+    const el = $('hov');
+    if (!el || !pinU) return;
+    if (!pinStill()) { pinU = null; el.hidden = true; el.dataset.html = ''; el.classList.remove('pin'); return; }
+    const c = view.cam, r = $('cv').getBoundingClientRect();
+    const w = el.offsetWidth, hh = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    const px = r.left + (u2x(pinU) - c.x) * c.z + view.cw / 2, py = r.top + (u2y(pinU) - c.y) * c.z + view.ch / 2;
+    let x = px + 22, y = py + 22;
+    if (x + w > vw - 8) x = px - 22 - w;
+    if (y + hh > vh - 8) y = py - 22 - hh;
+    el.style.left = Math.max(8, x) + 'px'; el.style.top = Math.max(8, y) + 'px';
+  }
+  function u2x(u) { return (u.x === undefined ? u.tile % game.W : u.x) + 0.5; }
+  function u2y(u) { return (u.y === undefined ? (u.tile / game.W) | 0 : u.y) + 0.5; }
+  // a click or tap on a plane (own or foreign, cargo planes too) pins its card; true if it hit one
+  function planeTap(tile) {
+    const u = hovShip(tile, 22);
+    if (!u || !(u.type === UT.CARGO || G.isPlane(u.type))) return false;
+    pinU = pinU === u ? null : u;
+    const el = $('hov');
+    if (el) { el.dataset.html = ''; if (!pinU) { el.hidden = true; el.classList.remove('pin'); } }
+    shipCard();
+    snd('tap');
+    return true;
   }
   // the card beside the pointer, turned to the other side near the edge of the screen
   function hovPlace() {
@@ -21203,6 +21266,11 @@ void main() {
       return;
     }
     if (aim) { aim.tile = tile; refreshAim(); snd('tap'); return; }
+    if (PIX && game.phase === 'play' && !menu) {
+      const had = pinU;
+      if (planeTap(tile)) return;
+      if (had) { pinU = null; shipCard(); }   // a click elsewhere lets go of the pinned card
+    }
     if (game.phase === 'play' && h.alive && !menu && shipTap(sx, sy, tile)) return;
     const pa = game.pfeile && !menu ? view.planAt(sx, sy) : null;
     if (pa !== null) { plans.splice(pa, 1); syncPlans(); toast('Pfeil entfernt'); snd('tap'); return; }
@@ -21772,6 +21840,7 @@ void main() {
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? 1 : speed) / 100);
     refreshGhost();
     if (game) updatePlan(now);
+    if (pinU && PIX) pinPlace();
     const held = G.heldKeys;
     if (held && held.size && game && $('modal').hidden) {
       const d = dt * 0.75;
@@ -21897,7 +21966,7 @@ void main() {
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
-      ladeDemo: ladeDemo, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
+      ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };
     if (G.Markt) G.Markt.wire();
