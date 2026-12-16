@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: eine Uni forscht an einer Sache (16.12.2026, Szene 219)
+Wunsch aus dem Gespräch: «mit einer Uni kann man mehrere Sachen forschen, das sollte nicht sein».
+- **Vorher:** bis 4 Forschungen gleichzeitig (`G.LANG.labMax`), egal wie viele Unis; die Punkte aller Unis teilten sich gleichmässig auf.
+- **Jetzt:** so viele gleichzeitig wie Unis (`labCap`, höchstens 3). Jede laufende Forschung bekommt die Punkte einer Uni, die beste Uni die erste (`labUnis`, `labRates`); eine Uni ohne Arbeit bringt nichts, kostet aber weiter Unterhalt. Forschungsgeld zahlt nur eine Uni, die arbeitet. `labMax` ist weg.
+- Eine einzelne Forschung dauert mit mehreren Unis jetzt so lange wie mit der einen Uni, an der sie läuft (vorher: alle Punkte auf eine, also schneller).
+- Geht eine Uni verloren (Stadt erobert), kommt ihre Sache vorne in die Warteschlange; die Punkte bleiben. Die Warteschlange füllt jede freie Uni.
+- Anzeige: «1 von 2 laufen», die Restzeit pro Forschung nach ihrer Uni, «jede Uni forscht schon (Rechtsklick: Warteschlange)».
+- `test/lang.js`: eine Uni eine Sache, drei Unis drei, Punkte pro Uni, Uni weg. Szene 218 hat jetzt nur eine Uni, sonst begänne die zweite Sache sofort.
+
 ## Gespielt mit Plan 3, Schritt 1 bis 3 (16.12.2026)
 Stand `main` 70cdbd1 (Schritt 1, Schritt 2 mit Kessel in höchstens 20 s, Schritt 3 «Land bringt kaum Truppen», dazu Plan 1 Bedienung).
 - **Keine Fehler gefunden:** zwei ganze Runden im Browser (`test/durchspielen.js`, Pixel-Seite, Worker, Erde, 4×, Grenzland; Start in Mitteleuropa und mit viel freiem Land): keine Fehler der Seite, kein kaputter Text. Endfenster «Algerien gewinnt» nach 64 Minuten. Die Runde aus Mitteleuropa endet nach 70 Minuten ohne Sieger (Kroatien bis 37 %, dann zurück auf 22 %).

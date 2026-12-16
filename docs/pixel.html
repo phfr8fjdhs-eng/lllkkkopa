@@ -2021,7 +2021,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   rent, baseLeave  a base pays its host `rent` gold per tick; when the alliance ends it goes
   //           to the host after baseLeave ticks
   //   tier*, uni*  research: tiers open at tierFrom ticks of play and a step of a tier costs
-  //           tierCost points x the step's w; at most labMax steps at once; a university (city upgrade from level uniLevel, at most uniMax,
+  //           tierCost points x the step's w; one step per university at once; a university (city upgrade from level uniLevel, at most uniMax,
   //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp x (1 + level / 10); the
   //           first one already from level firstUniLevel for firstUniCost (Plan 3, step 4)
   //   warCity  Plan 3, step 4: a nation may attack players and nations once its cities have this many
@@ -2061,7 +2061,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    labMax: 4, uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
@@ -5139,12 +5139,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 219, date: '16.12.2026', title: 'Langes Spiel: eine Uni forscht an einer Sache', lang: true, research: true,
+      text: 'Bisher liefen bis zu vier Forschungen gleichzeitig, auch mit nur einer Uni; die Punkte teilten sich auf. Jetzt forscht jede Uni an genau einer Sache: Mit einer Uni läuft eine Forschung, mit drei Unis drei. Jede bekommt die Punkte ihrer eigenen Uni, die grösste Stadt nimmt die erste. Was keinen Platz hat, wartet in der Warteschlange und beginnt, sobald eine Uni frei wird. Hier hast du zwei Unis: Zwei Forschungen laufen, die dritte wartet.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'auf1', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung: «2 von 2 laufen».', el: '#techFab' }]
+    },
+    {
       n: 218, date: '16.12.2026', title: 'Langes Spiel: Warteschlange für die Forschung', lang: true, research: true,
-      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier läuft «Radarstation», danach kommen zwei weitere.',
+      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier hast du eine Uni: «Radarstation» läuft, danach kommen zwei weitere.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
       foes: [], allow: ALL, quest: none,
-      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
       tips: [{ text: 'Hier öffnest du die Forschung. Rechtsklick auf ein Kästchen: in die Warteschlange.', el: '#techFab' }]
     },
     {
@@ -8963,8 +8972,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- Paket 4: research ----------
   // Universities are an upgrade of a city (u.uni), at most G.LANG.uniMax, only in cities of level
   // uniLevel or more; they cost gold to build and keep, and every one brings research points (the
-  // larger the city, the more). 29.11.2026: up to G.LANG.labMax steps run at once (p.lab); the
-  // points of all universities are shared out evenly among them. Steps cost points, not gold.
+  // larger the city, the more). 16.12.2026: one university works on one step (p.lab): as many
+  // steps run at once as there are universities (labCap), the best university on the first; a
+  // university with nothing to do brings nothing. From 29.11.2026 up to 4 ran with any number of
+  // universities, the points shared out among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
   // with the same `or` exclude each other for the whole game. Nations get every step of their
   // tier when it opens (the first of an `or`), so they keep working; they do not use the choice.
@@ -9152,8 +9163,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     const lab = p.lab || (p.lab = []);
     for (const r of lab) if (r.id === id) return 'Wird schon erforscht';
-    if (!p.units.some(function (v) { return v.uni; })) return 'Keine Uni';
-    if (lab.length >= G.LANG.labMax) return 'Schon ' + G.LANG.labMax + ' Forschungen gleichzeitig';
+    const cap = this.labCap(p);
+    if (!cap) return 'Keine Uni';
+    if (lab.length >= cap) return cap === 1 ? 'Deine Uni forscht schon an etwas' : 'Jede deiner ' + cap + ' Unis forscht schon an etwas';
     lab.push({ id: id, pts: p.techPts && p.techPts[id] || 0 });   // what was done before is kept
     return '';
   };
@@ -9180,7 +9192,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const why = this.queueWhy(p, id);
     if (why) return why;
     (p.queue || (p.queue = [])).push(id);
-    if (!p.lab || !p.lab.length) this.langQueue(p, 1);
+    this.langQueue(p);
     return '';
   };
   // Order: take a step out of the queue.
@@ -9191,14 +9203,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return '';
   };
   // Start up to n queued steps (at least one when nothing runs); drop what can no longer be done.
-  Game.prototype.langQueue = function (p, n) {
+  // Every university without a step takes the first queued one that can start; what can no longer
+  // be done drops out.
+  Game.prototype.langQueue = function (p) {
     const q = p.queue;
     if (!q || !q.length) return;
-    if (!p.lab || !p.lab.length) n = Math.max(n, 1);
-    for (let i = 0; i < q.length && n > 0;) {
+    const cap = this.labCap(p);
+    for (let i = 0; i < q.length;) {
       const id = q[i];
       if (this.has(p, id) || (p.tech && p.tech[id] === -1)) { q.splice(i, 1); continue; }
-      if (!this.techWhy(p, id) && this.research(p, id, -1) === '') { q.splice(i, 1); n--; continue; }
+      if ((p.lab ? p.lab.length : 0) >= cap) return;
+      if (!this.techWhy(p, id) && this.research(p, id, -1) === '') { q.splice(i, 1); continue; }
       i++;
     }
   };
@@ -9209,12 +9224,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     return 'Läuft nicht';
   };
   // Points per tick p's universities bring now (with research money while something runs).
-  Game.prototype.labRate = function (p) {
-    const L = G.LANG, f = p.fund | 0, run = !!(p.lab && p.lab.length);
-    let r = 0;
-    for (const u of p.units) if (u.uni && u.type === UT.CITY) r += this.uniRate(u) * (run && f && p.gold >= L.fundCost[f] * 10 ? L.fundMul[f] : 1);
-    return r;
+  // How many steps p can run at once: one per university.
+  Game.prototype.labCap = function (p) { let n = 0; for (const u of p.units) if (u.uni && u.type === UT.CITY) n++; return n; };
+  // p's universities, the best first (the order they take the running steps in).
+  Game.prototype.labUnis = function (p) {
+    const us = [];
+    for (const u of p.units) if (u.uni && u.type === UT.CITY) us.push(u);
+    us.sort(function (a, b) { return b.level - a.level || a.id - b.id; });
+    return us;
   };
+  // Points per tick on each running step (in the order of p.lab), with research money.
+  Game.prototype.labRates = function (p) {
+    const L = G.LANG, f = p.fund | 0, us = this.labUnis(p), lab = p.lab || [], out = [];
+    for (let k = 0; k < lab.length; k++) out.push(us[k] ? this.uniRate(us[k]) * (f && p.gold >= L.fundCost[f] * 10 ? L.fundMul[f] : 1) : 0);
+    return out;
+  };
+  // Points per tick p's universities bring now, all running steps together.
+  Game.prototype.labRate = function (p) { let r = 0; for (const x of this.labRates(p)) r += x; return r; };
   // Points per tick of a university: uniRp x (1 + level / 10) of its city.
   Game.prototype.uniRate = function (u) { return G.LANG.uniRp * (1 + u.level / 10); };
   // Every 10 ticks: universities work and cost their upkeep; nations take what their time allows.
@@ -9225,27 +9251,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!p.alive) continue;
       if (!p.warOk) this.langWarOpen(p);
       if (p.type === PT.NATION) { this.langNationTech(p); continue; }
-      const lab = p.lab, run = !!(lab && lab.length);
-      let pts = 0;
-      for (const u of p.units) {
-        if (!u.uni || u.type !== UT.CITY) continue;
+      const us = this.labUnis(p), lab = p.lab;
+      // a university lost: what it worked on goes back to the front of the queue (its points stay)
+      if (lab && lab.length > us.length) { const q = p.queue || (p.queue = []); while (lab.length > us.length) q.unshift(lab.pop().id); }
+      const run = lab ? lab.length : 0, tp = p.techPts || (p.techPts = {}), done = [];
+      for (let k = 0; k < us.length; k++) {
         const pay = Math.min(p.gold, L.uniUpkeep * 10);
         p.gold -= pay;
-        if (!run || pay < L.uniUpkeep * 10) continue;   // without gold a university stands still
-        // research money (Paket 9): paid only while something runs; without the gold the base rate
+        if (k >= run || pay < L.uniUpkeep * 10) continue;   // nothing to do, or without gold it stands still
+        // research money (Paket 9): paid only by a university at work; without the gold the base rate
         const f = p.fund | 0, extra = L.fundCost[f] * 10, paid = f && p.gold >= extra;
         if (paid) p.gold -= extra;
-        pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
-      }
-      if (!run || !pts) { if (p.queue && p.queue.length) this.langQueue(p, 0); continue; }
-      const each = pts / lab.length, tp = p.techPts || (p.techPts = {});
-      let fin = 0;
-      for (let k = lab.length - 1; k >= 0; k--) {
         const r = lab[k];
-        r.pts += each; tp[r.id] = r.pts;
-        if (r.pts >= this.techCost(r.id)) { this.techDone(p, r.id); fin++; }
+        r.pts += this.uniRate(us[k]) * 10 * (paid ? L.fundMul[f] : 1); tp[r.id] = r.pts;
+        if (r.pts >= this.techCost(r.id)) done.push(r.id);
       }
-      if (p.queue && p.queue.length) this.langQueue(p, fin);
+      for (const id of done) this.techDone(p, id);
+      if (p.queue && p.queue.length) this.langQueue(p);
     }
   };
   Game.prototype.langNationTech = function (p) {
@@ -28590,7 +28612,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       return { cls: 'time', line: 'Gesperrt: Stufe ' + t.tier + ' öffnet in ' + m + ' min (ab Minute ' + Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + ')', lock: 'in ' + m + ' min' };
     }
     if (why) { const miss = t.needs.find(function (n) { return !game.has(h, n); }); return { cls: 'need', line: 'Gesperrt: ' + why, lock: miss ? 'zuerst ' + (TSHORT[miss] || [G.TECH_BY[miss].name])[0] : 'gesperrt' }; }
-    return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · schon ' + G.LANG.labMax + ' Forschungen' : ' · keine Uni') };
+    return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · jede Uni forscht schon (Rechtsklick: Warteschlange)' : ' · keine Uni') };
   }
   // Points per second of all universities, with research money (Paket 9), shared among what runs.
   function techRate(h) { return game.labRate(h) * 10; }
@@ -28734,7 +28756,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       techNeed(h, st, run) +
       (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
         x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
-        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' :
+        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: jede Uni forscht schon' : 'Erforschen: keine Uni') + '</button>' :
         x.cls === 'queued' ? '<button class="btn ghost" data-act="tunq:' + st.id + '" type="button">Aus der Warteschlange nehmen</button>' : '') +
       (x.cls !== 'done' && x.cls !== 'gone' && x.cls !== 'run' && x.cls !== 'queued' && !game.queueWhy(h, st.id) ? '<button class="btn ghost" data-act="tqueue:' + st.id + '" type="button">In die Warteschlange (Rechtsklick)</button>' : '');
     // what of this card is done already (as Nordhold's «Current Bonus»)
@@ -28762,7 +28784,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   function uniBlock(h, unis) {
     const L = G.LANG, pk = uniPick(h);
     const manage = '<button class="btn ghost tmanage" data-act="unis" type="button">' + svg('table', 14) + ' Unis verwalten</button>';
-    if (unis) return '<div class="tuni has"><span>' + unis + ' von ' + L.uniMax + ' Unis · bis ' + L.labMax + ' Forschungen gleichzeitig, die Punkte aller Unis teilen sich auf sie auf.</span>' + manage + '</div>';
+    if (unis) return '<div class="tuni has"><span>' + unis + ' von ' + L.uniMax + ' Unis · jede Uni forscht an einer Sache; mehr Unis, mehr gleichzeitig. Der Rest wartet in der Warteschlange.</span>' + manage + '</div>';
     return '<div class="tuni"><b>Noch keine Uni, darum keine Forschung.</b>' +
       '<div class="tunirow"><button class="btn" type="button"' + (pk.why ? ' disabled' : ' data-act="unib:' + pk.u.tile + '"') + '>' + svg('flask', 16) + ' Uni bauen · ' + fmt(game.uniNeed(h).cost) + ' Gold</button>' +
       '<small>' + (pk.why ? esc(pk.why) : 'in deiner grössten Stadt (Stufe ' + pk.u.level + ')') + '</small>' + manage + '</div></div>';
@@ -28772,19 +28794,19 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     let unis = 0;
     const rate = techRate(h), lab = h.lab || [];
     for (const u of h.units) if (u.uni) unis++;
-    const run = techRun(h), free = unis > 0 && lab.length < L.labMax;
+    const run = techRun(h), free = unis > 0 && lab.length < unis;
     const nextTier = L.tierFrom.findIndex(function (f) { return f > T; });
     let s = '<div id="techCard"><div class="thead"><h2>Forschung</h2><div class="tstats">' +
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
-      '<span><b>' + lab.length + '</b> von ' + L.labMax + ' laufen</span>' +
+      '<span><b>' + lab.length + '</b> von ' + unis + ' laufen</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(L.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
     s += uniBlock(h, unis);
-    // what runs: up to labMax at once, the points of all universities shared among them
+    // what runs: one step per university, the best university on the first (labRates)
     if (lab.length) {
-      const each = rate / lab.length;
-      s += '<div class="tlab">' + lab.map(function (r) {
-        const t = G.TECH_BY[r.id], c = game.techCost(r.id), left = each > 0 ? Math.ceil((c - r.pts) / each) : 0;
+      const rates = game.labRates(h);
+      s += '<div class="tlab">' + lab.map(function (r, k) {
+        const t = G.TECH_BY[r.id], c = game.techCost(r.id), each = (rates[k] || 0) * 10, left = each > 0 ? Math.ceil((c - r.pts) / each) : 0;
         return '<div class="tslot"><button type="button" class="tname" data-act="tsel:' + r.id + '">' + svg((TSHORT[r.id] || ['', 'flask'])[1], 16) + '<b>' + esc(t.name) + '</b></button>' +
           '<div class="tbar"><i style="width:' + Math.floor(100 * r.pts / c) + '%"></i></div><small>' + Math.floor(100 * r.pts / c) + ' % · noch ' + (each > 0 ? clock(left) : '–') + '</small>' +
           '<button type="button" class="btn ghost tstop" data-act="tstop:' + r.id + '">Stopp</button></div>';
@@ -28876,7 +28898,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     const h = game.human, L = G.LANG, rich = game.opts.infiniteGold;
     const cities = h.units.filter(function (u) { return u.type === UT.CITY && u.built; }).sort(function (a, b) { return (b.uni ? 1 : 0) - (a.uni ? 1 : 0) || b.level - a.level; });
     const n = cities.filter(function (u) { return u.uni; }).length, un = game.uniNeed(h);
-    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(L.firstUniCost) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Die Punkte aller Unis teilen sich auf bis ' + L.labMax + ' Forschungen auf. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
+    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(L.firstUniCost) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache, mehr Unis forschen an mehr gleichzeitig. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
     if (!cities.length) s += '<p class="notes">Noch keine Stadt.</p>';
     else s += '<div class="ulist">' + cities.map(function (u) {
       let right;

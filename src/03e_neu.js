@@ -196,12 +196,21 @@
   }
   G.NEUES = [
     {
+      n: 219, date: '16.12.2026', title: 'Langes Spiel: eine Uni forscht an einer Sache', lang: true, research: true,
+      text: 'Bisher liefen bis zu vier Forschungen gleichzeitig, auch mit nur einer Uni; die Punkte teilten sich auf. Jetzt forscht jede Uni an genau einer Sache: Mit einer Uni läuft eine Forschung, mit drei Unis drei. Jede bekommt die Punkte ihrer eigenen Uni, die grösste Stadt nimmt die erste. Was keinen Platz hat, wartet in der Warteschlange und beginnt, sobald eine Uni frei wird. Hier hast du zwei Unis: Zwei Forschungen laufen, die dritte wartet.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'auf1', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung: «2 von 2 laufen».', el: '#techFab' }]
+    },
+    {
       n: 218, date: '16.12.2026', title: 'Langes Spiel: Warteschlange für die Forschung', lang: true, research: true,
-      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier läuft «Radarstation», danach kommen zwei weitere.',
+      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier hast du eine Uni: «Radarstation» läuft, danach kommen zwei weitere.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
       foes: [], allow: ALL, quest: none,
-      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
       tips: [{ text: 'Hier öffnest du die Forschung. Rechtsklick auf ein Kästchen: in die Warteschlange.', el: '#techFab' }]
     },
     {

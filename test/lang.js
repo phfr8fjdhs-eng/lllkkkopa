@@ -165,22 +165,30 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   const A = g.players[1];
   const c = g.newUnit(UT.CITY, A, A.units.length ? A.units[0].tile : g.owner.indexOf(A.id)); c.level = 8; c.built = true; g.addUnit(c); c.uni = 1;
   A.gold = 1e9; A.tech = {};
-  const ids = ['blitz', 'auf1', 'abw1', 'rak1', 'luft1'];
-  const r = ids.map(function (id) { return g.research(A, id, -1); });
-  check('Forschung: vier gleichzeitig', r.slice(0, 4).every(function (x) { return x === ''; }) && A.lab.length === 4, r.join(' | '));
-  check('Forschung: die fünfte wartet', r[4] !== '' && A.lab.length === 4, r[4]);
-  check('Forschung: gleiche Sache nicht doppelt', g.research(A, 'auf1', -1) === 'Wird schon erforscht');
-  const rate = g.labRate(A) * 10;
+  const ids = ['blitz', 'auf1', 'abw1', 'rak1'];
+  // 16.12.2026: one university, one step
+  const r1 = g.research(A, ids[0], -1), r2 = g.research(A, ids[1], -1);
+  check('Forschung: eine Uni forscht an einer Sache', r1 === '' && r2 !== '' && A.lab.length === 1, r2);
+  check('Forschung: gleiche Sache nicht doppelt', g.research(A, ids[0], -1) === 'Wird schon erforscht');
+  // two more universities: three at once, each with the points of its own university
+  const more = [5, 3].map(function (lv, i) { const t = A.units[0].tile + (i + 1) * 9; const u = g.newUnit(UT.CITY, A, t); u.level = lv; u.built = true; g.addUnit(u); u.uni = 1; return u; });
+  const r3 = [ids[1], ids[2], ids[3]].map(function (id) { return g.research(A, id, -1); });
+  check('Forschung: drei Unis, drei gleichzeitig', r3[0] === '' && r3[1] === '' && r3[2] !== '' && A.lab.length === 3 && g.labCap(A) === 3, r3.join(' | '));
+  const want = [c, more[0], more[1]].map(function (u) { return g.uniRate(u) * 10; });
   g.langResearch();
-  check('Forschung: Punkte teilen sich auf', A.lab.every(function (x) { return Math.abs(x.pts - rate / 4) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' '));
+  check('Forschung: jede bekommt die Punkte einer Uni, die beste die erste', A.lab.every(function (x, k) { return Math.abs(x.pts - want[k]) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' ') + ' / ' + want.map(function (x) { return x.toFixed(2); }).join(' '));
   const kept = A.lab[1].pts;
-  check('Forschung: stoppen geht', g.researchStop(A, 'auf1') === '' && A.lab.length === 3);
-  check('Forschung: Punkte bleiben nach dem Stoppen', g.research(A, 'auf1', -1) === '' && A.lab[3].pts === kept);
+  check('Forschung: stoppen geht', g.researchStop(A, ids[1]) === '' && A.lab.length === 2);
+  check('Forschung: Punkte bleiben nach dem Stoppen', g.research(A, ids[1], -1) === '' && A.lab[2].pts === kept);
+  // a university lost: its step goes back to the queue
+  more[1].uni = 0; g.langResearch();
+  check('Forschung: Uni weg, ihre Sache wartet wieder', A.lab.length === 2 && A.queue && A.queue[0] === ids[1], A.lab.map(function (x) { return x.id; }).join() + ' / ' + (A.queue || []).join());
+  more[1].uni = 1;   // back: the queue fills it again
   check('Forschung: nicht jede Stufe gleich lang', g.techCost('cruR') < g.techCost('rakA1') && g.techCost('atom') > g.techCost('rakA2'), g.techCost('cruR') + ' / ' + g.techCost('rakA1') + ' / ' + g.techCost('atom'));
   let parentsOk = true; for (const t of G.TECH) { const pa = G.techParent(t); if (pa && !(G.TECH_BY[pa] && G.TECH_BY[pa].br === t.br && t.needs.indexOf(pa) >= 0)) parentsOk = false; }
   check('Baum: jede Stufe steht unter einer Stufe ihres Zweigs', parentsOk && G.techParent(G.TECH_BY.ubsonar) === 'ub1' && G.techParent(G.TECH_BY.ub4) === 'ubsonar');
   for (let k = 0; k < 400; k++) g.langResearch();
-  check('Forschung: alle vier fertig', g.has(A, 'blitz') && g.has(A, 'auf1') && g.has(A, 'abw1') && g.has(A, 'rak1') && !A.lab.length);
+  check('Forschung: alle drei fertig, auch die aus der Warteschlange', g.has(A, 'blitz') && g.has(A, 'auf1') && g.has(A, 'abw1') && !A.lab.length && !A.queue.length);
   // improvements for one kind each
   const f0 = g.weaponReach(UT.CRUISE, A), s0 = g.weaponReach(UT.SRBM, A); A.tech.cruR = 1;
   check('Marschflugkörper: Reichweite nur für ihn', Math.abs(g.weaponReach(UT.CRUISE, A) / f0 - 1.25) < 1e-9 && g.weaponReach(UT.SRBM, A) === s0);
