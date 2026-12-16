@@ -46,9 +46,11 @@ Ausführliche Fassung vom 16.12.2026. Besprochen mit Lenno vom 14. bis 16.12.202
 | --- | --- | --- | --- | --- |
 | Klassisch | 180 (Grenze des Bildschirms) | 179 | 5.7 / 5.8 ms | 240 MB |
 | Langes Spiel | 180 | 155 | 12.1 / 20.7 ms | 364 MB |
-| Pixel-Version | **noch nicht gemessen** (Messung abgebrochen) | | | |
+| Pixel-Version | 180 | 172 | 5.7 / 11.2 ms (längstes 28 ms) | 259 MB, Kacheln 86 MB |
 
-**Folgerung bis jetzt:** Im normalen Spiel bremst die Grafikkarte nicht. Ruckler dort kommen aus der Rechnung, den Nachrichten oder der Seite. Ob die Pixel-Version an der Grafikkarte oder an der CPU hängt, zeigt erst die Messung der Pixel-Szene (Schritt 0.3). Davon hängt ab, wie dringend Phase 2 ist.
+Alle Szenen nach etwa 55 s Spielzeit, Zoom 6, eigenes Land noch klein (31 Felder in der Pixel-Szene). Kein Bild über 33 ms.
+
+**Folgerung bis jetzt:** Am Anfang einer Runde läuft auf diesem PC alles flüssig, auch die Pixel-Version. Die Ruckler, die Lenno spürt, kommen also eher später: im späten Spiel mit vielen Städten, Fronten und Einheiten, beim Zoomen (neue Kacheln) oder auf schwächeren Geräten. Das muss Schritt 0.3 als Nächstes messen: Pixel nach 5, 15 und 30 Minuten, alle Zoomstufen, grosses eigenes Land, dazu die Tick-Zeit. `G.tickMs` gibt es auf `main` nicht; dafür `?mess=1` oder `phasen.js`.
 
 ---
 
