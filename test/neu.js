@@ -11,6 +11,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   231: (g) => g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.owner === g.lv.foes[0]) || g.units.some((u) => u.active && u.type === UT.CRUISE && u.owner === g.lv.foes[0]),   // (plan 4 step 2: the nation answers from afar)
+  232: (g) => { const b = g.lv.foes[0], l = g.human.lootTotal || 0; return !b.alive && l >= 150000 && l < 200000 && g.bounty(b) === 0; },   // (16.12.2026: the loot is the loser's gold only)
   230: (g, s) => { const h = g.human; if (s.g0 === undefined && g.ticks > 50) { s.g0 = h.gold; s.t0 = g.ticks; } return s.g0 !== undefined && g.ticks - s.t0 >= 100 && h.tiles > 30000 && h.gold - s.g0 === (g.ticks - s.t0) * 100 * G.LANG.gold; },   // (16.12.2026: land pays no gold again, only the base)
   228: (g) => G.LANG.tradeGold === 1.25 && G.LANG.cargoGold === 4.2 && G.LANG.railGold === 1.5 && (g.human.trainTotal || 0) > 0 && (g.human.shipTotal || 0) > 0,   // (16.12.2026: more gold by rail, less by sea, more by air)
   226: (g, s) => { const h = g.human, n = h.warNow || 0; if (n > (s.hi || 0)) s.hi = n; if (s.hi > 0 && n < s.hi) s.reset = 1; return !!s.reset && n > 0 && h.warSum > s.hi && h.warSum > n; },   // (plan 4: the counter adds up, starts anew after a pause; the box itself is on the page only)

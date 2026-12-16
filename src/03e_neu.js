@@ -206,6 +206,15 @@
       tips: [{ text: 'Schau auf Varnholm: Nach deinem Angriff fliegen Marschflugkörper auf deine Flugabwehr und deine Städte.', el: '#warBox' }]
     },
     {
+      n: 232, date: '16.12.2026', title: 'Langes Spiel: Beute ist nur das Gold des Eroberten', lang: true, lock: true,
+      text: 'Gold gibt es erst, wenn ein Reich ganz erobert ist, und dann nur das Gold, das es noch hat: von Nationen alles, von Spielern und Bots die Hälfte. Die Prämie nach seiner Landgrösse (60 Gold pro Feld) gibt es im Langen Spiel nicht mehr. Hier eroberst du einen Bot mit gut 300 000 Gold und bekommst die Hälfte davon.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 200, 160], troops: 2000000, gold: 0 },
+      foes: [{ bot: 1, x: 250, y: 80, box: [200, 0, 300, 160], troops: 5000, gold: 300000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, 1500000, -1, -1, 0); }]]   // (from 6 s: the first 5 s nobody may be attacked)
+    },
+    {
       n: 230, date: '16.12.2026', title: 'Langes Spiel: Land bringt kein Gold', lang: true, lock: true,
       text: 'Seit Krieg Gold kostet (Szene 226), brachte auch jedes Feld Gold, ein grosses Reich bis einige Tausend pro Sekunde. Das ist wieder weg: Wer angreift, zahlt dafür, und das Land soll es nicht wieder ausgleichen. Gold kommt vom Grundeinkommen (1 500 pro Sekunde, egal wie gross dein Land ist), von Städten und Fabriken, von Zügen, Schiffen und Flügen und als Beute beim Erobern.',
       map: { w: 300, h: 160, seed: 1229, shapes: [rect(10, 10, 290, 150)] },
@@ -246,7 +255,7 @@
     },
     {
       n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
-      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. Beute gibt es nur noch ein Drittel. (Am selben Tag brachte auch Land Gold; das ist wieder weg, Szene 230.)',
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
       map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
       foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],

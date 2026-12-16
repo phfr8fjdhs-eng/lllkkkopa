@@ -12,6 +12,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
 | 231 | 16.12. | Langes Spiel: Nationen schlagen zuerst aus der Ferne | Langes Spiel, zwei Länder; Varnholm hat ein Silo und Gold. Alle 40 s greift man Varnholm an, Varnholm antwortet mit Truppen und Marschflugkörpern auf Flugabwehr und Städte |
+| 232 | 16.12. | Langes Spiel: Beute ist nur das Gold des Eroberten | Langes Spiel, ein Bot mit 300 000 Gold neben dir wird erobert: du bekommst die Hälfte seines Golds, keine Prämie für sein Land |
 | 230 | 16.12. | Langes Spiel: Land bringt kein Gold | Langes Spiel, ein grosses Land ohne Gebäude: das Gold wächst nur um das Grundeinkommen, 1 500 pro Sekunde |
 | 229 | 16.12. | Nationen übers Meer lassen dir Ruhe | Du auf der Insel links, Tunesien (mit eigener KI) rechts. Alle 2 Minuten landest du mit 20 000 auf Tunesien; Tunesien antwortet mit einem bis zwei Booten von etwa so vielen Truppen, danach ist Ruhe bis zur nächsten Landung. Was Tunesien nimmt, geht zurück |
 | 228 | 16.12. | Langes Spiel: Fabriken bringen mehr, Häfen weniger | Langes Spiel, zwei Inseln: Fabrik, Stadt, Hafen und Flugplatz; gegenüber Seeland mit Hafen und Stadt, im Frieden. Züge, Schiffe und Flüge bringen Gold |

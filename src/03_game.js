@@ -218,9 +218,9 @@
     // costs warGold gold per 1000 of its troops a second (counted as inside, 50 per 1000 shown) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
-    // A conquest pays lootShare of the bounty. Land pays no gold: from the first build land paid
+    // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200, lootShare: 1 / 3
+    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1540,9 +1540,9 @@
   G.LAND_GOLD = 60;
   G.BOT_LOOT = 0.5;       // a conquered bot pays half (its gold and the bounty; 30.11.2026, was 0.8)
   Game.prototype.bounty = function (t) {
+    if (this.lang) return 0;   // «Langes Spiel», plan 4: no bounty, the victor gets only the loser's gold (16.12.2026)
     const b = Math.max(t.peak || 0, t.tiles) * G.LAND_GOLD;
-    const k = this.lang ? G.LANG.lootShare : 1;   // «Langes Spiel», plan 4: a conquest no longer pays for itself
-    return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT * k) : Math.round(b * k);
+    return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT) : Math.round(b);
   };
   // everything a conquest pays: the loser's gold (half of it for a person, bots pay less) and the bounty
   Game.prototype.lootValue = function (t) {
