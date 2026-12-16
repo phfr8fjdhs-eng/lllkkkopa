@@ -598,7 +598,7 @@
   // stage when they are made (the coast as painted), else from the map's fields (a coarser coast, only
   // at a seam whose neighbour is not there yet). Only the rim, in strips: above (bw × B), below (bw × B),
   // left (B × ah), right (B × ah); the worker puts the tile's own mask in between (G.PixMap.overlay)
-  const WETB = [10, 3];
+  const WETB = [14, 7];   // (16.12.2026: as B in G.PixMap.overlay, room for the wider own band)
   function wetOf(g, t, k) {
     const B = WETB[t.lv], aw = t.cv.width, ah = t.cv.height, bw = aw + 2 * B, bh = ah + 2 * B, rim = new Uint8Array(2 * bw * B + 2 * B * ah);
     const W = g.W, H = g.H, LD = g.map.land;
@@ -689,7 +689,7 @@
     const wet = mine && lnd.indexOf(0) >= 0 ? wetOf(g, t, k) : null, small = mine ? smallOf(g, hid, rx0, ry0, rw, rh) : null;
     if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
-      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, fogA: S.fogA, fogC: S.fogC,
+      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, ownBand: S.ownBand, ownBandMid: S.ownBandMid, ownSat: S.ownSat, fogA: S.fogA, fogC: S.fogC,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
