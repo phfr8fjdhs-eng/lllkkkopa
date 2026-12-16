@@ -2059,8 +2059,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
     // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
     // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
-    // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 1000, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul.
+    // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
+    // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
+    troopBase: 150000,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 300000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -5113,6 +5116,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
+    {
+      n: 213, date: '16.12.2026', title: 'Langes Spiel: Land bringt kaum Truppen, Städte schon', lang: true,
+      text: 'Wie viele Truppen du höchstens haben kannst, hing bisher stark an deinem Land. Ein grosses Reich wurde so immer stärker, je mehr es eroberte. Jetzt zählt das Land nur noch ein Viertel so viel, dafür ist der Sockel höher, so bleibt der Start gleich schnell. Wer stärker werden will, baut Städte aus: jede Stufe bringt weiter 300 000 Plätze. Hier hast du fast dreimal so viel Land wie Brenna, aber keine Stadt: Deine Grenze liegt bei etwa 740 000 (bisher wären es 1,6 Mio. gewesen). Brenna hat drei Städte auf Stufe 3 und kommt auf fast 2,9 Mio.',
+      map: { w: 300, h: 200, seed: 1213, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 100, y: 100, box: [0, 0, 220, 200], troops: 150000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 260, y: 100, box: [220, 0, 300, 200], troops: 150000,
+        build: [[UT.CITY, 250, 50, 3], [UT.CITY, 255, 100, 3], [UT.CITY, 250, 150, 3]] }],
+      allow: ALL, quest: none, cam: [150, 100, 1.5]
+    },
     {
       n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen nach und nach, an wer angrenzt', lang: true,
       text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (höchstens 3 % des ganzen Reichs pro Sekunde), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
@@ -9099,7 +9111,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.langMax = function (p) {
     const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare) * (1 - this.langLate()));
     const lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
-    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + 50000) + lv * L.cityTroops;
+    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + L.troopBase) + lv * L.cityTroops;
     return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
   };
   // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is

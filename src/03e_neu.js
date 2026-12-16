@@ -196,6 +196,15 @@
   }
   G.NEUES = [
     {
+      n: 213, date: '16.12.2026', title: 'Langes Spiel: Land bringt kaum Truppen, Städte schon', lang: true,
+      text: 'Wie viele Truppen du höchstens haben kannst, hing bisher stark an deinem Land. Ein grosses Reich wurde so immer stärker, je mehr es eroberte. Jetzt zählt das Land nur noch ein Viertel so viel, dafür ist der Sockel höher, so bleibt der Start gleich schnell. Wer stärker werden will, baut Städte aus: jede Stufe bringt weiter 300 000 Plätze. Hier hast du fast dreimal so viel Land wie Brenna, aber keine Stadt: Deine Grenze liegt bei etwa 740 000 (bisher wären es 1,6 Mio. gewesen). Brenna hat drei Städte auf Stufe 3 und kommt auf fast 2,9 Mio.',
+      map: { w: 300, h: 200, seed: 1213, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 100, y: 100, box: [0, 0, 220, 200], troops: 150000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 260, y: 100, box: [220, 0, 300, 200], troops: 150000,
+        build: [[UT.CITY, 250, 50, 3], [UT.CITY, 255, 100, 3], [UT.CITY, 250, 150, 3]] }],
+      allow: ALL, quest: none, cam: [150, 100, 1.5]
+    },
+    {
       n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen nach und nach, an wer angrenzt', lang: true,
       text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (höchstens 3 % des ganzen Reichs pro Sekunde), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
       map: { w: 300, h: 200, seed: 1212, shapes: [rect(4, 4, 296, 196)] },

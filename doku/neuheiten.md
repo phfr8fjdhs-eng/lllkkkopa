@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 213 | 16.12. | Langes Spiel: Land bringt kaum Truppen, Städte schon | Du hast viel Land ohne Stadt (Limit etwa 740 000), Brenna wenig Land mit drei Städten auf Stufe 3 (fast 2,9 Mio.) |
 | 212 | 16.12. | Langes Spiel: Kessel fallen nach und nach, an wer angrenzt | Ein Stück von Varnholm (2000 Felder) zwischen dir und Brenna eingeschlossen; nach 30 s fällt es in etwa 6 s vom Rand her, du bekommst etwa 1430 Felder, Brenna 570 |
 | 211 | 16.12. | Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt | Nur auf der Pixel-Seite. Gleiche Karte wie 192, eigenes Land links mit einer Stadt, Ostlan rechts; Tipp zeigt auf das Menü |
 | 210 | 16.12. | Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg | Nur auf der Pixel-Seite. Gleiche Karte wie 114, die Front wird dichter und dünner; Tipp zeigt auf das Truppenfeld |

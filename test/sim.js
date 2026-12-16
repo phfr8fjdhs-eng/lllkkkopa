@@ -1,4 +1,7 @@
 // Headless run of the simulation to check rules, invariants and speed.
+//   node test/sim.js [karte=welt] [ticks=6000] [bots=150] [schwierigkeit=1]
+//   LANGES=1: the mode «Langes Spiel» (with KAMPF=grenzland or grenzen, SEED=7); then every minute in
+//   MINUTEN (5,10,20,30,40) the five largest: land, troops, limit, city levels, and the median nation
 const fs = require('fs'), path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
@@ -48,13 +51,23 @@ function check(g) {
   console.log('map', id, map.W, map.H, 'land', map.landTiles, 'S', map.S.toFixed(2), 'water bodies', map.wsize.length - 1, 'build ms', Date.now() - t0);
   const hist = [0, 0, 0]; for (let i = 0; i < map.N; i++) if (map.land[i]) hist[map.mag[i] < 10 ? 0 : map.mag[i] < 20 ? 1 : 2]++;
   console.log('terrain share plains/highland/mountain', hist.map((v) => (v / map.landTiles).toFixed(2)).join(' '));
-  const g = new G.Game(map, { seed: 7, bots: bots, difficulty: diff, spawnTicks: 10 });
+  const LANGES = process.env.LANGES === '1', MIN = (process.env.MINUTEN || '5,10,20,30,40').split(',').map(Number);
+  const g = new G.Game(map, LANGES ? { seed: +(process.env.SEED || 7), bots: bots, difficulty: diff, spawnTicks: 10, lang: true, kampf: process.env.KAMPF || 'grenzland' } : { seed: 7, bots: bots, difficulty: diff, spawnTicks: 10 });
   t0 = Date.now(); g.setup(null); console.log('setup ms', Date.now() - t0, 'players', g.players.length - 1);
   let worst = 0, total = 0;
   for (let i = 0; i < ticks; i++) {
     const a = process.hrtime.bigint(); g.tick(); const ms = Number(process.hrtime.bigint() - a) / 1e6;
     total += ms; if (ms > worst) worst = ms;
     g.dirtyN = 0; g.dirtyFlag.fill(0);
+    if (LANGES) {
+      g.events.length = 0;
+      if (MIN.includes((i + 1) / 600)) {
+        const ps = g.players.filter((p) => p && p.alive && p.type !== G.PT.BOT).sort((a, b) => b.tiles - a.tiles), nt = ps.map((p) => p.tiles).sort((a, b) => a - b);
+        console.log('min ' + (i + 1) / 600 + ' (Nationen ' + ps.length + ', Median ' + (nt[nt.length >> 1] || 0) + ' Felder): ' + ps.slice(0, 5).map((p) => p.name + ' ' + p.tiles + ' F./' + G.fmt(Math.round(p.troops)) + ' von ' + G.fmt(Math.round(g.maxTroops(p))) + '/St.' + p.cityLv).join(', '));
+      }
+      if (i + 1 >= Math.max(...MIN) * 600) break;
+      continue;
+    }
     if (i % 500 === 499) {
       check(g);
       const alive = g.players.filter((p) => p && p.alive);

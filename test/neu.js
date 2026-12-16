@@ -12,6 +12,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   // (16.12.2026: a pocket falls bit by bit, to those who border it) the piece of Varnholm in x 160 to 200,
   // y 40 to 90 gone, shared by you and Brenna, never more than 1000 of its 2000 tiles in a second
+  213: (g) => { const b = g.players.find((p) => p && p.name === 'Brenna'); return g.human.tiles > 2 * b.tiles && g.maxTroops(g.human) < 0.3 * g.maxTroops(b); },
   212: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'), b = g.players.find((p) => p && p.name === 'Brenna'); let n = 0, me = 0, br = 0; for (let y = 40; y < 90; y++) for (let x = 160; x < 200; x++) { const o = g.owner[y * g.W + x]; if (o === v.id) n++; else if (o === g.human.id) me++; else if (o === b.id) br++; } if (s.last !== undefined && s.last - n > 1000) s.bad = true; s.last = n; return !s.bad && n === 0 && me > 200 && br > 200; },
   211: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
   210: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)

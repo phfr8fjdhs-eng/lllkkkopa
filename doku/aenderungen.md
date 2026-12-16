@@ -4,6 +4,23 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Land bringt kaum Truppen, Städte schon (16.12.2026, Szene 213)
+Plan 3, Schritt 3 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
+- **Limit** (`langMax`): Land zählt ein Viertel (`G.LANG.tileK` 1000 → 250). Der Sockel steht neu in `G.LANG.troopBase` und steigt von 50 000 auf 150 000. Damit ist das Limit bei etwa 3500 Feldern gleich wie vorher, darunter höher, darüber tiefer. Ohne Stadt und Forschung: 1000 Felder 332K statt 226K, 5000 Felder 383K statt 431K, 20 000 Felder 490K statt 861K, 60 000 Felder 668K statt 1.57 Mio.
+- **Nachwachsen** (`troopGrowth`) hängt nur über das Limit am Land: (10 + Truppen^0.73 / 4) · (1 − Truppen / Limit). Nichts weiter geändert.
+- **Start:** Nationen haben in Europa nach 1 bis 3 Minuten im Mittel 4900 bis 5900 Felder, also nahe beim Gleichstand. Die ganz Grossen (über 20 000 Felder) haben nach einer Minute etwa die Hälfte des alten Limits.
+- **Gemessen** mit `LANGES=1 node test/sim.js europa 24000 60 2` (neu: `LANGES=1` mit `KAMPF` und `SEED`; Europa, 40 Minuten, 60 Bots, schwer). Übrige Nationen nach 10 / 20 / 30 / 40 Minuten, dazu die grösste nach 10 Minuten:
+
+| Spiel | vorher | nachher | Grösste nach 10 min vorher | nachher |
+| --- | --- | --- | --- | --- |
+| Grenzland, Seed 7 | 19 / 9 / 6 / 5 | 19 / 9 / 2 / 1 | 89 021 Felder, Limit 4.82 Mio. | 42 202 Felder, 1.81 Mio. |
+| Feste Grenzen, Seed 7 | 11 / 5 / 5 / 4 | 18 / 13 / 5 / 2 | 74 888, 5.36 Mio. | 81 935, 5.61 Mio. |
+| Grenzland, Seed 11 | 13 / 9 / 4 / 1 | 21 / 14 / 7 / 2 | 71 556, 4.60 Mio. | 82 946, 2.34 Mio. |
+
+- **Befund:** Bis Minute 20 leben deutlich mehr Nationen, und die Grösste hat ein tieferes Limit, ausser wenn sie früh viele Städte hat (Feste Grenzen: 16 Stufen nach 10 Minuten). Das Ende bleibt gleich: Eine Nation nimmt bis Minute 30 bis 40 fast ganz Europa (260 000 Felder). Ihr Limit kommt jetzt fast nur aus den Städten (107 Stufen = 32 Mio., das Land nur noch 0.9 Mio.). Wer gross ist, wächst also weiter über eroberte Städte, nicht über Land.
+- `pingpong.js`: 1 Fall statt 0 (Lettland 3020 → 1743 Felder über einen Angriff, kein Ping-Pong). Die Grenze aus Schritt 1 gilt nur, solange ein Reich mindestens 3000 Felder hat; Lettland lag knapp darüber und war nach 20 verlorenen Feldern wohl schon frei. Dass es dieses Spiel traf, ist eher Zufall des anderen Verlaufs als das neue Limit, zeigt aber eine Lücke von Schritt 1.
+- `det.js` (lang, beide Kampfsysteme), `posture.js`, `pingpong.js szene` (0 von 6), `neu.js` grün.
+
 ## Langes Spiel: Kessel fallen nach und nach, an wer angrenzt (16.12.2026, Szene 212)
 Plan 3, Schritt 2 (`doku/plan-3-spielregeln.md`). Befund: Nach Schritt 1 verloren in `pingpong.js` noch zwei Reiche ab 3000 Feldern 40 % in einer Sekunde, beide in «Feste Grenzen» und ganz über Kessel (Ungarn 7680 → 0, Tschechien 3038 → 1631). `capturePocket` gab das ganze Stück auf einmal dem angrenzenden Gegner mit dem grössten laufenden Angriff auf das Reich, egal wo dieser Angriff stand. Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
 - **Vom Rand nach innen** (`fallPocket`, `tickFall`): beim Fallen das ganze Stück in Schichten (Suche von jedem Feld seines Randes), dann jeden Tick ein Teil. Jedes Feld an den Nachbarn mit den meisten Seiten daran, ein Feld ohne fremden Nachbarn an den mit dem längsten Rand am Kessel. Nur wer angrenzt, bekommt etwas.

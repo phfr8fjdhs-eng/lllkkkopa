@@ -821,7 +821,7 @@
   Game.prototype.langMax = function (p) {
     const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare) * (1 - this.langLate()));
     const lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
-    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + 50000) + lv * L.cityTroops;
+    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + L.troopBase) + lv * L.cityTroops;
     return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
   };
   // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is
