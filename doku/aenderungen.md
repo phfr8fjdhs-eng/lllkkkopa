@@ -8,10 +8,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Plan 1, Schritt 6, Vorschlag 3, mit dem Wunsch dazu: «Das L soll automatisch im Spiel sein.» Nur Pixel-Version.
 - **«Länder einfärben» ist kein Schalter mehr:** Fremde Länder sind immer eingefärbt, das eigene zeigt nur seine Grenze (seit 14.12. schon die Vorgabe). Weg sind der Knopf «L», Shift + L und das Häkchen auf dem Startbildschirm; `cfg.fill` und `cfg.fillV` werden beim Laden gelöscht, `G.PIX_STYLE.fill` ist auf der Seite immer an.
 - **Ins Menü:** «Handelswege zeigen (Shift + B)» als Häkchen und «Vollbild» als Knopf (nicht in einer Web-App vom Home-Bildschirm). Ton stand schon dort («Musik», «Töne bei Aktionen»). Die Knöpfe «B», Ton und Vollbild sind aus der Leiste weg; Shift + B geht weiter.
-- Die Leiste hat damit 9 Knöpfe statt 13 (mit der Uhr).
+- Die Leiste hat damit 9 Knöpfe statt 13 (mit der Uhr), ohne «Aufstellung» (Szene 203) 8.
 
-## Pixel-Version: Knöpfe «Verdichten» und «Ausdünnen» weg (16.12.2026, Szene 203)
-Wunsch nach den Bildern zu Plan 1, Schritt 6. Die zwei Knöpfe über dem Truppenfeld (`#brushBtns`, Szene 114) erscheinen in der Pixel-Version nicht mehr; die klassische Version behält sie. Verdichten geht weiter mit der Taste V (Shift + V dünnt aus) und am Handy mit Doppeltippen und Ziehen. Die Angriffe stehen jetzt direkt über dem Truppenfeld.
+## Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg (16.12.2026, Szene 203)
+Wunsch nach den Bildern zu Plan 1, Schritt 6. Die zwei Knöpfe über dem Truppenfeld (`#brushBtns`, Szene 114) und der Knopf «Aufstellung» (Raster) oben (`#bNet`) erscheinen in der Pixel-Version nicht mehr; die klassische Version behält sie. Das Fenster der Aufstellung öffnet weiter mit der Taste N. Verdichten geht weiter mit der Taste V (Shift + V dünnt aus) und am Handy mit Doppeltippen und Ziehen. Die Angriffe stehen jetzt direkt über dem Truppenfeld.
 
 ## Langes Spiel: Forschungsbaum verständlicher (15.12.2026, Szene 202)
 Plan 1, Schritt 5. Im Playtest wurde «45′» an gesperrten Kästchen als «Level 45» gelesen, die Kästchen hatten keine Namen, und «Infrastruktur» (sofort) und «Totaler Krieg» (45′) standen ohne Linie direkt nebeneinander wie ein Paar. Gilt im Langen Spiel beider Versionen (`techState`, `techCardTree`, `techSide` in `src/07_ui.js`, `#techCard` in `src/template.html`).

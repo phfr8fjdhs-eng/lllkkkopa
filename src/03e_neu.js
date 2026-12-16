@@ -200,8 +200,8 @@
       tips: [{ text: 'Hier sind es jetzt vier Knöpfe weniger. Handelswege, Ton und Vollbild: im Menü.', el: '#bMenu' }]
     },
     {
-      n: 203, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
-      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
+      n: 203, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
+      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung öffnet weiter mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
       map: { w: 300, h: 200, seed: 914, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 300000 },
       foes: [{ name: 'Brenn', x: 230, y: 100, box: [150, 0, 300, 200], troops: 70000 }],
