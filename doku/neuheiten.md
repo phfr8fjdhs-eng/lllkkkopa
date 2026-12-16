@@ -12,6 +12,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
 | 213 | 16.12. | Langes Spiel: Land bringt kaum Truppen, Städte schon | Du hast viel Land ohne Stadt (Limit etwa 740 000), Brenna wenig Land mit drei Städten auf Stufe 3 (fast 2,9 Mio.) |
+| 216 | 16.12. | Langes Spiel: Warteschlange für die Forschung | Zwei Städte mit Uni; «Radarstation» läuft, «Grösserer Radarkreis» und «Flugabwehr» stehen in der Warteschlange |
+| 215 | 16.12. | Langes Spiel: andere Länder erst nach der ersten Forschung angreifen | Du mit einer Stadt auf Stufe 3 und 400 000 Gold, rechts Brenna; der Angriff auf Brenna ist gesperrt, bis die Uni steht und etwas erforscht ist |
 | 214 | 16.12. | Langes Spiel: grosser Kessel fällt in 20 Sekunden | Ein Stück deines Landes (60 × 50 Felder) liegt in Varnholm, Brenna berührt es an der kurzen Seite. Nach 30 s fällt es in 15 s von aussen nach innen (Varnholm 2400, Brenna 600). Prüfung: der Kessel ist weg, in keiner Sekunde fallen mehr als 250 Felder. |
 | 212 | 16.12. | Langes Spiel: Kessel fallen nach und nach, an wer angrenzt | Ein Stück von Varnholm (2000 Felder) zwischen dir und Brenna eingeschlossen; nach 30 s fällt es in etwa 6 s vom Rand her, du bekommst etwa 1430 Felder, Brenna 570 |
 | 211 | 16.12. | Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt | Nur auf der Pixel-Seite. Gleiche Karte wie 192, eigenes Land links mit einer Stadt, Ostlan rechts; Tipp zeigt auf das Menü |

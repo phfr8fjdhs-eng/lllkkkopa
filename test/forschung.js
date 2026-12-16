@@ -41,13 +41,13 @@ const must = (ok, what) => { if (!ok) { fails.push(what); console.log('FEHLER', 
       const g = G.debug.game, h = g.human, t = Math.round(h.nameY) * g.W + Math.round(h.nameX);
       G.debug.act({ k: 'build', u: G.UT.CITY, t: t });
       for (let i = 0; i < 400; i++) g.tick();
-      const c = h.units.find((x) => x.type === G.UT.CITY); if (c) c.level = 3;
+      const c = h.units.find((x) => x.type === G.UT.CITY); if (c) c.level = 2;
       h.gold = 2e6;
     });
     await open();
     u = await uni();
-    must(!u.can && u.line === 'Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)', 'Stadt Stufe 3: ' + u.line);
-    await page.evaluate(() => { const h = G.debug.game.human; h.units.find((x) => x.type === G.UT.CITY).level = 6; h.gold = 500000; });
+    must(!u.can && u.line === 'Stadt zuerst auf Stufe 3 ausbauen (jetzt 2)', 'Stadt Stufe 2 (die erste Uni ab Stufe 3, Plan 3 Schritt 4): ' + u.line);
+    await page.evaluate(() => { const h = G.debug.game.human; h.units.find((x) => x.type === G.UT.CITY).level = 6; h.gold = 100000; });
     await open();
     u = await uni();
     must(!u.can && /Zu wenig Gold/.test(u.line), 'zu wenig Gold: ' + u.line);

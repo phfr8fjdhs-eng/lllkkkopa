@@ -188,7 +188,7 @@ Code: `src/04c_lang.js` (Abschnitt «weapons»), Haken in `buildCheck`, `build`,
 Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_lang.js`; das Fenster `showTech` in `src/07_ui.js` (Knopf mit dem Kolben oben).
 
 ### Unis
-- Ein **Ausbau der Stadt** (`u.uni`), kein eigenes Gebäude: Für Gebäude ist im Spielkern keine Nummer mehr frei, und «nur in Städten ab einer bestimmten Grösse» passt dazu. Ab Stadtstufe 5 (`uniLevel`), höchstens 3 (`uniMax`), Bau 1M (`uniCost`), Unterhalt 50 Gold pro Tick (30K pro Minute, `uniUpkeep`). Ohne Gold steht sie still.
+- Ein **Ausbau der Stadt** (`u.uni`), kein eigenes Gebäude: Für Gebäude ist im Spielkern keine Nummer mehr frei, und «nur in Städten ab einer bestimmten Grösse» passt dazu. Ab Stadtstufe 5 (`uniLevel`), höchstens 3 (`uniMax`), Bau 1M (`uniCost`); die erste schon ab Stufe 3 für 250K (seit 16.12.2026, `firstUniLevel`, `firstUniCost`), Unterhalt 50 Gold pro Tick (30K pro Minute, `uniUpkeep`). Ohne Gold steht sie still.
 - Jede Uni bringt 1.2 · (1 + Stufe der Stadt / 10) Punkte pro Sekunde (`uniRp`, bis 29.11.2026 0.8). Stufen kosten Punkte, kein Gold: 80, 150, 250, 350, 500 je Stufe 1 bis 5 (`tierCost`, bis 29.11.2026 120, 240, 420, 600, 900), mal das Gewicht `w` des Schritts (seit 29.11.2026, `techCost`): kleine Verbesserungen 0.6 bis 0.8, grosse neue Waffen 1.2 bis 1.5 (Atombombe 525, MIRV 750).
 - **Vier gleichzeitig (seit 29.11.2026):** Bis 4 Forschungen laufen zugleich (`labMax`, `p.lab`, Befehle `research` und `resstop`). Die Punkte aller Unis teilen sich gleichmässig auf das auf, was läuft; vorher forschte jede Uni an einer Sache. Stoppen behält die Punkte (`techPts`). Eine Uni braucht es trotzdem.
 - Fällt die Stadt, ist die Uni weg und die Forschung wird langsamer; Gesammeltes und Erforschtes bleiben.
@@ -519,6 +519,21 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
 - Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze.
 - Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
+
+## Andere Länder erst nach der ersten Forschung (16.12.2026, Plan 3 Schritt 4)
+- **Sperre** (`mayWar`, `warLock`, `langWarOpen` in `src/04c_lang.js`): Ein Reich greift andere Spieler und Nationen erst an, wenn es frei ist (`p.warOk`). Freies Land und Bots gehen immer. Gilt für Angriffe und Stösse (`attack`), Boote (`sendBoat`, `landBoat`: kommt das Boot an eine Küste, die es nicht angreifen darf, kehrt es heim) und Waffen und Bomber (`buildCheck`; Aufklärer und Jäger nicht).
+- **Frei:** ein Mensch, sobald die erste Forschung fertig ist, egal welche (auch eine gekaufte). Eine Nation, sobald ihre Städte zusammen `G.LANG.warCity` = 3 Stufen haben, spätestens `warAt` = 8 Minuten nach dem Start. Nationen bauen viele kleine Städte und keine aus, darum zählen die Stufen zusammen.
+- **Zurückschlagen:** Wer mit einem Reich im Krieg ist (`atWar`, ab dem ersten Angriff, siehe «Krieg»), darf es angreifen. Wer angegriffen wird, schlägt also immer zurück. Nach einem Frieden gilt die Sperre wieder.
+- **Nicht gesperrt** mit der Option «Alle Forschung», im Feldzug und in den Szenen (ausser mit `lock: true`, Szene 215). Bots sind nie gesperrt.
+- **Anzeige:** Tippen auf ein gesperrtes Land zeigt «Gesperrt: zuerst eine Uni bauen und etwas erforschen» mit dem Knopf «Zur Forschung» (`toastLock` in `src/07_ui.js`); im Kreismenü steht statt «Angreifen» der Knopf «Forschung». Sobald es offen ist: «Angriffe auf andere Länder sind jetzt möglich».
+- **Erste Uni** (`uniNeed`): schon ab Stadtstufe 3 (`firstUniLevel`) für 250 000 (`firstUniCost`), jede weitere wie bisher ab Stufe 5 für 1 Mio.
+- **Nationen wählen** gesperrte Ziele nicht (`choose`, `nukeTarget` in `src/05_ai.js`).
+- Messung in `doku/plan-3-spielregeln.md` (Schritt 4) und `doku/aenderungen.md`. Szene «Änderungen» 215.
+
+## Warteschlange für die Forschung (16.12.2026)
+- Wunsch aus dem Gespräch: Läuft eine Forschung, stellt man weitere in eine Warteschlange (`p.queue`, höchstens `G.LANG.queueMax` = 8; Befehle `queue` und `unqueue`; `enqueue`, `queueWhy`, `langQueue` in `src/04c_lang.js`).
+- Ist eine Forschung fertig, beginnt die erste aus der Liste, die gehen kann. Läuft nichts, beginnt sie gleich. Eine Sache darf auf das warten, was sie braucht, wenn das erforscht ist, läuft oder weiter vorne steht, und auf ihre Stufe. Was ausgeschlossen wird (die andere Wahl eines «oder»), fällt heraus. Bis 4 gleichzeitig mit Doppelklick geht weiter.
+- **Bedienung:** Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Die Liste steht im Forschungsfenster unter dem, was läuft, nummeriert, mit einem Kreuz zum Herausnehmen; die Kästchen zeigen «Platz 1», «Platz 2» mit gestricheltem Rand. Szene «Änderungen» 216.
 
 ## Land bringt kaum Truppen (16.12.2026, Plan 3 Schritt 3)
 - **Limit** (`langMax`): 2 · (Felder^0.6 · `tileK` + `troopBase`) + Stadtstufen · `cityTroops`, mal Forschung (+1 % pro Stufe, höchstens +25 %). Neu `tileK` 250 statt 1000 und `troopBase` 150 000 statt 50 000 (vorher fest im Code). Bei etwa 3500 Feldern gleich wie vorher, darunter etwas mehr, darüber weniger: 20 000 Felder bringen noch 190K statt 761K, 60 000 Felder 368K statt 1.47 Mio. Eine Stadtstufe bringt weiter 300K.
