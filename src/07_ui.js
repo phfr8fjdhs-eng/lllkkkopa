@@ -1705,7 +1705,7 @@
   // «or» pairs stand in one frame with «oder» between them; steps that do not belong together stand
   // apart (a gap between the trees of a branch, RG: «Infrastruktur» and «Totaler Krieg» looked like
   // a pair). Four looks: done, possible, running, locked (with the lock and its reason).
-  const NS = 36, NP = 58, NLL = 34, NGY = 42, NLB = 28, NBR = 24, RG = 24, NE = (NP - NS) / 2;   // NE: room at the edges for the names
+  const NS = 36, NP = 58, NLL = 34, NGY = 36, NLB = 26, NBR = 24, RG = 24, NE = (NP - NS) / 2;   // NE: room at the edges for the names
   function techCardOf(br) { for (const c of TCARDS) if (c.br.indexOf(br) >= 0) return c; return TCARDS[0]; }
   // 16.12.2026 (wish: «all four areas side by side on the PC, scroll sideways where the screen is too
   // small»): a card is at most TW wide. Its trees (a root with all below it, an «or» pair of roots
