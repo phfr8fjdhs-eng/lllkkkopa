@@ -110,7 +110,7 @@ Wunsch von Blackout (16.12.2026). Nur Pixel-Version, nur Anzeige (`det.js` bleib
 - Das genaue Ziel wird nicht angezeigt, auch nicht beim Antippen. Landet ein Flugzeug im Nebel bei einer versteckten Stadt, blendet es vorher aus, sonst verrät es die Stadt.
 
 **Offen (braucht Blackout)**
-- Gilt «Flüge immer sichtbar» auch für Bomber, Jäger und Aufklärer? Vorschlag: nein, sonst bringen Radar, Tarnbomber und die Forschung «Frühwarnung» kaum noch etwas.
+- Gilt «Flüge immer sichtbar» auch für Bomber, Jäger und Aufklärer? Vorschlag: nein, sonst bringen Radar und Tarnbomber kaum noch etwas.
 
 ## Phase 2: genauere Version auf Steam (noch nicht gebaut, nach Phase 1)
 Wunsch von Blackout (15.12.2026): «Phase zwei: das Game ist komplett genauer und braucht mehr Speicher, das laden wir auf Steam rauf. Die Map wird genauer und wird schon vorher runtergeladen, und somit alles auch, und alles ist dort 100 Prozent flüssiger.»
