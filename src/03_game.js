@@ -172,7 +172,7 @@
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
     // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
-    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 3.75, sonarR: 60, subShow: 300, subQuiet: 0.6,
+    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.25, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
     // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
@@ -195,9 +195,12 @@
     //   cargoMax, cargoEvery, cargoGold, cargoR, cargoSpeed  trade by air (30.11.2026, tickCargoField):
     //           at most cargoMax cargo planes in the air in the whole world (few, so they cost little);
     //           an airfield sends one about every cargoEvery ticks to a foreign airfield or city within
-    //           cargoR tiles of the Earth (scaled like airR), worth cargoGold of a merchant on that way
-    //           times √(level of the airfield); it flies at cargoSpeed of a bomb and pays on landing
-    cargoMax: 24, cargoEvery: 450, cargoGold: 0.8, cargoR: 900, cargoSpeed: 0.7,
+    //           cargoR tiles of the Earth (scaled like airR), worth cargoGold times an OpenFront merchant on
+    //           that way times √(level of the airfield); it flies at cargoSpeed of a bomb and pays on landing
+    // 16.12.2026 (what pays most, measured on a flat test map): ports paid far the most (a level 3 port
+    //   was paid back in a minute), airfields the least. tradeGold 3.75 -> 1.25 (a third), cargoGold no
+    //   longer times tradeGold: 0.8 x 3.75 = 3 -> 4.2 (+40 %), railGold: a delivery pays 1.5 x G.BAHN
+    cargoMax: 24, cargoEvery: 450, cargoGold: 4.2, railGold: 1.5, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30,
     // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,

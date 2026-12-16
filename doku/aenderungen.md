@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Fabriken bringen mehr, Häfen weniger (16.12.2026, Szene 228)
+Frage aus dem Spiel: Was lohnt sich am meisten? Gemessen mit dem neuen `test/lohnt.js` (flache Karte in der Grösse der Erde, jedes Gebäude allein, Tabelle in `doku/langes-spiel.md`, «Was sich lohnt»). Ein Hafen auf Stufe 3 mit einem Partner weit weg bezahlte sich in gut einer Minute, ein Flugplatz in 8, eine Fabrik mit Stadt in 2,4. Wunsch: Fabriken mehr Gold, Häfen weniger, Flugplätze etwas mehr.
+- **Bahn:** `G.LANG.railGold` 1.5 in `deliveryPay`: Fabrik und Stadt 2 560 statt 1 730 Gold/s.
+- **Schiffe:** `tradeGold` 3.75 → 1.25: Hafen Stufe 3 mit Partner 330 Felder weg 4 430 statt 13 300 Gold/s.
+- **Flüge:** `cargoGold` 0.8 → 4.2 und nicht mehr mal `tradeGold` (+40 %): Flugplatz 6 070 statt 4 300 Gold/s.
+- Klassisch und «Rohstoffe» unverändert (Prüfsumme von `stress.js` gleich), `det.js lang`, `lang.js`, `neu.js`, `schnell.js`, `fuzz.js` grün.
+
 ## Langes Spiel: Krieg kostet Gold (16.12.2026, Szene 226)
 Wunsch aus dem Gespräch: Truppen werden gratis produziert, darum greift man einfach an. Krieg soll Gold kosten, mit einem Zähler oben links: was man gerade verliert (zählt weiter, wenn man bald wieder angreift, beginnt nach einer langen Pause neu) und was man insgesamt verloren hat. Dafür soll man mehr verdienen, vor allem am Anfang. Plan 4, Schritt 1 (`doku/plan-4-wirtschaft.md`).
 - **Kosten:** Ein laufender Angriff auf ein Reich kostet jeden Tick Gold nach seinen Truppen: 50 Gold pro 1000 angezeigte Truppen und Sekunde (`G.LANG.warGold` 5 auf 1000 innen), gegen Bots die Hälfte, freies Land nichts. Reicht das Gold nicht, verliert der Angriff bis 5 % seiner Truppen pro Sekunde (`warStarve`). `Game.warPay` und `G.warCost` in `src/04c_lang.js`, aufgerufen in `tickAttack`.

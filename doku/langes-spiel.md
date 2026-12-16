@@ -263,7 +263,7 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
 Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `langShip`, `subSeen`, `sonarNear`, `mineWhy`, `tickMine`, `shipFlak`, `escort`), Schiffsklassen in `G.SHIP_CLASS` (`src/04_units.js`), Zeichnen `war2`, `war3`, `drawMine`, `subShown` in `src/06_view.js`. Zahlen in `G.LANG` (`shipHp`, `shipUpkeep`, `tradeGold`, `sonarR`, `subShow`, `subQuiet`, `mine*`, `carrierSlots`).
 
 - **Schwerere Schiffe:** Kriegsschiffe halten im Modus 1.5-mal so viel aus und kosten 1.5-mal so viel Unterhalt; langsamer sind sie schon seit Paket 1a (halbes Tempo auf See).
-- **Mehr Gold zur See:** Handelsschiffe bringen 1.5-mal so viel (`tradeGold`; seit 29.11.2026 3.75-mal, dafür höchstens 100 und seltener). Das gleicht die halbe Reichweite der Häfen aus Paket 1a aus (nicht gemessen).
+- **Mehr Gold zur See:** Handelsschiffe bringen 1.5-mal so viel (`tradeGold`; seit 29.11.2026 3.75-mal, dafür höchstens 100 und seltener; seit 16.12.2026 1.25-mal, siehe «Was sich lohnt»). Das gleicht die halbe Reichweite der Häfen aus Paket 1a aus (nicht gemessen).
 - **Klare Rollen:** Der Zerstörer jagt Boote und, mit Sonar, U-Boote und Minen. Das Schlachtschiff versenkt Kriegsschiffe und schiesst nicht auf Land. Das U-Boot versenkt Kriegs- und Handelsschiffe. Der Flugzeugträger trägt die Luftwaffe übers Meer.
 - **U-Boot** (Schiffsklasse 2, auf der Seite 7.2, ohne Taste, Preis × 2 (seit 27.11.2026 × 4), Forschung «U-Boot», seit 28.11.2026 Marine 2; Ziele siehe Nachträge):
   - Auf andere Spieler wirkt es unsichtbar: Kein Schiff zielt darauf, und die Karte zeigt es nicht.
@@ -504,7 +504,7 @@ Szene 158 (Reichweite der Flugzeuge, Hyperschall, Forschung, Radar).
 
 ## Handel in der Luft (30.11.2026)
 - **Frachtflugzeuge:** Jeder Flugplatz schickt etwa alle 45 s (`cargoEvery` 450 Ticks, im Mittel) ein Frachtflugzeug zu einem fremden Flugplatz oder einer fremden Stadt in Reichweite (`cargoR` 900 Felder der Erde, wie `airR` mitskaliert; nicht näher als 20 Felder). Nur zu Reichen, mit denen man handeln darf (`canTrade`) und nicht im Krieg ist. Flugplätze werden doppelt so oft gewählt wie Städte.
-- **Gold:** wie ein Handelsschiff auf dieser Strecke (OpenFronts Formel × `tradeGold`) × `cargoGold` 0.8 × √(Stufe des Flugplatzes). Bei der Landung bekommen beide Seiten das Gold, wie beim Seehandel. Ist das Ziel weg, im Krieg oder gesperrt, verfällt die Ladung.
+- **Gold:** OpenFronts Formel für ein Handelsschiff auf dieser Strecke × `cargoGold` 4.2 × √(Stufe des Flugplatzes) (bis 16.12.2026 × `tradeGold` 3.75 × 0.8 = 3). Bei der Landung bekommen beide Seiten das Gold, wie beim Seehandel. Ist das Ziel weg, im Krieg oder gesperrt, verfällt die Ladung.
 - **Wenige:** Höchstens 24 Frachtflugzeuge gleichzeitig auf der ganzen Welt (`cargoMax`), damit sie kaum Speicher und Rechenzeit kosten. Ein Frachtflugzeug ist keine Waffe: nicht in `g.nukes`, keine Flugabwehr schiesst darauf. Es ist auch im Nebel zu sehen (Handel, kein Militär; in der Pixel-Version seit 15.12.2026 nicht mehr, siehe 3a).
 - **Bild** (dritter Entwurf, 30.11.2026: pixelig, aber fein; die zwei Entwürfe davor wirkten kindlich und dann zu glatt): ein Grossraum-Frachter von oben als Pixelbild, 44 Pixel breit, in flachen Farben mit Licht- und Schattenseite, dunkler Umriss von einem Pixel, Cockpit, rote und grüne Lichter. Die Landfarbe an Seitenleitwerk und Rumpfstreifen, dazu (seit 1.12.2026) eine zweite Farbe pro Land an Winglets, Triebwerksringen, Leitwerkspitze und als feiner Zierstreifen (eine von acht Fluggesellschaftsfarben, nach der Nummer des Landes gewählt, nicht zu nah an der Landfarbe; `livery`, beim Zeichnen ausgerechnet, nichts gespeichert). Für jede der 16 Flugrichtungen wird das Bild schon gedreht gezeichnet (so bleiben die Pixel gerade) und ohne Glätten in ganzen Vielfachen gezeigt. Dazu ein Schatten, zwei Kondensstreifen aus Pixeln und ab und zu ein Blitz am Heck. **Speicher:** nur eine Grösse (anders als bei den Schiffen, die pro Grösse, Farbe und Richtung ein Bild haben) und nur die Richtungen, die wirklich geflogen werden: je 8.5 KB, höchstens 400 gemerkt (unter 3.5 MB). (`cargoPaint`, `cargoSprite`, `cargoShadow`, `drawCargo` in `src/06_view.js`.) Code der Simulation: `tickCargoField`, `tickCargo` in `src/04c_lang.js`, Typ `UT.CARGO` (28).
 
@@ -555,3 +555,27 @@ Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer
 - Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
 - Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
 - Zahlen, Messung und die nächsten Schritte: `doku/plan-4-wirtschaft.md`. Szene «Änderungen» 226. Prüfung in `test/lang.js`.
+
+## Was sich lohnt (16.12.2026, Szene 228)
+Gemessen mit `node test/lohnt.js`: eine flache Karte in der Grösse der Erde, jedes Gebäude allein, 10 Minuten, 3 Startwerte. Dazu ein friedliches Nachbarland mit Hafen und Städten als Partner und ein fernes Land mit 60 Häfen, damit die Schiffe so oft fahren wie in einer vollen Runde. Gezählt ist nur, was das Gebäude selbst verdient; was andere zu einem schicken, kommt im Spiel dazu.
+
+Vorher bezahlte sich ein Hafen auf Stufe 3 mit einem Partner 330 Felder weit weg in gut einer Minute, ein Flugplatz erst in 8 Minuten. Wunsch: Fabriken bringen mehr, Häfen weniger, Flugplätze etwas mehr. Fabriken können sonst nichts, Hafen und Flugplatz bringen dazu Schiffe, Flieger und Reichweite.
+- **Bahn:** eine Lieferung bringt `G.LANG.railGold` 1.5-mal `G.BAHN` (`deliveryPay`).
+- **Schiffe:** `tradeGold` 3.75 → 1.25.
+- **Flüge:** `cargoGold` 4.2, nicht mehr mal `tradeGold` (vorher 0.8 × 3.75 = 3, also +40 %).
+
+| Was | Kostet | Gold/s vorher | Gold/s jetzt | bezahlt sich jetzt in |
+| --- | --- | --- | --- | --- |
+| Stadt Stufe 1 / 5 / 10 allein | 125K / 2,9 Mio. / 7,9 Mio. | 30 / 150 / 300 | gleich | 69 / 320 / 440 min |
+| Fabrik allein | 125K | 40 | gleich | 52 min |
+| Fabrik + Stadt 1 | 250K | 1 730 | 2 560 | 1,6 min |
+| Fabrik + Stadt 5 | 3 Mio. | 3 900 | 5 760 | 8,7 min |
+| 2 Fabriken + Stadt 1 | 500K | 4 460 | 6 630 | 1,3 min |
+| Hafen 1, Partner 150 Felder | 125K | 450 | 150 | 14 min |
+| Hafen 3, Partner 330 Felder | 875K | 13 300 | 4 430 | 3,3 min |
+| Hafen 8, Partner 650 Felder | 5,9 Mio. | 39 600 | 13 200 | 7,4 min |
+| Flugplatz 1 / 3 | 2 / 8 Mio. | 4 300 / 7 500 | 6 070 / 10 500 | 5,5 / 12,7 min |
+| Land 1 000 / 5 000 / 20 000 / 60 000 Felder (Plan 4, Szene 226) | – | 0 | 160 / 530 / 1 490 / 3 430 | – |
+
+Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen sie erst mit einer Fabrik, die ihnen liefert. Die Fabrik ist der Engpass: Sie schickt etwa alle 20 s einen Zug, abwechselnd zu ihren Städten; drei Städte bringen darum kaum mehr als eine, eine zweite Fabrik fast das Doppelte, ein längerer Weg bis doppelt so viel. Ein Hafen lohnt sich nur mit einem Partner weit weg (ab Stufe 3 fahren grössere Schiffe weiter), ein Flugplatz fliegt mit jeder Stufe nicht öfter, nur jeder Flug zahlt √Stufe mehr. Häfen und Fabriken teilen sich eine Preisleiter (125K, 250K, 500K, dann 1 Mio.).
+
