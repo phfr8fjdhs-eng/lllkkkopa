@@ -253,3 +253,11 @@ Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» ob
 - **Farbe:** Kern (128, 240, 236), Rand (9, 38, 46), Lichtpunkte (214, 255, 250). Heller und grüner als Meer und Flüsse, der dunkle Rand trennt die Linie von den hellen Schienen.
 - **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
 - **Szene 176** zeigt die Handelswege von Anfang an (`def.spur`). Bild: `node test/spurshot.js docs/assets/spur` (nach dem Build).
+
+## Bedienung (HUD) der Pixel-Version (Stand 16.12.2026, Plan 1 in `doku/plan-1-bedienung.md`)
+- **Grösse:** 100 %, mit «−» und «+» oben rechts oder im Menü von 80 bis 150 % (`cfg.ui`, `setUi`, `fitHud` in `src/07_ui.js`). Was keinen Platz hat, bleibt von selbst kleiner (drei Gruppen: obere Leiste, Rangliste, Truppenfeld mit Bauleiste). Szene 199, Test `test/bedienung.js`.
+- **Bauleiste:** unten in der Mitte, Bild, Name und Preis unter jedem Bild (`SHORT` für lange Namen); stösst sie ans Truppenfeld, rückt sie nach rechts oder darüber (`raiseBar`). Auf dem Handy das Baumenü. Szene 200.
+- **Obere Leiste:** Uhr, Pause, Tempo, Zu meinem Gebiet, Tasten (?), −, +, Menü. Nicht mehr dort: «Aufstellung» (Taste N), «Handelswege» (Häkchen im Menü, Shift + B), «Länder einfärben» (immer an: fremde Länder eingefärbt, das eigene nur mit Grenze), Ton (Menü), Vollbild (Menü). Szenen 203 und 204.
+- **Über dem Truppenfeld:** keine Knöpfe «Verdichten» und «Ausdünnen» mehr (Taste V, Shift + V, am Handy doppelt tippen und ziehen); die Angriffe stehen direkt darüber. Szene 203.
+- **Forschung:** Knopf «Forschung» unten rechts, «Uni» in der Bauleiste und das Feld «keine Uni / Punkte/s» im Truppenfeld öffnen den Forschungsbaum (vier Karten im Querformat, `doku/langes-spiel.md`, B2). Szenen 201 und 202.
+- Die klassische Version und das normale Lange Spiel behalten ihre Bedienung; nur der Forschungsbaum ist in beiden gleich.
