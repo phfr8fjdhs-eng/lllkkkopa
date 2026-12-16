@@ -12,7 +12,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 ## Welcher Test wofür
 | Test | Prüft |
 | --- | --- |
-| `sim.js` | Simulation ohne Browser: Regeln, Buchhaltung, Tempo |
+| `sim.js` | Simulation ohne Browser: Regeln, Buchhaltung, Tempo. `LANGES=1` (dazu `KAMPF`, `SEED`, `MINUTEN`): Langes Spiel, die fünf Grössten mit Land, Truppen, Limit und Stadtstufen |
 | `all.js` | jede Karte kurz mit Prüfungen, dazu die erfundene Karte |
 | `fuzz.js [modus] [ticks] [start]` | Robustheit: in jedem Modus (klassisch, arsenal, grenzen, lang) ein ganzes Spiel mit zufälligen Befehlen, ein Viertel davon mit Unsinn in jedem Feld (NaN, Text, negative Zahlen), dazu alle Fragen der Bedienung (`actionsAt`, `buildCheck`, `cost`, Vorschau eines Stosses). Nichts darf abstürzen, kein Bestand NaN oder unter null werden, jede Felderzahl muss zur Karte passen |
 | `schnell.js [wörter]` | Linter und alle Tests ohne Browser, siehe oben |

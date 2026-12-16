@@ -32,7 +32,7 @@ Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes L
 - **Besetztes Land** (`langTake`, `langOcc`, `game.taken`): Land, das man einem Menschen oder einer Nation abnimmt, ist 5 Minuten besetzt (`occTicks` 3000) und zählt nur zu 10 % ins Limit (`occShare`). Land ohne Besitzer und Land von Bots zählt sofort voll. Nimmt der alte Besitzer noch besetztes Land zurück, zählt es für ihn sofort.
 - **Eroberte Stadt:** zählt 5 Minuten gar nicht ins Limit (`u.taken`, `p.occLv`). Auf der Karte ist sie ausgegraut, ein weisser Kreis füllt sich (`occRing` in `src/06_view.js`).
 - **Kriegsmüdigkeit** (`p.weary`): Wachstum × (1 − 2 · besetzte Felder / alle Felder), höchstens 60 % weniger (`weary`, `wearyMax`).
-- **Limit:** 2 · (Felder^0.5 · 2500 + 50000) + Stadtstufen · 300000 (klassisch Felder^0.6 · 1000 und 250000). Bei 10 000 Feldern gleich wie klassisch, darüber weniger, Städte zählen mehr (`langMax`).
+- **Limit** (erste Fassung; heute siehe «Land bringt kaum Truppen»): 2 · (Felder^0.5 · 2500 + 50000) + Stadtstufen · 300000 (klassisch Felder^0.6 · 1000 und 250000). Bei 10 000 Feldern gleich wie klassisch, darüber weniger, Städte zählen mehr (`langMax`).
 - **Forschung gibt Truppen:** jede erforschte Stufe + 1 % Limit, höchstens + 25 % (`techTroops`, `techTroopsMax`, `p.techN`).
 - **Forschungsgeld** (Befehl `{k:'fund', v}`, `p.fund`): im Forschungsfenster Aus oder Stufe 1 bis 4. Jede Uni, die forscht, kostet zusätzlich 100 / 300 / 700 / 1500 Gold pro Tick und forscht 1.5 / 2 / 2.5 / 3-mal so schnell (`fundCost`, `fundMul`). Ohne genug Gold forscht sie im normalen Tempo. Bewusst gegen den Entwurf in `doku/forschung-entwurf.md` («Gold ist keine Quelle»): Blackout wollte Gold als Antrieb. Der Ertrag nimmt ab, Stufe 4 kostet 15-mal so viel wie Stufe 1 für das Doppelte.
 - Gilt auch in der Version «Rohstoffe», wenn dort «Langes Spiel» gewählt ist (derselbe Code).
@@ -519,6 +519,11 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
 - Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze.
 - Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
+
+## Land bringt kaum Truppen (16.12.2026, Plan 3 Schritt 3)
+- **Limit** (`langMax`): 2 · (Felder^0.6 · `tileK` + `troopBase`) + Stadtstufen · `cityTroops`, mal Forschung (+1 % pro Stufe, höchstens +25 %). Neu `tileK` 250 statt 1000 und `troopBase` 150 000 statt 50 000 (vorher fest im Code). Bei etwa 3500 Feldern gleich wie vorher, darunter etwas mehr, darüber weniger: 20 000 Felder bringen noch 190K statt 761K, 60 000 Felder 368K statt 1.47 Mio. Eine Stadtstufe bringt weiter 300K.
+- **Nachwachsen** (`troopGrowth`): (10 + Truppen^0.73 / 4) · (1 − Truppen / Limit). Es hängt nur über das Limit am Land, darum ändert sich daran nichts.
+- Messung in `doku/aenderungen.md`. Szene «Änderungen» 213.
 
 ## Kessel fallen nach und nach, an wer angrenzt (16.12.2026, Plan 3 Schritt 2)
 - Bisher fiel ein abgeschnittenes Stück auf einen Schlag (`capturePocket`), an den Nachbarn mit dem grössten laufenden Angriff auf das Reich, auch wenn dieser Angriff anderswo lief. In «Feste Grenzen» sofort, auf «Grenzland» nach 30 s (`G.KESSEL`).
