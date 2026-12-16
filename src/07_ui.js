@@ -2323,17 +2323,17 @@
   function updatePlan(now) {
     const h = game && game.human;
     let tile = -1, start = -1, mode = 0;
-    if (h && h.alive && game.phase === 'play' && !netOn && !aim && !ghost && $('modal').hidden && rdrag && rdrag.started) {
+    if (h && h.alive && game.phase === 'play' && !netOn && !aim && !ghost && $('modal').hidden && rdrag && rdrag.started && !rdrag.box) {
       tile = view.tileAt(rdrag.x, rdrag.y); start = rdrag.tile; mode = dragWidth();
     }
     const a = tile >= 0 && game.map.land[tile] && game.owner[tile] !== h.id ? game.actionsAt(h, tile) : null;
     if (!a || !a.canAttack) {
       // an island of theirs that we do not border: letting go there sends a boat
-      if (a && a.boat && rdrag && rdrag.started) {
+      if (a && a.boat && rdrag && rdrag.started && !rdrag.box) {
         if (!planInfo || !planInfo.boat) { view.plan = null; planInfo = { why: 'Insel: Loslassen schickt ein Boot', boat: true }; planKey = ''; showCommit(); }
         return;
       }
-      if (planInfo || view.plan) { view.plan = null; planInfo = rdrag && rdrag.started ? { why: tile >= 0 && game.owner[tile] === h.id ? 'Ziehe ins Land eines Gegners' : (a && a.why) || 'Hier nicht möglich' } : null; planKey = ''; showCommit(); }
+      if (planInfo || view.plan) { view.plan = null; planInfo = rdrag && rdrag.started && !rdrag.box ? { why: tile >= 0 && game.owner[tile] === h.id ? 'Ziehe ins Land eines Gegners' : (a && a.why) || 'Hier nicht möglich' } : null; planKey = ''; showCommit(); }
       return;
     }
     const key = tile + ':' + start + ':' + mode + ':' + Math.round(ratio * 100);
@@ -2404,7 +2404,7 @@
   function showCommit() {
     const el = $('commit');
     if (!el) return;
-    const tile = rdrag && rdrag.started ? view.tileAt(rdrag.x, rdrag.y) : hoverX >= 0 ? view.tileAt(hoverX, hoverY) : lastTile;
+    const tile = rdrag && rdrag.started && !rdrag.box ? view.tileAt(rdrag.x, rdrag.y) : hoverX >= 0 ? view.tileAt(hoverX, hoverY) : lastTile;
     const s = netOn || aim ? '' : commitText(tile);
     if (el.textContent !== s) el.textContent = s;
   }
@@ -3002,8 +3002,66 @@
     }
     return best;
   }
+  // A group of warships (16.12.2026): a right drag that begins on water draws a frame; every own
+  // warship inside it is picked (view.shipPick). Then a right click, or a left click, on water sends
+  // all of them there, side by side; on an own port they go home. Where they go shows as a dashed
+  // line from each ship, fading away with time (View.drawShipOrders); in «Langes Spiel» the ships lift
+  // the fog where they sail, and it closes behind them after a while (View.fogScan).
+  // Only the page: the game gets the same 'ship' and 'dock' orders as for one ship.
+  function shipPickClear() { if (view.shipPick && view.shipPick.size) view.shipPick = new Set(); view.shipAim = null; }
+  function shipPickIn(x0, y0, x1, y1) {
+    const h = game.human, z = view.cam.z, c = view.cam, ox = view.cw / 2 - c.x * z, oy = view.ch / 2 - c.y * z;
+    const ax = Math.min(x0, x1) - 6, bx = Math.max(x0, x1) + 6, ay = Math.min(y0, y1) - 6, by = Math.max(y0, y1) + 6;
+    const set = new Set();
+    for (const u of h.units) {
+      if (u.type !== UT.WARSHIP || !u.active) continue;
+      const vx = u.vx !== undefined ? u.vx : u.x, vy = u.vy !== undefined ? u.vy : u.y;
+      const x = (vx + 0.5) * z + ox, y = (vy + 0.5) * z + oy;
+      if (x >= ax && x <= bx && y >= ay && y <= by) set.add(u.id);
+    }
+    return set;
+  }
+  const FORM = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2], [2, -2], [-2, 2], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 2], [-4, -2], [2, 4], [-2, -4], [4, -2], [-4, 2], [-2, 4], [2, -4]];
+  function shipGroupSend(tile) {
+    const h = game.human, map = game.map, W = game.W, H = game.H;
+    const list = h.units.filter(function (u) { return u.type === UT.WARSHIP && u.active && view.shipPick.has(u.id); });
+    if (!list.length) { shipPickClear(); return false; }
+    const port = game.structNear(tile, 3);
+    if (port && port.type === UT.PORT && port.owner === h && port.built) {
+      for (const u of list) act({ k: 'dock', s: u.id, t: port.tile });
+      toast(list.length === 1 ? 'Schiff läuft in den Hafen ein' : list.length + ' Schiffe laufen in den Hafen ein');
+      shipPickClear(); snd('ship');
+      return true;
+    }
+    if (map.land[tile]) { toast('Wähle Wasser als Ziel'); snd('deny'); return true; }
+    const now = performance.now(), cx = tile % W, cy = (tile / W) | 0;
+    let sent = 0, k = 0;
+    view.shipOrders = (view.shipOrders || []).filter(function (o) { return !view.shipPick.has(o.id); });
+    for (const u of list) {
+      if (map.wcomp[u.tile] !== map.wcomp[tile]) continue;   // another sea: it cannot get there
+      // side by side around the goal, each on its own water of the same sea
+      let t = tile;
+      for (; k < FORM.length; k++) {
+        const x = cx + FORM[k][0], y = cy + FORM[k][1], c = y * W + x;
+        if (x >= 0 && y >= 0 && x < W && y < H && !map.land[c] && map.wcomp[c] === map.wcomp[tile]) { t = c; k++; break; }
+      }
+      act({ k: 'ship', s: u.id, t: t });
+      view.shipOrders.push({ id: u.id, t: t, at: now });
+      sent++;
+    }
+    if (!sent) { toast('Kein gewähltes Schiff kann dorthin'); snd('deny'); return true; }
+    view.shipAim = null;   // until the mouse moves again, only the order's lines
+    toast(sent === 1 ? 'Schiff nimmt Kurs' : sent + ' Schiffe nehmen Kurs');
+    return true;
+  }
   function shipTap(sx, sy, tile) {
     const h = game.human, hit = shipNear(sx, sy);
+    if (view.shipPick && view.shipPick.size) {
+      if (hit && !view.shipPick.has(hit.id)) shipPickClear();   // another ship alone: as before
+      else if (hit) { view.shipPick.delete(hit.id); snd('tap'); return true; }   // one out of the group
+      else if (!game.map.land[tile] || (game.structNear(tile, 3) || {}).type === UT.PORT) return shipGroupSend(tile);
+      else { shipPickClear(); return false; }
+    }
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
       if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, dein Hafen ruft es zurück');
@@ -3106,6 +3164,8 @@
         if (!game || game.phase !== 'play' || aim || ghost || netOn) return;
         const r = cv.getBoundingClientRect();
         rdrag = { x0: e.clientX - r.left, y0: e.clientY - r.top, x: e.clientX - r.left, y: e.clientY - r.top, tile: view.tileAt(e.clientX - r.left, e.clientY - r.top), started: false, menu: false };
+        // begun on water (or off the map): a frame to pick own warships, not a thrust
+        rdrag.box = rdrag.tile < 0 || !game.map.land[rdrag.tile];
         try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not capturable */ }
         closeRadial(); closeThrustCard();
         return;
@@ -3145,7 +3205,13 @@
       if (rdrag && e.pointerType === 'mouse') {
         rdrag.x = hoverX; rdrag.y = hoverY;
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
+        view.shipBox = rdrag.box && rdrag.started ? { x0: rdrag.x0, y0: rdrag.y0, x: rdrag.x, y: rdrag.y } : null;
         return;
+      }
+      // a group of ships picked: the mouse over water shows where they would go
+      if (e.pointerType === 'mouse' && view && view.shipPick && view.shipPick.size && game) {
+        const t = view.tileAt(hoverX, hoverY);
+        view.shipAim = t >= 0 && !game.map.land[t] ? { x: hoverX, y: hoverY } : null;
       }
       // version «Rohstoffe»: while the start point is being chosen the card follows the mouse
       if (e.pointerType === 'mouse' && game && game.res && game.phase === 'spawn' && ptr.size === 0) {
@@ -3198,7 +3264,22 @@
     const up = function (e) {
       if (rdrag && e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup')) {
         const d = rdrag;
-        rdrag = null; rdragEnd = performance.now(); rdragDrew = d.started;
+        rdrag = null; rdragEnd = performance.now(); rdragDrew = d.started; view.shipBox = null;
+        if (d.box && d.started) {
+          // the frame: pick the own warships inside it
+          if (e.type === 'pointerup') {
+            view.shipPick = shipPickIn(d.x0, d.y0, d.x, d.y); view.shipSel = -1;
+            const n = view.shipPick.size;
+            if (n) { toast((n === 1 ? '1 Schiff' : n + ' Schiffe') + ' ausgewählt: Rechtsklick aufs Wasser schickt sie hin'); snd('tap'); }
+            else toast('Keine eigenen Schiffe im Rahmen');
+          }
+          return;
+        }
+        if (!d.started && e.type === 'pointerup' && view.shipPick && view.shipPick.size) {
+          // a plain right click with a group picked: send it there
+          const t = view.tileAt(d.x0, d.y0);
+          if (t >= 0 && (!game.map.land[t] || (game.structNear(t, 3) || {}).type === UT.PORT) && shipGroupSend(t)) { rdragDrew = true; return; }
+        }
         if (d.started) {
           const t = view.tileAt(d.x, d.y), ok = planInfo && !planInfo.why && view.plan;
           if (e.type === 'pointerup' && ok && t >= 0 && game.pfeile) addPlan(t, dragWidth(), d.tile, planInfo);
@@ -3253,7 +3334,7 @@
     const ZOOM_STEP = 1.3;   // one click of the wheel, and Q / E
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
-      if (e.shiftKey || (rdrag && rdrag.started)) { setRatio(ratio * 100 + (e.deltaY < 0 ? 5 : -5)); planKey = ''; return; }
+      if (e.shiftKey || (rdrag && rdrag.started && !rdrag.box)) { setRatio(ratio * 100 + (e.deltaY < 0 ? 5 : -5)); planKey = ''; return; }
       const r = cv.getBoundingClientRect();
       // The wheel in pixels (some browsers count lines or pages; a click of the wheel is about 100).
       // 10.12.2026 («zooming is too slow»): a click zooms by 30 % (ZOOM_STEP) and glides there
@@ -3291,6 +3372,7 @@
         else if (ghost) setGhost(null);
         else if (netOn) setNet(false);
         else if (aim) stopAim();
+        else if (view && view.shipPick && view.shipPick.size) { shipPickClear(); toast('Schiffe abgewählt'); }
         else if (!$('radial').hidden) closeRadial();
         else if (!$('sheet').hidden) closeBuild();
         else if (!$('modal').hidden && modalKind !== 'start' && modalKind !== 'starthelp' && modalKind !== 'lobby' && modalKind.indexOf('lv') !== 0) closeModal();

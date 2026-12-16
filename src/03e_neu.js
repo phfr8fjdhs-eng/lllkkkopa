@@ -196,6 +196,21 @@
   }
   G.NEUES = [
     {
+      n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
+      text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 30 Sekunden offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
+      map: Object.assign({ seed: 925 }, STRAIT),
+      me: { x: 150, y: 180, box: [0, 150, 300, 200], troops: 60000, gold: 3000000, build: [[UT.PORT, 80, 156], [UT.PORT, 220, 156]] },
+      foes: [{ name: 'Quellmark', x: 150, y: 20, box: [0, 0, 300, 50], troops: 80000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 110, 120, 0); Q.ship(Q.me, 130, 125, 0); Q.ship(Q.me, 170, 120, 1); Q.ship(Q.me, 190, 125, 0); }]],
+      loop: [2, 30, function (Q, k) {
+        const g = Q.g, W = g.W, gx = [60, 240, 150][k % 3], gy = [62, 62, 66][k % 3];
+        let i = 0;
+        for (const u of Q.me.units) if (u.type === UT.WARSHIP && u.active) { g.moveWarship(Q.me, (gy + (i >> 1) * 3) * W + gx + (i & 1) * 3, u.id); i++; }
+      }],
+      tips: [{ text: 'Rechte Maustaste auf dem Wasser gedrückt halten und einen Rahmen ziehen.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 2); } }]
+    },
+    {
       n: 224, date: '16.12.2026', title: 'Langes Spiel: bereit von allen bei Bomben und Flugzeugen', lang: true,
       text: 'Die kleine Zahl auf den Knöpfen der Bomben, Raketen und Flugzeuge zeigt jetzt, wie viele gerade bereit sind und wie viele du insgesamt hast, zum Beispiel 2/6. Vorher stand beim Nachladen nur 0, und bei Bombern, Aufklärern und der Kurzstreckenrakete fehlte die Zahl ganz. Ein Silo, das gerade eine Bombe scharf macht, zählt nicht als bereit.',
       map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },

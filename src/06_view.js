@@ -95,6 +95,8 @@
   // once a second, and only when something it depends on changed (fogScan). A server could later
   // send every player only this.
   let FOG = null, FOG_CW = 0;
+  // own warships lift the fog SHIP_SEE tiles (x S) around them; behind them it stays open SHIP_WAKE ticks (30 s)
+  const SHIP_SEE = 40, SHIP_WAKE = 300;
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
@@ -150,6 +152,9 @@
     // own planes in the air lift the fog around them: their cells go into the signature
     const CS0 = G.POST.cell;
     for (const u of h.units) if (u.active && G.isPlane(u.type)) sig += ';' + ((u.x / CS0) | 0) + '.' + ((u.y / CS0) | 0);
+    // own warships too (16.12.2026): they lift the fog where they are, and their wake stays open a while
+    for (const u of h.units) if (u.active && u.type === UT.WARSHIP) sig += '~' + ((u.x / CS0) | 0) + '.' + ((u.y / CS0) | 0);
+    if (this.shipTrail && this.shipTrail.size) { let left = 0; for (const until of this.shipTrail.values()) if (until > g.ticks) left++; sig += '/' + left; }
     for (const id of h.allies.keys()) { const q = g.players[id]; sig += ',' + id + ':' + q.lastChange; }
     if (sig === this.fogSig && FOG) return;
     this.fogSig = sig;
@@ -199,6 +204,19 @@
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
     }
+    // own warships (16.12.2026): SHIP_SEE tiles around each, and the cells they sailed through stay open
+    // for SHIP_WAKE ticks, then the fog closes again behind them (only for the eye, like the planes)
+    const trail = this.shipTrail || (this.shipTrail = new Map());
+    const by = this.fogShip && this.fogShip.length === n ? this.fogShip : (this.fogShip = new Uint8Array(n));
+    by.fill(0);
+    for (const u of h.units) {
+      if (!u.active || u.type !== UT.WARSHIP) continue;
+      const r = Math.max(1, SHIP_SEE * g.S / CS), cx = u.x / CS, cy = u.y / CS;
+      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
+        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
+          if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) { grid[y * CW + x] = 1; by[y * CW + x] = 1; trail.set(y * CW + x, g.ticks + SHIP_WAKE); }
+    }
+    for (const [id, until] of trail) { if (until <= g.ticks || id >= n) trail.delete(id); else { grid[id] = 1; by[id] = 1; } }
     // recon flights: a circle around their target for a while
     if (h.recon) for (const e of h.recon) {
       if (e.until <= g.ticks) continue;
@@ -230,7 +248,7 @@
         if (y < CH - 1) { if (cd[i + CW] + 3 < v) v = cd[i + CW] + 3; if (x < CW - 1 && cd[i + CW + 1] + 4 < v) v = cd[i + CW + 1] + 4; if (x > 0 && cd[i + CW - 1] + 4 < v) v = cd[i + CW - 1] + 4; }
         cd[i] = v;
       }
-      for (let i = 0; i < n; i++) rd[i] = grid[i] && (dist[i] < 0 || cd[i] <= D * 3 + 1) ? 1 : 0;   // planes, recon and spies: as the game
+      for (let i = 0; i < n; i++) rd[i] = grid[i] && (dist[i] < 0 || cd[i] <= D * 3 + 1 || by[i]) ? 1 : 0;   // planes, recon, spies and ships: as the game
       this.fogGrid = rd;
     } else this.fogGrid = grid;
     // the veil: one pixel per cell, drawn stretched over the map
@@ -559,7 +577,7 @@
     if (this.map) this.picture();
   };
   View.prototype.setGame = function (game) {
-    this.game = game; this.shade = null; this.shadeAt = 0; this.shipSel = -1;
+    this.game = game; this.shade = null; this.shadeAt = 0; this.shipSel = -1; this.shipPick = new Set(); this.shipBox = null; this.shipAim = null; this.shipOrders = [];
     for (let i = 1; i < game.players.length; i++) {
       const p = game.players[i];
       // the border: the land's colour a shade darker; the player's own border is near white, so
@@ -1164,6 +1182,7 @@
     this.drawFronts(ctx, g, z, ox, oy, now);
     this.drawIncoming(ctx, g, z, ox, oy, alpha, now);
     this.drawMarks(ctx, g, z, ox, oy, now);
+    this.drawShipOrders(ctx, g, z, ox, oy, now);
     if (this.aim) this.drawAim(ctx, g, z, ox, oy, now);
     if (this.ghost) this.drawGhost(ctx, g, z, ox, oy, now);
     if (g.lang) this.drawSalvo(ctx, g, z, ox, oy, now);
@@ -4297,8 +4316,8 @@
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
-          if (u.id === this.shipSel || u.hp < full) PD.blit(ctx, PD.target(), null, hb.cx, hb.cy, pixU(zz), this.dpr, false, false);
-        } else if (u.id === this.shipSel) {
+          if (u.id === this.shipSel || this.shipPick.has(u.id) || u.hp < full) PD.blit(ctx, PD.target(), null, hb.cx, hb.cy, pixU(zz), this.dpr, false, false);
+        } else if (u.id === this.shipSel || this.shipPick.has(u.id)) {
           // the ship you picked: a white ring; where it goes, a dashed line
           ctx.beginPath(); ctx.arc(x, y, s * 1.25, 0, 6.2832);
           ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,14,22,.7)'; ctx.stroke();
@@ -6005,6 +6024,55 @@
     }
   };
 
+  // A group of warships (16.12.2026, src/07_ui.js, shipGroupSend): the frame of a right drag over the
+  // water, while a group is picked a line from each ship to the mouse, and after an order a dashed line
+  // from each ship to its goal, fading away within SHIP_FADE ms. (Where they sail, they lift the fog of
+  // «Langes Spiel», fogScan.)
+  const SHIP_FADE = 6000;
+  View.prototype.drawShipOrders = function (ctx, g, z, ox, oy, now) {
+    const h = g.human;
+    if (!h) return;
+    const b = this.shipBox;
+    if (b) {
+      const x = Math.min(b.x0, b.x), y = Math.min(b.y0, b.y), w = Math.abs(b.x - b.x0), hh = Math.abs(b.y - b.y0);
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x, y, w, hh);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.55)'; ctx.strokeRect(x, y, w, hh);
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.strokeRect(x, y, w, hh); ctx.setLineDash([]);
+    }
+    const pick = this.shipPick, orders = this.shipOrders;
+    if (!(pick.size && this.shipAim) && !orders.length) return;
+    const byId = new Map();
+    for (const u of h.units) if (u.type === UT.WARSHIP && u.active) byId.set(u.id, u);
+    const at = function (u) { return { x: ((u.vx !== undefined ? u.vx : u.x) + 0.5) * z + ox, y: ((u.vy !== undefined ? u.vy : u.y) + 0.5) * z + oy }; };
+    // the preview: where the picked ships would go
+    if (pick.size && this.shipAim) {
+      const a = this.shipAim;
+      ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath();
+      for (const id of pick) { const u = byId.get(id); if (!u) continue; const p = at(u); ctx.moveTo(p.x, p.y); ctx.lineTo(a.x, a.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(a.x, a.y, 9, 0, 6.2832);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.5)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+    // the orders: a dashed line from each ship to its goal, fading; gone when the ship is there
+    const W = g.W;
+    for (let i = orders.length - 1; i >= 0; i--) {
+      const o = orders[i], u = byId.get(o.id), k = 1 - (now - o.at) / SHIP_FADE;
+      const tx = (o.t % W + 0.5) * z + ox, ty = (((o.t / W) | 0) + 0.5) * z + oy;
+      if (!u || k <= 0) { orders.splice(i, 1); continue; }
+      const p = at(u);
+      if (Math.hypot(p.x - tx, p.y - ty) < Math.max(4, z * 1.2)) { orders.splice(i, 1); continue; }
+      ctx.globalAlpha = k;
+      ctx.lineDashOffset = -now / 60;
+      ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.45)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#e8f4ff'; ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.fillStyle = '#e8f4ff'; ctx.beginPath(); ctx.arc(tx, ty, 2.5, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
   View.prototype.drawMarks = function (ctx, g, z, ox, oy, now) {
     const h = g.human, W = g.W;
     if (h && h.spawned && g.phase === 'spawn' && h.spawnTile >= 0) {

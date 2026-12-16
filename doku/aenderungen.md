@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf (16.12.2026, Szene 225)
+Wunsch aus dem Gespräch: «wenn man Rechtsklick gedrückt hält, kann man einen Markierungsrahmen zu seinen Schiffen machen und sagen, wohin man sie schickt, und man sieht auch, wohin». Dann: «nicht ein Nebel soll erscheinen, sondern der Nebel, den es schon gibt, soll so die Karte entdeckt werden».
+- **Rahmen:** Rechte Maustaste auf dem Wasser (oder ausserhalb der Karte) gedrückt halten und ziehen zeichnet einen Rahmen; beim Loslassen sind alle eigenen Kriegsschiffe darin gewählt (weisser Ring, in der Pixel-Version das Zielzeichen). Ein Rechtsziehen, das auf Land beginnt, plant wie bisher einen Angriffspfeil.
+- **Schicken:** Rechtsklick oder Linksklick aufs Wasser schickt alle gewählten Schiffe hin, nebeneinander (je 2 Felder Abstand, nur auf Wasser desselben Meeres); auf einen eigenen Hafen laufen sie ein. Schiffe in einem anderen Meer bleiben. Die Gruppe bleibt gewählt, bis man woanders hinklickt, ein einzelnes Schiff anklickt oder Escape drückt; ein Klick auf ein gewähltes Schiff nimmt es aus der Gruppe.
+- **Anzeige:** Solange die Gruppe gewählt ist, zeigen gestrichelte Linien von jedem Schiff zur Maus, wohin sie fahren würden. Nach dem Befehl führt von jedem Schiff eine laufende gestrichelte Linie zu seinem Ziel; sie wird in 6 Sekunden blasser und verschwindet (auch, sobald das Schiff da ist).
+- **Nebel (Langes Spiel):** Eigene Kriegsschiffe heben den Nebel 40 · S Felder um sich herum auf (`SHIP_SEE`), wie Flugzeuge. Die Zellen, durch die sie gefahren sind, bleiben 30 Sekunden offen (`SHIP_WAKE`, 300 Ticks), dann zieht der Nebel wieder zu. Dort sieht man fremde Schiffe und Gebäude. Nur Anzeige (`fogScan`), wie der ganze Nebel; Radarschiffe sehen weiter ihren grossen Kreis.
+- Ein erster Versuch am selben Tag zeigte am Ziel eine eigene weisse Nebelwolke; die ist wieder weg.
+- Nur Bedienung und Anzeige (`src/07_ui.js`: `shipPickIn`, `shipGroupSend`; `src/06_view.js`: `drawShipOrders`, `fogScan`). Das Spiel bekommt dieselben Befehle `ship` und `dock` wie für ein einzelnes Schiff, die Simulation ist unverändert.
 ## Langes Spiel: «bereit / alle» bei Bomben und Flugzeugen (16.12.2026, Szene 224)
 Meldung von Blackout: Die Anzeige, wie viele Atombomben oder Flugzeuge man gerade abfeuern kann, stimmt nicht. Nach 6 Abschüssen steht beim Nachladen nur 0, obwohl man die Silos hat; bei Flugzeugen steht gar nichts.
 - `ownBadge` in `src/07_ui.js` zeigt jetzt «bereit/alle» (zum Beispiel `2/6`), sobald nicht alles bereit ist, sonst nur die Zahl. Darüber steht «2 von 6 bereit».
