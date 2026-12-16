@@ -10,6 +10,7 @@ Frage aus dem Spiel: Was lohnt sich am meisten? Gemessen mit dem neuen `test/loh
 - **Schiffe:** `tradeGold` 3.75 → 1.25: Hafen Stufe 3 mit Partner 330 Felder weg 4 430 statt 13 300 Gold/s.
 - **Flüge:** `cargoGold` 0.8 → 4.2 und nicht mehr mal `tradeGold` (+40 %): Flugplatz 6 070 statt 4 300 Gold/s.
 - Klassisch und «Rohstoffe» unverändert (Prüfsumme von `stress.js` gleich), `det.js lang`, `lang.js`, `neu.js`, `schnell.js`, `fuzz.js` grün.
+
 ## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 227)
 Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.
 - **Eigener Rand** («dass man beim Rand die Farbe besser sieht»): Das Band in der eigenen Farbe innen an der Grenze ist nah 11 statt 7 Kunstpixel breit, mittel 5 statt 2, stärker gesättigt (`ownSat` 1,6 statt 1,3) und läuft von 0,95 auf 0,5 Deckkraft aus statt von 0,9 auf 0,4 (`G.PIX_STYLE.ownBand`, `ownBandMid`, `ownSat`). Damit das Band Platz hat, sucht `G.PixMap.overlay` nah 14 statt 10 und mittel 7 statt 3 Pixel weit nach der Grenze (`WETB` in `06j` gleich). Gemessen mit `test/ausbreitung.js welt 15 6`: Überlagerung im Mittel 121 ms vorher, 122 ms nachher.
