@@ -196,6 +196,23 @@
   }
   G.NEUES = [
     {
+      n: 204, date: '16.12.2026', title: 'Pixel-Version: Flugzeug anklicken zeigt seine Daten', lang: true, pixel: true,
+      text: 'Klickst oder tippst du auf ein Flugzeug, bleibt seine Karte offen: wem es gehört, was es tut und wohin es fliegt. Die Karte fliegt neben dem Flugzeug mit, bis du woanders hinklickst oder es landet. Das geht jetzt auch auf dem Handy, wo man nicht mit der Maus darüberfahren kann, und auch für Frachtflugzeuge. Hier ist der Bomber schon angeklickt.',
+      map: { w: 320, h: 160, seed: 1204, shapes: [rect(10, 20, 310, 140)] },
+      me: { x: 40, y: 80, box: [0, 0, 110, 160], troops: 80000, gold: 0, build: [[3.5, 40, 80, 3], [UT.CITY, 60, 60, 4]] },
+      foes: [{ name: 'Varnholm', x: 270, y: 80, box: [110, 0, 320, 160], troops: 120000, build: [[UT.CITY, 250, 70, 6], [UT.FACTORY, 265, 105, 3]] }],
+      allow: ALL, quest: none, cam: [120, 80, 3],
+      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, 250, 70 + (k % 2) * 35); }],
+      // on the page only: as if the player had clicked the bomber, its card stays beside it
+      look: function (v, g) {
+        if (!G.ui || !G.ui.pinDemo) return;
+        const a = v.nwPin && v.nwPin.g === g ? v.nwPin : (v.nwPin = { g: g, u: null });
+        if (a.u && a.u.active) return;
+        a.u = g.units.find(function (u) { return u.active && G.isPlane(u.type); }) || null;
+        if (a.u) G.ui.pinDemo(a.u);
+      }
+    },
+    {
       n: 203, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
       text: 'Im Langen Spiel laufen Angriffe auf das Land anderer Spieler jetzt mit 60 Prozent des bisherigen Tempos. Neutrales Land nimmst du so schnell wie bisher. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 Prozent seines Landes pro Sekunde, auch mit grosser Übermacht. Hier stehen deine Truppen im Osten, der Westen ist leer, und Varnholm greift alle 20 Sekunden mit fast zehnfacher Übermacht an. Bisher hätte es fast die Hälfte deines Landes in einer Sekunde genommen, jetzt frisst es sich Schritt für Schritt hinein.',
       map: { w: 300, h: 200, seed: 996, shapes: [rect(10, 20, 290, 180)] },

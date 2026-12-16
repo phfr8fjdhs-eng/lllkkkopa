@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Flugzeug anklicken zeigt seine Daten (16.12.2026, Szene 204)
+Wunsch von Blackout: Die Karte eines Flugzeugs (Besitzer, Auftrag, Ziel) gab es nur beim Darüberfahren mit der Maus, auf dem Handy also nie.
+- **Anklicken:** Ein Klick oder Tipp auf ein Flugzeug (eigenes oder fremdes, Bomber, Aufklärer, Jäger, Tarnbomber und jetzt auch Frachtflugzeuge) heftet seine Karte an (`pinU`, `planeTap` in `src/07_ui.js`, Trefferradius 22 Pixel). Sie fliegt neben dem Flugzeug mit (`pinPlace`, jedes Bild aus `drawFrame`), hat einen gelben Rand (`#hov.pin`) und geht weg beim nächsten Klick woanders, bei einem zweiten Klick auf dasselbe Flugzeug, wenn es landet oder im Nebel verschwindet. Der Klick auf ein Flugzeug greift nicht an. Fährt die Maus über eine andere Einheit, zeigt die Karte kurz diese.
+- **Frachtflugzeuge** stehen jetzt auch in der Karte beim Darüberfahren (`hovShip`), mit Ladung und Ziel.
+- Nur Anzeige, nur in der Pixel-Version; die Simulation ist unverändert.
+
 ## Langes Spiel: Angriffe auf Länder langsamer (15.12.2026, Szene 203)
 Plan 3 aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`), Schritt 1. Offen aus dem Ping-Pong-Bug: In ganzen Spielen verloren grosse Reiche in seltenen Fällen noch 40 % in einer Sekunde, immer gegen grosse Übermacht.
 - **Tempo:** Im Langen Spiel (auch Pixel-Version) läuft ein Angriff auf ein Reich (Land eines Spielers, einer Nation oder eines Bots) mit `G.LANG.attackPace` = 0.6 des bisherigen Tempos (`game.paceOf`): das Budget pro Tick und das Tempo der Spitze eines Stosses. Neutrales Land nimmt man so schnell wie bisher. `G.PACE` bleibt für alle Versionen 1, klassisch und «Rohstoffe» sind unverändert (Prüfsumme `SUM=1 node test/stress.js` gleich).
