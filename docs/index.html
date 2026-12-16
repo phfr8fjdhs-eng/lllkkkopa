@@ -2060,7 +2060,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.09, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
@@ -5137,6 +5137,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
+    {
+      n: 220, date: '16.12.2026', title: 'Langes Spiel: Forschung etwas langsamer', lang: true, research: true,
+      text: 'Eine Uni bringt ein Viertel weniger Punkte, jede Forschung dauert also ein Drittel länger. Eine Forschung der ersten Stufe braucht mit einer Uni in einer Stadt auf Stufe 3 jetzt 1:08 statt 0:51, in einer Stadt auf Stufe 10 0:44 statt 0:33. Je grösser die Stadt der Uni, desto schneller. Hier forscht deine Uni (Stadt auf Stufe 3) an «Blitzkrieg».',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 120, 100, 3]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.research(Q.me, 'blitz', -1); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung und siehst, wie lange es noch dauert.', el: '#techFab' }]
+    },
     {
       n: 219, date: '16.12.2026', title: 'Langes Spiel: eine Uni forscht an einer Sache', lang: true, research: true,
       text: 'Bisher liefen bis zu vier Forschungen gleichzeitig, auch mit nur einer Uni; die Punkte teilten sich auf. Jetzt forscht jede Uni an genau einer Sache: Mit einer Uni läuft eine Forschung, mit drei Unis drei. Jede bekommt die Punkte ihrer eigenen Uni, die grösste Stadt nimmt die erste. Was keinen Platz hat, wartet in der Warteschlange und beginnt, sobald eine Uni frei wird. Hier hast du zwei Unis: Zwei Forschungen laufen, die dritte wartet.',

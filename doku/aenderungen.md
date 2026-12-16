@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Forschung etwas langsamer (16.12.2026, Szene 220)
+Wunsch aus dem Gespräch: «ein bisschen langsamer sollte es schon gehen».
+- Eine Uni bringt 0.9 · (1 + Stadtstufe / 10) Punkte pro Sekunde statt 1.2 (`G.LANG.uniRp` 0.12 → 0.09 pro Tick). Jede Forschung dauert ein Drittel länger.
+- Eine Forschung der Stufe 1 (80 Punkte): Uni in einer Stadt auf Stufe 3 1:08 statt 0:51, Stufe 5 0:59 statt 0:44, Stufe 10 0:44 statt 0:33. Stufe 3 (250 Punkte, Gewicht 1) mit einer Stadt auf Stufe 10: 2:19 statt 1:44.
+- Die erste Forschung kommt damit etwa 20 Sekunden später (Plan 3, Schritt 4: vorher 7,3 bis 10,2 Minuten). Nationen forschen nicht mit Unis und sind nicht betroffen.
+- Szene 220.
+
 ## Langes Spiel: eine Uni forscht an einer Sache (16.12.2026, Szene 219)
 Wunsch aus dem Gespräch: «mit einer Uni kann man mehrere Sachen forschen, das sollte nicht sein».
 - **Vorher:** bis 4 Forschungen gleichzeitig (`G.LANG.labMax`), egal wie viele Unis; die Punkte aller Unis teilten sich gleichmässig auf.

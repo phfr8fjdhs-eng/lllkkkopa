@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 220 | 16.12. | Langes Spiel: Forschung etwas langsamer | Eine Uni in einer Stadt auf Stufe 3 forscht an «Blitzkrieg» (1:08) |
 | 219 | 16.12. | Langes Spiel: eine Uni forscht an einer Sache | Zwei Städte mit Uni; zwei Forschungen laufen, die dritte wartet in der Warteschlange |
 | 218 | 16.12. | Langes Spiel: Warteschlange für die Forschung | Eine Uni (zwei Städte); «Radarstation» läuft, «Grösserer Radarkreis» und «Flugabwehr» stehen in der Warteschlange |
 | 217 | 16.12. | Langes Spiel: andere Länder erst nach der ersten Forschung angreifen | Du mit einer Stadt auf Stufe 3 und 400 000 Gold, rechts Brenna; der Angriff auf Brenna ist gesperrt, bis die Uni steht und etwas erforscht ist |
