@@ -8,7 +8,8 @@
 // any tile went to one who did not border it when it fell.
 //   node test/kessel.js [grenzland|grenzen]
 // Fails when a tile goes to one not next to it, when Y (the big attack, short side) gets more than a
-// third of it, or when a pocket over G.LANG.pocketAll tiles falls within one second.
+// third of it, or when the pocket (3020 tiles) falls within one second. The rule: fallPocket and
+// tickFall in src/03_game.js (G.LANG.pocketShare, pocketMin).
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
@@ -94,7 +95,7 @@ require('./load.js')(G, 'welt').then((map) => {
     console.log(r.kampf + ': Kessel ' + r.size + ' Felder; fällt ab ' + (r.first < 0 ? '-' : (r.first / 10).toFixed(1) + ' s') + ', ganz weg ' + (r.gone < 0 ? 'nicht nach 90 s' : 'nach ' + (r.gone / 10).toFixed(1) + ' s') +
       '; höchstens ' + r.maxSec + ' Felder in 1 s; am Ende X ' + r.c.X + ', Y ' + r.c.Y + ', P ' + r.c.P + ', andere ' + r.c.sonst + '; an Nicht-Nachbarn: ' + r.stray);
     console.log('   ' + r.line.join(' | '));
-    const big = r.size > (G.LANG.pocketAll || 0);
+    const big = r.size > 200;
     if (r.stray) { bad++; console.log('   FAIL: Felder an einen, der nicht angrenzte'); }
     if (r.c.Y > r.size / 3) { bad++; console.log('   FAIL: Y (grosser Angriff, kurze Seite) bekommt mehr als ein Drittel'); }
     if (big && r.maxSec >= r.size) { bad++; console.log('   FAIL: das grosse Stück fällt in einer Sekunde'); }

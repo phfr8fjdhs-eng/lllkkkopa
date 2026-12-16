@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  // (16.12.2026: a pocket falls bit by bit, to those who border it) the piece of Varnholm in x 160 to 200,
+  // y 40 to 90 gone, shared by you and Brenna, never more than 1000 of its 2000 tiles in a second
+  212: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'), b = g.players.find((p) => p && p.name === 'Brenna'); let n = 0, me = 0, br = 0; for (let y = 40; y < 90; y++) for (let x = 160; x < 200; x++) { const o = g.owner[y * g.W + x]; if (o === v.id) n++; else if (o === g.human.id) me++; else if (o === b.id) br++; } if (s.last !== undefined && s.last - n > 1000) s.bad = true; s.last = n; return !s.bad && n === 0 && me > 200 && br > 200; },
   211: (g) => g.human.units.some((u) => u.type === UT.CITY) && g.players.some((p) => p && p.name === 'Ostlan' && p.tiles > 1000),   // (16.12.2026: the shorter tools, foreign realms always tinted; on the page only)
   210: (g) => SEEN[114](g),   // (16.12.2026: the buttons «Verdichten» and «Ausdünnen» gone in the pixel version; on the page only)
   209: (g) => g.human.tech && g.human.tech.blitz === 1 && g.human.tech.tief === -1 && (g.human.lab || []).some((r) => r.id === 'rak1'),   // (15.12.2026: the research tree with names, locks, «or» frames; on the page only)
@@ -21,8 +24,6 @@ const SEEN = {
   // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
   // 3.5 % of it in a second (before, 45 % in the second second)
   204: (g) => g.units.some((u) => u.active && G.isPlane(u.type)),   // (16.12.2026: a click on a plane pins its card; on the page only, the scene pins the bomber)
-  // (16.12.2026, plan 3 step 2) the pocket falls bit by bit, most of it to Varnholm who surrounds it
-  212: (g, s) => { const W = g.W, own = g.owner, f = g.lv.foes; let me = 0, v = 0; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const o = own[y * W + x]; if (o === g.human.id) me++; else if (o === f[0].id) v++; } if (s.prev !== undefined) s.max = Math.max(s.max || 0, s.prev - me); s.prev = me; return g.ticks > 100 && me === 0 && v > 2000 && s.max < 1000; },
   203: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
   202: (g) => count(g, UT.CITY) >= 2,   // (15.12.2026: the loading screen at the start, on the pixel page only; the scene shows it once)
   // (15.12.2026: fog on the pixel page only) Varnholm's town at the border and the one deep inside both stand

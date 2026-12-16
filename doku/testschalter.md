@@ -2,10 +2,9 @@
 Kessel und Schwung gehören zum Kampfsystem «Grenzland» (`doku/kampfsysteme.md`); «Bahn: Lieferungen» und «Häfen nach Stufe» sind seit 24.11.2026 immer an (kein Schalter mehr auf dem Startbildschirm), in Tests weiter abschaltbar. Optionen `opts.kessel`, `opts.schwung` (in Tests einzeln), `opts.bahn`, `opts.hafen`. Wohin das führt: `doku/vision.md`.
 
 ## Kessel (`G.KESSEL`, `pocketReady` in `src/03_game.js`)
-- Eingeschlossenes Land eines Menschen oder einer Nation fällt nicht mehr sofort an den, der es umgibt. Es hält 30 s (`G.KESSEL` = 300 Ticks) und fällt dann. Bots: wie bisher sofort.
+- Eingeschlossenes Land eines Menschen oder einer Nation fällt nicht mehr sofort an den, der es umgibt. Es hält 30 s (`G.KESSEL` = 300 Ticks) und fällt dann. Bots: wie bisher sofort. Im Langen Spiel fällt es seit 16.12.2026 danach nach und nach vom Rand her, an wer angrenzt (`doku/langes-spiel.md`, Plan 3 Schritt 2).
 - In der Zeit verhungern die Truppen darin, wenn keine Meeresküste dabei ist (`doku/aufstellung.md`), und von aussen sickert nichts hinein.
 - Wer eingekesselt wird, bekommt die Meldung «Ein Teil deines Landes ist eingekesselt».
-- Im Langen Spiel fällt der Kessel danach nicht auf einmal, sondern von aussen nach innen an die Nachbarn, die ihn berühren (seit 16.12.2026, `doku/langes-spiel.md`, Abschnitt «Kessel fallen nach und nach»).
 - Gemessen (`node test/kampf.js abwehr`): 1024 eingeschlossene Felder, nach 10 und 25 s noch alle, nach 35 s keins; ohne Schalter sofort weg.
 
 ## Schwung (`G.MOMENTUM`, `momentumStart`, Abnahme in `tickAttack`)

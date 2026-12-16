@@ -11,7 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 212 | 16.12. | Langes Spiel: Kessel fallen an den, der sie umschliesst | Ein Stück deines Landes (60 × 50 Felder) liegt in Varnholm, Brenna berührt es an der kurzen Seite und greift nach 6 s dein Hauptland an (Richtungsangriff, weg vom Kessel). Nach 30 s fällt der Kessel in etwa 15 s von aussen nach innen: Varnholm 2400 Felder, Brenna 600. Vorher bekam Brenna alle 3000 auf einmal. Prüfung: der Kessel ist weg, Varnholm hat über 2000 Felder, in keiner Sekunde fallen 1000. |
+| 212 | 16.12. | Langes Spiel: Kessel fallen nach und nach, an wer angrenzt | Ein Stück von Varnholm (2000 Felder) zwischen dir und Brenna eingeschlossen; nach 30 s fällt es in etwa 6 s vom Rand her, du bekommst etwa 1430 Felder, Brenna 570 |
 | 211 | 16.12. | Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt | Nur auf der Pixel-Seite. Gleiche Karte wie 192, eigenes Land links mit einer Stadt, Ostlan rechts; Tipp zeigt auf das Menü |
 | 210 | 16.12. | Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg | Nur auf der Pixel-Seite. Gleiche Karte wie 114, die Front wird dichter und dünner; Tipp zeigt auf das Truppenfeld |
 | 209 | 15.12. | Langes Spiel: Forschungsbaum verständlicher | Gleiche Karte wie 192, zwei Städte mit Uni; Blitzkrieg (also Tiefenverteidigung ausgeschlossen), Eingraben und Radar erforscht, Marschflugkörper läuft; Tipp zeigt auf «Forschung» |

@@ -25,8 +25,6 @@ Ping-Pong-Bug (Szene 195): Mit 1000 Truppen fällt kein grosses Reich mehr. Am 1
 - Nur wer angrenzt, bekommt das Stück.
 - Grosse Stücke fallen nach und nach statt auf einmal.
 
-**Stand 16.12.2026: gebaut** (Szene 212, Einzelheiten in `doku/aenderungen.md`). Im Langen Spiel fällt ein Kessel von aussen nach innen, jedes Feld an den Nachbarn, der es auf den meisten Seiten berührt. Bis `G.LANG.pocketAll` = 200 Felder auf einmal, grössere mit `G.LANG.pocketShare` = 5 % pro Sekunde (mindestens 200 pro Sekunde). Test `test/kessel.js`: Vorher bekam in «Feste Grenzen» der grosse Angreifer alle 3020 Felder in 0,7 s, jetzt das umschliessende Land 2396, der Angreifer an der kurzen Seite 624, über 15 s. Fälle in `pingpong.js`: Feste Grenzen 2 → 0, Grenzland 0 → 0. **Jetzt spielen**, dann Schritt 3.
-
 ## Schritt 3: Land bringt kaum Truppen
 **Heute** (`langMax` in `src/04c_lang.js`, ohne Forschung): Sockel 100K, pro Stadtstufe 300K, dazu vom Land:
 

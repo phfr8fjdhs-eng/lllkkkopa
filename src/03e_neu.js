@@ -196,17 +196,15 @@
   }
   G.NEUES = [
     {
-      n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen an den, der sie umschliesst', lang: true,
-      text: 'Ein Stück deines Landes liegt abgeschnitten in Varnholm. Brenna berührt es nur an einer kurzen Seite, greift aber gerade mit einem grossen Heer dein Hauptland an. Bisher fiel so ein Kessel auf einen Schlag an den mit dem grössten Angriff, hier also an Brenna. Jetzt fällt er nach 30 Sekunden nach und nach von aussen nach innen, und jedes Feld geht an den Nachbarn, der es berührt. So bekommt Varnholm den grössten Teil, Brenna nur den Rand an seiner Seite. Ein kleiner Kessel (bis 200 Felder) fällt weiter auf einmal, ein grosser höchstens mit einem Zwanzigstel pro Sekunde.',
-      map: { w: 300, h: 160, seed: 1206, shapes: [rect(10, 10, 290, 150)] },
-      me: { x: 250, y: 80, box: [200, 0, 300, 160], troops: 300000, gold: 100000 },
-      foes: [{ name: 'Varnholm', x: 50, y: 80, box: [0, 0, 150, 160], troops: 300000 },
-        { name: 'Brenna', x: 175, y: 30, box: [150, 0, 200, 160], troops: 3000000 }],
-      allow: ALL, quest: none, cam: [150, 80, 2],
-      // the pocket: 60 × 50 tiles of Varnholm next to Brenna become the player's; Brenna attacks the
-      // main body, away from the pocket
-      events: [[0, function (Q) { const g = Q.g; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(Q.me, t); } }],
-        [6, function (Q) { Q.push(Q.foe[1], Q.me, 0.6, 201, 30, 3); }]]
+      n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen nach und nach, an wer angrenzt', lang: true,
+      text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (höchstens 3 % des ganzen Reichs pro Sekunde), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
+      map: { w: 300, h: 200, seed: 1212, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 90, y: 100, box: [0, 0, 200, 200], troops: 300000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 250, y: 50, box: [200, 0, 300, 100], troops: 200000 },
+        { name: 'Varnholm', x: 250, y: 150, box: [200, 100, 300, 200], troops: 200000 }],
+      allow: ALL, quest: none, cam: [180, 65, 3],
+      // a piece of Varnholm cut off between you and Brenna (it borders you on three sides, Brenna on one)
+      events: [[0, function (Q) { const g = Q.g, v = Q.foe[1]; for (let y = 40; y < 90; y++) for (let x = 160; x < 200; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(v, t); } }]]
     },
     {
       n: 211, date: '16.12.2026', title: 'Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt', lang: true, pixel: true,
