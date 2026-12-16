@@ -196,6 +196,14 @@
   }
   G.NEUES = [
     {
+      n: 226, date: '16.12.2026', title: 'Pixel-Version: farbige Pixel-Symbole in der Bauleiste', lang: true,
+      text: 'Unten in der Bauleiste stehen wieder Symbole statt der kleinen Pixel-Bilder, damit man sie schneller erkennt. Sie sind im Pixel-Stil gezeichnet: harte Kanten, dunkler Rand, oben heller, unten dunkler, und jede Gruppe hat ihre Farbe: Gebäude gold, Raketen rot, Schiffe blau, Flugzeuge hellblau. Die Reiter oben haben dieselben Farben.',
+      map: { w: 300, h: 200, seed: 962, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 20000000, build: [[UT.CITY, 150, 100, 4]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Unten die Bauleiste anschauen und mit R durch die vier Gruppen gehen.', el: '#hotbar' }]
+    },
+    {
       n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
       text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 5 Minuten offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
       map: Object.assign({ seed: 925 }, STRAIT),

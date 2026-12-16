@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: farbige Pixel-Symbole in der Bauleiste (16.12.2026, Szene 226)
+Wunsch von Blackout: «die Symbole unten wieder wie normal, nicht so genau pixelhaft», dann «ein Vorschlag, dass sie im Pixelstil passen, aber trotzdem Symbole sind, mit Farbe».
+- Die Knöpfe der Bauleiste zeigen die Symbole des Spiels (`G.ICON`) statt der Pixel-Bilder aus `G.PixDraw`. `pxSym` in `src/07_ui.js` zeichnet das Symbol auf ein Raster von 16 × 16 (Reiter 14 × 14), harte Kanten, dunkler Rand `#16273b`, oben hell, unten Schatten, 2× vergrössert ohne Glätten.
+- Farbe pro Gruppe (aus der Palette): Gebäude gold, Raketen rot, Schiffe blau, Flugzeuge hellblau. Zu teuer: halb durchsichtig.
+- Zum Vergleichen: `?symbole=bild` (die alten Pixel-Bilder), `?symbole=normal` (die schlichten weissen Symbole). Ohne Angabe: die farbigen Pixel-Symbole.
+- Baumenü und Gebäudekarte behalten die Pixel-Bilder. Nur Anzeige.
+
 ## Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf (16.12.2026, Szene 225)
 Wunsch aus dem Gespräch: «wenn man Rechtsklick gedrückt hält, kann man einen Markierungsrahmen zu seinen Schiffen machen und sagen, wohin man sie schickt, und man sieht auch, wohin». Dann: «nicht ein Nebel soll erscheinen, sondern der Nebel, den es schon gibt, soll so die Karte entdeckt werden».
 - **Rahmen:** Rechte Maustaste auf dem Wasser (oder ausserhalb der Karte) gedrückt halten und ziehen zeichnet einen Rahmen; beim Loslassen sind alle eigenen Kriegsschiffe darin gewählt (weisser Ring, in der Pixel-Version das Zielzeichen). Ein Rechtsziehen, das auf Land beginnt, plant wie bisher einen Angriffspfeil.
