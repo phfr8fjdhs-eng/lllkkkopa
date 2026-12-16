@@ -100,6 +100,8 @@ Wunsch von Blackout (16.12.2026). Nur Pixel-Version, nur Anzeige (`det.js` bleib
 - **Empfehlung: so lassen.** Müsste man zuerst aufdecken, wären Fabriken am Anfang schwächer, und neue Verbündete könnte man erst später anschliessen. Dazu müsste der Nebel in die Simulation, heute ist er nur Anzeige.
 - Fremde Schienen bleiben im Nebel versteckt, sonst verraten sie die Städte.
 
+**Entscheid von Blackout (16.12.2026):** Städte und Fabriken bleiben im Nebel versteckt (wie seit dem 15.12.2026, Häfen ebenso). Von den Gebäuden werden nur die Flugplätze immer sichtbar.
+
 **b) Flugplätze immer sichtbar**
 - Wo ein Flugplatz gebaut wird, wissen alle, auch im Nebel (heute versteckt, `fogHides`). Er erscheint schon, während er gebaut wird.
 - Sichtbar sind Ort und Besitzer. Stufe und Flugzeuge darauf sieht man erst ohne Nebel.
