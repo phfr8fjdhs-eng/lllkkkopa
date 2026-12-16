@@ -41,7 +41,8 @@ check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(b
   check('nach einer Pause beginnt der Zähler neu, gesamt bleibt', near(p.warNow, L.warGold * 100) && near(p.warSum, L.warGold * 1100));
   p.gold = 0; b.warPay(at, p, nat);
   check('ohne Gold schrumpft der Angriff', near(at.troops, 1e6 * (1 - L.warStarve / 10)) && p.gold === 0 && p.warDry === b.ticks, Math.round(at.troops) + ' Truppen');
-  check('klassisch kein Kriegsgeld, Land bringt Gold', a.goldRate({ type: PT.NATION, tiles: 10000, cityLv: 0, cnt: new Array(64).fill(0) }) < b.goldRate({ type: PT.NATION, tiles: 10000, cityLv: 0, cnt: new Array(64).fill(0) }));
+  { const q = (n) => ({ type: PT.NATION, tiles: n, cityLv: 0, cnt: new Array(64).fill(0) });
+    check('Land bringt kein Gold (seit 16.12.2026 wieder)', b.goldRate(q(100)) === b.goldRate(q(100000)) && b.goldRate(q(100)) === 100 * G.LANG.gold && a.goldRate(q(100)) === 100); }
 }
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
 check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));

@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Land bringt kein Gold (16.12.2026, Szene 230)
+Mit «Krieg kostet Gold» (Szene 226) kam auch Gold vom Land: 0,09 · Felder^0,75 pro Tick, bei 60 000 Feldern etwa 3 400 Gold pro Sekunde. Wunsch: wieder weg. Wer angreift, zahlt dafür, damit man weniger angreift; bringt jedes eroberte Feld Gold, gleicht sich das wieder aus.
+- `goldRate` ohne Land, `G.LANG.landGold` und `landExp` entfernt. Die Kriegskosten und die Beute zu einem Drittel bleiben.
+- Klassisch und «Rohstoffe» unverändert (Prüfsumme von `stress.js` gleich), `lang.js` prüft, dass Land kein Gold bringt.
+
 ## Langes Spiel: Fabriken bringen mehr, Häfen weniger (16.12.2026, Szene 228)
 Frage aus dem Spiel: Was lohnt sich am meisten? Gemessen mit dem neuen `test/lohnt.js` (flache Karte in der Grösse der Erde, jedes Gebäude allein, Tabelle in `doku/langes-spiel.md`, «Was sich lohnt»). Ein Hafen auf Stufe 3 mit einem Partner weit weg bezahlte sich in gut einer Minute, ein Flugplatz in 8, eine Fabrik mit Stadt in 2,4. Wunsch: Fabriken mehr Gold, Häfen weniger, Flugplätze etwas mehr.
 - **Bahn:** `G.LANG.railGold` 1.5 in `deliveryPay`: Fabrik und Stadt 2 560 statt 1 730 Gold/s.

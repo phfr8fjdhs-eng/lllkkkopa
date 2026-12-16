@@ -218,8 +218,9 @@
     // costs warGold gold per 1000 of its troops a second (counted as inside, 50 per 1000 shown) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
-    // In return land pays: landGold x tiles^landExp a tick, and a conquest pays lootShare of the bounty
-    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200, landGold: 0.09, landExp: 0.75, lootShare: 1 / 3
+    // A conquest pays lootShare of the bounty. Land pays no gold: from the first build land paid
+    // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
+    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200, lootShare: 1 / 3
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -541,7 +542,7 @@
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
   // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold + G.LANG.landGold * Math.pow(Math.max(0, p.tiles), G.LANG.landExp) : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
