@@ -117,6 +117,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Version «Rohstoffe»: `node --max-old-space-size=4096 test/res.js`; Modus «Markt»: `node --max-old-space-size=4096 test/markt.js`, Browser `node test/markt_ui.js [desktop] [worker]`
 - Feldzug (jedes Level baut sich, bleibt gleich, ist zu gewinnen): `node test/level.js`
 - «Änderungen» (jede Szene baut sich, bleibt gleich, zeigt ihre Änderung): `node test/neu.js`
+- Eine ganze Runde im Browser wie ein Spieler (Pixel-Seite, Worker, Erde, 4×; Fehler, kaputter Text, Endfenster): `node test/durchspielen.js` (nach dem Build, etwa 15 Minuten)
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`
 - Pixel-Version, Ausbreitung (Grenze im Takt, gleitet): `node test/ausbreitung.js [karte] [sekunden] [zoom]` (nach dem Build, `PHONE=1` wie ein Handy)

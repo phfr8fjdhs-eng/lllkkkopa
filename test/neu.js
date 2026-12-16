@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  204: (g) => !g.human.alive,   // (16.12.2026: out of the game, the own bar goes; on the page only) Varnholm has taken all
   // (15.12.2026, Plan 3 step 1: attacks on a realm slower, at most 3 % of a large realm per second)
   // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
   // 3.5 % of it in a second (before, 45 % in the second second)

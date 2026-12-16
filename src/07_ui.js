@@ -1107,6 +1107,10 @@
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
       if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) renderLand(); }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
+    } else if (!$('ctrl').hidden || !$('techFab').hidden || !$('brushBtns').hidden) {
+      // out of the game, watching (16.12.2026): nothing of one's own to steer, and not the last numbers
+      // frozen with «+306/s» (stopAim and the net bar may show the bar again, so checked every time)
+      $('ctrl').hidden = true; $('techFab').hidden = true; $('brushBtns').hidden = true;
     }
     if (T - lbAt >= 10) { lbAt = T; leaderboard(); }
     if (T - liveAt >= 3) { liveAt = T; live(); }
