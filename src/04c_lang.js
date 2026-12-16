@@ -752,8 +752,9 @@
   // (that one struck first, declareWar) always. Nothing is locked with «Alle Forschung», nor in
   // levels and scenes (unless the scene says lock: true).
   Game.prototype.warLock = function () { return this.lang && !this.opts.allTech && (!this.lv || !!this.lv.def.lock); };
+  // 16.12.2026: people are never locked (Szene 233); only nations wait, so they leave you alone at the start.
   Game.prototype.mayWar = function (a, t) {
-    return !t || a === t || t.type === PT.BOT || a.type === PT.BOT || !!a.warOk || !this.warLock() || this.atWar(a, t);
+    return !t || a === t || t.type === PT.BOT || a.type === PT.BOT || a.type === PT.HUMAN || !!a.warOk || !this.warLock() || this.atWar(a, t);
   };
   G.WAR_LOCK = 'Gesperrt: zuerst eine Uni bauen und etwas erforschen';
   Game.prototype.lockWhy = function (a) { return a.type === PT.NATION ? 'Gesperrt: zuerst ' + G.LANG.warCity + ' Stadtstufen' : G.WAR_LOCK; };
@@ -781,7 +782,7 @@
   };
   // Every second (langResearch): is p free now? Once free, always.
   Game.prototype.langWarOpen = function (p) {
-    if (p.warOk || p.type === PT.BOT) return;
+    if (p.warOk || p.type === PT.BOT || p.type === PT.HUMAN) return;
     let ok = false;
     if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || this.ticks - this.playStart >= G.LANG.warAt;
     else if (p.tech) { for (const k in p.tech) if (p.tech[k] === 1) { ok = true; break; } }
