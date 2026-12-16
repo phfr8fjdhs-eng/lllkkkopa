@@ -63,6 +63,12 @@ Beides zusammen, sonst ist man nach Schritt 1 nur ärmer.
 - **Messen:** Wann hat ein Spieler die erste Forschung (Ziel Minute 6 bis 8, mit viel Land früher)? Wie lang dauert eine Runde (heute 25 Minuten auf der Weltkarte, Ziel 45 bis 60)? Wie viel Gold geht in Kriege?
 
 ### Schritt 2: Nach dem Ausbreiten Ruhe
+**Stand 16.12.2026:** Die Ruhephase (Nationen haben in den ersten 15 Minuten weniger Lust anzugreifen) baut eine andere Sitzung. Gebaut ist der Teil «zuerst aus der Ferne» und «Bots nur zurück» (Szene 231):
+- Bevor eine Nation ein Reich (keinen Bot) mit Truppen angreift, schwächt sie es: einen Spion (wenn sie es noch nicht kennt), Bomber auf Städte, Häfen und Fabriken (ab Forschung «Bomber», Stufe 4, also ab Minute 30), sonst Marschflugkörper auf die Flugabwehr oder ein Gebäude. Höchstens ein Schlag alle 15 bis 30 s (`G.AI_STRIKE`), nur mit dem anderthalbfachen Preis in der Kasse. Die Truppen folgen `G.AI_PREP` = 20 s, nachdem sie das Reich zum ersten Mal gewählt hat; ohne Silo oder Flugplatz gleich wie bisher (`AI.armed`, `AI.langStrike` in `src/05_ai.js`). Wer eine Nation angreift, bekommt die Antwort auch aus der Ferne.
+- Nationen bauen im Langen Spiel früh ein Raketensilo (nach den ersten zwei Städten, mit Forschung «Marschflugkörper»), danach einen Flugplatz (mit «Abfangjäger»). Vorher hatten sie bis etwa Minute 16 keines: im Median 0,1 bis 1,7 Mio. Gold.
+- Bots greifen im Langen Spiel nur noch an, wer sie gerade angreift.
+- **Gemessen** (Weltkarte, nur Nationen, `krieg`-Messung mit Startwerten 5, 7, 11): Spione ab Minute 12, Marschflugkörper ab Minute 16 bis 22, U-Boote, ab Minute 30 Bomber, eine Atombombe um Minute 31. Runden 33, 20 und 39 Minuten, gleich lang wie vorher (31 und 29); jede Änderung lässt den Zufall anders laufen, ein Startwert allein sagt wenig.
+
 - Nationen und Bots greifen Spieler und Nationen **nur noch an, wenn sie angegriffen wurden** (sie merken sich, wer: `relation`), oder ab einer späten Phase. Vorschlag: von sich aus erst ab Minute 20 (`G.LANG.warAt` 8 → 20 Minuten), Stufe 3 der Forschung ist ab Minute 15 offen.
 - Bots greifen nie mehr von sich aus an, nur zurück.
 - Bevor eine Nation mit Truppen angreift, schwächt sie zuerst: U-Boote gegen Handel, Marschflugkörper und Bomber gegen Städte, Spione. Truppen kommen erst danach.

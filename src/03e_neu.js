@@ -196,6 +196,16 @@
   }
   G.NEUES = [
     {
+      n: 231, date: '16.12.2026', title: 'Langes Spiel: Nationen schlagen zuerst aus der Ferne', lang: true,
+      text: 'Bevor eine Nation ein Land mit Truppen angreift, schwächt sie es aus der Ferne: Sie schickt einen Spion, Marschflugkörper auf die Flugabwehr und die Städte und ab Forschungsstufe 4 Bomber. Die Truppen kommen erst 20 Sekunden später. Wer sie angreift, bekommt die Antwort auch aus der Luft. Dafür bauen Nationen früh ein Raketensilo und später einen Flugplatz. Bots greifen nur noch an, wer sie angreift. Hier greifst du Varnholm an, und Varnholm schlägt mit Marschflugkörpern zurück.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 50, 6], [UT.CITY, 70, 115, 4], [UT.SAM, 100, 80]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 400000, gold: 20000000, ai: true, build: [[UT.CITY, 230, 50, 5], [UT.CITY, 240, 115, 4], [UT.SILO, 260, 80, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 40, function (Q) { const g = Q.g, me = Q.me; g.attack(me, Q.foe[0].id, me.troops * 0.15, -1, -1, 0); }],
+      tips: [{ text: 'Schau auf Varnholm: Nach deinem Angriff fliegen Marschflugkörper auf deine Flugabwehr und deine Städte.', el: '#warBox' }]
+    },
+    {
       n: 230, date: '16.12.2026', title: 'Langes Spiel: Land bringt kein Gold', lang: true, lock: true,
       text: 'Seit Krieg Gold kostet (Szene 226), brachte auch jedes Feld Gold, ein grosses Reich bis einige Tausend pro Sekunde. Das ist wieder weg: Wer angreift, zahlt dafür, und das Land soll es nicht wieder ausgleichen. Gold kommt vom Grundeinkommen (1 500 pro Sekunde, egal wie gross dein Land ist), von Städten und Fabriken, von Zügen, Schiffen und Flügen und als Beute beim Erobern.',
       map: { w: 300, h: 160, seed: 1229, shapes: [rect(10, 10, 290, 150)] },

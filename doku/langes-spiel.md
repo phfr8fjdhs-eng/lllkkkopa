@@ -579,3 +579,7 @@ Vorher bezahlte sich ein Hafen auf Stufe 3 mit einem Partner 330 Felder weit weg
 
 Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen sie erst mit einer Fabrik, die ihnen liefert. Die Fabrik ist der Engpass: Sie schickt etwa alle 20 s einen Zug, abwechselnd zu ihren Städten; drei Städte bringen darum kaum mehr als eine, eine zweite Fabrik fast das Doppelte, ein längerer Weg bis doppelt so viel. Ein Hafen lohnt sich nur mit einem Partner weit weg (ab Stufe 3 fahren grössere Schiffe weiter), ein Flugplatz fliegt mit jeder Stufe nicht öfter, nur jeder Flug zahlt √Stufe mehr. Häfen und Fabriken teilen sich eine Preisleiter (125K, 250K, 500K, dann 1 Mio.).
 
+## Nationen schlagen zuerst aus der Ferne (16.12.2026, Plan 4 Schritt 2)
+- Bevor eine Nation ein Reich mit Truppen angreift, schickt sie einen Spion, Marschflugkörper und (ab Stufe 4) Bomber; die Truppen kommen 20 s später (`G.AI_PREP`, `AI.langStrike`). Dafür baut sie früh ein Silo und danach einen Flugplatz.
+- Bots greifen nur noch an, wer sie angreift.
+- Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.

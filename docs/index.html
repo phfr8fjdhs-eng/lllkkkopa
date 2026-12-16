@@ -5166,6 +5166,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 231, date: '16.12.2026', title: 'Langes Spiel: Nationen schlagen zuerst aus der Ferne', lang: true,
+      text: 'Bevor eine Nation ein Land mit Truppen angreift, schwächt sie es aus der Ferne: Sie schickt einen Spion, Marschflugkörper auf die Flugabwehr und die Städte und ab Forschungsstufe 4 Bomber. Die Truppen kommen erst 20 Sekunden später. Wer sie angreift, bekommt die Antwort auch aus der Luft. Dafür bauen Nationen früh ein Raketensilo und später einen Flugplatz. Bots greifen nur noch an, wer sie angreift. Hier greifst du Varnholm an, und Varnholm schlägt mit Marschflugkörpern zurück.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 50, 6], [UT.CITY, 70, 115, 4], [UT.SAM, 100, 80]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 400000, gold: 20000000, ai: true, build: [[UT.CITY, 230, 50, 5], [UT.CITY, 240, 115, 4], [UT.SILO, 260, 80, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 40, function (Q) { const g = Q.g, me = Q.me; g.attack(me, Q.foe[0].id, me.troops * 0.15, -1, -1, 0); }],
+      tips: [{ text: 'Schau auf Varnholm: Nach deinem Angriff fliegen Marschflugkörper auf deine Flugabwehr und deine Städte.', el: '#warBox' }]
+    },
+    {
       n: 230, date: '16.12.2026', title: 'Langes Spiel: Land bringt kein Gold', lang: true, lock: true,
       text: 'Seit Krieg Gold kostet (Szene 226), brachte auch jedes Feld Gold, ein grosses Reich bis einige Tausend pro Sekunde. Das ist wieder weg: Wer angreift, zahlt dafür, und das Land soll es nicht wieder ausgleichen. Gold kommt vom Grundeinkommen (1 500 pro Sekunde, egal wie gross dein Land ist), von Städten und Fabriken, von Zügen, Schiffen und Flügen und als Beute beim Erobern.',
       map: { w: 300, h: 160, seed: 1229, shapes: [rect(10, 10, 290, 150)] },
@@ -9928,7 +9938,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const id of nb.ids) {
       const q = g.players[id];
       if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q)) continue;
-      if (q.troops * 3 >= p.troops) continue;
+      // «Langes Spiel», plan 4 step 2: a bot only answers who attacks it, then whatever its strength
+      if (g.lang ? !p.inc.some(function (a) { return a.active && a.a === q; }) : q.troops * 3 >= p.troops) continue;
       // one small party at a time: nothing is added while the last one is still on its way
       let busy = false;
       for (const at of p.out) if (at.active && at.tid === id) { busy = true; break; }
@@ -10017,8 +10028,67 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const target = this.choose(list);
     if (!target) { this.overseas(); return; }
     if (g.opts.arsenal) this.beam(target);
-    if (this.hit) { this.strikeBack(this.hit); return; }
+    if (this.hit) { this.strikeBack(this.hit); if (g.lang) this.langStrike(this.hit.a); return; }
+    // «Langes Spiel», plan 4 step 2: a realm is weakened from afar first (spy, cruise missiles,
+    // bombers), the troops follow G.AI_PREP ticks after it was first picked, if there is anything
+    // to weaken it with at all
+    if (g.lang && target.type !== PT.BOT && this.armed()) {
+      const prep = this.prep || (this.prep = {});
+      if (prep[target.id] === undefined) prep[target.id] = g.ticks;
+      this.langStrike(target);
+      if (g.ticks - prep[target.id] < G.AI_PREP) return;
+    }
     if (p.troops / g.maxTroops(p) >= this.trigger) this.send(target);
+  };
+
+  // ---------- «Langes Spiel», plan 4 step 2: war from afar (doku/plan-4-wirtschaft.md) ----------
+  G.AI_PREP = 200;     // ticks between picking a realm and sending troops, while it is weakened from afar
+  G.AI_STRIKE = 150;   // a blow from afar at most every 15 to 30 s per nation
+  // the own airfields (silo class 1) that are built
+  AI.prototype.fields = function () {
+    const out = [];
+    for (const u of this.p.units) if (u.type === UT.SILO && u.cls === 1 && u.built) out.push(u);
+    return out;
+  };
+  // Has the nation anything to weaken a realm with from afar: an airfield with bombers researched,
+  // or a silo (or missile submarine) and cruise missiles researched?
+  AI.prototype.armed = function () {
+    const g = this.g, p = this.p;
+    if (g.has(p, 'luft4') && this.fields().length) return true;
+    if (!g.has(p, 'rak1')) return false;
+    for (const u of p.units) if ((u.type === UT.SILO && !u.cls && u.built) || (u.type === UT.WARSHIP && u.cls === 2 && u.ready && g.has(p, 'ub3'))) return true;
+    return false;
+  };
+  // What to hit in q: one of its cities, ports or factories that p can see, a high level likelier.
+  AI.prototype.strikeTile = function (q) {
+    const g = this.g, p = this.p, r = g.rng;
+    let best = -1, bs = -1;
+    for (const u of q.units) {
+      if (!u.built || (u.type !== UT.CITY && u.type !== UT.PORT && u.type !== UT.FACTORY) || g.hiddenFrom(u, p)) continue;
+      const sc = u.level + r.next() * 4;
+      if (sc > bs) { bs = sc; best = u.tile; }
+    }
+    return best;
+  };
+  // One blow from afar on q: now and then a spy first (to see it), then a bomber on a city, port or
+  // factory, else a cruise missile on its air defence or a building. Only on a realm p may make war
+  // on, with gold to spare (the price one and a half times over). Returns true when something went.
+  AI.prototype.langStrike = function (q) {
+    const g = this.g, p = this.p, r = g.rng, T = g.ticks, L = G.LANG;
+    if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q) || !g.mayWar(p, q) || T < g.immuneUntil || T < (this.strikeAt || 0)) return false;
+    this.strikeAt = T + G.AI_STRIKE + r.int(0, G.AI_STRIKE);
+    if (!g.knows(p, q) && p.gold >= L.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (g.has(p, 'luft4') && p.gold >= g.cost(p, UT.BOMBER) * 1.5) {
+      const t = this.strikeTile(q);
+      if (t >= 0 && g.build(p, UT.BOMBER, t)) return true;
+    }
+    if (g.has(p, 'rak1') && p.gold >= g.cost(p, UT.CRUISE) * 1.5) {
+      let t = -1;
+      if (r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built && !g.hiddenFrom(u, p)) { t = u.tile; break; }
+      if (t < 0) t = this.strikeTile(q);
+      if (t >= 0 && g.build(p, UT.CRUISE, t)) return true;
+    }
+    return false;
   };
 
   AI.prototype.choose = function (list) {
@@ -10178,6 +10248,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = this.g, p = this.p, r = g.rng, c = p.cnt, d = g.opts.difficulty;
     const can = function (t, margin) { return p.gold >= g.cost(p, t) * (margin || 1); };
     if (g.res && g.digAuto(p)) return;              // version «Rohstoffe»: a nation works its deposits too
+    // «Langes Spiel»: airfields are silos of class 1 and do not count as silos here
+    const fields = g.lang ? p.units.filter(function (u) { return u.type === UT.SILO && u.cls === 1; }).length : 0;
     if (c[UT.PORT] < 1 && can(UT.PORT)) {
       const t = this.coastTile();
       if (t >= 0 && g.build(p, UT.PORT, t)) return;
@@ -10190,6 +10262,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const cities = p.units.filter(function (u) { return u.built && G.isStation(u.type); });
       const t = cities.length ? this.tileNear(r.pick(cities).tile) : -1;
       if (t >= 0 && g.build(p, UT.FACTORY, t)) return;
+    }
+    // «Langes Spiel», plan 4 step 2: a silo early, right after the first cities and factories, so
+    // that a war can start from afar (cruise missiles, langStrike); until then nations had none
+    // before minute 16 or so (median gold 0.1 to 1.7M, measured 16.12.2026)
+    if (g.lang && c[UT.SILO] - fields < 1 && c[UT.CITY] >= 2 && g.has(p, 'rak1') && can(UT.SILO, 1.1)) {
+      const t = this.tileOf(p, true);
+      if (t >= 0 && g.build(p, UT.SILO, t)) return;
     }
     // later, with a fleet already afloat and gold to spare: now and then a battleship
     if (c[UT.WARSHIP] >= 2 && p.gold >= 3e6 && p.gold >= g.cost(p, UT.WARSHIP) * G.SHIP_CLASS[1].cost * 1.5 && r.chance(6)) {
@@ -10209,13 +10288,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }
+    // «Langes Spiel», plan 4 step 2: an airfield (silo class 1) once fighters are researched; it
+    // sends them against bombers and missiles, and later the own bombers (langStrike)
+    if (g.lang && fields < (d >= 2 ? 2 : 1) && c[UT.SILO] - fields >= 1 && g.has(p, 'luft2') && c[UT.CITY] >= 2 && p.gold >= G.LANG.fieldCost * 1.3 && r.chance(3)) {
+      const t = this.tileOf(p, true);
+      if (t >= 0 && g.build(p, UT.SILO, t, 1)) return;
+    }
     // every nation gets a silo, richer ones more of them and with more missiles per load
-    if (c[UT.SILO] < 1 + (d >= 2 ? 1 : 0) && can(UT.SILO, 1.2)) {
+    if (c[UT.SILO] - fields < 1 + (d >= 2 ? 1 : 0) && can(UT.SILO, 1.2)) {
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SILO, t)) return;
     }
-    if (c[UT.SILO] >= 1 && p.gold >= 4e6 && c[UT.SILO] < 2 + 2 * d) {
-      const silo = p.units.find(function (u) { return u.type === UT.SILO && u.built && g.canUpgrade(p, u); });
+    if (c[UT.SILO] - fields >= 1 && p.gold >= 4e6 && c[UT.SILO] - fields < 2 + 2 * d) {
+      const silo = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built && g.canUpgrade(p, u); });
       if (silo && g.upgrade(p, silo)) return;
     }
     // «Langes Spiel»: a missile defence first, then an air defence against cruise missiles

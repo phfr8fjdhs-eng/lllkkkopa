@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Nationen schlagen zuerst aus der Ferne, Bots nur zurück (16.12.2026, Szene 231)
+Wunsch aus dem Gespräch: statt nur mit Truppen sollen Länder strategisch kämpfen, mit U-Booten, Bombern und Spionen. Plan 4, Schritt 2 (`doku/plan-4-wirtschaft.md`); die Ruhephase selbst baut eine andere Sitzung.
+- Bis jetzt bauten Nationen im Langen Spiel weder Flugplatz noch Bomber und schickten keine Spione; ein Silo hatten sie meist erst ab Minute 16.
+- **Neu** (`src/05_ai.js`): `AI.langStrike` (Spion, Bomber ab Stufe 4, Marschflugkörper auf Flugabwehr oder Gebäude, höchstens alle 15 bis 30 s), `AI.armed`, `AI.strikeTile`, `AI.fields`. Vor einem Angriff mit Truppen auf ein Reich wartet die Nation `G.AI_PREP` = 20 s und schlägt in dieser Zeit aus der Ferne; beim Zurückschlagen schlägt sie auch aus der Ferne. In `construct` früh ein Silo, danach ein Flugplatz (Flugplätze zählen nicht mehr als Silo). Bots greifen nur an, wer sie angreift.
+- Gemessen mit drei Startwerten: siehe Plan 4. Klassisches Spiel unverändert (Prüfsumme gleich).
+
 ## Langes Spiel: Land bringt kein Gold (16.12.2026, Szene 230)
 Mit «Krieg kostet Gold» (Szene 226) kam auch Gold vom Land: 0,09 · Felder^0,75 pro Tick, bei 60 000 Feldern etwa 3 400 Gold pro Sekunde. Wunsch: wieder weg. Wer angreift, zahlt dafür, damit man weniger angreift; bringt jedes eroberte Feld Gold, gleicht sich das wieder aus.
 - `goldRate` ohne Land, `G.LANG.landGold` und `landExp` entfernt. Die Kriegskosten und die Beute zu einem Drittel bleiben.
