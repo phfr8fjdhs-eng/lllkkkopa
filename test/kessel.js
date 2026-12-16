@@ -9,7 +9,7 @@
 //   node test/kessel.js [grenzland|grenzen]
 // Fails when a tile goes to one not next to it, when Y (the big attack, short side) gets more than a
 // third of it, or when the pocket (3020 tiles) falls within one second. The rule: fallPocket and
-// tickFall in src/03_game.js (G.LANG.pocketShare, pocketMin).
+// tickFall in src/03_game.js (G.LANG.pocketShare, pocketAll).
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));

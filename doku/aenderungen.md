@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: grosser Kessel fällt in 20 Sekunden (16.12.2026, Szene 214)
+Schritt 2 war doppelt gebaut (siehe unten). Beide Fassungen verteilten den Kessel gleich, nur das Tempo war anders. Entscheid: das Tempo der verworfenen Fassung.
+- **Vorher:** `G.LANG.pocketShare` = 3 % des ganzen Reichs pro Sekunde, mindestens `pocketMin` = 8 Felder pro Tick. In einem grossen Reich war ein Kessel fast sofort weg (Reich von 1 Mio. Feldern: 30 000 Felder pro Sekunde), in einem kleinen fiel er langsam (ein ganzes kleines Reich von 2093 Feldern in 25 s).
+- **Jetzt:** Bis `G.LANG.pocketAll` = 200 Felder fällt ein Kessel auf einmal. Ein grösserer fällt mit `G.LANG.pocketShare` = 5 % seiner eigenen Grösse pro Sekunde, mindestens 200 pro Sekunde: höchstens 20 s, egal wie gross das Reich ist (`fallPocket` in `src/03_game.js`).
+- **Gemessen** mit `node test/kessel.js` (Kessel von 3020 Feldern): vorher in 7,4 s weg, höchstens 413 Felder pro Sekunde; jetzt in 15 s, höchstens 200 pro Sekunde. Aufteilung gleich (X 2396, Y 624). `pingpong.js` (beide Kampfsysteme, je 3 Spiele): 0 Fälle mit 40 % in einer Sekunde, wie vorher; `pingpong.js szene` 0 von 6. `det.js` (lang, grenzen, grenzland), `posture.js`, `lang.js`, `worker.js`, `schnell.js` grün. Klassisch unverändert (die Regel gilt nur mit `game.lang`).
+
 ## Nochmals gespielt nach Plan 3, Schritt 1 und 2 (16.12.2026)
 Stand `main` mit beiden Schritten (Schritt 2 in der Fassung `fallPocket`; eine zweite, gleichzeitig gebaute Fassung ist verworfen, ihr Test `test/kessel.js` ist geblieben und besteht mit der Fassung auf `main`: X 2396, Y 624 Felder, kein Feld an einen Nicht-Nachbarn).
 - **Keine Fehler gefunden:** zwei ganze Runden im Browser (`test/durchspielen.js`, Pixel-Seite, Worker, Erde, 4×; Grenzland mit Start in Mitteleuropa, Feste Grenzen mit viel freiem Land) und eine dritte bis Minute 16: keine Fehler der Seite, kein kaputter Text, Endfenster «Mosambik gewinnt» erscheint. Dazu Simulation auf der Weltkarte in beiden Kampfsystemen (Sieger nach 33 und 28 min), `fuzz.js`, alle Szenen, `det.js`, `lang.js`, `pingpong.js szene`.

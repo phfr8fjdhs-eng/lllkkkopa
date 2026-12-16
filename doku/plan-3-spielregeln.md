@@ -25,7 +25,7 @@ Ping-Pong-Bug (Szene 195): Mit 1000 Truppen fällt kein grosses Reich mehr. Am 1
 - Nur wer angrenzt, bekommt das Stück.
 - Grosse Stücke fallen nach und nach statt auf einmal.
 
-**Stand 16.12.2026: gebaut** (Szene 212, Einzelheiten in `doku/aenderungen.md`). Fälle in `pingpong.js` 2 → 0.
+**Stand 16.12.2026: gebaut** (Szene 212, Einzelheiten in `doku/aenderungen.md`). Fälle in `pingpong.js` 2 → 0. Tempo seit 16.12.2026 (Szene 214): 5 % des Kessels pro Sekunde, höchstens 20 s, bis 200 Felder auf einmal (vorher 3 % des Reichs).
 
 ## Schritt 3: Land bringt kaum Truppen
 **Heute** (`langMax` in `src/04c_lang.js`, ohne Forschung): Sockel 100K, pro Stadtstufe 300K, dazu vom Land:
