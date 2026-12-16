@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Nationen übers Meer lassen dir Ruhe (16.12.2026, Szene 228)
+Aus dem Spielen: «ich werde nonstop angegriffen von Tunesien… alle fünf Sekunden schickt er Boote», und dazu der Wunsch: Wer auf einer anderen Insel sitzt, soll nicht dauernd Boote schicken. Greift man ihn an, darf er zurückschlagen und auch etwas Land nehmen, aber nicht mit zu vielen Truppen, und er soll einen nicht dauernd unter Druck setzen.
+- **Ursache:** Eine Nation ohne Nachbarn an Land (`overseas` in `src/05_ai.js`) nimmt ihren Erzfeind und schickt bei jedem zweiten Zug (alle 4 bis 8 s) ein Boot mit einem Viertel ihrer Truppen, höchstens zwei unterwegs. Nachgestellt (zwei Inseln, der Spieler fängt jede Landung ab): 41 Boote in 15 Minuten, eins alle 20 s.
+- **Jetzt** (`G.AI_SEA`, `noteHits`, `seaCap`, `sail`): Eine Nation schickt einem Spieler höchstens alle 120 s ein Boot. Hat der Spieler sie in den letzten 60 s angegriffen, darf sie alle 20 s antworten, aber höchstens mit so vielen Truppen wie sein grösster Angriff auf sie. Das gilt für alle Boote einer Nation auf einen Spieler (auch die zufälligen an fremde Küsten, `boat`). Nationen gegen Nationen und Bots, und Angriffe übers Land, sind unverändert.
+- **Gemessen** (gleiche Lage): 8 statt 41 Boote in 15 Minuten. Landet der Spieler 5 Minuten lang jede Minute mit 20 000, antwortet die Nation zweimal mit 41 000 und 48 000 (ihre Landungen zusammengezählt), der Spieler gewinnt trotzdem Land (12 000 gegen 6800 Felder). Danach wieder Ruhe.
+- Ein abgefangener Angriff gilt kurz als Angriff (der Gegenangriff trifft auf ihr Land): danach darf die Nation einmal klein antworten.
+
 ## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 227)
 Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.
 - **Eigener Rand** («dass man beim Rand die Farbe besser sieht»): Das Band in der eigenen Farbe innen an der Grenze ist nah 11 statt 7 Kunstpixel breit, mittel 5 statt 2, stärker gesättigt (`ownSat` 1,6 statt 1,3) und läuft von 0,95 auf 0,5 Deckkraft aus statt von 0,9 auf 0,4 (`G.PIX_STYLE.ownBand`, `ownBandMid`, `ownSat`). Damit das Band Platz hat, sucht `G.PixMap.overlay` nah 14 statt 10 und mittel 7 statt 3 Pixel weit nach der Grenze (`WETB` in `06j` gleich). Gemessen mit `test/ausbreitung.js welt 15 6`: Überlagerung im Mittel 121 ms vorher, 122 ms nachher.

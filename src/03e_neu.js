@@ -196,6 +196,21 @@
   }
   G.NEUES = [
     {
+      n: 228, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
+      text: 'Eine Nation auf einer anderen Insel schickte dir bisher etwa alle 20 Sekunden ein Boot, ohne Pause. Jetzt schickt sie dir höchstens alle 2 Minuten eines. Greifst du sie an, schlägt sie zurück, auch öfter, aber nur mit so vielen Truppen, wie dein grösster Angriff hatte: Sie drängt dich ein wenig zurück, ihr fresst euch nicht gegenseitig auf. Eine Minute nach deinem letzten Angriff hat sie sich beruhigt. Mit Nachbarn an Land ändert sich nichts. Hier landest du alle 2 Minuten auf Tunesien, und Tunesien antwortet mit einem kleinen Boot.',
+      map: { w: 200, h: 120, seed: 1228, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
+      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 600000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 150, y: 60, box: [100, 0, 200, 120], troops: 300000, ai: 1 }],
+      allow: ALL, quest: none, cam: [100, 60, 2],
+      loop: [6, 30, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
+        const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+        // the own island stays whole (the scene starts over), what Tunesien took goes back
+        for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W < 100 && g.map.land[t]) g.conquer(me, t);
+        me.troops = Math.max(me.troops, 600000);
+        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 20000);
+      }]
+    },
+    {
       n: 227, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
       text: 'Am Rand deines Landes siehst du deine Farbe besser: Das Band innen an der Grenze ist breiter (nah 11 statt 7 Kunstpixel, mittel 5 statt 2), kräftiger gefärbt und läuft langsamer aus. Und ein Truppenboot weit weg zeigt jetzt in 8 Richtungen dorthin, wohin es fährt; bisher zeigte das Zeichen nur nach links oder rechts, und ein Boot nach Nordosten rutschte seitwärts übers Wasser. Hier schickt Tunesien alle 12 Sekunden ein Boot schräg über die Meerenge.',
       map: { w: 200, h: 140, seed: 1226, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },

@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 228 | 16.12. | Nationen übers Meer lassen dir Ruhe | Du auf der Insel links, Tunesien (mit eigener KI) rechts. Alle 2 Minuten landest du mit 20 000 auf Tunesien; Tunesien antwortet mit einem bis zwei Booten von etwa so vielen Truppen, danach ist Ruhe bis zur nächsten Landung. Was Tunesien nimmt, geht zurück |
 | 227 | 16.12. | Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung | Nur auf der Pixel-Seite. Du auf der Insel unten links, Tunesien oben rechts; alle 12 s fährt ein Boot von Tunesien schräg über die Meerenge zu deiner Nordküste |
 | 226 | 16.12. | Langes Spiel: Krieg kostet Gold | Langes Spiel, zwei Länder nebeneinander. Alle 50 s greift man Varnholm zweimal kurz nacheinander an (der Zähler oben links zählt weiter) und ruft den Angriff nach 20 s zurück; nach der Pause beginnt der Zähler neu, «gesamt» wächst weiter |
 | 225 | 16.12. | Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf | Langes Spiel, gleiche Meerenge wie 105, vier eigene Kriegsschiffe; die Szene schickt sie alle 30 s an ein anderes Stück Küste von Quellmark, der Nebel geht um sie auf und hinter ihnen nach 5 Minuten wieder zu. Selbst: Rahmen mit der rechten Maustaste auf dem Wasser, Rechtsklick aufs Ziel |
