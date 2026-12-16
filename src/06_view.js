@@ -95,8 +95,9 @@
   // once a second, and only when something it depends on changed (fogScan). A server could later
   // send every player only this.
   let FOG = null, FOG_CW = 0;
-  // own warships lift the fog SHIP_SEE tiles (x S) around them; behind them it stays open SHIP_WAKE ticks (30 s)
-  const SHIP_SEE = 40, SHIP_WAKE = 300;
+  // own warships lift the fog SHIP_SEE tiles (x S) around them; behind them it stays open SHIP_WAKE ticks
+  // (5 minutes; 30 s for a few hours on 16.12.2026, «nein schon so 5 min»)
+  const SHIP_WAKE = 3000, SHIP_SEE = 40;
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.

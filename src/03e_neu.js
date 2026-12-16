@@ -197,7 +197,7 @@
   G.NEUES = [
     {
       n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
-      text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 30 Sekunden offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
+      text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 5 Minuten offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
       map: Object.assign({ seed: 925 }, STRAIT),
       me: { x: 150, y: 180, box: [0, 150, 300, 200], troops: 60000, gold: 3000000, build: [[UT.PORT, 80, 156], [UT.PORT, 220, 156]] },
       foes: [{ name: 'Quellmark', x: 150, y: 20, box: [0, 0, 300, 50], troops: 80000 }],
