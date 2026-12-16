@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  229: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: cross and click beside close the research, «Mausrad umkehren»; on the page only)
   228: (g) => G.LANG.tradeGold === 1.25 && G.LANG.cargoGold === 4.2 && G.LANG.railGold === 1.5 && (g.human.trainTotal || 0) > 0 && (g.human.shipTotal || 0) > 0,   // (16.12.2026: more gold by rail, less by sea, more by air)
   226: (g, s) => { const h = g.human, n = h.warNow || 0; if (n > (s.hi || 0)) s.hi = n; if (s.hi > 0 && n < s.hi) s.reset = 1; return !!s.reset && n > 0 && h.warSum > s.hi && h.warSum > n; },   // (plan 4: the counter adds up, starts anew after a pause; the box itself is on the page only)
   225: (g, s) => count(g, UT.WARSHIP, g.human) === 4 && s.moved > 20,   // (16.12.2026: a group of ships sent at once; the frame, the lines and the mist are on the page only)

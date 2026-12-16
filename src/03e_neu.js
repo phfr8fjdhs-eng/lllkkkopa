@@ -196,6 +196,15 @@
   }
   G.NEUES = [
     {
+      n: 229, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
+      text: 'Aus dem Forschungsfenster kommst du jetzt leichter heraus: Oben rechts steht ein Kreuz, das beim Scrollen sichtbar bleibt (vorher war «Schliessen» ganz unten unter dem Baum), und ein Klick neben das Fenster schliesst es auch, wie Escape. Zoomt das Mausrad auf einem Gerät verkehrt herum, weil Maus oder Treiber es umdrehen, kannst du es unter Menü, Einstellungen, «Mausrad umkehren» umschalten. Das gilt nur für dieses Gerät.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen: das Kreuz oben rechts oder ein Klick daneben schliesst sie.', el: '#techFab' }]
+    },
+    {
       n: 228, date: '16.12.2026', title: 'Langes Spiel: Fabriken bringen mehr, Häfen weniger', lang: true, lock: true,
       text: 'Gemessen auf einer flachen Karte, jedes Gebäude allein: Ein Hafen auf Stufe 3 mit einem Partner weit weg hatte sich nach gut einer Minute bezahlt gemacht, ein Flugplatz erst nach 8 Minuten. Jetzt bringt eine Lieferung der Bahn 50 % mehr Gold (Fabrik und Stadt 2 500 statt 1 700 Gold pro Sekunde), ein Handelsschiff ein Drittel (Hafen Stufe 3: 4 400 statt 13 300) und ein Frachtflug 40 % mehr (Flugplatz: 6 000 statt 4 300). Fabriken bringen damit pro Gold am meisten, weil sie sonst nichts können; Hafen und Flugplatz bringen dazu Schiffe, Flieger und Reichweite.',
       map: { w: 300, h: 160, seed: 1227, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },

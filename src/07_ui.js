@@ -164,7 +164,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -1440,6 +1440,8 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
+      '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
     KEYS.forEach(function (g) {
       h += '<h5>' + g[0] + '</h5>';
@@ -1454,6 +1456,7 @@
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
       $(x[0]).addEventListener('change', function () { saveCfg(); });
@@ -1999,7 +2002,9 @@
     for (const u of h.units) if (u.uni) unis++;
     const run = techRun(h), free = unis > 0 && lab.length < unis;
     const nextTier = L.tierFrom.findIndex(function (f) { return f > T; });
-    let s = '<div id="techCard"><div class="thead"><h2>Forschung</h2><div class="tstats">' +
+    // 16.12.2026 («I can't get out of the research»): a cross that stays at the top right while the
+    // window scrolls (the button «Schliessen» is far down under the tree), and a click beside the window
+    let s = '<div id="techCard"><button type="button" class="tx" data-act="close" aria-label="Forschung schliessen" title="Schliessen (Esc)">' + svg('close', 18) + '</button><div class="thead"><h2>Forschung</h2><div class="tstats">' +
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
       '<span><b>' + lab.length + '</b> von ' + unis + ' laufen</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
@@ -3384,6 +3389,7 @@
       const pinchPad = e.ctrlKey && Math.abs(d) <= 10;
       if (pinchPad) d *= 10;
       else if (Math.abs(d) < 2) return;
+      else if (cfg.wheelInv) d = -d;   // 16.12.2026: «Mausrad umkehren» in the settings (a mouse or driver that turns the wheel round)
       d = within(d, -300, 300);
       const f = Math.pow(ZOOM_STEP, -d / 100);
       if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
@@ -3564,8 +3570,11 @@
       if (view && u && u.owner === (game && game.human) && G.REACH_ALL(u.type)) view.reachKind = u.type;
     });
     $('sheet').addEventListener('click', function (e) { if (e.target === this && performance.now() - sheetAt >= 350) closeBuild(); });
+    // a click beside the window closes it only if it also began there (not a drag out of the research tree)
+    let modalDown = null;
+    $('modal').addEventListener('pointerdown', function (e) { modalDown = e.target; });
     $('modal').addEventListener('click', function (e) {
-      if (e.target === this && (modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
+      if (e.target === this && modalDown === this && (modalKind === 'tech' || modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
       if (modalKind === 'res') {
         const dg = e.target.closest('[data-dig]');        // build or level up a plant from the table
         if (dg) { const i = +dg.dataset.dig, k = G.digOf(game.map.deposits[i].raw); act({ k: 'dig', d: i, say: k[0] + (game.dg && game.dg.lv[i] ? ' wird ausgebaut' : ' wird gebaut') }); renderRes(); return; }

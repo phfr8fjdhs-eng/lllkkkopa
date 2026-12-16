@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Forschung schliessen, Mausrad umkehren (16.12.2026, Szene 229)
+Aus dem Spielen: «Bei der Forschung komme ich nicht mehr raus» und «das Mausrad zoomt verkehrt, auf dem anderen PC geht es». Nur Bedienung, die Simulation ist unverändert.
+- **Forschung:** Kreuz oben rechts (`#techCard .tx`), es bleibt beim Scrollen sichtbar; «Schliessen» stand nur ganz unten unter dem Baum. Ein Klick neben das Fenster schliesst es jetzt auch (wie Escape). Damit ein Ziehen im Baum, das neben dem Fenster endet, nichts schliesst, zählt der Klick nur, wenn er auch dort begann (`modalDown`, gilt für alle Fenster).
+- **Mausrad:** Einstellung «Mausrad umkehren» (`cfg.wheelInv`, gespeichert im Browser, pro Gerät). Dreht die Zoomrichtung des Mausrads um; das Zusammenziehen auf dem Touchpad (Ctrl + Rad) bleibt, wie es ist. Ursache auf dem einen PC ist vermutlich die Maussoftware oder Windows, die die Scrollrichtung umdreht.
+
 ## Langes Spiel: Fabriken bringen mehr, Häfen weniger (16.12.2026, Szene 228)
 Frage aus dem Spiel: Was lohnt sich am meisten? Gemessen mit dem neuen `test/lohnt.js` (flache Karte in der Grösse der Erde, jedes Gebäude allein, Tabelle in `doku/langes-spiel.md`, «Was sich lohnt»). Ein Hafen auf Stufe 3 mit einem Partner weit weg bezahlte sich in gut einer Minute, ein Flugplatz in 8, eine Fabrik mit Stadt in 2,4. Wunsch: Fabriken mehr Gold, Häfen weniger, Flugplätze etwas mehr.
 - **Bahn:** `G.LANG.railGold` 1.5 in `deliveryPay`: Fabrik und Stadt 2 560 statt 1 730 Gold/s.
