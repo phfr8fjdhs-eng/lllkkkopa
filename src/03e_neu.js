@@ -196,6 +196,15 @@
   }
   G.NEUES = [
     {
+      n: 219, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
+      text: 'Am Rand deines Landes siehst du deine Farbe besser: Das Band innen an der Grenze ist breiter (nah 11 statt 7 Kunstpixel, mittel 5 statt 2), kräftiger gefärbt und läuft langsamer aus. Und ein Truppenboot weit weg zeigt jetzt in 8 Richtungen dorthin, wohin es fährt; bisher zeigte das Zeichen nur nach links oder rechts, und ein Boot nach Nordosten rutschte seitwärts übers Wasser. Hier schickt Tunesien alle 12 Sekunden ein Boot schräg über die Meerenge.',
+      map: { w: 200, h: 140, seed: 1219, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },
+      me: { x: 45, y: 95, box: [0, 40, 100, 140], troops: 200000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 155, y: 45, box: [100, 0, 200, 100], troops: 300000 }],
+      allow: ALL, quest: none, cam: [100, 70, 2],
+      loop: [3, 12, function (Q) { Q.boat(Q.foe[0], 60, 52, 4000); }]
+    },
+    {
       n: 218, date: '16.12.2026', title: 'Langes Spiel: Warteschlange für die Forschung', lang: true, research: true,
       text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier läuft «Radarstation», danach kommen zwei weitere.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

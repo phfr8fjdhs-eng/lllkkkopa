@@ -2616,10 +2616,10 @@
   // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
   // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
-  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2); fogA the veil's strength (step 3). Returns the pixels (ABGR).
+  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2); ownBand, ownBandMid, ownSat (16.12.2026, the own band); fogA the veil's strength (step 3). Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
-    const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
+    const out = new Uint32Array(aw * ah), B = m.lv ? 7 : 14, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
     const at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
@@ -2730,6 +2730,7 @@
       // shade, further from its grey: far ×1.8, «strong», in the middle ×1.6, less, or it muddies the green)
       const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = lv >= 2 ? 1.25 : 1.3;   // (round 13, block 4: the colours calm already (calm), only a little stronger)
       const sat = (Math.min(255, Math.max(0, gy + (b0 - gy) * sf)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * sf)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * sf)) | 0);
+      const os = m.ownSat || sf, osat = !mine || os === sf ? sat : (Math.min(255, Math.max(0, gy + (b0 - gy) * os)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * os)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * os)) | 0);
       if (lv >= 2) {
         const ln = mine ? dist <= bwA : other !== h && dist <= 1;
         out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
@@ -2769,8 +2770,10 @@
         if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
         // (14.12.2026, Blackout: «at the border you should see your colour better»: the own band twice as
         // wide (near 7 art pixels, middle 2), strong at the line and fading inwards)
-        const bo = lv ? 2 : 2 * bandA - 1, k0 = dist - bwA - 1;
-        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.9 - 0.5 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | sat) >>> 0; continue; }
+        // (16.12.2026: «at your own border you should see the colour a bit better»: the band wider (near
+        // G.PIX_STYLE.ownBand art pixels, middle ownBandMid), a stronger colour (osat) that fades slower)
+        const bo = lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1), k0 = dist - bwA - 1;
+        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.95 - 0.45 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
         out[i] = (ca > fa ? (ca << 24 | sat) : (fa << 24 | fc)) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }

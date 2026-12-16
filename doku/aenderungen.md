@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 219)
+Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.
+- **Eigener Rand** («dass man beim Rand die Farbe besser sieht»): Das Band in der eigenen Farbe innen an der Grenze ist nah 11 statt 7 Kunstpixel breit, mittel 5 statt 2, stärker gesättigt (`ownSat` 1,6 statt 1,3) und läuft von 0,95 auf 0,5 Deckkraft aus statt von 0,9 auf 0,4 (`G.PIX_STYLE.ownBand`, `ownBandMid`, `ownSat`). Damit das Band Platz hat, sucht `G.PixMap.overlay` nah 14 statt 10 und mittel 7 statt 3 Pixel weit nach der Grenze (`WETB` in `06j` gleich). Gemessen mit `test/ausbreitung.js welt 15 6`: Überlagerung im Mittel 121 ms vorher, 122 ms nachher.
+- **Boote weit weg** («beim Rauszoomen fahren die Boote schräg»): Unterhalb von 24 Bildpunkten ist ein Truppenboot ein Zeichen (Runde 10). Das Zeichen kannte nur links und rechts, ein Boot nach Nordosten zeigte also waagrecht und rutschte seitwärts. Jetzt gibt es es in 8 Richtungen wie das Modell: der Rumpf in Schritten von 45° gedreht (nächster Pixel), Licht oben und Schatten unten nach dem Drehen, Umriss und Rand darum (17 × 17). Die Richtung wechselt erst, wenn der Kurs 30° davon abweicht, damit es auf einer Zickzackroute nicht flackert.
+- Geprüft, nicht geändert: Ein Bootangriff, den man bei der Landung mit einem Gegenangriff abfängt, endet im Spiel sofort, mit und ohne Worker (`?worker=0`); das Warnzeichen danach gehört zum nächsten Boot, das schon unterwegs ist. Nationen ohne Landnachbarn schicken ihrem Gegner etwa alle 10 s ein Boot (Entscheid alle 4 bis 8 s, halbe Chance, höchstens 2 unterwegs); in Messungen ohne Krieg kam in 10 Minuten kein Boot. Noch nicht geändert.
+
 ## Gespielt mit Plan 3, Schritt 1 bis 3 (16.12.2026)
 Stand `main` 70cdbd1 (Schritt 1, Schritt 2 mit Kessel in höchstens 20 s, Schritt 3 «Land bringt kaum Truppen», dazu Plan 1 Bedienung).
 - **Keine Fehler gefunden:** zwei ganze Runden im Browser (`test/durchspielen.js`, Pixel-Seite, Worker, Erde, 4×, Grenzland; Start in Mitteleuropa und mit viel freiem Land): keine Fehler der Seite, kein kaputter Text. Endfenster «Algerien gewinnt» nach 64 Minuten. Die Runde aus Mitteleuropa endet nach 70 Minuten ohne Sieger (Kroatien bis 37 %, dann zurück auf 22 %).
