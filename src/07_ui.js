@@ -1643,7 +1643,7 @@
     sonar: ['Sonar', 'warship'], bs3: ['Geschütze', 'battleship'], ub2: ['Leise U-Boote', 'sub'], abws: ['Abwehrschiff', 'abm'], marinf: ['Marineinf.', 'troops'],
     mar4: ['Flak an Bord', 'warship'], bs4: ['Granaten', 'battleship'], ub4: ['Torpedos', 'sub'], traeger: ['Träger', 'carrier'], ub3: ['Raketen-U-Boot', 'sub'], geleit: ['Geleitschutz', 'carrier']
   };
-  let techSel = '', techHtml = '', techPress = false;   // techPress: a finger or button is down, so a click is not lost to a redraw
+  let techSel = '', techHtml = '', techPress = false, techDrag = null;   // techPress: a finger or button is down, so a click is not lost to a redraw
   let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
   let techBr = '';   // the branch shown (29.11.2026: one tab per branch)
   // the steps running, as id -> points
@@ -1705,55 +1705,93 @@
   // «or» pairs stand in one frame with «oder» between them; steps that do not belong together stand
   // apart (a gap between the trees of a branch, RG: «Infrastruktur» and «Totaler Krieg» looked like
   // a pair). Four looks: done, possible, running, locked (with the lock and its reason).
-  const NS = 36, NP = 62, NLL = 34, NGY = 50, NLB = 28, NBR = 24, RG = 34, NE = (NP - NS) / 2;   // NE: room at the edges for the names
+  const NS = 36, NP = 58, NLL = 34, NGY = 42, NLB = 28, NBR = 24, RG = 24, NE = (NP - NS) / 2;   // NE: room at the edges for the names
   function techCardOf(br) { for (const c of TCARDS) if (c.br.indexOf(br) >= 0) return c; return TCARDS[0]; }
+  // 16.12.2026 (wish: «all four areas side by side on the PC, scroll sideways where the screen is too
+  // small»): a card is at most TW wide. Its trees (a root with all below it, an «or» pair of roots
+  // together) wrap into rows, in the order of the branches; a row is centred. So the four cards are
+  // narrow and stand in one row (CSS: #techCard .ncards), on a phone one under the other.
+  const NRG = 10;   // between two rows
+  let treeW = 0;   // the widest tree of the four, so all four cards are as wide (showTech)
   function techCardTree(h, card, run, free) {
-    let lines = '', boxes = '', labels = '', frames = '', x0 = NE, H = 0;
+    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : 772;   // a phone: one card under the other, each as wide as the screen
+    const units = [];
     for (const br of card.br) {
       const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
       if (!list.length) continue;
       for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
-      const pos = {};
+      roots.forEach(function (r, i) {
+        if (i && r.or && r.or === roots[i - 1].or) units[units.length - 1].roots.push(r);
+        else units.push({ br: br, roots: [r], kids: kids });
+      });
+    }
+    // each tree laid out from x 0: leaves side by side, a parent over the middle of its children
+    for (const u of units) {
+      const pos = {}, all = [];
       let cx = 0, deep = 0;
       const place = function (t, d) {
-        deep = Math.max(deep, d);
-        const k = kids[t.id] || [];
+        deep = Math.max(deep, d); all.push(t);
+        const k = u.kids[t.id] || [];
         if (!k.length) { pos[t.id] = { x: cx, d: d }; cx += NP; return; }
         for (const c of k) place(c, d + 1);
         pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
       };
-      roots.forEach(function (r, i) { if (i && !(r.or && r.or === roots[i - 1].or)) cx += RG; place(r, 0); });
-      const X = function (id) { return x0 + pos[id].x; }, Y = function (id) { return NLB + pos[id].d * (NS + NGY); };
-      const w = cx - NP + NS;
-      labels += '<span class="nbr" style="left:' + x0 + 'px;width:' + Math.max(w, 60) + 'px">' + esc(br) + '</span>';
-      // the «or» pairs of this branch: one frame round both, «oder» between them
-      const ors = {};
-      for (const t of list) if (t.or) (ors[t.or] || (ors[t.or] = [])).push(t.id);
-      for (const k in ors) {
-        const ids = ors[k].sort(function (a, b) { return pos[a].x - pos[b].x; });
-        if (ids.length < 2 || ids.some(function (id) { return pos[id].d !== pos[ids[0]].d; })) continue;
-        const fx = X(ids[0]) - 14, fy = Y(ids[0]) - 7, fw = X(ids[ids.length - 1]) + NS + 14 - fx;
-        let mid = '';
-        for (let i = 1; i < ids.length; i++) mid += '<i style="left:' + ((X(ids[i - 1]) + NS + X(ids[i])) / 2 - fx) + 'px">oder</i>';
-        frames += '<div class="nor" style="left:' + fx + 'px;top:' + fy + 'px;width:' + fw + 'px;height:' + (NS + NLL + 10) + 'px">' + mid + '</div>';
-      }
-      for (const t of list) {
-        const pa = G.techParent(t);
-        if (pa) {
-          // from under the name of the upper step, so the line never runs through a name
-          const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS + NLL, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + (y2 - y1) / 2;
-          lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
-        }
-        const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'], look = x.lock ? 'lock' : x.cls === 'wait' ? 'can wait' : x.cls;
-        boxes += '<button type="button" class="nk ' + look + ' ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px;--nw:' + (NP - 2) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name + ', ' + x.line) + '">' +
-          svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.lock ? '<em class="lk">' + svg('lock', 10) + '</em>' : '') +
-          (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') +
-          '<span class="nn">' + esc(sh[0]) + (x.lock || x.sub ? '<small>' + esc(x.lock || x.sub) + '</small>' : '') + '</span></button>';
-      }
-      H = Math.max(H, NLB + deep * (NS + NGY) + NS + NLL);
-      x0 += Math.max(w, 60) + NBR;
+      for (const r of u.roots) place(r, 0);
+      u.pos = pos; u.all = all; u.deep = deep; u.w = cx - NP + NS;
     }
-    const W = x0 - NBR + NE;
+    // into rows: the next tree beside the last where it fits, else a new row
+    const rows = [];
+    let row = null;
+    for (const u of units) {
+      const last = row && row.units[row.units.length - 1], gap = last ? (last.br === u.br ? RG + NP - NS : NBR) : 0;   // (in a branch as before: RG beside the room of a column)
+      if (!row || row.w + gap + u.w > TW - 2 * NE) { row = { units: [], w: 0, deep: 0 }; rows.push(row); u.x = 0; }
+      else u.x = row.w + gap;
+      row.w = u.x + u.w; row.deep = Math.max(row.deep, u.deep); row.units.push(u);
+    }
+    let W = 0;
+    for (const r of rows) W = Math.max(W, r.w + 2 * NE);
+    let lines = '', boxes = '', labels = '', frames = '', y0 = 0;
+    for (const r of rows) {
+      const ox = (W - r.w) / 2;
+      // a label over each branch of the row
+      for (let a = 0; a < r.units.length;) {
+        let b = a;
+        while (b + 1 < r.units.length && r.units[b + 1].br === r.units[a].br) b++;
+        const lx = ox + r.units[a].x, lw = r.units[b].x + r.units[b].w - r.units[a].x;
+        labels += '<span class="nbr" style="left:' + (lx + lw / 2 - Math.max(lw, 60) / 2) + 'px;top:' + y0 + 'px;width:' + Math.max(lw, 60) + 'px">' + esc(r.units[a].br) + '</span>';
+        a = b + 1;
+      }
+      for (const u of r.units) {
+        const X = function (id) { return ox + u.x + u.pos[id].x; }, Y = function (id) { return y0 + NLB + u.pos[id].d * (NS + NGY); };
+        // the «or» pairs of this tree: one frame round both, «oder» between them
+        const ors = {};
+        for (const t of u.all) if (t.or) (ors[t.or] || (ors[t.or] = [])).push(t.id);
+        for (const k in ors) {
+          const ids = ors[k].sort(function (a, b) { return u.pos[a].x - u.pos[b].x; });
+          if (ids.length < 2 || ids.some(function (id) { return u.pos[id].d !== u.pos[ids[0]].d; })) continue;
+          const fx = X(ids[0]) - 14, fy = Y(ids[0]) - 7, fw = X(ids[ids.length - 1]) + NS + 14 - fx;
+          let mid = '';
+          for (let i = 1; i < ids.length; i++) mid += '<i style="left:' + ((X(ids[i - 1]) + NS + X(ids[i])) / 2 - fx) + 'px">oder</i>';
+          frames += '<div class="nor" style="left:' + fx + 'px;top:' + fy + 'px;width:' + fw + 'px;height:' + (NS + NLL + 10) + 'px">' + mid + '</div>';
+        }
+        for (const t of u.all) {
+          const pa = G.techParent(t);
+          if (pa) {
+            // from under the name of the upper step, so the line never runs through a name
+            const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS + NLL, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + (y2 - y1) / 2;
+            lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
+          }
+          const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'], look = x.lock ? 'lock' : x.cls === 'wait' ? 'can wait' : x.cls;
+          boxes += '<button type="button" class="nk ' + look + ' ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px;--nw:' + (NP - 2) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name + ', ' + x.line) + '">' +
+            svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.lock ? '<em class="lk">' + svg('lock', 10) + '</em>' : '') +
+            (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') +
+            '<span class="nn">' + esc(sh[0]) + (x.lock || x.sub ? '<small>' + esc(x.lock || x.sub) + '</small>' : '') + '</span></button>';
+        }
+      }
+      y0 += NLB + r.deep * (NS + NGY) + NS + NLL + NRG;
+    }
+    const H = y0 - NRG;
+    treeW = Math.max(treeW, W);
     return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + frames + labels + boxes + '</div></div>';
   }
   function techSide(h, run, free, unis) {
@@ -1825,10 +1863,12 @@
       s += '</div></div>'; }
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
-    s += '<div class="nbody"><div class="ncards">' + TCARDS.map(function (c) {
+    treeW = 0;
+    const trees = TCARDS.map(function (c) { return techCardTree(h, c, run, free); });
+    s += '<div class="nbody"><div class="ncards" style="--cw:' + (treeW + 30) + 'px">' + TCARDS.map(function (c, i) {
       const all = G.TECH.filter(function (t) { return c.br.indexOf(t.br) >= 0; }), done = all.filter(function (t) { return game.has(h, t.id); }).length;
       const runs = all.some(function (t) { return run[t.id] !== undefined; });
-      return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + techCardTree(h, c, run, free) + '</div>';
+      return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + trees[i] + '</div>';
     }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
     s += '<div class="tlegend"><span class="nk done">✓ erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk lock">' + svg('lock', 11) + ' gesperrt: Zeit oder fehlende Forschung</span><span class="nor">… oder …</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
@@ -3146,14 +3186,21 @@
     $('rS').addEventListener('click', function () { radialAct('S'); });
     $('rW').addEventListener('click', function () { radialAct('W'); });
     $('sheetBody').addEventListener('click', onBuild);
-    $('modalCard').addEventListener('pointerdown', function () { techPress = true; });
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      techPress = true;
+      // 16.12.2026: with the mouse the cards of the research tree can be dragged sideways where the
+      // screen is too narrow for them (a finger scrolls by itself, Shift + wheel too)
+      const box = e.pointerType === 'mouse' && e.button === 0 && !e.target.closest('button') && e.target.closest('#techCard .ncards');
+      if (box && box.scrollWidth > box.clientWidth + 2) techDrag = { box: box, x: e.clientX, left: box.scrollLeft };
+    });
+    document.addEventListener('pointermove', function (e) { if (techDrag) techDrag.box.scrollLeft = techDrag.left - (e.clientX - techDrag.x); });
     // a double click in the research tree starts the chosen step (its second click may land beside the box, see tsel)
     $('modalCard').addEventListener('dblclick', function (e) {
       if (modalKind !== 'tech' || !techSel || performance.now() - tselGo < 600 || e.target.closest('.tfund, [data-act="close"], [data-act="unis"]')) return;
       const box = document.querySelector('[data-act="tsel:' + techSel + '"]');
       if (box && box.classList.contains('can')) { tselAt = 0; act({ k: 'research', id: techSel, say: 'Forschung gestartet' }); }
     });
-    document.addEventListener('pointerup', function () { setTimeout(function () { techPress = false; }, 0); });
+    document.addEventListener('pointerup', function () { techDrag = null; setTimeout(function () { techPress = false; }, 0); });
     $('statTech').addEventListener('click', function () { if (game && game.lang) showTech(); });
     $('bTech').innerHTML = svg('flask', 20); $('bTech').addEventListener('click', function () { if (game && game.lang) showTech(); });   // stays hidden, the research is #techFab now
     $('techFab').innerHTML = svg('flask', 20) + '<span>Forschung</span>'; $('techFab').addEventListener('click', function () { if (game && game.lang) showTech(); });

@@ -211,7 +211,7 @@
     },
     {
       n: 202, date: '15.12.2026', title: 'Langes Spiel: Forschungsbaum verständlicher', lang: true, research: true,
-      text: 'Unter jedem Kästchen steht jetzt sein Name. Gesperrte haben ein Schloss und darunter den Grund: «in 12 min», bis ihre Stufe aufgeht (vorher stand «15′», das sah aus wie Level 15), oder «zuerst Flugplatz», wenn noch etwas fehlt. Die drei echten Wahlen «entweder oder» stehen in einem Rahmen mit «oder»; tippst du eines an, steht dort, was du damit ausschliesst. Was nicht zusammengehört, steht mit Abstand: «Infrastruktur» und «Totaler Krieg» sind kein Paar. Hier läuft eine Forschung, einige sind erforscht.',
+      text: 'Unter jedem Kästchen steht jetzt sein Name. Gesperrte haben ein Schloss und darunter den Grund: «in 12 min», bis ihre Stufe aufgeht (vorher stand «15′», das sah aus wie Level 15), oder «zuerst Flugplatz», wenn noch etwas fehlt. Die drei echten Wahlen «entweder oder» stehen in einem Rahmen mit «oder»; tippst du eines an, steht dort, was du damit ausschliesst. Was nicht zusammengehört, steht mit Abstand: «Infrastruktur» und «Totaler Krieg» sind kein Paar. Die vier Bereiche Land, Schutz, Luft und Meer sind gleich grosse Karten im Querformat, zwei oben, zwei unten: Am PC siehst du alle auf einmal, auf einem kleineren Bildschirm schiebst du sie zur Seite. Hier läuft eine Forschung, einige sind erforscht.',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
       foes: [], allow: ALL, quest: none,
