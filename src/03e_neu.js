@@ -191,6 +191,15 @@
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
   G.NEUES = [
     {
+      n: 203, date: '16.12.2026', title: 'Langes Spiel: Angriffe auf Reiche langsamer', lang: true,
+      text: 'Im Langen Spiel kommt ein Angriff auf ein Reich jetzt mit 60 % des bisherigen Tempos voran. Leeres Land nimmst du so schnell wie bisher, damit du dich am Anfang ausbreiten kannst. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 % seines Landes pro Sekunde, auch mit grosser Übermacht. So fällt kein grosses Reich mehr in einer Sekunde. Hier greifst du Varnholm mit zehnmal so vielen Truppen an: es weicht Stück für Stück.',
+      map: { w: 300, h: 200, seed: 1203, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 230, y: 100, box: [160, 0, 300, 200], troops: 900000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 80, y: 100, box: [0, 0, 160, 200], troops: 90000 }],
+      allow: ALL, quest: none, cam: [160, 100, 2.5],
+      loop: [3, 12, function (Q) { if (!Q.me.out.some((a) => a.active)) Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, -1, 0); }]
+    },
+    {
       n: 202, date: '15.12.2026', title: 'Pixel-Version: Ladebild beim Spielstart', lang: true, pixel: true,
       text: 'Beim Start eines Spiels zeigt die Pixel-Version ein Ladebild mit echtem Fortschritt: Karte laden, Spiel aufbauen, Landschaft vorbereiten. Dahinter bekommen die Helfer, die die Landschaft zeichnen, ihre Kopie der Karte und wärmen sich auf. So muss das erste Hineinzoomen nicht mehr auf sie warten. Höchstens 5 Sekunden, dann geht es auf jeden Fall los. Beim Zoomen gibt es nie ein Ladebild. Hier siehst du es einmal kurz.',
       map: { w: 160, h: 90, seed: 1202, shapes: [rect(4, 4, 156, 86)] },

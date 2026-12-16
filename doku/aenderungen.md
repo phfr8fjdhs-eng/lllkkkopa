@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Angriffe auf Reiche langsamer, höchstens 3 % pro Sekunde (16.12.2026, Szene 203)
+Plan 3, Schritt 1 (`doku/plan-3-spielregeln.md`). Befund: Nach dem Ping-Pong-Bug (Szene 195) verloren grosse Reiche in ganzen Spielen noch selten 40 % in einer Sekunde, immer gegen grosse Übermacht. Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
+- **Tempo** `G.LANG.attackPace` 0,6 für Angriffe auf Reiche (`paceOn`), leeres Land wie bisher.
+- **Obergrenze** `G.LANG.attackCap` 3 % pro Sekunde und Angriff für Reiche ab `capMin` 3000 Feldern. Auch in der Vorschau eines Stosses.
+- **Gemessen** mit `node test/pingpong.js` (Europa, beide Kampfsysteme, je 3 Spiele, 25 Minuten): Fälle, in denen ein Reich ab 3000 Feldern 40 % in einer Sekunde verliert, vorher 7 (davon 1 Ping-Pong), nachher 2 (kein Ping-Pong). Vorher nahm meistens ein einzelner Angriff 1300 bis 2100 Felder in einer Sekunde. Die zwei übrigen Fälle liegen in «Feste Grenzen» und kommen ganz über Kessel (Ungarn 7680 → 0 Felder, Tschechien 3038 → 1631): das ist Schritt 2. In «Grenzland» kein Fall mehr. `pingpong.js szene` weiter 0 von 6.
+- Wie schnell die grössten fünf wachsen (Europa, je 2 Spiele pro Kampfsystem, Minute 3, 10, 20): kein klarer Unterschied, die Streuung von Spiel zu Spiel ist grösser. Ein Spiel endet so oder so oft mit einem oder zwei Riesen; der Weg dorthin sind vor allem Kessel.
+- `det.js` (beide Kampfsysteme, lang), `posture.js`, `schnell.js`, `all.js` grün.
+
 ## Pixel-Version: Ladebild beim Spielstart (15.12.2026, Szene 202)
 Plan 2, Schritt 4. Nur Pixel-Version, nur Seite (`det.js` gleich).
 - **Ladebild** (`lade`, `ladeOpen`, `ladeWarm` in `src/07_ui.js`): beim Klick auf «Start» (und beim Start eines Spiels im Mehrspieler) ein Bild im Pixel-Stil mit Stadt, Titel in der Pixelschrift und einem Balken in Stufen von 5 %. Echter Fortschritt in drei Schritten: Karte laden, Spiel aufbauen (der Host im Worker), Landschaft vorbereiten (Anteil der warmen Kachel-Worker). Der letzte Schritt dauert höchstens 5 s (`LADE_MS`), dann geht es auf jeden Fall los. Nie beim Zoomen, nicht bei Szenen und Levels.

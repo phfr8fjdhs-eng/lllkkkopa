@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  // (16.12.2026: attacks on realms slower in «Langes Spiel», at most 3 % of a large realm a second) the
+  // attack takes land from Varnholm, but never more than 3 % of it in a second (asked once a second)
+  203: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'); if (!v) return false; if (s.last >= 3000 && s.last - v.tiles > 0.031 * s.last + 2) s.bad = true; s.last = v.tiles; if (s.t0 === undefined) s.t0 = v.tiles; return !s.bad && v.tiles < s.t0 - 300; },
   202: (g) => count(g, UT.CITY) >= 2,   // (15.12.2026: the loading screen at the start, on the pixel page only; the scene shows it once)
   // (15.12.2026: fog on the pixel page only) Varnholm's town at the border and the one deep inside both stand
   201: (g) => g.units.filter((u) => u.type === UT.CITY && u.active && u.owner.name === 'Varnholm').length === 2 && count(g, UT.PORT) >= 1,

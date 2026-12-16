@@ -63,6 +63,11 @@ Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bo
 - **Meldung «Truppen sammeln sich an deiner Grenze (X)»** (`langMass` in `src/04c_lang.js`): Alle 5 s misst die Simulation, wie dicht ein Nachbar entlang der gemeinsamen Grenze steht (1 = sein Schnitt). Gemeldet wird, wenn diese Dichte gegenüber dem dünnsten Moment der letzten Minute um mindestens 50 % steigt, über dem 1.5-Fachen seines Schnitts liegt und dort mindestens 3 % der eigenen Armee dazugekommen sind; dann 90 s Ruhe für diesen Nachbarn. Wachstum des ganzen Reichs zählt nicht, es hebt alle Zellen gleich. Nationen stehen gleichmässig und lösen sie darum nicht aus.
 - Szene 122.
 
+## 1b2. Angriffe auf Reiche langsamer (16.12.2026, Plan 3, Schritt 1)
+- Ein Angriff auf ein Reich (Spieler, Nation oder Bot) läuft mit `G.LANG.attackPace` 0,6 des Tempos (`paceOn` in `src/03_game.js`; das Tempo pro Tick und die Spitze eines Stosses). Leeres Land wie bisher, damit man sich am Anfang ausbreiten kann. `G.PACE` (für alle Versionen) bleibt 1.
+- Obergrenze: Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capMin` 3000 Feldern höchstens `G.LANG.attackCap` 3 % seines Landes pro Sekunde (ein Eimer, pro Tick ein Zehntel davon gefüllt, höchstens eine Sekunde gespart; `at.cap`). Die Vorschau eines Stosses rechnet gleich (`thrustEstimate`).
+- Kessel und der Rest eines fast toten Reichs (`capturePocket`, `finishOff`) zählen nicht dazu (Schritt 2).
+
 ## 1c. Abnutzung bei Überdichte (26.11.2026)
 - `langWear` in `src/04c_lang.js`, alle 5 s je Reich mit Netz. **Front** sind die eigenen Zellen, die an das Land eines Menschen oder einer Nation grenzen, mit der man nicht verbündet ist.
 - Ab Minute 20 (`G.LANG.wearFrom`) verliert eine Frontzelle, die mehr als doppelt so dicht steht wie der Schnitt der eigenen Front (`wearOver`), 1 % des Überschusses pro Minute (`wear`):

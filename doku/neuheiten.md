@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 15.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 203 | 16.12. | Langes Spiel: Angriffe auf Reiche langsamer | Du (900K Truppen) greifst Varnholm (90K, etwa 25 000 Felder) alle paar Sekunden mit 40 % an; es verliert nie mehr als 3 % seines Landes pro Sekunde |
 | 202 | 15.12. | Pixel-Version: Ladebild beim Spielstart | Nur auf der Pixel-Seite. Zeigt das Ladebild einmal drei Sekunden lang (die drei Schritte nacheinander); dein Land und Ostland mit je einer Stadt |
 | 201 | 15.12. | Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt | Nur auf der Pixel-Seite. Varnholm hat eine Stadt an der Grenze (sichtbar), die Hauptstadt (Stufe 20), eine Fabrik, einen Hafen und einen Verteidigungsposten tief im Nebel (versteckt) |
 | 200 | 15.12. | Pixel-Version: Grenzen zwischen fremden Ländern deutlicher | Nur auf der Pixel-Seite. Gleiche Karte wie 197, dazu eine Stadt von Varnholm und eine von Brenna an ihrer Grenze; die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen |
