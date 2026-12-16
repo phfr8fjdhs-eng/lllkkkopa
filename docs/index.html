@@ -743,6 +743,14 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nk.sel { outline: 3px solid #fff; outline-offset: 2px; }
 #techCard .nk:hover { filter: brightness(1.15); }
 #techCard .nside { flex: 0 0 230px; max-width: 230px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
+/* 16.12.2026: the info panel swiped aside and the tab that stays (src/07_ui.js, techSide) */
+#techCard .nbody { overflow-x: clip; }
+#techCard .nside { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#techCard .nhide { float: right; width: 40px; height: 40px; margin: -8px -10px 0 4px; padding: 0; border: 0; background: none; color: #c8d2da; font: 700 26px/1 var(--display); cursor: pointer; }
+#techCard .ntab { flex: 0 0 40px; align-self: stretch; min-height: 150px; padding: 0; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; color: #f2f4f6; cursor: pointer; touch-action: pan-y; }
+#techCard .ntab > * { position: sticky; top: 14px; display: block; } #techCard .ntab { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding-top: 12px; }
+#techCard .ntab i { font: 700 26px/1 var(--display); font-style: normal; color: var(--cc); } #techCard .ntab b { top: 52px; writing-mode: vertical-rl; font: 600 15px var(--display); letter-spacing: .03em; }
+#techCard .nhide:hover, #techCard .ntab:hover { filter: brightness(1.25); }
 #techCard .nside .nhd { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; } #techCard .nside .nhd svg { fill: var(--cc); flex: none; }
 #techCard .nside .nst { display: block; font: 700 19px var(--display); color: #f2f4f6; }
 #techCard .nside small { color: var(--muted); } #techCard .nside small i { color: var(--accent); font-style: normal; }
@@ -785,7 +793,7 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tfund .btn { flex: none; width: auto; margin: 0; padding: 4px 12px; }
 #techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } #techCard .tfund > div { flex: 1 1 420px; margin: 0; } #techCard .tfund .btn { padding: 5px 4px; font-size: 12.5px; }
 #techCard .notes { margin: 6px 0 0; } #techCard .notes .btn { display: inline-flex; width: auto; padding: 5px 14px; margin: 0 0 0 8px; font-size: 13px; vertical-align: middle; }
-@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; } #techCard .ncards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; width: 100%; } #techCard .ncard { max-width: 100%; } }
+@media (max-width: 900px) { #techCard .nbody { flex-direction: column-reverse; } #techCard .nside { position: static; flex: none; width: 100%; max-width: none; box-sizing: border-box; } #techCard .ntab { flex: none; width: 100%; min-height: 44px; flex-direction: row; justify-content: center; align-items: center; padding: 0 12px; } #techCard .ntab > * { position: static; } #techCard .ntab b { writing-mode: horizontal-tb; } #techCard .ncards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; width: 100%; } #techCard .ncard { max-width: 100%; } }
 #techCard .tlab { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; margin: 8px 0; }
 #techCard .tslot { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 6px 8px; border-radius: 10px; background: rgba(111,183,255,.12); border: 1px solid rgba(111,183,255,.5); }
 #techCard .tslot .tname { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; text-align: left; }
@@ -5137,6 +5145,41 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
+    {
+      n: 223, date: '16.12.2026', title: 'Langes Spiel: Infos in der Forschung wegwischen', lang: true, research: true,
+      text: 'Das Kästchen mit den Infos im Forschungsfenster kannst du jetzt zur Seite wegwischen, dann ist mehr Platz für den Baum. Es bleibt eine schmale Lasche «Infos»: darüber wischen oder antippen holt es zurück. Am Computer geht es auch mit dem Pfeil oben rechts im Kästchen. Das Spiel merkt sich, ob du es weggewischt hast.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen, ein Kästchen antippen und die Infos zur Seite wischen.', el: '#techFab' }]
+    },
+    {
+      n: 222, date: '16.12.2026', title: 'Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz', lang: true, pixel: true,
+      text: 'Vorher standen da ein paar Schuppen und kleine Jets, die Piste war nur ein dunkler Strich. Jetzt erkennst du ihn sofort: eine breite Piste mit Markierungen und Nummern, Rollwege mit gelber Linie, Hallen, ein Tower in deiner Farbe und Flugzeuge von oben. Hier stehen die fünf Ausbaustufen nebeneinander.',
+      map: { w: 200, h: 120, rough: 2, seed: 956, shapes: [rect(0, 0, 200, 120)] },
+      me: { x: 100, y: 60, box: [0, 0, 200, 120], troops: 60000, gold: 5000000, build: [] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, 3.5, 76 + i * 12, 60, lv); }); }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(100, 60, N.fitZoom(62, 16));
+      }
+    },
+    {
+      n: 221, date: '16.12.2026', title: 'Pixel-Version: kein Flackern mehr beim Zoomen', lang: true, pixel: true,
+      text: 'Beim Rein- und Rauszoomen wurden Dörfer, Fabriken und Schiffe kurz blass oder verschwanden für einen Moment. Jetzt bleibt das alte Bild stehen, bis das neue ganz darüber liegt. Die Ansicht zoomt hier von selbst hinein und hinaus; du kannst auch selbst zoomen.',
+      map: { w: 340, h: 235, rough: 3, seed: 956, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 60, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 170, 60, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
+      }]],
+      look: zoomTour
+    },
     {
       n: 220, date: '16.12.2026', title: 'Langes Spiel: jede Uni forscht gleich schnell', lang: true, research: true,
       text: 'Jede Uni bringt gleich viele Punkte, 1,2 pro Sekunde, egal wie gross ihre Stadt ist. Bisher war eine Uni in einer grossen Stadt schneller (1,2 · (1 + Stadtstufe / 10)). Eine Forschung der ersten Stufe dauert jetzt mit jeder Uni 1:07, vorher mit einer Stadt auf Stufe 3 0:51, auf Stufe 10 0:33. Grössere Forschungen dauern entsprechend länger. Hier forscht deine Uni an «Blitzkrieg».',
@@ -15074,7 +15117,11 @@ void main() {
   // no picture is built), 1 = only the models, between them a short crossfade. Only the zoom
   // decides, with a gap between the way in and the way out; a turn back during a fade goes on
   // from where the fade is, so nothing jumps.
-  let MODEL = 0, SYMA = 1;
+  // 16.12.2026 («villages, factories and boats flicker when I zoom», test/flackern.js): with the two shares
+  // adding up to 1 a building was a quarter see-through in the middle of the fade. Now one of the two always
+  // covers: the new one comes in over the old one, which stays full until then and only goes after that
+  // (signs 1 and models 0 to 1, then models 1 and signs 1 to 0; going out the other way round).
+  let MODEL = 0, SYMA = 1, MODA = 1, SIGNA = 0;   // MODA, SIGNA: alpha of the models and of the signs
   View.prototype.lodStep = function (zz, now) {
     const L = G.PIXLOD;
     if (this.lodOn === undefined) { this.lodOn = zz >= L.modelIn; this.lodT = -1e9; }
@@ -15085,13 +15132,14 @@ void main() {
     }
     const t = within((now - this.lodT) / L.fadeMs, 0, 1), e = t * t * (3 - 2 * t);
     MODEL = this.lodOn ? e : 1 - e;
+    MODA = Math.min(1, 2 * MODEL); SIGNA = Math.min(1, 2 * (1 - MODEL));
     return MODEL;
   };
   View.prototype.drawStructures = function (ctx, g, z, ox, oy) {
     if (PIXEL) {
       // during a fade both: the signs fading out, the models fading in
-      if (MODEL < 1) { SYMA = 1 - MODEL; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
-      SYMA = MODEL; ctx.globalAlpha = SYMA;
+      if (MODEL < 1) { SYMA = SIGNA; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
+      SYMA = MODA; ctx.globalAlpha = SYMA;
       this.drawStructuresPix(ctx, g, z, ox, oy);
       SYMA = 1; ctx.globalAlpha = 1;
       return;
@@ -15177,15 +15225,17 @@ void main() {
         const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
-        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
+        // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
+        if (!w && u.built && kind === 'city' && PW_U) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built && !PW_U) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
-          const o = u.owner;
-          ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
-          ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1.5, 3, 3);
-          top = y - 2;
+          ctx.globalAlpha = veil ? 0.55 : 1;
+          structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
+          ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
       } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
       if (veil) ctx.globalAlpha = SYMA;
@@ -15796,8 +15846,8 @@ void main() {
   };
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
     const cw = this.cw, ch = this.ch, us = g.units;
-    if (PIXEL) { ctx.globalAlpha = MODEL; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
-    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? 1 - MODEL : 1;   // the plain ships, fading out in a crossfade
+    if (PIXEL) { ctx.globalAlpha = MODA; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
+    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? SIGNA : 1;   // the plain ships, fading out in a crossfade
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
@@ -15848,7 +15898,7 @@ void main() {
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM) { ctx.globalAlpha = sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -15877,7 +15927,7 @@ void main() {
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
         // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
-        if (SYM) { ctx.globalAlpha = sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -15885,7 +15935,7 @@ void main() {
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (SYM) { ctx.globalAlpha = sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -15941,15 +15991,10 @@ void main() {
       const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';
       const wMax = (HULLS[key] || HULLS.war0)[0] * shipPx(zz);
       // round 10, block 4 (point 17): a troop boat too small for its model is drawn as its sign
-      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); continue; }
+      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); HULL.add(u); continue; }
       const yy = y + (((bob + u.id) & 1) && wMax > 40 ? 1 : 0);
       const w = PD.blitFit(ctx, pic, u.owner, x, yy, wMax, u0, dpr, mirror, 'mid');
-      if (!w) {
-        const o = u.owner;
-        ctx.fillStyle = o.css || ('rgb(' + o.r + ',' + o.g + ',' + o.b + ')');
-        ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1, 3, 2);
-        continue;
-      }
+      if (!w) continue;   // not built yet: drawUnitList draws its sign (16.12.2026, before a dot of 3 × 2 pixels)
       let hb = HB.get(u);
       if (!hb) { hb = { cx: 0, cy: 0, w: 0 }; HB.set(u, hb); }
       hb.cx = PD.lastX + w / 2; hb.cy = PD.lastTop + PD.lastH * 0.55; hb.w = w;
@@ -19765,6 +19810,7 @@ void main() {
       const d = $('tDetail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
+    if (what.indexOf('tinfo:') === 0) { techInfo(what === 'tinfo:1'); return; }
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }
     if (what.indexOf('tstop:') === 0) { act({ k: 'resstop', id: what.slice(6), say: 'Forschung gestoppt, die Punkte bleiben' }); return; }
@@ -19991,6 +20037,7 @@ void main() {
     sonar: ['Sonar', 'warship'], bs3: ['Geschütze', 'battleship'], ub2: ['Leise U-Boote', 'sub'], abws: ['Abwehrschiff', 'abm'], marinf: ['Marineinf.', 'troops'],
     mar4: ['Flak an Bord', 'warship'], bs4: ['Granaten', 'battleship'], ub4: ['Torpedos', 'sub'], traeger: ['Träger', 'carrier'], ub3: ['Raketen-U-Boot', 'sub'], geleit: ['Geleitschutz', 'carrier']
   };
+  let techSwipe = null, techSwiped = -1e9;
   let techSel = '', techHtml = '', techPress = false, techDrag = null;   // techPress: a finger or button is down, so a click is not lost to a redraw
   let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
   let techHold = null, techHeld = 0;   // a finger held on a box (long press: into the queue), when that last happened
@@ -20153,11 +20200,16 @@ void main() {
     treeW = Math.max(treeW, W);
     return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + frames + labels + boxes + '</div></div>';
   }
+  // 16.12.2026 (Blackout: «the box with the infos, let me swipe it away and back»): the panel can be swiped
+  // aside (or put away with its arrow); a narrow tab stays, a swipe or a tap on it brings the panel back.
+  // Kept in the settings (cfg.techInfo), so it stays away the next time too. The swipe: techSwipe below.
   function techSide(h, run, free, unis) {
     const L = G.LANG, st = techSel && G.TECH_BY[techSel];
-    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
+    if (cfg.techInfo === false) return '<button type="button" class="ntab' + (st ? ' c-' + techCardOf(st.br).k : '') + '" data-act="tinfo:1" aria-label="Infos zeigen">' + '<i>‹</i><b>Infos' + (st ? ': ' + esc(st.name) : '') + '</b></button>';
+    const hide = '<button type="button" class="nhide" data-act="tinfo:0" title="Infos ausblenden (oder wegwischen)" aria-label="Infos ausblenden">›</button>';
+    if (!st) return '<div class="nside">' + hide + '<b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
     const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
-    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
+    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail">' + hide + '<div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
       '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
       (st.or && x.cls !== 'gone' && x.cls !== 'done' ? '<p class="norw"><b>Entweder oder:</b> Erforschst du das, kannst du ' + G.TECH.filter(function (o) { return o.or === st.or && o.id !== st.id; }).map(function (o) { return '«' + esc(o.name) + '»'; }).join(', ') + ' in diesem Spiel nicht mehr erforschen.</p>' : '') +
       techNeed(h, st, run) +
@@ -20173,6 +20225,7 @@ void main() {
   }
   // Plan 1, step 4 (15.12.2026): «Uni bauen» right in the research tree: the largest own city that can
   // take one (built, no university yet, level uniLevel or more), or the reason none can
+  function techInfo(on) { cfg.techInfo = on; saveCfg(); if (modalKind === 'tech') showTech(); }
   function uniPick(h) {
     const L = G.LANG;
     let n = 0, best = null;
@@ -21619,6 +21672,38 @@ void main() {
       if (box && box.scrollWidth > box.clientWidth + 2) techDrag = { box: box, x: e.clientX, left: box.scrollLeft };
     });
     document.addEventListener('pointermove', function (e) { if (techDrag) techDrag.box.scrollLeft = techDrag.left - (e.clientX - techDrag.x); });
+    // 16.12.2026: the info panel follows a sideways swipe and goes (a third of its width, 60 to 90 px, or a
+    // quick flick); let go before, it slides back. A swipe on the tab brings it back (a tap does too).
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      const el = modalKind === 'tech' && e.button === 0 && e.target.closest('#techCard .nside, #techCard .ntab');
+      techSwipe = el ? { el: el, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false, tab: el.classList.contains('ntab') } : null;
+    });
+    document.addEventListener('pointermove', function (e) {
+      const w = techSwipe;
+      if (!w) return;
+      const dx = e.clientX - w.x, dy = e.clientY - w.y;
+      if (!w.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { techSwipe = null; return; }   // up or down: the window scrolls
+        if (Math.abs(dx) < 10) return;
+        w.on = true; w.el.style.transition = 'none';
+      }
+      w.dx = dx;
+      if (!w.tab) { w.el.style.transform = 'translateX(' + dx + 'px)'; w.el.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / (w.el.offsetWidth * 1.2))); }
+    });
+    const swipeEnd = function (e) {
+      const w = techSwipe;
+      techSwipe = null;
+      if (!w || !w.on) return;
+      techSwiped = performance.now();   // (the click after it is not a tap on a button under the finger)
+      const far = Math.abs(w.dx), quick = performance.now() - w.t < 300 && far > 35;
+      if (e.type !== 'pointercancel' && w.tab && far > 20) { techInfo(true); return; }
+      if (e.type === 'pointercancel' || w.tab || !(quick || far > Math.max(60, Math.min(90, w.el.offsetWidth / 3)))) { w.el.style.transition = 'transform .15s, opacity .15s'; w.el.style.transform = ''; w.el.style.opacity = ''; return; }
+      w.el.style.transition = 'transform .15s, opacity .15s'; w.el.style.transform = 'translateX(' + (w.dx > 0 ? 110 : -110) + '%)'; w.el.style.opacity = '0';
+      setTimeout(function () { techInfo(false); }, 150);
+    };
+    document.addEventListener('pointerup', swipeEnd);
+    document.addEventListener('pointercancel', swipeEnd);
+    $('modalCard').addEventListener('click', function (e) { if (performance.now() - techSwiped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
     // 16.12.2026: right click on a box of the research tree, or a finger held on it: into the queue
     $('modalCard').addEventListener('contextmenu', function (e) {
       const b = modalKind === 'tech' && e.target.closest('#techCard [data-act^="tsel:"]');

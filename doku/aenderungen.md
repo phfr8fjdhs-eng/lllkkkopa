@@ -4,6 +4,25 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Forschung: Infos wegwischen (16.12.2026, Szene 223)
+Wunsch von Blackout: Das Kästchen mit den Infos in der Forschung soll man wegwischen und wieder herwischen können. Gilt für jedes Lange Spiel.
+- Das Kästchen (`.nside`) folgt dem Finger zur Seite und geht ab einem Drittel seiner Breite (60 bis 90 Pixel) oder bei einem schnellen Wisch weg, sonst rutscht es zurück. Hoch und runter blättert wie bisher. Am Computer geht es mit der Maus oder dem Pfeil `›`.
+- Es bleibt eine Lasche «Infos: Name» (`.ntab`): quer und am Computer schmal am rechten Rand, hochkant ein Streifen. Wischen oder Antippen holt das Kästchen zurück. Gemerkt in `cfg.techInfo`.
+- Nebenbei: Hochkant war das Kästchen nur 230 Pixel breit, jetzt nimmt es die ganze Breite.
+- Test: `node test/forschung_wisch.js [ordner]` (echte Touch-Eingaben hochkant und quer, dazu Maus).
+
+## Pixel-Version: neuer Flugplatz (16.12.2026, Szene 222)
+Rückmeldung von Blackout: Der Flugplatz sieht nicht wie ein Flugplatz aus. Die Piste war nur ein dunkler Streifen der Landschaft, halb unter kleinen schrägen Jets.
+- `airfield` in `src/06d_pixart.js` neu, flach von oben, mit eigenem Boden: Piste über die ganze Breite (Randlinien, Schwellen, Nummern 09 und 27, Mittellinie), Rollwege mit gelber Linie, Vorfeld, 1 bis 3 Hallen, Tower in Spielerfarbe, Windsack, 1 bis 5 Flugzeuge von oben, ab Bild B eines auf der Piste. Zwischen Piste und Vorfeld ist das Bild durchsichtig.
+- Grösse 40 × 36 (A) bis 88 × 58 (E) Kunstpixel, schmaler als der kleinste Gebäudeabstand (90). Der Boden darunter (`yardPlan`, Art 6) ist nur noch eine Wiese.
+
+## Pixel-Version: kein Flackern beim Zoomen (16.12.2026, Szene 221)
+Meldung von Blackout: Beim Rein- und Rauszoomen flackern Dörfer, Fabriken, Boote und so weiter (`doku/plan-zukunft.md`, Punkt 5).
+- **Nachgestellt** mit `test/flackern.js` (neu): liest nach jedem Bild, wie stark jedes Gebäude und Schiff gedeckt ist. Vorher in Szene 163: 154 von 6602 Blicken blass (2,3 %), 2 ganz weg. Jetzt: 0 und 0, auch bei CPU 4×.
+- **Ursache 1:** In der Überblendung vom Zeichen zum Modell ergaben beide Deckungen zusammen 1, in der Mitte war alles zu einem Viertel durchsichtig. Jetzt deckt immer eines ganz (`MODA`, `SIGNA` in `src/06_view.js`).
+- **Ursache 2:** Ein Bild, das noch nicht gebaut war (Zeitbudget pro Bild), wurde als Weiler oder als Punkt von 3 Pixeln gezeichnet. Jetzt steht bis dahin das Zeichen, bei Städten wenn möglich dieselbe Stadt ohne oder mit Autos. Gilt auch für Schiffe.
+- Nur Anzeige.
+
 ## Langes Spiel: jede Uni forscht gleich schnell (16.12.2026, Szene 220)
 Wünsche aus dem Gespräch: «ein bisschen langsamer sollte es schon gehen», dann «wie gross die Stadt ist, macht keinen Unterschied, wie schnell die Uni ist».
 - Eine Uni bringt 1.2 Punkte pro Sekunde (`G.LANG.uniRp` 0.12 pro Tick, `uniRate`), egal wie gross ihre Stadt ist. Vorher 1.2 · (1 + Stadtstufe / 10). Für ein paar Stunden am 16.12. galt 0.9 · (1 + Stadtstufe / 10) (nur langsamer).

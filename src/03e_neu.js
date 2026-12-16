@@ -196,6 +196,41 @@
   }
   G.NEUES = [
     {
+      n: 223, date: '16.12.2026', title: 'Langes Spiel: Infos in der Forschung wegwischen', lang: true, research: true,
+      text: 'Das Kästchen mit den Infos im Forschungsfenster kannst du jetzt zur Seite wegwischen, dann ist mehr Platz für den Baum. Es bleibt eine schmale Lasche «Infos»: darüber wischen oder antippen holt es zurück. Am Computer geht es auch mit dem Pfeil oben rechts im Kästchen. Das Spiel merkt sich, ob du es weggewischt hast.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen, ein Kästchen antippen und die Infos zur Seite wischen.', el: '#techFab' }]
+    },
+    {
+      n: 222, date: '16.12.2026', title: 'Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz', lang: true, pixel: true,
+      text: 'Vorher standen da ein paar Schuppen und kleine Jets, die Piste war nur ein dunkler Strich. Jetzt erkennst du ihn sofort: eine breite Piste mit Markierungen und Nummern, Rollwege mit gelber Linie, Hallen, ein Tower in deiner Farbe und Flugzeuge von oben. Hier stehen die fünf Ausbaustufen nebeneinander.',
+      map: { w: 200, h: 120, rough: 2, seed: 956, shapes: [rect(0, 0, 200, 120)] },
+      me: { x: 100, y: 60, box: [0, 0, 200, 120], troops: 60000, gold: 5000000, build: [] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, 3.5, 76 + i * 12, 60, lv); }); }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(100, 60, N.fitZoom(62, 16));
+      }
+    },
+    {
+      n: 221, date: '16.12.2026', title: 'Pixel-Version: kein Flackern mehr beim Zoomen', lang: true, pixel: true,
+      text: 'Beim Rein- und Rauszoomen wurden Dörfer, Fabriken und Schiffe kurz blass oder verschwanden für einen Moment. Jetzt bleibt das alte Bild stehen, bis das neue ganz darüber liegt. Die Ansicht zoomt hier von selbst hinein und hinaus; du kannst auch selbst zoomen.',
+      map: { w: 340, h: 235, rough: 3, seed: 956, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 60, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 170, 60, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
+      }]],
+      look: zoomTour
+    },
+    {
       n: 220, date: '16.12.2026', title: 'Langes Spiel: jede Uni forscht gleich schnell', lang: true, research: true,
       text: 'Jede Uni bringt gleich viele Punkte, 1,2 pro Sekunde, egal wie gross ihre Stadt ist. Bisher war eine Uni in einer grossen Stadt schneller (1,2 · (1 + Stadtstufe / 10)). Eine Forschung der ersten Stufe dauert jetzt mit jeder Uni 1:07, vorher mit einer Stadt auf Stufe 3 0:51, auf Stufe 10 0:33. Grössere Forschungen dauern entsprechend länger. Hier forscht deine Uni an «Blitzkrieg».',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },

@@ -11,6 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 223 | 16.12. | Langes Spiel: Infos in der Forschung wegwischen | Zwei Städte mit Uni, eine Forschung läuft; das Info-Kästchen geht zur Seite und kommt zurück |
+| 222 | 16.12. | Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz | Die fünf Bilder A bis E nebeneinander |
+| 221 | 16.12. | Pixel-Version: kein Flackern mehr beim Zoomen | Alle Gebäude und drei Schiffe, die Ansicht zoomt von selbst hinein und hinaus |
 | 220 | 16.12. | Langes Spiel: jede Uni forscht gleich schnell | Eine Uni in einer Stadt auf Stufe 3 forscht an «Blitzkrieg» (1:07, mit jeder Uni gleich) |
 | 219 | 16.12. | Langes Spiel: eine Uni forscht an einer Sache | Zwei Städte mit Uni; zwei Forschungen laufen, die dritte wartet in der Warteschlange |
 | 218 | 16.12. | Langes Spiel: Warteschlange für die Forschung | Eine Uni (zwei Städte); «Radarstation» läuft, «Grösserer Radarkreis» und «Flugabwehr» stehen in der Warteschlange |

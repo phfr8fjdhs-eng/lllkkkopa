@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  223: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: the info panel of the research swiped aside; on the page only, test/forschung_wisch.js)
+  222: (g) => g.human.units.filter((u) => u.type === UT.SILO && u.cls === 1).map((u) => u.level).join() === '1,3,7,15,40',
+  221: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),   // (no flicker in the zoom: on the page only, test/flackern.js)
   // (16.12.2026: a pocket falls bit by bit, to those who border it) the piece of Varnholm in x 160 to 200,
   // y 40 to 90 gone, shared by you and Brenna, never more than 1000 of its 2000 tiles in a second
   213: (g) => { const b = g.players.find((p) => p && p.name === 'Brenna'); return g.human.tiles > 2 * b.tiles && g.maxTroops(g.human) < 0.3 * g.maxTroops(b); },
