@@ -757,6 +757,28 @@
   };
   G.WAR_LOCK = 'Gesperrt: zuerst eine Uni bauen und etwas erforschen';
   Game.prototype.lockWhy = function (a) { return a.type === PT.NATION ? 'Gesperrt: zuerst ' + G.LANG.warCity + ' Stadtstufen' : G.WAR_LOCK; };
+  // ---------- plan 4, step 1: war costs gold ----------
+  // What an attack of `troops` on t costs a second (G.LANG.warGold per 1000 troops; on a bot warBot).
+  // Read by the page too (the counter top left, the estimate before an attack).
+  G.warCost = function (troops, t) {
+    const L = G.LANG;
+    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) : 0;
+  };
+  // Every tick of a running attack on a realm: pay a tenth of the cost a second; what cannot be paid
+  // takes troops out of the attack (no supply: it runs dry). The counters: p.warNow for the war going
+  // on (starts over after G.LANG.warReset ticks without paying), p.warSum for the whole game.
+  Game.prototype.warPay = function (at, a, t) {
+    if (a.type === PT.HUMAN && this.opts.infiniteGold) return;
+    const L = G.LANG, c = G.warCost(at.troops, t) / 10;
+    if (!(c > 0)) return;
+    const paid = Math.min(c, Math.max(0, a.gold));
+    a.gold -= paid;
+    if (paid < c) at.troops -= at.troops * L.warStarve / 10 * (1 - paid / c);
+    const T = this.ticks;
+    if (!(T - (a.warLast || 0) <= L.warReset)) a.warNow = 0;
+    a.warNow = (a.warNow || 0) + paid; a.warSum = (a.warSum || 0) + paid; a.warLast = T;
+    if (paid < c) a.warDry = T;
+  };
   // Every second (langResearch): is p free now? Once free, always.
   Game.prototype.langWarOpen = function (p) {
     if (p.warOk || p.type === PT.BOT) return;

@@ -210,7 +210,13 @@
     // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
     // pocketAll a second. Until 16.12.2026 it was 3 % of the realm a second: in a big realm a pocket was
     // gone almost at once
-    pocketShare: 0.05, pocketAll: 200
+    pocketShare: 0.05, pocketAll: 200,
+    // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 50 per 1000 shown) (on a bot warBot of it, free land nothing);
+    // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
+    // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
+    // In return land pays: landGold x tiles^landExp a tick, and a conquest pays lootShare of the bounty
+    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200, landGold: 0.09, landExp: 0.75, lootShare: 1 / 3
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -532,7 +538,7 @@
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
   // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
+  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold + G.LANG.landGold * Math.pow(Math.max(0, p.tiles), G.LANG.landExp) : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
@@ -1341,6 +1347,7 @@
     if (t && (!t.alive || this.friendly(a, t))) { this.endAttack(at, true); return; }
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
+    if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
     const own = this.owner, map = this.map, mg = map.mag, W = this.W, H = this.H, aid = a.id;
     const n = at.front.size + this.rng.int(0, 5);
     const CB = G.COMBAT, dAvg = t ? t.troops / Math.max(1, t.tiles) : 0;
@@ -1530,7 +1537,8 @@
   G.BOT_LOOT = 0.5;       // a conquered bot pays half (its gold and the bounty; 30.11.2026, was 0.8)
   Game.prototype.bounty = function (t) {
     const b = Math.max(t.peak || 0, t.tiles) * G.LAND_GOLD;
-    return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT) : Math.round(b);
+    const k = this.lang ? G.LANG.lootShare : 1;   // «Langes Spiel», plan 4: a conquest no longer pays for itself
+    return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT * k) : Math.round(b * k);
   };
   // everything a conquest pays: the loser's gold (half of it for a person, bots pay less) and the bounty
   Game.prototype.lootValue = function (t) {

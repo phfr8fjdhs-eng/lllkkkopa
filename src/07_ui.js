@@ -916,7 +916,7 @@
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = PIX || !h.post || !game.netz; $('brushBtns').hidden = PIX || !h.post || !game.netz; $('bRes').hidden = !game.res; fitHud();   // (16.12.2026: the buttons «Aufstellung», «Verdichten», «Ausdünnen» not in the pixel version, the keys N, V and Shift + V stay)
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('lb').classList.remove('lvOnly'); $('techFab').hidden = !game.lang; $('bNet').hidden = PIX || !h.post || !game.netz; $('brushBtns').hidden = PIX || !h.post || !game.netz; $('bRes').hidden = !game.res; fitHud();   // (16.12.2026: the buttons «Aufstellung», «Verdichten», «Ausdünnen» not in the pixel version, the keys N, V and Shift + V stay)
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -1134,7 +1134,8 @@
       $('popTxt').textContent = fmtT(h.troops) + (out >= 1 ? ' + ' + fmtT(out) : '') + ' / ' + (game.opts.infiniteTroops ? '∞' : fmtT(max));
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
       // mode «Markt»: what the factories buy goes off at once each second; the line shows what is left
-      const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0);
+      const war = game.lang ? showWar(h) : 0;
+      const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0) - war;
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
@@ -1165,6 +1166,41 @@
     if (game.lv) G.Feldzug.hud();
   }
 
+  // «Langes Spiel», plan 4: war costs gold. Top left, over the ranking: what the attacks cost now
+  // (the sum since the first one; an attack within warReset after the last adds to it, a longer pause
+  // starts it anew) with the gold a second, and below what war cost in the whole game. Read only from
+  // the mirror (warNow, warSum, warLast, warDry from Game.warPay). Returns the gold a second now.
+  let warShown = '';
+  function warRate(h) {
+    if (game.opts.infiniteGold) return 0;
+    let r = 0;
+    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid]);
+    return r;
+  }
+  function showWar(h) {
+    const box = $('warBox');
+    if (!box) return 0;
+    const T = game.ticks, rate = warRate(h), sum = h.warSum || 0;
+    if (!(sum > 0) && !(rate > 0)) { if (!box.hidden) { box.hidden = true; warShown = ''; } return rate; }
+    const on = T - (h.warLast || 0) <= G.LANG.warReset, dry = T - (h.warDry || -1e9) <= 20;
+    const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate) + '/s' : '')) : '';
+    const tot = 'Kriegskosten gesamt ' + fmt(sum);
+    const key = now + '|' + tot;
+    if (key !== warShown) {
+      warShown = key; box.hidden = false;
+      const n = $('warNow');
+      n.textContent = now; n.hidden = !now; n.classList.toggle('dry', dry);
+      $('warSum').textContent = tot;
+    }
+    return rate;
+  }
+  // what one more second of war against q costs at the share now picked (for the strip at the top)
+  function warHint(q) {
+    if (!game.lang || game.opts.infiniteGold || !q) return '';
+    const c = G.warCost(game.human.troops * ratio, q);
+    return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
+  }
+
   // ---------- end of game ----------
   function showEnd(kind, winner) {
     if (kind === 'other' && endShown === 'defeat' && !$('modal').hidden) { /* replace the defeat card */ }
@@ -1178,6 +1214,7 @@
     else if (kind === 'defeat') s = '<h2>Niederlage</h2><p>Dein Gebiet wurde vollständig erobert.</p>';
     else s = '<h2>' + esc(winner.name) + ' gewinnt</h2><p>' + esc(winner.name) + ' hält ' + (winner.tiles / den * 100).toFixed(0) + ' % des Landes.</p>';
     s += '<div class="facts">' + fact('Spielzeit', clock((game.ticks - game.playStart) / 10)) + fact('Eroberte Gegner', h.conquests) + fact('Dein Gebiet', (h.tiles / den * 100).toFixed(1) + ' %') + '</div>';
+    if (game.lang && h.warSum > 0) s += '<div class="facts">' + fact('Kriegskosten', fmt(h.warSum)) + '</div>';
     s += '<button class="btn" data-act="quit" type="button">Neues Spiel</button>';
     s += '<button class="btn ghost" data-act="close" type="button">' + (kind === 'win' ? 'Weiterspielen' : 'Zuschauen') + '</button>';
     openModal(s, 'end');
@@ -2392,14 +2429,15 @@
     // runs against him) is small against his whole army; then every tile costs up to twice as much
     // (OpenFront: within(army / attack, 0.6, 2), tileLoss)
     const o = game.owner[tile], q = o ? game.players[o] : null;
+    const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
     if (q && q.alive && q.type !== PT.BOT && !game.friendly(h, q)) {
       let sent = h.troops * ratio;
       for (const a of h.out) if (a.active && a.tid === q.id) sent += a.troops;
       const k = q.troops / Math.max(1, sent);
-      if (k > 1.2) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': jedes Feld kostet ' + (k >= 2 ? 'doppelt' : 'deutlich mehr') + ', schicke mehr';
-      if (k > 0.8) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': ausgeglichen, teuer';
+      if (k > 1.2) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': jedes Feld kostet ' + (k >= 2 ? 'doppelt' : 'deutlich mehr') + ', schicke mehr' + (wh ? ' · Krieg ' + wh : '');
+      if (k > 0.8) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': ausgeglichen, teuer' + (wh ? ' · Krieg ' + wh : '');
     }
-    return '';
+    return wh ? 'Angriff auf ' + q.name + ' · ' + fmtT(h.troops * ratio) + ' Truppen ' + wh : '';
   }
   function showCommit() {
     const el = $('commit');
