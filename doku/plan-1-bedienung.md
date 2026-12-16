@@ -70,3 +70,5 @@ Was auffällt:
 3. **Obere Leiste kürzer:** Die Leiste oben rechts (Zeit, Pause, Tempo, Aufstellung, B, L, Haus, Ton, Vollbild, ?, −, +, Menü). Vier Knöpfe, die man selten braucht, kommen als Zeilen ins Menü (☰): «Handelswege» (B), «Länder einfärben» (L), Ton und Vollbild. Die Tasten ⇧B und ⇧L gehen weiter. Damit sind es 9 Knöpfe statt 13, und auf dem Handy hat die Leiste Luft.
 4. **Truppen in einem Block:** «Verdichten / Ausdünnen» kommt als Reihe ins Truppenfeld, zu «Keil / Abschnitt». Die Angriffe stehen dann direkt über dem Feld. Ab drei Angriffen sind sie eine Zeile («3 Angriffe · 74K»), die beim Antippen aufgeht.
 5. **Forschungsbaum kürzer:** Ab 1600 Pixeln Breite stehen zwei Zweige nebeneinander («Land» neben «Schutz»). Das Forschungsgeld wird eine kleine Auswahl in der Kopfzeile neben «Punkte/s».
+
+**Gewählt am 16.12.2026:** Vorschlag 3 ist gebaut (Szene 204), dazu: «L» ist kein Schalter mehr, fremde Länder sind immer eingefärbt. Ausserdem sind «Verdichten / Ausdünnen» in der Pixel-Version weg (Szene 203), das ist ein Teil von Vorschlag 4. Vorschlag 1: Der Knopf «Forschung» bleibt. Offen sind 1 (Platz in der Bauleiste), 2, der Rest von 4 und 5.
