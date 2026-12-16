@@ -4,6 +4,21 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: grosser Kessel fällt in 20 Sekunden (16.12.2026, Szene 214)
+Schritt 2 war doppelt gebaut (siehe unten). Beide Fassungen verteilten den Kessel gleich, nur das Tempo war anders. Entscheid: das Tempo der verworfenen Fassung.
+- **Vorher:** `G.LANG.pocketShare` = 3 % des ganzen Reichs pro Sekunde, mindestens `pocketMin` = 8 Felder pro Tick. In einem grossen Reich war ein Kessel fast sofort weg (Reich von 1 Mio. Feldern: 30 000 Felder pro Sekunde), in einem kleinen fiel er langsam (ein ganzes kleines Reich von 2093 Feldern in 25 s).
+- **Jetzt:** Bis `G.LANG.pocketAll` = 200 Felder fällt ein Kessel auf einmal. Ein grösserer fällt mit `G.LANG.pocketShare` = 5 % seiner eigenen Grösse pro Sekunde, mindestens 200 pro Sekunde: höchstens 20 s, egal wie gross das Reich ist (`fallPocket` in `src/03_game.js`).
+- **Gemessen** mit `node test/kessel.js` (Kessel von 3020 Feldern): vorher in 7,4 s weg, höchstens 413 Felder pro Sekunde; jetzt in 15 s, höchstens 200 pro Sekunde. Aufteilung gleich (X 2396, Y 624). `pingpong.js` (beide Kampfsysteme, je 3 Spiele): 0 Fälle mit 40 % in einer Sekunde, wie vorher; `pingpong.js szene` 0 von 6. `det.js` (lang, grenzen, grenzland), `posture.js`, `lang.js`, `worker.js`, `schnell.js` grün. Klassisch unverändert (die Regel gilt nur mit `game.lang`).
+
+## Nochmals gespielt nach Plan 3, Schritt 1 und 2 (16.12.2026)
+Stand `main` mit beiden Schritten (Schritt 2 in der Fassung `fallPocket`; eine zweite, gleichzeitig gebaute Fassung ist verworfen, ihr Test `test/kessel.js` ist geblieben und besteht mit der Fassung auf `main`: X 2396, Y 624 Felder, kein Feld an einen Nicht-Nachbarn).
+- **Keine Fehler gefunden:** zwei ganze Runden im Browser (`test/durchspielen.js`, Pixel-Seite, Worker, Erde, 4×; Grenzland mit Start in Mitteleuropa, Feste Grenzen mit viel freiem Land) und eine dritte bis Minute 16: keine Fehler der Seite, kein kaputter Text, Endfenster «Mosambik gewinnt» erscheint. Dazu Simulation auf der Weltkarte in beiden Kampfsystemen (Sieger nach 33 und 28 min), `fuzz.js`, alle Szenen, `det.js`, `lang.js`, `pingpong.js szene`.
+- **Beobachtet, nicht geändert:**
+  - Langsamer Anfang: Mit viel freiem Land hatte der Testspieler (Grenzland) vor Schritt 1 nach 10 Minuten 9,4 % der Erde und war Erster, jetzt 2,4 % und Platz 10 (nach 2 Minuten gleich: 1,5 % gegen 1,4 %). Grund: Auch Angriffe auf Bots laufen mit 0,6 des Tempos. Will man den Anfang schneller, Bots als Ziel ausnehmen.
+  - Patt unter der Siegesgrenze: In der Runde aus Mitteleuropa steht Lettland von Minute 46 bis 70 bei 38,1 bis 38,6 %, das Spiel endet nicht. Gestern blieb eine Runde ebenso bei 38 % stehen.
+  - In Feste Grenzen wechselte in einer Minute rund 12 % der Erde von Nordkorea an Mosambik (Minute 48 bis 50), schrittweise, nicht in einer Sekunde. Für sehr grosse Reiche sind 3 % pro Sekunde viele Felder.
+  - Nationen greifen weiter früh an: Aus Mitteleuropa war der Testspieler nach 6 Minuten draussen (Frankreich und Dänemark). Das ist Schritt 4.
+
 ## Langes Spiel: Land bringt kaum Truppen, Städte schon (16.12.2026, Szene 213)
 Plan 3, Schritt 3 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
 - **Limit** (`langMax`): Land zählt ein Viertel (`G.LANG.tileK` 1000 → 250). Der Sockel steht neu in `G.LANG.troopBase` und steigt von 50 000 auf 150 000. Damit ist das Limit bei etwa 3500 Feldern gleich wie vorher, darunter höher, darüber tiefer. Ohne Stadt und Forschung: 1000 Felder 332K statt 226K, 5000 Felder 383K statt 431K, 20 000 Felder 490K statt 861K, 60 000 Felder 668K statt 1.57 Mio.
@@ -36,7 +51,7 @@ Plan 1, Schritt 6, Vorschlag 3, mit dem Wunsch dazu: «Das L soll automatisch im
 - Die Leiste hat damit 9 Knöpfe statt 13 (mit der Uhr), ohne «Aufstellung» (Szene 210) 8.
 
 ## Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg (16.12.2026, Szene 210)
-Wunsch nach den Bildern zu Plan 1, Schritt 6. Die zwei Knöpfe über dem Truppenfeld (`#brushBtns`, Szene 114) und der Knopf «Aufstellung» (Raster) oben (`#bNet`) erscheinen in der Pixel-Version nicht mehr; die klassische Version behält sie. Das Fenster der Aufstellung öffnet weiter mit der Taste N. Verdichten geht weiter mit der Taste V (Shift + V dünnt aus) und am Handy mit Doppeltippen und Ziehen. Die Angriffe stehen jetzt direkt über dem Truppenfeld.
+Wunsch nach den Bildern zu Plan 1, Schritt 6. Die zwei Knöpfe über dem Truppenfeld (`#brushBtns`, Szene 114) und der Knopf «Aufstellung» (Raster) oben (`#bNet`) erscheinen in der Pixel-Version nicht mehr; die klassische Version behält sie. Das Fenster der Aufstellung (Verdichten, Ausdünnen, Ausgleichen) hat einen einzigen Knopf: im Menü (☰) «Aufstellung: verdichten, ausdünnen», sonst die Taste N. So geht es auch auf dem Handy, wo es keine Taste gibt. Verdichten geht weiter mit der Taste V (Shift + V dünnt aus) und am Handy mit Doppeltippen und Ziehen. Die Angriffe stehen jetzt direkt über dem Truppenfeld.
 
 ## Langes Spiel: Forschungsbaum verständlicher (15.12.2026, Szene 209)
 Plan 1, Schritt 5. Im Playtest wurde «45′» an gesperrten Kästchen als «Level 45» gelesen, die Kästchen hatten keine Namen, und «Infrastruktur» (sofort) und «Totaler Krieg» (45′) standen ohne Linie direkt nebeneinander wie ein Paar. Gilt im Langen Spiel beider Versionen (`techState`, `techCardTree`, `techSide` in `src/07_ui.js`, `#techCard` in `src/template.html`).

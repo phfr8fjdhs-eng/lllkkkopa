@@ -206,9 +206,11 @@
     // second (paceOf, capOf)
     attackPace: 0.6, capFrom: 3000, capShare: 0.03,
     // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
-    // borders it, pocketShare of the realm (its land when the pocket starts to fall) a second, at least
-    // pocketMin tiles a tick (fallPocket, tickFall)
-    pocketShare: 0.03, pocketMin: 8
+    // borders it (fallPocket, tickFall). Up to pocketAll tiles fall at once; a bigger pocket falls at
+    // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
+    // pocketAll a second. Until 16.12.2026 it was 3 % of the realm a second: in a big realm a pocket was
+    // gone almost at once
+    pocketShare: 0.05, pocketAll: 200
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1646,7 +1648,7 @@
   // «Langes Spiel» (16.12.2026, plan 3, step 2, doku/plan-3-spielregeln.md): a pocket no longer falls in one
   // go to whoever has the biggest attack on the realm. It falls from its edge inward (the whole pocket in
   // layers, a search from every tile of its edge), each tile to the neighbour with the most sides on it
-  // (so who encircled it gets it, shared as they border it), G.LANG.pocketShare of the realm a second.
+  // (so who encircled it gets it, shared as they border it), G.LANG.pocketShare of the pocket a second.
   // The job (p.fall) is worked off every tick (tickFall); a pocket already falling is not started again.
   Game.prototype.fallPocket = function (p, cl) {
     const jobs = p.fall || (p.fall = []);
@@ -1666,7 +1668,7 @@
     let taker = 0, best = 0;
     for (const e of count) if (e[1] > best && !this.friendly(p, this.players[e[0]])) { best = e[1]; taker = e[0]; }
     if (!taker || !list.length) return;
-    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: Math.max(G.LANG.pocketMin, G.LANG.pocketShare * p.tiles / 10) });
+    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: list.length <= G.LANG.pocketAll ? Infinity : Math.max(G.LANG.pocketAll, G.LANG.pocketShare * list.length) / 10 });
   };
   Game.prototype.tickFall = function (p) {
     const W = this.W, H = this.H, own = this.owner, id = p.id, jobs = p.fall;

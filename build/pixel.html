@@ -2087,9 +2087,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // second (paceOf, capOf)
     attackPace: 0.6, capFrom: 3000, capShare: 0.03,
     // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
-    // borders it, pocketShare of the realm (its land when the pocket starts to fall) a second, at least
-    // pocketMin tiles a tick (fallPocket, tickFall)
-    pocketShare: 0.03, pocketMin: 8
+    // borders it (fallPocket, tickFall). Up to pocketAll tiles fall at once; a bigger pocket falls at
+    // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
+    // pocketAll a second. Until 16.12.2026 it was 3 % of the realm a second: in a big realm a pocket was
+    // gone almost at once
+    pocketShare: 0.05, pocketAll: 200
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -3526,7 +3528,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // «Langes Spiel» (16.12.2026, plan 3, step 2, doku/plan-3-spielregeln.md): a pocket no longer falls in one
   // go to whoever has the biggest attack on the realm. It falls from its edge inward (the whole pocket in
   // layers, a search from every tile of its edge), each tile to the neighbour with the most sides on it
-  // (so who encircled it gets it, shared as they border it), G.LANG.pocketShare of the realm a second.
+  // (so who encircled it gets it, shared as they border it), G.LANG.pocketShare of the pocket a second.
   // The job (p.fall) is worked off every tick (tickFall); a pocket already falling is not started again.
   Game.prototype.fallPocket = function (p, cl) {
     const jobs = p.fall || (p.fall = []);
@@ -3546,7 +3548,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let taker = 0, best = 0;
     for (const e of count) if (e[1] > best && !this.friendly(p, this.players[e[0]])) { best = e[1]; taker = e[0]; }
     if (!taker || !list.length) return;
-    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: Math.max(G.LANG.pocketMin, G.LANG.pocketShare * p.tiles / 10) });
+    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: list.length <= G.LANG.pocketAll ? Infinity : Math.max(G.LANG.pocketAll, G.LANG.pocketShare * list.length) / 10 });
   };
   Game.prototype.tickFall = function (p) {
     const W = this.W, H = this.H, own = this.owner, id = p.id, jobs = p.fall;
@@ -5126,8 +5128,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       allow: ALL, quest: none, cam: [150, 100, 1.5]
     },
     {
+      n: 214, date: '16.12.2026', title: 'Langes Spiel: grosser Kessel fällt in 20 Sekunden', lang: true,
+      text: 'Ein grosser Kessel fiel bisher mit 3 Prozent des ganzen Reichs pro Sekunde. In einem grossen Reich war er damit fast sofort weg. Jetzt richtet sich das Tempo nach dem Kessel selbst: Er fällt mit 5 Prozent seiner Grösse pro Sekunde, also in höchstens 20 Sekunden, egal wie gross das Reich ist. Ein kleiner Kessel (bis 200 Felder) fällt weiter auf einmal. Hier liegt ein Stück deines Landes (3000 Felder) abgeschnitten in Varnholm. Nach 30 Sekunden fällt es in 15 Sekunden von aussen nach innen, an Varnholm und an Brenna, je nachdem, wer es berührt.',
+      map: { w: 300, h: 160, seed: 1206, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 250, y: 80, box: [200, 0, 300, 160], troops: 300000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 50, y: 80, box: [0, 0, 150, 160], troops: 300000 },
+        { name: 'Brenna', x: 175, y: 30, box: [150, 0, 200, 160], troops: 300000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      // the pocket: 60 × 50 tiles of Varnholm next to Brenna become the player's
+      events: [[0, function (Q) { const g = Q.g; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(Q.me, t); } }]]
+    },
+    {
       n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen nach und nach, an wer angrenzt', lang: true,
-      text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (höchstens 3 % des ganzen Reichs pro Sekunde), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
+      text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (ein grosses Stück in höchstens 20 Sekunden), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
       map: { w: 300, h: 200, seed: 1212, shapes: [rect(4, 4, 296, 196)] },
       me: { x: 90, y: 100, box: [0, 0, 200, 200], troops: 300000, gold: 300000 },
       foes: [{ name: 'Brenna', x: 250, y: 50, box: [200, 0, 300, 100], troops: 200000 },
@@ -5147,7 +5160,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 210, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
-      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung öffnet weiter mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
+      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung (verdichten, ausdünnen, ausgleichen) öffnet jetzt nur noch an einer Stelle: im Menü (☰), oder mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
       map: { w: 300, h: 200, seed: 914, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 300000 },
       foes: [{ name: 'Brenn', x: 230, y: 100, box: [150, 0, 300, 200], troops: 70000 }],
@@ -28106,6 +28119,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
       (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
+      (PIX && netOk() ? '<button class="btn ghost" data-act="net" type="button">Aufstellung: verdichten, ausdünnen' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' (Taste N)') + '</button>' : '') +   // (16.12.2026: the only button for it in the pixel version)
       (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
@@ -28133,6 +28147,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
     if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
     if (what === 'full') { fsToggle(); closeModal(); return; }
+    if (what === 'net') { closeModal(); setNet(true); return; }
     if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }
