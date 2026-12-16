@@ -4,14 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Langes Spiel: Warteschlange für die Forschung (16.12.2026, Szene 216)
+## Langes Spiel: Warteschlange für die Forschung (16.12.2026, Szene 218)
 Wunsch aus dem Gespräch: «wenn man etwas forscht, kann man etwas anderes in die Warteschlange tun», mit Rechtsklick, und die Liste sieht man bei der Forschung. Regeln in `doku/langes-spiel.md` («Warteschlange für die Forschung»).
 - `p.queue`, Befehle `queue` und `unqueue`, höchstens 8. Ist eine Forschung fertig, beginnt die nächste, die gehen kann (`langQueue`, im Takt der Forschung jede Sekunde). Eine Sache darf auf das warten, was vor ihr steht.
 - Rechtsklick auf ein Kästchen, am Handy lange drücken (0,55 s), oder der Knopf in der Beschreibung. Die Liste mit Kreuz steht unter den laufenden Forschungen.
 - `G.TECH_BY` hat keinen Prototyp mehr: Ein Befehl mit dem Namen «constructor» fand vorher etwas und hätte die Simulation anhalten können.
 - `test/lang.js`: beginnt gleich, wartet hinter der laufenden, wartet auf was es braucht, die nächste beginnt, herausnehmen. `fuzz.js` schickt `queue` und `unqueue`.
 
-## Langes Spiel: andere Länder erst nach der ersten Forschung angreifen (16.12.2026, Szene 215)
+## Langes Spiel: andere Länder erst nach der ersten Forschung angreifen (16.12.2026, Szene 217)
 Plan 3, Schritt 4 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
 - **Sperre** (`mayWar`): Angriffe, Stösse, Boote, Waffen und Bomber gegen Spieler und Nationen erst, wenn man frei ist (`p.warOk`); gegen ein Reich, mit dem man im Krieg ist, immer (zurückschlagen). Freies Land und Bots immer. Nicht mit «Alle Forschung», nicht im Feldzug und in Szenen.
 - **Mensch frei** nach der ersten Forschung. **Gemessen vorher** mit einem Testspieler, der nur auf die Forschung hinarbeitet (Erde): Stufe 5 plus Uni (3,75 Mio.) in keinem von 4 Spielen innert 16 Minuten, Stufe 5 bestenfalls nach 9,7 Minuten. **Entscheid:** erste Uni ab Stufe 3 für 250 000 (`firstUniLevel`, `firstUniCost`). **Nachher** erste Forschung nach 7,3 bis 10,2 Minuten (6 Spiele), mit frühem Wachstum nach 2,1. Ohne Wachstum bringt das Land nur etwa 90 000 Gold pro Minute; mit Gratis-Uni wären es 4,7 bis 7,6 Minuten.
@@ -19,6 +19,11 @@ Plan 3, Schritt 4 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und 
 - **Beobachtet:** Wer ohne freies Land neben Nationen startet, wächst bis zur ersten Forschung nicht (Testspieler: 53 Felder bis Minute 10). Bots greifen ihn weiter an, zurückschlagen geht.
 - **Anzeige:** «Gesperrt: zuerst eine Uni bauen und etwas erforschen» mit Knopf «Zur Forschung», im Kreismenü «Forschung» statt «Angreifen», Meldung «Angriffe auf andere Länder sind jetzt möglich».
 - `test/lang.js` prüft Sperre, Zurückschlagen, Nationen, erste Uni. `det.js lang`, `posture.js`, `fuzz.js` grün.
+## Pixel-Version: Verdichten nur noch als Option, Angriffe in einer Zeile, kein Platz «Uni» (16.12.2026, Szene 215)
+Plan 1, die zwei offenen Vorschläge, dazu der Wunsch: «Die Verdichtung nehmen wir raus, es soll sie nur noch als Auswahl geben.» Nur Pixel-Version, die Simulation ist unverändert.
+- **Von Hand verdichten nur als Option:** Auf dem Startbildschirm unter «Optionen» das Häkchen «Von Hand verdichten» (`cfg.hand`, aus). Ohne es gibt es kein Fenster «Aufstellung», keinen Knopf im Menü, die Tasten N und V tun nichts, Doppeltippen und Ziehen verdichtet nicht, und die Tastenliste nennt sie nicht (`handOk` in `netOk`). Das Netz als passive Regel bleibt: die Truppen stehen weiter von selbst an der Grenze, wo es brennt. Weil es nur die Bedienung ist, bleibt Mehrspieler gleich; ein Mitspieler mit dem Häkchen schickt dieselben Befehle wie bisher.
+- **Angriffe in einer Zeile:** Ab drei eigenen Angriffen steht über dem Truppenfeld nur «3 Angriffe · Truppen ▾»; antippen klappt die einzelnen Angriffe mit ihrem Knopf «Zurückrufen» auf und wieder zu (`outOpen` in `live`). Angriffe auf dich waren schon auf drei Zeilen begrenzt.
+- **Kein Platz «Uni» in der Bauleiste** (auch nicht im Blatt am Handy): Die Forschung öffnen der Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld (Szene 208). Die klassische Version behält den Platz.
 
 ## Langes Spiel: grosser Kessel fällt in 20 Sekunden (16.12.2026, Szene 214)
 Schritt 2 war doppelt gebaut (siehe unten). Beide Fassungen verteilten den Kessel gleich, nur das Tempo war anders. Entscheid: das Tempo der verworfenen Fassung.

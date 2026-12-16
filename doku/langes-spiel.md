@@ -524,16 +524,16 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - **Sperre** (`mayWar`, `warLock`, `langWarOpen` in `src/04c_lang.js`): Ein Reich greift andere Spieler und Nationen erst an, wenn es frei ist (`p.warOk`). Freies Land und Bots gehen immer. Gilt für Angriffe und Stösse (`attack`), Boote (`sendBoat`, `landBoat`: kommt das Boot an eine Küste, die es nicht angreifen darf, kehrt es heim) und Waffen und Bomber (`buildCheck`; Aufklärer und Jäger nicht).
 - **Frei:** ein Mensch, sobald die erste Forschung fertig ist, egal welche (auch eine gekaufte). Eine Nation, sobald ihre Städte zusammen `G.LANG.warCity` = 3 Stufen haben, spätestens `warAt` = 8 Minuten nach dem Start. Nationen bauen viele kleine Städte und keine aus, darum zählen die Stufen zusammen.
 - **Zurückschlagen:** Wer mit einem Reich im Krieg ist (`atWar`, ab dem ersten Angriff, siehe «Krieg»), darf es angreifen. Wer angegriffen wird, schlägt also immer zurück. Nach einem Frieden gilt die Sperre wieder.
-- **Nicht gesperrt** mit der Option «Alle Forschung», im Feldzug und in den Szenen (ausser mit `lock: true`, Szene 215). Bots sind nie gesperrt.
+- **Nicht gesperrt** mit der Option «Alle Forschung», im Feldzug und in den Szenen (ausser mit `lock: true`, Szene 217). Bots sind nie gesperrt.
 - **Anzeige:** Tippen auf ein gesperrtes Land zeigt «Gesperrt: zuerst eine Uni bauen und etwas erforschen» mit dem Knopf «Zur Forschung» (`toastLock` in `src/07_ui.js`); im Kreismenü steht statt «Angreifen» der Knopf «Forschung». Sobald es offen ist: «Angriffe auf andere Länder sind jetzt möglich».
 - **Erste Uni** (`uniNeed`): schon ab Stadtstufe 3 (`firstUniLevel`) für 250 000 (`firstUniCost`), jede weitere wie bisher ab Stufe 5 für 1 Mio.
 - **Nationen wählen** gesperrte Ziele nicht (`choose`, `nukeTarget` in `src/05_ai.js`).
-- Messung in `doku/plan-3-spielregeln.md` (Schritt 4) und `doku/aenderungen.md`. Szene «Änderungen» 215.
+- Messung in `doku/plan-3-spielregeln.md` (Schritt 4) und `doku/aenderungen.md`. Szene «Änderungen» 217.
 
 ## Warteschlange für die Forschung (16.12.2026)
 - Wunsch aus dem Gespräch: Läuft eine Forschung, stellt man weitere in eine Warteschlange (`p.queue`, höchstens `G.LANG.queueMax` = 8; Befehle `queue` und `unqueue`; `enqueue`, `queueWhy`, `langQueue` in `src/04c_lang.js`).
 - Ist eine Forschung fertig, beginnt die erste aus der Liste, die gehen kann. Läuft nichts, beginnt sie gleich. Eine Sache darf auf das warten, was sie braucht, wenn das erforscht ist, läuft oder weiter vorne steht, und auf ihre Stufe. Was ausgeschlossen wird (die andere Wahl eines «oder»), fällt heraus. Bis 4 gleichzeitig mit Doppelklick geht weiter.
-- **Bedienung:** Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Die Liste steht im Forschungsfenster unter dem, was läuft, nummeriert, mit einem Kreuz zum Herausnehmen; die Kästchen zeigen «Platz 1», «Platz 2» mit gestricheltem Rand. Szene «Änderungen» 216.
+- **Bedienung:** Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Die Liste steht im Forschungsfenster unter dem, was läuft, nummeriert, mit einem Kreuz zum Herausnehmen; die Kästchen zeigen «Platz 1», «Platz 2» mit gestricheltem Rand. Szene «Änderungen» 218.
 
 ## Land bringt kaum Truppen (16.12.2026, Plan 3 Schritt 3)
 - **Limit** (`langMax`): 2 · (Felder^0.6 · `tileK` + `troopBase`) + Stadtstufen · `cityTroops`, mal Forschung (+1 % pro Stufe, höchstens +25 %). Neu `tileK` 250 statt 1000 und `troopBase` 150 000 statt 50 000 (vorher fest im Code). Bei etwa 3500 Feldern gleich wie vorher, darunter etwas mehr, darüber weniger: 20 000 Felder bringen noch 190K statt 761K, 60 000 Felder 368K statt 1.47 Mio. Eine Stadtstufe bringt weiter 300K.

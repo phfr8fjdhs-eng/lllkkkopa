@@ -26,14 +26,15 @@ const must = (ok, what) => { if (!ok) { fails.push(what); console.log('FEHLER', 
     await page.evaluate(() => { const g = G.debug.game; for (let t = Math.floor(g.N / 3); t < g.N; t += 97) if (g.canSpawnAt(t) && !g.map.shore[t]) { G.debug.act({ k: 'spawn', t: t }); break; } });
     await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 20000 });
     await page.waitForTimeout(800);
-    const open = async () => { await page.evaluate(() => { G.ui.closeModal(); document.querySelector('#hotbar [data-unis]').click(); }); await page.waitForTimeout(250); };
+    const open = async () => { await page.evaluate(() => { G.ui.closeModal(); (document.querySelector('#hotbar [data-unis]') || document.getElementById('techFab')).click(); }); await page.waitForTimeout(250); };
     const uni = () => page.evaluate(() => {
       const b = document.querySelector('#techCard .tunirow .btn'), t = document.querySelector('#techCard .tunirow small');
       return { modal: G.ui.modalKind, can: !!b && !b.disabled, line: t ? t.textContent : '', top: document.getElementById('modalCard').scrollTop };
     });
     await open();
     let u = await uni();
-    must(u.modal === 'tech', '«Uni» öffnet den Forschungsbaum');
+    if (file === 'pixel.html') must(await page.evaluate(() => !document.querySelector('#hotbar [data-unis]')), 'Pixel-Version: kein Platz «Uni» in der Bauleiste (16.12.2026)');
+    must(u.modal === 'tech', '«Uni» oder «Forschung» öffnet den Forschungsbaum');
     must(u.top === 0, 'der Baum steht oben');
     must(!u.can && /Zuerst eine Stadt/.test(u.line), 'ohne Stadt: ' + u.line);
     // a city, level 3
