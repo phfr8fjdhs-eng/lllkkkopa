@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Nochmals gespielt nach Plan 3, Schritt 1 und 2 (16.12.2026)
+Stand `main` mit beiden Schritten (Schritt 2 in der Fassung `fallPocket`; eine zweite, gleichzeitig gebaute Fassung ist verworfen, ihr Test `test/kessel.js` ist geblieben und besteht mit der Fassung auf `main`: X 2396, Y 624 Felder, kein Feld an einen Nicht-Nachbarn).
+- **Keine Fehler gefunden:** zwei ganze Runden im Browser (`test/durchspielen.js`, Pixel-Seite, Worker, Erde, 4×; Grenzland mit Start in Mitteleuropa, Feste Grenzen mit viel freiem Land) und eine dritte bis Minute 16: keine Fehler der Seite, kein kaputter Text, Endfenster «Mosambik gewinnt» erscheint. Dazu Simulation auf der Weltkarte in beiden Kampfsystemen (Sieger nach 33 und 28 min), `fuzz.js`, alle Szenen, `det.js`, `lang.js`, `pingpong.js szene`.
+- **Beobachtet, nicht geändert:**
+  - Langsamer Anfang: Mit viel freiem Land hatte der Testspieler (Grenzland) vor Schritt 1 nach 10 Minuten 9,4 % der Erde und war Erster, jetzt 2,4 % und Platz 10 (nach 2 Minuten gleich: 1,5 % gegen 1,4 %). Grund: Auch Angriffe auf Bots laufen mit 0,6 des Tempos. Will man den Anfang schneller, Bots als Ziel ausnehmen.
+  - Patt unter der Siegesgrenze: In der Runde aus Mitteleuropa steht Lettland von Minute 46 bis 70 bei 38,1 bis 38,6 %, das Spiel endet nicht. Gestern blieb eine Runde ebenso bei 38 % stehen.
+  - In Feste Grenzen wechselte in einer Minute rund 12 % der Erde von Nordkorea an Mosambik (Minute 48 bis 50), schrittweise, nicht in einer Sekunde. Für sehr grosse Reiche sind 3 % pro Sekunde viele Felder.
+  - Nationen greifen weiter früh an: Aus Mitteleuropa war der Testspieler nach 6 Minuten draussen (Frankreich und Dänemark). Das ist Schritt 4.
+
 ## Langes Spiel: Land bringt kaum Truppen, Städte schon (16.12.2026, Szene 213)
 Plan 3, Schritt 3 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
 - **Limit** (`langMax`): Land zählt ein Viertel (`G.LANG.tileK` 1000 → 250). Der Sockel steht neu in `G.LANG.troopBase` und steigt von 50 000 auf 150 000. Damit ist das Limit bei etwa 3500 Feldern gleich wie vorher, darunter höher, darüber tiefer. Ohne Stadt und Forschung: 1000 Felder 332K statt 226K, 5000 Felder 383K statt 431K, 20 000 Felder 490K statt 861K, 60 000 Felder 668K statt 1.57 Mio.
