@@ -3670,7 +3670,7 @@
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
+      } else if (u.level > 1) { if (PW_U) { if (u.type === UT.CITY || u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }   // (16.12.2026: a town always shows its level, the others on hover)
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
     }
@@ -5656,7 +5656,7 @@
   function pixNameLift(g, p) {
     const key = p.nameX + ',' + p.nameY + ',' + g.units.length;
     if (p.nmLiftKey === key) return p.nmLift;
-    p.nmLiftKey = key; p.nmLift = null;
+    p.nmLiftKey = key; p.nmLift = null; p.nmLiftU = null;
     const K = G.PixWorld.K(g);
     let best = Infinity;
     for (const u of g.units) {
@@ -5672,7 +5672,7 @@
       best = d;
       let top = 0;   // the highest roof: a building's north edge less 3/4 of its height (the roof stands over its ground by that)
       for (const q of P.pl.b) top = Math.max(top, -q[2] + 0.75 * q[5]);   // (G.PIX_VIEW.gz: 0.75 art pixel per unit of height)
-      p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K];
+      p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K]; p.nmLiftU = u;
     }
     return p.nmLift;
   }
@@ -5709,7 +5709,7 @@
       let x = p.nameX * z + ox, y = p.nameY * z + oy;
       // round 11, feedback on the new block 3: on the pixel page a name over a town stands above its
       // heap (as a city banner above the city in Civilization), so the core stays visible
-      if (PW_U) { const up = pixNameLift(g, p); if (up) { x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3; } }
+      if (PW_U) { const up = pixNameLift(g, p); if (up) { const cu = p.nmLiftU; x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3 - (cu && cu.built && cu.level > 1 ? 13 : 0); } }   // (16.12.2026: above the town's level tag)
       let label = p.name;
       if (p === leader && fs >= 10 && g.phase === 'play') label = '♛ ' + label;
       if (h && p !== h && h.allies.has(p.id)) {

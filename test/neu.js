@@ -11,6 +11,8 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   231: (g) => g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.owner === g.lv.foes[0]) || g.units.some((u) => u.active && u.type === UT.CRUISE && u.owner === g.lv.foes[0]),   // (plan 4 step 2: the nation answers from afar)
+  235: (g) => g.units.some((u) => u.active && u.type === UT.CITY && u.owner === g.human && u.built && u.level === 7),   // (16.12.2026: the level tag over a town is on the page only)
+  234: (g) => { const h = g.human; return G.LANG.warGold === 8 && G.LANG.gold === 2.25 && (h.warNow || 0) > 0; },   // (16.12.2026: more gold, war dearer)
   233: (g) => { const h = g.human, b = g.lv.foes[0]; return g.mayWar(h, b) && !h.warOk && g.atWar(h, b); },
   232: (g) => { const b = g.lv.foes[0], l = g.human.lootTotal || 0; return !b.alive && l >= 150000 && l < 200000 && g.bounty(b) === 0; },   // (16.12.2026: the loot is the loser's gold only)
   230: (g, s) => { const h = g.human; if (s.g0 === undefined && g.ticks > 50) { s.g0 = h.gold; s.t0 = g.ticks; } return s.g0 !== undefined && g.ticks - s.t0 >= 100 && h.tiles > 30000 && h.gold - s.g0 === (g.ticks - s.t0) * 100 * G.LANG.gold; },   // (16.12.2026: land pays no gold again, only the base)

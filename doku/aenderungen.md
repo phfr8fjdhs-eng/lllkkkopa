@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Playtest-Wünsche: Stufe über der Stadt, mehr Gold, Krieg teurer, wieder beitreten (16.12.2026, Szenen 234 und 235)
+Wünsche aus dem Spiel zu zweit:
+- **Stufe über der Stadt (Pixel-Version):** Nah herangezoomt zeigte nur das Gebäude unter der Maus seine Stufe, und weit weg deckte der Name des Landes die Stufe der Hauptstadt zu. Jetzt trägt jede Stadt ihre Stufe immer (`pixTag` in `drawStructuresPix`), andere Gebäude weiter nur unter der Maus. Steht der Name über einer Stadt mit Stufe, rückt er 13 Pixel höher (`pixNameLift` merkt sich die Stadt, `p.nmLiftU`).
+- **Mehr Gold überall (Langes Spiel):** «Man macht weniger Geld als im echten Game, der Anfang ist lahm.» `G.LANG.gold` 1.5 → 2.25 (Grundeinkommen 2 250 statt 1 500 pro Sekunde), `cityGold` 3 → 4.5, `fabGold` 4 → 6, alles +50 %. Handel, Züge und Flugfracht unverändert.
+- **Krieg kostet mehr:** «Man sollte mehr Geld verlieren, wenn man den anderen angreift.» `warGold` 5 → 8 (80 statt 50 Gold pro 1000 angezeigte Truppen und Sekunde). Auf Bots etwa gleich wie bisher: `warBot` 0.5 → 0.3 (2.4 statt 2.5).
+- **Wieder beitreten:** Wer ein laufendes Spiel verliess oder die Seite schloss, bekam eine neue Spieler-Kennung (sie galt nur für den Tab) und war draussen («Raum voll»). Die Kennung bleibt jetzt auf dem Gerät (`localStorage`, `myId` in `src/07_ui.js`); der Gastgeber schickt dem Rückkehrer den Start nochmals, er holt die Züge nach. Wer als Gast ein laufendes Spiel verlässt, sieht auf der Startseite wieder «Beitreten» für den Raum (`quitGame`, nicht wenn der Gastgeber beendet hat). Beim Nachholen läuft das Spiel bis 25-mal so schnell statt höchstens 4-mal (`mpRate`). Auf einem anderen Gerät geht es weiterhin nicht (andere Kennung).
+
 ## Pixel-Version: Bauleiste wieder mit einfachen Zeichen (16.12.2026)
 Wunsch: unten in der Bauleiste waren 3D-Bilder statt richtiger Symbole. Jetzt wieder die einfachen Zeichen wie früher (`svg(icon)` statt `pxIcon` in `hotbar`, `src/07_ui.js`). Baumenü und Ausbaukarte unverändert.
 - **Nur vorläufig:** Später kommen eigene Pixel-Symbole. Wer am Pixel-Stil arbeitet, darf diese Zeichen ersetzen (Hinweis «HOTBAR SIGNS» im Code).

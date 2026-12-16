@@ -162,7 +162,7 @@
   const netQueue = new Map();
   let sel = null, radialAt = 0, modalKind = '', infoId = 0, lbOpen = false, lbAt = -99, liveAt = -99, tradeAt = 0;
   let toastTimer = 0, endShown = false, botsTouched = false;
-  let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
+  let mpGone = false, mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
   const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
@@ -543,8 +543,11 @@
   // ---------- playing together: the room before the game ----------
   function myId() {
     let id = '';
-    try { id = sessionStorage.getItem('grenzland.id') || ''; } catch (e) { /* storage may be unavailable */ }
-    if (!id) { id = Math.random().toString(36).slice(2, 12); try { sessionStorage.setItem('grenzland.id', id); } catch (e) { /* ignore */ } }
+    // 16.12.2026: kept on this device (localStorage, until then per tab), so whoever leaves a running
+    // game or closes the page gets back into the room with the same player (the host sends the start again)
+    try { id = localStorage.getItem('grenzland.id') || sessionStorage.getItem('grenzland.id') || ''; } catch (e) { /* storage may be unavailable */ }
+    if (!id) id = Math.random().toString(36).slice(2, 12);
+    try { localStorage.setItem('grenzland.id', id); } catch (e) { /* ignore */ }
     return id;
   }
   function roomLink() {
@@ -566,7 +569,7 @@
       },
       start: startMp,
       desync: function () { if (game) addMsg('Die Spielstände der Geräte weichen voneinander ab. Am besten startet ihr eine neue Runde.', 'bad'); },
-      lost: function (text) { if (game) quitGame(); else { leaveRoom(); showStart(); previewMap(cfg.map); } toast(text); },
+      lost: function (text) { mpGone = true; if (game) quitGame(); else { leaveRoom(); showStart(); previewMap(cfg.map); } toast(text); },
       paused: function (v) { setPaused(v); if (game) addMsg(v ? 'Der Gastgeber hat pausiert' : 'Weiter geht es', 'info'); }
     });
     openModal('', 'lobby');
@@ -846,6 +849,10 @@
     return out;
   }
   function quitGame() {
+    // 16.12.2026: a guest who leaves a running game can come back in (the start page offers the room again)
+    const back = mp && !mp.host && mp.started && !mpGone ? mp.code : '';
+    mpGone = false;
+    if (back) joinCode = back;
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
     ladeClose();
     if (host) { host.stop(); host = null; }
@@ -3744,7 +3751,7 @@
   const MP_LEAD = 3;
   function mpRate(behind) {
     if (mp.host) return within(1 + (behind - 1) * 0.2, 1, 4);
-    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, 4);
+    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, behind > 30 ? 25 : 4);   // (16.12.2026: back in a running game, it catches up fast)
   }
   function bgStep(now) {
     if (mp && game && now - frameAt > 250) simulate(now);

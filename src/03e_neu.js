@@ -196,6 +196,22 @@
   }
   G.NEUES = [
     {
+      n: 235, date: '16.12.2026', title: 'Pixel-Version: Stufe über der Stadt', lang: true,
+      text: 'Über jeder Stadt steht jetzt immer ihre Stufe, auch nah herangezoomt. Bei den anderen Gebäuden siehst du sie wie bisher, wenn du mit der Maus darauf zeigst. Der Name des Landes steht über der Stufe. Und wer ein laufendes Spiel zu zweit verlässt, kommt über die Startseite oder den Link wieder in den Raum.',
+      map: { w: 200, h: 120, seed: 1235, shapes: [rect(10, 10, 190, 110)] },
+      me: { x: 100, y: 60, box: [0, 0, 200, 120], troops: 300000, gold: 500000, build: [[UT.CITY, 80, 55, 7], [UT.CITY, 125, 65, 3]] },
+      foes: [], allow: ALL, quest: none, cam: [100, 60, 4]
+    },
+    {
+      n: 234, date: '16.12.2026', title: 'Langes Spiel: mehr Gold, Krieg kostet mehr', lang: true, lock: true,
+      text: 'Überall gibt es die Hälfte mehr Gold: Grundeinkommen 2 250 statt 1 500 pro Sekunde, Städte und Fabriken je die Hälfte mehr. Dafür kostet ein Angriff auf ein anderes Land mehr: 80 statt 50 Gold pro 1000 Truppen und Sekunde. Auf Bots bleibt es etwa gleich. Schau oben links auf den Zähler, wie schnell der Krieg Gold frisst.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 150, 160], troops: 600000, gold: 2000000 },
+      foes: [{ name: 'Brenna', x: 230, y: 80, box: [150, 0, 300, 160], troops: 200000, gold: 500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, -1, 0); }]]
+    },
+    {
       n: 233, date: '16.12.2026', title: 'Langes Spiel: sofort angreifen, Nationen warten zuerst', lang: true, lock: true,
       text: 'Du musst nicht mehr zuerst eine Uni bauen und forschen, bevor du andere Länder angreifen darfst: Nach der kurzen Schonfrist am Anfang geht es sofort. Die Nationen dagegen lassen dich am Anfang in Ruhe: Sie greifen Spieler und andere Nationen erst an, wenn ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten, oder wenn du sie zuerst angreifst. Hier greifst du Brenna gleich an.',
       map: { w: 300, h: 160, seed: 1233, shapes: [rect(10, 10, 290, 150)] },

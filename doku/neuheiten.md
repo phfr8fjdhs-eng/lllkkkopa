@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 235 | 16.12. | Pixel-Version: Stufe über der Stadt | Zwei eigene Städte (Stufe 7 und 3), nah gezoomt: über jeder steht ihre Stufe. Der Text nennt auch das Wiederbeitreten in einen laufenden Raum |
+| 234 | 16.12. | Langes Spiel: mehr Gold, Krieg kostet mehr | Gleiche Karte wie 233; ab Sekunde 6 greift man Brenna an, der Zähler oben links zeigt die Kosten (80 Gold pro 1000 Truppen und Sekunde), das Einkommen ist 2 250 pro Sekunde |
 | 231 | 16.12. | Langes Spiel: Nationen schlagen zuerst aus der Ferne | Langes Spiel, zwei Länder; Varnholm hat ein Silo und Gold. Alle 40 s greift man Varnholm an, Varnholm antwortet mit Truppen und Marschflugkörpern auf Flugabwehr und Städte |
 | 232 | 16.12. | Langes Spiel: Beute ist nur das Gold des Eroberten | Langes Spiel, ein Bot mit 300 000 Gold neben dir wird erobert: du bekommst die Hälfte seines Golds, keine Prämie für sein Land |
 | 230 | 16.12. | Langes Spiel: Land bringt kein Gold | Langes Spiel, ein grosses Land ohne Gebäude: das Gold wächst nur um das Grundeinkommen, 1 500 pro Sekunde |

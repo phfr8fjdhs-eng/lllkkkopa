@@ -2095,7 +2095,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
     // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
     troopBase: 150000,
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 300000, gold: 2.25, cityGold: 4.5,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -2114,7 +2114,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     //   was paid back in a minute), airfields the least. tradeGold 3.75 -> 1.25 (a third), cargoGold no
     //   longer times tradeGold: 0.8 x 3.75 = 3 -> 4.2 (+40 %), railGold: a delivery pays 1.5 x G.BAHN
     cargoMax: 24, cargoEvery: 450, cargoGold: 4.2, railGold: 1.5, cargoR: 900, cargoSpeed: 0.7,
-    tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
+    tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30,
     // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
     // bots too) runs at attackPace of the usual pace (G.PACE.attack, all versions); free land keeps
@@ -2133,7 +2133,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200
+    // 16.12.2026 (playtest): more gold everywhere (gold 1.5 -> 2.25, cityGold 3 -> 4.5, fabGold 4 -> 6, all +50 %)
+    // and war on a realm dearer (warGold 5 -> 8); on a bot about the same as before (warBot 0.5 -> 0.3)
+    warGold: 8, warBot: 0.3, warStarve: 0.05, warReset: 200
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -5166,6 +5168,22 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
+    {
+      n: 235, date: '16.12.2026', title: 'Pixel-Version: Stufe über der Stadt', lang: true,
+      text: 'Über jeder Stadt steht jetzt immer ihre Stufe, auch nah herangezoomt. Bei den anderen Gebäuden siehst du sie wie bisher, wenn du mit der Maus darauf zeigst. Der Name des Landes steht über der Stufe. Und wer ein laufendes Spiel zu zweit verlässt, kommt über die Startseite oder den Link wieder in den Raum.',
+      map: { w: 200, h: 120, seed: 1235, shapes: [rect(10, 10, 190, 110)] },
+      me: { x: 100, y: 60, box: [0, 0, 200, 120], troops: 300000, gold: 500000, build: [[UT.CITY, 80, 55, 7], [UT.CITY, 125, 65, 3]] },
+      foes: [], allow: ALL, quest: none, cam: [100, 60, 4]
+    },
+    {
+      n: 234, date: '16.12.2026', title: 'Langes Spiel: mehr Gold, Krieg kostet mehr', lang: true, lock: true,
+      text: 'Überall gibt es die Hälfte mehr Gold: Grundeinkommen 2 250 statt 1 500 pro Sekunde, Städte und Fabriken je die Hälfte mehr. Dafür kostet ein Angriff auf ein anderes Land mehr: 80 statt 50 Gold pro 1000 Truppen und Sekunde. Auf Bots bleibt es etwa gleich. Schau oben links auf den Zähler, wie schnell der Krieg Gold frisst.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 150, 160], troops: 600000, gold: 2000000 },
+      foes: [{ name: 'Brenna', x: 230, y: 80, box: [150, 0, 300, 160], troops: 200000, gold: 500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, -1, 0); }]]
+    },
     {
       n: 233, date: '16.12.2026', title: 'Langes Spiel: sofort angreifen, Nationen warten zuerst', lang: true, lock: true,
       text: 'Du musst nicht mehr zuerst eine Uni bauen und forschen, bevor du andere Länder angreifen darfst: Nach der kurzen Schonfrist am Anfang geht es sofort. Die Nationen dagegen lassen dich am Anfang in Ruhe: Sie greifen Spieler und andere Nationen erst an, wenn ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten, oder wenn du sie zuerst angreifst. Hier greifst du Brenna gleich an.',
@@ -24186,7 +24204,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
+      } else if (u.level > 1) { if (PW_U) { if (u.type === UT.CITY || u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }   // (16.12.2026: a town always shows its level, the others on hover)
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
     }
@@ -26172,7 +26190,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   function pixNameLift(g, p) {
     const key = p.nameX + ',' + p.nameY + ',' + g.units.length;
     if (p.nmLiftKey === key) return p.nmLift;
-    p.nmLiftKey = key; p.nmLift = null;
+    p.nmLiftKey = key; p.nmLift = null; p.nmLiftU = null;
     const K = G.PixWorld.K(g);
     let best = Infinity;
     for (const u of g.units) {
@@ -26188,7 +26206,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       best = d;
       let top = 0;   // the highest roof: a building's north edge less 3/4 of its height (the roof stands over its ground by that)
       for (const q of P.pl.b) top = Math.max(top, -q[2] + 0.75 * q[5]);   // (G.PIX_VIEW.gz: 0.75 art pixel per unit of height)
-      p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K];
+      p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K]; p.nmLiftU = u;
     }
     return p.nmLift;
   }
@@ -26225,7 +26243,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       let x = p.nameX * z + ox, y = p.nameY * z + oy;
       // round 11, feedback on the new block 3: on the pixel page a name over a town stands above its
       // heap (as a city banner above the city in Civilization), so the core stays visible
-      if (PW_U) { const up = pixNameLift(g, p); if (up) { x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3; } }
+      if (PW_U) { const up = pixNameLift(g, p); if (up) { const cu = p.nmLiftU; x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3 - (cu && cu.built && cu.level > 1 ? 13 : 0); } }   // (16.12.2026: above the town's level tag)
       let label = p.name;
       if (p === leader && fs >= 10 && g.phase === 'play') label = '♛ ' + label;
       if (h && p !== h && h.allies.has(p.id)) {
@@ -27474,7 +27492,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   const netQueue = new Map();
   let sel = null, radialAt = 0, modalKind = '', infoId = 0, lbOpen = false, lbAt = -99, liveAt = -99, tradeAt = 0;
   let toastTimer = 0, endShown = false, botsTouched = false;
-  let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
+  let mpGone = false, mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
   const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
@@ -27855,8 +27873,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // ---------- playing together: the room before the game ----------
   function myId() {
     let id = '';
-    try { id = sessionStorage.getItem('grenzland.id') || ''; } catch (e) { /* storage may be unavailable */ }
-    if (!id) { id = Math.random().toString(36).slice(2, 12); try { sessionStorage.setItem('grenzland.id', id); } catch (e) { /* ignore */ } }
+    // 16.12.2026: kept on this device (localStorage, until then per tab), so whoever leaves a running
+    // game or closes the page gets back into the room with the same player (the host sends the start again)
+    try { id = localStorage.getItem('grenzland.id') || sessionStorage.getItem('grenzland.id') || ''; } catch (e) { /* storage may be unavailable */ }
+    if (!id) id = Math.random().toString(36).slice(2, 12);
+    try { localStorage.setItem('grenzland.id', id); } catch (e) { /* ignore */ }
     return id;
   }
   function roomLink() {
@@ -27878,7 +27899,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       },
       start: startMp,
       desync: function () { if (game) addMsg('Die Spielstände der Geräte weichen voneinander ab. Am besten startet ihr eine neue Runde.', 'bad'); },
-      lost: function (text) { if (game) quitGame(); else { leaveRoom(); showStart(); previewMap(cfg.map); } toast(text); },
+      lost: function (text) { mpGone = true; if (game) quitGame(); else { leaveRoom(); showStart(); previewMap(cfg.map); } toast(text); },
       paused: function (v) { setPaused(v); if (game) addMsg(v ? 'Der Gastgeber hat pausiert' : 'Weiter geht es', 'info'); }
     });
     openModal('', 'lobby');
@@ -28158,6 +28179,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     return out;
   }
   function quitGame() {
+    // 16.12.2026: a guest who leaves a running game can come back in (the start page offers the room again)
+    const back = mp && !mp.host && mp.started && !mpGone ? mp.code : '';
+    mpGone = false;
+    if (back) joinCode = back;
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
     ladeClose();
     if (host) { host.stop(); host = null; }
@@ -31056,7 +31081,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   const MP_LEAD = 3;
   function mpRate(behind) {
     if (mp.host) return within(1 + (behind - 1) * 0.2, 1, 4);
-    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, 4);
+    return within(1 + (behind - MP_LEAD) * 0.2, 0.5, behind > 30 ? 25 : 4);   // (16.12.2026: back in a running game, it catches up fast)
   }
   function bgStep(now) {
     if (mp && game && now - frameAt > 250) simulate(now);
