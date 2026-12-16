@@ -443,7 +443,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) + check('fHand', 'Von Hand verdichten', !!cfg.hand) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -527,8 +527,7 @@
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
-      if ($('fFog')) cfg.fog = $('fFog').checked;
-      if ($('fHand')) cfg.hand = $('fHand').checked;   // 16.12.2026 (plan 1): pixel version, densifying by hand only as an option   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
+      if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -2795,9 +2794,9 @@
     if (!c.sea && !c.say && c.w && planInfo && !planInfo.why) { const s = commitText(tile); if (s.indexOf('unterwegs') >= 0) c.say = s; }
     act(c);
   }
-  // 16.12.2026 (plan 1): in the pixel version densifying by hand (panel, keys N and V, double tap) only with the start option
-  // «Von Hand verdichten»; the Netz rule of the simulation stays as it is
-  function handOk() { return !PIX || !!cfg.hand; }
+  // 16.12.2026 (plan 1): no densifying by hand in the pixel version (panel, keys N and V, double tap); the Netz rule of
+  // the simulation stays as it is
+  function handOk() { return !PIX; }
   function netOk() { return !!game && game.phase === 'play' && game.human.alive && !!game.human.post && !!game.netz && handOk(); }
   // q: a quick brush from the buttons (no panel, the control panel stays); without it the full mode
   function setNet(on, q) {

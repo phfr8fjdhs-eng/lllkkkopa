@@ -5119,8 +5119,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
-      n: 215, date: '16.12.2026', title: 'Pixel-Version: Verdichten nur noch als Option, Angriffe in einer Zeile, kein Platz «Uni»', lang: true, pixel: true,
-      text: 'Von Hand verdichten und ausdünnen gibt es in der Pixel-Version nur noch, wenn du auf dem Startbildschirm «Von Hand verdichten» ankreuzt. Sonst sind der Knopf im Menü, die Tasten N und V und das Doppeltippen weg; die Truppen stellen sich von selbst an der Grenze auf wie bisher. Ab drei eigenen Angriffen steht über dem Truppenfeld nur noch eine Zeile («3 Angriffe · …»), antippen klappt die Liste auf und wieder zu. Und in der Bauleiste ist der Platz «Uni» weg: Die Forschung öffnet der Knopf «Forschung» unten rechts. Hier greifst du drei Nachbarn auf einmal an.',
+      n: 215, date: '16.12.2026', title: 'Pixel-Version: kein Verdichten von Hand, Angriffe in einer Zeile, kein Platz «Uni»', lang: true, pixel: true,
+      text: 'Von Hand verdichten und ausdünnen gibt es in der Pixel-Version vorerst nicht mehr: Der Knopf im Menü, die Tasten N und V und das Doppeltippen sind weg; die Truppen stellen sich von selbst an der Grenze auf wie bisher. Ab drei eigenen Angriffen steht über dem Truppenfeld nur noch eine Zeile («3 Angriffe · …»), antippen klappt die Liste auf und wieder zu. Und in der Bauleiste ist der Platz «Uni» weg: Die Forschung öffnet der Knopf «Forschung» unten rechts. Hier greifst du drei Nachbarn auf einmal an.',
       map: { w: 300, h: 200, seed: 1214, shapes: [rect(4, 4, 296, 196)] },
       me: { x: 150, y: 100, box: [100, 50, 200, 150], troops: 240000, gold: 300000 },
       foes: [{ name: 'Brenna', x: 50, y: 100, box: [0, 0, 100, 200], troops: 60000 },
@@ -18546,7 +18546,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) + check('fHand', 'Von Hand verdichten', !!cfg.hand) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -18630,8 +18630,7 @@ void main() {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
-      if ($('fFog')) cfg.fog = $('fFog').checked;
-      if ($('fHand')) cfg.hand = $('fHand').checked;   // 16.12.2026 (plan 1): pixel version, densifying by hand only as an option   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
+      if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -20898,9 +20897,9 @@ void main() {
     if (!c.sea && !c.say && c.w && planInfo && !planInfo.why) { const s = commitText(tile); if (s.indexOf('unterwegs') >= 0) c.say = s; }
     act(c);
   }
-  // 16.12.2026 (plan 1): in the pixel version densifying by hand (panel, keys N and V, double tap) only with the start option
-  // «Von Hand verdichten»; the Netz rule of the simulation stays as it is
-  function handOk() { return !PIX || !!cfg.hand; }
+  // 16.12.2026 (plan 1): no densifying by hand in the pixel version (panel, keys N and V, double tap); the Netz rule of
+  // the simulation stays as it is
+  function handOk() { return !PIX; }
   function netOk() { return !!game && game.phase === 'play' && game.human.alive && !!game.human.post && !!game.netz && handOk(); }
   // q: a quick brush from the buttons (no panel, the control panel stays); without it the full mode
   function setNet(on, q) {

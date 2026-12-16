@@ -4,9 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Pixel-Version: Verdichten nur noch als Option, Angriffe in einer Zeile, kein Platz «Uni» (16.12.2026, Szene 215)
+## Pixel-Version: kein Verdichten von Hand, Angriffe in einer Zeile, kein Platz «Uni» (16.12.2026, Szene 215)
 Plan 1, die zwei offenen Vorschläge, dazu der Wunsch: «Die Verdichtung nehmen wir raus, es soll sie nur noch als Auswahl geben.» Nur Pixel-Version, die Simulation ist unverändert.
-- **Von Hand verdichten nur als Option:** Auf dem Startbildschirm unter «Optionen» das Häkchen «Von Hand verdichten» (`cfg.hand`, aus). Ohne es gibt es kein Fenster «Aufstellung», keinen Knopf im Menü, die Tasten N und V tun nichts, Doppeltippen und Ziehen verdichtet nicht, und die Tastenliste nennt sie nicht (`handOk` in `netOk`). Das Netz als passive Regel bleibt: die Truppen stehen weiter von selbst an der Grenze, wo es brennt. Weil es nur die Bedienung ist, bleibt Mehrspieler gleich; ein Mitspieler mit dem Häkchen schickt dieselben Befehle wie bisher.
+- **Kein Verdichten von Hand (vorerst):** Zuerst als Häkchen «Von Hand verdichten» auf dem Startbildschirm gebaut, am selben Tag auf Wunsch ganz herausgenommen («dass man das nicht machen kann»). Es gibt kein Fenster «Aufstellung», keinen Knopf im Menü, die Tasten N und V tun nichts, Doppeltippen und Ziehen verdichtet nicht, und die Tastenliste nennt sie nicht (`handOk` in `netOk`, in der Pixel-Version immer falsch). Das Netz als passive Regel bleibt: die Truppen stehen weiter von selbst an der Grenze, wo es brennt. Weil es nur die Bedienung ist, bleibt Mehrspieler gleich; die klassische Version behält alles.
 - **Angriffe in einer Zeile:** Ab drei eigenen Angriffen steht über dem Truppenfeld nur «3 Angriffe · Truppen ▾»; antippen klappt die einzelnen Angriffe mit ihrem Knopf «Zurückrufen» auf und wieder zu (`outOpen` in `live`). Angriffe auf dich waren schon auf drei Zeilen begrenzt.
 - **Kein Platz «Uni» in der Bauleiste** (auch nicht im Blatt am Handy): Die Forschung öffnen der Knopf «Forschung» unten rechts und das Feld «keine Uni / Punkte/s» im Truppenfeld (Szene 208). Die klassische Version behält den Platz.
 
