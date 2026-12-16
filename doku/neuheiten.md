@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 212 | 16.12. | Langes Spiel: Kessel fallen an den, der sie umschliesst | Ein Stück deines Landes (60 × 50 Felder) liegt in Varnholm, Brenna berührt es an der kurzen Seite und greift nach 6 s dein Hauptland an (Richtungsangriff, weg vom Kessel). Nach 30 s fällt der Kessel in etwa 15 s von aussen nach innen: Varnholm 2400 Felder, Brenna 600. Vorher bekam Brenna alle 3000 auf einmal. Prüfung: der Kessel ist weg, Varnholm hat über 2000 Felder, in keiner Sekunde fallen 1000. |
 | 205 | 16.12. | Ausgeschieden: keine alten Zahlen mehr unten | Varnholm erobert dein kleines Land (alle 2 s ein Angriff, bis er läuft; deine Truppen bleiben klein); danach ist die eigene Leiste unten weg |
 | 204 | 16.12. | Pixel-Version: Flugzeug anklicken zeigt seine Daten | Nur auf der Pixel-Seite. Dein Flugplatz schickt alle 10 s einen Bomber nach Varnholm; die Szene heftet seine Karte an, als hätte man ihn angeklickt |
 | 203 | 15.12. | Langes Spiel: Angriffe auf Länder langsamer | Dein Reich (36 600 Felder) mit allen Truppen im Osten, der Westen leer (`emptyWest`); Varnholm greift alle 20 s mit 4,8 Mio. an und nimmt höchstens 3 % pro Sekunde. Vor jedem Angriff bekommst du dein Land zurück (`giveBack`) |

@@ -15,6 +15,8 @@ const SEEN = {
   // Varnholm's attack with almost ten times the troops has taken a tenth of the land, never more than
   // 3.5 % of it in a second (before, 45 % in the second second)
   204: (g) => g.units.some((u) => u.active && G.isPlane(u.type)),   // (16.12.2026: a click on a plane pins its card; on the page only, the scene pins the bomber)
+  // (16.12.2026, plan 3 step 2) the pocket falls bit by bit, most of it to Varnholm who surrounds it
+  212: (g, s) => { const W = g.W, own = g.owner, f = g.lv.foes; let me = 0, v = 0; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const o = own[y * W + x]; if (o === g.human.id) me++; else if (o === f[0].id) v++; } if (s.prev !== undefined) s.max = Math.max(s.max || 0, s.prev - me); s.prev = me; return g.ticks > 100 && me === 0 && v > 2000 && s.max < 1000; },
   203: (g, s) => { const n = g.human.tiles; if (s.t0 === undefined) s.t0 = n; if (s.prev !== undefined && s.prev > n) s.max = Math.max(s.max || 0, (s.prev - n) / s.prev); s.prev = n; return n < s.t0 * 0.9 && s.max <= 0.035; },
   202: (g) => count(g, UT.CITY) >= 2,   // (15.12.2026: the loading screen at the start, on the pixel page only; the scene shows it once)
   // (15.12.2026: fog on the pixel page only) Varnholm's town at the border and the one deep inside both stand

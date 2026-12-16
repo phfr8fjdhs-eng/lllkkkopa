@@ -196,6 +196,19 @@
   }
   G.NEUES = [
     {
+      n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen an den, der sie umschliesst', lang: true,
+      text: 'Ein Stück deines Landes liegt abgeschnitten in Varnholm. Brenna berührt es nur an einer kurzen Seite, greift aber gerade mit einem grossen Heer dein Hauptland an. Bisher fiel so ein Kessel auf einen Schlag an den mit dem grössten Angriff, hier also an Brenna. Jetzt fällt er nach 30 Sekunden nach und nach von aussen nach innen, und jedes Feld geht an den Nachbarn, der es berührt. So bekommt Varnholm den grössten Teil, Brenna nur den Rand an seiner Seite. Ein kleiner Kessel (bis 200 Felder) fällt weiter auf einmal, ein grosser höchstens mit einem Zwanzigstel pro Sekunde.',
+      map: { w: 300, h: 160, seed: 1206, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 250, y: 80, box: [200, 0, 300, 160], troops: 300000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 50, y: 80, box: [0, 0, 150, 160], troops: 300000 },
+        { name: 'Brenna', x: 175, y: 30, box: [150, 0, 200, 160], troops: 3000000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      // the pocket: 60 × 50 tiles of Varnholm next to Brenna become the player's; Brenna attacks the
+      // main body, away from the pocket
+      events: [[0, function (Q) { const g = Q.g; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(Q.me, t); } }],
+        [6, function (Q) { Q.push(Q.foe[1], Q.me, 0.6, 201, 30, 3); }]]
+    },
+    {
       n: 205, date: '16.12.2026', title: 'Ausgeschieden: keine alten Zahlen mehr unten',
       text: 'Wurde dein Land erobert, blieb unten die Leiste mit deinen Truppen, deinem Gold und «+306/s» stehen, eingefroren auf der letzten Sekunde, dazu «Verdichten», «Ausdünnen» und «Forschung». Jetzt verschwindet sie, sobald du ausgeschieden bist, und du schaust nur noch zu. Hier erobert Varnholm dein kleines Land nach ein paar Sekunden; wähle dann «Zuschauen».',
       map: { w: 200, h: 120, seed: 1204, shapes: [rect(10, 10, 190, 110)] },

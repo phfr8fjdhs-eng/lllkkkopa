@@ -4,6 +4,21 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Kessel fallen an den, der sie umschliesst (16.12.2026, Szene 212)
+Plan 3, Schritt 2 (`doku/plan-3-spielregeln.md`). Bisher fiel ein eingeschlossenes Stück auf einen Schlag an den Nachbarn mit dem grössten Angriff auf seinen Besitzer, auch wenn der es nur an einer kurzen Seite berührte. In «Feste Grenzen» sofort, in «Grenzland» nach 30 s.
+- **Neu, nur im Langen Spiel** (auch Pixel-Version; für Spieler, Nationen und Bots): Wann ein Stück eingekesselt ist, bleibt gleich. Dann merkt sich das Spiel seine Felder (`p.falling`, `pocketFall`) und nimmt sie jeden Tick von aussen nach innen ab (`tickFalling`). Jedes Feld geht an den Gegner, der es auf den meisten Seiten berührt (`fallTaker`).
+- **Tempo:** bis `G.LANG.pocketAll` = 200 Felder auf einmal, grössere mit `G.LANG.pocketShare` = 5 % pro Sekunde, mindestens 200 pro Sekunde. Ein Kessel aus dem ganzen Reich gibt sein Gold dem Nachbarn mit der längsten Grenze.
+- **Gemessen** mit dem neuen Test `node test/kessel.js` (Weltkarte; 3020 Felder von P in X, Y an der kurzen Seite mit 51 Feldern, Y greift P mit 2 Mio. an):
+
+| | vorher | nachher |
+| --- | --- | --- |
+| Feste Grenzen | alle 3020 an Y nach 0,7 s, 1 Feld an einen Nicht-Nachbarn | X 2396, Y 624, von 0,8 s bis 15,8 s, höchstens 200 pro Sekunde |
+| Grenzland | alle 3020 an X nach 30,7 s, auf einmal | X 2396, Y 624, von 30,8 s bis 45,8 s |
+
+- `pingpong.js` (Europa, je 3 Spiele à 25 min, Reiche ab 3000 Feldern, die in 1 s 40 % verlieren): Feste Grenzen 2 → 0 (die zwei Fälle nach Schritt 1 waren Kessel), Grenzland 0 → 0. `pingpong.js szene` 0 von 6.
+- **Szene 212:** Ein Stück deines Landes liegt in Varnholm, Brenna berührt es an der kurzen Seite und greift dein Hauptland an. Vorher bekam Brenna alle 3000 Felder auf einmal, jetzt Varnholm 2400 und Brenna 600, über 15 s.
+- Unverändert: das klassische Spiel und «Rohstoffe» (Prüfsumme `SUM=1 node test/stress.js` gleich), `det.js` in allen Varianten, `posture.js`, `kampf.js abwehr`, `worker.js`, `schnell.js`.
+
 ## Ganze Runde im Browser gespielt; ausgeschieden ohne alte Zahlen (16.12.2026, Szene 205)
 Nach Plan 3, Schritt 1 eine ganze Runde wie ein Spieler, mit dem neuen Test `test/durchspielen.js` (Pixel-Seite `docs/pixel.html` mit Worker, Erde, Grenzland, Tempo 4×), zweimal: Start in Mitteleuropa und Start mit viel freiem Land (`SPAWN=frei`).
 - **Keine Fehler der Seite**, kein NaN, «undefined» oder Infinity im sichtbaren Text, das Spiel stand nie still (37 bis 44 Ticks pro Sekunde bei 4×), Bilder meist unter 50 ms, das längste 183 ms. Runde 1: Ägypten gewinnt nach 44 Minuten mit 43 %. Runde 2: Der Spieler führt ab Minute 1, Uni in Minute 10, nach 20 Minuten 11 Schritte erforscht, nach 70 Minuten alle 72; bei 38 % kommt er ohne Boote nicht weiter, die Runde endet ohne Sieger nach 70 Minuten. Das Endfenster («Sieg!» und «China gewinnt», auch beim Zuschauen nach dem Ausscheiden) eigens geprüft: kommt.

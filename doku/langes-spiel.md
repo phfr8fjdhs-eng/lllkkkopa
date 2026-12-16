@@ -516,3 +516,11 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
 - Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze.
 - Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
+
+## Kessel fallen nach und nach an die Nachbarn (16.12.2026, Plan 3 Schritt 2)
+Wann ein Stück als eingekesselt gilt, bleibt wie im Kampfsystem (`removeClusters`; «Grenzland»: hält 30 s, `G.KESSEL`; «Feste Grenzen»: sofort). Neu ist, wie es fällt (`pocketFall`, `tickFalling`, `fallTaker` in `src/03_game.js`):
+- Nicht mehr alles an den mit dem grössten Angriff, sondern Feld für Feld von aussen nach innen. Jedes Feld geht an den Gegner, der es auf den meisten seiner vier Seiten berührt (bei Gleichstand der erste in der Reihenfolge West, Ost, Nord, Süd). Ein Feld innen geht so an den, der das Feld daneben bekommen hat.
+- Bis `G.LANG.pocketAll` = 200 Felder fällt der Kessel in einem Tick. Ein grösserer fällt mit `G.LANG.pocketShare` = 5 % seiner Grösse pro Sekunde, aber mindestens 200 Felder pro Sekunde (also höchstens 20 s).
+- Wer ein Feld des fallenden Kessels inzwischen zurückerobert hat oder wessen Feld keinen Gegner mehr berührt, behält es; ist es wieder eingeschlossen, wird es neu gezählt.
+- Ist der Kessel das ganze Reich, geht sein Gold an den Nachbarn mit der längsten Grenze.
+- Die Liste der fallenden Felder (`p.falling`) bleibt im Worker (`SKIP_PLAYER`). Test `node test/kessel.js`, Szene «Änderungen» 212.

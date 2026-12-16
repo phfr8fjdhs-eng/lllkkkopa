@@ -5,6 +5,7 @@ Kessel und Schwung gehören zum Kampfsystem «Grenzland» (`doku/kampfsysteme.md
 - Eingeschlossenes Land eines Menschen oder einer Nation fällt nicht mehr sofort an den, der es umgibt. Es hält 30 s (`G.KESSEL` = 300 Ticks) und fällt dann. Bots: wie bisher sofort.
 - In der Zeit verhungern die Truppen darin, wenn keine Meeresküste dabei ist (`doku/aufstellung.md`), und von aussen sickert nichts hinein.
 - Wer eingekesselt wird, bekommt die Meldung «Ein Teil deines Landes ist eingekesselt».
+- Im Langen Spiel fällt der Kessel danach nicht auf einmal, sondern von aussen nach innen an die Nachbarn, die ihn berühren (seit 16.12.2026, `doku/langes-spiel.md`, Abschnitt «Kessel fallen nach und nach»).
 - Gemessen (`node test/kampf.js abwehr`): 1024 eingeschlossene Felder, nach 10 und 25 s noch alle, nach 35 s keins; ohne Schalter sofort weg.
 
 ## Schwung (`G.MOMENTUM`, `momentumStart`, Abnahme in `tickAttack`)

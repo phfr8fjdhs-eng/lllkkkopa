@@ -197,7 +197,12 @@
     // bots too) runs at attackPace of the usual pace (G.PACE.attack, all versions); free land keeps
     // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
     // second (paceOf, capOf)
-    attackPace: 0.6, capFrom: 3000, capShare: 0.03
+    attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    // Plan 3, step 2 (16.12.2026): a cut-off pocket falls from the outside in, each tile to the
+    // neighbour that touches it most (not to the biggest attack). Up to pocketAll tiles fall at once,
+    // a bigger one at pocketShare of its size per second, but never slower than pocketAll a second
+    // (pocketFall, tickFalling)
+    pocketAll: 200, pocketShare: 0.05
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1657,6 +1662,7 @@
       }
     }
     if (!taker) return;
+    if (this.lang) { this.pocketFall(p, cl, count); return; }
     const st = this.stamp, sid = this.nextSid(), q = this.qFor(p.tiles + 1);   // only own tiles
     let qh = 0, qt = 0;
     q[qt++] = cl[0]; st[cl[0]] = sid;
@@ -1672,6 +1678,72 @@
     }
     const list = q.slice(0, qt);
     for (let i = 0; i < list.length; i++) this.conquer(taker, list[i]);
+  };
+
+  // Langes Spiel (plan 3, step 2): the pocket does not go to one player at once. Its tiles are
+  // remembered (`p.falling`) and peeled off from the outside each tick (tickFalling); a whole realm
+  // gives its gold to the neighbour with the longest border.
+  Game.prototype.pocketFall = function (p, cl, count) {
+    const W = this.W, H = this.H, own = this.owner, id = p.id;
+    const fs = p.falling || (p.falling = []);
+    for (let i = 0; i < fs.length; i++) if (fs[i].rest.has(cl[0]) || fs[i].done.has(cl[0])) return;
+    const rest = new Set(), q = [cl[0]];
+    rest.add(cl[0]);
+    for (let h = 0; h < q.length; h++) {
+      const t = q[h], x = t % W, y = (t - x) / W;
+      if (x > 0 && own[t - 1] === id && !rest.has(t - 1)) { rest.add(t - 1); q.push(t - 1); }
+      if (x < W - 1 && own[t + 1] === id && !rest.has(t + 1)) { rest.add(t + 1); q.push(t + 1); }
+      if (y > 0 && own[t - W] === id && !rest.has(t - W)) { rest.add(t - W); q.push(t - W); }
+      if (y < H - 1 && own[t + W] === id && !rest.has(t + W)) { rest.add(t + W); q.push(t + W); }
+    }
+    if (q.length === p.tiles) {
+      let best = 0, heir = null;
+      for (const e of count) { const o = this.players[e[0]]; if (!this.friendly(p, o) && e[1] > best) { best = e[1]; heir = o; } }
+      if (heir) this.loot(heir, p);
+    }
+    // the first ring: the tiles that touch an enemy
+    const ring = [];
+    for (let i = 0; i < q.length; i++) if (this.fallTaker(p, q[i])) { ring.push(q[i]); rest.delete(q[i]); }
+    const n0 = q.length, all = G.LANG.pocketAll;
+    fs.push({ ring: ring, h: 0, rest: rest, done: new Set(ring), n0: n0, rate: n0 <= all ? Infinity : Math.max(all, n0 * G.LANG.pocketShare) / 10, carry: 0 });
+  };
+  // The neighbour a tile of a falling pocket goes to: the enemy on most of its four sides; ties go
+  // to the first one in the order west, east, north, south.
+  Game.prototype.fallTaker = function (p, t) {
+    const W = this.W, H = this.H, own = this.owner, id = p.id, x = t % W, y = (t - x) / W;
+    let a = 0, an = 0, b = 0, bn = 0;
+    for (let k = 0; k < 4; k++) {
+      if (k === 0 ? x === 0 : k === 1 ? x === W - 1 : k === 2 ? y === 0 : y === H - 1) continue;
+      const o = own[k === 0 ? t - 1 : k === 1 ? t + 1 : k === 2 ? t - W : t + W];
+      if (!o || o === id) continue;
+      if (o === a) an++;
+      else if (o === b) bn++;
+      else if (!a) { if (this.friendly(p, this.players[o])) continue; a = o; an = 1; }
+      else if (!b) { if (this.friendly(p, this.players[o])) continue; b = o; bn = 1; }
+    }
+    return a ? this.players[bn > an ? b : a] : null;
+  };
+  Game.prototype.tickFalling = function (p) {
+    const fs = p.falling, W = this.W, H = this.H, own = this.owner, id = p.id;
+    for (let i = fs.length - 1; i >= 0; i--) {
+      const f = fs[i];
+      let budget = f.rate === Infinity ? Infinity : f.rate + f.carry;
+      while (budget >= 1 && f.h < f.ring.length && p.alive) {
+        const t = f.ring[f.h++];
+        if (own[t] !== id) continue;
+        const q = this.fallTaker(p, t);
+        if (!q) continue;        // won back meanwhile: it stays, and may be a pocket again later
+        this.conquer(q, t);
+        budget--;
+        const x = t % W, y = (t - x) / W;
+        if (x > 0 && f.rest.has(t - 1)) { f.rest.delete(t - 1); f.done.add(t - 1); f.ring.push(t - 1); }
+        if (x < W - 1 && f.rest.has(t + 1)) { f.rest.delete(t + 1); f.done.add(t + 1); f.ring.push(t + 1); }
+        if (y > 0 && f.rest.has(t - W)) { f.rest.delete(t - W); f.done.add(t - W); f.ring.push(t - W); }
+        if (y < H - 1 && f.rest.has(t + W)) { f.rest.delete(t + W); f.done.add(t + W); f.ring.push(t + W); }
+      }
+      if (f.h >= f.ring.length || !p.alive) fs.splice(i, 1);
+      else { f.carry = budget === Infinity ? 0 : budget; if (f.h > 4096 && f.h * 2 > f.ring.length) { f.ring = f.ring.slice(f.h); f.h = 0; } }
+    }
   };
 
   // ---------- deaths and victory ----------
@@ -1768,6 +1840,7 @@
       if (!p.alive) continue;
       if ((T + i * 7) % 20 === 0 && p.lastChange >= (p.boxAt || 0)) { p.boxAt = T; this.shrinkBox(p); }
       if (p.ai) p.ai.tick();
+      if (p.falling && p.falling.length) this.tickFalling(p);
       if ((T + i * 3) % 20 === 0 && (p.lastChange >= p.lastCluster || T - (p.pocketWait || -1e9) <= 40)) { p.lastCluster = T; this.removeClusters(p); }
     }
     if (T % 10 === 0) this.tickDiplomacy();
