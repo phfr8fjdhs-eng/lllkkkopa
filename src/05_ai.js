@@ -92,6 +92,42 @@
   // direction attack) instead of a ring all around: it grows into arms and bulges, not a circle.
   // The heading starts at the border tile that points that way and has free land beside it.
   // Returns false when no such tile was found, then the bot takes land all around as before.
+  // Boats onto a person (16.12.2026, from playing): a nation across the water sent a boat about
+  // every 10 s, without end, and the person never had a rest. Now a nation sends a person at most
+  // one boat every `rest` ticks. If the person attacked it within the last `hot` ticks it may answer
+  // every `gap` ticks, but with no more than the largest attack it saw from that person, so it
+  // pushes back a little and the two armies do not eat each other up. Land neighbours: unchanged.
+  G.AI_SEA = { rest: 1200, hot: 600, gap: 200 };
+  // who of the people attacks us, and with how much (called every AI turn of a nation)
+  AI.prototype.noteHits = function () {
+    const p = this.p, T = this.g.ticks;
+    for (const a of p.inc) {
+      if (!a.active || a.a.type !== PT.HUMAN) continue;
+      const e = this.seaOf(a.a);
+      if (T - e.hit >= G.AI_SEA.hot) e.max = 0;
+      e.hit = T; if (a.troops > e.max) e.max = a.troops;
+    }
+  };
+  AI.prototype.seaOf = function (q) {
+    const s = this.sea || (this.sea = {});
+    return s[q.id] || (s[q.id] = { at: -1e9, hit: -1e9, max: 0 });
+  };
+  // how many troops a boat onto q may carry now (0: not now)
+  AI.prototype.seaCap = function (q, want) {
+    if (!q || q.type !== PT.HUMAN) return want;
+    const T = this.g.ticks, e = this.seaOf(q), hot = T - e.hit < G.AI_SEA.hot;
+    if (T - e.at < (hot ? G.AI_SEA.gap : G.AI_SEA.rest)) return 0;
+    return hot ? Math.min(want, e.max) : want;
+  };
+  // send a boat, minding the rest above
+  AI.prototype.sail = function (plan, want) {
+    const g = this.g, q = plan.tid ? g.players[plan.tid] : null, troops = this.seaCap(q, want);
+    if (troops < 1) return false;
+    const u = g.sendBoat(this.p, plan, troops);
+    if (u && q && q.type === PT.HUMAN) this.seaOf(q).at = g.ticks;
+    return !!u;
+  };
+
   AI.prototype.stretch = function (troops) {
     const g = this.g, p = this.p, W = g.W, H = g.H, r = g.rng, land = g.map.land, own = g.owner;
     if (this.ang === undefined) this.ang = r.int(0, 628) / 100;
@@ -115,6 +151,7 @@
   AI.prototype.nation = function () {
     const g = this.g, p = this.p, r = g.rng;
     this.embargoes();
+    this.noteHits();
     this.construct();
     this.nuke();
     const nb = g.neighbors(p);
@@ -393,9 +430,10 @@
           const q = g.players[o];
           if (g.friendly(p, q)) break;
           if (q.type !== PT.BOT && d < 2 && g.relation(p, q) > -50) break;
+          if (this.seaCap(q, 1) < 1) break;
         }
         const plan = g.boatPlan(p, t);
-        if (plan && g.sendBoat(p, plan, p.troops / 5)) return true;
+        if (plan && this.sail(plan, p.troops / 5)) return true;
         break;
       }
     }
@@ -512,11 +550,12 @@
     const q = this.rival();
     if (!q) { if (r.chance(4)) this.boat(); return; }
     if (p.boats >= 2 || !r.chance(2) || p.troops / g.maxTroops(p) < this.trigger * 0.8) return;
+    if (this.seaCap(q, 1) < 1) { if (r.chance(3)) this.boat(); return; }   // a person across the water gets a rest
     for (let i = 0; i < 12; i++) {
       const t = this.tileOf(q, false);
       if (t < 0) break;
       const plan = g.boatPlan(p, t);
-      if (plan) { g.sendBoat(p, plan, p.troops / 4); return; }
+      if (plan) { this.sail(plan, p.troops / 4); return; }
     }
     if (r.chance(3)) this.boat();
   };
