@@ -363,6 +363,7 @@
       if (!map.land[tile]) { res.why = 'Ziel muss Land sein'; return res; }
     } else {
       if (this.lang) { const why = this.weaponWhy(p, type); if (why) { res.why = why; return res; } }
+      if (this.lang && type !== UT.RECON && type !== UT.FIGHTER && this.owner[tile] && this.owner[tile] !== p.id && !this.mayWar(p, this.players[this.owner[tile]])) { res.why = this.lockWhy(p); return res; }   // src/04c_lang.js
       if (this.lang && G.isPlane(type)) { this.planeCheck(p, type, tile, pick, res); return res; }   // planes start from an airfield (src/04c_lang.js)
       const s = this.readySilo(p, tile, type, pick);
       if (!s.silo) { const sub = this.lang && this.subCan(p, type); res.why = s.far ? (sub ? 'Kein Silo oder U-Boot in Reichweite' : 'Kein Silo in Reichweite') : s.any ? (sub ? 'Silo oder U-Boot lädt noch nach' : 'Silo lädt noch nach') : 'Dafür brauchst du ein Raketensilo' + (sub ? ' oder ein U-Boot' : ''); return res; }
@@ -516,6 +517,7 @@
   Game.prototype.sendBoat = function (p, plan, troops) {
     if (!p.alive || p.boats >= 3 || this.phase !== 'play') return null;
     if (plan.tid && this.ticks < this.immuneUntil) return null;
+    if (plan.tid && !this.mayWar(p, this.players[plan.tid])) return null;   // «Langes Spiel», src/04c_lang.js
     troops = Math.min(troops, p.troops);
     if (troops < 1) return null;
     p.troops -= troops;
@@ -544,6 +546,11 @@
     if (q && this.friendly(p, q)) {
       p.troops += u.troops;
       if (p === this.human) this.say('Boot kehrt heim: ' + q.name + ' ist verbündet', 'info');
+      return;
+    }
+    if (q && !this.mayWar(p, q)) {   // the coast changed hands on the way to a realm p may not attack yet
+      p.troops += u.troops;
+      if (p === this.human) this.say('Boot kehrt heim: ' + this.lockWhy(p), 'info');
       return;
     }
     this.conquer(p, u.dst);

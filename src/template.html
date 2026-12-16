@@ -771,6 +771,15 @@ body.placing #cv { cursor: crosshair; }
 #techCard .tuni:not(.has) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 10px; }
 #techCard .tuni:not(.has) .tunirow { flex: 1 1 400px; margin-top: 0; }
 #techCard .tunirow .btn { padding: 6px 12px; }
+#techCard .nk.queued { border: 1px dashed #8fd3ff; color: #dcefff; } #techCard .nk.queued .nn small { color: #8fd3ff; }
+#techCard .tqueue { margin: 2px 0 8px; } #techCard .tqueue > small { color: var(--muted); }
+#techCard .tqueue ol { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 4px 0 0; padding: 0; list-style: none; counter-reset: tq; }
+#techCard .tqueue li { display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 999px; border: 1px dashed rgba(143,211,255,.6); background: rgba(111,183,255,.08); counter-increment: tq; }
+#techCard .tqueue li::before { content: counter(tq) "."; font: 600 12px var(--display); color: #8fd3ff; margin-right: 2px; }
+#techCard .tqueue .tname { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+#techCard .tqueue .tname svg { fill: currentColor; } #techCard .tqueue .tname b { font: 600 13px var(--display); } #techCard .tqueue .tname small { color: var(--muted); font-size: 11px; }
+#techCard .tqueue .tunq { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+#techCard .tqueue .tunq:hover { color: var(--ink); background: rgba(255,255,255,.08); }
 #techCard .tfund { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 4px; }
 #techCard .tfund > div { margin-top: 0; }
 #techCard .tfund .btn { flex: none; width: auto; margin: 0; padding: 4px 12px; }
@@ -848,6 +857,8 @@ body.placing #cv { cursor: crosshair; }
   max-width: 92vw; overflow: hidden; text-overflow: ellipsis; padding: 7px 14px; font-size: 14px;
   background: var(--panel-solid); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
+#toast.act { pointer-events: auto; white-space: normal; width: max-content; text-align: center; border-radius: 16px; line-height: 1.5; }
+#toast .tbtn { margin-left: 10px; padding: 3px 10px; font: inherit; font-size: 13px; font-weight: 600; color: #1b1405; background: var(--accent); border: 0; border-radius: 999px; cursor: pointer; }
 @media (min-width: 700px) {
   #lb { top: 8px; width: 270px; }
   .grid { grid-template-columns: repeat(3, 1fr); }

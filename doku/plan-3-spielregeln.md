@@ -52,6 +52,14 @@ Ping-Pong-Bug (Szene 195): Mit 1000 Truppen fällt kein grosses Reich mehr. Am 1
 - **Zuerst messen,** wann ein normaler Spieler die erste Forschung hat (Stadt Stufe 5, dann 1 Mio. Gold für die Uni, dann 80 Punkte). Ziel: Minute 6 bis 8. Dauert es länger, den Preis der ersten Uni senken.
 - Mit der Option «Alle Forschung» ist nichts gesperrt.
 
+**Stand 16.12.2026: gebaut** (Szene 217, Einzelheiten in `doku/aenderungen.md`).
+- **Gemessen vorher** (Testspieler, der nur auf die Forschung hinarbeitet, Erde): bis Minute 6 verdient er 1,1 bis 1,5 Mio. Gold. Stufe 5 plus Uni (3,75 Mio.) schafft er in keinem von 4 Spielen innert 16 Minuten.
+- **Entscheid:** Nur die erste Uni geht schon ab Stadtstufe 3 (`G.LANG.firstUniLevel`) und kostet 250 000 (`firstUniCost`). Weitere wie bisher.
+- **Nachher:** erste Forschung nach 7,3 / 8,1 / 8,7 / 9,8 / 10,2 / 10,2 Minuten. Wer früh viel Land oder eine Stadt erobert, nach 2,1 Minuten. Ohne Wachstum bringt das Land nur etwa 90 000 Gold pro Minute; die 250 000 für die Uni kosten fast 3 Minuten. Mit einer Gratis-Uni wären es 4,7 bis 7,6 Minuten (gemessen, nicht gebaut).
+- **Nationen** bauen viele kleine Städte und bauen keine aus; eine Stadt auf Stufe 5 hatte nach 20 Minuten keine. Darum frei ab 3 Stadtstufen zusammen (`G.LANG.warCity`), spätestens nach 8 Minuten (`warAt`). Gemessen in Europa: frei zwischen Minute 3,5 und 8.
+- **Dazu**, ein Wunsch aus dem Gespräch: eine Warteschlange für die Forschung (Szene 218).
+- **Jetzt spielen.**
+
 ## Schritt 5: Luftabwehr näher an Gebäuden (Entscheid offen)
 Im Gespräch war das zuerst ein Wunsch: Die Luftabwehr soll vom Abstand zu anderen Gebäuden ausgenommen sein, weil es mit einem kleinen Land mühsam ist. Am Schluss hiess es, der Abstand könne bleiben. **Ohne neuen Entscheid nichts ändern.**
 

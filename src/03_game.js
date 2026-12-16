@@ -125,7 +125,11 @@
   //           to the host after baseLeave ticks
   //   tier*, uni*  research: tiers open at tierFrom ticks of play and a step of a tier costs
   //           tierCost points x the step's w; at most labMax steps at once; a university (city upgrade from level uniLevel, at most uniMax,
-  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp x (1 + level / 10)
+  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp x (1 + level / 10); the
+  //           first one already from level firstUniLevel for firstUniCost (Plan 3, step 4)
+  //   warCity  Plan 3, step 4: a nation may attack players and nations once its cities have this many
+  //           levels together, at the latest warAt ticks after the start (nations do not upgrade cities)
+  //   queueMax  at most this many steps wait in the research queue (src/04c_lang.js, enqueue)
   //           points per tick. Stronger shelters (research) let shelter2 through
   //   field*, air*, plane*  air force: an airfield (silo class 1, price fieldCost, a sortie per level)
   //           reaches airR tiles of the Earth (scaled like `range`); planes fly planeSpeed x the
@@ -160,7 +164,7 @@
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    labMax: 4, uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
+    labMax: 4, uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
@@ -1187,6 +1191,7 @@
     if (t) {
       if (t === a || !t.alive || this.friendly(a, t)) return null;
       if (this.ticks < this.immuneUntil) return null;
+      if (!this.mayWar(a, t)) { this.attackWhy = this.lockWhy(a); return null; }   // src/04c_lang.js
     }
     // A thrust needs a way; reinforcing one that aims close by joins it instead of starting another.
     let route = null, join = null, spot = -1, rad = 0;
@@ -1946,6 +1951,7 @@
     const q = res.target;
     if (q && this.friendly(p, q)) { res.why = 'Verbündet'; return res; }
     if (q && this.ticks < this.immuneUntil) { res.why = 'Schonfrist: Spieler sind noch geschützt'; return res; }
+    if (q && !this.mayWar(p, q)) { res.why = this.lockWhy(p); res.locked = true; return res; }   // «Langes Spiel», src/04c_lang.js
     // A realm is attacked by land only where it can be reached by land: on an island of theirs
     // that we do not border, a tap sends a boat instead (even while a land attack on them runs).
     if (q ? this.sharesBorder(p, tid, this.landBody()[tile]) : this.tnTouches(p, tile)) res.canAttack = true;
@@ -1956,7 +1962,7 @@
   // Attack over land if there is a shared border, otherwise by sea.
   Game.prototype.strike = function (p, tile, ratio) {
     const a = this.actionsAt(p, tile);
-    if (a.canAttack) return this.attack(p, a.tid, p.troops * ratio, -1, tile) ? '' : 'Zu wenig Truppen';
+    if (a.canAttack) return this.attack(p, a.tid, p.troops * ratio, -1, tile) ? '' : (this.attackWhy || 'Zu wenig Truppen');
     if (a.boat) return this.sendBoat(p, a.boat, p.troops * ratio) ? '' : 'Boot kann nicht auslaufen';
     return a.why;
   };
@@ -2012,6 +2018,8 @@
       case 'fund': return this.lang ? this.setFund(p, c.v) : 'Nicht möglich';
       case 'research': return this.lang && G.TECH_BY[c.id] ? this.research(p, c.id, tileOk ? c.t : -1) : 'Nicht möglich';
       case 'resstop': return this.lang && G.TECH_BY[c.id] ? this.researchStop(p, c.id) : 'Nicht möglich';
+      case 'queue': return this.lang && G.TECH_BY[c.id] ? this.enqueue(p, c.id) : 'Nicht möglich';
+      case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';

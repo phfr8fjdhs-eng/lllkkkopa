@@ -196,6 +196,24 @@
   }
   G.NEUES = [
     {
+      n: 218, date: '16.12.2026', title: 'Langes Spiel: Warteschlange für die Forschung', lang: true, research: true,
+      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier läuft «Radarstation», danach kommen zwei weitere.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung. Rechtsklick auf ein Kästchen: in die Warteschlange.', el: '#techFab' }]
+    },
+    {
+      n: 217, date: '16.12.2026', title: 'Langes Spiel: andere Länder erst nach der ersten Forschung angreifen', lang: true, research: true, lock: true,
+      text: 'Am Anfang breitest du dich aus: Freies Land und Bots kannst du immer angreifen, andere Spieler und Nationen erst, wenn deine erste Forschung fertig ist. Tippst du vorher auf ein Land, steht dort «Gesperrt: zuerst eine Uni bauen und etwas erforschen», mit einem Knopf zur Forschung. Die erste Uni geht jetzt schon ab Stadtstufe 3 und kostet 250 000 statt 1 Mio. Nationen sind frei, sobald ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten. Wer angegriffen wird, darf immer zurückschlagen. Hier hast du eine Stadt auf Stufe 3: Baue die Uni, erforsche etwas, dann geht der Angriff auf Brenna.',
+      map: { w: 300, h: 200, seed: 1215, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 90, y: 100, box: [0, 0, 160, 200], troops: 200000, gold: 400000, build: [[UT.CITY, 80, 100, 3]] },
+      foes: [{ name: 'Brenna', x: 230, y: 100, box: [160, 0, 300, 200], troops: 100000 }],
+      allow: ALL, quest: none, cam: [140, 100, 2],
+      tips: [{ text: 'Hier öffnest du die Forschung, mit «Uni bauen» oben.', el: '#techFab' }]
+    },
+    {
       n: 215, date: '16.12.2026', title: 'Pixel-Version: kein Verdichten von Hand, Angriffe in einer Zeile, kein Platz «Uni»', lang: true, pixel: true,
       text: 'Von Hand verdichten und ausdünnen gibt es in der Pixel-Version vorerst nicht mehr: Der Knopf im Menü, die Tasten N und V und das Doppeltippen sind weg; die Truppen stellen sich von selbst an der Grenze auf wie bisher. Ab drei eigenen Angriffen steht über dem Truppenfeld nur noch eine Zeile («3 Angriffe · …»), antippen klappt die Liste auf und wieder zu. Und in der Bauleiste ist der Platz «Uni» weg: Die Forschung öffnet der Knopf «Forschung» unten rechts. Hier greifst du drei Nachbarn auf einmal an.',
       map: { w: 300, h: 200, seed: 1214, shapes: [rect(4, 4, 296, 196)] },

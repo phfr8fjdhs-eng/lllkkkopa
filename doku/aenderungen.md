@@ -4,6 +4,21 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Warteschlange für die Forschung (16.12.2026, Szene 218)
+Wunsch aus dem Gespräch: «wenn man etwas forscht, kann man etwas anderes in die Warteschlange tun», mit Rechtsklick, und die Liste sieht man bei der Forschung. Regeln in `doku/langes-spiel.md` («Warteschlange für die Forschung»).
+- `p.queue`, Befehle `queue` und `unqueue`, höchstens 8. Ist eine Forschung fertig, beginnt die nächste, die gehen kann (`langQueue`, im Takt der Forschung jede Sekunde). Eine Sache darf auf das warten, was vor ihr steht.
+- Rechtsklick auf ein Kästchen, am Handy lange drücken (0,55 s), oder der Knopf in der Beschreibung. Die Liste mit Kreuz steht unter den laufenden Forschungen.
+- `G.TECH_BY` hat keinen Prototyp mehr: Ein Befehl mit dem Namen «constructor» fand vorher etwas und hätte die Simulation anhalten können.
+- `test/lang.js`: beginnt gleich, wartet hinter der laufenden, wartet auf was es braucht, die nächste beginnt, herausnehmen. `fuzz.js` schickt `queue` und `unqueue`.
+
+## Langes Spiel: andere Länder erst nach der ersten Forschung angreifen (16.12.2026, Szene 217)
+Plan 3, Schritt 4 (`doku/plan-3-spielregeln.md`). Gilt für das Lange Spiel und die Pixel-Version; klassisch und «Rohstoffe» unverändert (Prüfsummen von `stress.js` gleich).
+- **Sperre** (`mayWar`): Angriffe, Stösse, Boote, Waffen und Bomber gegen Spieler und Nationen erst, wenn man frei ist (`p.warOk`); gegen ein Reich, mit dem man im Krieg ist, immer (zurückschlagen). Freies Land und Bots immer. Nicht mit «Alle Forschung», nicht im Feldzug und in Szenen.
+- **Mensch frei** nach der ersten Forschung. **Gemessen vorher** mit einem Testspieler, der nur auf die Forschung hinarbeitet (Erde): Stufe 5 plus Uni (3,75 Mio.) in keinem von 4 Spielen innert 16 Minuten, Stufe 5 bestenfalls nach 9,7 Minuten. **Entscheid:** erste Uni ab Stufe 3 für 250 000 (`firstUniLevel`, `firstUniCost`). **Nachher** erste Forschung nach 7,3 bis 10,2 Minuten (6 Spiele), mit frühem Wachstum nach 2,1. Ohne Wachstum bringt das Land nur etwa 90 000 Gold pro Minute; mit Gratis-Uni wären es 4,7 bis 7,6 Minuten.
+- **Nationen** bauen nie eine Stadt aus (nach 20 Minuten keine über Stufe 1), «eine Stadt auf Stufe 5» hätte sie für immer gesperrt; sie sassen voll und taten nichts. Darum frei ab 3 Stadtstufen zusammen oder nach 8 Minuten (`warCity`, `warAt`). Europa: frei zwischen Minute 3,5 und 8. Nationen wählen gesperrte Ziele nicht.
+- **Beobachtet:** Wer ohne freies Land neben Nationen startet, wächst bis zur ersten Forschung nicht (Testspieler: 53 Felder bis Minute 10). Bots greifen ihn weiter an, zurückschlagen geht.
+- **Anzeige:** «Gesperrt: zuerst eine Uni bauen und etwas erforschen» mit Knopf «Zur Forschung», im Kreismenü «Forschung» statt «Angreifen», Meldung «Angriffe auf andere Länder sind jetzt möglich».
+- `test/lang.js` prüft Sperre, Zurückschlagen, Nationen, erste Uni. `det.js lang`, `posture.js`, `fuzz.js` grün.
 ## Pixel-Version: kein Verdichten von Hand, Angriffe in einer Zeile, kein Platz «Uni» (16.12.2026, Szene 215)
 Plan 1, die zwei offenen Vorschläge, dazu der Wunsch: «Die Verdichtung nehmen wir raus, es soll sie nur noch als Auswahl geben.» Nur Pixel-Version, die Simulation ist unverändert.
 - **Kein Verdichten von Hand (vorerst):** Zuerst als Häkchen «Von Hand verdichten» auf dem Startbildschirm gebaut, am selben Tag auf Wunsch ganz herausgenommen («dass man das nicht machen kann»). Es gibt kein Fenster «Aufstellung», keinen Knopf im Menü, die Tasten N und V tun nichts, Doppeltippen und Ziehen verdichtet nicht, und die Tastenliste nennt sie nicht (`handOk` in `netOk`, in der Pixel-Version immer falsch). Das Netz als passive Regel bleibt: die Truppen stehen weiter von selbst an der Grenze, wo es brennt. Weil es nur die Bedienung ist, bleibt Mehrspieler gleich; die klassische Version behält alles.
