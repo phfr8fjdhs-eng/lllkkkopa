@@ -604,7 +604,7 @@
   // Universities are an upgrade of a city (u.uni), at most G.LANG.uniMax, only in cities of level
   // uniLevel or more; they cost gold to build and keep, and every one brings research points (the
   // larger the city, the more). 16.12.2026: one university works on one step (p.lab): as many
-  // steps run at once as there are universities (labCap), the best university on the first; a
+  // steps run at once as there are universities (labCap), in the order of labUnis; a
   // university with nothing to do brings nothing. From 29.11.2026 up to 4 ran with any number of
   // universities, the points shared out among them. Steps cost points, not gold.
   // Tiers 1 and 2 from the start, 3 from minute 15, 4 from 30, 5 from 45 (G.LANG.tierFrom). Steps
@@ -872,8 +872,9 @@
   };
   // Points per tick p's universities bring now, all running steps together.
   Game.prototype.labRate = function (p) { let r = 0; for (const x of this.labRates(p)) r += x; return r; };
-  // Points per tick of a university: uniRp x (1 + level / 10) of its city.
-  Game.prototype.uniRate = function (u) { return G.LANG.uniRp * (1 + u.level / 10); };
+  // Points per tick of a university: uniRp, the size of its city makes no difference (16.12.2026;
+  // until then uniRp x (1 + level / 10) of its city, with uniRp 0.12 and for a few hours 0.09).
+  Game.prototype.uniRate = function () { return G.LANG.uniRp; };
   // Every 10 ticks: universities work and cost their upkeep; nations take what their time allows.
   Game.prototype.langResearch = function () {
     const L = G.LANG, ps = this.players;

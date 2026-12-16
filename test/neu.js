@@ -14,7 +14,7 @@ const SEEN = {
   // y 40 to 90 gone, shared by you and Brenna, never more than 1000 of its 2000 tiles in a second
   213: (g) => { const b = g.players.find((p) => p && p.name === 'Brenna'); return g.human.tiles > 2 * b.tiles && g.maxTroops(g.human) < 0.3 * g.maxTroops(b); },
   // (16.12.2026) the big pocket (3000 tiles) falls in some 15 s, never more than 5 % of it in a second
-  220: (g) => { const h = g.human, r = h.lab && h.lab[0]; return !!r && r.id === 'blitz' && Math.abs(g.labRate(h) - 0.09 * 1.3) < 1e-9; },
+  220: (g) => { const h = g.human, r = h.lab && h.lab[0]; return !!r && r.id === 'blitz' && Math.abs(g.labRate(h) - G.LANG.uniRp) < 1e-9 && G.LANG.uniRp === 0.12; },
   219: (g) => { const h = g.human; return !!h.lab && h.lab.length === 2 && g.labCap(h) === 2 && !!h.queue && h.queue.join() === 'abw1'; },
   218: (g) => { const h = g.human; return !!h.lab && h.lab.length === 1 && h.lab[0].id === 'auf1' && !!h.queue && h.queue.join() === 'auf2,abw1'; },
   217: (g) => { const h = g.human, b = g.players.find((p) => p && p.name === 'Brenna'), t = b && b.border.values().next().value; const a = t !== undefined ? g.actionsAt(h, t) : null; return !!a && a.locked === true && a.why === G.WAR_LOCK && g.uniNeed(h).lv === 3 && g.uniNeed(h).cost === 250000; },

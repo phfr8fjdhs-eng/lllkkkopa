@@ -176,7 +176,7 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   check('Forschung: drei Unis, drei gleichzeitig', r3[0] === '' && r3[1] === '' && r3[2] !== '' && A.lab.length === 3 && g.labCap(A) === 3, r3.join(' | '));
   const want = [c, more[0], more[1]].map(function (u) { return g.uniRate(u) * 10; });
   g.langResearch();
-  check('Forschung: jede bekommt die Punkte einer Uni, die beste die erste', A.lab.every(function (x, k) { return Math.abs(x.pts - want[k]) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' ') + ' / ' + want.map(function (x) { return x.toFixed(2); }).join(' '));
+  check('Forschung: jede bekommt die Punkte einer Uni, gleich viel, egal wie gross die Stadt', A.lab.every(function (x, k) { return Math.abs(x.pts - want[k]) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' ') + ' / ' + want.map(function (x) { return x.toFixed(2); }).join(' '));
   const kept = A.lab[1].pts;
   check('Forschung: stoppen geht', g.researchStop(A, ids[1]) === '' && A.lab.length === 2);
   check('Forschung: Punkte bleiben nach dem Stoppen', g.research(A, ids[1], -1) === '' && A.lab[2].pts === kept);

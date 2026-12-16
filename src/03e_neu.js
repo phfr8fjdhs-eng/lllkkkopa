@@ -196,8 +196,8 @@
   }
   G.NEUES = [
     {
-      n: 220, date: '16.12.2026', title: 'Langes Spiel: Forschung etwas langsamer', lang: true, research: true,
-      text: 'Eine Uni bringt ein Viertel weniger Punkte, jede Forschung dauert also ein Drittel länger. Eine Forschung der ersten Stufe braucht mit einer Uni in einer Stadt auf Stufe 3 jetzt 1:08 statt 0:51, in einer Stadt auf Stufe 10 0:44 statt 0:33. Je grösser die Stadt der Uni, desto schneller. Hier forscht deine Uni (Stadt auf Stufe 3) an «Blitzkrieg».',
+      n: 220, date: '16.12.2026', title: 'Langes Spiel: jede Uni forscht gleich schnell', lang: true, research: true,
+      text: 'Jede Uni bringt gleich viele Punkte, 1,2 pro Sekunde, egal wie gross ihre Stadt ist. Bisher war eine Uni in einer grossen Stadt schneller (1,2 · (1 + Stadtstufe / 10)). Eine Forschung der ersten Stufe dauert jetzt mit jeder Uni 1:07, vorher mit einer Stadt auf Stufe 3 0:51, auf Stufe 10 0:33. Grössere Forschungen dauern entsprechend länger. Hier forscht deine Uni an «Blitzkrieg».',
       map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 120, 100, 3]] },
       foes: [], allow: ALL, quest: none,
