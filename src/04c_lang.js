@@ -1133,7 +1133,7 @@
     u.sx = u.x; u.sy = u.y; u.dx = v.x; u.dy = v.y; u.dist = Math.max(1, Math.hypot(v.x - u.x, v.y - u.y));
     u.prog = 0; u.speed = this.R.nukeSpeed * L.cargoSpeed; u.dst = v.id; u.tid = v.owner.id;
     const d = (Math.abs(v.x - f.x) + Math.abs(v.y - f.y)) / this.S;   // as a merchant's way (spawnTrade)
-    u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.tradeGold * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
+    u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
     this.addUnit(u);
   };
   // A cargo plane flies straight; on landing both sides are paid, as for a merchant ship.

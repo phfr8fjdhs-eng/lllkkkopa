@@ -4,12 +4,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Nationen übers Meer lassen dir Ruhe (16.12.2026, Szene 228)
+## Nationen übers Meer lassen dir Ruhe (16.12.2026, Szene 229)
 Aus dem Spielen: «ich werde nonstop angegriffen von Tunesien… alle fünf Sekunden schickt er Boote», und dazu der Wunsch: Wer auf einer anderen Insel sitzt, soll nicht dauernd Boote schicken. Greift man ihn an, darf er zurückschlagen und auch etwas Land nehmen, aber nicht mit zu vielen Truppen, und er soll einen nicht dauernd unter Druck setzen.
 - **Ursache:** Eine Nation ohne Nachbarn an Land (`overseas` in `src/05_ai.js`) nimmt ihren Erzfeind und schickt bei jedem zweiten Zug (alle 4 bis 8 s) ein Boot mit einem Viertel ihrer Truppen, höchstens zwei unterwegs. Nachgestellt (zwei Inseln, der Spieler fängt jede Landung ab): 41 Boote in 15 Minuten, eins alle 20 s.
 - **Jetzt** (`G.AI_SEA`, `noteHits`, `seaCap`, `sail`): Eine Nation schickt einem Spieler höchstens alle 120 s ein Boot. Hat der Spieler sie in den letzten 60 s angegriffen, darf sie alle 20 s antworten, aber höchstens mit so vielen Truppen wie sein grösster Angriff auf sie. Das gilt für alle Boote einer Nation auf einen Spieler (auch die zufälligen an fremde Küsten, `boat`). Nationen gegen Nationen und Bots, und Angriffe übers Land, sind unverändert.
 - **Gemessen** (gleiche Lage): 8 statt 41 Boote in 15 Minuten. Landet der Spieler 5 Minuten lang jede Minute mit 20 000, antwortet die Nation zweimal mit 41 000 und 48 000 (ihre Landungen zusammengezählt), der Spieler gewinnt trotzdem Land (12 000 gegen 6800 Felder). Danach wieder Ruhe.
 - Ein abgefangener Angriff gilt kurz als Angriff (der Gegenangriff trifft auf ihr Land): danach darf die Nation einmal klein antworten.
+
+## Langes Spiel: Fabriken bringen mehr, Häfen weniger (16.12.2026, Szene 228)
+Frage aus dem Spiel: Was lohnt sich am meisten? Gemessen mit dem neuen `test/lohnt.js` (flache Karte in der Grösse der Erde, jedes Gebäude allein, Tabelle in `doku/langes-spiel.md`, «Was sich lohnt»). Ein Hafen auf Stufe 3 mit einem Partner weit weg bezahlte sich in gut einer Minute, ein Flugplatz in 8, eine Fabrik mit Stadt in 2,4. Wunsch: Fabriken mehr Gold, Häfen weniger, Flugplätze etwas mehr.
+- **Bahn:** `G.LANG.railGold` 1.5 in `deliveryPay`: Fabrik und Stadt 2 560 statt 1 730 Gold/s.
+- **Schiffe:** `tradeGold` 3.75 → 1.25: Hafen Stufe 3 mit Partner 330 Felder weg 4 430 statt 13 300 Gold/s.
+- **Flüge:** `cargoGold` 0.8 → 4.2 und nicht mehr mal `tradeGold` (+40 %): Flugplatz 6 070 statt 4 300 Gold/s.
+- Klassisch und «Rohstoffe» unverändert (Prüfsumme von `stress.js` gleich), `det.js lang`, `lang.js`, `neu.js`, `schnell.js`, `fuzz.js` grün.
 
 ## Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung (16.12.2026, Szene 227)
 Zwei Wünsche aus dem Spielen. Nur Anzeige, die Simulation ist unverändert.

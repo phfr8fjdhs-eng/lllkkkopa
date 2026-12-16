@@ -196,9 +196,9 @@
   }
   G.NEUES = [
     {
-      n: 228, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
+      n: 229, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
       text: 'Eine Nation auf einer anderen Insel schickte dir bisher etwa alle 20 Sekunden ein Boot, ohne Pause. Jetzt schickt sie dir höchstens alle 2 Minuten eines. Greifst du sie an, schlägt sie zurück, auch öfter, aber nur mit so vielen Truppen, wie dein grösster Angriff hatte: Sie drängt dich ein wenig zurück, ihr fresst euch nicht gegenseitig auf. Eine Minute nach deinem letzten Angriff hat sie sich beruhigt. Mit Nachbarn an Land ändert sich nichts. Hier landest du alle 2 Minuten auf Tunesien, und Tunesien antwortet mit einem kleinen Boot.',
-      map: { w: 200, h: 120, seed: 1228, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
+      map: { w: 200, h: 120, seed: 1229, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
       me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 600000, gold: 300000 },
       foes: [{ name: 'Tunesien', x: 150, y: 60, box: [100, 0, 200, 120], troops: 300000, ai: 1 }],
       allow: ALL, quest: none, cam: [100, 60, 2],
@@ -209,6 +209,14 @@
         me.troops = Math.max(me.troops, 600000);
         if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 20000);
       }]
+    },
+    {
+      n: 228, date: '16.12.2026', title: 'Langes Spiel: Fabriken bringen mehr, Häfen weniger', lang: true, lock: true,
+      text: 'Gemessen auf einer flachen Karte, jedes Gebäude allein: Ein Hafen auf Stufe 3 mit einem Partner weit weg hatte sich nach gut einer Minute bezahlt gemacht, ein Flugplatz erst nach 8 Minuten. Jetzt bringt eine Lieferung der Bahn 50 % mehr Gold (Fabrik und Stadt 2 500 statt 1 700 Gold pro Sekunde), ein Handelsschiff ein Drittel (Hafen Stufe 3: 4 400 statt 13 300) und ein Frachtflug 40 % mehr (Flugplatz: 6 000 statt 4 300). Fabriken bringen damit pro Gold am meisten, weil sie sonst nichts können; Hafen und Flugplatz bringen dazu Schiffe, Flieger und Reichweite.',
+      map: { w: 300, h: 160, seed: 1227, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 0, build: [[UT.FACTORY, 60, 60, 1], [UT.CITY, 100, 60, 2], [UT.PORT, 140, 110, 1], [3.5, 60, 115, 1]] },
+      foes: [{ name: 'Seeland', x: 240, y: 80, box: [150, 0, 300, 160], troops: 300000, build: [[UT.PORT, 190, 110, 1], [UT.CITY, 240, 60, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2]
     },
     {
       n: 227, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
