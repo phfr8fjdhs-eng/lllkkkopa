@@ -341,9 +341,17 @@
   // ---------- small helpers ----------
   function toast(text, ms) {
     const t = $('toast');
-    t.textContent = text; t.hidden = false;
+    t.textContent = text; t.hidden = false; t.classList.remove('act');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2200);
+  }
+  // Plan 3, step 4: «Gesperrt: zuerst eine Uni bauen und etwas erforschen», with a button to the tree
+  function toastLock(text) {
+    toast(text, 4500);
+    const t = $('toast'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'tbtn'; b.textContent = 'Zur Forschung';
+    b.addEventListener('click', function () { t.hidden = true; if (game && game.lang) showTech(); });
+    t.appendChild(b); t.classList.add('act');
   }
   // ---------- full screen ----------
   // The browser's Fullscreen API where there is one (Android, desktop, iPad). Safari on the iPhone
@@ -817,7 +825,7 @@
   }
   function done(c, why) {
     if (c.k === 'mesh' || c.k === 'even') return;
-    if (why) { toast(why); snd('deny'); return; }
+    if (why) { if (why === G.WAR_LOCK) toastLock(why); else toast(why); snd('deny'); return; }
     if (c.k === 'strike') snd(c.sea ? 'boat' : 'attack');
     else if (c.k === 'build') { if (c.u === UT.WARSHIP) snd('ship'); else if (c.u < UT.ATOM) snd('build'); }
     else if (c.k === 'up') snd('upgrade');
@@ -1471,6 +1479,7 @@
     if (what.indexOf('unib:') === 0) { const back = modalKind === 'tech' ? showTech : showUnis; act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(function () { if (game && (modalKind === 'tech' || modalKind === 'unis')) back(); }, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) {
+      if (performance.now() - techHeld < 700) return;   // the click after a long press, which queued the step
       // 28.11.2026: a second tap on the chosen box, or a double click, starts it, no need for the
       // button. The first tap opens the details above the boxes and moves them down, so the second
       // click of a double click lands elsewhere: within 450 ms it counts for the box of the first.
@@ -1489,6 +1498,8 @@
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }
     if (what.indexOf('tstop:') === 0) { act({ k: 'resstop', id: what.slice(6), say: 'Forschung gestoppt, die Punkte bleiben' }); return; }
+    if (what.indexOf('tqueue:') === 0) { techQueue(what.slice(7)); return; }
+    if (what.indexOf('tunq:') === 0) { act({ k: 'unqueue', id: what.slice(5), say: 'Aus der Warteschlange genommen' }); setTimeout(function () { if (modalKind === 'tech') showTech(); }, 150); return; }
     if (what.indexOf('tbr:') === 0) { techBr = what.slice(4); techSel = ''; showTech(); return; }   // the window follows by itself (hudTick)
     if (what.indexOf('take:') === 0) { const pr = what.split(':'); act({ k: 'techtake', p: +pr[2], id: pr[1], say: 'Gekauft' }); return; }
     if (what === 'give') { const sel = $('giveTech'), pr = $('givePrice'); if (sel && sel.value) act({ k: 'techoffer', p: p.id, id: sel.value, price: +pr.value, say: +pr.value ? 'Angebot an ' + p.name + ' geschickt' : 'An ' + p.name + ' geschenkt' }); return; }
@@ -1525,10 +1536,12 @@
     if (a.canAttack) mode = 'attack';
     else if (a.boat) mode = 'boat';
     else if (!a.land && h.cnt[UT.WARSHIP] > 0) mode = 'ship';
+    else if (a.locked && a.why === G.WAR_LOCK) mode = 'tech';   // Plan 3, step 4: not free yet, the way there
     const c = $('rC');
     c.dataset.mode = mode;
     c.classList.toggle('off', !mode);
-    c.innerHTML = svg(mode === 'boat' ? 'boat' : mode === 'ship' ? 'warship' : 'sword', 28) + '<span>' + (mode === 'boat' ? 'Boot' : mode === 'ship' ? 'Schiff' : 'Angreifen') + '</span>';
+    c.innerHTML = svg(mode === 'boat' ? 'boat' : mode === 'ship' ? 'warship' : mode === 'tech' ? 'flask' : 'sword', 28) + '<span>' + (mode === 'boat' ? 'Boot' : mode === 'ship' ? 'Schiff' : mode === 'tech' ? 'Forschung' : 'Angreifen') + '</span>';
+    if (mode === 'tech') cap += ' · gesperrt';
     const near = a.own ? game.structNear(tile, 4) : null, canUp = !!near && near.owner === h && near.built;
     $('rN').firstChild.innerHTML = svg(canUp ? 'up' : 'hammer', 22) + '<span>' + (canUp ? 'Ausbau' : 'Bauen') + '</span>';
     if (canUp) cap = G.UNAME[near.type].replace('\u00AD', '') + ' · Stufe ' + near.level;
@@ -1548,6 +1561,7 @@
       if (mode === 'attack') strikeAt(a.tile);
       else if (mode === 'boat') sendBoat(a);
       else if (mode === 'ship') act({ k: 'ship', t: a.tile, say: 'Kriegsschiff nimmt Kurs' });
+      else if (mode === 'tech') { closeRadial(); toastLock(a.why); showTech(); return; }
       else toast(a.why || 'Hier nicht möglich');
     } else if (which === 'E') sendBoat(a);
     else if (which === 'N') { closeRadial(); openBuild(a.tile); return; }
@@ -1602,7 +1616,7 @@
       // «Langes Spiel»: shelters, an upgrade of the city
       if (game.lang && near.type === UT.CITY) {
         if (near.uni) btns += '<div class="uprow"><small>Uni: ' + (h.lab && h.lab.length ? 'forscht mit an ' + h.lab.length + ' Sache' + (h.lab.length > 1 ? 'n' : '') : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
-        else btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= G.LANG.uniLevel && (rich || h.gold >= G.LANG.uniCost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < G.LANG.uniLevel ? ' (ab Stufe ' + G.LANG.uniLevel + ')' : '') + '</span>' + coin(G.LANG.uniCost) + '</button></div>';
+        else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
       }
       if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
@@ -1707,8 +1721,17 @@
   };
   let techSel = '', techHtml = '', techPress = false, techDrag = null;   // techPress: a finger or button is down, so a click is not lost to a redraw
   let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
+  let techHold = null, techHeld = 0;   // a finger held on a box (long press: into the queue), when that last happened
   let techBr = '';   // the branch shown (29.11.2026: one tab per branch)
   // the steps running, as id -> points
+  // 16.12.2026: right click (a long press with a finger) puts a step into the research queue; with
+  // nothing running it starts at once
+  function techQueue(id) {
+    const h = game.human, t = G.TECH_BY[id];
+    if (!t) return;
+    act({ k: 'queue', id: id, say: h.lab && h.lab.length ? 'In der Warteschlange: ' + t.name : 'Forschung gestartet: ' + t.name });
+    setTimeout(function () { if (modalKind === 'tech') showTech(); }, 150);
+  }
   function techRun(h) { const run = {}; if (h.lab) for (const r of h.lab) run[r.id] = r.pts; return run; }
   function techState(h, t, run, free) {
     const done = game.has(h, t.id), gone = h.tech && h.tech[t.id] === -1, why = game.techWhy(h, t.id), pts = run[t.id];
@@ -1716,6 +1739,8 @@
     // «45′», read as «level 45»), the research missing first, or the other side of an «or»
     if (done) return { cls: 'done', line: 'Erforscht' };
     if (gone) { const o = G.TECH.find(function (x) { return x.or === t.or && x.id !== t.id && game.has(h, x.id); }); return { cls: 'gone', line: 'Ausgeschlossen: ' + (o ? '«' + o.name + '» ist erforscht, es gibt nur das eine oder das andere' : 'die andere Wahl ist erforscht'), lock: 'ausgeschlossen' }; }
+    const qi = h.queue ? h.queue.indexOf(t.id) : -1;
+    if (qi >= 0 && pts === undefined) return { cls: 'queued', line: 'In der Warteschlange, Platz ' + (qi + 1) + (why ? ' (wartet: ' + why + ')' : ''), sub: 'Platz ' + (qi + 1) };
     if (pts !== undefined) { const pct = Math.floor(100 * pts / game.techCost(t.id)); return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + pct + ' %)', pct: pct, sub: pct + ' %' }; }
     if (!game.tierOpen(t.tier)) {
       const left = G.LANG.tierFrom[t.tier - 1] - (game.ticks - game.playStart + game.langEarly), m = Math.max(1, Math.ceil(left / 600));
@@ -1858,7 +1883,7 @@
   }
   function techSide(h, run, free, unis) {
     const L = G.LANG, st = techSel && G.TECH_BY[techSel];
-    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
+    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
     const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
     let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
       '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
@@ -1866,7 +1891,9 @@
       techNeed(h, st, run) +
       (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
         x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
-        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '');
+        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' :
+        x.cls === 'queued' ? '<button class="btn ghost" data-act="tunq:' + st.id + '" type="button">Aus der Warteschlange nehmen</button>' : '') +
+      (x.cls !== 'done' && x.cls !== 'gone' && x.cls !== 'run' && x.cls !== 'queued' && !game.queueWhy(h, st.id) ? '<button class="btn ghost" data-act="tqueue:' + st.id + '" type="button">In die Warteschlange (Rechtsklick)</button>' : '');
     // what of this card is done already (as Nordhold's «Current Bonus»)
     const have = G.TECH.filter(function (t) { return card.br.indexOf(t.br) >= 0 && game.has(h, t.id); });
     s += '<div class="nhave"><b>Schon erforscht: ' + esc(card.name) + '</b>' + (have.length ? '<ul>' + have.map(function (t) { return '<li><i>' + esc(t.name) + '</i> ' + esc(t.what) + '</li>'; }).join('') + '</ul>' : '<p class="nmut">Noch nichts.</p>') + '</div></div>';
@@ -1884,8 +1911,9 @@
     }
     if (n >= L.uniMax) return { why: 'Schon ' + L.uniMax + ' Unis, mehr gehen nicht' };
     if (!best) return { why: n ? 'Jede Stadt hat schon eine Uni: zuerst eine neue Stadt bauen' : 'Zuerst eine Stadt bauen' };
-    if (best.level < L.uniLevel) return { why: 'Stadt zuerst auf Stufe ' + L.uniLevel + ' ausbauen (jetzt ' + best.level + ')', u: best };
-    if (!game.opts.infiniteGold && h.gold < L.uniCost) return { why: 'Zu wenig Gold: ' + fmt(L.uniCost) + ' nötig, du hast ' + fmt(h.gold), u: best };
+    const un = game.uniNeed(h);
+    if (best.level < un.lv) return { why: 'Stadt zuerst auf Stufe ' + un.lv + ' ausbauen (jetzt ' + best.level + ')', u: best };
+    if (!game.opts.infiniteGold && h.gold < un.cost) return { why: 'Zu wenig Gold: ' + fmt(un.cost) + ' nötig, du hast ' + fmt(h.gold), u: best };
     return { why: '', u: best };
   }
   function uniBlock(h, unis) {
@@ -1893,7 +1921,7 @@
     const manage = '<button class="btn ghost tmanage" data-act="unis" type="button">' + svg('table', 14) + ' Unis verwalten</button>';
     if (unis) return '<div class="tuni has"><span>' + unis + ' von ' + L.uniMax + ' Unis · bis ' + L.labMax + ' Forschungen gleichzeitig, die Punkte aller Unis teilen sich auf sie auf.</span>' + manage + '</div>';
     return '<div class="tuni"><b>Noch keine Uni, darum keine Forschung.</b>' +
-      '<div class="tunirow"><button class="btn" type="button"' + (pk.why ? ' disabled' : ' data-act="unib:' + pk.u.tile + '"') + '>' + svg('flask', 16) + ' Uni bauen · ' + fmt(L.uniCost) + ' Gold</button>' +
+      '<div class="tunirow"><button class="btn" type="button"' + (pk.why ? ' disabled' : ' data-act="unib:' + pk.u.tile + '"') + '>' + svg('flask', 16) + ' Uni bauen · ' + fmt(game.uniNeed(h).cost) + ' Gold</button>' +
       '<small>' + (pk.why ? esc(pk.why) : 'in deiner grössten Stadt (Stufe ' + pk.u.level + ')') + '</small>' + manage + '</div></div>';
   }
   function showTech() {
@@ -1918,6 +1946,14 @@
           '<div class="tbar"><i style="width:' + Math.floor(100 * r.pts / c) + '%"></i></div><small>' + Math.floor(100 * r.pts / c) + ' % · noch ' + (each > 0 ? clock(left) : '–') + '</small>' +
           '<button type="button" class="btn ghost tstop" data-act="tstop:' + r.id + '">Stopp</button></div>';
       }).join('') + '</div>';
+    }
+    // 16.12.2026: the queue, in order, each with a cross to take it out
+    if (h.queue && h.queue.length) {
+      s += '<div class="tqueue"><small>Warteschlange (Rechtsklick auf ein Kästchen, am Handy lange drücken):</small><ol>' + h.queue.map(function (id) {
+        const t = G.TECH_BY[id], why = game.techWhy(h, id);
+        return '<li><button type="button" class="tname" data-act="tsel:' + id + '">' + svg((TSHORT[id] || ['', 'flask'])[1], 14) + '<b>' + esc(t.name) + '</b>' + (why && why.indexOf('Braucht') !== 0 ? '<small>' + esc(why) + '</small>' : '') + '</button>' +
+          '<button type="button" class="tunq" data-act="tunq:' + id + '" aria-label="' + esc(t.name) + ' aus der Warteschlange nehmen">×</button></li>';
+      }).join('') + '</ol></div>';
     }
     { const f = h.fund | 0;
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
@@ -1996,15 +2032,15 @@
   function showUnis() {
     const h = game.human, L = G.LANG, rich = game.opts.infiniteGold;
     const cities = h.units.filter(function (u) { return u.type === UT.CITY && u.built; }).sort(function (a, b) { return (b.uni ? 1 : 0) - (a.uni ? 1 : 0) || b.level - a.level; });
-    const n = cities.filter(function (u) { return u.uni; }).length;
-    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Die Punkte aller Unis teilen sich auf bis ' + L.labMax + ' Forschungen auf. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
+    const n = cities.filter(function (u) { return u.uni; }).length, un = game.uniNeed(h);
+    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(L.firstUniCost) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Die Punkte aller Unis teilen sich auf bis ' + L.labMax + ' Forschungen auf. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
     if (!cities.length) s += '<p class="notes">Noch keine Stadt.</p>';
     else s += '<div class="ulist">' + cities.map(function (u) {
       let right;
       if (u.uni) right = '<small>' + (Math.round(game.uniRate(u) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s' + (h.lab && h.lab.length ? ' · forscht' : ' · frei') + '</small>';
-      else if (u.level < L.uniLevel) right = '<small>erst ab Stufe ' + L.uniLevel + '</small>';
+      else if (u.level < un.lv) right = '<small>erst ab Stufe ' + un.lv + '</small>';
       else if (n >= L.uniMax) right = '<small>schon ' + L.uniMax + ' Unis</small>';
-      else right = '<button type="button" class="btn' + (rich || h.gold >= L.uniCost ? '' : ' ghost') + '" data-act="unib:' + u.tile + '">Uni bauen · ' + fmt(L.uniCost) + ' Gold</button>';
+      else right = '<button type="button" class="btn' + (rich || h.gold >= un.cost ? '' : ' ghost') + '" data-act="unib:' + u.tile + '">Uni bauen · ' + fmt(un.cost) + ' Gold</button>';
       return '<div class="urow"><button type="button" class="uicon" data-act="fly:' + u.id + '" title="Auf der Karte zeigen">' + svg(u.uni ? 'flask' : 'city', 20) + '</button><div><b>Stadt Stufe ' + u.level + (u.uni ? ' · Uni' : '') + '</b>' + right + '</div></div>';
     }).join('') + '</div>';
     s += '<button class="btn" data-act="tech" type="button">Forschung öffnen</button><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
@@ -3308,6 +3344,21 @@
       if (box && box.scrollWidth > box.clientWidth + 2) techDrag = { box: box, x: e.clientX, left: box.scrollLeft };
     });
     document.addEventListener('pointermove', function (e) { if (techDrag) techDrag.box.scrollLeft = techDrag.left - (e.clientX - techDrag.x); });
+    // 16.12.2026: right click on a box of the research tree, or a finger held on it: into the queue
+    $('modalCard').addEventListener('contextmenu', function (e) {
+      const b = modalKind === 'tech' && e.target.closest('#techCard [data-act^="tsel:"]');
+      if (!b) return;
+      e.preventDefault();
+      techQueue(b.dataset.act.slice(5));
+    });
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      const b = modalKind === 'tech' && e.pointerType !== 'mouse' && e.target.closest('#techCard [data-act^="tsel:"]');
+      if (!b) return;
+      const x = e.clientX, y = e.clientY;
+      techHold = { x: x, y: y, t: setTimeout(function () { techHold = null; techHeld = performance.now(); techQueue(b.dataset.act.slice(5)); }, 550) };
+    });
+    document.addEventListener('pointermove', function (e) { if (techHold && Math.abs(e.clientX - techHold.x) + Math.abs(e.clientY - techHold.y) > 12) { clearTimeout(techHold.t); techHold = null; } });
+    document.addEventListener('pointerup', function () { if (techHold) { clearTimeout(techHold.t); techHold = null; } });
     // a double click in the research tree starts the chosen step (its second click may land beside the box, see tsel)
     $('modalCard').addEventListener('dblclick', function (e) {
       if (modalKind !== 'tech' || !techSel || performance.now() - tselGo < 600 || e.target.closest('.tfund, [data-act="close"], [data-act="unis"]')) return;

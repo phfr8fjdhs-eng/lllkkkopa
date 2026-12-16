@@ -133,7 +133,7 @@
 
   AI.prototype.choose = function (list) {
     const g = this.g, p = this.p, r = g.rng, d = g.opts.difficulty;
-    const foes = list.filter(function (q) { return !g.friendly(p, q) && !g.truce(p, q); });   // truce: «Langes Spiel», just made peace
+    const foes = list.filter(function (q) { return !g.friendly(p, q) && !g.truce(p, q) && g.mayWar(p, q); });   // truce, mayWar: «Langes Spiel» (just made peace; not free yet)
     // strike back at the heaviest attack against us
     let top = null, best = p.troops * 0.05;
     for (const a of p.inc) if (a.active && a.troops > best && foes.indexOf(a.a) >= 0) { best = a.troops; top = a; }
@@ -171,6 +171,7 @@
       const others = foes.filter(function (o) { return o.type !== PT.HUMAN; });
       q = others.length ? r.pick(others) : null;
     }
+    if (q && !g.mayWar(p, q)) q = foes.length ? r.pick(foes) : null;   // «Langes Spiel»: not free yet (src/04c_lang.js)
     return q;
   };
 
@@ -414,7 +415,7 @@
     let best = null, bs = -Infinity;
     for (let i = 1; i < g.players.length; i++) {
       const o = g.players[i];
-      if (!o || o === p || !o.alive || o.type === PT.BOT || g.friendly(p, o) || g.truce(p, o)) continue;
+      if (!o || o === p || !o.alive || o.type === PT.BOT || g.friendly(p, o) || g.truce(p, o) || !g.mayWar(p, o)) continue;
       const s = -g.relation(p, o) + o.tiles / Math.max(1, g.map.landTiles) * 150 + (o.type === PT.HUMAN ? 25 : 0) + r.next() * 40;
       if (s > bs) { bs = s; best = o; }
     }

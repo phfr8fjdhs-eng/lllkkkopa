@@ -709,7 +709,7 @@
   G.TECH = G.TECH.filter(function (t) { return !G.LANG_CUT_TECH.has(t.id); });
   for (const t of G.TECH) t.needs = t.needs.filter(function (n) { return !G.LANG_CUT_TECH.has(n); });   // what needed a cut step needs what that one needed
   G.SHIP_TECH = [0, 0, 'ub1', 'traeger', 'abws', 'rads'];
-  const TECH = G.TECH_BY = {};
+  const TECH = G.TECH_BY = Object.create(null);   // no prototype: an order naming «constructor» finds nothing
   for (const t of G.TECH) TECH[t.id] = t;
   // The step a step stands under in the tree: the first it needs in its own branch ('' at the top).
   G.techParent = function (t) { for (const n of t.needs) if (TECH[n] && TECH[n].br === t.br) return n; return ''; };
@@ -737,17 +737,47 @@
     if (p === this.human) this.say('Erforscht: ' + t.name, 'good');
     if (t.id === 'auf2' || t.id === 'abw2' || t.id === 'abw3a') for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
   };
+  // What p's next university needs (Plan 3, step 4): the first one from city level firstUniLevel
+  // for firstUniCost, every further one from uniLevel for uniCost.
+  Game.prototype.uniNeed = function (p) {
+    const L = G.LANG, first = !p.units.some(function (v) { return v.uni; });
+    return first ? { lv: L.firstUniLevel, cost: L.firstUniCost, first: true } : { lv: L.uniLevel, cost: L.uniCost, first: false };
+  };
+  // Plan 3, step 4 (16.12.2026): in the mode a realm attacks players and nations only once it is
+  // free (p.warOk, set in langWarOpen): a person after the first step researched, a nation once its
+  // cities have G.LANG.warCity levels together (nations build many small cities and upgrade none),
+  // at the latest G.LANG.warAt ticks after the start. Neutral land and bots always, and a realm it is at war with
+  // (that one struck first, declareWar) always. Nothing is locked with «Alle Forschung», nor in
+  // levels and scenes (unless the scene says lock: true).
+  Game.prototype.warLock = function () { return this.lang && !this.opts.allTech && (!this.lv || !!this.lv.def.lock); };
+  Game.prototype.mayWar = function (a, t) {
+    return !t || a === t || t.type === PT.BOT || a.type === PT.BOT || !!a.warOk || !this.warLock() || this.atWar(a, t);
+  };
+  G.WAR_LOCK = 'Gesperrt: zuerst eine Uni bauen und etwas erforschen';
+  Game.prototype.lockWhy = function (a) { return a.type === PT.NATION ? 'Gesperrt: zuerst ' + G.LANG.warCity + ' Stadtstufen' : G.WAR_LOCK; };
+  // Every second (langResearch): is p free now? Once free, always.
+  Game.prototype.langWarOpen = function (p) {
+    if (p.warOk || p.type === PT.BOT) return;
+    let ok = false;
+    if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || this.ticks - this.playStart >= G.LANG.warAt;
+    else if (p.tech) { for (const k in p.tech) if (p.tech[k] === 1) { ok = true; break; } }
+    if (!ok) return;
+    p.warOk = this.ticks || 1;
+    if (p === this.human && this.warLock()) this.say('Angriffe auf andere Länder sind jetzt möglich', 'good');
+  };
   // Order: build a university in an own city.
   Game.prototype.buildUni = function (p, tile) {
     const u = this.structNear(tile, 4), L = G.LANG;
     if (!u || u.owner !== p || u.type !== UT.CITY || !u.built) return 'Keine eigene Stadt';
     if (u.uni) return 'Hat schon eine Uni';
-    if (u.level < L.uniLevel) return 'Erst ab Stadtstufe ' + L.uniLevel;
+    const need = this.uniNeed(p);
+    if (u.level < need.lv) return 'Erst ab Stadtstufe ' + need.lv;
     let n = 0;
     for (const v of p.units) if (v.uni) n++;
     if (n >= L.uniMax) return 'Höchstens ' + L.uniMax + ' Unis';
-    if (p.gold < L.uniCost && !this.opts.infiniteGold) return 'Zu wenig Gold';
-    p.gold -= L.uniCost; u.uni = 1;
+    if (p.gold < need.cost && !this.opts.infiniteGold) return 'Zu wenig Gold';
+    if (!this.opts.infiniteGold) p.gold -= need.cost;
+    u.uni = 1;
     return '';
   };
   // Order: a university (the free one, or the one asked for) works on id.
@@ -766,6 +796,51 @@
     if (lab.length >= G.LANG.labMax) return 'Schon ' + G.LANG.labMax + ' Forschungen gleichzeitig';
     lab.push({ id: id, pts: p.techPts && p.techPts[id] || 0 });   // what was done before is kept
     return '';
+  };
+  // 16.12.2026, wish from the playtest: a queue of steps (p.queue, ids in order, at most
+  // G.LANG.queueMax). A step may wait there for what it needs, as long as that is done, running or
+  // earlier in the queue, and for its tier. When a running step is done, the first queued one that
+  // can start takes its place (langQueue); with nothing running the first one starts at once.
+  Game.prototype.queueWhy = function (p, id) {
+    const t = TECH[id], q = p.queue || [], lab = p.lab || [];
+    const inLab = function (k) { for (const r of lab) if (r.id === k) return true; return false; };
+    if (!t) return 'Gibt es nicht';
+    if (this.has(p, id)) return 'Schon erforscht';
+    if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
+    if (inLab(id)) return 'Wird schon erforscht';
+    if (q.indexOf(id) >= 0) return 'Schon in der Warteschlange';
+    if (q.length >= G.LANG.queueMax) return 'Warteschlange voll (höchstens ' + G.LANG.queueMax + ')';
+    if (t.or) for (const k of q.concat(lab.map(function (r) { return r.id; }))) if (TECH[k].or === t.or) return 'Die andere Wahl steht schon an: ' + TECH[k].name;
+    for (const n of t.needs) if (!this.has(p, n) && !inLab(n) && q.indexOf(n) < 0) return 'Braucht zuerst: ' + TECH[n].name;
+    if (!p.units.some(function (v) { return v.uni; })) return 'Keine Uni';
+    return '';
+  };
+  // Order: put a step at the end of the queue.
+  Game.prototype.enqueue = function (p, id) {
+    const why = this.queueWhy(p, id);
+    if (why) return why;
+    (p.queue || (p.queue = [])).push(id);
+    if (!p.lab || !p.lab.length) this.langQueue(p, 1);
+    return '';
+  };
+  // Order: take a step out of the queue.
+  Game.prototype.unqueue = function (p, id) {
+    const i = p.queue ? p.queue.indexOf(id) : -1;
+    if (i < 0) return 'Nicht in der Warteschlange';
+    p.queue.splice(i, 1);
+    return '';
+  };
+  // Start up to n queued steps (at least one when nothing runs); drop what can no longer be done.
+  Game.prototype.langQueue = function (p, n) {
+    const q = p.queue;
+    if (!q || !q.length) return;
+    if (!p.lab || !p.lab.length) n = Math.max(n, 1);
+    for (let i = 0; i < q.length && n > 0;) {
+      const id = q[i];
+      if (this.has(p, id) || (p.tech && p.tech[id] === -1)) { q.splice(i, 1); continue; }
+      if (!this.techWhy(p, id) && this.research(p, id, -1) === '') { q.splice(i, 1); n--; continue; }
+      i++;
+    }
   };
   // Order: stop a step; its points are kept for later.
   Game.prototype.researchStop = function (p, id) {
@@ -788,6 +863,7 @@
     for (let i = 1; i < ps.length; i++) {
       const p = ps[i];
       if (!p.alive) continue;
+      if (!p.warOk) this.langWarOpen(p);
       if (p.type === PT.NATION) { this.langNationTech(p); continue; }
       const lab = p.lab, run = !!(lab && lab.length);
       let pts = 0;
@@ -801,13 +877,15 @@
         if (paid) p.gold -= extra;
         pts += this.uniRate(u) * 10 * (paid ? L.fundMul[f] : 1);
       }
-      if (!run || !pts) continue;
+      if (!run || !pts) { if (p.queue && p.queue.length) this.langQueue(p, 0); continue; }
       const each = pts / lab.length, tp = p.techPts || (p.techPts = {});
+      let fin = 0;
       for (let k = lab.length - 1; k >= 0; k--) {
         const r = lab[k];
         r.pts += each; tp[r.id] = r.pts;
-        if (r.pts >= this.techCost(r.id)) this.techDone(p, r.id);
+        if (r.pts >= this.techCost(r.id)) { this.techDone(p, r.id); fin++; }
       }
+      if (p.queue && p.queue.length) this.langQueue(p, fin);
     }
   };
   Game.prototype.langNationTech = function (p) {

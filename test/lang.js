@@ -240,5 +240,42 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
     check('Obergrenze für Posten und Eingraben wirkt im Kampf', most > 0 && most <= 80 * 1.5 * 3 * G.LANG.defCap[0], 'höchstens ' + Math.round(most) + ' pro Feld (ohne Obergrenze über 80 000)');
   }
 }
+// Plan 3, step 4 (16.12.2026): players and nations only once free; striking back always; the first
+// university from city level 3 for less
+{
+  const UT = G.UT, PT = G.PT, L = G.LANG, g = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }, { name: 'B' }]);
+  let n = 0; for (let t = 0; t < map.N && n < 2; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); t += 20000; }
+  while (g.phase !== 'play' || g.ticks < g.immuneUntil) g.tick();
+  const A = g.players[1], B = g.players[2], bot = { type: PT.BOT, id: 99, allies: new Map() };
+  const tileOf = (p) => { for (const t of p.border) return t; return -1; };
+  check('Sperre: ohne Forschung kein Angriff auf Spieler', !g.mayWar(A, B) && g.attack(A, B.id, 1000, -1) === null && g.attackWhy === G.WAR_LOCK, g.attackWhy);
+  check('Sperre: Bots und freies Land gehen', g.mayWar(A, bot) && g.mayWar(A, null));
+  check('Sperre: Kreismenü zeigt den Grund', g.actionsAt(A, tileOf(B)).locked === true && g.actionsAt(A, tileOf(B)).why === G.WAR_LOCK);
+  check('Sperre: klassisch und mit «Alle Forschung» nicht', a.mayWar(a.players[1], { type: PT.HUMAN, id: 5, allies: new Map() }) && (() => { const h = new G.Game(map, { seed: 99, bots: 0, me: 0, lang: true, allTech: true }); h.setup([{ name: 'A' }]); return h.mayWar(h.players[1], B); })());
+  g.techDone(B, 'blitz'); g.langResearch();
+  check('Sperre: nach der ersten Forschung frei', B.warOk > 0 && g.mayWar(B, A));
+  g.declareWar(B, A);
+  check('Sperre: wer angegriffen wird, schlägt zurück', !A.warOk && g.mayWar(A, B));
+  const N = { type: PT.NATION, cityLv: L.warCity - 1 };
+  g.langWarOpen(N); const before = !N.warOk;
+  N.cityLv = L.warCity; g.langWarOpen(N);
+  const late = { type: PT.NATION, cityLv: 0 }, t0 = g.ticks; g.ticks = g.playStart + L.warAt; g.langWarOpen(late); g.ticks = t0;
+  check('Sperre: Nation frei ab ' + L.warCity + ' Stadtstufen oder Minute ' + L.warAt / 600, before && N.warOk > 0 && late.warOk > 0);
+  // the first university
+  const c = g.newUnit(UT.CITY, A, A.units.length ? A.units[0].tile : tileOf(A)); c.level = L.firstUniLevel; c.built = true; g.addUnit(c);
+  A.gold = L.firstUniCost;
+  check('Erste Uni ab Stufe ' + L.firstUniLevel + ' für ' + L.firstUniCost, g.uniNeed(A).first && g.buildUni(A, c.tile) === '' && c.uni === 1 && A.gold === 0);
+  check('Zweite Uni wie bisher', !g.uniNeed(A).first && g.uniNeed(A).lv === L.uniLevel && g.uniNeed(A).cost === L.uniCost);
+  // the research queue
+  A.gold = 1e9; A.tech = { blitz: 1 }; A.lab = []; A.queue = [];
+  const q1 = g.exec(A.id, { k: 'queue', id: 'auf1' });
+  check('Warteschlange: ohne laufende Forschung beginnt sie gleich', q1 === '' && A.lab.length === 1 && A.lab[0].id === 'auf1' && !A.queue.length, q1);
+  const q2 = g.exec(A.id, { k: 'queue', id: 'auf2' }), q3 = g.exec(A.id, { k: 'queue', id: 'abw1' });
+  check('Warteschlange: wartet hinter der laufenden, auch auf was sie braucht', q2 === '' && q3 === '' && A.lab.length === 1 && A.queue.join() === 'auf2,abw1', [q2, q3].join(' | '));
+  check('Warteschlange: was fehlt und nicht ansteht, geht nicht', g.exec(A.id, { k: 'queue', id: 'ub2' }) !== '' && g.exec(A.id, { k: 'queue', id: 'auf2' }) === 'Schon in der Warteschlange');
+  let k = 0; while (!g.has(A, 'auf1') && k++ < 2000) g.langResearch();
+  check('Warteschlange: die nächste, die gehen kann, beginnt', A.lab.length === 1 && A.lab[0].id === 'auf2' && A.queue.join() === 'abw1', A.lab.map((r) => r.id).join() + ' / ' + A.queue.join());
+  check('Warteschlange: herausnehmen', g.exec(A.id, { k: 'unqueue', id: 'abw1' }) === '' && !A.queue.length);
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');
