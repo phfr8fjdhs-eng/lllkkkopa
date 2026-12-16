@@ -443,7 +443,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) + check('fHand', 'Von Hand verdichten', !!cfg.hand) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -527,7 +527,8 @@
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
       cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
-      if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
+      if ($('fFog')) cfg.fog = $('fFog').checked;
+      if ($('fHand')) cfg.hand = $('fHand').checked;   // 16.12.2026 (plan 1): pixel version, densifying by hand only as an option   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -797,7 +798,7 @@
     if (G.Spur) { G.Spur.reset(); G.Spur.show = !!(game.lv && game.lv.def && game.lv.def.spur); }   // round 14: the trade routes view, a scene may show it
     plans.length = 0; syncPlans();
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
-    $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear();
+    $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear(); outOpen = false;
     $('lbRows').innerHTML = ''; $('clock').textContent = '0:00';
     speed = 1; $('bSpeed').textContent = '1×'; acc = 0; stateAt = performance.now(); endShown = false; lbAt = liveAt = fitAt = -99; tradeAt = 0; aim = null;
     setPaused(false);
@@ -946,6 +947,7 @@
     goldTimer = setTimeout(function () { $('statGold').classList.remove('flash'); }, 1300);
   }
 
+  let outOpen = false;   // the folded list of own attacks is open (pixel version)
   function live() {
     const h = game.human, seen = new Set(), box = $('feedLive');
     const put = function (key, cls, text, action) {
@@ -962,7 +964,16 @@
       if (el.firstChild.textContent !== text) el.firstChild.textContent = text;
     };
     if (h.alive) {
-      for (const a of h.out) {
+      // 16.12.2026 (plan 1): pixel version, from three own attacks one line «3 Angriffe · 74K», a tap opens the list
+      const fold = PIX && h.out.length >= 3;
+      if (fold) {
+        let sum = 0;
+        for (const a of h.out) sum += a.troops;
+        put('osum', 'info sum', h.out.length + ' Angriffe · ' + fmtT(sum) + (outOpen ? ' ▴' : ' ▾'), null);
+        const el = chips.get('osum');
+        if (!el.dataset.on) { el.dataset.on = '1'; el.addEventListener('click', function () { outOpen = !outOpen; live(); }); }
+      }
+      if (!fold || outOpen) for (const a of h.out) {
         put('o' + a.id, 'info', 'Angriff auf ' + (a.tid ? game.players[a.tid].name : 'freies Land') + ' · ' + fmtT(a.troops) + (a.want >= 1 ? ' · +' + fmtT(a.want) + ' unterwegs' : ''), function () { act({ k: 'ret', a: a.id }); });
       }
       const inc = h.inc.slice().sort(function (a, b) { return b.troops - a.troops; });
@@ -1057,7 +1068,7 @@
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
-    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Forschung: der Baum, ohne Uni dort «Uni bauen»"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
+    const uniB = game.lang && barGroup === 0 && !PIX ? '<button type="button" class="hk" data-unis="1" title="Forschung: der Baum, ohne Uni dort «Uni bauen»"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
     const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', PIX ? 28 : 22) + (PIX ? '<b class="hn">Liste</b><span>alle</span>' : '<span>Liste</span>') + '</button>' : '';
     el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
     fitHud();
@@ -1640,7 +1651,7 @@
     if (game.lang) {
       // «Langes Spiel»: the same four groups as the bar, as tabs (big enough for a finger)
       html += groupTabs('stab') + '<div class="grid">' + groupItems(barGroup).map(function (c) { return cell(c.b, c.key); }).join('') +
-        (game.lang && barGroup === 0 ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Öffnet die Forschung; ohne Uni dort «Uni bauen» (Stadt ab Stufe ' + G.LANG.uniLevel + ')</small></button>' : '') +
+        (game.lang && barGroup === 0 && !PIX ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Öffnet die Forschung; ohne Uni dort «Uni bauen» (Stadt ab Stufe ' + G.LANG.uniLevel + ')</small></button>' : '') +
         (barGroup >= 2 ? '<button class="item" type="button" data-fleet="1"><span class="ic">' + svg('table', 24) + '</span><b>Liste</b><small>Alle eigenen Schiffe und Flugzeuge</small></button>' : '') + '</div>';
     } else {
       html += '<h3>Gebäude</h3><div class="grid">' + BUILD.filter(function (b) { return b.t <= UT.CLOAK && offered(b.t); }).map(function (b) { return cell(b); }).join('') + '</div>';
@@ -2784,7 +2795,10 @@
     if (!c.sea && !c.say && c.w && planInfo && !planInfo.why) { const s = commitText(tile); if (s.indexOf('unterwegs') >= 0) c.say = s; }
     act(c);
   }
-  function netOk() { return !!game && game.phase === 'play' && game.human.alive && !!game.human.post && !!game.netz; }
+  // 16.12.2026 (plan 1): in the pixel version densifying by hand (panel, keys N and V, double tap) only with the start option
+  // «Von Hand verdichten»; the Netz rule of the simulation stays as it is
+  function handOk() { return !PIX || !!cfg.hand; }
+  function netOk() { return !!game && game.phase === 'play' && game.human.alive && !!game.human.post && !!game.netz && handOk(); }
   // q: a quick brush from the buttons (no panel, the control panel stays); without it the full mode
   function setNet(on, q) {
     on = !!on && netOk();
@@ -2812,7 +2826,7 @@
   function keysHtml() {
     const K = function (s) { return s.split(' ').map(function (k) { const d = k.toLowerCase(); return '<kbd>' + (KEY_DEFS.indexOf(d) >= 0 ? esc(keyName(keyOf(d))) : k) + '</kbd>'; }).join(''); };
     const row = function (keys, what) { return '<div class="kr"><span>' + keys + '</span><span>' + what + '</span></div>'; };
-    const net = game && game.netz, pf = game && game.pfeile;
+    const net = game && game.netz && handOk(), pf = game && game.pfeile;
     let h = (game && game.markt && G.Markt ? G.Markt.helpHtml() : '') + '<h4>Angreifen</h4>' +
       row('Klick', 'Angreifen (ganze Front)') + row(K('G'), 'Angreifen unter der Maus') + row(K('B'), 'Boot losschicken') +
       row('Rechts ziehen', 'Stoss vom Start zum Ziel') + row(K('F'), 'Keil oder Abschnitt') +
@@ -3248,9 +3262,9 @@
       if (k === 't') { setRatio(ratio * 100 - 10); return; }
       if (k === 'y') { setRatio(ratio * 100 + 10); return; }
       if (k === 'c') { $('bHome').click(); return; }
-      if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
+      if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
-      if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
+      if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
         if (finePointer()) { setThrust(ring[(ring.indexOf(dragWidth()) + 1) % ring.length]); toast('Rechts ziehen: ' + THRUST_NAME[dragWidth()]); }
