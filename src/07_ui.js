@@ -1424,6 +1424,7 @@
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
       (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
+      (PIX && netOk() ? '<button class="btn ghost" data-act="net" type="button">Aufstellung: verdichten, ausdünnen' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' (Taste N)') + '</button>' : '') +   // (16.12.2026: the only button for it in the pixel version)
       (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
@@ -1451,6 +1452,7 @@
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
     if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
     if (what === 'full') { fsToggle(); closeModal(); return; }
+    if (what === 'net') { closeModal(); setNet(true); return; }
     if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }

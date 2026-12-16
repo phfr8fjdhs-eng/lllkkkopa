@@ -5058,7 +5058,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 210, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
-      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung öffnet weiter mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
+      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung (verdichten, ausdünnen, ausgleichen) öffnet jetzt nur noch an einer Stelle: im Menü (☰), oder mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
       map: { w: 300, h: 200, seed: 914, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
       me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 300000 },
       foes: [{ name: 'Brenn', x: 230, y: 100, box: [150, 0, 300, 200], troops: 70000 }],
@@ -28017,6 +28017,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
       (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
       (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
+      (PIX && netOk() ? '<button class="btn ghost" data-act="net" type="button">Aufstellung: verdichten, ausdünnen' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' (Taste N)') + '</button>' : '') +   // (16.12.2026: the only button for it in the pixel version)
       (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
@@ -28044,6 +28045,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
     if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
     if (what === 'full') { fsToggle(); closeModal(); return; }
+    if (what === 'net') { closeModal(); setNet(true); return; }
     if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }
