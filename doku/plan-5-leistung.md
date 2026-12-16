@@ -10,6 +10,7 @@ Ausführliche Fassung vom 16.12.2026. Besprochen mit Lenno vom 14. bis 16.12.202
 
 - **Was:** Das Lange Spiel (und die Pixel-Version, die zur Hauptansicht wird) rechnet nicht mehr Feld für Feld, sondern in **Zellen von 4 × 4 Feldern**. Gelände bleibt spielbar über ein **Tempo pro Richtung** für jede Zelle. Danach wird die Pixel-Version auf die Grafikkarte umgebaut. Erst dann kommt neue Tiefe für Runden von etwa 90 Minuten im Mehrspieler.
 - **Warum:** Die Rechnung pro Tick sinkt grob um das 3- bis 5-Fache, die Nachrichten vom Worker zur Seite ebenfalls. Platz entsteht für grosse Karten, viele Spieler und Mehrspieler.
+- **Fokus ist die Pixel-Version** (Entscheid Lenno, 16.12.2026). Alles in diesem Plan (Zellen 4 × 4, Tempo pro Richtung, neue Grenzen, Bau-Abstand, Inseln) gilt für **beide**: die Pixel-Version und das normale Lange Spiel. Jeder Schritt wird **zuerst in der Pixel-Version** geprüft und gemessen, dann im normalen Langen Spiel. Ein Schritt ist erst fertig, wenn er in beiden läuft.
 - **Wie wir sicher bleiben:** Jeder Schritt liegt hinter einem Schalter. Ohne Schalter bleibt das Spiel **bitgenau** wie vorher (Prüfsumme). Ein Schritt nach dem anderen, jeder mit Tests und einem «Fertig, wenn».
 - **Wie wir uns nicht in die Quere kommen:** Es gibt eine Tafel `doku/plan-5-stand.md` (Abschnitt 3). Jeder trägt dort ein, woran er arbeitet, **bevor** er anfängt. Jede Claude-Sitzung liest die Tafel am Anfang und vor jedem Push.
 
@@ -154,7 +155,7 @@ Jeder Schritt hat: **Ziel**, **Heute**, **Was genau**, **Wo im Code**, **Tests**
     - Zuerst 2 Minuten Spielzeit vorlaufen, dann 3 Minuten messen.
     - Gemessen wird pro Tick die Zeit (Mittel, 95 %, schlimmster Tick) und die Aufteilung auf Eroberung, Dichte, Bots und Rest, wie in `phasen.js`.
     - Dazu die Grösse der Nachricht Worker → Seite über `G.SyncOut` (Mittel, grösste) und der Heap.
-    - Später gleich mit `zellen: true`.
+    - Später gleich mit `zellen: true`. Der Schalter gibt es auch in der Adresse (`?zellen=1`), damit Browser-Tests der Pixel-Version ihn ohne Klick setzen.
   - **Teil B, mit Browser** (nur von Hand, nicht bei jedem Push): Bilder pro Sekunde und Abstand 95 % / 99 % für klassisch, lang und Pixel, ruhig und beim Schwenken, dazu der Speicher aller Prozesse (wie `test/prozesse.js`).
   - **Grenzen** in `test/budget-grenzen.json`: heutiger Wert plus 15 %. Wer eine Grenze verschiebt, schreibt den Grund in `doku/leistung.md`.
   - Teil A in kurzer Form (unter einer Minute) in `test/schnell.js` aufnehmen. Auf GitHub streut die Zeit stark, darum dort nur grobe Grenzen (doppelter Wert) und die Nachrichtengrösse (die streut nicht).
@@ -178,7 +179,7 @@ Jeder Schritt hat: **Ziel**, **Heute**, **Was genau**, **Wo im Code**, **Tests**
 
 ### Phase 1: Rechnen in Zellen (das grösste Update)
 
-Gilt nur für das Lange Spiel, auch in der Pixel-Version. Klassisch, «Rohstoffe» und Feldzug bleiben Feld für Feld. **Alles hinter dem Schalter** `opts.zellen` (Menü: «Stücke 4×4 (Test, Langes Spiel)»). Ohne Schalter läuft das Spiel bitgenau wie vorher. Erst in Schritt 1.7 wird der Schalter Standard.
+Gilt für die **Pixel-Version und das normale Lange Spiel**, beide von Anfang an (die Pixel-Version startet immer im Langen Spiel, `cfg.mode = 'pixel'`). Geprüft wird zuerst in der Pixel-Version. Klassisch, «Rohstoffe» und Feldzug bleiben Feld für Feld. **Alles hinter dem Schalter** `opts.zellen` (Menü: «Stücke 4×4 (Test, Langes Spiel)»). Ohne Schalter läuft das Spiel bitgenau wie vorher. Erst in Schritt 1.7 wird der Schalter Standard.
 
 Die Zellgrösse ist eine Konstante `G.CELL = 4`, nirgends eine feste 4 im Code. Grössere Karten können später 8 nehmen.
 
@@ -186,15 +187,15 @@ Die Zellgrösse ist eine Konstante `G.CELL = 4`, nirgends eine feste 4 im Code. 
 - **Ziel:** Der Prototyp vom Branch `claude/affectionate-hopper-ihsw2r` kommt sauber auf den heutigen Stand von `main`.
 - **Heute:** Der Branch liegt 115 Commits hinter `main`. Es gibt Konflikte in `tickAttack` (dort `cap--` aus Plan 3, bei uns `kc`), in `src/07_ui.js` und in `src/07c_neu.js`.
 - **Was genau:** Neuer Branch `plan5/1-0-basis` vom aktuellen `main`. Vom alten Branch **von Hand übernehmen**, nicht mischen:
-  1. Schalter `opts.zellen` (Standard `false`) in `src/03_game.js`. Dazu `cfg.zellen`, das Kästchen `fZellen` in `src/07_ui.js` (nicht in der Pixel-Version, solange 1.5 fehlt) und `zellen` in `src/07c_neu.js`.
+  1. Schalter `opts.zellen` (Standard `false`) in `src/03_game.js`. Dazu `cfg.zellen`, das Kästchen `fZellen` in `src/07_ui.js` **auch in der Pixel-Version** (im Prototyp war es dort ausgeblendet und `zellen` mit `G.VARIANT !== 'pixel'` abgeschaltet; das fällt weg) und `zellen` in `src/07c_neu.js`. Die Pixel-Überlagerung liest weiter den Besitz pro Feld; das geht, weil er abgeleitet bleibt. Bis 1.5 sieht man dort die Stücke kantig, die weiche Anzeige kommt in 1.5.
   2. Behebung im Spiegel: In `conquer` kommt `markDirty(t)` vor `dirtyFlag.set(t, 2)`, auch mit `noFix`. Sonst erscheint das Land nicht auf der Seite.
   3. Weiche Anzeige auf der Grafikkarte: `SOFT_FN`, `FS_SHOWN`, `softSetup`, `softMark`, `softFrame` in `src/06b_gl.js`.
   4. Eroberung in Stücken nur im Angriff (`cellExtra`): neu schreiben, **auf** `paceOf` und `capOf` von Plan 3, nicht daneben.
   5. Die Umgebungsvariablen `MODUS=lang` und `ZELLEN=1` in `test/worker.js`.
   6. Szene mit Nummer aus der Tafel (300).
   7. Den «Testmodus» **nicht** übernehmen: `main` hat dafür «Alle Forschung» (`allTech`) und `?mess=1`.
-- **Tests:** `node test/schnell.js`, `node test/det.js`, `node test/det.js lang`, `node test/posture.js`, `node test/neu.js 300`, `node test/gl.js`, `node test/worker.js welt`, `MODUS=lang ZELLEN=1 node test/worker.js welt 15`.
-- **Fertig, wenn:** alle Tests grün sind und ohne Schalter die Prüfsummen gleich sind wie auf `main`: `SUM=1 node test/stress.js` und `det.js` vorher und nachher.
+- **Tests:** `node test/schnell.js`, `node test/det.js`, `node test/det.js lang`, `node test/posture.js`, `node test/neu.js 300`, `node test/gl.js`, `node test/worker.js welt`, `MODUS=lang ZELLEN=1 node test/worker.js welt 15`, und für die Pixel-Version zuerst: `HTML=build/pixel.html ZELLEN=1 node test/worker.js welt 15`, `node test/pixel.js`, `node test/pixgleich.js`. Dazu `?zellen=1` in der Adresse einbauen (für Browser-Tests).
+- **Fertig, wenn:** in der Pixel-Version mit Schalter Land erobert wird und auf der Karte erscheint (Bild), alle Tests grün sind und ohne Schalter die Prüfsummen gleich sind wie auf `main`: `SUM=1 node test/stress.js` und `det.js` vorher und nachher.
 
 #### 1.1 Zellen-Schicht (einmal beim Laden)
 - **Ziel:** Jede Zelle weiss, wie viel Land sie hat und wie schnell man sie in jede Richtung durchquert. So bleiben Pässe, Täler und Waldstreifen spielbar, obwohl in Zellen gerechnet wird.
@@ -280,8 +281,7 @@ Die Zellgrösse ist eine Konstante `G.CELL = 4`, nirgends eine feste 4 im Code. 
   - Die Pixel-Version hat keine weiche Anzeige: Ihre Überlagerung (`overlay` in `src/06j_pixworld.js` und `src/06h_pixmap.js`) liest den Besitz pro Feld.
 - **Was genau:**
   - Die Dauer der Welle hängt vom Tempo der Front ab (Zellen pro Sekunde), mit Werten zwischen 0.2 und 1.0 s.
-  - Die Pixel-Überlagerung liest Zellen und zeichnet weiche Kanten. **Absprechen mit Plan 2** (Sicht): Dort ändert jemand dieselbe Überlagerung.
-  - Das Kästchen erscheint jetzt auch in der Pixel-Version.
+  - **Zuerst die Pixel-Version:** Die Pixel-Überlagerung liest Zellen und zeichnet weiche Kanten. **Absprechen mit Plan 2** (Sicht): Dort ändert jemand dieselbe Überlagerung. Danach das normale Lange Spiel (`src/06b_gl.js`).
 - **Tests:** `node test/gl.js`, `node test/pixel.js`, `node test/pixmap.js`, `node test/pixgleich.js` (die anderen Versionen bleiben gleich).
   - Bilder von nah, mittel und weit mit dem Schalter.
   - Schübe messen: Felder pro Bild an einer kleinen Front. Ziel: Streuung höchstens 0.3, gemessen wie am Prototyp (dort 0.24 auf der Anzeige).
@@ -359,7 +359,15 @@ node test/budget.js                # ab 0.2
 - `node test/gl.js`, `node test/neu.js`
 - `node test/kampf.js zellen` (ab 1.2), `node test/zellen.js` (ab 1.1)
 
-**Für die Pixel-Version zusätzlich:** `node test/pixel.js`, `node test/pixmap.js`, `node test/pixgleich.js <worktree von main>`.
+**Pixel-Version, bei jedem Schritt und immer zuerst:**
+- `HTML=build/pixel.html node test/worker.js welt` und `HTML=build/pixel.html ZELLEN=1 node test/worker.js welt 15` (die Pixel-Seite startet von selbst im Langen Spiel, `MODUS` ist dort nicht nötig);
+- `HTML=build/pixel.html node test/ui.js`;
+- `node test/pixel.js`, `node test/pixmap.js`, `node test/pixleistung.js` (mit und ohne `Q='&zellen=1'`, sobald es den Schalter in der Adresse gibt);
+- `node test/pixgleich.js <worktree von main>` (klassisch und «Rohstoffe» bleiben gleich);
+- `budget.js` misst Pixel mit und ohne Schalter;
+- auf Lennos PC das Messskript (später `test/gpu.js`) mit der Pixel-Szene.
+
+**Normales Langes Spiel danach:** dieselben Prüfungen mit `build/index.html` und `MODUS=lang`.
 
 **Nach dem Build:** `python3 tools/build.py`, die vier Ausgaben nach `docs/` kopieren (`CLAUDE.md`, Arbeitsablauf 2) und mitcommitten.
 
@@ -401,7 +409,7 @@ node test/budget.js                # ab 0.2
 ---
 
 ## 11. Startnachricht für eine neue Claude-Sitzung (zum Kopieren)
-> Lies `CLAUDE.md`, dann `doku/plan-5-leistung.md` ganz, dann die Tafel `doku/plan-5-stand.md` (falls es sie noch nicht auf `main` gibt: auf dem Branch `plan5/tafel` oder `claude/affectionate-hopper-ihsw2r`). Sag mir, welche Schritte frei sind und welche Voraussetzungen fehlen, und schlag einen vor. Nichts bauen, bevor ich es ausdrücklich sage. Wenn ich zustimme: den Schritt in der Tafel reservieren und pushen, dann einen Branch `plan5/<schritt>-<wort>` vom aktuellen `main` anlegen und genau nach Abschnitt 3.2 und 6 arbeiten. Am Ende der Sitzung die Notiz in der Tafel nachführen.
+> Fokus ist die Pixel-Version: alles gilt für sie und das normale Lange Spiel, geprüft wird immer zuerst in der Pixel-Version. Lies `CLAUDE.md`, dann `doku/plan-5-leistung.md` ganz, dann die Tafel `doku/plan-5-stand.md` (falls es sie noch nicht auf `main` gibt: auf dem Branch `plan5/tafel` oder `claude/affectionate-hopper-ihsw2r`). Sag mir, welche Schritte frei sind und welche Voraussetzungen fehlen, und schlag einen vor. Nichts bauen, bevor ich es ausdrücklich sage. Wenn ich zustimme: den Schritt in der Tafel reservieren und pushen, dann einen Branch `plan5/<schritt>-<wort>` vom aktuellen `main` anlegen und genau nach Abschnitt 3.2 und 6 arbeiten. Am Ende der Sitzung die Notiz in der Tafel nachführen.
 
 ---
 
