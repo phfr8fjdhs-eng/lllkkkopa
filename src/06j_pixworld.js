@@ -1620,11 +1620,15 @@
     if (fl < 0) return false;
     if (v.lv >= S.plainLv || LASTFL < 0 || (FADEFROM < 0 && perf.now() - FADEAT < S.plainFadeMs) || v.zp < 1 || (LOST.l >= 0 && fl === LOST.l)) return false;   // the map of the normal game under the cross-fade
     if (fl !== v.lv) return complete(v, fl, true);
+    // (17.12.2026, film: a near tile with no middle one under it was drawn whole, its neighbours at the zoom's
+    // share over theirs: a square of another look) while the near look is only a share of the zoom, every
+    // tile needs the middle stage under it, or the far map (now by the same rule) shows under it
+    const part = v.lv === 0 && GLX.on && 1 < S.plainLv && zoomBlend(v.K, z, viewObj.dpr) < 1;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       let ok = false;
-      { const t2 = CACHE.get(keyOf(v.lv, tx, ty)); ok = !!(t2 && t2.cv); }   // (13.12.2026: this stage only, the map of the normal game under a hole)
+      if (!part) { const t2 = CACHE.get(keyOf(v.lv, tx, ty)); ok = !!(t2 && t2.cv); }   // (13.12.2026: this stage only, the map of the normal game under a hole)
       // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
-      if (!ok && v.lv === 0) ok = partsDone(v, tx, ty);
+      if (!ok && v.lv === 0 && !part) ok = partsDone(v, tx, ty);
       if (!ok && v.lv + 1 < S.plainLv) { const c1 = CACHE.get(keyOf(v.lv + 1, tx, ty)); ok = !!(c1 && c1.cv && c1.cv.gltok); }   // (15.12.2026: the middle stage fills the gap)
       if (!ok) return false;
     }
@@ -1743,7 +1747,7 @@
           if (a < 1) {
             const x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
             const under = sa < 1 ? (FADEFROM < lv ? finer(ctx, g, viewObj, K, FADEFROM, x, y, w, h, OX, OY, zd, true) : coarser(ctx, g, viewObj, K, lv, FADEFROM, tx, ty, OX, OY, zd, true)) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);
-            if (!under && lv !== S.plainLv - 1) a = 1;   // (17.12.2026: a middle tile fades in over the plain map, not at once)
+            if (!under && lv !== S.plainLv - 1 && !(lv === 0 && ZB < 1)) a = 1;   // (17.12.2026: a middle tile fades in over the plain map, not at once; a near one at the zoom's share over the far map, PW.covers)
           }
           ctx.globalAlpha = a;
           ctx.imageSmoothingEnabled = lv > 2;
@@ -1770,7 +1774,9 @@
             if (!glTake(ctx, pt.cv)) continue;
             ctx.imageSmoothingEnabled = false;
             const qx = Math.round(OX + px0 * zd), qy = Math.round(OY + py0 * zd);   // (17.12.2026: both edges rounded, no gap between parts, tileRect)
+            if (ctx.gl && ZB < 1) ctx.globalAlpha = ZB;   // (17.12.2026: a part at the zoom's share too, as its tile)
             ctx.drawImage(pt.cv, qx, qy, Math.round(OX + px0 * zd + pt.cv.width * s) - qx, Math.round(OY + py0 * zd + pt.cv.height * s) - qy);
+            ctx.globalAlpha = 1;
             const fc = viewObj.fogCv;
             if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, px0 / CS, py0 / CS, pp[2] / CS, pp[3] / CS, OX + px0 * zd, OY + py0 * zd, pp[2] * zd, pp[3] * zd); }
             ctx.imageSmoothingEnabled = lv > 2;
@@ -1886,7 +1892,9 @@
   // rule (a strong tint, overlay lv >= 2), 1 out to S.farZ of the middle stage's zoom, 0 from the band where
   // its tiles fade in (S.plainBand), smooth between (log of the zoom); u: device pixels per art pixel of the
   // middle stage (its lines and bands, at least 1, at most 2); m, n, f: the overlay's numbers (G.PIX_STYLE)
-  const LOOK = { far: 1, u: 1, m: [0, 0, 0, 0], n: [0, 0, 0, 0], f: [0, 0] };
+  // q, q2: the near stage (overlay lv 0), its share by the zoom as the tiles (zoomBlend), device pixels per art pixel
+  // (at least 1), border, band; ownBand, foeBand, fillNear
+  const LOOK = { far: 1, u: 1, m: [0, 0, 0, 0], n: [0, 0, 0, 0], f: [0, 0], q: [0, 1, 2, 4], q2: [11, 4, 0] };
   PW.realmLook = function (g, z, dpr) {
     const K = PW.K(g), z1 = kOf(K, S.plainLv - 1) / dpr, a = z1 * (S.farZ || 0.25), b = z1 * (S.plainBand || 1);
     let far = z <= a ? 1 : z >= b ? 0 : 1 - Math.log(z / a) / Math.log(b / a);
@@ -1895,6 +1903,8 @@
     LOOK.m[0] = S.tintMid; LOOK.m[1] = S.fillFar; LOOK.m[2] = S.foeA; LOOK.m[3] = S.bandA;
     LOOK.n[0] = S.ownBandMid || 2; LOOK.n[1] = S.ownSat || 1.3; LOOK.n[2] = S.coastA; LOOK.n[3] = Math.max(1, Math.round((S.coast || 0) / 2));
     LOOK.f[0] = S.fill ? Math.max(S.tintMid, S.fillMid) : S.tintMid; LOOK.f[1] = S.fill ? 1 : 0;
+    LOOK.q[0] = 1 < S.plainLv ? zoomBlend(K, z, dpr) : 0; LOOK.q[1] = Math.max(1, z * dpr / K); LOOK.q[2] = S.border; LOOK.q[3] = S.band;
+    LOOK.q2[0] = S.ownBand || 2 * S.band - 1; LOOK.q2[1] = Math.max(1, S.foeBand || 0); LOOK.q2[2] = S.fill ? S.fillNear : S.tint;
     return LOOK;
   };
   PW.palOf = palOf;
