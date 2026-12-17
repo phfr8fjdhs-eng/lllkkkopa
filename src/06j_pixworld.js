@@ -1586,9 +1586,12 @@
     // 17.12.2026 (a zoom ended on the stage it already showed, drawn larger or smaller, and the picture went back
     // to the coarser one for a moment): what is shown stays; a tile missing has its stand-in (PW.draw)
     if (!fast && LASTFL === v.lv) { if (complete(v, v.lv)) SHOW.ok = true; return v.lv; }
+    // (zooming out from near onto the middle stage: the near tiles went over into it with the zoom, ZB; the
+    // middle stage at once, a middle tile not there yet has the near ones drawn smaller in its place)
+    if (v.lv === 1 && LASTFL === 0 && 1 < S.plainLv) { NOFADE = true; if (complete(v, 1)) SHOW.ok = true; return 1; }
     // 17.12.2026: the zoom glided onto this stage and the picture already showed it (the near tiles faded in
     // with the zoom, ZB, or out to the middle stage): shown at once, no wait and no fade from the other one
-    if ((LASTFL === v.lv + 1 && ZBLAST > 0.98) || (LASTFL === v.lv - 1 && ZBLAST < 0.02 && v.lv === 1)) {
+    if (LASTFL === v.lv + 1 && ZBLAST > 0.98) {
       if (complete(v, v.lv)) { SHOW.ok = true; NOFADE = true; return v.lv; }
     }
     const late = now - SHOW.at > S.wholeMs || SHOW.full;
@@ -1749,6 +1752,7 @@
         blitTile(ctx, t, t.cv, s, OX, OY, zd); drawn.push(t);
         ctx.globalAlpha = 1; if (PARTS.size) for (const pk of PARTS.keys()) if (pk.indexOf('p' + keyOf(lv, tx, ty) + ':') === 0) dropPart(pk); continue; }
       if (FL === lv + 1 || (FL === lv && lv + 1 < S.plainLv)) coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);   // (15.12.2026: in a gap while the map is moved too)
+      else if (FL === 1 && lv === 1) { const x = tx * F, y = ty * F; finer(ctx, g, viewObj, K, 0, x, y, Math.min(F, W - x), Math.min(F, H - y), OX, OY, zd, true); }   // (17.12.2026: a middle tile not there yet: the near ones in its place)
         // (14.12.2026: the stage one coarser under a tile not there yet, floorOf)
       // (13.12.2026: no coarser stage stands in; the map of the normal game shows through, PW.covers)
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
