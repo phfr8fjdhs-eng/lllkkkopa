@@ -209,6 +209,33 @@
     if (u.type === UT.SAM && this.lang) { this.samSig = (this.samSig | 0) + 1; this.samSlots(u); }
     if (G.isStation(u.type)) this.railDirty = true;
   };
+  // Plan 5, cells (this.zell): a building only where the G.LANG.buildGap cells round its own are the
+  // same owner's or water, so not at the front.
+  Game.prototype.cellsHeld = function (t) {
+    // read from the tiles (owner[t] === cOwner of its cell), so the page can ask it too (no cOwner there)
+    const W = this.W, H = this.H, C = G.CELL, r = G.LANG.buildGap * C, own = this.owner, land = this.map.land, id = own[t];
+    const x = t % W, y = (t - x) / W, bx = x - x % C, by = y - y % C;
+    for (let yy = Math.max(0, by - r); yy < Math.min(H, by + C + r); yy++) {
+      for (let xx = Math.max(0, bx - r), k = yy * W + xx; xx < Math.min(W, bx + C + r); xx++, k++) if (land[k] && own[k] !== id) return false;
+    }
+    return true;
+  };
+  // The least distance between buildings at tile t: with cells smaller on a small island
+  // (landmass under G.LANG.isleMass tiles, G.LANG.isleStruct of it). The landmass is counted by a
+  // search that stops at isleMass tiles (no table of all landmasses: 25 MB on the Earth).
+  Game.prototype.structGap = function (t) {
+    const d = this.R.structDist;
+    if (!this.zell || !this.map.land[t]) return d;
+    const W = this.W, N = this.N, land = this.map.land, M = G.LANG.isleMass, seen = new Set([t]), q = [t];
+    for (let i = 0; i < q.length && q.length < M; i++) {
+      const c = q[i], x = c % W;
+      if (x > 0 && land[c - 1] && !seen.has(c - 1)) { seen.add(c - 1); q.push(c - 1); }
+      if (x < W - 1 && land[c + 1] && !seen.has(c + 1)) { seen.add(c + 1); q.push(c + 1); }
+      if (c >= W && land[c - W] && !seen.has(c - W)) { seen.add(c - W); q.push(c - W); }
+      if (c + W < N && land[c + W] && !seen.has(c + W)) { seen.add(c + W); q.push(c + W); }
+    }
+    return q.length < M ? d * G.LANG.isleStruct : d;
+  };
   Game.prototype.structNear = function (t, d) {
     const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d;
     for (const u of this.structAt.values()) {
@@ -326,11 +353,12 @@
  res.why = 'Braucht Forschung: ' + G.TECH_BY[this.techFor(UT.SAM, cls)].name; return res; }
       if (this.owner[tile] !== p.id && !host) { res.why = this.lang && this.owner[tile] && p.allies.has(this.owner[tile]) ? this.baseWhy(p, tile, type) : 'Nur auf eigenem Gebiet'; return res; }
       res.base = host;
+      if (this.zell && !this.cellsHeld(tile)) { res.why = 'Zu nah an der Grenze'; return res; }   // plan 5: not a cell before the border
       if (type === UT.PORT) {
         const t = this.portSite(host || p, tile);
         if (t < 0) { res.why = 'Keine freie Küste in der Nähe'; return res; }
         res.tile = t;
-      } else if (this.structNear(tile, this.R.structDist)) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
+      } else if (this.structNear(tile, this.structGap(tile))) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
       else if (type === UT.FACTORY && this.bahn && this.factoryNear(tile)) { res.why = 'Zu nah an einer anderen Fabrik'; return res; }
     } else if (type === UT.MINE) {
       res.why = this.lang ? this.mineWhy(p, tile, res) : 'Nicht möglich';
@@ -363,6 +391,7 @@
       if (!map.land[tile]) { res.why = 'Ziel muss Land sein'; return res; }
     } else {
       if (this.lang) { const why = this.weaponWhy(p, type); if (why) { res.why = why; return res; } }
+      if (this.lang && type !== UT.RECON && type !== UT.FIGHTER && this.owner[tile] && this.owner[tile] !== p.id && !this.mayWar(p, this.players[this.owner[tile]])) { res.why = this.lockWhy(p); return res; }   // src/04c_lang.js
       if (this.lang && G.isPlane(type)) { this.planeCheck(p, type, tile, pick, res); return res; }   // planes start from an airfield (src/04c_lang.js)
       const s = this.readySilo(p, tile, type, pick);
       if (!s.silo) { const sub = this.lang && this.subCan(p, type); res.why = s.far ? (sub ? 'Kein Silo oder U-Boot in Reichweite' : 'Kein Silo in Reichweite') : s.any ? (sub ? 'Silo oder U-Boot lädt noch nach' : 'Silo lädt noch nach') : 'Dafür brauchst du ein Raketensilo' + (sub ? ' oder ein U-Boot' : ''); return res; }
@@ -470,6 +499,58 @@
     p.cc = set; p.ccAt = p.lastChange;
     return set;
   };
+  // Plan 5, cells: per cell of the map its first land tile and whether it holds a coast tile, worked out
+  // once per map (also on the page, which asks boatPlan too).
+  G.cellCoast = function (map) {
+    if (map.cRep) return map;
+    const C = G.CELL, W = map.W, H = map.H, cW = Math.ceil(W / C), cH = Math.ceil(H / C), rep = new Int32Array(cW * cH).fill(-1), sh = new Uint8Array(cW * cH);
+    for (let y = 0; y < H; y++) for (let x = 0, t = y * W; x < W; x++, t++) {
+      if (!map.land[t]) continue;
+      const c = ((y / C) | 0) * cW + ((x / C) | 0);
+      if (rep[c] < 0) rep[c] = t;
+      if (map.shore[t] === 1) sh[c] = 1;
+    }
+    map.cRep = rep; map.cShore = sh;
+    return map;
+  };
+  // The nearest coast tile of tid from `tile` on water of one of `comps`, by a search over tid's cells;
+  // its water tile in this.bpWater. -1 if none within 375 cells.
+  Game.prototype.boatDst = function (tid, tile, comps) {
+    const map = G.cellCoast(this.map), W = this.W, H = this.H, C = G.CELL, cW = Math.ceil(W / C), cH = Math.ceil(H / C);
+    const own = this.owner, land = map.land, shore = map.shore, wc = map.wcomp, rep = map.cRep, csh = map.cShore;
+    const st = this.bpSt || (this.bpSt = new Uint32Array(cW * cH)), q = this.bpQ || (this.bpQ = new Int32Array(4 * 375 + 4));
+    if (++this.bpSid > 4e9 || !this.bpSid) { this.bpSid = 1; st.fill(0); }
+    const sid = this.bpSid, c0 = this.cellAt(tile);
+    let qh = 0, qt = 0;
+    q[qt++] = c0; st[c0] = sid;
+    while (qh < qt && qh < 375) {
+      const c = q[qh++], cx = c % cW, cy = (c - cx) / cW;
+      if (csh[c]) {
+        for (let y = cy * C; y < Math.min(H, cy * C + C); y++) {
+          for (let x = cx * C, t = y * W + x; x < Math.min(W, cx * C + C); x++, t++) {
+            if (shore[t] !== 1 || own[t] !== tid) continue;
+            for (let k = 0; k < 4; k++) {
+              let n;
+              if (k === 0) { if (x === 0) continue; n = t - 1; }
+              else if (k === 1) { if (x === W - 1) continue; n = t + 1; }
+              else if (k === 2) { if (y === 0) continue; n = t - W; }
+              else { if (y === H - 1) continue; n = t + W; }
+              if (!land[n] && comps.has(wc[n])) { this.bpWater = n; return t; }
+            }
+          }
+        }
+      }
+      for (let k = 0; k < 4; k++) {
+        let n;
+        if (k === 0) { if (cx === 0) continue; n = c - 1; }
+        else if (k === 1) { if (cx === cW - 1) continue; n = c + 1; }
+        else if (k === 2) { if (cy === 0) continue; n = c - cW; }
+        else { if (cy === cH - 1) continue; n = c + cW; }
+        if (st[n] !== sid && rep[n] >= 0 && own[rep[n]] === tid) { st[n] = sid; q[qt++] = n; }
+      }
+    }
+    return -1;
+  };
   // Find where a boat would land near the tile and where it would set out from.
   Game.prototype.boatPlan = function (p, tile) {
     const map = this.map, land = map.land, shore = map.shore, wc = map.wcomp, own = this.owner, W = this.W, H = this.H;
@@ -479,9 +560,16 @@
     if (tid && this.friendly(p, this.players[tid])) return null;
     const comps = this.coastComps(p);
     if (!comps.size) return null;
-    const st = this.stamp, sid = this.nextSid(), q = this.qFor(4 * 6000 + 1);   // at most 6000 tiles looked at, 4 new ones each
     let qh = 0, qt = 0, dst = -1, dstWater = -1;
-    q[qt++] = tile; st[tile] = sid;
+    if (this.zell) {
+      // plan 5, cells: the same search over the cells of tid (6000 tiles = 375 cells), looking at the
+      // tiles only in cells with a coast
+      const r = this.boatDst(tid, tile, comps);
+      dst = r; dstWater = r >= 0 ? this.bpWater : -1;
+      qh = 6000;   // skip the search by tiles below
+    }
+    const st = this.stamp, sid = this.zell ? 0 : this.nextSid(), q = this.zell ? null : this.qFor(4 * 6000 + 1);   // at most 6000 tiles looked at, 4 new ones each
+    if (!this.zell) { q[qt++] = tile; st[tile] = sid; }
     while (qh < qt && qh < 6000) {
       const t = q[qh++], x = t % W, y = (t - x) / W;
       for (let k = 0; k < 4; k++) {
@@ -516,6 +604,7 @@
   Game.prototype.sendBoat = function (p, plan, troops) {
     if (!p.alive || p.boats >= 3 || this.phase !== 'play') return null;
     if (plan.tid && this.ticks < this.immuneUntil) return null;
+    if (plan.tid && !this.mayWar(p, this.players[plan.tid])) return null;   // «Langes Spiel», src/04c_lang.js
     troops = Math.min(troops, p.troops);
     if (troops < 1) return null;
     p.troops -= troops;
@@ -546,6 +635,11 @@
       if (p === this.human) this.say('Boot kehrt heim: ' + q.name + ' ist verbündet', 'info');
       return;
     }
+    if (q && !this.mayWar(p, q)) {   // the coast changed hands on the way to a realm p may not attack yet
+      p.troops += u.troops;
+      if (p === this.human) this.say('Boot kehrt heim: ' + this.lockWhy(p), 'info');
+      return;
+    }
     this.conquer(p, u.dst);
     p.troops += u.troops;
     this.attack(p, o, u.troops, u.dst);
@@ -557,11 +651,11 @@
       return;
     }
     if (u.retreat) {
-      if (u.pi > 0) { for (let n = this.stride(u); n > 0 && u.pi > 0; n--) { u.pi--; this.setPos(u, u.path[u.pi]); } }
+      if (u.pi > 0) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi > 0; n--) { u.pi--; this.setPos(u, u.path[u.pi]); } }
       else { p.troops += u.troops; this.removeUnit(u); }
       return;
     }
-    if (u.pi < u.path.length - 1) { for (let n = this.stride(u); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
+    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceWar); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     this.removeUnit(u);
     if (this.lang && this.has(p, 'marinf')) u.troops *= G.LANG.marines;   // «Langes Spiel»: research Marineinfanterie
     this.landBoat(u);
@@ -883,7 +977,7 @@
           this.removeUnit(u);
           return;
         }
-        if (u.path && u.pi < u.path.length - 1) for (let n = this.stride(u, this.pace * spd); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+        if (u.path && u.pi < u.path.length - 1) for (let n = this.stride(u, this.paceWar * spd); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
         else if (!u.wait && this.nearQ.length <= 12) this.sail(u, sp.water, true, 'dock');
         return;
       }
@@ -974,12 +1068,12 @@
       else if (!u.wait && this.nearQ.length < 12 && (u.hunt !== tg || (T + u.id) % 10 === 0)) {
         // Cut it off instead of trailing behind: aim for the first tile of the merchant's own
         // route that this ship (twice as fast on the chase) reaches no later than the merchant.
-        const tp = tg.path, sp = this.pace;
+        const tp = tg.path, sp = this.paceWar, sm = this.pace;   // (own pace, the merchant's pace)
         let aim = tg.tile;
         for (let k = 4; tp && tg.pi + k < tp.length; k += 4) {
           const t = tp[tg.pi + k], ax = t % W - u.x, ay = ((t / W) | 0) - u.y;
           aim = t;
-          if (Math.sqrt(ax * ax + ay * ay) / (2 * sp) <= k / sp) break;
+          if (Math.sqrt(ax * ax + ay * ay) / (2 * sp) <= k / sm) break;
         }
         u.hunt = tg;
         this.sail(u, aim, false, 'hunt');
@@ -988,7 +1082,7 @@
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.pace * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -1231,7 +1325,7 @@
         const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
         if (vd2 > out2) continue;
         if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2);
-        if (v.active) (keep || (keep = new Set())).add(v.tile);
+        if (v.active) (keep || (keep = new Set())).add(this.zell ? this.cellAt(v.tile) : v.tile);   // plan 5: with cells its whole cell stays
       }
     }
     if (this.lang) this.langNukeHit(type, cx, cy, rout);   // second strike: arming silos of those hit fire at once
@@ -1246,7 +1340,7 @@
           const q = ps[o];
           if (!before.has(o)) before.set(o, q.troops);
           q.troops = Math.max(0, q.troops - kill * q.troops / Math.max(1, q.tiles));
-          if (crater && (!keep || !keep.has(t))) this.relinquish(t);
+          if (crater && (!keep || !keep.has(this.zell ? this.cellAt(t) : t))) this.relinquish(t);
         }
         if (!clean && !this.fallout[t]) { this.fallout[t] = 1; this.falloutCount++; this.markDirty(t); this.dirtyFlag.set(t, 2); }
       }
@@ -1262,7 +1356,7 @@
     for (const v of this.units) {
       if (!v.active || v.type >= UT.SHELL) continue;
       const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
-      if (keep && keep.has(v.tile) && v.type <= UT.CLOAK) continue;   // hit above, still standing
+      if (keep && keep.has(this.zell ? this.cellAt(v.tile) : v.tile) && v.type <= UT.CLOAK) continue;   // hit above, still standing
       if (type === UT.CLUSTER && v.type <= UT.CLOAK) continue;      // a cluster bomb leaves buildings standing
       if (vd2 <= out2) {
         if (v.type === UT.WARSHIP) this.fx.push({ k: 'shipboom', x: v.x, y: v.y, a: 0 });

@@ -22,9 +22,16 @@
   // only the density of the cell a tile lies in (src/03b_posture.js).
   //   densMax   the densest a cell counts for (times the realm's average)
   //   base      the yardstick for momentum: what a tile of free land costs a person
+  //   densMin   the thinnest a cell counts for in time and price (15.12.2026): an empty cell (land
+  //             just taken, or troops drawn away to a front) stays easy to take, but no longer free.
+  //             At 0 a tile there cost neither time nor troops, and any attack, 90 troops as well,
+  //             ran through all of it in one tick: a realm of millions fell in under a second, and
+  //             the next one took it off the winner the same way (playtest 14.12.2026, `node
+  //             test/pingpong.js`). 0.1 would also hold, but then a defender with all at the border
+  //             keeps a third more troops than one standing evenly: density would add strength.
   // (Until 23.11.2026 a local fight of its own with more constants here: exchange, fMin, fMax,
   // depth, army, armyFrom, dens.)
-  G.COMBAT = { densMax: 3, dTime: 0.7, dLoss: 0.3, dFall: 0.5, base: 16 };
+  G.COMBAT = { densMax: 3, densMin: 0.05, dTime: 0.7, dLoss: 0.3, dFall: 0.5, base: 16 };
   // Thrusts: an attack aimed at a spot instead of the whole front.
   //   widths  lane width in tiles on the world map for mode 1 (section) and 2 (wedge); scaled by map.S
   //   max     thrusts a player can have under way at once
@@ -117,8 +124,12 @@
   //   rent, baseLeave  a base pays its host `rent` gold per tick; when the alliance ends it goes
   //           to the host after baseLeave ticks
   //   tier*, uni*  research: tiers open at tierFrom ticks of play and a step of a tier costs
-  //           tierCost points x the step's w; at most labMax steps at once; a university (city upgrade from level uniLevel, at most uniMax,
-  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp x (1 + level / 10)
+  //           tierCost points x the step's w; one step per university at once; a university (city upgrade from level uniLevel, at most uniMax,
+  //           price uniCost, upkeep uniUpkeep gold per tick) brings uniRp, whatever the size of its city; the
+  //           first one already from level firstUniLevel for firstUniCost (Plan 3, step 4)
+  //   warCity  Plan 3, step 4: a nation may attack players and nations once its cities have this many
+  //           levels together, at the latest warAt ticks after the start (nations do not upgrade cities)
+  //   queueMax  at most this many steps wait in the research queue (src/04c_lang.js, enqueue)
   //           points per tick. Stronger shelters (research) let shelter2 through
   //   field*, air*, plane*  air force: an airfield (silo class 1, price fieldCost, a sortie per level)
   //           reaches airR tiles of the Earth (scaled like `range`); planes fly planeSpeed x the
@@ -131,7 +142,7 @@
   //   post*   defence posts: radius x postR, losses x (postLoss[0] + postLoss[1] x level), time
   //           x (1 + postTime x level), and a tile they cover counts as at least postDens dense
   G.LANG = {
-    world: 0.5, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
+    world: 0.5, pixSea: 0.6, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
@@ -153,7 +164,7 @@
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    labMax: 4, uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
@@ -161,14 +172,17 @@
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
     // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
-    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 3.75, sonarR: 60, subShow: 300, subQuiet: 0.6,
+    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.875, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
     // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
     // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
     // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
-    // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 1000, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul.
+    // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
+    // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
+    troopBase: 150000,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 300000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -181,11 +195,48 @@
     //   cargoMax, cargoEvery, cargoGold, cargoR, cargoSpeed  trade by air (30.11.2026, tickCargoField):
     //           at most cargoMax cargo planes in the air in the whole world (few, so they cost little);
     //           an airfield sends one about every cargoEvery ticks to a foreign airfield or city within
-    //           cargoR tiles of the Earth (scaled like airR), worth cargoGold of a merchant on that way
-    //           times √(level of the airfield); it flies at cargoSpeed of a bomb and pays on landing
-    cargoMax: 24, cargoEvery: 450, cargoGold: 0.8, cargoR: 900, cargoSpeed: 0.7,
-    tradeMax: 100, tradeSlow: 3, fabGold: 4, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
-    radarUp: 500000, radarUpR: 30
+    //           cargoR tiles of the Earth (scaled like airR), worth cargoGold times an OpenFront merchant on
+    //           that way times √(level of the airfield); it flies at cargoSpeed of a bomb and pays on landing
+    // 16.12.2026 (what pays most, measured on a flat test map): ports paid far the most (a level 3 port
+    //   was paid back in a minute), airfields the least. tradeGold 3.75 -> 1.25 (a third), cargoGold no
+    //   longer times tradeGold: 0.8 x 3.75 = 3 -> 4.2 (+40 %), railGold: a delivery pays 1.5 x G.BAHN.
+    // 17.12.2026: all of it x 1.5 (wish: factories, ports and airfields pay more): tradeGold 1.875,
+    //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
+    cargoMax: 24, cargoEvery: 450, cargoGold: 6.3, railGold: 2.25, cargoR: 900, cargoSpeed: 0.7,
+    tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
+    radarUp: 500000, radarUpR: 30,
+    // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
+    // bots too) runs at attackPace of the usual pace (G.PACE.attack, all versions); free land keeps
+    // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
+    // second (paceOf, capOf)
+    attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    // (17.12.2026, against ping-pong: test/pingpong.js) all attacks together take at most lossMax of a
+    // realm's land per second, at least one tile a tick (realmRoom); below capFrom the cap of one
+    // attack ends, and a realm just under it could fall in a second to several large attacks
+    lossMax: 0.2,
+    // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
+    // borders it (fallPocket, tickFall). Up to pocketAll tiles fall at once; a bigger pocket falls at
+    // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
+    // pocketAll a second. Until 16.12.2026 it was 3 % of the realm a second: in a big realm a pocket was
+    // gone almost at once
+    pocketShare: 0.05, pocketAll: 200,
+    // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 80 per 1000 shown; 17.12.2026: 8, was 5) (on a bot warBot of it, free land nothing);
+    // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
+    // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
+    // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
+    // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
+    warGold: 8, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
+    // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
+    // defence factor a cell keeps (cDef)
+    cellRiver: 4, cellDefMax: 4,
+    // Plan 5, step 1.2, with cells: a building needs buildGap cells all round its own to be the owner's
+    // or water (not at the front); on a landmass under isleMass tiles buildings keep isleStruct of
+    // structDist apart (isleMass: Lenno decides, 400 for a start)
+    buildGap: 1, isleMass: 400, isleStruct: 0.5,
+    // with cells, the front on free land counts this share of its tiles (a front of cells is longer)
+    cellFront: 0.9
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -245,7 +296,7 @@
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, test: false, zellen: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, allTech: false, zellen: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -310,15 +361,22 @@
     this.pathLeg = new G.Pathfinder(map, 160000); this.pathCache = new Map(); this.pathQ = []; this.pathJob = null;
     this.pathNear = new G.Pathfinder(map, 260000); this.nearQ = []; this.nearJob = null;   // short hops: a window of at most 260 000 tiles
     this.lang = !!this.opts.lang;         // mode «Langes Spiel»
-    // «Langes Spiel»: an attack takes the land in pieces of a 4 x 4 block at once (cellExtra), so it
-    // does a sixteenth of the work per tile (plan «Zellen», versuch/zellen.html)
-    this.zell = this.lang && !!this.opts.zellen;   // (still a test: the switch «Stücke 4 × 4 (Test)», off by default)
+    // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
+    // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
+    // Off, the game stays exactly as before (checksums).
+    this.zell = this.lang && !!this.opts.zellen;
+    // plan 5, step 1.2: with the switch the land belongs to cells (cOwner, takeCell); owner per tile
+    // follows it (owner[t] === cOwner[cellAt(t)] for every land tile, checkCells)
+    if (this.zell) { G.cellLayer(map); this.cOwner = new Uint16Array(map.cW * map.cH); }
     const LW = this.lang ? G.LANG.world : 1, LA = this.lang ? G.LANG.air : 1;
     this.langEarly = 0;                  // «Langes Spiel»: ticks a scene adds to the game time for the nuclear weapons
     this.wearFrom = G.LANG.wearFrom;     // «Langes Spiel»: from this tick of play on, over-dense fronts wear (a scene may move it)
     this.reach = LW;                      // share of the usual reach at sea and in the air
     this.pace0 = S * G.PACE.move;         // tiles a train or shell covers per tick
     this.pace = this.pace0 * LW;          // tiles a ship covers per tick
+    // tiles a boat or warship covers per tick: in the version «Langes Spiel – Pixel» (opts.pixel)
+    // slower by G.LANG.pixSea; merchants keep this.pace (15.12.2026)
+    this.paceWar = this.pace * (this.lang && this.opts.pixel ? G.LANG.pixSea : 1);
     this.attackPace = S * G.PACE.attack;  // share of OpenFront's tiles per tick a front takes
     this.R = {
       spawn: 4,
@@ -551,7 +609,41 @@
     if (y > 0) this.fixBorder(t - W);
     if (y < this.H - 1) this.fixBorder(t + W);
   };
-  Game.prototype.conquer = function (p, t, noFix) {   // noFix: the caller fixes the borders (a whole cell at once)
+  // Plan 5, cells (this.zell): the cell of a tile, and taking a whole cell. Every change of owner goes
+  // through takeCell with the switch: conquer and relinquish of one tile take or free its whole cell.
+  Game.prototype.cellAt = function (t) {
+    const W = this.W, C = G.CELL, x = t % W;
+    return (((t - x) / W / C) | 0) * Math.ceil(W / C) + ((x / C) | 0);   // (map.cW, also on the page)
+  };
+  // p takes all land of cell c (p null: the cell falls free); then the borders of the cell and of the
+  // tiles round it once. Returns how many tiles changed hands.
+  Game.prototype.takeCell = function (p, c) {
+    const W = this.W, H = this.H, C = G.CELL, cW = this.map.cW, land = this.map.land, own = this.owner, id = p ? p.id : 0;
+    const bx = (c % cW) * C, by = ((c - c % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
+    this.cOwner[c] = id;
+    let n = 0;
+    for (let y = by; y < ey; y++) for (let x = bx, t = y * W + bx; x < ex; x++, t++) {
+      if (!land[t] || own[t] === id) continue;
+      if (p) this.conquer(p, t, true); else this.relinquish(t, true);
+      n++;
+    }
+    if (!n) return 0;
+    for (let y = by; y < ey; y++) for (let x = bx, t = y * W + bx; x < ex; x++, t++) if (land[t]) this.fixBorder(t);
+    // the ring round the cell, corners left out (as fixAround)
+    for (let x = bx; x < ex; x++) { if (by > 0) this.fixBorder((by - 1) * W + x); if (ey < H) this.fixBorder(ey * W + x); }
+    for (let y = by; y < ey; y++) { if (bx > 0) this.fixBorder(y * W + bx - 1); if (ex < W) this.fixBorder(y * W + ex); }
+    return n;
+  };
+  // Only for tests: whether every land tile has the owner of its cell. Returns the first tile that
+  // does not, or -1.
+  Game.prototype.checkCells = function () {
+    if (!this.zell) return -1;
+    const land = this.map.land, own = this.owner, co = this.cOwner;
+    for (let t = 0; t < this.N; t++) if (land[t] && own[t] !== co[this.cellAt(t)]) return t;
+    return -1;
+  };
+  Game.prototype.conquer = function (p, t, noFix) {   // noFix: from takeCell, which fixes the borders of the whole cell
+    if (this.zell && !noFix) { if (this.owner[t] !== p.id) this.takeCell(p, this.cellAt(t)); return; }
     const own = this.owner, prev = own[t], id = p.id;
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
@@ -571,7 +663,8 @@
     this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
-  Game.prototype.relinquish = function (t) {
+  Game.prototype.relinquish = function (t, noFix) {
+    if (this.zell && !noFix) { if (this.owner[t]) this.takeCell(null, this.cellAt(t)); return; }
     const own = this.owner, prev = own[t];
     if (!prev) return;
     const q = this.players[prev];
@@ -579,7 +672,8 @@
     if (this.lang) this.langTake(null, prev, t);
     if (this.res || this.markt) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
-    this.fixAround(t); this.dirtyFlag.set(t, 2);
+    if (!noFix) this.fixAround(t); else this.markDirty(t);
+    this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.removeUnit(u); }
   };
   Game.prototype.forTiles = function (p, fn) {
@@ -877,34 +971,6 @@
       at.heap.push(key, n);
     }
   };
-  // «Langes Spiel», cells: the other tiles of `tile`'s 4 x 4 block that the attack takes with it:
-  // land of the defender, joined to `tile` inside the block, and inside a thrust's lane. Into
-  // this.cellBuf; returns how many.
-  Game.prototype.cellExtra = function (at, tile) {
-    const own = this.owner, land = this.map.land, W = this.W, H = this.H, tid = at.tid;
-    const buf = this.cellBuf || (this.cellBuf = new Int32Array(17)), q = this.cellQ || (this.cellQ = new Int32Array(16));
-    const x = tile % W, y = (tile - x) / W, bx = x & ~3, by = y & ~3;
-    let n = 0, qh = 0, qt = 0;
-    q[qt++] = tile;
-    while (qh < qt) {
-      const c = q[qh++], cx = c % W, cy = (c - cx) / W;
-      for (let k = 0; k < 4; k++) {
-        let m;
-        if (k === 0) { if (cx === bx) continue; m = c - 1; }
-        else if (k === 1) { if (cx === bx + 3 || cx === W - 1) continue; m = c + 1; }
-        else if (k === 2) { if (cy === by) continue; m = c - W; }
-        else { if (cy === by + 3 || cy === H - 1) continue; m = c + W; }
-        if (!land[m] || own[m] !== tid || m === tile) continue;
-        let seen = false;
-        for (let i = 0; i < n; i++) if (buf[i] === m) { seen = true; break; }
-        if (seen) continue;
-        if (at.lane && !at.reached && !at.lane.has(m)) continue;
-        buf[n++] = m; q[qt++] = m;
-      }
-    }
-    return n;
-  };
-  Game.prototype.inBuf = function (t, n) { const b = this.cellBuf; for (let i = 0; i <= n; i++) if (b[i] === t) return true; return false; };
   Game.prototype.refreshFront = function (at) {
     at.heap.clear(); at.front.clear();
     for (const b of at.a.border) this.addFront(at, b);
@@ -1056,7 +1122,8 @@
       }
     };
     for (const b of p.border) add(b);
-    const step = G.THRUST.speed * this.attackPace, defer = [], MO = G.MOMENTUM;
+    const pace = this.paceOf(t), step = G.THRUST.speed * pace, defer = [], MO = G.MOMENTUM;
+    let capC = 0;   // «Langes Spiel»: the share of a tile left over of the cap, as tickAttack (capOf)
     let left = troops, count = 0, head = start, limit = start, carry = 0, reach = 0, done = false, won = false;
     // momentum as the fight has it (switch `schwung`): starts where the thrust breaks in
     const mom0 = this.schwung && t ? this.momentumStart(p, [route.entry]) : -1;
@@ -1065,9 +1132,11 @@
       limit = Math.max(limit - step, head - 3 * step);
       const dAvg = tT / Math.max(1, tN);
       const n = front.size + 2;
-      let budget = (t ? 1 : n * (p.type === PT.BOT ? 1.9 : 2)) * this.attackPace + carry;
+      let budget = (t ? 1 : n * (p.type === PT.BOT ? 1.9 : 2)) * pace + carry;
       if (budget <= 0) { carry = budget; continue; }
+      let cap = t && this.lang && tN >= G.LANG.capFrom ? tN * G.LANG.capShare / 10 + capC : Infinity;
       while (budget > 0) {
+        if (cap < 1) { budget = 0; break; }
         if (heap.n === 0) { if (!defer.length) done = true; break; }
         const tile = heap.pop();
         front.delete(tile);
@@ -1111,7 +1180,7 @@
           loss = p.type === PT.BOT ? mag / 10 : mag / 5;
           used = within(2000 * Math.max(10, speed) / Math.max(1, left), 5, 100);
         }
-        budget -= used; left -= loss; taken.add(tile); count++;
+        budget -= used; left -= loss; taken.add(tile); count++; cap--;
         if (dt !== undefined && dt < head) head = dt;
         if (start > 0 && dt !== undefined) reach = Math.max(reach, 1 - dt / start);
         if (left < 1) { left = 0; done = true; break; }
@@ -1120,6 +1189,7 @@
         add(tile);
       }
       carry = Math.min(0, budget);
+      if (cap !== Infinity) capC = Math.max(0, Math.min(1, cap));
       for (let i = 0; i < defer.length; i++) { if (!taken.has(defer[i])) { front.add(defer[i]); heap.push(T + 1 + i * 1e-3, defer[i]); } }
       defer.length = 0;
     }
@@ -1192,6 +1262,7 @@
     if (t) {
       if (t === a || !t.alive || this.friendly(a, t)) return null;
       if (this.ticks < this.immuneUntil) return null;
+      if (!this.mayWar(a, t)) { this.attackWhy = this.lockWhy(a); return null; }   // src/04c_lang.js
     }
     // A thrust needs a way; reinforcing one that aims close by joins it instead of starting another.
     let route = null, join = null, spot = -1, rad = 0;
@@ -1318,13 +1389,28 @@
   // cost of a tick's budget, shared over the front. `mag` and `speed` carry ground, defence posts
   // and fallout. On top the cell's density `dk`, mild on purpose (a buffer that deters, no wall:
   // time x √dk, price x dk^0.25, so three times as dense is 1.7 times as slow and 1.3 times as
-  // dear; until later on 23.11.2026 time x dk, price x √dk) and its hold (cut off).
+  // dear; until later on 23.11.2026 time x dk, price x √dk) and its hold (cut off). The density
+  // counts from `densMin` up, here for the fight and the preview of a thrust alike; what falls of
+  // the defender (`postTake`) goes by the real density.
   Game.prototype.tileLoss = function (mag, R, dAvg, dk, holdF, botHit, traitor) {
-    return mag * (botHit ? 0.7 : 1) * traitor * within(R, this.lang ? G.LANG.rFloor[0] : 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(dk, G.COMBAT.dLoss) * holdF;
+    return mag * (botHit ? 0.7 : 1) * traitor * within(R, this.lang ? G.LANG.rFloor[0] : 0.6, 2) * (0.463 + 0.0039 * dAvg) * Math.pow(Math.max(dk, G.COMBAT.densMin), G.COMBAT.dLoss) * holdF;
   };
   Game.prototype.tileTime = function (speed, R, dk, traitor, front) {
-    return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(dk, G.COMBAT.dTime);
+    return within(R, this.lang ? G.LANG.rFloor[1] : 0.82, 7.5) * within(R / 20, 1, 50) / 8.55 * speed * (traitor < 1 ? 0.5 : 1) / Math.max(1, front + 1) * Math.pow(Math.max(dk, G.COMBAT.densMin), G.COMBAT.dTime);
   };
+
+  // The pace of an attack: against a realm in «Langes Spiel» slower by G.LANG.attackPace, on free
+  // land and in the other versions as ever.
+  Game.prototype.paceOf = function (t) { return t && this.lang ? this.attackPace * G.LANG.attackPace : this.attackPace; };
+  // Tiles one attack may take of realm t per tick: in «Langes Spiel» from G.LANG.capFrom tiles on at
+  // most G.LANG.capShare of the realm per second (ten ticks), otherwise no limit.
+  // «Langes Spiel»: how many tiles realm t may lose to all attacks together this tick (lossMax of its land
+  // at the start of the tick per second, at least 1); t.lossN counts what it has lost in it.
+  Game.prototype.realmRoom = function (t) {
+    if (t.lossT !== this.ticks) { t.lossT = this.ticks; t.lossN = 0; t.lossA = Math.max(1, t.tiles * G.LANG.lossMax / 10); }
+    return t.lossA;
+  };
+  Game.prototype.capOf = function (t) { return t && this.lang && t.tiles >= G.LANG.capFrom ? t.tiles * G.LANG.capShare / 10 : Infinity; };
 
   Game.prototype.tickAttack = function (at) {
     const a = at.a, tid = at.tid, t = tid ? this.players[tid] : null;
@@ -1332,8 +1418,11 @@
     if (t && (!t.alive || this.friendly(a, t))) { this.endAttack(at, true); return; }
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
+    if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
     const own = this.owner, map = this.map, mg = map.mag, W = this.W, H = this.H, aid = a.id;
-    const n = at.front.size + this.rng.int(0, 5);
+    // plan 5, cells: on free land the budget grows with the front, and a front of cells is about a
+    // tenth longer than one of tiles (test/kampf.js zellen): counted at G.LANG.cellFront of it
+    const n = (this.zell && !t ? at.front.size * G.LANG.cellFront : at.front.size) + this.rng.int(0, 5);
     const CB = G.COMBAT, dAvg = t ? t.troops / Math.max(1, t.tiles) : 0;
     const narrow = at.goal >= 0 || at.spot >= 0;
     // («Feste Grenzen» capped until 23.11.2026 what a narrow attack could bring to bear, two per
@@ -1343,7 +1432,12 @@
     // What the front may take this tick: against a realm a whole tick, each tile a share of it
     // (OpenFront, tileTime); on free land a few tiles per tile of front. A tile that costs more
     // than is left is paid off over the following ticks (`carry`).
-    let budget = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * this.attackPace + (at.carry || 0);
+    const pace = this.paceOf(t);
+    let budget = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace + (at.carry || 0);
+    // «Langes Spiel»: what this attack may still take of a large realm this tick (capOf); a share of a
+    // tile left over is kept for the next tick
+    let cap = this.capOf(t);
+    if (cap !== Infinity) cap += at.capC || 0;
     // A narrow attack with momentum that has taken nothing for `stall` ticks has stuck fast: it
     // halts like one out of momentum, its troops stay as defenders. Before 23.11.2026 it could sit
     // there for minutes paying off one dear tile, with its troops tied up and nothing to see.
@@ -1366,14 +1460,17 @@
     // `limit` moves toward the goal by `step` every tick, but runs at most three steps ahead of the
     // head, so a thrust that was held up does not leap forward afterwards.
     if (aimed) {
-      const step = G.THRUST.speed * this.attackPace;
+      const step = G.THRUST.speed * pace;
       if (at.head === undefined) at.head = at.limit = at.dist.get(at.path[0]) || 0;
       at.limit = Math.max(at.limit - step, at.head - 3 * step);
     }
     const headLimit = aimed ? at.limit : 0;
+    const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
     let guard = 0;
     while (budget > 0) {
+      if (room && t.lossN >= room) { budget = 0; break; }
       if (at.troops < 1) { if (at.want > 0) { at.carry = 0; return; } this.endAttack(at, false); return; }
+      if (cap < 1) { budget = 0; break; }   // the share of this second is taken: the rest of the budget lapses
       if (at.goal >= 0 && !at.reached && own[at.goal] !== tid) {
         // the goal has fallen (to us or to someone else): from now on the thrust widens around it
         at.reached = true; this.refreshFront(at);
@@ -1396,17 +1493,31 @@
         if (dt !== undefined && dt < headLimit) { defer.push(tile); continue; }
       }
       this.addFront(at, tile);
-      // «Langes Spiel», cells: the rest of this tile's 4 x 4 block that the defender holds comes
-      // along, paid as that many tiles like this one (kc)
-      const ne = this.zell ? this.cellExtra(at, tile) : 0, kc = 1 + ne;
+      // plan 5, cells: the whole cell of this tile comes along (all of it is the defender's, checkCells),
+      // paid as that many tiles like this one (kc); with the switch off kc is 1 and nothing changes
+      const cc = this.zell ? this.cellAt(tile) : -1, kc = cc >= 0 ? map.cLand[cc] : 1;
       const m = mg[tile];
       // what the ground adds, as factors over open lowland
-      let gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5, gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
-      gl *= G.groundLoss(map, tile); gs *= G.groundSpeed(map, tile);
-      if (cov) {
-        const f = ft[tile];
-        if (f & 2) { gl *= TR.greatLoss; gs *= TR.greatSpeed; }
-        else if (f & 1) { gl *= TR.riverLoss; gs *= TR.riverSpeed; }
+      let gl, gs, cs = 0;
+      if (cc >= 0) {
+        // plan 5, cells: the ground of the cell in the direction of the attack (cSpd, from the cell it
+        // comes from), its defence (cDef) and a river on the edge it crosses (cRiv), G.cellLayer
+        const cW = map.cW, d = x > 0 && own[tile - 1] === aid ? 1 : x < W - 1 && own[tile + 1] === aid ? 3 : y > 0 && own[tile - W] === aid ? 2 : 0;
+        const from = d === 1 ? cc - 1 : d === 3 ? cc + 1 : d === 2 ? cc - cW : cc + cW;
+        cs = from >= 0 && from < map.cLand.length ? map.cSpd[from * 4 + d] : 0;
+        if (cs) {
+          gs = 128 / cs; gl = map.cDef[cc] / 64;
+          if (map.cRiv[from] & (1 << d)) { gs *= G.LANG.cellRiver; gl *= TR.riverLoss; }
+        }
+      }
+      if (!cs) {
+        gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5; gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
+        gl *= G.groundLoss(map, tile); gs *= G.groundSpeed(map, tile);
+        if (cov) {
+          const f = ft[tile];
+          if (f & 2) { gl *= TR.greatLoss; gs *= TR.greatSpeed; }
+          else if (f & 1) { gl *= TR.riverLoss; gs *= TR.riverSpeed; }
+        }
       }
       // Ground, defence posts and fallout weigh fully against a realm (as OpenFront); empty land is
       // taken almost as fast in the mountains as on the plain (`TR.free`).
@@ -1464,25 +1575,17 @@
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
-      budget -= kc * used; at.troops -= kc * loss;
+      budget -= kc * used; at.troops -= kc * loss; cap -= kc;
+      if (room) t.lossN += kc;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
       at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
-      if (ne) {
-        // the whole piece, then its borders once: each tile and the neighbours outside the piece
-        const cb = this.cellBuf;
-        cb[ne] = tile;
-        for (let i = 0; i <= ne; i++) { this.conquer(a, cb[i], true); at.front.delete(cb[i]); }
-        for (let i = 0; i <= ne; i++) {
-          const c = cb[i], cx = c % W;
-          this.fixBorder(c);
-          if (cx > 0 && !this.inBuf(c - 1, ne)) this.fixBorder(c - 1);
-          if (cx < W - 1 && !this.inBuf(c + 1, ne)) this.fixBorder(c + 1);
-          if (c >= W && !this.inBuf(c - W, ne)) this.fixBorder(c - W);
-          if (c + W < this.N && !this.inBuf(c + W, ne)) this.fixBorder(c + W);
-        }
-        for (let i = 0; i < ne; i++) this.addFront(at, cb[i]);
+      if (cc >= 0) {
+        // the whole cell, then the defender's tiles round it onto the front
+        this.takeCell(a, cc);
+        const C = G.CELL, cW = map.cW, bx = (cc % cW) * C, by = ((cc - cc % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
+        for (let yy = by; yy < ey; yy++) for (let xx = bx, q = yy * W + bx; xx < ex; xx++, q++) if (q !== tile && map.land[q]) { at.front.delete(q); this.addFront(at, q); }
       } else this.conquer(a, tile);
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
@@ -1494,6 +1597,9 @@
       }
     }
     at.carry = Math.min(0, budget);
+    // plan 5, cells: what a cell took beyond this tick's share is owed to the next ticks (debt), so
+    // cells go no faster than tiles
+    if (cap !== Infinity) at.capC = this.zell ? Math.min(1, cap) : Math.max(0, Math.min(1, cap));
     this.redefer(at, defer);
   };
   // Tiles a thrust's head had to leave for later go back onto its front for the next tick.
@@ -1530,6 +1636,7 @@
   G.LAND_GOLD = 60;
   G.BOT_LOOT = 0.5;       // a conquered bot pays half (its gold and the bounty; 30.11.2026, was 0.8)
   Game.prototype.bounty = function (t) {
+    if (this.lang) return 0;   // «Langes Spiel», plan 4: no bounty, the victor gets only the loser's gold (16.12.2026)
     const b = Math.max(t.peak || 0, t.tiles) * G.LAND_GOLD;
     return t.type === PT.BOT ? Math.round((b + G.BOT_BOUNTY) * G.BOT_LOOT) : Math.round(b);
   };
@@ -1553,8 +1660,29 @@
 
   // ---------- cut-off pockets ----------
   Game.prototype.removeClusters = function (p) {
+    const clusters = this.zell ? this.cellClusters(p) : [];
+    if (!this.zell) this.tileClusters(p, clusters);
+    if (!clusters.length) return;
+    let mi = 0;
+    for (let i = 1; i < clusters.length; i++) if (clusters[i].length > clusters[mi].length) mi = i;
+    for (let i = 0; i < clusters.length; i++) {
+      if (p.tiles <= 0) return;
+      // With pockets that hold out (`kessel`, Grenzland) the main body of a realm is never handed
+      // over for being enclosed: it has to be conquered. OpenFront (and Feste Grenzen) give it away.
+      if (i === mi && this.kessel && p.post) continue;
+      const cl = this.zell ? this.cellEdge(p, clusters[i]) : clusters[i];
+      if (!(i === mi ? this.enclosed(p, cl) : this.surrounded(p, cl))) continue;
+      // a pocket of a person or a nation holds out for a while (`G.KESSEL`) before it gives up;
+      // meanwhile it can break out or be relieved, and its troops starve (03b_posture.js)
+      if (this.kessel && p.post && !this.pocketReady(p, cl)) continue;
+      if (this.lang) this.fallPocket(p, cl);   // «Langes Spiel»: bit by bit, to those who border it
+      else this.capturePocket(p, cl);
+    }
+  };
+  // The edge of a realm in clusters: its border tiles joined by their eight neighbours.
+  Game.prototype.tileClusters = function (p, clusters) {
     const W = this.W, H = this.H, own = this.owner, id = p.id, st = this.stamp, sid = this.nextSid();
-    const border = p.border, eb = this.edge, clusters = [];
+    const border = p.border, eb = this.edge;
     for (const start of border) {
       if (st[start] === sid) continue;
       const cl = [start];
@@ -1574,20 +1702,48 @@
       }
       clusters.push(cl);
     }
-    if (!clusters.length) return;
-    let mi = 0;
-    for (let i = 1; i < clusters.length; i++) if (clusters[i].length > clusters[mi].length) mi = i;
-    for (let i = 0; i < clusters.length; i++) {
-      if (p.tiles <= 0) return;
-      // With pockets that hold out (`kessel`, Grenzland) the main body of a realm is never handed
-      // over for being enclosed: it has to be conquered. OpenFront (and Feste Grenzen) give it away.
-      if (i === mi && this.kessel && p.post) continue;
-      if (!(i === mi ? this.enclosed(p, clusters[i]) : this.surrounded(p, clusters[i]))) continue;
-      // a pocket of a person or a nation holds out for a while (`G.KESSEL`) before it gives up;
-      // meanwhile it can break out or be relieved, and its troops starve (03b_posture.js)
-      if (this.kessel && p.post && !this.pocketReady(p, clusters[i])) continue;
-      this.capturePocket(p, clusters[i]);
+  };
+  // Plan 5, cells (this.zell): a fresh mark for one search over the cells (cSt), as nextSid for tiles.
+  Game.prototype.cellSid = function () {
+    if (!this.cSt) this.cSt = new Uint32Array(Math.ceil(this.W / G.CELL) * Math.ceil(this.H / G.CELL));
+    if (++this.cSid > 4e9 || !this.cSid) { this.cSid = 1; this.cSt.fill(0); }
+    return this.cSid;
+  };
+  // The cells holding p's border, in clusters joined by their eight neighbours: 16 times fewer steps
+  // than the tiles. Sizes in border tiles, as tileClusters, so the main body is the largest.
+  Game.prototype.cellClusters = function (p) {
+    const cW = Math.ceil(this.W / G.CELL), cH = Math.ceil(this.H / G.CELL), st = this.cSt || (this.cellSid(), this.cSt);
+    const mark = this.cellSid(), seen = this.cellSid(), cells = [], clusters = [];
+    for (const t of p.border) { const c = this.cellAt(t); if (st[c] !== mark) { st[c] = mark; cells.push(c); } }
+    for (let s = 0; s < cells.length; s++) {
+      if (st[cells[s]] === seen) continue;
+      const cl = [cells[s]];
+      st[cells[s]] = seen;
+      for (let i = 0; i < cl.length; i++) {
+        const c = cl[i], x = c % cW, y = (c - x) / cW;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= cH) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= cW || (!dx && !dy)) continue;
+            const n = yy * cW + xx;
+            if (st[n] === mark) { st[n] = seen; cl.push(n); }
+          }
+        }
+      }
+      clusters.push(cl);
     }
+    return clusters;
+  };
+  // The border tiles of p in a cluster of cells (what the checks of a pocket read).
+  Game.prototype.cellEdge = function (p, cl) {
+    const W = this.W, H = this.H, C = G.CELL, cW = Math.ceil(W / C), own = this.owner, eb = this.edge, id = p.id, out = [];
+    for (let i = 0; i < cl.length; i++) {
+      const c = cl[i], bx = (c % cW) * C, by = ((c - c % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
+      for (let y = by; y < ey; y++) for (let x = bx, t = y * W + bx; x < ex; x++, t++) if (own[t] === id && (eb[t >> 5] & (1 << (t & 31)))) out.push(t);
+    }
+    return out;
   };
   // How long a pocket has been one: every tile remembers when it was first seen in a pocket and
   // when last; a pocket seen again within `G.KESSEL_GAP` ticks keeps its start. True once it has
@@ -1645,6 +1801,126 @@
     }
     return ex1 >= 0 && ex0 <= cx0 && ey0 <= cy0 && ex1 >= cx1 && ey1 >= cy1;
   };
+  // «Langes Spiel» (16.12.2026, plan 3, step 2, doku/plan-3-spielregeln.md): a pocket no longer falls in one
+  // go to whoever has the biggest attack on the realm. It falls from its edge inward (the whole pocket in
+  // layers, a search from every tile of its edge), each tile to the neighbour with the most sides on it
+  // (so who encircled it gets it, shared as they border it), G.LANG.pocketShare of the pocket a second.
+  // The job (p.fall) is worked off every tick (tickFall); a pocket already falling is not started again.
+  Game.prototype.fallPocket = function (p, cl) {
+    const jobs = p.fall || (p.fall = []);
+    if (this.zell) { this.fallPocketCells(p, cl, jobs); return; }
+    for (let k = 0; k < jobs.length; k++) if (jobs[k].set.has(cl[0])) return;
+    const W = this.W, H = this.H, own = this.owner, id = p.id, set = new Set(), list = [], count = new Map();
+    for (let i = 0; i < cl.length; i++) if (own[cl[i]] === id && !set.has(cl[i])) { set.add(cl[i]); list.push(cl[i]); }
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i], x = t % W, y = (t - x) / W;
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x, ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx, o = own[n];
+        if (o === id) { if (!set.has(n)) { set.add(n); list.push(n); } } else if (o) count.set(o, (count.get(o) || 0) + 1);
+      }
+    }
+    // for a tile with no foreign side (only water or free land round it): the neighbour with the most contact
+    let taker = 0, best = 0;
+    for (const e of count) if (e[1] > best && !this.friendly(p, this.players[e[0]])) { best = e[1]; taker = e[0]; }
+    if (!taker || !list.length) return;
+    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: list.length <= G.LANG.pocketAll ? Infinity : Math.max(G.LANG.pocketAll, G.LANG.pocketShare * list.length) / 10 });
+  };
+  // Plan 5, cells: the same over the cells of the pocket (set: cells, list: one tile of each, from the
+  // edge inward); its tempo counts the tiles (pocketAll, pocketShare), tickFall takes a cell at a time.
+  Game.prototype.fallPocketCells = function (p, cl, jobs) {
+    const W = this.W, H = this.H, C = G.CELL, cW = Math.ceil(W / C), cH = Math.ceil(H / C), co = this.cOwner, cLand = this.map.cLand, land = this.map.land, id = p.id;
+    const c0 = this.cellAt(cl[0]);
+    for (let k = 0; k < jobs.length; k++) if (jobs[k].set.has(c0)) return;
+    const set = new Set(), cells = [], list = [], count = new Map();
+    for (let i = 0; i < cl.length; i++) { const c = this.cellAt(cl[i]); if (co[c] === id && !set.has(c)) { set.add(c); cells.push(c); list.push(cl[i]); } }
+    let n = 0;
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i], x = c % cW, y = (c - x) / cW;
+      n += cLand[c];
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x, ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= cW || ny >= cH) continue;
+        const d = ny * cW + nx, o = co[d];
+        if (o === id) {
+          if (!set.has(d)) {
+            set.add(d); cells.push(d);
+            let r = -1;   // a tile of it, the first land in it
+            for (let yy = ny * C; yy < Math.min(H, ny * C + C) && r < 0; yy++) for (let xx = nx * C, t = yy * W + xx; xx < Math.min(W, nx * C + C); xx++, t++) if (land[t]) { r = t; break; }
+            list.push(r);
+          }
+        } else if (o && cLand[d]) count.set(o, (count.get(o) || 0) + 1);
+      }
+    }
+    let taker = 0, best = 0;
+    for (const e of count) if (e[1] > best && !this.friendly(p, this.players[e[0]])) { best = e[1]; taker = e[0]; }
+    if (!taker || !list.length) return;
+    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: n <= G.LANG.pocketAll ? Infinity : Math.max(G.LANG.pocketAll, G.LANG.pocketShare * n) / 10 });
+  };
+  // Plan 5, cells: the neighbour (not friendly to p) with the most tiles along the outside of t's cell,
+  // 0 if none; -1 if p's own land outside the pocket touches it (the pocket is relieved).
+  Game.prototype.fallCell = function (p, j, t) {
+    const W = this.W, H = this.H, C = G.CELL, own = this.owner, id = p.id;
+    const x0 = t % W - (t % W) % C, y0 = ((t - t % W) / W) - ((t - t % W) / W) % C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C);
+    const cnt = this.fallCnt || (this.fallCnt = new Map());
+    cnt.clear();
+    for (let k = 0; k < 4; k++) {   // left, right, up, down: on a tie the first wins, as for a tile
+      const vert = k >= 2, fixed = k === 0 ? x0 - 1 : k === 1 ? x1 : k === 2 ? y0 - 1 : y1;
+      if (fixed < 0 || (vert ? fixed >= H : fixed >= W)) continue;
+      for (let i = vert ? x0 : y0; i < (vert ? x1 : y1); i++) {
+        const n = vert ? fixed * W + i : i * W + fixed, o = own[n];
+        if (!o) continue;
+        if (o === id) { if (!j.set.has(this.cellAt(n))) return -1; continue; }
+        cnt.set(o, (cnt.get(o) || 0) + 1);
+      }
+    }
+    let bo = 0, bc = 0;
+    for (const e of cnt) if (e[1] > bc && !this.friendly(p, this.players[e[0]])) { bc = e[1]; bo = e[0]; }
+    return bo;
+  };
+  Game.prototype.tickFall = function (p) {
+    const W = this.W, H = this.H, own = this.owner, id = p.id, jobs = p.fall;
+    for (let k = jobs.length - 1; k >= 0; k--) {
+      const j = jobs[k];
+      let last = null;
+      j.acc = Math.min(j.acc + j.n, 2 * j.n);
+      while (j.acc >= 1 && j.i < j.list.length) {
+        const t = j.list[j.i++];
+        if (own[t] !== id) continue;
+        const x = t % W, y = (t - x) / W;
+        let bo = 0, bc = 0, free = false;
+        if (this.zell) {
+          // plan 5, cells: who touches the cell most, counted over the tiles round it
+          const r = this.fallCell(p, j, t);
+          if (r < 0) { j.i = j.list.length; break; }   // relieved
+          bo = r;
+        }
+        for (let a = 0; a < 4 && !free && !this.zell; a++) {
+          const ax = a === 0 ? x - 1 : a === 1 ? x + 1 : x, ay = a === 2 ? y - 1 : a === 3 ? y + 1 : y;
+          if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue;
+          const o = own[ay * W + ax];
+          if (o === id) { if (!j.set.has(this.zell ? this.cellAt(ay * W + ax) : ay * W + ax)) free = true; continue; }   // own land outside the pocket: relieved
+          if (!o || o === bo) continue;
+          let c = 0;
+          for (let b = 0; b < 4; b++) {
+            const bx = b === 0 ? x - 1 : b === 1 ? x + 1 : x, by = b === 2 ? y - 1 : b === 3 ? y + 1 : y;
+            if (bx >= 0 && by >= 0 && bx < W && by < H && own[by * W + bx] === o) c++;
+          }
+          if (c > bc && !this.friendly(p, this.players[o])) { bc = c; bo = o; }
+        }
+        if (free) { j.i = j.list.length; break; }   // the pocket is relieved: what is left holds
+        const q = this.players[bo || j.taker];
+        if (!q || !q.alive || this.friendly(p, q)) continue;
+        const pt = p.tiles;
+        this.conquer(q, t); j.acc -= this.zell ? pt - p.tiles : 1; last = q;   // plan 5: a cell counts as its tiles
+        if (p.tiles <= 0) break;
+      }
+      if (j.i >= j.list.length) jobs.splice(k, 1);
+      if (last && p.tiles > 0 && p.tiles < 100) { this.finishOff(last, p); jobs.length = 0; return; }   // as tickAttack: a sliver is absorbed, gold included
+      if (p.tiles <= 0) { jobs.length = 0; return; }
+    }
+  };
   Game.prototype.capturePocket = function (p, cl) {
     const W = this.W, H = this.H, own = this.owner, id = p.id;
     const count = new Map();
@@ -1672,6 +1948,23 @@
       }
     }
     if (!taker) return;
+    if (this.zell) {
+      // plan 5, cells: the pocket by its cells
+      const cW = Math.ceil(W / G.CELL), cH = Math.ceil(H / G.CELL), co = this.cOwner, cs = this.cSt || (this.cellSid(), this.cSt), s = this.cellSid(), c0 = this.cellAt(cl[0]), lst = [c0];
+      let tn = 0;
+      cs[c0] = s;
+      for (let i = 0; i < lst.length; i++) {
+        const c = lst[i], x = c % cW, y = (c - x) / cW;
+        tn += this.map.cLand[c];
+        if (x > 0 && co[c - 1] === id && cs[c - 1] !== s) { cs[c - 1] = s; lst.push(c - 1); }
+        if (x < cW - 1 && co[c + 1] === id && cs[c + 1] !== s) { cs[c + 1] = s; lst.push(c + 1); }
+        if (y > 0 && co[c - cW] === id && cs[c - cW] !== s) { cs[c - cW] = s; lst.push(c - cW); }
+        if (y < cH - 1 && co[c + cW] === id && cs[c + cW] !== s) { cs[c + cW] = s; lst.push(c + cW); }
+      }
+      if (tn === p.tiles) this.loot(taker, p);
+      for (let i = 0; i < lst.length; i++) this.takeCell(taker, lst[i]);
+      return;
+    }
     const st = this.stamp, sid = this.nextSid(), q = this.qFor(p.tiles + 1);   // only own tiles
     let qh = 0, qt = 0;
     q[qt++] = cl[0]; st[cl[0]] = sid;
@@ -1750,6 +2043,17 @@
       p.gold += this.goldRate(p);
     }
     if (this.opts.infiniteGold) for (let i = 0; i < this.humans.length; i++) if (this.humans[i].alive) this.humans[i].gold = 1e9;
+    // option «Alle Forschung» (Langes Spiel): every step of the research tree done for the human players
+    // from the start, both sides of an «or» too, without a message for each
+    if (this.opts.allTech && this.lang) for (let i = 0; i < this.humans.length; i++) {
+      const p = this.humans[i];
+      if (!p.alive || p.techAll) continue;
+      p.techAll = 1;
+      const tech = p.tech || (p.tech = {});
+      for (const t of G.TECH) tech[t.id] = 1;
+      if (p.lab) p.lab.length = 0;
+      for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
+    }
 
     const at = this.attacks;
     for (let i = 0; i < at.length; i++) if (at[i].active) this.tickAttack(at[i]);
@@ -1773,6 +2077,7 @@
       if ((T + i * 7) % 20 === 0 && p.lastChange >= (p.boxAt || 0)) { p.boxAt = T; this.shrinkBox(p); }
       if (p.ai) p.ai.tick();
       if ((T + i * 3) % 20 === 0 && (p.lastChange >= p.lastCluster || T - (p.pocketWait || -1e9) <= 40)) { p.lastCluster = T; this.removeClusters(p); }
+      if (p.fall && p.fall.length && p.alive) this.tickFall(p);   // «Langes Spiel»: pockets falling bit by bit
     }
     if (T % 10 === 0) this.tickDiplomacy();
     this.reap();
@@ -1879,6 +2184,7 @@
     const q = res.target;
     if (q && this.friendly(p, q)) { res.why = 'Verbündet'; return res; }
     if (q && this.ticks < this.immuneUntil) { res.why = 'Schonfrist: Spieler sind noch geschützt'; return res; }
+    if (q && !this.mayWar(p, q)) { res.why = this.lockWhy(p); res.locked = true; return res; }   // «Langes Spiel», src/04c_lang.js
     // A realm is attacked by land only where it can be reached by land: on an island of theirs
     // that we do not border, a tap sends a boat instead (even while a land attack on them runs).
     if (q ? this.sharesBorder(p, tid, this.landBody()[tile]) : this.tnTouches(p, tile)) res.canAttack = true;
@@ -1889,7 +2195,7 @@
   // Attack over land if there is a shared border, otherwise by sea.
   Game.prototype.strike = function (p, tile, ratio) {
     const a = this.actionsAt(p, tile);
-    if (a.canAttack) return this.attack(p, a.tid, p.troops * ratio, -1, tile) ? '' : 'Zu wenig Truppen';
+    if (a.canAttack) return this.attack(p, a.tid, p.troops * ratio, -1, tile) ? '' : (this.attackWhy || 'Zu wenig Truppen');
     if (a.boat) return this.sendBoat(p, a.boat, p.troops * ratio) ? '' : 'Boot kann nicht auslaufen';
     return a.why;
   };
@@ -1945,6 +2251,8 @@
       case 'fund': return this.lang ? this.setFund(p, c.v) : 'Nicht möglich';
       case 'research': return this.lang && G.TECH_BY[c.id] ? this.research(p, c.id, tileOk ? c.t : -1) : 'Nicht möglich';
       case 'resstop': return this.lang && G.TECH_BY[c.id] ? this.researchStop(p, c.id) : 'Nicht möglich';
+      case 'queue': return this.lang && G.TECH_BY[c.id] ? this.enqueue(p, c.id) : 'Nicht möglich';
+      case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';

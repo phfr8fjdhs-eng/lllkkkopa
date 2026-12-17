@@ -10,6 +10,8 @@
 //
 //   node test/kampf.js            all scenarios
 //   node test/kampf.js gross      only scenarios whose name contains "gross"
+//   node test/kampf.js zellen     plan 5: «Langes Spiel» with and without cells (opts.zellen), the same
+//                                 arena laid out in whole cells; tiles a second may differ at most 5 %
 const fs = require('fs'), path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
@@ -396,6 +398,73 @@ function runThrustIn(g, h, foe, mode, share) {
     const pk = pocket(map);
     console.log('Kessel: ' + pk.cut + ' Zellen abgeschnitten, Truppen darin ' + K(pk.p0) + ' -> ' + K(pk.p1) + ' in 30 s, im Hauptland ' + K(pk.main0) + ' -> ' + K(pk.main1));
     if (!(pk.cut > 0 && pk.p1 < pk.p0 * 0.15 && pk.main1 > pk.main0 * 0.95)) { bad++; console.log('  FAIL: der Kessel fällt nicht oder das Hauptland leidet mit'); }
+  }
+  if (only === 'zellen') {
+    // Plan 5, step 1.2 (doku/plan-5-leistung.md): taking land in cells must be as fast as tile by tile,
+    // on free land and against a realm (at most 5 % apart)
+    G.cellLayer(map);
+    const C = G.CELL, cW = map.cW;
+    const zArena = (sc, zell) => {
+      const g = new G.Game(map, { seed: 11, bots: 0, difficulty: 1, spawnTicks: 10, lang: true, zellen: zell });
+      g.setup({ name: 'Angreifer', color: [220, 60, 50] });
+      const h = g.human, W = g.W, land = map.land;
+      let seed = -1;
+      for (let r = 0; r < 400 && seed < 0; r++) { const t = Math.round(g.H * 0.3) * W + Math.round(W * 0.72) + r; if (land[t] && g.canSpawnAt(t)) seed = t; }
+      g.spawn(h, seed);
+      while (g.phase !== 'play') g.tick();
+      for (const p of g.players) if (p) p.ai = null;
+      g.troopGrowth = function () { return 0; };
+      g.immuneUntil = 0;
+      let foe = null;
+      for (const p of g.players) if (p && p !== h && p.alive && p.type === G.PT.NATION) { foe = p; break; }
+      // a blob of whole cells round the seed, the west the attacker's, the east the defender's
+      const c0 = g.cellAt(seed), seen = new Set([c0]), q = [c0];
+      let n = 0;
+      for (let i = 0; i < q.length && n < sc.at + sc.dt; i++) {
+        const c = q[i];
+        n += map.cLand[c];
+        for (const d of [c - 1, c + 1, c - cW, c + cW]) if (d >= 0 && d < map.cLand.length && map.cLand[d] === C * C && !seen.has(d)) { seen.add(d); q.push(d); }
+      }
+      q.length = Math.min(q.length, Math.ceil((sc.at + sc.dt) / (C * C)));
+      q.sort((x, y) => (x % cW) - (y % cW) || x - y);
+      const na = Math.round(sc.at / (C * C));
+      for (const p of [h, foe]) for (let t = 0; t < g.N; t++) if (g.owner[t] === p.id) g.relinquish(t);
+      const tilesOf = (c) => { const r = [], bx = (c % cW) * C, by = ((c / cW) | 0) * C; for (let y = by; y < by + C; y++) for (let x = bx; x < bx + C; x++) r.push(y * W + x); return r; };
+      q.forEach((c, i) => { if (i < na || sc.dt) for (const t of tilesOf(c)) if (land[t]) g.conquer(i < na ? h : foe, t); });
+      h.troops = sc.aT; if (foe.alive) foe.troops = sc.dT;
+      if (h.post) { for (const c of h.post.cells.values()) c.u = c.n; h.post.H = h.tiles; }
+      for (let i = 0; i < 20; i++) g.tick();
+      h.troops = sc.aT; if (foe.alive) foe.troops = sc.dT;
+      return { g: g, h: h, foe: foe };
+    };
+    // measured over a fixed share: free land until `want` tiles are taken, a realm until half of it
+    // has fallen (both while the attack still has troops to spare)
+    const ZS = [
+      { name: 'freies Land: 2000 Felder, 400K mit 50 %, bis 3000 Felder', at: 2000, dt: 0, aT: 400000, dT: 0, r: 0.5, want: 3000 },
+      { name: 'freies Land: 300 Felder, 200K mit 50 %, bis 1500 Felder', at: 300, dt: 0, aT: 200000, dT: 0, r: 0.5, want: 1500 },
+      { name: 'gegen Spieler: 300K gegen 40K auf 4000 Feldern, 50 %, bis zur Hälfte', at: 3000, dt: 4000, aT: 300000, dT: 40000, r: 0.5 },
+      { name: 'gegen Spieler: 400K gegen 100K auf 8000 Feldern, 65 %, bis zur Hälfte', at: 12000, dt: 8000, aT: 400000, dT: 100000, r: 0.65 }
+    ];
+    for (const sc of ZS) {
+      const res = [false, true].map((zell) => {
+        const A = zArena(sc, zell), g = A.g, h = A.h, foe = A.foe, t0 = h.tiles, f0 = foe.alive ? foe.tiles : 0;
+        g.attack(h, sc.dt ? foe.id : 0, h.troops * sc.r, -1, -1, 0);
+        let k = 0, inv = -1, fsum = 0, fn = 0;
+        const want = sc.dt ? Math.round(f0 / 2) : sc.want;
+        for (; k < LIMIT && h.out.some((a) => a.active) && h.tiles - t0 < want; k++) {
+          if (process.env.DBG) { const at = h.out.find((a) => a.active); if (at) { fsum += at.front.size; fn++; } }
+          g.tick(); g.dirtyN = 0; g.dirtyFlag.fill(0); g.events.length = 0;
+          if (zell && k % 50 === 0 && inv < 0) inv = g.checkCells();
+        }
+        return { took: h.tiles - t0, secs: k / 10, rate: (h.tiles - t0) / Math.max(0.1, k / 10), lost: sc.aT - h.troops - h.out.reduce((s, a) => s + (a.active ? a.troops : 0), 0), inv: inv, front: fsum / Math.max(1, fn) };
+      });
+      const d = res[1].rate / Math.max(1e-9, res[0].rate) - 1;
+      console.log('Zellen, ' + sc.name);
+      res.forEach((r, i) => console.log('  ' + (i ? 'Zellen    ' : 'Feldweise ') + 'Felder ' + String(r.took).padStart(6) + ' in ' + r.secs.toFixed(1).padStart(5) + ' s  = ' + r.rate.toFixed(1).padStart(7) + ' pro s  Verluste ' + K(r.lost).padStart(7) + (process.env.DBG ? '  Front Ø ' + r.front.toFixed(0) : '')));
+      console.log('  Abweichung ' + (d * 100).toFixed(1) + ' %');
+      if (Math.abs(d) > 0.05) { bad++; console.log('  FAIL: mit Zellen mehr als 5 % anders als Feld für Feld'); }
+      if (res[1].inv >= 0) { bad++; console.log('  FAIL: Feld ' + res[1].inv + ' hat nicht den Besitzer seiner Zelle'); }
+    }
   }
   if (only === 'lang') {
     // «Langes Spiel» (doku/langes-spiel.md): a whole-front click with all troops against a nation

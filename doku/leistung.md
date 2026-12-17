@@ -2,17 +2,62 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
-## Langes Spiel: Eroberung in Stücken, 14.12.2026
-Erde, Langes Spiel, 3000 Ticks, ohne Bots (`test/phasen.js` mit `lang: true`). Beide Läufe erobern gleich viel (2209 und 2262 Felder pro Tick).
+## Budget-Test für Plan 5, 17.12.2026
 
-| | Feld für Feld | Stücke von 4 × 4 |
+Neu: `test/budget.js` (Plan 5, Schritt 0.2) misst das **Lange Spiel** auf der Erde so, wie es im Browser läuft (im Worker, Nachrichten geklont und auf einen Spiegel angewendet), und schlägt fehl, wenn eine Grenze aus `test/budget-grenzen.json` überschritten wird. Die kurze Form läuft in `test/schnell.js` mit, also auch auf GitHub. Grenzen: voll höchster von 3 Läufen + 15 %, kurz Zeiten doppelt (die Uhr streut auf geteilten Rechnern), Nachricht und Speicher + 15 % (die streuen nicht).
+
+«Vorher»-Zahlen, Cloud-Container mit 2 Kernen, `main` aec84f1, je 3 Läufe:
+
+| | voll (Minute 2 bis 5) | kurz (Sekunde 30 bis 60) |
 | --- | --- | --- |
-| Tick im Mittel | 16.1 ms | 9.6 ms |
-| 99 % unter | 33 ms | 18 ms |
-| `tickAttack` | 8.2 ms | 3.8 ms |
-| davon `conquer` | 3.9 ms | 1.05 ms |
+| Tick Mittel | 8.6 / 9.0 / 8.8 ms | 14.2 / 13.9 / 13.0 ms |
+| Tick 99 % | 18.0 / 20.2 / 20.2 ms | 23.4 / 22.9 / 20.9 ms |
+| längster Tick | 38 / 31 / 48 ms (streut stark, keine Grenze) | 29 / 39 / 25 ms |
+| Anteile (Mittel) | Eroberung 2.7, Dichte 2.8, Bots 1.8, Einheiten 0.3, Rest 1.0 ms | Eroberung 10.2, Dichte 1.6, Bots 1.5, Rest 0.9 ms |
+| Nachricht Worker → Seite | 52.2 kB, grösste 335.4 kB | 63.0 kB, grösste 379.6 kB |
+| Heap nach GC / Arrays | 44 MB / 345 MB | 32 MB / 328 MB |
+| Spielstand am Ende | 231 Reiche, 510 Einheiten | 310 Reiche, 14 Einheiten |
 
-Was bleibt: Truppendichte (`postTick`) etwa 3 ms, Kessel (`removeClusters`) etwa 1 ms, Bots 0.6 ms. Der längste Tick schwankt stark von Lauf zu Lauf (98 bis 221 ms), Spitzen kommen aus `tickAttack` und `postTick`. Grundlage: `versuch/zellen.html` (Rechnung pro Block 5- bis 15-mal billiger, Zeichnen gleich schnell, gemessen auf einem Mac mit M5 über den Knopf «Messen»).
+Streuung zwischen den Läufen: Tick Mittel 5 bis 9 %, 99 % 12 %, längster Tick über 50 %; Nachrichtengrösse 0 %.
+
+Was das für Plan 5 heisst (gemessen, nicht geschätzt): **Am Anfang einer Runde ist die Eroberung der Engpass** (10 von 14 ms, alle breiten sich aus). **Ab Minute 2 ist sie nur noch ein Drittel** (2.7 von 8.6 ms); dann kosten Dichte und Bots gleich viel. Die Zellen (Schritt 1.3) helfen also vor allem am Anfang und bei grossen Kriegen. Für die 3 bis 5 ms aus dem Plan muss Schritt 1.4 (Dichte und Bots auf Zellen) mitziehen. Die Nachricht zur Seite (52 bis 63 kB im Mittel) ist das Ziel von Schritt 1.6.
+
+## Pixel-Version bei Minute 30, 17.12.2026 (Plan 5, Teil A)
+
+Frage: Auf Lennos PC (180 Hz) fiel die Pixel-Version bei Minute 30 auf 81 Bilder/s, auf jeder Zoomstufe gleich. Vermutet war das Fenster «Niederlage» mit `backdrop-filter: blur(8px)` (`.panel`) über der Karte.
+
+**Ergebnis: Das Fenster ist es nicht.**
+- In der Pixel-Version hat kein Fenster eine Unschärfe: `body.pix .panel` setzt seit dem 14.12.2026 (`5d4b6c3`) `backdrop-filter: none`, auch auf `main` 76de60b, mit dem Lenno gemessen hat. Der Browser meldet für `#modalCard` und `#modal` `backdropFilter = none`.
+- Gemessen mit `node test/minute30.js` (neu): Pixel-Version, Erde, 600 Bots, Tempo 4×, bis Minute 30, Zoom 6. Container mit 4 Kernen, Chrome ohne Grafikkarte (SwiftShader), 1600 × 900. Je 6 bis 10 s. Skript- und Taskzeit pro Bild aus den Zählern von Chrome:
+
+| Fall (Minute 30 bis 33) | Bilder/s | Abstand 50 / 95 / 99 % | Skript pro Bild | ganze Arbeit pro Bild |
+| --- | ---: | --- | ---: | ---: |
+| lebend, «Unendlich Truppen», 740 000 Felder, ohne Fenster | 17.6 | 50 / 150 / 183 ms | 21.2 ms | 57 ms |
+| dito, mit Fenster «Niederlage» | 20.5 | 50 / 117 / 167 ms | 18.4 ms | 49 ms |
+| besiegt (bei Minute 9), mit Fenster, 3 Läufe im Wechsel | 21.7 bis 25.5 | 33–50 / 50–83 / 67–117 ms | 8.6 bis 9.8 ms | 37 bis 47 ms |
+| besiegt, ohne Fenster, 3 Läufe im Wechsel | 19.8 bis 23.8 | 50 / 67 / 67–83 ms | 8.2 bis 10.5 ms | 43 bis 51 ms |
+
+  Mit und ohne Fenster gleich (Streuung zwischen zwei Messungen grösser als der Unterschied). In einem früheren Lauf stand «besiegt ohne Fenster» einmal auf 60 Bilder/s; im Wechsel gemessen verschwand das. Die Bildrate im Container schwankt von Minute 5 an zwischen 20 und 35 Bildern/s, ohne Sprung bei Minute 30 (`?mess=1` jede Minute).
+- **Profil 10 s, Minute 33, besiegt, ohne Fenster** (Hauptfaden der Seite, 1014 ms/s): 801 ms/s zeichnet der Browser selbst (im Container in Software, sagt nichts über eine echte Grafikkarte). Unser Skript zusammen etwa 140 ms/s, die drei grössten Posten:
+  1. `View.draw` 118 ms/s, davon Einheiten (`drawUnits`, `drawUnitList`, `drawWakes`) 44, Landschaft auf der Grafikkarte (`PW.glEnd`, `glQuad`, `bindTex`, `texImage2D`) 23, Schienen 10, Gebäude 7, Namen 7;
+  2. Spiegel anwenden (`WorkerHost.onmessage`, `In.apply`, `In.patch`, `markDirty`) 37 ms/s;
+  3. Kachel-Worker der Landschaft auf der Seite (`w.onmessage`, `pump`, `done`, `admit`, `overlay`) 22 ms/s.
+  Bei 2350 Einheiten und 112 Reichen sind das rund 6 ms Skript pro Bild im Container, auf Lennos PC geschätzt 2 bis 3 ms. Nichts davon ist allein gross, keine kleine sichere Behebung; darum nichts geändert.
+- **Was bleibt offen:** Was bei Lenno die Bilder knapp über 5.6 ms (ein Takt bei 180 Hz) schiebt, zeigt nur seine Grafikkarte. Vorschlag: auf seinem PC `CHROME=1 PROF=1 node test/minute30.js build/pixel.html 0` (besiegt) und `... 1` (lebend). Ist dort die Skriptzeit pro Bild klein und der Abstand trotzdem 11 bis 21 ms, hängt es an der Grafikkarte oder am Zusammensetzen im Browser. Dann ist Phase 2 von Plan 5 dran (`doku/plan-5-leistung.md`).
+
+## Zoomen ohne einzelne Felder, 15.12.2026
+`node test/zoomladen.js` (Erde, Mausrad neben der Bildmitte, 1280 × 760, 2 Kerne, Grafikkarte in Software), je mehrere Läufe. «Fleckig»: Zeit, in der scharfe und unscharfe Kacheln nebeneinander standen oder einzeln einblendeten. «Scharf»: ab dem letzten Klick, mit Überblendung.
+
+| Mittel zu nah | fleckig vorher | fleckig jetzt | scharf vorher | scharf jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| PC, daheim (gleich nach dem Start) | 2,8–3,3 s | 0–0,2 s | 5,5–5,7 s | 3,2–4,9 s |
+| PC, anderer Ort | 1,7–1,8 s | 0 s | 3,4–4,6 s | 1,2–2,0 s |
+| Handy-Einstellung, daheim | 3,0–6,6 s | 0 s | 4,2–8,2 s | 1,5–3,2 s |
+| Handy-Einstellung, anderer Ort | 0,9–1,6 s | 0 s | 1,5–2,6 s | 0,8–1,2 s |
+
+Nah verschieben, 900 Pixel pro Sekunde, 3 s: Fläche mit der einfachen Karte in Klötzen vorher 86 %, jetzt 1,4 %. `speicher.js`: Heap 332 MB (vorher 333), Kacheln 28 MB (29), Bilder über 33 ms 1 bis 10 von 360 (8 und 9). Ein echtes Handy ist nicht gemessen.
+
+Zusammen mit «Ausbreitung gleitet» (Szene 198, Plan 1 Schritt 1): `speicher.js` gleich (Heap 332 MB, Kacheln 28 MB, über 33 ms 16 von 360). Speicher der Grafikkarte in `test/ausbreitung.js` (Karte «welt», je zwei Läufe): `zoom-vorladen` allein 24,0 und 24,6 MB, `ausbreitung-weich` allein 23,1 und 24,0 MB, beide zusammen 26,6 und 26,6 MB. Die 2,5 MB mehr sind die alten Überlagerungen, die beim Gleiten stehen bleiben (`t.ovOld`), dazu die vorgeladenen Kacheln; unter der Grenze von 32 MB.
 
 ## Speicher genau, 14.12.2026
 Nachgestelltes iPhone (`iphone.js`, WebKit, 430 × 739, 6 Kerne vorgetäuscht), Pixel-Version, Erde. Die Nachbildung erkennt sich nicht als Handy (Linux meldet keinen groben Zeiger), darum der Sparmodus von Hand (`?spar=kgw`); ein echtes iPhone nimmt ihn von selbst. Je drei Läufe, PSS aller Prozesse:

@@ -32,7 +32,7 @@ Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes L
 - **Besetztes Land** (`langTake`, `langOcc`, `game.taken`): Land, das man einem Menschen oder einer Nation abnimmt, ist 5 Minuten besetzt (`occTicks` 3000) und zählt nur zu 10 % ins Limit (`occShare`). Land ohne Besitzer und Land von Bots zählt sofort voll. Nimmt der alte Besitzer noch besetztes Land zurück, zählt es für ihn sofort.
 - **Eroberte Stadt:** zählt 5 Minuten gar nicht ins Limit (`u.taken`, `p.occLv`). Auf der Karte ist sie ausgegraut, ein weisser Kreis füllt sich (`occRing` in `src/06_view.js`).
 - **Kriegsmüdigkeit** (`p.weary`): Wachstum × (1 − 2 · besetzte Felder / alle Felder), höchstens 60 % weniger (`weary`, `wearyMax`).
-- **Limit:** 2 · (Felder^0.5 · 2500 + 50000) + Stadtstufen · 300000 (klassisch Felder^0.6 · 1000 und 250000). Bei 10 000 Feldern gleich wie klassisch, darüber weniger, Städte zählen mehr (`langMax`).
+- **Limit** (erste Fassung; heute siehe «Land bringt kaum Truppen»): 2 · (Felder^0.5 · 2500 + 50000) + Stadtstufen · 300000 (klassisch Felder^0.6 · 1000 und 250000). Bei 10 000 Feldern gleich wie klassisch, darüber weniger, Städte zählen mehr (`langMax`).
 - **Forschung gibt Truppen:** jede erforschte Stufe + 1 % Limit, höchstens + 25 % (`techTroops`, `techTroopsMax`, `p.techN`).
 - **Forschungsgeld** (Befehl `{k:'fund', v}`, `p.fund`): im Forschungsfenster Aus oder Stufe 1 bis 4. Jede Uni, die forscht, kostet zusätzlich 100 / 300 / 700 / 1500 Gold pro Tick und forscht 1.5 / 2 / 2.5 / 3-mal so schnell (`fundCost`, `fundMul`). Ohne genug Gold forscht sie im normalen Tempo. Bewusst gegen den Entwurf in `doku/forschung-entwurf.md` («Gold ist keine Quelle»): Blackout wollte Gold als Antrieb. Der Ertrag nimmt ab, Stufe 4 kostet 15-mal so viel wie Stufe 1 für das Doppelte.
 - Gilt auch in der Version «Rohstoffe», wenn dort «Langes Spiel» gewählt ist (derselbe Code).
@@ -40,7 +40,7 @@ Problem: Im langen Spiel gewann, wer am meisten Truppen produzierte. Erobertes L
 - Szene 149, Test `node test/lang.js`.
 
 ## 1a. Die Welt wirkt grösser (26.11.2026)
-Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo. So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
+Alles auf dem Meer und in der Luft ist langsamer und reicht weniger weit, der Bodenkampf bleibt im Tempo (seit 15.12.2026 nicht mehr gegen Reiche, siehe «Angriffe auf Länder langsamer» unten). So wirken Meer und Entfernungen im Verhältnis zum Land grösser, ohne dass die Karte mehr Felder bekommt.
 
 | Was | Faktor | Erde (Massstab S = 1) |
 | --- | --- | --- |
@@ -162,9 +162,10 @@ Code: `src/04c_lang.js` (Abschnitt «weapons»), Haken in `buildCheck`, `build`,
 ### 3a. Nebel (nur Anzeige)
 - Code: `fogScan`, `fogHides`, `drawFog`, `G.troopsSeen` in `src/06_view.js`. Das Raster ist das der Aufstellung (Zellen 16 × 16 Felder, statt der besprochenen 8 × 8: es ist schon da, und auf der Erde sind es so etwa 60 000 Zellen).
 - **In Sicht** ist, was höchstens 3 Zellen (etwa 50 Felder) vom eigenen Land entfernt liegt, in Schritten gezählt, nicht im Kreis (`G.LANG.fogSee`); dazu das Land von Verbündeten nach 3 Minuten samt Rand, der Kreis der eigenen Radare (und derer von Verbündeten nach 6 Minuten) und das ganze Land eines Reichs, in dem ein eigener Spion ist.
-- **Im Nebel** sieht man nur, wem das Land gehört, den Namen und (seit 30.11.2026) die zivilen Gebäude: Städte, Fabriken und Häfen. Keine militärischen Gebäude (Verteidigungsposten, Silos, Flugplätze, Flugabwehr, Radar, Tarntürme), keine Schiffe, Bomben, keine Dichte. In der Version «Rohstoffe» liegen die Vorkommen und Anlagen immer über dem Nebel (dazu weiterhin nur 2 Zellen hinter der Grenze, 1b). Über dem Nebel liegt ein dunkler Schleier.
+- **Im Nebel** sieht man nur, wem das Land gehört, den Namen und (seit 30.11.2026) die zivilen Gebäude: Städte, Fabriken und Häfen. Keine militärischen Gebäude (Verteidigungsposten, Silos, Flugplätze, Flugabwehr, Radar, Tarntürme), keine Schiffe, Bomben, keine Dichte. In der Version «Rohstoffe» liegen die Vorkommen und Anlagen immer über dem Nebel (dazu weiterhin nur 2 Zellen hinter der Grenze, 1b). Über dem Nebel liegt ein dunkler Schleier. **Pixel-Version (15.12.2026, Plan 2, Schritt 3):** Dort sind auch Städte, Fabriken, Häfen und Frachtflugzeuge im Nebel versteckt (Handelsschiffe waren es schon), bis man sie sieht, damit niemand gezielt tief ins Land bombt. Bomben in den Nebel bleiben erlaubt, aber blind: Vorschau, Abwehr auf dem Weg, Info-Karten und Listen zeigen nichts Verstecktes. Der Nebel lässt sich auf dem Startbildschirm mit der Option «Nebel» ausschalten (`cfg.fog`, `opts.fog`, an; im Mehrspieler gilt die Wahl des Gastgebers): dann kein Schleier, nichts versteckt, genaue Truppenzahlen. Die anderen Versionen bleiben wie am 30.11. entschieden.
 - **Truppen** (Namen auf der Karte, Rangliste, Info, Karte beim Darüberfahren, Urteil beim Angriff): genau für sich selbst, Verbündete nach 3 Minuten und Reiche unter Spionage; mit zwei Ziffern («~35K»), wenn der Name des Reichs in Sicht ist; sonst mit einer Ziffer («~40K»), eine grobe Schätzung.
 - **Ausnahmen:** Eine Bombe, die auf das eigene Land zielt, erscheint spätestens 10 s vor dem Einschlag. Ein Silo, das feuert, ist eine Minute lang für alle sichtbar (`firedAt`). Ein Boot, das zu einem fährt, ist immer zu sehen.
+- **Schiffe decken auf** (16.12.2026): Eigene Kriegsschiffe sehen 40 · S Felder um sich herum, auch im Nebel. Wo sie gefahren sind, bleibt der Nebel 5 Minuten offen, dann zieht er wieder zu (`SHIP_SEE`, `SHIP_WAKE` in `src/06_view.js`).
 - Neu gerechnet höchstens einmal pro Sekunde, und nur wenn sich das eigene Land, das eines Verbündeten oder etwa alle 10 s etwas anderes geändert hat. Auf der Seite gerechnet, die Simulation ändert sich dadurch nicht. Bots und Nationen sehen weiter alles (Nebel als Regel in der Simulation erst, wo nötig). Ein Server könnte später jedem Spieler nur seine Sicht schicken.
 
 ### 3b. Aufklärung
@@ -188,10 +189,11 @@ Code: `src/04c_lang.js` (Abschnitt «weapons»), Haken in `buildCheck`, `build`,
 Code: `G.TECH`, `research`, `langResearch`, `techWhy`, `techOffer` in `src/04c_lang.js`; das Fenster `showTech` in `src/07_ui.js` (Knopf mit dem Kolben oben).
 
 ### Unis
-- Ein **Ausbau der Stadt** (`u.uni`), kein eigenes Gebäude: Für Gebäude ist im Spielkern keine Nummer mehr frei, und «nur in Städten ab einer bestimmten Grösse» passt dazu. Ab Stadtstufe 5 (`uniLevel`), höchstens 3 (`uniMax`), Bau 1M (`uniCost`), Unterhalt 50 Gold pro Tick (30K pro Minute, `uniUpkeep`). Ohne Gold steht sie still.
-- Jede Uni bringt 1.2 · (1 + Stufe der Stadt / 10) Punkte pro Sekunde (`uniRp`, bis 29.11.2026 0.8). Stufen kosten Punkte, kein Gold: 80, 150, 250, 350, 500 je Stufe 1 bis 5 (`tierCost`, bis 29.11.2026 120, 240, 420, 600, 900), mal das Gewicht `w` des Schritts (seit 29.11.2026, `techCost`): kleine Verbesserungen 0.6 bis 0.8, grosse neue Waffen 1.2 bis 1.5 (Atombombe 525, MIRV 750).
-- **Vier gleichzeitig (seit 29.11.2026):** Bis 4 Forschungen laufen zugleich (`labMax`, `p.lab`, Befehle `research` und `resstop`). Die Punkte aller Unis teilen sich gleichmässig auf das auf, was läuft; vorher forschte jede Uni an einer Sache. Stoppen behält die Punkte (`techPts`). Eine Uni braucht es trotzdem.
+- Ein **Ausbau der Stadt** (`u.uni`), kein eigenes Gebäude: Für Gebäude ist im Spielkern keine Nummer mehr frei, und «nur in Städten ab einer bestimmten Grösse» passt dazu. Ab Stadtstufe 5 (`uniLevel`), höchstens 3 (`uniMax`), Bau 1M (`uniCost`); die erste schon ab Stufe 3 für 250K (seit 16.12.2026, `firstUniLevel`, `firstUniCost`), Unterhalt 50 Gold pro Tick (30K pro Minute, `uniUpkeep`). Ohne Gold steht sie still.
+- Jede Uni bringt 1.2 Punkte pro Sekunde (`uniRp` 0.12 pro Tick), egal wie gross ihre Stadt ist (seit 16.12.2026: «wie gross die Stadt ist, macht keinen Unterschied»). Vorher 1.2 · (1 + Stufe der Stadt / 10), bis 29.11.2026 0.8 · (1 + Stufe / 10). Stufen kosten Punkte, kein Gold: 80, 150, 250, 350, 500 je Stufe 1 bis 5 (`tierCost`, bis 29.11.2026 120, 240, 420, 600, 900), mal das Gewicht `w` des Schritts (seit 29.11.2026, `techCost`): kleine Verbesserungen 0.6 bis 0.8, grosse neue Waffen 1.2 bis 1.5 (Atombombe 525, MIRV 750).
+- **Eine Uni, eine Sache (seit 16.12.2026):** Jede Uni forscht an genau einer Sache (`p.lab`, `labCap`, Befehle `research` und `resstop`): so viele gleichzeitig wie Unis, jede mit den Punkten ihrer eigenen Uni, die grösste Stadt auf der ersten (`labUnis`, `labRates`). Eine Uni ohne Arbeit bringt nichts. Geht eine Uni verloren, kommt ihre Sache vorne in die Warteschlange. Vom 29.11. bis 16.12.2026 liefen bis 4 zugleich, auch mit einer Uni, die Punkte aller Unis teilten sich auf (`labMax`, entfernt). Stoppen behält die Punkte (`techPts`). Eine Uni braucht es trotzdem.
 - Fällt die Stadt, ist die Uni weg und die Forschung wird langsamer; Gesammeltes und Erforschtes bleiben.
+- **Bauen (seit 15.12.2026, Plan 1 Schritt 4):** Der Knopf «Uni» (Bauleiste, Baumenü) öffnet den Forschungsbaum. Ohne Uni steht oben «Uni bauen»: Er baut sie in der grössten eigenen Stadt, die eine nehmen kann (`uniPick` in `src/07_ui.js`), oder nennt den Grund (keine Stadt, «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)», zu wenig Gold, schon 3 Unis). Die Tabelle der Städte gibt es nur noch über «Unis verwalten» im Baum. Bauen in einer bestimmten Stadt geht weiter über deren Ausbau-Karte.
 - Stufe 1 und 2 ab dem Start, 3 ab Minute 15, 4 ab 30, 5 ab 45 (`tierFrom`).
 - Bei **«oder»** schliesst die Wahl die andere für das ganze Spiel aus (`techDone`).
 - **Sichtbar:** In der Info eines Nachbarn, Verbündeten oder Reichs unter Spionage steht «Forscht an: …».
@@ -261,7 +263,7 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
 Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `langShip`, `subSeen`, `sonarNear`, `mineWhy`, `tickMine`, `shipFlak`, `escort`), Schiffsklassen in `G.SHIP_CLASS` (`src/04_units.js`), Zeichnen `war2`, `war3`, `drawMine`, `subShown` in `src/06_view.js`. Zahlen in `G.LANG` (`shipHp`, `shipUpkeep`, `tradeGold`, `sonarR`, `subShow`, `subQuiet`, `mine*`, `carrierSlots`).
 
 - **Schwerere Schiffe:** Kriegsschiffe halten im Modus 1.5-mal so viel aus und kosten 1.5-mal so viel Unterhalt; langsamer sind sie schon seit Paket 1a (halbes Tempo auf See).
-- **Mehr Gold zur See:** Handelsschiffe bringen 1.5-mal so viel (`tradeGold`; seit 29.11.2026 3.75-mal, dafür höchstens 100 und seltener). Das gleicht die halbe Reichweite der Häfen aus Paket 1a aus (nicht gemessen).
+- **Mehr Gold zur See:** Handelsschiffe bringen 1.5-mal so viel (`tradeGold`; seit 29.11.2026 3.75-mal, dafür höchstens 100 und seltener; seit 16.12.2026 1.25-mal, siehe «Was sich lohnt»). Das gleicht die halbe Reichweite der Häfen aus Paket 1a aus (nicht gemessen).
 - **Klare Rollen:** Der Zerstörer jagt Boote und, mit Sonar, U-Boote und Minen. Das Schlachtschiff versenkt Kriegsschiffe und schiesst nicht auf Land. Das U-Boot versenkt Kriegs- und Handelsschiffe. Der Flugzeugträger trägt die Luftwaffe übers Meer.
 - **U-Boot** (Schiffsklasse 2, auf der Seite 7.2, ohne Taste, Preis × 2 (seit 27.11.2026 × 4), Forschung «U-Boot», seit 28.11.2026 Marine 2; Ziele siehe Nachträge):
   - Auf andere Spieler wirkt es unsichtbar: Kein Schiff zielt darauf, und die Karte zeigt es nicht.
@@ -416,6 +418,8 @@ Code: `showTech`, `techState`, `TSHORT` in `src/07_ui.js`, Stil `#techCard` in `
 - Breiter (bis 900 Pixel), oben Forschungspunkte pro Sekunde, Unis (davon frei) und wann die nächste Stufe aufgeht.
 - **Eine Zeile pro Zweig**, fünf Spalten für die Stufen; jede Forschung ein Kästchen mit kurzem Namen und Zeichen (`TSHORT`). «oder» steht zwischen den beiden Wahlen.
 - **Zustände:** erforscht (grün, ✓), möglich (gelber Rand), möglich aber keine Uni frei (blasser gelber Rand), läuft (blau, Balken unten), gesperrt bis Minute X (grau, «15′»), braucht zuerst etwas (gestrichelt), ausgeschlossen (durchgestrichen, sehr blass). Eine Legende steht unten.
+- **Seit 15.12.2026 (Plan 1, Schritt 5, Baum wie bei Nordhold):** vier Zustände statt sieben: erforscht (gefüllt, ✓), möglich (Rand in der Farbe der Karte; ohne freie Uni etwas blasser), läuft (blau, Prozent unter dem Namen), gesperrt (dunkel, Schloss). Unter jedem Kästchen der Name (`TSHORT`), unter einem gesperrten der Grund: «in 12 min» (bis seine Stufe öffnet, vorher «15′», gelesen als «Level 15»), «zuerst Flugplatz» (was fehlt) oder «ausgeschlossen». Die drei echten «oder»-Paare (`doktrin`, `heer3`, `abw3`) stehen in einem gestrichelten Rahmen mit «oder»; beim Antippen steht, was man damit ausschliesst. Bäume eines Zweigs, die nicht zusammengehören, stehen mit Abstand (`RG`), so wirken «Infrastruktur» und «Totaler Krieg» nicht mehr wie ein Paar. Die Karten brechen um (eine pro Zeile, wo zwei nicht nebeneinander passen).
+- **Seit 16.12.2026 (Wunsch nach den Bildern zu Plan 1, Schritt 6):** Die vier Bereiche Land, Schutz, Luft und Meer sind vier gleich grosse Karten im Querformat (800 × 438 auf 1920 × 1080), zwei oben, zwei unten; auf 1920 × 1080 sind alle vier ohne Scrollen zu sehen. Die Bäume einer Karte brechen in Reihen um (`TW` in `techCardTree`), der Kopf ist schmal («Uni bauen» auf einer Zeile, Forschungsgeld als kleine Knöpfe). Ein kleinerer Bildschirm schiebt die Karten zur Seite (Maus ziehen, Shift + Mausrad), das Handy zeigt sie untereinander. Szene 209, Test `test/forschung.js`.
 - **Erklärung erst beim Antippen** (oben im Fenster: Name, Zweig, was es tut, Zustand, Knopf «Erforschen») oder beim Darüberfahren (Titel). Nochmals antippen schliesst die Erklärung.
 - Auf dem Handy ohne Zeichen, Minute klein in der Ecke, Namen umbrechen.
 - Szene 145.
@@ -500,6 +504,84 @@ Szene 158 (Reichweite der Flugzeuge, Hyperschall, Forschung, Radar).
 
 ## Handel in der Luft (30.11.2026)
 - **Frachtflugzeuge:** Jeder Flugplatz schickt etwa alle 45 s (`cargoEvery` 450 Ticks, im Mittel) ein Frachtflugzeug zu einem fremden Flugplatz oder einer fremden Stadt in Reichweite (`cargoR` 900 Felder der Erde, wie `airR` mitskaliert; nicht näher als 20 Felder). Nur zu Reichen, mit denen man handeln darf (`canTrade`) und nicht im Krieg ist. Flugplätze werden doppelt so oft gewählt wie Städte.
-- **Gold:** wie ein Handelsschiff auf dieser Strecke (OpenFronts Formel × `tradeGold`) × `cargoGold` 0.8 × √(Stufe des Flugplatzes). Bei der Landung bekommen beide Seiten das Gold, wie beim Seehandel. Ist das Ziel weg, im Krieg oder gesperrt, verfällt die Ladung.
-- **Wenige:** Höchstens 24 Frachtflugzeuge gleichzeitig auf der ganzen Welt (`cargoMax`), damit sie kaum Speicher und Rechenzeit kosten. Ein Frachtflugzeug ist keine Waffe: nicht in `g.nukes`, keine Flugabwehr schiesst darauf. Es ist auch im Nebel zu sehen (Handel, kein Militär).
+- **Gold:** OpenFronts Formel für ein Handelsschiff auf dieser Strecke × `cargoGold` 4.2 × √(Stufe des Flugplatzes) (bis 16.12.2026 × `tradeGold` 3.75 × 0.8 = 3). Bei der Landung bekommen beide Seiten das Gold, wie beim Seehandel. Ist das Ziel weg, im Krieg oder gesperrt, verfällt die Ladung.
+- **Wenige:** Höchstens 24 Frachtflugzeuge gleichzeitig auf der ganzen Welt (`cargoMax`), damit sie kaum Speicher und Rechenzeit kosten. Ein Frachtflugzeug ist keine Waffe: nicht in `g.nukes`, keine Flugabwehr schiesst darauf. Es ist auch im Nebel zu sehen (Handel, kein Militär; in der Pixel-Version seit 15.12.2026 nicht mehr, siehe 3a).
 - **Bild** (dritter Entwurf, 30.11.2026: pixelig, aber fein; die zwei Entwürfe davor wirkten kindlich und dann zu glatt): ein Grossraum-Frachter von oben als Pixelbild, 44 Pixel breit, in flachen Farben mit Licht- und Schattenseite, dunkler Umriss von einem Pixel, Cockpit, rote und grüne Lichter. Die Landfarbe an Seitenleitwerk und Rumpfstreifen, dazu (seit 1.12.2026) eine zweite Farbe pro Land an Winglets, Triebwerksringen, Leitwerkspitze und als feiner Zierstreifen (eine von acht Fluggesellschaftsfarben, nach der Nummer des Landes gewählt, nicht zu nah an der Landfarbe; `livery`, beim Zeichnen ausgerechnet, nichts gespeichert). Für jede der 16 Flugrichtungen wird das Bild schon gedreht gezeichnet (so bleiben die Pixel gerade) und ohne Glätten in ganzen Vielfachen gezeigt. Dazu ein Schatten, zwei Kondensstreifen aus Pixeln und ab und zu ein Blitz am Heck. **Speicher:** nur eine Grösse (anders als bei den Schiffen, die pro Grösse, Farbe und Richtung ein Bild haben) und nur die Richtungen, die wirklich geflogen werden: je 8.5 KB, höchstens 400 gemerkt (unter 3.5 MB). (`cargoPaint`, `cargoSprite`, `cargoShadow`, `drawCargo` in `src/06_view.js`.) Code der Simulation: `tickCargoField`, `tickCargo` in `src/04c_lang.js`, Typ `UT.CARGO` (28).
+
+
+## Option «Alle Forschung» (13.12.2026)
+Kästchen auf dem Startbildschirm (`opts.allTech`): Alle menschlichen Spieler haben vom ersten Tick an jeden Schritt des Forschungsbaums erforscht, auch beide Seiten eines «oder». Zum Ausprobieren, wie «Unendlich Gold».
+
+## Pixel-Version: Schiffe langsamer (15.12.2026)
+Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos, Handelsschiffe unverändert.
+
+## Angriffe auf Länder langsamer (15.12.2026, Plan 3 Schritt 1)
+Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breitet man sich aus, danach soll Land nicht mehr in Sekunden den Besitzer wechseln.
+- Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
+- Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze. Dazu verliert ein Reich, egal wie gross, an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, mindestens ein Feld pro Tick (`game.realmRoom`, seit 17.12.2026, Szene 240).
+- Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
+
+## Andere Länder erst nach der ersten Forschung (16.12.2026, Plan 3 Schritt 4)
+- **Sperre** (`mayWar`, `warLock`, `langWarOpen` in `src/04c_lang.js`): Ein Reich greift andere Spieler und Nationen erst an, wenn es frei ist (`p.warOk`). Freies Land und Bots gehen immer. Gilt für Angriffe und Stösse (`attack`), Boote (`sendBoat`, `landBoat`: kommt das Boot an eine Küste, die es nicht angreifen darf, kehrt es heim) und Waffen und Bomber (`buildCheck`; Aufklärer und Jäger nicht).
+- **Frei:** ein Mensch, sobald die erste Forschung fertig ist, egal welche (auch eine gekaufte). Eine Nation, sobald ihre Städte zusammen `G.LANG.warCity` = 3 Stufen haben, spätestens `warAt` = 8 Minuten nach dem Start. Nationen bauen viele kleine Städte und keine aus, darum zählen die Stufen zusammen.
+- **Zurückschlagen:** Wer mit einem Reich im Krieg ist (`atWar`, ab dem ersten Angriff, siehe «Krieg»), darf es angreifen. Wer angegriffen wird, schlägt also immer zurück. Nach einem Frieden gilt die Sperre wieder.
+- **Nicht gesperrt** mit der Option «Alle Forschung», im Feldzug und in den Szenen (ausser mit `lock: true`, Szene 217). Bots sind nie gesperrt.
+- **Anzeige:** Tippen auf ein gesperrtes Land zeigt «Gesperrt: zuerst eine Uni bauen und etwas erforschen» mit dem Knopf «Zur Forschung» (`toastLock` in `src/07_ui.js`); im Kreismenü steht statt «Angreifen» der Knopf «Forschung». Sobald es offen ist: «Angriffe auf andere Länder sind jetzt möglich».
+- **Erste Uni** (`uniNeed`): schon ab Stadtstufe 3 (`firstUniLevel`) für 250 000 (`firstUniCost`), jede weitere wie bisher ab Stufe 5 für 1 Mio.
+- **Nationen wählen** gesperrte Ziele nicht (`choose`, `nukeTarget` in `src/05_ai.js`).
+- Messung in `doku/plan-3-spielregeln.md` (Schritt 4) und `doku/aenderungen.md`. Szene «Änderungen» 217.
+
+## Warteschlange für die Forschung (16.12.2026)
+- Wunsch aus dem Gespräch: Läuft eine Forschung, stellt man weitere in eine Warteschlange (`p.queue`, höchstens `G.LANG.queueMax` = 8; Befehle `queue` und `unqueue`; `enqueue`, `queueWhy`, `langQueue` in `src/04c_lang.js`).
+- Ist eine Forschung fertig, beginnt die erste aus der Liste, die gehen kann. Läuft nichts, beginnt sie gleich. Eine Sache darf auf das warten, was sie braucht, wenn das erforscht ist, läuft oder weiter vorne steht, und auf ihre Stufe. Was ausgeschlossen wird (die andere Wahl eines «oder»), fällt heraus. Hat eine Uni nichts zu tun, nimmt sie die erste aus der Liste, die gehen kann.
+- **Bedienung:** Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Die Liste steht im Forschungsfenster unter dem, was läuft, nummeriert, mit einem Kreuz zum Herausnehmen; die Kästchen zeigen «Platz 1», «Platz 2» mit gestricheltem Rand. Szene «Änderungen» 218.
+
+## Land bringt kaum Truppen (16.12.2026, Plan 3 Schritt 3)
+- **Limit** (`langMax`): 2 · (Felder^0.6 · `tileK` + `troopBase`) + Stadtstufen · `cityTroops`, mal Forschung (+1 % pro Stufe, höchstens +25 %). Neu `tileK` 250 statt 1000 und `troopBase` 150 000 statt 50 000 (vorher fest im Code). Bei etwa 3500 Feldern gleich wie vorher, darunter etwas mehr, darüber weniger: 20 000 Felder bringen noch 190K statt 761K, 60 000 Felder 368K statt 1.47 Mio. Eine Stadtstufe bringt weiter 300K.
+- **Nachwachsen** (`troopGrowth`): (10 + Truppen^0.73 / 4) · (1 − Truppen / Limit). Es hängt nur über das Limit am Land, darum ändert sich daran nichts.
+- Messung in `doku/aenderungen.md`. Szene «Änderungen» 213.
+
+## Kessel fallen nach und nach, an wer angrenzt (16.12.2026, Plan 3 Schritt 2)
+- Bisher fiel ein abgeschnittenes Stück auf einen Schlag (`capturePocket`), an den Nachbarn mit dem grössten laufenden Angriff auf das Reich, auch wenn dieser Angriff anderswo lief. In «Feste Grenzen» sofort, auf «Grenzland» nach 30 s (`G.KESSEL`).
+- Jetzt im Langen Spiel (`fallPocket`, `tickFall` in `src/03_game.js`): Das Stück fällt vom Rand nach innen, in Schichten. Jedes Feld geht an den Nachbarn mit den meisten Seiten daran; ein Feld ohne fremden Nachbarn (nur Wasser oder freies Land) an den mit dem längsten Rand am Kessel. Wer den Kessel geschlossen hat, bekommt ihn, geteilt nach Rand.
+- Tempo (seit 16.12.2026, Szene 214): Bis `G.LANG.pocketAll` = 200 Felder fällt ein Kessel auf einmal. Ein grösserer fällt mit `G.LANG.pocketShare` = 5 % seiner eigenen Grösse pro Sekunde, mindestens 200 Felder pro Sekunde, also in höchstens 20 s, egal wie gross das Reich ist. Vorher waren es 3 % des Reichs pro Sekunde (mindestens 8 Felder pro Tick); in einem grossen Reich war ein Kessel damit fast sofort weg.
+- Wird der Kessel befreit (ein Feld grenzt wieder an eigenes Land ausserhalb), hält der Rest. Bleiben weniger als 100 Felder vom ganzen Reich, nimmt sie der letzte Nehmer samt Gold (wie bei einem Angriff).
+- Das Halten für 30 s auf «Grenzland» und das sofortige Fallen in «Feste Grenzen» bleiben. Klassisch unverändert. Szene «Änderungen» 212.
+
+## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
+Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
+- Ein laufender Angriff auf ein Reich kostet 80 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Beute: Wer ein Reich ganz erobert, bekommt nur das Gold, das es noch hat (bei Bots und Spielern die Hälfte), keine Prämie pro Feld mehr (`bounty` gibt 0; zuerst ein Drittel davon, seit 16.12.2026 Szene 232 nichts). Land bringt kein Gold: Am 16.12.2026 brachte es zuerst 0,09 · Felder^0,75 pro Tick; am selben Tag wieder entfernt (Szene 230), weil es die Kosten des Kriegs nur ausgleichen würde.
+- Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
+- Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
+- Zahlen, Messung und die nächsten Schritte: `doku/plan-4-wirtschaft.md`. Szene «Änderungen» 226. Prüfung in `test/lang.js`.
+
+## Was sich lohnt (16.12.2026, Szene 228)
+Gemessen mit `node test/lohnt.js`: eine flache Karte in der Grösse der Erde, jedes Gebäude allein, 10 Minuten, 3 Startwerte. Dazu ein friedliches Nachbarland mit Hafen und Städten als Partner und ein fernes Land mit 60 Häfen, damit die Schiffe so oft fahren wie in einer vollen Runde. Gezählt ist nur, was das Gebäude selbst verdient; was andere zu einem schicken, kommt im Spiel dazu.
+
+Vorher bezahlte sich ein Hafen auf Stufe 3 mit einem Partner 330 Felder weit weg in gut einer Minute, ein Flugplatz erst in 8 Minuten. Wunsch: Fabriken bringen mehr, Häfen weniger, Flugplätze etwas mehr. Fabriken können sonst nichts, Hafen und Flugplatz bringen dazu Schiffe, Flieger und Reichweite.
+- **Bahn:** eine Lieferung bringt `G.LANG.railGold` 1.5-mal `G.BAHN` (`deliveryPay`).
+- **Schiffe:** `tradeGold` 3.75 → 1.25.
+- **Flüge:** `cargoGold` 4.2, nicht mehr mal `tradeGold` (vorher 0.8 × 3.75 = 3, also +40 %).
+
+| Was | Kostet | Gold/s vorher | Gold/s jetzt | bezahlt sich jetzt in |
+| --- | --- | --- | --- | --- |
+| Stadt Stufe 1 / 5 / 10 allein | 125K / 2,9 Mio. / 7,9 Mio. | 30 / 150 / 300 | gleich | 69 / 320 / 440 min |
+| Fabrik allein | 125K | 40 | gleich | 52 min |
+| Fabrik + Stadt 1 | 250K | 1 730 | 2 560 | 1,6 min |
+| Fabrik + Stadt 5 | 3 Mio. | 3 900 | 5 760 | 8,7 min |
+| 2 Fabriken + Stadt 1 | 500K | 4 460 | 6 630 | 1,3 min |
+| Hafen 1, Partner 150 Felder | 125K | 450 | 150 | 14 min |
+| Hafen 3, Partner 330 Felder | 875K | 13 300 | 4 430 | 3,3 min |
+| Hafen 8, Partner 650 Felder | 5,9 Mio. | 39 600 | 13 200 | 7,4 min |
+| Flugplatz 1 / 3 | 2 / 8 Mio. | 4 300 / 7 500 | 6 070 / 10 500 | 5,5 / 12,7 min |
+| Land, egal wie viel | – | 0 | 0 (kurz 160 bis 3 430, wieder entfernt, Szene 230) | – |
+
+Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen sie erst mit einer Fabrik, die ihnen liefert. Die Fabrik ist der Engpass: Sie schickt etwa alle 20 s einen Zug, abwechselnd zu ihren Städten; drei Städte bringen darum kaum mehr als eine, eine zweite Fabrik fast das Doppelte, ein längerer Weg bis doppelt so viel. Ein Hafen lohnt sich nur mit einem Partner weit weg (ab Stufe 3 fahren grössere Schiffe weiter), ein Flugplatz fliegt mit jeder Stufe nicht öfter, nur jeder Flug zahlt √Stufe mehr. Häfen und Fabriken teilen sich eine Preisleiter (125K, 250K, 500K, dann 1 Mio.).
+
+## Nationen schlagen zuerst aus der Ferne (16.12.2026, Plan 4 Schritt 2)
+- Bevor eine Nation ein Reich mit Truppen angreift, schickt sie einen Spion, Marschflugkörper und (ab Stufe 4) Bomber; die Truppen kommen 20 s später (`G.AI_PREP`, `AI.langStrike`). Dafür baut sie früh ein Silo und danach einen Flugplatz.
+- Bots greifen nur noch an, wer sie angreift.
+- Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.
+
+**17.12.2026, Szene 235:** alles × 1,5 (Wunsch: Fabriken, Häfen und Flugplätze sollen mehr bringen). `railGold` 2.25, `tradeGold` 1.875, `cargoGold` 6.3, `fabGold` 6 statt 4. Gemessen mit `test/lohnt.js`: Fabrik + Stadt 3 830 Gold/s (1,1 min), 2 Fabriken + Stadt 9 930 (0,8 min), Fabrik + Stadt 5 8 570 (5,8 min), Hafen 3 mit Partner 330 Felder weg 6 650 (2,2 min), Hafen 8 mit Partner 650 Felder weg 19 800 (4,9 min), Flugplatz 1 9 100 (3,7 min), Flugplatz 3 15 800 (8,5 min).

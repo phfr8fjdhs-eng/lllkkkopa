@@ -2,7 +2,7 @@
 
 Ausführliche Fassung vom 16.12.2026. Besprochen mit Lenno vom 14. bis 16.12.2026. Diese Datei ist für **Menschen und für Claude-Sitzungen** geschrieben: Wer daran arbeitet, liest sie ganz, bevor er etwas tut.
 
-**Status: Entwurf.** Lenno hat zugestimmt. Blackout und Schwanasa haben noch nicht zugestimmt. Bis dahin wird nichts davon auf `main` gebaut. Ausgenommen sind Messungen, die nichts am Spiel ändern. Der Plan steht in der Reihe von Plan 1 bis 4 (`plan-1-bedienung.md` bis `plan-4-wirtschaft.md`). Allgemeine Regeln: `CLAUDE.md`.
+**Status: Entwurf.** Lenno hat zugestimmt, Blackout am 17.12.2026 auch (mit der Bedingung, dass jeder Schritt einfach zurückzubauen ist: Schalter, eigener Branch, `git revert`). Schwanasa hat noch nicht zugestimmt. Bis dahin wird nichts davon auf `main` gebaut, Arbeit liegt auf Branches `plan5/...`. Ausgenommen sind Messungen, die nichts am Spiel ändern. Der Plan steht in der Reihe von Plan 1 bis 4 (`plan-1-bedienung.md` bis `plan-4-wirtschaft.md`). Allgemeine Regeln: `CLAUDE.md`.
 
 ---
 
@@ -68,6 +68,8 @@ Was das heisst:
 - **Nicht gemessen:** grosses eigenes Land (der Spieler blieb klein), der Spielstand zu den Messpunkten (Spieler, Einheiten), mehrere Startwerte, ein schwächeres Gerät.
 - **Nächster Schritt (0.3):** Chrome-Profil bei Minute 30, um die 12 bis 21 ms pro Bild einer Funktion zuzuordnen. Das ist wahrscheinlich ein schneller Gewinn, unabhängig von den Zellen.
 
+**Blackouts Mac Studio** (17.12.2026, `main` aec84f1, Browser der Claude-App, 60-Hz-Bildschirm, 1067 × 1328, Retina): Pixel-Version, Erde, 600 Bots, «Alle Forschung», Tempo 4×, Angriff 30 %, Start in Deutschland, gespielt bis Minute 12 (rund 65 000 eigene Felder, 1220 Einheiten, drei Gegenangriffe). In 5400 gemessenen Bildern (weit, mittel, nah, ruhig, schwenken, schnell zoomen, bauen, Krieg) immer 60 Bilder/s, 99 % unter 17.7 ms; ein Bild über 25 ms (32.5 ms, Krieg bei Minute 6). Skriptzeit pro Bild 0.4 bis 1.9 ms, Heap bis 313 MB, Kacheln 81 bis 148 MB. Node auf demselben Mac (Linux-Umgebung der App, 4 Kerne): `phasen.js erde 600 150` (klassisch) Tick im Mittel 4.6 ms, 99 % unter 10.3 ms, Eroberung 78 %. Sagt nichts über Luft über 60 Hz und nichts über Minute 30.
+
 **Folgerung bis jetzt:** Am Anfang einer Runde läuft auf diesem PC alles flüssig, auch die Pixel-Version. Die Ruckler, die Lenno spürt, kommen also eher später: im späten Spiel mit vielen Städten, Fronten und Einheiten, beim Zoomen (neue Kacheln) oder auf schwächeren Geräten. Das muss Schritt 0.3 als Nächstes messen: Pixel nach 5, 15 und 30 Minuten, alle Zoomstufen, grosses eigenes Land, dazu die Tick-Zeit. `G.tickMs` gibt es auf `main` nicht; dafür `?mess=1` oder `phasen.js`.
 
 ---
@@ -75,12 +77,6 @@ Was das heisst:
 ## 3. Zusammenarbeit: wer macht was (bitte genau so)
 
 Es arbeiten mehrere Menschen mit je eigenen Claude-Sitzungen gleichzeitig. Bisher gab es dabei Zusammenstösse: dieselbe Szenennummer zweimal (190), Konflikte in `tickAttack` und Zweige, die 115 Commits hinter `main` lagen. Dagegen hilft die **Tafel**.
-
-### 3.0 Wer macht was (festgelegt 17.12.2026)
-- **Der Kollege** (mit seiner Claude-Sitzung) macht **ganz Plan 5**: Phase 0.2 (Budget-Test), Phase 1 (Rechnen in Zellen) und Phase 2 (Pixel-Version auf der Grafikkarte), in der Reihenfolge aus Abschnitt 4. Messungen mit echter Grafikkarte macht er auf seinem PC oder fragt Lenno.
-- **Lenno** arbeitet in der Zeit am **Gameplay** und fasst die Stellen aus Abschnitt 3.4 nicht an. Kurz im Chat sagen, was man anfängt und was gepusht ist. Die Tafel bleibt trotzdem die Quelle.
-
-**Für Lenno während Plan 5 frei:** Forschung (`G.TECH`), Waffen, Luftwaffe, Marine, Spione, was Gebäude bringen, Gold und Handel (ausser den Zahlen in Abschnitt 7), Bedienung (`src/07_ui.js`), Ton, Feldzug, neue Szenen mit Nummern **unter 300**. **Nicht doppelt bauen**, das macht Plan 5: Gelände-Tempo (Pässe, Wald, Wüste), kein Bauen nahe der Grenze, kleinere Gebäude auf Inseln. Die Zahlen aus Abschnitt 7 darf Lenno ändern, sagt es dem Kollegen aber vorher.
 
 ### 3.1 Die Tafel `doku/plan-5-stand.md`
 Eine einzige kurze Datei auf `main`. Sie enthält:
@@ -120,7 +116,7 @@ Für die Tafel gilt eine **Ausnahme**: Commits, die **nur** `doku/plan-5-stand.m
 - Will jemand eine Zahl in `G.LANG` ändern, die ein Schritt von Plan 5 gerade umrechnet (Abschnitt 7), spricht er sich vorher mit dem ab, der den Schritt hat.
 - Läuft ein Schritt zweimal nicht durch sein «Fertig, wenn»: stoppen (Status `gestoppt`) und gemeinsam entscheiden.
 
-### 3.4 Was während Plan 5 gesperrt ist
+### 3.4 Was während Phase 1 gesperrt ist
 Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort keinen Code ändern, Zahlen in `G.LANG` schon (nach Absprache, siehe 3.3):
 
 - **Eroberung:** `attack`, `tickAttack`, `conquer`, `fixAround`, `markDirty`, `addFront`, `paceOf`, `capOf` (`src/03_game.js`).
@@ -129,8 +125,7 @@ Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort ke
 - **Bots und Nationen:** wie sie Grenzen absuchen und Ziele wählen (`src/05_ai.js`).
 - **Besetztes Land:** `langTake`, `langOcc` (`src/04c_lang.js`).
 - **Spiegel:** `SyncOut`, `SyncIn`, `SKIP_GAME` (`src/05b_sync.js`).
-- **Karte und Gelände:** `src/01_map.js` (dort kommt die Zellen-Schicht hin).
-- **Zeichnen der Karte:** `src/06b_gl.js` und die Pixel-Dateien `src/06c` bis `src/06k` (Phase 2).
+- **Karte auf der Grafikkarte:** `src/06b_gl.js`, ausser in Schritt 1.0 und 1.5.
 - Allgemein: keine neuen Regeln, die jeden Tick über alle Felder laufen.
 
 **Weiter frei:** Plan 1 (Bedienung), Plan 4 als Zahlen, Bilder, Gebäude, Einheiten, Ton, App (`app/`), neue Szenen mit eigenen Nummern. Plan 2 (Sicht) ändert die Pixel-Überlagerung und muss sich mit Schritt 1.5 absprechen.
@@ -151,7 +146,7 @@ Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort ke
 Phase 3 (Tiefe) erst nach 1.7 und 2.3.
 ```
 
-**Zu zweit parallel möglich:** Phase 1 (Simulation, `src/03*`, `05*`) und Phase 2 (Pixel, `src/06*`). Festgelegt ist aber (Abschnitt 3.0), dass der Kollege beide macht. Das sind verschiedene Dateien. Erst ab 2.3 treffen sie sich (Besitz pro Zelle als Textur).
+**Gut zu zweit parallel:** Eine Person macht Phase 1 (Simulation, `src/03*`, `05*`), die andere Phase 2.1 und 2.2 (Pixel, `src/06*`). Das sind verschiedene Dateien. Erst ab 2.3 treffen sie sich (Besitz pro Zelle als Textur).
 
 **Grobe Dauer** (Claude-Sitzungen von einigen Stunden, ehrlich geschätzt): Phase 0 eine bis zwei, Phase 1 sechs bis zehn, Phase 2 vier bis acht. Phase 3 lässt sich noch nicht schätzen. Kein Schritt in «4 Stunden durchballern».
 
@@ -428,7 +423,7 @@ node test/budget.js                # ab 0.2
 
 ## 10. Offene Entscheide (für die Menschen)
 1. Darf die Tafel direkt auf `main` (nur `doku/plan-5-stand.md`)? Das entscheidet Schwanasa.
-2. ~~Wer übernimmt welche Schritte?~~ Entschieden am 17.12.2026: Der Kollege macht ganz Plan 5, Lenno das Gameplay (Abschnitt 3.0).
+2. Wer übernimmt welche Schritte? Vorschlag: Lenno Phase 1, der Kollege Phase 0.2 und Phase 2, oder umgekehrt.
 3. Gebäude auf Inseln: Ab welcher Grösse gilt eine Landmasse als kleine Insel (Startwert 400 Felder), und um wie viel wird der Abstand kleiner (0.5)?
 4. 90 Minuten statt 60: Das entscheidet Blackout, mit Phase 3.
 5. Kommt die lange Version aufs Handy (nur gekürzt) oder gar nicht?

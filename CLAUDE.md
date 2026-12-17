@@ -11,7 +11,12 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
 2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel») und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
-4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 15 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
+4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 16 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
+
+## Öffentliches Repo `grenzland` (seit 15.12.2026)
+- Dieses Repo (`lllkkkopa`) wird privat: Code, Doku, Tests. Gespielt wird aus dem öffentlichen Repo `phfr8fjdhs-eng/grenzland`: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
+- `.github/workflows/veroeffentlichen.yml` kopiert bei jedem Push auf `main` die Dateien aus `docs/` dorthin. `.github/workflows/app.yml` baut die Windows-Version (`app/`, Electron) einmal am Tag (nur wenn sich `docs/pixel.html` oder `app/` geändert hat, sonst von Hand unter Actions, «Run workflow») und legt sie in `grenzland` unter «Releases». Weil `lllkkkopa` privat ist, kostet jeder Lauf GitHub-Minuten; keine neuen Abläufe auf jeden Push dazubauen. Beides braucht das Secret `GRENZLAND_TOKEN` (Schlüssel nur für `grenzland`, läuft am 14.1.2027 ab, dann neu machen).
+- In `grenzland` nie von Hand etwas ändern, es wird überschrieben. Links für Spieler immer auf `grenzland` zeigen lassen, nicht auf `lllkkkopa`.
 
 ## Feste Regeln
 - Die Simulation muss auf jedem Gerät dieselben Zahlen liefern (Mehrspieler schickt nur Befehle). Darum `const Math = G.M`, Zufall nur über den RNG mit Startwert (`src/00_util.js`), kein `Math.random` oder `Date.now` in der Simulation. `node test/det.js` und `node test/posture.js` prüfen das.
@@ -36,7 +41,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | Datei | Zeilen | Inhalt, Suchbegriffe |
 | --- | --- | --- |
 | `00_util.js` | 130 | RNG mit Startwert, `G.M` (Math, überall gleich), `G.fmt`, `G.within` |
-| `01_map.js` | 460 | Karten laden und erzeugen, `G.COVER`, Gelände, Klima (`G.CLIMATE`, `G.addClimate`, `G.rowLats`, `map.elevOf`, `map.tempOf`, `map.coldOf`) |
+| `01_map.js` | 460 | Karten laden und erzeugen, `G.COVER`, Gelände, Klima (`G.CLIMATE`, `G.addClimate`, `G.rowLats`, `map.elevOf`, `map.tempOf`, `map.coldOf`), Plan 5: Zellschicht `G.cellLayer` (`map.cW`, `cLand`, `cSpd`, `cDef`, `cRiv`, `cCover`; Zellgrösse `G.CELL` in `00_util.js`) |
 | `02_path.js` | 270 | Seerouten (A*), `G.SeaGraph` |
 | `03_game.js` | 1940 | Spielkern `G.Game`, Spielertypen `PT`, Einheiten `UT` (Gebäude zuerst, `G.isStruct`), Eroberung und Angriff (`conquer`, `attack`, `tickAttack`), Konstanten `G.COMBAT` (Bodenkampf), `G.MOMENTUM` (Schwung), `G.KESSEL`, `G.TERRAIN`, `G.groundSpeed`, `G.groundLoss`, `G.PACE`, `G.LANG` (Modus «Langes Spiel»), `G.START_GOLD`, `G.BOT_BOUNTY`, `G.LAND_GOLD`, `G.NUKE_PEACE`, `pathLane` |
 | `03c_res.js` | 290 | nur Version «Rohstoffe» (eingefroren): `G.RAW`, `G.WARE`, `G.RES_ICON`, Ländertabelle, Vorkommen (`attachCountries`, `map.deposits`), Anlagen auf Vorkommen (`G.DIG`, `G.DIG_OF`, `digCheck`, `dig`, `digGold`, `digAuto`, Zustand `game.dg`), `resTick`, `wareOf`; im klassischen Build nicht enthalten |
@@ -96,20 +101,30 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Spielmodus «Langes Spiel»: Pakete, Regeln, Zahlen (`G.LANG`, `opts.lang`) | `langes-spiel.md` |
 | Plan Runde 15: drei Stadt-Typen (normal, Sand, Schnee) statt Stadt in den Kacheln (gebaut, Abweichungen in `aenderungen.md`; Recherche `recherche-runde15.md`) | `plan-stadt-typen.md` |
 | Forschung mit Punkten statt Unis (Entwurf, noch nicht gebaut) | `forschung-entwurf.md` |
+| Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen; eroberte Städte kaputt; Züge; Flackern beim Zoomen; Nebel bei Schienen und Flügen; Phase 2: genauere Version auf Steam), noch nicht gebaut | `plan-zukunft.md` |
+| Plan 3 aus dem Playtest: Spielregeln (Angriffe langsamer, Kessel, Land bringt kaum Truppen, Angriff auf Spieler erst nach Forschung), Stand pro Schritt | `plan-3-spielregeln.md` |
+| Plan 4: Wirtschaft und Gleichgewicht (Krieg kostet Gold, mehr Einkommen vom Land, Ruhe nach dem Ausbreiten, Atomwaffen ins Endspiel), Messung und Vergleich mit anderen Spielen; Entwurf, nicht gebaut | `plan-4-wirtschaft.md` |
+| Plan 5: Leistung, das Lange Spiel rechnet in Zellen von 4 × 4 Feldern (Schalter `opts.zellen`), Pixel-Version auf die Grafikkarte, Messungen; Entwurf. Wer macht was: Tafel `plan-5-stand.md` (vor jeder Arbeit lesen) | `plan-5-leistung.md` |
+| Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
 - Alles Schnelle auf einmal: `node test/schnell.js` (Linter `npx eslint src` für unbekannte Namen und Ähnliches, dazu alle Tests ohne Browser)
 - Robustheit: `node test/fuzz.js` (jeder Modus ein ganzes Spiel mit zufälligen und unsinnigen Befehlen und allen Fragen der Bedienung; nichts darf abstürzen oder NaN werden)
 - Regeln und Zahlen: `node test/sim.js`, `node test/all.js`
+- Plan 5, Zellen: `node test/zellen.js` (Zellschicht `G.cellLayer`, `klein` ohne die Erde), `node test/kampf.js zellen` (Tempo mit und ohne Zellen), `node test/det.js zellen` (Gleichlauf und `checkCells`); jeden Test mit Zellen: `node -r ./test/zellen-an.js test/<test>.js`
 - Bodenkampf: `node test/kampf.js` (Messbank; `systeme` vergleicht die zwei Kampfsysteme), Gleichlauf je System: `node test/det.js grenzland`, `node test/det.js grenzen`
+- Ping-Pong (grosses Reich fällt in unter 1 s): `node test/pingpong.js` (ganze Spiele, Weg und Dichte jedes verlorenen Felds), `node test/pingpong.js szene` (der Fall von Hand); Kessel im Langen Spiel (wer ihn bekommt, wie schnell er fällt): `node test/kessel.js`
 - Gleichlauf auf allen Geräten: `node test/det.js`, `node test/det.js arsenal`, `node test/posture.js`
 - Tarnturm: `node test/tarn.js`
 - Schalter (Truppenkonzentration, Netz, Richtung, Pfeile): `node test/pfeile.js`
 - Version «Rohstoffe»: `node --max-old-space-size=4096 test/res.js`; Modus «Markt»: `node --max-old-space-size=4096 test/markt.js`, Browser `node test/markt_ui.js [desktop] [worker]`
 - Feldzug (jedes Level baut sich, bleibt gleich, ist zu gewinnen): `node test/level.js`
 - «Änderungen» (jede Szene baut sich, bleibt gleich, zeigt ihre Änderung): `node test/neu.js`
-- Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`
+- Eine ganze Runde im Browser wie ein Spieler (Pixel-Seite, Worker, Erde, 4×; Fehler, kaputter Text, Endfenster): `node test/durchspielen.js` (nach dem Build, etwa 15 Minuten)
+- Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`; Grösse der Bedienung und Bauleiste der Pixel-Version: `node test/bedienung.js [ordner]`; Forschungsbaum und «Uni bauen»: `node test/forschung.js [ordner]`
+- Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`
+- Pixel-Version, Ausbreitung (Grenze im Takt, gleitet): `node test/ausbreitung.js [karte] [sekunden] [zoom]` (nach dem Build, `PHONE=1` wie ein Handy)
 - Pixel-Stil (Palette, Grössen, gleich beim zweiten Mal): `node test/pixel.js`; Bilder weit/mittel/nah `node test/pixshot.js szene 163 <ordner>` bzw. `erde <ordner>`; Leistung der Landschaft `node test/pixleistung.js`; Stadt gründen und ausbauen `node test/stadtruckeln.js [cpu] [zoom]`; Stadt-Typen auf der Erde `node test/stadttypen.js [ordner]`; andere Versionen unverändert `node test/pixgleich.js <worktree-von-main>`; Karte (Ausschnitt gleich wie ganze Karte, gleich beim zweiten Mal): `node test/pixmap.js`; Testseite `docs/pixel-test.html` (nach dem Build)
-- Leistung: `node test/phasen.js` (wohin ein Tick geht: Eroberung, Dichte, Bots, mit Spitzen), `node test/stress.js` (Simulation mit 100 bis 10 000 Schiffen), `node test/stress_view.js` (Bild, nach dem Build), `node test/zoom_schnell.js` (schnell zoomen mit dem Mausrad: Bildabstand, Punkt unter der Maus; nach dem Build), `node --max-old-space-size=6144 test/skala.js` (womit was wächst: Felder, Grenze, Spieler, Einheiten, Speicher pro Feld, Nachricht Worker an Seite)
+- Leistung: `node test/phasen.js` (wohin ein Tick geht: Eroberung, Dichte, Bots, mit Spitzen), `node test/stress.js` (Simulation mit 100 bis 10 000 Schiffen), `node test/stress_view.js` (Bild, nach dem Build), `node test/zoom_schnell.js` (schnell zoomen mit dem Mausrad: Bildabstand, Punkt unter der Maus; nach dem Build), `node test/zoomladen.js` (Pixel-Version: wie lange bis scharf, ob Felder einzeln laden; nach dem Build), `node test/startladen.js` (Pixel-Version: Ladebild beim Start, erstes Hineinzoomen, Speicher; nach dem Build), `node test/minute30.js` (Pixel-Version bei Minute 30, lebend oder besiegt, mit und ohne Fenster «Niederlage»; `CHROME=1` mit echter Grafikkarte; nach dem Build), `node --max-old-space-size=6144 test/skala.js` (womit was wächst: Felder, Grenze, Spieler, Einheiten, Speicher pro Feld, Nachricht Worker an Seite)
 - Worker und Spiegel: `node test/worker.js [karte] [sekunden]`, Karte auf der Grafikkarte: `node test/gl.js` (beide nach dem Build). Browser-Tests, die direkt ins Spiel greifen, öffnen die Seite mit `?worker=0`.

@@ -34,9 +34,13 @@
   };
 
   // Keep a reserve at home and send everything above it.
+  G.AI_WAR_SECS = 30;   // «Langes Spiel», plan 4: a nation's attack on a realm must be paid for this long
   AI.prototype.send = function (target) {
     const g = this.g, p = this.p;
-    const troops = p.troops - g.maxTroops(p) * (target ? this.reserve : this.expand);
+    let troops = p.troops - g.maxTroops(p) * (target ? this.reserve : this.expand);
+    // «Langes Spiel», plan 4: war costs gold; a nation sends no more than it can keep supplied for
+    // G.AI_WAR_SECS seconds (src/04c_lang.js, warCost)
+    if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target) * G.AI_WAR_SECS));
     if (troops < 1) return false;
     return !!g.attack(p, target ? target.id : 0, troops, -1);
   };
@@ -75,7 +79,8 @@
     for (const id of nb.ids) {
       const q = g.players[id];
       if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q)) continue;
-      if (q.troops * 3 >= p.troops) continue;
+      // «Langes Spiel», plan 4 step 2: a bot only answers who attacks it, then whatever its strength
+      if (g.lang ? !p.inc.some(function (a) { return a.active && a.a === q; }) : q.troops * 3 >= p.troops) continue;
       // one small party at a time: nothing is added while the last one is still on its way
       let busy = false;
       for (const at of p.out) if (at.active && at.tid === id) { busy = true; break; }
@@ -88,6 +93,42 @@
   // direction attack) instead of a ring all around: it grows into arms and bulges, not a circle.
   // The heading starts at the border tile that points that way and has free land beside it.
   // Returns false when no such tile was found, then the bot takes land all around as before.
+  // Boats onto a person (16.12.2026, from playing): a nation across the water sent a boat about
+  // every 10 s, without end, and the person never had a rest. Now a nation sends a person at most
+  // one boat every `rest` ticks. If the person attacked it within the last `hot` ticks it may answer
+  // every `gap` ticks, but with no more than the largest attack it saw from that person, so it
+  // pushes back a little and the two armies do not eat each other up. Land neighbours: unchanged.
+  G.AI_SEA = { rest: 1200, hot: 600, gap: 200 };
+  // who of the people attacks us, and with how much (called every AI turn of a nation)
+  AI.prototype.noteHits = function () {
+    const p = this.p, T = this.g.ticks;
+    for (const a of p.inc) {
+      if (!a.active || a.a.type !== PT.HUMAN) continue;
+      const e = this.seaOf(a.a);
+      if (T - e.hit >= G.AI_SEA.hot) e.max = 0;
+      e.hit = T; if (a.troops > e.max) e.max = a.troops;
+    }
+  };
+  AI.prototype.seaOf = function (q) {
+    const s = this.sea || (this.sea = {});
+    return s[q.id] || (s[q.id] = { at: -1e9, hit: -1e9, max: 0 });
+  };
+  // how many troops a boat onto q may carry now (0: not now)
+  AI.prototype.seaCap = function (q, want) {
+    if (!q || q.type !== PT.HUMAN) return want;
+    const T = this.g.ticks, e = this.seaOf(q), hot = T - e.hit < G.AI_SEA.hot;
+    if (T - e.at < (hot ? G.AI_SEA.gap : G.AI_SEA.rest)) return 0;
+    return hot ? Math.min(want, e.max) : want;
+  };
+  // send a boat, minding the rest above
+  AI.prototype.sail = function (plan, want) {
+    const g = this.g, q = plan.tid ? g.players[plan.tid] : null, troops = this.seaCap(q, want);
+    if (troops < 1) return false;
+    const u = g.sendBoat(this.p, plan, troops);
+    if (u && q && q.type === PT.HUMAN) this.seaOf(q).at = g.ticks;
+    return !!u;
+  };
+
   AI.prototype.stretch = function (troops) {
     const g = this.g, p = this.p, W = g.W, H = g.H, r = g.rng, land = g.map.land, own = g.owner;
     if (this.ang === undefined) this.ang = r.int(0, 628) / 100;
@@ -111,6 +152,7 @@
   AI.prototype.nation = function () {
     const g = this.g, p = this.p, r = g.rng;
     this.embargoes();
+    this.noteHits();
     this.construct();
     this.nuke();
     const nb = g.neighbors(p);
@@ -127,13 +169,72 @@
     const target = this.choose(list);
     if (!target) { this.overseas(); return; }
     if (g.opts.arsenal) this.beam(target);
-    if (this.hit) { this.strikeBack(this.hit); return; }
+    if (this.hit) { this.strikeBack(this.hit); if (g.lang) this.langStrike(this.hit.a); return; }
+    // «Langes Spiel», plan 4 step 2: a realm is weakened from afar first (spy, cruise missiles,
+    // bombers), the troops follow G.AI_PREP ticks after it was first picked, if there is anything
+    // to weaken it with at all
+    if (g.lang && target.type !== PT.BOT && this.armed()) {
+      const prep = this.prep || (this.prep = {});
+      if (prep[target.id] === undefined) prep[target.id] = g.ticks;
+      this.langStrike(target);
+      if (g.ticks - prep[target.id] < G.AI_PREP) return;
+    }
     if (p.troops / g.maxTroops(p) >= this.trigger) this.send(target);
+  };
+
+  // ---------- «Langes Spiel», plan 4 step 2: war from afar (doku/plan-4-wirtschaft.md) ----------
+  G.AI_PREP = 200;     // ticks between picking a realm and sending troops, while it is weakened from afar
+  G.AI_STRIKE = 150;   // a blow from afar at most every 15 to 30 s per nation
+  // the own airfields (silo class 1) that are built
+  AI.prototype.fields = function () {
+    const out = [];
+    for (const u of this.p.units) if (u.type === UT.SILO && u.cls === 1 && u.built) out.push(u);
+    return out;
+  };
+  // Has the nation anything to weaken a realm with from afar: an airfield with bombers researched,
+  // or a silo (or missile submarine) and cruise missiles researched?
+  AI.prototype.armed = function () {
+    const g = this.g, p = this.p;
+    if (g.has(p, 'luft4') && this.fields().length) return true;
+    if (!g.has(p, 'rak1')) return false;
+    for (const u of p.units) if ((u.type === UT.SILO && !u.cls && u.built) || (u.type === UT.WARSHIP && u.cls === 2 && u.ready && g.has(p, 'ub3'))) return true;
+    return false;
+  };
+  // What to hit in q: one of its cities, ports or factories that p can see, a high level likelier.
+  AI.prototype.strikeTile = function (q) {
+    const g = this.g, p = this.p, r = g.rng;
+    let best = -1, bs = -1;
+    for (const u of q.units) {
+      if (!u.built || (u.type !== UT.CITY && u.type !== UT.PORT && u.type !== UT.FACTORY) || g.hiddenFrom(u, p)) continue;
+      const sc = u.level + r.next() * 4;
+      if (sc > bs) { bs = sc; best = u.tile; }
+    }
+    return best;
+  };
+  // One blow from afar on q: now and then a spy first (to see it), then a bomber on a city, port or
+  // factory, else a cruise missile on its air defence or a building. Only on a realm p may make war
+  // on, with gold to spare (the price one and a half times over). Returns true when something went.
+  AI.prototype.langStrike = function (q) {
+    const g = this.g, p = this.p, r = g.rng, T = g.ticks, L = G.LANG;
+    if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q) || !g.mayWar(p, q) || T < g.immuneUntil || T < (this.strikeAt || 0)) return false;
+    this.strikeAt = T + G.AI_STRIKE + r.int(0, G.AI_STRIKE);
+    if (!g.knows(p, q) && p.gold >= L.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    if (g.has(p, 'luft4') && p.gold >= g.cost(p, UT.BOMBER) * 1.5) {
+      const t = this.strikeTile(q);
+      if (t >= 0 && g.build(p, UT.BOMBER, t)) return true;
+    }
+    if (g.has(p, 'rak1') && p.gold >= g.cost(p, UT.CRUISE) * 1.5) {
+      let t = -1;
+      if (r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built && !g.hiddenFrom(u, p)) { t = u.tile; break; }
+      if (t < 0) t = this.strikeTile(q);
+      if (t >= 0 && g.build(p, UT.CRUISE, t)) return true;
+    }
+    return false;
   };
 
   AI.prototype.choose = function (list) {
     const g = this.g, p = this.p, r = g.rng, d = g.opts.difficulty;
-    const foes = list.filter(function (q) { return !g.friendly(p, q) && !g.truce(p, q); });   // truce: «Langes Spiel», just made peace
+    const foes = list.filter(function (q) { return !g.friendly(p, q) && !g.truce(p, q) && g.mayWar(p, q); });   // truce, mayWar: «Langes Spiel» (just made peace; not free yet)
     // strike back at the heaviest attack against us
     let top = null, best = p.troops * 0.05;
     for (const a of p.inc) if (a.active && a.troops > best && foes.indexOf(a.a) >= 0) { best = a.troops; top = a; }
@@ -171,6 +272,7 @@
       const others = foes.filter(function (o) { return o.type !== PT.HUMAN; });
       q = others.length ? r.pick(others) : null;
     }
+    if (q && !g.mayWar(p, q)) q = foes.length ? r.pick(foes) : null;   // «Langes Spiel»: not free yet (src/04c_lang.js)
     return q;
   };
 
@@ -287,6 +389,8 @@
     const g = this.g, p = this.p, r = g.rng, c = p.cnt, d = g.opts.difficulty;
     const can = function (t, margin) { return p.gold >= g.cost(p, t) * (margin || 1); };
     if (g.res && g.digAuto(p)) return;              // version «Rohstoffe»: a nation works its deposits too
+    // «Langes Spiel»: airfields are silos of class 1 and do not count as silos here
+    const fields = g.lang ? p.units.filter(function (u) { return u.type === UT.SILO && u.cls === 1; }).length : 0;
     if (c[UT.PORT] < 1 && can(UT.PORT)) {
       const t = this.coastTile();
       if (t >= 0 && g.build(p, UT.PORT, t)) return;
@@ -299,6 +403,13 @@
       const cities = p.units.filter(function (u) { return u.built && G.isStation(u.type); });
       const t = cities.length ? this.tileNear(r.pick(cities).tile) : -1;
       if (t >= 0 && g.build(p, UT.FACTORY, t)) return;
+    }
+    // «Langes Spiel», plan 4 step 2: a silo early, right after the first cities and factories, so
+    // that a war can start from afar (cruise missiles, langStrike); until then nations had none
+    // before minute 16 or so (median gold 0.1 to 1.7M, measured 16.12.2026)
+    if (g.lang && c[UT.SILO] - fields < 1 && c[UT.CITY] >= 2 && g.has(p, 'rak1') && can(UT.SILO, 1.1)) {
+      const t = this.tileOf(p, true);
+      if (t >= 0 && g.build(p, UT.SILO, t)) return;
     }
     // later, with a fleet already afloat and gold to spare: now and then a battleship
     if (c[UT.WARSHIP] >= 2 && p.gold >= 3e6 && p.gold >= g.cost(p, UT.WARSHIP) * G.SHIP_CLASS[1].cost * 1.5 && r.chance(6)) {
@@ -318,13 +429,19 @@
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }
+    // «Langes Spiel», plan 4 step 2: an airfield (silo class 1) once fighters are researched; it
+    // sends them against bombers and missiles, and later the own bombers (langStrike)
+    if (g.lang && fields < (d >= 2 ? 2 : 1) && c[UT.SILO] - fields >= 1 && g.has(p, 'luft2') && c[UT.CITY] >= 2 && p.gold >= G.LANG.fieldCost * 1.3 && r.chance(3)) {
+      const t = this.tileOf(p, true);
+      if (t >= 0 && g.build(p, UT.SILO, t, 1)) return;
+    }
     // every nation gets a silo, richer ones more of them and with more missiles per load
-    if (c[UT.SILO] < 1 + (d >= 2 ? 1 : 0) && can(UT.SILO, 1.2)) {
+    if (c[UT.SILO] - fields < 1 + (d >= 2 ? 1 : 0) && can(UT.SILO, 1.2)) {
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SILO, t)) return;
     }
-    if (c[UT.SILO] >= 1 && p.gold >= 4e6 && c[UT.SILO] < 2 + 2 * d) {
-      const silo = p.units.find(function (u) { return u.type === UT.SILO && u.built && g.canUpgrade(p, u); });
+    if (c[UT.SILO] - fields >= 1 && p.gold >= 4e6 && c[UT.SILO] - fields < 2 + 2 * d) {
+      const silo = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built && g.canUpgrade(p, u); });
       if (silo && g.upgrade(p, silo)) return;
     }
     // «Langes Spiel»: a missile defence first, then an air defence against cruise missiles
@@ -388,9 +505,10 @@
           const q = g.players[o];
           if (g.friendly(p, q)) break;
           if (q.type !== PT.BOT && d < 2 && g.relation(p, q) > -50) break;
+          if (this.seaCap(q, 1) < 1) break;
         }
         const plan = g.boatPlan(p, t);
-        if (plan && g.sendBoat(p, plan, p.troops / 5)) return true;
+        if (plan && this.sail(plan, p.troops / 5)) return true;
         break;
       }
     }
@@ -414,7 +532,7 @@
     let best = null, bs = -Infinity;
     for (let i = 1; i < g.players.length; i++) {
       const o = g.players[i];
-      if (!o || o === p || !o.alive || o.type === PT.BOT || g.friendly(p, o) || g.truce(p, o)) continue;
+      if (!o || o === p || !o.alive || o.type === PT.BOT || g.friendly(p, o) || g.truce(p, o) || !g.mayWar(p, o)) continue;
       const s = -g.relation(p, o) + o.tiles / Math.max(1, g.map.landTiles) * 150 + (o.type === PT.HUMAN ? 25 : 0) + r.next() * 40;
       if (s > bs) { bs = s; best = o; }
     }
@@ -507,11 +625,12 @@
     const q = this.rival();
     if (!q) { if (r.chance(4)) this.boat(); return; }
     if (p.boats >= 2 || !r.chance(2) || p.troops / g.maxTroops(p) < this.trigger * 0.8) return;
+    if (this.seaCap(q, 1) < 1) { if (r.chance(3)) this.boat(); return; }   // a person across the water gets a rest
     for (let i = 0; i < 12; i++) {
       const t = this.tileOf(q, false);
       if (t < 0) break;
       const plan = g.boatPlan(p, t);
-      if (plan) { g.sendBoat(p, plan, p.troops / 4); return; }
+      if (plan) { this.sail(plan, p.troops / 4); return; }
     }
     if (r.chance(3)) this.boat();
   };

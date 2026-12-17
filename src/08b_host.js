@@ -39,8 +39,6 @@
   };
 
   // ---------- on the page ----------
-  // how long the last ticks took in the simulation, ms (for the test display, opts.test)
-  G.tickMs = [];
   function LocalHost(map, opts, people) {
     this.local = true; this.busy = false; this.onState = null;
     this.game = new G.Game(map, opts);
@@ -54,12 +52,9 @@
     const g = this.game, me = g.human ? g.human.id : -1, acks = [], sums = [];
     for (const list of ticks) {
       for (const o of list) { const why = g.exec(o[0], o[1]); if (o[0] === me && o[2] !== undefined) acks.push(o[2], why || ''); }
-      const t0 = performance.now();
       g.tick();
-      G.tickMs.push(performance.now() - t0);
       if (sum && g.ticks % 100 === 0) sums.push(g.ticks, g.checksum());
     }
-    if (G.tickMs.length > 600) G.tickMs.splice(0, G.tickMs.length - 600);
     this.orders.answer(acks);
     if (this.onState) this.onState(ticks.length, sums);
   };
@@ -92,10 +87,7 @@
       return;
     }
     if (d.acks) this.orders.answer(d.acks);
-    if (d.k === 'state') {
-      if (d.tms) { for (let i = 0; i < d.tms.length; i++) G.tickMs.push(d.tms[i]); if (G.tickMs.length > 600) G.tickMs.splice(0, G.tickMs.length - 600); }
-      this.busy = false; if (this.onState) this.onState(d.n, d.sums);
-    }
+    if (d.k === 'state') { this.busy = false; if (this.onState) this.onState(d.n, d.sums); }
   };
   WorkerHost.prototype.fail = function (msg) {
     if (typeof console !== 'undefined') console.error('Spiel im Worker:', msg);

@@ -151,7 +151,10 @@
   function stage(level) { return level >= 30 ? 4 : level >= 10 ? 3 : level >= 5 ? 2 : level >= 2 ? 1 : 0; }
   // round 10, block 2: the modern town in six pictures by its level: a new one every two levels up to
   // level 10 (1–2, 3–4, 5–6, 7–8, 9–29), the largest from level 30; the game's levels stay as they are
-  function cstage(level) { return level >= 30 ? 5 : level >= 9 ? 4 : level >= 7 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0; }
+  // the levels at which a modern town's picture changes (plan «Stadt alle 10 Level», 14.12.2026: from
+  // level 20 on a new picture every 10 levels, up to G.MAX_LEVEL 100; 14 stages, 0 to 13)
+  const CLEV = [1, 3, 5, 7, 9, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  function cstage(level) { let k = 0; while (k + 1 < CLEV.length && level >= CLEV[k + 1]) k++; return k; }
   const modernCity = () => !(G.PIX_STYLE && G.PIX_STYLE.era === 'mittelalter');
   // the picture stage of a building of this kind ('city' modern: cstage, else A to E)
   function stageOf(kind, level) { return kind === 'city' && modernCity() ? cstage(level) : stage(level); }
@@ -746,7 +749,7 @@
   function cityModern(st, alt, skip, near, typ, wet) {
     LIT = alt ? 7 : 0;
     const TY = typ > 0 ? typ : 0;   // round «Stadt-Typen»: 0 normal, 1 sand, 2 snow (the plate for all)
-    const pl = G.PixMap.plan(1, st), s7 = st & 7, o = onPlan(pl, pl.simple ? 16 + s7 * 10 : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
+    const pl = G.PixMap.plan(1, st), one = (G.PixMap.cityVars || 1) <= 1, rk = one ? st & 15 : Math.min(5, st & 7), s7 = rk <= 4 ? rk : rk === 5 ? 4.5 : 5 + (rk - 6) * 0.25, o = onPlan(pl, pl.simple ? (rk <= 4 ? 16 + rk * 10 : 66 + Math.max(0, rk - 6) * 8) : s7 >= 4 ? 64 : s7 >= 3 ? 48 : 30), iso = o.iso, W = o.W, S = o.S, z = 0;   // st: picture + 8 · directions of the rails (round 5)
     const L = [];                                          // things, drawn from the back (top of the screen) to the front
     const put = (yb, f) => L.push({ k: yb, f: f });
     // round 11 (review of block 3: «the roofs nearly all grey»): the flat blocks of the town of round 11
@@ -758,7 +761,7 @@
     let SK = skip ? new Set(skip) : null;   // round 5: things that would stand on a river are left out
     // (round 12, point 14) each block the shape it can take that the town has least so far (ties by its
     // place in a turn of L, two tiers, courtyard, box), so every town shows as many shapes as its lots allow
-    const USED = [0, 0, 0, 0], S0 = st >> 3 & 3;
+    const USED = [0, 0, 0, 0], S0 = one ? 0 : st >> 3 & 3;   // (one picture per stage: the stage takes bits 0 to 3, plan «Stadt alle 10 Level»)
     let nB = 0;
     const pick = function (a, b, h) {
       let best = 0, bu = 1e9;
@@ -1426,27 +1429,6 @@
   }
 
   // ---------------------------------------------------------------- airfield (SILO class 1)
-  function runway(iso, x, y, z, len, w) {
-    iso.p.obj(1, false);
-    iso.face([x, y, z], [len, 0, 0], [0, w, 0], false, (u, v, px, py) => {
-      const s = u * len, t = v * w;
-      if (t < 0.4 || t > w - 0.4) return C('#5b5f6c');
-      if (Math.abs(t - w / 2) < 0.25 && Math.floor(s) % 2 === 0) return C('#cbd0d3');
-      if ((s < 1.2 || s > len - 1.2) && Math.floor(t * 2) % 2 === 0) return C('#a4acb1');   // threshold stripes
-      return hash(px, py, 151) < 0.06 ? C('#3d4552') : C('#4f515e');
-    });
-    return iso.p.cur;
-  }
-  // A hangar: arched roof (light on the left of its crest), the door at the front in steel, a
-  // player colour stripe above the door.
-  function hangar(iso, x, y, z, a, b, h) {
-    iso.box(x, y, z, a, b, h, { l: (s, t) => (t >= h - 1 ? PC2 : s > 0.4 && s < a - 0.4 && t < h - 1 ? (Math.floor(t) % 2 ? C('#5b626e') : C('#6c707e')) : C('#7f8a95')), r: C('#5b5f6c'), t: null, lo: C('#3d4552'), k: 1 });
-    iso.gable(x, y - 0.1, z + h, a, b + 0.1, 2.5, 'y', { f: (s, v, px) => (px % 2 ? C('#747c89') : C('#898d95')), g: C('#898d95'), e: C('#7f8a95'), ridge: C('#a4acb1'), k: 1 });
-  }
-  function ctower(iso2, x, y, z, h) {
-    concrete(iso2, x, y, z, 1.6, 1.6, h, { stripe: false });
-    iso2.box(x - 0.4, y - 0.4, z + h, 2.4, 2.4, 2.2, { l: (s, t) => (t > 0.5 && t < 1.8 ? K.gl2 : C('#a4acb1')), r: (s, t) => (t > 0.5 && t < 1.8 ? K.gl4 : C('#7f8a95')), t: PC2, hi: PC1, k: 1 });
-  }
   // A parked jet seen from above at the slant, nose to the upper right along the apron: drawn
   // from a few flat parts (fuselage, swept wings, tailplanes), light grey with a darker lower right
   // edge, dark canopy, the fin standing up in the player colour. About 13 × 9 pixels.
@@ -1489,30 +1471,82 @@
     const tx = Math.round(cx - 5.5 * ca), ty = Math.round(cy - 5.5 * sa * 0.8);
     p.put(tx, ty - 1, PC2); p.put(tx, ty - 2, PC1); p.put(tx + 1, ty - 1, PC3); p.put(tx + 1, ty - 2, PC2);
   }
-  // The apron: grey concrete between the hangars and the runway, with painted parking marks.
-  function apron(iso, x, y, z, a, b) {
-    iso.p.obj(1, false);
-    iso.face([x, y, z], [a, 0, 0], [0, b, 0], false, wear((u, v, px, py) => {
-      const s = u * a, t = v * b;
-      if (t > b - 0.5 && Math.floor(s * 2) % 2 === 0) return C('#a49e50');           // taxi line to the runway
-      return (Math.floor(s) % 5 === 0 && (px & 1)) ? K.as1 : K.as0;            // dark, so the light jets stand out
-    }, 0.05, 152));
-    return iso.p.cur;
-  }
+  // 16.12.2026 (Blackout: «the airfield does not look like an airfield»): before a few sheds and small
+  // slanted jets, the runway only a bare dark strip of the landscape, half under the jets. Now drawn flat
+  // from above with its own ground, what one knows an airport by: a wide runway across the whole front
+  // (white edges, threshold bars, its number, the dashed middle line), taxiways with yellow lines, an apron
+  // with parked aeroplanes seen from above, hangars, the tower and a windsock; from stage B on one plane
+  // stands on the runway. The grass between is see-through: there the landscape shows (meadow, sand, snow).
+  const AIRW = [38, 48, 58, 70, 86], AIRH = [34, 37, 45, 51, 56];
+  // an aeroplane from above, nose up: w hull, s shaded hull, g cockpit, 1 to 3 player colour
+  const PLANE = { big: ['......w......', '.....wgs.....', '.....wws.....', '.....wws.....', '....wwwss....', '..wwwwwwsss..', 'wwwwwwwwsssss', '11..wwwss..22', '.....wws.....', '.....wws.....', '....1wws2....', '...11wws22...', '......1......'],
+    small: ['....w....', '...wgs...', '...wws...', '..wwwss..', 'wwwwwssss', '1..wws..2', '...wws...', '..11w22..', '....1....'] };
+  const DIGIT = { 0: ['111', '101', '101', '101', '111'], 9: ['111', '101', '111', '001', '111'], 2: ['111', '001', '111', '100', '111'], 7: ['111', '001', '010', '010', '010'] };
   function airfield(st) {
-    const n = SIZE[st], iso = canvas(n, 48), g = new Set([plate(iso, n, 'grass')]);
-    const z = 2, len = st >= 3 ? n - 1 : n - 2;
-    g.add(runway(iso, 0.5, n - 4, z, len, 3));
-    // the apron reaches under the hangars, so they stand on it and cast their shadow there
-    // (before they stood on bare grass far from the runway, and the plate looked empty)
-    g.add(apron(iso, 1, 1, z, len - 0.5, n - 5.6));
-    if (st === 0) { hangar(iso, 2, 1.5, z, 3, 4, 3); jet(iso, 5.5, 6.2, z); }
-    else if (st === 1) { hangar(iso, 2, 1.5, z, 3, 4, 3); ctower(iso, 7, 2, z, 6); jet(iso, 4.5, 7.6, z); }
-    else if (st === 2) { hangar(iso, 1.5, 1.5, z, 3, 4, 3); hangar(iso, 5.5, 1.5, z, 3, 4, 3); ctower(iso, 10.5, 2, z, 7); jet(iso, 4, 8.6, z); jet(iso, 9, 8.6, z); }
-    else if (st === 3) { hangar(iso, 1.5, 1.5, z, 3.5, 5, 3.5); hangar(iso, 6, 1.5, z, 3.5, 5, 3.5); ctower(iso, 13, 3, z, 8); jet(iso, 3.5, 10.4, z); jet(iso, 8.5, 10.4, z); jet(iso, 13.5, 10.4, z); }
-    else { for (let i = 0; i < 3; i++) hangar(iso, 1.5 + i * 5, 1.5, z, 4, 6, 4); ctower(iso, 18, 3, z, 9); for (let i = 0; i < 4; i++) jet(iso, 3.5 + i * 5, 14, z); }
-    iso.p.finish({ ground: g });
-    return iso.p.trim();
+    const w = AIRW[st], h = AIRH[st], p = new X.Pix(w + 2, h + 2), RW = st < 2 ? 11 : st < 4 ? 13 : 15;   // RW: the runway's width
+    const WH = C('#edeef4'), EDGE = C('#cbd0d3'), AS = K.as1, AS2 = C('#464a5a'), YE = C('#c6b63f'), CO = C('#898d95'), CO2 = C('#7f8a95'), OUTL = C('#16273b');
+    const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w + 2 && y < h + 2) p.d[y * (w + 2) + x] = c; };
+    const rect = (x, y, a, b, f) => { for (let yy = y; yy < y + b; yy++) for (let xx = x; xx < x + a; xx++) put(xx, yy, typeof f === 'function' ? f(xx - x, yy - y, xx, yy) : f); };
+    const dark = (x, y) => { const i = y * (w + 2) + x; if (x >= 0 && y >= 0 && x < w + 2 && y < h + 2 && p.d[i]) p.d[i] = X.darker(p.d[i]); };
+    const ry = h + 1 - RW, hangW = st < 1 ? 11 : st < 3 ? 12 : 14, hangH = st < 3 ? 11 : 13, n = [1, 1, 2, 2, 3][st];
+    const apY = 5, apB = ry - 4;   // the apron: from under the hangars to just before the runway
+    // the apron, its edge, joints and the yellow line the planes roll along
+    rect(2, apY, w - 2, apB - apY, (x, y, xx, yy) => (x === 0 || y === 0 || x === w - 3 || yy === apB - 1 ? C('#6c707e') : yy === apB - 3 ? YE : x % 9 === 4 || y % 9 === 8 ? CO2 : CO));
+    // the taxiways down to the runway, at both ends (and in the middle of the large ones)
+    for (const tx of st > 2 ? [5, (w >> 1) - 3, w - 10] : [5, w - 10]) rect(tx, apB - 1, 7, ry - apB + 2, (x) => (x === 0 || x === 6 ? C('#6c707e') : x === 3 ? YE : CO));
+    // the runway
+    rect(1, ry, w, RW, (x, y, xx, yy) => {
+      if (y === 0 || y === RW - 1) return OUTL;
+      if (y === 1 || y === RW - 2) return EDGE;
+      const e = Math.min(x, w - 1 - x);
+      if (e === 0) return OUTL;
+      if (e >= 2 && e <= 6 && y >= 3 && y <= RW - 4 && (y - 3) % 2 === 0) return WH;                       // threshold bars
+      if (y === RW >> 1 && e > 18 && (x - 19) % 6 < 3) return WH;                                         // middle line
+      return hash(xx, yy, 151) < 0.07 ? AS2 : AS;
+    });
+    // its numbers, as on a real one: 09 at the left end, 27 at the right
+    const num = (x, a, b) => { [a, b].forEach((q, i) => DIGIT[q].forEach((r, yy) => { for (let xx = 0; xx < 3; xx++) if (r[xx] === '1') put(x + i * 4 + xx, ry + (RW >> 1) - 2 + yy, WH); })); };
+    num(10, 0, 9); num(w - 15, 2, 7);
+    // a plane, its shadow two pixels to the lower right, a dark rim round it so it stands out on concrete and asphalt
+    const plane = (kind, cx, cy, turn) => {
+      const M = PLANE[kind], m = M.length, at = (x, y) => (x < 0 || y < 0 || x >= m || y >= m ? '.' : turn ? M[m - 1 - x][y] : M[y][x]);   // turn: nose to the right
+      const x0 = cx - (m >> 1), y0 = cy - (m >> 1), pal = { w: WH, s: C('#a7acb6'), g: K.gl3, 1: PC1, 2: PC2, 3: PC3 };
+      for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) if (at(x, y) !== '.' && at(x + 2, y + 2) === '.') dark(x0 + x + 2, y0 + y + 2);
+      for (let y = -1; y <= m; y++) for (let x = -1; x <= m; x++) if (at(x, y) === '.' && (at(x + 1, y) !== '.' || at(x - 1, y) !== '.' || at(x, y + 1) !== '.' || at(x, y - 1) !== '.')) put(x0 + x, y0 + y, OUTL);
+      for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { const c = at(x, y); if (c !== '.') put(x0 + x, y0 + y, pal[c]); }
+    };
+    // a hangar: a round roof (light on its left), in front the wide open door and a band in the player colour
+    const hangar2 = (x, y) => {
+      rect(x + 2, y + 2, hangW, hangH, (a, b, xx, yy) => { const v = p.d[yy * (w + 2) + xx]; return v ? X.darker(v) : 0; });
+      const ROOF = [C('#898d95'), C('#a4acb1'), C('#b1bdd0'), C('#a4acb1'), C('#898d95'), C('#747c89'), C('#5b626e')];
+      rect(x, y, hangW, hangH, (a, b) => {
+        if (a === 0 || b === 0 || a === hangW - 1 || b === hangH - 1) return OUTL;
+        if (b >= hangH - 5) return b === hangH - 5 ? PC1 : a === 1 || a === hangW - 2 ? C('#747c89') : b === hangH - 4 ? PC2 : C('#20283a');
+        return b % 3 === 0 ? X.darker(ROOF[Math.min(6, Math.floor((a - 1) * 7 / (hangW - 2)))]) : ROOF[Math.min(6, Math.floor((a - 1) * 7 / (hangW - 2)))];
+      });
+      put(x, y, 0); put(x + hangW - 1, y, 0);
+    };
+    for (let i = 0; i < n; i++) hangar2(3 + i * (hangW + 2), 1);
+    // the tower: a shaft, the wide glass cab, the roof in the player colour, a mast with a red light
+    const tw = 9, txx = w - tw - 1, ty = 1;
+    rect(txx + 4, ty + 9, 5, 9, (a, b, xx, yy) => { const v = p.d[yy * (w + 2) + xx]; return v ? X.darker(v) : 0; });
+    rect(txx + 2, ty + 9, 5, 7, (a, b) => (a === 0 || a === 4 || b === 6 ? OUTL : a === 1 ? C('#cbd0d3') : a === 2 ? C('#a4acb1') : C('#898d95')));
+    rect(txx, ty + 2, tw, 8, (a, b) => {
+      if (a === 0 || a === tw - 1 || b === 0 || b === 7) return (a === 0 || a === tw - 1) && (b === 0 || b === 7) ? 0 : OUTL;
+      if (b < 3) return b === 1 ? PC1 : PC2;
+      return b === 6 ? C('#a4acb1') : (a & 1) ? C('#9ccced') : C('#709fc9');
+    });
+    put(txx + 4, ty + 1, OUTL); put(txx + 4, ty, C('#b04945'));
+    // parked planes on the apron, noses to the runway's taxi line; one on the runway, ready to start
+    const free = apB - 4 - (hangH + 1), big = free >= 13 ? 'big' : 'small', step = big === 'big' ? 15 : 11, py = apB - (big === 'big' ? 11 : 8);
+    const cnt = [1, 2, 3, 4, 5][st], x1 = st < 2 ? 22 : big === 'big' ? 10 : 8;   // the small ones: beside the hangar, not over it
+    for (let i = 0; i < cnt; i++) { const cx = x1 + i * step; if (cx + 7 < w - (py - 6 < 18 ? tw + 1 : 0)) plane(big, cx, py, false); }
+    if (st > 0) plane(st > 2 ? 'big' : 'small', st > 2 ? 27 : 25, ry + (RW >> 1), true);
+    // the windsock beside the runway, on the grass
+    { const sx = (w >> 1) + (st > 2 ? 9 : -3), sy = ry - 4; put(sx, sy + 1, OUTL); put(sx, sy + 2, OUTL); ['#b04945', '#f2f4fe', '#b04945', '#f2f4fe'].forEach((c, i) => { put(sx + 1 + i, sy, C(c)); if (i < 3) put(sx + 1 + i, sy + 1, C(c)); }); }
+    p.cx = (w + 2) / 2; p.cy = (h + 2) / 2; p.ax = p.cx; p.ay = h + 2;
+    for (let i = 0; i < p.d.length; i++) if (p.d[i]) { p.id[i] = 1; p.k[i] = 1; }
+    return p;
   }
 
   // ---------------------------------------------------------------- cloaking tower (A, B only)
@@ -1711,5 +1745,5 @@
     return q;
   }
 
-  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, cstage, stageOf, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
+  G.PixArt = { city, cottage, factory, port, defense, sam0, sam1, radar, airfield, cloak, silo, building, boat, foam, wear, concrete, missile, dish, lattice, jet, JETP, MISSILE, stage, cstage, CLEV, stageOf, block, tower, hall, chimney, tank, crate, lamp, road, K, flag, house, tree, windows, bricks, tiles };
 })();

@@ -33,6 +33,22 @@
     g.postPaint(me, ids, vals);
   }
 
+  // scene 195: the own cells west of column x1 stand empty, their troops go to the cells east of it;
+  // the net keeps the west thin (weights 0.2 and 6)
+  function emptyWest(Q, x1) {
+    const g = Q.g, me = Q.me, CS = G.POST.cell, post = me.post;
+    if (!post || !g.CW) return;
+    const ids = [], vals = [], east = [];
+    let moved = 0, n = 0;
+    for (const c of post.cells.values()) {
+      const w = (c.id % g.CW) * CS < x1;
+      ids.push(c.id); vals.push(w ? 0.2 : 6);
+      if (w) { moved += c.u; c.u = 0; } else { east.push(c); n += c.n; }
+    }
+    for (const c of east) c.u += moved * c.n / Math.max(1, n);
+    for (let i = 0; i < ids.length; i += 500) g.postPaint(me, ids.slice(i, i + 500), vals.slice(i, i + 500));
+  }
+
   // a realm's cells between columns x0 and x1 get weight v; a nation keeps it (its own evening out
   // waits), so a scene can show a neighbour gathering troops
   function gather(Q, p, x0, x1, v) {
@@ -173,15 +189,552 @@
     }
   }
   const TYPES180 = [[8, 13], [29, 15], [51, 10]];   // a sand town, a normal one at the wood, a snow town
+  // scene 203: what a foe took of the own box goes back to the player (the scene starts over)
+  function giveBack(Q, x0) {
+    const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+    for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
+  }
   G.NEUES = [
     {
-      n: 191, date: '14.12.2026', title: 'Langes Spiel: Land fällt in Stücken, weniger Ruckeln', lang: true, zellen: true,
-      text: 'Test im Langen Spiel, Schalter «Stücke 4×4 (Test)» auf dem Startbildschirm: Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so viel weniger. Auf der Grafikkarte sieht die Grenze trotzdem aus wie Feld für Feld: Die Stücke stimmen weich ab, und ein Stück füllt sich von der Seite des Angreifers her. Neu ist auch der «Testmodus»: alles gratis, Forschung sofort, Leistung oben rechts.',
+      n: 300, date: '17.12.2026', title: 'Langes Spiel: Land fällt in Stücken (Test)', lang: true, zellen: true,
+      text: 'Test für Plan 5, Schalter «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, auch in der Pixel-Version (oder ?zellen=1 in der Adresse): Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so weniger. Im normalen Langen Spiel zeichnet die Grafikkarte die Grenze trotzdem weich, und ein Stück füllt sich von der Seite des Angreifers her. In der Pixel-Version sieht man die Stücke noch kantig, die weiche Anzeige kommt dort später. Ohne Schalter bleibt alles wie bisher.',
       map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
       me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
       allow: ALL, quest: none,
       loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
+    {
+      n: 240, date: '17.12.2026', title: 'Langes Spiel: kein Reich fällt in einer Sekunde', lang: true,
+      text: 'Ein Angriff durfte einem Reich ab 3000 Feldern nur 3 % pro Sekunde nehmen, darunter gar keine Grenze mehr. Ein Reich knapp über 3000 Feldern, von zwei riesigen Armeen zugleich angegriffen, verlor so fast die Hälfte in einer Sekunde. Jetzt verliert ein Reich an alle Angriffe zusammen höchstens 20 % seines Landes pro Sekunde, egal wie gross es ist. Hier greifen du und Brenna Varnholm gleichzeitig mit grosser Übermacht an: Es fällt Stück für Stück, nicht auf einen Schlag.',
+      map: { w: 240, h: 120, seed: 1238, shapes: [rect(4, 4, 236, 116)] },
+      me: { x: 40, y: 60, box: [0, 0, 90, 120], troops: 3000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 120, y: 60, box: [90, 0, 150, 120], troops: 200000 },
+        { name: 'Brenna', x: 200, y: 60, box: [150, 0, 240, 120], troops: 3000000 }],
+      allow: ALL, quest: none,
+      loop: [5, 20, function (Q) {
+        const g = Q.g, v = Q.foe[0], b = Q.foe[1];
+        if (!v.alive) return;
+        Q.me.troops = Math.max(Q.me.troops, 3000000); b.troops = Math.max(b.troops, 3000000);
+        if (!Q.me.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(Q.me, v.id, 2500000, -1, -1, 0);
+        if (!b.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(b, v.id, 2500000, -1, -1, 0);
+      }]
+    },
+    {
+      n: 239, date: '17.12.2026', title: 'Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen', lang: true, pixel: true,
+      text: 'Die Landschaft liegt in Kacheln von 64 × 64 Feldern auf dem Bildschirm. Beim Rein- und Rauszoomen und auf dem Handy, wenn die Vergrösserung zwischen zwei ganzen Stufen stand, blieb zwischen zwei Kacheln manchmal eine Lücke von einem Pixel: Quer über die Karte lief eine dünne blaue Linie, oft als Kreuz. Jetzt schliesst jede Kachel genau an die nächste an. Hier gleitet die Ansicht von selbst hinein und wieder hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 238, date: '17.12.2026', title: 'Pixel-Version: Städte zittern beim Zoomen nicht mehr', lang: true, pixel: true,
+      text: 'Beim Rein- und Rauszoomen gleitet die Landschaft stufenlos grösser oder kleiner. Städte, Fabriken und die anderen Gebäude wurden dabei aber nur in ganzen Pixelstufen grösser und rasteten bei jedem Bild auf einem anderen Raster ein: Sie zitterten, waren kurz zu gross oder zu klein und rutschten gegen ihren Boden. Jetzt wachsen und schrumpfen sie genau mit der Landschaft und bleiben auf ihrem Platz. Hier gleitet die Ansicht von selbst auf die grosse Stadt und wieder hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
+      text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
+      map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [64, 45, 6],
+      // into the free land again and again; the border crosses the edges of the pieces (64 fields)
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 7000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 236, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
+      text: 'Aus dem Forschungsfenster kommst du jetzt leichter heraus: Oben rechts steht ein Kreuz, das beim Scrollen sichtbar bleibt (vorher war «Schliessen» ganz unten unter dem Baum), und ein Klick neben das Fenster schliesst es auch, wie Escape. Zoomt das Mausrad auf einem Gerät verkehrt herum, weil Maus oder Treiber es umdrehen, kannst du es unter Menü, Einstellungen, «Mausrad umkehren» umschalten. Das gilt nur für dieses Gerät.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen: das Kreuz oben rechts oder ein Klick daneben schliesst sie.', el: '#techFab' }]
+    },
+    {
+      n: 235, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
+      text: 'Alles, was Fabriken, Häfen und Flugplätze bringen, ist um die Hälfte höher: eine Lieferung der Bahn, ein Handelsschiff, ein Frachtflug und das feste Gold jeder Fabrikstufe (6 statt 4 pro Tick). Fabrik und Stadt bringen etwa 3 800 statt 2 560 Gold pro Sekunde, ein Hafen auf Stufe 3 mit einem Partner weit weg 6 600 statt 4 430, ein Flugplatz 9 100 statt 6 070. Das Verhältnis untereinander bleibt gleich.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 0, build: [[UT.FACTORY, 60, 60, 1], [UT.CITY, 100, 60, 2], [UT.PORT, 140, 110, 1], [3.5, 60, 115, 1]] },
+      foes: [{ name: 'Seeland', x: 240, y: 80, box: [150, 0, 300, 160], troops: 300000, build: [[UT.PORT, 190, 110, 1], [UT.CITY, 240, 60, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2]
+    },
+    {
+      n: 234, date: '17.12.2026', title: 'Langes Spiel: Krieg kostet mehr Gold', lang: true,
+      text: 'Ein Angriff auf ein anderes Land kostet jetzt 80 statt 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte, freies Land weiterhin nichts. Ein Angriff mit 100K Truppen kostet also 8K Gold pro Sekunde. Oben links siehst du, was dein Angriff gerade kostet und was der Krieg insgesamt gekostet hat.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 30, function (Q) { const me = Q.me; me.troops = Math.max(me.troops, 1000000); Q.g.attack(me, Q.foe[0].id, me.troops * 0.2, -1, -1, 0); }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet, mit Gold pro Sekunde.', el: '#warBox' }]
+    },
+    {
+      n: 233, date: '16.12.2026', title: 'Langes Spiel: sofort angreifen, Nationen warten zuerst', lang: true, lock: true,
+      text: 'Du musst nicht mehr zuerst eine Uni bauen und forschen, bevor du andere Länder angreifen darfst: Nach der kurzen Schonfrist am Anfang geht es sofort. Die Nationen dagegen lassen dich am Anfang in Ruhe: Sie greifen Spieler und andere Nationen erst an, wenn ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten, oder wenn du sie zuerst angreifst. Hier greifst du Brenna gleich an.',
+      map: { w: 300, h: 160, seed: 1233, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 150, 160], troops: 600000, gold: 500000 },
+      foes: [{ name: 'Brenna', x: 230, y: 80, box: [150, 0, 300, 160], troops: 200000, gold: 500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, -1, 0); }]]
+    },
+    {
+      n: 231, date: '16.12.2026', title: 'Langes Spiel: Nationen schlagen zuerst aus der Ferne', lang: true,
+      text: 'Bevor eine Nation ein Land mit Truppen angreift, schwächt sie es aus der Ferne: Sie schickt einen Spion, Marschflugkörper auf die Flugabwehr und die Städte und ab Forschungsstufe 4 Bomber. Die Truppen kommen erst 20 Sekunden später. Wer sie angreift, bekommt die Antwort auch aus der Luft. Dafür bauen Nationen früh ein Raketensilo und später einen Flugplatz. Bots greifen nur noch an, wer sie angreift. Hier greifst du Varnholm an, und Varnholm schlägt mit Marschflugkörpern zurück.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 50, 6], [UT.CITY, 70, 115, 4], [UT.SAM, 100, 80]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 400000, gold: 20000000, ai: true, build: [[UT.CITY, 230, 50, 5], [UT.CITY, 240, 115, 4], [UT.SILO, 260, 80, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 40, function (Q) { const g = Q.g, me = Q.me; g.attack(me, Q.foe[0].id, me.troops * 0.15, -1, -1, 0); }],
+      tips: [{ text: 'Schau auf Varnholm: Nach deinem Angriff fliegen Marschflugkörper auf deine Flugabwehr und deine Städte.', el: '#warBox' }]
+    },
+    {
+      n: 232, date: '16.12.2026', title: 'Langes Spiel: Beute ist nur das Gold des Eroberten', lang: true, lock: true,
+      text: 'Gold gibt es erst, wenn ein Reich ganz erobert ist, und dann nur das Gold, das es noch hat: von Nationen alles, von Spielern und Bots die Hälfte. Die Prämie nach seiner Landgrösse (60 Gold pro Feld) gibt es im Langen Spiel nicht mehr. Hier eroberst du einen Bot mit gut 300 000 Gold und bekommst die Hälfte davon.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 200, 160], troops: 2000000, gold: 0 },
+      foes: [{ bot: 1, x: 250, y: 80, box: [200, 0, 300, 160], troops: 5000, gold: 300000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, 1500000, -1, -1, 0); }]]   // (from 6 s: the first 5 s nobody may be attacked)
+    },
+    {
+      n: 230, date: '16.12.2026', title: 'Langes Spiel: Land bringt kein Gold', lang: true, lock: true,
+      text: 'Seit Krieg Gold kostet (Szene 226), brachte auch jedes Feld Gold, ein grosses Reich bis einige Tausend pro Sekunde. Das ist wieder weg: Wer angreift, zahlt dafür, und das Land soll es nicht wieder ausgleichen. Gold kommt vom Grundeinkommen (1 500 pro Sekunde, egal wie gross dein Land ist), von Städten und Fabriken, von Zügen, Schiffen und Flügen und als Beute beim Erobern.',
+      map: { w: 300, h: 160, seed: 1229, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 150, y: 80, box: [0, 0, 300, 160], troops: 300000, gold: 0 },
+      foes: [], allow: ALL, quest: none, cam: [150, 80, 2]
+    },
+    {
+      n: 229, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
+      text: 'Eine Nation auf einer anderen Insel schickte dir bisher etwa alle 20 Sekunden ein Boot, ohne Pause. Jetzt schickt sie dir höchstens alle 2 Minuten eines. Greifst du sie an, schlägt sie zurück, auch öfter, aber nur mit so vielen Truppen, wie dein grösster Angriff hatte: Sie drängt dich ein wenig zurück, ihr fresst euch nicht gegenseitig auf. Eine Minute nach deinem letzten Angriff hat sie sich beruhigt. Mit Nachbarn an Land ändert sich nichts. Hier landest du alle 2 Minuten auf Tunesien, und Tunesien antwortet mit einem kleinen Boot.',
+      map: { w: 200, h: 120, seed: 1229, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
+      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 600000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 150, y: 60, box: [100, 0, 200, 120], troops: 300000, ai: 1 }],
+      allow: ALL, quest: none, cam: [100, 60, 2],
+      loop: [6, 30, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
+        const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+        // the own island stays whole (the scene starts over), what Tunesien took goes back
+        for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W < 100 && g.map.land[t]) g.conquer(me, t);
+        me.troops = Math.max(me.troops, 600000);
+        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 20000);
+      }]
+    },
+    {
+      n: 228, date: '16.12.2026', title: 'Langes Spiel: Fabriken bringen mehr, Häfen weniger', lang: true, lock: true,
+      text: 'Gemessen auf einer flachen Karte, jedes Gebäude allein: Ein Hafen auf Stufe 3 mit einem Partner weit weg hatte sich nach gut einer Minute bezahlt gemacht, ein Flugplatz erst nach 8 Minuten. Jetzt bringt eine Lieferung der Bahn 50 % mehr Gold (Fabrik und Stadt 2 500 statt 1 700 Gold pro Sekunde), ein Handelsschiff ein Drittel (Hafen Stufe 3: 4 400 statt 13 300) und ein Frachtflug 40 % mehr (Flugplatz: 6 000 statt 4 300). Fabriken bringen damit pro Gold am meisten, weil sie sonst nichts können; Hafen und Flugplatz bringen dazu Schiffe, Flieger und Reichweite.',
+      map: { w: 300, h: 160, seed: 1227, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 0, build: [[UT.FACTORY, 60, 60, 1], [UT.CITY, 100, 60, 2], [UT.PORT, 140, 110, 1], [3.5, 60, 115, 1]] },
+      foes: [{ name: 'Seeland', x: 240, y: 80, box: [150, 0, 300, 160], troops: 300000, build: [[UT.PORT, 190, 110, 1], [UT.CITY, 240, 60, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2]
+    },
+    {
+      n: 227, date: '16.12.2026', title: 'Pixel-Version: eigener Rand kräftiger, Boote zeigen ihre Richtung', lang: true, pixel: true,
+      text: 'Am Rand deines Landes siehst du deine Farbe besser: Das Band innen an der Grenze ist breiter (nah 11 statt 7 Kunstpixel, mittel 5 statt 2), kräftiger gefärbt und läuft langsamer aus. Und ein Truppenboot weit weg zeigt jetzt in 8 Richtungen dorthin, wohin es fährt; bisher zeigte das Zeichen nur nach links oder rechts, und ein Boot nach Nordosten rutschte seitwärts übers Wasser. Hier schickt Tunesien alle 12 Sekunden ein Boot schräg über die Meerenge.',
+      map: { w: 200, h: 140, seed: 1226, shapes: [rect(4, 50, 90, 136), rect(110, 4, 196, 90)] },
+      me: { x: 45, y: 95, box: [0, 40, 100, 140], troops: 200000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 155, y: 45, box: [100, 0, 200, 100], troops: 300000 }],
+      allow: ALL, quest: none, cam: [100, 70, 2],
+      loop: [3, 12, function (Q) { Q.boat(Q.foe[0], 60, 52, 4000); }]
+    },
+    {
+      n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 80 Gold pro 1000 Truppen und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
+      map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      // every 50 s: two attacks close together (the counter adds up), called back after 20 s; then a
+      // pause of more than 20 s, and the next one starts the counter anew
+      loop: [6, 5, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
+        const g = Q.g, me = Q.me, f = Q.foe[0], step = (k - 1) % 10;
+        if (step === 0) me.troops = Math.max(me.troops, 1000000);
+        if (step <= 1) g.attack(me, f.id, me.troops * 0.2, -1, -1, 0);
+        else if (step === 4) for (const a of me.out) if (a.active && a.tid === f.id) g.retreat(a);
+      }],
+      tips: [{ text: 'Oben links über der Rangliste: was der Krieg gerade kostet und was er insgesamt gekostet hat.', el: '#warBox' }]
+    },
+    {
+      n: 225, date: '16.12.2026', title: 'Mehrere Schiffe auf einmal schicken, sie decken den Nebel auf', lang: true,
+      text: 'Halte die rechte Maustaste auf dem Wasser gedrückt und ziehe einen Rahmen um deine Kriegsschiffe: Alle im Rahmen sind gewählt. Fährst du mit der Maus übers Wasser, zeigen Linien, wohin sie fahren würden. Ein Rechtsklick (oder Linksklick) aufs Wasser schickt sie hin, nebeneinander; auf einen eigenen Hafen holt sie zurück. Von jedem Schiff führt eine Linie zum Ziel, die mit der Zeit verschwindet. Im Langen Spiel decken deine Kriegsschiffe den Nebel auf, wo sie fahren; hinter ihnen bleibt die Spur 5 Minuten offen, dann zieht der Nebel wieder zu. Escape wählt ab. Hier fahren deine vier Schiffe alle 30 Sekunden an ein anderes Stück Küste von Quellmark.',
+      map: Object.assign({ seed: 925 }, STRAIT),
+      me: { x: 150, y: 180, box: [0, 150, 300, 200], troops: 60000, gold: 3000000, build: [[UT.PORT, 80, 156], [UT.PORT, 220, 156]] },
+      foes: [{ name: 'Quellmark', x: 150, y: 20, box: [0, 0, 300, 50], troops: 80000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 110, 120, 0); Q.ship(Q.me, 130, 125, 0); Q.ship(Q.me, 170, 120, 1); Q.ship(Q.me, 190, 125, 0); }]],
+      loop: [2, 30, function (Q, k) {
+        const g = Q.g, W = g.W, gx = [60, 240, 150][k % 3], gy = [62, 62, 66][k % 3];
+        let i = 0;
+        for (const u of Q.me.units) if (u.type === UT.WARSHIP && u.active) { g.moveWarship(Q.me, (gy + (i >> 1) * 3) * W + gx + (i & 1) * 3, u.id); i++; }
+      }],
+      tips: [{ text: 'Rechte Maustaste auf dem Wasser gedrückt halten und einen Rahmen ziehen.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 2); } }]
+    },
+    {
+      n: 224, date: '16.12.2026', title: 'Langes Spiel: bereit von allen bei Bomben und Flugzeugen', lang: true,
+      text: 'Die kleine Zahl auf den Knöpfen der Bomben, Raketen und Flugzeuge zeigt jetzt, wie viele gerade bereit sind und wie viele du insgesamt hast, zum Beispiel 2/6. Vorher stand beim Nachladen nur 0, und bei Bombern, Aufklärern und der Kurzstreckenrakete fehlte die Zahl ganz. Ein Silo, das gerade eine Bombe scharf macht, zählt nicht als bereit.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 20000000, build: [[UT.CITY, 150, 100, 6], [UT.SILO, 110, 80, 2], [UT.SILO, 190, 80, 2], [UT.SILO, 150, 140, 2]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.levelPlace(Q.me, 3.5, 100, 130, 3); }]],
+      tips: [{ text: 'Unten in der Leiste «Raketen» und «Flugzeuge» öffnen und die kleine Zahl oben rechts anschauen.', el: '#hotbar' }]
+    },
+    {
+      n: 223, date: '16.12.2026', title: 'Langes Spiel: Infos in der Forschung wegwischen', lang: true, research: true,
+      text: 'Das Kästchen mit den Infos im Forschungsfenster kannst du jetzt zur Seite wegwischen, dann ist mehr Platz für den Baum. Es bleibt eine schmale Lasche «Infos»: darüber wischen oder antippen holt es zurück. Am Computer geht es auch mit dem Pfeil oben rechts im Kästchen. Das Spiel merkt sich, ob du es weggewischt hast.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen, ein Kästchen antippen und die Infos zur Seite wischen.', el: '#techFab' }]
+    },
+    {
+      n: 222, date: '16.12.2026', title: 'Pixel-Version: der Flugplatz sieht aus wie ein Flugplatz', lang: true, pixel: true,
+      text: 'Vorher standen da ein paar Schuppen und kleine Jets, die Piste war nur ein dunkler Strich. Jetzt erkennst du ihn sofort: eine breite Piste mit Markierungen und Nummern, Rollwege mit gelber Linie, Hallen, ein Tower in deiner Farbe und Flugzeuge von oben. Hier stehen die fünf Ausbaustufen nebeneinander.',
+      map: { w: 200, h: 120, rough: 2, seed: 956, shapes: [rect(0, 0, 200, 120)] },
+      me: { x: 100, y: 60, box: [0, 0, 200, 120], troops: 60000, gold: 5000000, build: [] },
+      foes: [], allow: ALL, quest: none,
+      events: [[0, function (Q) { [1, 3, 7, 15, 40].forEach(function (lv, i) { Q.g.levelPlace(Q.me, 3.5, 76 + i * 12, 60, lv); }); }]],
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(100, 60, N.fitZoom(62, 16));
+      }
+    },
+    {
+      n: 221, date: '16.12.2026', title: 'Pixel-Version: kein Flackern mehr beim Zoomen', lang: true, pixel: true,
+      text: 'Beim Rein- und Rauszoomen wurden Dörfer, Fabriken und Schiffe kurz blass oder verschwanden für einen Moment. Jetzt bleibt das alte Bild stehen, bis das neue ganz darüber liegt. Die Ansicht zoomt hier von selbst hinein und hinaus; du kannst auch selbst zoomen.',
+      map: { w: 340, h: 235, rough: 3, seed: 956, shapes: [rect(0, 0, 340, 150), rect(0, 218, 340, 235)] },
+      me: { x: 170, y: 95, box: [0, 0, 340, 150], troops: 90000, gold: 5000000, build: [[UT.PORT, 60, 149, 3], [UT.PORT, 280, 149, 12], [UT.CITY, 170, 60, 8]] },
+      foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
+      }]],
+      look: zoomTour
+    },
+    {
+      n: 220, date: '16.12.2026', title: 'Langes Spiel: jede Uni forscht gleich schnell', lang: true, research: true,
+      text: 'Jede Uni bringt gleich viele Punkte, 1,2 pro Sekunde, egal wie gross ihre Stadt ist. Bisher war eine Uni in einer grossen Stadt schneller (1,2 · (1 + Stadtstufe / 10)). Eine Forschung der ersten Stufe dauert jetzt mit jeder Uni 1:07, vorher mit einer Stadt auf Stufe 3 0:51, auf Stufe 10 0:33. Grössere Forschungen dauern entsprechend länger. Hier forscht deine Uni an «Blitzkrieg».',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 120, 100, 3]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.research(Q.me, 'blitz', -1); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung und siehst, wie lange es noch dauert.', el: '#techFab' }]
+    },
+    {
+      n: 219, date: '16.12.2026', title: 'Langes Spiel: eine Uni forscht an einer Sache', lang: true, research: true,
+      text: 'Bisher liefen bis zu vier Forschungen gleichzeitig, auch mit nur einer Uni; die Punkte teilten sich auf. Jetzt forscht jede Uni an genau einer Sache: Mit einer Uni läuft eine Forschung, mit drei Unis drei. Jede bekommt die Punkte ihrer eigenen Uni, die grösste Stadt nimmt die erste. Was keinen Platz hat, wartet in der Warteschlange und beginnt, sobald eine Uni frei wird. Hier hast du zwei Unis: Zwei Forschungen laufen, die dritte wartet.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'auf1', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung: «2 von 2 laufen».', el: '#techFab' }]
+    },
+    {
+      n: 218, date: '16.12.2026', title: 'Langes Spiel: Warteschlange für die Forschung', lang: true, research: true,
+      text: 'Läuft schon eine Forschung, stellst du die nächsten in eine Warteschlange: Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Ist eine Forschung fertig, beginnt die nächste aus der Liste. Eine Sache darf auf das warten, was sie braucht, wenn das schon läuft oder weiter vorne steht. Die Liste steht im Forschungsfenster unter dem, was läuft; das Kreuz nimmt etwas heraus. Hier hast du eine Uni: «Radarstation» läuft, danach kommen zwei weitere.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY; }); c.uni = 1; Q.me.tech = Q.me.tech || {}; Q.g.techDone(Q.me, 'blitz'); for (const id of ['auf1', 'auf2', 'abw1']) Q.g.enqueue(Q.me, id); }]],
+      tips: [{ text: 'Hier öffnest du die Forschung. Rechtsklick auf ein Kästchen: in die Warteschlange.', el: '#techFab' }]
+    },
+    {
+      n: 217, date: '16.12.2026', title: 'Langes Spiel: andere Länder erst nach der ersten Forschung angreifen', lang: true, research: true, lock: true,
+      text: 'Am Anfang breitest du dich aus: Freies Land und Bots kannst du immer angreifen, andere Spieler und Nationen erst, wenn deine erste Forschung fertig ist. Tippst du vorher auf ein Land, steht dort «Gesperrt: zuerst eine Uni bauen und etwas erforschen», mit einem Knopf zur Forschung. Die erste Uni geht jetzt schon ab Stadtstufe 3 und kostet 250 000 statt 1 Mio. Nationen sind frei, sobald ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten. Wer angegriffen wird, darf immer zurückschlagen. Hier hast du eine Stadt auf Stufe 3: Baue die Uni, erforsche etwas, dann geht der Angriff auf Brenna.',
+      map: { w: 300, h: 200, seed: 1215, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 90, y: 100, box: [0, 0, 160, 200], troops: 200000, gold: 400000, build: [[UT.CITY, 80, 100, 3]] },
+      foes: [{ name: 'Brenna', x: 230, y: 100, box: [160, 0, 300, 200], troops: 100000 }],
+      allow: ALL, quest: none, cam: [140, 100, 2],
+      tips: [{ text: 'Hier öffnest du die Forschung, mit «Uni bauen» oben.', el: '#techFab' }]
+    },
+    {
+      n: 215, date: '16.12.2026', title: 'Pixel-Version: kein Verdichten von Hand, Angriffe in einer Zeile, kein Platz «Uni»', lang: true, pixel: true,
+      text: 'Von Hand verdichten und ausdünnen gibt es in der Pixel-Version vorerst nicht mehr: Der Knopf im Menü, die Tasten N und V und das Doppeltippen sind weg; die Truppen stellen sich von selbst an der Grenze auf wie bisher. Ab drei eigenen Angriffen steht über dem Truppenfeld nur noch eine Zeile («3 Angriffe · …»), antippen klappt die Liste auf und wieder zu. Und in der Bauleiste ist der Platz «Uni» weg: Die Forschung öffnet der Knopf «Forschung» unten rechts. Hier greifst du drei Nachbarn auf einmal an.',
+      map: { w: 300, h: 200, seed: 1214, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 150, y: 100, box: [100, 50, 200, 150], troops: 240000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 50, y: 100, box: [0, 0, 100, 200], troops: 60000 },
+        { name: 'Varnholm', x: 250, y: 100, box: [200, 0, 300, 200], troops: 60000 },
+        { name: 'Ostlan', x: 150, y: 25, box: [100, 0, 200, 50], troops: 60000 }],
+      allow: ALL, quest: none, cam: [150, 100, 1.5],
+      loop: [2, 6, function (Q) { const g = Q.g, me = Q.me; for (let i = 0; i < 3; i++) if (!me.out.some(function (a) { return a.tid === Q.foe[i].id; })) g.attack(me, Q.foe[i].id, me.troops * 0.12, -1, -1, 0); }],
+      tips: [{ text: 'Drei Angriffe: eine Zeile, antippen klappt sie auf.', el: '#feedLive' }]
+    },
+    {
+      n: 213, date: '16.12.2026', title: 'Langes Spiel: Land bringt kaum Truppen, Städte schon', lang: true,
+      text: 'Wie viele Truppen du höchstens haben kannst, hing bisher stark an deinem Land. Ein grosses Reich wurde so immer stärker, je mehr es eroberte. Jetzt zählt das Land nur noch ein Viertel so viel, dafür ist der Sockel höher, so bleibt der Start gleich schnell. Wer stärker werden will, baut Städte aus: jede Stufe bringt weiter 300 000 Plätze. Hier hast du fast dreimal so viel Land wie Brenna, aber keine Stadt: Deine Grenze liegt bei etwa 740 000 (bisher wären es 1,6 Mio. gewesen). Brenna hat drei Städte auf Stufe 3 und kommt auf fast 2,9 Mio.',
+      map: { w: 300, h: 200, seed: 1213, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 100, y: 100, box: [0, 0, 220, 200], troops: 150000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 260, y: 100, box: [220, 0, 300, 200], troops: 150000,
+        build: [[UT.CITY, 250, 50, 3], [UT.CITY, 255, 100, 3], [UT.CITY, 250, 150, 3]] }],
+      allow: ALL, quest: none, cam: [150, 100, 1.5]
+    },
+    {
+      n: 214, date: '16.12.2026', title: 'Langes Spiel: grosser Kessel fällt in 20 Sekunden', lang: true,
+      text: 'Ein grosser Kessel fiel bisher mit 3 Prozent des ganzen Reichs pro Sekunde. In einem grossen Reich war er damit fast sofort weg. Jetzt richtet sich das Tempo nach dem Kessel selbst: Er fällt mit 5 Prozent seiner Grösse pro Sekunde, also in höchstens 20 Sekunden, egal wie gross das Reich ist. Ein kleiner Kessel (bis 200 Felder) fällt weiter auf einmal. Hier liegt ein Stück deines Landes (3000 Felder) abgeschnitten in Varnholm. Nach 30 Sekunden fällt es in 15 Sekunden von aussen nach innen, an Varnholm und an Brenna, je nachdem, wer es berührt.',
+      map: { w: 300, h: 160, seed: 1206, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 250, y: 80, box: [200, 0, 300, 160], troops: 300000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 50, y: 80, box: [0, 0, 150, 160], troops: 300000 },
+        { name: 'Brenna', x: 175, y: 30, box: [150, 0, 200, 160], troops: 300000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      // the pocket: 60 × 50 tiles of Varnholm next to Brenna become the player's
+      events: [[0, function (Q) { const g = Q.g; for (let y = 55; y < 105; y++) for (let x = 90; x < 150; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(Q.me, t); } }]]
+    },
+    {
+      n: 212, date: '16.12.2026', title: 'Langes Spiel: Kessel fallen nach und nach, an wer angrenzt', lang: true,
+      text: 'Ein abgeschnittenes Stück Land fiel bisher auf einen Schlag, und zwar an den Nachbarn mit dem grössten Angriff, auch wenn dieser Angriff ganz woanders lief. Jetzt fällt es vom Rand her nach und nach (ein grosses Stück in höchstens 20 Sekunden), und jedes Feld geht an den, der es berührt. Wer den Kessel geschlossen hat, bekommt ihn. Hier ist ein Stück von Varnholm zwischen dir und Brenna eingeschlossen. Es hält 30 Sekunden, dann teilen du und Brenna es unter euch auf, je nachdem, wie lang ihr daran grenzt.',
+      map: { w: 300, h: 200, seed: 1212, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 90, y: 100, box: [0, 0, 200, 200], troops: 300000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 250, y: 50, box: [200, 0, 300, 100], troops: 200000 },
+        { name: 'Varnholm', x: 250, y: 150, box: [200, 100, 300, 200], troops: 200000 }],
+      allow: ALL, quest: none, cam: [180, 65, 3],
+      // a piece of Varnholm cut off between you and Brenna (it borders you on three sides, Brenna on one)
+      events: [[0, function (Q) { const g = Q.g, v = Q.foe[1]; for (let y = 40; y < 90; y++) for (let x = 160; x < 200; x++) { const t = y * g.W + x; if (g.map.land[t]) g.conquer(v, t); } }]]
+    },
+    {
+      n: 211, date: '16.12.2026', title: 'Pixel-Version: obere Leiste kürzer, fremde Länder immer eingefärbt', lang: true, pixel: true,
+      text: 'Oben rechts sind es vier Knöpfe weniger. «L» ist weg: Fremde Länder sind immer in ihrer Farbe eingefärbt, dein eigenes zeigt nur seine Grenze, darunter die Landschaft. «Handelswege» (B), Ton und Vollbild stehen jetzt im Menü (☰); Shift + B geht weiter. Auf dem Handy hat die Leiste damit wieder Luft.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 110, y: 100, box: [0, 0, 150, 200], troops: 60000, gold: 2000000, build: [[UT.CITY, 100, 90, 4]] },
+      foes: [{ name: 'Ostlan', x: 200, y: 100, box: [150, 0, 300, 200], troops: 50000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Hier sind es jetzt vier Knöpfe weniger. Handelswege, Ton und Vollbild: im Menü.', el: '#bMenu' }]
+    },
+    {
+      n: 210, date: '16.12.2026', title: 'Pixel-Version: Knöpfe «Aufstellung», «Verdichten» und «Ausdünnen» weg', lang: true, pixel: true,
+      text: 'Die zwei Knöpfe «Verdichten» und «Ausdünnen» über dem Truppenfeld sind weg, dort ist jetzt mehr Karte frei, und oben der Knopf «Aufstellung» (das Raster). Das Fenster der Aufstellung (verdichten, ausdünnen, ausgleichen) öffnet jetzt nur noch an einer Stelle: im Menü (☰), oder mit der Taste N. Verdichten geht weiter: Taste V halten (Shift + V dünnt aus), am Handy doppelt tippen und ziehen. Hier wird die Front alle paar Sekunden dichter und wieder dünner.',
+      map: { w: 300, h: 200, seed: 914, shapes: [circ(150, 100, 92), rect(50, 35, 250, 165)] },
+      me: { x: 70, y: 100, box: [0, 0, 150, 200], troops: 80000, gold: 300000 },
+      foes: [{ name: 'Brenn', x: 230, y: 100, box: [150, 0, 300, 200], troops: 70000 }],
+      allow: ALL, quest: none,
+      loop: [1, 8, function (Q, k) { thick(Q, 112, k % 2 ? 4 : 1); }],
+      tips: [{ text: 'Hier standen die zwei Knöpfe. Verdichten: Taste V halten oder doppelt tippen.', el: '#ctrl' }]
+    },
+    {
+      n: 209, date: '15.12.2026', title: 'Langes Spiel: Forschungsbaum verständlicher', lang: true, research: true,
+      text: 'Unter jedem Kästchen steht jetzt sein Name. Gesperrte haben ein Schloss und darunter den Grund: «in 12 min», bis ihre Stufe aufgeht (vorher stand «15′», das sah aus wie Level 15), oder «zuerst Flugplatz», wenn noch etwas fehlt. Die drei echten Wahlen «entweder oder» stehen in einem Rahmen mit «oder»; tippst du eines an, steht dort, was du damit ausschliesst. Was nicht zusammengehört, steht mit Abstand: «Infrastruktur» und «Totaler Krieg» sind kein Paar. Die vier Bereiche Land, Schutz, Luft und Meer sind gleich grosse Karten im Querformat, zwei oben, zwei unten: Am PC siehst du alle auf einmal, auf einem kleineren Bildschirm schiebst du sie zur Seite. Hier läuft eine Forschung, einige sind erforscht.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.me.tech = Q.me.tech || {}; for (const id of ['blitz', 'heer1', 'auf1']) Q.g.techDone(Q.me, id); Q.g.research(Q.me, 'rak1'); }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
+    {
+      n: 208, date: '15.12.2026', title: 'Langes Spiel: «Uni» öffnet gleich die Forschung', lang: true, research: true,
+      text: 'Der Knopf «Uni» öffnet jetzt direkt den Forschungsbaum, nicht mehr zuerst die Liste der Städte. Ohne Uni steht oben im Baum «Uni bauen»: Ein Klick baut sie in deiner grössten Stadt. Geht es nicht, steht dort warum, etwa «Stadt zuerst auf Stufe 5 ausbauen (jetzt 3)». Die Liste der Städte öffnet «Unis verwalten». Hier hast du eine Stadt auf Stufe 6 und genug Gold.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 6], [UT.CITY, 190, 110, 3]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier öffnest du die Forschung, mit «Uni bauen» oben.', el: '#techFab' }]
+    },
+    {
+      n: 207, date: '15.12.2026', title: 'Pixel-Version: Bauleiste in der Mitte, mit Namen', lang: true, pixel: true,
+      text: 'Die Bauleiste steht jetzt unten in der Mitte, mit grösseren Bildern, und unter jedem Bild steht sein Name und der Preis: «Stadt», «Flugplatz», «Bomber». Lange Namen sind gekürzt («H-Bombe»). Reihenfolge, Tasten und die vier Gruppen (Taste R) bleiben. Ist neben dem Truppenfeld zu wenig Platz, rückt sie nach rechts oder darüber. Auf dem Handy zeigt das Baumenü die Namen wie bisher.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6], [UT.PORT, 70, 100, 1]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Name und Preis unter jedem Bild. Taste R wechselt die Gruppe.', el: '#hotbar' }]
+    },
+    {
+      n: 206, date: '15.12.2026', title: 'Pixel-Version: Bedienung wieder gross und einstellbar', lang: true, pixel: true,
+      text: 'Rangliste, Truppenfeld, Bauleiste und die Knöpfe oben sind wieder in voller Grösse (vorher 80 %). Mit «−» und «+» oben rechts oder im Menü stellst du sie zwischen 80 und 150 % ein; das bleibt gespeichert. Was auf dem Bildschirm keinen Platz hat, bleibt von selbst kleiner, auf dem Handy etwa die Knöpfe oben.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      tips: [{ text: 'Hier machst du die Bedienung grösser oder kleiner.', el: '#bUiMore' }]
+    },
+    {
+      n: 205, date: '16.12.2026', title: 'Ausgeschieden: keine alten Zahlen mehr unten',
+      text: 'Wurde dein Land erobert, blieb unten die Leiste mit deinen Truppen, deinem Gold und «+306/s» stehen, eingefroren auf der letzten Sekunde, dazu «Verdichten», «Ausdünnen» und «Forschung». Jetzt verschwindet sie, sobald du ausgeschieden bist, und du schaust nur noch zu. Hier erobert Varnholm dein kleines Land nach ein paar Sekunden; wähle dann «Zuschauen».',
+      map: { w: 200, h: 120, seed: 1204, shapes: [rect(10, 10, 190, 110)] },
+      me: { x: 40, y: 60, box: [0, 0, 60, 120], troops: 3000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 130, y: 60, box: [60, 0, 200, 120], troops: 400000 }],
+      allow: ALL, quest: none,
+      // every 2 s (once the protection at the start is over) until Varnholm attacks; your army stays small
+      loop: [1, 2, function (Q) { const f = Q.foe[0]; if (!Q.me.alive || f.out.some(function (a) { return a.active; })) return; Q.me.troops = Math.min(Q.me.troops, 3000); Q.push(f, Q.me, 0.6, 61, 60); }]
+    },
+    {
+      n: 204, date: '16.12.2026', title: 'Pixel-Version: Flugzeug anklicken zeigt seine Daten', lang: true, pixel: true,
+      text: 'Klickst oder tippst du auf ein Flugzeug, bleibt seine Karte offen: wem es gehört, was es tut und wohin es fliegt. Die Karte fliegt neben dem Flugzeug mit, bis du woanders hinklickst oder es landet. Das geht jetzt auch auf dem Handy, wo man nicht mit der Maus darüberfahren kann, und auch für Frachtflugzeuge. Hier ist der Bomber schon angeklickt.',
+      map: { w: 320, h: 160, seed: 1204, shapes: [rect(10, 20, 310, 140)] },
+      me: { x: 40, y: 80, box: [0, 0, 110, 160], troops: 80000, gold: 0, build: [[3.5, 40, 80, 3], [UT.CITY, 60, 60, 4]] },
+      foes: [{ name: 'Varnholm', x: 270, y: 80, box: [110, 0, 320, 160], troops: 120000, build: [[UT.CITY, 250, 70, 6], [UT.FACTORY, 265, 105, 3]] }],
+      allow: ALL, quest: none, cam: [120, 80, 3],
+      loop: [6, 10, function (Q, k) { Q.fire(Q.me, UT.BOMBER, 250, 70 + (k % 2) * 35); }],
+      // on the page only: as if the player had clicked the bomber, its card stays beside it
+      look: function (v, g) {
+        if (!G.ui || !G.ui.pinDemo) return;
+        const a = v.nwPin && v.nwPin.g === g ? v.nwPin : (v.nwPin = { g: g, u: null });
+        if (a.u && a.u.active) return;
+        a.u = g.units.find(function (u) { return u.active && G.isPlane(u.type); }) || null;
+        if (a.u) G.ui.pinDemo(a.u);
+      }
+    },
+    {
+      n: 203, date: '15.12.2026', title: 'Langes Spiel: Angriffe auf Länder langsamer', lang: true,
+      text: 'Im Langen Spiel laufen Angriffe auf das Land anderer Spieler jetzt mit 60 Prozent des bisherigen Tempos. Neutrales Land nimmst du so schnell wie bisher. Dazu nimmt ein einzelner Angriff einem grossen Reich (ab 3000 Feldern) höchstens 3 Prozent seines Landes pro Sekunde, auch mit grosser Übermacht. Hier stehen deine Truppen im Osten, der Westen ist leer, und Varnholm greift alle 20 Sekunden mit fast zehnfacher Übermacht an. Bisher hätte es fast die Hälfte deines Landes in einer Sekunde genommen, jetzt frisst es sich Schritt für Schritt hinein.',
+      map: { w: 300, h: 200, seed: 996, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 200, y: 100, box: [60, 0, 300, 200], troops: 600000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 35, y: 100, box: [0, 0, 60, 200], troops: 900000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { emptyWest(Q, 200); }]],
+      // before every attack the player gets the land back and the west is emptied again
+      loop: [4, 20, function (Q) { giveBack(Q, 60); emptyWest(Q, 200); Q.foe[0].troops = Math.max(Q.foe[0].troops, 6000000); Q.push(Q.foe[0], Q.me, 0.8, 62, 100); }]
+    },
+    {
+      n: 202, date: '15.12.2026', title: 'Pixel-Version: Ladebild beim Spielstart', lang: true, pixel: true,
+      text: 'Beim Start eines Spiels zeigt die Pixel-Version ein Ladebild mit echtem Fortschritt: Karte laden, Spiel aufbauen, Landschaft vorbereiten. Dahinter bekommen die Helfer, die die Landschaft zeichnen, ihre Kopie der Karte und wärmen sich auf. So muss das erste Hineinzoomen nicht mehr auf sie warten. Höchstens 5 Sekunden, dann geht es auf jeden Fall los. Beim Zoomen gibt es nie ein Ladebild. Hier siehst du es einmal kurz.',
+      map: { w: 160, h: 90, seed: 1202, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 50, y: 45, box: [20, 15, 80, 75], troops: 60000, gold: 1000000, build: [[UT.CITY, 50, 45, 8]] },
+      foes: [{ name: 'Ostland', x: 125, y: 45, box: [100, 20, 150, 70], troops: 60000, build: [[UT.CITY, 125, 45, 5]] }],
+      allow: ALL, quest: none, cam: [80, 45, 4],
+      look: function (v, g) {
+        const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || g.ticks < 10 || !G.ui || !G.ui.ladeDemo) return;
+        a.done = true; G.ui.ladeDemo(3000);
+      }
+    },
+    {
+      n: 201, date: '15.12.2026', title: 'Pixel-Version: Nebel deutlicher, Städte im Nebel versteckt', lang: true, pixel: true,
+      text: 'Der Nebel ist jetzt auf jeder Stufe gleich gut zu sehen, auch ganz weit weg und dort, wo die Karte noch lädt. Im Nebel sind nun auch Städte, Fabriken, Häfen und Handelsschiffe versteckt, bis du sie siehst. Bomben in den Nebel bleiben erlaubt, aber blind: Die Vorschau verrät nichts Verstecktes. Hier siehst du die Stadt von Varnholm an der Grenze, die Hauptstadt, die Fabrik und den Hafen weiter hinten nicht. Auf dem Startbildschirm lässt sich der Nebel mit der Option «Nebel» ausschalten.',
+      map: { w: 900, h: 600, seed: 1201, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 300, box: [0, 0, 420, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 260, 20], [UT.CITY, 360, 360, 8], [UT.FACTORY, 250, 330, 2]] },
+      foes: [{ name: 'Varnholm', x: 620, y: 300, box: [420, 0, 900, 600], troops: 60000,
+        build: [[UT.CITY, 452, 300, 6], [UT.CITY, 620, 300, 20], [UT.FACTORY, 640, 220, 3], [UT.PORT, 750, 380, 2], [UT.DEFENSE, 560, 360, 2]] }],
+      allow: ALL, quest: none, cam: [470, 300, 1.4]
+    },
+    {
+      n: 200, date: '15.12.2026', title: 'Pixel-Version: Grenzen zwischen fremden Ländern deutlicher', lang: true, pixel: true,
+      text: 'Zwischen zwei fremden Ländern sah man von nah nur eine dünne graue Linie. Jetzt hat jede Seite einen schmalen Streifen in der Farbe ihres Landes. Deine eigene Grenze bleibt die kräftigste. Die Ansicht fliegt an die Ecke, wo dein Land, Varnholm und Brenna zusammenstossen. Im Nebel bleiben die Grenzen schwach.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 420, 290, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12], [UT.CITY, 490, 270, 4]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7], [UT.CITY, 495, 335, 3]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(472, 300, N.fitZoom(60, 36));
+      }
+    },
+    {
+      n: 199, date: '15.12.2026', title: 'Pixel-Version: Eigene Inseln erkennbar', lang: true, pixel: true,
+      text: 'Gehörte dir eine ganze Insel, sah man von nah keine Farbe, nur die Küste. Jetzt läuft dein Streifen auch der Küste entlang, etwas schmaler als an einer Landgrenze. Kleine eigene Stücke (unter 400 Feldern) sind zusätzlich leicht getönt. Hier gehören dir die grosse Insel links und die kleine oben, die Insel rechts unten gehört niemandem.',
+      map: { w: 240, h: 140, seed: 1199, rough: 4, shapes: [circ(60, 70, 34), circ(130, 30, 9), circ(180, 50, 22), circ(170, 112, 16), circ(218, 115, 12)] },
+      me: { x: 60, y: 70, box: [0, 0, 145, 140], troops: 90000, gold: 5000000, build: [[UT.CITY, 60, 66, 12], [UT.CITY, 130, 30, 3], [UT.PORT, 92, 64, 2]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 50, box: [150, 0, 240, 85], troops: 60000, build: [[UT.CITY, 180, 48, 8]] },
+        { name: 'Brenna', x: 170, y: 112, box: [150, 90, 200, 140], troops: 60000, build: [[UT.CITY, 170, 110, 5]] }],
+      allow: ALL, quest: none, cam: [120, 70, 2.2]
+    },
+    {
+      n: 198, date: '15.12.2026', title: 'Pixel-Version: Ausbreitung gleitet statt zu springen', lang: true, pixel: true,
+      text: 'Breitet sich ein Land aus, springt die Grenze in der Pixel-Ansicht nicht mehr Stück für Stück an verschiedenen Stellen, sondern rückt überall gleichzeitig vor und gleitet weich an den neuen Ort. Auf dem Handy rückt sie gleichzeitig vor, aber ohne Gleiten, das spart Leistung.',
+      map: { w: 160, h: 90, seed: 1196, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [56, 45, 5],
+      // into the free land again and again, a quarter of the troops each time
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 6000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 197, date: '15.12.2026', title: 'Pixel-Version: Beim Zoomen lädt kein Feld mehr einzeln', lang: true, pixel: true,
+      text: 'Beim Hineinzoomen sah man, wie die Felder eines nach dem anderen scharf wurden. Jetzt bleibt das gröbere Bild stehen, bis alles fertig ist, und wird dann auf einmal weich scharf. Geladen wird dort, wo der Mauszeiger steht (auf dem Handy zwischen den zwei Fingern), schon bevor du hineinzoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 196, date: '15.12.2026', title: 'Pixel-Version: Zoomen auch nah sanft', lang: true, pixel: true,
+      text: 'Ganz aussen ging das Zoomen schon sanft. Ein Stück weiter innen sprang die Ansicht beim Hineinzoomen auf einen Schlag doppelt so nah. Jetzt bleibt das Zoomen frei, bis die Pixel-Landschaft beginnt. Danach gleitet jeder Klick am Mausrad weich auf die nächste Stufe, und erst dort rastet die Ansicht wieder auf ganze Pixel ein. Hier gleitet die Ansicht von selbst hinein und hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
+      n: 195, date: '15.12.2026', title: 'Leeres Land ist nicht mehr gratis',
+      text: 'Bisher kostete ein Feld in einer leeren Zelle (frisch erobert, oder die Truppen stehen an einer anderen Front) weder Zeit noch Truppen. Ein Angriff mit 90 Mann nahm so ein Reich mit Millionen in unter einer Sekunde, und der Nächste nahm es ihm gleich wieder ab. Leeres Land ist weiter leichter zu nehmen, aber nicht mehr gratis. Hier stehen deine Truppen alle im Osten, der Westen ist leer: Varnholm greift alle 15 Sekunden mit wenigen Truppen an und kommt nur ein kleines Stück weit.',
+      map: { w: 300, h: 200, seed: 993, shapes: [rect(10, 20, 290, 180)] },
+      me: { x: 200, y: 100, box: [70, 0, 300, 200], troops: 400000, gold: 300000 },
+      foes: [{ name: 'Varnholm', x: 35, y: 100, box: [0, 0, 70, 200], troops: 60000 }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { emptyWest(Q, 190); }]],
+      // before every attack the west is emptied again (the march would fill it slowly)
+      loop: [6, 15, function (Q) { emptyWest(Q, 190); Q.push(Q.foe[0], Q.me, 0.05, 72, 100); }]
+    },
+    {
+      n: 194, date: '15.12.2026', title: 'Pixel-Version: Ganz weit auch im Pixel-Stil', lang: true, pixel: true,
+      text: 'Ganz weit draussen steht nicht mehr die Karte des normalen Spiels, sondern dieselbe einfache Pixel-Karte wie auf der mittleren Stufe: dieselben Farben für Wiese, Wald, Wüste, Schnee und Berge, das Wasser hell an der Küste und dunkel weiter draussen, nur die grossen Flüsse. Zoomst du hinein, wird es nur schärfer, nah kommen Relief, Baumkronen und Felder dazu. Die Ansicht wechselt hier alle 12 Sekunden zwischen weit und nah, bis du selbst zoomst.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        // far and near in turn every 12 s (120 ticks), until the player zooms himself (as scene 185)
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, k: -1, z: 0, off: false, done: false });
+        if (a.off || a.done || !N || !N.flyTo || v.fly) return;
+        if (a.z && Math.abs(v.cam.z - a.z) > 1e-6) { a.off = true; return; }
+        const k = Math.floor((g.ticks - 8) / 120);
+        if (k < 0 || k === a.k) { if (a.k >= 0 && !a.z) a.z = v.cam.z; return; }
+        a.k = k; a.z = 0;
+        if (k % 2) N.flyTo(21, 15, N.fitZoom(12, 8)); else N.flyTo(30, 16, N.fitZoom(120, 72));
+      }
+    },
+    {
+      n: 193, date: '15.12.2026', title: 'Pixel-Version: Boote und Kriegsschiffe langsamer', lang: true, pixel: true,
+      text: 'Im Langen Spiel der Pixel-Version fahren Truppenboote und Kriegsschiffe jetzt langsamer, mit 60 Prozent des bisherigen Tempos. Die Handelsschiffe fahren gleich schnell wie bisher. Auf der Jagd ist ein Kriegsschiff immer noch schneller als ein Handelsschiff und fängt es ab.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 12], [UT.CITY, 9, 5, 5], [UT.PORT, 34, 26, 4], [UT.DEFENSE, 38, 12, 1], [UT.DEFENSE, 30, 4, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 8], [UT.DEFENSE, 49, 9, 1]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { for (const u of [Q.ship(Q.me, 40, 31), Q.ship(Q.foe[0], 51, 32)]) if (u) u.hp = Q.g.shipFull(u); }]],   // (whole: no trip to the port for repairs)
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(42, 18, N.fitZoom(24, 18));
+      },
+      tips: [{ text: 'Fahre mit der Maus über ein Schiff oder einen Verteidigungsposten.', pins: function (Q) { return Q.units(Q.me, UT.WARSHIP, 1); } }]
+    },
+    {
+      n: 192, date: '15.12.2026', title: 'Langes Spiel: Option «Alle Forschung»', lang: true, research: true,
+      text: 'Unter «Optionen» auf dem Startbildschirm gibt es neben «Unendlich Gold» und «Unendlich Truppen» jetzt «Alle Forschung». Im Langen Spiel ist damit der ganze Forschungsbaum von Anfang an erforscht, auch beide Seiten einer Wahl, ohne Uni und ohne Warten. Gut zum Ausprobieren aller Waffen. Hier ist schon alles erforscht: Öffne den Forschungsbaum.',
+      map: { w: 300, h: 200, seed: 960, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 6]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[2, function (Q) { const tech = Q.me.tech || (Q.me.tech = {}); for (const t of G.TECH) tech[t.id] = 1; }]],
+      tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
+    },
+    {
+      n: 191, date: '14.12.2026', title: 'Pixel-Version: Ab Level 20 alle 10 Level eine neue Stadt', lang: true, pixel: true,
+      text: 'Eine Stadt bekam bisher nur bis Level 30 ein neues Bild. Jetzt kommt ab Level 20 alle 10 Level eines dazu, bis Level 100: Die Stadt wird vor allem höher und dichter, mit mehr und höheren Türmen, und nur wenig breiter. Oben stehen Städte auf Level 20, 30, 40, 50 und 60, unten auf 70, 80, 90 und 100. Die Bilder bis Level 30 sind gleich wie vorher.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 46, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 4, 7, 20], [UT.CITY, 13, 7, 30], [UT.CITY, 22, 7, 40], [UT.CITY, 31, 7, 50], [UT.CITY, 40, 7, 60], [UT.CITY, 8, 19, 70], [UT.CITY, 17, 19, 80], [UT.CITY, 26, 19, 90], [UT.CITY, 35, 19, 100]] },
+      foes: [{ name: 'Ostland', x: 53, y: 14, box: [48, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 5]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(22, 13, N.fitZoom(46, 26));
+      }
     },
     {
       n: 190, date: '14.12.2026', title: 'Pixel-Version: Karte von grob zu fein wie bei Google Earth', lang: true, pixel: true,

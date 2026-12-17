@@ -23,6 +23,27 @@ for (const L of [1, 10]) {
 check('Bündnis dauert 8 Minuten (klassisch 5)', b.allyTicks() === 4800 && a.allyTicks() === 3000 && G.LANG.allyRadar < G.LANG.allyTicks && G.LANG.allySight < G.LANG.allyRadar);
 check('Kriegsschiff Patrouille', Math.abs(b.R.warPatrol - a.R.warPatrol * W) <= 1, a.R.warPatrol + ' -> ' + b.R.warPatrol);
 check('Bodenkampf im Tempo gleich', a.attackPace === b.attackPace);
+// Plan 3, step 1 (15.12.2026): against a realm slower, free land as fast; a large realm loses at most
+// capShare per second to one attack
+const big = { tiles: 20000 }, small = { tiles: 2000 };
+check('Angriff auf ein Reich langsamer', near(b.paceOf(big), a.paceOf(big) * G.LANG.attackPace) && near(a.paceOf(big), a.attackPace), a.paceOf(big).toFixed(3) + ' -> ' + b.paceOf(big).toFixed(3));
+check('neutrales Land gleich schnell', b.paceOf(null) === a.paceOf(null));
+check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(big) * 10, 20000 * G.LANG.capShare) && b.capOf(small) === Infinity && a.capOf(big) === Infinity, b.capOf(big) * 10 + ' Felder pro Sekunde');
+// Plan 4, step 1 (16.12.2026): war costs gold, half on a bot, free land nothing; without the gold the
+// attack shrinks; the counter of the current war starts over after a pause, the total stays
+{
+  const PT = G.PT, L = G.LANG, nat = { type: PT.NATION }, bot = { type: PT.BOT };
+  check('Krieg kostet Gold pro Truppe', near(G.warCost(1e6, nat), L.warGold * 1000) && near(G.warCost(1e6, bot), L.warGold * 1000 * L.warBot) && G.warCost(1e6, null) === 0, G.fmt(G.warCost(1e6, nat)) + ' Gold/s für 1M Truppen (angezeigt 100K)');
+  const p = { type: PT.NATION, gold: 1e6 }, at = { troops: 1e6 }, T0 = b.ticks;
+  for (let i = 0; i < 10; i++) b.warPay(at, p, nat);
+  check('eine Sekunde Krieg', near(p.gold, 1e6 - L.warGold * 1000) && near(p.warNow, L.warGold * 1000) && near(p.warSum, p.warNow) && at.troops === 1e6, G.fmt(1e6 - p.gold) + ' Gold');
+  p.warLast = T0 - L.warReset - 1; b.warPay(at, p, nat);
+  check('nach einer Pause beginnt der Zähler neu, gesamt bleibt', near(p.warNow, L.warGold * 100) && near(p.warSum, L.warGold * 1100));
+  p.gold = 0; b.warPay(at, p, nat);
+  check('ohne Gold schrumpft der Angriff', near(at.troops, 1e6 * (1 - L.warStarve / 10)) && p.gold === 0 && p.warDry === b.ticks, Math.round(at.troops) + ' Truppen');
+  { const q = (n) => ({ type: PT.NATION, tiles: n, cityLv: 0, cnt: new Array(64).fill(0) });
+    check('Land bringt kein Gold (seit 16.12.2026 wieder)', b.goldRate(q(100)) === b.goldRate(q(100000)) && b.goldRate(q(100)) === 100 * G.LANG.gold && a.goldRate(q(100)) === 100); }
+}
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
 check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
 // digging in: a cell 2 minutes quiet is fully dug in, a lost tile takes a little of it
@@ -120,8 +141,9 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   const occN = A.occ, maxO = g.maxTroops(A); A.occ = 0; const maxF = g.maxTroops(A); A.occ = occN;
   check('Besetzt: zählt nur zur Hälfte ins Limit', maxO - max0 < (G.LANG.occShare + 0.1) * (maxF - max0), G.fmt(max0) + ' -> besetzt ' + G.fmt(maxO) + ', eingegliedert ' + G.fmt(maxF));
   check('Kriegsmüdigkeit', A.weary > 0 && A.weary <= L.wearyMax, A.weary.toFixed(3));
-  g.conquer(B, bt[0]);
-  check('Zurückerobert: nicht mehr besetzt', A.occ === bt.length - 1 && !B.occ, 'A ' + A.occ + ', B ' + B.occ);
+  const a0 = A.tiles;
+  g.conquer(B, bt[0]);   // with cells (plan 5, opts.zellen) the whole cell of bt[0] goes back
+  check('Zurückerobert: nicht mehr besetzt', A.occ === bt.length - (a0 - A.tiles) && !B.occ, 'A ' + A.occ + ', B ' + B.occ);
   g.ticks += L.occTicks; g.langOcc();
   check('Nach 5 Minuten eingegliedert', A.occ === 0 && A.weary === 0);
   const m1 = g.maxTroops(A); A.tech = { blitz: 1, auf1: 1 }; g.langOcc();
@@ -159,22 +181,30 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   const A = g.players[1];
   const c = g.newUnit(UT.CITY, A, A.units.length ? A.units[0].tile : g.owner.indexOf(A.id)); c.level = 8; c.built = true; g.addUnit(c); c.uni = 1;
   A.gold = 1e9; A.tech = {};
-  const ids = ['blitz', 'auf1', 'abw1', 'rak1', 'luft1'];
-  const r = ids.map(function (id) { return g.research(A, id, -1); });
-  check('Forschung: vier gleichzeitig', r.slice(0, 4).every(function (x) { return x === ''; }) && A.lab.length === 4, r.join(' | '));
-  check('Forschung: die fünfte wartet', r[4] !== '' && A.lab.length === 4, r[4]);
-  check('Forschung: gleiche Sache nicht doppelt', g.research(A, 'auf1', -1) === 'Wird schon erforscht');
-  const rate = g.labRate(A) * 10;
+  const ids = ['blitz', 'auf1', 'abw1', 'rak1'];
+  // 16.12.2026: one university, one step
+  const r1 = g.research(A, ids[0], -1), r2 = g.research(A, ids[1], -1);
+  check('Forschung: eine Uni forscht an einer Sache', r1 === '' && r2 !== '' && A.lab.length === 1, r2);
+  check('Forschung: gleiche Sache nicht doppelt', g.research(A, ids[0], -1) === 'Wird schon erforscht');
+  // two more universities: three at once, each with the points of its own university
+  const more = [5, 3].map(function (lv, i) { const t = A.units[0].tile + (i + 1) * 9; const u = g.newUnit(UT.CITY, A, t); u.level = lv; u.built = true; g.addUnit(u); u.uni = 1; return u; });
+  const r3 = [ids[1], ids[2], ids[3]].map(function (id) { return g.research(A, id, -1); });
+  check('Forschung: drei Unis, drei gleichzeitig', r3[0] === '' && r3[1] === '' && r3[2] !== '' && A.lab.length === 3 && g.labCap(A) === 3, r3.join(' | '));
+  const want = [c, more[0], more[1]].map(function (u) { return g.uniRate(u) * 10; });
   g.langResearch();
-  check('Forschung: Punkte teilen sich auf', A.lab.every(function (x) { return Math.abs(x.pts - rate / 4) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' '));
+  check('Forschung: jede bekommt die Punkte einer Uni, gleich viel, egal wie gross die Stadt', A.lab.every(function (x, k) { return Math.abs(x.pts - want[k]) < 1e-9; }), A.lab.map(function (x) { return x.pts.toFixed(2); }).join(' ') + ' / ' + want.map(function (x) { return x.toFixed(2); }).join(' '));
   const kept = A.lab[1].pts;
-  check('Forschung: stoppen geht', g.researchStop(A, 'auf1') === '' && A.lab.length === 3);
-  check('Forschung: Punkte bleiben nach dem Stoppen', g.research(A, 'auf1', -1) === '' && A.lab[3].pts === kept);
+  check('Forschung: stoppen geht', g.researchStop(A, ids[1]) === '' && A.lab.length === 2);
+  check('Forschung: Punkte bleiben nach dem Stoppen', g.research(A, ids[1], -1) === '' && A.lab[2].pts === kept);
+  // a university lost: its step goes back to the queue
+  more[1].uni = 0; g.langResearch();
+  check('Forschung: Uni weg, ihre Sache wartet wieder', A.lab.length === 2 && A.queue && A.queue[0] === ids[1], A.lab.map(function (x) { return x.id; }).join() + ' / ' + (A.queue || []).join());
+  more[1].uni = 1;   // back: the queue fills it again
   check('Forschung: nicht jede Stufe gleich lang', g.techCost('cruR') < g.techCost('rakA1') && g.techCost('atom') > g.techCost('rakA2'), g.techCost('cruR') + ' / ' + g.techCost('rakA1') + ' / ' + g.techCost('atom'));
   let parentsOk = true; for (const t of G.TECH) { const pa = G.techParent(t); if (pa && !(G.TECH_BY[pa] && G.TECH_BY[pa].br === t.br && t.needs.indexOf(pa) >= 0)) parentsOk = false; }
   check('Baum: jede Stufe steht unter einer Stufe ihres Zweigs', parentsOk && G.techParent(G.TECH_BY.ubsonar) === 'ub1' && G.techParent(G.TECH_BY.ub4) === 'ubsonar');
   for (let k = 0; k < 400; k++) g.langResearch();
-  check('Forschung: alle vier fertig', g.has(A, 'blitz') && g.has(A, 'auf1') && g.has(A, 'abw1') && g.has(A, 'rak1') && !A.lab.length);
+  check('Forschung: alle drei fertig, auch die aus der Warteschlange', g.has(A, 'blitz') && g.has(A, 'auf1') && g.has(A, 'abw1') && !A.lab.length && !A.queue.length);
   // improvements for one kind each
   const f0 = g.weaponReach(UT.CRUISE, A), s0 = g.weaponReach(UT.SRBM, A); A.tech.cruR = 1;
   check('Marschflugkörper: Reichweite nur für ihn', Math.abs(g.weaponReach(UT.CRUISE, A) / f0 - 1.25) < 1e-9 && g.weaponReach(UT.SRBM, A) === s0);
@@ -233,6 +263,44 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
     g.postMag = pm; g.tileLoss = tl;
     check('Obergrenze für Posten und Eingraben wirkt im Kampf', most > 0 && most <= 80 * 1.5 * 3 * G.LANG.defCap[0], 'höchstens ' + Math.round(most) + ' pro Feld (ohne Obergrenze über 80 000)');
   }
+}
+// Plan 3, step 4 (16.12.2026): players and nations only once free; striking back always; the first
+// university from city level 3 for less
+{
+  const UT = G.UT, PT = G.PT, L = G.LANG, g = new G.Game(map, { seed: 99, bots: 0, difficulty: 1, me: 0, lang: true }); g.setup([{ name: 'A' }, { name: 'B' }]);
+  let n = 0; for (let t = 0; t < map.N && n < 2; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); t += 20000; }
+  while (g.phase !== 'play' || g.ticks < g.immuneUntil) g.tick();
+  const A = g.players[1], B = g.players[2], bot = { type: PT.BOT, id: 99, allies: new Map() };
+  const tileOf = (p) => { for (const t of p.border) return t; return -1; };
+  check('Keine Sperre für Menschen (Szene 233)', g.mayWar(A, B) && !g.actionsAt(A, tileOf(B)).locked);
+  const NA = { type: PT.NATION, id: 98, allies: new Map() };
+  check('Sperre: Nation wartet zuerst', !g.mayWar(NA, A), g.attackWhy);
+  check('Sperre: Bots und freies Land gehen', g.mayWar(A, bot) && g.mayWar(A, null));
+  check('Sperre: klassisch und mit «Alle Forschung» nicht', a.mayWar(a.players[1], { type: PT.HUMAN, id: 5, allies: new Map() }) && (() => { const h = new G.Game(map, { seed: 99, bots: 0, me: 0, lang: true, allTech: true }); h.setup([{ name: 'A' }]); return h.mayWar(h.players[1], B); })());
+  g.techDone(B, 'blitz'); g.langResearch();
+  check('Mensch nach der Forschung weiter frei', g.mayWar(B, A));
+  g.declareWar(B, A);
+  check('Sperre: wer angegriffen wird, schlägt zurück', !A.warOk && g.mayWar(A, B) && g.atWar(A, B));
+  const N = { type: PT.NATION, cityLv: L.warCity - 1 };
+  g.langWarOpen(N); const before = !N.warOk;
+  N.cityLv = L.warCity; g.langWarOpen(N);
+  const late = { type: PT.NATION, cityLv: 0 }, t0 = g.ticks; g.ticks = g.playStart + L.warAt; g.langWarOpen(late); g.ticks = t0;
+  check('Sperre: Nation frei ab ' + L.warCity + ' Stadtstufen oder Minute ' + L.warAt / 600, before && N.warOk > 0 && late.warOk > 0);
+  // the first university
+  const c = g.newUnit(UT.CITY, A, A.units.length ? A.units[0].tile : tileOf(A)); c.level = L.firstUniLevel; c.built = true; g.addUnit(c);
+  A.gold = L.firstUniCost;
+  check('Erste Uni ab Stufe ' + L.firstUniLevel + ' für ' + L.firstUniCost, g.uniNeed(A).first && g.buildUni(A, c.tile) === '' && c.uni === 1 && A.gold === 0);
+  check('Zweite Uni wie bisher', !g.uniNeed(A).first && g.uniNeed(A).lv === L.uniLevel && g.uniNeed(A).cost === L.uniCost);
+  // the research queue
+  A.gold = 1e9; A.tech = { blitz: 1 }; A.lab = []; A.queue = [];
+  const q1 = g.exec(A.id, { k: 'queue', id: 'auf1' });
+  check('Warteschlange: ohne laufende Forschung beginnt sie gleich', q1 === '' && A.lab.length === 1 && A.lab[0].id === 'auf1' && !A.queue.length, q1);
+  const q2 = g.exec(A.id, { k: 'queue', id: 'auf2' }), q3 = g.exec(A.id, { k: 'queue', id: 'abw1' });
+  check('Warteschlange: wartet hinter der laufenden, auch auf was sie braucht', q2 === '' && q3 === '' && A.lab.length === 1 && A.queue.join() === 'auf2,abw1', [q2, q3].join(' | '));
+  check('Warteschlange: was fehlt und nicht ansteht, geht nicht', g.exec(A.id, { k: 'queue', id: 'ub2' }) !== '' && g.exec(A.id, { k: 'queue', id: 'auf2' }) === 'Schon in der Warteschlange');
+  let k = 0; while (!g.has(A, 'auf1') && k++ < 2000) g.langResearch();
+  check('Warteschlange: die nächste, die gehen kann, beginnt', A.lab.length === 1 && A.lab[0].id === 'auf2' && A.queue.join() === 'abw1', A.lab.map((r) => r.id).join() + ' / ' + A.queue.join());
+  check('Warteschlange: herausnehmen', g.exec(A.id, { k: 'unqueue', id: 'abw1' }) === '' && !A.queue.length);
 }
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

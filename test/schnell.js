@@ -18,6 +18,7 @@ const TESTS = [
   ['det grenzen', ['test/det.js', 'grenzen'], false],
   ['det arsenal', ['test/det.js', 'arsenal'], false],
   ['det lang', ['test/det.js', 'lang'], false],
+  ['det zellen', ['test/det.js', 'zellen'], false],
   ['tarn', ['test/tarn.js'], false],
   ['seen', ['test/seen.js'], false],
   ['neu', ['test/neu.js'], false],
@@ -26,7 +27,10 @@ const TESTS = [
   ['posture', ['test/posture.js'], true],
   ['pfeile', ['test/pfeile.js'], true],
   ['kampf', ['test/kampf.js'], true],
-  ['sim', ['test/sim.js'], true]
+  ['zellen', ['test/zellen.js', 'klein'], true],
+  ['kampf zellen', ['test/kampf.js', 'zellen'], true],
+  ['sim', ['test/sim.js'], true],
+  ['budget', ['--max-old-space-size=4096', 'test/budget.js', 'kurz'], true]
 ];
 const want = process.argv.slice(2);
 const list = TESTS.filter((t) => !want.length || want.some((w) => t[0].indexOf(w) >= 0));

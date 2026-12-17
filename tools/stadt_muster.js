@@ -15,10 +15,10 @@ const RED = [214, 96, 82], BLUE = [70, 110, 200];
 const cells = [];   // [picture, colour, ground]
 if (MODE === 'var') for (let v = 0; v < 5; v++) cells.push([G.PixArt.city(3 + 8 * v, false, null, true, 0, null), RED, 0]);
 else {
-  for (let ty = 0; ty < 3; ty++) for (let st = 0; st < 6; st++) cells.push([G.PixArt.city(st, false, null, true, ty, null), RED, ty]);
+  for (let ty = 0; ty < 3; ty++) for (let st = 0; st < G.PixArt.CLEV.length; st++) cells.push([G.PixArt.city(st, false, null, true, ty, null), RED, ty]);
   cells.push([G.PixArt.city(3, false, null, true, 0, null), RED, 0], [G.PixArt.city(3, false, null, true, 0, null), BLUE, 0]);
 }
-const COLS = MODE === 'var' ? 5 : 6, CW = Math.max(...cells.map((c) => c[0].w)) + 8, CH = Math.max(...cells.map((c) => c[0].h)) + 8;
+const COLS = MODE === 'var' ? 5 : 7, CW = Math.max(...cells.map((c) => c[0].w)) + 8, CH = Math.max(...cells.map((c) => c[0].h)) + 8;
 const rows = Math.ceil(cells.length / COLS), w = COLS * CW, h = rows * CH, px = new Uint32Array(w * h).fill(0xff303030);
 cells.forEach(([p, col, ty], n) => {
   const X0 = (n % COLS) * CW, Y0 = Math.floor(n / COLS) * CH, bg = BG[ty], bgv = (0xff000000 | (bg[2] << 16) | (bg[1] << 8) | bg[0]) >>> 0;

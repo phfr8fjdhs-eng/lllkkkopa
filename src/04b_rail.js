@@ -254,7 +254,7 @@
   // What a delivery to station `st` pays its sender p, over a way of `len` tiles.
   Game.prototype.deliveryPay = function (p, st, len) {
     const B = G.BAHN, way = 1 + B.way * Math.min(1, len / Math.max(1, 2 * this.R.rail));
-    return Math.round(B.base * Math.sqrt(Math.max(1, st.level)) * way * (st.owner === p ? 1 : B.ally));
+    return Math.round(B.base * Math.sqrt(Math.max(1, st.level)) * way * (st.owner === p ? 1 : B.ally) * (this.lang ? G.LANG.railGold : 1));   // «Langes Spiel»: railGold more
   };
 
   Game.prototype.tickRail = function () {

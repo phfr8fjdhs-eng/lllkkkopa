@@ -21,12 +21,12 @@
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['cellBuf', 'cellQ', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'mass']);
+  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));
@@ -220,6 +220,42 @@
     e.def = lv.def.n; e.Q = q;
     return e;
   };
+  // Plan 5, step 1.6 (only with game.zell): the changed tiles (flag 2) of a cell whose land tiles all
+  // have one owner and no fallout leave the list (flag 0) and go as the cell with its owner instead.
+  Out.prototype.cellTiles = function (msg, xfer) {
+    const g = this.g, map = g.map, W = g.W, H = map.H, C = G.CELL, cw = Math.ceil(W / C), n = g.dirtyN, d = g.dirty, fl = g.dirtyFlag;
+    const own = g.owner, fo = g.fallout, land = map.land;
+    if (!this.cSeen || this.cSeen.length !== cw * Math.ceil(H / C)) { this.cSeen = new Uint32Array(cw * Math.ceil(H / C)); this.cStamp = 0; this.cList = new Int32Array(64); }
+    const seen = this.cSeen, st = ++this.cStamp;
+    let list = this.cList, nl = 0;
+    for (let i = 0; i < n; i++) {
+      const k = d[i];
+      if (fl.get(k) !== 2) continue;
+      const c = ((k / W | 0) / C | 0) * cw + ((k % W) / C | 0);
+      if (seen[c] === st) continue;
+      seen[c] = st;
+      if (nl === list.length) { const l2 = new Int32Array(nl * 2); l2.set(list); list = this.cList = l2; }
+      list[nl++] = c;
+    }
+    const cc = new Int32Array(nl), co = new Uint16Array(nl);
+    let m = 0;
+    for (let i = 0; i < nl; i++) {
+      const c = list[i], x0 = (c % cw) * C, y0 = ((c / cw) | 0) * C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C);
+      let o = -1, ok = true;
+      for (let y = y0; y < y1 && ok; y++) for (let x = x0; x < x1; x++) {
+        const t = y * W + x;
+        if (!land[t]) continue;
+        if (fo[t] || (o >= 0 && own[t] !== o)) { ok = false; break; }
+        o = own[t];
+      }
+      if (!ok || o < 0) continue;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = y * W + x; if (fl.get(t) === 2) fl.set(t, 0); }
+      cc[m] = c; co[m] = o; m++;
+    }
+    if (!m) return;
+    msg.cells = { c: m < nl ? cc.slice(0, m) : cc, owner: m < nl ? co.slice(0, m) : co };
+    xfer.push(msg.cells.c.buffer, msg.cells.owner.buffer);
+  };
   // Everything that changed since the last call, as one message, and the buffers to hand over.
   Out.prototype.step = function () {
     const g = this.g, T = this.tables(), msg = { ticks: g.ticks }, xfer = [];
@@ -236,6 +272,9 @@
       // covers) go as a list `r`. Fallout goes only when one of the tiles has some.
       // 27.11.2026: before, every marked tile went with both numbers, four times as many.
       const n = g.dirtyN, d = g.dirty, fl = g.dirtyFlag, own = g.owner, fo = g.fallout;
+      // plan 5, step 1.6: with cells (game.zell) a cell whose land all has one owner and no fallout goes as
+      // cell and owner (`c`, `co`); the page sets its land tiles itself. Only the rest goes tile by tile.
+      if (g.zell) this.cellTiles(msg, xfer);
       let nc = 0, nr = 0, anyF = false;
       for (let i = 0; i < n; i++) { const k = d[i], f = fl.get(k); if (f === 2) { nc++; if (fo[k]) anyF = true; } else if (f === 3) nr++; }
       const t = new Int32Array(nc), o = new Uint16Array(nc), f = anyF ? new Uint8Array(nc) : null, r = nr ? new Int32Array(nr) : null;
@@ -419,6 +458,15 @@
       }
       if (tl.r) { const r = tl.r; for (let i = 0; i < r.length; i++) m.markDirty(r[i]); }
     }
+    // plan 5, step 1.6: whole cells, their land to the owner, the cell and the tiles round it to paint
+    if (msg.cells) {
+      const c = msg.cells.c, o = msg.cells.owner, own = m.owner, fo = m.fallout, land = m.map.land, W = m.W, H = m.H, C = G.CELL, cw = Math.ceil(W / C);
+      for (let i = 0; i < c.length; i++) {
+        const x0 = (c[i] % cw) * C, y0 = ((c[i] / cw) | 0) * C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C), v = o[i];
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = y * W + x; if (land[t]) { own[t] = v; fo[t] = 0; } }
+        for (let y = Math.max(0, y0 - 1); y < Math.min(H, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x < Math.min(W, x1 + 1); x++) m.markDirty(y * W + x);
+      }
+    }
     for (let i = m.players.length; i < msg.np; i++) this.player(i);
     if (msg.players) {
       const a = msg.players;
@@ -514,15 +562,13 @@
           me = game.human ? game.human.id : -1;
           send('ready');
         } else if (d.k === 'step') {
-          const acks = [], sums = [], tms = [];
+          const acks = [], sums = [];
           for (const list of d.ticks) {
             for (const o of list) { const why = game.exec(o[0], o[1]); if (o[0] === me) acks.push(o[2] === undefined ? -1 : o[2], why || ''); }
-            const t0 = performance.now();   // only measured for the test display (opts.test); the game never reads it
             game.tick();
-            tms.push(performance.now() - t0);
             if (d.sum && game.ticks % 100 === 0) sums.push(game.ticks, game.checksum());
           }
-          send('state', { acks: acks, sums: sums, n: d.ticks.length, tms: tms });
+          send('state', { acks: acks, sums: sums, n: d.ticks.length });
         } else if (d.k === 'exec') {
           const why = game.exec(d.id, d.c);
           send('ack', { acks: [d.seq, why || ''] });

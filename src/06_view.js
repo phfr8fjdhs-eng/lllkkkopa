@@ -95,6 +95,9 @@
   // once a second, and only when something it depends on changed (fogScan). A server could later
   // send every player only this.
   let FOG = null, FOG_CW = 0;
+  // own warships lift the fog SHIP_SEE tiles (x S) around them; behind them it stays open SHIP_WAKE ticks
+  // (5 minutes; 30 s for a few hours on 16.12.2026, «nein schon so 5 min»)
+  const SHIP_WAKE = 3000, SHIP_SEE = 40;
   // The pixel style (doku/stil.md, src/06f_pixdraw.js): only in the version «Langes Spiel – Pixel»
   // (build/pixel.html, the only page with G.PixDraw), in its games of «Langes Spiel». Every place
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
@@ -109,7 +112,9 @@
     if (g.spying(h, u.owner)) return false;
     // 30.11.2026: cities, factories and ports are known places, seen through the fog; only military
     // things (posts, silos, airfields, flak, radar, ships, planes) stay hidden
-    if (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO) return false;
+    // (15.12.2026, plan 2, step 3, pixel version only: «no bombing deep into the land on purpose»: they
+    // too only where the player sees, as the military things)
+    if (!PD && (u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || u.type === UT.CARGO)) return false;
     return !fogSeen(g, u.tile);
   }
   G.fogSeen = fogSeen; G.fogHides = fogHides;
@@ -139,12 +144,18 @@
   View.prototype.fogScan = function (now) {
     const g = this.game, h = g && g.human;
     if (!g || !g.lang || !h || !h.post || !g.CW) { FOG = null; return; }
+    // 15.12.2026 (plan 2, step 3): option «Nebel» off (pixel version; in a room the host's): no veil,
+    // nothing hidden, exact troops
+    if (g.opts.fog === false) { if (FOG) { FOG = null; for (const u of g.structAt.values()) u.hidT = -1; } this.fogGrid = null; return; }
     if (now - (this.fogAt || 0) < 1000) return;
     this.fogAt = now;
     let sig = h.lastChange + ':' + ((g.ticks / 100) | 0) + ':' + (h.recon ? h.recon.length : 0);
     // own planes in the air lift the fog around them: their cells go into the signature
     const CS0 = G.POST.cell;
     for (const u of h.units) if (u.active && G.isPlane(u.type)) sig += ';' + ((u.x / CS0) | 0) + '.' + ((u.y / CS0) | 0);
+    // own warships too (16.12.2026): they lift the fog where they are, and their wake stays open a while
+    for (const u of h.units) if (u.active && u.type === UT.WARSHIP) sig += '~' + ((u.x / CS0) | 0) + '.' + ((u.y / CS0) | 0);
+    if (this.shipTrail && this.shipTrail.size) { let left = 0; for (const until of this.shipTrail.values()) if (until > g.ticks) left++; sig += '/' + left; }
     for (const id of h.allies.keys()) { const q = g.players[id]; sig += ',' + id + ':' + q.lastChange; }
     if (sig === this.fogSig && FOG) return;
     this.fogSig = sig;
@@ -194,6 +205,19 @@
         for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
           if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) grid[y * CW + x] = 1;
     }
+    // own warships (16.12.2026): SHIP_SEE tiles around each, and the cells they sailed through stay open
+    // for SHIP_WAKE ticks, then the fog closes again behind them (only for the eye, like the planes)
+    const trail = this.shipTrail || (this.shipTrail = new Map());
+    const by = this.fogShip && this.fogShip.length === n ? this.fogShip : (this.fogShip = new Uint8Array(n));
+    by.fill(0);
+    for (const u of h.units) {
+      if (!u.active || u.type !== UT.WARSHIP) continue;
+      const r = Math.max(1, SHIP_SEE * g.S / CS), cx = u.x / CS, cy = u.y / CS;
+      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(CH - 1, Math.ceil(cy + r)); y++)
+        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(CW - 1, Math.ceil(cx + r)); x++)
+          if ((x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r) { grid[y * CW + x] = 1; by[y * CW + x] = 1; trail.set(y * CW + x, g.ticks + SHIP_WAKE); }
+    }
+    for (const [id, until] of trail) { if (until <= g.ticks || id >= n) trail.delete(id); else { grid[id] = 1; by[id] = 1; } }
     // recon flights: a circle around their target for a while
     if (h.recon) for (const e of h.recon) {
       if (e.until <= g.ticks) continue;
@@ -225,7 +249,7 @@
         if (y < CH - 1) { if (cd[i + CW] + 3 < v) v = cd[i + CW] + 3; if (x < CW - 1 && cd[i + CW + 1] + 4 < v) v = cd[i + CW + 1] + 4; if (x > 0 && cd[i + CW - 1] + 4 < v) v = cd[i + CW - 1] + 4; }
         cd[i] = v;
       }
-      for (let i = 0; i < n; i++) rd[i] = grid[i] && (dist[i] < 0 || cd[i] <= D * 3 + 1) ? 1 : 0;   // planes, recon and spies: as the game
+      for (let i = 0; i < n; i++) rd[i] = grid[i] && (dist[i] < 0 || cd[i] <= D * 3 + 1 || by[i]) ? 1 : 0;   // planes, recon, spies and ships: as the game
       this.fogGrid = rd;
     } else this.fogGrid = grid;
     // the veil: one pixel per cell, drawn stretched over the map
@@ -234,7 +258,7 @@
     const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
     const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
     // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, vr = PWV ? 79 : NEWLOOK ? 14 : 8, vg = PWV ? 81 : NEWLOOK ? 20 : 12, vb = PWV ? 94 : NEWLOOK ? 32 : 20, va = PWV ? 32 : veil;   // as the overlay's veil (12 %)
+    const PWV = !!G.PixWorld, FC = PWV ? G.PIX_STYLE.fogC : null, vr = PWV ? FC[0] : NEWLOOK ? 14 : 8, vg = PWV ? FC[1] : NEWLOOK ? 20 : 12, vb = PWV ? FC[2] : NEWLOOK ? 32 : 20, va = PWV ? Math.round(255 * G.PIX_STYLE.fogA) : veil;   // as the overlay's veil (G.PIX_STYLE.fogA)
     for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
     cx2.putImageData(img, 0, 0);
     c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
@@ -251,6 +275,34 @@
     }
     // everything hidden or shown anew: buildings ask again
     for (const u of g.structAt.values()) u.hidT = -1;
+  };
+  // 15.12.2026 (plan 2, step 3: «far out the fog is missing»): the pixel page draws its fog in the tiles
+  // of the landscape; where none stands (far, the map of the normal game; a gap not made yet) the
+  // same veil lies on the plain map: the canvas of the fog itself (one pixel per cell, fogCv), placed
+  // by the browser over the map, smoothed, between the plain map and the landscape (#cvMap, #cvFog,
+  // #cvPix, #cv), so a tile covers it and nothing is drawn twice. No work per frame but its place.
+  // Without the plain map on the graphics card it is drawn on the plain map before the landscape.
+  View.prototype.pixFog = function (ctx, z, ox, oy, pwAll) {
+    const c = this.fogCv, on = !!(FOG && this.fogGrid && c && this.game && this.game.lang && this.game.opts.fog !== false);
+    if (this.glc && this.glm) {
+      if (on && c.parentNode !== this.glc.parentNode) {
+        c.id = 'cvFog'; c.setAttribute('aria-hidden', 'true');
+        c.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;image-rendering:auto;';
+        this.glc.parentNode.insertBefore(c, this.glc.nextSibling);
+      }
+      if (c && c.parentNode) {
+        const CS = G.POST.cell, tf = on ? 'translate(' + ox.toFixed(2) + 'px,' + oy.toFixed(2) + 'px) scale(' + (CS * z).toFixed(4) + ')' : '';
+        if (c.hidden === on) c.hidden = !on;
+        if (on && c.style.transform !== tf) c.style.transform = tf;
+      }
+      return;
+    }
+    if (!on || pwAll) return;
+    const g = this.game, CS = G.POST.cell, sm = ctx.imageSmoothingEnabled;
+    if (ctx.setTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);   // (device pixels, as the landscape's own recorder on the graphics card)
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(c, ox * this.dpr, oy * this.dpr, g.CW * CS * z * this.dpr, g.CH * CS * z * this.dpr);
+    ctx.imageSmoothingEnabled = sm;
   };
   View.prototype.drawFog = function (ctx, g, z, ox, oy) {
     if (!FOG || !this.fogCv) return;
@@ -324,6 +376,41 @@
       sea[m] = pack(Math.round(98 + (69 - 98) * k), Math.round(140 + (111 - 140) * k), Math.round(174 + (149 - 174) * k));   // one calm blue, a little lighter in the shallows
     }
     const LF = F > 1 ? F : 1, OW = Math.ceil(W / LF), OH = Math.ceil(H / LF), out = new Uint32Array(LF > 1 ? OW * OH : N);
+    // 14.12.2026 (Blackout: «ganz weit nicht die Standard-Map, sondern wie die erste Stufe der Pixel-Map,
+    // und so immer weiter rein wie Google Earth»): on the pixel page the map far out (src/06j_pixworld.js
+    // plainLv) in the colours of the landscape's simple look (its middle and far stage, detail 0,
+    // G.PIXMAP): the ground per cover, the calm forest, snow, the colour by height, the water in its steps
+    // from the coast, the rivers; flat, no relief, as those stages. So zooming in from it only sharpens.
+    const PX = G.VARIANT === 'pixel' && G.PIXMAP ? G.PIXMAP : null;
+    if (PX) {
+      const hx = function (h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+      const pk = function (c) { return pack(c[0], c[1], c[2]); };
+      const grd = PX.ground.map(function (h) { return h ? hx(h) : null; }), hyp = PX.hyp.map(function (h) { return hx(h.c); });
+      const wat = PX.water.map(hx), deep = PX.deep, fF = hx(PX.forestFar), snow = pk(hx(PX.snow[1])), riv = pk(hx(PX.river)), shal = pk(hx(PX.shallowC[0]));
+      const seaP = new Uint32Array(31);
+      for (let m = 0; m <= 30; m++) { const d = m * 2; let k = 0; while (k < deep.length && d > deep[k]) k++; seaP[m] = m <= 1 ? shal : pk(wat[Math.min(wat.length - 1, k)]); }   // (2 art pixels per field, as the far stage)
+      for (let oy = 0, o = 0; oy < OH; oy++) {
+        const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy, y2 = Math.min(hh - 1, y >> 1);
+        for (let ox = 0; ox < OW; ox++, o++) {
+          const x = LF > 1 ? Math.min(W - 1, ox * LF + (LF >> 1)) : ox, i = y * W + x;
+          if (!land[i]) { out[o] = seaP[Math.min(30, mag[i])]; continue; }
+          const f = feat[i];
+          if (f & 2) { out[o] = riv; continue; }                 // a great river (the far stage draws only those)
+          if (snowBit[i] || cover[i] === 6) { out[o] = snow; continue; }
+          const cv = cover[i], g0 = grd[cv] || grd[1], c = cv === 3 ? [fF[0], fF[1], fF[2]] : [g0[0], g0[1], g0[2]];
+          const h = e[y2 * hw + Math.min(hw - 1, x >> 1)];
+          for (let k = 0; k < 3; k++) {
+            const hp = PX.hyp[k];
+            let t = (h - hp.from) / hp.over;
+            if (t <= 0) continue;
+            t = (t > 1 ? 1 : t) * hp.k;
+            c[0] += (hyp[k][0] - c[0]) * t; c[1] += (hyp[k][1] - c[1]) * t; c[2] += (hyp[k][2] - c[2]) * t;
+          }
+          out[o] = pack(c[0] | 0, c[1] | 0, c[2] | 0);
+        }
+      }
+      return out;
+    }
     for (let oy = 0, o = 0; oy < OH; oy++) {
       const y = LF > 1 ? Math.min(H - 1, oy * LF + (LF >> 1)) : oy;
       const fy = Math.min(hh - 1, Math.max(0, (y + 0.5) / 2 - 0.5)), y0 = fy | 0, y1 = Math.min(hh - 1, y0 + 1), ty = fy - y0;
@@ -491,7 +578,7 @@
     if (this.map) this.picture();
   };
   View.prototype.setGame = function (game) {
-    this.game = game; this.shade = null; this.shadeAt = 0; this.shipSel = -1;
+    this.game = game; this.shade = null; this.shadeAt = 0; this.shipSel = -1; this.shipPick = new Set(); this.shipBox = null; this.shipAim = null; this.shipOrders = [];
     for (let i = 1; i < game.players.length; i++) {
       const p = game.players[i];
       // the border: the land's colour a shade darker; the player's own border is near white, so
@@ -596,8 +683,8 @@
       // G.LANG.seeCells cells behind it (doku/langes-spiel.md); marked once per round of the scan
       if (g.lang) {
         const h = g.human, CH = g.CH, R = G.LANG.seeCells, nr = this.shadeNear && this.shadeNear.length === CW0(g) ? this.shadeNear : (this.shadeNear = new Uint8Array(CW0(g)));
-        nr.fill(0);
-        if (h && h.post) for (const id of h.post.cells.keys()) {
+        nr.fill(g.opts.fog === false ? 1 : 0);   // (option «Nebel» off: every realm's density seen)
+        if (h && h.post && g.opts.fog !== false) for (const id of h.post.cells.keys()) {
           const cx = id % g.CW, cy = (id - cx) / g.CW;
           for (let y = Math.max(0, cy - R); y <= Math.min(CH - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(g.CW - 1, cx + R); x++) nr[y * g.CW + x] = 1;
         }
@@ -911,12 +998,17 @@
       const pw = G.PixWorld && this.game && this.game.lang && this.game.map === this.map ? G.PixWorld : null;
       if (pw && q.f !== 1) {
         const K = pw.K(this.game), L = pw.levels(K, this.dpr, zr[1]), from = pw.snap(K, c.zt / q.f, this.dpr, zr[1]);
-        if (pw.snap(K, c.zt, this.dpr, zr[1]) === from && c.zt >= L[0] * 0.999) {
-          let next = c.zt;
-          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { next = l; break; } }
-          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { next = L[i]; break; }
-          c.zt = within(next, zr[0], zr[1]);
+        let to = pw.snap(K, c.zt, this.dpr, zr[1]);
+        if (to === from && c.zt >= L[0] * 0.999) {
+          if (q.f > 1) { for (const l of L) if (l > from * 1.001) { to = l; break; } }
+          else for (let i = L.length - 1; i >= 0; i--) if (L[i] < from * 0.999) { to = L[i]; break; }
         }
+        c.zt = within(to, zr[0], zr[1]);
+        // 15.12.2026 («a little in and it jumps right in, not clean»): the glide itself runs free, the
+        // stage the camera stood on held and drawn larger or smaller (as after a pinch, zoomFree), and
+        // only where it arrives, on a whole magnification, does it snap again: no jump in one frame
+        if (this.zFree !== 'settle') this.zLock = c.z;
+        this.zFree = 'settle';
       }
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }
@@ -974,6 +1066,13 @@
     this.zFree = 'settle';
     if (Math.abs(to - c.z) < 1e-6 * to) { this.zFree = false; this.clampCam(); return; }
     c.zg = c.z; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
+  };
+  // Where the mouse rests, or the point between two fingers (-1: neither), in CSS pixels of the view, and
+  // since when: the landscape of the pixel page is made ahead there (PixWorld aimAt, 15.12.2026)
+  View.prototype.pointAt = function (x, y) {
+    const p = this.ptr || (this.ptr = { x: -1, y: -1, at: 0 });
+    if (p.x === x && p.y === y) return;
+    p.x = x; p.y = y; p.at = performance.now();
   };
   View.prototype.pan = function (dx, dy) {
     this.cam.x -= dx / this.cam.z; this.cam.y -= dy / this.cam.z;
@@ -1045,7 +1144,8 @@
       }
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
@@ -1056,7 +1156,12 @@
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
-    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { const fr = PD.fixed.free = !!this.zFree, nf = z * dpr / PWK * (1 << lv); PD.fixed.lv = lv; PD.fixed.n = Math.max(1, fr ? nf : Math.round(nf)); PD.fixed.ox = fr ? ox * dpr : Math.round(ox * dpr); PD.fixed.oy = fr ? oy * dpr : Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    // (17.12.2026, «the towns vibrate when zooming in and out»: while the zoom glides or follows two fingers
+    // (zFree) the landscape is drawn larger or smaller, not at a whole magnification; the buildings were still
+    // drawn at a whole number of device pixels per art pixel and set on a grid of that size, so each frame
+    // they grew or shrank by a step and jumped up to half a step against the ground. Now they follow the
+    // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
@@ -1083,6 +1188,7 @@
     this.drawFronts(ctx, g, z, ox, oy, now);
     this.drawIncoming(ctx, g, z, ox, oy, alpha, now);
     this.drawMarks(ctx, g, z, ox, oy, now);
+    this.drawShipOrders(ctx, g, z, ox, oy, now);
     if (this.aim) this.drawAim(ctx, g, z, ox, oy, now);
     if (this.ghost) this.drawGhost(ctx, g, z, ox, oy, now);
     if (g.lang) this.drawSalvo(ctx, g, z, ox, oy, now);
@@ -3431,7 +3537,11 @@
   // no picture is built), 1 = only the models, between them a short crossfade. Only the zoom
   // decides, with a gap between the way in and the way out; a turn back during a fade goes on
   // from where the fade is, so nothing jumps.
-  let MODEL = 0, SYMA = 1;
+  // 16.12.2026 («villages, factories and boats flicker when I zoom», test/flackern.js): with the two shares
+  // adding up to 1 a building was a quarter see-through in the middle of the fade. Now one of the two always
+  // covers: the new one comes in over the old one, which stays full until then and only goes after that
+  // (signs 1 and models 0 to 1, then models 1 and signs 1 to 0; going out the other way round).
+  let MODEL = 0, SYMA = 1, MODA = 1, SIGNA = 0;   // MODA, SIGNA: alpha of the models and of the signs
   View.prototype.lodStep = function (zz, now) {
     const L = G.PIXLOD;
     if (this.lodOn === undefined) { this.lodOn = zz >= L.modelIn; this.lodT = -1e9; }
@@ -3442,13 +3552,14 @@
     }
     const t = within((now - this.lodT) / L.fadeMs, 0, 1), e = t * t * (3 - 2 * t);
     MODEL = this.lodOn ? e : 1 - e;
+    MODA = Math.min(1, 2 * MODEL); SIGNA = Math.min(1, 2 * (1 - MODEL));
     return MODEL;
   };
   View.prototype.drawStructures = function (ctx, g, z, ox, oy) {
     if (PIXEL) {
       // during a fade both: the signs fading out, the models fading in
-      if (MODEL < 1) { SYMA = 1 - MODEL; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
-      SYMA = MODEL; ctx.globalAlpha = SYMA;
+      if (MODEL < 1) { SYMA = SIGNA; ctx.globalAlpha = SYMA; this.drawStructuresSym(ctx, g, z, ox, oy); }
+      SYMA = MODA; ctx.globalAlpha = SYMA;
       this.drawStructuresPix(ctx, g, z, ox, oy);
       SYMA = 1; ctx.globalAlpha = 1;
       return;
@@ -3534,15 +3645,17 @@
         const pic = PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
         const own0 = w > 0;   // its own picture, not picture A instead
-        if (!w && u.built) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
+        // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
+        if (!w && u.built && kind === 'city' && PW_U) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built && !PW_U) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
-          const o = u.owner;
-          ctx.fillStyle = u.built ? (o.css || 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')') : '#c6c6c6';
-          ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1.5, 3, 3);
-          top = y - 2;
+          ctx.globalAlpha = veil ? 0.55 : 1;
+          structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
+          ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
       } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
       if (veil) ctx.globalAlpha = SYMA;
@@ -4153,12 +4266,12 @@
   };
   View.prototype.drawUnitList = function (ctx, g, z, ox, oy, alpha, now, zz) {
     const cw = this.cw, ch = this.ch, us = g.units;
-    if (PIXEL) { ctx.globalAlpha = MODEL; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
-    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? 1 - MODEL : 1;   // the plain ships, fading out in a crossfade
+    if (PIXEL) { ctx.globalAlpha = MODA; this.drawHullsPix(ctx, g, z, ox, oy, zz); ctx.globalAlpha = 1; }
+    const SYM = !SHIP_GL && (!PIXEL || MODEL < 1), sa = PIXEL ? SIGNA : 1;   // the plain ships, fading out in a crossfade
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
       if (!u.active || ty <= UT.CLOAK) continue;
-      if (ty === UT.CARGO) { drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war
+      if (ty === UT.CARGO) { if (!(FOG && fogHides(g, u))) drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch); continue; }   // seen in the fog too: trade, not war (the pixel version: not, fogHides)
       if (ty === UT.MINE) { if (subShown(g, u)) { if (PIXEL) PD.blit(ctx, PD.mine(), u.owner, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, pixU(zz), this.dpr, false, zz <= 1.2); else drawMine(ctx, (u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, z, u.owner); } continue; }
       if (ty >= UT.ATOM) { if (!fogBomb(g, u)) this.drawMissile(ctx, g, u, z, ox, oy, alpha, now); continue; }
       if (FOG && fogHides(g, u)) continue;   // «Langes Spiel»: ships and the like in the fog
@@ -4205,12 +4318,12 @@
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM) { ctx.globalAlpha = sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
-          if (u.id === this.shipSel || u.hp < full) PD.blit(ctx, PD.target(), null, hb.cx, hb.cy, pixU(zz), this.dpr, false, false);
-        } else if (u.id === this.shipSel) {
+          if (u.id === this.shipSel || this.shipPick.has(u.id) || u.hp < full) PD.blit(ctx, PD.target(), null, hb.cx, hb.cy, pixU(zz), this.dpr, false, false);
+        } else if (u.id === this.shipSel || this.shipPick.has(u.id)) {
           // the ship you picked: a white ring; where it goes, a dashed line
           ctx.beginPath(); ctx.arc(x, y, s * 1.25, 0, 6.2832);
           ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,14,22,.7)'; ctx.stroke();
@@ -4234,7 +4347,7 @@
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
         // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
-        if (SYM) { ctx.globalAlpha = sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -4242,7 +4355,7 @@
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (SYM) { ctx.globalAlpha = sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -4298,15 +4411,10 @@
       const key = ty === UT.WARSHIP ? 'war' + (cls || 0) : ty === UT.TRADE ? 'trade' + (cls || 0) : 'boat';
       const wMax = (HULLS[key] || HULLS.war0)[0] * shipPx(zz);
       // round 10, block 4 (point 17): a troop boat too small for its model is drawn as its sign
-      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); continue; }
+      if (ty === UT.TRANSPORT && wMax < BADGE_MIN) { boatBadge(ctx, u, x, y, dpr); HULL.add(u); continue; }
       const yy = y + (((bob + u.id) & 1) && wMax > 40 ? 1 : 0);
       const w = PD.blitFit(ctx, pic, u.owner, x, yy, wMax, u0, dpr, mirror, 'mid');
-      if (!w) {
-        const o = u.owner;
-        ctx.fillStyle = o.css || ('rgb(' + o.r + ',' + o.g + ',' + o.b + ')');
-        ctx.fillRect(Math.round(x) - 1.5, Math.round(y) - 1, 3, 2);
-        continue;
-      }
+      if (!w) continue;   // not built yet: drawUnitList draws its sign (16.12.2026, before a dot of 3 × 2 pixels)
       let hb = HB.get(u);
       if (!hb) { hb = { cx: 0, cy: 0, w: 0 }; HB.set(u, hb); }
       hb.cx = PD.lastX + w / 2; hb.cy = PD.lastTop + PD.lastH * 0.55; hb.w = w;
@@ -4320,43 +4428,72 @@
   // it stands out on dark and on light water. It shows the side it sails to (mirrored going left,
   // between -0.2 and 0.2 it keeps the last side). Below BADGE_MIN screen pixels for the model's
   // hull (OpenFront zoom under about 5) the sign, above it the model. Only drawing.
-  const BADGE_MIN = 24, BADGE = (function () {
-    const rows = [8, 10, 11, 10, 8], W = 15, H = 9, g = [];
-    for (let y = 0; y < H; y++) g.push(new Array(W).fill('.'));
-    for (let r = 0; r < 5; r++) for (let x = 0; x < rows[r]; x++) g[r + 2][x + 2] = r === 0 ? 'l' : r === 4 ? 'd' : 'o';
-    for (let r = 1; r <= 3; r++) for (let x = 3; x <= 4; x++) g[r + 2][x] = 'w';
-    const near = (y, x, c, d8) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!d8 && dx && dy) continue; const v = g[y + dy] && g[y + dy][x + dx]; if (v && c.indexOf(v) >= 0) return true; } return false; };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && near(y, x, 'ldow', true)) g[y][x] = 'k';
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.' && near(y, x, 'k', false)) g[y][x] = 'h';
-    return g.map((r) => r.join(''));
+  // (16.12.2026: «zoomed out the boats sail at a slant»: the sign showed only left or right, so a boat
+  // going north east slid sideways. Now in 8 directions, as the model: the hull turned in steps of
+  // 45° (nearest pixel), the lit row on its upper edge and the dark one on its lower edge worked out
+  // after the turn, outline and rim round it; the direction kept until the course is 30° off it.)
+  const BADGE_MIN = 24, BADGE_S = 17, BADGE = (function () {
+    const rows = [8, 10, 11, 10, 8], out = [];
+    // the hull along x, its bow to the right, the wheelhouse aft: 'o' hull, 'w' wheelhouse
+    const src = [];
+    for (let r = 0; r < 5; r++) for (let x = 0; x < rows[r]; x++) src.push([x - 5, r - 2, r >= 1 && r <= 3 && (x === 1 || x === 2) ? 'w' : 'o']);
+    const at = new Map();
+    for (const q of src) at.set(q[0] + ',' + q[1], q[2]);
+    const S = BADGE_S, c = (S - 1) / 2;
+    for (let d = 0; d < 8; d++) {
+      const a = d * Math.PI / 4, cs = Math.cos(a), sn = Math.sin(a), g = [];
+      for (let y = 0; y < S; y++) g.push(new Array(S).fill('.'));
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const u = (x - c) * cs + (y - c) * sn, v = -(x - c) * sn + (y - c) * cs;   // back into the hull's frame
+        const k = at.get(Math.round(u) + ',' + Math.round(v));
+        if (k) g[y][x] = k;
+      }
+      // the light from above: a hull pixel with nothing above it lit, with nothing below it shaded
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (g[y][x] === 'o') {
+        if (y === 0 || g[y - 1][x] === '.') g[y][x] = 'l'; else if (y === S - 1 || g[y + 1][x] === '.') g[y][x] = 'd';
+      }
+      const near = (y, x, chs, d8) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!d8 && dx && dy) continue; const w = g[y + dy] && g[y + dy][x + dx]; if (w && chs.indexOf(w) >= 0) return true; } return false; };
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (g[y][x] === '.' && near(y, x, 'ldow', true)) g[y][x] = 'k';
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (g[y][x] === '.' && near(y, x, 'k', false)) g[y][x] = 'h';
+      out.push(g.map((r) => r.join('')));
+    }
+    return out;
   })();
   const BADGES = new Map(), SIDE = new WeakMap();
-  function badgeSprite(p, left) {
-    const key = p.id * 2 + (left ? 1 : 0) + ':' + p.r + ',' + p.g + ',' + p.b;
+  function badgeSprite(p, d) {
+    const key = p.id * 8 + d + ':' + p.r + ',' + p.g + ',' + p.b;
     let cv = BADGES.get(key);
     if (cv) return cv;
-    const W = BADGE[0].length, H = BADGE.length, sh = (k) => 'rgb(' + Math.round(p.r * k) + ',' + Math.round(p.g * k) + ',' + Math.round(p.b * k) + ')';
+    const B = BADGE[d], S = BADGE_S, sh = (k) => 'rgb(' + Math.round(p.r * k) + ',' + Math.round(p.g * k) + ',' + Math.round(p.b * k) + ')';
     const col = { o: sh(1), l: 'rgb(' + Math.round(p.r + (255 - p.r) * 0.3) + ',' + Math.round(p.g + (255 - p.g) * 0.3) + ',' + Math.round(p.b + (255 - p.b) * 0.3) + ')', d: sh(0.7), w: '#f2f4fe', k: '#16273b', h: '#edeef4' };
-    cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    cv = document.createElement('canvas'); cv.width = S; cv.height = S;
     const c = cv.getContext('2d');
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const ch = BADGE[y][x];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const ch = B[y][x];
       if (ch === '.') continue;
-      c.fillStyle = col[ch]; c.fillRect(left ? W - 1 - x : x, y, 1, 1);
+      c.fillStyle = col[ch]; c.fillRect(x, y, 1, 1);
     }
     BADGES.set(key, cv);
-    if (BADGES.size > 400) BADGES.clear();
+    if (BADGES.size > 800) BADGES.clear();
     return cv;
   }
   function boatBadge(ctx, u, x, y, dpr) {
-    const cs = Math.cos(u.va || 0);
-    let left = SIDE.get(u);
-    if (left === undefined || cs < -0.2 || cs > 0.2) { left = cs < 0; SIDE.set(u, left); }
-    const cv = badgeSprite(u.owner, left), n = Math.max(1, Math.round(dpr)), d = dpr || 1;
-    const X0 = Math.round(x * d - cv.width * n / 2), Y0 = Math.round(y * d - cv.height * n / 2);
+    const a = u.va || 0;
+    let d = SIDE.get(u);
+    const want = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    if (d === undefined) d = want;
+    else {
+      let off = a - d * Math.PI / 4;
+      while (off > Math.PI) off -= 2 * Math.PI;
+      while (off < -Math.PI) off += 2 * Math.PI;
+      if (Math.abs(off) > Math.PI / 6) d = want;   // (30° off: 7.5° past the middle between two steps)
+    }
+    SIDE.set(u, d);
+    const cv = badgeSprite(u.owner, d), n = Math.max(1, Math.round(dpr)), dd = dpr || 1;
+    const X0 = Math.round(x * dd - cv.width * n / 2), Y0 = Math.round(y * dd - cv.height * n / 2);
     const sm = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(cv, X0 / d, Y0 / d, cv.width * n / d, cv.height * n / d);
+    ctx.drawImage(cv, X0 / dd, Y0 / dd, cv.width * n / dd, cv.height * n / dd);
     ctx.imageSmoothingEnabled = sm;
   }
 
@@ -5922,6 +6059,55 @@
     }
   };
 
+  // A group of warships (16.12.2026, src/07_ui.js, shipGroupSend): the frame of a right drag over the
+  // water, while a group is picked a line from each ship to the mouse, and after an order a dashed line
+  // from each ship to its goal, fading away within SHIP_FADE ms. (Where they sail, they lift the fog of
+  // «Langes Spiel», fogScan.)
+  const SHIP_FADE = 6000;
+  View.prototype.drawShipOrders = function (ctx, g, z, ox, oy, now) {
+    const h = g.human;
+    if (!h) return;
+    const b = this.shipBox;
+    if (b) {
+      const x = Math.min(b.x0, b.x), y = Math.min(b.y0, b.y), w = Math.abs(b.x - b.x0), hh = Math.abs(b.y - b.y0);
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x, y, w, hh);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.55)'; ctx.strokeRect(x, y, w, hh);
+      ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.strokeRect(x, y, w, hh); ctx.setLineDash([]);
+    }
+    const pick = this.shipPick, orders = this.shipOrders;
+    if (!(pick.size && this.shipAim) && !orders.length) return;
+    const byId = new Map();
+    for (const u of h.units) if (u.type === UT.WARSHIP && u.active) byId.set(u.id, u);
+    const at = function (u) { return { x: ((u.vx !== undefined ? u.vx : u.x) + 0.5) * z + ox, y: ((u.vy !== undefined ? u.vy : u.y) + 0.5) * z + oy }; };
+    // the preview: where the picked ships would go
+    if (pick.size && this.shipAim) {
+      const a = this.shipAim;
+      ctx.setLineDash([4, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath();
+      for (const id of pick) { const u = byId.get(id); if (!u) continue; const p = at(u); ctx.moveTo(p.x, p.y); ctx.lineTo(a.x, a.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(a.x, a.y, 9, 0, 6.2832);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.5)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+    // the orders: a dashed line from each ship to its goal, fading; gone when the ship is there
+    const W = g.W;
+    for (let i = orders.length - 1; i >= 0; i--) {
+      const o = orders[i], u = byId.get(o.id), k = 1 - (now - o.at) / SHIP_FADE;
+      const tx = (o.t % W + 0.5) * z + ox, ty = (((o.t / W) | 0) + 0.5) * z + oy;
+      if (!u || k <= 0) { orders.splice(i, 1); continue; }
+      const p = at(u);
+      if (Math.hypot(p.x - tx, p.y - ty) < Math.max(4, z * 1.2)) { orders.splice(i, 1); continue; }
+      ctx.globalAlpha = k;
+      ctx.lineDashOffset = -now / 60;
+      ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,14,22,.45)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#e8f4ff'; ctx.stroke();
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.fillStyle = '#e8f4ff'; ctx.beginPath(); ctx.arc(tx, ty, 2.5, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
   View.prototype.drawMarks = function (ctx, g, z, ox, oy, now) {
     const h = g.human, W = g.W;
     if (h && h.spawned && g.phase === 'spawn' && h.spawnTile >= 0) {

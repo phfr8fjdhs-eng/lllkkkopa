@@ -1,0 +1,26 @@
+{
+  "name": "grenzland",
+  "productName": "Grenzland",
+  "version": "0.1.0",
+  "description": "Grenzland als Programm für Windows (Phase 2, doku/plan-zukunft.md)",
+  "author": "Blackout",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "spiel": "node holen.js",
+    "start": "node holen.js && electron .",
+    "dist": "node holen.js && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ch.blackout.grenzland",
+    "productName": "Grenzland",
+    "files": ["main.js", "spiel/**"],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "Grenzland-Setup.${ext}" },
+    "portable": { "artifactName": "Grenzland-Portable.${ext}" }
+  }
+}

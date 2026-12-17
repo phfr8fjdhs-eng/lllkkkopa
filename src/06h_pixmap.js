@@ -994,7 +994,10 @@
       // picture; toward the water the quay edge comes from the coast (render)
       blob(r - 4, r - 4, 2);
     } else if (kind === 6) {   // airfield: a straight runway across, an apron and a taxiway
-      R(-r, -r + 8, r, r - 4, MAT.LAWN); R(-r, 4, r, 11, MAT.RUNWAY); R(-r + 6, -r + 8, r - 6, -2, MAT.APRON); R(-3, -2, 1, 4, MAT.APRON);
+      // 16.12.2026: the picture brings runway, taxiways and apron itself (src/06d_pixart.js, airfield);
+      // under it only a mown meadow with round corners, a little wider (it shows between the taxiways)
+      const aw = [21, 25, 30, 36, 44][st] + 2, ah = [18, 20, 24, 27, 29][st] + 2;
+      for (let y = -ah; y <= ah; y++) { const c = Math.max(0, Math.abs(y) - ah + 5); R(-aw + c, y, aw - c, y + 1, MAT.LAWN); }
     } else {                   // military (round 12: a patch of paving, before concrete in a fenced square)
       blob(r - 1, r - 1, 1);
     }
@@ -1067,14 +1070,23 @@
   // place picks the variant with the fewest buildings on water, G.pixCityVar, so they grow away from
   // it). The buildings stand in staggered rows of different widths with a joint of light paving; towers in the core (more and higher with every stage), blocks round them, outside
   // houses with gardens; trees in gaps, more outward; the paving's rim ragged into the grass.
-  function cityPlan12(st, vr) {
-    const RM = Math.max(cityPlan10(st).R, st === 0 ? 15 : 0), N = RM, g = [], b = [], trees = [];   // (round 12, point 15: the first stage room for a tower, blocks and houses)
+  // plan «Stadt alle 10 Level» (14.12.2026): 14 stages (G.PixArt.CLEV). rk is the stage in order of
+  // size; the six stages from before keep their picture exactly (their seed SEED[rk] and the old stage
+  // OLD[rk] for every threshold): rk 5 (level 20) is new between the old 4 and 5, rk 6 is the old 5
+  // (level 30), rk 7 to 13 (levels 40 to 100) are new. The new ones grow a little wider (R up to 45,
+  // half the least distance between two towns) and mostly higher and denser: more and taller towers,
+  // taller offices, fewer gaps.
+  const SEED = [0, 1, 2, 3, 4, 6, 5, 7, 8, 9, 10, 11, 12, 13], OLD = [0, 1, 2, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5];
+  const RNEW = { 5: 38, 7: 42, 8: 43, 9: 43, 10: 44, 11: 44, 12: 45, 13: 45 };
+  function cityPlan12(rk, vr) {
+    const st = SEED[rk], so = OLD[rk], up = Math.max(0, rk - 6);
+    const RM = RNEW[rk] || Math.max(cityPlan10(st).R, st === 0 ? 15 : 0), N = RM, g = [], b = [], trees = [];   // (round 12, point 15: the first stage room for a tower, blocks and houses)
     const R = (x0, y0, x1, y1, m) => { x0 = Math.max(-N, x0); y0 = Math.max(-N, y0); x1 = Math.min(N + 1, x1); y1 = Math.min(N + 1, y1); if (x1 > x0 && y1 > y0) g.push([x0, y0, x1, y1, m]); };
     const hs = (a, c, k) => hash(a + 97 * vr, c + 31 * st, k);
     // the shape: a wobbling core and the annexes (discs at the rim)
     // (round 13: the core a little wider, room for the larger lots)
-    const rc = N * (st === 0 ? 0.66 : st <= 2 ? 0.62 : 0.6), p1 = hs(1, 2, 501) * 6.283, p2 = hs(3, 4, 502) * 6.283;
-    const nL = 2 + (st >= 3 ? 1 : 0) + (st >= 5 ? 1 : 0), LB = [];
+    const rc = N * (so === 0 ? 0.66 : so <= 2 ? 0.62 : 0.6), p1 = hs(1, 2, 501) * 6.283, p2 = hs(3, 4, 502) * 6.283;
+    const nL = 2 + (so >= 3 ? 1 : 0) + (so >= 5 ? 1 : 0), LB = [];
     const a0 = hs(5, 6, 503) * 6.283;
     for (let k = 0; k < nL; k++) {
       const th = a0 + k * 6.283 / nL + (hs(k, 7, 504) - 0.5) * 1.2, dd = rc * (0.75 + hs(k, 8, 505) * 0.25), rr = N * (0.24 + hs(k, 9, 506) * 0.14);
@@ -1087,7 +1099,7 @@
     // rows of buildings: heights 5 to 8, widths by the zone, each row shifted, a joint of 2 art pixels (the fronts cover one)
     // (feedback on the new block 3: «more town as in round 3»: big grey blocks and towers rule, the houses
     // with red roofs only a narrow rim right outside, fewer at the small stages)
-    const OUT = st <= 1 ? 0.88 : 0.8, LOTS = [];
+    const OUT = so <= 1 ? 0.88 : 0.8, LOTS = [];
     let y = -N + 1, row = 0;
     // (round 13, point 4: fewer, larger buildings, the rows 7 to 10 high, the lots 9 to 14 wide; a
     // town reads by a few big masses, as in round 3, not by many small parts)
@@ -1117,8 +1129,8 @@
     // (round 12, point 15: from the first stage a small town: one tower in the middle, two at the second,
     // red houses at the rim; the highest of each town a crown with a helipad, G.PixArt gtower v 3)
     // (round 13, point 4: fewer houses with red roofs at the rim)
-    const nG = [1, 1, 2, 3, 4, 5][st], hG = [8, 10, 12, 16, 20, 24][st], nH = [1, 1, 2, 2, 3, 4][st];   // (round 13, point 5: fewer towers, each counted at a glance)
-    let k = 0, sq = st >= 2, homes = 0, RES = null, tw = 0;
+    const nG = [1, 1, 2, 3, 4, 4, 5, 6, 6, 7, 7, 8, 8, 9][rk], hG = [8, 10, 12, 16, 20, 22, 24, 27, 30, 33, 36, 39, 42, 46][rk], nH = [1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 3, 3, 3, 3][rk];   // (plan «Stadt alle 10 Level»: rk, 14 stages)   // (round 13, point 5: fewer towers, each counted at a glance)
+    let k = 0, sq = so >= 2, homes = 0, RES = null, tw = 0;
     // (round 13, review of point 5: «the towers stand one over the other, their dark fronts melt into one
     // column»): a tower only where no other tower stands in the same column near it (its front falls
     // down the screen), so each one is a dark front of its own on light ground
@@ -1139,7 +1151,7 @@
         continue;
       }
       // (round 13, point 4: fewer gaps, none in the small towns: one mass)
-      if (k >= nG && st >= 3 && hv < (d < 0.35 ? 0.07 : rimLot ? 0.25 : 0.12)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree (more of them outward)
+      if (k >= nG && so >= 3 && hv < (d < 0.35 ? 0.07 : rimLot ? 0.25 : 0.12) * (up ? 0.5 : 1)) { R(x0, y0, x1, y1, MAT.LAWN); trees.push([x0 + Math.floor(w / 2) - 1, y0 + Math.floor(h / 2) - 1, 2.4]); continue; }   // a gap: grass and a tree (more of them outward)
       // (review of the new block 3: «the core a grid of grey boxes»): a tower a square of 5 to 7 set
       // somewhere in its lot, the paving round it takes its shadow; the other blocks give up a pixel on
       // one side or two by the place, so the joints run unevenly
@@ -1148,7 +1160,7 @@
       if (k === 0) {
         // (round 12, point 13: the highest tower of a town, wider than its lot (8 or 9 at the large
         // stages), centred on it; the lots it reaches into stay paving round its foot; its roof the helipad)
-        const e = st >= 3 ? 9 : 8, gx = Math.round((x0 + x1 - e) / 2), gy = Math.round((y0 + y1 - e) / 2);
+        const e = so >= 3 ? (up >= 3 ? 10 : 9) : 8, gx = Math.round((x0 + x1 - e) / 2), gy = Math.round((y0 + y1 - e) / 2);
         RES = [gx, gy, gx + e, gy + e]; TW.push([gx, gx + e, gy + e / 2]); tw = 1;
         R(gx - 1, gy - 1, gx + e + 1, gy + e + 1, MAT.PLAZA);
         b.push(['glass', gx, gy, gx + e, gy + e, hG + 3, 3]);
@@ -1159,8 +1171,8 @@
         TW.push([gx, gx + e, gy + e / 2]); tw++;
         b.push(['glass', ix0, iy0, ix1, iy1, Math.max(6, hG - Math.round(d * 10) - (k & 1) * 2), Math.floor(hv * 3), 2, gx, gy, e]);
       }
-      else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv), Math.floor(hv * 3)]);
-      else b.push([hv < 0.5 ? 'slab' : 'low', ix0, iy0, ix1, iy1, hv < 0.5 ? 3 : 2, Math.floor(hv * 3)]);
+      else if (d < 0.6) b.push(['office', ix0, iy0, ix1, iy1, Math.round(4 + (1 - d) * 3 + hv) + Math.floor(up * (1.4 - d)), Math.floor(hv * 3)]);
+      else b.push([hv < 0.5 ? 'slab' : 'low', ix0, iy0, ix1, iy1, (hv < 0.5 ? 3 : 2) + (up >= 4 ? 1 : 0), Math.floor(hv * 3)]);
       k++;
     }
     return { R: RM, ground: g, b: b, trees: trees, cars: [], trk: null, simple: true, organic: true };
@@ -1172,7 +1184,8 @@
     const key = kind * 65536 + (st & (kind === 1 ? 63 : 7));   // (round 10: a town by its stage alone; round 11: and its variant)
     let p = PLANS.get(key);
     // (round 7) from bit 7: the variant (3 bits), the form (3 bits), its axis and side (src/06_view.js railDirs)
-    if (!p && kind === 1) { p = cityPlan12(Math.min(5, st & 7), ((st >> 3) & 7) % CITY11V); p.code = st & 63; PLANS.set(key, p); }   // (plan «Städte besser erkennbar»: one variant, CITY11V 1)   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
+    if (!p && kind === 1) { p = CITY11V <= 1 ? cityPlan12(Math.min(13, st & 15), 0) : cityPlan12(Math.min(5, st & 7), ((st >> 3) & 7) % CITY11V);   // (plan «Stadt alle 10 Level»: one picture per stage, the stage in bits 0 to 3)
+    p.code = st & 63; PLANS.set(key, p); }   // (plan «Städte besser erkennbar»: one variant, CITY11V 1)   // round 11: the town in the landscape, its variant from bit 3   // round 10: the simple town (its rails' directions play no part)
     if (!p) { p = kind === 1 ? cityPlan(st & 7, (st >> 3) & 15, (st >> 7) & 7, (st >> 10) & 7, (st >> 13) & 1, (st >> 14) & 1) : yardPlan(kind, st & 7); p.code = kind === 1 ? st : st & 7; PLANS.set(key, p); }
     return p;
   }
@@ -1180,7 +1193,7 @@
   // what must hold the whole town whatever its form (buckets of the tiles, the rail's way out)
   const CITYR = [];
   function cityR(st) {
-    st &= 7;
+    st &= CITY11V <= 1 ? 15 : 7;
     if (CITYR[st] !== undefined) return CITYR[st];
     let r = plan(1, st) ? plan(1, st).R : 0;
     if (plan(1, st) && plan(1, st).simple) return (CITYR[st] = r);   // (round 10: one form)
@@ -2605,16 +2618,32 @@
   // per tile), lv; own: the owners of the tiles rx0..rx0+rw × ry0..ry0+rh; W, H the map; pal: the
   // colour of each owner (0xBBGGRR); h: the player; mask: per art pixel 1 land, 2 a building's
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
-  // band, bandA as in G.PIX_STYLE. Returns the pixels (ABGR).
+  // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
+  // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2); ownBand, ownBandMid, ownSat (16.12.2026, the own band); fogA the veil's strength (step 3). Returns the pixels (ABGR).
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
-    const out = new Uint32Array(aw * ah), B = m.lv ? 3 : 10, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
-    const at = function (x, y) {
+    const out = new Uint32Array(aw * ah), B = m.lv ? 7 : 14, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
+    let at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
       return LND && !LND[y * rw + x] ? -1 : own[y * rw + x];   // round 7: water −1, it has no say (no border along a coast)
     };
     const LND = m.lnd || null;
+    // plan 5, step 1.5: with cells (m.cell tiles a side, the game's switch «Stücke») the land changes hands a
+    // cell at a time; the same rounding then runs over the cells, so a stair of cells becomes a curve. A
+    // cell's realm: that of its first land tile in the window, water −1
+    let kk = k;
+    if (m.cell) {
+      const C = m.cell, gx0 = Math.floor(rx0 / C), gy0 = Math.floor(ry0 / C), gw = Math.ceil((rx0 + rw) / C) - gx0, gh = Math.ceil((ry0 + rh) / C) - gy0, CG = new Int32Array(gw * gh).fill(-1);
+      for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
+        const i = y * rw + x;
+        if (LND && !LND[i]) continue;
+        const c = (((ry0 + y) / C | 0) - gy0) * gw + ((rx0 + x) / C | 0) - gx0;
+        if (CG[c] === -1) CG[c] = own[i];
+      }
+      at = function (x, y) { x -= gx0; y -= gy0; x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gh ? gh - 1 : y; return CG[y * gw + x]; };
+      kk = k * C;
+    }
     // 1. the realm of every art pixel. Round 6: weighed over the 4 × 4 tiles round it with a cubic
     // B-spline (a soft round kernel), the tile it lies on a little more (+0.12, so a single tile or a
     // line one tile wide stays), the heaviest wins: realms end in round curves at the art pixels, no
@@ -2623,13 +2652,18 @@
     const WX = new Float64Array(4), WY = new Float64Array(4), CO = new Int32Array(16), CW = new Float64Array(16), CO2 = new Int32Array(64), CW2 = new Float64Array(64);
     const BW = function (u) { u = u < 0 ? -u : u; return u < 1 ? (4 - 6 * u * u + 3 * u * u * u) / 6 : u < 2 ? (2 - u) * (2 - u) * (2 - u) / 6 : 0; };   // the cubic B-spline by distance
     for (let y = 0; y < bh2; y++) {
-      const fy = (ay0 + y - B + 0.5) / k - 0.5, iy = Math.floor(fy), wy = fy - iy;
+      const fy = (ay0 + y - B + 0.5) / kk - 0.5, iy = Math.floor(fy), wy = fy - iy;
       for (let q = 0; q < 4; q++) WY[q] = BS(wy, q);
       const ny = wy < 0.5 ? iy : iy + 1;
+      let pix = -1e9, pnx = 0, psame = false;   // (plan 5, 1.5: the art pixels of one tile or cell ask once)
       for (let x = 0; x < bw2; x++) {
-        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
+        const fx = (ax0 + x - B + 0.5) / kk - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
         let same = true;
-        for (let dy = -1; dy <= 2 && same; dy++) for (let dx = -1; dx <= 2; dx++) if (at(ix + dx, iy + dy) !== near) { same = false; break; }
+        if (ix === pix && nx === pnx) same = psame;
+        else {
+          for (let dy = -1; dy <= 2 && same; dy++) for (let dx = -1; dx <= 2; dx++) if (at(ix + dx, iy + dy) !== near) { same = false; break; }
+          pix = ix; pnx = nx; psame = same;
+        }
         if (same) { O[y * bw2 + x] = near; continue; }
         for (let q = 0; q < 4; q++) WX[q] = BS(wx, q);
         let n = 0;
@@ -2683,6 +2717,22 @@
     //    inside it (the own realm stronger): the landscape and the towns in their own colours
     const lv = m.lv, far = lv >= 1, al = Math.round(m.tint * 255), alN = al, fillN = Math.round((m.fillNear || 0) * 255), fillM = Math.round((m.fillMid || 0) * 255), alM = Math.round(m.tintMid * 255), alF = Math.round(m.fillFar * 255);
     const bwA = Math.max(1, Math.round(m.border / (1 << lv))), bandA = Math.max(1, Math.round(m.band / (1 << lv))), ba = Math.round(m.bandA * 255);
+    // plan 2, step 1 (15.12.2026): the water round the tile (src/06j_pixworld.js wetOf, B pixels of rim,
+    // like O) and the small own pieces per field (smallOf); both only where the player owns land here
+    let WET = null;
+    const SM = lv < 2 ? m.small : null;
+    if (lv < 2 && m.wet && m.wetB === B) {
+      // the rim's strips (above, below, left, right) round the tile's own mask (0: water)
+      const R = m.wet;
+      WET = new Uint8Array(bw2 * bh2);
+      WET.set(R.subarray(0, bw2 * B), 0); WET.set(R.subarray(bw2 * B, 2 * bw2 * B), (ah + B) * bw2);
+      for (let y = 0; y < ah; y++) {
+        const r = (y + B) * bw2, l0 = 2 * bw2 * B + y * B, r0 = 2 * bw2 * B + B * ah + y * B;
+        for (let x = 0; x < B; x++) { WET[r + x] = R[l0 + x]; WET[r + B + aw + x] = R[r0 + x]; }
+        for (let x = 0, q = y * aw; x < aw; x++) if (mask[q + x] === 0) WET[r + B + x] = 1;
+      }
+    }
+    const fW = Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round((m.foeBand || 0) / (1 << lv)))), cW = Math.min(B, Math.max(1, Math.round((m.coast || 0) / (1 << lv)))), smN = Math.round((m.smallA || 0) * 255), smM = Math.round((m.smallMidA || 0) * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
       if (mask[i] !== 1 && mask[i] !== 4) continue;
@@ -2703,6 +2753,7 @@
       // shade, further from its grey: far ×1.8, «strong», in the middle ×1.6, less, or it muddies the green)
       const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = lv >= 2 ? 1.25 : 1.3;   // (round 13, block 4: the colours calm already (calm), only a little stronger)
       const sat = (Math.min(255, Math.max(0, gy + (b0 - gy) * sf)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * sf)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * sf)) | 0);
+      const os = m.ownSat || sf, osat = !mine || os === sf ? sat : (Math.min(255, Math.max(0, gy + (b0 - gy) * os)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * os)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * os)) | 0);
       if (lv >= 2) {
         const ln = mine ? dist <= bwA : other !== h && dist <= 1;
         out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
@@ -2718,19 +2769,45 @@
       if (mine) {
         // (14.12.2026, Blackout: «every country coloured except your own»: the own realm is never
         // filled, only its border and band, as without the option)
-        const fa = lv === 1 ? alM : alN, fc = rgb;
+        // (15.12.2026, plan 2, step 1: a small own piece, under S.smallN fields, lightly tinted; a big
+        // one stays clear, as decided on 14.12.)
+        let fa = lv === 1 ? alM : alN;
+        const fc = rgb;
+        if (SM) {
+          const sx = Math.floor((ax0 + x + 0.5) / k) - rx0, sy = Math.floor((ay0 + y + 0.5) / k) - ry0;
+          let sm = false;
+          for (let dy = -1; dy <= 1 && !sm; dy++) for (let dx = -1; dx <= 1; dx++) { const u = sx + dx, v = sy + dy; if (u >= 0 && v >= 0 && u < rw && v < rh && SM[v * rw + u]) { sm = true; break; } }
+          if (sm) fa = Math.max(fa, lv ? smM : smN);
+        }
+        // (plan 2, step 1: along the coast the own band too, a little narrower than at a land border,
+        // no line: the coast's own light line stays the edge)
+        let ca = 0;
+        if (WET) {
+          let dc = 99;
+          for (let r = 1; r <= cW; r++) if (WET[j - r] || WET[j + r] || WET[j - r * bw2] || WET[j + r * bw2]) { dc = r; break; }
+          if (dc <= cW) ca = Math.round(255 * (m.coastA - (m.coastA - (lv ? 0.7 : 0.5)) * (dc - 1) / Math.max(1, cW - 1)));   // (the middle stage's 3 pixels strong all through)
+        }
         // (middle: two art pixels only, the dark line outside and the light one inside)
         if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
         if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
         if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
         // (14.12.2026, Blackout: «at the border you should see your colour better»: the own band twice as
         // wide (near 7 art pixels, middle 2), strong at the line and fading inwards)
-        const bo = lv ? 2 : 2 * bandA - 1, k0 = dist - bwA - 1;
-        if (k0 <= bo) { out[i] = (Math.max(fa, Math.round(255 * (0.9 - 0.5 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | sat) >>> 0; continue; }
-        out[i] = (fa << 24 | fc) >>> 0; continue;
+        // (16.12.2026: «at your own border you should see the colour a bit better»: the band wider (near
+        // G.PIX_STYLE.ownBand art pixels, middle ownBandMid), a stronger colour (osat) that fades slower)
+        const bo = lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1), k0 = dist - bwA - 1;
+        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.95 - 0.45 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
+        out[i] = (ca > fa ? (ca << 24 | sat) : (fa << 24 | fc)) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
       if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
+      // (15.12.2026, plan 2, step 2: «between two foreign countries close up only a thin grey line»): a
+      // narrow strip in each country's colour on its side, near 3 art pixels after the light line, in the
+      // middle 2 after the dark one; narrower and paler than the own band (7 and 0.9), which stays the strongest
+      if (other > 0 && other !== h) {
+        const s0 = lv ? 2 : 3, k1 = dist - s0;
+        if (k1 >= 0 && k1 < fW) { out[i] = (Math.max(fa, Math.round(255 * (m.foeA - 0.2 * k1 / Math.max(1, fW - 1)))) << 24 | sat) >>> 0; continue; }
+      }
       out[i] = ((dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
     }
     // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
@@ -2740,7 +2817,7 @@
       // own colours, no edge lighter than the land
       // (after the first strict review: a mid grey blue, #636a79 at 34 %, pales the land more than it darkens
       // it; the realms' tint and lines under the veil at a third, so no milky patch shows in the fog)
-      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = 32, fr = 79, fgc = 81, fb = 94;   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
+      const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = Math.round(255 * (m.fogA || 0.125)), FC = m.fogC || [79, 81, 94], fr = FC[0], fgc = FC[1], fb = FC[2];   // (15.12.2026, plan 2, step 3: the strength G.PIX_STYLE.fogA, «the fog is not noticed» at 12 %)   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
         const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;

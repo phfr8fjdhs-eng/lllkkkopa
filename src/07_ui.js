@@ -92,6 +92,10 @@
   }
   const snd = function (name, gap) { G.Audio.play(name, gap); };
   const plain = function (t) { return G.UNAME[t].replace('\u00AD', ''); };
+  // Plan 1, step 3 (15.12.2026): the names under the pictures of the pixel version's build bar, short
+  // ones for the long names (a whole word, never cut off)
+  const SHORT = { 1: 'Posten', 3: 'Silo', 4.5: 'Rak.-Abwehr', 7.5: 'Schlachtsch.', 7.7: 'Träger', 13: 'Atombombe', 14: 'H-Bombe', 17: 'Marschflug.', 18: 'Satellit', 20: 'Bunkerbr.', 21: 'Thermobar', 22: 'Kurzstrecke', 25: 'Aufklärer' };
+  const short = function (t) { return SHORT[t] || plain(t); };
   // what only the Arsenal mode has
   const armory = function (t) { return t === UT.LASER || t === UT.CLOAK; };
   const langOnly = function (t) { return t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
@@ -160,7 +164,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, test: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 } };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -189,7 +193,15 @@
       'body.pix #hotbar button,body.pix #hotbar .hb{background:#2c303d;border:2px solid #16273b;box-shadow:inset 1px 1px 0 #4f515e,inset -1px -1px 0 #20283a;}' +
       'body.pix img.pxi,body.pix #hotbar img{image-rendering:pixelated;}' +
       'body.pix .stat b{font-size:20px;letter-spacing:0;text-shadow:2px 2px 0 #16273b;}' +
-      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}';
+      'body.pix .stat>span{background:#2c303d;box-shadow:inset 1px 1px 0 #4f515e;}' +
+      // plan 2, step 4: the loading screen at the start of a game (lade)
+      '#lade{position:absolute;inset:0;z-index:70;display:grid;place-items:center;background:#16273b;}#lade[hidden]{display:none;}' +
+      '#lade .ladeCard{display:grid;justify-items:center;gap:12px;padding:22px 30px;min-width:280px;}' +
+      '#lade b{font-family:GrenzlandPixelAll,var(--display);font-size:28px;letter-spacing:1px;color:#dbc67a;text-shadow:2px 2px 0 #16273b;}' +
+      '#lade .ladePic img{image-rendering:pixelated;display:block;}' +
+      '#lade .ladeBar{width:240px;height:16px;background:#20283a;border:2px solid #16273b;box-shadow:inset 0 0 0 1px #4f515e;}' +
+      '#lade .ladeBar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#dbc67a 0 10px,#a08a4a 10px 12px);}' +
+      '#lade small{color:#b1bdd0;font-size:14px;}';
     document.head.appendChild(st);
     document.body.classList.add('pix');
     try { if (document.fonts && document.fonts.load) document.fonts.load('10px GrenzlandPixelAll'); } catch (e) { /* the names wait for the font */ }
@@ -213,18 +225,21 @@
     } catch (e) { /* storage may be unavailable */ }
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
+    // plan 5: ?zellen=1 (or 0) sets the switch «Stücke 4×4», so browser tests need no click
+    try { const z = new URLSearchParams(location.search).get('zellen'); if (z !== null) cfg.zellen = z === '1'; } catch (e) { /* no address to read */ }
     if (EARTH_TO && cfg.map === EARTH_TO) cfg.map = EARTH_TO + '-leicht';   // (the Earth chosen before, on a phone: the light one)
     if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
     if (!cfg.keys || Array.isArray(cfg.keys)) cfg.keys = {};
     if (!cfg.vol) cfg.vol = { all: 100, music: 100, sfx: 100 };
+    if (UI_STEPS.indexOf(cfg.ui) < 0) cfg.ui = 100;
     applyVol();
     delete cfg.spur;   // (round 14: the choice of four ways is gone, the trade routes view stays)
     if (PIX) cfg.mode = 'pixel';
-    // 14.12.2026 (Blackout: «every country coloured, except your own»): on by default, also for a
-    // choice saved before (fillV); the own realm keeps only its border (overlay in src/06h_pixmap.js)
-    if (cfg.fillV !== 2) { cfg.fill = true; cfg.fillV = 2; }
-    if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = !!cfg.fill;   // 13.12.2026: option «Länder einfärben»
+    // 14.12.2026 (Blackout: «every country coloured, except your own»): the own realm keeps only its
+    // border (overlay in src/06h_pixmap.js). 16.12.2026: always so, the option «Länder einfärben» is gone
+    delete cfg.fill; delete cfg.fillV;
+    if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = true;
     else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
@@ -328,9 +343,17 @@
   // ---------- small helpers ----------
   function toast(text, ms) {
     const t = $('toast');
-    t.textContent = text; t.hidden = false;
+    t.textContent = text; t.hidden = false; t.classList.remove('act');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2200);
+  }
+  // Plan 3, step 4: «Gesperrt: zuerst eine Uni bauen und etwas erforschen», with a button to the tree
+  function toastLock(text) {
+    toast(text, 4500);
+    const t = $('toast'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'tbtn'; b.textContent = 'Zur Forschung';
+    b.addEventListener('click', function () { t.hidden = true; if (game && game.lang) showTech(); });
+    t.appendChild(b); t.classList.add('act');
   }
   // ---------- full screen ----------
   // The browser's Fullscreen API where there is one (Android, desktop, iPad). Safari on the iPhone
@@ -430,7 +453,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTest', 'Testmodus', cfg.test) + (PIX ? '' : check('fZellen', 'Stücke 4×4 (Test, Langes Spiel)', cfg.zellen)) + (PIX ? check('fFill', 'Länder einfärben', cfg.fill) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + (RES ? '' : check('fZellen', 'Stücke 4×4 (Test, Langes Spiel)', cfg.zellen)) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -512,9 +535,9 @@
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.test = $('fTest').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
       cfg.bots = +$('fBots').value;
-      if ($('fFill')) { cfg.fill = $('fFill').checked; if (G.PIX_STYLE) G.PIX_STYLE.fill = cfg.fill; }
+      if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
     if (!botsTouched) { const keep = cfg.bots; cfg.bots = -1; saveCfg(); cfg.bots = keep; } else saveCfg();
   }
@@ -594,20 +617,22 @@
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
       });
     });
   }
   function startMp(m) {
     const me = mp.index();
     turnLeft = 0;
+    ladeOpen();
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
-    }).catch(function (e) { toast(e.message); });
+    }).catch(function (e) { ladeClose(); toast(e.message); });
   }
 
   // Small pictures of every map for the picker.
@@ -692,17 +717,60 @@
     openModal(helpHtml() + '<button class="btn" data-act="' + (fromStart ? 'start' : 'resume') + '" type="button">' + (fromStart ? 'Zurück' : 'Weiterspielen') + '</button>', fromStart ? 'starthelp' : 'help');
   }
 
+  // Plan 2, step 4 (15.12.2026, pixel version only): a loading screen at the start of a game, in the pixel
+  // style, with the real progress: the map, the game (made by the host), the landscape's workers getting
+  // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
+  // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
+  // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
+  const LADE_MS = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0 };
+  function ladeOpen() {
+    if (!PIX || typeof document === 'undefined') return;
+    let el = $('lade');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'lade';
+      el.innerHTML = '<div class="ladeCard panel"><div class="ladePic"></div><b>Grenzland</b><div class="ladeBar"><i data-pct="0"></i></div><small></small></div>';
+      $('app').appendChild(el);
+    }
+    const pic = el.querySelector('.ladePic');
+    if (!pic.firstChild && G.PixDraw) { try { pic.innerHTML = G.PixDraw.iconImg(G.PixDraw.building('city', 3, true, 0), null, 128, 96); } catch (e) { /* no picture */ } }
+    lade.on = true; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
+  }
+  function ladeSet(step, f) {
+    const el = $('lade');
+    if (!el || !lade.on) return;
+    const pct = Math.round(100 * (step + Math.max(0, Math.min(1, f))) / LADE_STEPS.length), bar = el.querySelector('[data-pct]');
+    bar.dataset.pct = pct; bar.style.width = Math.round(pct / 5) * 5 + '%';   // (in steps of 5 %, chunky as the pixels)
+    el.querySelector('small').textContent = LADE_STEPS[Math.min(step, LADE_STEPS.length - 1)] + ' …';
+  }
+  function ladeClose() { lade.on = false; cancelAnimationFrame(lade.raf); clearTimeout(lade.demo); const el = $('lade'); if (el) el.hidden = true; }
+  // for the scene of «Änderungen» (202): the screen once, its three steps in ms milliseconds
+  function ladeDemo(ms) {
+    if (!PIX) return;
+    ladeOpen();
+    const t0 = performance.now(), step = function () { const f = (performance.now() - t0) / ms * 3; if (f >= 3) { ladeClose(); return; } ladeSet(Math.floor(f), f % 1); lade.demo = setTimeout(step, 100); };
+    step();
+  }
+  // the game shown: the workers warm up behind the screen, then it goes
+  function ladeWarm() {
+    if (!lade.on) return;
+    const f = game && G.PixWorld && G.PixWorld.warm ? G.PixWorld.warm(game) : 1;
+    ladeSet(2, f);
+    if (f >= 1 || !game || performance.now() - lade.t0 > LADE_MS) { ladeClose(); return; }
+    lade.raf = requestAnimationFrame(ladeWarm);
+  }
+
   function startGame() {
     readForm();
     $('fStart').disabled = true; $('fStart').querySelector('small').textContent = 'Karte wird vorbereitet';
+    ladeOpen();
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
+      ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        // test mode: everything free and at once (gold, troops, building, research) and the speed readout
-        instantBuild: cfg.instant || cfg.test, infiniteGold: cfg.gold || cfg.test, infiniteTroops: cfg.troops || cfg.test, test: cfg.test, zellen: cfg.zellen && G.VARIANT !== 'pixel'
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
-      toast(e.message);
+      ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
     });
   }
@@ -713,6 +781,7 @@
     game = null;
     const h = host = G.Host(map, opts, people, function (why) {
       if (host !== h) return;
+      ladeClose();
       toast('Das Spiel ist abgebrochen: ' + String(why).split('\n')[0]);
       quitGame();
     });
@@ -738,12 +807,14 @@
     if (G.Spur) { G.Spur.reset(); G.Spur.show = !!(game.lv && game.lv.def && game.lv.def.spur); }   // round 14: the trade routes view, a scene may show it
     plans.length = 0; syncPlans();
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
-    $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear();
+    $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear(); outOpen = false;
     $('lbRows').innerHTML = ''; $('clock').textContent = '0:00';
-    speed = 1; $('bSpeed').textContent = '1×'; acc = 0; stateAt = performance.now(); endShown = false; lbAt = liveAt = -99; tradeAt = 0; aim = null;
+    speed = 1; $('bSpeed').textContent = '1×'; acc = 0; stateAt = performance.now(); endShown = false; lbAt = liveAt = fitAt = -99; tradeAt = 0; aim = null;
     setPaused(false);
     view.placeNames();
     hudTick();
+    uiBtns(); fitHud();
+    if (lade.on) { if (opts.level) ladeClose(); else ladeWarm(); }
   }
   // Every order of the player goes through here: carried out at once when playing alone (in the
   // worker: as soon as it gets there, its answer comes back), sent to the host of the room when
@@ -756,7 +827,7 @@
   }
   function done(c, why) {
     if (c.k === 'mesh' || c.k === 'even') return;
-    if (why) { toast(why); snd('deny'); return; }
+    if (why) { if (why === G.WAR_LOCK) toastLock(why); else toast(why); snd('deny'); return; }
     if (c.k === 'strike') snd(c.sea ? 'boat' : 'attack');
     else if (c.k === 'build') { if (c.u === UT.WARSHIP) snd('ship'); else if (c.u < UT.ATOM) snd('build'); }
     else if (c.k === 'up') snd('upgrade');
@@ -778,6 +849,7 @@
   }
   function quitGame() {
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
+    ladeClose();
     if (host) { host.stop(); host = null; }
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;
@@ -846,7 +918,7 @@
         addAsk('r' + q.id, 'Die Allianz mit ' + q.name + ' läuft bald ab', 'Verlängern', 'Auslaufen lassen',
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
-        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('techFab').hidden = !game.lang; $('bNet').hidden = !h.post || !game.netz; $('brushBtns').hidden = !h.post || !game.netz; $('bRes').hidden = !game.res; spurBtn(); fillBtn();
+        $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('lb').classList.remove('lvOnly'); $('techFab').hidden = !game.lang; $('bNet').hidden = PIX || !h.post || !game.netz; $('brushBtns').hidden = PIX || !h.post || !game.netz; $('bRes').hidden = !game.res; fitHud();   // (16.12.2026: the buttons «Aufstellung», «Verdichten», «Ausdünnen» not in the pixel version, the keys N, V and Shift + V stay)
         if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
@@ -884,6 +956,7 @@
     goldTimer = setTimeout(function () { $('statGold').classList.remove('flash'); }, 1300);
   }
 
+  let outOpen = false;   // the folded list of own attacks is open (pixel version)
   function live() {
     const h = game.human, seen = new Set(), box = $('feedLive');
     const put = function (key, cls, text, action) {
@@ -900,7 +973,16 @@
       if (el.firstChild.textContent !== text) el.firstChild.textContent = text;
     };
     if (h.alive) {
-      for (const a of h.out) {
+      // 16.12.2026 (plan 1): pixel version, from three own attacks one line «3 Angriffe · 74K», a tap opens the list
+      const fold = PIX && h.out.length >= 3;
+      if (fold) {
+        let sum = 0;
+        for (const a of h.out) sum += a.troops;
+        put('osum', 'info sum', h.out.length + ' Angriffe · ' + fmtT(sum) + (outOpen ? ' ▴' : ' ▾'), null);
+        const el = chips.get('osum');
+        if (!el.dataset.on) { el.dataset.on = '1'; el.addEventListener('click', function () { outOpen = !outOpen; live(); }); }
+      }
+      if (!fold || outOpen) for (const a of h.out) {
         put('o' + a.id, 'info', 'Angriff auf ' + (a.tid ? game.players[a.tid].name : 'freies Land') + ' · ' + fmtT(a.troops) + (a.want >= 1 ? ' · +' + fmtT(a.want) + ' unterwegs' : ''), function () { act({ k: 'ret', a: a.id }); });
       }
       const inc = h.inc.slice().sort(function (a, b) { return b.troops - a.troops; });
@@ -961,19 +1043,28 @@
     const T = game.ticks;
     if (game.lang && (t === UT.SILO || t === FIELD)) { const k = t === FIELD ? 1 : 0; let n = 0; for (const u of h.units) if (u.type === UT.SILO && (u.cls || 0) === k) n++; return { n: n, cls: '' }; }
     if (t === UT.SAM || t === ABM || t === RADAR) { const k = t === ABM ? 1 : t === RADAR ? 2 : 0; let n = 0; for (const u of h.units) if (u.type === UT.SAM && u.built && (u.cls || 0) === k) n += game.lang ? game.samShotsOf(u) : u.level || 1; return { n: n, cls: '' }; }
-    if (t === UT.ATOM || t === UT.HYDRO || t === UT.MIRV || t === UT.CRUISE) {
-      let n = 0, silos = 0;
+    // 16.12.2026: «bereit / alle», so the count does not drop to a bare 0 while every launcher reloads;
+    // «Langes Spiel» also the short-range missile, a missile submarine (with its research) and the
+    // planes (free slots of airfields and carriers). A silo that is arming a weapon cannot fire.
+    const rt = real(t).u;
+    if (rt === UT.ATOM || rt === UT.HYDRO || rt === UT.MIRV || rt === UT.CRUISE || rt === UT.SRBM || (game.lang && G.isPlane(rt))) {
+      const plane = game.lang && G.isPlane(rt);
+      let n = 0, all = 0;
       for (const u of h.units) {
-        if (u.type !== UT.SILO || !u.built || !u.ready || u.cls) continue;
-        silos++;
+        if (!u.ready) continue;
+        if (plane) { if (!G.isField(u)) continue; }
+        else if (u.type === UT.WARSHIP) { if (!(game.lang && u.cls === 2 && game.subCan(h, rt))) continue; }
+        else if (u.type !== UT.SILO || !u.built || u.cls) continue;
+        all += u.ready.length;
+        if (u.arm) continue;
         for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) n++;
       }
-      return silos ? { n: n, cls: n ? ' ammo' : ' ammo empty', show: true } : { n: 0, cls: '' };
+      return all ? { n: n, all: all, cls: n ? ' ammo' : ' ammo empty', show: true } : { n: 0, cls: '' };
     }
     if (t <= UT.CLOAK) { let n = 0; for (const u of h.units) if (u.type === t) n++; return { n: n, cls: '' }; }
     return { n: 0, cls: '' };
   }
-  function badge(o) { return o.n || o.show ? '<i class="own' + o.cls + '">' + o.n + '</i>' : ''; }
+  function badge(o) { return o.n || o.show ? '<i class="own' + o.cls + '"' + (o.all ? ' title="' + o.n + ' von ' + o.all + ' bereit"' : '') + '>' + o.n + (o.all > o.n ? '/' + o.all : '') + '</i>' : ''; }
   let hotSig = '';
   function renderHotbar() {
     const el = $('hotbar'), h = game.human;
@@ -985,19 +1076,24 @@
       const have = ownBadge(h, b.t);
       return { b: b, key: it.key, cost: wait > 0 ? wait + ' s' : fmt(cost), poor: wait > 0 || (!rich && h.gold < cost), have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + (game.lang && G.PixDraw && G.PixDraw.ships ? 'S' : '') + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + c.have.cls + (c.on ? '*' : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
+    // HOTBAR SIGNS (Blackout, 16.12.2026): the hotbar shows the plain signs again (svg(icon)), not the
+    // 3D pixel models from G.PixDraw.iconImg, which did not read as signs. This is only a stopgap until
+    // the real pixel icons come. To whoever works on the pixel style: you MAY replace these signs here
+    // with the new pixel icons (e.g. back to pxIcon or a new icon set) - no need to keep this stopgap.
     const items = cells.map(function (c) {
       return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(c.b.note) + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + pxIcon(c.b.t, 46, 31, svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
-    const uniB = game.lang && barGroup === 0 ? '<button type="button" class="hk" data-unis="1" title="Unis: ohne Uni keine Forschung"><kbd></kbd>' + svg('flask', 22) + '<span>Uni</span></button>' : '';
-    const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', 22) + '<span>Liste</span></button>' : '';
+    const uniB = game.lang && barGroup === 0 && !PIX ? '<button type="button" class="hk" data-unis="1" title="Forschung: der Baum, ohne Uni dort «Uni bauen»"><kbd></kbd>' + svg('flask', PIX ? 28 : 22) + (PIX ? '<b class="hn">Uni</b><span>Forschung</span>' : '<span>Uni</span>') + '</button>' : '';
+    const list = game.lang && barGroup >= 2 ? '<button type="button" class="hk" data-fleet="1" title="Liste: alle eigenen Schiffe und Flugzeuge"><kbd></kbd>' + svg('table', PIX ? 28 : 22) + (PIX ? '<b class="hn">Liste</b><span>alle</span>' : '<span>Liste</span>') + '</button>' : '';
     el.innerHTML = game.lang ? groupTabs('gtab') + '<div class="hkrow">' + items + uniB + list + '</div>' : items;
+    fitHud();
   }
   // the four tabs of «Langes Spiel», for the bar and the build menu
   function groupTabs(cls) {
@@ -1044,14 +1140,20 @@
       $('popTxt').textContent = fmtT(h.troops) + (out >= 1 ? ' + ' + fmtT(out) : '') + ' / ' + (game.opts.infiniteTroops ? '∞' : fmtT(max));
       $('sGold').textContent = game.opts.infiniteGold ? '∞' : fmt(h.gold);
       // mode «Markt»: what the factories buy goes off at once each second; the line shows what is left
-      const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0);
+      const war = game.lang ? showWar(h) : 0;
+      const net = game.goldRate(h) * 10 - (game.markt ? h.mkBuy | 0 : 0) - war;
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
       if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) renderLand(); }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
+    } else if (!$('ctrl').hidden || !$('techFab').hidden || !$('brushBtns').hidden) {
+      // out of the game, watching (16.12.2026): nothing of one's own to steer, and not the last numbers
+      // frozen with «+306/s» (stopAim and the net bar may show the bar again, so checked every time)
+      $('ctrl').hidden = true; $('techFab').hidden = true; $('brushBtns').hidden = true;
     }
     if (T - lbAt >= 10) { lbAt = T; leaderboard(); }
+    if (T - fitAt >= 50) { fitAt = T; fitHud(); }   // (the troop panel grows with a line of incoming attacks)
     if (T - liveAt >= 3) { liveAt = T; live(); }
     if (T - tradeAt >= 150) {
       tradeAt = T;
@@ -1070,6 +1172,41 @@
     if (game.lv) G.Feldzug.hud();
   }
 
+  // «Langes Spiel», plan 4: war costs gold. Top left, over the ranking: what the attacks cost now
+  // (the sum since the first one; an attack within warReset after the last adds to it, a longer pause
+  // starts it anew) with the gold a second, and below what war cost in the whole game. Read only from
+  // the mirror (warNow, warSum, warLast, warDry from Game.warPay). Returns the gold a second now.
+  let warShown = '';
+  function warRate(h) {
+    if (game.opts.infiniteGold) return 0;
+    let r = 0;
+    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid]);
+    return r;
+  }
+  function showWar(h) {
+    const box = $('warBox');
+    if (!box) return 0;
+    const T = game.ticks, rate = warRate(h), sum = h.warSum || 0;
+    if (!(sum > 0) && !(rate > 0)) { if (!box.hidden) { box.hidden = true; warShown = ''; } return rate; }
+    const on = T - (h.warLast || 0) <= G.LANG.warReset, dry = T - (h.warDry || -1e9) <= 20;
+    const now = on ? (dry ? 'Kein Gold: der Angriff schrumpft' : 'Krieg −' + fmt(h.warNow || 0) + (rate > 0 ? ' · −' + fmt(rate) + '/s' : '')) : '';
+    const tot = 'Kriegskosten gesamt ' + fmt(sum);
+    const key = now + '|' + tot;
+    if (key !== warShown) {
+      warShown = key; box.hidden = false;
+      const n = $('warNow');
+      n.textContent = now; n.hidden = !now; n.classList.toggle('dry', dry);
+      $('warSum').textContent = tot;
+    }
+    return rate;
+  }
+  // what one more second of war against q costs at the share now picked (for the strip at the top)
+  function warHint(q) {
+    if (!game.lang || game.opts.infiniteGold || !q) return '';
+    const c = G.warCost(game.human.troops * ratio, q);
+    return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
+  }
+
   // ---------- end of game ----------
   function showEnd(kind, winner) {
     if (kind === 'other' && endShown === 'defeat' && !$('modal').hidden) { /* replace the defeat card */ }
@@ -1083,6 +1220,7 @@
     else if (kind === 'defeat') s = '<h2>Niederlage</h2><p>Dein Gebiet wurde vollständig erobert.</p>';
     else s = '<h2>' + esc(winner.name) + ' gewinnt</h2><p>' + esc(winner.name) + ' hält ' + (winner.tiles / den * 100).toFixed(0) + ' % des Landes.</p>';
     s += '<div class="facts">' + fact('Spielzeit', clock((game.ticks - game.playStart) / 10)) + fact('Eroberte Gegner', h.conquests) + fact('Dein Gebiet', (h.tiles / den * 100).toFixed(1) + ' %') + '</div>';
+    if (game.lang && h.warSum > 0) s += '<div class="facts">' + fact('Kriegskosten', fmt(h.warSum)) + '</div>';
     s += '<button class="btn" data-act="quit" type="button">Neues Spiel</button>';
     s += '<button class="btn ghost" data-act="close" type="button">' + (kind === 'win' ? 'Weiterspielen' : 'Zuschauen') + '</button>';
     openModal(s, 'end');
@@ -1103,7 +1241,7 @@
     } else kind = p.type === PT.HUMAN ? 'Mitspieler' : 'Bot · baut nichts, greift nur viel Schwächere langsam an';
     let s = '<div class="who"><span class="dot big" style="background:' + p.css + '"></span><div><h2>' + (p.flag ? G.flagOf(p.flag) + ' ' : '') + esc(p.name) + '</h2><p>' + kind + '</p></div></div>';
     s += '<div class="facts">' + fact('Truppen', G.troopsSeen(game, p)) + fact('Gold', me && game.opts.infiniteGold ? '∞' : fmt(p.gold)) + fact('Gebiet', (p.tiles / den * 100).toFixed(1) + ' %') + '</div>';
-    if (!me && p.alive) s += '<p class="notes">Eroberung bringt ' + fmt(game.lootValue(p)) + ' Gold (sein Gold und die Prämie für ' + G.fmt(Math.max(p.peak, p.tiles)) + ' Felder).</p>';
+    if (!me && p.alive) s += '<p class="notes">Eroberung bringt ' + fmt(game.lootValue(p)) + ' Gold (' + (game.lang ? 'sein Gold' : 'sein Gold und die Prämie für ' + G.fmt(Math.max(p.peak, p.tiles)) + ' Felder') + ').</p>';
     s += '<div class="facts six">' + fact('Städte', seen(p, UT.CITY)) + fact('Häfen', seen(p, UT.PORT)) + fact('Fabriken', seen(p, UT.FACTORY)) +
       fact('Posten', seen(p, UT.DEFENSE)) + fact('Silos', seen(p, UT.SILO)) + fact('Abwehr', seen(p, UT.SAM)) + '</div>';
     const notes = [];
@@ -1180,32 +1318,122 @@
   }
   let setBack = 'menu';
   // round 14: option «Blaue Spur» (pixel version only, src/06k_spur.js): the trade routes view, Shift + B
-  function spurBtn() {
-    const b = $('bSpur');
-    if (!b) return;
-    b.hidden = !(PIX && G.Spur && game && game.phase !== 'spawn');
-    b.setAttribute('aria-pressed', G.Spur && G.Spur.show ? 'true' : 'false');
-  }
+  // (16.12.2026: no button in the tools any more, a line in the menu instead)
   function spurToggle() {
     if (!G.Spur) return;
     G.Spur.show = !G.Spur.show;
-    spurBtn();
+    if ($('mSpur')) $('mSpur').checked = G.Spur.show;
     toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
   }
-  // 13.12.2026: option «Länder einfärben» (pixel version only): every realm tinted in its colour at
-  // every zoom, not only far (G.PIX_STYLE.fill, src/06h_pixmap.js overlay); Shift + L, the button «L»,
-  // or on the start screen. Only the picture: the tiles' overlays are made again (src/06j_pixworld.js verOf)
-  function fillBtn() {
-    const b = $('bFill');
-    if (!b) return;
-    b.hidden = !(PIX && G.PIX_STYLE && game && game.phase !== 'spawn');
-    b.setAttribute('aria-pressed', G.PIX_STYLE && G.PIX_STYLE.fill ? 'true' : 'false');
+  // Plan 1, step 2 (15.12.2026): the size of the controls, pixel version only (CSS in template.html):
+  // cfg.ui in steps, «−» and «+» in the tools and in the menu. Three groups get their own factor: the
+  // tools, the rankings, the troop panel with the build bar. A group that sticks out of the screen or
+  // covers another shrinks a step (on an overlap the larger one, both when equal), until all fit or
+  // stand at the smallest step: on a phone the tools may stay at 100 % while the troop panel grows.
+  const UI_STEPS = [80, 90, 100, 115, 130, 150];
+  const UI_GROUPS = [['--uiT', ['tools']], ['--uiL', ['lb']], ['--uiB', ['ctrl', 'netBar', 'aimBar', 'brushBtns', 'techFab', 'hotbar']]];
+  let uiFit = [100, 100, 100], fitAt = -99;
+  function hudRect(id) {
+    const e = $(id);
+    if (!e || e.hidden) return null;
+    const r = e.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return null;
+    // the rankings as they stand folded: opened (10 rows) they may cover the troop panel, it is the
+    // player's own choice and it must not shrink the controls
+    if (id === 'lb' && lbOpen) {
+      const rows = $('lbRows').children, n = Math.min(rows.length, (view.cw < 700 ? 3 : 5) + 1);
+      if (n) return { left: r.left, top: r.top, right: r.right, bottom: Math.min(r.bottom, rows[n - 1].getBoundingClientRect().bottom + 4) };
+    }
+    return r;
   }
-  function fillToggle() {
-    if (!PIX || !G.PIX_STYLE) return;
-    G.PIX_STYLE.fill = cfg.fill = !G.PIX_STYLE.fill;
-    saveCfg(); fillBtn();
-    toast(cfg.fill ? 'Länder eingefärbt' : 'Länder nur mit Grenzen');
+  // the troop panel too narrow for its numbers (a phone at a large step): a number cut off, or two
+  // overlapping
+  function squeezed() {
+    const st = $('ctrl').hidden ? [] : $('ctrl').querySelectorAll('.stat:not([hidden])');
+    let right = -1e9;
+    for (const e of st) {
+      if (e.scrollWidth > e.clientWidth + 1) return true;
+      const r = e.getBoundingClientRect();
+      if (r.left < right - 1) return true;
+      right = r.right;
+    }
+    return false;
+  }
+  // Plan 1, step 3: the build bar stands in the middle at the bottom. Where it would cover the troop
+  // panel or the buttons above it, it moves right as far as needed (--hbX), staying at the bottom;
+  // with no room there either (a narrow screen, a large step) it stands above the troop panel, on
+  // the left, so the middle of the map stays free (--hbB). z: its zoom (the offsets are zoomed too)
+  function raiseBar(z) {
+    const st = document.body.style, set = function (k, v) { if (st.getPropertyValue(k) !== v) st.setProperty(k, v); };
+    set('--hbB', '8px'); set('--hbX', '0px');
+    const hb = hudRect('hotbar');
+    if (!hb) return;
+    const meet = function (a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+    let right = -Infinity, top = Infinity, left = Infinity;
+    for (const id of ['ctrl', 'netBar', 'aimBar', 'brushBtns']) {
+      const r = hudRect(id);
+      if (!r) continue;
+      if (meet(r, hb)) right = Math.max(right, r.right);
+      left = Math.min(left, r.left); top = Math.min(top, r.top);
+    }
+    if (right === -Infinity) return;
+    let end = innerWidth - 8;
+    const tf = hudRect('techFab');
+    if (tf && tf.top < hb.bottom && hb.top < tf.bottom) end = Math.min(end, tf.left - 6);
+    const dx = right + 8 - hb.left;
+    if (hb.right + dx <= end) { set('--hbX', (dx / z).toFixed(1) + 'px'); return; }
+    set('--hbX', ((left - hb.left) / z).toFixed(1) + 'px');
+    set('--hbB', Math.ceil((innerHeight - top + 6) / z) + 'px');
+  }
+  function fitHud() {
+    if (!PIX || !game || $('hud').hidden) return;
+    const W = innerWidth, H = innerHeight, want = Math.max(0, UI_STEPS.indexOf(cfg.ui)), lv = [want, want, want], st = document.body.style;
+    const meet = function (a, b) { return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; };
+    for (let k = 0; k < 3 * UI_STEPS.length; k++) {
+      for (let i = 0; i < 3; i++) { const v = String(UI_STEPS[lv[i]] / 100); if (st.getPropertyValue(UI_GROUPS[i][0]) !== v) st.setProperty(UI_GROUPS[i][0], v); }
+      raiseBar(UI_STEPS[lv[2]] / 100);
+      const R = UI_GROUPS.map(function (g) { return g[1].map(hudRect).filter(Boolean); }), bad = [false, false, false];
+      for (let i = 0; i < 3; i++) {
+        for (const r of R[i]) if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) bad[i] = true;
+        for (let a = 0; a < R[i].length; a++) for (let b = a + 1; b < R[i].length; b++) if (meet(R[i][a], R[i][b])) bad[i] = true;
+        // squeezed: on a narrow screen a panel keeps the screen's width, its content wraps or overlaps
+        if (i === 2 && squeezed()) bad[i] = true;
+        for (let j = i + 1; j < 3; j++) for (const a of R[i]) for (const b of R[j]) if (meet(a, b)) { if (lv[i] >= lv[j]) bad[i] = true; if (lv[j] >= lv[i]) bad[j] = true; }
+      }
+      let moved = false;
+      for (let i = 0; i < 3; i++) if (bad[i] && lv[i] > 0) { lv[i]--; moved = true; }
+      if (!moved) break;
+    }
+    uiFit = lv.map(function (i) { return UI_STEPS[i]; });
+    // what is not scaled moves out of the way: the card of the place under the mouse (top middle,
+    // up to 420 px wide) below the tools or the rankings once these reach into the middle; on a
+    // screen of 700 px and more the messages (bottom right) above the troop panel and the build bar
+    const tl = hudRect('tools'), lb = hudRect('lb');
+    let peek = 8;
+    for (const r of [tl, lb]) if (r && r.left < W / 2 + 215 && r.right > W / 2 - 215) peek = Math.max(peek, Math.ceil(r.bottom) + 6);
+    st.setProperty('--peekTop', peek + 'px');
+    let news = 8;
+    if (W >= 700) for (const id of UI_GROUPS[2][1]) { const r = hudRect(id); if (r && r.right > W - 348) news = Math.max(news, Math.ceil(H - r.top) + 6); }
+    st.setProperty('--newsB', news + 'px');
+    const hb = hudRect('hotbar');
+    st.setProperty('--toastB', (hb ? Math.ceil(H - hb.top) + 8 : W >= 700 ? 40 : 132) + 'px');
+    uiBtns();
+  }
+  function uiBtns() {
+    const less = $('bUiLess'), more = $('bUiMore');
+    if (!less) return;
+    less.hidden = more.hidden = !PIX;
+    const i = UI_STEPS.indexOf(cfg.ui), lim = Math.min.apply(null, uiFit) < cfg.ui ? ' (teils kleiner: Leiste ' + uiFit[0] + ' %, Rangliste ' + uiFit[1] + ' %, Truppen ' + uiFit[2] + ' %)' : '';
+    less.disabled = i <= 0; more.disabled = i >= UI_STEPS.length - 1;
+    less.title = 'Bedienung kleiner, jetzt ' + cfg.ui + ' %' + lim; more.title = 'Bedienung grösser, jetzt ' + cfg.ui + ' %' + lim;
+    const m = $('mUi'); if (m) m.textContent = cfg.ui + ' %';
+  }
+  // d: a step up (1) or down (-1); or a size in percent
+  function setUi(d) {
+    const i = UI_STEPS.indexOf(cfg.ui), to = Math.abs(d) === 1 ? UI_STEPS[within(i + d, 0, UI_STEPS.length - 1)] : UI_STEPS.indexOf(d) >= 0 ? d : cfg.ui;
+    cfg.ui = to; saveCfg(); fitHud(); uiBtns();
+    const fit = Math.min.apply(null, uiFit);
+    if (game && modalKind !== 'menu') toast('Bedienung ' + to + ' %' + (fit < to ? ' · was hier nicht Platz hat, bleibt kleiner' : ''));
   }
   function showSettings(back) {
     if (back) setBack = back;
@@ -1218,6 +1446,8 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
+      '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
     KEYS.forEach(function (g) {
       h += '<h5>' + g[0] + '</h5>';
@@ -1232,6 +1462,7 @@
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
       $(x[0]).addEventListener('change', function () { saveCfg(); });
@@ -1264,6 +1495,10 @@
       '<button class="btn" data-act="resume" type="button">Weiterspielen</button>' +
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
+      (PIX ? '<div class="uirow"><span>Grösse der Bedienung</span><button class="btn ghost" data-act="uiLess" type="button" aria-label="Kleiner">−</button><b id="mUi">' + cfg.ui + ' %</b><button class="btn ghost" data-act="uiMore" type="button" aria-label="Grösser">+</button></div>' : '') +
+      (PIX && G.Spur ? '<label class="check wide" for="mSpur"><input id="mSpur" type="checkbox"' + (G.Spur.show ? ' checked' : '') + '>Handelswege zeigen (Shift + B)</label>' : '') +
+      (PIX && netOk() ? '<button class="btn ghost" data-act="net" type="button">Aufstellung: verdichten, ausdünnen' + (window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '' : ' (Taste N)') + '</button>' : '') +   // (16.12.2026: the only button for it in the pixel version)
+      (PIX && !fsApp() ? '<button class="btn ghost" data-act="full" type="button">' + (fsEl() ? 'Vollbild verlassen' : 'Vollbild') + '</button>' : '') +
       '<label class="check wide" for="mMusic"><input id="mMusic" type="checkbox"' + (cfg.music ? ' checked' : '') + '>Musik</label>' +
       '<label class="check" for="mSfx"><input id="mSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       (game.lv && game.lv.def.show ? '<button class="btn ghost" data-act="nwRetry" type="button">Nochmals von vorn</button><button class="btn ghost" data-act="quit" type="button">Zur Liste der Änderungen</button>'
@@ -1271,6 +1506,7 @@
         : '<button class="btn ghost" data-act="quit" type="button">Spiel beenden</button>'), 'menu');
     $('mMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('mSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    if ($('mSpur')) $('mSpur').addEventListener('change', function () { if (G.Spur.show !== this.checked) spurToggle(); });
   }
   function setSound(kind, v) {
     cfg[kind] = v; saveCfg();
@@ -1287,6 +1523,9 @@
     if (what === 'close' || what === 'resume') { closeModal(); return; }
     if (what === 'help') { showHelp(false); return; }
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
+    if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
+    if (what === 'full') { fsToggle(); closeModal(); return; }
+    if (what === 'net') { closeModal(); setNet(true); return; }
     if (what.indexOf('set') === 0 && what !== 'settings') { settingsAct(what); return; }
     if (what === 'quit') { quitGame(); return; }
     if (what.indexOf('lv') === 0) { G.Feldzug.act(what); return; }
@@ -1304,9 +1543,10 @@
     if (what === 'renew') { act({ k: 'renew', p: p.id }); dropAsk('r' + p.id); return; }
     if (what === 'tech') { showTech(); return; }
     if (what === 'unis') { showUnis(); return; }
-    if (what.indexOf('unib:') === 0) { act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(showUnis, 150); return; }
+    if (what.indexOf('unib:') === 0) { const back = modalKind === 'tech' ? showTech : showUnis; act({ k: 'uni', t: +what.slice(5), say: 'Uni gebaut' }); setTimeout(function () { if (game && (modalKind === 'tech' || modalKind === 'unis')) back(); }, 150); return; }
     if (what.indexOf('fly:') === 0) { const u = game.human.units.find(function (v) { return v.id === +what.slice(4); }); closeModal(); if (u) view.flyTo(u.x, u.y, Math.max(view.cam.z, 4)); return; }
     if (what.indexOf('tsel:') === 0) {
+      if (performance.now() - techHeld < 700) return;   // the click after a long press, which queued the step
       // 28.11.2026: a second tap on the chosen box, or a double click, starts it, no need for the
       // button. The first tap opens the details above the boxes and moves them down, so the second
       // click of a double click lands elsewhere: within 450 ms it counts for the box of the first.
@@ -1322,9 +1562,12 @@
       const d = $('tDetail'); if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
+    if (what.indexOf('tinfo:') === 0) { techInfo(what === 'tinfo:1'); return; }
     if (what.indexOf('fund:') === 0) { act({ k: 'fund', v: +what.slice(5), say: 'Forschungsgeld geändert' }); return; }
     if (what.indexOf('tech:') === 0) { act({ k: 'research', id: what.slice(5), say: 'Forschung gestartet' }); return; }
     if (what.indexOf('tstop:') === 0) { act({ k: 'resstop', id: what.slice(6), say: 'Forschung gestoppt, die Punkte bleiben' }); return; }
+    if (what.indexOf('tqueue:') === 0) { techQueue(what.slice(7)); return; }
+    if (what.indexOf('tunq:') === 0) { act({ k: 'unqueue', id: what.slice(5), say: 'Aus der Warteschlange genommen' }); setTimeout(function () { if (modalKind === 'tech') showTech(); }, 150); return; }
     if (what.indexOf('tbr:') === 0) { techBr = what.slice(4); techSel = ''; showTech(); return; }   // the window follows by itself (hudTick)
     if (what.indexOf('take:') === 0) { const pr = what.split(':'); act({ k: 'techtake', p: +pr[2], id: pr[1], say: 'Gekauft' }); return; }
     if (what === 'give') { const sel = $('giveTech'), pr = $('givePrice'); if (sel && sel.value) act({ k: 'techoffer', p: p.id, id: sel.value, price: +pr.value, say: +pr.value ? 'Angebot an ' + p.name + ' geschickt' : 'An ' + p.name + ' geschenkt' }); return; }
@@ -1353,7 +1596,7 @@
     let cap;
     if (!a.land) cap = 'Wasser';
     else if (a.own) cap = 'Dein Gebiet';
-    else if (a.target) cap = a.target.name + ' · ' + fmtT(a.target.troops);
+    else if (a.target) cap = a.target.name + ' · ' + (game.lang && PIX ? G.troopsSeen(game, a.target) : fmtT(a.target.troops));   // (15.12.2026, pixel version: in the fog a guess, as everywhere else)
     else cap = (game.fallout[tile] ? 'Verstrahltes Land' : 'Freies Land') + ' · ' + groundName(tile);
     if (a.land && a.target && game.map.cover) cap += ' · ' + groundName(tile);
     $('rCap').textContent = cap;
@@ -1361,10 +1604,12 @@
     if (a.canAttack) mode = 'attack';
     else if (a.boat) mode = 'boat';
     else if (!a.land && h.cnt[UT.WARSHIP] > 0) mode = 'ship';
+    else if (a.locked && a.why === G.WAR_LOCK) mode = 'tech';   // Plan 3, step 4: not free yet, the way there
     const c = $('rC');
     c.dataset.mode = mode;
     c.classList.toggle('off', !mode);
-    c.innerHTML = svg(mode === 'boat' ? 'boat' : mode === 'ship' ? 'warship' : 'sword', 28) + '<span>' + (mode === 'boat' ? 'Boot' : mode === 'ship' ? 'Schiff' : 'Angreifen') + '</span>';
+    c.innerHTML = svg(mode === 'boat' ? 'boat' : mode === 'ship' ? 'warship' : mode === 'tech' ? 'flask' : 'sword', 28) + '<span>' + (mode === 'boat' ? 'Boot' : mode === 'ship' ? 'Schiff' : mode === 'tech' ? 'Forschung' : 'Angreifen') + '</span>';
+    if (mode === 'tech') cap += ' · gesperrt';
     const near = a.own ? game.structNear(tile, 4) : null, canUp = !!near && near.owner === h && near.built;
     $('rN').firstChild.innerHTML = svg(canUp ? 'up' : 'hammer', 22) + '<span>' + (canUp ? 'Ausbau' : 'Bauen') + '</span>';
     if (canUp) cap = G.UNAME[near.type].replace('\u00AD', '') + ' · Stufe ' + near.level;
@@ -1384,6 +1629,7 @@
       if (mode === 'attack') strikeAt(a.tile);
       else if (mode === 'boat') sendBoat(a);
       else if (mode === 'ship') act({ k: 'ship', t: a.tile, say: 'Kriegsschiff nimmt Kurs' });
+      else if (mode === 'tech') { closeRadial(); toastLock(a.why); showTech(); return; }
       else toast(a.why || 'Hier nicht möglich');
     } else if (which === 'E') sendBoat(a);
     else if (which === 'N') { closeRadial(); openBuild(a.tile); return; }
@@ -1437,8 +1683,10 @@
       }
       // «Langes Spiel»: shelters, an upgrade of the city
       if (game.lang && near.type === UT.CITY) {
-        if (near.uni) btns += '<div class="uprow"><small>Uni: ' + (h.lab && h.lab.length ? 'forscht mit an ' + h.lab.length + ' Sache' + (h.lab.length > 1 ? 'n' : '') : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
-        else btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= G.LANG.uniLevel && (rich || h.gold >= G.LANG.uniCost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < G.LANG.uniLevel ? ' (ab Stufe ' + G.LANG.uniLevel + ')' : '') + '</span>' + coin(G.LANG.uniCost) + '</button></div>';
+        if (near.uni) {
+          const r = h.lab && h.lab[game.labUnis(h).indexOf(near)];   // one university, one step (16.12.2026)
+          btns += '<div class="uprow"><small>Uni: ' + (r ? 'forscht an «' + esc(G.TECH_BY[r.id].name) + '»' : 'frei, wähle unter «Forschung»') + ' · ' + (Math.round(game.uniRate(near) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s</small></div>';
+        } else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
       }
       if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
@@ -1474,7 +1722,7 @@
     if (game.lang) {
       // «Langes Spiel»: the same four groups as the bar, as tabs (big enough for a finger)
       html += groupTabs('stab') + '<div class="grid">' + groupItems(barGroup).map(function (c) { return cell(c.b, c.key); }).join('') +
-        (game.lang && barGroup === 0 ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Ohne Uni keine Forschung: in einer Stadt ab Stufe ' + G.LANG.uniLevel + '</small></button>' : '') +
+        (game.lang && barGroup === 0 && !PIX ? '<button class="item" type="button" data-unis="1"><span class="ic">' + svg('flask', 24) + '</span><b>Uni</b><small>Öffnet die Forschung; ohne Uni dort «Uni bauen» (Stadt ab Stufe ' + G.LANG.uniLevel + ')</small></button>' : '') +
         (barGroup >= 2 ? '<button class="item" type="button" data-fleet="1"><span class="ic">' + svg('table', 24) + '</span><b>Liste</b><small>Alle eigenen Schiffe und Flugzeuge</small></button>' : '') + '</div>';
     } else {
       html += '<h3>Gebäude</h3><div class="grid">' + BUILD.filter(function (b) { return b.t <= UT.CLOAK && offered(b.t); }).map(function (b) { return cell(b); }).join('') + '</div>';
@@ -1541,20 +1789,36 @@
     sonar: ['Sonar', 'warship'], bs3: ['Geschütze', 'battleship'], ub2: ['Leise U-Boote', 'sub'], abws: ['Abwehrschiff', 'abm'], marinf: ['Marineinf.', 'troops'],
     mar4: ['Flak an Bord', 'warship'], bs4: ['Granaten', 'battleship'], ub4: ['Torpedos', 'sub'], traeger: ['Träger', 'carrier'], ub3: ['Raketen-U-Boot', 'sub'], geleit: ['Geleitschutz', 'carrier']
   };
-  let techSel = '', techHtml = '', techPress = false;   // techPress: a finger or button is down, so a click is not lost to a redraw
+  let techSwipe = null, techSwiped = -1e9;
+  let techSel = '', techHtml = '', techPress = false, techDrag = null;   // techPress: a finger or button is down, so a click is not lost to a redraw
   let tselAt = 0, tselGo = 0;   // when a box of the research tree was last tapped, when a tap last started one (double click)
+  let techHold = null, techHeld = 0;   // a finger held on a box (long press: into the queue), when that last happened
   let techBr = '';   // the branch shown (29.11.2026: one tab per branch)
   // the steps running, as id -> points
+  // 16.12.2026: right click (a long press with a finger) puts a step into the research queue; with
+  // nothing running it starts at once
+  function techQueue(id) {
+    const h = game.human, t = G.TECH_BY[id];
+    if (!t) return;
+    act({ k: 'queue', id: id, say: h.lab && h.lab.length ? 'In der Warteschlange: ' + t.name : 'Forschung gestartet: ' + t.name });
+    setTimeout(function () { if (modalKind === 'tech') showTech(); }, 150);
+  }
   function techRun(h) { const run = {}; if (h.lab) for (const r of h.lab) run[r.id] = r.pts; return run; }
   function techState(h, t, run, free) {
     const done = game.has(h, t.id), gone = h.tech && h.tech[t.id] === -1, why = game.techWhy(h, t.id), pts = run[t.id];
+    // Plan 1, step 5 (15.12.2026): `lock`, the short reason under a locked box: the time left (it said
+    // «45′», read as «level 45»), the research missing first, or the other side of an «or»
     if (done) return { cls: 'done', line: 'Erforscht' };
-    if (gone) return { cls: 'gone', line: 'Ausgeschlossen: die andere «oder»-Wahl ist erforscht' };
-    if (pts !== undefined) return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + Math.floor(100 * pts / game.techCost(t.id)) + ' %)', pct: Math.floor(100 * pts / game.techCost(t.id)) };
-    if (game.testFree(h)) return why ? { cls: 'need', line: why } : { cls: 'can', line: 'Testmodus: sofort erforscht' };
-    if (!game.tierOpen(t.tier)) return { cls: 'time', line: why, mark: Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + '′' };
-    if (why) return { cls: 'need', line: why };
-    return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · schon ' + G.LANG.labMax + ' Forschungen' : ' · keine Uni') };
+    if (gone) { const o = G.TECH.find(function (x) { return x.or === t.or && x.id !== t.id && game.has(h, x.id); }); return { cls: 'gone', line: 'Ausgeschlossen: ' + (o ? '«' + o.name + '» ist erforscht, es gibt nur das eine oder das andere' : 'die andere Wahl ist erforscht'), lock: 'ausgeschlossen' }; }
+    const qi = h.queue ? h.queue.indexOf(t.id) : -1;
+    if (qi >= 0 && pts === undefined) return { cls: 'queued', line: 'In der Warteschlange, Platz ' + (qi + 1) + (why ? ' (wartet: ' + why + ')' : ''), sub: 'Platz ' + (qi + 1) };
+    if (pts !== undefined) { const pct = Math.floor(100 * pts / game.techCost(t.id)); return { cls: 'run', line: 'Läuft: ' + Math.floor(pts) + ' / ' + game.techCost(t.id) + ' Punkte (' + pct + ' %)', pct: pct, sub: pct + ' %' }; }
+    if (!game.tierOpen(t.tier)) {
+      const left = G.LANG.tierFrom[t.tier - 1] - (game.ticks - game.playStart + game.langEarly), m = Math.max(1, Math.ceil(left / 600));
+      return { cls: 'time', line: 'Gesperrt: Stufe ' + t.tier + ' öffnet in ' + m + ' min (ab Minute ' + Math.round(G.LANG.tierFrom[t.tier - 1] / 600) + ')', lock: 'in ' + m + ' min' };
+    }
+    if (why) { const miss = t.needs.find(function (n) { return !game.has(h, n); }); return { cls: 'need', line: 'Gesperrt: ' + why, lock: miss ? 'zuerst ' + (TSHORT[miss] || [G.TECH_BY[miss].name])[0] : 'gesperrt' }; }
+    return { cls: free ? 'can' : 'wait', line: game.techCost(t.id) + ' Punkte' + (free ? '' : h.units.some(function (u) { return u.uni; }) ? ' · jede Uni forscht schon (Rechtsklick: Warteschlange)' : ' · keine Uni') };
   }
   // Points per second of all universities, with research money (Paket 9), shared among what runs.
   function techRate(h) { return game.labRate(h) * 10; }
@@ -1568,7 +1832,6 @@
     el.hidden = false;
     const runs = h.lab || [];
     const rate = techRate(h), r1 = (Math.round(rate * 10) / 10).toLocaleString('de-CH');
-    if (game.testFree(h)) { $('sTech').textContent = 'Testmodus'; $('sTechSub').textContent = 'alles sofort'; el.title = 'Forschung'; return; }
     if (!runs.length) { $('sTech').textContent = h.units.some(function (u) { return u.uni; }) ? 'frei' : 'keine Uni'; $('sTechSub').textContent = r1 + ' Punkte/s'; el.title = 'Forschung'; return; }
     const a = runs[0], cost = game.techCost(a.id);
     $('sTech').textContent = Math.floor(a.pts) + ' / ' + cost;
@@ -1595,95 +1858,196 @@
     { k: 'luft', name: 'Luft', br: ['Raketen', 'Atomwaffen', 'Luftwaffe'] },
     { k: 'meer', name: 'Meer', br: ['Marine'] }
   ];
-  const NS = 36, NGX = 8, NGY = 20, NLB = 16, NBR = 16;   // a box, the gaps across and down, the branch's label, the gap between branches
+  // Plan 1, step 5 (15.12.2026): a name under every box (TSHORT), and under a locked one why; so the
+  // columns are wider (NP) and the rows further apart (NLL: the name and reason under a box). Real
+  // «or» pairs stand in one frame with «oder» between them; steps that do not belong together stand
+  // apart (a gap between the trees of a branch, RG: «Infrastruktur» and «Totaler Krieg» looked like
+  // a pair). Four looks: done, possible, running, locked (with the lock and its reason).
+  const NS = 36, NP = 58, NLL = 34, NGY = 36, NLB = 26, NBR = 24, RG = 24, NE = (NP - NS) / 2;   // NE: room at the edges for the names
   function techCardOf(br) { for (const c of TCARDS) if (c.br.indexOf(br) >= 0) return c; return TCARDS[0]; }
+  // 16.12.2026 (wish: «all four areas side by side on the PC, scroll sideways where the screen is too
+  // small»): a card is at most TW wide. Its trees (a root with all below it, an «or» pair of roots
+  // together) wrap into rows, in the order of the branches; a row is centred. So the four cards are
+  // narrow and stand in one row (CSS: #techCard .ncards), on a phone one under the other.
+  const NRG = 10;   // between two rows
+  let treeW = 0;   // the widest tree of the four, so all four cards are as wide (showTech)
   function techCardTree(h, card, run, free) {
-    let lines = '', boxes = '', labels = '', x0 = 0, H = 0;
+    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : 772;   // a phone: one card under the other, each as wide as the screen
+    const units = [];
     for (const br of card.br) {
       const list = G.TECH.filter(function (t) { return t.br === br; }), kids = {}, roots = [];
       if (!list.length) continue;
       for (const t of list) { const pa = G.techParent(t); if (pa) (kids[pa] || (kids[pa] = [])).push(t); else roots.push(t); }
-      const pos = {};
-      let col = 0, deep = 0;
+      roots.forEach(function (r, i) {
+        if (i && r.or && r.or === roots[i - 1].or) units[units.length - 1].roots.push(r);
+        else units.push({ br: br, roots: [r], kids: kids });
+      });
+    }
+    // each tree laid out from x 0: leaves side by side, a parent over the middle of its children
+    for (const u of units) {
+      const pos = {}, all = [];
+      let cx = 0, deep = 0;
       const place = function (t, d) {
-        deep = Math.max(deep, d);
-        const k = kids[t.id] || [];
-        if (!k.length) { pos[t.id] = { x: col++, d: d }; return; }
+        deep = Math.max(deep, d); all.push(t);
+        const k = u.kids[t.id] || [];
+        if (!k.length) { pos[t.id] = { x: cx, d: d }; cx += NP; return; }
         for (const c of k) place(c, d + 1);
         pos[t.id] = { x: (pos[k[0].id].x + pos[k[k.length - 1].id].x) / 2, d: d };
       };
-      for (const r of roots) place(r, 0);
-      const X = function (id) { return x0 + pos[id].x * (NS + NGX); }, Y = function (id) { return NLB + pos[id].d * (NS + NGY); };
-      const w = col * (NS + NGX) - NGX;
-      labels += '<span class="nbr" style="left:' + x0 + 'px;width:' + Math.max(w, 60) + 'px">' + esc(br) + '</span>';
-      for (const t of list) {
-        const pa = G.techParent(t);
-        if (pa) {
-          const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + NGY / 2;
-          lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
-        }
-        const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'];
-        boxes += '<button type="button" class="nk ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name) + '">' +
-          svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.mark ? '<em>' + x.mark + '</em>' : t.or ? '<em class="or">/</em>' : '') +
-          (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') + '</button>';
-      }
-      H = Math.max(H, NLB + (deep + 1) * (NS + NGY) - NGY);
-      x0 += Math.max(w, 60) + NBR;
+      for (const r of u.roots) place(r, 0);
+      u.pos = pos; u.all = all; u.deep = deep; u.w = cx - NP + NS;
     }
-    const W = x0 - NBR;
-    return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + labels + boxes + '</div></div>';
+    // into rows: the next tree beside the last where it fits, else a new row
+    const rows = [];
+    let row = null;
+    for (const u of units) {
+      const last = row && row.units[row.units.length - 1], gap = last ? (last.br === u.br ? RG + NP - NS : NBR) : 0;   // (in a branch as before: RG beside the room of a column)
+      if (!row || row.w + gap + u.w > TW - 2 * NE) { row = { units: [], w: 0, deep: 0 }; rows.push(row); u.x = 0; }
+      else u.x = row.w + gap;
+      row.w = u.x + u.w; row.deep = Math.max(row.deep, u.deep); row.units.push(u);
+    }
+    let W = 0;
+    for (const r of rows) W = Math.max(W, r.w + 2 * NE);
+    let lines = '', boxes = '', labels = '', frames = '', y0 = 0;
+    for (const r of rows) {
+      const ox = (W - r.w) / 2;
+      // a label over each branch of the row
+      for (let a = 0; a < r.units.length;) {
+        let b = a;
+        while (b + 1 < r.units.length && r.units[b + 1].br === r.units[a].br) b++;
+        const lx = ox + r.units[a].x, lw = r.units[b].x + r.units[b].w - r.units[a].x;
+        labels += '<span class="nbr" style="left:' + (lx + lw / 2 - Math.max(lw, 60) / 2) + 'px;top:' + y0 + 'px;width:' + Math.max(lw, 60) + 'px">' + esc(r.units[a].br) + '</span>';
+        a = b + 1;
+      }
+      for (const u of r.units) {
+        const X = function (id) { return ox + u.x + u.pos[id].x; }, Y = function (id) { return y0 + NLB + u.pos[id].d * (NS + NGY); };
+        // the «or» pairs of this tree: one frame round both, «oder» between them
+        const ors = {};
+        for (const t of u.all) if (t.or) (ors[t.or] || (ors[t.or] = [])).push(t.id);
+        for (const k in ors) {
+          const ids = ors[k].sort(function (a, b) { return u.pos[a].x - u.pos[b].x; });
+          if (ids.length < 2 || ids.some(function (id) { return u.pos[id].d !== u.pos[ids[0]].d; })) continue;
+          const fx = X(ids[0]) - 14, fy = Y(ids[0]) - 7, fw = X(ids[ids.length - 1]) + NS + 14 - fx;
+          let mid = '';
+          for (let i = 1; i < ids.length; i++) mid += '<i style="left:' + ((X(ids[i - 1]) + NS + X(ids[i])) / 2 - fx) + 'px">oder</i>';
+          frames += '<div class="nor" style="left:' + fx + 'px;top:' + fy + 'px;width:' + fw + 'px;height:' + (NS + NLL + 10) + 'px">' + mid + '</div>';
+        }
+        for (const t of u.all) {
+          const pa = G.techParent(t);
+          if (pa) {
+            // from under the name of the upper step, so the line never runs through a name
+            const x1 = X(pa) + NS / 2, y1 = Y(pa) + NS + NLL, x2 = X(t.id) + NS / 2, y2 = Y(t.id), ym = y1 + (y2 - y1) / 2;
+            lines += '<path d="M' + x1 + ' ' + y1 + 'V' + ym + 'H' + x2 + 'V' + y2 + '"' + (game.has(h, pa) ? ' class="on"' : '') + '/>';
+          }
+          const x = techState(h, t, run, free), sh = TSHORT[t.id] || [t.name, 'flask'], look = x.lock ? 'lock' : x.cls === 'wait' ? 'can wait' : x.cls;
+          boxes += '<button type="button" class="nk ' + look + ' ' + x.cls + (techSel === t.id ? ' sel' : '') + '" style="left:' + X(t.id) + 'px;top:' + Y(t.id) + 'px;--nw:' + (NP - 2) + 'px" data-act="tsel:' + t.id + '" title="' + esc(t.name + ': ' + t.what + ' (' + x.line + ')') + '" aria-label="' + esc(t.name + ', ' + x.line) + '">' +
+            svg(sh[1], 20) + (x.cls === 'done' ? '<em>✓</em>' : x.lock ? '<em class="lk">' + svg('lock', 10) + '</em>' : '') +
+            (x.pct !== undefined ? '<u style="width:' + x.pct + '%"></u>' : '') +
+            '<span class="nn">' + esc(sh[0]) + (x.lock || x.sub ? '<small>' + esc(x.lock || x.sub) + '</small>' : '') + '</span></button>';
+        }
+      }
+      y0 += NLB + r.deep * (NS + NGY) + NS + NLL + NRG;
+    }
+    const H = y0 - NRG;
+    treeW = Math.max(treeW, W);
+    return '<div class="ntree"><div class="ncanvas" style="width:' + W + 'px;height:' + H + 'px"><svg width="' + W + '" height="' + H + '">' + lines + '</svg>' + frames + labels + boxes + '</div></div>';
   }
+  // 16.12.2026 (Blackout: «the box with the infos, let me swipe it away and back»): the panel can be swiped
+  // aside (or put away with its arrow); a narrow tab stays, a swipe or a tap on it brings the panel back.
+  // Kept in the settings (cfg.techInfo), so it stays away the next time too. The swipe: techSwipe below.
   function techSide(h, run, free, unis) {
     const L = G.LANG, st = techSel && G.TECH_BY[techSel];
-    if (!st) return '<div class="nside"><b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, grau gesperrt.</p></div>';
+    if (cfg.techInfo === false) return '<button type="button" class="ntab' + (st ? ' c-' + techCardOf(st.br).k : '') + '" data-act="tinfo:1" aria-label="Infos zeigen">' + '<i>‹</i><b>Infos' + (st ? ': ' + esc(st.name) : '') + '</b></button>';
+    const hide = '<button type="button" class="nhide" data-act="tinfo:0" title="Infos ausblenden (oder wegwischen)" aria-label="Infos ausblenden">›</button>';
+    if (!st) return '<div class="nside">' + hide + '<b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
     const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
-    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail"><div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
-      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' + techNeed(h, st, run) +
+    let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail">' + hide + '<div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
+      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
+      (st.or && x.cls !== 'gone' && x.cls !== 'done' ? '<p class="norw"><b>Entweder oder:</b> Erforschst du das, kannst du ' + G.TECH.filter(function (o) { return o.or === st.or && o.id !== st.id; }).map(function (o) { return '«' + esc(o.name) + '»'; }).join(', ') + ' in diesem Spiel nicht mehr erforschen.</p>' : '') +
+      techNeed(h, st, run) +
       (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
         x.cls === 'run' ? '<button class="btn ghost" data-act="tstop:' + st.id + '" type="button">Stoppen (die Punkte bleiben)</button>' :
-        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: schon ' + L.labMax + ' Forschungen' : 'Erforschen: keine Uni') + '</button>' : '');
+        x.cls === 'wait' ? '<button class="btn" type="button" disabled>' + (unis ? 'Erforschen: jede Uni forscht schon' : 'Erforschen: keine Uni') + '</button>' :
+        x.cls === 'queued' ? '<button class="btn ghost" data-act="tunq:' + st.id + '" type="button">Aus der Warteschlange nehmen</button>' : '') +
+      (x.cls !== 'done' && x.cls !== 'gone' && x.cls !== 'run' && x.cls !== 'queued' && !game.queueWhy(h, st.id) ? '<button class="btn ghost" data-act="tqueue:' + st.id + '" type="button">In die Warteschlange (Rechtsklick)</button>' : '');
     // what of this card is done already (as Nordhold's «Current Bonus»)
     const have = G.TECH.filter(function (t) { return card.br.indexOf(t.br) >= 0 && game.has(h, t.id); });
     s += '<div class="nhave"><b>Schon erforscht: ' + esc(card.name) + '</b>' + (have.length ? '<ul>' + have.map(function (t) { return '<li><i>' + esc(t.name) + '</i> ' + esc(t.what) + '</li>'; }).join('') + '</ul>' : '<p class="nmut">Noch nichts.</p>') + '</div></div>';
     return s;
+  }
+  // Plan 1, step 4 (15.12.2026): «Uni bauen» right in the research tree: the largest own city that can
+  // take one (built, no university yet, level uniLevel or more), or the reason none can
+  function techInfo(on) { cfg.techInfo = on; saveCfg(); if (modalKind === 'tech') showTech(); }
+  function uniPick(h) {
+    const L = G.LANG;
+    let n = 0, best = null;
+    for (const u of h.units) {
+      if (u.type !== UT.CITY || !u.built) continue;
+      if (u.uni) { n++; continue; }
+      if (!best || u.level > best.level) best = u;
+    }
+    if (n >= L.uniMax) return { why: 'Schon ' + L.uniMax + ' Unis, mehr gehen nicht' };
+    if (!best) return { why: n ? 'Jede Stadt hat schon eine Uni: zuerst eine neue Stadt bauen' : 'Zuerst eine Stadt bauen' };
+    const un = game.uniNeed(h);
+    if (best.level < un.lv) return { why: 'Stadt zuerst auf Stufe ' + un.lv + ' ausbauen (jetzt ' + best.level + ')', u: best };
+    if (!game.opts.infiniteGold && h.gold < un.cost) return { why: 'Zu wenig Gold: ' + fmt(un.cost) + ' nötig, du hast ' + fmt(h.gold), u: best };
+    return { why: '', u: best };
+  }
+  function uniBlock(h, unis) {
+    const L = G.LANG, pk = uniPick(h);
+    const manage = '<button class="btn ghost tmanage" data-act="unis" type="button">' + svg('table', 14) + ' Unis verwalten</button>';
+    if (unis) return '<div class="tuni has"><span>' + unis + ' von ' + L.uniMax + ' Unis · jede Uni forscht an einer Sache; mehr Unis, mehr gleichzeitig. Der Rest wartet in der Warteschlange.</span>' + manage + '</div>';
+    return '<div class="tuni"><b>Noch keine Uni, darum keine Forschung.</b>' +
+      '<div class="tunirow"><button class="btn" type="button"' + (pk.why ? ' disabled' : ' data-act="unib:' + pk.u.tile + '"') + '>' + svg('flask', 16) + ' Uni bauen · ' + fmt(game.uniNeed(h).cost) + ' Gold</button>' +
+      '<small>' + (pk.why ? esc(pk.why) : 'in deiner grössten Stadt (Stufe ' + pk.u.level + ')') + '</small>' + manage + '</div></div>';
   }
   function showTech() {
     const h = game.human, T = game.ticks, L = G.LANG;
     let unis = 0;
     const rate = techRate(h), lab = h.lab || [];
     for (const u of h.units) if (u.uni) unis++;
-    const run = techRun(h), free = unis > 0 && lab.length < L.labMax;
+    const run = techRun(h), free = unis > 0 && lab.length < unis;
     const nextTier = L.tierFrom.findIndex(function (f) { return f > T; });
-    let s = '<div id="techCard"><div class="thead"><h2>Forschung</h2><div class="tstats">' +
+    // 16.12.2026 («I can't get out of the research»): a cross that stays at the top right while the
+    // window scrolls (the button «Schliessen» is far down under the tree), and a click beside the window
+    let s = '<div id="techCard"><button type="button" class="tx" data-act="close" aria-label="Forschung schliessen" title="Schliessen (Esc)">' + svg('close', 18) + '</button><div class="thead"><h2>Forschung</h2><div class="tstats">' +
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
-      '<span><b>' + lab.length + '</b> von ' + L.labMax + ' laufen</span>' +
+      '<span><b>' + lab.length + '</b> von ' + unis + ' laufen</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(L.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
-    // what runs: up to labMax at once, the points of all universities shared among them
+    s += uniBlock(h, unis);
+    // what runs: one step per university, the best university on the first (labRates)
     if (lab.length) {
-      const each = rate / lab.length;
-      s += '<div class="tlab">' + lab.map(function (r) {
-        const t = G.TECH_BY[r.id], c = game.techCost(r.id), left = each > 0 ? Math.ceil((c - r.pts) / each) : 0;
+      const rates = game.labRates(h);
+      s += '<div class="tlab">' + lab.map(function (r, k) {
+        const t = G.TECH_BY[r.id], c = game.techCost(r.id), each = (rates[k] || 0) * 10, left = each > 0 ? Math.ceil((c - r.pts) / each) : 0;
         return '<div class="tslot"><button type="button" class="tname" data-act="tsel:' + r.id + '">' + svg((TSHORT[r.id] || ['', 'flask'])[1], 16) + '<b>' + esc(t.name) + '</b></button>' +
           '<div class="tbar"><i style="width:' + Math.floor(100 * r.pts / c) + '%"></i></div><small>' + Math.floor(100 * r.pts / c) + ' % · noch ' + (each > 0 ? clock(left) : '–') + '</small>' +
           '<button type="button" class="btn ghost tstop" data-act="tstop:' + r.id + '">Stopp</button></div>';
       }).join('') + '</div>';
     }
+    // 16.12.2026: the queue, in order, each with a cross to take it out
+    if (h.queue && h.queue.length) {
+      s += '<div class="tqueue"><small>Warteschlange (Rechtsklick auf ein Kästchen, am Handy lange drücken):</small><ol>' + h.queue.map(function (id) {
+        const t = G.TECH_BY[id], why = game.techWhy(h, id);
+        return '<li><button type="button" class="tname" data-act="tsel:' + id + '">' + svg((TSHORT[id] || ['', 'flask'])[1], 14) + '<b>' + esc(t.name) + '</b>' + (why && why.indexOf('Braucht') !== 0 ? '<small>' + esc(why) + '</small>' : '') + '</button>' +
+          '<button type="button" class="tunq" data-act="tunq:' + id + '" aria-label="' + esc(t.name) + ' aus der Warteschlange nehmen">×</button></li>';
+      }).join('') + '</ol></div>';
+    }
     { const f = h.fund | 0;
       s += '<div class="tfund"><small>Forschungsgeld (pro Uni, solange etwas läuft):</small><div>';
       for (let i = 0; i <= 4; i++) s += '<button class="btn' + (i === f ? '' : ' ghost') + '" data-act="fund:' + i + '" type="button">' + (i ? '×' + L.fundMul[i] + ' · ' + fmt(L.fundCost[i] * 10) + '/s' : 'Aus') + '</button>';
       s += '</div></div>'; }
-    if (game.testFree(h)) s += '<p class="notes"><b>Testmodus:</b> Jede Forschung ist sofort fertig, ohne Uni und ohne Wartezeit. Zweimal tippen erforscht.</p>';
-    else if (!unis) s += '<p class="notes"><b>Noch keine Uni, darum keine Forschung.</b> Eine Uni baust du in einer eigenen Stadt ab Stufe ' + L.uniLevel + ' (' + fmt(L.uniCost) + ' Gold). <button class="btn" data-act="unis" type="button">' + svg('flask', 16) + ' Uni bauen</button></p>';
-    else s += '<p class="notes"><button class="btn ghost" data-act="unis" type="button">' + svg('flask', 16) + ' Unis (' + unis + ' von ' + L.uniMax + ')</button> Bis ' + L.labMax + ' Forschungen laufen gleichzeitig; die Punkte aller Unis teilen sich auf sie auf.</p>';
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
-    s += '<div class="nbody"><div class="ncards">' + TCARDS.map(function (c) {
+    treeW = 0;
+    const trees = TCARDS.map(function (c) { return techCardTree(h, c, run, free); });
+    s += '<div class="nbody"><div class="ncards" style="--cw:' + (treeW + 30) + 'px">' + TCARDS.map(function (c, i) {
       const all = G.TECH.filter(function (t) { return c.br.indexOf(t.br) >= 0; }), done = all.filter(function (t) { return game.has(h, t.id); }).length;
       const runs = all.some(function (t) { return run[t.id] !== undefined; });
-      return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + techCardTree(h, c, run, free) + '</div>';
+      return '<div class="ncard c-' + c.k + (runs ? ' runs' : '') + '"><div class="ntitle"><b>' + esc(c.name) + '</b><span>' + done + '<small> / ' + all.length + '</small></span></div>' + trees[i] + '</div>';
     }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
-    s += '<div class="tlegend"><span class="nk done">erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk time">ab Minute</span><span class="nk need">braucht zuerst</span><span class="nk gone">ausgeschlossen</span></div>' +
+    s += '<div class="tlegend"><span class="nk done">✓ erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk lock">' + svg('lock', 11) + ' gesperrt: Zeit oder fehlende Forschung</span><span class="nor">… oder …</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {
@@ -1697,6 +2061,7 @@
     techHtml = s;
     openModal(s, 'tech');
     $('modalCard').classList.add('techWide');
+    $('modalCard').scrollTop = 0;   // (15.12.2026: it opened scrolled to its end, the head and «Uni bauen» out of sight)
   }
   // «Langes Spiel» (27.11.2026): the own ships and planes as a list, kind, hull, where, what it does;
   // a tap flies the map to it. Opened from the groups «Schiffe» and «Flugzeuge».
@@ -1746,15 +2111,15 @@
   function showUnis() {
     const h = game.human, L = G.LANG, rich = game.opts.infiniteGold;
     const cities = h.units.filter(function (u) { return u.type === UT.CITY && u.built; }).sort(function (a, b) { return (b.uni ? 1 : 0) - (a.uni ? 1 : 0) || b.level - a.level; });
-    const n = cities.filter(function (u) { return u.uni; }).length;
-    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Die Punkte aller Unis teilen sich auf bis ' + L.labMax + ' Forschungen auf. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
+    const n = cities.filter(function (u) { return u.uni; }).length, un = game.uniNeed(h);
+    let s = '<div id="fleetCard"><h2>' + svg('flask', 22) + ' Unis</h2><p class="hint">Ohne Uni keine Forschung. Eine Uni ist ein Ausbau einer eigenen Stadt ab Stufe ' + L.uniLevel + ', kostet ' + fmt(L.uniCost) + ' Gold (die erste schon ab Stufe ' + L.firstUniLevel + ' für ' + fmt(L.firstUniCost) + ') und ' + fmt(L.uniUpkeep * 10) + ' Gold pro Sekunde. Jede Uni forscht an einer Sache, mehr Unis forschen an mehr gleichzeitig. Höchstens ' + L.uniMax + ' Unis (du hast ' + n + ').</p>';
     if (!cities.length) s += '<p class="notes">Noch keine Stadt.</p>';
     else s += '<div class="ulist">' + cities.map(function (u) {
       let right;
       if (u.uni) right = '<small>' + (Math.round(game.uniRate(u) * 100) / 10).toLocaleString('de-CH') + ' Punkte/s' + (h.lab && h.lab.length ? ' · forscht' : ' · frei') + '</small>';
-      else if (u.level < L.uniLevel) right = '<small>erst ab Stufe ' + L.uniLevel + '</small>';
+      else if (u.level < un.lv) right = '<small>erst ab Stufe ' + un.lv + '</small>';
       else if (n >= L.uniMax) right = '<small>schon ' + L.uniMax + ' Unis</small>';
-      else right = '<button type="button" class="btn' + (rich || h.gold >= L.uniCost ? '' : ' ghost') + '" data-act="unib:' + u.tile + '">Uni bauen · ' + fmt(L.uniCost) + ' Gold</button>';
+      else right = '<button type="button" class="btn' + (rich || h.gold >= un.cost ? '' : ' ghost') + '" data-act="unib:' + u.tile + '">Uni bauen · ' + fmt(un.cost) + ' Gold</button>';
       return '<div class="urow"><button type="button" class="uicon" data-act="fly:' + u.id + '" title="Auf der Karte zeigen">' + svg(u.uni ? 'flask' : 'city', 20) + '</button><div><b>Stadt Stufe ' + u.level + (u.uni ? ' · Uni' : '') + '</b>' + right + '</div></div>';
     }).join('') + '</div>';
     s += '<button class="btn" data-act="tech" type="button">Forschung öffnen</button><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
@@ -1822,7 +2187,7 @@
     const b = e.target.closest('[data-t],[data-up],[data-shelter],[data-uni],[data-unis],[data-grp],[data-fleet]');
     if (!b || b.disabled) return;
     if (b.dataset.fleet) { closeBuild(); showFleet(); return; }
-    if (b.dataset.unis) { closeBuild(); showUnis(); return; }
+    if (b.dataset.unis) { closeBuild(); showTech(); return; }
     if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }   // a tab: the menu stays open
     if (b.dataset.uni) act({ k: 'uni', t: buildTile, say: 'Uni gebaut' });
     else if (b.dataset.shelter) act({ k: 'shelter', t: buildTile, say: 'Schutzräume gebaut' });
@@ -1862,7 +2227,9 @@
     let text, warn = false;
     if (!c.ok) { text = c.why; warn = true; }
     else {
-      const sams = aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type);
+      // (15.12.2026, plan 2, step 3, pixel version: a bomb into the fog flies blind: an air defence in the fog is not
+      // counted here, or the warning would give it away)
+      const sams = (aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type)).filter(function (u) { return !(PIX && game.lang && G.fogHides && G.fogHides(game, u)); });
       if (sams.length && aim.type === UT.CRUISE) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr steht' : sams.length + ' Flugabwehren stehen') + ' nah genug am Weg. Marschflugkörper fliegen tief, aber so nah werden sie abgefangen.'; }
       else if (sams.length) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr liegt' : sams.length + ' Flugabwehren liegen') + ' auf dem Weg. Die Bombe wird abgefangen.'; }
       else if (aim.type === UT.LASER) text = 'Kommt aus dem All: keine Flugabwehr hält ihn auf. Tippe auf die Karte, um das Ziel zu verschieben.';
@@ -2004,17 +2371,17 @@
   function updatePlan(now) {
     const h = game && game.human;
     let tile = -1, start = -1, mode = 0;
-    if (h && h.alive && game.phase === 'play' && !netOn && !aim && !ghost && $('modal').hidden && rdrag && rdrag.started) {
+    if (h && h.alive && game.phase === 'play' && !netOn && !aim && !ghost && $('modal').hidden && rdrag && rdrag.started && !rdrag.box) {
       tile = view.tileAt(rdrag.x, rdrag.y); start = rdrag.tile; mode = dragWidth();
     }
     const a = tile >= 0 && game.map.land[tile] && game.owner[tile] !== h.id ? game.actionsAt(h, tile) : null;
     if (!a || !a.canAttack) {
       // an island of theirs that we do not border: letting go there sends a boat
-      if (a && a.boat && rdrag && rdrag.started) {
+      if (a && a.boat && rdrag && rdrag.started && !rdrag.box) {
         if (!planInfo || !planInfo.boat) { view.plan = null; planInfo = { why: 'Insel: Loslassen schickt ein Boot', boat: true }; planKey = ''; showCommit(); }
         return;
       }
-      if (planInfo || view.plan) { view.plan = null; planInfo = rdrag && rdrag.started ? { why: tile >= 0 && game.owner[tile] === h.id ? 'Ziehe ins Land eines Gegners' : (a && a.why) || 'Hier nicht möglich' } : null; planKey = ''; showCommit(); }
+      if (planInfo || view.plan) { view.plan = null; planInfo = rdrag && rdrag.started && !rdrag.box ? { why: tile >= 0 && game.owner[tile] === h.id ? 'Ziehe ins Land eines Gegners' : (a && a.why) || 'Hier nicht möglich' } : null; planKey = ''; showCommit(); }
       return;
     }
     const key = tile + ':' + start + ':' + mode + ':' + Math.round(ratio * 100);
@@ -2073,19 +2440,20 @@
     // runs against him) is small against his whole army; then every tile costs up to twice as much
     // (OpenFront: within(army / attack, 0.6, 2), tileLoss)
     const o = game.owner[tile], q = o ? game.players[o] : null;
+    const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
     if (q && q.alive && q.type !== PT.BOT && !game.friendly(h, q)) {
       let sent = h.troops * ratio;
       for (const a of h.out) if (a.active && a.tid === q.id) sent += a.troops;
       const k = q.troops / Math.max(1, sent);
-      if (k > 1.2) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': jedes Feld kostet ' + (k >= 2 ? 'doppelt' : 'deutlich mehr') + ', schicke mehr';
-      if (k > 0.8) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': ausgeglichen, teuer';
+      if (k > 1.2) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': jedes Feld kostet ' + (k >= 2 ? 'doppelt' : 'deutlich mehr') + ', schicke mehr' + (wh ? ' · Krieg ' + wh : '');
+      if (k > 0.8) return 'Ganze Front · ' + fmtT(sent) + ' gegen ' + G.troopsSeen(game, q) + ': ausgeglichen, teuer' + (wh ? ' · Krieg ' + wh : '');
     }
-    return '';
+    return wh ? 'Angriff auf ' + q.name + ' · ' + fmtT(h.troops * ratio) + ' Truppen ' + wh : '';
   }
   function showCommit() {
     const el = $('commit');
     if (!el) return;
-    const tile = rdrag && rdrag.started ? view.tileAt(rdrag.x, rdrag.y) : hoverX >= 0 ? view.tileAt(hoverX, hoverY) : lastTile;
+    const tile = rdrag && rdrag.started && !rdrag.box ? view.tileAt(rdrag.x, rdrag.y) : hoverX >= 0 ? view.tileAt(hoverX, hoverY) : lastTile;
     const s = netOn || aim ? '' : commitText(tile);
     if (el.textContent !== s) el.textContent = s;
   }
@@ -2120,14 +2488,16 @@
   // 13.12.2026 (pixel version): the mouse over a ship, a boat or a plane, an own one too: a card beside
   // the pointer says whose it is and what it is doing (kind, life, cargo, task, reach), so a fleet
   // reads at a glance; only what the player can see (as peekUnit: fog, hidden submarines stay hidden)
-  let hovCX = -1, hovCY = -1;
-  function hovShip(tile) {
-    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, 16 / view.cam.z);
+  // 16.12.2026: a click (or a tap on the phone, which has no mouse to hover) on a plane pins its
+  // card: it stays beside the plane and follows it until the next click elsewhere or the plane is gone
+  let hovCX = -1, hovCY = -1, pinU = null;
+  function hovShip(tile, px) {
+    const g = game, h = g.human, W = g.W, x = tile % W, y = (tile / W) | 0, r = Math.max(1.5, (px || 16) / view.cam.z);
     let best = null, bd = r * r;
     for (const u of g.units) {
       if (!u.active || !u.owner) continue;
       const ty = u.type;
-      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty))) continue;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || ty === UT.CARGO || G.isPlane(ty))) continue;
       if (u.owner !== h) {
         if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
         if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
@@ -2142,6 +2512,11 @@
     if (!el) return null;
     let u = null;
     if (PIX && hoverX >= 0 && game && game.phase === 'play' && $('modal').hidden && !netOn && !aim) { const t = view.tileAt(hoverX, hoverY); if (t >= 0) u = hovShip(t); }
+    if (u && u === pinU) u = null;   // the pinned one keeps its card beside the plane, not at the pointer
+    let pinned = false;
+    if (!u && pinU) {
+      if (pinStill()) { u = pinU; pinned = true; } else pinU = null;
+    }
     if (!u) { if (!el.hidden) { el.hidden = true; el.dataset.html = ''; } return null; }
     const h = game.human, q = u.owner, ty = u.type, mine = q === h;
     let tag = mine ? 'Deins' : q.type === PT.BOT ? 'Bot' : q.type === PT.NATION ? 'Nation' : 'Mitspieler', cls = mine ? 'own' : '';
@@ -2162,6 +2537,10 @@
       rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
       if (u.dstPort && u.dstPort.owner) rows.push(['Ziel', 'Hafen von ' + dst(u.dstPort.owner)]);
       if (u.captured) rows.push(['Zustand', 'gekapert']);
+    } else if (ty === UT.CARGO) {
+      kind = 'Frachtflugzeug'; icon = 'recon';
+      rows.push(['Ladung', fmt(u.gold || 0) + ' Gold']);
+      if (u.tid && game.players[u.tid]) rows.push(['Ziel', dst(game.players[u.tid])]);
     } else if (ty === UT.TRANSPORT) {
       kind = 'Truppenboot'; icon = 'boat';
       rows.push(['An Bord', G.fmtTroops(u.troops) + ' Truppen']);
@@ -2178,8 +2557,42 @@
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     el.hidden = false;
-    hovPlace();
+    el.classList.toggle('pin', pinned);
+    if (pinned) pinPlace(); else hovPlace();
     return u;
+  }
+  // the pinned plane still flies and the player may still see it (fog, as in hovShip)
+  function pinStill() {
+    const u = pinU;
+    if (!u || !u.active || !u.owner || !game || game.phase !== 'play' || !$('modal').hidden) return false;
+    if (u.owner !== game.human && game.lang && G.fogHides && G.fogHides(game, u)) return false;
+    return true;
+  }
+  // the pinned card beside its plane, moved every picture (drawFrame) since the plane flies on
+  function pinPlace() {
+    const el = $('hov');
+    if (!el || !pinU) return;
+    if (!pinStill()) { pinU = null; el.hidden = true; el.dataset.html = ''; el.classList.remove('pin'); return; }
+    const c = view.cam, r = $('cv').getBoundingClientRect();
+    const w = el.offsetWidth, hh = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    const px = r.left + (u2x(pinU) - c.x) * c.z + view.cw / 2, py = r.top + (u2y(pinU) - c.y) * c.z + view.ch / 2;
+    let x = px + 22, y = py + 22;
+    if (x + w > vw - 8) x = px - 22 - w;
+    if (y + hh > vh - 8) y = py - 22 - hh;
+    el.style.left = Math.max(8, x) + 'px'; el.style.top = Math.max(8, y) + 'px';
+  }
+  function u2x(u) { return (u.x === undefined ? u.tile % game.W : u.x) + 0.5; }
+  function u2y(u) { return (u.y === undefined ? (u.tile / game.W) | 0 : u.y) + 0.5; }
+  // a click or tap on a plane (own or foreign, cargo planes too) pins its card; true if it hit one
+  function planeTap(tile) {
+    const u = hovShip(tile, 22);
+    if (!u || !(u.type === UT.CARGO || G.isPlane(u.type))) return false;
+    pinU = pinU === u ? null : u;
+    const el = $('hov');
+    if (el) { el.dataset.html = ''; if (!pinU) { el.hidden = true; el.classList.remove('pin'); } }
+    shipCard();
+    snd('tap');
+    return true;
   }
   // the card beside the pointer, turned to the other side near the edge of the screen
   function hovPlace() {
@@ -2485,7 +2898,10 @@
     if (!c.sea && !c.say && c.w && planInfo && !planInfo.why) { const s = commitText(tile); if (s.indexOf('unterwegs') >= 0) c.say = s; }
     act(c);
   }
-  function netOk() { return !!game && game.phase === 'play' && game.human.alive && !!game.human.post && !!game.netz; }
+  // 16.12.2026 (plan 1): no densifying by hand in the pixel version (panel, keys N and V, double tap); the Netz rule of
+  // the simulation stays as it is
+  function handOk() { return !PIX; }
+  function netOk() { return !!game && game.phase === 'play' && game.human.alive && !!game.human.post && !!game.netz && handOk(); }
   // q: a quick brush from the buttons (no panel, the control panel stays); without it the full mode
   function setNet(on, q) {
     on = !!on && netOk();
@@ -2513,7 +2929,7 @@
   function keysHtml() {
     const K = function (s) { return s.split(' ').map(function (k) { const d = k.toLowerCase(); return '<kbd>' + (KEY_DEFS.indexOf(d) >= 0 ? esc(keyName(keyOf(d))) : k) + '</kbd>'; }).join(''); };
     const row = function (keys, what) { return '<div class="kr"><span>' + keys + '</span><span>' + what + '</span></div>'; };
-    const net = game && game.netz, pf = game && game.pfeile;
+    const net = game && game.netz && handOk(), pf = game && game.pfeile;
     let h = (game && game.markt && G.Markt ? G.Markt.helpHtml() : '') + '<h4>Angreifen</h4>' +
       row('Klick', 'Angreifen (ganze Front)') + row(K('G'), 'Angreifen unter der Maus') + row(K('B'), 'Boot losschicken') +
       row('Rechts ziehen', 'Stoss vom Start zum Ziel') + row(K('F'), 'Keil oder Abschnitt') +
@@ -2526,7 +2942,7 @@
         row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), 'Geplante Schläge feuern') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
-      (PIX ? row(K('Shift') + K('L'), 'Länder einfärben ein/aus') + row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
+      (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
       (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K('R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
       row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
@@ -2635,8 +3051,66 @@
     }
     return best;
   }
+  // A group of warships (16.12.2026): a right drag that begins on water draws a frame; every own
+  // warship inside it is picked (view.shipPick). Then a right click, or a left click, on water sends
+  // all of them there, side by side; on an own port they go home. Where they go shows as a dashed
+  // line from each ship, fading away with time (View.drawShipOrders); in «Langes Spiel» the ships lift
+  // the fog where they sail, and it closes behind them after a while (View.fogScan).
+  // Only the page: the game gets the same 'ship' and 'dock' orders as for one ship.
+  function shipPickClear() { if (view.shipPick && view.shipPick.size) view.shipPick = new Set(); view.shipAim = null; }
+  function shipPickIn(x0, y0, x1, y1) {
+    const h = game.human, z = view.cam.z, c = view.cam, ox = view.cw / 2 - c.x * z, oy = view.ch / 2 - c.y * z;
+    const ax = Math.min(x0, x1) - 6, bx = Math.max(x0, x1) + 6, ay = Math.min(y0, y1) - 6, by = Math.max(y0, y1) + 6;
+    const set = new Set();
+    for (const u of h.units) {
+      if (u.type !== UT.WARSHIP || !u.active) continue;
+      const vx = u.vx !== undefined ? u.vx : u.x, vy = u.vy !== undefined ? u.vy : u.y;
+      const x = (vx + 0.5) * z + ox, y = (vy + 0.5) * z + oy;
+      if (x >= ax && x <= bx && y >= ay && y <= by) set.add(u.id);
+    }
+    return set;
+  }
+  const FORM = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2], [2, -2], [-2, 2], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 2], [-4, -2], [2, 4], [-2, -4], [4, -2], [-4, 2], [-2, 4], [2, -4]];
+  function shipGroupSend(tile) {
+    const h = game.human, map = game.map, W = game.W, H = game.H;
+    const list = h.units.filter(function (u) { return u.type === UT.WARSHIP && u.active && view.shipPick.has(u.id); });
+    if (!list.length) { shipPickClear(); return false; }
+    const port = game.structNear(tile, 3);
+    if (port && port.type === UT.PORT && port.owner === h && port.built) {
+      for (const u of list) act({ k: 'dock', s: u.id, t: port.tile });
+      toast(list.length === 1 ? 'Schiff läuft in den Hafen ein' : list.length + ' Schiffe laufen in den Hafen ein');
+      shipPickClear(); snd('ship');
+      return true;
+    }
+    if (map.land[tile]) { toast('Wähle Wasser als Ziel'); snd('deny'); return true; }
+    const now = performance.now(), cx = tile % W, cy = (tile / W) | 0;
+    let sent = 0, k = 0;
+    view.shipOrders = (view.shipOrders || []).filter(function (o) { return !view.shipPick.has(o.id); });
+    for (const u of list) {
+      if (map.wcomp[u.tile] !== map.wcomp[tile]) continue;   // another sea: it cannot get there
+      // side by side around the goal, each on its own water of the same sea
+      let t = tile;
+      for (; k < FORM.length; k++) {
+        const x = cx + FORM[k][0], y = cy + FORM[k][1], c = y * W + x;
+        if (x >= 0 && y >= 0 && x < W && y < H && !map.land[c] && map.wcomp[c] === map.wcomp[tile]) { t = c; k++; break; }
+      }
+      act({ k: 'ship', s: u.id, t: t });
+      view.shipOrders.push({ id: u.id, t: t, at: now });
+      sent++;
+    }
+    if (!sent) { toast('Kein gewähltes Schiff kann dorthin'); snd('deny'); return true; }
+    view.shipAim = null;   // until the mouse moves again, only the order's lines
+    toast(sent === 1 ? 'Schiff nimmt Kurs' : sent + ' Schiffe nehmen Kurs');
+    return true;
+  }
   function shipTap(sx, sy, tile) {
     const h = game.human, hit = shipNear(sx, sy);
+    if (view.shipPick && view.shipPick.size) {
+      if (hit && !view.shipPick.has(hit.id)) shipPickClear();   // another ship alone: as before
+      else if (hit) { view.shipPick.delete(hit.id); snd('tap'); return true; }   // one out of the group
+      else if (!game.map.land[tile] || (game.structNear(tile, 3) || {}).type === UT.PORT) return shipGroupSend(tile);
+      else { shipPickClear(); return false; }
+    }
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
       if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, dein Hafen ruft es zurück');
@@ -2667,6 +3141,11 @@
       return;
     }
     if (aim) { aim.tile = tile; refreshAim(); snd('tap'); return; }
+    if (PIX && game.phase === 'play' && !menu) {
+      const had = pinU;
+      if (planeTap(tile)) return;
+      if (had) { pinU = null; shipCard(); }   // a click elsewhere lets go of the pinned card
+    }
     if (game.phase === 'play' && h.alive && !menu && shipTap(sx, sy, tile)) return;
     const pa = game.pfeile && !menu ? view.planAt(sx, sy) : null;
     if (pa !== null) { plans.splice(pa, 1); syncPlans(); toast('Pfeil entfernt'); snd('tap'); return; }
@@ -2734,6 +3213,8 @@
         if (!game || game.phase !== 'play' || aim || ghost || netOn) return;
         const r = cv.getBoundingClientRect();
         rdrag = { x0: e.clientX - r.left, y0: e.clientY - r.top, x: e.clientX - r.left, y: e.clientY - r.top, tile: view.tileAt(e.clientX - r.left, e.clientY - r.top), started: false, menu: false };
+        // begun on water (or off the map): a frame to pick own warships, not a thrust
+        rdrag.box = rdrag.tile < 0 || !game.map.land[rdrag.tile];
         try { cv.setPointerCapture(e.pointerId); } catch (err) { /* not capturable */ }
         closeRadial(); closeThrustCard();
         return;
@@ -2769,11 +3250,17 @@
       }
     });
     cv.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
+      if (e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); hoverX = e.clientX - r.left; hoverY = e.clientY - r.top; if (PIX && view) view.pointAt(hoverX, hoverY); hovCX = e.clientX; hovCY = e.clientY; hoverUnit(); if (PIX) shipCard(); }
       if (rdrag && e.pointerType === 'mouse') {
         rdrag.x = hoverX; rdrag.y = hoverY;
         if (!rdrag.started && Math.hypot(rdrag.x - rdrag.x0, rdrag.y - rdrag.y0) > 10) rdrag.started = true;
+        view.shipBox = rdrag.box && rdrag.started ? { x0: rdrag.x0, y0: rdrag.y0, x: rdrag.x, y: rdrag.y } : null;
         return;
+      }
+      // a group of ships picked: the mouse over water shows where they would go
+      if (e.pointerType === 'mouse' && view && view.shipPick && view.shipPick.size && game) {
+        const t = view.tileAt(hoverX, hoverY);
+        view.shipAim = t >= 0 && !game.map.land[t] ? { x: hoverX, y: hoverY } : null;
       }
       // version «Rohstoffe»: while the start point is being chosen the card follows the mouse
       if (e.pointerType === 'mouse' && game && game.res && game.phase === 'spawn' && ptr.size === 0) {
@@ -2811,6 +3298,7 @@
         if (!pinch) startPinch();
         const r = cv.getBoundingClientRect(), t = two(), z = pinch.z * t.d / pinch.d;
         pinch.sx = t.x - r.left; pinch.sy = t.y - r.top;
+        view.pointAt(pinch.sx, pinch.sy);
         view.zoomTo(pinch.wx, pinch.wy, pinch.sx, pinch.sy, z);
         // at the nearest or farthest zoom the fingers go on moving: measure from here, so that
         // turning back zooms at once
@@ -2825,7 +3313,22 @@
     const up = function (e) {
       if (rdrag && e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup')) {
         const d = rdrag;
-        rdrag = null; rdragEnd = performance.now(); rdragDrew = d.started;
+        rdrag = null; rdragEnd = performance.now(); rdragDrew = d.started; view.shipBox = null;
+        if (d.box && d.started) {
+          // the frame: pick the own warships inside it
+          if (e.type === 'pointerup') {
+            view.shipPick = shipPickIn(d.x0, d.y0, d.x, d.y); view.shipSel = -1;
+            const n = view.shipPick.size;
+            if (n) { toast((n === 1 ? '1 Schiff' : n + ' Schiffe') + ' ausgewählt: Rechtsklick aufs Wasser schickt sie hin'); snd('tap'); }
+            else toast('Keine eigenen Schiffe im Rahmen');
+          }
+          return;
+        }
+        if (!d.started && e.type === 'pointerup' && view.shipPick && view.shipPick.size) {
+          // a plain right click with a group picked: send it there
+          const t = view.tileAt(d.x0, d.y0);
+          if (t >= 0 && (!game.map.land[t] || (game.structNear(t, 3) || {}).type === UT.PORT) && shipGroupSend(t)) { rdragDrew = true; return; }
+        }
         if (d.started) {
           const t = view.tileAt(d.x, d.y), ok = planInfo && !planInfo.why && view.plan;
           if (e.type === 'pointerup' && ok && t >= 0 && game.pfeile) addPlan(t, dragWidth(), d.tile, planInfo);
@@ -2838,7 +3341,7 @@
       }
       if (!ptr.has(e.pointerId)) return;
       ptr.delete(e.pointerId);
-      if (ptr.size === 2) startPinch(); else { if (pinch) view.zoomFree(false, pinch.sx, pinch.sy); pinch = null; }
+      if (ptr.size === 2) startPinch(); else { if (pinch) { view.zoomFree(false, pinch.sx, pinch.sy); view.pointAt(-1, -1); } pinch = null; }
       if (stroke && !stroke.key) {
         if (e.type === 'pointerup' && !stroke.started) { const r = cv.getBoundingClientRect(); stroke.started = true; stamp(e.clientX - r.left, e.clientY - r.top); }   // a tap is one dab
         endStroke(e.type === 'pointerup');
@@ -2865,7 +3368,7 @@
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
       document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
     });
-    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
+    cv.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { hoverX = -1; hoverY = -1; hovCX = -1; if (view) view.pointAt(-1, -1); if (view) view.hoverUnit = null; if ($('hov')) $('hov').hidden = true; } });
     cv.addEventListener('contextmenu', function (e) {
       e.preventDefault();
       // the menu waits for the button to come up, so that a drag can become a thrust instead;
@@ -2880,7 +3383,7 @@
     const ZOOM_STEP = 1.3;   // one click of the wheel, and Q / E
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
-      if (e.shiftKey || (rdrag && rdrag.started)) { setRatio(ratio * 100 + (e.deltaY < 0 ? 5 : -5)); planKey = ''; return; }
+      if (e.shiftKey || (rdrag && rdrag.started && !rdrag.box)) { setRatio(ratio * 100 + (e.deltaY < 0 ? 5 : -5)); planKey = ''; return; }
       const r = cv.getBoundingClientRect();
       // The wheel in pixels (some browsers count lines or pages; a click of the wheel is about 100).
       // 10.12.2026 («zooming is too slow»): a click zooms by 30 % (ZOOM_STEP) and glides there
@@ -2892,12 +3395,13 @@
       const pinchPad = e.ctrlKey && Math.abs(d) <= 10;
       if (pinchPad) d *= 10;
       else if (Math.abs(d) < 2) return;
+      else if (cfg.wheelInv) d = -d;   // 16.12.2026: «Mausrad umkehren» in the settings (a mouse or driver that turns the wheel round)
       d = within(d, -300, 300);
       const f = Math.pow(ZOOM_STEP, -d / 100);
       if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
       else view.zoomGlide(e.clientX - r.left, e.clientY - r.top, f);
     }, { passive: false });
-    window.addEventListener('resize', function () { view.resize(); });
+    window.addEventListener('resize', function () { view.resize(); fitHud(); });
     document.addEventListener('visibilitychange', function () { last = performance.now(); G.Audio.hush(document.hidden); });
     const held = new Set();
     document.addEventListener('keyup', function (e) { const k = keyIn(e.key.toLowerCase()); held.delete(k); if (k === 'v') keyBrush(false); });
@@ -2918,6 +3422,7 @@
         else if (ghost) setGhost(null);
         else if (netOn) setNet(false);
         else if (aim) stopAim();
+        else if (view && view.shipPick && view.shipPick.size) { shipPickClear(); toast('Schiffe abgewählt'); }
         else if (!$('radial').hidden) closeRadial();
         else if (!$('sheet').hidden) closeBuild();
         else if (!$('modal').hidden && modalKind !== 'start' && modalKind !== 'starthelp' && modalKind !== 'lobby' && modalKind.indexOf('lv') !== 0) closeModal();
@@ -2943,10 +3448,9 @@
       if (k === 't') { setRatio(ratio * 100 - 10); return; }
       if (k === 'y') { setRatio(ratio * 100 + 10); return; }
       if (k === 'c') { $('bHome').click(); return; }
-      if (k === 'n') { if (game.netz) setNet(!(netOn && !quick)); return; }
+      if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
-      if (k === 'l' && e.shiftKey && PIX) { fillToggle(); return; }   // 13.12.2026: «Länder einfärben»
-      if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz) keyBrush(true, e.shiftKey); return; }
+      if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
         if (finePointer()) { setThrust(ring[(ring.indexOf(dragWidth()) + 1) % ring.length]); toast('Rechts ziehen: ' + THRUST_NAME[dragWidth()]); }
@@ -2998,14 +3502,68 @@
     $('rS').addEventListener('click', function () { radialAct('S'); });
     $('rW').addEventListener('click', function () { radialAct('W'); });
     $('sheetBody').addEventListener('click', onBuild);
-    $('modalCard').addEventListener('pointerdown', function () { techPress = true; });
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      techPress = true;
+      // 16.12.2026: with the mouse the cards of the research tree can be dragged sideways where the
+      // screen is too narrow for them (a finger scrolls by itself, Shift + wheel too)
+      const box = e.pointerType === 'mouse' && e.button === 0 && !e.target.closest('button') && e.target.closest('#techCard .ncards');
+      if (box && box.scrollWidth > box.clientWidth + 2) techDrag = { box: box, x: e.clientX, left: box.scrollLeft };
+    });
+    document.addEventListener('pointermove', function (e) { if (techDrag) techDrag.box.scrollLeft = techDrag.left - (e.clientX - techDrag.x); });
+    // 16.12.2026: the info panel follows a sideways swipe and goes (a third of its width, 60 to 90 px, or a
+    // quick flick); let go before, it slides back. A swipe on the tab brings it back (a tap does too).
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      const el = modalKind === 'tech' && e.button === 0 && e.target.closest('#techCard .nside, #techCard .ntab');
+      techSwipe = el ? { el: el, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false, tab: el.classList.contains('ntab') } : null;
+    });
+    document.addEventListener('pointermove', function (e) {
+      const w = techSwipe;
+      if (!w) return;
+      const dx = e.clientX - w.x, dy = e.clientY - w.y;
+      if (!w.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { techSwipe = null; return; }   // up or down: the window scrolls
+        if (Math.abs(dx) < 10) return;
+        w.on = true; w.el.style.transition = 'none';
+      }
+      w.dx = dx;
+      if (!w.tab) { w.el.style.transform = 'translateX(' + dx + 'px)'; w.el.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / (w.el.offsetWidth * 1.2))); }
+    });
+    const swipeEnd = function (e) {
+      const w = techSwipe;
+      techSwipe = null;
+      if (!w || !w.on) return;
+      techSwiped = performance.now();   // (the click after it is not a tap on a button under the finger)
+      const far = Math.abs(w.dx), quick = performance.now() - w.t < 300 && far > 35;
+      if (e.type !== 'pointercancel' && w.tab && far > 20) { techInfo(true); return; }
+      if (e.type === 'pointercancel' || w.tab || !(quick || far > Math.max(60, Math.min(90, w.el.offsetWidth / 3)))) { w.el.style.transition = 'transform .15s, opacity .15s'; w.el.style.transform = ''; w.el.style.opacity = ''; return; }
+      w.el.style.transition = 'transform .15s, opacity .15s'; w.el.style.transform = 'translateX(' + (w.dx > 0 ? 110 : -110) + '%)'; w.el.style.opacity = '0';
+      setTimeout(function () { techInfo(false); }, 150);
+    };
+    document.addEventListener('pointerup', swipeEnd);
+    document.addEventListener('pointercancel', swipeEnd);
+    $('modalCard').addEventListener('click', function (e) { if (performance.now() - techSwiped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+    // 16.12.2026: right click on a box of the research tree, or a finger held on it: into the queue
+    $('modalCard').addEventListener('contextmenu', function (e) {
+      const b = modalKind === 'tech' && e.target.closest('#techCard [data-act^="tsel:"]');
+      if (!b) return;
+      e.preventDefault();
+      techQueue(b.dataset.act.slice(5));
+    });
+    $('modalCard').addEventListener('pointerdown', function (e) {
+      const b = modalKind === 'tech' && e.pointerType !== 'mouse' && e.target.closest('#techCard [data-act^="tsel:"]');
+      if (!b) return;
+      const x = e.clientX, y = e.clientY;
+      techHold = { x: x, y: y, t: setTimeout(function () { techHold = null; techHeld = performance.now(); techQueue(b.dataset.act.slice(5)); }, 550) };
+    });
+    document.addEventListener('pointermove', function (e) { if (techHold && Math.abs(e.clientX - techHold.x) + Math.abs(e.clientY - techHold.y) > 12) { clearTimeout(techHold.t); techHold = null; } });
+    document.addEventListener('pointerup', function () { if (techHold) { clearTimeout(techHold.t); techHold = null; } });
     // a double click in the research tree starts the chosen step (its second click may land beside the box, see tsel)
     $('modalCard').addEventListener('dblclick', function (e) {
       if (modalKind !== 'tech' || !techSel || performance.now() - tselGo < 600 || e.target.closest('.tfund, [data-act="close"], [data-act="unis"]')) return;
       const box = document.querySelector('[data-act="tsel:' + techSel + '"]');
       if (box && box.classList.contains('can')) { tselAt = 0; act({ k: 'research', id: techSel, say: 'Forschung gestartet' }); }
     });
-    document.addEventListener('pointerup', function () { setTimeout(function () { techPress = false; }, 0); });
+    document.addEventListener('pointerup', function () { techDrag = null; setTimeout(function () { techPress = false; }, 0); });
     $('statTech').addEventListener('click', function () { if (game && game.lang) showTech(); });
     $('bTech').innerHTML = svg('flask', 20); $('bTech').addEventListener('click', function () { if (game && game.lang) showTech(); });   // stays hidden, the research is #techFab now
     $('techFab').innerHTML = svg('flask', 20) + '<span>Forschung</span>'; $('techFab').addEventListener('click', function () { if (game && game.lang) showTech(); });
@@ -3018,8 +3576,11 @@
       if (view && u && u.owner === (game && game.human) && G.REACH_ALL(u.type)) view.reachKind = u.type;
     });
     $('sheet').addEventListener('click', function (e) { if (e.target === this && performance.now() - sheetAt >= 350) closeBuild(); });
+    // a click beside the window closes it only if it also began there (not a drag out of the research tree)
+    let modalDown = null;
+    $('modal').addEventListener('pointerdown', function (e) { modalDown = e.target; });
     $('modal').addEventListener('click', function (e) {
-      if (e.target === this && (modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
+      if (e.target === this && modalDown === this && (modalKind === 'tech' || modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
       if (modalKind === 'res') {
         const dg = e.target.closest('[data-dig]');        // build or level up a plant from the table
         if (dg) { const i = +dg.dataset.dig, k = G.digOf(game.map.deposits[i].raw); act({ k: 'dig', d: i, say: k[0] + (game.dg && game.dg.lv[i] ? ' wird ausgebaut' : ' wird gebaut') }); renderRes(); return; }
@@ -3055,8 +3616,6 @@
       closeThrustCard();
     });
     $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
-    if ($('bSpur')) $('bSpur').addEventListener('click', spurToggle);
-    if ($('bFill')) $('bFill').addEventListener('click', fillToggle);
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }
@@ -3096,6 +3655,8 @@
       else if (h.spawnTile >= 0) view.flyTo(h.spawnTile % game.W, (h.spawnTile / game.W) | 0, 4);
     });
     $('bMenu').addEventListener('click', showMenu);
+    $('bUiLess').addEventListener('click', function () { setUi(-1); });
+    $('bUiMore').addEventListener('click', function () { setUi(1); });
     $('bFull').addEventListener('click', fsToggle);
     document.addEventListener('fullscreenchange', function () { fsShow(); view.resize(); });
     document.addEventListener('webkitfullscreenchange', function () { fsShow(); view.resize(); });
@@ -3104,7 +3665,7 @@
       if (!b || !game || game.phase !== 'play' || !game.human.alive) return;
       if (b.dataset.grp !== undefined) { setGroup(+b.dataset.grp); return; }
       if (b.dataset.fleet) { showFleet(); return; }
-      if (b.dataset.unis) { showUnis(); return; }
+      if (b.dataset.unis) { showTech(); return; }
       const t = +b.dataset.t;
       if (aim) stopAim();
       closeRadial(); if (!$('sheet').hidden) closeBuild();
@@ -3145,7 +3706,7 @@
     requestAnimationFrame(frame);
     const gap = now - frameAt;
     frameAt = now;
-    if (!MESS && !(game && game.opts && game.opts.test)) { simulate(now); drawFrame(now); return; }
+    if (!MESS) { simulate(now); drawFrame(now); return; }
     const t0 = performance.now();
     simulate(now);
     drawFrame(now);
@@ -3163,7 +3724,7 @@
     if (now - MS.at < 500) return;
     if (!MS.el) {
       MS.el = document.createElement('div');
-      MS.el.style.cssText = 'position:fixed;right:10px;top:64px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
+      MS.el.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99999;pointer-events:none;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;border-radius:4px;white-space:pre';
       document.body.appendChild(MS.el);
     }
     const el = now - MS.at, fps = MS.at ? MS.fr * 1000 / el : 0;
@@ -3174,11 +3735,9 @@
       if (MS.tk >= 0 && game.ticks >= MS.tk) MS.tps = (game.ticks - MS.tk) * 1000 / (now - MS.tkAt);
       MS.tk = game.ticks; MS.tkAt = now;
     }
-    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats, tm = G.tickMs || [];
-    let ts = 0, tw = 0; for (let k = 0; k < tm.length; k++) { ts += tm[k]; if (tm[k] > tw) tw = tm[k]; }
+    const pm = performance.memory, pw = G.PixWorld && G.PixWorld.stats;
     MS.el.textContent = fps.toFixed(0) + ' Bilder/s   Abstand ' + med.toFixed(1) + ' / 95 % ' + p95.toFixed(0) + ' ms\n' +
       'über 33 ms: ' + slow + ' von ' + g.length + '   Skript ' + (MS.work / Math.max(1, MS.wn)).toFixed(1) + ' ms\n' +
-      'Simulation ' + (tm.length ? (ts / tm.length).toFixed(2) : '-') + ' ms/Tick, schlimmster ' + tw.toFixed(1) + ' ms (letzte ' + tm.length + ')\n' +
       'Ticks/s ' + MS.tps.toFixed(1) + (pm ? '   Heap ' + (pm.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : '') +
       (pw && pw.bytes ? '   Kacheln ' + (pw.bytes / 1048576).toFixed(0) + ' MB' : '') + '\n' +
       (view && view.glOn ? 'Grafikkarte' : '2D') + '   DPR ' + (window.devicePixelRatio || 1) + '   ' + innerWidth + '×' + innerHeight;
@@ -3237,6 +3796,7 @@
     if (game && !paused) alpha = Math.min(1, (now - stateAt) * (mp ? 1 : speed) / 100);
     refreshGhost();
     if (game) updatePlan(now);
+    if (pinU && PIX) pinPlace();
     const held = G.heldKeys;
     if (held && held.size && game && $('modal').hidden) {
       const d = dt * 0.75;
@@ -3331,8 +3891,6 @@
     $('bPause').innerHTML = svg('pause', 18);
     $('bHome').innerHTML = svg('home', 18);
     $('bRes').innerHTML = svg('table', 18);
-    if ($('bSpur')) $('bSpur').innerHTML = '<b>B</b>';
-    if ($('bFill')) $('bFill').innerHTML = '<b>L</b>';
     $('bNet').innerHTML = svg('net', 18);
     // dots close together (more troops here) and far apart (fewer)
     const dots = function (pts) { return '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.1" fill="currentColor"/>'; }).join('') + '</svg>'; };
@@ -3362,7 +3920,8 @@
     G.bgTimer(bgStep, 100);
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
-      toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
+      setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
+      ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };
     if (G.Markt) G.Markt.wire();
