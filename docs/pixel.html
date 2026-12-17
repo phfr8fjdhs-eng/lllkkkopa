@@ -20927,6 +20927,16 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
     // 17.12.2026: zooming out from the near stage (the middle one locked, View.glideStep), the near tiles
     // over it with their overlay, their share by the zoom (ZB), as zooming in
+    // (and before that, while the near look is not there yet or only a little, the near tiles under the view
+    // go onto the graphics card ahead, within the frame's budget, picture and overlay)
+    if (lv === 1 && FL === 1 && ctx.gl && GLX.upLeft > 0) {
+      const F0 = fieldsOf(0);
+      for (let ty = Math.floor(v.vy0 / F0); ty * F0 < v.vy1 && GLX.upLeft > 0; ty++) for (let tx = Math.floor(v.vx0 / F0); tx * F0 < v.vx1 && GLX.upLeft > 0; tx++) {
+        const c0 = CACHE.get(keyOf(0, tx, ty));
+        if (!c0 || !c0.cv) continue;
+        if (glPre(ctx, c0.cv)) { const o0 = overlay(g, c0, K, viewObj, false); if (o0) glPre(ctx, o0); }
+      }
+    }
     if (lv === 1 && FL === 1 && ZB > 0.004) {
       ctx.globalAlpha = Math.min(1, ZB);
       for (const t of drawn) {
@@ -20967,6 +20977,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (!t2 || !t2.cv) continue;
       t2.seen = FRAME;
       if (a0 !== undefined) {
+        // (17.12.2026: onto the graphics card within the frame's budget, picture and overlay; twelve new near
+        // tiles in one frame were a stall of 45 ms on the way in)
+        if (ctx.gl) { const o3 = withOv === false ? null : overlay(g, t2, K, viewObj, false); if (!glTake(ctx, t2.cv) || (o3 && !glTake(ctx, o3))) continue; }
         if (t2.shown === undefined) t2.shown = now;
         const f = t2.shown ? Math.min(1, (now - t2.shown) / S.fadeMs) : 1;
         if (f >= 1 && t2.shown) t2.shown = 0;
