@@ -21,7 +21,7 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 1.3 Eroberung, Grenzen, Kessel | zur Prüfung | Blackout / Sitzung 17.12. (Claude) | `plan5/1-3-front` → `plan5/zellen` | – | 17.12. | Stopp-Punkt 2 nicht erreicht: Tick mit Zellen −21 % statt mindestens −30 % (`budget.js` voll, zwei Läufe: 9.01 → 7.16 ms, 9.91 → 7.79 ms). Eroberung halbiert (2.8 → 1.3 ms, Ziel aus dem Plan erfüllt), aber Dichte (≈3 ms) und Bots (≈2 ms) sind unverändert, die kommen erst in 1.4. Gebaut: Gelände pro Zelle (`cSpd`, `cDef`, `cRiv`), abgeschnittene Teile und Kessel über Zellen; Tempo in 5 %; alle Tests grün ausser `pingpong.js` mit Zellen: 1 Fall in 16 Spielen (Serbien knapp über `capFrom`, kein Ping-Pong), ohne Zellen 0 in 16. Entscheid offen für die Menschen: 1.4 trotzdem machen (der Plan schätzt dort 3 bis 5 ms), oder Plan 5 hier lassen. Ausprobiert und verworfen: ein Feld pro Zelle in der Warteschlange (kein Gewinn) Nachtrag 17.12.: Blackout lässt weitermachen («danach mach weiter, wenn nichts mehr offen ist»). Ping-Pong gelöst mit neuer Regel `G.LANG.lossMax` = 20 % pro Sekunde für alle Angriffe zusammen (Wunsch Blackout, eigener PR #51 auf `main`, Szene 238), hier mitgemergt: `pingpong.js` mit Zellen 0 Fälle in 16 Spielen pro Kampfsystem. Prüfsummen ohne Schalter gleich wie der PR-Stand. In `plan5/zellen` gemergt |
 | 1.4 Bots, Dichte | zur Prüfung | Blackout / Sitzung 17.12. (Claude) | `plan5/1-4-bots` → `plan5/zellen` | – | 17.12. | gemergt. Bots: `boatPlan` über Zellen (`boatDst`), Bots 1.6–2.2 → 0.8–1.0 ms. Dichte nicht umgebaut: rechnet auf dem Raster der Aufstellung (16 × 16), mit Zellen nicht billiger; ein Umbau wäre eine Regeländerung. Tick gepaart −32 % / −29 % (11.31 → 7.68, 12.18 → 8.64 ms, Rechner langsamer als vorhin). Schätzung 3–5 ms widerlegt. `worker.js` mit Zellen einmal wackelig (Reich bleibt bei 30 Feldern; kam auch ohne Zellen schon vor), beim zweiten Lauf grün. Szene der Ping-Pong-Regel ist jetzt 239 (238 auf `main` vergeben) |
 | 1.5 Anzeige | zur Prüfung | Blackout / Sitzung 17.12. (Claude) | `plan5/1-5-anzeige` → `plan5/zellen` | – | 17.12. | gemergt. Pixel: Überlagerung rundet über Zellen (`m.cell`), nah runde Bögen statt Treppen, mittel und weit wie ohne Schalter (Bilder nah/mittel/weit gemacht). Normal: Welle 0.2 bis 1 s nach Tempo der Front. Ohne Schalter bitgenau gleich, Überlagerung dabei 40 → 28 ms pro Kachel; mit Schalter 54 ms (im Worker der Kacheln). Schübe (`test/schuebe.js`): Ziel 0.3 nicht erreicht, mit jeder Welle 0.7 bis 0.95; die Schübe macht die Simulation (Stücke im Takt der Ticks, Angriffe laufen an und aus), nicht die Anzeige. **Offen für die Menschen:** Lenno spielt es und sagt, ob es gleichmässig wirkt; Plan 2 (Sicht) weiss, dass `overlay` jetzt `m.cell` kennt (nur mit Schalter). Budget nach 1.5: 13.54 → 8.50 ms (−37 %, Rechner gerade langsam). Ping-Pong-Szene jetzt 240 (239 auf `main` vergeben) |
-| 1.6 Spiegel | in Arbeit | Blackout / Sitzung 17.12. (Claude) | `plan5/1-6-spiegel` → `plan5/zellen` | Spiegel `src/05b_sync.js` (`SyncOut`, `SyncIn`), `test/worker.js` | 17.12. | geänderte Zellen statt Felder hinüber |
+| 1.6 Spiegel | zur Prüfung | Blackout / Sitzung 17.12. (Claude) | `plan5/1-6-spiegel` → `plan5/zellen` | – | 17.12. | gemergt. Geänderte Zellen gehen als Zelle und Besitzer (`msg.cells`), Spiegel gleich (`worker.js` ohne und mit Schalter, Pixel und Lang; `budget.js` mit `TEILE=1`: 0 Felder anders). **«Fertig, wenn» nicht erreicht:** Felder 4.5 → 0.3 kB (15-mal kleiner), aber die Nachricht nur 53.1 → 46.1 kB. Den Grossteil macht die Aufstellung der anderen Reiche (`players.post`, 26–28 kB); auch ohne jedes Feld wäre 5-mal kleiner unmöglich. Kein zweiter Versuch, weil er rechnerisch nicht reichen kann: Entscheid für die Menschen, siehe Schlussbericht |
 | 1.7 Alten Besitz weg | frei | | | | | braucht 1.6, eine Woche Test |
 | 2.1 Pixel messen | frei | | | | | braucht 0.3. Phase 2: nicht nötig, gemessen am 17.12. (Minute 30 im Container: kein Hinweis, dass die Pixel-Version an Grafikkarte oder Kachel-Workern hängt; Lennos Nachmessung entfällt) |
 | 2.2 Landschaft backen | frei | | | | | braucht 2.1 |
@@ -36,7 +36,7 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 
 ## Gesperrte Stellen gerade
 
-- Schritt 1.6 (bis fertig): siehe Zeile 1.6 oben
+- keine (Sitzung 17.12. beendet, nach 1.6 gestoppt wie im Auftrag)
 
 ## Letzte Messwerte
 
@@ -54,3 +54,29 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 17.12. | nach 1.3 (Stopp-Punkt), `budget.js` voll ohne / mit `ZELLEN=1`, zwei Läufe | Tick 9.01 / 7.16 und 9.91 / 7.79 ms (−21 %), 95 % 15.0 / 12.4 und 17.1 / 12.9, 99 % 19.0 / 16.7 und 22.0 / 18.7; Eroberung 2.66 / 1.28 und 2.95 / 1.38 ms; Dichte 2.94 / 2.90 und 3.22 / 3.17; Bots 1.94 / 1.63 und 2.17 / 1.77; Nachricht 52.2 / 49.7 kB; Arrays 343 / 358 MB |
 | 17.12. | nach 1.4, `budget.js` voll ohne / mit `ZELLEN=1`, zwei Läufe gepaart | Tick 11.31 / 7.68 und 12.18 / 8.64 ms (−32 / −29 %); Eroberung 3.12 / 1.54 und 3.36 / 1.73; Dichte 3.73 / 3.64 und 3.98 / 4.11; Bots 2.80 / 0.90 und 3.01 / 1.01; Nachricht 53.1 / 50.1 kB; Arrays 343 / 367 MB |
 | 17.12. | nach 1.5, `budget.js` voll ohne / mit `ZELLEN=1` | Tick 13.54 / 8.50 ms (−37 %), 99 % 28.0 / 19.9; Eroberung 3.76 / 1.74; Dichte 4.28 / 3.97; Bots 3.42 / 1.00; Nachricht 53.1 / 50.1 kB; Arrays 349 / 376 MB |
+| 17.12. | nach 1.6, `budget.js` voll ohne / mit `ZELLEN=1`, `TEILE=1` | Tick 10.74 / 7.31 ms (−32 %), 99 % 24.6 / 19.1; Eroberung 3.05 / 1.48; Dichte 3.48 / 3.47; Bots 2.52 / 0.82; Nachricht 53.1 / 46.1 kB (davon Felder 4.5 / 0.3, Aufstellung der anderen 28.3 / 26.2); Heap 44 / 44 MB; Arrays 343 / 371 MB |
+
+## Schlussbericht Sitzung 17.12. (Schritte 1.0 bis 1.6, Claude für Blackout)
+
+Gemessen mit `budget.js` voll (Erde, Langes Spiel, 150 Bots und Nationen, im Worker wie im Browser), ohne / mit Schalter, gleicher Stand (nach 1.6). Tempo mit `kampf.js zellen`.
+
+| Was | ohne Zellen | mit Zellen | Änderung |
+| --- | --- | --- | --- |
+| Tick Mittel | 10.74 ms | 7.31 ms | −32 % |
+| Tick 99 % | 24.6 ms | 19.1 ms | −22 % |
+| davon Eroberung / Dichte / Bots | 3.05 / 3.48 / 2.52 ms | 1.48 / 3.47 / 0.82 ms | Eroberung −51 %, Bots −67 %, Dichte gleich |
+| Nachricht Worker → Seite | 53.1 kB | 46.1 kB | −13 % (Felder 4.5 → 0.3 kB) |
+| Speicher | Heap 44 MB, Arrays 343 MB | Heap 44 MB, Arrays 371 MB | +28 MB (Zellschicht, Besitz pro Zelle) |
+| Tempo der Eroberung | – | 4 Szenarien | −3.0 % bis +1.7 % (Grenze 5 %) |
+
+Der Rechner streut stark (derselbe Stand mass ohne Zellen 9.0 bis 13.5 ms). Darum sind immer Läufe direkt hintereinander gepaart. Über alle Paare seit 1.4 liegt der Gewinn bei −29 bis −37 %.
+
+Bilder der Pixel-Version mit Schalter (Erde, nah / mittel / weit): `doku/plan-5-bilder/pixel-zellen-nah.png`, `-mittel.png`, `-weit.png`. Nah ist die Grenze rund, mittel und weit sieht man keinen Unterschied zu ohne Schalter.
+
+**Was nicht erreicht ist und was die Menschen entscheiden:**
+- 1.5: Schübe auf dem Bildschirm (Ziel Streuung 0.3) nicht erreicht. Die Schübe kommen aus der Simulation (Angriffe laufen an und aus), die Anzeige glättet sie nicht. Lenno soll spielen und sagen, ob es sich gleichmässig anfühlt.
+- 1.6: Nachrichten 5-mal kleiner ist mit Zellen nicht möglich, weil die Felder nur noch etwa 8 % der Nachricht sind. Ein möglicher nächster Schritt, nicht gebaut: die Aufstellung der anderen Reiche nur als Änderung schicken (bis 26 kB weniger, geschätzt).
+- Die Dichte (Aufstellung, etwa 3.5 ms) ist jetzt der grösste Teil des Ticks. Mit Zellen wird sie nicht billiger. Ein Umbau wäre eine Regeländerung und ist nicht Teil von Plan 5.
+- 1.7 (alten Weg löschen) und Phase 3 sind nicht gemacht, wie im Auftrag. Phase 2 ist nicht nötig (gemessen am 17.12.).
+- Neue Regel ausserhalb des Plans, auf Wunsch von Blackout: `G.LANG.lossMax` = 20 % pro Sekunde gegen Ping-Pong (PR #51 auf `main`, Szene 240; in `plan5/zellen` schon drin).
+
