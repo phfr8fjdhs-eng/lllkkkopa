@@ -4,17 +4,46 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Pixel-Version: die Grenze überall gleich weit (17.12.2026, Szene 230)
+## Pixel-Version: die Grenze überall gleich weit (17.12.2026, Szene 236)
 Aus dem Spielen: «Die Felder laden unterschiedlich schnell, auf dem einen ist mein Land weiter als auf dem anderen, die Grenze verschiebt sich kurz; Linien; beim Angreifen ein Feld, wo das Land weg ist, dann kommt es wieder.» Nur Anzeige (`src/06j_pixworld.js`), die Simulation ist unverändert.
 - **Ursache 1:** Die Überlagerung (Länder, Grenzen, Nebel) jeder Kachel wurde im Worker gerechnet, sobald die Kachel mit der letzten fertig war, also jede zu einem anderen Tick. Die Kacheln liefen auseinander, bis zu 11 s (`test/grenznaht.js`). Die Taktung vom 15.12. (`ovBeat`) setzte nur das Auflegen zusammen, nicht den Stand.
 - **Neu in Runden** (`RND`, `rndStart`): Alle `ovBeat` ms, wenn die letzte Runde liegt, fragen alle Kacheln im Bild, deren Land sich geändert hat, im selben Bild an (gleicher Tick), und sie kommen zusammen aufs Bild, wenn alle zurück sind (höchstens `ovHold` ms, neu 1500 statt 120). Der Übergang dauert so lange wie der Abstand zur letzten Runde (`FADEMS`, mindestens `ovFadeMs`, höchstens 0,6 s), damit die Grenze auf langsamen Geräten gleitet statt steht und springt; Handys ohne Übergang wie bisher.
 - **Ursache 2:** Eine neue Kachel wartete im Worker hinter der ganzen Runde (bis 2 s ohne Länder). Die Aufträge warten jetzt auf der Seite (`OVQ`, `ovPump`), ein Worker bekommt einen auf einmal, neue Kacheln zuerst. Eine Kachel, die neu gezeichnet wird, behält ihre Überlagerung auch, während diese gerade gerechnet wird; die Antwort für die alte Kachel wird verworfen.
 - **Gemessen** (`grenznaht.js welt 12 6`, dieser Rechner, 1 Überlagerungs-Worker, etwa 120 ms pro Kachel): Kamera still: Nähte vorher in 92–98 % der Bilder, bis 108 Ticks auseinander; nachher 0 %. Kamera bewegt (`PAN=1`): vorher 93–95 %, bis 80 Ticks; nachher 40–59 %, bis 23 Ticks (eine neue Kachel ist frischer als die anderen bis zur nächsten Runde). Kacheln ohne Länder seltener. `ausbreitung.js`: vorher 5,4 Wechsel pro Sekunde mit je 1,2 Kacheln, nachher 1,5 mit je 4 bis 5 (alle zusammen); auf schnelleren Rechnern mit 2 Workern sind die Runden kürzer. `PHONE=1`: keine Nähte. `zoomladen.js` wie vorher.
 
-## Forschung schliessen, Mausrad umkehren (16.12.2026, Szene 229)
+## Forschung schliessen, Mausrad umkehren (16.12.2026, Szene 235)
 Aus dem Spielen: «Bei der Forschung komme ich nicht mehr raus» und «das Mausrad zoomt verkehrt, auf dem anderen PC geht es». Nur Bedienung, die Simulation ist unverändert.
 - **Forschung:** Kreuz oben rechts (`#techCard .tx`), es bleibt beim Scrollen sichtbar; «Schliessen» stand nur ganz unten unter dem Baum. Ein Klick neben das Fenster schliesst es jetzt auch (wie Escape). Damit ein Ziehen im Baum, das neben dem Fenster endet, nichts schliesst, zählt der Klick nur, wenn er auch dort begann (`modalDown`, gilt für alle Fenster).
 - **Mausrad:** Einstellung «Mausrad umkehren» (`cfg.wheelInv`, gespeichert im Browser, pro Gerät). Dreht die Zoomrichtung des Mausrads um; das Zusammenziehen auf dem Touchpad (Ctrl + Rad) bleibt, wie es ist. Ursache auf dem einen PC ist vermutlich die Maussoftware oder Windows, die die Scrollrichtung umdreht.
+## Langes Spiel: Krieg kostet mehr Gold (17.12.2026, Szene 234)
+Wunsch: «dass der Krieg noch ein bisschen mehr Gold kostet». `G.LANG.warGold` 5 → 8: ein laufender Angriff auf ein Reich kostet 80 statt 50 Gold pro 1000 angezeigte Truppen und Sekunde (100K Truppen: 8K pro Sekunde), gegen Bots die Hälfte, freies Land nichts. Nationen schicken dadurch weniger Truppen (nur was sie 30 s lang bezahlen können, `G.AI_WAR_SECS`). Szene 226 nennt die neue Zahl.
+
+## Pixel-Version: Bauleiste wieder mit einfachen Zeichen (16.12.2026)
+Wunsch: unten in der Bauleiste waren 3D-Bilder statt richtiger Symbole. Jetzt wieder die einfachen Zeichen wie früher (`svg(icon)` statt `pxIcon` in `hotbar`, `src/07_ui.js`). Baumenü und Ausbaukarte unverändert.
+- **Nur vorläufig:** Später kommen eigene Pixel-Symbole. Wer am Pixel-Stil arbeitet, darf diese Zeichen ersetzen (Hinweis «HOTBAR SIGNS» im Code).
+
+## Langes Spiel: Beute ist nur das Gold des Eroberten (16.12.2026, Szene 232)
+Wunsch: Gold gibt es erst, wenn ein Reich ganz erobert ist, und dann das Gold, das es noch hat, nicht Gold pro Feld. Bisher kam dazu eine Prämie nach Landgrösse (60 pro Feld seiner grössten Fläche, bei Bots plus 60 000, seit Szene 226 ein Drittel davon).
+- `bounty` gibt im Langen Spiel 0, `G.LANG.lootShare` entfernt. Es bleibt das Gold des Eroberten: von Nationen alles, von Spielern und Bots die Hälfte (`lootValue`). Klassisch unverändert.
+- Das Fenster eines Lands zeigt «Eroberung bringt X Gold (sein Gold)».
+
+## Langes Spiel: Nationen schlagen zuerst aus der Ferne, Bots nur zurück (16.12.2026, Szene 232)
+Wunsch aus dem Gespräch: statt nur mit Truppen sollen Länder strategisch kämpfen, mit U-Booten, Bombern und Spionen. Plan 4, Schritt 2 (`doku/plan-4-wirtschaft.md`); die Ruhephase selbst baut eine andere Sitzung.
+- Bis jetzt bauten Nationen im Langen Spiel weder Flugplatz noch Bomber und schickten keine Spione; ein Silo hatten sie meist erst ab Minute 16.
+- **Neu** (`src/05_ai.js`): `AI.langStrike` (Spion, Bomber ab Stufe 4, Marschflugkörper auf Flugabwehr oder Gebäude, höchstens alle 15 bis 30 s), `AI.armed`, `AI.strikeTile`, `AI.fields`. Vor einem Angriff mit Truppen auf ein Reich wartet die Nation `G.AI_PREP` = 20 s und schlägt in dieser Zeit aus der Ferne; beim Zurückschlagen schlägt sie auch aus der Ferne. In `construct` früh ein Silo, danach ein Flugplatz (Flugplätze zählen nicht mehr als Silo). Bots greifen nur an, wer sie angreift.
+- Gemessen mit drei Startwerten: siehe Plan 4. Klassisches Spiel unverändert (Prüfsumme gleich).
+
+## Langes Spiel: Land bringt kein Gold (16.12.2026, Szene 230)
+Mit «Krieg kostet Gold» (Szene 226) kam auch Gold vom Land: 0,09 · Felder^0,75 pro Tick, bei 60 000 Feldern etwa 3 400 Gold pro Sekunde. Wunsch: wieder weg. Wer angreift, zahlt dafür, damit man weniger angreift; bringt jedes eroberte Feld Gold, gleicht sich das wieder aus.
+- `goldRate` ohne Land, `G.LANG.landGold` und `landExp` entfernt. Die Kriegskosten und die Beute zu einem Drittel bleiben.
+- Klassisch und «Rohstoffe» unverändert (Prüfsumme von `stress.js` gleich), `lang.js` prüft, dass Land kein Gold bringt.
+
+## Nationen übers Meer lassen dir Ruhe (16.12.2026, Szene 229)
+Aus dem Spielen: «ich werde nonstop angegriffen von Tunesien… alle fünf Sekunden schickt er Boote», und dazu der Wunsch: Wer auf einer anderen Insel sitzt, soll nicht dauernd Boote schicken. Greift man ihn an, darf er zurückschlagen und auch etwas Land nehmen, aber nicht mit zu vielen Truppen, und er soll einen nicht dauernd unter Druck setzen.
+- **Ursache:** Eine Nation ohne Nachbarn an Land (`overseas` in `src/05_ai.js`) nimmt ihren Erzfeind und schickt bei jedem zweiten Zug (alle 4 bis 8 s) ein Boot mit einem Viertel ihrer Truppen, höchstens zwei unterwegs. Nachgestellt (zwei Inseln, der Spieler fängt jede Landung ab): 41 Boote in 15 Minuten, eins alle 20 s.
+- **Jetzt** (`G.AI_SEA`, `noteHits`, `seaCap`, `sail`): Eine Nation schickt einem Spieler höchstens alle 120 s ein Boot. Hat der Spieler sie in den letzten 60 s angegriffen, darf sie alle 20 s antworten, aber höchstens mit so vielen Truppen wie sein grösster Angriff auf sie. Das gilt für alle Boote einer Nation auf einen Spieler (auch die zufälligen an fremde Küsten, `boat`). Nationen gegen Nationen und Bots, und Angriffe übers Land, sind unverändert.
+- **Gemessen** (gleiche Lage): 8 statt 41 Boote in 15 Minuten. Landet der Spieler 5 Minuten lang jede Minute mit 20 000, antwortet die Nation zweimal mit 41 000 und 48 000 (ihre Landungen zusammengezählt), der Spieler gewinnt trotzdem Land (12 000 gegen 6800 Felder). Danach wieder Ruhe.
+- Ein abgefangener Angriff gilt kurz als Angriff (der Gegenangriff trifft auf ihr Land): danach darf die Nation einmal klein antworten.
 
 ## Langes Spiel: Fabriken bringen mehr, Häfen weniger (16.12.2026, Szene 228)
 Frage aus dem Spiel: Was lohnt sich am meisten? Gemessen mit dem neuen `test/lohnt.js` (flache Karte in der Grösse der Erde, jedes Gebäude allein, Tabelle in `doku/langes-spiel.md`, «Was sich lohnt»). Ein Hafen auf Stufe 3 mit einem Partner weit weg bezahlte sich in gut einer Minute, ein Flugplatz in 8, eine Fabrik mit Stadt in 2,4. Wunsch: Fabriken mehr Gold, Häfen weniger, Flugplätze etwas mehr.

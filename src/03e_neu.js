@@ -196,7 +196,7 @@
   }
   G.NEUES = [
     {
-      n: 230, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
+      n: 236, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
       text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
       map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },
       me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
@@ -206,13 +206,73 @@
       loop: [3, 4, function (Q) { if (Q.me.tiles < 7000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
     },
     {
-      n: 229, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
+      n: 235, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
       text: 'Aus dem Forschungsfenster kommst du jetzt leichter heraus: Oben rechts steht ein Kreuz, das beim Scrollen sichtbar bleibt (vorher war «Schliessen» ganz unten unter dem Baum), und ein Klick neben das Fenster schliesst es auch, wie Escape. Zoomt das Mausrad auf einem Gerät verkehrt herum, weil Maus oder Treiber es umdrehen, kannst du es unter Menü, Einstellungen, «Mausrad umkehren» umschalten. Das gilt nur für dieses Gerät.',
       map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
       me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
       foes: [], allow: ALL, quest: none,
       events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
       tips: [{ text: 'Forschung öffnen: das Kreuz oben rechts oder ein Klick daneben schliesst sie.', el: '#techFab' }]
+    },
+    {
+      n: 234, date: '17.12.2026', title: 'Langes Spiel: Krieg kostet mehr Gold', lang: true,
+      text: 'Ein Angriff auf ein anderes Land kostet jetzt 80 statt 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte, freies Land weiterhin nichts. Ein Angriff mit 100K Truppen kostet also 8K Gold pro Sekunde. Oben links siehst du, was dein Angriff gerade kostet und was der Krieg insgesamt gekostet hat.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 30, function (Q) { const me = Q.me; me.troops = Math.max(me.troops, 1000000); Q.g.attack(me, Q.foe[0].id, me.troops * 0.2, -1, -1, 0); }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet, mit Gold pro Sekunde.', el: '#warBox' }]
+    },
+    {
+      n: 233, date: '16.12.2026', title: 'Langes Spiel: sofort angreifen, Nationen warten zuerst', lang: true, lock: true,
+      text: 'Du musst nicht mehr zuerst eine Uni bauen und forschen, bevor du andere Länder angreifen darfst: Nach der kurzen Schonfrist am Anfang geht es sofort. Die Nationen dagegen lassen dich am Anfang in Ruhe: Sie greifen Spieler und andere Nationen erst an, wenn ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten, oder wenn du sie zuerst angreifst. Hier greifst du Brenna gleich an.',
+      map: { w: 300, h: 160, seed: 1233, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 150, 160], troops: 600000, gold: 500000 },
+      foes: [{ name: 'Brenna', x: 230, y: 80, box: [150, 0, 300, 160], troops: 200000, gold: 500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, -1, 0); }]]
+    },
+    {
+      n: 231, date: '16.12.2026', title: 'Langes Spiel: Nationen schlagen zuerst aus der Ferne', lang: true,
+      text: 'Bevor eine Nation ein Land mit Truppen angreift, schwächt sie es aus der Ferne: Sie schickt einen Spion, Marschflugkörper auf die Flugabwehr und die Städte und ab Forschungsstufe 4 Bomber. Die Truppen kommen erst 20 Sekunden später. Wer sie angreift, bekommt die Antwort auch aus der Luft. Dafür bauen Nationen früh ein Raketensilo und später einen Flugplatz. Bots greifen nur noch an, wer sie angreift. Hier greifst du Varnholm an, und Varnholm schlägt mit Marschflugkörpern zurück.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 400000, gold: 2000000, build: [[UT.CITY, 60, 50, 6], [UT.CITY, 70, 115, 4], [UT.SAM, 100, 80]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 400000, gold: 20000000, ai: true, build: [[UT.CITY, 230, 50, 5], [UT.CITY, 240, 115, 4], [UT.SILO, 260, 80, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 40, function (Q) { const g = Q.g, me = Q.me; g.attack(me, Q.foe[0].id, me.troops * 0.15, -1, -1, 0); }],
+      tips: [{ text: 'Schau auf Varnholm: Nach deinem Angriff fliegen Marschflugkörper auf deine Flugabwehr und deine Städte.', el: '#warBox' }]
+    },
+    {
+      n: 232, date: '16.12.2026', title: 'Langes Spiel: Beute ist nur das Gold des Eroberten', lang: true, lock: true,
+      text: 'Gold gibt es erst, wenn ein Reich ganz erobert ist, und dann nur das Gold, das es noch hat: von Nationen alles, von Spielern und Bots die Hälfte. Die Prämie nach seiner Landgrösse (60 Gold pro Feld) gibt es im Langen Spiel nicht mehr. Hier eroberst du einen Bot mit gut 300 000 Gold und bekommst die Hälfte davon.',
+      map: { w: 300, h: 160, seed: 1231, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 200, 160], troops: 2000000, gold: 0 },
+      foes: [{ bot: 1, x: 250, y: 80, box: [200, 0, 300, 160], troops: 5000, gold: 300000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      events: [[6, function (Q) { Q.g.attack(Q.me, Q.foe[0].id, 1500000, -1, -1, 0); }]]   // (from 6 s: the first 5 s nobody may be attacked)
+    },
+    {
+      n: 230, date: '16.12.2026', title: 'Langes Spiel: Land bringt kein Gold', lang: true, lock: true,
+      text: 'Seit Krieg Gold kostet (Szene 226), brachte auch jedes Feld Gold, ein grosses Reich bis einige Tausend pro Sekunde. Das ist wieder weg: Wer angreift, zahlt dafür, und das Land soll es nicht wieder ausgleichen. Gold kommt vom Grundeinkommen (1 500 pro Sekunde, egal wie gross dein Land ist), von Städten und Fabriken, von Zügen, Schiffen und Flügen und als Beute beim Erobern.',
+      map: { w: 300, h: 160, seed: 1229, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 150, y: 80, box: [0, 0, 300, 160], troops: 300000, gold: 0 },
+      foes: [], allow: ALL, quest: none, cam: [150, 80, 2]
+    },
+    {
+      n: 229, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
+      text: 'Eine Nation auf einer anderen Insel schickte dir bisher etwa alle 20 Sekunden ein Boot, ohne Pause. Jetzt schickt sie dir höchstens alle 2 Minuten eines. Greifst du sie an, schlägt sie zurück, auch öfter, aber nur mit so vielen Truppen, wie dein grösster Angriff hatte: Sie drängt dich ein wenig zurück, ihr fresst euch nicht gegenseitig auf. Eine Minute nach deinem letzten Angriff hat sie sich beruhigt. Mit Nachbarn an Land ändert sich nichts. Hier landest du alle 2 Minuten auf Tunesien, und Tunesien antwortet mit einem kleinen Boot.',
+      map: { w: 200, h: 120, seed: 1229, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
+      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 600000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 150, y: 60, box: [100, 0, 200, 120], troops: 300000, ai: 1 }],
+      allow: ALL, quest: none, cam: [100, 60, 2],
+      loop: [6, 30, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
+        const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+        // the own island stays whole (the scene starts over), what Tunesien took goes back
+        for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W < 100 && g.map.land[t]) g.conquer(me, t);
+        me.troops = Math.max(me.troops, 600000);
+        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 20000);
+      }]
     },
     {
       n: 228, date: '16.12.2026', title: 'Langes Spiel: Fabriken bringen mehr, Häfen weniger', lang: true, lock: true,
@@ -233,7 +293,7 @@
     },
     {
       n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
-      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. Dafür bringt jetzt auch Land Gold, und Beute gibt es nur noch ein Drittel.',
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 80 Gold pro 1000 Truppen und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
       map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
       foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],

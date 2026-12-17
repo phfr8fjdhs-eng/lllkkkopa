@@ -41,7 +41,8 @@ check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(b
   check('nach einer Pause beginnt der Zähler neu, gesamt bleibt', near(p.warNow, L.warGold * 100) && near(p.warSum, L.warGold * 1100));
   p.gold = 0; b.warPay(at, p, nat);
   check('ohne Gold schrumpft der Angriff', near(at.troops, 1e6 * (1 - L.warStarve / 10)) && p.gold === 0 && p.warDry === b.ticks, Math.round(at.troops) + ' Truppen');
-  check('klassisch kein Kriegsgeld, Land bringt Gold', a.goldRate({ type: PT.NATION, tiles: 10000, cityLv: 0, cnt: new Array(64).fill(0) }) < b.goldRate({ type: PT.NATION, tiles: 10000, cityLv: 0, cnt: new Array(64).fill(0) }));
+  { const q = (n) => ({ type: PT.NATION, tiles: n, cityLv: 0, cnt: new Array(64).fill(0) });
+    check('Land bringt kein Gold (seit 16.12.2026 wieder)', b.goldRate(q(100)) === b.goldRate(q(100000)) && b.goldRate(q(100)) === 100 * G.LANG.gold && a.goldRate(q(100)) === 100); }
 }
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
 check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
@@ -270,14 +271,15 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   while (g.phase !== 'play' || g.ticks < g.immuneUntil) g.tick();
   const A = g.players[1], B = g.players[2], bot = { type: PT.BOT, id: 99, allies: new Map() };
   const tileOf = (p) => { for (const t of p.border) return t; return -1; };
-  check('Sperre: ohne Forschung kein Angriff auf Spieler', !g.mayWar(A, B) && g.attack(A, B.id, 1000, -1) === null && g.attackWhy === G.WAR_LOCK, g.attackWhy);
+  check('Keine Sperre für Menschen (Szene 233)', g.mayWar(A, B) && !g.actionsAt(A, tileOf(B)).locked);
+  const NA = { type: PT.NATION, id: 98, allies: new Map() };
+  check('Sperre: Nation wartet zuerst', !g.mayWar(NA, A), g.attackWhy);
   check('Sperre: Bots und freies Land gehen', g.mayWar(A, bot) && g.mayWar(A, null));
-  check('Sperre: Kreismenü zeigt den Grund', g.actionsAt(A, tileOf(B)).locked === true && g.actionsAt(A, tileOf(B)).why === G.WAR_LOCK);
   check('Sperre: klassisch und mit «Alle Forschung» nicht', a.mayWar(a.players[1], { type: PT.HUMAN, id: 5, allies: new Map() }) && (() => { const h = new G.Game(map, { seed: 99, bots: 0, me: 0, lang: true, allTech: true }); h.setup([{ name: 'A' }]); return h.mayWar(h.players[1], B); })());
   g.techDone(B, 'blitz'); g.langResearch();
-  check('Sperre: nach der ersten Forschung frei', B.warOk > 0 && g.mayWar(B, A));
+  check('Mensch nach der Forschung weiter frei', g.mayWar(B, A));
   g.declareWar(B, A);
-  check('Sperre: wer angegriffen wird, schlägt zurück', !A.warOk && g.mayWar(A, B));
+  check('Sperre: wer angegriffen wird, schlägt zurück', !A.warOk && g.mayWar(A, B) && g.atWar(A, B));
   const N = { type: PT.NATION, cityLv: L.warCity - 1 };
   g.langWarOpen(N); const before = !N.warOk;
   N.cityLv = L.warCity; g.langWarOpen(N);

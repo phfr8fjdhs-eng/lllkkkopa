@@ -1074,13 +1074,17 @@
       const have = ownBadge(h, b.t);
       return { b: b, key: it.key, cost: wait > 0 ? wait + ' s' : fmt(cost), poor: wait > 0 || (!rich && h.gold < cost), have: have, on: !!ghost && ghost.t === b.t };
     });
-    const sig = barGroup + ':' + (game.lang && G.PixDraw && G.PixDraw.ships ? 'S' : '') + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
+    const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
     if (sig === hotSig) return;
     hotSig = sig;
     // «Langes Spiel»: four tabs on top (key R goes to the next), the group's items below
+    // HOTBAR SIGNS (Blackout, 16.12.2026): the hotbar shows the plain signs again (svg(icon)), not the
+    // 3D pixel models from G.PixDraw.iconImg, which did not read as signs. This is only a stopgap until
+    // the real pixel icons come. To whoever works on the pixel style: you MAY replace these signs here
+    // with the new pixel icons (e.g. back to pxIcon or a new icon set) - no need to keep this stopgap.
     const items = cells.map(function (c) {
       return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(c.b.note) + '">' +
-        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? pxIcon(c.b.t, 60, 40, svg(c.b.icon, 28)) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : pxIcon(c.b.t, 46, 31, svg(c.b.icon, 22))) + '<span>' + c.cost + '</span></button>';
+        '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
     // in the groups ships and planes: the list of all own ships and planes in the air
@@ -1235,7 +1239,7 @@
     } else kind = p.type === PT.HUMAN ? 'Mitspieler' : 'Bot · baut nichts, greift nur viel Schwächere langsam an';
     let s = '<div class="who"><span class="dot big" style="background:' + p.css + '"></span><div><h2>' + (p.flag ? G.flagOf(p.flag) + ' ' : '') + esc(p.name) + '</h2><p>' + kind + '</p></div></div>';
     s += '<div class="facts">' + fact('Truppen', G.troopsSeen(game, p)) + fact('Gold', me && game.opts.infiniteGold ? '∞' : fmt(p.gold)) + fact('Gebiet', (p.tiles / den * 100).toFixed(1) + ' %') + '</div>';
-    if (!me && p.alive) s += '<p class="notes">Eroberung bringt ' + fmt(game.lootValue(p)) + ' Gold (sein Gold und die Prämie für ' + G.fmt(Math.max(p.peak, p.tiles)) + ' Felder).</p>';
+    if (!me && p.alive) s += '<p class="notes">Eroberung bringt ' + fmt(game.lootValue(p)) + ' Gold (' + (game.lang ? 'sein Gold' : 'sein Gold und die Prämie für ' + G.fmt(Math.max(p.peak, p.tiles)) + ' Felder') + ').</p>';
     s += '<div class="facts six">' + fact('Städte', seen(p, UT.CITY)) + fact('Häfen', seen(p, UT.PORT)) + fact('Fabriken', seen(p, UT.FACTORY)) +
       fact('Posten', seen(p, UT.DEFENSE)) + fact('Silos', seen(p, UT.SILO)) + fact('Abwehr', seen(p, UT.SAM)) + '</div>';
     const notes = [];

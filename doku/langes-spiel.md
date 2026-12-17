@@ -550,8 +550,8 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 
 ## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
 Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
-- Ein laufender Angriff auf ein Reich kostet 50 Gold pro 1000 Truppen (wie angezeigt) und Sekunde, gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
-- Dafür bringt Land Gold: 0,09 · Felder^0,75 pro Tick (`landGold`, `landExp`, in `goldRate`). Beute aus Eroberungen nur noch ein Drittel (`lootShare`).
+- Ein laufender Angriff auf ein Reich kostet 80 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Beute: Wer ein Reich ganz erobert, bekommt nur das Gold, das es noch hat (bei Bots und Spielern die Hälfte), keine Prämie pro Feld mehr (`bounty` gibt 0; zuerst ein Drittel davon, seit 16.12.2026 Szene 232 nichts). Land bringt kein Gold: Am 16.12.2026 brachte es zuerst 0,09 · Felder^0,75 pro Tick; am selben Tag wieder entfernt (Szene 230), weil es die Kosten des Kriegs nur ausgleichen würde.
 - Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
 - Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
 - Zahlen, Messung und die nächsten Schritte: `doku/plan-4-wirtschaft.md`. Szene «Änderungen» 226. Prüfung in `test/lang.js`.
@@ -575,7 +575,11 @@ Vorher bezahlte sich ein Hafen auf Stufe 3 mit einem Partner 330 Felder weit weg
 | Hafen 3, Partner 330 Felder | 875K | 13 300 | 4 430 | 3,3 min |
 | Hafen 8, Partner 650 Felder | 5,9 Mio. | 39 600 | 13 200 | 7,4 min |
 | Flugplatz 1 / 3 | 2 / 8 Mio. | 4 300 / 7 500 | 6 070 / 10 500 | 5,5 / 12,7 min |
-| Land 1 000 / 5 000 / 20 000 / 60 000 Felder (Plan 4, Szene 226) | – | 0 | 160 / 530 / 1 490 / 3 430 | – |
+| Land, egal wie viel | – | 0 | 0 (kurz 160 bis 3 430, wieder entfernt, Szene 230) | – |
 
 Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen sie erst mit einer Fabrik, die ihnen liefert. Die Fabrik ist der Engpass: Sie schickt etwa alle 20 s einen Zug, abwechselnd zu ihren Städten; drei Städte bringen darum kaum mehr als eine, eine zweite Fabrik fast das Doppelte, ein längerer Weg bis doppelt so viel. Ein Hafen lohnt sich nur mit einem Partner weit weg (ab Stufe 3 fahren grössere Schiffe weiter), ein Flugplatz fliegt mit jeder Stufe nicht öfter, nur jeder Flug zahlt √Stufe mehr. Häfen und Fabriken teilen sich eine Preisleiter (125K, 250K, 500K, dann 1 Mio.).
 
+## Nationen schlagen zuerst aus der Ferne (16.12.2026, Plan 4 Schritt 2)
+- Bevor eine Nation ein Reich mit Truppen angreift, schickt sie einen Spion, Marschflugkörper und (ab Stufe 4) Bomber; die Truppen kommen 20 s später (`G.AI_PREP`, `AI.langStrike`). Dafür baut sie früh ein Silo und danach einen Flugplatz.
+- Bots greifen nur noch an, wer sie angreift.
+- Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.
