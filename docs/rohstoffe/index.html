@@ -14322,6 +14322,9 @@ void main() {
     if (z !== this.zPrev) { this.zPrev = z; this.zMoveAt = now; }
     const t = this.zMoveAt === undefined ? 1e9 : now - this.zMoveAt - ZOOM_REST;
     LATE = t <= 0 ? 0 : t >= ZOOM_FADE ? 1 : t / ZOOM_FADE;
+    // 17.12.2026 (Lenno: «nach dem Zoomen darf nichts mehr nachkommen»): the pixel version keeps names, rings
+    // and marks while it zooms (they cost little against its landscape); they came back after each zoom
+    if (PIXV) LATE = 1;
     return LATE;
   };
   View.prototype.zoomAt = function (sx, sy, f) {
@@ -18970,8 +18973,14 @@ void main() {
     }
     return p.nmLift;
   }
+  // 17.12.2026 (Lenno: «die Namen schwabbeln, buggen»): on the pixel page a name glides to the place placeName
+  // finds (it jumps on its coarse grid as the land changes), and comes and goes faded (too small, hidden by a
+  // bigger one), not in one frame. Display only (nvX, nvY, nvS, nvA on the player of the page's mirror)
+  const NM_TAU = 220, NM_FADE = 160;
   View.prototype.drawNames = function (ctx, g, z, ox, oy) {
     const ps = g.players, h = g.human, cw = this.cw, ch = this.ch, T = g.ticks;
+    const ease = PIXV, tn = performance.now(), dtn = this.nmT === undefined ? 0 : Math.min(100, tn - this.nmT), ke = 1 - Math.exp(-dtn / NM_TAU);
+    this.nmT = tn;
     let leader = null;
     const list = this.nmList || (this.nmList = []), small = this.nmSmall || (this.nmSmall = []);
     list.length = 0; small.length = 0;
@@ -18979,11 +18988,16 @@ void main() {
       const p = ps[i];
       if (!p.alive) continue;
       if (!leader || p.tiles > leader.tiles) leader = p;
-      if (!p.nameSize) continue;
-      const fs = p.nameSize * z, min = p === h || (h && h.allies.has(p.id)) || (h && h.inc.some(function (at) { return at.active && at.a === p && p.type !== PT.BOT; })) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
-      if (fs < min) { if (PIXV && p.type !== PT.BOT && p.tiles > 0 && Math.sqrt(p.tiles) * z < 14) small.push(p); continue; }   // (round 14: a mark instead, below)
-      const x = p.nameX * z + ox, y = p.nameY * z + oy;
-      if (x < -160 || y < -40 || x > cw + 160 || y > ch + 40) continue;
+      if (!p.nameSize) { p.nvA = 0; continue; }
+      if (ease) {
+        if (p.nvX === undefined || !p.nvA) { p.nvX = p.nameX; p.nvY = p.nameY; p.nvS = p.nameSize; }
+        else { p.nvX += (p.nameX - p.nvX) * ke; p.nvY += (p.nameY - p.nvY) * ke; p.nvS += (p.nameSize - p.nvS) * ke; }
+      }
+      const fs = (ease ? p.nvS : p.nameSize) * z, min = p === h || (h && h.allies.has(p.id)) || (h && h.inc.some(function (at) { return at.active && at.a === p && p.type !== PT.BOT; })) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
+      if (fs < min) { if (PIXV && p.type !== PT.BOT && p.tiles > 0 && Math.sqrt(p.tiles) * z < 14) small.push(p); if (ease && p.nvA > 0) { p.nmTgt = 0; list.push(p); } continue; }   // (round 14: a mark instead, below)
+      const x = (ease ? p.nvX : p.nameX) * z + ox, y = (ease ? p.nvY : p.nameY) * z + oy;
+      if (x < -160 || y < -40 || x > cw + 160 || y > ch + 40) { if (ease) p.nvA = 0; continue; }
+      p.nmTgt = 1;
       list.push(p);
     }
     list.sort(function (a, b) { return (b === h) - (a === h) || b.nameSize - a.nameSize || a.id - b.id; });
@@ -18997,10 +19011,10 @@ void main() {
     if (h) for (const at of h.inc) if (at.active && at.a.type !== PT.BOT) foes.add(at.a);
     for (let i = 0; i < list.length && drawn < 60; i++) {
       const p = list[i];
-      let fs = p.nameSize * z;
+      let fs = (ease ? p.nvS : p.nameSize) * z;
       if (fs < 9) fs = 9;
       if (fs > 44) fs = 44;
-      let x = p.nameX * z + ox, y = p.nameY * z + oy;
+      let x = (ease ? p.nvX : p.nameX) * z + ox, y = (ease ? p.nvY : p.nameY) * z + oy;
       // round 11, feedback on the new block 3: on the pixel page a name over a town stands above its
       // heap (as a city banner above the city in Civilization), so the core stays visible
       if (PW_U) { const up = pixNameLift(g, p); if (up) { x = up[0] * z + ox; y = up[1] * z + oy - fs * 0.95 - 3; } }
@@ -19018,7 +19032,10 @@ void main() {
       const foe = foes.has(p), ally = !!h && p !== h && h.allies.has(p.id);
       if (foe) label = '⚔ ' + label;
       // the pixel landscape (round 2): names in the pixel font, smaller, light with a dark rim
-      if (PW_U) fs = fs >= 26 ? 20 : 10;
+      // (17.12.2026: from 22 to 30 the small and the big one fade into each other, no jump at 26)
+      const big = PW_U ? Math.min(1, Math.max(0, (fs - 22) / 8)) : 1;
+      if (PW_U) fs = big >= 0.5 ? 20 : 10;
+      if (PW_U) { x = Math.round(x); y = Math.round(y); }   // (whole pixels: the pixel font sharp and still while the map glides)
       const font = PW_U ? fs + 'px GrenzlandPixelAll, ' + FONT : '700 ' + fs.toFixed(1) + 'px ' + FONT;
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
@@ -19026,13 +19043,33 @@ void main() {
       const hw = p.nmW / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
-      if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) continue;
-      boxes.push(x - hw, top, x + hw, bot); drawn++;
+      if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) { if (!ease || !(p.nvA > 0)) continue; p.nmTgt = 0; }
+      if (p.nmTgt) { boxes.push(x - hw, top, x + hw, bot); drawn++; }
+      let na = 1;
+      if (ease) {
+        p.nvA = Math.max(0, Math.min(1, (p.nvA || 0) + (p.nmTgt ? 1 : -1) * (dtn ? dtn / NM_FADE : 1)));
+        if (p.nvA <= 0) continue;
+        na = p.nvA * p.nvA * (3 - 2 * p.nvA);
+      }
+      const a0n = ctx.globalAlpha;
       const person = p.type === PT.HUMAN;
       ctx.lineWidth = PW_U ? fs / 5 : Math.max(2, fs / 5.5);
       ctx.strokeStyle = PW_U ? 'rgba(22,39,59,0.9)' : person ? 'rgba(255,255,255,0.82)' : p.type === PT.NATION ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.34)';
       ctx.fillStyle = PW_U ? (foe ? '#e08a7a' : ally ? '#86a85a' : person ? '#f2f4fe' : p.type === PT.NATION ? '#dde5ee' : '#b1bdd0') : foe ? '#c8261c' : ally ? '#16733a' : person ? '#06090d' : p.type === PT.NATION ? '#33383e' : '#565c63';
       if (PW_U) ctx.lineJoin = 'miter';
+      if (PW_U && big > 0 && big < 1) {
+        // both sizes, each by its share (the troops only with the big one)
+        for (const f2 of [10, 20]) {
+          const sh = f2 === 20 ? big : 1 - big;
+          ctx.globalAlpha = a0n * na * sh;
+          ctx.font = f2 + 'px GrenzlandPixelAll, ' + FONT; ctx.lineWidth = f2 / 5;
+          ctx.strokeText(label, x, y - f2 * 0.36); ctx.fillText(label, x, y - f2 * 0.36);
+          if (f2 === 20) { ctx.font = '10px GrenzlandPixelAll, ' + FONT; ctx.lineWidth = 2; const tr = G.troopsSeen(g, p); ctx.strokeText(tr, x, y + f2 * 0.46); ctx.fillText(tr, x, y + f2 * 0.46); }
+        }
+        ctx.globalAlpha = a0n;
+        continue;
+      }
+      ctx.globalAlpha = a0n * na;
       ctx.strokeText(label, x, y - fs * 0.36);
       ctx.fillText(label, x, y - fs * 0.36);
       const fs2 = PW_U ? (fs >= 20 ? 10 : 0) : fs * 0.66;
@@ -19043,13 +19080,14 @@ void main() {
         ctx.strokeText(tr, x, y + fs * 0.46);
         ctx.fillText(tr, x, y + fs * 0.46);
       }
+      ctx.globalAlpha = a0n;
     }
     // Round 14, part A point 7 (small players stand out): on the pixel page a nation or a person too
     // small for a name and whose land is small in the picture (under about 14 pixels across) keeps a mark from afar, a dot in its colour with a dark and a light rim, where
     // its name would stand; not over a name, at most 80
     let nm = 0;
     for (let i = 0; i < small.length && nm < 80; i++) {
-      const p = small[i], x = p.nameX * z + ox, y = p.nameY * z + oy;
+      const p = small[i], x = (ease && p.nvX !== undefined ? p.nvX : p.nameX) * z + ox, y = (ease && p.nvY !== undefined ? p.nvY : p.nameY) * z + oy;
       if (x < -8 || y < -8 || x > cw + 8 || y > ch + 8) continue;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
