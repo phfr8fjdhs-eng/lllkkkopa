@@ -196,6 +196,17 @@
   }
   G.NEUES = [
     {
+      n: 239, date: '17.12.2026', title: 'Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen', lang: true, pixel: true,
+      text: 'Die Landschaft liegt in Kacheln von 64 × 64 Feldern auf dem Bildschirm. Beim Rein- und Rauszoomen und auf dem Handy, wenn die Vergrösserung zwischen zwei ganzen Stufen stand, blieb zwischen zwei Kacheln manchmal eine Lücke von einem Pixel: Quer über die Karte lief eine dünne blaue Linie, oft als Kreuz. Jetzt schliesst jede Kachel genau an die nächste an. Hier gleitet die Ansicht von selbst hinein und wieder hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
       n: 238, date: '17.12.2026', title: 'Pixel-Version: Städte zittern beim Zoomen nicht mehr', lang: true, pixel: true,
       text: 'Beim Rein- und Rauszoomen gleitet die Landschaft stufenlos grösser oder kleiner. Städte, Fabriken und die anderen Gebäude wurden dabei aber nur in ganzen Pixelstufen grösser und rasteten bei jedem Bild auf einem anderen Raster ein: Sie zitterten, waren kurz zu gross oder zu klein und rutschten gegen ihren Boden. Jetzt wachsen und schrumpfen sie genau mit der Landschaft und bleiben auf ihrem Platz. Hier gleitet die Ansicht von selbst auf die grosse Stadt und wieder hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },

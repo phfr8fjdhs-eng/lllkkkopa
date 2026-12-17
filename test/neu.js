@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  239: (g) => SEEN[181](g),   // (17.12.2026: no gap of a pixel between the landscape's tiles while zooming; on the page only, test/kachelnaht.js; same map as 196)
   238: (g) => SEEN[181](g),   // (17.12.2026: the buildings at the landscape's scale while the zoom glides; on the page only, test/flackern.js; same map as 196)
   237: (g) => g.human.tiles > 2500,   // (17.12.2026: the overlays of the pixel tiles in rounds; on the page only, test/grenznaht.js)
   236: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: cross and click beside close the research, «Mausrad umkehren»; on the page only)

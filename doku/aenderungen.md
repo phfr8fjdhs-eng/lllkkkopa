@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen (17.12.2026, Szene 239)
+Meldung von Blackout mit zwei Bildern vom Handy: «wenn man rein und raus zoomt sieht man so Kastenstreifen». Auf den Bildern läuft eine dünne blaue Linie quer bzw. längs über die ganze Karte.
+- **Ursache:** Die Landschaft liegt in Kacheln (64 × 64 Felder auf den Stufen nah und mittel). Jede Kachel wurde an `round(x)` mit der Breite `round(w)` gezeichnet (`blitTile`, die Überlagerung in `PW.draw`, die Teile in der Nähe), Lage und Grösse je für sich gerundet. Steht die Vergrösserung zwischen zwei ganzen Stufen (der Zoom gleitet, die Finger zoomen, `zFree`), ist `round(x) + round(w)` manchmal einen Pixel kleiner als `round(x)` der nächsten Kachel. Durch diese Lücke sah man die Farbe der Seite (69, 111, 149), über die ganze Höhe oder Breite des Bilds, oft als Kreuz an einer Kachelecke.
+- **Jetzt** (`tileRect` in `src/06j_pixworld.js`): Beide Kanten werden gerundet, die Grösse ist ihr Unterschied. Die rechte Kante einer Kachel ist so genau die linke der nächsten. Die Überlagerung (Länder, Grenzen, Nebel) bekommt dasselbe Rechteck wie ihre Kachel, die Teile in der Nähe dieselbe Rechnung. In Ruhe auf einer ganzen Stufe ändert sich kein Pixel.
+- **Gemessen** (neues `test/kachelnaht.js`: Zoom frei auf 40 Zwischenstufen, je ein Bild, wenn die Stufe steht): vorher 4 von 40 Bildern mit Naht (Szene 238, gleiche Karte), auf der Erde mit Pixeldichte 3 7 von 40 und beim Zoomen mit dem Mausrad 1 von 61; nachher 0.
+- Nur Anzeige, nur Pixel-Version.
+
 ## Pixel-Version: Städte zittern beim Zoomen nicht mehr (17.12.2026, Szene 238)
 Meldung: «Beim Rein- und Rauszoomen vibrieren die Städte wieder.» Das Flackern (Szene 221) war behoben, dies ist etwas anderes: die Gebäude bewegten sich gegen die Landschaft.
 - **Ursache:** Seit dem 15.12. (Szene 196) gleitet der Zoom frei, und die Landschaft wird dabei stufenlos grösser oder kleiner gezeichnet (`zFree`, `zLock`); erst am Ziel rastet sie auf ganze Pixel ein. Die Gebäude wurden aber weiter mit einer ganzen Zahl Bildschirmpixel pro Kunstpixel gezeichnet (`PD.fixed.n`, gerundet) und auf ein Raster dieser Grösse gesetzt (`blitFit`). So sprangen sie bei jedem Bild eine Stufe grösser oder kleiner und rutschten gegen ihren Boden. Dasselbe beim Zwei-Finger-Zoom auf dem Handy.
