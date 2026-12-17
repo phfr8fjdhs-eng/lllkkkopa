@@ -2241,6 +2241,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
     // second (paceOf, capOf)
     attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    // (17.12.2026, against ping-pong: test/pingpong.js) all attacks together take at most lossMax of a
+    // realm's land per second, at least one tile a tick (realmRoom); below capFrom the cap of one
+    // attack ends, and a realm just under it could fall in a second to several large attacks
+    lossMax: 0.2,
     // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
     // borders it (fallPocket, tickFall). Up to pocketAll tiles fall at once; a bigger pocket falls at
     // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
@@ -3431,6 +3435,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.paceOf = function (t) { return t && this.lang ? this.attackPace * G.LANG.attackPace : this.attackPace; };
   // Tiles one attack may take of realm t per tick: in «Langes Spiel» from G.LANG.capFrom tiles on at
   // most G.LANG.capShare of the realm per second (ten ticks), otherwise no limit.
+  // «Langes Spiel»: how many tiles realm t may lose to all attacks together this tick (lossMax of its land
+  // at the start of the tick per second, at least 1); t.lossN counts what it has lost in it.
+  Game.prototype.realmRoom = function (t) {
+    if (t.lossT !== this.ticks) { t.lossT = this.ticks; t.lossN = 0; t.lossA = Math.max(1, t.tiles * G.LANG.lossMax / 10); }
+    return t.lossA;
+  };
   Game.prototype.capOf = function (t) { return t && this.lang && t.tiles >= G.LANG.capFrom ? t.tiles * G.LANG.capShare / 10 : Infinity; };
 
   Game.prototype.tickAttack = function (at) {
@@ -3486,8 +3496,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       at.limit = Math.max(at.limit - step, at.head - 3 * step);
     }
     const headLimit = aimed ? at.limit : 0;
+    const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
     let guard = 0;
     while (budget > 0) {
+      if (room && t.lossN >= room) { budget = 0; break; }
       if (at.troops < 1) { if (at.want > 0) { at.carry = 0; return; } this.endAttack(at, false); return; }
       if (cap < 1) { budget = 0; break; }   // the share of this second is taken: the rest of the budget lapses
       if (at.goal >= 0 && !at.reached && own[at.goal] !== tid) {
@@ -3517,12 +3529,26 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const cc = this.zell ? this.cellAt(tile) : -1, kc = cc >= 0 ? map.cLand[cc] : 1;
       const m = mg[tile];
       // what the ground adds, as factors over open lowland
-      let gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5, gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
-      gl *= G.groundLoss(map, tile); gs *= G.groundSpeed(map, tile);
-      if (cov) {
-        const f = ft[tile];
-        if (f & 2) { gl *= TR.greatLoss; gs *= TR.greatSpeed; }
-        else if (f & 1) { gl *= TR.riverLoss; gs *= TR.riverSpeed; }
+      let gl, gs, cs = 0;
+      if (cc >= 0) {
+        // plan 5, cells: the ground of the cell in the direction of the attack (cSpd, from the cell it
+        // comes from), its defence (cDef) and a river on the edge it crosses (cRiv), G.cellLayer
+        const cW = map.cW, d = x > 0 && own[tile - 1] === aid ? 1 : x < W - 1 && own[tile + 1] === aid ? 3 : y > 0 && own[tile - W] === aid ? 2 : 0;
+        const from = d === 1 ? cc - 1 : d === 3 ? cc + 1 : d === 2 ? cc - cW : cc + cW;
+        cs = from >= 0 && from < map.cLand.length ? map.cSpd[from * 4 + d] : 0;
+        if (cs) {
+          gs = 128 / cs; gl = map.cDef[cc] / 64;
+          if (map.cRiv[from] & (1 << d)) { gs *= G.LANG.cellRiver; gl *= TR.riverLoss; }
+        }
+      }
+      if (!cs) {
+        gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5; gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
+        gl *= G.groundLoss(map, tile); gs *= G.groundSpeed(map, tile);
+        if (cov) {
+          const f = ft[tile];
+          if (f & 2) { gl *= TR.greatLoss; gs *= TR.greatSpeed; }
+          else if (f & 1) { gl *= TR.riverLoss; gs *= TR.riverSpeed; }
+        }
       }
       // Ground, defence posts and fallout weigh fully against a realm (as OpenFront); empty land is
       // taken almost as fast in the mountains as on the plain (`TR.free`).
@@ -3581,6 +3607,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
+      if (room) t.lossN += kc;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
       at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
@@ -3664,8 +3691,29 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // ---------- cut-off pockets ----------
   Game.prototype.removeClusters = function (p) {
+    const clusters = this.zell ? this.cellClusters(p) : [];
+    if (!this.zell) this.tileClusters(p, clusters);
+    if (!clusters.length) return;
+    let mi = 0;
+    for (let i = 1; i < clusters.length; i++) if (clusters[i].length > clusters[mi].length) mi = i;
+    for (let i = 0; i < clusters.length; i++) {
+      if (p.tiles <= 0) return;
+      // With pockets that hold out (`kessel`, Grenzland) the main body of a realm is never handed
+      // over for being enclosed: it has to be conquered. OpenFront (and Feste Grenzen) give it away.
+      if (i === mi && this.kessel && p.post) continue;
+      const cl = this.zell ? this.cellEdge(p, clusters[i]) : clusters[i];
+      if (!(i === mi ? this.enclosed(p, cl) : this.surrounded(p, cl))) continue;
+      // a pocket of a person or a nation holds out for a while (`G.KESSEL`) before it gives up;
+      // meanwhile it can break out or be relieved, and its troops starve (03b_posture.js)
+      if (this.kessel && p.post && !this.pocketReady(p, cl)) continue;
+      if (this.lang) this.fallPocket(p, cl);   // «Langes Spiel»: bit by bit, to those who border it
+      else this.capturePocket(p, cl);
+    }
+  };
+  // The edge of a realm in clusters: its border tiles joined by their eight neighbours.
+  Game.prototype.tileClusters = function (p, clusters) {
     const W = this.W, H = this.H, own = this.owner, id = p.id, st = this.stamp, sid = this.nextSid();
-    const border = p.border, eb = this.edge, clusters = [];
+    const border = p.border, eb = this.edge;
     for (const start of border) {
       if (st[start] === sid) continue;
       const cl = [start];
@@ -3685,21 +3733,48 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       clusters.push(cl);
     }
-    if (!clusters.length) return;
-    let mi = 0;
-    for (let i = 1; i < clusters.length; i++) if (clusters[i].length > clusters[mi].length) mi = i;
-    for (let i = 0; i < clusters.length; i++) {
-      if (p.tiles <= 0) return;
-      // With pockets that hold out (`kessel`, Grenzland) the main body of a realm is never handed
-      // over for being enclosed: it has to be conquered. OpenFront (and Feste Grenzen) give it away.
-      if (i === mi && this.kessel && p.post) continue;
-      if (!(i === mi ? this.enclosed(p, clusters[i]) : this.surrounded(p, clusters[i]))) continue;
-      // a pocket of a person or a nation holds out for a while (`G.KESSEL`) before it gives up;
-      // meanwhile it can break out or be relieved, and its troops starve (03b_posture.js)
-      if (this.kessel && p.post && !this.pocketReady(p, clusters[i])) continue;
-      if (this.lang) this.fallPocket(p, clusters[i]);   // «Langes Spiel»: bit by bit, to those who border it
-      else this.capturePocket(p, clusters[i]);
+  };
+  // Plan 5, cells (this.zell): a fresh mark for one search over the cells (cSt), as nextSid for tiles.
+  Game.prototype.cellSid = function () {
+    if (!this.cSt) this.cSt = new Uint32Array(this.cOwner.length);
+    if (++this.cSid > 4e9 || !this.cSid) { this.cSid = 1; this.cSt.fill(0); }
+    return this.cSid;
+  };
+  // The cells holding p's border, in clusters joined by their eight neighbours: 16 times fewer steps
+  // than the tiles. Sizes in border tiles, as tileClusters, so the main body is the largest.
+  Game.prototype.cellClusters = function (p) {
+    const cW = Math.ceil(this.W / G.CELL), cH = Math.ceil(this.H / G.CELL), st = this.cSt || (this.cellSid(), this.cSt);
+    const mark = this.cellSid(), seen = this.cellSid(), cells = [], clusters = [];
+    for (const t of p.border) { const c = this.cellAt(t); if (st[c] !== mark) { st[c] = mark; cells.push(c); } }
+    for (let s = 0; s < cells.length; s++) {
+      if (st[cells[s]] === seen) continue;
+      const cl = [cells[s]];
+      st[cells[s]] = seen;
+      for (let i = 0; i < cl.length; i++) {
+        const c = cl[i], x = c % cW, y = (c - x) / cW;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= cH) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= cW || (!dx && !dy)) continue;
+            const n = yy * cW + xx;
+            if (st[n] === mark) { st[n] = seen; cl.push(n); }
+          }
+        }
+      }
+      clusters.push(cl);
     }
+    return clusters;
+  };
+  // The border tiles of p in a cluster of cells (what the checks of a pocket read).
+  Game.prototype.cellEdge = function (p, cl) {
+    const W = this.W, H = this.H, C = G.CELL, cW = Math.ceil(W / C), own = this.owner, eb = this.edge, id = p.id, out = [];
+    for (let i = 0; i < cl.length; i++) {
+      const c = cl[i], bx = (c % cW) * C, by = ((c - c % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
+      for (let y = by; y < ey; y++) for (let x = bx, t = y * W + bx; x < ex; x++, t++) if (own[t] === id && (eb[t >> 5] & (1 << (t & 31)))) out.push(t);
+    }
+    return out;
   };
   // How long a pocket has been one: every tile remembers when it was first seen in a pocket and
   // when last; a pocket seen again within `G.KESSEL_GAP` ticks keeps its start. True once it has
@@ -3764,6 +3839,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // The job (p.fall) is worked off every tick (tickFall); a pocket already falling is not started again.
   Game.prototype.fallPocket = function (p, cl) {
     const jobs = p.fall || (p.fall = []);
+    if (this.zell) { this.fallPocketCells(p, cl, jobs); return; }
     for (let k = 0; k < jobs.length; k++) if (jobs[k].set.has(cl[0])) return;
     const W = this.W, H = this.H, own = this.owner, id = p.id, set = new Set(), list = [], count = new Map();
     for (let i = 0; i < cl.length; i++) if (own[cl[i]] === id && !set.has(cl[i])) { set.add(cl[i]); list.push(cl[i]); }
@@ -3782,6 +3858,58 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!taker || !list.length) return;
     jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: list.length <= G.LANG.pocketAll ? Infinity : Math.max(G.LANG.pocketAll, G.LANG.pocketShare * list.length) / 10 });
   };
+  // Plan 5, cells: the same over the cells of the pocket (set: cells, list: one tile of each, from the
+  // edge inward); its tempo counts the tiles (pocketAll, pocketShare), tickFall takes a cell at a time.
+  Game.prototype.fallPocketCells = function (p, cl, jobs) {
+    const W = this.W, H = this.H, C = G.CELL, cW = Math.ceil(W / C), cH = Math.ceil(H / C), co = this.cOwner, cLand = this.map.cLand, land = this.map.land, id = p.id;
+    const c0 = this.cellAt(cl[0]);
+    for (let k = 0; k < jobs.length; k++) if (jobs[k].set.has(c0)) return;
+    const set = new Set(), cells = [], list = [], count = new Map();
+    for (let i = 0; i < cl.length; i++) { const c = this.cellAt(cl[i]); if (co[c] === id && !set.has(c)) { set.add(c); cells.push(c); list.push(cl[i]); } }
+    let n = 0;
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i], x = c % cW, y = (c - x) / cW;
+      n += cLand[c];
+      for (let k = 0; k < 4; k++) {
+        const nx = k === 0 ? x - 1 : k === 1 ? x + 1 : x, ny = k === 2 ? y - 1 : k === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= cW || ny >= cH) continue;
+        const d = ny * cW + nx, o = co[d];
+        if (o === id) {
+          if (!set.has(d)) {
+            set.add(d); cells.push(d);
+            let r = -1;   // a tile of it, the first land in it
+            for (let yy = ny * C; yy < Math.min(H, ny * C + C) && r < 0; yy++) for (let xx = nx * C, t = yy * W + xx; xx < Math.min(W, nx * C + C); xx++, t++) if (land[t]) { r = t; break; }
+            list.push(r);
+          }
+        } else if (o && cLand[d]) count.set(o, (count.get(o) || 0) + 1);
+      }
+    }
+    let taker = 0, best = 0;
+    for (const e of count) if (e[1] > best && !this.friendly(p, this.players[e[0]])) { best = e[1]; taker = e[0]; }
+    if (!taker || !list.length) return;
+    jobs.push({ set: set, list: list, i: 0, acc: 0, taker: taker, n: n <= G.LANG.pocketAll ? Infinity : Math.max(G.LANG.pocketAll, G.LANG.pocketShare * n) / 10 });
+  };
+  // Plan 5, cells: the neighbour (not friendly to p) with the most tiles along the outside of t's cell,
+  // 0 if none; -1 if p's own land outside the pocket touches it (the pocket is relieved).
+  Game.prototype.fallCell = function (p, j, t) {
+    const W = this.W, H = this.H, C = G.CELL, own = this.owner, id = p.id;
+    const x0 = t % W - (t % W) % C, y0 = ((t - t % W) / W) - ((t - t % W) / W) % C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C);
+    const cnt = this.fallCnt || (this.fallCnt = new Map());
+    cnt.clear();
+    for (let k = 0; k < 4; k++) {   // left, right, up, down: on a tie the first wins, as for a tile
+      const vert = k >= 2, fixed = k === 0 ? x0 - 1 : k === 1 ? x1 : k === 2 ? y0 - 1 : y1;
+      if (fixed < 0 || (vert ? fixed >= H : fixed >= W)) continue;
+      for (let i = vert ? x0 : y0; i < (vert ? x1 : y1); i++) {
+        const n = vert ? fixed * W + i : i * W + fixed, o = own[n];
+        if (!o) continue;
+        if (o === id) { if (!j.set.has(this.cellAt(n))) return -1; continue; }
+        cnt.set(o, (cnt.get(o) || 0) + 1);
+      }
+    }
+    let bo = 0, bc = 0;
+    for (const e of cnt) if (e[1] > bc && !this.friendly(p, this.players[e[0]])) { bc = e[1]; bo = e[0]; }
+    return bo;
+  };
   Game.prototype.tickFall = function (p) {
     const W = this.W, H = this.H, own = this.owner, id = p.id, jobs = p.fall;
     for (let k = jobs.length - 1; k >= 0; k--) {
@@ -3793,11 +3921,17 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (own[t] !== id) continue;
         const x = t % W, y = (t - x) / W;
         let bo = 0, bc = 0, free = false;
-        for (let a = 0; a < 4 && !free; a++) {
+        if (this.zell) {
+          // plan 5, cells: who touches the cell most, counted over the tiles round it
+          const r = this.fallCell(p, j, t);
+          if (r < 0) { j.i = j.list.length; break; }   // relieved
+          bo = r;
+        }
+        for (let a = 0; a < 4 && !free && !this.zell; a++) {
           const ax = a === 0 ? x - 1 : a === 1 ? x + 1 : x, ay = a === 2 ? y - 1 : a === 3 ? y + 1 : y;
           if (ax < 0 || ay < 0 || ax >= W || ay >= H) continue;
           const o = own[ay * W + ax];
-          if (o === id) { if (!j.set.has(ay * W + ax)) free = true; continue; }   // own land outside the pocket: relieved
+          if (o === id) { if (!j.set.has(this.zell ? this.cellAt(ay * W + ax) : ay * W + ax)) free = true; continue; }   // own land outside the pocket: relieved
           if (!o || o === bo) continue;
           let c = 0;
           for (let b = 0; b < 4; b++) {
@@ -3845,6 +3979,23 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
     }
     if (!taker) return;
+    if (this.zell) {
+      // plan 5, cells: the pocket by its cells
+      const cW = Math.ceil(W / G.CELL), cH = Math.ceil(H / G.CELL), co = this.cOwner, cs = this.cSt || (this.cellSid(), this.cSt), s = this.cellSid(), c0 = this.cellAt(cl[0]), lst = [c0];
+      let tn = 0;
+      cs[c0] = s;
+      for (let i = 0; i < lst.length; i++) {
+        const c = lst[i], x = c % cW, y = (c - x) / cW;
+        tn += this.map.cLand[c];
+        if (x > 0 && co[c - 1] === id && cs[c - 1] !== s) { cs[c - 1] = s; lst.push(c - 1); }
+        if (x < cW - 1 && co[c + 1] === id && cs[c + 1] !== s) { cs[c + 1] = s; lst.push(c + 1); }
+        if (y > 0 && co[c - cW] === id && cs[c - cW] !== s) { cs[c - cW] = s; lst.push(c - cW); }
+        if (y < cH - 1 && co[c + cW] === id && cs[c + cW] !== s) { cs[c + cW] = s; lst.push(c + cW); }
+      }
+      if (tn === p.tiles) this.loot(taker, p);
+      for (let i = 0; i < lst.length; i++) this.takeCell(taker, lst[i]);
+      return;
+    }
     const st = this.stamp, sid = this.nextSid(), q = this.qFor(p.tiles + 1);   // only own tiles
     let qh = 0, qt = 0;
     q[qt++] = cl[0]; st[cl[0]] = sid;
@@ -5362,6 +5513,22 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
       allow: ALL, quest: none,
       loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
+    {
+      n: 238, date: '17.12.2026', title: 'Langes Spiel: kein Reich fällt in einer Sekunde', lang: true,
+      text: 'Ein Angriff durfte einem Reich ab 3000 Feldern nur 3 % pro Sekunde nehmen, darunter gar keine Grenze mehr. Ein Reich knapp über 3000 Feldern, von zwei riesigen Armeen zugleich angegriffen, verlor so fast die Hälfte in einer Sekunde. Jetzt verliert ein Reich an alle Angriffe zusammen höchstens 20 % seines Landes pro Sekunde, egal wie gross es ist. Hier greifen du und Brenna Varnholm gleichzeitig mit grosser Übermacht an: Es fällt Stück für Stück, nicht auf einen Schlag.',
+      map: { w: 240, h: 120, seed: 1238, shapes: [rect(4, 4, 236, 116)] },
+      me: { x: 40, y: 60, box: [0, 0, 90, 120], troops: 3000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 120, y: 60, box: [90, 0, 150, 120], troops: 200000 },
+        { name: 'Brenna', x: 200, y: 60, box: [150, 0, 240, 120], troops: 3000000 }],
+      allow: ALL, quest: none,
+      loop: [5, 20, function (Q) {
+        const g = Q.g, v = Q.foe[0], b = Q.foe[1];
+        if (!v.alive) return;
+        Q.me.troops = Math.max(Q.me.troops, 3000000); b.troops = Math.max(b.troops, 3000000);
+        if (!Q.me.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(Q.me, v.id, 2500000, -1, -1, 0);
+        if (!b.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(b, v.id, 2500000, -1, -1, 0);
+      }]
     },
     {
       n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
@@ -10816,12 +10983,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['cOwner', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
+  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));

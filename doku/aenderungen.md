@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 238)
+Gefunden in `pingpong.js` (beim Plan 5): Serbien mit 3029 Feldern verlor in einer Sekunde 1330 Felder an zwei Angriffe mit 2.9 und 3.4 Mio. Truppen. Die Grenze von 3 % pro Angriff (`capShare`) gilt erst ab 3000 Feldern (`capFrom`); knapp darunter fiel sie ganz weg. Wunsch: höchstens etwa 20 %, sonst den Effekt ganz herausnehmen.
+- **Neu:** Ein Reich verliert an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, gerechnet vom Land am Anfang des Ticks, mindestens ein Feld pro Tick (`realmRoom`, Zähler `lossT`, `lossN`, `lossA` am Spieler, nicht im Spiegel). Gilt für alle Reiche (auch Bots), nicht für freies Land. Die Grenze pro Angriff ab 3000 Feldern bleibt.
+- **Gemessen:** `pingpong.js` europa, je 8 Spiele pro Kampfsystem: 0 Fälle (vorher mit den Zellen von Plan 5 1 Fall). `kampf.js` und `lang.js` grün.
+
 ## Plan 5, Schritt 1.1: Zellschicht (17.12.2026, nur auf `plan5/zellen`, am Spiel ändert sich nichts)
 `G.cellLayer(map)` in `src/01_map.js` rechnet pro Zelle von `G.CELL` × `G.CELL` Feldern: Landfelder `cLand`, Tempo pro Richtung `cSpd` (Nord, Ost, Süd, West; 128 = offenes Tiefland), Verteidigung nach dem höchsten Gelände `cDef` (× 64), Fluss auf der Kante `cRiv` (ein Bit pro Richtung) und die häufigste Bedeckung `cCover`. Raster `map.cW` × `map.cH`.
 - Tempo pro Richtung: der günstigste Weg durch die echten Felder der Zelle und der Nachbarzelle in diese Richtung (8 × 4 Felder), gezählt wie `tickAttack` gegen ein Reich (Höhenstufe × `G.groundSpeed`, ohne Fluss). Gesucht wird in einem Durchgang entlang des Wegs mit Schritten quer dazu (ein Weg, der zurückläuft, wird nicht gesucht; auf 8 Feldern lohnt er sich kaum). Zellen ganz aus einem Gelände ohne Fluss nehmen den geraden Weg ohne Suche.
@@ -11,6 +16,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 - Gerechnet wird nur, wenn der Schalter an ist (ab Schritt 1.2 beim Start des Spiels, im Worker selbst): Klassisch und «Rohstoffe» laden gleich schnell, `G.mapPack` bleibt gleich.
 - Erde (5600 × 2902, 1400 × 726 Zellen): etwa 1.0 bis 1.1 s, 7.8 MB. Brenner, Grosser St. Bernhard, Gotthard, Nathu La und Khyber sind in Passrichtung schneller als das Gebirge rundum (84 gegen 61 bis 71 in den Alpen). Die Erde hat Felder von etwa 5 km, die Pässe heben sich darum nur mässig ab.
 - Test: `node test/zellen.js` (Kunstkarte mit Pass, Wald und Fluss; Erde; gleich beim zweiten Mal), kurz in `schnell.js`.
+
+## Plan 5, Schritt 1.3: Eroberung, Grenzen, Kessel auf Zellen (17.12.2026, nur mit Schalter, Branch `plan5/1-3-front`, gestoppt)
+Nach diesem Schritt stand der Stopp-Punkt aus dem Auftrag: Die Tick-Zeit mit Zellen muss um mindestens 30 % sinken. Gemessen (`budget.js` voll, zwei Läufe je ohne/mit Zellen): 9.01 → 7.16 ms und 9.91 → 7.79 ms, also −21 %. Die Eroberung allein ist halbiert (2.8 → 1.3 ms). Dichte (2.9 bis 3.2 ms) und Bots (1.6 bis 2.2 ms) sind gleich geblieben; sie sind Schritt 1.4. Darum gestoppt, nicht in `plan5/zellen` gemergt.
+- **Gelände pro Zelle:** Der Angriff zahlt die Zelle nach `cSpd` in seiner Richtung (von der Zelle, aus der er kommt), `cDef` und `cRiv` (Fluss auf der Kante, `G.LANG.cellRiver`). Ohne Weg über Land (`cSpd` 0) wie bisher nach dem Feld. Tempo (`kampf.js zellen`): freies Land −3.0 / +1.7 %, gegen ein Reich −4.5 / +0.4 %.
+- **Abgeschnittene Teile:** `removeClusters` sucht die Teile über die Zellen der Grenze (`cellClusters`, 8 Nachbarn), die Prüfungen lesen die Grenzfelder dieser Zellen (`cellEdge`).
+- **Kessel:** `fallPocketCells` und `capturePocket` gehen über Zellen. Wer eine Zelle bekommt, entscheidet die Berührung über den ganzen Rand der Zelle (`fallCell`), bei Gleichstand wie beim Feld zuerst links, rechts, oben, unten. Szene 212: ich 1488 / Brenna 512 Felder (Feld für Feld 1430 / 570).
+- **Ausprobiert und verworfen:** nur ein Feld pro Zelle in der Warteschlange des Angriffs. Messbar nichts gewonnen (Eroberung 1.70 statt 1.73 ms), und die Länge der Front, nach der sich das Tempo auf freiem Land richtet, war nicht mehr verlässlich.
+- **Offen:** `pingpong.js` mit Zellen: 1 Fall in 16 Spielen (Serbien, 3029 Felder, verliert 1330 Felder in 1 s an zwei Angriffe mit 2.9 und 3.4 Mio. Truppen; unter `capFrom` = 3000 Feldern gilt die Obergrenze pro Angriff nicht mehr). Ohne Zellen 0 in 16 Spielen. Kein Ping-Pong (davon 0).
+- Ohne Schalter bitgenau gleich (Prüfsummen). `test/kessel.js` reicht `noFix` weiter (sonst Endlosschleife mit Zellen) und prüft die Nachbarschaft über die ganze Zelle.
 
 ## Plan 5, Schritt 1.2: Besitz pro Zelle (17.12.2026, nur mit Schalter, nur auf `plan5/zellen`)
 Mit dem Schalter «Stücke 4×4» gehört Land zellweise (`doku/plan-5-leistung.md`, Schritt 1.2). Ohne Schalter bitgenau gleich (Prüfsummen von `stress.js`, `det.js`, `det.js lang`, `det.js arsenal`, `posture.js` gleich wie vorher).

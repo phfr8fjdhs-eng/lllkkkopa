@@ -63,13 +63,15 @@ function run(map, kampf) {
   // every tile that changes hands out of the pocket: did the taker border it then?
   const conq = g.conquer.bind(g);
   let stray = 0;
-  g.conquer = function (p, t) {
-    if (pocket.has(t) && g.owner[t] === P.id && p !== P) {
-      const x = t % W, y = (t - x) / W;
-      const nb = (x > 0 && g.owner[t - 1] === p.id) || (x < W - 1 && g.owner[t + 1] === p.id) || (y > 0 && g.owner[t - W] === p.id) || (y < g.H - 1 && g.owner[t + W] === p.id);
+  // (plan 5, cells: takeCell calls this per tile with noFix; the cell borders the taker if any tile of it does)
+  const borders = (p, t) => { const x = t % W, y = (t - x) / W; return (x > 0 && g.owner[t - 1] === p.id) || (x < W - 1 && g.owner[t + 1] === p.id) || (y > 0 && g.owner[t - W] === p.id) || (y < g.H - 1 && g.owner[t + W] === p.id); };
+  g.conquer = function (p, t, noFix) {
+    if (!noFix && pocket.has(t) && g.owner[t] === P.id && p !== P) {
+      let nb = borders(p, t);
+      if (!nb && g.zell) { const C = G.CELL, x0 = t % W - (t % W) % C, y0 = ((t / W) | 0) - ((t / W) | 0) % C; for (let y = y0; y < y0 + C && !nb; y++) for (let x = x0; x < x0 + C && !nb; x++) nb = borders(p, y * W + x); }
       if (!nb) stray++;
     }
-    return conq(p, t);
+    return conq(p, t, noFix);
   };
   const count = () => { const c = { X: 0, Y: 0, P: 0, sonst: 0 }; for (const t of pocket) { const o = g.owner[t]; if (o === X.id) c.X++; else if (o === Y.id) c.Y++; else if (o === P.id) c.P++; else c.sonst++; } return c; };
   let first = -1, gone = -1, maxSec = 0;
