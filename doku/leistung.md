@@ -21,6 +21,7 @@ Neu: `test/budget.js` (Plan 5, Schritt 0.2) misst das **Lange Spiel** auf der Er
 Streuung zwischen den Läufen: Tick Mittel 5 bis 9 %, 99 % 12 %, längster Tick über 50 %; Nachrichtengrösse 0 %.
 
 Was das für Plan 5 heisst (gemessen, nicht geschätzt): **Am Anfang einer Runde ist die Eroberung der Engpass** (10 von 14 ms, alle breiten sich aus). **Ab Minute 2 ist sie nur noch ein Drittel** (2.7 von 8.6 ms); dann kosten Dichte und Bots gleich viel. Die Zellen (Schritt 1.3) helfen also vor allem am Anfang und bei grossen Kriegen. Für die 3 bis 5 ms aus dem Plan muss Schritt 1.4 (Dichte und Bots auf Zellen) mitziehen. Die Nachricht zur Seite (52 bis 63 kB im Mittel) ist das Ziel von Schritt 1.6.
+
 ## Pixel-Version bei Minute 30, 17.12.2026 (Plan 5, Teil A)
 
 Frage: Auf Lennos PC (180 Hz) fiel die Pixel-Version bei Minute 30 auf 81 Bilder/s, auf jeder Zoomstufe gleich. Vermutet war das Fenster «Niederlage» mit `backdrop-filter: blur(8px)` (`.panel`) über der Karte.
