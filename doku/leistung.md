@@ -2,6 +2,29 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Pixel-Version bei Minute 30, 17.12.2026 (Plan 5, Teil A)
+
+Frage: Auf Lennos PC (180 Hz) fiel die Pixel-Version bei Minute 30 auf 81 Bilder/s, auf jeder Zoomstufe gleich. Vermutet war das Fenster «Niederlage» mit `backdrop-filter: blur(8px)` (`.panel`) über der Karte.
+
+**Ergebnis: Das Fenster ist es nicht.**
+- In der Pixel-Version hat kein Fenster eine Unschärfe: `body.pix .panel` setzt seit dem 14.12.2026 (`5d4b6c3`) `backdrop-filter: none`, auch auf `main` 76de60b, mit dem Lenno gemessen hat. Der Browser meldet für `#modalCard` und `#modal` `backdropFilter = none`.
+- Gemessen mit `node test/minute30.js` (neu): Pixel-Version, Erde, 600 Bots, Tempo 4×, bis Minute 30, Zoom 6. Container mit 4 Kernen, Chrome ohne Grafikkarte (SwiftShader), 1600 × 900. Je 6 bis 10 s. Skript- und Taskzeit pro Bild aus den Zählern von Chrome:
+
+| Fall (Minute 30 bis 33) | Bilder/s | Abstand 50 / 95 / 99 % | Skript pro Bild | ganze Arbeit pro Bild |
+| --- | ---: | --- | ---: | ---: |
+| lebend, «Unendlich Truppen», 740 000 Felder, ohne Fenster | 17.6 | 50 / 150 / 183 ms | 21.2 ms | 57 ms |
+| dito, mit Fenster «Niederlage» | 20.5 | 50 / 117 / 167 ms | 18.4 ms | 49 ms |
+| besiegt (bei Minute 9), mit Fenster, 3 Läufe im Wechsel | 21.7 bis 25.5 | 33–50 / 50–83 / 67–117 ms | 8.6 bis 9.8 ms | 37 bis 47 ms |
+| besiegt, ohne Fenster, 3 Läufe im Wechsel | 19.8 bis 23.8 | 50 / 67 / 67–83 ms | 8.2 bis 10.5 ms | 43 bis 51 ms |
+
+  Mit und ohne Fenster gleich (Streuung zwischen zwei Messungen grösser als der Unterschied). In einem früheren Lauf stand «besiegt ohne Fenster» einmal auf 60 Bilder/s; im Wechsel gemessen verschwand das. Die Bildrate im Container schwankt von Minute 5 an zwischen 20 und 35 Bildern/s, ohne Sprung bei Minute 30 (`?mess=1` jede Minute).
+- **Profil 10 s, Minute 33, besiegt, ohne Fenster** (Hauptfaden der Seite, 1014 ms/s): 801 ms/s zeichnet der Browser selbst (im Container in Software, sagt nichts über eine echte Grafikkarte). Unser Skript zusammen etwa 140 ms/s, die drei grössten Posten:
+  1. `View.draw` 118 ms/s, davon Einheiten (`drawUnits`, `drawUnitList`, `drawWakes`) 44, Landschaft auf der Grafikkarte (`PW.glEnd`, `glQuad`, `bindTex`, `texImage2D`) 23, Schienen 10, Gebäude 7, Namen 7;
+  2. Spiegel anwenden (`WorkerHost.onmessage`, `In.apply`, `In.patch`, `markDirty`) 37 ms/s;
+  3. Kachel-Worker der Landschaft auf der Seite (`w.onmessage`, `pump`, `done`, `admit`, `overlay`) 22 ms/s.
+  Bei 2350 Einheiten und 112 Reichen sind das rund 6 ms Skript pro Bild im Container, auf Lennos PC geschätzt 2 bis 3 ms. Nichts davon ist allein gross, keine kleine sichere Behebung; darum nichts geändert.
+- **Was bleibt offen:** Was bei Lenno die Bilder knapp über 5.6 ms (ein Takt bei 180 Hz) schiebt, zeigt nur seine Grafikkarte. Vorschlag: auf seinem PC `CHROME=1 PROF=1 node test/minute30.js build/pixel.html 0` (besiegt) und `... 1` (lebend). Ist dort die Skriptzeit pro Bild klein und der Abstand trotzdem 11 bis 21 ms, hängt es an der Grafikkarte oder am Zusammensetzen im Browser. Dann ist Phase 2 von Plan 5 dran (`doku/plan-5-leistung.md`).
+
 ## Zoomen ohne einzelne Felder, 15.12.2026
 `node test/zoomladen.js` (Erde, Mausrad neben der Bildmitte, 1280 × 760, 2 Kerne, Grafikkarte in Software), je mehrere Läufe. «Fleckig»: Zeit, in der scharfe und unscharfe Kacheln nebeneinander standen oder einzeln einblendeten. «Scharf»: ab dem letzten Klick, mit Überblendung.
 
