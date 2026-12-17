@@ -5528,6 +5528,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (!Q.me.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(Q.me, v.id, 2500000, -1, -1, 0);
         if (!b.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(b, v.id, 2500000, -1, -1, 0);
       }]
+    },
+    {
       n: 239, date: '17.12.2026', title: 'Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen', lang: true, pixel: true,
       text: 'Die Landschaft liegt in Kacheln von 64 × 64 Feldern auf dem Bildschirm. Beim Rein- und Rauszoomen und auf dem Handy, wenn die Vergrösserung zwischen zwei ganzen Stufen stand, blieb zwischen zwei Kacheln manchmal eine Lücke von einem Pixel: Quer über die Karte lief eine dünne blaue Linie, oft als Kreuz. Jetzt schliesst jede Kachel genau an die nächste an. Hier gleitet die Ansicht von selbst hinein und wieder hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
