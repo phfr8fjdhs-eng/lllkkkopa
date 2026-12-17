@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 238)
+Gefunden in `pingpong.js` (beim Plan 5): Serbien mit 3029 Feldern verlor in einer Sekunde 1330 Felder an zwei Angriffe mit 2.9 und 3.4 Mio. Truppen. Die Grenze von 3 % pro Angriff (`capShare`) gilt erst ab 3000 Feldern (`capFrom`); knapp darunter fiel sie ganz weg. Wunsch: höchstens etwa 20 %, sonst den Effekt ganz herausnehmen.
+- **Neu:** Ein Reich verliert an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, gerechnet vom Land am Anfang des Ticks, mindestens ein Feld pro Tick (`realmRoom`, Zähler `lossT`, `lossN`, `lossA` am Spieler, nicht im Spiegel). Gilt für alle Reiche (auch Bots), nicht für freies Land. Die Grenze pro Angriff ab 3000 Feldern bleibt.
+- **Gemessen:** `pingpong.js` europa, je 8 Spiele pro Kampfsystem: 0 Fälle (vorher mit den Zellen von Plan 5 1 Fall). `kampf.js` und `lang.js` grün.
+
 ## Pixel-Version: die Grenze überall gleich weit (17.12.2026, Szene 237)
 Aus dem Spielen: «Die Felder laden unterschiedlich schnell, auf dem einen ist mein Land weiter als auf dem anderen, die Grenze verschiebt sich kurz; Linien; beim Angreifen ein Feld, wo das Land weg ist, dann kommt es wieder.» Nur Anzeige (`src/06j_pixworld.js`), die Simulation ist unverändert.
 - **Ursache 1:** Die Überlagerung (Länder, Grenzen, Nebel) jeder Kachel wurde im Worker gerechnet, sobald die Kachel mit der letzten fertig war, also jede zu einem anderen Tick. Die Kacheln liefen auseinander, bis zu 11 s (`test/grenznaht.js`). Die Taktung vom 15.12. (`ovBeat`) setzte nur das Auflegen zusammen, nicht den Stand.

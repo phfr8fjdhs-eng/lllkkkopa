@@ -2124,6 +2124,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
     // second (paceOf, capOf)
     attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    // (17.12.2026, against ping-pong: test/pingpong.js) all attacks together take at most lossMax of a
+    // realm's land per second, at least one tile a tick (realmRoom); below capFrom the cap of one
+    // attack ends, and a realm just under it could fall in a second to several large attacks
+    lossMax: 0.2,
     // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
     // borders it (fallPocket, tickFall). Up to pocketAll tiles fall at once; a bigger pocket falls at
     // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
@@ -3259,6 +3263,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.paceOf = function (t) { return t && this.lang ? this.attackPace * G.LANG.attackPace : this.attackPace; };
   // Tiles one attack may take of realm t per tick: in «Langes Spiel» from G.LANG.capFrom tiles on at
   // most G.LANG.capShare of the realm per second (ten ticks), otherwise no limit.
+  // «Langes Spiel»: how many tiles realm t may lose to all attacks together this tick (lossMax of its land
+  // at the start of the tick per second, at least 1); t.lossN counts what it has lost in it.
+  Game.prototype.realmRoom = function (t) {
+    if (t.lossT !== this.ticks) { t.lossT = this.ticks; t.lossN = 0; t.lossA = Math.max(1, t.tiles * G.LANG.lossMax / 10); }
+    return t.lossA;
+  };
   Game.prototype.capOf = function (t) { return t && this.lang && t.tiles >= G.LANG.capFrom ? t.tiles * G.LANG.capShare / 10 : Infinity; };
 
   Game.prototype.tickAttack = function (at) {
@@ -3312,8 +3322,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       at.limit = Math.max(at.limit - step, at.head - 3 * step);
     }
     const headLimit = aimed ? at.limit : 0;
+    const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
     let guard = 0;
     while (budget > 0) {
+      if (room && t.lossN >= room) { budget = 0; break; }
       if (at.troops < 1) { if (at.want > 0) { at.carry = 0; return; } this.endAttack(at, false); return; }
       if (cap < 1) { budget = 0; break; }   // the share of this second is taken: the rest of the budget lapses
       if (at.goal >= 0 && !at.reached && own[at.goal] !== tid) {
@@ -3404,6 +3416,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
       budget -= used; at.troops -= loss; cap--;
+      if (room) t.lossN++;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
       at.taken = (at.taken || 0) + 1;
       at.took = this.ticks;
@@ -5797,6 +5810,22 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
+    {
+      n: 238, date: '17.12.2026', title: 'Langes Spiel: kein Reich fällt in einer Sekunde', lang: true,
+      text: 'Ein Angriff durfte einem Reich ab 3000 Feldern nur 3 % pro Sekunde nehmen, darunter gar keine Grenze mehr. Ein Reich knapp über 3000 Feldern, von zwei riesigen Armeen zugleich angegriffen, verlor so fast die Hälfte in einer Sekunde. Jetzt verliert ein Reich an alle Angriffe zusammen höchstens 20 % seines Landes pro Sekunde, egal wie gross es ist. Hier greifen du und Brenna Varnholm gleichzeitig mit grosser Übermacht an: Es fällt Stück für Stück, nicht auf einen Schlag.',
+      map: { w: 240, h: 120, seed: 1238, shapes: [rect(4, 4, 236, 116)] },
+      me: { x: 40, y: 60, box: [0, 0, 90, 120], troops: 3000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 120, y: 60, box: [90, 0, 150, 120], troops: 200000 },
+        { name: 'Brenna', x: 200, y: 60, box: [150, 0, 240, 120], troops: 3000000 }],
+      allow: ALL, quest: none,
+      loop: [5, 20, function (Q) {
+        const g = Q.g, v = Q.foe[0], b = Q.foe[1];
+        if (!v.alive) return;
+        Q.me.troops = Math.max(Q.me.troops, 3000000); b.troops = Math.max(b.troops, 3000000);
+        if (!Q.me.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(Q.me, v.id, 2500000, -1, -1, 0);
+        if (!b.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(b, v.id, 2500000, -1, -1, 0);
+      }]
+    },
     {
       n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
       text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
@@ -11227,7 +11256,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
+  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));
