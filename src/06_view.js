@@ -1156,7 +1156,12 @@
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
-    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { PD.fixed.lv = lv; PD.fixed.n = Math.max(1, Math.round(z * dpr / PWK * (1 << lv))); PD.fixed.ox = Math.round(ox * dpr); PD.fixed.oy = Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { const fr = PD.fixed.free = !!this.zFree, nf = z * dpr / PWK * (1 << lv); PD.fixed.lv = lv; PD.fixed.n = Math.max(1, fr ? nf : Math.round(nf)); PD.fixed.ox = fr ? ox * dpr : Math.round(ox * dpr); PD.fixed.oy = fr ? oy * dpr : Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    // (17.12.2026, «the towns vibrate when zooming in and out»: while the zoom glides or follows two fingers
+    // (zFree) the landscape is drawn larger or smaller, not at a whole magnification; the buildings were still
+    // drawn at a whole number of device pixels per art pixel and set on a grid of that size, so each frame
+    // they grew or shrank by a step and jumped up to half a step against the ground. Now they follow the
+    // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     PIXEL = !!g.lang && !!PD && this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at

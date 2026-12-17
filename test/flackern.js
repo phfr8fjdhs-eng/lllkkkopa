@@ -5,6 +5,10 @@
 // «blass» where it is covered clearly less than it is at rest before and after (below 85 %), «weg» below 35 %.
 //   python3 tools/build.py && node test/flackern.js [html=build/pixel.html] [cpu=1] [szene=163]
 // Fails when more than 1 % of the looks are pale or any is gone.
+// 17.12.2026 («the towns vibrate when zooming in and out»): also, while the zoom glides (view.zFree), each
+// building must be drawn at the landscape's scale (art pixel = z · dpr / K) and keep its place against the
+// ground: the drawn edge, in art pixels from its point, may move by at most one art pixel (the grid) over
+// the whole glide. Before, the buildings were drawn at whole steps and moved by up to 18 art pixels.
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
 const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build', 'pixel.html')), CPU = +(process.argv[3] || 1), N = +(process.argv[4] || 163);
@@ -28,6 +32,17 @@ const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build',
     const near = K / dpr, far = near / 5;
     v.fly = null; v.zoomStop(); c.z = far; c.x = tx; c.y = ty; v.clampCam(); await wait(2500);
     let log = null;
+    const PD = G.PixDraw, bf = PD.blitFit, zit = { looks: 0, size: 0, spread: 0, by: new Map() };
+    PD.blitFit = function (cx2, p, owner, x, y, wMax, uMax, dp, mirror, anchor) {
+      const w = bf.apply(this, arguments);
+      if (log && w && p && anchor !== 'mid' && v.zFree && PD.fixed) {
+        const s0 = c.z * dpr / K * (1 << PD.lastLv), n = PD.lastN * dpr / (1 << PD.lastLv), off = (PD.lastX - x) * dpr / s0;
+        zit.looks++; if (Math.abs(n / s0 - 1) > 0.08) zit.size++;
+        const key = p.d || p, a = zit.by.get(key) || zit.by.set(key, { lo: 1e9, hi: -1e9, lv: PD.lastLv }).get(key);
+        if (a.lv === PD.lastLv) { a.lo = Math.min(a.lo, off); a.hi = Math.max(a.hi, off); zit.spread = Math.max(zit.spread, a.hi - a.lo); }
+      }
+      return w;
+    };
     const draw = v.draw;
     v.draw = function (a, now) {
       draw.call(v, a, now);
@@ -45,7 +60,7 @@ const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build',
     };
     const out = { looks: 0, pale: 0, gone: 0, frames: 0, worst: 1, kinds: {} };
     for (let k = 0; k < 4; k++) {
-      log = []; await wait(500);
+      log = []; zit.by.clear(); await wait(500);
       for (let i = 0; i < 12; i++) { cv.dispatchEvent(new WheelEvent('wheel', { clientX: rc.left + v.cw / 2, clientY: rc.top + v.ch / 2, deltaY: k % 2 ? 100 : -100, bubbles: true, cancelable: true })); await wait(60); if (k % 2 ? c.z < far * 1.1 : c.z >= near * 0.99) break; }
       await wait(2500);
       const L = log; log = null;
@@ -59,13 +74,16 @@ const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build',
       out.frames += L.length;
       out['z' + k] = L.length ? [L[0].z, L[L.length - 1].z].map((z) => +z.toFixed(1)) : 0;
     }
+    out.zitter = { looks: zit.looks, size: zit.size, spread: +zit.spread.toFixed(2) };
     return out;
   });
   console.log(JSON.stringify(r));
+  console.log('Zittern beim Gleiten: Gebäude-Blicke', r.zitter.looks, '| falsch gross', r.zitter.size, '| rutscht bis', r.zitter.spread, 'Kunstpixel');
   console.log('Blicke', r.looks, '| blass', r.pale, '(' + (100 * r.pale / r.looks).toFixed(1) + ' %) | weg', r.gone, '| am dünnsten', Math.round(r.worst * 100) + ' %');
   await browser.close();
   for (const e of errs) console.log('FEHLER', e);
-  const ok = !errs.length && r.looks > 200 && r.gone === 0 && r.pale <= r.looks * 0.01;
-  console.log(ok ? 'alles ok' : 'FEHLER: es flackert');
+  const flick = r.looks > 200 && r.gone === 0 && r.pale <= r.looks * 0.01, zitter = r.zitter.looks > 100 && r.zitter.size === 0 && r.zitter.spread <= 1.01;
+  const ok = !errs.length && flick && zitter;
+  console.log(ok ? 'alles ok' : !flick ? 'FEHLER: es flackert' : !zitter ? 'FEHLER: Gebäude zittern beim Gleiten' : 'FEHLER');
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });

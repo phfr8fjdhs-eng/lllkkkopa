@@ -196,6 +196,17 @@
   }
   G.NEUES = [
     {
+      n: 238, date: '17.12.2026', title: 'Pixel-Version: Städte zittern beim Zoomen nicht mehr', lang: true, pixel: true,
+      text: 'Beim Rein- und Rauszoomen gleitet die Landschaft stufenlos grösser oder kleiner. Städte, Fabriken und die anderen Gebäude wurden dabei aber nur in ganzen Pixelstufen grösser und rasteten bei jedem Bild auf einem anderen Raster ein: Sie zitterten, waren kurz zu gross oder zu klein und rutschten gegen ihren Boden. Jetzt wachsen und schrumpfen sie genau mit der Landschaft und bleiben auf ihrem Platz. Hier gleitet die Ansicht von selbst auf die grosse Stadt und wieder hinaus, bis du selbst zoomst.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour
+    },
+    {
       n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
       text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
       map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },

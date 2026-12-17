@@ -90,6 +90,8 @@ Meldung von Blackout (16.12.2026): Beim Rein- und Rauszoomen flackern Dörfer, F
 2. Regel: Das alte Bild bleibt voll stehen, bis das neue fertig ist, dann blendet das neue darüber. Nie beide gleichzeitig durchsichtig.
 3. Gleich für Dörfer, Städte, Fabriken, Häfen, Schiffe, Boote, Züge und Flugzeuge.
 
+Nachtrag 17.12.2026: «die Städte vibrieren wieder» war etwas anderes, die Gebäude rutschten beim Gleiten des Zooms gegen die Landschaft (Szene 238, `aenderungen.md`).
+
 **Fertig, wenn:** in der Aufnahme auf keinem Bild etwas fehlt oder blasser wird, und das Zoomen nicht langsamer ist als vorher (`test/zoom_schnell.js`, `test/zoomladen.js`).
 
 ## 6. Nebel: Schienen, Flugplätze und Flüge (noch nicht gebaut)
