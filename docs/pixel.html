@@ -20693,6 +20693,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.imageSmoothingEnabled = lv > 2;     // the overview is drawn smoothed, the stages near to far pixel for pixel
     const s = z * dpr / k, zd = z * dpr;      // device pixels per art pixel of this stage (a whole number from stage 0 to 2)
+    // 17.12.2026 (Lenno: «der Zoom muss nahtlos sein, wie wenn man auf die Erde fällt»; it stood still, then the
+    // near look came at once): between the middle stage (K / 2 per field) and the near one (K) the near look
+    // is a function of the zoom, not of the time: its share ZB grows smoothly with the logarithm of the
+    // zoom, 0 at the middle stage, 1 at the near one. The camera rests only on those two (PW.snap), so at
+    // rest nothing changes; while it glides or two fingers pull, the near tiles fade in or out with it
+    const ZB = ctx.gl && 1 < S.plainLv && (lv === 0 || lv === 1) ? zoomBlend(K, z, dpr) : lv === 0 ? 1 : 0;
     const OX = Math.round(ox * dpr), OY = Math.round(oy * dpr);
     const drawn = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
@@ -20738,6 +20744,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           // round 11, block 2 (measured): in four steps (a quarter each), not every frame: the graphics
           // card's layer is drawn anew only when something changed, and a fade changed every frame
           a = Math.min(1, (Math.floor(na * 4) + 1) / 4, (Math.floor(sa * 10) + 1) / 10);   // (the change of stage in ten steps)
+          if (lv === 0 && ZB < a) a = ZB;   // (17.12.2026: the near look by the zoom, over the middle stage)
           if (a < 1) {
             const x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
             const under = sa < 1 ? (FADEFROM < lv ? finer(ctx, g, viewObj, K, FADEFROM, x, y, w, h, OX, OY, zd, true) : coarser(ctx, g, viewObj, K, lv, FADEFROM, tx, ty, OX, OY, zd, true)) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);
@@ -20839,6 +20846,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
         ctx.imageSmoothingEnabled = lv > 2;
       }
     }
+    // 17.12.2026: zooming out from the near stage (the middle one locked, View.glideStep), the near tiles
+    // over it with their overlay, their share by the zoom (ZB), as zooming in
+    if (lv === 1 && FL === 1 && ZB > 0.004) {
+      ctx.globalAlpha = Math.min(1, ZB);
+      for (const t of drawn) { const Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd; finer(ctx, g, viewObj, K, 0, x, y, Math.min(Fd, W - x), Math.min(Fd, H - y), OX, OY, zd, true); ctx.globalAlpha = Math.min(1, ZB); }
+      ctx.globalAlpha = 1;
+    }
+    PW.stats.zb = ZB;
     ctx.restore();
     statsUpd();
     PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length; PW.lastDrawn = drawn;   // (lastDrawn: the tiles of this frame, test/grenznaht.js)
@@ -20848,6 +20863,15 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       // (tiles drawn without their overlay yet: the stand-in fog)
     return true;
   };
+  // 17.12.2026: the share of the near look at zoom z: 0 at the middle stage (K / 2 device pixels per field),
+  // 1 at the near one (K), smooth between (smoothstep of the logarithm, no kink where it starts or ends)
+  function zoomBlend(K, z, dpr) {
+    const u = Math.log2(z * dpr * 2 / K);
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    return u * u * (3 - 2 * u);
+  }
+  PW.zoomBlend = zoomBlend;
   // round 10, block 1: the tiles of a finer stage l2 over the fields x, y, w, h, drawn smaller (with
   // their overlay), while the stage of the zoom is being made
   function finer(ctx, g, viewObj, K, l2, x, y, w, h, OX, OY, zd, withOv) {
