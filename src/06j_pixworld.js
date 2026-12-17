@@ -1371,12 +1371,15 @@
   // view after one more stage round the mouse (without a mouse round the middle). From the far map too
   // (before only from its last stage). Its tiles come from the anchor outwards, at most S.aheadN (phones
   // S.aheadPhone) when nothing moves; last of all, and never in place of a tile in view (admit)
-  const AIM = { lv: -1, to: -1, moving: false, ax: 0, ay: 0, x0: 0, y0: 0, x1: 0, y1: 0 };
+  const AIM = { lv: -1, to: -1, moving: false, out: false, ax: 0, ay: 0, x0: 0, y0: 0, x1: 0, y1: 0 };
+  let DPR = 1, VW = 1280, VH = 760;   // (the view's, for prefetch)
   function aimAt(viewObj, g, K, z, ox, oy, now) {
+    DPR = viewObj.dpr || 1; VW = viewObj.cw || VW; VH = viewObj.ch || VH;
     const c = viewObj.cam, dpr = viewObj.dpr, p = viewObj.ptr, pinch = viewObj.zFree === true;
     let zt = 0, sx = viewObj.cw / 2, sy = viewObj.ch / 2;
     AIM.lv = -1; AIM.moving = false;
-    if (c.zt !== undefined) { zt = c.zt; sx = c.ax; sy = c.ay; AIM.moving = true; }
+    AIM.out = false;
+    if (c.zt !== undefined) { zt = c.zt; sx = c.ax; sy = c.ay; AIM.moving = true; AIM.out = zt < z; }
     else {
       if (p && p.x >= 0) { if (!pinch && now - p.at < S.restMs) return; sx = p.x; sy = p.y; }
       if (pinch && z < viewObj.zLock * 1.1) return;
@@ -1419,7 +1422,13 @@
   }
   function prefetch(g, lv, v) {
     // the zoom moves: the tiles where it will stand, now (after those in view, which stand in meanwhile)
-    if (AIM.moving) { if (AIM.lv >= 0 && AIM.lv !== lv) askAhead(g, AIM.lv, v.F, AIM.x0, AIM.y0, AIM.x1, AIM.y1, AIM.ax, AIM.ay, 110, SPARK ? S.aheadPhone * 2 : 60); return; }
+    if (AIM.moving) {
+      if (AIM.lv >= 0 && AIM.lv !== lv) askAhead(g, AIM.lv, v.F, AIM.x0, AIM.y0, AIM.x1, AIM.y1, AIM.ax, AIM.ay, 110, SPARK ? S.aheadPhone * 2 : 60);
+      // 17.12.2026: zooming out near, the middle stage round the anchor too, as its view would be: it stands
+      // ready when the zoom gets there, not a moment after it stopped
+      if (AIM.out && AIM.lv === 0 && 1 < S.plainLv) { const K = PW.K(g), z1 = kOf(K, 1) / DPR, hw = VW / z1 / 2, hh = VH / z1 / 2; askAhead(g, 1, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 120, SPARK ? S.aheadPhone : 60); }
+      return;
+    }
     // at rest: what was made ahead is asked for again each frame (it stays), new ones only when the workers
     // have nothing of the view left to do
     if (!WK || !WK.length || QUEUE.some(function (j) { return j.prio < 28; })) return;
@@ -1555,6 +1564,10 @@
       return now - PLAIN.at < S.plainFadeMs && l >= 0 && l < S.plainLv && complete(v, l, true) ? l : -1;
     }
     PLAIN.lv = v.lv;
+    // 17.12.2026: in the band below the middle stage the landscape lies faded over the map of the normal game
+    // (plainZoom): its tiles as they come, each fading in, the plain map where one is missing (no waiting
+    // for the whole view, which is up to three times the middle stage's)
+    if (v.lv === S.plainLv - 1 && v.zp < 1) return v.lv;
     // moved so fast that half the view or more is not there yet: the whole view in the middle stage, and
     // sharp again as one picture, not sharp and soft pieces side by side
     if (SHOW.ok && v.lv === 0 && SHOW.gap >= 0.5 && 1 < S.plainLv && complete(v, 1, true)) { SHOW.ok = SHOW.ready = SHOW.full = false; SHOW.at = now; SHOW.gap = 0; }
@@ -1705,7 +1718,7 @@
           if (a < 1) {
             const x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
             const under = sa < 1 ? (FADEFROM < lv ? finer(ctx, g, viewObj, K, FADEFROM, x, y, w, h, OX, OY, zd, true) : coarser(ctx, g, viewObj, K, lv, FADEFROM, tx, ty, OX, OY, zd, true)) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);
-            if (!under) a = 1;
+            if (!under && !(lv === S.plainLv - 1 && v.zp < 1)) a = 1;   // (17.12.2026: in the band over the plain map a tile fades in over nothing)
           }
           ctx.globalAlpha = a;
           ctx.imageSmoothingEnabled = lv > 2;
