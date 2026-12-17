@@ -583,3 +583,5 @@ Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen s
 - Bevor eine Nation ein Reich mit Truppen angreift, schickt sie einen Spion, Marschflugkörper und (ab Stufe 4) Bomber; die Truppen kommen 20 s später (`G.AI_PREP`, `AI.langStrike`). Dafür baut sie früh ein Silo und danach einen Flugplatz.
 - Bots greifen nur noch an, wer sie angreift.
 - Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.
+
+**17.12.2026, Szene 234:** alles × 1,5 (Wunsch: Fabriken, Häfen und Flugplätze sollen mehr bringen). `railGold` 2.25, `tradeGold` 1.875, `cargoGold` 6.3, `fabGold` 6 statt 4. Gemessen mit `test/lohnt.js`: Fabrik + Stadt 3 830 Gold/s (1,1 min), 2 Fabriken + Stadt 9 930 (0,8 min), Fabrik + Stadt 5 8 570 (5,8 min), Hafen 3 mit Partner 330 Felder weg 6 650 (2,2 min), Hafen 8 mit Partner 650 Felder weg 19 800 (4,9 min), Flugplatz 1 9 100 (3,7 min), Flugplatz 3 15 800 (8,5 min).

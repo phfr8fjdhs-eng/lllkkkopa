@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 234 | 17.12. | Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold | Wie Szene 228: zwei Inseln mit Fabrik, Stadt, Hafen und Flugplatz, gegenüber Seeland im Frieden; jetzt 1,5-mal so viel Gold |
 | 231 | 16.12. | Langes Spiel: Nationen schlagen zuerst aus der Ferne | Langes Spiel, zwei Länder; Varnholm hat ein Silo und Gold. Alle 40 s greift man Varnholm an, Varnholm antwortet mit Truppen und Marschflugkörpern auf Flugabwehr und Städte |
 | 232 | 16.12. | Langes Spiel: Beute ist nur das Gold des Eroberten | Langes Spiel, ein Bot mit 300 000 Gold neben dir wird erobert: du bekommst die Hälfte seines Golds, keine Prämie für sein Land |
 | 230 | 16.12. | Langes Spiel: Land bringt kein Gold | Langes Spiel, ein grosses Land ohne Gebäude: das Gold wächst nur um das Grundeinkommen, 1 500 pro Sekunde |

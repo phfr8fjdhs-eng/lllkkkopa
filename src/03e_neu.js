@@ -196,6 +196,14 @@
   }
   G.NEUES = [
     {
+      n: 234, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
+      text: 'Alles, was Fabriken, Häfen und Flugplätze bringen, ist um die Hälfte höher: eine Lieferung der Bahn, ein Handelsschiff, ein Frachtflug und das feste Gold jeder Fabrikstufe (6 statt 4 pro Tick). Fabrik und Stadt bringen etwa 3 800 statt 2 560 Gold pro Sekunde, ein Hafen auf Stufe 3 mit einem Partner weit weg 6 600 statt 4 430, ein Flugplatz 9 100 statt 6 070. Das Verhältnis untereinander bleibt gleich.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 0, build: [[UT.FACTORY, 60, 60, 1], [UT.CITY, 100, 60, 2], [UT.PORT, 140, 110, 1], [3.5, 60, 115, 1]] },
+      foes: [{ name: 'Seeland', x: 240, y: 80, box: [150, 0, 300, 160], troops: 300000, build: [[UT.PORT, 190, 110, 1], [UT.CITY, 240, 60, 3]] }],
+      allow: ALL, quest: none, cam: [150, 80, 2]
+    },
+    {
       n: 233, date: '16.12.2026', title: 'Langes Spiel: sofort angreifen, Nationen warten zuerst', lang: true, lock: true,
       text: 'Du musst nicht mehr zuerst eine Uni bauen und forschen, bevor du andere Länder angreifen darfst: Nach der kurzen Schonfrist am Anfang geht es sofort. Die Nationen dagegen lassen dich am Anfang in Ruhe: Sie greifen Spieler und andere Nationen erst an, wenn ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten, oder wenn du sie zuerst angreifst. Hier greifst du Brenna gleich an.',
       map: { w: 300, h: 160, seed: 1233, shapes: [rect(10, 10, 290, 150)] },
