@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 239)
+## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 240)
 Gefunden in `pingpong.js` (beim Plan 5): Serbien mit 3029 Feldern verlor in einer Sekunde 1330 Felder an zwei Angriffe mit 2.9 und 3.4 Mio. Truppen. Die Grenze von 3 % pro Angriff (`capShare`) gilt erst ab 3000 Feldern (`capFrom`); knapp darunter fiel sie ganz weg. Wunsch: höchstens etwa 20 %, sonst den Effekt ganz herausnehmen.
 - **Neu:** Ein Reich verliert an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, gerechnet vom Land am Anfang des Ticks, mindestens ein Feld pro Tick (`realmRoom`, Zähler `lossT`, `lossN`, `lossA` am Spieler, nicht im Spiegel). Gilt für alle Reiche (auch Bots), nicht für freies Land. Die Grenze pro Angriff ab 3000 Feldern bleibt.
 - **Gemessen:** `pingpong.js` europa, je 8 Spiele pro Kampfsystem: 0 Fälle (vorher mit den Zellen von Plan 5 1 Fall). `kampf.js` und `lang.js` grün.
@@ -53,6 +53,12 @@ Der Prototyp vom Branch `claude/affectionate-hopper-ihsw2r` ist von Hand auf den
 - Der «Testmodus» des Prototyps ist nicht übernommen (`main` hat «Alle Forschung» und `?mess=1`).
 - Ohne Schalter bitgenau gleich: `SUM=1 node test/stress.js`, `det.js`, `det.js lang`, `det.js arsenal`, `posture.js` vor und nach dem Schritt gleich.
 - Tests: `test/worker.js` kennt `MODUS=lang` und `ZELLEN=1` (über die Adresse) und nimmt `HTML=` auch als relativen Pfad.
+## Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen (17.12.2026, Szene 239)
+Meldung von Blackout mit zwei Bildern vom Handy: «wenn man rein und raus zoomt sieht man so Kastenstreifen». Auf den Bildern läuft eine dünne blaue Linie quer bzw. längs über die ganze Karte.
+- **Ursache:** Die Landschaft liegt in Kacheln (64 × 64 Felder auf den Stufen nah und mittel). Jede Kachel wurde an `round(x)` mit der Breite `round(w)` gezeichnet (`blitTile`, die Überlagerung in `PW.draw`, die Teile in der Nähe), Lage und Grösse je für sich gerundet. Steht die Vergrösserung zwischen zwei ganzen Stufen (der Zoom gleitet, die Finger zoomen, `zFree`), ist `round(x) + round(w)` manchmal einen Pixel kleiner als `round(x)` der nächsten Kachel. Durch diese Lücke sah man die Farbe der Seite (69, 111, 149), über die ganze Höhe oder Breite des Bilds, oft als Kreuz an einer Kachelecke.
+- **Jetzt** (`tileRect` in `src/06j_pixworld.js`): Beide Kanten werden gerundet, die Grösse ist ihr Unterschied. Die rechte Kante einer Kachel ist so genau die linke der nächsten. Die Überlagerung (Länder, Grenzen, Nebel) bekommt dasselbe Rechteck wie ihre Kachel, die Teile in der Nähe dieselbe Rechnung. In Ruhe auf einer ganzen Stufe ändert sich kein Pixel.
+- **Gemessen** (neues `test/kachelnaht.js`: Zoom frei auf 40 Zwischenstufen, je ein Bild, wenn die Stufe steht): vorher 4 von 40 Bildern mit Naht (Szene 238, gleiche Karte), auf der Erde mit Pixeldichte 3 7 von 40 und beim Zoomen mit dem Mausrad 1 von 61; nachher 0.
+- Nur Anzeige, nur Pixel-Version.
 
 ## Pixel-Version: Städte zittern beim Zoomen nicht mehr (17.12.2026, Szene 238)
 Meldung: «Beim Rein- und Rauszoomen vibrieren die Städte wieder.» Das Flackern (Szene 221) war behoben, dies ist etwas anderes: die Gebäude bewegten sich gegen die Landschaft.
