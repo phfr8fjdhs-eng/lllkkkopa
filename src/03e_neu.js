@@ -205,6 +205,22 @@
       loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
     },
     {
+      n: 238, date: '17.12.2026', title: 'Langes Spiel: kein Reich fällt in einer Sekunde', lang: true,
+      text: 'Ein Angriff durfte einem Reich ab 3000 Feldern nur 3 % pro Sekunde nehmen, darunter gar keine Grenze mehr. Ein Reich knapp über 3000 Feldern, von zwei riesigen Armeen zugleich angegriffen, verlor so fast die Hälfte in einer Sekunde. Jetzt verliert ein Reich an alle Angriffe zusammen höchstens 20 % seines Landes pro Sekunde, egal wie gross es ist. Hier greifen du und Brenna Varnholm gleichzeitig mit grosser Übermacht an: Es fällt Stück für Stück, nicht auf einen Schlag.',
+      map: { w: 240, h: 120, seed: 1238, shapes: [rect(4, 4, 236, 116)] },
+      me: { x: 40, y: 60, box: [0, 0, 90, 120], troops: 3000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 120, y: 60, box: [90, 0, 150, 120], troops: 200000 },
+        { name: 'Brenna', x: 200, y: 60, box: [150, 0, 240, 120], troops: 3000000 }],
+      allow: ALL, quest: none,
+      loop: [5, 20, function (Q) {
+        const g = Q.g, v = Q.foe[0], b = Q.foe[1];
+        if (!v.alive) return;
+        Q.me.troops = Math.max(Q.me.troops, 3000000); b.troops = Math.max(b.troops, 3000000);
+        if (!Q.me.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(Q.me, v.id, 2500000, -1, -1, 0);
+        if (!b.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(b, v.id, 2500000, -1, -1, 0);
+      }]
+    },
+    {
       n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
       text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
       map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },

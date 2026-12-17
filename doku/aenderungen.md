@@ -4,6 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 238)
+Gefunden in `pingpong.js` (beim Plan 5): Serbien mit 3029 Feldern verlor in einer Sekunde 1330 Felder an zwei Angriffe mit 2.9 und 3.4 Mio. Truppen. Die Grenze von 3 % pro Angriff (`capShare`) gilt erst ab 3000 Feldern (`capFrom`); knapp darunter fiel sie ganz weg. Wunsch: höchstens etwa 20 %, sonst den Effekt ganz herausnehmen.
+- **Neu:** Ein Reich verliert an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, gerechnet vom Land am Anfang des Ticks, mindestens ein Feld pro Tick (`realmRoom`, Zähler `lossT`, `lossN`, `lossA` am Spieler, nicht im Spiegel). Gilt für alle Reiche (auch Bots), nicht für freies Land. Die Grenze pro Angriff ab 3000 Feldern bleibt.
+- **Gemessen:** `pingpong.js` europa, je 8 Spiele pro Kampfsystem: 0 Fälle (vorher mit den Zellen von Plan 5 1 Fall). `kampf.js` und `lang.js` grün.
+
 ## Plan 5, Schritt 1.1: Zellschicht (17.12.2026, nur auf `plan5/zellen`, am Spiel ändert sich nichts)
 `G.cellLayer(map)` in `src/01_map.js` rechnet pro Zelle von `G.CELL` × `G.CELL` Feldern: Landfelder `cLand`, Tempo pro Richtung `cSpd` (Nord, Ost, Süd, West; 128 = offenes Tiefland), Verteidigung nach dem höchsten Gelände `cDef` (× 64), Fluss auf der Kante `cRiv` (ein Bit pro Richtung) und die häufigste Bedeckung `cCover`. Raster `map.cW` × `map.cH`.
 - Tempo pro Richtung: der günstigste Weg durch die echten Felder der Zelle und der Nachbarzelle in diese Richtung (8 × 4 Felder), gezählt wie `tickAttack` gegen ein Reich (Höhenstufe × `G.groundSpeed`, ohne Fluss). Gesucht wird in einem Durchgang entlang des Wegs mit Schritten quer dazu (ein Weg, der zurückläuft, wird nicht gesucht; auf 8 Feldern lohnt er sich kaum). Zellen ganz aus einem Gelände ohne Fluss nehmen den geraden Weg ohne Suche.

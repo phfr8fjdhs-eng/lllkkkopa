@@ -210,6 +210,10 @@
     // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
     // second (paceOf, capOf)
     attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    // (17.12.2026, against ping-pong: test/pingpong.js) all attacks together take at most lossMax of a
+    // realm's land per second, at least one tile a tick (realmRoom); below capFrom the cap of one
+    // attack ends, and a realm just under it could fall in a second to several large attacks
+    lossMax: 0.2,
     // Plan 3, step 2 (16.12.2026): a pocket falls from its edge inward, each tile to the neighbour that
     // borders it (fallPocket, tickFall). Up to pocketAll tiles fall at once; a bigger pocket falls at
     // pocketShare of its own size a second (so in at most 20 s, however big the realm), never slower than
@@ -1400,6 +1404,12 @@
   Game.prototype.paceOf = function (t) { return t && this.lang ? this.attackPace * G.LANG.attackPace : this.attackPace; };
   // Tiles one attack may take of realm t per tick: in «Langes Spiel» from G.LANG.capFrom tiles on at
   // most G.LANG.capShare of the realm per second (ten ticks), otherwise no limit.
+  // «Langes Spiel»: how many tiles realm t may lose to all attacks together this tick (lossMax of its land
+  // at the start of the tick per second, at least 1); t.lossN counts what it has lost in it.
+  Game.prototype.realmRoom = function (t) {
+    if (t.lossT !== this.ticks) { t.lossT = this.ticks; t.lossN = 0; t.lossA = Math.max(1, t.tiles * G.LANG.lossMax / 10); }
+    return t.lossA;
+  };
   Game.prototype.capOf = function (t) { return t && this.lang && t.tiles >= G.LANG.capFrom ? t.tiles * G.LANG.capShare / 10 : Infinity; };
 
   Game.prototype.tickAttack = function (at) {
@@ -1455,8 +1465,10 @@
       at.limit = Math.max(at.limit - step, at.head - 3 * step);
     }
     const headLimit = aimed ? at.limit : 0;
+    const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
     let guard = 0;
     while (budget > 0) {
+      if (room && t.lossN >= room) { budget = 0; break; }
       if (at.troops < 1) { if (at.want > 0) { at.carry = 0; return; } this.endAttack(at, false); return; }
       if (cap < 1) { budget = 0; break; }   // the share of this second is taken: the rest of the budget lapses
       if (at.goal >= 0 && !at.reached && own[at.goal] !== tid) {
@@ -1564,6 +1576,7 @@
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
+      if (room) t.lossN += kc;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
       at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;

@@ -11,6 +11,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   300: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (17.12.2026, plan 5: the attack takes cells of G.CELL x G.CELL)
+  238: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'); if (s.v0 === undefined) { s.v0 = v.tiles; s.prev = v.tiles; s.worst = 0; } if (s.prev > 0) s.worst = Math.max(s.worst, (s.prev - v.tiles) / s.prev); s.prev = v.tiles; return v.tiles < s.v0 * 0.5 && s.worst <= 0.21; },   // (17.12.2026: a realm loses at most G.LANG.lossMax of its land a second; checked every second)
   237: (g) => g.human.tiles > 2500,   // (17.12.2026: the overlays of the pixel tiles in rounds; on the page only, test/grenznaht.js)
   236: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: cross and click beside close the research, «Mausrad umkehren»; on the page only)
   234: (g) => G.LANG.warGold === 8 && g.human.warSum > 0,   // (17.12.2026: war dearer, 80 per 1000 troops shown)
