@@ -11,6 +11,8 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   300: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (17.12.2026, plan 5: the attack takes cells of G.CELL x G.CELL)
+  237: (g) => g.human.tiles > 2500,   // (17.12.2026: the overlays of the pixel tiles in rounds; on the page only, test/grenznaht.js)
+  236: (g) => !!g.human.lab && g.human.lab.length === 1,   // (16.12.2026: cross and click beside close the research, «Mausrad umkehren»; on the page only)
   234: (g) => G.LANG.warGold === 8 && g.human.warSum > 0,   // (17.12.2026: war dearer, 80 per 1000 troops shown)
   231: (g) => g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.owner === g.lv.foes[0]) || g.units.some((u) => u.active && u.type === UT.CRUISE && u.owner === g.lv.foes[0]),   // (plan 4 step 2: the nation answers from afar)
   233: (g) => { const h = g.human, b = g.lv.foes[0]; return g.mayWar(h, b) && !h.warOk && g.atWar(h, b); },

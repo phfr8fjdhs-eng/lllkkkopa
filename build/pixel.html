@@ -752,6 +752,7 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nside { flex: 0 0 230px; max-width: 230px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
 /* 16.12.2026: the info panel swiped aside and the tab that stays (src/07_ui.js, techSide) */
 #techCard .nbody { overflow-x: clip; }
+#techCard .tx { float: right; position: sticky; top: 0; z-index: 6; display: grid; place-items: center; width: 40px; height: 40px; margin: -6px -6px 0 10px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: #0f1d26; color: #f2f4f6; cursor: pointer; } #techCard .tx svg { fill: currentColor; } #techCard .tx:hover { filter: brightness(1.3); } #techCard .nside { top: 46px; }   /* 16.12.2026: the cross stays in sight while the window scrolls, the info panel sticks below it */
 #techCard .nside { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 #techCard .nhide { float: right; width: 40px; height: 40px; margin: -8px -10px 0 4px; padding: 0; border: 0; background: none; color: #c8d2da; font: 700 26px/1 var(--display); cursor: pointer; }
 #techCard .ntab { flex: 0 0 40px; align-self: stretch; min-height: 150px; padding: 0; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; color: #f2f4f6; cursor: pointer; touch-action: pan-y; }
@@ -5230,6 +5231,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
       allow: ALL, quest: none,
       loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
+    {
+      n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
+      text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
+      map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [64, 45, 6],
+      // into the free land again and again; the border crosses the edges of the pieces (64 fields)
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 7000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 236, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
+      text: 'Aus dem Forschungsfenster kommst du jetzt leichter heraus: Oben rechts steht ein Kreuz, das beim Scrollen sichtbar bleibt (vorher war «Schliessen» ganz unten unter dem Baum), und ein Klick neben das Fenster schliesst es auch, wie Escape. Zoomt das Mausrad auf einem Gerät verkehrt herum, weil Maus oder Treiber es umdrehen, kannst du es unter Menü, Einstellungen, «Mausrad umkehren» umschalten. Das gilt nur für dieses Gerät.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen: das Kreuz oben rechts oder ein Klick daneben schliesst sie.', el: '#techFab' }]
     },
     {
       n: 235, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
@@ -12437,7 +12457,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //          zoom up (2: below zoom 3 on the Earth) no landscape: the plain map of the graphics card, as in
   //          the normal game; plainFadeMs: the cross-fade between it and the landscape, both ways
   //  ovBeat, ovFadeMs, ovHold (15.12.2026, src/06j_pixworld.js ovFlush): the realms' overlays in view asked
-  //            for together every ovBeat ms, put in place together (waiting at most ovHold ms for the last),
+  //            for together every ovBeat ms, put in place together (waiting at most ovHold ms for the last;
+  //            16.12.2026: in rounds, all from the same tick, ovHold 120 -> 1500, test/grenznaht.js),
   //            the old one fading into the new over ovFadeMs (graphics card only); phones 300 / 300
   //  coast, coastA  (15.12.2026, plan 2, step 1) the own band along a coast: art pixels near (half in the
   //          middle), its strength at the water; narrower than at a land border, no line
@@ -12446,7 +12467,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //          (2 in the middle), its strength at the line, fading by 0.2
   //  fogA, fogC  (step 3) the fog's veil (strength, colour) over the unseen land and sea, at every stage and in the
   //          layer under the landscape far out (src/06_view.js pixFog); before 12 %, «not noticed»
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 120, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.75, ownBand: 11, ownBandMid: 5, ownSat: 1.6, fogA: 0.4, fogC: [52, 58, 76] };
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.3, fillMid: 0.42, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, ovBeat: 200, ovFadeMs: 200, ovHold: 1500, coast: 6, coastA: 0.85, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.75, ownBand: 11, ownBandMid: 5, ownSat: 1.6, fogA: 0.4, fogC: [52, 58, 76] };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search), fa = q && +q.get('nebel'), fc = q && q.get('nebelfarbe'); if (fa > 0 && fa <= 1) G.PIX_STYLE.fogA = fa; if (fc && /^[0-9a-f]{6}$/i.test(fc)) G.PIX_STYLE.fogC = [parseInt(fc.slice(0, 2), 16), parseInt(fc.slice(2, 4), 16), parseInt(fc.slice(4, 6), 16)]; } catch (err) { /* no address */ }   // (?nebel=0.4&nebelfarbe=2c3140: to try the veil)
@@ -18676,11 +18697,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // sig (the buildings it was made with), seen (last frame), bytes }
   const CACHE = new Map(), QUEUE = [], PARTS = new Map();   // PARTS (round 3): the part in view of a near tile not made yet
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
+  PW.verOf = function (g, t, viewObj) { return verOf(g, t, viewObj); };
   let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1, FADEAT = -1e9;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -18809,9 +18831,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (cv.close) { cv.__own = t; cv.__f = 'cv'; }
     // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
-    // but for what changed); not while the old one still waits for a worker (it would close it)
+    // but for what changed); 16.12.2026: also while the old one still waits for a worker (before, the
+    // tile stood without its realms for up to a second, «a field where the land is gone»): the answer
+    // for the old tile is dropped (ovWorker, CACHE), it closes nothing
     if (old && old.ovOld) { freeImg(old.ovOld); old.ovOld = null; }
-    if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; if (t.ov.__own) t.ov.__own = t; if (t.ov.gltok) { if (road) t.ovVer = null; else t.ov.t = t; } }   // (round 12: a token kept for the new tile; one with roads now asks for an overlay with its bitmap)
+    if (old && old.ov && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; if (t.ov.__own) t.ov.__own = t; if (t.ov.gltok) { if (road) t.ovVer = null; else t.ov.t = t; } }   // (round 12: a token kept for the new tile; one with roads now asks for an overlay with its bitmap)
     // (round 11: a tile made again was on screen already: no fade-in, PW.draw; its old picture goes)
     if (old) { t.shown = old.shown === undefined ? undefined : 0; if (old.cv && old.cv !== cv) { glDrop(old.cv); if (old.cv.close) old.cv.close(); } }
     CACHE.set(key, t);
@@ -19272,8 +19296,24 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // 300 ms, each at its own time) and put in place together (PEND, ovFlush); on the graphics card the
   // old one then fades into the new over S.ovFadeMs (t.ovOld, the shader's uP), so the border glides
   // instead of jumping. Display only.
+  // 16.12.2026 (Playtest: «the tiles load at different speeds, for a moment my land is further on one
+  // tile than on the next, lines at the edge»; test/grenznaht.js: in 96 % of the frames tiles side by
+  // side showed moments up to a second apart): each tile asked when its last job was done, so each at
+  // its own tick. Now in rounds (RND): every ovBeat ms, once the last round is in place, all tiles in
+  // view whose land changed ask in the same frame (the same tick of the game), and they are put in
+  // place together when all are back (at most ovHold ms later). A tile with no overlay yet asks at once.
   const PEND = [], FADING = [];
-  let PENDAT = 0, BEAT = 0;
+  let PENDAT = 0;
+  const RND = { id: 0, open: false, at: 0, n: 0, next: 0 };
+  // the fade lasts as long as the time since the round before (at least ovFadeMs, at most 0.6 s): a slow
+  // device's border glides all the time instead of standing still between short fades
+  let FADEMS = S.ovFadeMs, LASTPUT = 0;
+  function rndStart(now) {
+    RND.open = false;
+    if (RND.n > 0 && now - RND.at > 4000) RND.n = 0;   // (a worker that never answered: do not wait for ever)
+    if (RND.n > 0 || PEND.length || now < RND.next) return;
+    RND.id++; RND.open = true; RND.at = now; RND.next = now + S.ovBeat;
+  }
   // an overlay into its tile; the one it replaces stays for the fade (only on the graphics card, and
   // only when both have the same fog: a fog coming or going changes at once)
   function ovPut(t, img, ver, fog) {
@@ -19284,14 +19324,13 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     } else if (old) freeImg(old);
     t.ov = img;
     if (!t.road && !img.getContext) { img.__own = t; img.__f = 'ov'; }   // (round 12: on a tile with roads the overlay is laid over them again, PW.reOverlay, in 2D: its bitmap stays)
-    t.ovVer = ver; t.ovFog = fog; swapNote();
+    t.ovVer = ver; t.ovFog = fog; t.ovTick = t.ovWantTick; swapNote();
   }
   // the overlays of a beat in place together: when no tile of that beat is still in work, or after S.ovHold
   function ovFlush(now) {
     if (!PEND.length) return;
-    let wait = false;
-    for (const t of OVBUSY) if (t.ov && t.ovReqBeat !== undefined && PEND.some(function (p) { return p.ovReqBeat === t.ovReqBeat; })) { wait = true; break; }
-    if (wait && now - PENDAT < S.ovHold) return;
+    if (RND.n > 0 && now - RND.at < S.ovHold) return;
+    FADEMS = S.ovFadeMs > 0 ? Math.max(S.ovFadeMs, Math.min(600, now - LASTPUT)) : 0; LASTPUT = now;
     for (const t of PEND) {
       const img = t.ovNew; t.ovNew = null;
       if (!img) continue;
@@ -19303,10 +19342,28 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // old overlays whose fade is over go, also of tiles not drawn any more
   function fadeSweep(now) {
     let n = 0;
-    for (const t of FADING) { if (t.ovOld && now - t.ovOldAt >= S.ovFadeMs) { freeImg(t.ovOld); t.ovOld = null; } if (t.ovOld) FADING[n++] = t; }
+    for (const t of FADING) { if (t.ovOld && now - t.ovOldAt >= FADEMS) { freeImg(t.ovOld); t.ovOld = null; } if (t.ovOld) FADING[n++] = t; }
     FADING.length = n;
   }
   const OVBUSY = [];   // all tiles in work (PW.clear empties it)
+  // 16.12.2026: the jobs wait here, not in the worker, and a worker gets one at a time; a tile with no
+  // overlay yet goes first (before, it waited behind a whole round, up to 2 s without its realms when
+  // it came into view: «the land is gone, then it comes back»). OVFN: such jobs not answered yet.
+  const OVQ = [];
+  let OVFN = 0;
+  function ovPump() {
+    if (!OVW || !OVQ.length) return;
+    for (const slot of OVW) {
+      if (slot.busy.length || !OVQ.length) continue;
+      let i = 0;
+      while (i < OVQ.length && !OVQ[i].first) i++;
+      if (i === OVQ.length) i = 0;
+      const j = OVQ[i];
+      OVQ.splice(i, 1);
+      slot.busy.push(j.t);
+      slot.w.postMessage(j.m, j.tr);
+    }
+  }
   function ovWorker() {
     if (OVW !== null) return OVW;
     OVW = false;
@@ -19324,14 +19381,20 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           const k = OVBUSY.indexOf(t);
           if (k >= 0) OVBUSY.splice(k, 1);
           t.ovBusy = false;
+          if (t.ovFirst) { t.ovFirst = false; OVFN = Math.max(0, OVFN - 1); }
+          ovPump();
+          const rnd = t.ovRnd === RND.id && RND.n > 0;
+          if (rnd) RND.n--;
+          t.ovRnd = undefined;
           if (m.err) { PW.stats.ovErr = m.err; return; }
           if (m.ms) { PW.stats.ovMs = Math.max(PW.stats.ovMs || 0, m.ms); PW.stats.ovN = (PW.stats.ovN || 0) + 1; PW.stats.ovSum = (PW.stats.ovSum || 0) + m.ms; }   // (the overlay's time in its worker, test/ausbreitung.js)
           if (m.gen !== GEN) return;
+          if (CACHE.get(keyOf(t.lv, t.tx, t.ty)) !== t) { if (m.bm && m.bm.close) m.bm.close(); return; }   // (the tile was made again meanwhile and has the overlay, PW.draw asks anew)
           let img = m.bm;
           if (!img) { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); img = cv; }
-          // 15.12.2026: a tile that has an overlay waits for the others of its beat (ovFlush), so the
+          // 15.12.2026: a tile that has an overlay waits for the others of its round (ovFlush), so the
           // front moves in one step on the whole screen; one without any gets it at once
-          if (t.ov && t.ovReqBeat !== undefined) { if (t.ovNew) freeImg(t.ovNew); t.ovNew = img; t.ovNewVer = t.ovWant; t.ovNewFog = t.ovFogWant; if (PEND.indexOf(t) < 0) PEND.push(t); if (!PENDAT) PENDAT = perf.now(); }
+          if (t.ov && rnd) { if (t.ovNew) freeImg(t.ovNew); t.ovNew = img; t.ovNewVer = t.ovWant; t.ovNewFog = t.ovFogWant; if (PEND.indexOf(t) < 0) PEND.push(t); if (!PENDAT) PENDAT = perf.now(); }
           else ovPut(t, img, t.ovWant, t.ovFogWant);
         };
         pool.push(slot);
@@ -19350,18 +19413,18 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (w) {
       // a few at a time; a tile that has one waits a little (the front changes every tick), so the
       // tiles without any come first and none starves
-      if (OVBUSY.length >= 4 * w.length || (OV && OVFIRST) || (OV && (t.ovReqBeat === BEAT || t.ovNew))) return OV;
-      let slot = w[0];
-      for (const q of w) if (q.busy.length < slot.busy.length) slot = q;
+      if (OV ? !RND.open || OVFIRST || t.ovNew : OVFN >= 4 * w.length) return OV;   // (16.12.2026: with an overlay only in the frame a round starts)
       t.ovAt = perf.now();
-      t.ovBusy = true; t.ovWant = ver; t.ovReqBeat = OV ? BEAT : undefined; OVBUSY.push(t); slot.busy.push(t);
-      const m = ovJob(g, t, K, viewObj);
+      t.ovBusy = true; t.ovWant = ver; t.ovWantTick = g.ticks; OVBUSY.push(t);   // (ovWantTick: the game's tick of the job, test/grenznaht.js)
+      if (OV) { t.ovRnd = RND.id; RND.n++; } else { t.ovFirst = true; OVFN++; }
+      const m = ovJob(g, t, K, viewObj);   // (the game copied now: all of a round from the same tick)
       t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
       const tr = [m.own.buffer, m.mask.buffer, m.lnd.buffer];
       if (m.wet) tr.push(m.wet.buffer);
       if (m.small) tr.push(m.small.buffer);
-      slot.w.postMessage(m, tr);
+      OVQ.push({ t: t, m: m, tr: tr, first: !OV });
+      ovPump();
       return OV;
     }
     // no worker: here, as long as this frame's time allows
@@ -20247,8 +20310,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     OVN = 0;
     ctx.imageSmoothingEnabled = lv > 2;
     const tNow = perf.now();
-    BEAT = Math.floor(tNow / S.ovBeat);
     ovFlush(tNow);
+    rndStart(tNow);
     if (FADING.length) fadeSweep(tNow);
     OVFIRST = drawn.some(function (t) { return !t.ov && !t.ovBusy; });
     drawn.sort(function (a, b) { return Math.abs(a.tx + 0.5 - cxm) + Math.abs(a.ty + 0.5 - cym) - Math.abs(b.tx + 0.5 - cxm) - Math.abs(b.ty + 0.5 - cym); });
@@ -20258,7 +20321,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (ov) {
         const F0 = fieldsOf(t.lv);
         // 15.12.2026: the overlay it replaced fades into this one (graphics card only, GLCTX.prev)
-        if (t.ovOld) { const a = (tNow - t.ovOldAt) / S.ovFadeMs; if (a >= 1 || ov !== t.ov || !ctx.gl) { freeImg(t.ovOld); t.ovOld = null; } else { ctx.prev = t.ovOld; ctx.mix = Math.max(0, a); } }
+        if (t.ovOld) { const a = (tNow - t.ovOldAt) / Math.max(1, FADEMS); if (a >= 1 || ov !== t.ov || !ctx.gl) { freeImg(t.ovOld); t.ovOld = null; } else { ctx.prev = t.ovOld; ctx.mix = Math.max(0, a); } }
         ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); ctx.globalAlpha = 1;
         ctx.prev = null; ctx.mix = 1;
         continue;
@@ -20288,7 +20351,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
     ctx.restore();
     statsUpd();
-    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;
+    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length; PW.lastDrawn = drawn;   // (lastDrawn: the tiles of this frame, test/grenznaht.js)
     // (for test/zoomladen.js: the stage of the zoom and the one shown, the tiles in view, and whether tiles fade on their own)
     PW.stats.lv = lv; PW.stats.fl = FL; PW.stats.inv = nIn; PW.stats.mix = 0; PW.stats.ready = nReady;
     for (let i = 1; i < drawn.length; i++) if (drawn[i].fadeA !== drawn[0].fadeA) PW.stats.mix = 1;
@@ -27774,7 +27837,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -29056,6 +29119,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
+      '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
     KEYS.forEach(function (g) {
       h += '<h5>' + g[0] + '</h5>';
@@ -29070,6 +29135,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
       $(x[0]).addEventListener('change', function () { saveCfg(); });
@@ -29615,7 +29681,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     for (const u of h.units) if (u.uni) unis++;
     const run = techRun(h), free = unis > 0 && lab.length < unis;
     const nextTier = L.tierFrom.findIndex(function (f) { return f > T; });
-    let s = '<div id="techCard"><div class="thead"><h2>Forschung</h2><div class="tstats">' +
+    // 16.12.2026 («I can't get out of the research»): a cross that stays at the top right while the
+    // window scrolls (the button «Schliessen» is far down under the tree), and a click beside the window
+    let s = '<div id="techCard"><button type="button" class="tx" data-act="close" aria-label="Forschung schliessen" title="Schliessen (Esc)">' + svg('close', 18) + '</button><div class="thead"><h2>Forschung</h2><div class="tstats">' +
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
       '<span><b>' + lab.length + '</b> von ' + unis + ' laufen</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
@@ -31000,6 +31068,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       const pinchPad = e.ctrlKey && Math.abs(d) <= 10;
       if (pinchPad) d *= 10;
       else if (Math.abs(d) < 2) return;
+      else if (cfg.wheelInv) d = -d;   // 16.12.2026: «Mausrad umkehren» in the settings (a mouse or driver that turns the wheel round)
       d = within(d, -300, 300);
       const f = Math.pow(ZOOM_STEP, -d / 100);
       if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
@@ -31180,8 +31249,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (view && u && u.owner === (game && game.human) && G.REACH_ALL(u.type)) view.reachKind = u.type;
     });
     $('sheet').addEventListener('click', function (e) { if (e.target === this && performance.now() - sheetAt >= 350) closeBuild(); });
+    // a click beside the window closes it only if it also began there (not a drag out of the research tree)
+    let modalDown = null;
+    $('modal').addEventListener('pointerdown', function (e) { modalDown = e.target; });
     $('modal').addEventListener('click', function (e) {
-      if (e.target === this && (modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
+      if (e.target === this && modalDown === this && (modalKind === 'tech' || modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
       if (modalKind === 'res') {
         const dg = e.target.closest('[data-dig]');        // build or level up a plant from the table
         if (dg) { const i = +dg.dataset.dig, k = G.digOf(game.map.deposits[i].raw); act({ k: 'dig', d: i, say: k[0] + (game.dg && game.dg.lv[i] ? ' wird ausgebaut' : ' wird gebaut') }); renderRes(); return; }

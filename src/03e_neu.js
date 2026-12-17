@@ -205,6 +205,25 @@
       loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
     },
     {
+      n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
+      text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
+      map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [64, 45, 6],
+      // into the free land again and again; the border crosses the edges of the pieces (64 fields)
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 7000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 236, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
+      text: 'Aus dem Forschungsfenster kommst du jetzt leichter heraus: Oben rechts steht ein Kreuz, das beim Scrollen sichtbar bleibt (vorher war «Schliessen» ganz unten unter dem Baum), und ein Klick neben das Fenster schliesst es auch, wie Escape. Zoomt das Mausrad auf einem Gerät verkehrt herum, weil Maus oder Treiber es umdrehen, kannst du es unter Menü, Einstellungen, «Mausrad umkehren» umschalten. Das gilt nur für dieses Gerät.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen: das Kreuz oben rechts oder ein Klick daneben schliesst sie.', el: '#techFab' }]
+    },
+    {
       n: 235, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
       text: 'Alles, was Fabriken, Häfen und Flugplätze bringen, ist um die Hälfte höher: eine Lieferung der Bahn, ein Handelsschiff, ein Frachtflug und das feste Gold jeder Fabrikstufe (6 statt 4 pro Tick). Fabrik und Stadt bringen etwa 3 800 statt 2 560 Gold pro Sekunde, ein Hafen auf Stufe 3 mit einem Partner weit weg 6 600 statt 4 430, ein Flugplatz 9 100 statt 6 070. Das Verhältnis untereinander bleibt gleich.',
       map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },

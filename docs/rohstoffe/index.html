@@ -752,6 +752,7 @@ body.placing #cv { cursor: crosshair; }
 #techCard .nside { flex: 0 0 230px; max-width: 230px; position: sticky; top: 0; padding: 12px 14px; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; font-size: 14px; }
 /* 16.12.2026: the info panel swiped aside and the tab that stays (src/07_ui.js, techSide) */
 #techCard .nbody { overflow-x: clip; }
+#techCard .tx { float: right; position: sticky; top: 0; z-index: 6; display: grid; place-items: center; width: 40px; height: 40px; margin: -6px -6px 0 10px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: #0f1d26; color: #f2f4f6; cursor: pointer; } #techCard .tx svg { fill: currentColor; } #techCard .tx:hover { filter: brightness(1.3); } #techCard .nside { top: 46px; }   /* 16.12.2026: the cross stays in sight while the window scrolls, the info panel sticks below it */
 #techCard .nside { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 #techCard .nhide { float: right; width: 40px; height: 40px; margin: -8px -10px 0 4px; padding: 0; border: 0; background: none; color: #c8d2da; font: 700 26px/1 var(--display); cursor: pointer; }
 #techCard .ntab { flex: 0 0 40px; align-self: stretch; min-height: 150px; padding: 0; border-radius: 12px; border: 2px solid color-mix(in srgb, var(--cc) 60%, #3a4650); background: #0f1d26; color: #f2f4f6; cursor: pointer; touch-action: pan-y; }
@@ -5858,6 +5859,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
       allow: ALL, quest: none,
       loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
+    {
+      n: 237, date: '17.12.2026', title: 'Pixel-Version: die Grenze überall gleich weit', lang: true, pixel: true,
+      text: 'Die Länder und Grenzen werden für jedes Stück der Karte (64 × 64 Felder) einzeln gerechnet. Bisher holte jedes Stück den Stand dann, wenn es mit dem letzten fertig war, und so lag dein Land auf einem Stück weiter vorne als auf dem nächsten: an der Kante sah man eine Stufe oder einen Strich, bis zu mehreren Sekunden lang. Jetzt holen alle Stücke im Bild ihren Stand im selben Moment und kommen zusammen auf den Bildschirm. Ein Stück, das neu ins Bild kommt, bekommt sein Land zuerst, statt hinter den anderen zu warten, und ein Stück, das neu gezeichnet wird, behält sein Land, bis das neue da ist.',
+      map: { w: 160, h: 90, seed: 1230, shapes: [rect(4, 4, 156, 86)] },
+      me: { x: 40, y: 45, box: [28, 33, 52, 57], troops: 400000, gold: 5000000, build: [[UT.CITY, 40, 45, 6]] },
+      foes: [{ name: 'Ostland', x: 142, y: 45, box: [132, 30, 154, 60], troops: 60000, build: [[UT.CITY, 143, 45, 4]] }],
+      allow: ALL, quest: none, cam: [64, 45, 6],
+      // into the free land again and again; the border crosses the edges of the pieces (64 fields)
+      loop: [3, 4, function (Q) { if (Q.me.tiles < 7000) Q.g.attack(Q.me, 0, Q.me.troops * 0.25, -1, -1, 0); }]
+    },
+    {
+      n: 236, date: '16.12.2026', title: 'Forschung schliessen, Mausrad umkehren', lang: true, research: true,
+      text: 'Aus dem Forschungsfenster kommst du jetzt leichter heraus: Oben rechts steht ein Kreuz, das beim Scrollen sichtbar bleibt (vorher war «Schliessen» ganz unten unter dem Baum), und ein Klick neben das Fenster schliesst es auch, wie Escape. Zoomt das Mausrad auf einem Gerät verkehrt herum, weil Maus oder Treiber es umdrehen, kannst du es unter Menü, Einstellungen, «Mausrad umkehren» umschalten. Das gilt nur für dieses Gerät.',
+      map: { w: 300, h: 200, seed: 961, shapes: [circ(150, 100, 90)] },
+      me: { x: 150, y: 100, r: 92, troops: 60000, gold: 4000000, build: [[UT.CITY, 110, 90, 8], [UT.CITY, 190, 110, 5]] },
+      foes: [], allow: ALL, quest: none,
+      events: [[1, function (Q) { for (const c of Q.me.units) if (c.type === UT.CITY) c.uni = 1; Q.g.research(Q.me, 'blitz'); }]],
+      tips: [{ text: 'Forschung öffnen: das Kreuz oben rechts oder ein Klick daneben schliesst sie.', el: '#techFab' }]
     },
     {
       n: 235, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
@@ -19761,7 +19781,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -21043,6 +21063,8 @@ void main() {
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
+      '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
     KEYS.forEach(function (g) {
       h += '<h5>' + g[0] + '</h5>';
@@ -21057,6 +21079,7 @@ void main() {
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
       $(x[0]).addEventListener('change', function () { saveCfg(); });
@@ -21602,7 +21625,9 @@ void main() {
     for (const u of h.units) if (u.uni) unis++;
     const run = techRun(h), free = unis > 0 && lab.length < unis;
     const nextTier = L.tierFrom.findIndex(function (f) { return f > T; });
-    let s = '<div id="techCard"><div class="thead"><h2>Forschung</h2><div class="tstats">' +
+    // 16.12.2026 («I can't get out of the research»): a cross that stays at the top right while the
+    // window scrolls (the button «Schliessen» is far down under the tree), and a click beside the window
+    let s = '<div id="techCard"><button type="button" class="tx" data-act="close" aria-label="Forschung schliessen" title="Schliessen (Esc)">' + svg('close', 18) + '</button><div class="thead"><h2>Forschung</h2><div class="tstats">' +
       '<span><b>' + (Math.round(rate * 10) / 10).toLocaleString('de-CH') + '</b> Punkte/s</span>' +
       '<span><b>' + lab.length + '</b> von ' + unis + ' laufen</span>' +
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
@@ -22987,6 +23012,7 @@ void main() {
       const pinchPad = e.ctrlKey && Math.abs(d) <= 10;
       if (pinchPad) d *= 10;
       else if (Math.abs(d) < 2) return;
+      else if (cfg.wheelInv) d = -d;   // 16.12.2026: «Mausrad umkehren» in the settings (a mouse or driver that turns the wheel round)
       d = within(d, -300, 300);
       const f = Math.pow(ZOOM_STEP, -d / 100);
       if (pinchPad) view.zoomAt(e.clientX - r.left, e.clientY - r.top, f);
@@ -23167,8 +23193,11 @@ void main() {
       if (view && u && u.owner === (game && game.human) && G.REACH_ALL(u.type)) view.reachKind = u.type;
     });
     $('sheet').addEventListener('click', function (e) { if (e.target === this && performance.now() - sheetAt >= 350) closeBuild(); });
+    // a click beside the window closes it only if it also began there (not a drag out of the research tree)
+    let modalDown = null;
+    $('modal').addEventListener('pointerdown', function (e) { modalDown = e.target; });
     $('modal').addEventListener('click', function (e) {
-      if (e.target === this && (modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
+      if (e.target === this && modalDown === this && (modalKind === 'tech' || modalKind === 'info' || modalKind === 'menu' || modalKind === 'settings' || modalKind === 'help' || modalKind === 'confirm' || modalKind === 'res')) { closeModal(); return; }
       if (modalKind === 'res') {
         const dg = e.target.closest('[data-dig]');        // build or level up a plant from the table
         if (dg) { const i = +dg.dataset.dig, k = G.digOf(game.map.deposits[i].raw); act({ k: 'dig', d: i, say: k[0] + (game.dg && game.dg.lv[i] ? ' wird ausgebaut' : ' wird gebaut') }); renderRes(); return; }
