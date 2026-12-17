@@ -4,10 +4,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 238)
+## Langes Spiel: kein Reich fällt in einer Sekunde (17.12.2026, Szene 239)
 Gefunden in `pingpong.js` (beim Plan 5): Serbien mit 3029 Feldern verlor in einer Sekunde 1330 Felder an zwei Angriffe mit 2.9 und 3.4 Mio. Truppen. Die Grenze von 3 % pro Angriff (`capShare`) gilt erst ab 3000 Feldern (`capFrom`); knapp darunter fiel sie ganz weg. Wunsch: höchstens etwa 20 %, sonst den Effekt ganz herausnehmen.
 - **Neu:** Ein Reich verliert an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, gerechnet vom Land am Anfang des Ticks, mindestens ein Feld pro Tick (`realmRoom`, Zähler `lossT`, `lossN`, `lossA` am Spieler, nicht im Spiegel). Gilt für alle Reiche (auch Bots), nicht für freies Land. Die Grenze pro Angriff ab 3000 Feldern bleibt.
 - **Gemessen:** `pingpong.js` europa, je 8 Spiele pro Kampfsystem: 0 Fälle (vorher mit den Zellen von Plan 5 1 Fall). `kampf.js` und `lang.js` grün.
+
+## Pixel-Version: Städte zittern beim Zoomen nicht mehr (17.12.2026, Szene 238)
+Meldung: «Beim Rein- und Rauszoomen vibrieren die Städte wieder.» Das Flackern (Szene 221) war behoben, dies ist etwas anderes: die Gebäude bewegten sich gegen die Landschaft.
+- **Ursache:** Seit dem 15.12. (Szene 196) gleitet der Zoom frei, und die Landschaft wird dabei stufenlos grösser oder kleiner gezeichnet (`zFree`, `zLock`); erst am Ziel rastet sie auf ganze Pixel ein. Die Gebäude wurden aber weiter mit einer ganzen Zahl Bildschirmpixel pro Kunstpixel gezeichnet (`PD.fixed.n`, gerundet) und auf ein Raster dieser Grösse gesetzt (`blitFit`). So sprangen sie bei jedem Bild eine Stufe grösser oder kleiner und rutschten gegen ihren Boden. Dasselbe beim Zwei-Finger-Zoom auf dem Handy.
+- **Jetzt:** Während der Zoom gleitet oder den Fingern folgt, nehmen Gebäude, Häuschen, Schiffe und Züge genau den Massstab der Landschaft (`PD.fixed.free`, `n = z · dpr / K`, nicht gerundet) und ihr Raster (`ox`, `oy` ohne Runden). In Ruhe ist alles wie vorher.
+- **Gemessen** (`test/flackern.js`, Szene 163, Mausrad hinein und hinaus, neu mit Prüfung «Zittern»): vorher 482 von 694 Gebäude-Blicken beim Gleiten mehr als 8 % falsch gross (bis 33 %), ein Gebäude rutschte über das Gleiten bis 15 Kunstpixel gegen seinen Platz; jetzt 0 falsch gross und höchstens 1 Kunstpixel (Raster). Flackern weiter 0 weg; 2 von 6571 Blicken knapp unter 85 % gedeckt, weil das Gebäude beim Rauszoomen jetzt richtig klein statt zu gross ist.
+- Nur Anzeige (`src/06_view.js`, `src/06f_pixdraw.js`).
 
 ## Pixel-Version: die Grenze überall gleich weit (17.12.2026, Szene 237)
 Aus dem Spielen: «Die Felder laden unterschiedlich schnell, auf dem einen ist mein Land weiter als auf dem anderen, die Grenze verschiebt sich kurz; Linien; beim Angreifen ein Feld, wo das Land weg ist, dann kommt es wieder.» Nur Anzeige (`src/06j_pixworld.js`), die Simulation ist unverändert.
