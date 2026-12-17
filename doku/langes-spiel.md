@@ -518,7 +518,7 @@ Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und K
 ## Angriffe auf Länder langsamer (15.12.2026, Plan 3 Schritt 1)
 Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breitet man sich aus, danach soll Land nicht mehr in Sekunden den Besitzer wechseln.
 - Ein Angriff auf ein Reich (Spieler, Nation, Bot) läuft mit `G.LANG.attackPace` = 0.6 des Tempos des klassischen Spiels (`game.paceOf`). Neutrales Land gleich schnell wie klassisch.
-- Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze. Dazu verliert ein Reich, egal wie gross, an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, mindestens ein Feld pro Tick (`game.realmRoom`, seit 17.12.2026, Szene 238).
+- Ein einzelner Angriff nimmt einem Reich ab `G.LANG.capFrom` = 3000 Feldern höchstens `G.LANG.capShare` = 3 % seines Landes pro Sekunde (`game.capOf`), auch mit grosser Übermacht. Mehrere Angreifer haben je ihre eigene Grenze. Dazu verliert ein Reich, egal wie gross, an alle Angriffe zusammen höchstens `G.LANG.lossMax` = 20 % seines Landes pro Sekunde, mindestens ein Feld pro Tick (`game.realmRoom`, seit 17.12.2026, Szene 239).
 - Messung und Begründung in `doku/aenderungen.md`. Szene «Änderungen» 203.
 
 ## Andere Länder erst nach der ersten Forschung (16.12.2026, Plan 3 Schritt 4)

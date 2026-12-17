@@ -8,9 +8,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 16.12.2026)
+## Die Szenen (Stand 17.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 238 | 17.12. | Pixel-Version: Städte zittern beim Zoomen nicht mehr | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht gleitet alle 4 s auf die grosse Stadt und wieder hinaus; Gebäude wachsen und schrumpfen genau mit der Landschaft |
 | 237 | 17.12. | Pixel-Version: die Grenze überall gleich weit | Nur auf der Pixel-Seite. Gleiche Karte wie 198, die Ansicht etwas weiter rechts und näher, damit die Grenze über die Kanten der Kacheln (64 Felder) läuft; alle 4 s breitet sich dein Land ins freie Land aus |
 | 236 | 16.12. | Forschung schliessen, Mausrad umkehren | Gleiche Karte wie 223, zwei Städte mit Uni, eine Forschung läuft; Tipp zeigt auf «Forschung». Kreuz oben rechts im Forschungsfenster, Klick daneben schliesst; Einstellung «Mausrad umkehren» |
 | 235 | 17.12. | Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold | Wie Szene 228: zwei Inseln mit Fabrik, Stadt, Hafen und Flugplatz, gegenüber Seeland im Frieden; jetzt 1,5-mal so viel Gold |

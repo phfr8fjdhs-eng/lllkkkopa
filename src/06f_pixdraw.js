@@ -115,7 +115,7 @@
   const PICK = { lv: 0, n: 1 };
   function pick(u, dpr) {
     const d = u * dpr;
-    if (d >= 0.75) { PICK.lv = 0; PICK.n = Math.max(1, Math.round(d)); }
+    if (d >= 0.75) { PICK.lv = 0; PICK.n = Math.max(1, D.fixed && D.fixed.free ? d : Math.round(d)); }   // (17.12.2026: while the zoom glides, the landscape's own scale, see View.draw)
     else if (d >= 0.375) { PICK.lv = 1; PICK.n = 1; }
     else { PICK.lv = 2; PICK.n = 1; }
     return PICK;
