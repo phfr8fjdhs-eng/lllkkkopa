@@ -104,6 +104,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen; eroberte Städte kaputt; Züge; Flackern beim Zoomen; Nebel bei Schienen und Flügen; Phase 2: genauere Version auf Steam), noch nicht gebaut | `plan-zukunft.md` |
 | Plan 3 aus dem Playtest: Spielregeln (Angriffe langsamer, Kessel, Land bringt kaum Truppen, Angriff auf Spieler erst nach Forschung), Stand pro Schritt | `plan-3-spielregeln.md` |
 | Plan 4: Wirtschaft und Gleichgewicht (Krieg kostet Gold, mehr Einkommen vom Land, Ruhe nach dem Ausbreiten, Atomwaffen ins Endspiel), Messung und Vergleich mit anderen Spielen; Entwurf, nicht gebaut | `plan-4-wirtschaft.md` |
+| Playtest 16.12.2026: Stufe über Gebäuden, mehr Gold, Krieg teurer, wieder beitreten, Anfang zu lahm (Plan 5); Atomwaffen ins Endspiel (Plan 6); offene Reste, Stand aller Pläne (Plan 7) | `plan-5-playtest-16-12.md`, `plan-6-endspiel.md`, `plan-7-reste.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
 
 ## Welcher Test
