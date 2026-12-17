@@ -196,6 +196,22 @@
   }
   G.NEUES = [
     {
+      n: 240, date: '17.12.2026', title: 'Langes Spiel: kein Reich fällt in einer Sekunde', lang: true,
+      text: 'Ein Angriff durfte einem Reich ab 3000 Feldern nur 3 % pro Sekunde nehmen, darunter gar keine Grenze mehr. Ein Reich knapp über 3000 Feldern, von zwei riesigen Armeen zugleich angegriffen, verlor so fast die Hälfte in einer Sekunde. Jetzt verliert ein Reich an alle Angriffe zusammen höchstens 20 % seines Landes pro Sekunde, egal wie gross es ist. Hier greifen du und Brenna Varnholm gleichzeitig mit grosser Übermacht an: Es fällt Stück für Stück, nicht auf einen Schlag.',
+      map: { w: 240, h: 120, seed: 1238, shapes: [rect(4, 4, 236, 116)] },
+      me: { x: 40, y: 60, box: [0, 0, 90, 120], troops: 3000000, gold: 2000000 },
+      foes: [{ name: 'Varnholm', x: 120, y: 60, box: [90, 0, 150, 120], troops: 200000 },
+        { name: 'Brenna', x: 200, y: 60, box: [150, 0, 240, 120], troops: 3000000 }],
+      allow: ALL, quest: none,
+      loop: [5, 20, function (Q) {
+        const g = Q.g, v = Q.foe[0], b = Q.foe[1];
+        if (!v.alive) return;
+        Q.me.troops = Math.max(Q.me.troops, 3000000); b.troops = Math.max(b.troops, 3000000);
+        if (!Q.me.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(Q.me, v.id, 2500000, -1, -1, 0);
+        if (!b.out.some(function (a) { return a.active && a.tid === v.id; })) g.attack(b, v.id, 2500000, -1, -1, 0);
+      }]
+    },
+    {
       n: 239, date: '17.12.2026', title: 'Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen', lang: true, pixel: true,
       text: 'Die Landschaft liegt in Kacheln von 64 × 64 Feldern auf dem Bildschirm. Beim Rein- und Rauszoomen und auf dem Handy, wenn die Vergrösserung zwischen zwei ganzen Stufen stand, blieb zwischen zwei Kacheln manchmal eine Lücke von einem Pixel: Quer über die Karte lief eine dünne blaue Linie, oft als Kreuz. Jetzt schliesst jede Kachel genau an die nächste an. Hier gleitet die Ansicht von selbst hinein und wieder hinaus, bis du selbst zoomst.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
