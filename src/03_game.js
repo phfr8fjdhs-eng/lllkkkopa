@@ -222,7 +222,11 @@
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 8, warBot: 0.5, warStarve: 0.05, warReset: 200
+    warGold: 8, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
+    // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
+    // defence factor a cell keeps (cDef)
+    cellRiver: 4, cellDefMax: 4
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };

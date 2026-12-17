@@ -26,6 +26,7 @@ const TESTS = [
   ['posture', ['test/posture.js'], true],
   ['pfeile', ['test/pfeile.js'], true],
   ['kampf', ['test/kampf.js'], true],
+  ['zellen', ['test/zellen.js', 'klein'], true],
   ['sim', ['test/sim.js'], true],
   ['budget', ['--max-old-space-size=4096', 'test/budget.js', 'kurz'], true]
 ];

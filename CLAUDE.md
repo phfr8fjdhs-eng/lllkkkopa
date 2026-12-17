@@ -41,7 +41,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | Datei | Zeilen | Inhalt, Suchbegriffe |
 | --- | --- | --- |
 | `00_util.js` | 130 | RNG mit Startwert, `G.M` (Math, überall gleich), `G.fmt`, `G.within` |
-| `01_map.js` | 460 | Karten laden und erzeugen, `G.COVER`, Gelände, Klima (`G.CLIMATE`, `G.addClimate`, `G.rowLats`, `map.elevOf`, `map.tempOf`, `map.coldOf`) |
+| `01_map.js` | 460 | Karten laden und erzeugen, `G.COVER`, Gelände, Klima (`G.CLIMATE`, `G.addClimate`, `G.rowLats`, `map.elevOf`, `map.tempOf`, `map.coldOf`), Plan 5: Zellschicht `G.cellLayer` (`map.cW`, `cLand`, `cSpd`, `cDef`, `cRiv`, `cCover`; Zellgrösse `G.CELL` in `00_util.js`) |
 | `02_path.js` | 270 | Seerouten (A*), `G.SeaGraph` |
 | `03_game.js` | 1940 | Spielkern `G.Game`, Spielertypen `PT`, Einheiten `UT` (Gebäude zuerst, `G.isStruct`), Eroberung und Angriff (`conquer`, `attack`, `tickAttack`), Konstanten `G.COMBAT` (Bodenkampf), `G.MOMENTUM` (Schwung), `G.KESSEL`, `G.TERRAIN`, `G.groundSpeed`, `G.groundLoss`, `G.PACE`, `G.LANG` (Modus «Langes Spiel»), `G.START_GOLD`, `G.BOT_BOUNTY`, `G.LAND_GOLD`, `G.NUKE_PEACE`, `pathLane` |
 | `03c_res.js` | 290 | nur Version «Rohstoffe» (eingefroren): `G.RAW`, `G.WARE`, `G.RES_ICON`, Ländertabelle, Vorkommen (`attachCountries`, `map.deposits`), Anlagen auf Vorkommen (`G.DIG`, `G.DIG_OF`, `digCheck`, `dig`, `digGold`, `digAuto`, Zustand `game.dg`), `resTick`, `wareOf`; im klassischen Build nicht enthalten |
@@ -111,6 +111,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Alles Schnelle auf einmal: `node test/schnell.js` (Linter `npx eslint src` für unbekannte Namen und Ähnliches, dazu alle Tests ohne Browser)
 - Robustheit: `node test/fuzz.js` (jeder Modus ein ganzes Spiel mit zufälligen und unsinnigen Befehlen und allen Fragen der Bedienung; nichts darf abstürzen oder NaN werden)
 - Regeln und Zahlen: `node test/sim.js`, `node test/all.js`
+- Plan 5, Zellen: `node test/zellen.js` (Zellschicht `G.cellLayer`, `klein` ohne die Erde)
 - Bodenkampf: `node test/kampf.js` (Messbank; `systeme` vergleicht die zwei Kampfsysteme), Gleichlauf je System: `node test/det.js grenzland`, `node test/det.js grenzen`
 - Ping-Pong (grosses Reich fällt in unter 1 s): `node test/pingpong.js` (ganze Spiele, Weg und Dichte jedes verlorenen Felds), `node test/pingpong.js szene` (der Fall von Hand); Kessel im Langen Spiel (wer ihn bekommt, wie schnell er fällt): `node test/kessel.js`
 - Gleichlauf auf allen Geräten: `node test/det.js`, `node test/det.js arsenal`, `node test/posture.js`
