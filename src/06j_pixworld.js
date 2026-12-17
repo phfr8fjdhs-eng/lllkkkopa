@@ -1881,6 +1881,23 @@
     return u * u * (3 - 2 * u);
   }
   PW.zoomBlend = zoomBlend;
+  // 17.12.2026 («eine Regel für Reichsfarbe und Grenze, deren Stärke stetig vom Zoom abhängt»): how the far map
+  // of the graphics card (src/06b_gl.js FS_PIXB) draws the realms at zoom z. far: the share of the far stage's
+  // rule (a strong tint, overlay lv >= 2), 1 out to S.farZ of the middle stage's zoom, 0 from the band where
+  // its tiles fade in (S.plainBand), smooth between (log of the zoom); u: device pixels per art pixel of the
+  // middle stage (its lines and bands, at least 1, at most 2); m, n, f: the overlay's numbers (G.PIX_STYLE)
+  const LOOK = { far: 1, u: 1, m: [0, 0, 0, 0], n: [0, 0, 0, 0], f: [0, 0] };
+  PW.realmLook = function (g, z, dpr) {
+    const K = PW.K(g), z1 = kOf(K, S.plainLv - 1) / dpr, a = z1 * (S.farZ || 0.25), b = z1 * (S.plainBand || 1);
+    let far = z <= a ? 1 : z >= b ? 0 : 1 - Math.log(z / a) / Math.log(b / a);
+    if (far > 0 && far < 1) far = far * far * (3 - 2 * far);
+    LOOK.far = far; LOOK.u = Math.max(1, Math.min(2, z / z1));
+    LOOK.m[0] = S.tintMid; LOOK.m[1] = S.fillFar; LOOK.m[2] = S.foeA; LOOK.m[3] = S.bandA;
+    LOOK.n[0] = S.ownBandMid || 2; LOOK.n[1] = S.ownSat || 1.3; LOOK.n[2] = S.coastA; LOOK.n[3] = Math.max(1, Math.round((S.coast || 0) / 2));
+    LOOK.f[0] = S.fill ? Math.max(S.tintMid, S.fillMid) : S.tintMid; LOOK.f[1] = S.fill ? 1 : 0;
+    return LOOK;
+  };
+  PW.palOf = palOf;
   // round 10, block 1: the tiles of a finer stage l2 over the fields x, y, w, h, drawn smaller (with
   // their overlay), while the stage of the zoom is being made
   // (17.12.2026: a0, now: the zoom's share of the near look, PW.draw; a tile drawn so for the first time fades

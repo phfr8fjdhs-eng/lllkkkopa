@@ -12040,6 +12040,148 @@ in vec2 vUV;
 out vec4 outc;
 void main() { outc = texture(uColor, vUV); }`;
 
+  // ---- the pixel version's far map (17.12.2026, Lenno: «zoomen wie ein Fall auf die Erde», doku/uebergabe-zoom.md) ----
+  // Before, the far map was the normal game's (a strong tint per tile, stairs of tiles, its own line) and
+  // the landscape tiles nearer had their own (src/06h_pixmap.js overlay: realms rounded with a B-spline,
+  // a light tint, a two-tone line, the own band): every change of stage, and every tile that came late,
+  // showed another map. Now the far map follows the tiles' rule, per screen pixel, in two passes:
+  //  A (per chunk, FS_PIXA): the ground colour of the landscape's simple look and the realm of the pixel,
+  //    weighed over the 4 × 4 tiles round it as overlay does (the same shape at every zoom);
+  //  B (the whole screen, FS_PIXB): the tint, line and band by the distance to another realm, in device
+  //    pixels, as the middle stage draws them; far out (uFar) the far stage's rule (a strong tint, a dark
+  //    line). uFar goes smoothly with the zoom (G.PixWorld.realmLook): one rule whose strength follows it.
+  const VS_FULL = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }`;
+  const FS_PIXA = `#version 300 es
+precision highp float; precision highp int;
+uniform highp usampler2D uOwn;
+uniform sampler2D uBase;
+uniform ivec2 uSz;
+in vec2 vUV;
+layout(location = 0) out vec4 oBase;
+layout(location = 1) out uvec4 oOwn;
+int at(ivec2 l) { l = clamp(l, ivec2(-1), uSz); uint w = texelFetch(uOwn, l + 1, 0).r; return (w & 32768u) == 0u ? -1 : int(w & ${OWN}u); }
+float BS(float t, int q) { float u = 1.0 - t; return q == 0 ? u * u * u / 6.0 : q == 1 ? (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0 : q == 2 ? (-3.0 * t * t * t + 3.0 * t * t + 3.0 * t + 1.0) / 6.0 : t * t * t / 6.0; }
+float BW(float u) { u = abs(u); return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
+void main() {
+  vec2 fl = vUV * vec2(uSz);
+  oBase = vec4(texture(uBase, vUV).rgb, 1.0);
+  ivec2 fi = ivec2(floor(fl));
+  if (at(fi) < 0) { oOwn = uvec4(0u); return; }          // water: no realm
+  vec2 f = fl - 0.5, ii = floor(f), w = f - ii;
+  ivec2 i = ivec2(ii), n = ivec2(w.x < 0.5 ? i.x : i.x + 1, w.y < 0.5 ? i.y : i.y + 1);
+  int near = at(n);
+  bool same = true;
+  for (int dy = -1; dy <= 2 && same; dy++) for (int dx = -1; dx <= 2; dx++) if (at(i + ivec2(dx, dy)) != near) { same = false; break; }
+  int best = near;
+  if (!same) {
+    int CO[16]; float CW[16]; int nc = 0;
+    for (int dy = 0; dy < 4; dy++) for (int dx = 0; dx < 4; dx++) {
+      int o = at(i + ivec2(dx - 1, dy - 1));
+      if (o < 0) continue;
+      float ww = BS(w.x, dx) * BS(w.y, dy);
+      int j = 0;
+      for (; j < nc; j++) if (CO[j] == o) break;
+      if (j == nc) { CO[nc] = o; CW[nc] = 0.0; nc++; }
+      CW[j] += ww;
+    }
+    float bwt = -1.0, wn = 0.0;
+    for (int j = 0; j < nc; j++) { if (CO[j] == near) wn = CW[j]; float ww = CW[j] + (CO[j] == near ? 0.12 : 0.0); if (ww > bwt + 1e-6 || (abs(ww - bwt) <= 1e-6 && CO[j] > best)) { bwt = ww; best = CO[j]; } }
+    if (wn < 0.75) {
+      int C2[64]; float W2[64]; int m = 0;
+      for (int dy = -3; dy <= 4; dy++) {
+        float wy = BW((float(dy) - w.y) / 2.0);
+        if (wy == 0.0) continue;
+        for (int dx = -3; dx <= 4; dx++) {
+          float ww = BW((float(dx) - w.x) / 2.0) * wy;
+          if (ww == 0.0) continue;
+          int o = at(i + ivec2(dx, dy));
+          if (o < 0) continue;
+          int j = 0;
+          for (; j < m; j++) if (C2[j] == o) break;
+          if (j == m) { C2[m] = o; W2[m] = 0.0; m++; }
+          W2[j] += ww;
+        }
+      }
+      bwt = -1.0;
+      for (int j = 0; j < m; j++) { float ww = W2[j] + (C2[j] == near ? 0.05 : 0.0); if (ww > bwt + 1e-6 || (abs(ww - bwt) <= 1e-6 && C2[j] > best)) { bwt = ww; best = C2[j]; } }
+    }
+    if (best != near && near > 0 && abs(f.x - float(n.x)) < 0.35 && abs(f.y - float(n.y)) < 0.35) {
+      bool e = at(n + ivec2(1, 0)) == near, ww = at(n + ivec2(-1, 0)) == near, s2 = at(n + ivec2(0, 1)) == near, n2 = at(n + ivec2(0, -1)) == near;
+      if (!(e || ww || s2 || n2) || (e && ww && !s2 && !n2) || (s2 && n2 && !e && !ww)) best = near;
+    }
+  }
+  oOwn = uvec4(uint(best + 1), 0u, 0u, 0u);
+}`;
+  // the numbers of the overlay (src/06h_pixmap.js overlay, G.PIX_STYLE) at the middle stage, in art pixels
+  // of that stage (uU device pixels each), and at the far stage
+  const FS_PIXB = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uB;
+uniform highp usampler2D uO;
+uniform sampler2D uPP;             // per player the calm colour of the landscape's overlay (G.PixWorld.palOf)
+uniform int uH;                    // the player
+uniform float uFar, uU;            // the share of the far rule; device pixels per art pixel of the middle stage
+uniform vec4 uM;                   // tintMid, fillFar, foeA, bandA
+uniform vec4 uN;                   // ownBandMid, ownSat, coastA, coast (in art pixels of the middle stage)
+uniform vec2 uF2;                  // option «Länder einfärben» (G.PIX_STYLE.fill): a foreign realm's tint, and 1 when on
+out vec4 o;
+ivec2 SZ;
+int idAt(ivec2 p) { p = clamp(p, ivec2(0), SZ - 1); return int(texelFetch(uO, p, 0).r) - 1; }
+vec3 pal(int i) { return texelFetch(uPP, ivec2(i % ${PALW}, i / ${PALW}), 0).rgb; }
+vec3 satOf(vec3 c, float s) { float g = (c.r + c.g + c.b) / 3.0; return clamp(vec3(g) + (c - vec3(g)) * s, 0.0, 1.0); }
+void main() {
+  SZ = textureSize(uO, 0);
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 base = texelFetch(uB, p, 0).rgb;
+  int me = idAt(p);
+  if (me <= 0) { o = vec4(base, 1.0); return; }
+  // the distance to another realm (water is none) and to the water, along the four axes, in device pixels
+  int R = int(ceil(7.0 * uU)) + 1, CR = int(ceil(uN.w * uU));
+  float dist = 99.0, dc = 99.0; int other = 0;
+  for (int r = 1; r <= 40; r++) {
+    if (r > R) break;
+    int q[4] = int[4](idAt(p - ivec2(r, 0)), idAt(p + ivec2(r, 0)), idAt(p - ivec2(0, r)), idAt(p + ivec2(0, r)));
+    for (int k = 0; k < 4; k++) {
+      if (dc > 98.0 && q[k] < 0 && r <= CR) dc = float(r);
+      if (q[k] != me && q[k] >= 0) { dist = float(r); other = q[k]; break; }
+    }
+    if (dist < 98.0) break;
+  }
+  // in art pixels of the middle stage (1, 2, … as the overlay counts them)
+  float d = dist < 98.0 ? ceil(dist / uU - 1e-3) : 99.0, dcA = dc < 98.0 ? ceil(dc / uU - 1e-3) : 99.0;
+  bool mine = me == uH;
+  vec3 rgb = pal(me), dk = rgb * 0.55, lt = vec3(250.0, 248.0, 244.0) / 255.0;
+  // the middle stage
+  vec4 m;   // colour and alpha over the land
+  {
+    vec3 sat = satOf(rgb, 1.3), osat = mine ? satOf(rgb, uN.y) : sat;
+    float fa = uM.x;
+    if (mine) {
+      float ca = 0.0, cW = max(1.0, uN.w);
+      if (dcA <= cW) ca = uN.z - (uN.z - 0.7) * (dcA - 1.0) / max(1.0, cW - 1.0);
+      float bo = uN.x, k0 = d - 2.0;
+      if (d <= 1.0) m = vec4(dk, 1.0);
+      else if (d <= 2.0) m = vec4(lt, 1.0);
+      else if (k0 <= bo) m = vec4(osat, max(max(fa, ca), 0.95 - 0.45 * (k0 - 1.0) / max(1.0, bo - 1.0)));
+      else m = ca > fa ? vec4(sat, ca) : vec4(rgb, fa);
+    } else {
+      float k1 = d - 2.0;
+      fa = uF2.x;
+      vec3 fc = uF2.y > 0.5 ? sat : rgb;
+      if (other != uH && d <= 1.0) m = vec4(dk, 1.0);
+      else if (other > 0 && other != uH && k1 >= 0.0 && k1 < 2.0) m = vec4(sat, max(fa, uM.z - 0.2 * k1));
+      else if (d <= 4.0) m = vec4(sat, max(uM.w * 0.7, fa));
+      else m = vec4(fc, fa);
+    }
+  }
+  // the far stage: a strong tint, the line one device pixel
+  vec4 f = (mine ? dist <= 1.0 : (other != uH && dist <= 1.0)) ? vec4(dk, 1.0) : vec4(satOf(rgb, 1.25), uM.y);
+  vec3 cm = mix(base, m.rgb, m.a), cf = mix(base, f.rgb, f.a);
+  o = vec4(mix(cm, cf, uFar), 1.0);
+}`;
+
   function shader(gl, type, src) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src); gl.compileShader(s);
@@ -12082,6 +12224,9 @@ void main() { outc = texture(uColor, vUV); }`;
     this.tile = program(gl, VS_TILE, FS_TILE);
     this.point = program(gl, VS_POINT, FS_TILE);
     this.show = program(gl, VS_MAP, FS_MAP);
+    // the pixel version: the far map by the landscape's rule (FS_PIXA, FS_PIXB); its screen-sized pictures in pixT
+    this.pixR = G.VARIANT === 'pixel';
+    if (this.pixR) { this.pixA = program(gl, VS_MAP, FS_PIXA); this.pixB = program(gl, VS_FULL, FS_PIXB); this.pixT = null; this.pixPal = tex(gl); this.pixPalOf = null; this.pixLook = null; }
     this.word = new Uint16Array(N);                 // the own texture's numbers, for the whole map
     this.bw = (W + BLK - 1) >> BSH; this.bh = (H + BLK - 1) >> BSH;
     this.blk = new Uint8Array(this.bw * this.bh); this.anyBlk = false;   // blocks to colour whole
@@ -12152,7 +12297,7 @@ void main() { outc = texture(uColor, vUV); }`;
   };
   MapGL.prototype.wordOf = function (g, t) {
     const w = this.wordOf1(g, t);
-    return this.soft && this.map.land[t] ? w | 0x8000 : w;   // soft pieces: land in bit 15, the vote skips water
+    return (this.soft || this.pixR) && this.map.land[t] ? w | 0x8000 : w;   // soft pieces: land in bit 15, the vote skips water (the pixel version's far map too, FS_PIXA)
   };
   MapGL.prototype.wordOf1 = function (g, t) {
     const o = g.owner[t];
@@ -12466,8 +12611,83 @@ void main() { outc = texture(uColor, vUV); }`;
   };
   // The map on the screen: sea, then the colour picture of every chunk in view. z, ox, oy as in
   // View.draw (CSS pixels); smooth when zoomed out, sharp tiles when zoomed in (as the 2D picture).
+  // the pixel version: what the far map needs of the landscape's overlay this frame (View.draw): the calm
+  // colours (G.PixWorld.palOf), the player, and look = { far, u, m: [4], n: [4] } (G.PixWorld.realmLook)
+  MapGL.prototype.pixSet = function (pal, h, look) {
+    if (!this.pixR || this.lost) return;
+    this.pixH = h; this.pixLook = look;
+    if (pal && pal !== this.pixPalOf) {
+      const gl = this.gl, rows = Math.max(1, Math.ceil(pal.length / PALW)), d = new Uint8Array(PALW * rows * 4);
+      for (let i = 1; i < pal.length; i++) { const c = pal[i], k = i * 4; d[k] = c & 255; d[k + 1] = (c >>> 8) & 255; d[k + 2] = (c >>> 16) & 255; d[k + 3] = 255; }
+      gl.bindTexture(gl.TEXTURE_2D, this.pixPal);
+      unpack(gl, 0, 0, 0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, PALW, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+      this.pixPalOf = pal;
+    }
+  };
+  // the two screen-sized pictures of pass A (ground colour, realm + 1), made again with the canvas's size
+  MapGL.prototype.pixTarget = function (w, h) {
+    const gl = this.gl;
+    let t = this.pixT;
+    if (t && t.w === w && t.h === h) return t;
+    if (t) { gl.deleteTexture(t.b); gl.deleteTexture(t.o); gl.deleteFramebuffer(t.fb); }
+    t = this.pixT = { w: w, h: h, b: tex(gl), o: tex(gl), fb: gl.createFramebuffer() };
+    gl.bindTexture(gl.TEXTURE_2D, t.b); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindTexture(gl.TEXTURE_2D, t.o); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16UI, w, h, 0, gl.RED_INTEGER, gl.UNSIGNED_SHORT, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.b, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, t.o, 0);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { this.pixR = false; }   // (then the plain map as before)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return t;
+  };
+  MapGL.prototype.pixDraw = function (z, ox, oy, dpr, sea) {
+    const gl = this.gl, cv = this.cv, L = this.pixLook, t = this.pixTarget(cv.width, cv.height);
+    if (!this.pixR) return false;
+    // A: per chunk in view, the ground and the realm of each pixel
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+    gl.viewport(0, 0, t.w, t.h);
+    gl.clearBufferfv(gl.COLOR, 0, [sea[0] / 255, sea[1] / 255, sea[2] / 255, 1]);
+    gl.clearBufferuiv(gl.COLOR, 1, [0, 0, 0, 0]);
+    const A = this.pixA;
+    gl.useProgram(A.p);
+    gl.bindVertexArray(this.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(A.u.uCam, z * dpr, ox * dpr, oy * dpr, 0);
+    gl.uniform2f(A.u.uView, t.w, t.h);
+    gl.uniform1i(A.u.uOwn, 0); gl.uniform1i(A.u.uBase, 1);
+    const filt = z < 1.5 ? gl.LINEAR : gl.NEAREST, cw = cv.width / dpr, ch = cv.height / dpr;
+    for (const k of this.chunks) {
+      const sx0 = k.x0 * z + ox, sy0 = k.y0 * z + oy, sx1 = (k.x0 + k.w) * z + ox, sy1 = (k.y0 + k.h) * z + oy;
+      if (sx1 < 0 || sy1 < 0 || sx0 > cw || sy0 > ch) continue;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, k.own);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.base);
+      if (k.bfilt !== filt) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt); k.bfilt = filt; }
+      gl.uniform4f(A.u.uRect, k.x0, k.y0, k.x0 + k.w, k.y0 + k.h);
+      gl.uniform2i(A.u.uSz, k.w, k.h);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    // B: the whole screen, tint, lines and bands
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, cv.width, cv.height);
+    const B = this.pixB;
+    gl.useProgram(B.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.b);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.o);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.pixPal);
+    gl.uniform1i(B.u.uB, 0); gl.uniform1i(B.u.uO, 1); gl.uniform1i(B.u.uPP, 2);
+    gl.uniform1i(B.u.uH, this.pixH > 0 ? this.pixH : -9);
+    gl.uniform1f(B.u.uFar, L.far); gl.uniform1f(B.u.uU, L.u);
+    gl.uniform4f(B.u.uM, L.m[0], L.m[1], L.m[2], L.m[3]); gl.uniform4f(B.u.uN, L.n[0], L.n[1], L.n[2], L.n[3]); gl.uniform2f(B.u.uF2, L.f[0], L.f[1]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return true;
+  };
   MapGL.prototype.draw = function (z, ox, oy, dpr, sea) {
     if (this.lost) return;
+    if (this.pixR && this.pixLook && this.pixPalOf && this.game && this.pixDraw(z, ox, oy, dpr, sea)) return;
     const gl = this.gl, cv = this.cv, P = this.show;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, cv.width, cv.height);
@@ -12510,6 +12730,8 @@ void main() { outc = texture(uColor, vUV); }`;
     // numbers for every tile, 31 MB on the Earth, were kept with it, and a lost context still called the View)
     this.word = null; this.cells = null; this.game = null; this.onLost = null; this.bo = this.bd = this.m8 = null;
     if (this.lost) return;
+    if (this.pixT) { gl.deleteTexture(this.pixT.b); gl.deleteTexture(this.pixT.o); gl.deleteFramebuffer(this.pixT.fb); this.pixT = null; }
+    if (this.pixPal) gl.deleteTexture(this.pixPal);
     for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); if (k.shown) { gl.deleteTexture(k.shown); gl.deleteFramebuffer(k.sfbo); } }
     gl.deleteTexture(this.pal); gl.deleteTexture(this.cell); gl.deleteTexture(this.blkT);
     this.chunks = [];
@@ -13787,7 +14009,7 @@ void main() {
     const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-      if (this.map) { if (this.game) this.glm.render(); if (!pwAll) this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
+      if (this.map) { if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
     } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     else {
       ctx.fillStyle = SEA;

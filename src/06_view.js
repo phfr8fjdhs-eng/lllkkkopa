@@ -1127,7 +1127,7 @@
     const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
-      if (this.map) { if (this.game) this.glm.render(); if (!pwAll) this.glm.draw(z, ox, oy, dpr, SEA_RGB); }
+      if (this.map) { if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
     } else if (pgl) ctx.clearRect(0, 0, this.cv.width, this.cv.height);
     else {
       ctx.fillStyle = SEA;
