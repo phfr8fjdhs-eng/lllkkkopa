@@ -1,0 +1,46 @@
+# Tafel Plan 5: wer macht was
+
+Kurze Tafel zu `doku/plan-5-leistung.md` (Abschnitt 3). **Vor jeder Arbeit lesen, vor jedem Push neu holen und nachführen.** Status ist genau eines von: `frei`, `reserviert`, `in Arbeit`, `zur Prüfung`, `auf main`, `gestoppt`.
+
+Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle pushen dorthin.
+
+**Zurückbauen:** Jeder Schritt liegt auf einem eigenen Branch `plan5/<schritt>-<wort>`. Bis Schritt 1.7 liegt jede Änderung am Spiel hinter dem Schalter `opts.zellen` (aus = bitgenau wie vorher, Prüfsumme). Ein Schritt auf `main` wird mit `git revert` des Merge-Commits wieder entfernt.
+
+## Schritte
+
+| Schritt | Status | Wer (Mensch / Sitzung) | Branch | Gesperrte Stellen | Seit | Notiz |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.1 Plan + Tafel | zur Prüfung | Blackout / Sitzung 17.12. | `plan5/tafel` | nur `doku/plan-5-*.md`, Zeile in `CLAUDE.md` | 17.12. | Lenno und Blackout einverstanden, Schwanasa fehlt |
+| 0.2 Budget-Test | in Arbeit | Blackout / Sitzung 17.12. | `plan5/0-2-budget` | nur neue Dateien `test/budget.js`, `test/budget-grenzen.json`, Eintrag in `test/schnell.js` | 17.12. | |
+| 0.3 GPU-Messung | in Arbeit | Lenno (PC) | – | nichts (nur Messen) | 16.12. | Mac Studio gemessen (siehe Messwerte), Lenno: Minute 30 und Chrome-Profil offen; Messplan als Claude-Doc |
+| 1.0 Neu aufsetzen | frei | | | | | braucht 0.2 |
+| 1.1 Zellschicht | frei | | | | | braucht 1.0 |
+| 1.2 Besitz pro Zelle | frei | | | | | braucht 1.1 |
+| 1.3 Eroberung, Grenzen, Kessel | frei | | | | | braucht 1.2 |
+| 1.4 Bots, Dichte | frei | | | | | braucht 1.3 |
+| 1.5 Anzeige | frei | | | | | braucht 1.4, mit Plan 2 absprechen |
+| 1.6 Spiegel | frei | | | | | braucht 1.5 |
+| 1.7 Alten Besitz weg | frei | | | | | braucht 1.6, eine Woche Test |
+| 2.1 Pixel messen | frei | | | | | braucht 0.3 |
+| 2.2 Landschaft backen | frei | | | | | braucht 2.1 |
+| 2.3 Überlagerung als Shader | frei | | | | | braucht 1.2 und 2.2 |
+| 2.4 Atlas | frei | | | | | braucht 2.3 |
+
+## Reservierte Szenennummern (300 bis 329)
+
+| Nummer | Schritt | Inhalt |
+| --- | --- | --- |
+| 300 | 1.0 | (reserviert für «Land fällt in Stücken») |
+
+## Gesperrte Stellen gerade
+
+- keine im Spielcode (0.2 fügt nur Testdateien hinzu)
+
+## Letzte Messwerte
+
+| Wann | Was | Wert |
+| --- | --- | --- |
+| 16.12. | Lennos PC, Pixel, Minute 5 | 180 Bilder/s, 99 % unter 5.8 ms |
+| 16.12. | Lennos PC, Pixel, Minute 30 | 81 Bilder/s auf allen Stufen (vermutlich nach der Niederlage gemessen, offen) |
+| 17.12. | Blackouts Mac Studio, Pixel bis Minute 12, Tempo 4× | 60 Bilder/s (Bildschirm-Grenze), 1 von 5400 Bildern über 25 ms |
+| 17.12. | Mac, `phasen.js erde 600 150` (klassisch) | Tick 4.6 ms Mittel, 99 % unter 10.3 ms, Eroberung 78 % |
