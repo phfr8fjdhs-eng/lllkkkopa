@@ -1833,9 +1833,7 @@
       ctx.globalAlpha = Math.min(1, ZB);
       for (const t of drawn) {
         const Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd;
-        finer(ctx, g, viewObj, K, 0, x, y, Math.min(Fd, W - x), Math.min(Fd, H - y), OX, OY, zd, true); ctx.globalAlpha = Math.min(1, ZB);
-        // (those already seen at more than half: no fade of their own when the near stage is the view's, LATE)
-        if (ZB > 0.5) { const F0 = fieldsOf(0); for (let yy = Math.floor(y / F0); yy * F0 < y + Fd; yy++) for (let xx = Math.floor(x / F0); xx * F0 < x + Fd; xx++) { const t0b = CACHE.get(keyOf(0, xx, yy)); if (t0b && t0b.cv && t0b.shown === undefined) t0b.shown = 0; } }
+        finer(ctx, g, viewObj, K, 0, x, y, Math.min(Fd, W - x), Math.min(Fd, H - y), OX, OY, zd, true, Math.min(1, ZB), t0); ctx.globalAlpha = Math.min(1, ZB);
       }
       ctx.globalAlpha = 1;
     }
@@ -1860,7 +1858,9 @@
   PW.zoomBlend = zoomBlend;
   // round 10, block 1: the tiles of a finer stage l2 over the fields x, y, w, h, drawn smaller (with
   // their overlay), while the stage of the zoom is being made
-  function finer(ctx, g, viewObj, K, l2, x, y, w, h, OX, OY, zd, withOv) {
+  // (17.12.2026: a0, now: the zoom's share of the near look, PW.draw; a tile drawn so for the first time fades
+  // in over S.fadeMs, not all at once when it comes in the middle of a glide)
+  function finer(ctx, g, viewObj, K, l2, x, y, w, h, OX, OY, zd, withOv, a0, now) {
     const F2 = fieldsOf(l2), k2 = kOf(K, l2);
     ctx.imageSmoothingEnabled = true;
     let any = false;
@@ -1868,6 +1868,12 @@
       const t2 = CACHE.get(keyOf(l2, tx, ty));
       if (!t2 || !t2.cv) continue;
       t2.seen = FRAME;
+      if (a0 !== undefined) {
+        if (t2.shown === undefined) t2.shown = now;
+        const f = t2.shown ? Math.min(1, (now - t2.shown) / S.fadeMs) : 1;
+        if (f >= 1 && t2.shown) t2.shown = 0;
+        ctx.globalAlpha = a0 * Math.max(0.02, f);
+      }
       const x0 = Math.max(x, tx * F2), y0 = Math.max(y, ty * F2), x1 = Math.min(x + w, (tx + 1) * F2, g.W), y1 = Math.min(y + h, (ty + 1) * F2, g.H);
       if (x1 <= x0 || y1 <= y0) continue;
       const sx = (x0 - tx * F2) * k2, sy = (y0 - ty * F2) * k2, sw = (x1 - x0) * k2, sh = (y1 - y0) * k2;
