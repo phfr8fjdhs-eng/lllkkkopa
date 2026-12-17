@@ -19193,7 +19193,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   PW.verOf = function (g, t, viewObj) { return verOf(g, t, viewObj); };
   let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1, FADEAT = -1e9;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
-  let HOLD = false;
+  let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
@@ -20655,6 +20655,11 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // sharp again as one picture, not sharp and soft pieces side by side
     if (SHOW.ok && v.lv === 0 && SHOW.gap >= 0.5 && 1 < S.plainLv && complete(v, 1, true)) { SHOW.ok = SHOW.ready = SHOW.full = false; SHOW.at = now; SHOW.gap = 0; }
     if (SHOW.ok) return v.lv;
+    // 17.12.2026: the zoom glided onto this stage and the picture already showed it (the near tiles faded in
+    // with the zoom, ZB, or out to the middle stage): shown at once, no wait and no fade from the other one
+    if ((LASTFL === v.lv + 1 && ZBLAST > 0.98) || (LASTFL === v.lv - 1 && ZBLAST < 0.02 && v.lv === 1)) {
+      if (complete(v, v.lv)) { SHOW.ok = true; NOFADE = true; return v.lv; }
+    }
     const late = now - SHOW.at > S.wholeMs || SHOW.full;
     if ((SHOW.ready || late) && complete(v, v.lv)) { SHOW.ok = true; return v.lv; }
     for (let l = v.lv - 1; l >= Math.max(0, v.lv - 2); l--) if (complete(v, l, true)) return l;
@@ -20733,12 +20738,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (AIM.moving) AIM.to = AIM.lv;
     else if (HOLD) AIM.lv = (!FAR && AIM.to === lv) || (FAR && AIM.lv === S.plainLv - 1 && AIM.to === AIM.lv) ? AIM.lv : -1;   // (17.12.2026: between the clicks towards the middle stage too)   // (the glide has arrived: the stage of the view itself goes on; a zoom set from outside, frame by frame, waits as before)
     // (15.12.2026) the new stage is not shown yet: its tiles are made ready behind what stands there
-    const WAIT = !FAR && FL !== lv, LATE = WAIT && (t0 - SHOW.at > S.wholeMs || SHOW.full), PRE = ctx;
+    // (17.12.2026: or the near tiles there were already faded in with the zoom: they stay, the rest come one by one)
+    const WAIT = !FAR && FL !== lv, LATE = WAIT && (t0 - SHOW.at > S.wholeMs || SHOW.full || (lv === 0 && FL === 1 && ZBLAST > 0.5)), PRE = ctx;
     const pax = AIM.lv >= 0 ? AIM.ax / F : viewObj.ptr && viewObj.ptr.x >= 0 ? (viewObj.ptr.x - ox) / z / F : (v.vx0 + v.vx1) / 2 / F;
     const pay = AIM.lv >= 0 ? AIM.ay / F : viewObj.ptr && viewObj.ptr.x >= 0 ? (viewObj.ptr.y - oy) / z / F : (v.vy0 + v.vy1) / 2 / F;
     let nIn = 0, nGap = 0, nReady = 0, nDeny = 0;
     if (FL < 0) ctx = NOCTX;
-    if (FL !== LASTFL) { if (FL === lv && !FAR) SHOW.whole = FRAME; FADEFROM = LASTFL; LASTFL = FL; FADEAT = t0; }   // (the stage shown before this one: the fade starts from it)
+    if (FL !== LASTFL) { if (FL === lv && !FAR) SHOW.whole = FRAME; FADEFROM = NOFADE ? lv : LASTFL; LASTFL = FL; FADEAT = t0; }
+    NOFADE = false;   // (the stage shown before this one: the fade starts from it)
     if (FL >= 0 && LOST.l >= 0 && FL !== LOST.l) LOST.l = -1;   // (the stage of the view came: it fades in as before)
     if (GLX.on) { const op = FL < 0 ? 1 : plainOp(t0, lv, FL, v.zp), o = op >= 1 ? '' : String(Math.round(op * 50) / 50); OPNOW = FL < 0 ? 0 : op; if (GLX.cv.style.opacity !== o) GLX.cv.style.opacity = o; }
     ctx.save();
@@ -20796,7 +20803,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
           if (na >= 1) t.shown = 0;
           // round 11, block 2 (measured): in four steps (a quarter each), not every frame: the graphics
           // card's layer is drawn anew only when something changed, and a fade changed every frame
-          a = Math.min(1, (Math.floor(na * 4) + 1) / 4, (Math.floor(sa * 10) + 1) / 10);   // (the change of stage in ten steps)
+          // (17.12.2026: no more in steps, Lenno: «nichts darf springen»; the frames of a fade are few, the zoom redraws anyway)
+          a = Math.min(1, Math.max(0.02, na), Math.max(0.02, sa));
           if (lv === 0 && ZB < a) a = ZB;   // (17.12.2026: the near look by the zoom, over the middle stage)
           if (a < 1) {
             const x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
@@ -20903,10 +20911,15 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // over it with their overlay, their share by the zoom (ZB), as zooming in
     if (lv === 1 && FL === 1 && ZB > 0.004) {
       ctx.globalAlpha = Math.min(1, ZB);
-      for (const t of drawn) { const Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd; finer(ctx, g, viewObj, K, 0, x, y, Math.min(Fd, W - x), Math.min(Fd, H - y), OX, OY, zd, true); ctx.globalAlpha = Math.min(1, ZB); }
+      for (const t of drawn) {
+        const Fd = fieldsOf(t.lv), x = t.tx * Fd, y = t.ty * Fd;
+        finer(ctx, g, viewObj, K, 0, x, y, Math.min(Fd, W - x), Math.min(Fd, H - y), OX, OY, zd, true); ctx.globalAlpha = Math.min(1, ZB);
+        // (those already seen at more than half: no fade of their own when the near stage is the view's, LATE)
+        if (ZB > 0.5) { const F0 = fieldsOf(0); for (let yy = Math.floor(y / F0); yy * F0 < y + Fd; yy++) for (let xx = Math.floor(x / F0); xx * F0 < x + Fd; xx++) { const t0b = CACHE.get(keyOf(0, xx, yy)); if (t0b && t0b.cv && t0b.shown === undefined) t0b.shown = 0; } }
+      }
       ctx.globalAlpha = 1;
     }
-    PW.stats.zb = ZB;
+    PW.stats.zb = ZB; ZBLAST = ZB;
     ctx.restore();
     statsUpd();
     PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length; PW.lastDrawn = drawn;   // (lastDrawn: the tiles of this frame, test/grenznaht.js)
