@@ -2,6 +2,26 @@
 
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
+## Budget-Test für Plan 5, 17.12.2026
+
+Neu: `test/budget.js` (Plan 5, Schritt 0.2) misst das **Lange Spiel** auf der Erde so, wie es im Browser läuft (im Worker, Nachrichten geklont und auf einen Spiegel angewendet), und schlägt fehl, wenn eine Grenze aus `test/budget-grenzen.json` überschritten wird. Die kurze Form läuft in `test/schnell.js` mit, also auch auf GitHub. Grenzen: voll höchster von 3 Läufen + 15 %, kurz Zeiten doppelt (die Uhr streut auf geteilten Rechnern), Nachricht und Speicher + 15 % (die streuen nicht).
+
+«Vorher»-Zahlen, Cloud-Container mit 2 Kernen, `main` aec84f1, je 3 Läufe:
+
+| | voll (Minute 2 bis 5) | kurz (Sekunde 30 bis 60) |
+| --- | --- | --- |
+| Tick Mittel | 8.6 / 9.0 / 8.8 ms | 14.2 / 13.9 / 13.0 ms |
+| Tick 99 % | 18.0 / 20.2 / 20.2 ms | 23.4 / 22.9 / 20.9 ms |
+| längster Tick | 38 / 31 / 48 ms (streut stark, keine Grenze) | 29 / 39 / 25 ms |
+| Anteile (Mittel) | Eroberung 2.7, Dichte 2.8, Bots 1.8, Einheiten 0.3, Rest 1.0 ms | Eroberung 10.2, Dichte 1.6, Bots 1.5, Rest 0.9 ms |
+| Nachricht Worker → Seite | 52.2 kB, grösste 335.4 kB | 63.0 kB, grösste 379.6 kB |
+| Heap nach GC / Arrays | 44 MB / 345 MB | 32 MB / 328 MB |
+| Spielstand am Ende | 231 Reiche, 510 Einheiten | 310 Reiche, 14 Einheiten |
+
+Streuung zwischen den Läufen: Tick Mittel 5 bis 9 %, 99 % 12 %, längster Tick über 50 %; Nachrichtengrösse 0 %.
+
+Was das für Plan 5 heisst (gemessen, nicht geschätzt): **Am Anfang einer Runde ist die Eroberung der Engpass** (10 von 14 ms, alle breiten sich aus). **Ab Minute 2 ist sie nur noch ein Drittel** (2.7 von 8.6 ms); dann kosten Dichte und Bots gleich viel. Die Zellen (Schritt 1.3) helfen also vor allem am Anfang und bei grossen Kriegen. Für die 3 bis 5 ms aus dem Plan muss Schritt 1.4 (Dichte und Bots auf Zellen) mitziehen. Die Nachricht zur Seite (52 bis 63 kB im Mittel) ist das Ziel von Schritt 1.6.
+
 ## Zoomen ohne einzelne Felder, 15.12.2026
 `node test/zoomladen.js` (Erde, Mausrad neben der Bildmitte, 1280 × 760, 2 Kerne, Grafikkarte in Software), je mehrere Läufe. «Fleckig»: Zeit, in der scharfe und unscharfe Kacheln nebeneinander standen oder einzeln einblendeten. «Scharf»: ab dem letzten Klick, mit Überblendung.
 

@@ -1,0 +1,23 @@
+{
+  "_hinweis": "Grenzen für test/budget.js (Plan 5, Schritt 0.2). voll: höchster von 3 Läufen am 17.12.2026 + 15 %. kurz (test/schnell.js, auch auf GitHub): Zeiten doppelt, Nachricht und Speicher + 15 %. Wer eine Grenze verschiebt, schreibt den Grund in doku/leistung.md.",
+  "voll": {
+    "_gemessen": "17.12.2026, Cloud-Container 2 Kerne, main aec84f1: Tick 8.64 / 9.03 / 8.83 ms, 99 % 18.0 / 20.2 / 20.2 ms, Nachricht 52.2 kB (grösste 335.4 kB), Heap nach GC 44 MB",
+    "tickMittel": 10.4,
+    "tick95": 17.1,
+    "tick99": 23.3,
+    "nachrichtMittelKB": 60.1,
+    "nachrichtMaxKB": 385.7,
+    "heapMB": 51,
+    "arraysMB": 409
+  },
+  "kurz": {
+    "_gemessen": "17.12.2026, Cloud-Container 2 Kerne, main aec84f1: Tick 14.2 / 13.9 / 13.0 ms, 99 % 23.4 / 22.9 / 20.9 ms, Nachricht 63.0 kB (grösste 379.6 kB), Heap nach GC 32 MB",
+    "tickMittel": 28.4,
+    "tick95": 39.3,
+    "tick99": 46.7,
+    "nachrichtMittelKB": 72.4,
+    "nachrichtMaxKB": 436.5,
+    "heapMB": 37,
+    "arraysMB": 390
+  }
+}

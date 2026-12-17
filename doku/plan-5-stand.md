@@ -11,7 +11,7 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | Schritt | Status | Wer (Mensch / Sitzung) | Branch | Gesperrte Stellen | Seit | Notiz |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 Plan + Tafel | zur Prüfung | Blackout / Sitzung 17.12. | `plan5/tafel` | nur `doku/plan-5-*.md`, Zeile in `CLAUDE.md` | 17.12. | Lenno und Blackout einverstanden, Schwanasa fehlt |
-| 0.2 Budget-Test | in Arbeit | Blackout / Sitzung 17.12. | `plan5/0-2-budget` | nur neue Dateien `test/budget.js`, `test/budget-grenzen.json`, Eintrag in `test/schnell.js` | 17.12. | |
+| 0.2 Budget-Test | zur Prüfung | Blackout / Sitzung 17.12. | `plan5/0-2-budget` | nur neue Dateien `test/budget.js`, `test/budget-grenzen.json`, Eintrag in `test/schnell.js` | 17.12. | fertig: 3 Läufe, Streuung bekannt, in `schnell.js`; Zahlen in `leistung.md`. Teil B (Browser) = Messplan 0.3 |
 | 0.3 GPU-Messung | in Arbeit | Lenno (PC) | – | nichts (nur Messen) | 16.12. | Mac Studio gemessen (siehe Messwerte), Lenno: Minute 30 und Chrome-Profil offen; Messplan als Claude-Doc |
 | 1.0 Neu aufsetzen | frei | | | | | braucht 0.2 |
 | 1.1 Zellschicht | frei | | | | | braucht 1.0 |
@@ -44,3 +44,5 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 16.12. | Lennos PC, Pixel, Minute 30 | 81 Bilder/s auf allen Stufen (vermutlich nach der Niederlage gemessen, offen) |
 | 17.12. | Blackouts Mac Studio, Pixel bis Minute 12, Tempo 4× | 60 Bilder/s (Bildschirm-Grenze), 1 von 5400 Bildern über 25 ms |
 | 17.12. | Mac, `phasen.js erde 600 150` (klassisch) | Tick 4.6 ms Mittel, 99 % unter 10.3 ms, Eroberung 78 % |
+| 17.12. | `budget.js` voll (Langes Spiel, Erde, Minute 2 bis 5, Container) | Tick 8.6 bis 9.0 ms, 99 % 18 bis 20 ms; Eroberung 2.7, Dichte 2.8, Bots 1.8 ms; Nachricht 52 kB |
+| 17.12. | `budget.js` kurz (Sekunde 30 bis 60) | Tick 13 bis 14 ms, davon Eroberung 10 ms; Nachricht 63 kB |

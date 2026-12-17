@@ -11,7 +11,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
 2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel») und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
-4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 15 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
+4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 16 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
 
 ## Öffentliches Repo `grenzland` (seit 15.12.2026)
 - Dieses Repo (`lllkkkopa`) wird privat: Code, Doku, Tests. Gespielt wird aus dem öffentlichen Repo `phfr8fjdhs-eng/grenzland`: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
