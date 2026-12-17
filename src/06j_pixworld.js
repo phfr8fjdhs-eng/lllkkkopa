@@ -675,8 +675,10 @@
   // the overlay job of a tile: everything G.PixMap.overlay needs, copied (the game goes on meanwhile)
   function ovJob(g, t, K, viewObj) {
     const k = kOf(K, t.lv), aw = t.cv.width, ah = t.cv.height, W = g.W, H = g.H;
-    const rx0 = Math.max(0, Math.floor(t.ax0 / k) - 2), ry0 = Math.max(0, Math.floor(t.ay0 / k) - 2);
-    const rx1 = Math.min(W, Math.ceil((t.ax0 + aw) / k) + 2), ry1 = Math.min(H, Math.ceil((t.ay0 + ah) / k) + 2), rw = rx1 - rx0, rh = ry1 - ry0;
+    // the tiles round it that the rounding reads: 2 on each side, with cells (plan 5) 4 cells and one more
+    const CL = g.zell ? G.CELL : 0, mg = CL ? 5 * CL : 2;
+    const rx0 = Math.max(0, Math.floor(t.ax0 / k) - mg), ry0 = Math.max(0, Math.floor(t.ay0 / k) - mg);
+    const rx1 = Math.min(W, Math.ceil((t.ax0 + aw) / k) + mg), ry1 = Math.min(H, Math.ceil((t.ay0 + ah) / k) + mg), rw = rx1 - rx0, rh = ry1 - ry0;
     const own = new Uint16Array(rw * rh), O = g.owner, LD = g.map.land, lnd = new Uint8Array(rw * rh);
     for (let y = 0; y < rh; y++) { const r = (ry0 + y) * W + rx0; for (let x = 0; x < rw; x++) { own[y * rw + x] = O[r + x]; lnd[y * rw + x] = LD[r + x] ? 1 : 0; } }   // (round 7: the water has no say in a realm's shape)
     let fog = null;
@@ -691,7 +693,7 @@
     const hid = g.human ? g.human.id : -1, mine = hid > 0 && t.lv < 2 && ownIn(own, rw * rh, hid), t0 = mine ? perf.now() : 0;
     const wet = mine && lnd.indexOf(0) >= 0 ? wetOf(g, t, k) : null, small = mine ? smallOf(g, hid, rx0, ry0, rw, rh) : null;
     if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
-    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
+    return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, cell: CL, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
       wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, ownBand: S.ownBand, ownBandMid: S.ownBandMid, ownSat: S.ownSat, fogA: S.fogA, fogC: S.fogC,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
   }

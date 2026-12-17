@@ -12472,7 +12472,8 @@ in vec2 aPos;
 uniform vec2 uOrgF, uSize;
 void main() { gl_Position = vec4((aPos - uOrgF + 0.5) / uSize * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = 1.0; }`;
   // ---- soft pieces (14.12.2026, the switch «Stücke 4 x 4 (Test)», as versuch/zellen.html) ----
-  const SOFT_FN = `// What a tile shows: its owner, but while its piece is being taken (0.35 s) the old owner on the
+  const SOFT_FN = `// What a tile shows: its owner, but while its piece is being taken (0.2 to 1 s, bits 9 to 15 of b
+// in tens of ms) the old owner on the
 // side away from the attacker, so the piece fills like a wave from where the attack came.
 int shownAt(ivec2 g) {
   if (g.x < 0 || g.y < 0 || g.x >= uMap.x || g.y >= uMap.y) return -1;
@@ -12482,10 +12483,11 @@ int shownAt(ivec2 g) {
   uvec4 d = texelFetch(uBlk, g / ${CELL}, 0);
   if (d.b >= 256u && d.a == o) {
     float age = mod(uNow - float(d.g) + 65536.0, 65536.0);
-    if (age < 350.0) {
+    float dur = float(d.b >> 9u) * 10.0;
+    if (age < dur) {
       float an = float(d.b & 255u) / 256.0 * 6.2831853;
       float dd = dot(vec2(g % ${CELL}) - ${((CELL - 1) / 2).toFixed(1)}, vec2(cos(an), sin(an))) / ${CELL}.0;
-      if ((-0.9 + age / 350.0 * 1.8 - dd) * 2.2 + 0.5 < 0.5) return int(d.r);
+      if ((-0.9 + age / dur * 1.8 - dd) * 2.2 + 0.5 < 0.5) return int(d.r);
     }
   }
   return int(o);
@@ -12776,11 +12778,12 @@ void main() { outc = texture(uColor, vUV); }`;
   // ---------- soft pieces (14.12.2026, Langes Spiel with the switch «Stücke 4 × 4 (Test)») ----------
   // The attack takes pieces of 4 x 4 tiles (G.Game.zell). Drawn as they are, the borders are steps of
   // 4 tiles and a piece flips at once. Here, as in versuch/zellen.html, only for the picture: the tile
-  // shader lets the nine nearest pieces vote (soft in FS_TILE), and a piece just taken fills in 0.35 s
-  // from the attacker's side (shownAt). Kept per piece on the page alone: bo the owner it went to last,
+  // shader lets the nine nearest pieces vote (soft in FS_TILE), and a piece just taken fills from the
+  // attacker's side (shownAt) in the time the front took for the last piece next to it (Plan 5, 1.5:
+  // 0.2 to 1 s, SOFT_MIN, SOFT_MAX), so a slow front fills slowly and a fast one without lag. Kept per piece on the page alone: bo the owner it went to last,
   // bd for the card (previous owner, start in ms, direction | 256 while it runs, new owner).
   // A change reaches 6 tiles around it, so the tiles are coloured anew in squares of 8 x 8 (m8).
-  const SOFT_MS = 350;
+  const SOFT_MS = 350, SOFT_MIN = 200, SOFT_MAX = 1000, SOFT_SAME = 80;
   MapGL.prototype.softSetup = function (g) {
     this.soft = !!(g && g.zell && G.VARIANT !== 'pixel');
     if (!this.soft) { this.bo = this.bd = this.m8 = null; this.anim = null; return; }
@@ -12822,17 +12825,27 @@ void main() { outc = texture(uColor, vUV); }`;
     if (o !== this.bo[b] && this.map.land[t]) {
       const now = performance.now(), st = Math.floor(now) & 0xffff, bo = this.bo, bd = this.bd;
       // the attacker's side: the pieces around that already were the new owner's
-      let vx = 0, vy = 0;
+      let vx = 0, vy = 0, gap = 65536;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const nx = bx + dx, ny = by + dy;
         if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH4) continue;
         const n = ny * BW + nx;
-        if (bo[n] === o && !(bd[n * 4 + 2] >= 256 && bd[n * 4 + 1] === st)) { vx += dx; vy += dy; }
+        if (bo[n] === o && !(bd[n * 4 + 2] >= 256 && bd[n * 4 + 1] === st)) {
+          vx += dx; vy += dy;
+          // the front's tempo: since the attacker took the piece next to this one (0 = never seen taken);
+          // one taken in the same batch (under SOFT_SAME ms) gives its own wave's time instead
+          if (bd[n * 4 + 3] === o && bd[n * 4 + 1]) {
+            const g = (st - bd[n * 4 + 1] + 65536) & 0xffff;
+            gap = Math.min(gap, g >= SOFT_SAME ? g : (bd[n * 4 + 2] >> 9) * 10 || 65536);
+          }
+        }
       }
       const an = (vx || vy) ? Math.atan2(-vy, -vx) : 0;   // the wave runs away from the attacker
-      bd[b * 4] = bo[b]; bd[b * 4 + 1] = st; bd[b * 4 + 2] = 256 | (Math.round((an / (2 * Math.PI) + 1) * 256) & 255); bd[b * 4 + 3] = o;
+      const dur = gap < 65536 ? Math.max(SOFT_MIN, Math.min(SOFT_MAX, gap)) : SOFT_MS;
+      bd[b * 4] = bo[b]; bd[b * 4 + 1] = st || 1; bd[b * 4 + 3] = o;
+      bd[b * 4 + 2] = ((Math.round(dur / 10)) << 9) | 256 | (Math.round((an / (2 * Math.PI) + 1) * 256) & 255);
       bo[b] = o;
-      this.anim.push(b, now + SOFT_MS + 30, st);
+      this.anim.push(b, now + dur + 30, st || 1);
       this.band[by >> 3] = 1;
     }
     this.softArea(bx, by);
