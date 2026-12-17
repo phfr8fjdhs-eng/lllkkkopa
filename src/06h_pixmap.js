@@ -2623,12 +2623,27 @@
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
     const out = new Uint32Array(aw * ah), B = m.lv ? 7 : 14, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
-    const at = function (x, y) {
+    let at = function (x, y) {
       x = x < 0 ? 0 : x >= W ? W - 1 : x; y = y < 0 ? 0 : y >= H ? H - 1 : y;
       x -= rx0; y -= ry0; x = x < 0 ? 0 : x >= rw ? rw - 1 : x; y = y < 0 ? 0 : y >= rh ? rh - 1 : y;
       return LND && !LND[y * rw + x] ? -1 : own[y * rw + x];   // round 7: water −1, it has no say (no border along a coast)
     };
     const LND = m.lnd || null;
+    // plan 5, step 1.5: with cells (m.cell tiles a side, the game's switch «Stücke») the land changes hands a
+    // cell at a time; the same rounding then runs over the cells, so a stair of cells becomes a curve. A
+    // cell's realm: that of its first land tile in the window, water −1
+    let kk = k;
+    if (m.cell) {
+      const C = m.cell, gx0 = Math.floor(rx0 / C), gy0 = Math.floor(ry0 / C), gw = Math.ceil((rx0 + rw) / C) - gx0, gh = Math.ceil((ry0 + rh) / C) - gy0, CG = new Int32Array(gw * gh).fill(-1);
+      for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
+        const i = y * rw + x;
+        if (LND && !LND[i]) continue;
+        const c = (((ry0 + y) / C | 0) - gy0) * gw + ((rx0 + x) / C | 0) - gx0;
+        if (CG[c] === -1) CG[c] = own[i];
+      }
+      at = function (x, y) { x -= gx0; y -= gy0; x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gh ? gh - 1 : y; return CG[y * gw + x]; };
+      kk = k * C;
+    }
     // 1. the realm of every art pixel. Round 6: weighed over the 4 × 4 tiles round it with a cubic
     // B-spline (a soft round kernel), the tile it lies on a little more (+0.12, so a single tile or a
     // line one tile wide stays), the heaviest wins: realms end in round curves at the art pixels, no
@@ -2637,13 +2652,18 @@
     const WX = new Float64Array(4), WY = new Float64Array(4), CO = new Int32Array(16), CW = new Float64Array(16), CO2 = new Int32Array(64), CW2 = new Float64Array(64);
     const BW = function (u) { u = u < 0 ? -u : u; return u < 1 ? (4 - 6 * u * u + 3 * u * u * u) / 6 : u < 2 ? (2 - u) * (2 - u) * (2 - u) / 6 : 0; };   // the cubic B-spline by distance
     for (let y = 0; y < bh2; y++) {
-      const fy = (ay0 + y - B + 0.5) / k - 0.5, iy = Math.floor(fy), wy = fy - iy;
+      const fy = (ay0 + y - B + 0.5) / kk - 0.5, iy = Math.floor(fy), wy = fy - iy;
       for (let q = 0; q < 4; q++) WY[q] = BS(wy, q);
       const ny = wy < 0.5 ? iy : iy + 1;
+      let pix = -1e9, pnx = 0, psame = false;   // (plan 5, 1.5: the art pixels of one tile or cell ask once)
       for (let x = 0; x < bw2; x++) {
-        const fx = (ax0 + x - B + 0.5) / k - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
+        const fx = (ax0 + x - B + 0.5) / kk - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
         let same = true;
-        for (let dy = -1; dy <= 2 && same; dy++) for (let dx = -1; dx <= 2; dx++) if (at(ix + dx, iy + dy) !== near) { same = false; break; }
+        if (ix === pix && nx === pnx) same = psame;
+        else {
+          for (let dy = -1; dy <= 2 && same; dy++) for (let dx = -1; dx <= 2; dx++) if (at(ix + dx, iy + dy) !== near) { same = false; break; }
+          pix = ix; pnx = nx; psame = same;
+        }
         if (same) { O[y * bw2 + x] = near; continue; }
         for (let q = 0; q < 4; q++) WX[q] = BS(wx, q);
         let n = 0;
