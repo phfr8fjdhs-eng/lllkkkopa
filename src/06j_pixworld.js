@@ -1541,7 +1541,7 @@
     if (FL < 0) return 0;
     if (lv >= S.plainLv) return Math.max(0, PLAIN.op0 - (now - PLAIN.at) / S.plainFadeMs);
     // 17.12.2026: the landscape lost (its stage not ready after the zoom went out): the last one fades out
-    if (LOST.l >= 0 && FL === LOST.l && LOST.lv === lv) return Math.min(zp, Math.max(0, LOST.op0 - (now - LOST.at) / S.plainFadeMs));
+    if (LOST.l >= 0 && FL === LOST.l && LOST.lv === lv && FL !== lv) return Math.min(zp, Math.max(0, LOST.op0 - (now - LOST.at) / S.plainFadeMs));
     if (FADEFROM < 0) return Math.min(zp, (now - FADEAT) / S.plainFadeMs);
     return zp;
   }
@@ -1580,8 +1580,12 @@
     if (v.lv === S.plainLv - 1 && v.zp < 1) return v.lv;
     // moved so fast that half the view or more is not there yet: the whole view in the middle stage, and
     // sharp again as one picture, not sharp and soft pieces side by side
-    if (SHOW.ok && v.lv === 0 && SHOW.gap >= 0.5 && 1 < S.plainLv && complete(v, 1, true)) { SHOW.ok = SHOW.ready = SHOW.full = false; SHOW.at = now; SHOW.gap = 0; }
+    let fast = false;
+    if (SHOW.ok && v.lv === 0 && SHOW.gap >= 0.5 && 1 < S.plainLv && complete(v, 1, true)) { SHOW.ok = SHOW.ready = SHOW.full = false; SHOW.at = now; SHOW.gap = 0; fast = true; }
     if (SHOW.ok) return v.lv;
+    // 17.12.2026 (a zoom ended on the stage it already showed, drawn larger or smaller, and the picture went back
+    // to the coarser one for a moment): what is shown stays; a tile missing has its stand-in (PW.draw)
+    if (!fast && LASTFL === v.lv) { if (complete(v, v.lv)) SHOW.ok = true; return v.lv; }
     // 17.12.2026: the zoom glided onto this stage and the picture already showed it (the near tiles faded in
     // with the zoom, ZB, or out to the middle stage): shown at once, no wait and no fade from the other one
     if ((LASTFL === v.lv + 1 && ZBLAST > 0.98) || (LASTFL === v.lv - 1 && ZBLAST < 0.02 && v.lv === 1)) {
@@ -1600,8 +1604,8 @@
     // 17.12.2026 (zooming out from near, the landscape went in one frame, the map of the normal game stood
     // there at once): what was shown stays, drawn smaller as far as its tiles go, and fades out over the
     // plain map in S.plainFadeMs (plainOp); the stage of the view fades in when it is there
-    if (LASTFL >= 0 && LASTFL < S.plainLv && !(LOST.l === LASTFL && LOST.lv === v.lv)) { LOST.l = LASTFL; LOST.lv = v.lv; LOST.at = now; LOST.op0 = OPNOW; }
-    if (LOST.l >= 0 && LOST.lv === v.lv && now - LOST.at < S.plainFadeMs) return LOST.l;
+    if (LASTFL >= 0 && LASTFL < S.plainLv && LASTFL !== v.lv && !(LOST.l === LASTFL && LOST.lv === v.lv)) { LOST.l = LASTFL; LOST.lv = v.lv; LOST.at = now; LOST.op0 = OPNOW; }
+    if (LOST.l >= 0 && LOST.lv === v.lv && LOST.l !== v.lv && now - LOST.at < S.plainFadeMs) return LOST.l;
     LOST.l = -1;
     return -1;
   }
