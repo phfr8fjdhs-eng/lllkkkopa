@@ -104,11 +104,12 @@
   // sig (the buildings it was made with), seen (last frame), bytes }
   const CACHE = new Map(), QUEUE = [], PARTS = new Map();   // PARTS (round 3): the part in view of a near tile not made yet
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
+  PW.verOf = function (g, t, viewObj) { return verOf(g, t, viewObj); };
   let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1, FADEAT = -1e9;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -237,9 +238,11 @@
     if (cv.close) { cv.__own = t; cv.__f = 'cv'; }
     // round 7 (a town's ground tinted for a moment when its tile is made again, a growing town): the
     // tile's old overlay stays until its new one is there, not a coarser tile's (the same picture
-    // but for what changed); not while the old one still waits for a worker (it would close it)
+    // but for what changed); 16.12.2026: also while the old one still waits for a worker (before, the
+    // tile stood without its realms for up to a second, «a field where the land is gone»): the answer
+    // for the old tile is dropped (ovWorker, CACHE), it closes nothing
     if (old && old.ovOld) { freeImg(old.ovOld); old.ovOld = null; }
-    if (old && old.ov && !old.ovBusy && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; if (t.ov.__own) t.ov.__own = t; if (t.ov.gltok) { if (road) t.ovVer = null; else t.ov.t = t; } }   // (round 12: a token kept for the new tile; one with roads now asks for an overlay with its bitmap)
+    if (old && old.ov && old.aw === r.aw) { t.ov = old.ov; t.ovFog = old.ovFog; if (t.ov.__own) t.ov.__own = t; if (t.ov.gltok) { if (road) t.ovVer = null; else t.ov.t = t; } }   // (round 12: a token kept for the new tile; one with roads now asks for an overlay with its bitmap)
     // (round 11: a tile made again was on screen already: no fade-in, PW.draw; its old picture goes)
     if (old) { t.shown = old.shown === undefined ? undefined : 0; if (old.cv && old.cv !== cv) { glDrop(old.cv); if (old.cv.close) old.cv.close(); } }
     CACHE.set(key, t);
@@ -700,8 +703,24 @@
   // 300 ms, each at its own time) and put in place together (PEND, ovFlush); on the graphics card the
   // old one then fades into the new over S.ovFadeMs (t.ovOld, the shader's uP), so the border glides
   // instead of jumping. Display only.
+  // 16.12.2026 (Playtest: «the tiles load at different speeds, for a moment my land is further on one
+  // tile than on the next, lines at the edge»; test/grenznaht.js: in 96 % of the frames tiles side by
+  // side showed moments up to a second apart): each tile asked when its last job was done, so each at
+  // its own tick. Now in rounds (RND): every ovBeat ms, once the last round is in place, all tiles in
+  // view whose land changed ask in the same frame (the same tick of the game), and they are put in
+  // place together when all are back (at most ovHold ms later). A tile with no overlay yet asks at once.
   const PEND = [], FADING = [];
-  let PENDAT = 0, BEAT = 0;
+  let PENDAT = 0;
+  const RND = { id: 0, open: false, at: 0, n: 0, next: 0 };
+  // the fade lasts as long as the time since the round before (at least ovFadeMs, at most 0.6 s): a slow
+  // device's border glides all the time instead of standing still between short fades
+  let FADEMS = S.ovFadeMs, LASTPUT = 0;
+  function rndStart(now) {
+    RND.open = false;
+    if (RND.n > 0 && now - RND.at > 4000) RND.n = 0;   // (a worker that never answered: do not wait for ever)
+    if (RND.n > 0 || PEND.length || now < RND.next) return;
+    RND.id++; RND.open = true; RND.at = now; RND.next = now + S.ovBeat;
+  }
   // an overlay into its tile; the one it replaces stays for the fade (only on the graphics card, and
   // only when both have the same fog: a fog coming or going changes at once)
   function ovPut(t, img, ver, fog) {
@@ -712,14 +731,13 @@
     } else if (old) freeImg(old);
     t.ov = img;
     if (!t.road && !img.getContext) { img.__own = t; img.__f = 'ov'; }   // (round 12: on a tile with roads the overlay is laid over them again, PW.reOverlay, in 2D: its bitmap stays)
-    t.ovVer = ver; t.ovFog = fog; swapNote();
+    t.ovVer = ver; t.ovFog = fog; t.ovTick = t.ovWantTick; swapNote();
   }
   // the overlays of a beat in place together: when no tile of that beat is still in work, or after S.ovHold
   function ovFlush(now) {
     if (!PEND.length) return;
-    let wait = false;
-    for (const t of OVBUSY) if (t.ov && t.ovReqBeat !== undefined && PEND.some(function (p) { return p.ovReqBeat === t.ovReqBeat; })) { wait = true; break; }
-    if (wait && now - PENDAT < S.ovHold) return;
+    if (RND.n > 0 && now - RND.at < S.ovHold) return;
+    FADEMS = S.ovFadeMs > 0 ? Math.max(S.ovFadeMs, Math.min(600, now - LASTPUT)) : 0; LASTPUT = now;
     for (const t of PEND) {
       const img = t.ovNew; t.ovNew = null;
       if (!img) continue;
@@ -731,10 +749,28 @@
   // old overlays whose fade is over go, also of tiles not drawn any more
   function fadeSweep(now) {
     let n = 0;
-    for (const t of FADING) { if (t.ovOld && now - t.ovOldAt >= S.ovFadeMs) { freeImg(t.ovOld); t.ovOld = null; } if (t.ovOld) FADING[n++] = t; }
+    for (const t of FADING) { if (t.ovOld && now - t.ovOldAt >= FADEMS) { freeImg(t.ovOld); t.ovOld = null; } if (t.ovOld) FADING[n++] = t; }
     FADING.length = n;
   }
   const OVBUSY = [];   // all tiles in work (PW.clear empties it)
+  // 16.12.2026: the jobs wait here, not in the worker, and a worker gets one at a time; a tile with no
+  // overlay yet goes first (before, it waited behind a whole round, up to 2 s without its realms when
+  // it came into view: «the land is gone, then it comes back»). OVFN: such jobs not answered yet.
+  const OVQ = [];
+  let OVFN = 0;
+  function ovPump() {
+    if (!OVW || !OVQ.length) return;
+    for (const slot of OVW) {
+      if (slot.busy.length || !OVQ.length) continue;
+      let i = 0;
+      while (i < OVQ.length && !OVQ[i].first) i++;
+      if (i === OVQ.length) i = 0;
+      const j = OVQ[i];
+      OVQ.splice(i, 1);
+      slot.busy.push(j.t);
+      slot.w.postMessage(j.m, j.tr);
+    }
+  }
   function ovWorker() {
     if (OVW !== null) return OVW;
     OVW = false;
@@ -752,14 +788,20 @@
           const k = OVBUSY.indexOf(t);
           if (k >= 0) OVBUSY.splice(k, 1);
           t.ovBusy = false;
+          if (t.ovFirst) { t.ovFirst = false; OVFN = Math.max(0, OVFN - 1); }
+          ovPump();
+          const rnd = t.ovRnd === RND.id && RND.n > 0;
+          if (rnd) RND.n--;
+          t.ovRnd = undefined;
           if (m.err) { PW.stats.ovErr = m.err; return; }
           if (m.ms) { PW.stats.ovMs = Math.max(PW.stats.ovMs || 0, m.ms); PW.stats.ovN = (PW.stats.ovN || 0) + 1; PW.stats.ovSum = (PW.stats.ovSum || 0) + m.ms; }   // (the overlay's time in its worker, test/ausbreitung.js)
           if (m.gen !== GEN) return;
+          if (CACHE.get(keyOf(t.lv, t.tx, t.ty)) !== t) { if (m.bm && m.bm.close) m.bm.close(); return; }   // (the tile was made again meanwhile and has the overlay, PW.draw asks anew)
           let img = m.bm;
           if (!img) { const cv = document.createElement('canvas'); cv.width = t.cv.width; cv.height = t.cv.height; const cx = cv.getContext('2d'), im = cx.createImageData(cv.width, cv.height); new Uint32Array(im.data.buffer).set(m.px); cx.putImageData(im, 0, 0); img = cv; }
-          // 15.12.2026: a tile that has an overlay waits for the others of its beat (ovFlush), so the
+          // 15.12.2026: a tile that has an overlay waits for the others of its round (ovFlush), so the
           // front moves in one step on the whole screen; one without any gets it at once
-          if (t.ov && t.ovReqBeat !== undefined) { if (t.ovNew) freeImg(t.ovNew); t.ovNew = img; t.ovNewVer = t.ovWant; t.ovNewFog = t.ovFogWant; if (PEND.indexOf(t) < 0) PEND.push(t); if (!PENDAT) PENDAT = perf.now(); }
+          if (t.ov && rnd) { if (t.ovNew) freeImg(t.ovNew); t.ovNew = img; t.ovNewVer = t.ovWant; t.ovNewFog = t.ovFogWant; if (PEND.indexOf(t) < 0) PEND.push(t); if (!PENDAT) PENDAT = perf.now(); }
           else ovPut(t, img, t.ovWant, t.ovFogWant);
         };
         pool.push(slot);
@@ -778,18 +820,18 @@
     if (w) {
       // a few at a time; a tile that has one waits a little (the front changes every tick), so the
       // tiles without any come first and none starves
-      if (OVBUSY.length >= 4 * w.length || (OV && OVFIRST) || (OV && (t.ovReqBeat === BEAT || t.ovNew))) return OV;
-      let slot = w[0];
-      for (const q of w) if (q.busy.length < slot.busy.length) slot = q;
+      if (OV ? !RND.open || OVFIRST || t.ovNew : OVFN >= 4 * w.length) return OV;   // (16.12.2026: with an overlay only in the frame a round starts)
       t.ovAt = perf.now();
-      t.ovBusy = true; t.ovWant = ver; t.ovReqBeat = OV ? BEAT : undefined; OVBUSY.push(t); slot.busy.push(t);
-      const m = ovJob(g, t, K, viewObj);
+      t.ovBusy = true; t.ovWant = ver; t.ovWantTick = g.ticks; OVBUSY.push(t);   // (ovWantTick: the game's tick of the job, test/grenznaht.js)
+      if (OV) { t.ovRnd = RND.id; RND.n++; } else { t.ovFirst = true; OVFN++; }
+      const m = ovJob(g, t, K, viewObj);   // (the game copied now: all of a round from the same tick)
       t.ovFogWant = !!m.fog;
       m.ov = true; m.gen = GEN;
       const tr = [m.own.buffer, m.mask.buffer, m.lnd.buffer];
       if (m.wet) tr.push(m.wet.buffer);
       if (m.small) tr.push(m.small.buffer);
-      slot.w.postMessage(m, tr);
+      OVQ.push({ t: t, m: m, tr: tr, first: !OV });
+      ovPump();
       return OV;
     }
     // no worker: here, as long as this frame's time allows
@@ -1675,8 +1717,8 @@
     OVN = 0;
     ctx.imageSmoothingEnabled = lv > 2;
     const tNow = perf.now();
-    BEAT = Math.floor(tNow / S.ovBeat);
     ovFlush(tNow);
+    rndStart(tNow);
     if (FADING.length) fadeSweep(tNow);
     OVFIRST = drawn.some(function (t) { return !t.ov && !t.ovBusy; });
     drawn.sort(function (a, b) { return Math.abs(a.tx + 0.5 - cxm) + Math.abs(a.ty + 0.5 - cym) - Math.abs(b.tx + 0.5 - cxm) - Math.abs(b.ty + 0.5 - cym); });
@@ -1686,7 +1728,7 @@
       if (ov) {
         const F0 = fieldsOf(t.lv);
         // 15.12.2026: the overlay it replaced fades into this one (graphics card only, GLCTX.prev)
-        if (t.ovOld) { const a = (tNow - t.ovOldAt) / S.ovFadeMs; if (a >= 1 || ov !== t.ov || !ctx.gl) { freeImg(t.ovOld); t.ovOld = null; } else { ctx.prev = t.ovOld; ctx.mix = Math.max(0, a); } }
+        if (t.ovOld) { const a = (tNow - t.ovOldAt) / Math.max(1, FADEMS); if (a >= 1 || ov !== t.ov || !ctx.gl) { freeImg(t.ovOld); t.ovOld = null; } else { ctx.prev = t.ovOld; ctx.mix = Math.max(0, a); } }
         ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); ctx.globalAlpha = 1;
         ctx.prev = null; ctx.mix = 1;
         continue;
@@ -1716,7 +1758,7 @@
     }
     ctx.restore();
     statsUpd();
-    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length;
+    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length; PW.lastDrawn = drawn;   // (lastDrawn: the tiles of this frame, test/grenznaht.js)
     // (for test/zoomladen.js: the stage of the zoom and the one shown, the tiles in view, and whether tiles fade on their own)
     PW.stats.lv = lv; PW.stats.fl = FL; PW.stats.inv = nIn; PW.stats.mix = 0; PW.stats.ready = nReady;
     for (let i = 1; i < drawn.length; i++) if (drawn[i].fadeA !== drawn[0].fadeA) PW.stats.mix = 1;
