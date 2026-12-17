@@ -77,15 +77,10 @@ Was das heisst:
 Es arbeiten mehrere Menschen mit je eigenen Claude-Sitzungen gleichzeitig. Bisher gab es dabei Zusammenstösse: dieselbe Szenennummer zweimal (190), Konflikte in `tickAttack` und Zweige, die 115 Commits hinter `main` lagen. Dagegen hilft die **Tafel**.
 
 ### 3.0 Wer macht was (festgelegt 17.12.2026)
-| Wer | Teil | Dateien | Branches |
-| --- | --- | --- | --- |
-| **Lenno** (mit seiner Claude-Sitzung) | Phase 0.2 (Budget-Test), dann **Phase 1** (Rechnen in Zellen, Schritte 1.0 bis 1.7) | `src/01*`, `src/03*`, `src/04*`, `src/05*`, `test/` | `plan5/0-2-…`, `plan5/1-…` |
-| **Kollege** (mit seiner Claude-Sitzung) | **Phase 2** (Pixel-Version auf der Grafikkarte, Schritte 2.1 bis 2.4) | `src/06*` der Pixel-Version (`PIX_PAGE` in `tools/build.py`) | `plan5/2-…` |
+- **Der Kollege** (mit seiner Claude-Sitzung) macht **ganz Plan 5**: Phase 0.2 (Budget-Test), Phase 1 (Rechnen in Zellen) und Phase 2 (Pixel-Version auf der Grafikkarte), in der Reihenfolge aus Abschnitt 4. Messungen mit echter Grafikkarte macht er auf seinem PC oder fragt Lenno.
+- **Lenno** arbeitet in der Zeit am **Gameplay** und fasst die Stellen aus Abschnitt 3.4 nicht an. Kurz im Chat sagen, was man anfängt und was gepusht ist. Die Tafel bleibt trotzdem die Quelle.
 
-- Beide arbeiten **gleichzeitig**, aber nie in denselben Dateien. Wer doch in eine Datei des anderen muss, fragt zuerst.
-- **Treffpunkte:** Schritt 1.5 (die Pixel-Überlagerung liest Zellen) und Schritt 2.3 (Besitz pro Zelle als Textur). Dort wird nur einer bauen. Wer, wird in der Tafel abgesprochen, bevor einer der beiden Schritte beginnt. Vorschlag: 1.5 macht Lenno, 2.3 der Kollege, auf der Grundlage von 1.2.
-- Phase 2 braucht zum Messen einen PC mit echter Grafikkarte. Hat der Kollege keinen, tauschen die beiden die Teile.
-- Kurz im Chat sagen: «Ich fange Schritt X an» und «Schritt X ist gepusht». Die Tafel bleibt trotzdem die Quelle.
+**Für Lenno während Plan 5 frei:** Forschung (`G.TECH`), Waffen, Luftwaffe, Marine, Spione, was Gebäude bringen, Gold und Handel (ausser den Zahlen in Abschnitt 7), Bedienung (`src/07_ui.js`), Ton, Feldzug, neue Szenen mit Nummern **unter 300**. **Nicht doppelt bauen**, das macht Plan 5: Gelände-Tempo (Pässe, Wald, Wüste), kein Bauen nahe der Grenze, kleinere Gebäude auf Inseln. Die Zahlen aus Abschnitt 7 darf Lenno ändern, sagt es dem Kollegen aber vorher.
 
 ### 3.1 Die Tafel `doku/plan-5-stand.md`
 Eine einzige kurze Datei auf `main`. Sie enthält:
@@ -125,7 +120,7 @@ Für die Tafel gilt eine **Ausnahme**: Commits, die **nur** `doku/plan-5-stand.m
 - Will jemand eine Zahl in `G.LANG` ändern, die ein Schritt von Plan 5 gerade umrechnet (Abschnitt 7), spricht er sich vorher mit dem ab, der den Schritt hat.
 - Läuft ein Schritt zweimal nicht durch sein «Fertig, wenn»: stoppen (Status `gestoppt`) und gemeinsam entscheiden.
 
-### 3.4 Was während Phase 1 gesperrt ist
+### 3.4 Was während Plan 5 gesperrt ist
 Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort keinen Code ändern, Zahlen in `G.LANG` schon (nach Absprache, siehe 3.3):
 
 - **Eroberung:** `attack`, `tickAttack`, `conquer`, `fixAround`, `markDirty`, `addFront`, `paceOf`, `capOf` (`src/03_game.js`).
@@ -134,7 +129,8 @@ Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort ke
 - **Bots und Nationen:** wie sie Grenzen absuchen und Ziele wählen (`src/05_ai.js`).
 - **Besetztes Land:** `langTake`, `langOcc` (`src/04c_lang.js`).
 - **Spiegel:** `SyncOut`, `SyncIn`, `SKIP_GAME` (`src/05b_sync.js`).
-- **Karte auf der Grafikkarte:** `src/06b_gl.js`, ausser in Schritt 1.0 und 1.5.
+- **Karte und Gelände:** `src/01_map.js` (dort kommt die Zellen-Schicht hin).
+- **Zeichnen der Karte:** `src/06b_gl.js` und die Pixel-Dateien `src/06c` bis `src/06k` (Phase 2).
 - Allgemein: keine neuen Regeln, die jeden Tick über alle Felder laufen.
 
 **Weiter frei:** Plan 1 (Bedienung), Plan 4 als Zahlen, Bilder, Gebäude, Einheiten, Ton, App (`app/`), neue Szenen mit eigenen Nummern. Plan 2 (Sicht) ändert die Pixel-Überlagerung und muss sich mit Schritt 1.5 absprechen.
@@ -155,7 +151,7 @@ Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort ke
 Phase 3 (Tiefe) erst nach 1.7 und 2.3.
 ```
 
-**Zu zweit parallel (so festgelegt, Abschnitt 3.0):** Lenno macht Phase 1 (Simulation, `src/03*`, `05*`), der Kollege Phase 2 (Pixel, `src/06*`). Das sind verschiedene Dateien. Erst ab 2.3 treffen sie sich (Besitz pro Zelle als Textur).
+**Zu zweit parallel möglich:** Phase 1 (Simulation, `src/03*`, `05*`) und Phase 2 (Pixel, `src/06*`). Festgelegt ist aber (Abschnitt 3.0), dass der Kollege beide macht. Das sind verschiedene Dateien. Erst ab 2.3 treffen sie sich (Besitz pro Zelle als Textur).
 
 **Grobe Dauer** (Claude-Sitzungen von einigen Stunden, ehrlich geschätzt): Phase 0 eine bis zwei, Phase 1 sechs bis zehn, Phase 2 vier bis acht. Phase 3 lässt sich noch nicht schätzen. Kein Schritt in «4 Stunden durchballern».
 
@@ -432,7 +428,7 @@ node test/budget.js                # ab 0.2
 
 ## 10. Offene Entscheide (für die Menschen)
 1. Darf die Tafel direkt auf `main` (nur `doku/plan-5-stand.md`)? Das entscheidet Schwanasa.
-2. ~~Wer übernimmt welche Schritte?~~ Entschieden am 17.12.2026: Lenno Phase 0.2 und 1, der Kollege Phase 2 (Abschnitt 3.0).
+2. ~~Wer übernimmt welche Schritte?~~ Entschieden am 17.12.2026: Der Kollege macht ganz Plan 5, Lenno das Gameplay (Abschnitt 3.0).
 3. Gebäude auf Inseln: Ab welcher Grösse gilt eine Landmasse als kleine Insel (Startwert 400 Felder), und um wie viel wird der Abstand kleiner (0.5)?
 4. 90 Minuten statt 60: Das entscheidet Blackout, mit Phase 3.
 5. Kommt die lange Version aufs Handy (nur gekürzt) oder gar nicht?
