@@ -25,6 +25,10 @@
   // (8 GB of memory and 8 cores or more, as Chrome reports them) keeps three times the tiles and runs more
   // tile workers, so the stage above and below the view fit beside it; phones keep the numbers of round 13
   const DEVF = (function () { try { return (navigator.deviceMemory || 0) >= 8 && (navigator.hardwareConcurrency || 0) >= 8 ? 3 : 1; } catch (e) { return 1; } })();
+  // 17.12.2026 (zoom without waiting: the band below the middle stage and the tiles asked ahead filled the
+  // 90 MB, and tiles in view were let go while zooming in): on a strong device twice that for the tiles,
+  // which live as textures on the graphics card (round 12)
+  const MEMF = DEVF > 1 ? DEVF * 2 : 1;
   PW.devf = DEVF;
   // ?spar=k (13.12.2026, a version to try on the phone, doku/leistung.md «iPhone»): the landscape thrifty,
   // one tile worker and one overlay worker, no tiles made ahead (home, next stage), the cap not grown
@@ -85,6 +89,9 @@
   // jumped; View.glideStep takes the next of these for each click)
   PW.levels = function (K, dpr, zMax) {
     const out = [];
+    // (17.12.2026: the near end of the band below the middle stage too, PW.snap: a touchpad's small steps
+    // stuck there, each snapped back onto it)
+    if (S.plainBand > 0) out.push(S.plainBand * kOf(K, S.plainLv - 1) / dpr);
     for (let lv = S.plainLv - 1; lv >= 0; lv--) {
       const k = kOf(K, lv);
       for (let n = 1; n * k / dpr <= zMax + 1e-9 && (lv === 0 || n === 1); n++) out.push(n * k / dpr);
@@ -141,7 +148,7 @@
   function admit(job) {
     const t = CACHE.get(keyOf(job.lv, job.tx, job.ty));
     job.need = job.part ? job.aw * job.ah * 8 : Math.max(0, job.aw * job.ah * (roadIn(job) ? 13 : 9) - (t && t.cv ? t.bytes : 0));
-    const cap = S.capMB * SCRF * DEVF * 1048576;
+    const cap = S.capMB * SCRF * MEMF * 1048576;
     let used = usedBytes();
     if (used + job.need <= cap) return true;
     const jr = job.prio;
@@ -183,7 +190,7 @@
     statsUpd();
   }
   function evict() {
-    const max = S.cacheMB * DEVF * 1048576;
+    const max = S.cacheMB * MEMF * 1048576;
     if (BYTES <= max) return;
     const all = [];
     // (round 13: only the fine tiles not wanted this frame; the coarse ones and those in view give way only
@@ -1729,7 +1736,7 @@
           if (a < 1) {
             const x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
             const under = sa < 1 ? (FADEFROM < lv ? finer(ctx, g, viewObj, K, FADEFROM, x, y, w, h, OX, OY, zd, true) : coarser(ctx, g, viewObj, K, lv, FADEFROM, tx, ty, OX, OY, zd, true)) : coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true);
-            if (!under && !(lv === S.plainLv - 1 && v.zp < 1)) a = 1;   // (17.12.2026: in the band over the plain map a tile fades in over nothing)
+            if (!under && lv !== S.plainLv - 1) a = 1;   // (17.12.2026: a middle tile fades in over the plain map, not at once)
           }
           ctx.globalAlpha = a;
           ctx.imageSmoothingEnabled = lv > 2;
