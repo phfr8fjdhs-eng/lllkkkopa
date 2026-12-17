@@ -4,6 +4,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Plan 5, Schritt 1.0: Land fällt in Stücken, als Test-Schalter (17.12.2026, Szene 300, nur auf `plan5/zellen`)
+Der Prototyp vom Branch `claude/affectionate-hopper-ihsw2r` ist von Hand auf den heutigen Stand übernommen, nicht gemischt (`doku/plan-5-leistung.md`, Schritt 1.0):
+- Schalter `opts.zellen` (Standard aus), Kästchen «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, **auch in der Pixel-Version** (nicht in «Rohstoffe»), dazu `?zellen=1` in der Adresse. Wirkt nur im Langen Spiel und in der Pixel-Version (`game.zell = lang && zellen`).
+- Zellgrösse nur als `G.CELL = 4` (`src/00_util.js`), auch in den Shadern.
+- Eroberung in Stücken nur im Angriff (`cellExtra`), neu geschrieben auf `paceOf` und `capOf` aus Plan 3: Ein Stück zählt `kc` Felder für Budget, Verluste, Schwung und die Grenze pro Sekunde (`cap -= kc`).
+- Spiegel: In `conquer(p, t, noFix)` kommt `markDirty` vor dem Flag 2, sonst erscheint das Land nicht auf der Seite.
+- Weiche Anzeige auf der Grafikkarte im normalen Langen Spiel (`SOFT_FN`, `FS_SHOWN`, `softSetup`, `softMark`, `softFrame` in `src/06b_gl.js`). In der Pixel-Version liest die Überlagerung weiter den Besitz pro Feld, die Stücke sind dort bis Schritt 1.5 kantig.
+- Der «Testmodus» des Prototyps ist nicht übernommen (`main` hat «Alle Forschung» und `?mess=1`).
+- Ohne Schalter bitgenau gleich: `SUM=1 node test/stress.js`, `det.js`, `det.js lang`, `det.js arsenal`, `posture.js` vor und nach dem Schritt gleich.
+- Tests: `test/worker.js` kennt `MODUS=lang` und `ZELLEN=1` (über die Adresse) und nimmt `HTML=` auch als relativen Pfad.
+
 ## Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold (17.12.2026, Szene 235)
 Wunsch: überall mehr Gold. Alles × 1,5, das Verhältnis aus Szene 228 bleibt: `railGold` 1.5 → 2.25, `tradeGold` 1.25 → 1.875, `cargoGold` 4.2 → 6.3, `fabGold` 4 → 6. Fabrik + Stadt 3 830 statt 2 560 Gold/s, Hafen 3 mit Partner weit weg 6 650 statt 4 430, Flugplatz 9 100 statt 6 070 (`test/lohnt.js`, Tabelle in `doku/langes-spiel.md`). Klassisch und «Rohstoffe» unverändert.
 

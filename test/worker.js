@@ -2,7 +2,8 @@
 // Chrome with the person attacking and building, then checks that the mirror on the page shows
 // exactly the worker's game (every field that crosses over, every tile), and that the pictures
 // keep coming while the worker works.   node test/worker.js [karte] [seconds]   (first `python3 tools/build.py`;
-// HTML=build/rohstoffe.html for the version «Rohstoffe», with ECON=markt for its mode «Markt»)
+// HTML=build/rohstoffe.html for the version «Rohstoffe», with ECON=markt for its mode «Markt»; MODUS=lang for the «Langes Spiel»;
+// ZELLEN=1 with the switch «Stücke 4×4» of plan 5, set by the address ?zellen=1)
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path');
 const MAP = process.argv[2] || 'welt', SECS = +(process.argv[3] || 30);
@@ -17,15 +18,18 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('file://' + (process.env.HTML || path.join(__dirname, '..', 'build', 'index.html')) + '?karte=' + MAP);
+  await page.goto('file://' + (process.env.HTML ? path.resolve(process.env.HTML) : path.join(__dirname, '..', 'build', 'index.html')) + '?karte=' + MAP + (process.env.ZELLEN ? '&zellen=1' : ''));
   await page.waitForTimeout(800);
   // endless gold and instant building, so the person builds a lot: buildings, rails, ships
   await page.evaluate(() => { for (const id of ['fGold', 'fInstant']) { const el = document.getElementById(id); if (el) el.checked = true; } });
   // ECON=markt: the mode «Markt» of the version «Rohstoffe» (with HTML=build/rohstoffe.html)
   if (process.env.ECON) await page.click('#fEcon [data-id="' + process.env.ECON + '"]');
+  // MODUS=lang: the mode «Langes Spiel» (the pixel page starts in it by itself)
+  if (process.env.MODUS) await page.click('#fMode [data-id="' + process.env.MODUS + '"]');
   await page.click('#fStart');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 120000 });
   ok(await page.evaluate(() => !G.debug.host.local && G.debug.game.mirror === true), 'the game runs in a worker, the page reads its mirror');
+  if (process.env.ZELLEN) ok(await page.evaluate(() => G.debug.game.zell === true && G.debug.game.lang), 'the switch «Stücke 4×4» is on (game.zell in the mirror)');
   await page.evaluate(() => { const g = G.debug.game; for (let t = 0; t < g.N; t += 97) if (g.canSpawnAt(t) && !g.map.shore[t]) { G.debug.act({ k: 'spawn', t: t }); break; } });
   await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 60000 });
   ok(await page.evaluate(() => G.debug.game.human.tiles > 0 && G.debug.game.human.alive), 'spawning is an order to the worker, and the mirror shows the own land');

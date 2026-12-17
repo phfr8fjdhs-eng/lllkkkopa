@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  300: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (17.12.2026, plan 5: the attack takes cells of G.CELL x G.CELL)
   234: (g) => G.LANG.warGold === 8 && g.human.warSum > 0,   // (17.12.2026: war dearer, 80 per 1000 troops shown)
   231: (g) => g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.owner === g.lv.foes[0]) || g.units.some((u) => u.active && u.type === UT.CRUISE && u.owner === g.lv.foes[0]),   // (plan 4 step 2: the nation answers from afar)
   233: (g) => { const h = g.human, b = g.lv.foes[0]; return g.mayWar(h, b) && !h.warOk && g.atWar(h, b); },
@@ -177,7 +178,7 @@ const fail = (n, what) => { bad++; console.log('FAILED', n, what); };
 for (const L of G.NEUES) {
   if (only && L.n !== only) continue;
   const map = G.levelMap(L);
-  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, markt: !!L.markt, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
+  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, markt: !!L.markt, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
   const g = make(), twin = make();
   if (G.levelDef(L.n) !== L) fail(L.n, 'not found by its number');
   if (!(g.human.tiles > 0)) fail(L.n, 'player starts without land');

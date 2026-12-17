@@ -196,6 +196,15 @@
   }
   G.NEUES = [
     {
+      n: 300, date: '17.12.2026', title: 'Langes Spiel: Land fällt in Stücken (Test)', lang: true, zellen: true,
+      text: 'Test für Plan 5, Schalter «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, auch in der Pixel-Version (oder ?zellen=1 in der Adresse): Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so weniger. Im normalen Langen Spiel zeichnet die Grafikkarte die Grenze trotzdem weich, und ein Stück füllt sich von der Seite des Angreifers her. In der Pixel-Version sieht man die Stücke noch kantig, die weiche Anzeige kommt dort später. Ohne Schalter bleibt alles wie bisher.',
+      map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
+      me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
+    {
       n: 235, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
       text: 'Alles, was Fabriken, Häfen und Flugplätze bringen, ist um die Hälfte höher: eine Lieferung der Bahn, ein Handelsschiff, ein Frachtflug und das feste Gold jeder Fabrikstufe (6 statt 4 pro Tick). Fabrik und Stadt bringen etwa 3 800 statt 2 560 Gold pro Sekunde, ein Hafen auf Stufe 3 mit einem Partner weit weg 6 600 statt 4 430, ein Flugplatz 9 100 statt 6 070. Das Verhältnis untereinander bleibt gleich.',
       map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150)] },

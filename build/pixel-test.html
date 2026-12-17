@@ -3390,6 +3390,9 @@ G.qLen = function (N) { let s = 1; while (s < N && s < (1 << 21)) s <<= 1; retur
 G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // 1234 -> "1.23K", 123456 -> "123K", 2500000 -> "2.50M"
+  // Plan 5 (doku/plan-5-leistung.md): the «Langes Spiel» with the switch opts.zellen reckons in cells
+  // of CELL x CELL tiles. Only this constant, nowhere a fixed 4 (a larger map may take 8).
+  G.CELL = 4;
   G.fmt = function (n) {
     n = Math.floor(n);
     const a = Math.abs(n);
