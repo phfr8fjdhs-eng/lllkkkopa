@@ -4,17 +4,21 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Pixel-Version: die Grenze überall gleich weit (17.12.2026, Szene 236)
+## Pixel-Version: die Grenze überall gleich weit (17.12.2026, Szene 237)
 Aus dem Spielen: «Die Felder laden unterschiedlich schnell, auf dem einen ist mein Land weiter als auf dem anderen, die Grenze verschiebt sich kurz; Linien; beim Angreifen ein Feld, wo das Land weg ist, dann kommt es wieder.» Nur Anzeige (`src/06j_pixworld.js`), die Simulation ist unverändert.
 - **Ursache 1:** Die Überlagerung (Länder, Grenzen, Nebel) jeder Kachel wurde im Worker gerechnet, sobald die Kachel mit der letzten fertig war, also jede zu einem anderen Tick. Die Kacheln liefen auseinander, bis zu 11 s (`test/grenznaht.js`). Die Taktung vom 15.12. (`ovBeat`) setzte nur das Auflegen zusammen, nicht den Stand.
 - **Neu in Runden** (`RND`, `rndStart`): Alle `ovBeat` ms, wenn die letzte Runde liegt, fragen alle Kacheln im Bild, deren Land sich geändert hat, im selben Bild an (gleicher Tick), und sie kommen zusammen aufs Bild, wenn alle zurück sind (höchstens `ovHold` ms, neu 1500 statt 120). Der Übergang dauert so lange wie der Abstand zur letzten Runde (`FADEMS`, mindestens `ovFadeMs`, höchstens 0,6 s), damit die Grenze auf langsamen Geräten gleitet statt steht und springt; Handys ohne Übergang wie bisher.
 - **Ursache 2:** Eine neue Kachel wartete im Worker hinter der ganzen Runde (bis 2 s ohne Länder). Die Aufträge warten jetzt auf der Seite (`OVQ`, `ovPump`), ein Worker bekommt einen auf einmal, neue Kacheln zuerst. Eine Kachel, die neu gezeichnet wird, behält ihre Überlagerung auch, während diese gerade gerechnet wird; die Antwort für die alte Kachel wird verworfen.
 - **Gemessen** (`grenznaht.js welt 12 6`, dieser Rechner, 1 Überlagerungs-Worker, etwa 120 ms pro Kachel): Kamera still: Nähte vorher in 92–98 % der Bilder, bis 108 Ticks auseinander; nachher 0 %. Kamera bewegt (`PAN=1`): vorher 93–95 %, bis 80 Ticks; nachher 40–59 %, bis 23 Ticks (eine neue Kachel ist frischer als die anderen bis zur nächsten Runde). Kacheln ohne Länder seltener. `ausbreitung.js`: vorher 5,4 Wechsel pro Sekunde mit je 1,2 Kacheln, nachher 1,5 mit je 4 bis 5 (alle zusammen); auf schnelleren Rechnern mit 2 Workern sind die Runden kürzer. `PHONE=1`: keine Nähte. `zoomladen.js` wie vorher.
 
-## Forschung schliessen, Mausrad umkehren (16.12.2026, Szene 235)
+## Forschung schliessen, Mausrad umkehren (16.12.2026, Szene 236)
 Aus dem Spielen: «Bei der Forschung komme ich nicht mehr raus» und «das Mausrad zoomt verkehrt, auf dem anderen PC geht es». Nur Bedienung, die Simulation ist unverändert.
 - **Forschung:** Kreuz oben rechts (`#techCard .tx`), es bleibt beim Scrollen sichtbar; «Schliessen» stand nur ganz unten unter dem Baum. Ein Klick neben das Fenster schliesst es jetzt auch (wie Escape). Damit ein Ziehen im Baum, das neben dem Fenster endet, nichts schliesst, zählt der Klick nur, wenn er auch dort begann (`modalDown`, gilt für alle Fenster).
 - **Mausrad:** Einstellung «Mausrad umkehren» (`cfg.wheelInv`, gespeichert im Browser, pro Gerät). Dreht die Zoomrichtung des Mausrads um; das Zusammenziehen auf dem Touchpad (Ctrl + Rad) bleibt, wie es ist. Ursache auf dem einen PC ist vermutlich die Maussoftware oder Windows, die die Scrollrichtung umdreht.
+
+## Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold (17.12.2026, Szene 235)
+Wunsch: überall mehr Gold. Alles × 1,5, das Verhältnis aus Szene 228 bleibt: `railGold` 1.5 → 2.25, `tradeGold` 1.25 → 1.875, `cargoGold` 4.2 → 6.3, `fabGold` 4 → 6. Fabrik + Stadt 3 830 statt 2 560 Gold/s, Hafen 3 mit Partner weit weg 6 650 statt 4 430, Flugplatz 9 100 statt 6 070 (`test/lohnt.js`, Tabelle in `doku/langes-spiel.md`). Klassisch und «Rohstoffe» unverändert.
+
 ## Langes Spiel: Krieg kostet mehr Gold (17.12.2026, Szene 234)
 Wunsch: «dass der Krieg noch ein bisschen mehr Gold kostet». `G.LANG.warGold` 5 → 8: ein laufender Angriff auf ein Reich kostet 80 statt 50 Gold pro 1000 angezeigte Truppen und Sekunde (100K Truppen: 8K pro Sekunde), gegen Bots die Hälfte, freies Land nichts. Nationen schicken dadurch weniger Truppen (nur was sie 30 s lang bezahlen können, `G.AI_WAR_SECS`). Szene 226 nennt die neue Zahl.
 

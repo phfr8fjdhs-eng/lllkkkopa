@@ -11,8 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 16.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 236 | 17.12. | Pixel-Version: die Grenze überall gleich weit | Nur auf der Pixel-Seite. Gleiche Karte wie 198, die Ansicht etwas weiter rechts und näher, damit die Grenze über die Kanten der Kacheln (64 Felder) läuft; alle 4 s breitet sich dein Land ins freie Land aus |
-| 235 | 16.12. | Forschung schliessen, Mausrad umkehren | Gleiche Karte wie 223, zwei Städte mit Uni, eine Forschung läuft; Tipp zeigt auf «Forschung». Kreuz oben rechts im Forschungsfenster, Klick daneben schliesst; Einstellung «Mausrad umkehren» |
+| 237 | 17.12. | Pixel-Version: die Grenze überall gleich weit | Nur auf der Pixel-Seite. Gleiche Karte wie 198, die Ansicht etwas weiter rechts und näher, damit die Grenze über die Kanten der Kacheln (64 Felder) läuft; alle 4 s breitet sich dein Land ins freie Land aus |
+| 236 | 16.12. | Forschung schliessen, Mausrad umkehren | Gleiche Karte wie 223, zwei Städte mit Uni, eine Forschung läuft; Tipp zeigt auf «Forschung». Kreuz oben rechts im Forschungsfenster, Klick daneben schliesst; Einstellung «Mausrad umkehren» |
+| 235 | 17.12. | Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold | Wie Szene 228: zwei Inseln mit Fabrik, Stadt, Hafen und Flugplatz, gegenüber Seeland im Frieden; jetzt 1,5-mal so viel Gold |
 | 234 | 17.12. | Langes Spiel: Krieg kostet mehr Gold | Langes Spiel, gleiche zwei Länder wie 226; alle 30 s ein Angriff auf Varnholm, der Zähler oben links zeigt die höheren Kosten |
 | 231 | 16.12. | Langes Spiel: Nationen schlagen zuerst aus der Ferne | Langes Spiel, zwei Länder; Varnholm hat ein Silo und Gold. Alle 40 s greift man Varnholm an, Varnholm antwortet mit Truppen und Marschflugkörpern auf Flugabwehr und Städte |
 | 232 | 16.12. | Langes Spiel: Beute ist nur das Gold des Eroberten | Langes Spiel, ein Bot mit 300 000 Gold neben dir wird erobert: du bekommst die Hälfte seines Golds, keine Prämie für sein Land |

@@ -36,7 +36,7 @@ Die Zahlen stammen aus dem OpenFront-Quellcode (`packages/engine-lib/src/configu
 
 **Langes Spiel, 29.11.2026:** Überzahl zählt weiter als in OpenFront (Verluste und Zeit pro Feld fallen bis zur 2.5-fachen Übermacht statt bis etwa 1.2-fach), Verteidigungsposten sind schwächer als in OpenFront (Verluste × 2.5 + 0.5 · Stufe statt × 5, Zeit × 1 + 0.3 · Stufe statt × 3), und Posten und Eingraben zusammen kosten höchstens das Vierfache.
 
-**Langes Spiel, zweites Testspiel (29.11.2026):** Nur im Modus: höchstens 100 statt 300 Handelsschiffe, Häfen schicken 3-mal seltener, jedes bringt 3.75-mal so viel wie in OpenFront (seit 16.12.2026 1.25-mal; dafür bringt eine Lieferung der Bahn 1.5-mal so viel, Szene 228); jede Fabrikstufe bringt 4 Gold pro Tick; Sieg ab 40 % statt 80 %. Begründung und Messung in `doku/langes-spiel.md`, Abschnitt «Zweites Testspiel».
+**Langes Spiel, zweites Testspiel (29.11.2026):** Nur im Modus: höchstens 100 statt 300 Handelsschiffe, Häfen schicken 3-mal seltener, jedes bringt 3.75-mal so viel wie in OpenFront (seit 16.12.2026 1.25-mal, seit 17.12.2026 1.875-mal; dafür bringt eine Lieferung der Bahn 2.25-mal so viel, Szenen 228 und 235); jede Fabrikstufe bringt 6 Gold pro Tick (bis 17.12.2026 4); Sieg ab 40 % statt 80 %. Begründung und Messung in `doku/langes-spiel.md`, Abschnitt «Zweites Testspiel».
 
 **Flugabwehr im Langen Spiel (29.11.2026):** Reichweite `150 − 360 / (Stufe + 5)` statt OpenFronts `150 − 480 / (Stufe + 5)`: Stufe 1 reicht 90 statt 70 Felder der Erde, Stufe 10 126 statt 118 (Wunsch: am Anfang zu klein). Ausserhalb des Modus wie OpenFront.
 
