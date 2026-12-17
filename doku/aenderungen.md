@@ -4,8 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold (17.12.2026, Szene 234)
+## Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold (17.12.2026, Szene 235)
 Wunsch: überall mehr Gold. Alles × 1,5, das Verhältnis aus Szene 228 bleibt: `railGold` 1.5 → 2.25, `tradeGold` 1.25 → 1.875, `cargoGold` 4.2 → 6.3, `fabGold` 4 → 6. Fabrik + Stadt 3 830 statt 2 560 Gold/s, Hafen 3 mit Partner weit weg 6 650 statt 4 430, Flugplatz 9 100 statt 6 070 (`test/lohnt.js`, Tabelle in `doku/langes-spiel.md`). Klassisch und «Rohstoffe» unverändert.
+
+## Langes Spiel: Krieg kostet mehr Gold (17.12.2026, Szene 234)
+Wunsch: «dass der Krieg noch ein bisschen mehr Gold kostet». `G.LANG.warGold` 5 → 8: ein laufender Angriff auf ein Reich kostet 80 statt 50 Gold pro 1000 angezeigte Truppen und Sekunde (100K Truppen: 8K pro Sekunde), gegen Bots die Hälfte, freies Land nichts. Nationen schicken dadurch weniger Truppen (nur was sie 30 s lang bezahlen können, `G.AI_WAR_SECS`). Szene 226 nennt die neue Zahl.
 
 ## Pixel-Version: Bauleiste wieder mit einfachen Zeichen (16.12.2026)
 Wunsch: unten in der Bauleiste waren 3D-Bilder statt richtiger Symbole. Jetzt wieder die einfachen Zeichen wie früher (`svg(icon)` statt `pxIcon` in `hotbar`, `src/07_ui.js`). Baumenü und Ausbaukarte unverändert.
