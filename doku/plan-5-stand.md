@@ -6,6 +6,8 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 
 **Zurückbauen:** Jeder Schritt liegt auf einem eigenen Branch `plan5/<schritt>-<wort>`. Bis Schritt 1.7 liegt jede Änderung am Spiel hinter dem Schalter `opts.zellen` (aus = bitgenau wie vorher, Prüfsumme). Ein Schritt auf `main` wird mit `git revert` des Merge-Commits wieder entfernt.
 
+**Sammel-Branch `plan5/zellen`** (seit 17.12.2026): Hier entsteht der ganze Umbau, neben `main`. Auf `main` wird normal weitergespielt und weiterentwickelt. `main` wird regelmässig (mindestens einmal am Tag) in `plan5/zellen` geholt (`git merge origin/main`), damit neue Änderungen am Spiel sofort auch im Umbau sind. Einzelne Schritte können weiter eigene Branches haben, die in `plan5/zellen` landen. Nach `main` geht `plan5/zellen` erst mit OK von Schwanasa, und auch dann nur hinter dem Schalter `opts.zellen`.
+
 ## Schritte
 
 | Schritt | Status | Wer (Mensch / Sitzung) | Branch | Gesperrte Stellen | Seit | Notiz |
