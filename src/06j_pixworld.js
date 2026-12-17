@@ -504,10 +504,12 @@
     }
   }
   // the canvas of the small map, up to date (made whole the first time, a few ms on the Earth)
+  PW.ctyReset = function () { if (CTY.cv) glDrop(CTY.cv); CTY.g = null; };   // (the setting «Kartenschärfe» changed: made again at its size)
   function ctyCanvas(g) {
     if (CTY.g !== g) {
-      // (twice the plain map's View.lf: 1 MB on the Earth, the page's memory as after block 1)
-      CTY.g = g; CTY.f = Math.max(2, 2 * Math.ceil(Math.sqrt(g.W * g.H / 1.5e6))); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f); CTY.cov = ctyCov(g);
+      // (twice the plain map's View.lf: 1 MB on the Earth, the page's memory as after block 1;
+      // 17.12.2026: by the setting «Kartenschärfe», G.lowF: the Earth at «normal» 4 MB)
+      CTY.g = g; CTY.f = Math.max(2, 2 * G.lowF(g.W, g.H, 0)); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f); CTY.cov = ctyCov(g);
       CTY.cv = document.createElement('canvas'); CTY.cv.width = CTY.w; CTY.cv.height = CTY.h;
       CTY.cx = CTY.cv.getContext('2d'); CTY.img = CTY.cx.createImageData(CTY.w, CTY.h); CTY.px = new Uint32Array(CTY.img.data.buffer);
       for (let i = 0; i < CTY.px.length; i++) ctyPaint(i);
@@ -1926,6 +1928,9 @@
     return GLX.on;
   };
   PW.glOn = function () { return GLX.on; };
+  PW.glForget = function (img) { glDrop(img); };   // (a picture that is gone: its texture too)
+  // the largest texture of the landscape's WebGL (0 without it): the plain map of the page must fit (G.lowF)
+  PW.glMaxTex = function () { return GLX.on && GLX.gl ? GLX.gl.getParameter(GLX.gl.MAX_TEXTURE_SIZE) : 0; };
   // nothing of the landscape there this frame (the 2D path draws it, or the plain map shows)
   PW.glBlank = function () { if (GLX.on && !GLX.cv.hidden) GLX.cv.hidden = true; };
   // The start of a frame: the canvas at the size of the page's, to be cleared (to the sea when the
@@ -2024,8 +2029,20 @@
     if (!e) { e = { t: gl.createTexture(), v: -1, filt: -1, w: img.width, h: img.height, used: GLX.frame }; GLX.tex.set(img, e); }
     if (GLX.bound[unit] !== e.t) { gl.bindTexture(gl.TEXTURE_2D, e.t); GLX.bound[unit] = e.t; }
     if (e.v !== v) {
-      GLX.nup++; GLX.upPx += img.width * img.height;
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+      GLX.nup++;
+      // 17.12.2026: the plain map of the page (View.picture: __px, the rows changed __r0 to __r1) only
+      // in its changed rows; the whole picture was loaded for every change (the Earth at View.lf 2:
+      // 16 MB a frame while the borders move)
+      const r0 = img.__r0, r1 = img.__r1;
+      if (img.__px && e.v >= 0 && e.w === img.width && e.h === img.height && r1 >= r0) {
+        const w = img.width;
+        GLX.upPx += w * (r1 - r0 + 1);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, w, r1 - r0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(img.__px.buffer, img.__px.byteOffset + r0 * w * 4, (r1 - r0 + 1) * w * 4));
+      } else {
+        GLX.upPx += img.width * img.height;
+        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+      }
+      if (img.__px) { img.__r0 = 1 << 30; img.__r1 = -1; }
       if (e.v < 0) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       e.v = v; e.w = img.width; e.h = img.height;
       if (img.__own) glKeep(img, e);

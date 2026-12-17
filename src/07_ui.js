@@ -164,7 +164,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -227,6 +227,10 @@
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
     // plan 5: ?zellen=1 (or 0) sets the switch «Stücke 4×4», so browser tests need no click
     try { const z = new URLSearchParams(location.search).get('zellen'); if (z !== null) cfg.zellen = z === '1'; } catch (e) { /* no address to read */ }
+    // 17.12.2026: the setting «Kartenschärfe» (G.lowF in src/06_view.js); ?schaerfe=spar|normal|fein for tests
+    try { const k = new URLSearchParams(location.search).get('schaerfe'); if (k) cfg.schaerfe = k; } catch (e) { /* no address to read */ }
+    if (!G.SHARP || G.SHARP[cfg.schaerfe] === undefined) cfg.schaerfe = 'normal';
+    G.mapSharp = cfg.schaerfe;
     if (EARTH_TO && cfg.map === EARTH_TO) cfg.map = EARTH_TO + '-leicht';   // (the Earth chosen before, on a phone: the light one)
     if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
@@ -1446,6 +1450,7 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      (PIX ? sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -1468,6 +1473,28 @@
       $(x[0]).addEventListener('change', function () { saveCfg(); });
     });
   }
+  // 17.12.2026 (Blackout: «weit weg ist die Map verpixelt»): how sharp the map is far out where it is not
+  // drawn by the graphics card (phones, computers without one), G.lowF in src/06_view.js
+  const SHARP = [['spar', 'Sparsam', 'Wenig Speicher, grob: ein Punkt für bis zu 4 × 4 Felder.'],
+    ['normal', 'Normal', 'Ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld.'],
+    ['fein', 'Fein', 'Jedes Feld einzeln. Braucht auf der grossen Erde etwa 190 MB, viermal so viel wie «Normal».']];
+  function sharpHtml() {
+    const cur = SHARP.find(function (k) { return k[0] === cfg.schaerfe; }) || SHARP[1];
+    let now = '';
+    if (view && view.map) {
+      if (view.glm) now = 'Auf diesem Gerät zeichnet die Grafikkarte die Karte, immer jedes Feld einzeln. Die Einstellung gilt nur ohne sie.';
+      else { const f = view.lf || 1, mb = Math.round(view.picW * view.picH * 12 / 1048576); now = 'Gerade: ' + (f > 1 ? 'ein Punkt für ' + f + ' × ' + f + ' Felder' : 'jedes Feld einzeln') + ', etwa ' + mb + ' MB.'; }
+    }
+    return '<h4>Kartenschärfe</h4><div class="seg" id="sSharp">' + SHARP.map(function (k) {
+      return '<button type="button" data-act="setSharp:' + k[0] + '" aria-pressed="' + (k === cur) + '">' + k[1] + '</button>';
+    }).join('') + '</div><p class="notes">' + cur[2] + ' Gilt für die Karte von weit weg, wenn sie ohne Grafikkarte gezeichnet wird (Handy, Rechner ohne Grafikkarte). ' + now + '</p>';
+  }
+  function setSharp(k) {
+    if (!G.SHARP || G.SHARP[k] === undefined) return;
+    cfg.schaerfe = G.mapSharp = k; saveCfg();
+    if (view && view.resharp) view.resharp();
+    showSettings();
+  }
   // a key pressed while an action waits for its new key
   function takeKey(e) {
     e.preventDefault(); e.stopPropagation();
@@ -1486,6 +1513,7 @@
     if (what === 'setTest') { G.Audio.resume(); snd('ui'); return; }
     if (what === 'setKeysReset') { cfg.keys = {}; keyWait = ''; saveCfg(); showSettings(); toast('Tasten zurückgesetzt'); return; }
     if (what === 'setDone') { keyWait = ''; if (setBack === 'start') showStart(); else if (game) showMenu(); else closeModal(); return; }
+    if (what.indexOf('setSharp:') === 0) { setSharp(what.slice(9)); return; }
     if (what.indexOf('setKey:') === 0) { keyWait = keyWait === what.slice(7) ? '' : what.slice(7); showSettings(); }
   }
 

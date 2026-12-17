@@ -518,8 +518,58 @@
   // smaller each way (View.lf; on the Earth 4: 1400 × 726 instead of 5600 × 2902, 4 instead of 62 MB
   // each for the ground colours, the picture and its canvas). Each of its pixels shows the middle
   // tile of its LF × LF (View.repOf), with the realms (the small map of the countries, round 12 block 2).
+  // 17.12.2026 (Blackout: «weit weg ist die Map komplett verpixelt, auch die Gegner»): the setting
+  // «Kartenschärfe» (menu, settings; cfg.schaerfe, ?schaerfe=) sets how small that picture may be:
+  // the most pixels it may have (0: every tile). «normal» 6 million: the Earth at 2 (2800 × 1451, about
+  // 48 instead of 12 MB), «Erde (leicht)» at 1, every tile; «spar» as round 12 (the Earth at 4); «fein»
+  // every tile (the Earth about 190 MB). Never larger than the graphics card's largest texture when the
+  // landscape's own WebGL shows it. Display only.
+  G.SHARP = { spar: 1.5e6, normal: 6e6, fein: 0 };
+  G.mapSharp = 'normal';
+  G.lowF = function (W, H, texMax) {
+    const n = G.SHARP[G.mapSharp] === undefined ? G.SHARP.normal : G.SHARP[G.mapSharp];
+    let f = n ? Math.max(1, Math.ceil(Math.sqrt(W * H / n))) : 1;
+    if (texMax > 0) while (Math.ceil(W / f) > texMax || Math.ceil(H / f) > texMax) f++;
+    return f;
+  };
   View.prototype.lowOf = function (t) { const W = this.map.W, F = this.lf, x = t % W, y = (t - x) / W; return ((y / F) | 0) * this.picW + ((x / F) | 0); };
   View.prototype.repOf = function (i) { const F = this.lf, x = i % this.picW, y = (i - x) / this.picW; return Math.min(this.map.H - 1, y * F + (F >> 1)) * this.map.W + Math.min(this.map.W - 1, x * F + (F >> 1)); };
+  // 17.12.2026: the tile a pixel of the small picture shows (with a game). Until now always the middle
+  // one: a border (one tile wide) was hit once in LF times, small realms fell apart into specks. Now
+  // a border tile of the LF × LF first, then the middle when it is owned, then any owned tile; else
+  // the middle (the ground). So the borders and every realm stay, at most LF - 1 tiles wider.
+  View.prototype.pickOf = function (i) {
+    const g = this.game, c = this.repOf(i);
+    if (!g) return c;
+    const own = g.owner, W = g.W, H = g.H, F = this.lf, x0 = (i % this.picW) * F, y0 = ((i - (i % this.picW)) / this.picW) * F;
+    const x1 = Math.min(W, x0 + F), y1 = Math.min(H, y0 + F);
+    let any = -1;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0, t = y * W + x0; x < x1; x++, t++) {
+        const o = own[t];
+        if (!o) continue;
+        if ((x > 0 && own[t - 1] !== o) || (x < W - 1 && own[t + 1] !== o) || (y > 0 && own[t - W] !== o) || (y < H - 1 && own[t + W] !== o)) return t;
+        if (any < 0) any = t;
+      }
+    }
+    return own[c] || any < 0 ? c : any;
+  };
+  // the setting «Kartenschärfe» changed: the small picture made again at its new size (only on the
+  // pixel page without the map on the graphics card; with it every tile is drawn anyway)
+  View.prototype.resharp = function () {
+    if (!this.map || this.glm || this.glOn || G.VARIANT !== 'pixel') return false;
+    const lf = this.lowSize(this.map);
+    if (lf === this.lf) return false;
+    this.lf = lf; this.picW = Math.ceil(this.map.W / lf); this.picH = Math.ceil(this.map.H / lf);
+    this.base = null; this.blk = null; this.pend = null; this.pendN = 0;
+    if (this.mc && G.PixWorld && G.PixWorld.glForget) G.PixWorld.glForget(this.mc);
+    this.ground(); this.picture();
+    if (G.PixWorld && G.PixWorld.ctyReset) G.PixWorld.ctyReset();
+    return true;
+  };
+  View.prototype.lowSize = function (map) {
+    return G.lowF(map.W, map.H, this.pixGL && G.PixWorld && G.PixWorld.glMaxTex ? G.PixWorld.glMaxTex() : 0);
+  };
   View.prototype.ground = function () {
     const map = this.map;
     if (this.base) return this.base;
@@ -535,7 +585,7 @@
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
-    this.lf = G.VARIANT === 'pixel' && !this.glOn ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf; only without the map on the graphics card)
+    this.lf = G.VARIANT === 'pixel' && !this.glOn ? this.lowSize(map) : 1;   // (round 12: View.lowOf; only without the map on the graphics card; 17.12.2026: G.lowF)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
@@ -560,6 +610,7 @@
     this.mctx = mc.getContext('2d');
     this.img = this.mctx.createImageData(this.picW, this.picH);
     this.px = new Uint32Array(this.img.data.buffer);
+    mc.__px = this.img.data; mc.__r0 = 1 << 30; mc.__r1 = -1;   // (the pixel page's WebGL loads only the changed rows, src/06j_pixworld.js bindTex)
     this.paintAll();
     this.mctx.putImageData(this.img, 0, 0);
   };
@@ -568,7 +619,7 @@
     this.px.set(this.ground());
     const g = this.game;
     if (!g) return;
-    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.repOf(i); if (g.owner[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
+    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.pickOf(i); if (g.owner[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
     for (let t = 0; t < g.N; t++) if (g.owner[t] || g.fallout[t]) this.paint(t);
   };
   View.prototype.glLost = function () {
@@ -604,7 +655,7 @@
     else {
       this.paintAll();
       this.mctx.putImageData(this.img, 0, 0);
-      this.mc.__v = (this.mc.__v || 0) + 1;
+      this.mc.__v = (this.mc.__v || 0) + 1; this.mc.__r0 = 0; this.mc.__r1 = this.picH - 1;
     }
     game.dirtyN = 0; game.dirtyFlag.fill(0);
   };
@@ -612,7 +663,7 @@
   // Colour of one tile: terrain, tinted by its owner, with a darker rim at the border. The map
   // drawn by the graphics card (src/06b_gl.js) works out the same colours in its shader, from
   // the same numbers; test/gl.js compares the two.
-  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.repOf(i)); } else this.px[t] = this.color(t); };
+  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.pickOf(i)); } else this.px[t] = this.color(t); };
   View.prototype.color = function (t) {
     const g = this.game, own = g.owner, o = own[t], b = (this.base || this.ground())[this.lf > 1 ? this.lowOf(t) : t];
     if (!o) {
@@ -816,14 +867,25 @@
     // stays where it is; moving it to the front was 10 ms a frame with a backlog of 3 million tiles,
     // test/speicher.js with CPU 4×)
     const e = pw ? n - 1 : 0, s = pw ? -1 : 1;
+    // (17.12.2026, View.pickOf: each pixel of the small picture once per flush, whatever number of its
+    // tiles changed: a mark per pixel with the number of this flush, pm; without it the tiles of a big
+    // conquest piled up by the million, each pixel worked out LF × LF times)
+    let pm = null, pg = 0;
+    if (LF > 1) {
+      pm = this.pmark;
+      if (!pm || pm.length !== PW * this.picH) { pm = this.pmark = new Uint8Array(PW * this.picH); this.pgen = 0; }
+      pg = this.pgen = this.pgen % 255 + 1;
+      if (pg === 1) pm.fill(0);
+    }
     while (i < n) {
       const t = d[e + s * i++];
       let x = t % W, y = (t - x) / W;
       f.set(t, 0);
-      if (LF > 1) {   // (round 12, the small picture of the pixel page: only the middle tile of each pixel shows)
-        const sx = (x / LF) | 0, sy = (y / LF) | 0;
-        if (x !== Math.min(W - 1, sx * LF + (LF >> 1)) || y !== Math.min(H - 1, sy * LF + (LF >> 1))) continue;
-        this.px[sy * PW + sx] = this.color(t); x = sx; y = sy;
+      if (LF > 1) {   // (round 12, the small picture of the pixel page; 17.12.2026: its pixel shows the tile View.pickOf finds)
+        const sx = (x / LF) | 0, sy = (y / LF) | 0, k = sy * PW + sx;
+        if (pm[k] === pg) continue;
+        pm[k] = pg;
+        this.px[k] = this.color(this.pickOf(k)); x = sx; y = sy;
       } else this.paint(t);
       const by = y >> BSH;
       mk[by * bw + (x >> BSH)] = 1;
@@ -851,12 +913,14 @@
   };
   // the marked blocks of rows b0 to b1 into the picture (and unmarked)
   View.prototype.putBlocks = function (mk, b0, b1, bw) {
-    const W = this.picW || this.game.W, H = this.picH || this.game.H;
-    this.mc.__v = (this.mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
+    const W = this.picW || this.game.W, H = this.picH || this.game.H, mc = this.mc;
+    mc.__v = (mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
     for (let by = b0; by <= b1; by++) {
       const row = by * bw, y = by * BLK, h = Math.min(BLK, H - y);
       for (let bx = 0; bx < bw; bx++) {
         if (!mk[row + bx]) continue;
+        if (y < mc.__r0) mc.__r0 = y;   // (the rows changed since its texture was loaded)
+        if (y + h - 1 > mc.__r1) mc.__r1 = y + h - 1;
         let ex = bx;
         while (ex + 1 < bw && mk[row + ex + 1]) ex++;
         for (let k = bx; k <= ex; k++) mk[row + k] = 0;
@@ -1134,7 +1198,9 @@
     if (!this.map) return;
     const pc = pgl ? G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll || !this.glm ? SEA_RGB : null) : null;
     if (!this.glm && !pwAll) {
-      if (this.pendN && this.game) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
+      // (17.12.2026: at most every G.PIX_STYLE.ovBeat ms, as the realms on the landscape: the picture is larger
+      // now, View.lowSize, and its texture goes to the graphics card again with every change)
+      if (this.pendN && this.game && !(now - (this.picAt || 0) < (G.PIX_STYLE ? G.PIX_STYLE.ovBeat : 0) && now >= (this.picAt || 0))) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.picAt = now; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
       const LF = this.lf || 1;
       if (pc) { pc.imageSmoothingEnabled = z < 1.5; pc.drawImage(this.mc, 0, 0, this.mc.width, this.mc.height, ox * dpr, oy * dpr, this.mc.width * LF * z * dpr, this.mc.height * LF * z * dpr); pc.imageSmoothingEnabled = false; }
       else {

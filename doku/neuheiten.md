@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 17.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 241 | 17.12. | Pixel-Version: Karte von weit weg genauer, Einstellung «Kartenschärfe» | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht gleitet hinein und hinaus; Tipp zeigt auf das Menü (Einstellungen, «Kartenschärfe») |
 | 239 | 17.12. | Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht gleitet alle 4 s auf die grosse Stadt und wieder hinaus; zwischen den Kacheln der Landschaft bleibt keine Linie |
 | 238 | 17.12. | Pixel-Version: Städte zittern beim Zoomen nicht mehr | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht gleitet alle 4 s auf die grosse Stadt und wieder hinaus; Gebäude wachsen und schrumpfen genau mit der Landschaft |
 | 237 | 17.12. | Pixel-Version: die Grenze überall gleich weit | Nur auf der Pixel-Seite. Gleiche Karte wie 198, die Ansicht etwas weiter rechts und näher, damit die Grenze über die Kanten der Kacheln (64 Felder) läuft; alle 4 s breitet sich dein Land ins freie Land aus |

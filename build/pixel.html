@@ -5506,6 +5506,18 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 241, date: '17.12.2026', title: 'Pixel-Version: Karte von weit weg genauer, Einstellung «Kartenschärfe»', lang: true, pixel: true,
+      text: 'Wo die Grafikkarte die Karte nicht zeichnet (Handy, Rechner ohne Grafikkarte), stand weit weg ein Bild mit einem Punkt für 4 × 4 Felder: Küsten und Wälder in Klötzen, die Länder der Gegner in Flecken ohne Grenze. Jetzt ist es ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld, und jeder Punkt zeigt zuerst eine Grenze, sonst das Land eines Reichs: Grenzen und kleine Länder bleiben sichtbar. Unter Menü, Einstellungen, «Kartenschärfe» wählst du «Sparsam», «Normal» oder «Fein» (jedes Feld, mehr Speicher). Hier gleitet die Ansicht hinein und hinaus.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour,
+      tips: [{ text: 'Menü, Einstellungen, «Kartenschärfe»: wie genau die Karte von weit weg ist.', el: '#bMenu' }]
+    },
+    {
       n: 300, date: '17.12.2026', title: 'Langes Spiel: Land fällt in Stücken (Test)', lang: true, zellen: true,
       text: 'Test für Plan 5, Schalter «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, auch in der Pixel-Version (oder ?zellen=1 in der Adresse): Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so weniger. Im normalen Langen Spiel zeichnet die Grafikkarte die Grenze trotzdem weich, und ein Stück füllt sich von der Seite des Angreifers her. In der Pixel-Version sieht man die Stücke noch kantig, die weiche Anzeige kommt dort später. Ohne Schalter bleibt alles wie bisher.',
       map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
@@ -19585,10 +19597,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     }
   }
   // the canvas of the small map, up to date (made whole the first time, a few ms on the Earth)
+  PW.ctyReset = function () { if (CTY.cv) glDrop(CTY.cv); CTY.g = null; };   // (the setting «Kartenschärfe» changed: made again at its size)
   function ctyCanvas(g) {
     if (CTY.g !== g) {
-      // (twice the plain map's View.lf: 1 MB on the Earth, the page's memory as after block 1)
-      CTY.g = g; CTY.f = Math.max(2, 2 * Math.ceil(Math.sqrt(g.W * g.H / 1.5e6))); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f); CTY.cov = ctyCov(g);
+      // (twice the plain map's View.lf: 1 MB on the Earth, the page's memory as after block 1;
+      // 17.12.2026: by the setting «Kartenschärfe», G.lowF: the Earth at «normal» 4 MB)
+      CTY.g = g; CTY.f = Math.max(2, 2 * G.lowF(g.W, g.H, 0)); CTY.w = Math.ceil(g.W / CTY.f); CTY.h = Math.ceil(g.H / CTY.f); CTY.cov = ctyCov(g);
       CTY.cv = document.createElement('canvas'); CTY.cv.width = CTY.w; CTY.cv.height = CTY.h;
       CTY.cx = CTY.cv.getContext('2d'); CTY.img = CTY.cx.createImageData(CTY.w, CTY.h); CTY.px = new Uint32Array(CTY.img.data.buffer);
       for (let i = 0; i < CTY.px.length; i++) ctyPaint(i);
@@ -21007,6 +21021,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     return GLX.on;
   };
   PW.glOn = function () { return GLX.on; };
+  PW.glForget = function (img) { glDrop(img); };   // (a picture that is gone: its texture too)
+  // the largest texture of the landscape's WebGL (0 without it): the plain map of the page must fit (G.lowF)
+  PW.glMaxTex = function () { return GLX.on && GLX.gl ? GLX.gl.getParameter(GLX.gl.MAX_TEXTURE_SIZE) : 0; };
   // nothing of the landscape there this frame (the 2D path draws it, or the plain map shows)
   PW.glBlank = function () { if (GLX.on && !GLX.cv.hidden) GLX.cv.hidden = true; };
   // The start of a frame: the canvas at the size of the page's, to be cleared (to the sea when the
@@ -21105,8 +21122,20 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!e) { e = { t: gl.createTexture(), v: -1, filt: -1, w: img.width, h: img.height, used: GLX.frame }; GLX.tex.set(img, e); }
     if (GLX.bound[unit] !== e.t) { gl.bindTexture(gl.TEXTURE_2D, e.t); GLX.bound[unit] = e.t; }
     if (e.v !== v) {
-      GLX.nup++; GLX.upPx += img.width * img.height;
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+      GLX.nup++;
+      // 17.12.2026: the plain map of the page (View.picture: __px, the rows changed __r0 to __r1) only
+      // in its changed rows; the whole picture was loaded for every change (the Earth at View.lf 2:
+      // 16 MB a frame while the borders move)
+      const r0 = img.__r0, r1 = img.__r1;
+      if (img.__px && e.v >= 0 && e.w === img.width && e.h === img.height && r1 >= r0) {
+        const w = img.width;
+        GLX.upPx += w * (r1 - r0 + 1);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, w, r1 - r0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(img.__px.buffer, img.__px.byteOffset + r0 * w * 4, (r1 - r0 + 1) * w * 4));
+      } else {
+        GLX.upPx += img.width * img.height;
+        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+      }
+      if (img.__px) { img.__r0 = 1 << 30; img.__r1 = -1; }
       if (e.v < 0) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       e.v = v; e.w = img.width; e.h = img.height;
       if (img.__own) glKeep(img, e);
@@ -21898,8 +21927,58 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // smaller each way (View.lf; on the Earth 4: 1400 × 726 instead of 5600 × 2902, 4 instead of 62 MB
   // each for the ground colours, the picture and its canvas). Each of its pixels shows the middle
   // tile of its LF × LF (View.repOf), with the realms (the small map of the countries, round 12 block 2).
+  // 17.12.2026 (Blackout: «weit weg ist die Map komplett verpixelt, auch die Gegner»): the setting
+  // «Kartenschärfe» (menu, settings; cfg.schaerfe, ?schaerfe=) sets how small that picture may be:
+  // the most pixels it may have (0: every tile). «normal» 6 million: the Earth at 2 (2800 × 1451, about
+  // 48 instead of 12 MB), «Erde (leicht)» at 1, every tile; «spar» as round 12 (the Earth at 4); «fein»
+  // every tile (the Earth about 190 MB). Never larger than the graphics card's largest texture when the
+  // landscape's own WebGL shows it. Display only.
+  G.SHARP = { spar: 1.5e6, normal: 6e6, fein: 0 };
+  G.mapSharp = 'normal';
+  G.lowF = function (W, H, texMax) {
+    const n = G.SHARP[G.mapSharp] === undefined ? G.SHARP.normal : G.SHARP[G.mapSharp];
+    let f = n ? Math.max(1, Math.ceil(Math.sqrt(W * H / n))) : 1;
+    if (texMax > 0) while (Math.ceil(W / f) > texMax || Math.ceil(H / f) > texMax) f++;
+    return f;
+  };
   View.prototype.lowOf = function (t) { const W = this.map.W, F = this.lf, x = t % W, y = (t - x) / W; return ((y / F) | 0) * this.picW + ((x / F) | 0); };
   View.prototype.repOf = function (i) { const F = this.lf, x = i % this.picW, y = (i - x) / this.picW; return Math.min(this.map.H - 1, y * F + (F >> 1)) * this.map.W + Math.min(this.map.W - 1, x * F + (F >> 1)); };
+  // 17.12.2026: the tile a pixel of the small picture shows (with a game). Until now always the middle
+  // one: a border (one tile wide) was hit once in LF times, small realms fell apart into specks. Now
+  // a border tile of the LF × LF first, then the middle when it is owned, then any owned tile; else
+  // the middle (the ground). So the borders and every realm stay, at most LF - 1 tiles wider.
+  View.prototype.pickOf = function (i) {
+    const g = this.game, c = this.repOf(i);
+    if (!g) return c;
+    const own = g.owner, W = g.W, H = g.H, F = this.lf, x0 = (i % this.picW) * F, y0 = ((i - (i % this.picW)) / this.picW) * F;
+    const x1 = Math.min(W, x0 + F), y1 = Math.min(H, y0 + F);
+    let any = -1;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0, t = y * W + x0; x < x1; x++, t++) {
+        const o = own[t];
+        if (!o) continue;
+        if ((x > 0 && own[t - 1] !== o) || (x < W - 1 && own[t + 1] !== o) || (y > 0 && own[t - W] !== o) || (y < H - 1 && own[t + W] !== o)) return t;
+        if (any < 0) any = t;
+      }
+    }
+    return own[c] || any < 0 ? c : any;
+  };
+  // the setting «Kartenschärfe» changed: the small picture made again at its new size (only on the
+  // pixel page without the map on the graphics card; with it every tile is drawn anyway)
+  View.prototype.resharp = function () {
+    if (!this.map || this.glm || this.glOn || G.VARIANT !== 'pixel') return false;
+    const lf = this.lowSize(this.map);
+    if (lf === this.lf) return false;
+    this.lf = lf; this.picW = Math.ceil(this.map.W / lf); this.picH = Math.ceil(this.map.H / lf);
+    this.base = null; this.blk = null; this.pend = null; this.pendN = 0;
+    if (this.mc && G.PixWorld && G.PixWorld.glForget) G.PixWorld.glForget(this.mc);
+    this.ground(); this.picture();
+    if (G.PixWorld && G.PixWorld.ctyReset) G.PixWorld.ctyReset();
+    return true;
+  };
+  View.prototype.lowSize = function (map) {
+    return G.lowF(map.W, map.H, this.pixGL && G.PixWorld && G.PixWorld.glMaxTex ? G.PixWorld.glMaxTex() : 0);
+  };
   View.prototype.ground = function () {
     const map = this.map;
     if (this.base) return this.base;
@@ -21915,7 +21994,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
-    this.lf = G.VARIANT === 'pixel' && !this.glOn ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf; only without the map on the graphics card)
+    this.lf = G.VARIANT === 'pixel' && !this.glOn ? this.lowSize(map) : 1;   // (round 12: View.lowOf; only without the map on the graphics card; 17.12.2026: G.lowF)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
@@ -21940,6 +22019,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     this.mctx = mc.getContext('2d');
     this.img = this.mctx.createImageData(this.picW, this.picH);
     this.px = new Uint32Array(this.img.data.buffer);
+    mc.__px = this.img.data; mc.__r0 = 1 << 30; mc.__r1 = -1;   // (the pixel page's WebGL loads only the changed rows, src/06j_pixworld.js bindTex)
     this.paintAll();
     this.mctx.putImageData(this.img, 0, 0);
   };
@@ -21948,7 +22028,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     this.px.set(this.ground());
     const g = this.game;
     if (!g) return;
-    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.repOf(i); if (g.owner[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
+    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.pickOf(i); if (g.owner[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
     for (let t = 0; t < g.N; t++) if (g.owner[t] || g.fallout[t]) this.paint(t);
   };
   View.prototype.glLost = function () {
@@ -21984,7 +22064,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     else {
       this.paintAll();
       this.mctx.putImageData(this.img, 0, 0);
-      this.mc.__v = (this.mc.__v || 0) + 1;
+      this.mc.__v = (this.mc.__v || 0) + 1; this.mc.__r0 = 0; this.mc.__r1 = this.picH - 1;
     }
     game.dirtyN = 0; game.dirtyFlag.fill(0);
   };
@@ -21992,7 +22072,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // Colour of one tile: terrain, tinted by its owner, with a darker rim at the border. The map
   // drawn by the graphics card (src/06b_gl.js) works out the same colours in its shader, from
   // the same numbers; test/gl.js compares the two.
-  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.repOf(i)); } else this.px[t] = this.color(t); };
+  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.pickOf(i)); } else this.px[t] = this.color(t); };
   View.prototype.color = function (t) {
     const g = this.game, own = g.owner, o = own[t], b = (this.base || this.ground())[this.lf > 1 ? this.lowOf(t) : t];
     if (!o) {
@@ -22196,14 +22276,25 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // stays where it is; moving it to the front was 10 ms a frame with a backlog of 3 million tiles,
     // test/speicher.js with CPU 4×)
     const e = pw ? n - 1 : 0, s = pw ? -1 : 1;
+    // (17.12.2026, View.pickOf: each pixel of the small picture once per flush, whatever number of its
+    // tiles changed: a mark per pixel with the number of this flush, pm; without it the tiles of a big
+    // conquest piled up by the million, each pixel worked out LF × LF times)
+    let pm = null, pg = 0;
+    if (LF > 1) {
+      pm = this.pmark;
+      if (!pm || pm.length !== PW * this.picH) { pm = this.pmark = new Uint8Array(PW * this.picH); this.pgen = 0; }
+      pg = this.pgen = this.pgen % 255 + 1;
+      if (pg === 1) pm.fill(0);
+    }
     while (i < n) {
       const t = d[e + s * i++];
       let x = t % W, y = (t - x) / W;
       f.set(t, 0);
-      if (LF > 1) {   // (round 12, the small picture of the pixel page: only the middle tile of each pixel shows)
-        const sx = (x / LF) | 0, sy = (y / LF) | 0;
-        if (x !== Math.min(W - 1, sx * LF + (LF >> 1)) || y !== Math.min(H - 1, sy * LF + (LF >> 1))) continue;
-        this.px[sy * PW + sx] = this.color(t); x = sx; y = sy;
+      if (LF > 1) {   // (round 12, the small picture of the pixel page; 17.12.2026: its pixel shows the tile View.pickOf finds)
+        const sx = (x / LF) | 0, sy = (y / LF) | 0, k = sy * PW + sx;
+        if (pm[k] === pg) continue;
+        pm[k] = pg;
+        this.px[k] = this.color(this.pickOf(k)); x = sx; y = sy;
       } else this.paint(t);
       const by = y >> BSH;
       mk[by * bw + (x >> BSH)] = 1;
@@ -22231,12 +22322,14 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   };
   // the marked blocks of rows b0 to b1 into the picture (and unmarked)
   View.prototype.putBlocks = function (mk, b0, b1, bw) {
-    const W = this.picW || this.game.W, H = this.picH || this.game.H;
-    this.mc.__v = (this.mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
+    const W = this.picW || this.game.W, H = this.picH || this.game.H, mc = this.mc;
+    mc.__v = (mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
     for (let by = b0; by <= b1; by++) {
       const row = by * bw, y = by * BLK, h = Math.min(BLK, H - y);
       for (let bx = 0; bx < bw; bx++) {
         if (!mk[row + bx]) continue;
+        if (y < mc.__r0) mc.__r0 = y;   // (the rows changed since its texture was loaded)
+        if (y + h - 1 > mc.__r1) mc.__r1 = y + h - 1;
         let ex = bx;
         while (ex + 1 < bw && mk[row + ex + 1]) ex++;
         for (let k = bx; k <= ex; k++) mk[row + k] = 0;
@@ -22514,7 +22607,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (!this.map) return;
     const pc = pgl ? G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll || !this.glm ? SEA_RGB : null) : null;
     if (!this.glm && !pwAll) {
-      if (this.pendN && this.game) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
+      // (17.12.2026: at most every G.PIX_STYLE.ovBeat ms, as the realms on the landscape: the picture is larger
+      // now, View.lowSize, and its texture goes to the graphics card again with every change)
+      if (this.pendN && this.game && !(now - (this.picAt || 0) < (G.PIX_STYLE ? G.PIX_STYLE.ovBeat : 0) && now >= (this.picAt || 0))) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.picAt = now; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
       const LF = this.lf || 1;
       if (pc) { pc.imageSmoothingEnabled = z < 1.5; pc.drawImage(this.mc, 0, 0, this.mc.width, this.mc.height, ox * dpr, oy * dpr, this.mc.width * LF * z * dpr, this.mc.height * LF * z * dpr); pc.imageSmoothingEnabled = false; }
       else {
@@ -28345,7 +28440,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -28408,6 +28503,10 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
     // plan 5: ?zellen=1 (or 0) sets the switch «Stücke 4×4», so browser tests need no click
     try { const z = new URLSearchParams(location.search).get('zellen'); if (z !== null) cfg.zellen = z === '1'; } catch (e) { /* no address to read */ }
+    // 17.12.2026: the setting «Kartenschärfe» (G.lowF in src/06_view.js); ?schaerfe=spar|normal|fein for tests
+    try { const k = new URLSearchParams(location.search).get('schaerfe'); if (k) cfg.schaerfe = k; } catch (e) { /* no address to read */ }
+    if (!G.SHARP || G.SHARP[cfg.schaerfe] === undefined) cfg.schaerfe = 'normal';
+    G.mapSharp = cfg.schaerfe;
     if (EARTH_TO && cfg.map === EARTH_TO) cfg.map = EARTH_TO + '-leicht';   // (the Earth chosen before, on a phone: the light one)
     if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
@@ -29627,6 +29726,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
+      (PIX ? sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -29649,6 +29749,28 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       $(x[0]).addEventListener('change', function () { saveCfg(); });
     });
   }
+  // 17.12.2026 (Blackout: «weit weg ist die Map verpixelt»): how sharp the map is far out where it is not
+  // drawn by the graphics card (phones, computers without one), G.lowF in src/06_view.js
+  const SHARP = [['spar', 'Sparsam', 'Wenig Speicher, grob: ein Punkt für bis zu 4 × 4 Felder.'],
+    ['normal', 'Normal', 'Ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld.'],
+    ['fein', 'Fein', 'Jedes Feld einzeln. Braucht auf der grossen Erde etwa 190 MB, viermal so viel wie «Normal».']];
+  function sharpHtml() {
+    const cur = SHARP.find(function (k) { return k[0] === cfg.schaerfe; }) || SHARP[1];
+    let now = '';
+    if (view && view.map) {
+      if (view.glm) now = 'Auf diesem Gerät zeichnet die Grafikkarte die Karte, immer jedes Feld einzeln. Die Einstellung gilt nur ohne sie.';
+      else { const f = view.lf || 1, mb = Math.round(view.picW * view.picH * 12 / 1048576); now = 'Gerade: ' + (f > 1 ? 'ein Punkt für ' + f + ' × ' + f + ' Felder' : 'jedes Feld einzeln') + ', etwa ' + mb + ' MB.'; }
+    }
+    return '<h4>Kartenschärfe</h4><div class="seg" id="sSharp">' + SHARP.map(function (k) {
+      return '<button type="button" data-act="setSharp:' + k[0] + '" aria-pressed="' + (k === cur) + '">' + k[1] + '</button>';
+    }).join('') + '</div><p class="notes">' + cur[2] + ' Gilt für die Karte von weit weg, wenn sie ohne Grafikkarte gezeichnet wird (Handy, Rechner ohne Grafikkarte). ' + now + '</p>';
+  }
+  function setSharp(k) {
+    if (!G.SHARP || G.SHARP[k] === undefined) return;
+    cfg.schaerfe = G.mapSharp = k; saveCfg();
+    if (view && view.resharp) view.resharp();
+    showSettings();
+  }
   // a key pressed while an action waits for its new key
   function takeKey(e) {
     e.preventDefault(); e.stopPropagation();
@@ -29667,6 +29789,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     if (what === 'setTest') { G.Audio.resume(); snd('ui'); return; }
     if (what === 'setKeysReset') { cfg.keys = {}; keyWait = ''; saveCfg(); showSettings(); toast('Tasten zurückgesetzt'); return; }
     if (what === 'setDone') { keyWait = ''; if (setBack === 'start') showStart(); else if (game) showMenu(); else closeModal(); return; }
+    if (what.indexOf('setSharp:') === 0) { setSharp(what.slice(9)); return; }
     if (what.indexOf('setKey:') === 0) { keyWait = keyWait === what.slice(7) ? '' : what.slice(7); showSettings(); }
   }
 
