@@ -6,6 +6,8 @@
 //   node --max-old-space-size=4096 test/budget.js kurz       short form for test/schnell.js
 //   ZELLEN=1 node ... test/budget.js                         with the switch opts.zellen (plan 5, from step 1.0)
 //   JSON=1 ...                                               also print the result as one line of JSON
+//   TEILE=1 ...                                              also the message in parts (kB per message, players by field)
+//                                                            and whether the mirror holds every tile's owner (plan 5, 1.6)
 // Limits: today's value + 15 % (full), twice today's value for the times in the short form (the
 // clock varies a lot on shared machines, e.g. on GitHub); the message size does not depend on
 // the clock and keeps the tight limit. Who moves a limit writes the reason into doku/leistung.md.
@@ -64,12 +66,20 @@ async function gray(b64) {
   // the worker with a fake scope; every message is cloned as postMessage would and applied to a mirror
   const In = new G.SyncIn(map);
   let measuring = false;
-  const bytes = [];
+  const bytes = [], TEILE = process.env.TEILE === '1', parts = {};
+  let nParts = 0;
   const scope = {
     postMessage: function (msg) {
       if (msg.k === 'ready') { In.apply(structuredClone(msg)); return; }
       const buf = v8.serialize(msg);
-      if (measuring) bytes.push(buf.length);
+      if (measuring) {
+        bytes.push(buf.length);
+        if (TEILE) {
+          nParts++;
+          for (const k in msg) parts[k] = (parts[k] || 0) + v8.serialize(msg[k]).length;
+          if (msg.players) for (let i = 1; i < msg.players.length; i += 2) for (const f in msg.players[i]) parts['players.' + f] = (parts['players.' + f] || 0) + v8.serialize(msg.players[i][f]).length;
+        }
+      }
       In.apply(v8.deserialize(buf));
     }
   };
@@ -112,6 +122,13 @@ async function gray(b64) {
   console.log('  Anteile pro Tick: ' + Object.keys(res.anteile).map((k) => `${k} ${f2(res.anteile[k])} ms`).join(', '));
   console.log(`  Nachricht Worker → Seite: Mittel ${f1(res.nachrichtMittelKB)} kB, grösste ${f1(res.nachrichtMaxKB)} kB`);
   console.log(`  Heap ${Math.round(res.heapMB)} MB, Arrays ${Math.round(res.arraysMB)} MB; ${res.reiche} Reiche, ${res.einheiten} Einheiten; Karte ${f1(res.ladenS)} s, alles ${f1(res.dauerS)} s`);
+  if (TEILE) {
+    const ks = Object.keys(parts).sort((a, b) => parts[b] - parts[a]).filter((k) => parts[k] / nParts >= 51.2);
+    console.log('  Teile der Nachricht (kB im Mittel): ' + ks.map((k) => `${k} ${f1(parts[k] / nParts / 1024)}`).join(', '));
+    let bad = 0;
+    for (let t = 0; t < game.N; t++) if (game.owner[t] !== In.m.owner[t] || game.fallout[t] !== In.m.fallout[t]) bad++;
+    console.log(`  Spiegel: ${bad} Felder mit anderem Besitz oder Fallout`);
+  }
   if (process.env.JSON === '1') console.log('RESULT ' + JSON.stringify(res));
 
   // limits

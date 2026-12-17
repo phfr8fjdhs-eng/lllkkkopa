@@ -11263,6 +11263,42 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     e.def = lv.def.n; e.Q = q;
     return e;
   };
+  // Plan 5, step 1.6 (only with game.zell): the changed tiles (flag 2) of a cell whose land tiles all
+  // have one owner and no fallout leave the list (flag 0) and go as the cell with its owner instead.
+  Out.prototype.cellTiles = function (msg, xfer) {
+    const g = this.g, map = g.map, W = g.W, H = map.H, C = G.CELL, cw = Math.ceil(W / C), n = g.dirtyN, d = g.dirty, fl = g.dirtyFlag;
+    const own = g.owner, fo = g.fallout, land = map.land;
+    if (!this.cSeen || this.cSeen.length !== cw * Math.ceil(H / C)) { this.cSeen = new Uint32Array(cw * Math.ceil(H / C)); this.cStamp = 0; this.cList = new Int32Array(64); }
+    const seen = this.cSeen, st = ++this.cStamp;
+    let list = this.cList, nl = 0;
+    for (let i = 0; i < n; i++) {
+      const k = d[i];
+      if (fl.get(k) !== 2) continue;
+      const c = ((k / W | 0) / C | 0) * cw + ((k % W) / C | 0);
+      if (seen[c] === st) continue;
+      seen[c] = st;
+      if (nl === list.length) { const l2 = new Int32Array(nl * 2); l2.set(list); list = this.cList = l2; }
+      list[nl++] = c;
+    }
+    const cc = new Int32Array(nl), co = new Uint16Array(nl);
+    let m = 0;
+    for (let i = 0; i < nl; i++) {
+      const c = list[i], x0 = (c % cw) * C, y0 = ((c / cw) | 0) * C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C);
+      let o = -1, ok = true;
+      for (let y = y0; y < y1 && ok; y++) for (let x = x0; x < x1; x++) {
+        const t = y * W + x;
+        if (!land[t]) continue;
+        if (fo[t] || (o >= 0 && own[t] !== o)) { ok = false; break; }
+        o = own[t];
+      }
+      if (!ok || o < 0) continue;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = y * W + x; if (fl.get(t) === 2) fl.set(t, 0); }
+      cc[m] = c; co[m] = o; m++;
+    }
+    if (!m) return;
+    msg.cells = { c: m < nl ? cc.slice(0, m) : cc, owner: m < nl ? co.slice(0, m) : co };
+    xfer.push(msg.cells.c.buffer, msg.cells.owner.buffer);
+  };
   // Everything that changed since the last call, as one message, and the buffers to hand over.
   Out.prototype.step = function () {
     const g = this.g, T = this.tables(), msg = { ticks: g.ticks }, xfer = [];
@@ -11279,6 +11315,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       // covers) go as a list `r`. Fallout goes only when one of the tiles has some.
       // 27.11.2026: before, every marked tile went with both numbers, four times as many.
       const n = g.dirtyN, d = g.dirty, fl = g.dirtyFlag, own = g.owner, fo = g.fallout;
+      // plan 5, step 1.6: with cells (game.zell) a cell whose land all has one owner and no fallout goes as
+      // cell and owner (`c`, `co`); the page sets its land tiles itself. Only the rest goes tile by tile.
+      if (g.zell) this.cellTiles(msg, xfer);
       let nc = 0, nr = 0, anyF = false;
       for (let i = 0; i < n; i++) { const k = d[i], f = fl.get(k); if (f === 2) { nc++; if (fo[k]) anyF = true; } else if (f === 3) nr++; }
       const t = new Int32Array(nc), o = new Uint16Array(nc), f = anyF ? new Uint8Array(nc) : null, r = nr ? new Int32Array(nr) : null;
@@ -11461,6 +11500,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (k + W < N) m.markDirty(k + W);
       }
       if (tl.r) { const r = tl.r; for (let i = 0; i < r.length; i++) m.markDirty(r[i]); }
+    }
+    // plan 5, step 1.6: whole cells, their land to the owner, the cell and the tiles round it to paint
+    if (msg.cells) {
+      const c = msg.cells.c, o = msg.cells.owner, own = m.owner, fo = m.fallout, land = m.map.land, W = m.W, H = m.H, C = G.CELL, cw = Math.ceil(W / C);
+      for (let i = 0; i < c.length; i++) {
+        const x0 = (c[i] % cw) * C, y0 = ((c[i] / cw) | 0) * C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C), v = o[i];
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = y * W + x; if (land[t]) { own[t] = v; fo[t] = 0; } }
+        for (let y = Math.max(0, y0 - 1); y < Math.min(H, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x < Math.min(W, x1 + 1); x++) m.markDirty(y * W + x);
+      }
     }
     for (let i = m.players.length; i < msg.np; i++) this.player(i);
     if (msg.players) {
