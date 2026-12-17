@@ -1145,6 +1145,9 @@ G.qLen = function (N) { let s = 1; while (s < N && s < (1 << 21)) s <<= 1; retur
 G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
   // 1234 -> "1.23K", 123456 -> "123K", 2500000 -> "2.50M"
+  // Plan 5 (doku/plan-5-leistung.md): the «Langes Spiel» with the switch opts.zellen reckons in cells
+  // of CELL x CELL tiles. Only this constant, nowhere a fixed 4 (a larger map may take 8).
+  G.CELL = 4;
   G.fmt = function (n) {
     n = Math.floor(n);
     const a = Math.abs(n);
@@ -2195,7 +2198,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, allTech: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, allTech: false, zellen: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -2260,6 +2263,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.pathLeg = new G.Pathfinder(map, 160000); this.pathCache = new Map(); this.pathQ = []; this.pathJob = null;
     this.pathNear = new G.Pathfinder(map, 260000); this.nearQ = []; this.nearJob = null;   // short hops: a window of at most 260 000 tiles
     this.lang = !!this.opts.lang;         // mode «Langes Spiel»
+    // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
+    // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
+    // Off, the game stays exactly as before (checksums).
+    this.zell = this.lang && !!this.opts.zellen;
     const LW = this.lang ? G.LANG.world : 1, LA = this.lang ? G.LANG.air : 1;
     this.langEarly = 0;                  // «Langes Spiel»: ticks a scene adds to the game time for the nuclear weapons
     this.wearFrom = G.LANG.wearFrom;     // «Langes Spiel»: from this tick of play on, over-dense fronts wear (a scene may move it)
@@ -2501,7 +2508,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (y > 0) this.fixBorder(t - W);
     if (y < this.H - 1) this.fixBorder(t + W);
   };
-  Game.prototype.conquer = function (p, t) {
+  Game.prototype.conquer = function (p, t, noFix) {   // noFix: the caller fixes the borders (a whole cell at once)
     const own = this.owner, prev = own[t], id = p.id;
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
@@ -2516,7 +2523,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (x > p.x1) p.x1 = x;
     if (y < p.y0) p.y0 = y;
     if (y > p.y1) p.y1 = y;
-    this.fixAround(t); this.dirtyFlag.set(t, 2);
+    if (!noFix) this.fixAround(t);
+    else this.markDirty(t);   // in the list before the flag 2, or the tile never crosses to the page (src/05b_sync.js)
+    this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
   Game.prototype.relinquish = function (t) {
@@ -2825,6 +2834,34 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       at.heap.push(key, n);
     }
   };
+  // Plan 5, cells (this.zell): the other tiles of `tile`'s cell (G.CELL x G.CELL) that the attack takes
+  // with it: land of the defender, joined to `tile` inside the cell, and inside a thrust's lane.
+  // Into this.cellBuf; returns how many.
+  Game.prototype.cellExtra = function (at, tile) {
+    const own = this.owner, land = this.map.land, W = this.W, H = this.H, tid = at.tid, C = G.CELL;
+    const buf = this.cellBuf || (this.cellBuf = new Int32Array(C * C + 1)), q = this.cellQ || (this.cellQ = new Int32Array(C * C));
+    const x = tile % W, y = (tile - x) / W, bx = x - x % C, by = y - y % C;
+    let n = 0, qh = 0, qt = 0;
+    q[qt++] = tile;
+    while (qh < qt) {
+      const c = q[qh++], cx = c % W, cy = (c - cx) / W;
+      for (let k = 0; k < 4; k++) {
+        let m;
+        if (k === 0) { if (cx === bx) continue; m = c - 1; }
+        else if (k === 1) { if (cx === bx + C - 1 || cx === W - 1) continue; m = c + 1; }
+        else if (k === 2) { if (cy === by) continue; m = c - W; }
+        else { if (cy === by + C - 1 || cy === H - 1) continue; m = c + W; }
+        if (!land[m] || own[m] !== tid || m === tile) continue;
+        let seen = false;
+        for (let i = 0; i < n; i++) if (buf[i] === m) { seen = true; break; }
+        if (seen) continue;
+        if (at.lane && !at.reached && !at.lane.has(m)) continue;
+        buf[n++] = m; q[qt++] = m;
+      }
+    }
+    return n;
+  };
+  Game.prototype.inBuf = function (t, n) { const b = this.cellBuf; for (let i = 0; i <= n; i++) if (b[i] === t) return true; return false; };
   Game.prototype.refreshFront = function (at) {
     at.heap.clear(); at.front.clear();
     for (const b of at.a.border) this.addFront(at, b);
@@ -3337,6 +3374,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (dt !== undefined && dt < headLimit) { defer.push(tile); continue; }
       }
       this.addFront(at, tile);
+      // plan 5, cells: the rest of this tile's cell that the defender holds comes along, paid as that
+      // many tiles like this one (kc); with the switch off kc is 1 and nothing changes
+      const ne = this.zell ? this.cellExtra(at, tile) : 0, kc = 1 + ne;
       const m = mg[tile];
       // what the ground adds, as factors over open lowland
       let gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5, gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
@@ -3392,22 +3432,36 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           // every tile is dearer and slower
           const MO = G.MOMENTUM, wide = Math.max(4, at.width || 0);
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
-          at.mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
+          at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
-        if (pc) this.postTake(t, pc, dAvg * Math.pow(dk, CB.dFall));
-        else t.troops = Math.max(0, t.troops - dAvg);
+        if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
+        else t.troops = Math.max(0, t.troops - kc * dAvg);
       } else {
         loss = a.type === PT.BOT ? mag / 10 : mag / 5;
         used = within(2000 * Math.max(10, speed) / at.troops, 5, 100);
       }
-      budget -= used; at.troops -= loss; cap--;
+      budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (aimed && dt !== undefined && dt < at.head) at.head = dt;
-      at.taken = (at.taken || 0) + 1;
+      at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
-      this.conquer(a, tile);
+      if (ne) {
+        // the whole cell, then its borders once: each tile and the neighbours outside the cell
+        const cb = this.cellBuf;
+        cb[ne] = tile;
+        for (let i = 0; i <= ne; i++) { this.conquer(a, cb[i], true); at.front.delete(cb[i]); }
+        for (let i = 0; i <= ne; i++) {
+          const c = cb[i], cx = c % W;
+          this.fixBorder(c);
+          if (cx > 0 && !this.inBuf(c - 1, ne)) this.fixBorder(c - 1);
+          if (cx < W - 1 && !this.inBuf(c + 1, ne)) this.fixBorder(c + 1);
+          if (c >= W && !this.inBuf(c - W, ne)) this.fixBorder(c - W);
+          if (c + W < this.N && !this.inBuf(c + W, ne)) this.fixBorder(c + W);
+        }
+        for (let i = 0; i < ne; i++) this.addFront(at, cb[i]);
+      } else this.conquer(a, tile);
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took
@@ -5168,6 +5222,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
   G.NEUES = [
+    {
+      n: 300, date: '17.12.2026', title: 'Langes Spiel: Land fällt in Stücken (Test)', lang: true, zellen: true,
+      text: 'Test für Plan 5, Schalter «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, auch in der Pixel-Version (oder ?zellen=1 in der Adresse): Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so weniger. Im normalen Langen Spiel zeichnet die Grafikkarte die Grenze trotzdem weich, und ein Stück füllt sich von der Seite des Angreifers her. In der Pixel-Version sieht man die Stücke noch kantig, die weiche Anzeige kommt dort später. Ohne Schalter bleibt alles wie bisher.',
+      map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },
+      me: { x: 50, y: 50, box: [0, 0, 100, 100], troops: 200000, gold: 2000000, build: [[UT.CITY, 45, 50, 6]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [100, 0, 200, 100], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [6, 25, function (Q) { const g = Q.g; if (Q.me.troops < 150000) Q.me.troops = 200000; g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.6, -1, -1, 0); }]
+    },
     {
       n: 235, date: '17.12.2026', title: 'Langes Spiel: Fabriken, Häfen und Flugplätze bringen mehr Gold', lang: true, lock: true,
       text: 'Alles, was Fabriken, Häfen und Flugplätze bringen, ist um die Hälfte höher: eine Lieferung der Bahn, ein Handelsschiff, ein Frachtflug und das feste Gold jeder Fabrikstufe (6 statt 4 pro Tick). Fabrik und Stadt bringen etwa 3 800 statt 2 560 Gold pro Sekunde, ein Hafen auf Stufe 3 mit einem Partner weit weg 6 600 statt 4 430, ein Flugplatz 9 100 statt 6 070. Das Verhältnis untereinander bleibt gleich.',
@@ -10574,7 +10637,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cellBuf', 'cellQ', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
@@ -11347,6 +11410,7 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
   'use strict';
   const BSH = 5, BLK = 1 << BSH;          // blocks of 32 x 32 tiles, as View.flush
   const OWN = 0x1fff, DEF = 0x2000, FALL = 0x4000;
+  const CELL = G.CELL, CREACH = Math.ceil(CELL * 1.5);   // plan 5: a piece; how far its soft vote reaches, tiles
   const PALW = 1024;                      // palette: 1024 players per row, four rows per kind
 
   const VS_TILE = `#version 300 es
@@ -11357,6 +11421,60 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 in vec2 aPos;
 uniform vec2 uOrgF, uSize;
 void main() { gl_Position = vec4((aPos - uOrgF + 0.5) / uSize * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = 1.0; }`;
+  // ---- soft pieces (14.12.2026, the switch «Stücke 4 x 4 (Test)», as versuch/zellen.html) ----
+  const SOFT_FN = `// What a tile shows: its owner, but while its piece is being taken (0.35 s) the old owner on the
+// side away from the attacker, so the piece fills like a wave from where the attack came.
+int shownAt(ivec2 g) {
+  if (g.x < 0 || g.y < 0 || g.x >= uMap.x || g.y >= uMap.y) return -1;
+  uint w = ownAt(clamp(g - uOrg, ivec2(-1), uSz));
+  if ((w & 32768u) == 0u) return -1;                     // water
+  uint o = w & ${OWN}u;
+  uvec4 d = texelFetch(uBlk, g / ${CELL}, 0);
+  if (d.b >= 256u && d.a == o) {
+    float age = mod(uNow - float(d.g) + 65536.0, 65536.0);
+    if (age < 350.0) {
+      float an = float(d.b & 255u) / 256.0 * 6.2831853;
+      float dd = dot(vec2(g % ${CELL}) - ${((CELL - 1) / 2).toFixed(1)}, vec2(cos(an), sin(an))) / ${CELL}.0;
+      if ((-0.9 + age / 350.0 * 1.8 - dd) * 2.2 + 0.5 < 0.5) return int(d.r);
+    }
+  }
+  return int(o);
+}
+float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
+// The nine nearest pieces vote, weighted with a smooth kernel (each with its tile nearest to this one):
+// the steps of 4 tiles become a round border with steps of one tile, as when every tile is taken alone.
+int soft(ivec2 g) {
+  int c = shownAt(g);
+  if (c < 0) return -1;
+  vec2 f = (vec2(g) + 0.5) / ${CELL}.0 - 0.5, ci = floor(f + 0.5), t = f - ci + 0.5;
+  vec3 wx = vec3(0.5 * (1.0 - t.x) * (1.0 - t.x), 0.5 + t.x * (1.0 - t.x), 0.5 * t.x * t.x);
+  vec3 wy = vec3(0.5 * (1.0 - t.y) * (1.0 - t.y), 0.5 + t.y * (1.0 - t.y), 0.5 * t.y * t.y);
+  int uid[10]; float us[10]; int nu = 0; float tw = 0.0;
+  for (int k = 0; k < 10; k++) {
+    int id; float w;
+    if (k < 9) {
+      int kx = k % 3, ky = k / 3;
+      ivec2 bm = ivec2((ci + vec2(float(kx - 1), float(ky - 1))) * ${CELL}.0);
+      id = shownAt(clamp(g, bm, bm + ${CELL - 1})); w = wx[kx] * wy[ky];
+      if (id < 0) continue;
+      tw += w;
+    } else { id = c; w = max(0.0, 0.75 - tw); if (w <= 0.0) continue; }
+    int j = 0;
+    for (; j < nu; j++) if (uid[j] == id) break;
+    if (j == nu) { uid[nu] = id; us[nu] = 0.0; nu++; }
+    us[j] += w;
+  }
+  if (nu == 1) return uid[0];
+  int best = c; float bw = -9.0;
+  for (int j = 0; j < nu; j++) {
+    float sc = us[j] + (vn((vec2(g) + 0.5) / 6.0 + float(uid[j]) * 7.31) - 0.5) * 0.12;   // a gentle wiggle
+    if (sc > bw) { bw = sc; best = uid[j]; }
+  }
+  return best;
+}
+`;
   // the colour of one tile, as View.color
   const FS_TILE = `#version 300 es
 precision highp float; precision highp int;
@@ -11366,8 +11484,11 @@ uniform sampler2D uPal;
 uniform highp usampler2D uCell;
 uniform ivec2 uOrg, uMap, uCells;
 uniform int uFeat, uCS, uRows;
+uniform int uSoft;                 // the pieces of 4 x 4 tiles of the Langes Spiel drawn soft (SOFT_FN)
+uniform highp usampler2D uShown;   // ... what each tile shows then, worked out before (FS_SHOWN), + 1
 out vec4 outc;
 uint ownAt(ivec2 l) { return texelFetch(uOwn, l + 1, 0).r; }
+int shown(ivec2 l) { return int(texelFetch(uShown, l + 1, 0).r) - 1; }
 ivec3 pal(int kind, uint o) { int i = int(o); return ivec3(texelFetch(uPal, ivec2(i % ${PALW}, kind * uRows + i / ${PALW}), 0).rgb * 255.0 + 0.5); }
 float stepAt(int cx, int cy, uint o) {
   if (cx < 0 || cy < 0 || cx >= uCells.x || cy >= uCells.y) return 0.0;
@@ -11390,12 +11511,18 @@ ivec3 dense(uint o, ivec2 g, ivec3 c) {
 void main() {
   ivec2 l = ivec2(gl_FragCoord.xy), g = l + uOrg;
   uint w = ownAt(l), o = w & ${OWN}u;
+  if (uSoft == 1) { int s = shown(l); o = s < 0 ? 0u : uint(s); }
   vec4 bt = texelFetch(uBase, l, 0);
   ivec3 b = ivec3(bt.rgb * 255.0 + 0.5), c;
   if (o == 0u) {
     c = (w & ${FALL}u) == 0u ? b : (b * 120 + ivec3(104, 214, 78) * 136) >> 8;
   } else {
-    bool edge = (g.x > 0 && (ownAt(l + ivec2(-1, 0)) & ${OWN}u) != o) || (g.x < uMap.x - 1 && (ownAt(l + ivec2(1, 0)) & ${OWN}u) != o) ||
+    bool edge;
+    if (uSoft == 1) {
+      int s0 = int(o);
+      edge = (g.x > 0 && shown(l + ivec2(-1, 0)) != s0) || (g.x < uMap.x - 1 && shown(l + ivec2(1, 0)) != s0) ||
+        (g.y > 0 && shown(l + ivec2(0, -1)) != s0) || (g.y < uMap.y - 1 && shown(l + ivec2(0, 1)) != s0);
+    } else edge = (g.x > 0 && (ownAt(l + ivec2(-1, 0)) & ${OWN}u) != o) || (g.x < uMap.x - 1 && (ownAt(l + ivec2(1, 0)) & ${OWN}u) != o) ||
       (g.y > 0 && (ownAt(l + ivec2(0, -1)) & ${OWN}u) != o) || (g.y < uMap.y - 1 && (ownAt(l + ivec2(0, 1)) & ${OWN}u) != o);
     if (edge) c = pal((w & ${DEF}u) != 0u && ((g.x + g.y) & 1) == 1 ? 1 : 0, o);
     else if (uFeat == 1) {
@@ -11405,6 +11532,20 @@ void main() {
     } else c = dense(o, g, (b * 105 + pal(3, o) * 151) >> 8);
   }
   outc = vec4(vec3(c) / 255.0, 1.0);
+}`;
+  // The soft pieces, first pass: what each tile shows, into a texture of the chunk with its rim.
+  const FS_SHOWN = `#version 300 es
+precision highp float; precision highp int;
+uniform highp usampler2D uOwn;
+uniform highp usampler2D uBlk;     // per piece: previous owner, start (ms), direction | 256, new owner
+uniform float uNow;
+uniform ivec2 uOrg, uMap, uSz;     // uSz: the chunk's size in tiles
+out uvec4 outs;
+uint ownAt(ivec2 l) { return texelFetch(uOwn, l + 1, 0).r; }
+${SOFT_FN}
+void main() {
+  ivec2 l = ivec2(gl_FragCoord.xy) - 1;
+  outs = uvec4(uint(soft(l + uOrg) + 1), 0u, 0u, 1u);
 }`;
   // the colour picture on the screen
   const VS_MAP = `#version 300 es
@@ -11510,6 +11651,7 @@ void main() { outc = texture(uColor, vUV); }`;
     unpack(gl, 0, 0, 0);
     this.pal = tex(gl); this.palRows = 0; this.palN = 0;
     this.cell = tex(gl); this.cells = null; this.CW = 0; this.CH = 0; this.cellDirty = false;
+    this.blkT = tex(gl); this.soft = false;   // the soft pieces (setGame, softMark)
     this.lost = false;
     const self = this;
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); self.lost = true; if (self.onLost) self.onLost(); }, false);
@@ -11520,6 +11662,7 @@ void main() { outc = texture(uColor, vUV); }`;
   // A new game on the map: every tile from the game, the palette, no shading yet.
   MapGL.prototype.setGame = function (g) {
     this.game = g;
+    this.softSetup(g);
     const map = this.map, N = map.N, w = this.word;
     if (g) for (let t = 0; t < N; t++) w[t] = this.wordOf(g, t);
     else w.fill(0);
@@ -11535,6 +11678,10 @@ void main() { outc = texture(uColor, vUV); }`;
     this.render();
   };
   MapGL.prototype.wordOf = function (g, t) {
+    const w = this.wordOf1(g, t);
+    return this.soft && this.map.land[t] ? w | 0x8000 : w;   // soft pieces: land in bit 15, the vote skips water
+  };
+  MapGL.prototype.wordOf1 = function (g, t) {
     const o = g.owner[t];
     if (!o) return g.fallout[t] ? FALL : 0;
     const p = g.players[o];
@@ -11574,6 +11721,92 @@ void main() { outc = texture(uColor, vUV); }`;
     this.up[(y >> BSH) * this.bw + (x >> BSH)] = 1;
     if (this.np * 2 + 2 > this.pts.length) { const e = new Float32Array(this.pts.length * 2); e.set(this.pts); this.pts = e; }
     this.pts[this.np * 2] = x; this.pts[this.np * 2 + 1] = y; this.np++;
+    if (this.soft) this.softMark(t, x, y);
+  };
+  // ---------- soft pieces (14.12.2026, Langes Spiel with the switch «Stücke 4 × 4 (Test)») ----------
+  // The attack takes pieces of 4 x 4 tiles (G.Game.zell). Drawn as they are, the borders are steps of
+  // 4 tiles and a piece flips at once. Here, as in versuch/zellen.html, only for the picture: the tile
+  // shader lets the nine nearest pieces vote (soft in FS_TILE), and a piece just taken fills in 0.35 s
+  // from the attacker's side (shownAt). Kept per piece on the page alone: bo the owner it went to last,
+  // bd for the card (previous owner, start in ms, direction | 256 while it runs, new owner).
+  // A change reaches 6 tiles around it, so the tiles are coloured anew in squares of 8 x 8 (m8).
+  const SOFT_MS = 350;
+  MapGL.prototype.softSetup = function (g) {
+    this.soft = !!(g && g.zell && G.VARIANT !== 'pixel');
+    if (!this.soft) { this.bo = this.bd = this.m8 = null; this.anim = null; return; }
+    const map = this.map, W = map.W, H = map.H, BW = this.BW4 = Math.ceil(W / CELL), BH = this.BH4 = Math.ceil(H / CELL), own = g.owner;
+    this.bo = new Uint16Array(BW * BH); this.bd = new Uint16Array(BW * BH * 4);
+    for (let by = 0; by < BH; by++) for (let bx = 0; bx < BW; bx++) {
+      let o = 0;
+      for (let k = 0; k < CELL * CELL && !o; k++) { const x = bx * CELL + k % CELL, y = by * CELL + ((k / CELL) | 0); if (x < W && y < H) o = own[y * W + x]; }
+      this.bo[by * BW + bx] = o;
+    }
+    this.mw = (W + 7) >> 3; this.mh = (H + 7) >> 3; this.m8 = new Uint8Array(this.mw * this.mh); this.any8 = false;
+    this.anim = []; this.band = new Uint8Array((BH + 7) >> 3);
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.blkT);
+    unpack(gl, 0, 0, 0);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, BW, BH, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.bd);
+    // what each tile shows, per chunk with its rim (FS_SHOWN), made once
+    if (!this.sprog) this.sprog = program(gl, VS_TILE, FS_SHOWN);
+    for (const k of this.chunks) {
+      if (k.shown) continue;
+      k.shown = tex(gl);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16UI, k.w + 2, k.h + 2, 0, gl.RED_INTEGER, gl.UNSIGNED_SHORT, null);
+      k.sfbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, k.sfbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, k.shown, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer');
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  // the squares of 8 x 8 that piece (bx, by) and its 6 tiles around reach
+  MapGL.prototype.softArea = function (bx, by) {
+    const x0 = Math.max(0, bx * CELL - CREACH) >> 3, x1 = Math.min(this.map.W - 1, bx * CELL + CELL - 1 + CREACH) >> 3;
+    const y0 = Math.max(0, by * CELL - CREACH) >> 3, y1 = Math.min(this.map.H - 1, by * CELL + CELL - 1 + CREACH) >> 3, m = this.m8, mw = this.mw;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y * mw + x] = 1;
+    this.any8 = true;
+  };
+  MapGL.prototype.softMark = function (t, x, y) {
+    const bx = (x / CELL) | 0, by = (y / CELL) | 0, BW = this.BW4, b = by * BW + bx, o = this.game.owner[t];
+    if (o !== this.bo[b] && this.map.land[t]) {
+      const now = performance.now(), st = Math.floor(now) & 0xffff, bo = this.bo, bd = this.bd;
+      // the attacker's side: the pieces around that already were the new owner's
+      let vx = 0, vy = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = bx + dx, ny = by + dy;
+        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH4) continue;
+        const n = ny * BW + nx;
+        if (bo[n] === o && !(bd[n * 4 + 2] >= 256 && bd[n * 4 + 1] === st)) { vx += dx; vy += dy; }
+      }
+      const an = (vx || vy) ? Math.atan2(-vy, -vx) : 0;   // the wave runs away from the attacker
+      bd[b * 4] = bo[b]; bd[b * 4 + 1] = st; bd[b * 4 + 2] = 256 | (Math.round((an / (2 * Math.PI) + 1) * 256) & 255); bd[b * 4 + 3] = o;
+      bo[b] = o;
+      this.anim.push(b, now + SOFT_MS + 30, st);
+      this.band[by >> 3] = 1;
+    }
+    this.softArea(bx, by);
+  };
+  // every frame: the pieces still filling coloured anew, the finished ones once more and then still
+  MapGL.prototype.softFrame = function () {
+    const a = this.anim, now = performance.now(), BW = this.BW4;
+    let j = 0;
+    for (let i = 0; i < a.length; i += 3) {
+      const b = a[i], bx = b % BW, by = (b - bx) / BW;
+      this.softArea(bx, by);
+      if (now > a[i + 1]) { if (this.bd[b * 4 + 1] === a[i + 2]) { this.bd[b * 4 + 2] = 0; this.band[by >> 3] = 1; } }   // (unless taken again since)
+      else { a[j++] = b; a[j++] = a[i + 1]; a[j++] = a[i + 2]; }
+    }
+    a.length = j;
+    const gl = this.gl, bh = this.BH4;
+    gl.bindTexture(gl.TEXTURE_2D, this.blkT);
+    for (let k = 0; k < this.band.length; k++) {
+      if (!this.band[k]) continue;
+      this.band[k] = 0;
+      const y0 = k * 8, h = Math.min(8, bh - y0);
+      unpack(gl, 0, 0, 0);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, BW, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.bd.subarray(y0 * BW * 4, (y0 + h) * BW * 4));
+    }
   };
   // the density step of a cell for one owner (View.shadeScan): up to four owners per cell
   MapGL.prototype.shade = function (cell, o, st) {
@@ -11605,7 +11838,8 @@ void main() { outc = texture(uColor, vUV); }`;
   };
   // The changed blocks: their numbers to the card, their colours worked out anew.
   MapGL.prototype.render = function () {
-    if (this.lost || (!this.anyBlk && !this.np)) return;
+    if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.anim.length)))) return;
+    if (this.soft) this.softFrame();
     const gl = this.gl, bw = this.bw, bh = this.bh, W = this.map.W, H = this.map.H;
     if (this.game && this.game.players.length > this.palN) this.palette();
     if (this.cellDirty) {
@@ -11637,6 +11871,22 @@ void main() { outc = texture(uColor, vUV); }`;
     unpack(gl, 0, 0, 0);
     const runs = this.anyBlk ? runsOf(this.blk) : [];
     this.anyBlk = false;
+    if (this.soft) {
+      // the squares of 8 x 8 of the soft pieces, in runs as the blocks; single tiles are in them
+      if (this.any8) {
+        const m = this.m8, mw = this.mw, mh = this.mh;
+        for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+          if (!m[y * mw + x]) continue;
+          let e = x;
+          while (e + 1 < mw && m[y * mw + e + 1]) e++;
+          for (let i = x; i <= e; i++) m[y * mw + i] = 0;
+          runs.push(x * 8, y * 8, Math.min(W, (e + 1) * 8), Math.min(H, (y + 1) * 8));
+          x = e;
+        }
+        this.any8 = false;
+      }
+      this.np = 0;
+    }
     gl.bindVertexArray(this.vao);
     gl.disable(gl.BLEND);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.rects);
@@ -11647,15 +11897,43 @@ void main() { outc = texture(uColor, vUV); }`;
       gl.uniform2i(P.u.uMap, W, H); gl.uniform2i(P.u.uCells, this.CW, this.CH);
       gl.uniform1i(P.u.uFeat, this.map.feat ? 1 : 0); gl.uniform1i(P.u.uCS, G.POST.cell); gl.uniform1i(P.u.uRows, this.palRows);
       gl.uniform1i(P.u.uOwn, 0); gl.uniform1i(P.u.uBase, 1); gl.uniform1i(P.u.uPal, 2); gl.uniform1i(P.u.uCell, 3);
+      gl.uniform1i(P.u.uSoft, this.soft ? 1 : 0); gl.uniform1i(P.u.uShown, 5);
     };
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.cell);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.blkT);
     const one = this.chunks.length === 1;
     for (const k of this.chunks) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, k.fbo);
       gl.viewport(0, 0, k.w, k.h);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, k.own);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.base);
+      // soft pieces: first what each tile of the blocks shows, one tile wider all round (a border looks at its neighbours)
+      if (this.soft && runs.length) {
+        const S = this.sprog, fw = k.w + 2, fh = k.h + 2;
+        let m = 0, e = this.rectData;
+        for (let i = 0; i < runs.length; i += 4) {
+          const x0 = Math.max(runs[i] - 1, k.x0 - 1), y0 = Math.max(runs[i + 1] - 1, k.y0 - 1), x1 = Math.min(runs[i + 2] + 1, k.x0 + k.w + 1), y1 = Math.min(runs[i + 3] + 1, k.y0 + k.h + 1);
+          if (x1 <= x0 || y1 <= y0) continue;
+          if ((m + 1) * 12 > e.length) { const f = new Float32Array(e.length * 2); f.set(e); e = this.rectData = f; }
+          const ax = (x0 - k.x0 + 1) / fw * 2 - 1, bx = (x1 - k.x0 + 1) / fw * 2 - 1, ay = (y0 - k.y0 + 1) / fh * 2 - 1, by = (y1 - k.y0 + 1) / fh * 2 - 1, o = m * 12;
+          e[o] = ax; e[o + 1] = ay; e[o + 2] = bx; e[o + 3] = ay; e[o + 4] = ax; e[o + 5] = by;
+          e[o + 6] = ax; e[o + 7] = by; e[o + 8] = bx; e[o + 9] = ay; e[o + 10] = bx; e[o + 11] = by;
+          m++;
+        }
+        if (m) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, k.sfbo);
+          gl.viewport(0, 0, fw, fh);
+          gl.useProgram(S.p);
+          gl.uniform1i(S.u.uOwn, 0); gl.uniform1i(S.u.uBlk, 4); gl.uniform1f(S.u.uNow, performance.now() % 65536);
+          gl.uniform2i(S.u.uOrg, k.x0, k.y0); gl.uniform2i(S.u.uMap, W, H); gl.uniform2i(S.u.uSz, k.w, k.h);
+          gl.bufferData(gl.ARRAY_BUFFER, e.subarray(0, m * 12), gl.STREAM_DRAW);
+          gl.drawArrays(gl.TRIANGLES, 0, m * 6);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, k.fbo);
+          gl.viewport(0, 0, k.w, k.h);
+        }
+        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, k.shown);
+      }
       // whole blocks
       let n = 0, d = this.rectData;
       for (let i = 0; i < runs.length; i += 4) {
@@ -11746,10 +12024,10 @@ void main() { outc = texture(uColor, vUV); }`;
     const gl = this.gl;
     // (13.12.2026, from PR #45: the canvas's listener for a lost context holds this map to the end; its
     // numbers for every tile, 31 MB on the Earth, were kept with it, and a lost context still called the View)
-    this.word = null; this.cells = null; this.game = null; this.onLost = null;
+    this.word = null; this.cells = null; this.game = null; this.onLost = null; this.bo = this.bd = this.m8 = null;
     if (this.lost) return;
-    for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); }
-    gl.deleteTexture(this.pal); gl.deleteTexture(this.cell);
+    for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); if (k.shown) { gl.deleteTexture(k.shown); gl.deleteFramebuffer(k.sfbo); } }
+    gl.deleteTexture(this.pal); gl.deleteTexture(this.cell); gl.deleteTexture(this.blkT);
     this.chunks = [];
   };
   // ?gl=0: never, ?gl=1: even in software (the tests on a machine without a graphics card)
@@ -27496,7 +27774,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100 };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -27557,6 +27835,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     } catch (e) { /* storage may be unavailable */ }
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
+    // plan 5: ?zellen=1 (or 0) sets the switch «Stücke 4×4», so browser tests need no click
+    try { const z = new URLSearchParams(location.search).get('zellen'); if (z !== null) cfg.zellen = z === '1'; } catch (e) { /* no address to read */ }
     if (EARTH_TO && cfg.map === EARTH_TO) cfg.map = EARTH_TO + '-leicht';   // (the Earth chosen before, on a phone: the light one)
     if (!MAPS.some(function (m) { return m.id === cfg.map; })) cfg.map = MAPS[0].id;
     G.Audio.on.music = cfg.music; G.Audio.on.sfx = cfg.sfx;
@@ -27783,7 +28063,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + (RES ? '' : check('fZellen', 'Stücke 4×4 (Test, Langes Spiel)', cfg.zellen)) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -27865,7 +28145,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
@@ -28097,7 +28377,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, pixel: PIX, fog: !PIX || cfg.fog !== false
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
       ladeClose(); toast(e.message);
@@ -31538,7 +31818,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }
