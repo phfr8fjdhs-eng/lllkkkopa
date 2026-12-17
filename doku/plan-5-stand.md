@@ -14,8 +14,8 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 Plan + Tafel | zur Prüfung | Blackout / Sitzung 17.12. | `plan5/tafel` | nur `doku/plan-5-*.md`, Zeile in `CLAUDE.md` | 17.12. | Lenno und Blackout einverstanden, Schwanasa fehlt |
 | 0.2 Budget-Test | zur Prüfung | Blackout / Sitzung 17.12. | `plan5/0-2-budget` | nur neue Dateien `test/budget.js`, `test/budget-grenzen.json`, Eintrag in `test/schnell.js` | 17.12. | fertig: 3 Läufe, Streuung bekannt, in `schnell.js`; Zahlen in `leistung.md`. Teil B (Browser) = Messplan 0.3 |
-| 0.3 GPU-Messung | in Arbeit | Lenno (PC) | – | nichts (nur Messen) | 16.12. | Mac Studio gemessen (siehe Messwerte), Lenno: Minute 30 und Chrome-Profil offen; Messplan als Claude-Doc |
-| 1.0 Neu aufsetzen | frei | | | | | braucht 0.2 |
+| 0.3 GPU-Messung | in Arbeit | Lenno (PC) | – | nichts (nur Messen) | 16.12. | Mac Studio gemessen (siehe Messwerte). Minute 30 (17.12., Container, `test/minute30.js`): das Fenster «Niederlage» ist es nicht (Pixel-Version ohne Unschärfe, mit und ohne Fenster gleich), Profil in `leistung.md`. Nachmessen auf Lennos PC: Blackout verzichtet (17.12.) |
+| 1.0 Neu aufsetzen | in Arbeit | Blackout / Sitzung 17.12. (Claude) | `plan5/1-0-basis` → `plan5/zellen` | `conquer`, `tickAttack` (nur hinter `zell`), `opts` in `src/03_game.js`; `src/06b_gl.js` (weiche Anzeige); Kästchen `fZellen` in `src/07_ui.js`; `src/07c_neu.js`; `test/worker.js`, `test/neu.js` | 17.12. | Prototyp von Hand übernehmen, Szene 300 |
 | 1.1 Zellschicht | frei | | | | | braucht 1.0 |
 | 1.2 Besitz pro Zelle | frei | | | | | braucht 1.1 |
 | 1.3 Eroberung, Grenzen, Kessel | frei | | | | | braucht 1.2 |
@@ -23,7 +23,7 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 1.5 Anzeige | frei | | | | | braucht 1.4, mit Plan 2 absprechen |
 | 1.6 Spiegel | frei | | | | | braucht 1.5 |
 | 1.7 Alten Besitz weg | frei | | | | | braucht 1.6, eine Woche Test |
-| 2.1 Pixel messen | frei | | | | | braucht 0.3 |
+| 2.1 Pixel messen | frei | | | | | braucht 0.3. Phase 2: nicht nötig, gemessen am 17.12. (Minute 30 im Container: kein Hinweis, dass die Pixel-Version an Grafikkarte oder Kachel-Workern hängt; Lennos Nachmessung entfällt) |
 | 2.2 Landschaft backen | frei | | | | | braucht 2.1 |
 | 2.3 Überlagerung als Shader | frei | | | | | braucht 1.2 und 2.2 |
 | 2.4 Atlas | frei | | | | | braucht 2.3 |
@@ -32,11 +32,11 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 
 | Nummer | Schritt | Inhalt |
 | --- | --- | --- |
-| 300 | 1.0 | (reserviert für «Land fällt in Stücken») |
+| 300 | 1.0 | «Land fällt in Stücken» (Blackout / Claude, 17.12.) |
 
 ## Gesperrte Stellen gerade
 
-- keine im Spielcode (0.2 fügt nur Testdateien hinzu)
+- Schritt 1.0 (bis fertig): siehe Zeile 1.0 oben
 
 ## Letzte Messwerte
 
