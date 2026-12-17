@@ -50,6 +50,22 @@ Ausführliche Fassung vom 16.12.2026. Besprochen mit Lenno vom 14. bis 16.12.202
 
 Alle Szenen nach etwa 55 s Spielzeit, Zoom 6, eigenes Land noch klein (31 Felder in der Pixel-Szene). Kein Bild über 33 ms.
 
+**Spätes Spiel, Pixel-Version** (16.12.2026, derselbe PC, Erde, Spieler in Mitteleuropa, zwischen den Messpunkten auf 4× vorgespult, gemessen auf 1×; je 6 s ruhig und 6 s schwenken; ein Lauf, ein Startwert):
+
+| Spielminute | Vorspulen 4×: Ticks/s | weit (Zoom 1.5) | Spiel (Zoom 6) | nah (Zoom 18) | schnell zoomen 1 ↔ 20 | Bilder über 33 ms | Heap / Kacheln |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 5 | 40 (voll) | 180 Bilder/s, 99 % unter 5.8 ms | 180 | 180 | 180 | 0 | 250–275 / 70–89 MB |
+| 15 | 40 (voll), ein Hänger 322 ms | 178 | 176–179, längstes 50 ms | 178 | 179 | 4 (beim Schwenken, Zoom 6) | 257–285 / 82–90 MB |
+| 30 | 40 (voll) | **81** | **81** | **81** | **82** | 0, aber jedes Bild 12 bis 21 ms | 252–280 / 81–90 MB |
+
+Was das heisst:
+- **Die Rechnung kommt mit:** Auch bei Minute 30 schafft der Worker auf 4× 40 Ticks pro Sekunde, also unter 25 ms pro Tick. Auf diesem PC ist die Simulation nicht der Engpass.
+- **Ab Minute 30 kostet jedes Bild 12 bis 21 ms, auf jeder Zoomstufe gleich**, ob ruhig oder beim Schwenken. Darum kommt es **nicht** von der Landschaft oder den Kacheln (die hängen vom Zoom ab), sondern von Arbeit auf der Seite, die mit dem Spielstand wächst: Spiegel anwenden, alle Einheiten, Gebäude oder Spieler pro Bild durchgehen, Anzeige-Listen. Die 81 Bilder/s sind auf einer RTX 3070 Ti noch flüssig. Auf einem 3- bis 4-mal langsameren Gerät sind es aber 20 bis 30 Bilder/s, und das ist das Ruckeln.
+- Bei Minute 30 beginnt im Langen Spiel die Zeit der Atomwaffen; ob das den Sprung auslöst, ist offen.
+- Speicher bleibt ruhig (Heap um 270 MB, Kacheln um 90 MB).
+- **Nicht gemessen:** grosses eigenes Land (der Spieler blieb klein), der Spielstand zu den Messpunkten (Spieler, Einheiten), mehrere Startwerte, ein schwächeres Gerät.
+- **Nächster Schritt (0.3):** Chrome-Profil bei Minute 30, um die 12 bis 21 ms pro Bild einer Funktion zuzuordnen. Das ist wahrscheinlich ein schneller Gewinn, unabhängig von den Zellen.
+
 **Folgerung bis jetzt:** Am Anfang einer Runde läuft auf diesem PC alles flüssig, auch die Pixel-Version. Die Ruckler, die Lenno spürt, kommen also eher später: im späten Spiel mit vielen Städten, Fronten und Einheiten, beim Zoomen (neue Kacheln) oder auf schwächeren Geräten. Das muss Schritt 0.3 als Nächstes messen: Pixel nach 5, 15 und 30 Minuten, alle Zoomstufen, grosses eigenes Land, dazu die Tick-Zeit. `G.tickMs` gibt es auf `main` nicht; dafür `?mess=1` oder `phasen.js`.
 
 ---
