@@ -20681,7 +20681,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
   // the screen position of tile 0).
   PW.draw = function (viewObj, ctx, g, z, ox, oy) {
-    if (GAME !== g) { PW.clear(); GAME = g; if (typeof document !== 'undefined') ctyCanvas(g); }   // (17.12.2026: the small map of the countries at the start, not in the frame the zoom first goes out)
+    if (GAME !== g) { PW.clear(); GAME = g; }
+    if (CTY.g !== g && typeof document !== 'undefined') ctyCanvas(g);   // (17.12.2026: the small map of the countries at the start, not in the frame the zoom first goes out, 40 ms on the Earth)
     FRAME++; OVN = 0;
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
