@@ -19455,7 +19455,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // goes to (AIM, 15.12.2026), not those of the stages passed on the way
   function nextJob() {
     if (!HOLD) return QUEUE.shift();
-    for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].lv === AIM.lv && !QUEUE[i].part) return QUEUE.splice(i, 1)[0];
+    for (let i = 0; i < QUEUE.length; i++) if ((QUEUE[i].lv === AIM.lv || (AIM.lv === 1 && QUEUE[i].lv === 0 && QUEUE[i].prio >= 125)) && !QUEUE[i].part) return QUEUE.splice(i, 1)[0];   // (17.12.2026: and the near tiles asked ahead, prefetch)
     return null;
   }
   function pump() {
@@ -20509,6 +20509,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
       if (AIM.lv >= 0 && AIM.lv !== lv) askAhead(g, AIM.lv, v.F, AIM.x0, AIM.y0, AIM.x1, AIM.y1, AIM.ax, AIM.ay, 110, SPARK ? S.aheadPhone * 2 : 60);
       // 17.12.2026: zooming out near, the middle stage round the anchor too, as its view would be: it stands
       // ready when the zoom gets there, not a moment after it stopped
+      // 17.12.2026: zooming in onto the middle stage, the near one round the anchor as well (a few tiles, after
+      // the middle stage's): a near tile takes some 100 ms, and the next click is often there before
+      if (!AIM.out && AIM.lv === 1 && !SPARK) { const K = PW.K(g), z0 = K / DPR, hw = VW / z0 / 2, hh = VH / z0 / 2; askAhead(g, 0, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 125, 30); }
       if (AIM.out && AIM.lv === 0 && 1 < S.plainLv) { const K = PW.K(g), z1 = kOf(K, 1) / DPR, hw = VW / z1 / 2, hh = VH / z1 / 2; askAhead(g, 1, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 120, SPARK ? S.aheadPhone : 60); }
       return;
     }
