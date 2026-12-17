@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Plan 5, Schritt 1.1: Zellschicht (17.12.2026, nur auf `plan5/zellen`, am Spiel ändert sich nichts)
+`G.cellLayer(map)` in `src/01_map.js` rechnet pro Zelle von `G.CELL` × `G.CELL` Feldern: Landfelder `cLand`, Tempo pro Richtung `cSpd` (Nord, Ost, Süd, West; 128 = offenes Tiefland), Verteidigung nach dem höchsten Gelände `cDef` (× 64), Fluss auf der Kante `cRiv` (ein Bit pro Richtung) und die häufigste Bedeckung `cCover`. Raster `map.cW` × `map.cH`.
+- Tempo pro Richtung: der günstigste Weg durch die echten Felder der Zelle und der Nachbarzelle in diese Richtung (8 × 4 Felder), gezählt wie `tickAttack` gegen ein Reich (Höhenstufe × `G.groundSpeed`, ohne Fluss). Gesucht wird in einem Durchgang entlang des Wegs mit Schritten quer dazu (ein Weg, der zurückläuft, wird nicht gesucht; auf 8 Feldern lohnt er sich kaum). Zellen ganz aus einem Gelände ohne Fluss nehmen den geraden Weg ohne Suche.
+- Fluss: liegt auf der Kante, wenn es zwischen den zwei Hälften der Zellen an der gemeinsamen Kante keinen Weg ohne Flussfeld gibt. Er kostet beim Überqueren (`G.LANG.cellRiver` = 4, wie `G.TERRAIN.riverSpeed`), nicht beim Durchqueren. Neue Zahl `G.LANG.cellDefMax` = 4.
+- Gerechnet wird nur, wenn der Schalter an ist (ab Schritt 1.2 beim Start des Spiels, im Worker selbst): Klassisch und «Rohstoffe» laden gleich schnell, `G.mapPack` bleibt gleich.
+- Erde (5600 × 2902, 1400 × 726 Zellen): etwa 1.0 bis 1.1 s, 7.8 MB. Brenner, Grosser St. Bernhard, Gotthard, Nathu La und Khyber sind in Passrichtung schneller als das Gebirge rundum (84 gegen 61 bis 71 in den Alpen). Die Erde hat Felder von etwa 5 km, die Pässe heben sich darum nur mässig ab.
+- Test: `node test/zellen.js` (Kunstkarte mit Pass, Wald und Fluss; Erde; gleich beim zweiten Mal), kurz in `schnell.js`.
+
 ## Plan 5, Schritt 1.0: Land fällt in Stücken, als Test-Schalter (17.12.2026, Szene 300, nur auf `plan5/zellen`)
 Der Prototyp vom Branch `claude/affectionate-hopper-ihsw2r` ist von Hand auf den heutigen Stand übernommen, nicht gemischt (`doku/plan-5-leistung.md`, Schritt 1.0):
 - Schalter `opts.zellen` (Standard aus), Kästchen «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, **auch in der Pixel-Version** (nicht in «Rohstoffe»), dazu `?zellen=1` in der Adresse. Wirkt nur im Langen Spiel und in der Pixel-Version (`game.zell = lang && zellen`).

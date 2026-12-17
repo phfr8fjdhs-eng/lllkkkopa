@@ -462,4 +462,118 @@
       id: def.id, name: def.name, nations: G.earthNations(def), credit: def.credit || '', isle: isle
     }, G.rowLats(H, { proj: 'pat', lat: def.lat || [-57.5, 79.5] }));
   };
+  // ---------- plan 5, step 1.1: the cell layer (doku/plan-5-leistung.md) ----------
+  // With the switch opts.zellen the «Langes Spiel» reckons in cells of G.CELL x G.CELL tiles. Each
+  // cell knows, made once per map (deterministic, no Math.random):
+  //   cLand  (Uint8)       its land tiles (0 .. CELL²)
+  //   cSpd   (Uint8 x 4)   how fast it is crossed northward, eastward, southward, westward (index
+  //                        c * 4 + d, d = 0 N, 1 E, 2 S, 3 W): 128 is open lowland, 64 twice as slow,
+  //                        0 no way by land. The cheapest way through the real tiles of the cell and
+  //                        the next one in that direction, so a pass one tile wide makes a mountain
+  //                        cell fast along it and leaves it slow across.
+  //   cDef   (Uint8)       defence by the highest ground in it, x 64 (64 = open lowland), at most
+  //                        G.LANG.cellDefMax
+  //   cRiv   (Uint8, bits 1 << d)  a river on the edge toward the neighbour in direction d: there is
+  //                        no way from this cell into that one without crossing river tiles in the
+  //                        half of each cell next to their shared edge. A river
+  //                        costs when it is crossed (G.LANG.cellRiver), not along it, so the river
+  //                        tiles count as plain ground in cSpd.
+  //   cCover (Uint8)       the cover most of its land has (for the picture and the bots)
+  // The grid: map.cW x map.cH cells (not game.CW: that is the posture's grid of 16 x 16 tiles).
+  // Ground per tile as tickAttack weighs it against a realm: height steps x G.groundSpeed (time) and
+  // x G.groundLoss (defence), the river factor left out.
+  G.cellLayer = function (map) {
+    if (map.cLand) return map;
+    const C = G.CELL, W = map.W, H = map.H, cW = Math.ceil(W / C), cH = Math.ceil(H / C), n = cW * cH;
+    const land = map.land, mg = map.mag, ft = map.feat, cov = map.cover;
+    const cLand = new Uint8Array(n), cSpd = new Uint8Array(n * 4), cDef = new Uint8Array(n), cRiv = new Uint8Array(n), cCover = new Uint8Array(n);
+    const L = (G.LANG && G.LANG.cellDefMax) || 4;
+    // the time and defence factor of a tile from a table: height step (3) x cover (8), as G.groundSpeed
+    // and G.groundLoss (called once per kind, not per tile)
+    const HS = [1, 1.2121, 1.5152], HL = [1, 1.25, 1.5], TF = new Float64Array(24), TL = new Float64Array(24);
+    const probe = { cover: cov ? new Uint8Array(1) : null };
+    for (let k = 0; k < 24; k++) {
+      if (probe.cover) probe.cover[0] = k & 7;
+      TF[k] = HS[k >> 3] * G.groundSpeed(probe, 0); TL[k] = HL[k >> 3] * G.groundLoss(probe, 0);
+    }
+    const kindOf = function (t) { const m = mg[t]; return (m < 10 ? 0 : m < 20 ? 8 : 16) + (cov ? cov[t] & 7 : 0); };
+    const tf = function (t) { return land[t] ? TF[kindOf(t)] : 0; };
+    const tl = function (t) { return TL[kindOf(t)]; };
+    const cnt = new Uint16Array(8), uni = new Float64Array(cW * cH);   // uni: the one time factor of a cell all of one ground, else 0
+    // land, defence and cover per cell
+    for (let cy = 0; cy < cH; cy++) for (let cx = 0; cx < cW; cx++) {
+      const c = cy * cW + cx;
+      let nl = 0, def = 0, f0 = -1;
+      cnt.fill(0);
+      for (let y = cy * C; y < Math.min(H, cy * C + C); y++) for (let x = cx * C; x < Math.min(W, cx * C + C); x++) {
+        const t = y * W + x;
+        if (!land[t]) continue;
+        nl++;
+        const d = tl(t); if (d > def) def = d;
+        // one time factor for all its tiles and no river: the way through is straight (uni)
+        const f = ft && (ft[t] & 3) ? 0 : tf(t);
+        f0 = f0 < 0 ? f : f0 === f ? f0 : 0;
+        if (cov) cnt[cov[t]]++;
+      }
+      cLand[c] = nl;
+      cDef[c] = nl ? Math.min(255, Math.round(Math.min(def, L) * 64)) : 0;
+      uni[c] = nl === C * C && f0 > 0 ? f0 : 0;
+      let best = 0;
+      for (let k = 1; k < 8; k++) if (cnt[k] > cnt[best]) best = k;
+      cCover[c] = nl ? (cov ? best : 1) : 0;
+    }
+    // the speed per direction: over the 2C x C tiles of the cell and its neighbour (rotated so the
+    // way always runs along u = 0 .. 2C-1, across v = 0 .. C-1), a sweep along u with moves across
+    // inside each step (a way that turns back is not looked for: at 2C tiles it hardly ever pays).
+    const K = 2 * C, cost = new Float64Array(K * C), riv = new Uint8Array(K * C), dist = new Float64Array(K * C), free = new Uint8Array(K * C);
+    const INF = 1e9;
+    const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+    for (let cy = 0; cy < cH; cy++) for (let cx = 0; cx < cW; cx++) {
+      const c = cy * cW + cx;
+      if (!cLand[c]) continue;
+      for (let d = 0; d < 4; d++) {
+        const nx = cx + DX[d], ny = cy + DY[d];
+        if (nx < 0 || ny < 0 || nx >= cW || ny >= cH || !cLand[ny * cW + nx]) { cSpd[c * 4 + d] = 0; continue; }
+        const nc = ny * cW + nx;
+        if (uni[c] && uni[nc]) { cSpd[c * 4 + d] = Math.max(1, Math.min(255, Math.round(128 * K / (C * (uni[c] + uni[nc]))))); continue; }
+        // tile (u, v) of the strip: u along the way, v across
+        let anyRiv = 0;
+        for (let u = 0; u < K; u++) for (let v = 0; v < C; v++) {
+          let x, y;
+          if (d === 1) { x = cx * C + u; y = cy * C + v; }
+          else if (d === 3) { x = cx * C + C - 1 - u; y = cy * C + v; }
+          else if (d === 2) { x = cx * C + v; y = cy * C + u; }
+          else { x = cx * C + v; y = cy * C + C - 1 - u; }
+          const i = u * C + v;
+          if (x >= W || y >= H) { cost[i] = 0; riv[i] = 0; continue; }
+          const t = y * W + x;
+          cost[i] = tf(t); riv[i] = ft && (ft[t] & 3) ? 1 : 0; anyRiv |= riv[i];
+        }
+        // the river check looks only at the half of each cell next to the shared edge, so a river on
+        // the far edge of the neighbour belongs to that edge, not to this one
+        const h0 = C >> 1, h1 = C + (C >> 1);
+        const sweep = function (noRiver) {
+          for (let u = 0; u < K; u++) {
+            for (let v = 0; v < C; v++) {
+              const i = u * C + v, k = cost[i];
+              free[i] = k > 0 && !(noRiver && riv[i] && u >= h0 && u < h1);
+              dist[i] = !free[i] ? INF : u === 0 ? k : dist[i - C] < INF ? dist[i - C] + k : INF;
+            }
+            for (let v = 1; v < C; v++) { const i = u * C + v; if (free[i] && dist[i - 1] + cost[i] < dist[i]) dist[i] = dist[i - 1] + cost[i]; }
+            for (let v = C - 2; v >= 0; v--) { const i = u * C + v; if (free[i] && dist[i + 1] + cost[i] < dist[i]) dist[i] = dist[i + 1] + cost[i]; }
+          }
+          let m = INF;
+          for (let v = 0; v < C; v++) if (dist[(K - 1) * C + v] < m) m = dist[(K - 1) * C + v];
+          return m;
+        };
+        const all = sweep(false);
+        if (all >= INF) { cSpd[c * 4 + d] = 0; continue; }
+        cSpd[c * 4 + d] = Math.max(1, Math.min(255, Math.round(128 * K / all)));
+        if (anyRiv && sweep(true) >= INF) cRiv[c] |= 1 << d;
+      }
+    }
+    map.cW = cW; map.cH = cH;
+    map.cLand = cLand; map.cSpd = cSpd; map.cDef = cDef; map.cRiv = cRiv; map.cCover = cCover;
+    return map;
+  };
 })(globalThis.G = globalThis.G || {});
