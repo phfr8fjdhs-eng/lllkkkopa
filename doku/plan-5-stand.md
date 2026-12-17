@@ -16,8 +16,8 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 0.2 Budget-Test | zur Prüfung | Blackout / Sitzung 17.12. | `plan5/0-2-budget` | nur neue Dateien `test/budget.js`, `test/budget-grenzen.json`, Eintrag in `test/schnell.js` | 17.12. | fertig: 3 Läufe, Streuung bekannt, in `schnell.js`; Zahlen in `leistung.md`. Teil B (Browser) = Messplan 0.3 |
 | 0.3 GPU-Messung | in Arbeit | Lenno (PC) | – | nichts (nur Messen) | 16.12. | Mac Studio gemessen (siehe Messwerte). Minute 30 (17.12., Container, `test/minute30.js`): das Fenster «Niederlage» ist es nicht (Pixel-Version ohne Unschärfe, mit und ohne Fenster gleich), Profil in `leistung.md`. Nachmessen auf Lennos PC: Blackout verzichtet (17.12.) |
 | 1.0 Neu aufsetzen | zur Prüfung | Blackout / Sitzung 17.12. (Claude) | `plan5/1-0-basis` → `plan5/zellen` | – | 17.12. | fertig, in `plan5/zellen` gemergt: Schalter `opts.zellen` (auch Pixel, `?zellen=1`), `G.CELL`, `cellExtra` auf `paceOf`/`capOf` (`cap -= kc`), `markDirty` in `conquer`, weiche Anzeige in `06b_gl.js` (Konstanten aus `G.CELL`), Szene 300. Ohne Schalter gleich: `stress` (4 Prüfsummen), `det`, `det lang`, `det arsenal`, `posture`. Grün: `schnell.js`, `neu.js 300`, `gl.js`, `worker.js welt` (normal, Pixel, `MODUS=lang ZELLEN=1`, Pixel `ZELLEN=1`), `pixel.js`, `pixmap.js`, `pixgleich.js`. Schon vorher rot (auch auf dem Stand vor 1.0): `HTML=build/pixel.html ui.js` («Bot erobert, Gold 6825»), `pixleistung.js` (hängt beim Laden der Erde mit `?worker=0`, über 15 min). Bild Pixel-Version Szene 300: Land wird erobert und erscheint |
-| 1.1 Zellschicht | in Arbeit | Blackout / Sitzung 17.12. (Claude) | `plan5/1-1-zellschicht` → `plan5/zellen` | neu `G.cellLayer` in `src/01_map.js`, neue Zahlen `G.LANG.cellRiver`, `cellDefMax`; neu `test/zellen.js` | 17.12. | Entscheid: Raster heisst `map.cW` × `map.cH` (`game.CW` ist schon das Raster der Aufstellung, 16 × 16). Gerechnet nur, wenn der Schalter an ist (im Spiel beim Start, im Worker selbst), nicht bei jedem Laden: Klassisch und Rohstoffe laden gleich schnell, `G.mapPack` bleibt gleich |
-| 1.2 Besitz pro Zelle | frei | | | | | braucht 1.1 |
+| 1.1 Zellschicht | zur Prüfung | Blackout / Sitzung 17.12. (Claude) | `plan5/1-1-zellschicht` → `plan5/zellen` | neu `G.cellLayer` in `src/01_map.js`, neue Zahlen `G.LANG.cellRiver`, `cellDefMax`; neu `test/zellen.js` | 17.12. | Entscheid: Raster heisst `map.cW` × `map.cH` (`game.CW` ist schon das Raster der Aufstellung, 16 × 16). Gerechnet nur, wenn der Schalter an ist (im Spiel beim Start, im Worker selbst), nicht bei jedem Laden: Klassisch und Rohstoffe laden gleich schnell, `G.mapPack` bleibt gleich. Fertig, in `plan5/zellen` gemergt (mit `main` vom 17.12., Szenen 236/237). `test/zellen.js` grün: Erde 1.0 s, 7.8 MB, 5 von 5 Pässen offen; in `schnell.js`. Prüfsummen ohne Schalter gleich wie `main` |
+| 1.2 Besitz pro Zelle | in Arbeit | Blackout / Sitzung 17.12. (Claude) | `plan5/1-2-besitz` → `plan5/zellen` | `conquer`, neu `takeCell`, `cOwner`, `checkCells`, `canBuild` in `src/03_game.js`; Landung in `src/04_units.js`; `langTake`/`langOcc` in `src/04c_lang.js`; neue Zahlen `G.LANG.buildGap`, `isleStruct`, `isleMass`; `test/kampf.js zellen` | 17.12. | Grenze für Inseln vorläufig 400 Felder (Plan), Lenno entscheidet |
 | 1.3 Eroberung, Grenzen, Kessel | frei | | | | | braucht 1.2 |
 | 1.4 Bots, Dichte | frei | | | | | braucht 1.3 |
 | 1.5 Anzeige | frei | | | | | braucht 1.4, mit Plan 2 absprechen |
@@ -36,7 +36,7 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 
 ## Gesperrte Stellen gerade
 
-- Schritt 1.1 (bis fertig): siehe Zeile 1.1 oben
+- Schritt 1.2 (bis fertig): siehe Zeile 1.2 oben
 
 ## Letzte Messwerte
 
@@ -49,3 +49,4 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 17.12. | `budget.js` voll (Langes Spiel, Erde, Minute 2 bis 5, Container) | Tick 8.6 bis 9.0 ms, 99 % 18 bis 20 ms; Eroberung 2.7, Dichte 2.8, Bots 1.8 ms; Nachricht 52 kB |
 | 17.12. | `budget.js` kurz (Sekunde 30 bis 60) | Tick 13 bis 14 ms, davon Eroberung 10 ms; Nachricht 63 kB |
 | 17.12. | nach 1.0, `budget.js` voll ohne / mit `ZELLEN=1` | Tick 9.32 / 9.13 ms, 95 % 15.9 / 15.9, 99 % 20.4 / 20.4; Eroberung 2.79 / 1.84 ms, Dichte 3.07 / 3.27, Bots 2.00 / 2.49; Nachricht 52.2 / 49.4 kB; Arrays 345 / 354 MB |
+| 17.12. | nach 1.1, `budget.js` voll ohne / mit `ZELLEN=1` | Tick 11.06 / 8.69 ms (ohne: Rauschen im Container), 95 % 19.2 / 15.1, 99 % 27.7 / 20.3; Eroberung mit Schalter 1.78 ms; Nachricht 52.2 / 49.4 kB; Arrays mit Schalter 356 MB; Zellschicht Erde 1.0 s, 7.8 MB |
