@@ -76,6 +76,17 @@ Was das heisst:
 
 Es arbeiten mehrere Menschen mit je eigenen Claude-Sitzungen gleichzeitig. Bisher gab es dabei Zusammenstösse: dieselbe Szenennummer zweimal (190), Konflikte in `tickAttack` und Zweige, die 115 Commits hinter `main` lagen. Dagegen hilft die **Tafel**.
 
+### 3.0 Wer macht was (festgelegt 17.12.2026)
+| Wer | Teil | Dateien | Branches |
+| --- | --- | --- | --- |
+| **Lenno** (mit seiner Claude-Sitzung) | Phase 0.2 (Budget-Test), dann **Phase 1** (Rechnen in Zellen, Schritte 1.0 bis 1.7) | `src/01*`, `src/03*`, `src/04*`, `src/05*`, `test/` | `plan5/0-2-…`, `plan5/1-…` |
+| **Kollege** (mit seiner Claude-Sitzung) | **Phase 2** (Pixel-Version auf der Grafikkarte, Schritte 2.1 bis 2.4) | `src/06*` der Pixel-Version (`PIX_PAGE` in `tools/build.py`) | `plan5/2-…` |
+
+- Beide arbeiten **gleichzeitig**, aber nie in denselben Dateien. Wer doch in eine Datei des anderen muss, fragt zuerst.
+- **Treffpunkte:** Schritt 1.5 (die Pixel-Überlagerung liest Zellen) und Schritt 2.3 (Besitz pro Zelle als Textur). Dort wird nur einer bauen. Wer, wird in der Tafel abgesprochen, bevor einer der beiden Schritte beginnt. Vorschlag: 1.5 macht Lenno, 2.3 der Kollege, auf der Grundlage von 1.2.
+- Phase 2 braucht zum Messen einen PC mit echter Grafikkarte. Hat der Kollege keinen, tauschen die beiden die Teile.
+- Kurz im Chat sagen: «Ich fange Schritt X an» und «Schritt X ist gepusht». Die Tafel bleibt trotzdem die Quelle.
+
 ### 3.1 Die Tafel `doku/plan-5-stand.md`
 Eine einzige kurze Datei auf `main`. Sie enthält:
 
@@ -144,7 +155,7 @@ Diese Stellen ändert nur, wer den passenden Schritt hat. Andere dürfen dort ke
 Phase 3 (Tiefe) erst nach 1.7 und 2.3.
 ```
 
-**Gut zu zweit parallel:** Eine Person macht Phase 1 (Simulation, `src/03*`, `05*`), die andere Phase 2.1 und 2.2 (Pixel, `src/06*`). Das sind verschiedene Dateien. Erst ab 2.3 treffen sie sich (Besitz pro Zelle als Textur).
+**Zu zweit parallel (so festgelegt, Abschnitt 3.0):** Lenno macht Phase 1 (Simulation, `src/03*`, `05*`), der Kollege Phase 2 (Pixel, `src/06*`). Das sind verschiedene Dateien. Erst ab 2.3 treffen sie sich (Besitz pro Zelle als Textur).
 
 **Grobe Dauer** (Claude-Sitzungen von einigen Stunden, ehrlich geschätzt): Phase 0 eine bis zwei, Phase 1 sechs bis zehn, Phase 2 vier bis acht. Phase 3 lässt sich noch nicht schätzen. Kein Schritt in «4 Stunden durchballern».
 
@@ -421,7 +432,7 @@ node test/budget.js                # ab 0.2
 
 ## 10. Offene Entscheide (für die Menschen)
 1. Darf die Tafel direkt auf `main` (nur `doku/plan-5-stand.md`)? Das entscheidet Schwanasa.
-2. Wer übernimmt welche Schritte? Vorschlag: Lenno Phase 1, der Kollege Phase 0.2 und Phase 2, oder umgekehrt.
+2. ~~Wer übernimmt welche Schritte?~~ Entschieden am 17.12.2026: Lenno Phase 0.2 und 1, der Kollege Phase 2 (Abschnitt 3.0).
 3. Gebäude auf Inseln: Ab welcher Grösse gilt eine Landmasse als kleine Insel (Startwert 400 Felder), und um wie viel wird der Abstand kleiner (0.5)?
 4. 90 Minuten statt 60: Das entscheidet Blackout, mit Phase 3.
 5. Kommt die lange Version aufs Handy (nur gekürzt) oder gar nicht?
