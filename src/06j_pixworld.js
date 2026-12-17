@@ -1683,7 +1683,8 @@
             // goes onto the graphics card within the frame's budget too; till then the stand-in shows
             if (!glTake(ctx, pt.cv)) continue;
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(pt.cv, Math.round(OX + px0 * zd), Math.round(OY + py0 * zd), Math.round(pt.cv.width * s), Math.round(pt.cv.height * s));
+            const qx = Math.round(OX + px0 * zd), qy = Math.round(OY + py0 * zd);   // (17.12.2026: both edges rounded, no gap between parts, tileRect)
+            ctx.drawImage(pt.cv, qx, qy, Math.round(OX + px0 * zd + pt.cv.width * s) - qx, Math.round(OY + py0 * zd + pt.cv.height * s) - qy);
             const fc = viewObj.fogCv;
             if (viewObj.fogGrid && fc) { const CS = G.POST.cell; ctx.imageSmoothingEnabled = true; ctx.drawImage(fc, px0 / CS, py0 / CS, pp[2] / CS, pp[3] / CS, OX + px0 * zd, OY + py0 * zd, pp[2] * zd, pp[3] * zd); }
             ctx.imageSmoothingEnabled = lv > 2;
@@ -1726,10 +1727,9 @@
     for (const t of drawn) {
       const ov = overlay(g, t, K, viewObj, !t.ov && perf.now() < TBUDGET + S.budgetMs);
       if (ov) {
-        const F0 = fieldsOf(t.lv);
         // 15.12.2026: the overlay it replaced fades into this one (graphics card only, GLCTX.prev)
         if (t.ovOld) { const a = (tNow - t.ovOldAt) / Math.max(1, FADEMS); if (a >= 1 || ov !== t.ov || !ctx.gl) { freeImg(t.ovOld); t.ovOld = null; } else { ctx.prev = t.ovOld; ctx.mix = Math.max(0, a); } }
-        ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, [Math.round(OX + t.tx * F0 * zd), Math.round(OY + t.ty * F0 * zd), Math.round(t.cv.width * s), Math.round(t.cv.height * s)], lv > 2); ctx.globalAlpha = 1;
+        ctx.globalAlpha = t.fadeA === undefined ? 1 : t.fadeA; ovDraw(ctx, ov, null, tileRect(t, s, OX, OY, zd, []), lv > 2); ctx.globalAlpha = 1;
         ctx.prev = null; ctx.mix = 1;
         continue;
       }
@@ -1853,8 +1853,21 @@
   };
   const NOCTX = { save: function () {}, restore: function () {}, setTransform: function () {}, drawImage: function () {}, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over' };
   function blitTile(ctx, t, cv, s, OX, OY, zd) {
-    const F = fieldsOf(t.lv), x = OX + t.tx * F * zd, y = OY + t.ty * F * zd;
-    ctx.drawImage(cv, Math.round(x), Math.round(y), Math.round(t.cv.width * s), Math.round(t.cv.height * s));
+    const r = tileRect(t, s, OX, OY, zd);
+    ctx.drawImage(cv, r[0], r[1], r[2], r[3]);
+  }
+  // 17.12.2026 (Blackout: «stripes of boxes when zooming in and out», a line of one pixel in the colour
+  // of the page across the map): a tile's place on the screen, both edges rounded to device pixels and
+  // the size their difference. Before, the left edge and the width were rounded each on its own: while
+  // the zoom glides (and on a phone at a scale between whole steps) round(x) + round(w) fell one pixel
+  // short of the next tile's round(x), and the page showed through between them. Now the right edge of
+  // one tile is the left edge of the next. The overlay goes to the same rectangle (GLCTX pairs them)
+  const RECT = [0, 0, 0, 0];
+  function tileRect(t, s, OX, OY, zd, out) {
+    const F = fieldsOf(t.lv), x = OX + t.tx * F * zd, y = OY + t.ty * F * zd, r = out || RECT;
+    r[0] = Math.round(x); r[1] = Math.round(y);
+    r[2] = Math.round(x + t.cv.width * s) - r[0]; r[3] = Math.round(y + t.cv.height * s) - r[1];
+    return r;
   }
 
   // ---------------------------------------------------------------- the graphics card (round 11, block 1)
