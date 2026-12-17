@@ -49,7 +49,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
       // a city, a port or a factory, in turn, wherever the own land allows it
       const UT = G.UT, kinds = [UT.CITY, UT.PORT, UT.FACTORY, UT.CITY, UT.PORT, UT.WARSHIP], u = kinds[(S.k = (S.k || 0) + 1) % kinds.length];
       let n = 0;
-      for (const t of h.border) {
+      // with cells (plan 5) nothing may be built a cell from the border: try the land inside as well
+      const spots = [];
+      if (g.zell) for (let y = h.y0; y <= h.y1; y += 3) for (let x = h.x0; x <= h.x1; x += 3) if (g.owner[y * W + x] === h.id) spots.push(y * W + x);
+      for (const t of g.zell ? spots : h.border) {
         if (++n % 7) continue;
         const c = g.buildCheck(h, u, t);
         if (c && c.ok) { G.debug.host.exec(h.id, { k: 'build', u: u, t: t }, (why) => { S.acks++; if (!why) S.built = (S.built || 0) + 1; }); break; }

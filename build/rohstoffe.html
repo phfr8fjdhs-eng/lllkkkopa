@@ -2257,7 +2257,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)
-    cellRiver: 4, cellDefMax: 4
+    cellRiver: 4, cellDefMax: 4,
+    // Plan 5, step 1.2, with cells: a building needs buildGap cells all round its own to be the owner's
+    // or water (not at the front); on a landmass under isleMass tiles buildings keep isleStruct of
+    // structDist apart (isleMass: Lenno decides, 400 for a start)
+    buildGap: 1, isleMass: 400, isleStruct: 0.5,
+    // with cells, the front on free land counts this share of its tiles (a front of cells is longer)
+    cellFront: 0.9
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -2386,6 +2392,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
     // Off, the game stays exactly as before (checksums).
     this.zell = this.lang && !!this.opts.zellen;
+    // plan 5, step 1.2: with the switch the land belongs to cells (cOwner, takeCell); owner per tile
+    // follows it (owner[t] === cOwner[cellAt(t)] for every land tile, checkCells)
+    if (this.zell) { G.cellLayer(map); this.cOwner = new Uint16Array(map.cW * map.cH); }
     const LW = this.lang ? G.LANG.world : 1, LA = this.lang ? G.LANG.air : 1;
     this.langEarly = 0;                  // «Langes Spiel»: ticks a scene adds to the game time for the nuclear weapons
     this.wearFrom = G.LANG.wearFrom;     // «Langes Spiel»: from this tick of play on, over-dense fronts wear (a scene may move it)
@@ -2627,7 +2636,41 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (y > 0) this.fixBorder(t - W);
     if (y < this.H - 1) this.fixBorder(t + W);
   };
-  Game.prototype.conquer = function (p, t, noFix) {   // noFix: the caller fixes the borders (a whole cell at once)
+  // Plan 5, cells (this.zell): the cell of a tile, and taking a whole cell. Every change of owner goes
+  // through takeCell with the switch: conquer and relinquish of one tile take or free its whole cell.
+  Game.prototype.cellAt = function (t) {
+    const W = this.W, C = G.CELL, x = t % W;
+    return (((t - x) / W / C) | 0) * Math.ceil(W / C) + ((x / C) | 0);   // (map.cW, also on the page)
+  };
+  // p takes all land of cell c (p null: the cell falls free); then the borders of the cell and of the
+  // tiles round it once. Returns how many tiles changed hands.
+  Game.prototype.takeCell = function (p, c) {
+    const W = this.W, H = this.H, C = G.CELL, cW = this.map.cW, land = this.map.land, own = this.owner, id = p ? p.id : 0;
+    const bx = (c % cW) * C, by = ((c - c % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
+    this.cOwner[c] = id;
+    let n = 0;
+    for (let y = by; y < ey; y++) for (let x = bx, t = y * W + bx; x < ex; x++, t++) {
+      if (!land[t] || own[t] === id) continue;
+      if (p) this.conquer(p, t, true); else this.relinquish(t, true);
+      n++;
+    }
+    if (!n) return 0;
+    for (let y = by; y < ey; y++) for (let x = bx, t = y * W + bx; x < ex; x++, t++) if (land[t]) this.fixBorder(t);
+    // the ring round the cell, corners left out (as fixAround)
+    for (let x = bx; x < ex; x++) { if (by > 0) this.fixBorder((by - 1) * W + x); if (ey < H) this.fixBorder(ey * W + x); }
+    for (let y = by; y < ey; y++) { if (bx > 0) this.fixBorder(y * W + bx - 1); if (ex < W) this.fixBorder(y * W + ex); }
+    return n;
+  };
+  // Only for tests: whether every land tile has the owner of its cell. Returns the first tile that
+  // does not, or -1.
+  Game.prototype.checkCells = function () {
+    if (!this.zell) return -1;
+    const land = this.map.land, own = this.owner, co = this.cOwner;
+    for (let t = 0; t < this.N; t++) if (land[t] && own[t] !== co[this.cellAt(t)]) return t;
+    return -1;
+  };
+  Game.prototype.conquer = function (p, t, noFix) {   // noFix: from takeCell, which fixes the borders of the whole cell
+    if (this.zell && !noFix) { if (this.owner[t] !== p.id) this.takeCell(p, this.cellAt(t)); return; }
     const own = this.owner, prev = own[t], id = p.id;
     if (prev === id) return;
     if (prev) { const q = this.players[prev]; q.tiles--; q.border.delete(t); this.edge[t >> 5] &= ~(1 << (t & 31)); q.lastChange = this.ticks; if (q.post) this.postLose(q, t); }
@@ -2647,7 +2690,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.captureUnit(u, p); }
   };
-  Game.prototype.relinquish = function (t) {
+  Game.prototype.relinquish = function (t, noFix) {
+    if (this.zell && !noFix) { if (this.owner[t]) this.takeCell(null, this.cellAt(t)); return; }
     const own = this.owner, prev = own[t];
     if (!prev) return;
     const q = this.players[prev];
@@ -2655,7 +2699,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.lang) this.langTake(null, prev, t);
     if (this.res || this.markt) this.resMove(prev, 0, t);
     if (q.post) this.postLose(q, t);
-    this.fixAround(t); this.dirtyFlag.set(t, 2);
+    if (!noFix) this.fixAround(t); else this.markDirty(t);
+    this.dirtyFlag.set(t, 2);
     if (this.structAt.size) { const u = this.structAt.get(t); if (u) this.removeUnit(u); }
   };
   Game.prototype.forTiles = function (p, fn) {
@@ -2953,34 +2998,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       at.heap.push(key, n);
     }
   };
-  // Plan 5, cells (this.zell): the other tiles of `tile`'s cell (G.CELL x G.CELL) that the attack takes
-  // with it: land of the defender, joined to `tile` inside the cell, and inside a thrust's lane.
-  // Into this.cellBuf; returns how many.
-  Game.prototype.cellExtra = function (at, tile) {
-    const own = this.owner, land = this.map.land, W = this.W, H = this.H, tid = at.tid, C = G.CELL;
-    const buf = this.cellBuf || (this.cellBuf = new Int32Array(C * C + 1)), q = this.cellQ || (this.cellQ = new Int32Array(C * C));
-    const x = tile % W, y = (tile - x) / W, bx = x - x % C, by = y - y % C;
-    let n = 0, qh = 0, qt = 0;
-    q[qt++] = tile;
-    while (qh < qt) {
-      const c = q[qh++], cx = c % W, cy = (c - cx) / W;
-      for (let k = 0; k < 4; k++) {
-        let m;
-        if (k === 0) { if (cx === bx) continue; m = c - 1; }
-        else if (k === 1) { if (cx === bx + C - 1 || cx === W - 1) continue; m = c + 1; }
-        else if (k === 2) { if (cy === by) continue; m = c - W; }
-        else { if (cy === by + C - 1 || cy === H - 1) continue; m = c + W; }
-        if (!land[m] || own[m] !== tid || m === tile) continue;
-        let seen = false;
-        for (let i = 0; i < n; i++) if (buf[i] === m) { seen = true; break; }
-        if (seen) continue;
-        if (at.lane && !at.reached && !at.lane.has(m)) continue;
-        buf[n++] = m; q[qt++] = m;
-      }
-    }
-    return n;
-  };
-  Game.prototype.inBuf = function (t, n) { const b = this.cellBuf; for (let i = 0; i <= n; i++) if (b[i] === t) return true; return false; };
   Game.prototype.refreshFront = function (at) {
     at.heap.clear(); at.front.clear();
     for (const b of at.a.border) this.addFront(at, b);
@@ -3424,7 +3441,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
     if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
     const own = this.owner, map = this.map, mg = map.mag, W = this.W, H = this.H, aid = a.id;
-    const n = at.front.size + this.rng.int(0, 5);
+    // plan 5, cells: on free land the budget grows with the front, and a front of cells is about a
+    // tenth longer than one of tiles (test/kampf.js zellen): counted at G.LANG.cellFront of it
+    const n = (this.zell && !t ? at.front.size * G.LANG.cellFront : at.front.size) + this.rng.int(0, 5);
     const CB = G.COMBAT, dAvg = t ? t.troops / Math.max(1, t.tiles) : 0;
     const narrow = at.goal >= 0 || at.spot >= 0;
     // («Feste Grenzen» capped until 23.11.2026 what a narrow attack could bring to bear, two per
@@ -3493,9 +3512,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (dt !== undefined && dt < headLimit) { defer.push(tile); continue; }
       }
       this.addFront(at, tile);
-      // plan 5, cells: the rest of this tile's cell that the defender holds comes along, paid as that
-      // many tiles like this one (kc); with the switch off kc is 1 and nothing changes
-      const ne = this.zell ? this.cellExtra(at, tile) : 0, kc = 1 + ne;
+      // plan 5, cells: the whole cell of this tile comes along (all of it is the defender's, checkCells),
+      // paid as that many tiles like this one (kc); with the switch off kc is 1 and nothing changes
+      const cc = this.zell ? this.cellAt(tile) : -1, kc = cc >= 0 ? map.cLand[cc] : 1;
       const m = mg[tile];
       // what the ground adds, as factors over open lowland
       let gl = m < 10 ? 1 : m < 20 ? 1.25 : 1.5, gs = m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152;
@@ -3566,20 +3585,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
-      if (ne) {
-        // the whole cell, then its borders once: each tile and the neighbours outside the cell
-        const cb = this.cellBuf;
-        cb[ne] = tile;
-        for (let i = 0; i <= ne; i++) { this.conquer(a, cb[i], true); at.front.delete(cb[i]); }
-        for (let i = 0; i <= ne; i++) {
-          const c = cb[i], cx = c % W;
-          this.fixBorder(c);
-          if (cx > 0 && !this.inBuf(c - 1, ne)) this.fixBorder(c - 1);
-          if (cx < W - 1 && !this.inBuf(c + 1, ne)) this.fixBorder(c + 1);
-          if (c >= W && !this.inBuf(c - W, ne)) this.fixBorder(c - W);
-          if (c + W < this.N && !this.inBuf(c + W, ne)) this.fixBorder(c + W);
-        }
-        for (let i = 0; i < ne; i++) this.addFront(at, cb[i]);
+      if (cc >= 0) {
+        // the whole cell, then the defender's tiles round it onto the front
+        this.takeCell(a, cc);
+        const C = G.CELL, cW = map.cW, bx = (cc % cW) * C, by = ((cc - cc % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
+        for (let yy = by; yy < ey; yy++) for (let xx = bx, q = yy * W + bx; xx < ex; xx++, q++) if (q !== tile && map.land[q]) { at.front.delete(q); this.addFront(at, q); }
       } else this.conquer(a, tile);
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
@@ -3591,7 +3601,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
     }
     at.carry = Math.min(0, budget);
-    if (cap !== Infinity) at.capC = Math.max(0, Math.min(1, cap));
+    // plan 5, cells: what a cell took beyond this tick's share is owed to the next ticks (debt), so
+    // cells go no faster than tiles
+    if (cap !== Infinity) at.capC = this.zell ? Math.min(1, cap) : Math.max(0, Math.min(1, cap));
     this.redefer(at, defer);
   };
   // Tiles a thrust's head had to leave for later go back onto its front for the next tick.
@@ -3797,7 +3809,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (free) { j.i = j.list.length; break; }   // the pocket is relieved: what is left holds
         const q = this.players[bo || j.taker];
         if (!q || !q.alive || this.friendly(p, q)) continue;
-        this.conquer(q, t); j.acc--; last = q;
+        const pt = p.tiles;
+        this.conquer(q, t); j.acc -= this.zell ? pt - p.tiles : 1; last = q;   // plan 5: a cell counts as its tiles
         if (p.tiles <= 0) break;
       }
       if (j.i >= j.list.length) jobs.splice(k, 1);
@@ -7764,6 +7777,33 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (u.type === UT.SAM && this.lang) { this.samSig = (this.samSig | 0) + 1; this.samSlots(u); }
     if (G.isStation(u.type)) this.railDirty = true;
   };
+  // Plan 5, cells (this.zell): a building only where the G.LANG.buildGap cells round its own are the
+  // same owner's or water, so not at the front.
+  Game.prototype.cellsHeld = function (t) {
+    // read from the tiles (owner[t] === cOwner of its cell), so the page can ask it too (no cOwner there)
+    const W = this.W, H = this.H, C = G.CELL, r = G.LANG.buildGap * C, own = this.owner, land = this.map.land, id = own[t];
+    const x = t % W, y = (t - x) / W, bx = x - x % C, by = y - y % C;
+    for (let yy = Math.max(0, by - r); yy < Math.min(H, by + C + r); yy++) {
+      for (let xx = Math.max(0, bx - r), k = yy * W + xx; xx < Math.min(W, bx + C + r); xx++, k++) if (land[k] && own[k] !== id) return false;
+    }
+    return true;
+  };
+  // The least distance between buildings at tile t: with cells smaller on a small island
+  // (landmass under G.LANG.isleMass tiles, G.LANG.isleStruct of it). The landmass is counted by a
+  // search that stops at isleMass tiles (no table of all landmasses: 25 MB on the Earth).
+  Game.prototype.structGap = function (t) {
+    const d = this.R.structDist;
+    if (!this.zell || !this.map.land[t]) return d;
+    const W = this.W, N = this.N, land = this.map.land, M = G.LANG.isleMass, seen = new Set([t]), q = [t];
+    for (let i = 0; i < q.length && q.length < M; i++) {
+      const c = q[i], x = c % W;
+      if (x > 0 && land[c - 1] && !seen.has(c - 1)) { seen.add(c - 1); q.push(c - 1); }
+      if (x < W - 1 && land[c + 1] && !seen.has(c + 1)) { seen.add(c + 1); q.push(c + 1); }
+      if (c >= W && land[c - W] && !seen.has(c - W)) { seen.add(c - W); q.push(c - W); }
+      if (c + W < N && land[c + W] && !seen.has(c + W)) { seen.add(c + W); q.push(c + W); }
+    }
+    return q.length < M ? d * G.LANG.isleStruct : d;
+  };
   Game.prototype.structNear = function (t, d) {
     const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d;
     for (const u of this.structAt.values()) {
@@ -7881,11 +7921,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
  res.why = 'Braucht Forschung: ' + G.TECH_BY[this.techFor(UT.SAM, cls)].name; return res; }
       if (this.owner[tile] !== p.id && !host) { res.why = this.lang && this.owner[tile] && p.allies.has(this.owner[tile]) ? this.baseWhy(p, tile, type) : 'Nur auf eigenem Gebiet'; return res; }
       res.base = host;
+      if (this.zell && !this.cellsHeld(tile)) { res.why = 'Zu nah an der Grenze'; return res; }   // plan 5: not a cell before the border
       if (type === UT.PORT) {
         const t = this.portSite(host || p, tile);
         if (t < 0) { res.why = 'Keine freie Küste in der Nähe'; return res; }
         res.tile = t;
-      } else if (this.structNear(tile, this.R.structDist)) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
+      } else if (this.structNear(tile, this.structGap(tile))) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
       else if (type === UT.FACTORY && this.bahn && this.factoryNear(tile)) { res.why = 'Zu nah an einer anderen Fabrik'; return res; }
     } else if (type === UT.MINE) {
       res.why = this.lang ? this.mineWhy(p, tile, res) : 'Nicht möglich';
@@ -8793,7 +8834,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
         if (vd2 > out2) continue;
         if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2);
-        if (v.active) (keep || (keep = new Set())).add(v.tile);
+        if (v.active) (keep || (keep = new Set())).add(this.zell ? this.cellAt(v.tile) : v.tile);   // plan 5: with cells its whole cell stays
       }
     }
     if (this.lang) this.langNukeHit(type, cx, cy, rout);   // second strike: arming silos of those hit fire at once
@@ -8808,7 +8849,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           const q = ps[o];
           if (!before.has(o)) before.set(o, q.troops);
           q.troops = Math.max(0, q.troops - kill * q.troops / Math.max(1, q.tiles));
-          if (crater && (!keep || !keep.has(t))) this.relinquish(t);
+          if (crater && (!keep || !keep.has(this.zell ? this.cellAt(t) : t))) this.relinquish(t);
         }
         if (!clean && !this.fallout[t]) { this.fallout[t] = 1; this.falloutCount++; this.markDirty(t); this.dirtyFlag.set(t, 2); }
       }
@@ -8824,7 +8865,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const v of this.units) {
       if (!v.active || v.type >= UT.SHELL) continue;
       const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
-      if (keep && keep.has(v.tile) && v.type <= UT.CLOAK) continue;   // hit above, still standing
+      if (keep && keep.has(this.zell ? this.cellAt(v.tile) : v.tile) && v.type <= UT.CLOAK) continue;   // hit above, still standing
       if (type === UT.CLUSTER && v.type <= UT.CLOAK) continue;      // a cluster bomb leaves buildings standing
       if (vd2 <= out2) {
         if (v.type === UT.WARSHIP) this.fx.push({ k: 'shipboom', x: v.x, y: v.y, a: 0 });
@@ -11403,7 +11444,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // ---------- what does not go across, or goes another way ----------
   // the game: tile arrays have their own channel, lists of objects too, the rest is the worker's
   // own working memory
-  const SKIP_GAME = new Set(['cellBuf', 'cellQ', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
+  const SKIP_GAME = new Set(['cOwner', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
     'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out

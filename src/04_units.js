@@ -209,6 +209,33 @@
     if (u.type === UT.SAM && this.lang) { this.samSig = (this.samSig | 0) + 1; this.samSlots(u); }
     if (G.isStation(u.type)) this.railDirty = true;
   };
+  // Plan 5, cells (this.zell): a building only where the G.LANG.buildGap cells round its own are the
+  // same owner's or water, so not at the front.
+  Game.prototype.cellsHeld = function (t) {
+    // read from the tiles (owner[t] === cOwner of its cell), so the page can ask it too (no cOwner there)
+    const W = this.W, H = this.H, C = G.CELL, r = G.LANG.buildGap * C, own = this.owner, land = this.map.land, id = own[t];
+    const x = t % W, y = (t - x) / W, bx = x - x % C, by = y - y % C;
+    for (let yy = Math.max(0, by - r); yy < Math.min(H, by + C + r); yy++) {
+      for (let xx = Math.max(0, bx - r), k = yy * W + xx; xx < Math.min(W, bx + C + r); xx++, k++) if (land[k] && own[k] !== id) return false;
+    }
+    return true;
+  };
+  // The least distance between buildings at tile t: with cells smaller on a small island
+  // (landmass under G.LANG.isleMass tiles, G.LANG.isleStruct of it). The landmass is counted by a
+  // search that stops at isleMass tiles (no table of all landmasses: 25 MB on the Earth).
+  Game.prototype.structGap = function (t) {
+    const d = this.R.structDist;
+    if (!this.zell || !this.map.land[t]) return d;
+    const W = this.W, N = this.N, land = this.map.land, M = G.LANG.isleMass, seen = new Set([t]), q = [t];
+    for (let i = 0; i < q.length && q.length < M; i++) {
+      const c = q[i], x = c % W;
+      if (x > 0 && land[c - 1] && !seen.has(c - 1)) { seen.add(c - 1); q.push(c - 1); }
+      if (x < W - 1 && land[c + 1] && !seen.has(c + 1)) { seen.add(c + 1); q.push(c + 1); }
+      if (c >= W && land[c - W] && !seen.has(c - W)) { seen.add(c - W); q.push(c - W); }
+      if (c + W < N && land[c + W] && !seen.has(c + W)) { seen.add(c + W); q.push(c + W); }
+    }
+    return q.length < M ? d * G.LANG.isleStruct : d;
+  };
   Game.prototype.structNear = function (t, d) {
     const W = this.W, x = t % W, y = (t / W) | 0, d2 = d * d;
     for (const u of this.structAt.values()) {
@@ -326,11 +353,12 @@
  res.why = 'Braucht Forschung: ' + G.TECH_BY[this.techFor(UT.SAM, cls)].name; return res; }
       if (this.owner[tile] !== p.id && !host) { res.why = this.lang && this.owner[tile] && p.allies.has(this.owner[tile]) ? this.baseWhy(p, tile, type) : 'Nur auf eigenem Gebiet'; return res; }
       res.base = host;
+      if (this.zell && !this.cellsHeld(tile)) { res.why = 'Zu nah an der Grenze'; return res; }   // plan 5: not a cell before the border
       if (type === UT.PORT) {
         const t = this.portSite(host || p, tile);
         if (t < 0) { res.why = 'Keine freie Küste in der Nähe'; return res; }
         res.tile = t;
-      } else if (this.structNear(tile, this.R.structDist)) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
+      } else if (this.structNear(tile, this.structGap(tile))) { res.why = 'Zu nah an einem anderen Gebäude'; return res; }
       else if (type === UT.FACTORY && this.bahn && this.factoryNear(tile)) { res.why = 'Zu nah an einer anderen Fabrik'; return res; }
     } else if (type === UT.MINE) {
       res.why = this.lang ? this.mineWhy(p, tile, res) : 'Nicht möglich';
@@ -1238,7 +1266,7 @@
         const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
         if (vd2 > out2) continue;
         if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2);
-        if (v.active) (keep || (keep = new Set())).add(v.tile);
+        if (v.active) (keep || (keep = new Set())).add(this.zell ? this.cellAt(v.tile) : v.tile);   // plan 5: with cells its whole cell stays
       }
     }
     if (this.lang) this.langNukeHit(type, cx, cy, rout);   // second strike: arming silos of those hit fire at once
@@ -1253,7 +1281,7 @@
           const q = ps[o];
           if (!before.has(o)) before.set(o, q.troops);
           q.troops = Math.max(0, q.troops - kill * q.troops / Math.max(1, q.tiles));
-          if (crater && (!keep || !keep.has(t))) this.relinquish(t);
+          if (crater && (!keep || !keep.has(this.zell ? this.cellAt(t) : t))) this.relinquish(t);
         }
         if (!clean && !this.fallout[t]) { this.fallout[t] = 1; this.falloutCount++; this.markDirty(t); this.dirtyFlag.set(t, 2); }
       }
@@ -1269,7 +1297,7 @@
     for (const v of this.units) {
       if (!v.active || v.type >= UT.SHELL) continue;
       const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
-      if (keep && keep.has(v.tile) && v.type <= UT.CLOAK) continue;   // hit above, still standing
+      if (keep && keep.has(this.zell ? this.cellAt(v.tile) : v.tile) && v.type <= UT.CLOAK) continue;   // hit above, still standing
       if (type === UT.CLUSTER && v.type <= UT.CLOAK) continue;      // a cluster bomb leaves buildings standing
       if (vd2 <= out2) {
         if (v.type === UT.WARSHIP) this.fx.push({ k: 'shipboom', x: v.x, y: v.y, a: 0 });
