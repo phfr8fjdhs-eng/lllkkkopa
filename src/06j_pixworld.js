@@ -551,8 +551,13 @@
   }
   // the colour of every player by id (0xBBGGRR), made anew when players come
   let PAL = null, PALN = -1;
+  // (17.12.2026: once a frame; it was asked for each pixel of the small map of the countries, ctyPaint, and
+  // counted all the players each time: 360 ms in one frame when the zoom went out into the far map)
+  let PALF = -1;
   function palOf(g) {
     const P = g.players;
+    if (PAL && PALF === FRAME && PAL.length === P.length) return PAL;
+    PALF = FRAME;
     let ns = 0;
     for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned) ns++;
     if (!PAL || PAL.length !== P.length || PALN !== ns) {
@@ -1593,7 +1598,7 @@
   // Draws the landscape, the tint and the borders for the camera (z CSS pixels per tile, ox, oy
   // the screen position of tile 0).
   PW.draw = function (viewObj, ctx, g, z, ox, oy) {
-    if (GAME !== g) { PW.clear(); GAME = g; }
+    if (GAME !== g) { PW.clear(); GAME = g; if (typeof document !== 'undefined') ctyCanvas(g); }   // (17.12.2026: the small map of the countries at the start, not in the frame the zoom first goes out)
     FRAME++; OVN = 0;
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
