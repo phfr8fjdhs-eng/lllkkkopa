@@ -1705,7 +1705,7 @@
   };
   // Plan 5, cells (this.zell): a fresh mark for one search over the cells (cSt), as nextSid for tiles.
   Game.prototype.cellSid = function () {
-    if (!this.cSt) this.cSt = new Uint32Array(this.cOwner.length);
+    if (!this.cSt) this.cSt = new Uint32Array(Math.ceil(this.W / G.CELL) * Math.ceil(this.H / G.CELL));
     if (++this.cSid > 4e9 || !this.cSid) { this.cSid = 1; this.cSt.fill(0); }
     return this.cSid;
   };

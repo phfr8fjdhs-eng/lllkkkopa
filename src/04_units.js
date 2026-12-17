@@ -499,6 +499,58 @@
     p.cc = set; p.ccAt = p.lastChange;
     return set;
   };
+  // Plan 5, cells: per cell of the map its first land tile and whether it holds a coast tile, worked out
+  // once per map (also on the page, which asks boatPlan too).
+  G.cellCoast = function (map) {
+    if (map.cRep) return map;
+    const C = G.CELL, W = map.W, H = map.H, cW = Math.ceil(W / C), cH = Math.ceil(H / C), rep = new Int32Array(cW * cH).fill(-1), sh = new Uint8Array(cW * cH);
+    for (let y = 0; y < H; y++) for (let x = 0, t = y * W; x < W; x++, t++) {
+      if (!map.land[t]) continue;
+      const c = ((y / C) | 0) * cW + ((x / C) | 0);
+      if (rep[c] < 0) rep[c] = t;
+      if (map.shore[t] === 1) sh[c] = 1;
+    }
+    map.cRep = rep; map.cShore = sh;
+    return map;
+  };
+  // The nearest coast tile of tid from `tile` on water of one of `comps`, by a search over tid's cells;
+  // its water tile in this.bpWater. -1 if none within 375 cells.
+  Game.prototype.boatDst = function (tid, tile, comps) {
+    const map = G.cellCoast(this.map), W = this.W, H = this.H, C = G.CELL, cW = Math.ceil(W / C), cH = Math.ceil(H / C);
+    const own = this.owner, land = map.land, shore = map.shore, wc = map.wcomp, rep = map.cRep, csh = map.cShore;
+    const st = this.bpSt || (this.bpSt = new Uint32Array(cW * cH)), q = this.bpQ || (this.bpQ = new Int32Array(4 * 375 + 4));
+    if (++this.bpSid > 4e9 || !this.bpSid) { this.bpSid = 1; st.fill(0); }
+    const sid = this.bpSid, c0 = this.cellAt(tile);
+    let qh = 0, qt = 0;
+    q[qt++] = c0; st[c0] = sid;
+    while (qh < qt && qh < 375) {
+      const c = q[qh++], cx = c % cW, cy = (c - cx) / cW;
+      if (csh[c]) {
+        for (let y = cy * C; y < Math.min(H, cy * C + C); y++) {
+          for (let x = cx * C, t = y * W + x; x < Math.min(W, cx * C + C); x++, t++) {
+            if (shore[t] !== 1 || own[t] !== tid) continue;
+            for (let k = 0; k < 4; k++) {
+              let n;
+              if (k === 0) { if (x === 0) continue; n = t - 1; }
+              else if (k === 1) { if (x === W - 1) continue; n = t + 1; }
+              else if (k === 2) { if (y === 0) continue; n = t - W; }
+              else { if (y === H - 1) continue; n = t + W; }
+              if (!land[n] && comps.has(wc[n])) { this.bpWater = n; return t; }
+            }
+          }
+        }
+      }
+      for (let k = 0; k < 4; k++) {
+        let n;
+        if (k === 0) { if (cx === 0) continue; n = c - 1; }
+        else if (k === 1) { if (cx === cW - 1) continue; n = c + 1; }
+        else if (k === 2) { if (cy === 0) continue; n = c - cW; }
+        else { if (cy === cH - 1) continue; n = c + cW; }
+        if (st[n] !== sid && rep[n] >= 0 && own[rep[n]] === tid) { st[n] = sid; q[qt++] = n; }
+      }
+    }
+    return -1;
+  };
   // Find where a boat would land near the tile and where it would set out from.
   Game.prototype.boatPlan = function (p, tile) {
     const map = this.map, land = map.land, shore = map.shore, wc = map.wcomp, own = this.owner, W = this.W, H = this.H;
@@ -508,9 +560,16 @@
     if (tid && this.friendly(p, this.players[tid])) return null;
     const comps = this.coastComps(p);
     if (!comps.size) return null;
-    const st = this.stamp, sid = this.nextSid(), q = this.qFor(4 * 6000 + 1);   // at most 6000 tiles looked at, 4 new ones each
     let qh = 0, qt = 0, dst = -1, dstWater = -1;
-    q[qt++] = tile; st[tile] = sid;
+    if (this.zell) {
+      // plan 5, cells: the same search over the cells of tid (6000 tiles = 375 cells), looking at the
+      // tiles only in cells with a coast
+      const r = this.boatDst(tid, tile, comps);
+      dst = r; dstWater = r >= 0 ? this.bpWater : -1;
+      qh = 6000;   // skip the search by tiles below
+    }
+    const st = this.stamp, sid = this.zell ? 0 : this.nextSid(), q = this.zell ? null : this.qFor(4 * 6000 + 1);   // at most 6000 tiles looked at, 4 new ones each
+    if (!this.zell) { q[qt++] = tile; st[tile] = sid; }
     while (qh < qt && qh < 6000) {
       const t = q[qh++], x = t % W, y = (t - x) / W;
       for (let k = 0; k < 4; k++) {
