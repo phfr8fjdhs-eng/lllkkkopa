@@ -13397,7 +13397,8 @@ void main() {
     this.mctx = mc.getContext('2d');
     this.img = this.mctx.createImageData(this.picW, this.picH);
     this.px = new Uint32Array(this.img.data.buffer);
-    mc.__px = this.img.data; mc.__r0 = 1 << 30; mc.__r1 = -1;   // (the pixel page's WebGL loads only the changed rows, src/06j_pixworld.js bindTex)
+    // (the pixel page's WebGL loads only the changed blocks, a few each frame: src/06j_pixworld.js bindTex)
+    mc.__px = this.img.data; mc.__blk = BLK; mc.__bw = (this.picW + BLK - 1) >> BSH; mc.__bd = new Uint8Array(mc.__bw * ((this.picH + BLK - 1) >> BSH)); mc.__bn = 0; mc.__bc = 0; mc.__all = 0;
     this.paintAll();
     this.mctx.putImageData(this.img, 0, 0);
   };
@@ -13444,7 +13445,7 @@ void main() {
     else {
       this.paintAll();
       this.mctx.putImageData(this.img, 0, 0);
-      this.mc.__v = (this.mc.__v || 0) + 1; this.mc.__r0 = 0; this.mc.__r1 = this.picH - 1;
+      this.mc.__v = (this.mc.__v || 0) + 1; this.mc.__all = 1;
     }
     game.dirtyN = 0; game.dirtyFlag.fill(0);
   };
@@ -13789,15 +13790,14 @@ void main() {
   View.prototype.putBlocks = function (mk, b0, b1, bw) {
     const W = this.picW || this.game.W, H = this.picH || this.game.H, mc = this.mc;
     mc.__v = (mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
+    const bd = mc.__bd;
     for (let by = b0; by <= b1; by++) {
       const row = by * bw, y = by * BLK, h = Math.min(BLK, H - y);
       for (let bx = 0; bx < bw; bx++) {
         if (!mk[row + bx]) continue;
-        if (y < mc.__r0) mc.__r0 = y;   // (the rows changed since its texture was loaded)
-        if (y + h - 1 > mc.__r1) mc.__r1 = y + h - 1;
         let ex = bx;
         while (ex + 1 < bw && mk[row + ex + 1]) ex++;
-        for (let k = bx; k <= ex; k++) mk[row + k] = 0;
+        for (let k = bx; k <= ex; k++) { mk[row + k] = 0; if (bd && !bd[row + k]) { bd[row + k] = 1; mc.__bn++; } }   // (the blocks its texture still lacks)
         const x = bx * BLK;
         this.mctx.putImageData(this.img, 0, 0, x, y, Math.min(W, (ex + 1) * BLK) - x, h);
         bx = ex;

@@ -1993,7 +1993,7 @@
     const i = REC.n++, o = i * ST;
     if (REC.f.length < o + ST) { const f2 = new Float64Array(Math.max(64 * ST, REC.f.length * 2)); f2.set(REC.f); REC.f = f2; }
     const f = REC.f;
-    REC.img[i] = img; REC.v[i] = img.__v || 0; REC.img2[i] = prev && mix < 1 ? prev : null;
+    REC.img[i] = img; REC.v[i] = img.__bn > 0 ? -GLX.frame : img.__v || 0;   // (the plain map with blocks still to load: drawn again, upBlocks goes on) REC.img2[i] = prev && mix < 1 ? prev : null;
     f[o] = sx; f[o + 1] = sy; f[o + 2] = sw; f[o + 3] = sh; f[o + 4] = dx; f[o + 5] = dy; f[o + 6] = dw; f[o + 7] = dh; f[o + 8] = smooth ? 1 : 0; f[o + 9] = alpha; f[o + 10] = ov ? 1 : 0; f[o + 11] = REC.img2[i] ? mix : 1;
     const e = GLX.tex.get(img);
     if (e) e.used = GLX.frame;
@@ -2021,6 +2021,31 @@
     return !!bindTex(0, img, false);
   }
   PW.glStats = function () { let n = 0, b = 0; for (const e of GLX.tex.values()) { n++; b += e.w * e.h * 4; } return { on: GLX.on, tex: n, bytes: b, frames: GLX.frame, quads: GLX.nq, uploads: GLX.nup, upPx: GLX.upPx, held: GLX.held, px: GLX.px, redraws: GLX.nd }; };
+  // the changed blocks of the plain map into its bound texture, runs of blocks in a row as one piece,
+  // from where the last frame stopped, until UP_PX points; true when none is left
+  const UP_PX = 196608;
+  function upBlocks(gl, img) {
+    const bd = img.__bd, bw = img.__bw, B = img.__blk, W = img.width, H = img.height, n = bd.length;
+    if (!img.__bn) return true;
+    let left = UP_PX, i = img.__bc % n, seen = 0;
+    const px = img.__px, pu = img.__pu && img.__pu.buffer === px.buffer ? img.__pu : (img.__pu = new Uint8Array(px.buffer, px.byteOffset, px.length));
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W);
+    while (seen < n && left > 0 && img.__bn > 0) {
+      if (!bd[i]) { i++; seen++; if (i >= n) i = 0; continue; }
+      const bx = i % bw, by = (i / bw) | 0;
+      let ex = bx;
+      while (ex + 1 < bw && bd[i + ex + 1 - bx]) ex++;
+      const x = bx * B, y = by * B, w = Math.min(W, (ex + 1) * B) - x, h = Math.min(B, H - y);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pu);
+      for (let k = bx; k <= ex; k++) bd[i + k - bx] = 0;
+      img.__bn -= ex - bx + 1; left -= w * h; GLX.upPx += w * h;
+      seen += ex - bx + 1; i += ex - bx + 1; if (i >= n) i = 0;
+    }
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+    img.__bc = i;
+    return img.__bn <= 0;
+  }
   // the texture of a picture on unit 0 or 1, loaded when new or changed, with its filter
   function bindTex(unit, img, smooth) {
     const gl = GLX.gl, v = img.__v || 0;
@@ -2030,21 +2055,22 @@
     if (GLX.bound[unit] !== e.t) { gl.bindTexture(gl.TEXTURE_2D, e.t); GLX.bound[unit] = e.t; }
     if (e.v !== v) {
       GLX.nup++;
-      // 17.12.2026: the plain map of the page (View.picture: __px, the rows changed __r0 to __r1) only
-      // in its changed rows; the whole picture was loaded for every change (the Earth at View.lf 2:
-      // 16 MB a frame while the borders move)
-      const r0 = img.__r0, r1 = img.__r1;
-      if (img.__px && e.v >= 0 && e.w === img.width && e.h === img.height && r1 >= r0) {
-        const w = img.width;
-        GLX.upPx += w * (r1 - r0 + 1);
-        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, w, r1 - r0 + 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(img.__px.buffer, img.__px.byteOffset + r0 * w * 4, (r1 - r0 + 1) * w * 4));
+      // 17.12.2026: the plain map of the page (View.picture: __px, the blocks changed __bd) only in its
+      // changed blocks, at most UP_PX points a frame; the rest in the next frames (e.v stays behind).
+      // Loading the changed rows at once was 16 MB every 300 ms on the phone (every tile of «Erde
+      // (leicht)»: frames of 120 ms while the borders move everywhere)
+      let full = true;
+      if (img.__px && img.__bd && e.v >= 0 && e.w === img.width && e.h === img.height && !img.__all) {
+        full = false;
+        if (upBlocks(gl, img)) e.v = v;
       } else {
         GLX.upPx += img.width * img.height;
         try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+        if (img.__bd) { img.__bd.fill(0); img.__bn = 0; img.__all = 0; }
       }
-      if (img.__px) { img.__r0 = 1 << 30; img.__r1 = -1; }
       if (e.v < 0) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
-      e.v = v; e.w = img.width; e.h = img.height;
+      if (full) e.v = v;
+      e.w = img.width; e.h = img.height;
       if (img.__own) glKeep(img, e);
     }
     const fl = smooth ? gl.LINEAR : gl.NEAREST;

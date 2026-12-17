@@ -4,6 +4,24 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: Ruckeln nach der genaueren Karte behoben (17.12.2026, Nachtrag zu Szene 241)
+Meldung Blackout am selben Abend: «Seit der Sitzung buggt das ganze Game herum, es laggt und klappt nicht richtig, wenn man angreift.» Gemessen mit Handy-Einstellungen (390 × 844, `?spar=kgl`, Erde leicht, Langes Spiel, CPU 4×, alle 1.5 s ein Angriff, 20 s; Skript nicht im Repo), Stand für Stand von heute:
+
+| Stand | Bilder über 100 ms | längstes Bild | 95 % unter |
+| --- | --- | --- | --- |
+| 4988db5 (vor heute) | 0 | 83 ms | 50 ms |
+| 815f91c (+ Ping-Pong-Regel) | 0 | 83 ms | 50 ms |
+| d1acd88 (+ Stücke 4×4), Stücke an | 0 | 67 ms | 50 ms |
+| f622ba2 (+ Kartenschärfe, runde Grenzen), Stücke an | 59 | 167 ms | 117 ms |
+| f622ba2, Stücke aus | 64 | 150 ms | 133 ms |
+| **neu**, Stücke an | 0 | 67 ms | 33 ms |
+| **neu**, Stücke aus | 0 | 83 ms | 50 ms |
+
+Die Simulation lief überall mit 10 Ticks pro Sekunde; es hing nur die Anzeige. Ursache: Mit «Normal» ist das Ersatzbild auf dem Handy viermal so gross (jedes Feld der leichten Erde, 2800 × 1451). Weil sich die Grenzen überall auf der Welt bewegen, umfassten die «geänderten Zeilen» fast das ganze Bild: alle 300 ms 16 MB auf die Grafikkarte, ein Bild bis 120 ms (268 Mio. Punkte in 20 s).
+- **Neu:** Das Ersatzbild merkt sich die geänderten Blöcke von 32 × 32 (`mc.__bd`, `__bn` in `View.putBlocks`), statt `__r0`/`__r1`. `upBlocks` in `src/06j_pixworld.js` lädt nur diese, Blöcke nebeneinander in einem Stück (`UNPACK_ROW_LENGTH`, `UNPACK_SKIP_PIXELS`, `UNPACK_SKIP_ROWS`), höchstens `UP_PX` = 196 608 Punkte pro Bild, und macht im nächsten Bild dort weiter, wo es aufgehört hat (`__bc`). Solange Blöcke fehlen, wird das Bild neu gezeichnet (`rec`: `REC.v`), auch wenn das Spiel steht. Ganz neu laden (`__all`) nur bei `setGame` und beim ersten Mal.
+- **Gemessen:** 16 bis 46 statt 268 Mio. Punkte in 20 s; Bild nach dem Laden Stück für Stück gleich wie nach dem Laden des ganzen Bilds (Screenshot, mit und ohne Stücke). Nah (Zoom 4) und ganz weit (0.25) mit Stücken: 0 Bilder über 100 ms, 95 % unter 33 ms (vor heute weit weg: 95 % unter 67 ms).
+- **Nicht die Ursache:** Niemand sonst hatte seit dem Merge von «Stücke 4×4» gepusht. Die Ping-Pong-Regel (Szene 238: ein Reich verliert im Langen Spiel höchstens 20 % pro Sekunde) macht grosse Angriffe auf Reiche bewusst langsamer; das ist eine Regel, kein Ruckeln.
+
 ## Pixel-Version: Karte von weit weg genauer, Einstellung «Kartenschärfe», runde Grenzen mit Stücken 4×4 (17.12.2026, Szene 241)
 Wunsch Blackout: «Wenn man wegzoomt, sieht man die Map komplett verpixelt, auch die Gegner.» Ursache: Wo die Grafikkarte die Karte nicht zeichnet (Handy mit `?spar=g`, Rechner, deren WebGL der Browser nur in Software rechnet), stand weit weg seit Runde 12 ein Ersatzbild mit einem Punkt für 4 × 4 Felder (`View.lf`), und jeder Punkt zeigte nur das mittlere Feld. Küsten und Wald kamen in Klötzen, Grenzen (ein Feld breit) wurden in jedem vierten Punkt getroffen, kleine Länder zerfielen. Mit Grafikkarte (`MapGL`) war die Karte schon Feld für Feld genau. Mit dem Schalter «Stücke 4×4» hat es nichts zu tun.
 - **Neu:** Grösse des Ersatzbilds nach der Einstellung «Kartenschärfe» (Menü, Einstellungen; `cfg.schaerfe`, `?schaerfe=`; `G.lowF`, `G.SHARP` in `src/06_view.js`): «Sparsam» wie bisher (höchstens 1.5 Mio. Punkte, Erde 4 × 4), **«Normal» (Standard)** höchstens 6 Mio. Punkte (Erde 2 × 2, «Erde (leicht)» jedes Feld), «Fein» jedes Feld. Nie grösser als die grösste Textur der Grafikkarte. Umschalten wirkt sofort (`View.resharp`).
