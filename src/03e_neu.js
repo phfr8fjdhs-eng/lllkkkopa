@@ -196,6 +196,16 @@
   }
   G.NEUES = [
     {
+      n: 234, date: '17.12.2026', title: 'Langes Spiel: Krieg kostet mehr Gold', lang: true,
+      text: 'Ein Angriff auf ein anderes Land kostet jetzt 80 statt 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte, freies Land weiterhin nichts. Ein Angriff mit 100K Truppen kostet also 8K Gold pro Sekunde. Oben links siehst du, was dein Angriff gerade kostet und was der Krieg insgesamt gekostet hat.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 290, 150)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 30, function (Q) { const me = Q.me; me.troops = Math.max(me.troops, 1000000); Q.g.attack(me, Q.foe[0].id, me.troops * 0.2, -1, -1, 0); }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet, mit Gold pro Sekunde.', el: '#warBox' }]
+    },
+    {
       n: 233, date: '16.12.2026', title: 'Langes Spiel: sofort angreifen, Nationen warten zuerst', lang: true, lock: true,
       text: 'Du musst nicht mehr zuerst eine Uni bauen und forschen, bevor du andere Länder angreifen darfst: Nach der kurzen Schonfrist am Anfang geht es sofort. Die Nationen dagegen lassen dich am Anfang in Ruhe: Sie greifen Spieler und andere Nationen erst an, wenn ihre Städte zusammen 3 Stufen haben, spätestens nach 8 Minuten, oder wenn du sie zuerst angreifst. Hier greifst du Brenna gleich an.',
       map: { w: 300, h: 160, seed: 1233, shapes: [rect(10, 10, 290, 150)] },
@@ -264,7 +274,7 @@
     },
     {
       n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
-      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 50 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 80 Gold pro 1000 Truppen und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
       map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
       foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],

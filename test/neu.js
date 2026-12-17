@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  234: (g) => G.LANG.warGold === 8 && g.human.warSum > 0,   // (17.12.2026: war dearer, 80 per 1000 troops shown)
   231: (g) => g.nukes.some((n) => n.active && n.type === UT.CRUISE && n.owner === g.lv.foes[0]) || g.units.some((u) => u.active && u.type === UT.CRUISE && u.owner === g.lv.foes[0]),   // (plan 4 step 2: the nation answers from afar)
   233: (g) => { const h = g.human, b = g.lv.foes[0]; return g.mayWar(h, b) && !h.warOk && g.atWar(h, b); },
   232: (g) => { const b = g.lv.foes[0], l = g.human.lootTotal || 0; return !b.alive && l >= 150000 && l < 200000 && g.bounty(b) === 0; },   // (16.12.2026: the loot is the loser's gold only)

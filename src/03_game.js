@@ -215,12 +215,12 @@
     // gone almost at once
     pocketShare: 0.05, pocketAll: 200,
     // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
-    // costs warGold gold per 1000 of its troops a second (counted as inside, 50 per 1000 shown) (on a bot warBot of it, free land nothing);
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 80 per 1000 shown; 17.12.2026: 8, was 5) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 5, warBot: 0.5, warStarve: 0.05, warReset: 200
+    warGold: 8, warBot: 0.5, warStarve: 0.05, warReset: 200
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };

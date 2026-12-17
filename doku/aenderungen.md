@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Krieg kostet mehr Gold (17.12.2026, Szene 234)
+Wunsch: «dass der Krieg noch ein bisschen mehr Gold kostet». `G.LANG.warGold` 5 → 8: ein laufender Angriff auf ein Reich kostet 80 statt 50 Gold pro 1000 angezeigte Truppen und Sekunde (100K Truppen: 8K pro Sekunde), gegen Bots die Hälfte, freies Land nichts. Nationen schicken dadurch weniger Truppen (nur was sie 30 s lang bezahlen können, `G.AI_WAR_SECS`). Szene 226 nennt die neue Zahl.
+
 ## Pixel-Version: Bauleiste wieder mit einfachen Zeichen (16.12.2026)
 Wunsch: unten in der Bauleiste waren 3D-Bilder statt richtiger Symbole. Jetzt wieder die einfachen Zeichen wie früher (`svg(icon)` statt `pxIcon` in `hotbar`, `src/07_ui.js`). Baumenü und Ausbaukarte unverändert.
 - **Nur vorläufig:** Später kommen eigene Pixel-Symbole. Wer am Pixel-Stil arbeitet, darf diese Zeichen ersetzen (Hinweis «HOTBAR SIGNS» im Code).
