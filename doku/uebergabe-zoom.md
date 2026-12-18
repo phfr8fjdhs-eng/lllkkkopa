@@ -49,3 +49,4 @@ Auf dem Branch dazugekommen (Commits `a503519`, `d3a9c66`, `a4ad6cf`, Szene `3ba
 - Eine Kachel erscheint auf der Grafikkarte erst mit ihrer Überlagerung; keine Teilstücke ohne Grenzen mehr.
 - Szene 242, Eintrag in `aenderungen.md`, Tests grün (Liste dort).
 - Noch offen: das einzelne lange Bild (39 bis 59 ms) um Zoom 3.5 bis 5, Ursache nicht gefunden (was ausgeschlossen ist, steht in `aenderungen.md`); die grobe Landschaft etwas heller als die Kacheln.
+- Nachtrag gleicher Tag: ganz aussen wieder die alte Karte (bis Zoom etwa 0.9 nur sie), dann stetiger Übergang zur Regel der Landschaft bis Zoom 2.1, dann die Kacheln (`aenderungen.md`, «ganz aussen wieder die alte Karte»).
