@@ -687,6 +687,7 @@
   View.prototype.ground = function () {
     const map = this.map;
     if (this.base) return this.base;
+    this.basePal = null;
     if (map.cover) this.base = worldColors(map, this.lf);
     else if (this.lf > 1) {
       this.base = new Uint32Array(this.picW * this.picH);
@@ -695,7 +696,28 @@
       this.base = new Uint32Array(map.N);
       for (let i = 0; i < map.N; i++) this.base[i] = terrainColor(map, i);
     }
+    if (!this.glOn) this.packBase();
     return this.base;
+  };
+  // 18.12.2026: the ground of the 2D picture as a number per tile (or pixel) into a table of its
+  // colours, View.basePal: a few thousand colours, 2 bytes a tile instead of 4 (the Earth on a phone,
+  // every tile since 17.12.2026: 7.7 MB instead of 15.5). Not for the map on the graphics card, which
+  // takes the colours themselves (src/06b_gl.js); with more than 65 535 colours the colours stay
+  View.prototype.packBase = function () {
+    // (a small table with open addressing, colour → number: a Map took 360 ms on a phone, CPU 4×)
+    const b = this.base, n = b.length, ix = new Uint16Array(n), pal = [], HK = new Int32Array(1 << 17), HV = new Int32Array(1 << 17), HM = (1 << 17) - 1;
+    let last = -1, li = 0;
+    for (let i = 0; i < n; i++) {
+      const c = b[i];
+      if (c !== last) {
+        let h = Math.imul(c, -1640531535) >>> 15;
+        while (HV[h] !== 0 && HK[h] !== (c | 0)) h = (h + 1) & HM;   // (HV: number + 1, 0 an empty place)
+        if (HV[h] === 0) { if (pal.length === 65535) return; HK[h] = c | 0; HV[h] = pal.length + 1; pal.push(c); }
+        last = c; li = HV[h] - 1;
+      }
+      ix[i] = li;
+    }
+    this.base = ix; this.basePal = Uint32Array.from(pal);
   };
   View.prototype.setMap = function (map) {
     this.map = map; this.game = null; this.shown = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
@@ -727,11 +749,15 @@
     // (the pixel page's WebGL loads only the changed blocks, a few each frame: src/06j_pixworld.js bindTex)
     mc.__px = this.img.data; mc.__blk = BLK; mc.__bw = (this.picW + BLK - 1) >> BSH; mc.__bd = new Uint8Array(mc.__bw * ((this.picH + BLK - 1) >> BSH)); mc.__bn = 0; mc.__bc = 0; mc.__all = 0;
     this.paintAll();
-    this.mctx.putImageData(this.img, 0, 0);
+    // (18.12.2026: on the pixel page with WebGL its texture is loaded from __px, src/06j_pixworld.js
+    // bindTex; the canvas itself stays empty, without memory behind it (the Earth on a phone: 16 MB),
+    // until a frame without WebGL draws it: __stale)
+    if (this.pixGL) mc.__stale = 1; else this.mctx.putImageData(this.img, 0, 0);
   };
   // the ground, and the realms over it
   View.prototype.paintAll = function () {
-    this.px.set(this.ground());
+    const bs = this.ground(), pal = this.basePal;
+    if (pal) { const px = this.px; for (let i = 0; i < px.length; i++) px[i] = pal[bs[i]]; } else this.px.set(bs);
     const g = this.game;
     if (!g) return;
     this.softAll();
@@ -771,7 +797,7 @@
     if (this.glm) this.glm.setGame(game);
     else {
       this.paintAll();
-      this.mctx.putImageData(this.img, 0, 0);
+      if (this.mc.__stale) { /* (loaded from __px, View.picture) */ } else this.mctx.putImageData(this.img, 0, 0);
       this.mc.__v = (this.mc.__v || 0) + 1; this.mc.__all = 1;
     }
     game.dirtyN = 0; game.dirtyFlag.fill(0);
@@ -782,7 +808,7 @@
   // the same numbers; test/gl.js compares the two.
   View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.pickOf(i)); } else this.px[t] = this.color(t); };
   View.prototype.color = function (t) {
-    const g = this.game, own = this.shown || g.owner, o = own[t], b = (this.base || this.ground())[this.lf > 1 ? this.lowOf(t) : t];
+    const g = this.game, own = this.shown || g.owner, o = own[t], bs = this.base || this.ground(), bi = bs[this.lf > 1 ? this.lowOf(t) : t], b = this.basePal ? this.basePal[bi] : bi;
     if (!o) {
       if (!g.fallout[t]) return b;
       return pack(((b & 255) * 120 + 104 * 136) >> 8, (((b >>> 8) & 255) * 120 + 214 * 136) >> 8, (((b >>> 16) & 255) * 120 + 78 * 136) >> 8);
@@ -1083,12 +1109,11 @@
       if ((j & 3) === 0 && performance.now() - t0 > SOFT_RUN_MS) break;
     }
     spl.copyWithin(0, j, this.spn); this.spn -= j; this.srun -= j;
-    // paint: each tile or pixel once (a mark with the number of this run)
+    // paint: each tile or pixel once (a bit per tile or pixel, cleared again after; 18.12.2026: a bit,
+    // not a byte with the number of the run: the Earth on a phone 0.5 MB instead of 4 MB)
+    const tn = (LF > 1 ? PW * this.picH : g.N) + 31 >> 5;
     let tm = this.smk;
-    const tn = LF > 1 ? PW * this.picH : g.N;
-    if (!tm || tm.length !== tn) { tm = this.smk = new Uint8Array(tn); this.stg = 0; }
-    const tg = this.stg = this.stg % 255 + 1;
-    if (tg === 1) tm.fill(0);
+    if (!tm || tm.length !== tn) tm = this.smk = new Uint32Array(tn);
     let pd = this.pend;
     if (!pd || pd.length !== bw * bh) pd = this.pend = new Uint8Array(bw * bh);
     for (let k = 0; k < cn; k++) {
@@ -1098,17 +1123,26 @@
         if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
         let x = xx, y = yy;
         if (LF > 1) {
-          const sx = (xx / LF) | 0, sy = (yy / LF) | 0, i = sy * PW + sx;
-          if (tm[i] === tg) continue;
-          tm[i] = tg;
+          const sx = (xx / LF) | 0, sy = (yy / LF) | 0, i = sy * PW + sx, b = 1 << (i & 31);
+          if (tm[i >> 5] & b) continue;
+          tm[i >> 5] |= b;
           this.px[i] = this.color(this.pickOf(i)); x = sx; y = sy;
         } else {
-          const q = yy * W + xx;
-          if (tm[q] === tg) continue;
-          tm[q] = tg;
+          const q = yy * W + xx, b = 1 << (q & 31);
+          if (tm[q >> 5] & b) continue;
+          tm[q >> 5] |= b;
           this.px[q] = this.color(q);
         }
         pd[(y >> BSH) * bw + (x >> BSH)] = 1;
+      }
+    }
+    // the bits cleared (every one set above lies in a word reached here)
+    for (let k = 0; k < cn; k++) {
+      const q0 = al[k], x0 = q0 % W, y0 = (q0 - x0) / W;
+      for (let r = 0; r < 5; r++) {
+        const xx = r === 1 ? x0 - 1 : r === 2 ? x0 + 1 : x0, yy = r === 3 ? y0 - 1 : r === 4 ? y0 + 1 : y0;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        tm[(LF > 1 ? ((yy / LF) | 0) * PW + ((xx / LF) | 0) : yy * W + xx) >> 5] = 0;
       }
     }
     if (cn) this.pendN = 1;
@@ -1126,7 +1160,7 @@
         while (ex + 1 < bw && mk[row + ex + 1]) ex++;
         for (let k = bx; k <= ex; k++) { mk[row + k] = 0; if (bd && !bd[row + k]) { bd[row + k] = 1; mc.__bn++; } }   // (the blocks its texture still lacks)
         const x = bx * BLK;
-        this.mctx.putImageData(this.img, 0, 0, x, y, Math.min(W, (ex + 1) * BLK) - x, h);
+        if (!mc.__stale) this.mctx.putImageData(this.img, 0, 0, x, y, Math.min(W, (ex + 1) * BLK) - x, h);
         bx = ex;
       }
     }
@@ -1408,6 +1442,7 @@
       else {
         ctx.setTransform(z * dpr * LF, 0, 0, z * dpr * LF, ox * dpr, oy * dpr);
         ctx.imageSmoothingEnabled = z < 1.5;
+        if (this.mc.__stale) { this.mctx.putImageData(this.img, 0, 0); this.mc.__stale = 0; }   // (WebGL gone: the canvas now holds the picture, View.picture)
         ctx.drawImage(this.mc, 0, 0);
       }
     }

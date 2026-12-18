@@ -2024,11 +2024,12 @@
   // the changed blocks of the plain map into its bound texture, runs of blocks in a row as one piece,
   // from where the last frame stopped, until UP_PX points; true when none is left
   const UP_PX = 196608;
+  function pxU8(img) { const px = img.__px; return img.__pu && img.__pu.buffer === px.buffer ? img.__pu : (img.__pu = new Uint8Array(px.buffer, px.byteOffset, px.length)); }
   function upBlocks(gl, img) {
     const bd = img.__bd, bw = img.__bw, B = img.__blk, W = img.width, H = img.height, n = bd.length;
     if (!img.__bn) return true;
     let left = UP_PX, i = img.__bc % n, seen = 0;
-    const px = img.__px, pu = img.__pu && img.__pu.buffer === px.buffer ? img.__pu : (img.__pu = new Uint8Array(px.buffer, px.byteOffset, px.length));
+    const pu = pxU8(img);
     gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W);
     while (seen < n && left > 0 && img.__bn > 0) {
       if (!bd[i]) { i++; seen++; if (i >= n) i = 0; continue; }
@@ -2065,7 +2066,8 @@
         if (upBlocks(gl, img)) e.v = v;
       } else {
         GLX.upPx += img.width * img.height;
-        try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
+        if (img.__px) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, img.width, img.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pxU8(img));   // (the plain map: from its pixels, its canvas may be empty, View.picture)
+        else try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (err) { gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[unit] = null; return null; }   // (a closed bitmap)
         if (img.__bd) { img.__bd.fill(0); img.__bn = 0; img.__all = 0; }
       }
       if (e.v < 0) { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }

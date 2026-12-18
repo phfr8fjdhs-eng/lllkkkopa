@@ -4,6 +4,22 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Pixel-Version: weniger Speicher für die genauere Karte (18.12.2026, Nachtrag zu Szene 241)
+Wunsch Blackout: «Schau nach, ob du das noch mehr minimieren kannst, und wie viel jetzt und wie viel vorhin.» Gemessen mit Handy-Einstellungen (390 × 844, `?spar=kgl`, Erde leicht, Langes Spiel, Zufall mit festem Startwert, nach 30 s und zweimal Aufräumen des Speichers; alle Teile des Browsers zusammen, je zwei Läufe; Skript nicht im Repo):
+
+| Stand | Stücke 4×4 an | aus |
+| --- | --- | --- |
+| d1acd88 (vor der genaueren Karte) | 958–974 MB | 940–948 MB |
+| 7628ed3 (genauere Karte, Ruckeln behoben) | 1033–1037 MB | 992–994 MB |
+| **neu** | 999–1010 MB | 943–977 MB |
+
+Mehr als vor der genaueren Karte also noch etwa 35 MB mit Stücken und 15 bis 20 MB ohne (vorher 70 und 50). Was bleibt, braucht die Karte Feld für Feld: das Bild (15.5 statt 3.9 MB), seine Textur auf der Grafikkarte (15.5 statt 3.9 MB), die Bodenfarben (7.7 statt 3.9 MB) und mit Stücken die runden Grenzen (`shown`, 7.7 MB). Wer weniger will, wählt «Sparsam».
+- **Neu:** Auf der Pixel-Seite mit WebGL bleibt der Canvas des Ersatzbilds leer (`mc.__stale`, `View.picture`). Die Textur lädt direkt aus den Punkten (`pxU8` in `bindTex` und `upBlocks`, `src/06j_pixworld.js`). Erst wenn ein Bild ohne WebGL gezeichnet wird (Grafikkarte verloren, ein Spiel ohne Langes Spiel), füllt `View.draw` ihn einmal ganz. Spart etwa 16 MB und das `putImageData` in `View.putBlocks` (4 bis 6 ms alle 300 ms).
+- **Neu:** Bodenfarben als Nummer in eine Farbtabelle (`View.packBase`, `View.basePal`): die Erde hat 311 verschiedene, 2 statt 4 Byte pro Feld (7.7 MB weniger). Nur für das 2D-Bild, die Karte auf der Grafikkarte bekommt weiter die Farben selbst. Über 65 535 Farben bleibt alles wie vorher. Umrechnen beim Laden 26 ms, mit CPU 4× 117 ms (Tabelle mit offener Adressierung; mit einer `Map` 364 ms).
+- **Neu:** `View.softRun` merkt sich gemalte Felder mit einem Bit statt einem Byte (`smk`, nachher wieder gelöscht): 0.5 statt 4 MB.
+- **Geprüft:** Textur von der Grafikkarte zurückgelesen gleich den Punkten im Speicher, Punkte gleich `View.color` jedes Felds, runde Grenzen gleich einer frischen Rechnung aller Stücke: 0 Abweichungen, mit und ohne Stücke, Handy (Erde leicht, jedes Feld) und Rechner ohne Grafikkarte (grosse Erde, «Normal» 2 × 2, «Sparsam» 4 × 4). Grafikkarte mitten im Spiel verloren (`WEBGL_lose_context`): Karte sofort wieder da, gleich wie vorher. `packBase` mit Weiss, genau 65 535 und 70 000 Farben. Ruckeln (CPU 4×, Angriffe): 0 Bilder über 100 ms, 95 % unter 50 ms, wie vor der genaueren Karte oder besser. `test/schnell.js`, `test/gl.js`, `test/worker.js` (Pixel, mit und ohne Stücke), `test/pixgleich.js` gegen `main`: alles gut.
+- **Nebenbei:** Eine erste Prüfung meldete 7000 falsche Felder bei den runden Grenzen. Das hatte sie selbst verursacht: `paintAll` mitten im Spiel löscht die wartenden Stücke (`softAll`). In der Pause und ohne das ist alles gleich.
+
 ## Pixel-Version: Ruckeln nach der genaueren Karte behoben (17.12.2026, Nachtrag zu Szene 241)
 Meldung Blackout am selben Abend: «Seit der Sitzung buggt das ganze Game herum, es laggt und klappt nicht richtig, wenn man angreift.» Gemessen mit Handy-Einstellungen (390 × 844, `?spar=kgl`, Erde leicht, Langes Spiel, CPU 4×, alle 1.5 s ein Angriff, 20 s; Skript nicht im Repo), Stand für Stand von heute:
 
