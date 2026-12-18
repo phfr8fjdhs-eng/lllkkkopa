@@ -13,6 +13,7 @@ const SEEN = {
   300: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (17.12.2026, plan 5: the attack takes cells of G.CELL x G.CELL)
   240: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'); if (s.v0 === undefined) { s.v0 = v.tiles; s.prev = v.tiles; s.worst = 0; } if (s.prev > 0) s.worst = Math.max(s.worst, (s.prev - v.tiles) / s.prev); s.prev = v.tiles; return v.tiles < s.v0 * 0.5 && s.worst <= 0.21; },   // (17.12.2026: a realm loses at most G.LANG.lossMax of its land a second; checked every second)
   242: (g) => SEEN[181](g),   // (18.12.2026: the far map by the landscape's rule, a tile only with its overlay; on the page only, test/flackern.js, the films in doku/aenderungen.md; same map as 196)
+  241: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return SEEN[181](g) && g.zell && f.tiles < s.t0; },   // (17.12.2026: the small plain map of the pixel page finer, «Kartenschärfe», soft pieces; the soft borders on the page only; same map as 196)
   239: (g) => SEEN[181](g),   // (17.12.2026: no gap of a pixel between the landscape's tiles while zooming; on the page only, test/kachelnaht.js; same map as 196)
   238: (g) => SEEN[181](g),   // (17.12.2026: the buildings at the landscape's scale while the zoom glides; on the page only, test/flackern.js; same map as 196)
   237: (g) => g.human.tiles > 2500,   // (17.12.2026: the overlays of the pixel tiles in rounds; on the page only, test/grenznaht.js)

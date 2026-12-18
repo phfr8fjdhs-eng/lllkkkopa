@@ -540,7 +540,7 @@ void main() {
   // A change reaches 6 tiles around it, so the tiles are coloured anew in squares of 8 x 8 (m8).
   const SOFT_MS = 350, SOFT_MIN = 200, SOFT_MAX = 1000, SOFT_SAME = 80;
   MapGL.prototype.softSetup = function (g) {
-    this.soft = !!(g && g.zell && G.VARIANT !== 'pixel');
+    this.soft = !!(g && g.zell);   // (17.12.2026: the pixel page too, its map far out; before it showed the steps)
     if (!this.soft) { this.bo = this.bd = this.m8 = null; this.anim = null; return; }
     const map = this.map, W = map.W, H = map.H, BW = this.BW4 = Math.ceil(W / CELL), BH = this.BH4 = Math.ceil(H / CELL), own = g.owner;
     this.bo = new Uint16Array(BW * BH); this.bd = new Uint16Array(BW * BH * 4);

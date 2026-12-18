@@ -210,6 +210,19 @@
   }
   G.NEUES = [
     {
+      n: 241, date: '17.12.2026', title: 'Pixel-Version: Karte von weit weg genauer, runde Grenzen mit Stücken 4×4', lang: true, pixel: true, zellen: true,
+      text: 'Wo die Grafikkarte die Karte nicht zeichnet (Handy, Rechner ohne Grafikkarte), stand weit weg ein Bild mit einem Punkt für 4 × 4 Felder: Küsten und Wälder in Klötzen, die Länder der Gegner in Flecken ohne Grenze. Jetzt ist es ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld, und Grenzen und kleine Länder bleiben sichtbar. Unter Menü, Einstellungen, «Kartenschärfe» wählst du «Sparsam», «Normal» oder «Fein». Mit «Stücke 4×4» rechnet das Spiel weiter in Stücken, die Karte zeigt die Grenzen aber rund statt als Treppen, auf jedem Gerät. Hier gleitet die Ansicht hinein und hinaus, alle 25 s greifst du Varnholm an.',
+      map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },
+      me: { x: 300, y: 260, box: [0, 0, 450, 600], troops: 60000, gold: 1000000,
+        build: [[UT.CITY, 300, 200, 30], [UT.CITY, 360, 330, 10], [UT.CITY, 230, 400, 5], [UT.FACTORY, 250, 250, 2], [UT.SAM, 330, 160, 3]] },
+      foes: [{ name: 'Varnholm', x: 600, y: 200, box: [450, 0, 900, 300], troops: 60000, build: [[UT.CITY, 610, 210, 12]] },
+        { name: 'Brenna', x: 600, y: 420, box: [450, 300, 900, 600], troops: 60000, build: [[UT.CITY, 580, 410, 7]] }],
+      allow: ALL, quest: none,
+      look: glideTour,
+      loop: [6, 25, function (Q) { if (Q.me.troops < 40000) Q.me.troops = 60000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.5, -1, -1, 0); }],
+      tips: [{ text: 'Menü, Einstellungen, «Kartenschärfe»: wie genau die Karte von weit weg ist.', el: '#bMenu' }]
+    },
+    {
       n: 300, date: '17.12.2026', title: 'Langes Spiel: Land fällt in Stücken (Test)', lang: true, zellen: true,
       text: 'Test für Plan 5, Schalter «Stücke 4×4 (Test, Langes Spiel)» auf dem Startbildschirm, auch in der Pixel-Version (oder ?zellen=1 in der Adresse): Ein Angriff nimmt ein Stück von 4 × 4 Feldern auf einmal, das Spiel rechnet so weniger. Im normalen Langen Spiel zeichnet die Grafikkarte die Grenze trotzdem weich, und ein Stück füllt sich von der Seite des Angreifers her. In der Pixel-Version sieht man die Stücke noch kantig, die weiche Anzeige kommt dort später. Ohne Schalter bleibt alles wie bisher.',
       map: { w: 200, h: 100, seed: 990, shapes: [rect(20, 20, 180, 80)] },

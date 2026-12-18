@@ -28,6 +28,8 @@ Bis Schwanasa zustimmt, liegt diese Tafel auf dem Branch `plan5/tafel`, und alle
 | 2.3 Überlagerung als Shader | frei | | | | | braucht 1.2 und 2.2 |
 | 2.4 Atlas | frei | | | | | braucht 2.3 |
 
+**Nachtrag 17.12. (Anzeige, ausserhalb der Schritte):** Mit Schalter zeigt jetzt auch die Pixel-Version weit weg runde Grenzen statt Treppen, mit Grafikkarte (`softSetup` in `src/06b_gl.js`, vorher dort ausgeschaltet) und ohne (Handy: `View.shown`, `softRun` in `src/06_view.js`). Szene 241, Messungen in `aenderungen.md`.
+
 ## Reservierte Szenennummern (300 bis 329)
 
 | Nummer | Schritt | Inhalt |

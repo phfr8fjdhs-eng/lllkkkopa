@@ -518,11 +518,176 @@
   // smaller each way (View.lf; on the Earth 4: 1400 × 726 instead of 5600 × 2902, 4 instead of 62 MB
   // each for the ground colours, the picture and its canvas). Each of its pixels shows the middle
   // tile of its LF × LF (View.repOf), with the realms (the small map of the countries, round 12 block 2).
+  // 17.12.2026 (Blackout: «weit weg ist die Map komplett verpixelt, auch die Gegner»): the setting
+  // «Kartenschärfe» (menu, settings; cfg.schaerfe, ?schaerfe=) sets how small that picture may be:
+  // the most pixels it may have (0: every tile). «normal» 6 million: the Earth at 2 (2800 × 1451, about
+  // 48 instead of 12 MB), «Erde (leicht)» at 1, every tile; «spar» as round 12 (the Earth at 4); «fein»
+  // every tile (the Earth about 190 MB). Never larger than the graphics card's largest texture when the
+  // landscape's own WebGL shows it. Display only.
+  G.SHARP = { spar: 1.5e6, normal: 6e6, fein: 0 };
+  G.mapSharp = 'normal';
+  G.lowF = function (W, H, texMax) {
+    const n = G.SHARP[G.mapSharp] === undefined ? G.SHARP.normal : G.SHARP[G.mapSharp];
+    let f = n ? Math.max(1, Math.ceil(Math.sqrt(W * H / n))) : 1;
+    if (texMax > 0) while (Math.ceil(W / f) > texMax || Math.ceil(H / f) > texMax) f++;
+    return f;
+  };
   View.prototype.lowOf = function (t) { const W = this.map.W, F = this.lf, x = t % W, y = (t - x) / W; return ((y / F) | 0) * this.picW + ((x / F) | 0); };
   View.prototype.repOf = function (i) { const F = this.lf, x = i % this.picW, y = (i - x) / this.picW; return Math.min(this.map.H - 1, y * F + (F >> 1)) * this.map.W + Math.min(this.map.W - 1, x * F + (F >> 1)); };
+  // 17.12.2026 (Blackout: «es rechnet 4 × 4, aber es soll einfach ein Bild drüber machen»): with the
+  // switch «Stücke 4×4» (game.zell) the realms grow in pieces of G.CELL × G.CELL tiles, and the map
+  // showed their steps. The map on the graphics card has drawn them soft since 14.12.2026 (SOFT_FN in
+  // src/06b_gl.js: the nine nearest pieces vote); this picture, the pixel page without it (phones), now
+  // does the same: View.shown holds the owner each tile shows (as soft() there, without the wave of a
+  // piece just taken and without the wiggle), View.color and View.pickOf read it. Display only.
+  const SV_ID = new Int32Array(10), SV_W = new Float64Array(10);
+  View.prototype.softOn = function () { const g = this.game; return !!(g && g.zell && G.VARIANT === 'pixel' && !this.glm && g.map.land); };
+  View.prototype.softAt = function (x, y) {
+    const g = this.game, own = g.owner, land = g.map.land, W = g.W, H = g.H, C = G.CELL, t = y * W + x;
+    if (!land[t]) return 0;
+    const c = own[t];
+    const fx = (x + 0.5) / C - 0.5, fy = (y + 0.5) / C - 0.5, cx = Math.floor(fx + 0.5), cy = Math.floor(fy + 0.5), ax = fx - cx + 0.5, ay = fy - cy + 0.5;
+    let nu = 0, tw = 0;
+    for (let ky = 0; ky < 3; ky++) {
+      const wy = ky === 0 ? 0.5 * (1 - ay) * (1 - ay) : ky === 1 ? 0.5 + ay * (1 - ay) : 0.5 * ay * ay;
+      const by = (cy + ky - 1) * C, py = y < by ? by : y > by + C - 1 ? by + C - 1 : y;
+      if (py < 0 || py >= H) continue;
+      for (let kx = 0; kx < 3; kx++) {
+        const bx = (cx + kx - 1) * C, px = x < bx ? bx : x > bx + C - 1 ? bx + C - 1 : x;
+        if (px < 0 || px >= W) continue;
+        const q = py * W + px;
+        if (!land[q]) continue;
+        const w = (kx === 0 ? 0.5 * (1 - ax) * (1 - ax) : kx === 1 ? 0.5 + ax * (1 - ax) : 0.5 * ax * ax) * wy, id = own[q];
+        tw += w;
+        let j = 0;
+        while (j < nu && SV_ID[j] !== id) j++;
+        if (j === nu) { SV_ID[nu] = id; SV_W[nu] = 0; nu++; }
+        SV_W[j] += w;
+      }
+    }
+    if (tw < 0.75) { let j = 0; while (j < nu && SV_ID[j] !== c) j++; if (j === nu) { SV_ID[nu] = c; SV_W[nu] = 0; nu++; } SV_W[j] += 0.75 - tw; }
+    let best = c, bw = -1;
+    for (let j = 0; j < nu; j++) if (SV_W[j] > bw || (SV_W[j] === bw && SV_ID[j] === c)) { bw = SV_W[j]; best = SV_ID[j]; }
+    return best;
+  };
+  // the shown owner of the tiles of piece (nx, ny) anew. Inside a realm (the middle tiles of the piece
+  // and of the eight round it all of one owner, all land) every tile shows its own owner, without the
+  // vote. chg: a list the tiles whose shown owner changed go into (or null); returns its new length
+  View.prototype.softPiece = function (nx, ny, chg, cn) {
+    const g = this.game, own = g.owner, land = g.map.land, W = g.W, H = g.H, C = G.CELL, h = C >> 1, sh = this.shown;
+    const x0 = nx * C, y0 = ny * C, x1 = Math.min(W, x0 + C), y1 = Math.min(H, y0 + C);
+    let one = x0 >= C && y0 >= C && x0 + 2 * C <= W && y0 + 2 * C <= H;
+    const o = one ? own[(y0 + h) * W + x0 + h] : 0;
+    for (let dy = -1; dy <= 1 && one; dy++) for (let dx = -1; dx <= 1 && one; dx++) { const q = (y0 + dy * C + h) * W + x0 + dx * C + h; one = land[q] === 1 && own[q] === o; }
+    const WT = softTab(C);
+    for (let y = y0; y < y1; y++) {
+      const jy = (y - y0) * 3, wy0 = WT ? WT[jy] : 0, wy1 = WT ? WT[jy + 1] : 0, wy2 = WT ? WT[jy + 2] : 0;
+      for (let x = x0; x < x1; x++) {
+        const t = y * W + x;
+        let v;
+        if (!land[t]) v = 0;
+        else if (one) v = own[t];
+        else if (!WT) v = this.softAt(x, y);
+        else {
+          // (as View.softAt, unrolled: with pieces of 4 every tile of a piece votes with the 3 × 3 round
+          // it, from each the tile nearest to this one, the weights of its place in the piece, softTab)
+          const c = own[t], jx = (x - x0) * 3;
+          let nu = 0, tw = 0;
+          for (let ky = 0; ky < 3; ky++) {
+            const py = ky === 0 ? y0 - 1 : ky === 2 ? y0 + C : y;
+            if (py < 0 || py >= H) continue;
+            const wy = ky === 0 ? wy0 : ky === 1 ? wy1 : wy2, row = py * W;
+            for (let kx = 0; kx < 3; kx++) {
+              const px = kx === 0 ? x0 - 1 : kx === 2 ? x0 + C : x;
+              if (px < 0 || px >= W) continue;
+              const q = row + px;
+              if (!land[q]) continue;
+              const w = WT[jx + kx] * wy, id = own[q];
+              tw += w;
+              let j = 0;
+              while (j < nu && SV_ID[j] !== id) j++;
+              if (j === nu) { SV_ID[nu] = id; SV_W[nu] = 0; nu++; }
+              SV_W[j] += w;
+            }
+          }
+          if (tw < 0.75) { let j = 0; while (j < nu && SV_ID[j] !== c) j++; if (j === nu) { SV_ID[nu] = c; SV_W[nu] = 0; nu++; } SV_W[j] += 0.75 - tw; }
+          v = c;
+          if (nu > 1 || SV_ID[0] !== c) { let bw = -1; for (let j = 0; j < nu; j++) if (SV_W[j] > bw || (SV_W[j] === bw && SV_ID[j] === c)) { bw = SV_W[j]; v = SV_ID[j]; } }
+        }
+        if (sh[t] !== v) { sh[t] = v; if (chg) { if (cn === chg.length) { const c2 = new Int32Array(cn * 2); c2.set(chg); chg = this.schg = c2; } chg[cn++] = t; } }
+      }
+    }
+    return cn;
+  };
+  // the weights of View.softAt per place j in a piece (j * 3 + k, k the piece left, own, right), when
+  // every tile of a piece votes with the 3 × 3 round its own (so with C = 4); else null (softAt itself)
+  let SOFT_TAB = null, SOFT_TC = -1;
+  function softTab(C) {
+    if (SOFT_TC === C) return SOFT_TAB;
+    SOFT_TC = C; SOFT_TAB = new Float64Array(C * 3);
+    for (let j = 0; j < C; j++) {
+      const f = (j + 0.5) / C - 0.5, ci = Math.floor(f + 0.5), a = f - ci + 0.5;
+      if (ci !== 0) { SOFT_TAB = null; break; }
+      SOFT_TAB[j * 3] = 0.5 * (1 - a) * (1 - a); SOFT_TAB[j * 3 + 1] = 0.5 + a * (1 - a); SOFT_TAB[j * 3 + 2] = 0.5 * a * a;
+    }
+    return SOFT_TAB;
+  }
+  // every tile's shown owner (at the start, a new picture); null when the switch is off
+  View.prototype.softAll = function () {
+    this.spn = 0; this.srun = 0; if (this.sp) this.sp.fill(0);   // (all anew: nothing waits for View.softRun)
+    if (!this.softOn()) { this.shown = null; return; }
+    const g = this.game, W = g.W, H = g.H, own = g.owner, sh = this.shown && this.shown.length === g.N ? this.shown : (this.shown = new Uint16Array(g.N));
+    sh.fill(0);
+    // (only near the land of a realm: a tile with no owned tile within two pieces shows no one)
+    const C = G.CELL, CW = Math.ceil(W / C), CH = Math.ceil(H / C), cell = new Uint8Array(CW * CH);
+    for (let t = 0; t < g.N; t++) if (own[t]) { const x = t % W; cell[((((t - x) / W) / C) | 0) * CW + ((x / C) | 0)] = 1; }
+    for (let cy = 0; cy < CH; cy++) for (let cx = 0; cx < CW; cx++) {
+      let near = false;
+      for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2 && !near; dx++) { const nx = cx + dx, ny = cy + dy; near = nx >= 0 && ny >= 0 && nx < CW && ny < CH && cell[ny * CW + nx] === 1; }
+      if (!near) continue;
+      this.softPiece(cx, cy, null, 0);
+    }
+  };
+  // 17.12.2026: the tile a pixel of the small picture shows (with a game). Until now always the middle
+  // one: a border (one tile wide) was hit once in LF times, small realms fell apart into specks. Now
+  // a border tile of the LF × LF first, then the middle when it is owned, then any owned tile; else
+  // the middle (the ground). So the borders and every realm stay, at most LF - 1 tiles wider.
+  View.prototype.pickOf = function (i) {
+    const g = this.game, c = this.repOf(i);
+    if (!g) return c;
+    const own = this.shown || g.owner, W = g.W, H = g.H, F = this.lf, x0 = (i % this.picW) * F, y0 = ((i - (i % this.picW)) / this.picW) * F;
+    const x1 = Math.min(W, x0 + F), y1 = Math.min(H, y0 + F);
+    let any = -1;
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0, t = y * W + x0; x < x1; x++, t++) {
+        const o = own[t];
+        if (!o) continue;
+        if ((x > 0 && own[t - 1] !== o) || (x < W - 1 && own[t + 1] !== o) || (y > 0 && own[t - W] !== o) || (y < H - 1 && own[t + W] !== o)) return t;
+        if (any < 0) any = t;
+      }
+    }
+    return own[c] || any < 0 ? c : any;
+  };
+  // the setting «Kartenschärfe» changed: the small picture made again at its new size (only on the
+  // pixel page without the map on the graphics card; with it every tile is drawn anyway)
+  View.prototype.resharp = function () {
+    if (!this.map || this.glm || this.glOn || G.VARIANT !== 'pixel') return false;
+    const lf = this.lowSize(this.map);
+    if (lf === this.lf) return false;
+    this.lf = lf; this.picW = Math.ceil(this.map.W / lf); this.picH = Math.ceil(this.map.H / lf);
+    this.base = null; this.blk = null; this.pend = null; this.pendN = 0;
+    if (this.mc && G.PixWorld && G.PixWorld.glForget) G.PixWorld.glForget(this.mc);
+    this.ground(); this.picture();
+    if (G.PixWorld && G.PixWorld.ctyReset) G.PixWorld.ctyReset();
+    return true;
+  };
+  View.prototype.lowSize = function (map) {
+    return G.lowF(map.W, map.H, this.pixGL && G.PixWorld && G.PixWorld.glMaxTex ? G.PixWorld.glMaxTex() : 0);
+  };
   View.prototype.ground = function () {
     const map = this.map;
     if (this.base) return this.base;
+    this.basePal = null;
     if (map.cover) this.base = worldColors(map, this.lf);
     else if (this.lf > 1) {
       this.base = new Uint32Array(this.picW * this.picH);
@@ -531,11 +696,32 @@
       this.base = new Uint32Array(map.N);
       for (let i = 0; i < map.N; i++) this.base[i] = terrainColor(map, i);
     }
+    if (!this.glOn) this.packBase();
     return this.base;
   };
+  // 18.12.2026: the ground of the 2D picture as a number per tile (or pixel) into a table of its
+  // colours, View.basePal: a few thousand colours, 2 bytes a tile instead of 4 (the Earth on a phone,
+  // every tile since 17.12.2026: 7.7 MB instead of 15.5). Not for the map on the graphics card, which
+  // takes the colours themselves (src/06b_gl.js); with more than 65 535 colours the colours stay
+  View.prototype.packBase = function () {
+    // (a small table with open addressing, colour → number: a Map took 360 ms on a phone, CPU 4×)
+    const b = this.base, n = b.length, ix = new Uint16Array(n), pal = [], HK = new Int32Array(1 << 17), HV = new Int32Array(1 << 17), HM = (1 << 17) - 1;
+    let last = -1, li = 0;
+    for (let i = 0; i < n; i++) {
+      const c = b[i];
+      if (c !== last) {
+        let h = Math.imul(c, -1640531535) >>> 15;
+        while (HV[h] !== 0 && HK[h] !== (c | 0)) h = (h + 1) & HM;   // (HV: number + 1, 0 an empty place)
+        if (HV[h] === 0) { if (pal.length === 65535) return; HK[h] = c | 0; HV[h] = pal.length + 1; pal.push(c); }
+        last = c; li = HV[h] - 1;
+      }
+      ix[i] = li;
+    }
+    this.base = ix; this.basePal = Uint32Array.from(pal);
+  };
   View.prototype.setMap = function (map) {
-    this.map = map; this.game = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
-    this.lf = G.VARIANT === 'pixel' && !this.glOn ? Math.max(1, Math.ceil(Math.sqrt(map.W * map.H / 1.5e6))) : 1;   // (round 12: View.lowOf; only without the map on the graphics card)
+    this.map = map; this.game = null; this.shown = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
+    this.lf = G.VARIANT === 'pixel' && !this.glOn ? this.lowSize(map) : 1;   // (round 12: View.lowOf; only without the map on the graphics card; 17.12.2026: G.lowF)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
     if (this.glm) { this.glm.free(); this.glm = null; }
@@ -560,16 +746,24 @@
     this.mctx = mc.getContext('2d');
     this.img = this.mctx.createImageData(this.picW, this.picH);
     this.px = new Uint32Array(this.img.data.buffer);
+    // (the pixel page's WebGL loads only the changed blocks, a few each frame: src/06j_pixworld.js bindTex)
+    mc.__px = this.img.data; mc.__blk = BLK; mc.__bw = (this.picW + BLK - 1) >> BSH; mc.__bd = new Uint8Array(mc.__bw * ((this.picH + BLK - 1) >> BSH)); mc.__bn = 0; mc.__bc = 0; mc.__all = 0;
     this.paintAll();
-    this.mctx.putImageData(this.img, 0, 0);
+    // (18.12.2026: on the pixel page with WebGL its texture is loaded from __px, src/06j_pixworld.js
+    // bindTex; the canvas itself stays empty, without memory behind it (the Earth on a phone: 16 MB),
+    // until a frame without WebGL draws it: __stale)
+    if (this.pixGL) mc.__stale = 1; else this.mctx.putImageData(this.img, 0, 0);
   };
   // the ground, and the realms over it
   View.prototype.paintAll = function () {
-    this.px.set(this.ground());
+    const bs = this.ground(), pal = this.basePal;
+    if (pal) { const px = this.px; for (let i = 0; i < px.length; i++) px[i] = pal[bs[i]]; } else this.px.set(bs);
     const g = this.game;
     if (!g) return;
-    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.repOf(i); if (g.owner[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
-    for (let t = 0; t < g.N; t++) if (g.owner[t] || g.fallout[t]) this.paint(t);
+    this.softAll();
+    const own = this.shown || g.owner;
+    if (this.lf > 1) { for (let i = 0; i < this.px.length; i++) { const t = this.pickOf(i); if (own[t] || g.fallout[t]) this.px[i] = this.color(t); } return; }
+    for (let t = 0; t < g.N; t++) if (own[t] || g.fallout[t]) this.paint(t);
   };
   View.prototype.glLost = function () {
     this.glm = null; this.glOn = false;
@@ -603,8 +797,8 @@
     if (this.glm) this.glm.setGame(game);
     else {
       this.paintAll();
-      this.mctx.putImageData(this.img, 0, 0);
-      this.mc.__v = (this.mc.__v || 0) + 1;
+      if (this.mc.__stale) { /* (loaded from __px, View.picture) */ } else this.mctx.putImageData(this.img, 0, 0);
+      this.mc.__v = (this.mc.__v || 0) + 1; this.mc.__all = 1;
     }
     game.dirtyN = 0; game.dirtyFlag.fill(0);
   };
@@ -612,9 +806,9 @@
   // Colour of one tile: terrain, tinted by its owner, with a darker rim at the border. The map
   // drawn by the graphics card (src/06b_gl.js) works out the same colours in its shader, from
   // the same numbers; test/gl.js compares the two.
-  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.repOf(i)); } else this.px[t] = this.color(t); };
+  View.prototype.paint = function (t) { if (this.lf > 1) { const i = this.lowOf(t); this.px[i] = this.color(this.pickOf(i)); } else this.px[t] = this.color(t); };
   View.prototype.color = function (t) {
-    const g = this.game, own = g.owner, o = own[t], b = (this.base || this.ground())[this.lf > 1 ? this.lowOf(t) : t];
+    const g = this.game, own = this.shown || g.owner, o = own[t], bs = this.base || this.ground(), bi = bs[this.lf > 1 ? this.lowOf(t) : t], b = this.basePal ? this.basePal[bi] : bi;
     if (!o) {
       if (!g.fallout[t]) return b;
       return pack(((b & 255) * 120 + 104 * 136) >> 8, (((b >>> 8) & 255) * 120 + 214 * 136) >> 8, (((b >>> 16) & 255) * 120 + 78 * 136) >> 8);
@@ -816,14 +1010,42 @@
     // stays where it is; moving it to the front was 10 ms a frame with a backlog of 3 million tiles,
     // test/speicher.js with CPU 4×)
     const e = pw ? n - 1 : 0, s = pw ? -1 : 1;
+    // (17.12.2026, View.pickOf: each pixel of the small picture once per flush, whatever number of its
+    // tiles changed: a mark per pixel with the number of this flush, pm; without it the tiles of a big
+    // conquest piled up by the million, each pixel worked out LF × LF times)
+    let pm = null, pg = 0;
+    if (LF > 1) {
+      pm = this.pmark;
+      if (!pm || pm.length !== PW * this.picH) { pm = this.pmark = new Uint8Array(PW * this.picH); this.pgen = 0; }
+      pg = this.pgen = this.pgen % 255 + 1;
+      if (pg === 1) pm.fill(0);
+    }
+    // (17.12.2026, soft pieces, View.softRun: a changed tile only notes its piece as waiting, once)
+    const SV = !!this.shown && this.softOn(), C = G.CELL, CW = Math.ceil(W / C);
+    let sp = null;
+    if (SV) {
+      sp = this.sp;
+      if (!sp || sp.length !== CW * Math.ceil(H / C)) { sp = this.sp = new Uint8Array(CW * Math.ceil(H / C)); this.spl = new Int32Array(4096); this.spn = 0; }
+    }
     while (i < n) {
       const t = d[e + s * i++];
       let x = t % W, y = (t - x) / W;
       f.set(t, 0);
-      if (LF > 1) {   // (round 12, the small picture of the pixel page: only the middle tile of each pixel shows)
-        const sx = (x / LF) | 0, sy = (y / LF) | 0;
-        if (x !== Math.min(W - 1, sx * LF + (LF >> 1)) || y !== Math.min(H - 1, sy * LF + (LF >> 1))) continue;
-        this.px[sy * PW + sx] = this.color(t); x = sx; y = sy;
+      if (SV) {
+        const c = ((y / C) | 0) * CW + ((x / C) | 0);
+        if (!sp[c]) {
+          sp[c] = 1;
+          if (this.spn === this.spl.length) { const l2 = new Int32Array(this.spn * 2); l2.set(this.spl); this.spl = l2; }
+          this.spl[this.spn++] = c;
+        }
+        if (budget && (i & 511) === 0 && performance.now() - t0 > budget) break;
+        continue;
+      }
+      if (LF > 1) {   // (round 12, the small picture of the pixel page; 17.12.2026: its pixel shows the tile View.pickOf finds)
+        const sx = (x / LF) | 0, sy = (y / LF) | 0, k = sy * PW + sx;
+        if (pm[k] === pg) continue;
+        pm[k] = pg;
+        this.px[k] = this.color(this.pickOf(k)); x = sx; y = sy;
       } else this.paint(t);
       const by = y >> BSH;
       mk[by * bw + (x >> BSH)] = 1;
@@ -849,19 +1071,96 @@
     }
     this.putBlocks(mk, b0, b1, bw);
   };
+  // 17.12.2026 (soft pieces): the pieces noted by View.flush (sp, spl), in runs: a run takes those
+  // waiting when it starts, at most every G.PIX_STYLE.ovBeat ms (the picture goes to the graphics card
+  // no more often), so a piece touched again and again in that time is worked out once; a run goes on
+  // over the next frames, SOFT_RUN_MS a frame for working out (painting what was worked out takes about as
+  // long again, so some 2.5 ms a frame; measured: a frame over 13 ms with 3 ms for both). Per piece the 3 × 3 round it anew (View.softPiece, the
+  // tiles of a piece vote with those), then painted: the tiles whose shown owner changed and the four
+  // round each (their border), and the tiles of the piece itself (fallout). Into the blocks of View.pend.
+  const SOFT_RUN_MS = 1.2;
+  View.prototype.softRun = function (now) {
+    if (!this.spn || !this.shown || !this.softOn()) return;
+    if (!this.srun) {
+      if (now - (this.srAt || 0) < (G.PIX_STYLE ? G.PIX_STYLE.ovBeat : 0) && now >= (this.srAt || 0)) return;
+      this.srAt = now; this.srun = this.spn;
+    }
+    const g = this.game, W = g.W, H = g.H, C = G.CELL, CW = Math.ceil(W / C), CH = Math.ceil(H / C), LF = this.lf || 1, PW = this.picW || W;
+    const bw = (PW + BLK - 1) >> BSH, bh = ((this.picH || H) + BLK - 1) >> BSH, sp = this.sp, spl = this.spl;
+    let ca = this.sca;
+    if (!ca || ca.length !== CW * CH) { ca = this.sca = new Uint8Array(CW * CH); this.sgen = 0; }
+    const cg = this.sgen = this.sgen % 255 + 1;
+    if (cg === 1) ca.fill(0);
+    let al = this.schg || (this.schg = new Int32Array(4096)), cn = 0, j = 0;
+    const t0 = performance.now();
+    while (j < this.srun) {
+      const c = spl[j++], cx = c % CW, cy = (c - cx) / CW;
+      sp[c] = 0;
+      for (let ny = Math.max(0, cy - 1); ny <= Math.min(CH - 1, cy + 1); ny++) for (let nx = Math.max(0, cx - 1); nx <= Math.min(CW - 1, cx + 1); nx++) {
+        const a = ny * CW + nx;
+        if (ca[a] === cg) continue;
+        ca[a] = cg;
+        cn = this.softPiece(nx, ny, al, cn); al = this.schg;
+      }
+      for (let y = cy * C; y < Math.min(H, cy * C + C); y++) for (let x = cx * C; x < Math.min(W, cx * C + C); x++) {
+        if (cn === al.length) { const c2 = new Int32Array(cn * 2); c2.set(al); al = this.schg = c2; }
+        al[cn++] = y * W + x;
+      }
+      if ((j & 3) === 0 && performance.now() - t0 > SOFT_RUN_MS) break;
+    }
+    spl.copyWithin(0, j, this.spn); this.spn -= j; this.srun -= j;
+    // paint: each tile or pixel once (a bit per tile or pixel, cleared again after; 18.12.2026: a bit,
+    // not a byte with the number of the run: the Earth on a phone 0.5 MB instead of 4 MB)
+    const tn = (LF > 1 ? PW * this.picH : g.N) + 31 >> 5;
+    let tm = this.smk;
+    if (!tm || tm.length !== tn) tm = this.smk = new Uint32Array(tn);
+    let pd = this.pend;
+    if (!pd || pd.length !== bw * bh) pd = this.pend = new Uint8Array(bw * bh);
+    for (let k = 0; k < cn; k++) {
+      const q0 = al[k], x0 = q0 % W, y0 = (q0 - x0) / W;
+      for (let r = 0; r < 5; r++) {
+        const xx = r === 1 ? x0 - 1 : r === 2 ? x0 + 1 : x0, yy = r === 3 ? y0 - 1 : r === 4 ? y0 + 1 : y0;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        let x = xx, y = yy;
+        if (LF > 1) {
+          const sx = (xx / LF) | 0, sy = (yy / LF) | 0, i = sy * PW + sx, b = 1 << (i & 31);
+          if (tm[i >> 5] & b) continue;
+          tm[i >> 5] |= b;
+          this.px[i] = this.color(this.pickOf(i)); x = sx; y = sy;
+        } else {
+          const q = yy * W + xx, b = 1 << (q & 31);
+          if (tm[q >> 5] & b) continue;
+          tm[q >> 5] |= b;
+          this.px[q] = this.color(q);
+        }
+        pd[(y >> BSH) * bw + (x >> BSH)] = 1;
+      }
+    }
+    // the bits cleared (every one set above lies in a word reached here)
+    for (let k = 0; k < cn; k++) {
+      const q0 = al[k], x0 = q0 % W, y0 = (q0 - x0) / W;
+      for (let r = 0; r < 5; r++) {
+        const xx = r === 1 ? x0 - 1 : r === 2 ? x0 + 1 : x0, yy = r === 3 ? y0 - 1 : r === 4 ? y0 + 1 : y0;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        tm[(LF > 1 ? ((yy / LF) | 0) * PW + ((xx / LF) | 0) : yy * W + xx) >> 5] = 0;
+      }
+    }
+    if (cn) this.pendN = 1;
+  };
   // the marked blocks of rows b0 to b1 into the picture (and unmarked)
   View.prototype.putBlocks = function (mk, b0, b1, bw) {
-    const W = this.picW || this.game.W, H = this.picH || this.game.H;
-    this.mc.__v = (this.mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
+    const W = this.picW || this.game.W, H = this.picH || this.game.H, mc = this.mc;
+    mc.__v = (mc.__v || 0) + 1;   // (its texture on the pixel page is loaded again)
+    const bd = mc.__bd;
     for (let by = b0; by <= b1; by++) {
       const row = by * bw, y = by * BLK, h = Math.min(BLK, H - y);
       for (let bx = 0; bx < bw; bx++) {
         if (!mk[row + bx]) continue;
         let ex = bx;
         while (ex + 1 < bw && mk[row + ex + 1]) ex++;
-        for (let k = bx; k <= ex; k++) mk[row + k] = 0;
+        for (let k = bx; k <= ex; k++) { mk[row + k] = 0; if (bd && !bd[row + k]) { bd[row + k] = 1; mc.__bn++; } }   // (the blocks its texture still lacks)
         const x = bx * BLK;
-        this.mctx.putImageData(this.img, 0, 0, x, y, Math.min(W, (ex + 1) * BLK) - x, h);
+        if (!mc.__stale) this.mctx.putImageData(this.img, 0, 0, x, y, Math.min(W, (ex + 1) * BLK) - x, h);
         bx = ex;
       }
     }
@@ -1168,13 +1467,17 @@
     if (this.pixGL && !pgl) G.PixWorld.glBlank();
     if (!this.map) return;
     const pc = pgl ? G.PixWorld.glFrame(this.cv.width, this.cv.height, pwAll || !this.glm ? SEA_RGB : null) : null;
+    if (!this.glm && this.spn) this.softRun(now);   // (17.12.2026: the soft pieces, in runs)
     if (!this.glm && !pwAll) {
-      if (this.pendN && this.game) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
+      // (17.12.2026: at most every G.PIX_STYLE.ovBeat ms, as the realms on the landscape: the picture is larger
+      // now, View.lowSize, and its texture goes to the graphics card again with every change)
+      if (this.pendN && this.game && !(now - (this.picAt || 0) < (G.PIX_STYLE ? G.PIX_STYLE.ovBeat : 0) && now >= (this.picAt || 0))) { const bw = ((this.picW || this.game.W) + BLK - 1) >> BSH; this.pendN = 0; this.picAt = now; this.putBlocks(this.pend, 0, (this.pend.length / bw) - 1, bw); }
       const LF = this.lf || 1;
       if (pc) { pc.imageSmoothingEnabled = z < 1.5; pc.drawImage(this.mc, 0, 0, this.mc.width, this.mc.height, ox * dpr, oy * dpr, this.mc.width * LF * z * dpr, this.mc.height * LF * z * dpr); pc.imageSmoothingEnabled = false; }
       else {
         ctx.setTransform(z * dpr * LF, 0, 0, z * dpr * LF, ox * dpr, oy * dpr);
         ctx.imageSmoothingEnabled = z < 1.5;
+        if (this.mc.__stale) { this.mctx.putImageData(this.img, 0, 0); this.mc.__stale = 0; }   // (WebGL gone: the canvas now holds the picture, View.picture)
         ctx.drawImage(this.mc, 0, 0);
       }
     }

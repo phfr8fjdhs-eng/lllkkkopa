@@ -124,7 +124,7 @@ Meldung von Blackout: Auf dem iPhone 16 Pro Max bricht die Pixel-Version zweimal
 
 **Varianten zum Ausprobieren** (`docs/handy.html`, alle mit `?mess=1`; die Spielregeln sind in allen gleich, nur Anzeige und wo das Spiel läuft):
 - A `?spar=k` (`SPARK` in `src/06j_pixworld.js`): ein Kachel-Worker und ein Überlagerungs-Worker, kein Vorwärmen der Heimat, kein Vorladen der nächsten Stufe, `SCRF` bleibt 1.
-- B `?spar=g` (`MapGL.wanted` in `src/06b_gl.js`): die Pixel-Seite ohne die flache Karte auf der Grafikkarte, weit weg die kleine 2D-Karte wie in Runde 12.
+- B `?spar=g` (`MapGL.wanted` in `src/06b_gl.js`): die Pixel-Seite ohne die flache Karte auf der Grafikkarte, weit weg die kleine 2D-Karte wie in Runde 12. Seit 17.12.2026 ist diese Karte so gross, wie die Einstellung «Kartenschärfe» erlaubt (`G.lowF`): auf «Erde (leicht)» jedes Feld, etwa 46 statt 12 MB (`doku/aenderungen.md`).
 - C `?worker=0` (gab es schon): Die Karte liegt nur einmal im Speicher. Die Simulation läuft im Hauptfaden, das Bild kann darum mehr ruckeln.
 - **Echt:** A + B + C senken die Spitze im nachgestellten iPhone um etwa 700 MB. **Nicht bekannt:** Ab wie viel Speicher Safari auf dem iPhone 16 Pro Max abbricht, und ob WebGL dort im Prozess der Seite zählt. Das zeigt der Test auf dem Gerät.
 
