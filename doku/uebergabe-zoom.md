@@ -42,3 +42,10 @@ Grenzform, Stärke der Tönung und Landschaft passen zwischen den Stufen nicht z
 - Die Szene in `src/03e_neu.js` (Nummer nach `doku/plan-5-stand.md`) und der Eintrag in `doku/aenderungen.md` fehlen noch.
 
 Bitte zuerst einen kurzen Plan für die «eine stufenlose Karte» vorschlagen, dann bauen und mit meiner Grafikkarte filmen und messen. Mehrmals, auch wenn es gut aussieht.
+
+## Stand 18.12.2026 (nach dem neuen Chat)
+Auf dem Branch dazugekommen (Commits `a503519`, `d3a9c66`, `a4ad6cf`, Szene `3bacc46`), Einzelheiten in `doku/aenderungen.md`, Abschnitt «Zoomen wie ein Fall auf die Erde»:
+- Die weite Karte zeichnet Reiche und Grenzen nach der Regel der Kacheln (gleiche runde Form, gleiche Farben, Stärke stetig nach dem Zoom, `G.PixWorld.realmLook`, `G.PIX_STYLE.farZ`).
+- Eine Kachel erscheint auf der Grafikkarte erst mit ihrer Überlagerung; keine Teilstücke ohne Grenzen mehr.
+- Szene 242, Eintrag in `aenderungen.md`, Tests grün (Liste dort).
+- Noch offen: das einzelne lange Bild (39 bis 59 ms) um Zoom 3.5 bis 5, Ursache nicht gefunden (was ausgeschlossen ist, steht in `aenderungen.md`); die grobe Landschaft etwas heller als die Kacheln.

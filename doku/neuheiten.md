@@ -8,9 +8,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 - Man kann jederzeit selbst mitspielen: Alles ist zum Bauen freigegeben, und man hat genug Gold. Eine Szene hat keine Quest und endet nie.
 - Im Menü: «Nochmals von vorn» und «Zur Liste der Änderungen».
 
-## Die Szenen (Stand 17.12.2026)
+## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 242 | 18.12. | Pixel-Version: Zoomen wie ein Fall auf die Erde | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht fällt alle 6 s von weit draussen bis nah und steigt wieder auf; Reichsfarbe und Grenze ändern sich stetig, nichts springt |
 | 239 | 17.12. | Pixel-Version: keine Streifen mehr zwischen den Kacheln beim Zoomen | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht gleitet alle 4 s auf die grosse Stadt und wieder hinaus; zwischen den Kacheln der Landschaft bleibt keine Linie |
 | 238 | 17.12. | Pixel-Version: Städte zittern beim Zoomen nicht mehr | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht gleitet alle 4 s auf die grosse Stadt und wieder hinaus; Gebäude wachsen und schrumpfen genau mit der Landschaft |
 | 237 | 17.12. | Pixel-Version: die Grenze überall gleich weit | Nur auf der Pixel-Seite. Gleiche Karte wie 198, die Ansicht etwas weiter rechts und näher, damit die Grenze über die Kanten der Kacheln (64 Felder) läuft; alle 4 s breitet sich dein Land ins freie Land aus |
