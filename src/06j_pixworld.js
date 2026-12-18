@@ -1893,25 +1893,16 @@
     return u * u * (3 - 2 * u);
   }
   PW.zoomBlend = zoomBlend;
-  // 17.12.2026 («eine Regel für Reichsfarbe und Grenze, deren Stärke stetig vom Zoom abhängt»): how the far map
-  // of the graphics card (src/06b_gl.js FS_PIXB) draws the realms at zoom z. far (18.12.2026, Lenno: «ganz
-  // aussen die alte Karte»): the share of the map of the normal game over the landscape's rule, 1 out to S.farZ
-  // of the middle stage's zoom (only that map, nothing else drawn), 0 from the band where its tiles fade in
-  // (S.plainBand), smooth between (log of the zoom); u: device pixels per art pixel of the
-  // middle stage (its lines and bands, at least 1, at most 2); m, n, f: the overlay's numbers (G.PIX_STYLE)
-  // q, q2: the near stage (overlay lv 0), its share by the zoom as the tiles (zoomBlend), device pixels per art pixel
-  // (at least 1), border, band; ownBand, foeBand, fillNear
-  const LOOK = { far: 1, u: 1, m: [0, 0, 0, 0], n: [0, 0, 0, 0], f: [0, 0], q: [0, 1, 2, 4], q2: [11, 4, 0] };
+  // 17.12.2026, 18.12.2026 (Lenno: «ganz aussen die alte Karte … je näher desto ähnlicher wie nahe»): how the far map
+  // of the graphics card (src/06b_gl.js FS_PIXM) looks at zoom z. far: the share of the map of the normal game, 1 out to
+  // S.farZ of the middle stage's zoom (only that map, nothing more to draw), 0 from the band where the landscape's
+  // tiles fade in (S.plainBand), smooth between (log of the zoom); m[0]: the light realm tint it goes towards (tintMid)
+  const LOOK = { far: 1, m: [0] };
   PW.realmLook = function (g, z, dpr) {
     const K = PW.K(g), z1 = kOf(K, S.plainLv - 1) / dpr, a = z1 * (S.farZ || 0.25), b = z1 * (S.plainBand || 1);
     let far = z <= a ? 1 : z >= b ? 0 : 1 - Math.log(z / a) / Math.log(b / a);
     if (far > 0 && far < 1) far = far * far * (3 - 2 * far);
-    LOOK.far = far; LOOK.u = Math.max(1, Math.min(2, z / z1));
-    LOOK.m[0] = S.tintMid; LOOK.m[1] = S.fillFar; LOOK.m[2] = S.foeA; LOOK.m[3] = S.bandA;
-    LOOK.n[0] = S.ownBandMid || 2; LOOK.n[1] = S.ownSat || 1.3; LOOK.n[2] = S.coastA; LOOK.n[3] = Math.max(1, Math.round((S.coast || 0) / 2));
-    LOOK.f[0] = S.fill ? Math.max(S.tintMid, S.fillMid) : S.tintMid; LOOK.f[1] = S.fill ? 1 : 0;
-    LOOK.q[0] = 1 < S.plainLv ? zoomBlend(K, z, dpr) : 0; LOOK.q[1] = Math.max(1, z * dpr / K); LOOK.q[2] = S.border; LOOK.q[3] = S.band;
-    LOOK.q2[0] = S.ownBand || 2 * S.band - 1; LOOK.q2[1] = Math.max(1, S.foeBand || 0); LOOK.q2[2] = S.fill ? S.fillNear : S.tint;
+    LOOK.far = far; LOOK.m[0] = S.tintMid;
     return LOOK;
   };
   PW.palOf = palOf;
