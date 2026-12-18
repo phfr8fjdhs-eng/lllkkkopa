@@ -210,8 +210,10 @@ void main() { outc = texture(uColor, vUV); }`;
   //  A (per chunk, FS_PIXA): the ground colour of the landscape's simple look and the realm of the pixel,
   //    weighed over the 4 × 4 tiles round it as overlay does (the same shape at every zoom);
   //  B (the whole screen, FS_PIXB): the tint, line and band by the distance to another realm, in device
-  //    pixels, as the middle stage draws them; far out (uFar) the far stage's rule (a strong tint, a dark
-  //    line). uFar goes smoothly with the zoom (G.PixWorld.realmLook): one rule whose strength follows it.
+  //    pixels, as the middle stage draws them, and the near stage's by its share of the zoom.
+  // 18.12.2026 (Lenno: «ganz aussen die alte Karte, je weiter aussen desto eher wie aussen, je näher desto ähnlicher
+  // wie nahe»): over it the map of the normal game at the share far (G.PixWorld.realmLook): all of it far out,
+  // where A and B are not drawn at all (sparing), none from the zoom where the landscape fades in
   const VS_FULL = `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0); }`;
@@ -284,7 +286,7 @@ uniform sampler2D uB;
 uniform highp usampler2D uO;
 uniform sampler2D uPP;             // per player the calm colour of the landscape's overlay (G.PixWorld.palOf)
 uniform int uH;                    // the player
-uniform float uFar, uU;            // the share of the far rule; device pixels per art pixel of the middle stage
+uniform float uU;                  // device pixels per art pixel of the middle stage
 uniform vec4 uM;                   // tintMid, fillFar, foeA, bandA
 uniform vec4 uN;                   // ownBandMid, ownSat, coastA, coast (in art pixels of the middle stage)
 uniform vec2 uF2;                  // option «Länder einfärben» (G.PIX_STYLE.fill): a foreign realm's tint, and 1 when on
@@ -366,10 +368,7 @@ void main() {
     m = vec4(mix(m.rgb * m.a, q.rgb * q.a, uQ.x), mix(m.a, q.a, uQ.x));
     m.rgb = m.a > 0.0 ? m.rgb / m.a : m.rgb;
   }
-  // the far stage: a strong tint, the line one device pixel
-  vec4 f = (mine ? dist <= 1.0 : (other != uH && dist <= 1.0)) ? vec4(dk, 1.0) : vec4(satOf(rgb, 1.25), uM.y);
-  vec3 cm = mix(base, m.rgb, m.a), cf = mix(base, f.rgb, f.a);
-  o = vec4(mix(cm, cf, uFar), 1.0);
+  o = vec4(mix(base, m.rgb, m.a), 1.0);
 }`;
 
   function shader(gl, type, src) {
@@ -870,19 +869,29 @@ void main() {
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.pixPal);
     gl.uniform1i(B.u.uB, 0); gl.uniform1i(B.u.uO, 1); gl.uniform1i(B.u.uPP, 2);
     gl.uniform1i(B.u.uH, this.pixH > 0 ? this.pixH : -9);
-    gl.uniform1f(B.u.uFar, L.far); gl.uniform1f(B.u.uU, L.u);
+    gl.uniform1f(B.u.uU, L.u);
     gl.uniform4f(B.u.uM, L.m[0], L.m[1], L.m[2], L.m[3]); gl.uniform4f(B.u.uN, L.n[0], L.n[1], L.n[2], L.n[3]); gl.uniform2f(B.u.uF2, L.f[0], L.f[1]); gl.uniform4f(B.u.uQ, L.q[0], L.q[1], L.q[2], L.q[3]); gl.uniform4f(B.u.uQ2, L.q2[0], L.q2[1], L.q2[2], 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     return true;
   };
   MapGL.prototype.draw = function (z, ox, oy, dpr, sea) {
     if (this.lost) return;
-    if (this.pixR && this.pixLook && this.pixPalOf && this.game && this.pixDraw(z, ox, oy, dpr, sea)) return;
-    const gl = this.gl, cv = this.cv, P = this.show;
+    const gl = this.gl, cv = this.cv, P = this.show, L = this.pixLook;
+    // the pixel version (18.12.2026): the landscape's rule under the map of the normal game at the share L.far;
+    // far out (L.far 1) only the map of the normal game. Its passes run once anyway at the start, so the
+    // graphics card has them ready when the zoom first comes to the band (not a long frame then)
+    let over = false;
+    if (this.pixR && L && this.pixPalOf && this.game && (L.far < 1 || !this.pixWarm)) {
+      this.pixWarm = true;
+      if (this.pixDraw(z, ox, oy, dpr, sea)) {
+        if (!(L.far > 0)) return;
+        over = true;
+      }
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, cv.width, cv.height);
-    gl.clearColor(sea[0] / 255, sea[1] / 255, sea[2] / 255, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (over && L.far < 1) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, L.far); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); }
+    else { gl.clearColor(sea[0] / 255, sea[1] / 255, sea[2] / 255, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     gl.useProgram(P.p);
     gl.bindVertexArray(this.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
@@ -901,6 +910,7 @@ void main() {
       gl.uniform4f(P.u.uRect, k.x0, k.y0, k.x0 + k.w, k.y0 + k.h);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    if (over) gl.disable(gl.BLEND);   // (where no chunk lies pass A left the sea, as here)
   };
   // for the tests: the colour of every tile, as View.color packs it (r | g << 8 | b << 16 | 255 << 24)
   MapGL.prototype.readAll = function () {

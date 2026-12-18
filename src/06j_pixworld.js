@@ -1892,9 +1892,10 @@
   }
   PW.zoomBlend = zoomBlend;
   // 17.12.2026 («eine Regel für Reichsfarbe und Grenze, deren Stärke stetig vom Zoom abhängt»): how the far map
-  // of the graphics card (src/06b_gl.js FS_PIXB) draws the realms at zoom z. far: the share of the far stage's
-  // rule (a strong tint, overlay lv >= 2), 1 out to S.farZ of the middle stage's zoom, 0 from the band where
-  // its tiles fade in (S.plainBand), smooth between (log of the zoom); u: device pixels per art pixel of the
+  // of the graphics card (src/06b_gl.js FS_PIXB) draws the realms at zoom z. far (18.12.2026, Lenno: «ganz
+  // aussen die alte Karte»): the share of the map of the normal game over the landscape's rule, 1 out to S.farZ
+  // of the middle stage's zoom (only that map, nothing else drawn), 0 from the band where its tiles fade in
+  // (S.plainBand), smooth between (log of the zoom); u: device pixels per art pixel of the
   // middle stage (its lines and bands, at least 1, at most 2); m, n, f: the overlay's numbers (G.PIX_STYLE)
   // q, q2: the near stage (overlay lv 0), its share by the zoom as the tiles (zoomBlend), device pixels per art pixel
   // (at least 1), border, band; ownBand, foeBand, fillNear
