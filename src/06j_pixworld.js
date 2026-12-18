@@ -1626,10 +1626,10 @@
     const part = v.lv === 0 && GLX.on && 1 < S.plainLv && zoomBlend(v.K, z, viewObj.dpr) < 1;
     for (let ty = Math.floor(v.vy0 / v.F); ty * v.F < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / v.F); tx * v.F < v.vx1; tx++) {
       let ok = false;
-      if (!part) { const t2 = CACHE.get(keyOf(v.lv, tx, ty)); ok = !!(t2 && t2.cv); }   // (13.12.2026: this stage only, the map of the normal game under a hole)
-      // (round 7) near, the part of a tile in view counts too (as in PW.sharp)
-      if (!ok && v.lv === 0 && !part) ok = partsDone(v, tx, ty);
-      if (!ok && v.lv + 1 < S.plainLv) { const c1 = CACHE.get(keyOf(v.lv + 1, tx, ty)); ok = !!(c1 && c1.cv && c1.cv.gltok); }   // (15.12.2026: the middle stage fills the gap)
+      if (!part) { const t2 = CACHE.get(keyOf(v.lv, tx, ty)); ok = !!(t2 && t2.cv && (!GLX.on || (onCard(t2.cv) && onCard(t2.ov)))); }   // (13.12.2026: this stage only, the map of the normal game under a hole; 18.12.2026: with its overlay)
+      // (round 7) near, the part of a tile in view counts too (as in PW.sharp; not on the graphics card, it has no overlay)
+      if (!ok && v.lv === 0 && !part && !GLX.on) ok = partsDone(v, tx, ty);
+      if (!ok && v.lv + 1 < S.plainLv) { const c1 = CACHE.get(keyOf(v.lv + 1, tx, ty)); ok = !!(c1 && c1.cv && c1.cv.gltok && onCard(c1.ov)); }   // (15.12.2026: the middle stage fills the gap)
       if (!ok) return false;
     }
     return true;
@@ -1727,7 +1727,11 @@
       if (FL >= 0 && FL < lv) { finer(ctx, g, viewObj, K, FL, tx * F, ty * F, Math.min(F, W - tx * F), Math.min(F, H - ty * F), OX, OY, zd); continue; }
       // round 13, block 1 (point 2): at most S.upMax new pictures per frame go onto the graphics card
       // (glTake); a tile made but not loaded yet waits a frame under its stand-in, the coarser stage
-      const up = t && FL <= lv + 1 && glTake(ctx, t.cv);
+      // (18.12.2026, film: a tile came with its landscape and without its overlay, the realms vanished and came
+      // back a moment later) on the graphics card a tile is shown only with its overlay; till then what
+      // stands under it (the middle stage or the far map, both by the same rule) stays
+      const ovOk = !t || !ctx.gl || ovReady(g, t, K, viewObj, ctx);
+      const up = t && ovOk && FL <= lv + 1 && glTake(ctx, t.cv);
       if (t && FL <= lv + 1 && !up) { coarser(ctx, g, viewObj, K, lv, lv + 1, tx, ty, OX, OY, zd, true); continue; }
       if (up) {
         // round 11, block 1: a tile new on screen fades in over what stood there (a coarser stage), in
@@ -1761,7 +1765,7 @@
       // (13.12.2026: no coarser stage stands in; the map of the normal game shows through, PW.covers)
       // round 3: near, only the part in view is asked for first (snapped to 8 tiles): at the start a
       // view is sharp sooner than when its tiles are made whole
-      if (lv === 0 && FL !== 1) {   // (15.12.2026: while the middle stage stands in the whole tiles at once, not their parts and then them again)
+      if (lv === 0 && FL !== 1 && !ctx.gl) {   // (15.12.2026: while the middle stage stands in the whole tiles at once, not their parts and then them again; 18.12.2026: not on the graphics card, a part has no overlay: the realms vanished where it stood)
         // (round 7: in pieces of at most 32 × 32 fields, so both workers share a big part, partsOf)
         let allP = true;
         for (const pp of partsOf(v, tx, ty)) {
@@ -1932,6 +1936,7 @@
       const x0 = Math.max(x, tx * F2), y0 = Math.max(y, ty * F2), x1 = Math.min(x + w, (tx + 1) * F2, g.W), y1 = Math.min(y + h, (ty + 1) * F2, g.H);
       if (x1 <= x0 || y1 <= y0) continue;
       const sx = (x0 - tx * F2) * k2, sy = (y0 - ty * F2) * k2, sw = (x1 - x0) * k2, sh = (y1 - y0) * k2;
+      if (ctx.gl && withOv !== false && !ovReady(g, t2, K, viewObj, ctx)) continue;   // (18.12.2026: on the graphics card only with its overlay, PW.draw)
       ctx.drawImage(t2.cv, sx, sy, sw, sh, OX + x0 * zd, OY + y0 * zd, (x1 - x0) * zd, (y1 - y0) * zd);
       any = true;
       if (withOv === false) continue;
@@ -1949,6 +1954,9 @@
     const F = fieldsOf(lv), W = g.W, H = g.H;
     for (let l2 = l0; l2 <= TOP; l2++) {
       const F2 = fieldsOf(l2), t2 = CACHE.get(keyOf(l2, Math.floor(tx * F / F2), Math.floor(ty * F / F2)));
+      // (18.12.2026: on the graphics card a stand-in of the middle or near stage only, with its overlay; else the far
+      // map under it shows, by the same rule, instead of the far tiles or the small map of the countries)
+      if (ctx.gl && withOv && lv < S.plainLv && (l2 >= S.plainLv || !t2 || !t2.cv || !ovReady(g, t2, K, viewObj, ctx))) { if (l2 >= S.plainLv) break; continue; }
       if (!t2 || !t2.cv || (l2 < TOP && !glTake(ctx, t2.cv))) continue;
       seen(t2, 0);   // (15.12.2026: it stands on the screen: never let go for a tile not shown yet)
       const k2 = kOf(K, l2), x = tx * F, y = ty * F, w = Math.min(F, W - x), h = Math.min(F, H - y);
@@ -2006,6 +2014,13 @@
     ctx.restore();
   };
   const NOCTX = { save: function () {}, restore: function () {}, setTransform: function () {}, drawImage: function () {}, imageSmoothingEnabled: false, globalAlpha: 1, globalCompositeOperation: 'source-over' };
+  // 18.12.2026: a picture already a texture (PW.covers: what is drawn this frame without waiting for the budget)
+  function onCard(img) { if (!img) return false; const e = GLX.tex.get(img); return !!e && e.v === (img.__v || 0); }
+  // 18.12.2026: the overlay of a tile there and on the graphics card (asked for when not; within the frame's budget)
+  function ovReady(g, t, K, viewObj, ctx) {
+    const ov = overlay(g, t, K, viewObj, false);
+    return !!ov && glPre(ctx, ov);
+  }
   function blitTile(ctx, t, cv, s, OX, OY, zd) {
     const r = tileRect(t, s, OX, OY, zd);
     ctx.drawImage(cv, r[0], r[1], r[2], r[3]);
