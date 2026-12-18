@@ -22947,6 +22947,37 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   };
 
   // ---------- drawing ----------
+  // 18.12.2026 (the long frame at the first zoom in, 40 to 1000 ms, doku/aenderungen.md): Chrome makes a program
+  // on the graphics card the first time a kind of 2D draw comes (a picture see-through at a fraction of a
+  // pixel, a line see-through, ...; test with a fresh profile: the frame waits for it). These kinds once at
+  // the start of a game, on a canvas of its own (the programs belong to the kind of picture, not to the
+  // canvas): with only pictures, then with lines too (Chrome draws the canvas then with 4 samples, other programs)
+  let PIPE_WARM = false;
+  function pipeWarm() {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const x = c.getContext('2d'), sm = document.createElement('canvas'); sm.width = sm.height = 40;
+      const sx = sm.getContext('2d'); sx.fillStyle = '#888'; sx.fillRect(4, 4, 30, 30); sx.clearRect(10, 10, 5, 5);
+      const bg = document.createElement('canvas'); bg.width = bg.height = 300; bg.getContext('2d').fillRect(0, 0, 200, 200);
+      for (const paths of [false, true]) {
+        x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, 512, 512);
+        for (const img of [sm, bg]) for (const a of [1, 0.5]) for (const smooth of [false, true]) for (const [px, s] of [[10, 1], [10.3, 1], [10.3, 0.5], [10.3, 1.7]]) {
+          x.globalAlpha = a; x.imageSmoothingEnabled = smooth;
+          x.drawImage(img, px, px + 0.4, img.width * s, img.height * s);
+          x.drawImage(img, 0, 0, 20, 20, px, px, 20 * s, 20 * s);
+        }
+        if (paths) for (const a of [1, 0.5]) {
+          x.globalAlpha = a; x.fillStyle = '#456'; x.strokeStyle = '#123'; x.lineWidth = 3.2;
+          x.beginPath(); x.arc(100.5, 100.5, 30, 0, 6.28); x.fill(); x.stroke();
+          x.beginPath(); x.moveTo(10, 10); x.lineTo(300, 200); x.lineTo(200, 30); x.lineTo(250, 300); x.closePath(); x.fill(); x.stroke();
+          x.beginPath(); x.moveTo(10, 10); x.lineTo(30, 200); x.lineTo(100, 30); x.fill();
+          x.font = '10px sans-serif'; x.lineWidth = 2; x.strokeText('Ab 12', 50, 50); x.fillText('Ab 12', 50, 50);
+          x.fillRect(20.5, 20.5, 33.3, 33.3); x.strokeRect(20.5, 20.5, 33.3, 33.3);
+        }
+        x.getImageData(0, 0, 1, 1);   // the drawing done now (with the programs), not later in a frame
+      }
+    } catch (e) { /* no canvas: nothing to make ready */ }
+  }
   View.prototype.draw = function (alpha, now) {
     this.sharpTick(now);
     if (this.game) { this.checkAllies(); this.shadeScan(now); }
@@ -22970,6 +23001,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     // (round 12: always when there is a game, the tiles live only as textures, PixWorld glKeep; the
     // small plain map then goes there too)
     const pgl = !!(this.pixGL && this.game && this.game.lang && this.map && G.PixWorld.glOn());
+    if (!PIPE_WARM && this.game && this.game.lang && G.VARIANT === 'pixel') { PIPE_WARM = true; pipeWarm(); }
     if (this.glm) {
       ctx.clearRect(0, 0, this.cv.width, this.cv.height);
       if (this.map) { if (this.game) this.glm.render(); if (!pwAll) { if (this.glm.pixR && this.game && this.game.lang && G.PixWorld && G.PixWorld.realmLook) this.glm.pixSet(G.PixWorld.palOf(this.game), this.game.human ? this.game.human.id : -1, G.PixWorld.realmLook(this.game, z, dpr)); this.glm.draw(z, ox, oy, dpr, SEA_RGB); } }   // (17.12.2026: the pixel version's far map by the landscape's rule, src/06b_gl.js pixDraw)
