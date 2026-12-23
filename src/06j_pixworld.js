@@ -118,10 +118,16 @@
   PW.cache = CACHE; PW.queue = QUEUE;   // for the tests
   PW.verOf = function (g, t, viewObj) { return verOf(g, t, viewObj); };
   let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1, FADEAT = -1e9;
+  // 23.12.2026 (Blackout: «rather load longer, it must be clean from the first moment»): on a strong device the
+  // loading screen makes the middle stage of the whole map: the land first, then the sea round it (STOCKR
+  // tiles), so the first zoom anywhere finds the landscape there. From 16 GB of memory all of it (on the Earth
+  // 3091 tiles of 192 × 192 points, 5 bytes each: some 570 MB), kept for the game; with 8 GB the STOCK8 most
+  // likely ones, and their room goes when the game runs. room: what the limits of the tiles grow by meanwhile
+  const STOCK = { g: null, list: [], i: 0, n: 0, open: [], room: 0 }, STOCKR = 2, STOCK8 = 900, STOCKQ = 48;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { STOCK.g = null; STOCK.list = []; STOCK.open.length = 0; STOCK.room = 0; liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -150,7 +156,7 @@
   function admit(job) {
     const t = CACHE.get(keyOf(job.lv, job.tx, job.ty));
     job.need = job.part ? job.aw * job.ah * 8 : Math.max(0, job.aw * job.ah * (roadIn(job) ? 13 : 9) - (t && t.cv ? t.bytes : 0));
-    const cap = S.capMB * SCRF * MEMF * 1048576;
+    const cap = S.capMB * SCRF * MEMF * 1048576 + STOCK.room;
     let used = usedBytes();
     if (used + job.need <= cap) return true;
     const jr = job.prio;
@@ -192,7 +198,7 @@
     statsUpd();
   }
   function evict() {
-    const max = S.cacheMB * MEMF * 1048576;
+    const max = S.cacheMB * MEMF * 1048576 + STOCK.room;
     if (BYTES <= max) return;
     const all = [];
     // (round 13: only the fine tiles not wanted this frame; the coarse ones and those in view give way only
@@ -345,6 +351,44 @@
   // workers at once, gives each its copy of the map and lets it warm up (a few small pictures, workerMain),
   // instead of at the first tile wanted; it also starts the overlay workers. Returns the share of the tile
   // workers that are warm (1 with none: the page makes the tiles itself).
+  function stockList(g) {
+    const F = fieldsOf(1), tw = Math.ceil(g.W / F), th = Math.ceil(g.H / F), W = g.W, L = g.map.land, ring = new Uint8Array(tw * th).fill(255), out = [];
+    for (let y = 0; y < g.H; y += 2) for (let x = 0; x < W; x += 2) if (L[y * W + x]) ring[((y / F) | 0) * tw + ((x / F) | 0)] = 0;
+    for (let q = 1; q <= STOCKR; q++) for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+      if (ring[y * tw + x] !== 255) continue;
+      let hit = false;
+      for (let j = -1; j <= 1 && !hit; j++) for (let i = -1; i <= 1 && !hit; i++) if (x + i >= 0 && y + j >= 0 && x + i < tw && y + j < th && ring[(y + j) * tw + x + i] === q - 1) hit = true;
+      if (hit) ring[y * tw + x] = q;
+    }
+    // the land first, the rows next to the poles last
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const q = ring[y * tw + x]; if (q !== 255) out.push([q + (th > 20 && (y < th * 0.13 || y > th * 0.82) ? 4 : 0), 1, x, y]); }
+    out.sort(function (a, b) { return a[0] - b[0]; });
+    if ((navigator.deviceMemory || 0) < 16 && out.length > STOCK8) out.length = STOCK8;
+    // and three near ones per worker, spread over the land: the first of each is slow (the compiler)
+    const near = out.filter(function (a) { return a[0] === 0; }), m = Math.min(near.length, 3 * workers().length), all = [];
+    for (let k = 0; k < m; k++) { const a = near[Math.floor((k + 0.5) * near.length / m)]; all.push([0, 0, a[2], a[3]]); }
+    return all.concat(out);
+  }
+  // asks for the next ones, a few at a time (each frame, from PW.draw, behind everything the view wants)
+  function stockUp(g) {
+    if (STOCK.g !== g) return;
+    if (STOCK.room && g.phase === 'play' && (navigator.deviceMemory || 0) < 16) { STOCK.room = 0; STOCK.i = STOCK.list.length; STOCK.open.length = 0; }
+    if (STOCK.i >= STOCK.list.length && !STOCK.open.length) return;
+    let n = 0;
+    for (const a of STOCK.open) { const t = CACHE.get(keyOf(a[1], a[2], a[3])); if (t && t.cv) STOCK.n++; else STOCK.open[n++] = a; }
+    STOCK.open.length = n;
+    while (STOCK.open.length < STOCKQ && STOCK.i < STOCK.list.length) STOCK.open.push(STOCK.list[STOCK.i++]);
+    for (const a of STOCK.open) { const e = aheadList(g, fieldsOf(a[1]), a[2], a[3]); want(a[1], a[2], a[3], e.sig, e.list, 600 + a[1]); }
+  }
+  // for the loading screen: the share of it that is there (1: nothing to load ahead)
+  PW.stock = function (g) {
+    if (DEVF < 2 || SPARK || !WK || !WK.length || typeof document === 'undefined') return 1;
+    if (STOCK.g !== g) {
+      STOCK.g = g; STOCK.list = stockList(g); STOCK.i = STOCK.n = 0; STOCK.open.length = 0;
+      const k = S.tile * kOf(PW.K(g), 1); STOCK.room = STOCK.list.length * k * k * 9;
+    }
+    return STOCK.list.length ? STOCK.n / STOCK.list.length : 1;
+  };
   PW.warm = function (g) {
     if (!g || !g.map) return 1;
     if (GAME !== g) { PW.clear(); GAME = g; }
@@ -2161,6 +2205,7 @@ void main() {
     BAND.ok = WAIT ? nReady === nIn : drawn.length === nIn;
     if (WAIT) { SHOW.ready = nReady === nIn; SHOW.full = nDeny > 0 && nReady + nDeny === nIn; }
     if (!FAR && !SPARK) prewarm(g, lv, v);
+    stockUp(g);
     prefetch(g, lv, v);   // (14.12.2026: on phones too, there only the stage one finer for the middle of the view)
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) dropPart(pk);
     // only what this frame asked for stays in the queue (the camera moves on)
