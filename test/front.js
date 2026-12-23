@@ -39,6 +39,8 @@ const Z = +(process.argv[2] || 14), N = +(process.argv[3] || 240), OUT = process
     };
   }), N);
   if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (let i = 0; i < 6; i++) await page.screenshot({ path: path.join(OUT, 'front_' + i + '.png') }); }
+  // (a frame in which nothing changed is not drawn: nothing to read, the picture before stands)
+  for (let i = 1; i < R.rows.length; i++) if (R.rows[i].every((x) => x < 0)) R.rows[i] = R.rows[i - 1];
   let way = 0, max = 0, moved = 0;
   for (let i = 1; i < R.rows.length; i++) { let any = false; R.rows[i].forEach((x, j) => { const a = R.rows[i - 1][j]; if (x < 0 || a < 0) return; const d = Math.abs(x - a); if (d) any = true; way += d; max = Math.max(max, d); }); if (any) moved++; }
   const nr = R.rows[0].length, beats = R.rows.length / 6;
