@@ -19904,9 +19904,12 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   }
   // the next job: in the order of the queue; while the zoom moves (HOLD) only the tiles of the stage it
   // goes to (AIM, 15.12.2026), not those of the stages passed on the way
+  const HOMET = 300;   // (ticks: only at the start of a game)
   function nextJob() {
     if (!HOLD) return QUEUE.shift();
     for (let i = 0; i < QUEUE.length; i++) if ((QUEUE[i].lv === AIM.lv || (AIM.lv === 1 && QUEUE[i].lv === 0 && QUEUE[i].prio >= 125)) && !QUEUE[i].part) return QUEUE.splice(i, 1)[0];   // (17.12.2026: and the near tiles asked ahead, prefetch)
+    // 23.12.2026: the near tiles at home from the click on the start point on, not when the flight there has ended
+    if (DEVF > 1 && GAME && GAME.ticks < HOMET) for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].lv === 0 && !QUEUE[i].part && HOMEK.has(QUEUE[i].key)) return QUEUE.splice(i, 1)[0];
     return null;
   }
   function pump() {
