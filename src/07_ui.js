@@ -726,7 +726,7 @@
   // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
   // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
   // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
-  const LADE_MS = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0 };
+  const LADE_MS = 8000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0 };
   function ladeOpen() {
     if (!PIX || typeof document === 'undefined') return;
     let el = $('lade');
@@ -737,7 +737,7 @@
     }
     const pic = el.querySelector('.ladePic');
     if (!pic.firstChild && G.PixDraw) { try { pic.innerHTML = G.PixDraw.iconImg(G.PixDraw.building('city', 3, true, 0), null, 128, 96); } catch (e) { /* no picture */ } }
-    lade.on = true; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
+    lade.on = true; lade.calm = 0; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
   }
   function ladeSet(step, f) {
     const el = $('lade');
@@ -757,9 +757,12 @@
   // the game shown: the workers warm up behind the screen, then it goes
   function ladeWarm() {
     if (!lade.on) return;
-    const f = game && G.PixWorld && G.PixWorld.warm ? G.PixWorld.warm(game) : 1;
-    ladeSet(2, f);
-    if (f >= 1 || !game || performance.now() - lade.t0 > LADE_MS) { ladeClose(); return; }
+    const f = game && G.PixWorld && G.PixWorld.warm ? G.PixWorld.warm(game) : 1, now = performance.now();
+    // 23.12.2026 (Blackout: «make the loading screen longer»): the screen goes only when the game also runs
+    // calmly behind it: 25 frames in a row under 40 ms (the first ones build the graphics card's programs)
+    lade.calm = f >= 1 && now - lade.fr < 40 ? lade.calm + 1 : 0; lade.fr = now;
+    ladeSet(2, f * 0.7 + 0.3 * Math.min(1, lade.calm / 25));
+    if (lade.calm >= 25 || !game || now - lade.t0 > LADE_MS) { ladeClose(); return; }
     lade.raf = requestAnimationFrame(ladeWarm);
   }
 

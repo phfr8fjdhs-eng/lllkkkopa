@@ -28,7 +28,9 @@
   // 17.12.2026 (zoom without waiting: the band below the middle stage and the tiles asked ahead filled the
   // 90 MB, and tiles in view were let go while zooming in): on a strong device twice that for the tiles,
   // which live as textures on the graphics card (round 12)
-  const MEMF = DEVF > 1 ? DEVF * 2 : 1;
+  // (23.12.2026: 8 instead of 6 times, and AHEADM: so many middle tiles at most ahead, a whole view of the band
+  // where the landscape comes in, instead of 60)
+  const MEMF = DEVF > 1 ? 8 : 1, AHEADM = DEVF > 1 ? 360 : 60;
   PW.devf = DEVF;
   // ?spar=k (13.12.2026, a version to try on the phone, doku/leistung.md «iPhone»): the landscape thrifty,
   // one tile worker and one overlay worker, no tiles made ahead (home, next stage), the cap not grown
@@ -1765,16 +1767,21 @@ void main() {
       want(lv, a[1], a[2], e ? e.sig : sigAt(key), e ? e.list : BUCKET.get(key) || NONE, prio0 + Math.min(11, a[0]));
     }
   }
+  // the fields in view round (x, y) at the furthest zoom that shows the landscape (S.plainBand), as [x0, y0, x1, y1]
+  function bandView(g, x, y) {
+    const z = kOf(PW.K(g), S.plainLv - 1) / DPR * (S.plainBand > 0 ? S.plainBand : 1), hw = VW / z / 2, hh = VH / z / 2;
+    return [Math.max(0, x - hw), Math.max(0, y - hh), Math.min(g.W, x + hw), Math.min(g.H, y + hh)];
+  }
   function prefetch(g, lv, v) {
     // the zoom moves: the tiles where it will stand, now (after those in view, which stand in meanwhile)
     if (AIM.moving) {
-      if (AIM.lv >= 0 && AIM.lv !== lv) askAhead(g, AIM.lv, v.F, AIM.x0, AIM.y0, AIM.x1, AIM.y1, AIM.ax, AIM.ay, 110, SPARK ? S.aheadPhone * 2 : 60);
+      if (AIM.lv >= 0 && AIM.lv !== lv) askAhead(g, AIM.lv, v.F, AIM.x0, AIM.y0, AIM.x1, AIM.y1, AIM.ax, AIM.ay, 110, SPARK ? S.aheadPhone * 2 : AHEADM);
       // 17.12.2026: zooming out near, the middle stage round the anchor too, as its view would be: it stands
       // ready when the zoom gets there, not a moment after it stopped
       // 17.12.2026: zooming in onto the middle stage, the near one round the anchor as well (a few tiles, after
       // the middle stage's): a near tile takes some 100 ms, and the next click is often there before
       if (!AIM.out && AIM.lv === 1 && !SPARK) { const K = PW.K(g), z0 = K / DPR, hw = VW / z0 / 2, hh = VH / z0 / 2; askAhead(g, 0, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 125, 30); }
-      if (AIM.out && AIM.lv === 0 && 1 < S.plainLv) { const K = PW.K(g), z1 = kOf(K, 1) / DPR, hw = VW / z1 / 2, hh = VH / z1 / 2; askAhead(g, 1, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 120, SPARK ? S.aheadPhone : 60); }
+      if (AIM.out && 1 < S.plainLv) { const e = bandView(g, AIM.ax, AIM.ay); askAhead(g, 1, v.F, e[0], e[1], e[2], e[3], AIM.ax, AIM.ay, 120, SPARK ? S.aheadPhone : AHEADM); }
       return;
     }
     // at rest: what was made ahead is asked for again each frame (it stays), new ones only when the workers
@@ -1784,8 +1791,8 @@ void main() {
     if (AIM.lv >= 0 && AIM.lv !== lv) askAhead(g, AIM.lv, v.F, AIM.x0, AIM.y0, AIM.x1, AIM.y1, AIM.ax, AIM.ay, 28, SPARK ? S.aheadPhone : S.aheadN * DEVF);   // (before the home tiles, prewarm 40 and up)
     if (QUEUE.some(function (j) { return j.prio < 400; })) return;
     // 17.12.2026: at the middle stage, its tiles for the band further out (zooming out the landscape fades with the zoom)
-    if (lv === S.plainLv - 1 && S.plainBand > 0 && !SPARK) { const e = 1 / S.plainBand; askAhead(g, lv, v.F, Math.max(0, cx - hw * e / 2), Math.max(0, cy - hh * e / 2), Math.min(g.W, cx + hw * e / 2), Math.min(g.H, cy + hh * e / 2), cx, cy, 400, 60); }
-    if (lv < S.plainLv && lv + 1 < S.plainLv && !SPARK) askAhead(g, lv + 1, v.F, Math.max(0, cx - hw), Math.max(0, cy - hh), Math.min(g.W, cx + hw), Math.min(g.H, cy + hh), cx, cy, 400, 60);   // (phones: no coarser stage ahead, their memory; zooming out shows the finer tiles smaller)
+    // 23.12.2026: from the near stage too, the whole view that zooming out will need (bandView)
+    if (lv < S.plainLv && !SPARK) { const e = bandView(g, cx, cy); askAhead(g, S.plainLv - 1, v.F, e[0], e[1], e[2], e[3], cx, cy, 400, AHEADM); }
   }
   function prewarm(g, lv, v) {
     // (13.12.2026: the overview of the whole map is no more asked for: far the map of the normal game stands)
@@ -1815,8 +1822,8 @@ void main() {
       // near: 3 × 3 tiles round the land's middle (closest first), one at each town; middle: 3 × 3 round the middle
       PREW.length = 0; HOMEK.clear();
       for (let i = 0; i < HOME.length; i += 2) for (const lvp of i ? [0] : [0, 1]) {
-        const F = fieldsOf(lvp), cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F), r = i ? 0 : lvp ? 2 : 1;   // round 5: the middle stage 5 × 5 round home (review: a coarse tile at the start)
-        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const F = fieldsOf(lvp), cx = Math.floor(HOME[i] / F), cy = Math.floor(HOME[i + 1] / F), rx = i ? 0 : lvp ? 2 : DEVF > 1 ? Math.max(1, Math.min(4, Math.ceil(VW / (PW.K(g) / DPR) / F / 2))) : 1, ry = i ? 0 : lvp ? 2 : DEVF > 1 ? Math.max(1, Math.min(3, Math.ceil(VH / (PW.K(g) / DPR) / F / 2))) : 1;   // round 5: the middle stage 5 × 5 round home (review: a coarse tile at the start)
+        for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) {   // (23.12.2026: on a strong device the whole near view at home)
           const tx = cx + dx, ty = cy + dy;
           if (tx < 0 || ty < 0 || tx * F >= g.W || ty * F >= g.H) continue;
           const list = listFor(g, F, tx, ty);
@@ -1826,6 +1833,8 @@ void main() {
       }
     }
     for (const p of PREW) want(p.lv, p.tx, p.ty, p.sig, p.list, p.prio);
+    // 23.12.2026: right after the start point is chosen, on a strong device, the whole middle view round home too
+    if (DEVF > 1 && HOME && g.phase !== 'play') { const e = bandView(g, HOME[0], HOME[1]); askAhead(g, 1, v.F, e[0], e[1], e[2], e[3], HOME[0], HOME[1], 300, AHEADM); }
   }
   // For the tests: is the near view sharp (every tile in view made, or the part of it in view)?
   // round 7: the part of a near tile in view (snapped to 8 fields) in pieces of at most 32 × 32 fields
@@ -1880,12 +1889,13 @@ void main() {
     if (lv >= S.plainLv) return Math.max(0, PLAIN.op0 - (now - PLAIN.at) / S.plainFadeMs);
     // 17.12.2026: the landscape lost (its stage not ready after the zoom went out): the last one fades out
     if (LOST.l >= 0 && FL === LOST.l && LOST.lv === lv && FL !== lv) return Math.min(zp, Math.max(0, LOST.op0 - (now - LOST.at) / S.plainFadeMs));
+    if (zp < 1 && GLX.on) return zp * BAND.f;
     if (FADEFROM < 0) return Math.min(zp, (now - FADEAT) / S.plainFadeMs);
     return zp;
   }
   // what the landscape's canvas showed last (its opacity), so a fade out starts there, not at full
   let OPNOW = 0;
-  const LOST = { l: -1, lv: -1, at: -1e9, op0: 1 };
+  const LOST = { l: -1, lv: -1, at: -1e9, op0: 1 }, BAND = { ok: false, f: 1, at: 0 };
   function complete(v, l, whole) {
     const F2 = fieldsOf(l);
     for (let ty = Math.floor(v.vy0 / F2); ty * F2 < v.vy1; ty++) for (let tx = Math.floor(v.vx0 / F2); tx * F2 < v.vx1; tx++) {
@@ -1915,7 +1925,18 @@ void main() {
     // 17.12.2026: in the band below the middle stage the landscape lies faded over the map of the normal game
     // (plainZoom): its tiles as they come, each fading in, the plain map where one is missing (no waiting
     // for the whole view, which is up to three times the middle stage's)
-    if (v.lv === S.plainLv - 1 && v.zp < 1) return v.lv;
+    // 23.12.2026 (Blackout: «zooming in and out you see one part, and another part not»: 63 of 220 tiles lay on
+    // the plain map): on the graphics card the landscape shows there only when every tile of the view is
+    // made and on the card (BAND.ok, found in PW.draw), and it goes as a whole when one is missing: its
+    // share BAND.f moves in S.plainFadeMs (plainOp), over the map of the normal game, which is whole
+    if (v.lv === S.plainLv - 1 && v.zp < 1) {
+      if (!GLX.on) return v.lv;
+      const dt = Math.min(50, now - BAND.at); BAND.at = now;
+      if (LASTFL < 0) BAND.f = 0;
+      BAND.f = Math.max(0, Math.min(1, BAND.f + (BAND.ok ? dt : -dt) / S.plainFadeMs));
+      return BAND.f > 0 || BAND.ok ? v.lv : -1;
+    }
+    BAND.f = 1; BAND.at = now;
     // moved so fast that half the view or more is not there yet: the whole view in the middle stage, and
     // sharp again as one picture, not sharp and soft pieces side by side
     let fast = false;
@@ -2137,6 +2158,7 @@ void main() {
       // (13.12.2026: no coarser stage asked for as a stand-in, floorOf)
     }
     SHOW.gap = FL === lv && nIn ? nGap / nIn : 0;   // (the share of the view not made yet)
+    BAND.ok = WAIT ? nReady === nIn : drawn.length === nIn;
     if (WAIT) { SHOW.ready = nReady === nIn; SHOW.full = nDeny > 0 && nReady + nDeny === nIn; }
     if (!FAR && !SPARK) prewarm(g, lv, v);
     prefetch(g, lv, v);   // (14.12.2026: on phones too, there only the stage one finer for the middle of the view)
@@ -2211,6 +2233,7 @@ void main() {
       }
       ctx.globalAlpha = 1;
     }
+    readyAhead(g, K, viewObj, PRE);
     PW.stats.zb = ZB; ZBLAST = ZB;
     ctx.restore();
     statsUpd();
@@ -2508,7 +2531,7 @@ void main() {
     if (!ctx.gl || !GLX.on || !img) return true;
     const e = GLX.tex.get(img);
     if (e && e.v === (img.__v || 0)) return true;
-    if (GLX.upLeft > 0) { GLX.upLeft--; return true; }
+    if (GLX.upLeft > 0) { GLX.upLeft -= upCost(img); return true; }
     GLX.held++;
     return false;
   }
@@ -2519,8 +2542,23 @@ void main() {
     const e = GLX.tex.get(img);
     if (e && e.v === (img.__v || 0)) { e.used = GLX.frame; return true; }
     if (GLX.upLeft <= 0) return false;
-    GLX.upLeft--;
+    GLX.upLeft -= upCost(img);
     return !!bindTex(0, img, false);
+  }
+  // (23.12.2026) what a picture takes of the frame's budget S.upMax: a near tile 1, a middle one of the Earth (192 ×
+  // 192) a quarter, or a whole view of them came two by two, over seconds
+  function upCost(img) { return Math.max(0.15, Math.min(1, img.width * img.height / 160000)); }
+  // tiles made ahead onto the card, and their overlays worked out, with what this frame's budget leaves over: a
+  // view zoomed or moved onto them then stands there whole, without a long frame
+  function readyAhead(g, K, viewObj, ctx) {
+    if (!GLX.on || !ctx.gl) return;
+    let n = 3;
+    for (const t of CACHE.values()) {
+      if (t.seen !== FRAME || !t.cv || t.lv >= S.plainLv) continue;
+      if (GLX.upLeft <= 0) return;
+      if (!t.cv.gltok) glPre(ctx, t.cv);
+      else if (n > 0 && !t.ov && LIVE.f && t.maskA && liveOn(g, t.lv)) { n--; liveOv(g, t, K, viewObj); }
+    }
   }
   PW.glStats = function () { let n = 0, b = 0; for (const e of GLX.tex.values()) { n++; b += e.w * e.h * 4; } return { on: GLX.on, tex: n, bytes: b, frames: GLX.frame, quads: GLX.nq, uploads: GLX.nup, upPx: GLX.upPx, held: GLX.held, px: GLX.px, redraws: GLX.nd }; };
   // the changed blocks of the plain map into its bound texture, runs of blocks in a row as one piece,
