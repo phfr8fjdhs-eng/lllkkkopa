@@ -1145,6 +1145,25 @@ void main() {
     glBack();
     return tok;
   }
+  // for test/frontstand.js: every tile of the last frame against the same tile worked out anew, and the front's
+  // cells against the game. Returns the tiles that stood on an old state and the cells that missed a change
+  PW.liveCheck = function (viewObj) {
+    const g = GAME, L = LIVE, out = { tiles: 0, old: [], cells: 0, live: !!L.f, bad: L.bad };
+    if (!L.f || !PW.lastDrawn) return out;
+    const f = L.f, C = f.C, W = g.W, fl = g.dirtyFlag;
+    for (let t = 0; t < g.N; t++) if (g.map.land[t] && !(fl && fl.has && fl.has(t))) { const x = t % W, y = (t - x) / W; if (f.cells[(((y / C) | 0) * f.BW + ((x / C) | 0)) * 4] !== g.owner[t]) out.cells++; }
+    const gl = GLX.gl, rd = function (t) { const n = t.aw * (t.maskA.length / t.aw | 0) * 4, b = new Uint8Array(n); gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, GLX.tex.get(t.ov).t, 0); gl.readPixels(0, 0, t.aw, n / 4 / t.aw, gl.RGBA, gl.UNSIGNED_BYTE, b); glBack(); return b; };
+    for (const t of PW.lastDrawn) {
+      if (!t.ov) { out.old.push([t.lv, t.tx, t.ty, 'ohne']); continue; }
+      if (!t.ov.live) { out.old.push([t.lv, t.tx, t.ty, 'alter Weg']); continue; }
+      out.tiles++;
+      const a = rd(t); t.ovVer = null; t.liveT = -1; liveOv(g, t, PW.K(g), viewObj); const b = rd(t);
+      let n = 0;
+      for (let i = 3; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 40 || Math.abs(a[i - 1] - b[i - 1]) > 40) n++;
+      if (n > a.length / 4 * 0.002) out.old.push([t.lv, t.tx, t.ty, n]);
+    }
+    return out;
+  };
   function overlay(g, t, K, viewObj, force) {
     if (LIVE.f && t.cv && t.maskA && t.aw && liveOn(g, t.lv)) { const o = liveOv(g, t, K, viewObj); if (o) return o; }
     const ver = verOf(g, t, viewObj);
