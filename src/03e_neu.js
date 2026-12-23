@@ -210,13 +210,13 @@
   }
   G.NEUES = [
     {
-      n: 243, date: '23.12.2026', title: 'Stücke 4×4: Die Grenze wandert, statt zu springen', lang: true, pixel: true, zellen: true,
-      text: 'Griffst du mit «Stücke 4×4» an, stand die Grenze eine Weile still und sprang dann ruckartig weiter, mit Knicken und Beulen an jedem Stück, und dazwischen sah man Vierecke. Jetzt rechnet die Grafikkarte die Grenze in jedem Bild neu: Sie wandert gleichmässig vorwärts und ist auf jeder Zoomstufe glatt, auch ganz weit weg. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an; zoome dabei hinein und hinaus.',
+      n: 243, date: '23.12.2026', title: 'Stücke 4×4: Die Grenze rückt Feld für Feld vor', lang: true, pixel: true, zellen: true,
+      text: 'Griffst du mit «Stücke 4×4» an, stand die Grenze eine Weile still und sprang dann ruckartig weiter, mit Knicken und Beulen an jedem Stück, und dazwischen sah man Vierecke. Jetzt rückt die Front im festen Takt vor, zehn kleine Schritte pro Sekunde, immer nur ein Feld weit, und läuft gerade oder schräg im 45-Grad-Winkel. Das gilt auf jeder Zoomstufe. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an; zoome dabei hinein und hinaus.',
       map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },
       me: { x: 80, y: 70, box: [0, 0, 105, 140], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 70, 8]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [105, 0, 240, 75], troops: 60000 }, { name: 'Brenna', x: 150, y: 100, box: [105, 75, 240, 140], troops: 60000 }],
       allow: ALL, quest: none,
-      loop: [4, 20, function (Q) { if (Q.me.troops < 100000) Q.me.troops = 150000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.5, -1, -1, 0); }]
+      loop: [6, 20, function (Q) { if (Q.me.troops < 100000) Q.me.troops = 150000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.5, -1, -1, 0); }]
     },
     {
       n: 241, date: '17.12.2026', title: 'Pixel-Version: Karte von weit weg genauer, runde Grenzen mit Stücken 4×4', lang: true, pixel: true, zellen: true,

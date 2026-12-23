@@ -1,11 +1,14 @@
 // The moving front (23.12.2026, Blackout: «when you attack, nothing for a while and then it jumps», «now
-// and then you simply see squares»): with the switch «Stücke 4×4» (game.zell) land changes hands a
-// cell of G.CELL × G.CELL tiles at a time. The picture used to be made of finished states (an overlay
-// worked out in a worker, faded into the next one; a piece that filled as a square). Now every cell
-// carries how far it has gone over (0..1, in the tempo of the front round it), a smooth kernel over
-// the cells makes one soft field per realm of it, and the border is where two fields are equal. As
-// the shares grow a little every frame, the border truly travels, at any frame rate, without steps.
-// Worked out on the graphics card, from one texel per cell. Display only: the game knows none of it.
+// and then you simply see squares»; and to a first version that glided at every frame: «it should look
+// worked out, not like a liquid»): with the switch «Stücke 4×4» (game.zell) land changes hands a cell of
+// G.CELL × G.CELL tiles at a time. The picture used to be made of finished states (an overlay worked out in
+// a worker, faded into the next one; a piece that filled as a square). Now every cell carries how far it
+// has gone over (0..1, in the tempo of the front round it), and from the shares of the cells round it
+// each TILE gets the realm that has the most of it. So the front moves tile by tile, as if the game
+// reckoned in tiles, in a steady beat (Front.BEAT, ten steps a second, the game's own ticks), never
+// four tiles at once. Between the tiles the line runs straight or at 45 degrees (Front.CUT): no curves, no
+// squares, nothing that flows. Worked out on the graphics card, from one texel per cell. Display only:
+// the game knows none of it.
 // Used by the far map (src/06b_gl.js) and the landscape (src/06j_pixworld.js), each with a Front of its own
 // (two WebGL contexts), marked in the same View.flush, so both show the same border.
 (function (G) {
@@ -123,18 +126,14 @@ void main() {
   }
   outU = uvec4(u, 0u, 0u, 1u);
 }`;
-  // The realm at a place pc (in cells): −1 water only. Bent a little by a calm noise, fixed to the land, so
-  // a straight front is no ruler line and a corner no compass arc
+  // The realm at a place pc (in cells), asked at the middle of a tile: −1 water only
   Front.GLSL = `
 uniform highp usampler2D uFA; uniform highp usampler2D uFU; uniform ivec2 uFN;
-float fhash(ivec2 p) { uint h = uint(p.x) * 0x27d4eb2du ^ uint(p.y) * 0x165667b1u; h = (h ^ (h >> 15u)) * 0x85ebca6bu; h ^= h >> 13u; h *= 0xc2b2ae35u; h ^= h >> 16u; return float(h >> 8u) / 16777216.0; }
-float fnoise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); ivec2 q = ivec2(i);
-  return mix(mix(fhash(q), fhash(q + ivec2(1, 0)), f.x), mix(fhash(q + ivec2(0, 1)), fhash(q + ivec2(1, 1)), f.x), f.y) * 2.0 - 1.0; }
-float fkern(float u) { u = abs(u) / 1.5; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
+float fkern(float u) { u = abs(u) / 1.15; return u < 1.0 ? (4.0 - 6.0 * u * u + 3.0 * u * u * u) / 6.0 : u < 2.0 ? (2.0 - u) * (2.0 - u) * (2.0 - u) / 6.0 : 0.0; }
 int frontAt(vec2 pc) {
   uint one = texelFetch(uFU, clamp(ivec2(floor(pc)), ivec2(0), uFN - 1), 0).r;
   if (one != 0u) return one == ${NONE}u ? -1 : int(one) - 1;
-  vec2 f = pc - 0.5 + vec2(fnoise(pc / 2.3), fnoise(pc / 2.3 + 71.0)) * 0.42 + vec2(fnoise(pc / 0.8 + 31.0), fnoise(pc / 0.8 + 113.0)) * 0.1;
+  vec2 f = pc - 0.5;
   ivec2 b = ivec2(floor(f)); vec2 w = f - vec2(b);
   uint id[12]; float s[12]; int n = 0;
   for (int dy = -2; dy <= 3; dy++) {
@@ -160,6 +159,18 @@ int frontAt(vec2 pc) {
   int best = -1; float m = 0.0;
   for (int j = 0; j < n; j++) if (s[j] > m) { m = s[j]; best = int(id[j]); }
   return best;
+}
+`;
+  // The line between the tiles: the realm at a place q (in tiles, a tile's middle at a whole number), with
+  // fieldAt(tile) of the program. Straight along the tiles' edges; where a corner sticks out it is cut
+  // at 45 degrees from the middle of one edge to the middle of the next. Water (−1) has no say
+  Front.CUT = `
+int cutAt(vec2 q) {
+  ivec2 b = ivec2(floor(q)); vec2 w = q - vec2(b); ivec2 s = ivec2(w.x < 0.5 ? 0 : 1, w.y < 0.5 ? 0 : 1);
+  int n = fieldAt(b + s);
+  if (n < 0 || abs(w.x - float(s.x)) + abs(w.y - float(s.y)) <= 0.5) return n;
+  int h = fieldAt(b + ivec2(1 - s.x, s.y)), v = fieldAt(b + ivec2(s.x, 1 - s.y));
+  return h < 0 || v < 0 || h == n || v == n ? n : max(h, v);
 }
 `;
   function prog(gl, vs, fs) {
@@ -250,5 +261,9 @@ int frontAt(vec2 pc) {
   };
   // how far (in cells) a changed cell moves the picture: the kernel, the bend, the weight of its neighbours
   Front.REACH = 5;
+  // the beat of the picture, ms: the front stands between two beats. By the page's clock, so the far map and
+  // the landscape step together
+  Front.BEAT = 100;
+  Front.beat = function (now) { return Math.floor(now / Front.BEAT); };
   G.Front = Front;
 })(globalThis.G = globalThis.G || {});

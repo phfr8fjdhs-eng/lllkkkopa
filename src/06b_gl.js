@@ -188,10 +188,9 @@ void main() {
 
   // ---- the pixel version's far map with «Stücke 4×4» (23.12.2026, Blackout: «above all the borders») ----
   // Before, a border was the tiles at it in a dark colour, so zoomed to 2 or 3 pixels per tile it ran in
-  // stairs of squares. Now the lines are drawn on the screen: at the place of the pixel the tiles round it
-  // vote with a smooth kernel (3 × 3 of uShown, already the travelling border), and a pixel whose
-  // neighbours a line's width away belong to another realm is border: smooth at every zoom, and it moves by
-  // screen pixels. Inside a realm nine reads per pixel, near a border some fifty.
+  // stairs of squares. Now the lines are drawn on the screen: the realm at the place of the pixel by the
+  // rule of the landscape (Front.CUT: straight or at 45 degrees between the tiles of uShown), and a pixel
+  // whose neighbours a line's width away belong to another realm is border, as thin as the zoom needs.
   const FS_PIXS = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D uColor; uniform sampler2D uBase; uniform sampler2D uPP; uniform sampler2D uPal;
@@ -201,22 +200,9 @@ uniform float uT, uTint, uW;       // uW: the line's width on each side, in tile
 in vec2 vUV;
 out vec4 outc;
 int at(ivec2 l) { return int(texelFetch(uShown, clamp(l, ivec2(-1), uSz) + 1, 0).r) - 1; }
-int vote(vec2 p) {
-  vec2 f = p - 0.5; ivec2 c = ivec2(floor(f + 0.5)); vec2 t = f - vec2(c) + 0.5;
-  vec3 X = vec3(0.5 * (1.0 - t.x) * (1.0 - t.x), 0.5 + t.x * (1.0 - t.x), 0.5 * t.x * t.x), Y = vec3(0.5 * (1.0 - t.y) * (1.0 - t.y), 0.5 + t.y * (1.0 - t.y), 0.5 * t.y * t.y);
-  int id[9]; float s[9]; int n = 0;
-  for (int k = 0; k < 9; k++) {
-    int o = at(c + ivec2(k % 3 - 1, k / 3 - 1));
-    if (o < 0) continue;
-    int j = 0;
-    for (; j < n; j++) if (id[j] == o) break;
-    if (j == n) { id[n] = o; s[n] = 0.0; n++; }
-    s[j] += X[k % 3] * Y[k / 3];
-  }
-  int best = -1; float m = 0.0;
-  for (int j = 0; j < n; j++) if (s[j] > m) { m = s[j]; best = id[j]; }
-  return best;
-}
+int fieldAt(ivec2 l) { return at(l); }
+${G.Front.CUT}
+int vote(vec2 p) { return cutAt(p - 0.5); }
 void main() {
   vec4 old = texture(uColor, vUV);
   vec2 p = vUV * vec2(uSz); ivec2 l = ivec2(floor(p));
@@ -459,9 +445,13 @@ void main() {
   MapGL.prototype.render = function () {
     if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.front.anim.length)))) return;
     if (this.soft) {
-      const now = performance.now(), self = this;
-      this.front.step(now, function (bx, by) { self.softArea(bx, by); });
-      this.front.render(this.gl, now);
+      // (only at the front's beat; between two the picture stands)
+      const now = performance.now(), self = this, bt = G.Front.beat(now);
+      if (bt !== this.beat || this.anyBlk) {
+        this.beat = bt;
+        this.front.step(now, function (bx, by) { self.softArea(bx, by); });
+        this.front.render(this.gl, now);
+      }
     }
     const gl = this.gl, bw = this.bw, bh = this.bh, W = this.map.W, H = this.map.H;
     if (this.game && this.game.players.length > this.palN) this.palette();

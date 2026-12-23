@@ -835,13 +835,13 @@
   // see squares». With the switch «Stücke 4×4» (game.zell) the overlay of a near or middle tile is no more
   // worked out in a worker and faded into the next one (0.2 to over 1 s a round, the front stood still and
   // then dissolved into its new place): the graphics card works it out itself, into the tile's overlay
-  // texture, in every frame in which the front there moves (G.Front, src/06a_front.js). A tile at rest
-  // costs nothing. Two passes: the realm of every art pixel (with a rim), then the lines, bands, tints and the
+  // texture, at every beat at which the front there moves (G.Front, src/06a_front.js). A tile at rest
+  // costs nothing. Three passes: the realm of every field, of every art pixel (with a rim), then the lines, bands, tints and the
   // fog by the same rules as G.PixMap.overlay (src/06h_pixmap.js; change both together). Without a graphics
   // card, without the switch and in the medieval look (its roads lie under the overlay in 2D) as before.
-  // When the device cannot keep up, the front is drawn every 2nd to 8th frame, all tiles in the same one;
+  // When the device cannot keep up, the front is drawn every 2nd to 8th beat, all tiles in the same one;
   // when that is not enough either, the workers do it again.
-  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0 };
+  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0, ft: null, fw: 0, beat: -1 };
   function liveOn(g, lv) {
     if (!(g.zell && lv < 2 && GLX.on && !LIVE.bad && G.Front && townsOwn()) || /[?&]live=0/.test(LOCS)) return false;
     if (LIVE.soft === undefined) {
@@ -854,12 +854,20 @@
   }
   const LOCS = typeof location !== 'undefined' ? location.search : '';
   const RB = [14, 7];   // the rim, as B in G.PixMap.overlay
-  const FS_REALM = function () { return `#version 300 es
+  // the realm + 1 of every tile (field) of a landscape tile with a rim, then of every art pixel (Front.CUT)
+  const FS_FIELD = function () { return `#version 300 es
 precision highp float; precision highp int;
-uniform vec2 uAt; uniform float uKK;
+uniform vec2 uF0; uniform float uC;
 out uvec4 outO;
 ${G.Front.GLSL}
-void main() { outO = uvec4(uint(frontAt((uAt + gl_FragCoord.xy) / uKK) + 1), 0u, 0u, 1u); }`; };
+void main() { outO = uvec4(uint(frontAt((uF0 + gl_FragCoord.xy) / uC) + 1), 0u, 0u, 1u); }`; };
+  const FS_REALM = function () { return `#version 300 es
+precision highp float; precision highp int;
+uniform highp usampler2D uFld; uniform vec2 uAt, uF0; uniform float uK;
+out uvec4 outO;
+int fieldAt(ivec2 p) { return int(texelFetch(uFld, p, 0).r) - 1; }
+${G.Front.CUT}
+void main() { outO = uvec4(uint(cutAt((uAt + gl_FragCoord.xy) / uK - uF0 - 0.5) + 1), 0u, 0u, 1u); }`; };
   const FS_OVER = `#version 300 es
 precision highp float; precision highp int;
 uniform highp usampler2D uO;       // the realm + 1 (0 water) of each art pixel, with the rim B
@@ -968,8 +976,8 @@ void main() {
   function liveFree() {
     const gl = GLX.gl, L = LIVE;
     if (L.f) L.f.free();
-    if (gl && !gl.isContextLost()) for (const t of [L.palT, L.fogT, L.sm, L.rt]) if (t) gl.deleteTexture(t);
-    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = null; L.fogN = -1; L.rw = L.rh = 0; L.list.clear();
+    if (gl && !gl.isContextLost()) for (const t of [L.palT, L.fogT, L.sm, L.rt, L.ft]) if (t) gl.deleteTexture(t);
+    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = L.ft = null; L.fogN = -1; L.rw = L.rh = L.fw = 0; L.list.clear();
   }
   // once a frame, before the tiles are drawn: is this a frame of the front, and the cells for its time
   function liveFrame(g, lv) {
@@ -980,7 +988,7 @@ void main() {
       L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = 1;
     }
     const now = perf.now();
-    // the pace: frames further apart than 1/40 s while the front moves: draw it less often; quick ones: more often again
+    // the pace: frames further apart than 1/40 s while the front moves: only every 2nd to 8th beat; quick ones: more often again
     const dt = now - L.last; L.last = now;
     if (dt > 0 && dt < 1000 && L.f.anim.length && lv < 2) {
       L.gap += (dt - L.gap) * 0.1;
@@ -988,7 +996,9 @@ void main() {
         else if (L.gap > 50 && ++L.slow > 3 && !/[?&]live=1/.test(LOCS)) { L.bad = true; liveFree(); return; }   // (still under 20 pictures a second after some 5 s at the least: the workers again)
         else if (L.gap < 18.5 && L.every > 1) L.every--; }
     }
-    L.go = FRAME % L.every === 0;
+    // the front steps in its beat (Front.BEAT): between two beats no tile is worked out
+    const bt = Math.floor(G.Front.beat(now) / L.every);
+    L.go = bt !== L.beat; L.beat = bt;
     if (!L.go) return;
     L.now = now;
     L.f.step(now, liveArea);
@@ -1048,7 +1058,7 @@ void main() {
     const gl = GLX.gl, aw = t.aw, ah = (t.maskA.length / aw) | 0, k = kOf(K, t.lv), B = RB[t.lv], L = LIVE;
     try {
       if (!L.p) {
-        L.p = { r: G.Front.prog(gl, G.Front.VS, FS_REALM()), o: G.Front.prog(gl, G.Front.VS, FS_OVER), vao: gl.createVertexArray(), f1: gl.createFramebuffer(), f2: gl.createFramebuffer() };
+        L.p = { f: G.Front.prog(gl, G.Front.VS, FS_FIELD()), f0: gl.createFramebuffer(), r: G.Front.prog(gl, G.Front.VS, FS_REALM()), o: G.Front.prog(gl, G.Front.VS, FS_OVER), vao: gl.createVertexArray(), f1: gl.createFramebuffer(), f2: gl.createFramebuffer() };
       }
       gl.activeTexture(gl.TEXTURE0); G.Front.plain(gl); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       if (!has) {
@@ -1067,6 +1077,12 @@ void main() {
         L.rw = Math.max(L.rw, bw); L.rh = Math.max(L.rh, bh);
         L.rt = G.Front.tex(gl, gl.R16UI, L.rw, L.rh, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
         gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f1); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.rt, 0);
+      }
+      const M = Math.ceil(B / k) + 2, fn = fieldsOf(t.lv) + 2 * M, fx0 = t.tx * fieldsOf(t.lv) - M, fy0 = t.ty * fieldsOf(t.lv) - M;
+      if (L.fw < fn) {
+        if (L.ft) gl.deleteTexture(L.ft);
+        L.fw = fn; L.ft = G.Front.tex(gl, gl.R16UI, fn, fn, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.ft, 0);
       }
       // the colours, the fog, the small own pieces
       const pal = palOf(g);
@@ -1095,9 +1111,13 @@ void main() {
         }
       }
       gl.bindVertexArray(L.p.vao); gl.disable(gl.BLEND);
-      // 1. the realms
+      // 1. the realms of the fields, then of the art pixels
+      gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f0); gl.viewport(0, 0, fn, fn); gl.useProgram(L.p.f.p);
+      gl.uniform2f(L.p.f.u.uF0, fx0, fy0); gl.uniform1f(L.p.f.u.uC, L.f.C); L.f.bind(gl, L.p.f.u, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f1); gl.viewport(0, 0, bw, bh); gl.useProgram(L.p.r.p);
-      gl.uniform2f(L.p.r.u.uAt, t.ax0 - B, t.ay0 - B); gl.uniform1f(L.p.r.u.uKK, k * L.f.C); L.f.bind(gl, L.p.r.u, 0);
+      gl.uniform2f(L.p.r.u.uAt, t.ax0 - B, t.ay0 - B); gl.uniform2f(L.p.r.u.uF0, fx0, fy0); gl.uniform1f(L.p.r.u.uK, k);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.ft); gl.uniform1i(L.p.r.u.uFld, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // 2. their colours
       const u = L.p.o.u, sh = 1 << t.lv, lv = t.lv;
@@ -2376,7 +2396,7 @@ void main() {
       GLX.vao = gl.createVertexArray(); gl.bindVertexArray(GLX.vao);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); LIVE.p = null; LIVE.f = null; LIVE.rt = LIVE.palT = LIVE.fogT = null; LIVE.rw = LIVE.rh = 0; cv.hidden = true; PW.clear(); });   // (round 12: the tiles live only as textures: all made again, as bitmaps for the 2D path)
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); LIVE.p = null; LIVE.f = null; LIVE.rt = LIVE.ft = LIVE.palT = LIVE.fogT = null; LIVE.rw = LIVE.rh = LIVE.fw = 0; cv.hidden = true; PW.clear(); });   // (round 12: the tiles live only as textures: all made again, as bitmaps for the 2D path)
       under.parentNode.insertBefore(cv, under);
       GLX.gl = gl; GLX.cv = cv; GLX.on = true;
     } catch (e) {
