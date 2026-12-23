@@ -120,10 +120,10 @@
   let FRAME = 0, BYTES = 0, GAME = null, LASTFL = -1, FADEFROM = -1, FADEAT = -1e9;
   // 23.12.2026 (Blackout: «rather load longer, it must be clean from the first moment»): on a strong device the
   // loading screen makes the middle stage of the whole map: the land first, then the sea round it (STOCKR
-  // tiles), so the first zoom anywhere finds the landscape there. From 16 GB of memory all of it (on the Earth
+  // tiles; the rows next to the poles last, behind the running game), so the first zoom anywhere finds the landscape there. From 16 GB of memory all of it (on the Earth
   // 3091 tiles of 192 × 192 points, 5 bytes each: some 570 MB), kept for the game; with 8 GB the STOCK8 most
   // likely ones, and their room goes when the game runs. room: what the limits of the tiles grow by meanwhile
-  const STOCK = { g: null, list: [], i: 0, n: 0, open: [], room: 0 }, STOCKR = 2, STOCK8 = 900, STOCKQ = 48;
+  const STOCK = { g: null, list: [], i: 0, n: 0, need: 0, open: [], room: 0 }, STOCKR = 2, STOCK8 = 900, STOCKQ = 48;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
@@ -384,10 +384,10 @@
   PW.stock = function (g) {
     if (DEVF < 2 || SPARK || !WK || !WK.length || typeof document === 'undefined') return 1;
     if (STOCK.g !== g) {
-      STOCK.g = g; STOCK.list = stockList(g); STOCK.i = STOCK.n = 0; STOCK.open.length = 0;
+      STOCK.g = g; STOCK.list = stockList(g); STOCK.need = STOCK.list.filter(function (a) { return a[0] < 4; }).length; STOCK.i = STOCK.n = 0; STOCK.open.length = 0;
       const k = S.tile * kOf(PW.K(g), 1); STOCK.room = STOCK.list.length * k * k * 9;
     }
-    return STOCK.list.length ? STOCK.n / STOCK.list.length : 1;
+    return STOCK.need ? Math.min(1, STOCK.n / STOCK.need) : 1;
   };
   PW.warm = function (g) {
     if (!g || !g.map) return 1;
