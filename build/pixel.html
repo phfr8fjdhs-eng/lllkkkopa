@@ -12538,7 +12538,13 @@ void main() {
     this.up[(y >> BSH) * this.bw + (x >> BSH)] = 1;
     if (this.np * 2 + 2 > this.pts.length) { const e = new Float32Array(this.pts.length * 2); e.set(this.pts); this.pts = e; }
     this.pts[this.np * 2] = x; this.pts[this.np * 2 + 1] = y; this.np++;
-    if (this.soft && this.front.mark(t, performance.now())) this.softArea((x / CELL) | 0, (y / CELL) | 0);
+    if (this.soft) {
+      if (this.front.mark(t, performance.now())) this.softArea((x / CELL) | 0, (y / CELL) | 0);
+      else {   // (the same owner, but fallout or a defence post there: the tile and those beside it)
+        for (let yy = Math.max(0, y - 1) >> 3; yy <= Math.min(g.H - 1, y + 1) >> 3; yy++) for (let xx = Math.max(0, x - 1) >> 3; xx <= Math.min(W - 1, x + 1) >> 3; xx++) this.m8[yy * this.mw + xx] = 1;
+        this.any8 = true;
+      }
+    }
   };
   // ---------- soft pieces (14.12.2026, Langes Spiel with the switch «Stücke 4 × 4 (Test)») ----------
   // The attack takes pieces of 4 x 4 tiles (G.Game.zell). Drawn as they are, the borders are steps of
@@ -12606,7 +12612,7 @@ void main() {
     if (this.soft) {
       // (only at the front's beat; between two the picture stands)
       const now = performance.now(), self = this, bt = G.Front.beat(now);
-      if (bt !== this.beat || this.anyBlk) {
+      if (bt !== this.beat || !this.front.gpu) {
         this.beat = bt;
         this.front.step(now, function (bx, by) { self.softArea(bx, by); });
         this.front.render(this.gl, now);
@@ -20242,9 +20248,9 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   // costs nothing. Three passes: the realm of every field, of every art pixel (with a rim), then the lines, bands, tints and the
   // fog by the same rules as G.PixMap.overlay (src/06h_pixmap.js; change both together). Without a graphics
   // card, without the switch and in the medieval look (its roads lie under the overlay in 2D) as before.
-  // When the device cannot keep up, the front is drawn every 2nd to 8th beat, all tiles in the same one;
+  // When the device cannot keep up, the front is drawn every 2nd to 4th beat, all tiles in the same one;
   // when that is not enough either, the workers do it again.
-  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0, ft: null, fw: 0, beat: -1 };
+  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, lazy: null, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0, ft: null, fw: 0, beat: -1 };
   function liveOn(g, lv) {
     if (!(g.zell && lv < 2 && GLX.on && !LIVE.bad && G.Front && townsOwn()) || /[?&]live=0/.test(LOCS)) return false;
     if (LIVE.soft === undefined) {
@@ -20380,24 +20386,25 @@ void main() {
     const gl = GLX.gl, L = LIVE;
     if (L.f) L.f.free();
     if (gl && !gl.isContextLost()) for (const t of [L.palT, L.fogT, L.sm, L.rt, L.ft]) if (t) gl.deleteTexture(t);
-    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = L.ft = null; L.fogN = -1; L.rw = L.rh = L.fw = 0; L.list.clear();
+    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = L.ft = null; L.beat = -1; L.now = 0; L.fogN = -1; L.rw = L.rh = L.fw = 0; L.list.clear();
   }
   // once a frame, before the tiles are drawn: is this a frame of the front, and the cells for its time
   function liveFrame(g, lv) {
     const L = LIVE;
+    if (L.lazy && L.lazy !== g) L.bad = L.lazy = false;   // (too slow in the game before: a new one tries again)
     if (!liveOn(g, 0)) { if (L.f) liveFree(); return; }
     if (!L.f || L.f.g !== g) {
       liveFree();
-      L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = 1;
+      L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = 1; L.gap = 16; L.slow = 0;
     }
     const now = perf.now();
-    // the pace: frames further apart than 1/40 s while the front moves: only every 2nd to 8th beat; quick ones: more often again
+    // the pace: frames further apart than 1/25 s while the front moves: only every 2nd to 4th beat; quick ones: more often again
     const dt = now - L.last; L.last = now;
     if (dt > 0 && dt < 1000 && L.f.anim.length && lv < 2) {
       L.gap += (dt - L.gap) * 0.1;
-      if (++L.n % 30 === 0) { if (L.gap > 25 && L.every < 8) { L.every++; L.slow = 0; }
-        else if (L.gap > 50 && ++L.slow > 3 && !/[?&]live=1/.test(LOCS)) { L.bad = true; liveFree(); return; }   // (still under 20 pictures a second after some 5 s at the least: the workers again)
-        else if (L.gap < 18.5 && L.every > 1) L.every--; }
+      if (++L.n % 30 === 0) { if (L.gap > 40 && L.every < 4) { L.every++; L.slow = 0; }
+        else if (L.gap > 80 && ++L.slow > 5 && !/[?&]live=1/.test(LOCS)) { L.bad = true; L.lazy = g; liveFree(); return; }   // (still under 13 pictures a second after some 20 s: the workers again)
+        else if (L.gap < 30 && L.every > 1) L.every--; }
     }
     // the front steps in its beat (Front.BEAT): between two beats no tile is worked out
     const bt = Math.floor(G.Front.beat(now) / L.every);
@@ -20439,7 +20446,7 @@ void main() {
     e.mt = G.Front.tex(gl, gl.R8, bw, bh, gl.RED, gl.UNSIGNED_BYTE, m); e.mk = key; e.wet = wet;
   }
   function liveKey(g, t, viewObj) {
-    const n = 1 << t.lv; let v = 0;
+    const n = Math.round(fieldsOf(t.lv) / S.tile); let v = 0;
     for (let y = t.ty * n; y < Math.min(LIVE.bh, (t.ty + 1) * n); y++) for (let x = t.tx * n; x < Math.min(LIVE.bw, (t.tx + 1) * n); x++) v += LIVE.ver[y * LIVE.bw + x];
     const FG = viewObj.fogGrid;
     let f = 1;
@@ -20448,16 +20455,20 @@ void main() {
       const c1 = Math.min(CW - 1, Math.ceil((t.tx + 1) * F / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((t.ty + 1) * F / CS) + 1);
       for (let y = Math.max(0, Math.floor(t.ty * F / CS) - 2); y <= r1; y++) for (let x = Math.max(0, Math.floor(t.tx * F / CS) - 2); x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
     }
-    return v + ':' + (FG ? f : '-') + (S.fill ? 'F' : '') + ':' + t.stamp;
+    // (the neighbours too: their water makes the rim of the mask, liveMask)
+    let nb = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n2 = CACHE.get(keyOf(t.lv, t.tx + dx, t.ty + dy)); nb = (nb * 31 + (n2 ? n2.stamp : 0)) | 0; }
+    return v + ':' + (FG ? f : '-') + (S.fill ? 'F' : '') + ':' + t.stamp + ':' + nb;
   }
   // the overlay of tile t from the graphics card, up to date in the frames of the front
   function liveOv(g, t, K, viewObj) {
     let tok = t.ov;
     const has = tok && tok.live && GLX.tex.has(tok);
-    if (has && t.liveF === FRAME) return tok;
-    if (has && !LIVE.go) return tok;
+    // (all tiles always show the front of the same beat, LIVE.now: also one that comes into view between two beats
+    // with a picture of long ago)
+    if (has && t.liveT === LIVE.now && t.ovFog === !!viewObj.fogGrid) return tok;
     const key = liveKey(g, t, viewObj);
-    if (has && t.ovVer === key) { t.liveF = FRAME; return tok; }
+    if (has && t.ovVer === key) { t.liveT = LIVE.now; return tok; }
     const gl = GLX.gl, aw = t.aw, ah = (t.maskA.length / aw) | 0, k = kOf(K, t.lv), B = RB[t.lv], L = LIVE;
     try {
       if (!L.p) {
@@ -20538,7 +20549,7 @@ void main() {
       gl.uniform3f(u.uFogC, S.fogC[0] / 255, S.fogC[1] / 255, S.fogC[2] / 255);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       tok.__v++; e.v = tok.__v; e.used = GLX.frame;
-      t.ovVer = key; t.ovFog = !!FG; t.liveF = FRAME; t.ovTick = g.ticks; PW.stats.live = (PW.stats.live || 0) + 1; swapNote();
+      t.ovVer = key; t.ovFog = !!FG; t.liveT = L.now; t.ovTick = g.ticks; PW.stats.live = (PW.stats.live || 0) + 1; swapNote();
     } catch (err) { liveBad(err); if (t.ov && t.ov.live) { glDrop(t.ov); t.ov = null; } glBack(); return null; }
     glBack();
     return tok;
@@ -21593,7 +21604,7 @@ void main() {
     PW.stats.zb = ZB; ZBLAST = ZB;
     ctx.restore();
     statsUpd();
-    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length; PW.lastDrawn = drawn;   // (lastDrawn: the tiles of this frame, test/grenznaht.js)
+    PW.stats.drawMs = perf.now() - t0; PW.stats.noOv = noOv; PW.stats.drawn = drawn.length; PW.lastDrawn = drawn; PW.stats.liveOld = LIVE.f ? drawn.filter(function (t) { return t.ov && t.ov.live && t.liveT !== LIVE.now; }).length : 0;   // (lastDrawn: the tiles of this frame, test/grenznaht.js)
     // (for test/zoomladen.js: the stage of the zoom and the one shown, the tiles in view, and whether tiles fade on their own)
     PW.stats.lv = lv; PW.stats.fl = FL; PW.stats.inv = nIn; PW.stats.mix = 0; PW.stats.ready = nReady;
     for (let i = 1; i < drawn.length; i++) if (drawn[i].fadeA !== drawn[0].fadeA) PW.stats.mix = 1;

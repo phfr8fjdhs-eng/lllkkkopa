@@ -379,7 +379,13 @@ void main() {
     this.up[(y >> BSH) * this.bw + (x >> BSH)] = 1;
     if (this.np * 2 + 2 > this.pts.length) { const e = new Float32Array(this.pts.length * 2); e.set(this.pts); this.pts = e; }
     this.pts[this.np * 2] = x; this.pts[this.np * 2 + 1] = y; this.np++;
-    if (this.soft && this.front.mark(t, performance.now())) this.softArea((x / CELL) | 0, (y / CELL) | 0);
+    if (this.soft) {
+      if (this.front.mark(t, performance.now())) this.softArea((x / CELL) | 0, (y / CELL) | 0);
+      else {   // (the same owner, but fallout or a defence post there: the tile and those beside it)
+        for (let yy = Math.max(0, y - 1) >> 3; yy <= Math.min(g.H - 1, y + 1) >> 3; yy++) for (let xx = Math.max(0, x - 1) >> 3; xx <= Math.min(W - 1, x + 1) >> 3; xx++) this.m8[yy * this.mw + xx] = 1;
+        this.any8 = true;
+      }
+    }
   };
   // ---------- soft pieces (14.12.2026, Langes Spiel with the switch «Stücke 4 × 4 (Test)») ----------
   // The attack takes pieces of 4 x 4 tiles (G.Game.zell). Drawn as they are, the borders are steps of
@@ -447,7 +453,7 @@ void main() {
     if (this.soft) {
       // (only at the front's beat; between two the picture stands)
       const now = performance.now(), self = this, bt = G.Front.beat(now);
-      if (bt !== this.beat || this.anyBlk) {
+      if (bt !== this.beat || !this.front.gpu) {
         this.beat = bt;
         this.front.step(now, function (bx, by) { self.softArea(bx, by); });
         this.front.render(this.gl, now);
