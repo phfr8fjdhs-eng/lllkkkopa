@@ -43,7 +43,7 @@
   'use strict';
   const BSH = 5, BLK = 1 << BSH;          // blocks of 32 x 32 tiles, as View.flush
   const OWN = 0x1fff, DEF = 0x2000, FALL = 0x4000;
-  const CELL = G.CELL, CREACH = Math.ceil(CELL * 1.5);   // plan 5: a piece; how far its soft vote reaches, tiles
+  const CELL = G.CELL, CREACH = CELL * G.Front.REACH;   // plan 5: a piece; how far a changed one moves the soft picture, tiles (src/06a_front.js)
   const PALW = 1024;                      // palette: 1024 players per row, four rows per kind
 
   const VS_TILE = `#version 300 es
@@ -54,62 +54,6 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 in vec2 aPos;
 uniform vec2 uOrgF, uSize;
 void main() { gl_Position = vec4((aPos - uOrgF + 0.5) / uSize * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = 1.0; }`;
-  // ---- soft pieces (14.12.2026, the switch «Stücke 4 x 4 (Test)», as versuch/zellen.html) ----
-  const SOFT_FN = `// What a tile shows: its owner, but while its piece is being taken (0.2 to 1 s, bits 9 to 15 of b
-// in tens of ms) the old owner on the
-// side away from the attacker, so the piece fills like a wave from where the attack came.
-int shownAt(ivec2 g) {
-  if (g.x < 0 || g.y < 0 || g.x >= uMap.x || g.y >= uMap.y) return -1;
-  uint w = ownAt(clamp(g - uOrg, ivec2(-1), uSz));
-  if ((w & 32768u) == 0u) return -1;                     // water
-  uint o = w & ${OWN}u;
-  uvec4 d = texelFetch(uBlk, g / ${CELL}, 0);
-  if (d.b >= 256u && d.a == o) {
-    float age = mod(uNow - float(d.g) + 65536.0, 65536.0);
-    float dur = float(d.b >> 9u) * 10.0;
-    if (age < dur) {
-      float an = float(d.b & 255u) / 256.0 * 6.2831853;
-      float dd = dot(vec2(g % ${CELL}) - ${((CELL - 1) / 2).toFixed(1)}, vec2(cos(an), sin(an))) / ${CELL}.0;
-      if ((-0.9 + age / dur * 1.8 - dd) * 2.2 + 0.5 < 0.5) return int(d.r);
-    }
-  }
-  return int(o);
-}
-float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
-// The nine nearest pieces vote, weighted with a smooth kernel (each with its tile nearest to this one):
-// the steps of 4 tiles become a round border with steps of one tile, as when every tile is taken alone.
-int soft(ivec2 g) {
-  int c = shownAt(g);
-  if (c < 0) return -1;
-  vec2 f = (vec2(g) + 0.5) / ${CELL}.0 - 0.5, ci = floor(f + 0.5), t = f - ci + 0.5;
-  vec3 wx = vec3(0.5 * (1.0 - t.x) * (1.0 - t.x), 0.5 + t.x * (1.0 - t.x), 0.5 * t.x * t.x);
-  vec3 wy = vec3(0.5 * (1.0 - t.y) * (1.0 - t.y), 0.5 + t.y * (1.0 - t.y), 0.5 * t.y * t.y);
-  int uid[10]; float us[10]; int nu = 0; float tw = 0.0;
-  for (int k = 0; k < 10; k++) {
-    int id; float w;
-    if (k < 9) {
-      int kx = k % 3, ky = k / 3;
-      ivec2 bm = ivec2((ci + vec2(float(kx - 1), float(ky - 1))) * ${CELL}.0);
-      id = shownAt(clamp(g, bm, bm + ${CELL - 1})); w = wx[kx] * wy[ky];
-      if (id < 0) continue;
-      tw += w;
-    } else { id = c; w = max(0.0, 0.75 - tw); if (w <= 0.0) continue; }
-    int j = 0;
-    for (; j < nu; j++) if (uid[j] == id) break;
-    if (j == nu) { uid[nu] = id; us[nu] = 0.0; nu++; }
-    us[j] += w;
-  }
-  if (nu == 1) return uid[0];
-  int best = c; float bw = -9.0;
-  for (int j = 0; j < nu; j++) {
-    float sc = us[j] + (vn((vec2(g) + 0.5) / 6.0 + float(uid[j]) * 7.31) - 0.5) * 0.12;   // a gentle wiggle
-    if (sc > bw) { bw = sc; best = uid[j]; }
-  }
-  return best;
-}
-`;
   // the colour of one tile, as View.color
   const FS_TILE = `#version 300 es
 precision highp float; precision highp int;
@@ -119,8 +63,9 @@ uniform sampler2D uPal;
 uniform highp usampler2D uCell;
 uniform ivec2 uOrg, uMap, uCells;
 uniform int uFeat, uCS, uRows;
-uniform int uSoft;                 // the pieces of 4 x 4 tiles of the Langes Spiel drawn soft (SOFT_FN)
+uniform int uSoft;                 // the pieces of 4 x 4 tiles of the Langes Spiel drawn soft (src/06a_front.js)
 uniform highp usampler2D uShown;   // ... what each tile shows then, worked out before (FS_SHOWN), + 1
+uniform int uLines;                // 0: no borders in the picture (FS_PIXS draws them on the screen)
 out vec4 outc;
 uint ownAt(ivec2 l) { return texelFetch(uOwn, l + 1, 0).r; }
 int shown(ivec2 l) { return int(texelFetch(uShown, l + 1, 0).r) - 1; }
@@ -159,7 +104,7 @@ void main() {
         (g.y > 0 && shown(l + ivec2(0, -1)) != s0) || (g.y < uMap.y - 1 && shown(l + ivec2(0, 1)) != s0);
     } else edge = (g.x > 0 && (ownAt(l + ivec2(-1, 0)) & ${OWN}u) != o) || (g.x < uMap.x - 1 && (ownAt(l + ivec2(1, 0)) & ${OWN}u) != o) ||
       (g.y > 0 && (ownAt(l + ivec2(0, -1)) & ${OWN}u) != o) || (g.y < uMap.y - 1 && (ownAt(l + ivec2(0, 1)) & ${OWN}u) != o);
-    if (edge) c = pal((w & ${DEF}u) != 0u && ((g.x + g.y) & 1) == 1 ? 1 : 0, o);
+    if (edge && uLines == 1) c = pal((w & ${DEF}u) != 0u && ((g.x + g.y) & 1) == 1 ? 1 : 0, o);
     else if (uFeat == 1) {
       // 30.11.2026: as OpenFront like the other maps (View.color), rivers a little stronger
       if (bt.a > 0.5) c = dense(o, g, (b * 120 + pal(3, o) * 136) >> 8);
@@ -168,19 +113,20 @@ void main() {
   }
   outc = vec4(vec3(c) / 255.0, 1.0);
 }`;
-  // The soft pieces, first pass: what each tile shows, into a texture of the chunk with its rim.
+  // The soft pieces, first pass: what each tile shows, into a texture of the chunk with its rim: the travelling
+  // front of src/06a_front.js at the middle of the tile, the same border as the landscape draws near.
   const FS_SHOWN = `#version 300 es
 precision highp float; precision highp int;
 uniform highp usampler2D uOwn;
-uniform highp usampler2D uBlk;     // per piece: previous owner, start (ms), direction | 256, new owner
-uniform float uNow;
-uniform ivec2 uOrg, uMap, uSz;     // uSz: the chunk's size in tiles
+uniform ivec2 uOrg;
 out uvec4 outs;
-uint ownAt(ivec2 l) { return texelFetch(uOwn, l + 1, 0).r; }
-${SOFT_FN}
+${G.Front.GLSL}
 void main() {
-  ivec2 l = ivec2(gl_FragCoord.xy) - 1;
-  outs = uvec4(uint(soft(l + uOrg) + 1), 0u, 0u, 1u);
+  ivec2 l = ivec2(gl_FragCoord.xy);
+  uint w = texelFetch(uOwn, l, 0).r;
+  int o = -1;
+  if ((w & 32768u) != 0u) { o = frontAt((vec2(l - 1 + uOrg) + 0.5) / ${CELL}.0); if (o < 0) o = int(w & ${OWN}u); }   // (no water)
+  outs = uvec4(uint(o + 1), 0u, 0u, 1u);
 }`;
   // the colour picture on the screen
   const VS_MAP = `#version 300 es
@@ -240,6 +186,55 @@ void main() {
   outc = edge ? old : vec4(mix(old.rgb, c, uT), 1.0);
 }`;
 
+  // ---- the pixel version's far map with «Stücke 4×4» (23.12.2026, Blackout: «above all the borders») ----
+  // Before, a border was the tiles at it in a dark colour, so zoomed to 2 or 3 pixels per tile it ran in
+  // stairs of squares. Now the lines are drawn on the screen: at the place of the pixel the tiles round it
+  // vote with a smooth kernel (3 × 3 of uShown, already the travelling border), and a pixel whose
+  // neighbours a line's width away belong to another realm is border: smooth at every zoom, and it moves by
+  // screen pixels. Inside a realm nine reads per pixel, near a border some fifty.
+  const FS_PIXS = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uColor; uniform sampler2D uBase; uniform sampler2D uPP; uniform sampler2D uPal;
+uniform highp usampler2D uShown;
+uniform ivec2 uSz;
+uniform float uT, uTint, uW;       // uW: the line's width on each side, in tiles
+in vec2 vUV;
+out vec4 outc;
+int at(ivec2 l) { return int(texelFetch(uShown, clamp(l, ivec2(-1), uSz) + 1, 0).r) - 1; }
+int vote(vec2 p) {
+  vec2 f = p - 0.5; ivec2 c = ivec2(floor(f + 0.5)); vec2 t = f - vec2(c) + 0.5;
+  vec3 X = vec3(0.5 * (1.0 - t.x) * (1.0 - t.x), 0.5 + t.x * (1.0 - t.x), 0.5 * t.x * t.x), Y = vec3(0.5 * (1.0 - t.y) * (1.0 - t.y), 0.5 + t.y * (1.0 - t.y), 0.5 * t.y * t.y);
+  int id[9]; float s[9]; int n = 0;
+  for (int k = 0; k < 9; k++) {
+    int o = at(c + ivec2(k % 3 - 1, k / 3 - 1));
+    if (o < 0) continue;
+    int j = 0;
+    for (; j < n; j++) if (id[j] == o) break;
+    if (j == n) { id[n] = o; s[n] = 0.0; n++; }
+    s[j] += X[k % 3] * Y[k / 3];
+  }
+  int best = -1; float m = 0.0;
+  for (int j = 0; j < n; j++) if (s[j] > m) { m = s[j]; best = id[j]; }
+  return best;
+}
+void main() {
+  vec4 old = texture(uColor, vUV);
+  vec2 p = vUV * vec2(uSz); ivec2 l = ivec2(floor(p));
+  vec3 g = texture(uBase, vUV).rgb;
+  int o = at(l);
+  if (o < 0) { outc = vec4(mix(old.rgb, g, uT), 1.0); return; }
+  int r = int(ceil(uW)) + 1; bool near = false;
+  for (int k = 0; k < 9 && !near; k++) { int q = at(l + ivec2(k % 3 - 1, k / 3 - 1) * r); if (q >= 0 && q != o) near = true; }
+  for (int k = 0; k < 9 && !near && r > 2; k++) { int q = at(l + ivec2(k % 3 - 1, k / 3 - 1)); if (q >= 0 && q != o) near = true; }
+  bool line = false;
+  if (near) {
+    o = vote(p);
+    if (o > 0) for (int k = 0; k < 8 && !line; k++) { vec2 d = k < 4 ? vec2(k == 0 ? 1.0 : k == 1 ? -1.0 : 0.0, k == 2 ? 1.0 : k == 3 ? -1.0 : 0.0) : vec2((k & 1) == 0 ? 0.7071 : -0.7071, k < 6 ? 0.7071 : -0.7071); int q = vote(p + d * uW); if (q >= 0 && q != o) line = true; }
+  }
+  if (o > 0) g = mix(g, texelFetch(uPP, ivec2(o % ${PALW}, o / ${PALW}), 0).rgb, uTint);
+  outc = line ? vec4(texelFetch(uPal, ivec2(o % ${PALW}, o / ${PALW}), 0).rgb, 1.0) : vec4(mix(old.rgb, g, uT), 1.0);
+}`;
+
   function shader(gl, type, src) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src); gl.compileShader(s);
@@ -285,7 +280,7 @@ void main() {
     // the pixel version: in the band before the landscape, the far map going towards its look (FS_PIXM)
     this.pixR = G.VARIANT === 'pixel';
     // the pixel version: in the band before the landscape, the far map going towards its look (FS_PIXM)
-    if (this.pixR) { this.pixM = program(gl, VS_MAP, FS_PIXM); this.pixPal = tex(gl); this.pixPalOf = null; this.pixLook = null; }
+    if (this.pixR) { this.pixS = null; this.pixM = program(gl, VS_MAP, FS_PIXM); this.pixPal = tex(gl); this.pixPalOf = null; this.pixLook = null; }
     this.word = new Uint16Array(N);                 // the own texture's numbers, for the whole map
     this.bw = (W + BLK - 1) >> BSH; this.bh = (H + BLK - 1) >> BSH;
     this.blk = new Uint8Array(this.bw * this.bh); this.anyBlk = false;   // blocks to colour whole
@@ -328,7 +323,7 @@ void main() {
     unpack(gl, 0, 0, 0);
     this.pal = tex(gl); this.palRows = 0; this.palN = 0;
     this.cell = tex(gl); this.cells = null; this.CW = 0; this.CH = 0; this.cellDirty = false;
-    this.blkT = tex(gl); this.soft = false;   // the soft pieces (setGame, softMark)
+    this.soft = false; this.front = null;   // the soft pieces (setGame, G.Front)
     this.lost = false;
     const self = this;
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); self.lost = true; if (self.onLost) self.onLost(); }, false);
@@ -398,33 +393,20 @@ void main() {
     this.up[(y >> BSH) * this.bw + (x >> BSH)] = 1;
     if (this.np * 2 + 2 > this.pts.length) { const e = new Float32Array(this.pts.length * 2); e.set(this.pts); this.pts = e; }
     this.pts[this.np * 2] = x; this.pts[this.np * 2 + 1] = y; this.np++;
-    if (this.soft) this.softMark(t, x, y);
+    if (this.soft && this.front.mark(t, performance.now())) this.softArea((x / CELL) | 0, (y / CELL) | 0);
   };
   // ---------- soft pieces (14.12.2026, Langes Spiel with the switch «Stücke 4 × 4 (Test)») ----------
   // The attack takes pieces of 4 x 4 tiles (G.Game.zell). Drawn as they are, the borders are steps of
-  // 4 tiles and a piece flips at once. Here, as in versuch/zellen.html, only for the picture: the tile
-  // shader lets the nine nearest pieces vote (soft in FS_TILE), and a piece just taken fills from the
-  // attacker's side (shownAt) in the time the front took for the last piece next to it (Plan 5, 1.5:
-  // 0.2 to 1 s, SOFT_MIN, SOFT_MAX), so a slow front fills slowly and a fast one without lag. Kept per piece on the page alone: bo the owner it went to last,
-  // bd for the card (previous owner, start in ms, direction | 256 while it runs, new owner).
-  // A change reaches 6 tiles around it, so the tiles are coloured anew in squares of 8 x 8 (m8).
-  const SOFT_MS = 350, SOFT_MIN = 200, SOFT_MAX = 1000, SOFT_SAME = 80;
+  // 4 tiles and a piece flips at once. Since 23.12.2026 the border travels (G.Front, src/06a_front.js);
+  // before, the nine nearest pieces voted and each piece filled as a square of its own. Here it is
+  // worked out per tile, and the tiles near a moving piece are coloured anew in squares of 8 x 8 (m8).
   MapGL.prototype.softSetup = function (g) {
     this.soft = !!(g && g.zell);   // (17.12.2026: the pixel page too, its map far out; before it showed the steps)
-    if (!this.soft) { this.bo = this.bd = this.m8 = null; this.anim = null; return; }
-    const map = this.map, W = map.W, H = map.H, BW = this.BW4 = Math.ceil(W / CELL), BH = this.BH4 = Math.ceil(H / CELL), own = g.owner;
-    this.bo = new Uint16Array(BW * BH); this.bd = new Uint16Array(BW * BH * 4);
-    for (let by = 0; by < BH; by++) for (let bx = 0; bx < BW; bx++) {
-      let o = 0;
-      for (let k = 0; k < CELL * CELL && !o; k++) { const x = bx * CELL + k % CELL, y = by * CELL + ((k / CELL) | 0); if (x < W && y < H) o = own[y * W + x]; }
-      this.bo[by * BW + bx] = o;
-    }
+    if (this.front) { this.front.free(); this.front = null; }
+    if (!this.soft) { this.m8 = null; return; }
+    const map = this.map, W = map.W, H = map.H, gl = this.gl;
+    this.front = new G.Front(g);
     this.mw = (W + 7) >> 3; this.mh = (H + 7) >> 3; this.m8 = new Uint8Array(this.mw * this.mh); this.any8 = false;
-    this.anim = []; this.band = new Uint8Array((BH + 7) >> 3);
-    const gl = this.gl;
-    gl.bindTexture(gl.TEXTURE_2D, this.blkT);
-    unpack(gl, 0, 0, 0);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, BW, BH, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.bd);
     // what each tile shows, per chunk with its rim (FS_SHOWN), made once
     if (!this.sprog) this.sprog = program(gl, VS_TILE, FS_SHOWN);
     for (const k of this.chunks) {
@@ -438,63 +420,12 @@ void main() {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
-  // the squares of 8 x 8 that piece (bx, by) and its 6 tiles around reach
+  // the squares of 8 x 8 that piece (bx, by) reaches
   MapGL.prototype.softArea = function (bx, by) {
     const x0 = Math.max(0, bx * CELL - CREACH) >> 3, x1 = Math.min(this.map.W - 1, bx * CELL + CELL - 1 + CREACH) >> 3;
     const y0 = Math.max(0, by * CELL - CREACH) >> 3, y1 = Math.min(this.map.H - 1, by * CELL + CELL - 1 + CREACH) >> 3, m = this.m8, mw = this.mw;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y * mw + x] = 1;
     this.any8 = true;
-  };
-  MapGL.prototype.softMark = function (t, x, y) {
-    const bx = (x / CELL) | 0, by = (y / CELL) | 0, BW = this.BW4, b = by * BW + bx, o = this.game.owner[t];
-    if (o !== this.bo[b] && this.map.land[t]) {
-      const now = performance.now(), st = Math.floor(now) & 0xffff, bo = this.bo, bd = this.bd;
-      // the attacker's side: the pieces around that already were the new owner's
-      let vx = 0, vy = 0, gap = 65536;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const nx = bx + dx, ny = by + dy;
-        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= BW || ny >= this.BH4) continue;
-        const n = ny * BW + nx;
-        if (bo[n] === o && !(bd[n * 4 + 2] >= 256 && bd[n * 4 + 1] === st)) {
-          vx += dx; vy += dy;
-          // the front's tempo: since the attacker took the piece next to this one (0 = never seen taken);
-          // one taken in the same batch (under SOFT_SAME ms) gives its own wave's time instead
-          if (bd[n * 4 + 3] === o && bd[n * 4 + 1]) {
-            const g = (st - bd[n * 4 + 1] + 65536) & 0xffff;
-            gap = Math.min(gap, g >= SOFT_SAME ? g : (bd[n * 4 + 2] >> 9) * 10 || 65536);
-          }
-        }
-      }
-      const an = (vx || vy) ? Math.atan2(-vy, -vx) : 0;   // the wave runs away from the attacker
-      const dur = gap < 65536 ? Math.max(SOFT_MIN, Math.min(SOFT_MAX, gap)) : SOFT_MS;
-      bd[b * 4] = bo[b]; bd[b * 4 + 1] = st || 1; bd[b * 4 + 3] = o;
-      bd[b * 4 + 2] = ((Math.round(dur / 10)) << 9) | 256 | (Math.round((an / (2 * Math.PI) + 1) * 256) & 255);
-      bo[b] = o;
-      this.anim.push(b, now + dur + 30, st || 1);
-      this.band[by >> 3] = 1;
-    }
-    this.softArea(bx, by);
-  };
-  // every frame: the pieces still filling coloured anew, the finished ones once more and then still
-  MapGL.prototype.softFrame = function () {
-    const a = this.anim, now = performance.now(), BW = this.BW4;
-    let j = 0;
-    for (let i = 0; i < a.length; i += 3) {
-      const b = a[i], bx = b % BW, by = (b - bx) / BW;
-      this.softArea(bx, by);
-      if (now > a[i + 1]) { if (this.bd[b * 4 + 1] === a[i + 2]) { this.bd[b * 4 + 2] = 0; this.band[by >> 3] = 1; } }   // (unless taken again since)
-      else { a[j++] = b; a[j++] = a[i + 1]; a[j++] = a[i + 2]; }
-    }
-    a.length = j;
-    const gl = this.gl, bh = this.BH4;
-    gl.bindTexture(gl.TEXTURE_2D, this.blkT);
-    for (let k = 0; k < this.band.length; k++) {
-      if (!this.band[k]) continue;
-      this.band[k] = 0;
-      const y0 = k * 8, h = Math.min(8, bh - y0);
-      unpack(gl, 0, 0, 0);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y0, BW, h, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, this.bd.subarray(y0 * BW * 4, (y0 + h) * BW * 4));
-    }
   };
   // the density step of a cell for one owner (View.shadeScan): up to four owners per cell
   MapGL.prototype.shade = function (cell, o, st) {
@@ -526,8 +457,12 @@ void main() {
   };
   // The changed blocks: their numbers to the card, their colours worked out anew.
   MapGL.prototype.render = function () {
-    if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.anim.length)))) return;
-    if (this.soft) this.softFrame();
+    if (this.lost || (!this.anyBlk && !this.np && !(this.soft && (this.any8 || this.front.anim.length)))) return;
+    if (this.soft) {
+      const now = performance.now(), self = this;
+      this.front.step(now, function (bx, by) { self.softArea(bx, by); });
+      this.front.render(this.gl, now);
+    }
     const gl = this.gl, bw = this.bw, bh = this.bh, W = this.map.W, H = this.map.H;
     if (this.game && this.game.players.length > this.palN) this.palette();
     if (this.cellDirty) {
@@ -585,11 +520,10 @@ void main() {
       gl.uniform2i(P.u.uMap, W, H); gl.uniform2i(P.u.uCells, this.CW, this.CH);
       gl.uniform1i(P.u.uFeat, this.map.feat ? 1 : 0); gl.uniform1i(P.u.uCS, G.POST.cell); gl.uniform1i(P.u.uRows, this.palRows);
       gl.uniform1i(P.u.uOwn, 0); gl.uniform1i(P.u.uBase, 1); gl.uniform1i(P.u.uPal, 2); gl.uniform1i(P.u.uCell, 3);
-      gl.uniform1i(P.u.uSoft, this.soft ? 1 : 0); gl.uniform1i(P.u.uShown, 5);
+      gl.uniform1i(P.u.uSoft, this.soft ? 1 : 0); gl.uniform1i(P.u.uShown, 5); gl.uniform1i(P.u.uLines, this.soft && this.pixR ? 0 : 1);
     };
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.pal);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.cell);
-    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.blkT);
     const one = this.chunks.length === 1;
     for (const k of this.chunks) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, k.fbo);
@@ -613,8 +547,8 @@ void main() {
           gl.bindFramebuffer(gl.FRAMEBUFFER, k.sfbo);
           gl.viewport(0, 0, fw, fh);
           gl.useProgram(S.p);
-          gl.uniform1i(S.u.uOwn, 0); gl.uniform1i(S.u.uBlk, 4); gl.uniform1f(S.u.uNow, performance.now() % 65536);
-          gl.uniform2i(S.u.uOrg, k.x0, k.y0); gl.uniform2i(S.u.uMap, W, H); gl.uniform2i(S.u.uSz, k.w, k.h);
+          gl.uniform1i(S.u.uOwn, 0); gl.uniform2i(S.u.uOrg, k.x0, k.y0);
+          this.front.bind(gl, S.u, 6);
           gl.bufferData(gl.ARRAY_BUFFER, e.subarray(0, m * 12), gl.STREAM_DRAW);
           gl.drawArrays(gl.TRIANGLES, 0, m * 6);
           gl.bindFramebuffer(gl.FRAMEBUFFER, k.fbo);
@@ -688,8 +622,10 @@ void main() {
     if (this.lost) return;
     const gl = this.gl, cv = this.cv, L = this.pixLook;
     // the pixel version (18.12.2026): in the band before the landscape (L.far < 1) its look by the share 1 - L.far
-    const mix = !!(this.pixR && this.pixM && L && this.pixPalOf && this.game && L.far < 1);
-    const P = mix ? this.pixM : this.show;
+    const lines = !!(this.pixR && this.soft && this.game && L && this.pixPalOf && this.chunks.every((k) => k.shown));   // (23.12.2026: the borders drawn here, FS_PIXS)
+    const mix = lines || !!(this.pixR && this.pixM && L && this.pixPalOf && this.game && L.far < 1);
+    if (lines && !this.pixS) this.pixS = program(gl, VS_MAP, FS_PIXS);
+    const P = lines ? this.pixS : mix ? this.pixM : this.show;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(sea[0] / 255, sea[1] / 255, sea[2] / 255, 1);
@@ -702,11 +638,12 @@ void main() {
     gl.uniform4f(P.u.uCam, z * dpr, ox * dpr, oy * dpr, 0);
     gl.uniform2f(P.u.uView, cv.width, cv.height);
     gl.uniform1i(P.u.uColor, 0);
-    const soft = mix && this.soft && this.chunks.every((k) => k.shown);
+    const soft = lines || (mix && this.soft && this.chunks.every((k) => k.shown));
     if (mix) {
       gl.uniform1i(P.u.uOwn, 1); gl.uniform1i(P.u.uBase, 2); gl.uniform1i(P.u.uPP, 3); gl.uniform1i(P.u.uShown, 4);
       gl.uniform1f(P.u.uT, 1 - L.far); gl.uniform1f(P.u.uTint, L.m[0]); gl.uniform1i(P.u.uSoft, soft ? 1 : 0);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.pixPal);
+      if (lines) { gl.uniform1i(P.u.uPal, 5); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.pal); gl.uniform1f(P.u.uW, Math.max(0.6, 1.1 / (z * dpr))); }
     }
     const filt = z < 1.5 ? gl.LINEAR : gl.NEAREST, cw = cv.width / dpr, ch = cv.height / dpr;
     for (const k of this.chunks) {
@@ -742,11 +679,12 @@ void main() {
     const gl = this.gl;
     // (13.12.2026, from PR #45: the canvas's listener for a lost context holds this map to the end; its
     // numbers for every tile, 31 MB on the Earth, were kept with it, and a lost context still called the View)
-    this.word = null; this.cells = null; this.game = null; this.onLost = null; this.bo = this.bd = this.m8 = null;
+    this.word = null; this.cells = null; this.game = null; this.onLost = null; this.m8 = null;
     if (this.lost) return;
+    if (this.front) { this.front.free(); this.front = null; }
     if (this.pixPal) gl.deleteTexture(this.pixPal);
     for (const k of this.chunks) { gl.deleteTexture(k.own); gl.deleteTexture(k.base); gl.deleteTexture(k.color); gl.deleteFramebuffer(k.fbo); if (k.shown) { gl.deleteTexture(k.shown); gl.deleteFramebuffer(k.sfbo); } }
-    gl.deleteTexture(this.pal); gl.deleteTexture(this.cell); gl.deleteTexture(this.blkT);
+    gl.deleteTexture(this.pal); gl.deleteTexture(this.cell);
     this.chunks = [];
   };
   // ?gl=0: never, ?gl=1: even in software (the tests on a machine without a graphics card)

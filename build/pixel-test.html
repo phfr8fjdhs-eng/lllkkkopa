@@ -6686,11 +6686,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           CW[j] += w;
         }
         let best = near, bwt = -1, wn = 0;
-        for (let j = 0; j < n; j++) { if (CO[j] === near) wn = CW[j]; const w = CW[j] + (CO[j] === near ? 0.12 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO[j] > best)) { bwt = w; best = CO[j]; } }
+        for (let j = 0; j < n; j++) { if (CO[j] === near) wn = CW[j]; const w = CW[j] + (CO[j] === near && !m.cell ? 0.12 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO[j] > best)) { bwt = w; best = CO[j]; } }
         // where the near tile's realm is not clearly there (a corner, a stair), the same over 8 × 8 tiles
         // with the kernel twice as wide: corners of two or three tiles round off too (the start's realm
         // a round patch, no star); a line or a single tile (wn high) stays as it is
-        if (wn < 0.75) {
+        if (wn < 0.75 || m.cell) {   // (23.12.2026: with cells always the wide kernel and no lead for the near cell, or the border had a bump and a kink at every cell)
           n = 0;
           for (let dy = -3; dy <= 4; dy++) {
             const wyy = BW((dy - wy) / 2);
@@ -6707,7 +6707,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
             }
           }
           bwt = -1;
-          for (let j = 0; j < n; j++) { const w = CW2[j] + (CO2[j] === near ? 0.05 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO2[j] > best)) { bwt = w; best = CO2[j]; } }   // (round 6, measured: a small lead only, the edge rounder)
+          for (let j = 0; j < n; j++) { const w = CW2[j] + (CO2[j] === near && !m.cell ? 0.05 : 0); if (w > bwt + 1e-9 || (Math.abs(w - bwt) <= 1e-9 && CO2[j] > best)) { bwt = w; best = CO2[j]; } }   // (round 6, measured: a small lead only, the edge rounder)
         }
         // round 6 (measured): the middle of every tile (0.7 of a tile) keeps its realm, so a single tile
         // or a line one tile wide stays seen (a smaller round patch, a narrower line) and never vanishes

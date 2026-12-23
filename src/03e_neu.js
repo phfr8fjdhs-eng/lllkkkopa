@@ -210,6 +210,15 @@
   }
   G.NEUES = [
     {
+      n: 243, date: '23.12.2026', title: 'Stücke 4×4: Die Grenze wandert, statt zu springen', lang: true, pixel: true, zellen: true,
+      text: 'Griffst du mit «Stücke 4×4» an, stand die Grenze eine Weile still und sprang dann ruckartig weiter, mit Knicken und Beulen an jedem Stück, und dazwischen sah man Vierecke. Jetzt rechnet die Grafikkarte die Grenze in jedem Bild neu: Sie wandert gleichmässig vorwärts und ist auf jeder Zoomstufe glatt, auch ganz weit weg. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an; zoome dabei hinein und hinaus.',
+      map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },
+      me: { x: 80, y: 70, box: [0, 0, 105, 140], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 70, 8]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [105, 0, 240, 75], troops: 60000 }, { name: 'Brenna', x: 150, y: 100, box: [105, 75, 240, 140], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [4, 20, function (Q) { if (Q.me.troops < 100000) Q.me.troops = 150000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.5, -1, -1, 0); }]
+    },
+    {
       n: 241, date: '17.12.2026', title: 'Pixel-Version: Karte von weit weg genauer, runde Grenzen mit Stücken 4×4', lang: true, pixel: true, zellen: true,
       text: 'Wo die Grafikkarte die Karte nicht zeichnet (Handy, Rechner ohne Grafikkarte), stand weit weg ein Bild mit einem Punkt für 4 × 4 Felder: Küsten und Wälder in Klötzen, die Länder der Gegner in Flecken ohne Grenze. Jetzt ist es ein Punkt für höchstens 2 × 2 Felder, auf «Erde (leicht)» jedes Feld, und Grenzen und kleine Länder bleiben sichtbar. Unter Menü, Einstellungen, «Kartenschärfe» wählst du «Sparsam», «Normal» oder «Fein». Mit «Stücke 4×4» rechnet das Spiel weiter in Stücken, die Karte zeigt die Grenzen aber rund statt als Treppen, auf jedem Gerät. Hier gleitet die Ansicht hinein und hinaus, alle 25 s greifst du Varnholm an.',
       map: { w: 900, h: 600, seed: 974, rough: 8, shapes: [circ(450, 300, 270), rect(140, 110, 760, 490)] },

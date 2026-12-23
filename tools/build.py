@@ -17,7 +17,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 # and starts the same text again as the worker the game runs in (src/08b_host.js). The rest is
 # the page: drawing, sound, network, controls.
 SIM = ["00_util.js", "01_map.js", "02_path.js", "03_game.js", "03b_posture.js", "03d_level.js", "03e_neu.js", "04_units.js", "04b_rail.js", "04c_lang.js", "05_ai.js", "05b_sync.js"]
-PAGE = ["06a_audio.js", "06b_gl.js", "06_view.js", "08_net.js", "08b_host.js", "07_ui.js", "07b_level.js", "07c_neu.js"]
+PAGE = ["06a_audio.js", "06a_front.js", "06b_gl.js", "06_view.js", "08_net.js", "08b_host.js", "07_ui.js", "07b_level.js", "07c_neu.js"]
 # only in the version «Rohstoffe»: the page part of its mode «Markt» (src/03f_markt.js is its simulation)
 RES_PAGE = ["07d_markt.js"]
 FILES = SIM + PAGE

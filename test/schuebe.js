@@ -13,9 +13,9 @@ const { chromium } = require('playwright'); const path = require('path');
   await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5 && G.debug.view.glm, null, { timeout: 120000 });
   await page.evaluate(() => { const g = G.debug.game; for (let t = 0; t < g.N; t += 97) if (g.canSpawnAt(t) && !g.map.shore[t]) { G.debug.act({ k: 'spawn', t: t }); break; } });
   await page.waitForFunction(() => G.debug.game.phase === 'play', null, { timeout: 60000 });
-  await page.evaluate(() => { window.__P = []; const P = G.MapGL.prototype, sm = P.softMark;
-    P.softMark = function (t, x, y) { const b = ((y / 4) | 0) * this.BW4 + ((x / 4) | 0), was = this.bo[b]; sm.call(this, t, x, y);
-      if (this.bo[b] !== was && this.bo[b] === G.debug.game.human.id) window.__P.push(performance.now(), (this.bd[b * 4 + 2] >> 9) * 10); }; });
+  // (since 23.12.2026 the border travels, src/06a_front.js: a piece and how long it takes to go over)
+  await page.evaluate(() => { window.__P = []; const P = G.Front.prototype, mk = P.mark;
+    P.mark = function (t, now) { const on = mk.call(this, t, now); if (on && this.g.owner[t] === G.debug.game.human.id) { const b = ((((t / this.W) | 0) / 4) | 0) * this.BW + (((t % this.W) / 4) | 0); window.__P.push(performance.now(), this.cells[b * 4 + 3]); } return on; }; });
   await page.evaluate((IV) => setInterval(() => { const g = G.debug.game, h = g.human; if (!h || !h.alive) return; const W = g.W; let tgt = -1;
     for (const b of h.border) { for (const n of [b - 1, b + 1, b - W, b + W]) if (n >= 0 && n < g.N && g.map.land[n] && g.owner[n] !== h.id) { tgt = n; break; } if (tgt >= 0) break; }
     if (tgt >= 0) G.debug.host.exec(h.id, { k: 'strike', t: tgt, r: 0.2 }, () => {}); }, IV), +(process.env.IV || 6000));

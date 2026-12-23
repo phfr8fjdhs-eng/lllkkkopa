@@ -119,7 +119,7 @@
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
-  PW.clear = function () { CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  PW.clear = function () { liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -452,6 +452,7 @@
     if (!TVER || TW !== Math.ceil(W / F)) { TW = Math.ceil(W / F); TH2 = Math.ceil(g.H / F); TVER = new Uint32Array(TW * TH2); }
     for (let i = 0; i < n; i++) { const t = dirty[i], x = t % W, y = (t - x) / W; TVER[((y / F) | 0) * TW + ((x / F) | 0)]++; }
     if (CTY.g === g) ctyMark(g, dirty, n);
+    if (LIVE.f) liveMark(g, dirty, n);
   };
   // Round 12, block 2 (Mapbox and MapLibre keep a coarser tile in view until the finer one is there,
   // doku/recherche-runde12.md): the small map of the countries, one pixel per CF × CF fields (on the
@@ -829,7 +830,298 @@
     } catch (e) { OVW = false; }
     return OVW;
   }
+  // ---------------------------------------------------------------- the travelling border (23.12.2026)
+  // Blackout: «when you attack there are so few ticks, and then all at once it jerks ahead», «sometimes you
+  // see squares». With the switch «Stücke 4×4» (game.zell) the overlay of a near or middle tile is no more
+  // worked out in a worker and faded into the next one (0.2 to over 1 s a round, the front stood still and
+  // then dissolved into its new place): the graphics card works it out itself, into the tile's overlay
+  // texture, in every frame in which the front there moves (G.Front, src/06a_front.js). A tile at rest
+  // costs nothing. Two passes: the realm of every art pixel (with a rim), then the lines, bands, tints and the
+  // fog by the same rules as G.PixMap.overlay (src/06h_pixmap.js; change both together). Without a graphics
+  // card, without the switch and in the medieval look (its roads lie under the overlay in 2D) as before.
+  // When the device cannot keep up, the front is drawn every 2nd to 8th frame, all tiles in the same one;
+  // when that is not enough either, the workers do it again.
+  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0 };
+  function liveOn(g, lv) {
+    if (!(g.zell && lv < 2 && GLX.on && !LIVE.bad && G.Front && townsOwn()) || /[?&]live=0/.test(LOCS)) return false;
+    if (LIVE.soft === undefined) {
+      // a graphics card worked out by the processor would take the time from the game itself: the old way
+      // there (?live=1: here too, for the tests)
+      const gl = GLX.gl, info = gl.getExtension('WEBGL_debug_renderer_info');
+      LIVE.soft = !/[?&]live=1/.test(LOCS) && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
+    }
+    return !LIVE.soft;
+  }
+  const LOCS = typeof location !== 'undefined' ? location.search : '';
+  const RB = [14, 7];   // the rim, as B in G.PixMap.overlay
+  const FS_REALM = function () { return `#version 300 es
+precision highp float; precision highp int;
+uniform vec2 uAt; uniform float uKK;
+out uvec4 outO;
+${G.Front.GLSL}
+void main() { outO = uvec4(uint(frontAt((uAt + gl_FragCoord.xy) / uKK) + 1), 0u, 0u, 1u); }`; };
+  const FS_OVER = `#version 300 es
+precision highp float; precision highp int;
+uniform highp usampler2D uO;       // the realm + 1 (0 water) of each art pixel, with the rim B
+uniform sampler2D uMask;           // the ground of each art pixel with the rim: 0 water, 1 land, 2 a building's, 3 land in the rim
+uniform sampler2D uPal; uniform sampler2D uSmall; uniform sampler2D uFog;
+uniform ivec2 uA0, uR0, uRN, uFogN;
+uniform int uB, uLv, uH, uWet, uHasSmall, uHasFog, uFill;
+uniform float uK, uCS;
+uniform int uBwA, uBandA, uFW, uCW, uBo;
+uniform float uBA, uTint, uFillA, uSmA, uCoastA, uFoeA, uSat, uOwnSat, uFogA;
+uniform vec3 uFogC;
+out vec4 outc;
+int at(ivec2 p) { return int(texelFetch(uO, p + uB, 0).r) - 1; }
+float mk(ivec2 p) { return floor(texelFetch(uMask, p + uB, 0).r * 255.0 + 0.5); }
+vec3 pal(int o) { return texelFetch(uPal, ivec2(o & 1023, o >> 10), 0).rgb; }
+vec3 sat(vec3 c, float s) { float y = (c.r + c.g + c.b) / 3.0; return clamp(y + (c - y) * s, 0.0, 1.0); }
+bool foe(int q, int o) { return q >= 0 && q != o; }
+const vec3 RIM = vec3(250.0, 248.0, 244.0) / 255.0;
+float fh(ivec2 p, int s) { uint h = uint(p.x) * 0x27d4eb2du ^ uint(p.y) * 0x165667b1u ^ uint(s) * 0x2c1b3c6du; h = (h ^ (h >> 15u)) * 0x85ebca6bu; h ^= h >> 13u; h *= 0xc2b2ae35u; h ^= h >> 16u; return float(h >> 8u) / 16777216.0; }
+float ns(vec2 p, int s) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); ivec2 q = ivec2(i);
+  return mix(mix(fh(q, s), fh(q + ivec2(1, 0), s), f.x), mix(fh(q + ivec2(0, 1), s), fh(q + ivec2(1, 1), s), f.x), f.y) * 2.0 - 1.0; }
+vec4 bs(float t) { float u = 1.0 - t; return vec4(u * u * u, 3.0 * t * t * t - 6.0 * t * t + 4.0, -3.0 * t * t * t + 3.0 * t * t + 3.0 * t + 1.0, t * t * t) / 6.0; }
+float fg(ivec2 p) { return texelFetch(uFog, clamp(p, ivec2(0), uFogN - 1), 0).r > 0.0 ? 1.0 : 0.0; }
+vec4 realm(ivec2 p, float m) {
+  if (m != 1.0 && m != 4.0) return vec4(0.0);
+  int o = at(p);
+  if (o <= 0) return vec4(0.0);
+  bool mine = o == uH;
+  // the way to the next realm: along the axes and the diagonals, so a slanting line is as wide as a straight one
+  int reach = mine ? uB : min(uB, 3 + max(uBandA, uFW)), other = 0; float d = 99.0;
+  for (int r = 1; r <= reach; r++) {
+    float R = float(r);
+    if (R >= d) break;
+    int a = at(p - ivec2(r, 0)), b = at(p + ivec2(r, 0)), c = at(p - ivec2(0, r)), e = at(p + ivec2(0, r));
+    if (foe(a, o)) { d = R; other = a; break; } if (foe(b, o)) { d = R; other = b; break; }
+    if (foe(c, o)) { d = R; other = c; break; } if (foe(e, o)) { d = R; other = e; break; }
+    float D = R * 1.4142;
+    if (D < d && r * 7 <= reach * 5) {
+      a = at(p + ivec2(r, r)); b = at(p + ivec2(-r, r)); c = at(p + ivec2(r, -r)); e = at(p - ivec2(r, r));
+      if (foe(a, o)) { d = D; other = a; } else if (foe(b, o)) { d = D; other = b; } else if (foe(c, o)) { d = D; other = c; } else if (foe(e, o)) { d = D; other = e; }
+    }
+  }
+  int dist = int(d);
+  vec3 rgb = pal(o), dk = rgb * 0.55, st = sat(rgb, uSat);
+  if (mine) {
+    float fa = uTint;
+    if (uHasSmall == 1) {
+      ivec2 s = ivec2(floor((vec2(uA0 + p) + 0.5) / uK)) - uR0; bool sm = false;
+      for (int k = 0; k < 9 && !sm; k++) { ivec2 q = s + ivec2(k % 3 - 1, k / 3 - 1); if (q.x >= 0 && q.y >= 0 && q.x < uRN.x && q.y < uRN.y && texelFetch(uSmall, q, 0).r > 0.0) sm = true; }
+      if (sm) fa = max(fa, uSmA);
+    }
+    float ca = 0.0;
+    if (uWet == 1) for (int r = 1; r <= uCW; r++) if (mk(p - ivec2(r, 0)) == 0.0 || mk(p + ivec2(r, 0)) == 0.0 || mk(p - ivec2(0, r)) == 0.0 || mk(p + ivec2(0, r)) == 0.0) {
+      ca = uCoastA - (uCoastA - (uLv > 0 ? 0.7 : 0.5)) * float(r - 1) / float(max(1, uCW - 1)); break;
+    }
+    if (dist == 1) return vec4(uLv > 0 ? dk : RIM, 1.0);
+    if (uLv > 0 && dist == 2) return vec4(RIM, 1.0);
+    if (uLv == 0 && dist <= uBwA + 1) return vec4(dk, 1.0);
+    float k0 = d - float(uBwA) - 1.0;
+    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), 0.95 - 0.45 * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
+    return ca > fa ? vec4(st, ca) : vec4(rgb, fa);
+  }
+  float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
+  if (other != uH && dist == 1) return vec4(dk, 1.0);
+  if (other != uH && dist == 2 && uLv == 0) return vec4(mix(st, vec3(1.0), 0.55), 225.0 / 255.0);
+  if (other > 0 && other != uH) {
+    int k1 = dist - (uLv > 0 ? 2 : 3);
+    if (k1 >= 0 && k1 < uFW) return vec4(st, max(fa, uFoeA - 0.2 * float(k1) / float(max(1, uFW - 1))));
+  }
+  return dist <= 2 + uBandA ? vec4(st, max(uBA * 0.7, fa)) : vec4(uFill == 1 ? st : rgb, fa);
+}
+vec4 fogged(ivec2 p, vec4 c) {
+  vec2 h = vec2(uA0 + p), f = (h + 0.5) / uK / uCS - 0.5; ivec2 i = ivec2(floor(f)); vec2 w = f - vec2(i);
+  float v = mix(mix(fg(i), fg(i + ivec2(1, 0)), w.x), mix(fg(i + ivec2(0, 1)), fg(i + ivec2(1, 1)), w.x), w.y);
+  if (v > 0.99) return c;
+  if (v > 0.01) {
+    vec4 X = bs(w.x), Y = bs(w.y); v = 0.0;
+    for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) v += fg(i + ivec2(x, y) - 1) * X[x] * Y[y];
+  }
+  if (v > 0.85) return c;
+  if (v > 0.15) v += ns(h / (6.0 * uK), 201) * 0.26 + ns(h / (2.5 * uK), 203) * 0.1 + ns(h / 3.0, 202) * 0.04;
+  if (v > 0.52) return c;
+  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uTint * 0.25;
+  float ca = uLv > 0 ? c.a : c.a * 0.33, A = uFogA + ca * (1.0 - uFogA);
+  return vec4(mix(c.rgb, uFogC, uFogA / A), A);
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 c = realm(p, mk(p));
+  if (uHasFog == 1) c = fogged(p, c);
+  outc = vec4(c.rgb * c.a, c.a);
+}`;
+  // changed fields: which cells begin to go over, and the tiles they touch
+  function liveMark(g, dirty, n) {
+    const f = LIVE.f;
+    if (!f || f.g !== g) return;
+    const now = perf.now();
+    for (let i = 0; i < n; i++) { const t = dirty[i]; if (f.mark(t, now)) { const x = t % g.W; liveArea((x / f.C) | 0, ((t - x) / g.W / f.C) | 0); } }
+  }
+  // the squares of S.tile fields the picture of cell (bx, by) reaches (the lines at a border reach up to a cell further)
+  function liveArea(bx, by) {
+    const C = G.CELL, R = G.Front.REACH + 1, F = S.tile;
+    const x0 = Math.max(0, Math.floor((bx - R) * C / F)), x1 = Math.min(LIVE.bw - 1, Math.floor((bx + R + 1) * C / F)), y0 = Math.max(0, Math.floor((by - R) * C / F)), y1 = Math.min(LIVE.bh - 1, Math.floor((by + R + 1) * C / F));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) LIVE.ver[y * LIVE.bw + x]++;
+  }
+  function liveFree() {
+    const gl = GLX.gl, L = LIVE;
+    if (L.f) L.f.free();
+    if (gl && !gl.isContextLost()) for (const t of [L.palT, L.fogT, L.sm, L.rt]) if (t) gl.deleteTexture(t);
+    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = null; L.fogN = -1; L.rw = L.rh = 0; L.list.clear();
+  }
+  // once a frame, before the tiles are drawn: is this a frame of the front, and the cells for its time
+  function liveFrame(g, lv) {
+    const L = LIVE;
+    if (!liveOn(g, 0)) { if (L.f) liveFree(); return; }
+    if (!L.f || L.f.g !== g) {
+      liveFree();
+      L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = 1;
+    }
+    const now = perf.now();
+    // the pace: frames further apart than 1/40 s while the front moves: draw it less often; quick ones: more often again
+    const dt = now - L.last; L.last = now;
+    if (dt > 0 && dt < 1000 && L.f.anim.length && lv < 2) {
+      L.gap += (dt - L.gap) * 0.1;
+      if (++L.n % 30 === 0) { if (L.gap > 25 && L.every < 8) { L.every++; L.slow = 0; }
+        else if (L.gap > 50 && ++L.slow > 3 && !/[?&]live=1/.test(LOCS)) { L.bad = true; liveFree(); return; }   // (still under 20 pictures a second after some 5 s at the least: the workers again)
+        else if (L.gap < 18.5 && L.every > 1) L.every--; }
+    }
+    L.go = FRAME % L.every === 0;
+    if (!L.go) return;
+    L.now = now;
+    L.f.step(now, liveArea);
+    if (L.f.box[2] > L.f.box[0]) try { L.f.render(GLX.gl, now); } catch (e) { liveBad(e); } finally { glBack(); }
+  }
+  function liveBad(e) { LIVE.bad = true; if (typeof console !== 'undefined') console.warn('Grenze ohne Grafikkarte:', e.message); }
+  // the tile painter's state again after passes of one's own
+  function glBack() {
+    const gl = GLX.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(GLX.pr); gl.bindVertexArray(GLX.vao); gl.enable(gl.BLEND);
+    gl.viewport(0, 0, GLX.w || GLX.cv.width, GLX.h || GLX.cv.height);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    GLX.bound[0] = GLX.bound[1] = GLX.bound[2] = null; GLX.unit = -1;
+  }
+  // the mask with its rim (the water round the tile from its neighbours, wetOf), made again when one of them changed
+  function liveMask(g, t, k, e) {
+    let key = '' + t.stamp;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = dx || dy ? CACHE.get(keyOf(t.lv, t.tx + dx, t.ty + dy)) : null; key += n && n.maskA ? '.' + n.stamp : '.'; }
+    if (e.mt && e.mk === key) return;
+    const B = RB[t.lv], aw = t.aw, ah = (t.maskA.length / aw) | 0, bw = aw + 2 * B, bh = ah + 2 * B, m = new Uint8Array(bw * bh), M = t.maskA, R = wetOf(g, t, k);
+    let wet = 0;
+    for (let y = 0; y < bh; y++) {
+      const r = y * bw, inn = y >= B && y < ah + B;
+      for (let x = 0; x < bw; x++) {
+        let v;
+        if (inn && x >= B && x < aw + B) v = M[(y - B) * aw + x - B];
+        else v = R[y < B ? r + x : !inn ? bw * B + (y - ah - B) * bw + x : 2 * bw * B + (x < B ? (y - B) * B + x : B * ah + (y - B) * B + x - aw - B)] ? 0 : 3;
+        if (!v) wet = 1;
+        m[r + x] = v;
+      }
+    }
+    const gl = GLX.gl;
+    gl.activeTexture(gl.TEXTURE1); G.Front.plain(gl); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if (e.mt) gl.deleteTexture(e.mt);
+    e.mt = G.Front.tex(gl, gl.R8, bw, bh, gl.RED, gl.UNSIGNED_BYTE, m); e.mk = key; e.wet = wet;
+  }
+  function liveKey(g, t, viewObj) {
+    const n = 1 << t.lv; let v = 0;
+    for (let y = t.ty * n; y < Math.min(LIVE.bh, (t.ty + 1) * n); y++) for (let x = t.tx * n; x < Math.min(LIVE.bw, (t.tx + 1) * n); x++) v += LIVE.ver[y * LIVE.bw + x];
+    const FG = viewObj.fogGrid;
+    let f = 1;
+    if (FG) {
+      const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(g.H / CS), F = fieldsOf(t.lv);
+      const c1 = Math.min(CW - 1, Math.ceil((t.tx + 1) * F / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((t.ty + 1) * F / CS) + 1);
+      for (let y = Math.max(0, Math.floor(t.ty * F / CS) - 2); y <= r1; y++) for (let x = Math.max(0, Math.floor(t.tx * F / CS) - 2); x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
+    }
+    return v + ':' + (FG ? f : '-') + (S.fill ? 'F' : '') + ':' + t.stamp;
+  }
+  // the overlay of tile t from the graphics card, up to date in the frames of the front
+  function liveOv(g, t, K, viewObj) {
+    let tok = t.ov;
+    const has = tok && tok.live && GLX.tex.has(tok);
+    if (has && t.liveF === FRAME) return tok;
+    if (has && !LIVE.go) return tok;
+    const key = liveKey(g, t, viewObj);
+    if (has && t.ovVer === key) { t.liveF = FRAME; return tok; }
+    const gl = GLX.gl, aw = t.aw, ah = (t.maskA.length / aw) | 0, k = kOf(K, t.lv), B = RB[t.lv], L = LIVE;
+    try {
+      if (!L.p) {
+        L.p = { r: G.Front.prog(gl, G.Front.VS, FS_REALM()), o: G.Front.prog(gl, G.Front.VS, FS_OVER), vao: gl.createVertexArray(), f1: gl.createFramebuffer(), f2: gl.createFramebuffer() };
+      }
+      gl.activeTexture(gl.TEXTURE0); G.Front.plain(gl); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      if (!has) {
+        if (tok) freeImg(tok);
+        if (t.ovOld) { freeImg(t.ovOld); t.ovOld = null; }
+        tok = { width: aw, height: ah, __v: 0, gltok: true, live: true, t: t };
+        GLX.tex.set(tok, { t: G.Front.tex(gl, gl.RGBA8, aw, ah, gl.RGBA, gl.UNSIGNED_BYTE), v: 0, filt: gl.NEAREST, w: aw, h: ah, used: GLX.frame });
+        t.ov = tok;
+      }
+      tok.t = t;
+      const e = GLX.tex.get(tok), bw = aw + 2 * B, bh = ah + 2 * B;
+      liveMask(g, t, k, e);
+      gl.activeTexture(gl.TEXTURE0);
+      if (L.rw < bw || L.rh < bh) {
+        if (L.rt) gl.deleteTexture(L.rt);
+        L.rw = Math.max(L.rw, bw); L.rh = Math.max(L.rh, bh);
+        L.rt = G.Front.tex(gl, gl.R16UI, L.rw, L.rh, gl.RED_INTEGER, gl.UNSIGNED_SHORT);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f1); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.rt, 0);
+      }
+      // the colours, the fog, the small own pieces
+      const pal = palOf(g);
+      if (L.pal !== pal || !L.palT) {
+        const rows = Math.max(1, Math.ceil(pal.length / 1024)), d = new Uint32Array(rows * 1024); d.set(pal);
+        if (L.palT) gl.deleteTexture(L.palT);
+        L.palT = G.Front.tex(gl, gl.RGBA8, 1024, rows, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer)); L.pal = pal;
+      }
+      const FG = viewObj.fogGrid, CS = G.POST.cell, fw = viewObj.fogCW, fh = Math.ceil(g.H / CS);
+      if (FG && (L.fogN !== viewObj.fogScanN || L.fogG !== FG || !L.fogT)) {
+        const d = new Uint8Array(fw * fh); for (let i = 0; i < d.length; i++) d[i] = FG[i] ? 255 : 0;
+        if (L.fogT) gl.deleteTexture(L.fogT);
+        L.fogT = G.Front.tex(gl, gl.R8, fw, fh, gl.RED, gl.UNSIGNED_BYTE, d); L.fogN = viewObj.fogScanN; L.fogG = FG;
+      }
+      const F = fieldsOf(t.lv), rx = t.tx * F, ry = t.ty * F, rw = Math.min(F, g.W - rx), rh = Math.min(F, g.H - ry), hid = g.human ? g.human.id : -1;
+      if (hid > 0 && (!e.sa || L.now - e.sa > S.ovBeat || !L.f.anim.length)) {   // (a flood over the fields: no more often than the overlays before)
+        e.sa = L.now; e.st = 0;
+        const own = new Uint8Array(rw * rh);
+        let any = false;
+        for (let y = 0; y < rh && !any; y++) for (let x = 0, r = (ry + y) * g.W + rx; x < rw; x++) if (g.owner[r + x] === hid) { any = true; break; }
+        if (any) {
+          const sm = smallOf(g, hid, rx, ry, rw, rh);
+          let one = false;
+          for (let i = 0; i < own.length; i++) if (sm[i]) { own[i] = 255; one = true; }
+          if (one) { if (e.sm) gl.deleteTexture(e.sm); e.sm = G.Front.tex(gl, gl.R8, rw, rh, gl.RED, gl.UNSIGNED_BYTE, own); e.st = 1; }
+        }
+      }
+      gl.bindVertexArray(L.p.vao); gl.disable(gl.BLEND);
+      // 1. the realms
+      gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f1); gl.viewport(0, 0, bw, bh); gl.useProgram(L.p.r.p);
+      gl.uniform2f(L.p.r.u.uAt, t.ax0 - B, t.ay0 - B); gl.uniform1f(L.p.r.u.uKK, k * L.f.C); L.f.bind(gl, L.p.r.u, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // 2. their colours
+      const u = L.p.o.u, sh = 1 << t.lv, lv = t.lv;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, L.p.f2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, e.t, 0);
+      gl.viewport(0, 0, aw, ah); gl.useProgram(L.p.o.p);
+      const T = function (i, tx, loc) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(loc, i); };
+      T(0, L.rt, u.uO); T(1, e.mt, u.uMask); T(2, L.palT, u.uPal); T(3, e.st ? e.sm : e.mt, u.uSmall); T(4, FG ? L.fogT : e.mt, u.uFog);
+      gl.uniform2i(u.uA0, t.ax0, t.ay0); gl.uniform2i(u.uR0, rx, ry); gl.uniform2i(u.uRN, rw, rh); gl.uniform2i(u.uFogN, fw || 1, fh);
+      gl.uniform1i(u.uB, B); gl.uniform1i(u.uLv, lv); gl.uniform1i(u.uH, hid); gl.uniform1i(u.uWet, e.wet); gl.uniform1i(u.uHasSmall, e.st ? 1 : 0); gl.uniform1i(u.uHasFog, FG ? 1 : 0); gl.uniform1i(u.uFill, S.fill ? 1 : 0);
+      gl.uniform1f(u.uK, k); gl.uniform1f(u.uCS, CS);
+      gl.uniform1i(u.uBwA, Math.max(1, Math.round(S.border / sh))); gl.uniform1i(u.uBandA, Math.max(1, Math.round(S.band / sh)));
+      gl.uniform1i(u.uFW, Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round(S.foeBand / sh)))); gl.uniform1i(u.uCW, Math.min(B, Math.max(1, Math.round(S.coast / sh)))); gl.uniform1i(u.uBo, lv ? S.ownBandMid : S.ownBand);
+      gl.uniform1f(u.uBA, S.bandA); gl.uniform1f(u.uTint, lv ? S.tintMid : S.tint); gl.uniform1f(u.uFillA, lv ? S.fillMid : S.fillNear || 0); gl.uniform1f(u.uSmA, lv ? S.smallMidA : S.smallA);
+      gl.uniform1f(u.uCoastA, S.coastA); gl.uniform1f(u.uFoeA, S.foeA); gl.uniform1f(u.uSat, 1.3); gl.uniform1f(u.uOwnSat, S.ownSat || 1.3); gl.uniform1f(u.uFogA, S.fogA || 0.125);
+      gl.uniform3f(u.uFogC, S.fogC[0] / 255, S.fogC[1] / 255, S.fogC[2] / 255);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      tok.__v++; e.v = tok.__v; e.used = GLX.frame;
+      t.ovVer = key; t.ovFog = !!FG; t.liveF = FRAME; t.ovTick = g.ticks; PW.stats.live = (PW.stats.live || 0) + 1; swapNote();
+    } catch (err) { liveBad(err); if (t.ov && t.ov.live) { glDrop(t.ov); t.ov = null; } glBack(); return null; }
+    glBack();
+    return tok;
+  }
   function overlay(g, t, K, viewObj, force) {
+    if (LIVE.f && t.cv && t.maskA && t.aw && liveOn(g, t.lv)) { const o = liveOv(g, t, K, viewObj); if (o) return o; }
     const ver = verOf(g, t, viewObj);
     // round 4 (last review): an overlay made before there was fog (a tile made ahead while the start
     // point was being chosen) is not shown once there is fog: the fog of the game stands in until the new one
@@ -1645,6 +1937,7 @@
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
     const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
+    liveFrame(g, lv);
     SCRF = SPARK ? 1 : Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
     if (v.vx1 <= v.vx0 || v.vy1 <= v.vy0) return true;
     const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);
@@ -2058,7 +2351,7 @@
   function glDrop(img) {
     if (!img || !GLX.gl) return;
     const e = GLX.tex.get(img);
-    if (e) { GLX.gl.deleteTexture(e.t); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = GLX.bound[2] = null; }
+    if (e) { GLX.gl.deleteTexture(e.t); if (e.mt) GLX.gl.deleteTexture(e.mt); if (e.sm) GLX.gl.deleteTexture(e.sm); GLX.tex.delete(img); GLX.bound[0] = GLX.bound[1] = GLX.bound[2] = null; }
   }
   PW.glInit = function (under) {
     if (GLX.tried) return GLX.on;
@@ -2076,14 +2369,14 @@
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, GLVS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, GLFS));
       gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      gl.useProgram(pr);
+      gl.useProgram(pr); GLX.pr = pr;
       const U = function (n) { return gl.getUniformLocation(pr, n); };
       GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM'), f: U('uF'), s: U('uS'), s2: U('uS2') };
       gl.uniform1i(U('uT'), 0); gl.uniform1i(U('uO'), 1); gl.uniform1i(U('uP'), 2); gl.uniform1f(GLX.u.f, 1); GLX.fm = 1;
-      gl.bindVertexArray(gl.createVertexArray());
+      GLX.vao = gl.createVertexArray(); gl.bindVertexArray(GLX.vao);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); cv.hidden = true; PW.clear(); });   // (round 12: the tiles live only as textures: all made again, as bitmaps for the 2D path)
+      cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); GLX.on = false; GLX.tex.clear(); LIVE.p = null; LIVE.f = null; LIVE.rt = LIVE.palT = LIVE.fogT = null; LIVE.rw = LIVE.rh = 0; cv.hidden = true; PW.clear(); });   // (round 12: the tiles live only as textures: all made again, as bitmaps for the 2D path)
       under.parentNode.insertBefore(cv, under);
       GLX.gl = gl; GLX.cv = cv; GLX.on = true;
     } catch (e) {
