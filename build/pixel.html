@@ -19845,8 +19845,8 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
     for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const q = ring[y * tw + x]; if (q !== 255) out.push([q + (th > 20 && (y < th * 0.13 || y > th * 0.82) ? 4 : 0), 1, x, y]); }
     out.sort(function (a, b) { return a[0] - b[0]; });
     if ((navigator.deviceMemory || 0) < 16 && out.length > STOCK8) out.length = STOCK8;
-    // and three near ones per worker, spread over the land: the first of each is slow (the compiler)
-    const near = out.filter(function (a) { return a[0] === 0; }), m = Math.min(near.length, 3 * workers().length), all = [];
+    // and one near tile per worker, spread over the land: the first of each is slow (the compiler)
+    const near = out.filter(function (a) { return a[0] === 0; }), m = Math.min(near.length, workers().length), all = [];
     for (let k = 0; k < m; k++) { const a = near[Math.floor((k + 0.5) * near.length / m)]; all.push([0, 0, a[2], a[3]]); }
     return all.concat(out);
   }
@@ -20691,8 +20691,14 @@ void main() {
     }
     return out;
   };
+  const LIVEN = [-1, 0], LIVENEW = 32;
   function overlay(g, t, K, viewObj, force) {
-    if (LIVE.f && t.cv && t.maskA && t.aw && liveOn(g, t.lv)) { const o = liveOv(g, t, K, viewObj); if (o) return o; }
+    if (LIVE.f && t.cv && t.maskA && t.aw && liveOn(g, t.lv)) {
+      // (23.12.2026: at most LIVENEW first ones a frame: with the landscape there at once, a whole view of 230 tiles
+      // got its overlays in one frame, 48 ms; the view shows when all are there, some frames later)
+      if (!(t.ov && t.ov.live)) { if (LIVEN[0] !== FRAME) { LIVEN[0] = FRAME; LIVEN[1] = 0; } if (LIVEN[1]++ >= LIVENEW && !force) return null; }
+      const o = liveOv(g, t, K, viewObj); if (o) return o;
+    }
     const ver = verOf(g, t, viewObj);
     // round 4 (last review): an overlay made before there was fog (a tile made ahead while the start
     // point was being chosen) is not shown once there is fog: the fog of the game stands in until the new one
