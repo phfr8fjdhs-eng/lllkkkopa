@@ -726,7 +726,7 @@
   // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
   // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
   // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
-  const LADE_MS = 20000, LADE_CALM = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0, full: 0 };
+  const LADE_MS = 20000, LADE_CALM = 5000, LADE_PHONE = 12000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0, full: 0 };
   function ladeOpen() {
     if (!PIX || typeof document === 'undefined') return;
     let el = $('lade');
@@ -765,7 +765,7 @@
     if (st >= 1 && !lade.full) lade.full = now;   // (a slow device never runs calmly: LADE_CALM at most from here)
     lade.calm = st >= 1 && now - lade.fr < 40 ? lade.calm + 1 : 0; lade.fr = now;
     ladeSet(2, f * 0.1 + 0.85 * st + 0.05 * Math.min(1, lade.calm / 25));
-    if (lade.calm >= 25 || !game || now - lade.t0 > LADE_MS || (lade.full && now - lade.full > LADE_CALM)) { ladeClose(); return; }
+    if (lade.calm >= 25 || !game || now - lade.t0 > (G.PixWorld && G.PixWorld.spark ? LADE_PHONE : LADE_MS) || (lade.full && now - lade.full > LADE_CALM)) { ladeClose(); return; }
     lade.raf = requestAnimationFrame(ladeWarm);
   }
 
@@ -800,6 +800,7 @@
   }
   function shown(map, opts) {
     game = host.game;
+    if (G.sparRun) G.sparRun(true);   // (phones: src/06b_gl.js)
     view.setMap(map); view.setGame(game); view.fit(false); view.reachKind = -1; view.hoverUnit = null;
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
@@ -860,6 +861,7 @@
   function quitGame() {
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
     ladeClose();
+    if (G.sparRun) G.sparRun(false);
     if (host) { host.stop(); host = null; }
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;

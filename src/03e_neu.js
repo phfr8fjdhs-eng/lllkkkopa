@@ -216,7 +216,7 @@
   G.NEUES = [
     {
       n: 245, date: '23.12.2026', title: 'Pixel-Version: Beim Start ist die ganze Karte schon geladen', lang: true, pixel: true,
-      text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
+      text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Auch auf dem Handy wird jetzt vorausgeladen, und die weite Karte sieht dort gleich aus wie auf dem Computer. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
       map: { w: 260, h: 160, seed: 975, rough: 8, shapes: [circ(130, 80, 74)] },
       me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
       foes: [{ name: 'Varnholm', x: 180, y: 80, box: [130, 0, 260, 160], troops: 60000, build: [[UT.CITY, 180, 80, 5]] }],

@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Handy wie der PC (23.12.2026, zu Szene 245)
+Blackout: «auf dem Handy ist irgendwie alles ein bisschen anders, ich mag, dass das gleich ist wie auf dem PC». Nur Anzeige, keine Spielregel.
+- **Weite Karte:** Handys zeichneten sie seit 14.12.2026 ohne Grafikkarte (`?spar=g`, wegen Speicher auf der grossen Erde). Auf «Erde (leicht)» lohnt sich das nicht mehr: Das Handy nimmt jetzt nur noch `kl`, die Karte kommt aus denselben Shadern wie am PC.
+- **Vorausladen:** Das Ladebild lädt auch auf dem Handy 450 mittlere Kacheln (`STOCKP`, etwa 80 MB), höchstens 12 s (`LADE_PHONE`), mit zwei statt einem Kachel-Worker (kleine Karten, ab 4 Kernen), und die Heimat wird am Start vorgewärmt.
+- **Notbremse** (`G.sparRun`, `fell` in `src/06b_gl.js`): Beendet der Browser die Seite mitten im Spiel, bleibt eine Marke stehen; beim nächsten Laden gilt eine Woche lang wieder der volle Sparmodus (`kgln`, `n`: nichts vorausladen). Weggehen oder die App wechseln löscht die Marke.
+- **Gemessen** (nachgestelltes Handy, 430 × 739, Chrome mit Grafik in Software, alle Prozesse, zweimal durch alle Zoomstufen): Spitze 894 statt 924 MB. Auf einem echten iPhone nicht gemessen.
+- **Bleibt anders:** die kleinere Erde («Erde (leicht)»), die Anordnung der Bedienung, die Schärfe (höchstens 1.5). «Stücke 4×4» merkt sich jedes Gerät selbst.
+
 ## Das Ladebild lädt die Landschaft der ganzen Karte (23.12.2026, Szene 245)
 Blackout: «vom Laden her backt es am Anfang sehr rum … kann man da nicht längere Ladezeiten machen? Ich will, dass das Spiel direkt, wenn man reingeht, schon clean ist». Nur Anzeige und Start, keine Spielregel.
 - **Ursache:** Das Ladebild (2.3 s) wärmte die Helfer nur auf. Die Landschaft kam erst, wenn man hinzoomte; beim ersten Mal an jedem Ort fehlte sie bis zu 0.8 s, beim zweiten Mal nicht mehr.

@@ -6206,7 +6206,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.NEUES = [
     {
       n: 245, date: '23.12.2026', title: 'Pixel-Version: Beim Start ist die ganze Karte schon geladen', lang: true, pixel: true,
-      text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
+      text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Auch auf dem Handy wird jetzt vorausgeladen, und die weite Karte sieht dort gleich aus wie auf dem Computer. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
       map: { w: 260, h: 160, seed: 975, rough: 8, shapes: [circ(130, 80, 74)] },
       me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
       foes: [{ name: 'Varnholm', x: 180, y: 80, box: [130, 0, 260, 160], troops: 60000, build: [[UT.CITY, 180, 80, 5]] }],
@@ -12884,12 +12884,35 @@ int cutAt(vec2 q) {
   // The thrifty settings of the pixel version (doku/leistung.md «iPhone»), one letter each in ?spar=:
   //   k  the landscape thrifty (src/06j_pixworld.js)   g  no map on the graphics card (MapGL.wanted)
   //   w  the game on the page, no worker (src/08b_host.js): the map once in memory, not twice
+  //   n  nothing of the landscape loaded ahead behind the loading screen (PW.stock)
   //   l  the Earth as «Erde (leicht)», a quarter of the tiles (G.boot, src/07_ui.js; 14.12.2026)
   // 14.12.2026: on a phone (touch, coarse pointer, and no or at most 4 GB reported: Safari reports none)
   // the pixel version takes all three by itself, measured some 700 MB less at the peak; Safari ends a tab
   // from about 1.5 GB. ?spar=0 turns them off, ?spar=kg picks some. Display and host only, same rules.
   // 14.12.2026, evening: on a phone no longer `w`. With «Erde (leicht)» the game in its worker costs only
   // some 60 MB more (590 against 648 MB, test/prozesse.js), and on the page every tick held up the picture.
+  const RUNK = 'grenzland.lauf', FELLK = 'grenzland.spar';
+  let phone = false;
+  function fell() {
+    try {
+      const now = Date.now();
+      if (localStorage.getItem(RUNK)) { localStorage.removeItem(RUNK); localStorage.setItem(FELLK, String(now)); }
+      return now - (+localStorage.getItem(FELLK) || 0) < 7 * 864e5;
+    } catch (e) { return false; }
+  }
+  // a game is on the screen (true) or not (false); hidden or left in the ordinary way the mark goes, so only a
+  // page the browser ended while it was seen leaves it behind
+  let runs = false;
+  function mark() {
+    if (!phone) return;
+    try { if (runs && document.visibilityState === 'visible') localStorage.setItem(RUNK, '1'); else localStorage.removeItem(RUNK); } catch (e) { /* no storage */ }
+  }
+  G.sparRun = function (on) { runs = on; mark(); };
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', mark);
+    window.addEventListener('pagehide', function () { const r = runs; runs = false; mark(); runs = r; });
+    window.addEventListener('pageshow', mark);
+  }
   G.spar = (function () {
     let s = null;
     try { s = new URLSearchParams(location.search).get('spar'); } catch (e) { /* no address */ }
@@ -12897,7 +12920,11 @@ int cutAt(vec2 q) {
       try {
         const touch = (navigator.maxTouchPoints || 0) > 0 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
         const mem = navigator.deviceMemory;
-        if (touch && (!mem || mem <= 4)) s = 'kgl';
+        // 23.12.2026 (Blackout: «on the phone everything is a little different, I want it as on the computer»): no
+        // more `g`: on the light Earth the map on the graphics card costs little and the picture for it falls away.
+        // Only when the browser ended the page in the middle of a game (G.sparRun: its mark is still there),
+        // all of it again for a week, and nothing loaded ahead (`n`)
+        if (touch && (!mem || mem <= 4)) { s = fell() ? 'kgln' : 'kl'; phone = true; }
       } catch (e) { /* not a browser */ }
     }
     s = s || '';
@@ -21673,7 +21700,7 @@ void main() {
   // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
   // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
   // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
-  const LADE_MS = 20000, LADE_CALM = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0, full: 0 };
+  const LADE_MS = 20000, LADE_CALM = 5000, LADE_PHONE = 12000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0, full: 0 };
   function ladeOpen() {
     if (!PIX || typeof document === 'undefined') return;
     let el = $('lade');
@@ -21712,7 +21739,7 @@ void main() {
     if (st >= 1 && !lade.full) lade.full = now;   // (a slow device never runs calmly: LADE_CALM at most from here)
     lade.calm = st >= 1 && now - lade.fr < 40 ? lade.calm + 1 : 0; lade.fr = now;
     ladeSet(2, f * 0.1 + 0.85 * st + 0.05 * Math.min(1, lade.calm / 25));
-    if (lade.calm >= 25 || !game || now - lade.t0 > LADE_MS || (lade.full && now - lade.full > LADE_CALM)) { ladeClose(); return; }
+    if (lade.calm >= 25 || !game || now - lade.t0 > (G.PixWorld && G.PixWorld.spark ? LADE_PHONE : LADE_MS) || (lade.full && now - lade.full > LADE_CALM)) { ladeClose(); return; }
     lade.raf = requestAnimationFrame(ladeWarm);
   }
 
@@ -21747,6 +21774,7 @@ void main() {
   }
   function shown(map, opts) {
     game = host.game;
+    if (G.sparRun) G.sparRun(true);   // (phones: src/06b_gl.js)
     view.setMap(map); view.setGame(game); view.fit(false); view.reachKind = -1; view.hoverUnit = null;
     landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
@@ -21807,6 +21835,7 @@ void main() {
   function quitGame() {
     const wasLevel = !!(game && game.lv), wasShow = wasLevel && !!game.lv.def.show;
     ladeClose();
+    if (G.sparRun) G.sparRun(false);
     if (host) { host.stop(); host = null; }
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;

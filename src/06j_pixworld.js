@@ -123,7 +123,8 @@
   // tiles; the rows next to the poles last, behind the running game), so the first zoom anywhere finds the landscape there. From 16 GB of memory all of it (on the Earth
   // 3091 tiles of 192 × 192 points, 5 bytes each: some 570 MB), kept for the game; with 8 GB the STOCK8 most
   // likely ones, and their room goes when the game runs. room: what the limits of the tiles grow by meanwhile
-  const STOCK = { g: null, list: [], i: 0, n: 0, need: 0, open: [], room: 0 }, STOCKR = 2, STOCK8 = 900, STOCKQ = 48;
+  // (a phone, on the light Earth: STOCKP tiles, some 80 MB, kept for the game)
+  const STOCK = { g: null, list: [], i: 0, n: 0, need: 0, open: [], room: 0 }, STOCKR = 2, STOCK8 = 900, STOCKP = 450, STOCKQ = 48;
   const ZOOM = [0, -1e9];   // the zoom of the last frame and when it changed
   let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
@@ -330,7 +331,7 @@
       const url = URL.createObjectURL(new Blob([pre + G.PIXMAP_SRC + '\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
       const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2;
       // each worker holds a copy of the map: two at most on the full Earth, three on smaller maps
-      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = SPARK ? 1 : Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
+      const big = GAME && GAME.map && GAME.map.W * GAME.map.H > 4e6, n = SPARK ? (big || cores < 4 || G.spar('n') ? 1 : 2) : Math.max(1, Math.min(big ? (DEVF > 1 ? Math.min(6, cores - 2) : cores >= 8 ? 3 : 2) : 3, cores - 1));   // round 3: three on the full Earth from 8 cores (most phones); 13.12.2026: up to six on a strong device
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, job: null, map: null };
         w.onmessage = function (e) { if (e.data && e.data.warm) slot.warm = true; else if (e.data && e.data.town) siteDone(e.data); else done(slot, e.data); };
@@ -363,7 +364,8 @@
     // the land first, the rows next to the poles last
     for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const q = ring[y * tw + x]; if (q !== 255) out.push([q + (th > 20 && (y < th * 0.13 || y > th * 0.82) ? 4 : 0), 1, x, y]); }
     out.sort(function (a, b) { return a[0] - b[0]; });
-    if ((navigator.deviceMemory || 0) < 16 && out.length > STOCK8) out.length = STOCK8;
+    const max = SPARK ? STOCKP : (navigator.deviceMemory || 0) < 16 ? STOCK8 : 1e9;
+    if (out.length > max) out.length = max;
     // and one near tile per worker, spread over the land: the first of each is slow (the compiler)
     const near = out.filter(function (a) { return a[0] === 0; }), m = Math.min(near.length, workers().length), all = [];
     for (let k = 0; k < m; k++) { const a = near[Math.floor((k + 0.5) * near.length / m)]; all.push([0, 0, a[2], a[3]]); }
@@ -372,7 +374,7 @@
   // asks for the next ones, a few at a time (each frame, from PW.draw, behind everything the view wants)
   function stockUp(g) {
     if (STOCK.g !== g) return;
-    if (STOCK.room && g.phase === 'play' && (navigator.deviceMemory || 0) < 16) { STOCK.room = 0; STOCK.i = STOCK.list.length; STOCK.open.length = 0; }
+    if (STOCK.room && !SPARK && g.phase === 'play' && (navigator.deviceMemory || 0) < 16) { STOCK.room = 0; STOCK.i = STOCK.list.length; STOCK.open.length = 0; }
     if (STOCK.i >= STOCK.list.length && !STOCK.open.length) return;
     let n = 0;
     for (const a of STOCK.open) { const t = CACHE.get(keyOf(a[1], a[2], a[3])); if (t && t.cv) STOCK.n++; else STOCK.open[n++] = a; }
@@ -382,7 +384,7 @@
   }
   // for the loading screen: the share of it that is there (1: nothing to load ahead)
   PW.stock = function (g) {
-    if (DEVF < 2 || SPARK || !WK || !WK.length || typeof document === 'undefined') return 1;
+    if ((SPARK ? G.spar('n') : DEVF < 2) || !WK || !WK.length || typeof document === 'undefined') return 1;
     if (STOCK.g !== g) {
       STOCK.g = g; STOCK.list = stockList(g); STOCK.need = STOCK.list.filter(function (a) { return a[0] < 4; }).length; STOCK.i = STOCK.n = 0; STOCK.open.length = 0;
       const k = S.tile * kOf(PW.K(g), 1); STOCK.room = STOCK.list.length * k * k * 9;
@@ -428,7 +430,7 @@
     if (!HOLD) return QUEUE.shift();
     for (let i = 0; i < QUEUE.length; i++) if ((QUEUE[i].lv === AIM.lv || (AIM.lv === 1 && QUEUE[i].lv === 0 && QUEUE[i].prio >= 125)) && !QUEUE[i].part) return QUEUE.splice(i, 1)[0];   // (17.12.2026: and the near tiles asked ahead, prefetch)
     // 23.12.2026: the near tiles at home from the click on the start point on, not when the flight there has ended
-    if (DEVF > 1 && GAME && GAME.ticks < HOMET) for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].lv === 0 && !QUEUE[i].part && HOMEK.has(QUEUE[i].key)) return QUEUE.splice(i, 1)[0];
+    if ((DEVF > 1 || SPARK) && GAME && GAME.ticks < HOMET) for (let i = 0; i < QUEUE.length; i++) if (QUEUE[i].lv === 0 && !QUEUE[i].part && HOMEK.has(QUEUE[i].key)) return QUEUE.splice(i, 1)[0];
     return null;
   }
   function pump() {
@@ -2213,7 +2215,7 @@ void main() {
     SHOW.gap = FL === lv && nIn ? nGap / nIn : 0;   // (the share of the view not made yet)
     BAND.ok = WAIT ? nReady === nIn : drawn.length === nIn;
     if (WAIT) { SHOW.ready = nReady === nIn; SHOW.full = nDeny > 0 && nReady + nDeny === nIn; }
-    if (!FAR && !SPARK) prewarm(g, lv, v);
+    if (!FAR && (!SPARK || (g.ticks < HOMET && !G.spar('n')))) prewarm(g, lv, v);   // (23.12.2026: on a phone at the start of a game)
     stockUp(g);
     prefetch(g, lv, v);   // (14.12.2026: on phones too, there only the stage one finer for the middle of the view)
     if (PARTS.size && FRAME % 120 === 0) for (const [pk, pt] of PARTS) if ((pt.seen || 0) < FRAME - 120) dropPart(pk);
