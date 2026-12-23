@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Das Ladebild lädt die Landschaft der ganzen Karte (23.12.2026, Szene 245)
+Blackout: «vom Laden her backt es am Anfang sehr rum … kann man da nicht längere Ladezeiten machen? Ich will, dass das Spiel direkt, wenn man reingeht, schon clean ist». Nur Anzeige und Start, keine Spielregel.
+- **Ursache:** Das Ladebild (2.3 s) wärmte die Helfer nur auf. Die Landschaft kam erst, wenn man hinzoomte; beim ersten Mal an jedem Ort fehlte sie bis zu 0.8 s, beim zweiten Mal nicht mehr.
+- **Neu** (`src/06j_pixworld.js`, `PW.stock`, `stockList`, `stockUp`): Auf starken Geräten (8 GB und 8 Kerne, `DEVF`) rechnet das Ladebild die mittlere Stufe der ganzen Karte: Land, dann zwei Kacheln Meer ringsum (`STOCKR`); die Reihen an den Polen kommen danach, hinter dem laufenden Spiel. Auf der Erde 3091 Kacheln, etwa 570 MB, ab 16 GB für das ganze Spiel. Mit 8 GB nur die 900 wichtigsten (`STOCK8`), und ihr Platz ist nach dem Start wieder frei. Handys und schwache Geräte wie bisher.
+- **Ladebild** (`ladeWarm`): bis alles da ist und das Spiel ruhig läuft, höchstens 20 s, nach dem Laden höchstens noch 5 s (`LADE_CALM`). Die 15 s für die Wahl des Startpunkts laufen erst danach, vorher liefen sie dahinter schon.
+- **Startpunkt:** Die scharfen Kacheln zu Hause beginnen mit dem Klick, nicht erst nach dem Flug dorthin (`nextJob`, `HOMET`).
+- **Schneller rechnen** (`src/06h_pixmap.js`, `Source.block`): Wald und Flüsse nur, wo es welche gibt, die Bedeckung als laufendes Fenster: 5.0 auf 1.1 ms pro Block, jeder Punkt gleich (Prüfsumme über 801 Blöcke und 66 Bilder).
+- **Hänger** beim ersten Zoomen (48 ms): Die Überlagerungen einer neuen Ansicht (230 Kacheln) kamen in einem Bild, jetzt höchstens 32 pro Bild (`LIVENEW`): 19 ms.
+- **Gemessen** auf Blackouts PC (Erde): Laden 2.3 auf etwa 10 s; erstes Hineinzoomen am Ort, bis nichts mehr fehlt: Europa 0.63 auf 0.25 s, USA 0.82 auf 0.49 s, China 0.35 auf 0.18 s. Was bleibt, ist das Schärferwerden ganz nah, die Landschaft steht schon da.
+
 ## Keil und Abschnitt bleiben nicht mehr stecken, neuer Pfeil (23.12.2026, Szene 244)
 Blackout: «Platziere mal einen Keil … das klappt nicht so, wie es eigentlich sollte, sieht komplett komisch aus».
 - **Stecken geblieben** (`src/03_game.js`, `headOn`, `at.next`; **Spielregel**, alle Versionen): Die Spitze eines Stosses darf höchstens `G.THRUST.speed` pro Takt vorrücken und höchstens drei solche Schritte vorauslaufen. Kostet das nächste Feld mehr als drei Schritte, wurde es nie frei. Im Langen Spiel (langsamer durch `attackPace`) stand ein Keil so bis zu 28 s still, mit «Stücke 4×4» (das nächste Stück liegt vier Felder weiter) für immer. Jetzt reicht die Grenze immer bis zum nächsten wartenden Feld, im selben Tempo. Mit Stücken rückt die Spitze auch vor, während ein Stück noch abbezahlt wird. Die Vorschau rechnet gleich.

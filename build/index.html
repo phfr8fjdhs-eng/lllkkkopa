@@ -5576,6 +5576,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 245, date: '23.12.2026', title: 'Pixel-Version: Beim Start ist die ganze Karte schon geladen', lang: true, pixel: true,
+      text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
+      map: { w: 260, h: 160, seed: 975, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 80, box: [130, 0, 260, 160], troops: 60000, build: [[UT.CITY, 180, 80, 5]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || g.ticks < 10 || !G.ui || !G.ui.ladeDemo) return;
+        a.done = true; G.ui.ladeDemo(3000);
+      }
+    },
+    {
       n: 244, date: '23.12.2026', title: 'Der Keil bleibt nicht mehr stecken', lang: true, pixel: true, zellen: true,
       text: 'Mit «Stücke 4×4» nahm ein Keil zwei Stücke Land und blieb dann stehen, seine Truppen steckten fest. Jetzt läuft er durch bis zum Ziel. Der Pfeil ist gerade gezeichnet, und beim Ziehen leuchten genau die Stücke, die der Keil nimmt. Das Ziehen ruckelt weniger, weil der Weg schneller gefunden wird. Hier startet alle 40 s ein Keil gegen Varnholm; ziehe selbst mit der rechten Maustaste vom eigenen Land hinein.',
       map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },
@@ -21031,7 +21044,7 @@ void main() {
   // their copy of the map and warming up (G.PixWorld.warm), so the first zoom after the start does not wait
   // for cold workers. At most LADE_MS for the last step, then the game shows in any case. Only at the start,
   // never while zooming; the start point chosen, the own land comes first without another one (prewarm).
-  const LADE_MS = 20000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0 };
+  const LADE_MS = 20000, LADE_CALM = 5000, LADE_STEPS = ['Karte wird geladen', 'Spiel wird aufgebaut', 'Landschaft wird vorbereitet'], lade = { on: false, t0: 0, raf: 0, demo: 0, calm: 0, fr: 0, full: 0 };
   function ladeOpen() {
     if (!PIX || typeof document === 'undefined') return;
     let el = $('lade');
@@ -21042,7 +21055,7 @@ void main() {
     }
     const pic = el.querySelector('.ladePic');
     if (!pic.firstChild && G.PixDraw) { try { pic.innerHTML = G.PixDraw.iconImg(G.PixDraw.building('city', 3, true, 0), null, 128, 96); } catch (e) { /* no picture */ } }
-    lade.on = true; lade.calm = 0; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
+    lade.on = true; lade.calm = 0; lade.full = 0; lade.t0 = performance.now(); el.hidden = false; ladeSet(0, 0);
   }
   function ladeSet(step, f) {
     const el = $('lade');
@@ -21067,9 +21080,10 @@ void main() {
     // calmly behind it: 25 frames in a row under 40 ms (the first ones build the graphics card's programs)
     // the landscape of the whole map too, on a strong device (G.PixWorld.stock)
     const st = f >= 1 && game && G.PixWorld && G.PixWorld.stock ? G.PixWorld.stock(game) : f >= 1 ? 1 : 0;
+    if (st >= 1 && !lade.full) lade.full = now;   // (a slow device never runs calmly: LADE_CALM at most from here)
     lade.calm = st >= 1 && now - lade.fr < 40 ? lade.calm + 1 : 0; lade.fr = now;
     ladeSet(2, f * 0.1 + 0.85 * st + 0.05 * Math.min(1, lade.calm / 25));
-    if (lade.calm >= 25 || !game || now - lade.t0 > LADE_MS) { ladeClose(); return; }
+    if (lade.calm >= 25 || !game || now - lade.t0 > LADE_MS || (lade.full && now - lade.full > LADE_CALM)) { ladeClose(); return; }
     lade.raf = requestAnimationFrame(ladeWarm);
   }
 

@@ -215,6 +215,19 @@
   }
   G.NEUES = [
     {
+      n: 245, date: '23.12.2026', title: 'Pixel-Version: Beim Start ist die ganze Karte schon geladen', lang: true, pixel: true,
+      text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
+      map: { w: 260, h: 160, seed: 975, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 80, box: [130, 0, 260, 160], troops: 60000, build: [[UT.CITY, 180, 80, 5]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || g.ticks < 10 || !G.ui || !G.ui.ladeDemo) return;
+        a.done = true; G.ui.ladeDemo(3000);
+      }
+    },
+    {
       n: 244, date: '23.12.2026', title: 'Der Keil bleibt nicht mehr stecken', lang: true, pixel: true, zellen: true,
       text: 'Mit «Stücke 4×4» nahm ein Keil zwei Stücke Land und blieb dann stehen, seine Truppen steckten fest. Jetzt läuft er durch bis zum Ziel. Der Pfeil ist gerade gezeichnet, und beim Ziehen leuchten genau die Stücke, die der Keil nimmt. Das Ziehen ruckelt weniger, weil der Weg schneller gefunden wird. Hier startet alle 40 s ein Keil gegen Varnholm; ziehe selbst mit der rechten Maustaste vom eigenen Land hinein.',
       map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },

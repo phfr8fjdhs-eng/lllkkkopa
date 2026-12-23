@@ -12,6 +12,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
 | 242 | 18.12. | Pixel-Version: Zoomen wie ein Fall auf die Erde | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht fällt alle 6 s von weit draussen bis nah und steigt wieder auf; Reichsfarbe und Grenze ändern sich stetig, nichts springt |
+| 245 | 23.12. | Pixel-Version: Beim Start ist die ganze Karte schon geladen | Nur auf der Pixel-Seite. Das Ladebild erscheint einmal kurz; danach hineinzoomen: Die Landschaft steht sofort da |
 | 244 | 23.12. | Der Keil bleibt nicht mehr stecken | Mit «Stücke 4×4», Pixel-Seite. Alle 40 s ein Keil gegen Varnholm: Er muss ohne langen Stillstand bis zum Ziel laufen; Pfeil gerade, darunter die Stücke, die noch fallen |
 | 243 | 23.12. | Stücke 4×4: Die Grenze rückt Feld für Feld vor | Nur auf der Pixel-Seite, mit «Stücke 4×4». Alle 20 s Angriff auf Varnholm: Die Front muss im festen Takt Feld für Feld vorrücken (gerade und 45-Grad-Kanten, «wie berechnet», nicht fliessend), ohne langen Stillstand, Sprung von 4 Feldern oder Viereck, auf jeder Zoomstufe |
 | 241 | 17.12. | Pixel-Version: Karte von weit weg genauer, runde Grenzen mit Stücken 4×4 | Nur auf der Pixel-Seite, mit «Stücke 4×4». Gleiche Karte wie 196, die Ansicht gleitet hinein und hinaus, alle 25 s greifst du Varnholm an; Tipp zeigt auf das Menü (Einstellungen, «Kartenschärfe») |
