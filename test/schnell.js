@@ -23,6 +23,7 @@ const TESTS = [
   ['seen', ['test/seen.js'], false],
   ['neu', ['test/neu.js'], false],
   ['level', ['test/level.js'], false],
+  ['keil', ['test/keil.js'], false],
   ['pixel', ['test/pixel.js'], false],
   ['posture', ['test/posture.js'], true],
   ['pfeile', ['test/pfeile.js'], true],

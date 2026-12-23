@@ -3032,29 +3032,52 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   lane: the tiles within half the width of the way, dist: cost of the way to the goal.
   // start: an own tile the thrust should break in near (the start of a drag), or -1 to let the
   // way-finding choose the cheapest spot on the border.
+  // A table tile -> way cost d, ground cost c (−1 not known yet), done f; open addressing, emptied at once by its
+  // number (g), growing by itself
+  function Way() { this.size(1 << 14); }
+  Way.prototype.size = function (n) { this.m = n - 1; this.k = new Int32Array(n); this.g = new Int32Array(n); this.d = new Float64Array(n); this.c = new Float64Array(n); this.f = new Uint8Array(n); this.n = 0; this.now = 1; };
+  Way.prototype.clear = function () { if (this.m >= 1 << 18) this.size(1 << 14); else { this.n = 0; this.now++; } };
+  Way.prototype.find = function (t) { const m = this.m; let i = (Math.imul(t, 0x9E3779B1) >>> 8) & m; while (this.g[i] === this.now) { if (this.k[i] === t) return i; i = (i + 1) & m; } return -1; };
+  Way.prototype.at = function (t) {
+    const m = this.m;
+    let i = (Math.imul(t, 0x9E3779B1) >>> 8) & m;
+    while (this.g[i] === this.now) { if (this.k[i] === t) return i; i = (i + 1) & m; }
+    this.g[i] = this.now; this.k[i] = t; this.d[i] = Infinity; this.c[i] = -1; this.f[i] = 0; this.n++;
+    return i;
+  };
+  Way.prototype.room = function (add) {
+    if ((this.n + add) * 2 <= this.m) return;
+    const o = { m: this.m, k: this.k, g: this.g, d: this.d, c: this.c, f: this.f, now: this.now };
+    this.size((o.m + 1) * 2);
+    for (let i = 0; i <= o.m; i++) if (o.g[i] === o.now) { const j = this.at(o.k[i]); this.d[j] = o.d[i]; this.c[j] = o.c[i]; this.f[j] = o.f[i]; }
+  };
   const DIAG = 1.4142135623730951;   // √2, written out so every device uses the same number
   Game.prototype.thrustRoute = function (p, tid, goal, width, start) {
     const own = this.owner, land = this.map.land, W = this.W, H = this.H, N = this.N, pid = p.id;
     if (goal < 0 || goal >= N || own[goal] !== tid || !land[goal] || !(width > 0)) return null;
     const t = tid ? this.players[tid] : null, dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense;
-    const heap = this.thrustHeap || (this.thrustHeap = new G.Heap(1024)), dist = new Map(), done = new Set();
+    // 23.12.2026: the search keeps its numbers in a small table of its own (Way) instead of two Maps and a Set (up to
+    // 0.15 s for a long way, asked for again and again while the arrow is drawn); the same way comes out
+    const heap = this.thrustHeap || (this.thrustHeap = new G.Heap(1024)), way = this.thrustWay || (this.thrustWay = new Way());
+    way.clear();
     const touches = function (n) {
       const x = n % W;
       return (x > 0 && own[n - 1] === pid) || (x < W - 1 && own[n + 1] === pid) || (n >= W && own[n - W] === pid) || (n + W < N && own[n + W] === pid);
     };
-    heap.clear(); dist.set(goal, 0); heap.push(0, goal);
-    const costOf = new Map();
-    const cost = (n) => { let c = costOf.get(n); if (c === undefined) { c = this.crossCost(n, dp, dr2); costOf.set(n, c); } return c; };
+    let doneN = 0;
+    heap.clear(); way.d[way.at(goal)] = 0; heap.push(0, goal);
+    const cost = (i, n) => { const c = way.c[i]; return c >= 0 ? c : (way.c[i] = this.crossCost(n, dp, dr2)); };
     // With a start, the entry is the border tile that is cheapest by way cost plus distance from
     // the start (two units of way cost per tile); the search goes on until nothing can beat it.
     const hasStart = start >= 0 && start < N && own[start] === pid, sx = hasStart ? start % W : 0, sy = hasStart ? (start - sx) / W : 0;
     let entry = -1, stop = Infinity, best = Infinity;
     while (heap.n > 0) {
       const d = heap.k[0], n = heap.pop();
-      if (done.has(n)) continue;
+      const ni = way.at(n);
+      if (way.f[ni]) continue;
       if (d > stop) break;
-      done.add(n);
-      if (done.size > G.THRUST.search) { if (entry >= 0) break; return null; }
+      way.f[ni] = 1; doneN++;
+      if (doneN > G.THRUST.search) { if (entry >= 0) break; return null; }
       if (touches(n)) {
         if (hasStart) {
           const nx = n % W, ny = (n - nx) / W, sc = d + 2 * Math.sqrt((nx - sx) * (nx - sx) + (ny - sy) * (ny - sy));
@@ -3063,32 +3086,42 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       // eight directions, a diagonal step costing √2: with four the cost of every staircase is the
       // same, and the way came out as an L (first across, then straight up) instead of straight on
-      const x = n % W, y = (n - x) / W, cn = cost(n);
+      const x = n % W, y = (n - x) / W, cn = cost(ni, n);
+      way.room(8);   // (no growing, and so no moving of places, inside the loop)
       for (let dy = -1; dy <= 1; dy++) {
         if ((dy < 0 && y === 0) || (dy > 0 && y === H - 1)) continue;
         for (let dx = -1; dx <= 1; dx++) {
           if ((!dx && !dy) || (dx < 0 && x === 0) || (dx > 0 && x === W - 1)) continue;
           const m = n + dy * W + dx;
-          if (!land[m] || own[m] !== tid || done.has(m)) continue;
+          if (!land[m] || own[m] !== tid) continue;
+          const mi = way.at(m);
+          if (way.f[mi]) continue;
           // no cutting a corner between two tiles that are not tid's land
           if (dx && dy && (own[n + dx] !== tid || own[n + dy * W] !== tid)) continue;
-          const nd = d + (cn + cost(m)) / 2 * (dx && dy ? DIAG : 1), od = dist.get(m);
-          if (od === undefined || nd < od) { dist.set(m, nd); heap.push(nd, m); }
+          const nd = d + (cn + cost(mi, m)) / 2 * (dx && dy ? DIAG : 1);
+          if (nd < way.d[mi]) { way.d[mi] = nd; heap.push(nd, m); }
         }
       }
     }
     if (entry < 0) return null;
     // the way: from the entry downhill in `dist` to the goal
     const path = [entry];
+    const lx = entry % W, ly = (entry - lx) / W, gx = goal % W, gy = (goal - gx) / W;
     for (let cur = entry, guard = 0; cur !== goal && guard < 100000; guard++) {
-      const x = cur % W;
-      let best = -1, bd = dist.get(cur);
+      const x = cur % W, y = (cur - x) / W, cd = way.d[way.at(cur)], cc = way.c[way.at(cur)];
+      let best = -1, bd = cd, bl = Infinity;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if ((!dx && !dy) || x + dx < 0 || x + dx >= W) continue;
         const m = cur + dy * W + dx;
         if (m < 0 || m >= N) continue;
-        const dm = dist.get(m);
-        if (dm !== undefined && done.has(m) && dm < bd) { bd = dm; best = m; }
+        const mi = way.find(m);
+        if (mi < 0 || !way.f[mi] || way.d[mi] >= cd) continue;
+        // 23.12.2026: of the steps that lead there as well (or nearly: a tenth of a step), the one nearest the
+        // straight line from the entry to the goal; before, always the diagonal ones first: every way over open
+        // land began at 45 degrees and then had a bend
+        const st = (cc + way.c[mi]) / 2 * (dx && dy ? DIAG : 1), off = Math.abs((x + dx - lx) * (gy - ly) - (y + dy - ly) * (gx - lx));
+        if (way.d[mi] + st <= cd + 0.1 * st) { if (off < bl) { bl = off; best = m; } }
+        else if (bl === Infinity && way.d[mi] < bd) { bd = way.d[mi]; best = m; }
       }
       if (best < 0) break;
       path.push(best); cur = best;
@@ -3107,7 +3140,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         lane.add(m); depth.set(m, dn + 1); q.push(m);
       }
     }
-    for (const n of lane) if (!dist.has(n)) dist.set(n, (dist.get(entry) || 0) + width);
+    // (only the lane's tiles: nothing else is ever asked for, and the whole search, tens of thousands of numbers,
+    // went to the page with every arrow)
+    const dist = new Map(), d0 = way.d[way.at(entry)];
+    for (const n of lane) { const i = way.find(n); dist.set(n, i >= 0 && way.d[i] < Infinity ? way.d[i] : d0 + width); }
     return { entry: entry, goal: goal, path: path, lane: lane, dist: dist, width: width };
   };
   // What a thrust will likely do, for the preview. It plays the fight through on a shadow copy of
@@ -3155,12 +3191,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const b of p.border) add(b);
     const pace = this.paceOf(t), step = G.THRUST.speed * pace, defer = [], MO = G.MOMENTUM;
     let capC = 0;   // «Langes Spiel»: the share of a tile left over of the cap, as tickAttack (capOf)
-    let left = troops, count = 0, head = start, limit = start, carry = 0, reach = 0, done = false, won = false;
+    let next, left = troops, count = 0, head = start, limit = start, carry = 0, reach = 0, done = false, won = false;
     // momentum as the fight has it (switch `schwung`): starts where the thrust breaks in
     const mom0 = this.schwung && t ? this.momentumStart(p, [route.entry]) : -1;
     let mom = mom0;
     for (; T < 3000 && !done; T++) {
-      limit = Math.max(limit - step, head - 3 * step);
+      limit = Math.max(limit - step, next !== undefined && next < head - 3 * step ? next : head - 3 * step); next = undefined;   // (as tickAttack)
       const dAvg = tT / Math.max(1, tN);
       const n = front.size + 2;
       let budget = (t ? 1 : n * (p.type === PT.BOT ? 1.9 : 2)) * pace + carry;
@@ -3173,7 +3209,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         front.delete(tile);
         if (taken.has(tile)) continue;
         const dt = dist.get(tile);
-        if (dt !== undefined && dt < limit) { defer.push(tile); continue; }
+        if (dt !== undefined && dt < limit) { defer.push(tile); if (next === undefined || dt > next) next = dt; continue; }
         const x = tile % W, y = (tile - x) / W, m = mg[tile];
         let gl = (m < 10 ? 1 : m < 20 ? 1.25 : 1.5) * G.groundLoss(map, tile), gs = (m < 10 ? 1 : m < 20 ? 1.2121 : 1.5152) * G.groundSpeed(map, tile);
         if (map.cover) { const f = map.feat[tile]; if (f & 2) { gl *= TR.greatLoss; gs *= TR.greatSpeed; } else if (f & 1) { gl *= TR.riverLoss; gs *= TR.riverSpeed; } }
@@ -3443,6 +3479,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   Game.prototype.capOf = function (t) { return t && this.lang && t.tiles >= G.LANG.capFrom ? t.tiles * G.LANG.capShare / 10 : Infinity; };
 
+  // how near its goal the head of a thrust may get this tick: `step` nearer, at most three steps ahead of where
+  // it stands, but as far as the nearest tile that waits (next)
+  Game.prototype.headOn = function (at, step) {
+    const low = at.head - 3 * step;
+    at.limit = Math.max(at.limit - step, at.next !== undefined && at.next < low ? at.next : low);
+  };
   Game.prototype.tickAttack = function (at) {
     const a = at.a, tid = at.tid, t = tid ? this.players[tid] : null;
     if (!a.alive) { this.endAttack(at, false); return; }
@@ -3478,7 +3520,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       this.endAttack(at, true);
       return;
     }
-    if (budget <= 0) { at.carry = budget; return; }
+    if (budget <= 0) {
+      at.carry = budget;
+      // with cells one taken cell is paid off over many ticks: the head comes nearer meanwhile, or a wedge
+      // needed twice as long as with tiles (23.12.2026)
+      if (this.zell && at.goal >= 0 && !at.reached && at.head !== undefined) this.headOn(at, G.THRUST.speed * pace);
+      return;
+    }
     const landTiles = map.landTiles;
     const traitor = t && t.traitorUntil > this.ticks ? 0.5 : 1;
     const dp = t ? t.dposts : null, dr2 = this.R.defense * this.R.defense, fo = this.fallout;
@@ -3493,8 +3541,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (aimed) {
       const step = G.THRUST.speed * pace;
       if (at.head === undefined) at.head = at.limit = at.dist.get(at.path[0]) || 0;
-      at.limit = Math.max(at.limit - step, at.head - 3 * step);
+      // 23.12.2026: but never short of the nearest tile that waits (`next`, from the tick before): where a tile
+      // of the way costs more than three steps (in «Langes Spiel» nearly every one; with cells the next one
+      // lies four tiles on) the head stood for good, its troops tied up. It comes there at `step` per tick
+      this.headOn(at, step);
     }
+    at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
     let guard = 0;
@@ -3521,7 +3573,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       let dt = 0;
       if (aimed) {
         dt = at.dist.get(tile);
-        if (dt !== undefined && dt < headLimit) { defer.push(tile); continue; }
+        if (dt !== undefined && dt < headLimit) { defer.push(tile); if (at.next === undefined || dt > at.next) at.next = dt; continue; }
       }
       this.addFront(at, tile);
       // plan 5, cells: the whole cell of this tile comes along (all of it is the defender's, checkCells),
@@ -3608,7 +3660,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
-      if (aimed && dt !== undefined && dt < at.head) at.head = dt;
       at.taken = (at.taken || 0) + kc;
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
@@ -3616,8 +3667,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         // the whole cell, then the defender's tiles round it onto the front
         this.takeCell(a, cc);
         const C = G.CELL, cW = map.cW, bx = (cc % cW) * C, by = ((cc - cc % cW) / cW) * C, ex = Math.min(W, bx + C), ey = Math.min(H, by + C);
-        for (let yy = by; yy < ey; yy++) for (let xx = bx, q = yy * W + bx; xx < ex; xx++, q++) if (q !== tile && map.land[q]) { at.front.delete(q); this.addFront(at, q); }
+        for (let yy = by; yy < ey; yy++) for (let xx = bx, q = yy * W + bx; xx < ex; xx++, q++) if (q !== tile && map.land[q]) { at.front.delete(q); this.addFront(at, q); if (aimed) { const d2 = at.dist.get(q); if (d2 !== undefined && (dt === undefined || d2 < dt)) dt = d2; } }
       } else this.conquer(a, tile);
+      if (aimed && dt !== undefined && dt < at.head) at.head = dt;   // (with cells: the nearest tile of the whole cell)
       if (t && t.tiles < 100) { this.finishOff(a, t); this.endAttack(at, true); return; }
       if (at.mom !== undefined && at.mom < G.MOMENTUM.stop) {
         // out of momentum: the attack halts, and those still in it stay as defenders of what they took
@@ -6146,7 +6198,21 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = Q.g, me = Q.me, own = g.owner, W = g.W;
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
+  // scene 244: what the own thrusts took goes back to the foe (the scene starts over)
+  function giveBack2(Q, x0) {
+    const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+    for (let t = 0; t < g.N; t++) if (own[t] === me.id && t % W >= x0 && g.map.land[t]) g.conquer(Q.foe[0], t);
+  }
   G.NEUES = [
+    {
+      n: 244, date: '23.12.2026', title: 'Der Keil bleibt nicht mehr stecken', lang: true, pixel: true, zellen: true,
+      text: 'Mit «Stücke 4×4» nahm ein Keil zwei Stücke Land und blieb dann stehen, seine Truppen steckten fest. Jetzt läuft er durch bis zum Ziel. Der Pfeil ist gerade gezeichnet, und beim Ziehen leuchten genau die Stücke, die der Keil nimmt. Das Ziehen ruckelt weniger, weil der Weg schneller gefunden wird. Hier startet alle 40 s ein Keil gegen Varnholm; ziehe selbst mit der rechten Maustaste vom eigenen Land hinein.',
+      map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 80, box: [110, 0, 260, 160], troops: 40000 }],
+      allow: ALL, quest: none,
+      loop: [5, 40, function (Q) { const g = Q.g; if (Q.me.troops < 200000) Q.me.troops = 300000; giveBack2(Q, 110); g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, 80 * g.W + 158, 2, 80 * g.W + 106); }]
+    },
     {
       n: 243, date: '23.12.2026', title: 'Stücke 4×4: Die Grenze rückt Feld für Feld vor', lang: true, pixel: true, zellen: true,
       text: 'Griffst du mit «Stücke 4×4» an, stand die Grenze eine Weile still und sprang dann ruckartig weiter, mit Knicken und Beulen an jedem Stück, und dazwischen sah man Vierecke. Jetzt rückt die Front im festen Takt vor, zehn kleine Schritte pro Sekunde, immer nur ein Feld weit, und läuft gerade oder schräg im 45-Grad-Winkel. Das gilt auf jeder Zoomstufe. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an; zoome dabei hinein und hinaus.',
@@ -11741,14 +11807,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // own working memory
   const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
+    'postHeap', 'postList', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
   const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
   const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));
-  const SKIP_ATTACK = new Set(['heap', 'front', 'taken']);
+  const SKIP_ATTACK = new Set(['heap', 'front', 'taken', 'dist', 'lane', 'next']);
   const SKIP_UNIT = new Set([]);          // a unit goes whole
   const SKIP_EDGE = new Set(['geo']);     // a rail: its drawn shape is the page's own
   const SLOW = 10;   // the posture of the others goes across every SLOW ticks
@@ -19910,6 +19976,70 @@ void main() {
     ctx.globalAlpha = 1;
   }
   G.wayArrow = wayArrow;
+  // 23.12.2026 (Blackout: «the wedge looks completely odd»; and of the borders: «it should look worked out»): on
+  // the pixel page a thrust is drawn as what the game reckons with, not as a soft sausage: the pieces of
+  // land it will take (cells of G.CELL tiles with «Stücke 4×4», else 2 × 2 tiles), and an arrow of straight
+  // stretches. A piece goes out of the picture when it is taken.
+  const LANES = new WeakMap(), PIXP = G.VARIANT === 'pixel';   // (the page, at every zoom; PIXEL is only the near look)
+  function laneOf(g, path, width, tid) {
+    let l = LANES.get(path);
+    if (l) return l;
+    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = Math.max(1, width >> 1), CW = Math.ceil(W / C), set = new Set();
+    for (const t of path) {
+      const x = t % W, y = (t - x) / W;
+      for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) { const q = yy * W + xx; if (land[q] && own[q] === tid) set.add(((yy / C) | 0) * CW + ((xx / C) | 0)); }
+    }
+    l = { C: C, CW: CW, set: set };
+    LANES.set(path, l);
+    return l;
+  }
+  function drawLane(ctx, g, path, width, tid, col, z, ox, oy, alpha, dpr) {
+    const l = laneOf(g, path, width, tid), C = l.C, W = g.W, H = g.H, own = g.owner, land = g.map.land, px = function (v, o) { return Math.round((v * z + o) * dpr) / dpr; };
+    // still to take: a tile of the piece that is the foe's
+    const open = function (c) { if (!l.set.has(c)) return false; const cx = c % l.CW, cy = (c - cx) / l.CW; for (let y = cy * C; y < Math.min(H, cy * C + C); y++) for (let x = cx * C; x < Math.min(W, cx * C + C); x++) if (land[y * W + x] && own[y * W + x] === tid) return true; return false; };
+    const on = new Set();
+    for (const c of l.set) if (open(c)) on.add(c);
+    if (!on.size) return;
+    const fill = new Path2D(), edge = new Path2D();
+    for (const c of on) {
+      const cx = c % l.CW, cy = (c - cx) / l.CW, x0 = px(cx * C, ox), y0 = px(cy * C, oy), x1 = px(Math.min(W, cx * C + C), ox), y1 = px(Math.min(H, cy * C + C), oy);
+      fill.rect(x0, y0, x1 - x0, y1 - y0);
+      if (!on.has(c - l.CW)) { edge.moveTo(x0, y0); edge.lineTo(x1, y0); }
+      if (!on.has(c + l.CW)) { edge.moveTo(x0, y1); edge.lineTo(x1, y1); }
+      if (cx === 0 || !on.has(c - 1)) { edge.moveTo(x0, y0); edge.lineTo(x0, y1); }
+      if (cx === l.CW - 1 || !on.has(c + 1)) { edge.moveTo(x1, y0); edge.lineTo(x1, y1); }
+    }
+    ctx.save(); ctx.lineCap = 'square';
+    ctx.globalAlpha = 0.22 * alpha; ctx.fillStyle = col; ctx.fill(fill);
+    ctx.globalAlpha = 0.55 * alpha; ctx.lineWidth = 3; ctx.strokeStyle = 'rgb(10,16,24)'; ctx.stroke(edge);
+    ctx.globalAlpha = 0.95 * alpha; ctx.lineWidth = 1.4; ctx.strokeStyle = col; ctx.stroke(edge);
+    ctx.restore();
+  }
+  // the way as few straight stretches (Douglas and Peucker, `tol` tiles off at most)
+  const STRAIGHT = new WeakMap();
+  function straightWay(path, W, tol) {
+    let s = STRAIGHT.get(path);
+    if (s) return s;
+    const keep = new Uint8Array(path.length), todo = [[0, path.length - 1]];
+    keep[0] = keep[path.length - 1] = 1;
+    while (todo.length) {
+      const [a, b] = todo.pop(), ax = path[a] % W, ay = (path[a] / W) | 0, dx = path[b] % W - ax, dy = ((path[b] / W) | 0) - ay, len = Math.hypot(dx, dy) || 1;
+      let far = 0, at = -1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((path[i] % W - ax) * dy - (((path[i] / W) | 0) - ay) * dx) / len; if (d > far) { far = d; at = i; } }
+      if (at > 0 && far > tol) { keep[at] = 1; todo.push([a, at], [at, b]); }
+    }
+    s = [];
+    for (let i = 0; i < path.length; i++) if (keep[i]) s.push(i);
+    STRAIGHT.set(path, s);
+    return s;
+  }
+  function thrustPoints(path, from, W, z, ox, oy) {
+    if (!PIXP) return wayPoints(path, from, W, z, ox, oy);
+    const pts = [], add = function (i) { pts.push([(path[i] % W + 0.5) * z + ox, (((path[i] / W) | 0) + 0.5) * z + oy]); };
+    add(from);
+    for (const i of straightWay(path, W, 2)) if (i > from) add(i);
+    return pts;
+  }
   // How thick an arrow is for so many troops out of an army of `all`: three steps.
   function arrowWidth(troops, all) {
     const k = troops / Math.max(1, all);
@@ -19952,7 +20082,8 @@ void main() {
       // start where the thrust has got to: the furthest tile of the way it holds
       let from = 0;
       for (let i = at.path.length - 1; i >= 0; i--) if (g.owner[at.path[i]] === h.id) { from = i; break; }
-      const pts = wayPoints(at.path, from, W, z, ox, oy);
+      const pts = thrustPoints(at.path, from, W, z, ox, oy);
+      if (PIXP) drawLane(ctx, g, at.path, at.width, at.tid, h.cssL || 'rgb(240,240,240)', z, ox, oy, 0.8, this.dpr);
       wayArrow(ctx, pts, h.cssL || 'rgb(240,240,240)', arrowWidth(at.troops + (at.want || 0), all), 0, 0.95);
       hits.push({ id: at.id, pts: pts });
     }
@@ -19969,8 +20100,9 @@ void main() {
         continue;
       }
       if (!q.path || q.path.length < 2) continue;
-      const pts = wayPoints(q.path, 0, W, z, ox, oy);
-      wayArrow(ctx, pts, 'rgb(255,255,255)', arrowWidth(q.troops, all), q.width * z, 0.5);
+      const pts = thrustPoints(q.path, 0, W, z, ox, oy);
+      if (PIXP) drawLane(ctx, g, q.path, q.width, q.tid, 'rgb(255,255,255)', z, ox, oy, 0.7, this.dpr);
+      wayArrow(ctx, pts, 'rgb(255,255,255)', arrowWidth(q.troops, all), PIXP ? 0 : q.width * z, PIXP ? 0.8 : 0.5);
       ph.push({ id: i, pts: pts });
       const tip = pts[pts.length - 1];
       ctx.beginPath(); ctx.arc(tip[0], tip[1] - 18, 10, 0, 6.2832);
@@ -19991,8 +20123,9 @@ void main() {
         ctx.fillStyle = '#fff'; ctx.fillText(pl.label, lx + 8, ly + 0.5);
       }
     } else if (pl && pl.path && pl.path.length > 1) {
-      const pts = wayPoints(pl.path, 0, W, z, ox, oy);
-      wayArrow(ctx, pts, pl.col, arrowWidth(pl.troops, all), pl.width * z, 0.85);
+      const pts = thrustPoints(pl.path, 0, W, z, ox, oy);
+      if (PIXP) drawLane(ctx, g, pl.path, pl.width, pl.tid, pl.col, z, ox, oy, 1, this.dpr);
+      wayArrow(ctx, pts, pl.col, arrowWidth(pl.troops, all), PIXP ? 0 : pl.width * z, PIXP ? 1 : 0.85);
       if (pl.label) {
         const tip = pts[pts.length - 1];
         ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -23199,7 +23332,7 @@ void main() {
   // The preview of a thrust: its way as an arrow, with a band as wide as the lane, coloured by
   // whether the troops set on the slider will get there. With a mouse it follows a drag with the
   // right button (`rdrag`: where it began, where it is now).
-  let planKey = '', planAt = 0, planInfo = null, rdrag = null, rdragEnd = 0, rdragDrew = false;
+  let planKey = '', planMs = 0, planAt = 0, planInfo = null, rdrag = null, rdragEnd = 0, rdragDrew = false;
   function updatePlan(now) {
     const h = game && game.human;
     let tile = -1, start = -1, mode = 0;
@@ -23217,7 +23350,8 @@ void main() {
       return;
     }
     const key = tile + ':' + start + ':' + mode + ':' + Math.round(ratio * 100);
-    if ((key === planKey && now - planAt < 1500) || now - planAt < 70) return;
+    // (23.12.2026: a long way takes a while to find: asked again only after four times as long as it took last)
+    if ((key === planKey && now - planAt < 1500) || now - planAt < Math.max(70, planMs * 4)) return;
     planKey = key; planAt = now;
     const width = game.thrustWidth(mode);
     if (mode === 3) {
@@ -23233,13 +23367,15 @@ void main() {
     if (game.thrustCount(h) >= G.THRUST.max && !h.out.some(function (o) { return o.active && o.goal >= 0 && o.tid === a.tid && o.width === width && Math.hypot(o.goal % game.W - tile % game.W, ((o.goal / game.W) | 0) - ((tile / game.W) | 0)) <= width; })) {
       view.plan = null; planInfo = { why: 'Höchstens ' + G.THRUST.max + ' Stösse gleichzeitig' }; showCommit(); return;
     }
-    const r = game.thrustRoute(h, a.tid, tile, width, start);
+    const p0 = performance.now(), r = game.thrustRoute(h, a.tid, tile, width, start);
+    planMs = performance.now() - p0;
     if (!r) { view.plan = null; planInfo = { why: 'Kein Weg dorthin' }; showCommit(); return; }
     const troops = h.troops * ratio / (game.pfeile ? plans.length + 1 : 1), est = game.thrustEstimate(h, r, troops);
+    planMs = performance.now() - p0;
     // green: arrives with a quarter or more to spare; yellow: arrives, or very nearly; red: stops short
     const verdict = est.reach >= 1 && est.left >= troops * 0.25 ? 0 : est.reach >= 0.9 ? 1 : 2;
     const verdictText = ['reicht bis zum Ziel', 'knapp', (est.stalled ? 'Schwung reicht etwa ' : 'reicht etwa ') + Math.max(5, Math.round(est.reach * 20) * 5) + ' % des Wegs'][verdict];
-    view.plan = { path: r.path, width: width, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (est.mom > 0 ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
+    view.plan = { path: r.path, width: width, tid: a.tid, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (est.mom > 0 ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
     planInfo = { mode: mode, verdict: verdict, text: verdictText, ci: null, path: r.path, tid: a.tid, width: width };
     showCommit();
   }

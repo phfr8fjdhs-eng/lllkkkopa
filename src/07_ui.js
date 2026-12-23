@@ -2398,7 +2398,7 @@
   // The preview of a thrust: its way as an arrow, with a band as wide as the lane, coloured by
   // whether the troops set on the slider will get there. With a mouse it follows a drag with the
   // right button (`rdrag`: where it began, where it is now).
-  let planKey = '', planAt = 0, planInfo = null, rdrag = null, rdragEnd = 0, rdragDrew = false;
+  let planKey = '', planMs = 0, planAt = 0, planInfo = null, rdrag = null, rdragEnd = 0, rdragDrew = false;
   function updatePlan(now) {
     const h = game && game.human;
     let tile = -1, start = -1, mode = 0;
@@ -2416,7 +2416,8 @@
       return;
     }
     const key = tile + ':' + start + ':' + mode + ':' + Math.round(ratio * 100);
-    if ((key === planKey && now - planAt < 1500) || now - planAt < 70) return;
+    // (23.12.2026: a long way takes a while to find: asked again only after four times as long as it took last)
+    if ((key === planKey && now - planAt < 1500) || now - planAt < Math.max(70, planMs * 4)) return;
     planKey = key; planAt = now;
     const width = game.thrustWidth(mode);
     if (mode === 3) {
@@ -2432,13 +2433,15 @@
     if (game.thrustCount(h) >= G.THRUST.max && !h.out.some(function (o) { return o.active && o.goal >= 0 && o.tid === a.tid && o.width === width && Math.hypot(o.goal % game.W - tile % game.W, ((o.goal / game.W) | 0) - ((tile / game.W) | 0)) <= width; })) {
       view.plan = null; planInfo = { why: 'Höchstens ' + G.THRUST.max + ' Stösse gleichzeitig' }; showCommit(); return;
     }
-    const r = game.thrustRoute(h, a.tid, tile, width, start);
+    const p0 = performance.now(), r = game.thrustRoute(h, a.tid, tile, width, start);
+    planMs = performance.now() - p0;
     if (!r) { view.plan = null; planInfo = { why: 'Kein Weg dorthin' }; showCommit(); return; }
     const troops = h.troops * ratio / (game.pfeile ? plans.length + 1 : 1), est = game.thrustEstimate(h, r, troops);
+    planMs = performance.now() - p0;
     // green: arrives with a quarter or more to spare; yellow: arrives, or very nearly; red: stops short
     const verdict = est.reach >= 1 && est.left >= troops * 0.25 ? 0 : est.reach >= 0.9 ? 1 : 2;
     const verdictText = ['reicht bis zum Ziel', 'knapp', (est.stalled ? 'Schwung reicht etwa ' : 'reicht etwa ') + Math.max(5, Math.round(est.reach * 20) * 5) + ' % des Wegs'][verdict];
-    view.plan = { path: r.path, width: width, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (est.mom > 0 ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
+    view.plan = { path: r.path, width: width, tid: a.tid, troops: troops, col: ['rgb(99,211,145)', 'rgb(244,183,64)', 'rgb(255,107,94)'][verdict], label: THRUST_NAME[mode] + ' · ' + fmtT(troops) + (est.mom > 0 ? ' · Schwung ' + Math.round(est.mom * 100) + ' %' : '') + ' · ' + verdictText };
     planInfo = { mode: mode, verdict: verdict, text: verdictText, ci: null, path: r.path, tid: a.tid, width: width };
     showCommit();
   }

@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  244: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 200) s.ok = 1; return !!s.ok; },   // (23.12.2026: a wedge goes on, test/keil.js)
   243: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.9; },   // (23.12.2026: the front tile by tile, src/06a_front.js; how evenly it moves: test/front.js)
   300: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return g.zell && f.tiles < s.t0 * 0.8; },   // (17.12.2026, plan 5: the attack takes cells of G.CELL x G.CELL)
   240: (g, s) => { const v = g.players.find((p) => p && p.name === 'Varnholm'); if (s.v0 === undefined) { s.v0 = v.tiles; s.prev = v.tiles; s.worst = 0; } if (s.prev > 0) s.worst = Math.max(s.worst, (s.prev - v.tiles) / s.prev); s.prev = v.tiles; return v.tiles < s.v0 * 0.5 && s.worst <= 0.21; },   // (17.12.2026: a realm loses at most G.LANG.lossMax of its land a second; checked every second)

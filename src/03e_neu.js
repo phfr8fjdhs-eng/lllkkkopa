@@ -208,7 +208,21 @@
     const g = Q.g, me = Q.me, own = g.owner, W = g.W;
     for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W >= x0 && g.map.land[t]) g.conquer(me, t);
   }
+  // scene 244: what the own thrusts took goes back to the foe (the scene starts over)
+  function giveBack2(Q, x0) {
+    const g = Q.g, me = Q.me, own = g.owner, W = g.W;
+    for (let t = 0; t < g.N; t++) if (own[t] === me.id && t % W >= x0 && g.map.land[t]) g.conquer(Q.foe[0], t);
+  }
   G.NEUES = [
+    {
+      n: 244, date: '23.12.2026', title: 'Der Keil bleibt nicht mehr stecken', lang: true, pixel: true, zellen: true,
+      text: 'Mit «Stücke 4×4» nahm ein Keil zwei Stücke Land und blieb dann stehen, seine Truppen steckten fest. Jetzt läuft er durch bis zum Ziel. Der Pfeil ist gerade gezeichnet, und beim Ziehen leuchten genau die Stücke, die der Keil nimmt. Das Ziehen ruckelt weniger, weil der Weg schneller gefunden wird. Hier startet alle 40 s ein Keil gegen Varnholm; ziehe selbst mit der rechten Maustaste vom eigenen Land hinein.',
+      map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 80, box: [110, 0, 260, 160], troops: 40000 }],
+      allow: ALL, quest: none,
+      loop: [5, 40, function (Q) { const g = Q.g; if (Q.me.troops < 200000) Q.me.troops = 300000; giveBack2(Q, 110); g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, 80 * g.W + 158, 2, 80 * g.W + 106); }]
+    },
     {
       n: 243, date: '23.12.2026', title: 'Stücke 4×4: Die Grenze rückt Feld für Feld vor', lang: true, pixel: true, zellen: true,
       text: 'Griffst du mit «Stücke 4×4» an, stand die Grenze eine Weile still und sprang dann ruckartig weiter, mit Knicken und Beulen an jedem Stück, und dazwischen sah man Vierecke. Jetzt rückt die Front im festen Takt vor, zehn kleine Schritte pro Sekunde, immer nur ein Feld weit, und läuft gerade oder schräg im 45-Grad-Winkel. Das gilt auf jeder Zoomstufe. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an; zoome dabei hinein und hinaus.',

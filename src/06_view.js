@@ -6297,6 +6297,70 @@
     ctx.globalAlpha = 1;
   }
   G.wayArrow = wayArrow;
+  // 23.12.2026 (Blackout: «the wedge looks completely odd»; and of the borders: «it should look worked out»): on
+  // the pixel page a thrust is drawn as what the game reckons with, not as a soft sausage: the pieces of
+  // land it will take (cells of G.CELL tiles with «Stücke 4×4», else 2 × 2 tiles), and an arrow of straight
+  // stretches. A piece goes out of the picture when it is taken.
+  const LANES = new WeakMap(), PIXP = G.VARIANT === 'pixel';   // (the page, at every zoom; PIXEL is only the near look)
+  function laneOf(g, path, width, tid) {
+    let l = LANES.get(path);
+    if (l) return l;
+    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = Math.max(1, width >> 1), CW = Math.ceil(W / C), set = new Set();
+    for (const t of path) {
+      const x = t % W, y = (t - x) / W;
+      for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) { const q = yy * W + xx; if (land[q] && own[q] === tid) set.add(((yy / C) | 0) * CW + ((xx / C) | 0)); }
+    }
+    l = { C: C, CW: CW, set: set };
+    LANES.set(path, l);
+    return l;
+  }
+  function drawLane(ctx, g, path, width, tid, col, z, ox, oy, alpha, dpr) {
+    const l = laneOf(g, path, width, tid), C = l.C, W = g.W, H = g.H, own = g.owner, land = g.map.land, px = function (v, o) { return Math.round((v * z + o) * dpr) / dpr; };
+    // still to take: a tile of the piece that is the foe's
+    const open = function (c) { if (!l.set.has(c)) return false; const cx = c % l.CW, cy = (c - cx) / l.CW; for (let y = cy * C; y < Math.min(H, cy * C + C); y++) for (let x = cx * C; x < Math.min(W, cx * C + C); x++) if (land[y * W + x] && own[y * W + x] === tid) return true; return false; };
+    const on = new Set();
+    for (const c of l.set) if (open(c)) on.add(c);
+    if (!on.size) return;
+    const fill = new Path2D(), edge = new Path2D();
+    for (const c of on) {
+      const cx = c % l.CW, cy = (c - cx) / l.CW, x0 = px(cx * C, ox), y0 = px(cy * C, oy), x1 = px(Math.min(W, cx * C + C), ox), y1 = px(Math.min(H, cy * C + C), oy);
+      fill.rect(x0, y0, x1 - x0, y1 - y0);
+      if (!on.has(c - l.CW)) { edge.moveTo(x0, y0); edge.lineTo(x1, y0); }
+      if (!on.has(c + l.CW)) { edge.moveTo(x0, y1); edge.lineTo(x1, y1); }
+      if (cx === 0 || !on.has(c - 1)) { edge.moveTo(x0, y0); edge.lineTo(x0, y1); }
+      if (cx === l.CW - 1 || !on.has(c + 1)) { edge.moveTo(x1, y0); edge.lineTo(x1, y1); }
+    }
+    ctx.save(); ctx.lineCap = 'square';
+    ctx.globalAlpha = 0.22 * alpha; ctx.fillStyle = col; ctx.fill(fill);
+    ctx.globalAlpha = 0.55 * alpha; ctx.lineWidth = 3; ctx.strokeStyle = 'rgb(10,16,24)'; ctx.stroke(edge);
+    ctx.globalAlpha = 0.95 * alpha; ctx.lineWidth = 1.4; ctx.strokeStyle = col; ctx.stroke(edge);
+    ctx.restore();
+  }
+  // the way as few straight stretches (Douglas and Peucker, `tol` tiles off at most)
+  const STRAIGHT = new WeakMap();
+  function straightWay(path, W, tol) {
+    let s = STRAIGHT.get(path);
+    if (s) return s;
+    const keep = new Uint8Array(path.length), todo = [[0, path.length - 1]];
+    keep[0] = keep[path.length - 1] = 1;
+    while (todo.length) {
+      const [a, b] = todo.pop(), ax = path[a] % W, ay = (path[a] / W) | 0, dx = path[b] % W - ax, dy = ((path[b] / W) | 0) - ay, len = Math.hypot(dx, dy) || 1;
+      let far = 0, at = -1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((path[i] % W - ax) * dy - (((path[i] / W) | 0) - ay) * dx) / len; if (d > far) { far = d; at = i; } }
+      if (at > 0 && far > tol) { keep[at] = 1; todo.push([a, at], [at, b]); }
+    }
+    s = [];
+    for (let i = 0; i < path.length; i++) if (keep[i]) s.push(i);
+    STRAIGHT.set(path, s);
+    return s;
+  }
+  function thrustPoints(path, from, W, z, ox, oy) {
+    if (!PIXP) return wayPoints(path, from, W, z, ox, oy);
+    const pts = [], add = function (i) { pts.push([(path[i] % W + 0.5) * z + ox, (((path[i] / W) | 0) + 0.5) * z + oy]); };
+    add(from);
+    for (const i of straightWay(path, W, 2)) if (i > from) add(i);
+    return pts;
+  }
   // How thick an arrow is for so many troops out of an army of `all`: three steps.
   function arrowWidth(troops, all) {
     const k = troops / Math.max(1, all);
@@ -6339,7 +6403,8 @@
       // start where the thrust has got to: the furthest tile of the way it holds
       let from = 0;
       for (let i = at.path.length - 1; i >= 0; i--) if (g.owner[at.path[i]] === h.id) { from = i; break; }
-      const pts = wayPoints(at.path, from, W, z, ox, oy);
+      const pts = thrustPoints(at.path, from, W, z, ox, oy);
+      if (PIXP) drawLane(ctx, g, at.path, at.width, at.tid, h.cssL || 'rgb(240,240,240)', z, ox, oy, 0.8, this.dpr);
       wayArrow(ctx, pts, h.cssL || 'rgb(240,240,240)', arrowWidth(at.troops + (at.want || 0), all), 0, 0.95);
       hits.push({ id: at.id, pts: pts });
     }
@@ -6356,8 +6421,9 @@
         continue;
       }
       if (!q.path || q.path.length < 2) continue;
-      const pts = wayPoints(q.path, 0, W, z, ox, oy);
-      wayArrow(ctx, pts, 'rgb(255,255,255)', arrowWidth(q.troops, all), q.width * z, 0.5);
+      const pts = thrustPoints(q.path, 0, W, z, ox, oy);
+      if (PIXP) drawLane(ctx, g, q.path, q.width, q.tid, 'rgb(255,255,255)', z, ox, oy, 0.7, this.dpr);
+      wayArrow(ctx, pts, 'rgb(255,255,255)', arrowWidth(q.troops, all), PIXP ? 0 : q.width * z, PIXP ? 0.8 : 0.5);
       ph.push({ id: i, pts: pts });
       const tip = pts[pts.length - 1];
       ctx.beginPath(); ctx.arc(tip[0], tip[1] - 18, 10, 0, 6.2832);
@@ -6378,8 +6444,9 @@
         ctx.fillStyle = '#fff'; ctx.fillText(pl.label, lx + 8, ly + 0.5);
       }
     } else if (pl && pl.path && pl.path.length > 1) {
-      const pts = wayPoints(pl.path, 0, W, z, ox, oy);
-      wayArrow(ctx, pts, pl.col, arrowWidth(pl.troops, all), pl.width * z, 0.85);
+      const pts = thrustPoints(pl.path, 0, W, z, ox, oy);
+      if (PIXP) drawLane(ctx, g, pl.path, pl.width, pl.tid, pl.col, z, ox, oy, 1, this.dpr);
+      wayArrow(ctx, pts, pl.col, arrowWidth(pl.troops, all), PIXP ? 0 : pl.width * z, PIXP ? 1 : 0.85);
       if (pl.label) {
         const tip = pts[pts.length - 1];
         ctx.font = '700 13px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

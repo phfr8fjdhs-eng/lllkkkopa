@@ -113,6 +113,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Robustheit: `node test/fuzz.js` (jeder Modus ein ganzes Spiel mit zufälligen und unsinnigen Befehlen und allen Fragen der Bedienung; nichts darf abstürzen oder NaN werden)
 - Regeln und Zahlen: `node test/sim.js`, `node test/all.js`
 - Plan 5, Zellen: `node test/zellen.js` (Zellschicht `G.cellLayer`, `klein` ohne die Erde), `node test/kampf.js zellen` (Tempo mit und ohne Zellen), `node test/det.js zellen` (Gleichlauf und `checkCells`); jeden Test mit Zellen: `node -r ./test/zellen-an.js test/<test>.js`
+- Keil und Abschnitt im Langen Spiel (kommt an, steht nicht still, mit und ohne Stücke): `node test/keil.js`
 - Bodenkampf: `node test/kampf.js` (Messbank; `systeme` vergleicht die zwei Kampfsysteme), Gleichlauf je System: `node test/det.js grenzland`, `node test/det.js grenzen`
 - Ping-Pong (grosses Reich fällt in unter 1 s): `node test/pingpong.js` (ganze Spiele, Weg und Dichte jedes verlorenen Felds), `node test/pingpong.js szene` (der Fall von Hand); Kessel im Langen Spiel (wer ihn bekommt, wie schnell er fällt): `node test/kessel.js`
 - Gleichlauf auf allen Geräten: `node test/det.js`, `node test/det.js arsenal`, `node test/posture.js`
