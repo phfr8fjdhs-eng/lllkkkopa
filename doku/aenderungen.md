@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Die Front läuft statt zu springen (24.12.2026, Szene 247)
+Lenno, nach dem Vergleich mit OpenFront: Die Front dort wirkt viel flüssiger; «mach es immer für Stücke 4×4». Nur Anzeige, keine Spielregel.
+- **Vergleich** (Lennos PC, 180 Hz, beide früh im Spiel; pro Bild gezählt, welche Felder neu sind): OpenFront zeigt etwa 76-mal pro Sekunde neue Felder, meist 5 bis 10. Grenzland mit Stücken 10-mal, meist 26 bis 40; ohne Stücke 4- bis 5-mal, meist 32 bis 75. Bildrate (180) und Form der Grenze (1×1) waren gleich.
+- **Neu** (`Front.BEAT` 16 statt 100 ms, `src/06a_front.js`): Die Anteile der Stücke waren schon für jeden Moment bekannt, nur der Takt hielt sie zurück. Jetzt auf dem PC 54 bis 63 Schritte pro Sekunde, meist 4 bis 6 Felder.
+- **Zahl der Schritte nach Gerät** (`liveFrame`, `src/06j_pixworld.js`): Handys beginnen bei 10 pro Sekunde (`EVERY0`, vorher 5). Während des Zooms höchstens 10, auf dem Handy 5 (`EVERYZ`). Die Rechenzeit der Seite dafür bleibt unter 10 % (`LIVEPART`), bei langen Bildern halbiert sich die Zahl. Die weite Karte macht höchstens 16 pro Sekunde (`Front.far`).
+- **Gemessen** (Erde, Tick 4071, eigene Angriffe), Bilder pro Sekunde vorher / nachher. PC: Zoom 165–177 / 168–176, Angriff 171–177 / 172–177. Prozessor 2-fach gebremst: Zoom 82–146 / 101–114, Angriff 108–153 / 135–145. 4-fach gebremst, Handygrösse: Zoom 97–132 / 84–133, Angriff 141–160 / 138–168. Die Streuung von Lauf zu Lauf ist gross. Echter Mac und echtes Handy nicht gemessen.
+- **Ohne «Stücke 4×4»** bleibt es bei 4 bis 5 Schüben pro Sekunde.
+- **Test:** `node test/front.js` (Schritte pro Sekunde, grösster Schritt), `node test/frontstand.js`.
+
 ## Klare Grenze in Stufen von einem Feld, Zoom als Feder (24.12.2026, Szene 246)
 Lenno: «sie soll nicht so rund sein … vielleicht 2×2 oder 1×1», «eine sehr cleane Grenze, mit der man zoomen und wild angreifen kann, ohne dass irgendwas stockt». Nur Anzeige, keine Spielregel.
 - **Grenze:** Jedes Feld zeigt ganz ein Reich, die Linie läuft den Feldern entlang. Vorher runde Bögen (`overlay`) oder 45-Grad-Kanten (`Front.CUT`, entfällt). Welches Reich ein Feld zeigt, entscheidet weiter die Glättung über die Umgebung, aber einmal pro Feld statt pro Kunstpixel. Gilt mit und ohne «Stücke 4×4», mit und ohne Grafikkarte. 2×2 verworfen: gröber und nicht billiger.

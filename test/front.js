@@ -1,7 +1,8 @@
 // The front tile by tile (src/06a_front.js, 23.12.2026): how evenly it moves on the pixel page with «Stücke
 // 4×4». Scene 300, the camera still over the front; the page's clock is stepped 1/60 s per frame, so a slow
 // machine measures the same as a fast one. After every frame the place of the white own line is read in rows
-// across the picture. Good: it only ever moves at a beat (Front.BEAT) and by at most two tiles in one.
+// across the picture. Good: it moves in many small steps (24.12.2026: before in ten a second), by at most two
+// tiles in one, and never stands still for long while the attack goes on.
 //   python3 tools/build.py && node test/front.js [zoom=14] [frames=240] [ordner]
 const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), fs = require('fs');
@@ -41,11 +42,11 @@ const Z = +(process.argv[2] || 14), N = +(process.argv[3] || 240), OUT = process
   if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (let i = 0; i < 6; i++) await page.screenshot({ path: path.join(OUT, 'front_' + i + '.png') }); }
   // (a frame in which nothing changed is not drawn: nothing to read, the picture before stands)
   for (let i = 1; i < R.rows.length; i++) if (R.rows[i].every((x) => x < 0)) R.rows[i] = R.rows[i - 1];
-  let way = 0, max = 0, moved = 0;
-  for (let i = 1; i < R.rows.length; i++) { let any = false; R.rows[i].forEach((x, j) => { const a = R.rows[i - 1][j]; if (x < 0 || a < 0) return; const d = Math.abs(x - a); if (d) any = true; way += d; max = Math.max(max, d); }); if (any) moved++; }
-  const nr = R.rows[0].length, beats = R.rows.length / 6;
-  console.log(JSON.stringify({ zoom: R.z, bilder: R.rows.length, kacheln: R.live, wegFelder: +(way / nr / R.z).toFixed(1), schritte: moved, takte: Math.round(beats), groessterSchrittFelder: +(max / R.z).toFixed(1) }));
+  let way = 0, max = 0, moved = 0, still = 0, rest = 0;
+  for (let i = 1; i < R.rows.length; i++) { let any = false; R.rows[i].forEach((x, j) => { const a = R.rows[i - 1][j]; if (x < 0 || a < 0) return; const d = Math.abs(x - a); if (d) any = true; way += d; max = Math.max(max, d); }); if (any) { moved++; rest = 0; } else still = Math.max(still, ++rest); }
+  const nr = R.rows[0].length, sec = R.rows.length / 60;
+  console.log(JSON.stringify({ zoom: R.z, bilder: R.rows.length, kacheln: R.live, wegFelder: +(way / nr / R.z).toFixed(1), schritteProSekunde: +(moved / sec).toFixed(1), laengsterHaltMs: Math.round(still * 1000 / 60), groessterSchrittFelder: +(max / R.z).toFixed(1) }));
   if (errors.length) { console.log('FEHLER', errors.slice(0, 5)); process.exitCode = 1; }
-  if (!R.live || way / nr < R.z || max > 2 * R.z + 1 || moved > beats + 2) { console.log('NICHT GUT: die Front steht, springt oder gleitet'); process.exitCode = 1; } else console.log('gut: Feld für Feld im Takt');
+  if (!R.live || way / nr < R.z || max > 2 * R.z + 1 || moved / sec < 11) { console.log('NICHT GUT: die Front steht, springt oder kommt in Schüben'); process.exitCode = 1; } else console.log('gut: Feld für Feld, laufend');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

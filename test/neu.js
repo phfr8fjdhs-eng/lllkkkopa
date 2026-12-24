@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  247: (g, s) => SEEN[243](g, s),   // (24.12.2026: the front in many small steps; on the page only: test/front.js)
   246: (g, s) => SEEN[243](g, s),   // (24.12.2026: the border in steps of one tile, the zoom as a spring; on the page only: test/front.js, test/zoomfeder.js)
   245: (g) => count(g, UT.CITY) >= 2,   // (23.12.2026: the whole map loaded behind the loading screen, on the pixel page only)
   244: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 200) s.ok = 1; return !!s.ok; },   // (23.12.2026: a wedge goes on, test/keil.js)

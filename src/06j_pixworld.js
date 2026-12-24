@@ -907,7 +907,7 @@
   // how many beats of the front (16 ms) a picture of it waits: at least EVERY0, while the zoom moves at least
   // EVERYZ (single tiles are not to be seen then, and every tile of the picture would be worked out anew),
   // and so many that the work on the page stays under LIVEPART of the time (24.12.2026)
-  const EVERY0 = SPARK ? 4 : 1, EVERYZ = SPARK ? 12 : 6, LIVEPART = 0.1;
+  const EVERY0 = SPARK ? 6 : 1, EVERYZ = SPARK ? 12 : 6, LIVEPART = 0.1;
   const RB = [14, 7];   // the rim, as B in G.PixMap.overlay
   // the realm + 1 of every tile (field) of a landscape tile with a rim, then of every art pixel (that of its tile)
   const FS_FIELD = function () { return `#version 300 es
