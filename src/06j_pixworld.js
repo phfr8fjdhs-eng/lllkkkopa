@@ -1339,19 +1339,23 @@ void main() {
   // round 10, block 1: the lists are made again only when the stage's tile size changes or every
   // BUCKET_EVERY frames (a quarter second), not every frame (zooming: 2 ms a frame and the garbage
   // of a signature string per tile); a new building comes into its tile at most that much later
-  const BUCKET_EVERY = 15, SIGS = new Map();
-  let BUCKET_AT = -1e9, BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null;
+  // 25.12.2026: by the time, not by frames: 15 frames were a quarter second at 60 Hz, but 12 times a second at
+  // 180 Hz (14 % of the page's time, late in a round). And each tile's list on its own, spread over the time
+  // (never all in one frame): kept while its signature stays the same
+  const BUCKET_MS = 400, SIGS = new Map(), BKAT = new Map();
+  let BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null, CLOCK = 0;   // CLOCK: the time of the frame (PW.draw)
   function sigAt(key) {
+    bucketAt(key);
     let s = SIGS.get(key);
-    if (s === undefined) { const l = bucketAt(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
+    if (s === undefined) { const l = BUCKET.get(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
     return s;
   }
   function railHid(g, e) { return !!(G.pixHidden && g.human && (G.pixHidden(g, e.a) || G.pixHidden(g, e.b))); }
   function buckets(g, F, towns) {   // towns: only the towns (the overview: their clearing), no rails
-    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && FRAME - BUCKET_AT < BUCKET_EVERY) return;
-    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns; BUCKET_AT = FRAME;
-    BUCKET.clear(); SIGS.clear();
-    index(g);
+    CLOCK = perf.now();
+    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && BUCKET.size < 4000) return;
+    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns;
+    BUCKET.clear(); SIGS.clear(); BKAT.clear();
   }
   // 24.12.2026 («from minute 40 it lags»): the list of a tile only when a tile is asked for (bucketAt), out of
   // an index of all buildings and rails by squares of IC fields. Before, all lists of the whole world were
@@ -1360,7 +1364,7 @@ void main() {
   const IC = 64, IXS = new Map(), IXE = new Map();
   let IXAT = -1e9, IXG = null, IXN = 0;
   function index(g) {
-    IXAT = FRAME; IXG = g; IXS.clear(); IXE.clear();
+    IXAT = CLOCK; IXG = g; IXS.clear(); IXE.clear();
     const put = function (m, x, y, o) { const k = y * 4096 + x, l = m.get(k); if (l) l.push(o); else m.set(k, [o]); };
     for (const u of g.structAt.values()) put(IXS, (u.x / IC) | 0, (u.y / IC) | 0, u);
     // a rail in every square its way touches and one round it (the drawn line leaves the way a little)
@@ -1368,7 +1372,11 @@ void main() {
   }
   function bucketAt(key) {
     let b = BUCKET.get(key);
-    if (b === undefined) { b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T); BUCKET.set(key, b); }
+    const at = BKAT.get(key);
+    if (b === undefined || CLOCK > at || CLOCK < at - 2 * BUCKET_MS) {
+      b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T);
+      BUCKET.set(key, b); SIGS.delete(key); BKAT.set(key, CLOCK + BUCKET_MS * (0.75 + 0.5 * ((key * 7919) % 97) / 97));
+    }
     return b;
   }
   const NONE = [];
@@ -1614,13 +1622,17 @@ void main() {
       if (l) for (const o of l) if (o !== u && Math.abs(o.x - u.x) <= r && Math.abs(o.y - u.y) <= r) f(o);
     }
   }
+  // the towns within r fields of a place (the names over them, src/06_view.js pixNameLift)
+  PW.townsAt = function (g, x, y, r, f) { townsNear(local(g), { x: x, y: y }, r, f); };
   PW.placeOf = function (u) {
     const g = GAME, map = g && g.map, feat = map && map.feat;
     if (!feat) return null;
     const kd = G.PixDraw.kindOf(u), KD = kd && KIND[kd];
     if (!KD) return null;
-    const st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
+    // 25.12.2026: looked at again some four times a second per building, not several times a frame
+    if (c && CLOCK < c.until && c.l === u.level && c.b === u.built && c.o === u.owner && !G.pixTest) return c.v;
+    const until = CLOCK + 200 + (u.id * 37) % 100, st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
     // (round 8: a town built near it changes what it leaves out; its own rails too)
     let rn = 0, ns = 0, L = null;
@@ -1630,7 +1642,7 @@ void main() {
       const p0 = G.PixMap.plan(KD, code);
       if (p0) townsNear(L, u, Math.ceil(2 * p0.R / K) + 2, function (o) { ns = (ns + Math.imul(o.y * g.W + o.x + 1, 2654435761)) | 0; });
     }
-    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) return c.v;
+    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) { c.until = until; c.l = u.level; c.b = u.built; c.o = u.owner; return c.v; }
     const W = map.W, H = map.H, cx = (u.x + 0.5 + (sh ? sh[0] : 0)) * K, cy = (u.y + 0.5 + (sh ? sh[1] : 0)) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
       for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
@@ -1692,7 +1704,7 @@ void main() {
         }
       }
     }
-    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v });
+    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v, until: until, l: u.level, b: u.built, o: u.owner });
     return v;
   };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
@@ -1747,7 +1759,7 @@ void main() {
   const SEENE = new WeakMap();
   function listFor(g, F, tx, ty, towns) {
     const out = [], r = g.R.structDist, rc = r + Math.ceil(60 / PW.K(g)), x0 = tx * F - rc, y0 = ty * F - rc, x1 = (tx + 1) * F + rc, y1 = (ty + 1) * F + rc, KIND = PW.KIND;
-    if (IXG !== g || FRAME - IXAT > BUCKET_EVERY) index(g);
+    if (IXG !== g || CLOCK - IXAT > 250 || CLOCK < IXAT) index(g);
     const cx0 = Math.max(0, Math.floor(x0 / IC)), cy0 = Math.max(0, Math.floor(y0 / IC)), cx1 = Math.floor(x1 / IC), cy1 = Math.floor(y1 / IC);
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const u of IXS.get(cy * 4096 + cx) || NONE) {
       if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
@@ -1849,7 +1861,7 @@ void main() {
   const AHL = new Map();
   let AHLG = null, AHLAT = 0;
   function aheadList(g, F, tx, ty) {
-    if (AHLG !== g || FRAME - AHLAT > 60) { AHL.clear(); AHLG = g; AHLAT = FRAME; }
+    if (AHLG !== g || CLOCK - AHLAT > 1000 || CLOCK < AHLAT) { AHL.clear(); AHLG = g; AHLAT = CLOCK; }
     const key = ty * 4096 + tx;
     let e = AHL.get(key);
     if (!e) { const l = listFor(g, F, tx, ty); e = { list: l, sig: sigOf(l) }; AHL.set(key, e); }

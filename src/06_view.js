@@ -1860,11 +1860,13 @@
       }
     }
     // a foreign defence post only shows its reach while there is fighting with its owner
-    for (const u of g.structAt.values()) {
-      if (!u.built || u.type !== UT.DEFENSE || u.owner === h || h.allies.has(u.owner.id) || hid(g, u)) continue;
+    const war = new Set();   // (25.12.2026: whom you fight, once; before every building went through all attacks)
+    for (const a of h.out) if (a.active && a.tid) war.add(a.tid);
+    for (const a of h.inc) if (a.active) war.add(a.a.id);
+    if (war.size) for (const u of g.structAt.values()) {
+      if (u.type !== UT.DEFENSE || !u.built || !war.has(u.owner.id) || u.owner === h || h.allies.has(u.owner.id) || hid(g, u)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = g.R.defense * z;
       if (r < 6 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      if (!(h.out.some(function (a) { return a.active && a.tid === u.owner.id; }) || h.inc.some(function (a) { return a.active && a.a === u.owner; }))) continue;
       const p = u.owner;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.05)'; ctx.fill();
@@ -2565,13 +2567,17 @@
   }
   function pixRailGeo(e, g) {
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
+    let geo = TGEO.get(e);
+    // 25.12.2026: whether the line is still right is looked at four times a second per route, not several times
+    // a frame (each time the plans, places and sides of both ends: 14 % of the page's time late in a round)
+    if (geo && NOW < geo.until && geo.n0 === n && !G.pixTest) return geo;
     const mA = e.a && e.b ? mainSide(e.a, g, K) === sideOf(e.a, e.b, K) : true, mB = e.a && e.b ? mainSide(e.b, g, K) === sideOf(e.b, e.a, K) : true;
     const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
       // the towns' stations and how many routes share them. (24.12.2026: not the number of all rails: every new rail
       // anywhere made every drawn line of the world anew, up to 180 ms at a time from minute 30 on)
       ':' + (e.a && e.b ? mainSide(e.a, g, K) + '.' + mainCount(e.a, g, K) + '.' + mainSide(e.b, g, K) + '.' + mainCount(e.b, g, K) : 0);
-    let geo = TGEO.get(e);
-    if (geo && geo.key === key) return geo;
+    const until = NOW + 200 + (n * 37) % 100;
+    if (geo && geo.key === key) { geo.until = until; geo.n0 = n; return geo; }
     const A = railEnd(e.a, K, 0, 0), B = railEnd(e.b, K, 0, 0);
     A.main = mA; B.main = mB;
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
@@ -2655,6 +2661,7 @@
     for (let i = xs.length - 2; i >= 1; i--) { const ux = xs[i] - xs[i - 1], uy = ys[i] - ys[i - 1], vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i]; if (Math.abs(ux * vy - uy * vx) < 1e-9 && ux * vx + uy * vy >= 0) { xs.splice(i, 1); ys.splice(i, 1); L.splice(i, 1); } }   // (one run, not two in a line)
     const T = L[L.length - 1] || 1, ps = L.map(function (v) { return v / T * (n - 1); });
     geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && (mA || !!A.det), 0, e.a ? e.a.level : 1, A.city && !mA && !A.det], [B.city && (mB || !!B.det), xs.length - 1, e.b ? e.b.level : 1, B.city && !mB && !B.det]], T: T };   // (a town's end without its station: not a town end)
+    geo.until = until; geo.n0 = n;
     TGEO.set(e, geo);
     return geo;
   }
@@ -6078,26 +6085,27 @@
   // the pixel page: the town whose heap lies under a name (within its square), and the top middle of the
   // heap in tiles; once per name position (placeName moves it now and then), never in the game
   function pixNameLift(g, p) {
-    const key = p.nameX + ',' + p.nameY + ',' + g.units.length;
-    if (p.nmLiftKey === key) return p.nmLift;
-    p.nmLiftKey = key; p.nmLift = null;
+    // 25.12.2026: the towns near the name only, and looked at again once a second (before: for every name all
+    // units of the world, each time their number changed; 9 % of the page's time late in a round)
+    if (p.nmLiftX === p.nameX && p.nmLiftY === p.nameY && NOW < p.nmLiftAt) return p.nmLift;
+    p.nmLiftX = p.nameX; p.nmLiftY = p.nameY; p.nmLiftAt = NOW + 900 + (p.id * 53) % 200; p.nmLift = null;
     const K = G.PixWorld.K(g);
     let best = Infinity;
-    for (const u of g.units) {
-      if (u.type !== UT.CITY || !u.active) continue;
+    G.PixWorld.townsAt(g, Math.floor(p.nameX), Math.floor(p.nameY), 7, function (u) {
+      if (!u.active) return;
       const dx = Math.abs(u.x + 0.5 - p.nameX), dy = Math.abs(u.y + 0.5 - p.nameY);
-      if (dx > 6 || dy > 6) continue;
+      if (dx > 6 || dy > 6) return;
       const P = planOf(u);
-      if (!P || !P.pl) continue;
+      if (!P || !P.pl) return;
       const Rt = P.pl.R / K, ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0;
-      if (Math.abs(u.x + 0.5 + ox - p.nameX) > Rt || Math.abs(u.y + 0.5 + oy - p.nameY) > Rt + 1) continue;
+      if (Math.abs(u.x + 0.5 + ox - p.nameX) > Rt || Math.abs(u.y + 0.5 + oy - p.nameY) > Rt + 1) return;
       const d = dx + dy;
-      if (d >= best) continue;
+      if (d >= best) return;
       best = d;
       let top = 0;   // the highest roof: a building's north edge less 3/4 of its height (the roof stands over its ground by that)
       for (const q of P.pl.b) top = Math.max(top, -q[2] + 0.75 * q[5]);   // (G.PIX_VIEW.gz: 0.75 art pixel per unit of height)
       p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K];
-    }
+    });
     return p.nmLift;
   }
   // 17.12.2026 (Lenno: «die Namen schwabbeln, buggen»): on the pixel page a name glides to the place placeName
@@ -6109,6 +6117,10 @@
     const ease = PIXV, tn = performance.now(), dtn = this.nmT === undefined ? 0 : Math.min(100, tn - this.nmT), ke = 1 - Math.exp(-dtn / NM_TAU);
     this.nmT = tn;
     let leader = null;
+    // who attacks you right now: their name in red with a sword (bots left out, as OpenFront)
+    const foes = this.nmFoes || (this.nmFoes = new Set());
+    foes.clear();
+    if (h) for (const at of h.inc) if (at.active && at.a.type !== PT.BOT) foes.add(at.a);
     const list = this.nmList || (this.nmList = []), small = this.nmSmall || (this.nmSmall = []);
     list.length = 0; small.length = 0;
     for (let i = 1; i < ps.length; i++) {
@@ -6120,7 +6132,7 @@
         if (p.nvX === undefined || !p.nvA) { p.nvX = p.nameX; p.nvY = p.nameY; p.nvS = p.nameSize; }
         else { p.nvX += (p.nameX - p.nvX) * ke; p.nvY += (p.nameY - p.nvY) * ke; p.nvS += (p.nameSize - p.nvS) * ke; }
       }
-      const fs = (ease ? p.nvS : p.nameSize) * z, min = p === h || (h && h.allies.has(p.id)) || (h && h.inc.some(function (at) { return at.active && at.a === p && p.type !== PT.BOT; })) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
+      const fs = (ease ? p.nvS : p.nameSize) * z, min = p === h || (h && h.allies.has(p.id)) || foes.has(p) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
       if (fs < min) { if (PIXV && p.type !== PT.BOT && p.tiles > 0 && Math.sqrt(p.tiles) * z < 14) small.push(p); if (ease && p.nvA > 0) { p.nmTgt = 0; list.push(p); } continue; }   // (round 14: a mark instead, below)
       const x = (ease ? p.nvX : p.nameX) * z + ox, y = (ease ? p.nvY : p.nameY) * z + oy;
       if (x < -160 || y < -40 || x > cw + 160 || y > ch + 40) { if (ease) p.nvA = 0; continue; }
@@ -6132,10 +6144,6 @@
     boxes.length = 0;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     let drawn = 0;
-    // who attacks you right now: their name in red with a sword (bots left out, as OpenFront)
-    const foes = this.nmFoes || (this.nmFoes = new Set());
-    foes.clear();
-    if (h) for (const at of h.inc) if (at.active && at.a.type !== PT.BOT) foes.add(at.a);
     for (let i = 0; i < list.length && drawn < 60; i++) {
       const p = list[i];
       let fs = (ease ? p.nvS : p.nameSize) * z;

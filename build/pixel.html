@@ -21120,19 +21120,23 @@ void main() {
   // round 10, block 1: the lists are made again only when the stage's tile size changes or every
   // BUCKET_EVERY frames (a quarter second), not every frame (zooming: 2 ms a frame and the garbage
   // of a signature string per tile); a new building comes into its tile at most that much later
-  const BUCKET_EVERY = 15, SIGS = new Map();
-  let BUCKET_AT = -1e9, BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null;
+  // 25.12.2026: by the time, not by frames: 15 frames were a quarter second at 60 Hz, but 12 times a second at
+  // 180 Hz (14 % of the page's time, late in a round). And each tile's list on its own, spread over the time
+  // (never all in one frame): kept while its signature stays the same
+  const BUCKET_MS = 400, SIGS = new Map(), BKAT = new Map();
+  let BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null, CLOCK = 0;   // CLOCK: the time of the frame (PW.draw)
   function sigAt(key) {
+    bucketAt(key);
     let s = SIGS.get(key);
-    if (s === undefined) { const l = bucketAt(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
+    if (s === undefined) { const l = BUCKET.get(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
     return s;
   }
   function railHid(g, e) { return !!(G.pixHidden && g.human && (G.pixHidden(g, e.a) || G.pixHidden(g, e.b))); }
   function buckets(g, F, towns) {   // towns: only the towns (the overview: their clearing), no rails
-    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && FRAME - BUCKET_AT < BUCKET_EVERY) return;
-    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns; BUCKET_AT = FRAME;
-    BUCKET.clear(); SIGS.clear();
-    index(g);
+    CLOCK = perf.now();
+    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && BUCKET.size < 4000) return;
+    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns;
+    BUCKET.clear(); SIGS.clear(); BKAT.clear();
   }
   // 24.12.2026 («from minute 40 it lags»): the list of a tile only when a tile is asked for (bucketAt), out of
   // an index of all buildings and rails by squares of IC fields. Before, all lists of the whole world were
@@ -21141,7 +21145,7 @@ void main() {
   const IC = 64, IXS = new Map(), IXE = new Map();
   let IXAT = -1e9, IXG = null, IXN = 0;
   function index(g) {
-    IXAT = FRAME; IXG = g; IXS.clear(); IXE.clear();
+    IXAT = CLOCK; IXG = g; IXS.clear(); IXE.clear();
     const put = function (m, x, y, o) { const k = y * 4096 + x, l = m.get(k); if (l) l.push(o); else m.set(k, [o]); };
     for (const u of g.structAt.values()) put(IXS, (u.x / IC) | 0, (u.y / IC) | 0, u);
     // a rail in every square its way touches and one round it (the drawn line leaves the way a little)
@@ -21149,7 +21153,11 @@ void main() {
   }
   function bucketAt(key) {
     let b = BUCKET.get(key);
-    if (b === undefined) { b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T); BUCKET.set(key, b); }
+    const at = BKAT.get(key);
+    if (b === undefined || CLOCK > at || CLOCK < at - 2 * BUCKET_MS) {
+      b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T);
+      BUCKET.set(key, b); SIGS.delete(key); BKAT.set(key, CLOCK + BUCKET_MS * (0.75 + 0.5 * ((key * 7919) % 97) / 97));
+    }
     return b;
   }
   const NONE = [];
@@ -21395,13 +21403,17 @@ void main() {
       if (l) for (const o of l) if (o !== u && Math.abs(o.x - u.x) <= r && Math.abs(o.y - u.y) <= r) f(o);
     }
   }
+  // the towns within r fields of a place (the names over them, src/06_view.js pixNameLift)
+  PW.townsAt = function (g, x, y, r, f) { townsNear(local(g), { x: x, y: y }, r, f); };
   PW.placeOf = function (u) {
     const g = GAME, map = g && g.map, feat = map && map.feat;
     if (!feat) return null;
     const kd = G.PixDraw.kindOf(u), KD = kd && KIND[kd];
     if (!KD) return null;
-    const st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
+    // 25.12.2026: looked at again some four times a second per building, not several times a frame
+    if (c && CLOCK < c.until && c.l === u.level && c.b === u.built && c.o === u.owner && !G.pixTest) return c.v;
+    const until = CLOCK + 200 + (u.id * 37) % 100, st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
     // (round 8: a town built near it changes what it leaves out; its own rails too)
     let rn = 0, ns = 0, L = null;
@@ -21411,7 +21423,7 @@ void main() {
       const p0 = G.PixMap.plan(KD, code);
       if (p0) townsNear(L, u, Math.ceil(2 * p0.R / K) + 2, function (o) { ns = (ns + Math.imul(o.y * g.W + o.x + 1, 2654435761)) | 0; });
     }
-    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) return c.v;
+    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) { c.until = until; c.l = u.level; c.b = u.built; c.o = u.owner; return c.v; }
     const W = map.W, H = map.H, cx = (u.x + 0.5 + (sh ? sh[0] : 0)) * K, cy = (u.y + 0.5 + (sh ? sh[1] : 0)) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
       for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
@@ -21473,7 +21485,7 @@ void main() {
         }
       }
     }
-    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v });
+    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v, until: until, l: u.level, b: u.built, o: u.owner });
     return v;
   };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
@@ -21528,7 +21540,7 @@ void main() {
   const SEENE = new WeakMap();
   function listFor(g, F, tx, ty, towns) {
     const out = [], r = g.R.structDist, rc = r + Math.ceil(60 / PW.K(g)), x0 = tx * F - rc, y0 = ty * F - rc, x1 = (tx + 1) * F + rc, y1 = (ty + 1) * F + rc, KIND = PW.KIND;
-    if (IXG !== g || FRAME - IXAT > BUCKET_EVERY) index(g);
+    if (IXG !== g || CLOCK - IXAT > 250 || CLOCK < IXAT) index(g);
     const cx0 = Math.max(0, Math.floor(x0 / IC)), cy0 = Math.max(0, Math.floor(y0 / IC)), cx1 = Math.floor(x1 / IC), cy1 = Math.floor(y1 / IC);
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const u of IXS.get(cy * 4096 + cx) || NONE) {
       if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
@@ -21630,7 +21642,7 @@ void main() {
   const AHL = new Map();
   let AHLG = null, AHLAT = 0;
   function aheadList(g, F, tx, ty) {
-    if (AHLG !== g || FRAME - AHLAT > 60) { AHL.clear(); AHLG = g; AHLAT = FRAME; }
+    if (AHLG !== g || CLOCK - AHLAT > 1000 || CLOCK < AHLAT) { AHL.clear(); AHLG = g; AHLAT = CLOCK; }
     const key = ty * 4096 + tx;
     let e = AHL.get(key);
     if (!e) { const l = listFor(g, F, tx, ty); e = { list: l, sig: sigOf(l) }; AHL.set(key, e); }
@@ -22643,7 +22655,10 @@ void main() {
   function sum(r, ticks) { roll(r, ticks); let t = 0; for (let k = 0; k < SLOTS; k++) t += r.b[k]; return t; }
 
   // Once a picture, before the units are drawn: who is where. Cheap: one look at each unit.
+  let scanG = null, scanT = -1;
   S.scan = function (g) {
+    if (scanG === g && scanT === g.ticks) return;   // (25.12.2026: once a tick, not every picture: nothing it reads changes between)
+    scanG = g; scanT = g.ticks;
     frame++;
     const h = g.human;
     if (!h) return;
@@ -22666,10 +22681,10 @@ void main() {
         r.seen = g.ticks; r.path = u.path;
       }
     }
-    // gone this picture: kept a few pictures for their coin, then forgotten
+    // gone this tick: kept a moment for their coin, then forgotten
     for (const [id, t] of trains) if (t.f !== frame) { trains.delete(id); gone.push({ k: 0, t: t, f: frame }); }
     for (const [id, s] of ships) if (s.f !== frame) { ships.delete(id); gone.push({ k: 1, t: s, f: frame }); }
-    for (let i = gone.length - 1; i >= 0; i--) if (frame - gone[i].f > 90) gone.splice(i, 1);
+    for (let i = gone.length - 1; i >= 0; i--) if (frame - gone[i].f > 15) gone.splice(i, 1);
     // routes nobody used for two minutes drop out
     if (frame % 120 === 0) {
       for (const [e, r] of edgeGold) if (g.ticks - r.seen > 1200 && sum(r, g.ticks) === 0) edgeGold.delete(e);
@@ -24736,11 +24751,13 @@ void main() {
       }
     }
     // a foreign defence post only shows its reach while there is fighting with its owner
-    for (const u of g.structAt.values()) {
-      if (!u.built || u.type !== UT.DEFENSE || u.owner === h || h.allies.has(u.owner.id) || hid(g, u)) continue;
+    const war = new Set();   // (25.12.2026: whom you fight, once; before every building went through all attacks)
+    for (const a of h.out) if (a.active && a.tid) war.add(a.tid);
+    for (const a of h.inc) if (a.active) war.add(a.a.id);
+    if (war.size) for (const u of g.structAt.values()) {
+      if (u.type !== UT.DEFENSE || !u.built || !war.has(u.owner.id) || u.owner === h || h.allies.has(u.owner.id) || hid(g, u)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = g.R.defense * z;
       if (r < 6 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      if (!(h.out.some(function (a) { return a.active && a.tid === u.owner.id; }) || h.inc.some(function (a) { return a.active && a.a === u.owner; }))) continue;
       const p = u.owner;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',0.05)'; ctx.fill();
@@ -25441,13 +25458,17 @@ void main() {
   }
   function pixRailGeo(e, g) {
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
+    let geo = TGEO.get(e);
+    // 25.12.2026: whether the line is still right is looked at four times a second per route, not several times
+    // a frame (each time the plans, places and sides of both ends: 14 % of the page's time late in a round)
+    if (geo && NOW < geo.until && geo.n0 === n && !G.pixTest) return geo;
     const mA = e.a && e.b ? mainSide(e.a, g, K) === sideOf(e.a, e.b, K) : true, mB = e.a && e.b ? mainSide(e.b, g, K) === sideOf(e.b, e.a, K) : true;
     const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
       // the towns' stations and how many routes share them. (24.12.2026: not the number of all rails: every new rail
       // anywhere made every drawn line of the world anew, up to 180 ms at a time from minute 30 on)
       ':' + (e.a && e.b ? mainSide(e.a, g, K) + '.' + mainCount(e.a, g, K) + '.' + mainSide(e.b, g, K) + '.' + mainCount(e.b, g, K) : 0);
-    let geo = TGEO.get(e);
-    if (geo && geo.key === key) return geo;
+    const until = NOW + 200 + (n * 37) % 100;
+    if (geo && geo.key === key) { geo.until = until; geo.n0 = n; return geo; }
     const A = railEnd(e.a, K, 0, 0), B = railEnd(e.b, K, 0, 0);
     A.main = mA; B.main = mB;
     const hor = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y), sg = hor ? Math.sign(B.x - A.x) || 1 : Math.sign(B.y - A.y) || 1;
@@ -25531,6 +25552,7 @@ void main() {
     for (let i = xs.length - 2; i >= 1; i--) { const ux = xs[i] - xs[i - 1], uy = ys[i] - ys[i - 1], vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i]; if (Math.abs(ux * vy - uy * vx) < 1e-9 && ux * vx + uy * vy >= 0) { xs.splice(i, 1); ys.splice(i, 1); L.splice(i, 1); } }   // (one run, not two in a line)
     const T = L[L.length - 1] || 1, ps = L.map(function (v) { return v / T * (n - 1); });
     geo = { key: key, xs: xs, ys: ys, ps: ps, scale: 1, simple: true, legs: [], ends: [[A.city && (mA || !!A.det), 0, e.a ? e.a.level : 1, A.city && !mA && !A.det], [B.city && (mB || !!B.det), xs.length - 1, e.b ? e.b.level : 1, B.city && !mB && !B.det]], T: T };   // (a town's end without its station: not a town end)
+    geo.until = until; geo.n0 = n;
     TGEO.set(e, geo);
     return geo;
   }
@@ -28954,26 +28976,27 @@ void main() {
   // the pixel page: the town whose heap lies under a name (within its square), and the top middle of the
   // heap in tiles; once per name position (placeName moves it now and then), never in the game
   function pixNameLift(g, p) {
-    const key = p.nameX + ',' + p.nameY + ',' + g.units.length;
-    if (p.nmLiftKey === key) return p.nmLift;
-    p.nmLiftKey = key; p.nmLift = null;
+    // 25.12.2026: the towns near the name only, and looked at again once a second (before: for every name all
+    // units of the world, each time their number changed; 9 % of the page's time late in a round)
+    if (p.nmLiftX === p.nameX && p.nmLiftY === p.nameY && NOW < p.nmLiftAt) return p.nmLift;
+    p.nmLiftX = p.nameX; p.nmLiftY = p.nameY; p.nmLiftAt = NOW + 900 + (p.id * 53) % 200; p.nmLift = null;
     const K = G.PixWorld.K(g);
     let best = Infinity;
-    for (const u of g.units) {
-      if (u.type !== UT.CITY || !u.active) continue;
+    G.PixWorld.townsAt(g, Math.floor(p.nameX), Math.floor(p.nameY), 7, function (u) {
+      if (!u.active) return;
       const dx = Math.abs(u.x + 0.5 - p.nameX), dy = Math.abs(u.y + 0.5 - p.nameY);
-      if (dx > 6 || dy > 6) continue;
+      if (dx > 6 || dy > 6) return;
       const P = planOf(u);
-      if (!P || !P.pl) continue;
+      if (!P || !P.pl) return;
       const Rt = P.pl.R / K, ox = P.off ? P.off[0] / K : 0, oy = P.off ? P.off[1] / K : 0;
-      if (Math.abs(u.x + 0.5 + ox - p.nameX) > Rt || Math.abs(u.y + 0.5 + oy - p.nameY) > Rt + 1) continue;
+      if (Math.abs(u.x + 0.5 + ox - p.nameX) > Rt || Math.abs(u.y + 0.5 + oy - p.nameY) > Rt + 1) return;
       const d = dx + dy;
-      if (d >= best) continue;
+      if (d >= best) return;
       best = d;
       let top = 0;   // the highest roof: a building's north edge less 3/4 of its height (the roof stands over its ground by that)
       for (const q of P.pl.b) top = Math.max(top, -q[2] + 0.75 * q[5]);   // (G.PIX_VIEW.gz: 0.75 art pixel per unit of height)
       p.nmLift = [u.x + 0.5 + ox, u.y + 0.5 + oy - (top + 2) / K];
-    }
+    });
     return p.nmLift;
   }
   // 17.12.2026 (Lenno: «die Namen schwabbeln, buggen»): on the pixel page a name glides to the place placeName
@@ -28985,6 +29008,10 @@ void main() {
     const ease = PIXV, tn = performance.now(), dtn = this.nmT === undefined ? 0 : Math.min(100, tn - this.nmT), ke = 1 - Math.exp(-dtn / NM_TAU);
     this.nmT = tn;
     let leader = null;
+    // who attacks you right now: their name in red with a sword (bots left out, as OpenFront)
+    const foes = this.nmFoes || (this.nmFoes = new Set());
+    foes.clear();
+    if (h) for (const at of h.inc) if (at.active && at.a.type !== PT.BOT) foes.add(at.a);
     const list = this.nmList || (this.nmList = []), small = this.nmSmall || (this.nmSmall = []);
     list.length = 0; small.length = 0;
     for (let i = 1; i < ps.length; i++) {
@@ -28996,7 +29023,7 @@ void main() {
         if (p.nvX === undefined || !p.nvA) { p.nvX = p.nameX; p.nvY = p.nameY; p.nvS = p.nameSize; }
         else { p.nvX += (p.nameX - p.nvX) * ke; p.nvY += (p.nameY - p.nvY) * ke; p.nvS += (p.nameSize - p.nvS) * ke; }
       }
-      const fs = (ease ? p.nvS : p.nameSize) * z, min = p === h || (h && h.allies.has(p.id)) || (h && h.inc.some(function (at) { return at.active && at.a === p && p.type !== PT.BOT; })) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
+      const fs = (ease ? p.nvS : p.nameSize) * z, min = p === h || (h && h.allies.has(p.id)) || foes.has(p) ? 0 : p.type === PT.BOT ? 13 : p.type === PT.NATION ? 10.5 : 9;
       if (fs < min) { if (PIXV && p.type !== PT.BOT && p.tiles > 0 && Math.sqrt(p.tiles) * z < 14) small.push(p); if (ease && p.nvA > 0) { p.nmTgt = 0; list.push(p); } continue; }   // (round 14: a mark instead, below)
       const x = (ease ? p.nvX : p.nameX) * z + ox, y = (ease ? p.nvY : p.nameY) * z + oy;
       if (x < -160 || y < -40 || x > cw + 160 || y > ch + 40) { if (ease) p.nvA = 0; continue; }
@@ -29008,10 +29035,6 @@ void main() {
     boxes.length = 0;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     let drawn = 0;
-    // who attacks you right now: their name in red with a sword (bots left out, as OpenFront)
-    const foes = this.nmFoes || (this.nmFoes = new Set());
-    foes.clear();
-    if (h) for (const at of h.inc) if (at.active && at.a.type !== PT.BOT) foes.add(at.a);
     for (let i = 0; i < list.length && drawn < 60; i++) {
       const p = list[i];
       let fs = (ease ? p.nvS : p.nameSize) * z;
