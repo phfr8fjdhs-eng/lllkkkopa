@@ -81,5 +81,6 @@ Bilder der Pixel-Version mit Schalter (Erde, nah / mittel / weit): `doku/plan-5-
 - Die Dichte (Aufstellung, etwa 3.5 ms) ist jetzt der grösste Teil des Ticks. Mit Zellen wird sie nicht billiger. Ein Umbau wäre eine Regeländerung und ist nicht Teil von Plan 5.
 - 1.7 (alten Weg löschen) und Phase 3 sind nicht gemacht, wie im Auftrag. Phase 2 ist nicht nötig (gemessen am 17.12.).
 - Neue Regel ausserhalb des Plans, auf Wunsch von Blackout: `G.LANG.lossMax` = 20 % pro Sekunde gegen Ping-Pong (PR #51 auf `main`, Szene 240; in `plan5/zellen` schon drin).
+- **Nachtrag 24.12.:** «Stücke 4×4» ist Standard (Lenno), auch im Mehrspieler. Von Schritt 1.7 ist damit nur der Schalter gemacht, der alte Weg bleibt im Code.
 - **Nachtrag 17.12.:** Auf Wunsch von Blackout ist `plan5/zellen` (Schritte 1.0 bis 1.6) in `main` gemergt. Damit steht das Häkchen «Stücke 4×4 (Test, Langes Spiel)» auch im öffentlichen Spiel, Standard aus. Ohne Häkchen ist das Spiel gleich wie vorher. Lenno kann so direkt testen: `pixel.html?zellen=1` auf `grenzland`. Wer auf `main` an Eroberung (`tickAttack`, `conquer`, Kessel), Spiegel (`src/05b_sync.js`) oder Pixel-Überlagerung (`overlay`) arbeitet, prüft auch mit Zellen: `node test/det.js zellen`, `node test/kampf.js zellen`. Herausnehmen geht weiterhin: Alles hängt an `game.zell`.
 

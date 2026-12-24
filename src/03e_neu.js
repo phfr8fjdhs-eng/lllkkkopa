@@ -215,8 +215,8 @@
   }
   G.NEUES = [
     {
-      n: 247, date: '24.12.2026', title: 'Pixel-Version: Die Front läuft', lang: true, pixel: true, zellen: true,
-      text: 'Mit «Stücke 4×4» rückt die Front jetzt laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an.',
+      n: 247, date: '24.12.2026', title: 'Stücke 4×4 ist Standard, die Front läuft', lang: true, pixel: true, zellen: true,
+      text: 'Im Langen Spiel erobern Angriffe das Land jetzt immer in Stücken von 4×4 Feldern, auch im Mehrspieler. Beim Start kannst du «Stücke 4×4» ausschalten. Dazu rückt die Front laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. Hier greifst du alle 20 s Varnholm an.',
       map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },
       me: { x: 80, y: 70, box: [0, 0, 105, 140], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 70, 8]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [105, 0, 240, 75], troops: 60000 }, { name: 'Brenna', x: 150, y: 100, box: [105, 75, 240, 140], troops: 60000 }],

@@ -1,16 +1,17 @@
 // Two browsers play together through a local relay: room, invite link, start, orders, and the
 // check that both devices compute exactly the same game. Needs aedes and ws (see BROKER below).
 const BROKER = process.env.BROKER_MODULES || '/tmp/broker/node_modules';
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = (function () { try { return require('playwright'); } catch (e) { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const path = require('path'), http = require('http');
 const aedes = require(BROKER + '/aedes')();
 const ws = require(BROKER + '/websocket-stream');
-const page = 'file://' + path.join(__dirname, '..', 'build', 'index.html');
+// HTML=build/pixel.html: the pixel page (the «Langes Spiel», «Stücke 4×4» sent along by the host); PORT for two at once
+const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : path.join(__dirname, '..', 'build', 'index.html')), PORT = +(process.env.PORT || 18883);
 (async () => {
   const server = http.createServer();
   ws.createServer({ server }, aedes.handle);
-  await new Promise((r) => server.listen(18883, r));
-  const relay = 'ws://localhost:18883';
+  await new Promise((r) => server.listen(PORT, r));
+  const relay = 'ws://localhost:' + PORT;
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const errors = [];
   const open = async (url, name) => {
@@ -55,6 +56,7 @@ const page = 'file://' + path.join(__dirname, '..', 'build', 'index.html');
     });
   }
   must(await guest.evaluate(() => G.debug.game.human.name) === 'Ben' && await host.evaluate(() => G.debug.game.human.name) === 'Anna', 'each device controls its own player');
+  { const z = await Promise.all([host, guest].map((p) => p.evaluate(() => [!!G.debug.game.lang, !!G.debug.game.zell]))); must(z.every((q) => q[0] === q[1]), 'cells (Stücke 4×4) on both devices, only in the Langes Spiel: ' + JSON.stringify(z)); }
   const spawn = (p, k) => p.evaluate((k) => {
     const g = G.debug.game;
     let n = 0;
