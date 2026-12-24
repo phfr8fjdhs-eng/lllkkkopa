@@ -1343,7 +1343,7 @@ void main() {
   let BUCKET_AT = -1e9, BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null;
   function sigAt(key) {
     let s = SIGS.get(key);
-    if (s === undefined) { const l = BUCKET.get(key); s = l ? sigOf(l) : ''; SIGS.set(key, s); }
+    if (s === undefined) { const l = bucketAt(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
     return s;
   }
   function railHid(g, e) { return !!(G.pixHidden && g.human && (G.pixHidden(g, e.a) || G.pixHidden(g, e.b))); }
@@ -1351,41 +1351,25 @@ void main() {
     if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && FRAME - BUCKET_AT < BUCKET_EVERY) return;
     BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns; BUCKET_AT = FRAME;
     BUCKET.clear(); SIGS.clear();
-    const r = g.R.structDist, KIND = PW.KIND;
-    for (const u of g.structAt.values()) {
-      const kind = G.PixDraw.kindOf(u);
-      if (!kind || (towns && kind !== 'city') || (G.pixHidden && g.human && G.pixHidden(g, u))) continue;   // round 4: hidden in the fog: no ground either
-      if (kind === 'city' && townsOwn()) continue;   // round «Stadt-Typen»: a modern town brings its own ground (G.PixArt.city), the tiles stay as they are
-      const st = stCode(u, kind), f = foot(kind, lvlOf(u, kind)), off = PW.placeOf(u), ru = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
-      for (let ty = Math.floor((u.y - ru) / F); ty <= Math.floor((u.y + ru) / F); ty++) for (let tx = Math.floor((u.x - ru) / F); tx <= Math.floor((u.x + ru) / F); tx++) {
-        const key = ty * 4096 + tx;
-        let b = BUCKET.get(key);
-        if (!b) { b = []; BUCKET.set(key, b); }
-        b.push(u.x, u.y, KIND[kind] || 1, st, off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
-      }
-    }
-    // the rails too (kind 99), for the houses of the country: none on or right beside a track
-    if (!towns) for (const e of g.rails) {
-      if (railHid(g, e)) continue;   // (plan 2, step 3: a track in the fog would give its towns away)
-      const c = PW.railTiles(g, e);
-      for (let i = 0; i < c.length; i++) {
-        const x = c[i] % g.W, y = (c[i] / g.W) | 0;
-        // round 4: as far round as the buildings (the suburb of a town in the tile looks for the rails leaving it)
-        const rr = r + 2, tx0 = Math.floor((x - rr) / F), tx1 = Math.floor((x + rr) / F), ty0 = Math.floor((y - rr) / F), ty1 = Math.floor((y + rr) / F);
-        for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-          const key = ty * 4096 + tx;
-          let b = BUCKET.get(key);
-          if (!b) { b = []; BUCKET.set(key, b); }
-          b.push(x, y, 99, 0, 0, 0, 0);
-        }
-      }
-      for (const L of railLegs(g, e)) for (let ty = Math.floor(L[1] / F); ty <= Math.floor(L[3] / F); ty++) for (let tx = Math.floor(L[0] / F); tx <= Math.floor(L[2] / F); tx++) {
-        const key = ty * 4096 + tx;
-        let b = BUCKET.get(key);
-        if (!b) { b = []; BUCKET.set(key, b); }
-        for (let j = 0; j < 7; j++) b.push(L[4][j]);
-      }
-    }
+    index(g);
+  }
+  // 24.12.2026 («from minute 40 it lags»): the list of a tile only when a tile is asked for (bucketAt), out of
+  // an index of all buildings and rails by squares of IC fields. Before, all lists of the whole world were
+  // made every 15 frames, with the drawn line of every rail of the world, and each tile made ahead went
+  // through every building and rail: hitches of 30 to 180 ms with 300 factories. The same lists.
+  const IC = 64, IXS = new Map(), IXE = new Map();
+  let IXAT = -1e9, IXG = null, IXN = 0;
+  function index(g) {
+    IXAT = FRAME; IXG = g; IXS.clear(); IXE.clear();
+    const put = function (m, x, y, o) { const k = y * 4096 + x, l = m.get(k); if (l) l.push(o); else m.set(k, [o]); };
+    for (const u of g.structAt.values()) put(IXS, (u.x / IC) | 0, (u.y / IC) | 0, u);
+    // a rail in every square its way touches and one round it (the drawn line leaves the way a little)
+    for (const e of g.rails) for (let y = Math.max(0, ((e.y0 / IC) | 0) - 1); y <= ((e.y1 / IC) | 0) + 1; y++) for (let x = Math.max(0, ((e.x0 / IC) | 0) - 1); x <= ((e.x1 / IC) | 0) + 1; x++) put(IXE, x, y, e);
+  }
+  function bucketAt(key) {
+    let b = BUCKET.get(key);
+    if (b === undefined) { b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T); BUCKET.set(key, b); }
+    return b;
   }
   const NONE = [];
   // (round 8, Phase 4, try 2: a route's path keeps only its corners; the tiles between them, for the
@@ -1730,20 +1714,34 @@ void main() {
   // view (after those in view), and kept: the first zoom to the own land is sharp at once.
   let HOME = null, HOMEAT = -1e9;
   // the buildings and rails for one tile (as buckets does), for the tiles made ahead
-  function listFor(g, F, tx, ty) {
+  const SEENE = new WeakMap();
+  function listFor(g, F, tx, ty, towns) {
     const out = [], r = g.R.structDist, rc = r + Math.ceil(60 / PW.K(g)), x0 = tx * F - rc, y0 = ty * F - rc, x1 = (tx + 1) * F + rc, y1 = (ty + 1) * F + rc, KIND = PW.KIND;
-    for (const u of g.structAt.values()) {
+    if (IXG !== g || FRAME - IXAT > BUCKET_EVERY) index(g);
+    const cx0 = Math.max(0, Math.floor(x0 / IC)), cy0 = Math.max(0, Math.floor(y0 / IC)), cx1 = Math.floor(x1 / IC), cy1 = Math.floor(y1 / IC);
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const u of IXS.get(cy * 4096 + cx) || NONE) {
       if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
       const kind = G.PixDraw.kindOf(u);
-      const rr = kind === 'city' ? r + RC(g, u) : r;   // (as buckets)
+      const rr = kind === 'city' ? r + RC(g, u) : r;   // (round 7: a town's clearing reaches further, G.PixMap planGround)
       if (u.x < tx * F - rr || u.y < ty * F - rr || u.x >= (tx + 1) * F + rr || u.y >= (ty + 1) * F + rr) continue;
-      if (!kind || (G.pixHidden && g.human && G.pixHidden(g, u)) || (kind === 'city' && townsOwn())) continue;
+      // (round 4: hidden in the fog: no ground either; round «Stadt-Typen»: a modern town brings its own ground)
+      if (!kind || (towns && kind !== 'city') || (G.pixHidden && g.human && G.pixHidden(g, u)) || (kind === 'city' && townsOwn())) continue;
       const f = foot(kind, lvlOf(u, kind));
       const off = PW.placeOf(u);
       out.push(u.x, u.y, KIND[kind] || 1, stCode(u, kind), off ? off[0] : f[0], off ? off[1] : f[1], f[2]);
     }
-    for (const e of g.rails) { if (railHid(g, e)) continue; const c = PW.railTiles(g, e); for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); } }
-      for (const e of g.rails) if (!railHid(g, e)) for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
+    if (towns) return out;
+    // the rails too (kind 99), for the houses of the country: none on or right beside a track, as far round as
+    // the buildings (round 4); not in the fog (plan 2, step 3: it would give its towns away)
+    const seen = ++IXN;
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const e of IXE.get(cy * 4096 + cx) || NONE) {
+      if (SEENE.get(e) === seen) continue;
+      SEENE.set(e, seen);
+      if (railHid(g, e)) continue;
+      const c = PW.railTiles(g, e);
+      for (let i = 0; i < c.length; i++) { const x = c[i] % g.W, y = (c[i] / g.W) | 0; if (x >= tx * F - r - 2 && x < (tx + 1) * F + r + 2 && y >= ty * F - r - 2 && y < (ty + 1) * F + r + 2) out.push(x, y, 99, 0, 0, 0, 0); }
+      for (const L of railLegs(g, e)) if (L[2] >= tx * F && L[0] < (tx + 1) * F && L[3] >= ty * F && L[1] < (ty + 1) * F) for (let j = 0; j < 7; j++) out.push(L[4][j]);
+    }
     return out;
   }
   // round 8 (test/pixfehler.js): the landscape of a piece of the map at the near stage, as a tile
@@ -1836,7 +1834,7 @@ void main() {
     if (AHEAD.length > max) AHEAD.length = max;
     for (const a of AHEAD) {
       const key = a[2] * 4096 + a[1], e = same ? null : aheadList(g, F, a[1], a[2]);
-      want(lv, a[1], a[2], e ? e.sig : sigAt(key), e ? e.list : BUCKET.get(key) || NONE, prio0 + Math.min(11, a[0]));
+      want(lv, a[1], a[2], e ? e.sig : sigAt(key), e ? e.list : bucketAt(key), prio0 + Math.min(11, a[0]));
     }
   }
   // the fields in view round (x, y) at the furthest zoom that shows the landscape (S.plainBand), as [x0, y0, x1, y1]
@@ -2132,7 +2130,7 @@ void main() {
     const OX = Math.round(ox * dpr), OY = Math.round(oy * dpr);
     const drawn = [];
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const list = BUCKET.get(ty * 4096 + tx) || NONE, sig = sigAt(ty * 4096 + tx);
+      const list = bucketAt(ty * 4096 + tx), sig = sigAt(ty * 4096 + tx);
       const inView = tx * F < v.vx1 && (tx + 1) * F > v.vx0 && ty * F < v.vy1 && (ty + 1) * F > v.vy0;
       // near, a tile only partly in view: its part comes first, the whole tile after the others in view
       const partly = lv === 0 && inView;   // (round 7: every one; its parts in view come first, partsOf)

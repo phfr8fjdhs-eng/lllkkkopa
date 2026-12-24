@@ -34,7 +34,7 @@ check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(b
 {
   const PT = G.PT, L = G.LANG, nat = { type: PT.NATION }, bot = { type: PT.BOT };
   check('Krieg kostet Gold pro Truppe', near(G.warCost(1e6, nat), L.warGold * 1000) && near(G.warCost(1e6, bot), L.warGold * 1000 * L.warBot) && G.warCost(1e6, null) === 0, G.fmt(G.warCost(1e6, nat)) + ' Gold/s für 1M Truppen (angezeigt 100K)');
-  const p = { type: PT.NATION, gold: 1e6 }, at = { troops: 1e6 }, T0 = b.ticks;
+  const p = { type: PT.NATION, gold: 1e6, tiles: 0 }, at = { troops: 1e6 }, T0 = b.ticks;
   for (let i = 0; i < 10; i++) b.warPay(at, p, nat);
   check('eine Sekunde Krieg', near(p.gold, 1e6 - L.warGold * 1000) && near(p.warNow, L.warGold * 1000) && near(p.warSum, p.warNow) && at.troops === 1e6, G.fmt(1e6 - p.gold) + ' Gold');
   p.warLast = T0 - L.warReset - 1; b.warPay(at, p, nat);
@@ -171,7 +171,7 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   check('Handel: weniger Schiffe', g.tradeMax() === G.LANG.tradeMax && b.tradeMax() === G.LANG.tradeMax && a.tradeMax() === G.TRADE_MAX);
   A.cnt[UT.FACTORY] = 3; const g3 = g.goldRate(A); A.cnt[UT.FACTORY] = 0;
   check('Fabriken bringen Gold', g3 - g.goldRate(A) === 3 * G.LANG.fabGold);
-  check('Sieg ab 40 % der Welt', G.LANG.winShare === 0.4);
+  check('Sieg ab 30 % der Welt', G.LANG.winShare === 0.3);
 }
 // 29.11.2026: up to four steps at once, the points shared, every step its own length, a tree
 {

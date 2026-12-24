@@ -23,7 +23,7 @@
   // own working memory
   const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'postAt', 'postB0', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
+    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
   const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
@@ -77,8 +77,14 @@
   }
 
   // ---------- the worker's side ----------
+  // 24.12.2026 («from minute 40 it lags»; measured on the Earth at minute 20: comparing everything cost as much
+  // as the tick itself, 22 of 45 ms): what hardly changes is compared less often. A building of someone else and a
+  // rail every CALM ticks, another realm every REALM ticks, each at its own turn; a dead one no more
+  // once it was sent. New objects, own things, everything that moves and all lists go every tick as before.
+  // `full` (first message, the tests' dump): everything at once.
+  const CALM = 5, REALM = 3;
   function Out(game) {
-    this.g = game;
+    this.g = game; this.full = false; this.dead = new Set(); this.turn = 0; this.refs = new WeakMap();
     this.first = true;
     this.prev = new Map();     // object -> Map(field -> plain value or content hash)
     this.ref = new Map();      // object -> { r: reference as sent, h: its hash }
@@ -88,7 +94,13 @@
   Out.prototype.tables = function () {
     const g = this.g, ref = this.ref;
     ref.clear();
-    const put = function (o, k, i) { if (o && !ref.has(o)) ref.set(o, { r: { $r: k, i: i }, s: '@' + k + i, h: hash(i, k.charCodeAt(0), 0, null) }); };
+    const made = this.refs;   // (24.12.2026: an object's reference stays the same, made once)
+    const put = function (o, k, i) {
+      if (!o || ref.has(o)) return;
+      let e = made.get(o);
+      if (!e) { e = { r: { $r: k, i: i }, s: '@' + k + i, h: hash(i, k.charCodeAt(0), 0, null) }; made.set(o, e); }
+      ref.set(o, e);
+    };
     put(g, 'g', 0);
     for (let i = 1; i < g.players.length; i++) put(g.players[i], 'p', i);
     const units = [], attacks = [], edges = [];
@@ -147,7 +159,7 @@
       if (typeof v === 'function') { if (byName) { byName.delete(k); ks.push(k); vs.push(UNSEEN); } continue; }
       let key;
       if (v === null || typeof v !== 'object') key = v;
-      else { const r = this.ref.get(v); key = r !== undefined ? r.s : '#' + hash(v, 0, 0, this); }
+      else { const r = this.ref.get(v); key = r !== undefined ? r.s : k === 'path' && v.length > 8 ? '@' + idOf(v) : '#' + hash(v, 0, 0, this); }   // (a way is never changed in place, only replaced)
       if (byName) {
         const had = byName.has(k) ? byName.get(k) : UNSEEN;
         byName.delete(k);
@@ -296,9 +308,13 @@
     const lv = this.level();
     if (lv !== undefined) msg.lv = lv;
     // players
-    const me = g.human, pl = [];
+    const me = g.human, pl = [], all = this.first || this.full, LAST = G.UT.CLOAK, turn = ++this.turn;   // (counted by messages: at 4× one comes every few ticks)
+    this.full = false;
     for (let i = 1; i < g.players.length; i++) {
-      const mine = g.players[i] === me, p = g.players[i], ch = this.diff(p, mine ? SKIP_PLAYER : SKIP_OTHER);
+      const mine = g.players[i] === me, p = g.players[i];
+      if (!all && !mine && this.prev.has(p) && (this.dead.has(i) || (p.alive && (turn + i) % REALM))) continue;
+      if (p.alive) this.dead.delete(i); else if (!mine && g.phase === 'play') this.dead.add(i);
+      const ch = this.diff(p, mine ? SKIP_PLAYER : SKIP_OTHER);
       let c = ch;
       const post = this.post(p, mine);
       if (post !== undefined) (c || (c = {})).post = post;
@@ -312,7 +328,7 @@
     if (pl.length) msg.players = pl;
     // units, attacks, rails
     const ud = [];
-    for (const u of T.units) { const c = this.diff(u, SKIP_UNIT); if (c) ud.push(u.id, c); }
+    for (const u of T.units) { if (!all && u.type <= LAST && u.owner !== me && (turn + u.id) % CALM && this.prev.has(u)) continue; const c = this.diff(u, SKIP_UNIT); if (c) ud.push(u.id, c); }
     if (ud.length) msg.units = ud;
     const ad = [];
     for (const a of T.attacks) {   // all of them on or by the person at this device, with their front
@@ -323,7 +339,7 @@
     }
     if (ad.length) msg.attacks = ad;
     const ed = [];
-    for (const e of T.edges) { const c = this.diff(e, SKIP_EDGE); if (c) ed.push(e.key, c); }
+    for (let i = 0; i < T.edges.length; i++) { const e = T.edges[i]; if (!all && (turn + i) % CALM && this.prev.has(e)) continue; const c = this.diff(e, SKIP_EDGE); if (c) ed.push(e.key, c); }
     if (ed.length) msg.edges = ed;
     const id = function (o) { return o.id; };
     const lu = this.list('units', g.units, id), ln = this.list('nukes', g.nukes, id), la = this.list('attacks', T.attacks, id);
@@ -573,6 +589,7 @@
           const why = game.exec(d.id, d.c);
           send('ack', { acks: [d.seq, why || ''] });
         } else if (d.k === 'dump') {
+          out.full = true; send('ack', { acks: [] });   // (the mirror whole first: some things cross over less often, CALM)
           scope.postMessage({ k: 'dump', dump: G.syncDump(game) });
         }
       } catch (e) {

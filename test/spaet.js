@@ -1,9 +1,10 @@
 // A whole late round without a browser (24.12.2026, «ab Minute 40 laggt es»): the Earth, «Langes Spiel»
 // with cells, through the worker and the mirror; every 5 minutes what a tick costs, by part, the message
 // to the page and laying it in, how many units and buildings there are, and what the biggest realms own.
-//   node --max-old-space-size=6144 test/spaet.js [minutes=45] [seed=7] [bots=400] [json]
+//   node --max-old-space-size=6144 test/spaet.js [minutes=45] [seed=7] [bots=400]
+//   PROF=1: a CPU profile of the last 300 ticks, by function; ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path'), v8 = require('v8');
-const root = path.join(__dirname, '..');
+const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js', '05b_sync.js']) require(path.join(root, 'src', f));
 const G = globalThis.G, UT = G.UT, PT = G.PT;
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
@@ -49,7 +50,9 @@ async function gray(b64) {
   let ts = [], whole = 0;
   const M = (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : (v / 1e3).toFixed(0) + 'K', p1 = (v) => v.toFixed(1);
   const f0 = new Map();
+  let ses = null;
   for (let i = 1; i <= MIN * 600; i++) {
+    if (process.env.PROF && i === MIN * 600 - 299) { const I = require('inspector'); ses = new I.Session(); ses.connect(); ses.post('Profiler.enable'); ses.post('Profiler.setSamplingInterval', { interval: 500 }); ses.post('Profiler.start'); }
     for (const k in cur) cur[k] = 0;
     tickMs = 0;
     const a = now();
@@ -66,6 +69,13 @@ async function gray(b64) {
     const big = game.players.filter((p) => p && p.alive && p.type !== PT.BOT).sort((x, y) => y.tiles - x.tiles).slice(0, 6);
     for (const p of big) { const st = p.units.filter((u) => u.type === UT.CITY), was = f0.get(p.id) || 0, e = (p.earned || 0); console.log('     ' + p.name.padEnd(20) + (p.tiles / map.landTiles * 100).toFixed(1).padStart(5) + ' %  Truppen ' + M(p.troops / 10).padStart(6) + '  Gold ' + M(p.gold).padStart(6) + '  Städte ' + st.length + ' (Stufen ' + st.reduce((s, u) => s + (u.level || 1), 0) + ')'); }
     ts = []; whole = bytes = lay = 0; for (const k in sum) { sum[k] = 0; top[k] = 0; }
+    if (ses && i === MIN * 600) ses.post('Profiler.stop', (e, r) => {
+      const N = new Map(), par = new Map(), self = new Map(), inc = new Map();
+      for (const x of r.profile.nodes) { N.set(x.id, x.callFrame.functionName + ':' + (x.callFrame.lineNumber + 1)); for (const c of x.children || []) par.set(c, x.id); }
+      r.profile.samples.forEach((q, j) => { const d = (r.profile.timeDeltas[j] || 0) / 1000 / 300; self.set(N.get(q), (self.get(N.get(q)) || 0) + d); const s2 = new Set(); for (let c = q; c !== undefined; c = par.get(c)) s2.add(N.get(c)); for (const k of s2) inc.set(k, (inc.get(k) || 0) + d); });
+      const t = (m, k) => [...m].sort((a, b) => b[1] - a[1]).slice(0, k).map(([a, b]) => a + ' ' + b.toFixed(2)).join(' | ');
+      console.log('ms pro Tick, selbst: ' + t(self, 30)); console.log('mit allem darin: ' + t(inc, 45));
+    });
     if (game.winner) { console.log('Sieger ' + game.winner.name); break; }
   }
 })().catch((e) => { console.error(e); process.exit(1); });

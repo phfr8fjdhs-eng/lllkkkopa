@@ -41,11 +41,11 @@
     heap.clear();
     const start = (by - y0) * w + (bx - x0), goal = (ay - y0) * w + (ax - x0);
     for (let d = 0; d < 4; d++) { dist[start * 4 + d] = 0; heap.push(0, start * 4 + d); }
-    let found = -1;
+    let found = -1, work = 0;
     while (heap.n > 0) {
       const s = heap.pop();
       if (done[s]) continue;
-      done[s] = 1;
+      done[s] = 1; work++;
       const c = s >> 2, d = s & 3;
       if (c === goal) { found = s; break; }
       const cx = c % w, cy = (c - cx) / w, ds = dist[s];
@@ -61,6 +61,7 @@
         if (nd < dist[ns]) { dist[ns] = nd; prev[ns] = s; heap.push(nd, ns); }
       }
     }
+    this.railWork = (this.railWork | 0) + work;
     if (found < 0) return null;
     const out = [], pts = [];
     let last = -1;
@@ -128,6 +129,9 @@
       }
       return hop;
     };
+    // 24.12.2026: at most 6 tracks, and no new one once their searches have looked at RAIL_WORK places (6 long
+    // ones in a row stood the game still for up to a second on the Earth); the rest two ticks later
+    this.railWork = 0;
     let budget = 6, more = false;
     for (const f of factories) {
       const near = [];
@@ -172,7 +176,7 @@
         let key = Math.min(from.id, s.id) + '_' + Math.max(from.id, s.id);
         if (this.railBad.has(key) && from !== f) { from = f; key = Math.min(f.id, s.id) + '_' + Math.max(f.id, s.id); }
         if (this.railKeys.has(key) || this.railBad.has(key)) continue;
-        if (budget <= 0) { more = true; break; }
+        if (budget <= 0 || this.railWork > 60000) { more = true; break; }
         budget--;
         const path = this.railPath(from.tile, s.tile);
         if (!path) { this.railBad.add(key); continue; }
