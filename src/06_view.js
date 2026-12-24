@@ -229,52 +229,106 @@
     // realms under a spy's eye: all their land
     if (h.spy) for (const k in h.spy) { const p = g.players[k]; if (p && p.post && g.spying(h, p)) for (const id of p.post.cells.keys()) grid[id] = 1; }
     FOG = grid; FOG_CW = CW;
-    this.fogCW = CW; this.fogScanN = (this.fogScanN || 0) + 1;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
+    this.fogCW = CW;   // the pixel landscape draws its own fog (src/06j_pixworld.js)
     // round 3, only the pixel page: the veil follows the land round, not in the square steps of the
     // cells (the steps outward count diagonals as one, so the seen area was a box). For the picture
     // only: a cell seen from the land stays seen within a round distance (chamfer 3 / 4, about
     // euclidean) of D cells; what the game shows does not change (FOG, fogHides).
+    // (24.12.2026: a true circle of D cells round each cell at the rim of the land, before an octagon:
+    // each row of the circle is one run, its two ends counted in cd, then summed along the row)
     if (G.PixWorld) {
-      const rd = this.fogRound && this.fogRound.length === n ? this.fogRound : (this.fogRound = new Uint8Array(n)), cd = this.fogCh && this.fogCh.length === n ? this.fogCh : (this.fogCh = new Int32Array(n));
-      for (let i = 0; i < n; i++) cd[i] = dist[i] === 0 ? 0 : 1e9;
+      const rd = this.fogRound && this.fogRound.length === n ? this.fogRound : (this.fogRound = new Uint8Array(n)), cd = this.fogCh && this.fogCh.length === n + 1 ? this.fogCh : (this.fogCh = new Int32Array(n + 1));
+      const R = Math.floor(D + 0.34), half = [];
+      for (let k = 0; k <= R; k++) half.push(Math.floor(Math.sqrt((D + 0.34) * (D + 0.34) - k * k)));
+      cd.fill(0);
       for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
-        const i = y * CW + x; let v = cd[i];
-        if (x > 0 && cd[i - 1] + 3 < v) v = cd[i - 1] + 3;
-        if (y > 0) { if (cd[i - CW] + 3 < v) v = cd[i - CW] + 3; if (x > 0 && cd[i - CW - 1] + 4 < v) v = cd[i - CW - 1] + 4; if (x < CW - 1 && cd[i - CW + 1] + 4 < v) v = cd[i - CW + 1] + 4; }
-        cd[i] = v;
+        const i = y * CW + x;
+        if (dist[i] !== 0 || (x > 0 && x < CW - 1 && y > 0 && y < CH - 1 && !dist[i - 1] && !dist[i + 1] && !dist[i - CW] && !dist[i + CW])) continue;
+        for (let b = Math.max(0, y - R); b <= Math.min(CH - 1, y + R); b++) { const w = half[Math.abs(b - y)]; cd[b * CW + Math.max(0, x - w)]++; cd[b * CW + Math.min(CW - 1, x + w) + 1]--; }
       }
-      for (let y = CH - 1; y >= 0; y--) for (let x = CW - 1; x >= 0; x--) {
-        const i = y * CW + x; let v = cd[i];
-        if (x < CW - 1 && cd[i + 1] + 3 < v) v = cd[i + 1] + 3;
-        if (y < CH - 1) { if (cd[i + CW] + 3 < v) v = cd[i + CW] + 3; if (x < CW - 1 && cd[i + CW + 1] + 4 < v) v = cd[i + CW + 1] + 4; if (x > 0 && cd[i + CW - 1] + 4 < v) v = cd[i + CW - 1] + 4; }
-        cd[i] = v;
-      }
-      for (let i = 0; i < n; i++) rd[i] = grid[i] && (dist[i] < 0 || cd[i] <= D * 3 + 1 || by[i]) ? 1 : 0;   // planes, recon, spies and ships: as the game
-      this.fogGrid = rd;
+      for (let i = 0, c = 0; i < n; i++) { c += cd[i]; rd[i] = grid[i] && (dist[i] <= 0 || c > 0 || by[i]) ? 255 : 0; }   // planes, recon, spies and ships: as the game
+      this.fogNew = true;   // (shown by fogShow)
     } else this.fogGrid = grid;
-    // the veil: one pixel per cell, drawn stretched over the map
-    const c = this.fogCv || (this.fogCv = document.createElement('canvas'));
-    if (c.width !== CW || c.height !== CH) { c.width = CW; c.height = CH; }
-    const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
-    const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
-    // the pixel page (round 4): the same veil as its overlay (G.PixMap.overlay), until a tile has its own
-    const PWV = !!G.PixWorld, FC = PWV ? G.PIX_STYLE.fogC : null, vr = PWV ? FC[0] : NEWLOOK ? 14 : 8, vg = PWV ? FC[1] : NEWLOOK ? 20 : 12, vb = PWV ? FC[2] : NEWLOOK ? 32 : 20, va = PWV ? Math.round(255 * G.PIX_STYLE.fogA) : veil;   // as the overlay's veil (G.PIX_STYLE.fogA)
-    for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = (PWV ? this.fogGrid[i] : grid[i]) ? 0 : va; }
-    cx2.putImageData(img, 0, 0);
-    c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
-    // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
-    // times and blurred once per scan (at most once a second), then only stretched over the map
-    if (NEWLOOK) {
-      const sc = this.fogSoft || (this.fogSoft = document.createElement('canvas')), F = 4;
-      if (sc.width !== CW * F || sc.height !== CH * F) { sc.width = CW * F; sc.height = CH * F; }
-      const s2 = sc.getContext('2d');
-      s2.clearRect(0, 0, sc.width, sc.height); s2.imageSmoothingEnabled = true;
-      if ('filter' in s2) s2.filter = 'blur(' + F * 0.9 + 'px)';
-      s2.drawImage(c, 0, 0, CW * F, CH * F);
-      if ('filter' in s2) s2.filter = 'none';
+    if (!G.PixWorld) {
+      // the veil: one pixel per cell, drawn stretched over the map
+      const c = this.fogCv || (this.fogCv = document.createElement('canvas'));
+      if (c.width !== CW || c.height !== CH) { c.width = CW; c.height = CH; }
+      const cx2 = c.getContext('2d'), img = cx2.createImageData(CW, CH), d8 = img.data;
+      const veil = NEWLOOK ? 62 : 92;   // ?grafik=neu: lighter, so land and borders stay easy to read
+      const vr = NEWLOOK ? 14 : 8, vg = NEWLOOK ? 20 : 12, vb = NEWLOOK ? 32 : 20, va = veil;
+      for (let i = 0; i < n; i++) { const o = i * 4; d8[o] = vr; d8[o + 1] = vg; d8[o + 2] = vb; d8[o + 3] = grid[i] ? 0 : va; }
+      cx2.putImageData(img, 0, 0);
+      // ?grafik=neu: a soft, rounded edge instead of the stairs of the cells: the cells blown up four
+      // times and blurred once per scan (at most once a second), then only stretched over the map
+      if (NEWLOOK) {
+        const sc = this.fogSoft || (this.fogSoft = document.createElement('canvas')), F = 4;
+        if (sc.width !== CW * F || sc.height !== CH * F) { sc.width = CW * F; sc.height = CH * F; }
+        const s2 = sc.getContext('2d');
+        s2.clearRect(0, 0, sc.width, sc.height); s2.imageSmoothingEnabled = true;
+        if ('filter' in s2) s2.filter = 'blur(' + F * 0.9 + 'px)';
+        s2.drawImage(c, 0, 0, CW * F, CH * F);
+        if ('filter' in s2) s2.filter = 'none';
+      }
     }
     // everything hidden or shown anew: buildings ask again
     for (const u of g.structAt.values()) u.hidT = -1;
+  };
+  // 24.12.2026 (Lenno: «der Nebel soll keine Leistung kosten, mit Puffer»): what the pixel page shows of the
+  // fog (fogGrid: 0 unseen to 255 seen per cell). Changes are gathered: taken over together at most every
+  // FOG_BEAT ms, not while the view zooms, then brought in over FOG_STEPS small steps, so the soft edge
+  // glides; on a phone, a slow device or without the graphics card in one step (G.PixWorld.fogCalm). Only
+  // the cells that change are worked on, only their tiles drawn again. For the eye only: FOG is the game's.
+  const FOG_BEAT = 2000, FOG_STEPS = 6, FOG_STEP = 150;
+  View.prototype.fogShow = function (now) {
+    const g = this.game, rd = this.fogRound;
+    if (!G.PixWorld || !FOG || !rd) return;
+    const n = rd.length, CW = this.fogCW, CH = n / CW;
+    if (!this.fogGrid || this.fogGrid.length !== n || this.fogOf !== g) {
+      this.fogOf = g; this.fogGrid = rd.slice(); this.fogFrom = new Uint8Array(n); this.fogTo = rd.slice(); this.fogMov = new Int32Array(n);
+      this.fogMovN = 0; this.fogNew = false; this.fogTake = now;
+      this.fogPaint(CW, CH, 0, 0, CW - 1, CH - 1);
+      return;
+    }
+    const lvl = this.fogGrid, mov = this.fogMov, calm = G.PixWorld.fogCalm(now), since = now - this.fogTake;
+    if (!this.fogMovN) {
+      if (!this.fogNew || (since >= 0 && since < (calm === 2 ? 2 * FOG_BEAT : FOG_BEAT))) return;
+      this.fogNew = false; this.fogTake = now; this.fogK = 0; this.fogStepAt = -1e9;
+      let m = 0, x0 = CW, x1 = -1, y0 = CH, y1 = -1;
+      for (let i = 0; i < n; i++) if (lvl[i] !== rd[i]) {
+        const x = i % CW, y = (i / CW) | 0;
+        this.fogFrom[i] = lvl[i]; this.fogTo[i] = rd[i]; mov[m++] = i;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+      this.fogMovN = m; this.fogBox = [x0, y0, x1, y1];
+      if (!m) return;
+    }
+    if (calm === 2 && since < 2 * FOG_BEAT) return;   // (the view zooms: it waits)
+    if (!calm && now - this.fogStepAt < FOG_STEP) return;
+    this.fogStepAt = now; this.fogK = calm ? FOG_STEPS : this.fogK + 1;
+    const f = this.fogK / FOG_STEPS;
+    for (let j = 0; j < this.fogMovN; j++) { const i = mov[j]; lvl[i] = Math.round(this.fogFrom[i] + (this.fogTo[i] - this.fogFrom[i]) * f); }
+    if (this.fogK >= FOG_STEPS) this.fogMovN = 0;
+    const b = this.fogBox;
+    this.fogPaint(CW, CH, b[0], b[1], b[2], b[3]);
+  };
+  // the small picture of the fog (one pixel per cell, fogCv) for the far map and for tiles without their own
+  // yet: the same soft edge as the tiles' (FS_OVER, G.PixMap.overlay), only round the cells x0 to x1, y0 to y1
+  View.prototype.fogPaint = function (CW, CH, x0, y0, x1, y1) {
+    const c = this.fogCv || (this.fogCv = document.createElement('canvas')), L = this.fogGrid;
+    if (c.width !== CW || c.height !== CH) { c.width = CW; c.height = CH; }
+    x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(CW - 1, x1 + 1); y1 = Math.min(CH - 1, y1 + 1);
+    const cx = c.getContext('2d'), w = x1 - x0 + 1, img = cx.createImageData(w, y1 - y0 + 1), d = img.data, FC = G.PIX_STYLE.fogC, va = 255 * G.PIX_STYLE.fogA;
+    for (let y = y0; y <= y1; y++) {
+      const r = y * CW, u = y > 0 ? r - CW : r, l = y < CH - 1 ? r + CW : r;
+      for (let x = x0; x <= x1; x++) {
+        const a = x > 0 ? x - 1 : x, b = x < CW - 1 ? x + 1 : x, o = ((y - y0) * w + x - x0) * 4;
+        const v = (L[u + a] + L[u + b] + L[l + a] + L[l + b] + 4 * (L[u + x] + L[l + x] + L[r + a] + L[r + b]) + 16 * L[r + x]) / 9180;
+        d[o] = FC[0]; d[o + 1] = FC[1]; d[o + 2] = FC[2]; d[o + 3] = Math.round(va * G.PixMap.fogVeil(v));
+      }
+    }
+    cx.putImageData(img, x0, y0);
+    c.__v = (c.__v || 0) + 1;   // (the pixel page on the graphics card loads it again, src/06j_pixworld.js)
+    this.fogScanN = (this.fogScanN || 0) + 1;
   };
   // 15.12.2026 (plan 2, step 3: «far out the fog is missing»): the pixel page draws its fog in the tiles
   // of the landscape; where none stands (far, the map of the normal game; a gap not made yet) the
@@ -1488,11 +1542,11 @@
     }
     // the pixel page: the landscape over it, with the realms tinted and their borders (src/06j_pixworld.js)
     if (!(this.game && this.game.lang && G.PixWorld) && this.fogCv && this.fogCv.parentNode && !this.fogCv.hidden) this.fogCv.hidden = true;   // (no game of «Langes Spiel»: no fog layer)
-    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
+    if (this.game && this.game.lang && G.PixWorld) { this.fogScan(now); this.fogShow(now); this.pixFog(pc || ctx, z, ox, oy, pwAll); G.PixWorld.draw(this, pc || ctx, this.game, z, ox, oy); if (pc) G.PixWorld.glEnd(); }   // round 4: the fog known before the first picture
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = this.game;
     if (!g) return;
-    if (g.lang) { this.fogScan(now); if (!G.PixWorld) this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
+    if (g.lang) { this.fogScan(now); if (G.PixWorld) this.fogShow(now); else this.drawFog(ctx, g, z, ox, oy); } else { FOG = null; this.fogGrid = null; }
     NOW = now;
     // the pixel page: signs from afar, models near, one state for the whole view (G.PIXLOD)
     // with the landscape (src/06j_pixworld.js): one art pixel for map, buildings and ships (z / K

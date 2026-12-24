@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Weicher Nebel mit Puffer (24.12.2026, Szene 248)
+Wunsch Lenno: der Nebel soll überarbeitet werden und keine Leistung kosten. Aus drei Varianten (runde Kante, Stufen 1×1, weicher Übergang) kam die weiche: die Grenze ist scharf und eckig, der Nebel weich, so verwechselt man sie nie.
+- **Rand:** auf jeder Zoomstufe derselbe weiche Übergang über etwa zwei Nebelzellen (`G.PixMap.fogVeil`: `1 - smoothstep(0.08, 0.92, Anteil gesehen)`). Vorher nah und mittel mit Rauschen ausgefranst (Flecken), weit weich. Die gleiche Regel steht an drei Stellen, immer alle ändern: `fogged` in `FS_OVER` (`src/06j_pixworld.js`), `overlay` (`src/06h_pixmap.js`, ohne Grafikkarte), `View.fogPaint` (weite Karte).
+- **Rund:** ein echter Kreis um das eigene Land (`fogScan`), vorher ein Achteck.
+- **Puffer** (`View.fogShow`): Änderungen werden gesammelt und höchstens alle 2 s zusammen übernommen (`FOG_BEAT`), beim Zoomen gar nicht (höchstens 4 s lang). Am PC gleitet der Rand in 6 Schritten zu 150 ms, auf dem Handy, bei zu langsamen Bildern oder ohne Grafikkarte kommt er in einem Schritt (`G.PixWorld.fogCalm`). Nur Zellen, die sich ändern, und nur ihre Kacheln werden neu gezeichnet; in Ruhe nichts.
+- **Kosten:** Die Grafikkarte liest pro Punkt 4 statt 4 bis 20 Werte und rechnet kein Rauschen mehr. Neu rechnen auf der Erde (63 700 Nebelzellen) 1.7 statt 3.4 ms, höchstens einmal pro Sekunde; im Mittel unter 0.1 ms pro Bild (`node test/nebel.js [welt|erde]`).
+- Nur Anzeige: was das Spiel zeigt und versteckt (`FOG`, `fogHides`), bleibt gleich. Gebäude können darum bis etwa 3 s vor dem Weichen des Nebels erscheinen.
+
 ## Die Front läuft statt zu springen (24.12.2026, Szene 247)
 Lenno, nach dem Vergleich mit OpenFront: Die Front dort wirkt viel flüssiger; «mach es immer für Stücke 4×4». Nur Anzeige, keine Spielregel.
 - **Vergleich** (Lennos PC, 180 Hz, beide früh im Spiel; pro Bild gezählt, welche Felder neu sind): OpenFront zeigt etwa 76-mal pro Sekunde neue Felder, meist 5 bis 10. Grenzland mit Stücken 10-mal, meist 26 bis 40; ohne Stücke 4- bis 5-mal, meist 32 bis 75. Bildrate (180) und Form der Grenze (1×1) waren gleich.

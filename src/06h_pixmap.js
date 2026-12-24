@@ -2619,6 +2619,9 @@
     return m;
   }
 
+  // the fog's strength where a share v (0 to 1) of the cells round about is seen: soft, none where all is
+  // seen (24.12.2026; the same in FS_OVER, src/06j_pixworld.js)
+  function fogVeil(v) { const t = Math.max(0, Math.min(1, (v - 0.08) / 0.84)); return 1 - t * t * (3 - 2 * t); }
   // The overlay of a landscape tile (round 2, src/06j_pixworld.js): realms, borders and fog at its
   // art pixels, worked out in a worker of its own. m: aw, ah, ax0, ay0 (art pixels), k (art pixels
   // per tile), lv; own: the owners of the tiles rx0..rx0+rw × ry0..ry0+rh; W, H the map; pal: the
@@ -2824,7 +2827,7 @@
       }
       out[i] = ((dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
     }
-    // 3. the fog: a dark veil, its edge round and frayed (the noise only near the edge)
+    // 3. the fog: a dark veil with a soft edge (24.12.2026; before frayed by a noise)
     const fg = m.fog;
     if (fg) {
       // round 4: a calm veil over the unseen land only, paler and a little darker; the seen land in its
@@ -2834,32 +2837,31 @@
       const CS = fg.cs, grid = fg.grid, cw = fg.cw, ch = fg.ch, fa = Math.round(255 * (m.fogA || 0.125)), FC = m.fogC || [79, 81, 94], fr = FC[0], fgc = FC[1], fb = FC[2];   // (15.12.2026, plan 2, step 3: the strength G.PIX_STYLE.fogA, «the fog is not noticed» at 12 %)   // (after review 5.2: 12 %; the fog shows by its frayed edge and a paler land, no step in brightness)   // (round 5: #4f515e at 25 %: pales the land more than it darkens it; the edge shows by the veil, no jump in brightness)
       for (let y = 0; y < ah; y++) {
         const fy = (ay0 + y + 0.5) / k / CS - 0.5 - fg.cy0, iy = Math.floor(fy), wy = fy - iy;
-        const y0 = iy < 0 ? 0 : iy >= ch ? ch - 1 : iy, y1 = iy + 1 >= ch ? ch - 1 : iy + 1 < 0 ? 0 : iy + 1;
+        let last = -1e9, same = false, one = 0;
         for (let x = 0; x < aw; x++) {
           const fx = (ax0 + x + 0.5) / k / CS - 0.5 - fg.cx0, ix = Math.floor(fx), wx = fx - ix;
-          const x0 = ix < 0 ? 0 : ix >= cw ? cw - 1 : ix, x1 = ix + 1 >= cw ? cw - 1 : ix + 1 < 0 ? 0 : ix + 1;
-          let v = (grid[y0 * cw + x0] * (1 - wx) + grid[y0 * cw + x1] * wx) * (1 - wy) + (grid[y1 * cw + x0] * (1 - wx) + grid[y1 * cw + x1] * wx) * wy;
-          if (v > 0.99) continue;
-          // round 6: near the edge the seen share over 4 × 4 cells with the cubic B-spline (round, no
-          // straight pieces or stairs of cells), then the slow noise frays it
-          if (v > 0.01) {
+          // the seen share over 4 × 4 cells with the cubic B-spline (round, no stairs of cells); where all
+          // sixteen are alike that is it, without the sum
+          if (ix !== last) {
+            last = ix; same = true; one = grid[Math.max(0, Math.min(ch - 1, iy - 1)) * cw + Math.max(0, Math.min(cw - 1, ix - 1))];
+            for (let dy = 0; dy < 4 && same; dy++) { const yy = Math.max(0, Math.min(ch - 1, iy + dy - 1)) * cw; for (let dx = 0; dx < 4; dx++) if (grid[yy + Math.max(0, Math.min(cw - 1, ix + dx - 1))] !== one) { same = false; break; } }
+          }
+          let v = one;
+          if (!same) {
             v = 0;
             for (let dy = 0; dy < 4; dy++) {
               const yy = Math.max(0, Math.min(ch - 1, iy + dy - 1)), by = BS(wy, dy);
               for (let dx = 0; dx < 4; dx++) v += grid[yy * cw + Math.max(0, Math.min(cw - 1, ix + dx - 1))] * BS(wx, dx) * by;
             }
           }
-          if (v > 0.85) continue;
-          const hx = ax0 + x, hy = ay0 + y;
-          if (v > 0.15) v += noise(hx / (6 * k), hy / (6 * k), 201) * 0.26 + noise(hx / (2.5 * k), hy / (2.5 * k), 203) * 0.1 + noise(hx / 3, hy / 3, 202) * 0.04;   // (round 6: wavier, no long straight piece)
-          if (v > 0.52) continue;   // round 4 (second review): the edge from the fixed noise only, no checker band
-          // under the veil a realm's tint at a third; its border line (last review: lighter than the land) a
-          // shade darker than the veil instead, so the land's shape stays, never lighter
-          // (round 6: no border lines under the veil, they showed the straight tiles; a line pixel takes the
-          // realm's faint tint like its neighbours)
-          const i = y * aw + x, c0 = out[i], line = !far && (c0 >>> 24) >= (m.fill ? 200 : 80), c = line ? (((al >> 2) << 24) | (c0 & 0xffffff)) >>> 0 : c0, ca = far ? c >>> 24 : Math.round((c >>> 24) * 0.33), fl = fa, A = fl + ca * (255 - fl) / 255, f = fl / A;
-          const r = Math.round(fr * f + (c & 255) * (1 - f)), gg = Math.round(fgc * f + ((c >>> 8) & 255) * (1 - f)), bb = Math.round(fb * f + ((c >>> 16) & 255) * (1 - f));
-          out[i] = ((Math.round(A) << 24) | (bb << 16) | (gg << 8) | r) >>> 0;
+          const s = fogVeil(v);
+          if (s <= 0) continue;
+          // under the veil a realm's tint at a third, no border lines (round 6: they showed the straight
+          // tiles; a line pixel takes the realm's faint tint like its neighbours); over the soft edge from
+          // the seen picture to this one
+          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), ca = line ? (al >> 2) * 0.33 : far ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
+          const A = a0 + (A1 - a0) * s, p0 = a0 * (1 - s) / A, p1 = A1 * s / A, q0 = p0 + p1 * (1 - f), q1 = p1 * f;
+          out[i] = ((Math.round(A) << 24) | (Math.round(fb * q1 + ((c0 >>> 16) & 255) * q0) << 16) | (Math.round(fgc * q1 + ((c0 >>> 8) & 255) * q0) << 8) | Math.round(fr * q1 + (c0 & 255) * q0)) >>> 0;
         }
       }
     }
@@ -2931,5 +2933,5 @@
     for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
     return { type: type, wet: any ? { R: R, m: m } : null };
   }
-  G.PixMap = { townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  G.PixMap = { fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

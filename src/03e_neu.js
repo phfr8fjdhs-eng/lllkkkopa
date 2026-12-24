@@ -215,6 +215,15 @@
   }
   G.NEUES = [
     {
+      n: 248, date: '24.12.2026', title: 'Pixel-Version: Weicher Nebel', lang: true, pixel: true, zellen: true,
+      text: 'Der Nebel hat jetzt einen weichen Rand, auf jeder Zoomstufe gleich. Vorher war er nah ausgefranst und hatte Flecken. Er gleitet weiter, wenn du Land gewinnst, statt zu springen. Damit er keine Leistung kostet, sammelt er die Änderungen und zeichnet nur, was sich ändert; auf dem Handy rückt er in einem Schritt nach. Was du sehen kannst, bleibt gleich. Hier greifst du alle 20 s Varnholm an, dabei weicht der Nebel zurück.',
+      map: { w: 400, h: 200, seed: 974, rough: 8, shapes: [rect(20, 20, 380, 180)] },
+      me: { x: 80, y: 100, box: [0, 0, 130, 200], troops: 250000, gold: 1000000, build: [[UT.CITY, 80, 100, 8]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 100, box: [130, 0, 280, 200], troops: 60000 }, { name: 'Brenna', x: 330, y: 100, box: [280, 0, 400, 200], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [6, 20, function (Q) { if (Q.me.troops < 200000) Q.me.troops = 250000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.5, -1, -1, 0); }]
+    },
+    {
       n: 247, date: '24.12.2026', title: 'Stücke 4×4 ist Standard, die Front läuft', lang: true, pixel: true, zellen: true,
       text: 'Im Langen Spiel erobern Angriffe das Land jetzt immer in Stücken von 4×4 Feldern, auch im Mehrspieler. Beim Start kannst du «Stücke 4×4» ausschalten. Dazu rückt die Front laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. Hier greifst du alle 20 s Varnholm an.',
       map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },

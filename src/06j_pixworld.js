@@ -605,7 +605,7 @@
       const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(g.H / CS), F0f = S.tile;
       const c0 = Math.max(0, Math.floor(x0 * F0f / CS) - 2), r0 = Math.max(0, Math.floor(y0 * F0f / CS) - 2), c1 = Math.min(CW - 1, Math.ceil((x1 + 1) * F0f / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((y1 + 1) * F0f / CS) + 1);
       let f = 1;
-      for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
+      for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) f = (Math.imul(f, 31) + FG[y * CW + x]) | 0;
       return v + ':' + f + (S.fill ? 'F' : '');
     }
     return v + ':-' + (S.fill ? 'F' : '');
@@ -755,8 +755,8 @@
     if (FG) {
       const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(H / CS);
       const cx0 = Math.max(0, Math.floor(rx0 / CS) - 2), cy0 = Math.max(0, Math.floor(ry0 / CS) - 2), cx1 = Math.min(CW, Math.ceil(rx1 / CS) + 2), cy1 = Math.min(CH, Math.ceil(ry1 / CS) + 2);   // (round 6: two cells on, the B-spline of the fog's edge reaches that far)
-      const cw = cx1 - cx0, ch = cy1 - cy0, grid = new Uint8Array(cw * ch);
-      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) grid[y * cw + x] = FG[(cy0 + y) * CW + cx0 + x] ? 1 : 0;
+      const cw = cx1 - cx0, ch = cy1 - cy0, grid = new Float32Array(cw * ch);
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) grid[y * cw + x] = FG[(cy0 + y) * CW + cx0 + x] / 255;
       fog = { cs: CS, grid: grid, cx0: cx0, cy0: cy0, cw: cw, ch: ch };
     }
     const hid = g.human ? g.human.id : -1, mine = hid > 0 && t.lv < 2 && ownIn(own, rw * rh, hid), t0 = mine ? perf.now() : 0;
@@ -939,11 +939,12 @@ vec3 pal(int o) { return texelFetch(uPal, ivec2(o & 1023, o >> 10), 0).rgb; }
 vec3 sat(vec3 c, float s) { float y = (c.r + c.g + c.b) / 3.0; return clamp(y + (c - y) * s, 0.0, 1.0); }
 bool foe(int q, int o) { return q >= 0 && q != o; }
 const vec3 RIM = vec3(250.0, 248.0, 244.0) / 255.0;
-float fh(ivec2 p, int s) { uint h = uint(p.x) * 0x27d4eb2du ^ uint(p.y) * 0x165667b1u ^ uint(s) * 0x2c1b3c6du; h = (h ^ (h >> 15u)) * 0x85ebca6bu; h ^= h >> 13u; h *= 0xc2b2ae35u; h ^= h >> 16u; return float(h >> 8u) / 16777216.0; }
-float ns(vec2 p, int s) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); ivec2 q = ivec2(i);
-  return mix(mix(fh(q, s), fh(q + ivec2(1, 0), s), f.x), mix(fh(q + ivec2(0, 1), s), fh(q + ivec2(1, 1), s), f.x), f.y) * 2.0 - 1.0; }
-vec4 bs(float t) { float u = 1.0 - t; return vec4(u * u * u, 3.0 * t * t * t - 6.0 * t * t + 4.0, -3.0 * t * t * t + 3.0 * t * t + 3.0 * t + 1.0, t * t * t) / 6.0; }
-float fg(ivec2 p) { return texelFetch(uFog, clamp(p, ivec2(0), uFogN - 1), 0).r > 0.0 ? 1.0 : 0.0; }
+// the seen share round p (cells): the cubic B-spline over 4 × 4 cells, in four reads of the smoothed texture
+float seen(vec2 p) {
+  vec2 i = floor(p), t = p - i, u = 1.0 - t, a = u * u * u / 6.0, b = (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0, d = t * t * t / 6.0, c = 1.0 - a - b - d, g0 = a + b, g1 = c + d, n = vec2(uFogN);
+  vec2 h0 = (i - 0.5 + b / g0) / n, h1 = (i + 1.5 + d / g1) / n;
+  return g0.y * (g0.x * texture(uFog, h0).r + g1.x * texture(uFog, vec2(h1.x, h0.y)).r) + g1.y * (g0.x * texture(uFog, vec2(h0.x, h1.y)).r + g1.x * texture(uFog, h1).r);
+}
 vec4 realm(ivec2 p, float m) {
   if (m != 1.0 && m != 4.0) return vec4(0.0);
   int o = at(p);
@@ -992,20 +993,14 @@ vec4 realm(ivec2 p, float m) {
   }
   return dist <= 2 + uBandA ? vec4(st, max(uBA * 0.7, fa)) : vec4(uFill == 1 ? st : rgb, fa);
 }
+// (24.12.2026: a soft edge, the same as G.PixMap.fogVeil; before frayed by three layers of noise)
 vec4 fogged(ivec2 p, vec4 c) {
-  vec2 h = vec2(uA0 + p), f = (h + 0.5) / uK / uCS - 0.5; ivec2 i = ivec2(floor(f)); vec2 w = f - vec2(i);
-  float v = mix(mix(fg(i), fg(i + ivec2(1, 0)), w.x), mix(fg(i + ivec2(0, 1)), fg(i + ivec2(1, 1)), w.x), w.y);
-  if (v > 0.99) return c;
-  if (v > 0.01) {
-    vec4 X = bs(w.x), Y = bs(w.y); v = 0.0;
-    for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) v += fg(i + ivec2(x, y) - 1) * X[x] * Y[y];
-  }
-  if (v > 0.85) return c;
-  if (v > 0.15) v += ns(h / (6.0 * uK), 201) * 0.26 + ns(h / (2.5 * uK), 203) * 0.1 + ns(h / 3.0, 202) * 0.04;
-  if (v > 0.52) return c;
+  float s = 1.0 - smoothstep(0.08, 0.92, seen((vec2(uA0 + p) + 0.5) / uK / uCS - 0.5));
+  if (s <= 0.0) return c;
+  vec4 c0 = c;
   if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uTint * 0.25;
-  float ca = uLv > 0 ? c.a : c.a * 0.33, A = uFogA + ca * (1.0 - uFogA);
-  return vec4(mix(c.rgb, uFogC, uFogA / A), A);
+  float ca = uLv > 0 ? c.a : c.a * 0.33, A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
+  return vec4(mix(c0.rgb * c0.a, mix(c.rgb, uFogC, uFogA / A) * A, s) / a, a);
 }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -1064,6 +1059,13 @@ void main() {
     if (L.f.box[2] > L.f.box[0]) try { L.f.render(GLX.gl, now); } catch (e) { liveBad(e); } finally { glBack(); }
     L.sum += perf.now() - now;
   }
+  // how the fog may move (View.fogShow): 0 in small steps, 1 in one step (a phone, a slow device, no
+  // graphics card), 2 not now (the view zooms)
+  PW.fogCalm = function (now) {
+    const L = LIVE;
+    if (L.f && perf.now() - L.zAt < 300) return 2;
+    return SPARK || !L.f || L.bad || L.every > 1 || L.ms > G.Front.BEAT * LIVEPART ? 1 : 0;
+  };
   function liveBad(e) { LIVE.bad = true; if (typeof console !== 'undefined') console.warn('Grenze ohne Grafikkarte:', e.message); }
   // the tile painter's state again after passes of one's own
   function glBack() {
@@ -1103,7 +1105,7 @@ void main() {
     if (FG) {
       const CS = G.POST.cell, CW = viewObj.fogCW, CH = Math.ceil(g.H / CS), F = fieldsOf(t.lv);
       const c1 = Math.min(CW - 1, Math.ceil((t.tx + 1) * F / CS) + 1), r1 = Math.min(CH - 1, Math.ceil((t.ty + 1) * F / CS) + 1);
-      for (let y = Math.max(0, Math.floor(t.ty * F / CS) - 2); y <= r1; y++) for (let x = Math.max(0, Math.floor(t.tx * F / CS) - 2); x <= c1; x++) f = (f * 3 + (FG[y * CW + x] ? 1 : 0)) | 0;
+      for (let y = Math.max(0, Math.floor(t.ty * F / CS) - 2); y <= r1; y++) for (let x = Math.max(0, Math.floor(t.tx * F / CS) - 2); x <= c1; x++) f = (Math.imul(f, 31) + FG[y * CW + x]) | 0;
     }
     // (the neighbours too: their water makes the rim of the mask, liveMask)
     let nb = 0;
@@ -1157,9 +1159,10 @@ void main() {
       }
       const FG = viewObj.fogGrid, CS = G.POST.cell, fw = viewObj.fogCW, fh = Math.ceil(g.H / CS);
       if (FG && (L.fogN !== viewObj.fogScanN || L.fogG !== FG || !L.fogT)) {
-        const d = new Uint8Array(fw * fh); for (let i = 0; i < d.length; i++) d[i] = FG[i] ? 255 : 0;
         if (L.fogT) gl.deleteTexture(L.fogT);
-        L.fogT = G.Front.tex(gl, gl.R8, fw, fh, gl.RED, gl.UNSIGNED_BYTE, d); L.fogN = viewObj.fogScanN; L.fogG = FG;
+        L.fogT = G.Front.tex(gl, gl.R8, fw, fh, gl.RED, gl.UNSIGNED_BYTE, FG);
+        for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR);   // (FS_OVER: the B-spline in four reads)
+        L.fogN = viewObj.fogScanN; L.fogG = FG;
       }
       const F = fieldsOf(t.lv), rx = t.tx * F, ry = t.ty * F, rw = Math.min(F, g.W - rx), rh = Math.min(F, g.H - ry), hid = g.human ? g.human.id : -1;
       if (hid > 0 && (!e.sa || L.now - e.sa > S.ovBeat || !L.f.anim.length)) {   // (a flood over the fields: no more often than the overlays before)

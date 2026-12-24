@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 248 | 24.12. | Weicher Nebel | Auf der Pixel-Seite. Alle 20 s Angriff auf Varnholm: Der Nebel weicht mit weichem Rand zurück und gleitet, statt zu springen |
 | 247 | 24.12. | Stücke 4×4 ist Standard, die Front läuft | Auf der Pixel-Seite. Alle 20 s Angriff auf Varnholm: Die Front rückt laufend um ein paar Felder vor, nicht mehr in 10 Schüben pro Sekunde |
 | 246 | 24.12. | Pixel-Version: Klare Grenze und weicher Zoom | Nur auf der Pixel-Seite, mit «Stücke 4×4». Alle 20 s Angriff auf Varnholm: Die Grenze läuft in Stufen von einem Feld, keine Bögen und keine Schrägen, auf jeder Zoomstufe; das Mausrad fährt weich an und bremst weich |
 | 242 | 18.12. | Pixel-Version: Zoomen wie ein Fall auf die Erde | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht fällt alle 6 s von weit draussen bis nah und steigt wieder auf; Reichsfarbe und Grenze ändern sich stetig, nichts springt |

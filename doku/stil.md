@@ -48,7 +48,7 @@ Auftrag, Messung und Prüfung: `doku/archiv/pixel-auftrag-runde1-8.md` («Runde 
   - ein Paar am Platz;
   - zwei Gruppen im Park;
   - einer im Hof eines Wohnblocks.
-- **Gebiet und Nebel** (`overlay` in `src/06h_pixmap.js`): Gebiete enden seit 24.12.2026 genau an den Feldern, in Stufen von einem Feld (vorher runde Bögen; welches Reich ein Feld zeigt, entscheidet weiter der B-Spline über die Felder ringsum, einmal pro Feld in seiner Mitte), der Nebelrand ebenso (B-Spline über die Nebelzellen, Rauschen 0.26 / 0.1 / 0.04). Unter dem Nebel stehen keine Grenzlinien. Ein einzelnes Feld oder eine Linie eines Reichs behält einen Kern von 0.7 Feldern.
+- **Gebiet und Nebel** (`overlay` in `src/06h_pixmap.js`): Gebiete enden seit 24.12.2026 genau an den Feldern, in Stufen von einem Feld (vorher runde Bögen; welches Reich ein Feld zeigt, entscheidet weiter der B-Spline über die Felder ringsum, einmal pro Feld in seiner Mitte), der Nebelrand ist seit 24.12.2026 ein weicher Übergang (B-Spline über die Nebelzellen, ohne Rauschen, `G.PixMap.fogVeil`). Unter dem Nebel stehen keine Grenzlinien. Ein einzelnes Feld oder eine Linie eines Reichs behält einen Kern von 0.7 Feldern.
 - **Fluss:**
   - Ufer nur in der nahen Stufe (`RVA`, `rvOf`): Erde `#8e9071`, Schilf `#305234`/`#448549` in Büscheln, Steine `#898d95`; auch zwischen Feldern.
   - Mündung: Ein Meerfeld neben einem Flussfeld zählt für die geglättete Linie, so läuft der Fluss bis an die Küste. Nahe der Küste (bis 2 Kunstpixel) wird er an Land um bis zu 2 Kunstpixel breiter und färbt das erste Meerpixel neben sich, so durchbricht er die Küstenlinie.
