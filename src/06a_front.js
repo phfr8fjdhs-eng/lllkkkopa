@@ -6,8 +6,8 @@
 // has gone over (0..1, in the tempo of the front round it), and from the shares of the cells round it
 // each TILE gets the realm that has the most of it. So the front moves tile by tile, as if the game
 // reckoned in tiles, in a steady beat (Front.BEAT, ten steps a second, the game's own ticks), never
-// four tiles at once. Between the tiles the line runs straight or at 45 degrees (Front.CUT): no curves, no
-// squares, nothing that flows. Worked out on the graphics card, from one texel per cell. Display only:
+// four tiles at once. The line runs along the edges of the tiles, in steps of one tile (24.12.2026, Lenno:
+// «not so round, 1 × 1»; before it was cut at 45 degrees at the corners): no curves, nothing that flows. Worked out on the graphics card, from one texel per cell. Display only:
 // the game knows none of it.
 // Used by the far map (src/06b_gl.js) and the landscape (src/06j_pixworld.js), each with a Front of its own
 // (two WebGL contexts), marked in the same View.flush, so both show the same border.
@@ -159,18 +159,6 @@ int frontAt(vec2 pc) {
   int best = -1; float m = 0.0;
   for (int j = 0; j < n; j++) if (s[j] > m) { m = s[j]; best = int(id[j]); }
   return best;
-}
-`;
-  // The line between the tiles: the realm at a place q (in tiles, a tile's middle at a whole number), with
-  // fieldAt(tile) of the program. Straight along the tiles' edges; where a corner sticks out it is cut
-  // at 45 degrees from the middle of one edge to the middle of the next. Water (−1) has no say
-  Front.CUT = `
-int cutAt(vec2 q) {
-  ivec2 b = ivec2(floor(q)); vec2 w = q - vec2(b); ivec2 s = ivec2(w.x < 0.5 ? 0 : 1, w.y < 0.5 ? 0 : 1);
-  int n = fieldAt(b + s);
-  if (n < 0 || abs(w.x - float(s.x)) + abs(w.y - float(s.y)) <= 0.5) return n;
-  int h = fieldAt(b + ivec2(1 - s.x, s.y)), v = fieldAt(b + ivec2(s.x, 1 - s.y));
-  return h < 0 || v < 0 || h == n || v == n ? n : max(h, v);
 }
 `;
   function prog(gl, vs, fs) {

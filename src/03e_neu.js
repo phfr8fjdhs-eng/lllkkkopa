@@ -215,6 +215,15 @@
   }
   G.NEUES = [
     {
+      n: 246, date: '24.12.2026', title: 'Pixel-Version: Klare Grenze und weicher Zoom', lang: true, pixel: true, zellen: true,
+      text: 'Die Grenze läuft jetzt sauber den Feldern entlang, in Stufen von einem Feld, nicht mehr rund oder schräg. Das gilt auf jeder Zoomstufe, mit und ohne «Stücke 4×4». Der Zoom mit dem Mausrad fährt weich an und bremst weich, mehrere Klicks fliessen in eine Bewegung. An den Regeln ändert sich nichts. Hier greifst du alle 20 s Varnholm an; zoome dabei hinein und hinaus.',
+      map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },
+      me: { x: 80, y: 70, box: [0, 0, 105, 140], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 70, 8]] },
+      foes: [{ name: 'Varnholm', x: 150, y: 50, box: [105, 0, 240, 75], troops: 60000 }, { name: 'Brenna', x: 150, y: 100, box: [105, 75, 240, 140], troops: 60000 }],
+      allow: ALL, quest: none,
+      loop: [6, 20, function (Q) { if (Q.me.troops < 100000) Q.me.troops = 150000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.5, -1, -1, 0); }]
+    },
+    {
       n: 245, date: '23.12.2026', title: 'Pixel-Version: Beim Start ist die ganze Karte schon geladen', lang: true, pixel: true,
       text: 'Beim ersten Hineinzoomen fehlte die Landschaft bis zu einer Sekunde lang, weil sie erst dann gerechnet wurde. Jetzt lädt das Ladebild auf starken Computern die Landschaft der ganzen Karte, auf der Erde etwa 10 Sekunden lang. Danach ist sie überall sofort da. Auch auf dem Handy wird jetzt vorausgeladen, und die weite Karte sieht dort gleich aus wie auf dem Computer. Die Zeit, um den Startpunkt zu wählen, beginnt erst nach dem Laden. Hier siehst du das Ladebild kurz, danach kannst du gleich hineinzoomen.',
       map: { w: 260, h: 160, seed: 975, rough: 8, shapes: [circ(130, 80, 74)] },

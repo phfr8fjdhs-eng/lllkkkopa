@@ -904,8 +904,9 @@
     return !LIVE.soft;
   }
   const LOCS = typeof location !== 'undefined' ? location.search : '';
+  const EVERY0 = SPARK ? 2 : 1;
   const RB = [14, 7];   // the rim, as B in G.PixMap.overlay
-  // the realm + 1 of every tile (field) of a landscape tile with a rim, then of every art pixel (Front.CUT)
+  // the realm + 1 of every tile (field) of a landscape tile with a rim, then of every art pixel (that of its tile)
   const FS_FIELD = function () { return `#version 300 es
 precision highp float; precision highp int;
 uniform vec2 uF0; uniform float uC;
@@ -916,9 +917,7 @@ void main() { outO = uvec4(uint(frontAt((uF0 + gl_FragCoord.xy) / uC) + 1), 0u, 
 precision highp float; precision highp int;
 uniform highp usampler2D uFld; uniform vec2 uAt, uF0; uniform float uK;
 out uvec4 outO;
-int fieldAt(ivec2 p) { return int(texelFetch(uFld, p, 0).r) - 1; }
-${G.Front.CUT}
-void main() { outO = uvec4(uint(cutAt((uAt + gl_FragCoord.xy) / uK - uF0 - 0.5) + 1), 0u, 0u, 1u); }`; };
+void main() { outO = uvec4(texelFetch(uFld, ivec2(floor((uAt + gl_FragCoord.xy) / uK - uF0)), 0).r, 0u, 0u, 1u); }`; };
   const FS_OVER = `#version 300 es
 precision highp float; precision highp int;
 uniform highp usampler2D uO;       // the realm + 1 (0 water) of each art pixel, with the rim B
@@ -1037,16 +1036,17 @@ void main() {
     if (!liveOn(g, 0)) { if (L.f) liveFree(); return; }
     if (!L.f || L.f.g !== g) {
       liveFree();
-      L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = 1; L.gap = 16; L.slow = 0;
+      L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = EVERY0; L.gap = 16; L.slow = 0;
     }
     const now = perf.now();
-    // the pace: frames further apart than 1/25 s while the front moves: only every 2nd to 4th beat; quick ones: more often again
+    // the pace: frames further apart than 1/42 s while the front moves: only every 2nd beat, than 1/25 s
+    // up to every 4th; quick ones: more often again (24.12.2026: a phone always every 2nd, EVERY0)
     const dt = now - L.last; L.last = now;
     if (dt > 0 && dt < 1000 && L.f.anim.length && lv < 2) {
       L.gap += (dt - L.gap) * 0.1;
-      if (++L.n % 30 === 0) { if (L.gap > 40 && L.every < 4) { L.every++; L.slow = 0; }
+      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < 4 : L.gap > 24 && L.every < 2) { L.every++; L.slow = 0; }
         else if (L.gap > 80 && ++L.slow > 5 && !/[?&]live=1/.test(LOCS)) { L.bad = true; L.lazy = g; liveFree(); return; }   // (still under 13 pictures a second after some 20 s: the workers again)
-        else if (L.gap < 30 && L.every > 1) L.every--; }
+        else if (L.every > EVERY0 && L.gap < (L.every > 2 ? 30 : 18)) L.every--; }
     }
     // the front steps in its beat (Front.BEAT): between two beats no tile is worked out
     const bt = Math.floor(G.Front.beat(now) / L.every);

@@ -216,7 +216,7 @@ void main() {
   // ---- the pixel version's far map with «Stücke 4×4» (23.12.2026, Blackout: «above all the borders») ----
   // Before, a border was the tiles at it in a dark colour, so zoomed to 2 or 3 pixels per tile it ran in
   // stairs of squares. Now the lines are drawn on the screen: the realm at the place of the pixel by the
-  // rule of the landscape (Front.CUT: straight or at 45 degrees between the tiles of uShown), and a pixel
+  // rule of the landscape (along the edges of the tiles of uShown, in steps of one tile), and a pixel
   // whose neighbours a line's width away belong to another realm is border, as thin as the zoom needs.
   const FS_PIXS = `#version 300 es
 precision highp float; precision highp int;
@@ -227,9 +227,7 @@ uniform float uT, uTint, uW;       // uW: the line's width on each side, in tile
 in vec2 vUV;
 out vec4 outc;
 int at(ivec2 l) { return int(texelFetch(uShown, clamp(l, ivec2(-1), uSz) + 1, 0).r) - 1; }
-int fieldAt(ivec2 l) { return at(l); }
-${G.Front.CUT}
-int vote(vec2 p) { return cutAt(p - 0.5); }
+int vote(vec2 p) { return at(ivec2(floor(p))); }
 void main() {
   vec4 old = texture(uColor, vUV);
   vec2 p = vUV * vec2(uSz); ivec2 l = ivec2(floor(p));

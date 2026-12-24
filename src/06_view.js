@@ -1270,11 +1270,15 @@
     this.zPrev = c.z;   // a jump to the whole map, not a zoom in motion: the names stay
   };
   // Smooth zoom (10.12.2026, «zooming stutters and is too slow»): the wheel and the keys set a zoom to
-  // reach (cam.zt), and View.draw glides there, about 0.15 s, the same at any frame rate (glideStep).
+  // reach (cam.zt), and View.draw glides there, about 0.2 s, the same at any frame rate (glideStep).
   // Steps come in a queue (zq) and are taken once per frame: several clicks in a row, or many wheel
   // events in one frame, add up and glide in one go. The point under the mouse stays under it all the
   // way. On the pixel page the glide runs on the zoom wanted (cam.zw); clampCam snaps as before.
-  const ZOOM_TAU = 50;   // ms: e^(-150 / 50) = 5 % of the way left after 0.15 s
+  // 24.12.2026: a critically damped spring instead of «a share of the way left» (that shot off at full
+  // speed at every click): it starts and stops softly, never swings over, and keeps its speed (cam.zv)
+  // when further clicks move the goal, so they flow into one motion. Measured on an RTX 3070 Ti: the largest
+  // change of speed from one frame to the next 0.20 instead of 0.83 of the top speed.
+  const ZOOM_W = 0.026;   // per ms: how stiff; 5 % of the way left after some 0.18 s
   View.prototype.zoomGlide = function (sx, sy, f) {
     const q = this.zq || (this.zq = { f: 1, sx: 0, sy: 0, n: 0 });
     q.f *= f; q.sx = sx; q.sy = sy; q.n++;
@@ -1290,7 +1294,7 @@
     if (!this.map) return;
     if (q && q.n) {
       const zw = c.zw !== undefined && c.zs === c.z ? c.zw : c.z, zr = this.zoomRange();
-      if (c.zt === undefined) { c.zg = zw; this.zLast = now; }
+      if (c.zt === undefined) { c.zg = c.z; c.zv = 0; this.zLast = now; }   // (from what is seen, not from the zoom wanted: no jump in the first frame)
       c.zt = within((c.zt !== undefined ? c.zt : zw) * q.f, zr[0], zr[1]);
       // the pixel page stands on whole stages above the far one (PixWorld.snap): each click goes at least
       // to the next of them, never back onto the stage it stands on (13.12.2026, «zooming is stuck»)
@@ -1312,9 +1316,10 @@
       c.ax = q.sx; c.ay = q.sy; q.f = 1; q.n = 0; this.fly = null;
     }
     if (c.zt === undefined) return;
-    const dt = within(now - this.zLast, 0, 100), k = 1 - Math.exp(-dt / ZOOM_TAU), l = Math.log(c.zt / c.zg);
+    const dt = within(now - this.zLast, 0, 100), l = Math.log(c.zg / c.zt), j = (c.zv + ZOOM_W * l) * dt, e = Math.exp(-ZOOM_W * dt), l2 = (l + j) * e;
     this.zLast = now;
-    c.zg = Math.abs(l * (1 - k)) < 0.002 ? c.zt : c.zg * Math.exp(l * k);
+    c.zv = (c.zv - ZOOM_W * j) * e;   // (the exact way of the spring over dt, so long frames change nothing)
+    c.zg = Math.abs(l2) < 0.002 && Math.abs(c.zv) < 0.0002 ? c.zt : c.zt * Math.exp(l2);
     // the map point under the anchor now, put back under it at the new zoom (so a pan with the keys meanwhile stays)
     const ax = c.ax - this.cw / 2, ay = c.ay - this.ch / 2, wx = ax / c.z + c.x, wy = ay / c.z + c.y;
     c.z = c.zg; this.clampCam();
@@ -1367,7 +1372,7 @@
     const zr = this.zoomRange(), to = pw.snap(pw.K(this.game), c.z, this.dpr, zr[1]);
     this.zFree = 'settle';
     if (Math.abs(to - c.z) < 1e-6 * to) { this.zFree = false; this.clampCam(); return; }
-    c.zg = c.z; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
+    c.zg = c.z; c.zv = 0; c.zt = to; c.ax = sx !== undefined ? sx : this.cw / 2; c.ay = sy !== undefined ? sy : this.ch / 2; this.zLast = performance.now();
   };
   // Where the mouse rests, or the point between two fingers (-1: neither), in CSS pixels of the view, and
   // since when: the landscape of the pixel page is made ahead there (PixWorld aimAt, 15.12.2026)

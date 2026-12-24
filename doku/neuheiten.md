@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 246 | 24.12. | Pixel-Version: Klare Grenze und weicher Zoom | Nur auf der Pixel-Seite, mit «Stücke 4×4». Alle 20 s Angriff auf Varnholm: Die Grenze läuft in Stufen von einem Feld, keine Bögen und keine Schrägen, auf jeder Zoomstufe; das Mausrad fährt weich an und bremst weich |
 | 242 | 18.12. | Pixel-Version: Zoomen wie ein Fall auf die Erde | Nur auf der Pixel-Seite. Gleiche Karte wie 196, die Ansicht fällt alle 6 s von weit draussen bis nah und steigt wieder auf; Reichsfarbe und Grenze ändern sich stetig, nichts springt |
 | 245 | 23.12. | Pixel-Version: Beim Start ist die ganze Karte schon geladen | Nur auf der Pixel-Seite. Das Ladebild erscheint einmal kurz; danach hineinzoomen: Die Landschaft steht sofort da |
 | 244 | 23.12. | Der Keil bleibt nicht mehr stecken | Mit «Stücke 4×4», Pixel-Seite. Alle 40 s ein Keil gegen Varnholm: Er muss ohne langen Stillstand bis zum Ziel laufen; Pfeil gerade, darunter die Stücke, die noch fallen |

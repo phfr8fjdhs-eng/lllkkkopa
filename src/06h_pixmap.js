@@ -2636,9 +2636,8 @@
     };
     const LND = m.lnd || null;
     // plan 5, step 1.5: with cells (m.cell tiles a side, the game's switch «Stücke») the land changes hands a
-    // cell at a time; the same rounding then runs over the cells, so a stair of cells becomes a curve. A
+    // cell at a time; the same rounding then runs over the cells, so a stair of cells becomes a calmer line. A
     // cell's realm: that of its first land tile in the window, water −1
-    let kk = k;
     if (m.cell) {
       const C = m.cell, gx0 = Math.floor(rx0 / C), gy0 = Math.floor(ry0 / C), gw = Math.ceil((rx0 + rw) / C) - gx0, gh = Math.ceil((ry0 + rh) / C) - gy0, CG = new Int32Array(gw * gh).fill(-1);
       for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
@@ -2648,29 +2647,32 @@
         if (CG[c] === -1) CG[c] = own[i];
       }
       at = function (x, y) { x -= gx0; y -= gy0; x = x < 0 ? 0 : x >= gw ? gw - 1 : x; y = y < 0 ? 0 : y >= gh ? gh - 1 : y; return CG[y * gw + x]; };
-      kk = k * C;
     }
     // 1. the realm of every art pixel. Round 6: weighed over the 4 × 4 tiles round it with a cubic
     // B-spline (a soft round kernel), the tile it lies on a little more (+0.12, so a single tile or a
     // line one tile wide stays), the heaviest wins: realms end in round curves at the art pixels, no
     // stairs of tiles, no star at the start (only the picture; the game's tiles stay)
+    // 24.12.2026 (Lenno: «not so round, 1 × 1»): asked once per TILE, at its middle, and the whole tile
+    // shows that realm: the same calm course, in steps of one tile, edges straight. Also far fewer
+    // questions (near 81 art pixels a tile): the same rule as the shaders (FS_FIELD in 06j_pixworld.js)
     const BS = function (t, q) { const u = 1 - t; return q === 0 ? u * u * u / 6 : q === 1 ? (3 * t * t * t - 6 * t * t + 4) / 6 : q === 2 ? (-3 * t * t * t + 3 * t * t + 3 * t + 1) / 6 : t * t * t / 6; };
     const WX = new Float64Array(4), WY = new Float64Array(4), CO = new Int32Array(16), CW = new Float64Array(16), CO2 = new Int32Array(64), CW2 = new Float64Array(64);
     const BW = function (u) { u = u < 0 ? -u : u; return u < 1 ? (4 - 6 * u * u + 3 * u * u * u) / 6 : u < 2 ? (2 - u) * (2 - u) * (2 - u) / 6 : 0; };   // the cubic B-spline by distance
-    for (let y = 0; y < bh2; y++) {
-      const fy = (ay0 + y - B + 0.5) / kk - 0.5, iy = Math.floor(fy), wy = fy - iy;
+    const C1 = m.cell || 1, tx0 = Math.floor((ax0 - B + 0.5) / k), ty0 = Math.floor((ay0 - B + 0.5) / k), tw = Math.floor((ax0 + aw + B - 0.5) / k) - tx0 + 1, th = Math.floor((ay0 + ah + B - 0.5) / k) - ty0 + 1, TL = new Int32Array(tw * th);
+    for (let y = 0; y < th; y++) {
+      const fy = (ty0 + y + 0.5) / C1 - 0.5, iy = Math.floor(fy), wy = fy - iy;
       for (let q = 0; q < 4; q++) WY[q] = BS(wy, q);
       const ny = wy < 0.5 ? iy : iy + 1;
-      let pix = -1e9, pnx = 0, psame = false;   // (plan 5, 1.5: the art pixels of one tile or cell ask once)
-      for (let x = 0; x < bw2; x++) {
-        const fx = (ax0 + x - B + 0.5) / kk - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
+      let pix = -1e9, pnx = 0, psame = false;   // (plan 5, 1.5: the tiles of one cell ask once)
+      for (let x = 0; x < tw; x++) {
+        const fx = (tx0 + x + 0.5) / C1 - 0.5, ix = Math.floor(fx), wx = fx - ix, nx = wx < 0.5 ? ix : ix + 1, near = at(nx, ny);
         let same = true;
         if (ix === pix && nx === pnx) same = psame;
         else {
           for (let dy = -1; dy <= 2 && same; dy++) for (let dx = -1; dx <= 2; dx++) if (at(ix + dx, iy + dy) !== near) { same = false; break; }
           pix = ix; pnx = nx; psame = same;
         }
-        if (same) { O[y * bw2 + x] = near; continue; }
+        if (same) { TL[y * tw + x] = near; continue; }
         for (let q = 0; q < 4; q++) WX[q] = BS(wx, q);
         let n = 0;
         for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++) {
@@ -2712,8 +2714,14 @@
           const e = at(nx + 1, ny) === near, w = at(nx - 1, ny) === near, s2 = at(nx, ny + 1) === near, n2 = at(nx, ny - 1) === near;
           if (!(e || w || s2 || n2) || (e && w && !s2 && !n2) || (s2 && n2 && !e && !w)) best = near;
         }
-        O[y * bw2 + x] = best;
+        TL[y * tw + x] = best;
       }
+    }
+    const TX = new Int32Array(bw2);   // the tile column of each art pixel
+    for (let x = 0; x < bw2; x++) TX[x] = Math.floor((ax0 + x - B + 0.5) / k) - tx0;
+    for (let y = 0; y < bh2; y++) {
+      const r = (Math.floor((ay0 + y - B + 0.5) / k) - ty0) * tw, q = y * bw2;
+      for (let x = 0; x < bw2; x++) O[q + x] = TL[r + TX[x]];
     }
     // 2. tint, band, border on the land (round 11, block 2: by the stage)
     //  - far (stage 2 and up): every realm in a strong colour (fillFar) that covers the landscape
