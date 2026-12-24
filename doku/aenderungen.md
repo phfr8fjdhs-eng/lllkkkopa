@@ -62,6 +62,8 @@ Blackout: «wenn du jemanden angreifst, sind Ticks so wenig und dann auf einmal 
 - **Ladebild** (`ladeWarm`): bleibt, bis das Spiel dahinter 25 Bilder lang ruhig läuft, höchstens 8 s.
 - **Offen:** Schnelles Verschieben ganz nah zeigt am Rand kurz die gröbere Stufe (0.3 s in 3 s Verschieben). «Kacheln auf verschiedenen Ständen» bleibt ohne «Stücke 4×4» möglich (alter Weg).
 - **Test:** `node test/front.js` (liest nach jedem Bild, wo die Linie steht).
+## Baumenü und Ausbaukarte wieder mit flachen Zeichen (24.12.2026)
+Wunsch Blackout: die Symbole sahen aus «wie 3D», sie sollen wieder 2D und gut erkennbar sein. Die Bauleiste hatte die einfachen Zeichen schon seit dem 16.12.2026, jetzt auch das Baumenü (alle vier Gruppen) und die Ausbaukarte (`svg(icon)` in `src/07_ui.js`; `pxIcon` ist weg). Gilt im Langen Spiel und in der Pixel-Version. Die Modelle auf der Karte (nah) sind unverändert.
 
 ## Pixel-Version: Übergang der weiten Karte billig (19.12.2026, Szene 242)
 Lenno am MacBook: «es ist gar nicht smooth». Gemessen am PC wie ein MacBook (1440 × 900, Retina, Grafikkarten-Zeit mit `EXT_disjoint_timer_query_webgl2`): die weite Karte mit den zwei Durchgängen nach der Regel der Landschaft (`FS_PIXA`, `FS_PIXB`, Suche nach der nächsten Grenze bis 64 Pixel weit) kostete 3.1 bis 3.5 ms pro Bild, die Karte des normalen Spiels 0.2 bis 0.75 ms, schon auf einer RTX 3070 Ti; ein MacBook hat eine um ein Vielfaches schwächere Grafikkarte. Auf Retina liegen die Zoomstufen ausserdem halb so hoch (`z1 = K / 2 / dpr`), der teure Bereich begann dort schon bei Zoom 0.44.

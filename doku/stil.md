@@ -175,7 +175,7 @@ Gebäude können von Hand gezeichnet werden (z. B. in Aseprite) und gehen ohne C
 - **Animation (ein Takt für alles):** Schiffe schaukeln ±1 Pixel alle 0.8 s; Rauch aus jedem Fabrikschornstein; Radarschüsseln drehen (4 Bilder, 4 pro Sekunde); in Stadt E wechseln die beleuchteten Fenster alle 2 s. Hafenkran schwenkt noch nicht.
 - **Zielmarke** auf dem Deck: gewähltes Schiff oder eines mit Schaden.
 - **Einschläge:** Granate trifft: kleine Explosion (6 Bilder); daneben ins Wasser: Fontäne (3); Schiff zerstört: grosse Explosion (6). Das Sinken zeigt nur die Testseite (die Simulation sagt beim Untergang nicht, welches Schiff es war).
-- **Schienen** ab Zoom 6 von oben in den Farben der Palette, im Massstab der Karte; Baumenü und Ausbaukarte zeigen die Bilder (`G.PixDraw.iconImg`); die Bauleiste zeigt seit 16.12.2026 vorläufig wieder die einfachen Zeichen (siehe «Bauleiste»).
+- **Schienen** ab Zoom 6 von oben in den Farben der Palette, im Massstab der Karte; Bauleiste (seit 16.12.2026), Baumenü und Ausbaukarte (seit 24.12.2026) zeigen die einfachen flachen Zeichen, nie die 3D-Bilder der Modelle (Wunsch Blackout: man soll sie gut erkennen).
 
 ## Bug-Richtung (bis 29.11.2026)
 Seit 29.11.2026 nicht mehr gebraucht: Die Schiffe sind von oben in 8 Richtungen gezeichnet (unten). Früher:
