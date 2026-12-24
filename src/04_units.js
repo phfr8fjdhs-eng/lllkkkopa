@@ -56,15 +56,15 @@
     // ports and factories share one price ladder
     const c = (have === undefined ? p.cnt[type] : have) + (type === UT.PORT ? p.cnt[UT.FACTORY] : type === UT.FACTORY ? p.cnt[UT.PORT] : 0);
     switch (type) {
-      case UT.CITY: case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000);
+      case UT.CITY: case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000) * (this.lang ? Math.pow(G.LANG.cityUp, Math.max(0, c - 3)) : 1);   // «Langes Spiel»: goes on upwards (G.LANG.cityUp)
       case UT.DEFENSE: return Math.min(250000, (c + 1) * 50000);
-      case UT.SILO: return 3e6;   // 3x OpenFront (1M), deliberate
-      case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6);
+      case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, c)) : 3e6;   // 3x OpenFront (1M), deliberate
+      case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6) * (this.lang ? Math.pow(G.LANG.samUp, Math.max(0, c - 1)) : 1);
       case UT.CLOAK: return Math.min(500000, 150000 + c * 100000);   // Arsenal mode only, ours
-      case UT.WARSHIP: return Math.min(1e6, (c + 1) * 250000);
-      case UT.ATOM: return 750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] : 1);
-      case UT.CRUISE: return this.lang ? Math.round(350000 * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
-      case UT.HYDRO: return 5e6 * (this.lang ? G.LANG.nukeCost[UT.HYDRO] : 1);
+      case UT.WARSHIP: return Math.min(this.lang ? 5e6 : 1e6, (c + 1) * 250000);
+      case UT.ATOM: return Math.round(750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
+      case UT.CRUISE: return this.lang ? Math.round(350000 * G.LANG.arsUp * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
+      case UT.HYDRO: return Math.round(5e6 * (this.lang ? G.LANG.nukeCost[UT.HYDRO] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
       case UT.MIRV: return (25e6 + 15e6 * (this.mirvs || 0)) * (this.lang ? G.LANG.nukeCost[UT.MIRV] : 1);   // every MIRV launched in this game makes the next one dearer
       case UT.LASER: return 600000;
       case UT.CLUSTER: case UT.BUNKER: case UT.THERMO: case UT.SRBM: return G.LANG.price[type];
@@ -402,6 +402,7 @@
       }
       res.silo = s.silo;
     }
+    if (this.lang && p.gifts && p.gifts[type] > 0) { res.cost = 0; res.gift = true; }   // delivered by an ally (giveArms)
     if (p.gold < res.cost) { res.why = 'Zu wenig Gold'; return res; }
     res.ok = true;
     return res;
@@ -412,6 +413,8 @@
     const c = this.buildCheck(p, type, tile, cls, fresh, pick);
     if (!c.ok) return null;
     p.gold -= c.cost;
+    if (this.lang && c.gift) this.giftUsed(p, type);
+    else if (this.lang && G.LANG.bombUp[type]) { const s = p.shot || (p.shot = {}); s[type] = (s[type] | 0) + 1; }
     let u;
     if (type <= UT.CLOAK) {
       u = this.newUnit(type, p, c.tile);
@@ -452,7 +455,9 @@
   // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
   Game.prototype.upCost = function (p, u, i) {
     if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.radarUp * (this.has(p, 'radB') ? 0.6 : 1));
-    return this.cost(p, u.type, p.cnt[u.type] + (i || 0));
+    const c = this.cost(p, u.type, p.cnt[u.type] + (i || 0));
+    // «Langes Spiel»: the higher the building already, the dearer its next level (G.LANG.lvUp)
+    return this.lang && G.isStation(u.type) ? Math.round(c * Math.pow(G.LANG.lvUp, u.level - 1 + (i || 0))) : c;
   };
   Game.prototype.upgrade = function (p, u) {
     if (!this.canUpgrade(p, u)) return false;

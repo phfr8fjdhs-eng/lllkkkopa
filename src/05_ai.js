@@ -40,7 +40,7 @@
     let troops = p.troops - g.maxTroops(p) * (target ? this.reserve : this.expand);
     // «Langes Spiel», plan 4: war costs gold; a nation sends no more than it can keep supplied for
     // G.AI_WAR_SECS seconds (src/04c_lang.js, warCost)
-    if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target) * G.AI_WAR_SECS));
+    if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
     if (troops < 1) return false;
     return !!g.attack(p, target ? target.id : 0, troops, -1);
   };
@@ -480,7 +480,7 @@
         const k = u.level * (u.type === UT.PORT ? 1 : 3);
         if (k < bk) { bk = k; best = u; }
       }
-      if (best && p.gold >= g.cost(p, best.type) * 1.3 && g.upgrade(p, best)) return;
+      if (best && p.gold >= g.upCost(p, best) * 1.3 && g.upgrade(p, best)) return;
     }
   };
 

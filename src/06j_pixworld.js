@@ -59,11 +59,16 @@
   // the stage for a zoom: device pixels per art pixel of the full size
   PW.stage = function (K, z, dpr) {
     const d = z * dpr / K;
-    if (d >= 1 - 1e-6) return 0;
+    if (d >= NEAR - 1e-6) return 0;
     let lv = 1;
     while (lv < 7 && d * (1 << lv) < 1 - 1e-6) lv++;
     return lv;
   };
+  // 24.12.2026 (Lenno: «the new zoom comes too early, mountains and fields only quite near»): the near look of
+  // the landscape begins S.nearAt times further in than one device pixel per art pixel; until there the calm
+  // middle stage, twice as large. The towns, rails and ships keep their own stage (artStage) and come as before.
+  const NEAR = S.nearAt || 1;
+  PW.artStage = function (K, z, dpr) { return z * dpr / K >= 1 - 1e-6 ? 0 : PW.stage(K, z, dpr); };
   // The zooms the camera may stand at: n device pixels per art pixel at stage 0, 1, 2; below that
   // free (the overview is drawn smoothed). Snap to the nearest (in steps of the logarithm).
   // 15.12.2026 («outside the zoom is clean, but a little in and it jumps right in»): the far stage
@@ -967,7 +972,7 @@ vec4 realm(ivec2 p, float m) {
   int dist = int(d);
   vec3 rgb = pal(o), dk = rgb * 0.55, st = sat(rgb, uSat);
   if (mine) {
-    float fa = uTint;
+    float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
     if (uHasSmall == 1) {
       ivec2 s = ivec2(floor((vec2(uA0 + p) + 0.5) / uK)) - uR0; bool sm = false;
       for (int k = 0; k < 9 && !sm; k++) { ivec2 q = s + ivec2(k % 3 - 1, k / 3 - 1); if (q.x >= 0 && q.y >= 0 && q.x < uRN.x && q.y < uRN.y && texelFetch(uSmall, q, 0).r > 0.0) sm = true; }
@@ -982,7 +987,7 @@ vec4 realm(ivec2 p, float m) {
     if (uLv == 0 && dist <= uBwA + 1) return vec4(dk, 1.0);
     float k0 = d - float(uBwA) - 1.0;
     if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), 0.95 - 0.45 * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
-    return ca > fa ? vec4(st, ca) : vec4(rgb, fa);
+    return ca > fa ? vec4(st, ca) : vec4(uFill == 1 ? st : rgb, fa);
   }
   float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
   if (other != uH && dist == 1) return vec4(dk, 1.0);
@@ -1847,7 +1852,7 @@ void main() {
       // ready when the zoom gets there, not a moment after it stopped
       // 17.12.2026: zooming in onto the middle stage, the near one round the anchor as well (a few tiles, after
       // the middle stage's): a near tile takes some 100 ms, and the next click is often there before
-      if (!AIM.out && AIM.lv === 1 && !SPARK) { const K = PW.K(g), z0 = K / DPR, hw = VW / z0 / 2, hh = VH / z0 / 2; askAhead(g, 0, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 125, 30); }
+      if (!AIM.out && AIM.lv === 1 && !SPARK) { const K = PW.K(g), z0 = K * NEAR / DPR, hw = VW / z0 / 2, hh = VH / z0 / 2; askAhead(g, 0, v.F, Math.max(0, AIM.ax - hw), Math.max(0, AIM.ay - hh), Math.min(g.W, AIM.ax + hw), Math.min(g.H, AIM.ay + hh), AIM.ax, AIM.ay, 125, 30); }
       if (AIM.out && 1 < S.plainLv) { const e = bandView(g, AIM.ax, AIM.ay); askAhead(g, 1, v.F, e[0], e[1], e[2], e[3], AIM.ax, AIM.ay, 120, SPARK ? S.aheadPhone : AHEADM); }
       return;
     }
@@ -2315,11 +2320,10 @@ void main() {
   // 17.12.2026: the share of the near look at zoom z: 0 at the middle stage (K / 2 device pixels per field),
   // 1 at the near one (K), smooth between (smoothstep of the logarithm, no kink where it starts or ends)
   function zoomBlend(K, z, dpr) {
-    const u = Math.log2(z * dpr * 2 / K);
-    if (u <= 0) return 0;
-    if (u >= 1) return 1;
-    return u * u * (3 - 2 * u);
+    return share(Math.log2(z * dpr * 2 / K / NEAR));
   }
+  function share(u) { return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); }
+  PW.artBlend = function (K, z, dpr) { return share(Math.log2(z * dpr * 2 / K)); };   // (the towns over their signs)
   PW.zoomBlend = zoomBlend;
   // 17.12.2026, 18.12.2026 (Lenno: «ganz aussen die alte Karte … je näher desto ähnlicher wie nahe»): how the far map
   // of the graphics card (src/06b_gl.js FS_PIXM) looks at zoom z. far: the share of the map of the normal game, 1 out to

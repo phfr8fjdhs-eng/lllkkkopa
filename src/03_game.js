@@ -57,7 +57,7 @@
   //            slower (to `railFade` of the decay on the line itself)
   //   min/max  range of the momentum an attack can start with
   G.MOMENTUM = { decay: 0.012, stop: 0.25, slow: 0.5, stall: 200, rest: 300, mass: 0.25, rail: 0.15, railFade: 0.6, min: 0.55, max: 1.5 };
-  G.THRUST = { widths: [0, 30, 12], max: 4, pull: 1.2, ring: 0.6, speed: 0.5, flank: 3, deep: 4, hold: 1.5, fan: 0.45, nose: 1, crowd: 2, dirShare: 0.6, search: 250000 };
+  G.THRUST = { widths: [0, 30, 12], max: 6, pull: 1.2, ring: 0.6, speed: 0.5, flank: 3, deep: 4, hold: 1.5, fan: 0.45, nose: 1, crowd: 2, dirShare: 0.6, search: 250000 };
   G.UNAME = ['Stadt', 'Verteidigungs\u00ADposten', 'Hafen', 'Raketensilo', 'Flugabwehr', 'Fabrik', 'Tarnturm', 'Zerstörer', 'Boot',
     'Handelsschiff', 'Zug', 'Granate', 'Abwehrrakete', 'Atombombe', 'Wasserstoff\u00ADbombe', 'MIRV', 'Sprengkopf', 'Marschflug\u00ADkörper', 'Satelliten\u00ADstrahl',
     'Streubombe', 'Bunker\u00ADbrecher', 'Thermobare Bombe', 'Kurzstrecken\u00ADrakete', 'Bomber', 'Tarnbomber', 'Aufklärungs\u00ADflugzeug', 'Abfangjäger'];
@@ -141,8 +141,24 @@
   //           an own plane in the air lifts the fog planeSee x S tiles around it (only for the eye)
   //   post*   defence posts: radius x postR, losses x (postLoss[0] + postLoss[1] x level), time
   //           x (1 + postTime x level), and a tile they cover counts as at least postDens dense
+  // 24.12.2026 (Lenno: «it is mass again … everything must scale upwards … wars only early or long planned»;
+  // doku/plan-4-wirtschaft.md, «Umbau 24.12.»; ideas: Civilization and Stellaris (each further city and tile
+  // dearer), Hearts of Iron (planning bonus, attacks worn out by size), upkeep of wars as in Supremacy 1914):
+  //   cityUp    the ladder of cities (and ports with factories) goes on after 1M: x cityUp per level owned
+  //   lvUp      a level more in one building: x lvUp per level it has already
+  //   siloUp, samUp   the same for silos and air defences; bombUp: every bomb of a kind you fired makes
+  //             your next one dearer; arsUp: price of the other weapons against before
+  //   rampFrom, rampSpan  the war gets hard between these ticks of play (langRamp 0 to 1)
+  //   warRamp   the gold of an attack: x 1 to 1 + warRamp with the ramp
+  //   frontLoss, frontPace  a whole-front attack on a nation or player at full ramp: losses x (1 + frontLoss),
+  //             pace x (1 - frontPace); a wedge or section is spared
+  //   gross     share of the world's land at which a realm's attacks run at half pace (langGross)
+  //   prepTicks, prepLoss, prepTime, prepMom  a planned arrow ripens for prepTicks: losses, time less, more momentum
   G.LANG = {
-    world: 0.5, pixSea: 0.6, air: 0.4, march: 40, rail: [0.3, 0.5, 0.8], seeCells: 2,
+    cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.15, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
+    rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
+    prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4,
+    world: 0.5, pixSea: 0.6, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
@@ -153,9 +169,9 @@
     samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5, abmPlane: 3, abmStealth: 5, bombShare: 0.25,
     cityHit: { 13: 0.5, 14: 1, 16: 0.25, 21: 0.35 }, evacDie: 0.33, evacStop: 600, evacBack: 1800, evacHold: 900, shelterCost: 250000, shelter: 0.5,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
-    nukeCost: { 13: 8, 14: 8, 15: 4 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
+    nukeCost: { 13: 12, 14: 12, 15: 8 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
     outlaw: 6000, outlawHit: 1.25,
-    price: { 19: 400000, 20: 600000, 21: 1500000, 22: 500000 },
+    price: { 19: 800000, 20: 1200000, 21: 3000000, 22: 1000000 },
     range: { 22: 150, 17: 300, 19: 300, 20: 300, 21: 300, 13: 800, 14: 1500 }, rangeW: 2400,
     share: 0.25, cruiseHeat: 0.25, cruiseCool: 300, srbmSpeed: 4, srbmSeen: 0.25,
     // Paket 3: fog, reconnaissance, alliances, bases
@@ -166,7 +182,7 @@
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
-    fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 600000, 24: 2000000, 25: 200000 },
+    fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
     // Paket 6: the navy (doku/langes-spiel.md)
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
@@ -182,7 +198,7 @@
     // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
     // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
     troopBase: 150000,
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.4, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 300000, gold: 1.5, cityGold: 3,
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -209,7 +225,7 @@
     // bots too) runs at attackPace of the usual pace (G.PACE.attack, all versions); free land keeps
     // it. And one attack takes from a realm of at least capFrom tiles at most capShare of its land per
     // second (paceOf, capOf)
-    attackPace: 0.6, capFrom: 3000, capShare: 0.03,
+    attackPace: 0.5, capFrom: 3000, capShare: 0.03,
     // (17.12.2026, against ping-pong: test/pingpong.js) all attacks together take at most lossMax of a
     // realm's land per second, at least one tile a tick (realmRoom); below capFrom the cap of one
     // attack ends, and a realm just under it could fall in a second to several large attacks
@@ -1123,7 +1139,7 @@
   // counter-attack, a third party taking land) only makes the real thrust do a little worse.
   //   reach: share of the way it gets (0..1), left: troops left when the goal falls (0 if it does
   //   not), secs: seconds until then, counted: tiles taken until then, tiles, len.
-  Game.prototype.thrustEstimate = function (p, route, troops) {
+  Game.prototype.thrustEstimate = function (p, route, troops, prep) {
     const tid = this.owner[route.goal], t = tid ? this.players[tid] : null, CB = G.COMBAT, map = this.map, W = this.W, H = this.H;
     const own = this.owner, pid = p.id, mg = map.mag;
     const tp = t ? t.post : null;
@@ -1158,11 +1174,11 @@
       }
     };
     for (const b of p.border) add(b);
-    const pace = this.paceOf(t), step = G.THRUST.speed * pace, defer = [], MO = G.MOMENTUM;
+    const pace = this.paceOf(t), step = G.THRUST.speed * pace, defer = [], MO = G.MOMENTUM, WAR = this.warMul(p, t, true, prep || 0);
     let capC = 0;   // «Langes Spiel»: the share of a tile left over of the cap, as tickAttack (capOf)
     let next, left = troops, count = 0, head = start, limit = start, carry = 0, reach = 0, done = false, won = false;
     // momentum as the fight has it (switch `schwung`): starts where the thrust breaks in
-    const mom0 = this.schwung && t ? this.momentumStart(p, [route.entry]) : -1;
+    const mom0 = this.schwung && t ? this.momentumStart(p, [route.entry]) * (1 + (this.lang ? G.LANG.prepMom * (prep || 0) : 0)) : -1;
     let mom = mom0;
     for (; T < 3000 && !done; T++) {
       limit = Math.max(limit - step, next !== undefined && next < head - 3 * step ? next : head - 3 * step); next = undefined;   // (as tickAttack)
@@ -1208,6 +1224,7 @@
             const k = Math.max(mom, MO.slow);
             loss /= Math.sqrt(k); used /= Math.min(1.25, k);
           }
+          loss *= WAR.loss; used *= WAR.time;
           const gone = Math.min(tT, D);
           tT -= gone; tN--;
           if (cs) { cs.c = Math.max(0, cs.c - gone); cs.n--; }
@@ -1518,6 +1535,7 @@
     at.next = undefined;
     const headLimit = aimed ? at.limit : 0;
     const room = t && this.lang ? this.realmRoom(t) : null;   // what t may still lose this tick to all attacks
+    const WAR = this.warMul(a, t, narrow, at.prep || 0);
     let guard = 0;
     while (budget > 0) {
       if (room && t.lossN >= room) { budget = 0; break; }
@@ -1621,6 +1639,7 @@
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
+        loss *= WAR.loss; used *= WAR.time;
         if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
         else t.troops = Math.max(0, t.troops - kc * dAvg);
       } else {
@@ -2295,6 +2314,9 @@
         if (!chk.ok) return chk.why || 'Nicht möglich';
         return this.build(p, c.u, c.t, cls, !!c.fresh, pick) ? '' : 'Nicht möglich';
       }
+      case 'prep': return this.lang ? this.setPrep(p, c.t) : 'Nicht möglich';
+      case 'off': return this.lang ? this.offensive(p, c.list, c.salvo, r) : 'Nicht möglich';
+      case 'arms': return this.lang && q ? this.giveArms(p, q, c.u | 0) : 'Nicht möglich';
       case 'salvo': return this.lang ? this.salvo(p, c.list) : 'Nicht möglich';
       case 'peace': return this.lang && q && q !== p ? this.offerPeace(p, q) : 'Nicht möglich';
       case 'spy': return this.lang && q && q !== p ? this.sendSpy(p, q) : 'Nicht möglich';
@@ -2335,7 +2357,7 @@
       }
       case 'renew': return q && this.renewAlliance(p, q) ? '' : 'Nicht möglich';
       case 'break': return q && this.breakAlliance(p, q) ? '' : 'Nicht möglich';
-      case 'don': return q && this.donate(p, q, c.g === 'gold' ? 'gold' : 'troops', c.g === 'gold' ? Math.floor(Math.min(p.gold, 1e9) * 0.1) : p.troops * r) ? '' : 'Nicht möglich';
+      case 'don': return q && this.donate(p, q, c.g === 'gold' ? 'gold' : 'troops', c.g === 'gold' ? Math.floor(Math.min(p.gold, 1e9) * (this.lang && c.r ? r : 0.1)) : p.troops * r) ? '' : 'Nicht möglich';
       case 'emb': if (!q) return 'Nicht möglich'; if (c.on) p.embargo.add(q.id); else p.embargo.delete(q.id); return '';
     }
     return 'Nicht möglich';

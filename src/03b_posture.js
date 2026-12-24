@@ -266,7 +266,12 @@
     this.postRails();
     heap.clear(); list.length = 0;
     let i = 0;
-    for (const c of cells.values()) { c.d = 1e18; c.to = null; c.ec = 0; c.ix = i++; c.done = false; list.push(c); }
+    // (24.12.2026: each cell's place in the list on a grid of the whole map, instead of eight lookups in the
+    // Map per cell; the marks of earlier calls lie below `b0`. Same steps in the same order, same result.)
+    const at = this.postAt && this.postAt.length === CW * this.CH ? this.postAt : (this.postAt = new Int32Array(CW * this.CH));
+    if (!(this.postB0 > 0) || this.postB0 > 2e9) { at.fill(0); this.postB0 = 1; }
+    const b0 = this.postB0, nAll = CW * this.CH; this.postB0 += cells.size;
+    for (const c of cells.values()) { c.d = 1e18; c.to = null; c.ec = 0; at[c.id] = b0 + i; c.ix = i++; c.done = false; list.push(c); }
     for (let k = 0; k < from.length; k++) { from[k].d = 0; heap.push(0, from[k].ix); }
     const cr = this.cellRail, base = this.lang ? G.LANG.march * (this.has(p, 'blitz') ? 0.8 : 1) : BASE, rk = this.lang && this.has(p, 'heer2') ? 0.7 : 1;
     while (heap.n > 0) {
@@ -277,8 +282,10 @@
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           if ((!dx && !dy) || cx + dx < 0 || cx + dx >= CW) continue;
-          const nid = id + dy * CW + dx, o = cells.get(nid);
-          if (!o || o.done) continue;
+          const nid = id + dy * CW + dx;
+          if (nid < 0 || nid >= nAll || at[nid] < b0) continue;
+          const o = list[at[nid] - b0];
+          if (o.done) continue;
           const e = base * (sc + this.cellSlow(nid) * (cr[nid] < 1 ? cr[nid] * rk : 1)) / 2 * (dx && dy ? 1.414 : 1);
           const nd = c.d + e;
           if (nd < o.d) { o.d = nd; o.to = c; o.ec = e; heap.push(nd, o.ix); }

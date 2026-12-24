@@ -107,6 +107,17 @@
       links.get(e.a.id).push(e.b.id); links.get(e.b.id).push(e.a.id);
     };
     for (const e of this.rails) tie(e);
+    // with `bahn` only who hangs together counts (a tree, one way to every station): kept as lists that
+    // are joined, not searched anew for every factory (24.12.2026: 300 factories, 1000 stations)
+    const group = new Map();
+    const groupOf = function (id) { let l = group.get(id); if (!l) group.set(id, l = [id]); return l; };
+    const join = function (e) {
+      let a = groupOf(e.a.id), b = groupOf(e.b.id);
+      if (a === b) return;
+      if (a.length < b.length) { const c = a; a = b; b = c; }
+      for (const id of b) { a.push(id); group.set(id, a); }
+    };
+    if (this.bahn) for (const e of this.rails) join(e);
     const hopsFrom = function (id) {      // how many tracks away every connected station is
       const hop = new Map([[id, 0]]);
       let frontier = [id];
@@ -129,13 +140,13 @@
         if (d <= range2) near.push({ s: s, d: d });
       }
       near.sort(function (m, n) { return m.d - n.d || m.s.id - n.s.id; });
-      let hop = hopsFrom(f.id);
+      let hop = this.bahn ? null : hopsFrom(f.id);
       for (let i = 0; i < near.length; i++) {
-        const s = near[i].s, far = hop.get(s.id);
+        const s = near[i].s, far = this.bahn ? (groupOf(s.id) === groupOf(f.id) ? 1 : undefined) : hop.get(s.id);
         if (far !== undefined && (this.bahn || far <= HOPS)) continue;     // with `bahn` a tree: one way to every station
         // join it to the closest station that is already part of this factory's network
         let from = f, bd = near[i].d;
-        if (far === undefined) for (const id of hop.keys()) {
+        if (far === undefined) for (const id of this.bahn ? groupOf(f.id) : hop.keys()) {
           const c = byId.get(id);
           if (!c || c === f) continue;
           const d = (c.x - s.x) * (c.x - s.x) + (c.y - s.y) * (c.y - s.y);
@@ -172,7 +183,7 @@
         }
         const e = { key: key, a: from, b: s, path: path, x0: x0, x1: x1, y0: y0, y1: y1 };
         this.rails.push(e); this.railKeys.set(key, e);
-        tie(e); hop = hopsFrom(f.id);
+        tie(e); if (this.bahn) join(e); else hop = hopsFrom(f.id);
       }
     }
     const adj = new Map();

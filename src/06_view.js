@@ -1553,7 +1553,7 @@
     // CSS pixels), and the models come with the map's stages 0 to 2, the signs with its overview
     const PWK = g.lang && G.PixWorld ? G.PixWorld.K(g) : 0;
     PW_U = PWK ? z / PWK : 0;
-    if (PD) { const lv = PWK ? G.PixWorld.stage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { const fr = PD.fixed.free = !!this.zFree, nf = z * dpr / PWK * (1 << lv); PD.fixed.lv = lv; PD.fixed.n = Math.max(1, fr ? nf : Math.round(nf)); PD.fixed.ox = fr ? ox * dpr : Math.round(ox * dpr); PD.fixed.oy = fr ? oy * dpr : Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
+    if (PD) { const lv = PWK ? G.PixWorld.artStage(PWK, z, dpr) : 3; PD.fixed = lv <= 2 ? (PD.fixedAt || (PD.fixedAt = { lv: 0, n: 1 })) : null; if (PD.fixed) { const fr = PD.fixed.free = !!this.zFree, nf = z * dpr / PWK * (1 << lv); PD.fixed.lv = lv; PD.fixed.n = Math.max(1, fr ? nf : Math.round(nf)); PD.fixed.ox = fr ? ox * dpr : Math.round(ox * dpr); PD.fixed.oy = fr ? oy * dpr : Math.round(oy * dpr); } }   // (review 6.3: ox, oy: the landscape's grid, PixDraw.blitFit)
     // (17.12.2026, «the towns vibrate when zooming in and out»: while the zoom glides or follows two fingers
     // (zFree) the landscape is drawn larger or smaller, not at a whole magnification; the buildings were still
     // drawn at a whole number of device pixels per art pixel and set on a grid of that size, so each frame
@@ -1562,7 +1562,7 @@
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
-    PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.zoomBlend ? this.lodZoom(G.PixWorld.zoomBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.stage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
+    PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
     // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
     PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2;
@@ -3270,7 +3270,7 @@
     // gone; it looked like a second, broken train)
   }
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
-    const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
+    const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
     if (m.simple && m.mod) {   // round 11, block 4: a dark bed and light rails near; middle a fine line in the owner's colour
@@ -3755,7 +3755,7 @@
     return m;
   }
   function roadPix(ctx, e, c, n, W, z, ox, oy, g, dpr) {
-    const K = G.PixWorld.K(g), lv = G.PixWorld.stage(K, z, dpr), u = z / (K / (1 << lv)), D = G.PIXMAP.dirtC;
+    const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, dpr), u = z / (K / (1 << lv)), D = G.PIXMAP.dirtC;
     const big = e.a.type === UT.CITY && e.b.type === UT.CITY && e.a.level >= 5 && e.b.level >= 5;
     const m = roadShape(e, c, W, K, lv, big, g.map.feat);
     ctx.save();
@@ -4628,7 +4628,7 @@
       if (hid(g, p.u.edge.a) || hid(g, p.u.edge.b)) continue;
       const geo = pixRailGeo(p.u.edge, g);
       // (Zug-Zoom: further out there is no station; the train ran on into the town, trainFar)
-      if (geo && geo.simple && G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr)) {
+      if (geo && geo.simple && G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr)) {
         const K = G.PixWorld.K(g);
         if (p.fs === null || !farCars(ctx, geo, p.n, p.dir, p.fs + p.v * (now - p.t1), K, p.u.owner, 3, z / K, this.dpr, ox, oy)) p.fs = null;
         continue;
@@ -5330,7 +5330,7 @@
       // at the near stage (trackShape, lv 0). Further out the train does not brake and stand at the
       // town's rim, where there is no station: it runs on into the town, cut off at the track's end,
       // and comes out of it on its next track once the last one is in (trainFar).
-      if (t && !parked && G.PixWorld.stage(K, z, dpr)) { this.trainFar(ctx, g, t, u, z, ox, oy, geo, dir, n, (head - st) * dir / per, T, now, K, cargo); return; }
+      if (t && !parked && G.PixWorld.artStage(K, z, dpr)) { this.trainFar(ctx, g, t, u, z, ox, oy, geo, dir, n, (head - st) * dir / per, T, now, K, cargo); return; }
       if (t) t.fE = null;
       let s = parked ? T - TS_STOP : t ? trainS(t, u.edge, geo, dir, n, (head - st) * dir / per, T, now, K) : Math.max(TS_LEN, Math.min((head - st) * dir / per, T - TS_STOP));
       if (s > T - TS_STOP) s = T - TS_STOP;
@@ -5931,7 +5931,7 @@
       } else if (f.k === 'coin') {
         // income at a station or port: small text that drifts up and fades evenly
         // (round 14, tycoon: in the pixel version gold, near and middle only, at most COIN_MAX at once)
-        const pv = PIXV && g.lang && G.PixWorld, pst = pv ? G.PixWorld.stage(G.PixWorld.K(g), z, this.dpr) : 0;
+        const pv = PIXV && g.lang && G.PixWorld, pst = pv ? G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr) : 0;
         if (f.amt && z >= 1 && (!pv || pst <= 1) && coins++ < COIN_MAX) {
           const label = '+ ' + G.fmt(f.amt);
           ctx.globalAlpha = 1 - k;

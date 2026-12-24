@@ -2788,8 +2788,10 @@
         // filled, only its border and band, as without the option)
         // (15.12.2026, plan 2, step 1: a small own piece, under S.smallN fields, lightly tinted; a big
         // one stays clear, as decided on 14.12.)
-        let fa = lv === 1 ? alM : alN;
-        const fc = rgb;
+        // (24.12.2026, Lenno: «it must always be coloured, you must see which country is where»: with the fill
+        // the own one too, as the others)
+        let fa = lv === 1 ? (m.fill ? Math.max(alM, fillM) : alM) : (m.fill ? Math.max(alN, fillN) : alN);
+        const fc = m.fill ? sat : rgb;
         if (SM) {
           const sx = Math.floor((ax0 + x + 0.5) / k) - rx0, sy = Math.floor((ay0 + y + 0.5) / k) - ry0;
           let sm = false;

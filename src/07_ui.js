@@ -1181,7 +1181,7 @@
   function warRate(h) {
     if (game.opts.infiniteGold) return 0;
     let r = 0;
-    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid]);
+    for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid], game, h);
     return r;
   }
   function showWar(h) {
@@ -1204,7 +1204,7 @@
   // what one more second of war against q costs at the share now picked (for the strip at the top)
   function warHint(q) {
     if (!game.lang || game.opts.infiniteGold || !q) return '';
-    const c = G.warCost(game.human.troops * ratio, q);
+    const c = G.warCost(game.human.troops * ratio, q, game, game.human);
     return c >= 1 ? 'kostet ' + fmt(c) + ' Gold/s' : '';
   }
 

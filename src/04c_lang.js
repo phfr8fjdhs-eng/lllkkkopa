@@ -20,6 +20,7 @@
     if (this.phase !== 'play') return;
     if (this.armed && this.armed.length) this.langArmTick();
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
+    if (this.offQ && this.offQ.length) this.langOffTick();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
@@ -761,16 +762,111 @@
   // ---------- plan 4, step 1: war costs gold ----------
   // What an attack of `troops` on t costs a second (G.LANG.warGold per 1000 troops; on a bot warBot).
   // Read by the page too (the counter top left, the estimate before an attack).
-  G.warCost = function (troops, t) {
+  // With the game and the attacker (24.12.2026) also by the time of play (langRamp: early wars are cheap,
+  // later ones dear) and the size of the attacker (langGross).
+  G.warCost = function (troops, t, g, a) {
     const L = G.LANG;
-    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) : 0;
+    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1) : 0;
   };
+  // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
+  Game.prototype.langRamp = function () {
+    const L = G.LANG;
+    return this.lang && !this.lv ? within((this.ticks - (this.playStart || 0) - L.rampFrom) / L.rampSpan, 0, 1) : 0;
+  };
+  // How overstretched a realm is: its share of the world's land over G.LANG.gross (1: half pace).
+  Game.prototype.langGross = function (a) {
+    return this.lang && !this.lv && a.type !== PT.BOT ? a.tiles / Math.max(1, this.map.landTiles) / G.LANG.gross : 0;
+  };
+  // What an attack of a on t loses and how long it takes, as factors on every tile: the whole front is
+  // bad late, a big realm is overstretched, a planned arrow that ripened (prep 0 to 1) is better. One
+  // object is used again and again (read it at once).
+  const WM = { loss: 1, time: 1 };
+  Game.prototype.warMul = function (a, t, narrow, prep) {
+    WM.loss = WM.time = 1;
+    if (!t || !this.lang) return WM;
+    const L = G.LANG, k = this.langGross(a);
+    WM.loss = 1 + 0.5 * k; WM.time = 1 + k * k;
+    if (t.type !== PT.BOT && !narrow) { const r = this.langRamp(); WM.loss *= 1 + L.frontLoss * r; WM.time /= 1 - L.frontPace * r; }
+    if (prep > 0) { WM.loss *= 1 - L.prepLoss * prep; WM.time *= 1 - L.prepTime * prep; }
+    return WM;
+  };
+  // ---------- offensives: arrows and missiles planned, started together ----------
+  // Command prep: the goals of the arrows planned now. Each ripens from the moment it was planned
+  // (p.prep: goal tile and tick); one taken off the plan starts anew.
+  Game.prototype.setPrep = function (p, list) {
+    if (!Array.isArray(list) || list.length > G.THRUST.max) return 'Nicht möglich';
+    const old = p.prep || [], out = [];
+    for (const t of list) {
+      if (!(t >= 0 && t < this.N) || out.some(function (e) { return e.t === t; })) continue;
+      const o = old.find(function (e) { return e.t === t; });
+      out.push(o || { t: Math.floor(t), at: this.ticks });
+    }
+    p.prep = out;
+    return '';
+  };
+  // How ripe the arrow to this goal is, 0 to 1.
+  Game.prototype.prepOf = function (p, t) {
+    const e = p.prep && p.prep.find(function (o) { return o.t === t; });
+    return e ? within((this.ticks - e.at) / G.LANG.prepTicks, 0, 1) : 0;
+  };
+  // Command off: the arrows (goal t, kind w, start s) with the share r of the army together, and the
+  // planned strikes. The strikes are timed to land at once (salvo); the arrows set out when they land.
+  Game.prototype.offensive = function (p, list, strikes, r) {
+    if (!Array.isArray(list) || !list.length || list.length > G.THRUST.max) return 'Nicht möglich';
+    for (const e of list) if (!e || !(e.t >= 0 && e.t < this.N) || !(e.w >= 1 && e.w <= 3)) return 'Nicht möglich';
+    let at = this.ticks;
+    if (Array.isArray(strikes) && strikes.length) {
+      const plan = this.salvoPlan(p, strikes);
+      if (plan.why) return plan.why;
+      for (const e of plan.plan) if (!e.late) at = Math.max(at, e.at + e.need);
+      const why = this.salvo(p, strikes);
+      if (why) return why;
+    }
+    const q = this.offQ || (this.offQ = []);
+    q.push({ p: p.id, at: at, r: r, list: list.map((e) => ({ t: Math.floor(e.t), w: e.w, s: e.s >= 0 && e.s < this.N ? Math.floor(e.s) : -1, k: this.prepOf(p, Math.floor(e.t)) })) });
+    p.prep = [];
+    if (at <= this.ticks) this.langOffTick();
+    return '';
+  };
+  Game.prototype.langOffTick = function () {
+    const q = this.offQ, T = this.ticks;
+    for (let i = 0; i < q.length; i++) {
+      const e = q[i];
+      if (e.at > T) continue;
+      q.splice(i--, 1);
+      const p = this.players[e.p], n = e.list.length;
+      if (!p || !p.alive || this.phase !== 'play') continue;
+      let bad = 0;
+      for (let k = 0; k < n; k++) {
+        const o = e.list[k], tid = this.owner[o.t], share = within(e.r / n / Math.max(1e-6, 1 - e.r * k / n), 0, 1);
+        const at = this.map.land[o.t] && tid !== p.id ? this.attack(p, tid, p.troops * share, -1, o.t, o.w === 3 && !this.punkt ? 1 : o.w, o.s) : null;
+        if (!at) { bad++; continue; }
+        if (at.start === T && o.k > 0) { at.prep = o.k; if (at.mom !== undefined) at.mom *= 1 + G.LANG.prepMom * o.k; }
+      }
+      if (p === this.human && bad) this.say(bad + (bad === 1 ? ' Pfeil konnte' : ' Pfeile konnten') + ' nicht starten', 'warn');
+    }
+  };
+  // ---------- help for allies ----------
+  // Command arms: buy a weapon for an ally at the own price; it lies ready there (q.gifts) and costs him nothing.
+  G.GIFT = [17, 19, 20, 22];   // cruise missile, cluster bomb, bunker buster, short-range missile (UT)
+  Game.prototype.giveArms = function (p, q, u) {
+    if (G.GIFT.indexOf(u) < 0 || !p.allies.has(q.id) || !q.alive) return 'Nur an Verbündete';
+    const c = this.cost(p, u);
+    if (p.gold < c) return 'Zu wenig Gold';
+    p.gold -= c;
+    const g = q.gifts || (q.gifts = {});
+    g[u] = (g[u] | 0) + 1;
+    this.relate(q, p, 50);
+    if (q === this.human) this.say(p.name + ' liefert dir: ' + G.UNAME[u].replace('\u00AD', ''), 'good');
+    return '';
+  };
+  Game.prototype.giftUsed = function (p, u) { if (p.gifts && p.gifts[u] > 0) p.gifts[u]--; };
   // Every tick of a running attack on a realm: pay a tenth of the cost a second; what cannot be paid
   // takes troops out of the attack (no supply: it runs dry). The counters: p.warNow for the war going
   // on (starts over after G.LANG.warReset ticks without paying), p.warSum for the whole game.
   Game.prototype.warPay = function (at, a, t) {
     if (a.type === PT.HUMAN && this.opts.infiniteGold) return;
-    const L = G.LANG, c = G.warCost(at.troops, t) / 10;
+    const L = G.LANG, c = G.warCost(at.troops, t, this, a) / 10;
     if (!(c > 0)) return;
     const paid = Math.min(c, Math.max(0, a.gold));
     a.gold -= paid;
