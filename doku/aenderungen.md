@@ -4,6 +4,9 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Baumenü und Ausbaukarte wieder mit flachen Zeichen (24.12.2026)
+Wunsch Blackout: die Symbole sahen aus «wie 3D», sie sollen wieder 2D und gut erkennbar sein. Die Bauleiste hatte die einfachen Zeichen schon seit dem 16.12.2026, jetzt auch das Baumenü (alle vier Gruppen) und die Ausbaukarte (`svg(icon)` in `src/07_ui.js`; `pxIcon` ist weg). Gilt im Langen Spiel und in der Pixel-Version. Die Modelle auf der Karte (nah) sind unverändert.
+
 ## Pixel-Version: Übergang der weiten Karte billig (19.12.2026, Szene 242)
 Lenno am MacBook: «es ist gar nicht smooth». Gemessen am PC wie ein MacBook (1440 × 900, Retina, Grafikkarten-Zeit mit `EXT_disjoint_timer_query_webgl2`): die weite Karte mit den zwei Durchgängen nach der Regel der Landschaft (`FS_PIXA`, `FS_PIXB`, Suche nach der nächsten Grenze bis 64 Pixel weit) kostete 3.1 bis 3.5 ms pro Bild, die Karte des normalen Spiels 0.2 bis 0.75 ms, schon auf einer RTX 3070 Ti; ein MacBook hat eine um ein Vielfaches schwächere Grafikkarte. Auf Retina liegen die Zoomstufen ausserdem halb so hoch (`z1 = K / 2 / dpr`), der teure Bereich begann dort schon bei Zoom 0.44.
 - **Neu** (`src/06b_gl.js`, `FS_PIXM`): Die beiden Durchgänge sind weg. Im Band vor der Landschaft zeichnet die Karte des normalen Spiels einen Shader, der ihre Farbe mit dem Zoom (`1 - realmLook().far`) zur einfachen Landschaft zieht: Bodenfarbe des Felds und die ruhige Reichsfarbe als leichte Tönung (`tintMid`); ein Feld an einer Grenze behält die dunkle Linie der alten Karte. 6 Lesezugriffe pro Pixel. Mit «Stücke 4×4» liest er, was jedes Feld zeigt (`shown`). Die runden Grenzen kommen mit den Kacheln ab `plainBand`.
