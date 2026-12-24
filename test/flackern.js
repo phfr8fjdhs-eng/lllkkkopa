@@ -69,7 +69,10 @@ const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build',
         if (e.length < 4) continue;
         const a = e[0].m.get(u), b = e[e.length - 1].m.get(u), rest = Math.min(a, b);
         if (rest < 0.2) continue;
-        for (const f of e) { const q = f.m.get(u) / rest; out.looks++; if (q < 0.85) { out.pale++; const kn = G.UNAME[u.type]; out.kinds[kn] = (out.kinds[kn] || 0) + 1; } if (q < 0.35) out.gone++; out.worst = Math.min(out.worst, q); }
+        // (25.12.2026: ships shrink with the map now, so one seen from further out than at rest covers less of the
+        // square by its size alone: pale is judged at the zooms between the two rests; gone always)
+        const sea = u.type === UT.WARSHIP || u.type === UT.TRADE || u.type === UT.TRANSPORT, zMin = Math.min(e[0].z, e[e.length - 1].z) * 0.98;
+        for (const f of e) { const q = f.m.get(u) / rest; out.looks++; if (q < 0.85 && !(sea && f.z < zMin)) { out.pale++; const kn = G.UNAME[u.type]; out.kinds[kn] = (out.kinds[kn] || 0) + 1; } if (q < 0.35) out.gone++; out.worst = Math.min(out.worst, q); }
       }
       out.frames += L.length;
       out['z' + k] = L.length ? [L[0].z, L[L.length - 1].z].map((z) => +z.toFixed(1)) : 0;

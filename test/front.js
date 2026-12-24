@@ -1,6 +1,6 @@
 // The front tile by tile (src/06a_front.js, 23.12.2026): how evenly it moves on the pixel page with «Stücke
 // 4×4». Scene 300, the camera still over the front; the page's clock is stepped 1/60 s per frame, so a slow
-// machine measures the same as a fast one. After every frame the place of the white own line is read in rows
+// machine measures the same as a fast one. After every frame the place of the light own line is read in rows
 // across the picture. Good: it moves in many small steps (24.12.2026: before in ten a second), by at most two
 // tiles in one, and never stands still for long while the attack goes on.
 //   python3 tools/build.py && node test/front.js [zoom=14] [frames=240] [ordner]
@@ -29,12 +29,14 @@ const Z = +(process.argv[2] || 14), N = +(process.argv[3] || 240), OUT = process
   const R = await page.evaluate((n) => new Promise((done) => {
     const PW = G.PixWorld, end = PW.glEnd, rows = []; let k = 0;
     { const g = G.debug.game, h = g.human; let sx = 0, m = 0; for (const b of h.border) { const x = b % g.W, y = (b / g.W) | 0; if (x > 60 && Math.abs(y - 50) < 12) { sx += x; m++; } } if (m) window.__cx = sx / m + 1; }
+    // (25.12.2026: the own line is the own colour mixed 42 % to white, FS_OVER in src/06j_pixworld.js)
+    const me = G.debug.game.human, C = [me.r, me.g, me.b].map((c) => c + (255 - c) * 0.42);
     let wait = 8;
     PW.glEnd = function () {
       end.call(PW);
       if (wait-- > 0) return;
       const cv = document.getElementById('cvPix'), gl = cv.getContext('webgl2'), w = cv.width, h = cv.height, p = new Uint8Array(w * 4), r = [];
-      for (let y = 40; y < h - 20; y += 20) { gl.readPixels(0, h - 1 - y, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); let at = -1; for (let x = w - 1; x >= 0; x--) if (Math.abs(p[x * 4] - 250) < 3 && Math.abs(p[x * 4 + 1] - 248) < 3 && Math.abs(p[x * 4 + 2] - 244) < 3) { at = x; break; } r.push(at); }
+      for (let y = 40; y < h - 20; y += 20) { gl.readPixels(0, h - 1 - y, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); let at = -1; for (let x = w - 1; x >= 0; x--) if (Math.abs(p[x * 4] - C[0]) < 4 && Math.abs(p[x * 4 + 1] - C[1]) < 4 && Math.abs(p[x * 4 + 2] - C[2]) < 4) { at = x; break; } r.push(at); }
       rows.push(r);
       if (++k >= n) { PW.glEnd = end; done({ rows: rows, z: G.debug.view.cam.z, live: PW.stats.live || 0 }); }
     };

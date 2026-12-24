@@ -161,7 +161,7 @@
     cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.15, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
     rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
     prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
-    world: 0.5, pixSea: 0.6, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
+    world: 0.5, pixSea: 0.45, pixTrade: 0.75, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
@@ -395,7 +395,9 @@
     this.pace = this.pace0 * LW;          // tiles a ship covers per tick
     // tiles a boat or warship covers per tick: in the version «Langes Spiel – Pixel» (opts.pixel)
     // slower by G.LANG.pixSea; merchants keep this.pace (15.12.2026)
+    // (25.12.2026, «the ships slower»: pixSea 0.6 -> 0.45, and merchants too, pixTrade; as many more of them may be at sea, tradeMax)
     this.paceWar = this.pace * (this.lang && this.opts.pixel ? G.LANG.pixSea : 1);
+    this.paceTrade = this.pace * (this.lang && this.opts.pixel ? G.LANG.pixTrade : 1);
     this.attackPace = S * G.PACE.attack;  // share of OpenFront's tiles per tick a front takes
     this.R = {
       spawn: 4,

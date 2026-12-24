@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  256: (g) => g.rails.length >= 3 && g.units.some((u) => u.active && u.type === UT.TRAIN),   // (25.12.2026: port, factory and towns on the railway)
+  255: (g) => count(g, UT.BOMBER, g.human) > 0 && count(g, UT.WARSHIP, g.human) >= 3,   // (25.12.2026: ships and planes in the new drawing)
+  254: (g) => g.human.tiles > 12000,   // (25.12.2026: names stand still, matt borders; on the page only)
   253: (g) => { const b = g.lv.foes[0]; return !!(b.gifts && b.gifts[UT.CRUISE] > 0 && b.gold > 2e6); },   // (24.12.2026: gold and a weapon for an ally)
   252: (g) => { const u = g.human.units.find((v) => v.type === UT.CITY); return u.level >= 3; },   // (24.12.2026: dearer with every step)
   251: (g) => g.human.tiles > 2500,   // (24.12.2026: details only near, all realms tinted; on the page only)

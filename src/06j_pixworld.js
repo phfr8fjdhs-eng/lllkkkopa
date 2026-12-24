@@ -943,7 +943,6 @@ float mk(ivec2 p) { return floor(texelFetch(uMask, p + uB, 0).r * 255.0 + 0.5); 
 vec3 pal(int o) { return texelFetch(uPal, ivec2(o & 1023, o >> 10), 0).rgb; }
 vec3 sat(vec3 c, float s) { float y = (c.r + c.g + c.b) / 3.0; return clamp(y + (c - y) * s, 0.0, 1.0); }
 bool foe(int q, int o) { return q >= 0 && q != o; }
-const vec3 RIM = vec3(250.0, 248.0, 244.0) / 255.0;
 // the seen share round p (cells): the cubic B-spline over 4 × 4 cells, in four reads of the smoothed texture
 float seen(vec2 p) {
   vec2 i = floor(p), t = p - i, u = 1.0 - t, a = u * u * u / 6.0, b = (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0, d = t * t * t / 6.0, c = 1.0 - a - b - d, g0 = a + b, g1 = c + d, n = vec2(uFogN);
@@ -972,6 +971,7 @@ vec4 realm(ivec2 p, float m) {
   int dist = int(d);
   vec3 rgb = pal(o), dk = rgb * 0.55, st = sat(rgb, uSat);
   if (mine) {
+    vec3 RIM = mix(rgb, vec3(1.0), 0.42);   // (25.12.2026, «the borders glow like neon»: a matt light line of the own colour, no white one)
     float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
     if (uHasSmall == 1) {
       ivec2 s = ivec2(floor((vec2(uA0 + p) + 0.5) / uK)) - uR0; bool sm = false;
@@ -986,12 +986,12 @@ vec4 realm(ivec2 p, float m) {
     if (uLv > 0 && dist == 2) return vec4(RIM, 1.0);
     if (uLv == 0 && dist <= uBwA + 1) return vec4(dk, 1.0);
     float k0 = d - float(uBwA) - 1.0;
-    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), 0.95 - 0.45 * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
+    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), 0.72 - 0.34 * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
     return ca > fa ? vec4(st, ca) : vec4(uFill == 1 ? st : rgb, fa);
   }
   float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
   if (other != uH && dist == 1) return vec4(dk, 1.0);
-  if (other != uH && dist == 2 && uLv == 0) return vec4(mix(st, vec3(1.0), 0.55), 225.0 / 255.0);
+  if (other != uH && dist == 2 && uLv == 0) return vec4(mix(rgb, vec3(1.0), 0.25), 190.0 / 255.0);
   if (other > 0 && other != uH) {
     int k1 = dist - (uLv > 0 ? 2 : 3);
     if (k1 >= 0 && k1 < uFW) return vec4(st, max(fa, uFoeA - 0.2 * float(k1) / float(max(1, uFW - 1))));
@@ -2525,7 +2525,15 @@ void main() {
   // samples the middle of its art pixel); while the zoom glides between them, the edges of the land, the
   // borders and the pixels move smoothly with it instead of jumping a device pixel here and there
   const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform sampler2D uP; uniform float uA; uniform float uM; uniform float uF; uniform float uS; uniform float uS2; in vec2 vT; in vec2 vO; out vec4 o;\n' +
-    'vec4 px(sampler2D s, vec2 uv, float sh) { if (sh < 0.5) return texture(s, uv); vec2 sz = vec2(textureSize(s, 0)), t = uv * sz, m = floor(t + 0.5), d = max(fwidth(t), vec2(1e-4)); return texture(s, (m + clamp((t - m) / d, -0.5, 0.5)) / sz); }\n' +
+    // 25.12.2026 («too pixelated»): drawn larger, the stairs of the art pixels become slopes: each art pixel in four
+    // quarters, a quarter taking the colour of its two neighbours when those are alike and the other two differ
+    // (Scale2x), and soft transitions between the quarters. Straight lines and single dots stay. ?glatt=0: as before
+    'bool eq(vec4 a, vec4 b) { vec4 d = abs(a - b); return d.r + d.g + d.b + d.a < 0.09; }\n' +
+    'vec4 qt(sampler2D s, ivec2 q, ivec2 hi) { ivec2 c = q >> 1, o = (q & 1) * 2 - 1; vec4 P = texelFetch(s, clamp(c, ivec2(0), hi), 0), A = texelFetch(s, clamp(c + ivec2(o.x, 0), ivec2(0), hi), 0), B = texelFetch(s, clamp(c + ivec2(0, o.y), ivec2(0), hi), 0);\n' +
+    ' if (!eq(A, B) || eq(A, P)) return P; vec4 C = texelFetch(s, clamp(c - ivec2(o.x, 0), ivec2(0), hi), 0), D = texelFetch(s, clamp(c - ivec2(0, o.y), ivec2(0), hi), 0); return eq(A, C) || eq(B, D) ? P : A; }\n' +
+    'vec4 px(sampler2D s, vec2 uv, float sh) { if (sh < 0.5) return texture(s, uv); vec2 sz = vec2(textureSize(s, 0)), t = uv * sz;\n' +
+    (/[?&]glatt=0/.test(typeof location !== 'undefined' ? location.search : '') ? '' : ' vec2 w = fwidth(t) * 2.0; if (w.x < 1.05) { vec2 u = t * 2.0 - 0.5, b = floor(u), f = clamp((u - b - 0.5) / max(w, vec2(0.7)) + 0.5, 0.0, 1.0); ivec2 i = ivec2(b), hi = ivec2(sz) - 1; return mix(mix(qt(s, i, hi), qt(s, i + ivec2(1, 0), hi), f.x), mix(qt(s, i + ivec2(0, 1), hi), qt(s, i + ivec2(1, 1), hi), f.x), f.y); }\n') +
+    ' vec2 m = floor(t + 0.5), d = max(fwidth(t), vec2(1e-4)); return texture(s, (m + clamp((t - m) / d, -0.5, 0.5)) / sz); }\n' +
     'void main() { vec4 c = px(uT, vT, uS); if (uM > 0.5) { vec4 q = px(uO, vO, uS2); if (uF < 1.0) q = mix(px(uP, vO, uS2), q, uF); c = q + c * (1.0 - q.a); } else if (uF < 1.0) c = mix(px(uP, vT, uS), c, uF); o = c * uA; }';
   function glDrop(img) {
     if (!img || !GLX.gl) return;

@@ -727,7 +727,7 @@
     this.addUnit(ship);
   };
   // «Langes Spiel» (29.11.2026): fewer merchants, each worth more (G.LANG.tradeMax, tradeSlow, tradeGold)
-  Game.prototype.tradeMax = function () { return this.lang ? G.LANG.tradeMax : G.TRADE_MAX; };
+  Game.prototype.tradeMax = function () { return this.lang ? Math.round(G.LANG.tradeMax * this.pace / this.paceTrade) : G.TRADE_MAX; };
   Game.prototype.tickPort = function (u) {
     if ((this.ticks + u.id) % 10 !== 0) return;
     if (this.tradeCount >= this.tradeMax()) return;
@@ -784,7 +784,7 @@
     } else if (!d.active || !d.owner.alive || !this.canTrade(p, d.owner)) { this.removeUnit(u); return; }
     if (!u.path) return;
     const sp = this.hafen ? G.HAFEN.ships[u.kind || 0].speed : 1;      // larger merchants are slower
-    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.pace * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
+    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceTrade * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     if (u.wait || (u.captured && (!d.active || d.owner !== p))) return;   // its new course is still being worked out
     const q = d.owner, h = this.human;
     p.gold += u.gold;
@@ -1073,7 +1073,7 @@
       else if (!u.wait && this.nearQ.length < 12 && (u.hunt !== tg || (T + u.id) % 10 === 0)) {
         // Cut it off instead of trailing behind: aim for the first tile of the merchant's own
         // route that this ship (twice as fast on the chase) reaches no later than the merchant.
-        const tp = tg.path, sp = this.paceWar, sm = this.pace;   // (own pace, the merchant's pace)
+        const tp = tg.path, sp = this.paceWar, sm = this.paceTrade;   // (own pace, the merchant's pace)
         let aim = tg.tile;
         for (let k = 4; tp && tg.pi + k < tp.length; k += 4) {
           const t = tp[tg.pi + k], ax = t % W - u.x, ay = ((t / W) | 0) - u.y;

@@ -135,6 +135,27 @@
     return w;
   };
 
+  // The picture at twice its size with the stairs of its art pixels turned into slopes (Scale2x, the same rule as
+  // the landscape's shader in src/06j_pixworld.js), made once per picture and colour; null while this frame's
+  // time for making pictures is used up (then the plain one is drawn).
+  const SM0 = typeof location !== 'undefined' && /[?&]glatt=0/.test(location.search);
+  function smoothOf(q, key, cv) {
+    if (SM0) return null;
+    const m = q.sms || (q.sms = new Map()); let s = m.get(key);
+    if (s) return s;
+    if (over()) return null;
+    const t0 = perf.now(), w = cv.width, h = cv.height, a = new Uint32Array(cv.getContext('2d').getImageData(0, 0, w, h).data.buffer), out = new ImageData(2 * w, 2 * h), o = new Uint32Array(out.data.buffer);
+    const eq = function (x, y) { return x === y || Math.abs((x & 255) - (y & 255)) + Math.abs((x >> 8 & 255) - (y >> 8 & 255)) + Math.abs((x >> 16 & 255) - (y >> 16 & 255)) + Math.abs((x >>> 24) - (y >>> 24)) < 23; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, P = a[i], L = x ? a[i - 1] : 0, R2 = x < w - 1 ? a[i + 1] : 0, U = y ? a[i - w] : 0, D2 = y < h - 1 ? a[i + w] : 0, j = 4 * y * w + 2 * x;
+      const lr = !eq(L, R2) && !eq(U, D2);
+      o[j] = lr && eq(L, U) ? L : P; o[j + 1] = lr && eq(R2, U) ? R2 : P; o[j + 2 * w] = lr && eq(L, D2) ? L : P; o[j + 2 * w + 1] = lr && eq(R2, D2) ? R2 : P;
+    }
+    s = document.createElement('canvas'); s.width = 2 * w; s.height = 2 * h; s.getContext('2d').putImageData(out, 0, 0);
+    m.set(key, s); spent += perf.now() - t0;
+    return s;
+  }
+
   // Draw picture p as large as fits: at most wMax CSS pixels wide and at most uMax CSS pixels per
   // art pixel (its natural size), from the prepared sizes times a whole number. anchor: 'plate'
   // (the middle of a building's base plate), 'mid' (the middle of the picture) or its own anchor.
@@ -170,7 +191,10 @@
     // pixels (a ship, 'mid', moves freely)
     if (D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
     const w = q.w * n / dpr, h = q.h * n / dpr;
-    ctx.drawImage(cv, X0 / dpr, Y0 / dpr, w, h);
+    const sm = G.Real && n >= 2 ? smoothOf(q, key, cv) : null;   // 25.12.2026: drawn larger, without the stairs, as the landscape
+    if (sm) ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(sm || cv, X0 / dpr, Y0 / dpr, w, h);
+    if (sm) ctx.imageSmoothingEnabled = false;
     D.lastH = h; D.lastTop = Y0 / dpr; D.lastX = X0 / dpr; D.lastN = n / dpr * (1 << lv); D.lastLv = lv;
     return w;
   };

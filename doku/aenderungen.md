@@ -4,6 +4,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Grafik modern statt Pixel, ruhigere Karte (25.12.2026, Szenen 254 bis 256, nur Pixel-Version)
+Lenno: Namen wechseln zu oft den Platz, orange Blitze im Nebel, Schiffe zu gross und zu schnell, Grenzen zu neon, Explosionen im Nebel zu gross, Bomber sieht aus wie der Jäger, Atombomben zu comichaft, alles «bisschen zu pixelig», Züge sollen in richtige Bahnhöfe fahren.
+
+- **Neues Zeichenmodul `src/06m_real.js` (`G.Real`)**: Schiffe, Flugzeuge, Raketen, Bomben, Züge, Gleise, Bahnhöfe und alle Gebäude ausser den Städten werden als glatte Formen gemalt, nicht mehr als Pixelbilder. Einzelheiten in `stil.md`, «Gemalte Bilder».
+- **Animationen**: Start und Landung entlang des Trägerdecks und der Piste, U-Boot taucht zum Schiessen auf, Rauch und Feuer beim Abschuss aus Silo, Schiff und Flugabwehr, Kielwasser, Pilzwolke, drehendes Radar, Kräne, Fabrikrauch. Weit weg nur einfache Bilder.
+- **Bahnhof an jedem Gleisende**: Stadt mit Bahnsteigen und Dach (Halle ab Stufe 5), Hafen und Fabrik mit Güterplatz, Containern und Kran.
+- **Landschaft und Städte geglättet**: Treppen der Kunstpixel werden zu Schrägen (Scale2x), Landschaft im Shader (`GLFS`), Städte einmal pro Bild (`smoothOf`). `?glatt=0` zeigt den alten Stand.
+- **Grenze matt**: eigene Farbe, 42 % zu Weiss, statt fast weiss; schmaleres und schwächeres Band (`FS_OVER` und `G.PixMap.overlay`, auch `c32b` der einfachen Karte).
+- **Namen**: bleiben am Platz, solange sie passen, und ziehen höchstens alle 8 s um, ausser der neue Platz ist ein Drittel grösser (`NM_MOVE`). Gemessen in Szene 250 über 400 Bilder: 6 statt 17 Wechsel. Glatte Schrift.
+- **Nebel**: Effekte weit ausserhalb der Sicht werden nicht gezeichnet, knapp daneben klein und blass (`fogFx`). Die eigenen und Atomexplosionen immer. Der orange Ring ist weg.
+- **Schiffe langsamer**: `G.LANG.pixSea` 0.45 (vorher 0.6), Handelsschiffe `pixTrade` 0.75; dafür dürfen mehr Handelsschiffe fahren, damit das Einkommen etwa gleich bleibt.
+- Tests angepasst: `front.js` sucht die neue Grenzfarbe, `flackern.js` wertet ein Schiff, das nur wegen des Zooms kleiner ist, nicht als blass.
+
 ## Spätes Spiel ohne Ruckler, teure Kriege, Angriffe planen (24.12.2026, Szenen 249 bis 253)
 Lenno nach einem langen Spiel: Ab Minute 40 laggt es, die Details kommen beim Zoomen zu früh, Länder sind nicht immer eingefärbt, alles ist zu billig und zu truppenlastig, der Keil bringt nichts, Angriffe soll man planen können, Verbündeten mehr helfen.
 

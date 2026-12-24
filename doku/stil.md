@@ -254,6 +254,14 @@ Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» ob
 - **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
 - **Szene 176** zeigt die Handelswege von Anfang an (`def.spur`). Bild: `node test/spurshot.js docs/assets/spur` (nach dem Build).
 
+## Gemalte Bilder (25.12.2026, `src/06m_real.js`)
+Weg vom Pixelbild: Alles ausser Landschaft und Städten ist mit Formen gemalt (`G.Real`), Vorbild echte Fahrzeuge von oben.
+- **Ein Bild pro Art, Farbe und Grösse** (`pic`, `R.building`; Grössen `SIZES`), einmal gemalt und behalten, frei gedreht (`put`). Einheiten in `ART` (100 lang, Bug nach rechts), Gebäude in `B` (100 breit).
+- **Farbe**: Körper grau oder oliv, Spielerfarbe nur an Flügelspitzen, Dächern, Kränen, Deckeln. Licht von oben links, Schatten nach unten rechts.
+- **Nah und weit**: unter etwa 16 Pixeln eine vereinfachte, hellere Form; Kielwasser, Feuer, Container, Kräne nur, wenn man sie sehen kann.
+- **Wolken, Feuer, Gischt** sind weiche Bilder, einmal gemacht (`soften`), nie harte Kreise.
+- Wer `globalAlpha` ändert, stellt es zurück: Sonst wird alles danach blass (fand `test/flackern.js`).
+
 ## Bedienung (HUD) der Pixel-Version (Stand 16.12.2026, Plan 1 in `doku/plan-1-bedienung.md`)
 - **Grösse:** 100 %, mit «−» und «+» oben rechts oder im Menü von 80 bis 150 % (`cfg.ui`, `setUi`, `fitHud` in `src/07_ui.js`). Was keinen Platz hat, bleibt von selbst kleiner (drei Gruppen: obere Leiste, Rangliste, Truppenfeld mit Bauleiste). Szene 206, Test `test/bedienung.js`.
 - **Bauleiste:** unten in der Mitte, Zeichen, Name und Preis unter jedem Zeichen. Seit 16.12.2026 wieder die einfachen Zeichen statt der 3D-Bilder (Wunsch Blackout). Das ist nur vorläufig, bis die richtigen Pixel-Symbole kommen: Wer am Pixel-Stil arbeitet, darf sie ersetzen (Hinweis im Code bei «HOTBAR SIGNS» in `src/07_ui.js`). (`SHORT` für lange Namen); stösst sie ans Truppenfeld, rückt sie nach rechts oder darüber (`raiseBar`). Auf dem Handy das Baumenü. Szene 207.

@@ -215,6 +215,36 @@
   }
   G.NEUES = [
     {
+      n: 256, date: '25.12.2026', title: 'Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet', lang: true, pixel: true,
+      text: 'Hafen, Fabrik, Flugplatz, Silo, Flugabwehr und Radar sind neu gezeichnet, glatt statt pixelig. Wo ein Gleis endet, steht jetzt immer ein Bahnhof: an Städten Bahnsteige mit Dach, an Häfen und Fabriken ein Güterplatz mit Containern und Kran. Auch die Züge sind neu und drehen sich weich in die Kurve. Zoome nah heran.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 8], [UT.FACTORY, 150, 14, 6], [UT.CITY, 185, 25, 8], [UT.CITY, 112, 30, 5], [3.5, 120, 12, 3], [UT.SILO, 90, 14, 6], [UT.SAM, 170, 36, 6]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 2]] }],
+      allow: ALL, quest: none
+    },
+    {
+      n: 255, date: '25.12.2026', title: 'Pixel-Version: Moderne Schiffe, Flugzeuge und Bomben', lang: true, pixel: true,
+      text: 'Alles, was fährt und fliegt, ist neu gezeichnet: Der Jäger ist ein moderner Kampfjet, der Bomber deutlich grösser und anders gebaut, das Frachtflugzeug fliegt gerade. Flugzeuge starten und landen auf dem Trägerdeck, U-Boote tauchen zum Schiessen auf, Raketen steigen mit Rauch aus Silo und Flugabwehr, Atombomben haben eine echte Pilzwolke. Schiffe sind kleiner und langsamer. Zoome nah heran.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 44, 4], [3.5, 110, 25, 5], [UT.CITY, 185, 25, 6], [UT.SILO, 80, 25, 10], [UT.SAM, 140, 28, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.SAM, 200, 178, 4]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 150, 72, 3); Q.ship(Q.me, 130, 64, 0); Q.ship(Q.me, 170, 64, 1); Q.ship(Q.me, 140, 82, 2);
+        Q.ship(Q.foe[0], 150, 104, 0); Q.ship(Q.foe[0], 168, 104, 1);
+      }]],
+      loop: [3, 9, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.ATOM, 120, 176); }]
+    },
+    {
+      n: 254, date: '25.12.2026', title: 'Pixel-Version: Ruhigere Namen, matte Grenzen, nichts blitzt im Nebel', lang: true, pixel: true,
+      text: 'Die Namen der Länder bleiben stehen, statt dauernd den Platz zu wechseln, und haben eine glatte Schrift. Deine Grenze leuchtet nicht mehr neon, sondern matt in deiner Farbe. Orange Blitze auf der Karte sind weg, und Explosionen weit im Nebel siehst du gar nicht mehr, knapp ausserhalb deiner Sicht nur klein. Du greifst Varnholm alle 20 s an: Achte auf die Namen.',
+      map: { w: 400, h: 240, seed: 974, rough: 8, shapes: [rect(20, 20, 380, 220)] },
+      me: { x: 90, y: 120, box: [0, 0, 150, 240], troops: 300000, gold: 1000000, build: [[UT.CITY, 90, 120, 8], [UT.CITY, 60, 70, 4]] },
+      foes: [{ name: 'Varnholm', x: 210, y: 120, box: [150, 0, 280, 240], troops: 90000, build: [[UT.CITY, 210, 110, 6]] }, { name: 'Brenna', x: 330, y: 120, box: [280, 0, 400, 240], troops: 150000, build: [[UT.CITY, 330, 130, 6]] }],
+      allow: ALL, quest: none,
+      loop: [4, 20, function (Q) { if (Q.me.troops < 150000) Q.me.troops = 300000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.3, -1, -1, 0); }]
+    },
+    {
       n: 253, date: '24.12.2026', title: 'Verbündeten Gold und Waffen schicken', lang: true,
       text: 'Verbündeten kannst du jetzt richtig helfen: In der Spieler-Info (Taste I) schickst du 10, 25 oder 50 Prozent deines Golds oder kaufst ihnen eine Rakete. Du bezahlst sie, der Verbündete feuert sie gratis ab. Hier bekommt Brenna alle 15 s Gold und einen Marschflugkörper von dir.',
       map: { w: 300, h: 160, seed: 1253, shapes: [rect(6, 6, 294, 154)] },

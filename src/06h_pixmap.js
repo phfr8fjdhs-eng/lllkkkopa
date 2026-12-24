@@ -2781,7 +2781,9 @@
       // then a strong band of its colour; a foreign realm a dark line with a light line inside it
       // (also between two foreign realms, before a faint single pixel). Option «Länder einfärben»
       // (m.fill): the whole realm tinted at every stage, the landscape still shows through
-      const lt = (Math.min(255, (sat & 0xff) + ((255 - (sat & 0xff)) * 0.55)) | 0) | (Math.min(255, ((sat >> 8) & 0xff) + ((255 - ((sat >> 8) & 0xff)) * 0.55)) | 0) << 8 | (Math.min(255, ((sat >> 16) & 0xff) + ((255 - ((sat >> 16) & 0xff)) * 0.55)) | 0) << 16;
+      // (25.12.2026, «the borders glow like neon»: matt lines: lt, the light line of a foreign border, and lo, the
+      // own realm's rim, are the realm's own colour a little lighter, no longer nearly white)
+      const li = function (q) { return ((r0 + (255 - r0) * q) | 0) | ((g0 + (255 - g0) * q) | 0) << 8 | ((b0 + (255 - b0) * q) | 0) << 16; }, lt = li(0.25), lo = li(0.42);
       const fa = lv === 1 ? (m.fill ? Math.max(alM, fillM) : alM) : (m.fill ? fillN : alN), fc = m.fill ? sat : rgb;
       if (mine) {
         // (14.12.2026, Blackout: «every country coloured except your own»: the own realm is never
@@ -2807,19 +2809,19 @@
           if (dc <= cW) ca = Math.round(255 * (m.coastA - (m.coastA - (lv ? 0.7 : 0.5)) * (dc - 1) / Math.max(1, cW - 1)));   // (the middle stage's 3 pixels strong all through)
         }
         // (middle: two art pixels only, the dark line outside and the light one inside)
-        if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
-        if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
+        if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : lo)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
+        if (lv && dist === 2) { out[i] = (255 << 24 | lo) >>> 0; continue; }
         if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
         // (14.12.2026, Blackout: «at the border you should see your colour better»: the own band twice as
         // wide (near 7 art pixels, middle 2), strong at the line and fading inwards)
         // (16.12.2026: «at your own border you should see the colour a bit better»: the band wider (near
         // G.PIX_STYLE.ownBand art pixels, middle ownBandMid), a stronger colour (osat) that fades slower)
         const bo = lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1), k0 = dist - bwA - 1;
-        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.95 - 0.45 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
+        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.72 - 0.34 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
         out[i] = (ca > fa ? (ca << 24 | sat) : (fa << 24 | fc)) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
-      if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
+      if (other !== h && dist === 2 && !lv) { out[i] = (190 << 24 | lt) >>> 0; continue; }
       // (15.12.2026, plan 2, step 2: «between two foreign countries close up only a thin grey line»): a
       // narrow strip in each country's colour on its side, near 3 art pixels after the light line, in the
       // middle 2 after the dark one; narrower and paler than the own band (7 and 0.9), which stays the strongest
