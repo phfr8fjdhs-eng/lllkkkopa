@@ -4,6 +4,16 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Klare Grenze in Stufen von einem Feld, Zoom als Feder (24.12.2026, Szene 246)
+Lenno: «sie soll nicht so rund sein … vielleicht 2×2 oder 1×1», «eine sehr cleane Grenze, mit der man zoomen und wild angreifen kann, ohne dass irgendwas stockt». Nur Anzeige, keine Spielregel.
+- **Grenze:** Jedes Feld zeigt ganz ein Reich, die Linie läuft den Feldern entlang. Vorher runde Bögen (`overlay`) oder 45-Grad-Kanten (`Front.CUT`, entfällt). Welches Reich ein Feld zeigt, entscheidet weiter die Glättung über die Umgebung, aber einmal pro Feld statt pro Kunstpixel. Gilt mit und ohne «Stücke 4×4», mit und ohne Grafikkarte. 2×2 verworfen: gröber und nicht billiger.
+- **Ohne Grafikkarte viel billiger** (`overlay`, eine Kachel, in Node, erfundene Gebiete): ohne Stücke nah 111 auf 30 ms, mittel 29 auf 7 ms; mit Stücken nah 506 auf 39 ms, mittel 125 auf 12 ms.
+- **Zoom** (`View.glideStep`, `ZOOM_W`, alle Versionen): eine kritisch gedämpfte Feder statt «ein Anteil des Rests». Fährt weich an, bremst weich, schwingt nicht über, mehrere Klicks fliessen ineinander. Grösster Tempo-Sprung zwischen zwei Bildern 0.20 statt 0.83 des höchsten Tempos (gemessen bei 180 Hz). Beginnt beim sichtbaren Zoom statt beim gewünschten.
+- **Takt der Front** (`LIVE.every`, `EVERY0`): Handys 5 statt 10 Schritte pro Sekunde, andere Geräte schon ab 24 ms pro Bild (vorher 40).
+- **Gemessen** auf Lennos PC (RTX 3070 Ti, 180 Hz, Erde, Tick 4071, eigene Angriffe, Stücke 4×4), Bilder pro Sekunde alt / neu: PC Zoom 166–176 / 165–177, Angriff 175–179 / 171–177. Prozessor 2-fach gebremst, Retina: Zoom 139–147 / 122–153, Angriff 146–172 / 171–175. Prozessor 4-fach gebremst, Handygrösse, `spar=kl`: Zoom 105–124 / 100–128, Angriff 136–165 / 137–165. Die Grenze ist also nicht, was beim Zoomen bremst. Die Grafikkarte blieb dabei die starke; echter Mac und echtes Handy nicht gemessen.
+- **Offen:** Gebremst kommen beim Zoomen weiter einzelne lange Bilder (Mac 55 bis 83 ms, Handy bis 161 ms), vorher wie nachher.
+- **Test:** `node test/zoomfeder.js` (Bewegung des Zooms), `node test/front.js`, `node test/frontstand.js`.
+
 ## Handy wie der PC (23.12.2026, zu Szene 245)
 Blackout: «auf dem Handy ist irgendwie alles ein bisschen anders, ich mag, dass das gleich ist wie auf dem PC». Nur Anzeige, keine Spielregel.
 - **Weite Karte:** Handys zeichneten sie seit 14.12.2026 ohne Grafikkarte (`?spar=g`, wegen Speicher auf der grossen Erde). Auf «Erde (leicht)» lohnt sich das nicht mehr: Das Handy nimmt jetzt nur noch `kl`, die Karte kommt aus denselben Shadern wie am PC.
