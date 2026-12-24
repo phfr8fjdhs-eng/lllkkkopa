@@ -69,6 +69,16 @@ try {
     if (!lastRound) await wait(1500);
     if (lastRound) break;
   }
+  // where the time of the page goes, by the functions with all they call, ms per second, standing still at
+  // three zooms (a fast tick rate goes on)
+  for (const zz of [1.2, 3, 8]) {
+    await ev(`__pos();(()=>{const v=G.debug.view;v.cam.z=${zz};v.clampCam()})()`); await wait(2500); await take();
+    await cmd('Profiler.start'); await wait(4000); const pr = (await cmd('Profiler.stop')).profile, g = await take();
+    const N = new Map(), par = new Map(); for (const x of pr.nodes) { N.set(x.id, x.callFrame.functionName + ':' + (x.callFrame.lineNumber + 1)); for (const c of x.children || []) par.set(c, x.id); }
+    const memo = new Map(), up = (i) => { let q = memo.get(i); if (!q) { q = new Set(); let k = i; while (k !== undefined) { q.add(N.get(k)); k = par.get(k); } memo.set(i, q); } return q; };
+    const inc = new Map(); let tot = 0; pr.samples.forEach((q, i) => { const d = pr.timeDeltas[i] / 1000; tot += d; for (const k of up(q)) inc.set(k, (inc.get(k) || 0) + d); });
+    log('z ' + zz + ' ' + sum(g) + '\n     ' + [...inc].sort((x, y) => y[1] - x[1]).slice(0, 60).map(([k, v]) => k + ' ' + (v / tot * 1000).toFixed(0)).join(' | '));
+  }
   const p = await cmd('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); fs.writeFileSync(path.join(D, 'partie_' + name + '.jpg'), Buffer.from(p.data, 'base64'));
 } catch (e) { log('FEHLER', e.message); process.exitCode = 1; }
 try { await Promise.race([bro('Browser.close'), wait(2000)]); } catch {}
