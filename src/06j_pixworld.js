@@ -892,7 +892,7 @@
   // card, without the switch and in the medieval look (its roads lie under the overlay in 2D) as before.
   // When the device cannot keep up, the front is drawn every 2nd to 4th beat, all tiles in the same one;
   // when that is not enough either, the workers do it again.
-  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, lazy: null, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0, ft: null, fw: 0, beat: -1 };
+  const LIVE = { f: null, p: null, bad: false, ver: null, until: null, bw: 0, bh: 0, now: 0, go: true, every: 1, slow: 0, lazy: null, soft: undefined, gap: 16, last: 0, n: 0, list: new Set(), pal: null, palT: null, fogT: null, fogN: -1, fogG: null, sm: null, rt: null, rw: 0, rh: 0, ft: null, fw: 0, beat: -1, ms: 0, sum: 0, z: 0, zAt: -1e9 };
   function liveOn(g, lv) {
     if (!(g.zell && lv < 2 && GLX.on && !LIVE.bad && G.Front && townsOwn()) || /[?&]live=0/.test(LOCS)) return false;
     if (LIVE.soft === undefined) {
@@ -904,7 +904,10 @@
     return !LIVE.soft;
   }
   const LOCS = typeof location !== 'undefined' ? location.search : '';
-  const EVERY0 = SPARK ? 2 : 1;
+  // how many beats of the front (16 ms) a picture of it waits: at least EVERY0, while the zoom moves at least
+  // EVERYZ (single tiles are not to be seen then, and every tile of the picture would be worked out anew),
+  // and so many that the work on the page stays under LIVEPART of the time (24.12.2026)
+  const EVERY0 = SPARK ? 4 : 1, EVERYZ = SPARK ? 12 : 6, LIVEPART = 0.1;
   const RB = [14, 7];   // the rim, as B in G.PixMap.overlay
   // the realm + 1 of every tile (field) of a landscape tile with a rim, then of every art pixel (that of its tile)
   const FS_FIELD = function () { return `#version 300 es
@@ -1027,10 +1030,10 @@ void main() {
     const gl = GLX.gl, L = LIVE;
     if (L.f) L.f.free();
     if (gl && !gl.isContextLost()) for (const t of [L.palT, L.fogT, L.sm, L.rt, L.ft]) if (t) gl.deleteTexture(t);
-    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = L.ft = null; L.beat = -1; L.now = 0; L.fogN = -1; L.rw = L.rh = L.fw = 0; L.list.clear();
+    L.f = L.pal = L.palT = L.fogT = L.fogG = L.sm = L.rt = L.ft = null; L.beat = -1; L.now = L.ms = L.sum = 0; L.fogN = -1; L.rw = L.rh = L.fw = 0; L.list.clear();
   }
   // once a frame, before the tiles are drawn: is this a frame of the front, and the cells for its time
-  function liveFrame(g, lv) {
+  function liveFrame(g, lv, z) {
     const L = LIVE;
     if (L.lazy && L.lazy !== g) L.bad = L.lazy = false;   // (too slow in the game before: a new one tries again)
     if (!liveOn(g, 0)) { if (L.f) liveFree(); return; }
@@ -1039,22 +1042,27 @@ void main() {
       L.f = new G.Front(g); L.bw = Math.ceil(g.W / S.tile); L.bh = Math.ceil(g.H / S.tile); L.ver = new Uint32Array(L.bw * L.bh); L.every = EVERY0; L.gap = 16; L.slow = 0;
     }
     const now = perf.now();
-    // the pace: frames further apart than 1/42 s while the front moves: only every 2nd beat, than 1/25 s
-    // up to every 4th; quick ones: more often again (24.12.2026: a phone always every 2nd, EVERY0)
+    // the pace: frames further apart than 1/42 s while the front moves: half as many pictures of it, down to
+    // every 8th beat, than 1/25 s down to every 16th; quick ones: more again (a phone starts at EVERY0)
     const dt = now - L.last; L.last = now;
-    if (dt > 0 && dt < 1000 && L.f.anim.length && lv < 2) {
+    if (dt > 0 && dt < 1000 && L.f.anim.length) {
       L.gap += (dt - L.gap) * 0.1;
-      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < 4 : L.gap > 24 && L.every < 2) { L.every++; L.slow = 0; }
-        else if (L.gap > 80 && ++L.slow > 5 && !/[?&]live=1/.test(LOCS)) { L.bad = true; L.lazy = g; liveFree(); return; }   // (still under 13 pictures a second after some 20 s: the workers again)
-        else if (L.every > EVERY0 && L.gap < (L.every > 2 ? 30 : 18)) L.every--; }
+      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < 16 : L.gap > 24 && L.every < 8) { L.every *= 2; L.slow = 0; }
+        else if (L.gap > 80 && lv < 2 && ++L.slow > 5 && !/[?&]live=1/.test(LOCS)) { L.bad = true; L.lazy = g; liveFree(); return; }   // (still under 13 pictures a second after some 20 s: the workers again)
+        else if (L.every > EVERY0 && L.gap < (L.every > 8 ? 30 : 18)) L.every /= 2; }
     }
     // the front steps in its beat (Front.BEAT): between two beats no tile is worked out
-    const bt = Math.floor(G.Front.beat(now) / L.every);
-    L.go = bt !== L.beat; L.beat = bt;
+    if (z !== L.z) { L.z = z; L.zAt = now; }
+    const n = Math.max(L.every, now - L.zAt < 200 ? EVERYZ : 1, Math.min(16, Math.ceil(L.ms / (G.Front.BEAT * LIVEPART))));
+    G.Front.far = Math.max(lv < 2 ? 8 : 4, n);   // (under the landscape the far map only keeps up)
+    const bt = G.Front.beat(now);
+    L.go = !(bt - L.beat < n && bt >= L.beat);
     if (!L.go) return;
-    L.now = now;
+    L.ms += (L.sum - L.ms) * 0.3; L.sum = 0;
+    L.beat = bt; L.now = now;
     L.f.step(now, liveArea);
     if (L.f.box[2] > L.f.box[0]) try { L.f.render(GLX.gl, now); } catch (e) { liveBad(e); } finally { glBack(); }
+    L.sum += perf.now() - now;
   }
   function liveBad(e) { LIVE.bad = true; if (typeof console !== 'undefined') console.warn('Grenze ohne Grafikkarte:', e.message); }
   // the tile painter's state again after passes of one's own
@@ -1109,8 +1117,8 @@ void main() {
     // (all tiles always show the front of the same beat, LIVE.now: also one that comes into view between two beats
     // with a picture of long ago)
     if (has && t.liveT === LIVE.now && t.ovFog === !!viewObj.fogGrid) return tok;
-    const key = liveKey(g, t, viewObj);
-    if (has && t.ovVer === key) { t.liveT = LIVE.now; return tok; }
+    const t0 = perf.now(), key = liveKey(g, t, viewObj);
+    if (has && t.ovVer === key) { LIVE.sum += perf.now() - t0; t.liveT = LIVE.now; return tok; }
     const gl = GLX.gl, aw = t.aw, ah = (t.maskA.length / aw) | 0, k = kOf(K, t.lv), B = RB[t.lv], L = LIVE;
     try {
       if (!L.p) {
@@ -1194,6 +1202,7 @@ void main() {
       t.ovVer = key; t.ovFog = !!FG; t.liveT = L.now; t.ovTick = g.ticks; PW.stats.live = (PW.stats.live || 0) + 1; swapNote();
     } catch (err) { liveBad(err); if (t.ov && t.ov.live) { glDrop(t.ov); t.ov = null; } glBack(); return null; }
     glBack();
+    LIVE.sum += perf.now() - t0;
     return tok;
   }
   // for test/frontstand.js: every tile of the last frame against the same tile worked out anew, and the front's
@@ -2057,7 +2066,7 @@ void main() {
     const t0 = perf.now();
     TBUDGET = t0 + S.budgetMs / 3;
     const dpr = viewObj.dpr, v = view(viewObj, g, z, ox, oy), K = v.K, lv = v.lv, F = v.F, k = v.k, W = g.W, H = g.H;
-    liveFrame(g, lv);
+    liveFrame(g, lv, z);
     SCRF = SPARK ? 1 : Math.max(1, Math.min(4, (viewObj.cw || 1280) * (viewObj.ch || 760) * dpr * dpr / (1280 * 760)));
     if (v.vx1 <= v.vx0 || v.vy1 <= v.vy0) return true;
     const tx0 = Math.max(0, Math.floor(v.vx0 / F) - 1), ty0 = Math.max(0, Math.floor(v.vy0 / F) - 1);

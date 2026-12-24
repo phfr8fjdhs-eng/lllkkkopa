@@ -12607,8 +12607,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 // a worker, faded into the next one; a piece that filled as a square). Now every cell carries how far it
 // has gone over (0..1, in the tempo of the front round it), and from the shares of the cells round it
 // each TILE gets the realm that has the most of it. So the front moves tile by tile, as if the game
-// reckoned in tiles, in a steady beat (Front.BEAT, ten steps a second, the game's own ticks), never
-// four tiles at once. The line runs along the edges of the tiles, in steps of one tile (24.12.2026, Lenno:
+// reckoned in tiles, a few of them in every beat of the picture (Front.BEAT; 24.12.2026, before it was ten
+// steps a second with all their tiles at once), never four tiles at once. The line runs along the edges of the tiles, in steps of one tile (24.12.2026, Lenno:
 // «not so round, 1 × 1»; before it was cut at 45 degrees at the corners): no curves, nothing that flows. Worked out on the graphics card, from one texel per cell. Display only:
 // the game knows none of it.
 // Used by the far map (src/06b_gl.js) and the landscape (src/06j_pixworld.js), each with a Front of its own
@@ -12851,9 +12851,12 @@ int frontAt(vec2 pc) {
   };
   // how far (in cells) a changed cell moves the picture: the kernel, the bend, the weight of its neighbours
   Front.REACH = 5;
-  // the beat of the picture, ms: the front stands between two beats. By the page's clock, so the far map and
-  // the landscape step together
-  Front.BEAT = 100;
+  // The beat of the picture, ms: the front stands between two beats. 24.12.2026 (Lenno, against OpenFront,
+  // where a few tiles change in nearly every picture): 16 instead of 100, so the tiles go over one after
+  // the other and not in ten pushes a second. How many beats a picture waits is up to the device: the
+  // landscape reckons it (liveFrame, src/06j_pixworld.js), Front.far is that of the far map
+  Front.BEAT = 16;
+  Front.far = 4;
   Front.beat = function (now) { return Math.floor(now / Front.BEAT); };
   G.Front = Front;
 })(globalThis.G = globalThis.G || {});
@@ -13338,7 +13341,7 @@ void main() {
     if (this.soft) {
       // (only at the front's beat; between two the picture stands)
       const now = performance.now(), self = this, bt = G.Front.beat(now);
-      if (bt !== this.beat || !this.front.gpu) {
+      if (!(bt - this.beat < G.Front.far && bt >= this.beat) || !this.front.gpu) {
         this.beat = bt;
         this.front.step(now, function (bx, by) { self.softArea(bx, by); });
         this.front.render(this.gl, now);

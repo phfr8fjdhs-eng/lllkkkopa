@@ -478,7 +478,7 @@ void main() {
     if (this.soft) {
       // (only at the front's beat; between two the picture stands)
       const now = performance.now(), self = this, bt = G.Front.beat(now);
-      if (bt !== this.beat || !this.front.gpu) {
+      if (!(bt - this.beat < G.Front.far && bt >= this.beat) || !this.front.gpu) {
         this.beat = bt;
         this.front.step(now, function (bx, by) { self.softArea(bx, by); });
         this.front.render(this.gl, now);
