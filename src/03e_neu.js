@@ -215,6 +215,63 @@
   }
   G.NEUES = [
     {
+      n: 253, date: '24.12.2026', title: 'Verbündeten Gold und Waffen schicken', lang: true,
+      text: 'Verbündeten kannst du jetzt richtig helfen: In der Spieler-Info (Taste I) schickst du 10, 25 oder 50 Prozent deines Golds oder kaufst ihnen eine Rakete. Du bezahlst sie, der Verbündete feuert sie gratis ab. Hier bekommt Brenna alle 15 s Gold und einen Marschflugkörper von dir.',
+      map: { w: 300, h: 160, seed: 1253, shapes: [rect(6, 6, 294, 154)] },
+      me: { x: 60, y: 80, box: [0, 0, 110, 160], troops: 200000, gold: 30000000, build: [[UT.CITY, 60, 80, 5]] },
+      foes: [{ name: 'Brenna', x: 150, y: 80, box: [110, 0, 190, 160], troops: 150000, build: [[UT.CITY, 150, 80, 4], [UT.SILO, 140, 60, 2]] },
+        { name: 'Varnholm', x: 240, y: 80, box: [190, 0, 300, 160], troops: 200000, build: [[UT.CITY, 240, 80, 4]] }],
+      allow: ALL, quest: none,
+      loop: [4, 15, function (Q) {
+        const g = Q.g, b = Q.foe[0], me = Q.me;
+        for (const [p, q] of [[me, b], [b, me]]) p.allies.set(q.id, g.ticks + 6000);
+        if (me.gold < 1e7) me.gold = 3e7;
+        g.exec(me.id, { k: 'don', p: b.id, g: 'gold', r: 0.1 });
+        g.exec(me.id, { k: 'arms', p: b.id, u: UT.CRUISE });
+      }]
+    },
+    {
+      n: 252, date: '24.12.2026', title: 'Städte bringen weniger, Ausbau wird immer teurer', lang: true,
+      text: 'Es ging zu schnell zu hoch hinaus. Eine Stadtstufe bringt jetzt 6K statt 30K Truppen. Jede weitere Stadt kostet mehr als die letzte, ohne Obergrenze, und jeder Ausbau ist teurer als der vorige. Auch Silos, Flugabwehr und Atomwaffen werden mit jedem Stück teurer. Grosse Reiche verlieren im Angriff mehr Truppen und kommen langsamer voran, und der Sieg ist schon mit 30 Prozent der Welt erreicht. Hier baut dein Reich seine Stadt alle paar Sekunden aus: Achte auf den Preis.',
+      map: { w: 220, h: 140, seed: 1252, shapes: [rect(6, 6, 214, 134)] },
+      me: { x: 80, y: 70, box: [0, 0, 140, 140], troops: 100000, gold: 40000000, build: [[UT.CITY, 80, 70, 1], [UT.CITY, 50, 40, 2]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 70, box: [140, 0, 220, 140], troops: 100000 }],
+      allow: ALL, quest: none,
+      loop: [4, 8, function (Q) { const u = Q.me.units.find(function (v) { return v.type === UT.CITY; }); if (u && u.built && u.level < 10) Q.g.exec(Q.me.id, { k: 'up', t: u.tile, n: 1 }); }]
+    },
+    {
+      n: 251, date: '24.12.2026', title: 'Pixel-Version: Details erst ganz nah, Länder immer in Farbe', lang: true, pixel: true, zellen: true,
+      text: 'Berge, Felder und Wald im Detail kommen erst, wenn du wirklich nah bist. Weiter draussen bleibt die Karte ruhig. Dazu sind alle Länder auf jeder Stufe eingefärbt, auch dein eigenes, so siehst du immer, wem was gehört. Zoome hinein und heraus.',
+      map: { w: 400, h: 240, seed: 974, rough: 8, shapes: [rect(20, 20, 380, 220)] },
+      me: { x: 90, y: 120, box: [0, 0, 150, 240], troops: 200000, gold: 1000000, build: [[UT.CITY, 90, 120, 8], [UT.CITY, 60, 70, 4]] },
+      foes: [{ name: 'Varnholm', x: 210, y: 120, box: [150, 0, 280, 240], troops: 150000, build: [[UT.CITY, 210, 110, 6]] }, { name: 'Brenna', x: 330, y: 120, box: [280, 0, 400, 240], troops: 150000, build: [[UT.CITY, 330, 130, 6]] }],
+      allow: ALL, quest: none
+    },
+    {
+      n: 250, date: '24.12.2026', title: 'Frontalangriffe lohnen sich spät nicht mehr', lang: true,
+      text: 'Ein Angriff über die ganze Front ist nur noch am Anfang gut, zum Aufräumen. Ab Minute 8 wird er gegen Länder immer schlechter: am Ende doppelte Verluste und deutlich langsamer. Pfeile (Keil und Abschnitt) trifft das nicht. Ein Krieg kostet mit der Zeit auch bis zu viermal so viel Gold, und Truppen marschieren langsamer an die Front. Hier greifst du Varnholm alle 20 s mit der ganzen Front an.',
+      map: { w: 300, h: 160, seed: 1250, shapes: [rect(6, 6, 294, 154)] },
+      me: { x: 80, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 20000000, build: [[UT.CITY, 80, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [150, 0, 300, 160], troops: 150000, build: [[UT.CITY, 220, 80, 4]] }],
+      allow: ALL, quest: none,
+      loop: [5, 20, function (Q) { if (Q.me.troops < 200000) Q.me.troops = 300000; Q.g.attack(Q.me, Q.foe[0].id, Q.me.troops * 0.4, -1, -1, 0); }]
+    },
+    {
+      n: 249, date: '24.12.2026', title: 'Angriff planen und zusammen starten', lang: true, zellen: true,
+      text: 'Plane einen Angriff in Ruhe: Ziehe bis zu 6 Pfeile mit der rechten Maustaste und setze Raketen mit Shift + Klick. Jeder Pfeil reift eine Minute lang (Ring und Prozent). Ein reifer Pfeil verliert bis zu 35 Prozent weniger Truppen, ist schneller und hat mehr Schwung. Mit «Los» oder Enter startet alles: zuerst die Raketen, und genau beim Einschlag greifen die Pfeile an. In der Pixel-Version zeigt Taste M dazu Höhenlinien und Flüsse. Hier gehen zwei Pfeile und eine Rakete zusammen los.',
+      map: { w: 320, h: 180, seed: 1249, shapes: [rect(6, 6, 314, 174)] },
+      me: { x: 80, y: 90, box: [0, 0, 150, 180], troops: 400000, gold: 50000000, build: [[UT.CITY, 80, 90, 6], [UT.SILO, 110, 90, 3]] },
+      foes: [{ name: 'Varnholm', x: 230, y: 90, box: [150, 0, 320, 180], troops: 250000, build: [[UT.CITY, 200, 90, 4], [UT.DEFENSE, 165, 60, 1]] }],
+      allow: ALL, quest: none,
+      events: [
+        [1, function (Q) { const W = Q.g.W; Q.g.exec(Q.me.id, { k: 'prep', t: [60 * W + 190, 120 * W + 190] }); }],
+        [31, function (Q) {
+          const g = Q.g, W = g.W, me = Q.me, t = 60 * W + 165, c = g.buildCheck(me, UT.CRUISE, t);
+          g.exec(me.id, { k: 'off', r: 0.7, list: [{ t: 60 * W + 190, w: 2, s: -1 }, { t: 120 * W + 190, w: 2, s: -1 }], salvo: c.silo ? [{ u: UT.CRUISE, t: t, s: c.silo.id }] : undefined });
+        }]
+      ]
+    },
+    {
       n: 248, date: '24.12.2026', title: 'Pixel-Version: Weicher Nebel', lang: true, pixel: true, zellen: true,
       text: 'Der Nebel hat jetzt einen weichen Rand, auf jeder Zoomstufe gleich. Vorher war er nah ausgefranst und hatte Flecken. Er gleitet weiter, wenn du Land gewinnst, statt zu springen. Damit er keine Leistung kostet, sammelt er die Änderungen und zeichnet nur, was sich ändert; auf dem Handy rückt er in einem Schritt nach. Was du sehen kannst, bleibt gleich. Hier greifst du alle 20 s Varnholm an, dabei weicht der Nebel zurück.',
       map: { w: 400, h: 200, seed: 974, rough: 8, shapes: [rect(20, 20, 380, 180)] },

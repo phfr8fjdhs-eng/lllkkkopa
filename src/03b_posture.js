@@ -74,7 +74,7 @@
   };
   // Which cells a railway runs through. Looked at again whenever the network has changed.
   Game.prototype.postRails = function () {
-    if (this.railSeenT === this.ticks) return;   // (24.12.2026: looked at once a tick, not for every realm)
+    if (this.railSeenT === this.ticks && this.railSeen !== -1) return;   // (24.12.2026: looked at once a tick, not for every realm)
     this.railSeenT = this.ticks;
     const rails = this.rails || [];
     let sig = rails.length;

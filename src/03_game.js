@@ -153,11 +153,14 @@
   //   frontLoss, frontPace  a whole-front attack on a nation or player at full ramp: losses x (1 + frontLoss),
   //             pace x (1 - frontPace); a wedge or section is spared
   //   gross     share of the world's land at which a realm's attacks run at half pace (langGross)
+  //   breakR, breakPrep  how far a thrust spreads round its goal once there: this share of its way's length
+  //             (+ breakPrep when fully prepared), at least the old ring (G.THRUST.hold)
+  //   breakWide  a thrust through to its goal tires by its whole front (x this), not by its narrow width
   //   prepTicks, prepLoss, prepTime, prepMom  a planned arrow ripens for prepTicks: losses, time less, more momentum
   G.LANG = {
     cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.15, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
     rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
-    prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4,
+    prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
     world: 0.5, pixSea: 0.6, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
@@ -180,7 +183,7 @@
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
-    uniLevel: 5, uniMax: 3, uniCost: 1000000, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
+    uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
@@ -955,7 +958,9 @@
       if (!land[n] || own[n] !== tid) continue;
       if (at.lane && !at.lane.has(n)) {                              // a thrust stays in its lane;
         if (!at.reached) continue;                                    // once the goal has fallen it widens
-        const gx = at.goal % W, gy = (at.goal / W) | 0, nx0 = n % W, ny0 = (n / W) | 0, r = at.width * G.THRUST.hold;
+        const gx = at.goal % W, gy = (at.goal / W) | 0, nx0 = n % W, ny0 = (n / W) | 0;
+        // («Langes Spiel», 24.12.2026: a breakthrough: the deeper the way and the better prepared, the wider it spreads)
+        const r = Math.max(at.width * G.THRUST.hold, this.lang && at.path ? at.path.length * (G.LANG.breakR + G.LANG.breakPrep * (at.prep || 0)) : 0);
         if ((nx0 - gx) * (nx0 - gx) + (ny0 - gy) * (ny0 - gy) > r * r) continue;   // only into a ring round the goal
       }
       let ds = 0;
@@ -1633,7 +1638,9 @@
           // momentum (wedge, section, direction in «Grenzland»): fades with every tile, the more the
           // dearer the tile and the narrower the front, slower along a railway; with little of it
           // every tile is dearer and slower
-          const MO = G.MOMENTUM, wide = Math.max(4, at.width || 0);
+          const MO = G.MOMENTUM, wide = Math.max(4, at.width || 0, at.reached && this.lang ? at.front.size * G.LANG.breakWide : 0);
+          // («Langes Spiel», 24.12.2026: once at the goal the thrust has broken through and rolls up the land round it on
+          // its whole front, which tires it less the longer that is; before, it lay down after some 400 tiles more)
           const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
           at.mom -= kc * MO.decay * within(loss / (2 * CB.base), 0.25, 4) / wide * fade * (this.lang && this.has(a, 'heer4') ? 0.7 : 1);
           const k = Math.max(at.mom, MO.slow);   // at most half as fast (until 23.11.2026 down to a quarter: a tired wedge froze)

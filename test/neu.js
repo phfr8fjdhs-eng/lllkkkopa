@@ -10,6 +10,11 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  253: (g) => { const b = g.lv.foes[0]; return !!(b.gifts && b.gifts[UT.CRUISE] > 0 && b.gold > 2e6); },   // (24.12.2026: gold and a weapon for an ally)
+  252: (g) => { const u = g.human.units.find((v) => v.type === UT.CITY); return u.level >= 3; },   // (24.12.2026: dearer with every step)
+  251: (g) => g.human.tiles > 2500,   // (24.12.2026: details only near, all realms tinted; on the page only)
+  250: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.95; },   // (24.12.2026: a whole front, test/kampf.js for the numbers)
+  249: (g) => g.human.out.filter((a) => a.active && a.goal >= 0 && a.prep > 0.4).length === 2,   // (24.12.2026: planned, ripened, started together)
   248: (g, s) => SEEN[243](g, s),   // (24.12.2026: the soft fog, on the page only: test/nebel.js)
   247: (g, s) => SEEN[243](g, s),   // (24.12.2026: the front in many small steps; on the page only: test/front.js)
   246: (g, s) => SEEN[243](g, s),   // (24.12.2026: the border in steps of one tile, the zoom as a spring; on the page only: test/front.js, test/zoomfeder.js)

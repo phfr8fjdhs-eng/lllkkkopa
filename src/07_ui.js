@@ -110,7 +110,8 @@
   const RADAR = 4.7;   // «Langes Spiel»: the radar is air defence class 2
   const BOMB2 = 23.5;  // «Langes Spiel»: the bomber with explosive bombs (bomber, cls 1)
   function real(t) { return t === BS ? { u: UT.WARSHIP, cls: 1 } : t === 7.2 ? { u: UT.WARSHIP, cls: 2 } : t === 7.3 ? { u: UT.WARSHIP, cls: 4 } : t === 7.4 ? { u: UT.WARSHIP, cls: 5 } : t === 7.7 ? { u: UT.WARSHIP, cls: 3 } : t === 7.9 ? { u: UT.MINE, cls: 0 } : t === ABM ? { u: UT.SAM, cls: 1 } : t === RADAR ? { u: UT.SAM, cls: 2 } : t === 3.5 ? { u: UT.SILO, cls: 1 } : t === BOMB2 ? { u: UT.BOMBER, cls: 1 } : { u: t, cls: 0 }; }
-  function costOf(h, t) { const r = real(t), c = game.cost(h, r.u); if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : G.LANG.mineCost; if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
+  function costOf(h, t) { const r = real(t), c = game.cost(h, r.u); if (game.lang && h.gifts && h.gifts[r.u] > 0) return 0;   // (from an ally, command arms)
+    if (r.u === UT.MINE) return game.opts.infiniteGold ? 0 : G.LANG.mineCost; if (r.u === UT.SAM && r.cls === 2) return game.opts.infiniteGold ? 0 : G.LANG.radarCost;
     if (r.u === UT.SILO && r.cls) return game.opts.infiniteGold ? 0 : G.LANG.fieldCost;
     if (r.u === UT.STEALTH) return c + game.cost(h, game.has(h, 'hydro') ? UT.HYDRO : UT.ATOM);
     if (r.u === UT.BOMBER) return c;   // explosive or cluster, the same price
@@ -806,7 +807,8 @@
     $('bTech').hidden = true; $('techFab').hidden = true; $('bNet').hidden = true; $('bNet').setAttribute('aria-pressed', 'false'); $('netBar').hidden = true; $('commit').textContent = ''; quick = null; $('brushBtns').hidden = true; syncBrushBtns(); showKeys(false);
     $('bRes').hidden = true;
     if (G.Spur) { G.Spur.reset(); G.Spur.show = !!(game.lv && game.lv.def && game.lv.def.spur); }   // round 14: the trade routes view, a scene may show it
-    plans.length = 0; syncPlans();
+    plans.length = 0; salvoList.length = 0; prepSent = ''; syncPlans();
+    if (G.PlanView) { G.PlanView.reset(); $('bPlan').hidden = !(PIX && game.lang); planToggle(false); }
     $('mPunkt').hidden = !game.punkt; setThrust(cfg.thrust);
     $('feedMsgs').innerHTML = ''; $('feedLive').innerHTML = ''; $('news').innerHTML = ''; chips.clear(); asks.clear(); outOpen = false;
     $('lbRows').innerHTML = ''; $('clock').textContent = '0:00';
@@ -827,8 +829,9 @@
     host.exec(game.human.id, c, function (why) { if (host === h && game) done(c, why); });
   }
   function done(c, why) {
-    if (c.k === 'mesh' || c.k === 'even') return;
+    if (c.k === 'mesh' || c.k === 'even' || c.k === 'prep') return;
     if (why) { if (why === G.WAR_LOCK) toastLock(why); else toast(why); snd('deny'); return; }
+    if (c.k === 'off') { plans.length = 0; salvoList.length = 0; view.salvo = salvoList; prepSent = ''; syncPlans(); snd('attack'); }   // (only now: refused, everything stays planned)
     if (c.k === 'strike') snd(c.sea ? 'boat' : 'attack');
     else if (c.k === 'build') { if (c.u === UT.WARSHIP) snd('ship'); else if (c.u < UT.ATOM) snd('build'); }
     else if (c.k === 'up') snd('upgrade');
@@ -921,7 +924,7 @@
           function () { act({ k: 'renew', p: q.id }); }, function () { /* let it run out */ });
       } else if (e.k === 'start') {
         $('spawnBar').hidden = true; $('ctrl').hidden = false; $('lb').hidden = false; $('lb').classList.remove('lvOnly'); $('techFab').hidden = !game.lang; $('bNet').hidden = PIX || !h.post || !game.netz; $('brushBtns').hidden = PIX || !h.post || !game.netz; $('bRes').hidden = !game.res; fitHud();   // (16.12.2026: the buttons «Aufstellung», «Verdichten», «Ausdünnen» not in the pixel version, the keys N, V and Shift + V stay)
-        if (game.pfeile && !game.lv) addMsg('Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
+        if (game.pfeile && !game.lv) addMsg(game.lang ? 'Angriff planen: Pfeile mit der rechten Maustaste ziehen, reifen lassen, dann «Los».' + (PIX ? ' Taste M: Höhenlinien.' : '') : 'Pfeile mit der rechten Maustaste planen, dann «Angreifen».', 'info');
         const W = game.W;
         view.flyTo(h.spawnTile % W, (h.spawnTile / W) | 0, within(Math.min(view.cw, view.ch) / 70, 2.2, 6));
         if (!game.lv) addMsg('Los geht es. Breite dich aus, bevor es andere tun.', 'good');   // a level shows its own tips
@@ -1105,7 +1108,7 @@
   }
 
   function hudTick() {
-    if (plans.length) syncPlans();
+    if (plans.length || salvoList.length) syncPlans();
     const h = game.human, T = game.ticks;
     if (game.phase === 'spawn') {
       if (mp) {
@@ -1261,7 +1264,9 @@
       if (game.lang && game.atWar(h, p)) s += '<button class="btn" data-act="peace" type="button">' + (p.peace && p.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten') + '</button>';
       if (al) {
         s += '<div class="acts"><button class="btn ghost" data-act="troops" type="button">Truppen spenden (' + fmtT(h.troops * ratio) + ')</button>' +
-          '<button class="btn ghost" data-act="gold" type="button">Gold spenden (' + fmt(Math.min(h.gold, 1e9) * 0.1) + ')</button></div>';
+          (game.lang ? '</div><p class="notes">Gold schicken</p><div class="acts">' + [10, 25, 50].map(function (k) { return '<button class="btn ghost" data-act="gold' + k + '" type="button">' + k + ' % (' + fmt(Math.min(h.gold, 1e9) * k / 100) + ')</button>'; }).join('') + '</div>' +
+            '<p class="notes">Waffen liefern: du bezahlst, der Verbündete feuert sie gratis ab</p><div class="acts">' + G.GIFT.filter(function (u) { return !G.langCut(u); }).map(function (u) { const c = game.cost(h, u); return '<button class="btn ghost" data-act="arms' + u + '" type="button"' + (h.gold < c ? ' disabled' : '') + '>' + esc(plain(u)) + ' (' + fmt(c) + ')</button>'; }).join('') + '</div>'
+            : '<button class="btn ghost" data-act="gold" type="button">Gold spenden (' + fmt(Math.min(h.gold, 1e9) * 0.1) + ')</button></div>');
         s += '<button class="btn ghost" data-act="renew" type="button">Allianz verlängern</button>';
         s += '<button class="btn danger" data-act="break" type="button">Allianz brechen</button>';
       } else {
@@ -1297,6 +1302,7 @@
     ['Angreifen', [['g', 'Angreifen unter der Maus'], ['b', 'Boot losschicken'], ['f', 'Angriffsart wechseln'], ['t', 'Truppenanteil −10 %'], ['y', 'Truppenanteil +10 %']]],
     ['Aufstellung', [['v', 'Verdichten (halten)'], ['n', 'Aufstellung mit allem']]],
     ['Bauen und Mitspieler', [['u', 'Gebäude ausbauen'], ['k', 'Allianz anfragen'], ['l', 'Allianz brechen'], ['i', 'Spieler-Info']]],
+    ['Angriff planen', [['m', 'Planansicht ein/aus']]],
     ['Karte und Spiel', [['w', 'Karte nach oben'], ['a', 'Karte nach links'], ['s', 'Karte nach unten'], ['d', 'Karte nach rechts'], ['e', 'Hineinzoomen'], ['q', 'Herauszoomen'], ['c', 'Zum eigenen Gebiet'], ['p', 'Pause'], [',', 'Langsamer'], ['.', 'Schneller'], ['o', 'Ton an/aus'], ['?', 'Liste der Tasten']]]
   ];
   const KEY_DEFS = [].concat.apply([], KEYS.map(function (g) { return g[1].map(function (r) { return r[0]; }); }));
@@ -1325,6 +1331,14 @@
     G.Spur.show = !G.Spur.show;
     if ($('mSpur')) $('mSpur').checked = G.Spur.show;
     toast(G.Spur.show ? 'Handelswege an' : 'Handelswege aus');
+  }
+  // 24.12.2026: the plan view (src/06l_plan.js), key M: contour lines and rivers over the map, and while it is
+  // on a click with a weapon plans the strike (as Shift + click), so that «Los» starts it with the arrows
+  function planToggle(on) {
+    if (!G.PlanView || !PIX || !game || !game.lang) return;
+    G.PlanView.show = on === undefined ? !G.PlanView.show : !!on;
+    $('bPlan').setAttribute('aria-pressed', G.PlanView.show ? 'true' : 'false');
+    if (on === undefined) toast(G.PlanView.show ? 'Planansicht: Pfeile ziehen, Raketen setzen, dann «Los»' : 'Planansicht aus');
   }
   // Plan 1, step 2 (15.12.2026): the size of the controls, pixel version only (CSS in template.html):
   // cfg.ui in steps, «−» and «+» in the tools and in the menu. Three groups get their own factor: the
@@ -1565,6 +1579,8 @@
     }
     if (what === 'troops') { act({ k: 'don', p: p.id, g: 'troops', r: ratio, say: 'Truppen an ' + p.name + ' geschickt' }); return; }
     if (what === 'gold') { act({ k: 'don', p: p.id, g: 'gold', say: 'Gold an ' + p.name + ' geschickt' }); return; }
+    if (/^gold\d+$/.test(what)) { act({ k: 'don', p: p.id, g: 'gold', r: +what.slice(4) / 100, say: 'Gold an ' + p.name + ' geschickt' }); return; }
+    if (/^arms\d+$/.test(what)) { act({ k: 'arms', p: p.id, u: +what.slice(4), say: plain(+what.slice(4)) + ' an ' + p.name + ' geliefert' }); return; }
     if (what === 'renew') { act({ k: 'renew', p: p.id }); dropAsk('r' + p.id); return; }
     if (what === 'tech') { showTech(); return; }
     if (what === 'unis') { showUnis(); return; }
@@ -2152,7 +2168,7 @@
   }
   function fireSalvo() {
     act({ k: 'salvo', list: salvoList.slice(), say: salvoList.length + ' Schläge gestartet: sie schlagen gleichzeitig ein' });
-    salvoList.length = 0; view.salvo = salvoList;
+    salvoList.length = 0; view.salvo = salvoList; syncPlans();
   }
   function doUpgrade(tile, n) {
     const u = game.structNear(tile, 4);
@@ -2357,13 +2373,13 @@
       // an own submarine that can fire this weapon is a launcher as well (one tube)
       const sb = subAt(tile, real(t).u);
       if (sb) { siloSel = siloSel === sb.id ? 0 : sb.id; view.siloSel = siloSel; toast(siloSel ? 'U-Boot gewählt' : 'Wieder der nächste Abschussort'); ghostKey = ''; return; }
-      if (shiftHeld) {
+      if (shiftHeld || (G.PlanView && G.PlanView.show && PIX)) {
         const pc = game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel);
         if (!pc.silo) { toast(plain(t) + ': ' + (pc.why || 'Hier nicht möglich')); snd('deny'); return; }
         if (salvoList.length >= 12) { toast('Höchstens 12 Ziele'); return; }
-        salvoList.push({ u: real(t).u, c: real(t).cls || undefined, t: tile, s: pc.silo.id }); view.salvo = salvoList;
+        salvoList.push({ u: real(t).u, c: real(t).cls || undefined, t: tile, s: pc.silo.id }); view.salvo = salvoList; syncPlans();
         const late = salvoLate();
-        toast('Ziel ' + salvoList.length + ' geplant' + (late ? ' · ' + late : '') + ' · Enter feuert alle zusammen');
+        toast('Ziel ' + salvoList.length + ' geplant' + (late ? ' · ' + late : '') + ' · «Los» oder Enter startet alles zusammen');
         return;
       }
     }
@@ -2469,6 +2485,9 @@
     // (OpenFront: within(army / attack, 0.6, 2), tileLoss)
     const o = game.owner[tile], q = o ? game.players[o] : null;
     const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
+    // «Langes Spiel»: a whole front against a country costs more and more with time (warMul); say so
+    const fr = game.lang && q && q.alive && q.type !== PT.BOT && !game.friendly(h, q) ? game.langRamp() : 0;
+    if (fr > 0.25) return 'Ganze Front · Verluste +' + Math.round(100 * G.LANG.frontLoss * fr) + ' %, besser einen Pfeil ziehen und vorbereiten' + (wh ? ' · Krieg ' + wh : '');
     if (q && q.alive && q.type !== PT.BOT && !game.friendly(h, q)) {
       let sent = h.troops * ratio;
       for (const a of h.out) if (a.active && a.tid === q.id) sent += a.troops;
@@ -2896,17 +2915,40 @@
     if (!r) { toast('Kein Weg dorthin'); snd('deny'); return; }
     addPlan(tile, cfg.thrust, -1, { path: r.path, width: width, tid: a.tid });
   }
+  let prepSent = '';
   function syncPlans() {
     if (view) view.plans = plans;
     const b = $('bGo');
     if (!b) return;
     const h = game && game.human, n = plans.length;
+    if (game && game.lang && h) {
+      // «Langes Spiel»: the simulation knows the planned goals, they ripen (command prep)
+      const goals = plans.map(function (q) { return q.tile; }), key = goals.join(',');
+      if (key !== prepSent && h.alive && game.phase === 'play') { prepSent = key; act({ k: 'prep', t: goals }); }
+      for (const q of plans) q.troops = h.troops * ratio / Math.max(1, n);
+      const m = salvoList.length;
+      b.hidden = !n && !m;
+      if (n || m) {
+        let ripe = 0;
+        for (const q of plans) ripe += game.prepOf(h, q.tile) / n;
+        const s = 'Los · ' + (n ? n + (n === 1 ? ' Pfeil' : ' Pfeile') + ' · ' + fmtT(h.troops * ratio) : '') + (n && m ? ' · ' : '') + (m ? m + (m === 1 ? ' Schlag' : ' Schläge') : '') + (n ? ' · ' + (ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' % vorbereitet') : '');
+        if (b.textContent !== s) b.textContent = s;
+      }
+      return;
+    }
     for (const q of plans) q.troops = h ? h.troops * ratio / Math.max(1, n) : 0;
     b.hidden = !n;
     if (n) b.textContent = 'Angreifen · ' + n + (n === 1 ? ' Pfeil · ' : ' Pfeile · ') + fmtT(h.troops * ratio);
   }
   function launchPlans() {
     const n = plans.length;
+    if (game && game.lang && game.phase === 'play' && game.human.alive) {
+      // everything planned together: the strikes land at once, then the arrows set out (command off)
+      if (!n) { if (salvoList.length) fireSalvo(); return; }
+      const m = salvoList.length;
+      act({ k: 'off', r: ratio, list: plans.map(function (q) { return { t: q.tile, w: q.w, s: q.s }; }), salvo: m ? salvoList.map(function (e) { return { u: e.u, c: e.c, t: e.t, s: e.s }; }) : undefined, say: m ? 'Los! Zuerst die Raketen, die Pfeile folgen beim Einschlag' : n === 1 ? 'Angriff!' : n + ' Pfeile greifen an' });
+      return;
+    }
     if (!n || !game || game.phase !== 'play' || !game.human.alive) return;
     const list = plans.slice();
     plans.length = 0;
@@ -2967,7 +3009,7 @@
       row('+ / −', 'Rechts am Rand: einmal ziehen, lange drücken bleibt an') + row('2× tippen', 'und halten: verdichten') + row(K('N'), 'Aufstellung mit allem');
     h += '<h4>Bauen</h4>' + row(K('U'), 'Gebäude unter der Maus ausbauen') + row(K('Shift') + K('1') + '–' + K('6'), 'Nächstes dieser Art ausbauen') + row(K('Strg') + ' Klick', 'Baumenü') +
       (game && game.lang ? row(K('R'), 'Nächste Gruppe: Gebäude, Raketen, Schiffe, Flugzeuge') + row(K('Shift') + K('R'), 'Gruppe zurück') + row(K('1') + '–' + K('0'), 'In der Gruppe wählen') +
-        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), 'Geplante Schläge feuern') : '') +
+        row(K('Shift') + ' Klick', 'Schlag planen') + row(K('Enter'), '«Los»: Pfeile und Schläge zusammen') + (PIX ? row(K('M'), 'Planansicht mit Höhenlinien') : '') : '') +
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
       (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
@@ -3446,7 +3488,7 @@
         if (view && view.reachKind >= 0) view.reachKind = -1;
         if (!$('modal').hidden && modalKind === 'settings') { settingsAct('setDone'); return; }
         if (!$('keysPanel').hidden) showKeys(false);
-        else if (salvoList.length) { salvoList.length = 0; view.salvo = salvoList; toast('Geplante Schläge verworfen'); }
+        else if (salvoList.length) { salvoList.length = 0; view.salvo = salvoList; syncPlans(); toast('Geplante Schläge verworfen'); }
         else if (ghost) setGhost(null);
         else if (netOn) setNet(false);
         else if (aim) stopAim();
@@ -3478,6 +3520,7 @@
       if (k === 'c') { $('bHome').click(); return; }
       if (k === 'n') { if (game.netz && handOk()) setNet(!(netOn && !quick)); return; }
       if (k === 'b' && e.shiftKey && G.Spur && PIX) { spurToggle(); return; }   // round 14: the trade routes view
+      if (k === 'm') { if (!e.repeat) planToggle(); return; }
       if (k === 'v') { e.preventDefault(); if (!e.repeat && game.netz && handOk()) keyBrush(true, e.shiftKey); return; }
       if (k === 'f') {
         const ring = game.punkt ? [2, 1, 3] : [2, 1];
@@ -3489,8 +3532,8 @@
       if (e.repeat || game.phase !== 'play' || !game.human.alive) return;
       if (aim) { if (k === 'enter' && !$('aimGo').disabled) fireAim(); return; }
       if (game.lang && k === 'r') { setGroup(barGroup + (e.shiftKey ? -1 : 1), true); return; }
-      if (game.lang && k === 'enter' && salvoList.length) { fireSalvo(); return; }
-      if (game.lang && k === 'backspace' && salvoList.length) { salvoList.pop(); view.salvo = salvoList; if (salvoList.length) salvoLate(); toast('Letztes Ziel entfernt'); return; }
+      if (game.lang && k === 'enter' && (salvoList.length || plans.length)) { launchPlans(); return; }
+      if (game.lang && k === 'backspace' && salvoList.length) { salvoList.pop(); view.salvo = salvoList; syncPlans(); if (salvoList.length) salvoLate(); toast('Letztes Ziel entfernt'); return; }
       if (k === 'enter' && game.pfeile) { launchPlans(); return; }
       if (k === 'backspace' && game.pfeile && plans.length) { plans.pop(); syncPlans(); toast('Letzter Pfeil entfernt'); return; }
       // everything below acts on the build menu's tile, or else on the tile under the mouse pointer
@@ -3635,6 +3678,7 @@
     });
     $('ratio').addEventListener('input', function () { setRatio(+this.value); });
     $('bGo').addEventListener('click', function () { launchPlans(); });
+    $('bPlan').addEventListener('click', function () { planToggle(); });
     $('modes').addEventListener('click', function (e) { const b = e.target.closest('button[data-w]'); if (b) { setThrust(+b.dataset.w); snd('ui'); } });
     $('thrustCard').addEventListener('click', function (e) {
       const b = e.target.closest('button[data-act]');
@@ -3726,7 +3770,7 @@
     $('ratio').style.setProperty('--p', pct + '%');
     $('ratioPct').textContent = pct + '%';
     if (game && game.human.alive) $('ratioTroops').textContent = fmtT(game.human.troops * ratio);
-    if (plans.length) syncPlans();
+    if (plans.length || salvoList.length) syncPlans();
   }
 
   // ---------- main loop ----------

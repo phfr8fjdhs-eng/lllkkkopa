@@ -1590,6 +1590,30 @@ void main() {
     SH = { g: g, n: n, t: now, sig: sig, m: m };
     return m;
   }
+  // 24.12.2026 («from minute 40 it lags»): a town's place depends on its own rails and the towns beside it,
+  // not on every rail and building of the world (each new one made all places anew, every town through all
+  // rails). An index of both, made again when either list changes; NEARC: squares of 32 fields.
+  const NEARC = 32;
+  let LOC = null;
+  function local(g) {
+    const R = g.rails || [], n = R.length, last = R[n - 1], ns = g.structAt.size;
+    if (LOC && LOC.g === g && LOC.R === R && LOC.n === n && LOC.last === last && LOC.ns === ns && FRAME - LOC.at < 60) return LOC;
+    const L = LOC && LOC.g === g && LOC.R === R && LOC.n === n && LOC.last === last && LOC.ns === ns ? LOC : null;
+    if (L && L.ids === idSum(g)) { L.at = FRAME; return L; }
+    const rails = new Map(), towns = new Map();
+    const add = function (m, k, v) { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+    for (const e of R) { if (e.a) add(rails, e.a, e); if (e.b && e.b !== e.a) add(rails, e.b, e); }
+    for (const o of g.structAt.values()) if (G.PixDraw.kindOf(o) === 'city') add(towns, ((o.y / NEARC) | 0) * 4096 + ((o.x / NEARC) | 0), o);
+    LOC = { g: g, R: R, n: n, last: last, ns: ns, at: FRAME, ids: idSum(g), rails: rails, towns: towns };
+    return LOC;
+  }
+  function idSum(g) { let s = 0; for (const o of g.structAt.values()) s = (s + Math.imul(o.id | 0, 2654435761)) | 0; return s; }   // (one gone and one new in the same moment)
+  function townsNear(L, u, r, f) {
+    for (let y = Math.max(0, ((u.y - r) / NEARC) | 0); y <= ((u.y + r) / NEARC | 0); y++) for (let x = Math.max(0, ((u.x - r) / NEARC) | 0); x <= ((u.x + r) / NEARC | 0); x++) {
+      const l = L.towns.get(y * 4096 + x);
+      if (l) for (const o of l) if (o !== u && Math.abs(o.x - u.x) <= r && Math.abs(o.y - u.y) <= r) f(o);
+    }
+  }
   PW.placeOf = function (u) {
     const g = GAME, map = g && g.map, feat = map && map.feat;
     if (!feat) return null;
@@ -1597,9 +1621,15 @@ void main() {
     if (!KD) return null;
     const st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
-    const rn = g.rails ? g.rails.length : 0;
     const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
-    const ns = g.structAt.size;   // (round 8: a town built near it changes what it leaves out)
+    // (round 8: a town built near it changes what it leaves out; its own rails too)
+    let rn = 0, ns = 0, L = null;
+    if (KD === 1) {
+      L = local(g);
+      for (const e of L.rails.get(u) || NONE) { const p = e.path.pts || e.path; rn = (rn + Math.imul(p[p.length >> 1] + 1, 31 + p.length) + (e.a === u ? 1 : 2)) | 0; }
+      const p0 = G.PixMap.plan(KD, code);
+      if (p0) townsNear(L, u, Math.ceil(2 * p0.R / K) + 2, function (o) { ns = (ns + Math.imul(o.y * g.W + o.x + 1, 2654435761)) | 0; });
+    }
     if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) return c.v;
     const W = map.W, H = map.H, cx = (u.x + 0.5 + (sh ? sh[0] : 0)) * K, cy = (u.y + 0.5 + (sh ? sh[1] : 0)) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
@@ -1615,7 +1645,7 @@ void main() {
       const skip = [];
       // (review 5.1) and the houses at the ends of the avenues (outside the plan's square) that a rail would cross
       const RT = new Set();
-      if (g.rails) for (const e of g.rails) { if (e.a !== u && e.b !== u) continue; const p = e.path.pts || e.path; for (let i = 1; i < p.length; i++) { const ax = p[i - 1] % W, ay = (p[i - 1] / W) | 0, bx = p[i] % W, by = (p[i] / W) | 0; for (let t = 0; t <= Math.max(Math.abs(bx - ax), Math.abs(by - ay)); t++) RT.add((ay + Math.sign(by - ay) * t) * W + ax + Math.sign(bx - ax) * t); } }
+      for (const e of L.rails.get(u) || NONE) { const p = e.path.pts || e.path; for (let i = 1; i < p.length; i++) { const ax = p[i - 1] % W, ay = (p[i - 1] / W) | 0, bx = p[i] % W, by = (p[i] / W) | 0; for (let t = 0; t <= Math.max(Math.abs(bx - ax), Math.abs(by - ay)); t++) RT.add((ay + Math.sign(by - ay) * t) * W + ax + Math.sign(bx - ax) * t); } }
       const onRail = function (x0, y0, x1, y1) {
         for (let ty = Math.floor((y0 - 6) / K); ty <= Math.floor((y1 + 6) / K); ty++) for (let tx = Math.floor((x0 - 6) / K); tx <= Math.floor((x1 + 6) / K); tx++) {
           if (!RT.has(ty * W + tx)) continue;
@@ -1627,7 +1657,7 @@ void main() {
       // round 8, Phase 5: a building nearer to another town's middle than to its own is left out (its
       // ground too, G.PixMap render: two plans close by do not lie over each other)
       const NB = [], RN = Math.ceil(2 * pl.R / K) + 2;
-      for (const o of g.structAt.values()) if (o !== u && Math.abs(o.x - u.x) <= RN && Math.abs(o.y - u.y) <= RN && G.PixDraw.kindOf(o) === 'city') NB.push((o.x + 0.5) * K, (o.y + 0.5) * K);
+      townsNear(L, u, RN, function (o) { NB.push((o.x + 0.5) * K, (o.y + 0.5) * K); });
       const nearer = function (x, y) { const dm = Math.max(Math.abs(x - cx), Math.abs(y - cy)); for (let k = 0; k < NB.length; k += 2) if (Math.max(Math.abs(x - NB[k]), Math.abs(y - NB[k + 1])) < dm) return true; return false; };
       const skipsAt = function (cx, cy, out) {
         for (let i = 0; i < pl.b.length; i++) {

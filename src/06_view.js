@@ -1575,6 +1575,7 @@
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     this.drawStructures(ctx, g, z, ox, oy);
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
+    if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     this.drawSamTrails(ctx, z, ox, oy, now);
@@ -2097,7 +2098,7 @@
     // zoom 2 on, none further out
     if (PIXEL && PW_U && zz < 2) return;
     ctx.globalAlpha = PIXEL && PW_U ? 1 : fade;
-    TRK.length = 0;
+    TRK.length = 0; trkMs = 0;
     for (const e of rails) {
       if (e.x1 < x0 || e.x0 > x1 || e.y1 < y0 || e.y0 > y1) continue;
       if (hid(g, e.a) || hid(g, e.b)) continue;   // a track would give a hidden station away
@@ -2541,11 +2542,11 @@
     const A = railEnd(u, K, 0, 0), B = railEnd(o, K, 0, 0), dx = B.x - A.x, dy = B.y - A.y;
     return Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 2) : (dy >= 0 ? 1 : 3);
   }
-  const MAINS = { arr: null, n: -1, last: null, K: 0, m: new Map() };
+  const MAINS = { arr: null, n: -1, last: null, K: 0, m: new Map(), c: new Map() };
   function mainSide(u, g, K) {
     const R = g.rails;
     if (MAINS.arr !== R || MAINS.n !== R.length || MAINS.last !== R[R.length - 1] || MAINS.K !== K) {
-      MAINS.arr = R; MAINS.n = R.length; MAINS.last = R[R.length - 1]; MAINS.K = K; MAINS.m.clear();
+      MAINS.arr = R; MAINS.n = R.length; MAINS.last = R[R.length - 1]; MAINS.K = K; MAINS.m.clear(); MAINS.c.clear();
       const cnt = new Map();
       for (const e of R) for (const [a, b] of [[e.a, e.b], [e.b, e.a]]) {
         if (!a || !b) continue;
@@ -2554,21 +2555,21 @@
         const sd = sideOf(a, b, K);
         c.n[sd]++; if (c.first < 0) c.first = sd;
       }
-      for (const [id, c] of cnt) { let best = c.first; for (let sd = 0; sd < 4; sd++) if (c.n[sd] > c.n[best]) best = sd; MAINS.m.set(id, best); }
+      for (const [id, c] of cnt) { let best = c.first; for (let sd = 0; sd < 4; sd++) if (c.n[sd] > c.n[best]) best = sd; MAINS.m.set(id, best); MAINS.c.set(id, c.n[best]); }
     }
     const v = MAINS.m.get(u.id);
     return v === undefined ? -1 : v;
   }
   function mainCount(u, g, K) {   // how many routes leave the town by its main side
-    const sd = mainSide(u, g, K);
-    let n = 0;
-    for (const e of g.rails) if (e.a === u ? e.b && sideOf(u, e.b, K) === sd : e.b === u && e.a && sideOf(u, e.a, K) === sd) n++;
-    return n;
+    return mainSide(u, g, K) < 0 ? 0 : MAINS.c.get(u.id) || 0;   // (counted once for all with the sides)
   }
   function pixRailGeo(e, g) {
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
     const mA = e.a && e.b ? mainSide(e.a, g, K) === sideOf(e.a, e.b, K) : true, mB = e.a && e.b ? mainSide(e.b, g, K) === sideOf(e.b, e.a, K) : true;
-    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) + ':' + g.rails.length;   // (the routes of a town: its station and shared track)
+    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
+      // the towns' stations and how many routes share them. (24.12.2026: not the number of all rails: every new rail
+      // anywhere made every drawn line of the world anew, up to 180 ms at a time from minute 30 on)
+      ':' + (e.a && e.b ? mainSide(e.a, g, K) + '.' + mainCount(e.a, g, K) + '.' + mainSide(e.b, g, K) + '.' + mainCount(e.b, g, K) : 0);
     let geo = TGEO.get(e);
     if (geo && geo.key === key) return geo;
     const A = railEnd(e.a, K, 0, 0), B = railEnd(e.b, K, 0, 0);
@@ -3269,8 +3270,15 @@
     // (14.12.2026, wish of Blackout: the siding with its waiting train beside a big town's station is
     // gone; it looked like a second, broken train)
   }
+  const TRK_MS = 4;
+  let trkMs = 0;
   function trackPix(ctx, e, g, z, ox, oy, dpr) {
-    const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, dpr), u = z / (K / (1 << lv)), m = trackShape(e, g, lv);
+    const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, dpr), u = z / (K / (1 << lv));
+    // 24.12.2026: at most TRK_MS milliseconds a picture for lines that have to be made (many at once in a new
+    // view late in a round: 180 ms in one go); the others show their last shape, or come a picture later
+    let m = TSHAPE.get(e);
+    if (trkMs >= TRK_MS) { if (!m || m.lv !== lv) return; }
+    else { const t0 = performance.now(), o = m; m = trackShape(e, g, lv); if (m !== o) { m.lv = lv; trkMs += performance.now() - t0; } }
     ctx.save();
     ctx.setTransform(u * dpr, 0, 0, u * dpr, ox * dpr, oy * dpr);
     if (m.simple && m.mod) {   // round 11, block 4: a dark bed and light rails near; middle a fine line in the owner's colour
@@ -6348,6 +6356,31 @@
     trace();
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(6,10,16,.85)'; ctx.stroke();
+    if (G.VARIANT === 'pixel') {
+      // 24.12.2026 (Lenno: «rework the look of the arrows»): the tail fades out, chevrons along the body show
+      // the way it goes, a light edge along the head
+      const tl = pts[0], gr = ctx.createLinearGradient(tl[0], tl[1], tip[0], tip[1]), clear = col.replace('rgb(', 'rgba(');
+      if (Math.hypot(tip[0] - tl[0], tip[1] - tl[1]) > 1) { gr.addColorStop(0, clear.replace(')', ',.35)')); gr.addColorStop(0.55, col); gr.addColorStop(1, col); ctx.fillStyle = gr; } else ctx.fillStyle = col;
+      ctx.fill();
+      const gap = Math.max(9, w * 1.1), half = w * 0.26;
+      ctx.lineWidth = Math.max(1.5, w * 0.2); ctx.strokeStyle = 'rgba(8,12,20,.5)'; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      let at = gap;
+      for (let i = 1; i < body.length; i++) {
+        const p0 = body[i - 1], p1 = body[i], seg = p1[2] - p0[2];
+        if (seg <= 0) continue;
+        const ux = (p1[0] - p0[0]) / seg, uy = (p1[1] - p0[1]) / seg;
+        for (; at <= p1[2]; at += gap) {
+          const x = p0[0] + ux * (at - p0[2]), y = p0[1] + uy * (at - p0[2]);
+          ctx.moveTo(x - ux * half - uy * half, y - uy * half + ux * half); ctx.lineTo(x + ux * half * 0.6, y + uy * half * 0.6); ctx.lineTo(x - ux * half + uy * half, y - uy * half - ux * half);
+        }
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - Math.sin(hang) * HW * 0.8, by + Math.cos(hang) * HW * 0.8); ctx.lineTo(tip[0], tip[1]);
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    }
     ctx.fillStyle = col; ctx.fill();
     // a light line along the middle of the body gives it some depth
     ctx.beginPath(); ctx.moveTo(body[0][0], body[0][1]);
@@ -6482,13 +6515,27 @@
       if (!q.path || q.path.length < 2) continue;
       const pts = thrustPoints(q.path, 0, W, z, ox, oy);
       if (PIXP) drawLane(ctx, g, q.path, q.width, q.tid, 'rgb(255,255,255)', z, ox, oy, 0.7, this.dpr);
-      wayArrow(ctx, pts, 'rgb(255,255,255)', arrowWidth(q.troops, all), PIXP ? 0 : q.width * z, PIXP ? 0.8 : 0.5);
+      const ripe = g.lang ? g.prepOf(h, q.tile) : 0;   // «Langes Spiel»: how well prepared, 0 to 1
+      wayArrow(ctx, pts, ripe >= 1 ? 'rgb(255,214,102)' : 'rgb(255,255,255)', arrowWidth(q.troops, all), PIXP ? 0 : q.width * z, PIXP ? 0.8 : 0.5);
       ph.push({ id: i, pts: pts });
       const tip = pts[pts.length - 1];
       ctx.beginPath(); ctx.arc(tip[0], tip[1] - 18, 10, 0, 6.2832);
       ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
       ctx.font = '700 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
       ctx.fillText(String(i + 1), tip[0], tip[1] - 17.5);
+      if (g.lang) {
+        // a ring that closes while the arrow is prepared, and the percent beside it
+        ctx.beginPath(); ctx.arc(tip[0], tip[1] - 18, 13, -1.5708, -1.5708 + 6.2832 * ripe); ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd666'; ctx.stroke();
+        const s = ripe >= 1 ? 'bereit' : Math.round(ripe * 100) + ' %';
+        ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,16,24,.92)'; ctx.strokeText(s, tip[0] + 18, tip[1] - 17.5); ctx.fillStyle = '#ffd666'; ctx.fillText(s, tip[0] + 18, tip[1] - 17.5);
+      }
+    }
+    // «Langes Spiel»: an attack under way whose arrows wait for the missiles to land (game.offQ): goal and countdown
+    if (g.offQ) for (const o of g.offQ) if (o.p === h.id) for (let i = 0; i < o.list.length; i++) {
+      const t = o.list[i].t, x = (t % W + 0.5) * z + ox, y = (((t / W) | 0) + 0.5) * z + oy, s = Math.max(1, Math.ceil((o.at - g.ticks) / 10)) + ' s';
+      ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 9, y); ctx.lineTo(x, y + 9); ctx.lineTo(x - 9, y); ctx.closePath();
+      ctx.fillStyle = 'rgba(10,16,24,.92)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd666'; ctx.stroke();
+      ctx.font = '700 12px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,16,24,.92)'; ctx.strokeText(s, x + 13, y); ctx.fillStyle = '#ffd666'; ctx.fillText(s, x + 13, y);
     }
     const pl = this.plan;
     if (pl && pl.band) {

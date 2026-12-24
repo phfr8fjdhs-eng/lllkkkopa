@@ -744,7 +744,7 @@
   // for firstUniCost, every further one from uniLevel for uniCost.
   Game.prototype.uniNeed = function (p) {
     const L = G.LANG, first = !p.units.some(function (v) { return v.uni; });
-    return first ? { lv: L.firstUniLevel, cost: L.firstUniCost, first: true } : { lv: L.uniLevel, cost: L.uniCost, first: false };
+    return first ? { lv: L.firstUniLevel, cost: L.firstUniCost, first: true } : { lv: L.uniLevel, cost: Math.round(L.uniCost * Math.pow(L.uniUp, Math.max(0, p.units.filter(function (v) { return v.uni; }).length - 1))), first: false };   // (24.12.2026: the third three times the second)
   };
   // Plan 3, step 4 (16.12.2026): in the mode a realm attacks players and nations only once it is
   // free (p.warOk, set in langWarOpen): a person after the first step researched, a nation once its
