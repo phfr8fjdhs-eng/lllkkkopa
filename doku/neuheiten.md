@@ -11,6 +11,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 253 | 24.12. | Verbündeten Gold und Waffen schicken | Brenna bekommt alle 15 s Gold und einen Marschflugkörper |
+| 252 | 24.12. | Städte bringen weniger, Ausbau wird immer teurer | Eine Stadt baut sich alle 8 s aus, der Preis steigt |
+| 251 | 24.12. | Details erst ganz nah, Länder immer in Farbe | Auf der Pixel-Seite: hinein- und herauszoomen |
+| 250 | 24.12. | Frontalangriffe lohnen sich spät nicht mehr | Alle 20 s Angriff mit der ganzen Front (der Aufschlag gilt nur im echten Spiel, nicht in Szenen) |
+| 249 | 24.12. | Angriff planen und zusammen starten | Zwei Pfeile reifen 30 s, dann «Los» mit einer Rakete |
 | 248 | 24.12. | Weicher Nebel | Auf der Pixel-Seite. Alle 20 s Angriff auf Varnholm: Der Nebel weicht mit weichem Rand zurück und gleitet, statt zu springen |
 | 247 | 24.12. | Stücke 4×4 ist Standard, die Front läuft | Auf der Pixel-Seite. Alle 20 s Angriff auf Varnholm: Die Front rückt laufend um ein paar Felder vor, nicht mehr in 10 Schüben pro Sekunde |
 | 246 | 24.12. | Pixel-Version: Klare Grenze und weicher Zoom | Nur auf der Pixel-Seite, mit «Stücke 4×4». Alle 20 s Angriff auf Varnholm: Die Grenze läuft in Stufen von einem Feld, keine Bögen und keine Schrägen, auf jeder Zoomstufe; das Mausrad fährt weich an und bremst weich |

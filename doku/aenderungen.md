@@ -4,6 +4,25 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Spätes Spiel ohne Ruckler, teure Kriege, Angriffe planen (24.12.2026, Szenen 249 bis 253)
+Lenno nach einem langen Spiel: Ab Minute 40 laggt es, die Details kommen beim Zoomen zu früh, Länder sind nicht immer eingefärbt, alles ist zu billig und zu truppenlastig, der Keil bringt nichts, Angriffe soll man planen können, Verbündeten mehr helfen.
+
+**Leistung** (Einzelheiten und Messwerte: `leistung.md`, «Minute 40»)
+- Der Abgleich vom Worker zur Seite kostete so viel wie die Simulation selbst. Fremde Gebäude und Schienen werden jetzt alle 5, fremde Reiche alle 3 Nachrichten verglichen, Tote nicht mehr. Neues, Eigenes und alles, was fährt, wie bisher jedes Mal (`Out.step`, `src/05b_sync.js`).
+- Jedes neue Gleis irgendwo auf der Welt liess alle gezeichneten Gleise neu berechnen. Jetzt nur noch die der betroffenen Städte (`pixRailGeo`, `placeOf`), höchstens 4 ms pro Bild (`TRK_MS`).
+- Schienennetz: Suche pro Tick begrenzt (`railWork`), vorher einzelne Standbilder bis über eine Sekunde.
+- Kachellisten kommen aus einem Raster statt aus allen Gebäuden der Welt (`index`, `src/06j_pixworld.js`).
+
+**Zoom und Farben** (nur Pixel-Version): Die nahe Stufe mit Bergen, Feldern und Wald kommt erst bei doppelt so nahem Zoom (`G.PIX_STYLE.nearAt`). Alle Länder sind auf jeder Stufe eingefärbt, auch das eigene. Damit gilt der Wunsch vom 14.12. («eigenes Land nicht gefüllt») nicht mehr.
+
+**Wirtschaft und Krieg** (nur «Langes Spiel», Zahlen in `langes-spiel.md`, «Umbau 24.12.2026»): Städte bringen ein Fünftel der Truppen, Preise steigen ohne Obergrenze, ganze Fronten und grosse Reiche werden im Krieg schlechter, Sieg ab 30 %.
+
+**Pfeile lohnen sich** (`node test/planwert.js`): Ein Pfeil nahm nur seinen schmalen Streifen und einen kleinen Ring ums Ziel. Jetzt ist ein erreichtes Ziel ein Durchbruch: Er breitet sich aus, je tiefer der Weg und je besser vorbereitet, desto weiter (`breakR`, `breakPrep`, `breakWide`). Dieselbe Armee nach 2 Minuten, spät im Spiel: ganze Front 2717 Felder und 44K Verlust pro 1000 Felder, ein vorbereiteter Pfeil 7696 Felder und 13K.
+
+**Angriff planen:** bis 6 Pfeile und Raketen, reifen lassen, «Los» (Befehle `prep` und `off`). Taste M: Planansicht mit Höhenlinien und Flüssen (`src/06l_plan.js`), dort setzt ein Klick mit einer Rakete ein Ziel, ohne Shift. Neue Pfeile mit Winkeln, die die Richtung zeigen.
+
+**Verbündete:** Gold in drei Mengen, Waffen auf eigene Kosten (Befehl `arms`).
+
 ## Weicher Nebel mit Puffer (24.12.2026, Szene 248)
 Wunsch Lenno: der Nebel soll überarbeitet werden und keine Leistung kosten. Aus drei Varianten (runde Kante, Stufen 1×1, weicher Übergang) kam die weiche: die Grenze ist scharf und eckig, der Nebel weich, so verwechselt man sie nie.
 - **Rand:** auf jeder Zoomstufe derselbe weiche Übergang über etwa zwei Nebelzellen (`G.PixMap.fogVeil`: `1 - smoothstep(0.08, 0.92, Anteil gesehen)`). Vorher nah und mittel mit Rauschen ausgefranst (Flecken), weit weich. Die gleiche Regel steht an drei Stellen, immer alle ändern: `fogged` in `FS_OVER` (`src/06j_pixworld.js`), `overlay` (`src/06h_pixmap.js`, ohne Grafikkarte), `View.fogPaint` (weite Karte).

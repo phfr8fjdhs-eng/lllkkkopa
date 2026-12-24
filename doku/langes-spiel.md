@@ -585,3 +585,28 @@ Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen s
 - Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.
 
 **17.12.2026, Szene 235:** alles × 1,5 (Wunsch: Fabriken, Häfen und Flugplätze sollen mehr bringen). `railGold` 2.25, `tradeGold` 1.875, `cargoGold` 6.3, `fabGold` 6 statt 4. Gemessen mit `test/lohnt.js`: Fabrik + Stadt 3 830 Gold/s (1,1 min), 2 Fabriken + Stadt 9 930 (0,8 min), Fabrik + Stadt 5 8 570 (5,8 min), Hafen 3 mit Partner 330 Felder weg 6 650 (2,2 min), Hafen 8 mit Partner 650 Felder weg 19 800 (4,9 min), Flugplatz 1 9 100 (3,7 min), Flugplatz 3 15 800 (8,5 min).
+
+## Umbau 24.12.2026: teurer, langsamer, mehr Plan
+Wunsch Lenno: weniger truppenlastig, alles teurer und nach oben steigend, kleinere Reiche, Kriege nur früh oder lange geplant. Ideen aus anderen Spielen: steigende Preise pro Stadt (Civilization, Stellaris), Vorbereitung eines Angriffs (Hearts of Iron). Zahlen in `G.LANG` (`src/03_game.js`), Rechnung in `src/04c_lang.js` (`langRamp`, `langGross`, `warMul`, `warCost`).
+
+| Was | vorher | jetzt |
+| --- | --- | --- |
+| Truppen pro Stadtstufe (`cityTroops`) | 30K | 6K |
+| Preis der nächsten Stadt | bis 1M, dann gleich | über 1M hinaus x 1.12 pro Stufe (`cityUp`) |
+| Ausbau | gleich teuer | x 1.2 pro Stufe, die das Gebäude schon hat (`lvUp`) |
+| Silo, Flugabwehr | gleich teuer | x 1.25, x 1.15 pro Stück (`siloUp`, `samUp`) |
+| Atombombe, Wasserstoffbombe | | 9M, 60M, jede weitere eigene x 1.25, x 1.35 (`bombUp`) |
+| übrige Raketen | | doppelt (`arsUp`, `price`) |
+| dritte Uni | 1M | 3M (`uniUp`) |
+| Gold für einen Angriff | | steigt von Minute 8 bis 24 auf das Vierfache (`warRamp`) |
+| ganze Front gegen ein Land | | in derselben Zeit bis doppelte Verluste, 40 % langsamer (`frontLoss`, `frontPace`) |
+| grosses Reich | | mehr Verluste, langsamer, teurer; halbes Tempo bei 12 % der Welt (`gross`) |
+| Tempo gegen ein Land | 0.6 | 0.5 (`attackPace`) |
+| Marsch zur Front (`march`) | 40 | 55 (höher ist langsamer) |
+| Sieg | 40 % | 30 % (`winShare`) |
+
+- **Vorbereiten:** Ein geplanter Pfeil reift eine Minute (`prepTicks`). Voll gereift: 35 % weniger Verluste, 25 % schneller, 40 % mehr Schwung. Wer ihn wegnimmt, beginnt von vorn.
+- **«Los»** (Befehl `off`, `offensive`): Die Raketen werden so gestartet, dass sie zusammen einschlagen. Die Pfeile starten in diesem Moment (`game.offQ`).
+- **Durchbruch:** siehe `aenderungen.md`, «Pfeile lohnen sich»; Test `node test/planwert.js`.
+- **Waffen für Verbündete** (Befehl `arms`, `G.GIFT`): Der Schenkende zahlt seinen eigenen Preis, der Verbündete feuert sie gratis ab (`q.gifts`).
+- **Forschung:** Der Baum ist gleich geblieben, nur die Unis kosten mehr. Ein grösserer Umbau steht weiter als Entwurf in `forschung-entwurf.md`.

@@ -9,6 +9,7 @@ const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (x === undef
   const br = await chromium.launch({ args: ['--no-sandbox'] });
   const p = await (await br.newContext({ viewport: { width: 1280, height: 760 } })).newPage(), errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
+  await p.addInitScript(() => { let q = 7; Math.random = () => { q = (q * 1103515245 + 12345) % 2147483648; return q / 2147483648; }; });   // the same country every time
   await p.goto('file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?karte=welt&worker=0');
   await p.waitForTimeout(800);
   await p.evaluate(() => { for (const id of ['fGold', 'fInstant', 'fTech']) { const el = document.getElementById(id); if (el) { el.checked = true; el.dispatchEvent(new Event('change')); } } });
@@ -38,8 +39,8 @@ const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (x === undef
   ok(await p.evaluate(() => G.PlanView.show), 'Planansicht mit M', await p.evaluate(() => G.PlanView.made) + ' Stücke');
   // two arrows with the right button
   const at = (t, dx, dy) => p.evaluate(([t, dx, dy]) => { const g = G.debug.game, v = G.debug.view, c = v.cam, r = v.cv.getBoundingClientRect(); return [r.left + v.cw / 2 + (t % g.W + dx - c.x) * c.z, r.top + v.ch / 2 + ((t / g.W | 0) + dy - c.y) * c.z]; }, [t, dx, dy]);
-  const drag = async (dx, dy) => { const a = await at(s.home, 0, 0), b = await at(s.goal, dx, dy); await p.mouse.move(a[0], a[1]); await p.mouse.down({ button: 'right' }); await p.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await p.mouse.move(b[0], b[1], { steps: 4 }); await p.waitForTimeout(500); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(400); };
-  await drag(0, 0); await drag(4, 5);
+  const drag = async (dx, dy) => { const a = await at(s.home, 0, 0), b = await at(s.goal, dx, dy); await p.mouse.move(a[0], a[1]); await p.mouse.down({ button: 'right' }); await p.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { steps: 4 }); await p.mouse.move(b[0], b[1], { steps: 4 }); await p.waitForFunction(() => G.debug.view.plan, null, { timeout: 8000 }).catch(() => 0); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(400); };
+  await drag(-30, -25); await drag(-12, 28);
   const n = await p.evaluate(() => [G.debug.view.plans.length, (G.debug.game.human.prep || []).length, document.getElementById('bGo').textContent, document.getElementById('bGo').hidden]);
   ok(n[0] === 2 && n[1] === 2 && !n[3], 'zwei Pfeile geplant, das Spiel kennt sie', n.join(' / '));
   const k = await p.evaluate(() => { const g = G.debug.game, h = g.human; h.troops = 3e6; const a = g.prepOf(h, h.prep[0].t); for (const e of h.prep) e.at -= G.LANG.prepTicks / 2; return [a, g.prepOf(h, h.prep[0].t)]; });
@@ -64,7 +65,7 @@ const ok = (c, m, x) => { console.log((c ? 'ok   ' : 'FAIL ') + m + (x === undef
   ok(r.n > 0 && r.out >= 1 && r.prep[0] >= 0.5, 'dann greifen sie an, mit Vorbereitung');
   // help for an ally
   const a = await p.evaluate((s) => {
-    const g = G.debug.game, h = g.human, q = g.players[s.ally], free = g.opts.infiniteGold;
+    const g = G.debug.game, h = g.human, q = g.players.find((x) => x && x.alive && x !== h && x.id !== s.foe && x.type === G.PT.NATION), free = g.opts.infiniteGold;
     g.opts.infiniteGold = false; h.allies.set(q.id, g.ticks + 6000); q.allies.set(h.id, g.ticks + 6000); if (h.allyAt) h.allyAt[q.id] = g.ticks;
     h.gold = 1e8; const g0 = q.gold, w1 = g.exec(h.id, { k: 'don', p: q.id, g: 'gold', r: 0.25 }), got = q.gold - g0;
     const c = g.cost(h, G.UT.CRUISE), h0 = h.gold, w2 = g.exec(h.id, { k: 'arms', p: q.id, u: G.UT.CRUISE });

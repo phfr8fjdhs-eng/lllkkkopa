@@ -24,6 +24,7 @@ const TESTS = [
   ['neu', ['test/neu.js'], false],
   ['level', ['test/level.js'], false],
   ['keil', ['test/keil.js'], false],
+  ['planwert', ['test/planwert.js'], false],
   ['pixel', ['test/pixel.js'], false],
   ['posture', ['test/posture.js'], true],
   ['pfeile', ['test/pfeile.js'], true],

@@ -1,5 +1,20 @@
 # Leistung: Messungen, Engpässe, Plan (27.11.2026)
 
+## Minute 40 auf der Erde, 24.12.2026
+Lennos PC (RTX 3070 Ti, Vollbild), eine ganze Partie auf der Erde bis Minute 40 vorgespult, dann je etwa 5 s pro Zoomstufe. Die Wirtschaft ist in beiden Ständen verschieden, die Zahl der Einheiten aber ähnlich (rund 2500 und 2170).
+
+| | vorher (791f993) | nachher |
+| --- | --- | --- |
+| Tick, Median / 95 % | 31 / 45 ms | 20 / 39 ms |
+| Bilder pro Sekunde | 144 bis 166 | 132 bis 150 (Median pro Bild 6.5 ms, vermutlich am Takt des Bildschirms) |
+| 99 % der Bilder unter | 27 bis 39 ms | 13 bis 26 ms |
+| Bilder über 20 ms, pro Stufe | 11 bis 14 | 1 bis 5 |
+| längstes Bild | 67 bis 122 ms | 39 bis 117 ms, meist beim Sprung der Kamera |
+
+In Node, Welt-Erde bei Minute 20 (`PROF=1 node test/spaet.js 20 7`), ein ganzer Schritt mit Packen: 43.6 auf 28.1 ms, davon der Abgleich 22.5 auf 11.3 ms, Nachricht 106 auf 64 kB.
+- **Offen:** einzelne lange Bilder bleiben. Handy und Mac sind mit diesem Stand nicht gemessen.
+- **Tests:** `test/spaet.js` (Simulation spät im Spiel), `test/haenger.js` (welche Funktion die Seite aufhält).
+
 Die Richtlinien des Projekts zu Leistung und Aufbau (Kurzfassung in `CLAUDE.md`) und was sie für das heutige Spiel heissen. Alle Zahlen sind gemessen, nicht geschätzt. Node 22 auf einem Server, Browser = Chrome ohne Grafikkarte (headless). Auf einem Handy ist alles etwa 3- bis 5-mal langsamer. Die Zahlen sind darum zum Vergleichen da, nicht als Versprechen.
 
 ## Budget-Test für Plan 5, 17.12.2026
