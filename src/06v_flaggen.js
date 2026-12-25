@@ -55,7 +55,8 @@
     const q = [code[2], code[3], code[4]], s = (F.PATTERNS[code[1]] || F.PATTERNS.a).split(';').map(function (t) { const w = t.split(' '), n = w[0] === 'N' ? 3 : 2; for (let i = 1; i < n && i < w.length; i++) w[i] = w[i].replace(/[abc]/g, function (c) { return q['abc'.indexOf(c)]; }); return w.join(' '); }).join(';');
     const g = F.SIGNS[code[5]] || ''; return s + (g ? ';' + g.replace(/\*/g, code[6]).replace(/ K /g, code[6] === 'k' ? ' w ' : ' k ') : '');
   }
-  F.random = function () { const p = 'abcdefghijklmnop', c = 'rgbwkyonlmteopiu', s = 'abcdefghijklmno', r = function (t) { return t[Math.floor(Math.random() * t.length)]; }, a = r(c); let b = r(c), d = r(c), e = r(c); while (b === a) b = r(c); while (d === a || d === b) d = r(c); while (e === a || e === b) e = r(c); return '~' + r(p) + a + b + d + r(s) + e; };
+  F.random = function () { const p = 'abcdefghijklmnop', c = 'rgbwkyonlmteopiu', s = 'abcdefghijklmno', r = function (t) { return t[Math.floor(Math.random() * t.length)]; }, a = r(c), L = 'wyoliag', lit = function (q) { return L.indexOf(q) >= 0; }, not = function (q) { let v = r(c); while (lit(v) === lit(q)) v = r(c); return v; }; const b = not(a), e = not(a); let d = r(c); while (d === a || d === b) d = r(c);   // light on dark or dark on light, so sign and pattern show
+     return '~' + r(p) + a + b + d + r(s) + e; };
 
   // ---------------------------------------------------------------- drawing on a field of 30 × 20
   const starPath = function (c, x, y, r, n) { const k = n === 5 ? 0.4 : n === 6 ? 0.577 : n > 9 ? 0.62 : 0.5; c.beginPath(); for (let i = 0; i < 2 * n; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); };

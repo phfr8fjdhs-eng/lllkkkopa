@@ -496,6 +496,7 @@ input[type=text] { width: 100%; padding: 8px 11px; font: 500 16px var(--body); c
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 /* flags (pixel version, src/06v_flaggen.js) */
 .flg { display: inline-block; vertical-align: -0.12em; border-radius: 2px; }
+.plist .flg { margin-right: 6px; }
 .flrow { display: flex; align-items: center; gap: 12px; }
 .flgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 176px; margin-top: 8px; overflow-y: auto; scrollbar-width: thin; }
 .flgrid.low { max-height: none; margin-top: 0; }
@@ -5693,7 +5694,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         for (const u of foe.units) if (u.type === UT.SAM && u.ready) u.ready.fill(g.ticks + 1000);   // (its air defence is out of rockets here)
         const b = HITS[k % HITS.length], t = g.levelTile(b[1], b[2]), u = t >= 0 ? g.structNear(t, 4) : null;
         if (!u) g.levelPlace(foe, b[0], b[1], b[2], b[3]); else if (u.level < b[3] / 2) { g.removeUnit(u); g.levelPlace(foe, b[0], b[1], b[2], b[3]); }
-        Q.fire(Q.me, k % 3 === 2 ? UT.SRBM : UT.CRUISE, b[1], b[2]);
+        Q.fire(Q.me, UT.CRUISE, b[1], b[2]);
       }]
     },
     {
@@ -5707,14 +5708,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     {
       n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, pixel: true,
       text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen blauen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Auf jedem Kreis steht ein kleines Zeichen. Kann eine Raketenabwehr noch nichts abfangen, ist ihr Kreis grau mit einem Schloss. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
-      map: STRAIT,
+      map: Object.assign({}, STRAIT, { shapes: STRAIT.shapes.concat([rect(120, 80, 166, 98)]) }),   // (an island: the short-range rocket flies 64 tiles)
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.SAM, 128, 26, 8], [4.5, 176, 26, 6], [UT.CITY, 150, 24, 10], [UT.CITY, 100, 16, 5], [UT.SILO, 206, 16, 6]] },
-      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.SILO, 128, 180, 20], [UT.SILO, 176, 180, 20], [UT.SAM, 150, 166, 6], [4.5, 206, 170, 5], [UT.CITY, 110, 172, 6]] }],
-      allow: ALL, quest: none, events: [],
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.SILO, 128, 180, 20], [UT.SILO, 176, 180, 20], [UT.SAM, 150, 166, 6], [4.5, 206, 170, 5], [UT.CITY, 110, 172, 6]] }, { name: 'Insel', x: 143, y: 88, box: [116, 76, 170, 102], troops: 20000, gold: 30000000, build: [[UT.SILO, 140, 85, 10]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; }]],
       loop: [2, 7, function (Q, k) {
         const g = Q.g, foe = Q.foe[0], s = Q.me.units.find(function (u) { return u.type === UT.SAM && !u.cls; }); if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
         const r = s ? g.samReach(s, UT.CRUISE, foe) : 10;
-        Q.fire(foe, UT.CRUISE, 128 + Math.round(k % 2 ? r * 0.8 : -r * 0.8), 28); if (k % 3 === 1) Q.fire(foe, UT.SRBM, 130, 30); if (k % 3 === 2) Q.fire(foe, UT.ATOM, 172, 32);
+        Q.fire(foe, UT.CRUISE, 128 + Math.round(k % 2 ? r * 0.8 : -r * 0.8), 28); if (k % 3 === 1 && Q.foe[1]) { Q.foe[1].gold = 3e7; Q.fire(Q.foe[1], UT.SRBM, 130, 30); } if (k % 3 === 2) Q.fire(foe, UT.ATOM, 172, 32);
       }],
       look: function (v) { v.reachKind = UT.SAM; }
     },
