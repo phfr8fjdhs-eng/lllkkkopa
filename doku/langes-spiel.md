@@ -553,7 +553,7 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 
 ## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
 Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
-- Ein laufender Angriff auf ein Reich kostet 80 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Ein laufender Angriff auf ein Reich kostet 100 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
 - Beute: Wer ein Reich ganz erobert, bekommt nur das Gold, das es noch hat (bei Bots und Spielern die Hälfte), keine Prämie pro Feld mehr (`bounty` gibt 0; zuerst ein Drittel davon, seit 16.12.2026 Szene 232 nichts). Land bringt kein Gold: Am 16.12.2026 brachte es zuerst 0,09 · Felder^0,75 pro Tick; am selben Tag wieder entfernt (Szene 230), weil es die Kosten des Kriegs nur ausgleichen würde.
 - Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
 - Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
@@ -588,6 +588,8 @@ Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen s
 - Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.
 
 **17.12.2026, Szene 235:** alles × 1,5 (Wunsch: Fabriken, Häfen und Flugplätze sollen mehr bringen). `railGold` 2.25, `tradeGold` 1.875, `cargoGold` 6.3, `fabGold` 6 statt 4. Gemessen mit `test/lohnt.js`: Fabrik + Stadt 3 830 Gold/s (1,1 min), 2 Fabriken + Stadt 9 930 (0,8 min), Fabrik + Stadt 5 8 570 (5,8 min), Hafen 3 mit Partner 330 Felder weg 6 650 (2,2 min), Hafen 8 mit Partner 650 Felder weg 19 800 (4,9 min), Flugplatz 1 9 100 (3,7 min), Flugplatz 3 15 800 (8,5 min).
+
+**25.12.2026, Szene 275:** Handel × 1,25: `railGold` 2.8, `tradeGold` 2.35, `cargoGold` 7.9, `fabGold` bleibt 6. Gemessen: Fabrik + Stadt 4 740 Gold/s (0,9 min), 2 Fabriken + Stadt 12 320 (0,7 min), Hafen 3 mit Partner 330 Felder weg 8 340 (1,7 min), Hafen 8 mit Partner 650 Felder weg 24 800 (3,9 min), Flugplatz 1 11 400 (2,9 min), Flugplatz 3 19 800 (6,7 min).
 
 ## Umbau 24.12.2026: teurer, langsamer, mehr Plan
 Wunsch Lenno: weniger truppenlastig, alles teurer und nach oben steigend, kleinere Reiche, Kriege nur früh oder lange geplant. Ideen aus anderen Spielen: steigende Preise pro Stadt (Civilization, Stellaris), Vorbereitung eines Angriffs (Hearts of Iron). Zahlen in `G.LANG` (`src/03_game.js`), Rechnung in `src/04c_lang.js` (`langRamp`, `langGross`, `warMul`, `warCost`).

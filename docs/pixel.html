@@ -2254,7 +2254,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
     // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
-    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.875, sonarR: 60, subShow: 300, subQuiet: 0.6,
+    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 2.35, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
     // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
@@ -2284,7 +2284,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     //   longer times tradeGold: 0.8 x 3.75 = 3 -> 4.2 (+40 %), railGold: a delivery pays 1.5 x G.BAHN.
     // 17.12.2026: all of it x 1.5 (wish: factories, ports and airfields pay more): tradeGold 1.875,
     //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
-    cargoMax: 24, cargoEvery: 450, cargoGold: 6.3, railGold: 2.25, cargoR: 900, cargoSpeed: 0.7,
+    // 25.12.2026 (wish: trade pays a bit more, war costs a bit more): trade x 1.25: tradeGold 2.35, cargoGold 7.9,
+    //   railGold 2.8; warGold 8 -> 10; fabGold stays
+    cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.8, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30,
     // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
@@ -2303,12 +2305,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // gone almost at once
     pocketShare: 0.05, pocketAll: 200,
     // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
-    // costs warGold gold per 1000 of its troops a second (counted as inside, 80 per 1000 shown; 17.12.2026: 8, was 5) (on a bot warBot of it, free land nothing);
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 100 per 1000 shown; 25.12.2026: 10, was 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 8, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)
@@ -5664,6 +5666,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 275, date: '25.12.2026', title: 'Langes Spiel: Handel bringt mehr, Krieg kostet mehr', lang: true, lock: true,
+      text: 'Handelsschiffe, Frachtflugzeuge und Züge bringen etwa ein Viertel mehr Gold. Ein Angriff auf ein anderes Land kostet dafür 100 statt 80 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte, freies Land weiterhin nichts. Oben links siehst du, was dein Angriff gerade kostet.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150), rect(130, 10, 200, 60)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 3000000, build: [[UT.FACTORY, 60, 60, 1], [UT.CITY, 100, 60, 2], [UT.PORT, 140, 110, 1], [3.5, 60, 115, 1]] },
+      foes: [{ name: 'Seeland', x: 240, y: 110, box: [150, 62, 300, 160], troops: 300000, build: [[UT.PORT, 190, 110, 1], [UT.CITY, 240, 100, 3]] }, { name: 'Varnholm', x: 200, y: 35, box: [150, 0, 300, 58], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 30, function (Q) { const me = Q.me; me.troops = Math.max(me.troops, 1000000); Q.g.attack(me, Q.foe[1].id, me.troops * 0.2, -1, -1, 0); }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet.', el: '#warBox' }]
+    },
+    {
       n: 274, date: '25.12.2026', title: 'Rohstoffe direkt abbauen, Anlagen als Bilder', lang: true, fog: false, roh: [
         ['OL', 'Ölland', 0, 60, 'auto', [['oel', 40, 45], ['kohle', 40, 95]]],
         ['GK', 'Goldküste', 60, 98, 'auto', [['gold', 78, 45], ['korn', 78, 95]]],
@@ -6205,7 +6217,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
-      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 80 Gold pro 1000 Truppen und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 100 Gold pro 1000 Truppen und Sekunde (zuerst 50, dann 80), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
       map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
       foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
