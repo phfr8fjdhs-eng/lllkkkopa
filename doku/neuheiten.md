@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 273 | 25.12. | Pixel-Version: Gold vom Zug springt sauber hoch | Gleiche Karte wie 178: Züge bringen Gold, die Zahl springt hoch und zählt weiter, wenn gleich nochmals Gold kommt |
 | 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
 | 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |
 | 269 | 27.12. | Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts | Alle 7 s ein Bomber, einmal vom Gegner (ein Jäger holt ihn), einmal von dir; jedes dritte Mal eine Rakete |

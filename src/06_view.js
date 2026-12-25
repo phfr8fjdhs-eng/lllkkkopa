@@ -525,7 +525,7 @@
     this.ctx = canvas.getContext('2d', { alpha: this.glOn || this.pixGL });
     this.cam = { x: 0, y: 0, z: 1 };
     this.fly = null; this.map = null; this.game = null;
-    this.fxList = []; this.mark = -1; this.aim = null;
+    this.fxList = []; this.payList = []; this.mark = -1; this.aim = null;
     this.net = { on: false, edit: new Map(), at: -1e9, tint: null, mask: null, x0: 0, y0: 0, w: 0, h: 0, heavy: [], brush: null, lines: null };
     this.occ = new Uint8Array(2600); this.sq = new Uint16Array(2600);
     this.dpr = 1; this.cw = 1; this.ch = 1;
@@ -773,7 +773,7 @@
     this.base = ix; this.basePal = Uint32Array.from(pal);
   };
   View.prototype.setMap = function (map) {
-    this.map = map; this.game = null; this.shown = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
+    this.map = map; this.game = null; this.shown = null; this.fxList.length = 0; this.payList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
     this.lf = G.VARIANT === 'pixel' && !this.glOn ? this.lowSize(map) : 1;   // (round 12: View.lowOf; only without the map on the graphics card; 17.12.2026: G.lowF)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
@@ -1601,6 +1601,7 @@
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
+    if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     this.drawRaids(ctx, g, z, ox, oy, now);
     this.drawThrusts(ctx, g, z, ox, oy, now);
@@ -6146,12 +6147,64 @@
   function ox0(x, f, z) { return x - (f.x + 0.5) * z; }
   function oy0(y, f, z) { return y - (f.y + 0.5) * z; }
   const COIN_MAX = 30;
+  // 25.12.2026: gold that comes in (a train, a trading ship, a cargo plane) in the pixel version: one clean
+  // number, no coin. It jumps up with a flash and a few sparks, stands still and solid, then goes quickly.
+  // More gold at the same place while it stands is added to the same number, which jumps again and counts up,
+  // so two sums never lie on each other. Always exactly what the game paid, nothing by chance.
+  const PAY = { hold: 1150, out: 280, count: 260, pop: 240, join: 1150, max: 5000, rise: 20 };
+  const PAY_CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  View.prototype.addPay = function (g, f, z, now) {
+    for (const q of this.payList) {
+      if (now - q.hit > PAY.join || now - q.t0 > PAY.max) continue;
+      if (Math.abs(q.x - f.x) * z > 76 || Math.abs(q.y - f.y) * z > 26) continue;
+      q.from = payNow(q, now); q.amt += f.amt; q.hit = now; q.n++;
+      return;
+    }
+    if (this.payList.length >= COIN_MAX) this.payList.shift();
+    this.payList.push({ x: f.x, y: f.y, amt: f.amt, from: f.amt, t0: now, hit: now, n: 0 });
+  };
+  function payNow(q, now) {
+    const k = Math.min(1, (now - q.hit) / PAY.count);
+    return q.from + (q.amt - q.from) * k * (2 - k);
+  }
+  View.prototype.drawPay = function (ctx, g, z, ox, oy, now) {
+    const list = this.payList, near = z >= 1 && (!(g.lang && G.PixWorld) || G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr) <= 1);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const q = list[i], ms = now - q.hit, age = now - q.t0;
+      if (ms > PAY.hold + PAY.out) { list.splice(i, 1); continue; }
+      const x = Math.round((q.x + 0.5) * z + ox), y0 = (q.y + 0.5) * z + oy - 8;
+      if (!near || x < -80 || y0 < -20 || x > this.cw + 80 || y0 > this.ch + 60) continue;
+      const up = Math.min(1, age / 420), gone = Math.max(0, (ms - PAY.hold) / PAY.out);
+      const y = Math.round(y0 - PAY.rise * up * (2 - up) - 10 * gone * gone), size = Math.round(within(z * 0.5 + 12, 16, 24)) + Math.min(4, q.n);
+      const p = Math.min(1, ms / PAY.pop);
+      // quickly up to a third too large, then back
+      const s = PAY_CALM ? 1 : p < 0.35 ? (q.n ? 1 : 0.5) + (q.n ? 0.3 : 0.8) * p / 0.35 : 1.3 - 0.3 * (p - 0.35) / 0.65 * (2 - (p - 0.35) / 0.65);
+      ctx.save();
+      ctx.globalAlpha = 1 - gone;
+      if (!PAY_CALM && ms < 520) {   // sparks: square pixels that fly out and fall
+        const k = ms / 520, n = 8 + Math.min(6, q.n * 2), px = size > 19 ? 3 : 2;
+        for (let j = 0; j < n; j++) {
+          const a = (j + 0.5) / n * 6.2832 + q.n * 0.7, d = (size * 1.1 + (j * 37 % 11)) * k * (2 - k), w = k > 0.6 ? px - 1 : px;
+          ctx.fillStyle = j % 3 ? '#ffc933' : '#fff6cf';
+          ctx.fillRect(Math.round(x + Math.cos(a) * d * 1.9), Math.round(y - size * 0.35 + Math.sin(a) * d + 12 * k * k), w, w);
+        }
+      }
+      ctx.translate(x, y); ctx.scale(s, s);
+      ctx.font = size + 'px GrenzlandPixelAll, ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      const label = '+' + G.fmt(Math.round(payNow(q, now)));
+      ctx.lineWidth = 5; ctx.strokeStyle = '#1b2130'; ctx.strokeText(label, 0, 1); ctx.strokeText(label, 0, 0);
+      ctx.fillStyle = ms < 90 ? '#ffffff' : '#ffd23f'; ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+  };
   View.prototype.drawFx = function (ctx, g, z, ox, oy, now) {
     const cw = this.cw, ch = this.ch;
     while (g.fx.length) {
       const f = g.fx.shift();
       if (f.k === 'crash' && !RL) { f.k = 'pop'; f.air = 0; }   // (a bomber going down is drawn with «Rework» only)
-      f.t0 = now; this.fxList.push(f);
+      f.t0 = now;
+      const pay = PIXEL && f.k === 'coin';   // (the pixel version shows its gold after the names: drawPay)
+      if (!pay) this.fxList.push(f); else if (f.mine && f.amt) this.addPay(g, f, z, now);
       if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
@@ -6211,18 +6264,13 @@
         ctx.globalAlpha = 1;
       } else if (f.k === 'coin') {
         // income at a station or port: small text that drifts up and fades evenly
-        // (round 14, tycoon: in the pixel version gold, near and middle only, at most COIN_MAX at once)
-        const pv = PIXV && g.lang && G.PixWorld, pst = pv ? G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr) : 0;
-        if (f.amt && z >= 1 && (!pv || pst <= 1) && coins++ < COIN_MAX) {
+        // (at most COIN_MAX at once; the pixel version has its own: drawPay)
+        if (f.amt && z >= 1 && coins++ < COIN_MAX) {
           const label = '+ ' + G.fmt(f.amt);
           ctx.globalAlpha = 1 - k;
           ctx.font = '600 ' + within(z * 2.4, 11, 14).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
           ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(13,20,27,.7)'; ctx.strokeText(label, x, y - 10 - 18 * k);
-          ctx.fillStyle = pv ? '#ffd75e' : '#ffffff'; ctx.fillText(label, x, y - 10 - 18 * k);
-          if (PIXEL) {                    // the pixel gold coin in front of the amount
-            const tw = ctx.measureText(label).width, zz = z * (g.S || 1);
-            PD.blit(ctx, PD.coin(), null, x - tw / 2 - 3, y - 10 - 18 * k, Math.max(1, pixU(zz) * 0.7), this.dpr, false, false);
-          }
+          ctx.fillStyle = '#ffffff'; ctx.fillText(label, x, y - 10 - 18 * k);
           ctx.globalAlpha = 1;
         }
       } else if (f.k === 'tracer') {

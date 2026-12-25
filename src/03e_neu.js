@@ -228,6 +228,19 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 273, date: '25.12.2026', title: 'Pixel-Version: Gold vom Zug springt sauber hoch', lang: true, pixel: true,
+      text: 'Bringt ein Zug, Handelsschiff oder Frachtflugzeug Gold, springt eine klare goldene Zahl hoch, mit ein paar Funken und ohne Münze. Kommt am gleichen Ort gleich nochmals Gold, zählt dieselbe Zahl weiter hoch, statt dass zwei Beträge aufeinander liegen. Der Goldzähler unten hüpft kurz mit.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(22, 13, N.fitZoom(12, 8));
+      }
+    },
+    {
       n: 272, date: '25.12.2026', title: 'Rohstoffe jetzt auch im «Langen Spiel»', lang: true, markt: [
         ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
         ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],

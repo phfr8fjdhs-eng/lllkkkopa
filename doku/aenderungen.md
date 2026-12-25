@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 273, nur Pixel-Version)
+Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich besser anfühlen, die Münze braucht es nicht.
+- **Fehler vorher:** Die Münze verdeckte das «+», mehrere Beträge am gleichen Ort lagen aufeinander, die Zahl wurde vom ersten Bild an blasser und lag unter dem Spielernamen.
+- **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine goldene Zahl in der Pixelschrift mit dunklem Rand. Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
+- **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
+- Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
+- Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
+
 ## «Arsenal» entfernt, «Rohstoffe» auf dem Stand von allem (25.12.2026, Szene 272)
 **Arsenal weg:** Wunsch des Besitzers. Der Spielmodus «Arsenal» mit Satellitenstrahl und Tarnturm ist entfernt (Regeln, Nationen, Anzeige, Szene 112, Test `tarn.js`). Die Nummern `UT.CLOAK` und `UT.LASER` bleiben als Lücke, damit sich keine andere verschiebt. Die übrigen Modi rechnen genau gleich (Prüfsummen von `det.js` vorher und nachher).
 

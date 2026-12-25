@@ -1021,6 +1021,15 @@
     goldTimer = setTimeout(function () { $('statGold').classList.remove('flash'); }, 1300);
   }
 
+  // Gold of a train, ship or plane (pixel version): the counter gives a small jump, at most three a second.
+  let bumpAt = 0;
+  function goldBump() {
+    const now = performance.now(), el = $('statGold');
+    if (now - bumpAt < 330) return;
+    bumpAt = now;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+
   let outOpen = false;   // the folded list of own attacks is open (pixel version)
   function live() {
     const h = game.human, seen = new Set(), box = $('feedLive');
@@ -4019,7 +4028,7 @@
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }
     else if (f.k === 'shipboom') { if (seen) snd('boom', 0.15); }
-    else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); if (f.mine) railCoin(f); }
+    else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); if (f.mine) { railCoin(f); if (PIX && f.amt) goldBump(); } }
     else if (f.k === 'flag') { if (seen) snd('flag', 0.2); }
     else if (f.k === 'launch') { if (f.mine || seen) snd('launch', 0.3); }
     else if ((f.k === 'pop' || f.k === 'crash') && seen) snd(f.k === 'crash' ? 'boom' : 'pop', 0.15);
