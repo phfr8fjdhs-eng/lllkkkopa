@@ -221,6 +221,26 @@ G.OBEN_FNS.push(function () {
     if (k === 3) { this.rect(x - w * 0.28, y - h * 0.1, w * 0.56, h * 0.3, 0x58c4d6, z - 1.5); this.rect(x - w * 0.28, y - h * 0.32, w * 0.2, h * 0.14, K.steelL, z + 1); return; }
     this.rect(x - w * 0.3, y - h * 0.3, w * 0.28, h * 0.24, K.steelL, z + 1.5); this.rect(x + w * 0.08, y + h * 0.02, w * 0.2, h * 0.26, K.steelD, z + 1); if (w > 9) this.rect(x + w * 0.1, y - h * 0.3, 2, 2, K.white, z + 2);
   };
+  // a high-rise (27.12.2026): only its roof is seen from above, its height is the length of its shadow. Kinds: 0 a
+  // glass slab, 1 round, 2 with setbacks up to a mast, 3 turned a little with a crown, 4 twins with a bridge, 5 a cross,
+  // 6 with a roof garden, 7 with a helipad, 8 an H, 9 the owner's; snow: white on the roof
+  p.sky = function (x, y, w, h, z, col, k, snow) {
+    const lit = tone(col, 0.32), lit2 = tone(col, 0.14), dk = tone(col, -0.2), m = Math.min(w, h), top = snow ? 0xeef3f9 : 0;
+    const glass = (u, v) => { const a = Math.floor(u - x + 100), b = Math.floor(v - y + 100); return a % 5 === 0 || b % 5 === 0 ? dk : a + b < 200 ? lit2 : col; };
+    const cap = (X, Y, W, H, zz, c) => { this.rect(X - W / 2, Y - H / 2, W, H, tone(c, 0.45), zz); this.rect(X - W / 2 + 1, Y - H / 2 + 1, W - 2, H - 2, top || tone(c, -0.1), zz - 0.8); };
+    const mach = (X, Y, zz) => { this.rect(X - m * 0.16, Y - m * 0.16, m * 0.3, m * 0.2, K.steelL, zz + 2.2); this.rect(X + m * 0.02, Y + m * 0.1, m * 0.16, m * 0.14, K.steelD, zz + 1.4); };
+    if (k === 1) { const r = m / 2; this.disc(x, y, r, lit, z); this.disc(x, y, r - 1, glass, z - 0.5); this.disc(x, y, r * 0.62, top || tone(col, 0.18), z + 1.2); this.disc(x, y, r * 0.26, K.steelL, z + 3); return; }
+    if (k === 2) { cap(x, y, w, h, z * 0.55, col); cap(x, y, w * 0.72, h * 0.72, z * 0.8, tone(col, 0.1)); cap(x, y, w * 0.44, h * 0.44, z, tone(col, 0.25)); this.disc(x, y, 1.4, K.white, z + 7); return; }
+    if (k === 3) { cap(x, y, w, h, z * 0.32, tone(col, -0.05)); this.at(x, y, 0.42, () => { const a = m * 0.72; cap(0, 0, a, a, z, col); this.poly([0, -a * 0.36, a * 0.36, 0, 0, a * 0.36, -a * 0.36, 0], tone(col, 0.4), z + 2.5); }); return; }
+    if (k === 4) { const along = w >= h, a = along ? w * 0.36 : w * 0.8, b = along ? h * 0.8 : h * 0.36, d = m * 0.02 + (along ? w : h) * 0.27; for (const q of [-1, 1]) { const X = x + (along ? q * d : 0), Y = y + (along ? 0 : q * d), zz = z * (q > 0 ? 1 : 0.88); cap(X, Y, a, b, zz, col); this.rect(X - a / 2 + 1.6, Y - b / 2 + 1.6, a - 3.2, b - 3.2, snow ? top : glass, zz - 0.4); } if (along) this.rect(x - d, y - 1, 2 * d, 2, K.steelL, z * 0.6); else this.rect(x - 1, y - d, 2, 2 * d, K.steelL, z * 0.6); return; }
+    if (k === 5) { cap(x, y, w, h * 0.42, z, col); cap(x, y, w * 0.42, h, z, col); this.rect(x - w * 0.21 + 1, y - h * 0.21 + 1, w * 0.42 - 2, h * 0.42 - 2, top || tone(col, 0.05), z); mach(x, y, z); return; }
+    if (k === 8) { cap(x - w * 0.31, y, w * 0.36, h, z, col); cap(x + w * 0.31, y, w * 0.36, h, z, col); cap(x, y, w * 0.4, h * 0.3, z * 0.96, tone(col, 0.1)); return; }
+    cap(x, y, w, h, z, k === 9 ? OWNER : col);
+    if (k === 6) { this.rect(x - w * 0.34, y - h * 0.34, w * 0.68, h * 0.68, snow ? 0xd9e4ea : 0x6fae55, z - 0.6); this.rect(x - w * 0.3, y + h * 0.04, w * 0.36, h * 0.2, 0x58c4d6, z - 0.4); this.disc(x + w * 0.18, y - h * 0.16, 1.7, K.tr1, z + 1); return; }
+    if (k === 7 && m > 9) { this.pad(x, y, m * 0.36, z - 0.6); return; }
+    if (k !== 9 && !snow) this.rect(x - w / 2 + 1.6, y - h / 2 + 1.6, w - 3.2, h - 3.2, glass, z - 0.6);
+    mach(x, y, z);
+  };
   // ---------------------------------------------------------------- parts: signs on the ground, small things
   p.pad = function (x, y, r, z) { this.disc(x, y, r, K.asph, z || 0, { occ: 1 }); this.ring(x, y, r - 1.7, r - 0.5, K.yel, z || 0); const q = Math.max(1.5, r * 0.32); this.rect(x - q, y - q, 1.2, 2 * q, K.white, z || 0); this.rect(x + q - 1.2, y - q, 1.2, 2 * q, K.white, z || 0); this.rect(x - q, y - 0.6, 2 * q, 1.2, K.white, z || 0); };
   p.fence = function (x0, y0, x1, y1, gate) {   // posts round a yard; gate: half width of a gap in the lower side

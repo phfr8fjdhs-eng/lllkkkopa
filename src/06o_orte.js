@@ -448,7 +448,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     // the ground: grass, sand or snow, half of it the colour the land has there
     const lc = land && land.col >= 0 ? land.col : -1, near1 = (c, k) => lc < 0 ? c : mix(c, lc, k), gr = G0[T].map((c) => near1(c, 0.74)), out = G0[T].map((c) => near1(c, 0.86));
     if (P) { P.lc = lc; treesOf(P, land); }
-    const pav = [0xcfcabb, 0xe2d2ac, 0xd5dbe5][T], pave2 = tone(pav, -0.07), lane = T === 1 ? 0xb99f74 : K.asph, pt = (x, y) => [P.X(x, y) - P.cx, P.Y(x, y) - P.cy];
+    const pav = [0xcfcabb, 0xe2d2ac, 0xd5dbe5][T], pave2 = tone(pav, -0.07), lane = T === 1 ? 0xb99f74 : s < 5 ? 0x9a9488 : K.asph, main = s < 4 ? (T === 1 ? 0xa58d66 : 0x7d7a78) : K.asph, pt = (x, y) => [P.X(x, y) - P.cx, P.Y(x, y) - P.cy];
     const strip = (q, w, c, oc) => { for (let i = 0; i + 3 < q.length; i += 2) { P.line(q[i], q[i + 1], q[i + 2], q[i + 3], w, c, 0, oc); if (i + 5 < q.length) P.disc(q[i + 2], q[i + 3], w / 2, c, 0, oc); } };
     // a way out of the middle, f(t) its points: how far it goes before the open water; a river up to 44 wide it crosses
     const goes = (f, t1) => { const d = t1 < 0 ? -2 : 2; let dry = 0, run = 0; for (let t = 0; Math.abs(t) <= Math.abs(t1); t += d) { const q = f(t); if (Math.hypot(q[0], q[1]) > R - 1) break; if (wetAt(q[0], q[1])) { run += 2; if (run > 44) break; } else { dry = t; run = 0; } } return dry; };
@@ -474,8 +474,8 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
       const a0 = goes(f1, -L), a1 = goes(f1, L), b1 = s > 0 || rs() < 0.5 ? goes(f2, s ? L : L * 0.6) : 0; way(f1, a0, a1, 5); if (b1 > 12) way(f2, 0, b1, 4);
       P.at(0, 0, L0.a, () => {
         const k = 0.5 + s * 0.1, hy = bend(hx) - sg * 13; if (P.free(hx, hy, 24 * k, 20 * k, 0, 0)) { P.take(hx, hy, 24 * k + 3, 20 * k, 0); holy(hx, hy, k); }
-        const row = (x, y, an, sd) => { const w = 9 + Math.floor(r() * 4), nx = -Math.sin(an) * sd, ny = Math.cos(an) * sd, back = 9 + (r() < 0.25 ? 3 + r() * 4 : 0), X = x + nx * back, Y = y + ny * back, a2 = an + (r() < 0.25 ? Math.PI / 2 : 0) + (r() - 0.5) * 0.24; if (Math.hypot(X, Y) > reach(X, Y) || steep(...W0(X, Y)) > cliff * 1.2 || !P.free(X, Y, w, 8, a2, 0.6)) return; P.take(X, Y, w, 8, a2); home(X, Y, w, 8, a2); if (r() < 0.45 && P.free(X + nx * 9, Y + ny * 9, 7, 6, an, 0.4)) { P.take(X + nx * 9, Y + ny * 9, 7, 6, an); home(X + nx * 9, Y + ny * 9, 6, 5, an, 2.6); } };
-        const st = s ? 13 : 17; for (let t = a0 + 8; t < a1 - 6; t += st) for (const sd of [-1, 1]) if (r() < (s ? 0.88 : 0.6)) row(t + r() * 4, bend(t), Math.atan(Math.cos(t * 0.045 + p1) * 0.045 * bn), sd);
+        const row = (x, y, an, sd) => { const w = 11 + Math.floor(r() * 4), nx = -Math.sin(an) * sd, ny = Math.cos(an) * sd, back = 9 + (r() < 0.25 ? 3 + r() * 4 : 0), X = x + nx * back, Y = y + ny * back, a2 = an + (r() < 0.25 ? Math.PI / 2 : 0) + (r() - 0.5) * 0.24; if (Math.hypot(X, Y) > reach(X, Y) || steep(...W0(X, Y)) > cliff * 1.2 || !P.free(X, Y, w, 9, a2, 0.4)) return; P.take(X, Y, w, 9, a2); home(X, Y, w, 9, a2, 4.4); if (r() < 0.45 && P.free(X + nx * 9, Y + ny * 9, 7, 6, an, 0.4)) { P.take(X + nx * 9, Y + ny * 9, 7, 6, an); home(X + nx * 9, Y + ny * 9, 6, 5, an, 2.6); } };
+        const st = s ? 14 : 16; for (let t = a0 + 8; t < a1 - 6; t += st) for (const sd of [-1, 1]) if (r() < (s ? 0.96 : 0.8)) row(t + r() * 4, bend(t), Math.atan(Math.cos(t * 0.045 + p1) * 0.045 * bn), sd);
         for (let t = 18; t < b1 - 4; t += 13) for (const sd of [-1, 1]) row(lt + bend(t) * 0.6, bend(lt) + sg * t, Math.PI / 2, sd);
         for (let i = 0, n = 0; i < 90 && n < 7 && T !== 2; i++) { const a = r() * TAU, d = R * (0.35 + r() * 0.5), x = Math.cos(a) * d, y = Math.sin(a) * d; if (P.free(x, y, 19, 13, 0.1, 0.5) && Math.hypot(x, y) + 11 < R && steep(...W0(x, y)) <= cliff) { P.take(x, y, 19, 13, 0.1); field(x, y, 19, 13, 0.1, i); n++; } }
       });
@@ -525,11 +525,11 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     }
     bridge(WU, my.w); bridge(WV, mx.w);
     strip(WU, my.w + 2, rimC, { occ: 1 }); strip(WV, mx.w + 2, rimC, { occ: 1 }); for (const q of segs) strip(q[1], q[0].w + 2, rimC, { occ: 1 });
-    strip(WU, my.w, K.asph); strip(WV, mx.w, K.asph); for (const q of segs) strip(q[1], q[0].w, q[0].w > 6 ? K.asph : lane);
+    strip(WU, my.w, main); strip(WV, mx.w, main); for (const q of segs) strip(q[1], q[0].w, q[0].w > 6 ? main : lane);
     // the marks of the wide streets, not on the crossings
     const cu = []; for (const j of [LY.indexOf(my) - 1, LY.indexOf(my)]) if (ROW[j]) for (const l of ROW[j]) cu.push(l.p); const cv = LY.map((l) => l.p);
     const marks = (f, a, b, no) => { for (let t = Math.ceil(a / 6) * 6; t + 3 < b; t += 6) { if (no.some((c) => Math.abs(t + 1.5 - c) < 6.5)) continue; const p = f(t), q = f(t + 3); P.line(p[0], p[1], q[0], q[1], 1.1, K.white, 0); } };
-    marks(fu, ua, ub, cu); marks(fv, va, vb, cv);
+    if (s >= 4) { marks(fu, ua, ub, cu); marks(fv, va, vb, cv); }
     // cars only where a town is large enough for traffic (Lenno: «small towns need no cars»)
     if (s >= 6) { M.cars.push({ way: WU, w: my.w }, { way: WV, w: mx.w }); if (s >= 9) for (const l of LY) if (l !== my && l.w > 6) { let a = 1e9, b = -1e9; for (const q of segs) if (q[0] === l) { a = Math.min(a, q[3]); b = Math.max(b, q[4]); } if (b - a > 60 && !wetPart(a, l.p, b, l.p)) M.cars.push({ way: along(a, b, l.p), w: l.w }); } }
 
@@ -537,24 +537,27 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     B.sort((a, b) => a.d - b.d); const free = (f) => B.filter((b) => !b.k && !b.wet && (!f || f(b))), W = (b) => b.x1 - b.x0, Hh = (b) => b.y1 - b.y0;
     const dice = (q) => (b) => hash(Math.round(b.x / 9), Math.round(b.y / 9), seed + q);
     const give = (k, n, f, by) => { const l = free(f); if (by) l.sort((a, b) => by(a) - by(b)); for (let i = 0; i < n && i < l.length; i++) l[i].k = k; };
-    B[0].k = 'square'; const HI = [0, 0, 0, 0, 0, 1, 2, 4, 6, 9, 13, 17, 21, 26];
-    const qa = rs() * TAU, qx = Math.cos(qa) * R * (s < 9 ? 0.38 : 0.2), qy = Math.sin(qa) * R * (s < 9 ? 0.38 : 0.2), wa = qa + 2.4, near = (x, y) => (b) => Math.hypot(b.x - x, b.y - y);
-    give('high', Math.min(Math.round(B.length * 0.42), Math.round(HI[s] + ((HI[s + 1] || 31) - HI[s]) * mid / 3)), null, near(qx, qy));
+    B[0].k = 'square'; const HI = [0, 0, 0, 0, 1, 3, 5, 7, 9, 11, 14, 17, 20, 24, 28];   // (27.12.2026: high-rises from level 9 on, a real centre at 20; before, small towns had as many as large ones)
+    const qa = rs() * TAU, qx = Math.cos(qa) * R * (s < 9 ? 0.26 : 0.16), qy = Math.sin(qa) * R * (s < 9 ? 0.26 : 0.16), wa = qa + 2.4, near = (x, y) => (b) => Math.hypot(b.x - x, b.y - y);
+    give('high', Math.min(Math.round(B.length * (s < 9 ? 0.4 : 0.52)), Math.round(HI[s] + (HI[s + 1] - HI[s]) * mid / 3)), null, near(qx, qy));
     if (s >= 6) give('stadium', 1, (b) => b.t > 0.4 && W(b) >= 30 && Hh(b) >= 26, dice(1));
     if (s >= 5 && hash(seed, 7, 79) < 0.45) give('castle', 1, (b) => b.t > 0.15 && b.t < 0.7 && W(b) >= 26 && Hh(b) >= 26, dice(2));
-    if (s >= 7 && hash(seed, 8, 80) < 0.7) give('fair', 1, (b) => b.t > 0.45, dice(3));
-    if (s >= 3) give('park', 1 + (s >= 6) + (s >= 9) + (s >= 12) + (way4 === 2 ? 1 + (s >= 7) : 0), (b) => b.t > 0.2, dice(4));
-    if (s >= 4) give('works', 1 + (s >= 7) + 2 * (s >= 10) + (way4 === 1 ? 1 + (s >= 6) + (s >= 9) : 0), (b) => b.t > 0.5, near(Math.cos(wa) * R, Math.sin(wa) * R));
+    if (s >= 8 && hash(seed, 8, 80) < 0.7) give('fair', 1, (b) => b.t > 0.45, dice(3));
+    if (s >= 3) give('park', 1 + (s >= 9) + (s >= 12) + (way4 === 2 ? 1 + (s >= 7) : 0), (b) => b.t > 0.2, dice(4));
+    if (s >= 4) give('works', 1 + (s >= 9) + (way4 === 1 ? 1 + (s >= 6) + (s >= 9) : 0), (b) => b.t > 0.5, near(Math.cos(wa) * R, Math.sin(wa) * R));
     if (s >= 5) give('clinic', 1, (b) => b.t > 0.25, dice(5));
-    if (s >= 4) give('market', 1 + (way4 === 4), (b) => b.t < 0.75, dice(6));
+    if (s >= 4) give('market', 1, (b) => b.t < 0.75 && W(b) * Hh(b) < 1100, dice(6));
     if (s >= 3) give('school', 1 + (s >= 8), (b) => b.t > 0.25 && W(b) >= 24, dice(7));
-    if (s >= 6) give('mall', 1 + (way4 === 4 && s >= 8), (b) => b.t > 0.4 && W(b) >= 26, dice(8));
-    if (s >= 3 && T !== 1) give('graves', 1, (b) => b.t > 0.5, dice(9));
-    if (s >= 3) give('plots', 1 + (way4 === 2), (b) => b.t > 0.6, dice(10));
-    if (T === 1 && s >= 6) give('sun', 1 + (s >= 9), (b) => b.t > 0.6, dice(11));
-    for (const b of B) if (!b.k) b.k = b.t < (s < 4 ? 0.35 : s < 8 ? 0.6 : 0.78) + (way4 === 3 ? 0.15 : way4 === 2 ? -0.12 : 0) ? 'court' : 'gardens';
+    if (s >= 8) give('mall', 1 + (way4 === 4 && s >= 10), (b) => b.t > 0.4 && W(b) >= 26, dice(8));
+    if (s >= 3 && s < 8 && T !== 1) give('graves', 1, (b) => b.t > 0.5, dice(9));
+    if (s >= 3 && s < 7 && T !== 2) give('plots', 1 + (way4 === 2), (b) => b.t > 0.6, dice(10));
+    if (T === 1 && s >= 6) give('sun', 1, (b) => b.t > 0.6, dice(11));
+    for (const b of B) if (!b.k) b.k = b.t < (s < 3 ? 0.45 : s < 4 ? 0.6 : s < 8 ? 0.8 : 0.92) + (way4 === 3 ? 0.15 : way4 === 2 ? -0.12 : 0) ? 'court' : 'gardens';
 
-    const gl = [0x6fa9c8, 0x4f86a6, 0x8fb7c9, 0xb9c4ce, 0xd9cfbd, 0x7f8aa0], hT = 12 + s * 1.2; let made = 0;
+    const hT = [0, 0, 0, 0, 17, 27, 31, 35, 39, 43, 47, 51, 56, 62][s]; let made = 0;
+    const sk = T === 1 ? [0x5fa7b8, 0xe2c48e, 0xc99a55, 0x4d8f9c, 0xf0dfba, 0xb88a4a] : T === 2 ? [0x5c8fb4, 0x3f6788, 0x86aac4, 0xb9c8d6, 0x4c7f8f, 0x6d7f9a] : [0x5b9cc4, 0x35608a, 0x4aa0a2, 0xd3dbe0, 0xb58a5e, 0x47566f];
+    // how high a tower at (x, y) of the picture may be: highest in the middle of the high quarter, its shadow inside the picture
+    const zAt = (X, Y) => { const e = pt(X, Y), q = F(qx, qy), d = Math.hypot(e[0] - q[0], e[1] - q[1]) / R; return Math.max(9, Math.min(hT * Math.max(0.34, 1.08 - d * 1.25), P.w / 2 - e[0] - 8, P.h / 2 - e[1] - 8)); };
     const row = (x0, x1, y, dp, gap, an) => {   // houses side by side along a street, x from x0 to x1 in the row's frame
       let x = x0; while (x1 - x > 5) { let w = 8 + Math.floor(r() * 5); if (x1 - x - w < 6) w = x1 - x; if (gap && r() < 0.1) { x += w; continue; } P.at(x + w / 2, y, 0, () => home(0, 0, w - (gap ? 1.5 : 0.4), dp, 0, 4 + r() * 1.5)); x += w + (gap ? 1 + r() * 2 : 0); } void an;
     };
@@ -592,16 +595,24 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
         const a = Math.min(w, h) / 2 - 4, c = T === 1 ? 0xdcc08e : 0xb9b4a8; P.rect(x - a, y - a, 2 * a, 2 * a, tone(c, 0.2), 7); P.rect(x - a + 2.6, y - a + 2.6, 2 * a - 5.2, 2 * a - 5.2, tone(pav, -0.06), 0); for (const i of [-1, 1]) for (const j of [-1, 1]) { P.disc(x + i * a, y + j * a, 3.8, tone(c, 0.3), 11); P.cone(x + i * a, y + j * a, 2.8, 11, T === 1 ? c : K.roofS); } P.hip(x - 2, y - 2, a * 0.95, a * 0.8, 13, OWNER); P.gable(x + a * 0.3, y + a * 0.55, a * 0.9, 5, 6, pick(roofs)); P.rect(x - 2, y + a - 3, 4, 4, K.navy, 4);
       } else if (b.k === 'sun') { P.rect(b.x0, b.y0, w, h, gr[0], 0); for (let Y = b.y0 + 3; Y < b.y1 - 4; Y += 6) for (let X = b.x0 + 2; X < b.x1 - 6; X += 7) P.rect(X, Y, 6, 4, (u, v) => v < Y + 1 ? 0x7fa6e0 : Math.floor(u - X) % 3 === 2 ? 0x24488c : 0x2f5fae, 2);
       } else if (b.k === 'high') {
-        // one great tower on a plinth, or two to four slimmer ones (as La Défense, Frankfurt, Dubai)
-        const one = (made === 0 || r() < 0.3) && w < 46, z0 = hT * (0.75 + 0.35 * (1 - b.t));
-        if (one) { const a = Math.min(w, h) - 9, z = made === 0 ? hT + 9 : z0 + 2, k = made === 0 && s >= 9 ? 4 : r() < 0.4 ? 1 : r() < 0.4 ? 2 : 0; P.flat(x, y, w - 4, h - 4, 4, 0xbfc3c4); P.tower(x, y, a, a, z, pick(gl), k); if (made === 0) M.beacon = pt(x, y); made++; }
-        else { const nx = Math.max(1, Math.round(w / 20)), ny = h > 30 || nx === 1 ? 2 : 1, cw = w / nx, ch = h / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = cw - 5 - r() * 3, c = ch - 5 - r() * 3, X = b.x0 + cw * (i + 0.5), Y = b.y0 + ch * (j + 0.5); if (r() < 0.14) { P.rect(X - cw / 2 + 2, Y - ch / 2 + 2, cw - 4, ch - 4, gr[0], 0); P.tree(X - 2, Y, 3, T); P.tree(X + 4, Y + 2, 2.6, T); continue; } P.tower(X, Y, a, c, z0 * (0.55 + r() * 0.5), T === 1 && r() < 0.5 ? pick([0xe7cfa4, 0xd9b98a, 0xe9dcc4]) : pick(gl), made % 7 === 1 ? 5 : r() < 0.35 ? 1 : r() < 0.25 ? 3 : 0); if (!M.beacon) M.beacon = pt(X, Y); made++; } }
+        // one great tower on a plinth, or two to six close together (as Frankfurt, Manhattan, Dubai): little ground between
+        // them, no two alike, the highest in the middle
+        const snow = T === 2, one = w < 44 && (made === 0 || r() < 0.3), KS = [0, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+        P.rect(b.x0 + 0.5, b.y0 + 0.5, w - 1, h - 1, (u, v) => (Math.floor(u + 400) + Math.floor(v + 400)) % 6 ? pave2 : pav, 0);
+        if (one) { const a = Math.min(w - 5, h - 5, 30), z = zAt(x, y) * (made === 0 ? 1.12 : 1); P.flat(x, y, w - 3, h - 3, 5, snow ? 0xdfe7ef : 0xbcc2c6); P.sky(x, y, a, a, z, sk[(made + seed) % sk.length], made === 0 ? (s >= 7 ? 2 : 7) : pick(KS), snow && r() < 0.4); if (made === 0) M.beacon = pt(x, y); made++; return; }
+        const nx = Math.max(1, Math.round(w / 19)), ny = Math.max(1, Math.round(h / 21)), cw = (w - 1) / nx, ch = (h - 1) / ny;
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+          const X = b.x0 + 0.5 + cw * (i + 0.5), Y = b.y0 + 0.5 + ch * (j + 0.5), q = r(); made++;
+          if (q < 0.1) { P.rect(X - cw / 2 + 1, Y - ch / 2 + 1, cw - 2, ch - 2, gr[1], 0); P.tree(X - 2.5, Y - 1, 3, T); P.tree(X + 2.5, Y + 2, 2.6, T); continue; }
+          if (q < 0.34) { P.flat(X, Y, cw - 1.6, ch - 1.6, 8 + r() * 5, snow ? 0xe4ebf2 : pick([0xcfc6b4, 0xb9b2a6, 0xd9d3c6, 0xa9b1b8])); P.rect(X - 2, Y - 2, 3, 2.4, K.steelL, 14); continue; }   // a lower, older house
+          P.sky(X, Y, cw - 2 - r() * 1.5, ch - 2 - r() * 1.5, zAt(X, Y) * (0.62 + r() * 0.42), sk[Math.floor(r() * sk.length)], made % 9 === 4 ? 9 : pick(KS), snow && r() < 0.4);
+        }
       } else if (b.k === 'court') {
         // houses close along all four streets, trees or a lower house in the court; now and then one modern block
-        if (s >= 5 && r() < 0.22) { P.flat(x, y, w - 4, h - 4, 7 + r() * 4, pick(T === 1 ? [0xe7cfa4, 0xd9b98a] : [0xc8c2b4, 0xb9b2a6, 0xd6cfc0])); P.flat(x, y, w - 22, h - 20, 3, T === 1 ? 0xcfae7d : 0x8f9a8c); P.rect(b.x0 + 5, b.y0 + 4, 4, 3, K.steelL, 11); P.rect(b.x1 - 10, b.y1 - 7, 4, 3, K.steelL, 11); return; }
+        if (s >= 5 && r() < 0.16) { P.flat(x, y, w - 4, h - 4, 7 + r() * 4, pick(T === 1 ? [0xe7cfa4, 0xd9b98a] : [0xc8c2b4, 0xb9b2a6, 0xd6cfc0])); P.flat(x, y, w - 22, h - 20, 3, T === 1 ? 0xcfae7d : 0x8f9a8c); P.rect(b.x0 + 5, b.y0 + 4, 4, 3, K.steelL, 11); P.rect(b.x1 - 10, b.y1 - 7, 4, 3, K.steelL, 11); return; }
         const dp = 9; P.at(x, b.y0 + dp / 2 + 0.5, 0, () => row(-w / 2 + 0.5, w / 2 - 0.5, 0, dp, 0)); P.at(x, b.y1 - dp / 2 - 0.5, 0, () => row(-w / 2 + 0.5, w / 2 - 0.5, 0, dp, 0));
         if (h > 2 * dp + 7) for (const sd of [-1, 1]) P.at(sd < 0 ? b.x0 + dp / 2 + 0.5 : b.x1 - dp / 2 - 0.5, y, Math.PI / 2, () => row(-h / 2 + dp + 1, h / 2 - dp - 1, 0, dp, r() < 0.4 ? 1 : 0));
-        if (w > 2 * dp + 6 && h > 2 * dp + 6) { P.rect(b.x0 + dp + 1.5, b.y0 + dp + 1.5, w - 2 * dp - 3, h - 2 * dp - 3, r() < 0.7 ? gr[1] : pave2, 0); if (r() < 0.75 || w < 34) P.tree(x + r() * 3, y, 3, T); else home(x, y, 9, 7, 0, 3); }
+        if (w > 2 * dp + 6 && h > 2 * dp + 6) { P.rect(b.x0 + dp + 1.5, b.y0 + dp + 1.5, w - 2 * dp - 3, h - 2 * dp - 3, r() < 0.7 ? gr[1] : pave2, 0); if (r() < 0.75 || w < 34) P.tree(x + r() * 3, y, 3, T); else for (let X = b.x0 + dp + 6; X < b.x1 - dp - 5; X += 11) home(X, y, 9, 7, 0, 3); }
       } else {   // gardens: houses apart, each with its green, a pool here and there
         const n = Math.max(1, Math.round(w / 15)), cw = w / n, two = h > 27; for (let j = 0; j < (two ? 2 : 1); j++) for (let i = 0; i < n; i++) { const X = b.x0 + cw * (i + 0.5), Y = two ? (j ? b.y1 - 7 : b.y0 + 7) : y; if (r() < 0.1) { P.tree(X, Y, 3.4, T); continue; } home(X, Y, Math.min(cw - 4, 10), 7.5, r() < 0.8 ? 0 : Math.PI / 2, 3.4); if (r() < 0.55) P.tree(X + cw * 0.36, Y + (j ? -7 : 7), 2.6, T); else if (r() < 0.16 && T !== 2) P.rect(X - 3, Y + (j ? -9 : 6), 5, 3, 0x58c4d6, 0); }
       }
