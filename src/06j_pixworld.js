@@ -2371,6 +2371,12 @@ void main() {
   function share(u) { return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); }
   PW.artBlend = function (K, z, dpr) { return share(Math.log2(z * dpr * 2 / K)); };   // (the towns over their signs)
   PW.zoomBlend = zoomBlend;
+  // 27.12.2026 (Lenno: «the real pictures come too early, then they are too small»): with «Rework» the models of
+  // buildings, ships and planes come in at the first zoom the camera can stand at from S.modelZ on (OpenFront's
+  // tiles), out of the signs at the stop before it. So no half faded picture ever stands still, whatever the
+  // sharpness of the screen. modelStop: that zoom (CSS pixels per field)
+  PW.modelStop = function (g, dpr) { const k = PW.K(g) / dpr; return k * Math.max(1, Math.ceil(S.modelZ / (k * (g.S || 1)) - 0.02)); };
+  PW.modelBlend = function (g, z, dpr) { const k = PW.K(g) / dpr, b = PW.modelStop(g, dpr), a = b > k * 1.5 ? b - k : b / 2; return share(Math.log(z / a) / Math.log(b / a)); };
   // 17.12.2026, 18.12.2026 (Lenno: «ganz aussen die alte Karte … je näher desto ähnlicher wie nahe»): how the far map
   // of the graphics card (src/06b_gl.js FS_PIXM) looks at zoom z. far: the share of the map of the normal game, 1 out to
   // S.farZ of the middle stage's zoom (only that map, nothing more to draw), 0 from the band where the landscape's

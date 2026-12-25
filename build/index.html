@@ -15094,7 +15094,7 @@ void main() {
     if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
-    PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
+    PIXEL = !!g.lang && !!PD && (PWK && RL ? this.lodZoom(RL.model = G.PixWorld.modelBlend(g, z, dpr)) : PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
     // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
     PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2;
@@ -17571,6 +17571,15 @@ void main() {
       SYMA = 1; ctx.globalAlpha = 1;
       return;
     }
+    // «Rework»: one stop before the pictures come the ones near the middle are painted ahead, so they are there at once
+    if (RL && PW_U && !this.zFree) {
+      const at = G.PixWorld.modelStop(g, this.dpr);
+      if (z > at * 0.45 && (this.aheadN = (this.aheadN | 0) + 1) % 6 === 0) {
+        const L = PIXLIST; L.length = 0; const w = this.cw * z / at * 0.6, h = this.ch * z / at * 0.6;
+        for (const u of g.structAt.values()) if (Math.abs((u.x + 0.5) * z + ox - this.cw / 2) < w && Math.abs((u.y + 0.5) * z + oy - this.ch / 2) < h && !hid(g, u)) L.push(u);
+        RL.ahead(g, L, at / G.PixWorld.K(g), this.dpr);
+      }
+    }
     this.drawStructuresSym(ctx, g, z, ox, oy);
   };
   View.prototype.drawStructuresSym = function (ctx, g, z, ox, oy) {
@@ -17638,7 +17647,6 @@ void main() {
       L.push(u);
     }
     L.sort(byY);
-    if (RL && !PW_U && zz > 3 && G.PixWorld) RL.ahead(g, L, 1 / dpr, dpr);   // (the pictures ready before the near look begins)
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     if (PW_U && PD.fixed && PD.fixed.lv === 0 && !RL) this.drawCottages(ctx, g, L, z, ox, oy);

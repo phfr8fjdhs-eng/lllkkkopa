@@ -143,9 +143,10 @@
   // ---------------------------------------------------------------- far out: signs as on a radar screen
   // (Lenno, 25.12.2026: «zoomed out the ships must get the radar look again, merchants become points, all of
   // them simple icons»): merchants points, the others a hull in the owner's colour with the mark of their
-  // class, planes small arrows; the size on the screen stays the same. Between the zooms 3.6 and 5 they turn
-  // into the pictures. Kept per kind, colour and one of 32 directions.
-  const farOf = function (zz) { const t = (zz - 3.6) / 1.4; return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
+  // class, planes small arrows; the size on the screen stays the same. Further in they turn into the
+  // pictures. Kept per kind, colour and one of 32 directions.
+  // (27.12.2026: together with the buildings and later, G.PixWorld.modelBlend)
+  W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
   const SIGNS = new Map(), DOT = { trade0: 2.7, trade1: 3.2, trade2: 3.9 };
   const HULL = function (l, b, st) { return [l, 0, l * 0.45, -b, -l, -b * st, -l, b * st, l * 0.45, b]; };
