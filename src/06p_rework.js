@@ -326,6 +326,9 @@
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
     return y - q * U;
   };
+  // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
+  W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
+  W.seaDir = function (g, u) { return R.seaSide(g, u); };
   function alive(e) { return e.cv.width > 0; }   // (a closed bitmap is 0 wide)
   // the pictures of the buildings in view asked for ahead, while the page still shows the signs (U as it will be near)
   W.ahead = function (g, L, unit, dpr) { let n = 0; for (const u of L) { const kind = G.PixDraw.kindOf(u); if (!kind || !W.has(kind)) continue; const ty = G.pixCityType(u); if (ty < 0 && kind === 'city') continue; if (!want(g, u, kind, unit / O.SP, dpr, ty, kind === 'city' || kind === 'port' ? G.PixWorld.cityWet(u) : null) && ++n > 6) return; } };

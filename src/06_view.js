@@ -6221,6 +6221,7 @@
       const f = g.fx.shift();
       if (f.k === 'crash' && !RL) { f.k = 'pop'; f.air = 0; }   // (a bomber going down is drawn with «Rework» only)
       f.t0 = now; this.fxList.push(f);
+      if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
         const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy;
@@ -6228,6 +6229,7 @@
       }
     }
     const list = this.fxList, SAMFX = !!g.lang && (!PIXEL || !!RL);   // «Langes Spiel» without pixel style: rocket starts (drawSamLaunch)
+    if (RL && G.Treffer && g.lang) { G.Treffer.see(g, now, hid); G.Treffer.draw(ctx, g, z, ox, oy, now, cw, ch, this.dpr, PW_U > 0 && MODEL > 0 ? PW_U : 0); }
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];

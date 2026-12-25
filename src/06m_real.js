@@ -756,7 +756,7 @@
   };
   // the smoke of a rocket along the points of its way: { x, y, age 0..1, w }
   R.puff = function (ctx, x, y, r, al, i) { soft(ctx, 'white' + i % 3, x, y, r, al); };
-  R.soften = soften; R.SOFT = SOFT;
+  R.soften = soften; R.soft = soft; R.SOFT = SOFT;
   // a shot leaving a barrel: a short tongue of fire and a wisp of smoke
   R.muzzle = function (ctx, x, y, a, r, k, dpr, now) { soften(); ctx.imageSmoothingEnabled = true; if (k < 0.45) { flame(ctx, x, y, a + Math.PI, r * 1.6, r * 0.32, now, dpr); soft(ctx, 'glow', x, y, r * 0.9, 0.5 * (1 - k / 0.45)); } soft(ctx, 'white1', x + Math.cos(a) * r * (0.6 + k), y + Math.sin(a) * r * (0.6 + k), r * (0.25 + 0.5 * k), 0.4 * (1 - k)); ctx.globalAlpha = 1; };
 })();

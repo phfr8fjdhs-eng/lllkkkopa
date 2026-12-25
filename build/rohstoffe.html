@@ -6247,7 +6247,32 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = Q.g, me = Q.me, own = g.owner, W = g.W;
     for (let t = 0; t < g.N; t++) if (own[t] === me.id && t % W >= x0 && g.map.land[t]) g.conquer(Q.foe[0], t);
   }
+  // scene 264: one building of every kind, hit one after the other
+  const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
   G.NEUES = [
+    {
+      n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, pixel: true, fog: false,
+      text: 'Trifft eine Rakete oder Bombe ein Gebäude, siehst du jetzt, was dort hochgeht. Am Flugplatz explodiert das Treibstofflager, bei der Flugabwehr zischen die eigenen Raketen davon, aus dem Silo schiesst ein Feuerstrahl, im Hafen fliegen Container und Öl brennt auf dem Wasser, in der Stadt stürzen Häuser in einer Staubwolke ein. Danach brennt und raucht es noch eine Weile. Was ganz zerstört ist, zerfällt zu Trümmern. Schau zu, oder schiesse selbst.',
+      map: STRAIT,
+      me: { x: 150, y: 180, box: [0, 154, 300, 200], troops: 60000, gold: 30000000, build: [[UT.SILO, 90, 182, 30], [UT.SILO, 210, 182, 30], [UT.CITY, 150, 180, 9]] },
+      foes: [{ name: 'Nordküste', x: 150, y: 20, box: [0, 0, 300, 46], troops: 90000, gold: 30000000, build: HITS }],
+      allow: ALL, quest: none, events: [],
+      loop: [2, 4, function (Q, k) {
+        const g = Q.g, foe = Q.foe[0]; if (!foe) return; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        for (const u of foe.units) if (u.type === UT.SAM && u.ready) u.ready.fill(g.ticks + 1000);   // (its air defence is out of rockets here)
+        const b = HITS[k % HITS.length], t = g.levelTile(b[1], b[2]), u = t >= 0 ? g.structNear(t, 4) : null;
+        if (!u) g.levelPlace(foe, b[0], b[1], b[2], b[3]); else if (u.level < b[3] / 2) { g.removeUnit(u); g.levelPlace(foe, b[0], b[1], b[2], b[3]); }
+        Q.fire(Q.me, k % 3 === 2 ? UT.SRBM : UT.CRUISE, b[1], b[2]);
+      }]
+    },
+    {
+      n: 263, date: '27.12.2026', title: 'Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah', lang: true, pixel: true,
+      text: 'Von links nach rechts siehst du Orte der Stufe 1, 5, 10, 20, 40 und 80. Dörfer haben helle Wege und rote Dächer, ab Stufe 10 stehen die ersten Hochhäuser, ab Stufe 20 wächst ein Zentrum mit langen Schatten. Keine Stadt gleicht der anderen. Beim Zoomen bleibt die Farbe der Länder jetzt immer da, auch im Nebel. Und die gezeichneten Gebäude und Schiffe erscheinen erst, wenn du nah genug bist, vorher siehst du klare Zeichen. Zoome hinein und hinaus.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.CITY, 70, 24, 1], [UT.CITY, 98, 24, 5], [UT.CITY, 128, 24, 10], [UT.CITY, 160, 24, 20], [UT.CITY, 194, 24, 40], [UT.CITY, 230, 24, 80]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 5], [UT.CITY, 170, 178, 30]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { Q.ship(Q.me, 150, 70, 3); Q.ship(Q.me, 170, 66, 1); Q.ship(Q.me, 130, 64, 0); }]]
+    },
     {
       n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, pixel: true,
       text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen blauen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Auf jedem Kreis steht ein kleines Zeichen. Kann eine Raketenabwehr noch nichts abfangen, ist ihr Kreis grau mit einem Schloss. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
@@ -20398,6 +20423,7 @@ void main() {
       const f = g.fx.shift();
       if (f.k === 'crash' && !RL) { f.k = 'pop'; f.air = 0; }   // (a bomber going down is drawn with «Rework» only)
       f.t0 = now; this.fxList.push(f);
+      if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
         const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy;
@@ -20405,6 +20431,7 @@ void main() {
       }
     }
     const list = this.fxList, SAMFX = !!g.lang && (!PIXEL || !!RL);   // «Langes Spiel» without pixel style: rocket starts (drawSamLaunch)
+    if (RL && G.Treffer && g.lang) { G.Treffer.see(g, now, hid); G.Treffer.draw(ctx, g, z, ox, oy, now, cw, ch, this.dpr, PW_U > 0 && MODEL > 0 ? PW_U : 0); }
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
@@ -26235,7 +26262,7 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, fog: L.fog !== false, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }
