@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 275 | 25.12. | Langes Spiel: Handel bringt mehr, Krieg kostet mehr | Zug, Schiffe und Flüge verdienen, alle 30 s ein Angriff auf Varnholm mit den Kosten oben links |
 | 274 | 25.12. | Rohstoffe direkt abbauen, Anlagen als Bilder | Nur in der Version «Rohstoffe». Acht Anlagen in verschiedenen Stufen entstehen, beim Erdgas fehlt sie: selber antippen und bauen |
 | 273 | 25.12. | Pixel-Version: Die Grenze läuft über Flüsse durch | Ein Fluss kreuzt deine Grenze und die zwischen Varnholm und Brenna; beide Linien laufen ohne Lücke darüber |
 | 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |

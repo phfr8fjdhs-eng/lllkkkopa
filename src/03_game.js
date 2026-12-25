@@ -193,7 +193,7 @@
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
     // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
     carrierHp: 2, shipCost: [1.3, 1.3, 2, 2, 1.3, 1.3],
-    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 1.875, sonarR: 60, subShow: 300, subQuiet: 0.6,
+    shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 2.35, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
     // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
@@ -223,7 +223,9 @@
     //   longer times tradeGold: 0.8 x 3.75 = 3 -> 4.2 (+40 %), railGold: a delivery pays 1.5 x G.BAHN.
     // 17.12.2026: all of it x 1.5 (wish: factories, ports and airfields pay more): tradeGold 1.875,
     //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
-    cargoMax: 24, cargoEvery: 450, cargoGold: 6.3, railGold: 2.25, cargoR: 900, cargoSpeed: 0.7,
+    // 25.12.2026 (wish: trade pays a bit more, war costs a bit more): trade x 1.25: tradeGold 2.35, cargoGold 7.9,
+    //   railGold 2.8; warGold 8 -> 10; fabGold stays
+    cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.8, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
     radarUp: 500000, radarUpR: 30,
     // Plan 3, step 1 (15.12.2026, doku/plan-3-spielregeln.md): an attack on a realm (a player's land,
@@ -242,12 +244,12 @@
     // gone almost at once
     pocketShare: 0.05, pocketAll: 200,
     // Plan 4, step 1 (16.12.2026, doku/plan-4-wirtschaft.md): war costs gold. A running attack on a realm
-    // costs warGold gold per 1000 of its troops a second (counted as inside, 80 per 1000 shown; 17.12.2026: 8, was 5) (on a bot warBot of it, free land nothing);
+    // costs warGold gold per 1000 of its troops a second (counted as inside, 100 per 1000 shown; 25.12.2026: 10, was 8, until 17.12.2026 5) (on a bot warBot of it, free land nothing);
     // without the gold the attack loses warStarve of its troops a second (warPay). The counter of the
     // current war (p.warNow) starts over after warReset ticks without paying; p.warSum counts it all.
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
-    warGold: 8, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)

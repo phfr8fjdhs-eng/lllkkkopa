@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Handel bringt mehr, Krieg kostet mehr (25.12.2026, Szene 275, «Langes Spiel»)
+Wunsch des Besitzers: beides «ein bisschen rauf».
+- **Handel × 1,25:** Schiffe `tradeGold` 1.875 → 2.35, Flüge `cargoGold` 6.3 → 7.9, Bahn `railGold` 2.25 → 2.8. Das feste Gold der Fabriken (`fabGold` 6) bleibt.
+- **Krieg × 1,25:** `warGold` 8 → 10, also 100 statt 80 Gold pro 1000 angezeigte Truppen und Sekunde. Gegen Bots die Hälfte, freies Land nichts.
+- **Gemessen** (`test/lohnt.js`, Gold/s vorher → nachher): Fabrik + Stadt 3 830 → 4 740, Hafen 3 mit Partner 330 Felder weg 6 650 → 8 340, Flugplatz 1 9 100 → 11 400.
+- Gilt für alle, auch Nationen. Nur im «Langen Spiel» (auch Pixel und Rohstoffe), Klassisch bleibt gleich. Der Modus «Markt» und die Vorkommen sind nicht geändert.
+
 ## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
 Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
 - **Direkt bauen:** Ein Tipp auf ein eigenes Vorkommen öffnet dort ein kleines Fenster mit einem Knopf: bauen oder eine Stufe höher, mit Preis und Ertrag (`openDigCard`, `src/07_ui.js`; Treffer `View.depAt`). Es folgt der Karte. Gilt auf beiden Rohstoff-Seiten, Maus und Finger. Ein eigenes Gebäude, das näher liegt, geht vor. Fremde Vorkommen: Klick wie bisher (Angriff, Länderfenster).
