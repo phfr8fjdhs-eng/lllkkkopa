@@ -10,7 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
-  286: (g) => count(g, UT.CITY, g.human) === 5 && count(g, UT.WARSHIP, g.human) >= 5,   // (25.12.2026: the signs as small solids, on the page only; test/mini.js)
+  286: (g, s) => { if (count(g, UT.BOMBER, g.human)) s.b = 1; return !!s.b && count(g, UT.WARSHIP, g.human) >= 5; },   // (25.12.2026: clear flat signs of planes and ships, on the page only)
   285: (g, s) => { for (const u of g.units) if (u.active && u.type === UT.CARGO) s.c = 1; if (count(g, UT.BOMBER, g.human)) s.b = 1; return !!(s.c && s.b); },   // (25.12.2026: the signs under planes, on the page only)
   284: (g) => count(g, UT.CITY, g.human) === 1 && g.map.feat.some((f) => f & 3),   // (25.12.2026: the plan view under borders and numbers, on the page only)
   283: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)

@@ -1577,7 +1577,6 @@
     // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
-    if (PIXV && G.Mini) G.Mini.frame(dpr, z * (g.S || 1));
     if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
@@ -3958,20 +3957,7 @@
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
-  // 25.12.2026 (Blackout: «smaller, and a bit more 3D»): on the pixel page the signs are small solids (src/06x_mini.js).
-  // LIFT: how much higher than on a flat sign the level stands over the last one drawn
-  let LIFT = 0;
-  const MINIO = { built: true, grey: false };
-  function placeIcon(ctx, u, x, y, k, sign, grey) {
-    const t = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
-    LIFT = 0;
-    if (PIXV && G.Mini && G.Mini.on) {
-      const w = G.Mini.width(ICON_PX * k); MINIO.built = !!u.built; MINIO.grey = !!grey;
-      if (G.Mini.place(ctx, t, u.level, u.owner, x, y, w, G.Mini.dpr, MINIO)) { LIFT = G.Mini.top(t, u.level, w) - w * 0.45; return w; }
-      k *= 0.6;   // (not painted yet, a frame or two: the flat sign, as small)
-    }
-    return structIcon(ctx, t, x, y, k, u.owner, u.built, sign, grey);
-  }
+  function placeIcon(ctx, u, x, y, k, sign, grey) { return structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, sign, grey); }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -4103,7 +4089,7 @@
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
-        if (u.built && u.level > 5 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y - LIFT, side, 11);
+        if (u.built && u.level > 5 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y, side, 11);
         continue;
       }
       // with deliveries (`bahn`): an own station on the railway network wears a small green dot
@@ -4116,7 +4102,7 @@
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (u.level > 1) levelTag(ctx, u.level, x, y - LIFT, side);
+      } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.repLv) repairBar(ctx, u, x, y - side * 0.5 - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
@@ -5874,7 +5860,7 @@
     if (RL) {
       const zz = z * (g.S || 1), m = 40 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m) return;
-      const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z); tagAt(g, u, x, y, within(2.4 * zz, 14, 44));
+      const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z); tagAt(g, u, x, y, within(2.4 * zz, 24, 44));
       return;
     }
     // whole multiples of the art when big enough (crisp pixels), smaller ones shrink a little
@@ -5884,11 +5870,11 @@
     if (x < -s || y < -s || x > cw + s || y > ch + s) return;
     const a = Math.atan2(u.dy - u.sy, u.dx - u.sx), ca = Math.cos(a), sa = Math.sin(a);
     const dir = ((Math.round(a / 6.283185 * CARGO_DIRS) % CARGO_DIRS) + CARGO_DIRS) % CARGO_DIRS;
-    // from afar the small solid, near the picture, by the zoom as the ships
+    // from afar its sign, near the picture, by the zoom as the ships
     const m0 = PIXV && G.UnitSign ? PIXEL ? MODEL : 0 : 1;
     if (m0 < 1) {
       ctx.globalAlpha = Math.min(1, 2 * (1 - m0)); G.UnitSign(ctx, 'cargo', u.owner, x, y, a, dpr); ctx.globalAlpha = 1;
-      if (m0 <= 0) { tagAt(g, u, x, y, 17); return; }
+      if (m0 <= 0) { tagAt(g, u, x, y, 24); return; }
     }
     const am = m0 >= 1 ? 1 : m0 <= 0 ? 1 : Math.min(1, 2 * m0);
     // two short contrails from the outer engines, in art pixels
@@ -5914,7 +5900,7 @@
       const tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;
       const px = hunt ? u.x : u.sx + (u.dx - u.sx) * pr, py = hunt ? u.y : u.sy + (u.dy - u.sy) * pr;
       G.UnitSign(ctx, G.UnitSign.kind(u.type), u.owner, (px + 0.5) * z + ox, (py + 0.5) * z + oy, Math.atan2(ty - py, tx - px), dpr);
-      tagAt(g, u, (px + 0.5) * z + ox, (py + 0.5) * z + oy, 17);
+      tagAt(g, u, (px + 0.5) * z + ox, (py + 0.5) * z + oy, 24);
       return;
     }
     if (NEWLOOK && !PIXEL) {   // the pixel style (doku/stil.md) comes first in «Langes Spiel»
@@ -5941,7 +5927,7 @@
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10 }); }
-      RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z); tagAt(g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, within(2.4 * zz, 14, 44));   // its way with curves, start and landing (src/06q_flug.js)
+      RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z); tagAt(g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, within(2.4 * zz, 24, 44));   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
     if (PIXEL) {

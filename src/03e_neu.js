@@ -228,15 +228,16 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 286, date: '25.12.2026', title: 'Pixel-Version: Symbole von weitem sind kleine 3D-Figuren', lang: true, pixel: true, fog: false,
-      text: 'Beim Rauszoomen waren Gebäude flache Kreise und Dreiecke und Schiffe flache Striche. Jetzt ist jedes Symbol eine kleine Figur mit Licht und Schatten: Häuser und Türme je nach Stufe, Fabrik mit Kaminen, Hafen mit Kran, Rakete im Silo, dazu jede Schiffsklasse, jedes Flugzeug und jede Rakete. Sie sind kleiner als vorher, und Rand, Dächer und Rümpfe zeigen die Farbe des Besitzers. Zoome hinaus und hinein.',
+      n: 286, date: '25.12.2026', title: 'Pixel-Version: Klare Symbole für Flugzeuge, Schiffe und Raketen', lang: true, pixel: true, fog: false,
+      text: 'Beim Rauszoomen sahen Flugzeuge und Schiffe fast alle gleich aus. Jetzt sind ihre Symbole grösser und jedes hat sein eigenes Merkmal: der Aufklärer die runde Radarscheibe, der Bomber breite Flügel mit vier Triebwerken und einer Bombe, das Frachtflugzeug die Ladung, der Zerstörer ein Geschütz, das Schlachtschiff zwei, der Träger die Landebahn, Atombomben das Strahlenzeichen. Die Gebäude bleiben, wie sie waren. Zoome hinaus und hinein.',
       map: BELTS,
-      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 48, 12, 7], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 76, 14, 12], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 102, 16, 6], [UT.DEFENSE, 126, 32, 5], [4.5, 128, 12, 6], [UT.CITY, 154, 18, 22], [4.7, 154, 38, 5], [UT.CITY, 184, 16, 40]] },
-      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30], [UT.FACTORY, 120, 176, 8], [UT.PORT, 145, 157, 8]] }],
-      allow: ALL, quest: none, cam: [110, 60, 5],
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 48, 12, 7], [3.5, 76, 34, 12], [UT.PORT, 100, 43, 8], [UT.CITY, 154, 18, 22]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30], [UT.PORT, 145, 157, 8]] }],
+      allow: ALL, quest: none, cam: [110, 60, 4],
       events: [[0, function (Q) { for (let i = 0; i < 6; i++) Q.ship(Q.me, 60 + i * 24, 72 + (i % 2) * 14, i); }]],
       loop: [4, 9, function (Q) { Q.fire(Q.me, UT.BOMBER, 170, 178); }]
-    },    {
+    },
+    {
       n: 285, date: '25.12.2026', title: 'Pixel-Version: Am Flugzeug steht, wem es gehört und was es bringt', lang: true, pixel: true, fog: false,
       text: 'Unter jedem Flugzeug, das du siehst, steht jetzt direkt, von wem es ist. Beim Frachtflugzeug steht dazu, wie viel Gold es bringt und wohin, beim Bomber das Ziel. Vorher musstest du es zuerst anklicken. Die Karte beim Anklicken zeigt neu auch, wie viele Flugzeuge der Besitzer in der Luft hat. Weit weg sind die Schilder aus, damit die Karte ruhig bleibt.',
       map: { w: 320, h: 160, seed: 1204, shapes: [rect(10, 20, 310, 140)] },

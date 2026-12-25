@@ -4,14 +4,11 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Symbole von weitem als 3D-Figuren (25.12.2026, Szene 286, nur Pixel-Version)
-Blackout: «Wenn man rauszoomt, sehen die Symbole viel zu unrealistisch aus. Nicht so realistisch wie nah, aber kleinere Symbole und ein bisschen mehr 3D.»
-- **Neu** `src/06x_mini.js` (`G.Mini`): Jedes Symbol besteht aus ein paar Körpern (Quader, Zylinder, Dächer, Rümpfe), schräg von Süden gesehen, Licht von oben links, mit Schatten und dunklem Rand. 8 Gebäudearten (Stadt in 5 Bildern nach Stufe: `stage`), 10 Schiffe, 5 Flugzeuge, 5 Raketen und Bomben. Schiffe und Flugzeuge drehen als Körper in 24 Richtungen. Farbe des Besitzers auf Tellerrand, Dächern, Rumpf und Flügeln.
-- **Grösse:** Gebäude etwa zwei Drittel der alten Zeichen (17 bis etwa 35 Pixel), Schiffe 17 bis 37 Pixel (`LEN`, `size`).
-- **Wo:** `placeIcon` in `src/06_view.js` (Gebäude) und `G.UnitSign` in `src/06w_einheiten.js` (Schiffe, Flugzeuge, Raketen; die flachen Zeichen der Szene 279 bleiben als Ersatz). Gilt mit und ohne «Rework». Nah bleiben die bisherigen Bilder. Feldzug, normales Spiel, Bauleiste und Menü unverändert.
-- **Leistung:** etwa 0.6 ms pro Bild, einmal pro Art, Grösse, Farbe und Richtung, höchstens 5 ms pro Bild der Anzeige; solange steht kurz das alte Zeichen klein da. Danach nur kopieren.
-- `?mini=0` zeigt die alten Zeichen zum Vergleich. Lenno hatte am 27.12. (Szene 266) die alten Zeichen auf der Karte gewünscht; diese Änderung ersetzt sie auf Wunsch von Blackout.
-- Test `node test/mini.js`.
+## Klare Symbole für Flugzeuge, Schiffe und Raketen (25.12.2026, Szene 286, nur Pixel-Version)
+Blackout: «Bomber und Aufklärungsflugzeug sehen so langweilig aus bei den Symbolen. Sie müssen cleaner aussehen, dass man sie besser kennt, aber nicht 3D.» Und: «so, dass man die Unterschiede immer kennt».
+- `src/06w_einheiten.js` (`G.UnitSign`) baut auf Szene 279 auf: weiter flach, Farbe des Besitzers, weisser Rand, dunkle Kante. Neu bestehen die Umrisse aus mehreren Teilen (`SHAPE`: Rumpf, Flügel, Triebwerke), sind etwa ein Drittel grösser und tragen ein Merkmal pro Art (`MARK`).
+- **Merkmale:** Aufklärer Radarscheibe, Bomber vier Triebwerke und Bombe, Abfangjäger Pfeil mit Doppelleitwerk, Tarnbomber dunkler Zackenflügel, Frachtflugzeug gelbe Ladung; Marschflugkörper zwei Bänder, Rakete weisse Spitze, Atom- und Wasserstoffbombe Strahlenzeichen; Transportschiff drei Punkte, Handelsschiffe 2, 4 oder 5 Container, Zerstörer ein Geschütz, Schlachtschiff zwei, U-Boot rund mit Turm, Träger Landebahn, Abwehrschiff drei Pfeile, Radarschiff Scheibe.
+- Gebäude, nahe Bilder, Bauleiste und Menü unverändert. Mit und ohne «Rework» gleich. Ein Versuch mit 3D-Figuren (Branch `symbole-3d`) ist verworfen.
 
 ## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 284 und 285, nur Pixel-Version)
 Drei Wünsche von Blackout: «Die Zahlen sind im Hintergrund von den Flüssen», «bei Flugzeugen direkt die Information, wie viel und von wem», «das Transportschiff wellt zu viel, ein bisschen ist gut».
