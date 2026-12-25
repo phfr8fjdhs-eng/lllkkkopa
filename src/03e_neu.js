@@ -228,6 +228,15 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 284, date: '25.12.2026', title: 'Pixel-Version: Ausbreiten reagiert sofort (Rework)', lang: true, rework: true, pixel: true, zellen: true, fog: false,
+      text: 'Klickst du mit «Rework» auf freies Land, färbt sich das neue Land gleich um. Vorher zog das Bild dem Klick mehr als eine halbe Sekunde hinterher. Am Tempo des Angriffs ändert sich nichts. Klicke selbst ins freie Land.',
+      map: { w: 240, h: 160, seed: 984, shapes: [rect(6, 8, 234, 152)] },
+      me: { x: 70, y: 80, r: 26, troops: 200000, gold: 1000000 },
+      foes: [{ name: 'Varnholm', x: 215, y: 80, r: 12, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 5],
+      loop: [3, 6, function (Q) { Q.me.troops = Math.max(Q.me.troops, 150000); Q.g.attack(Q.me, 0, Q.me.troops * 0.15, -1, -1, 0); }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },

@@ -15,6 +15,9 @@
   'use strict';
   const NONE = 65535;                       // a cell without land: it has no say
   const MIN = 350, MAX = 1500, FIRST = 550, OLD = 4000;   // how long a cell takes to go over, ms
+  // 25.12.2026 (Blackout: «you press to spread and it comes far too late», with «Rework»): there the picture
+  // keeps close to the game, the first cells after a click go over at once, the later ones in the pace of the front
+  const Q_MIN = 130, Q_MAX = 600, Q_FIRST = 160;
 
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)
   function Front(g) {
@@ -49,7 +52,7 @@
       const age = (st - d[j + 2] + 65536) & 65535;
       if (age < OLD) { dur += age; n++; }
     }
-    dur = n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
+    dur = G.PIX_STYLE && G.PIX_STYLE.rework ? (n ? Math.max(Q_MIN, Math.min(Q_MAX, dur / n)) : Q_FIRST) : n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
     // taken again while it still goes over: from where it stands (back to the owner before), else from the
     // realm that has more of it
     let p = 1;

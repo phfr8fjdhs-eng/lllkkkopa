@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Ausbreiten reagiert sofort (25.12.2026, Szene 284, nur mit «Rework»)
+Blackout: «wenn man drückt und sich ausbreiten will beim Modus Rework, dann kommt das viel zu verspätet».
+- **Gemessen:** Im Spiel gehört das erste Stück meist innert 0,1 s dir. Das Bild liess jedes Stück aber 550 ms (das erste) bis 1500 ms umfärben, dazu kam die neue Front auf langsamen Geräten nur alle 256 ms.
+- **Neu, nur mit «Rework»** (`Q_FIRST`, `Q_MIN`, `Q_MAX` in `06a_front.js`): das erste Stück 160 ms, die weiteren im Takt der Front, 130 bis 600 ms. Die Front wird höchstens alle 64 ms statt 256 ms neu gezeichnet (`L.every`, `06j_pixworld.js`). `test/front.js` mit `Q='&live=1&rework=1'`: weiter Feld für Feld, grösster Schritt 1,1 Felder.
+- Ohne «Rework» und im Handy-Sparmodus bleibt der Takt der Front wie bisher. Spielregeln gleich.
+
 ## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
 - **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).

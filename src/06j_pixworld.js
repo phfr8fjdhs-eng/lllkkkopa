@@ -1055,7 +1055,7 @@ void main() {
     const dt = now - L.last; L.last = now;
     if (dt > 0 && dt < 1000 && L.f.anim.length) {
       L.gap += (dt - L.gap) * 0.1;
-      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < 16 : L.gap > 24 && L.every < 8) { L.every *= 2; L.slow = 0; }
+      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < (S.rework && !SPARK ? 4 : 16) : L.gap > 24 && L.every < (S.rework && !SPARK ? 4 : 8)) { L.every *= 2; L.slow = 0; }
         else if (L.gap > 80 && lv < 2 && ++L.slow > 5 && !/[?&]live=1/.test(LOCS)) { L.bad = true; L.lazy = g; liveFree(); return; }   // (still under 13 pictures a second after some 20 s: the workers again)
         else if (L.every > EVERY0 && L.gap < (L.every > 8 ? 30 : 18)) L.every /= 2; }
     }

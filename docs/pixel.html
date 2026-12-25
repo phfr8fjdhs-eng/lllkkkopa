@@ -5737,6 +5737,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 284, date: '25.12.2026', title: 'Pixel-Version: Ausbreiten reagiert sofort (Rework)', lang: true, rework: true, pixel: true, zellen: true, fog: false,
+      text: 'Klickst du mit «Rework» auf freies Land, färbt sich das neue Land gleich um. Vorher zog das Bild dem Klick mehr als eine halbe Sekunde hinterher. Am Tempo des Angriffs ändert sich nichts. Klicke selbst ins freie Land.',
+      map: { w: 240, h: 160, seed: 984, shapes: [rect(6, 8, 234, 152)] },
+      me: { x: 70, y: 80, r: 26, troops: 200000, gold: 1000000 },
+      foes: [{ name: 'Varnholm', x: 215, y: 80, r: 12, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 5],
+      loop: [3, 6, function (Q) { Q.me.troops = Math.max(Q.me.troops, 150000); Q.g.attack(Q.me, 0, Q.me.troops * 0.15, -1, -1, 0); }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
@@ -12826,6 +12835,9 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
   'use strict';
   const NONE = 65535;                       // a cell without land: it has no say
   const MIN = 350, MAX = 1500, FIRST = 550, OLD = 4000;   // how long a cell takes to go over, ms
+  // 25.12.2026 (Blackout: «you press to spread and it comes far too late», with «Rework»): there the picture
+  // keeps close to the game, the first cells after a click go over at once, the later ones in the pace of the front
+  const Q_MIN = 130, Q_MAX = 600, Q_FIRST = 160;
 
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)
   function Front(g) {
@@ -12860,7 +12872,7 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
       const age = (st - d[j + 2] + 65536) & 65535;
       if (age < OLD) { dur += age; n++; }
     }
-    dur = n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
+    dur = G.PIX_STYLE && G.PIX_STYLE.rework ? (n ? Math.max(Q_MIN, Math.min(Q_MAX, dur / n)) : Q_FIRST) : n ? Math.max(MIN, Math.min(MAX, dur / n * 1.5)) : FIRST;
     // taken again while it still goes over: from where it stands (back to the owner before), else from the
     // realm that has more of it
     let p = 1;
@@ -21470,7 +21482,7 @@ void main() {
     const dt = now - L.last; L.last = now;
     if (dt > 0 && dt < 1000 && L.f.anim.length) {
       L.gap += (dt - L.gap) * 0.1;
-      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < 16 : L.gap > 24 && L.every < 8) { L.every *= 2; L.slow = 0; }
+      if (++L.n % 30 === 0) { if (L.gap > 40 ? L.every < (S.rework && !SPARK ? 4 : 16) : L.gap > 24 && L.every < (S.rework && !SPARK ? 4 : 8)) { L.every *= 2; L.slow = 0; }
         else if (L.gap > 80 && lv < 2 && ++L.slow > 5 && !/[?&]live=1/.test(LOCS)) { L.bad = true; L.lazy = g; liveFree(); return; }   // (still under 13 pictures a second after some 20 s: the workers again)
         else if (L.every > EVERY0 && L.gap < (L.every > 8 ? 30 : 18)) L.every /= 2; }
     }
