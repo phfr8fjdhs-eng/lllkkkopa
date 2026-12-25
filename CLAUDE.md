@@ -119,6 +119,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Sachen für später (Links zu Discord, YouTube, Instagram, TikTok; Seite für Modding mit eigener Karte und Waffen; eroberte Städte kaputt; Züge; Flackern beim Zoomen; Nebel bei Schienen und Flügen; Phase 2: genauere Version auf Steam), noch nicht gebaut | `plan-zukunft.md` |
 | Plan 3 aus dem Playtest: Spielregeln (Angriffe langsamer, Kessel, Land bringt kaum Truppen, Angriff auf Spieler erst nach Forschung), Stand pro Schritt | `plan-3-spielregeln.md` |
 | Plan 4: Wirtschaft und Gleichgewicht (Krieg kostet Gold, mehr Einkommen vom Land, Ruhe nach dem Ausbreiten, Atomwaffen ins Endspiel), Messung und Vergleich mit anderen Spielen; Entwurf, nicht gebaut | `plan-4-wirtschaft.md` |
+| Plan 6: Geld, Rohstoffe, teure Waffen (Einkommen und Preise durchgerechnet, Heimatabwehr, Öl und Stahl, Meerengen, Flugzeuge kaufen, weniger Schiffe); Entwurf, nicht gebaut | `plan-6-wirtschaft.md` |
 | Plan Luft und See (Lennos Ideen vom 26.12.2026): Flugzeuge kaufen (Nighthawk, B-21), Bomber aus der Entfernung, Schiffe im Hafen gehen mit kaputt, Preise; noch nicht gebaut | `plan-luft-see.md` |
 | Plan 5: Leistung, das Lange Spiel rechnet in Zellen von 4 × 4 Feldern (Schalter `opts.zellen`), Pixel-Version auf die Grafikkarte, Messungen; Entwurf. Wer macht was: Tafel `plan-5-stand.md` (vor jeder Arbeit lesen) | `plan-5-leistung.md` |
 | Playtest 14.12.2026: Plan in 6 Phasen (Ping-Pong, Balancing, Nebel, HUD, Forschung, Grafik), Befund zu Phase 1 | `plan-playtest-14-12.md` |
