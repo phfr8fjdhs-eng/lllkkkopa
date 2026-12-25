@@ -11,7 +11,7 @@ const page = 'file://' + path.join(__dirname, '..', 'build', 'index.html') + '?w
 function play(o) {
   const G = window.G, UT = G.UT, seed = 4242;
   const map = G.buildMap(480, 300, G.randomClassMap(480, 300, seed), seed, { id: 'zufall', name: 'Test', nations: [] });
-  const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, arsenal: o.ars, kampf: o.kampf, pfeile: !!o.kampf });
+  const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, kampf: o.kampf, pfeile: !!o.kampf });
   g.setup([{ name: 'A' }, { name: 'B' }]);
   let r = 12345; const rnd = (n) => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return r % n; };
   let n = 0;
@@ -33,7 +33,7 @@ function play(o) {
         let goal = t;
         if (w) for (let k = 0; k < 40; k++) { const q = t + (rnd(41) - 20) * W + rnd(41) - 20; if (q >= 0 && q < map.N && map.land[q] && g.owner[q] === ow) { goal = q; break; } }
         g.exec(id, { k: 'strike', t: goal, r: 0.6, w: w });
-      } else if (kind < 8) g.exec(id, { k: 'build', u: [UT.CITY, UT.SILO, UT.SAM, UT.FACTORY, UT.DEFENSE, UT.PORT, UT.CLOAK][rnd(o.ars ? 7 : 6)], t: t0 });
+      } else if (kind < 8) g.exec(id, { k: 'build', u: [UT.CITY, UT.SILO, UT.SAM, UT.FACTORY, UT.DEFENSE, UT.PORT][rnd(6)], t: t0 });
       else if (kind < 9) g.exec(id, { k: 'up', t: t0 });
       else { const foe = g.players[3 - id]; if (foe.alive && g.immuneUntil <= g.ticks) { const ft = Array.from(foe.border)[0]; g.exec(id, { k: 'build', u: rnd(2) ? UT.CRUISE : UT.ATOM, t: ft }); } }
     }
@@ -43,7 +43,7 @@ function play(o) {
 }
 
 (async () => {
-  const runs = [{ name: 'klassisch' }, { name: 'arsenal', ars: true }, { name: 'grenzland', kampf: 'grenzland' }, { name: 'grenzen', kampf: 'grenzen' }];
+  const runs = [{ name: 'klassisch' }, { name: 'grenzland', kampf: 'grenzland' }, { name: 'grenzen', kampf: 'grenzen' }];
   const out = {};
   for (const [name, type, opt] of [['Chrome', pw.chromium, { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }], ['WebKit (Safari)', pw.webkit, {}]]) {
     const b = await type.launch(opt);

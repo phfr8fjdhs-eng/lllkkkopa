@@ -2049,7 +2049,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Not a weapon: not in g.nukes, no flak shoots at it
     CARGO: 28
   };
-  // Buildings are the kinds up to the cloaking tower; everything after them moves.
+  // Buildings are the kinds up to CLOAK; everything after them moves. CLOAK (cloaking tower) and LASER
+  // (satellite beam) went with the mode «Arsenal» (25.12.2026): only the numbers stay, nobody can build them.
   G.isStruct = function (type) { return type <= UT.CLOAK; };
   // Ground combat: OpenFront's fight (tileLoss, tileTime; doku/openfront-abgleich.md), and on top
   // only the density of the cell a tile lies in (src/03b_posture.js).
@@ -2316,7 +2317,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const cov = map.cover;
     return cov ? G.TERRAIN.loss[cov[t]] : 1;
   };
-  G.LASER_COOL = 450;   // ticks between two shots of the satellite beam (Arsenal mode)
   G.DIFF_NAMES = ['Leicht', 'Mittel', 'Schwer', 'Unmöglich'];
 
   // Nation strength per difficulty and the alliance length follow OpenFront's configuration.
@@ -2438,8 +2438,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       hydroIn: Math.round(80 * S), hydroOut: Math.round(100 * S),
       headIn: Math.max(4, Math.round(12 * S)), headOut: Math.max(6, Math.round(18 * S)),
       cruiseIn: Math.max(3, Math.round(7 * S)), cruiseOut: Math.max(5, Math.round(11 * S)),
-      laserIn: Math.max(4, Math.round(10 * S)), laserOut: Math.max(6, Math.round(16 * S)),
-      cloak: Math.max(8, Math.round(26 * S)), reveal: Math.max(7, Math.round(22 * S)),
       sam: Math.round(70 * S * LW), warTarget: Math.round(70 * S * LW), warPatrol: Math.round(100 * S * LW),
       mirvRange: Math.round(1500 * S), mirvCount: Math.max(8, Math.round(120 * S * S)),
       botDist: Math.max(10, Math.round(30 * S)), boatBox: Math.round(150 * S),
@@ -4346,7 +4344,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'ship': return tileOk && this.moveWarship(p, c.t, c.s >= 0 ? Math.floor(c.s) : -1) ? '' : 'Kein Schiff kann dorthin';
       case 'dock': return this.dockWarship(p, Math.floor(+c.s), tileOk ? c.t : -1) ? '' : 'Kein eigener Hafen an diesem Gewässer';
       case 'build': {
-        if (!tileOk || !(c.u <= UT.WARSHIP || c.u === UT.ATOM || c.u === UT.HYDRO || c.u === UT.MIRV || c.u === UT.CRUISE || c.u === UT.LASER || (this.lang && (G.LANG_WEAPON(c.u) || c.u === UT.MINE || (G.isPlane(c.u) && c.u !== UT.FIGHTER)))) || !(c.u >= 0)) return 'Nicht möglich';
+        if (!tileOk || !(c.u <= UT.WARSHIP || c.u === UT.ATOM || c.u === UT.HYDRO || c.u === UT.MIRV || c.u === UT.CRUISE || (this.lang && (G.LANG_WEAPON(c.u) || c.u === UT.MINE || (G.isPlane(c.u) && c.u !== UT.FIGHTER)))) || !(c.u >= 0)) return 'Nicht möglich';
         if (this.lv && !this.levelAllows(c.u)) return 'In diesem Level noch gesperrt';
         const cls = (c.u === UT.WARSHIP && (c.cls === 1 || (this.lang && c.cls >= 2 && c.cls <= 5))) || (c.u === UT.SAM && this.lang && (c.cls === 1 || c.cls === 2)) || (c.u === UT.SILO && this.lang && c.cls === 1) || (c.u === UT.BOMBER && this.lang && c.cls === 1) ? c.cls : 0;    // a battleship; a missile defence, a radar; explosive bombs
         const pick = c.s | 0;   // the silo the player chose, 0 = the nearest (src/04c_lang.js)
@@ -5414,7 +5412,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //   date   when the change came (dd.mm.yyyy), title   what it is called in the list
   //   text   one or two sentences: what is new, said plainly (shown at the bottom while it runs)
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
-  //   arsenal  the scene needs the «Arsenal» mode
   //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
   //   markt    a change of the mode «Markt» of the version «Rohstoffe»: listed only there; the
   //            countries of the little map with their plants (G.marktFake in src/03f_markt.js)
@@ -5462,9 +5459,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
 
   // the pixel style (doku/stil.md): every building on the land goes through its pictures A to E,
-  // one step every 5 s (levels 1, 3, 7, 15, 40; the cloaking tower only A and B)
+  // one step every 5 s (levels 1, 3, 7, 15, 40)
   const PIX_KINDS = [[UT.CITY, 40, 62], [UT.FACTORY, 105, 62], [UT.DEFENSE, 170, 62], [UT.SAM, 235, 62], [4.5, 300, 62],
-    [4.7, 40, 125], [3.5, 110, 125], [UT.CLOAK, 180, 125]];
+    [4.7, 40, 125], [3.5, 110, 125]];
   const PIX_LV = [1, 3, 7, 15, 40];
   function pixStep(Q, k) {
     const g = Q.g, me = Q.me;
@@ -5472,7 +5469,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const real = ty === 4.5 || ty === 4.7 ? UT.SAM : ty === 3.5 ? UT.SILO : ty, cls = ty === 4.5 || ty === 3.5 ? 1 : ty === 4.7 ? 2 : 0;
       const old = me.units.find(function (u) { return u.type === real && (u.cls || 0) === cls && Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 30; });
       if (old) g.removeUnit(old);
-      g.levelPlace(me, ty, x, y, ty === UT.CLOAK ? [1, 3][k % 2] : PIX_LV[k % 5]);
+      g.levelPlace(me, ty, x, y, PIX_LV[k % 5]);
     }
   }
 
@@ -5519,7 +5516,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -9 : 9));
   }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
-  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
+  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5];
 
   // Scene 163, the sample piece of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md):
   // a coast with beach, meadow, fields, forest, a mountain with snow, a great river, the five
@@ -5616,6 +5613,20 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (let t = 0; t < g.N; t++) if (own[t] === me.id && t % W >= x0 && g.map.land[t]) g.conquer(Q.foe[0], t);
   }
   G.NEUES = [
+    {
+      n: 270, date: '25.12.2026', title: 'Rohstoffe jetzt auch im «Langen Spiel»', lang: true, markt: [
+        ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
+        ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
+        ['FR', 'Fabrikreich', 160, 240, [['elek', 2, 200, 70], ['med', 1, 210, 85]]]],
+      text: 'Die Version «Rohstoffe» kann jetzt alles vom «Langen Spiel»: Forschung, Radar, Schiffsklassen, «Stücke 4×4» und eine eigene Pixel-Seite. Die Taste Z blendet die Anlagen aus und ein.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 36, y: 70, r: 32, troops: 60000, gold: 500000, build: [[UT.CITY, 30, 60, 3], [UT.FACTORY, 30, 98, 2]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 70, r: 30, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 3.2],
+      // the oil field is taken over again every 65 s
+      loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
+      tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
+    },
     {
       n: 253, date: '24.12.2026', title: 'Verbündeten Gold und Waffen schicken', lang: true,
       text: 'Verbündeten kannst du jetzt richtig helfen: In der Spieler-Info (Taste I) schickst du 10, 25 oder 50 Prozent deines Golds oder kaufst ihnen eine Rakete. Du bezahlst sie, der Verbündete feuert sie gratis ab. Hier bekommt Brenna alle 15 s Gold und einen Marschflugkörper von dir.',
@@ -5977,7 +5988,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, 15); });
         Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
       }]],
       look: zoomTour
@@ -6738,7 +6749,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.PORT, 260, 219, 2], [UT.CITY, 170, 230, 5]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, 15); });
         Q.ship(Q.me, 160, 163, 0); Q.ship(Q.me, 185, 173, 1); Q.ship(Q.me, 212, 164, 3); Q.ship(Q.me, 240, 174, 2); Q.ship(Q.me, 265, 163, 4); Q.ship(Q.me, 292, 173, 5);
       }]],
       loop: [5, 10, function (Q) { Q.boat(Q.me, 170, 228, 2000); }],
@@ -7354,17 +7365,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       loop: [6, 32, function (Q) { Q.fire(Q.me, UT.MIRV, 225, 100); }]
     },
     {
-      n: 112, date: '18.11.2026', title: 'Tarnturm',
-      text: 'Im Modus «Arsenal» versteckt der Tarnturm die Gebäude in seiner Nähe, bis Gegner nahe herankommen. Seinen Bereich siehst du nur beim Bauen oder wenn du den Turm antippst.',
-      arsenal: true,
-      map: { w: 300, h: 200, seed: 912, shapes: [circ(150, 100, 95), rect(40, 30, 260, 170)] },
-      me: { x: 90, y: 100, box: [0, 0, 170, 200], troops: 80000, gold: 2000000,
-        build: [[UT.CLOAK, 100, 100], [UT.CITY, 85, 80], [UT.SILO, 120, 115], [UT.CITY, 60, 130]] },
-      foes: [{ name: 'Morn', x: 240, y: 100, box: [170, 0, 300, 200], troops: 60000 }],
-      allow: ALL.concat([UT.CLOAK]), quest: none,
-      tips: [{ text: 'Tippe auf den Tarnturm.', pins: function (Q) { return Q.units(Q.me, UT.CLOAK, 1); } }]
-    },
-    {
       n: 113, date: '17.11.2026', title: 'Boot auf feindliche Inseln',
       text: 'Ein Tipp auf eine Insel des Gegners schickt sofort ein Boot hin, auch während du an Land angreifst.',
       map: { w: 320, h: 200, seed: 913, shapes: [circ(110, 100, 75), circ(255, 50, 22), circ(265, 150, 22), circ(215, 100, 14)] },
@@ -7381,7 +7381,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   'use strict';
   const Math = G.M;   // same results on every device, see 00_util.js
   const Game = G.Game, UT = G.UT, PT = G.PT, fmt = G.fmt;
-  const BUILD_TICKS = [20, 50, 50, 100, 300, 20, 60];   // city, defence post, port, silo, air defence, factory, cloaking tower
+  const BUILD_TICKS = [20, 50, 50, 100, 300, 20];   // city, defence post, port, silo, air defence, factory
   G.BUILD_TICKS = BUILD_TICKS;
   G.WARSHIP_CAPTURE = false;
   // Classes of warship (23.11.2026; `u.cls`). range in OpenFront's tiles (x S), rate in ticks
@@ -7424,8 +7424,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   G.MAX_LEVEL = 100;
   G.SILO_RELOAD = 270;   // ticks a silo slot needs to reload after a launch (27 s, 3x OpenFront's 9 s)
-  // Every building but the cloaking tower can be upgraded up to level 100.
-  G.maxLevel = function (type) { return type === UT.CLOAK ? 1 : G.MAX_LEVEL; };   // the cloaking tower has no levels: its reach stays small
+  // Every building can be upgraded up to level 100.
+  G.maxLevel = function () { return G.MAX_LEVEL; };
 
   // Price of the next one of a kind. As in OpenFront every level of a building counts like a
   // building of its own, so an upgrade costs what the next new one would (cities: 125K, 250K,
@@ -7439,13 +7439,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case UT.DEFENSE: return Math.min(250000, (c + 1) * 50000);
       case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, c)) : 3e6;   // 3x OpenFront (1M), deliberate
       case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6) * (this.lang ? Math.pow(G.LANG.samUp, Math.max(0, c - 1)) : 1);
-      case UT.CLOAK: return Math.min(500000, 150000 + c * 100000);   // Arsenal mode only, ours
       case UT.WARSHIP: return Math.min(this.lang ? 5e6 : 1e6, (c + 1) * 250000);
       case UT.ATOM: return Math.round(750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
       case UT.CRUISE: return this.lang ? Math.round(350000 * G.LANG.arsUp * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
       case UT.HYDRO: return Math.round(5e6 * (this.lang ? G.LANG.nukeCost[UT.HYDRO] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
       case UT.MIRV: return (25e6 + 15e6 * (this.mirvs || 0)) * (this.lang ? G.LANG.nukeCost[UT.MIRV] : 1);   // every MIRV launched in this game makes the next one dearer
-      case UT.LASER: return 600000;
       case UT.CLUSTER: case UT.BUNKER: case UT.THERMO: case UT.SRBM: return G.LANG.price[type];
       case UT.BOMBER: case UT.STEALTH: case UT.RECON: return G.LANG.planeCost[type];
     }
@@ -7460,7 +7458,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.setPos = function (u, tile) { u.tile = tile; u.x = tile % this.W; u.y = (tile / this.W) | 0; };
   Game.prototype.addUnit = function (u) {
     this.units.push(u); u.owner.units.push(u); u.owner.cnt[u.type] += u.level;
-    if (u.type <= UT.CLOAK) this.cloakOk = false;
     if (u.type <= UT.CLOAK) this.structAt.set(u.tile, u);
     else if (u.type === UT.TRANSPORT) u.owner.boats++;
     else if (u.type === UT.TRADE) this.tradeCount++;
@@ -7475,7 +7472,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level;
     if (u.type <= UT.CLOAK) {
-      this.structAt.delete(u.tile); this.cloakOk = false;
+      this.structAt.delete(u.tile);
       if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
       if (u.built) {
         if (u.type === UT.CITY) o.cityLv -= u.level;
@@ -7490,7 +7487,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.captureUnit = function (u, np) {
     const o = u.owner;
     if (o === np) return;
-    this.cloakOk = false;
     if (!u.built) { this.removeUnit(u); return; }
     // A defence post falls with the ground it stands on: as in OpenFront it is torn down, not
     // taken over (every other building changes hands).
@@ -7512,56 +7508,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // at the bottom right after every city, said nothing new)
     if (o === this.human) this.say(G.UNAME[u.type] + ' an ' + np.name + ' verloren', 'bad');
   };
-  // ---------- cloaking tower (Arsenal mode) ----------
-  G.CLOAK_COVER = 3;   // buildings a cloaking tower hides besides itself
-  // A finished cloaking tower hides itself and up to G.CLOAK_COVER of its owner's nearest buildings
-  // within R.cloak from everyone but the owner and the owner's allies. A hidden building shows up for a player once
-  // that player holds land within R.reveal of it. Derived from the state alone, so the same on
-  // every device; bots and nations only aim at what they can see.
-  Game.prototype.cloakScan = function () {
-    if (this.cloakOk) return;   // reset whenever a building comes, goes, changes hands or is finished
-    this.cloakOk = true;
-    const r2 = this.R.cloak * this.R.cloak;
-    for (const u of this.structAt.values()) u.cloak = false;
-    for (const c of this.structAt.values()) {
-      if (c.type !== UT.CLOAK || !c.built) continue;
-      // itself and the G.CLOAK_COVER nearest of its owner's buildings in reach (ties: older first)
-      c.cloak = true;
-      const near = [];
-      for (const u of c.owner.units) {
-        if (u === c || !G.isStruct(u.type)) continue;
-        const dx = u.x - c.x, dy = u.y - c.y, d2 = dx * dx + dy * dy;
-        if (d2 <= r2) near.push({ u: u, d2: d2 });
-      }
-      near.sort(function (a, b) { return a.d2 - b.d2 || a.u.id - b.u.id; });
-      for (let i = 0; i < near.length && i < G.CLOAK_COVER; i++) near[i].u.cloak = true;
-    }
-  };
-  // Does player p hold land within r tiles of (cx, cy)?
-  Game.prototype.holdsNear = function (p, cx, cy, r) {
-    const W = this.W, H = this.H, own = this.owner, id = p.id, r2 = r * r;
-    if (cx + r < p.x0 || cx - r > p.x1 || cy + r < p.y0 || cy - r > p.y1) return false;
-    for (let y = Math.max(0, cy - r, p.y0); y <= Math.min(H - 1, cy + r, p.y1); y++) {
-      const dy = (y - cy) * (y - cy);
-      for (let x = Math.max(0, cx - r, p.x0); x <= Math.min(W - 1, cx + r, p.x1); x++) {
-        if ((x - cx) * (x - cx) + dy <= r2 && own[y * W + x] === id) return true;
-      }
-    }
-    return false;
-  };
-  // Is building u hidden from player p?
-  Game.prototype.hiddenFrom = function (u, p) {
-    if (!p || u.owner === p || !G.isStruct(u.type)) return false;
-    this.cloakScan();
-    if (!u.cloak || this.friendly(u.owner, p)) return false;
-    return !this.holdsNear(p, u.x, u.y, this.R.reveal);
-  };
-
   // How many levels of a kind of building player `viewer` can see at player q.
   Game.prototype.seenCount = function (viewer, q, type) {
     if (!viewer || this.friendly(q, viewer)) return q.cnt[type];
     let n = 0;
-    for (const u of q.units) if (u.type === type && !this.hiddenFrom(u, viewer)) n += u.level;
+    for (const u of q.units) if (u.type === type) n += u.level;
     return n;
   };
   Game.prototype.refreshPosts = function (p) {
@@ -7577,7 +7528,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
   };
   Game.prototype.finishBuild = function (u) {
-    this.cloakOk = false;
     u.built = true;
     const p = u.owner;
     if (u.type === UT.CITY) p.cityLv += u.level;
@@ -7724,7 +7674,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
     if (this.lang && G.langCut && G.langCut(type, cls)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
-      if (type === UT.CLOAK && !this.opts.arsenal) { res.why = 'Nur im Arsenal-Modus'; return res; }
+      if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
       const host = this.owner[tile] !== p.id && this.lang ? this.baseHost(p, tile, type) : null;
       if (this.lang && p.type === PT.HUMAN && type === UT.SILO && cls && !this.has(p, 'luft1')) { res.why = 'Braucht Forschung: Flugplatz'; return res; }
@@ -7761,13 +7711,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       // one laid up in a port on this water sails out first, for nothing (unless a new one is wanted)
       const st = fresh ? null : this.storeOf(p, cls || 0, w);
       if (st) { res.port = st; res.cost = 0; res.stored = true; }
-    } else if (type === UT.LASER) {
-      // Arsenal mode only: fired from orbit, so it needs no silo, but the satellite has to recharge
-      if (!this.opts.arsenal) { res.why = 'Nur im Arsenal-Modus'; return res; }
-      if (this.ticks < this.immuneUntil) { res.why = 'Schonfrist läuft noch'; return res; }
-      const wait = (p.laserAt || 0) - this.ticks;
-      if (wait > 0) { res.why = 'Satellit lädt noch ' + Math.ceil(wait / 10) + ' s'; return res; }
-      if (!map.land[tile]) { res.why = 'Ziel muss Land sein'; return res; }
     } else {
       if (this.lang) { const why = this.weaponWhy(p, type); if (why) { res.why = why; return res; } }
       if (this.lang && type !== UT.RECON && type !== UT.FIGHTER && this.owner[tile] && this.owner[tile] !== p.id && !this.mayWar(p, this.players[this.owner[tile]])) { res.why = this.lockWhy(p); return res; }   // src/04c_lang.js
@@ -7813,8 +7756,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       this.addUnit(u);
       this.sail(u, c.tile, p.type === PT.HUMAN, 'order');
       if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, c);
-    } else if (type === UT.LASER) {
-      u = this.fireLaser(p, c.tile);
     } else if (type === UT.MINE) {
       u = this.newUnit(type, p, c.tile); this.addUnit(u);
     } else if (this.lang && G.isPlane(type)) {
@@ -8651,32 +8592,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     return u;
   };
-  // The satellite beam of the Arsenal mode: it gathers over the target for three seconds, then strikes.
-  // Nothing can intercept it. It burns a small hole and leaves no fallout.
-  Game.prototype.fireLaser = function (p, tile) {
-    p.laserAt = this.ticks + G.LASER_COOL;
-    const u = this.newUnit(UT.LASER, p, tile);
-    u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = u.x; u.dy = u.y; u.dist = 1; u.prog = 0; u.speed = 1;
-    u.tid = this.owner[tile]; u.sam = false; u.delay = 0; u.fuse = 30;
-    this.addUnit(u);
-    this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });
-    const h = this.human, hit = this.tilesInDisc(u.dx, u.dy, this.R.laserOut);
-    for (const e of hit) {
-      const q = this.players[e[0]];
-      if (q === p) continue;
-      if (p.allies.has(q.id) && e[1] > 20) this.breakAlliance(p, q);
-      if (this.lang) this.declareWar(p, q);
-      this.relate(q, p, -100);
-      if (q === h) this.say('Satellitenstrahl von ' + p.name + ' zielt auf dein Gebiet!', 'bad');
-    }
-    return u;
-  };
   Game.prototype.tickNuke = function (u) {
-    if (u.type === UT.LASER) {
-      if (--u.fuse > 0) return;
-      this.removeUnit(u); this.detonate(u);
-      return;
-    }
     if (u.delay > 0) { u.delay--; return; }
     u.prog += u.speed / u.dist;
     if (u.prog < 1) {
@@ -8690,7 +8606,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.detonate = function (u) {
     const R = this.R, type = u.type;
     const br = G.blastR(R, type), rin = br[0], rout = br[1];
-    const clean = type === UT.CRUISE || type === UT.LASER || G.LANG_WEAPON(type);   // cruise missile, satellite beam and the conventional weapons of «Langes Spiel» leave no fallout behind
+    const clean = type === UT.CRUISE || G.LANG_WEAPON(type);   // cruise missile and the conventional weapons of «Langes Spiel» leave no fallout behind
     const crater = type !== UT.CLUSTER && type !== UT.BUNKER;   // the cluster bomb kills troops only, the bunker buster takes buildings only
     const W = this.W, H = this.H, own = this.owner, land = this.map.land, rng = this.rng, ps = this.players;
     const cx = u.dx, cy = u.dy, in2 = rin * rin, out2 = rout * rout;
@@ -8747,7 +8663,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         this.removeUnit(v);
       }
     }
-    this.fx.push({ k: 'boom', x: cx, y: cy, r: rout, big: type === UT.HYDRO, head: type === UT.WARHEAD, beam: type === UT.LASER, t: type });   // t: the picture of the blast (src/06_view.js)
+    this.fx.push({ k: 'boom', x: cx, y: cy, r: rout, big: type === UT.HYDRO, head: type === UT.WARHEAD, t: type });   // t: the picture of the blast (src/06_view.js)
     if (this.fx.length > 300) this.fx.splice(0, 150);
   };
   Game.prototype.splitMirv = function (u) {
@@ -8811,7 +8727,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case UT.HYDRO: return [R.hydroIn, R.hydroOut];
       case UT.ATOM: return [R.atomIn, R.atomOut];
       case UT.CRUISE: case UT.SRBM: return [R.cruiseIn, R.cruiseOut];
-      case UT.LASER: return [R.laserIn, R.laserOut];
       case UT.CLUSTER: return [R.clusterIn, R.clusterOut];
       case UT.BUNKER: return [R.bunkerIn, R.bunkerOut];
       case UT.THERMO: return [R.thermoIn, R.thermoOut];
@@ -8913,7 +8828,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const f = type === undefined ? 1 : G.seenAt(type);
     for (const u of this.structAt.values()) {
       if (u.type === UT.SAM && this.lang && type !== undefined && !this.samCan(u, type)) continue;
-      if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p) || this.hiddenFrom(u, p)) continue;   // a hidden one is a surprise
+      if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p)) continue;
       const sr = this.samRange(u) * f, r2 = sr * sr;
       for (let i = 0; i <= 40; i++) {
         const x = sx + (dx - sx) * i / 40, y = sy + (dy - sy) * i / 40;
@@ -10923,7 +10838,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.hit = null;
     const target = this.choose(list);
     if (!target) { this.overseas(); return; }
-    if (g.opts.arsenal) this.beam(target);
     if (this.hit) { this.strikeBack(this.hit); if (g.lang) this.langStrike(this.hit.a); return; }
     // «Langes Spiel», plan 4 step 2: a realm is weakened from afar first (spy, cruise missiles,
     // bombers), the troops follow G.AI_PREP ticks after it was first picked, if there is anything
@@ -10960,7 +10874,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = this.g, p = this.p, r = g.rng;
     let best = -1, bs = -1;
     for (const u of q.units) {
-      if (!u.built || (u.type !== UT.CITY && u.type !== UT.PORT && u.type !== UT.FACTORY) || g.hiddenFrom(u, p)) continue;
+      if (!u.built || (u.type !== UT.CITY && u.type !== UT.PORT && u.type !== UT.FACTORY)) continue;
       const sc = u.level + r.next() * 4;
       if (sc > bs) { bs = sc; best = u.tile; }
     }
@@ -10980,7 +10894,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     if (g.has(p, 'rak1') && p.gold >= g.cost(p, UT.CRUISE) * 1.5) {
       let t = -1;
-      if (r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built && !g.hiddenFrom(u, p)) { t = u.tile; break; }
+      if (r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built) { t = u.tile; break; }
       if (t < 0) t = this.strikeTile(q);
       if (t >= 0 && g.build(p, UT.CRUISE, t)) return true;
     }
@@ -11204,13 +11118,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SAM, t, g.lang && c[UT.SAM] === 0 ? 1 : 0)) return;
     }
-    // Arsenal mode: a cloaking tower right next to a silo or air defence that is still in plain sight
-    if (g.opts.arsenal && d >= 1 && c[UT.CLOAK] < d && can(UT.CLOAK, 2) && r.chance(3)) {
-      g.cloakScan();
-      const bare = p.units.filter(function (u) { return u.built && !u.cloak && (u.type === UT.SILO || u.type === UT.SAM); });
-      const t = bare.length ? this.tileBeside(r.pick(bare).tile, g.R.cloak * 0.8) : -1;
-      if (t >= 0 && g.build(p, UT.CLOAK, t)) return;
-    }
     if (c[UT.PORT] >= 1 && c[UT.PORT] < 2 + d && c[UT.CITY] >= 2 && can(UT.PORT, 2) && r.chance(4)) {
       const t = this.coastTile();
       if (t >= 0 && g.build(p, UT.PORT, t)) return;
@@ -11271,15 +11178,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
 
   // ---------- missiles ----------
-  // Arsenal mode: now and then burn out one of the target's buildings from orbit.
-  AI.prototype.beam = function (q) {
-    const g = this.g, p = this.p, r = g.rng;
-    if (g.opts.difficulty < 1 || q.type === PT.BOT || g.friendly(p, q) || g.ticks < g.immuneUntil) return;
-    if ((p.laserAt || 0) > g.ticks || p.gold < 900000 || !r.chance(3)) return;
-    const cands = [];
-    for (const u of q.units) if (u.type <= UT.CLOAK && !this.nearOwn(u.tile, g.R.laserOut + 3) && !g.hiddenFrom(u, this.p)) cands.push(u.tile);
-    if (cands.length) g.build(p, UT.LASER, r.pick(cands));
-  };
   // Whom to bomb: anybody who is not a bot or a friend, wherever they live (a bomb has no range).
   // The more a nation dislikes someone, and the bigger and more human they are, the likelier the choice.
   AI.prototype.nukeTarget = function () {
@@ -11343,7 +11241,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
     // one bomb in three just falls on the land somewhere; the others aim where most buildings are
     const cands = [], onLand = r.chance(3);
-    if (!onLand) for (const u of q.units) if (u.type <= UT.CLOAK && !g.hiddenFrom(u, this.p)) cands.push(u.tile);
+    if (!onLand) for (const u of q.units) if (u.type <= UT.CLOAK) cands.push(u.tile);
     for (let i = 0; i < 8; i++) { const t = this.tileOf(q, false); if (t >= 0) cands.push(t); }
     let best = -1, bs = -1;
     for (const t of cands) {
@@ -11351,7 +11249,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const x = t % W, y = (t / W) | 0;
       let s = r.next();
       if (!onLand) for (const u of q.units) {
-        if (u.type > UT.CLOAK || g.hiddenFrom(u, p)) continue;
+        if (u.type > UT.CLOAK) continue;
         if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= rad * rad) s += 1;
       }
       if (s > bs) { bs = s; best = t; }
@@ -11432,7 +11330,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // own working memory
   const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
+    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
   const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
@@ -11783,7 +11681,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       this.dirty[this.dirtyN++] = t;
     };
     m.players = [null]; m.units = []; m.nukes = []; m.attacks = []; m.rails = []; m.events = []; m.fx = [];
-    m.mirror = true; m.cloakOk = false;
+    m.mirror = true;
     // working memory of the few questions that search (boatPlan, portSite): the marks made on
     // first use, the queue small and grown by qFor
     let stamp = null;
@@ -11934,7 +11832,6 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       Object.assign(this.Q, q);
       m.lv.Q = this.Q;
     }
-    if (unitsChanged) m.cloakOk = false;
     if (msg.events) for (const e of this.dec(msg.events)) m.events.push(e);
     if (msg.fx) for (const f of this.dec(msg.fx)) m.fx.push(f);
   };
@@ -12201,13 +12098,6 @@ G.PIX_FONT = "data:font/ttf;base64,AAEAAAAKAIAAAwAgT1MvMkUBRZAAAAEoAAAAYGNtYXAI8
       tone(sfxBus, 'sine', 70, t, 3, 0.7, 20);
       tone(sfxBus, 'triangle', 46, t + 0.15, 2.6, 0.35, 24, 0.2);
       noise(sfxBus, t + 0.5, 2.6, 0.14, 'bandpass', 240, 90, 2);
-    },
-    // satellite beam: a rising whine, then a hard electric crack
-    laser: function (t) {
-      tone(sfxBus, 'sawtooth', 300, t, 0.5, 0.12, 2400);
-      tone(sfxBus, 'square', 1900, t + 0.02, 0.45, 0.05, 120);
-      noise(sfxBus, t, 0.6, 0.35, 'bandpass', 3200, 300, 1.2);
-      tone(sfxBus, 'sine', 90, t + 0.05, 0.8, 0.4, 30);
     },
     start: function (t) { [57, 64, 69, 76].forEach(function (m, i) { tone(sfxBus, 'triangle', hz(m), t + i * 0.1, 0.5, 0.11); }); },
     win: function (t) { [60, 64, 67, 72, 76, 79, 84].forEach(function (m, i) { tone(sfxBus, 'triangle', hz(m), t + i * 0.11, i === 6 ? 1.2 : 0.3, 0.13); }); },
@@ -22938,7 +22828,6 @@ void main() {
     sound: 'M3 9h4l5-4.5v15L7 15H3zM14.5 8.2a5 5 0 0 1 0 7.6l-1.2-1.4a3.2 3.2 0 0 0 0-4.8zM17 5.4a8.8 8.8 0 0 1 0 13.2l-1.2-1.4a7 7 0 0 0 0-10.4z',
     mute: 'M3 9h4l5-4.5v15L7 15H3zM14.3 9.3l1.4-1.4l2.3 2.3l2.3-2.3l1.4 1.4l-2.3 2.3l2.3 2.3l-1.4 1.4l-2.3-2.3l-2.3 2.3l-1.4-1.4l2.3-2.3z',
     up: 'M12 3l8 8h-5v9H9v-9H4z',
-    laser: 'M11 1h2v9l5.5-5.5l1.4 1.4L14.4 11.5H23v2h-8.6l5.5 5.6l-1.4 1.4L13 15v8h-2v-8l-5.5 5.5l-1.4-1.4l5.5-5.6H1v-2h8.6L4.1 5.9l1.4-1.4L11 10z',
     cruise: 'M22 2l-1.2 5.2L9.5 18.5l-4-4L16.8 3.2zM4.3 15.7l4 4L3 21zM10.5 6.5H6L3.5 9.5l4 .5zM17.5 13.5V18l-3 2.5l-.5-4z',
     people: 'M8 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM16.5 5a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5zM16 20c0-2-.7-3.9-1.9-5.4c.8-.4 1.6-.6 2.4-.6c3 0 5.5 2.5 5.5 6z',
     copy: 'M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
@@ -22956,7 +22845,7 @@ void main() {
   function signOf(type) { return STRUCT_ICON[type]; }
   // Is building u hidden from the player at this screen? Asked every frame, so kept for the tick.
   function hid(g, u) {
-    if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = g.hiddenFrom(u, g.human) || fogHides(g, u); }
+    if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = fogHides(g, u); }
     return u.hidV;
   }
   // round 14: option «Blaue Spur» (src/06k_spur.js, pixel version only): the helpers it draws with
@@ -24599,8 +24488,8 @@ void main() {
   };
 
   // Reach rings, kept few (24.11.2026; before every own defence post and air defence always, and
-  // every own port and cloaking tower while the build card was open): only the building you have
-  // picked (`selUnit`, its card is open; a tapped cloaking tower), and while placing a building
+  // every own port while the build card was open): only the building you have picked (`selUnit`,
+  // its card is open), and while placing a building
   // the one of that kind with the widest reach, for comparison. The ring of the building being
   // placed itself is drawn by drawGhost. Foreign defence posts still show while fighting their owner.
   // the kinds whose rings all show together (air defence, factory, and since 25.11.2026 ports: how
@@ -24626,14 +24515,12 @@ void main() {
       if (u.type === UT.DEFENSE) return g.R.defense;
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
-      if (u.type === UT.CLOAK) return g.R.cloak;
       if (u.type === UT.FACTORY) return g.R.rail;
       if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k) { if (u.level >= k.from) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
       return 0;
     };
     const show = [];
-    let sel = this.selUnit && this.selUnit.active !== false && this.selUnit.owner === h ? this.selUnit : null;
-    if (!sel && this.cloakTap) sel = this.cloakTap;
+    const sel = this.selUnit && this.selUnit.active !== false && this.selUnit.owner === h ? this.selUnit : null;
     if (sel && reachOf(sel)) show.push(sel);
     // Air defence, factories and ports (25.11.2026): picking one, choosing it in the build bar or just
     // pointing at one with the mouse rings every own one of that kind, so gaps in the cover show.
@@ -24680,7 +24567,7 @@ void main() {
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
+      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
     for (const c of cs) if (c.main) {
@@ -24723,18 +24610,6 @@ void main() {
       ringStroke(ctx, false);
     }
     ctx.setLineDash([]);
-    // the buildings a picked or placed cloaking tower hides get a dashed ring
-    if ((sel && sel.type === UT.CLOAK) || (gh && gh.type === UT.CLOAK)) {
-      g.cloakScan && g.cloakScan();
-      const s = Math.max(10, z * 3.2);
-      for (const u of h.units) {
-        if (!u.built || !u.cloak || u.type === UT.CLOAK) continue;
-        const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
-        if (x < -s || y < -s || x > cw + s || y > ch + s) continue;
-        ctx.beginPath(); ctx.arc(x, y, s, 0, 6.2832);
-        ctx.setLineDash([4, 3]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(120,230,200,0.95)'; ctx.stroke(); ctx.setLineDash([]);
-      }
-    }
     // a foreign defence post only shows its reach while there is fighting with its owner
     for (const u of g.structAt.values()) {
       if (!u.built || u.type !== UT.DEFENSE || u.owner === h || h.allies.has(u.owner.id) || hid(g, u)) continue;
@@ -24808,7 +24683,7 @@ void main() {
     // the planned list, or once fired the strikes still waiting for their start (g.salvoQ)
     let list = this.salvo;
     if ((!list || !list.length) && g.salvoQ && g.salvoQ.length) { list = this.salvoWait || (this.salvoWait = []); list.length = 0; for (const e of g.salvoQ) if (e.p === h.id) list.push(e); }
-    const gh = this.ghost, ty = gh && gh.type >= UT.ATOM && gh.type !== UT.LASER ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
+    const gh = this.ghost, ty = gh && gh.type >= UT.ATOM ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
     if (ty >= 0) {
       const reach = g.weaponReach(ty);
       if (reach < Infinity) {
@@ -24844,7 +24719,7 @@ void main() {
     const x = (gh.tile % W + 0.5) * z + ox, y = (((gh.tile / W) | 0) + 0.5) * z + oy;
     const s = within(9 + z * 3.4, 20, 32) * 1.25, t = gh.type, bad = !gh.ok;
     const brr = t >= UT.ATOM && t !== UT.MIRV && t !== UT.WARHEAD ? G.blastR(R, t) : [0, 0], rout = brr[1], rin = brr[0];
-    if (t >= UT.ATOM && t !== UT.LASER) {
+    if (t >= UT.ATOM) {
       // a bomb from a silo: the full picture while you are still choosing the target. The flight path
       // from the silo (red where hostile air defence reaches it), the blast, and every air defence in
       // sight with its reach: the enemy's in violet, your own and your allies' in green.
@@ -24856,9 +24731,8 @@ void main() {
       telegraph(ctx, x, y, rin * z, rout * z, bad ? '200,208,216' : REL.aim, now);
     } else if (t <= UT.CLOAK) {
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
-      // what the building would cover: a defence post its stretch of border, an air defence its sky,
-      // a cloaking tower the few buildings around it that it hides
-      const reach = t === UT.DEFENSE ? R.defense : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      // what the building would cover: a defence post its stretch of border, an air defence its sky
+      const reach = t === UT.DEFENSE ? R.defense : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -26859,7 +26733,6 @@ void main() {
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1);
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-    if (!far) g.cloakScan();
     // round 14, part A point 3 (the far view thinner): on the pixel page from afar only the towns of
     // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
     const thin = PIXV && zz < 2 && h;
@@ -26867,13 +26740,10 @@ void main() {
       if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
-      // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
-      const veil = !far && u.cloak && u.owner === h;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
-      if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
       const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
-      if (veil || occ) ctx.globalAlpha = SYMA;
+      if (occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
@@ -26912,7 +26782,6 @@ void main() {
     const far = zz <= 1.2, k = iconScaleAt(zz), side = ICON_PX * k, u0 = pixU(zz), m = 110 * u0 + 20;
     const frame = (Math.floor(NOW / 250) & 3) | ((Math.floor(NOW / 2000) & 1) << 2);
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-    if (!far) g.cloakScan();
     const L = PIXLIST; L.length = 0;
     for (const u of g.structAt.values()) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
@@ -26926,8 +26795,6 @@ void main() {
     for (let i = 0; i < L.length; i++) {
       const u = L[i], kind = PD.kindOf(u), off = PW_U && G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
       const x = (u.x + 0.5) * z + ox + (off ? off[0] * PW_U : 0), y = (u.y + 0.5) * z + oy + (off ? off[1] * PW_U : 0);   // round 5: off a river (placeOf)
-      const veil = !far && u.cloak && u.owner === h;
-      if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
         const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town ? G.pixCityType(u) : 0, wet = town && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
@@ -26942,12 +26809,11 @@ void main() {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
-          ctx.globalAlpha = veil ? 0.55 : 1;
+          ctx.globalAlpha = 1;
           structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
-          ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
+          ctx.globalAlpha = SYMA;
         }
       } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
-      if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
       if (far) {
@@ -28313,13 +28179,13 @@ void main() {
     if (!h || !g.nukes.length) return;
     let threat = false;
     for (const u of g.nukes) {
-      if (!u.active || u.owner === h || g.friendly(u.owner, h) || u.type === UT.LASER) continue;
+      if (!u.active || u.owner === h || g.friendly(u.owner, h)) continue;
       if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; break; }
     }
     if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self');
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
-      if (!u.active || u.type === UT.LASER || fogBomb(g, u)) continue;
+      if (!u.active || fogBomb(g, u)) continue;
       const b = blast(g.R, u.type);
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
@@ -28563,19 +28429,6 @@ void main() {
   View.launchPlume = launchPlume;
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr); return; }
-    if (u.type === UT.LASER) {
-      // the beam gathering: a ring closes in on the target while a thin ray comes down from above
-      const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, k = 1 - Math.max(0, u.fuse - alpha) / 30;
-      const r = (g.R.laserOut * (2.2 - 1.2 * k)) * z;
-      if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) return;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-      ctx.lineWidth = 2 + 2 * k; ctx.strokeStyle = 'rgba(120,235,255,' + (0.35 + 0.6 * k).toFixed(2) + ')'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, g.R.laserIn * z, 0, 6.2832);
-      ctx.fillStyle = 'rgba(120,235,255,' + (0.08 + 0.2 * k).toFixed(2) + ')'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y);
-      ctx.lineWidth = 1 + 2 * k; ctx.strokeStyle = 'rgba(190,245,255,' + (0.25 + 0.5 * k).toFixed(2) + ')'; ctx.stroke();
-      return;
-    }
     this.drawImpact(ctx, g, u, z, ox, oy);
     if (u.delay > 0) return;
     const ty = u.type, prog = Math.min(1, u.prog + alpha * u.speed / u.dist);
@@ -28773,19 +28626,6 @@ void main() {
           }
           ctx.beginPath(); ctx.arc(x, y, r * (1.25 + 0.6 * k), 0, 6.2832);
           ctx.strokeStyle = 'rgba(255,240,215,' + (0.6 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 4 * (1 - k) + 1; ctx.stroke();
-        }
-        if (f.beam) {
-          // satellite beam: a column of light from the top of the screen, cold instead of fiery
-          const w = Math.max(4, f.r * z * 0.7) * (1 - k);
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y);
-          ctx.lineCap = 'butt';
-          ctx.lineWidth = w; ctx.strokeStyle = 'rgba(120,235,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
-          ctx.lineWidth = w * 0.35; ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
-          ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-          ctx.fillStyle = 'rgba(120,235,255,' + (0.6 * (1 - k)).toFixed(3) + ')'; ctx.fill();
-          ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, 6.2832);
-          ctx.fillStyle = 'rgba(255,255,255,' + ((1 - k) * (1 - k)).toFixed(3) + ')'; ctx.fill();
-          continue;
         }
         // a fireball that glows from white through yellow to a dull red and thins out, and a
         // crisp shock ring racing ahead of it
@@ -29714,7 +29554,7 @@ void main() {
   View.prototype.drawAim = function (ctx, g, z, ox, oy, now) {
     const a = this.aim, W = g.W, h = g.human, R = g.R;
     const tx = (a.tile % W + 0.5) * z + ox, ty = (((a.tile / W) | 0) + 0.5) * z + oy;
-    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null);
+    const hostile = this.drawSamRings(ctx, g, z, ox, oy, now, null);
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     if (a.silo) {
       const sx = (a.silo.x + 0.5) * z + ox, sy = (a.silo.y + 0.5) * z + oy;
@@ -30261,7 +30101,7 @@ void main() {
     { t: 4.5, icon: 'abm', note: 'Fängt Atom- und Wasserstoffbomben ab', key: 'j' },
     { t: 4.7, icon: 'radar', note: 'Sieht im grossen Kreis alles, auch im Nebel', key: 'x' },
     { t: 3.5, icon: 'airfield', note: 'Schickt Flugzeuge, Abfangjäger starten von selbst', key: '9' },
-    // the digits for what both modes have, the specials to the right (MIRV, and the Arsenal's two)
+    // the digits for what both modes have, the specials to the right (MIRV)
     { t: UT.WARSHIP, icon: 'warship', note: 'Schnell, kapert Handelsschiffe, wehrt Boote ab', key: '7' },
     { t: 7.5, icon: 'battleship', note: 'Gross, Raketen, sieht über Inseln, versenkt Schiffe', key: '8' },
     // «Langes Spiel», Paket 6
@@ -30274,8 +30114,6 @@ void main() {
     { t: UT.ATOM, icon: 'atom', note: 'Kleiner Krater', key: '0' },
     { t: UT.HYDRO, icon: 'hydro', note: 'Riesiger Krater', key: 'h' },
     { t: UT.MIRV, icon: 'mirv', note: 'Verwüstet ein ganzes Reich', key: 'm' },
-    { t: UT.LASER, icon: 'laser', note: 'Aus dem All, nicht abfangbar', key: 'z' },
-    { t: UT.CLOAK, icon: 'cloak', note: 'Versteckt Gebäude ganz in der Nähe', key: 'x' },
     // «Langes Spiel» only, on the weapon bar (key R)
     { t: UT.CLUSTER, icon: 'cluster', note: 'Tötet Truppen in einem Gebiet, Gebäude bleiben', key: '' },
     { t: UT.BUNKER, icon: 'bunker', note: 'Zerstört ein Gebäude, auch mit Schutzräumen', key: '' },
@@ -30331,13 +30169,11 @@ void main() {
   const plain = function (t) { return G.UNAME[t].replace('\u00AD', ''); };
   // Plan 1, step 3 (15.12.2026): the names under the pictures of the pixel version's build bar, short
   // ones for the long names (a whole word, never cut off)
-  const SHORT = { 1: 'Posten', 3: 'Silo', 4.5: 'Rak.-Abwehr', 7.5: 'Schlachtsch.', 7.7: 'Träger', 13: 'Atombombe', 14: 'H-Bombe', 17: 'Marschflug.', 18: 'Satellit', 20: 'Bunkerbr.', 21: 'Thermobar', 22: 'Kurzstrecke', 25: 'Aufklärer' };
+  const SHORT = { 1: 'Posten', 3: 'Silo', 4.5: 'Rak.-Abwehr', 7.5: 'Schlachtsch.', 7.7: 'Träger', 13: 'Atombombe', 14: 'H-Bombe', 17: 'Marschflug.', 20: 'Bunkerbr.', 21: 'Thermobar', 22: 'Kurzstrecke', 25: 'Aufklärer' };
   const short = function (t) { return SHORT[t] || plain(t); };
-  // what only the Arsenal mode has
-  const armory = function (t) { return t === UT.LASER || t === UT.CLOAK; };
   const langOnly = function (t) { return t === 4.5 || t === 4.7 || t === 3.5 || t === 7.2 || t === 7.3 || t === 7.4 || t === 7.7 || t === 7.9 || G.LANG_WEAPON(t) || G.isPlane(t); };
-  // what can be built in this game: the Arsenal's two only in that mode, in a level only what it unlocks
-  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if (game.lang && G.langCut && (G.langCut(real(t).u, real(t).cls) || t === 23.5)) return false; t = real(t).u; return (!armory(t) || game.opts.arsenal) && (!game.lv || game.levelAllows(t)); };
+  // what can be built in this game: in a level only what it unlocks
+  const offered = function (t) { if (langOnly(t) && !game.lang) return false; if (game.lang && G.langCut && (G.langCut(real(t).u, real(t).cls) || t === 23.5)) return false; t = real(t).u; return !game.lv || game.levelAllows(t); };
   // The battleship is warship class 1 in the game; the interface gives it a number of its own (BS,
   // between warship 7 and boat 8, so every test for 'a ship, not a bomb' holds) and turns it back
   // into the warship and its class wherever it talks to the game.
@@ -30355,9 +30191,9 @@ void main() {
     if (r.u === UT.WARSHIP && game.lang) return Math.round(Math.round(c * (r.cls ? G.SHIP_CLASS[r.cls].cost : 1)) * G.LANG.shipCost[r.cls] * (game.has(h, 'werft') ? 0.85 : 1));   // as buildCheck
     return r.cls ? Math.round(c * (r.u === UT.SAM ? G.LANG.abmCost : G.SHIP_CLASS[r.cls].cost)) : c; }
   function shipsOf(h, cls) { let n = 0; for (const u of h.units) if (u.type === UT.WARSHIP && (u.cls || 0) === cls) n++; return n; }
-  // how many of a kind of building you can see at player q (a cloaking tower hides some)
+  // how many of a kind of building you can see at player q
   // «Langes Spiel»: in the fog only what the player can see counts (src/06_view.js, fogHides)
-  const seen = function (q, t) { if (game.lang && !game.knows(game.human, q)) { let n = 0; for (const u of q.units) if (u.type === t && u.built && !G.fogHides(game, u) && !game.hiddenFrom(u, game.human)) n++; return n; } return game.seenCount(game.human, q, t); };
+  const seen = function (q, t) { if (game.lang && !game.knows(game.human, q)) { let n = 0; for (const u of q.units) if (u.type === t && u.built && !G.fogHides(game, u)) n++; return n; } return game.seenCount(game.human, q, t); };
   const coin = function (n) { return '<span class="price">' + svg('gold', 13) + (n ? fmt(n) : 'gratis') + '</span>'; };
   // What a building does at a given level, for the upgrade card.
   function levelText(type, lv) {
@@ -30367,7 +30203,6 @@ void main() {
     if (type === UT.SAM && game.lang) return lv + ' Stufe' + (lv === 1 ? '' : 'n') + ', Reichweite ' + Math.round((150 - 480 / (lv + 5)) * G.LANG.world) + ' (Radar: Sicht ' + Math.round(G.LANG.radarR + G.LANG.radarUpR * (lv - 1)) + ')';
     if (type === UT.SAM) return (lv === 1 ? '1 Abwehrrakete' : lv + ' Abwehrraketen') + ' pro Ladung, Reichweite ' + Math.round(150 - 480 / (lv + 5));
     if (type === UT.DEFENSE) return 'Grenze ' + (3 + 2 * lv) + '-mal zäher';
-    if (type === UT.CLOAK) return 'Versteckt deine Gebäude ganz in der Nähe vor den anderen, bis sie nahe herankommen';
     return lv === 1 ? 'Schickt Züge los' : 'Züge fahren ' + ((1 + lv) / 2).toLocaleString('de-CH') + '-mal so oft';
   }
 
@@ -30399,8 +30234,8 @@ void main() {
     return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true };
   }
   let plans = [];          // version «Pfeile»: arrows planned, not launched yet
-  const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['arsenal', 'Arsenal', 'Zusätzlich: der Satellitenstrahl. Er kommt aus dem All, braucht kein Silo und lässt sich nicht abfangen. Und der Tarnturm: Er versteckt deine Gebäude ganz in seiner Nähe, bis die anderen nahe herankommen. Auch die Nationen setzen beides ein.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, mit der neuen Grafik im Pixel-Stil: Schiffe, Gebäude und Waffen als kleine Bilder schräg von oben. Eine eigene Version (eigene Seite).']];
-  const MODE_TAG = { arsenal: ' · Arsenal', lang: ' · Langes Spiel', pixel: ' · Langes Spiel – Pixel' };
+  const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, mit der neuen Grafik im Pixel-Stil: Schiffe, Gebäude und Waffen als kleine Bilder schräg von oben. Eine eigene Version (eigene Seite).']];
+  const MODE_TAG = { lang: ' · Langes Spiel', pixel: ' · Langes Spiel – Pixel' };
   // The version «Langes Spiel – Pixel» is a page of its own (build/pixel.html, doku/stil.md): there
   // the mode is always «pixel» (the rules of «Langes Spiel»); choosing another mode, or choosing
   // «pixel» on the other pages, goes to the other page.
@@ -30433,7 +30268,9 @@ void main() {
   }
   function isLang() { return cfg.mode === 'lang' || cfg.mode === 'pixel'; }
   let hoverX = -1, hoverY = -1;
-  const RES = G.VARIANT === 'rohstoffe';   // this page is the game version «Rohstoffe» (src/03c_res.js)
+  // this page is the game version «Rohstoffe» (src/03c_res.js): docs/rohstoffe/index.html, or since
+  // 25.12.2026 docs/rohstoffe/pixel.html, the pixel version with raw materials (VARIANT 'pixel' there)
+  const RES = !!G.ROH;
   // the two economies of the version «Rohstoffe»: deposits with plants to build (src/03c_res.js), or
   // the mode «Markt» with plants to take over and world prices (src/03f_markt.js, src/07d_markt.js)
   const ECON = [['vorkommen', 'Vorkommen', 'Baue Anlagen auf deinen Vorkommen, Fabriken stellen die Ware ihres Landes her.'],
@@ -30472,7 +30309,7 @@ void main() {
     // border (overlay in src/06h_pixmap.js). 16.12.2026: always so, the option «Länder einfärben» is gone
     delete cfg.fill; delete cfg.fillV;
     if (PIX && G.PIX_STYLE) G.PIX_STYLE.fill = true;
-    else if (cfg.mode !== 'arsenal' && cfg.mode !== 'lang') cfg.mode = 'klassisch';
+    else if (cfg.mode !== 'lang') cfg.mode = 'klassisch';
     botsTouched = cfg.bots >= 0;
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
   }
@@ -30533,11 +30370,11 @@ void main() {
         .then(function (hgt) {
           if (def.half) { const r = G.halveEarth(src.w, src.h, cls, cost, hgt); cls = r.cls; cost = r.cost; hgt = r.hgt; }
           const map = G.buildWorld(def, cls, cost, hgt, { isles: !!lang, minIsland: def.half ? G.MIN_ISLAND >> 2 : 0 });
-          if (lang) { delete maps[id]; maps[id + '+lang'] = map; return map; }   // one Earth in memory at a time
-          delete maps[id + '+lang'];
+          const keep = function () { delete maps[id]; delete maps[id + '+lang']; maps[lang ? id + '+lang' : id] = map; return map; };   // one Earth in memory at a time
           // version «Rohstoffe»: the build adds a fourth picture, the country of every piece of land
-          if (!def.ctry || !G.attachCountries) { maps[id] = map; return map; }
-          return layer(def.ctry.png, def.ctry.w, def.ctry.h).then(function (cells) { G.attachCountries(map, def.ctry, cells); maps[id] = map; return map; });
+          // (25.12.2026: also in «Langes Spiel» and on «Erde (leicht)», which had no raw materials)
+          if (!src.ctry || !G.attachCountries) return keep();
+          return layer(src.ctry.png, src.ctry.w, src.ctry.h).then(function (cells) { G.attachCountries(map, src.ctry, cells); return keep(); });
         });
     }
     return new Promise(function (resolve, reject) {
@@ -30653,8 +30490,8 @@ void main() {
     const check = function (id, label, on) {
       return '<label class="check" for="' + id + '"><input id="' + id + '" type="checkbox"' + (on ? ' checked' : '') + '>' + label + '</label>';
     };
-    let h = '<h1>Grenzland <small>' + (RES ? 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
-    h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf der Karte «Erde».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
+    let h = '<h1>Grenzland <small>' + (RES ? PIX ? 'Rohstoffe – Pixel' : 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
+    h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf den Karten «Erde» und «Erde (leicht)».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
@@ -30667,7 +30504,7 @@ void main() {
       }).join('') + '</div></div>';
       // the makers of the data the Earth is built from ask to be named
       h += '<p class="credit">Kartendaten der Erde: Natural Earth · Global Map (Höhe, Bodenbedeckung, Wald) © Geospatial Information Authority of Japan, Chiba University and Collaborating Organizations</p>';
-      h += '<div class="field"><div class="lab">Spielmodus</div><div class="seg" id="fMode">' + MODES.map(function (m) {
+      h += '<div class="field"><div class="lab">Spielmodus</div><div class="seg" id="fMode" style="grid-template-columns:repeat(' + MODES.length + ',1fr)">' + MODES.map(function (m) {
         return '<button type="button" data-id="' + m[0] + '" aria-pressed="' + (m[0] === cfg.mode) + '">' + m[1] + '</button>';
       }).join('') + '</div><p class="hint" id="fModeNote">' + MODES.find(function (m) { return m[0] === cfg.mode; })[2] + '</p></div>';
       if (RES && G.attachMarket) {
@@ -30685,7 +30522,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + (RES ? '' : check('fZellen', 'Stücke 4×4 (Langes Spiel)', cfg.zellen)) + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + check('fZellen', 'Stücke 4×4 (Langes Spiel)', cfg.zellen) + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -30849,7 +30686,7 @@ void main() {
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), zellen: !!cfg.zellen && isLang(), res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, lang: isLang(), zellen: !!cfg.zellen && isLang(), res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
       });
     });
   }
@@ -30860,7 +30697,7 @@ void main() {
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
       ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
@@ -30930,14 +30767,13 @@ void main() {
       '<li><b>Mit Freunden:</b> <b>Mit Freunden spielen</b> öffnet einen Raum. Schick den Link weiter, dann spielt ihr auf derselben Karte.</li>' +
       '<li><b>Schiffe:</b> Handelsschiffe fahren Gold von Hafen zu Hafen, beide Häfen verdienen daran. Ein <b>Kriegsschiff</b> nimmt fremde Schiffe ein, mit deren Besitzer du keine Allianz hast: Handelsschiffe samt Gold, Boote samt der Hälfte der Truppen, und besiegte Kriegsschiffe wechseln die Seite. Ein beschädigtes Kriegsschiff erholt sich langsam, solange ein eigener Hafen in der Nähe ist; unter 75 % fährt es von selbst zum nächsten eigenen Hafen und wird dort schnell repariert (je höher die Hafenstufe, desto schneller).</li>' +
       '<li><b>Züge:</b> Pro Bahnhof gibt es 10K Gold, bei Handelspartnern 25K für beide, bei Verbündeten 35K für beide. Ab dem zehnten Bahnhof einer Fahrt sinkt der Betrag um 5K pro Halt, aber nie unter 5K.</li>' +
-      '<li><b>Spielmodus Arsenal:</b> Zusätzlich gibt es den <b>Satellitenstrahl</b> (600K Gold). Er braucht kein Silo, trifft drei Sekunden nach dem Abfeuern, kann nicht abgefangen werden und hinterlässt keine Verstrahlung. Danach lädt der Satellit 45 Sekunden nach. Und den <b>Tarnturm</b> (ab 150K, Taste X): Er versteckt sich selbst und deine Gebäude ganz in seiner Nähe, meist nur zwei oder drei. Die anderen sehen sie erst, wenn ihr Land nahe herankommt; Verbündete sehen sie immer. Bei dir erscheinen versteckte Gebäude blasser.</li>' +
       '<li><b>Ausbauen:</b> Tippe auf eines deiner Gebäude, dann öffnet sich gleich die Ausbaukarte mit drei Knöpfen: eine Stufe, fünf Stufen oder so viele, wie dein Gold reicht. Alle Gebäude gehen bis Stufe 100. Jede Stufe kostet so viel wie ein weiteres Gebäude derselben Art (Stadt: 125K, 250K, 500K, danach je 1M) und bringt bei Städten +25K Truppen-Limit. </li>' +
       '<li><b>Eroberung:</b> Wer ein Reich ganz einnimmt, bekommt dessen Gold (bei Mitspielern die Hälfte) und dazu eine Prämie nach Landgrösse: 60 Gold für jedes Feld, das das Reich zu seiner grössten Zeit hatte. Bots bringen zusätzlich 25K. Die Summe steht in der Spieler-Info.</li>' +
       '<li><b>Maus:</b> Ein Klick auf fremdes oder freies Land greift an (die ganze Front, mit dem Anteil vom Regler), ein Klick auf ein eigenes Gebäude öffnet seine Karte. Ziehen verschiebt die Karte, der Rechtsklick öffnet das Kreismenü. Fährst du über ein fremdes Reich, steht oben, was es hat. Dunkleres Land: dort stehen mehr Truppen.</li>' +
       '<li><b>Tippen (Handy):</b> Ein Tipp auf freies Land oder auf einen Bot greift sofort an. Bei Nationen und Mitspielern öffnet sich das Menü, dort musst du auf Angreifen tippen. Läuft dein Angriff auf sie schon, schickt jeder weitere Tipp auf ihr Land sofort mehr Truppen. Lange drücken öffnet das Menü überall.</li>' +
       '<li><b>Karte:</b> Ziehen verschiebt, zwei Finger oder das Mausrad zoomen.</li>' +
       '</ul><h2 class="h3">Tastenkürzel</h2><p>Die Belegung ist die von OpenFront.</p><div class="keys">' +
-      BUILD.map(function (b) { return '<span><kbd>' + b.key.toUpperCase() + '</kbd>' + plain(b.t) + (armory(b.t) ? ' (Arsenal)' : '') + '</span>'; }).join('') +
+      BUILD.map(function (b) { return '<span><kbd>' + b.key.toUpperCase() + '</kbd>' + plain(b.t) + '</span>'; }).join('') +
       '<span><kbd>G</kbd>Angreifen</span><span><kbd>B</kbd>Boot schicken</span><span><kbd>T</kbd><kbd>Y</kbd>Truppenanteil −/+ 10 %</span><span>Rechts ziehen: Stoss vom Start zum Ziel</span><span><kbd>F</kbd>Keil oder Abschnitt</span><span>Mausrad beim Ziehen: Truppenanteil</span><span>Klick auf einen Pfeil: verstärken oder zurückziehen</span>' +
       '<span><kbd>K</kbd>Allianz anfragen</span><span><kbd>L</kbd>Allianz brechen</span><span><kbd>I</kbd>Spieler-Info</span>' +
       '<span><kbd>Q</kbd><kbd>E</kbd>Zoom −/+</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Karte schieben</span><span><kbd>C</kbd>Zum eigenen Gebiet</span>' +
@@ -31004,7 +30840,7 @@ void main() {
     loadMap(cfg.map, undefined, isLang()).then(function (map) {
       ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
-        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
+        seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
       }, { name: cfg.name, color: COLORS[cfg.color] });
     }).catch(function (e) {
@@ -31034,7 +30870,7 @@ void main() {
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
     $('statGold').classList.toggle('res', game.res);
     $('statGold').title = game.lang ? 'Antippen: woher dein Gold kommt' : '';
-    if (RES && !game.res && !game.markt && !opts.level) setTimeout(function () { addMsg(opts.res || opts.markt ? 'Rohstoffe gibt es nur auf der Karte «Erde». Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
+    if (RES && !game.res && !game.markt && !opts.level) setTimeout(function () { addMsg(opts.res || opts.markt ? 'Rohstoffe gibt es nur auf der Erde. Diese Runde läuft klassisch.' : 'Dieser Raum spielt ohne Rohstoffe.', 'info'); }, 50);
     if (G.Markt) G.Markt.shown(game);
     view.cam.z = within(Math.max(view.cw / map.W, view.ch / map.H) * 0.5, view.cam.z, 4);
     $('modal').hidden = true; modalKind = '';
@@ -31314,9 +31150,9 @@ void main() {
     el.hidden = false;
     const rich = game.opts.infiniteGold;
     const cells = barItems().map(function (it) {
-      const b = it.b, cost = costOf(h, b.t), wait = b.t === UT.LASER ? Math.ceil(((h.laserAt || 0) - game.ticks) / 10) : 0;
+      const b = it.b, cost = costOf(h, b.t);
       const have = ownBadge(h, b.t);
-      return { b: b, key: it.key, cost: wait > 0 ? wait + ' s' : fmt(cost), poor: wait > 0 || (!rich && h.gold < cost), have: have, on: !!ghost && ghost.t === b.t };
+      return { b: b, key: it.key, cost: fmt(cost), poor: !rich && h.gold < cost, have: have, on: !!ghost && ghost.t === b.t };
     });
     const sig = barGroup + ':' + cells.map(function (c) { return c.cost + (c.poor ? '!' : '') + c.have.n + '/' + (c.have.all || 0) + c.have.cls + (c.on ? '*' : ''); }).join('|');
     if (sig === hotSig) return;
@@ -31767,7 +31603,7 @@ void main() {
 
   function showMenu() {
     if (!mp) setPaused(true);
-    openModal('<h2>' + (mp ? 'Menü' : 'Pause') + '</h2><p>' + (game.lv ? (game.lv.def.show ? 'Änderung · ' + esc(game.lv.def.title) : 'Level ' + game.lv.def.n + ' · ' + esc(game.lv.def.name)) : esc(game.map.name) + ' · ' + G.DIFF_NAMES[game.opts.difficulty] + (game.opts.arsenal ? ' · Arsenal' : game.opts.lang ? ' · Langes Spiel' : '')) + '</p>' +
+    openModal('<h2>' + (mp ? 'Menü' : 'Pause') + '</h2><p>' + (game.lv ? (game.lv.def.show ? 'Änderung · ' + esc(game.lv.def.title) : 'Level ' + game.lv.def.n + ' · ' + esc(game.lv.def.name)) : esc(game.map.name) + ' · ' + G.DIFF_NAMES[game.opts.difficulty] + (game.opts.lang ? ' · Langes Spiel' : '')) + '</p>' +
       '<button class="btn" data-act="resume" type="button">Weiterspielen</button>' +
       '<button class="btn ghost" data-act="help" type="button">So wird gespielt</button>' +
       '<button class="btn ghost" data-act="settings" type="button">Einstellungen</button>' +
@@ -31797,6 +31633,7 @@ void main() {
     const h = game ? game.human : null, p = game ? game.players[infoId] : null;
     if (what === 'start') { showStart(); return; }
     if (what === 'close' || what === 'resume') { closeModal(); return; }
+    if (what === 'goldcard') { $('modalCard').classList.remove('resCard'); showGoldCard(); return; }
     if (what === 'help') { showHelp(false); return; }
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
     if (what === 'uiLess' || what === 'uiMore') { setUi(what === 'uiMore' ? 1 : -1); return; }
@@ -31977,11 +31814,7 @@ void main() {
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
       let ok, note, cost = costOf(h, b.t);
-      if (b.t === UT.LASER) {
-        const wait = (h.laserAt || 0) - game.ticks;
-        ok = wait <= 0 && h.gold >= cost && game.ticks >= game.immuneUntil;
-        note = wait > 0 ? 'Lädt noch ' + Math.ceil(wait / 10) + ' s' : game.ticks < game.immuneUntil ? 'Schonfrist läuft noch' : h.gold < cost ? 'Zu wenig Gold' : b.note;
-      } else if (nuke) {
+      if (nuke) {
         const s = game.readySilo(h, tile);
         ok = s.any && h.gold >= cost;
         note = !s.any ? 'Dafür brauchst du ein Raketensilo' + (game.lang && game.subCan(h, b.t) ? ' oder ein U-Boot' : '') : h.gold < cost ? 'Zu wenig Gold' : 'Ziel wählen und abfeuern';
@@ -32015,9 +31848,7 @@ void main() {
   }
   // Build at a tile, or start aiming a bomb at it. Used by the menu and by the keys.
   function doBuild(t, tile, fresh) {
-    if (armory(t) && !game.opts.arsenal) { toast('Den ' + plain(t) + ' gibt es nur im Arsenal-Modus'); snd('deny'); return; }
     if (!offered(t)) { toast(plain(t) + ': in diesem Level noch gesperrt'); snd('deny'); return; }
-    if (t === UT.LASER) { startAim(t, tile); return; }
     if (t >= UT.ATOM) {
       const h = game.human, s = game.readySilo(h, tile);
       if (!s.any && !(game.lang && G.isPlane(real(t).u))) { toast('Dafür brauchst du ein Raketensilo' + (game.lang && game.subCan(h, t) ? ' oder ein U-Boot' : '')); snd('deny'); return; }
@@ -32429,7 +32260,7 @@ void main() {
         // 13.12.2026 (pixel version): the mouse over any defence post it can see, an own or a foreign
         // one, shows the post's reach (View.drawReach); a hidden or fogged one stays unseen
         if (PIX) for (const u of game.structAt.values()) {
-          if (!u.built || u.type !== UT.DEFENSE || u.owner === h || game.hiddenFrom(u, h) || (game.lang && G.fogHides && G.fogHides(game, u))) continue;
+          if (!u.built || u.type !== UT.DEFENSE || u.owner === h || (game.lang && G.fogHides && G.fogHides(game, u))) continue;
           const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
           if (d < bd) { bd = d; best = u; }
         }
@@ -32500,7 +32331,7 @@ void main() {
     const h = game.human;
     if (!h.alive) { stopAim(); return; }
     const c = game.buildCheck(h, real(aim.type).u, aim.tile, real(aim.type).cls), W = game.W;
-    const silo = aim.type === UT.LASER ? null : c.silo || game.readySilo(h, aim.tile).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null;
+    const silo = c.silo || game.readySilo(h, aim.tile).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null;
     view.aim = { type: aim.type, tile: aim.tile, silo: silo, ok: c.ok };
     let text, warn = false;
     if (!c.ok) { text = c.why; warn = true; }
@@ -32510,7 +32341,6 @@ void main() {
       const sams = (aim.type === UT.MIRV || !silo ? [] : game.samsOnPath(h, silo.x, silo.y, aim.tile % W, (aim.tile / W) | 0, aim.type)).filter(function (u) { return !(PIX && game.lang && G.fogHides && G.fogHides(game, u)); });
       if (sams.length && aim.type === UT.CRUISE) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr steht' : sams.length + ' Flugabwehren stehen') + ' nah genug am Weg. Marschflugkörper fliegen tief, aber so nah werden sie abgefangen.'; }
       else if (sams.length) { warn = true; text = (sams.length === 1 ? 'Eine Flugabwehr liegt' : sams.length + ' Flugabwehren liegen') + ' auf dem Weg. Die Bombe wird abgefangen.'; }
-      else if (aim.type === UT.LASER) text = 'Kommt aus dem All: keine Flugabwehr hält ihn auf. Tippe auf die Karte, um das Ziel zu verschieben.';
       else text = 'Tippe auf die Karte, um das Ziel zu verschieben.';
     }
     $('aimInfo').textContent = text;
@@ -32569,7 +32399,7 @@ void main() {
     }
     const c = game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel);
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
-    const silo = ghost.t >= UT.ATOM && ghost.t !== UT.LASER ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
+    const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
       text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich' };   // too little gold: the price stays, in red
   }
@@ -32603,7 +32433,7 @@ void main() {
       if (!shiftHeld) setGhost(null);
       return;
     }
-    if (game.lang && t >= UT.ATOM && t !== UT.LASER) {
+    if (game.lang && t >= UT.ATOM) {
       // «Langes Spiel»: a tap on an own silo picks it for the next shot; Shift plans a strike
       const s = game.structNear(tile, 3);
       if (s && s.owner === h && s.type === UT.SILO && s.built && !s.cls === !G.isPlane(real(t).u)) { siloSel = siloSel === s.id ? 0 : s.id; view.siloSel = siloSel; toast(siloSel ? (s.cls ? 'Flugplatz gewählt' : 'Silo gewählt') : 'Wieder der nächste Abschussort'); ghostKey = ''; return; }
@@ -32751,7 +32581,7 @@ void main() {
     for (const u of g.units) {
       if (!u.active || u.owner === h || !u.owner) continue;
       const ty = u.type;
-      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty) || (ty >= UT.ATOM && ty !== UT.SHELL && ty !== UT.LASER))) continue;
+      if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty) || (ty >= UT.ATOM && ty !== UT.SHELL))) continue;
       if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
       if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
       const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
@@ -33017,11 +32847,12 @@ void main() {
     for (const gr of list) gr.rows.sort(function (a, b) { return b.v - a.v || b.d.gold - a.d.gold || a.i - b.i; });
     list.sort(function (a, b) { return b.now - a.now || b.rows.length - a.rows.length || (a.raw < b.raw ? -1 : 1); });
     const raw = h.resRaw | 0, ware = h.resWare | 0;
+    const base = Math.round(game.goldRate(h) - (h.resRate | 0));   // in «Langes Spiel» more than the 100 of the normal game: cities and factories pay too
     let s = '<h2>Rohstoffe</h2><div class="rtSum">' +
-      '<div><small>Grundeinkommen</small><b>' + perSec(100) + '</b></div>' +
+      '<div><small>' + (game.lang ? 'Grund und Städte' : 'Grundeinkommen') + '</small><b>' + perSec(base) + '</b></div>' +
       '<div><small>Rohstoffe</small><b>' + perSec(raw) + '</b></div>' +
       '<div><small>Fabrikwaren</small><b>' + perSec(ware) + '</b></div>' +
-      '<div class="all"><small>Zusammen</small><b>' + perSec(100 + raw + ware) + '</b></div></div>';
+      '<div class="all"><small>Zusammen</small><b>' + perSec(base + raw + ware) + '</b></div></div>';
     // everything one level up at once: what it costs and how many plants the gold reaches
     const sumUp = function (rw) {
       let cost = 0, n = 0, all = 0;
@@ -33075,6 +32906,7 @@ void main() {
       }
       s += '</div></div>';
     }
+    if (game.lang) s += '<button class="btn ghost" data-act="goldcard" type="button">Alle Einnahmen und Ausgaben</button>';
     s += '<button class="btn" data-act="resume" type="button">Weiterspielen</button>';
     return s;
   }
@@ -33100,17 +32932,21 @@ void main() {
       if (u.uni) { unis += L.uniUpkeep * 600; if (h.lab && h.lab.length && h.fund) research += L.fundCost[h.fund] * 600; }
       if (u.base && u.built) rent += L.rent * 600;
     }
-    const inc = base + cities + fabs + trade + trains + loot, out = Math.round(ships + unis + research + rent);
+    // version «Rohstoffe»: plants and wares, or what the market pays and takes (25.12.2026)
+    const dug = game.res ? (h.resRaw | 0) * 600 : 0, made = game.res ? (h.resWare | 0) * 600 : 0, sold = game.markt ? (h.mkGain | 0) * 600 : 0, bought = game.markt ? (h.mkBuy | 0) * 60 : 0;
+    const inc = base + cities + fabs + trade + trains + loot + dug + made + sold, out = Math.round(ships + unis + research + rent + bought);
     const row = function (icon, name, v, hint) { return '<div class="grow' + (v < 0 ? ' minus' : '') + '"><span>' + svg(icon, 16) + name + '</span><b>' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
     let s = '<div id="goldCard"><h2>Gold pro Minute</h2><p class="big">' + (inc - out >= 0 ? '+' : '−') + fmt(Math.abs(inc - out)) + ' <small>pro Minute</small></p>';
     s += '<h3>Einnahmen</h3>' + row('gold', 'Grundeinkommen', base, 'für alle gleich') +
       row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + fmt(L.cityGold * 600) + ' pro Minute: Städte ausbauen lohnt sich') +
       row('factory', 'Fabriken (' + (h.cnt[UT.FACTORY] | 0) + ' Stufen)', fabs, 'jede Fabrikstufe +' + fmt(L.fabGold * 600) + ' pro Minute, auch ohne Schienen') +
+      (game.res ? row('gold', 'Rohstoffe', dug, 'aus deinen fertigen Anlagen') + row('factory', 'Fabrikwaren', made, 'pro Land zählen ' + G.RES.FACTORY_CAP + ' Fabrikstufen') : '') +
+      (game.markt ? row('gold', 'Weltmarkt', sold, 'Verkauf deiner Güter zum heutigen Preis') : '') +
       row('port', 'Seehandel', trade, trade ? 'Handelsschiffe zwischen deinen Häfen und denen anderer' : 'noch nichts: ein Hafen an der Küste schickt Handelsschiffe') +
       row('factory', 'Züge', trains, trains ? 'Fabrik mit Schienen zu deinen Städten und Häfen' : 'noch nichts: eine Fabrik verbindet Städte und Häfen mit Schienen') +
       row('sword', 'Eroberung', loot, 'Beute, wenn du ein Land ganz einnimmst (letzte Minute)');
     s += '<h3>Ausgaben</h3>' + row('warship', 'Kriegsschiffe auf See', -Math.round(ships), 'im Hafen kosten sie nichts') +
-      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '');
+      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '') + (bought ? row('factory', 'Zutaten vom Weltmarkt', -bought, 'für deine Fabriken') : '');
     s += '<p class="hint">Seehandel, Züge und Eroberung gemessen über die letzte Minute.</p><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     openModal(s, 'gold');
   }
@@ -33250,7 +33086,7 @@ void main() {
       '<h4>Mitspieler</h4>' + row(K('K'), 'Allianz anfragen') + row(K('L'), 'Allianz brechen') + row(K('I'), 'Spieler-Info') +
       '<h4>Karte und Spiel</h4>' + row(K('Q') + K('E'), 'Zoom −/+') + row(K('W') + K('A') + K('S') + K('D'), 'Karte schieben') + row(K('C'), 'Zum eigenen Gebiet') +
       (PIX ? row(K('Shift') + K('B'), 'Handelswege ein/aus') : '') +
-      (game && game.res ? row(K('R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K('R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
+      (game && game.res ? row(K(game.lang ? 'Z' : 'R'), 'Vorkommen ein/aus') : '') + (game && game.markt ? row(K(game.lang ? 'Z' : 'R'), 'Anlagen ein/aus') + row('Tipp oben', 'Preiskurve eines Guts') : '') +
       row(K('P'), 'Pause (auch Leertaste)') + row(K(',') + K('.'), 'Tempo −/+') + row(K('O'), 'Ton an/aus') + row(K('Esc'), 'Schliessen') + row(K('?'), 'Diese Liste');
     return h;
   }
@@ -33459,9 +33295,6 @@ void main() {
     const arrow = view.arrowAt(sx, sy);
     if (arrow !== null && !menu) { openThrustCard(arrow, sx, sy); snd('tap'); return; }
     closeThrustCard();
-    // a click on an own cloaking tower shows what it covers, until the next click elsewhere
-    const su = game.owner[tile] === h.id ? game.structNear(tile, 3) : null;
-    view.cloakTap = su && su.owner === h && su.built && su.type === UT.CLOAK ? su : null;
     // With a mouse a single left click attacks what is there, as in OpenFront: the whole front with
     // the share of the slider, a boat where there is no border; on an own building it opens its
     // card. The right button opens the circle menu, a right drag plans a wedge. Until 23.11.2026
@@ -33740,8 +33573,10 @@ void main() {
       // The layout follows OpenFront's default keys.
       if (k === '?') { showKeys(); return; }
       if (k === 'p' || k === ' ') { e.preventDefault(); togglePause(); return; }
-      if (k === 'r' && game.res) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Vorkommen auf der Karte an' : 'Vorkommen auf der Karte aus'); return; }
-      if (k === 'r' && game.markt) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Anlagen auf der Karte an' : 'Anlagen auf der Karte aus'); return; }
+      // (25.12.2026: Z in «Langes Spiel», where R goes to the next group of the build bar)
+      const resKey = game.lang ? 'z' : 'r';
+      if (k === resKey && game.res) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Vorkommen auf der Karte an' : 'Vorkommen auf der Karte aus'); return; }
+      if (k === resKey && game.markt) { view.resSigns = !view.resSigns; toast(view.resSigns ? 'Anlagen auf der Karte an' : 'Anlagen auf der Karte aus'); return; }
       if ((k.length === 1 && 'wasd'.indexOf(k) >= 0) || k.indexOf('arrow') === 0) { held.add(k); e.preventDefault(); return; }
       // Shift with a building's number upgrades one of that kind: the nearest to the pointer that can still grow
       if (e.shiftKey && /^Digit[1-6]$/.test(e.code || '')) {
@@ -33786,7 +33621,6 @@ void main() {
       if (item) {
         // the key only shows the building or bomb at the pointer; the click places it (same key again: put it away)
         if (open) closeBuild();
-        if (armory(item.t) && !game.opts.arsenal) { toast('Den ' + plain(item.t) + ' gibt es nur im Arsenal-Modus'); snd('deny'); return; }
         setGhost(ghost && ghost.t === item.t ? null : item.t);
         snd('ui');
         return;
@@ -34179,7 +34013,7 @@ void main() {
       '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' letzte Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
   }
   G.onFx = function (f, seen) {
-    if (f.k === 'boom') { if (f.beam) { if (seen) snd('laser', 0.2); } else if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }
+    if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }
     else if (f.k === 'shipboom') { if (seen) snd('boom', 0.15); }
     else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); if (f.mine) railCoin(f); }
     else if (f.k === 'flag') { if (seen) snd('flag', 0.2); }
@@ -34189,7 +34023,6 @@ void main() {
 
   G.boot = function (defs) {
     // «Erde (leicht)» next to the Earth: a quarter of the tiles, for computers with little memory
-    // (in «Rohstoffe» it plays without raw materials: the country raster fits the full Earth only)
     const earth = defs.find(function (d) { return d.v === 2 && !d.half; });
     if (earth) defs.splice(defs.indexOf(earth) + 1, 0, G.lightEarth(earth));
     // the pixel version on a phone (G.spar('l'), src/06b_gl.js; 14.12.2026): only the light Earth, the full one
@@ -34322,7 +34155,7 @@ void main() {
     cur = n;
     tipCur = -1; tipNext = 0; tipSince = 0; hideTip();
     u.begin(mapOf(n), {
-      seed: 1000 + n, level: n, difficulty: L.diff === undefined ? 1 : L.diff, bots: 0, nations: false, arsenal: false,
+      seed: 1000 + n, level: n, difficulty: L.diff === undefined ? 1 : L.diff, bots: 0, nations: false,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true
     }, { name: c.name, color: u.COLORS[c.color] });
     $('lvBar').hidden = false;
@@ -34492,7 +34325,7 @@ void main() {
   let cur = 0, maps = {}, framed = false;
   const def = function (n) { return G.NEUES.find(function (L) { return L.n === n; }); };
   // the scenes this page lists: those of the version «Langes Spiel – Pixel» only on its own page
-  const NEUES = G.NEUES.filter(function (L) { return (!L.pixel || G.VARIANT === 'pixel') && (!L.markt || (G.VARIANT === 'rohstoffe' && G.marktFake)); });
+  const NEUES = G.NEUES.filter(function (L) { return (!L.pixel || G.VARIANT === 'pixel') && (!L.markt || (G.ROH && G.marktFake)); });
   const mapOf = function (n) { return maps[n] || (maps[n] = G.levelMap(def(n))); };
   function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } }
   function mark(n) {
@@ -34526,7 +34359,7 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color] });
   }

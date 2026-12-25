@@ -82,4 +82,4 @@ Kessel, Schwung (Angriffe verlieren mit der Tiefe Schwung, Vorbereitung gibt meh
 ## Was wir weglassen
 - Einzeleinheiten, die man von Hand über die Karte schiebt.
 - Runden über etwa 45 Minuten (im klassischen Spiel; «Langes Spiel» ist die Ausnahme).
-- Die Version «Rohstoffe» bleibt eingefroren, bis der Kampf steht.
+- ~~Die Version «Rohstoffe» bleibt eingefroren, bis der Kampf steht.~~ Seit 25.12.2026 wieder auf dem Stand des ganzen Spiels (`rohstoffe.md`).

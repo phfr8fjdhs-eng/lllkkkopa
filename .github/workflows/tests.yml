@@ -18,10 +18,11 @@ jobs:
       - name: Build passt zu src
         run: |
           python3 tools/build.py
-          git diff --stat --exit-code -- build/index.html build/rohstoffe.html build/pixel.html build/pixel-test.html
+          git diff --stat --exit-code -- build/index.html build/rohstoffe.html build/pixel.html build/rohstoffe-pixel.html build/pixel-test.html
           cmp build/index.html docs/index.html
           cmp build/rohstoffe.html docs/rohstoffe/index.html
           cmp build/pixel.html docs/pixel.html
+          cmp build/rohstoffe-pixel.html docs/rohstoffe/pixel.html
           cmp build/pixel-test.html docs/pixel-test.html
       - name: Linter installieren
         run: npm ci --no-audit --no-fund

@@ -227,54 +227,6 @@ const out = (n) => path.join(__dirname, '..', 'build', n);
   await page.keyboard.press('Shift+Digit1');
   await page.waitForTimeout(400);
   console.log('shift+1 upgrade', lv, '->', await page.evaluate(() => G.debug.game.human.cityLv));
-  await page.close();
-
-  // ---- Arsenal mode: the satellite beam ----
-  page = await open({ viewport: { width: 1280, height: 760 } });
-  await page.click('#fMode button[data-id=arsenal]');
-  await page.click('.mapc[data-id=pangaea]');
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: out('feat_a_1start.png') });
-  await page.click('#fStart');
-  await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 20000 });
-  await page.evaluate(() => {
-    const g = G.debug.game, h = g.human;
-    let spot = -1;
-    for (let t = (g.N / 2 | 0); t < g.N && spot < 0; t += 7) if (g.canSpawnAt(t)) spot = t;
-    g.spawn(h, spot); g.spawnEnd = g.ticks + 2;
-    for (let i = 0; i < 400; i++) g.tick();
-  });
-  await page.waitForTimeout(2500);   // let the camera finish flying home before aiming elsewhere
-  const las = await page.evaluate(() => {
-    const g = G.debug.game, h = g.human, v = G.debug.view;
-    g.immuneUntil = 0; h.gold = 5e6;
-    const foe = g.players.filter((p) => p && p.alive && p !== h).sort((a, b) => b.tiles - a.tiles)[0];
-    v.fly = null; v.cam.x = foe.nameX; v.cam.y = foe.nameY; v.cam.z = 5;
-    let t = -1; g.forTiles(foe, (x) => { if (t < 0 && Math.abs(x % g.W - foe.nameX) < 3 && Math.abs((x / g.W | 0) - foe.nameY) < 3) t = x; });
-    if (t < 0) g.forTiles(foe, (x) => { if (t < 0) t = x; });
-    v.cam.x = t % g.W; v.cam.y = (t / g.W) | 0;
-    return { arsenal: g.opts.arsenal, pt: v.screenOf(t), foe: foe.id, tiles: foe.tiles, t: t };
-  });
-  await page.mouse.move(las.pt.x, las.pt.y);
-  await page.keyboard.press('z');
-  await page.waitForTimeout(400);
-  await page.mouse.move(las.pt.x + 1, las.pt.y + 1);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: out('feat_a_2aim.png') });
-  await page.mouse.click(las.pt.x, las.pt.y);
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: out('feat_a_3charge.png') });
-  await page.waitForFunction((t) => G.debug.game.owner[t] === 0, las.t, { timeout: 15000 });
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: out('feat_a_4beam.png') });
-  console.log('laser', JSON.stringify(await page.evaluate((l) => { const g = G.debug.game, h = g.human; return { arsenal: l.arsenal, foeBefore: l.tiles, foeAfter: g.players[l.foe].tiles, gold: Math.round(h.gold), fallout: g.falloutCount, again: g.buildCheck(h, G.UT.LASER, l.t).why }; }, las)));
-  // classic mode must not offer it
-  await page.close();
-  page = await open({ viewport: { width: 1280, height: 760 } });
-  await page.click('#fMode button[data-id=klassisch]');
-  await page.click('#fStart');
-  await page.waitForFunction(() => G.debug.game && G.debug.game.players.length > 5, null, { timeout: 20000 });
-  console.log('classic', JSON.stringify(await page.evaluate(() => { const g = G.debug.game; return { arsenal: !!g.opts.arsenal, why: g.exec(g.human.id, { k: 'build', u: G.UT.LASER, t: 5 }) }; })));
   console.log('errors:', errors.length ? errors.join('\n') : 'none');
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

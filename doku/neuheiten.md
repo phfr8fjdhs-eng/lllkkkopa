@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 270 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
 | 253 | 24.12. | Verbündeten Gold und Waffen schicken | Brenna bekommt alle 15 s Gold und einen Marschflugkörper |
 | 252 | 24.12. | Städte bringen weniger, Ausbau wird immer teurer | Eine Stadt baut sich alle 8 s aus, der Preis steigt |
 | 251 | 24.12. | Details erst ganz nah, Länder immer in Farbe | Auf der Pixel-Seite: hinein- und herauszoomen |
@@ -142,7 +143,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 109 | 23.11. | Nationen schlagen nicht sofort zurück | Angriff auf eine Nation alle 30 s |
 | 110 | 20.11. | Bots wachsen in Armen | Fünf Bots breiten sich auf leerem Land aus |
 | 111 | 19.11. | MIRV | Alle 32 s eine MIRV auf Kaldor (zwei Silos, damit eines immer geladen ist) |
-| 112 | 18.11. | Tarnturm | Arsenal-Modus, Tarnturm bei eigenen Gebäuden |
 | 113 | 17.11. | Boot auf feindliche Inseln | Nadeln auf drei Bot-Inseln |
 
 Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (am 29.11.2026 Tarnbomber, «Mit der Stadt fällt ihr Umland», das alte Forschungsfenster mit Zeilen und Spalten (Szenen 145 und 154), Flugabwehr gegen Bomber und Sprengbomber, 3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.

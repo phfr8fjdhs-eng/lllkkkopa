@@ -5,8 +5,10 @@ build/index.html      the classic game
 build/rohstoffe.html  the game version «Rohstoffe»: the same game, plus src/03c_res.js and the
                       countries of the Earth (build/laender.json, made by tools/build_countries.py)
 build/pixel.html      the game version «Langes Spiel – Pixel»: the same game, with the pixel style
-                      (doku/stil.md) in «Langes Spiel»; copied to docs/pixel.html. Only this page has
-                      the pixel style: index.html and rohstoffe.html draw as before
+                      (doku/stil.md) in «Langes Spiel»; copied to docs/pixel.html. Only this page
+                      and rohstoffe-pixel.html have the pixel style: index.html and rohstoffe.html draw as before
+build/rohstoffe-pixel.html  «Rohstoffe» in the pixel version: pixel.html plus the raw materials;
+                      copied to docs/rohstoffe/pixel.html
 build/pixel-test.html the test page of the pixel style (src/pixel-test.html, plan «Pixel-Stil»,
                       doku/stil.md, and the map, plan «Karte mit Höhenkurven»); copied to
                       docs/pixel-test.html, next to docs/assets/
@@ -60,7 +62,7 @@ page("index.html", FILES)
 laender = root / "build" / "laender.json"
 if laender.exists():
     i = FILES.index("03_game.js") + 1
-    page("rohstoffe.html", FILES[:i] + ["03c_res.js", "03f_markt.js"] + FILES[i:] + RES_PAGE, head="globalThis.G = { VARIANT: 'rohstoffe' };\n",
+    page("rohstoffe.html", FILES[:i] + ["03c_res.js", "03f_markt.js"] + FILES[i:] + RES_PAGE, head="globalThis.G = { VARIANT: 'rohstoffe', ROH: true };\n",
          title="Grenzland · Rohstoffe", ctry=json.loads(laender.read_text()))
 i = FILES.index("06_view.js")
 # the landscape's workers (src/06j_pixworld.js) get the code of the map picture as text
@@ -69,7 +71,15 @@ pixmap_src = json.dumps((root / "src" / "06h_pixmap.js").read_text())
 font = root / "src" / "assets" / "pixelschrift.ttf"   # the numbers in pixels (tools/pixelschrift.py)
 font_url = "data:font/ttf;base64," + base64.b64encode(font.read_bytes()).decode() if font.exists() else ""
 sprites = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode() for p in sorted((root / "src" / "assets" / "sprites").glob("*.png"))}
-page("pixel.html", FILES[:i] + PIX_PAGE + FILES[i:], head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel", pre_js="G.PIXMAP_SRC = " + pixmap_src + ";\nG.PIX_SPRITES = " + json.dumps(sprites) + ";\nG.PIX_FONT = " + json.dumps(font_url) + ";\n")
+pix_files = FILES[:i] + PIX_PAGE + FILES[i:]
+pix_js = "G.PIXMAP_SRC = " + pixmap_src + ";\nG.PIX_SPRITES = " + json.dumps(sprites) + ";\nG.PIX_FONT = " + json.dumps(font_url) + ";\n"
+page("pixel.html", pix_files, head="globalThis.G = { VARIANT: 'pixel' };\n", title="Grenzland · Langes Spiel – Pixel", pre_js=pix_js)
+# 25.12.2026: the pixel version with the raw materials of «Rohstoffe» (G.ROH). Everything new in the
+# pixel version is here too, from the same sources, so «Rohstoffe» no longer falls behind.
+if laender.exists():
+    i = pix_files.index("03_game.js") + 1
+    page("rohstoffe-pixel.html", pix_files[:i] + ["03c_res.js", "03f_markt.js"] + pix_files[i:] + RES_PAGE, head="globalThis.G = { VARIANT: 'pixel', ROH: true };\n",
+         title="Grenzland · Rohstoffe – Pixel", ctry=json.loads(laender.read_text()), pre_js=pix_js)
 test = (root / "src" / "pixel-test.html").read_text().replace("/*__JS__*/", pixel_js())
 (root / "build" / "pixel-test.html").write_text(test)
 print("wrote", root / "build" / "pixel-test.html", len(test.encode()), "bytes")

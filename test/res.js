@@ -3,14 +3,16 @@
 // and player matches the map, that the income is exactly deposits plus factories, and that two
 // copies of the same game stay equal.
 //   node --max-old-space-size=4096 test/res.js [ticks] [bots]
+// MODUS=lang the same in «Langes Spiel», MODUS=zellen with «Stücke 4×4», KARTE=erde-leicht on the light Earth
 const fs = require('fs'), path = require('path');
 const sharp = require('/opt/npm-tools/node_modules/sharp');
 const root = path.join(__dirname, '..'), src = path.join(root, 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
 const G = globalThis.G, loadMap = require('./load.js');
+const ZELL = process.env.MODUS === 'zellen', LANG = ZELL || process.env.MODUS === 'lang';
 const fail = (m) => { console.error('FAIL', m); process.exit(1); };
 (async () => {
-  const map = await loadMap(G, 'erde');
+  const map = await loadMap(G, process.env.KARTE || 'erde', { lang: LANG });
   const def = JSON.parse(fs.readFileSync(path.join(root, 'build', 'laender.json'), 'utf8'));
   const r = await sharp(Buffer.from(def.png, 'base64')).raw().toBuffer({ resolveWithObject: true });
   const cells = new Uint8Array(def.w * def.h);
@@ -18,7 +20,8 @@ const fail = (m) => { console.error('FAIL', m); process.exit(1); };
   G.attachCountries(map, def, cells);
   let bare = 0;
   for (let i = 0; i < map.N; i++) if (map.land[i] && !map.ctile[i]) bare++;
-  if (bare) fail(bare + ' land tiles without a country');
+  // the base islands of «Langes Spiel» (G.ISLES) belong to no country
+  if (bare > (LANG ? map.N / 1000 : 0)) fail(bare + ' land tiles without a country');
   const cs = map.countries, by = (iso) => cs.find((k) => k && k.iso === iso);
   for (const k of cs) if (k) { for (const x of k.raw) if (!G.RAW[x]) fail('raw ' + x); if (!G.WARE[k.ware]) fail('ware ' + k.ware); }
   const deps = map.deposits;
@@ -38,8 +41,10 @@ const fail = (m) => { console.error('FAIL', m); process.exit(1); };
       const p = g.players[i];
       let sum = 0;
       for (let c = 1; c < n; c++) { const have = p.own ? p.own[c] : 0; if (have !== cnt[i][c]) fail('land of ' + p.name + ' in ' + cs[c].name + ': ' + have + ' counted ' + cnt[i][c]); sum += have; }
+      sum += cnt[i][0];
       if (sum !== p.tiles) fail('sum of ' + p.name);
-      if (p.alive && g.goldRate(p) !== (p.type === G.PT.BOT ? 50 : 100) + (p.resRate | 0)) fail('rate');
+      const re = p.resRate; p.resRate = 0; const base = g.goldRate(p); p.resRate = re;
+      if (p.alive && (g.goldRate(p) !== base + (re | 0) || (!LANG && base !== (p.type === G.PT.BOT ? 50 : 100)))) fail('rate');
     }
     // right after the income was counted it is exactly: deposits held plus factory levels (five per country at most)
     g.resTick();
@@ -53,7 +58,7 @@ const fail = (m) => { console.error('FAIL', m); process.exit(1); };
       if (p.alive && p.resRate !== (bot ? raw[i] >> 1 : raw[i]) + (bot ? ware[i] >> 1 : ware[i])) fail('income of ' + p.name + ': ' + p.resRate + ' expected ' + raw[i] + ' + ' + ware[i]);
     }
   };
-  const make = () => { const g = new G.Game(map, { seed: 7, bots: bots, difficulty: 1, spawnTicks: 10, res: !process.env.NORES }); g.setup(null); return g; };
+  const make = () => { const g = new G.Game(map, { seed: 7, bots: bots, difficulty: 1, spawnTicks: 10, lang: LANG, zellen: ZELL, res: !process.env.NORES }); g.setup(null); return g; };
   // The two copies run one after the other, each with a sea graph of its own, as on two devices.
   const run = (g) => {
     const log = [];

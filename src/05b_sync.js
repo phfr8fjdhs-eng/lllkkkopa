@@ -23,7 +23,7 @@
   // own working memory
   const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'cloakOk', 'opts', 'lv']);
+    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
   const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
@@ -374,7 +374,7 @@
       this.dirty[this.dirtyN++] = t;
     };
     m.players = [null]; m.units = []; m.nukes = []; m.attacks = []; m.rails = []; m.events = []; m.fx = [];
-    m.mirror = true; m.cloakOk = false;
+    m.mirror = true;
     // working memory of the few questions that search (boatPlan, portSite): the marks made on
     // first use, the queue small and grown by qFor
     let stamp = null;
@@ -525,7 +525,6 @@
       Object.assign(this.Q, q);
       m.lv.Q = this.Q;
     }
-    if (unitsChanged) m.cloakOk = false;
     if (msg.events) for (const e of this.dec(msg.events)) m.events.push(e);
     if (msg.fx) for (const f of this.dec(msg.fx)) m.fx.push(f);
   };

@@ -9,7 +9,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 
 ## Arbeitsablauf
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
-2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel») und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
+2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel»), `build/rohstoffe-pixel.html` («Rohstoffe» in der Pixel-Version) und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html`, `docs/rohstoffe/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
 4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 16 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
 
@@ -22,7 +22,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 - Die Simulation muss auf jedem Gerät dieselben Zahlen liefern (Mehrspieler schickt nur Befehle). Darum `const Math = G.M`, Zufall nur über den RNG mit Startwert (`src/00_util.js`), kein `Math.random` oder `Date.now` in der Simulation. `node test/det.js` und `node test/posture.js` prüfen das.
 - Die Zahlen stammen aus dem OpenFront-Quellcode. Bewusste Abweichungen stehen in `doku/openfront-abgleich.md`; dort nachführen, wenn eine dazukommt.
 - Die Quellenangabe der Kartendaten auf dem Startbildschirm muss bleiben (`doku/erde.md`).
-- Die 3D-Karte (Höhenkurven, Relief, Schnee, Wald als Baumkronen; `src/06h_pixmap.js`, `doku/grafik-vision.md`, Plan «Karte mit Höhenkurven») gehört nur in die Pixel-Version. Das normale Spiel, das Lange Spiel, die Version «Rohstoffe» und der Feldzug (Levels) behalten die heutige Karte (`View.color`, `src/06b_gl.js`). Nicht dort einbauen, auch nicht hinter `game.lang` oder einem Schalter. Die Pixel-Version ist ein eigener Build (`build/pixel.html`, `docs/pixel.html`, `G.VARIANT === 'pixel'`); nur ihre Seite (`PIX_PAGE` in `tools/build.py`) enthält die Karte, dazu die Testseite `docs/pixel-test.html`.
+- Die 3D-Karte (Höhenkurven, Relief, Schnee, Wald als Baumkronen; `src/06h_pixmap.js`, `doku/grafik-vision.md`, Plan «Karte mit Höhenkurven») gehört nur in die Pixel-Version. Das normale Spiel, das Lange Spiel, die Version «Rohstoffe» und der Feldzug (Levels) behalten die heutige Karte (`View.color`, `src/06b_gl.js`). Nicht dort einbauen, auch nicht hinter `game.lang` oder einem Schalter. Die Pixel-Version ist ein eigener Build (`build/pixel.html`, `docs/pixel.html`, `G.VARIANT === 'pixel'`); nur ihre Seiten (`PIX_PAGE` in `tools/build.py`; seit 25.12.2026 auch `docs/rohstoffe/pixel.html`, dieselbe Pixel-Version mit Rohstoffen, `G.ROH`) enthalten die Karte, dazu die Testseite `docs/pixel-test.html`.
 - Pixel-Version: Vorbild Songs of Conquest. Karte und Gebäude immer zusammen nach den Stilregeln in doku/stil.md; jede Änderung mit Bild prüfen, Stadt und Landschaft zusammen. Auftrag und Stand: doku/pixel-auftrag.md.
 - Die Reihenfolge der Dateien steht in `tools/build.py`; eine neue `src`-Datei dort eintragen (`SIM` für die Simulation, die auch im Worker läuft, `PAGE` für die Seite).
 - Das Spiel läuft im Browser in einem Web Worker, die Seite liest eine Kopie, den Spiegel (`src/05b_sync.js`, `src/08b_host.js`). Die Anzeige verändert das Spiel nie, auch nicht nebenbei (siehe `postDensSeen`). Neue Felder der Simulation gehen von selbst hinüber. Reiner Arbeitsspeicher der Simulation (Heaps, Raster, Listen zum Wiederverwenden) kommt in `SKIP_GAME` und Co. `node test/worker.js` prüft, dass der Spiegel gleich bleibt.
@@ -44,12 +44,12 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `01_map.js` | 460 | Karten laden und erzeugen, `G.COVER`, Gelände, Klima (`G.CLIMATE`, `G.addClimate`, `G.rowLats`, `map.elevOf`, `map.tempOf`, `map.coldOf`), Plan 5: Zellschicht `G.cellLayer` (`map.cW`, `cLand`, `cSpd`, `cDef`, `cRiv`, `cCover`; Zellgrösse `G.CELL` in `00_util.js`) |
 | `02_path.js` | 270 | Seerouten (A*), `G.SeaGraph` |
 | `03_game.js` | 1940 | Spielkern `G.Game`, Spielertypen `PT`, Einheiten `UT` (Gebäude zuerst, `G.isStruct`), Eroberung und Angriff (`conquer`, `attack`, `tickAttack`), Konstanten `G.COMBAT` (Bodenkampf), `G.MOMENTUM` (Schwung), `G.KESSEL`, `G.TERRAIN`, `G.groundSpeed`, `G.groundLoss`, `G.PACE`, `G.LANG` (Modus «Langes Spiel»), `G.START_GOLD`, `G.BOT_BOUNTY`, `G.LAND_GOLD`, `G.NUKE_PEACE`, `pathLane` |
-| `03c_res.js` | 290 | nur Version «Rohstoffe» (eingefroren): `G.RAW`, `G.WARE`, `G.RES_ICON`, Ländertabelle, Vorkommen (`attachCountries`, `map.deposits`), Anlagen auf Vorkommen (`G.DIG`, `G.DIG_OF`, `digCheck`, `dig`, `digGold`, `digAuto`, Zustand `game.dg`), `resTick`, `wareOf`; im klassischen Build nicht enthalten |
+| `03c_res.js` | 290 | nur Version «Rohstoffe» (`G.ROH`, beide Seiten; muss jede Neuerung mitbekommen): `G.RAW`, `G.WARE`, `G.RES_ICON`, Ländertabelle, Vorkommen (`attachCountries`, `map.deposits`), Anlagen auf Vorkommen (`G.DIG`, `G.DIG_OF`, `digCheck`, `dig`, `digGold`, `digAuto`, Zustand `game.dg`), `resTick`, `wareOf`; im klassischen Build nicht enthalten |
 | `03f_markt.js` | 340 | nur Version «Rohstoffe», Modus «Markt» (`game.markt`, `doku/markt.md`): Güter `G.MK_GOODS`, Zahlen `G.MK`, Ländertabelle, Anlagen (`G.attachMarket`, `map.plants`, `G.marktFake` für Szenen), Übernahme (`marktCap`, `marktProg`), Weltmarkt (`marktTick`, Zustand `game.mk`), Grund einer Preisbewegung (`G.marktWhy`, `G.marktDir`, `G.marktHist`) |
 | `03b_posture.js` | 440 | Aufstellung (Truppen-Netz): `postEffect`, `HAND` |
 | `03d_level.js` | 530 | Feldzug: Levels als Daten `G.LEVELS`, `G.levelMap`, `levelSetup`, `levelTick`, `levelAllows`, Zustand `game.lv` |
 | `03e_neu.js` | 720 | «Änderungen»: jede Änderung als Szene `G.NEUES` (Nummern ab 101), `G.levelDef` steht in `03d_level.js` |
-| `04_units.js` | 1470 | Gebäude und Ausbau (`G.MAX_LEVEL`, `G.BUILD_TICKS`), Tarnturm (`cloakScan`, `hiddenFrom`, `seenCount`, `G.CLOAK_COVER`), Bomben, Flugabwehr (`G.CRUISE_RANGE`), Häfen nach Stufe (`G.HAFEN`, `tickPort`, `shipKind`), Kriegsschiffe (`tickWarship`, `patrolPoint`, `shipboom`, `G.WARSHIP_CAPTURE`) |
+| `04_units.js` | 1470 | Gebäude und Ausbau (`G.MAX_LEVEL`, `G.BUILD_TICKS`), Bomben, Flugabwehr (`G.CRUISE_RANGE`), Häfen nach Stufe (`G.HAFEN`, `tickPort`, `shipKind`), Kriegsschiffe (`tickWarship`, `patrolPoint`, `shipboom`, `G.WARSHIP_CAPTURE`) |
 | `04b_rail.js` | 360 | Fabrik, Schienen, Züge: `railPath` (nur waagrecht und senkrecht), `rebuildRails`; Lieferungen `G.BAHN`, `tickDeliveries`, `railGuess` |
 | `04c_lang.js` | 1210 | Modus «Langes Spiel» (`game.lang`): Front, Meldung «Truppen sammeln sich» (`langMass`), Abnutzung (`langWear`, `langSupply`), Eingraben (`digOf`), Verteidigungsposten (`postMag`, `postSpd`), Flugabwehr-Klassen (`samCan`), Städte unter Bomben (`cityHit`, `evacuate`), Waffen (`armSilo`, `weaponReach`, `salvo`, `structHit`), Aufklärung und Bündnisse (`radarRange`, `sendSpy`, `knows`, `allyAge`, `baseHost`, `langBases`), Forschung (`G.TECH`, `has`, `research`, `langResearch`, `techOffer`), Luftwaffe (`planeCheck`, `tickPlane`, `G.isField`), Marine (`subSeen`, `tickMine`, `langShip`), Rüstungsindustrie (`armFactory`); Zahlen in `G.LANG`. Stützpunkt-Inseln: `G.ISLES` in `01_map.js` (`buildWorld(..., { isles })`, `map.isle`). Der Nebel ist nur Anzeige: `fogScan`, `fogHides`, `G.troopsSeen` in `06_view.js` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget` |
@@ -81,7 +81,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 ## Welche Datei in `doku/`
 | Frage | Datei |
 | --- | --- |
-| Tasten, Bots, Ausbau, Flugabwehr, Schienen, Bomben-Anzeige, Arsenal (Satellitenstrahl, Tarnturm) | `spielregeln.md` |
+| Tasten, Bots, Ausbau, Flugabwehr, Schienen, Bomben-Anzeige | `spielregeln.md` |
 | Netz, Marsch, Dichte und ihre Wirkung | `aufstellung.md` |
 | Schalter «Truppenkonzentration», «Netz», «Richtungsangriff», «Angriffspfeile planen» | `pfeile.md` |
 | Kampfsysteme «Grenzland» und «Feste Grenzen» | `kampfsysteme.md` |
@@ -120,8 +120,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Spät im Spiel: `node --max-old-space-size=6144 test/spaet.js [minute] [startwert]` (Simulation, `PROF=1` mit Profil), `node test/haenger.js [minute]` (was die Seite aufhält, etwa 8 Minuten, nach dem Build)
 - Bodenkampf: `node test/kampf.js` (Messbank; `systeme` vergleicht die zwei Kampfsysteme), Gleichlauf je System: `node test/det.js grenzland`, `node test/det.js grenzen`
 - Ping-Pong (grosses Reich fällt in unter 1 s): `node test/pingpong.js` (ganze Spiele, Weg und Dichte jedes verlorenen Felds), `node test/pingpong.js szene` (der Fall von Hand); Kessel im Langen Spiel (wer ihn bekommt, wie schnell er fällt): `node test/kessel.js`
-- Gleichlauf auf allen Geräten: `node test/det.js`, `node test/det.js arsenal`, `node test/posture.js`
-- Tarnturm: `node test/tarn.js`
+- Gleichlauf auf allen Geräten: `node test/det.js`, `node test/posture.js`
 - Schalter (Truppenkonzentration, Netz, Richtung, Pfeile): `node test/pfeile.js`
 - Version «Rohstoffe»: `node --max-old-space-size=4096 test/res.js`; Modus «Markt»: `node --max-old-space-size=4096 test/markt.js`, Browser `node test/markt_ui.js [desktop] [worker]`
 - Feldzug (jedes Level baut sich, bleibt gleich, ist zu gewinnen): `node test/level.js`
