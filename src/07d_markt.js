@@ -128,9 +128,9 @@
     const n = near ? plants.length : list.length;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (let k = 0; k < n; k++) {
-      const i = near ? k : list[k], p = plants[i], x = (p.x + 0.5) * z + ox, y = (p.y + 0.5) * z + oy;
+      const i = near ? k : list[k], p = plants[i], x = (p.x + 0.5) * z + ox, y0 = (p.y + 0.5) * z + oy, pic = G.Anlagen ? G.Anlagen.markt(g, p, z) : 0, y = pic > 14 ? y0 - pic - 8 : y0;   // above the picture of the plant (src/06w_anlagen.js)
       if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) continue;
-      const d = GOODS[p.g], r = 8 + 2 * p.size + (p.c === sel ? 2 : 0), hd = mk.hold[i], still = !!mk.stall[i], cp = mk.cap[i];
+      const d = GOODS[p.g], r = 8 + 2 * p.size + (p.c === sel ? 2 : 0), ly = pic > 14 ? y0 + pic + 8 : y + r + 9, hd = mk.hold[i], still = !!mk.stall[i], cp = mk.cap[i];
       ctx.beginPath();
       if (d.make) { if (ctx.roundRect) ctx.roundRect(x - r, y - r, 2 * r, 2 * r, 4); else ctx.rect(x - r, y - r, 2 * r, 2 * r); } else ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = still || cp ? '#c9cdd1' : '#f6f1e4'; ctx.fill();
@@ -145,11 +145,11 @@
       }
       if (still) {
         ctx.font = '700 11px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.9)';
-        ctx.strokeText('steht still', x, y + r + 9); ctx.fillStyle = '#ff9d94'; ctx.fillText('steht still', x, y + r + 9);
+        ctx.strokeText('steht still', x, ly); ctx.fillStyle = '#ff9d94'; ctx.fillText('steht still', x, ly);
       } else if (z >= 4 || p.c === sel) {
         const label = d.make ? d.name : d.plant;
         ctx.font = '600 11.5px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)';
-        ctx.strokeText(label, x, y + r + 9); ctx.fillStyle = '#fff'; ctx.fillText(label, x, y + r + 9);
+        ctx.strokeText(label, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
       }
     }
     if (!near) return;

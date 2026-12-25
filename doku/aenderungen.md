@@ -10,6 +10,12 @@ Drei Wünsche von Blackout: «Die Zahlen sind im Hintergrund von den Flüssen»,
 - **Schilder an Flugzeugen** (`drawTags`, `tagAt`, `G.planeTag` in `src/06_view.js`): Besitzer mit Farbe, darunter beim Frachtflugzeug Gold und Ziel, sonst Art und Ziel oder «Rückflug». Nur Flugzeuge, die der Spieler sieht (Nebel), ab Zoom `TAG_Z`, höchstens 24, eigene zuerst, nie übereinander. Die Karte beim Anklicken zeigt neu «In der Luft».
 - **Transport- und Handelsschiffe** (`taut`, `F.CALM`, `F.TAUT` in `src/06r_fahrt.js`, `View.pose`): Der Weg des Spiels hat lange Zickzacks (ein Stück schräg, ein Stück gerade). Gezeigt wird er straff gezogen, höchstens 5 Felder daneben und nie über Land, und dann geglättet. Gemessen auf 90 Wegen der Erde: 55° Drehen pro 100 Felder statt 165°. 0.3 ms pro Weg, einmal. Kriegsschiffe wie bisher.
 - Nur Anzeige, die Simulation ist unverändert. Gilt mit und ohne «Rework». Die Karte beim Darüberfahren sucht Schiffe dort, wo sie gezeigt werden.
+## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
+Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
+- **Direkt bauen:** Ein Tipp auf ein eigenes Vorkommen öffnet dort ein kleines Fenster mit einem Knopf: bauen oder eine Stufe höher, mit Preis und Ertrag (`openDigCard`, `src/07_ui.js`; Treffer `View.depAt`). Es folgt der Karte. Gilt auf beiden Rohstoff-Seiten, Maus und Finger. Ein eigenes Gebäude, das näher liegt, geht vor. Fremde Vorkommen: Klick wie bisher (Angriff, Länderfenster).
+- **Bilder:** neue Datei `src/06w_anlagen.js`, nur Pixel-Seiten. Acht Anlagen von oben aus den Teilen von `06n_oben.js`, fünf Stufen, eigene Farben je Rohstoff, Dächer in der Farbe des Besitzers. Im Bau ist das Bild blass und wird deutlicher. Kleines bewegt sich: Pumpen, Gasflamme, Förderrad, Traktor, Kühe. Im Modus «Markt» stehen dieselben Bilder auf Ölfeld, Minen und Farm. Mit und ohne «Rework».
+- **Regeln unverändert**, nur Anzeige und Bedienung. Geprüft mit `test/anlagen.js`.
+- Szenen können neu Vorkommen haben (`roh`, `G.resFake`).
 
 ## Grenze über Flüssen (25.12.2026, Szene 273, nur Pixel-Version)
 Blackout: «Die Flüsse gehen über die Grenze drüber, das sollte egal sein.»

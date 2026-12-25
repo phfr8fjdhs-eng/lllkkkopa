@@ -27,6 +27,7 @@ const TESTS = [
   ['planwert', ['test/planwert.js'], false],
   ['pixel', ['test/pixel.js'], false],
   ['oben', ['test/oben.js'], false],
+  ['anlagen', ['test/anlagen.js'], false],
   ['flug', ['test/flug.js'], false],
   ['fahrt', ['test/fahrt.js'], false],
   ['verband', ['test/verband.js'], false],
