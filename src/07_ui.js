@@ -49,6 +49,13 @@
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
   ];
+  // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
+  const noteOf = function (b) {
+    if (!PIX || !game || !game.lang || !game.human) return b.note;
+    if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
+    if (b.t === 4.5) return samText(1, 1);
+    return b.note;
+  };
   // «Langes Spiel» (27.11.2026): the bar in four groups, one tab each; key R goes to the next group
   // (Shift + R back), then 1, 2, 3 ... pick within the group. The same groups in the build menu.
   const GROUPS = [
@@ -123,7 +130,16 @@
   const seen = function (q, t) { if (game.lang && !game.knows(game.human, q)) { let n = 0; for (const u of q.units) if (u.type === t && u.built && !G.fogHides(game, u) && !game.hiddenFrom(u, game.human)) n++; return n; } return game.seenCount(game.human, q, t); };
   const coin = function (n) { return '<span class="price">' + svg('gold', 13) + (n ? fmt(n) : 'gratis') + '</span>'; };
   // What a building does at a given level, for the upgrade card.
-  function levelText(type, lv) {
+  // «Langes Spiel», pixel version: what an air defence stops at a level and how far, from the rule of the game
+  const SAMVS = {}; SAMVS[UT.CRUISE] = 'Marschflugkörper'; SAMVS[UT.SRBM] = 'Kurzstreckenraketen'; SAMVS[UT.ATOM] = 'Atombomben'; SAMVS[UT.HYDRO] = 'Wasserstoffbomben'; SAMVS[UT.WARHEAD] = 'MIRV-Sprengköpfe'; SAMVS[UT.RECON] = 'Aufklärer';
+  function samText(cls, lv) {
+    const u = { level: lv, cls: cls, owner: game.human };
+    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit';
+    const Z = game.samZones(u);
+    return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
+  }
+  function levelText(type, lv, cls) {
+    if (type === UT.SAM && game.lang && PIX) return samText(cls || 0, lv);
     if (type === UT.CITY) return 'Truppen-Limit +' + 25 * lv + 'K';
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -1091,7 +1107,7 @@
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(c.b.note) + '">' +
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(noteOf(c.b)) + '">' +
         '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
@@ -1738,8 +1754,8 @@
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
-        '<small>Jetzt: ' + levelText(near.type, near.level) + '</small>' +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1) + '</small>') + '</div></div>' + btns + '</div>';
+        '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -1754,7 +1770,7 @@
         note = !s.any ? 'Dafür brauchst du ein Raketensilo' + (game.lang && game.subCan(h, b.t) ? ' oder ein U-Boot' : '') : h.gold < cost ? 'Zu wenig Gold' : 'Ziel wählen und abfeuern';
       } else {
         const c = game.buildCheck(h, real(b.t).u, tile, real(b.t).cls);
-        ok = c.ok; note = c.ok ? b.note : c.why; cost = c.cost;
+        ok = c.ok; note = c.ok ? noteOf(b) : c.why; cost = c.cost;
       }
       const have = ownBadge(h, b.t);
       // a warship laid up in a port sails out first; a second button builds a new one all the same

@@ -215,6 +215,20 @@
   }
   G.NEUES = [
     {
+      n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, pixel: true,
+      text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen blauen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Auf jedem Kreis steht ein kleines Zeichen. Kann eine Raketenabwehr noch nichts abfangen, ist ihr Kreis grau mit einem Schloss. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.SAM, 128, 26, 8], [4.5, 176, 26, 6], [UT.CITY, 150, 24, 10], [UT.CITY, 100, 16, 5], [UT.SILO, 206, 16, 6]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.SILO, 128, 180, 20], [UT.SILO, 176, 180, 20], [UT.SAM, 150, 166, 6], [4.5, 206, 170, 5], [UT.CITY, 110, 172, 6]] }],
+      allow: ALL, quest: none, events: [],
+      loop: [2, 7, function (Q, k) {
+        const g = Q.g, foe = Q.foe[0], s = Q.me.units.find(function (u) { return u.type === UT.SAM && !u.cls; }); if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        const r = s ? g.samReach(s, UT.CRUISE, foe) : 10;
+        Q.fire(foe, UT.CRUISE, 128 + Math.round(k % 2 ? r * 0.8 : -r * 0.8), 28); if (k % 3 === 1) Q.fire(foe, UT.SRBM, 130, 30); if (k % 3 === 2) Q.fire(foe, UT.ATOM, 172, 32);
+      }],
+      look: function (v) { v.reachKind = UT.SAM; }
+    },
+    {
       n: 261, date: '26.12.2026', title: 'Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff', lang: true, pixel: true,
       text: 'Fliegt ein feindlicher Bomber nahe an deinem Flugplatz oder Träger vorbei, steigt ein Abfangjäger auf, holt ihn ein und schiesst ihn ab. Der gelbe Ring um einen ausgewählten Flugplatz zeigt, wie nah. Und Schiffe fahren im Verband: Wähle eines oder mehrere aus und klicke dann ein anderes eigenes Schiff an, sie folgen ihm und halten ihren Platz. Hier fahren Zerstörer, U-Boot und Schlachtschiff mit dem Träger. Schicke den Träger irgendwohin, die anderen kommen mit. Ein eigener Befehl löst ein Schiff wieder.',
       map: STRAIT,

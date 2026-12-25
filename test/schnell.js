@@ -30,6 +30,7 @@ const TESTS = [
   ['flug', ['test/flug.js'], false],
   ['fahrt', ['test/fahrt.js'], false],
   ['verband', ['test/verband.js'], false],
+  ['abwehr', ['test/abwehr.js'], false],
   ['posture', ['test/posture.js'], true],
   ['pfeile', ['test/pfeile.js'], true],
   ['kampf', ['test/kampf.js'], true],

@@ -1762,6 +1762,39 @@
     }
     ctx.stroke();
   };
+  // «Langes Spiel», pixel version (27.12.2026): the circles of the air defence. Every kind of weapon it stops has its
+  // own circle, with a small sign on it, from the rule of the game (Game.samZones): violet the cruise missile, orange
+  // the fast short-range missile, blue the nuclear weapons and the recon plane.
+  const ZICON = {}; ZICON[UT.CRUISE] = 'cruise'; ZICON[UT.SRBM] = 'srbm'; ZICON[UT.ATOM] = 'atom'; ZICON[UT.HYDRO] = 'hydro'; ZICON[UT.WARHEAD] = 'mirv'; ZICON[UT.RECON] = 'recon';
+  function ZCOL(types) { return types[0] === UT.CRUISE ? '205,150,255' : types[0] === UT.SRBM ? '255,170,84' : '110,200,255'; }
+  // a dark pill with the signs, on the line of circle c: at its top, or further round where another circle of the
+  // same kind covers it or another pill stands
+  const ZAT = [-1.5708, -0.8, -2.35, 0.3, 2.85, 1.5708, 0.9, 2.2];
+  function zoneSign(ctx, c, all, put, cw, ch) {
+    const list = c.sign === 'lock' ? ['lock'] : c.sign.map(function (t) { return ZICON[t]; }), s = 17, w = list.length * (s + 2) + 6, h = s + 6;
+    for (const a of ZAT) {
+      const x = Math.round(c.x + Math.cos(a) * c.r), y = Math.round(c.y + Math.sin(a) * c.r);
+      if (x < w || y < h || x > cw - w || y > ch - h) continue;
+      if (put.some(function (q) { return Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < h + 3; })) continue;
+      if (!c.main && all.some(function (o) { return o !== c && o.grp === c.grp && Math.hypot(o.x - x, o.y - y) < o.r - 1; })) continue;
+      put.push([x, y, w]);
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(x - w / 2, y - h / 2, w, h);
+      ctx.fillStyle = 'rgba(12,18,27,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgb(' + c.col + ')'; ctx.stroke();
+      ctx.fillStyle = '#fff'; for (let i = 0; i < list.length; i++) glyph(ctx, list[i], x - w / 2 + 4 + (i + 0.5) * (s + 2) - 0.5, y, s);
+      return;
+    }
+  }
+  // the circles of one launcher, whole (a plan of one, an incoming weapon); only: just this weapon's
+  function zoneRings(ctx, g, u, x, y, z, p, only, put, cw, ch) {
+    let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); });
+    const L = Z.map(function (q) { return { x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: true, grp: '', sign: q.types }; });
+    if (!L.length && !only) L.push({ x: x, y: y, r: g.samRange(u) * z, col: '170,180,192', main: true, grp: '', sign: 'lock' });
+    for (const c of L) {
+      ctx.beginPath(); ctx.arc(x, y, c.r, 0, 6.2832); ctx.fillStyle = 'rgba(' + c.col + ',0.09)'; ctx.fill();
+      ctx.setLineDash([8, 6]); ctx.lineWidth = 1.9; ctx.strokeStyle = 'rgba(' + c.col + ',0.8)'; ringStroke(ctx, true); ctx.setLineDash([]);
+    }
+    for (const c of L) zoneSign(ctx, c, L, put, cw, ch);
+  }
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
@@ -1824,6 +1857,12 @@
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
+      if (PIXV && u.type === UT.SAM && u.cls !== 2) {   // one circle for each kind of weapon it stops, exactly where it does (samZones)
+        const Z = g.samZones(u), main = u === sel || (!sel && u === hov);
+        if (!Z.length) cs.push({ x: x, y: y, r: r, col: '170,180,192', main: false, grp: 'none', sign: main ? 'lock' : '' });
+        for (const q of Z) if (q.r * z >= 3) cs.push({ x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: main, grp: q.types.join(), sign: q.types });
+        continue;
+      }
       const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
@@ -1836,10 +1875,11 @@
       for (let j = 0; j < cs.length; j++) {
         if (j === i) continue;
         const o = cs[j], dx = o.x - c.x, dy = o.y - c.y, d2 = dx * dx + dy * dy;
+        if (o.grp !== c.grp) continue;   // (the circles against different weapons are lines of their own)
         if (d2 < (o.r + c.r) * (o.r + c.r)) near.push(o);
       }
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
-      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
+      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : c.grp ? 0.75 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
       // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
@@ -1865,6 +1905,12 @@
       }
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
+    }
+    // the signs on the circles: what is shot down inside; a crowd of launchers: only where there is room
+    if (cs.some(function (c) { return c.sign; })) {
+      const put = []; ctx.setLineDash([]);
+      cs.sort(function (a, b) { return (b.main ? 1 : 0) - (a.main ? 1 : 0); });
+      for (const c of cs) if (c.sign && (c.main || c.r > 26)) zoneSign(ctx, c, cs, put, cw, ch);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.lang && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
@@ -2015,7 +2061,8 @@
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky,
       // a cloaking tower the few buildings around it that it hides
-      const reach = t === UT.DEFENSE ? R.defense : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      if (PIXV && !bad && (t === UT.SAM || t === 4.5)) zoneRings(ctx, g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }, x, y, z, null, null, [], this.cw, this.ch);
+      const reach = t === UT.DEFENSE ? R.defense : PIXV && t === UT.SAM ? 0 : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -5645,12 +5692,12 @@
   View.prototype.drawIncoming = function (ctx, g, z, ox, oy, alpha, now) {
     const h = g.human;
     if (!h || !g.nukes.length) return;
-    let threat = false;
+    let threat = false; const by = PIXV ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
       if (!u.active || u.owner === h || g.friendly(u.owner, h) || u.type === UT.LASER) continue;
-      if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; break; }
+      if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; if (!by) break; let s = by.get(u.owner); if (!s) by.set(u.owner, s = []); const t = u.type === UT.MIRV ? UT.WARHEAD : u.type; if (s.indexOf(t) < 0) s.push(t); }
     }
-    if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self');
+    if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
       if (!u.active || u.type === UT.LASER || fogBomb(g, u)) continue;
@@ -7140,15 +7187,19 @@
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(' + rgb + ',' + al.toFixed(3) + ')'; ctx.stroke();
   }
   // Reach of every air defence in sight. `only` limits it to the player's own.
-  View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only) {
-    const h = g.human, hostile = [];
+  View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only, by) {
+    const h = g.human, hostile = [], put = [];
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || hid(g, u)) continue;
       const rel = h && u.owner === h ? 'self' : h && h.allies.has(u.owner.id) ? 'ally' : 'enemy';
       if (rel === 'enemy') hostile.push(u);
       if (only && rel !== only) continue;
-      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = g.samRange(u) * z;
+      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; let r = g.samRange(u) * z;
       if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      if (PIXV) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
+        if (by instanceof Map) { for (const e of by) zoneRings(ctx, g, u, x, y, z, e[0], e[1], put, this.cw, this.ch); continue; }
+        if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
+      }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.05)'; ctx.fill();
       dashRing(ctx, x, y, r, REL[rel], 0.8, now, 14, 1.5);
@@ -7160,7 +7211,7 @@
   View.prototype.drawAim = function (ctx, g, z, ox, oy, now) {
     const a = this.aim, W = g.W, h = g.human, R = g.R;
     const tx = (a.tile % W + 0.5) * z + ox, ty = (((a.tile / W) | 0) + 0.5) * z + oy;
-    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null);
+    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null, a.type === UT.MIRV ? UT.WARHEAD : a.type);
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     if (a.silo) {
       const sx = (a.silo.x + 0.5) * z + ox, sy = (a.silo.y + 0.5) * z + oy;
@@ -7173,7 +7224,7 @@
         const q = i / n, gx = a.silo.x + (ax - a.silo.x) * q, gy = a.silo.y + (ay - a.silo.y) * q;
         let danger = false;
         if (a.type !== UT.MIRV) for (const u of hostile) {
-          const sr = g.samRange(u) * (a.type === UT.CRUISE ? 0.5 : 1);
+          const sr = PIXV ? g.samReach(u, a.type, h) : g.samRange(u) * (a.type === UT.CRUISE ? 0.5 : 1);
           if ((gx - u.x) * (gx - u.x) + (gy - u.y) * (gy - u.y) <= sr * sr) { danger = true; break; }
         }
         pts.push([sx + (tx - sx) * q, sy + (ty - sy) * q - Math.sin(Math.PI * q) * lift]);

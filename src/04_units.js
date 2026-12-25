@@ -1481,6 +1481,27 @@
   // fast that a launcher has only a quarter of its reach for it.
   G.lowFly = function (type) { return type === UT.CRUISE || type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO; };
   G.seenAt = function (type) { return type === UT.SRBM ? G.LANG.srbmSeen : type === UT.STEALTH ? G.LANG.stealthSeen : G.lowFly(type) ? G.CRUISE_RANGE : 1; };
+  // How near a weapon of player p (left out: without «Hyperschall») has to come to a launcher that reaches sr. The one
+  // rule for shooting (tickSam), for the warning (samsOnPath) and for every circle on the map (samReach, samZones).
+  Game.prototype.seenShare = function (sr, type, p) {
+    return sr * G.seenAt(type) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
+  };
+  // the circle in which launcher u (or a plan of one: level, cls, owner) shoots down that weapon now, 0: never
+  Game.prototype.samReach = function (u, type, p) {
+    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p) : 0;
+  };
+  // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
+  const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
+  Game.prototype.samZones = function (u, p) {
+    const out = [];
+    for (const t of SAM_VS) {
+      const r = this.samReach(u, t, p);
+      if (!r) continue;
+      const o = out.find(function (q) { return q.r === r; });
+      if (o) o.types.push(t); else out.push({ r: r, types: [t] });
+    }
+    return out.sort(function (a, b) { return b.r - a.r; });
+  };
   Game.prototype.tickSam = function (u) {
     if (!this.nukes.length) return;
     const T = this.ticks, sr = this.samRange(u);
@@ -1490,7 +1511,7 @@
         if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
         if (n.type === UT.STEALTH && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
-        if (!this.samSolve(u, n, sr * G.seenAt(n.type) * (this.lang && (n.type === UT.CRUISE || n.type === UT.SRBM) && this.has(n.owner, 'hyper') ? G.LANG.hyperSeen : 1))) continue;
+        if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner))) continue;
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
@@ -1533,11 +1554,10 @@
   Game.prototype.samsOnPath = function (p, sx, sy, dx, dy, type) {
     const out = [];
     if (type !== undefined && !G.canIntercept(type) && !(this.lang && G.LANG_WEAPON(type))) return out;
-    const f = type === undefined ? 1 : G.seenAt(type);
     for (const u of this.structAt.values()) {
       if (u.type === UT.SAM && this.lang && type !== undefined && !this.samCan(u, type)) continue;
       if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p) || this.hiddenFrom(u, p)) continue;   // a hidden one is a surprise
-      const sr = this.samRange(u) * f, r2 = sr * sr;
+      const sr = type === undefined ? this.samRange(u) : this.seenShare(this.samRange(u), type, p), r2 = sr * sr;
       for (let i = 0; i <= 40; i++) {
         const x = sx + (dx - sx) * i / 40, y = sy + (dy - sy) * i / 40;
         if ((x - u.x) * (x - u.x) + (y - u.y) * (y - u.y) <= r2) { out.push(u); break; }

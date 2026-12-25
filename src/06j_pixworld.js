@@ -1006,8 +1006,9 @@ vec4 fogged(ivec2 p, vec4 c) {
   float s = 1.0 - smoothstep(0.08, 0.92, seen((vec2(uA0 + p) + 0.5) / uK / uCS - 0.5));
   if (s <= 0.0) return c;
   vec4 c0 = c;
-  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uTint * 0.25;
-  float ca = uLv > 0 ? c.a : c.a * 0.33, A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
+  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uFill == 1 ? uFillA : uTint * 0.25;
+  float ca = uLv > 0 || uFill == 1 ? c.a : c.a * 0.33,   // (27.12.2026: with «Länder einfärben» the colour stays in the fog too, before it went away up close)
+    A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
   return vec4(mix(c0.rgb * c0.a, mix(c.rgb, uFogC, uFogA / A) * A, s) / a, a);
 }
 void main() {
