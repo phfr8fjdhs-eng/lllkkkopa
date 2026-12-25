@@ -1,0 +1,119 @@
+// Who owns how much land and gold, minute by minute: a whole round on the Earth as the pixel page starts
+// it («Langes Spiel», cells, 600 bots, all nations), with a scripted player (the one of test/durchspielen.js).
+// Without a browser, no worker, so the numbers are the rules alone.
+//   node --max-old-space-size=4096 test/land.js [minutes=60] [seed=7] [bots=600]
+//   SPIELER=stark a player who plays well (default: the plain one)
+//   REWORK=0 the switch off, FREI=1 a start with much free land around, SETS='{"growBots":2}' numbers of G.LANG for this run,
+//   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
+const fs = require('fs'), path = require('path');
+const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(root, 'src', f));
+const G = globalThis.G, UT = G.UT, PT = G.PT;
+const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
+const MIN = +(process.argv[2] || 60), SEED = +(process.argv[3] || 7), BOTS = +(process.argv[4] || 600);
+Object.assign(G.LANG, JSON.parse(process.env.SETS || '{}'));
+if (process.env.PATCH) new Function('G', process.env.PATCH)(G);   // PATCH: code run before the game, to try a rule
+async function gray(b64) {
+  const r = await sharp(Buffer.from(b64, 'base64'), { limitInputPixels: false }).raw().toBuffer({ resolveWithObject: true });
+  const ch = r.info.channels, n = r.info.width * r.info.height, out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) out[i] = r.data[i * ch];
+  return out;
+}
+(async () => {
+  const def = JSON.parse(fs.readFileSync(path.join(root, 'build', 'erde.json'), 'utf8'));
+  const map = G.buildWorld(def, await gray(def.png), await gray(def.mag), await gray(def.hgt), { isles: true });
+  const g = new G.Game(map, { seed: SEED, bots: BOTS, difficulty: +(process.env.DIFF || 1), spawnTicks: 50, nations: true, lang: true, zellen: true, rework: process.env.REWORK !== '0', pixel: true, kampf: 'grenzland', pfeile: true, bahn: true, hafen: true });
+  g.setup({ name: 'Ich', color: [208, 92, 84] });
+  // the start: middle of Europe, or of many tiles the one with most free land around
+  const W = g.W; let best = -1;
+  if (process.env.FREI) {
+    let q = SEED * 31 + 7, top = -1;
+    for (let k = 0; k < 4000; k++) {
+      q = (q * 1103515245 + 12345) % 2147483648; const t = Math.floor(q / 2147483648 * g.N);
+      if (!g.canSpawnAt(t) || map.shore[t] || map.coldOf(t) > 1.2) continue;
+      const x = t % W, y = (t - x) / W; let n = 0;
+      for (let dy = -48; dy <= 48; dy += 4) for (let dx = -48; dx <= 48; dx += 4) { const u = (y + dy) * W + x + dx; if (y + dy >= 0 && y + dy < g.H && map.land[u] && !g.owner[u]) n++; }
+      if (n > top) { top = n; best = t; }
+    }
+  } else {
+    const x0 = Math.round((9.2 - G.EARTH_LON0) / 360 * W);
+    for (let y = Math.round(g.H * 0.2); y < g.H * 0.5 && best < 0; y++) for (let dx = 0; dx < 60 && best < 0; dx += 3) { const t = y * W + x0 + dx; if (g.canSpawnAt(t) && !map.shore[t]) best = t; }
+  }
+  g.exec(g.human.id, { k: 'spawn', t: best });
+  // the scripted player: the same code as in test/durchspielen.js
+  const src = fs.readFileSync(path.join(__dirname, 'durchspielen.js'), 'utf8');
+  const think = src.slice(src.indexOf('S.think = () => {'), src.indexOf('// what a person reads'));
+  const S = { turn: 0, orders: {}, deny: {} };
+  let q = SEED * 7919 + 1;
+  const rnd = (n) => { q = (q * 1103515245 + 12345) % 2147483648; return Math.floor(q / 2147483648 * n); };
+  const order = (c) => { S.orders[c.k] = (S.orders[c.k] || 0) + 1; const why = g.exec(g.human.id, c); if (why) { const k = c.k + ': ' + why; S.deny[k] = (S.deny[k] || 0) + 1; } };
+  G.debug = { game: g };
+  new Function('S', 'G', 'rnd', 'order', think)(S, G, rnd, order);
+
+  // SPIELER=stark: plays as a good person would: free land at once and all the time, then the weakest bots,
+  // then nations it clearly outweighs, several at a time; every coin into cities, factories and ports
+  if (process.env.SPIELER === 'stark') S.think = function () {
+    const h = g.human, max = g.maxTroops(h), nb = g.neighbors(h), full = h.troops / max;
+    const near = new Map();
+    for (const b of h.border) for (const n of [b - 1, b + 1, b - W, b + W]) if (n >= 0 && n < g.N && map.land[n] && g.owner[n] !== h.id && !near.has(g.owner[n])) near.set(g.owner[n], n);
+    const on = (id) => h.out.some((a) => a.active && a.tid === id);
+    const strike = (id, r) => order({ k: 'strike', t: near.get(id), r: Math.max(0.05, Math.min(0.8, r)) });
+    for (const a of h.inc) if (a.active && near.has(a.a.id) && !on(a.a.id) && a.a.type !== PT.BOT && full > 0.15) { strike(a.a.id, a.troops * 1.3 / h.troops); break; }
+    if (near.has(0) && !on(0) && full > 0.12) strike(0, 0.35);
+    const foes = [...nb.ids].map((id) => g.players[id]).filter((p) => p.alive && near.has(p.id) && !on(p.id) && !g.friendly(h, p));
+    const bots = foes.filter((p) => p.type === PT.BOT).sort((a, b) => a.troops - b.troops), nats = foes.filter((p) => p.type !== PT.BOT).sort((a, b) => a.troops - b.troops);
+    const wars = h.out.filter((a) => a.active && a.tid).length, L = G.LANG, dear = h.gold < 60000;
+    if (bots[0] && wars < 3 && full > 0.3 && h.troops * 0.5 > bots[0].troops * 1.4 && !dear) strike(bots[0].id, bots[0].troops * 1.8 / h.troops);
+    else if (!bots.length && nats[0] && wars < 2 && full > 0.45 && h.troops * 0.6 > nats[0].troops * 1.3 && !dear && g.ticks >= g.immuneUntil) strike(nats[0].id, nats[0].troops * 1.6 / h.troops);
+    const inner = () => { for (let k = 0; k < 60; k++) { const t = (h.y0 + rnd(h.y1 - h.y0 + 1)) * W + h.x0 + rnd(h.x1 - h.x0 + 1); if (g.owner[t] === h.id && !h.border.has(t)) return t; } return -1; };
+    const c = h.cnt, cities = h.units.filter((u) => u.type === UT.CITY && u.built).sort((a, b) => b.level - a.level), need = g.uniNeed(h), unis = h.units.filter((u) => u.uni).length;
+    const spare = h.gold - 80000;
+    const site = cities.find((u) => !u.uni && u.level >= need.lv);
+    if (unis < 1 && cities.length && !site) { if (spare > g.cost(h, UT.CITY)) order({ k: 'up', t: cities[0].tile, n: 1 }); } else if (unis < 1 && site) { if (spare > need.cost) order({ k: 'uni', t: site.tile }); } else {
+      const want = c[UT.PORT] < 1 ? UT.PORT : c[UT.FACTORY] < Math.min(4, c[UT.CITY] * 0.7) ? UT.FACTORY : c[UT.PORT] < Math.min(5, c[UT.CITY] / 2) ? UT.PORT : UT.CITY;
+      if (spare > g.cost(h, want)) {
+        if (want === UT.CITY && cities.length >= 6) { const u = cities[cities.length - 1]; order({ k: 'up', t: u.tile, n: 1 }); }
+        else { let t = -1; if (want === UT.PORT) { const sh = [...h.border].filter((b) => map.shore[b]); if (sh.length) t = sh[rnd(sh.length)]; else t = -2; } if (t === -1) t = inner(); if (t >= 0) order({ k: 'build', u: want, t: t }); else if (want === UT.PORT && spare > g.cost(h, UT.CITY)) { const v = inner(); if (v >= 0) order({ k: 'build', u: UT.CITY, t: v }); } }
+      }
+    }
+    if (unis && (h.lab || []).length < unis) { const open = G.TECH.filter((t) => !g.has(h, t.id) && !(h.lab || []).some((r) => r.id === t.id) && !g.techWhy(h, t.id)); if (open.length) order({ k: 'research', id: open[rnd(open.length)].id }); }
+  };
+
+  const den = map.landTiles, pc = (n) => (n / den * 100).toFixed(1).padStart(5), M = (v) => (v / 1e6).toFixed(2);
+  const real = g.players.filter((p) => p && p.type !== PT.BOT), was = new Map(), st = new Map(), dead = [];
+  for (const p of real) st.set(p.id, { inc: 0, out: 0, war: 0, loot: 0, base: 0 });
+  const first = {}, t0 = Date.now();
+  let deadSeen = new Set(), launches = {};
+  const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type <= UT.MIRV) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
+  console.log('Land ' + den + ' Felder, ' + g.players.filter((p) => p && p.type === PT.BOT).length + ' Bots, ' + (real.length - 1) + ' Nationen, Startwert ' + SEED + (process.env.SETS ? ' ' + process.env.SETS : '') + (process.env.PATCH ? ' ' + process.env.PATCH : ''));
+  const M0 = () => (g.ticks - g.playStart) / 600;
+  let line = 1;
+  for (let i = 0; i < 1e6 && M0() < MIN; i++) {
+    for (const p of real) was.set(p.id, p.gold);
+    g.tick(); g.dirtyN = 0; g.dirtyFlag.fill(0); g.events.length = 0;
+    if (g.phase !== 'play') continue;
+    for (const p of real) { const d = p.gold - was.get(p.id), s = st.get(p.id); if (d > 0) s.inc += d; else s.out -= d; if (p.alive) s.base += g.goldRate(p); }
+    if (g.ticks % 20 === 0 && g.human.alive) S.think();
+    if (g.ticks % 50 === 0) for (const p of real) {
+      const s = p.tiles / den;
+      for (const lim of [1, 2, 5, 10, 20]) if (s >= lim / 100 && !first[lim]) first[lim] = p.name + ' Min ' + M0().toFixed(1);
+      if (!p.alive && !deadSeen.has(p.id) && M0() > 0.2) { deadSeen.add(p.id); dead.push(M0()); if (p === g.human) console.log('   >> Spieler ausgeschieden nach Min ' + M0().toFixed(1)); }
+    }
+    if (M0() < line && !g.winner) continue;
+    const step = line < 6 ? 1 : line < 12 ? 2 : 4, m = line; line += step;
+    const al = g.players.filter((p) => p && p.alive), nat = al.filter((p) => p.type !== PT.BOT).sort((a, b) => b.tiles - a.tiles), bot = al.filter((p) => p.type === PT.BOT);
+    const sum = (l) => l.reduce((s, p) => s + p.tiles, 0), gold = nat.map((p) => p.gold).sort((a, b) => a - b), h = g.human;
+    const span = m < 2 ? 1 : m <= 6 ? 1 : m <= 12 ? 2 : 4;
+    console.log(`Min ${String(m).padStart(2)} | frei ${pc(den - sum(al))} % | Bots ${String(bot.length).padStart(3)} mit ${pc(sum(bot))} % | Reiche ${String(nat.length).padStart(2)} | Top 5 ${pc(sum(nat.slice(0, 5)))} % | Gold Mitte ${M(gold[gold.length >> 1])}, reichstes ${M(gold[gold.length - 1])} Mio | ${((Date.now() - t0) / 1000) | 0} s`);
+    const show = nat.slice(0, 4); if (h.alive && !show.includes(h)) show.push(h);
+    for (const p of show) {
+      const s = st.get(p.id), loot = (p.lootTotal || 0) - s.loot, war = (p.warSum || 0) - s.war;
+      console.log(`      ${(p.name + (p === h ? ' *' : '')).slice(0, 18).padEnd(18)} ${pc(p.tiles)} % Gold ${M(p.gold).padStart(7)} | pro Min +${M(s.inc / span)} (Grund ${M(s.base / span)}, Beute ${M(loot / span)}) −${M(s.out / span)} (Krieg ${M(war / span)}) | Truppen ${(p.troops / 1e4).toFixed(0)}K von ${(g.maxTroops(p) / 1e4).toFixed(0)}K | St ${p.cityLv} Fa ${p.cnt[UT.FACTORY]} Ha ${p.cnt[UT.PORT]} Schiffe ${p.cnt[UT.WARSHIP]} Forsch ${G.TECH.filter((t) => g.has(p, t.id)).length}`);
+    }
+    for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
+    if (g.winner) { console.log('Sieger ' + g.winner.name + ' nach ' + M0().toFixed(1) + ' min'); break; }
+  }
+  console.log('Zuerst über … % Land: ' + JSON.stringify(first));
+  dead.sort((a, b) => a - b); console.log('Reiche ausgeschieden: ' + dead.length + ', Minuten ' + dead.map((x) => x.toFixed(0)).join(' '));
+  console.log('Atomwaffen ' + JSON.stringify(launches) + ' | Befehle ' + JSON.stringify(S.orders) + ' | abgelehnt ' + JSON.stringify(S.deny));
+})().catch((e) => { console.error(e); process.exit(1); });
