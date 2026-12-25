@@ -228,6 +228,18 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 273, date: '25.12.2026', title: 'Rohstoffe direkt abbauen, Anlagen als Bilder', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 60, 'auto', [['oel', 40, 45], ['kohle', 40, 95]]],
+        ['GK', 'Goldküste', 60, 98, 'auto', [['gold', 78, 45], ['korn', 78, 95]]],
+        ['WL', 'Waldland', 98, 240, 'auto', [['holz', 116, 45], ['wasser', 116, 95], ['wein', 154, 45], ['vieh', 154, 95], ['gas', 192, 70]]]],
+      text: 'Tippe auf ein Vorkommen in deinem Land: Die Karte mit dem Knopf zum Bauen und Ausbauen erscheint direkt dort. In der Pixel-Version steht dann ein Bohrturm, eine Mine, ein Staudamm, eine Farm oder eine andere Anlage auf der Karte und wächst mit der Stufe. Beim Erdgas ganz rechts fehlt sie noch: Probiere es aus.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [116, 70, 6],
+      events: [[1, function (Q) { for (let i = 0; i < 8; i++) for (let k = 0; k <= i % 4; k++) { Q.g.dig(Q.me, i); if (k < i % 4) Q.g.dg.at[i] = 0; } }]]
+    },
+    {
       n: 272, date: '25.12.2026', title: 'Rohstoffe jetzt auch im «Langen Spiel»', lang: true, markt: [
         ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
         ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
