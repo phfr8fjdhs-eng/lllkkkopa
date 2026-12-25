@@ -258,6 +258,14 @@
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
     warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    // Plan 6, step 1 (25.12.2026, doku/plan-6-wirtschaft.md). War costs at least warShare of the own income x
+    // troops in attacks / room for troops: a rich realm pays more for the same war (the average income
+    // of incomeSecs seconds, without loot: p.income, langIncome). Taking back from the one who began the war
+    // costs warBack of it for backTicks after each loss.
+    // Home guard: where the army of a realm is more than `guard` times all attacks on it together, each of them
+    // melts: guardRate of its troops a second for every 1 more. A planned arrow (prep) stands guardPrep more.
+    warShare: 0.8, incomeSecs: 180, warBack: 0.5, backTicks: 1800,
+    guard: 5, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)
@@ -1431,7 +1439,7 @@
       a.out.push(at);
       if (t) {
         t.inc.push(at);
-        if (t === this.human && this.ticks - (a.warnAt || -999) > 300) {
+        if (t === this.human && !this.lang && this.ticks - (a.warnAt || -999) > 300) {   // («Langes Spiel»: homeGuard)
           a.warnAt = this.ticks; this.say(a.name + ' greift dich an', 'bad');
           this.emit({ k: 'raid', id: a.id });   // the interface sounds the alarm
         }
@@ -1550,6 +1558,7 @@
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
     if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
+    if (t && this.lang && this.homeGuard(at, a, t)) return;   // plan 6: hopelessly small attacks melt
     const own = this.owner, map = this.map, mg = map.mag, W = this.W, H = this.H, aid = a.id;
     // plan 5, cells: on free land the budget grows with the front, and a front of cells is about a
     // tenth longer than one of tiles (test/kampf.js zellen): counted at G.LANG.cellFront of it
@@ -1723,6 +1732,7 @@
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
+      if (t && t.warBy && t.warBy[aid]) this.warLost(t, a);   // plan 6: what is taken back costs less
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
       if (cc >= 0) {
@@ -2185,7 +2195,9 @@
       if (!p.alive) continue;
       p.troops += this.troopGrowth(p);
       if (p.troops < 0) p.troops = 0;
-      p.gold += this.goldRate(p);
+      const rate = this.goldRate(p);
+      p.gold += rate;
+      if (this.lang) p.earn = (p.earn || 0) + rate;
     }
     if (this.opts.infiniteGold) for (let i = 0; i < this.humans.length; i++) if (this.humans[i].alive) this.humans[i].gold = 1e9;
     // option «Alle Forschung» (Langes Spiel): every step of the research tree done for the human players

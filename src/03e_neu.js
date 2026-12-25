@@ -228,6 +228,36 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 288, date: '25.12.2026', title: 'Langes Spiel: Reiche zahlen mehr für den Krieg', lang: true,
+      text: 'Ein Angriff kostet mindestens einen Teil deines Einkommens: mit der halben Armee 40 %, mit der ganzen 80 %. Wer viel verdient, zahlt also mehr als bisher, wer wenig hat, gleich viel. Hat der andere angefangen und dir Land genommen, kostet das Zurückholen nur die Hälfte. Hier greift Varnholm an, danach holst du dir das Land zurück. Oben links siehst du die Kosten.',
+      map: { w: 260, h: 160, seed: 1288, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 130, 160], troops: 900000, gold: 9000000, build: [[UT.CITY, 80, 80, 8], [UT.CITY, 95, 50, 5]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 80, box: [130, 0, 260, 160], troops: 900000 }],
+      allow: ALL, quest: none, cam: [130, 80, 4],
+      loop: [3, 20, function (Q, k) {
+        const g = Q.g, me = Q.me, f = Q.foe[0];
+        if (k < 3) { me.war = {}; f.war = {}; }   // (a level starts at war: here Varnholm begins it)
+        me.income = 100000; me.gold = Math.max(me.gold, 9000000);   // a rich realm: 6 million a minute
+        me.troops = Math.max(me.troops, 900000); f.troops = Math.max(f.troops, 900000);
+        if (k % 2) g.attack(me, f.id, me.troops * 0.5, -1, -1, 0); else g.attack(f, me.id, f.troops * 0.35, -1, -1, 0);
+      }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet.', el: '#warBox' }]
+    },
+    {
+      n: 287, date: '25.12.2026', title: 'Langes Spiel: Kleine Angriffe sterben von selbst', lang: true,
+      text: 'Hast du mehr als fünfmal so viele Truppen wie alle Angriffe auf dich zusammen, reibt deine Heimatabwehr sie in wenigen Sekunden auf. Du musst nichts klicken, und es gibt keinen Alarm mehr dafür. Hier greift Brenna alle 20 Sekunden mit wenigen Truppen an und kommt nicht weit. Dazwischen greift Varnholm ernsthaft an: Dann kommt der Alarm.',
+      map: { w: 260, h: 160, seed: 1287, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 130, 160], troops: 1000000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Brenna', x: 175, y: 45, box: [130, 0, 260, 80], troops: 400000 }, { name: 'Varnholm', x: 175, y: 115, box: [130, 80, 260, 160], troops: 900000 }],
+      allow: ALL, quest: none, cam: [130, 80, 4],
+      loop: [3, 10, function (Q, k) {
+        const g = Q.g, me = Q.me, f = Q.foe[k % 2];
+        me.troops = Math.max(me.troops, 1000000); f.gold = Math.max(f.gold, 5000000);
+        f.troops = Math.max(f.troops, 900000);
+        g.attack(f, me.id, k % 2 ? 350000 : 50000, -1, -1, 0);
+      }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
@@ -834,15 +864,15 @@
       n: 229, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
       text: 'Eine Nation auf einer anderen Insel schickte dir bisher etwa alle 20 Sekunden ein Boot, ohne Pause. Jetzt schickt sie dir höchstens alle 2 Minuten eines. Greifst du sie an, schlägt sie zurück, auch öfter, aber nur mit so vielen Truppen, wie dein grösster Angriff hatte: Sie drängt dich ein wenig zurück, ihr fresst euch nicht gegenseitig auf. Eine Minute nach deinem letzten Angriff hat sie sich beruhigt. Mit Nachbarn an Land ändert sich nichts. Hier landest du alle 2 Minuten auf Tunesien, und Tunesien antwortet mit einem kleinen Boot.',
       map: { w: 200, h: 120, seed: 1229, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
-      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 600000, gold: 300000 },
+      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 250000, gold: 300000 },
       foes: [{ name: 'Tunesien', x: 150, y: 60, box: [100, 0, 200, 120], troops: 300000, ai: 1 }],
       allow: ALL, quest: none, cam: [100, 60, 2],
       loop: [6, 30, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
         const g = Q.g, me = Q.me, own = g.owner, W = g.W;
         // the own island stays whole (the scene starts over), what Tunesien took goes back
         for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W < 100 && g.map.land[t]) g.conquer(me, t);
-        me.troops = Math.max(me.troops, 600000);
-        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 20000);
+        me.troops = 250000;
+        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 100000);   // (25.12.2026: 20000 would only melt, the home guard)
       }]
     },
     {

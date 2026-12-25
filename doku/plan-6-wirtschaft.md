@@ -1,6 +1,6 @@
 # Plan 6: Geld, Rohstoffe, teure Waffen (Langes Spiel)
 
-Stand 25.12.2026. **Nur ein Plan, nichts davon ist gebaut.** Er baut auf `plan-4-wirtschaft.md`, `plan-luft-see.md`, `forschung-entwurf.md` und `markt.md` auf. Die Messungen der Sitzung `claude/confident-gates-cqh517` (`doku/notizen-geld-land-bots.md` dort) sind eingerechnet.
+Stand 25.12.2026. **Schritt 1 ist gebaut** (Heimatabwehr, Alarm, Kriegskosten; Szenen 287 und 288, `langes-spiel.md`), der Rest ist noch Plan. Er baut auf `plan-4-wirtschaft.md`, `plan-luft-see.md`, `forschung-entwurf.md` und `markt.md` auf. Die Messungen der Sitzung `claude/confident-gates-cqh517` (`doku/notizen-geld-land-bots.md` dort) sind eingerechnet.
 
 ## Das Ziel in fünf Sätzen
 1. Am Anfang ist alles billig und man kann viel davon haben. Später verdient man viel mehr, und jede grosse Anschaffung ist ein Entscheid.
@@ -66,6 +66,7 @@ Sind die Truppen des Verteidigers mehr als **5-mal** so gross wie alle Angriffe 
 | 50 000 | 53 s, 2797 Felder | 25 s, 1996 Felder |
 | 100 000 | 62 s, 7827 Felder | 44 s, 7302 Felder |
 
+- **Gebaut etwas anders** (genaue Zahlen in `aenderungen.md`): Ein Angriff zählt so gross, wie er losging. Darum bleiben grosse Angriffe und Keile noch näher bei heute als in der Tabelle.
 - Ernste Angriffe bleiben fast gleich stark. Mit einer Grenze von 3-mal wären auch grössere Keile zu schwach, darum 5-mal.
 - **Kleine Keile leiden mit:** Ein Keil mit 20 000 gegen 100 000 holt noch ein Drittel. Beim Bauen mit `test/keil.js` und `test/planwert.js` nachstellen, wenn nötig für geplante Pfeile die Grenze höher setzen.
 - **Alarm nur noch, wenn es zählt:** ab einem Fünftel der eigenen Truppen oder wenn eine Stadt bedroht ist. Alles andere steht klein in der Liste.

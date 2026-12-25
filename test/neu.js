@@ -10,6 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  288: (g, s) => { const h = g.human, f = g.lv.foes[0]; if (!h.out.length || !(h.income > 0)) return false; const a = h.out[0].troops, i = h.income; h.income = 0; const base = G.warCost(a, f, g, h); h.income = i; return !!(h.warBy && h.warBy[f.id]) && h.lostTo && h.lostTo[f.id] > 0 && G.warCost(a, f, g, h) > base * 1.2; },   // (25.12.2026: war costs a share of the income, half when taking back)
+  287: (g, s) => { const h = g.human; for (const a of h.inc) { if (a.a === g.lv.foes[0] && g.guardOf(a, h) > 0) s.small = a; if (a.a === g.lv.foes[1] && g.guardOf(a, h) === 0) s.big = 1; } return !!(s.small && !s.small.active && s.big); },   // (25.12.2026: the home guard melts small attacks)
   283: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)
   282: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 60) s.on = 1; else if (s.on && !o) s.off = 1; return !!s.off; },   // (25.12.2026: cut off, a wedge goes home, test/keil.js)
   281: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path && u.path.length > 180),   // (25.12.2026: a long way, shown calmer; on the page only, test/fahrt.js)

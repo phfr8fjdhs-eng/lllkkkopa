@@ -336,6 +336,7 @@
     const pay = this.deliveryPay(p, st, u.len);
     p.gold += pay;
     if (q !== p) q.gold += Math.round(pay / G.BAHN.ally / 2);
+    if (this.lang) { p.earn = (p.earn || 0) + pay; if (q !== p) q.earn = (q.earn || 0) + Math.round(pay / G.BAHN.ally / 2); }
     this.railPaid = (this.railPaid || 0) + pay;
     if (h && (p === h || q === h)) { h.trainGold = (h.trainGold || 0) + pay; h.trainTotal = (h.trainTotal || 0) + pay; }
     this.fx.push({ k: 'coin', x: st.x, y: st.y, t: this.ticks, mine: p === h || q === h, amt: pay });
@@ -368,6 +369,7 @@
       pay = Math.max(5000, (p.allies.has(q.id) ? TRAIN_ALLY : TRAIN_FOREIGN) - worn);
       p.gold += pay; q.gold += pay;
     } else { this.removeUnit(u); return; }
+    if (this.lang) { p.earn = (p.earn || 0) + pay; if (q !== p) q.earn = (q.earn || 0) + pay; }
     // what the railways bring the player is kept apart from the sea trade, so each can be shown
     if (h && (p === h || q === h)) { h.trainGold = (h.trainGold || 0) + pay; h.trainTotal = (h.trainTotal || 0) + pay; }
     this.fx.push({ k: 'coin', x: st.x, y: st.y, t: this.ticks, mine: p === h || q === h, amt: pay });

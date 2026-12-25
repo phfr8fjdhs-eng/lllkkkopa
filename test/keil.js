@@ -30,6 +30,7 @@ for (const zellen of [false, true]) for (const rough of [2, 14]) for (const mode
 // 25.12.2026 (Lenno: «the wedge just stays there though I have lost the land it hangs on»; «much too wide»): how wide a
 // wedge really is, and that it ends within 3 s once the land behind it is lost, but not when only a part of it is
 for (const zellen of [false, true]) for (const cut of ['ganz', 'Rand']) for (const share of [0.5, 0.05]) {
+  G.LANG.guard = share < 0.2 ? 1e9 : 5; G.LANG.guardSolo = share < 0.2 ? 1e9 : 10;   // (25.12.2026: the home guard would melt the small one before the land is cut)
   const L = Object.assign({}, L0, { zellen: zellen, loop: null });
   G.levelDef = ((o) => (n) => (n === 244 ? L : o(n)))(G.levelDef);
   const g = new G.Game(G.levelMap(L), { seed: 2244, level: 244, bots: 0, nations: false, lang: true, zellen: zellen, kampf: 'grenzland', pfeile: true });

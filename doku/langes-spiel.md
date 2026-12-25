@@ -552,6 +552,15 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - Wird der Kessel befreit (ein Feld grenzt wieder an eigenes Land ausserhalb), hält der Rest. Bleiben weniger als 100 Felder vom ganzen Reich, nimmt sie der letzte Nehmer samt Gold (wie bei einem Angriff).
 - Das Halten für 30 s auf «Grenzland» und das sofortige Fallen in «Feste Grenzen» bleiben. Klassisch unverändert. Szene «Änderungen» 212.
 
+## Heimatabwehr und Kriegskosten nach Einkommen (25.12.2026, Plan 6 Schritt 1)
+- **Heimatabwehr** (`guardOf`, `homeGuard` in `src/04c_lang.js`): Hat der Verteidiger mehr als 5-mal (`G.LANG.guard`) so viele Truppen wie alle Angriffe auf ihn zusammen, verliert jeder Angriff zusätzlich 5 % pro Sekunde (`guardRate`) für jedes Mal darüber. Geplante Pfeile halten bis 8-mal aus (`guardPrep`, je nach Reife). Was allein kleiner ist als ein Zehntel (`guardSolo`), stirbt auch dann, wenn daneben ein ernster Angriff läuft.
+- Ein Angriff zählt so gross, wie er losgeschickt wurde, bis er auf ein Viertel geschrumpft ist (`guardKeep`). Sonst würde ein ernster Keil unterwegs plötzlich zerrieben.
+- **Alarm** (roter Rand, Ton, Meldung, Ring auf der Karte) nur noch für Angriffe, die die Heimatabwehr nicht erledigt. Die kleinen stehen in einer Zeile unten («3 kleine Angriffe · die Heimatabwehr erledigt das»). Wächst ein kleiner Angriff zu einem ernsten, kommt der Alarm dann.
+- Wer mit viel zu wenig Truppen angreifen will, sieht das vorher im Streifen oben.
+- **Kriegskosten:** mindestens 80 % (`warShare`) des eigenen Einkommens × Truppen in Angriffen / Platz für Truppen, gegen Bots die Hälfte. Einkommen (`p.income`, `langIncome`): Durchschnitt über 3 Minuten aus Grund, Städten, Handel und Bahn, ohne Beute und Geschenke. Ist der Ansatz pro Truppe (nächster Abschnitt) höher, gilt der.
+- **Zurückholen** kostet die Hälfte (`warBack`), solange der andere den Krieg angefangen hat (`p.warBy`) und einem in den letzten 3 Minuten Land genommen hat (`p.lostTo`).
+- **Nationen** schicken nichts mehr los, was die Heimatabwehr zerreiben würde (`AI.tooFew`), und suchen sich niemanden aus, der mehr als doppelt so stark ist (`AI.tooStrong`). Auf Angriffe antworten sie weiterhin.
+
 ## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
 Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
 - Ein laufender Angriff auf ein Reich kostet 100 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).

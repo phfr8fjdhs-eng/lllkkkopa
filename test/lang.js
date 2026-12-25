@@ -44,6 +44,26 @@ check('Obergrenze pro Sekunde ab ' + G.LANG.capFrom + ' Feldern', near(b.capOf(b
   { const q = (n) => ({ type: PT.NATION, tiles: n, cityLv: 0, cnt: new Array(64).fill(0) });
     check('Land bringt kein Gold (seit 16.12.2026 wieder)', b.goldRate(q(100)) === b.goldRate(q(100000)) && b.goldRate(q(100)) === 100 * G.LANG.gold && a.goldRate(q(100)) === 100); }
 }
+// Plan 6, step 1 (25.12.2026): war costs a share of the income, half when taking back; the home guard
+{
+  const PT = G.PT, L = G.LANG, T = b.ticks, mt = b.maxTroops, nat = { id: 7, type: PT.NATION, tiles: 0 };
+  b.maxTroops = () => 1e6;
+  const p = { type: PT.NATION, tiles: 0, income: 1e5 };
+  check('halbe Armee kostet 40 % des Einkommens', near(G.warCost(5e5, nat, b, p), 1e5 * L.warShare / 2) && near(G.warCost(5e5, { type: PT.BOT }, b, p), 1e5 * L.warShare / 2 * L.warBot));
+  check('Arme zahlen wie bisher', near(G.warCost(5e5, nat, b, { type: PT.NATION, tiles: 0, income: 10 }), G.warCost(5e5, nat, b, { type: PT.NATION, tiles: 0 })));
+  p.lostTo = { 7: T };
+  check('Zurückholen nur billiger, wenn der andere anfing', near(G.warCost(5e5, nat, b, p), 4e4));
+  p.warBy = { 7: 1 };
+  check('Zurückholen kostet die Hälfte', near(G.warCost(5e5, nat, b, p), 2e4));
+  b.maxTroops = mt;
+  const at = (n, sum, prep) => ({ active: true, troops: n, sum: sum || n, prep: prep || 0 }), k = (list, troops) => b.guardOf(list[0], { troops: troops, inc: list });
+  check('Heimatabwehr ab dem Fünffachen', k([at(5e4)], 1e6) > 0 && k([at(2e5)], 1e6) === 0 && k([at(2.1e5)], 1e6) === 0);
+  check('alle Angriffe zählen zusammen', k([at(1.2e5), at(1.2e5)], 1e6) === 0 && k([at(1.2e5)], 1e6) > 0);
+  { const s = at(4e4), l = [s, at(5e5)]; check('ein winziger stirbt auch neben einem ernsten', k(l, 1e6) > 0 && b.guardOf(l[1], { troops: 1e6, inc: l }) === 0); }
+  check('ein ernster Angriff schmilzt nicht unterwegs', k([at(1e5, 4e5)], 1e6) === 0 && k([at(1e4, 4e5)], 1e6) > 0);
+  check('geplante Pfeile halten mehr aus', k([at(1.5e5, 0, 1)], 1e6) === 0 && k([at(1.5e5)], 1e6) > 0);
+  check('klassisch keine Heimatabwehr', a.guardOf(at(10), { troops: 1e6, inc: [at(10)] }) === 0);
+}
 check('Verteidigungsposten grösser', b.R.defense === Math.round(a.R.defense * G.LANG.postR), a.R.defense + ' -> ' + b.R.defense);
 check('Posten schwächer als klassisch (29.11.2026)', b.postMag(1) < a.postMag(1) && b.postSpd(1) < a.postSpd(1) && b.postMag(10) <= G.LANG.defCap[0] * 2, 'Verluste x' + a.postMag(1) + ' -> x' + b.postMag(1) + ', Zeit x' + a.postSpd(1) + ' -> x' + b.postSpd(1));
 // digging in: a cell 2 minutes quiet is fully dug in, a lost tile takes a little of it

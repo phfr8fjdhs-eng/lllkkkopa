@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Heimatabwehr, Alarm, Kriegskosten (25.12.2026, Szenen 287 und 288, Langes Spiel)
+Schritt 1 von `plan-6-wirtschaft.md`. Lenno: «Wenn jemand mit 5000 Truppen angreift und ich habe 100 000, sollen die sofort von selbst sterben.» Regeln und Zahlen stehen in `langes-spiel.md`.
+- **Gemessen** (Verteidiger 100 000, tut nichts, vorher → nachher): 5000 Angreifer 17 → 3 s und 248 → 56 Felder, 20 000: 34 → 22 s und 973 → 845, 50 000: 2797 → 2637, 100 000: 7827 → 7731. Ein Keil mit 40 000 holt 2000 statt 2176 Felder, mit 10 000 noch 16 statt 496. Vorbereitete Pfeile gleich wie vorher (`test/planwert.js`).
+- **Anders als im Plan:** Ein Angriff zählt so gross, wie er losging, sonst wurde ein ernster Keil unterwegs zerrieben (1344 statt 2176 Felder). Was allein unter einem Zehntel liegt, stirbt auch neben einem ernsten Angriff. Der Alarm richtet sich nur danach, ob die Heimatabwehr es schafft, nicht nach bedrohten Städten.
+- **Kriegskosten:** Beim heutigen Einkommen greift der Anteil am Einkommen nur in 8 bis 10 % der Kriegszeit (Erde, bis Minute 28), sonst ist der Ansatz pro Truppe schon höher. Richtig wirkt er erst mit den Einkommen aus Schritt 2.
+- **Nationen:** Zuerst suchten sie statt eines zu starken Gegners einen schwächeren. Bis Minute 28 schieden dadurch bei Startwert 7 29 statt 14 Reiche aus. Jetzt greifen sie dann gar nicht an: drei Partien auf der Erde (Startwerte 5, 7, 11) zusammen 82 statt 76. Die fünf grössten haben bei Minute 28 zusammen im Schnitt 31 statt 29 % der Welt.
+- Szene 229 (Nationen übers Meer) hat grössere Landungen, eine so kleine wie vorher würde schmelzen.
+
 ## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
 - **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).

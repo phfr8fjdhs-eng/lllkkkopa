@@ -41,9 +41,19 @@
     // «Langes Spiel», plan 4: war costs gold; a nation sends no more than it can keep supplied for
     // G.AI_WAR_SECS seconds (src/04c_lang.js, warCost)
     if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
-    if (troops < 1) return false;
+    if (troops < 1 || (target && this.tooFew(target, troops))) return false;
     return !!g.attack(p, target ? target.id : 0, troops, -1);
   };
+
+  // «Langes Spiel», plan 6: the home guard of q would only grind so few troops down (src/04c_lang.js, guardOf)
+  AI.prototype.tooFew = function (q, troops) {
+    if (!this.g.lang) return false;
+    for (const a of q.inc) if (a.active) troops += a.troops;
+    return q.troops > troops * (G.LANG.guard - 1);
+  };
+  // and nobody picks a realm more than G.AI_STRONG times as strong
+  G.AI_STRONG = 2;
+  AI.prototype.tooStrong = function (q) { return this.g.lang && q.type !== PT.BOT && q.troops > this.p.troops * G.AI_STRONG; };
 
   // Answer an attack as a person would: not in the very second it starts but after a few seconds
   // (`G.AI_REACT`), and with about one and a half times what comes at us, enough to catch it
@@ -53,7 +63,7 @@
   AI.prototype.strikeBack = function (at) {
     const g = this.g, p = this.p;
     if (g.ticks - at.start < G.AI_REACT) return false;
-    const troops = Math.min(p.troops - g.maxTroops(p) * this.reserve, at.troops * 1.5);
+    const troops = Math.min(p.troops - g.maxTroops(p) * this.reserve, at.troops * (this.tooStrong(at.a) ? 1 : 1.5));   // (plan 6: only catch it, do not march on a giant)
     if (troops < 1) return false;
     return !!g.attack(p, at.a.id, troops, -1);
   };
@@ -123,7 +133,7 @@
   // send a boat, minding the rest above
   AI.prototype.sail = function (plan, want) {
     const g = this.g, q = plan.tid ? g.players[plan.tid] : null, troops = this.seaCap(q, want);
-    if (troops < 1) return false;
+    if (troops < 1 || (q && this.tooFew(q, troops))) return false;
     const u = g.sendBoat(this.p, plan, troops);
     if (u && q && q.type === PT.HUMAN) this.seaOf(q).at = g.ticks;
     return !!u;
@@ -235,7 +245,7 @@
     const g = this.g, p = this.p, r = g.rng, d = g.opts.difficulty;
     const foes = list.filter(function (q) { return !g.friendly(p, q) && !g.truce(p, q) && g.mayWar(p, q); });   // truce, mayWar: «Langes Spiel» (just made peace; not free yet)
     // strike back at the heaviest attack against us
-    let top = null, best = p.troops * 0.05;
+    let top = null, best = p.troops * (g.lang ? 1 / (G.LANG.guard + 1) : 0.05);   // («Langes Spiel»: smaller ones the home guard deals with)
     for (const a of p.inc) if (a.active && a.troops > best && foes.indexOf(a.a) >= 0) { best = a.troops; top = a; }
     if (top) { this.hit = top; return top.a; }
     // stand by an ally who is being attacked by one of our neighbours
@@ -252,11 +262,12 @@
     if (bot) return bot;
     let hated = null, hv = -50;
     for (const q of foes) { const v = g.relation(p, q); if (v < hv) { hv = v; hated = q; } }
-    if (hated) return hated;
+    if (hated) return this.tooStrong(hated) ? null : hated;   // (null: nobody instead, not somebody weaker; else the small realms fall much faster)
     // otherwise the weakest neighbour or a random one; an ally is only attacked after a rare betrayal
     const byTroops = function (a, b) { return a.troops - b.troops; };
     list.sort(byTroops); foes.sort(byTroops);
     let q = r.chance(2) ? list[0] : r.pick(list);
+    if (this.tooStrong(q)) return null;
     if (g.friendly(p, q)) {
       const careful = q.type === PT.HUMAN && d < 2 && !g.isTraitor(q);
       if (r.chance(careful ? 200 : 50)) { g.breakAlliance(p, q); return q; }
@@ -272,7 +283,7 @@
       q = others.length ? r.pick(others) : null;
     }
     if (q && !g.mayWar(p, q)) q = foes.length ? r.pick(foes) : null;   // «Langes Spiel»: not free yet (src/04c_lang.js)
-    return q;
+    return q && this.tooStrong(q) ? null : q;
   };
 
   AI.prototype.embargoes = function () {

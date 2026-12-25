@@ -23,6 +23,7 @@
     if (this.offQ && this.offQ.length) this.langOffTick();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
+    if (T % 10 === 5) this.langIncome();
     if (T % EVERY === 11) this.langOcc();
     if (T % EVERY === 23) for (const p of this.players) if (p && p.rep) this.langRepair(p);
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
@@ -536,6 +537,7 @@
     if (!this.lang || !a || !b || a === b || a.type === PT.BOT || b.type === PT.BOT || this.friendly(a, b)) return;
     const fresh = !this.atWar(a, b), T = this.ticks;
     (a.war || (a.war = {}))[b.id] = T; (b.war || (b.war = {}))[a.id] = T;
+    if (fresh) { (b.warBy || (b.warBy = {}))[a.id] = 1; if (a.warBy) delete a.warBy[b.id]; }   // a began it (plan 6)
     if (a.peace) delete a.peace[b.id];
     if (b.peace) delete b.peace[a.id];
     if (a.truce) delete a.truce[b.id];
@@ -811,7 +813,63 @@
   // later ones dear) and the size of the attacker (langGross).
   G.warCost = function (troops, t, g, a) {
     const L = G.LANG;
-    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1) : 0;
+    if (!t || !(troops > 0)) return 0;
+    let c = troops * L.warGold / 1000 * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1);
+    if (g && a && a.income > 0) {   // plan 6: at least a share of what the attacker earns
+      c = Math.max(c, L.warShare * a.income * troops / g.maxTroops(a));
+      if (a.warBy && a.warBy[t.id] && a.lostTo && g.ticks - a.lostTo[t.id] <= L.backTicks) c *= L.warBack;
+    }
+    return t.type === PT.BOT ? c * L.warBot : c;
+  };
+  // Plan 6: the income a second of every realm, averaged over G.LANG.incomeSecs (once a second; p.earn: what came
+  // in since the last time: base, cities, trade, trains, not loot and gifts).
+  Game.prototype.langIncome = function () {
+    for (const p of this.players) {
+      if (!p || !p.alive || p.type === PT.BOT) continue;
+      const e = p.earn || 0;
+      p.income = p.income === undefined ? e : p.income + (e - p.income) / G.LANG.incomeSecs;
+      p.earn = 0;
+    }
+  };
+  // p has just lost land to a, who began the war (noted every 10 s at most)
+  Game.prototype.warLost = function (p, a) {
+    const l = p.lostTo || (p.lostTo = {});
+    if (!(this.ticks - l[a.id] < 100)) l[a.id] = this.ticks;
+  };
+  // Plan 6, home guard: the share of its troops the attack `at` on t loses a tick because t is so much
+  // stronger than all attacks on it together; 0 for a serious attack. An attack counts as large as it was sent
+  // (at.sum) until it is down to a guardKeep-th, so a serious one does not melt halfway. Read by the page too.
+  Game.prototype.guardOf = function (at, t) {
+    if (!this.lang) return 0;
+    const L = G.LANG;
+    let all = 0, one = 0;
+    for (const o of t.inc) if (o.active) {
+      const n = Math.max(o.troops + (o.want > 0 ? o.want : 0), Math.min(o.sum || 0, L.guardKeep * o.troops));
+      all += n; if (o === at) one = n;
+    }
+    // (guardSolo: one this small melts even beside a serious attack of someone else)
+    const over = Math.max(t.troops / Math.max(1, all) - L.guard, t.troops / Math.max(1, one) - L.guardSolo) - L.guardPrep * (at.prep || 0);
+    return over > 0 ? Math.min(0.2, L.guardRate * over / 10) : 0;
+  };
+  // Every tick of an attack on a realm: melt a hopeless one (true: it is over), and sound the alarm for the
+  // person at this device as soon as one is serious, not for every little attack.
+  Game.prototype.homeGuard = function (at, a, t) {
+    const k = this.guardOf(at, t), T = this.ticks, h = this.human;
+    if (!k) {
+      if (t === h && !at.told) {
+        at.told = 1;
+        if (T - (a.warnAt || -999) > 300) {
+          a.warnAt = T; this.say(a.name + ' greift dich an', 'bad');
+          this.emit({ k: 'raid', id: a.id });   // the interface sounds the alarm
+        }
+      }
+      return false;
+    }
+    at.troops *= 1 - k;
+    if (at.troops >= 100 || at.want > 0) return false;
+    if (a === h) this.say('Dein Angriff auf ' + t.name + ' war viel zu klein, die Heimatabwehr hat ihn aufgerieben', 'warn');
+    this.endAttack(at, false);
+    return true;
   };
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
@@ -1288,6 +1346,7 @@
     if (q && q.alive && p.alive && this.canTrade(p, q) && !this.atWar(p, q)) for (const v of q.units) if (v.id === u.dst && v.active) { ok = true; break; }
     if (ok) {
       p.gold += u.gold; q.gold += u.gold;
+      p.earn = (p.earn || 0) + u.gold; q.earn = (q.earn || 0) + u.gold;
       this.tradePaid = (this.tradePaid || 0) + u.gold;
       const h = this.human;
       this.fx.push({ k: 'coin', x: u.dx, y: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });

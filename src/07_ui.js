@@ -1061,7 +1061,10 @@
       if (!fold || outOpen) for (const a of h.out) {
         put('o' + a.id, 'info', 'Angriff auf ' + (a.tid ? game.players[a.tid].name : 'freies Land') + ' · ' + fmtT(a.troops) + (a.want >= 1 ? ' · +' + fmtT(a.want) + ' unterwegs' : ''), function () { act({ k: 'ret', a: a.id }); });
       }
-      const inc = h.inc.slice().sort(function (a, b) { return b.troops - a.troops; });
+      // (plan 6, «Langes Spiel»: what the home guard grinds down by itself is one quiet line, not an alarm each)
+      const small = game.lang ? h.inc.filter(function (a) { return a.active && game.guardOf(a, h) > 0; }) : [];
+      const inc = h.inc.filter(function (a) { return small.indexOf(a) < 0; }).sort(function (a, b) { return b.troops - a.troops; });
+      if (small.length) put('small', 'info', (small.length === 1 ? small[0].a.name + ': kleiner Angriff' : small.length + ' kleine Angriffe') + ' · die Heimatabwehr erledigt das', null);
       // incoming attacks, the largest first, each with a button to strike back at once (as OpenFront)
       for (let i = 0; i < inc.length && i < 3; i++) {
         const q = inc[i].a;
@@ -2588,6 +2591,11 @@
     const o = game.owner[tile], q = o ? game.players[o] : null;
     const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
     // «Langes Spiel»: a whole front against a country costs more and more with time (warMul); say so
+    if (game.lang && q && q.alive && !game.friendly(h, q)) {
+      let all = h.troops * ratio;
+      for (const a of h.out) if (a.active && a.tid === q.id) all += a.troops;
+      if (q.troops > all * G.LANG.guard) return 'Viel zu wenig Truppen gegen ' + q.name + ': Die Heimatabwehr reibt den Angriff auf';
+    }
     const fr = game.lang && q && q.alive && q.type !== PT.BOT && !game.friendly(h, q) ? game.langRamp() : 0;
     if (fr > 0.25) return 'Ganze Front · Verluste +' + Math.round(100 * G.LANG.frontLoss * fr) + ' %, besser einen Pfeil ziehen und vorbereiten' + (wh ? ' · Krieg ' + wh : '');
     if (q && q.alive && q.type !== PT.BOT && !game.friendly(h, q)) {

@@ -2329,6 +2329,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // A conquest pays no bounty, only the gold the loser still has (bounty). Land pays no gold: from the first build land paid
     // 0.09 x tiles^0.75 a tick; taken out the same day (wish: gold by land would only even out the cost of war)
     warGold: 10, warBot: 0.5, warStarve: 0.05, warReset: 200,
+    // Plan 6, step 1 (25.12.2026, doku/plan-6-wirtschaft.md). War costs at least warShare of the own income x
+    // troops in attacks / room for troops: a rich realm pays more for the same war (the average income
+    // of incomeSecs seconds, without loot: p.income, langIncome). Taking back from the one who began the war
+    // costs warBack of it for backTicks after each loss.
+    // Home guard: where the army of a realm is more than `guard` times all attacks on it together, each of them
+    // melts: guardRate of its troops a second for every 1 more. A planned arrow (prep) stands guardPrep more.
+    warShare: 0.8, incomeSecs: 180, warBack: 0.5, backTicks: 1800,
+    guard: 5, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     // Plan 5, cells (only with the switch opts.zellen, G.cellLayer in src/01_map.js): what crossing a
     // river on the edge of a cell costs (time factor, as G.TERRAIN.riverSpeed), and the highest
     // defence factor a cell keeps (cDef)
@@ -3502,7 +3510,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       a.out.push(at);
       if (t) {
         t.inc.push(at);
-        if (t === this.human && this.ticks - (a.warnAt || -999) > 300) {
+        if (t === this.human && !this.lang && this.ticks - (a.warnAt || -999) > 300) {   // («Langes Spiel»: homeGuard)
           a.warnAt = this.ticks; this.say(a.name + ' greift dich an', 'bad');
           this.emit({ k: 'raid', id: a.id });   // the interface sounds the alarm
         }
@@ -3621,6 +3629,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
     if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
+    if (t && this.lang && this.homeGuard(at, a, t)) return;   // plan 6: hopelessly small attacks melt
     const own = this.owner, map = this.map, mg = map.mag, W = this.W, H = this.H, aid = a.id;
     // plan 5, cells: on free land the budget grows with the front, and a front of cells is about a
     // tenth longer than one of tiles (test/kampf.js zellen): counted at G.LANG.cellFront of it
@@ -3794,6 +3803,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
+      if (t && t.warBy && t.warBy[aid]) this.warLost(t, a);   // plan 6: what is taken back costs less
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
       if (cc >= 0) {
@@ -4256,7 +4266,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!p.alive) continue;
       p.troops += this.troopGrowth(p);
       if (p.troops < 0) p.troops = 0;
-      p.gold += this.goldRate(p);
+      const rate = this.goldRate(p);
+      p.gold += rate;
+      if (this.lang) p.earn = (p.earn || 0) + rate;
     }
     if (this.opts.infiniteGold) for (let i = 0; i < this.humans.length; i++) if (this.humans[i].alive) this.humans[i].gold = 1e9;
     // option «Alle Forschung» (Langes Spiel): every step of the research tree done for the human players
@@ -6379,6 +6391,36 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 288, date: '25.12.2026', title: 'Langes Spiel: Reiche zahlen mehr für den Krieg', lang: true,
+      text: 'Ein Angriff kostet mindestens einen Teil deines Einkommens: mit der halben Armee 40 %, mit der ganzen 80 %. Wer viel verdient, zahlt also mehr als bisher, wer wenig hat, gleich viel. Hat der andere angefangen und dir Land genommen, kostet das Zurückholen nur die Hälfte. Hier greift Varnholm an, danach holst du dir das Land zurück. Oben links siehst du die Kosten.',
+      map: { w: 260, h: 160, seed: 1288, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 130, 160], troops: 900000, gold: 9000000, build: [[UT.CITY, 80, 80, 8], [UT.CITY, 95, 50, 5]] },
+      foes: [{ name: 'Varnholm', x: 180, y: 80, box: [130, 0, 260, 160], troops: 900000 }],
+      allow: ALL, quest: none, cam: [130, 80, 4],
+      loop: [3, 20, function (Q, k) {
+        const g = Q.g, me = Q.me, f = Q.foe[0];
+        if (k < 3) { me.war = {}; f.war = {}; }   // (a level starts at war: here Varnholm begins it)
+        me.income = 100000; me.gold = Math.max(me.gold, 9000000);   // a rich realm: 6 million a minute
+        me.troops = Math.max(me.troops, 900000); f.troops = Math.max(f.troops, 900000);
+        if (k % 2) g.attack(me, f.id, me.troops * 0.5, -1, -1, 0); else g.attack(f, me.id, f.troops * 0.35, -1, -1, 0);
+      }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet.', el: '#warBox' }]
+    },
+    {
+      n: 287, date: '25.12.2026', title: 'Langes Spiel: Kleine Angriffe sterben von selbst', lang: true,
+      text: 'Hast du mehr als fünfmal so viele Truppen wie alle Angriffe auf dich zusammen, reibt deine Heimatabwehr sie in wenigen Sekunden auf. Du musst nichts klicken, und es gibt keinen Alarm mehr dafür. Hier greift Brenna alle 20 Sekunden mit wenigen Truppen an und kommt nicht weit. Dazwischen greift Varnholm ernsthaft an: Dann kommt der Alarm.',
+      map: { w: 260, h: 160, seed: 1287, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 130, 160], troops: 1000000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Brenna', x: 175, y: 45, box: [130, 0, 260, 80], troops: 400000 }, { name: 'Varnholm', x: 175, y: 115, box: [130, 80, 260, 160], troops: 900000 }],
+      allow: ALL, quest: none, cam: [130, 80, 4],
+      loop: [3, 10, function (Q, k) {
+        const g = Q.g, me = Q.me, f = Q.foe[k % 2];
+        me.troops = Math.max(me.troops, 1000000); f.gold = Math.max(f.gold, 5000000);
+        f.troops = Math.max(f.troops, 900000);
+        g.attack(f, me.id, k % 2 ? 350000 : 50000, -1, -1, 0);
+      }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
@@ -6985,15 +7027,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       n: 229, date: '16.12.2026', title: 'Nationen übers Meer lassen dir Ruhe', lang: true,
       text: 'Eine Nation auf einer anderen Insel schickte dir bisher etwa alle 20 Sekunden ein Boot, ohne Pause. Jetzt schickt sie dir höchstens alle 2 Minuten eines. Greifst du sie an, schlägt sie zurück, auch öfter, aber nur mit so vielen Truppen, wie dein grösster Angriff hatte: Sie drängt dich ein wenig zurück, ihr fresst euch nicht gegenseitig auf. Eine Minute nach deinem letzten Angriff hat sie sich beruhigt. Mit Nachbarn an Land ändert sich nichts. Hier landest du alle 2 Minuten auf Tunesien, und Tunesien antwortet mit einem kleinen Boot.',
       map: { w: 200, h: 120, seed: 1229, shapes: [rect(4, 4, 90, 116), rect(110, 4, 196, 116)] },
-      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 600000, gold: 300000 },
+      me: { x: 45, y: 60, box: [0, 0, 100, 120], troops: 250000, gold: 300000 },
       foes: [{ name: 'Tunesien', x: 150, y: 60, box: [100, 0, 200, 120], troops: 300000, ai: 1 }],
       allow: ALL, quest: none, cam: [100, 60, 2],
       loop: [6, 30, function (Q, k) {   // (from 6 s: the first 5 s nobody may be attacked)
         const g = Q.g, me = Q.me, own = g.owner, W = g.W;
         // the own island stays whole (the scene starts over), what Tunesien took goes back
         for (let t = 0; t < g.N; t++) if (own[t] && own[t] !== me.id && t % W < 100 && g.map.land[t]) g.conquer(me, t);
-        me.troops = Math.max(me.troops, 600000);
-        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 20000);
+        me.troops = 250000;
+        if (k % 4 === 1) Q.boat(me, 150, 30 + (k * 13) % 60, 100000);   // (25.12.2026: 20000 would only melt, the home guard)
       }]
     },
     {
@@ -9203,14 +9245,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceTrade * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     if (u.wait || (u.captured && (!d.active || d.owner !== p))) return;   // its new course is still being worked out
     const q = d.owner, h = this.human;
-    p.gold += u.gold;
+    p.gold += u.gold; if (this.lang) p.earn = (p.earn || 0) + u.gold;
     this.tradePaid = (this.tradePaid || 0) + u.gold;
     this.fx.push({ k: 'coin', x: d.x, y: d.y, t: this.ticks, mine: p === h || (q === h && !u.captured), amt: u.gold });
     if (this.fx.length > 300) this.fx.splice(0, 150);
     if (u.captured) {
       if (p === h) this.say('Gekapertes Handelsschiff bringt ' + fmt(u.gold) + ' Gold', 'good');
     } else if (q !== p) {
-      q.gold += u.gold;
+      q.gold += u.gold; if (this.lang) q.earn = (q.earn || 0) + u.gold;
       if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.shipTotal = (h.shipTotal || 0) + u.gold; }
     }
     this.removeUnit(u);
@@ -10324,6 +10366,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const pay = this.deliveryPay(p, st, u.len);
     p.gold += pay;
     if (q !== p) q.gold += Math.round(pay / G.BAHN.ally / 2);
+    if (this.lang) { p.earn = (p.earn || 0) + pay; if (q !== p) q.earn = (q.earn || 0) + Math.round(pay / G.BAHN.ally / 2); }
     this.railPaid = (this.railPaid || 0) + pay;
     if (h && (p === h || q === h)) { h.trainGold = (h.trainGold || 0) + pay; h.trainTotal = (h.trainTotal || 0) + pay; }
     this.fx.push({ k: 'coin', x: st.x, y: st.y, t: this.ticks, mine: p === h || q === h, amt: pay });
@@ -10356,6 +10399,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       pay = Math.max(5000, (p.allies.has(q.id) ? TRAIN_ALLY : TRAIN_FOREIGN) - worn);
       p.gold += pay; q.gold += pay;
     } else { this.removeUnit(u); return; }
+    if (this.lang) { p.earn = (p.earn || 0) + pay; if (q !== p) q.earn = (q.earn || 0) + pay; }
     // what the railways bring the player is kept apart from the sea trade, so each can be shown
     if (h && (p === h || q === h)) { h.trainGold = (h.trainGold || 0) + pay; h.trainTotal = (h.trainTotal || 0) + pay; }
     this.fx.push({ k: 'coin', x: st.x, y: st.y, t: this.ticks, mine: p === h || q === h, amt: pay });
@@ -10392,6 +10436,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (this.offQ && this.offQ.length) this.langOffTick();
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
+    if (T % 10 === 5) this.langIncome();
     if (T % EVERY === 11) this.langOcc();
     if (T % EVERY === 23) for (const p of this.players) if (p && p.rep) this.langRepair(p);
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
@@ -10905,6 +10950,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!this.lang || !a || !b || a === b || a.type === PT.BOT || b.type === PT.BOT || this.friendly(a, b)) return;
     const fresh = !this.atWar(a, b), T = this.ticks;
     (a.war || (a.war = {}))[b.id] = T; (b.war || (b.war = {}))[a.id] = T;
+    if (fresh) { (b.warBy || (b.warBy = {}))[a.id] = 1; if (a.warBy) delete a.warBy[b.id]; }   // a began it (plan 6)
     if (a.peace) delete a.peace[b.id];
     if (b.peace) delete b.peace[a.id];
     if (a.truce) delete a.truce[b.id];
@@ -11180,7 +11226,63 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // later ones dear) and the size of the attacker (langGross).
   G.warCost = function (troops, t, g, a) {
     const L = G.LANG;
-    return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1) : 0;
+    if (!t || !(troops > 0)) return 0;
+    let c = troops * L.warGold / 1000 * (g ? (1 + L.warRamp * g.langRamp()) * (1 + 2 * (a ? g.langGross(a) : 0)) : 1);
+    if (g && a && a.income > 0) {   // plan 6: at least a share of what the attacker earns
+      c = Math.max(c, L.warShare * a.income * troops / g.maxTroops(a));
+      if (a.warBy && a.warBy[t.id] && a.lostTo && g.ticks - a.lostTo[t.id] <= L.backTicks) c *= L.warBack;
+    }
+    return t.type === PT.BOT ? c * L.warBot : c;
+  };
+  // Plan 6: the income a second of every realm, averaged over G.LANG.incomeSecs (once a second; p.earn: what came
+  // in since the last time: base, cities, trade, trains, not loot and gifts).
+  Game.prototype.langIncome = function () {
+    for (const p of this.players) {
+      if (!p || !p.alive || p.type === PT.BOT) continue;
+      const e = p.earn || 0;
+      p.income = p.income === undefined ? e : p.income + (e - p.income) / G.LANG.incomeSecs;
+      p.earn = 0;
+    }
+  };
+  // p has just lost land to a, who began the war (noted every 10 s at most)
+  Game.prototype.warLost = function (p, a) {
+    const l = p.lostTo || (p.lostTo = {});
+    if (!(this.ticks - l[a.id] < 100)) l[a.id] = this.ticks;
+  };
+  // Plan 6, home guard: the share of its troops the attack `at` on t loses a tick because t is so much
+  // stronger than all attacks on it together; 0 for a serious attack. An attack counts as large as it was sent
+  // (at.sum) until it is down to a guardKeep-th, so a serious one does not melt halfway. Read by the page too.
+  Game.prototype.guardOf = function (at, t) {
+    if (!this.lang) return 0;
+    const L = G.LANG;
+    let all = 0, one = 0;
+    for (const o of t.inc) if (o.active) {
+      const n = Math.max(o.troops + (o.want > 0 ? o.want : 0), Math.min(o.sum || 0, L.guardKeep * o.troops));
+      all += n; if (o === at) one = n;
+    }
+    // (guardSolo: one this small melts even beside a serious attack of someone else)
+    const over = Math.max(t.troops / Math.max(1, all) - L.guard, t.troops / Math.max(1, one) - L.guardSolo) - L.guardPrep * (at.prep || 0);
+    return over > 0 ? Math.min(0.2, L.guardRate * over / 10) : 0;
+  };
+  // Every tick of an attack on a realm: melt a hopeless one (true: it is over), and sound the alarm for the
+  // person at this device as soon as one is serious, not for every little attack.
+  Game.prototype.homeGuard = function (at, a, t) {
+    const k = this.guardOf(at, t), T = this.ticks, h = this.human;
+    if (!k) {
+      if (t === h && !at.told) {
+        at.told = 1;
+        if (T - (a.warnAt || -999) > 300) {
+          a.warnAt = T; this.say(a.name + ' greift dich an', 'bad');
+          this.emit({ k: 'raid', id: a.id });   // the interface sounds the alarm
+        }
+      }
+      return false;
+    }
+    at.troops *= 1 - k;
+    if (at.troops >= 100 || at.want > 0) return false;
+    if (a === h) this.say('Dein Angriff auf ' + t.name + ' war viel zu klein, die Heimatabwehr hat ihn aufgerieben', 'warn');
+    this.endAttack(at, false);
+    return true;
   };
   // 0 while wars are easy (the early game), 1 from G.LANG.rampFrom + rampSpan ticks of play on.
   Game.prototype.langRamp = function () {
@@ -11657,6 +11759,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (q && q.alive && p.alive && this.canTrade(p, q) && !this.atWar(p, q)) for (const v of q.units) if (v.id === u.dst && v.active) { ok = true; break; }
     if (ok) {
       p.gold += u.gold; q.gold += u.gold;
+      p.earn = (p.earn || 0) + u.gold; q.earn = (q.earn || 0) + u.gold;
       this.tradePaid = (this.tradePaid || 0) + u.gold;
       const h = this.human;
       this.fx.push({ k: 'coin', x: u.dx, y: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });
@@ -12042,9 +12145,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // «Langes Spiel», plan 4: war costs gold; a nation sends no more than it can keep supplied for
     // G.AI_WAR_SECS seconds (src/04c_lang.js, warCost)
     if (g.lang && target) troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
-    if (troops < 1) return false;
+    if (troops < 1 || (target && this.tooFew(target, troops))) return false;
     return !!g.attack(p, target ? target.id : 0, troops, -1);
   };
+
+  // «Langes Spiel», plan 6: the home guard of q would only grind so few troops down (src/04c_lang.js, guardOf)
+  AI.prototype.tooFew = function (q, troops) {
+    if (!this.g.lang) return false;
+    for (const a of q.inc) if (a.active) troops += a.troops;
+    return q.troops > troops * (G.LANG.guard - 1);
+  };
+  // and nobody picks a realm more than G.AI_STRONG times as strong
+  G.AI_STRONG = 2;
+  AI.prototype.tooStrong = function (q) { return this.g.lang && q.type !== PT.BOT && q.troops > this.p.troops * G.AI_STRONG; };
 
   // Answer an attack as a person would: not in the very second it starts but after a few seconds
   // (`G.AI_REACT`), and with about one and a half times what comes at us, enough to catch it
@@ -12054,7 +12167,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   AI.prototype.strikeBack = function (at) {
     const g = this.g, p = this.p;
     if (g.ticks - at.start < G.AI_REACT) return false;
-    const troops = Math.min(p.troops - g.maxTroops(p) * this.reserve, at.troops * 1.5);
+    const troops = Math.min(p.troops - g.maxTroops(p) * this.reserve, at.troops * (this.tooStrong(at.a) ? 1 : 1.5));   // (plan 6: only catch it, do not march on a giant)
     if (troops < 1) return false;
     return !!g.attack(p, at.a.id, troops, -1);
   };
@@ -12124,7 +12237,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // send a boat, minding the rest above
   AI.prototype.sail = function (plan, want) {
     const g = this.g, q = plan.tid ? g.players[plan.tid] : null, troops = this.seaCap(q, want);
-    if (troops < 1) return false;
+    if (troops < 1 || (q && this.tooFew(q, troops))) return false;
     const u = g.sendBoat(this.p, plan, troops);
     if (u && q && q.type === PT.HUMAN) this.seaOf(q).at = g.ticks;
     return !!u;
@@ -12236,7 +12349,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = this.g, p = this.p, r = g.rng, d = g.opts.difficulty;
     const foes = list.filter(function (q) { return !g.friendly(p, q) && !g.truce(p, q) && g.mayWar(p, q); });   // truce, mayWar: «Langes Spiel» (just made peace; not free yet)
     // strike back at the heaviest attack against us
-    let top = null, best = p.troops * 0.05;
+    let top = null, best = p.troops * (g.lang ? 1 / (G.LANG.guard + 1) : 0.05);   // («Langes Spiel»: smaller ones the home guard deals with)
     for (const a of p.inc) if (a.active && a.troops > best && foes.indexOf(a.a) >= 0) { best = a.troops; top = a; }
     if (top) { this.hit = top; return top.a; }
     // stand by an ally who is being attacked by one of our neighbours
@@ -12253,11 +12366,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (bot) return bot;
     let hated = null, hv = -50;
     for (const q of foes) { const v = g.relation(p, q); if (v < hv) { hv = v; hated = q; } }
-    if (hated) return hated;
+    if (hated) return this.tooStrong(hated) ? null : hated;   // (null: nobody instead, not somebody weaker; else the small realms fall much faster)
     // otherwise the weakest neighbour or a random one; an ally is only attacked after a rare betrayal
     const byTroops = function (a, b) { return a.troops - b.troops; };
     list.sort(byTroops); foes.sort(byTroops);
     let q = r.chance(2) ? list[0] : r.pick(list);
+    if (this.tooStrong(q)) return null;
     if (g.friendly(p, q)) {
       const careful = q.type === PT.HUMAN && d < 2 && !g.isTraitor(q);
       if (r.chance(careful ? 200 : 50)) { g.breakAlliance(p, q); return q; }
@@ -12273,7 +12387,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       q = others.length ? r.pick(others) : null;
     }
     if (q && !g.mayWar(p, q)) q = foes.length ? r.pick(foes) : null;   // «Langes Spiel»: not free yet (src/04c_lang.js)
-    return q;
+    return q && this.tooStrong(q) ? null : q;
   };
 
   AI.prototype.embargoes = function () {
@@ -12671,10 +12785,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
+  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'earn']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
-  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));
+  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'income', 'warBy', 'lostTo']));
   const SKIP_ATTACK = new Set(['heap', 'front', 'taken', 'dist', 'lane', 'next']);
   const SKIP_UNIT = new Set([]);          // a unit goes whole
   const SKIP_EDGE = new Set(['geo']);     // a rail: its drawn shape is the page's own
@@ -21184,7 +21298,7 @@ void main() {
     if (!h || !h.inc.length) return;
     const k = 0.5 + 0.5 * Math.sin(now / 130);
     for (const at of h.inc) {
-      if (!at.active || !at.front.size) continue;
+      if (!at.active || !at.front.size || g.guardOf(at, h) > 0) continue;   // (plan 6: no mark for what the home guard grinds down)
       if (at.vAt === undefined || now - at.vAt > 500) {
         // the middle of the contested stretch of border, pinned to a tile that really is on it
         let sx = 0, sy = 0, c = 0;
@@ -23450,7 +23564,10 @@ void main() {
       if (!fold || outOpen) for (const a of h.out) {
         put('o' + a.id, 'info', 'Angriff auf ' + (a.tid ? game.players[a.tid].name : 'freies Land') + ' · ' + fmtT(a.troops) + (a.want >= 1 ? ' · +' + fmtT(a.want) + ' unterwegs' : ''), function () { act({ k: 'ret', a: a.id }); });
       }
-      const inc = h.inc.slice().sort(function (a, b) { return b.troops - a.troops; });
+      // (plan 6, «Langes Spiel»: what the home guard grinds down by itself is one quiet line, not an alarm each)
+      const small = game.lang ? h.inc.filter(function (a) { return a.active && game.guardOf(a, h) > 0; }) : [];
+      const inc = h.inc.filter(function (a) { return small.indexOf(a) < 0; }).sort(function (a, b) { return b.troops - a.troops; });
+      if (small.length) put('small', 'info', (small.length === 1 ? small[0].a.name + ': kleiner Angriff' : small.length + ' kleine Angriffe') + ' · die Heimatabwehr erledigt das', null);
       // incoming attacks, the largest first, each with a button to strike back at once (as OpenFront)
       for (let i = 0; i < inc.length && i < 3; i++) {
         const q = inc[i].a;
@@ -24977,6 +25094,11 @@ void main() {
     const o = game.owner[tile], q = o ? game.players[o] : null;
     const wh = q && q.alive && !game.friendly(h, q) ? warHint(q) : '';
     // «Langes Spiel»: a whole front against a country costs more and more with time (warMul); say so
+    if (game.lang && q && q.alive && !game.friendly(h, q)) {
+      let all = h.troops * ratio;
+      for (const a of h.out) if (a.active && a.tid === q.id) all += a.troops;
+      if (q.troops > all * G.LANG.guard) return 'Viel zu wenig Truppen gegen ' + q.name + ': Die Heimatabwehr reibt den Angriff auf';
+    }
     const fr = game.lang && q && q.alive && q.type !== PT.BOT && !game.friendly(h, q) ? game.langRamp() : 0;
     if (fr > 0.25) return 'Ganze Front · Verluste +' + Math.round(100 * G.LANG.frontLoss * fr) + ' %, besser einen Pfeil ziehen und vorbereiten' + (wh ? ' · Krieg ' + wh : '');
     if (q && q.alive && q.type !== PT.BOT && !game.friendly(h, q)) {

@@ -6619,7 +6619,7 @@
     if (!h || !h.inc.length) return;
     const k = 0.5 + 0.5 * Math.sin(now / 130);
     for (const at of h.inc) {
-      if (!at.active || !at.front.size) continue;
+      if (!at.active || !at.front.size || g.guardOf(at, h) > 0) continue;   // (plan 6: no mark for what the home guard grinds down)
       if (at.vAt === undefined || now - at.vAt > 500) {
         // the middle of the contested stretch of border, pinned to a tile that really is on it
         let sx = 0, sy = 0, c = 0;
