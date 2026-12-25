@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 274 bis 276, nur Pixel-Version)
+## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 275 bis 277, nur Pixel-Version)
 Drei Wünsche von Blackout: «Die Zahlen sind im Hintergrund von den Flüssen», «bei Flugzeugen direkt die Information, wie viel und von wem», «das Transportschiff wellt zu viel, ein bisschen ist gut».
 - **Planansicht** (`src/06l_plan.js`, `drawFrame` in `src/06_view.js`): Sie wurde nach den Gebäuden gezeichnet und deckte sie, ihre Zahlen und die Schienen zu. Jetzt liegt sie direkt auf dem Land. Die Flüsse stehen nicht mehr in den festen Stücken, sondern in eigenen kleinen Bildern (`rivers`, ein Punkt pro Feld, alle 500 ms neu, höchstens 12 pro Bild) und lassen 2 Felder um jede Grenze frei. Dort sieht man den schmalen Fluss der Landschaft unter der Grenze.
 - **Schilder an Flugzeugen** (`drawTags`, `tagAt`, `G.planeTag` in `src/06_view.js`): Besitzer mit Farbe, darunter beim Frachtflugzeug Gold und Ziel, sonst Art und Ziel oder «Rückflug». Nur Flugzeuge, die der Spieler sieht (Nebel), ab Zoom `TAG_Z`, höchstens 24, eigene zuerst, nie übereinander. Die Karte beim Anklicken zeigt neu «In der Luft».
