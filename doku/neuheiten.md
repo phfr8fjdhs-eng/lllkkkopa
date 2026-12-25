@@ -11,6 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 276 | 25.12. | Pixel-Version: Transportschiffe fahren ruhiger | Alle 25 s ein Boot von Tunesien weit übers Meer: ruhige Linie statt Pendeln |
+| 275 | 25.12. | Pixel-Version: Am Flugzeug steht, wem es gehört und was es bringt | Frachtflugzeuge mit Gold und Ziel, alle 9 s ein Bomber auf Varnholm, jeder mit Schild |
+| 274 | 25.12. | Pixel-Version: Planansicht, Flüsse liegen unter Grenzen und Zahlen | Planansicht ist an; Grenze, Städte und Zahlen liegen über dem Fluss |
 | 273 | 25.12. | Pixel-Version: Die Grenze läuft über Flüsse durch | Ein Fluss kreuzt deine Grenze und die zwischen Varnholm und Brenna; beide Linien laufen ohne Lücke darüber |
 | 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
 | 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |

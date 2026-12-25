@@ -228,6 +228,35 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 276, date: '25.12.2026', title: 'Pixel-Version: Transportschiffe fahren ruhiger', lang: true, pixel: true, fog: false,
+      text: 'Transport- und Handelsschiffe pendelten auf langen Strecken ständig hin und her. Jetzt ziehen sie auf offenem Wasser eine ruhige Linie und drehen nur noch etwa einen Drittel so viel. Ein wenig Bewegung bleibt. Route und Ankunft sind gleich wie bisher. Hier fährt alle 25 Sekunden ein Boot von Tunesien weit übers Meer zu dir.',
+      map: { w: 320, h: 150, seed: 1276, shapes: [rect(4, 20, 60, 146), rect(262, 4, 316, 120)] },
+      me: { x: 30, y: 90, box: [0, 0, 70, 150], troops: 200000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 290, y: 50, box: [255, 0, 320, 150], troops: 300000 }],
+      allow: ALL, quest: none, cam: [160, 75, 3],
+      loop: [2, 25, function (Q) { Q.boat(Q.foe[0], 58, 110, 4000); }]
+    },
+    {
+      n: 275, date: '25.12.2026', title: 'Pixel-Version: Am Flugzeug steht, wem es gehört und was es bringt', lang: true, pixel: true, fog: false,
+      text: 'Unter jedem Flugzeug, das du siehst, steht jetzt direkt, von wem es ist. Beim Frachtflugzeug steht dazu, wie viel Gold es bringt und wohin, beim Bomber das Ziel. Vorher musstest du es zuerst anklicken. Die Karte beim Anklicken zeigt neu auch, wie viele Flugzeuge der Besitzer in der Luft hat. Weit weg sind die Schilder aus, damit die Karte ruhig bleibt.',
+      map: { w: 320, h: 160, seed: 1204, shapes: [rect(10, 20, 310, 140)] },
+      me: { x: 40, y: 80, box: [0, 0, 110, 160], troops: 80000, gold: 1000000, build: [[3.5, 40, 80, 8], [3.5, 70, 50, 8], [3.5, 80, 115, 8], [UT.CITY, 60, 100, 4]] },
+      foes: [{ name: 'Seeland', x: 160, y: 120, box: [110, 85, 320, 160], troops: 120000, build: [[3.5, 200, 115, 8], [3.5, 250, 105, 8], [UT.CITY, 160, 120, 6]] },
+        { name: 'Varnholm', x: 270, y: 45, box: [110, 0, 320, 85], troops: 120000, build: [[UT.CITY, 250, 50, 6], [UT.CITY, 170, 45, 6]] }],
+      allow: ALL, quest: none, cam: [140, 80, 4],
+      loop: [3, 9, function (Q, k) { Q.fire(Q.me, UT.BOMBER, k % 2 ? 250 : 170, k % 2 ? 50 : 45); }]
+    },
+    {
+      n: 274, date: '25.12.2026', title: 'Pixel-Version: Planansicht, Flüsse liegen unter Grenzen und Zahlen', lang: true, pixel: true, zellen: true, fog: false,
+      text: 'In der Planansicht (Taste M) lag der blaue Fluss über der Grenze, den Gebäuden und ihren Zahlen. Jetzt liegt der Plan zuunterst: Gebäude, Schienen, Namen und Zahlen stehen immer darüber, und an der Grenze hört der breite Streifen auf, damit sie frei bleibt. Die Planansicht ist hier schon an.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 12, y: 18, box: [0, 0, 24, 36], troops: 20000, gold: 1000000, build: [[UT.CITY, 19, 7, 12]] },
+      foes: [{ name: 'Varnholm', x: 40, y: 6, box: [24, 0, 60, 16], troops: 20000, build: [[UT.CITY, 28, 12, 8]] }, { name: 'Brenna', x: 30, y: 22, box: [24, 16, 60, 36], troops: 20000 }],
+      allow: ALL, quest: none,
+      // on the page only: the plan view on, once
+      look: function (v, g) { if (G.PlanView && v.nwPlan !== g) { v.nwPlan = g; G.PlanView.show = true; } }
+    },
+    {
       n: 273, date: '25.12.2026', title: 'Pixel-Version: Die Grenze läuft über Flüsse durch', lang: true, pixel: true, zellen: true, fog: false,
       text: 'Bisher lag der Fluss über der Grenze, und sie hatte dort eine Lücke. Jetzt läuft die Grenze über jeden Fluss durch, im Farbstreifen daneben schimmert das Wasser noch leicht durch. Ein Fluss bremst Angriffe wie bisher. Zoome auf die Stelle, wo der Fluss die Grenze kreuzt.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

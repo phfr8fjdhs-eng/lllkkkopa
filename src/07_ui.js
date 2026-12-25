@@ -2606,7 +2606,8 @@
         if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
         if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
       }
-      const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
+      const sea = u.vx !== undefined && !(ty === UT.CARGO || G.isPlane(ty)), ux = sea ? u.vx : u.x, uy = sea ? u.vy : u.y;   // (25.12.2026: a ship where it is shown, View.pose)
+      const d = (ux - x) * (ux - x) + (uy - y) * (uy - y);
       if (d <= bd) { bd = d; best = u; }
     }
     return best;
@@ -2654,6 +2655,11 @@
       if (ty === UT.STEALTH) hp = Math.max(0, Math.round(100 * u.hp / G.LANG.stealthHp));
       rows.push(['Auftrag', fleetDoing(u)]);
       if (u.tid && game.players[u.tid] && u.leg !== 1) rows.push(['Ziel', dst(game.players[u.tid])]);
+    }
+    if (ty === UT.CARGO || G.isPlane(ty)) {   // (25.12.2026: how many of his planes are in the air, only those the player sees)
+      let n = 0;
+      for (const v of game.units) if (v.active && v.owner === q && (v.type === UT.CARGO || G.isPlane(v.type)) && (mine || !(game.lang && G.fogHides && G.fogHides(game, v)))) n++;
+      rows.push(['In der Luft', n + (n === 1 ? ' Flugzeug' : ' Flugzeuge') + (mine ? '' : ' (sichtbar)')]);
     }
     let s = '<div class="hvTop"><i style="background:' + q.css + '"></i><b>' + (q.flag ? G.flagOf(q.flag) + ' ' : '') + esc(q.name) + '</b><em class="' + cls + '">' + tag + '</em></div>' +
       '<div class="hvKind">' + svg(icon, 18) + '<b>' + esc(kind) + '</b>' + (u.level > 1 ? '<small>Stufe ' + u.level + '</small>' : '') + '</div>';

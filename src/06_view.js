@@ -1588,18 +1588,21 @@
     ARC = !!g.lang && (!PD || !!RL);   // not on the pixel page at all, so a bomb keeps its path when the zoom level changes
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
+    // 24.12.2026: the plan view (key M); 25.12.2026: right on the land, under rails, buildings and their numbers
+    if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, g.owner, z, ox, oy, this.cw, this.ch);
+    TAGS.length = 0;
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     this.drawStructures(ctx, g, z, ox, oy);
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
-    if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
+    if (PIXV && TAGS.length) drawTags(ctx, g, z, this.nmBox || []);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     this.drawRaids(ctx, g, z, ox, oy, now);
@@ -4321,11 +4324,12 @@
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';
         ctx.globalAlpha = mine || atMe ? 0.6 : 0.35;
         let lx = -9, ly = -9;
+        const Q = PIXV && G.Fahrt ? G.Fahrt.wayOf(g, u) : null;   // (its trail where it was shown)
         // all cells of one trail in one path and one fill (24.11.2026; before one fillRect each)
         const cell = function (cx, cy) { ctx.rect(Math.floor(cx * cs + ox), Math.floor(cy * cs + oy), Math.ceil(cs), Math.ceil(cs)); };
         ctx.beginPath();
         for (let k = from; k < end; k++) {
-          const cx = Math.floor((p[k] % W) / n), cy = Math.floor(((p[k] / W) | 0) / n);
+          const cx = Math.floor((Q ? Math.round(Q[2 * k]) : p[k] % W) / n), cy = Math.floor((Q ? Math.round(Q[2 * k + 1]) : (p[k] / W) | 0) / n);
           if (cx === lx && cy === ly) continue;
           // a diagonal step: one cell more, so the line runs in closed steps as in OpenFront,
           // whose boats only move in four directions
@@ -4382,6 +4386,11 @@
       x = sx / 5; y = sy / 5;
       const l = Math.max(1.2, w);
       routeAt(path, W, f - l, RA); routeAt(path, W, f + l, RB);
+      if (PIXV && G.Fahrt && u.type !== UT.WARSHIP) {   // (25.12.2026: transport and merchant ships on their calmer way, F.CALM)
+        const q = G.Fahrt.wayOf(g, u);
+        G.Fahrt.at(q, f, RA); x = RA.x; y = RA.y;
+        G.Fahrt.at(q, Math.max(0, f - 3), RA); G.Fahrt.at(q, Math.min(n, f + 3), RB);
+      }
       if (RB.x !== RA.x || RB.y !== RA.y) ang = Math.atan2((RB.y - RA.y) * dir, (RB.x - RA.x) * dir);
     } else {
       x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha;
@@ -5791,13 +5800,51 @@
     return (CARGO_SH[dir] = sh);
   }
   G.cargoSprite = cargoSprite;   // for a look at it in tests
+  // 25.12.2026 (Blackout: «with the planes the information directly too: how much and from whom»): under every
+  // plane in view its owner and what it carries or where it is bound, without a click. Only planes the player sees
+  // are drawn and so have one; own ones first, no two on top of each other, at most TAG_MAX
+  const TAGS = [], TAG_Z = 3, TAG_MAX = 24, TAG_BOX = [];
+  const tagFirst = function (a, b) { return b.mine - a.mine || a.u.id - b.u.id; };
+  function tagText(g, u) {
+    const q = u.tid ? g.players[u.tid] : null, to = q && q !== u.owner && u.leg !== 1 ? ' → ' + (q === g.human ? 'dich' : q.name) : '';
+    if (u.type === UT.CARGO) return G.fmt(u.gold || 0) + ' Gold' + to;
+    if (u.leg === 1) return 'Rückflug';
+    if (u.type === UT.FIGHTER) return 'Abfangjäger';
+    return (u.type === UT.BOMBER ? 'Bomber' : u.type === UT.STEALTH ? 'Tarnbomber' : 'Aufklärer') + to;
+  }
+  G.planeTag = tagText;
+  const over = function (B, x, y, w) { for (let k = 0; k < B.length; k += 4) if (x - w < B[k + 2] && x + w > B[k] && y - 7 < B[k + 3] && y + 21 > B[k + 1]) return true; return false; };
+  // names: where the realms' names stood in the last picture; a sign that would lie on one goes over its plane
+  function drawTags(ctx, g, z, names) {
+    if (z < TAG_Z) return;
+    const f1 = RL ? '700 12px ' + FONT : '10px GrenzlandPixelAll, ' + FONT, f2 = RL ? '600 11px ' + FONT : f1, B = TAG_BOX;
+    TAGS.sort(tagFirst); B.length = 0;
+    ctx.save();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(22,39,59,0.92)'; ctx.lineWidth = RL ? 3 : 2;
+    let n = 0;
+    for (const e of TAGS) {
+      if (n >= TAG_MAX) break;
+      const u = e.u, p = u.owner, who = e.mine ? 'Du' : p.name, what = tagText(g, u);
+      if (u.tagS !== who + what || u.tagF !== f1) { u.tagS = who + what; u.tagF = f1; ctx.font = f1; const a = ctx.measureText(who).width + 10; ctx.font = f2; const b = ctx.measureText(what).width; u.tagW = Math.max(a, b) / 2 + 3; u.tagN = a - 10; u.tagM = b; }
+      const x = Math.round(e.x), w = u.tagW; let y = Math.round(e.y + e.r);
+      if (over(names, x, y, w) || over(B, x, y, w)) { y = Math.round(e.y - e.r - 14); if (over(names, x, y, w) || over(B, x, y, w)) continue; }
+      B.push(x - w, y - 7, x + w, y + 21); n++;
+      const x0 = Math.round(x - (u.tagN + 10) / 2), x1 = Math.round(x - u.tagM / 2);   // (whole pixels: the pixel font sharp)
+      ctx.fillStyle = '#16273b'; ctx.fillRect(x0 - 1, y - 4, 8, 8);
+      ctx.fillStyle = p.css; ctx.fillRect(x0, y - 3, 6, 6);
+      ctx.font = f1; ctx.fillStyle = '#f2f4fe'; ctx.strokeText(who, x0 + 10, y); ctx.fillText(who, x0 + 10, y);
+      ctx.font = f2; ctx.fillStyle = u.type === UT.CARGO ? '#f4d35e' : '#dde5ee'; ctx.strokeText(what, x1, y + 13); ctx.fillText(what, x1, y + 13);
+    }
+    ctx.restore();
+  }
+  function tagAt(g, u, x, y, r) { if (PIXV) TAGS.push({ u: u, x: x, y: y, r: r, mine: u.owner === g.human ? 1 : 0 }); }
   function drawCargo(ctx, u, z, ox, oy, alpha, now, cw, ch, g, dpr) {
     const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
     const px = u.sx + (u.dx - u.sx) * pr, py = u.sy + (u.dy - u.sy) * pr;
     if (RL) {
       const zz = z * (g.S || 1), m = 40 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m) return;
-      const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
+      const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z); tagAt(g, u, x, y, within(2.4 * zz, 14, 44));
       return;
     }
     // whole multiples of the art when big enough (crisp pixels), smaller ones shrink a little
@@ -5820,6 +5867,7 @@
     ctx.globalAlpha = 0.2; ctx.drawImage(cargoShadow(cv, dir), x - s / 2 + Math.round(3 * f), y - s / 2 + Math.round(5 * f), s, s); ctx.globalAlpha = 1;   // its shadow on the ground
     ctx.drawImage(cv, x - s / 2, y - s / 2, s, s);
     ctx.imageSmoothingEnabled = smooth;
+    tagAt(g, u, x, y, s / 2 + 6);
     if (((now / 120) | 0) % 10 === 0) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(x - ca * s * 0.46) - w / 2, Math.round(y - sa * s * 0.46) - w / 2, w, w); }   // a short white flash on the tail now and then
   }
   // «Langes Spiel», Paket 5: a plane, a small dark silhouette in its owner's colour pointing where it flies
@@ -5835,6 +5883,7 @@
       ctx.globalAlpha = 0.25; ctx.rotate(a); ctx.drawImage(planeSprite(u.type, u.owner), -s / 2 + 2, -s / 2 + 3, s, s); ctx.globalAlpha = 1;
       ctx.drawImage(planeSprite(u.type, u.owner), -s / 2, -s / 2, s, s);
       ctx.restore();
+      tagAt(g, u, x, y, s / 2 + 5);
       return;
     }
     const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
@@ -5847,7 +5896,7 @@
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10 }); }
-      RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
+      RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z); tagAt(g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, within(2.4 * zz, 14, 44));   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
     if (PIXEL) {
@@ -5855,6 +5904,7 @@
       const zz = z * (g.S || 1), u0 = pixU(zz), pl = PD.plane(u.type, PD.dir8(a)), far = zz <= 1.2;
       PD.blit(ctx, pl.shadow, null, x + 6 * u0, y + 6 * u0, u0, dpr, false, far);
       PD.blit(ctx, pl.pix, p, x, y, u0, dpr, false, far);
+      tagAt(g, u, x, y, 16 * u0 + 6);
       return;
     }
     ctx.save(); ctx.translate(x, y); ctx.rotate(a);
@@ -5864,6 +5914,7 @@
     ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.fill();
     ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
     ctx.restore();
+    tagAt(g, u, x, y, s + 6);
   }
   const TRAIL_SMOKE = [], TRAIL_GLOW = {}, RIB = new Float64Array(46);
   for (let i = 0; i <= 22; i++) { const f = i / 22; TRAIL_SMOKE.push('rgba(232,235,240,' + (0.07 + 0.5 * f * f).toFixed(3) + ')'); }

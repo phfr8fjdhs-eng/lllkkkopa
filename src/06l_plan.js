@@ -14,10 +14,39 @@
   let MAP = null, SOFT = null, SW = 0, SH = 0;
   const PIECES = new Map();   // r * 1e8 + cy * 1e4 + cx -> { cv, at }
   let FR = 0;
+  // 25.12.2026 (Blackout: «the rivers go over the border, and over the numbers»): the rivers are no longer in
+  // the pieces but in small pictures of their own, one point a field, made again every REDO ms while seen: a river
+  // leaves the fields near a border free (the landscape's own thin river runs there, under the border)
+  const RIV = new Map(), REDO = 500, NEAR = 2;   // cy * 1e4 + cx -> { list, cv, at, fr }
+  function rivers(map, own, cx, cy, now, may) {
+    const key = cy * 1e4 + cx, W = map.W, H = map.H, ft = map.feat;
+    let e = RIV.get(key);
+    if (!e) {
+      const list = [];
+      if (ft) for (let y = cy * CH; y < Math.min(H, (cy + 1) * CH); y++) for (let x = cx * CH; x < Math.min(W, (cx + 1) * CH); x++) if ((ft[y * W + x] & 3) && map.land[y * W + x]) list.push(y * W + x);
+      RIV.set(key, e = { list: list, cv: null, at: -1e9, fr: FR });
+    }
+    e.fr = FR;
+    if (!e.list.length || (e.cv && (!may || now - e.at < REDO))) return e;
+    if (!e.cv) { e.cv = document.createElement('canvas'); e.cv.width = e.cv.height = CH; }
+    const c = e.cv.getContext('2d');
+    c.clearRect(0, 0, CH, CH); c.fillStyle = 'rgba(58,128,214,0.84)';
+    for (const t of e.list) {
+      const x = t % W, y = (t / W) | 0, o = own[t];
+      let edge = false;
+      for (let dy = -NEAR; dy <= NEAR && !edge; dy++) for (let dx = -NEAR; dx <= NEAR; dx++) {
+        const X = x + dx, Y = y + dy;
+        if (X >= 0 && Y >= 0 && X < W && Y < H && map.land[Y * W + X] && own[Y * W + X] !== o) { edge = true; break; }
+      }
+      if (!edge) c.fillRect(x - cx * CH, y - cy * CH, 1, 1);
+    }
+    e.at = now;
+    return e;
+  }
 
   // The height on a grid of 2 fields, smoothed once with its neighbours (a line of the raw steps is ragged).
   function soften(map) {
-    MAP = map; PIECES.clear();
+    MAP = map; PIECES.clear(); RIV.clear();
     SW = (map.W >> 1) + 2; SH = (map.H >> 1) + 2;
     const raw = new Float32Array(SW * SH), out = new Float32Array(SW * SH);
     for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
@@ -41,7 +70,7 @@
   function paint(map, cx, cy, r) {
     const n = CH * r, cv = document.createElement('canvas');
     cv.width = cv.height = n;
-    const c = cv.getContext('2d'), im = c.createImageData(n, n), px = im.data, W = map.W, H = map.H, ft = map.feat;
+    const c = cv.getContext('2d'), im = c.createImageData(n, n), px = im.data, W = map.W, H = map.H;
     const row = new Float32Array(n + 1), next = new Float32Array(n + 1);
     const fill = function (o, py) {
       const fy = Math.min(SH - 1.001, (cy * CH + (py + 0.5) / r) / 2), y = fy | 0, b = fy - y;
@@ -62,7 +91,6 @@
         const t = ty * W + tx;
         if (!map.land[t]) continue;
         const h = A[x], l = levelOf(h), i = (y * n + x) * 4;
-        if (ft && (ft[t] & 3)) { px[i] = 58; px[i + 1] = 128; px[i + 2] = 214; px[i + 3] = 215; continue; }
         const e = Math.max(levelOf(A[x + 1]), levelOf(B[x])), top = Math.max(l, e);
         if (l !== e) { px[i] = 58; px[i + 1] = 34; px[i + 2] = 16; px[i + 3] = 120 + top * 12; continue; }
         // light from the top left; the higher, the browner
@@ -76,7 +104,7 @@
     P.made++;
     return cv;
   }
-  P.draw = function (ctx, map, z, ox, oy, cw, ch) {
+  P.draw = function (ctx, map, own, z, ox, oy, cw, ch) {
     if (!P.show || !map || !map.elevOf) return;
     if (MAP !== map) soften(map);
     FR++;
@@ -95,6 +123,15 @@
       e.at = FR; PIECES.delete(key(q, x, y)); PIECES.set(key(q, x, y), e);
       ctx.drawImage(e.cv, x * CH * z + ox, y * CH * z + oy, CH * z, CH * z);
     }
+    const now = performance.now();
+    let redo = 12;   // so many river pictures made again a frame at most
+    ctx.imageSmoothingEnabled = z < 1;
+    for (let y = cy0; y < cy1; y++) for (let x = cx0; x < cx1; x++) {
+      const e = rivers(map, own, x, y, now, redo > 0);
+      if (e.at === now) redo--;
+      if (e.cv) ctx.drawImage(e.cv, x * CH * z + ox, y * CH * z + oy, CH * z, CH * z);
+    }
+    if (RIV.size > KEEP) for (const [k, e] of RIV) if (e.cv && e.fr < FR - 300) RIV.delete(k);
     ctx.restore();
     if (miss.length) {
       miss.sort(function (a, b) { return a[0] - b[0]; });
@@ -104,5 +141,5 @@
     // the longest not drawn go, never one drawn in this picture
     if (PIECES.size > KEEP) for (const [k, e] of PIECES) { if (PIECES.size <= KEEP) break; if (e.at < FR - 1) PIECES.delete(k); }
   };
-  P.reset = function () { MAP = null; SOFT = null; PIECES.clear(); P.show = false; };
+  P.reset = function () { MAP = null; SOFT = null; PIECES.clear(); RIV.clear(); P.show = false; };
 })(globalThis.G = globalThis.G || {});
