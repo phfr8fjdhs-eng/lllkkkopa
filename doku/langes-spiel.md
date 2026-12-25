@@ -254,6 +254,7 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
   - Auf der Karte sehen ihn andere nur im Kreis eines eigenen Radars mit «Tarnung erkennen» (Aufklärung 3).
 - **Aufklärungsflugzeug** (Waffenleiste, ohne Taste, 200K, Forschung Aufklärung 2): deckt um sein Ziel 40 Felder eine Minute lang auf (`recon`).
 - **Abfangjäger** (Forschung «Abfangjäger»): Ein Flugplatz schickt von selbst einen Jäger gegen feindliche Bomber und Marschflugkörper (und die anderen tief fliegenden Waffen) in seiner Reichweite; der Jäger holt sie ein, schiesst sie ab und fliegt zurück, dann 15 s Pause für diesen Platz.
+  - **Gegen Bomber** (wieder seit 26.12.2026): nur, wenn der Bomber nahe vorbeifliegt. Der Umkreis ist 0.35 der Reichweite des Flugplatzes (`fighterR`), der gelbe Ring um den ausgewählten Flugplatz. Der Jäger startet, wenn er den Bomber mit seiner Geschwindigkeit innerhalb dieses Umkreises treffen kann (`canCatch`), hin oder auf dem Heimweg. Er fliegt zum Treffpunkt und schiesst aus 5 Feldern (`fighterShot`); der Bomber stürzt ab. Ein Jäger pro Bomber. Tarnbomber und Aufklärer lässt er in Ruhe.
 - **Luftbrücke** (Luftwaffe 3): Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht.
 - **Warthog** (Heer 3) gilt jetzt im Umkreis eines eigenen Flugplatzes: Angriffe dort verlieren 15 % weniger.
 - Forschung Luftwaffe: 1 Flugplatz, 2 Abfangjäger, 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
@@ -264,6 +265,7 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
 
 - **Schwerere Schiffe:** Kriegsschiffe halten im Modus 1.5-mal so viel aus und kosten 1.5-mal so viel Unterhalt; langsamer sind sie schon seit Paket 1a (halbes Tempo auf See).
 - **Mehr Gold zur See:** Handelsschiffe bringen 1.5-mal so viel (`tradeGold`; seit 29.11.2026 3.75-mal, dafür höchstens 100 und seltener; seit 16.12.2026 1.25-mal, siehe «Was sich lohnt»). Das gleicht die halbe Reichweite der Häfen aus Paket 1a aus (nicht gemessen).
+- **Ruhige Schiffe** (27.12.2026): Träger, U-Boote und Führer eines Verbands bleiben, wo man sie hinschickt; die anderen fahren langsame Runden um ihren Platz. Kommt ein Gegner im Krieg in die Nähe (halbes Patrouillengebiet plus Schussweite), fahren sie ihm entgegen und danach zurück, U-Boote ohne Sonar nur zu Handelsschiffen, Träger nie. Folger halten einen festen Platz im Ring. Das Schlachtschiff schiesst halb so oft und doppelt so stark, ohne überzählige Raketen auf ein Ziel, das schon versenkt wird. Reichweiten unverändert (`test/schiffe.js`).
 - **Klare Rollen:** Der Zerstörer jagt Boote und, mit Sonar, U-Boote und Minen. Das Schlachtschiff versenkt Kriegsschiffe und schiesst nicht auf Land. Das U-Boot versenkt Kriegs- und Handelsschiffe. Der Flugzeugträger trägt die Luftwaffe übers Meer.
 - **U-Boot** (Schiffsklasse 2, auf der Seite 7.2, ohne Taste, Preis × 2 (seit 27.11.2026 × 4), Forschung «U-Boot», seit 28.11.2026 Marine 2; Ziele siehe Nachträge):
   - Auf andere Spieler wirkt es unsichtbar: Kein Schiff zielt darauf, und die Karte zeigt es nicht.
@@ -281,7 +283,8 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
   - Er hat 2 Startplätze und 0.6 der Reichweite eines Flugplatzes.
   - Er hat keine eigenen Geschütze.
   - Er zählt für Luftbrücke und Warthog wie ein Flugplatz.
-  - Mit «Geleitschutz» fährt zu jedem neuen Träger ein Zerstörer mit.
+  - Mit «Geleitschutz» fährt zu jedem neuen Träger ein Zerstörer mit. Er folgt ihm.
+- **Schiffe folgen einem Schiff** (26.12.2026): Schiffe auswählen, dann ein anderes eigenes Schiff anklicken (Rechtsklick geht auch). Sie halten einen Platz rund um das Schiff, passen das Tempo an und holen auf. Unterwegs schiessen sie auf Feinde in Reichweite, jagen aber keine Handelsschiffe. Schwer beschädigte fahren zur Reparatur und kommen zurück. Ein eigener Befehl löst ein Schiff. Folgt der Führer selbst einem Schiff, folgen alle diesem. Sinkt der Führer, patrouillieren sie dort weiter. Feld `u.fol`, Befehl `folge`, `followShip` und `keepWith` in `src/04c_lang.js`, Test `verband.js`.
 - **Forschung Marine:**
   - Zerstörer: 2 Schnelle Zerstörer (× 1.25), 3 Sonar, 4 Flugabwehr an Bord (schiesst Bomber und Marschflugkörper in Geschützweite ab).
   - Schlachtschiff: 2 Panzerung (× 1.3), 3 Weitreichende Geschütze (× 1.3), 4 Schwere Granaten (× 1.3).
@@ -513,7 +516,7 @@ Szene 158 (Reichweite der Flugzeuge, Hyperschall, Forschung, Radar).
 Kästchen auf dem Startbildschirm (`opts.allTech`): Alle menschlichen Spieler haben vom ersten Tick an jeden Schritt des Forschungsbaums erforscht, auch beide Seiten eines «oder». Zum Ausprobieren, wie «Unendlich Gold».
 
 ## Pixel-Version: Schiffe langsamer (15.12.2026)
-Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos, Handelsschiffe unverändert.
+Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos. Mit dem Schalter «Rework» (`opts.rework`, zuerst aus) sind es `G.LANG.reSea` = 0,45 und für Handelsschiffe `G.LANG.reTrade` = 0,75. Dafür dürfen dann mehr Handelsschiffe zugleich fahren (`tradeMax`), damit das Einkommen etwa gleich bleibt.
 
 ## Angriffe auf Länder langsamer (15.12.2026, Plan 3 Schritt 1)
 Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breitet man sich aus, danach soll Land nicht mehr in Sekunden den Besitzer wechseln.

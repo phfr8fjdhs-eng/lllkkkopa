@@ -966,6 +966,13 @@
   // 5 air defence and radar, 6 airfield, 7 silo) and stage; the picture puts its things on it
   function yardPlan(kind, st) {
     const g = [], b = [];
+    // 25.12.2026, «Rework» (src/06p_rework.js): the picture brings its ground and its own clearing along; under it the
+    // land stays as it is, forest and fields up to its fences
+    const rw = G.PIX_STYLE && G.PIX_STYLE.rework && G.PIX_STYLE.reworkR && G.PIX_STYLE.reworkR[kind];
+    if (rw) {
+      const q = rw[st];
+      return { ground: g, b: b, trees: [], cars: [], R: Math.round(Math.max(q[0], Math.min(q[1], q[2]))), organic: true };
+    }
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
     // as large as the picture's square (src/06d_pixart.js: SIZE for factory, port, airfield, MSIZE for the military) and a rim
     const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = (kind === 2 || kind === 3 || kind === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st];
@@ -1939,6 +1946,7 @@
           // (round 8, phase 4: a town's street running a few pixels into the sea at the coast is not cut
           // off by the water: there the land is filled up under it, as a quay)
           if (!Lnd[i] && kind === 1 && DW[i] <= 6 && (q[4] === G.PM_MAT.ASPH || q[4] === G.PM_MAT.MARK || q[4] === G.PM_MAT.WALK || q[4] === G.PM_MAT.DRIVE)) { Lnd[i] = 1; if (E[i] < 0) E[i] = 0; }
+          if (q[4] < 0) { CL[i] = 1; continue; }   // («Rework»: only no forest)
           if (!Lnd[i]) continue;   // (round 11: the port's road, car park and lawn also away from the water; new block 3: its yard too, the containers stand on it)
           if (kind === 1 && TC.length > 2) {
             const dm = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
@@ -2015,7 +2023,7 @@
     const modernT = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const GAPF = (G.PIX_STYLE && G.PIX_STYLE.gap) || 90;   // round 5: fields reach no further than every tile knows the buildings (its rim)
     const PMM = G.PM_MAT;   // the plan's materials (MAT is taken below by the colours of the ground)
-    if (st && st.length && detail === 2 && sc === 1) {
+    if (st && st.length && detail === 2 && sc === 1 && !(G.PIX_STYLE && G.PIX_STYLE.rework)) {   // («Rework»: the places bring their own)
       const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
       const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
       const C = DECOR;
@@ -2781,7 +2789,9 @@
       // then a strong band of its colour; a foreign realm a dark line with a light line inside it
       // (also between two foreign realms, before a faint single pixel). Option «Länder einfärben»
       // (m.fill): the whole realm tinted at every stage, the landscape still shows through
-      const lt = (Math.min(255, (sat & 0xff) + ((255 - (sat & 0xff)) * 0.55)) | 0) | (Math.min(255, ((sat >> 8) & 0xff) + ((255 - ((sat >> 8) & 0xff)) * 0.55)) | 0) << 8 | (Math.min(255, ((sat >> 16) & 0xff) + ((255 - ((sat >> 16) & 0xff)) * 0.55)) | 0) << 16;
+      // (25.12.2026, «the borders glow like neon»: matt lines: lt, the light line of a foreign border, and lo, the
+      // own realm's rim, are the realm's own colour a little lighter, no longer nearly white)
+      const li = function (q) { return ((r0 + (255 - r0) * q) | 0) | ((g0 + (255 - g0) * q) | 0) << 8 | ((b0 + (255 - b0) * q) | 0) << 16; }, lt = m.neu ? li(0.25) : (Math.min(255, (sat & 0xff) + ((255 - (sat & 0xff)) * 0.55)) | 0) | (Math.min(255, ((sat >> 8) & 0xff) + ((255 - ((sat >> 8) & 0xff)) * 0.55)) | 0) << 8 | (Math.min(255, ((sat >> 16) & 0xff) + ((255 - ((sat >> 16) & 0xff)) * 0.55)) | 0) << 16, lo = m.neu ? li(0.42) : 0xf4f8fa;   // (m.neu: the switch «Rework»)
       const fa = lv === 1 ? (m.fill ? Math.max(alM, fillM) : alM) : (m.fill ? fillN : alN), fc = m.fill ? sat : rgb;
       if (mine) {
         // (14.12.2026, Blackout: «every country coloured except your own»: the own realm is never
@@ -2807,19 +2817,19 @@
           if (dc <= cW) ca = Math.round(255 * (m.coastA - (m.coastA - (lv ? 0.7 : 0.5)) * (dc - 1) / Math.max(1, cW - 1)));   // (the middle stage's 3 pixels strong all through)
         }
         // (middle: two art pixels only, the dark line outside and the light one inside)
-        if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : 0xf4f8fa)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
-        if (lv && dist === 2) { out[i] = (255 << 24 | 0xf4f8fa) >>> 0; continue; }
+        if (dist === 1) { out[i] = (255 << 24 | (lv ? dk : lo)) >>> 0; continue; }   // near: the light rim, the own realm at a glance
+        if (lv && dist === 2) { out[i] = (255 << 24 | lo) >>> 0; continue; }
         if (!lv && dist <= bwA + 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
         // (14.12.2026, Blackout: «at the border you should see your colour better»: the own band twice as
         // wide (near 7 art pixels, middle 2), strong at the line and fading inwards)
         // (16.12.2026: «at your own border you should see the colour a bit better»: the band wider (near
         // G.PIX_STYLE.ownBand art pixels, middle ownBandMid), a stronger colour (osat) that fades slower)
         const bo = lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1), k0 = dist - bwA - 1;
-        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * (0.95 - 0.45 * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
+        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * ((m.neu ? 0.72 : 0.95) - (m.neu ? 0.34 : 0.45) * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
         out[i] = (ca > fa ? (ca << 24 | sat) : (fa << 24 | fc)) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
-      if (other !== h && dist === 2 && !lv) { out[i] = (225 << 24 | lt) >>> 0; continue; }
+      if (other !== h && dist === 2 && !lv) { out[i] = ((m.neu ? 190 : 225) << 24 | lt) >>> 0; continue; }
       // (15.12.2026, plan 2, step 2: «between two foreign countries close up only a thin grey line»): a
       // narrow strip in each country's colour on its side, near 3 art pixels after the light line, in the
       // middle 2 after the dark one; narrower and paler than the own band (7 and 0.9), which stays the strongest
@@ -2861,7 +2871,7 @@
           // under the veil a realm's tint at a third, no border lines (round 6: they showed the straight
           // tiles; a line pixel takes the realm's faint tint like its neighbours); over the soft edge from
           // the seen picture to this one
-          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), ca = line ? (al >> 2) * 0.33 : far ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
+          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), fc = m.fill && m.neu, ca = line ? (fc ? fillN : (al >> 2) * 0.33) : far || fc ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
           const A = a0 + (A1 - a0) * s, p0 = a0 * (1 - s) / A, p1 = A1 * s / A, q0 = p0 + p1 * (1 - f), q1 = p1 * f;
           out[i] = ((Math.round(A) << 24) | (Math.round(fb * q1 + ((c0 >>> 16) & 255) * q0) << 16) | (Math.round(fgc * q1 + ((c0 >>> 8) & 255) * q0) << 8) | Math.round(fr * q1 + (c0 & 255) * q0)) >>> 0;
         }
@@ -2928,12 +2938,20 @@
     const type = land < all * 0.2 ? 0 : sn * 2 >= land && wide >= TOWN_WIDE ? 2 : ds * 2 >= land ? 1 : 0;
     if (shares) return { type: type, snow: land ? sn / land : 0, desert: land ? ds / land : 0, land: all ? land / all : 0, wide: wide };
     const R = Math.ceil(cityR(5)) + 16, w = 2 * R + 1, mx = Math.round((x + 0.5) * K + ox), my = Math.round((y + 0.5) * K + oy);
-    const kw = new Uint8Array(w * w);
-    render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K });
+    const kw = new Uint8Array(w * w), cls = new Uint8Array(w * w);
+    const img = render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K, cls: cls });
     let any = false;
     const m = new Uint8Array(w * w);
     for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
-    return { type: type, wet: any ? { R: R, m: m } : null };
+    // («Rework», src/06o_orte.js) how the land lies there (heights every 4 art pixels) and the colour it has
+    const hn = Math.ceil(R / 4), hw = 2 * hn + 1, h = new Float32Array(hw * hw); let c0 = 0, c1 = 0, c2 = 0, cn = 0;
+    // the forest there, before anything is built (class 5), and its colour: the places plant it on up to their fences
+    const wd = new Uint8Array(w * w); let f0 = 0, f1 = 0, f2 = 0, fn = 0;
+    for (let i = 0; i < w * w; i++) if (cls[i] === 5) { const c = img[i]; wd[i] = 1; f0 += c & 255; f1 += c >> 8 & 255; f2 += c >> 16 & 255; fn++; }
+    const wood = fn > 40 ? { R: R, m: wd, col: (Math.round(f0 / fn) << 16) | (Math.round(f1 / fn) << 8) | Math.round(f2 / fn) } : null, bare = fn < w * w * 0.8;
+    for (let j = 0; j < hw; j++) for (let i = 0; i < hw; i++) h[j * hw + i] = Math.max(0, src.elev((mx + (i - hn) * 4) / K, (my + (j - hn) * 4) / K));
+    for (let j = 0; j < w; j += 3) for (let i = 0; i < w; i += 3) { if (!kw[j * w + i] || (bare && wd[j * w + i])) continue; const c = img[j * w + i]; c0 += c & 255; c1 += c >> 8 & 255; c2 += c >> 16 & 255; cn++; }
+    return { type: type, wet: any ? { R: R, m: m } : null, wood: wood, H: { n: hn, d: 4, h: h }, col: cn ? (Math.round(c0 / cn) << 16) | (Math.round(c1 / cn) << 8) | Math.round(c2 / cn) : -1 };
   }
-  G.PixMap = { fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  G.PixMap = { forget: function () { PLANS.clear(); }, fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

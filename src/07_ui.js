@@ -8,6 +8,7 @@
     });
   };
   function svg(name, size) {
+    const own = G.VARIANT === 'pixel' && G.Zeichen && G.Rework && G.Rework.on && G.Zeichen.svg(name, size); if (own) return own;   // the signs of the pixel version (src/06u_zeichen.js)
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + ICON[name] + '"/></svg>';
   }
 
@@ -47,6 +48,14 @@
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
   ];
+  // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
+  const reOn = function () { return !!G.Rework && G.Rework.on; };   // the switch «Rework»
+  const noteOf = function (b) {
+    if (!reOn() || !game || !game.lang || !game.human) return b.note;
+    if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
+    if (b.t === 4.5) return samText(1, 1);
+    return b.note;
+  };
   // «Langes Spiel» (27.11.2026): the bar in four groups, one tab each; key R goes to the next group
   // (Shift + R back), then 1, 2, 3 ... pick within the group. The same groups in the build menu.
   const GROUPS = [
@@ -119,7 +128,16 @@
   const seen = function (q, t) { if (game.lang && !game.knows(game.human, q)) { let n = 0; for (const u of q.units) if (u.type === t && u.built && !G.fogHides(game, u)) n++; return n; } return game.seenCount(game.human, q, t); };
   const coin = function (n) { return '<span class="price">' + svg('gold', 13) + (n ? fmt(n) : 'gratis') + '</span>'; };
   // What a building does at a given level, for the upgrade card.
-  function levelText(type, lv) {
+  // «Langes Spiel», pixel version: what an air defence stops at a level and how far, from the rule of the game
+  const SAMVS = {}; SAMVS[UT.CRUISE] = 'Marschflugkörper'; SAMVS[UT.SRBM] = 'Kurzstreckenraketen'; SAMVS[UT.ATOM] = 'Atombomben'; SAMVS[UT.HYDRO] = 'Wasserstoffbomben'; SAMVS[UT.WARHEAD] = 'MIRV-Sprengköpfe'; SAMVS[UT.RECON] = 'Aufklärer';
+  function samText(cls, lv) {
+    const u = { level: lv, cls: cls, owner: game.human };
+    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit';
+    const Z = game.samZones(u);
+    return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
+  }
+  function levelText(type, lv, cls) {
+    if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
     if (type === UT.CITY) return 'Truppen-Limit +' + 25 * lv + 'K';
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -147,7 +165,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, zellenV: 1, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
+  const cfg = { name: 'Spieler', flag: '', flagOwn: '', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: false, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -208,9 +226,12 @@
       s0 = s;
       for (const k in cfg) if (typeof s[k] === typeof cfg[k]) cfg[k] = s[k];
     } catch (e) { /* storage may be unavailable */ }
-    // 24.12.2026 (Lenno): «Stücke 4×4» is the normal way of the «Langes Spiel» now. An «off» stored while it
-    // was a test counts no more, once; who switches it off from now on keeps that
-    if (!s0.zellenV) cfg.zellen = true;
+    if (G.Flaggen) { cfg.flagOwn = /^~/.test(G.flagOk(cfg.flagOwn)) ? cfg.flagOwn : G.Flaggen.random(); cfg.flag = G.flagOk(cfg.flag) || cfg.flagOwn; }   // (the first time a flag by chance)
+    // 25.12.2026 (Lenno): «Stücke 4×4» is fixed in the «Langes Spiel», no switch any more (tests: ?zellen=0)
+    cfg.zellen = true; delete cfg.zellenV;
+    // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
+    try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
     // plan 5: ?zellen=1 (or 0) sets the switch «Stücke 4×4», so browser tests need no click
@@ -406,6 +427,8 @@
   }
 
   // ---------- start screen ----------
+  // 25.12.2026 (Lenno: «on main, but with a switch, to test first»): «Rework» is off until it is chosen here
+  const RE_NOTE = function (on) { return on ? 'Neue Version zum Testen: alles von oben gezeichnet, Städte im Gelände, ruhige Schiffe, die im Verband fahren, Jäger gegen Bomber. Die Schiffe und Jäger ändern sich nur im Langen Spiel.' : 'Das Spiel wie bisher. «Rework» ist die neue Version zum Testen.'; };
   function showStart() {
     const mapCard = function (id, name, note) {
       return '<button type="button" class="mapc" data-id="' + id + '" aria-pressed="' + (id === cfg.map) + '"><canvas width="132" height="84" data-thumb="' + id + '"></canvas><b>' + esc(name) + '</b><small>' + esc(note) + '</small></button>';
@@ -416,6 +439,8 @@
     let h = '<h1>Grenzland <small>' + (RES ? PIX ? 'Rohstoffe – Pixel' : 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf den Karten «Erde» und «Erde (leicht)».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
+    if (PIX) h += '<div class="field"><div class="lab">Aussehen und Schiffe</div><div class="seg" id="fRework">' + [[0, 'Wie bisher'], [1, 'Rework (Test)']].map(function (r) { return '<button type="button" data-re="' + r[0] + '" aria-pressed="' + (!!r[0] === !!cfg.rework) + '">' + r[1] + '</button>'; }).join('') + '</div><p class="hint" id="fReNote">' + RE_NOTE(cfg.rework) + '</p></div>';
+    if (PIX && G.Flaggen) h += '<div class="field" id="fFlagBox"' + (cfg.rework ? '' : ' hidden') + '><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
     }).join('') + '</div></div>';
@@ -445,7 +470,7 @@
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + check('fZellen', 'Stücke 4×4 (Langes Spiel)', cfg.zellen) + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -457,6 +482,12 @@
     }
     h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button><button class="linkb" id="fSet" type="button">Einstellungen</button>';
     openModal(h, 'start');
+    if ($('fFlag')) flagBind($('fFlag'));
+    if ($('fRework')) $('fRework').addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      press(this, b); setRework(b.dataset.re === '1'); readForm();
+      $('fReNote').textContent = RE_NOTE(cfg.rework); if ($('fFlagBox')) $('fFlagBox').hidden = !cfg.rework;
+    });
     $('fColor').addEventListener('click', function (e) {
       const b = e.target.closest('.sw');
       if (b) { cfg.color = +b.dataset.i; press(this, b); }
@@ -523,11 +554,42 @@
     return '<button type="button" class="go' + (main ? ' main' : '') + '" id="' + id + '"><span class="gi">' + svg(icon, 22) + '</span>' +
       '<span class="gt"><b>' + title + '</b><small>' + sub + '</small></span><span class="gc">' + svg('chev', 18) + '</span></button>';
   }
+  // The flag beside the name (27.12.2026, pixel version): a country's or one's own, put together from a pattern, three
+  // colours and a sign (src/06v_flaggen.js). It is shown at once and kept with the other settings.
+  let flagOpen = '', flagFind = '';
+  const LANDS = (function () { let n = null; return function () { if (!n && G.Flaggen) { let R = null; try { R = new Intl.DisplayNames(['de'], { type: 'region' }); } catch (e) { /* no names */ } n = G.Flaggen.codes.map(function (c) { let t = c; try { if (R) t = R.of(c) || c; } catch (e) { /* its letters */ } return [c, c === 'XK' ? 'Kosovo' : t]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'de'); }); } return n || []; }; })();
+  function flagList() {
+    const q = flagFind.trim().toLowerCase(), L = LANDS().filter(function (l) { return !q || l[1].toLowerCase().indexOf(q) >= 0 || l[0].toLowerCase() === q; });
+    return L.length ? L.map(function (l) { return '<button type="button" data-flag="' + l[0] + '" title="' + esc(l[1]) + '" aria-label="' + esc(l[1]) + '" aria-pressed="' + (cfg.flag === l[0]) + '">' + G.Flaggen.html(l[0], 21) + '</button>'; }).join('') : '<p class="hint">Kein Land gefunden.</p>';
+  }
+  function flagField() {
+    const F = G.Flaggen, own = cfg.flag[0] === '~', o = own ? cfg.flag : cfg.flagOwn, tab = function (id, t) { return '<button type="button" class="flbtn" data-ftab="' + id + '" aria-pressed="' + (flagOpen === id) + '">' + t + '</button>'; };
+    let h = '<div class="flrow">' + F.html(cfg.flag, 36) + '<div class="chips">' + tab('land', 'Land wählen') + tab('own', 'Eigene machen') + '<button type="button" class="flbtn" data-frand="1">Zufall</button></div></div>';
+    if (flagOpen === 'land') h += '<input id="fFind" type="text" placeholder="Land suchen" autocomplete="off" aria-label="Land suchen" value="' + esc(flagFind) + '"><div class="flgrid" id="fLands">' + flagList() + '</div>';
+    if (flagOpen === 'own') {
+      const set = function (i, v) { return o.slice(0, i) + v + o.slice(i + 1); }, pics = function (i, keys, name) { return '<div class="lab2 lab">' + name + '</div><div class="flgrid low">' + keys.map(function (k) { const c = set(i, k); return '<button type="button" data-flag="' + c + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (c === o) + '">' + F.html(c, 21) + '</button>'; }).join('') + '</div>'; };
+      const cols = function (i, name) { return '<div class="flcol"><i>' + name + '</i>' + Object.keys(F.COL).map(function (k) { return '<button type="button" class="flsw" data-flag="' + set(i, k) + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (o[i] === k) + '" style="background:' + F.COL[k] + '"></button>'; }).join('') + '</div>'; };
+      const used = F.PATTERNS[o[1]];
+      h += pics(1, Object.keys(F.PATTERNS), 'Muster') + '<div class="lab2 lab">Farben</div>' + cols(2, '1') + (/b/.test(used) ? cols(3, '2') : '') + (/c/.test(used) ? cols(4, '3') : '') + pics(5, Object.keys(F.SIGNS), 'Zeichen') + (o[5] !== 'x' ? cols(6, '★') : '');
+    }
+    return h;
+  }
+  function flagBind(el) {
+    const show = function () { const old = el.querySelectorAll('.flgrid'), at = Array.from(old).map(function (q) { return q.scrollTop; }); el.innerHTML = flagField(); el.querySelectorAll('.flgrid').forEach(function (q, i) { if (at[i]) q.scrollTop = at[i]; }); };
+    const take = function (c) { cfg.flag = c; if (c[0] === '~') cfg.flagOwn = c; saveCfg(); };
+    el.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ftab) { flagOpen = flagOpen === b.dataset.ftab ? '' : b.dataset.ftab; if (flagOpen === 'own' && cfg.flag[0] !== '~') take(cfg.flagOwn); show(); }
+      else if (b.dataset.frand) { take(G.Flaggen.random()); show(); }
+      else if (b.dataset.flag) { take(b.dataset.flag); show(); }
+    });
+    el.addEventListener('input', function (e) { if (e.target.id === 'fFind') { flagFind = e.target.value; $('fLands').innerHTML = flagList(); } });
+  }
   function readForm() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked;
       cfg.bots = +$('fBots').value;
       if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
@@ -551,7 +613,7 @@
   }
   function openRoom(host) {
     lobbyNote = '';
-    const me = { id: myId(), name: cfg.name, color: cfg.color };
+    const me = { id: myId(), name: cfg.name, color: cfg.color, flag: PIX ? cfg.flag : '' };
     mp = new G.Session(host, me, {
       lobby: function () { if (modalKind === 'lobby') renderLobby(); },
       status: function (text, fatal) {
@@ -583,7 +645,7 @@
     if (lobbyNote) h += '<p class="notes">' + esc(lobbyNote) + '</p>';
     if (mp.players.length) {
       h += '<div class="lab top">Im Raum · ' + mp.players.length + '</div><div class="plist">' + mp.players.map(function (p, i) {
-        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + esc(p.name) +
+        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + (p.flag ? G.flagOf(G.flagOk(p.flag)) + ' ' : '') + esc(p.name) +
           (i === 0 ? '<i>Gastgeber</i>' : '') + (p.id === mp.me.id ? '<i>du</i>' : '') + '</div>';
       }).join('') + '</div>';
     }
@@ -609,7 +671,7 @@
       this.disabled = true;
       mp.begin({
         seed: (Math.random() * 2e9) | 0, map: cfg.map, mapSeed: (Math.random() * 2e9) | 0,
-        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, lang: isLang(), zellen: !!cfg.zellen && isLang(), res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
+        diff: cfg.diff, bots: Math.max(0, cfg.bots), nations: cfg.nations, lang: isLang(), zellen: !!cfg.zellen && isLang(), rework: PIX && !!cfg.rework, res: RES, markt: isMarkt(), pixel: PIX, fog: !PIX || cfg.fog !== false, opts: playOpts(cfg)
       });
     });
   }
@@ -620,8 +682,8 @@
     loadMap(m.map, m.mapSeed, !!m.lang).then(function (map) {
       ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
-        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
-      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
+        seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, rework: !!m.rework, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
+      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6], flag: p.flag }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
     }).catch(function (e) { ladeClose(); toast(e.message); });
@@ -764,8 +826,8 @@
       ladeSet(1, 0); lade.t0 = performance.now();   // (the 5 s count from here: the map itself is not the workers')
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
-        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
-      }, { name: cfg.name, color: COLORS[cfg.color] });
+        instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), rework: PIX && !!cfg.rework, pixel: PIX, fog: !PIX || cfg.fog !== false
+      }, { name: cfg.name, color: COLORS[cfg.color], flag: PIX ? cfg.flag : '' });
     }).catch(function (e) {
       ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
@@ -774,6 +836,7 @@
   // A new game: made by the host (in the worker it takes a moment), then shown.
   function begin(map, opts, people) {
     if (host) host.stop();
+    if (G.Rework) G.Rework.set(!!opts.rework);   // a room plays as its host chose, a scene as it needs; back in quitGame
     if (opts.markt && G.attachMarket && map.ctile) G.attachMarket(map);   // mode «Markt»: its plants travel with the map
     game = null;
     const h = host = G.Host(map, opts, people, function (why) {
@@ -852,6 +915,7 @@
     ladeClose();
     if (G.sparRun) G.sparRun(false);
     if (host) { host.stop(); host = null; }
+    if (G.Rework) G.Rework.set(cfg.rework);
     game = null; closeRadial(); $('sheet').hidden = true; if (view) view.selUnit = null; stopAim();
     $('hud').hidden = true;
     leaveRoom();
@@ -1022,7 +1086,7 @@
     const row = function (p, i) {
       const s = p.tiles / den * 100;
       return '<button class="lbrow' + (p === h ? ' me' : '') + '" data-id="' + p.id + '" type="button"><i>' + (i + 1) + '</i><span><span class="dot" style="background:' + p.css + '"></span>' +
-        esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
+        (p.flag ? G.flagOf(p.flag) + ' ' : '') + esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
     };
     let html = '';
     for (let i = 0; i < n && i < ps.length; i++) html += row(ps[i], i);
@@ -1085,7 +1149,7 @@
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(c.b.note) + '">' +
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(noteOf(c.b)) + '">' +
         '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
@@ -1457,7 +1521,7 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? sharpHtml() : '') +
+      (PIX ? '<h4>Grafik</h4><label class="check" for="sRework"><input id="sRework" type="checkbox"' + ((game ? reOn() : cfg.rework) ? ' checked' : '') + '>Rework (Test)</label><p class="notes">Die neue Version zum Testen. Das Aussehen wechselt sofort, wie Schiffe und Jäger sich verhalten erst im nächsten Spiel.</p>' + sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -1474,6 +1538,7 @@
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    if ($('sRework')) $('sRework').addEventListener('change', function () { setRework(this.checked); saveCfg(); });
     $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -1496,6 +1561,7 @@
       return '<button type="button" data-act="setSharp:' + k[0] + '" aria-pressed="' + (k === cur) + '">' + k[1] + '</button>';
     }).join('') + '</div><p class="notes">' + cur[2] + ' Gilt für die Karte von weit weg, wenn sie ohne Grafikkarte gezeichnet wird (Handy, Rechner ohne Grafikkarte). ' + now + '</p>';
   }
+  function setRework(on) { cfg.rework = !!on; if (G.Rework) G.Rework.set(cfg.rework); }
   function setSharp(k) {
     if (!G.SHARP || G.SHARP[k] === undefined) return;
     cfg.schaerfe = G.mapSharp = k; saveCfg();
@@ -1731,8 +1797,8 @@
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
-        '<small>Jetzt: ' + levelText(near.type, near.level) + '</small>' +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1) + '</small>') + '</div></div>' + btns + '</div>';
+        '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -1743,7 +1809,7 @@
         note = !s.any ? 'Dafür brauchst du ein Raketensilo' + (game.lang && game.subCan(h, b.t) ? ' oder ein U-Boot' : '') : h.gold < cost ? 'Zu wenig Gold' : 'Ziel wählen und abfeuern';
       } else {
         const c = game.buildCheck(h, real(b.t).u, tile, real(b.t).cls);
-        ok = c.ok; note = c.ok ? b.note : c.why; cost = c.cost;
+        ok = c.ok; note = c.ok ? noteOf(b) : c.why; cost = c.cost;
       }
       const have = ownBadge(h, b.t);
       // a warship laid up in a port sails out first; a second button builds a new one all the same
@@ -1994,7 +2060,7 @@
     if (!st) return '<div class="nside">' + hide + '<b class="nst">Forschung</b><p>Tippe ein Kästchen an: hier steht, was es tut, was es braucht und was es kostet. Zweimal tippen (oder Doppelklick): gleich erforschen. Rechtsklick (am Handy lange drücken): in die Warteschlange, es beginnt, sobald eine laufende Forschung fertig ist.</p><p class="nmut">Von oben nach unten: was ein Kästchen freischaltet, steht darunter. Hell ist möglich, mit Haken erforscht, mit Schloss gesperrt (darunter warum). Im Rahmen mit «oder» gibt es nur das eine oder das andere.</p></div>';
     const x = techState(h, st, run, free), card = techCardOf(st.br), sh = TSHORT[st.id] || [st.name, 'flask'];
     let s = '<div class="nside c-' + card.k + ' ' + x.cls + '" id="tDetail">' + hide + '<div class="nhd">' + svg(sh[1], 26) + '<div><b class="nst">' + esc(st.name) + '</b><small>' + esc(card.name) + ' · ' + esc(st.br) + ' · Stufe ' + st.tier + (st.or ? ' · <i>oder</i>' : '') + '</small></div></div>' +
-      '<p>' + esc(st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
+      '<p>' + esc((game.rework && G.TECH_RE[st.id]) || st.what) + '</p><small class="nline">' + esc(x.line) + '</small>' +
       (st.or && x.cls !== 'gone' && x.cls !== 'done' ? '<p class="norw"><b>Entweder oder:</b> Erforschst du das, kannst du ' + G.TECH.filter(function (o) { return o.or === st.or && o.id !== st.id; }).map(function (o) { return '«' + esc(o.name) + '»'; }).join(', ') + ' in diesem Spiel nicht mehr erforschen.</p>' : '') +
       techNeed(h, st, run) +
       (x.cls === 'can' ? '<button class="btn" data-act="tech:' + st.id + '" type="button">Erforschen (' + game.techCost(st.id) + ' Punkte)</button>' :
@@ -2115,6 +2181,7 @@
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
     if (u.hunt) return 'jagt ein Handelsschiff';
     if (u.leg === 'dock') return 'fährt zum Hafen';
+    if (u.fol) { const L = game.human.units.find(function (v) { return v.id === u.fol; }); if (L) return 'folgt: ' + G.SHIP_CLASS[L.cls || 0].name; }
     if (u.leg === 'order' && u.path && u.pi < u.path.length - 1) return 'fährt zum befohlenen Ziel';
     if (u.type === UT.WARSHIP && u.cls === 2 && u.shown > game.ticks) return 'hat gefeuert, ist sichtbar';
     return 'auf Patrouille';
@@ -3153,6 +3220,7 @@
     let sent = 0, k = 0;
     view.shipOrders = (view.shipOrders || []).filter(function (o) { return !view.shipPick.has(o.id); });
     for (const u of list) {
+      if (u.fol && view.shipPick.has(u.fol)) { sent++; continue; }   // it follows one of them anyway
       if (map.wcomp[u.tile] !== map.wcomp[tile]) continue;   // another sea: it cannot get there
       // side by side around the goal, each on its own water of the same sea
       let t = tile;
@@ -3169,8 +3237,20 @@
     toast(sent === 1 ? 'Schiff nimmt Kurs' : sent + ' Schiffe nehmen Kurs');
     return true;
   }
+  // «Langes Spiel» (26.12.2026): ships picked, then another own ship clicked: they go with it
+  function shipFollow(ids, L) {
+    const n = ids.filter(function (id) { return id !== L.id; }), name = G.SHIP_CLASS[L.cls || 0].name;
+    if (!n.length) return false;
+    act({ k: 'folge', l: n, s: L.id, say: (n.length === 1 ? 'Schiff folgt' : n.length + ' Schiffe folgen') + ' jetzt: ' + name + ' (Wasser anklicken löst es wieder)' });
+    shipPickClear(); view.shipSel = -1; view.shipFol = { id: L.id, at: performance.now() }; snd('ship');
+    return true;
+  }
   function shipTap(sx, sy, tile) {
     const h = game.human, hit = shipNear(sx, sy);
+    if (game.rework && hit) {
+      if (view.shipPick && view.shipPick.size && shipFollow(Array.from(view.shipPick), hit)) return true;
+      if (view.shipSel >= 0 && view.shipSel !== hit.id && h.units.some(function (v) { return v.id === view.shipSel && v.active; }) && shipFollow([view.shipSel], hit)) return true;
+    }
     if (view.shipPick && view.shipPick.size) {
       if (hit && !view.shipPick.has(hit.id)) shipPickClear();   // another ship alone: as before
       else if (hit) { view.shipPick.delete(hit.id); snd('tap'); return true; }   // one out of the group
@@ -3179,7 +3259,7 @@
     }
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
-      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, dein Hafen ruft es zurück');
+      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
       snd('tap');
       return true;
     }
@@ -3382,14 +3462,15 @@
           if (e.type === 'pointerup') {
             view.shipPick = shipPickIn(d.x0, d.y0, d.x, d.y); view.shipSel = -1;
             const n = view.shipPick.size;
-            if (n) { toast((n === 1 ? '1 Schiff' : n + ' Schiffe') + ' ausgewählt: Rechtsklick aufs Wasser schickt sie hin'); snd('tap'); }
+            if (n) { toast((n === 1 ? '1 Schiff' : n + ' Schiffe') + ' ausgewählt: Rechtsklick aufs Wasser schickt sie hin' + (game.rework ? ', auf ein Schiff: sie folgen ihm' : '')); snd('tap'); }
             else toast('Keine eigenen Schiffe im Rahmen');
           }
           return;
         }
         if (!d.started && e.type === 'pointerup' && view.shipPick && view.shipPick.size) {
           // a plain right click with a group picked: send it there
-          const t = view.tileAt(d.x0, d.y0);
+          const t = view.tileAt(d.x0, d.y0), sh = game.rework ? shipNear(d.x0, d.y0) : null;
+          if (sh && shipFollow(Array.from(view.shipPick), sh)) { rdragDrew = true; return; }
           if (t >= 0 && (!game.map.land[t] || (game.structNear(t, 3) || {}).type === UT.PORT) && shipGroupSend(t)) { rdragDrew = true; return; }
         }
         if (d.started) {
@@ -3941,7 +4022,7 @@
     else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); if (f.mine) railCoin(f); }
     else if (f.k === 'flag') { if (seen) snd('flag', 0.2); }
     else if (f.k === 'launch') { if (f.mine || seen) snd('launch', 0.3); }
-    else if (f.k === 'pop' && seen) snd('pop', 0.15);
+    else if ((f.k === 'pop' || f.k === 'crash') && seen) snd(f.k === 'crash' ? 'boom' : 'pop', 0.15);
   };
 
   G.boot = function (defs) {

@@ -90,7 +90,7 @@
     }
     return best;
   };
-  PW.zMax = function (K, dpr) { return 4 * K / dpr; };
+  PW.zMax = function (K, dpr) { return (S.rework ? 8 : 4) * K / dpr; };   // («Rework»: its pictures have four points per art pixel, so twice as near)
   // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
   // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
   // jumped; View.glideStep takes the next of these for each click)
@@ -134,6 +134,8 @@
   let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { STOCK.g = null; STOCK.list = []; STOCK.open.length = 0; STOCK.room = 0; liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  // the switch «Rework» (src/06p_rework.js): other plans under the buildings, so every tile anew
+  PW.restyle = function () { PM.forget(); FOOT.clear(); if (WK) for (const s of WK) if (!s.dead) s.w.postMessage({ style: !!S.rework }); LAST.n = -1; PW.clear(); };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -285,6 +287,7 @@
     let src = null;
     onmessage = function (e) {
       const m = e.data;
+      if (m.style !== undefined) { G.PIX_STYLE.rework = m.style; G.PixMap.forget(); return; }   // the switch «Rework»
       if (m.map) {
         src = new G.PixMap.Source(m.map);
         // warm up (round 3): a few small pictures on land at the near stage, with a town on one, so
@@ -769,7 +772,7 @@
     if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, cell: CL, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
       wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, ownBand: S.ownBand, ownBandMid: S.ownBandMid, ownSat: S.ownSat, fogA: S.fogA, fogC: S.fogC,
-      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid, neu: !!S.rework };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
@@ -932,7 +935,7 @@ uniform highp usampler2D uO;       // the realm + 1 (0 water) of each art pixel,
 uniform sampler2D uMask;           // the ground of each art pixel with the rim: 0 water, 1 land, 2 a building's, 3 land in the rim
 uniform sampler2D uPal; uniform sampler2D uSmall; uniform sampler2D uFog;
 uniform ivec2 uA0, uR0, uRN, uFogN;
-uniform int uB, uLv, uH, uWet, uHasSmall, uHasFog, uFill;
+uniform int uB, uLv, uH, uWet, uHasSmall, uHasFog, uFill, uNeu;
 uniform float uK, uCS;
 uniform int uBwA, uBandA, uFW, uCW, uBo;
 uniform float uBA, uTint, uFillA, uSmA, uCoastA, uFoeA, uSat, uOwnSat, uFogA;
@@ -943,7 +946,6 @@ float mk(ivec2 p) { return floor(texelFetch(uMask, p + uB, 0).r * 255.0 + 0.5); 
 vec3 pal(int o) { return texelFetch(uPal, ivec2(o & 1023, o >> 10), 0).rgb; }
 vec3 sat(vec3 c, float s) { float y = (c.r + c.g + c.b) / 3.0; return clamp(y + (c - y) * s, 0.0, 1.0); }
 bool foe(int q, int o) { return q >= 0 && q != o; }
-const vec3 RIM = vec3(250.0, 248.0, 244.0) / 255.0;
 // the seen share round p (cells): the cubic B-spline over 4 × 4 cells, in four reads of the smoothed texture
 float seen(vec2 p) {
   vec2 i = floor(p), t = p - i, u = 1.0 - t, a = u * u * u / 6.0, b = (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0, d = t * t * t / 6.0, c = 1.0 - a - b - d, g0 = a + b, g1 = c + d, n = vec2(uFogN);
@@ -972,6 +974,7 @@ vec4 realm(ivec2 p, float m) {
   int dist = int(d);
   vec3 rgb = pal(o), dk = rgb * 0.55, st = sat(rgb, uSat);
   if (mine) {
+    vec3 RIM = uNeu == 1 ? mix(rgb, vec3(1.0), 0.42) : vec3(250.0, 248.0, 244.0) / 255.0;   // (25.12.2026, «the borders glow like neon»: a matt light line of the own colour, no white one)
     float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
     if (uHasSmall == 1) {
       ivec2 s = ivec2(floor((vec2(uA0 + p) + 0.5) / uK)) - uR0; bool sm = false;
@@ -986,12 +989,12 @@ vec4 realm(ivec2 p, float m) {
     if (uLv > 0 && dist == 2) return vec4(RIM, 1.0);
     if (uLv == 0 && dist <= uBwA + 1) return vec4(dk, 1.0);
     float k0 = d - float(uBwA) - 1.0;
-    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), 0.95 - 0.45 * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
+    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), (uNeu == 1 ? 0.72 : 0.95) - (uNeu == 1 ? 0.34 : 0.45) * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
     return ca > fa ? vec4(st, ca) : vec4(uFill == 1 ? st : rgb, fa);
   }
   float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
   if (other != uH && dist == 1) return vec4(dk, 1.0);
-  if (other != uH && dist == 2 && uLv == 0) return vec4(mix(st, vec3(1.0), 0.55), 225.0 / 255.0);
+  if (other != uH && dist == 2 && uLv == 0) return uNeu == 1 ? vec4(mix(rgb, vec3(1.0), 0.25), 190.0 / 255.0) : vec4(mix(st, vec3(1.0), 0.55), 225.0 / 255.0);
   if (other > 0 && other != uH) {
     int k1 = dist - (uLv > 0 ? 2 : 3);
     if (k1 >= 0 && k1 < uFW) return vec4(st, max(fa, uFoeA - 0.2 * float(k1) / float(max(1, uFW - 1))));
@@ -1003,8 +1006,9 @@ vec4 fogged(ivec2 p, vec4 c) {
   float s = 1.0 - smoothstep(0.08, 0.92, seen((vec2(uA0 + p) + 0.5) / uK / uCS - 0.5));
   if (s <= 0.0) return c;
   vec4 c0 = c;
-  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uTint * 0.25;
-  float ca = uLv > 0 ? c.a : c.a * 0.33, A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
+  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uFill == 1 && uNeu == 1 ? uFillA : uTint * 0.25;
+  float ca = uLv > 0 || (uFill == 1 && uNeu == 1) ? c.a : c.a * 0.33,   // (27.12.2026: with «Länder einfärben» the colour stays in the fog too, before it went away up close)
+    A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
   return vec4(mix(c0.rgb * c0.a, mix(c.rgb, uFogC, uFogA / A) * A, s) / a, a);
 }
 void main() {
@@ -1198,7 +1202,7 @@ void main() {
       const T = function (i, tx, loc) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(loc, i); };
       T(0, L.rt, u.uO); T(1, e.mt, u.uMask); T(2, L.palT, u.uPal); T(3, e.st ? e.sm : e.mt, u.uSmall); T(4, FG ? L.fogT : e.mt, u.uFog);
       gl.uniform2i(u.uA0, t.ax0, t.ay0); gl.uniform2i(u.uR0, rx, ry); gl.uniform2i(u.uRN, rw, rh); gl.uniform2i(u.uFogN, fw || 1, fh);
-      gl.uniform1i(u.uB, B); gl.uniform1i(u.uLv, lv); gl.uniform1i(u.uH, hid); gl.uniform1i(u.uWet, e.wet); gl.uniform1i(u.uHasSmall, e.st ? 1 : 0); gl.uniform1i(u.uHasFog, FG ? 1 : 0); gl.uniform1i(u.uFill, S.fill ? 1 : 0);
+      gl.uniform1i(u.uB, B); gl.uniform1i(u.uLv, lv); gl.uniform1i(u.uH, hid); gl.uniform1i(u.uWet, e.wet); gl.uniform1i(u.uHasSmall, e.st ? 1 : 0); gl.uniform1i(u.uHasFog, FG ? 1 : 0); gl.uniform1i(u.uFill, S.fill ? 1 : 0); gl.uniform1i(u.uNeu, S.rework ? 1 : 0);
       gl.uniform1f(u.uK, k); gl.uniform1f(u.uCS, CS);
       gl.uniform1i(u.uBwA, Math.max(1, Math.round(S.border / sh))); gl.uniform1i(u.uBandA, Math.max(1, Math.round(S.band / sh)));
       gl.uniform1i(u.uFW, Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round(S.foeBand / sh)))); gl.uniform1i(u.uCW, Math.min(B, Math.max(1, Math.round(S.coast / sh)))); gl.uniform1i(u.uBo, lv ? S.ownBandMid : S.ownBand);
@@ -1339,19 +1343,23 @@ void main() {
   // round 10, block 1: the lists are made again only when the stage's tile size changes or every
   // BUCKET_EVERY frames (a quarter second), not every frame (zooming: 2 ms a frame and the garbage
   // of a signature string per tile); a new building comes into its tile at most that much later
-  const BUCKET_EVERY = 15, SIGS = new Map();
-  let BUCKET_AT = -1e9, BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null;
+  // 25.12.2026: by the time, not by frames: 15 frames were a quarter second at 60 Hz, but 12 times a second at
+  // 180 Hz (14 % of the page's time, late in a round). And each tile's list on its own, spread over the time
+  // (never all in one frame): kept while its signature stays the same
+  const BUCKET_MS = 400, SIGS = new Map(), BKAT = new Map();
+  let BUCKET_F = -1, BUCKET_T = null, BUCKET_G = null, CLOCK = 0;   // CLOCK: the time of the frame (PW.draw)
   function sigAt(key) {
+    bucketAt(key);
     let s = SIGS.get(key);
-    if (s === undefined) { const l = bucketAt(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
+    if (s === undefined) { const l = BUCKET.get(key); s = l.length ? sigOf(l) : ''; SIGS.set(key, s); }
     return s;
   }
   function railHid(g, e) { return !!(G.pixHidden && g.human && (G.pixHidden(g, e.a) || G.pixHidden(g, e.b))); }
   function buckets(g, F, towns) {   // towns: only the towns (the overview: their clearing), no rails
-    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && FRAME - BUCKET_AT < BUCKET_EVERY) return;
-    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns; BUCKET_AT = FRAME;
-    BUCKET.clear(); SIGS.clear();
-    index(g);
+    CLOCK = perf.now();
+    if (BUCKET_G === g && BUCKET_F === F && BUCKET_T === towns && BUCKET.size < 4000) return;
+    BUCKET_G = g; BUCKET_F = F; BUCKET_T = towns;
+    BUCKET.clear(); SIGS.clear(); BKAT.clear();
   }
   // 24.12.2026 («from minute 40 it lags»): the list of a tile only when a tile is asked for (bucketAt), out of
   // an index of all buildings and rails by squares of IC fields. Before, all lists of the whole world were
@@ -1360,7 +1368,7 @@ void main() {
   const IC = 64, IXS = new Map(), IXE = new Map();
   let IXAT = -1e9, IXG = null, IXN = 0;
   function index(g) {
-    IXAT = FRAME; IXG = g; IXS.clear(); IXE.clear();
+    IXAT = CLOCK; IXG = g; IXS.clear(); IXE.clear();
     const put = function (m, x, y, o) { const k = y * 4096 + x, l = m.get(k); if (l) l.push(o); else m.set(k, [o]); };
     for (const u of g.structAt.values()) put(IXS, (u.x / IC) | 0, (u.y / IC) | 0, u);
     // a rail in every square its way touches and one round it (the drawn line leaves the way a little)
@@ -1368,7 +1376,11 @@ void main() {
   }
   function bucketAt(key) {
     let b = BUCKET.get(key);
-    if (b === undefined) { b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T); BUCKET.set(key, b); }
+    const at = BKAT.get(key);
+    if (b === undefined || CLOCK > at || CLOCK < at - 2 * BUCKET_MS) {
+      b = listFor(BUCKET_G, BUCKET_F, key % 4096, (key / 4096) | 0, BUCKET_T);
+      BUCKET.set(key, b); SIGS.delete(key); BKAT.set(key, CLOCK + BUCKET_MS * (0.75 + 0.5 * ((key * 7919) % 97) / 97));
+    }
     return b;
   }
   const NONE = [];
@@ -1551,6 +1563,9 @@ void main() {
     const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0);
     return v ? v.wet : undefined;
   };
+  // all of it, for the towns of «Rework» (its lie: water, heights, colour), with a number of its own
+  let LANDID = 0;
+  PW.cityLand = function (u) { const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0); if (v && !v.id) v.id = ++LANDID; return v; };
   // the shares (test/stadttypen.js), worked out at once
   PW.cityTypeAt = function (g, x, y) { return PM.townSite(source(g.map), x, y, PW.K(g), 0, 0, true); };
   function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }
@@ -1614,13 +1629,17 @@ void main() {
       if (l) for (const o of l) if (o !== u && Math.abs(o.x - u.x) <= r && Math.abs(o.y - u.y) <= r) f(o);
     }
   }
+  // the towns within r fields of a place (the names over them, src/06_view.js pixNameLift)
+  PW.townsAt = function (g, x, y, r, f) { townsNear(local(g), { x: x, y: y }, r, f); };
   PW.placeOf = function (u) {
     const g = GAME, map = g && g.map, feat = map && map.feat;
     if (!feat) return null;
     const kd = G.PixDraw.kindOf(u), KD = kd && KIND[kd];
     if (!KD) return null;
-    const st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     let c = PLACE.get(u);
+    // 25.12.2026: looked at again some four times a second per building, not several times a frame
+    if (c && CLOCK < c.until && c.l === u.level && c.b === u.built && c.o === u.owner && !G.pixTest) return c.v;
+    const until = CLOCK + 200 + (u.id * 37) % 100, st = G.pixStage(u), code = KD === 1 ? stCode(u, kd) : st;
     const K = PW.K(g), sh = KD === 1 && g.rails ? townShifts(g, K).get(u) : null, sk = sh ? sh[0] * 8 + sh[1] : 0;
     // (round 8: a town built near it changes what it leaves out; its own rails too)
     let rn = 0, ns = 0, L = null;
@@ -1630,7 +1649,7 @@ void main() {
       const p0 = G.PixMap.plan(KD, code);
       if (p0) townsNear(L, u, Math.ceil(2 * p0.R / K) + 2, function (o) { ns = (ns + Math.imul(o.y * g.W + o.x + 1, 2654435761)) | 0; });
     }
-    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) return c.v;
+    if (c && c.code === code && c.rn === rn && c.sk === sk && c.ns === ns) { c.until = until; c.l = u.level; c.b = u.built; c.o = u.owner; return c.v; }
     const W = map.W, H = map.H, cx = (u.x + 0.5 + (sh ? sh[0] : 0)) * K, cy = (u.y + 0.5 + (sh ? sh[1] : 0)) * K;
     const wet = function (x0, y0, x1, y1) {   // art pixels on the whole map
       for (let ty = Math.floor((y0 - 1) / K); ty <= Math.floor((y1 + 1) / K); ty++) for (let tx = Math.floor((x0 - 1) / K); tx <= Math.floor((x1 + 1) / K); tx++) {
@@ -1692,7 +1711,7 @@ void main() {
         }
       }
     }
-    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v });
+    PLACE.set(u, { code: code, rn: rn, sk: sk, ns: ns, v: v, until: until, l: u.level, b: u.built, o: u.owner });
     return v;
   };
   // Where a building's picture stands on its ground: the middle of its foot (the lowest, widest
@@ -1747,7 +1766,7 @@ void main() {
   const SEENE = new WeakMap();
   function listFor(g, F, tx, ty, towns) {
     const out = [], r = g.R.structDist, rc = r + Math.ceil(60 / PW.K(g)), x0 = tx * F - rc, y0 = ty * F - rc, x1 = (tx + 1) * F + rc, y1 = (ty + 1) * F + rc, KIND = PW.KIND;
-    if (IXG !== g || FRAME - IXAT > BUCKET_EVERY) index(g);
+    if (IXG !== g || CLOCK - IXAT > 250 || CLOCK < IXAT) index(g);
     const cx0 = Math.max(0, Math.floor(x0 / IC)), cy0 = Math.max(0, Math.floor(y0 / IC)), cx1 = Math.floor(x1 / IC), cy1 = Math.floor(y1 / IC);
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const u of IXS.get(cy * 4096 + cx) || NONE) {
       if (u.x < x0 || u.y < y0 || u.x >= x1 || u.y >= y1) continue;
@@ -1849,7 +1868,7 @@ void main() {
   const AHL = new Map();
   let AHLG = null, AHLAT = 0;
   function aheadList(g, F, tx, ty) {
-    if (AHLG !== g || FRAME - AHLAT > 60) { AHL.clear(); AHLG = g; AHLAT = FRAME; }
+    if (AHLG !== g || CLOCK - AHLAT > 1000 || CLOCK < AHLAT) { AHL.clear(); AHLG = g; AHLAT = CLOCK; }
     const key = ty * 4096 + tx;
     let e = AHL.get(key);
     if (!e) { const l = listFor(g, F, tx, ty); e = { list: l, sig: sigOf(l) }; AHL.set(key, e); }
@@ -2353,6 +2372,12 @@ void main() {
   function share(u) { return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); }
   PW.artBlend = function (K, z, dpr) { return share(Math.log2(z * dpr * 2 / K)); };   // (the towns over their signs)
   PW.zoomBlend = zoomBlend;
+  // 27.12.2026 (Lenno: «the real pictures come too early, then they are too small»): with «Rework» the models of
+  // buildings, ships and planes come in at the first zoom the camera can stand at from S.modelZ on (OpenFront's
+  // tiles), out of the signs at the stop before it. So no half faded picture ever stands still, whatever the
+  // sharpness of the screen. modelStop: that zoom (CSS pixels per field)
+  PW.modelStop = function (g, dpr) { const k = PW.K(g) / dpr; return k * Math.max(1, Math.ceil(S.modelZ / (k * (g.S || 1)) - 0.02)); };
+  PW.modelBlend = function (g, z, dpr) { const k = PW.K(g) / dpr, b = PW.modelStop(g, dpr), a = b > k * 1.5 ? b - k : b / 2; return share(Math.log(z / a) / Math.log(b / a)); };
   // 17.12.2026, 18.12.2026 (Lenno: «ganz aussen die alte Karte … je näher desto ähnlicher wie nahe»): how the far map
   // of the graphics card (src/06b_gl.js FS_PIXM) looks at zoom z. far: the share of the map of the normal game, 1 out to
   // S.farZ of the middle stage's zoom (only that map, nothing more to draw), 0 from the band where the landscape's
@@ -2512,9 +2537,22 @@ void main() {
   // a blend one device pixel wide. At a whole magnification the same pixels as before (every device pixel
   // samples the middle of its art pixel); while the zoom glides between them, the edges of the land, the
   // borders and the pixels move smoothly with it instead of jumping a device pixel here and there
-  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform sampler2D uP; uniform float uA; uniform float uM; uniform float uF; uniform float uS; uniform float uS2; in vec2 vT; in vec2 vO; out vec4 o;\n' +
-    'vec4 px(sampler2D s, vec2 uv, float sh) { if (sh < 0.5) return texture(s, uv); vec2 sz = vec2(textureSize(s, 0)), t = uv * sz, m = floor(t + 0.5), d = max(fwidth(t), vec2(1e-4)); return texture(s, (m + clamp((t - m) / d, -0.5, 0.5)) / sz); }\n' +
-    'void main() { vec4 c = px(uT, vT, uS); if (uM > 0.5) { vec4 q = px(uO, vO, uS2); if (uF < 1.0) q = mix(px(uP, vO, uS2), q, uF); c = q + c * (1.0 - q.a); } else if (uF < 1.0) c = mix(px(uP, vT, uS), c, uF); o = c * uA; }';
+  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform sampler2D uP; uniform float uA; uniform float uM; uniform float uF; uniform float uS; uniform float uS2; uniform float uG; in vec2 vT; in vec2 vO; out vec4 o;\n' +
+    // 25.12.2026 («too pixelated»): drawn larger, the stairs of the art pixels become slopes: each art pixel in four
+    // quarters, a quarter taking the colour of its two neighbours when those are alike and the other two differ
+    // (Scale2x), and soft transitions between the quarters. Straight lines and single dots stay. ?glatt=0: as before
+    'bool eq(vec4 a, vec4 b) { vec4 d = abs(a - b); return d.r + d.g + d.b + d.a < 0.09; }\n' +
+    'vec4 qt(sampler2D s, ivec2 q, ivec2 hi) { ivec2 c = q >> 1, o = (q & 1) * 2 - 1; vec4 P = texelFetch(s, clamp(c, ivec2(0), hi), 0), A = texelFetch(s, clamp(c + ivec2(o.x, 0), ivec2(0), hi), 0), B = texelFetch(s, clamp(c + ivec2(0, o.y), ivec2(0), hi), 0);\n' +
+    ' if (!eq(A, B) || eq(A, P)) return P; vec4 C = texelFetch(s, clamp(c - ivec2(o.x, 0), ivec2(0), hi), 0), D = texelFetch(s, clamp(c - ivec2(0, o.y), ivec2(0), hi), 0); return eq(A, C) || eq(B, D) ? P : A; }\n' +
+    'vec4 px(sampler2D s, vec2 uv, float sh) { if (sh < 0.5) return texture(s, uv); vec2 sz = vec2(textureSize(s, 0)), t = uv * sz;\n' +
+    (/[?&]glatt=0/.test(typeof location !== 'undefined' ? location.search : '') ? '' : ' vec2 w = fwidth(t) * 2.0; if (uG > 0.5 && w.x < 1.05) { vec2 u = t * 2.0 - 0.5, b = floor(u), f = clamp((u - b - 0.5) / max(w, vec2(0.7)) + 0.5, 0.0, 1.0); ivec2 i = ivec2(b), hi = ivec2(sz) - 1; return mix(mix(qt(s, i, hi), qt(s, i + ivec2(1, 0), hi), f.x), mix(qt(s, i + ivec2(0, 1), hi), qt(s, i + ivec2(1, 1), hi), f.x), f.y); }\n') +
+    ' vec2 m = floor(t + 0.5), d = max(fwidth(t), vec2(1e-4)); return texture(s, (m + clamp((t - m) / d, -0.5, 0.5)) / sz); }\n' +
+    // 25.12.2026, «Rework» (uG 1): quite near the ground gets a grain in quarters of an art pixel, the size of the new
+    // pictures' own points: tufts of grass, stones, darker and lighter in groups; on water only the broad change
+    'float hs(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\n' +
+    'vec3 grain(vec3 c, vec2 uv) { vec2 t = uv * vec2(textureSize(uT, 0)); float d = 1.0 / max(fwidth(t.x), 1e-3), k = clamp((d - 2.6) / 2.4, 0.0, 1.0); if (k <= 0.0) return c; vec2 q = floor(t * 4.0), g = floor(t * 4.0 / 3.0), b = floor(t * 4.0 / 7.0); float w = step(c.r + 0.06, c.b), n = hs(q), m = hs(g + 51.0), l = hs(b + 17.0);\n' +
+    ' float v = (m - 0.5) * 0.045 + (l - 0.5) * 0.035 + (n > 0.965 ? 0.09 : n < 0.05 ? -0.11 : (n - 0.5) * 0.03); if (hs(floor((t * 4.0 + vec2(0.0, 1.0)))) < 0.05 && n >= 0.05) v += 0.05; return c * (1.0 + v * k * mix(1.0, 0.0, w)); }\n' +
+    'void main() { vec4 c = px(uT, vT, uS); if (uG > 0.5 && uS > 0.5) c.rgb = grain(c.rgb, vT); if (uM > 0.5) { vec4 q = px(uO, vO, uS2); if (uF < 1.0) q = mix(px(uP, vO, uS2), q, uF); c = q + c * (1.0 - q.a); } else if (uF < 1.0) c = mix(px(uP, vT, uS), c, uF); o = c * uA; }';
   function glDrop(img) {
     if (!img || !GLX.gl) return;
     const e = GLX.tex.get(img);
@@ -2538,7 +2576,7 @@ void main() {
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr); GLX.pr = pr;
       const U = function (n) { return gl.getUniformLocation(pr, n); };
-      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM'), f: U('uF'), s: U('uS'), s2: U('uS2') };
+      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM'), f: U('uF'), s: U('uS'), s2: U('uS2'), g: U('uG') };
       gl.uniform1i(U('uT'), 0); gl.uniform1i(U('uO'), 1); gl.uniform1i(U('uP'), 2); gl.uniform1f(GLX.u.f, 1); GLX.fm = 1;
       GLX.vao = gl.createVertexArray(); gl.bindVertexArray(GLX.vao);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -2591,6 +2629,7 @@ void main() {
     if (same) return;
     GLX.nd = (GLX.nd || 0) + 1;
     if (GLX.w !== cv.width || GLX.h !== cv.height) { GLX.w = cv.width; GLX.h = cv.height; gl.viewport(0, 0, GLX.w, GLX.h); gl.uniform2f(GLX.u.view, GLX.w, GLX.h); }
+    { const v = S.rework ? 1 : 0; if (GLX.gr !== v) { GLX.gr = v; gl.uniform1f(GLX.u.g, v); } }
     const sea = REC.sea;
     if (sea >= 0) gl.clearColor((sea >> 16) / 255, ((sea >> 8) & 255) / 255, (sea & 255) / 255, 1); else gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);

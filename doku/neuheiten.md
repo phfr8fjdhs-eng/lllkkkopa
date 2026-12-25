@@ -11,7 +11,25 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 270 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
+| 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
+| 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |
+| 269 | 27.12. | Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts | Alle 7 s ein Bomber, einmal vom Gegner (ein Jäger holt ihn), einmal von dir; jedes dritte Mal eine Rakete |
+| 268 | 27.12. | Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt | Fünf Schiffe folgen dem Träger hin und her; im Osten kämpfen zwei Schiffe gegen zwei der Südküste |
+| 267 | 27.12. | Pixel-Version: Flaggen sind zurück, auch deine eigene | Sechs Länder mit Flagge vor dem Namen, deine in der Mitte im Norden |
+| 266 | 27.12. | Pixel-Version: Neue Zeichen in der Bauleiste, jeder Ort ein wenig anders | Jede Art steht zweimal, auf Sand, Wiese, Wald, Berg und Schnee; Schiffe davor |
+| 265 | 27.12. | Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist | Alle 7 s ein Bomber, sein Platz wird leer; im Hafen eingelagerte Schiffe |
+| 264 | 27.12. | Pixel-Version: Einschläge, bei jedem Gebäude anders | Zehn Gebäude an der Nordküste werden eines nach dem anderen getroffen, ohne Nebel |
+| 263 | 27.12. | Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah | Orte der Stufe 1, 5, 10, 20, 40 und 80 nebeneinander |
+| 262 | 27.12. | Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt | Flugabwehr und Raketenabwehr mit ihren Kreisen; alle 7 s eine Rakete der Südküste |
+| 261 | 26.12. | Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff | Vier Schiffe folgen einem Träger, der hin und her fährt; alle 9 s ein feindlicher Bomber, den ein Jäger vom Flugplatz abschiesst |
+| 260 | 26.12. | Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen | Fabrik mit Städten der Stufen 1 bis 20 und zwei Häfen auf einem Netz, fünf Kriegsschiffe (jedes liegt im nächsten eigenen Hafen), Flugplatz; alle 9 s eine Drohne |
+| 259 | 25.12. | Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen | Hafen, Flugplatz, Städte, Flugabwehr, Fabrik, fünf Kriegsschiffe; alle 8 s ein Marschflugkörper der Südküste auf deine Städte, dazu Atombombe, Bomber und U-Boot, das auftaucht und schiesst |
+| 258 | 25.12. | Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo | Städte von Stufe 3 bis 30, Hafen, Flugplatz, Silo Stufe 40, Träger mit Begleitern; alle 7 s ein Bomber, dazu Atombombe oder Marschflugkörper und jedes zweite Mal eine Drohne |
+| 271 | 25.12. | Pixel-Version: Schalter «Rework» zum Testen | Träger mit zwei Begleitern im Verband, Stadt, Hafen und Flugplatz an der Küste. Szenen mit `rework: true` laufen immer mit dem Schalter an |
+| 257 | 25.12. | Pixel-Version: «Rework», alles von oben und in Bewegung | Alle Gebäude in hohen Stufen an der Nordküste, Träger und Schiffe davor; alle 8 s ein Bomber oder Marschflugkörper von dir und einer der Südküste auf die Flugabwehr |
+| 256 | 25.12. | Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet | Hafen, Fabrik und zwei Städte sind mit der Bahn verbunden; an jedem Gleisende ein Bahnhof, Züge fahren |
+| 255 | 25.12. | Pixel-Version: Moderne Schiffe, Flugzeuge und Bomben | Träger, U-Boot, Zerstörer und Schlachtschiff gegen die Südküste; alle 9 s ein Bomber und eine Rakete oder Atombombe |
+| 254 | 25.12. | Pixel-Version: Ruhigere Namen, matte Grenzen, nichts blitzt im Nebel | Alle 20 s Angriff auf Varnholm: Die Namen bleiben stehen, die Grenze ist matt |
 | 253 | 24.12. | Verbündeten Gold und Waffen schicken | Brenna bekommt alle 15 s Gold und einen Marschflugkörper |
 | 252 | 24.12. | Städte bringen weniger, Ausbau wird immer teurer | Eine Stadt baut sich alle 8 s aus, der Preis steigt |
 | 251 | 24.12. | Details erst ganz nah, Länder immer in Farbe | Auf der Pixel-Seite: hinein- und herauszoomen |

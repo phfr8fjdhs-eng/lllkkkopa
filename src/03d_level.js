@@ -344,7 +344,7 @@
   Game.prototype.levelSetup = function (human) {
     const def = G.levelDef(this.opts.level);
     const people = Array.isArray(human) ? human : [human];
-    const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color });
+    const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
     me.troops = def.me.troops; me.gold = def.me.gold;
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
@@ -354,7 +354,7 @@
     this.attackPace = Math.max(this.attackPace, G.LEVEL_PACE * G.PACE.attack);
     const foes = [];
     for (const f of def.foes) {
-      const p = f.bot ? this.addPlayer({ name: this.botName(), type: PT.BOT }) : this.addPlayer({ name: f.name, type: PT.NATION, strength: f.strength || 1 });
+      const p = f.bot ? this.addPlayer({ name: this.botName(), type: PT.BOT }) : this.addPlayer({ name: f.name, type: PT.NATION, strength: f.strength || 1, flag: G.flagOk(f.flag) });
       if (!f.bot) this.names.add(f.name);
       this.levelClaim(p, f);
       if (f.troops) p.troops = f.troops;

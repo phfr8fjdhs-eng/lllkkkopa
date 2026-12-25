@@ -138,7 +138,8 @@
   //           the airfield needs the flight there and back plus planeRest ticks. The stealth
   //           bomber: a launcher sees it only inside stealthSeen of its reach, must hold it there
   //           stealthLock ticks, and it takes stealthHp hits. A recon flight shows reconR tiles
-  //           around its target for reconTicks; a fighter rests fighterRest ticks after a hunt;
+  //           around its target for reconTicks; a fighter rests fighterRest ticks after a hunt, goes for a
+  //           bomber it can meet within fighterR of the airfield's reach, and fires from fighterShot tiles;
   //           an own plane in the air lifts the fog planeSee x S tiles around it (only for the eye)
   //   post*   defence posts: radius x postR, losses x (postLoss[0] + postLoss[1] x level), time
   //           x (1 + postTime x level), and a tile they cover counts as at least postDens dense
@@ -162,7 +163,7 @@
     cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.15, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
     rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
     prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
-    world: 0.5, pixSea: 0.6, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
+    world: 0.5, pixSea: 0.6, reSea: 0.45, reTrade: 0.75, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
     massSpan: 600, massRise: 0.5, massShare: 0.03, massQuiet: 900,
     wearFrom: 12000, wearOver: 2, wear: 0.01,
     // 29.11.2026: the brakes were far too strong together (a dug-in nation needed 4 times its troops,
@@ -187,7 +188,7 @@
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
-    planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150,
+    planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150, fighterR: 0.35, fighterShot: 5,
     // Paket 6: the navy (doku/langes-spiel.md)
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
     // price of their class (by class: destroyer, battleship, submarine, carrier, defence ship, radar ship)
@@ -315,7 +316,7 @@
     this.map = map; this.W = map.W; this.H = map.H; this.N = map.N; this.S = map.S;
     this.opts = Object.assign({
       seed: 1, difficulty: 1, bots: 100, nations: true, instantBuild: false,
-      infiniteGold: false, infiniteTroops: false, allTech: false, zellen: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
+      infiniteGold: false, infiniteTroops: false, allTech: false, zellen: false, rework: false, spawnTicks: 150, autoSpawn: false, me: 0, pfeile: false, netz: true, punkt: false, aufstellung: true, kessel: true, schwung: true, bahn: true, hafen: true
     }, opts || {});
     // two switches (doku/pfeile.md): `pfeile` plans arrows and launches them together;
     // `netz` lets a person paint the net (without it the troops stand evenly, nothing to set)
@@ -380,6 +381,9 @@
     this.pathLeg = new G.Pathfinder(map, 160000); this.pathCache = new Map(); this.pathQ = []; this.pathJob = null;
     this.pathNear = new G.Pathfinder(map, 260000); this.nearQ = []; this.nearJob = null;   // short hops: a window of at most 260 000 tiles
     this.lang = !!this.opts.lang;         // mode «Langes Spiel»
+    // 25.12.2026 (Lenno: «on main, but with a switch, to test first»): the switch «Rework» of the pixel version. On:
+    // calm slower ships that keep formation, fighters against bombers. Off, every number stays as before (test/schalter.js)
+    this.rework = this.lang && !!this.opts.rework;
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
     // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
     // Off, the game stays exactly as before (checksums).
@@ -395,7 +399,9 @@
     this.pace = this.pace0 * LW;          // tiles a ship covers per tick
     // tiles a boat or warship covers per tick: in the version «Langes Spiel – Pixel» (opts.pixel)
     // slower by G.LANG.pixSea; merchants keep this.pace (15.12.2026)
-    this.paceWar = this.pace * (this.lang && this.opts.pixel ? G.LANG.pixSea : 1);
+    // (25.12.2026, «the ships slower», with «Rework»: reSea instead of pixSea, and merchants too, reTrade; as many more of them may be at sea, tradeMax)
+    this.paceWar = this.pace * (this.lang && this.opts.pixel ? (this.rework ? G.LANG.reSea : G.LANG.pixSea) : 1);
+    this.paceTrade = this.pace * (this.rework && this.opts.pixel ? G.LANG.reTrade : 1);
     this.attackPace = S * G.PACE.attack;  // share of OpenFront's tiles per tick a front takes
     this.R = {
       spawn: 4,
@@ -503,7 +509,7 @@
     const map = this.map, o = this.opts, rng = this.rng, W = this.W;
     // one person, or a list of people for a game over the network (opts.me picks the one at this device)
     const people = !human ? [] : Array.isArray(human) ? human : [human];
-    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color })); this.names.add(h.name); }
+    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color, flag: G.flagOk(h.flag) })); this.names.add(h.name); }
     if (people.length) this.human = this.humans[o.me] || null;
     const spots = [];
     const far = function (t, d) {
@@ -2309,6 +2315,7 @@
         return this.attack(p, at.tid, p.troops * r, -1, at.goal, mode) ? '' : (this.attackWhy || 'Zu wenig Truppen');
       }
       case 'ship': return tileOk && this.moveWarship(p, c.t, c.s >= 0 ? Math.floor(c.s) : -1) ? '' : 'Kein Schiff kann dorthin';
+      case 'folge': return this.rework ? this.followShip(p, c.l, Math.floor(+c.s)) : 'Nicht möglich';
       case 'dock': return this.dockWarship(p, Math.floor(+c.s), tileOk ? c.t : -1) ? '' : 'Kein eigener Hafen an diesem Gewässer';
       case 'build': {
         if (!tileOk || !(c.u <= UT.WARSHIP || c.u === UT.ATOM || c.u === UT.HYDRO || c.u === UT.MIRV || c.u === UT.CRUISE || (this.lang && (G.LANG_WEAPON(c.u) || c.u === UT.MINE || (G.isPlane(c.u) && c.u !== UT.FIGHTER)))) || !(c.u >= 0)) return 'Nicht möglich';

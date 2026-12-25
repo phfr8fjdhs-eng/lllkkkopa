@@ -9,15 +9,15 @@ const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
-const ALL = ['klassisch', 'grenzen', 'lang'];   // klassisch fights as «Grenzland» (the default)
+const ALL = ['klassisch', 'grenzen', 'lang', 'rework'];   // klassisch fights as «Grenzland» (the default)
 const which = process.argv[2] && process.argv[2] !== 'alle' ? [process.argv[2]] : ALL;
 const TICKS = +(process.argv[3] || 1500), SEED = +(process.argv[4] || 7);
 if (which.some((m) => ALL.indexOf(m) < 0)) { console.log('Modus unbekannt: ' + which.join(', ') + ' (' + ALL.join(', ') + ')'); process.exit(2); }
 
 function run(mode) {
-  const LANG = mode === 'lang', KAMPF = mode === 'grenzen' ? mode : undefined;
+  const RE = mode === 'rework', LANG = mode === 'lang' || RE, KAMPF = mode === 'grenzen' ? mode : undefined;
   const map = G.buildMap(480, 300, G.randomClassMap(480, 300, SEED), SEED, { id: 'zufall', name: 'Test', nations: [] });
-  const g = new G.Game(map, { seed: SEED, bots: 40, difficulty: 1, me: 0, lang: LANG, kampf: KAMPF, pfeile: true, punkt: true });
+  const g = new G.Game(map, { seed: SEED, bots: 40, difficulty: 1, me: 0, lang: LANG, rework: RE, pixel: RE, kampf: KAMPF, pfeile: true, punkt: true });
   g.setup([{ name: 'A' }, { name: 'B' }]);
   // in the mode both people have everything researched, so every weapon and building is tried
   if (LANG) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; }
@@ -35,7 +35,7 @@ function run(mode) {
   for (let t = 0; t < map.N && n < 2; t += 53) if (g.canSpawnAt(t) && !map.shore[t]) { g.exec(++n, { k: 'spawn', t: t }); t += 20000; }
   const junk = [NaN, -1, 1e12, 'x', null, undefined, {}, [], 0.5, Infinity];
   const J = () => junk[rnd(junk.length)];
-  const kinds = ['strike', 'feed', 'ship', 'dock', 'build', 'salvo', 'peace', 'spy', 'host', 'uni', 'fund', 'research', 'resstop', 'queue', 'unqueue', 'techoffer', 'techtake',
+  const kinds = ['strike', 'feed', 'ship', 'dock', 'folge', 'build', 'salvo', 'peace', 'spy', 'host', 'uni', 'fund', 'research', 'resstop', 'queue', 'unqueue', 'techoffer', 'techtake',
     'evac', 'shelter', 'up', 'mesh', 'even', 'ret', 'bret', 'ally', 'ans', 'renew', 'break', 'don', 'emb', 'nonsense'];
   const types = Object.keys(UT).map((k) => UT[k]);
   let orders = 0, asked = 0;
@@ -75,6 +75,7 @@ function run(mode) {
         v: wild ? J() : rnd(6), on: rnd(2), y: rnd(2), g: rnd(2) ? 'gold' : 'troops', n: wild ? J() : 1 + rnd(3), price: wild ? J() : rnd(100000),
         list: wild ? J() : [{ u: types[rnd(types.length)], t: far, s: 0 }], c: wild ? J() : [rnd(50)], fresh: rnd(2)
       };
+      if (k === 'folge' && !wild) { const S = h.units.filter((u) => u.type === UT.WARSHIP); if (S.length) { c.s = S[rnd(S.length)].id; c.l = S.filter(() => rnd(2)).map((u) => u.id); } }
       if (k === 'build' && !wild && rnd(2)) { c.u = [UT.CITY, UT.SILO, UT.SAM, UT.FACTORY, UT.DEFENSE, UT.PORT][rnd(6)]; c.t = t0; }
       orders++;
       const why = guard('Befehl ' + k + (wild ? ' (Unsinn)' : ''), () => g.exec(id, c));

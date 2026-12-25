@@ -1,0 +1,471 @@
+// Pixel version, «Rework» (25.12.2026, Lenno: six reference pictures, «this is the style»): everything seen
+// strictly from above, clear flat colours, long soft violet shadows to the lower right, the owner's colour
+// as the accent. This file is the painter and the parts; the places made of them (towns, ports, airfields …)
+// stand in 06o_orte.js, their canvases, moving things and the switch in 06p_rework.js.
+//
+// A picture is a buffer of colours and a buffer of heights. A part is laid down with its height; at the end
+// one pass throws the shadows from the heights and lights the edges, so every shadow of the map falls the
+// same way, however a part (or the whole port) is turned. No canvas in here: runs in node as well
+// (test/oben.js). Only looks: nothing here changes the game.
+G.OBEN_FNS = [];   // these two files as functions, so the workers of 06p_rework.js get their text
+G.OBEN_FNS.push(function () {
+  'use strict';
+  const G = globalThis.G, O = G.Oben = {};
+  const SP = O.SP = 4;              // pixels of a picture per art pixel of the landscape
+  const OWN = O.OWN = 0x1000000;    // a colour from here on: the owner's, OWN + 128 pure, more lighter, less darker
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  // a colour lighter (t > 0) or darker (t < 0), the owner's too
+  function tone(c, t) {
+    if (c >= OWN) return OWN + clamp(Math.round(c - OWN + t * 128), 1, 255);
+    const r = c >> 16, g = c >> 8 & 255, b = c & 255, q = t > 0 ? 255 : 0, k = Math.abs(t);
+    return (Math.round(r + (q - r) * k) << 16) | (Math.round(g + (q - g) * k) << 8) | Math.round(b + (q - b) * k);
+  }
+  function mix(a, b, t) {
+    if (a >= OWN || b >= OWN) return t < 0.5 ? a : b;
+    const f = (s) => Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * t);
+    return (f(16) << 16) | (f(8) << 8) | f(0);
+  }
+  // chance from a seed: the same picture every time
+  function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+  function hash(x, y, k) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(k | 0, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function noise(x, y, k) { const x0 = Math.floor(x), y0 = Math.floor(y), u = x - x0, v = y - y0, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (i, j) => hash(x0 + i, y0 + j, k); return (h(0, 0) * (1 - a) + h(1, 0) * a) * (1 - b) + (h(0, 1) * (1 - a) + h(1, 1) * a) * b; }
+  O.tone = tone; O.mix = mix; O.rng = rng; O.hash = hash; O.noise = noise;
+
+  const K = O.K = {
+    conc: 0xc9c9c6, conc2: 0xb4bab7, concD: 0x9fa4a6, asph: 0x4c4c5a, asph2: 0x6e6e7c, white: 0xf4f3ec, yel: 0xecbb3c, red: 0xd84a34, black: 0x2b2c38,
+    steel: 0x94a0b2, steelD: 0x67748a, steelL: 0xc2cad4, olive: 0x7f8d4a, oliveD: 0x5b6838, oliveL: 0x9dab63, glass: 0xa4d8e6, glassD: 0x4f86a6, navy: 0x3a4157,
+    roofR: 0xd6532f, roofO: 0xe06a38, roofB: 0x84483a, roofS: 0x56627e, roofT: 0x4aa58c, wood: 0x9b6a42, woodD: 0x74492f, cream: 0xf2ead6,
+    grass: 0x83b95b, grassD: 0x72a850, grassL: 0x98c96d, sand: 0xdfbd80, sandD: 0xcfa868, sandL: 0xebcf98, snow: 0xe6ecf5, snowD: 0xcfd9e8, snowL: 0xf8fafd,
+    water: 0x62b4cc, waterD: 0x4a95b9, waterL: 0x9ad8dc, tr0: 0x1f5a41, tr1: 0x31814a, tr2: 0x55ab55, tr3: 0x82cb68, hull: 0x8b97a8, hullD: 0x68758a, hullL: 0xb3bdc9, sub: 0x3b404f, subL: 0x565d6e
+  };
+  const OWNER = OWN + 128;
+
+  // ---------------------------------------------------------------- the painter
+  function P(w, h) {
+    this.w = w; this.h = h; this.cx = w >> 1; this.cy = h >> 1;
+    this.C = new Int32Array(w * h).fill(-1); this.Z = new Float32Array(w * h); this.occ = new Uint8Array(w * h);
+    this.A = new Uint8Array(w * h).fill(255); this.pa = this.ink = 255;   // how much of it covers the land; pa: a colour function may set it for its pixel; under 255 it is land (lawn, soil, trees) and takes the realm's tint as the map does
+    this.mx = this.my = 1; this.lc = -1;   // −1: the picture is turned over left to right (or top to bottom) at the end (p.flip); lc: the colour of the land there
+    this.a = 1; this.b = 0; this.tx = this.cx; this.ty = this.cy;   // the turn (cos, sin) and the place
+    this.st = [];
+  }
+  O.P = P;
+  const p = P.prototype;
+  // everything painted in fn stands at (x, y), turned by ang
+  p.at = function (x, y, ang, fn) {
+    const a = this.a, b = this.b, tx = this.tx, ty = this.ty, c = Math.cos(ang), s = Math.sin(ang);
+    this.tx = tx + a * x - b * y; this.ty = ty + b * x + a * y; this.a = a * c - b * s; this.b = b * c + a * s;
+    if (Math.abs(this.a) < 1e-9) this.a = 0; if (Math.abs(this.b) < 1e-9) this.b = 0;
+    fn(); this.a = a; this.b = b; this.tx = tx; this.ty = ty;
+    return this;
+  };
+  // how much a side whose normal in the part's frame is (nx, ny) faces the light, −1 to 1
+  p.lit = function (nx, ny) { const x = this.a * nx - this.b * ny, y = this.b * nx + this.a * ny; return -(x * this.mx + y * this.my) * 0.7071; };
+  // turned over, for a place whose layout is mirrored: the light in it is already right (lit, disc)
+  p.flip = function () {
+    const w = this.w, h = this.h, H = this.mx < 0; if (!H && this.my > 0) return;
+    for (const B of [this.C, this.Z, this.A, this.occ]) for (let y = 0; y < (H ? h : h >> 1); y++) for (let x = 0; x < (H ? w >> 1 : w); x++) { const i = y * w + x, j = H ? y * w + w - 1 - x : (h - 1 - y) * w + x, t = B[i]; B[i] = B[j]; B[j] = t; }
+    this.mx = this.my = 1;
+  };
+  // a colour of the ground as the land there has it, k of the way
+  p.tint = function (c, k) { return this.lc < 0 ? c : mix(c, this.lc, k); };
+  p.X = function (x, y) { return this.tx + this.a * x - this.b * y; };
+  p.Y = function (x, y) { return this.ty + this.b * x + this.a * y; };
+  const XS = new Float64Array(64);
+  // a shape (corners in the part's frame), colour or a function (x, y in the frame) → colour (−1: none), its height
+  p.poly = function (pts, col, z, o) {
+    const n = pts.length >> 1, w = this.w, h = this.h, C = this.C, Z = this.Z, f = typeof col === 'function', px = [], py = [];
+    let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < n; i++) { const X = this.X(pts[2 * i], pts[2 * i + 1]), Y = this.Y(pts[2 * i], pts[2 * i + 1]); px.push(X); py.push(Y); if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    const zf = typeof z === 'function', zz = zf ? 0 : z || 0, keep = o && o.occ, over = !(o && o.under);
+    for (let y = Math.max(0, Math.ceil(y0 - 0.5)); y <= Math.min(h - 1, Math.floor(y1 - 0.5 + 1e-6)); y++) {
+      const yc = y + 0.5; let m = 0;
+      for (let i = 0, j = n - 1; i < n; j = i++) if ((py[i] <= yc) !== (py[j] <= yc)) { let x = px[i] + (yc - py[i]) / (py[j] - py[i]) * (px[j] - px[i]), k = m++; while (k > 0 && XS[k - 1] > x) { XS[k] = XS[k - 1]; k--; } XS[k] = x; }
+      for (let k = 0; k + 1 < m; k += 2) for (let x = Math.max(0, Math.ceil(XS[k] - 0.5)); x < Math.min(w, XS[k + 1] - 0.5); x++) {
+        const i = y * w + x; let c = col, u = 0, v = 0;
+        if (f || zf) { const dx = x + 0.5 - this.tx, dy = yc - this.ty; u = this.a * dx + this.b * dy; v = this.a * dy - this.b * dx; }
+        if (!over && C[i] >= 0) continue;
+        this.pa = this.ink; if (f) { c = col(u, v); if (c < 0) continue; }
+        C[i] = c; this.A[i] = this.pa; Z[i] = zf ? z(u, v) : zz; if (keep) this.occ[i] = keep;
+      }
+    }
+    return this;
+  };
+  p.rect = function (x, y, w, h, col, z, o) { return this.poly([x, y, x + w, y, x + w, y + h, x, y + h], col, z, o); };
+  p.disc = function (x, y, r, col, z, o) {
+    const X = this.X(x, y), Y = this.Y(x, y), w = this.w, f = typeof col === 'function', zf = typeof z === 'function', mx = this.mx, my = this.my;
+    for (let yy = Math.max(0, Math.floor(Y - r)); yy <= Math.min(this.h - 1, Y + r); yy++) for (let xx = Math.max(0, Math.floor(X - r)); xx <= Math.min(w - 1, X + r); xx++) {
+      const dx = xx + 0.5 - X, dy = yy + 0.5 - Y, d = dx * dx + dy * dy; if (d > r * r) continue;
+      this.pa = this.ink; const i = yy * w + xx, c = f ? col(dx * mx, dy * my, Math.sqrt(d)) : col; if (c < 0) continue;   // (dx, dy on the screen, not turned)
+      this.C[i] = c; this.A[i] = this.pa; this.Z[i] = zf ? z(dx * mx, dy * my, Math.sqrt(d)) : z || 0; if (o && o.occ) this.occ[i] = o.occ;
+    }
+    return this;
+  };
+  p.ring = function (x, y, r0, r1, col, z, o) { const f = typeof col === 'function'; return this.disc(x, y, r1, (dx, dy, d) => d < r0 ? -1 : f ? col(dx, dy, d) : col, z, o); };
+  p.line = function (x0, y0, x1, y1, w, col, z, o) {
+    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
+    return this.poly([x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny], col, z, o);
+  };
+  p.dash = function (x0, y0, x1, y1, w, col, on, off, z) { const l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l; for (let t = 0; t < l; t += on + off) { const e = Math.min(l, t + on); this.line(x0 + ux * t, y0 + uy * t, x0 + ux * e, y0 + uy * e, w, col, z); } return this; };
+  // is the turned rectangle free (sampled every 2 pixels); mark: take it
+  p.free = function (x, y, w, h, ang, pad) {
+    const c = Math.cos(ang || 0), s = Math.sin(ang || 0), q = pad || 0;
+    for (let v = -h / 2 - q; v <= h / 2 + q; v += Math.min(2, h / 2 + q)) for (let u = -w / 2 - q; u <= w / 2 + q; u += Math.min(2, w / 2 + q)) {
+      const X = Math.floor(this.X(x + c * u - s * v, y + s * u + c * v)), Y = Math.floor(this.Y(x + c * u - s * v, y + s * u + c * v));
+      if (X < 2 || Y < 2 || X >= this.w - 6 || Y >= this.h - 6 || this.occ[Y * this.w + X] || this.Z[Y * this.w + X] > 0.6) return false;
+    }
+    return true;
+  };
+  // is the turned rectangle all free paving
+  p.paved = function (x, y, w, h) { for (let v = -h / 2; v <= h / 2; v += 2) for (let u = -w / 2; u <= w / 2; u += 2) { const X = Math.floor(this.X(x + u, y + v)), Y = Math.floor(this.Y(x + u, y + v)); if (X < 0 || Y < 0 || X >= this.w || Y >= this.h || this.occ[Y * this.w + X] !== 3 || this.Z[Y * this.w + X] > 0.4) return false; } return true; };
+  p.take = function (x, y, w, h, ang) {
+    const c = Math.cos(ang || 0), s = Math.sin(ang || 0);
+    for (let v = -h / 2; v <= h / 2; v += 0.7) for (let u = -w / 2; u <= w / 2; u += 0.7) { const X = Math.floor(this.X(x + c * u - s * v, y + s * u + c * v)), Y = Math.floor(this.Y(x + c * u - s * v, y + s * u + c * v)); if (X >= 0 && Y >= 0 && X < this.w && Y < this.h) this.occ[Y * this.w + X] = 1; }
+  };
+  // The end: edges lit, shadows thrown. rgb: the owner's colour. o.flat: no shadow on the ground (things
+  // that move, their shadow is drawn apart). Returns the pixels (RGBA in a Uint32Array).
+  p.finish = function (rgb, o) {
+    const w = this.w, h = this.h, C = this.C, Z = this.Z, out = new Uint32Array(w * h), S = new Float32Array(w * h), flat = o && o.flat, fill = o && o.fill || 0;
+    let r = 139, g = 148, b = 158; if (rgb) { const y = (rgb[0] + rgb[1] + rgb[2]) / 3; r = y + (rgb[0] - y) * 0.92; g = y + (rgb[1] - y) * 0.92; b = y + (rgb[2] - y) * 0.92; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, c = C[i], z = Z[i];
+      let s = 0; if (x && y) { const j = i - w - 1; s = Math.max(S[j], Z[j]) - 1; if (s < 0) s = 0; }
+      S[i] = s;
+      const dark = s > z + 0.4;
+      if (c < 0) { if (dark && !flat) out[i] = (0x6a << 24) | (0x3e << 16) | (0x18 << 8) | 0x1c; continue; }
+      let R, Gr, B;
+      if (c >= OWN) { const q = c - OWN, k = q >= 128 ? (q - 128) / 127 : (128 - q) / 128, t = q >= 128 ? 255 : 0, t2 = q >= 128 ? 255 : 24; R = r + (t - r) * k; Gr = g + (t - g) * k; B = b + (t2 - b) * k; }
+      else { R = c >> 16; Gr = c >> 8 & 255; B = c & 255; }
+      if (fill && this.A[i] < 255) { R += (rgb[0] - R) * fill; Gr += (rgb[1] - Gr) * fill; B += (rgb[2] - B) * fill; }
+      let m = 1;
+      if (z > 1) { const zs = y < h - 1 ? Z[i + w] : 0, ze = x < w - 1 ? Z[i + 1] : 0, zn = y ? Z[i - w] : 0, zw = x ? Z[i - 1] : 0; if (z - zs > 1.6 || z - ze > 1.6) m = 0.8; else if (z - zn > 1.6 || z - zw > 1.6) m = 1.13; }
+      if (dark) { R *= 0.56; Gr *= 0.56; B *= 0.72; }
+      R = Math.min(255, R * m); Gr = Math.min(255, Gr * m); B = Math.min(255, B * m);
+      const al = this.A[i]; out[i] = ((dark && al < 0x6a ? 0x6a : al) << 24) | (B << 16) | (Gr << 8) | R;
+    }
+    return out;
+  };
+
+  // ---------------------------------------------------------------- parts: ground
+  p.conc = function (x, y, w, h, grid, col) {
+    const c = this.tint(col || K.conc, 0.1), l = col ? tone(col, -0.08) : K.conc2, g = grid || 16;
+    this.rect(x, y, w, h, (u, v) => { const a = Math.floor(u - x), b = Math.floor(v - y); if (a % g === g - 1 || b % g === g - 1) return l; const q = hash(a, b, 7); return q < 0.012 ? tone(c, -0.07) : q > 0.988 ? tone(c, 0.12) : c; }, 0, { occ: 3 });   // (3: paved and free, see lots in 06o_orte.js)
+  };
+  // a road along points; w wide; dashed in the middle
+  p.road = function (pts, w, o) {
+    o = o || {}; const col = o.col || K.asph, rim = o.rim === undefined ? 0xb9b7b0 : o.rim, n = pts.length;
+    const run = (ww, c, oc) => { for (let i = 0; i + 3 < n; i += 2) { this.line(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], ww, c, 0, oc); if (i + 5 < n) this.disc(pts[i + 2], pts[i + 3], ww / 2, c, 0, oc); } };
+    if (rim >= 0) run(w + 2, rim, { occ: 1 }); run(w, col, { occ: 1 });
+    if (o.dash !== false) { let d = 0; for (let i = 0; i + 3 < n; i += 2) { const dx = pts[i + 2] - pts[i], dy = pts[i + 3] - pts[i + 1], l = Math.hypot(dx, dy); for (let t = 0; t < l; t++) if ((d + t) % 6 < 3) this.rect(pts[i] + dx * t / l - 0.5, pts[i + 1] + dy * t / l - 0.5, 1, 1, K.white, 0); d += l; } }
+  };
+  p.arcRoad = function (r, w, o, a0, a1) { const q = []; a0 = a0 || 0; a1 = a1 === undefined ? TAU : a1; const n = Math.max(12, Math.round(r * (a1 - a0) / 5)); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; q.push(Math.cos(a) * r, Math.sin(a) * r); } this.road(q, w, o); return q; };
+
+  // ---------------------------------------------------------------- parts: green
+  p.tree = function (x, y, r, kind) {
+    const X = Math.round(x), Y = Math.round(y); kind = kind || this.land || 0;   // land: 1 desert (palms), 2 snow
+    if (kind === 1) {   // a palm: a star of fronds
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + hash(X, Y, 3), c = Math.cos(a), s = Math.sin(a); this.line(X, Y, X + c * r * 1.3, Y + s * r * 1.3, 1.5, -(c + s) > 0 ? K.tr2 : K.tr1, r); this.rect(X + c * r - 0.5, Y + s * r - 0.5, 1, 1, -(c + s) > 0 ? K.tr3 : K.tr0, r); }
+      this.rect(X - 0.5, Y - 0.5, 1, 1, K.wood, r + 1); return;
+    }
+    const ink = this.ink; this.ink = 254;
+    const cs = kind === 2 ? [0x2b5f57, 0x4d8a7c, 0xa8c9c8, 0xf2f7fb] : this.trs ? this.trs : hash(X, Y, 5) < 0.4 ? [0x1b4f3c, 0x286f45, 0x42934f, 0x66b55a] : [K.tr0, K.tr1, K.tr2, K.tr3];
+    this.disc(X, Y, r, (dx, dy, d) => { const q = -(dx + dy) / r * 0.7 + (hash(X + dx, Y + dy, 9) - 0.5) * 0.7; return q > 0.62 ? cs[3] : q > 0.12 ? cs[2] : q > -0.5 ? cs[1] : cs[0]; }, (dx, dy, d) => 1.5 + r * (1 - d / r * 0.5)); this.ink = ink;
+  };
+  p.trees = function (n, x0, y0, x1, y1, seed, kind, r) { if (this.wild) return; const q = rng(seed); for (let i = 0; i < n; i++) { const x = x0 + q() * (x1 - x0), y = y0 + q() * (y1 - y0), s = (r || 3.4) * (0.75 + q() * 0.5); if (this.free(x, y, s * 1.4, s * 1.4, 0, 0)) this.tree(x, y, s, kind); } };
+
+  // ---------------------------------------------------------------- parts: roofs (x, y the middle, w along, h across)
+  p.flat = function (x, y, w, h, z, col, o) {   // a flat roof with a parapet
+    o = o || {}; const rim = o.rim || tone(col, 0.35);
+    this.rect(x - w / 2, y - h / 2, w, h, rim, z); if (w > 4 && h > 4) this.rect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, col, z - 1.2);
+  };
+  // a saddle roof, the ridge along x; ribs: lines down the slope every so many pixels
+  p.gable = function (x, y, w, h, z, col, ribs) {
+    const up = this.lit(0, -1) * 0.2, dn = this.lit(0, 1) * 0.26, a = tone(col, up), b = tone(col, dn), r = ribs || 0;
+    this.rect(x - w / 2, y - h / 2, w, h, (u, v) => { const t = v - y, c = t < 0 ? a : b, k = Math.floor(u - x + 400); if (Math.abs(t) < 0.6) return tone(col, 0.22); return r ? (k % r === 0 ? tone(c, -0.12) : c) : (Math.floor(Math.abs(t)) % 3 === 2 ? tone(c, -0.1) : c); }, (u, v) => z + (h / 2 - Math.abs(v - y)) * 0.35);
+  };
+  // a roof with four sides
+  p.hip = function (x, y, w, h, z, col) {
+    const T = [tone(col, this.lit(0, -1) * 0.22), tone(col, this.lit(1, 0) * 0.24), tone(col, this.lit(0, 1) * 0.28), tone(col, this.lit(-1, 0) * 0.24)];
+    this.rect(x - w / 2, y - h / 2, w, h, (u, v) => { const l = u - x + w / 2, r = x + w / 2 - u, t = v - y + h / 2, b = y + h / 2 - v, m = Math.min(l, r, t, b); return m === t ? T[0] : m === b ? T[2] : m === l ? T[3] : T[1]; }, (u, v) => z + Math.min(u - x + w / 2, x + w / 2 - u, v - y + h / 2, y + h / 2 - v) * 0.35);
+  };
+  // a barrel roof (a hangar, a hall), the axis along y, its door at +y
+  p.hangar = function (x, y, w, h, z, col, door) {
+    const s = this.lit(-1, 0);
+    this.rect(x - w / 2, y - h / 2, w, h, (u) => { const t = (u - x) / (w / 2) * (s >= 0 ? 1 : -1), k = Math.floor(u - x + w / 2); let c = t < -0.55 ? tone(col, 0.1) : t < 0.05 ? tone(col, 0.02) : t < 0.5 ? tone(col, -0.1) : tone(col, -0.24); if (k % 5 === 0) c = tone(c, t < 0 ? 0.16 : -0.16); return c; }, (u) => z + 3 * (1 - Math.pow((u - x) / (w / 2), 2)));
+    if (door !== false) this.rect(x - w / 2 + 1.5, y + h / 2, w - 3, 3, K.navy, z * 0.4);
+  };
+  p.dome = function (x, y, r, z, col) {
+    this.disc(x, y, r, (dx, dy) => { const q = -(dx + dy) / r * 0.7; return q > 0.45 ? tone(col, 0.55) : q > 0 ? tone(col, 0.2) : q > -0.45 ? tone(col, -0.08) : tone(col, -0.28); }, (dx, dy, d) => z + Math.sqrt(Math.max(0, r * r - d * d)) * 0.8);
+  };
+  p.tank = function (x, y, r, z, col) { this.disc(x, y, r, (dx, dy, d) => d > r - 1.3 ? tone(col, 0.4) : dx + dy > r * 0.5 ? tone(col, -0.1) : col, z); this.rect(x - 0.5, y - 0.5, 1.5, 1.5, tone(col, -0.35), z); };
+  p.chimney = function (x, y, r, z, col) { this.disc(x, y, r, tone(col, 0.2), z); this.disc(x, y, Math.max(0.8, r - 1.6), K.black, z - 2); };
+  p.cone = function (x, y, r, z, col) { this.disc(x, y, r, (dx, dy) => { const q = -(dx + dy) / r * 0.7; return q > 0.3 ? tone(col, 0.25) : q > -0.3 ? col : tone(col, -0.3); }, (dx, dy, d) => z + (r - d) * 1.3); };
+  // a hall with a saddle roof, windows along its lower side
+  p.hall = function (x, y, w, h, z, col) { this.gable(x, y, w, h, z, col, 4); for (let i = 1; i < 4; i++) this.rect(x - w / 2 + i * w / 4 - 1.5, y + h * 0.2, 3, 2, K.glass, z + 1); };
+  // a house: saddle roof, a chimney
+  p.house = function (x, y, w, h, ang, col, z) { this.at(x, y, ang, () => { this.gable(0, 0, w, h, z || 3.5, col); if (w > 6) this.rect(w * 0.18, -h * 0.28, 1.6, 1.6, K.cream, (z || 3.5) + 3); }); };
+  // a house of clay: flat, a light rim, sometimes a small dome or a hatch
+  p.clay = function (x, y, w, h, ang, col, k) {
+    this.at(x, y, ang, () => {
+      this.flat(0, 0, w, h, 4, col, { rim: 0xf5ead2 });
+      if (k < 0.22) this.dome(-w * 0.12, -h * 0.1, 2, 4, 0x2f9c97); else if (k < 0.6) this.rect(w * 0.02, -h * 0.25, w * 0.3, h * 0.35, tone(col, -0.18), 5.5); else if (k < 0.72) this.rect(-w * 0.25, -h * 0.2, 2, 2, 0x8f96a4, 6);
+    });
+  };
+  // the roof of a tall house: parapet, plant on it, by its kind (0 plain, 1 glass, 2 helipad, 3 pool, 4 stepped, 5 the owner's)
+  p.tower = function (x, y, w, h, z, col, k) {
+    if (k === 1) { this.rect(x - w / 2, y - h / 2, w, h, tone(col, 0.4), z); this.rect(x - w / 2 + 1, y - h / 2 + 1, w - 2, h - 2, (u, v) => { const a = Math.floor(u - x + 50), b = Math.floor(v - y + 50); return a % 4 === 0 || b % 4 === 0 ? tone(col, -0.18) : (a + b) % 7 < 2 ? tone(col, 0.35) : col; }, z - 1); this.rect(x - 2, y - 2, 4, 4, K.steelL, z + 3); return; }
+    if (k === 4) { const n = 3; for (let i = 0; i < n; i++) this.flat(x, y, w * (1 - i * 0.27), h * (1 - i * 0.27), z * (0.6 + 0.2 * i), tone(col, i * 0.1)); this.rect(x - 0.7, y - 0.7, 1.4, 1.4, K.white, z + 9); return; }
+    this.flat(x, y, w, h, z, k === 5 ? OWNER : col);
+    if (k === 2) { this.pad(x, y, Math.min(w, h) * 0.36, z - 1); return; }
+    if (k === 3) { this.rect(x - w * 0.28, y - h * 0.1, w * 0.56, h * 0.3, 0x58c4d6, z - 1.5); this.rect(x - w * 0.28, y - h * 0.32, w * 0.2, h * 0.14, K.steelL, z + 1); return; }
+    this.rect(x - w * 0.3, y - h * 0.3, w * 0.28, h * 0.24, K.steelL, z + 1.5); this.rect(x + w * 0.08, y + h * 0.02, w * 0.2, h * 0.26, K.steelD, z + 1); if (w > 9) this.rect(x + w * 0.1, y - h * 0.3, 2, 2, K.white, z + 2);
+  };
+  // a high-rise (27.12.2026): only its roof is seen from above, its height is the length of its shadow. Kinds: 0 a
+  // glass slab, 1 round, 2 with setbacks up to a mast, 3 turned a little with a crown, 4 twins with a bridge, 5 a cross,
+  // 6 with a roof garden, 7 with a helipad, 8 an H, 9 the owner's; snow: white on the roof
+  p.sky = function (x, y, w, h, z, col, k, snow) {
+    const lit = tone(col, 0.32), lit2 = tone(col, 0.14), dk = tone(col, -0.2), m = Math.min(w, h), top = snow ? 0xeef3f9 : 0;
+    const glass = (u, v) => { const a = Math.floor(u - x + 100), b = Math.floor(v - y + 100); return a % 5 === 0 || b % 5 === 0 ? dk : a + b < 200 ? lit2 : col; };
+    const cap = (X, Y, W, H, zz, c) => { this.rect(X - W / 2, Y - H / 2, W, H, tone(c, 0.45), zz); this.rect(X - W / 2 + 1, Y - H / 2 + 1, W - 2, H - 2, top || tone(c, -0.1), zz - 0.8); };
+    const mach = (X, Y, zz) => { this.rect(X - m * 0.16, Y - m * 0.16, m * 0.3, m * 0.2, K.steelL, zz + 2.2); this.rect(X + m * 0.02, Y + m * 0.1, m * 0.16, m * 0.14, K.steelD, zz + 1.4); };
+    if (k === 1) { const r = m / 2; this.disc(x, y, r, lit, z); this.disc(x, y, r - 1, glass, z - 0.5); this.disc(x, y, r * 0.62, top || tone(col, 0.18), z + 1.2); this.disc(x, y, r * 0.26, K.steelL, z + 3); return; }
+    if (k === 2) { cap(x, y, w, h, z * 0.55, col); cap(x, y, w * 0.72, h * 0.72, z * 0.8, tone(col, 0.1)); cap(x, y, w * 0.44, h * 0.44, z, tone(col, 0.25)); this.disc(x, y, 1.4, K.white, z + 7); return; }
+    if (k === 3) { cap(x, y, w, h, z * 0.32, tone(col, -0.05)); this.at(x, y, 0.42, () => { const a = m * 0.72; cap(0, 0, a, a, z, col); this.poly([0, -a * 0.36, a * 0.36, 0, 0, a * 0.36, -a * 0.36, 0], tone(col, 0.4), z + 2.5); }); return; }
+    if (k === 4) { const along = w >= h, a = along ? w * 0.36 : w * 0.8, b = along ? h * 0.8 : h * 0.36, d = m * 0.02 + (along ? w : h) * 0.27; for (const q of [-1, 1]) { const X = x + (along ? q * d : 0), Y = y + (along ? 0 : q * d), zz = z * (q > 0 ? 1 : 0.88); cap(X, Y, a, b, zz, col); this.rect(X - a / 2 + 1.6, Y - b / 2 + 1.6, a - 3.2, b - 3.2, snow ? top : glass, zz - 0.4); } if (along) this.rect(x - d, y - 1, 2 * d, 2, K.steelL, z * 0.6); else this.rect(x - 1, y - d, 2, 2 * d, K.steelL, z * 0.6); return; }
+    if (k === 5) { cap(x, y, w, h * 0.42, z, col); cap(x, y, w * 0.42, h, z, col); this.rect(x - w * 0.21 + 1, y - h * 0.21 + 1, w * 0.42 - 2, h * 0.42 - 2, top || tone(col, 0.05), z); mach(x, y, z); return; }
+    if (k === 8) { cap(x - w * 0.31, y, w * 0.36, h, z, col); cap(x + w * 0.31, y, w * 0.36, h, z, col); cap(x, y, w * 0.4, h * 0.3, z * 0.96, tone(col, 0.1)); return; }
+    cap(x, y, w, h, z, k === 9 ? OWNER : col);
+    if (k === 6) { this.rect(x - w * 0.34, y - h * 0.34, w * 0.68, h * 0.68, snow ? 0xd9e4ea : 0x6fae55, z - 0.6); this.rect(x - w * 0.3, y + h * 0.04, w * 0.36, h * 0.2, 0x58c4d6, z - 0.4); this.disc(x + w * 0.18, y - h * 0.16, 1.7, K.tr1, z + 1); return; }
+    if (k === 7 && m > 9) { this.pad(x, y, m * 0.36, z - 0.6); return; }
+    if (k !== 9 && !snow) this.rect(x - w / 2 + 1.6, y - h / 2 + 1.6, w - 3.2, h - 3.2, glass, z - 0.6);
+    mach(x, y, z);
+  };
+  // ---------------------------------------------------------------- parts: signs on the ground, small things
+  p.pad = function (x, y, r, z) { this.disc(x, y, r, K.asph, z || 0, { occ: 1 }); this.ring(x, y, r - 1.7, r - 0.5, K.yel, z || 0); const q = Math.max(1.5, r * 0.32); this.rect(x - q, y - q, 1.2, 2 * q, K.white, z || 0); this.rect(x + q - 1.2, y - q, 1.2, 2 * q, K.white, z || 0); this.rect(x - q, y - 0.6, 2 * q, 1.2, K.white, z || 0); };
+  p.fence = function (x0, y0, x1, y1, gate) {   // posts round a yard; gate: half width of a gap in the lower side
+    const f = (x, y) => this.rect(x, y, 1, 1, K.navy, 2);
+    for (let x = x0; x <= x1; x += 3) { f(x, y0); if (!(gate && Math.abs(x) < gate)) f(x, y1); }
+    for (let y = y0; y <= y1; y += 3) { f(x0, y); f(x1, y); }
+    for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) if (!(gate && y === y1 && Math.abs(x) < gate) && (x - x0) % 3) this.rect(x, y, 1, 1, 0xa9adb8, 1.2);
+    for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) if ((y - y0) % 3) this.rect(x, y, 1, 1, 0xa9adb8, 1.2);
+  };
+  p.guard = function (x, y, s) { this.hip(x, y, s || 7, s || 7, 9, OWNER); };   // a watch tower with the owner's roof
+  p.car = function (x, y, ang, col) { this.at(x, y, ang, () => { this.rect(-2.5, -1.3, 5, 2.6, col, 1.6); this.rect(-0.6, -1.3, 1.5, 2.6, K.navy, 2); }); };
+  p.truck = function (x, y, ang, col, len) { const l = len || 10; this.at(x, y, ang, () => { this.rect(-l / 2, -1.9, l * 0.72, 3.8, col, 3); this.rect(-l / 2, -0.4, l * 0.72, 0.9, tone(col, -0.15), 3); this.rect(l * 0.26, -1.8, l * 0.24, 3.6, K.white, 2.6); this.rect(l * 0.36, -1.5, 1.1, 3, K.navy, 2.8); }); };
+  p.boxes = function (x, y, nx, ny, seed, cols, z) { const q = rng(seed), c = cols || [0x3e6fc4, 0x4f9a45, 0xc94b36, 0xd99a35, 0x8c93a3, OWNER]; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = 1 + Math.floor(q() * 3); const a = c[Math.floor(q() * c.length)]; this.rect(x + i * 8, y + j * 4, 7.2, 3.3, (u) => Math.floor(u) % 2 ? a : tone(a, -0.13), z || k * 2.4); } };
+  p.sock = function (x, y) { this.rect(x, y, 1, 1, K.white, 6); this.poly([x + 1, y - 1, x + 7, y, x + 7, y + 1.4, x + 1, y + 2], (u) => Math.floor((u - x) / 2) % 2 ? K.white : K.roofO, 5); };
+  p.sandbags = function (x, y, r, col) { const n = Math.round(r * 1.7); for (let i = 0; i < n; i++) { const a = i / n * TAU; this.disc(x + Math.cos(a) * r, y + Math.sin(a) * r, 1.9, i % 2 ? tone(col, 0.12) : col, 3); } };
+
+  // ---------------------------------------------------------------- parts: planes, nose at +x, s: length
+  p.jet = function (x, y, ang, s, col, z) {
+    const k = s / 20, c = col || K.steel, h = z === undefined ? 2.5 : z;
+    this.at(x, y, ang, () => {
+      const W = (sd, cc) => this.poly([3 * k, sd * 1.2 * k, -4 * k, sd * 7 * k, -6.4 * k, sd * 7 * k, -5 * k, sd * 1.2 * k], cc, h);
+      W(-1, tone(c, this.lit(0, -1) * 0.12)); W(1, tone(c, this.lit(0, 1) * 0.12));
+      for (const sd of [-1, 1]) { this.poly([-7 * k, sd * 1 * k, -10 * k, sd * 4.4 * k, -11 * k, sd * 4.4 * k, -10 * k, sd * 1 * k], tone(c, -0.12), h); this.rect(-6 * k, sd > 0 ? 4.8 * k : -7 * k, 2.6 * k, 2.2 * k, OWNER, h + 0.1); }
+      this.poly([10 * k, 0, 6 * k, -1.2 * k, 2 * k, -1.9 * k, -9.5 * k, -1.8 * k, -9.5 * k, 1.8 * k, 2 * k, 1.9 * k, 6 * k, 1.2 * k], (u, v) => Math.abs(v) < 0.7 ? tone(c, 0.18) : c, h + 1);
+      this.rect(3 * k, -0.9 * k, 3.4 * k, 1.8 * k, K.navy, h + 1.4); this.rect(-10.6 * k, -1.3 * k, 1.6 * k, 2.6 * k, K.black, h + 0.6);
+    });
+  };
+  // four engines, straight wings (a transport or a heavy bomber of the old kind)
+  p.prop = function (x, y, ang, s, col, z) {
+    const k = s / 40, h = z === undefined ? 3 : z;
+    this.at(x, y, ang, () => {
+      for (const sd of [-1, 1]) { this.poly([5 * k, 0, 4 * k, sd * 22 * k, -1 * k, sd * 22 * k, -3 * k, 0], tone(col, this.lit(0, sd) * 0.12), h); this.rect(-0.6 * k, sd > 0 ? 17 * k : -20.5 * k, 3.6 * k, 3.5 * k, OWNER, h + 0.1); for (const e of [7, 13.5]) { this.rect(-1 * k, sd * e * k - 1.4 * k, 9 * k, 2.8 * k, tone(col, -0.35), h + 1); } this.poly([-15 * k, 0, -16 * k, sd * 7.5 * k, -19.5 * k, sd * 7.5 * k, -20 * k, 0], tone(col, -0.08), h); }
+      this.poly([20 * k, 0, 17 * k, -2.4 * k, -14 * k, -2.2 * k, -20 * k, -0.8 * k, -20 * k, 0.8 * k, -14 * k, 2.2 * k, 17 * k, 2.4 * k], (u, v) => Math.abs(v) < 0.8 ? tone(col, 0.18) : col, h + 1.5); this.rect(14.5 * k, -1.6 * k, 2.6 * k, 3.2 * k, K.navy, h + 2);
+    });
+  };
+  // a flying wing (B-2)
+  p.wing = function (x, y, ang, s, z) {
+    const k = s / 30, h = z === undefined ? 3 : z, c = 0x3b3f4d;
+    this.at(x, y, ang, () => { this.poly([10 * k, 0, -9 * k, 26 * k, -13 * k, 24 * k, -6 * k, 15 * k, -11 * k, 9 * k, -7 * k, 4.5 * k, -12 * k, 0, -7 * k, -4.5 * k, -11 * k, -9 * k, -6 * k, -15 * k, -13 * k, -24 * k, -9 * k, -26 * k], c, h); this.poly([8 * k, 0, 1 * k, -4 * k, -7 * k, -3 * k, -7 * k, 3 * k, 1 * k, 4 * k], tone(c, 0.14), h + 1); this.rect(3 * k, -1.5 * k, 2.4 * k, 3 * k, 0x6f8fb0, h + 1.3); this.rect(-9 * k, 20 * k, 2 * k, 2.4 * k, OWNER, h + 0.1); this.rect(-9 * k, -22.4 * k, 2 * k, 2.4 * k, OWNER, h + 0.1); });
+  };
+  p.heli = function (x, y, ang, s, col, rotor, z) {
+    const k = s / 20, h = z === undefined ? 3 : z;
+    this.at(x, y, ang, () => { this.rect(-11 * k, -0.8 * k, 10 * k, 1.6 * k, tone(col, -0.1), h); this.rect(-12 * k, -2.4 * k, 1.6 * k, 4.8 * k, tone(col, -0.2), h); this.poly([7 * k, 0, 5 * k, -2.2 * k, -2 * k, -2.6 * k, -4 * k, -1 * k, -4 * k, 1 * k, -2 * k, 2.6 * k, 5 * k, 2.2 * k], col, h + 1); this.rect(3.6 * k, -1.7 * k, 2.4 * k, 3.4 * k, K.glassD, h + 1.2); this.rect(-2.4 * k, -2.5 * k, 1.8 * k, 5 * k, OWNER, h + 1.1); if (rotor !== false) for (const a of [0.5, 2.07]) { const c = Math.cos(a) * 10 * k, q = Math.sin(a) * 10 * k; this.line(-c, -q, c, q, 1, K.black, h + 3); } });
+  };
+
+  // ---------------------------------------------------------------- parts: weapons on the ground (after real ones)
+  // a launcher truck: 8 wheels, a missile lying on it (an Iskander, a Topol): up 0..1 how far it is raised
+  p.tel = function (x, y, ang, s, up, col) {
+    const k = s / 24, c = col || K.olive;
+    this.at(x, y, ang, () => {
+      for (const w of [-9, -4.5, 3, 7.5]) { this.rect(w * k - 1.5 * k, -3.6 * k, 3 * k, 7.2 * k, K.black, 1); }
+      this.rect(-12 * k, -2.9 * k, 24 * k, 5.8 * k, tone(c, -0.12), 3); this.rect(7 * k, -2.9 * k, 5 * k, 5.8 * k, c, 5); this.rect(9.6 * k, -2.4 * k, 1.5 * k, 4.8 * k, K.navy, 5.4);
+      if (up === undefined || up < 0.05) { this.rect(-11.4 * k, -1.7 * k, 15 * k, 3.4 * k, (u, v) => v < 0 ? K.white : 0xd2d6d6, 6); this.poly([3.6 * k, -1.7 * k, 7 * k, 0, 3.6 * k, 1.7 * k], K.red, 6); this.rect(-7 * k, -1.7 * k, 1.4 * k, 3.4 * k, OWNER, 6.2); }
+      else if (up < 5) { const l = (1 - up) * 15; this.rect(-11.4 * k, -1.7 * k, Math.max(3.4, l) * k, 3.4 * k, K.white, 6 + 14 * up); this.disc(-11.4 * k + Math.max(1.7, l) * k, 0, 1.6 * k, K.red, 7 + 16 * up); }
+    });
+  };
+  // a launcher of a flak battery: a turntable on a trailer with n × 2 canisters (Patriot 2 × 2, S-400 2 × 2, NASAMS 3 × 2)
+  p.launcher = function (x, y, ang, s, n, col) {
+    const k = s / 20, c = col || K.olive;
+    this.at(x, y, ang, () => {
+      for (const sd of [-1, 1]) for (const e of [-6, 5]) this.line(e * k, 0, (e + (e < 0 ? -2 : 2)) * k, sd * 6 * k, 1.2 * k, tone(c, -0.3), 1);
+      this.rect(-9 * k, -2.4 * k, 18 * k, 4.8 * k, tone(c, -0.15), 2.5); this.disc(0, 0, 3 * k, tone(c, -0.3), 3);
+      const w = 1.75 * k; for (let i = 0; i < n * 2; i++) { const v = (i - n + 0.5) * w * 1.1; this.rect(-6 * k, v - w / 2, 12 * k, w, (u, q) => q < v ? tone(c, 0.3) : tone(c, 0.12), 7); this.rect(4.4 * k, v - w / 2, 1.6 * k, w, i % 2 ? OWNER : tone(OWNER, -0.2), 7.2); }
+    });
+  };
+  // a flat radar on a truck (AN/MPQ-65, AN/TPY-2): the face towards +x
+  p.flatRadar = function (x, y, ang, s, col) { const k = s / 20, c = col || K.olive; this.at(x, y, ang, () => { this.rect(-10 * k, -2.8 * k, 18 * k, 5.6 * k, tone(c, -0.1), 3); this.rect(-9 * k, -2 * k, 7 * k, 4 * k, c, 5); this.poly([1 * k, -5 * k, 4 * k, -5 * k, 4 * k, 5 * k, 1 * k, 5 * k], tone(c, 0.15), 9); this.rect(3.2 * k, -4.4 * k, 1.4 * k, 8.8 * k, K.navy, 9); this.rect(1.4 * k, -4.4 * k, 1 * k, 8.8 * k, OWNER, 9.2); }); };
+  p.tankV = function (x, y, ang, s, col, tur, gun) {   // a battle tank
+    const k = s / 16, c = col || K.olive;
+    this.at(x, y, ang, () => {
+      this.rect(-7 * k, -4.2 * k, 14 * k, 8.4 * k, K.black, 1.5); this.rect(-7 * k, -2.8 * k, 14 * k, 5.6 * k, c, 2.6); this.rect(-6.6 * k, -2 * k, 2.6 * k, 4 * k, tone(c, -0.25), 2.8);
+      if (tur !== undefined) this.at(-0.5 * k, 0, tur, () => { if (gun !== false) this.rect(2 * k, -0.55 * k, 9 * k, 1.1 * k, tone(c, -0.4), 4.5); this.poly([3 * k, -1.6 * k, 1 * k, -2.7 * k, -3.6 * k, -2.4 * k, -3.6 * k, 2.4 * k, 1 * k, 2.7 * k, 3 * k, 1.6 * k], tone(c, 0.12), 4.6); this.rect(-1.6 * k, -1.2 * k, 1.8 * k, 1.8 * k, OWNER, 5); });
+    });
+  };
+  // a silo of an ICBM: a round pad with a yellow and black ring, the lid (open 0..1 slides away to the right on its rails)
+  p.silo = function (x, y, r, open) {   // (open 2 to 3: the rocket has gone, a black hole with its burnt rim)
+    const gone = open >= 2; if (gone) open -= 2;
+    this.disc(x, y, r, (dx, dy, d) => d > r - 1.2 ? 0xa7adae : K.conc, 0.5, { occ: 1 }); this.ring(x, y, r * 0.66, r * 0.82, (dx, dy) => Math.floor((Math.atan2(dy, dx) + Math.PI) / TAU * 16) % 2 ? K.yel : K.navy, 0.5);
+    this.rect(x + r * 0.3, y - r * 0.36, r * 1.05, 1.1, K.steelD, 0.8); this.rect(x + r * 0.3, y + r * 0.3, r * 1.05, 1.1, K.steelD, 0.8);
+    this.disc(x, y, r * 0.56, 0x8d94a2, 0.8); this.disc(x, y, r * 0.46, open ? 0x20202c : K.steel, 0.8);
+    if (open && !gone) { this.disc(x, y, r * 0.24, K.white, 0.8); this.disc(x, y, r * 0.15, K.red, 0.9); }
+    if (gone) { this.ring(x, y, r * 0.44, r * 0.66, (dx, dy) => hash(dx, dy, 3) < 0.6 ? 0x4b4a52 : 0x6a6a72, 0.8); this.disc(x, y, r * 0.3, 0x0f0f17, 0.8); }
+    const lx = x + (open || 0) * r * 0.95; this.disc(lx, y, r * 0.48, (dx, dy, d) => d > r * 0.48 - 1.2 ? 0xb9c1cc : dx + dy < 0 ? 0xa3adbc : 0x8b96a8, 2.4); this.rect(lx - r * 0.3, y - 0.6, r * 0.6, 1.2, K.steelD, 2.8); this.rect(lx - 1.1, y - 1.1, 2.2, 2.2, OWNER, 3.2);
+    this.rect(x - r * 1.12, y - 1.5, 3, 3, K.white, 2.5);
+  };
+  p.missile = function (x, y, ang, s) { const k = s / 20; this.at(x, y, ang, () => { this.poly([10 * k, 0, 6 * k, -1.7 * k, -9 * k, -1.7 * k, -9 * k, 1.7 * k, 6 * k, 1.7 * k], (u, v) => u > 5.4 * k ? K.red : v < 0 ? K.white : 0xced3d6, 4); this.rect(-1 * k, -1.7 * k, 1.6 * k, 3.4 * k, OWNER, 4.1); this.rect(-10 * k, -3 * k, 2.6 * k, 6 * k, K.steelD, 3.6); }); };
+
+  // ---------------------------------------------------------------- parts: ships, bow at +x, l: length
+  function hullPts(l, b, bow, st) { const h = l / 2; return [h, 0, h - bow * 0.45, -b * 0.62, h - bow, -b, -h + 2, -b, -h, -b * st, -h, b * st, -h + 2, b, h - bow, b, h - bow * 0.45, b * 0.62]; }
+  p.boat = function (x, y, ang, l, col, sail) { this.at(x, y, ang, () => { this.poly(hullPts(l, l * 0.2, l * 0.42, 0.8), K.cream, 1.5); this.poly(hullPts(l - 2, l * 0.2 - 1, l * 0.4, 0.8), col, 1.6); this.rect(-l * 0.28, -l * 0.12, l * 0.3, l * 0.24, K.white, 4); this.rect(-l * 0.02, -l * 0.1, 1, l * 0.2, K.navy, 4); if (sail) this.rect(0, -0.4, l * 0.34, 0.9, OWNER, 9); }); };
+  // a destroyer: gun, launch cells, bridge with its four flat radars, funnels, a landing deck (Arleigh Burke)
+  p.destroyer = function (x, y, ang, l) {
+    const k = l / 60;
+    this.at(x, y, ang, () => {
+      this.poly(hullPts(l, 5.4 * k, 20 * k, 0.8), K.hullL, 2); this.poly(hullPts(l - 1.6, 4.6 * k, 19.4 * k, 0.8), K.hull, 2.1);
+      const B = (u, v, w, h, c, z) => this.rect(u * k, v * k, w * k, h * k, c, z);
+      B(-29, -3.8, 12, 7.6, K.hullD, 2.2); this.ring(-23 * k, 0, 1.9 * k, 2.8 * k, K.white, 2.2); B(-27.5, -0.6, 2, 1.2, OWNER, 2.3);
+      B(-16.5, -3.4, 6, 6.8, K.hullL, 5); B(-9.5, -2.2, 5, 4.4, tone(K.hull, -0.1), 7); B(-8.6, -1.3, 3.2, 2.6, K.black, 7.2); B(-3.5, -3, 5, 6, K.hullL, 5); B(2, -2.2, 4.6, 4.4, tone(K.hull, -0.1), 7); B(2.8, -1.3, 3, 2.6, K.black, 7.2);
+      this.poly([7 * k, -3.9 * k, 13 * k, -3.4 * k, 14.6 * k, 0, 13 * k, 3.4 * k, 7 * k, 3.9 * k], K.hullL, 9); B(12, -2.6, 1.3, 5.2, K.navy, 9.1); B(8, -1.2, 2.4, 2.4, OWNER, 13);
+      B(16, -2.4, 4.4, 4.8, K.hullD, 2.6); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) B(16.4 + i * 1.4, -2 + j * 1.5, 0.8, 0.9, K.black, 2.7);
+      this.disc(22.6 * k, 0, 1.9 * k, K.hullL, 4.4); B(23, -0.45, 5, 0.9, K.hullD, 4.6);
+    });
+  };
+  p.submarine = function (x, y, ang, l) { const k = l / 50; this.at(x, y, ang, () => { this.poly([25 * k, 0, 24 * k, -2 * k, 20 * k, -3.2 * k, -14 * k, -3.2 * k, -25 * k, -0.8 * k, -25 * k, 0.8 * k, -14 * k, 3.2 * k, 20 * k, 3.2 * k, 24 * k, 2 * k], (u, v) => Math.abs(v) < 1.1 * k ? K.subL : K.sub, 1.6); this.rect(-23 * k, -4.6 * k, 3 * k, 9.2 * k, K.sub, 1.6); this.poly([10 * k, 0, 8 * k, -1.5 * k, 2 * k, -1.4 * k, 2 * k, 1.4 * k, 8 * k, 1.5 * k], tone(K.subL, 0.12), 5); this.rect(5.4 * k, -0.8 * k, 1.6 * k, 1.6 * k, OWNER, 5.4); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) this.rect((-10 + i * 2.8) * k, s * 1.2 * k - 0.5, 1.1, 1.1, K.black, 1.8); }); };
+  // an aircraft carrier: the angled deck, four catapults, lifts, the island to starboard (Nimitz, Ford)
+  p.carrier = function (x, y, ang, l, planes) {
+    const k = l / 130, D = 0x565766;
+    this.at(x, y, ang, () => {
+      this.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], K.hullD, 6);
+      this.poly([63 * k, -3 * k, 64 * k, 0, 63 * k, 5 * k, 52 * k, 8 * k, 30 * k, 10 * k, -57 * k, 10 * k, -63 * k, 8 * k, -64 * k, -6 * k, -52 * k, -9 * k, -34 * k, -17 * k, 12 * k, -16 * k, 25 * k, -8 * k, 52 * k, -7 * k], D, 7);
+      this.line(-62 * k, 2.4 * k, 17 * k, -13.4 * k, 1, K.white, 7); this.line(-60 * k, -5.6 * k, 9 * k, -16 * k, 1, K.white, 7); this.dash(-60 * k, -1.6 * k, 13 * k, -14.6 * k, 1, K.yel, 5 * k, 3.4 * k, 7);
+      for (let i = 0; i < 4; i++) this.line((-46 + i * 4) * k, -1.8 * k - i * 0.8 * k, (-48.4 + i * 4) * k, -9.4 * k - i * 0.8 * k, 0.8, 0x9a9aa6, 7);   // the arresting wires
+      this.line(24 * k, 4.6 * k, 62 * k, 2.6 * k, 0.9, 0xb9bac4, 7); this.line(24 * k, -4 * k, 62 * k, -1.4 * k, 0.9, 0xb9bac4, 7);   // the catapults at the bow
+      for (const e of [20, 2, -34]) { this.rect(e * k, 6 * k, 10 * k, 5.2 * k, tone(D, 0.1), 7); this.rect(e * k, 6 * k, 10 * k, 0.8, 0x8a8b99, 7); }
+      this.rect(-19 * k, 6.4 * k, 16 * k, 3.9 * k, K.hullL, 13); this.rect(-8 * k, 6.8 * k, 3.4 * k, 3 * k, K.navy, 13.4); this.rect(-14 * k, 7.2 * k, 3 * k, 2.4 * k, K.white, 17); this.rect(-18 * k, 7 * k, 2.4 * k, 2.6 * k, OWNER, 14);
+      for (let i = 0; i < (planes === undefined ? 7 : planes); i++) { const q = i < 4 ? [(34 + i * 6.4) * k, 5 * k, -2.5] : i < 9 ? [(-56 + (i - 4) * 6.4) * k, 6.6 * k, -2.2] : [(-29 + (i - 9) * 7) * k, -12 * k, 0.7]; this.jet(q[0], q[1], q[2], 9.5 * k, K.steelL, 8); }
+    });
+  };
+  // a freighter with containers
+  p.freighter = function (x, y, ang, l, col, seed, rows) {
+    const k = l / 80, b = 7.5 * k;
+    this.at(x, y, ang, () => {
+      this.poly(hullPts(l, b, 14 * k, 0.86), tone(col, 0.12), 3); this.poly(hullPts(l - 2, b - 1, 13.6 * k, 0.86), 0x8b5a4a, 3.1); this.rect(-37 * k, -b + 1.5, 9 * k, 2 * b - 3, K.white, 10); this.rect(-29.6 * k, -b + 2, 1.4, 2 * b - 4, K.navy, 10.2); this.rect(-35 * k, -2 * k, 3.6 * k, 4 * k, OWNER, 13);
+      const q = rng(seed || 1), cs = [0x3e6fc4, 0x4f9a45, 0xc94b36, 0xd99a35, 0x8c93a3, OWNER]; const n = rows === undefined ? 5 : rows; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const c = cs[Math.floor(q() * 6)]; this.rect((-25 + i * 10.4) * k, -b + 1.5 + j * (2 * b - 3) / 4, 9.4 * k, (2 * b - 3) / 4 - 0.6, (u) => Math.floor(u) % 2 ? c : tone(c, -0.12), 6 + Math.floor(q() * 3) * 2); }
+    });
+  };
+  // a quay crane: legs on rails, the arm over the water at +y (its trolley moves, 06p_rework.js)
+  p.crane = function (x, y, len) { this.at(x, y, 0, () => { this.rect(-5, -5, 1.6, 10, K.yel, 9); this.rect(3.4, -5, 1.6, 10, K.yel, 9); this.rect(-5, -4, 10, 1.6, tone(K.yel, -0.1), 10); this.rect(-1.6, -len * 0.42, 3.2, len, (u, v) => Math.floor((v + 99) / 3) % 2 ? K.yel : 0x3b3b46, 16); this.rect(-2.6, -len * 0.42, 5.2, 4, K.white, 17); }); };
+  // ---------------------------------------------------------------- the moving ones: ships and planes of the game, bow or nose at +x
+  // their length in picture pixels (24 per tile of OpenFront's map: as long as they are drawn, 06m_real.js LEN)
+  const U = O.UNITS = { boat: 46, trade0: 65, trade1: 84, trade2: 112, war0: 79, war1: 122, war2: 81, war3: 144, war4: 86, war5: 81, fighter: 45, bomber: 96, stealth: 55, recon: 46, cargo: 91, dozer: 12 };
+  const HL = 0x9aa6b6, DK = 0x7c8899;
+  // a warship's hull: the rim in the owner's colour, the deck grey; b half its beam
+  function hullOf(q, l, b, bow, st, deck) { q.poly(hullPts(l, b, bow, st), OWN + 176, 2); q.poly(hullPts(l - 1.6, b - 0.9, bow, st), OWNER, 2.1); q.poly(hullPts(l - 4.4, b - 2.3, bow - 1.4, st), deck || DK, 2.2); }
+  // a gun turret, the barrels at +x
+  p.turret = function (x, y, ang, k, n) { this.at(x, y, ang, () => { for (let i = 0; i < n; i++) this.rect(2 * k, (i - (n - 1) / 2) * 1.7 * k - 0.5, 8 * k, 1, 0x4a5262, 6); this.poly([3.6 * k, -1.6 * k, 1.6 * k, -3 * k, -3.4 * k, -2.7 * k, -3.4 * k, 2.7 * k, 1.6 * k, 3 * k, 3.6 * k, 1.6 * k], 0xc3ccd6, 6); this.rect(-2.2 * k, -0.8 * k, 1.6 * k, 1.6 * k, OWNER, 6.3); }); };
+  function cellsOf(q, x, w, h, z) { q.rect(x - w / 2, -h / 2, w, h, 0x5a6473, z); for (let i = 0; i + 2 < w; i += 2.6) for (let j = 0; j + 2 < h; j += 2.6) q.rect(x - w / 2 + 0.7 + i, -h / 2 + 0.7 + j, 1.5, 1.5, 0xaeb7c2, z + 0.1); }
+  function padOf(q, x, r) { q.ring(x, 0, r - 1, r, K.white, 2.4); q.rect(x - 1.8, -1.8, 1, 3.6, K.white, 2.4); q.rect(x + 0.9, -1.8, 1, 3.6, K.white, 2.4); q.rect(x - 1.8, -0.5, 3.6, 1, K.white, 2.4); }
+  function bridgeOf(q, x, w, h) { q.poly([x - w / 2, -h / 2, x + w / 2 - 3, -h / 2, x + w / 2, -h / 4, x + w / 2, h / 4, x + w / 2 - 3, h / 2, x - w / 2, h / 2], 0xc3ccd6, 9); q.rect(x + w / 2 - 3.4, -h / 2 + 1.4, 1.6, h - 2.8, K.navy, 9.2); q.rect(x - w * 0.22, -h * 0.22, w * 0.3, h * 0.44, 0xdfe5ea, 12); }
+  // the deck ahead: darker, a breakwater, the anchor chains; a boat in its cradle; a mast with its yards
+  function fore(q, x, b, l) { q.poly([x, -b, x + l * 0.6, -b * 0.62, x + l, 0, x + l * 0.6, b * 0.62, x, b], 0x6d798a, 2.25); q.line(x - 1, -b, x + 1.4, 0, 0.8, 0xaab5c2, 3); q.line(x - 1, b, x + 1.4, 0, 0.8, 0xaab5c2, 3); for (const sd of [-1, 1]) q.line(x + l * 0.5, sd * 1.1, x + l * 0.86, sd * 0.6, 0.5, 0x3f4858, 2.4); }
+  function rhib(q, x, y) { q.poly([x + 2.6, y, x + 1.4, y - 1.2, x - 2.2, y - 1.2, x - 2.2, y + 1.2, x + 1.4, y + 1.2], 0xe0793a, 6.6); q.rect(x - 1.4, y - 0.5, 2, 1, 0x3a4252, 6.8); }
+  function mastOf(q, x, h) { q.rect(x - 0.9, -0.9, 1.8, 1.8, K.white, 9 + h); q.rect(x - 0.4, -3.2, 0.8, 6.4, 0xdfe5ea, 7 + h); }
+  const UNIT = {
+    // a landing craft: an open well with vehicles, the ramp ahead
+    boat: function (q) { q.poly([23, -7, 21, -8.6, -21, -8.6, -23, -6.5, -23, 6.5, -21, 8.6, 21, 8.6, 23, 7], OWN + 170, 3); q.rect(-21.4, -7.2, 43, 14.4, OWNER, 3.1); q.rect(-9, -5.8, 28, 11.6, 0x4d5563, 1.6); q.rect(19, -6.4, 3.4, 12.8, 0xaab3bf, 4); q.rect(-20, -5.8, 9, 11.6, 0xc3ccd6, 6); q.rect(-12.8, -4.4, 1.6, 8.8, K.navy, 6.2); q.tankV(12, -2.9, 0, 9.4, K.olive, 0); q.tankV(12, 2.9, 0, 9.4, K.oliveL, 0); q.truck(-1.5, -2.8, 0, K.olive, 10); q.truck(-1.5, 3, 0, K.oliveD, 10); },
+    trade0: function (q) { q.poly(hullPts(65, 9, 13, 0.86), OWNER, 3); q.poly(hullPts(62, 7.6, 12.6, 0.86), 0x9a6656, 3.1); q.rect(-30, -6.4, 9, 12.8, K.white, 10); q.rect(-22.6, -5.4, 1.4, 10.8, K.navy, 10.2); q.rect(-28, -2, 3.6, 4, OWNER, 13); for (let i = 0; i < 4; i++) { q.rect(-17 + i * 10, -5.4, 8.4, 10.8, 0xc9b48a, 5); q.rect(-17 + i * 10, -0.5, 8.4, 1, 0x9c8659, 5.2); } for (const x of [-8, 12]) { q.rect(x - 0.7, -4, 1.4, 8, K.yel, 11); } },
+    trade1: function (q) { q.freighter(0, 0, 0, 84, 0x9a3b34, 5, 5); q.poly(hullPts(84, 7.6, 13, 0.86), (u, v) => u < -37 && Math.abs(v) < 6 ? OWNER : -1, 4); },
+    trade2: function (q) { q.freighter(0, 0, 0, 112, 0x2f5d8a, 9, 6); q.poly(hullPts(112, 10.4, 18, 0.86), (u, v) => u < -49 && Math.abs(v) < 7 ? OWNER : -1, 4); },
+    // a destroyer (Arleigh Burke): gun, launch cells, bridge, two funnels, the pad aft
+    war0: function (q, bare) {
+      hullOf(q, 79, 7.4, 26, 0.8); fore(q, 24, 3.3, 9); padOf(q, -31.4, 4.6); q.rect(-25, -5, 10, 10, 0xaab5c2, 6); q.rect(-25.4, -3.4, 1, 6.8, 0x5a6473, 6.1); cellsOf(q, -18.6, 6, 6, 6.2);
+      q.poly([-14.6, -3.4, 3, -3.4, 4.4, 0, 3, 3.4, -14.6, 3.4], 0xb6c0cb, 6.4); for (const x of [-10, -1.6]) { q.poly([x - 3.6, -2.6, x + 2.6, -3, x + 3.4, 0, x + 2.6, 3, x - 3.6, 2.6], 0x8995a5, 10); q.rect(x - 2.4, -1.7, 1.8, 3.4, K.black, 10.2); q.rect(x + 0.2, -1.7, 1.8, 3.4, K.black, 10.2); }
+      for (const sd of [-1, 1]) { rhib(q, -6, sd * 5.2); q.rect(6, sd * 5.3 - 0.8, 5, 1.6, 0xaab5c2, 7); }
+      bridgeOf(q, 10, 12, 9.6); mastOf(q, 6.4, 7); cellsOf(q, 21.4, 6, 7, 2.6); if (!bare) q.turret(29, 0, 0, 0.8, 1);
+    },
+    // a battleship (Iowa): three triple turrets, the launchers of its cruise missiles between the funnels
+    war1: function (q, bare) {
+      hullOf(q, 122, 11.4, 46, 0.76); fore(q, 43, 3.4, 11); for (let u = -47; u < 34; u += 9) q.rect(u, -9, 0.7, 18, 0x74808f, 2.3); padOf(q, -53, 4.2); q.line(16, 0, 57, 0, 0.8, 0x95a1b0, 2.3); q.poly([18, -7.6, 14, -8.6, -24, -8.6, -28, -5, -28, 5, -24, 8.6, 14, 8.6, 18, 7.6], 0x97a2b1, 5); q.rect(-23, -6, 37, 12, 0xaab5c2, 7);
+      for (const x of [-15, 2.6]) { q.rect(x - 3.6, -4, 7.2, 8, 0x97a2b1, 12); q.disc(x, 0, 2.7, K.black, 12.4); q.ring(x, 0, 2.7, 3.4, OWNER, 12.4); }
+      for (const e of O.BOX) { q.rect(e[0] - 3, e[1] - 2.2, 6, 4.4, 0xd4dbe2, 9); q.rect(e[0] - 2.2, e[1] - 1.5, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] + 0.2, e[1] - 1.5, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] - 2.2, e[1] + 0.3, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] + 0.2, e[1] + 0.3, 2, 1.2, 0x5a6473, 9.2); }
+      for (const sd of [-1, 1]) { rhib(q, -1, sd * 7.2); rhib(q, -5.6, sd * 7.2); } q.poly([20, -4.2, 24, -2.6, 24, 2.6, 20, 4.2], 0xb6c0cb, 7.4); bridgeOf(q, 14, 11, 10.4); mastOf(q, 11.6, 9); mastOf(q, -22, 6); for (const x of [-20, -11, 7]) for (const sd of [-1, 1]) q.turret(x, sd * 7.4, sd * 1.2, 0.42, 2); if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
+    },
+    // a missile submarine (Ohio): the hatches of its tubes aft of the sail
+    war2: function (q) {
+      q.poly([40, 0, 39, -3.2, 33, -5.6, -20, -5.6, -38, -1.4, -40.5, 0, -38, 1.4, -20, 5.6, 33, 5.6, 39, 3.2], (u, v) => Math.abs(v) < 1.4 ? 0x566073 : Math.abs(v) > 4.3 ? tone(OWNER, -0.25) : 0x3d4454, 2); q.rect(-37, -8, 4.4, 16, 0x3d4454, 2); q.rect(-36.4, -8, 3.2, 1.6, OWNER, 2.2); q.rect(-36.4, 6.4, 3.2, 1.6, OWNER, 2.2);
+      q.poly([20, 0, 17, -2.5, 8, -2.2, 8, 2.2, 17, 2.5], 0x6b7588, 6); q.rect(13, -5.4, 2.6, 10.8, 0x4a5262, 5); q.rect(10.6, -1.3, 2.8, 2.6, OWNER, 6.4);
+      for (const e of O.TUBES) q.disc(e[0], e[1], 1.35, 0x7a8598, 2.3);
+    },
+    war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
+    // an air defence cruiser (Ticonderoga): long rows of launch cells, flat radars, close-in guns
+    war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); fore(q, 27, 3.4, 9); for (const sd of [-1, 1]) rhib(q, -10, sd * 6.2); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
+    // a radar ship (Howard O. Lorenzen): the domes
+    war5: function (q) { hullOf(q, 81, 8, 24, 0.86); padOf(q, -34, 4.4); q.rect(-25, -5, 26, 10, 0xaab5c2, 5); q.dome(-6, 0, 7.4, 6, 0xf4f5f4); q.dome(-20, 0, 4.6, 6, 0xf4f5f4); bridgeOf(q, 13, 14, 11); q.dome(23, 0, 2.6, 4, 0xf4f5f4); q.rect(9, -2, 2, 4, OWNER, 13); },
+    fighter: function (q) { jetOf(q, 45, K.steel); },
+    // a supersonic bomber (B-1): slim, the wings swept, four engines in two boxes
+    bomber: function (q) { const c = 0x7d8a72, h = 3; for (const sd of [-1, 1]) { q.poly([14, sd * 4, -14, sd * 40, -21, sd * 40, -12, sd * 4], tone(c, q.lit(0, sd) * 0.12), h); q.poly([-12.6, sd * 34, -14, sd * 40, -21, sd * 40, -19.6, sd * 34], OWNER, h + 0.1); q.poly([-36, sd * 1.5, -45, sd * 14, -49, sd * 14, -46, sd * 1.5], tone(c, -0.1), h); q.rect(-24, sd * 8 - 3, 20, 6, tone(c, -0.35), h + 0.6); q.rect(-26, sd * 8 - 2.4, 2, 2, K.black, h + 0.6); q.rect(-26, sd * 8 + 0.4, 2, 2, K.black, h + 0.6); } q.poly([48, 0, 42, -2, 30, -3.8, 12, -5.6, -20, -5, -46, -1.8, -46, 1.8, -20, 5, 12, 5.6, 30, 3.8, 42, 2], (u, v) => Math.abs(v) < 1.2 ? tone(c, 0.24) : v < 0 ? tone(c, 0.06) : tone(c, -0.1), h + 1.6); q.rect(34, -1.8, 5, 3.6, K.navy, h + 2); q.rect(-44, -0.8, 12, 1.6, OWNER, h + 4); q.rect(2, -2.4, 12, 0.8, tone(c, -0.3), h + 1.7); q.rect(2, 1.6, 12, 0.8, tone(c, -0.3), h + 1.7); },
+    stealth: function (q) { q.wing(4, 0, 0, 60); },
+    // a drone (MQ-9): long straight wings
+    recon: function (q) { const c = 0xc3cbd3; for (const sd of [-1, 1]) { q.poly([4, sd * 2, -1, sd * 44, -5, sd * 44, -5, sd * 2], tone(c, q.lit(0, sd) * 0.1), 3); q.poly([-0.4, sd * 38, -1, sd * 44, -5, sd * 44, -5, sd * 38], OWNER, 3.1); q.poly([-17, sd * 1, -22, sd * 10, -25, sd * 9, -21, sd * 1], tone(c, -0.12), 3); } q.poly([23, 0, 21, -2.6, 15, -3.2, -8, -2.2, -22, -1.2, -22, 1.2, -8, 2.2, 15, 3.2, 21, 2.6], (u, v) => v < -0.6 ? tone(c, 0.4) : c, 4); q.rect(-24, -3.4, 1.2, 6.8, K.navy, 4); },
+    // a transport (C-17)
+    cargo: function (q) { const c = 0xe9ecef, h = 4; for (const sd of [-1, 1]) { for (const e of [[9, 15], [3, 27]]) { q.rect(e[0] - 2, sd * e[1] - 2.2, 11, 4.4, 0x8e99a6, h - 0.6); q.rect(e[0] + 7, sd * e[1] - 2.2, 2, 4.4, K.navy, h - 0.5); } q.poly([13, sd * 3, -9, sd * 45, -15, sd * 45, -7, sd * 3], tone(c, q.lit(0, sd) * 0.1 - 0.04), h); q.poly([-6.6, sd * 39, -9, sd * 45, -15, sd * 45, -13.6, sd * 39], OWNER, h + 0.1); q.poly([-36, sd * 1, -43, sd * 15, -47, sd * 15, -45, sd * 1], tone(c, -0.08), h + 4); } q.poly([45, 0, 43, -3.6, 37, -5.6, -20, -5.6, -44, -1.6, -44, 1.6, -20, 5.6, 37, 5.6, 43, 3.6], (u, v) => v < -2 ? 0xffffff : v > 3 ? tone(c, -0.16) : c, h + 2); q.rect(38.6, -3.4, 2.4, 6.8, K.navy, h + 2.4); q.rect(-46, -1, 12, 2, OWNER, h + 5); q.rect(-24, -5.6, 5, 11.2, OWNER, h + 2.2); }
+  };
+  O.TURRETS = { war0: [[29, 0, 0.8, 1]], war1: [[40, 0, 1.15, 3], [27, 0, 1.15, 3], [-37, Math.PI, 1.15, 3]], war4: [[32, 0, 0.8, 1]] };
+  O.TUBES = []; for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) O.TUBES.push([3 - i * 3.4, sd * 2]);   // the submarine's
+  O.BOX = [[-6.4, -3.2], [-6.4, 3.2]];   // the battleship's missile launchers
+  // a jet of today, larger than the parked ones: twin fins, the wing's leading edge cranked (an F-35, an F-22)
+  function jetOf(q, l, c) {
+    const k = l / 45, h = 3;
+    for (const sd of [-1, 1]) { const t = tone(c, q.lit(0, sd) * 0.12); q.poly([9 * k, sd * 3 * k, -8 * k, sd * 16 * k, -14 * k, sd * 16 * k, -13 * k, sd * 3 * k], t, h); q.poly([-5.4 * k, sd * 14 * k, -8 * k, sd * 16 * k, -14 * k, sd * 16 * k, -13.8 * k, sd * 13 * k, -9 * k, sd * 12 * k], OWNER, h + 0.1); q.poly([-14 * k, sd * 2 * k, -20 * k, sd * 9.6 * k, -23.4 * k, sd * 9.4 * k, -21.6 * k, sd * 2 * k], tone(c, -0.08), h); q.line(-11 * k, sd * 4 * k, -18 * k, sd * 6 * k, 1.5 * k, tone(c, -0.38), h + 3); }
+    q.poly([22 * k, 0, 17 * k, -1.8 * k, 9 * k, -3.6 * k, 3 * k, -4.6 * k, -20 * k, -4 * k, -21 * k, 0, -20 * k, 4 * k, 3 * k, 4.6 * k, 9 * k, 3.6 * k, 17 * k, 1.8 * k], (u, v) => Math.abs(v) < 0.8 ? tone(c, 0.22) : v < 0 ? tone(c, 0.06) : tone(c, -0.08), h + 1.4);
+    q.poly([15 * k, 0, 13 * k, -1.7 * k, 7 * k, -1.7 * k, 5 * k, 0, 7 * k, 1.7 * k, 13 * k, 1.7 * k], (u, v) => v < -0.3 ? 0x8fc3d8 : K.navy, h + 2); q.rect(-22.4 * k, -3.2 * k, 2.6 * k, 2.8 * k, K.black, h + 1); q.rect(-22.4 * k, 0.4 * k, 2.6 * k, 2.8 * k, K.black, h + 1);
+  }
+  // small things of the places, painted alone so they can move and turn (06p_rework.js)
+  const SMALL = {
+    jet: [22, (q) => q.jet(0, 0, 0, 17, K.steel)], heli: [26, (q) => q.heli(0, 0, 0, 17, K.olive, false)], rotor: [26, (q) => { for (const a of [0, 1.571]) q.line(-Math.cos(a) * 10, -Math.sin(a) * 10, Math.cos(a) * 10, Math.sin(a) * 10, 1.1, K.black, 6); q.disc(0, 0, 1.4, K.steelL, 6); }],
+    car0: [9, (q) => q.car(0, 0, 0, K.white)], car1: [9, (q) => q.car(0, 0, 0, K.red)], car2: [9, (q) => q.car(0, 0, 0, OWNER)], car3: [9, (q) => q.car(0, 0, 0, K.yel)], bus: [13, (q) => q.truck(0, 0, 0, OWNER, 10)], truck: [16, (q) => q.truck(0, 0, 0, K.olive, 12)], fuel: [14, (q) => q.truck(0, 0, 0, K.yel, 10)],
+    launch2: [26, (q) => q.launcher(0, 0, 0, 19, 2, K.olive)], launch3: [26, (q) => q.launcher(0, 0, 0, 20, 3, K.olive)], launch4: [32, (q) => q.launcher(0, 0, 0, 25, 4, 0x8a9268)], flatr: [26, (q) => q.flatRadar(0, 0, 0, 20, K.olive)],
+    // a dish from above: the curved reflector, its lattice, the feed before it
+    dish: [48, (q) => { for (let i = -20; i <= 20; i++) { const t = i / 20, x = -3 + t * t * 7, y = t * 19; q.rect(x - 1.6, y - 0.8, 3.4, 1.7, i % 4 === 0 ? K.steelD : 0xf0f2f3, 17); q.rect(x - 2.6, y - 0.8, 1, 1.7, OWNER, 16); } q.line(-2, 0, 9, 0, 1.2, K.steelD, 18); q.rect(8, -1.4, 2.8, 2.8, K.red, 19); q.disc(-4, 0, 3, K.steelD, 14); }],
+    dishS: [22, (q) => { for (let i = -10; i <= 10; i++) { const t = i / 10, x = -2 + t * t * 3.6, y = t * 8; q.rect(x - 1, y - 0.5, 2, 1.1, 0xf0f2f3, 9); } q.line(-1, 0, 4.4, 0, 1, K.steelD, 10); q.rect(4, -0.8, 1.6, 1.6, K.red, 10); }],
+    how: [30, (q) => { q.rect(-8, -3, 1.4, 2, K.navy, 1); q.line(-1, -1, -9, -4, 1.4, K.oliveD, 1.5); q.line(-1, 1, -9, 4, 1.4, K.oliveD, 1.5); q.rect(-2, -3.6, 4, 7.2, K.black, 1.6); q.rect(-3, -2, 6, 4, K.olive, 3); q.rect(1.6, -2.8, 1.2, 5.6, K.oliveL, 4); q.rect(1, -0.7, 12, 1.4, 0x4a5262, 4.4); q.rect(12, -1.1, 1.6, 2.2, K.navy, 4.4); }],
+    tankh: [18, (q) => q.tankV(0, 0, 0, 13, K.olive)], tankt: [28, (q) => q.at(0.4, 0, 0, () => { const k = 13 / 16; q.rect(2 * k, -0.55 * k, 9.5 * k, 1.2 * k, 0x4a5262, 4.5); q.poly([3 * k, -1.6 * k, 1 * k, -2.8 * k, -3.6 * k, -2.5 * k, -3.6 * k, 2.5 * k, 1 * k, 2.8 * k, 3 * k, 1.6 * k], K.oliveL, 4.6); q.rect(-1.6 * k, -1.2 * k, 2 * k, 2 * k, OWNER, 5); })], tank: [18, (q) => q.tankV(0, 0, 0, 13, K.olive, 0)],
+    ciws: [16, (q) => { q.rect(1, -1.8, 6, 1.1, K.navy, 5); q.rect(1, 0.7, 6, 1.1, K.navy, 5); q.disc(0, 0, 3.4, 0xc3ccd6, 5); q.dome(-0.6, 0, 1.8, 6, K.white); }],
+    box: [12, (q) => q.rect(-4, -1.8, 8, 3.6, (u) => Math.floor(u) % 2 ? 0xc94b36 : 0xb23f2d, 9)], sub: [50, (q) => q.submarine(0, 0, 0, 40)], tug: [20, (q) => q.boat(0, 0, 0, 16, K.roofO)], cabin: [6, (q) => q.rect(-1.4, -1.4, 2.8, 2.8, OWNER, 4)], turret1: [22, (q) => q.turret(0, 0, 0, 0.8, 1)], turret3: [30, (q) => q.turret(0, 0, 0, 1.15, 3)], bar: [14, (q) => { q.rect(-1, -5, 2, 10, 0xeef1f3, 6); q.rect(-1.8, -5, 0.8, 10, K.steelD, 6); }], gate: [16, (q) => q.rect(-5, -1, 10, 2, K.white, 4)]
+  };
+  // a tower crane from above: the jib with its trolley, the ballast behind
+  SMALL.jib = [76, (q) => { q.rect(-9, -1.6, 40, 3.2, (u) => Math.floor((u + 60) / 3) % 2 ? K.yel : 0x3b3b46, 15); q.rect(-12, -3, 6, 6, K.concD, 14); q.rect(-2.4, -2.4, 4.8, 4.8, K.yel, 18); q.rect(20, -2, 4, 4, K.white, 16); }];
+  p.carousel = function (x, y, r, turn) { this.disc(x, y, r, (dx, dy, d) => d > r - 1.3 ? K.white : Math.floor((Math.atan2(dy, dx) + Math.PI + turn) / TAU * 12) % 2 ? K.white : OWNER, (dx, dy, d) => 5 + (r - d) * 0.5); this.disc(x, y, 1.6, K.yel, 5 + r * 0.6); };
+  // a puff of smoke, r its size, k 0 white 1 grey 2 dark 3 fire
+  p.puff = function (r, k) { const c = [[0xffffff, 0xe6ebf0, 0xc5ced8], [0xc9c8ca, 0xa6a5aa, 0x818088], [0x77747c, 0x57545e, 0x3c3a44], [0xfff1b8, 0xffb347, 0xe0622a]][k]; this.disc(0, 0, r, (dx, dy, d) => { const n = noise(dx * 0.35 + 9, dy * 0.35 + 9, 3 + k); if (d > r * (0.68 + n * 0.4)) return -1; const q = -(dx + dy) / r * 0.7 + (n - 0.5) * 0.9; return q > 0.25 ? c[0] : q > -0.35 ? c[1] : c[2]; }, 0); };
+  // a picture (RGBA in a Uint32Array, w × h, its middle in the middle) f times smaller, every point the mean
+  O.shrink = function (px, w, h, f) {
+    if (f === 1) return { px: px, w: w, h: h };
+    const hw = Math.ceil(w / 2 / f), hh = Math.ceil(h / 2 / f), W = 2 * hw, H = 2 * hh, ox = hw * f - (w >> 1), oy = hh * f - (h >> 1), out = new Uint32Array(W * H), n = f * f;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let j = 0; j < f; j++) { const Y = y * f + j - oy; if (Y < 0 || Y >= h) continue; for (let i = 0; i < f; i++) { const X = x * f + i - ox; if (X < 0 || X >= w) continue; const v = px[Y * w + X], q = v >>> 24; if (q) { a += q; r += (v & 255) * q; g += (v >> 8 & 255) * q; b += (v >> 16 & 255) * q; } } }
+      if (a) out[y * W + x] = (Math.round(a / n) << 24) | (Math.round(b / a) << 16) | (Math.round(g / a) << 8) | Math.round(r / a);
+    }
+    return { px: out, w: W, h: H };
+  };
+  O.SMALL = SMALL;
+  // one of them alone, turned by ang: the painter with it (finish it with { flat: true })
+  O.unit = function (kind, ang, bare) { const l = U[kind], n = 24 + 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind === 'bomber' || kind === 'stealth' ? Math.max(l, 104) : l) * 0.53 + 3), q = new P(n, n); q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
+  O.small = function (kind, ang, arg) { if (kind === 'tel') { const q = new P(34, 34); q.at(0, 0, ang, () => q.tel(0, 0, 0, 25, arg)); return q; } if (kind === 'silo') { const q = new P(48, 34); q.silo(-7, 0, 13.5, arg); return q; } if (kind === 'wheel') { const q = new P(2 * arg + 26, 2 * arg + 26); q.carousel(0, 0, arg, ang); return q; } if (kind[0] === 'p' && kind[1] === 'f') { const q = new P(2 * arg + 4, 2 * arg + 4); q.puff(arg, +kind[2]); return q; } const m = SMALL[kind], e = kind === 'dish' || kind === 'jib' ? 18 : 6, q = new P(m[0] + 2 * e, m[0] + 2 * e); q.at(0, 0, ang, () => m[1](q)); return q; };
+});
+G.OBEN_FNS[0]();

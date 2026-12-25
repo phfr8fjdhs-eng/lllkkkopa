@@ -1,5 +1,21 @@
 # Leistung: Messungen, Engpässe, Plan (27.11.2026)
 
+## Der Lag spät im Spiel, nachgestellt (25.12.2026)
+`test/partie.mjs` auf Lennos PC (RTX 3070 Ti, i9-10900F, 2560 × 1440, 180 Hz), 4× Tempo, bis Minute 36 vorgespult, dann laufend gezeichnet mit Zoomen, Ziehen, Bauen, Angreifen. Werte pro Runde von etwa 20 s.
+
+| | alt (791f993), Minute 37 bis 50 | neu (9777de3), Minute 37 bis 59 |
+| --- | --- | --- |
+| Hänger über 50 ms | 33 bis 42 | 1 bis 2 |
+| längster Hänger | 322 bis 450 ms | 56 bis 150 ms |
+| Bilder/s | 99 bis 109 | 158 bis 165 |
+| Hauptfaden (ein Kern) | 93 bis 95 % | 78 bis 84 % |
+| Grafikkarte | 1 bis 65 % | 32 bis 41 % |
+
+- **Echt:** Es bremst der Hauptfaden, nicht die Grafikkarte und nicht der Speicher (Heap und Texturen bleiben gleich).
+- **Einschränkung:** Die Partien sind nicht gleich: alt hatte das eigene Reich rund 175 000 Felder, neu 72 000 (neue Regeln). Ein Teil des Gewinns kann daher kommen.
+- **Von Anfang an, neu, 4×:** Hauptfaden 45 % bei Minute 3, 92 % bei Minute 34. Grösster Rest: Hineinzoomen und nah (Zoomen 8 bis 12 Bilder über 20 ms pro Mal).
+- **Wahrscheinlich:** Auf einem Gerät mit langsamerem Kern ist der Hauptfaden viel früher voll. Nicht gemessen.
+
 ## Minute 40 auf der Erde, 24.12.2026
 Lennos PC (RTX 3070 Ti, Vollbild), eine ganze Partie auf der Erde bis Minute 40 vorgespult, dann je etwa 5 s pro Zoomstufe. Die Wirtschaft ist in beiden Ständen verschieden, die Zahl der Einheiten aber ähnlich (rund 2500 und 2170).
 

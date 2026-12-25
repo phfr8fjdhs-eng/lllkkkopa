@@ -4,16 +4,97 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## «Arsenal» entfernt, «Rohstoffe» auf dem Stand von allem (25.12.2026, Szene 270)
+## «Arsenal» entfernt, «Rohstoffe» auf dem Stand von allem (25.12.2026, Szene 272)
 **Arsenal weg:** Wunsch des Besitzers. Der Spielmodus «Arsenal» mit Satellitenstrahl und Tarnturm ist entfernt (Regeln, Nationen, Anzeige, Szene 112, Test `tarn.js`). Die Nummern `UT.CLOAK` und `UT.LASER` bleiben als Lücke, damit sich keine andere verschiebt. Die übrigen Modi rechnen genau gleich (Prüfsummen von `det.js` vorher und nachher).
 
 **Rohstoffe:** Die Version war seit 15.11. eingefroren und bekam Neues nur zum Teil.
 - «Langes Spiel» hatte dort gar keine Rohstoffe: Die Länder wurden nur an die normale Erde gehängt (`loadMap`, `src/07_ui.js`). Jetzt auch im «Langen Spiel» (mit «Stücke 4×4») und auf «Erde (leicht)».
 - Der Knopf «Pixel» führte auf eine Seite, die es nicht gab. Neu gibt es `docs/rohstoffe/pixel.html`: die Pixel-Version mit Rohstoffen, aus denselben Quellen.
-- Der Schalter «Stücke 4×4» war auf der Rohstoff-Seite versteckt.
+- Das «Rework» (Schalter beim Start der Pixel-Version) gibt es auch auf der neuen Rohstoff-Pixel-Seite.
 - Im «Langen Spiel» blendet `Z` die Vorkommen und Anlagen aus und ein, weil `R` dort die Bauleiste wechselt.
 - Die Tabelle «Rohstoffe» zeigte im «Langen Spiel» ein zu kleines Grundeinkommen (ohne Städte und Fabriken). Neu dort der Knopf «Alle Einnahmen und Ausgaben»; die Goldkarte zählt Rohstoffe, Fabrikwaren und Weltmarkt mit.
 
+## Schalter «Rework» (25.12.2026, Szene 271)
+Lenno: «auf main, aber mit Schalter, damit er testen kann erstmal». Alles Neue der Szenen 254 bis 270 hängt an einem Schalter, zuerst **aus**.
+- **Wo:** Startbildschirm der Pixel-Version, «Aussehen und Schiffe»: «Wie bisher» oder «Rework (Test)». Auch in den Einstellungen; dort wechselt das Aussehen sofort, das Verhalten der Schiffe und Jäger erst im nächsten Spiel. Link zum Testen: `pixel.html?rework=1`.
+- **Aus:** Regeln und Bild wie vorher. Geprüft gegen den alten Stand: Prüfsumme ganzer Spiele gleich, Szenen der Pixel-Seite Bildpunkt für Bildpunkt gleich (`PIXEL=191,184 node test/pixgleich.js <worktree>`).
+- **Aufbau:** Anzeige `G.Rework.on`, Simulation `opts.rework` und `game.rework` (nur Langes Spiel; `test/schalter.js`). In einem Raum gilt die Wahl des Gastgebers für alle. Die Szenen ab 254 zeigen immer das Rework (`rework: true`).
+- **Nicht am Schalter:** weniger Rechenarbeit pro Bild und «Stücke 4×4», das im Langen Spiel fest an ist (kein eigener Schalter mehr).
+
+## Schiffe, Flugzeuge, Raketen, Städte im Gelände (27.12.2026, Szenen 268 bis 270)
+Lennos Rückmeldung zur Runde davor: Zeichen auf der Karte und Kreise der Flugabwehr wieder wie vorher, die Bauleiste ohne Farbe; Schiffe fahren wirr und werden «wie an der Leine» gezogen; Schiffsraketen kommen irgendwo heraus und sind viel zu viele; Jäger und Kurven unsauber; Raketenstarts wachsen zu schnell. Dazu alles nochmals schöner.
+- **Zurückgenommen:** die farbigen Zeichen auf der Karte und die farbigen Kreise. Die neuen Umrisse gibt es nur noch in Bauleiste und Menü, schwarz-weiss.
+- **Schiffe, Langes Spiel** (`standBy`, `berth`, `keepWith`, `giveWay` in `04c_lang.js`): Träger, U-Boote und Führer eines Verbands liegen still, die anderen ziehen langsame Runden. Wer folgt, hat einen festen Platz im Ring und fährt gleich schnell. Mehrere Schiffe am gleichen Ziel legen sich nebeneinander. Weil niemand mehr weit herumfährt, fahren sie gezielt zu einem Gegner oder Handelsschiff, das knapp ausser Schussweite ist, und danach zurück (`preyOf`, gleiches Gebiet wie früher). Kosten: nur Nachbarn über das Raster.
+- **Schlachtschiff:** eine Rakete statt vieler, halb so oft und doppelt so stark (`heavy`); auf ein Ziel fliegt nicht mehr, als es zum Versenken braucht (`tg.inc`). Der Schaden über die Zeit ist gleich geblieben. Einschlag am Rumpf.
+- **Bordkanone:** Zerstörer, Schlachtschiff und Abwehrschiff schiessen kurze Garben, wenn das Ziel nahe ist (`closeGuns`). Nur Anzeige, der Schaden kommt weiter vom Spiel.
+- **Fehler behoben:** `W.muzzle` (Rohr eines Silos) überdeckte `R.muzzle` (Mündungsfeuer). Schoss ein Geschütz, brach das Zeichnen des Bilds ab. Es heisst jetzt `W.hole`.
+- **Flugzeuge:** weitere Kurven, ruhiges Bremsen, Grösse zwischen Boden und Höhe nur noch 0.72 zu 0.92. Der Abfangjäger schiesst aus der Entfernung eine Lenkrakete und dreht nach Hause ab.
+- **Raketen:** langsames Abheben, kaum Wachsen, am Anfang verkürzt gezeichnet, schmale Rauchfahne (`R.ribbon`).
+- **Städte im Gelände** (`terraces`, `woodside`, `waterfront` in `06o_orte.js`): Steinmauern und Reben am Hang, Holzstapel und Hochsitz im Wald, Stege mit Booten und Strand am offenen Wasser.
+- **Flugplatz und Hafen:** neben der Piste je nach Ort Unterstände, Helikopter, Feuerwehr, altes Flugzeug, Bombenlager, Windsack; vor dem Hafen Bojen, Schlepper, Fischerboote (`roads`).
+- **Fahnen** (`banner` in `06p_rework.js`): auf einem Dach jedes Orts und am Heck der Kriegsschiffe, Landesflagge oder Farbe des Besitzers.
+- Neuer Test `test/schiffe.js`.
+
+## Städte, Zeichen, Flaggen, Einschläge, Kreise der Flugabwehr (27.12.2026, Szenen 262 bis 267, nur Pixel-Version)
+Lennos Auftrag: gezeichnete Gebäude erst nah zeigen, Farben sollen beim Zoomen nicht verschwinden, schönere Städte mit Hochhäusern, Einschläge für jedes Gebäude, alle Zeichen neu, Flaggen zurück (auch eigene), am Flugplatz und im Hafen nur, was da ist, Kreise der Flugabwehr richtig.
+- **Zoom und Farbe**: Zeichen bis Zoom 8, dann die gezeichneten Bilder (`modelZ` in `G.PIX_STYLE`), Gebäude und Schiffe wechseln zusammen. Die Grösse blieb gleich. Die Landfarbe war nah zu schwach: `fillNear` 0.46, `fillMid` 0.56, auch unter dem Nebel.
+- **Flugabwehr**: `samReach`, `samZones` und `seenShare` sind die eine Regel für Anzeige und Prüfung. Die Flugabwehr zeigt zwei Kreise (aussen Marschflugkörper, innen Kurzstreckenrakete), die Raketenabwehr einen, grau mit Schloss, solange sie nichts kann. Beim Zielen zählt nur, was die gewählte Waffe trifft. **Die Reichweiten im Spiel sind unverändert.**
+- **Städte** (`city` in `06o_orte.js`): dichtes Zentrum, Hochhäuser ab Stufe 10, lange Schatten, Vororte am Rand; Sand- und Schneestadt gleich.
+- **Einschläge** (neu `06t_treffer.js`): merkt sich zweimal pro Sekunde, was steht, und zeigt beim Knall, was dort hochgeht; danach Brand und Rauch, bei Zerstörung Trümmer. Nur Anzeige.
+- **Zeichen** (neu `06u_zeichen.js`): eigener Umriss pro Art, unten der Boden, kleine Unterschiede pro Ort. Dieselben Zeichen in Bauleiste und Menüs; Schiffe und Flugzeuge in `06p_rework.js`.
+- **Flaggen** (neu `06v_flaggen.js`): gezeichnet, keine Emojis (Windows zeigt sie nicht). Auf der Karte vor dem Namen, in Rangliste, Länderkarte und Raum. Das Feld `flag` hat nur geprüfte Werte (`G.flagOk`) und geht im Mehrspieler mit dem Namen mit.
+- **Flugplatz und Hafen**: Auf dem Platz stehen nur bereite Flieger (`ready`), Bomber und Aufklärer erst nach der Forschung; am Kai nur eingelagerte Schiffe (`store`); auf dem Träger nur seine bereiten Flieger.
+- Neue Tests `test/abwehr.js` und `test/flaggen.js`. Szenen haben neu das Feld `fog: false`.
+
+## Abfangjäger gegen Bomber, Schiffe im Verband (26.12.2026, Szene 261, Langes Spiel)
+Lennos Auftrag: Jäger sollen Bomber abfangen, die nahe am Flugplatz durchfliegen, und gewählte Schiffe sollen einem anderen folgen.
+- **Abfangjäger** greifen wieder Bomber an (seit dem 29.11. taten sie es nicht), aber nur im Umkreis und nur, wenn die Zeit reicht. Regeln in `doku/langes-spiel.md`. Erklärt wird es auch im Forschungsbaum.
+- **Bild dazu** («Rework»): Der Jäger kommt von seiner Seite, feuert zwei Raketen und dreht ab. Der Bomber brennt, zieht Rauch hinter sich her, kippt ab und zerschellt (`R.wreck` in `06m_real.js`). Ohne «Rework» bleibt der alte kurze Blitz. Den Abschuss durch eigene Jäger sieht man auch im Nebel.
+- **Schiffe folgen**: neues Feld `fol`, Befehl `folge`. Der Klick auf ein zweites eigenes Schiff wählte es bisher nur aus; jetzt folgt das erste ihm. Umwählen: das gewählte nochmals anklicken oder Esc, dann das andere.
+- **Aufgeschrieben, nicht gebaut**: Bomber aus der Entfernung, Flugzeuge kaufen, Schiffe im Hafen, Preise (`doku/plan-luft-see.md`).
+
+## Rework: Schienen, Häfen, Farben (26.12.2026, Szenen 259 und 260, nur Pixel-Version)
+Lennos Rückmeldung nach dem Testen: Die Schienen gehen nicht dorthin, wo die Vorschau sie zeigt, und unter dem Wasser durch; Bahnhöfe und Züge zu gross; kleine Städte auf einem Feld zu grün; Gebäude zu eckig, der Hafen nur ein Betonrand; im Hafen U-Boote, die man nicht hat; Handelsflugzeuge starten seitwärts.
+- **Schienen** (neu `src/06s_schiene.js`): Gezeichnet wird genau der Weg des Spiels, mit runden Kurven. Vorher suchte die Anzeige eine eigene, vereinfachte Linie. Die Vorschau (`plan`) rechnet wie `rebuildRails`. Liegt Wasser unter dem Gleis (Meer oder gezeichneter Fluss), steht dort eine Brücke; der Fluss wird nicht mehr verschoben.
+- **Bahnhöfe und Züge** etwa halb so gross, Halle nach Stufe der Stadt. Der Zug fährt ohne Halt unter das Dach und verschwindet dort; kein Abstellen mehr am Bahnsteig.
+- **Farben**: Boden, Rasen und Bäume im Bild eines Orts sind durchscheinend und bekommen die Tönung des Landes (`finish`, `fill`). Dörfer haben Gärten statt einer runden grünen Scheibe.
+- **Ränder**: Betonplätze mit abgebrochenen Ecken, Gras und Rissen (`apron`), Zaun rundum mit Tor an der Strasse (`fence`), am Meer Strand mit Dünengras, Steinen und Booten (`shore`). In Wald eine Lichtung mit unregelmässigem Rand.
+- **Hafen**: Es liegt nur, was der Besitzer hat, und zwar im eigenen Hafen, der dem Schiff am nächsten ist (`fleetOf`). Bei Fremden keine U-Boote, und nichts, was der Nebel verdeckt.
+- **Flugzeuge**: längeres Rollen auf der Piste, dann eine kurze Kurve, auch die Frachtflugzeuge.
+- **Schiffe** (neu `src/06r_fahrt.js`): Der Weg wird einmal geglättet, nie über Land; der Bug dreht mit fester Trägheit, kein Schaukeln, ruhiges Kielwasser, Grössen im Verhältnis (Träger, Schlachtschiff, Zerstörer).
+- **Grüner Kreis** am Ort des Einschlags, wenn eine eigene oder verbündete Abwehr die Rakete gerade abfängt (`GREEN` in `06_view.js`).
+- **Jeder Ort eigen**: Lage im Gelände, Spiegelung, Drehung und Zwischenstufen aus dem Startwert des Orts.
+- Neue Tests `test/schiene.js` und `test/fahrt.js`, `test/oben.js` mit Orten im Wald und am Meer.
+
+## Rework: Städte im Gelände, Kurven, Raketen aus dem Silo, Zeichen von weitem (25.12.2026, Szene 258, nur Pixel-Version)
+Lennos Rückmeldung zum Rework: kleine Städte ohne Autos und besser ins Gelände eingearbeitet, nicht immer gleich; Schiffe von weitem wieder wie auf dem Radar, Handelsschiffe als Punkte; Raketen genau aus dem Silo; Drohne und Bomber mit Kurve statt 180°, auf dem Träger sauber landen und schöner starten.
+- **Städte**: Jede ist eigen. Das Strassennetz dreht und biegt sich mit Ufer, Fluss oder Höhenlinien (`lieOf`), lässt steile Hänge und Wasser frei, führt Hauptstrassen als Brücke über Flüsse, und der Boden nimmt die Farbe der Umgebung an. Autos erst ab Bildstufe 6 (Stufe 30). `townSite` liefert dazu Höhen und Farbe.
+- **Flugwege** (`src/06q_flug.js`): nur Anzeige. Die Simulation fliegt weiter gerade und wendet auf der Stelle; gezeigt wird derselbe Flug in derselben Zeit mit Start vom Katapult oder der Bahn, Kurven, Anflug und Ausrollen. In der Kurve steht das Bild deshalb kurz neben dem Punkt der Simulation, den die Flugabwehr trifft.
+- **Raketen**: Atomwaffen steigen aus dem Rohr, dessen Deckel sich vorher öffnet (reihum), die anderen vom Startfahrzeug; Abfangraketen vom Werfer, der sich dreht. Nah sitzt die Uhr zum Nachladen klein über dem Silo.
+- **Zeichen**: Weiter weg als Zoom 3.6 (in Feldern von OpenFront) Punkte und einfache Umrisse, bis 5 weich in die Bilder.
+- Neuer Test `test/flug.js`, `test/oben.js` mit Städten am Wasser und am Hang.
+
+## Rework: alles von oben, in Bewegung (25.12.2026, Szene 257, nur Pixel-Version)
+Lenno zeigte sechs Bilder als Stil: genau von oben, klare Farben, lange Schatten. Die glatten und die schrägen Bilder davor passten ihm nicht («stimmt null von den Winkeln»). Auftrag: ein Schalter, alle Stufen auf einmal, Waffen nach echten Vorbildern, viel Bewegung.
+- **Schalter «Rework»** beim Start und in den Einstellungen, umschaltbar im Spiel. Aus: die Bilder wie vorher.
+- **Neue Bilder** für alle Gebäude, Baustellen, Städte, Schiffe und Flugzeuge; Regeln, Vorbilder und Kosten in `stil.md`, «Rework».
+- **Bahn**: Das Gleis endet am Rand der neuen Stadt (`townRim`) und hat an beiden Enden eine Gerade für den Bahnhof (`pixRailGeo`).
+- **Zoom** doppelt so nah; der Boden bekommt dort ein feines Korn.
+- **«Stücke 4×4» ist fest an**, der Schalter beim Start ist weg (Tests: `?zellen=0`).
+- Neuer Test `test/oben.js`.
+
+## Grafik modern statt Pixel, ruhigere Karte (25.12.2026, Szenen 254 bis 256, nur Pixel-Version)
+Lenno: Namen wechseln zu oft den Platz, orange Blitze im Nebel, Schiffe zu gross und zu schnell, Grenzen zu neon, Explosionen im Nebel zu gross, Bomber sieht aus wie der Jäger, Atombomben zu comichaft, alles «bisschen zu pixelig», Züge sollen in richtige Bahnhöfe fahren.
+
+- **Neues Zeichenmodul `src/06m_real.js` (`G.Real`)**: Schiffe, Flugzeuge, Raketen, Bomben, Züge, Gleise, Bahnhöfe und alle Gebäude ausser den Städten werden als glatte Formen gemalt, nicht mehr als Pixelbilder. Einzelheiten in `stil.md`, «Gemalte Bilder».
+- **Animationen**: Start und Landung entlang des Trägerdecks und der Piste, U-Boot taucht zum Schiessen auf, Rauch und Feuer beim Abschuss aus Silo, Schiff und Flugabwehr, Kielwasser, Pilzwolke, drehendes Radar, Kräne, Fabrikrauch. Weit weg nur einfache Bilder.
+- **Bahnhof an jedem Gleisende**: Stadt mit Bahnsteigen und Dach (Halle ab Stufe 5), Hafen und Fabrik mit Güterplatz, Containern und Kran.
+- **Landschaft und Städte geglättet**: Treppen der Kunstpixel werden zu Schrägen (Scale2x), Landschaft im Shader (`GLFS`), Städte einmal pro Bild (`smoothOf`). `?glatt=0` zeigt den alten Stand.
+- **Grenze matt**: eigene Farbe, 42 % zu Weiss, statt fast weiss; schmaleres und schwächeres Band (`FS_OVER` und `G.PixMap.overlay`, auch `c32b` der einfachen Karte).
+- **Namen**: bleiben am Platz, solange sie passen, und ziehen höchstens alle 8 s um, ausser der neue Platz ist ein Drittel grösser (`NM_MOVE`). Gemessen in Szene 250 über 400 Bilder: 6 statt 17 Wechsel. Glatte Schrift.
+- **Nebel**: Effekte weit ausserhalb der Sicht werden nicht gezeichnet, knapp daneben klein und blass (`fogFx`). Die eigenen und Atomexplosionen immer. Der orange Ring ist weg.
+- **Schiffe langsamer**: `G.LANG.reSea` 0.45 (ohne Rework `pixSea` 0.6), Handelsschiffe `reTrade` 0.75; dafür dürfen mehr Handelsschiffe fahren, damit das Einkommen etwa gleich bleibt.
+- Tests angepasst: `front.js` sucht die neue Grenzfarbe, `flackern.js` wertet ein Schiff, das nur wegen des Zooms kleiner ist, nicht als blass.
 
 ## Spätes Spiel ohne Ruckler, teure Kriege, Angriffe planen (24.12.2026, Szenen 249 bis 253)
 Lenno nach einem langen Spiel: Ab Minute 40 laggt es, die Details kommen beim Zoomen zu früh, Länder sind nicht immer eingefärbt, alles ist zu billig und zu truppenlastig, der Keil bringt nichts, Angriffe soll man planen können, Verbündeten mehr helfen.

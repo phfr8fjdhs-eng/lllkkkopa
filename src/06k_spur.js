@@ -39,7 +39,10 @@
   function sum(r, ticks) { roll(r, ticks); let t = 0; for (let k = 0; k < SLOTS; k++) t += r.b[k]; return t; }
 
   // Once a picture, before the units are drawn: who is where. Cheap: one look at each unit.
+  let scanG = null, scanT = -1;
   S.scan = function (g) {
+    if (scanG === g && scanT === g.ticks) return;   // (25.12.2026: once a tick, not every picture: nothing it reads changes between)
+    scanG = g; scanT = g.ticks;
     frame++;
     const h = g.human;
     if (!h) return;
@@ -62,10 +65,10 @@
         r.seen = g.ticks; r.path = u.path;
       }
     }
-    // gone this picture: kept a few pictures for their coin, then forgotten
+    // gone this tick: kept a moment for their coin, then forgotten
     for (const [id, t] of trains) if (t.f !== frame) { trains.delete(id); gone.push({ k: 0, t: t, f: frame }); }
     for (const [id, s] of ships) if (s.f !== frame) { ships.delete(id); gone.push({ k: 1, t: s, f: frame }); }
-    for (let i = gone.length - 1; i >= 0; i--) if (frame - gone[i].f > 90) gone.splice(i, 1);
+    for (let i = gone.length - 1; i >= 0; i--) if (frame - gone[i].f > 15) gone.splice(i, 1);
     // routes nobody used for two minutes drop out
     if (frame % 120 === 0) {
       for (const [e, r] of edgeGold) if (g.ticks - r.seen > 1200 && sum(r, g.ticks) === 0) edgeGold.delete(e);

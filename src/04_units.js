@@ -668,7 +668,7 @@
     this.addUnit(ship);
   };
   // «Langes Spiel» (29.11.2026): fewer merchants, each worth more (G.LANG.tradeMax, tradeSlow, tradeGold)
-  Game.prototype.tradeMax = function () { return this.lang ? G.LANG.tradeMax : G.TRADE_MAX; };
+  Game.prototype.tradeMax = function () { return this.lang ? Math.round(G.LANG.tradeMax * this.pace / this.paceTrade) : G.TRADE_MAX; };
   Game.prototype.tickPort = function (u) {
     if ((this.ticks + u.id) % 10 !== 0) return;
     if (this.tradeCount >= this.tradeMax()) return;
@@ -725,7 +725,7 @@
     } else if (!d.active || !d.owner.alive || !this.canTrade(p, d.owner)) { this.removeUnit(u); return; }
     if (!u.path) return;
     const sp = this.hafen ? G.HAFEN.ships[u.kind || 0].speed : 1;      // larger merchants are slower
-    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.pace * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
+    if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceTrade * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     if (u.wait || (u.captured && (!d.active || d.owner !== p))) return;   // its new course is still being worked out
     const q = d.owner, h = this.human;
     p.gold += u.gold;
@@ -904,6 +904,8 @@
     // fast when it lies at the quay (the faster, the higher the port's level).
     let dock = u.repair;
     const C = G.SHIP_CLASS[u.cls || 0], full = this.lang ? this.shipFull(u) : C.hp, spd = this.lang ? this.shipSpeed(u) : C.speed;
+    if (this.rework) this.giveWay(u);
+    if (u.fol) this.keepWith(u);   // «Langes Spiel»: it goes with another ship (src/04c_lang.js)
     if (C.carrier) this.tickField(u);   // «Langes Spiel»: a carrier sends planes like an airfield
     else if (this.lang && (!u.cls || C.flak)) this.shipFlak(u);
     // upkeep while at sea; without the gold for it the ship makes for port and is laid up there
@@ -975,7 +977,7 @@
         if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
-          if (!C.capture && !C.sub) continue;             // a battleship takes no merchants (a submarine sinks them)
+          if (u.fol || (!C.capture && !C.sub)) continue;             // a battleship takes no merchants (a submarine sinks them)
           // only worth chasing with a port of one's own on this water to bring it into
           if (v.captured || !v.path || this.friendly(v.dstPort.owner, p) || map.wcomp[v.tile] !== map.wcomp[u.tile]) continue;
           if (home === undefined) home = this.portNear(p, u.tile);   // a submarine takes them too, into its own port
@@ -994,12 +996,16 @@
     let tg = u.target;
     if (tg && (!tg.active || tg.owner === p || tg.docked || (tg.type === UT.TRADE && tg.captured))) tg = u.target = null;
     const hunt = !dock && !!tg && tg.type === UT.TRADE;   // a submarine takes merchants as a destroyer does
-    if (tg && tg.type !== UT.TRADE && T >= u.shotAt) {
-      u.shotAt = T + C.rate;
+    // «Rework» (27.12.2026, Lenno: «they fire far too much; look how it is in real life»): nobody fires at a ship for
+    // which enough is already on its way, and a battleship sends one heavy missile instead of two (twice as rare, twice as strong)
+    const heavy = this.rework && u.cls === 1 ? 2 : 1;
+    if (tg && tg.type !== UT.TRADE && T >= u.shotAt && !(this.rework && tg.type === UT.WARSHIP && (tg.inc || 0) >= tg.hp)) {
+      u.shotAt = T + C.rate * heavy;
       if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is
-      s.dmg = C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      s.dmg = heavy * C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      if (this.rework) tg.inc = (tg.inc || 0) + s.dmg;
       this.addUnit(s);
       this.fx.push({ k: 'muzzle', x: u.x, y: u.y, tx: tg.x, ty: tg.y, ship: u });
       if (this.fx.length > 300) this.fx.splice(0, 150);
@@ -1014,7 +1020,7 @@
       else if (!u.wait && this.nearQ.length < 12 && (u.hunt !== tg || (T + u.id) % 10 === 0)) {
         // Cut it off instead of trailing behind: aim for the first tile of the merchant's own
         // route that this ship (twice as fast on the chase) reaches no later than the merchant.
-        const tp = tg.path, sp = this.paceWar, sm = this.pace;   // (own pace, the merchant's pace)
+        const tp = tg.path, sp = this.paceWar, sm = this.paceTrade;   // (own pace, the merchant's pace)
         let aim = tg.tile;
         for (let k = 4; tp && tg.pi + k < tp.length; k += 4) {
           const t = tp[tg.pi + k], ax = t % W - u.x, ay = ((t / W) | 0) - u.y;
@@ -1028,7 +1034,7 @@
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.rework ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -1038,6 +1044,8 @@
       if (d2 > 16 && (u.leg !== 'dock' || left === 0) && this.nearQ.length <= 12) this.sail(u, dock.water, false, 'dock');
       return;
     }
+    if (u.fol) return;   // (keepWith steers it)
+    if (this.rework) { this.standBy(u); return; }   // «Langes Spiel»: slow rounds, or lying still (src/04c_lang.js)
     // On patrol the next leg is asked for a few tiles before the end of this one, so the ship
     // never lies still between two legs.
     if (left > 4 && u.leg !== 'dock') return;
@@ -1115,8 +1123,9 @@
       if (d < bd) { bd = d; best = u; }
     }
     if (!best) return false;
-    best.patrol = this.deepNear(w, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null;
-    this.sail(best, w, true, 'order');
+    const at = this.rework ? this.berth(best, w) : w;
+    best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
+    this.sail(best, at, true, 'order');
     return true;
   };
   Game.prototype.tickShell = function (u) {
@@ -1124,10 +1133,10 @@
     if (!tg || !tg.active) { this.removeUnit(u); return; }
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy), sp = Math.max(2, (u.missile ? 2.5 : 4) * this.pace0);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
-    this.removeUnit(u);
+    this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
     const by = u.owner, h = this.human, was = tg.owner;
     if (was === by || this.friendly(was, by)) return;
-    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true });
+    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!u.missile });
     if (tg.type === UT.WARSHIP) {
       tg.hp -= u.dmg || 250;
       if (tg.hp > 0) return;
@@ -1394,6 +1403,27 @@
   // fast that a launcher has only a quarter of its reach for it.
   G.lowFly = function (type) { return type === UT.CRUISE || type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO; };
   G.seenAt = function (type) { return type === UT.SRBM ? G.LANG.srbmSeen : type === UT.STEALTH ? G.LANG.stealthSeen : G.lowFly(type) ? G.CRUISE_RANGE : 1; };
+  // How near a weapon of player p (left out: without «Hyperschall») has to come to a launcher that reaches sr. The one
+  // rule for shooting (tickSam), for the warning (samsOnPath) and for every circle on the map (samReach, samZones).
+  Game.prototype.seenShare = function (sr, type, p) {
+    return sr * G.seenAt(type) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
+  };
+  // the circle in which launcher u (or a plan of one: level, cls, owner) shoots down that weapon now, 0: never
+  Game.prototype.samReach = function (u, type, p) {
+    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p) : 0;
+  };
+  // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
+  const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
+  Game.prototype.samZones = function (u, p) {
+    const out = [];
+    for (const t of SAM_VS) {
+      const r = this.samReach(u, t, p);
+      if (!r) continue;
+      const o = out.find(function (q) { return q.r === r; });
+      if (o) o.types.push(t); else out.push({ r: r, types: [t] });
+    }
+    return out.sort(function (a, b) { return b.r - a.r; });
+  };
   Game.prototype.tickSam = function (u) {
     if (!this.nukes.length) return;
     const T = this.ticks, sr = this.samRange(u);
@@ -1403,7 +1433,7 @@
         if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
         if (n.type === UT.STEALTH && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
-        if (!this.samSolve(u, n, sr * G.seenAt(n.type) * (this.lang && (n.type === UT.CRUISE || n.type === UT.SRBM) && this.has(n.owner, 'hyper') ? G.LANG.hyperSeen : 1))) continue;
+        if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner))) continue;
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
@@ -1446,11 +1476,10 @@
   Game.prototype.samsOnPath = function (p, sx, sy, dx, dy, type) {
     const out = [];
     if (type !== undefined && !G.canIntercept(type) && !(this.lang && G.LANG_WEAPON(type))) return out;
-    const f = type === undefined ? 1 : G.seenAt(type);
     for (const u of this.structAt.values()) {
       if (u.type === UT.SAM && this.lang && type !== undefined && !this.samCan(u, type)) continue;
       if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p)) continue;
-      const sr = this.samRange(u) * f, r2 = sr * sr;
+      const sr = type === undefined ? this.samRange(u) : this.seenShare(this.samRange(u), type, p), r2 = sr * sr;
       for (let i = 0; i <= 40; i++) {
         const x = sx + (dx - sx) * i / 40, y = sy + (dy - sy) * i / 40;
         if ((x - u.x) * (x - u.x) + (y - u.y) * (y - u.y) <= r2) { out.push(u); break; }

@@ -254,6 +254,38 @@ Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» ob
 - **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
 - **Szene 176** zeigt die Handelswege von Anfang an (`def.spur`). Bild: `node test/spurshot.js docs/assets/spur` (nach dem Build).
 
+## Rework: alles von oben (25.12.2026, `src/06n_oben.js`, `06o_orte.js`, `06p_rework.js`)
+**Zeichen, Einschläge, Flaggen (27.12.2026):** Unter Zoom 8 (`modelZ`) stehen Zeichen, darüber die Bilder. Ein Zeichen (`06u_zeichen.js`) muss auch ganz schwarz erkennbar sein: eigener Umriss der Platte pro Art, wenig Teile, Licht von oben links, Boden unten; der Unterschied zwischen zwei Orten nur in Einzelheiten, nie im Umriss. Neue Gebäudeart: Zeichen dort, Einschlag in `KIND` (`06t_treffer.js`). Neue Nation: Flagge als kurzes Rezept in `MADE` (`06v_flaggen.js`, Erklärung im Kopf der Datei), geprüft mit `test/flaggen.js`.
+
+Schalter «Rework» beim Start und in den Einstellungen (`cfg.rework`, zuerst aus; Tests: `?rework=1`), umschaltbar mitten im Spiel. Aus: Bilder wie vorher (`RL` null). Vorlage: sechs Bilder von Lenno, nur für den Stil, nicht zum Abzeichnen; runde Altstädte gefallen ihm nicht.
+- **Blick genau von oben**, nie schräg: nur Dächer. Licht von oben links, lange weiche Schatten in Violett nach unten rechts (45 Grad, Länge nach Höhe), flache klare Farben, Farbe des Besitzers als Akzent (Dächer, Deckel, Rumpfrand).
+- **Vier Bildpunkte pro Kunstpixel** (`O.SP`). Malen in zwei Ebenen, Farbe und Höhe (`O.P`), `finish` macht daraus Schatten und Kanten. Boden gehört zum Bild; die Landschaft darunter lässt nur den Wald weg (`yardPlan`, Material −1).
+- **Stufen**: Gebäude 10 Bilder (`O.LEVELS` 1, 2, 3, 5, 7, 10, 15, 22, 32, 50), Städte 14 Bilder, je 3 Formen und 3 Typen (grün, Sand, Schnee). Stadt: ungleiches Strassennetz, zusammengelegte Blöcke, Quartiere, unregelmässiger Rand; `O.rim` sagt, wo der Bahnhof beginnt. Hafen: gräbt sein Becken, wo Land vor dem Kai liegt.
+- **Vorbilder**: Patriot und S-400 (Flugabwehr), THAAD, Minuteman-Silo mit Schiebedeckel, Topol auf Lastwagen, Radar Fylingdales, Bunker für U-Boote, Träger mit Katapult, Fangseil und Lift.
+- **Bewegung** (`moving`, `deckOps` in `06p_rework.js`): nur nah und im Bild, reine Anzeige aus Uhr und Spielstand. Türme zielen auf `u.target`, Werfer auf das abgefangene Ziel (`samShot`), Deckel und Container nach `u.arm` und `u.firedAt`.
+- **Kosten**: Orte malt ein eigener Worker (10 bis 50 ms), in 4 Grössen, höchstens 56 MB behalten (`LIMIT`); Schiffe und Kleinteile auf der Seite, höchstens 4 ms pro Bild (`BUDGET`), pro Richtung einmal. Zeichnen gemessen +0.1 bis 0.6 ms pro Bild gegenüber vorher (Szene 163).
+- **Näher heran**: grösste Vergrösserung doppelt (`PW.zMax`); ganz nah bekommt der Boden ein Korn in Viertel-Kunstpixeln (`grain` im Shader).
+- **Städte im Gelände**: nie ein aufgesetztes Schachbrett. Netz entlang Ufer, Fluss oder Hang, leicht gebogen, Reihen versetzt, Rand ohne Ringstrasse, Boden zur Hälfte in der Farbe der Umgebung. Kleine Orte ohne Autos.
+- **Boden gehört dem Land**: Rasen, Erde und Bäume in einem Bild haben Deckung unter 255 (`P.ink`) und bekommen beim Fertigmalen die Tönung des Besitzers wie die Landschaft (`fill`). Nie eine grüne Scheibe auf ein Feld setzen.
+- **Verwachsene Ränder**: kein Rechteck aus Beton. `apron` für Plätze, `fence` mit Tor, `shore` am Meer, Lichtung im Wald. Gerade bleibt nur die Kaimauer.
+- **Schienen** (`06s_schiene.js`): der Weg des Spiels, Kurven mit Radius 2.2 Felder, Brücke über jedem Wasser; Bahnhof und Zug bleiben klein gegenüber der Stadt.
+- **Im Hafen nur echte Schiffe** (`M.berths` sagt wo, `fleetOf` sagt welche); nichts Gemaltes, das man nicht hat.
+- **Von weitem Zeichen** (`sign` in `06p_rework.js`): Handelsschiffe Punkte, Kriegsschiffe ein Umriss in Spielerfarbe mit weissem Zeichen der Klasse, immer gleich gross.
+- **Im Gelände** (27.12.2026): am Hang Steinmauern und Reben (`terraces`), im Wald Holzplätze (`woodside`), am offenen Wasser Stege und Strand (`waterfront`), an Flüssen kein Strand. Am Flugplatz etwas Eigenes neben der Piste, vor dem Hafen Bojen und Boote (`roads`).
+- **Fahne** (`banner`): eine kleine pro Ort auf einem Dach nahe der Mitte (`meta.flag`) und am Heck der Kriegsschiffe, erst nah.
+- **Zeichen auf der Karte bleiben die alten**, die neuen Umrisse (`06u_zeichen.js`) stehen nur in Bauleiste und Menü, schwarz-weiss. Lenno will dort keine Farbe. Auch die Kreise der Flugabwehr bleiben weiss wie früher.
+- **Grösse in der Luft** ändert sich wenig (Flugzeug 0.72 am Boden, 0.92 oben; Rakete höchstens +16 %), sonst wirkt es wie Zoomen.
+- **Bewegung** (`06q_flug.js`): kein Flugzeug dreht auf der Stelle; Start aus dem Stand, Kurven mit festem Radius, gerader Anflug, Ausrollen. Raketen kommen aus dem Rohr oder vom Fahrzeug, das man sieht.
+
+## Gemalte Bilder (25.12.2026, `src/06m_real.js`)
+Seit dem Rework nur noch für Züge, Gleise, Bahnhöfe, Raketen, Rauch und Explosionen; Schiffe, Flugzeuge und Gebäude kommen aus dem Abschnitt «Rework».
+Weg vom Pixelbild: Alles ausser Landschaft und Städten ist mit Formen gemalt (`G.Real`), Vorbild echte Fahrzeuge von oben.
+- **Ein Bild pro Art, Farbe und Grösse** (`pic`, `R.building`; Grössen `SIZES`), einmal gemalt und behalten, frei gedreht (`put`). Einheiten in `ART` (100 lang, Bug nach rechts), Gebäude in `B` (100 breit).
+- **Farbe**: Körper grau oder oliv, Spielerfarbe nur an Flügelspitzen, Dächern, Kränen, Deckeln. Licht von oben links, Schatten nach unten rechts.
+- **Nah und weit**: unter etwa 16 Pixeln eine vereinfachte, hellere Form; Kielwasser, Feuer, Container, Kräne nur, wenn man sie sehen kann.
+- **Wolken, Feuer, Gischt** sind weiche Bilder, einmal gemacht (`soften`), nie harte Kreise.
+- Wer `globalAlpha` ändert, stellt es zurück: Sonst wird alles danach blass (fand `test/flackern.js`).
+
 ## Bedienung (HUD) der Pixel-Version (Stand 16.12.2026, Plan 1 in `doku/plan-1-bedienung.md`)
 - **Grösse:** 100 %, mit «−» und «+» oben rechts oder im Menü von 80 bis 150 % (`cfg.ui`, `setUi`, `fitHud` in `src/07_ui.js`). Was keinen Platz hat, bleibt von selbst kleiner (drei Gruppen: obere Leiste, Rangliste, Truppenfeld mit Bauleiste). Szene 206, Test `test/bedienung.js`.
 - **Bauleiste:** unten in der Mitte, Zeichen, Name und Preis unter jedem Zeichen. Seit 16.12.2026 wieder die einfachen Zeichen statt der 3D-Bilder (Wunsch Blackout). Das ist nur vorläufig, bis die richtigen Pixel-Symbole kommen: Wer am Pixel-Stil arbeitet, darf sie ersetzen (Hinweis im Code bei «HOTBAR SIGNS» in `src/07_ui.js`). (`SHORT` für lange Namen); stösst sie ans Truppenfeld, rückt sie nach rechts oder darüber (`raiseBar`). Auf dem Handy das Baumenü. Szene 207.
