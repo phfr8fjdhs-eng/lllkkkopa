@@ -271,6 +271,10 @@ Schalter «Rework» beim Start und in den Einstellungen (`cfg.rework`, an; Tests
 - **Schienen** (`06s_schiene.js`): der Weg des Spiels, Kurven mit Radius 2.2 Felder, Brücke über jedem Wasser; Bahnhof und Zug bleiben klein gegenüber der Stadt.
 - **Im Hafen nur echte Schiffe** (`M.berths` sagt wo, `fleetOf` sagt welche); nichts Gemaltes, das man nicht hat.
 - **Von weitem Zeichen** (`sign` in `06p_rework.js`): Handelsschiffe Punkte, Kriegsschiffe ein Umriss in Spielerfarbe mit weissem Zeichen der Klasse, immer gleich gross.
+- **Im Gelände** (27.12.2026): am Hang Steinmauern und Reben (`terraces`), im Wald Holzplätze (`woodside`), am offenen Wasser Stege und Strand (`waterfront`), an Flüssen kein Strand. Am Flugplatz etwas Eigenes neben der Piste, vor dem Hafen Bojen und Boote (`roads`).
+- **Fahne** (`banner`): eine kleine pro Ort auf einem Dach nahe der Mitte (`meta.flag`) und am Heck der Kriegsschiffe, erst nah.
+- **Zeichen auf der Karte bleiben die alten**, die neuen Umrisse (`06u_zeichen.js`) stehen nur in Bauleiste und Menü, schwarz-weiss. Lenno will dort keine Farbe. Auch die Kreise der Flugabwehr bleiben weiss wie früher.
+- **Grösse in der Luft** ändert sich wenig (Flugzeug 0.72 am Boden, 0.92 oben; Rakete höchstens +16 %), sonst wirkt es wie Zoomen.
 - **Bewegung** (`06q_flug.js`): kein Flugzeug dreht auf der Stelle; Start aus dem Stand, Kurven mit festem Radius, gerader Anflug, Ausrollen. Raketen kommen aus dem Rohr oder vom Fahrzeug, das man sieht.
 
 ## Gemalte Bilder (25.12.2026, `src/06m_real.js`)

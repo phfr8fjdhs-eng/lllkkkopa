@@ -46,6 +46,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `posture.js` | Aufstellung: Buchhaltung, Marsch, Befehl, Stoss, Rückzug, Schienen im Umkreis, Gleichlauf |
 | `schiene.js [ordner]` | «Rework», Schienen (`src/06s_schiene.js`), im Browser auf der Erde (nach dem Build): Vorschau gleich wie gebaut, Gleis auf dem Weg des Spiels, kein Sprung und kein Knick, Brücke über jedem Wasser |
 | `verband.js` | «Langes Spiel»: Abfangjäger gegen Bomber (nur im Umkreis, nur mit Forschung, wieder nach Hause), Schiffe folgen einem Schiff (Abstand, neuer Führer, kein Kreis, Führer weg, unsinnige Befehle) |
+| `schiffe.js` | «Langes Spiel», wie Schiffe fahren: kein Hin und Her auf Posten, Träger und U-Boot liegen still, Abstand im Verband, acht Schiffe an einem Ziel nebeneinander, gezeigt nie seitwärts |
 | `fahrt.js` | «Rework», Wege der Schiffe (`src/06r_fahrt.js`): Enden bleiben, nie über Land, kein Sprung, kein Nicken auf schrägem Weg, Drehung nie schneller als erlaubt |
 | `abwehr.js` | Flugabwehr: Der gezeigte Kreis (`samReach`) stimmt für jede Abwehr, Waffe und Forschung mit dem echten Abfangen überein |
 | `flaggen.js` | Flaggen: jede Nation hat eine, eigene Flaggen lassen sich zeichnen, Unsinn aus dem Netz wird leer, Raum und Spieler tragen sie; braucht `build/pixel.html` |

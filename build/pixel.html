@@ -5654,6 +5654,47 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 270, date: '27.12.2026', title: 'Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben', lang: true, pixel: true, fog: false,
+      text: 'Am Hang stützen Steinmauern Terrassen mit Reben, im Wald liegen Holzstapel und steht ein Hochsitz, am Meer gibt es Stege mit Booten und einen Strand. Jeder Flugplatz hat neben der Piste etwas anderes: Unterstände, Helikopter, Feuerwehr, ein altes Flugzeug. Vor dem Hafen liegen Bojen, Schlepper und Fischerboote. Auf jedem Ort und jedem Kriegsschiff weht die kleine Flagge des Besitzers. Zoome nah hinein.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 30, 45, 5], [3.5, 60, 20, 8], [UT.CITY, 92, 45, 12], [UT.PORT, 118, 43, 10], [UT.CITY, 146, 22, 6], [3.5, 172, 34, 14], [UT.CITY, 200, 14, 5], [UT.CITY, 210, 30, 14], [UT.PORT, 240, 43, 20], [3.5, 262, 16, 5], [UT.CITY, 280, 38, 8]] },
+      foes: [{ name: 'Südküste', flag: 'NO', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 170, 14], [UT.CITY, 210, 172, 6]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { Q.ship(Q.me, 130, 74, 0); Q.ship(Q.me, 150, 70, 1); Q.ship(Q.me, 176, 74, 4); }]]
+    },
+    {
+      n: 269, date: '27.12.2026', title: 'Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts', lang: true, pixel: true,
+      text: 'Abfangjäger steigen ruhig auf, schiessen aus der Entfernung eine Lenkrakete ab und drehen in einer kleinen Kurve nach Hause. Flugzeuge bremsen nicht mehr abrupt, sie rechnen ihre Landung voraus, auch auf dem Träger. Beim Steigen und Sinken ändert sich die Grösse nur wenig. Raketen heben langsam ab, werden schneller und ziehen eine schmale Rauchfahne. Schau zu, oder starte selbst eine.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 176, 26, 15], [UT.SILO, 120, 26, 20], [UT.CITY, 90, 28, 9], [UT.CITY, 210, 26, 14]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[3.5, 150, 172, 20], [UT.CITY, 190, 184, 20], [UT.CITY, 100, 180, 20]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; Q.ship(Q.me, 140, 74, 3); }]],
+      loop: [3, 7, function (Q, k) {
+        const foe = Q.foe[0]; if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        if (k % 2 === 0) Q.fire(foe, UT.BOMBER, k % 4 ? 210 : 90, 27); else Q.fire(Q.me, UT.BOMBER, k % 4 === 1 ? 190 : 100, 183);
+        if (k % 3 === 1) Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.ATOM, 150, 172);
+      }]
+    },
+    {
+      n: 268, date: '27.12.2026', title: 'Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt', lang: true, pixel: true, fog: false,
+      text: 'Schiffe kurven nicht mehr herum. Flugzeugträger und U-Boote bleiben, wo du sie hinschickst, die anderen ziehen langsame Runden. Folgt ein Schiff einem anderen, hat es einen festen Platz und fährt im gleichen Tempo mit, niemand liegt mehr auf dem anderen. Ein Schlachtschiff schiesst jetzt eine starke Rakete statt vieler kleiner, und sie trifft den Rumpf. Kommt ein Gegner nahe, feuert die Bordkanone. Schicke den Träger irgendwohin und schau zu.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 25], [UT.CITY, 120, 28, 9]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.PORT, 150, 157, 20], [UT.CITY, 170, 184, 6]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 72, 3); for (const q of [[124, 68, 0], [136, 68, 0], [130, 62, 2], [122, 76, 1], [138, 76, 4]]) Q.ship(Q.me, q[0], q[1], q[2]);
+        const W = Q.me.units.filter(function (u) { return u.type === UT.WARSHIP; }), L = W.find(function (u) { return u.cls === 3; });
+        if (L) Q.g.followShip(Q.me, W.map(function (u) { return u.id; }), L.id);
+        Q.ship(Q.me, 214, 70, 1); Q.ship(Q.me, 206, 62, 0);
+      }]],
+      loop: [4, 16, function (Q, k) {
+        const L = Q.me.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3 && u.active; }), foe = Q.foe[0];
+        if (L) Q.g.moveWarship(Q.me, 74 * Q.g.W + (k % 2 ? 100 : 170), L.id);
+        if (foe && foe.units.filter(function (u) { return u.type === UT.WARSHIP; }).length < 2) { Q.ship(foe, 212, 78, 0); Q.ship(foe, 226, 84, 1); }
+      }]
+    },
+    {
       n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, pixel: true, fog: false,
       text: 'Vor jedem Namen auf der Karte steht jetzt eine Flagge, auch in der Rangliste und in der Länderkarte. Beim Namen eingeben wählst du eine von 178 Ländern oder machst eine eigene: Muster, drei Farben und ein Zeichen. Mit «Zufall» bekommst du irgendeine. Spielst du mit Freunden, sehen alle die Flaggen der anderen. Weit weg, wo kein Name mehr Platz hat, bleibt die kleine Flagge.',
       map: BELTS,
@@ -5663,8 +5704,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       allow: ALL, quest: none, events: []
     },
     {
-      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
-      text: 'Alle Zeichen für Gebäude, Schiffe und Flugzeuge sind neu gezeichnet, auf der Karte und in der Bauleiste. Jede Art hat ihren eigenen Umriss, den man auch klein sofort erkennt. Unten im Zeichen siehst du den Boden: Sand, Wiese, Wald, Berg oder Schnee. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
+      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen in der Bauleiste, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
+      text: 'In der Bauleiste und im Menü hat jede Art ihren eigenen Umriss, schwarz-weiss und auch klein gut zu erkennen. Auf der Karte bleiben die gewohnten Zeichen. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
       map: BELTS,
       me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 44, 12, 12], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 74, 14, 22], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 100, 16, 6], [UT.DEFENSE, 124, 32, 5], [4.5, 126, 12, 6], [UT.CITY, 150, 20, 40], [4.7, 152, 36, 5], [UT.CITY, 176, 14, 6], [UT.FACTORY, 178, 34, 14], [UT.SILO, 202, 16, 16], [UT.SAM, 204, 34, 9], [UT.PORT, 228, 43, 16], [3.5, 230, 16, 14], [4.5, 254, 32, 9], [UT.DEFENSE, 256, 12, 7], [UT.CITY, 280, 24, 18]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30]] }],
@@ -5708,7 +5749,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, pixel: true,
-      text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen blauen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Auf jedem Kreis steht ein kleines Zeichen. Kann eine Raketenabwehr noch nichts abfangen, ist ihr Kreis grau mit einem Schloss. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
+      text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
       map: Object.assign({}, STRAIT, { shapes: STRAIT.shapes.concat([rect(120, 80, 166, 98)]) }),   // (an island: the short-range rocket flies 64 tiles)
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.SAM, 128, 26, 8], [4.5, 176, 26, 6], [UT.CITY, 150, 24, 10], [UT.CITY, 100, 16, 5], [UT.SILO, 206, 16, 6]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.SILO, 128, 180, 20], [UT.SILO, 176, 180, 20], [UT.SAM, 150, 166, 6], [4.5, 206, 170, 5], [UT.CITY, 110, 172, 6]] }, { name: 'Insel', x: 143, y: 88, box: [116, 76, 170, 102], troops: 20000, gold: 30000000, build: [[UT.SILO, 140, 85, 10]] }],
@@ -8545,6 +8586,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // fast when it lies at the quay (the faster, the higher the port's level).
     let dock = u.repair;
     const C = G.SHIP_CLASS[u.cls || 0], full = this.lang ? this.shipFull(u) : C.hp, spd = this.lang ? this.shipSpeed(u) : C.speed;
+    if (this.lang) this.giveWay(u);
     if (u.fol) this.keepWith(u);   // «Langes Spiel»: it goes with another ship (src/04c_lang.js)
     if (C.carrier) this.tickField(u);   // «Langes Spiel»: a carrier sends planes like an airfield
     else if (this.lang && (!u.cls || C.flak)) this.shipFlak(u);
@@ -8636,12 +8678,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let tg = u.target;
     if (tg && (!tg.active || tg.owner === p || tg.docked || (tg.type === UT.TRADE && tg.captured))) tg = u.target = null;
     const hunt = !dock && !!tg && tg.type === UT.TRADE;   // a submarine takes merchants as a destroyer does
-    if (tg && tg.type !== UT.TRADE && T >= u.shotAt) {
-      u.shotAt = T + C.rate;
+    // «Langes Spiel» (27.12.2026, Lenno: «they fire far too much; look how it is in real life»): nobody fires at a ship for
+    // which enough is already on its way, and a battleship sends one heavy missile instead of two (twice as rare, twice as strong)
+    const heavy = this.lang && u.cls === 1 ? 2 : 1;
+    if (tg && tg.type !== UT.TRADE && T >= u.shotAt && !(this.lang && tg.type === UT.WARSHIP && (tg.inc || 0) >= tg.hp)) {
+      u.shotAt = T + C.rate * heavy;
       if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is
-      s.dmg = C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      s.dmg = heavy * C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      if (this.lang) tg.inc = (tg.inc || 0) + s.dmg;
       this.addUnit(s);
       this.fx.push({ k: 'muzzle', x: u.x, y: u.y, tx: tg.x, ty: tg.y, ship: u });
       if (this.fx.length > 300) this.fx.splice(0, 150);
@@ -8670,7 +8716,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : spd * (u.leg === 'patrol' ? C.patrol : 1))); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.lang ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -8681,6 +8727,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       return;
     }
     if (u.fol) return;   // (keepWith steers it)
+    if (this.lang) { this.standBy(u); return; }   // «Langes Spiel»: slow rounds, or lying still (src/04c_lang.js)
     // On patrol the next leg is asked for a few tiles before the end of this one, so the ship
     // never lies still between two legs.
     if (left > 4 && u.leg !== 'dock') return;
@@ -8758,8 +8805,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (d < bd) { bd = d; best = u; }
     }
     if (!best) return false;
-    best.patrol = this.deepNear(w, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
-    this.sail(best, w, true, 'order');
+    const at = this.lang ? this.berth(best, w) : w;
+    best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
+    this.sail(best, at, true, 'order');
     return true;
   };
   Game.prototype.tickShell = function (u) {
@@ -8767,10 +8815,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!tg || !tg.active) { this.removeUnit(u); return; }
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy), sp = Math.max(2, (u.missile ? 2.5 : 4) * this.pace0);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
-    this.removeUnit(u);
+    this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
     const by = u.owner, h = this.human, was = tg.owner;
     if (was === by || this.friendly(was, by)) return;
-    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true });
+    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!u.missile });
     if (tg.type === UT.WARSHIP) {
       tg.hp -= u.dmg || 250;
       if (tg.hp > 0) return;
@@ -10936,27 +10984,101 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     return '';
   };
-  // Places round the leader, ahead and to the side of its bow, near ones first; the second ring twice as far out.
-  const PLACE = [[0.8, 0.6], [0.8, -0.6], [-0.2, 1], [-0.2, -1], [-0.85, 0.5], [-0.85, -0.5], [1, 0], [-1, 0]];
-  // Every half second: where it should be a little later, and how fast it has to go for that (u.fq).
+  // 27.12.2026 (Lenno: «they buzz about, are pulled along like on a leash; calmer, submarines and carriers stay where they
+  // are»). How the warships of «Langes Spiel» move when nobody gives an order:
+  // - submarine, carrier and a ship that leads others lie still on their post;
+  // - the others sail slow rounds about their post, all of them in step (one angle from the clock), so that ships with
+  //   posts side by side never meet; where the round is over land or too near to it they wait until it comes back to sea;
+  // - ships that follow have a fixed place round the leader (heavy ones and submarines on the inner ring, the light ones on
+  //   the outer). Under way each sails its own whole way, once, to where that place will be at the end, and only trims its
+  //   speed so that all arrive together. At rest the light ones go slowly round.
+  const IDLE = 0.45, GAP = 6.5;   // speed on the round, share of the cruising speed; room between two ships, OpenFront fields
+  const calm = function (u) { return u.cls === 1 || u.cls === 2 || u.cls === 3; };
+  // open water of the same sea there? its tile, else -1
+  const seaAt = function (g, x, y, comp, off) {
+    const map = g.map; x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= g.W - 1 || y >= g.H - 1) return -1;
+    const t = y * g.W + x; return map.land[t] || map.wcomp[t] !== comp || map.mag[t] < off ? -1 : t;
+  };
+  // What a ship on its post goes out for: an enemy, or a merchant it may take, just beyond its guns. It reaches as far as
+  // the wide rounds of before did (half the patrol area and its range), so a post guards as much sea as it did, only calmly.
+  Game.prototype.preyOf = function (u) {
+    const C = G.SHIP_CLASS[u.cls || 0], p = u.owner, W = this.W, T = this.ticks, map = this.map, comp = map.wcomp[u.tile]; if (!C.range) return null;
+    const px = u.patrol % W, py = (u.patrol / W) | 0, rr = this.R.warPatrol * 0.5 + C.range * this.S * this.reach, p2 = this.R.warPatrol * this.R.warPatrol; let best = null, bs = rr * rr, home;
+    for (const v of this.seaNear(px, py, rr)) {
+      if (!v.active || v.owner === p || v.docked || v.safeUntil > T || map.wcomp[v.tile] !== comp || !this.hostile(v.owner, p)) continue;
+      const d = (v.x - px) * (v.x - px) + (v.y - py) * (v.y - py); if (d >= bs) continue;
+      if (v.type === UT.WARSHIP) { if ((v.cls === 2 && !this.subSeen(v, p)) || (C.sub && !this.has(p, 'ubsonar'))) continue; }
+      else if (v.type === UT.TRADE) {
+        if ((!C.capture && !C.sub) || v.captured || !v.path || d > p2 || this.friendly(v.dstPort.owner, p)) continue;
+        if (home === undefined) home = this.portNear(p, u.tile); if (!home) continue;
+      } else continue;
+      bs = d; best = v;
+    }
+    return best;
+  };
+  Game.prototype.standBy = function (u) {
+    const T = this.ticks, W = this.W, S = this.S, left = u.path ? u.path.length - 1 - u.pi : 0;
+    if (u.leg !== 'patrol' && u.leg !== 'hunt' && u.leg !== 'prey' && left > 0) return;   // still on its way as ordered
+    if (this.nearQ.length > 12 || (left > 4 && u.leg === 'patrol')) return;
+    if ((T + u.id) % 10 !== 0 && left === 0) return;
+    const px = u.patrol % W, py = (u.patrol / W) | 0, out = u.leg === 'hunt' || u.leg === 'prey';
+    if (u.target) { if (u.leg === 'prey') { u.path = null; u.pi = 0; } return; }   // it fights: no rounds meanwhile
+    if ((T + u.id) % 20 === 0 || out) {
+      const v = (T + u.id) % 20 === 0 ? this.preyOf(u) : null;
+      if (v) {
+        const dx = u.x - v.x, dy = u.y - v.y, d = Math.sqrt(dx * dx + dy * dy) || 1, k = v.type === UT.TRADE ? 0 : Math.min(1, 0.75 * G.SHIP_CLASS[u.cls || 0].range * S * this.reach / d);
+        const t = seaAt(this, v.x + dx * k, v.y + dy * k, this.map.wcomp[u.tile], 2); this.sail(u, t >= 0 ? t : v.tile, false, 'prey'); return;
+      }
+      if (u.leg === 'prey' && (T + u.id) % 20 !== 0) return;   // on its way to one: looked at every two seconds
+    }
+    let still = u.cls === 2 || u.cls === 3; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
+    if (still) { if (left === 0 || out) if ((u.x - px) * (u.x - px) + (u.y - py) * (u.y - py) > 9 * S * S + 2) this.sail(u, u.patrol, false, 'patrol'); return; }
+    const C = G.SHIP_CLASS[u.cls || 0], r0 = this.R.warPatrol * 0.3, a = T * this.paceWar * IDLE / r0 + 1, r = r0 * C.speed;
+    const t = seaAt(this, px + Math.cos(a) * r, py + Math.sin(a) * r, this.map.wcomp[u.tile], Math.max(2, Math.round(C.deep * 0.5 * S)));
+    if (t >= 0) this.sail(u, t, false, 'patrol'); else if (out) this.sail(u, u.patrol, false, 'patrol');
+  };
+  // A place of its own near tile w for ship u: none of its owner's other ships has its post there.
+  Game.prototype.berth = function (u, w) {
+    const W = this.W, gap = GAP * this.S * (u.cls === 3 ? 1.2 : 1), g2 = gap * gap, comp = this.map.wcomp[w], cx = w % W, cy = (w / W) | 0, others = [];
+    for (const v of u.owner.units) if (v !== u && v.type === UT.WARSHIP && v.active && !v.fol && !v.storing && v.patrol >= 0) { const x = v.patrol % W, y = (v.patrol / W) | 0; if (Math.abs(x - cx) < 8 * gap && Math.abs(y - cy) < 8 * gap) others.push(x, y); }
+    for (let k = 0; k < 7; k++) for (let i = 0; i < Math.max(1, 6 * k); i++) {
+      const a = k ? i / (6 * k) * 2 * Math.PI : 0, t = k ? seaAt(this, cx + Math.cos(a) * gap * 1.05 * k, cy + Math.sin(a) * gap * 1.05 * k, comp, 2) : w; if (t < 0) continue;
+      const x = t % W, y = (t / W) | 0; let free = true; for (let j = 0; j < others.length; j += 2) if ((others[j] - x) * (others[j] - x) + (others[j + 1] - y) * (others[j + 1] - y) < g2) { free = false; break; }
+      if (free) return t;
+    }
+    return w;
+  };
   Game.prototype.keepWith = function (u) {
-    const T = this.ticks, W = this.W, map = this.map, p = u.owner;
+    const T = this.ticks, W = this.W, S = this.S, map = this.map, p = u.owner;
     if ((T + u.id) % 5 !== 0) return;
     const L = leadOf(p, u.fol);
-    if (!L || map.wcomp[L.tile] !== map.wcomp[u.tile]) { u.fol = 0; u.beat = undefined; if (u.leg === 'folge') u.leg = 'patrol'; return; }   // alone again: it patrols where it is
-    u.patrol = this.deepNear(L.tile, u.cls);
-    let nth = 0; for (const v of p.units) if (v.fol === L.id && v.id < u.id) nth++;
-    const lp = L.path, under = lp && L.pi < lp.length - 1, n = under ? Math.min(lp.length - 1, L.pi + Math.round(9 * this.S)) : 0, at = under ? lp[n] : L.tile;
-    const ax = at % W, ay = (at / W) | 0, hx = ax - L.x, hy = ay - L.y, hd = Math.hypot(hx, hy);
-    if (hd > 2) { L.fx = hx / hd; L.fy = hy / hd; } else if (L.fx === undefined) { L.fx = 1; L.fy = 0; }
-    const q = PLACE[nth % 8], r = (L.cls === 3 ? 8 : 6.5) * this.S * (1 + (nth >> 3));
-    let x = Math.round(ax + (L.fx * q[0] - L.fy * q[1]) * r), y = Math.round(ay + (L.fy * q[0] + L.fx * q[1]) * r), t = y * W + x;
-    if (x < 1 || y < 1 || x >= W - 1 || y >= this.H - 1 || map.land[t] || map.wcomp[t] !== map.wcomp[L.tile]) { t = at; x = ax; y = ay; }   // no water there: in its wake
-    const d = Math.hypot(x - u.x, y - u.y), own = this.shipSpeed(u), ls = this.shipSpeed(L) * (L.leg === 'patrol' ? G.SHIP_CLASS[L.cls || 0].patrol : 1);
-    u.fq = under ? Math.min(Math.max(own, ls) * 1.4, ls * Math.max(0.45, d / (9 * this.S))) : Math.min(own, own * Math.max(0.35, d / (6 * this.S)));
-    if (u.wait || u.repair || u.storing || this.nearQ.length > 12) return;
-    const end = u.path && u.pi < u.path.length - 1 ? u.path[u.path.length - 1] : -1, ex = end < 0 ? u.x : end % W, ey = end < 0 ? u.y : (end / W) | 0;
-    if (Math.hypot(ex - x, ey - y) > (end < 0 ? 2 : 3) * this.S) this.sail(u, t, false, 'folge');
+    if (!L || map.wcomp[L.tile] !== map.wcomp[u.tile]) { u.fol = 0; u.patrol = u.tile; if (u.leg === 'folge') u.leg = 'patrol'; return; }   // alone again: it stays where it is
+    const lp = L.path, lleft = lp ? lp.length - 1 - L.pi : 0, under = lleft > 0, at = under ? lp[lp.length - 1] : L.tile, ax = at % W, ay = (at / W) | 0;
+    u.patrol = at;
+    // how long the formation has gone round: it stands while the leader sails, so all sail side by side and nobody crosses
+    L.ph = (L.ph || 0) + (under || L.ft === undefined ? 0 : T - L.ft); L.ft = T;
+    // its place: which of the inner or the outer ring; in the order in which they lie round the leader when they join, so
+    // that nobody has to pass through it to the other side (fk: 0..4 instead of an angle)
+    if (u.fkl !== L.id) { const X = u.x - L.x, Y = u.y - L.y, b = Math.abs(X) + Math.abs(Y) || 1; u.fkl = L.id; u.fk = Y >= 0 ? 1 - X / b : 3 + X / b; }
+    const inn = calm(u); let i = 0, n = 0, m = 0; for (const v of p.units) if (v.fol === L.id && v.type === UT.WARSHIP) { if (calm(v) === inn) { n++; if (v !== u && (v.fk === undefined ? 9 : v.fk) < u.fk || v.fk === u.fk && v.id < u.id) i++; } else m++; }
+    const ring = function (k, r) { return Math.max(r, k * GAP / 6); }, r0 = ring(inn ? n : m, 7.5), r = (inn ? r0 : ring(n, (inn || !m ? 8 : r0 + GAP))) * S, own = this.shipSpeed(u), round = !inn && !under, slow = IDLE * 0.8;
+    const a = ((i + 0.5) / n * 2 + (inn ? 0.5 : 0)) * Math.PI + (inn ? 0 : L.ph * this.paceWar * slow / r + (round ? 0.8 : 0)), vx = Math.cos(a), vy = Math.sin(a), comp = map.wcomp[L.tile];
+    let t = -1; for (const k of [1, 0.75, 0.5]) if ((t = seaAt(this, ax + vx * r * k, ay + vy * r * k, comp, 2)) >= 0) break;
+    const left = u.path ? u.path.length - 1 - u.pi : 0, dl = Math.hypot(u.x - ax, u.y - ay); if (t < 0) { if (round || dl < 20 * S) return; t = at; }
+    // its speed: under way so that it arrives with the leader; else at leisure, only from far off as fast as it can
+    const ls = this.shipSpeed(L) * (L.leg === 'patrol' ? IDLE : 1), far = Math.hypot(u.x - t % W, u.y - ((t / W) | 0)), want = under && lleft > 5 * S ? Math.min(1.3 * Math.max(own, ls), Math.max(0.35 * ls, ls * left / lleft)) : round && dl < r + 4 * S ? slow : Math.min(own, Math.max(slow, own * far / (16 * S)));
+    u.fq = u.fq ? u.fq + (want - u.fq) * 0.35 : want;
+    if (u.wait || u.repair || u.storing || u.hunt || this.nearQ.length > 12) return;
+    if (round) { if (left <= 4) this.sail(u, t, false, 'folge'); return; }
+    const end = left > 0 ? u.path[u.path.length - 1] : u.tile, off = Math.hypot(end % W - t % W, ((end / W) | 0) - ((t / W) | 0));
+    if (off > (left > 0 ? 3 : 2) * S && (left === 0 || u.leg !== 'folge' || T - (u.fat || 0) >= 30)) { u.fat = T; this.sail(u, t, false, 'folge'); }
+  };
+  // Two ships that come close: the one with the higher number slows down until the other has passed.
+  Game.prototype.giveWay = function (u) {
+    if ((this.ticks + u.id) % 5 !== 0) return; u.way = false;
+    if (!u.path || u.pi >= u.path.length - 1) return;
+    const r = 4 * this.S, q = u.path[Math.min(u.path.length - 1, u.pi + Math.max(2, Math.round(4 * this.S)))], hx = q % this.W - u.x, hy = ((q / this.W) | 0) - u.y;
+    for (const v of this.seaNear(u.x, u.y, r)) if (v !== u && v.type === UT.WARSHIP && v.active && v.id < u.id && v.path && v.pi < v.path.length - 1 && (v.x - u.x) * hx + (v.y - u.y) * hy > 0) { u.way = true; return; }
   };
   // Has player p a sonar destroyer within r of (x, y)? (Over p's own units, not seaNear: this is
   // asked from inside loops over seaNear's shared list.)
@@ -23382,19 +23504,21 @@ void main() {
     } },
     // ---- weapons (the engine's flame is drawn apart)
     cruise: { wide: 0.5, paint: function (c, o, d, w) {
-      twin(c, [6, -3, -6, -24, -12, -24, -6, -3], css(LGREY), OUT, w); twin(c, [-38, -3, -46, -13, -50, -13, -47, -3], css(LGREY), OUT, w);
-      body(c, 50, -50, 4.6, 3.6, round(c, 4.6, hex('#e3e8ec'), hex('#8a949d')), OUT, w); box(c, 24, 0, 6, 9.2, css(o.m), 0);
+      twin(c, [7, -3, -7, -23, -13, -23, -5, -3], css(LGREY), OUT, w); twin(c, [-37, -3, -46, -12, -51, -12, -47, -3], css(GREY), OUT, w);
+      body(c, 50, -50, 5, 3.8, round(c, 5, hex('#eef1f3'), hex('#76818b')), OUT, w); box(c, 21, 0, 5, 9.6, css(o.m), 0);
+      if (d) { poly(c, [50, 0, 42, -3.4, 36, -4.2, 36, 4.2, 42, 3.4], css(hex('#3a434c'))); twin(c, [-1, -14, -7, -23, -13, -23, -9.4, -14], css(o.m)); box(c, -22, 0, 11, 4.6, css(hex('#59636d')), 2); box(c, 4, 0, 0.9, 9, css(DGREY, 0.6), 0); box(c, -48, 0, 4, 6, css(K), 1); }
     } },
     srbm: { wide: 0.42, paint: function (c, o, d, w) {
-      twin(c, [-32, -5, -46, -20, -52, -20, -50, -5], css(DGREY), OUT, w);
-      body(c, 50, -50, 6.5, 6, round(c, 6.5, hex('#c9d0cf'), hex('#6f7a74')), OUT, w); box(c, 14, 0, 7, 13, css(o.m), 0);
+      twin(c, [-32, -5, -45, -18, -51, -18, -50, -5], css(DGREY), OUT, w);
+      body(c, 50, -50, 6.8, 6, round(c, 6.8, hex('#dfe5df'), hex('#5f6c62')), OUT, w); box(c, 12, 0, 6, 13.4, css(o.m), 0);
+      if (d) { poly(c, [50, 0, 41, -4.4, 32, -5.9, 32, 5.9, 41, 4.4], css(hex('#39433c'))); for (const x of [22, -18]) box(c, x, 0, 1.2, 12.8, css(DGREY), 0); box(c, -48, 0, 5, 9, css(K), 1); twin(c, [-41, -9, -45, -18, -51, -18, -50.6, -9], css(o.d)); }
     } },
     // ballistic missile of an atom bomb: stages, a pointed shroud, the owner's band
     atom: { wide: 0.36, paint: function (c, o, d, w) {
       twin(c, [-38, -7, -48, -16, -52, -16, -51, -7], css(DGREY), OUT, w);
       body(c, 50, -50, 7.6, 7.2, round(c, 7.6, hex('#eef1f3'), hex('#7d8790')), OUT, w);
       if (d) { box(c, -12, 0, 2.4, 15.2, css(DGREY), 0); box(c, 14, 0, 2.4, 15.2, css(DGREY), 0); box(c, -46, 0, 6, 14, css(DGREY), 1); }
-      box(c, 6, 0, 8, 15.2, css(o.m), 0);
+      box(c, 6, 0, 8, 15.2, css(o.m), 0); if (d) { poly(c, [50, 0, 42, -4.6, 37, -6.2, 37, 6.2, 42, 4.6], css(hex('#c8412f'))); for (const x of [-20, -28]) box(c, x, -3.6, 5, 1.6, css(K, 0.55), 0); box(c, -49, 0, 4, 10, css(K), 1.5); }
     } },
     hydro: { wide: 0.34, paint: function (c, o, d, w) {
       twin(c, [-36, -8, -48, -16, -52, -16, -51, -8], css(DGREY), OUT, w);
@@ -23583,9 +23707,10 @@ void main() {
   R.stats = function () { return { made: made, kept: KEEP.size }; };
   R.pic = pic; R.ART = ART;
   // one picture at (x, y) (CSS pixels), len long, turned by a, on a context scaled by dpr
+  let SQ = 1;   // a picture shortened along its axis (R.weapon)
   function put(ctx, img, scale, x, y, a, dpr) {
     const c = Math.cos(a) * scale * dpr, s = Math.sin(a) * scale * dpr;
-    ctx.setTransform(c, s, -s, c, x * dpr, y * dpr);
+    ctx.setTransform(c * SQ, s * SQ, -s, c, x * dpr, y * dpr);
     ctx.drawImage(img, -img.width / 2, -img.height / 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -23696,7 +23821,7 @@ void main() {
   R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
     const kind = PL.art[u.type] || 'fighter', a = fl.a, up = fl.up, h = Math.min(up, fl.dn), left = fl.left / (g.S || 1);
-    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (0.55 + 0.45 * h), near = L > 24;
+    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (R.LOW + (R.HIGH - R.LOW) * h), near = L > 24;
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, kind, u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
@@ -23715,11 +23840,7 @@ void main() {
     ctx.globalAlpha = 1; show(ctx, kind, u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
     if (kind === 'bomber' && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
-    if (fl.gun && L > 14) {   // a fighter behind its missile: bursts from its cannon
-      const dx = (fl.gun.x - fl.x) * z, dy = (fl.gun.y - fl.y) * z, d = Math.hypot(dx, dy) || 1, tx = dx / d, ty = dy / d, on = ((now / 260) | 0) % 3 !== 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe7a6'; ctx.lineWidth = within(L * 0.03, 1, 2);
-      if (on) { for (let i = 0; i < 4; i++) { const q = (now / 170 + i / 4) % 1, p0 = L * 0.5 + (d - L * 0.5) * q, l = Math.min(L * 0.16, d - p0); if (l <= 0) continue; ctx.globalAlpha = 0.95 * (1 - q * 0.5); ctx.beginPath(); ctx.moveTo(x + tx * p0, y + ty * p0); ctx.lineTo(x + tx * (p0 + l), y + ty * (p0 + l)); ctx.stroke(); } soft(ctx, 'glow', x + tx * L * 0.5, y + ty * L * 0.5, L * 0.14, 0.8); }
-      ctx.lineCap = 'butt';
-    }
+    if (fl.shot) R.homing(ctx, u.owner, (fl.shot.x0 - fl.x) * z + x, (fl.shot.y0 - fl.y) * z + y, (fl.shot.x - fl.x) * z + x, (fl.shot.y - fl.y) * z + y, fl.shot.k, fl.shot.h, zz, dpr, now);
     // position lights
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
     ctx.globalAlpha = 1;
@@ -23746,15 +23867,17 @@ void main() {
     if (dark || l < 5) return; ctx.fillStyle = '#7d8a68'; ctx.beginPath(); P(0.4, -0.3); P(0.28, -0.8); P(-0.15, -0.8); P(-0.15, -0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e2b93b'; ctx.beginPath(); P(0.26, 1); P(0.18, 1); P(0.18, -1); P(0.26, -1); ctx.closePath(); ctx.fill();
   }
   // for one that has just landed: its length, and only its picture
+  // 27.12.2026 (Lenno: «they get big and small far too fast»): a plane high up is only a quarter larger than on the ground
+  R.LOW = 0.72; R.HIGH = 0.92;
   R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
   R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, PL.art[u.type] || 'fighter', u.owner, x, y, L, a, dpr); };
   // A plane shot down (26.12.2026): hit, it burns, rolls over to one side and goes down in a bend, smaller and slower
   // the lower it is, a black trail behind it, and breaks up on the ground. o: { x, y, a, L } as last shown, p its owner,
   // t seconds since the shot, o.v its speed (fields a second), z pixels a field, zz pixels an OpenFront field
-  const FALL = 2.3, HIT = 0.32;   // (HIT: the rockets' way to it, until then it flies on)
+  const FALL = 2.3, HIT = 0.08;   // (HIT: the rockets' way to it, until then it flies on)
   R.wreck = function (ctx, type, p, o, t, z, ox, oy, zz, dpr, seed) {
     soften(); ctx.imageSmoothingEnabled = true;
-    const kind = PL.art[type] || 'bomber', L = R.planeLen(type, zz), side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
+    const kind = PL.art[type] || 'bomber', L = R.planeLen(type, zz) * R.HIGH, side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
     if (t < HIT) { const x = (o.x + Math.cos(o.a) * o.v * t + 0.5) * z + ox, y = (o.y + Math.sin(o.a) * o.v * t + 0.5) * z + oy; ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.34, y + L * 0.48, L * 0.88, o.a, dpr, 2); ctx.globalAlpha = 1; show(ctx, kind, p, x, y, L, o.a, dpr); return; }
     t -= HIT; o = { x: o.x + Math.cos(o.a) * o.v * HIT, y: o.y + Math.sin(o.a) * o.v * HIT, a: o.a };
     const way = function (q) { const u = q * FALL, f = u - u * u / (2 * FALL) * 0.75, b = side * 0.9 * q * q; return { x: (o.x + Math.cos(o.a + b * 0.5) * v * f + 0.5) * z + ox, y: (o.y + Math.sin(o.a + b * 0.5) * v * f + 0.5) * z + oy, a: o.a + b + side * 1.1 * q * q * q }; };
@@ -23921,12 +24044,33 @@ void main() {
   };
   // ---------------------------------------------------------------- weapons in flight
   const WP = {};
-  if (UT) for (const [t, k, l, m] of [[UT.CRUISE, 'cruise', 1.5, 10], [UT.SRBM, 'srbm', 1.7, 11], [UT.CLUSTER, 'srbm', 1.6, 11], [UT.BUNKER, 'srbm', 1.8, 11], [UT.THERMO, 'srbm', 1.8, 11], [UT.ATOM, 'atom', 2.2, 13], [UT.HYDRO, 'hydro', 2.8, 16], [UT.MIRV, 'hydro', 3, 17], [UT.WARHEAD, 'warhead', 0.8, 6], [UT.SAMM, 'samm', 1.1, 8]]) WP[t] = { k: k, l: l, m: m };
-  R.weapon = function (ctx, type, p, x, y, a, zz, up, dpr, now, burn) {
-    soften();
+  if (UT) for (const [t, k, l, m] of [[UT.CRUISE, 'cruise', 1.8, 12], [UT.SRBM, 'srbm', 2, 13], [UT.CLUSTER, 'srbm', 1.9, 13], [UT.BUNKER, 'srbm', 2.1, 13], [UT.THERMO, 'srbm', 2.1, 13], [UT.ATOM, 'atom', 2.5, 15], [UT.HYDRO, 'hydro', 2.8, 16], [UT.MIRV, 'hydro', 3, 17], [UT.WARHEAD, 'warhead', 0.8, 6], [UT.SAMM, 'samm', 1.1, 8]]) WP[t] = { k: k, l: l, m: m };
+  // a fighter's homing missile from (x0, y0) to (x1, y1) (the target as it is shown now), k 0..1 of its flight, h its
+  // heading when it dropped off the rail: it falls clear, lights, curves over and leaves a thin clean trail
+  R.homing = function (ctx, p, x0, y0, x1, y1, k, h, zz, dpr, now) {
+    soften(); const d = Math.hypot(x1 - x0, y1 - y0) || 1, cx = x0 + Math.cos(h) * d * 0.5, cy = y0 + Math.sin(h) * d * 0.5, e = k * k * 0.55 + k * 0.45, L = Math.max(5, 0.62 * zz);
+    const at = function (q, o) { const r = 1 - q; o.x = r * r * x0 + 2 * r * q * cx + q * q * x1; o.y = r * r * y0 + 2 * r * q * cy + q * q * y1; };
+    ctx.lineCap = 'butt'; ctx.strokeStyle = '#eef2f5'; at(e, HM); const hx = HM.x, hy = HM.y; let X = hx, Y = hy;
+    for (let i = 1; i <= 14; i++) { const q = e - i * 0.05; at(Math.max(0.06, q), HM); if (e <= 0.06) break; ctx.globalAlpha = 0.62 * (1 - i / 15); ctx.lineWidth = Math.max(0.8, L * 0.12 * (1 + i * 0.13)); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(HM.x, HM.y); ctx.stroke(); X = HM.x; Y = HM.y; if (q <= 0.06) break; }
+    ctx.globalAlpha = 1; at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || h, b = e < 0.06 ? 0 : 1;
+    if (b) { soft(ctx, 'glow', hx - Math.cos(a) * L * 0.5, hy - Math.sin(a) * L * 0.5, L * 0.7, 0.6); flame(ctx, hx - Math.cos(a) * L * 0.45, hy - Math.sin(a) * L * 0.45, a, L * 0.9, L * 0.14, now, dpr); }
+    ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr);
+  };
+  const HM = { x: 0, y: 0 };
+  // The smoke behind a rocket: one tapered ribbon through the points P (x, y, ... n of them, the oldest first), wide and
+  // gone at its old end, dense and as thin as the engine at the new one
+  R.ribbon = function (ctx, P, n, w0, w1, al, core) {
+    if (n < 2) return; const gx = P[0], gy = P[1], hx = P[2 * n - 2], hy = P[2 * n - 1]; if (Math.abs(gx - hx) + Math.abs(gy - hy) < 1) return;
+    const g = ctx.createLinearGradient(gx, gy, hx, hy); g.addColorStop(0, 'rgba(226,231,236,0)'); g.addColorStop(0.45, 'rgba(230,235,240,' + (al * 0.4).toFixed(3) + ')'); g.addColorStop(1, 'rgba(246,248,250,' + al.toFixed(3) + ')'); ctx.fillStyle = g; ctx.beginPath();
+    for (let s = 1; s >= -1; s -= 2) for (let j = 0; j < n; j++) { const i = s > 0 ? j : n - 1 - j, a = i ? i - 1 : 0, b = i < n - 1 ? i + 1 : i, dx = P[2 * b] - P[2 * a], dy = P[2 * b + 1] - P[2 * a + 1], l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * Math.sqrt(i / (n - 1))) * 0.5 * s * (core || 1); ctx.lineTo(P[2 * i] - dy / l * w, P[2 * i + 1] + dx / l * w); }
+    ctx.closePath(); ctx.fill();
+  };
+  // sq: how much of its length is seen from above (a rocket still standing on its tail: little; lying over: all of it)
+  R.weapon = function (ctx, type, p, x, y, a, zz, up, dpr, now, burn, sq) {
+    soften(); if (sq === undefined) sq = 1;
     const w = WP[type] || WP[UT.CRUISE], L = Math.max(w.m, w.l * zz) * up; ctx.imageSmoothingEnabled = true;
-    if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5, by = y - Math.sin(a) * L * 0.5; soft(ctx, 'glow', bx, by, L * 0.55 * burn, 0.55 * burn); flame(ctx, bx, by, a, L * (0.4 + 0.75 * burn), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
-    ctx.globalAlpha = 1; stamp(ctx, w.k, p, x, y, L, a, dpr);
+    if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5 * sq, by = y - Math.sin(a) * L * 0.5 * sq; soft(ctx, 'glow', bx, by, L * 0.45 * burn, 0.5 * burn); flame(ctx, bx, by, a, L * (0.3 + 0.6 * burn) * (0.4 + 0.6 * sq), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
+    ctx.globalAlpha = 1; SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); SQ = 1;
     return L;
   };
   // a start at (x, y): t seconds since; the flash, smoke rolling out over the ground, the column; sea: from a submarine, foam
@@ -24403,6 +24547,10 @@ G.OBEN_FNS.push(function () {
   function cellsOf(q, x, w, h, z) { q.rect(x - w / 2, -h / 2, w, h, 0x5a6473, z); for (let i = 0; i + 2 < w; i += 2.6) for (let j = 0; j + 2 < h; j += 2.6) q.rect(x - w / 2 + 0.7 + i, -h / 2 + 0.7 + j, 1.5, 1.5, 0xaeb7c2, z + 0.1); }
   function padOf(q, x, r) { q.ring(x, 0, r - 1, r, K.white, 2.4); q.rect(x - 1.8, -1.8, 1, 3.6, K.white, 2.4); q.rect(x + 0.9, -1.8, 1, 3.6, K.white, 2.4); q.rect(x - 1.8, -0.5, 3.6, 1, K.white, 2.4); }
   function bridgeOf(q, x, w, h) { q.poly([x - w / 2, -h / 2, x + w / 2 - 3, -h / 2, x + w / 2, -h / 4, x + w / 2, h / 4, x + w / 2 - 3, h / 2, x - w / 2, h / 2], 0xc3ccd6, 9); q.rect(x + w / 2 - 3.4, -h / 2 + 1.4, 1.6, h - 2.8, K.navy, 9.2); q.rect(x - w * 0.22, -h * 0.22, w * 0.3, h * 0.44, 0xdfe5ea, 12); }
+  // the deck ahead: darker, a breakwater, the anchor chains; a boat in its cradle; a mast with its yards
+  function fore(q, x, b, l) { q.poly([x, -b, x + l * 0.6, -b * 0.62, x + l, 0, x + l * 0.6, b * 0.62, x, b], 0x6d798a, 2.25); q.line(x - 1, -b, x + 1.4, 0, 0.8, 0xaab5c2, 3); q.line(x - 1, b, x + 1.4, 0, 0.8, 0xaab5c2, 3); for (const sd of [-1, 1]) q.line(x + l * 0.5, sd * 1.1, x + l * 0.86, sd * 0.6, 0.5, 0x3f4858, 2.4); }
+  function rhib(q, x, y) { q.poly([x + 2.6, y, x + 1.4, y - 1.2, x - 2.2, y - 1.2, x - 2.2, y + 1.2, x + 1.4, y + 1.2], 0xe0793a, 6.6); q.rect(x - 1.4, y - 0.5, 2, 1, 0x3a4252, 6.8); }
+  function mastOf(q, x, h) { q.rect(x - 0.9, -0.9, 1.8, 1.8, K.white, 9 + h); q.rect(x - 0.4, -3.2, 0.8, 6.4, 0xdfe5ea, 7 + h); }
   const UNIT = {
     // a landing craft: an open well with vehicles, the ramp ahead
     boat: function (q) { q.poly([23, -7, 21, -8.6, -21, -8.6, -23, -6.5, -23, 6.5, -21, 8.6, 21, 8.6, 23, 7], OWN + 170, 3); q.rect(-21.4, -7.2, 43, 14.4, OWNER, 3.1); q.rect(-9, -5.8, 28, 11.6, 0x4d5563, 1.6); q.rect(19, -6.4, 3.4, 12.8, 0xaab3bf, 4); q.rect(-20, -5.8, 9, 11.6, 0xc3ccd6, 6); q.rect(-12.8, -4.4, 1.6, 8.8, K.navy, 6.2); q.tankV(12, -2.9, 0, 9.4, K.olive, 0); q.tankV(12, 2.9, 0, 9.4, K.oliveL, 0); q.truck(-1.5, -2.8, 0, K.olive, 10); q.truck(-1.5, 3, 0, K.oliveD, 10); },
@@ -24410,13 +24558,18 @@ G.OBEN_FNS.push(function () {
     trade1: function (q) { q.freighter(0, 0, 0, 84, 0x9a3b34, 5, 5); q.poly(hullPts(84, 7.6, 13, 0.86), (u, v) => u < -37 && Math.abs(v) < 6 ? OWNER : -1, 4); },
     trade2: function (q) { q.freighter(0, 0, 0, 112, 0x2f5d8a, 9, 6); q.poly(hullPts(112, 10.4, 18, 0.86), (u, v) => u < -49 && Math.abs(v) < 7 ? OWNER : -1, 4); },
     // a destroyer (Arleigh Burke): gun, launch cells, bridge, two funnels, the pad aft
-    war0: function (q, bare) { hullOf(q, 79, 7.4, 26, 0.8); padOf(q, -31, 4.6); q.rect(-24, -4.6, 9, 9.2, 0xaab5c2, 6); cellsOf(q, -19.5, 6, 6, 6.2); q.rect(-13, -3, 7, 6, 0x97a2b1, 9); q.rect(-11.6, -1.8, 4.2, 3.6, K.black, 9.2); q.rect(-4, -2.8, 6.4, 5.6, 0x97a2b1, 9); q.rect(-2.8, -1.7, 4, 3.4, K.black, 9.2); bridgeOf(q, 10, 13, 9.6); q.rect(5.4, -0.7, 1.6, 1.4, K.white, 17); cellsOf(q, 21, 6, 7, 2.6); if (!bare) q.turret(29, 0, 0, 0.8, 1); },
+    war0: function (q, bare) {
+      hullOf(q, 79, 7.4, 26, 0.8); fore(q, 24, 3.3, 9); padOf(q, -31.4, 4.6); q.rect(-25, -5, 10, 10, 0xaab5c2, 6); q.rect(-25.4, -3.4, 1, 6.8, 0x5a6473, 6.1); cellsOf(q, -18.6, 6, 6, 6.2);
+      q.poly([-14.6, -3.4, 3, -3.4, 4.4, 0, 3, 3.4, -14.6, 3.4], 0xb6c0cb, 6.4); for (const x of [-10, -1.6]) { q.poly([x - 3.6, -2.6, x + 2.6, -3, x + 3.4, 0, x + 2.6, 3, x - 3.6, 2.6], 0x8995a5, 10); q.rect(x - 2.4, -1.7, 1.8, 3.4, K.black, 10.2); q.rect(x + 0.2, -1.7, 1.8, 3.4, K.black, 10.2); }
+      for (const sd of [-1, 1]) { rhib(q, -6, sd * 5.2); q.rect(6, sd * 5.3 - 0.8, 5, 1.6, 0xaab5c2, 7); }
+      bridgeOf(q, 10, 12, 9.6); mastOf(q, 6.4, 7); cellsOf(q, 21.4, 6, 7, 2.6); if (!bare) q.turret(29, 0, 0, 0.8, 1);
+    },
     // a battleship (Iowa): three triple turrets, the launchers of its cruise missiles between the funnels
     war1: function (q, bare) {
-      hullOf(q, 122, 11.4, 46, 0.76); padOf(q, -53, 4.2); q.line(16, 0, 57, 0, 0.8, 0x95a1b0, 2.3); q.poly([18, -7.6, 14, -8.6, -24, -8.6, -28, -5, -28, 5, -24, 8.6, 14, 8.6, 18, 7.6], 0x97a2b1, 5); q.rect(-23, -6, 37, 12, 0xaab5c2, 7);
+      hullOf(q, 122, 11.4, 46, 0.76); fore(q, 43, 3.4, 11); for (let u = -47; u < 34; u += 9) q.rect(u, -9, 0.7, 18, 0x74808f, 2.3); padOf(q, -53, 4.2); q.line(16, 0, 57, 0, 0.8, 0x95a1b0, 2.3); q.poly([18, -7.6, 14, -8.6, -24, -8.6, -28, -5, -28, 5, -24, 8.6, 14, 8.6, 18, 7.6], 0x97a2b1, 5); q.rect(-23, -6, 37, 12, 0xaab5c2, 7);
       for (const x of [-15, 2.6]) { q.rect(x - 3.6, -4, 7.2, 8, 0x97a2b1, 12); q.disc(x, 0, 2.7, K.black, 12.4); q.ring(x, 0, 2.7, 3.4, OWNER, 12.4); }
       for (const e of O.BOX) { q.rect(e[0] - 3, e[1] - 2.2, 6, 4.4, 0xd4dbe2, 9); q.rect(e[0] - 2.2, e[1] - 1.5, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] + 0.2, e[1] - 1.5, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] - 2.2, e[1] + 0.3, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] + 0.2, e[1] + 0.3, 2, 1.2, 0x5a6473, 9.2); }
-      bridgeOf(q, 14, 11, 10.4); q.rect(12, -1, 2, 2, K.white, 21); q.rect(-22.6, -1, 2, 2, K.white, 18); for (const x of [-20, -11, 7]) for (const sd of [-1, 1]) q.turret(x, sd * 7.4, sd * 1.2, 0.42, 2); if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
+      for (const sd of [-1, 1]) { rhib(q, -1, sd * 7.2); rhib(q, -5.6, sd * 7.2); } q.poly([20, -4.2, 24, -2.6, 24, 2.6, 20, 4.2], 0xb6c0cb, 7.4); bridgeOf(q, 14, 11, 10.4); mastOf(q, 11.6, 9); mastOf(q, -22, 6); for (const x of [-20, -11, 7]) for (const sd of [-1, 1]) q.turret(x, sd * 7.4, sd * 1.2, 0.42, 2); if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
     },
     // a missile submarine (Ohio): the hatches of its tubes aft of the sail
     war2: function (q) {
@@ -24426,7 +24579,7 @@ G.OBEN_FNS.push(function () {
     },
     war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
     // an air defence cruiser (Ticonderoga): long rows of launch cells, flat radars, close-in guns
-    war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
+    war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); fore(q, 27, 3.4, 9); for (const sd of [-1, 1]) rhib(q, -10, sd * 6.2); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
     // a radar ship (Howard O. Lorenzen): the domes
     war5: function (q) { hullOf(q, 81, 8, 24, 0.86); padOf(q, -34, 4.4); q.rect(-25, -5, 26, 10, 0xaab5c2, 5); q.dome(-6, 0, 7.4, 6, 0xf4f5f4); q.dome(-20, 0, 4.6, 6, 0xf4f5f4); bridgeOf(q, 13, 14, 11); q.dome(23, 0, 2.6, 4, 0xf4f5f4); q.rect(9, -2, 2, 4, OWNER, 13); },
     fighter: function (q) { jetOf(q, 45, K.steel); },
@@ -24520,15 +24673,75 @@ G.OBEN_FNS.push(function () {
   O.build = function (kind, s, o, still) {
     o = o || {}; if (kind === 'city') { const q = city(s, o); if (still) O.still(q.p, q.meta); return q; }
     const P = sheet(kind, s, kind === 'port', !!(o.land && o.land.wood)), land = o.land, sd = o.seed | 0, r = rng(sd * 31 + 7), dir = o.dir || 0, own = o.seed !== undefined;
-    P.land = o.type | 0; P.lc = land && land.col >= 0 ? land.col : -1; P.wild = !!land;
+    P.stage = s; P.land = o.type | 0; P.lc = land && land.col >= 0 ? land.col : -1; P.wild = !!land;
     const meta = { kind: kind, s: s, dir: dir, mx: 1, my: 1, rot: 0 };
     if (own && r() < 0.5) { if (kind === 'port' && dir % 2) meta.my = P.my = -1; else meta.mx = P.mx = -1; }
     const t = r(), q4 = Math.floor(r() * 4) * Math.PI / 2; if (own && TURN[kind]) { let a = lieOf(land, 160, r, o.type | 0).a; if (meta.mx < 0) a = -a; if (TURN[kind] < 1) { a = a % (Math.PI / 2); if (a > Math.PI / 4) a -= Math.PI / 2; if (a < -Math.PI / 4) a += Math.PI / 2; meta.rot = Math.max(-TURN[kind], Math.min(TURN[kind], a)); } else meta.rot = a + q4 + (t - 0.5) * 0.3; }
     P.at(0, 0, dir * Math.PI / 2 + meta.rot, () => PL[kind](P, s, meta, o)); if (still) O.still(P, meta);
     if (meta.gates) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.gates = meta.gates.map((q) => [meta.mx * (c * q[0] - n * q[1]), meta.my * (n * q[0] + c * q[1])]); }
+    if (meta.berths) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.berths = meta.berths.map((q) => { const b = q[1] + q[2] / 2; return [meta.mx * (c * q[0] - n * b), meta.my * (n * q[0] + c * b), q[2] / 2]; }); }
     P.flip(); if (land) settle(P, land, P.land, sd, kind === 'site' ? 0 : kind === 'cloak' ? 1 : 2 + s * 0.6 + (o.mid | 0) * 2, kind);
-    return { p: P, meta: meta };
+    meta.flag = roofOf(P, own ? kind : ''); return { p: P, meta: meta };
   };
+  // where the flag of its owner flies (src/06p_rework.js, `banner`): the roof nearest the middle that holds a pole
+  function roofOf(P, kind) {
+    if (!kind || kind === 'cloak' || kind === 'site') return null; const w = P.w; let best = 1e9, at = null;
+    for (let y = 14; y < P.h - 14; y += 3) for (let x = 14; x < w - 22; x += 3) {
+      const z = P.Z[y * w + x]; if (z < 3 || z > 16) continue; const d = Math.hypot(x - P.cx, y - P.cy); if (d >= best) continue;
+      let ok = true; for (let v = -3; v <= 3 && ok; v += 3) for (let u = -3; u <= 3; u += 3) if (Math.abs(P.Z[(y + v) * w + x + u] - z) > 2.4) { ok = false; break; } if (ok) { best = d; at = [x - P.cx, y - P.cy]; }
+    }
+    return at;
+  }
+  // The land a town stands in goes on inside it (Lenno, 25.12.2026: «that they really sit in the terrain, in the forest,
+  // on a mountain, by the sea»). H: the heights: dry stone walls along the slope hold up terraces, with vines on the warm
+  // side; wood: stacks of logs, a saw bench, a raised hide at the edge of the clearing; wet: jetties with boats, a strip
+  // of beach with parasols, nets drying, a small light at the end of the longest one
+  function terraces(P, H, D, seed, T, R, wet, stop) {
+    const w = P.w, n = 2 * H.n + 1, at = (x, y) => { const u = Math.max(0, Math.min(n - 1.01, x / O.SP / H.d + H.n)), v = Math.max(0, Math.min(n - 1.01, y / O.SP / H.d + H.n)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * n + i; return (H.h[k] * (1 - a) + H.h[k + 1] * a) * (1 - b) + (H.h[k + n] * (1 - a) + H.h[k + n + 1] * a) * b; };
+    let lo = 1e9, hi = -1e9; for (let y = -R; y <= R; y += 8) for (let x = -R; x <= R; x += 8) if (x * x + y * y < R * R) { const q = at(x, y); lo = Math.min(lo, q); hi = Math.max(hi, q); }
+    if (hi - lo < stop) return 0; const st = Math.max((hi - lo) / 9, stop / 4), wall = P.tint(T === 1 ? 0xc79a63 : T === 2 ? 0x9aa6b8 : 0xb3a998, 0.25), dark = tone(wall, -0.26); let c = 0;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const i = (P.cy + y) * w + P.cx + x, d = D[i]; if (d < 1.5 || d > 20 || x * x + y * y > (R - 3) * (R - 3) || P.occ[i] || P.Z[i] > 0 || wet(x, y) || noise(x * 0.05 + 80, y * 0.05 + 80, seed + 21) < 0.36) continue;
+      const h0 = at(x, y), q = h0 / st, k = Math.floor(q); let edge = 0; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (Math.floor(at(x + a, y + b) / st) < k) edge = 1; else if (!edge && Math.floor(at(x + a, y + b) / st) > k) edge = 2;
+      if (edge === 1) { P.C[i] = hash(x, y, 31) < 0.3 ? tone(wall, 0.2) : wall; P.A[i] = 255; P.Z[i] = 1.6; c++; } else if (edge === 2) { P.C[i] = dark; P.A[i] = 255; c++; }
+      else if (T !== 2 && noise(x * 0.03 + 20, y * 0.03 + 20, seed + 22) > 0.56) { const f = (q - k) * 5; if (f - Math.floor(f) < 0.36 && hash(x, y, 33) < 0.86) { P.C[i] = [0x6f8f3c, 0x9a8f4a][T]; P.A[i] = 235; P.Z[i] = 1; } }
+    }
+    return c;
+  }
+  function woodside(P, land, D, seed, R, wet) {
+    const wood = woodIn(land), r = rng(seed * 19 + 3), w = P.w;
+    for (let i = 0, n = 0; i < 220 && n < 3 + R / 40; i++) {
+      const x = Math.round((r() - 0.5) * 2 * R), y = Math.round((r() - 0.5) * 2 * R), d = D[(P.cy + y) * w + P.cx + x]; if (Math.hypot(x, y) > R - 8 || d < 7 || d > 17 || !wood(x, y) || wet(x, y)) continue; const a = r() * 3.1; if (!P.free(x, y, 15, 9, a, 0.5)) continue; P.take(x, y, 15, 9, a);
+      const k = n++ % 3; P.at(x, y, a, () => {
+        if (k < 2) for (let j = 0; j < 4; j++) { P.rect(-5, -4 + j * 2, 10, 1.7, j % 2 ? 0x9a6b3f : 0x83572f, 1.8 + (j === 1 || j === 2 ? 1.2 : 0)); P.rect(4.4, -4 + j * 2, 1, 1.7, 0xe0bd84, 2.2 + (j === 1 || j === 2 ? 1.2 : 0)); }
+        else { P.rect(-2.6, -2.6, 5.2, 5.2, 0x7a5330, 9); P.hip(0, 0, 4.6, 4.6, 10, 0x5b6b3a); P.rect(2.6, -0.6, 5, 1.2, 0x9a6b3f, 4); }
+      });
+    }
+  }
+  function waterfront(P, land, seed, R, T, s, wet) {
+    const r = rng(seed * 23 + 9), w = P.w, ends = []; let n = 0; const most = s < 2 ? 2 : s < 5 ? 3 : 4;
+    const built = (x, y) => { for (let a = 0; a < 6.2; a += 0.5) for (const d of [8, 16, 24, 32]) { const i = Math.round(P.cy + y + Math.sin(a) * d) * w + Math.round(P.cx + x + Math.cos(a) * d); if (P.Z[i] > 1.5) return true; } return false; };
+    for (let i = 0; i < 900 && n < most; i++) {
+      const a = r() * TAU, d = r() * (R - 20); let x = Math.round(Math.cos(a) * d), y = Math.round(Math.sin(a) * d); if (wet(x, y)) continue;
+      const b = Math.floor(r() * 4) * Math.PI / 2, ux = Math.round(Math.cos(b)), uy = Math.round(Math.sin(b)); for (let k = 0; k < 15 && !wet(x + ux * 4, y + uy * 4); k++) { x += ux * 3; y += uy * 3; }   // on to the shore
+      if (!wet(x + ux * 4, y + uy * 4) || ends.some((q) => Math.hypot(q[0] - x, q[1] - y) < 26) || !built(x, y)) continue;
+      let l = 0; while (l < 60 && wet(x + ux * (l + 4), y + uy * (l + 4)) && wet(x + ux * (l + 4) - uy * 9, y + uy * (l + 4) + ux * 9) && wet(x + ux * (l + 4) + uy * 9, y + uy * (l + 4) - ux * 9)) l += 2; if (l < 34) continue;
+      const len = Math.min(l - 14, 15 + Math.floor(r() * 3) * 5, R - 4 - Math.hypot(x, y)); if (len < 12) continue; ends.push([x, y]); const first = n++ === 0;
+      P.at(x, y, b, () => {
+        P.rect(-3, -1.6, len + 3, 3.2, (u) => Math.floor(u) % 3 ? 0xc9a572 : 0xa9835a, 1.6, { occ: 1 }); for (let u = 3; u < len; u += 5) for (const sd of [-1, 1]) P.rect(u, sd * 2 - 0.5, 1, 1, 0x6b4a30, 2.4, { occ: 1 });
+        if (s >= 3 && len > 16) P.rect(len - 2.6, -7, 2.6, 14, 0xc9a572, 1.6, { occ: 1 });
+        for (let u = 7; u < len - 3; u += 7) for (const sd of [-1, 1]) if (r() < 0.75) P.boat(u, sd * 5.4, sd * Math.PI / 2, 7 + r() * 2, [0xc94b36, 0x3e6fc4, K.white, 0xd99a35, OWNER][Math.floor(r() * 5)], r() < 0.3);
+        if (first && s >= 1) { P.disc(len - 1, 0, 1.8, K.white, 8); P.disc(len - 1, 0, 1, 0xd8412f, 9); }
+      });
+    }
+    // the beach: sand where no quay is, parasols on it
+    const sea = (x, y) => { let k = 0; for (let j = -24; j <= 24; j += 8) for (let i = -24; i <= 24; i += 8) if (wet(x + i, y + j)) k++; return k > 13; };   // (no beach on a river: of 49 places round it)
+    if (T === 2) return; const sand = P.tint(K.sand, 0.12), dk = P.tint(K.sandD, 0.12); let m = 0;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const i = (P.cy + y) * w + P.cx + x; if (x * x + y * y > (R - 4) * (R - 4) || wet(x, y) || P.occ[i] || P.Z[i] > 0) continue; const e = 5 * noise(x * 0.06 + 50, y * 0.06 + 50, seed + 41) + 1.5; let near = false; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (wet(x + Math.round(a * e), y + Math.round(b * e))) near = true; if (!near || !(wet(x + 26, y) || wet(x - 26, y) || wet(x, y + 26) || wet(x, y - 26)) || !sea(x, y)) continue;
+      P.C[i] = hash(x, y, 44) < 0.12 ? dk : sand; P.A[i] = 255; if (m < 12 && hash(x, y, 45) < 0.008 && !wet(x + 3, y) && !wet(x, y + 3)) { m++; P.disc(x, y, 2.1, (dx, dy) => (Math.atan2(dy, dx) * 1.9 + 9 | 0) % 2 ? K.white : [0xd8412f, 0x3e8fc4, 0xe8b83a][m % 3], 3); }
+    }
+  }
   const wetIn = (land) => { const w = land && land.wet; if (!w) return () => false; const q = w.R, n = 2 * q + 1; return (x, y) => { const u = Math.floor(x / O.SP), v = Math.floor(y / O.SP); return u < -q || v < -q || u > q || v > q || !!w.m[(v + q) * n + u + q]; }; };
   const woodIn = (land) => { const f = land && land.wood; if (!f) return () => 0; const q = f.R, n = 2 * q + 1; return (x, y) => { const u = Math.floor(x / O.SP), v = Math.floor(y / O.SP); return u < -q || v < -q || u > q || v > q ? 0 : f.m[(v + q) * n + u + q]; }; };
   // the colours of the trees: the forest's there, else a little of the land's
@@ -24604,6 +24817,16 @@ G.OBEN_FNS.push(function () {
     }
     for (let j = 0, n = 0; j < 160 && n < 5; j++) { const x = Math.round((r() - 0.5) * (w - 40)), y = Math.round((r() - 0.5) * (h - 40)), i = (P.cy + y) * w + P.cx + x; if (D[i] < 9 || D[i] > 24 || S[i] < 4 || S[i] > 13) continue; const a = r() * 6.3; if (!P.free(x, y, 11, 6, a, 1)) continue; P.take(x, y, 11, 6, a); if (T === 1 || r() < 0.6) P.boat(x, y, a, 10, [OWNER, K.white, K.roofB][Math.floor(r() * 3)]); else for (let q = 0; q < 4; q++) P.disc(x + (r() - 0.5) * 9, y + (r() - 0.5) * 6, 1.3 + r() * 1.4, 0x9a968c, 1.6); n++; }
   }
+  // the water before a harbour: a red and a green buoy, a tug, fishing boats at anchor, a diving raft
+  function roads(P, seed, wet, s) {
+    const r = rng(seed * 29 + 5), w = P.w, h = P.h, most = 3 + Math.min(6, s); let n = 0;
+    for (let i = 0; i < 400 && n < most; i++) {
+      const x = Math.round((r() - 0.5) * (w - 40)), y = Math.round((r() - 0.5) * (h - 40)); let ok = P.free(x, y, 30, 22, 0, 0) && !(P.berths && P.berths.some((q) => Math.hypot(q[0] - x, q[1] - y) < q[2] + 22)); for (const [a, b] of [[-14, -10], [14, -10], [-14, 10], [14, 10], [0, 0]]) if (!wet(x + a, y + b) || P.C[(P.cy + y + b) * w + P.cx + x + a] >= 0) ok = false; if (!ok) continue;
+      const k = n++; if (k < 2) { P.disc(x, y, 2.2, k ? 0x2f9c5a : 0xd8412f, 4); P.disc(x, y, 0.9, K.white, 6); }
+      else if (k === 2 && s > 2) P.at(x, y, r() * TAU, () => { P.poly([9, 0, 5, -4, -8, -4, -9, 0, -8, 4, 5, 4], 0x2c3344, 2); P.poly([7, 0, 4, -3, -7, -3, -7, 3, 4, 3], 0xb8452f, 2.4); P.rect(-1, -2.4, 5, 4.8, K.white, 6); P.disc(-3.4, 0, 1.4, OWNER, 8); });
+      else P.boat(x, y, r() * TAU, 8 + r() * 6, [0x3e6fc4, 0xc94b36, 0x4f9a45, OWNER, 0xd99a35][Math.floor(r() * 5)], r() < 0.45);
+    }
+  }
   function settle(P, land, T, seed, bits, kind) {
     const w = P.w, h = P.h, wet = wetIn(land), r = rng(seed * 13 + 5), W = 13; let D = farOf(P, wet);
     const L = BITS[kind] || BITS.site; let n = 0; for (let i = 0; i < 260 && n < bits; i++) {   // beside the paved ground, not out in the land
@@ -24615,7 +24838,7 @@ G.OBEN_FNS.push(function () {
     const soil = T === 2 ? 0xd4dce8 : T === 1 ? 0xd2b27a : 0xa3966a, c0 = P.tint(soil, 0.55), c1 = P.tint(soil, 0.78);
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (P.C[i] >= 0 || d >= W || d <= 0) continue; const X = x - P.cx, Y = y - P.cy; if (wet(X, Y)) continue; const k = 1 - d / (W * (0.35 + 0.85 * noise(X * 0.09 + 70, Y * 0.09 + 70, seed + 9))); if (k <= 0) continue; P.C[i] = hash(X, Y, 8) < 0.06 ? c0 : k > 0.55 ? c0 : c1; P.A[i] = Math.round(215 * Math.min(1, k * 1.5)); }
 const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y); return X > 4 && Y > 4 && X < w - 9 && Y < h - 9; };
-    if (kind === 'port' && land.wet && T !== 2) shore(P, D, seed, wet, T);
+    if (kind === 'port' && land.wet) { if (T !== 2) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
     if (FENCED[kind]) fence(P, D, wet);
     clearing(P, land, D, seed, P.tint(G0[T][0], 0.8), c0, at); grow(P, land, T, seed, (x, y) => at(x, y) && D[Math.round(P.cy + y) * w + Math.round(P.cx + x)] > 2.6, 1, D);
   }
@@ -24651,7 +24874,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
   };
 
   // ---------------------------------------------------------------- air base
-  PL.airfield = function (P, s, M) {
+  PL.airfield = function (P, s, M, o) {
     const hw = P.W2 - 4, rw = s === 0 ? 16 : s < 5 ? 20 : 24, two = s >= 6;
     const strip = (y, w, dirt) => {
       if (dirt) { P.rect(-hw, y - w / 2, 2 * hw, w, (u, v) => { const q = noise(u * 0.12, v * 0.25, 3); return Math.abs(v - y) > w / 2 - 1.5 && q < 0.5 ? -1 : q > 0.62 ? 0xc3a779 : q < 0.3 ? 0xa98d60 : 0xb69a6c; }, 0, { occ: 1 }); for (let x = -hw + 6; x < hw - 4; x += 16) for (const e of [y - w / 2, y + w / 2 - 1.5]) P.rect(x, e, 3, 1.5, K.white, 0.5); return; }
@@ -24691,6 +24914,27 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 5) for (let i = 0; i < Math.min(3, s - 4); i++) P.at(hw - 9, ay0 - 14 + i * 21, Math.PI / 2, () => { P.hangar(0, 0, 15, 17, 6, 0x6ba04a, false); P.rect(-6, 8.5, 12, 3, K.conc2, 0); });
     if (s >= 8) for (const x of [-hw * 0.72, -hw * 0.17, hw * 0.33]) { P.rect(x - 15, 26, 30, 17, K.conc, 0, { occ: 1 }); P.hangar(x, 33, 22, 14, 7, 0x4b5164); }
     if (s >= 1) for (const [x, y] of [[jx + 20, ay1 - 4], [ax0 + 30, ay1 - 4]].slice(0, s >= 4 ? 2 : 1)) P.truck(x, y, 0, K.yel, 9);
+    // the other side of the runway: every field its own (Lenno, 25.12.2026: «more RNG, more beautiful»): a loop with earth
+    // shelters, a row of helicopters, a fire station, an old plane on show, a store of bombs, a windsock
+    if (o && o.seed !== undefined && s >= 1) {
+      const R = rng((o.seed | 0) * 41 + 13), L = ['loop', 'heli', 'fire', 'show', 'bombs', 'beacon'], y0 = two ? y2 / 2 + 1 : rw / 2 + 24, used = []; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), q = L[i]; L[i] = L[j]; L[j] = q; }
+      const W = { loop: 74, heli: 62, fire: 34, show: 26, bombs: 44, beacon: 18 }, stop = Math.min(5, 1 + Math.ceil(s / 2)); let n = 0;
+      if (!two) P.dash(-hw + 30, rw / 2 + 5, hw - 30, rw / 2 + 5, 1, K.yel, 1, 13, 0.4);
+      for (const k of L) {
+        const w = W[k]; if (n >= stop || (two && k === 'loop')) continue;
+        for (let i = 0; i < 24; i++) {
+          const x = Math.round((R() - 0.5) * 2 * (hw - w / 2 - 6)); if (used.some((q) => Math.abs(q[0] - x) < (q[1] + w) / 2 + 5) || (two && cx.some((c) => Math.abs(c - x) < w / 2 + 6)) || (s >= 8 && [-hw * 0.72, -hw * 0.17, hw * 0.33].some((c) => Math.abs(c - x) < w / 2 + 18))) continue;
+          used.push([x, w]); n++;
+          if (k === 'loop') { taxi(x - 32, rw / 2, x - 26, y0 + 8); taxi(x - 26, y0 + 8, x + 26, y0 + 8); taxi(x + 26, y0 + 8, x + 32, rw / 2); tline(x - 26, y0 + 8, x + 26, y0 + 8); for (const u of [-20, 0, 20]) { P.rect(x + u - 6, y0 + 10, 12, 7, K.conc2, 0, { occ: 1 }); P.hangar(x + u, y0 + 20, 16, 13, 6, 0x6ba04a, false); } }
+          else if (k === 'heli') { P.rect(x - 30, y0 - 9, 60, 18, K.conc, 0, { occ: 1 }); for (const u of [-20, 0, 20]) { P.pad(x + u, y0, 8); if (R() < 0.7) P.heli(x + u, y0, R() * 6.2, 14, R() < 0.5 ? K.olive : K.steelL); } }
+          else if (k === 'fire') { P.rect(x - 16, y0 - 9, 32, 18, K.conc, 0, { occ: 1 }); P.flat(x, y0 + 4, 28, 9, 6, 0xb8452f, { rim: K.white }); P.rect(x + 9, y0 + 1, 4, 4, K.white, 13); for (const u of [-9, 0, 9]) P.truck(x + u, y0 - 5, -Math.PI / 2, K.red, 9); }
+          else if (k === 'show') { P.disc(x, y0, 11, K.conc2, 0, { occ: 1 }); P.disc(x, y0, 9, P.tint(K.grassL, 0.3), 0); P.jet(x, y0, -0.8, 15, OWNER, 3); for (const u of [-1, 1]) P.tree(x + u * 11, y0 + 8, 2.6, P.land); }
+          else if (k === 'bombs') for (const u of [-13, 0, 13]) { P.disc(x + u, y0, 6.6, P.tint(K.grassD, 0.5), 3, { occ: 1 }); P.rect(x + u - 3, y0 - 1.6, 6, 3.4, 0x5a6473, 4); }
+          else { P.disc(x, y0, 6, K.conc, 0, { occ: 1 }); P.rect(x - 1.4, y0 - 1.4, 2.8, 2.8, K.red, 12); P.sock(x + 6, y0 - 6); }
+          break;
+        }
+      }
+    }
     // the road and cars behind the terminal, trees round the rim
     if (s >= 3) { P.road([ax1 - 40, ay0 - 28, ax1 + 8, ay0 - 28], 6, { dash: false }); for (let i = 0; i < 7; i++) P.at(ax1 - 36 + i * 5.4, ay0 - 28, Math.PI / 2, () => P.rect(-2.2, -1.4, 4.4, 2.8, [K.white, 0x3e6fc4, K.red, K.navy, K.yel, K.white, 0x3e6fc4][i], 1.6)); }
     P.trees(26 + s * 5, -P.W2, -P.U, P.W2, ay0 - 6, 31 + s, 0, 4); P.trees(10 + s * 3, -P.W2, rw / 2 + 4, P.W2, P.D + 4, 57 + s, 0, 3.6);
@@ -25108,10 +25352,10 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     for (let i = 0; i < 60 + s * 8; i++) { const a = r() * TAU, d = R * (0.5 + r() * 0.48), x = Math.cos(a) * d, y = Math.sin(a) * d; if (d < R - 6 && P.C[Math.floor(P.cy + y) * P.w + Math.floor(P.cx + x)] >= 0 && r() < 0.3 && P.free(x, y, 9, 7, 0, 1)) { const a2 = L0.a + (r() < 0.5 ? 0 : Math.PI / 2); P.take(x, y, 9, 7, a2); home(x, y, 9, 7, a2); } }
     if (land) wild(2.4); else P.trees(T === 1 ? 20 + s * 4 : 40 + s * 14, -R * 0.94, -R * 0.94, R * 0.94, R * 0.94, 5 + s + seed, T, T === 1 ? 4 : 3.5);
     return end();
-    function wild(thin) { const D = farOf(P, wetAt); if (s < 2) yards(P, D, seed, gr, wetAt); const at = (x, y) => { const q = R * (0.86 + 0.26 * (noise(x * 0.04 + 60, y * 0.04 + 60, seed) - 0.5)); return x * x + y * y < q * q; }; clearing(P, land, D, seed, gr[0], gr[1], at); grow(P, land, T, seed, at, thin, D); }
+    function wild(thin) { const D = farOf(P, wetAt); if (s < 2) yards(P, D, seed, gr, wetAt); const at = (x, y) => { const q = R * (0.86 + 0.26 * (noise(x * 0.04 + 60, y * 0.04 + 60, seed) - 0.5)); return x * x + y * y < q * q; }; clearing(P, land, D, seed, gr[0], gr[1], at); if (H) terraces(P, H, D, seed, T, R, wetAt, O.STEEP * 1.6); if (land.wood && T !== 1) woodside(P, land, D, seed, R, wetAt); if (wet) waterfront(P, land, seed, R, T, s, wetAt); grow(P, land, T, seed, at, thin, D); }
     function end() {
       for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const i = y * P.w + x; if (P.C[i] >= 0 && P.Z[i] === 0) { const dx = x - P.cx, dy = y - P.cy; if (wetAt(dx, dy) && P.occ[i] !== 1) P.C[i] = -1; else if (dx * dx + dy * dy > (R + 1) * (R + 1)) P.C[i] = -1; } }
-      return { p: P, meta: M };
+      M.flag = land ? roofOf(P, 'city') : null; return { p: P, meta: M };
     }
   }
   function oval(a, b, n) { const q = []; for (let i = 0; i < n; i++) q.push(Math.cos(i / n * TAU) * a, Math.sin(i / n * TAU) * b); return q; }
@@ -25269,35 +25513,44 @@ G.OBEN_FNS[1]();
   W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
   const SIGNS = new Map(), DOT = { trade0: 2.7, trade1: 3.2, trade2: 3.9 };
-  // (27.12.2026: drawn anew with the other signs, src/06u_zeichen.js: from above, a dark edge, one side in the shade, the class
-  // told by outline and mark: three turrets, two turrets, a sail, an angled deck, a cross, a dish)
-  const HULL = function (l, b, st) { return [l, 0, l * 0.72, -b * 0.62, l * 0.36, -b, -l * 0.8, -b, -l, -b * st, -l, b * st, -l * 0.8, b, l * 0.36, b, l * 0.72, b * 0.62]; };
+  const HULL = function (l, b, st) { return [l, 0, l * 0.45, -b, -l, -b * st, -l, b * st, l * 0.45, b]; };
   const FORM = {
-    boat: [5.6, 0, 2, -2.9, -4.4, -2.9, -4.4, 2.9, 2, 2.9], war0: HULL(9.6, 3, 0.8), war1: HULL(13, 4.1, 0.7), war2: [9, 0, 7.6, -1.7, 4, -2.3, -5, -2.1, -8, -0.9, -9.4, -2.7, -10, -2.7, -9.6, 0, -10, 2.7, -9.4, 2.7, -8, 0.9, -5, 2.1, 4, 2.3, 7.6, 1.7],
-    war3: [14.6, -1.6, 14.6, 3.6, 12, 4.6, -13.4, 4.6, -14.6, 3.4, -14.6, -3, -6.4, -6.2, 3, -6.2, 6.6, -2.8, 13.4, -2.6], war4: HULL(10, 3.2, 0.9), war5: HULL(9.4, 3.2, 0.9),
-    fighter: [8.4, 0, 3, -1.3, -3.4, -6, -5.2, -6, -3.8, -1.7, -7, -3.4, -7, 3.4, -3.8, 1.7, -5.2, 6, -3.4, 6, 3, 1.3], stealth: [5.6, 0, -4, -9.6, -5.8, -8.2, -3.8, -5.6, -5.6, -3, -3.6, 0, -5.6, 3, -3.8, 5.6, -5.8, 8.2, -4, 9.6],
-    bomber: [9.6, 0, 7, -1.4, 3.4, -1.4, -2, -9, -4.2, -9, -1.8, -1.6, -6, -1.3, -7.6, -3.6, -9, -3.6, -8.2, 0, -9, 3.6, -7.6, 3.6, -6, 1.3, -1.8, 1.6, -4.2, 9, -2, 9, 3.4, 1.4, 7, 1.4],
-    recon: [6.6, 0, 2.4, -1, 1.6, -8.8, -0.8, -8.8, -1, -0.9, -5, -0.7, -5.6, -2.8, -6.8, -2.8, -6.4, 0, -6.8, 2.8, -5.6, 2.8, -5, 0.7, -1, 0.9, -0.8, 8.8, 1.6, 8.8, 2.4, 1], cargo: [8.4, 0, 6.6, -1.8, 2.6, -1.8, 0.4, -9, -1.8, -9, -1.4, -1.8, -6, -1.2, -7, -3.8, -8.4, -3.8, -7.8, 0, -8.4, 3.8, -7, 3.8, -6, 1.2, -1.4, 1.8, -1.8, 9, 0.4, 9, 2.6, 1.8, 6.6, 1.8]
+    boat: [4.6, 0, -3.6, -3.4, -2, 0, -3.6, 3.4], war0: HULL(8, 2.9, 0.8), war1: HULL(11, 3.4, 0.85), war2: HULL(7.6, 2.2, 0.25), war3: [13, -1.8, 13, 3.8, -13, 3.8, -13, -2.8, -6, -5.2, 3.5, -5.2, 7, -1.8], war4: HULL(8.4, 2.9, 0.8), war5: HULL(8, 2.9, 0.8),
+    fighter: [6, 0, -4.4, -4, -2.6, 0, -4.4, 4], stealth: [4, 0, -3.6, -7, -1.6, 0, -3.6, 7], bomber: [7.4, 0, 3.4, -1.1, -1.6, -7, -3, -7, -1, -1.2, -5.4, -1, -7, -2.8, -7, 2.8, -5.4, 1, -1, 1.2, -3, 7, -1.6, 7, 3.4, 1.1], recon: [5, 0, 1.4, -0.8, 0.6, -6.6, -0.8, -6.6, -0.9, -0.7, -4.6, -2, -4.6, 2, -0.9, 0.7, -0.8, 6.6, 0.6, 6.6, 1.4, 0.8], cargo: [6.6, 0, 5, -1.4, 1.4, -1.4, -0.4, -7, -2, -7, -1.4, -1.4, -5, -1, -6.4, -3, -6.4, 3, -5, 1, -1.4, 1.4, -2, 7, -0.4, 7, 1.4, 1.4, 5, 1.4]
   };
   // the mark: points [x, y, r] and strokes [x0, y0, x1, y1]
-  const MARKS = { boat: [[-1, 0, 1.1]], war0: [[3.4, 0, 1.3], [3.4, 0, 6.6, 0], [-3.8, 0, 1.3], [-0.4, -1.1, -0.4, 1.1]], war1: [[6.4, 0, 1.5], [6.4, 0, 10, 0], [2, 0, 1.5], [-7, 0, 1.5], [-7, 0, -10.6, 0], [-2.6, -1.6, -2.6, 1.6]], war2: [[1.4, 0, 3.6, 0]], war3: [[-12.6, 1.4, 5.4, -4.4], [-11.8, 3, 12.4, 1.2]], war4: [[-4.6, 0, 1.8, 0], [-1.4, -2.2, -1.4, 2.2]], war5: [[-3, -2.2, -3, 2.2], [-3, 0, 2, 0], [2, 0, 1]], bomber: [[5.4, 0, 0.8]], fighter: [[3, 0, 0.8]], recon: [[2.6, 0, 0.8]], cargo: [[5, 0, 0.8]] };
+  const MARKS = { war0: [[0.6, 0, 1.3]], war1: [[5, 0, 1.4], [0.6, 0, 1.4], [-5.6, 0, 1.4]], war3: [[-10.6, 0.4, 7.6, -2.7], [-10, 1.9, 10.6, 1.9]], war4: [[-3.4, 0, 0.9, 0], [-1.2, -1.7, -1.2, 1.7]], war5: [[-3, -2, -3, 2], [-3, 0, 1.6, 0], [1.6, 0, 0.9]] };
   function sign(ctx, kind, p, x, y, a, dpr, al) {
     const dot = DOT[kind], d = dot ? 0 : dirOf(a, 32), key = kind + d + '/' + dpr + '/' + ownKey(p); let cv = SIGNS.get(key);
     if (!cv) {
-      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(17 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'), w = d / 32 * TAU; cv.width = cv.height = n;
+      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(15 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'); cv.width = cv.height = n;
       const l = (p.r * 0.3 + p.g * 0.59 + p.b * 0.11) / 255, up = l < 0.45 ? 0.35 : 0.12, col = 'rgb(' + [p.r, p.g, p.b].map(function (v) { return Math.round(v + (255 - v) * up); }) + ')';
-      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(w); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; const f = new Path2D();
-      if (dot) f.arc(0, 0, dot, 0, TAU); else { const F = FORM[kind] || FORM.war0; for (let i = 0; i < F.length; i += 2) f.lineTo(F[i], F[i + 1]); f.closePath(); }
-      c.lineWidth = 3; c.stroke(f); c.fill(f);
-      if (kind === 'war2' || kind === 'stealth') { c.fillStyle = 'rgba(11,20,29,.5)'; c.fill(f); }   // meant to be unseen: darker
-      c.save(); c.clip(f); const low = Math.sin(Math.PI / 4 - w) >= 0 ? 1 : -1; c.fillStyle = 'rgba(11,20,29,.3)'; c.fillRect(-20, low > 0 ? 0 : -20, 40, 20); c.restore();   // the side away from the light
-      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.2; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
+      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(d / 32 * TAU); c.lineJoin = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; c.beginPath();
+      if (dot) c.arc(0, 0, dot, 0, TAU); else { const f = FORM[kind] || FORM.war0; for (let i = 0; i < f.length; i += 2) c.lineTo(f[i], f[i + 1]); c.closePath(); }
+      c.lineWidth = 2.4; c.stroke(); c.fill();
+      if (kind === 'war2') { c.fillStyle = 'rgba(11,20,29,.55)'; c.fill(); }   // a submarine: darker
+      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.1; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
       SIGNS.set(key, cv);
     }
     const g0 = ctx.globalAlpha, w = cv.width / dpr; ctx.globalAlpha = g0 * al; ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y - w / 2, w, w); ctx.globalAlpha = g0;
   }
 
   // ---------------------------------------------------------------- ships: what moves on them
+  // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
+  // near, boats before all, and fire short bursts: rounds as bright dashes, a flicker at the muzzle, spray at the end
+  const CIWS = { war0: [[16.6, 0], [-14.8, 0]], war1: [[-27, -5], [-27, 5]], war4: [[-3.6, 0], [14, 0]] }, NEAR = 26;
+  function closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now) {
+    const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dx = tg ? ((tg.vx === undefined ? tg.x : tg.vx) - u.vx) / g.S : 0, dy = tg ? ((tg.vy === undefined ? tg.y : tg.vy) - u.vy) / g.S : 0, d = Math.hypot(dx, dy), on = !!tg && d < NEAR && tg.type !== UT.CITY, S = state(u);
+    CIWS[kind].forEach(function (q, i) {
+      const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
+      thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
+      const t = (now + u.id * 517 + i * 1300) % 2600; if (!on || t > 620 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
+      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = '#ffe2a0'; ctx.beginPath();
+      const m = Math.max(7, Math.min(22, Math.round(L / (13 * U)))); for (let k = 0; k < m; k++) { const f = (now / 420 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 420 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
+      if (rnd(Math.floor(now / 45), i) > 0.4) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
+      puff(ctx, x + c * L + (rnd(Math.floor(now / 90), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 90), 4) - 0.5) * 7 * U, 2.4, 0.5, 0, U, dpr); ctx.globalAlpha = g0;
+    });
+  }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     const far = farOf(zz), al0 = ctx.globalAlpha;
@@ -25321,7 +25574,8 @@ G.OBEN_FNS[1]();
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
-    if (kind === 'war4') for (const q of [-3.6, 14]) thing(ctx, 'ciws', X(q, 0), Y(q, 0), a + Math.sin(now / 2600 + u.id + q) * 1.2, 32, null, U * 0.7, dpr);
+    if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
+    if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
     ctx.imageSmoothingEnabled = true;
     return L;
   };
@@ -25362,7 +25616,7 @@ G.OBEN_FNS[1]();
   function parked(ctx, g, f, x, y, a, zz, dpr, now) {
     const h = f && f.hold; if (!h) return; if (now - h.seen < 120) return;
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
-    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * 0.55; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
+    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * R.LOW; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }
   W.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     const k = farOf(zz), al = ctx.globalAlpha; if (k < 1) { sign(ctx, PL[u.type] || 'fighter', u.owner, x, y, fl.a, dpr, 1 - k); if (k <= 0) return 0; ctx.globalAlpha = al; }
@@ -25387,7 +25641,7 @@ G.OBEN_FNS[1]();
   // where a rocket leaves its silo: a cruise or short-range missile the truck on its yard (raised at its tail),
   // the great ones the holes in turn; kept, so that lid, truck, smoke and rocket belong together
   const TEL = UT ? new Set([UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO]) : new Set();
-  W.muzzle = function (g, v, u) {
+  W.hole = function (g, v, u) {
     const S = state(v), M = S.last && S.last.meta; if (!M || !M.silos) return null;
     const tel = !!M.tel && TEL.has(u.type), i = tel ? 0 : (S.hole || 0) % M.silos.length, q = tel ? [M.tel[0] - 10 * (M.mx || 1), M.tel[1]] : M.silos[i]; if (!tel) S.hole = i + 1;
     const F = S.fire || (S.fire = []); F.push({ tel: tel, i: i, at: g.ticks - Math.round(u.prog * u.dist / u.speed) }); if (F.length > 12) F.shift();
@@ -25457,6 +25711,16 @@ G.OBEN_FNS[1]();
   // the pictures of the buildings in view asked for ahead, while the page still shows the signs (U as it will be near)
   W.ahead = function (g, L, unit, dpr) { let n = 0; for (const u of L) { const kind = G.PixDraw.kindOf(u); if (!kind || !W.has(kind)) continue; const ty = G.pixCityType(u); if (ty < 0 && kind === 'city') continue; if (!want(g, u, kind, unit / O.SP, dpr, ty, kind === 'city' || kind === 'port' ? G.PixWorld.cityWet(u) : null) && ++n > 6) return; } };
 
+  // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
+  // else the owner's colour
+  function banner(ctx, p, x, y, U, dpr, now) {
+    if (!p) return; const h = Math.max(4.5, Math.min(13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
+    ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
+    const n = 5, sw = w / n; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4), a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
+  }
+  W.banner = banner;
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
   // S-400's turning one, a Minuteman's lid sliding off, a Topol's container rising while it is armed, quay
   // cranes with their trolleys, a lighthouse, a submarine slipping out of its pen, helicopters on their pads
@@ -25470,6 +25734,7 @@ G.OBEN_FNS[1]();
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
     if (kind === 'airfield') planes(); else if (kind === 'port' && M.berths) ships();
     if (e0.f > 2) return;   // (far off: only what is there, nothing that moves)
+    if (M.flag && U > 0.3) banner(ctx, p, x + M.flag[0] * U, y + M.flag[1] * U, U, dpr, now + id * 311);
     if (kind === 'site') {
       if (M.crane) T('jib', M.crane[0], M.crane[1], Math.sin(now / 3100 + id) * 1.3 + 2.6, 48);
       if (near) smoke(-8, 4, 3.4, 1, 3800, 0.3);
@@ -25647,7 +25912,7 @@ G.OBEN_FNS[1]();
   function plan(g, u, s) {
     const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), home = u.leg === 1 || cargo, r = (home ? Math.min(RAD[u.type] * S, 2.2 * S + u.dist * 0.2) : Math.min(RAD[u.type] * S, u.dist * 0.16)) + 1e-6;
     const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home };
-    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S; w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
+    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && (Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S || (s.w && s.w.off)); w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
     if (home && isField(to)) {   // a runway from the side it comes from, unless that costs a loop more than the other end
       const take = function (d) { w.dn = ground(g, to, true, d); w.in = w.dn.run + Math.min(FINAL * S, 3 * S + u.dist * 0.2); w.b = ahead(w.dn, -w.in); w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); return w.d[5]; };
       w.dg = to; const l = take(dx); if (to.type !== UT.WARSHIP && take(-dx) > l * 0.75) take(dx);
@@ -25680,7 +25945,7 @@ G.OBEN_FNS[1]();
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
     const p = placeOn(g, w, q), h = headOf(g, w, q, p);
     s.h = h; s.x = p.x; s.y = p.y;
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (9 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (13 * S)) : u.type === UT.CARGO ? smooth((all - q) / (9 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return placeOn(g, w, q - k); } };
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return placeOn(g, w, q - k); } };
   };
   // Planes whose unit has landed in the simulation but that are still coming in on the screen: draw(u) for each.
   // Only those that were in sight at the end and were not shot down
@@ -25719,15 +25984,19 @@ G.OBEN_FNS[1]();
     }
     const q = HIT.prog, lift = F.lift ? F.lift(n, q) : 0; return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - lift, h: Math.atan2(n.dy - n.sy, n.dx - n.sx) };
   }
+  // 27.12.2026 (Lenno: «it need not fly up right behind it; it may shoot something homing from a distance»): FIRE: how far
+  // off it lets its missile go (fields of OpenFront's map), FLY: the missile's flight, ticks. Then it breaks off in an
+  // arc towards home (OFF: its radius) while the missile finds its own way
+  const FIRE = 21, FLY = 11, OFF = 12;
   function planHunt(g, u, s, n, alpha, now) {
     const S = g.S || 1, f = homeOf(g, u, s), old = s.w && s.w.hunt ? s.w : null, gone = Math.hypot(u.x - u.sx, u.y - u.sy), T = chase(g, u, n), E = then(g, n, T, alpha, now), bomb = n.type === UT.BOMBER, fresh = !old && gone < 14 * S && isField(f);
-    const w = { hunt: true, of: n, nleg: n.leg || 0, up: null, dn: null, run: 0, in: 0, v: u.speed, end: E, v0: old ? s.sp || u.speed : 0, flown: old ? s.q || 0 : 0, t0: fresh ? g.ticks - gone / u.speed : g.ticks + alpha }; w.T = Math.max(1, g.ticks + T - w.t0);
+    const w = { hunt: true, of: n, nleg: n.leg || 0, up: null, dn: null, run: 0, in: 0, v: u.speed, end: E, v0: old ? s.sp || u.speed : 0, flown: old ? s.q || 0 : 0, t0: fresh ? g.ticks - gone / u.speed : g.ticks + alpha }; w.T = Math.max(1, g.ticks + T - w.t0); w.fly = Math.min(FLY, w.T * 0.5); w.T -= w.fly;   // (T: when it fires)
     if (fresh) { w.up = ground(g, f, false, E.x - u.sx); w.ug = f; w.a = w.up; w.run = w.up.run + 3 * S; } else w.a = { x: s.x === undefined ? u.x : s.x, y: s.y === undefined ? u.y : s.y, h: s.h === undefined ? Math.atan2(E.y - u.y, E.x - u.x) : s.h };
     w.o = ahead(w.a, w.run); let best = 1e9;
     for (const r of [4.5, 3.4, 2.5]) {
       // the places to fire from: behind it, astern to either side, abeam; the front only at a price
-      for (const k of bomb ? [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2] : [0]) {
-        const h = E.h + k, b = { x: E.x - Math.cos(h) * (bomb ? 8 : 4.6) * S, y: E.y - Math.sin(h) * (bomb ? 8 : 4.6) * S, h: h }, d = dubins(w.o, b, r * S), l = d[5] * (1 + 0.12 * Math.abs(k)) + (4.5 - r) * 5 * S; if (l < best) { best = l; w.r = r * S; w.d = d; w.b = b; }
+      for (const k of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) {
+        const h = E.h + k, b = { x: E.x - Math.cos(h) * FIRE * S, y: E.y - Math.sin(h) * FIRE * S, h: h }, d = dubins(w.o, b, r * S), l = d[5] * (1 + 0.12 * Math.abs(k)) + (4.5 - r) * 5 * S; if (l < best) { best = l; w.r = r * S; w.d = d; w.b = b; }
       }
       if (w.run + w.d[5] < 1.5 * u.speed * w.T) break;
     }
@@ -25735,16 +26004,25 @@ G.OBEN_FNS[1]();
   }
   function hunt(g, u, alpha, s, now) {
     const S = g.S || 1, n = u.target; let w = s.w;
-    if (n && n.active && (!w || !w.hunt || w.of !== n || (w.nleg !== (n.leg || 0) && s.q > w.run))) w = s.w = planHunt(g, u, s, n, alpha, now);
-    if (!w || !w.hunt) { const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, h = s.h || 0; return { x: x, y: y, a: h, up: 1, dn: 1, gun: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: x - Math.cos(h) * k, y: y - Math.sin(h) * k }; } }; }
+    if (n && n.active && (!w || !w.hunt || w.of !== n || (w.nleg !== (n.leg || 0) && s.q > w.run && !w.off))) w = s.w = planHunt(g, u, s, n, alpha, now);
+    if (!w || !w.hunt) { const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, h = s.h || 0; return { x: x, y: y, a: h, up: 1, dn: 1, shot: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: x - Math.cos(h) * k, y: y - Math.sin(h) * k }; } }; }
     const t = g.ticks + alpha - w.t0, k = Math.max(0, t / w.T), all = w.len; let q;
-    if (k >= 1) q = all + (t - w.T) * w.v;   // (a moment later than reckoned: straight on)
-    else if (w.up) q = late(k * all, all * 0.4, all);
+    if (k >= 1) {   // it has fired: round towards home, from the speed it has to its cruise
+      if (!w.off) { const e = placeOn(g, w, all), h = headOf(g, w, all - 0.2 * S, e), f = homeOf(g, u, s), m = f ? norm(Math.atan2(f.y - e.y, f.x - e.x) - h) : Math.PI; w.off = { x: e.x, y: e.y, h: h, turn: m || 1e-3, v: Math.max(w.v * 0.6, Math.min(2 * w.v, s.sp || w.v)) }; }
+      const tt = t - w.T; q = all + 0.75 * w.v * tt + (w.off.v - 0.75 * w.v) * 5 * (1 - Math.exp(-tt / 5));
+    } else if (w.up) q = late(k * all, all * 0.4, all);
     else { const v0 = Math.min(w.v0, 1.8 * all / w.T); q = v0 * t + (all - v0 * w.T) * k * k; }
-    const p = placeOn(g, w, q), h = headOf(g, w, Math.min(q, all), p); if (s.at !== undefined && t > s.at) s.sp = Math.max(0, (q - (s.q || 0)) / (t - s.at)); s.at = t; s.q = q;
+    // the point of the way at q; past its end on the arc away
+    const spot = function (q) {
+      if (!w.off || q <= all) return placeOn(g, w, q);
+      const o = w.off, r = OFF * S, d = q - all, s1 = o.turn > 0 ? 1 : -1, a = Math.min(d / r, Math.abs(o.turn)), e = d - a * r, h = o.h + s1 * a;
+      return { x: o.x + s1 * r * (Math.sin(h) - Math.sin(o.h)) + Math.cos(h) * e, y: o.y - s1 * r * (Math.cos(h) - Math.cos(o.h)) + Math.sin(h) * e, h: h };
+    };
+    const p = spot(q), h = w.off ? p.h : headOf(g, w, Math.min(q, all), p); if (s.at !== undefined && t > s.at) s.sp = Math.max(0, (q - (s.q || 0)) / (t - s.at)); s.at = t; s.q = q;
     if (s.sp > 3 * w.v) s.sp = 3 * w.v; s.x = p.x; s.y = p.y; s.h = h;
-    let gun = null; if (n && n.active && n.type !== UT.BOMBER && F.aim) { const T = F.aim(n, alpha, g); if (w.T - t < 9 && Math.hypot(T.x - p.x, T.y - p.y) < 13 * S && Math.abs(norm(Math.atan2(T.y - p.y, T.x - p.x) - h)) < 0.9) gun = T; }
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (7 * S)) : 1, dn: 1, gun: gun, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, at: function (k) { return placeOn(g, w, q - k); } };
+    let shot = null; const k1 = (t - w.T) / w.fly;
+    if (n && n.active && w.off) { const B = n.type === UT.BOMBER ? P.get(n) : F.aim ? F.aim(n, alpha, g) : null; if (B && B.x !== undefined) shot = { x0: w.off.x, y0: w.off.y, h: w.off.h, x: B.x, y: B.y, k: Math.min(1, k1) }; }
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (18 * S)) : 1, dn: 1, shot: shot, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, at: function (k) { return spot(q - k); } };
   }
 
   // ---------------------------------------------------------------- rockets
@@ -25757,19 +26035,19 @@ G.OBEN_FNS[1]();
       if (!m && u.owner && u.owner.units && G.Rework.tube) for (const w of u.owner.units) if (w.type === UT.WARSHIP && w.active && Math.abs(w.x - u.sx) + Math.abs(w.y - u.sy) < 12 * (g.S || 1)) { m = { x: 0, y: 0, silo: true, hold: Math.min(1.3, 0.045 * u.dist / u.speed), ship: w }; M.set(u, m); break; }
       if (m) { const q = G.Rework.tube(g, m.ship, u, away); m.x = q.x - u.sx; m.y = q.y - u.sy; return m; }
     }
-    const v = g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)), q = v && v.type === UT.SILO && !v.cls && G.Rework.muzzle ? G.Rework.muzzle(g, v, u) : null;
+    const v = g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)), q = v && v.type === UT.SILO && !v.cls && G.Rework.hole ? G.Rework.hole(g, v, u) : null;
     if (q || !v || !G.Rework.near) { m = { x: q ? q[0] : 0, y: q ? q[1] : 0, silo: !!q }; M.set(u, m); return m; }
     return NONE;
   };
   const NONE = { x: 0, y: 0, silo: false };
   F.rise = function (u, prog, hold) { if (hold) { const p0 = hold * 10 * u.speed / u.dist; prog = prog < p0 ? 0 : (prog - p0) / (1 - p0); } return rise(u, prog); };
-  const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.3, u.speed * 26), d = prog * all, w = Math.max(0, 1 - prog / 0.35); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) / all; };
+  const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.3, u.speed * 26), d = prog * all, w = Math.max(0, 1 - prog / 0.35); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) * (1 - Math.exp(-0.9 * d / a) * w * w) / all; };   // (27.12.2026: the last factor: it lifts off slowly, as a heavy rocket does)
 })();
 
 // Pixel version, «Rework» (25.12.2026, Lenno: «the ships sail a bit oddly, the swaying»): how a ship is shown on
 // its way. The simulation's way runs from field to field in eight directions; read straight off, a ship on a
 // shallow slant nods at every step of it. Here the way is evened out once, when it is new (never over land,
-// its ends stay), the bow turns towards it with a rate and a run-up of its own, by time and not by frames, and
+// its ends stay), the ship is steered along it like a real one, by time and not by frames, and
 // a new order is taken up gently instead of with a jump. The wake lies on the way sailed. Display only.
 (function () {
   'use strict';
@@ -25803,9 +26081,9 @@ G.OBEN_FNS[1]();
     return p;
   };
   F.at = function (p, f, out) { const n = p.length / 2 - 1; if (f <= 0) { out.x = p[0]; out.y = p[1]; return out; } if (f >= n) { out.x = p[2 * n]; out.y = p[2 * n + 1]; return out; } const i = f | 0, k = f - i; out.x = p[2 * i] + (p[2 * i + 2] - p[2 * i]) * k; out.y = p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * k; return out; };
-  // the greatest turn of a ship (radians a second) and how fast it gets there: a battleship and a carrier slowest
   const HN = 24;   // points kept of where it was, half a tile apart
-  const TURN = [1.5, 0.95, 1.3, 0.8, 1.35, 1.3];
+  // the turning circle of a ship (its radius, fields of OpenFront's map): a carrier and a battleship the widest
+  const CIRCLE = [3.6, 5.4, 4.4, 6.4, 3.8, 3.8], GO = { x: 0, y: 0 };
   const WAYS = new WeakMap(), ST = new WeakMap(), A = { x: 0, y: 0 }, B = { x: 0, y: 0 };
   function way(g, path) { let p = WAYS.get(path); if (!p) { p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round(4 * (g.S || 1)))); WAYS.set(path, p); } return p; }
   F.wayOf = function (g, u) { return way(g, u.path); };
@@ -25813,27 +26091,33 @@ G.OBEN_FNS[1]();
   F.pose = function (g, u, alpha, now) {
     let s = ST.get(u); const fresh = !s; if (!s) { s = { h: new Float32Array(2 * HN), hn: 0, hi: 0, x: 0, y: 0, tx: 0, ty: 0, a: u.va || 0, w: 0, ox: 0, oy: 0, t: now, path: null, p: null, f: 0, dir: 1, go: 0 }; ST.set(u, s); }
     const dt = Math.max(0, now - s.t) / 1000, gone = dt > 0.5; s.t = now;
-    const path = u.path; let x, y, want, run = false;
+    // where the simulation has it (x, y), the point of its way a little ahead (GO) and how fast it goes there (v)
+    const path = u.path, S = g.S || 1, R = (u.type === UT.WARSHIP ? CIRCLE[u.cls || 0] || 4 : u.type === UT.TRADE ? 3.4 : 1.8) * S; let x, y, want, run = false;
     if (path && path.length > 1 && path[u.pi] === u.tile) {
       const n = path.length - 1, dir = u.retreat ? -1 : 1, f0 = u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), f = f0 < 0 ? 0 : f0 > n ? n : f0;
-      if (s.path !== path) { s.path = path; s.p = way(g, path); s.new = true; }
+      if (s.path !== path) { s.path = path; s.p = way(g, path); }
       s.f = f; s.dir = dir; F.at(s.p, f, A); x = A.x; y = A.y; run = dir > 0 ? f < n - 0.01 : f > 0.01;
       F.at(s.p, f - 1.5, A); F.at(s.p, f + 1.5, B); if (Math.abs(B.x - A.x) + Math.abs(B.y - A.y) > 0.05) want = Math.atan2((B.y - A.y) * dir, (B.x - A.x) * dir);
-    } else { x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha; if (u.x !== u.px || u.y !== u.py) want = Math.atan2(u.y - u.py, u.x - u.px); if (s.path) { s.path = null; s.new = true; } }
+      const k = R * 1.1 + 1, e = f + dir * k, over = dir > 0 ? Math.max(0, e - n) : Math.max(0, -e); F.at(s.p, e, GO); if (over > 0) { const h = want === undefined ? s.a : want; GO.x += Math.cos(h) * over; GO.y += Math.sin(h) * over; }
+    } else { x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha; if (u.x !== u.px || u.y !== u.py) { want = Math.atan2(u.y - u.py, u.x - u.px); run = true; } s.path = null; GO.x = x + Math.cos(want === undefined ? s.a : want) * R; GO.y = y + Math.sin(want === undefined ? s.a : want) * R; }
     if (want === undefined) want = s.a;
-    if (fresh || gone) { s.ox = s.oy = 0; s.a = want; s.w = 0; s.go = run ? 1 : 0; s.new = false; s.hn = 0; }
-    else {
-      // a new way: it stands where it stood and takes the difference back over about a second
-      if (s.new) { s.new = false; const dx = s.x - x, dy = s.y - y; if (dx * dx + dy * dy < 64 * (g.S || 1)) { s.ox = dx; s.oy = dy; } else s.ox = s.oy = 0; }
-      // it runs where its bow points, not sideways: while it still turns into its course it swings out, and comes
-      // back onto it over about a second
-      const S = g.S || 1, mx0 = x - s.tx, my0 = y - s.ty, go = Math.hypot(mx0, my0); if (go < 3 * S && go > 0) { s.ox += Math.cos(s.a) * go - mx0; s.oy += Math.sin(s.a) * go - my0; }
-      const k = Math.exp(-dt * 1.3); s.ox *= k; s.oy *= k; const l = Math.hypot(s.ox, s.oy), cap = 3.5 * S; if (l > cap) { s.ox *= cap / l; s.oy *= cap / l; }
-      if (g.map && g.map.land && l > 0.3) { const L = g.map.land, W = g.W, dry = function (q) { return L[Math.round(y + s.oy * q) * W + Math.round(x + s.ox * q)] > 0; }; if (dry(1) && !L[Math.round(y) * W + Math.round(x)]) { s.ox *= 0.85; s.oy *= 0.85; } }
-      // the bow: a damped spring towards the course, never faster than the ship can turn; about: a little quicker
-      const mx = (u.type === UT.WARSHIP ? TURN[u.cls || 0] || 1.2 : u.type === UT.TRADE ? 1.4 : 2.4) * (Math.abs(norm(want - s.a)) > 1.9 ? 1.6 : 1), n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
-      for (let i = 0; i < n; i++) { const d = norm(want - s.a); s.w += (d * 9 - s.w * 6) * h; if (s.w > mx) s.w = mx; else if (s.w < -mx) s.w = -mx; s.a += s.w * h; }
+    if (fresh || gone || Math.hypot(s.x - x, s.y - y) > 14 * S) { s.ox = s.oy = 0; s.a = want; s.w = 0; s.v = 0; s.go = run ? 1 : 0; s.hn = 0; s.tx = x; s.ty = y; }
+    else if (dt > 0) {
+      // 27.12.2026 (Lenno: «they swim forwards and backwards and wobble until they turn by 180°»): the ship is steered, not
+      // put on its way: it always runs where its bow points, comes round in its turning circle, and gives a little more or
+      // less way so as to stay with the simulation's; lying still it does not turn on the spot
+      const v0 = Math.min(Math.hypot(x - s.tx, y - s.ty) / dt, 30 * S); s.tv = s.tv === undefined ? v0 : s.tv + (v0 - s.tv) * (1 - Math.exp(-dt * 2.2));
+      const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
+      for (let i = 0; i < n; i++) {
+        const ex = x - s.x, ey = y - s.y, c = Math.cos(s.a), q = Math.sin(s.a), along = ex * c + ey * q, off = Math.hypot(ex, ey);
+        const ask = run ? Math.max(s.tv * 0.35, Math.min(s.tv * 1.6 + 0.2 * S, s.tv + along * 0.7)) : along > 0.25 * S ? Math.min(s.v, along * 0.9) : 0;
+        s.v += (ask - s.v) * (1 - Math.exp(-h * (ask > s.v ? 1.1 : 1.6)));
+        const d = norm((run ? Math.atan2(GO.y - s.y, GO.x - s.x) : off > 0.6 * S && along > 0 && s.v > 0.1 * S ? Math.atan2(ey, ex) : s.a) - s.a), mx = Math.max(s.v, run ? 0.9 * S : 0) / R;
+        s.w += (Math.max(-mx, Math.min(mx, d * 1.8)) - s.w) * (1 - Math.exp(-h * 3)); s.a += s.w * h; s.x += Math.cos(s.a) * s.v * h; s.y += Math.sin(s.a) * s.v * h;
+      }
       s.a = norm(s.a); s.go += ((run ? 1 : 0) - s.go) * (1 - Math.exp(-dt * (run ? 1.6 : 0.8)));
+      s.ox = s.x - x; s.oy = s.y - y; const l = Math.hypot(s.ox, s.oy), cap = R * 1.7 + 1, k = l > cap ? cap / l : run ? 1 : Math.exp(-dt * 0.12); s.ox *= k; s.oy *= k;
+      if (g.map && g.map.land && l > 0.3) { const L = g.map.land, W = g.W, X = s.x + Math.cos(s.a) * 1.5 * S, Y = s.y + Math.sin(s.a) * 1.5 * S, dry = function (x, y) { return L[Math.round(y) * W + Math.round(x)] > 0; }; if ((dry(x + s.ox, y + s.oy) || dry(X, Y)) && !dry(x, y)) { const e = Math.exp(-dt * 4); s.ox *= e; s.oy *= e; if (dry(x + s.ox, y + s.oy)) { s.ox *= 0.85; s.oy *= 0.85; } } }
     }
     s.tx = x; s.ty = y; s.x = x + s.ox; s.y = y + s.oy;
     if (!s.hn || Math.hypot(s.x - s.h[2 * s.hi], s.y - s.h[2 * s.hi + 1]) > 0.5 * (g.S || 1)) { s.hi = (s.hi + 1) % HN; s.h[2 * s.hi] = s.x; s.h[2 * s.hi + 1] = s.y; if (s.hn < HN) s.hn++; } u.va = s.a; u.vx = s.x; u.vy = s.y;
@@ -26188,13 +26472,10 @@ G.OBEN_FNS[1]();
   };
 })(globalThis.G = globalThis.G || {});
 
-// Pixel version: the signs (27.12.2026, Lenno: «all icons new and better, a little chance in them, fitted to the land»).
-// One set for the map, the building bar and the menus, drawn for 24 pixels. Rules, from what other games and icon
-// guides do: the outline alone must say what it is (test: filled black), few and thick parts, one light from the upper
-// left, colour only helps. A sign is up to four layers on a 24 grid:
-//   m the body (white, or the colour of the text), a the part in the colour of its kind, s its side in the shade, d dark holes
-// On the map a building's sign sits on a plate in its owner's colour, whose outline says the kind as well, with a strip of
-// the ground it stands on (grass, forest, sand, snow, bare hills). A place keeps its own variant; the kind stays the same outline.
+// Pixel version: the signs of the building bar and the menus (27.12.2026). Drawn for 24 pixels; the outline alone must say
+// what it is (test: filled black), few and thick parts, one light from the upper left. Black and white only, in the colour
+// of the text around them (Lenno: «leave the outlines, no colour»); on the map stand the signs of src/06_view.js.
+// A sign is up to four layers on a 24 grid: m the body, a its second part (paler), s its side in the shade, d dark holes
 (function (G) {
   'use strict';
   const Z = G.Zeichen = {};
@@ -26299,10 +26580,6 @@ G.OBEN_FNS[1]();
   // weapons lie aslant, point to the upper right: they read as «flying there», a silo's rocket stands
   function tilt(q) { q.rot = 40; return q; }
   SET.heavy = { m: SET.bomber.m, a: SET.bomber.a + C(5.4, 20.2, 1.9) + C(18.6, 20.2, 1.9), s: SET.bomber.s, d: SET.bomber.d };
-  // the colour of a kind (its accent), the same in the bar and on the map
-  const TINT = { city: '#ff9a6b', factory: '#ffc05a', port: '#7fd4ff', defense: '#e2bd7c', silo: '#ff6f5e', sam: '#a6e277', abm: '#cda6ff', radar: '#7be8d6', airfield: '#9ccbff', cloak: '#c3b4ff',
-    warship: '#ffb45a', battleship: '#ff8d6a', sub: '#7be8d6', carrier: '#9ccbff', boat: '#ffc05a', mine: '#ff6f5e', cruise: '#ffb45a', srbm: '#ff8d6a', atom: '#ffd84f', hydro: '#ff6f5e', mirv: '#ff6f5e', laser: '#7fe9ff', cluster: '#ffb45a', bunker: '#d6a368', thermo: '#ff8a3c',
-    bomber: '#ffb45a', heavy: '#ff8d6a', stealth: '#cda6ff', recon: '#7be8d6', flask: '#7fd4ff', gold: '#ffc93c', troops: '#a6e277', sword: '#ffb45a', hammer: '#d6a368', flag: '#ff7f6b' };
   Z.names = Object.keys(MAP).concat(Object.keys(SET));
   Z.layers = function (name, v, g, b) { return MAP[name] ? MAP[name](v || 0, g || 0, b === undefined ? 2 : b) : SET[name]; };
 
@@ -26313,69 +26590,11 @@ G.OBEN_FNS[1]();
     let s = SVGS.get(name);
     if (!s) {
       const q = Z.layers(name), one = function (d, f, o) { return d ? '<path fill="' + f + '"' + (o ? ' opacity="' + o + '"' : '') + ' fill-rule="' + (d === q.m && RULE[name] ? 'evenodd' : 'nonzero') + '" d="' + d + '"/>' : ''; };
-      s = one(q.m, 'currentColor') + one(q.a, TINT[name]) + one(q.s, '#0b1622', 0.34) + one(q.d, '#0b1622', 0.85); if (q.rot) s = '<g transform="rotate(' + q.rot + ' 12 12)">' + s + '</g>'; SVGS.set(name, s);
+      s = one(q.m, 'currentColor') + one(q.a, 'currentColor', 0.62) + one(q.s, '#0b1622', 0.34) + one(q.d, '#0b1622', 0.85); if (q.rot) s = '<g transform="rotate(' + q.rot + ' 12 12)">' + s + '</g>'; SVGS.set(name, s);
     }
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + s + '</svg>';
   };
   const RULE = { port: 1, flask: 1, gold: 1 };   // (rings: their hole stays open)
-
-  // ---------------------------------------------------------------- on the map
-  const PATHS = new Map(), path = function (d) { let p = PATHS.get(d); if (!p) { if (PATHS.size > 900) PATHS.clear(); PATHS.set(d, p = new Path2D(d)); } return p; };
-  // the sign alone, its middle at 0/0 and s high; edge: how wide its dark outline is (24 grid)
-  Z.paint = function (c, name, s, edge, v, g, b, grey) {
-    const q = Z.layers(name, v, g, b); if (!q) return; const rule = RULE[name] ? 'evenodd' : 'nonzero';
-    c.save(); c.scale(s / 24, s / 24); if (q.rot) c.rotate(q.rot * Math.PI / 180); c.translate(-12, -12); c.lineJoin = 'round';
-    if (edge) { c.strokeStyle = '#0b1622'; c.lineWidth = 2 * edge; for (const k of ['m', 'a']) if (q[k]) c.stroke(path(q[k])); }
-    c.fillStyle = '#ffffff'; if (q.m) c.fill(path(q.m), rule); c.fillStyle = grey ? '#c9ced3' : TINT[name]; if (q.a) c.fill(path(q.a));
-    c.fillStyle = 'rgba(11,22,34,.34)'; if (q.s) c.fill(path(q.s)); c.fillStyle = 'rgba(11,22,34,.88)'; if (q.d) c.fill(path(q.d));
-    c.restore();
-  };
-  const NAME = { 0: 'city', 1: 'defense', 2: 'port', 3: 'silo', 4: 'sam', 5: 'factory', 6: 'cloak', 4.5: 'abm', 4.7: 'radar', 3.5: 'airfield' };
-  Z.nameOf = NAME;
-  // the plate's outline: every kind its own; r: half its size
-  function plate(c, name, r) {
-    const poly = function (n, rot, k, sy) { for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * k, Math.sin(a) * r * k * (sy || 1)); } c.closePath(); }, box = function (w, h, q) { w *= r; h *= r; q *= r; c.moveTo(-w + q, -h); c.arcTo(w, -h, w, h, q); c.arcTo(w, h, -w, h, q); c.arcTo(-w, h, -w, -h, q); c.arcTo(-w, -h, w, -h, q); c.closePath(); };
-    c.beginPath();
-    if (name === 'city') c.arc(0, 0, r, 0, 2 * Math.PI);
-    else if (name === 'port') { c.moveTo(-0.92 * r, -0.86 * r); c.lineTo(0.92 * r, -0.86 * r); c.lineTo(0.92 * r, 0.1 * r); c.quadraticCurveTo(0.8 * r, 0.78 * r, 0, 1.06 * r); c.quadraticCurveTo(-0.8 * r, 0.78 * r, -0.92 * r, 0.1 * r); c.closePath(); }
-    else if (name === 'factory') poly(6, 0, 1.06);
-    else if (name === 'defense') { c.moveTo(-0.95 * r, -0.62 * r); c.lineTo(-0.5 * r, -0.95 * r); c.lineTo(0.5 * r, -0.95 * r); c.lineTo(0.95 * r, -0.62 * r); c.lineTo(0.95 * r, 0.62 * r); c.lineTo(0.5 * r, 0.95 * r); c.lineTo(-0.5 * r, 0.95 * r); c.lineTo(-0.95 * r, 0.62 * r); c.closePath(); }
-    else if (name === 'silo') { c.moveTo(0, -1.14 * r); c.lineTo(1.0 * r, -0.2 * r); c.lineTo(1.0 * r, 0.92 * r); c.lineTo(-1.0 * r, 0.92 * r); c.lineTo(-1.0 * r, -0.2 * r); c.closePath(); }
-    else if (name === 'sam') box(0.92, 0.92, 0.2);
-    else if (name === 'abm') poly(6, Math.PI / 6, 1.1);
-    else if (name === 'radar') { c.moveTo(-r, 0.92 * r); c.lineTo(-r, 0); c.arc(0, 0, r, Math.PI, 0); c.lineTo(r, 0.92 * r); c.closePath(); }
-    else if (name === 'airfield') poly(4, 0, 1.24);
-    else poly(8, Math.PI / 8, 1.02);
-  }
-  Z.plate = plate;
-  const GROUND = ['#7da45a', '#4c7a4a', '#dcb878', '#eef4f8', '#b48c60'];
-  // which ground a building stands on: the land's cover and how cold it is
-  const WHERE = new WeakMap();
-  Z.groundOf = function (g, u) {
-    let q = WHERE.get(u); if (q !== undefined) return q; const m = g.map, t = u.tile, V = G.COVER, c = m.cover ? m.cover[t] : 1;
-    q = c === V.DESERT ? 2 : c === V.ICE || c === V.TUNDRA || (m.temp10 && m.temp10(t) < -20) ? 3 : c === V.FOREST || c === V.SWAMP ? 1 : m.mag[t] >= 10 ? 4 : 0; WHERE.set(u, q); return q;
-  };
-  const KEEP = new Map(), mix = function (a, b, t) { return Math.round(a + (b - a) * t); }, SIZES = []; for (let s = 10; s < 260; s *= 1.16) SIZES.push(Math.round(s));
-  // the whole sign with its plate, kept as a picture; r: half its size in device pixels
-  Z.badge = function (name, p, r, v, gr, b, grey, built) {
-    let i = 0; while (i < SIZES.length - 1 && SIZES[i] < r) i++; const q = SIZES[i], rgb = built === false ? [150, 152, 156] : [p.r, p.g, p.b], key = name + q + '/' + v + gr + b + (grey ? 'g' : '') + '/' + rgb; let e = KEEP.get(key);
-    if (e) { KEEP.delete(key); KEEP.set(key, e); return e; }
-    const n = 2 * Math.ceil(q * 1.34), cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), l = grey ? Math.round(0.21 * rgb[0] + 0.72 * rgb[1] + 0.07 * rgb[2]) : 0, B = grey ? [l, l, l] : rgb, tone = function (t, k) { return 'rgb(' + B.map(function (x) { return mix(x, t, k); }) + ')'; };
-    c.translate(n / 2, n / 2); c.lineJoin = 'round';
-    plate(c, name, q); c.strokeStyle = '#0b1622'; c.lineWidth = q * 0.26; c.stroke();   // the dark edge, reads on any land
-    c.strokeStyle = tone(255, 0.34); c.lineWidth = q * 0.1; c.stroke();                  // the rim in the owner's colour, light
-    c.save(); plate(c, name, q); c.clip(); const f = c.createLinearGradient(-q, -q, q * 0.6, q); f.addColorStop(0, tone(10, 0.1)); f.addColorStop(1, tone(10, 0.42)); c.fillStyle = f; c.fillRect(-2 * q, -2 * q, 4 * q, 4 * q);
-    if (q > 11) { c.globalAlpha = grey ? 0.4 : 0.9; c.fillStyle = GROUND[gr]; c.fillRect(-2 * q, q * 0.56, 4 * q, 2 * q); c.fillStyle = 'rgba(11,22,34,.25)'; c.fillRect(-2 * q, q * 0.56, 4 * q, q * 0.07); c.globalAlpha = 1; }
-    c.restore();
-    c.translate(0, -q * (name === 'silo' ? 0 : 0.03)); Z.paint(c, name, q * (name === 'airfield' ? 1.36 : name === 'port' ? 1.3 : 1.42), q < 14 ? 1.5 : 1.15, v, gr, b, grey);
-    e = { cv: cv, k: q }; KEEP.set(key, e); if (KEEP.size > 900) for (const k of KEEP.keys()) { KEEP.delete(k); if (KEEP.size <= 700) break; }
-    return e;
-  };
-  // draws a building's sign; r in CSS pixels. bare: without its sign (from far off)
-  Z.draw = function (ctx, g, u, name, x, y, r, dpr, grey) {
-    const s = (u.x * 7919 + u.y * 104729) % 9973, v = name === 'city' ? s % 12 : s % 2, b = name === 'city' ? (u.level < 5 ? 0 : u.level < 20 ? 1 : 2) : 0, e = Z.badge(name, u.owner, r * dpr, v, Z.groundOf(g, u), b, grey, u.built), w = e.cv.width * r / e.k, sm = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - w / 2, w, w); ctx.imageSmoothingEnabled = sm;
-  };
 
 })(globalThis.G = globalThis.G || {});
 
@@ -26852,8 +27071,6 @@ G.OBEN_FNS[1]();
   };
   const paths = {};
   function glyph(ctx, name, x, y, s) {
-    // the pixel version has a set of its own (src/06u_zeichen.js), for white signs
-    if (PIXV && G.Zeichen && ctx.fillStyle === '#ffffff' && G.Zeichen.layers(name)) { ctx.save(); ctx.translate(x, y); G.Zeichen.paint(ctx, name, s * 1.12, 0); ctx.restore(); return; }
     const p = paths[name] || (paths[name] = new Path2D(ICON[name]));
     ctx.save();
     ctx.translate(x - s / 2, y - s / 2);
@@ -28250,46 +28467,17 @@ G.OBEN_FNS[1]();
     }
     ctx.stroke();
   };
-  // «Langes Spiel», pixel version (27.12.2026): the circles of the air defence. Every kind of weapon it stops has its
-  // own circle, with a small sign on it, from the rule of the game (Game.samZones): violet the cruise missile, orange
-  // the fast short-range missile, blue the nuclear weapons and the recon plane.
-  const ZICON = {}; ZICON[UT.CRUISE] = 'cruise'; ZICON[UT.SRBM] = 'srbm'; ZICON[UT.ATOM] = 'atom'; ZICON[UT.HYDRO] = 'hydro'; ZICON[UT.WARHEAD] = 'mirv'; ZICON[UT.RECON] = 'recon';
-  function ZCOL(types) { return types[0] === UT.CRUISE ? '205,150,255' : types[0] === UT.SRBM ? '255,170,84' : '110,200,255'; }
-  // a dark pill with the signs, on the line of circle c: at its top, or further round where another circle of the
-  // same kind covers it or another pill stands
-  const ZAT = [-1.5708, -0.8, -2.35, 0.3, 2.85, 1.5708, 0.9, 2.2];
-  function zoneSign(ctx, c, all, put, cw, ch) {
-    const list = c.sign === 'lock' ? ['lock'] : c.sign.map(function (t) { return ZICON[t]; }), s = 17, w = list.length * (s + 2) + 6, h = s + 6;
-    for (const a of ZAT) {
-      const x = Math.round(c.x + Math.cos(a) * c.r), y = Math.round(c.y + Math.sin(a) * c.r);
-      if (x < w || y < h || x > cw - w || y > ch - h) continue;
-      if (put.some(function (q) { return Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < h + 3; })) continue;
-      if (!c.main && all.some(function (o) { return o !== c && o.grp === c.grp && Math.hypot(o.x - x, o.y - y) < o.r - 1; })) continue;
-      put.push([x, y, w]);
-      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(x - w / 2, y - h / 2, w, h);
-      ctx.fillStyle = 'rgba(12,18,27,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgb(' + c.col + ')'; ctx.stroke();
-      ctx.fillStyle = '#fff'; for (let i = 0; i < list.length; i++) glyph(ctx, list[i], x - w / 2 + 4 + (i + 0.5) * (s + 2) - 0.5, y, s);
-      return;
-    }
-  }
-  // the circles of one launcher, whole (a plan of one, an incoming weapon); only: just this weapon's
-  function zoneRings(ctx, g, u, x, y, z, p, only, put, cw, ch) {
-    let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); });
-    const L = Z.map(function (q) { return { x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: true, grp: '', sign: q.types }; });
-    if (!L.length && !only) L.push({ x: x, y: y, r: g.samRange(u) * z, col: '170,180,192', main: true, grp: '', sign: 'lock' });
-    for (const c of L) {
-      ctx.beginPath(); ctx.arc(x, y, c.r, 0, 6.2832); ctx.fillStyle = 'rgba(' + c.col + ',0.09)'; ctx.fill();
-      ctx.setLineDash([8, 6]); ctx.lineWidth = 1.9; ctx.strokeStyle = 'rgba(' + c.col + ',0.8)'; ringStroke(ctx, true); ctx.setLineDash([]);
-    }
-    for (const c of L) zoneSign(ctx, c, L, put, cw, ch);
-  }
+  // «Langes Spiel», pixel version (27.12.2026): how far an air defence really reaches: the widest of its circles after the
+  // rule of the game (Game.samZones); as long as it can stop nothing its range as such. One ring, no signs on it
+  // (Lenno: «the circles looked better before»); only: against these weapons of player p
+  function samRing(g, u, p, only) { let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); }); return Z.length ? Z[0].r : only ? 0 : g.samRange(u); }
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
     const gh = this.ghost && this.ghost.tile >= 0 && this.ghost.type <= UT.CLOAK ? this.ghost : null;
     const reachOf = function (u) {
       if (u.type === UT.DEFENSE) return g.R.defense;
-      if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : g.samRange(u);
+      if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : PIXV ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
       if (u.type === UT.CLOAK) return g.R.cloak;
       if (u.type === UT.FACTORY) return g.R.rail;
@@ -28345,12 +28533,6 @@ G.OBEN_FNS[1]();
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      if (PIXV && u.type === UT.SAM && u.cls !== 2) {   // one circle for each kind of weapon it stops, exactly where it does (samZones)
-        const Z = g.samZones(u), main = u === sel || (!sel && u === hov);
-        if (!Z.length) cs.push({ x: x, y: y, r: r, col: '170,180,192', main: false, grp: 'none', sign: main ? 'lock' : '' });
-        for (const q of Z) if (q.r * z >= 3) cs.push({ x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: main, grp: q.types.join(), sign: q.types });
-        continue;
-      }
       const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
@@ -28363,11 +28545,10 @@ G.OBEN_FNS[1]();
       for (let j = 0; j < cs.length; j++) {
         if (j === i) continue;
         const o = cs[j], dx = o.x - c.x, dy = o.y - c.y, d2 = dx * dx + dy * dy;
-        if (o.grp !== c.grp) continue;   // (the circles against different weapons are lines of their own)
         if (d2 < (o.r + c.r) * (o.r + c.r)) near.push(o);
       }
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
-      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : c.grp ? 0.75 : 0.55) + ')';
+      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
       // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
@@ -28393,12 +28574,6 @@ G.OBEN_FNS[1]();
       }
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
-    }
-    // the signs on the circles: what is shot down inside; a crowd of launchers: only where there is room
-    if (cs.some(function (c) { return c.sign; })) {
-      const put = []; ctx.setLineDash([]);
-      cs.sort(function (a, b) { return (b.main ? 1 : 0) - (a.main ? 1 : 0); });
-      for (const c of cs) if (c.sign && (c.main || c.r > 26)) zoneSign(ctx, c, cs, put, cw, ch);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.lang && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
@@ -28549,8 +28724,7 @@ G.OBEN_FNS[1]();
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky,
       // a cloaking tower the few buildings around it that it hides
-      if (PIXV && !bad && (t === UT.SAM || t === 4.5)) zoneRings(ctx, g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }, x, y, z, null, null, [], this.cw, this.ch);
-      const reach = t === UT.DEFENSE ? R.defense : PIXV && t === UT.SAM ? 0 : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      const reach = t === UT.DEFENSE ? R.defense : PIXV && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -28595,7 +28769,7 @@ G.OBEN_FNS[1]();
     // a dark rim first, so the marker stands out on any colour of land
     ctx.beginPath(); ctx.arc(x, y, s / 2 + 3, 0, 6.2832);
     ctx.fillStyle = 'rgba(13,20,27,.85)'; ctx.fill();
-    const pn = PIXV && G.Zeichen ? G.Zeichen.nameOf[t] : null; if (pn) { ctx.save(); ctx.translate(x, y); G.Zeichen.plate(ctx, pn, s / 2); ctx.restore(); } else shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
+    shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
     ctx.fillStyle = bad ? '#e02a20' : h.cssD; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = bad ? '#ffd0cb' : '#fff'; ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -30497,12 +30671,7 @@ G.OBEN_FNS[1]();
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
-  // the pixel version: plate, sign and ground of src/06u_zeichen.js, every place its own variant
-  function placeIcon(ctx, g, u, x, y, k, sign, grey, dpr) {
-    const type = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
-    if (!PIXV || !G.Zeichen) return structIcon(ctx, type, x, y, k, u.owner, u.built, sign, grey);
-    const side = ICON_PX * k * 1.08; G.Zeichen.draw(ctx, g, u, STRUCT_ICON[type], x, y, 0.45 * side, dpr, grey); return side;
-  }
+  function placeIcon(ctx, u, x, y, k, sign, grey) { return structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, sign, grey); }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -30626,7 +30795,7 @@ G.OBEN_FNS[1]();
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
-      const side = placeIcon(ctx, g, u, x, y, k, !far, occ, this.dpr);
+      const side = placeIcon(ctx, u, x, y, k, !far, occ);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
@@ -30699,10 +30868,10 @@ G.OBEN_FNS[1]();
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           ctx.globalAlpha = veil ? 0.55 : 1;
-          placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
+          placeIcon(ctx, u, x, y, k, !far);
           ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
-      } else placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
+      } else placeIcon(ctx, u, x, y, k, !far);
       if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
@@ -31600,24 +31769,22 @@ G.OBEN_FNS[1]();
   // An interceptor. The simulation flies it along the ground to the point under the bomb; the
   // picture lifts it as it goes, so that it climbs from the launcher to the bomb up in its arc and
   // meets it there instead of chasing its shadow.
-  // «Rework»: a battleship fires its missiles in pairs out of the launchers between its funnels: up slowly in their
-  // own smoke, apart to both sides and together again on the target. The simulation knows one, flying straight.
+  // «Rework»: a battleship's missile (27.12.2026, Lenno: «they come out somewhere, they fire far too many»): one at a
+  // time out of the launcher that turns to it, up slowly in its own smoke, over in one calm bend and down on the hull
+  // as it is shown. The simulation knows it flying straight.
   const PAIR = new WeakMap(), PAIRT = { type: UT.CRUISE, mk: UT.CRUISE };
   View.prototype.drawShipMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     const sh = u.ship, tg = u.target; if (!tg) return;
     let m = PAIR.get(u);
     if (!m) {
-      m = { x: u.sx, y: u.sy, t: now, s: u.id & 1 ? 1 : -1, two: { owner: u.owner, id: u.id + 0.5 } }; PAIR.set(u, m);
+      m = { x: u.sx, y: u.sy, t: now, s: u.id & 1 ? 1 : -1 }; PAIR.set(u, m);
       if (sh && sh.active) { gunTip(g, sh, z, ox, oy, tg.x, tg.y, TIP); m.x = (TIP.x - ox) / z - 0.5; m.y = (TIP.y - oy) / z - 0.5; RL.fired(sh, now); }
     }
     const all = Math.hypot(tg.x - u.sx, tg.y - u.sy) || 1, pr = within(Math.hypot(u.px + (u.x - u.px) * alpha - u.sx, u.py + (u.y - u.py) * alpha - u.sy) / all, 0, 1), S = g.S || 1;
-    const tx = tg.vx === undefined ? tg.x : tg.vx, ty = tg.vy === undefined ? tg.y : tg.vy, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.15, 8 * S), up = Math.min(d * 0.1, 6 * S);
-    for (let i = 0; i < 2; i++) {
-      const q = (pr - i * 0.1) / (1 - i * 0.1); if (q <= 0) continue;
-      const e = q * q * (1.6 - 0.6 * q), a = Math.sin(Math.PI * Math.pow(e, 0.8)), b = a * bow * (i ? -m.s : m.s);
-      samTrack(i ? m.two : u, PAIRT, m, m.x + dx * e - dy / d * b, m.y + dy * e + dx / d * b - a * up);
-    }
-    const k = (now - m.t) / 1000; if (k < 1.4 && z * S > 3) RL.plume(ctx, (m.x + 0.5) * z + ox, (m.y + 0.5) * z + oy, z * S * 0.32, k * 2, 1, false);
+    const tx = tg.vx === undefined ? tg.x : tg.vx, ty = tg.vy === undefined ? tg.y : tg.vy, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.05, 3 * S) * m.s, up = Math.min(d * 0.14, 7 * S);
+    const e = pr * pr * (1.7 - 0.7 * pr), a = Math.sin(Math.PI * Math.pow(e, 0.7));
+    samTrack(u, PAIRT, m, m.x + dx * e - dy / d * bow * a, m.y + dy * e + dx / d * bow * a - a * up);
+    const k = (now - m.t) / 1000; if (k < 2.2 && z * S > 3) RL.plume(ctx, (m.x + 0.5) * z + ox, (m.y + 0.5) * z + oy, z * S * 0.3, k * 1.6, 1, false);
   };
   // 25.12.2026 (Lenno: «there where the impact is shown, not on the rocket»): a bomb that one of your own or an ally's
   // interceptors (or fighters) is after: the rings at the place it would have hit turn green, solid, with the sign
@@ -31715,7 +31882,7 @@ G.OBEN_FNS[1]();
       else { let k = 1; for (let i = 2; i < t.n; i += 2) { p.copyWithin(k * 4, i * 4, i * 4 + 4); k++; } t.n = k; }
     }
     const i = t.n * 4;
-    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.p[i + 3] = w || (now - t.t0 < 350 ? 1.8 : 1); t.n++;
+    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.p[i + 3] = w || (RL ? 1 + 0.9 * Math.max(0, 1 - (now - t.t0) / 900) : now - t.t0 < 350 ? 1.8 : 1); t.n++;   // (seen from above it thins evenly, no step)
   }
   // `wx`, `wy`: where the rocket is, in tiles, already lifted into its arc
   function samTrack(u, n, src, wx, wy) {
@@ -31726,7 +31893,7 @@ G.OBEN_FNS[1]();
       t.n = 0; t.s = 0; t.big = ballistic(n.type); t.k = n.mk || 0; t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
       t.ha = Math.atan2(wy - src.y, wx - src.x);
       SAM_TRAIL.set(u, t);
-      trailAdd(t, src.x, src.y, now, 2.6);             // the smoke starts at the launcher, thick
+      trailAdd(t, src.x, src.y, now, RL ? 1.9 : 2.6);             // the smoke starts at the launcher, thick
     }
     const j = (t.n - 1) * 4;
     if (t.n > t.s) {
@@ -31736,17 +31903,18 @@ G.OBEN_FNS[1]();
     } else trailAdd(t, wx, wy, now);
     t.hx = wx; t.hy = wy; t.seen = now;
   }
+  function lasts(w) { return RL ? 1 + 0.6 * Math.min(1, (w - 1) / 0.9) : w > 1 ? 1.6 : 1; }
   View.prototype.drawSamTrails = function (ctx, z, ox, oy, now) {
     if (!SAM_TRAIL.size) return;
     ctx.lineCap = RL ? 'butt' : 'round';   // (round ends lay over each other as a row of dots)
     for (const [u, t] of SAM_TRAIL) {
       const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
-      while (t.s < t.n && now - p[t.s * 4 + 2] > life * (p[t.s * 4 + 3] > 1 ? 1.6 : 1)) t.s++;
+      while (t.s < t.n && now - p[t.s * 4 + 2] > life * lasts(p[t.s * 4 + 3])) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
       const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
       let px = 0, py = 0;
       for (let i = t.s; i < t.n; i++) {
-        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * (w > 1 ? 1.6 : 1)));
+        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * lasts(w)));
         // the smoke drifts off a little with the wind and rises
         const sx = (p[i * 4] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 4 + 1] - age * 0.00022 + 0.5) * z + oy;
         if (i > t.s && q < 1) {
@@ -32424,7 +32592,7 @@ G.OBEN_FNS[1]();
     ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
     ctx.restore();
   }
-  const TRAIL_SMOKE = [], TRAIL_GLOW = {};
+  const TRAIL_SMOKE = [], TRAIL_GLOW = {}, RIB = new Float64Array(46);
   for (let i = 0; i <= 22; i++) { const f = i / 22; TRAIL_SMOKE.push('rgba(232,235,240,' + (0.07 + 0.5 * f * f).toFixed(3) + ')'); }
   function trailGlow(col, i) {
     let a = TRAIL_GLOW[col];
@@ -32491,11 +32659,16 @@ G.OBEN_FNS[1]();
       }
       ctx.strokeStyle = 'rgba(' + col + ',0.5)'; ctx.lineWidth = 1; ctx.stroke();
     } else {
+      if (RL) {   // one clean ribbon of smoke over the last part of its way, widening and gone at its end
+        const q0 = Math.max(0, prog - (low ? 0.4 : 0.5)), n = 23, w = within(z * (g.S || 1) / 7, 0.7, 2.6) * (ty === UT.HYDRO || ty === UT.MIRV ? 1.4 : ty === UT.ATOM ? 1.2 : 1);
+        for (let i = 0; i < n; i++) { const q = q0 + (prog - q0) * i / (n - 1); RIB[2 * i] = x = sx + (ex - sx) * q; RIB[2 * i + 1] = y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z; }
+        RL.ribbon(ctx, RIB, n, 7 * w, 1.6 * w, 0.42); RL.ribbon(ctx, RIB, n, 3 * w, 1.1 * w, 0.6);
+      }
       // The trail is smoke, not a drawn line: it thins out and fades the older it is, and only
       // the last stretch behind the engine still glows in the colour of the weapon.
       ctx.lineCap = 'round';
       let px = sx, py = sy;
-      for (let i = 1; i <= steps; i++) {
+      if (!RL) for (let i = 1; i <= steps; i++) {
         const f = i / steps, q = prog * f;
         x = sx + (ex - sx) * q; y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y);
@@ -32516,7 +32689,7 @@ G.OBEN_FNS[1]();
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
-      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), (1 + 0.35 * arcShape(prog, low) * (low ? 0.3 : 1)) * (sl && away - hold < 1.6 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 1.6) : 1), this.dpr, now, burn);   // (it comes up out of the hole)
+      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
       return;
     }
@@ -32677,7 +32850,13 @@ G.OBEN_FNS[1]();
       const s = f.lost; if (s) { x = (s.vx + 0.5) * z + ox0(x, f, z); y = (s.vy + 0.5) * z + oy0(y, f, z); }
       RL.shipBoom(ctx, x, y, s ? s.va || 0 : f.a || 0, zz * dim, k, seed, this.dpr, s);
     }
-    else if (f.k === 'pop') { if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }
+    else if (f.k === 'pop') {
+      if (f.hit && g.lang) {   // a hit on a ship: on its hull, and it stays there while the ship sails on
+        if (f.on === undefined) { f.on = null; let b = 2.5 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.BOAT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } if (f.on) f.off = (Math.abs(seed * 0.37) % 1 - 0.5) * R0L(f.on, zz) / z; }
+        const w = f.on; if (w && w.active) { x = (w.vx + Math.cos(w.va || 0) * f.off + 0.5) * z + ox0(x, f, z); y = (w.vy + Math.sin(w.va || 0) * f.off + 0.5) * z + oy0(y, f, z); }
+        if (zz > 0.9) RL.blast(ctx, x, y, f.big ? within(zz * 1.05, 3.5, 30) : within(zz * 0.5, 2, 13), k, seed, zz > 5 ? (f.big ? 11 : 5) : 0, false); return true;
+      }
+      if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }
     else if (f.k === 'muzzle') {
       if (f.ship && f.ship.cls === 1) return true;   // (its missiles bring their own smoke, drawShipMissile)
       if (f.ship && !f.told) { f.told = true; RL.fired(f.ship, now); }
@@ -32689,10 +32868,7 @@ G.OBEN_FNS[1]();
       if (!f.from) f.from = SEENAT.get(f.id) || { x: f.x, y: f.y, a: Math.atan2(f.dy, f.dx), v: 10 * g.S };
       if (zz < 1.2) RL.blast(ctx, x, y, 3, Math.min(1, k * 2), seed, 0, false);
       else RL.wreck(ctx, f.t, g.players[f.p], f.from, ms / 1000, z, ox0(x, f, z) - 0.5 * z, oy0(y, f, z) - 0.5 * z, zz, this.dpr, f.id);
-    } else if (f.aam) {   // a fighter's two rockets, from where it was shown to where the bomber was
-      if (!f.told) { f.told = true; const a = SEENAT.get(f.id), b = SEENAT.get(f.to); f.e = a && b ? [a.x - f.x, a.y - f.y, b.x + Math.cos(b.a) * b.v * RL.HIT - f.x, b.y + Math.sin(b.a) * b.v * RL.HIT - f.y] : [0, 0, f.tx - f.x, f.ty - f.y]; }
-      x += f.e[0] * z; y += f.e[1] * z; const dx = (f.e[2] - f.e[0]) * z, dy = (f.e[3] - f.e[1]) * z, d = Math.hypot(dx, dy) || 1, nx = -dy / d * within(zz * 0.5, 1, 6), ny = dx / d * within(zz * 0.5, 1, 6); if (zz < 1.5) return true;
-      for (const s of [1, -1]) { const q = Math.min(1, ms / 1000 / RL.HIT), e = s * (1 - q); for (let i = 0; i < 7; i++) { const w = q - i * 0.09; if (w > 0) RL.puff(ctx, x + dx * w + nx * s * (1 - w), y + dy * w + ny * s * (1 - w), within(zz * 0.2, 1, 8) * (0.8 + i * 0.16), 0.6 * (1 - i / 7) * (1 - k * 0.5), i); } RL.puff(ctx, x + dx * q + nx * e, y + dy * q + ny * e, within(zz * 0.14, 1, 5), 1, 0); }
+    } else if (f.aam) {   // (a fighter's missile is shown before it hits: G.Flug, `shot`)
     } else if (f.k === 'tracer') {
       // rounds of a flak or a jet: a few short bright dashes running to the target, no line across the map
       const dx = (f.tx - f.x) * z, dy = (f.ty - f.y) * z, d = Math.hypot(dx, dy) || 1, l = within(zz * 0.8, 3, 14) / d;
@@ -32706,6 +32882,7 @@ G.OBEN_FNS[1]();
     }
     return true;
   };
+  function R0L(u, zz) { return RL.len(RL.kind(u), zz) * 0.55; }
   function ox0(x, f, z) { return x - (f.x + 0.5) * z; }
   function oy0(y, f, z) { return y - (f.y + 0.5) * z; }
   const COIN_MAX = 30;
@@ -32727,7 +32904,7 @@ G.OBEN_FNS[1]();
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 380 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? 700 : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
@@ -33691,7 +33868,7 @@ G.OBEN_FNS[1]();
   }
   // Reach of every air defence in sight. `only` limits it to the player's own.
   View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only, by) {
-    const h = g.human, hostile = [], put = [];
+    const h = g.human, hostile = [];
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || hid(g, u)) continue;
       const rel = h && u.owner === h ? 'self' : h && h.allies.has(u.owner.id) ? 'ally' : 'enemy';
@@ -33700,8 +33877,8 @@ G.OBEN_FNS[1]();
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; let r = g.samRange(u) * z;
       if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       if (PIXV) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
-        if (by instanceof Map) { for (const e of by) zoneRings(ctx, g, u, x, y, z, e[0], e[1], put, this.cw, this.ch); continue; }
-        if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
+        if (by instanceof Map) { r = 0; for (const e of by) r = Math.max(r, samRing(g, u, e[0], e[1]) * z); if (!r) continue; }
+        else if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
       }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.05)'; ctx.fill();

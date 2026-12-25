@@ -15,6 +15,11 @@ Aufgeschrieben, noch nicht gebaut. Schon gebaut sind Abfangjäger gegen Bomber u
 6. **Preise:** Forschung kostet, Waffen und Flugzeuge werden viel teurer. Zuerst messen, siehe `plan-4-wirtschaft.md`.
 7. **Forschungsbaum mit Stufen,** Interkontinentalraketen ganz hinten. Zusammen mit `forschung-entwurf.md`.
 
+## Vorschlag für die Schiffe (27.12.2026, nicht gebaut)
+- **Zerstörer mit Raketen:** eine Forschung in der Marine. Danach schiesst er wie das Schlachtschiff einzelne Raketen, schwächer und seltener, mit etwas mehr Reichweite als sein Geschütz.
+- **Bordkanone mit Wirkung:** Heute sieht man sie nur. Sie könnte nahe Boote schneller versenken und mit etwas Glück eine Schiffsrakete abschiessen. Reichweite kurz, etwa sechs Schiffslängen.
+- **Vorrat:** Raketen an Bord sind begrenzt, im Hafen wird nachgeladen. Dann muss ein Verband zurück, und Häfen werden wichtiger.
+
 ## Vorschlag für die Reihenfolge
 4 (klein, sofort spürbar), 1 (Grundlage für alles Weitere), 2 und 3 zusammen, 5, dann 6 und 7.
 

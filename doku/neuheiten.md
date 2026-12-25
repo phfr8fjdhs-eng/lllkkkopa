@@ -11,8 +11,11 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |
+| 269 | 27.12. | Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts | Alle 7 s ein Bomber, einmal vom Gegner (ein Jäger holt ihn), einmal von dir; jedes dritte Mal eine Rakete |
+| 268 | 27.12. | Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt | Fünf Schiffe folgen dem Träger hin und her; im Osten kämpfen zwei Schiffe gegen zwei der Südküste |
 | 267 | 27.12. | Pixel-Version: Flaggen sind zurück, auch deine eigene | Sechs Länder mit Flagge vor dem Namen, deine in der Mitte im Norden |
-| 266 | 27.12. | Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders | Jede Art steht zweimal, auf Sand, Wiese, Wald, Berg und Schnee; Schiffe davor |
+| 266 | 27.12. | Pixel-Version: Neue Zeichen in der Bauleiste, jeder Ort ein wenig anders | Jede Art steht zweimal, auf Sand, Wiese, Wald, Berg und Schnee; Schiffe davor |
 | 265 | 27.12. | Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist | Alle 7 s ein Bomber, sein Platz wird leer; im Hafen eingelagerte Schiffe |
 | 264 | 27.12. | Pixel-Version: Einschläge, bei jedem Gebäude anders | Zehn Gebäude an der Nordküste werden eines nach dem anderen getroffen, ohne Nebel |
 | 263 | 27.12. | Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah | Orte der Stufe 1, 5, 10, 20, 40 und 80 nebeneinander |

@@ -4,6 +4,20 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Schiffe, Flugzeuge, Raketen, Städte im Gelände (27.12.2026, Szenen 268 bis 270)
+Lennos Rückmeldung zur Runde davor: Zeichen auf der Karte und Kreise der Flugabwehr wieder wie vorher, die Bauleiste ohne Farbe; Schiffe fahren wirr und werden «wie an der Leine» gezogen; Schiffsraketen kommen irgendwo heraus und sind viel zu viele; Jäger und Kurven unsauber; Raketenstarts wachsen zu schnell. Dazu alles nochmals schöner.
+- **Zurückgenommen:** die farbigen Zeichen auf der Karte und die farbigen Kreise. Die neuen Umrisse gibt es nur noch in Bauleiste und Menü, schwarz-weiss.
+- **Schiffe, Langes Spiel** (`standBy`, `berth`, `keepWith`, `giveWay` in `04c_lang.js`): Träger, U-Boote und Führer eines Verbands liegen still, die anderen ziehen langsame Runden. Wer folgt, hat einen festen Platz im Ring und fährt gleich schnell. Mehrere Schiffe am gleichen Ziel legen sich nebeneinander. Weil niemand mehr weit herumfährt, fahren sie gezielt zu einem Gegner oder Handelsschiff, das knapp ausser Schussweite ist, und danach zurück (`preyOf`, gleiches Gebiet wie früher). Kosten: nur Nachbarn über das Raster.
+- **Schlachtschiff:** eine Rakete statt vieler, halb so oft und doppelt so stark (`heavy`); auf ein Ziel fliegt nicht mehr, als es zum Versenken braucht (`tg.inc`). Der Schaden über die Zeit ist gleich geblieben. Einschlag am Rumpf.
+- **Bordkanone:** Zerstörer, Schlachtschiff und Abwehrschiff schiessen kurze Garben, wenn das Ziel nahe ist (`closeGuns`). Nur Anzeige, der Schaden kommt weiter vom Spiel.
+- **Fehler behoben:** `W.muzzle` (Rohr eines Silos) überdeckte `R.muzzle` (Mündungsfeuer). Schoss ein Geschütz, brach das Zeichnen des Bilds ab. Es heisst jetzt `W.hole`.
+- **Flugzeuge:** weitere Kurven, ruhiges Bremsen, Grösse zwischen Boden und Höhe nur noch 0.72 zu 0.92. Der Abfangjäger schiesst aus der Entfernung eine Lenkrakete und dreht nach Hause ab.
+- **Raketen:** langsames Abheben, kaum Wachsen, am Anfang verkürzt gezeichnet, schmale Rauchfahne (`R.ribbon`).
+- **Städte im Gelände** (`terraces`, `woodside`, `waterfront` in `06o_orte.js`): Steinmauern und Reben am Hang, Holzstapel und Hochsitz im Wald, Stege mit Booten und Strand am offenen Wasser.
+- **Flugplatz und Hafen:** neben der Piste je nach Ort Unterstände, Helikopter, Feuerwehr, altes Flugzeug, Bombenlager, Windsack; vor dem Hafen Bojen, Schlepper, Fischerboote (`roads`).
+- **Fahnen** (`banner` in `06p_rework.js`): auf einem Dach jedes Orts und am Heck der Kriegsschiffe, Landesflagge oder Farbe des Besitzers.
+- Neuer Test `test/schiffe.js`.
+
 ## Städte, Zeichen, Flaggen, Einschläge, Kreise der Flugabwehr (27.12.2026, Szenen 262 bis 267, nur Pixel-Version)
 Lennos Auftrag: gezeichnete Gebäude erst nah zeigen, Farben sollen beim Zoomen nicht verschwinden, schönere Städte mit Hochhäusern, Einschläge für jedes Gebäude, alle Zeichen neu, Flaggen zurück (auch eigene), am Flugplatz und im Hafen nur, was da ist, Kreise der Flugabwehr richtig.
 - **Zoom und Farbe**: Zeichen bis Zoom 8, dann die gezeichneten Bilder (`modelZ` in `G.PIX_STYLE`), Gebäude und Schiffe wechseln zusammen. Die Grösse blieb gleich. Die Landfarbe war nah zu schwach: `fillNear` 0.46, `fillMid` 0.56, auch unter dem Nebel.

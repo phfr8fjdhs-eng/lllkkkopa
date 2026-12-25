@@ -1397,17 +1397,43 @@
     const map = g.map; x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= g.W - 1 || y >= g.H - 1) return -1;
     const t = y * g.W + x; return map.land[t] || map.wcomp[t] !== comp || map.mag[t] < off ? -1 : t;
   };
+  // What a ship on its post goes out for: an enemy, or a merchant it may take, just beyond its guns. It reaches as far as
+  // the wide rounds of before did (half the patrol area and its range), so a post guards as much sea as it did, only calmly.
+  Game.prototype.preyOf = function (u) {
+    const C = G.SHIP_CLASS[u.cls || 0], p = u.owner, W = this.W, T = this.ticks, map = this.map, comp = map.wcomp[u.tile]; if (!C.range) return null;
+    const px = u.patrol % W, py = (u.patrol / W) | 0, rr = this.R.warPatrol * 0.5 + C.range * this.S * this.reach, p2 = this.R.warPatrol * this.R.warPatrol; let best = null, bs = rr * rr, home;
+    for (const v of this.seaNear(px, py, rr)) {
+      if (!v.active || v.owner === p || v.docked || v.safeUntil > T || map.wcomp[v.tile] !== comp || !this.hostile(v.owner, p)) continue;
+      const d = (v.x - px) * (v.x - px) + (v.y - py) * (v.y - py); if (d >= bs) continue;
+      if (v.type === UT.WARSHIP) { if ((v.cls === 2 && !this.subSeen(v, p)) || (C.sub && !this.has(p, 'ubsonar'))) continue; }
+      else if (v.type === UT.TRADE) {
+        if ((!C.capture && !C.sub) || v.captured || !v.path || d > p2 || this.friendly(v.dstPort.owner, p)) continue;
+        if (home === undefined) home = this.portNear(p, u.tile); if (!home) continue;
+      } else continue;
+      bs = d; best = v;
+    }
+    return best;
+  };
   Game.prototype.standBy = function (u) {
     const T = this.ticks, W = this.W, S = this.S, left = u.path ? u.path.length - 1 - u.pi : 0;
-    if (u.leg !== 'patrol' && u.leg !== 'hunt' && left > 0) return;   // still on its way as ordered
+    if (u.leg !== 'patrol' && u.leg !== 'hunt' && u.leg !== 'prey' && left > 0) return;   // still on its way as ordered
     if (this.nearQ.length > 12 || (left > 4 && u.leg === 'patrol')) return;
     if ((T + u.id) % 10 !== 0 && left === 0) return;
-    const px = u.patrol % W, py = (u.patrol / W) | 0;
+    const px = u.patrol % W, py = (u.patrol / W) | 0, out = u.leg === 'hunt' || u.leg === 'prey';
+    if (u.target) { if (u.leg === 'prey') { u.path = null; u.pi = 0; } return; }   // it fights: no rounds meanwhile
+    if ((T + u.id) % 20 === 0 || out) {
+      const v = (T + u.id) % 20 === 0 ? this.preyOf(u) : null;
+      if (v) {
+        const dx = u.x - v.x, dy = u.y - v.y, d = Math.sqrt(dx * dx + dy * dy) || 1, k = v.type === UT.TRADE ? 0 : Math.min(1, 0.75 * G.SHIP_CLASS[u.cls || 0].range * S * this.reach / d);
+        const t = seaAt(this, v.x + dx * k, v.y + dy * k, this.map.wcomp[u.tile], 2); this.sail(u, t >= 0 ? t : v.tile, false, 'prey'); return;
+      }
+      if (u.leg === 'prey' && (T + u.id) % 20 !== 0) return;   // on its way to one: looked at every two seconds
+    }
     let still = u.cls === 2 || u.cls === 3; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
-    if (still) { if (left === 0 || u.leg === 'hunt') if ((u.x - px) * (u.x - px) + (u.y - py) * (u.y - py) > 9 * S * S + 2) this.sail(u, u.patrol, false, 'patrol'); return; }
+    if (still) { if (left === 0 || out) if ((u.x - px) * (u.x - px) + (u.y - py) * (u.y - py) > 9 * S * S + 2) this.sail(u, u.patrol, false, 'patrol'); return; }
     const C = G.SHIP_CLASS[u.cls || 0], r0 = this.R.warPatrol * 0.3, a = T * this.paceWar * IDLE / r0 + 1, r = r0 * C.speed;
     const t = seaAt(this, px + Math.cos(a) * r, py + Math.sin(a) * r, this.map.wcomp[u.tile], Math.max(2, Math.round(C.deep * 0.5 * S)));
-    if (t >= 0) this.sail(u, t, false, 'patrol'); else if (u.leg === 'hunt') this.sail(u, u.patrol, false, 'patrol');
+    if (t >= 0) this.sail(u, t, false, 'patrol'); else if (out) this.sail(u, u.patrol, false, 'patrol');
   };
   // A place of its own near tile w for ship u: none of its owner's other ships has its post there.
   Game.prototype.berth = function (u, w) {
