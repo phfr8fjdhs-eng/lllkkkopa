@@ -4,8 +4,10 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Flugplatz ohne Forschung (25.12.2026, Szene 278, Langes Spiel)
+## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 278, Langes Spiel)
 Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.
+- Ebenso die Abfangjäger (`luft2`): Sie kommen mit der Stufe des Flugplatzes. Ab Stufe 3 gegen Marschflugkörper (mit «Rework» auch Bomber), ab Stufe 5 gegen Kurzstreckenraketen, aber nur, wenn der Jäger rechtzeitig hinkommt (Flugplatz nahe beim Ziel). Atombomben bleiben Sache der Raketenabwehr.
+- Nationen bauen ihren Flugplatz bis Stufe 3 aus.
 
 ## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 277, nur Pixel-Version)
 Wunsch des Besitzers: Die Symbole beim Herauszoomen «sehen aus wie Schmutz». Neu ein Satz für alles (`G.UnitSign`, `src/06w_einheiten.js`): glatter Umriss in der Farbe des Besitzers, weisser Rand, dünne dunkle Kante, 48 Richtungen, jede Art eine eigene Form, Atomwaffen mit gelben Punkten.
@@ -24,6 +26,19 @@ Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich
 - **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
 - Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
 - Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
+
+## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
+Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
+- **Direkt bauen:** Ein Tipp auf ein eigenes Vorkommen öffnet dort ein kleines Fenster mit einem Knopf: bauen oder eine Stufe höher, mit Preis und Ertrag (`openDigCard`, `src/07_ui.js`; Treffer `View.depAt`). Es folgt der Karte. Gilt auf beiden Rohstoff-Seiten, Maus und Finger. Ein eigenes Gebäude, das näher liegt, geht vor. Fremde Vorkommen: Klick wie bisher (Angriff, Länderfenster).
+- **Bilder:** neue Datei `src/06w_anlagen.js`, nur Pixel-Seiten. Acht Anlagen von oben aus den Teilen von `06n_oben.js`, fünf Stufen, eigene Farben je Rohstoff, Dächer in der Farbe des Besitzers. Im Bau ist das Bild blass und wird deutlicher. Kleines bewegt sich: Pumpen, Gasflamme, Förderrad, Traktor, Kühe. Im Modus «Markt» stehen dieselben Bilder auf Ölfeld, Minen und Farm. Mit und ohne «Rework».
+- **Regeln unverändert**, nur Anzeige und Bedienung. Geprüft mit `test/anlagen.js`.
+- Szenen können neu Vorkommen haben (`roh`, `G.resFake`).
+
+## Grenze über Flüssen (25.12.2026, Szene 273, nur Pixel-Version)
+Blackout: «Die Flüsse gehen über die Grenze drüber, das sollte egal sein.»
+- **Ursache:** Die Überlagerung (Grenzen, Farbstreifen) liess jeden Bildpunkt eines Flusses aus (Maske 3 und 5). Nah und mittel hatte die Grenze dort eine Lücke. Weit weg lief sie schon durch.
+- **Jetzt:** Die Linien laufen über Flüsse durch, der Farbstreifen daneben mit 60 % (`RIVA`), damit das Wasser durchschimmert. Weiter weg von der Grenze bleibt der Fluss wie bisher. In beiden Wegen gleich: `overlay` in `src/06h_pixmap.js` und `FS_OVER` in `src/06j_pixworld.js`.
+- Nur Anzeige. Ein Fluss bremst Angriffe wie bisher. Gilt mit und ohne «Rework» (Fehler, kein neues Aussehen).
 
 ## «Arsenal» entfernt, «Rohstoffe» auf dem Stand von allem (25.12.2026, Szene 272)
 **Arsenal weg:** Wunsch des Besitzers. Der Spielmodus «Arsenal» mit Satellitenstrahl und Tarnturm ist entfernt (Regeln, Nationen, Anzeige, Szene 112, Test `tarn.js`). Die Nummern `UT.CLOAK` und `UT.LASER` bleiben als Lücke, damit sich keine andere verschiebt. Die übrigen Modi rechnen genau gleich (Prüfsummen von `det.js` vorher und nachher).

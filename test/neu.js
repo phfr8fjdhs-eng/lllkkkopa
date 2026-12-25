@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  273: (g) => { const W = g.W, o = g.owner, f = g.map.feat; for (let t = 1; t < W * g.H; t++) if ((f[t] & 3) && (f[t - 1] & 3) && o[t] !== o[t - 1] && (o[t] === g.human.id || o[t - 1] === g.human.id)) return true; return false; },   // (25.12.2026: a river crosses the own border; the line over it on the page only)
   271: (g) => g.rework && g.human.units.filter((u) => u.fol).length === 2,   // (25.12.2026: the switch «Rework»; test/schalter.js)
   270: (g) => count(g, UT.CITY, g.human) >= 5 && count(g, UT.PORT, g.human) === 2 && g.human.units.filter((u) => u.active && G.isField(u)).length >= 3,   // (27.12.2026: places in their land, flags, on the page only; test/oben.js)
   269: (g, s) => { for (const f of g.fx) if (f.k === 'crash') s.c = 1; return !!s.c; },   // (27.12.2026: calm planes, a fighter's guided missile, on the page only; test/flug.js)
@@ -134,10 +135,11 @@ const SEEN = {
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
-  278: (g) => { const p = g.human; p.gold = 1e8; return !g.has(p, 'luft1') && !G.TECH_BY.luft1 && G.TECH_BY.luft2 && !G.TECH_BY.luft2.needs.length && p.units.some((u) => u.type === UT.SILO && u.cls === 1) && !/Forschung/.test(g.buildCheck(p, 3.5, g.levelTile(70, 95)).why || ''); },
+  278: (g) => !G.TECH_BY.luft1 && !G.TECH_BY.luft2 && g.nukes.some((n) => n.active && n.type === UT.FIGHTER && n.owner === g.human),
   277: (g, s) => SEEN[269](g, s),   // (25.12.2026: the signs show on the page only; same map as 269)
   276: (g, s) => { for (const u of g.human.units) if (u.type === UT.CITY && u.repLv) s.hurt = 1; return !!s.hurt; },
   275: (g) => SEEN[178](g),   // (25.12.2026: the gold number shows on the page only; same map as 178)
+  274: (g) => !!g.res && g.human.resRaw > 0 && Array.from(g.dg.lv).filter((v) => v > 0).length === 8 && g.ticks > g.dg.at[0],   // (25.12.2026: the plants; pictures: test/anlagen.js)
   272: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!g.lang && !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0; },
   161: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0 && g.mk.hold[4] === g.lv.foes[0].id; },
   160: (g) => (g.human.lab || []).length === 2,   // four steps at once until 16.12.2026; now one per university, two
@@ -218,7 +220,7 @@ const fail = (n, what) => { bad++; console.log('FAILED', n, what); };
 for (const L of G.NEUES) {
   if (only && L.n !== only) continue;
   const map = G.levelMap(L);
-  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, markt: !!L.markt, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
+  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, markt: !!L.markt, res: !!L.roh, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
   const g = make(), twin = make();
   if (G.levelDef(L.n) !== L) fail(L.n, 'not found by its number');
   if (!(g.human.tiles > 0)) fail(L.n, 'player starts without land');

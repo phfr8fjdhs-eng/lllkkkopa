@@ -228,11 +228,12 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 278, date: '25.12.2026', title: 'Langes Spiel: Flugplatz ohne Forschung', lang: true, research: true,
-      text: 'Den Flugplatz (Taste 9) kannst du jetzt von Anfang an bauen, er steht nicht mehr in der Forschung. Abfangjäger, Bomber und alles Weitere erforschst du wie bisher.',
-      map: { w: 240, h: 160, seed: 978, shapes: [circ(90, 80, 66)] },
-      me: { x: 90, y: 80, r: 60, troops: 120000, gold: 20000000, build: [[UT.CITY, 80, 60, 6], [3.5, 105, 90, 1]] },
-      foes: [{ name: 'Varnholm', x: 148, y: 80, r: 12, troops: 30000 }],
+      n: 278, date: '25.12.2026', title: 'Langes Spiel: Flugplatz und Abfangjäger ohne Forschung', lang: true, research: true,
+      text: 'Den Flugplatz (Taste 9) kannst du jetzt von Anfang an bauen, ohne Forschung. Ab Stufe 3 holen seine Jäger von selbst Marschflugkörper herunter, ab Stufe 5 auch Kurzstreckenraketen, wenn sie rechtzeitig hinkommen. Hier schiesst Varnholm auf deine Stadt.',
+      map: { w: 240, h: 160, seed: 978, shapes: [circ(90, 80, 66), circ(205, 80, 28)] },
+      me: { x: 90, y: 80, r: 60, troops: 120000, gold: 20000000, build: [[UT.CITY, 80, 60, 6], [3.5, 85, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 205, y: 80, r: 24, troops: 60000, build: [[UT.SILO, 200, 80, 5]] }],
+      loop: [4, 9, function (Q, k) { Q.g.immuneUntil = 0; const f = Q.foe[0]; if (f) Q.fire(f, k % 2 ? UT.SRBM : UT.CRUISE, 80, 60); }],
       allow: ALL, quest: none,
       tips: [{ text: 'Der Flugplatz ist gleich baubar.', el: hot(3.5) }]
     },
@@ -271,6 +272,26 @@
         if (a.done || !N || !N.flyTo || g.ticks < 8) return;
         a.done = true; N.flyTo(22, 13, N.fitZoom(12, 8));
       }
+    },
+    {
+      n: 274, date: '25.12.2026', title: 'Rohstoffe direkt abbauen, Anlagen als Bilder', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 60, 'auto', [['oel', 40, 45], ['kohle', 40, 95]]],
+        ['GK', 'Goldküste', 60, 98, 'auto', [['gold', 78, 45], ['korn', 78, 95]]],
+        ['WL', 'Waldland', 98, 240, 'auto', [['holz', 116, 45], ['wasser', 116, 95], ['wein', 154, 45], ['vieh', 154, 95], ['gas', 192, 70]]]],
+      text: 'Tippe auf ein Vorkommen in deinem Land: Die Karte mit dem Knopf zum Bauen und Ausbauen erscheint direkt dort. In der Pixel-Version steht dann ein Bohrturm, eine Mine, ein Staudamm, eine Farm oder eine andere Anlage auf der Karte und wächst mit der Stufe. Beim Erdgas ganz rechts fehlt sie noch: Probiere es aus.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [116, 70, 6],
+      events: [[1, function (Q) { for (let i = 0; i < 8; i++) for (let k = 0; k <= i % 4; k++) { Q.g.dig(Q.me, i); if (k < i % 4) Q.g.dg.at[i] = 0; } }]]
+    },
+    {
+      n: 273, date: '25.12.2026', title: 'Pixel-Version: Die Grenze läuft über Flüsse durch', lang: true, pixel: true, zellen: true, fog: false,
+      text: 'Bisher lag der Fluss über der Grenze, und sie hatte dort eine Lücke. Jetzt läuft die Grenze über jeden Fluss durch, im Farbstreifen daneben schimmert das Wasser noch leicht durch. Ein Fluss bremst Angriffe wie bisher. Zoome auf die Stelle, wo der Fluss die Grenze kreuzt.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 12, y: 18, box: [0, 0, 24, 36], troops: 20000, gold: 1000000 },
+      foes: [{ name: 'Varnholm', x: 40, y: 6, box: [24, 0, 60, 16], troops: 20000 }, { name: 'Brenna', x: 30, y: 22, box: [24, 16, 60, 36], troops: 20000 }],
+      allow: ALL, quest: none
     },
     {
       n: 272, date: '25.12.2026', title: 'Rohstoffe jetzt auch im «Langen Spiel»', lang: true, markt: [
@@ -1296,7 +1317,7 @@
         const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
         for (const c of cs) g.buildUni(Q.me, c.tile);
         for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1']) g.techDone(Q.me, id);
-        for (const id of ['ub1', 'heer2', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+        for (const id of ['ub1', 'heer2', 'abw2']) g.research(Q.me, id, -1);
       }]],
       tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
     },
@@ -1654,7 +1675,7 @@
         const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
         for (const c of cs) g.buildUni(Q.me, c.tile);
         for (const id of ['werft', 'abw1']) g.techDone(Q.me, id);
-        for (const id of ['ub1', 'zPanz', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+        for (const id of ['ub1', 'zPanz', 'abw2']) g.research(Q.me, id, -1);
       }]],
       tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
     },
@@ -1809,7 +1830,7 @@
       n: 143, date: '27.11.2026', title: 'Langes Spiel: Wer schiesst?', lang: true,
       text: 'Jeder Schuss auf eine Rakete oder ein Flugzeug zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Marschflugkörper wurde von der Flugabwehr von X abgefangen».',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 2], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 3], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[3.5, 150, 185, 3], [UT.SILO, 230, 180, 3], [UT.PORT, 150, 156, 1]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],

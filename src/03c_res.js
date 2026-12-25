@@ -175,6 +175,18 @@
     }
     map.ctile = ct; map.countries = list; map.deposits = deps;
   };
+  // A tiny map of its own for a scene of «Änderungen» (src/03e_neu.js): countries as columns, deposits where the
+  // scene puts them. def: [[iso, name, x0, x1, ware, [[raw, x, y], ...]], ...]
+  G.resFake = function (map, def) {
+    const W = map.W, H = map.H, ct = new Uint8Array(map.N), cs = [null], deps = [];
+    def.forEach(function (d, j) {
+      const c = j + 1, k = { id: c, iso: d[0], name: d[1], x: (d[2] + d[3]) >> 1, y: H >> 1, tiles: 0, raw: d[5].map(function (s) { return s[0]; }), ware: d[4], f: 100, wareGold: G.WARE[d[4]][1], deps: [] };
+      for (let y = 0; y < H; y++) for (let x = d[2]; x < d[3] && x < W; x++) { const t = y * W + x; if (map.land[t]) { ct[t] = c; k.tiles++; } }
+      d[5].forEach(function (s) { k.deps.push(deps.length); deps.push({ id: deps.length, t: s[2] * W + s[1], x: s[1], y: s[2], c: c, raw: s[0], gold: G.RAW[s[0]][1] }); });
+      cs.push(k);
+    });
+    map.ctile = ct; map.countries = cs; map.deposits = deps;
+  };
   G.countryAt = function (map, t) { return map.ctile && t >= 0 ? map.countries[map.ctile[t]] || null : null; };
 
   // ---------- the rules ----------

@@ -14,9 +14,9 @@ function start() {
   return { g: g, me: me, foe: g.lv.foes[0] };
 }
 // ---------- fighters: a bomber at the field itself is shot down, one that passes far away is left alone
-function raid(tx, ty, tech) {
+function raid(tx, ty, lv, type) {
   const o = start(), g = o.g, f = o.me.units.find((u) => u.type === UT.SILO && u.cls === 1), h = o.foe.units.find((u) => u.type === UT.SILO && u.cls === 1);
-  g.has = ((was) => function (p, k) { return p === o.me && k === 'luft2' ? tech : was.call(this, p, k); })(g.has);
+  f.level = lv; f.ready = Array(lv).fill(0);
   const b = g.newPlane(o.foe, UT.BOMBER, h, tx, ty); g.addUnit(b); g.declareWar(o.foe, o.me); let up = 0, crash = 0, far = 0;
   for (let i = 0; i < 900; i++) {
     g.tick(); for (const x of g.fx) if (x.k === 'crash') crash++; g.fx.length = 0;
@@ -24,9 +24,21 @@ function raid(tx, ty, tech) {
   }
   return { up: up, crash: crash, far: far, r: g.airRange(f) * G.LANG.fighterR, S: g.S, left: g.nukes.filter((n) => n.active && n.type === UT.FIGHTER).length, b: b };
 }
-let r = raid(176, 26, true); ok(r.up && r.crash === 1 && !r.b.active, 'Bomber über dem Flugplatz: abgeschossen (Jäger flog bis ' + r.far.toFixed(0) + ' von ' + r.r.toFixed(0) + ' Feldern)');
+// a missile at a spot beside the field: does a fighter stop it?
+function shot(type, lv) {
+  const o = start(), g = o.g, f = o.me.units.find((u) => u.type === UT.SILO && u.cls === 1);
+  for (const u of o.me.units.slice()) if (u.type === UT.SAM) g.removeUnit(u);
+  f.level = lv; f.ready = Array(lv).fill(0);
+  const s = o.foe.units.find((u) => u.type === UT.SILO), t = (f.y + 3) * g.W + f.x; g.declareWar(o.foe, o.me); g.langEarly = 1e6;
+  g.launch(o.foe, type, s, t);
+  const n = g.nukes.find((x) => x.active && x.type === type); if (!n) return -1;
+  for (let i = 0; i < 1500 && n.active; i++) { g.tick(); g.fx.length = 0; }
+  return n.prog < 1 && Math.hypot(n.x - n.dx, n.y - n.dy) > 2 ? 1 : 0;
+}
+let r = raid(176, 26, 3); ok(r.up && r.crash === 1 && !r.b.active, 'Bomber über dem Flugplatz: abgeschossen (Jäger flog bis ' + r.far.toFixed(0) + ' von ' + r.r.toFixed(0) + ' Feldern)');
 ok(r.far <= r.r + 8 * r.S, 'der Jäger bleibt in seinem Umkreis'); ok(!r.left, 'der Jäger ist wieder zu Hause');
-r = raid(176, 26, false); ok(!r.up && !r.crash, 'ohne Forschung «Abfangjäger» steigt keiner auf');
+r = raid(176, 26, 2); ok(!r.up && !r.crash, 'Flugplatz Stufe 2: keiner steigt auf');
+for (const [type, lv, want] of [[UT.CRUISE, 2, 0], [UT.CRUISE, 3, 1], [UT.SRBM, 4, 0], [UT.SRBM, 5, 1]]) { const w = shot(type, lv); ok(w === want, G.UNAME[type] + ', Flugplatz Stufe ' + lv + ': ' + (w ? 'abgefangen' : 'kommt durch')); }
 { const o = start(), g = o.g, f = o.me.units.find((u) => u.type === UT.SILO && u.cls === 1), R = g.airRange(f) * G.LANG.fighterR;
   const h = o.foe.units.find((u) => u.type === UT.SILO && u.cls === 1), b = g.newPlane(o.foe, UT.BOMBER, h, 176, 26); ok(g.canCatch(f, b, R), 'er kann den Bomber erreichen');
   ok(!g.canCatch(f, b, 2), 'ein viel zu kleiner Umkreis: er bleibt unten'); }

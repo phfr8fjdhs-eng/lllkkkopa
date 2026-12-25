@@ -664,7 +664,7 @@
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group), w
   const T_ = function (id, br, tier, name, what, needs, or, w) { return { id: id, br: br, tier: tier, name: name, what: what, needs: needs || [], or: or || '', w: w || 1 }; };
   // with «Rework» these two say what is true there
-  G.TECH_RE = { luft2: 'Flugplätze und Träger schicken Jäger gegen Marschflugkörper in ihrer Reichweite und gegen Bomber, die nahe vorbeifliegen', luft4: 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen' };
+  G.TECH_RE = { luft4: 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen' };
   G.TECH = [
     T_('blitz', 'Doktrin', 1, 'Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', [], 'doktrin'),
     T_('tief', 'Doktrin', 1, 'Tiefenverteidigung', 'Eingraben schneller, Verteidigungsposten stärker, halbe Abnutzung bei Überdichte', [], 'doktrin'),
@@ -750,7 +750,7 @@
   // they can come back one by one): cluster bomb, bunker buster, thermobaric bomb, stealth bomber,
   // sea mines, defence ship (warship 4), radar ship (warship 5), and their research. One bomber is
   // left (bombs on troops and buildings), and for now nothing shoots it down.
-  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5', 'luft1']);   // (luft1, 25.12.2026: the airfield needs no research any more)
+  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5', 'luft1', 'luft2']);   // (luft1, luft2, 25.12.2026: airfield and fighters need no research, fighters come with the airfield's level)
   G.langCut = function (type, cls) {
     return type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO || type === UT.STEALTH || type === UT.MINE || (type === UT.WARSHIP && (cls === 4 || cls === 5));
   };
@@ -1298,16 +1298,19 @@
   };
   // An airfield with fighters looks every 5 ticks for enemy bombers and cruise missiles in its reach.
   Game.prototype.tickField = function (f) {
-    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !this.has(f.owner, 'luft2')) return;
+    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length) return;
+    const lv = f.type === UT.WARSHIP ? G.LANG.jagdFrom : f.level;
+    if (lv < G.LANG.jagdFrom) return;
     const T = this.ticks, r = this.airRange(f), r2 = r * r;
     let slot = -1;
     for (let i = 0; i < f.ready.length; i++) if (f.ready[i] <= T) { slot = i; break; }
     if (slot < 0) return;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && !(this.rework && n.type === UT.BOMBER) && !G.lowFly(n.type))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !(this.rework && n.type === UT.BOMBER) && !G.lowFly(n.type) && !(n.type === UT.SRBM && lv >= G.LANG.srbmFrom))) continue;
       if (!this.hostile(n.owner, f.owner)) continue;   // fighters only go up at war
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2) continue;
       if (n.type === UT.BOMBER && !this.canCatch(f, n, r * G.LANG.fighterR)) continue;   // (26.12.2026: bombers again, but only one that passes near)
+      if (n.type === UT.SRBM && !this.canStop(f, n)) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
       j.target = n; n.sam = true;
       this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });   // the fighter goes up: who hunts is seen
@@ -1335,6 +1338,16 @@
     const t = meet(n, f.x, f.y, this.R.nukeSpeed * G.LANG.planeSpeed[UT.FIGHTER] * this.planeMul(f.owner, UT.FIGHTER));
     return t >= 0 && (AHEAD.x - f.x) * (AHEAD.x - f.x) + (AHEAD.y - f.y) * (AHEAD.y - f.y) <= r * r;
   };
+  // A short-range missile is much faster than a fighter: it goes up only if they meet before it strikes.
+  Game.prototype.canStop = function (f, n) {
+    return !(n.delay > 0) && cut(n, f.x, f.y, this.R.nukeSpeed * G.LANG.planeSpeed[UT.FIGHTER] * this.planeMul(f.owner, UT.FIGHTER));
+  };
+  // The first of 24 points on the rest of missile n's way that a fighter at (x, y) reaches in time (then in AHEAD).
+  function cut(n, x, y, sp) {
+    const left = (1 - n.prog) * n.dist / n.speed;
+    for (let i = 1; i < 24; i++) { const t = left * i / 24; if (ahead(n, t) && Math.hypot(AHEAD.x - x, AHEAD.y - y) <= t * sp) return true; }
+    return false;
+  }
   Game.prototype.tickFighter = function (u) {
     const n = u.target;
     if (!n || !n.active) { this.planeHome(u); return; }
@@ -1351,7 +1364,8 @@
       dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.max(sp, Math.hypot(dx, dy));
       u.x += dx / d * sp; u.y += dy / d * sp; return;
     }
-    if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
+    if (n.type === UT.SRBM && d > n.speed + sp && cut(n, u.x, u.y, sp)) { dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.hypot(dx, dy); if (d <= sp) return; }   // (to where they meet)
+    if (d > (n.type === UT.SRBM ? n.speed + sp : sp)) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
     this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
     if (n.hp > 1) { n.hp--; n.sam = false; } else { this.removeUnit(n); this.shotDown(n, u, u.owner); }
     this.planeHome(u);

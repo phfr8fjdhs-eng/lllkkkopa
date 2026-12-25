@@ -191,6 +191,9 @@
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
     // Paket 5: the air force (src/04c_lang.js, planes)
+    // 25.12.2026: fighters go up by themselves, without research: from level jagdFrom of the airfield against cruise
+    // missiles (and bombers), from srbmFrom against short-range missiles; a carrier always counts as jagdFrom
+    jagdFrom: 3, srbmFrom: 5,
     fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150, fighterR: 0.35, fighterShot: 5,
     // Paket 6: the navy (doku/langes-spiel.md)

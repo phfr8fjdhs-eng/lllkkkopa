@@ -11,10 +11,12 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 278 | 25.12. | Langes Spiel: Flugplatz ohne Forschung | Ein Flugplatz steht, weitere sind ohne Forschung baubar |
+| 278 | 25.12. | Langes Spiel: Flugplatz und Abfangjäger ohne Forschung | Alle 9 s ein Marschflugkörper oder eine Kurzstreckenrakete auf deine Stadt, der Flugplatz der Stufe 5 schickt Jäger |
 | 277 | 25.12. | Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe | Gleiche Karte wie 269; hinauszoomen, dann erscheinen die Symbole |
 | 276 | 25.12. | Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold | Alle 100 s ein Marschflugkörper auf die nördliche Stadt: Rauch und Balken, die Stufen kommen zurück |
 | 275 | 25.12. | Pixel-Version: Gold vom Zug springt sauber hoch | Gleiche Karte wie 178: Züge bringen Gold, die Zahl springt hoch und zählt weiter, wenn gleich nochmals Gold kommt |
+| 274 | 25.12. | Rohstoffe direkt abbauen, Anlagen als Bilder | Nur in der Version «Rohstoffe». Acht Anlagen in verschiedenen Stufen entstehen, beim Erdgas fehlt sie: selber antippen und bauen |
+| 273 | 25.12. | Pixel-Version: Die Grenze läuft über Flüsse durch | Ein Fluss kreuzt deine Grenze und die zwischen Varnholm und Brenna; beide Linien laufen ohne Lücke darüber |
 | 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
 | 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |
 | 269 | 27.12. | Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts | Alle 7 s ein Bomber, einmal vom Gegner (ein Jäger holt ihn), einmal von dir; jedes dritte Mal eine Rakete |
