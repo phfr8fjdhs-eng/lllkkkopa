@@ -11,6 +11,12 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 267 | 27.12. | Pixel-Version: Flaggen sind zurück, auch deine eigene | Sechs Länder mit Flagge vor dem Namen, deine in der Mitte im Norden |
+| 266 | 27.12. | Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders | Jede Art steht zweimal, auf Sand, Wiese, Wald, Berg und Schnee; Schiffe davor |
+| 265 | 27.12. | Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist | Alle 7 s ein Bomber, sein Platz wird leer; im Hafen eingelagerte Schiffe |
+| 264 | 27.12. | Pixel-Version: Einschläge, bei jedem Gebäude anders | Zehn Gebäude an der Nordküste werden eines nach dem anderen getroffen, ohne Nebel |
+| 263 | 27.12. | Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah | Orte der Stufe 1, 5, 10, 20, 40 und 80 nebeneinander |
+| 262 | 27.12. | Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt | Flugabwehr und Raketenabwehr mit ihren Kreisen; alle 7 s eine Rakete der Südküste |
 | 261 | 26.12. | Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff | Vier Schiffe folgen einem Träger, der hin und her fährt; alle 9 s ein feindlicher Bomber, den ein Jäger vom Flugplatz abschiesst |
 | 260 | 26.12. | Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen | Fabrik mit Städten der Stufen 1 bis 20 und zwei Häfen auf einem Netz, fünf Kriegsschiffe (jedes liegt im nächsten eigenen Hafen), Flugplatz; alle 9 s eine Drohne |
 | 259 | 25.12. | Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen | Hafen, Flugplatz, Städte, Flugabwehr, Fabrik, fünf Kriegsschiffe; alle 8 s ein Marschflugkörper der Südküste auf deine Städte, dazu Atombombe, Bomber und U-Boot, das auftaucht und schiesst |

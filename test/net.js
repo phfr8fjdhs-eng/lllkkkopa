@@ -27,6 +27,7 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
 
   const host = await open(page + '?relay=' + encodeURIComponent(relay) + (process.env.HOST_LOCAL ? '&worker=0' : ''), 'host');
   await host.fill('#fName', 'Anna');
+  if (await host.$('#fFlag')) { await host.click('[data-ftab=land]'); await host.click('[data-flag=CH]'); }
   await host.evaluate(() => { document.getElementById('fBots').value = 60; document.getElementById('fBots').dispatchEvent(new Event('input')); });
   await host.click('#fHost');
   await host.waitForSelector('#lLink', { timeout: 10000 });
@@ -56,6 +57,10 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
     });
   }
   must(await guest.evaluate(() => G.debug.game.human.name) === 'Ben' && await host.evaluate(() => G.debug.game.human.name) === 'Anna', 'each device controls its own player');
+  if (process.env.HTML && /pixel/.test(process.env.HTML)) {   // 27.12.2026: each device sees the flag of the other
+    const f = await Promise.all([host, guest].map((p) => p.evaluate(() => G.debug.game.humans.map((h) => h.flag).join())));
+    must(f[0] === f[1] && /^CH,~[a-z]{6}$/.test(f[0]), 'flags on both devices: ' + f[0]);
+  }
   { const z = await Promise.all([host, guest].map((p) => p.evaluate(() => [!!G.debug.game.lang, !!G.debug.game.zell]))); must(z.every((q) => q[0] === q[1]), 'cells (Stücke 4×4) on both devices, only in the Langes Spiel: ' + JSON.stringify(z)); }
   const spawn = (p, k) => p.evaluate((k) => {
     const g = G.debug.game;

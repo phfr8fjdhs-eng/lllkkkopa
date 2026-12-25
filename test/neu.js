@@ -10,6 +10,12 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  267: (g) => g.lv.foes.length === 5 && g.lv.foes.every((f) => /^[A-Z]{2}$/.test(f.flag)),   // (27.12.2026: flags before the names, on the page only; test/flaggen.js)
+  266: (g) => [UT.CITY, UT.FACTORY, UT.SILO, UT.SAM, UT.PORT, UT.DEFENSE].every((t) => count(g, t, g.human) >= 2) && count(g, UT.WARSHIP, g.human) >= 5,   // (27.12.2026: every sign twice, on the page only)
+  265: (g) => count(g, UT.BOMBER, g.human) > 0 && g.human.units.some((u) => u.active && u.type === UT.PORT && u.store && u.store.some((n) => n > 0)),   // (27.12.2026: planes and ships that are really there)
+  264: (g, s) => { for (const f of g.fx) if (f.k === 'boom' || f.k === 'nuke' || f.r) s.c = 1; return !!s.c && g.lv.foes[0].units.length >= 5; },   // (27.12.2026: hits by kind of building, src/06t_treffer.js, on the page only)
+  263: (g) => g.human.units.filter((u) => u.active && u.type === UT.CITY).map((u) => u.level).join() === '1,5,10,20,40,80',   // (27.12.2026: towns with towers, on the page only; test/oben.js)
+  262: (g, s) => { if (g.nukes.some((n) => n.active && n.sam && n.owner !== g.human)) s.s = 1; return !!s.s; },   // (27.12.2026: the circles of the air defence; test/abwehr.js)
   261: (g, s) => { for (const f of g.fx) if (f.k === 'crash') s.c = 1; return !!s.c && g.human.units.filter((u) => u.fol).length >= 3; },   // (26.12.2026: a bomber shot down by a fighter, ships that keep with the carrier; test/verband.js)
   260: (g) => g.rails.length >= 3 && count(g, UT.WARSHIP, g.human) >= 4 && g.units.some((u) => u.active && u.type === UT.TRAIN),   // (26.12.2026: rails as in the preview, small stations, ships in the port they belong to; test/schiene.js)
   259: (g, s) => { if (count(g, UT.CRUISE) > 0) s.c = 1; if (g.nukes.some((n) => n.active && n.sam && n.owner !== g.human)) s.s = 1; return !!(s.c && s.s) && count(g, UT.WARSHIP, g.human) >= 4; },   // (25.12.2026: places in the land, calm ships, the green circle)

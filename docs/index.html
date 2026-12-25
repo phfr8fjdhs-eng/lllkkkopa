@@ -494,6 +494,21 @@ input[type=text] { width: 100%; padding: 8px 11px; font: 500 16px var(--body); c
 .sw { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.25); }
 .sw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4px #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* flags (pixel version, src/06v_flaggen.js) */
+.flg { display: inline-block; vertical-align: -0.12em; border-radius: 2px; }
+.flrow { display: flex; align-items: center; gap: 12px; }
+.flgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 176px; margin-top: 8px; overflow-y: auto; scrollbar-width: thin; }
+.flgrid.low { max-height: none; margin-top: 0; }
+.flgrid button { min-height: 32px; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.05); border: 2px solid transparent; border-radius: 7px; }
+.flgrid button[aria-pressed=true] { border-color: #fff; }
+.flgrid .hint { grid-column: 1 / -1; }
+.flbtn { padding: 7px 11px; font: 600 14px var(--display); color: var(--ink); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); border-radius: 8px; }
+.flbtn[aria-pressed=true] { background: var(--gold, #e6cd7a); color: #1b2436; }
+.flcol { display: flex; align-items: center; gap: 3px; margin-bottom: 6px; }
+.flcol i { min-width: 14px; font: 600 13px var(--display); color: var(--muted); }
+.flsw { flex: 1; min-width: 0; max-width: 24px; height: 24px; padding: 0; border: 2px solid rgba(0, 0, 0, 0.3); border-radius: 5px; }
+.flsw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+#fFind { margin-top: 8px; }
 /* map picker: two rows of cards that scroll sideways */
 .lab2 { margin-top: 10px; }
 .hint { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -1162,6 +1177,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Troops are stored tenfold internally, as fine-grained units.
   G.fmtTroops = function (t) { return G.fmt(t / 10); };
+
+  // A player's flag: a country's two letters or one's own (src/06v_flaggen.js); from the network, so checked. Else ''.
+  G.flagOk = function (f) { return typeof f === 'string' && /^([A-Z]{2}|~[a-z]{6})$/.test(f) ? f : ''; };
 
   G.hsl = function (h, s, l) {
     const a = s * Math.min(l, 1 - l);
@@ -2540,7 +2558,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const map = this.map, o = this.opts, rng = this.rng, W = this.W;
     // one person, or a list of people for a game over the network (opts.me picks the one at this device)
     const people = !human ? [] : Array.isArray(human) ? human : [human];
-    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color })); this.names.add(h.name); }
+    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color, flag: G.flagOk(h.flag) })); this.names.add(h.name); }
     if (people.length) this.human = this.humans[o.me] || null;
     const spots = [];
     const far = function (t, d) {
@@ -5213,7 +5231,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.levelSetup = function (human) {
     const def = G.levelDef(this.opts.level);
     const people = Array.isArray(human) ? human : [human];
-    const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color });
+    const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
     me.troops = def.me.troops; me.gold = def.me.gold;
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
@@ -5223,7 +5241,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.attackPace = Math.max(this.attackPace, G.LEVEL_PACE * G.PACE.attack);
     const foes = [];
     for (const f of def.foes) {
-      const p = f.bot ? this.addPlayer({ name: this.botName(), type: PT.BOT }) : this.addPlayer({ name: f.name, type: PT.NATION, strength: f.strength || 1 });
+      const p = f.bot ? this.addPlayer({ name: this.botName(), type: PT.BOT }) : this.addPlayer({ name: f.name, type: PT.NATION, strength: f.strength || 1, flag: G.flagOk(f.flag) });
       if (!f.bot) this.names.add(f.name);
       this.levelClaim(p, f);
       if (f.troops) p.troops = f.troops;
@@ -5618,7 +5636,88 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = Q.g, me = Q.me, own = g.owner, W = g.W;
     for (let t = 0; t < g.N; t++) if (own[t] === me.id && t % W >= x0 && g.map.land[t]) g.conquer(Q.foe[0], t);
   }
+  // scene 264: one building of every kind, hit one after the other
+  const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
+  // scenes 266 and 267: the strait with sand in the west, grass, a wood, bare hills and snow in the east
+  function beltPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1266), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N); map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x; if (!map.land[t]) continue;
+      const n = fbm(x / 9, y / 9, 3), q = x + (n - 0.5) * 26;
+      map.mag[t] = q > 178 && q < 226 ? Math.round(11 + n * 9) : Math.max(1, Math.round(1 + n * 3));
+      cover[t] = q < 62 ? C.DESERT : q < 118 ? (n > 0.6 ? C.FARM : C.GRASS) : q < 178 ? C.FOREST : q < 226 ? C.GRASS : C.ICE;
+    }
+  }
+  const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, pixel: true, fog: false,
+      text: 'Vor jedem Namen auf der Karte steht jetzt eine Flagge, auch in der Rangliste und in der Länderkarte. Beim Namen eingeben wählst du eine von 178 Ländern oder machst eine eigene: Muster, drei Farben und ein Zeichen. Mit «Zufall» bekommst du irgendeine. Spielst du mit Freunden, sehen alle die Flaggen der anderen. Weit weg, wo kein Name mehr Platz hat, bleibt die kleine Flagge.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [100, 0, 200, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 150, 26, 12]] },
+      foes: [{ name: 'Schweiz', flag: 'CH', x: 40, y: 20, box: [0, 0, 100, 48], troops: 60000, build: [[UT.CITY, 50, 26, 10]] }, { name: 'Norwegen', flag: 'NO', x: 250, y: 20, box: [200, 0, 300, 48], troops: 60000, build: [[UT.CITY, 250, 26, 10]] },
+        { name: 'Brasilien', flag: 'BR', x: 40, y: 180, box: [0, 152, 100, 200], troops: 60000, build: [[UT.CITY, 50, 176, 10]] }, { name: 'Japan', flag: 'JP', x: 150, y: 180, box: [100, 152, 200, 200], troops: 60000, build: [[UT.CITY, 150, 176, 10]] }, { name: 'Kenia', flag: 'KE', x: 250, y: 180, box: [200, 152, 300, 200], troops: 60000, build: [[UT.CITY, 250, 176, 10]] }],
+      allow: ALL, quest: none, events: []
+    },
+    {
+      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
+      text: 'Alle Zeichen für Gebäude, Schiffe und Flugzeuge sind neu gezeichnet, auf der Karte und in der Bauleiste. Jede Art hat ihren eigenen Umriss, den man auch klein sofort erkennt. Unten im Zeichen siehst du den Boden: Sand, Wiese, Wald, Berg oder Schnee. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 44, 12, 12], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 74, 14, 22], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 100, 16, 6], [UT.DEFENSE, 124, 32, 5], [4.5, 126, 12, 6], [UT.CITY, 150, 20, 40], [4.7, 152, 36, 5], [UT.CITY, 176, 14, 6], [UT.FACTORY, 178, 34, 14], [UT.SILO, 202, 16, 16], [UT.SAM, 204, 34, 9], [UT.PORT, 228, 43, 16], [3.5, 230, 16, 14], [4.5, 254, 32, 9], [UT.DEFENSE, 256, 12, 7], [UT.CITY, 280, 24, 18]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { for (let i = 0; i < 6; i++) Q.ship(Q.me, 75 + i * 28, 72 + (i % 2) * 14, i % 5); }]]
+    },
+    {
+      n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
+      text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 124, 24, 12], [UT.PORT, 160, 43, 25], [UT.CITY, 200, 26, 14], [3.5, 90, 26, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.CITY, 170, 184, 30], [UT.CITY, 110, 180, 30]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 76, 3); Q.ship(Q.me, 200, 74, 1);
+        for (const u of Q.me.units) if (u.type === UT.PORT) u.store = [1, 1, 1, 0, 1];
+      }]],
+      loop: [4, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, k % 2 ? 170 : 110, 182); }]
+    },
+    {
+      n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, pixel: true, fog: false,
+      text: 'Trifft eine Rakete oder Bombe ein Gebäude, siehst du jetzt, was dort hochgeht. Am Flugplatz explodiert das Treibstofflager, bei der Flugabwehr zischen die eigenen Raketen davon, aus dem Silo schiesst ein Feuerstrahl, im Hafen fliegen Container und Öl brennt auf dem Wasser, in der Stadt stürzen Häuser in einer Staubwolke ein. Danach brennt und raucht es noch eine Weile. Was ganz zerstört ist, zerfällt zu Trümmern. Schau zu, oder schiesse selbst.',
+      map: STRAIT,
+      me: { x: 150, y: 180, box: [0, 154, 300, 200], troops: 60000, gold: 30000000, build: [[UT.SILO, 90, 182, 30], [UT.SILO, 210, 182, 30], [UT.CITY, 150, 180, 9]] },
+      foes: [{ name: 'Nordküste', x: 150, y: 20, box: [0, 0, 300, 46], troops: 90000, gold: 30000000, build: HITS }],
+      allow: ALL, quest: none, events: [],
+      loop: [2, 4, function (Q, k) {
+        const g = Q.g, foe = Q.foe[0]; if (!foe) return; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        for (const u of foe.units) if (u.type === UT.SAM && u.ready) u.ready.fill(g.ticks + 1000);   // (its air defence is out of rockets here)
+        const b = HITS[k % HITS.length], t = g.levelTile(b[1], b[2]), u = t >= 0 ? g.structNear(t, 4) : null;
+        if (!u) g.levelPlace(foe, b[0], b[1], b[2], b[3]); else if (u.level < b[3] / 2) { g.removeUnit(u); g.levelPlace(foe, b[0], b[1], b[2], b[3]); }
+        Q.fire(Q.me, k % 3 === 2 ? UT.SRBM : UT.CRUISE, b[1], b[2]);
+      }]
+    },
+    {
+      n: 263, date: '27.12.2026', title: 'Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah', lang: true, pixel: true,
+      text: 'Von links nach rechts siehst du Orte der Stufe 1, 5, 10, 20, 40 und 80. Dörfer haben helle Wege und rote Dächer, ab Stufe 10 stehen die ersten Hochhäuser, ab Stufe 20 wächst ein Zentrum mit langen Schatten. Keine Stadt gleicht der anderen. Beim Zoomen bleibt die Farbe der Länder jetzt immer da, auch im Nebel. Und die gezeichneten Gebäude und Schiffe erscheinen erst, wenn du nah genug bist, vorher siehst du klare Zeichen. Zoome hinein und hinaus.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.CITY, 70, 24, 1], [UT.CITY, 98, 24, 5], [UT.CITY, 128, 24, 10], [UT.CITY, 160, 24, 20], [UT.CITY, 194, 24, 40], [UT.CITY, 230, 24, 80]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 5], [UT.CITY, 170, 178, 30]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { Q.ship(Q.me, 150, 70, 3); Q.ship(Q.me, 170, 66, 1); Q.ship(Q.me, 130, 64, 0); }]]
+    },
+    {
+      n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, pixel: true,
+      text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen blauen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Auf jedem Kreis steht ein kleines Zeichen. Kann eine Raketenabwehr noch nichts abfangen, ist ihr Kreis grau mit einem Schloss. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.SAM, 128, 26, 8], [4.5, 176, 26, 6], [UT.CITY, 150, 24, 10], [UT.CITY, 100, 16, 5], [UT.SILO, 206, 16, 6]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.SILO, 128, 180, 20], [UT.SILO, 176, 180, 20], [UT.SAM, 150, 166, 6], [4.5, 206, 170, 5], [UT.CITY, 110, 172, 6]] }],
+      allow: ALL, quest: none, events: [],
+      loop: [2, 7, function (Q, k) {
+        const g = Q.g, foe = Q.foe[0], s = Q.me.units.find(function (u) { return u.type === UT.SAM && !u.cls; }); if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        const r = s ? g.samReach(s, UT.CRUISE, foe) : 10;
+        Q.fire(foe, UT.CRUISE, 128 + Math.round(k % 2 ? r * 0.8 : -r * 0.8), 28); if (k % 3 === 1) Q.fire(foe, UT.SRBM, 130, 30); if (k % 3 === 2) Q.fire(foe, UT.ATOM, 172, 32);
+      }],
+      look: function (v) { v.reachKind = UT.SAM; }
+    },
     {
       n: 261, date: '26.12.2026', title: 'Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff', lang: true, pixel: true,
       text: 'Fliegt ein feindlicher Bomber nahe an deinem Flugplatz oder Träger vorbei, steigt ein Abfangjäger auf, holt ihn ein und schiesst ihn ab. Der gelbe Ring um einen ausgewählten Flugplatz zeigt, wie nah. Und Schiffe fahren im Verband: Wähle eines oder mehrere aus und klicke dann ein anderes eigenes Schiff an, sie folgen ihm und halten ihren Platz. Hier fahren Zerstörer, U-Boot und Schlachtschiff mit dem Träger. Schicke den Träger irgendwohin, die anderen kommen mit. Ein eigener Befehl löst ein Schiff wieder.',
@@ -8962,6 +9061,27 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // fast that a launcher has only a quarter of its reach for it.
   G.lowFly = function (type) { return type === UT.CRUISE || type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO; };
   G.seenAt = function (type) { return type === UT.SRBM ? G.LANG.srbmSeen : type === UT.STEALTH ? G.LANG.stealthSeen : G.lowFly(type) ? G.CRUISE_RANGE : 1; };
+  // How near a weapon of player p (left out: without «Hyperschall») has to come to a launcher that reaches sr. The one
+  // rule for shooting (tickSam), for the warning (samsOnPath) and for every circle on the map (samReach, samZones).
+  Game.prototype.seenShare = function (sr, type, p) {
+    return sr * G.seenAt(type) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
+  };
+  // the circle in which launcher u (or a plan of one: level, cls, owner) shoots down that weapon now, 0: never
+  Game.prototype.samReach = function (u, type, p) {
+    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p) : 0;
+  };
+  // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
+  const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
+  Game.prototype.samZones = function (u, p) {
+    const out = [];
+    for (const t of SAM_VS) {
+      const r = this.samReach(u, t, p);
+      if (!r) continue;
+      const o = out.find(function (q) { return q.r === r; });
+      if (o) o.types.push(t); else out.push({ r: r, types: [t] });
+    }
+    return out.sort(function (a, b) { return b.r - a.r; });
+  };
   Game.prototype.tickSam = function (u) {
     if (!this.nukes.length) return;
     const T = this.ticks, sr = this.samRange(u);
@@ -8971,7 +9091,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
         if (n.type === UT.STEALTH && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
-        if (!this.samSolve(u, n, sr * G.seenAt(n.type) * (this.lang && (n.type === UT.CRUISE || n.type === UT.SRBM) && this.has(n.owner, 'hyper') ? G.LANG.hyperSeen : 1))) continue;
+        if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner))) continue;
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
@@ -9014,11 +9134,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.samsOnPath = function (p, sx, sy, dx, dy, type) {
     const out = [];
     if (type !== undefined && !G.canIntercept(type) && !(this.lang && G.LANG_WEAPON(type))) return out;
-    const f = type === undefined ? 1 : G.seenAt(type);
     for (const u of this.structAt.values()) {
       if (u.type === UT.SAM && this.lang && type !== undefined && !this.samCan(u, type)) continue;
       if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p) || this.hiddenFrom(u, p)) continue;   // a hidden one is a surprise
-      const sr = this.samRange(u) * f, r2 = sr * sr;
+      const sr = type === undefined ? this.samRange(u) : this.seenShare(this.samRange(u), type, p), r2 = sr * sr;
       for (let i = 0; i <= 40; i++) {
         const x = sx + (dx - sx) * i / 40, y = sy + (dy - sy) * i / 40;
         if ((x - u.x) * (x - u.x) + (y - u.y) * (y - u.y) <= r2) { out.push(u); break; }
@@ -13881,6 +14000,8 @@ void main() {
   };
   const paths = {};
   function glyph(ctx, name, x, y, s) {
+    // the pixel version has a set of its own (src/06u_zeichen.js), for white signs
+    if (PIXV && G.Zeichen && ctx.fillStyle === '#ffffff' && G.Zeichen.layers(name)) { ctx.save(); ctx.translate(x, y); G.Zeichen.paint(ctx, name, s * 1.12, 0); ctx.restore(); return; }
     const p = paths[name] || (paths[name] = new Path2D(ICON[name]));
     ctx.save();
     ctx.translate(x - s / 2, y - s / 2);
@@ -14012,8 +14133,8 @@ void main() {
     return out;
   }
 
-  // Flags are off for now: emoji flags look different on every device and cheapen the map.
-  function flagOf(iso) { return ''; }
+  // Flags: only in the pixel version, drawn by src/06v_flaggen.js. Emoji flags look different on every device and cheapen the map.
+  function flagOf(iso) { return G.Flaggen ? G.Flaggen.html(iso) : ''; }
   G.flagOf = flagOf;
 
   const SEA_RGB = [0x45, 0x6f, 0x95];
@@ -15094,7 +15215,7 @@ void main() {
     if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
-    PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
+    PIXEL = !!g.lang && !!PD && (PWK && RL ? this.lodZoom(RL.model = G.PixWorld.modelBlend(g, z, dpr)) : PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
     // round 10, block 1 (point 3): the small things (cars, bikes, smoke, trains at the platform) only at
     // the game's zoom, 2 device pixels or more per art pixel; before that they are not even made
     PIX_NEAR = PIXEL && !!PD.fixed && PD.fixed.lv === 0 && PD.fixed.n >= 2;
@@ -15276,6 +15397,39 @@ void main() {
     }
     ctx.stroke();
   };
+  // «Langes Spiel», pixel version (27.12.2026): the circles of the air defence. Every kind of weapon it stops has its
+  // own circle, with a small sign on it, from the rule of the game (Game.samZones): violet the cruise missile, orange
+  // the fast short-range missile, blue the nuclear weapons and the recon plane.
+  const ZICON = {}; ZICON[UT.CRUISE] = 'cruise'; ZICON[UT.SRBM] = 'srbm'; ZICON[UT.ATOM] = 'atom'; ZICON[UT.HYDRO] = 'hydro'; ZICON[UT.WARHEAD] = 'mirv'; ZICON[UT.RECON] = 'recon';
+  function ZCOL(types) { return types[0] === UT.CRUISE ? '205,150,255' : types[0] === UT.SRBM ? '255,170,84' : '110,200,255'; }
+  // a dark pill with the signs, on the line of circle c: at its top, or further round where another circle of the
+  // same kind covers it or another pill stands
+  const ZAT = [-1.5708, -0.8, -2.35, 0.3, 2.85, 1.5708, 0.9, 2.2];
+  function zoneSign(ctx, c, all, put, cw, ch) {
+    const list = c.sign === 'lock' ? ['lock'] : c.sign.map(function (t) { return ZICON[t]; }), s = 17, w = list.length * (s + 2) + 6, h = s + 6;
+    for (const a of ZAT) {
+      const x = Math.round(c.x + Math.cos(a) * c.r), y = Math.round(c.y + Math.sin(a) * c.r);
+      if (x < w || y < h || x > cw - w || y > ch - h) continue;
+      if (put.some(function (q) { return Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < h + 3; })) continue;
+      if (!c.main && all.some(function (o) { return o !== c && o.grp === c.grp && Math.hypot(o.x - x, o.y - y) < o.r - 1; })) continue;
+      put.push([x, y, w]);
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(x - w / 2, y - h / 2, w, h);
+      ctx.fillStyle = 'rgba(12,18,27,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgb(' + c.col + ')'; ctx.stroke();
+      ctx.fillStyle = '#fff'; for (let i = 0; i < list.length; i++) glyph(ctx, list[i], x - w / 2 + 4 + (i + 0.5) * (s + 2) - 0.5, y, s);
+      return;
+    }
+  }
+  // the circles of one launcher, whole (a plan of one, an incoming weapon); only: just this weapon's
+  function zoneRings(ctx, g, u, x, y, z, p, only, put, cw, ch) {
+    let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); });
+    const L = Z.map(function (q) { return { x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: true, grp: '', sign: q.types }; });
+    if (!L.length && !only) L.push({ x: x, y: y, r: g.samRange(u) * z, col: '170,180,192', main: true, grp: '', sign: 'lock' });
+    for (const c of L) {
+      ctx.beginPath(); ctx.arc(x, y, c.r, 0, 6.2832); ctx.fillStyle = 'rgba(' + c.col + ',0.09)'; ctx.fill();
+      ctx.setLineDash([8, 6]); ctx.lineWidth = 1.9; ctx.strokeStyle = 'rgba(' + c.col + ',0.8)'; ringStroke(ctx, true); ctx.setLineDash([]);
+    }
+    for (const c of L) zoneSign(ctx, c, L, put, cw, ch);
+  }
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
@@ -15338,6 +15492,12 @@ void main() {
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
+      if (PIXV && u.type === UT.SAM && u.cls !== 2) {   // one circle for each kind of weapon it stops, exactly where it does (samZones)
+        const Z = g.samZones(u), main = u === sel || (!sel && u === hov);
+        if (!Z.length) cs.push({ x: x, y: y, r: r, col: '170,180,192', main: false, grp: 'none', sign: main ? 'lock' : '' });
+        for (const q of Z) if (q.r * z >= 3) cs.push({ x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: main, grp: q.types.join(), sign: q.types });
+        continue;
+      }
       const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
@@ -15350,10 +15510,11 @@ void main() {
       for (let j = 0; j < cs.length; j++) {
         if (j === i) continue;
         const o = cs[j], dx = o.x - c.x, dy = o.y - c.y, d2 = dx * dx + dy * dy;
+        if (o.grp !== c.grp) continue;   // (the circles against different weapons are lines of their own)
         if (d2 < (o.r + c.r) * (o.r + c.r)) near.push(o);
       }
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
-      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
+      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : c.grp ? 0.75 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
       // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
@@ -15379,6 +15540,12 @@ void main() {
       }
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
+    }
+    // the signs on the circles: what is shot down inside; a crowd of launchers: only where there is room
+    if (cs.some(function (c) { return c.sign; })) {
+      const put = []; ctx.setLineDash([]);
+      cs.sort(function (a, b) { return (b.main ? 1 : 0) - (a.main ? 1 : 0); });
+      for (const c of cs) if (c.sign && (c.main || c.r > 26)) zoneSign(ctx, c, cs, put, cw, ch);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.lang && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
@@ -15529,7 +15696,8 @@ void main() {
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky,
       // a cloaking tower the few buildings around it that it hides
-      const reach = t === UT.DEFENSE ? R.defense : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      if (PIXV && !bad && (t === UT.SAM || t === 4.5)) zoneRings(ctx, g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }, x, y, z, null, null, [], this.cw, this.ch);
+      const reach = t === UT.DEFENSE ? R.defense : PIXV && t === UT.SAM ? 0 : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -15574,7 +15742,7 @@ void main() {
     // a dark rim first, so the marker stands out on any colour of land
     ctx.beginPath(); ctx.arc(x, y, s / 2 + 3, 0, 6.2832);
     ctx.fillStyle = 'rgba(13,20,27,.85)'; ctx.fill();
-    shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
+    const pn = PIXV && G.Zeichen ? G.Zeichen.nameOf[t] : null; if (pn) { ctx.save(); ctx.translate(x, y); G.Zeichen.plate(ctx, pn, s / 2); ctx.restore(); } else shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
     ctx.fillStyle = bad ? '#e02a20' : h.cssD; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = bad ? '#ffd0cb' : '#fff'; ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -17476,6 +17644,12 @@ void main() {
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
+  // the pixel version: plate, sign and ground of src/06u_zeichen.js, every place its own variant
+  function placeIcon(ctx, g, u, x, y, k, sign, grey, dpr) {
+    const type = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
+    if (!PIXV || !G.Zeichen) return structIcon(ctx, type, x, y, k, u.owner, u.built, sign, grey);
+    const side = ICON_PX * k * 1.08; G.Zeichen.draw(ctx, g, u, STRUCT_ICON[type], x, y, 0.45 * side, dpr, grey); return side;
+  }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -17571,6 +17745,15 @@ void main() {
       SYMA = 1; ctx.globalAlpha = 1;
       return;
     }
+    // «Rework»: one stop before the pictures come the ones near the middle are painted ahead, so they are there at once
+    if (RL && PW_U && !this.zFree) {
+      const at = G.PixWorld.modelStop(g, this.dpr);
+      if (z > at * 0.45 && (this.aheadN = (this.aheadN | 0) + 1) % 6 === 0) {
+        const L = PIXLIST; L.length = 0; const w = this.cw * z / at * 0.6, h = this.ch * z / at * 0.6;
+        for (const u of g.structAt.values()) if (Math.abs((u.x + 0.5) * z + ox - this.cw / 2) < w && Math.abs((u.y + 0.5) * z + oy - this.ch / 2) < h && !hid(g, u)) L.push(u);
+        RL.ahead(g, L, at / G.PixWorld.K(g), this.dpr);
+      }
+    }
     this.drawStructuresSym(ctx, g, z, ox, oy);
   };
   View.prototype.drawStructuresSym = function (ctx, g, z, ox, oy) {
@@ -17590,7 +17773,7 @@ void main() {
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
-      const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
+      const side = placeIcon(ctx, g, u, x, y, k, !far, occ, this.dpr);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
@@ -17638,7 +17821,6 @@ void main() {
       L.push(u);
     }
     L.sort(byY);
-    if (RL && !PW_U && zz > 3 && G.PixWorld) RL.ahead(g, L, 1 / dpr, dpr);   // (the pictures ready before the near look begins)
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
     if (PW_U && PD.fixed && PD.fixed.lv === 0 && !RL) this.drawCottages(ctx, g, L, z, ox, oy);
@@ -17664,10 +17846,10 @@ void main() {
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           ctx.globalAlpha = veil ? 0.55 : 1;
-          structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
+          placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
           ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
-      } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
+      } else placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
       if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
@@ -19151,12 +19333,12 @@ void main() {
   View.prototype.drawIncoming = function (ctx, g, z, ox, oy, alpha, now) {
     const h = g.human;
     if (!h || !g.nukes.length) return;
-    let threat = false;
+    let threat = false; const by = PIXV ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
       if (!u.active || u.owner === h || g.friendly(u.owner, h) || u.type === UT.LASER) continue;
-      if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; break; }
+      if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; if (!by) break; let s = by.get(u.owner); if (!s) by.set(u.owner, s = []); const t = u.type === UT.MIRV ? UT.WARHEAD : u.type; if (s.indexOf(t) < 0) s.push(t); }
     }
-    if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self');
+    if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
       if (!u.active || u.type === UT.LASER || fogBomb(g, u)) continue;
@@ -19680,6 +19862,7 @@ void main() {
       const f = g.fx.shift();
       if (f.k === 'crash' && !RL) { f.k = 'pop'; f.air = 0; }   // (a bomber going down is drawn with «Rework» only)
       f.t0 = now; this.fxList.push(f);
+      if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
         const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy;
@@ -19687,6 +19870,7 @@ void main() {
       }
     }
     const list = this.fxList, SAMFX = !!g.lang && (!PIXEL || !!RL);   // «Langes Spiel» without pixel style: rocket starts (drawSamLaunch)
+    if (RL && G.Treffer && g.lang) { G.Treffer.see(g, now, hid); G.Treffer.draw(ctx, g, z, ox, oy, now, cw, ch, this.dpr, PW_U > 0 && MODEL > 0 ? PW_U : 0); }
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
@@ -19884,7 +20068,7 @@ void main() {
     }
   };
   // Names, as calm as the map: black for people, dark grey for nations, lighter grey for bots,
-  // no flags. A name is only drawn once it is big enough on the screen to be read (bots need to
+  // the flag before the name only in the pixel version. A name is only drawn once it is big enough on the screen to be read (bots need to
   // be bigger than nations), the biggest come first, and a name that would lie across one
   // already drawn is left out. So zooming out thins the names instead of piling them up.
   // the pixel page: the town whose heap lies under a name (within its square), and the top middle of the
@@ -19983,7 +20167,9 @@ void main() {
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
-      const hw = p.nmW / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
+      // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
+      const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
+      const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
       if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) { if (!ease || !(p.nvA > 0)) continue; p.nmTgt = 0; }
@@ -20013,8 +20199,9 @@ void main() {
         continue;
       }
       ctx.globalAlpha = a0n * na;
-      ctx.strokeText(label, x, y - fs * 0.36);
-      ctx.fillText(label, x, y - fs * 0.36);
+      ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
+      ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      if (fl) { const e = G.Flaggen.pic(p.flag, fl * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, sm = ctx.imageSmoothingEnabled, d = this.dpr; ctx.imageSmoothingEnabled = true; ctx.drawImage(e, Math.round((x - (p.nmW + fw) / 2) * d) / d, Math.round((y - fs * 0.4 - eh / 2) * d) / d, ew, eh); ctx.imageSmoothingEnabled = sm; }
       const fs2 = PF ? (fs >= 20 ? 10 : 0) : RL ? (fs >= 15 ? Math.max(10, fs * 0.66) : 0) : fs * 0.66;
       if (fs2 >= 8) {
         const tr = G.troopsSeen(g, p);
@@ -20036,6 +20223,10 @@ void main() {
       for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
       if (hit) continue;
       nm++;
+      if (RL && G.Flaggen && G.Flaggen.has(p.flag)) {   // its flag, small, in a rim of its colour
+        const e = G.Flaggen.pic(p.flag, (p.type === PT.HUMAN ? 10 : 8) * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, X = Math.round(x - ew / 2), Y = Math.round(y - eh / 2);
+        ctx.fillStyle = p.css; ctx.fillRect(X - 1.5, Y - 1.5, ew + 3, eh + 3); ctx.drawImage(e, X, Y, ew, eh); continue;
+      }
       const r = p.type === PT.HUMAN ? 4.5 : 3.5;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();
@@ -20646,15 +20837,19 @@ void main() {
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(' + rgb + ',' + al.toFixed(3) + ')'; ctx.stroke();
   }
   // Reach of every air defence in sight. `only` limits it to the player's own.
-  View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only) {
-    const h = g.human, hostile = [];
+  View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only, by) {
+    const h = g.human, hostile = [], put = [];
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || hid(g, u)) continue;
       const rel = h && u.owner === h ? 'self' : h && h.allies.has(u.owner.id) ? 'ally' : 'enemy';
       if (rel === 'enemy') hostile.push(u);
       if (only && rel !== only) continue;
-      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = g.samRange(u) * z;
+      const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; let r = g.samRange(u) * z;
       if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
+      if (PIXV) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
+        if (by instanceof Map) { for (const e of by) zoneRings(ctx, g, u, x, y, z, e[0], e[1], put, this.cw, this.ch); continue; }
+        if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
+      }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.05)'; ctx.fill();
       dashRing(ctx, x, y, r, REL[rel], 0.8, now, 14, 1.5);
@@ -20666,7 +20861,7 @@ void main() {
   View.prototype.drawAim = function (ctx, g, z, ox, oy, now) {
     const a = this.aim, W = g.W, h = g.human, R = g.R;
     const tx = (a.tile % W + 0.5) * z + ox, ty = (((a.tile / W) | 0) + 0.5) * z + oy;
-    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null);
+    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null, a.type === UT.MIRV ? UT.WARHEAD : a.type);
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     if (a.silo) {
       const sx = (a.silo.x + 0.5) * z + ox, sy = (a.silo.y + 0.5) * z + oy;
@@ -20679,7 +20874,7 @@ void main() {
         const q = i / n, gx = a.silo.x + (ax - a.silo.x) * q, gy = a.silo.y + (ay - a.silo.y) * q;
         let danger = false;
         if (a.type !== UT.MIRV) for (const u of hostile) {
-          const sr = g.samRange(u) * (a.type === UT.CRUISE ? 0.5 : 1);
+          const sr = PIXV ? g.samReach(u, a.type, h) : g.samRange(u) * (a.type === UT.CRUISE ? 0.5 : 1);
           if ((gx - u.x) * (gx - u.x) + (gy - u.y) * (gy - u.y) <= sr * sr) { danger = true; break; }
         }
         pts.push([sx + (tx - sx) * q, sy + (ty - sy) * q - Math.sin(Math.PI * q) * lift]);
@@ -20869,7 +21064,7 @@ void main() {
   G.Link = Link;
 
   // ---------- a room: the host and its guests ----------
-  // me: { id, name, color }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
+  // me: { id, name, color, flag }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
   function Session(host, me, on) {
     this.host = host; this.me = me; this.on = on;
     this.code = ''; this.base = ''; this.link = null; this.up = false; this.closed = false;
@@ -20935,7 +21130,7 @@ void main() {
     }, 2000));
   };
   Session.prototype.hello = function () {
-    this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color });
+    this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color, flag: this.me.flag || '' });
   };
   Session.prototype.need = function () {
     const now = Date.now();
@@ -20956,7 +21151,7 @@ void main() {
       if (this.started) { if (!this.players.some(function (p) { return p.id === m.id; })) this.toAll({ t: 'full', id: m.id }); else this.toAll(this.startMsg); return; }
       if (!this.players.some(function (p) { return p.id === m.id; })) {
         if (this.players.length >= 8) { this.toAll({ t: 'full', id: m.id }); return; }
-        this.players.push({ id: String(m.id).slice(0, 16), name: String(m.name || 'Gast').slice(0, 18), color: (+m.color || 0) % 6 });
+        this.players.push({ id: String(m.id).slice(0, 16), name: String(m.name || 'Gast').slice(0, 18), color: (+m.color || 0) % 6, flag: G.flagOk(m.flag) });
         this.on.lobby();
       }
       this.toAll({ t: 'lobby', players: this.players });
@@ -21197,6 +21392,7 @@ void main() {
     });
   };
   function svg(name, size) {
+    const own = G.VARIANT === 'pixel' && G.Zeichen && G.Zeichen.svg(name, size); if (own) return own;   // the signs of the pixel version (src/06u_zeichen.js)
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + ICON[name] + '"/></svg>';
   }
 
@@ -21238,6 +21434,13 @@ void main() {
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
   ];
+  // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
+  const noteOf = function (b) {
+    if (!PIX || !game || !game.lang || !game.human) return b.note;
+    if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
+    if (b.t === 4.5) return samText(1, 1);
+    return b.note;
+  };
   // «Langes Spiel» (27.11.2026): the bar in four groups, one tab each; key R goes to the next group
   // (Shift + R back), then 1, 2, 3 ... pick within the group. The same groups in the build menu.
   const GROUPS = [
@@ -21312,7 +21515,16 @@ void main() {
   const seen = function (q, t) { if (game.lang && !game.knows(game.human, q)) { let n = 0; for (const u of q.units) if (u.type === t && u.built && !G.fogHides(game, u) && !game.hiddenFrom(u, game.human)) n++; return n; } return game.seenCount(game.human, q, t); };
   const coin = function (n) { return '<span class="price">' + svg('gold', 13) + (n ? fmt(n) : 'gratis') + '</span>'; };
   // What a building does at a given level, for the upgrade card.
-  function levelText(type, lv) {
+  // «Langes Spiel», pixel version: what an air defence stops at a level and how far, from the rule of the game
+  const SAMVS = {}; SAMVS[UT.CRUISE] = 'Marschflugkörper'; SAMVS[UT.SRBM] = 'Kurzstreckenraketen'; SAMVS[UT.ATOM] = 'Atombomben'; SAMVS[UT.HYDRO] = 'Wasserstoffbomben'; SAMVS[UT.WARHEAD] = 'MIRV-Sprengköpfe'; SAMVS[UT.RECON] = 'Aufklärer';
+  function samText(cls, lv) {
+    const u = { level: lv, cls: cls, owner: game.human };
+    if (cls === 2) return 'Sieht ' + Math.round(game.radarRange(u)) + ' Felder weit';
+    const Z = game.samZones(u);
+    return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
+  }
+  function levelText(type, lv, cls) {
+    if (type === UT.SAM && game.lang && PIX) return samText(cls || 0, lv);
     if (type === UT.CITY) return 'Truppen-Limit +' + 25 * lv + 'K';
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -21341,7 +21553,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
+  const cfg = { name: 'Spieler', flag: '', flagOwn: '', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -21400,6 +21612,7 @@ void main() {
       s0 = s;
       for (const k in cfg) if (typeof s[k] === typeof cfg[k]) cfg[k] = s[k];
     } catch (e) { /* storage may be unavailable */ }
+    if (G.Flaggen) { cfg.flagOwn = /^~/.test(G.flagOk(cfg.flagOwn)) ? cfg.flagOwn : G.Flaggen.random(); cfg.flag = G.flagOk(cfg.flag) || cfg.flagOwn; }   // (the first time a flag by chance)
     // 25.12.2026 (Lenno): «Stücke 4×4» is fixed in the «Langes Spiel», no switch any more (tests: ?zellen=0)
     cfg.zellen = true; delete cfg.zellenV;
     // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
@@ -21610,6 +21823,7 @@ void main() {
     let h = '<h1>Grenzland <small>' + (RES ? 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf der Karte «Erde».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
+    if (PIX && G.Flaggen) h += '<div class="field"><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
     }).join('') + '</div></div>';
@@ -21651,6 +21865,7 @@ void main() {
     }
     h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button><button class="linkb" id="fSet" type="button">Einstellungen</button>';
     openModal(h, 'start');
+    if ($('fFlag')) flagBind($('fFlag'));
     $('fColor').addEventListener('click', function (e) {
       const b = e.target.closest('.sw');
       if (b) { cfg.color = +b.dataset.i; press(this, b); }
@@ -21717,6 +21932,37 @@ void main() {
     return '<button type="button" class="go' + (main ? ' main' : '') + '" id="' + id + '"><span class="gi">' + svg(icon, 22) + '</span>' +
       '<span class="gt"><b>' + title + '</b><small>' + sub + '</small></span><span class="gc">' + svg('chev', 18) + '</span></button>';
   }
+  // The flag beside the name (27.12.2026, pixel version): a country's or one's own, put together from a pattern, three
+  // colours and a sign (src/06v_flaggen.js). It is shown at once and kept with the other settings.
+  let flagOpen = '', flagFind = '';
+  const LANDS = (function () { let n = null; return function () { if (!n && G.Flaggen) { let R = null; try { R = new Intl.DisplayNames(['de'], { type: 'region' }); } catch (e) { /* no names */ } n = G.Flaggen.codes.map(function (c) { let t = c; try { if (R) t = R.of(c) || c; } catch (e) { /* its letters */ } return [c, c === 'XK' ? 'Kosovo' : t]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'de'); }); } return n || []; }; })();
+  function flagList() {
+    const q = flagFind.trim().toLowerCase(), L = LANDS().filter(function (l) { return !q || l[1].toLowerCase().indexOf(q) >= 0 || l[0].toLowerCase() === q; });
+    return L.length ? L.map(function (l) { return '<button type="button" data-flag="' + l[0] + '" title="' + esc(l[1]) + '" aria-label="' + esc(l[1]) + '" aria-pressed="' + (cfg.flag === l[0]) + '">' + G.Flaggen.html(l[0], 21) + '</button>'; }).join('') : '<p class="hint">Kein Land gefunden.</p>';
+  }
+  function flagField() {
+    const F = G.Flaggen, own = cfg.flag[0] === '~', o = own ? cfg.flag : cfg.flagOwn, tab = function (id, t) { return '<button type="button" class="flbtn" data-ftab="' + id + '" aria-pressed="' + (flagOpen === id) + '">' + t + '</button>'; };
+    let h = '<div class="flrow">' + F.html(cfg.flag, 36) + '<div class="chips">' + tab('land', 'Land wählen') + tab('own', 'Eigene machen') + '<button type="button" class="flbtn" data-frand="1">Zufall</button></div></div>';
+    if (flagOpen === 'land') h += '<input id="fFind" type="text" placeholder="Land suchen" autocomplete="off" aria-label="Land suchen" value="' + esc(flagFind) + '"><div class="flgrid" id="fLands">' + flagList() + '</div>';
+    if (flagOpen === 'own') {
+      const set = function (i, v) { return o.slice(0, i) + v + o.slice(i + 1); }, pics = function (i, keys, name) { return '<div class="lab2 lab">' + name + '</div><div class="flgrid low">' + keys.map(function (k) { const c = set(i, k); return '<button type="button" data-flag="' + c + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (c === o) + '">' + F.html(c, 21) + '</button>'; }).join('') + '</div>'; };
+      const cols = function (i, name) { return '<div class="flcol"><i>' + name + '</i>' + Object.keys(F.COL).map(function (k) { return '<button type="button" class="flsw" data-flag="' + set(i, k) + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (o[i] === k) + '" style="background:' + F.COL[k] + '"></button>'; }).join('') + '</div>'; };
+      const used = F.PATTERNS[o[1]];
+      h += pics(1, Object.keys(F.PATTERNS), 'Muster') + '<div class="lab2 lab">Farben</div>' + cols(2, '1') + (/b/.test(used) ? cols(3, '2') : '') + (/c/.test(used) ? cols(4, '3') : '') + pics(5, Object.keys(F.SIGNS), 'Zeichen') + (o[5] !== 'x' ? cols(6, '★') : '');
+    }
+    return h;
+  }
+  function flagBind(el) {
+    const show = function () { const old = el.querySelectorAll('.flgrid'), at = Array.from(old).map(function (q) { return q.scrollTop; }); el.innerHTML = flagField(); el.querySelectorAll('.flgrid').forEach(function (q, i) { if (at[i]) q.scrollTop = at[i]; }); };
+    const take = function (c) { cfg.flag = c; if (c[0] === '~') cfg.flagOwn = c; saveCfg(); };
+    el.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ftab) { flagOpen = flagOpen === b.dataset.ftab ? '' : b.dataset.ftab; if (flagOpen === 'own' && cfg.flag[0] !== '~') take(cfg.flagOwn); show(); }
+      else if (b.dataset.frand) { take(G.Flaggen.random()); show(); }
+      else if (b.dataset.flag) { take(b.dataset.flag); show(); }
+    });
+    el.addEventListener('input', function (e) { if (e.target.id === 'fFind') { flagFind = e.target.value; $('fLands').innerHTML = flagList(); } });
+  }
   function readForm() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
@@ -21745,7 +21991,7 @@ void main() {
   }
   function openRoom(host) {
     lobbyNote = '';
-    const me = { id: myId(), name: cfg.name, color: cfg.color };
+    const me = { id: myId(), name: cfg.name, color: cfg.color, flag: PIX ? cfg.flag : '' };
     mp = new G.Session(host, me, {
       lobby: function () { if (modalKind === 'lobby') renderLobby(); },
       status: function (text, fatal) {
@@ -21777,7 +22023,7 @@ void main() {
     if (lobbyNote) h += '<p class="notes">' + esc(lobbyNote) + '</p>';
     if (mp.players.length) {
       h += '<div class="lab top">Im Raum · ' + mp.players.length + '</div><div class="plist">' + mp.players.map(function (p, i) {
-        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + esc(p.name) +
+        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + (p.flag ? G.flagOf(G.flagOk(p.flag)) + ' ' : '') + esc(p.name) +
           (i === 0 ? '<i>Gastgeber</i>' : '') + (p.id === mp.me.id ? '<i>du</i>' : '') + '</div>';
       }).join('') + '</div>';
     }
@@ -21815,7 +22061,7 @@ void main() {
       ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
         seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
-      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
+      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6], flag: p.flag }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
     }).catch(function (e) { ladeClose(); toast(e.message); });
@@ -21960,7 +22206,7 @@ void main() {
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
-      }, { name: cfg.name, color: COLORS[cfg.color] });
+      }, { name: cfg.name, color: COLORS[cfg.color], flag: PIX ? cfg.flag : '' });
     }).catch(function (e) {
       ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
@@ -22217,7 +22463,7 @@ void main() {
     const row = function (p, i) {
       const s = p.tiles / den * 100;
       return '<button class="lbrow' + (p === h ? ' me' : '') + '" data-id="' + p.id + '" type="button"><i>' + (i + 1) + '</i><span><span class="dot" style="background:' + p.css + '"></span>' +
-        esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
+        (p.flag ? G.flagOf(p.flag) + ' ' : '') + esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
     };
     let html = '';
     for (let i = 0; i < n && i < ps.length; i++) html += row(ps[i], i);
@@ -22280,7 +22526,7 @@ void main() {
     // flat signs (svg(icon)), never the 3D pixel models, which did not read as signs. New flat pixel
     // icons may replace them here and in the menu, pictures of the models may not.
     const items = cells.map(function (c) {
-      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(c.b.note) + '">' +
+      return '<button type="button" class="hk' + (c.poor ? ' poor' : '') + '" data-t="' + c.b.t + '" aria-pressed="' + c.on + '" title="' + plain(c.b.t) + ': ' + esc(noteOf(c.b)) + '">' +
         '<kbd>' + c.key.toUpperCase() + '</kbd>' + badge(c.have) + (PIX ? svg(c.b.icon, 28) + '<b class="hn">' + esc(short(c.b.t)) + '</b>' : svg(c.b.icon, 22)) + '<span>' + c.cost + '</span></button>';
     }).join('');
     el.classList.toggle('groups', !!game.lang);
@@ -22927,8 +23173,8 @@ void main() {
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
-        '<small>Jetzt: ' + levelText(near.type, near.level) + '</small>' +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1) + '</small>') + '</div></div>' + btns + '</div>';
+        '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -22943,7 +23189,7 @@ void main() {
         note = !s.any ? 'Dafür brauchst du ein Raketensilo' + (game.lang && game.subCan(h, b.t) ? ' oder ein U-Boot' : '') : h.gold < cost ? 'Zu wenig Gold' : 'Ziel wählen und abfeuern';
       } else {
         const c = game.buildCheck(h, real(b.t).u, tile, real(b.t).cls);
-        ok = c.ok; note = c.ok ? b.note : c.why; cost = c.cost;
+        ok = c.ok; note = c.ok ? noteOf(b) : c.why; cost = c.cost;
       }
       const have = ownBadge(h, b.t);
       // a warship laid up in a port sails out first; a second button builds a new one all the same
@@ -25295,7 +25541,7 @@ void main() {
     u.begin(mapOf(n), {
       seed: 1000 + n, level: n, difficulty: L.diff === undefined ? 1 : L.diff, bots: 0, nations: false, arsenal: false,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true
-    }, { name: c.name, color: u.COLORS[c.color] });
+    }, { name: c.name, color: u.COLORS[c.color], flag: G.VARIANT === 'pixel' ? c.flag : '' });
     $('lvBar').hidden = false;
     if (G.Neuheiten) G.Neuheiten.hide();
     hud();
@@ -25497,9 +25743,9 @@ void main() {
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, fog: L.fog !== false, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
-    }, { name: c.name, color: u.COLORS[c.color] });
+    }, { name: c.name, color: u.COLORS[c.color], flag: G.VARIANT === 'pixel' ? c.flag : '' });
   }
   // From the campaign's update (G.Feldzug.hud), a few times a second while a scene runs.
   function hud(g) {

@@ -4,6 +4,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Städte, Zeichen, Flaggen, Einschläge, Kreise der Flugabwehr (27.12.2026, Szenen 262 bis 267, nur Pixel-Version)
+Lennos Auftrag: gezeichnete Gebäude erst nah zeigen, Farben sollen beim Zoomen nicht verschwinden, schönere Städte mit Hochhäusern, Einschläge für jedes Gebäude, alle Zeichen neu, Flaggen zurück (auch eigene), am Flugplatz und im Hafen nur, was da ist, Kreise der Flugabwehr richtig.
+- **Zoom und Farbe**: Zeichen bis Zoom 8, dann die gezeichneten Bilder (`modelZ` in `G.PIX_STYLE`), Gebäude und Schiffe wechseln zusammen. Die Grösse blieb gleich. Die Landfarbe war nah zu schwach: `fillNear` 0.46, `fillMid` 0.56, auch unter dem Nebel.
+- **Flugabwehr**: `samReach`, `samZones` und `seenShare` sind die eine Regel für Anzeige und Prüfung. Die Flugabwehr zeigt zwei Kreise (aussen Marschflugkörper, innen Kurzstreckenrakete), die Raketenabwehr einen, grau mit Schloss, solange sie nichts kann. Beim Zielen zählt nur, was die gewählte Waffe trifft. **Die Reichweiten im Spiel sind unverändert.**
+- **Städte** (`city` in `06o_orte.js`): dichtes Zentrum, Hochhäuser ab Stufe 10, lange Schatten, Vororte am Rand; Sand- und Schneestadt gleich.
+- **Einschläge** (neu `06t_treffer.js`): merkt sich zweimal pro Sekunde, was steht, und zeigt beim Knall, was dort hochgeht; danach Brand und Rauch, bei Zerstörung Trümmer. Nur Anzeige.
+- **Zeichen** (neu `06u_zeichen.js`): eigener Umriss pro Art, unten der Boden, kleine Unterschiede pro Ort. Dieselben Zeichen in Bauleiste und Menüs; Schiffe und Flugzeuge in `06p_rework.js`.
+- **Flaggen** (neu `06v_flaggen.js`): gezeichnet, keine Emojis (Windows zeigt sie nicht). Auf der Karte vor dem Namen, in Rangliste, Länderkarte und Raum. Das Feld `flag` hat nur geprüfte Werte (`G.flagOk`) und geht im Mehrspieler mit dem Namen mit.
+- **Flugplatz und Hafen**: Auf dem Platz stehen nur bereite Flieger (`ready`), Bomber und Aufklärer erst nach der Forschung; am Kai nur eingelagerte Schiffe (`store`); auf dem Träger nur seine bereiten Flieger.
+- Neue Tests `test/abwehr.js` und `test/flaggen.js`. Szenen haben neu das Feld `fog: false`.
+
 ## Abfangjäger gegen Bomber, Schiffe im Verband (26.12.2026, Szene 261, Langes Spiel)
 Lennos Auftrag: Jäger sollen Bomber abfangen, die nahe am Flugplatz durchfliegen, und gewählte Schiffe sollen einem anderen folgen.
 - **Abfangjäger** greifen wieder Bomber an (seit dem 29.11. taten sie es nicht), aber nur im Umkreis und nur, wenn die Zeit reicht. Regeln in `doku/langes-spiel.md`. Erklärt wird es auch im Forschungsbaum.
