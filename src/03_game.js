@@ -204,14 +204,16 @@
     shipHp: 1.5, shipUpkeep: 1.5, tradeGold: 2.35, sonarR: 60, subShow: 300, subQuiet: 0.6,
     pushCity: 0.15, pushMass: 0.6, armNoFab: 2, armFab: 0.1, armFabMin: 0.5, armLost: 0.5, armSee: 0.25,
     // Paket 9 (28.11.2026): mass alone does not win (src/04c_lang.js, «gegen Masse»). Land taken from
-    // a realm counts occShare for occTicks, a captured city not at all; conquest makes weary (growth
-    // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with tiles^tileExp x tileK
-    // and cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
+    // a realm is occupied for occTicks, a captured city counts nothing so long; conquest made weary (growth
+    // x 1 - weary x occupied share, at least 1 - wearyMax); the limit grows with
+    // cityTroops per city level; every step researched adds techTroops (at most techTroopsMax);
     // research money: fund level 0..4 costs fundCost gold per tick and university, points x fundMul.
     // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
     // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
-    troopBase: 150000,
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 3,
+    // 25.12.2026 (Blackout): land brings no troops at all. The base 150000 -> 200000, the limit a realm of
+    // 5000 to 6000 tiles had; tileK, tileExp and occShare are gone, and no weariness from taking land (weary 0)
+    troopBase: 200000,
+    occTicks: 1200, weary: 0, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, cityTroops: 60000, gold: 1.5, cityGold: 3,
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):

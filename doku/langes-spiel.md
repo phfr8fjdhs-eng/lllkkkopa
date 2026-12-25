@@ -541,6 +541,7 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 - **Bedienung:** Rechtsklick auf ein Kästchen im Forschungsbaum, am Handy lange drücken, oder in der Beschreibung «In die Warteschlange». Die Liste steht im Forschungsfenster unter dem, was läuft, nummeriert, mit einem Kreuz zum Herausnehmen; die Kästchen zeigen «Platz 1», «Platz 2» mit gestricheltem Rand. Szene «Änderungen» 218.
 
 ## Land bringt kaum Truppen (16.12.2026, Plan 3 Schritt 3)
+**Seit 25.12.2026 bringt Land gar keine Truppen mehr:** Limit 2 · `troopBase` (200 000) + Stadtstufen · `cityTroops`, mal Forschung; keine Kriegsmüdigkeit (`doku/aenderungen.md`, Szene 287). Was hier folgt, ist der alte Stand.
 - **Limit** (`langMax`): 2 · (Felder^0.6 · `tileK` + `troopBase`) + Stadtstufen · `cityTroops`, mal Forschung (+1 % pro Stufe, höchstens +25 %). Neu `tileK` 250 statt 1000 und `troopBase` 150 000 statt 50 000 (vorher fest im Code). Bei etwa 3500 Feldern gleich wie vorher, darunter etwas mehr, darüber weniger: 20 000 Felder bringen noch 190K statt 761K, 60 000 Felder 368K statt 1.47 Mio. Eine Stadtstufe bringt weiter 300K.
 - **Nachwachsen** (`troopGrowth`): (10 + Truppen^0.73 / 4) · (1 − Truppen / Limit). Es hängt nur über das Limit am Land, darum ändert sich daran nichts.
 - Messung in `doku/aenderungen.md`. Szene «Änderungen» 213.

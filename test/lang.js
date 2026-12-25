@@ -138,9 +138,7 @@ console.log('Erde: Schiff ' + (1 * W) + ' Felder pro Tick, Atombombe ' + (6 * A)
   for (const t of bt) g.conquer(A, t);
   check('Besetzt: 200 Felder gezählt', A.occ === bt.length && !B.occ, 'occ ' + A.occ);
   g.langOcc();
-  const occN = A.occ, maxO = g.maxTroops(A); A.occ = 0; const maxF = g.maxTroops(A); A.occ = occN;
-  check('Besetzt: zählt nur zur Hälfte ins Limit', maxO - max0 < (G.LANG.occShare + 0.1) * (maxF - max0), G.fmt(max0) + ' -> besetzt ' + G.fmt(maxO) + ', eingegliedert ' + G.fmt(maxF));
-  check('Kriegsmüdigkeit', A.weary > 0 && A.weary <= L.wearyMax, A.weary.toFixed(3));
+  check('Land ändert weder Limit noch Nachwachsen', g.maxTroops(A) === max0 && !A.weary, G.fmt(max0));
   const a0 = A.tiles;
   g.conquer(B, bt[0]);   // with cells (plan 5, opts.zellen) the whole cell of bt[0] goes back
   check('Zurückerobert: nicht mehr besetzt', A.occ === bt.length - (a0 - A.tiles) && !B.occ, 'A ' + A.occ + ', B ' + B.occ);

@@ -678,7 +678,7 @@
     T_('posten', 'Heer', 3, 'Stärkere Posten', 'Verteidigungsposten 1.3-mal so stark', ['heer1'], '', 0.8),
     T_('heer5', 'Heer', 5, 'Stärkstes Eingraben', 'Eingegrabene Truppen: Angreifer bis 2.6-mal so viele Verluste', ['heer1', 'tief']),
     T_('infra', 'Heer', 2, 'Infrastruktur', 'Städte versorgen im doppelten Umkreis, eine Stadt ab Stufe 2 voll'),
-    T_('total', 'Heer', 5, 'Totaler Krieg', 'Erobertes Land und Städte gehören dir sofort, keine Kriegsmüdigkeit', [], '', 1.5),
+    T_('total', 'Heer', 5, 'Totaler Krieg', 'Eroberte Städte zählen sofort zu deinem Truppen-Limit', [], '', 1.5),
     // Aufklärung
     T_('auf1', 'Aufklärung', 1, 'Radarstation', 'Radar bauen (Taste X)'),
     T_('auf2', 'Aufklärung', 2, 'Grösserer Radarkreis', 'Radare sehen 1.5-mal so weit', ['auf1']),
@@ -1072,12 +1072,11 @@
   // ---------- Paket 9: mass alone does not win (doku/langes-spiel.md) ----------
   // Order: research money, level 0 (off) to 4.
   Game.prototype.setFund = function (p, v) { p.fund = within(v | 0, 0, 4); return ''; };
-  // The troop limit of the mode: occupied land and cities count little, cities more than land,
-  // research adds a share.
+  // The troop limit of the mode: the same base for everyone, cities (captured ones only after a while) and
+  // a share for research. Land counts nothing at all (25.12.2026, Blackout: «how big the land is does not matter»).
   Game.prototype.langMax = function (p) {
-    const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare) * (1 - this.langLate()));
-    const lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
-    const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + L.troopBase) + lv * L.cityTroops;
+    const L = G.LANG, lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
+    const m = 2 * L.troopBase + lv * L.cityTroops;
     return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
   };
   // A tile changes hands (from conquer and relinquish): land taken from a human or a nation during play is

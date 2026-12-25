@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Langes Spiel: Die Grösse des Landes bringt keine Truppen mehr (25.12.2026, Szene 287)
+Wunsch von Blackout: «Das Land sollte nie Truppenproduktion beeinflussen, egal wie gross es ist.»
+- **Limit** (`langMax`): 2 · `troopBase` + Stadtstufen · `cityTroops`, mal Forschung. Der Teil der Felder ist weg (`tileK`, `tileExp`, `occShare` gelöscht). Sockel `troopBase` 150 000 → 200 000: so viel hatte vorher ein Land von 5000 bis 6000 Feldern, etwa die mittlere Nation.
+- **Nachwachsen:** hing nur über das Limit am Land. Die Kriegsmüdigkeit nach Eroberungen (bis −25 %) ist aus (`weary` 0), denn sie hing auch am Land.
+- **«Totaler Krieg»** (Forschung) wirkt damit nur noch auf eroberte Städte, Text angepasst.
+- Gilt nur im Langen Spiel (auch Pixel und «Rohstoffe»). «Klassisch» und die Levels rechnen weiter wie OpenFront.
+- **Messung** (Europa, nur Nationen und Bots, 30 Minuten, Startwerte 7 und 8, `LANGES=1 node test/sim.js`): Nationen am Ende 24 und 27 (vorher 21 und 29). Das höchste Limit unter den fünf Grössten 656K und 768K (vorher 2,47 Mio. und 1,13 Mio.); das ist nur zum Teil das Land, die Nationen haben in diesen Spielen auch weniger Städte erobert.
+- Szene 213 («Land bringt kaum Truppen») ist durch 287 ersetzt.
+
 ## Zuschauen ohne Nebel, Allianz unter Mitspielern, «Rework» als normale Pixel-Version (25.12.2026, Szenen 284 bis 286)
 Drei Wünsche von Blackout.
 - **Zuschauen:** Wer ausgeschieden ist, sieht alles von allen: kein Nebel, alle Gebäude, Schiffe, U-Boote, Minen, Tarnbomber, genaue Truppen, Dichte überall (`G.watching`, `src/06_view.js`, nur Anzeige). Ein Klick auf ein Land öffnet seine Karte, dort steht auch, wen es angreift.

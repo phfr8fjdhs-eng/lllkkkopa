@@ -228,6 +228,14 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 287, date: '25.12.2026', title: 'Langes Spiel: Die Grösse des Landes bringt keine Truppen mehr', lang: true,
+      text: 'Wie gross dein Land ist, spielt für die Truppen keine Rolle mehr: Ohne Stadt haben alle dasselbe Limit und wachsen gleich schnell. Mehr Truppen bringen nur Städte und Forschung. Eroberungen bremsen das Nachwachsen auch nicht mehr. Hier hast du fast dreimal so viel Land wie Brenna, und beide haben gleich viele Truppen.',
+      map: { w: 300, h: 200, seed: 1213, shapes: [rect(4, 4, 296, 196)] },
+      me: { x: 100, y: 100, box: [0, 0, 220, 200], troops: 150000, gold: 300000 },
+      foes: [{ name: 'Brenna', x: 260, y: 100, box: [220, 0, 300, 200], troops: 150000 }],
+      allow: ALL, quest: none, cam: [150, 100, 1.5]
+    },
+    {
       n: 286, date: '25.12.2026', title: 'Pixel-Version: «Rework» ist jetzt die normale Version', lang: true, rework: true, pixel: true, fog: false,
       text: 'Die Pixel-Version sieht jetzt immer so aus, die Auswahl «Wie bisher» gibt es nicht mehr: alles von oben gezeichnet, Städte im Gelände, ruhige Schiffe, die im Verband fahren, und Jäger, die Bomber abfangen.',
       map: STRAIT,
@@ -1004,15 +1012,6 @@
       allow: ALL, quest: none, cam: [150, 100, 1.5],
       loop: [2, 6, function (Q) { const g = Q.g, me = Q.me; for (let i = 0; i < 3; i++) if (!me.out.some(function (a) { return a.tid === Q.foe[i].id; })) g.attack(me, Q.foe[i].id, me.troops * 0.12, -1, -1, 0); }],
       tips: [{ text: 'Drei Angriffe: eine Zeile, antippen klappt sie auf.', el: '#feedLive' }]
-    },
-    {
-      n: 213, date: '16.12.2026', title: 'Langes Spiel: Land bringt kaum Truppen, Städte schon', lang: true,
-      text: 'Wie viele Truppen du höchstens haben kannst, hing bisher stark an deinem Land. Ein grosses Reich wurde so immer stärker, je mehr es eroberte. Jetzt zählt das Land nur noch ein Viertel so viel, dafür ist der Sockel höher, so bleibt der Start gleich schnell. Wer stärker werden will, baut Städte aus: jede Stufe bringt weiter 300 000 Plätze. Hier hast du fast dreimal so viel Land wie Brenna, aber keine Stadt: Deine Grenze liegt bei etwa 740 000 (bisher wären es 1,6 Mio. gewesen). Brenna hat drei Städte auf Stufe 3 und kommt auf fast 2,9 Mio.',
-      map: { w: 300, h: 200, seed: 1213, shapes: [rect(4, 4, 296, 196)] },
-      me: { x: 100, y: 100, box: [0, 0, 220, 200], troops: 150000, gold: 300000 },
-      foes: [{ name: 'Brenna', x: 260, y: 100, box: [220, 0, 300, 200], troops: 150000,
-        build: [[UT.CITY, 250, 50, 3], [UT.CITY, 255, 100, 3], [UT.CITY, 250, 150, 3]] }],
-      allow: ALL, quest: none, cam: [150, 100, 1.5]
     },
     {
       n: 214, date: '16.12.2026', title: 'Langes Spiel: grosser Kessel fällt in 20 Sekunden', lang: true,
@@ -1846,7 +1845,7 @@
     },
     {
       n: 149, date: '28.11.2026', title: 'Langes Spiel: Masse allein gewinnt nicht mehr', lang: true, research: true,
-      text: 'Erobertes Land eines Menschen oder einer Nation ist 2 Minuten «besetzt» und zählt so lange weniger ins Truppen-Limit, eine eroberte Stadt gar nicht. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, Stufe 5): alles Eroberte sofort deins. Mehr Gold, Sieg ab 40 % der Welt (seit 29.11.2026, vorher 60 %). Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
+      text: 'Eine eroberte Stadt zählt 2 Minuten lang nicht ins Truppen-Limit. Ab Minute 35 laufen die Bremsen aus, ab 45 sind sie weg. «Totaler Krieg» (Forschung, Stufe 5): alles Eroberte sofort deins. Mehr Gold, Sieg ab 40 % der Welt (seit 29.11.2026, vorher 60 %). Sie ist ausgegraut, ein Kreis um sie füllt sich, bis sie dir ganz gehört. Wer viel erobert, wird kriegsmüde und wächst langsamer. Städte zählen mehr, blosse Fläche weniger, und jede Forschung gibt 1 % mehr Truppen-Limit (höchstens 25 %). Neu im Forschungsfenster: Forschungsgeld. Mehr Gold pro Uni, und sie forscht bis 3-mal so schnell.',
       map: { w: 300, h: 200, seed: 949, shapes: [circ(90, 100, 70), circ(210, 100, 70)] },
       me: { x: 90, y: 100, r: 75, troops: 90000, gold: 4000000, build: [[UT.CITY, 80, 100, 6]] },
       foes: [{ name: 'Varnholm', x: 215, y: 100, r: 60, troops: 20000, build: [[UT.CITY, 175, 100, 4]] }],

@@ -41,7 +41,7 @@ Ping-Pong-Bug (Szene 195): Mit 1000 Truppen fällt kein grosses Reich mehr. Am 1
 - Prüfen, ob auch das Nachwachsen der Truppen zu stark am Land hängt.
 - Eine 40-Minuten-Runde vorher und nachher vergleichen (`test/sim.js`): Truppen, Land und Städte der grössten fünf.
 
-**Stand 16.12.2026: gebaut** (Szene 213, Einzelheiten in `doku/aenderungen.md`). `G.LANG.tileK` 1000 → 250, Sockel `G.LANG.troopBase` 50 000 → 150 000 (gleiches Limit wie vorher bei etwa 3500 Feldern). Nachwachsen hängt nur über das Limit am Land. Befund (Europa, 3 Spiele à 40 min): Bis Minute 20 leben mehr Nationen. Das Ende bleibt: Eine Nation nimmt bis Minute 30 bis 40 fast ganz Europa, ihr Limit kommt jetzt fast nur aus eroberten Städten. **Jetzt spielen**, dann Schritt 4.
+**Seit 25.12.2026 zählt Land gar nicht mehr (Szene 287).** Stand 16.12.2026: gebaut (Szene 213, Einzelheiten in `doku/aenderungen.md`). `G.LANG.tileK` 1000 → 250, Sockel `G.LANG.troopBase` 50 000 → 150 000 (gleiches Limit wie vorher bei etwa 3500 Feldern). Nachwachsen hängt nur über das Limit am Land. Befund (Europa, 3 Spiele à 40 min): Bis Minute 20 leben mehr Nationen. Das Ende bleibt: Eine Nation nimmt bis Minute 30 bis 40 fast ganz Europa, ihr Limit kommt jetzt fast nur aus eroberten Städten. **Jetzt spielen**, dann Schritt 4.
 
 ## Schritt 4: Andere Spieler erst nach Forschung angreifen
 **Heute:** gibt es nicht, `attack` prüft nur Schutzzeit und Bündnis.
