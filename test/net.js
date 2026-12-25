@@ -27,8 +27,7 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
 
   const host = await open(page + '?relay=' + encodeURIComponent(relay) + (process.env.HOST_LOCAL ? '&worker=0' : ''), 'host');
   await host.fill('#fName', 'Anna');
-  // REWORK=1: the host chooses the switch «Rework», the guest gets it with the room (and flags are shown)
-  if (process.env.REWORK) await host.click('#fRework [data-re="1"]');
+  // the pixel page always plays with «Rework» (25.12.2026); REWORK=1: with flags too
   if (process.env.REWORK && await host.$('#fFlag')) { await host.click('[data-ftab=land]'); await host.click('[data-flag=CH]'); }
   await host.evaluate(() => { document.getElementById('fBots').value = 60; document.getElementById('fBots').dispatchEvent(new Event('input')); });
   await host.click('#fHost');
@@ -59,7 +58,7 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
     });
   }
   must(await guest.evaluate(() => G.debug.game.human.name) === 'Ben' && await host.evaluate(() => G.debug.game.human.name) === 'Anna', 'each device controls its own player');
-  if (process.env.HTML && /pixel/.test(process.env.HTML)) for (const p of [host, guest]) must(await p.evaluate(() => G.debug.game.rework === G.Rework.on && G.Rework.on) === !!process.env.REWORK, 'the switch «Rework» as the host chose it');
+  if (process.env.HTML && /pixel/.test(process.env.HTML)) for (const p of [host, guest]) must(await p.evaluate(() => G.debug.game.rework === G.Rework.on && G.Rework.on), '«Rework» on in the pixel version');
   if (process.env.REWORK && /pixel/.test(process.env.HTML || '')) {   // 27.12.2026: each device sees the flag of the other
     const f = await Promise.all([host, guest].map((p) => p.evaluate(() => G.debug.game.humans.map((h) => h.flag).join())));
     must(f[0] === f[1] && /^CH,~[a-z]{6}$/.test(f[0]), 'flags on both devices: ' + f[0]);
@@ -131,6 +130,18 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
   console.log('host in background: guest ticks', g0, '->', g1, 'host tick', h1);
   must(g1 - g0 >= 30 && Math.abs(h1 - g1) < 30, 'guest keeps playing while the host window is in the background');
   await guest.screenshot({ path: path.join(__dirname, '..', 'build', 'net_5play.png') });
+  // an alliance between players: no answer at once is fine, asking back says yes
+  const ask = (p) => p.evaluate(() => { const g = G.debug.game, q = g.humans.find((x) => x !== g.human); G.debug.act({ k: 'ally', p: q.id }); });
+  const allied = (p) => p.waitForFunction(() => G.debug.game.human.allies.size === 1, null, { timeout: 8000 });
+  await ask(host); await guest.waitForSelector('#feedMsgs .yes', { state: 'attached', timeout: 8000 });
+  must(await guest.evaluate(() => [...document.querySelectorAll('#lbRows .lbrow')].some((e) => /Anna/.test(e.textContent))), 'the other player stands in the ranking');
+  await guest.waitForTimeout(24000);
+  must(await guest.evaluate(() => { const b = document.querySelector('#feedMsgs .yes'); if (b) b.click(); return !!b; }), 'the question still stands after 24 seconds');
+  await allied(host); await allied(guest);
+  await host.evaluate(() => { const g = G.debug.game, q = g.humans.find((x) => x !== g.human); G.debug.act({ k: 'break', p: q.id }); });
+  await guest.waitForFunction(() => G.debug.game.human.allies.size === 0, null, { timeout: 8000 });
+  await ask(guest); await host.waitForFunction(() => G.debug.game.requests.length > 0, null, { timeout: 8000 }); await ask(host);
+  await allied(host); await allied(guest); must(true, 'both ask each other: allied at once');
   // the guest leaves: the host alone may go fast
   await guest.evaluate(() => G.debug.mp.close());
   await host.waitForFunction(() => G.debug.mp.there === 1, null, { timeout: 8000 });

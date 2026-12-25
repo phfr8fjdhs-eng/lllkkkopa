@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Zuschauen ohne Nebel, Allianz unter Mitspielern, «Rework» als normale Pixel-Version (25.12.2026, Szenen 284 bis 286)
+Drei Wünsche von Blackout.
+- **Zuschauen:** Wer ausgeschieden ist, sieht alles von allen: kein Nebel, alle Gebäude, Schiffe, U-Boote, Minen, Tarnbomber, genaue Truppen, Dichte überall (`G.watching`, `src/06_view.js`, nur Anzeige). Ein Klick auf ein Land öffnet seine Karte, dort steht auch, wen es angreift.
+- **Allianz:** Zwischen Mitspielern ging sie schon, die Anfrage verfiel aber nach 20 Sekunden (bei 4× nach 5), und fragten beide gleichzeitig, war die zweite Anfrage gesperrt. Jetzt zwei Minuten Spielzeit (`requestAlliance`), eine Gegenanfrage gilt als Ja, auch gegenüber Nationen. Mitspieler stehen immer in der Rangliste, die Karte sagt «Allianz annehmen», die Frage kommt mit einem Ton. Ohne Antwort heisst es «hat nicht geantwortet» statt «lehnt ab».
+- **«Rework»** ist in der Pixel-Version immer an, die Auswahl beim Start und in den Einstellungen ist weg. Der alte Weg bleibt im Code und kommt zum Vergleichen mit `?rework=0`. Zurück zur Auswahl: diesen Commit rückgängig machen. Szene 271 (Schalter) ist durch 286 ersetzt.
+- Geprüft mit `test/net.js` (Allianz, Rangliste), `test/neu.js`, `test/schnell.js`. Auf echten Handys noch nicht gemessen.
+
 ## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
 - **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).

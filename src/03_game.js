@@ -766,18 +766,22 @@
     if (a === b || !a.alive || !b.alive || this.phase !== 'play') return false;
     if (this.lv) return false;   // no alliances in the campaign: every level is a duel of its own
     if (a.allies.has(b.id)) return false;
-    for (const r of this.requests) if ((r.from === a && r.to === b) || (r.from === b && r.to === a)) return false;
+    // (25.12.2026: a player who asks back whoever asked him says yes, see requestAlliance)
+    for (const r of this.requests) { if (r.from === a && r.to === b) return false; if (r.from === b && r.to === a) return a.type === PT.HUMAN; }
     return (a.reqCd.get(b.id) || 0) <= this.ticks;
   };
   Game.prototype.requestAlliance = function (a, b) {
     if (!this.canRequestAlliance(a, b)) return false;
-    const r = { id: ++this.uid, from: a, to: b, until: this.ticks + 200, decideAt: this.ticks + this.rng.int(10, 30) };
+    if (a.type === PT.HUMAN) for (const r of this.requests) if (r.from === b && r.to === a) { this.answerRequest(r.id, true); return true; }
+    // between players two minutes to answer (25.12.2026, Blackout: «no alliance with players»): 20 s were
+    // easily missed, at 4x they were five
+    const r = { id: ++this.uid, from: a, to: b, until: this.ticks + (a.type === PT.HUMAN && b.type === PT.HUMAN ? 1200 : 200), decideAt: this.ticks + this.rng.int(10, 30) };
     this.requests.push(r);
     a.reqCd.set(b.id, this.ticks + 300);
     if (b === this.human) this.emit({ k: 'allyReq', id: r.id, from: a.id, until: r.until });
     return true;
   };
-  Game.prototype.answerRequest = function (id, accept) {
+  Game.prototype.answerRequest = function (id, accept, late) {
     const i = this.requests.findIndex(function (r) { return r.id === id; });
     if (i < 0) return;
     const r = this.requests[i];
@@ -785,7 +789,7 @@
     if (accept && r.from.alive && r.to.alive) {
       this.makeAlliance(r.from, r.to);
     } else if (r.from === this.human) {
-      this.say(r.to.name + ' lehnt deine Allianz ab', 'warn');
+      this.say(r.to.name + (late ? ' hat auf deine Anfrage nicht geantwortet' : ' lehnt deine Allianz ab'), 'warn');
     }
   };
   // How long an alliance lasts (and a renewal adds): «Langes Spiel» longer, so its sight and bases
@@ -863,7 +867,7 @@
       if (r.to.type !== PT.HUMAN) {
         if (T >= r.decideAt) this.answerRequest(r.id, r.to.ai ? r.to.ai.decide(r.from, false) : false);
       } else if (T >= r.until) {
-        this.answerRequest(r.id, false);
+        this.answerRequest(r.id, false, true);
       }
     }
   };

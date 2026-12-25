@@ -228,6 +228,34 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 286, date: '25.12.2026', title: 'Pixel-Version: «Rework» ist jetzt die normale Version', lang: true, rework: true, pixel: true, fog: false,
+      text: 'Die Pixel-Version sieht jetzt immer so aus, die Auswahl «Wie bisher» gibt es nicht mehr: alles von oben gezeichnet, Städte im Gelände, ruhige Schiffe, die im Verband fahren, und Jäger, die Bomber abfangen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.CITY, 90, 28, 12], [UT.PORT, 150, 43, 12], [3.5, 200, 26, 12]] },
+      foes: [{ name: 'Südküste', flag: 'NO', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.CITY, 170, 176, 14]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { const c = Q.ship(Q.me, 150, 80, 3), a = Q.ship(Q.me, 130, 74, 0), b = Q.ship(Q.me, 170, 74, 1); Q.g.followShip(Q.me, [a.id, b.id], c.id); }]]
+    },
+    {
+      n: 285, date: '25.12.2026', title: 'Zusammen spielen: Allianz mit Mitspielern geht einfacher',
+      text: 'Mitspieler stehen jetzt immer in der Rangliste, auch wenn sie klein sind. Tippe auf den Namen, dann «Allianz anfragen». Der andere hat zwei Minuten Zeit statt 20 Sekunden, und fragt ihr euch gegenseitig an, gilt die Allianz sofort. Hier bist du mit Varnholm verbündet.',
+      map: STRAIT,
+      me: { x: 100, y: 20, box: [0, 0, 150, 46], troops: 60000, gold: 3000000, build: [[UT.CITY, 90, 28, 3]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 20, box: [150, 0, 300, 46], troops: 60000 }],
+      allow: ALL, quest: none,
+      events: [[1, function (Q) { Q.g.makeAlliance(Q.me, Q.foe[0]); }]],
+      tips: [{ text: 'Die Rangliste: auf einen Namen tippen.', el: '#lb' }]
+    },
+    {
+      n: 284, date: '25.12.2026', title: 'Wer zuschaut, sieht alles von allen', lang: true, pixel: true,
+      text: 'Bist du ausgeschieden und schaust zu, ist der Nebel weg. Du siehst alle Städte, Waffen, Schiffe, U-Boote und die genauen Truppen von jedem. Ein Klick auf ein Land zeigt seine Zahlen und wen es gerade angreift. Hier erobert Varnholm dein kleines Land nach ein paar Sekunden.',
+      map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 72, y: 80, box: [0, 0, 80, 160], troops: 3000, gold: 100000 },
+      foes: [{ name: 'Varnholm', x: 130, y: 60, box: [80, 0, 170, 160], troops: 400000, build: [[UT.CITY, 150, 80, 8], [UT.SILO, 140, 40, 3]] }, { name: 'Brenna', x: 185, y: 80, box: [170, 0, 260, 160], troops: 400000, build: [[UT.CITY, 188, 80, 6]] }],
+      allow: ALL, quest: none, cam: [130, 80, 4],
+      loop: [6, 2, function (Q) { const f = Q.foe[0]; if (!Q.me.alive || f.out.some(function (a) { return a.active; })) return; Q.me.troops = Math.min(Q.me.troops, 3000); Q.push(f, Q.me, 0.6, 81, 80); }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
@@ -355,15 +383,6 @@
       // the oil field is taken over again every 65 s
       loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
       tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
-    },
-    {
-      n: 271, date: '25.12.2026', title: 'Pixel-Version: Schalter «Rework» zum Testen', lang: true, rework: true, pixel: true, fog: false,
-      text: 'Die neue Version läuft neben der alten. Auf dem Startbildschirm wählst du unter «Aussehen und Schiffe» zwischen «Wie bisher» und «Rework (Test)». Zuerst ist «Wie bisher» gewählt. Diese Szene und die Änderungen darunter bis «Ruhigere Namen» zeigen immer das Rework.',
-      map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.CITY, 90, 28, 12], [UT.PORT, 150, 43, 12], [3.5, 200, 26, 12]] },
-      foes: [{ name: 'Südküste', flag: 'NO', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.CITY, 170, 176, 14]] }],
-      allow: ALL, quest: none,
-      events: [[0, function (Q) { const c = Q.ship(Q.me, 150, 80, 3), a = Q.ship(Q.me, 130, 74, 0), b = Q.ship(Q.me, 170, 74, 1); Q.g.followShip(Q.me, [a.id, b.id], c.id); }]]
     },
     {
       n: 270, date: '27.12.2026', title: 'Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben', lang: true, rework: true, pixel: true, fog: false,

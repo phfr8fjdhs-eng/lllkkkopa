@@ -102,6 +102,10 @@
   // that draws differently asks PIXEL; on the other pages the old code runs as before.
   let RL = null, PIXEL = false, PIXV = false, SPUR = null, PIX_NEAR = false, NOW = 0, ARC = false;   // ARC: «Langes Spiel» without pixel style, bombs climb steeply first (arcShape)
   const PD = G.PixDraw;
+  // Who is out of the game only watches, and sees everything of everyone (25.12.2026, Blackout): no fog,
+  // every submarine, mine and stealth bomber, exact troops, everybody's density. Only for the eye.
+  function watching(g) { return !!g && g.phase === 'play' && !!g.human && !g.human.alive; }
+  G.watching = watching;
   function fogSeen(g, t) { return !FOG || FOG[g.cellOf(t)] === 1; }
   function fogHides(g, u) {
     const h = g.human;
@@ -120,7 +124,7 @@
   // A bomb in the fog: unseen, unless it is bound for you and lands within ten seconds.
   function fogBomb(g, u) {
     const h = g.human;
-    if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h)) return false;
+    if (!g.lang || !h || u.owner === h || g.friendly(u.owner, h) || watching(g)) return false;
     // a stealth bomber shows only inside an own radar with the research «Tarnung erkennen»
     if (u.type === UT.STEALTH) { if (!g.has(h, 'auf3')) return true; for (const r of h.units) if ((r.type === UT.SAM && r.cls === 2 && r.built) || (r.type === UT.WARSHIP && r.cls === 5)) { const R = r.type === UT.SAM ? g.radarRange(r) : G.LANG.shipRadar * g.S; if ((r.x - u.x) * (r.x - u.x) + (r.y - u.y) * (r.y - u.y) <= R * R) return false; } return true; }
     if (!FOG) return false;
@@ -134,7 +138,7 @@
   // realms under his spy's eye; two figures for one in sight; one figure (a rough guess) in the fog.
   G.troopsSeen = function (g, p) {
     const h = g.human, t = p.troops;
-    if (!g.lang || !h || g.knows(h, p) || !FOG) return G.fmtTroops(t);
+    if (!g.lang || !h || g.knows(h, p) || !FOG || watching(g)) return G.fmtTroops(t);
     const inSight = p.nameSize > 0 && fogSeen(g, Math.round(p.nameY) * g.W + Math.round(p.nameX));
     const v = t / 10, k = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - (inSight ? 1 : 0)));
     const r = Math.round(v / k) * k, short = function (x) { return String(Number(x.toPrecision(2))); };
@@ -142,10 +146,10 @@
   };
   View.prototype.fogScan = function (now) {
     const g = this.game, h = g && g.human;
-    if (!g || !g.lang || !h || !h.post || !g.CW) { FOG = null; return; }
+    if (!g || !g.lang || !h || !g.CW || (!h.post && !watching(g))) { FOG = null; return; }
     // 15.12.2026 (plan 2, step 3): option «Nebel» off (pixel version; in a room the host's): no veil,
     // nothing hidden, exact troops
-    if (g.opts.fog === false) { if (FOG) { FOG = null; for (const u of g.structAt.values()) u.hidT = -1; } this.fogGrid = null; return; }
+    if (g.opts.fog === false || watching(g)) { if (FOG) { FOG = null; for (const u of g.structAt.values()) u.hidT = -1; } this.fogGrid = null; return; }
     if (now - (this.fogAt || 0) < 1000) return;
     this.fogAt = now;
     let sig = h.lastChange + ':' + ((g.ticks / 100) | 0) + ':' + (h.recon ? h.recon.length : 0);
@@ -930,8 +934,8 @@
       // G.LANG.seeCells cells behind it (doku/langes-spiel.md); marked once per round of the scan
       if (g.lang) {
         const h = g.human, CH = g.CH, R = G.LANG.seeCells, nr = this.shadeNear && this.shadeNear.length === CW0(g) ? this.shadeNear : (this.shadeNear = new Uint8Array(CW0(g)));
-        nr.fill(g.opts.fog === false ? 1 : 0);   // (option «Nebel» off: every realm's density seen)
-        if (h && h.post && g.opts.fog !== false) for (const id of h.post.cells.keys()) {
+        const all = g.opts.fog === false || watching(g); nr.fill(all ? 1 : 0);   // (option «Nebel» off: every realm's density seen)
+        if (h && h.post && !all) for (const id of h.post.cells.keys()) {
           const cx = id % g.CW, cy = (id - cx) / g.CW;
           for (let y = Math.max(0, cy - R); y <= Math.min(CH - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(g.CW - 1, cx + R); x++) nr[y * g.CW + x] = 1;
         }
@@ -4551,9 +4555,10 @@
   function warSize(zz, cls) { return RL ? RL.len('war' + (cls || 0), zz) / 2 : HULLS['war' + (cls || 0)][0] * shipPx(zz) / 2; }
   // «Langes Spiel»: is this submarine (or sea mine) seen at this screen? Kept for the tick (sonarNear runs over units).
   function subShown(g, u) {
-    if (u.subT !== g.ticks) { u.subT = g.ticks; u.subV = u.type === UT.MINE ? g.mineSeen(u, g.human) : g.subSeen(u, g.human); }
+    if (u.subT !== g.ticks) { u.subT = g.ticks; u.subV = watching(g) || (u.type === UT.MINE ? g.mineSeen(u, g.human) : g.subSeen(u, g.human)); }
     return u.subV;
   }
+  G.subShown = subShown;
   // A sea mine: a dark ball with spikes, the owner's colour in the middle.
   function drawMine(ctx, x, y, z, p) {
     const r = Math.max(2.5, Math.min(7, z * 1.6));

@@ -10,12 +10,14 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  286: (g) => g.rework && g.human.units.filter((u) => u.fol).length === 2,   // (25.12.2026: «Rework» is the pixel version)
+  285: (g) => g.human.allies.size === 1,   // (25.12.2026: alliances between players, the way there on the page only; test/net.js)
+  284: (g) => !g.human.alive,   // (25.12.2026: who is out sees everything, on the page only)
   283: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)
   282: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 60) s.on = 1; else if (s.on && !o) s.off = 1; return !!s.off; },   // (25.12.2026: cut off, a wedge goes home, test/keil.js)
   281: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path && u.path.length > 180),   // (25.12.2026: a long way, shown calmer; on the page only, test/fahrt.js)
   276: (g) => count(g, UT.CITY, g.human) === 1 && g.lv.foes[0].tiles > 1000,   // (25.12.2026: fast forward together, on the page only; test/net.js)
   273: (g) => { const W = g.W, o = g.owner, f = g.map.feat; for (let t = 1; t < W * g.H; t++) if ((f[t] & 3) && (f[t - 1] & 3) && o[t] !== o[t - 1] && (o[t] === g.human.id || o[t - 1] === g.human.id)) return true; return false; },   // (25.12.2026: a river crosses the own border; the line over it on the page only)
-  271: (g) => g.rework && g.human.units.filter((u) => u.fol).length === 2,   // (25.12.2026: the switch «Rework»; test/schalter.js)
   270: (g) => count(g, UT.CITY, g.human) >= 5 && count(g, UT.PORT, g.human) === 2 && g.human.units.filter((u) => u.active && G.isField(u)).length >= 3,   // (27.12.2026: places in their land, flags, on the page only; test/oben.js)
   269: (g, s) => { for (const f of g.fx) if (f.k === 'crash') s.c = 1; return !!s.c; },   // (27.12.2026: calm planes, a fighter's guided missile, on the page only; test/flug.js)
   268: (g, s) => { for (const f of g.fx) if (f.k === 'muzzle') s.m = 1; return !!s.m && g.human.units.filter((u) => u.fol).length >= 5; },   // (27.12.2026: calm ships; test/schiffe.js)

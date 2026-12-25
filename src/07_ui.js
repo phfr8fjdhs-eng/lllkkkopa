@@ -176,7 +176,7 @@
     return { kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true, bahn: true, hafen: true };
   }
   let plans = [];          // version «Pfeile»: arrows planned, not launched yet
-  const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, mit der neuen Grafik im Pixel-Stil: Schiffe, Gebäude und Waffen als kleine Bilder schräg von oben. Eine eigene Version (eigene Seite).']];
+  const MODES = [['klassisch', 'Klassisch', 'Das Spiel wie gewohnt.'], ['lang', 'Langes Spiel', 'Ruhiger und taktischer, gedacht für Runden von etwa 70 Minuten. Schiffe, Bomben und Raketen sind langsamer und reichen weniger weit, das Meer wirkt grösser. Der Bodenkampf bleibt im Tempo.'], ['pixel', 'Langes Spiel – Pixel', 'Die Regeln des Langen Spiels, alles von oben gezeichnet: Städte im Gelände, Schiffe im Verband, Jäger gegen Bomber. Eine eigene Version (eigene Seite).']];
   const MODE_TAG = { lang: ' · Langes Spiel', pixel: ' · Langes Spiel – Pixel' };
   // The version «Langes Spiel – Pixel» is a page of its own (build/pixel.html, doku/stil.md): there
   // the mode is always «pixel» (the rules of «Langes Spiel»); choosing another mode, or choosing
@@ -230,8 +230,9 @@
     if (G.Flaggen) { cfg.flagOwn = /^~/.test(G.flagOk(cfg.flagOwn)) ? cfg.flagOwn : G.Flaggen.random(); cfg.flag = G.flagOk(cfg.flag) || cfg.flagOwn; }   // (the first time a flag by chance)
     // 25.12.2026 (Lenno): «Stücke 4×4» is fixed in the «Langes Spiel», no switch any more (tests: ?zellen=0)
     cfg.zellen = true; delete cfg.zellenV;
-    // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
-    try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    // 25.12.2026 (Blackout): «Rework» (src/06p_rework.js) is the pixel version now, no choice any more; ?rework=0 shows the old one (tests, comparing)
+    cfg.rework = PIX;
+    try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = PIX && k === '1'; } catch (e) { /* no address to read */ }
     if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
@@ -428,8 +429,6 @@
   }
 
   // ---------- start screen ----------
-  // 25.12.2026 (Lenno: «on main, but with a switch, to test first»): «Rework» is off until it is chosen here
-  const RE_NOTE = function (on) { return on ? 'Neue Version zum Testen: alles von oben gezeichnet, Städte im Gelände, ruhige Schiffe, die im Verband fahren, Jäger gegen Bomber. Die Schiffe und Jäger ändern sich nur im Langen Spiel.' : 'Das Spiel wie bisher. «Rework» ist die neue Version zum Testen.'; };
   function showStart() {
     const mapCard = function (id, name, note) {
       return '<button type="button" class="mapc" data-id="' + id + '" aria-pressed="' + (id === cfg.map) + '"><canvas width="132" height="84" data-thumb="' + id + '"></canvas><b>' + esc(name) + '</b><small>' + esc(note) + '</small></button>';
@@ -440,8 +439,7 @@
     let h = '<h1>Grenzland <small>' + (RES ? PIX ? 'Rohstoffe – Pixel' : 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf den Karten «Erde» und «Erde (leicht)».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
-    if (PIX) h += '<div class="field"><div class="lab">Aussehen und Schiffe</div><div class="seg" id="fRework">' + [[0, 'Wie bisher'], [1, 'Rework (Test)']].map(function (r) { return '<button type="button" data-re="' + r[0] + '" aria-pressed="' + (!!r[0] === !!cfg.rework) + '">' + r[1] + '</button>'; }).join('') + '</div><p class="hint" id="fReNote">' + RE_NOTE(cfg.rework) + '</p></div>';
-    if (PIX && G.Flaggen) h += '<div class="field" id="fFlagBox"' + (cfg.rework ? '' : ' hidden') + '><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
+    if (PIX && G.Flaggen) h += '<div class="field" id="fFlagBox"><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
     }).join('') + '</div></div>';
@@ -484,11 +482,6 @@
     h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button><button class="linkb" id="fSet" type="button">Einstellungen</button>';
     openModal(h, 'start');
     if ($('fFlag')) flagBind($('fFlag'));
-    if ($('fRework')) $('fRework').addEventListener('click', function (e) {
-      const b = e.target.closest('button'); if (!b) return;
-      press(this, b); setRework(b.dataset.re === '1'); readForm();
-      $('fReNote').textContent = RE_NOTE(cfg.rework); if ($('fFlagBox')) $('fFlagBox').hidden = !cfg.rework;
-    });
     $('fColor').addEventListener('click', function (e) {
       const b = e.target.closest('.sw');
       if (b) { cfg.color = +b.dataset.i; press(this, b); }
@@ -687,7 +680,7 @@
         seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, rework: !!m.rework, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
       }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6], flag: p.flag }; }));
       mpSpeed = mp.fast; showSpeed(); $('bPause').hidden = !mp.host;
-      addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
+      addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte. Allianz: Mitspieler in der Rangliste antippen.' : 'Du bist allein im Raum.', 'info');
     }).catch(function (e) { ladeClose(); toast(e.message); });
   }
 
@@ -974,6 +967,7 @@
       }
       else if (e.k === 'allyReq') {
         const from = game.players[e.from], id = e.id;
+        snd('ally', 0.5);
         addAsk('q' + id, from.name + ' bietet dir eine Allianz an', 'Annehmen', 'Ablehnen',
           function () { act({ k: 'ans', id: id, y: 1 }); }, function () { act({ k: 'ans', id: id, y: 0 }); });
       } else if (e.k === 'peaceReq') {
@@ -1102,7 +1096,8 @@
     let html = '';
     for (let i = 0; i < n && i < ps.length; i++) html += row(ps[i], i);
     const hi = ps.indexOf(h);
-    if (hi >= n) html += row(h, hi);
+    // the others in the room always, however small: a tap opens their card (alliance, 25.12.2026)
+    ps.forEach(function (p, i) { if (i >= n && (i === hi || p.type === PT.HUMAN)) html += row(p, i); });
     $('lbRows').innerHTML = html;
     $('lbCount').textContent = ps.length + ' im Spiel';
   }
@@ -1300,7 +1295,7 @@
     const h = game.human, den = Math.max(1, game.map.landTiles - game.falloutCount);
     let s;
     if (kind === 'win') s = '<h2>Sieg!</h2><p>Du hältst ' + (h.tiles / den * 100).toFixed(0) + ' % des Landes. Die Karte gehört dir.</p>';
-    else if (kind === 'defeat') s = '<h2>Niederlage</h2><p>Dein Gebiet wurde vollständig erobert.</p>';
+    else if (kind === 'defeat') s = '<h2>Niederlage</h2><p>Dein Gebiet wurde vollständig erobert. Beim Zuschauen siehst du alles von allen.</p>';
     else s = '<h2>' + esc(winner.name) + ' gewinnt</h2><p>' + esc(winner.name) + ' hält ' + (winner.tiles / den * 100).toFixed(0) + ' % des Landes.</p>';
     s += '<div class="facts">' + fact('Spielzeit', clock((game.ticks - game.playStart) / 10)) + fact('Eroberte Gegner', h.conquests) + fact('Dein Gebiet', (h.tiles / den * 100).toFixed(1) + ' %') + '</div>';
     if (game.lang && h.warSum > 0) s += '<div class="facts">' + fact('Kriegskosten', fmt(h.warSum)) + '</div>';
@@ -1311,6 +1306,8 @@
 
   // ---------- player card ----------
   function fact(label, value) { return '<div><small>' + label + '</small><b>' + value + '</b></div>'; }
+  // has this player asked for an alliance and still waits for the answer?
+  function asked(p) { return !!p && game.requests.some(function (r) { return r.from === p && r.to === game.human; }); }
   function openInfo(id) { infoId = id; renderInfo(); }
   function renderInfo() {
     const p = game.players[infoId], h = game.human, T = game.ticks;
@@ -1338,6 +1335,7 @@
       const ws = game.warsOf(p).filter(function (q) { return q !== h || me; });
       if (ws.length) notes.push((me ? 'Du bist im Krieg mit ' : 'Im Krieg mit ') + ws.map(function (q) { return esc(q.name); }).join(', '));
     }
+    if (G.watching(game) && p.alive) for (const a of p.out) if (a.active) { const q = game.players[a.tid]; notes.push('Greift ' + (q ? esc(q.name) : 'freies Land') + ' an: ' + fmtT(a.troops)); }
     if (notes.length) s += '<p class="notes">' + notes.join(' · ') + '</p>';
     if (!me && p.alive && h.alive && game.phase === 'play') {
       if (game.lang && game.atWar(h, p)) s += '<button class="btn" data-act="peace" type="button">' + (p.peace && p.peace[h.id] > T ? 'Frieden annehmen' : 'Frieden anbieten') + '</button>';
@@ -1349,7 +1347,7 @@
         s += '<button class="btn ghost" data-act="renew" type="button">Allianz verlängern</button>';
         s += '<button class="btn danger" data-act="break" type="button">Allianz brechen</button>';
       } else {
-        s += '<button class="btn" data-act="ally" type="button"' + (game.canRequestAlliance(h, p) ? '' : ' disabled') + '>Allianz anfragen</button>';
+        s += '<button class="btn" data-act="ally" type="button"' + (game.canRequestAlliance(h, p) ? '' : ' disabled') + '>' + (asked(p) ? 'Allianz annehmen' : 'Allianz anfragen') + '</button>';
       }
       s += '<button class="btn ghost" data-act="embargo" type="button">' + (h.embargo.has(p.id) ? 'Handel wieder erlauben' : 'Handel stoppen') + '</button>';
       // «Langes Spiel»: a spy, and leave for an ally to build bases in your land
@@ -1540,7 +1538,7 @@
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? '<h4>Grafik</h4><label class="check" for="sRework"><input id="sRework" type="checkbox"' + ((game ? reOn() : cfg.rework) ? ' checked' : '') + '>Rework (Test)</label><p class="notes">Die neue Version zum Testen. Das Aussehen wechselt sofort, wie Schiffe und Jäger sich verhalten erst im nächsten Spiel.</p>' + sharpHtml() : '') +
+      (PIX ? sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -1557,7 +1555,6 @@
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
-    if ($('sRework')) $('sRework').addEventListener('change', function () { setRework(this.checked); saveCfg(); });
     $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -1580,7 +1577,6 @@
       return '<button type="button" data-act="setSharp:' + k[0] + '" aria-pressed="' + (k === cur) + '">' + k[1] + '</button>';
     }).join('') + '</div><p class="notes">' + cur[2] + ' Gilt für die Karte von weit weg, wenn sie ohne Grafikkarte gezeichnet wird (Handy, Rechner ohne Grafikkarte). ' + now + '</p>';
   }
-  function setRework(on) { cfg.rework = !!on; if (G.Rework) G.Rework.set(cfg.rework); }
   function setSharp(k) {
     if (!G.SHARP || G.SHARP[k] === undefined) return;
     cfg.schaerfe = G.mapSharp = k; saveCfg();
@@ -1740,7 +1736,7 @@
     $('rE').disabled = !a.boat;
     const q = a.target, allied = !!q && h.allies.has(q.id), w = $('rW');
     w.classList.toggle('danger', allied);
-    w.firstChild.lastChild.textContent = allied ? 'Brechen' : 'Allianz';
+    w.firstChild.lastChild.textContent = allied ? 'Brechen' : asked(q) ? 'Annehmen' : 'Allianz';
     w.disabled = !q || (!allied && !game.canRequestAlliance(h, q));
     R.hidden = false; radialAt = performance.now();
   }
@@ -2617,7 +2613,7 @@
       if (!u.active || u.owner === h || !u.owner) continue;
       const ty = u.type;
       if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || G.isPlane(ty) || (ty >= UT.ATOM && ty !== UT.SHELL))) continue;
-      if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
+      if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !G.subShown(g, u)) continue;
       if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
       const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
       if (d <= bd) { bd = d; best = u; }
@@ -2648,7 +2644,7 @@
       const ty = u.type;
       if (!(ty === UT.WARSHIP || ty === UT.TRADE || ty === UT.TRANSPORT || ty === UT.CARGO || G.isPlane(ty))) continue;
       if (u.owner !== h) {
-        if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !g.subSeen(u, h)) continue;
+        if (ty === UT.WARSHIP && g.lang && u.cls === 2 && !G.subShown(g, u)) continue;
         if (g.lang && G.fogHides && G.fogHides(g, u)) continue;
       }
       const d = (u.x - x) * (u.x - x) + (u.y - y) * (u.y - y);
@@ -3376,6 +3372,7 @@
     // card. The right button opens the circle menu, a right drag plans a wedge. Until 23.11.2026
     // a single click only looked around and a double click attacked.
     if (mouse) {
+      if (G.watching(game)) { if (game.owner[tile]) { openInfo(game.owner[tile]); snd('tap'); } return; }   // out of the game: a click shows whose land it is
       if (menu || game.phase !== 'play' || !h.alive) return;
       if (game.owner[tile] === h.id) {
         const u = game.structNear(tile, 3);
