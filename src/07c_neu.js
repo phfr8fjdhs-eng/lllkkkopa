@@ -46,7 +46,7 @@
     u.begin(mapOf(n), {
       seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, fog: L.fog !== false, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
-    }, { name: c.name, color: u.COLORS[c.color] });
+    }, { name: c.name, color: u.COLORS[c.color], flag: G.VARIANT === 'pixel' ? c.flag : '' });
   }
   // From the campaign's update (G.Feldzug.hud), a few times a second while a scene runs.
   function hud(g) {

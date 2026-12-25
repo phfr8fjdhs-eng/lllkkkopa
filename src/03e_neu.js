@@ -215,7 +215,36 @@
   }
   // scene 264: one building of every kind, hit one after the other
   const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
+  // scenes 266 and 267: the strait with sand in the west, grass, a wood, bare hills and snow in the east
+  function beltPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1266), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N); map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x; if (!map.land[t]) continue;
+      const n = fbm(x / 9, y / 9, 3), q = x + (n - 0.5) * 26;
+      map.mag[t] = q > 178 && q < 226 ? Math.round(11 + n * 9) : Math.max(1, Math.round(1 + n * 3));
+      cover[t] = q < 62 ? C.DESERT : q < 118 ? (n > 0.6 ? C.FARM : C.GRASS) : q < 178 ? C.FOREST : q < 226 ? C.GRASS : C.ICE;
+    }
+  }
+  const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, pixel: true, fog: false,
+      text: 'Vor jedem Namen auf der Karte steht jetzt eine Flagge, auch in der Rangliste und in der Länderkarte. Beim Namen eingeben wählst du eine von 178 Ländern oder machst eine eigene: Muster, drei Farben und ein Zeichen. Mit «Zufall» bekommst du irgendeine. Spielst du mit Freunden, sehen alle die Flaggen der anderen. Weit weg, wo kein Name mehr Platz hat, bleibt die kleine Flagge.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [100, 0, 200, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 150, 26, 12]] },
+      foes: [{ name: 'Schweiz', flag: 'CH', x: 40, y: 20, box: [0, 0, 100, 48], troops: 60000, build: [[UT.CITY, 50, 26, 10]] }, { name: 'Norwegen', flag: 'NO', x: 250, y: 20, box: [200, 0, 300, 48], troops: 60000, build: [[UT.CITY, 250, 26, 10]] },
+        { name: 'Brasilien', flag: 'BR', x: 40, y: 180, box: [0, 152, 100, 200], troops: 60000, build: [[UT.CITY, 50, 176, 10]] }, { name: 'Japan', flag: 'JP', x: 150, y: 180, box: [100, 152, 200, 200], troops: 60000, build: [[UT.CITY, 150, 176, 10]] }, { name: 'Kenia', flag: 'KE', x: 250, y: 180, box: [200, 152, 300, 200], troops: 60000, build: [[UT.CITY, 250, 176, 10]] }],
+      allow: ALL, quest: none, events: []
+    },
+    {
+      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
+      text: 'Alle Zeichen für Gebäude, Schiffe und Flugzeuge sind neu gezeichnet, auf der Karte und in der Bauleiste. Jede Art hat ihren eigenen Umriss, den man auch klein sofort erkennt. Unten im Zeichen siehst du den Boden: Sand, Wiese, Wald, Berg oder Schnee. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 44, 12, 12], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 74, 14, 22], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 100, 16, 6], [UT.DEFENSE, 124, 32, 5], [4.5, 126, 12, 6], [UT.CITY, 150, 20, 40], [4.7, 152, 36, 5], [UT.CITY, 176, 14, 6], [UT.FACTORY, 178, 34, 14], [UT.SILO, 202, 16, 16], [UT.SAM, 204, 34, 9], [UT.PORT, 228, 43, 16], [3.5, 230, 16, 14], [4.5, 254, 32, 9], [UT.DEFENSE, 256, 12, 7], [UT.CITY, 280, 24, 18]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { for (let i = 0; i < 6; i++) Q.ship(Q.me, 75 + i * 28, 72 + (i % 2) * 14, i % 5); }]]
+    },
     {
       n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
       text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',

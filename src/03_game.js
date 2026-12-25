@@ -508,7 +508,7 @@
     const map = this.map, o = this.opts, rng = this.rng, W = this.W;
     // one person, or a list of people for a game over the network (opts.me picks the one at this device)
     const people = !human ? [] : Array.isArray(human) ? human : [human];
-    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color })); this.names.add(h.name); }
+    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color, flag: G.flagOk(h.flag) })); this.names.add(h.name); }
     if (people.length) this.human = this.humans[o.me] || null;
     const spots = [];
     const far = function (t, d) {

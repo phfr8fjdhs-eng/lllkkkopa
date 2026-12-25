@@ -169,7 +169,7 @@
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
+  const cfg = { name: 'Spieler', flag: '', flagOwn: '', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -228,6 +228,7 @@
       s0 = s;
       for (const k in cfg) if (typeof s[k] === typeof cfg[k]) cfg[k] = s[k];
     } catch (e) { /* storage may be unavailable */ }
+    if (G.Flaggen) { cfg.flagOwn = /^~/.test(G.flagOk(cfg.flagOwn)) ? cfg.flagOwn : G.Flaggen.random(); cfg.flag = G.flagOk(cfg.flag) || cfg.flagOwn; }   // (the first time a flag by chance)
     // 25.12.2026 (Lenno): «Stücke 4×4» is fixed in the «Langes Spiel», no switch any more (tests: ?zellen=0)
     cfg.zellen = true; delete cfg.zellenV;
     // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
@@ -438,6 +439,7 @@
     let h = '<h1>Grenzland <small>' + (RES ? 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf der Karte «Erde».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
+    if (PIX && G.Flaggen) h += '<div class="field"><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
     }).join('') + '</div></div>';
@@ -479,6 +481,7 @@
     }
     h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button><button class="linkb" id="fSet" type="button">Einstellungen</button>';
     openModal(h, 'start');
+    if ($('fFlag')) flagBind($('fFlag'));
     $('fColor').addEventListener('click', function (e) {
       const b = e.target.closest('.sw');
       if (b) { cfg.color = +b.dataset.i; press(this, b); }
@@ -545,6 +548,37 @@
     return '<button type="button" class="go' + (main ? ' main' : '') + '" id="' + id + '"><span class="gi">' + svg(icon, 22) + '</span>' +
       '<span class="gt"><b>' + title + '</b><small>' + sub + '</small></span><span class="gc">' + svg('chev', 18) + '</span></button>';
   }
+  // The flag beside the name (27.12.2026, pixel version): a country's or one's own, put together from a pattern, three
+  // colours and a sign (src/06v_flaggen.js). It is shown at once and kept with the other settings.
+  let flagOpen = '', flagFind = '';
+  const LANDS = (function () { let n = null; return function () { if (!n && G.Flaggen) { let R = null; try { R = new Intl.DisplayNames(['de'], { type: 'region' }); } catch (e) { /* no names */ } n = G.Flaggen.codes.map(function (c) { let t = c; try { if (R) t = R.of(c) || c; } catch (e) { /* its letters */ } return [c, c === 'XK' ? 'Kosovo' : t]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'de'); }); } return n || []; }; })();
+  function flagList() {
+    const q = flagFind.trim().toLowerCase(), L = LANDS().filter(function (l) { return !q || l[1].toLowerCase().indexOf(q) >= 0 || l[0].toLowerCase() === q; });
+    return L.length ? L.map(function (l) { return '<button type="button" data-flag="' + l[0] + '" title="' + esc(l[1]) + '" aria-label="' + esc(l[1]) + '" aria-pressed="' + (cfg.flag === l[0]) + '">' + G.Flaggen.html(l[0], 21) + '</button>'; }).join('') : '<p class="hint">Kein Land gefunden.</p>';
+  }
+  function flagField() {
+    const F = G.Flaggen, own = cfg.flag[0] === '~', o = own ? cfg.flag : cfg.flagOwn, tab = function (id, t) { return '<button type="button" class="flbtn" data-ftab="' + id + '" aria-pressed="' + (flagOpen === id) + '">' + t + '</button>'; };
+    let h = '<div class="flrow">' + F.html(cfg.flag, 36) + '<div class="chips">' + tab('land', 'Land wählen') + tab('own', 'Eigene machen') + '<button type="button" class="flbtn" data-frand="1">Zufall</button></div></div>';
+    if (flagOpen === 'land') h += '<input id="fFind" type="text" placeholder="Land suchen" autocomplete="off" aria-label="Land suchen" value="' + esc(flagFind) + '"><div class="flgrid" id="fLands">' + flagList() + '</div>';
+    if (flagOpen === 'own') {
+      const set = function (i, v) { return o.slice(0, i) + v + o.slice(i + 1); }, pics = function (i, keys, name) { return '<div class="lab2 lab">' + name + '</div><div class="flgrid low">' + keys.map(function (k) { const c = set(i, k); return '<button type="button" data-flag="' + c + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (c === o) + '">' + F.html(c, 21) + '</button>'; }).join('') + '</div>'; };
+      const cols = function (i, name) { return '<div class="flcol"><i>' + name + '</i>' + Object.keys(F.COL).map(function (k) { return '<button type="button" class="flsw" data-flag="' + set(i, k) + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (o[i] === k) + '" style="background:' + F.COL[k] + '"></button>'; }).join('') + '</div>'; };
+      const used = F.PATTERNS[o[1]];
+      h += pics(1, Object.keys(F.PATTERNS), 'Muster') + '<div class="lab2 lab">Farben</div>' + cols(2, '1') + (/b/.test(used) ? cols(3, '2') : '') + (/c/.test(used) ? cols(4, '3') : '') + pics(5, Object.keys(F.SIGNS), 'Zeichen') + (o[5] !== 'x' ? cols(6, '★') : '');
+    }
+    return h;
+  }
+  function flagBind(el) {
+    const show = function () { const old = el.querySelectorAll('.flgrid'), at = Array.from(old).map(function (q) { return q.scrollTop; }); el.innerHTML = flagField(); el.querySelectorAll('.flgrid').forEach(function (q, i) { if (at[i]) q.scrollTop = at[i]; }); };
+    const take = function (c) { cfg.flag = c; if (c[0] === '~') cfg.flagOwn = c; saveCfg(); };
+    el.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ftab) { flagOpen = flagOpen === b.dataset.ftab ? '' : b.dataset.ftab; if (flagOpen === 'own' && cfg.flag[0] !== '~') take(cfg.flagOwn); show(); }
+      else if (b.dataset.frand) { take(G.Flaggen.random()); show(); }
+      else if (b.dataset.flag) { take(b.dataset.flag); show(); }
+    });
+    el.addEventListener('input', function (e) { if (e.target.id === 'fFind') { flagFind = e.target.value; $('fLands').innerHTML = flagList(); } });
+  }
   function readForm() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
@@ -573,7 +607,7 @@
   }
   function openRoom(host) {
     lobbyNote = '';
-    const me = { id: myId(), name: cfg.name, color: cfg.color };
+    const me = { id: myId(), name: cfg.name, color: cfg.color, flag: PIX ? cfg.flag : '' };
     mp = new G.Session(host, me, {
       lobby: function () { if (modalKind === 'lobby') renderLobby(); },
       status: function (text, fatal) {
@@ -605,7 +639,7 @@
     if (lobbyNote) h += '<p class="notes">' + esc(lobbyNote) + '</p>';
     if (mp.players.length) {
       h += '<div class="lab top">Im Raum · ' + mp.players.length + '</div><div class="plist">' + mp.players.map(function (p, i) {
-        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + esc(p.name) +
+        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + (p.flag ? G.flagOf(G.flagOk(p.flag)) + ' ' : '') + esc(p.name) +
           (i === 0 ? '<i>Gastgeber</i>' : '') + (p.id === mp.me.id ? '<i>du</i>' : '') + '</div>';
       }).join('') + '</div>';
     }
@@ -643,7 +677,7 @@
       ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
         seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
-      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
+      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6], flag: p.flag }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
     }).catch(function (e) { ladeClose(); toast(e.message); });
@@ -788,7 +822,7 @@
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
-      }, { name: cfg.name, color: COLORS[cfg.color] });
+      }, { name: cfg.name, color: COLORS[cfg.color], flag: PIX ? cfg.flag : '' });
     }).catch(function (e) {
       ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
@@ -1045,7 +1079,7 @@
     const row = function (p, i) {
       const s = p.tiles / den * 100;
       return '<button class="lbrow' + (p === h ? ' me' : '') + '" data-id="' + p.id + '" type="button"><i>' + (i + 1) + '</i><span><span class="dot" style="background:' + p.css + '"></span>' +
-        esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
+        (p.flag ? G.flagOf(p.flag) + ' ' : '') + esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
     };
     let html = '';
     for (let i = 0; i < n && i < ps.length; i++) html += row(ps[i], i);

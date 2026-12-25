@@ -3415,6 +3415,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Troops are stored tenfold internally, as fine-grained units.
   G.fmtTroops = function (t) { return G.fmt(t / 10); };
 
+  // A player's flag: a country's two letters or one's own (src/06v_flaggen.js); from the network, so checked. Else ''.
+  G.flagOk = function (f) { return typeof f === 'string' && /^([A-Z]{2}|~[a-z]{6})$/.test(f) ? f : ''; };
+
   G.hsl = function (h, s, l) {
     const a = s * Math.min(l, 1 - l);
     const f = function (n) {

@@ -494,6 +494,21 @@ input[type=text] { width: 100%; padding: 8px 11px; font: 500 16px var(--body); c
 .sw { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.25); }
 .sw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4px #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* flags (pixel version, src/06v_flaggen.js) */
+.flg { display: inline-block; vertical-align: -0.12em; border-radius: 2px; }
+.flrow { display: flex; align-items: center; gap: 12px; }
+.flgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 176px; margin-top: 8px; overflow-y: auto; scrollbar-width: thin; }
+.flgrid.low { max-height: none; margin-top: 0; }
+.flgrid button { min-height: 32px; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.05); border: 2px solid transparent; border-radius: 7px; }
+.flgrid button[aria-pressed=true] { border-color: #fff; }
+.flgrid .hint { grid-column: 1 / -1; }
+.flbtn { padding: 7px 11px; font: 600 14px var(--display); color: var(--ink); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); border-radius: 8px; }
+.flbtn[aria-pressed=true] { background: var(--gold, #e6cd7a); color: #1b2436; }
+.flcol { display: flex; align-items: center; gap: 3px; margin-bottom: 6px; }
+.flcol i { min-width: 14px; font: 600 13px var(--display); color: var(--muted); }
+.flsw { flex: 1; min-width: 0; max-width: 24px; height: 24px; padding: 0; border: 2px solid rgba(0, 0, 0, 0.3); border-radius: 5px; }
+.flsw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+#fFind { margin-top: 8px; }
 /* map picker: two rows of cards that scroll sideways */
 .lab2 { margin-top: 10px; }
 .hint { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--muted); }

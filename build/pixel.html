@@ -494,6 +494,21 @@ input[type=text] { width: 100%; padding: 8px 11px; font: 500 16px var(--body); c
 .sw { width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.25); }
 .sw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 2px var(--panel-solid), 0 0 0 4px #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* flags (pixel version, src/06v_flaggen.js) */
+.flg { display: inline-block; vertical-align: -0.12em; border-radius: 2px; }
+.flrow { display: flex; align-items: center; gap: 12px; }
+.flgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 176px; margin-top: 8px; overflow-y: auto; scrollbar-width: thin; }
+.flgrid.low { max-height: none; margin-top: 0; }
+.flgrid button { min-height: 32px; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.05); border: 2px solid transparent; border-radius: 7px; }
+.flgrid button[aria-pressed=true] { border-color: #fff; }
+.flgrid .hint { grid-column: 1 / -1; }
+.flbtn { padding: 7px 11px; font: 600 14px var(--display); color: var(--ink); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); border-radius: 8px; }
+.flbtn[aria-pressed=true] { background: var(--gold, #e6cd7a); color: #1b2436; }
+.flcol { display: flex; align-items: center; gap: 3px; margin-bottom: 6px; }
+.flcol i { min-width: 14px; font: 600 13px var(--display); color: var(--muted); }
+.flsw { flex: 1; min-width: 0; max-width: 24px; height: 24px; padding: 0; border: 2px solid rgba(0, 0, 0, 0.3); border-radius: 5px; }
+.flsw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+#fFind { margin-top: 8px; }
 /* map picker: two rows of cards that scroll sideways */
 .lab2 { margin-top: 10px; }
 .hint { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -1163,6 +1178,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Troops are stored tenfold internally, as fine-grained units.
   G.fmtTroops = function (t) { return G.fmt(t / 10); };
+
+  // A player's flag: a country's two letters or one's own (src/06v_flaggen.js); from the network, so checked. Else ''.
+  G.flagOk = function (f) { return typeof f === 'string' && /^([A-Z]{2}|~[a-z]{6})$/.test(f) ? f : ''; };
 
   G.hsl = function (h, s, l) {
     const a = s * Math.min(l, 1 - l);
@@ -2541,7 +2559,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const map = this.map, o = this.opts, rng = this.rng, W = this.W;
     // one person, or a list of people for a game over the network (opts.me picks the one at this device)
     const people = !human ? [] : Array.isArray(human) ? human : [human];
-    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color })); this.names.add(h.name); }
+    for (const h of people) { this.humans.push(this.addPlayer({ name: h.name, type: PT.HUMAN, color: h.color, flag: G.flagOk(h.flag) })); this.names.add(h.name); }
     if (people.length) this.human = this.humans[o.me] || null;
     const spots = [];
     const far = function (t, d) {
@@ -5214,7 +5232,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.levelSetup = function (human) {
     const def = G.levelDef(this.opts.level);
     const people = Array.isArray(human) ? human : [human];
-    const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color });
+    const me = this.addPlayer({ name: people[0].name, type: PT.HUMAN, color: people[0].color, flag: G.flagOk(people[0].flag) });
     this.humans.push(me); this.human = me; this.names.add(me.name);
     me.troops = def.me.troops; me.gold = def.me.gold;
     // «Langes Spiel»: a scene shows its change at once, so the player has everything researched
@@ -5224,7 +5242,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.attackPace = Math.max(this.attackPace, G.LEVEL_PACE * G.PACE.attack);
     const foes = [];
     for (const f of def.foes) {
-      const p = f.bot ? this.addPlayer({ name: this.botName(), type: PT.BOT }) : this.addPlayer({ name: f.name, type: PT.NATION, strength: f.strength || 1 });
+      const p = f.bot ? this.addPlayer({ name: this.botName(), type: PT.BOT }) : this.addPlayer({ name: f.name, type: PT.NATION, strength: f.strength || 1, flag: G.flagOk(f.flag) });
       if (!f.bot) this.names.add(f.name);
       this.levelClaim(p, f);
       if (f.troops) p.troops = f.troops;
@@ -5621,7 +5639,36 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   // scene 264: one building of every kind, hit one after the other
   const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
+  // scenes 266 and 267: the strait with sand in the west, grass, a wood, bare hills and snow in the east
+  function beltPaint(map) {
+    const W = map.W, H = map.H, N = W * H, fbm = G.makeNoise(1266), C = G.COVER;
+    const cover = map.cover = new Uint8Array(N); map.feat = new Uint8Array(N); map.snow = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = y * W + x; if (!map.land[t]) continue;
+      const n = fbm(x / 9, y / 9, 3), q = x + (n - 0.5) * 26;
+      map.mag[t] = q > 178 && q < 226 ? Math.round(11 + n * 9) : Math.max(1, Math.round(1 + n * 3));
+      cover[t] = q < 62 ? C.DESERT : q < 118 ? (n > 0.6 ? C.FARM : C.GRASS) : q < 178 ? C.FOREST : q < 226 ? C.GRASS : C.ICE;
+    }
+  }
+  const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, pixel: true, fog: false,
+      text: 'Vor jedem Namen auf der Karte steht jetzt eine Flagge, auch in der Rangliste und in der Länderkarte. Beim Namen eingeben wählst du eine von 178 Ländern oder machst eine eigene: Muster, drei Farben und ein Zeichen. Mit «Zufall» bekommst du irgendeine. Spielst du mit Freunden, sehen alle die Flaggen der anderen. Weit weg, wo kein Name mehr Platz hat, bleibt die kleine Flagge.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [100, 0, 200, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 150, 26, 12]] },
+      foes: [{ name: 'Schweiz', flag: 'CH', x: 40, y: 20, box: [0, 0, 100, 48], troops: 60000, build: [[UT.CITY, 50, 26, 10]] }, { name: 'Norwegen', flag: 'NO', x: 250, y: 20, box: [200, 0, 300, 48], troops: 60000, build: [[UT.CITY, 250, 26, 10]] },
+        { name: 'Brasilien', flag: 'BR', x: 40, y: 180, box: [0, 152, 100, 200], troops: 60000, build: [[UT.CITY, 50, 176, 10]] }, { name: 'Japan', flag: 'JP', x: 150, y: 180, box: [100, 152, 200, 200], troops: 60000, build: [[UT.CITY, 150, 176, 10]] }, { name: 'Kenia', flag: 'KE', x: 250, y: 180, box: [200, 152, 300, 200], troops: 60000, build: [[UT.CITY, 250, 176, 10]] }],
+      allow: ALL, quest: none, events: []
+    },
+    {
+      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
+      text: 'Alle Zeichen für Gebäude, Schiffe und Flugzeuge sind neu gezeichnet, auf der Karte und in der Bauleiste. Jede Art hat ihren eigenen Umriss, den man auch klein sofort erkennt. Unten im Zeichen siehst du den Boden: Sand, Wiese, Wald, Berg oder Schnee. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 44, 12, 12], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 74, 14, 22], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 100, 16, 6], [UT.DEFENSE, 124, 32, 5], [4.5, 126, 12, 6], [UT.CITY, 150, 20, 40], [4.7, 152, 36, 5], [UT.CITY, 176, 14, 6], [UT.FACTORY, 178, 34, 14], [UT.SILO, 202, 16, 16], [UT.SAM, 204, 34, 9], [UT.PORT, 228, 43, 16], [3.5, 230, 16, 14], [4.5, 254, 32, 9], [UT.DEFENSE, 256, 12, 7], [UT.CITY, 280, 24, 18]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { for (let i = 0; i < 6; i++) Q.ship(Q.me, 75 + i * 28, 72 + (i % 2) * 14, i % 5); }]]
+    },
     {
       n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
       text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',
@@ -26079,7 +26126,7 @@ G.OBEN_FNS[1]();
 // left, colour only helps. A sign is up to four layers on a 24 grid:
 //   m the body (white, or the colour of the text), a the part in the colour of its kind, s its side in the shade, d dark holes
 // On the map a building's sign sits on a plate in its owner's colour, whose outline says the kind as well, with a strip of
-// the ground it stands on (grass, forest, sand, snow). A place keeps its own variant; the kind stays the same outline.
+// the ground it stands on (grass, forest, sand, snow, bare hills). A place keeps its own variant; the kind stays the same outline.
 (function (G) {
   'use strict';
   const Z = G.Zeichen = {};
@@ -26233,12 +26280,12 @@ G.OBEN_FNS[1]();
     else poly(8, Math.PI / 8, 1.02);
   }
   Z.plate = plate;
-  const GROUND = ['#7da45a', '#4c7a4a', '#dcb878', '#eef4f8'];
+  const GROUND = ['#7da45a', '#4c7a4a', '#dcb878', '#eef4f8', '#b48c60'];
   // which ground a building stands on: the land's cover and how cold it is
   const WHERE = new WeakMap();
   Z.groundOf = function (g, u) {
     let q = WHERE.get(u); if (q !== undefined) return q; const m = g.map, t = u.tile, V = G.COVER, c = m.cover ? m.cover[t] : 1;
-    q = c === V.DESERT ? 2 : c === V.ICE || c === V.TUNDRA || (m.temp10 && m.temp10(t) < -20) ? 3 : c === V.FOREST || c === V.SWAMP ? 1 : 0; WHERE.set(u, q); return q;
+    q = c === V.DESERT ? 2 : c === V.ICE || c === V.TUNDRA || (m.temp10 && m.temp10(t) < -20) ? 3 : c === V.FOREST || c === V.SWAMP ? 1 : m.mag[t] >= 10 ? 4 : 0; WHERE.set(u, q); return q;
   };
   const KEEP = new Map(), mix = function (a, b, t) { return Math.round(a + (b - a) * t); }, SIZES = []; for (let s = 10; s < 260; s *= 1.16) SIZES.push(Math.round(s));
   // the whole sign with its plate, kept as a picture; r: half its size in device pixels
@@ -26249,7 +26296,7 @@ G.OBEN_FNS[1]();
     c.translate(n / 2, n / 2); c.lineJoin = 'round';
     plate(c, name, q); c.strokeStyle = '#0b1622'; c.lineWidth = q * 0.26; c.stroke();   // the dark edge, reads on any land
     c.strokeStyle = tone(255, 0.34); c.lineWidth = q * 0.1; c.stroke();                  // the rim in the owner's colour, light
-    c.save(); plate(c, name, q); c.clip(); const f = c.createLinearGradient(-q, -q, q * 0.6, q); f.addColorStop(0, tone(10, 0.2)); f.addColorStop(1, tone(10, 0.5)); c.fillStyle = f; c.fillRect(-2 * q, -2 * q, 4 * q, 4 * q);
+    c.save(); plate(c, name, q); c.clip(); const f = c.createLinearGradient(-q, -q, q * 0.6, q); f.addColorStop(0, tone(10, 0.1)); f.addColorStop(1, tone(10, 0.42)); c.fillStyle = f; c.fillRect(-2 * q, -2 * q, 4 * q, 4 * q);
     if (q > 11) { c.globalAlpha = grey ? 0.4 : 0.9; c.fillStyle = GROUND[gr]; c.fillRect(-2 * q, q * 0.56, 4 * q, 2 * q); c.fillStyle = 'rgba(11,22,34,.25)'; c.fillRect(-2 * q, q * 0.56, 4 * q, q * 0.07); c.globalAlpha = 1; }
     c.restore();
     c.translate(0, -q * (name === 'silo' ? 0 : 0.03)); Z.paint(c, name, q * (name === 'airfield' ? 1.36 : name === 'port' ? 1.3 : 1.42), q < 14 ? 1.5 : 1.15, v, gr, b, grey);
@@ -26262,6 +26309,109 @@ G.OBEN_FNS[1]();
     ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - w / 2, w, w); ctx.imageSmoothingEnabled = sm;
   };
 
+})(globalThis.G = globalThis.G || {});
+
+// Pixel version: flags (27.12.2026, Lenno: «I want flags back, and when you choose your name you should be able to make a
+// flag»). Drawn here from short recipes, not with emoji: those look different on every device, and Windows has none.
+// A flag is a word of at most 7 letters, so it travels with the name in a game over the network:
+//   'CH'       a country's (its two letters)
+//   '~cwrbsy'  one's own: pattern, three colours, sign, the sign's colour (all checked in G.flagOk, 00_util.js)
+// The recipes are simplified for a height of 8 to 24 pixels. Field 30 × 20. One letter per colour (COL), the steps:
+//   H, V stripes (a digit after the colour: how broad) · R box x y w h · C disc x y r · E ellipse · S star x y r [points]
+//   M crescent x y r · P polygon · T triangle at the hoist, as far as w · N cross of the north, second colour inside
+//   + cross · X saltire · D, B band up, down · K small cross x y r · Q disc of two halves · U the Union Jack x y w h
+(function (G) {
+  'use strict';
+  const F = G.Flaggen = {};
+  const COL = { r: '#d3202f', g: '#1f8f45', b: '#2456a8', w: '#ffffff', k: '#17191d', y: '#f8cb2e', o: '#ef7f24', n: '#16294f', l: '#62b5e8', m: '#8a1a3a', t: '#17a0a3', e: '#0c5f3a', p: '#7b42a3', a: '#a3adb7', i: '#ea77aa', u: '#7b4d2a' };
+  F.COL = COL;
+  const EAGLE = '15 4 18 6 22 5 20 9 22 12 18 12 15 17 12 12 8 12 10 9 8 5 12 6';
+  const MADE = {
+    AE: 'H gwk;R r 0 0 8 20', AF: 'V kre;C w 15 10 3', AL: 'H r;P k ' + EAGLE, AM: 'H rbo', AO: 'H rk;S y 15 10 4', AQ: 'H l;P w 9 7 14 4 21 5 23 10 19 15 13 16 8 12', AR: 'H lwl;C y 15 10 2.2', AT: 'H rwr',
+    AU: 'H b;U 0 0 15 10;S w 7 15 2.6 7;S w 22 4 1.5 7;S w 22 16 1.5 7;S w 18 9 1.5 7;S w 26 8 1.5 7', AZ: 'H lrg;M w 13.6 10 3;S w 18 10 1.7 8', BA: 'H b;P y 9 0 25 0 25 20;S w 8 3 1.3;S w 12 8 1.3;S w 16 13 1.3;S w 20 18 1.3',
+    BD: 'H e;C r 13.5 10 6', BE: 'V kyr', BF: 'H rg;S y 15 10 3.6', BG: 'H wgr', BI: 'H g;P r 0 0 30 0 15 10;P r 0 20 30 20 15 10;X w 3;C w 15 10 5;S r 15 10 3 6', BJ: 'H yr;R g 0 0 12 20', BN: 'H y;P w 0 0 0 6 30 18 30 12;P k 0 6 0 10 30 20 30 18;C r 15 10 3.4',
+    BO: 'H ryg', BR: 'H g;P y 15 2 27 10 15 18 3 10;C b 15 10 4.4;R w 11 9.3 8 1.3', BS: 'H tyt;T k 11', BT: 'H o;P y 0 0 30 0 0 20;P w 7 15 10 10 15 11 19 5 24 5 19 10 14 14 10 16', BW: 'H l8w1k3w1l8', BY: 'H r2g1;R w 0 0 3.6 20;R r 1.1 0 1.4 20', BZ: 'H r1b8r1;C w 15 10 5.4;C g 15 10 3',
+    CA: 'V r1w2r1;P r 15 3.4 16.5 6.4 18.5 5.6 18 9 21 8 20.4 10.5 17 13.4 15.5 13.2 15.4 16.6 14.6 16.6 14.5 13.2 13 13.4 9.6 10.5 9 8 12 9 11.5 5.6 13.5 6.4', CD: 'H l;D y 7;D r 4.6;S y 5 5 3.6', CF: 'H bwgy;R r 13 0 4 20;S y 5 2.5 2.2', CG: 'H g;P r 30 0 30 20 0 20;D y 7',
+    CH: 'H r;R w 13 4 4 12;R w 9 8 12 4', CI: 'V owg', CL: 'H wr;R b 0 0 10 10;S w 5 5 3', CM: 'V gry;S y 15 10 3.2', CN: 'H r;S y 6 6 3.6;S y 12 2.6 1.2;S y 14.4 5 1.2;S y 14.4 8.4 1.2;S y 12 11 1.2', CO: 'H y2b1r1', CR: 'H b1w1r2w1b1', CU: 'H bwbwb;T r 14;S w 5 10 2.8',
+    CV: 'H b5w1r1w1b2;S y 8 12 1.2;S y 14 12 1.2;S y 11 9 1.2;S y 11 16 1.2', CY: 'H w;P o 7 9 13 6.6 17 7 24 3.6 19 9 17 11.4 11 12;P e 10 14 15 16 20 14 15 17.6', CZ: 'H wr;T b 15', DE: 'H kry', DJ: 'H lg;T w 14;S r 5 10 2.4', DK: 'H r;N w', DO: 'H b;R r 15 0 15 10;R r 0 10 15 10;+ w 3.6',
+    DZ: 'V gw;M r 14.6 10 4.8;S r 17.6 10 2.4', EC: 'H y2b1r1;C u 15 10 3.4;C l 15 10 2.1', EE: 'H bkw', EG: 'H rwk;P y 12.6 7.6 15 7 17.4 7.6 16.4 12.8 13.6 12.8', ER: 'H gl;P r 0 0 30 10 0 20;S y 8 10 3.4 6', ES: 'H r1y2r1;R m 7 7.6 3.4 4.8', ET: 'H gyr;C b 15 10 4.6;S y 15 10 3.8',
+    FI: 'H w;N b', FJ: 'H l;U 0 0 15 10;P w 18.6 6 26 6 26 12 22.3 16 18.6 12;R r 18.6 6 7.4 2.2', FK: 'H n;U 0 0 15 10;C w 22 11 4.2;C l 22 11 2.6', FR: 'V bwr', GA: 'H gyb', GB: 'U 0 0 30 20', GE: 'H w;+ r 3.6;K r 6.6 4 1.9;K r 23.4 4 1.9;K r 6.6 16 1.9;K r 23.4 16 1.9',
+    GH: 'H ryg;S k 15 10 3.6', GL: 'H wr;Q r w 11 10 6', GM: 'H r5w1b3w1g5', GN: 'V ryg', GQ: 'H gwr;T l 8;S e 15 10 1.9', GR: 'H bwbwbwbwb;R b 0 0 11.1 11.1;R w 4.4 0 2.3 11.1;R w 0 4.4 11.1 2.3', GT: 'V lwl;C e 15 10 2.8', GW: 'H yg;R r 0 0 10 20;S k 5 10 3.2',
+    GY: 'H g;P w 0 0 30 10 0 20;P y 0 1.4 27 10 0 18.6;P k 0 0 15 10 0 20;P r 0 1.8 12.4 10 0 18.2', HK: 'H r;S w 15 10 6.4', HN: 'H lwl;S b 15 10 1.2;S b 11 8.4 1.2;S b 19 8.4 1.2;S b 11 11.8 1.2;S b 19 11.8 1.2', HR: 'H rwb;R r 11.6 5 6.8 8.6;R w 13.9 5 2.2 2.9;R w 11.6 7.9 2.3 2.9;R w 16.1 7.9 2.3 2.9;R w 13.9 10.8 2.2 2.8',
+    HT: 'H br;R w 11 6.5 8 7;C g 15 10 2.2', HU: 'H rwg', ID: 'H rw', IE: 'V gwo', IL: 'H w;R b 0 2.2 30 2.8;R b 0 15 30 2.8;S b 15 10 4 6;S w 15 10 2 6', IN: 'H owg;C b 15 10 2.8;C w 15 10 1.8;C b 15 10 0.8', IQ: 'H rwk;R e 9 9 3 2.2;R e 13.5 9 3 2.2;R e 18 9 3 2.2', IR: 'H gwr;C r 15 10 2.4;C w 15 8.8 1.1',
+    IS: 'H b;N w r', IT: 'V gwr', JM: 'H g;P k 0 0 15 10 0 20;P k 30 0 15 10 30 20;X y 3.6', JO: 'H kwg;T r 14;S w 5 10 2 7', JP: 'H w;C r 15 10 5.6', KE: 'H k6w1r6w1g6;E k 15 10 4.4 7;E r 15 10 2.8 7;E w 15 10 1 2.4', KG: 'H r;S y 15 10 6.6 16;C r 15 10 2.8;C y 15 10 2', KH: 'H b1r2b1;P w 9 14 9 11 11 11 11 8 12 10 14 10 15 5 16 10 18 10 19 8 19 11 21 11 21 14',
+    KM: 'H ywrb;T g 14;M w 5 10 3.4', KP: 'H b3w1r9w1b3;C w 10 10 4.4;S r 10 10 4', KR: 'H w;Q r b 15 10 4.8;R k 4.6 3 4.4 2.6;R k 21 3 4.4 2.6;R k 4.6 14.4 4.4 2.6;R k 21 14.4 4.4 2.6', KW: 'H gwr;P k 0 0 8 6.7 8 13.3 0 20', KZ: 'H l;C y 15 8.4 4;P y 7 12.6 15 15.4 23 12.6 15 18;R y 1 0 1.8 20', LA: 'H r1b2r1;C w 15 10 4.2',
+    LB: 'H r1w2r1;P g 15 5.2 20 14 16 14 16 15.2 14 15.2 14 14 10 14', LK: 'H y;R g 1.5 2 4 16;R o 5.5 2 4 16;R m 11 2 17.5 16;P y 14 15 14 9 18 6 25 7 25 15 22.6 15 22 11.4 18 11.4 17 15', LR: 'H rwrwrwrwrwr;R b 0 0 9.1 9.1;S w 4.5 4.6 3.2', LS: 'H bwg;P k 15 7.2 19 12.8 11 12.8', LT: 'H ygr', LU: 'H rwl', LV: 'H m2w1m2',
+    LY: 'H r1k2g1;M w 14 10 3.2;S w 17.8 10 1.7', MA: 'H r;S g 15 10 5;S r 15 10 2.4', MD: 'V byr;P u 12.4 6.6 17.6 6.6 17.6 11 15 14.2 12.4 11', ME: 'H y;R r 1.6 1.6 26.8 16.8;P y ' + EAGLE, MG: 'H rg;R w 0 0 10 20', MK: 'H r;S y 15 10 18 8;C r 15 10 4.6;C y 15 10 3.4', ML: 'V gyr', MM: 'H ygr;S w 15 10 6.4', MN: 'V rbr;R y 3.2 7 3.4 9;C y 4.9 4.4 1.8',
+    MR: 'H r1g4r1;M y 14 10 4.6;S y 18 10 2', MT: 'V wr;K a 4.5 4 2', MU: 'H rbyg', MV: 'H r;R g 5 4 20 12;M w 15 10 4.2', MW: 'H krg;S r 15 5.4 3.6 12', MX: 'V gwr;C u 15 10 3;C g 15 11 1.7', MY: 'H rwrwrwrwrwrwrw;R n 0 0 16 11.4;M y 6 5.7 3.8;S y 11 5.7 2.8 11', MZ: 'H g5w1k5w1y5;T r 12;S y 4.4 10 3.2',
+    NA: 'H g;P b 0 0 30 0 0 20;D w 7.6;D r 5;S y 6 5 3.2 12', NC: 'H brg;C k 10 10 5;C y 10 10 4.2', NE: 'H owg;C o 15 10 2.6', NG: 'V gwg', NI: 'H lwl;P t 15 7.4 17.8 12.4 12.2 12.4', NL: 'H rwb', NO: 'H r;N w b', NP: 'H a;P n 5 0 25 9 15 9.4 26 20 5 20;P r 6.6 2 20 8.4 11 8.6 22 18.4 6.6 18.4;C w 10 5.8 1.6;S w 10.6 14 2.4 12',
+    NZ: 'H b;U 0 0 15 10;S r 22 4 1.7;S r 22 16 1.9;S r 18 9 1.7;S r 26 8 1.7', OM: 'H wrg;R r 0 0 8 20', PA: 'H w;R r 15 0 15 10;R b 0 10 15 10;S b 7.5 5 2.8;S r 22.5 15 2.8', PE: 'V rwr', PG: 'H k;P r 0 0 30 0 30 20;S w 8 8 1.5;S w 8 16.4 1.5;S w 4 12 1.5;S w 12 11.4 1.5;P y 17 7 22 3 27 3 25 7 21 10', PH: 'H br;T w 16;S y 5.4 10 3 8',
+    PK: 'H e;R w 0 0 7.5 20;M w 18 10 5;S w 21.6 8 2', PL: 'H wr', PR: 'H rwrwr;T b 14;S w 5 10 3', PS: 'H kwg;T r 11', PT: 'V g2r3;C y 12 10 4.4;P r 9.6 7.6 14.4 7.6 14.4 11.4 12 13.4 9.6 11.4;C w 12 10 1.2', PY: 'H rwb;C g 15 10 2.6;C w 15 10 1.5', QA: 'H m;P w 0 0 8 0 11 1.7 8 3.3 11 5 8 6.7 11 8.3 8 10 11 11.7 8 13.3 11 15 8 16.7 11 18.3 8 20 0 20',
+    RO: 'V byr', RS: 'H rbw;P w 7 4 14 4 14 10.4 10.5 14 7 10.4;P r 7.8 4.8 13.2 4.8 13.2 10.2 10.5 12.8 7.8 10.2;K w 10.5 8.2 1.7', RU: 'H wbr', RW: 'H l2y1g1;S y 25 4.6 3 12', SA: 'H e;R w 8 5.6 14 3.4;R w 8 12.6 14 1.4', SB: 'H g;P b 0 0 30 0 0 20;D y 2;S w 3.4 3 1.4;S w 9 3 1.4;S w 3.4 9 1.4;S w 6.2 6 1.4', SD: 'H rwk;T g 10',
+    SE: 'H b;N y', SG: 'H rw;M w 6 5 3.6;S w 11 5 2', SI: 'H wbr;P n 6.6 3 12.4 3 12.4 8.4 9.5 11.4 6.6 8.4;P w 7.4 8.4 9.5 5 11.6 8.4', SK: 'H wbr;P w 5.2 4.4 13.8 4.4 13.8 11 9.5 16 5.2 11;P r 6.2 5.4 12.8 5.4 12.8 11 9.5 14.6 6.2 11;K w 9.5 9 2.4', SL: 'H gwl', SN: 'V gyr;S g 15 10 2.8', SO: 'H l;S w 15 10 4.8', SR: 'H g2w1r4w1g2;S y 15 10 3.4', SS: 'H k5w1r5w1g5;T b 13;S y 4.4 10 3',
+    SV: 'H bwb;C g 15 10 2.6', SY: 'H gwk;S r 9 10 2;S r 15 10 2;S r 21 10 2', SZ: 'H b3y1r8y1b3;E k 15 10 6.4 3.2;E w 15 10 2.8 3.2', TD: 'V nyr', TG: 'H gygyg;R r 0 0 11 12;S w 5.5 6 3.8', TH: 'H r1w1b2w1r1', TJ: 'H r2w3g2;S y 15 10 2.8', TL: 'H r;T y 15;T k 11;S w 4 10 2.8', TM: 'H e;R m 4 0 6 20;M w 14 4.6 2.8;S y 7 4.4 1.8 8;S y 7 10 1.8 8;S y 7 15.6 1.8 8',
+    TN: 'H r;C w 15 10 5.6;M r 14.6 10 3.8;S r 17 10 2', TR: 'H r;M w 11 10 5.2;S w 17.8 10 2.4', TT: 'H r;B w 8.4;B k 5.8', TW: 'H r;R n 0 0 15 10;S w 7.5 5 4.2 12', TZ: 'H l;P g 0 0 30 0 0 20;D y 7.6;D k 5', UA: 'H by', UG: 'H kyrkyr;C w 15 10 3.6;C a 15 10 2;C r 15 8.6 0.9',
+    US: 'H rwrwrwrwrwrwr;R n 0 0 13 10.8;S w 2.4 2.6 1.2;S w 6.5 2.6 1.2;S w 10.6 2.6 1.2;S w 4.4 5.4 1.2;S w 8.6 5.4 1.2;S w 2.4 8.2 1.2;S w 6.5 8.2 1.2;S w 10.6 8.2 1.2', UY: 'H wbwbwbwbw;R w 0 0 10 11.1;S y 5 5.5 3.6 12', UZ: 'H l6r1w6r1g6;M w 5 3.4 2.4;S w 10 3.4 1.2;S w 13.4 3.4 1.2', VE: 'H ybr;S w 10.6 11.4 1.2;S w 12.6 9.4 1.2;S w 17.4 9.4 1.2;S w 19.4 11.4 1.2;S w 15 8.6 1.2',
+    VN: 'H r;S y 15 10 5.8', XK: 'H b;P y 12 8.6 16 6 19.4 10 17 15.4 12.6 14;S w 8.6 4.6 1.2;S w 11.8 3.4 1.2;S w 15 3 1.2;S w 18.2 3.4 1.2;S w 21.4 4.6 1.2', YE: 'H rwk', ZA: 'H rb;P w 0 0 5 0 16 6.4 30 6.4 30 13.6 16 13.6 5 20 0 20;P g 0 0 2 0 15 8 30 8 30 12 15 12 2 20 0 20;P y 0 2.8 11 10 0 17.2;P k 0 5 8 10 0 15',
+    ZM: 'H g;R r 20 8 3.3 12;R k 23.3 8 3.3 12;R o 26.6 8 3.4 12;P o 20 4 25 3 30 4 25 6', ZW: 'H gyrkryg;P k 0 0 14 10 0 20;P w 0 0.8 12.8 10 0 19.2;S r 4.6 10 3.4'
+  };
+  F.codes = Object.keys(MADE);
+
+  // ---------------------------------------------------------------- one's own: pattern (p), colours a b c, sign, its colour
+  F.PATTERNS = { a: 'H a', b: 'H ab', c: 'H abc', d: 'V ab', e: 'V abc', f: 'H a;N b c', g: 'H a;P b 30 0 30 20 0 20', h: 'H a;R b 15 0 15 10;R b 0 10 15 10', i: 'H ab;T c 14', j: 'H a;X b 4', k: 'H a;D b 7;D c 3.4', l: 'H b;R a 2 2 26 16', m: 'H ababa', n: 'H a;+ b 5;+ c 2.2', o: 'H a;C b 15 10 7', p: 'H a;R b 0 0 13 10' };
+  F.SIGNS = { x: '', a: 'S * 15 10 6', b: 'M * 14 10 5.6', c: 'C * 15 10 4.6', d: 'K * 15 10 5.4', e: 'P * 8 14 7 6 11 9 15 4 19 9 23 6 22 14;R * 8 15 14 1.8', f: 'P * 17 2.6 9 11.4 14 11.4 12.6 17.6 21 8.6 16 8.6',
+    g: 'P * 15 16.6 8.4 9.6 8.6 6.4 10.8 4.6 13.4 5 15 7 16.6 5 19.2 4.6 21.4 6.4 21.6 9.6', h: 'P * 5.6 15.6 12 5.4 15 10 17.6 7 24.4 15.6', i: 'P * 15 2.6 20 8.6 17.6 8.6 21.4 13.6 16 13.6 16 17.4 14 17.4 14 13.6 8.6 13.6 12.4 8.6 10 8.6', j: 'P * ' + EAGLE,
+    k: 'P * 13.8 2.4 16.2 2.4 16.2 6 18 6 18 8 16.2 8 16.2 14.4 19.6 12.8 18.8 11 22.4 10.4 22 14.6 20.8 14 15 17.8 9.2 14 8 14.6 7.6 10.4 11.2 11 10.4 12.8 13.8 14.4 13.8 8 12 8 12 6 13.8 6', l: 'S * 15 10 7 8', m: 'P * 7 3.6 9 3.2 15 9 21 3.2 23 3.6 22.4 5.4 16.8 10.8 20 14 19 15.2 20.6 17 19.4 18 17.6 16.4 16.4 17.4 15 14.2 13.6 17.4 12.4 16.4 10.6 18 9.4 17 11 15.2 10 14 13.2 10.8 7.6 5.4',
+    n: 'E * 15 8.6 5.4 5;R * 12 12 6 4.4;C K 12.8 8.6 1.5;C K 17.2 8.6 1.5;R K 14.6 13.4 0.8 3', o: 'P * 15 3 21.6 5 21 12 15 17 9 12 8.4 5' };
+  function recipe(code) {
+    if (code[0] !== '~') return MADE[code] || '';
+    const q = [code[2], code[3], code[4]], s = (F.PATTERNS[code[1]] || F.PATTERNS.a).split(';').map(function (t) { const w = t.split(' '), n = w[0] === 'N' ? 3 : 2; for (let i = 1; i < n && i < w.length; i++) w[i] = w[i].replace(/[abc]/g, function (c) { return q['abc'.indexOf(c)]; }); return w.join(' '); }).join(';');
+    const g = F.SIGNS[code[5]] || ''; return s + (g ? ';' + g.replace(/\*/g, code[6]).replace(/ K /g, code[6] === 'k' ? ' w ' : ' k ') : '');
+  }
+  F.random = function () { const p = 'abcdefghijklmnop', c = 'rgbwkyonlmteopiu', s = 'abcdefghijklmno', r = function (t) { return t[Math.floor(Math.random() * t.length)]; }, a = r(c); let b = r(c), d = r(c), e = r(c); while (b === a) b = r(c); while (d === a || d === b) d = r(c); while (e === a || e === b) e = r(c); return '~' + r(p) + a + b + d + r(s) + e; };
+
+  // ---------------------------------------------------------------- drawing on a field of 30 × 20
+  const starPath = function (c, x, y, r, n) { const k = n === 5 ? 0.4 : n === 6 ? 0.577 : n > 9 ? 0.62 : 0.5; c.beginPath(); for (let i = 0; i < 2 * n; i++) { const a = -Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); };
+  const band = function (c, x0, y0, x1, y1, w) { c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+  function jack(c, x, y, w, h) {
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const k = h / 20; c.fillStyle = COL.n; c.fillRect(x, y, w, h);
+    for (const q of [[4.4, COL.w], [1.7, COL.r]]) { c.strokeStyle = q[1]; band(c, x, y, x + w, y + h, q[0] * k); band(c, x, y + h, x + w, y, q[0] * k); }
+    for (const q of [[6.4, COL.w], [3.8, COL.r]]) { c.fillStyle = q[1]; c.fillRect(x + w / 2 - q[0] * k / 2, y, q[0] * k, h); c.fillRect(x, y + h / 2 - q[0] * k / 2, w, q[0] * k); } c.restore();
+  }
+  function draw(c, code) {
+    for (const t of recipe(code).split(';')) {
+      const w = t.split(' '), n = w.slice(2).map(Number), f = COL[w[1]] || COL.a; c.fillStyle = f; c.strokeStyle = f; c.lineCap = 'butt';
+      if (w[0] === 'H' || w[0] === 'V') { const L = (w[1] || '').match(/[a-z]\d*/g) || []; let all = 0, at = 0; for (const q of L) all += +q.slice(1) || 1; for (const q of L) { const k = (+q.slice(1) || 1) / all; c.fillStyle = COL[q[0]] || COL.a; if (w[0] === 'H') c.fillRect(0, at * 20, 30, k * 20 + 0.1); else c.fillRect(at * 30, 0, k * 30 + 0.1, 20); at += k; } }
+      else if (w[0] === 'R') c.fillRect(n[0], n[1], n[2], n[3]);
+      else if (w[0] === 'C') { c.beginPath(); c.arc(n[0], n[1], n[2], 0, 7); c.fill(); }
+      else if (w[0] === 'E') { c.beginPath(); c.ellipse(n[0], n[1], n[2], n[3], 0, 0, 7); c.fill(); }
+      else if (w[0] === 'S') starPath(c, n[0], n[1], n[2], n[3] || 5);
+      else if (w[0] === 'M') { const r = n[2]; c.beginPath(); c.arc(n[0], n[1], r, 0.62, 2 * Math.PI - 0.62); c.arc(n[0] + r * 0.3, n[1], r * 0.78, 2 * Math.PI - 0.84, 0.84, true); c.closePath(); c.fill(); }
+      else if (w[0] === 'P') { c.beginPath(); for (let i = 0; i < n.length; i += 2) c.lineTo(n[i], n[i + 1]); c.closePath(); c.fill(); }
+      else if (w[0] === 'T') { c.beginPath(); c.moveTo(0, 0); c.lineTo(n[0], 10); c.lineTo(0, 20); c.closePath(); c.fill(); }
+      else if (w[0] === 'N') { const b = COL[w[2]]; c.fillRect(8.4, 0, b ? 5.4 : 4, 20); c.fillRect(0, b ? 7.3 : 8, 30, b ? 5.4 : 4); if (b) { c.fillStyle = b; c.fillRect(9.8, 0, 2.6, 20); c.fillRect(0, 8.7, 30, 2.6); } }
+      else if (w[0] === '+') { c.fillRect(15 - n[0] / 2, 0, n[0], 20); c.fillRect(0, 10 - n[0] / 2, 30, n[0]); }
+      else if (w[0] === 'X') { band(c, -3, -2, 33, 22, n[0]); band(c, -3, 22, 33, -2, n[0]); }
+      else if (w[0] === 'D') band(c, -3, 22, 33, -2, n[0]);
+      else if (w[0] === 'B') band(c, -3, -2, 33, 22, n[0]);
+      else if (w[0] === 'K') { const r = n[2]; c.fillRect(n[0] - r * 0.3, n[1] - r, r * 0.6, 2 * r); c.fillRect(n[0] - r, n[1] - r * 0.3, 2 * r, r * 0.6); }
+      else if (w[0] === 'Q') { const m = w.slice(3).map(Number); c.beginPath(); c.arc(m[0], m[1], m[2], Math.PI, 0); c.fill(); c.fillStyle = COL[w[2]]; c.beginPath(); c.arc(m[0], m[1], m[2], 0, Math.PI); c.fill(); }
+      else if (w[0] === 'U') { const m = w.slice(1).map(Number); jack(c, m[0], m[1], m[2], m[3]); }
+    }
+  }
+  const has = F.has = function (code) { return !!code && (code[0] === '~' || !!MADE[code]); };
+  // the flag as a picture h device pixels high, with a dark edge and a light fall of the cloth; kept
+  const KEEP = new Map();
+  F.pic = function (code, h) {
+    h = Math.max(6, Math.round(h)); const key = code + h; let e = KEEP.get(key); if (e) return e;
+    const e1 = Math.max(1, Math.round(h / 11)), w = Math.round(h * 1.5), cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = w + 2 * e1; cv.height = h + 2 * e1;
+    c.fillStyle = '#0f1b28'; c.fillRect(0, 0, cv.width, cv.height); c.save(); c.translate(e1, e1); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.scale(w / 30, h / 20); draw(c, code);
+    const g = c.createLinearGradient(0, 0, 30, 5); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.3, 'rgba(0,0,0,.1)'); g.addColorStop(0.62, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, 30, 20); c.restore();
+    e = cv; KEEP.set(key, e); if (KEEP.size > 1200) for (const k of KEEP.keys()) { KEEP.delete(k); if (KEEP.size <= 900) break; }
+    return e;
+  };
+  const URLS = new Map();
+  F.html = function (code, h) { if (!has(code)) return ''; h = h || 14; const key = code + h; let u = URLS.get(key); if (!u) { if (URLS.size > 500) URLS.clear(); URLS.set(key, u = F.pic(code, h * 2).toDataURL()); } return '<img class="flg" alt="" width="' + Math.round(h * 1.6) + '" height="' + Math.round(h * 1.1) + '" src="' + u + '">'; };
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -26766,8 +26916,8 @@ G.OBEN_FNS[1]();
     return out;
   }
 
-  // Flags are off for now: emoji flags look different on every device and cheapen the map.
-  function flagOf(iso) { return ''; }
+  // Flags: only in the pixel version, drawn by src/06v_flaggen.js. Emoji flags look different on every device and cheapen the map.
+  function flagOf(iso) { return G.Flaggen ? G.Flaggen.html(iso) : ''; }
   G.flagOf = flagOf;
 
   const SEA_RGB = [0x45, 0x6f, 0x95];
@@ -28375,7 +28525,7 @@ G.OBEN_FNS[1]();
     // a dark rim first, so the marker stands out on any colour of land
     ctx.beginPath(); ctx.arc(x, y, s / 2 + 3, 0, 6.2832);
     ctx.fillStyle = 'rgba(13,20,27,.85)'; ctx.fill();
-    shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
+    const pn = PIXV && G.Zeichen ? G.Zeichen.nameOf[t] : null; if (pn) { ctx.save(); ctx.translate(x, y); G.Zeichen.plate(ctx, pn, s / 2); ctx.restore(); } else shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
     ctx.fillStyle = bad ? '#e02a20' : h.cssD; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = bad ? '#ffd0cb' : '#fff'; ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -32701,7 +32851,7 @@ G.OBEN_FNS[1]();
     }
   };
   // Names, as calm as the map: black for people, dark grey for nations, lighter grey for bots,
-  // no flags. A name is only drawn once it is big enough on the screen to be read (bots need to
+  // the flag before the name only in the pixel version. A name is only drawn once it is big enough on the screen to be read (bots need to
   // be bigger than nations), the biggest come first, and a name that would lie across one
   // already drawn is left out. So zooming out thins the names instead of piling them up.
   // the pixel page: the town whose heap lies under a name (within its square), and the top middle of the
@@ -32800,7 +32950,9 @@ G.OBEN_FNS[1]();
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
-      const hw = p.nmW / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
+      // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
+      const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
+      const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
       if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) { if (!ease || !(p.nvA > 0)) continue; p.nmTgt = 0; }
@@ -32830,8 +32982,9 @@ G.OBEN_FNS[1]();
         continue;
       }
       ctx.globalAlpha = a0n * na;
-      ctx.strokeText(label, x, y - fs * 0.36);
-      ctx.fillText(label, x, y - fs * 0.36);
+      ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
+      ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      if (fl) { const e = G.Flaggen.pic(p.flag, fl * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, sm = ctx.imageSmoothingEnabled, d = this.dpr; ctx.imageSmoothingEnabled = true; ctx.drawImage(e, Math.round((x - (p.nmW + fw) / 2) * d) / d, Math.round((y - fs * 0.4 - eh / 2) * d) / d, ew, eh); ctx.imageSmoothingEnabled = sm; }
       const fs2 = PF ? (fs >= 20 ? 10 : 0) : RL ? (fs >= 15 ? Math.max(10, fs * 0.66) : 0) : fs * 0.66;
       if (fs2 >= 8) {
         const tr = G.troopsSeen(g, p);
@@ -32853,6 +33006,10 @@ G.OBEN_FNS[1]();
       for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
       if (hit) continue;
       nm++;
+      if (RL && G.Flaggen && G.Flaggen.has(p.flag)) {   // its flag, small, in a rim of its colour
+        const e = G.Flaggen.pic(p.flag, (p.type === PT.HUMAN ? 10 : 8) * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, X = Math.round(x - ew / 2), Y = Math.round(y - eh / 2);
+        ctx.fillStyle = p.css; ctx.fillRect(X - 1.5, Y - 1.5, ew + 3, eh + 3); ctx.drawImage(e, X, Y, ew, eh); continue;
+      }
       const r = p.type === PT.HUMAN ? 4.5 : 3.5;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();
@@ -33690,7 +33847,7 @@ G.OBEN_FNS[1]();
   G.Link = Link;
 
   // ---------- a room: the host and its guests ----------
-  // me: { id, name, color }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
+  // me: { id, name, color, flag }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
   function Session(host, me, on) {
     this.host = host; this.me = me; this.on = on;
     this.code = ''; this.base = ''; this.link = null; this.up = false; this.closed = false;
@@ -33756,7 +33913,7 @@ G.OBEN_FNS[1]();
     }, 2000));
   };
   Session.prototype.hello = function () {
-    this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color });
+    this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color, flag: this.me.flag || '' });
   };
   Session.prototype.need = function () {
     const now = Date.now();
@@ -33777,7 +33934,7 @@ G.OBEN_FNS[1]();
       if (this.started) { if (!this.players.some(function (p) { return p.id === m.id; })) this.toAll({ t: 'full', id: m.id }); else this.toAll(this.startMsg); return; }
       if (!this.players.some(function (p) { return p.id === m.id; })) {
         if (this.players.length >= 8) { this.toAll({ t: 'full', id: m.id }); return; }
-        this.players.push({ id: String(m.id).slice(0, 16), name: String(m.name || 'Gast').slice(0, 18), color: (+m.color || 0) % 6 });
+        this.players.push({ id: String(m.id).slice(0, 16), name: String(m.name || 'Gast').slice(0, 18), color: (+m.color || 0) % 6, flag: G.flagOk(m.flag) });
         this.on.lobby();
       }
       this.toAll({ t: 'lobby', players: this.players });
@@ -34179,7 +34336,7 @@ G.OBEN_FNS[1]();
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
+  const cfg = { name: 'Spieler', flag: '', flagOwn: '', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -34238,6 +34395,7 @@ G.OBEN_FNS[1]();
       s0 = s;
       for (const k in cfg) if (typeof s[k] === typeof cfg[k]) cfg[k] = s[k];
     } catch (e) { /* storage may be unavailable */ }
+    if (G.Flaggen) { cfg.flagOwn = /^~/.test(G.flagOk(cfg.flagOwn)) ? cfg.flagOwn : G.Flaggen.random(); cfg.flag = G.flagOk(cfg.flag) || cfg.flagOwn; }   // (the first time a flag by chance)
     // 25.12.2026 (Lenno): «Stücke 4×4» is fixed in the «Langes Spiel», no switch any more (tests: ?zellen=0)
     cfg.zellen = true; delete cfg.zellenV;
     // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
@@ -34448,6 +34606,7 @@ G.OBEN_FNS[1]();
     let h = '<h1>Grenzland <small>' + (RES ? 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf der Karte «Erde».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
+    if (PIX && G.Flaggen) h += '<div class="field"><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
     }).join('') + '</div></div>';
@@ -34489,6 +34648,7 @@ G.OBEN_FNS[1]();
     }
     h += '<button class="linkb" id="fHelp" type="button">So wird gespielt</button><button class="linkb" id="fSet" type="button">Einstellungen</button>';
     openModal(h, 'start');
+    if ($('fFlag')) flagBind($('fFlag'));
     $('fColor').addEventListener('click', function (e) {
       const b = e.target.closest('.sw');
       if (b) { cfg.color = +b.dataset.i; press(this, b); }
@@ -34555,6 +34715,37 @@ G.OBEN_FNS[1]();
     return '<button type="button" class="go' + (main ? ' main' : '') + '" id="' + id + '"><span class="gi">' + svg(icon, 22) + '</span>' +
       '<span class="gt"><b>' + title + '</b><small>' + sub + '</small></span><span class="gc">' + svg('chev', 18) + '</span></button>';
   }
+  // The flag beside the name (27.12.2026, pixel version): a country's or one's own, put together from a pattern, three
+  // colours and a sign (src/06v_flaggen.js). It is shown at once and kept with the other settings.
+  let flagOpen = '', flagFind = '';
+  const LANDS = (function () { let n = null; return function () { if (!n && G.Flaggen) { let R = null; try { R = new Intl.DisplayNames(['de'], { type: 'region' }); } catch (e) { /* no names */ } n = G.Flaggen.codes.map(function (c) { let t = c; try { if (R) t = R.of(c) || c; } catch (e) { /* its letters */ } return [c, c === 'XK' ? 'Kosovo' : t]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'de'); }); } return n || []; }; })();
+  function flagList() {
+    const q = flagFind.trim().toLowerCase(), L = LANDS().filter(function (l) { return !q || l[1].toLowerCase().indexOf(q) >= 0 || l[0].toLowerCase() === q; });
+    return L.length ? L.map(function (l) { return '<button type="button" data-flag="' + l[0] + '" title="' + esc(l[1]) + '" aria-label="' + esc(l[1]) + '" aria-pressed="' + (cfg.flag === l[0]) + '">' + G.Flaggen.html(l[0], 21) + '</button>'; }).join('') : '<p class="hint">Kein Land gefunden.</p>';
+  }
+  function flagField() {
+    const F = G.Flaggen, own = cfg.flag[0] === '~', o = own ? cfg.flag : cfg.flagOwn, tab = function (id, t) { return '<button type="button" class="flbtn" data-ftab="' + id + '" aria-pressed="' + (flagOpen === id) + '">' + t + '</button>'; };
+    let h = '<div class="flrow">' + F.html(cfg.flag, 36) + '<div class="chips">' + tab('land', 'Land wählen') + tab('own', 'Eigene machen') + '<button type="button" class="flbtn" data-frand="1">Zufall</button></div></div>';
+    if (flagOpen === 'land') h += '<input id="fFind" type="text" placeholder="Land suchen" autocomplete="off" aria-label="Land suchen" value="' + esc(flagFind) + '"><div class="flgrid" id="fLands">' + flagList() + '</div>';
+    if (flagOpen === 'own') {
+      const set = function (i, v) { return o.slice(0, i) + v + o.slice(i + 1); }, pics = function (i, keys, name) { return '<div class="lab2 lab">' + name + '</div><div class="flgrid low">' + keys.map(function (k) { const c = set(i, k); return '<button type="button" data-flag="' + c + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (c === o) + '">' + F.html(c, 21) + '</button>'; }).join('') + '</div>'; };
+      const cols = function (i, name) { return '<div class="flcol"><i>' + name + '</i>' + Object.keys(F.COL).map(function (k) { return '<button type="button" class="flsw" data-flag="' + set(i, k) + '" aria-label="' + name + ' ' + k + '" aria-pressed="' + (o[i] === k) + '" style="background:' + F.COL[k] + '"></button>'; }).join('') + '</div>'; };
+      const used = F.PATTERNS[o[1]];
+      h += pics(1, Object.keys(F.PATTERNS), 'Muster') + '<div class="lab2 lab">Farben</div>' + cols(2, '1') + (/b/.test(used) ? cols(3, '2') : '') + (/c/.test(used) ? cols(4, '3') : '') + pics(5, Object.keys(F.SIGNS), 'Zeichen') + (o[5] !== 'x' ? cols(6, '★') : '');
+    }
+    return h;
+  }
+  function flagBind(el) {
+    const show = function () { const old = el.querySelectorAll('.flgrid'), at = Array.from(old).map(function (q) { return q.scrollTop; }); el.innerHTML = flagField(); el.querySelectorAll('.flgrid').forEach(function (q, i) { if (at[i]) q.scrollTop = at[i]; }); };
+    const take = function (c) { cfg.flag = c; if (c[0] === '~') cfg.flagOwn = c; saveCfg(); };
+    el.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ftab) { flagOpen = flagOpen === b.dataset.ftab ? '' : b.dataset.ftab; if (flagOpen === 'own' && cfg.flag[0] !== '~') take(cfg.flagOwn); show(); }
+      else if (b.dataset.frand) { take(G.Flaggen.random()); show(); }
+      else if (b.dataset.flag) { take(b.dataset.flag); show(); }
+    });
+    el.addEventListener('input', function (e) { if (e.target.id === 'fFind') { flagFind = e.target.value; $('fLands').innerHTML = flagList(); } });
+  }
   function readForm() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
@@ -34583,7 +34774,7 @@ G.OBEN_FNS[1]();
   }
   function openRoom(host) {
     lobbyNote = '';
-    const me = { id: myId(), name: cfg.name, color: cfg.color };
+    const me = { id: myId(), name: cfg.name, color: cfg.color, flag: PIX ? cfg.flag : '' };
     mp = new G.Session(host, me, {
       lobby: function () { if (modalKind === 'lobby') renderLobby(); },
       status: function (text, fatal) {
@@ -34615,7 +34806,7 @@ G.OBEN_FNS[1]();
     if (lobbyNote) h += '<p class="notes">' + esc(lobbyNote) + '</p>';
     if (mp.players.length) {
       h += '<div class="lab top">Im Raum · ' + mp.players.length + '</div><div class="plist">' + mp.players.map(function (p, i) {
-        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + esc(p.name) +
+        return '<div><span class="dot" style="background:rgb(' + COLORS[p.color % 6].join(',') + ')"></span>' + (p.flag ? G.flagOf(G.flagOk(p.flag)) + ' ' : '') + esc(p.name) +
           (i === 0 ? '<i>Gastgeber</i>' : '') + (p.id === mp.me.id ? '<i>du</i>' : '') + '</div>';
       }).join('') + '</div>';
     }
@@ -34653,7 +34844,7 @@ G.OBEN_FNS[1]();
       ladeSet(1, 0); lade.t0 = performance.now();
       begin(map, {
         seed: m.seed, difficulty: m.diff, bots: m.bots, nations: m.nations, arsenal: !!m.arsenal, lang: !!m.lang, zellen: !!m.zellen && !!m.lang, pixel: !!m.pixel, fog: m.fog !== false, res: !!m.res, markt: !!m.markt, kampf: m.opts ? m.opts.kampf : 'grenzland', pfeile: true, bahn: true, hafen: true, spawnTicks: 300, autoSpawn: true, me: me
-      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6] }; }));
+      }, m.players.map(function (p) { return { name: p.name, color: COLORS[p.color % 6], flag: p.flag }; }));
       $('bSpeed').hidden = true; $('bPause').hidden = !mp.host;
       addMsg(m.players.length > 1 ? m.players.length + ' Spieler sind dabei. Wählt eure Startpunkte.' : 'Du bist allein im Raum.', 'info');
     }).catch(function (e) { ladeClose(); toast(e.message); });
@@ -34798,7 +34989,7 @@ G.OBEN_FNS[1]();
       begin(map, {
         seed: (Math.random() * 2e9) | 0, difficulty: cfg.diff, bots: cfg.bots, nations: cfg.nations, arsenal: cfg.mode === 'arsenal', lang: isLang(), res: RES, markt: isMarkt(), kampf: playOpts(cfg).kampf, pfeile: playOpts(cfg).pfeile, bahn: playOpts(cfg).bahn, hafen: playOpts(cfg).hafen,
         instantBuild: cfg.instant, infiniteGold: cfg.gold, infiniteTroops: cfg.troops, allTech: !!cfg.tech, zellen: !!cfg.zellen && isLang(), pixel: PIX, fog: !PIX || cfg.fog !== false
-      }, { name: cfg.name, color: COLORS[cfg.color] });
+      }, { name: cfg.name, color: COLORS[cfg.color], flag: PIX ? cfg.flag : '' });
     }).catch(function (e) {
       ladeClose(); toast(e.message);
       $('fStart').disabled = false; $('fStart').querySelector('small').textContent = 'Nochmals versuchen';
@@ -35055,7 +35246,7 @@ G.OBEN_FNS[1]();
     const row = function (p, i) {
       const s = p.tiles / den * 100;
       return '<button class="lbrow' + (p === h ? ' me' : '') + '" data-id="' + p.id + '" type="button"><i>' + (i + 1) + '</i><span><span class="dot" style="background:' + p.css + '"></span>' +
-        esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
+        (p.flag ? G.flagOf(p.flag) + ' ' : '') + esc(p.name) + (game.lang && game.atWar(h, p) ? ' <span class="war" title="Im Krieg mit dir">⚔</span>' : '') + '</span><b>' + s.toFixed(s >= 10 ? 0 : 1) + '%</b><b>' + G.troopsSeen(game, p) + '</b></button>';
     };
     let html = '';
     for (let i = 0; i < n && i < ps.length; i++) html += row(ps[i], i);
@@ -38133,7 +38324,7 @@ G.OBEN_FNS[1]();
     u.begin(mapOf(n), {
       seed: 1000 + n, level: n, difficulty: L.diff === undefined ? 1 : L.diff, bots: 0, nations: false, arsenal: false,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: true
-    }, { name: c.name, color: u.COLORS[c.color] });
+    }, { name: c.name, color: u.COLORS[c.color], flag: G.VARIANT === 'pixel' ? c.flag : '' });
     $('lvBar').hidden = false;
     if (G.Neuheiten) G.Neuheiten.hide();
     hud();
@@ -38337,7 +38528,7 @@ G.OBEN_FNS[1]();
     u.begin(mapOf(n), {
       seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, fog: L.fog !== false, pixel: G.VARIANT === 'pixel', markt: !!L.markt,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
-    }, { name: c.name, color: u.COLORS[c.color] });
+    }, { name: c.name, color: u.COLORS[c.color], flag: G.VARIANT === 'pixel' ? c.flag : '' });
   }
   // From the campaign's update (G.Feldzug.hud), a few times a second while a scene runs.
   function hud(g) {

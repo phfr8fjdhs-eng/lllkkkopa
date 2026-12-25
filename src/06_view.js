@@ -500,8 +500,8 @@
     return out;
   }
 
-  // Flags are off for now: emoji flags look different on every device and cheapen the map.
-  function flagOf(iso) { return ''; }
+  // Flags: only in the pixel version, drawn by src/06v_flaggen.js. Emoji flags look different on every device and cheapen the map.
+  function flagOf(iso) { return G.Flaggen ? G.Flaggen.html(iso) : ''; }
   G.flagOf = flagOf;
 
   const SEA_RGB = [0x45, 0x6f, 0x95];
@@ -6435,7 +6435,7 @@
     }
   };
   // Names, as calm as the map: black for people, dark grey for nations, lighter grey for bots,
-  // no flags. A name is only drawn once it is big enough on the screen to be read (bots need to
+  // the flag before the name only in the pixel version. A name is only drawn once it is big enough on the screen to be read (bots need to
   // be bigger than nations), the biggest come first, and a name that would lie across one
   // already drawn is left out. So zooming out thins the names instead of piling them up.
   // the pixel page: the town whose heap lies under a name (within its square), and the top middle of the
@@ -6534,7 +6534,9 @@
       ctx.font = font;
       // the width of the label, measured again only when the text or the size changes
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
-      const hw = p.nmW / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
+      // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
+      const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
+      const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
       if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) { if (!ease || !(p.nvA > 0)) continue; p.nmTgt = 0; }
@@ -6564,8 +6566,9 @@
         continue;
       }
       ctx.globalAlpha = a0n * na;
-      ctx.strokeText(label, x, y - fs * 0.36);
-      ctx.fillText(label, x, y - fs * 0.36);
+      ctx.strokeText(label, x + fw / 2, y - fs * 0.36);
+      ctx.fillText(label, x + fw / 2, y - fs * 0.36);
+      if (fl) { const e = G.Flaggen.pic(p.flag, fl * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, sm = ctx.imageSmoothingEnabled, d = this.dpr; ctx.imageSmoothingEnabled = true; ctx.drawImage(e, Math.round((x - (p.nmW + fw) / 2) * d) / d, Math.round((y - fs * 0.4 - eh / 2) * d) / d, ew, eh); ctx.imageSmoothingEnabled = sm; }
       const fs2 = PF ? (fs >= 20 ? 10 : 0) : RL ? (fs >= 15 ? Math.max(10, fs * 0.66) : 0) : fs * 0.66;
       if (fs2 >= 8) {
         const tr = G.troopsSeen(g, p);
@@ -6587,6 +6590,10 @@
       for (let k = 0; k < boxes.length; k += 4) if (x + 5 > boxes[k] && x - 5 < boxes[k + 2] && y + 5 > boxes[k + 1] && y - 5 < boxes[k + 3]) { hit = true; break; }
       if (hit) continue;
       nm++;
+      if (RL && G.Flaggen && G.Flaggen.has(p.flag)) {   // its flag, small, in a rim of its colour
+        const e = G.Flaggen.pic(p.flag, (p.type === PT.HUMAN ? 10 : 8) * this.dpr), ew = e.width / this.dpr, eh = e.height / this.dpr, X = Math.round(x - ew / 2), Y = Math.round(y - eh / 2);
+        ctx.fillStyle = p.css; ctx.fillRect(X - 1.5, Y - 1.5, ew + 3, eh + 3); ctx.drawImage(e, X, Y, ew, eh); continue;
+      }
       const r = p.type === PT.HUMAN ? 4.5 : 3.5;
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 2.5, 0, 6.2832); ctx.fillStyle = 'rgba(242,244,254,0.85)'; ctx.fill();
       ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r + 1.2, 0, 6.2832); ctx.fillStyle = '#16273b'; ctx.fill();

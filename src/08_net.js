@@ -136,7 +136,7 @@
   G.Link = Link;
 
   // ---------- a room: the host and its guests ----------
-  // me: { id, name, color }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
+  // me: { id, name, color, flag }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
   function Session(host, me, on) {
     this.host = host; this.me = me; this.on = on;
     this.code = ''; this.base = ''; this.link = null; this.up = false; this.closed = false;
@@ -202,7 +202,7 @@
     }, 2000));
   };
   Session.prototype.hello = function () {
-    this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color });
+    this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color, flag: this.me.flag || '' });
   };
   Session.prototype.need = function () {
     const now = Date.now();
@@ -223,7 +223,7 @@
       if (this.started) { if (!this.players.some(function (p) { return p.id === m.id; })) this.toAll({ t: 'full', id: m.id }); else this.toAll(this.startMsg); return; }
       if (!this.players.some(function (p) { return p.id === m.id; })) {
         if (this.players.length >= 8) { this.toAll({ t: 'full', id: m.id }); return; }
-        this.players.push({ id: String(m.id).slice(0, 16), name: String(m.name || 'Gast').slice(0, 18), color: (+m.color || 0) % 6 });
+        this.players.push({ id: String(m.id).slice(0, 16), name: String(m.name || 'Gast').slice(0, 18), color: (+m.color || 0) % 6, flag: G.flagOk(m.flag) });
         this.on.lobby();
       }
       this.toAll({ t: 'lobby', players: this.players });
