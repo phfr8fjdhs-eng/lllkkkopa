@@ -6379,8 +6379,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 286, date: '25.12.2026', title: 'Pixel-Version: Klare Symbole für Flugzeuge, Schiffe und Raketen', lang: true, pixel: true, fog: false,
-      text: 'Beim Rauszoomen sahen Flugzeuge und Schiffe fast alle gleich aus. Jetzt sind ihre Symbole grösser und jedes hat sein eigenes Merkmal: der Aufklärer die runde Radarscheibe, der Bomber breite Flügel mit vier Triebwerken und einer Bombe, das Frachtflugzeug die Ladung, der Zerstörer ein Geschütz, das Schlachtschiff zwei, der Träger die Landebahn, Atombomben das Strahlenzeichen. Die Gebäude bleiben, wie sie waren. Zoome hinaus und hinein.',
+      n: 286, date: '25.12.2026', title: 'Pixel-Version: Flugzeuge, Schiffe und Raketen mit den Symbolen aus der Leiste', lang: true, pixel: true, fog: false,
+      text: 'Beim Rauszoomen sahen Flugzeuge und Schiffe fast alle gleich aus. Jetzt stehen auf der Karte die gleichen Symbole wie in der Leiste unten: weiss, mit einer Hälfte und dem Rand in der Farbe des Besitzers. Flugzeuge und Raketen zeigen dahin, wo sie hinfliegen, Schiffe sieht man von der Seite. Frachtflugzeug, Abfangjäger, Handelsschiffe, Abwehrschiff und Radarschiff haben neue Symbole im gleichen Stil. Die Gebäude bleiben, wie sie waren. Zoome hinaus und hinein.',
       map: BELTS,
       me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 48, 12, 7], [3.5, 76, 34, 12], [UT.PORT, 100, 43, 8], [UT.CITY, 154, 18, 22]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30], [UT.PORT, 145, 157, 8]] }],
@@ -26243,109 +26243,71 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
 });
 G.OBEN_FNS[1]();
 
-// Pixel version: the signs of planes, missiles and ships far out (25.12.2026, «they look like dirt»). One set for all:
-// a plain flat silhouette in the owner's colour with a white rim and a dark edge, so it reads on any land and on water,
-// and on it one clear mark per kind (Blackout: «cleaner, always to be told apart, but not 3D»).
-// Smooth, not pixels; one size at every zoom. With and without «Rework» (src/06p_rework.js, src/06_view.js).
+// Pixel version: the signs of planes, missiles and ships far out. The same signs as in the building bar with «Rework»
+// (src/06u_zeichen.js; Blackout, 25.12.2026: «we have symbols down there already, look at those»): flat, white with one
+// half in the shade. On the map the shaded half and the rim take the owner's colour, a thin dark edge keeps them readable
+// on any land and on water. Planes and missiles turn to where they fly; ships stand upright, seen from the side, and look
+// left or right. One size at every zoom, smooth, not pixels. With and without «Rework» (src/06p_rework.js, src/06_view.js).
 (function (G) {
   'use strict';
   const TAU = Math.PI * 2, DIRS = 48, ON = new Map();
-  // Every sign is made of a few flat parts, in screen pixels, the nose to +x. A part is one side of its outline from
-  // front to back (x, y, x, y ...), the other side is its mirror image; it may lie off the axis when it closes itself
-  // (`two`: drawn on both sides). One rim runs round all of them together. After that the mark that tells the kind.
-  const wing = function (x0, y0, x1, y1, w0, w1) { return { two: [x0, -y0, x1, -y1, x1 - w1, -y1, x0 - w0, -y0] }; };
-  const box = function (x, y, w, h) { return { two: [x + w / 2, y - h / 2, x + w / 2, y + h / 2, x - w / 2, y + h / 2, x - w / 2, y - h / 2] }; };
-  const HULL = [15, 0, 11, -2.6, 6, -4, -11, -4, -13, -2.4, -13, 0];
-  const SHAPE = {
-    // planes. Scout: long thin wings and the round radar disc on its back
-    recon: [[15, 0, 13, -1.6, 8, -2.1, -10, -1.3, -12, 0], wing(3, 0, 1.4, 16.5, 4.4, 2.2), wing(-8.8, 0, -10.2, 5.6, 3, 2)],
-    // bomber: big, swept back, four engines in front of the wings, white bands on them
-    bomber: [[17, 0, 15, -2.3, 11, -2.9, -11, -1.9, -14, 0], wing(7.5, 0, -4.5, 18, 8, 3.4), wing(-9.4, 0, -14, 7, 4, 2.4), box(4.4, 6.6, 6, 2), box(0.6, 12, 5.4, 2)],
-    // fighter: a small dart with two tail fins
-    fighter: [[14.5, 0, 6, -2, 2, -2.6, -6, -10, -9, -10, -8.4, -2.6, -10, 0], wing(-7.4, 1.8, -11.6, 5.6, 3.4, 1.8)],
-    // stealth bomber: one dark wing with a jagged back edge
-    stealth: [[9, 0, -6, -18, -9.6, -17, -5, -10.4, -9, -5.6, -5, 0]],
-    // cargo plane: a fat body, straight wings, a gold load
-    cargo: [[15.5, 0, 14, -3, 11, -4.2, -7, -4.2, -13, -1.6, -14, 0], wing(5, 0, 2.4, 17, 6.4, 3.8), wing(-9.4, 0, -11.4, 7.4, 4, 2.8), box(5, 9.4, 5, 2.4)],
-    // missiles and bombs: cruise missile with little wings, short-range rocket with big fins, the nuclear ones round and with yellow
-    cruise: [[16.5, 0, 14, -2.3, -11, -2.3, -13, 0], wing(0.6, 0, -2.4, 6.4, 3.2, 2.4), wing(-9.8, 0, -12, 4.4, 2.8, 2)],
-    rocket: [[13.5, 0, 7, -2.8, -8, -2.8, -9.4, 0], wing(-3.6, 1, -9.4, 7, 5.4, 2.6)],
-    atom: [[12, 0, 9.6, -4, 4, -5.9, -1.6, -5, -7, -2.2, -8, 0], wing(-5, 0.6, -8.6, 6.4, 4, 3.4)],
-    hydro: [[16, 0, 13.4, -4.8, 7, -7.2, -3.6, -6.4, -10, -3, -11, 0], wing(-7, 0.8, -11.6, 8, 5, 4)],
-    head: [[6.5, 0, -5, -3.6, -3.6, 0]],
-    // ships, all seen from above. Troop boat: blunt, with three soldiers
-    boat: [[9, 0, 8.4, -3, 5, -4.4, -8.4, -4.4, -9.4, -3, -9.4, 0]],
-    trade0: [[10.4, 0, 7.4, -3.4, -8.6, -3.4, -9.4, -2.4, -9.4, 0]],
-    trade1: [[13.4, 0, 10, -4, -11, -4, -12, -3, -12, 0]],
-    trade2: [[17, 0, 13, -4.8, -14.4, -4.8, -15.6, -3.6, -15.6, 0]],
-    // destroyer: slim, one gun; battleship: broad, three big guns; submarine: a round cigar; carrier: a slanted deck
-    war0: [[16, 0, 7, -3.5, -10.6, -3.3, -12.4, -2, -12.4, 0]],
-    war1: [[18.4, 0, 12, -4, 4, -6.2, -9, -6.2, -15, -3.6, -16, 0]],
-    war2: [[13, 0, 12, -2.4, 9, -3.5, -5, -3.2, -12, -1, -13, 0], wing(-9, 0, -11, 5, 2.8, 2)],
-    war3: [[17.6, 0, 17.6, -4, 12.6, -5.6, 7, -7.8, -7, -7.8, -10, -5.6, -16.4, -5.6, -16.4, 0]],
-    war4: [HULL],
-    war5: [HULL]
+  const R = function (x, y, w, h) { return 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z'; };
+  const P = function () { let s = ''; for (let i = 0; i < arguments.length; i += 2) s += (i ? 'L' : 'M') + arguments[i] + ' ' + arguments[i + 1]; return s + 'z'; };
+  const C = function (x, y, r) { return 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0z'; };
+  const HULL = P(1, 14.6, 23, 14.6, 20, 20.4, 4.4, 20.4), SHADE = P(12, 14.6, 23, 14.6, 20, 20.4, 12, 20.4);
+  // what the bar has no sign for, on the same grid of 24 and with the same layers: m body, a second part, s shade, d dark
+  const OWN = {
+    // interceptor: a narrow dart, two tail fins
+    fighter: { m: P(12, 0.8, 13.6, 7, 14, 10, 20.4, 17.6, 20.4, 19.4, 14.2, 18.6, 14.2, 20, 9.8, 20, 9.8, 18.6, 3.6, 19.4, 3.6, 17.6, 10, 10, 10.4, 7), a: P(9.8, 17, 9.8, 23, 7.4, 23, 8.2, 17.8) + P(14.2, 17, 14.2, 23, 16.6, 23, 15.8, 17.8), s: P(12, 0.8, 13.6, 7, 14, 10, 20.4, 17.6, 20.4, 19.4, 14.2, 18.6, 14.2, 20, 12, 20), d: 'M11.1 8.4a.9 2.4 0 0 1 1.8 0v1.6h-1.8z' },
+    // freight plane: a fat body, straight wings, two engines, its load
+    cargo: { m: 'M12 1C14.6 1 15.6 3 15.6 5.4V8.4H23V12.4L15.6 13.2V17.2L18.6 19.6V22L12 21L5.4 22V19.6L8.4 17.2V13.2L1 12.4V8.4H8.4V5.4C8.4 3 9.4 1 12 1z', a: R(3.8, 6, 2.6, 4) + R(17.6, 6, 2.6, 4), s: 'M12 1C14.6 1 15.6 3 15.6 5.4V8.4H23V12.4L15.6 13.2V17.2L18.6 19.6V22L12 21z', d: R(9.8, 3.6, 4.4, 1.4), g: R(9.4, 8, 5.2, 6.6) },
+    // merchants: the bridge aft; two boxes, heaps of bulk goods, stacks of containers
+    trade0: { m: HULL + P(3, 14.6, 3, 8, 8, 8, 8, 14.6), a: '', s: SHADE, d: R(4.2, 9.4, 2.6, 1.5), g: R(9.6, 10.6, 4.6, 4) + R(15.2, 10.6, 4.6, 4) },
+    trade1: { m: HULL + P(2, 14.6, 2, 7, 6.6, 7, 6.6, 14.6), a: '', s: SHADE, d: R(3, 8.4, 2.6, 1.5), g: P(7.6, 14.6, 10, 10.2, 12.4, 14.6) + P(12.4, 14.6, 14.8, 10.2, 17.2, 14.6) + P(17.2, 14.6, 19.4, 10.8, 21.6, 14.6) },
+    trade2: { m: HULL + P(1.4, 14.6, 1.4, 4, 5.6, 4, 5.6, 14.6), a: '', s: SHADE, d: R(2.2, 5.4, 2.6, 1.5), g: R(6.6, 10.6, 4.4, 3.8) + R(11.8, 10.6, 4.4, 3.8) + R(17, 10.6, 4.4, 3.8) + R(6.6, 6, 4.4, 3.8) + R(11.8, 6, 4.4, 3.8) },
+    // defence ship: two interceptors on deck; radar ship: the dish of the radar station
+    war4: { m: HULL + P(2.6, 14.6, 3.4, 9.6, 8.4, 9.6, 9, 14.6), a: P(12.6, 2, 14.4, 5.6, 14.4, 14.4, 10.8, 14.4, 10.8, 5.6) + P(18.2, 2, 20, 5.6, 20, 14.4, 16.4, 14.4, 16.4, 5.6), s: SHADE + P(12.6, 2, 14.4, 5.6, 14.4, 14.4, 12.6, 14.4) + P(18.2, 2, 20, 5.6, 20, 14.4, 18.2, 14.4), d: R(4.6, 11, 2.8, 1.5) },
+    war5: { m: HULL + P(8, 14.6, 10.4, 10, 13.6, 10, 16, 14.6), a: 'M6.6 2.4C5.4 8.6 10.4 12.6 16.8 10.6z' + C(15, 3.8, 1.6), s: SHADE + 'M11.7 6.5L16.8 10.6C13.6 11.6 10.6 11.2 8.6 9.4z', d: '' },
+    head: { m: P(12, 3, 17, 20, 12, 18, 7, 20), a: '', s: P(12, 3, 17, 20, 12, 18), d: '' }
   };
-  // marks, flat: [colour, what, ...]; o: the owner's, w: white, y: yellow, d: dark. Each kind has its own
-  const gun = function (x, l, r) { return [['w', 'bar', x + l / 2, 0, l, 1.9], ['w', 'dot', x, 0, r]]; };
-  const aft = function (x, l, r) { return [['w', 'bar', x - l / 2, 0, l, 1.9], ['w', 'dot', x, 0, r]]; };
-  const boxes = function (x, n, h) { const o = []; for (let i = 0; i < n; i++) o.push([i % 2 ? 'd' : 'w', 'bar', x + i * 4.6, 0, 3.4, h]); return o; };
-  const atomic = function (x, r) { return [['y', 'dot', x, 0, r], ['d', 'fan', x, 0, r * 0.8], ['y', 'dot', x, 0, r * 0.26]]; };
-  const MARK = {
-    recon: [['w', 'dot', 0.4, 0, 5.4], ['d', 'ring', 0.4, 0, 5.4, 1.1], ['d', 'dot', 0.4, 0, 2.1]],
-    bomber: [['w', 'bar', 11.6, 0, 2.2, 3], ['w', 'shape', [6, 0, 4.6, -1.7, -1, -1.7, -3, 0]], ['w', 'shape', [-1.6, 0, -4.8, -2.3, -4.8, 0]]],
-    fighter: [['w', 'shape', [8, 0, 5, -1.3, 1.6, 0]]],
-    stealth: [['d', 'shape', [6.6, 0, -6, -14.6, -7, -14, -2.6, -9.2, -6.6, -5, -2.8, 0]], ['w', 'shape', [5, 0, 0.8, -4.7, -0.6, -3.4, 2.4, 0]]],
-    cargo: [['d', 'bar', 0, 0, 8, 6.6], ['y', 'bar', 0, 0, 6.2, 4.8], ['d', 'bar', 0, 0, 1.2, 4.8], ['w', 'bar', 11.4, 0, 1.8, 4]],
-    cruise: [['w', 'bar', 10, 0, 2, 4.6], ['w', 'bar', 6.4, 0, 2, 4.6]],
-    rocket: [['w', 'shape', [13.5, 0, 7, -2.8, 6, -2.8, 6, 0]], ['w', 'bar', -1, 0, 1.8, 5.6]],
-    atom: atomic(3, 4.3), hydro: atomic(4.4, 5.6), head: [['y', 'dot', -0.6, 0, 1.5]],
-    boat: [['w', 'dot', 4.4, 0, 1.6], ['w', 'dot', 0, 0, 1.6], ['w', 'dot', -4.4, 0, 1.6]],
-    trade0: boxes(-5.4, 2, 4), trade1: boxes(-8, 4, 5), trade2: boxes(-11.4, 5, 6.4),
-    war0: gun(3.4, 6.4, 2.1).concat([['w', 'bar', -5.4, 0, 5, 3]]),
-    war1: gun(6.4, 7, 2.7).concat(aft(-7.4, 6, 2.7), [['w', 'bar', -0.5, 0, 4, 6]]),
-    war2: [['w', 'shape', [4.4, 0, 3, -1.5, -1.6, -1.2, -3, 0]]],
-    war3: [['w', 'bar', 12, 0, 4.4, 1.5], ['w', 'bar', 4.6, 0, 4.4, 1.5], ['w', 'bar', -2.8, 0, 4.4, 1.5], ['w', 'bar', -10.2, 0, 4.4, 1.5], ['w', 'bar', 1, 5.6, 5.4, 2.4]],
-    // defence ship: three arrows going up; radar ship: the round disc of the scout
-    war4: [['w', 'shape', [9, 0, 4.6, -3, 2, -3, 6.2, 0]], ['w', 'shape', [3, 0, -1.4, -3, -4, -3, 0.2, 0]], ['w', 'shape', [-3, 0, -7.4, -3, -10, -3, -5.8, 0]]],
-    war5: [['w', 'dot', 0, 0, 4.6], ['d', 'ring', 0, 0, 4.6, 1.1], ['d', 'dot', 0, 0, 1.8]]
-  };
-  function side(c, h) {
-    c.moveTo(h[0], h[1]); for (let i = 2; i < h.length; i += 2) c.lineTo(h[i], h[i + 1]);
-    for (let i = h.length - 2; i >= 0; i -= 2) c.lineTo(h[i], -h[i + 1]);
-    c.closePath();
+  const BAR = { recon: 'recon', bomber: 'bomber', stealth: 'stealth', cruise: 'cruise', rocket: 'srbm', atom: 'atom', hydro: 'hydro', mirv: 'mirv', boat: 'boat', war0: 'warship', war1: 'battleship', war2: 'sub', war3: 'carrier' };
+  // how large on the screen; a line of its own, so the big ones look big
+  const SIZE = { recon: 32, bomber: 34, fighter: 27, stealth: 32, cargo: 34, cruise: 28, rocket: 28, atom: 29, hydro: 35, mirv: 33, head: 15, boat: 27, trade0: 25, trade1: 28, trade2: 32, war0: 29, war1: 35, war2: 29, war3: 36, war4: 31, war5: 31 };
+  const upright = function (kind) { return kind === 'boat' || kind.indexOf('trade') === 0 || kind.indexOf('war') === 0; };
+  const PATHS = new Map();
+  function paths(kind) {
+    let q = PATHS.get(kind);
+    if (!q) { const l = OWN[kind] || G.Zeichen.layers(BAR[kind]); PATHS.set(kind, q = { m: new Path2D(l.m), a: new Path2D(l.a), s: new Path2D(l.s), d: new Path2D(l.d), g: new Path2D(l.g || '') }); }
+    return q;
   }
-  // `fn` for every part's path on its own: together, parts that overlap would cut holes into each other
-  function parts(c, kind, fn) {
-    for (const q of SHAPE[kind]) {
-      if (!q.two) { c.beginPath(); side(c, q); fn(); continue; }
-      for (const m of [1, -1]) { const h = q.two; c.beginPath(); for (let i = 0; i < h.length; i += 2) c[i ? 'lineTo' : 'moveTo'](h[i], h[i + 1] * m); c.closePath(); fn(); }
-    }
-  }
-  const DARK = '#0e1722';
+  const DARK = '#0b1016';
   function picture(kind, p, d, dpr) {
-    const n = 2 * Math.ceil(24 * dpr), cv = document.createElement('canvas'), c = cv.getContext('2d');
+    const w = SIZE[kind], n = 2 * Math.ceil((w * 0.72 + 4) * dpr), cv = document.createElement('canvas'), c = cv.getContext('2d'), q = paths(kind), f = w / 24;
     cv.width = cv.height = n;
     // a dark colour of an owner is lifted, so it stays a colour at this size
     const l = (p.r * 0.3 + p.g * 0.59 + p.b * 0.11) / 255, up = l < 0.4 ? 0.22 : 0, col = 'rgb(' + [p.r, p.g, p.b].map(function (v) { return Math.round(v + (255 - v) * up); }) + ')';
-    c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(d / DIRS * TAU); c.lineJoin = 'round';
-    const pass = function (st, w) { c.strokeStyle = c.fillStyle = st; c.lineWidth = w; parts(c, kind, function () { c.fill(); c.stroke(); }); };
-    pass(DARK, 5.6); pass('#fff', 3.2); pass(col, 0.8);
-    const INK = { o: col, w: '#fff', y: '#ffd23f', d: DARK };
-    for (const m of MARK[kind] || []) {
-      c.fillStyle = c.strokeStyle = INK[m[0]]; c.beginPath();
-      if (m[1] === 'dot') { c.arc(m[2], m[3], m[4], 0, TAU); c.fill(); }
-      else if (m[1] === 'ring') { c.arc(m[2], m[3], m[4], 0, TAU); c.lineWidth = m[5]; c.stroke(); }
-      else if (m[1] === 'bar') { c.rect(m[2] - m[4] / 2, m[3] - m[5] / 2, m[4], m[5]); c.fill(); }   // about its middle
-      else if (m[1] === 'fan') { for (let i = 0; i < 3; i++) { const a = i * TAU / 3; c.moveTo(m[2], m[3]); c.arc(m[2], m[3], m[4], a - 0.52, a + 0.52); c.closePath(); } c.fill(); }   // the radiation sign
-      else { side(c, m[2]); c.fill(); }   // 'shape'
-    }
+    c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2);
+    if (upright(kind)) c.scale(d ? -1 : 1, 1); else c.rotate(d / DIRS * TAU + TAU / 4);
+    c.scale(f, f); c.translate(-12, -12); c.lineJoin = 'round';
+    const rim = function (st, px) { c.strokeStyle = c.fillStyle = st; c.lineWidth = px / f; for (const k of ['m', 'a', 'g']) { c.stroke(q[k]); c.fill(q[k]); } };
+    rim(DARK, 4.6); rim(col, 2.7);
+    c.fillStyle = '#fff'; c.fill(q.m); c.fill(q.a);
+    c.globalAlpha = 0.78; c.fillStyle = col; c.fill(q.s); c.globalAlpha = 1;
+    if (OWN[kind] && OWN[kind].g) { c.fillStyle = '#ffd23f'; c.fill(q.g); c.strokeStyle = DARK; c.lineWidth = 1 / f; c.stroke(q.g); }   // goods, golden
+    c.fillStyle = DARK; c.fill(q.d);
     return cv;
   }
-  // kind: a name of SHAPE; p: the owner; a: where it heads; k: size, 1 as drawn
-  G.UnitSign = function (ctx, kind, p, x, y, a, dpr, k) {
-    if (!SHAPE[kind]) kind = kind.indexOf('trade') === 0 ? 'trade0' : 'war0';
-    const d = ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS, key = kind + d + '/' + dpr + '/' + p.r + ',' + p.g + ',' + p.b;
+  // which way a ship looks: kept while it sails nearly straight up or down, so it does not flip to and fro
+  const LOOK = new WeakMap();
+  function left(u, a) {
+    const c = Math.cos(a); let v = u ? LOOK.get(u) : undefined;
+    if (v === undefined || Math.abs(c) > 0.2) { v = c < 0 ? 1 : 0; if (u) LOOK.set(u, v); }
+    return v;
+  }
+  // kind: a name of SIZE; p: the owner; a: where it heads; k: size, 1 as drawn; u: the ship itself
+  G.UnitSign = function (ctx, kind, p, x, y, a, dpr, k, u) {
+    if (!SIZE[kind]) kind = kind.indexOf('trade') === 0 ? 'trade0' : 'war0';
+    const d = upright(kind) ? left(u, a) : ((Math.round(a / TAU * DIRS) % DIRS) + DIRS) % DIRS, key = kind + d + '/' + dpr + '/' + p.r + ',' + p.g + ',' + p.b;
     let cv = ON.get(key);
     if (!cv) { if (ON.size > 2500) ON.clear(); ON.set(key, cv = picture(kind, p, d, dpr)); }
     const w = cv.width / dpr * (k || 1), sm = ctx.imageSmoothingEnabled;
@@ -26355,7 +26317,7 @@ G.OBEN_FNS[1]();
   const UT = G.UT, BY = {};
   if (UT) {
     BY[UT.FIGHTER] = 'fighter'; BY[UT.BOMBER] = 'bomber'; BY[UT.STEALTH] = 'stealth'; BY[UT.RECON] = 'recon'; BY[UT.CARGO] = 'cargo';
-    BY[UT.CRUISE] = 'cruise'; BY[UT.ATOM] = 'atom'; BY[UT.HYDRO] = BY[UT.MIRV] = 'hydro'; BY[UT.WARHEAD] = 'head';
+    BY[UT.CRUISE] = 'cruise'; BY[UT.ATOM] = 'atom'; BY[UT.HYDRO] = 'hydro'; BY[UT.MIRV] = 'mirv'; BY[UT.WARHEAD] = 'head';
   }
   G.UnitSign.kind = function (t) { return BY[t] || 'rocket'; };
 })(globalThis.G = globalThis.G || {});
@@ -26514,7 +26476,7 @@ G.OBEN_FNS[1]();
   W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
   // far out: the signs of src/06w_einheiten.js, al: how much of them (they fade into the pictures)
-  function sign(ctx, kind, p, x, y, a, dpr, al) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr); ctx.globalAlpha = g0; }
+  function sign(ctx, kind, p, x, y, a, dpr, al, u) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr, 1, u); ctx.globalAlpha = g0; }
 
   // ---------------------------------------------------------------- ships: what moves on them
   // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
@@ -26535,7 +26497,7 @@ G.OBEN_FNS[1]();
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     const far = farOf(zz), al0 = ctx.globalAlpha;
-    if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
+    if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far, u); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
     const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u), l = O.UNITS[kind], U = L / l, d = U * dpr;
     if (d < 0.35 || u.type !== UT.WARSHIP) return L;
     const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = O.TURRETS[kind];
@@ -32761,7 +32723,7 @@ G.OBEN_FNS[1]();
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) G.UnitSign(ctx, 'war' + (u.cls || 0), p, x, y, ang, this.dpr); else warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) G.UnitSign(ctx, 'war' + (u.cls || 0), p, x, y, ang, this.dpr, 1, u); else warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && !RL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -32790,7 +32752,7 @@ G.OBEN_FNS[1]();
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
         // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) G.UnitSign(ctx, 'boat', p, x, y, ang, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) G.UnitSign(ctx, 'boat', p, x, y, ang, this.dpr, 1, u); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -32798,7 +32760,7 @@ G.OBEN_FNS[1]();
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) { G.UnitSign(ctx, 'trade' + (u.kind || 0), p, x, y, ang, this.dpr); if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); } } else merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) { G.UnitSign(ctx, 'trade' + (u.kind || 0), p, x, y, ang, this.dpr, 1, u); if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); } } else merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {

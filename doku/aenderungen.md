@@ -4,11 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Klare Symbole für Flugzeuge, Schiffe und Raketen (25.12.2026, Szene 286, nur Pixel-Version)
-Blackout: «Bomber und Aufklärungsflugzeug sehen so langweilig aus bei den Symbolen. Sie müssen cleaner aussehen, dass man sie besser kennt, aber nicht 3D.» Und: «so, dass man die Unterschiede immer kennt».
-- `src/06w_einheiten.js` (`G.UnitSign`) baut auf Szene 279 auf: weiter flach, Farbe des Besitzers, weisser Rand, dunkle Kante. Neu bestehen die Umrisse aus mehreren Teilen (`SHAPE`: Rumpf, Flügel, Triebwerke), sind etwa ein Drittel grösser und tragen ein Merkmal pro Art (`MARK`).
-- **Merkmale:** Aufklärer Radarscheibe, Bomber vier Triebwerke und Bombe, Abfangjäger Pfeil mit Doppelleitwerk, Tarnbomber dunkler Zackenflügel, Frachtflugzeug gelbe Ladung; Marschflugkörper zwei Bänder, Rakete weisse Spitze, Atom- und Wasserstoffbombe Strahlenzeichen; Transportschiff drei Punkte, Handelsschiffe 2, 4 oder 5 Container, Zerstörer ein Geschütz, Schlachtschiff zwei, U-Boot rund mit Turm, Träger Landebahn, Abwehrschiff drei Pfeile, Radarschiff Scheibe.
-- Gebäude, nahe Bilder, Bauleiste und Menü unverändert. Mit und ohne «Rework» gleich. Ein Versuch mit 3D-Figuren (Branch `symbole-3d`) ist verworfen.
+## Flugzeuge, Schiffe und Raketen mit den Symbolen aus der Leiste (25.12.2026, Szene 286, nur Pixel-Version)
+Blackout: «Die Symbole müssen cleaner aussehen, dass man sie besser kennt, aber nicht 3D», «dass man die Unterschiede immer kennt», und dann: «Wir haben ja schon Symbole unten dran, von Rework, schau die an».
+- `G.UnitSign` (`src/06w_einheiten.js`) zeichnet weit weg die Zeichen aus `src/06u_zeichen.js` (Bauleiste mit «Rework»): weiss, die schattierte Hälfte und der Rand in der Farbe des Besitzers, dünne dunkle Kante. Zuordnung in `BAR`, Grösse pro Art in `SIZE` (15 bis 36 Pixel).
+- **Neu gezeichnet im gleichen Stil** (`OWN`), weil die Leiste keines hat: Abfangjäger, Frachtflugzeug, die drei Handelsschiffe (Kisten, Haufen, Containerstapel), Abwehrschiff, Radarschiff, Sprengkopf. Ware ist golden.
+- Flugzeuge und Raketen drehen sich (48 Richtungen). Schiffe stehen aufrecht und schauen nach links oder rechts; fahren sie fast senkrecht, bleibt die Seite, damit nichts flackert (`left`).
+- Gebäude, nahe Bilder, Bauleiste und Menü unverändert. Mit und ohne «Rework» gleich. Zwei Versuche vorher sind verworfen: 3D-Figuren (Branch `symbole-3d`) und eigene Umrisse von oben.
 
 ## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 284 und 285, nur Pixel-Version)
 Drei Wünsche von Blackout: «Die Zahlen sind im Hintergrund von den Flüssen», «bei Flugzeugen direkt die Information, wie viel und von wem», «das Transportschiff wellt zu viel, ein bisschen ist gut».

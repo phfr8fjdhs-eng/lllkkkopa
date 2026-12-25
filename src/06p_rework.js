@@ -152,7 +152,7 @@
   W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
   // far out: the signs of src/06w_einheiten.js, al: how much of them (they fade into the pictures)
-  function sign(ctx, kind, p, x, y, a, dpr, al) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr); ctx.globalAlpha = g0; }
+  function sign(ctx, kind, p, x, y, a, dpr, al, u) { const g0 = ctx.globalAlpha; ctx.globalAlpha = g0 * al; G.UnitSign(ctx, kind, p, x, y, a, dpr, 1, u); ctx.globalAlpha = g0; }
 
   // ---------------------------------------------------------------- ships: what moves on them
   // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
@@ -173,7 +173,7 @@
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     const far = farOf(zz), al0 = ctx.globalAlpha;
-    if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
+    if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far, u); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
     const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u), l = O.UNITS[kind], U = L / l, d = U * dpr;
     if (d < 0.35 || u.type !== UT.WARSHIP) return L;
     const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = O.TURRETS[kind];

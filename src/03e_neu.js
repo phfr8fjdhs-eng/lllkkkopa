@@ -228,8 +228,8 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 286, date: '25.12.2026', title: 'Pixel-Version: Klare Symbole für Flugzeuge, Schiffe und Raketen', lang: true, pixel: true, fog: false,
-      text: 'Beim Rauszoomen sahen Flugzeuge und Schiffe fast alle gleich aus. Jetzt sind ihre Symbole grösser und jedes hat sein eigenes Merkmal: der Aufklärer die runde Radarscheibe, der Bomber breite Flügel mit vier Triebwerken und einer Bombe, das Frachtflugzeug die Ladung, der Zerstörer ein Geschütz, das Schlachtschiff zwei, der Träger die Landebahn, Atombomben das Strahlenzeichen. Die Gebäude bleiben, wie sie waren. Zoome hinaus und hinein.',
+      n: 286, date: '25.12.2026', title: 'Pixel-Version: Flugzeuge, Schiffe und Raketen mit den Symbolen aus der Leiste', lang: true, pixel: true, fog: false,
+      text: 'Beim Rauszoomen sahen Flugzeuge und Schiffe fast alle gleich aus. Jetzt stehen auf der Karte die gleichen Symbole wie in der Leiste unten: weiss, mit einer Hälfte und dem Rand in der Farbe des Besitzers. Flugzeuge und Raketen zeigen dahin, wo sie hinfliegen, Schiffe sieht man von der Seite. Frachtflugzeug, Abfangjäger, Handelsschiffe, Abwehrschiff und Radarschiff haben neue Symbole im gleichen Stil. Die Gebäude bleiben, wie sie waren. Zoome hinaus und hinein.',
       map: BELTS,
       me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 48, 12, 7], [3.5, 76, 34, 12], [UT.PORT, 100, 43, 8], [UT.CITY, 154, 18, 22]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30], [UT.PORT, 145, 157, 8]] }],
