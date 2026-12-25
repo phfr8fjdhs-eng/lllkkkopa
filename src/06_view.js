@@ -1600,6 +1600,7 @@
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
+    if (this.resBox && !g.markt) this.resBox.length = 0;
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
@@ -6368,7 +6369,7 @@
   }
   // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
   View.prototype.resSpot = function (g, i, z, ox, oy) {
-    const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z) : 0;
+    const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z, d) : 0;
     return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
   };
   // the deposit under a point of the screen (its sign or the picture of its plant), or -1
@@ -6388,6 +6389,11 @@
     const near = z >= G.RES.ZOOM, names = z >= 4;
     if (!near && !sel) return;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    // (25.12.2026) nothing lies on top of another: first the places of all signs and pictures, then the names of the
+    // deposits (your own first) and of the goods, each only where there is room, or a little beside it
+    const box = [], names2 = [], sg = this.resBox || (this.resBox = []), nb = this.nmBox || [];
+    for (let k = 0; k < nb.length; k += 4) box.push([nb[k], nb[k + 1], nb[k + 2], nb[k + 3]]);   // the names of the realms, as they stood in the last picture
+    const free = function (x0, y0, x1, y1) { for (const b of box) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; box.push([x0, y0, x1, y1]); return true; };
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
       const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
@@ -6418,19 +6424,29 @@
       if (names || d.c === sel) {
         const label = G.RAW[d.raw][0];
         ctx.font = '600 11.5px ' + FONT;
-        const ly = sp.s ? y0 + sp.s + 8 : y + r + 8;   // under the picture of the plant
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(label, x, ly);
-        ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
+        names2.push([mine ? 0 : 1, label, x, sp.s ? y0 + sp.s + 8 : y + r + 8, ctx.measureText(label).width / 2 + 2]);   // under the picture of the plant
       }
+      sg.push([x - r, y - r, x + r + 4, y + r + 2]);
+      if (sp.s) sg.push([x - sp.s * 0.8, y0 - sp.s * 0.8, x + sp.s * 0.8, y0 + sp.s * 0.8]);
+    }
+    for (const b of sg) box.push(b);
+    names2.sort(function (a, b) { return a[0] - b[0]; });
+    for (const l of names2) {
+      if (!free(l[2] - l[4], l[3] - 6, l[2] + l[4], l[3] + 6)) continue;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(l[1], l[2], l[3]);
+      ctx.fillStyle = '#fff'; ctx.fillText(l[1], l[2], l[3]);
     }
     for (let c = 1; c < cs.length; c++) {
       const k = cs[c];
       if (!k.tiles || (!near && c !== sel)) continue;
-      const x = k.x * z + ox, y = k.y * z + oy + (near ? 34 : 0);
+      const x = k.x * z + ox; let y = k.y * z + oy + (near ? 34 : 0);
       if (x < -120 || y < -30 || x > cw + 120 || y > ch + 30) continue;
       const label = G.WARE[k.ware][0];
       ctx.font = '600 12px ' + FONT;
       const tw = ctx.measureText(label).width, w = tw + 34, hh = 22, px = x - w / 2;
+      let ok = false;
+      for (const d of [0, 26, -62, 52, -88]) if (free(px, y + d - 11, px + w, y + d + 11)) { y += d; ok = true; break; }
+      if (!ok && c !== sel) continue;   // no room: closer up there is
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(px, y - hh / 2, w, hh, 6); else ctx.rect(px, y - hh / 2, w, hh);
       ctx.fillStyle = 'rgba(12,21,32,0.86)'; ctx.fill();
@@ -6473,6 +6489,15 @@
   // finds (it jumps on its coarse grid as the land changes), and comes and goes faded (too small, hidden by a
   // bigger one), not in one frame. Display only (nvX, nvY, nvS, nvA on the player of the page's mirror)
   const NM_TAU = 220, NM_FADE = 160;
+  // how far a box has to go up (−) or down to lie on none of the boxes L, at most 90 pixels; 0: it is free, or nowhere is room
+  function nameOff(L, x0, x1, y0, y1) {
+    const C = L.filter(function (b) { return x0 < b[2] && x1 > b[0] && y0 - 90 < b[3] && y1 + 90 > b[1]; });
+    const ok = function (d) { for (const b of C) if (y0 + d < b[3] && y1 + d > b[1]) return false; return true; };
+    if (!C.length || ok(0)) return 0;
+    let best = 0;
+    for (const b of C) for (const d of [b[1] - y1 - 1, b[3] - y0 + 1]) if (Math.abs(d) <= 90 && (!best || Math.abs(d) < Math.abs(best)) && ok(d)) best = d;
+    return best;
+  }
   View.prototype.drawNames = function (ctx, g, z, ox, oy) {
     const ps = g.players, h = g.human, cw = this.cw, ch = this.ch, T = g.ticks;
     const ease = PIXV, tn = performance.now(), dtn = this.nmT === undefined ? 0 : Math.min(100, tn - this.nmT), ke = 1 - Math.exp(-dtn / NM_TAU);
@@ -6503,6 +6528,7 @@
     list.sort(function (a, b) { return (b === h) - (a === h) || b.nameSize - a.nameSize || a.id - b.id; });
     const boxes = this.nmBox || (this.nmBox = []);
     boxes.length = 0;
+    const rb = (g.res || g.markt) && this.resSigns && this.resBox && this.resBox.length ? this.resBox : null;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     let drawn = 0;
     for (let i = 0; i < list.length && drawn < 60; i++) {
@@ -6541,7 +6567,13 @@
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
       // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
       const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
-      const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
+      const hw = (p.nmW + fw) / 2 + 2; let top = y - fs * 0.95, bot = y + fs * 0.95;
+      // version «Rohstoffe» (25.12.2026): a name steps up or down off the signs and plants (resBox: src/07d_markt.js, drawRes)
+      if (rb) {
+        const mv = nameOff(rb, x - hw, x + hw, top, bot);
+        p.nvD = ease && p.nvA > 0 ? (p.nvD || 0) + (mv - (p.nvD || 0)) * ke : mv;
+        y += p.nvD; top += p.nvD; bot += p.nvD;
+      }
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
       if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) { if (!ease || !(p.nvA > 0)) continue; p.nmTgt = 0; }

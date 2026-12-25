@@ -228,6 +228,18 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 281, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
+        ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
+        ['WL', 'Waldland', 110, 240, 'auto', [['holz', 130, 50], ['wein', 160, 80]]]],
+      text: 'Liegen Vorkommen, Anlagen und Fabrikwaren eng beisammen, rücken die Schilder zur Seite oder erscheinen erst, wenn du näher heranzoomst. Deine eigenen Vorkommen haben Vorrang. Zoome auf Kleinland in der Mitte.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [100, 70, 7],
+      events: [[1, function (Q) { for (let i = 0; i < 6; i++) Q.g.dig(Q.me, i); }]]
+    },
+    {
       n: 280, date: '25.12.2026', title: 'Langes Spiel: Flugplatz und Abfangjäger ohne Forschung', lang: true, research: true,
       text: 'Den Flugplatz (Taste 9) kannst du jetzt von Anfang an bauen, ohne Forschung. Ab Stufe 3 holen seine Jäger von selbst Marschflugkörper herunter, ab Stufe 5 auch Kurzstreckenraketen, wenn sie rechtzeitig hinkommen. Hier schiesst Varnholm auf deine Stadt.',
       map: { w: 240, h: 160, seed: 978, shapes: [circ(90, 80, 66), circ(205, 80, 28)] },

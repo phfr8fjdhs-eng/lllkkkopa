@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rohstoffe: Schilder überdecken sich nicht mehr (25.12.2026, Szene 281)
+In kleinen Ländern (Luxemburg) lagen Vorkommen, Anlagen und Fabrikwaren übereinander.
+- **Namen** stehen nur, wo Platz ist, eigene Vorkommen zuerst. Die Fabrikware rückt nach oben oder unten; ist nirgends Platz, erscheint sie erst näher (`View.drawRes`). Im Modus «Markt» gilt dasselbe für die Namen (`src/07d_markt.js`).
+- **Bilder der Anlagen** wachsen nicht mehr über das Nachbar-Vorkommen (`G.Anlagen.unit`, `d.nn`: Abstand zum nächsten). Nur Anzeige.
+- **Ländernamen** weichen den Schildern und Anlagen nach oben oder unten aus, höchstens 90 Bildpunkte (`nameOff`, `src/06_view.js`).
+
 ## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 280, Langes Spiel)
 Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.
 - Ebenso die Abfangjäger (`luft2`): Sie kommen mit der Stufe des Flugplatzes. Ab Stufe 3 gegen Marschflugkörper (mit «Rework» auch Bomber), ab Stufe 5 gegen Kurzstreckenraketen, aber nur, wenn der Jäger rechtzeitig hinkommt (Flugplatz nahe beim Ziel). Atombomben bleiben Sache der Raketenabwehr.

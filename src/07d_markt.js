@@ -123,10 +123,11 @@
   function draw(ctx, g, z, ox, oy, v) {
     if (!g.mk || !g.map.plants) return;
     const plants = g.map.plants, mk = g.mk, near = z >= G.MK.ZOOM, cw = v.cw, ch = v.ch, h = g.human, P = g.players;
-    if (!near && !sel) return;
+    if (!near && !sel) { v.resBox = null; return; }
     const list = near ? null : g.map.countries[sel].mkPlants;
     const n = near ? plants.length : list.length;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const box = v.resBox = [], names = [];   // (25.12.2026) a name only where it lies on no other sign or name
     for (let k = 0; k < n; k++) {
       const i = near ? k : list[k], p = plants[i], x = (p.x + 0.5) * z + ox, y0 = (p.y + 0.5) * z + oy, pic = G.Anlagen ? G.Anlagen.markt(g, p, z) : 0, y = pic > 14 ? y0 - pic - 8 : y0;   // above the picture of the plant (src/06w_anlagen.js)
       if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) continue;
@@ -148,9 +149,20 @@
         ctx.strokeText('steht still', x, ly); ctx.fillStyle = '#ff9d94'; ctx.fillText('steht still', x, ly);
       } else if (z >= 4 || p.c === sel) {
         const label = d.make ? d.name : d.plant;
-        ctx.font = '600 11.5px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)';
-        ctx.strokeText(label, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
+        ctx.font = '600 11.5px ' + FONT;
+        names.push([hd === h.id ? 0 : 1, label, x, ly, ctx.measureText(label).width / 2 + 2]);
       }
+      box.push([x - r, y - r - (cp ? 11 : 0), x + r, y + r]);
+      if (pic > 14) box.push([x - pic * 0.8, y0 - pic * 0.8, x + pic * 0.8, y0 + pic * 0.8]);
+    }
+    const nb = v.nmBox || [], all = box.slice();
+    for (let k = 0; k < nb.length; k += 4) all.push([nb[k], nb[k + 1], nb[k + 2], nb[k + 3]]);
+    names.sort(function (a, b) { return a[0] - b[0]; });
+    ctx.font = '600 11.5px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.fillStyle = '#fff';
+    for (const l of names) {
+      const x0 = l[2] - l[4], x1 = l[2] + l[4], y0 = l[3] - 6, y1 = l[3] + 6;
+      if (all.some(function (b) { return x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]; })) continue;
+      all.push([x0, y0, x1, y1]); ctx.strokeText(l[1], l[2], l[3]); ctx.fillText(l[1], l[2], l[3]);
     }
     if (!near) return;
     // the factories built by the realms: what they make, grey while they stand still

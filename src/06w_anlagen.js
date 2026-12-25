@@ -172,20 +172,30 @@
   const MK = { oel: 'bohr', gold: 'mine', eisen: 'mine', korn: 'farm' };
   // One picture pixel in CSS pixels. Close up exactly the scale of the landscape; further out larger than that,
   // or a plant would be smaller than its sign: 20 to 40 pixels round its spot, less from zoom 6.5 down.
-  A.unit = function (g, z) { return Math.max(z / (G.PixWorld.K(g) * O.SP), Math.min(0.58, z * 0.09)); };
+  // d, h: the deposit (or plant) and the half size of its picture: with a neighbour close by it does not grow over it.
+  A.unit = function (g, z, d, h) {
+    if (d.nn === undefined) nearest(g.map.deposits && g.res ? g.map.deposits : g.map.plants);
+    return Math.max(z / (G.PixWorld.K(g) * O.SP), Math.min(0.58, z * 0.09, d.nn * z * 0.5 / h));
+  };
+  // d.nn: how far the next one is, in tiles (once per map; only for the picture)
+  function nearest(L) {
+    for (const d of L) d.nn = 1e9;
+    const S = L.slice().sort(function (a, b) { return a.x - b.x; });
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length && S[j].x - S[i].x < 60; j++) { const q = Math.max(1, Math.hypot(S[i].x - S[j].x, S[i].y - S[j].y)); if (q < S[i].nn) S[i].nn = q; if (q < S[j].nn) S[j].nn = q; }
+  }
   // the half height of a picture on the screen, for the sign above it and a tap on it (src/06_view.js, resSpot)
-  A.size = function (g, lv, z) { return HALF[Math.max(0, Math.min(4, lv - 1))] * 0.92 * A.unit(g, z); };
+  A.size = function (g, lv, z, d) { const h = HALF[Math.max(0, Math.min(4, lv - 1))]; return h * 0.92 * A.unit(g, z, d, h); };
   // the same for plant p of the mode «Markt»: 0 for a factory, or where no picture stands
-  A.markt = function (g, p, z) { return MK[G.MK_GOODS[p.g].id] && g.lang && z >= G.RES.ZOOM ? A.size(g, 2 * p.size - 1, z) : 0; };
+  A.markt = function (g, p, z) { return MK[G.MK_GOODS[p.g].id] && g.lang && z >= G.RES.ZOOM ? A.size(g, 2 * p.size - 1, z, p) : 0; };
   A.draw = function (ctx, g, z, ox, oy, cw, ch, dpr, now) {
-    const U = A.unit(g, z), R = 90 * U; left = 2;
+    const R = 90 * Math.max(0.58, z / (G.PixWorld.K(g) * O.SP)), un = function (d, s) { return A.unit(g, z, d, HALF[s]); }; left = 2;
     const off = function (d) { const x = d.x * z + ox, y = d.y * z + oy; return x < -R || y < -R || x > cw + R || y > ch + R; };
     if (g.res && g.dg) {
       const L = g.map.deposits;
-      for (let i = 0; i < L.length; i++) { const d = L[i], lv = g.dg.lv[i]; if (!lv || off(d)) continue; const T = G.digOf(d.raw)[2], at = g.dg.at[i]; one(ctx, g, i, d, G.DIG_OF[d.raw], d.raw, Math.min(4, lv - 1), g.owner[d.t], g.ticks >= at ? 1 : Math.max(0, 1 - (at - g.ticks) / T), z, ox, oy, U, dpr, now); }
+      for (let i = 0; i < L.length; i++) { const d = L[i], lv = g.dg.lv[i]; if (!lv || off(d)) continue; const T = G.digOf(d.raw)[2], at = g.dg.at[i]; one(ctx, g, i, d, G.DIG_OF[d.raw], d.raw, Math.min(4, lv - 1), g.owner[d.t], g.ticks >= at ? 1 : Math.max(0, 1 - (at - g.ticks) / T), z, ox, oy, un(d, Math.min(4, lv - 1)), dpr, now); }
     } else if (g.markt && g.map.plants && g.mk) {
       const L = g.map.plants;
-      for (let i = 0; i < L.length; i++) { const d = L[i], id = G.MK_GOODS[d.g].id; if (!MK[id] || off(d)) continue; one(ctx, g, i, d, MK[id], id, Math.min(4, 2 * d.size - 2), g.mk.hold[i], 1, z, ox, oy, U, dpr, now); }
+      for (let i = 0; i < L.length; i++) { const d = L[i], id = G.MK_GOODS[d.g].id; if (!MK[id] || off(d)) continue; one(ctx, g, i, d, MK[id], id, Math.min(4, 2 * d.size - 2), g.mk.hold[i], 1, z, ox, oy, un(d, Math.min(4, 2 * d.size - 2)), dpr, now); }
     }
   };
 })(globalThis.G);

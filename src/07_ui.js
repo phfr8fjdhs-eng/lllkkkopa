@@ -2561,7 +2561,7 @@
       if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     }
     el.hidden = false;
-    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z) * 0.9 : 14;
+    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z, d) * 0.9 : 14;
     if (x < -40 || y < -40 || x > view.cw + 40 || y > view.ch + 40) { closeDigCard(); return; }
     const w = el.offsetWidth, hh = el.offsetHeight, right = x + r + 10 + w <= view.cw - 6, left = x - r - 10 - w >= 6;
     if (!right && !left) {   // a narrow phone: below the spot, or above it

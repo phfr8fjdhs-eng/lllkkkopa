@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 281 | 25.12. | Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr | Nur in der Version «Rohstoffe». Zwei Vorkommen und eine Fabrikware eng beisammen in «Kleinland» |
 | 280 | 25.12. | Langes Spiel: Flugplatz und Abfangjäger ohne Forschung | Alle 9 s ein Marschflugkörper oder eine Kurzstreckenrakete auf deine Stadt, der Flugplatz der Stufe 5 schickt Jäger |
 | 279 | 25.12. | Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe | Gleiche Karte wie 269; hinauszoomen, dann erscheinen die Symbole |
 | 278 | 25.12. | Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold | Alle 100 s ein Marschflugkörper auf die nördliche Stadt: Rauch und Balken, die Stufen kommen zurück |

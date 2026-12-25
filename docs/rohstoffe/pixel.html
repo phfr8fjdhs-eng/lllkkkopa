@@ -6326,6 +6326,18 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 281, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
+        ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
+        ['WL', 'Waldland', 110, 240, 'auto', [['holz', 130, 50], ['wein', 160, 80]]]],
+      text: 'Liegen Vorkommen, Anlagen und Fabrikwaren eng beisammen, rücken die Schilder zur Seite oder erscheinen erst, wenn du näher heranzoomst. Deine eigenen Vorkommen haben Vorrang. Zoome auf Kleinland in der Mitte.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [100, 70, 7],
+      events: [[1, function (Q) { for (let i = 0; i < 6; i++) Q.g.dig(Q.me, i); }]]
+    },
+    {
       n: 280, date: '25.12.2026', title: 'Langes Spiel: Flugplatz und Abfangjäger ohne Forschung', lang: true, research: true,
       text: 'Den Flugplatz (Taste 9) kannst du jetzt von Anfang an bauen, ohne Forschung. Ab Stufe 3 holen seine Jäger von selbst Marschflugkörper herunter, ab Stufe 5 auch Kurzstreckenraketen, wenn sie rechtzeitig hinkommen. Hier schiesst Varnholm auf deine Stadt.',
       map: { w: 240, h: 160, seed: 978, shapes: [circ(90, 80, 66), circ(205, 80, 28)] },
@@ -27660,20 +27672,30 @@ G.OBEN_FNS[1]();
   const MK = { oel: 'bohr', gold: 'mine', eisen: 'mine', korn: 'farm' };
   // One picture pixel in CSS pixels. Close up exactly the scale of the landscape; further out larger than that,
   // or a plant would be smaller than its sign: 20 to 40 pixels round its spot, less from zoom 6.5 down.
-  A.unit = function (g, z) { return Math.max(z / (G.PixWorld.K(g) * O.SP), Math.min(0.58, z * 0.09)); };
+  // d, h: the deposit (or plant) and the half size of its picture: with a neighbour close by it does not grow over it.
+  A.unit = function (g, z, d, h) {
+    if (d.nn === undefined) nearest(g.map.deposits && g.res ? g.map.deposits : g.map.plants);
+    return Math.max(z / (G.PixWorld.K(g) * O.SP), Math.min(0.58, z * 0.09, d.nn * z * 0.5 / h));
+  };
+  // d.nn: how far the next one is, in tiles (once per map; only for the picture)
+  function nearest(L) {
+    for (const d of L) d.nn = 1e9;
+    const S = L.slice().sort(function (a, b) { return a.x - b.x; });
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length && S[j].x - S[i].x < 60; j++) { const q = Math.max(1, Math.hypot(S[i].x - S[j].x, S[i].y - S[j].y)); if (q < S[i].nn) S[i].nn = q; if (q < S[j].nn) S[j].nn = q; }
+  }
   // the half height of a picture on the screen, for the sign above it and a tap on it (src/06_view.js, resSpot)
-  A.size = function (g, lv, z) { return HALF[Math.max(0, Math.min(4, lv - 1))] * 0.92 * A.unit(g, z); };
+  A.size = function (g, lv, z, d) { const h = HALF[Math.max(0, Math.min(4, lv - 1))]; return h * 0.92 * A.unit(g, z, d, h); };
   // the same for plant p of the mode «Markt»: 0 for a factory, or where no picture stands
-  A.markt = function (g, p, z) { return MK[G.MK_GOODS[p.g].id] && g.lang && z >= G.RES.ZOOM ? A.size(g, 2 * p.size - 1, z) : 0; };
+  A.markt = function (g, p, z) { return MK[G.MK_GOODS[p.g].id] && g.lang && z >= G.RES.ZOOM ? A.size(g, 2 * p.size - 1, z, p) : 0; };
   A.draw = function (ctx, g, z, ox, oy, cw, ch, dpr, now) {
-    const U = A.unit(g, z), R = 90 * U; left = 2;
+    const R = 90 * Math.max(0.58, z / (G.PixWorld.K(g) * O.SP)), un = function (d, s) { return A.unit(g, z, d, HALF[s]); }; left = 2;
     const off = function (d) { const x = d.x * z + ox, y = d.y * z + oy; return x < -R || y < -R || x > cw + R || y > ch + R; };
     if (g.res && g.dg) {
       const L = g.map.deposits;
-      for (let i = 0; i < L.length; i++) { const d = L[i], lv = g.dg.lv[i]; if (!lv || off(d)) continue; const T = G.digOf(d.raw)[2], at = g.dg.at[i]; one(ctx, g, i, d, G.DIG_OF[d.raw], d.raw, Math.min(4, lv - 1), g.owner[d.t], g.ticks >= at ? 1 : Math.max(0, 1 - (at - g.ticks) / T), z, ox, oy, U, dpr, now); }
+      for (let i = 0; i < L.length; i++) { const d = L[i], lv = g.dg.lv[i]; if (!lv || off(d)) continue; const T = G.digOf(d.raw)[2], at = g.dg.at[i]; one(ctx, g, i, d, G.DIG_OF[d.raw], d.raw, Math.min(4, lv - 1), g.owner[d.t], g.ticks >= at ? 1 : Math.max(0, 1 - (at - g.ticks) / T), z, ox, oy, un(d, Math.min(4, lv - 1)), dpr, now); }
     } else if (g.markt && g.map.plants && g.mk) {
       const L = g.map.plants;
-      for (let i = 0; i < L.length; i++) { const d = L[i], id = G.MK_GOODS[d.g].id; if (!MK[id] || off(d)) continue; one(ctx, g, i, d, MK[id], id, Math.min(4, 2 * d.size - 2), g.mk.hold[i], 1, z, ox, oy, U, dpr, now); }
+      for (let i = 0; i < L.length; i++) { const d = L[i], id = G.MK_GOODS[d.g].id; if (!MK[id] || off(d)) continue; one(ctx, g, i, d, MK[id], id, Math.min(4, 2 * d.size - 2), g.mk.hold[i], 1, z, ox, oy, un(d, Math.min(4, 2 * d.size - 2)), dpr, now); }
     }
   };
 })(globalThis.G);
@@ -29280,6 +29302,7 @@ G.OBEN_FNS[1]();
     if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
+    if (this.resBox && !g.markt) this.resBox.length = 0;
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
@@ -34048,7 +34071,7 @@ G.OBEN_FNS[1]();
   }
   // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
   View.prototype.resSpot = function (g, i, z, ox, oy) {
-    const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z) : 0;
+    const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z, d) : 0;
     return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
   };
   // the deposit under a point of the screen (its sign or the picture of its plant), or -1
@@ -34068,6 +34091,11 @@ G.OBEN_FNS[1]();
     const near = z >= G.RES.ZOOM, names = z >= 4;
     if (!near && !sel) return;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    // (25.12.2026) nothing lies on top of another: first the places of all signs and pictures, then the names of the
+    // deposits (your own first) and of the goods, each only where there is room, or a little beside it
+    const box = [], names2 = [], sg = this.resBox || (this.resBox = []), nb = this.nmBox || [];
+    for (let k = 0; k < nb.length; k += 4) box.push([nb[k], nb[k + 1], nb[k + 2], nb[k + 3]]);   // the names of the realms, as they stood in the last picture
+    const free = function (x0, y0, x1, y1) { for (const b of box) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; box.push([x0, y0, x1, y1]); return true; };
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
       const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
@@ -34098,19 +34126,29 @@ G.OBEN_FNS[1]();
       if (names || d.c === sel) {
         const label = G.RAW[d.raw][0];
         ctx.font = '600 11.5px ' + FONT;
-        const ly = sp.s ? y0 + sp.s + 8 : y + r + 8;   // under the picture of the plant
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(label, x, ly);
-        ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
+        names2.push([mine ? 0 : 1, label, x, sp.s ? y0 + sp.s + 8 : y + r + 8, ctx.measureText(label).width / 2 + 2]);   // under the picture of the plant
       }
+      sg.push([x - r, y - r, x + r + 4, y + r + 2]);
+      if (sp.s) sg.push([x - sp.s * 0.8, y0 - sp.s * 0.8, x + sp.s * 0.8, y0 + sp.s * 0.8]);
+    }
+    for (const b of sg) box.push(b);
+    names2.sort(function (a, b) { return a[0] - b[0]; });
+    for (const l of names2) {
+      if (!free(l[2] - l[4], l[3] - 6, l[2] + l[4], l[3] + 6)) continue;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(l[1], l[2], l[3]);
+      ctx.fillStyle = '#fff'; ctx.fillText(l[1], l[2], l[3]);
     }
     for (let c = 1; c < cs.length; c++) {
       const k = cs[c];
       if (!k.tiles || (!near && c !== sel)) continue;
-      const x = k.x * z + ox, y = k.y * z + oy + (near ? 34 : 0);
+      const x = k.x * z + ox; let y = k.y * z + oy + (near ? 34 : 0);
       if (x < -120 || y < -30 || x > cw + 120 || y > ch + 30) continue;
       const label = G.WARE[k.ware][0];
       ctx.font = '600 12px ' + FONT;
       const tw = ctx.measureText(label).width, w = tw + 34, hh = 22, px = x - w / 2;
+      let ok = false;
+      for (const d of [0, 26, -62, 52, -88]) if (free(px, y + d - 11, px + w, y + d + 11)) { y += d; ok = true; break; }
+      if (!ok && c !== sel) continue;   // no room: closer up there is
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(px, y - hh / 2, w, hh, 6); else ctx.rect(px, y - hh / 2, w, hh);
       ctx.fillStyle = 'rgba(12,21,32,0.86)'; ctx.fill();
@@ -34153,6 +34191,15 @@ G.OBEN_FNS[1]();
   // finds (it jumps on its coarse grid as the land changes), and comes and goes faded (too small, hidden by a
   // bigger one), not in one frame. Display only (nvX, nvY, nvS, nvA on the player of the page's mirror)
   const NM_TAU = 220, NM_FADE = 160;
+  // how far a box has to go up (−) or down to lie on none of the boxes L, at most 90 pixels; 0: it is free, or nowhere is room
+  function nameOff(L, x0, x1, y0, y1) {
+    const C = L.filter(function (b) { return x0 < b[2] && x1 > b[0] && y0 - 90 < b[3] && y1 + 90 > b[1]; });
+    const ok = function (d) { for (const b of C) if (y0 + d < b[3] && y1 + d > b[1]) return false; return true; };
+    if (!C.length || ok(0)) return 0;
+    let best = 0;
+    for (const b of C) for (const d of [b[1] - y1 - 1, b[3] - y0 + 1]) if (Math.abs(d) <= 90 && (!best || Math.abs(d) < Math.abs(best)) && ok(d)) best = d;
+    return best;
+  }
   View.prototype.drawNames = function (ctx, g, z, ox, oy) {
     const ps = g.players, h = g.human, cw = this.cw, ch = this.ch, T = g.ticks;
     const ease = PIXV, tn = performance.now(), dtn = this.nmT === undefined ? 0 : Math.min(100, tn - this.nmT), ke = 1 - Math.exp(-dtn / NM_TAU);
@@ -34183,6 +34230,7 @@ G.OBEN_FNS[1]();
     list.sort(function (a, b) { return (b === h) - (a === h) || b.nameSize - a.nameSize || a.id - b.id; });
     const boxes = this.nmBox || (this.nmBox = []);
     boxes.length = 0;
+    const rb = (g.res || g.markt) && this.resSigns && this.resBox && this.resBox.length ? this.resBox : null;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     let drawn = 0;
     for (let i = 0; i < list.length && drawn < 60; i++) {
@@ -34221,7 +34269,13 @@ G.OBEN_FNS[1]();
       if (p.nmLabel !== label || p.nmFont !== font) { p.nmLabel = label; p.nmFont = font; p.nmW = ctx.measureText(label).width; }
       // 27.12.2026: the flag stands before the name, as high as its letters; name and flag together are in the middle
       const fl = RL && G.Flaggen && G.Flaggen.has(p.flag) ? Math.round(fs * 0.78) : 0, fw = fl ? fl * 1.5 + 2 * Math.max(1, fl / 11) + fs * 0.26 : 0;
-      const hw = (p.nmW + fw) / 2 + 2, top = y - fs * 0.95, bot = y + fs * 0.95;
+      const hw = (p.nmW + fw) / 2 + 2; let top = y - fs * 0.95, bot = y + fs * 0.95;
+      // version «Rohstoffe» (25.12.2026): a name steps up or down off the signs and plants (resBox: src/07d_markt.js, drawRes)
+      if (rb) {
+        const mv = nameOff(rb, x - hw, x + hw, top, bot);
+        p.nvD = ease && p.nvA > 0 ? (p.nvD || 0) + (mv - (p.nvD || 0)) * ke : mv;
+        y += p.nvD; top += p.nvD; bot += p.nvD;
+      }
       let hit = false;
       for (let k = 0; k < boxes.length; k += 4) if (x - hw < boxes[k + 2] && x + hw > boxes[k] && top < boxes[k + 3] && bot > boxes[k + 1]) { hit = true; break; }
       if (hit && p !== h && !(h && h.allies.has(p.id)) && !foes.has(p)) { if (!ease || !(p.nvA > 0)) continue; p.nmTgt = 0; }
@@ -38059,7 +38113,7 @@ G.OBEN_FNS[1]();
       if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     }
     el.hidden = false;
-    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z) * 0.9 : 14;
+    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z, d) * 0.9 : 14;
     if (x < -40 || y < -40 || x > view.cw + 40 || y > view.ch + 40) { closeDigCard(); return; }
     const w = el.offsetWidth, hh = el.offsetHeight, right = x + r + 10 + w <= view.cw - 6, left = x - r - 10 - w >= 6;
     if (!right && !left) {   // a narrow phone: below the spot, or above it
@@ -40170,10 +40224,11 @@ G.OBEN_FNS[1]();
   function draw(ctx, g, z, ox, oy, v) {
     if (!g.mk || !g.map.plants) return;
     const plants = g.map.plants, mk = g.mk, near = z >= G.MK.ZOOM, cw = v.cw, ch = v.ch, h = g.human, P = g.players;
-    if (!near && !sel) return;
+    if (!near && !sel) { v.resBox = null; return; }
     const list = near ? null : g.map.countries[sel].mkPlants;
     const n = near ? plants.length : list.length;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const box = v.resBox = [], names = [];   // (25.12.2026) a name only where it lies on no other sign or name
     for (let k = 0; k < n; k++) {
       const i = near ? k : list[k], p = plants[i], x = (p.x + 0.5) * z + ox, y0 = (p.y + 0.5) * z + oy, pic = G.Anlagen ? G.Anlagen.markt(g, p, z) : 0, y = pic > 14 ? y0 - pic - 8 : y0;   // above the picture of the plant (src/06w_anlagen.js)
       if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) continue;
@@ -40195,9 +40250,20 @@ G.OBEN_FNS[1]();
         ctx.strokeText('steht still', x, ly); ctx.fillStyle = '#ff9d94'; ctx.fillText('steht still', x, ly);
       } else if (z >= 4 || p.c === sel) {
         const label = d.make ? d.name : d.plant;
-        ctx.font = '600 11.5px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)';
-        ctx.strokeText(label, x, ly); ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
+        ctx.font = '600 11.5px ' + FONT;
+        names.push([hd === h.id ? 0 : 1, label, x, ly, ctx.measureText(label).width / 2 + 2]);
       }
+      box.push([x - r, y - r - (cp ? 11 : 0), x + r, y + r]);
+      if (pic > 14) box.push([x - pic * 0.8, y0 - pic * 0.8, x + pic * 0.8, y0 + pic * 0.8]);
+    }
+    const nb = v.nmBox || [], all = box.slice();
+    for (let k = 0; k < nb.length; k += 4) all.push([nb[k], nb[k + 1], nb[k + 2], nb[k + 3]]);
+    names.sort(function (a, b) { return a[0] - b[0]; });
+    ctx.font = '600 11.5px ' + FONT; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.fillStyle = '#fff';
+    for (const l of names) {
+      const x0 = l[2] - l[4], x1 = l[2] + l[4], y0 = l[3] - 6, y1 = l[3] + 6;
+      if (all.some(function (b) { return x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]; })) continue;
+      all.push([x0, y0, x1, y1]); ctx.strokeText(l[1], l[2], l[3]); ctx.fillText(l[1], l[2], l[3]);
     }
     if (!near) return;
     // the factories built by the realms: what they make, grey while they stand still
