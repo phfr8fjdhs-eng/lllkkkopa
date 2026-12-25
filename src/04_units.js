@@ -119,6 +119,7 @@
     const i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level; np.cnt[u.type] += u.level;
+    if (u.repLv) this.dropRepair(u);   // a bombed city changes hands as it stands (src/04c_lang.js)
     u.owner = np; np.units.push(u);
     if (u.uni) delete u.uni;   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
@@ -298,7 +299,6 @@
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
       const host = this.owner[tile] !== p.id && this.lang ? this.baseHost(p, tile, type) : null;
-      if (this.lang && p.type === PT.HUMAN && type === UT.SILO && cls && !this.has(p, 'luft1')) { res.why = 'Braucht Forschung: Flugplatz'; return res; }
       if (this.lang && p.type === PT.HUMAN && type === UT.SAM && this.techFor(UT.SAM, cls) && !this.has(p, this.techFor(UT.SAM, cls))) {   // air defences need none (28.11.2026), the radar does
  res.why = 'Braucht Forschung: ' + G.TECH_BY[this.techFor(UT.SAM, cls)].name; return res; }
       if (this.owner[tile] !== p.id && !host) { res.why = this.lang && this.owner[tile] && p.allies.has(this.owner[tile]) ? this.baseWhy(p, tile, type) : 'Nur auf eigenem Gebiet'; return res; }

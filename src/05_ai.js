@@ -390,6 +390,8 @@
     if (g.res && g.digAuto(p)) return;              // version «Rohstoffe»: a nation works its deposits too
     // «Langes Spiel»: airfields are silos of class 1 and do not count as silos here
     const fields = g.lang ? p.units.filter(function (u) { return u.type === UT.SILO && u.cls === 1; }).length : 0;
+    let fieldLv = 0;   // (c counts levels: an airfield may have more than one, 25.12.2026)
+    if (fields) for (const u of p.units) if (u.type === UT.SILO && u.cls === 1) fieldLv += u.level;
     if (c[UT.PORT] < 1 && can(UT.PORT)) {
       const t = this.coastTile();
       if (t >= 0 && g.build(p, UT.PORT, t)) return;
@@ -406,7 +408,7 @@
     // «Langes Spiel», plan 4 step 2: a silo early, right after the first cities and factories, so
     // that a war can start from afar (cruise missiles, langStrike); until then nations had none
     // before minute 16 or so (median gold 0.1 to 1.7M, measured 16.12.2026)
-    if (g.lang && c[UT.SILO] - fields < 1 && c[UT.CITY] >= 2 && g.has(p, 'rak1') && can(UT.SILO, 1.1)) {
+    if (g.lang && c[UT.SILO] - fieldLv < 1 && c[UT.CITY] >= 2 && g.has(p, 'rak1') && can(UT.SILO, 1.1)) {
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SILO, t)) return;
     }
@@ -428,18 +430,23 @@
       const ports = p.units.filter(function (u) { return u.type === UT.PORT && u.built && G.seaPort(g, u); });   // (round 10: no warships in lakes)
       if (ports.length && g.build(p, UT.WARSHIP, r.pick(ports).water)) return;
     }
-    // «Langes Spiel», plan 4 step 2: an airfield (silo class 1) once fighters are researched; it
+    // its fighters come with level G.LANG.jagdFrom (25.12.2026)
+    if (g.lang && fields && p.gold >= 3e6 && r.chance(3)) {
+      const f = p.units.find(function (u) { return u.type === UT.SILO && u.cls === 1 && u.built && u.level < G.LANG.jagdFrom && g.canUpgrade(p, u); });
+      if (f && g.upgrade(p, f)) return;
+    }
+    // «Langes Spiel», plan 4 step 2: an airfield (silo class 1); it
     // sends them against bombers and missiles, and later the own bombers (langStrike)
-    if (g.lang && fields < (d >= 2 ? 2 : 1) && c[UT.SILO] - fields >= 1 && g.has(p, 'luft2') && c[UT.CITY] >= 2 && p.gold >= G.LANG.fieldCost * 1.3 && r.chance(3)) {
+    if (g.lang && fields < (d >= 2 ? 2 : 1) && c[UT.SILO] - fieldLv >= 1 && c[UT.CITY] >= 2 && p.gold >= G.LANG.fieldCost * 1.3 && r.chance(3)) {
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SILO, t, 1)) return;
     }
     // every nation gets a silo, richer ones more of them and with more missiles per load
-    if (c[UT.SILO] - fields < 1 + (d >= 2 ? 1 : 0) && can(UT.SILO, 1.2)) {
+    if (c[UT.SILO] - fieldLv < 1 + (d >= 2 ? 1 : 0) && can(UT.SILO, 1.2)) {
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SILO, t)) return;
     }
-    if (c[UT.SILO] - fields >= 1 && p.gold >= 4e6 && c[UT.SILO] - fields < 2 + 2 * d) {
+    if (c[UT.SILO] - fieldLv >= 1 && p.gold >= 4e6 && c[UT.SILO] - fieldLv < 2 + 2 * d) {
       const silo = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built && g.canUpgrade(p, u); });
       if (silo && g.upgrade(p, silo)) return;
     }

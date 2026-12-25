@@ -80,6 +80,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tb:active { background: rgba(255, 255, 255, 0.12); }
 .tb { transition: background .12s; }
 #bSpeed { font: 700 16px var(--display); }
+/* playing together: a tick box, everyone has to agree to 4× */
+#tools #bSpeed.mp { width: auto; display: flex; align-items: center; gap: 4px; padding: 0 5px; }
+#bSpeed.mp i { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 4px; font: 700 12px/12px var(--display); text-align: center; }
+#bSpeed.mp small { font-size: 12px; color: var(--muted); }
+#tools #bSpeed.mp.on { color: var(--accent); background: rgba(255, 255, 255, 0.12); }
+#tools #bSpeed.mp.ask { color: #10161d; background: #ffe39a; }
+#tools #bSpeed.mp.ask small { color: inherit; }
 
 /* start-point banner */
 #spawnBar { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); width: min(92vw, 330px); padding: 10px 16px 12px; text-align: center; pointer-events: none; }
@@ -118,6 +125,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stat.gold > span { color: var(--accent); }
 .stat.gold { position: relative; }
 .stat.gold.flash b { animation: goldFlash 1.3s ease-out; }
+.stat.gold.bump:not(.flash) b { animation: goldBump .3s ease-out; }
+@keyframes goldBump { 0% { color: #ffd23f; transform: none; } 35% { color: #ffd23f; transform: scale(1.12); } 100% { color: var(--ink); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .stat.gold.bump:not(.flash) b { animation: none; } }
 .credit { font-size: 11px; line-height: 1.35; opacity: .62; margin: 6px 0 0; }
 #alarm { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 3;
   box-shadow: inset 0 0 90px 24px rgba(255,38,26,.75), inset 0 0 0 4px rgba(255,70,56,.95); }
@@ -129,7 +139,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #goldPop { position: absolute; left: 30px; top: -2px; font: 600 14px var(--display); color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); opacity: 0; pointer-events: none; white-space: nowrap; }
 #goldPop.go { animation: goldUp 1.8s ease-out; }
 @keyframes goldUp { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: translateY(-14px) scale(1.15); } 70% { opacity: 1; transform: translateY(-30px) scale(1); } 100% { opacity: 0; transform: translateY(-44px); } }
-.stat b { display: block; font: 700 23px/1 var(--display); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.stat b { transform-origin: left center; display: block; font: 700 23px/1 var(--display); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
 #sGoldSub { color: var(--ink); }
 #incLine { display: flex; gap: 14px; margin-top: 5px; font: 600 12.5px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
 #incLine[hidden] { display: none; }

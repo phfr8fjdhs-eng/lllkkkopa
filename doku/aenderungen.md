@@ -4,12 +4,41 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 279 bis 281)
+## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
-- **Farben (281, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).
-- **Keil dünner (280, Spielregel, «Langes Spiel»):** Die Bahn reicht `G.THRUST.wedge` (2) Felder nach jeder Seite, mit Stücken 8 Felder breit (Erde vorher 24, kleine Karten 12 bis 16). `laneR` gilt für Kampf, Vorschau und Zeichnung. Weil jedes Feld länger dauert, je kürzer die Front ist, wäre der dünne Keil langsamer, und drei vorbereitete Pfeile wären schlechter als die ganze Front (`test/planwert.js`). Darum zählt seine Front unterwegs stärker (`thinF`, `G.THRUST.thin` 0.75). Der Abschnitt ist unverändert.
-- **Keil hängt nicht mehr (280, Spielregel, alle Stösse):** Ist das Land weg, an dem er hängt, kommen die Truppen zurück (`thrustCut`, einmal pro Sekunde). Einen neuen Weg sucht er nur noch ganz in der Nähe (`rerouteThrust`). Vorher lief er bis zu 150 s weiter. Geplante Pfeile bekommen einen neuen Weg oder verschwinden (`prunePlans` in `src/07_ui.js`), und ein Pfeil ist leichter anzuklicken (16 statt 12 Pixel).
-- **Schiffe (279, nur Anzeige, Pixel-Version):** Übernommen aus dem Branch `plan-fluss-flugzeug-info` (`F.CALM`, `F.TAUT` in `src/06r_fahrt.js`). Auf der Erde drehen die Boote bei 1× noch 36 statt 87 Grad auf 100 Felder.
+- **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).
+- **Keil dünner (282, Spielregel, «Langes Spiel»):** Die Bahn reicht `G.THRUST.wedge` (2) Felder nach jeder Seite, mit Stücken 8 Felder breit (Erde vorher 24, kleine Karten 12 bis 16). `laneR` gilt für Kampf, Vorschau und Zeichnung. Weil jedes Feld länger dauert, je kürzer die Front ist, wäre der dünne Keil langsamer, und drei vorbereitete Pfeile wären schlechter als die ganze Front (`test/planwert.js`). Darum zählt seine Front unterwegs stärker (`thinF`, `G.THRUST.thin` 0.75). Der Abschnitt ist unverändert.
+- **Keil hängt nicht mehr (282, Spielregel, alle Stösse):** Ist das Land weg, an dem er hängt, kommen die Truppen zurück (`thrustCut`, einmal pro Sekunde). Einen neuen Weg sucht er nur noch ganz in der Nähe (`rerouteThrust`). Vorher lief er bis zu 150 s weiter. Geplante Pfeile bekommen einen neuen Weg oder verschwinden (`prunePlans` in `src/07_ui.js`), und ein Pfeil ist leichter anzuklicken (16 statt 12 Pixel).
+- **Schiffe (281, nur Anzeige, Pixel-Version):** Übernommen aus dem Branch `plan-fluss-flugzeug-info` (`F.CALM`, `F.TAUT` in `src/06r_fahrt.js`). Auf der Erde drehen die Boote bei 1× noch 36 statt 87 Grad auf 100 Felder.
+
+## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 280, Langes Spiel)
+Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.
+- Ebenso die Abfangjäger (`luft2`): Sie kommen mit der Stufe des Flugplatzes. Ab Stufe 3 gegen Marschflugkörper (mit «Rework» auch Bomber), ab Stufe 5 gegen Kurzstreckenraketen, aber nur, wenn der Jäger rechtzeitig hinkommt (Flugplatz nahe beim Ziel). Atombomben bleiben Sache der Raketenabwehr.
+- Nationen bauen ihren Flugplatz bis Stufe 3 aus.
+
+## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 279, nur Pixel-Version)
+Wunsch des Besitzers: Die Symbole beim Herauszoomen «sehen aus wie Schmutz». Neu ein Satz für alles (`G.UnitSign`, `src/06w_einheiten.js`): glatter Umriss in der Farbe des Besitzers, weisser Rand, dünne dunkle Kante, 48 Richtungen, jede Art eine eigene Form, Atomwaffen mit gelben Punkten.
+- Mit und ohne «Rework» gleich; die Zeichen in `06p_rework.js` sind ersetzt. Ohne «Rework» fallen weit weg die Farbflecken an den Raketen weg. Nah bleiben die gezeichneten Bilder, die Zeichen der Gebäude bleiben wie sie sind.
+
+## Bombardierte Städte reparieren sich, das kostet Gold (25.12.2026, Szene 278, Langes Spiel)
+Wunsch des Besitzers: Im Krieg soll alles ein wenig kosten. Eine getroffene Stadt ist beschädigt, stellt sich von selbst wieder her, kostet dabei etwas Gold und bringt bis dahin 50 % weniger Truppen.
+- Vorher waren die verlorenen Stufen für immer weg. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt 1f, «Reparatur».
+- Auf der Karte Rauch und ein gelber Balken (`repairBar`), in der Ausbaukarte Zeit und Preis, in «Gold pro Minute» eine eigene Zeile, oben links in den Kriegskosten.
+- Folge für das Gleichgewicht: Bomben schwächen eine Stadt nur noch auf Zeit, ausser sie fällt ganz. Im Playtest anschauen.
+
+## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 277, nur Pixel-Version)
+Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich besser anfühlen, die Münze braucht es nicht.
+- **Fehler vorher:** Die Münze verdeckte das «+», mehrere Beträge am gleichen Ort lagen aufeinander, die Zahl wurde vom ersten Bild an blasser und lag unter dem Spielernamen.
+- **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine glatte goldene Zahl mit Verlauf und feinem Rand, über der Stadt statt auf den Häusern (die erste Fassung in Pixelschrift gefiel dem Besitzer nicht). Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
+- **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
+- Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
+- Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
+
+## Gemeinsam vorspulen im Mehrspieler (25.12.2026, Szene 276)
+Wunsch von Blackout: mit den Kollegen zusammen vorspulen, aber nur wenn alle einverstanden sind; stellt einer zurück, sind sofort alle auf 1×.
+- **Haken oben rechts** statt des Tempo-Knopfs, nur im Raum. Setzen ihn alle, läuft es bei allen mit 4×. Solange jemand fehlt, steht daneben zum Beispiel «1/2», und bei den anderen leuchtet der Haken mit einer Meldung. Tasten: Punkt stimmt zu, Komma stellt zurück.
+- **Zurück auf 1×** kann jeder allein, für alle. Danach braucht es für 4× wieder alle Haken.
+- Technik: `doku/mehrspieler.md`. Die Simulation ist unverändert. Geprüft mit `test/net.js`.
 
 ## Handel bringt mehr, Krieg kostet mehr (25.12.2026, Szene 275, «Langes Spiel»)
 Wunsch des Besitzers: beides «ein bisschen rauf».
