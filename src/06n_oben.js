@@ -7,7 +7,8 @@
 // one pass throws the shadows from the heights and lights the edges, so every shadow of the map falls the
 // same way, however a part (or the whole port) is turned. No canvas in here: runs in node as well
 // (test/oben.js). Only looks: nothing here changes the game.
-(function () {
+G.OBEN_FNS = [];   // these two files as functions, so the workers of 06p_rework.js get their text
+G.OBEN_FNS.push(function () {
   'use strict';
   const G = globalThis.G, O = G.Oben = {};
   const SP = O.SP = 4;              // pixels of a picture per art pixel of the landscape
@@ -149,7 +150,7 @@
 
   // ---------------------------------------------------------------- parts: green
   p.tree = function (x, y, r, kind) {
-    const X = Math.round(x), Y = Math.round(y);
+    const X = Math.round(x), Y = Math.round(y); kind = kind || this.land || 0;   // land: 1 desert (palms), 2 snow
     if (kind === 1) {   // a palm: a star of fronds
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + hash(X, Y, 3), c = Math.cos(a), s = Math.sin(a); this.line(X, Y, X + c * r * 1.3, Y + s * r * 1.3, 1.5, -(c + s) > 0 ? K.tr2 : K.tr1, r); this.rect(X + c * r - 0.5, Y + s * r - 0.5, 1, 1, -(c + s) > 0 ? K.tr3 : K.tr0, r); }
       this.rect(X - 0.5, Y - 0.5, 1, 1, K.wood, r + 1); return;
@@ -390,8 +391,25 @@
     ciws: [16, (q) => { q.rect(1, -1.8, 6, 1.1, K.navy, 5); q.rect(1, 0.7, 6, 1.1, K.navy, 5); q.disc(0, 0, 3.4, 0xc3ccd6, 5); q.dome(-0.6, 0, 1.8, 6, K.white); }],
     box: [12, (q) => q.rect(-4, -1.8, 8, 3.6, (u) => Math.floor(u) % 2 ? 0xc94b36 : 0xb23f2d, 9)], sub: [50, (q) => q.submarine(0, 0, 0, 40)], tug: [20, (q) => q.boat(0, 0, 0, 16, K.roofO)], cabin: [6, (q) => q.rect(-1.4, -1.4, 2.8, 2.8, OWNER, 4)], turret1: [22, (q) => q.turret(0, 0, 0, 0.8, 1)], turret3: [30, (q) => q.turret(0, 0, 0, 1.15, 3)], bar: [14, (q) => { q.rect(-1, -5, 2, 10, 0xeef1f3, 6); q.rect(-1.8, -5, 0.8, 10, K.steelD, 6); }], gate: [16, (q) => q.rect(-5, -1, 10, 2, K.white, 4)]
   };
+  // a tower crane from above: the jib with its trolley, the ballast behind
+  SMALL.jib = [76, (q) => { q.rect(-9, -1.6, 40, 3.2, (u) => Math.floor((u + 60) / 3) % 2 ? K.yel : 0x3b3b46, 15); q.rect(-12, -3, 6, 6, K.concD, 14); q.rect(-2.4, -2.4, 4.8, 4.8, K.yel, 18); q.rect(20, -2, 4, 4, K.white, 16); }];
+  p.carousel = function (x, y, r, turn) { this.disc(x, y, r, (dx, dy, d) => d > r - 1.3 ? K.white : Math.floor((Math.atan2(dy, dx) + Math.PI + turn) / TAU * 12) % 2 ? K.white : OWNER, (dx, dy, d) => 5 + (r - d) * 0.5); this.disc(x, y, 1.6, K.yel, 5 + r * 0.6); };
+  // a puff of smoke, r its size, k 0 white 1 grey 2 dark 3 fire
+  p.puff = function (r, k) { const c = [[0xffffff, 0xe6ebf0, 0xc5ced8], [0xc9c8ca, 0xa6a5aa, 0x818088], [0x77747c, 0x57545e, 0x3c3a44], [0xfff1b8, 0xffb347, 0xe0622a]][k]; this.disc(0, 0, r, (dx, dy, d) => { const n = noise(dx * 0.35 + 9, dy * 0.35 + 9, 3 + k); if (d > r * (0.68 + n * 0.4)) return -1; const q = -(dx + dy) / r * 0.7 + (n - 0.5) * 0.9; return q > 0.25 ? c[0] : q > -0.35 ? c[1] : c[2]; }, 0); };
+  // a picture (RGBA in a Uint32Array, w × h, its middle in the middle) f times smaller, every point the mean
+  O.shrink = function (px, w, h, f) {
+    if (f === 1) return { px: px, w: w, h: h };
+    const hw = Math.ceil(w / 2 / f), hh = Math.ceil(h / 2 / f), W = 2 * hw, H = 2 * hh, ox = hw * f - (w >> 1), oy = hh * f - (h >> 1), out = new Uint32Array(W * H), n = f * f;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let j = 0; j < f; j++) { const Y = y * f + j - oy; if (Y < 0 || Y >= h) continue; for (let i = 0; i < f; i++) { const X = x * f + i - ox; if (X < 0 || X >= w) continue; const v = px[Y * w + X], q = v >>> 24; if (q) { a += q; r += (v & 255) * q; g += (v >> 8 & 255) * q; b += (v >> 16 & 255) * q; } } }
+      if (a) out[y * W + x] = (Math.round(a / n) << 24) | (Math.round(b / a) << 16) | (Math.round(g / a) << 8) | Math.round(r / a);
+    }
+    return { px: out, w: W, h: H };
+  };
   O.SMALL = SMALL;
   // one of them alone, turned by ang: the painter with it (finish it with { flat: true })
-  O.unit = function (kind, ang, bare) { const l = U[kind], n = 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind === 'bomber' || kind === 'stealth' ? Math.max(l, 104) : l) * 0.53 + 3), q = new P(n, n); q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
-  O.small = function (kind, ang, arg) { if (kind === 'tel') { const q = new P(34, 34); q.at(0, 0, ang, () => q.tel(0, 0, 0, 25, arg)); return q; } if (kind === 'silo') { const q = new P(48, 34); q.silo(-7, 0, 13.5, arg); return q; } const m = SMALL[kind], q = new P(m[0], m[0]); q.at(0, 0, ang, () => m[1](q)); return q; };
-})();
+  O.unit = function (kind, ang, bare) { const l = U[kind], n = 24 + 2 * Math.ceil((kind === 'recon' || kind === 'cargo' || kind === 'bomber' || kind === 'stealth' ? Math.max(l, 104) : l) * 0.53 + 3), q = new P(n, n); q.at(0, 0, ang, () => UNIT[kind](q, bare)); return q; };
+  O.small = function (kind, ang, arg) { if (kind === 'tel') { const q = new P(34, 34); q.at(0, 0, ang, () => q.tel(0, 0, 0, 25, arg)); return q; } if (kind === 'silo') { const q = new P(48, 34); q.silo(-7, 0, 13.5, arg); return q; } if (kind === 'wheel') { const q = new P(2 * arg + 26, 2 * arg + 26); q.carousel(0, 0, arg, ang); return q; } if (kind[0] === 'p' && kind[1] === 'f') { const q = new P(2 * arg + 4, 2 * arg + 4); q.puff(arg, +kind[2]); return q; } const m = SMALL[kind], e = kind === 'dish' || kind === 'jib' ? 18 : 6, q = new P(m[0] + 2 * e, m[0] + 2 * e); q.at(0, 0, ang, () => m[1](q)); return q; };
+});
+G.OBEN_FNS[0]();

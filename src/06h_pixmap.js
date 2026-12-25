@@ -966,6 +966,14 @@
   // 5 air defence and radar, 6 airfield, 7 silo) and stage; the picture puts its things on it
   function yardPlan(kind, st) {
     const g = [], b = [];
+    // 25.12.2026, «Rework» (src/06p_rework.js): the picture brings its whole ground along; under it the land stays
+    // as it is, only without forest (material −1), as far as the picture reaches, its edge in slow waves
+    const rw = G.PIX_STYLE && G.PIX_STYLE.rework && G.PIX_STYLE.reworkR && G.PIX_STYLE.reworkR[kind];
+    if (rw) {
+      const q = rw[st], w = q[0] + 2, u = q[1] + 2, d = q[2] + 2, a = hash(kind, st, 530) * 6.283;
+      for (let y = -Math.ceil(u); y <= d; y++) { const t = y < 0 ? -y / u : y / d, f = Math.pow(Math.max(0, 1 - Math.pow(t, 5)), 0.2) * w; g.push([-Math.round(f + 2 * Math.sin(y * 0.3 + a)), y, Math.round(f + 2 * Math.sin(y * 0.24 + a + 2)) + 1, y + 1, -1]); }
+      return { ground: g, b: b, trees: [], cars: [], R: Math.round(Math.max(q[0], Math.min(q[1], q[2]))), organic: true };
+    }
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
     // as large as the picture's square (src/06d_pixart.js: SIZE for factory, port, airfield, MSIZE for the military) and a rim
     const PS = (G.PIX_VIEW && G.PIX_VIEW.s) || 3, n = (kind === 2 || kind === 3 || kind === 6 ? [8, 11, 14, 18, 24] : [8, 10, 12, 15, 19])[st];
@@ -1939,6 +1947,7 @@
           // (round 8, phase 4: a town's street running a few pixels into the sea at the coast is not cut
           // off by the water: there the land is filled up under it, as a quay)
           if (!Lnd[i] && kind === 1 && DW[i] <= 6 && (q[4] === G.PM_MAT.ASPH || q[4] === G.PM_MAT.MARK || q[4] === G.PM_MAT.WALK || q[4] === G.PM_MAT.DRIVE)) { Lnd[i] = 1; if (E[i] < 0) E[i] = 0; }
+          if (q[4] < 0) { CL[i] = 1; continue; }   // («Rework»: only no forest)
           if (!Lnd[i]) continue;   // (round 11: the port's road, car park and lawn also away from the water; new block 3: its yard too, the containers stand on it)
           if (kind === 1 && TC.length > 2) {
             const dm = Math.max(Math.abs(x + 0.5 - cx), Math.abs(y + 0.5 - cy));
@@ -2937,5 +2946,5 @@
     for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
     return { type: type, wet: any ? { R: R, m: m } : null };
   }
-  G.PixMap = { fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  G.PixMap = { forget: function () { PLANS.clear(); }, fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

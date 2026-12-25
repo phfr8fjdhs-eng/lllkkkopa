@@ -1576,7 +1576,8 @@
     // they grew or shrank by a step and jumped up to half a step against the ground. Now they follow the
     // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
-    RL = PIXV && G.Real ? G.Real : null;   // 25.12.2026: ships, planes, weapons and blasts drawn smooth, at every zoom (src/06m_real.js)
+    RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
+    if (RL) RL.frame();
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
     PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
@@ -2534,12 +2535,13 @@
   const SEG = 20;
   function railEnd(u, K, ox, oy) {   // the building's middle in art pixels, its reach, whether a town
     const P = planOf(u), R = P && P.pl ? P.pl.R : 8;
-    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city), pl: P && P.city && P.pl && P.pl.organic ? P.pl : null };
+    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city), pl: P && P.city && P.pl && P.pl.organic ? (G.Rework && G.Rework.on ? G.Rework.townRim(u) : P.pl) : null };
   }
   // round 11, new block 3: a town as a heap (src/06h_pixmap.js cityPlan12) has no streets and is smaller
   // than its square: how far out its buildings, paving, gardens and trees reach on one side (s along
   // the main axis), within the band c0..c1 across where the station stands (its house on the north or west)
   function heapReach(pl, hor, s, c0, c1) {
+    if (pl.rim) return pl.rim[hor ? (s > 0 ? 0 : 2) : s > 0 ? 1 : 3];   // («Rework»: the new towns know their rims)
     let r = 0;
     const one = function (x0, y0, x1, y1) {
       const a0 = hor ? y0 : x0, a1 = hor ? y1 : x1;
@@ -2589,7 +2591,7 @@
     // a frame (each time the plans, places and sides of both ends: 14 % of the page's time late in a round)
     if (geo && NOW < geo.until && geo.n0 === n && !G.pixTest) return geo;
     const mA = e.a && e.b ? mainSide(e.a, g, K) === sideOf(e.a, e.b, K) : true, mB = e.a && e.b ? mainSide(e.b, g, K) === sideOf(e.b, e.a, K) : true;
-    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
+    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + (G.Rework && G.Rework.on ? 'r' + (e.a && G.PixDraw.kindOf(e.a) === 'city' ? G.Rework.townRim(e.a).key : 0) + '.' + (e.b && G.PixDraw.kindOf(e.b) === 'city' ? G.Rework.townRim(e.b).key : 0) : '') + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
       // the towns' stations and how many routes share them. (24.12.2026: not the number of all rails: every new rail
       // anywhere made every drawn line of the world anew, up to 180 ms at a time from minute 30 on)
       ':' + (e.a && e.b ? mainSide(e.a, g, K) + '.' + mainCount(e.a, g, K) + '.' + mainSide(e.b, g, K) + '.' + mainCount(e.b, g, K) : 0);
@@ -4099,15 +4101,15 @@
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town ? G.pixCityType(u) : 0, wet = town && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
-        const real = RL && u.built && PW_U && RL.has(kind);   // 25.12.2026: port, airfield, silo, flak … drawn smooth (src/06m_real.js)
+        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town || (RL && PW_U) ? G.pixCityType(u) : 0, wet = town && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
+        const real = !!RL && PW_U > 0 && RL.has(kind);   // 25.12.2026: «Rework», every building from above (src/06p_rework.js)
         const pic = real ? null : PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = real ? 0 : PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
-        if (real) { top = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW); ctx.imageSmoothingEnabled = false; w = 1; PD.lastTop = top; PD.lastH = RL.h; }
+        if (real && (ty >= 0 || !town)) { const t1 = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW, ty, wet); ctx.imageSmoothingEnabled = false; if (t1 !== null) { w = 1; PD.lastTop = t1; PD.lastH = RL.h; } }
         const own0 = w > 0 && !real;   // its own picture, not picture A instead
         // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
         // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
-        if (!w && u.built && kind === 'city' && PW_U) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built && kind === 'city' && PW_U && !real) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (!w && u.built && !PW_U) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
@@ -5141,6 +5143,7 @@
   // The start at the launcher (29.11.2026: a column of smoke, no round cloud). Bigger when the
   // interceptor goes up against a ballistic bomb.
   View.prototype.drawSamLaunch = function (ctx, f, x, y, z, k, e) {
+    if (RL && RL.samShot && !f.told) { f.told = true; RL.samShot(f.x, f.y, f.tx, f.ty, NOW); }
     launchPlume(ctx, x, y, z * 0.8, k * 3, ballistic(f.t) ? 1.3 : 1);   // the same start as from a silo, a bit smaller
   };
   // A bomb shot down: flash, ring, splinters flying off, a puff of smoke. Kept small; an atom or

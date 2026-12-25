@@ -329,7 +329,13 @@
     ctx.drawImage(img, -img.width / 2, -img.height / 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  function stamp(ctx, kind, p, x, y, len, a, dpr) { const e = pic(kind, p, len * dpr); put(ctx, e.cv, len / e.L, x, y, a, dpr); return e; }
+  // 25.12.2026: with «Rework» (src/06p_rework.js) ships and planes are pixel pictures from above, turned when they
+  // are made: skin puts one (sh 1: its shadow on the water, 2: a shadow apart) and says whether it had one
+  function show(ctx, kind, p, x, y, len, a, dpr, sh) {
+    if (R.skin && R.skin(ctx, kind, p, x, y, len, a, dpr, sh || 0)) return;
+    const e = pic(kind, p, len * dpr); put(ctx, sh ? shadowOf(e) : e.cv, len / e.L, x, y, a, dpr);
+  }
+  function stamp(ctx, kind, p, x, y, len, a, dpr) { show(ctx, kind, p, x, y, len, a, dpr); }
   R.stamp = function (ctx, kind, p, x, y, len, a, dpr) { ctx.imageSmoothingEnabled = true; return stamp(ctx, kind, p, x, y, len, a, dpr); };
   // ---------------------------------------------------------------- smoke, fire, glow, foam: soft pictures, made once
   const rnd = function (s, i) { const v = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -394,10 +400,10 @@
     if (run && L > 13 && up > 0.1) {   // the wake
       const wl = L * 1.7, sc = wl / 192; ctx.globalAlpha = (near ? 0.9 : 0.55) * up; put(ctx, SOFT.wake, sc, x - Math.cos(a) * (L * 0.38 + wl * 0.5 - L * 0.3), y - Math.sin(a) * (L * 0.38 + wl * 0.5 - L * 0.3), a, dpr);
     }
-    const e = pic(kind, u.owner, L * dpr), sc = L / e.L, bob = near ? Math.sin(now / 900 + u.id) * 0.012 : 0;
-    if (up < 1) { ctx.globalAlpha = 0.42 * (1 - up); put(ctx, shadowOf(e), sc, x, y, a, dpr); ctx.globalAlpha = 0.3 + 0.7 * up; }
-    else { ctx.globalAlpha = 0.3; put(ctx, shadowOf(e), sc, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, a, dpr); ctx.globalAlpha = 1; }
-    put(ctx, e.cv, sc * (1 + bob), x, y, a, dpr);
+    const bob = near ? Math.sin(now / 900 + u.id) * 0.012 : 0, p = u.owner;
+    if (up < 1) { ctx.globalAlpha = 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = 0.3 + 0.7 * up; }
+    else { ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = 1; }
+    show(ctx, kind, p, x, y, L * (1 + bob), a, dpr);
     ctx.globalAlpha = 1;
     // the jets waiting on the carrier's deck, as many as could start now
     if (kind === 'war3' && L > 34 && u.ready) {
@@ -420,9 +426,9 @@
     const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (0.55 + 0.45 * h), near = L > 24;
     let lane = q < 0.6 ? LANE.get(u.home) : undefined; if (lane === 9) lane = Math.cos(a) >= 0 ? 0 : Math.PI;
     if (lane !== undefined && near) { let da = lane - a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const k = 1 - q / 0.6; a += da * k * k * (3 - 2 * k); }
-    const ca = Math.cos(a), sa = Math.sin(a), e = pic(kind, u.owner, L * dpr), sc = L / e.L;
+    const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
-    ctx.globalAlpha = 0.3; put(ctx, shadowOf(e), sc * (1 - 0.12 * h), x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), a, dpr);
+    ctx.globalAlpha = 0.3; show(ctx, kind, u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
     // thin vapour behind the engines, high up; a jet's burner at the start
     if (h > 0.7 && L > 13) {
       ctx.lineCap = 'round'; const tl = L * (kind === 'fighter' ? 1.6 : 2.4), sp = kind === 'cargo' ? 0.24 : kind === 'bomber' ? 0.1 : 0.04, bx = -0.42 * L;
@@ -430,7 +436,7 @@
       ctx.lineCap = 'butt';
     }
     if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
-    ctx.globalAlpha = 1; put(ctx, e.cv, sc, x, y, a, dpr);
+    ctx.globalAlpha = 1; show(ctx, kind, u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs falls behind the plane
     if (kind === 'bomber' && u.leg === 0 && left < 9 && L > 22) for (let i = 0; i < 6; i++) { const t = (9 - left) / 9 * 1.5 - i * 0.15; if (t <= 0 || t >= 1) continue; const b = L * 0.1 * (1 - 0.55 * t), X = x - ca * L * (0.05 + 0.7 * t) + L * 0.2 * t, Y = y - sa * L * (0.05 + 0.7 * t) + L * 0.3 * t; ctx.globalAlpha = 0.9; ctx.strokeStyle = '#1d242c'; ctx.lineCap = 'round'; ctx.lineWidth = b * 0.34; ctx.beginPath(); ctx.moveTo(X - ca * b * 0.5, Y - sa * b * 0.5); ctx.lineTo(X + ca * b * 0.5, Y + sa * b * 0.5); ctx.stroke(); ctx.lineCap = 'butt'; }
     // position lights
@@ -551,6 +557,7 @@
     for (let i = 1; i < 4; i++) if (N[i] > N[d]) d = i;
     SEA.set(u, d); return d;
   }
+  R.seaSide = seaSide; R.lane = function (id, v) { LANE.set(id, v); };
   R.has = function (kind) { return !!B[kind]; };
   // the building u at (x, y); unit: screen pixels per art pixel. Returns the top of the picture, its height in R.h
   R.building = function (ctx, g, u, kind, st, x, y, unit, dpr, now) {

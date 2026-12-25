@@ -90,7 +90,7 @@
     }
     return best;
   };
-  PW.zMax = function (K, dpr) { return 4 * K / dpr; };
+  PW.zMax = function (K, dpr) { return (S.rework ? 8 : 4) * K / dpr; };   // («Rework»: its pictures have four points per art pixel, so twice as near)
   // the zooms the camera may stand at, from the far stage up (13.12.2026, «zooming in and out is stuck»:
   // a click of the wheel is 30 %, a stage 100 %, so every second click did nothing and the next one
   // jumped; View.glideStep takes the next of these for each click)
@@ -134,6 +134,8 @@
   let HOLD = false, ZBLAST = 0, NOFADE = false;
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { STOCK.g = null; STOCK.list = []; STOCK.open.length = 0; STOCK.room = 0; liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
+  // the switch «Rework» (src/06p_rework.js): other plans under the buildings, so every tile anew
+  PW.restyle = function () { PM.forget(); FOOT.clear(); if (WK) for (const s of WK) if (!s.dead) s.w.postMessage({ style: !!S.rework }); PW.clear(); };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -285,6 +287,7 @@
     let src = null;
     onmessage = function (e) {
       const m = e.data;
+      if (m.style !== undefined) { G.PIX_STYLE.rework = m.style; G.PixMap.forget(); return; }   // the switch «Rework»
       if (m.map) {
         src = new G.PixMap.Source(m.map);
         // warm up (round 3): a few small pictures on land at the near stage, with a town on one, so
