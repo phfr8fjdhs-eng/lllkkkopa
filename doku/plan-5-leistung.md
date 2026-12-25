@@ -370,7 +370,7 @@ Erst nach 1.7 und 2.3. Jeder Punkt wird ein eigener Plan mit Testrunden, der Bud
 ```
 node test/schnell.js
 SUM=1 node test/stress.js          # Prüfsumme notieren
-node test/det.js && node test/det.js lang && node test/det.js arsenal && node test/posture.js
+node test/det.js && node test/det.js lang && node test/posture.js
 node test/budget.js                # ab 0.2
 ```
 **Nach dem Schritt, ohne Schalter:** dieselben Befehle. Die Prüfsumme und `det.js` müssen **genau gleich** sein. Sonst hat der Schritt das Spiel ohne Schalter verändert: zurück und Fehler suchen.

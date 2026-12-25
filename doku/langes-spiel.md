@@ -1,5 +1,5 @@
 # Spielmodus «Langes Spiel» (seit 26.11.2026)
-Ein eigener Modus neben «Klassisch» und «Arsenal», auf dem Startbildschirm unter «Spielmodus». Er ist nicht mit «Arsenal» kombinierbar. Option `opts.lang`, im Spiel `game.lang`. Das klassische Spiel bleibt unverändert: Jede Regel des Modus steht im Code hinter `this.lang`, die Zahlen in `G.LANG` (`src/03_game.js`). Code der eigenen Regeln: `src/04c_lang.js`. Test: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Eingraben `node test/kampf.js lang`.
+Ein eigener Modus neben «Klassisch», auf dem Startbildschirm unter «Spielmodus». Option `opts.lang`, im Spiel `game.lang`. Das klassische Spiel bleibt unverändert: Jede Regel des Modus steht im Code hinter `this.lang`, die Zahlen in `G.LANG` (`src/03_game.js`). Code der eigenen Regeln: `src/04c_lang.js`. Test: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Eingraben `node test/kampf.js lang`.
 
 ## Ziel
 Ruhiger, mehr Zeit zum Planen, taktischer. Runden von höchstens **60 Minuten** (28.11.2026, vorher etwa 70). Bündnisse, Infrastruktur im eigenen Land und Abschreckung mit Atomwaffen sollen wichtig werden, und Heer, Marine und Luftwaffe sollen gleich gut möglich sein. Das späte Spiel soll nicht aus Stapeln bestehen (Flugabwehr, Truppen), und wer einmal nicht aufpasst, soll nicht sofort verloren haben.
@@ -118,7 +118,7 @@ Eine Stadt trägt die Bevölkerung: Truppen-Limit und Wachstum. Ihre **Bevölker
 - **Schutzräume:** ein Ausbau der Stadt in ihrer Ausbaukarte, einmalig 250K (`shelterCost`, Befehl `{k:'shelter', t}`), kein eigenes Gebäude. Halbieren verlorene Stufen und Tote.
 - Beispiel (Szene 125, Stadt Stufe 10, Atombombe genau darauf): evakuiert Stufe 10 → 5 und 4.6K Tote; mit Schutzräumen, nicht evakuiert, Stufe 10 → 7 und 15.5K Tote.
 - Zivilschutz (automatisches Evakuieren) kommt mit der Forschung (Paket 4). Der **Zweitschlag** kommt mit Paket 2, weil es erst dort eine Vorbereitungszeit für Atomwaffen gibt.
-- Marschflugkörper und Satellitenstrahl zerstören eine Stadt noch wie bisher; der Marschflugkörper nimmt mit Paket 2 einen Anteil der Stufen.
+- Marschflugkörper zerstören eine Stadt noch wie bisher; der Marschflugkörper nimmt mit Paket 2 einen Anteil der Stufen.
 - Szene 125.
 
 ## Paket 2: Bomben, Raketen, Bedienung (26.11.2026)

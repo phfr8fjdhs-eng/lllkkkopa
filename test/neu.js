@@ -134,7 +134,8 @@ const SEEN = {
   165: (g, s) => { if (g.human.units.some((u) => u.type === UT.CITY && u.level >= 15 && Math.abs(u.x - 22) < 3)) s.big = 1; return !!s.big && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)); },
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
-  162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
+  162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
+  272: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!g.lang && !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0; },
   161: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0 && g.mk.hold[4] === g.lv.foes[0].id; },
   160: (g) => (g.human.lab || []).length === 2,   // four steps at once until 16.12.2026; now one per university, two
   159: (g, s) => {   // interceptors go up against a cruise missile and against an atom bomb
@@ -145,7 +146,7 @@ const SEEN = {
   158: (g) => g.units.some((u) => u.active && u.type === UT.BOMBER && u.owner === g.human),   // the bomber reaches 210 tiles away
   156: (g, s) => { const f = g.lv.foes[0]; s.t0 = s.t0 || f.tiles; return f.tiles < s.t0 * 0.6; },   // twice the troops get through a dug-in nation
   155: (g) => g.nukes.some((n) => n.active && n.owner === g.human && (n.type === UT.CRUISE || G.LANG_WEAPON(n.type))),
-  153: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO, UT.CLOAK].every((t) => g.human.units.some((u) => u.type === t)); },
+  153: (g, s) => { const lv = g.human.units.filter((u) => u.type === UT.CITY && u.x < 80).map((u) => u.level); s.top = Math.max(s.top || 0, ...lv, 0); return s.top >= 40 && g.units.filter((u) => u.active && u.type === UT.WARSHIP && u.owner === g.human).length >= 6 && [UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t)); },
   152: (g) => g.human.units.some((u) => u.type === UT.TRADE && u.captured) && g.lv.foes[0].units.every((u) => u.type !== UT.WARSHIP || u.hp >= g.shipFull(u)),
   151: (g) => g.human.units.some((u) => u.uni),   // a university built, its flask on the map
   150: (g) => (g.human.lab || []).length > 0,   // a university at work, its points beside the gold
@@ -206,7 +207,6 @@ const SEEN = {
   109: (g) => g.attacks.some((a) => a.active && a.a === g.human),
   110: (g, s) => g.lv.foes.every((b) => b.tiles > 30),
   111: (g) => count(g, UT.MIRV) + count(g, UT.WARHEAD) > 0 || g.falloutCount > 0,
-  112: (g) => count(g, UT.CLOAK, g.human) === 1,
   113: (g) => g.lv.foes.every((b) => b.tiles > 0)
 };
 const only = +process.argv[2] || 0;
@@ -215,7 +215,7 @@ const fail = (n, what) => { bad++; console.log('FAILED', n, what); };
 for (const L of G.NEUES) {
   if (only && L.n !== only) continue;
   const map = G.levelMap(L);
-  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, arsenal: !!L.arsenal, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, markt: !!L.markt, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
+  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, markt: !!L.markt, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
   const g = make(), twin = make();
   if (G.levelDef(L.n) !== L) fail(L.n, 'not found by its number');
   if (!(g.human.tiles > 0)) fail(L.n, 'player starts without land');
