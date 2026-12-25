@@ -852,7 +852,7 @@
     game = host.game;
     if (G.sparRun) G.sparRun(true);   // (phones: src/06b_gl.js)
     view.setMap(map); view.setGame(game); view.fit(false); view.reachKind = -1; view.hoverUnit = null;
-    landC = 0; view.resSel = 0; view.resSigns = true; renderLand();
+    landC = 0; view.resSel = 0; view.resSigns = true; renderLand(); closeDigCard();
     if (!RES && opts.res) setTimeout(function () { addMsg('Dieser Raum spielt die Version «Rohstoffe». Öffne den Einladungslink, sonst läuft dein Spiel auseinander.', 'bad'); }, 50);
     $('statGold').classList.toggle('res', game.res);
     $('statGold').title = game.lang ? 'Antippen: woher dein Gold kommt' : '';
@@ -1209,7 +1209,7 @@
       $('sGoldSub').textContent = (net < 0 ? '−' : '+') + fmt(Math.abs(net)) + '/s';
       if (game.lang) showTechStat(h); else $('statTech').hidden = true;
       $('ratioTroops').textContent = fmtT(h.troops * ratio);
-      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) renderLand(); }
+      if (T - commitAt >= 3) { commitAt = T; showCommit(); showPeek(); if (game.res) { renderLand(); drawDigCard(true); } }
       if (T - incAt >= 50) { incAt = T; showIncome(); }
     } else if (!$('ctrl').hidden || !$('techFab').hidden || !$('brushBtns').hidden) {
       // out of the game, watching (16.12.2026): nothing of one's own to steer, and not the last numbers
@@ -2527,6 +2527,31 @@
     el.style.left = within(sx + 12, 6, r.width - w - 6) + 'px'; el.style.top = within(sy - hh / 2, 6, r.height - hh - 6) + 'px';
   }
   function closeThrustCard() { cardId = -1; const el = $('thrustCard'); if (el) el.hidden = true; }
+  // Version «Rohstoffe» (25.12.2026, wish of the owner: dig right there): a tap on an own deposit opens a small
+  // card at its spot with one button, build the plant or make it better. It follows the map (frame).
+  let digAt = -1;
+  function openDigCard(i) { digAt = i; const el = $('digCard'); el.dataset.html = ''; drawDigCard(true); view.resSel = 0; landC = 0; renderLand(); }
+  function closeDigCard() { digAt = -1; const el = $('digCard'); if (el) el.hidden = true; }
+  function drawDigCard(full) {
+    if (digAt < 0) return;
+    const el = $('digCard'), h = game && game.human, d = game && game.res ? game.map.deposits[digAt] : null, z = view.cam.z;
+    if (!d || !h.alive || game.phase !== 'play' || game.owner[d.t] !== h.id) { closeDigCard(); return; }
+    if (full) {
+      const c = game.digCheck(h, digAt), k = G.digOf(d.raw), lv = c.lv, left = lv ? game.dg.at[digAt] - game.ticks : 0, top = lv >= G.RES.DIG_CAP;
+      const s = '<b>' + resSvg(d.raw, 20) + G.RAW[d.raw][0] + '</b><p>' + k[0] + ' · ' + (left > 0 ? 'im Bau, noch ' + Math.ceil(left / 10) + ' s' : lv ? 'Stufe ' + lv + ' · ' + perSec(game.digGold(digAt)) : 'noch nicht gebaut') + '</p>' +
+        (left > 0 ? '' : top ? '<p>Höchste Stufe erreicht</p>' : '<button type="button" data-dig="' + digAt + '"' + (c.ok ? '' : ' class="poor"') + '><span>' + (lv ? 'Ausbauen auf Stufe ' + (lv + 1) : k[0] + ' bauen') + '<small>' + perSec(lv ? Math.floor(d.gold / 2) : d.gold) + ' mehr</small></span><i>' + fmt(c.cost) + '</i></button>');
+      if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
+    }
+    el.hidden = false;
+    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z) * 0.9 : 14;
+    if (x < -40 || y < -40 || x > view.cw + 40 || y > view.ch + 40) { closeDigCard(); return; }
+    const w = el.offsetWidth, hh = el.offsetHeight, right = x + r + 10 + w <= view.cw - 6, left = x - r - 10 - w >= 6;
+    if (!right && !left) {   // a narrow phone: below the spot, or above it
+      const under = y + r + 24 + hh <= view.ch * 0.62;
+      el.style.left = Math.round(within(x - w / 2, 6, view.cw - w - 6)) + 'px'; el.style.top = Math.round(within(under ? y + r + 24 : y - r - 34 - hh, 6, view.ch - hh - 6)) + 'px'; return;
+    }
+    el.style.left = Math.round(within(right ? x + r + 10 : x - r - 10 - w, 6, view.cw - w - 6)) + 'px'; el.style.top = Math.round(within(y - hh / 2, 6, view.ch - hh - 6)) + 'px';
+  }
   function commitText(tile) {
     const h = game.human;
     if (tile < 0 || game.owner[tile] === h.id || !game.map.land[tile]) return '';
@@ -3279,6 +3304,13 @@
     const h = game.human;
     view.reachKind = -1;
     if (ghost && game.phase === 'play' && h.alive) { placeGhost(tile); return; }
+    const dep = game.res && !aim && !menu && game.phase === 'play' && h.alive ? view.depAt(sx, sy, mouse ? 3 : 11) : -1;
+    closeDigCard();
+    if (dep >= 0 && game.owner[game.map.deposits[dep].t] === h.id) {
+      const e = game.map.deposits[dep], u = game.structNear(tile, 3);   // a building of one's own closer to the finger comes first
+      const du = u && u.owner === h ? Math.hypot(u.x - tile % game.W, u.y - (tile / game.W | 0)) : 1e9;
+      if (du >= Math.hypot(e.x - tile % game.W, e.y - (tile / game.W | 0))) { closeThrustCard(); openDigCard(dep); snd('tap'); return; }
+    }
     if (game.res && !aim) setLand(tile);   // version «Rohstoffe»: every click shows the card of the country
     if (game.markt && !aim && G.Markt) G.Markt.pick(game, tile);   // mode «Markt»: the card with its plants
     if (game.phase === 'spawn') {
@@ -3764,6 +3796,12 @@
     });
     $('statGold').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); else if (game && game.lang && game.phase === 'play' && game.human.alive) showGoldCard(); });
     $('bRes').addEventListener('click', function () { if (game && game.res && game.phase === 'play' && game.human.alive) showRes(); });
+    $('digCard').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-dig]'); if (!b) return;
+      const i = +b.dataset.dig, k = G.digOf(game.map.deposits[i].raw);
+      act({ k: 'dig', d: i, say: k[0] + (game.dg && game.dg.lv[i] ? ' wird ausgebaut' : ' wird gebaut') });
+      drawDigCard(true);
+    });
     $('land').addEventListener('click', function (e) {
       if (e.target.id === 'landX') { landC = 0; view.resSel = 0; renderLand(); return; }
       const dg = e.target.closest('[data-dig]');          // build the plant on a deposit, or make it better
@@ -3954,6 +3992,7 @@
     // so a tick with a lot of change is spread over the next pictures instead of holding one up
     if (game) view.flush(FLUSH_MS);
     view.draw(alpha, now);
+    if (digAt >= 0) drawDigCard(false);
   }
   let drawAt = 0;
   const FLUSH_MS = 4;

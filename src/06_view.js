@@ -1591,6 +1591,7 @@
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
+    if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
     this.drawStructures(ctx, g, z, ox, oy);
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
@@ -6290,6 +6291,23 @@
     for (const l of ps) { ctx.stroke(l[1]); ctx.fillStyle = l[0]; ctx.fill(l[1]); }
     ctx.restore();
   }
+  // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
+  View.prototype.resSpot = function (g, i, z, ox, oy) {
+    const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z) : 0;
+    return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
+  };
+  // the deposit under a point of the screen (its sign or the picture of its plant), or -1
+  View.prototype.depAt = function (sx, sy, pad) {
+    const g = this.game, z = this.cam.z; if (!g || !g.res || !g.map.deposits) return -1;
+    const ox = this.cw / 2 - this.cam.x * z, oy = this.ch / 2 - this.cam.y * z, L = g.map.deposits, near = z >= G.RES.ZOOM; let best = -1, bd = 1e9;
+    for (let i = 0; i < L.length; i++) {
+      const d = L[i]; if (!near && d.c !== (this.resSel || 0)) continue;
+      const bx = (d.x + 0.5) * z + ox - sx, by = (d.y + 0.5) * z + oy - sy; if (Math.abs(bx) > 200 || Math.abs(by) > 200) continue;
+      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, b = Math.hypot(bx, by) - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
+      if (q <= 0 && Math.min(a + 13, Math.hypot(bx, by)) < bd) { best = i; bd = Math.min(a + 13, Math.hypot(bx, by)); }
+    }
+    return best;
+  };
   View.prototype.drawRes = function (ctx, g, z, ox, oy) {
     const map = g.map, cs = map.countries, deps = map.deposits, cw = this.cw, ch = this.ch, sel = this.resSel || 0, h = g.human;
     const near = z >= G.RES.ZOOM, names = z >= 4;
@@ -6297,8 +6315,9 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
-      const d = deps[i], x = (d.x + 0.5) * z + ox, y = (d.y + 0.5) * z + oy;
-      if (x < -60 || y < -30 || x > cw + 60 || y > ch + 40) continue;
+      const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
+      if (x < -60 || y0 < -30 || x > cw + 60 || y0 > ch + 40 + 24 * z) continue;
+      const sp = this.resSpot(g, i, z, ox, oy), y = sp.y;
       const mine = h && g.owner[d.t] === h.id, r = d.c === sel ? 13 : 11;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = '#f6f1e4'; ctx.fill();
@@ -6324,8 +6343,9 @@
       if (names || d.c === sel) {
         const label = G.RAW[d.raw][0];
         ctx.font = '600 11.5px ' + FONT;
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(label, x, y + r + 8);
-        ctx.fillStyle = '#fff'; ctx.fillText(label, x, y + r + 8);
+        const ly = sp.s ? y0 + sp.s + 8 : y + r + 8;   // under the picture of the plant
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(label, x, ly);
+        ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
       }
     }
     for (let c = 1; c < cs.length; c++) {

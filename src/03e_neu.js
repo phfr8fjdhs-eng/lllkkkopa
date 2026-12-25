@@ -228,6 +228,18 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 274, date: '25.12.2026', title: 'Rohstoffe direkt abbauen, Anlagen als Bilder', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 60, 'auto', [['oel', 40, 45], ['kohle', 40, 95]]],
+        ['GK', 'Goldküste', 60, 98, 'auto', [['gold', 78, 45], ['korn', 78, 95]]],
+        ['WL', 'Waldland', 98, 240, 'auto', [['holz', 116, 45], ['wasser', 116, 95], ['wein', 154, 45], ['vieh', 154, 95], ['gas', 192, 70]]]],
+      text: 'Tippe auf ein Vorkommen in deinem Land: Die Karte mit dem Knopf zum Bauen und Ausbauen erscheint direkt dort. In der Pixel-Version steht dann ein Bohrturm, eine Mine, ein Staudamm, eine Farm oder eine andere Anlage auf der Karte und wächst mit der Stufe. Beim Erdgas ganz rechts fehlt sie noch: Probiere es aus.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [116, 70, 6],
+      events: [[1, function (Q) { for (let i = 0; i < 8; i++) for (let k = 0; k <= i % 4; k++) { Q.g.dig(Q.me, i); if (k < i % 4) Q.g.dg.at[i] = 0; } }]]
+    },
+    {
       n: 273, date: '25.12.2026', title: 'Pixel-Version: Die Grenze läuft über Flüsse durch', lang: true, pixel: true, zellen: true, fog: false,
       text: 'Bisher lag der Fluss über der Grenze, und sie hatte dort eine Lücke. Jetzt läuft die Grenze über jeden Fluss durch, im Farbstreifen daneben schimmert das Wasser noch leicht durch. Ein Fluss bremst Angriffe wie bisher. Zoome auf die Stelle, wo der Fluss die Grenze kreuzt.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },

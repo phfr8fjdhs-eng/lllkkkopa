@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
+Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
+- **Direkt bauen:** Ein Tipp auf ein eigenes Vorkommen öffnet dort ein kleines Fenster mit einem Knopf: bauen oder eine Stufe höher, mit Preis und Ertrag (`openDigCard`, `src/07_ui.js`; Treffer `View.depAt`). Es folgt der Karte. Gilt auf beiden Rohstoff-Seiten, Maus und Finger. Ein eigenes Gebäude, das näher liegt, geht vor. Fremde Vorkommen: Klick wie bisher (Angriff, Länderfenster).
+- **Bilder:** neue Datei `src/06w_anlagen.js`, nur Pixel-Seiten. Acht Anlagen von oben aus den Teilen von `06n_oben.js`, fünf Stufen, eigene Farben je Rohstoff, Dächer in der Farbe des Besitzers. Im Bau ist das Bild blass und wird deutlicher. Kleines bewegt sich: Pumpen, Gasflamme, Förderrad, Traktor, Kühe. Im Modus «Markt» stehen dieselben Bilder auf Ölfeld, Minen und Farm. Mit und ohne «Rework».
+- **Regeln unverändert**, nur Anzeige und Bedienung. Geprüft mit `test/anlagen.js`.
+- Szenen können neu Vorkommen haben (`roh`, `G.resFake`).
+
 ## Grenze über Flüssen (25.12.2026, Szene 273, nur Pixel-Version)
 Blackout: «Die Flüsse gehen über die Grenze drüber, das sollte egal sein.»
 - **Ursache:** Die Überlagerung (Grenzen, Farbstreifen) liess jeden Bildpunkt eines Flusses aus (Maske 3 und 5). Nah und mittel hatte die Grenze dort eine Lücke. Weit weg lief sie schon durch.
