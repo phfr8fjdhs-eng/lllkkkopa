@@ -4,21 +4,64 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Symbole von weitem als 3D-Figuren (25.12.2026, Szene 278, nur Pixel-Version)
+## Symbole von weitem als 3D-Figuren (25.12.2026, Szene 286, nur Pixel-Version)
 Blackout: «Wenn man rauszoomt, sehen die Symbole viel zu unrealistisch aus. Nicht so realistisch wie nah, aber kleinere Symbole und ein bisschen mehr 3D.»
-- **Neu** `src/06x_mini.js` (`G.Mini`): Jedes Symbol besteht aus ein paar Körpern (Quader, Zylinder, Dächer, Rümpfe), schräg von Süden gesehen, Licht von oben links, mit Schatten und dunklem Rand. 8 Gebäudearten (Stadt in 5 Bildern nach Stufe: `stage`), 10 Schiffe, 5 Flugzeuge. Schiffe und Flugzeuge drehen als Körper in 24 Richtungen. Farbe des Besitzers auf Tellerrand, Dächern, Rumpf und Flügeln.
+- **Neu** `src/06x_mini.js` (`G.Mini`): Jedes Symbol besteht aus ein paar Körpern (Quader, Zylinder, Dächer, Rümpfe), schräg von Süden gesehen, Licht von oben links, mit Schatten und dunklem Rand. 8 Gebäudearten (Stadt in 5 Bildern nach Stufe: `stage`), 10 Schiffe, 5 Flugzeuge, 5 Raketen und Bomben. Schiffe und Flugzeuge drehen als Körper in 24 Richtungen. Farbe des Besitzers auf Tellerrand, Dächern, Rumpf und Flügeln.
 - **Grösse:** Gebäude etwa zwei Drittel der alten Zeichen (17 bis etwa 35 Pixel), Schiffe 17 bis 37 Pixel (`LEN`, `size`).
-- **Wo:** `placeIcon`, `warship`, `merchant`, `boatBadge`, `drawPlane`, `drawCargo` in `src/06_view.js`, `sign` in `src/06p_rework.js`. Gilt mit und ohne «Rework». Nah bleiben die bisherigen Bilder, überblendet wie vorher. Feldzug, normales Spiel, Bauleiste und Menü unverändert.
+- **Wo:** `placeIcon` in `src/06_view.js` (Gebäude) und `G.UnitSign` in `src/06w_einheiten.js` (Schiffe, Flugzeuge, Raketen; die flachen Zeichen der Szene 279 bleiben als Ersatz). Gilt mit und ohne «Rework». Nah bleiben die bisherigen Bilder. Feldzug, normales Spiel, Bauleiste und Menü unverändert.
 - **Leistung:** etwa 0.6 ms pro Bild, einmal pro Art, Grösse, Farbe und Richtung, höchstens 5 ms pro Bild der Anzeige; solange steht kurz das alte Zeichen klein da. Danach nur kopieren.
 - `?mini=0` zeigt die alten Zeichen zum Vergleich. Lenno hatte am 27.12. (Szene 266) die alten Zeichen auf der Karte gewünscht; diese Änderung ersetzt sie auf Wunsch von Blackout.
 - Test `node test/mini.js`.
 
-## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 275 bis 277, nur Pixel-Version)
+## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 284 und 285, nur Pixel-Version)
 Drei Wünsche von Blackout: «Die Zahlen sind im Hintergrund von den Flüssen», «bei Flugzeugen direkt die Information, wie viel und von wem», «das Transportschiff wellt zu viel, ein bisschen ist gut».
 - **Planansicht** (`src/06l_plan.js`, `drawFrame` in `src/06_view.js`): Sie wurde nach den Gebäuden gezeichnet und deckte sie, ihre Zahlen und die Schienen zu. Jetzt liegt sie direkt auf dem Land. Die Flüsse stehen nicht mehr in den festen Stücken, sondern in eigenen kleinen Bildern (`rivers`, ein Punkt pro Feld, alle 500 ms neu, höchstens 12 pro Bild) und lassen 2 Felder um jede Grenze frei. Dort sieht man den schmalen Fluss der Landschaft unter der Grenze.
 - **Schilder an Flugzeugen** (`drawTags`, `tagAt`, `G.planeTag` in `src/06_view.js`): Besitzer mit Farbe, darunter beim Frachtflugzeug Gold und Ziel, sonst Art und Ziel oder «Rückflug». Nur Flugzeuge, die der Spieler sieht (Nebel), ab Zoom `TAG_Z`, höchstens 24, eigene zuerst, nie übereinander. Die Karte beim Anklicken zeigt neu «In der Luft».
-- **Transport- und Handelsschiffe** (`taut`, `F.CALM`, `F.TAUT` in `src/06r_fahrt.js`, `View.pose`): Der Weg des Spiels hat lange Zickzacks (ein Stück schräg, ein Stück gerade). Gezeigt wird er straff gezogen, höchstens 5 Felder daneben und nie über Land, und dann geglättet. Gemessen auf 90 Wegen der Erde: 55° Drehen pro 100 Felder statt 165°. 0.3 ms pro Weg, einmal. Kriegsschiffe wie bisher.
+- **Transport- und Handelsschiffe:** siehe Szene 281 (schon auf `main`).
 - Nur Anzeige, die Simulation ist unverändert. Gilt mit und ohne «Rework». Die Karte beim Darüberfahren sucht Schiffe dort, wo sie gezeigt werden.
+## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
+Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
+- **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).
+- **Keil dünner (282, Spielregel, «Langes Spiel»):** Die Bahn reicht `G.THRUST.wedge` (2) Felder nach jeder Seite, mit Stücken 8 Felder breit (Erde vorher 24, kleine Karten 12 bis 16). `laneR` gilt für Kampf, Vorschau und Zeichnung. Weil jedes Feld länger dauert, je kürzer die Front ist, wäre der dünne Keil langsamer, und drei vorbereitete Pfeile wären schlechter als die ganze Front (`test/planwert.js`). Darum zählt seine Front unterwegs stärker (`thinF`, `G.THRUST.thin` 0.75). Der Abschnitt ist unverändert.
+- **Keil hängt nicht mehr (282, Spielregel, alle Stösse):** Ist das Land weg, an dem er hängt, kommen die Truppen zurück (`thrustCut`, einmal pro Sekunde). Einen neuen Weg sucht er nur noch ganz in der Nähe (`rerouteThrust`). Vorher lief er bis zu 150 s weiter. Geplante Pfeile bekommen einen neuen Weg oder verschwinden (`prunePlans` in `src/07_ui.js`), und ein Pfeil ist leichter anzuklicken (16 statt 12 Pixel).
+- **Schiffe (281, nur Anzeige, Pixel-Version):** Übernommen aus dem Branch `plan-fluss-flugzeug-info` (`F.CALM`, `F.TAUT` in `src/06r_fahrt.js`). Auf der Erde drehen die Boote bei 1× noch 36 statt 87 Grad auf 100 Felder.
+
+## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 280, Langes Spiel)
+Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.
+- Ebenso die Abfangjäger (`luft2`): Sie kommen mit der Stufe des Flugplatzes. Ab Stufe 3 gegen Marschflugkörper (mit «Rework» auch Bomber), ab Stufe 5 gegen Kurzstreckenraketen, aber nur, wenn der Jäger rechtzeitig hinkommt (Flugplatz nahe beim Ziel). Atombomben bleiben Sache der Raketenabwehr.
+- Nationen bauen ihren Flugplatz bis Stufe 3 aus.
+
+## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 279, nur Pixel-Version)
+Wunsch des Besitzers: Die Symbole beim Herauszoomen «sehen aus wie Schmutz». Neu ein Satz für alles (`G.UnitSign`, `src/06w_einheiten.js`): glatter Umriss in der Farbe des Besitzers, weisser Rand, dünne dunkle Kante, 48 Richtungen, jede Art eine eigene Form, Atomwaffen mit gelben Punkten.
+- Mit und ohne «Rework» gleich; die Zeichen in `06p_rework.js` sind ersetzt. Ohne «Rework» fallen weit weg die Farbflecken an den Raketen weg. Nah bleiben die gezeichneten Bilder, die Zeichen der Gebäude bleiben wie sie sind.
+
+## Bombardierte Städte reparieren sich, das kostet Gold (25.12.2026, Szene 278, Langes Spiel)
+Wunsch des Besitzers: Im Krieg soll alles ein wenig kosten. Eine getroffene Stadt ist beschädigt, stellt sich von selbst wieder her, kostet dabei etwas Gold und bringt bis dahin 50 % weniger Truppen.
+- Vorher waren die verlorenen Stufen für immer weg. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt 1f, «Reparatur».
+- Auf der Karte Rauch und ein gelber Balken (`repairBar`), in der Ausbaukarte Zeit und Preis, in «Gold pro Minute» eine eigene Zeile, oben links in den Kriegskosten.
+- Folge für das Gleichgewicht: Bomben schwächen eine Stadt nur noch auf Zeit, ausser sie fällt ganz. Im Playtest anschauen.
+
+## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 277, nur Pixel-Version)
+Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich besser anfühlen, die Münze braucht es nicht.
+- **Fehler vorher:** Die Münze verdeckte das «+», mehrere Beträge am gleichen Ort lagen aufeinander, die Zahl wurde vom ersten Bild an blasser und lag unter dem Spielernamen.
+- **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine glatte goldene Zahl mit Verlauf und feinem Rand, über der Stadt statt auf den Häusern (die erste Fassung in Pixelschrift gefiel dem Besitzer nicht). Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
+- **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
+- Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
+- Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
+
+## Gemeinsam vorspulen im Mehrspieler (25.12.2026, Szene 276)
+Wunsch von Blackout: mit den Kollegen zusammen vorspulen, aber nur wenn alle einverstanden sind; stellt einer zurück, sind sofort alle auf 1×.
+- **Haken oben rechts** statt des Tempo-Knopfs, nur im Raum. Setzen ihn alle, läuft es bei allen mit 4×. Solange jemand fehlt, steht daneben zum Beispiel «1/2», und bei den anderen leuchtet der Haken mit einer Meldung. Tasten: Punkt stimmt zu, Komma stellt zurück.
+- **Zurück auf 1×** kann jeder allein, für alle. Danach braucht es für 4× wieder alle Haken.
+- Technik: `doku/mehrspieler.md`. Die Simulation ist unverändert. Geprüft mit `test/net.js`.
+
+## Handel bringt mehr, Krieg kostet mehr (25.12.2026, Szene 275, «Langes Spiel»)
+Wunsch des Besitzers: beides «ein bisschen rauf».
+- **Handel × 1,25:** Schiffe `tradeGold` 1.875 → 2.35, Flüge `cargoGold` 6.3 → 7.9, Bahn `railGold` 2.25 → 2.8. Das feste Gold der Fabriken (`fabGold` 6) bleibt.
+- **Krieg × 1,25:** `warGold` 8 → 10, also 100 statt 80 Gold pro 1000 angezeigte Truppen und Sekunde. Gegen Bots die Hälfte, freies Land nichts.
+- **Gemessen** (`test/lohnt.js`, Gold/s vorher → nachher): Fabrik + Stadt 3 830 → 4 740, Hafen 3 mit Partner 330 Felder weg 6 650 → 8 340, Flugplatz 1 9 100 → 11 400.
+- Gilt für alle, auch Nationen. Nur im «Langen Spiel» (auch Pixel und Rohstoffe), Klassisch bleibt gleich. Der Modus «Markt» und die Vorkommen sind nicht geändert.
+
 ## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
 Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
 - **Direkt bauen:** Ein Tipp auf ein eigenes Vorkommen öffnet dort ein kleines Fenster mit einem Knopf: bauen oder eine Stufe höher, mit Preis und Ertrag (`openDigCard`, `src/07_ui.js`; Treffer `View.depAt`). Es folgt der Karte. Gilt auf beiden Rohstoff-Seiten, Maus und Finger. Ein eigenes Gebäude, das näher liegt, geht vor. Fremde Vorkommen: Klick wie bisher (Angriff, Länderfenster).

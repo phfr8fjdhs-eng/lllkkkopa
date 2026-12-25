@@ -302,5 +302,21 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   check('Warteschlange: die nächste, die gehen kann, beginnt', A.lab.length === 1 && A.lab[0].id === 'auf2' && A.queue.join() === 'abw1', A.lab.map((r) => r.id).join() + ' / ' + A.queue.join());
   check('Warteschlange: herausnehmen', g.exec(A.id, { k: 'unqueue', id: 'abw1' }) === '' && !A.queue.length);
 }
+{
+  // 25.12.2026: a bombed city repairs itself for gold; half the growth of its troops until then
+  const g = make(true), A = g.human, L = G.LANG; g.phase = 'play';
+  A.units.length = 0; A.cnt[G.UT.CITY] = 0; A.cityLv = 0;
+  const c = g.newUnit(G.UT.CITY, A, 100 * g.W + 100); c.level = 10; c.built = true; c.active = true; A.units.push(c); A.cnt[G.UT.CITY] = 10; A.cityLv = 10;
+  A.gold = 1e6; A.troops = 100000;
+  g.cityHit(c, G.UT.ATOM, true);
+  const cost = c.repC, lv = c.level, w = A.repW, at = c.repT;
+  check('Bombardierte Stadt: beschädigt, halbes Wachstum', lv === 5 && c.repLv === 5 && w > 0.1 && w <= 0.5 && cost > 0 && cost <= L.repCap * g.goldRate(A) * 1.5, 'Stufe 10 -> ' + lv + ', ' + Math.round(at / 10) + ' s, ' + Math.round(cost) + ' Gold, Wachstum -' + Math.round(w * 100) + ' %');
+  const gold = A.gold; A.gold = 0; g.langRepair(A);
+  check('Ohne Gold wartet die Reparatur', c.repT === at && c.level === 5);
+  A.gold = gold; let k = 0; while (c.repLv && k++ < 200) g.langRepair(A);
+  check('Danach wieder ganz, der Preis ist bezahlt', c.level === 10 && A.cityLv === 10 && A.cnt[G.UT.CITY] === 10 && !A.rep && A.repW === 0 && Math.abs(gold - A.gold - cost) < 1 && k * 50 >= at, (k * 5) + ' s');
+  g.cityHit(c, G.UT.HYDRO, true);
+  check('Wasserstoffbombe: Stadt ganz weg', !c.active);
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

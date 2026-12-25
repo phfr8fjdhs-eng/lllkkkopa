@@ -100,6 +100,28 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
   must(same >= 4 && diff === 0 && !a.bad && !b.bad, 'both devices compute the same game');
   must(a.tiles[0] > 60 && a.tiles[1] > 60, 'orders of both players were carried out');
   must(Math.abs(a.T - b.T) < 12, 'guest keeps up after a short loss of connection');
+  // fast forward together: both have to agree, one is enough to slow down
+  const fast = (p) => p.evaluate(() => ({ f: G.debug.mp.fast, w: G.debug.mp.want.length, t: document.getElementById('bSpeed').textContent, T: G.debug.game.ticks }));
+  const until = (p, f, w) => p.waitForFunction(([f, w]) => G.debug.mp.fast === f && G.debug.mp.want.length === w, [f, w], { timeout: 8000 });
+  const rate = async (ms) => { const a = [await fast(host), await fast(guest)]; await host.waitForTimeout(ms); const b = [await fast(host), await fast(guest)]; return a.map((q, i) => Math.round((b[i].T - q.T) / ms * 1000)); };
+  await guest.click('#bSpeed'); await until(host, 1, 1); await until(guest, 1, 1);
+  must(/1\/2/.test((await fast(host)).t), 'one wish is not enough, the host sees it: ' + (await fast(host)).t);
+  await host.waitForTimeout(400);
+  await host.screenshot({ path: path.join(__dirname, '..', 'build', 'net_6wish.png') });
+  await host.click('#bSpeed'); await until(host, 4, 2); await until(guest, 4, 2);
+  await host.waitForTimeout(1500);
+  const r4 = await rate(5000); must(r4.every((r) => r > 25), 'both agree, both run fast (ticks a second): ' + r4);
+  await guest.screenshot({ path: path.join(__dirname, '..', 'build', 'net_7fast.png') });
+  await guest.click('#bSpeed'); await until(host, 1, 0); await until(guest, 1, 0);
+  await host.waitForTimeout(2500);
+  const r1 = await rate(4000); must(r1.every((r) => r >= 7 && r <= 14), 'one slows down, both are back at 1x: ' + r1);
+  await host.click('#bSpeed'); await until(guest, 1, 1); await guest.click('#bSpeed'); await until(host, 4, 2); await until(guest, 4, 2);
+  await host.waitForTimeout(6000);
+  await host.click('#bSpeed'); await until(guest, 1, 0);
+  must(true, 'fast again, the host slows down for both');
+  await host.waitForTimeout(3000);
+  { const [x, y] = await Promise.all([host, guest].map((p) => p.evaluate(() => ({ s: window.sums, bad: G.debug.mp.bad })))); const k = Object.keys(x.s).filter((t) => t in y.s);
+    must(k.length > same && k.every((t) => x.s[t] === y.s[t]) && !x.bad && !y.bad, 'still the same game after fast forward, checks ' + k.length); }
   // the host's window goes to the background (no more pictures): the guest must not freeze
   await host.evaluate(() => { window.requestAnimationFrame = function () { return 0; }; });
   await host.waitForTimeout(500);
@@ -109,6 +131,11 @@ const page = 'file://' + (process.env.HTML ? path.resolve(process.env.HTML) : pa
   console.log('host in background: guest ticks', g0, '->', g1, 'host tick', h1);
   must(g1 - g0 >= 30 && Math.abs(h1 - g1) < 30, 'guest keeps playing while the host window is in the background');
   await guest.screenshot({ path: path.join(__dirname, '..', 'build', 'net_5play.png') });
+  // the guest leaves: the host alone may go fast
+  await guest.evaluate(() => G.debug.mp.close());
+  await host.waitForFunction(() => G.debug.mp.there === 1, null, { timeout: 8000 });
+  await host.evaluate(() => G.debug.mp.wish(true));
+  must(await host.evaluate(() => G.debug.mp.fast) === 4, 'who has left does not block fast forward');
   console.log(errors.length ? errors.join('\n') : 'no errors');
   await browser.close(); server.close(); aedes.close();
   process.exit(errors.length ? 1 : 0);

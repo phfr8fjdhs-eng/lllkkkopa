@@ -144,13 +144,18 @@
     recon: function (m, p) { m.poly([2.4, 0, 0.4, 17, -1.8, 17, -2.4, 0, -1.8, -17, 0.4, -17], 1.6, 2.6, p, null, -1); m.poly([-10, 0, -12.6, 5, -14, 5, -13, 0, -14, -5, -12.6, -5], 1.6, 2.4, p, null, -1); m.body([[-13, 0.5, 2.2, 0.5], [4, 1.4, 2.2, 1.4], [8, 2.1, 2.7, 2], [11.4, 0.7, 2.3, 0.7]], WHITE, 10); m.s[m.s.length - 1].d += 500; m.box(-12, 0, 3, 0.6, 2.4, 6.4, p, null, 1, 0.7); },
     cargo: function (m, p) { m.poly([4, 0, -4, 16, -7, 16, -4.4, 0, -7, -16, -4, -16], 1.2, 2.3, WHITE, null, -1); m.poly([-3.2, 13, -4, 16, -7, 16, -6.4, 13], 2.3, 2.5, p, null, 0); m.poly([-3.2, -13, -4, -16, -7, -16, -6.4, -13], 2.3, 2.5, p, null, 0); m.poly([-12, 0, -14.4, 6, -16.6, 6, -15.4, 0, -16.6, -6, -14.4, -6], 2, 3, WHITE, null, -1); for (const y of [-6.6, 6.6]) m.body([[-1.4, 1.3, 0.7, 1.3], [4, 1.5, 0.7, 1.5]], p, 8), shift(m, y); m.body([[-16.5, 0.6, 3.4, 0.6], [-9, 2.5, 2.8, 2.4], [10, 2.7, 2.8, 2.6], [15, 0.8, 2, 0.8]], '#f7f8fa', 12); m.s[m.s.length - 1].d += 500; m.box(-14, 0, 4.6, 0.8, 4, 10.4, p, null, 1, 0.7); m.body([[11, 1.7, 3.8, 0.9], [13.4, 1.1, 3, 0.7]], '#35627f', 8); m.s[m.s.length - 1].d += 1500; }
   };
+  // missiles and bombs: [half length, half width, the colour of the head]; a band of the owner's colour, four fins
+  const rocket = function (l, r, tip, body) { return function (m, p) { m.poly([-l * 0.5, 0, -l * 0.95, r * 3, -l * 1.1, r * 3, -l, 0, -l * 1.1, -r * 3, -l * 0.95, -r * 3], 1.8, 2.8, p, null, -1); m.body([[-l, r * 0.7, 2.4, r * 0.7], [-l * 0.8, r, 2.4, r], [l * 0.45, r, 2.4, r]], body || WHITE, 12); top(m, 500); m.body([[-l * 0.2, r * 1.06, 2.4, r * 1.06], [l * 0.12, r * 1.06, 2.4, r * 1.06]], p, 12); top(m, 501); m.body([[l * 0.45, r, 2.4, r], [l * 0.8, r * 0.6, 2.4, r * 0.6], [l, r * 0.08, 2.4, r * 0.08]], tip, 12); top(m, 502); m.box(-l * 0.9, 0, l * 0.3, 0.8, 2.4, 2.4 + r * 2.6, p, null, 1, 0.7); }; };
+  const top = function (m, d) { m.s[m.s.length - 1].d += d; };
+  U.rocket = rocket(12, 2, RED); U.atom = rocket(12, 3, '#ffd23f'); U.hydro = rocket(14, 3.6, '#ffd23f', '#5a646e'); U.head = rocket(7, 1.8, RED);
+  U.cruise = function (m, p) { m.poly([2, 0, -1.6, 9, -4, 9, -2.6, 0, -4, -9, -1.6, -9], 1.8, 2.7, p, null, -1); m.poly([-10, 0, -12, 4.4, -13.4, 4.4, -12.6, 0, -13.4, -4.4, -12, -4.4], 1.8, 2.6, p, null, -1); m.body([[-13, 1.2, 2.4, 1.2], [-11, 1.7, 2.4, 1.7], [8, 1.7, 2.4, 1.7]], WHITE, 12); top(m, 500); m.body([[8, 1.7, 2.4, 1.7], [11.6, 1.2, 2.4, 1.2], [13, 0.2, 2.4, 0.2]], RED, 12); top(m, 501); m.box(-11.6, 0, 2.8, 0.7, 3, 7, p, null, 1, 0.7); };
   // the last solid (a body along x) moved sideways, before it is turned: done on the turned points
   function shift(m, y) { for (const f of m.s[m.s.length - 1].f) for (const q of f) { q[0] -= y * m.n; q[1] += y * m.c; } m.s[m.s.length - 1].d += y * m.c * H - 900; }
   function ball(m, x, y, z, r, col) { const s = []; for (let i = 0; i <= 6; i++) { const t = -1 + i / 3, q = r * Math.sqrt(Math.max(0.0004, 1 - t * t)); s.push([x + r * t, q / m.sy, z, q / m.sz]); } m.body(s, col, 12); m.s[m.s.length - 1].d += 100; }
-  const AIR = { fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1 };
+  const AIR = { cruise: 1, rocket: 1, atom: 1, hydro: 1, head: 1, fighter: 1, bomber: 1, stealth: 1, recon: 1, cargo: 1 };
   // the length on the screen (CSS pixels) at size 1, and in units
-  const LEN = M.LEN = { boat: 17, trade0: 20, trade1: 24, trade2: 29, war0: 27, war1: 33, war2: 25, war3: 37, war4: 28, war5: 28, fighter: 18, bomber: 25, stealth: 23, recon: 22, cargo: 25 };
-  const UL = { boat: 19, trade0: 22, trade1: 28, trade2: 36, war0: 30, war1: 38, war2: 28, war3: 41, war4: 31, war5: 30, fighter: 23, bomber: 33, stealth: 32, recon: 32, cargo: 32 };
+  const LEN = M.LEN = { boat: 17, trade0: 20, trade1: 24, trade2: 29, war0: 27, war1: 33, war2: 25, war3: 37, war4: 28, war5: 28, fighter: 18, bomber: 25, stealth: 23, recon: 22, cargo: 25, cruise: 20, rocket: 19, atom: 21, hydro: 25, head: 11 };
+  const UL = { boat: 19, trade0: 22, trade1: 28, trade2: 36, war0: 30, war1: 38, war2: 28, war3: 41, war4: 31, war5: 30, fighter: 23, bomber: 33, stealth: 32, recon: 32, cargo: 32, cruise: 26, rocket: 24, atom: 24, hydro: 28, head: 14 };
   M.BUILD = Object.keys(B); M.UNITS = Object.keys(U); M.DIRS = 24;
 
   // px: device pixels per unit

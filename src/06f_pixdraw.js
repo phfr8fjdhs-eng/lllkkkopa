@@ -297,7 +297,6 @@
   D.car = function (k, dir) { return pix('car' + k + dir, () => F.car(k, dir)); };
   D.boom = function (big, f) { return pix('boom' + (big ? 40 : 16) + '/' + f, () => F.explosion(big ? 40 : 16)[f]); };
   D.splash = function (f) { return pix('splash' + f, () => F.splash()[f]); };
-  D.coin = function () { return pix('coin', () => F.gold('')); };
   // A picture as an <img> for the build bar, the build menu and the building card: the largest
   // prepared size times a whole number that fits in maxW × maxH CSS pixels, crisp on the device.
   D.iconImg = function (p, owner, maxW, maxH) {

@@ -2876,7 +2876,7 @@
           // under the veil a realm's tint at a third, no border lines (round 6: they showed the straight
           // tiles; a line pixel takes the realm's faint tint like its neighbours); over the soft edge from
           // the seen picture to this one
-          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), fc = m.fill && m.neu, ca = line ? (fc ? fillN : (al >> 2) * 0.33) : far || fc ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
+          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), fc = m.fill, ca = line ? (fc ? fillN : (al >> 2) * 0.33) : far || fc ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
           const A = a0 + (A1 - a0) * s, p0 = a0 * (1 - s) / A, p1 = A1 * s / A, q0 = p0 + p1 * (1 - f), q1 = p1 * f;
           out[i] = ((Math.round(A) << 24) | (Math.round(fb * q1 + ((c0 >>> 16) & 255) * q0) << 16) | (Math.round(fgc * q1 + ((c0 >>> 8) & 255) * q0) << 8) | Math.round(fr * q1 + (c0 & 255) * q0)) >>> 0;
         }

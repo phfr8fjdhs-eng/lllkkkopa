@@ -27,5 +27,23 @@ for (const zellen of [false, true]) for (const rough of [2, 14]) for (const mode
   if (!ok) bad++;
   console.log((ok ? 'ok   ' : 'FEHLER ') + (mode === 2 ? 'Keil     ' : 'Abschnitt') + (zellen ? ' 4×4 ' : ' Feld') + ' rau ' + rough + ' | Ziel ' + (at && at.reached ? 'nach ' + (n / 10).toFixed(0) + ' s' : 'nicht erreicht') + ', genommen ' + was + ', längster Stillstand ' + still + ' Takte | Vorschau ' + Math.round(est.reach * 100) + ' % in ' + est.secs + ' s | Weg ' + r.path.length + ' Felder, ' + ms.toFixed(1) + ' ms, #' + (h >>> 0).toString(36));
 }
+// 25.12.2026 (Lenno: «the wedge just stays there though I have lost the land it hangs on»; «much too wide»): how wide a
+// wedge really is, and that it ends within 3 s once the land behind it is lost, but not when only a part of it is
+for (const zellen of [false, true]) for (const cut of ['ganz', 'Rand']) for (const share of [0.5, 0.05]) {
+  const L = Object.assign({}, L0, { zellen: zellen, loop: null });
+  G.levelDef = ((o) => (n) => (n === 244 ? L : o(n)))(G.levelDef);
+  const g = new G.Game(G.levelMap(L), { seed: 2244, level: 244, bots: 0, nations: false, lang: true, zellen: zellen, kampf: 'grenzland', pfeile: true });
+  g.setup({ name: 'Ich', color: [208, 92, 84] });
+  while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
+  const me = g.human, foe = g.lv.foes[0], W = g.W, old = g.owner.slice(), at = g.attack(me, foe.id, me.troops * share, -1, 80 * W + 158, 2, 80 * W + 106);
+  for (let i = 0; i < 100 && at.active; i++) g.tick();
+  let wide = 0; for (let x = 112; x < 118; x++) { let c = 0; for (let y = 0; y < g.H; y++) if (g.owner[y * W + x] === me.id && old[y * W + x] !== me.id) c++; wide = Math.max(wide, c); }
+  const was = at.active;
+  for (let y = 0; y < g.H; y++) for (let x = cut === 'ganz' ? 85 : 100; x < 116; x++) if (g.owner[y * W + x] === me.id && (cut === 'ganz' || y > 90)) g.conquer(foe, y * W + x);
+  let n = 0; while (at.active && n < 60) { g.tick(); n++; }
+  const ok = was && wide > 0 && wide <= (zellen ? 12 : 7) && (cut === 'ganz' ? !at.active && n <= 30 : at.active || at.reached);
+  if (!ok) bad++;
+  console.log((ok ? 'ok   ' : 'FEHLER ') + 'Keil' + (zellen ? ' 4×4 ' : ' Feld') + ' mit ' + share * 100 + ' % Truppen, ' + wide + ' Felder breit, Land verloren: ' + cut + ' | ' + (at.active ? 'läuft weiter' : 'zu Ende nach ' + (n / 10) + ' s'));
+}
 console.log(bad ? bad + ' nicht gut' : 'alles gut');
 process.exitCode = bad ? 1 : 0;
