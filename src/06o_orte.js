@@ -34,15 +34,75 @@ G.OBEN_FNS.push(function () {
   O.build = function (kind, s, o, still) {
     o = o || {}; if (kind === 'city') { const q = city(s, o); if (still) O.still(q.p, q.meta); return q; }
     const P = sheet(kind, s, kind === 'port', !!(o.land && o.land.wood)), land = o.land, sd = o.seed | 0, r = rng(sd * 31 + 7), dir = o.dir || 0, own = o.seed !== undefined;
-    P.land = o.type | 0; P.lc = land && land.col >= 0 ? land.col : -1; P.wild = !!land;
+    P.stage = s; P.land = o.type | 0; P.lc = land && land.col >= 0 ? land.col : -1; P.wild = !!land;
     const meta = { kind: kind, s: s, dir: dir, mx: 1, my: 1, rot: 0 };
     if (own && r() < 0.5) { if (kind === 'port' && dir % 2) meta.my = P.my = -1; else meta.mx = P.mx = -1; }
     const t = r(), q4 = Math.floor(r() * 4) * Math.PI / 2; if (own && TURN[kind]) { let a = lieOf(land, 160, r, o.type | 0).a; if (meta.mx < 0) a = -a; if (TURN[kind] < 1) { a = a % (Math.PI / 2); if (a > Math.PI / 4) a -= Math.PI / 2; if (a < -Math.PI / 4) a += Math.PI / 2; meta.rot = Math.max(-TURN[kind], Math.min(TURN[kind], a)); } else meta.rot = a + q4 + (t - 0.5) * 0.3; }
     P.at(0, 0, dir * Math.PI / 2 + meta.rot, () => PL[kind](P, s, meta, o)); if (still) O.still(P, meta);
     if (meta.gates) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.gates = meta.gates.map((q) => [meta.mx * (c * q[0] - n * q[1]), meta.my * (n * q[0] + c * q[1])]); }
+    if (meta.berths) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.berths = meta.berths.map((q) => { const b = q[1] + q[2] / 2; return [meta.mx * (c * q[0] - n * b), meta.my * (n * q[0] + c * b), q[2] / 2]; }); }
     P.flip(); if (land) settle(P, land, P.land, sd, kind === 'site' ? 0 : kind === 'cloak' ? 1 : 2 + s * 0.6 + (o.mid | 0) * 2, kind);
-    return { p: P, meta: meta };
+    meta.flag = roofOf(P, own ? kind : ''); return { p: P, meta: meta };
   };
+  // where the flag of its owner flies (src/06p_rework.js, `banner`): the roof nearest the middle that holds a pole
+  function roofOf(P, kind) {
+    if (!kind || kind === 'cloak' || kind === 'site') return null; const w = P.w; let best = 1e9, at = null;
+    for (let y = 14; y < P.h - 14; y += 3) for (let x = 14; x < w - 22; x += 3) {
+      const z = P.Z[y * w + x]; if (z < 3 || z > 16) continue; const d = Math.hypot(x - P.cx, y - P.cy); if (d >= best) continue;
+      let ok = true; for (let v = -3; v <= 3 && ok; v += 3) for (let u = -3; u <= 3; u += 3) if (Math.abs(P.Z[(y + v) * w + x + u] - z) > 2.4) { ok = false; break; } if (ok) { best = d; at = [x - P.cx, y - P.cy]; }
+    }
+    return at;
+  }
+  // The land a town stands in goes on inside it (Lenno, 25.12.2026: «that they really sit in the terrain, in the forest,
+  // on a mountain, by the sea»). H: the heights: dry stone walls along the slope hold up terraces, with vines on the warm
+  // side; wood: stacks of logs, a saw bench, a raised hide at the edge of the clearing; wet: jetties with boats, a strip
+  // of beach with parasols, nets drying, a small light at the end of the longest one
+  function terraces(P, H, D, seed, T, R, wet, stop) {
+    const w = P.w, n = 2 * H.n + 1, at = (x, y) => { const u = Math.max(0, Math.min(n - 1.01, x / O.SP / H.d + H.n)), v = Math.max(0, Math.min(n - 1.01, y / O.SP / H.d + H.n)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * n + i; return (H.h[k] * (1 - a) + H.h[k + 1] * a) * (1 - b) + (H.h[k + n] * (1 - a) + H.h[k + n + 1] * a) * b; };
+    let lo = 1e9, hi = -1e9; for (let y = -R; y <= R; y += 8) for (let x = -R; x <= R; x += 8) if (x * x + y * y < R * R) { const q = at(x, y); lo = Math.min(lo, q); hi = Math.max(hi, q); }
+    if (hi - lo < stop) return 0; const st = Math.max((hi - lo) / 9, stop / 4), wall = P.tint(T === 1 ? 0xc79a63 : T === 2 ? 0x9aa6b8 : 0xb3a998, 0.25), dark = tone(wall, -0.26); let c = 0;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const i = (P.cy + y) * w + P.cx + x, d = D[i]; if (d < 1.5 || d > 20 || x * x + y * y > (R - 3) * (R - 3) || P.occ[i] || P.Z[i] > 0 || wet(x, y) || noise(x * 0.05 + 80, y * 0.05 + 80, seed + 21) < 0.36) continue;
+      const h0 = at(x, y), q = h0 / st, k = Math.floor(q); let edge = 0; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (Math.floor(at(x + a, y + b) / st) < k) edge = 1; else if (!edge && Math.floor(at(x + a, y + b) / st) > k) edge = 2;
+      if (edge === 1) { P.C[i] = hash(x, y, 31) < 0.3 ? tone(wall, 0.2) : wall; P.A[i] = 255; P.Z[i] = 1.6; c++; } else if (edge === 2) { P.C[i] = dark; P.A[i] = 255; c++; }
+      else if (T !== 2 && noise(x * 0.03 + 20, y * 0.03 + 20, seed + 22) > 0.56) { const f = (q - k) * 5; if (f - Math.floor(f) < 0.36 && hash(x, y, 33) < 0.86) { P.C[i] = [0x6f8f3c, 0x9a8f4a][T]; P.A[i] = 235; P.Z[i] = 1; } }
+    }
+    return c;
+  }
+  function woodside(P, land, D, seed, R, wet) {
+    const wood = woodIn(land), r = rng(seed * 19 + 3), w = P.w;
+    for (let i = 0, n = 0; i < 220 && n < 3 + R / 40; i++) {
+      const x = Math.round((r() - 0.5) * 2 * R), y = Math.round((r() - 0.5) * 2 * R), d = D[(P.cy + y) * w + P.cx + x]; if (Math.hypot(x, y) > R - 8 || d < 7 || d > 17 || !wood(x, y) || wet(x, y)) continue; const a = r() * 3.1; if (!P.free(x, y, 15, 9, a, 0.5)) continue; P.take(x, y, 15, 9, a);
+      const k = n++ % 3; P.at(x, y, a, () => {
+        if (k < 2) for (let j = 0; j < 4; j++) { P.rect(-5, -4 + j * 2, 10, 1.7, j % 2 ? 0x9a6b3f : 0x83572f, 1.8 + (j === 1 || j === 2 ? 1.2 : 0)); P.rect(4.4, -4 + j * 2, 1, 1.7, 0xe0bd84, 2.2 + (j === 1 || j === 2 ? 1.2 : 0)); }
+        else { P.rect(-2.6, -2.6, 5.2, 5.2, 0x7a5330, 9); P.hip(0, 0, 4.6, 4.6, 10, 0x5b6b3a); P.rect(2.6, -0.6, 5, 1.2, 0x9a6b3f, 4); }
+      });
+    }
+  }
+  function waterfront(P, land, seed, R, T, s, wet) {
+    const r = rng(seed * 23 + 9), w = P.w, ends = []; let n = 0; const most = s < 2 ? 2 : s < 5 ? 3 : 4;
+    const built = (x, y) => { for (let a = 0; a < 6.2; a += 0.5) for (const d of [8, 16, 24, 32]) { const i = Math.round(P.cy + y + Math.sin(a) * d) * w + Math.round(P.cx + x + Math.cos(a) * d); if (P.Z[i] > 1.5) return true; } return false; };
+    for (let i = 0; i < 900 && n < most; i++) {
+      const a = r() * TAU, d = r() * (R - 20); let x = Math.round(Math.cos(a) * d), y = Math.round(Math.sin(a) * d); if (wet(x, y)) continue;
+      const b = Math.floor(r() * 4) * Math.PI / 2, ux = Math.round(Math.cos(b)), uy = Math.round(Math.sin(b)); for (let k = 0; k < 15 && !wet(x + ux * 4, y + uy * 4); k++) { x += ux * 3; y += uy * 3; }   // on to the shore
+      if (!wet(x + ux * 4, y + uy * 4) || ends.some((q) => Math.hypot(q[0] - x, q[1] - y) < 26) || !built(x, y)) continue;
+      let l = 0; while (l < 60 && wet(x + ux * (l + 4), y + uy * (l + 4)) && wet(x + ux * (l + 4) - uy * 9, y + uy * (l + 4) + ux * 9) && wet(x + ux * (l + 4) + uy * 9, y + uy * (l + 4) - ux * 9)) l += 2; if (l < 34) continue;
+      const len = Math.min(l - 14, 15 + Math.floor(r() * 3) * 5, R - 4 - Math.hypot(x, y)); if (len < 12) continue; ends.push([x, y]); const first = n++ === 0;
+      P.at(x, y, b, () => {
+        P.rect(-3, -1.6, len + 3, 3.2, (u) => Math.floor(u) % 3 ? 0xc9a572 : 0xa9835a, 1.6, { occ: 1 }); for (let u = 3; u < len; u += 5) for (const sd of [-1, 1]) P.rect(u, sd * 2 - 0.5, 1, 1, 0x6b4a30, 2.4, { occ: 1 });
+        if (s >= 3 && len > 16) P.rect(len - 2.6, -7, 2.6, 14, 0xc9a572, 1.6, { occ: 1 });
+        for (let u = 7; u < len - 3; u += 7) for (const sd of [-1, 1]) if (r() < 0.75) P.boat(u, sd * 5.4, sd * Math.PI / 2, 7 + r() * 2, [0xc94b36, 0x3e6fc4, K.white, 0xd99a35, OWNER][Math.floor(r() * 5)], r() < 0.3);
+        if (first && s >= 1) { P.disc(len - 1, 0, 1.8, K.white, 8); P.disc(len - 1, 0, 1, 0xd8412f, 9); }
+      });
+    }
+    // the beach: sand where no quay is, parasols on it
+    const sea = (x, y) => { let k = 0; for (let j = -24; j <= 24; j += 8) for (let i = -24; i <= 24; i += 8) if (wet(x + i, y + j)) k++; return k > 13; };   // (no beach on a river: of 49 places round it)
+    if (T === 2) return; const sand = P.tint(K.sand, 0.12), dk = P.tint(K.sandD, 0.12); let m = 0;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const i = (P.cy + y) * w + P.cx + x; if (x * x + y * y > (R - 4) * (R - 4) || wet(x, y) || P.occ[i] || P.Z[i] > 0) continue; const e = 5 * noise(x * 0.06 + 50, y * 0.06 + 50, seed + 41) + 1.5; let near = false; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (wet(x + Math.round(a * e), y + Math.round(b * e))) near = true; if (!near || !(wet(x + 26, y) || wet(x - 26, y) || wet(x, y + 26) || wet(x, y - 26)) || !sea(x, y)) continue;
+      P.C[i] = hash(x, y, 44) < 0.12 ? dk : sand; P.A[i] = 255; if (m < 12 && hash(x, y, 45) < 0.008 && !wet(x + 3, y) && !wet(x, y + 3)) { m++; P.disc(x, y, 2.1, (dx, dy) => (Math.atan2(dy, dx) * 1.9 + 9 | 0) % 2 ? K.white : [0xd8412f, 0x3e8fc4, 0xe8b83a][m % 3], 3); }
+    }
+  }
   const wetIn = (land) => { const w = land && land.wet; if (!w) return () => false; const q = w.R, n = 2 * q + 1; return (x, y) => { const u = Math.floor(x / O.SP), v = Math.floor(y / O.SP); return u < -q || v < -q || u > q || v > q || !!w.m[(v + q) * n + u + q]; }; };
   const woodIn = (land) => { const f = land && land.wood; if (!f) return () => 0; const q = f.R, n = 2 * q + 1; return (x, y) => { const u = Math.floor(x / O.SP), v = Math.floor(y / O.SP); return u < -q || v < -q || u > q || v > q ? 0 : f.m[(v + q) * n + u + q]; }; };
   // the colours of the trees: the forest's there, else a little of the land's
@@ -118,6 +178,16 @@ G.OBEN_FNS.push(function () {
     }
     for (let j = 0, n = 0; j < 160 && n < 5; j++) { const x = Math.round((r() - 0.5) * (w - 40)), y = Math.round((r() - 0.5) * (h - 40)), i = (P.cy + y) * w + P.cx + x; if (D[i] < 9 || D[i] > 24 || S[i] < 4 || S[i] > 13) continue; const a = r() * 6.3; if (!P.free(x, y, 11, 6, a, 1)) continue; P.take(x, y, 11, 6, a); if (T === 1 || r() < 0.6) P.boat(x, y, a, 10, [OWNER, K.white, K.roofB][Math.floor(r() * 3)]); else for (let q = 0; q < 4; q++) P.disc(x + (r() - 0.5) * 9, y + (r() - 0.5) * 6, 1.3 + r() * 1.4, 0x9a968c, 1.6); n++; }
   }
+  // the water before a harbour: a red and a green buoy, a tug, fishing boats at anchor, a diving raft
+  function roads(P, seed, wet, s) {
+    const r = rng(seed * 29 + 5), w = P.w, h = P.h, most = 3 + Math.min(6, s); let n = 0;
+    for (let i = 0; i < 400 && n < most; i++) {
+      const x = Math.round((r() - 0.5) * (w - 40)), y = Math.round((r() - 0.5) * (h - 40)); let ok = P.free(x, y, 30, 22, 0, 0) && !(P.berths && P.berths.some((q) => Math.hypot(q[0] - x, q[1] - y) < q[2] + 22)); for (const [a, b] of [[-14, -10], [14, -10], [-14, 10], [14, 10], [0, 0]]) if (!wet(x + a, y + b) || P.C[(P.cy + y + b) * w + P.cx + x + a] >= 0) ok = false; if (!ok) continue;
+      const k = n++; if (k < 2) { P.disc(x, y, 2.2, k ? 0x2f9c5a : 0xd8412f, 4); P.disc(x, y, 0.9, K.white, 6); }
+      else if (k === 2 && s > 2) P.at(x, y, r() * TAU, () => { P.poly([9, 0, 5, -4, -8, -4, -9, 0, -8, 4, 5, 4], 0x2c3344, 2); P.poly([7, 0, 4, -3, -7, -3, -7, 3, 4, 3], 0xb8452f, 2.4); P.rect(-1, -2.4, 5, 4.8, K.white, 6); P.disc(-3.4, 0, 1.4, OWNER, 8); });
+      else P.boat(x, y, r() * TAU, 8 + r() * 6, [0x3e6fc4, 0xc94b36, 0x4f9a45, OWNER, 0xd99a35][Math.floor(r() * 5)], r() < 0.45);
+    }
+  }
   function settle(P, land, T, seed, bits, kind) {
     const w = P.w, h = P.h, wet = wetIn(land), r = rng(seed * 13 + 5), W = 13; let D = farOf(P, wet);
     const L = BITS[kind] || BITS.site; let n = 0; for (let i = 0; i < 260 && n < bits; i++) {   // beside the paved ground, not out in the land
@@ -129,7 +199,7 @@ G.OBEN_FNS.push(function () {
     const soil = T === 2 ? 0xd4dce8 : T === 1 ? 0xd2b27a : 0xa3966a, c0 = P.tint(soil, 0.55), c1 = P.tint(soil, 0.78);
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (P.C[i] >= 0 || d >= W || d <= 0) continue; const X = x - P.cx, Y = y - P.cy; if (wet(X, Y)) continue; const k = 1 - d / (W * (0.35 + 0.85 * noise(X * 0.09 + 70, Y * 0.09 + 70, seed + 9))); if (k <= 0) continue; P.C[i] = hash(X, Y, 8) < 0.06 ? c0 : k > 0.55 ? c0 : c1; P.A[i] = Math.round(215 * Math.min(1, k * 1.5)); }
 const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y); return X > 4 && Y > 4 && X < w - 9 && Y < h - 9; };
-    if (kind === 'port' && land.wet && T !== 2) shore(P, D, seed, wet, T);
+    if (kind === 'port' && land.wet) { if (T !== 2) shore(P, D, seed, wet, T); roads(P, seed, wet, P.stage); }
     if (FENCED[kind]) fence(P, D, wet);
     clearing(P, land, D, seed, P.tint(G0[T][0], 0.8), c0, at); grow(P, land, T, seed, (x, y) => at(x, y) && D[Math.round(P.cy + y) * w + Math.round(P.cx + x)] > 2.6, 1, D);
   }
@@ -165,7 +235,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
   };
 
   // ---------------------------------------------------------------- air base
-  PL.airfield = function (P, s, M) {
+  PL.airfield = function (P, s, M, o) {
     const hw = P.W2 - 4, rw = s === 0 ? 16 : s < 5 ? 20 : 24, two = s >= 6;
     const strip = (y, w, dirt) => {
       if (dirt) { P.rect(-hw, y - w / 2, 2 * hw, w, (u, v) => { const q = noise(u * 0.12, v * 0.25, 3); return Math.abs(v - y) > w / 2 - 1.5 && q < 0.5 ? -1 : q > 0.62 ? 0xc3a779 : q < 0.3 ? 0xa98d60 : 0xb69a6c; }, 0, { occ: 1 }); for (let x = -hw + 6; x < hw - 4; x += 16) for (const e of [y - w / 2, y + w / 2 - 1.5]) P.rect(x, e, 3, 1.5, K.white, 0.5); return; }
@@ -205,6 +275,27 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 5) for (let i = 0; i < Math.min(3, s - 4); i++) P.at(hw - 9, ay0 - 14 + i * 21, Math.PI / 2, () => { P.hangar(0, 0, 15, 17, 6, 0x6ba04a, false); P.rect(-6, 8.5, 12, 3, K.conc2, 0); });
     if (s >= 8) for (const x of [-hw * 0.72, -hw * 0.17, hw * 0.33]) { P.rect(x - 15, 26, 30, 17, K.conc, 0, { occ: 1 }); P.hangar(x, 33, 22, 14, 7, 0x4b5164); }
     if (s >= 1) for (const [x, y] of [[jx + 20, ay1 - 4], [ax0 + 30, ay1 - 4]].slice(0, s >= 4 ? 2 : 1)) P.truck(x, y, 0, K.yel, 9);
+    // the other side of the runway: every field its own (Lenno, 25.12.2026: «more RNG, more beautiful»): a loop with earth
+    // shelters, a row of helicopters, a fire station, an old plane on show, a store of bombs, a windsock
+    if (o && o.seed !== undefined && s >= 1) {
+      const R = rng((o.seed | 0) * 41 + 13), L = ['loop', 'heli', 'fire', 'show', 'bombs', 'beacon'], y0 = two ? y2 / 2 + 1 : rw / 2 + 24, used = []; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), q = L[i]; L[i] = L[j]; L[j] = q; }
+      const W = { loop: 74, heli: 62, fire: 34, show: 26, bombs: 44, beacon: 18 }, stop = Math.min(5, 1 + Math.ceil(s / 2)); let n = 0;
+      if (!two) P.dash(-hw + 30, rw / 2 + 5, hw - 30, rw / 2 + 5, 1, K.yel, 1, 13, 0.4);
+      for (const k of L) {
+        const w = W[k]; if (n >= stop || (two && k === 'loop')) continue;
+        for (let i = 0; i < 24; i++) {
+          const x = Math.round((R() - 0.5) * 2 * (hw - w / 2 - 6)); if (used.some((q) => Math.abs(q[0] - x) < (q[1] + w) / 2 + 5) || (two && cx.some((c) => Math.abs(c - x) < w / 2 + 6)) || (s >= 8 && [-hw * 0.72, -hw * 0.17, hw * 0.33].some((c) => Math.abs(c - x) < w / 2 + 18))) continue;
+          used.push([x, w]); n++;
+          if (k === 'loop') { taxi(x - 32, rw / 2, x - 26, y0 + 8); taxi(x - 26, y0 + 8, x + 26, y0 + 8); taxi(x + 26, y0 + 8, x + 32, rw / 2); tline(x - 26, y0 + 8, x + 26, y0 + 8); for (const u of [-20, 0, 20]) { P.rect(x + u - 6, y0 + 10, 12, 7, K.conc2, 0, { occ: 1 }); P.hangar(x + u, y0 + 20, 16, 13, 6, 0x6ba04a, false); } }
+          else if (k === 'heli') { P.rect(x - 30, y0 - 9, 60, 18, K.conc, 0, { occ: 1 }); for (const u of [-20, 0, 20]) { P.pad(x + u, y0, 8); if (R() < 0.7) P.heli(x + u, y0, R() * 6.2, 14, R() < 0.5 ? K.olive : K.steelL); } }
+          else if (k === 'fire') { P.rect(x - 16, y0 - 9, 32, 18, K.conc, 0, { occ: 1 }); P.flat(x, y0 + 4, 28, 9, 6, 0xb8452f, { rim: K.white }); P.rect(x + 9, y0 + 1, 4, 4, K.white, 13); for (const u of [-9, 0, 9]) P.truck(x + u, y0 - 5, -Math.PI / 2, K.red, 9); }
+          else if (k === 'show') { P.disc(x, y0, 11, K.conc2, 0, { occ: 1 }); P.disc(x, y0, 9, P.tint(K.grassL, 0.3), 0); P.jet(x, y0, -0.8, 15, OWNER, 3); for (const u of [-1, 1]) P.tree(x + u * 11, y0 + 8, 2.6, P.land); }
+          else if (k === 'bombs') for (const u of [-13, 0, 13]) { P.disc(x + u, y0, 6.6, P.tint(K.grassD, 0.5), 3, { occ: 1 }); P.rect(x + u - 3, y0 - 1.6, 6, 3.4, 0x5a6473, 4); }
+          else { P.disc(x, y0, 6, K.conc, 0, { occ: 1 }); P.rect(x - 1.4, y0 - 1.4, 2.8, 2.8, K.red, 12); P.sock(x + 6, y0 - 6); }
+          break;
+        }
+      }
+    }
     // the road and cars behind the terminal, trees round the rim
     if (s >= 3) { P.road([ax1 - 40, ay0 - 28, ax1 + 8, ay0 - 28], 6, { dash: false }); for (let i = 0; i < 7; i++) P.at(ax1 - 36 + i * 5.4, ay0 - 28, Math.PI / 2, () => P.rect(-2.2, -1.4, 4.4, 2.8, [K.white, 0x3e6fc4, K.red, K.navy, K.yel, K.white, 0x3e6fc4][i], 1.6)); }
     P.trees(26 + s * 5, -P.W2, -P.U, P.W2, ay0 - 6, 31 + s, 0, 4); P.trees(10 + s * 3, -P.W2, rw / 2 + 4, P.W2, P.D + 4, 57 + s, 0, 3.6);
@@ -622,10 +713,10 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     for (let i = 0; i < 60 + s * 8; i++) { const a = r() * TAU, d = R * (0.5 + r() * 0.48), x = Math.cos(a) * d, y = Math.sin(a) * d; if (d < R - 6 && P.C[Math.floor(P.cy + y) * P.w + Math.floor(P.cx + x)] >= 0 && r() < 0.3 && P.free(x, y, 9, 7, 0, 1)) { const a2 = L0.a + (r() < 0.5 ? 0 : Math.PI / 2); P.take(x, y, 9, 7, a2); home(x, y, 9, 7, a2); } }
     if (land) wild(2.4); else P.trees(T === 1 ? 20 + s * 4 : 40 + s * 14, -R * 0.94, -R * 0.94, R * 0.94, R * 0.94, 5 + s + seed, T, T === 1 ? 4 : 3.5);
     return end();
-    function wild(thin) { const D = farOf(P, wetAt); if (s < 2) yards(P, D, seed, gr, wetAt); const at = (x, y) => { const q = R * (0.86 + 0.26 * (noise(x * 0.04 + 60, y * 0.04 + 60, seed) - 0.5)); return x * x + y * y < q * q; }; clearing(P, land, D, seed, gr[0], gr[1], at); grow(P, land, T, seed, at, thin, D); }
+    function wild(thin) { const D = farOf(P, wetAt); if (s < 2) yards(P, D, seed, gr, wetAt); const at = (x, y) => { const q = R * (0.86 + 0.26 * (noise(x * 0.04 + 60, y * 0.04 + 60, seed) - 0.5)); return x * x + y * y < q * q; }; clearing(P, land, D, seed, gr[0], gr[1], at); if (H) terraces(P, H, D, seed, T, R, wetAt, O.STEEP * 1.6); if (land.wood && T !== 1) woodside(P, land, D, seed, R, wetAt); if (wet) waterfront(P, land, seed, R, T, s, wetAt); grow(P, land, T, seed, at, thin, D); }
     function end() {
       for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { const i = y * P.w + x; if (P.C[i] >= 0 && P.Z[i] === 0) { const dx = x - P.cx, dy = y - P.cy; if (wetAt(dx, dy) && P.occ[i] !== 1) P.C[i] = -1; else if (dx * dx + dy * dy > (R + 1) * (R + 1)) P.C[i] = -1; } }
-      return { p: P, meta: M };
+      M.flag = land ? roofOf(P, 'city') : null; return { p: P, meta: M };
     }
   }
   function oval(a, b, n) { const q = []; for (let i = 0; i < n; i++) q.push(Math.cos(i / n * TAU) * a, Math.sin(i / n * TAU) * b); return q; }

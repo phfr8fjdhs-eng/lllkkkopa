@@ -229,6 +229,47 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 270, date: '27.12.2026', title: 'Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben', lang: true, pixel: true, fog: false,
+      text: 'Am Hang stützen Steinmauern Terrassen mit Reben, im Wald liegen Holzstapel und steht ein Hochsitz, am Meer gibt es Stege mit Booten und einen Strand. Jeder Flugplatz hat neben der Piste etwas anderes: Unterstände, Helikopter, Feuerwehr, ein altes Flugzeug. Vor dem Hafen liegen Bojen, Schlepper und Fischerboote. Auf jedem Ort und jedem Kriegsschiff weht die kleine Flagge des Besitzers. Zoome nah hinein.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 30, 45, 5], [3.5, 60, 20, 8], [UT.CITY, 92, 45, 12], [UT.PORT, 118, 43, 10], [UT.CITY, 146, 22, 6], [3.5, 172, 34, 14], [UT.CITY, 200, 14, 5], [UT.CITY, 210, 30, 14], [UT.PORT, 240, 43, 20], [3.5, 262, 16, 5], [UT.CITY, 280, 38, 8]] },
+      foes: [{ name: 'Südküste', flag: 'NO', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 170, 14], [UT.CITY, 210, 172, 6]] }],
+      allow: ALL, quest: none, events: [[0, function (Q) { Q.ship(Q.me, 130, 74, 0); Q.ship(Q.me, 150, 70, 1); Q.ship(Q.me, 176, 74, 4); }]]
+    },
+    {
+      n: 269, date: '27.12.2026', title: 'Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts', lang: true, pixel: true,
+      text: 'Abfangjäger steigen ruhig auf, schiessen aus der Entfernung eine Lenkrakete ab und drehen in einer kleinen Kurve nach Hause. Flugzeuge bremsen nicht mehr abrupt, sie rechnen ihre Landung voraus, auch auf dem Träger. Beim Steigen und Sinken ändert sich die Grösse nur wenig. Raketen heben langsam ab, werden schneller und ziehen eine schmale Rauchfahne. Schau zu, oder starte selbst eine.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 176, 26, 15], [UT.SILO, 120, 26, 20], [UT.CITY, 90, 28, 9], [UT.CITY, 210, 26, 14]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[3.5, 150, 172, 20], [UT.CITY, 190, 184, 20], [UT.CITY, 100, 180, 20]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; Q.ship(Q.me, 140, 74, 3); }]],
+      loop: [3, 7, function (Q, k) {
+        const foe = Q.foe[0]; if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        if (k % 2 === 0) Q.fire(foe, UT.BOMBER, k % 4 ? 210 : 90, 27); else Q.fire(Q.me, UT.BOMBER, k % 4 === 1 ? 190 : 100, 183);
+        if (k % 3 === 1) Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.ATOM, 150, 172);
+      }]
+    },
+    {
+      n: 268, date: '27.12.2026', title: 'Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt', lang: true, pixel: true, fog: false,
+      text: 'Schiffe kurven nicht mehr herum. Flugzeugträger und U-Boote bleiben, wo du sie hinschickst, die anderen ziehen langsame Runden. Folgt ein Schiff einem anderen, hat es einen festen Platz und fährt im gleichen Tempo mit, niemand liegt mehr auf dem anderen. Ein Schlachtschiff schiesst jetzt eine starke Rakete statt vieler kleiner, und sie trifft den Rumpf. Kommt ein Gegner nahe, feuert die Bordkanone. Schicke den Träger irgendwohin und schau zu.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 25], [UT.CITY, 120, 28, 9]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.PORT, 150, 157, 20], [UT.CITY, 170, 184, 6]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 72, 3); for (const q of [[124, 68, 0], [136, 68, 0], [130, 62, 2], [122, 76, 1], [138, 76, 4]]) Q.ship(Q.me, q[0], q[1], q[2]);
+        const W = Q.me.units.filter(function (u) { return u.type === UT.WARSHIP; }), L = W.find(function (u) { return u.cls === 3; });
+        if (L) Q.g.followShip(Q.me, W.map(function (u) { return u.id; }), L.id);
+        Q.ship(Q.me, 214, 70, 1); Q.ship(Q.me, 206, 62, 0);
+      }]],
+      loop: [4, 16, function (Q, k) {
+        const L = Q.me.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3 && u.active; }), foe = Q.foe[0];
+        if (L) Q.g.moveWarship(Q.me, 74 * Q.g.W + (k % 2 ? 100 : 170), L.id);
+        if (foe && foe.units.filter(function (u) { return u.type === UT.WARSHIP; }).length < 2) { Q.ship(foe, 212, 78, 0); Q.ship(foe, 226, 84, 1); }
+      }]
+    },
+    {
       n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, pixel: true, fog: false,
       text: 'Vor jedem Namen auf der Karte steht jetzt eine Flagge, auch in der Rangliste und in der Länderkarte. Beim Namen eingeben wählst du eine von 178 Ländern oder machst eine eigene: Muster, drei Farben und ein Zeichen. Mit «Zufall» bekommst du irgendeine. Spielst du mit Freunden, sehen alle die Flaggen der anderen. Weit weg, wo kein Name mehr Platz hat, bleibt die kleine Flagge.',
       map: BELTS,
@@ -238,8 +279,8 @@
       allow: ALL, quest: none, events: []
     },
     {
-      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
-      text: 'Alle Zeichen für Gebäude, Schiffe und Flugzeuge sind neu gezeichnet, auf der Karte und in der Bauleiste. Jede Art hat ihren eigenen Umriss, den man auch klein sofort erkennt. Unten im Zeichen siehst du den Boden: Sand, Wiese, Wald, Berg oder Schnee. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
+      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen in der Bauleiste, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
+      text: 'In der Bauleiste und im Menü hat jede Art ihren eigenen Umriss, schwarz-weiss und auch klein gut zu erkennen. Auf der Karte bleiben die gewohnten Zeichen. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
       map: BELTS,
       me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 44, 12, 12], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 74, 14, 22], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 100, 16, 6], [UT.DEFENSE, 124, 32, 5], [4.5, 126, 12, 6], [UT.CITY, 150, 20, 40], [4.7, 152, 36, 5], [UT.CITY, 176, 14, 6], [UT.FACTORY, 178, 34, 14], [UT.SILO, 202, 16, 16], [UT.SAM, 204, 34, 9], [UT.PORT, 228, 43, 16], [3.5, 230, 16, 14], [4.5, 254, 32, 9], [UT.DEFENSE, 256, 12, 7], [UT.CITY, 280, 24, 18]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30]] }],

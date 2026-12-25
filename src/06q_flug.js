@@ -63,7 +63,7 @@
   function plan(g, u, s) {
     const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), home = u.leg === 1 || cargo, r = (home ? Math.min(RAD[u.type] * S, 2.2 * S + u.dist * 0.2) : Math.min(RAD[u.type] * S, u.dist * 0.16)) + 1e-6;
     const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home };
-    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S; w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
+    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && (Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S || (s.w && s.w.off)); w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
     if (home && isField(to)) {   // a runway from the side it comes from, unless that costs a loop more than the other end
       const take = function (d) { w.dn = ground(g, to, true, d); w.in = w.dn.run + Math.min(FINAL * S, 3 * S + u.dist * 0.2); w.b = ahead(w.dn, -w.in); w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); return w.d[5]; };
       w.dg = to; const l = take(dx); if (to.type !== UT.WARSHIP && take(-dx) > l * 0.75) take(dx);
@@ -96,7 +96,7 @@
     else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
     const p = placeOn(g, w, q), h = headOf(g, w, q, p);
     s.h = h; s.x = p.x; s.y = p.y;
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (9 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (13 * S)) : u.type === UT.CARGO ? smooth((all - q) / (9 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return placeOn(g, w, q - k); } };
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return placeOn(g, w, q - k); } };
   };
   // Planes whose unit has landed in the simulation but that are still coming in on the screen: draw(u) for each.
   // Only those that were in sight at the end and were not shot down
@@ -135,15 +135,19 @@
     }
     const q = HIT.prog, lift = F.lift ? F.lift(n, q) : 0; return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - lift, h: Math.atan2(n.dy - n.sy, n.dx - n.sx) };
   }
+  // 27.12.2026 (Lenno: «it need not fly up right behind it; it may shoot something homing from a distance»): FIRE: how far
+  // off it lets its missile go (fields of OpenFront's map), FLY: the missile's flight, ticks. Then it breaks off in an
+  // arc towards home (OFF: its radius) while the missile finds its own way
+  const FIRE = 21, FLY = 11, OFF = 12;
   function planHunt(g, u, s, n, alpha, now) {
     const S = g.S || 1, f = homeOf(g, u, s), old = s.w && s.w.hunt ? s.w : null, gone = Math.hypot(u.x - u.sx, u.y - u.sy), T = chase(g, u, n), E = then(g, n, T, alpha, now), bomb = n.type === UT.BOMBER, fresh = !old && gone < 14 * S && isField(f);
-    const w = { hunt: true, of: n, nleg: n.leg || 0, up: null, dn: null, run: 0, in: 0, v: u.speed, end: E, v0: old ? s.sp || u.speed : 0, flown: old ? s.q || 0 : 0, t0: fresh ? g.ticks - gone / u.speed : g.ticks + alpha }; w.T = Math.max(1, g.ticks + T - w.t0);
+    const w = { hunt: true, of: n, nleg: n.leg || 0, up: null, dn: null, run: 0, in: 0, v: u.speed, end: E, v0: old ? s.sp || u.speed : 0, flown: old ? s.q || 0 : 0, t0: fresh ? g.ticks - gone / u.speed : g.ticks + alpha }; w.T = Math.max(1, g.ticks + T - w.t0); w.fly = Math.min(FLY, w.T * 0.5); w.T -= w.fly;   // (T: when it fires)
     if (fresh) { w.up = ground(g, f, false, E.x - u.sx); w.ug = f; w.a = w.up; w.run = w.up.run + 3 * S; } else w.a = { x: s.x === undefined ? u.x : s.x, y: s.y === undefined ? u.y : s.y, h: s.h === undefined ? Math.atan2(E.y - u.y, E.x - u.x) : s.h };
     w.o = ahead(w.a, w.run); let best = 1e9;
     for (const r of [4.5, 3.4, 2.5]) {
       // the places to fire from: behind it, astern to either side, abeam; the front only at a price
-      for (const k of bomb ? [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2] : [0]) {
-        const h = E.h + k, b = { x: E.x - Math.cos(h) * (bomb ? 8 : 4.6) * S, y: E.y - Math.sin(h) * (bomb ? 8 : 4.6) * S, h: h }, d = dubins(w.o, b, r * S), l = d[5] * (1 + 0.12 * Math.abs(k)) + (4.5 - r) * 5 * S; if (l < best) { best = l; w.r = r * S; w.d = d; w.b = b; }
+      for (const k of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]) {
+        const h = E.h + k, b = { x: E.x - Math.cos(h) * FIRE * S, y: E.y - Math.sin(h) * FIRE * S, h: h }, d = dubins(w.o, b, r * S), l = d[5] * (1 + 0.12 * Math.abs(k)) + (4.5 - r) * 5 * S; if (l < best) { best = l; w.r = r * S; w.d = d; w.b = b; }
       }
       if (w.run + w.d[5] < 1.5 * u.speed * w.T) break;
     }
@@ -151,16 +155,25 @@
   }
   function hunt(g, u, alpha, s, now) {
     const S = g.S || 1, n = u.target; let w = s.w;
-    if (n && n.active && (!w || !w.hunt || w.of !== n || (w.nleg !== (n.leg || 0) && s.q > w.run))) w = s.w = planHunt(g, u, s, n, alpha, now);
-    if (!w || !w.hunt) { const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, h = s.h || 0; return { x: x, y: y, a: h, up: 1, dn: 1, gun: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: x - Math.cos(h) * k, y: y - Math.sin(h) * k }; } }; }
+    if (n && n.active && (!w || !w.hunt || w.of !== n || (w.nleg !== (n.leg || 0) && s.q > w.run && !w.off))) w = s.w = planHunt(g, u, s, n, alpha, now);
+    if (!w || !w.hunt) { const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, h = s.h || 0; return { x: x, y: y, a: h, up: 1, dn: 1, shot: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: x - Math.cos(h) * k, y: y - Math.sin(h) * k }; } }; }
     const t = g.ticks + alpha - w.t0, k = Math.max(0, t / w.T), all = w.len; let q;
-    if (k >= 1) q = all + (t - w.T) * w.v;   // (a moment later than reckoned: straight on)
-    else if (w.up) q = late(k * all, all * 0.4, all);
+    if (k >= 1) {   // it has fired: round towards home, from the speed it has to its cruise
+      if (!w.off) { const e = placeOn(g, w, all), h = headOf(g, w, all - 0.2 * S, e), f = homeOf(g, u, s), m = f ? norm(Math.atan2(f.y - e.y, f.x - e.x) - h) : Math.PI; w.off = { x: e.x, y: e.y, h: h, turn: m || 1e-3, v: Math.max(w.v * 0.6, Math.min(2 * w.v, s.sp || w.v)) }; }
+      const tt = t - w.T; q = all + 0.75 * w.v * tt + (w.off.v - 0.75 * w.v) * 5 * (1 - Math.exp(-tt / 5));
+    } else if (w.up) q = late(k * all, all * 0.4, all);
     else { const v0 = Math.min(w.v0, 1.8 * all / w.T); q = v0 * t + (all - v0 * w.T) * k * k; }
-    const p = placeOn(g, w, q), h = headOf(g, w, Math.min(q, all), p); if (s.at !== undefined && t > s.at) s.sp = Math.max(0, (q - (s.q || 0)) / (t - s.at)); s.at = t; s.q = q;
+    // the point of the way at q; past its end on the arc away
+    const spot = function (q) {
+      if (!w.off || q <= all) return placeOn(g, w, q);
+      const o = w.off, r = OFF * S, d = q - all, s1 = o.turn > 0 ? 1 : -1, a = Math.min(d / r, Math.abs(o.turn)), e = d - a * r, h = o.h + s1 * a;
+      return { x: o.x + s1 * r * (Math.sin(h) - Math.sin(o.h)) + Math.cos(h) * e, y: o.y - s1 * r * (Math.cos(h) - Math.cos(o.h)) + Math.sin(h) * e, h: h };
+    };
+    const p = spot(q), h = w.off ? p.h : headOf(g, w, Math.min(q, all), p); if (s.at !== undefined && t > s.at) s.sp = Math.max(0, (q - (s.q || 0)) / (t - s.at)); s.at = t; s.q = q;
     if (s.sp > 3 * w.v) s.sp = 3 * w.v; s.x = p.x; s.y = p.y; s.h = h;
-    let gun = null; if (n && n.active && n.type !== UT.BOMBER && F.aim) { const T = F.aim(n, alpha, g); if (w.T - t < 9 && Math.hypot(T.x - p.x, T.y - p.y) < 13 * S && Math.abs(norm(Math.atan2(T.y - p.y, T.x - p.x) - h)) < 0.9) gun = T; }
-    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (7 * S)) : 1, dn: 1, gun: gun, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, at: function (k) { return placeOn(g, w, q - k); } };
+    let shot = null; const k1 = (t - w.T) / w.fly;
+    if (n && n.active && w.off) { const B = n.type === UT.BOMBER ? P.get(n) : F.aim ? F.aim(n, alpha, g) : null; if (B && B.x !== undefined) shot = { x0: w.off.x, y0: w.off.y, h: w.off.h, x: B.x, y: B.y, k: Math.min(1, k1) }; }
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (18 * S)) : 1, dn: 1, shot: shot, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, at: function (k) { return spot(q - k); } };
   }
 
   // ---------------------------------------------------------------- rockets
@@ -173,11 +186,11 @@
       if (!m && u.owner && u.owner.units && G.Rework.tube) for (const w of u.owner.units) if (w.type === UT.WARSHIP && w.active && Math.abs(w.x - u.sx) + Math.abs(w.y - u.sy) < 12 * (g.S || 1)) { m = { x: 0, y: 0, silo: true, hold: Math.min(1.3, 0.045 * u.dist / u.speed), ship: w }; M.set(u, m); break; }
       if (m) { const q = G.Rework.tube(g, m.ship, u, away); m.x = q.x - u.sx; m.y = q.y - u.sy; return m; }
     }
-    const v = g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)), q = v && v.type === UT.SILO && !v.cls && G.Rework.muzzle ? G.Rework.muzzle(g, v, u) : null;
+    const v = g.structAt && g.structAt.get(Math.round(u.sy) * g.W + Math.round(u.sx)), q = v && v.type === UT.SILO && !v.cls && G.Rework.hole ? G.Rework.hole(g, v, u) : null;
     if (q || !v || !G.Rework.near) { m = { x: q ? q[0] : 0, y: q ? q[1] : 0, silo: !!q }; M.set(u, m); return m; }
     return NONE;
   };
   const NONE = { x: 0, y: 0, silo: false };
   F.rise = function (u, prog, hold) { if (hold) { const p0 = hold * 10 * u.speed / u.dist; prog = prog < p0 ? 0 : (prog - p0) / (1 - p0); } return rise(u, prog); };
-  const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.3, u.speed * 26), d = prog * all, w = Math.max(0, 1 - prog / 0.35); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) / all; };
+  const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.3, u.speed * 26), d = prog * all, w = Math.max(0, 1 - prog / 0.35); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) * (1 - Math.exp(-0.9 * d / a) * w * w) / all; };   // (27.12.2026: the last factor: it lifts off slowly, as a heavy rocket does)
 })();

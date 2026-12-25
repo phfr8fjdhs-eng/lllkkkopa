@@ -172,6 +172,21 @@
   }
 
   // ---------------------------------------------------------------- ships: what moves on them
+  // The close-in guns (a Phalanx, a heavy machine gun): only shown, the hits are the game's. They turn to what comes
+  // near, boats before all, and fire short bursts: rounds as bright dashes, a flicker at the muzzle, spray at the end
+  const CIWS = { war0: [[16.6, 0], [-14.8, 0]], war1: [[-27, -5], [-27, 5]], war4: [[-3.6, 0], [14, 0]] }, NEAR = 26;
+  function closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now) {
+    const tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, dx = tg ? ((tg.vx === undefined ? tg.x : tg.vx) - u.vx) / g.S : 0, dy = tg ? ((tg.vy === undefined ? tg.y : tg.vy) - u.vy) / g.S : 0, d = Math.hypot(dx, dy), on = !!tg && d < NEAR && tg.type !== UT.CITY, S = state(u);
+    CIWS[kind].forEach(function (q, i) {
+      const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
+      thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
+      const t = (now + u.id * 517 + i * 1300) % 2600; if (!on || t > 620 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
+      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = '#ffe2a0'; ctx.beginPath();
+      const m = Math.max(7, Math.min(22, Math.round(L / (13 * U)))); for (let k = 0; k < m; k++) { const f = (now / 420 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 420 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
+      if (rnd(Math.floor(now / 45), i) > 0.4) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
+      puff(ctx, x + c * L + (rnd(Math.floor(now / 90), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 90), 4) - 0.5) * 7 * U, 2.4, 0.5, 0, U, dpr); ctx.globalAlpha = g0;
+    });
+  }
   const BAR = { war0: [6, 0], war1: [13, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
     const far = farOf(zz), al0 = ctx.globalAlpha;
@@ -195,7 +210,8 @@
     }
     if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
-    if (kind === 'war4') for (const q of [-3.6, 14]) thing(ctx, 'ciws', X(q, 0), Y(q, 0), a + Math.sin(now / 2600 + u.id + q) * 1.2, 32, null, U * 0.7, dpr);
+    if (kind === 'war0' || kind === 'war1' || kind === 'war4') closeGuns(ctx, g, u, kind, X, Y, a, U, dpr, zz, now);
+    if (U > 0.42 && kind !== 'war2') banner(ctx, p, X(-l * 0.46, 0), Y(-l * 0.46, 0), U * 0.8, dpr, now + u.id * 311);
     ctx.imageSmoothingEnabled = true;
     return L;
   };
@@ -236,7 +252,7 @@
   function parked(ctx, g, f, x, y, a, zz, dpr, now) {
     const h = f && f.hold; if (!h) return; if (now - h.seen < 120) return;
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
-    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * 0.55; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
+    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * R.LOW; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }
   W.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     const k = farOf(zz), al = ctx.globalAlpha; if (k < 1) { sign(ctx, PL[u.type] || 'fighter', u.owner, x, y, fl.a, dpr, 1 - k); if (k <= 0) return 0; ctx.globalAlpha = al; }
@@ -261,7 +277,7 @@
   // where a rocket leaves its silo: a cruise or short-range missile the truck on its yard (raised at its tail),
   // the great ones the holes in turn; kept, so that lid, truck, smoke and rocket belong together
   const TEL = UT ? new Set([UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO]) : new Set();
-  W.muzzle = function (g, v, u) {
+  W.hole = function (g, v, u) {
     const S = state(v), M = S.last && S.last.meta; if (!M || !M.silos) return null;
     const tel = !!M.tel && TEL.has(u.type), i = tel ? 0 : (S.hole || 0) % M.silos.length, q = tel ? [M.tel[0] - 10 * (M.mx || 1), M.tel[1]] : M.silos[i]; if (!tel) S.hole = i + 1;
     const F = S.fire || (S.fire = []); F.push({ tel: tel, i: i, at: g.ticks - Math.round(u.prog * u.dist / u.speed) }); if (F.length > 12) F.shift();
@@ -331,6 +347,16 @@
   // the pictures of the buildings in view asked for ahead, while the page still shows the signs (U as it will be near)
   W.ahead = function (g, L, unit, dpr) { let n = 0; for (const u of L) { const kind = G.PixDraw.kindOf(u); if (!kind || !W.has(kind)) continue; const ty = G.pixCityType(u); if (ty < 0 && kind === 'city') continue; if (!want(g, u, kind, unit / O.SP, dpr, ty, kind === 'city' || kind === 'port' ? G.PixWorld.cityWet(u) : null) && ++n > 6) return; } };
 
+  // a small flag on its pole, seen a little from the side: the cloth in five strips that wave; the country's own flag,
+  // else the owner's colour
+  function banner(ctx, p, x, y, U, dpr, now) {
+    if (!p) return; const h = Math.max(4.5, Math.min(13, 7.5 * U)), w = h * 1.45, top = y - h * 1.7, px = 1 / dpr, g0 = ctx.globalAlpha, F = G.Flaggen, pic = F && F.has(p.flag) ? F.pic(p.flag, h * dpr) : null;
+    ctx.globalAlpha = g0 * 0.3; ctx.strokeStyle = '#1c183e'; ctx.lineWidth = Math.max(px, h * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + h * 0.9, y + h * 0.8); ctx.stroke(); ctx.globalAlpha = g0;
+    ctx.strokeStyle = '#eef1f4'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, top); ctx.stroke();
+    const n = 5, sw = w / n; if (!pic) ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')';
+    for (let i = 0; i < n; i++) { const d = Math.sin(now / 330 - i * 1.05) * h * 0.028 * (i + 0.4), a = x + i * sw; if (pic) ctx.drawImage(pic, pic.width * i / n, 0, pic.width / n, pic.height, a, top + d, sw + px * 0.6, h); else ctx.fillRect(a, top + d, sw + px * 0.6, h); }
+  }
+  W.banner = banner;
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
   // S-400's turning one, a Minuteman's lid sliding off, a Topol's container rising while it is armed, quay
   // cranes with their trolleys, a lighthouse, a submarine slipping out of its pen, helicopters on their pads
@@ -344,6 +370,7 @@
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
     if (kind === 'airfield') planes(); else if (kind === 'port' && M.berths) ships();
     if (e0.f > 2) return;   // (far off: only what is there, nothing that moves)
+    if (M.flag && U > 0.3) banner(ctx, p, x + M.flag[0] * U, y + M.flag[1] * U, U, dpr, now + id * 311);
     if (kind === 'site') {
       if (M.crane) T('jib', M.crane[0], M.crane[1], Math.sin(now / 3100 + id) * 1.3 + 2.6, 48);
       if (near) smoke(-8, 4, 3.4, 1, 3800, 0.3);

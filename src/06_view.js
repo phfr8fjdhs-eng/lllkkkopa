@@ -5065,24 +5065,22 @@
   // An interceptor. The simulation flies it along the ground to the point under the bomb; the
   // picture lifts it as it goes, so that it climbs from the launcher to the bomb up in its arc and
   // meets it there instead of chasing its shadow.
-  // «Rework»: a battleship fires its missiles in pairs out of the launchers between its funnels: up slowly in their
-  // own smoke, apart to both sides and together again on the target. The simulation knows one, flying straight.
+  // «Rework»: a battleship's missile (27.12.2026, Lenno: «they come out somewhere, they fire far too many»): one at a
+  // time out of the launcher that turns to it, up slowly in its own smoke, over in one calm bend and down on the hull
+  // as it is shown. The simulation knows it flying straight.
   const PAIR = new WeakMap(), PAIRT = { type: UT.CRUISE, mk: UT.CRUISE };
   View.prototype.drawShipMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     const sh = u.ship, tg = u.target; if (!tg) return;
     let m = PAIR.get(u);
     if (!m) {
-      m = { x: u.sx, y: u.sy, t: now, s: u.id & 1 ? 1 : -1, two: { owner: u.owner, id: u.id + 0.5 } }; PAIR.set(u, m);
+      m = { x: u.sx, y: u.sy, t: now, s: u.id & 1 ? 1 : -1 }; PAIR.set(u, m);
       if (sh && sh.active) { gunTip(g, sh, z, ox, oy, tg.x, tg.y, TIP); m.x = (TIP.x - ox) / z - 0.5; m.y = (TIP.y - oy) / z - 0.5; RL.fired(sh, now); }
     }
     const all = Math.hypot(tg.x - u.sx, tg.y - u.sy) || 1, pr = within(Math.hypot(u.px + (u.x - u.px) * alpha - u.sx, u.py + (u.y - u.py) * alpha - u.sy) / all, 0, 1), S = g.S || 1;
-    const tx = tg.vx === undefined ? tg.x : tg.vx, ty = tg.vy === undefined ? tg.y : tg.vy, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.15, 8 * S), up = Math.min(d * 0.1, 6 * S);
-    for (let i = 0; i < 2; i++) {
-      const q = (pr - i * 0.1) / (1 - i * 0.1); if (q <= 0) continue;
-      const e = q * q * (1.6 - 0.6 * q), a = Math.sin(Math.PI * Math.pow(e, 0.8)), b = a * bow * (i ? -m.s : m.s);
-      samTrack(i ? m.two : u, PAIRT, m, m.x + dx * e - dy / d * b, m.y + dy * e + dx / d * b - a * up);
-    }
-    const k = (now - m.t) / 1000; if (k < 1.4 && z * S > 3) RL.plume(ctx, (m.x + 0.5) * z + ox, (m.y + 0.5) * z + oy, z * S * 0.32, k * 2, 1, false);
+    const tx = tg.vx === undefined ? tg.x : tg.vx, ty = tg.vy === undefined ? tg.y : tg.vy, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.05, 3 * S) * m.s, up = Math.min(d * 0.14, 7 * S);
+    const e = pr * pr * (1.7 - 0.7 * pr), a = Math.sin(Math.PI * Math.pow(e, 0.7));
+    samTrack(u, PAIRT, m, m.x + dx * e - dy / d * bow * a, m.y + dy * e + dx / d * bow * a - a * up);
+    const k = (now - m.t) / 1000; if (k < 2.2 && z * S > 3) RL.plume(ctx, (m.x + 0.5) * z + ox, (m.y + 0.5) * z + oy, z * S * 0.3, k * 1.6, 1, false);
   };
   // 25.12.2026 (Lenno: «there where the impact is shown, not on the rocket»): a bomb that one of your own or an ally's
   // interceptors (or fighters) is after: the rings at the place it would have hit turn green, solid, with the sign
@@ -5180,7 +5178,7 @@
       else { let k = 1; for (let i = 2; i < t.n; i += 2) { p.copyWithin(k * 4, i * 4, i * 4 + 4); k++; } t.n = k; }
     }
     const i = t.n * 4;
-    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.p[i + 3] = w || (now - t.t0 < 350 ? 1.8 : 1); t.n++;
+    t.p[i] = x; t.p[i + 1] = y; t.p[i + 2] = now; t.p[i + 3] = w || (RL ? 1 + 0.9 * Math.max(0, 1 - (now - t.t0) / 900) : now - t.t0 < 350 ? 1.8 : 1); t.n++;   // (seen from above it thins evenly, no step)
   }
   // `wx`, `wy`: where the rocket is, in tiles, already lifted into its arc
   function samTrack(u, n, src, wx, wy) {
@@ -5191,7 +5189,7 @@
       t.n = 0; t.s = 0; t.big = ballistic(n.type); t.k = n.mk || 0; t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
       t.ha = Math.atan2(wy - src.y, wx - src.x);
       SAM_TRAIL.set(u, t);
-      trailAdd(t, src.x, src.y, now, 2.6);             // the smoke starts at the launcher, thick
+      trailAdd(t, src.x, src.y, now, RL ? 1.9 : 2.6);             // the smoke starts at the launcher, thick
     }
     const j = (t.n - 1) * 4;
     if (t.n > t.s) {
@@ -5201,17 +5199,18 @@
     } else trailAdd(t, wx, wy, now);
     t.hx = wx; t.hy = wy; t.seen = now;
   }
+  function lasts(w) { return RL ? 1 + 0.6 * Math.min(1, (w - 1) / 0.9) : w > 1 ? 1.6 : 1; }
   View.prototype.drawSamTrails = function (ctx, z, ox, oy, now) {
     if (!SAM_TRAIL.size) return;
     ctx.lineCap = RL ? 'butt' : 'round';   // (round ends lay over each other as a row of dots)
     for (const [u, t] of SAM_TRAIL) {
       const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
-      while (t.s < t.n && now - p[t.s * 4 + 2] > life * (p[t.s * 4 + 3] > 1 ? 1.6 : 1)) t.s++;
+      while (t.s < t.n && now - p[t.s * 4 + 2] > life * lasts(p[t.s * 4 + 3])) t.s++;
       if (!alive && t.s >= t.n) { SAM_TRAIL.delete(u); t.o = null; TRAIL_FREE.push(t); continue; }
       const w0 = within(z * 0.38, 1.2, 3) * (t.big ? 1.5 : 1);
       let px = 0, py = 0;
       for (let i = t.s; i < t.n; i++) {
-        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * (w > 1 ? 1.6 : 1)));
+        const w = p[i * 4 + 3], age = now - p[i * 4 + 2], q = Math.min(1, age / (life * lasts(w)));
         // the smoke drifts off a little with the wind and rises
         const sx = (p[i * 4] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 4 + 1] - age * 0.00022 + 0.5) * z + oy;
         if (i > t.s && q < 1) {
@@ -5889,7 +5888,7 @@
     ctx.lineWidth = 1.4; ctx.strokeStyle = '#0b1016'; ctx.stroke();
     ctx.restore();
   }
-  const TRAIL_SMOKE = [], TRAIL_GLOW = {};
+  const TRAIL_SMOKE = [], TRAIL_GLOW = {}, RIB = new Float64Array(46);
   for (let i = 0; i <= 22; i++) { const f = i / 22; TRAIL_SMOKE.push('rgba(232,235,240,' + (0.07 + 0.5 * f * f).toFixed(3) + ')'); }
   function trailGlow(col, i) {
     let a = TRAIL_GLOW[col];
@@ -5956,11 +5955,16 @@
       }
       ctx.strokeStyle = 'rgba(' + col + ',0.5)'; ctx.lineWidth = 1; ctx.stroke();
     } else {
+      if (RL) {   // one clean ribbon of smoke over the last part of its way, widening and gone at its end
+        const q0 = Math.max(0, prog - (low ? 0.4 : 0.5)), n = 23, w = within(z * (g.S || 1) / 7, 0.7, 2.6) * (ty === UT.HYDRO || ty === UT.MIRV ? 1.4 : ty === UT.ATOM ? 1.2 : 1);
+        for (let i = 0; i < n; i++) { const q = q0 + (prog - q0) * i / (n - 1); RIB[2 * i] = x = sx + (ex - sx) * q; RIB[2 * i + 1] = y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z; }
+        RL.ribbon(ctx, RIB, n, 7 * w, 1.6 * w, 0.42); RL.ribbon(ctx, RIB, n, 3 * w, 1.1 * w, 0.6);
+      }
       // The trail is smoke, not a drawn line: it thins out and fades the older it is, and only
       // the last stretch behind the engine still glows in the colour of the weapon.
       ctx.lineCap = 'round';
       let px = sx, py = sy;
-      for (let i = 1; i <= steps; i++) {
+      if (!RL) for (let i = 1; i <= steps; i++) {
         const f = i / steps, q = prog * f;
         x = sx + (ex - sx) * q; y = sy + (ey - sy) * q - arcShape(q, low) * liftMax * z;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y);
@@ -5981,7 +5985,7 @@
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
-      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), (1 + 0.35 * arcShape(prog, low) * (low ? 0.3 : 1)) * (sl && away - hold < 1.6 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 1.6) : 1), this.dpr, now, burn);   // (it comes up out of the hole)
+      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
       return;
     }
@@ -6142,7 +6146,13 @@
       const s = f.lost; if (s) { x = (s.vx + 0.5) * z + ox0(x, f, z); y = (s.vy + 0.5) * z + oy0(y, f, z); }
       RL.shipBoom(ctx, x, y, s ? s.va || 0 : f.a || 0, zz * dim, k, seed, this.dpr, s);
     }
-    else if (f.k === 'pop') { if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }
+    else if (f.k === 'pop') {
+      if (f.hit && g.lang) {   // a hit on a ship: on its hull, and it stays there while the ship sails on
+        if (f.on === undefined) { f.on = null; let b = 2.5 * (g.S || 1); for (const w of g.units) if (w.active && w.vx !== undefined && (w.type === UT.WARSHIP || w.type === UT.TRADE || w.type === UT.BOAT)) { const d = Math.abs(w.x - f.x) + Math.abs(w.y - f.y); if (d < b) { b = d; f.on = w; } } if (f.on) f.off = (Math.abs(seed * 0.37) % 1 - 0.5) * R0L(f.on, zz) / z; }
+        const w = f.on; if (w && w.active) { x = (w.vx + Math.cos(w.va || 0) * f.off + 0.5) * z + ox0(x, f, z); y = (w.vy + Math.sin(w.va || 0) * f.off + 0.5) * z + oy0(y, f, z); }
+        if (zz > 0.9) RL.blast(ctx, x, y, f.big ? within(zz * 1.05, 3.5, 30) : within(zz * 0.5, 2, 13), k, seed, zz > 5 ? (f.big ? 11 : 5) : 0, false); return true;
+      }
+      if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }
     else if (f.k === 'muzzle') {
       if (f.ship && f.ship.cls === 1) return true;   // (its missiles bring their own smoke, drawShipMissile)
       if (f.ship && !f.told) { f.told = true; RL.fired(f.ship, now); }
@@ -6154,10 +6164,7 @@
       if (!f.from) f.from = SEENAT.get(f.id) || { x: f.x, y: f.y, a: Math.atan2(f.dy, f.dx), v: 10 * g.S };
       if (zz < 1.2) RL.blast(ctx, x, y, 3, Math.min(1, k * 2), seed, 0, false);
       else RL.wreck(ctx, f.t, g.players[f.p], f.from, ms / 1000, z, ox0(x, f, z) - 0.5 * z, oy0(y, f, z) - 0.5 * z, zz, this.dpr, f.id);
-    } else if (f.aam) {   // a fighter's two rockets, from where it was shown to where the bomber was
-      if (!f.told) { f.told = true; const a = SEENAT.get(f.id), b = SEENAT.get(f.to); f.e = a && b ? [a.x - f.x, a.y - f.y, b.x + Math.cos(b.a) * b.v * RL.HIT - f.x, b.y + Math.sin(b.a) * b.v * RL.HIT - f.y] : [0, 0, f.tx - f.x, f.ty - f.y]; }
-      x += f.e[0] * z; y += f.e[1] * z; const dx = (f.e[2] - f.e[0]) * z, dy = (f.e[3] - f.e[1]) * z, d = Math.hypot(dx, dy) || 1, nx = -dy / d * within(zz * 0.5, 1, 6), ny = dx / d * within(zz * 0.5, 1, 6); if (zz < 1.5) return true;
-      for (const s of [1, -1]) { const q = Math.min(1, ms / 1000 / RL.HIT), e = s * (1 - q); for (let i = 0; i < 7; i++) { const w = q - i * 0.09; if (w > 0) RL.puff(ctx, x + dx * w + nx * s * (1 - w), y + dy * w + ny * s * (1 - w), within(zz * 0.2, 1, 8) * (0.8 + i * 0.16), 0.6 * (1 - i / 7) * (1 - k * 0.5), i); } RL.puff(ctx, x + dx * q + nx * e, y + dy * q + ny * e, within(zz * 0.14, 1, 5), 1, 0); }
+    } else if (f.aam) {   // (a fighter's missile is shown before it hits: G.Flug, `shot`)
     } else if (f.k === 'tracer') {
       // rounds of a flak or a jet: a few short bright dashes running to the target, no line across the map
       const dx = (f.tx - f.x) * z, dy = (f.ty - f.y) * z, d = Math.hypot(dx, dy) || 1, l = within(zz * 0.8, 3, 14) / d;
@@ -6171,6 +6178,7 @@
     }
     return true;
   };
+  function R0L(u, zz) { return RL.len(RL.kind(u), zz) * 0.55; }
   function ox0(x, f, z) { return x - (f.x + 0.5) * z; }
   function oy0(y, f, z) { return y - (f.y + 0.5) * z; }
   const COIN_MAX = 30;
@@ -6192,7 +6200,7 @@
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 380 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? 700 : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);

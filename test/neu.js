@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  270: (g) => count(g, UT.CITY, g.human) >= 5 && count(g, UT.PORT, g.human) === 2 && g.human.units.filter((u) => u.active && G.isField(u)).length >= 3,   // (27.12.2026: places in their land, flags, on the page only; test/oben.js)
+  269: (g, s) => { for (const f of g.fx) if (f.k === 'crash') s.c = 1; return !!s.c; },   // (27.12.2026: calm planes, a fighter's guided missile, on the page only; test/flug.js)
+  268: (g, s) => { for (const f of g.fx) if (f.k === 'muzzle') s.m = 1; return !!s.m && g.human.units.filter((u) => u.fol).length >= 5; },   // (27.12.2026: calm ships; test/schiffe.js)
   267: (g) => g.lv.foes.length === 5 && g.lv.foes.every((f) => /^[A-Z]{2}$/.test(f.flag)),   // (27.12.2026: flags before the names, on the page only; test/flaggen.js)
   266: (g) => [UT.CITY, UT.FACTORY, UT.SILO, UT.SAM, UT.PORT, UT.DEFENSE].every((t) => count(g, t, g.human) >= 2) && count(g, UT.WARSHIP, g.human) >= 5,   // (27.12.2026: every sign twice, on the page only)
   265: (g) => count(g, UT.BOMBER, g.human) > 0 && g.human.units.some((u) => u.active && u.type === UT.PORT && u.store && u.store.some((n) => n > 0)),   // (27.12.2026: planes and ships that are really there)

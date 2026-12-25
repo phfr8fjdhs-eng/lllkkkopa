@@ -380,6 +380,10 @@ G.OBEN_FNS.push(function () {
   function cellsOf(q, x, w, h, z) { q.rect(x - w / 2, -h / 2, w, h, 0x5a6473, z); for (let i = 0; i + 2 < w; i += 2.6) for (let j = 0; j + 2 < h; j += 2.6) q.rect(x - w / 2 + 0.7 + i, -h / 2 + 0.7 + j, 1.5, 1.5, 0xaeb7c2, z + 0.1); }
   function padOf(q, x, r) { q.ring(x, 0, r - 1, r, K.white, 2.4); q.rect(x - 1.8, -1.8, 1, 3.6, K.white, 2.4); q.rect(x + 0.9, -1.8, 1, 3.6, K.white, 2.4); q.rect(x - 1.8, -0.5, 3.6, 1, K.white, 2.4); }
   function bridgeOf(q, x, w, h) { q.poly([x - w / 2, -h / 2, x + w / 2 - 3, -h / 2, x + w / 2, -h / 4, x + w / 2, h / 4, x + w / 2 - 3, h / 2, x - w / 2, h / 2], 0xc3ccd6, 9); q.rect(x + w / 2 - 3.4, -h / 2 + 1.4, 1.6, h - 2.8, K.navy, 9.2); q.rect(x - w * 0.22, -h * 0.22, w * 0.3, h * 0.44, 0xdfe5ea, 12); }
+  // the deck ahead: darker, a breakwater, the anchor chains; a boat in its cradle; a mast with its yards
+  function fore(q, x, b, l) { q.poly([x, -b, x + l * 0.6, -b * 0.62, x + l, 0, x + l * 0.6, b * 0.62, x, b], 0x6d798a, 2.25); q.line(x - 1, -b, x + 1.4, 0, 0.8, 0xaab5c2, 3); q.line(x - 1, b, x + 1.4, 0, 0.8, 0xaab5c2, 3); for (const sd of [-1, 1]) q.line(x + l * 0.5, sd * 1.1, x + l * 0.86, sd * 0.6, 0.5, 0x3f4858, 2.4); }
+  function rhib(q, x, y) { q.poly([x + 2.6, y, x + 1.4, y - 1.2, x - 2.2, y - 1.2, x - 2.2, y + 1.2, x + 1.4, y + 1.2], 0xe0793a, 6.6); q.rect(x - 1.4, y - 0.5, 2, 1, 0x3a4252, 6.8); }
+  function mastOf(q, x, h) { q.rect(x - 0.9, -0.9, 1.8, 1.8, K.white, 9 + h); q.rect(x - 0.4, -3.2, 0.8, 6.4, 0xdfe5ea, 7 + h); }
   const UNIT = {
     // a landing craft: an open well with vehicles, the ramp ahead
     boat: function (q) { q.poly([23, -7, 21, -8.6, -21, -8.6, -23, -6.5, -23, 6.5, -21, 8.6, 21, 8.6, 23, 7], OWN + 170, 3); q.rect(-21.4, -7.2, 43, 14.4, OWNER, 3.1); q.rect(-9, -5.8, 28, 11.6, 0x4d5563, 1.6); q.rect(19, -6.4, 3.4, 12.8, 0xaab3bf, 4); q.rect(-20, -5.8, 9, 11.6, 0xc3ccd6, 6); q.rect(-12.8, -4.4, 1.6, 8.8, K.navy, 6.2); q.tankV(12, -2.9, 0, 9.4, K.olive, 0); q.tankV(12, 2.9, 0, 9.4, K.oliveL, 0); q.truck(-1.5, -2.8, 0, K.olive, 10); q.truck(-1.5, 3, 0, K.oliveD, 10); },
@@ -387,13 +391,18 @@ G.OBEN_FNS.push(function () {
     trade1: function (q) { q.freighter(0, 0, 0, 84, 0x9a3b34, 5, 5); q.poly(hullPts(84, 7.6, 13, 0.86), (u, v) => u < -37 && Math.abs(v) < 6 ? OWNER : -1, 4); },
     trade2: function (q) { q.freighter(0, 0, 0, 112, 0x2f5d8a, 9, 6); q.poly(hullPts(112, 10.4, 18, 0.86), (u, v) => u < -49 && Math.abs(v) < 7 ? OWNER : -1, 4); },
     // a destroyer (Arleigh Burke): gun, launch cells, bridge, two funnels, the pad aft
-    war0: function (q, bare) { hullOf(q, 79, 7.4, 26, 0.8); padOf(q, -31, 4.6); q.rect(-24, -4.6, 9, 9.2, 0xaab5c2, 6); cellsOf(q, -19.5, 6, 6, 6.2); q.rect(-13, -3, 7, 6, 0x97a2b1, 9); q.rect(-11.6, -1.8, 4.2, 3.6, K.black, 9.2); q.rect(-4, -2.8, 6.4, 5.6, 0x97a2b1, 9); q.rect(-2.8, -1.7, 4, 3.4, K.black, 9.2); bridgeOf(q, 10, 13, 9.6); q.rect(5.4, -0.7, 1.6, 1.4, K.white, 17); cellsOf(q, 21, 6, 7, 2.6); if (!bare) q.turret(29, 0, 0, 0.8, 1); },
+    war0: function (q, bare) {
+      hullOf(q, 79, 7.4, 26, 0.8); fore(q, 24, 3.3, 9); padOf(q, -31.4, 4.6); q.rect(-25, -5, 10, 10, 0xaab5c2, 6); q.rect(-25.4, -3.4, 1, 6.8, 0x5a6473, 6.1); cellsOf(q, -18.6, 6, 6, 6.2);
+      q.poly([-14.6, -3.4, 3, -3.4, 4.4, 0, 3, 3.4, -14.6, 3.4], 0xb6c0cb, 6.4); for (const x of [-10, -1.6]) { q.poly([x - 3.6, -2.6, x + 2.6, -3, x + 3.4, 0, x + 2.6, 3, x - 3.6, 2.6], 0x8995a5, 10); q.rect(x - 2.4, -1.7, 1.8, 3.4, K.black, 10.2); q.rect(x + 0.2, -1.7, 1.8, 3.4, K.black, 10.2); }
+      for (const sd of [-1, 1]) { rhib(q, -6, sd * 5.2); q.rect(6, sd * 5.3 - 0.8, 5, 1.6, 0xaab5c2, 7); }
+      bridgeOf(q, 10, 12, 9.6); mastOf(q, 6.4, 7); cellsOf(q, 21.4, 6, 7, 2.6); if (!bare) q.turret(29, 0, 0, 0.8, 1);
+    },
     // a battleship (Iowa): three triple turrets, the launchers of its cruise missiles between the funnels
     war1: function (q, bare) {
-      hullOf(q, 122, 11.4, 46, 0.76); padOf(q, -53, 4.2); q.line(16, 0, 57, 0, 0.8, 0x95a1b0, 2.3); q.poly([18, -7.6, 14, -8.6, -24, -8.6, -28, -5, -28, 5, -24, 8.6, 14, 8.6, 18, 7.6], 0x97a2b1, 5); q.rect(-23, -6, 37, 12, 0xaab5c2, 7);
+      hullOf(q, 122, 11.4, 46, 0.76); fore(q, 43, 3.4, 11); for (let u = -47; u < 34; u += 9) q.rect(u, -9, 0.7, 18, 0x74808f, 2.3); padOf(q, -53, 4.2); q.line(16, 0, 57, 0, 0.8, 0x95a1b0, 2.3); q.poly([18, -7.6, 14, -8.6, -24, -8.6, -28, -5, -28, 5, -24, 8.6, 14, 8.6, 18, 7.6], 0x97a2b1, 5); q.rect(-23, -6, 37, 12, 0xaab5c2, 7);
       for (const x of [-15, 2.6]) { q.rect(x - 3.6, -4, 7.2, 8, 0x97a2b1, 12); q.disc(x, 0, 2.7, K.black, 12.4); q.ring(x, 0, 2.7, 3.4, OWNER, 12.4); }
       for (const e of O.BOX) { q.rect(e[0] - 3, e[1] - 2.2, 6, 4.4, 0xd4dbe2, 9); q.rect(e[0] - 2.2, e[1] - 1.5, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] + 0.2, e[1] - 1.5, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] - 2.2, e[1] + 0.3, 2, 1.2, 0x5a6473, 9.2); q.rect(e[0] + 0.2, e[1] + 0.3, 2, 1.2, 0x5a6473, 9.2); }
-      bridgeOf(q, 14, 11, 10.4); q.rect(12, -1, 2, 2, K.white, 21); q.rect(-22.6, -1, 2, 2, K.white, 18); for (const x of [-20, -11, 7]) for (const sd of [-1, 1]) q.turret(x, sd * 7.4, sd * 1.2, 0.42, 2); if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
+      for (const sd of [-1, 1]) { rhib(q, -1, sd * 7.2); rhib(q, -5.6, sd * 7.2); } q.poly([20, -4.2, 24, -2.6, 24, 2.6, 20, 4.2], 0xb6c0cb, 7.4); bridgeOf(q, 14, 11, 10.4); mastOf(q, 11.6, 9); mastOf(q, -22, 6); for (const x of [-20, -11, 7]) for (const sd of [-1, 1]) q.turret(x, sd * 7.4, sd * 1.2, 0.42, 2); if (!bare) for (const t of O.TURRETS.war1) q.turret(t[0], 0, t[1], t[2], 3);
     },
     // a missile submarine (Ohio): the hatches of its tubes aft of the sail
     war2: function (q) {
@@ -403,7 +412,7 @@ G.OBEN_FNS.push(function () {
     },
     war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
     // an air defence cruiser (Ticonderoga): long rows of launch cells, flat radars, close-in guns
-    war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
+    war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); fore(q, 27, 3.4, 9); for (const sd of [-1, 1]) rhib(q, -10, sd * 6.2); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
     // a radar ship (Howard O. Lorenzen): the domes
     war5: function (q) { hullOf(q, 81, 8, 24, 0.86); padOf(q, -34, 4.4); q.rect(-25, -5, 26, 10, 0xaab5c2, 5); q.dome(-6, 0, 7.4, 6, 0xf4f5f4); q.dome(-20, 0, 4.6, 6, 0xf4f5f4); bridgeOf(q, 13, 14, 11); q.dome(23, 0, 2.6, 4, 0xf4f5f4); q.rect(9, -2, 2, 4, OWNER, 13); },
     fighter: function (q) { jetOf(q, 45, K.steel); },

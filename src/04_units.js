@@ -1195,7 +1195,7 @@
     this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
     const by = u.owner, h = this.human, was = tg.owner;
     if (was === by || this.friendly(was, by)) return;
-    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true });
+    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!u.missile });
     if (tg.type === UT.WARSHIP) {
       tg.hp -= u.dmg || 250;
       if (tg.hp > 0) return;

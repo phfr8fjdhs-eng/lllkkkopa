@@ -122,19 +122,21 @@
     } },
     // ---- weapons (the engine's flame is drawn apart)
     cruise: { wide: 0.5, paint: function (c, o, d, w) {
-      twin(c, [6, -3, -6, -24, -12, -24, -6, -3], css(LGREY), OUT, w); twin(c, [-38, -3, -46, -13, -50, -13, -47, -3], css(LGREY), OUT, w);
-      body(c, 50, -50, 4.6, 3.6, round(c, 4.6, hex('#e3e8ec'), hex('#8a949d')), OUT, w); box(c, 24, 0, 6, 9.2, css(o.m), 0);
+      twin(c, [7, -3, -7, -23, -13, -23, -5, -3], css(LGREY), OUT, w); twin(c, [-37, -3, -46, -12, -51, -12, -47, -3], css(GREY), OUT, w);
+      body(c, 50, -50, 5, 3.8, round(c, 5, hex('#eef1f3'), hex('#76818b')), OUT, w); box(c, 21, 0, 5, 9.6, css(o.m), 0);
+      if (d) { poly(c, [50, 0, 42, -3.4, 36, -4.2, 36, 4.2, 42, 3.4], css(hex('#3a434c'))); twin(c, [-1, -14, -7, -23, -13, -23, -9.4, -14], css(o.m)); box(c, -22, 0, 11, 4.6, css(hex('#59636d')), 2); box(c, 4, 0, 0.9, 9, css(DGREY, 0.6), 0); box(c, -48, 0, 4, 6, css(K), 1); }
     } },
     srbm: { wide: 0.42, paint: function (c, o, d, w) {
-      twin(c, [-32, -5, -46, -20, -52, -20, -50, -5], css(DGREY), OUT, w);
-      body(c, 50, -50, 6.5, 6, round(c, 6.5, hex('#c9d0cf'), hex('#6f7a74')), OUT, w); box(c, 14, 0, 7, 13, css(o.m), 0);
+      twin(c, [-32, -5, -45, -18, -51, -18, -50, -5], css(DGREY), OUT, w);
+      body(c, 50, -50, 6.8, 6, round(c, 6.8, hex('#dfe5df'), hex('#5f6c62')), OUT, w); box(c, 12, 0, 6, 13.4, css(o.m), 0);
+      if (d) { poly(c, [50, 0, 41, -4.4, 32, -5.9, 32, 5.9, 41, 4.4], css(hex('#39433c'))); for (const x of [22, -18]) box(c, x, 0, 1.2, 12.8, css(DGREY), 0); box(c, -48, 0, 5, 9, css(K), 1); twin(c, [-41, -9, -45, -18, -51, -18, -50.6, -9], css(o.d)); }
     } },
     // ballistic missile of an atom bomb: stages, a pointed shroud, the owner's band
     atom: { wide: 0.36, paint: function (c, o, d, w) {
       twin(c, [-38, -7, -48, -16, -52, -16, -51, -7], css(DGREY), OUT, w);
       body(c, 50, -50, 7.6, 7.2, round(c, 7.6, hex('#eef1f3'), hex('#7d8790')), OUT, w);
       if (d) { box(c, -12, 0, 2.4, 15.2, css(DGREY), 0); box(c, 14, 0, 2.4, 15.2, css(DGREY), 0); box(c, -46, 0, 6, 14, css(DGREY), 1); }
-      box(c, 6, 0, 8, 15.2, css(o.m), 0);
+      box(c, 6, 0, 8, 15.2, css(o.m), 0); if (d) { poly(c, [50, 0, 42, -4.6, 37, -6.2, 37, 6.2, 42, 4.6], css(hex('#c8412f'))); for (const x of [-20, -28]) box(c, x, -3.6, 5, 1.6, css(K, 0.55), 0); box(c, -49, 0, 4, 10, css(K), 1.5); }
     } },
     hydro: { wide: 0.34, paint: function (c, o, d, w) {
       twin(c, [-36, -8, -48, -16, -52, -16, -51, -8], css(DGREY), OUT, w);
@@ -323,9 +325,10 @@
   R.stats = function () { return { made: made, kept: KEEP.size }; };
   R.pic = pic; R.ART = ART;
   // one picture at (x, y) (CSS pixels), len long, turned by a, on a context scaled by dpr
+  let SQ = 1;   // a picture shortened along its axis (R.weapon)
   function put(ctx, img, scale, x, y, a, dpr) {
     const c = Math.cos(a) * scale * dpr, s = Math.sin(a) * scale * dpr;
-    ctx.setTransform(c, s, -s, c, x * dpr, y * dpr);
+    ctx.setTransform(c * SQ, s * SQ, -s, c, x * dpr, y * dpr);
     ctx.drawImage(img, -img.width / 2, -img.height / 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -436,7 +439,7 @@
   R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
     const kind = PL.art[u.type] || 'fighter', a = fl.a, up = fl.up, h = Math.min(up, fl.dn), left = fl.left / (g.S || 1);
-    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (0.55 + 0.45 * h), near = L > 24;
+    const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (R.LOW + (R.HIGH - R.LOW) * h), near = L > 24;
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, kind, u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
@@ -455,11 +458,7 @@
     ctx.globalAlpha = 1; show(ctx, kind, u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
     if (kind === 'bomber' && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
-    if (fl.gun && L > 14) {   // a fighter behind its missile: bursts from its cannon
-      const dx = (fl.gun.x - fl.x) * z, dy = (fl.gun.y - fl.y) * z, d = Math.hypot(dx, dy) || 1, tx = dx / d, ty = dy / d, on = ((now / 260) | 0) % 3 !== 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe7a6'; ctx.lineWidth = within(L * 0.03, 1, 2);
-      if (on) { for (let i = 0; i < 4; i++) { const q = (now / 170 + i / 4) % 1, p0 = L * 0.5 + (d - L * 0.5) * q, l = Math.min(L * 0.16, d - p0); if (l <= 0) continue; ctx.globalAlpha = 0.95 * (1 - q * 0.5); ctx.beginPath(); ctx.moveTo(x + tx * p0, y + ty * p0); ctx.lineTo(x + tx * (p0 + l), y + ty * (p0 + l)); ctx.stroke(); } soft(ctx, 'glow', x + tx * L * 0.5, y + ty * L * 0.5, L * 0.14, 0.8); }
-      ctx.lineCap = 'butt';
-    }
+    if (fl.shot) R.homing(ctx, u.owner, (fl.shot.x0 - fl.x) * z + x, (fl.shot.y0 - fl.y) * z + y, (fl.shot.x - fl.x) * z + x, (fl.shot.y - fl.y) * z + y, fl.shot.k, fl.shot.h, zz, dpr, now);
     // position lights
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
     ctx.globalAlpha = 1;
@@ -486,15 +485,17 @@
     if (dark || l < 5) return; ctx.fillStyle = '#7d8a68'; ctx.beginPath(); P(0.4, -0.3); P(0.28, -0.8); P(-0.15, -0.8); P(-0.15, -0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e2b93b'; ctx.beginPath(); P(0.26, 1); P(0.18, 1); P(0.18, -1); P(0.26, -1); ctx.closePath(); ctx.fill();
   }
   // for one that has just landed: its length, and only its picture
+  // 27.12.2026 (Lenno: «they get big and small far too fast»): a plane high up is only a quarter larger than on the ground
+  R.LOW = 0.72; R.HIGH = 0.92;
   R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
   R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, PL.art[u.type] || 'fighter', u.owner, x, y, L, a, dpr); };
   // A plane shot down (26.12.2026): hit, it burns, rolls over to one side and goes down in a bend, smaller and slower
   // the lower it is, a black trail behind it, and breaks up on the ground. o: { x, y, a, L } as last shown, p its owner,
   // t seconds since the shot, o.v its speed (fields a second), z pixels a field, zz pixels an OpenFront field
-  const FALL = 2.3, HIT = 0.32;   // (HIT: the rockets' way to it, until then it flies on)
+  const FALL = 2.3, HIT = 0.08;   // (HIT: the rockets' way to it, until then it flies on)
   R.wreck = function (ctx, type, p, o, t, z, ox, oy, zz, dpr, seed) {
     soften(); ctx.imageSmoothingEnabled = true;
-    const kind = PL.art[type] || 'bomber', L = R.planeLen(type, zz), side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
+    const kind = PL.art[type] || 'bomber', L = R.planeLen(type, zz) * R.HIGH, side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
     if (t < HIT) { const x = (o.x + Math.cos(o.a) * o.v * t + 0.5) * z + ox, y = (o.y + Math.sin(o.a) * o.v * t + 0.5) * z + oy; ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.34, y + L * 0.48, L * 0.88, o.a, dpr, 2); ctx.globalAlpha = 1; show(ctx, kind, p, x, y, L, o.a, dpr); return; }
     t -= HIT; o = { x: o.x + Math.cos(o.a) * o.v * HIT, y: o.y + Math.sin(o.a) * o.v * HIT, a: o.a };
     const way = function (q) { const u = q * FALL, f = u - u * u / (2 * FALL) * 0.75, b = side * 0.9 * q * q; return { x: (o.x + Math.cos(o.a + b * 0.5) * v * f + 0.5) * z + ox, y: (o.y + Math.sin(o.a + b * 0.5) * v * f + 0.5) * z + oy, a: o.a + b + side * 1.1 * q * q * q }; };
@@ -661,12 +662,33 @@
   };
   // ---------------------------------------------------------------- weapons in flight
   const WP = {};
-  if (UT) for (const [t, k, l, m] of [[UT.CRUISE, 'cruise', 1.5, 10], [UT.SRBM, 'srbm', 1.7, 11], [UT.CLUSTER, 'srbm', 1.6, 11], [UT.BUNKER, 'srbm', 1.8, 11], [UT.THERMO, 'srbm', 1.8, 11], [UT.ATOM, 'atom', 2.2, 13], [UT.HYDRO, 'hydro', 2.8, 16], [UT.MIRV, 'hydro', 3, 17], [UT.WARHEAD, 'warhead', 0.8, 6], [UT.SAMM, 'samm', 1.1, 8]]) WP[t] = { k: k, l: l, m: m };
-  R.weapon = function (ctx, type, p, x, y, a, zz, up, dpr, now, burn) {
-    soften();
+  if (UT) for (const [t, k, l, m] of [[UT.CRUISE, 'cruise', 1.8, 12], [UT.SRBM, 'srbm', 2, 13], [UT.CLUSTER, 'srbm', 1.9, 13], [UT.BUNKER, 'srbm', 2.1, 13], [UT.THERMO, 'srbm', 2.1, 13], [UT.ATOM, 'atom', 2.5, 15], [UT.HYDRO, 'hydro', 2.8, 16], [UT.MIRV, 'hydro', 3, 17], [UT.WARHEAD, 'warhead', 0.8, 6], [UT.SAMM, 'samm', 1.1, 8]]) WP[t] = { k: k, l: l, m: m };
+  // a fighter's homing missile from (x0, y0) to (x1, y1) (the target as it is shown now), k 0..1 of its flight, h its
+  // heading when it dropped off the rail: it falls clear, lights, curves over and leaves a thin clean trail
+  R.homing = function (ctx, p, x0, y0, x1, y1, k, h, zz, dpr, now) {
+    soften(); const d = Math.hypot(x1 - x0, y1 - y0) || 1, cx = x0 + Math.cos(h) * d * 0.5, cy = y0 + Math.sin(h) * d * 0.5, e = k * k * 0.55 + k * 0.45, L = Math.max(5, 0.62 * zz);
+    const at = function (q, o) { const r = 1 - q; o.x = r * r * x0 + 2 * r * q * cx + q * q * x1; o.y = r * r * y0 + 2 * r * q * cy + q * q * y1; };
+    ctx.lineCap = 'butt'; ctx.strokeStyle = '#eef2f5'; at(e, HM); const hx = HM.x, hy = HM.y; let X = hx, Y = hy;
+    for (let i = 1; i <= 14; i++) { const q = e - i * 0.05; at(Math.max(0.06, q), HM); if (e <= 0.06) break; ctx.globalAlpha = 0.62 * (1 - i / 15); ctx.lineWidth = Math.max(0.8, L * 0.12 * (1 + i * 0.13)); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(HM.x, HM.y); ctx.stroke(); X = HM.x; Y = HM.y; if (q <= 0.06) break; }
+    ctx.globalAlpha = 1; at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || h, b = e < 0.06 ? 0 : 1;
+    if (b) { soft(ctx, 'glow', hx - Math.cos(a) * L * 0.5, hy - Math.sin(a) * L * 0.5, L * 0.7, 0.6); flame(ctx, hx - Math.cos(a) * L * 0.45, hy - Math.sin(a) * L * 0.45, a, L * 0.9, L * 0.14, now, dpr); }
+    ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr);
+  };
+  const HM = { x: 0, y: 0 };
+  // The smoke behind a rocket: one tapered ribbon through the points P (x, y, ... n of them, the oldest first), wide and
+  // gone at its old end, dense and as thin as the engine at the new one
+  R.ribbon = function (ctx, P, n, w0, w1, al, core) {
+    if (n < 2) return; const gx = P[0], gy = P[1], hx = P[2 * n - 2], hy = P[2 * n - 1]; if (Math.abs(gx - hx) + Math.abs(gy - hy) < 1) return;
+    const g = ctx.createLinearGradient(gx, gy, hx, hy); g.addColorStop(0, 'rgba(226,231,236,0)'); g.addColorStop(0.45, 'rgba(230,235,240,' + (al * 0.4).toFixed(3) + ')'); g.addColorStop(1, 'rgba(246,248,250,' + al.toFixed(3) + ')'); ctx.fillStyle = g; ctx.beginPath();
+    for (let s = 1; s >= -1; s -= 2) for (let j = 0; j < n; j++) { const i = s > 0 ? j : n - 1 - j, a = i ? i - 1 : 0, b = i < n - 1 ? i + 1 : i, dx = P[2 * b] - P[2 * a], dy = P[2 * b + 1] - P[2 * a + 1], l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * Math.sqrt(i / (n - 1))) * 0.5 * s * (core || 1); ctx.lineTo(P[2 * i] - dy / l * w, P[2 * i + 1] + dx / l * w); }
+    ctx.closePath(); ctx.fill();
+  };
+  // sq: how much of its length is seen from above (a rocket still standing on its tail: little; lying over: all of it)
+  R.weapon = function (ctx, type, p, x, y, a, zz, up, dpr, now, burn, sq) {
+    soften(); if (sq === undefined) sq = 1;
     const w = WP[type] || WP[UT.CRUISE], L = Math.max(w.m, w.l * zz) * up; ctx.imageSmoothingEnabled = true;
-    if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5, by = y - Math.sin(a) * L * 0.5; soft(ctx, 'glow', bx, by, L * 0.55 * burn, 0.55 * burn); flame(ctx, bx, by, a, L * (0.4 + 0.75 * burn), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
-    ctx.globalAlpha = 1; stamp(ctx, w.k, p, x, y, L, a, dpr);
+    if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5 * sq, by = y - Math.sin(a) * L * 0.5 * sq; soft(ctx, 'glow', bx, by, L * 0.45 * burn, 0.5 * burn); flame(ctx, bx, by, a, L * (0.3 + 0.6 * burn) * (0.4 + 0.6 * sq), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
+    ctx.globalAlpha = 1; SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); SQ = 1;
     return L;
   };
   // a start at (x, y): t seconds since; the flash, smoke rolling out over the ground, the column; sea: from a submarine, foam
