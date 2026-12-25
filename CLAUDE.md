@@ -128,7 +128,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Regeln und Zahlen: `node test/sim.js`, `node test/all.js`
 - Plan 5, Zellen: `node test/zellen.js` (Zellschicht `G.cellLayer`, `klein` ohne die Erde), `node test/kampf.js zellen` (Tempo mit und ohne Zellen), `node test/det.js zellen` (Gleichlauf und `checkCells`); jeden Test mit Zellen: `node -r ./test/zellen-an.js test/<test>.js`
 - Zoom mit dem Mausrad (Feder: weich, kein Überschwingen, gleich bei jeder Bildrate): `node test/zoomfeder.js` (nach dem Build)
-- Keil und Abschnitt im Langen Spiel (kommt an, steht nicht still, mit und ohne Stücke): `node test/keil.js`
+- Keil und Abschnitt im Langen Spiel (kommt an, steht nicht still, Breite, endet ohne Anschlussland, mit und ohne Stücke): `node test/keil.js`
 - Angriff planen («Los», reifen, Planansicht, Hilfe für Verbündete) im Browser: `node test/planen.js [ordner]` (nach dem Build); lohnt sich ein geplanter Pfeil gegen die ganze Front: `node test/planwert.js`
 - Spät im Spiel: `node --max-old-space-size=6144 test/spaet.js [minute] [startwert]` (Simulation, `PROF=1` mit Profil), `node test/haenger.js [minute]` (was die Seite aufhält, etwa 8 Minuten, nach dem Build)
 - Bodenkampf: `node test/kampf.js` (Messbank; `systeme` vergleicht die zwei Kampfsysteme), Gleichlauf je System: `node test/det.js grenzland`, `node test/det.js grenzen`

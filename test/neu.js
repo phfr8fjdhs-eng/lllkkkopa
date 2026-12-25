@@ -10,6 +10,9 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  281: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)
+  280: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 60) s.on = 1; else if (s.on && !o) s.off = 1; return !!s.off; },   // (25.12.2026: cut off, a wedge goes home, test/keil.js)
+  279: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path && u.path.length > 180),   // (25.12.2026: a long way, shown calmer; on the page only, test/fahrt.js)
   273: (g) => { const W = g.W, o = g.owner, f = g.map.feat; for (let t = 1; t < W * g.H; t++) if ((f[t] & 3) && (f[t - 1] & 3) && o[t] !== o[t - 1] && (o[t] === g.human.id || o[t - 1] === g.human.id)) return true; return false; },   // (25.12.2026: a river crosses the own border; the line over it on the page only)
   271: (g) => g.rework && g.human.units.filter((u) => u.fol).length === 2,   // (25.12.2026: the switch «Rework»; test/schalter.js)
   270: (g) => count(g, UT.CITY, g.human) >= 5 && count(g, UT.PORT, g.human) === 2 && g.human.units.filter((u) => u.active && G.isField(u)).length >= 3,   // (27.12.2026: places in their land, flags, on the page only; test/oben.js)

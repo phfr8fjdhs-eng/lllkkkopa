@@ -4322,11 +4322,12 @@
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';
         ctx.globalAlpha = mine || atMe ? 0.6 : 0.35;
         let lx = -9, ly = -9;
+        const Q = PIXV && G.Fahrt ? G.Fahrt.wayOf(g, u) : null;   // (its trail where it was shown)
         // all cells of one trail in one path and one fill (24.11.2026; before one fillRect each)
         const cell = function (cx, cy) { ctx.rect(Math.floor(cx * cs + ox), Math.floor(cy * cs + oy), Math.ceil(cs), Math.ceil(cs)); };
         ctx.beginPath();
         for (let k = from; k < end; k++) {
-          const cx = Math.floor((p[k] % W) / n), cy = Math.floor(((p[k] / W) | 0) / n);
+          const cx = Math.floor((Q ? Math.round(Q[2 * k]) : p[k] % W) / n), cy = Math.floor((Q ? Math.round(Q[2 * k + 1]) : (p[k] / W) | 0) / n);
           if (cx === lx && cy === ly) continue;
           // a diagonal step: one cell more, so the line runs in closed steps as in OpenFront,
           // whose boats only move in four directions
@@ -4383,6 +4384,11 @@
       x = sx / 5; y = sy / 5;
       const l = Math.max(1.2, w);
       routeAt(path, W, f - l, RA); routeAt(path, W, f + l, RB);
+      if (PIXV && G.Fahrt && u.type !== UT.WARSHIP) {   // (25.12.2026: transport and merchant ships on their calmer way, F.CALM)
+        const q = G.Fahrt.wayOf(g, u);
+        G.Fahrt.at(q, f, RA); x = RA.x; y = RA.y;
+        G.Fahrt.at(q, Math.max(0, f - 3), RA); G.Fahrt.at(q, Math.min(n, f + 3), RB);
+      }
       if (RB.x !== RA.x || RB.y !== RA.y) ang = Math.atan2((RB.y - RA.y) * dir, (RB.x - RA.x) * dir);
     } else {
       x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha;
@@ -6701,7 +6707,7 @@
   function laneOf(g, path, width, tid) {
     let l = LANES.get(path);
     if (l) return l;
-    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = Math.max(1, width >> 1), CW = Math.ceil(W / C), set = new Set();
+    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = g.laneR(width), CW = Math.ceil(W / C), set = new Set();
     for (const t of path) {
       const x = t % W, y = (t - x) / W;
       for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) { const q = yy * W + xx; if (land[q] && own[q] === tid) set.add(((yy / C) | 0) * CW + ((xx / C) | 0)); }
@@ -6873,7 +6879,7 @@
   View.prototype.planAt = function (sx, sy) { return this.arrowAt(sx, sy, this.planHits); };
   View.prototype.arrowAt = function (sx, sy, list) {
     const hits = list || this.arrowHits || [];
-    let best = null, bd = 12;
+    let best = null, bd = 16;   // (px; 12 until 25.12.2026: a wedge was hard to hit)
     for (const e of hits) {
       if (e.c) { const d = Math.hypot(sx - e.c[0], sy - e.c[1]); if (d <= Math.max(14, e.c[2]) && d - Math.max(14, e.c[2]) < bd) { bd = 0; best = e.id; } continue; }
       const p = e.pts;

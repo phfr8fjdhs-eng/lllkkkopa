@@ -11,6 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 281 | 25.12. | Pixel-Version: Land behält seine Farbe auch ohne «Rework» | Varnholm und Brenna im Nebel; beim Zoomen bleiben ihre Farben auf jeder Stufe |
+| 280 | 25.12. | Der Keil ist dünner und bleibt nicht mehr hängen | Ein Keil gegen Varnholm, zwei Stücke breit; nach 12 s wird er abgeschnitten, die Truppen kommen zurück und der Pfeil verschwindet |
+| 279 | 25.12. | Pixel-Version: Transportschiffe fahren ruhiger | Alle 25 s ein Boot von Tunesien übers Meer; es zieht eine ruhige Linie |
 | 275 | 25.12. | Langes Spiel: Handel bringt mehr, Krieg kostet mehr | Zug, Schiffe und Flüge verdienen, alle 30 s ein Angriff auf Varnholm mit den Kosten oben links |
 | 274 | 25.12. | Rohstoffe direkt abbauen, Anlagen als Bilder | Nur in der Version «Rohstoffe». Acht Anlagen in verschiedenen Stufen entstehen, beim Erdgas fehlt sie: selber antippen und bauen |
 | 273 | 25.12. | Pixel-Version: Die Grenze läuft über Flüsse durch | Ein Fluss kreuzt deine Grenze und die zwischen Varnholm und Brenna; beide Linien laufen ohne Lücke darüber |

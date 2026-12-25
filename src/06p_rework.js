@@ -18,7 +18,7 @@
   // half sizes of the places in art pixels by the stages A to E of the landscape's plans (src/06h_pixmap.js yardPlan)
   { const r = G.PIX_STYLE.reworkR = {}, S = O.SIZE, at = [0, 2, 4, 7, 9]; for (const [k, n] of [['factory', 2], ['port', 3], ['defense', 4], ['sam0', 5], ['airfield', 6], ['silo', 7]]) r[n] = at.map(function (s) { const q = S[k][s]; return typeof q === 'number' ? [q / 4, q / 4, q / 4] : [q[0] / 4, q[1] / 4, q[2] / 4]; }); }
   // the matt borders and stronger land colours of «Rework»; without it the numbers of 06c_pixel.js
-  const LOOK = { fillNear: 0.46, fillMid: 0.56, coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1 }, PLAIN = {};
+  const LOOK = { coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1 }, PLAIN = {};
   for (const k in LOOK) PLAIN[k] = G.PIX_STYLE[k];
   W.near = false;   // the landscape with its places is on the screen (set by src/06_view.js)
   W.set = function (on) {
