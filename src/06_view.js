@@ -367,8 +367,6 @@
   };
   const paths = {};
   function glyph(ctx, name, x, y, s) {
-    // the pixel version has a set of its own (src/06u_zeichen.js), for white signs
-    if (PIXV && G.Zeichen && ctx.fillStyle === '#ffffff' && G.Zeichen.layers(name)) { ctx.save(); ctx.translate(x, y); G.Zeichen.paint(ctx, name, s * 1.12, 0); ctx.restore(); return; }
     const p = paths[name] || (paths[name] = new Path2D(ICON[name]));
     ctx.save();
     ctx.translate(x - s / 2, y - s / 2);
@@ -1598,6 +1596,7 @@
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
@@ -1764,46 +1763,17 @@
     }
     ctx.stroke();
   };
-  // «Langes Spiel», pixel version (27.12.2026): the circles of the air defence. Every kind of weapon it stops has its
-  // own circle, with a small sign on it, from the rule of the game (Game.samZones): violet the cruise missile, orange
-  // the fast short-range missile, blue the nuclear weapons and the recon plane.
-  const ZICON = {}; ZICON[UT.CRUISE] = 'cruise'; ZICON[UT.SRBM] = 'srbm'; ZICON[UT.ATOM] = 'atom'; ZICON[UT.HYDRO] = 'hydro'; ZICON[UT.WARHEAD] = 'mirv'; ZICON[UT.RECON] = 'recon';
-  function ZCOL(types) { return types[0] === UT.CRUISE ? '205,150,255' : types[0] === UT.SRBM ? '255,170,84' : '110,200,255'; }
-  // a dark pill with the signs, on the line of circle c: at its top, or further round where another circle of the
-  // same kind covers it or another pill stands
-  const ZAT = [-1.5708, -0.8, -2.35, 0.3, 2.85, 1.5708, 0.9, 2.2];
-  function zoneSign(ctx, c, all, put, cw, ch) {
-    const list = c.sign === 'lock' ? ['lock'] : c.sign.map(function (t) { return ZICON[t]; }), s = 17, w = list.length * (s + 2) + 6, h = s + 6;
-    for (const a of ZAT) {
-      const x = Math.round(c.x + Math.cos(a) * c.r), y = Math.round(c.y + Math.sin(a) * c.r);
-      if (x < w || y < h || x > cw - w || y > ch - h) continue;
-      if (put.some(function (q) { return Math.abs(q[0] - x) < (q[2] + w) / 2 + 3 && Math.abs(q[1] - y) < h + 3; })) continue;
-      if (!c.main && all.some(function (o) { return o !== c && o.grp === c.grp && Math.hypot(o.x - x, o.y - y) < o.r - 1; })) continue;
-      put.push([x, y, w]);
-      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(x - w / 2, y - h / 2, w, h);
-      ctx.fillStyle = 'rgba(12,18,27,0.9)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgb(' + c.col + ')'; ctx.stroke();
-      ctx.fillStyle = '#fff'; for (let i = 0; i < list.length; i++) glyph(ctx, list[i], x - w / 2 + 4 + (i + 0.5) * (s + 2) - 0.5, y, s);
-      return;
-    }
-  }
-  // the circles of one launcher, whole (a plan of one, an incoming weapon); only: just this weapon's
-  function zoneRings(ctx, g, u, x, y, z, p, only, put, cw, ch) {
-    let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); });
-    const L = Z.map(function (q) { return { x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: true, grp: '', sign: q.types }; });
-    if (!L.length && !only) L.push({ x: x, y: y, r: g.samRange(u) * z, col: '170,180,192', main: true, grp: '', sign: 'lock' });
-    for (const c of L) {
-      ctx.beginPath(); ctx.arc(x, y, c.r, 0, 6.2832); ctx.fillStyle = 'rgba(' + c.col + ',0.09)'; ctx.fill();
-      ctx.setLineDash([8, 6]); ctx.lineWidth = 1.9; ctx.strokeStyle = 'rgba(' + c.col + ',0.8)'; ringStroke(ctx, true); ctx.setLineDash([]);
-    }
-    for (const c of L) zoneSign(ctx, c, L, put, cw, ch);
-  }
+  // «Langes Spiel», pixel version (27.12.2026): how far an air defence really reaches: the widest of its circles after the
+  // rule of the game (Game.samZones); as long as it can stop nothing its range as such. One ring, no signs on it
+  // (Lenno: «the circles looked better before»); only: against these weapons of player p
+  function samRing(g, u, p, only) { let Z = g.samZones(u, p); if (only) Z = Z.filter(function (q) { return only.some(function (t) { return q.types.indexOf(t) >= 0; }); }); return Z.length ? Z[0].r : only ? 0 : g.samRange(u); }
   View.prototype.drawReach = function (ctx, g, z, ox, oy) {
     const h = g.human, cw = this.cw, ch = this.ch;
     if (!h) return;
     const gh = this.ghost && this.ghost.tile >= 0 && this.ghost.type <= UT.CLOAK ? this.ghost : null;
     const reachOf = function (u) {
       if (u.type === UT.DEFENSE) return g.R.defense;
-      if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : g.samRange(u);
+      if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : PIXV ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
       if (u.type === UT.CLOAK) return g.R.cloak;
       if (u.type === UT.FACTORY) return g.R.rail;
@@ -1859,12 +1829,6 @@
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      if (PIXV && u.type === UT.SAM && u.cls !== 2) {   // one circle for each kind of weapon it stops, exactly where it does (samZones)
-        const Z = g.samZones(u), main = u === sel || (!sel && u === hov);
-        if (!Z.length) cs.push({ x: x, y: y, r: r, col: '170,180,192', main: false, grp: 'none', sign: main ? 'lock' : '' });
-        for (const q of Z) if (q.r * z >= 3) cs.push({ x: x, y: y, r: q.r * z, col: ZCOL(q.types), main: main, grp: q.types.join(), sign: q.types });
-        continue;
-      }
       const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
@@ -1877,11 +1841,10 @@
       for (let j = 0; j < cs.length; j++) {
         if (j === i) continue;
         const o = cs[j], dx = o.x - c.x, dy = o.y - c.y, d2 = dx * dx + dy * dy;
-        if (o.grp !== c.grp) continue;   // (the circles against different weapons are lines of their own)
         if (d2 < (o.r + c.r) * (o.r + c.r)) near.push(o);
       }
       ctx.setLineDash(c.main ? [8, 6] : [6, 5]); ctx.lineWidth = c.main ? 1.9 : 1.9;   // the others a hair thicker (30.11.2026, was 1.6)
-      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : c.grp ? 0.75 : 0.55) + ')';
+      ctx.strokeStyle = 'rgba(' + c.col + ',' + (c.main ? 0.7 : 0.55) + ')';
       // the picked one keeps its whole ring (30.11.2026), only the others are joined
       if (c.main || !near.length) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.2832); ringStroke(ctx, c.main); continue; }
       // the stretches of this ring inside another ring, worked out exactly (where two rings cross),
@@ -1907,12 +1870,6 @@
       }
       if (at < 6.283185) { ctx.moveTo(c.x + Math.cos(at) * c.r, c.y + Math.sin(at) * c.r); ctx.arc(c.x, c.y, c.r, at, 6.283185); }
       ringStroke(ctx, false);
-    }
-    // the signs on the circles: what is shot down inside; a crowd of launchers: only where there is room
-    if (cs.some(function (c) { return c.sign; })) {
-      const put = []; ctx.setLineDash([]);
-      cs.sort(function (a, b) { return (b.main ? 1 : 0) - (a.main ? 1 : 0); });
-      for (const c of cs) if (c.sign && (c.main || c.r > 26)) zoneSign(ctx, c, cs, put, cw, ch);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.lang && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
@@ -2063,8 +2020,7 @@
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky,
       // a cloaking tower the few buildings around it that it hides
-      if (PIXV && !bad && (t === UT.SAM || t === 4.5)) zoneRings(ctx, g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }, x, y, z, null, null, [], this.cw, this.ch);
-      const reach = t === UT.DEFENSE ? R.defense : PIXV && t === UT.SAM ? 0 : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      const reach = t === UT.DEFENSE ? R.defense : PIXV && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -2109,7 +2065,7 @@
     // a dark rim first, so the marker stands out on any colour of land
     ctx.beginPath(); ctx.arc(x, y, s / 2 + 3, 0, 6.2832);
     ctx.fillStyle = 'rgba(13,20,27,.85)'; ctx.fill();
-    const pn = PIXV && G.Zeichen ? G.Zeichen.nameOf[t] : null; if (pn) { ctx.save(); ctx.translate(x, y); G.Zeichen.plate(ctx, pn, s / 2); ctx.restore(); } else shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
+    shape(ctx, t <= UT.CLOAK ? t : UT.CITY, x, y, s / 2);
     ctx.fillStyle = bad ? '#e02a20' : h.cssD; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = bad ? '#ffd0cb' : '#fff'; ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -4011,12 +3967,7 @@
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
-  // the pixel version: plate, sign and ground of src/06u_zeichen.js, every place its own variant
-  function placeIcon(ctx, g, u, x, y, k, sign, grey, dpr) {
-    const type = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
-    if (!PIXV || !G.Zeichen) return structIcon(ctx, type, x, y, k, u.owner, u.built, sign, grey);
-    const side = ICON_PX * k * 1.08; G.Zeichen.draw(ctx, g, u, STRUCT_ICON[type], x, y, 0.45 * side, dpr, grey); return side;
-  }
+  function placeIcon(ctx, u, x, y, k, sign, grey) { return structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, sign, grey); }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -4140,7 +4091,7 @@
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
-      const side = placeIcon(ctx, g, u, x, y, k, !far, occ, this.dpr);
+      const side = placeIcon(ctx, u, x, y, k, !far, occ);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
@@ -4213,10 +4164,10 @@
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           ctx.globalAlpha = veil ? 0.55 : 1;
-          placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
+          placeIcon(ctx, u, x, y, k, !far);
           ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
-      } else placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
+      } else placeIcon(ctx, u, x, y, k, !far);
       if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
@@ -4654,7 +4605,7 @@
   const SEENAT = new Map();   // a bomber: where it was shown last, for when it is shot down
   function aimAt(n, alpha, g) { if (G.isPlane(n.type)) return G.Flug.plane(g, n, alpha, NOW); const q = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist)); return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - liftAt(n, q) }; }
   function liftAt(n, prog) { return liftTop(n) * arcShape(prog, G.lowFly(n.type)); }
-  View.liftAt = liftAt;
+  View.liftAt = liftAt; if (G.Flug) G.Flug.lift = liftAt;
 
   // A rocket or bomb in flight, nose along `ang`. `kind`: 0 cruise missile (slim, swept wings),
   // 1 atom bomb, 2 hydrogen bomb (stubby, tail fins).
@@ -5868,7 +5819,7 @@
     const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
     const px = u.sx + (u.dx - u.sx) * pr, py = u.sy + (u.dy - u.sy) * pr;
     if (RL) {
-      const zz = z * (g.S || 1), m = 14 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
+      const zz = z * (g.S || 1), m = 40 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m) return;
       const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
       return;
@@ -5916,7 +5867,7 @@
     const x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, a = Math.atan2(ty - py, tx - px), s = within(z * (u.type === UT.FIGHTER ? 2.4 : 3.4), 8, 18);
     const p = u.owner;
     if (RL) {
-      const zz = z * (g.S || 1), m = 20 * zz + 30;
+      const zz = z * (g.S || 1), m = 46 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10 }); }
@@ -7205,7 +7156,7 @@
   }
   // Reach of every air defence in sight. `only` limits it to the player's own.
   View.prototype.drawSamRings = function (ctx, g, z, ox, oy, now, only, by) {
-    const h = g.human, hostile = [], put = [];
+    const h = g.human, hostile = [];
     for (const u of g.structAt.values()) {
       if (u.type !== UT.SAM || u.cls === 2 || !u.built || hid(g, u)) continue;
       const rel = h && u.owner === h ? 'self' : h && h.allies.has(u.owner.id) ? 'ally' : 'enemy';
@@ -7214,8 +7165,8 @@
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; let r = g.samRange(u) * z;
       if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
       if (PIXV) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
-        if (by instanceof Map) { for (const e of by) zoneRings(ctx, g, u, x, y, z, e[0], e[1], put, this.cw, this.ch); continue; }
-        if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
+        if (by instanceof Map) { r = 0; for (const e of by) r = Math.max(r, samRing(g, u, e[0], e[1]) * z); if (!r) continue; }
+        else if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
       }
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = 'rgba(' + REL[rel] + ',0.05)'; ctx.fill();

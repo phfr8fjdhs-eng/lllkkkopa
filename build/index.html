@@ -15232,6 +15232,7 @@ void main() {
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
@@ -18288,7 +18289,7 @@ void main() {
   const SEENAT = new Map();   // a bomber: where it was shown last, for when it is shot down
   function aimAt(n, alpha, g) { if (G.isPlane(n.type)) return G.Flug.plane(g, n, alpha, NOW); const q = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist)); return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - liftAt(n, q) }; }
   function liftAt(n, prog) { return liftTop(n) * arcShape(prog, G.lowFly(n.type)); }
-  View.liftAt = liftAt;
+  View.liftAt = liftAt; if (G.Flug) G.Flug.lift = liftAt;
 
   // A rocket or bomb in flight, nose along `ang`. `kind`: 0 cruise missile (slim, swept wings),
   // 1 atom bomb, 2 hydrogen bomb (stubby, tail fins).
@@ -19502,7 +19503,7 @@ void main() {
     const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
     const px = u.sx + (u.dx - u.sx) * pr, py = u.sy + (u.dy - u.sy) * pr;
     if (RL) {
-      const zz = z * (g.S || 1), m = 14 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
+      const zz = z * (g.S || 1), m = 40 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m) return;
       const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
       return;
@@ -19550,7 +19551,7 @@ void main() {
     const x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, a = Math.atan2(ty - py, tx - px), s = within(z * (u.type === UT.FIGHTER ? 2.4 : 3.4), 8, 18);
     const p = u.owner;
     if (RL) {
-      const zz = z * (g.S || 1), m = 20 * zz + 30;
+      const zz = z * (g.S || 1), m = 46 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10 }); }

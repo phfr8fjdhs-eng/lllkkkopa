@@ -1,10 +1,7 @@
-// Pixel version: the signs (27.12.2026, Lenno: «all icons new and better, a little chance in them, fitted to the land»).
-// One set for the map, the building bar and the menus, drawn for 24 pixels. Rules, from what other games and icon
-// guides do: the outline alone must say what it is (test: filled black), few and thick parts, one light from the upper
-// left, colour only helps. A sign is up to four layers on a 24 grid:
-//   m the body (white, or the colour of the text), a the part in the colour of its kind, s its side in the shade, d dark holes
-// On the map a building's sign sits on a plate in its owner's colour, whose outline says the kind as well, with a strip of
-// the ground it stands on (grass, forest, sand, snow, bare hills). A place keeps its own variant; the kind stays the same outline.
+// Pixel version: the signs of the building bar and the menus (27.12.2026). Drawn for 24 pixels; the outline alone must say
+// what it is (test: filled black), few and thick parts, one light from the upper left. Black and white only, in the colour
+// of the text around them (Lenno: «leave the outlines, no colour»); on the map stand the signs of src/06_view.js.
+// A sign is up to four layers on a 24 grid: m the body, a its second part (paler), s its side in the shade, d dark holes
 (function (G) {
   'use strict';
   const Z = G.Zeichen = {};
@@ -109,10 +106,6 @@
   // weapons lie aslant, point to the upper right: they read as «flying there», a silo's rocket stands
   function tilt(q) { q.rot = 40; return q; }
   SET.heavy = { m: SET.bomber.m, a: SET.bomber.a + C(5.4, 20.2, 1.9) + C(18.6, 20.2, 1.9), s: SET.bomber.s, d: SET.bomber.d };
-  // the colour of a kind (its accent), the same in the bar and on the map
-  const TINT = { city: '#ff9a6b', factory: '#ffc05a', port: '#7fd4ff', defense: '#e2bd7c', silo: '#ff6f5e', sam: '#a6e277', abm: '#cda6ff', radar: '#7be8d6', airfield: '#9ccbff', cloak: '#c3b4ff',
-    warship: '#ffb45a', battleship: '#ff8d6a', sub: '#7be8d6', carrier: '#9ccbff', boat: '#ffc05a', mine: '#ff6f5e', cruise: '#ffb45a', srbm: '#ff8d6a', atom: '#ffd84f', hydro: '#ff6f5e', mirv: '#ff6f5e', laser: '#7fe9ff', cluster: '#ffb45a', bunker: '#d6a368', thermo: '#ff8a3c',
-    bomber: '#ffb45a', heavy: '#ff8d6a', stealth: '#cda6ff', recon: '#7be8d6', flask: '#7fd4ff', gold: '#ffc93c', troops: '#a6e277', sword: '#ffb45a', hammer: '#d6a368', flag: '#ff7f6b' };
   Z.names = Object.keys(MAP).concat(Object.keys(SET));
   Z.layers = function (name, v, g, b) { return MAP[name] ? MAP[name](v || 0, g || 0, b === undefined ? 2 : b) : SET[name]; };
 
@@ -123,68 +116,10 @@
     let s = SVGS.get(name);
     if (!s) {
       const q = Z.layers(name), one = function (d, f, o) { return d ? '<path fill="' + f + '"' + (o ? ' opacity="' + o + '"' : '') + ' fill-rule="' + (d === q.m && RULE[name] ? 'evenodd' : 'nonzero') + '" d="' + d + '"/>' : ''; };
-      s = one(q.m, 'currentColor') + one(q.a, TINT[name]) + one(q.s, '#0b1622', 0.34) + one(q.d, '#0b1622', 0.85); if (q.rot) s = '<g transform="rotate(' + q.rot + ' 12 12)">' + s + '</g>'; SVGS.set(name, s);
+      s = one(q.m, 'currentColor') + one(q.a, 'currentColor', 0.62) + one(q.s, '#0b1622', 0.34) + one(q.d, '#0b1622', 0.85); if (q.rot) s = '<g transform="rotate(' + q.rot + ' 12 12)">' + s + '</g>'; SVGS.set(name, s);
     }
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + s + '</svg>';
   };
   const RULE = { port: 1, flask: 1, gold: 1 };   // (rings: their hole stays open)
-
-  // ---------------------------------------------------------------- on the map
-  const PATHS = new Map(), path = function (d) { let p = PATHS.get(d); if (!p) { if (PATHS.size > 900) PATHS.clear(); PATHS.set(d, p = new Path2D(d)); } return p; };
-  // the sign alone, its middle at 0/0 and s high; edge: how wide its dark outline is (24 grid)
-  Z.paint = function (c, name, s, edge, v, g, b, grey) {
-    const q = Z.layers(name, v, g, b); if (!q) return; const rule = RULE[name] ? 'evenodd' : 'nonzero';
-    c.save(); c.scale(s / 24, s / 24); if (q.rot) c.rotate(q.rot * Math.PI / 180); c.translate(-12, -12); c.lineJoin = 'round';
-    if (edge) { c.strokeStyle = '#0b1622'; c.lineWidth = 2 * edge; for (const k of ['m', 'a']) if (q[k]) c.stroke(path(q[k])); }
-    c.fillStyle = '#ffffff'; if (q.m) c.fill(path(q.m), rule); c.fillStyle = grey ? '#c9ced3' : TINT[name]; if (q.a) c.fill(path(q.a));
-    c.fillStyle = 'rgba(11,22,34,.34)'; if (q.s) c.fill(path(q.s)); c.fillStyle = 'rgba(11,22,34,.88)'; if (q.d) c.fill(path(q.d));
-    c.restore();
-  };
-  const NAME = { 0: 'city', 1: 'defense', 2: 'port', 3: 'silo', 4: 'sam', 5: 'factory', 6: 'cloak', 4.5: 'abm', 4.7: 'radar', 3.5: 'airfield' };
-  Z.nameOf = NAME;
-  // the plate's outline: every kind its own; r: half its size
-  function plate(c, name, r) {
-    const poly = function (n, rot, k, sy) { for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * k, Math.sin(a) * r * k * (sy || 1)); } c.closePath(); }, box = function (w, h, q) { w *= r; h *= r; q *= r; c.moveTo(-w + q, -h); c.arcTo(w, -h, w, h, q); c.arcTo(w, h, -w, h, q); c.arcTo(-w, h, -w, -h, q); c.arcTo(-w, -h, w, -h, q); c.closePath(); };
-    c.beginPath();
-    if (name === 'city') c.arc(0, 0, r, 0, 2 * Math.PI);
-    else if (name === 'port') { c.moveTo(-0.92 * r, -0.86 * r); c.lineTo(0.92 * r, -0.86 * r); c.lineTo(0.92 * r, 0.1 * r); c.quadraticCurveTo(0.8 * r, 0.78 * r, 0, 1.06 * r); c.quadraticCurveTo(-0.8 * r, 0.78 * r, -0.92 * r, 0.1 * r); c.closePath(); }
-    else if (name === 'factory') poly(6, 0, 1.06);
-    else if (name === 'defense') { c.moveTo(-0.95 * r, -0.62 * r); c.lineTo(-0.5 * r, -0.95 * r); c.lineTo(0.5 * r, -0.95 * r); c.lineTo(0.95 * r, -0.62 * r); c.lineTo(0.95 * r, 0.62 * r); c.lineTo(0.5 * r, 0.95 * r); c.lineTo(-0.5 * r, 0.95 * r); c.lineTo(-0.95 * r, 0.62 * r); c.closePath(); }
-    else if (name === 'silo') { c.moveTo(0, -1.14 * r); c.lineTo(1.0 * r, -0.2 * r); c.lineTo(1.0 * r, 0.92 * r); c.lineTo(-1.0 * r, 0.92 * r); c.lineTo(-1.0 * r, -0.2 * r); c.closePath(); }
-    else if (name === 'sam') box(0.92, 0.92, 0.2);
-    else if (name === 'abm') poly(6, Math.PI / 6, 1.1);
-    else if (name === 'radar') { c.moveTo(-r, 0.92 * r); c.lineTo(-r, 0); c.arc(0, 0, r, Math.PI, 0); c.lineTo(r, 0.92 * r); c.closePath(); }
-    else if (name === 'airfield') poly(4, 0, 1.24);
-    else poly(8, Math.PI / 8, 1.02);
-  }
-  Z.plate = plate;
-  const GROUND = ['#7da45a', '#4c7a4a', '#dcb878', '#eef4f8', '#b48c60'];
-  // which ground a building stands on: the land's cover and how cold it is
-  const WHERE = new WeakMap();
-  Z.groundOf = function (g, u) {
-    let q = WHERE.get(u); if (q !== undefined) return q; const m = g.map, t = u.tile, V = G.COVER, c = m.cover ? m.cover[t] : 1;
-    q = c === V.DESERT ? 2 : c === V.ICE || c === V.TUNDRA || (m.temp10 && m.temp10(t) < -20) ? 3 : c === V.FOREST || c === V.SWAMP ? 1 : m.mag[t] >= 10 ? 4 : 0; WHERE.set(u, q); return q;
-  };
-  const KEEP = new Map(), mix = function (a, b, t) { return Math.round(a + (b - a) * t); }, SIZES = []; for (let s = 10; s < 260; s *= 1.16) SIZES.push(Math.round(s));
-  // the whole sign with its plate, kept as a picture; r: half its size in device pixels
-  Z.badge = function (name, p, r, v, gr, b, grey, built) {
-    let i = 0; while (i < SIZES.length - 1 && SIZES[i] < r) i++; const q = SIZES[i], rgb = built === false ? [150, 152, 156] : [p.r, p.g, p.b], key = name + q + '/' + v + gr + b + (grey ? 'g' : '') + '/' + rgb; let e = KEEP.get(key);
-    if (e) { KEEP.delete(key); KEEP.set(key, e); return e; }
-    const n = 2 * Math.ceil(q * 1.34), cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), l = grey ? Math.round(0.21 * rgb[0] + 0.72 * rgb[1] + 0.07 * rgb[2]) : 0, B = grey ? [l, l, l] : rgb, tone = function (t, k) { return 'rgb(' + B.map(function (x) { return mix(x, t, k); }) + ')'; };
-    c.translate(n / 2, n / 2); c.lineJoin = 'round';
-    plate(c, name, q); c.strokeStyle = '#0b1622'; c.lineWidth = q * 0.26; c.stroke();   // the dark edge, reads on any land
-    c.strokeStyle = tone(255, 0.34); c.lineWidth = q * 0.1; c.stroke();                  // the rim in the owner's colour, light
-    c.save(); plate(c, name, q); c.clip(); const f = c.createLinearGradient(-q, -q, q * 0.6, q); f.addColorStop(0, tone(10, 0.1)); f.addColorStop(1, tone(10, 0.42)); c.fillStyle = f; c.fillRect(-2 * q, -2 * q, 4 * q, 4 * q);
-    if (q > 11) { c.globalAlpha = grey ? 0.4 : 0.9; c.fillStyle = GROUND[gr]; c.fillRect(-2 * q, q * 0.56, 4 * q, 2 * q); c.fillStyle = 'rgba(11,22,34,.25)'; c.fillRect(-2 * q, q * 0.56, 4 * q, q * 0.07); c.globalAlpha = 1; }
-    c.restore();
-    c.translate(0, -q * (name === 'silo' ? 0 : 0.03)); Z.paint(c, name, q * (name === 'airfield' ? 1.36 : name === 'port' ? 1.3 : 1.42), q < 14 ? 1.5 : 1.15, v, gr, b, grey);
-    e = { cv: cv, k: q }; KEEP.set(key, e); if (KEEP.size > 900) for (const k of KEEP.keys()) { KEEP.delete(k); if (KEEP.size <= 700) break; }
-    return e;
-  };
-  // draws a building's sign; r in CSS pixels. bare: without its sign (from far off)
-  Z.draw = function (ctx, g, u, name, x, y, r, dpr, grey) {
-    const s = (u.x * 7919 + u.y * 104729) % 9973, v = name === 'city' ? s % 12 : s % 2, b = name === 'city' ? (u.level < 5 ? 0 : u.level < 20 ? 1 : 2) : 0, e = Z.badge(name, u.owner, r * dpr, v, Z.groundOf(g, u), b, grey, u.built), w = e.cv.width * r / e.k, sm = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - w / 2, w, w); ctx.imageSmoothingEnabled = sm;
-  };
 
 })(globalThis.G = globalThis.G || {});

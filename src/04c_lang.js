@@ -1382,27 +1382,73 @@
     }
     return '';
   };
-  // Places round the leader, ahead and to the side of its bow, near ones first; the second ring twice as far out.
-  const PLACE = [[0.8, 0.6], [0.8, -0.6], [-0.2, 1], [-0.2, -1], [-0.85, 0.5], [-0.85, -0.5], [1, 0], [-1, 0]];
-  // Every half second: where it should be a little later, and how fast it has to go for that (u.fq).
+  // 27.12.2026 (Lenno: «they buzz about, are pulled along like on a leash; calmer, submarines and carriers stay where they
+  // are»). How the warships of «Langes Spiel» move when nobody gives an order:
+  // - submarine, carrier and a ship that leads others lie still on their post;
+  // - the others sail slow rounds about their post, all of them in step (one angle from the clock), so that ships with
+  //   posts side by side never meet; where the round is over land or too near to it they wait until it comes back to sea;
+  // - ships that follow have a fixed place round the leader (heavy ones and submarines on the inner ring, the light ones on
+  //   the outer). Under way each sails its own whole way, once, to where that place will be at the end, and only trims its
+  //   speed so that all arrive together. At rest the light ones go slowly round.
+  const IDLE = 0.45, GAP = 6.5;   // speed on the round, share of the cruising speed; room between two ships, OpenFront fields
+  const calm = function (u) { return u.cls === 1 || u.cls === 2 || u.cls === 3; };
+  // open water of the same sea there? its tile, else -1
+  const seaAt = function (g, x, y, comp, off) {
+    const map = g.map; x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x >= g.W - 1 || y >= g.H - 1) return -1;
+    const t = y * g.W + x; return map.land[t] || map.wcomp[t] !== comp || map.mag[t] < off ? -1 : t;
+  };
+  Game.prototype.standBy = function (u) {
+    const T = this.ticks, W = this.W, S = this.S, left = u.path ? u.path.length - 1 - u.pi : 0;
+    if (u.leg !== 'patrol' && u.leg !== 'hunt' && left > 0) return;   // still on its way as ordered
+    if (this.nearQ.length > 12 || (left > 4 && u.leg === 'patrol')) return;
+    if ((T + u.id) % 10 !== 0 && left === 0) return;
+    const px = u.patrol % W, py = (u.patrol / W) | 0;
+    let still = u.cls === 2 || u.cls === 3; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
+    if (still) { if (left === 0 || u.leg === 'hunt') if ((u.x - px) * (u.x - px) + (u.y - py) * (u.y - py) > 9 * S * S + 2) this.sail(u, u.patrol, false, 'patrol'); return; }
+    const C = G.SHIP_CLASS[u.cls || 0], r0 = this.R.warPatrol * 0.3, a = T * this.paceWar * IDLE / r0 + 1, r = r0 * C.speed;
+    const t = seaAt(this, px + Math.cos(a) * r, py + Math.sin(a) * r, this.map.wcomp[u.tile], Math.max(2, Math.round(C.deep * 0.5 * S)));
+    if (t >= 0) this.sail(u, t, false, 'patrol'); else if (u.leg === 'hunt') this.sail(u, u.patrol, false, 'patrol');
+  };
+  // A place of its own near tile w for ship u: none of its owner's other ships has its post there.
+  Game.prototype.berth = function (u, w) {
+    const W = this.W, gap = GAP * this.S * (u.cls === 3 ? 1.2 : 1), g2 = gap * gap, comp = this.map.wcomp[w], cx = w % W, cy = (w / W) | 0, others = [];
+    for (const v of u.owner.units) if (v !== u && v.type === UT.WARSHIP && v.active && !v.fol && !v.storing && v.patrol >= 0) { const x = v.patrol % W, y = (v.patrol / W) | 0; if (Math.abs(x - cx) < 8 * gap && Math.abs(y - cy) < 8 * gap) others.push(x, y); }
+    for (let k = 0; k < 7; k++) for (let i = 0; i < Math.max(1, 6 * k); i++) {
+      const a = k ? i / (6 * k) * 2 * Math.PI : 0, t = k ? seaAt(this, cx + Math.cos(a) * gap * 1.05 * k, cy + Math.sin(a) * gap * 1.05 * k, comp, 2) : w; if (t < 0) continue;
+      const x = t % W, y = (t / W) | 0; let free = true; for (let j = 0; j < others.length; j += 2) if ((others[j] - x) * (others[j] - x) + (others[j + 1] - y) * (others[j + 1] - y) < g2) { free = false; break; }
+      if (free) return t;
+    }
+    return w;
+  };
   Game.prototype.keepWith = function (u) {
-    const T = this.ticks, W = this.W, map = this.map, p = u.owner;
+    const T = this.ticks, W = this.W, S = this.S, map = this.map, p = u.owner;
     if ((T + u.id) % 5 !== 0) return;
     const L = leadOf(p, u.fol);
-    if (!L || map.wcomp[L.tile] !== map.wcomp[u.tile]) { u.fol = 0; u.beat = undefined; if (u.leg === 'folge') u.leg = 'patrol'; return; }   // alone again: it patrols where it is
-    u.patrol = this.deepNear(L.tile, u.cls);
-    let nth = 0; for (const v of p.units) if (v.fol === L.id && v.id < u.id) nth++;
-    const lp = L.path, under = lp && L.pi < lp.length - 1, n = under ? Math.min(lp.length - 1, L.pi + Math.round(9 * this.S)) : 0, at = under ? lp[n] : L.tile;
-    const ax = at % W, ay = (at / W) | 0, hx = ax - L.x, hy = ay - L.y, hd = Math.hypot(hx, hy);
-    if (hd > 2) { L.fx = hx / hd; L.fy = hy / hd; } else if (L.fx === undefined) { L.fx = 1; L.fy = 0; }
-    const q = PLACE[nth % 8], r = (L.cls === 3 ? 8 : 6.5) * this.S * (1 + (nth >> 3));
-    let x = Math.round(ax + (L.fx * q[0] - L.fy * q[1]) * r), y = Math.round(ay + (L.fy * q[0] + L.fx * q[1]) * r), t = y * W + x;
-    if (x < 1 || y < 1 || x >= W - 1 || y >= this.H - 1 || map.land[t] || map.wcomp[t] !== map.wcomp[L.tile]) { t = at; x = ax; y = ay; }   // no water there: in its wake
-    const d = Math.hypot(x - u.x, y - u.y), own = this.shipSpeed(u), ls = this.shipSpeed(L) * (L.leg === 'patrol' ? G.SHIP_CLASS[L.cls || 0].patrol : 1);
-    u.fq = under ? Math.min(Math.max(own, ls) * 1.4, ls * Math.max(0.45, d / (9 * this.S))) : Math.min(own, own * Math.max(0.35, d / (6 * this.S)));
-    if (u.wait || u.repair || u.storing || this.nearQ.length > 12) return;
-    const end = u.path && u.pi < u.path.length - 1 ? u.path[u.path.length - 1] : -1, ex = end < 0 ? u.x : end % W, ey = end < 0 ? u.y : (end / W) | 0;
-    if (Math.hypot(ex - x, ey - y) > (end < 0 ? 2 : 3) * this.S) this.sail(u, t, false, 'folge');
+    if (!L || map.wcomp[L.tile] !== map.wcomp[u.tile]) { u.fol = 0; u.patrol = u.tile; if (u.leg === 'folge') u.leg = 'patrol'; return; }   // alone again: it stays where it is
+    const lp = L.path, lleft = lp ? lp.length - 1 - L.pi : 0, under = lleft > 0, at = under ? lp[lp.length - 1] : L.tile, ax = at % W, ay = (at / W) | 0;
+    u.patrol = at;
+    // how long the formation has gone round: it stands while the leader sails, so all sail side by side and nobody crosses
+    L.ph = (L.ph || 0) + (under || L.ft === undefined ? 0 : T - L.ft); L.ft = T;
+    // its place: which of the inner or the outer ring
+    const inn = calm(u); let i = 0, n = 0, m = 0; for (const v of p.units) if (v.fol === L.id && v.type === UT.WARSHIP) { if (calm(v) === inn) { n++; if (v.id < u.id) i++; } else m++; }
+    const ring = function (k, r) { return Math.max(r, k * GAP / 6); }, r0 = ring(inn ? n : m, 7.5), r = (inn ? r0 : ring(n, (inn || !m ? 8 : r0 + GAP))) * S, own = this.shipSpeed(u), round = !inn && !under, slow = IDLE * 0.8;
+    const a = ((i + 0.5) / n * 2 + (inn ? 0.5 : 0)) * Math.PI + (inn ? 0 : L.ph * this.paceWar * slow / r + (round ? 0.8 : 0)), vx = Math.cos(a), vy = Math.sin(a), comp = map.wcomp[L.tile];
+    let t = -1; for (const k of [1, 0.75, 0.5]) if ((t = seaAt(this, ax + vx * r * k, ay + vy * r * k, comp, 2)) >= 0) break;
+    const left = u.path ? u.path.length - 1 - u.pi : 0, dl = Math.hypot(u.x - ax, u.y - ay); if (t < 0) { if (round || dl < 20 * S) return; t = at; }
+    // its speed: under way so that it arrives with the leader; else at leisure, only from far off as fast as it can
+    const ls = this.shipSpeed(L) * (L.leg === 'patrol' ? IDLE : 1), far = Math.hypot(u.x - t % W, u.y - ((t / W) | 0)), want = under && lleft > 5 * S ? Math.min(1.3 * Math.max(own, ls), Math.max(0.35 * ls, ls * left / lleft)) : round && dl < r + 4 * S ? slow : Math.min(own, Math.max(slow, own * far / (16 * S)));
+    u.fq = u.fq ? u.fq + (want - u.fq) * 0.35 : want;
+    if (u.wait || u.repair || u.storing || u.hunt || this.nearQ.length > 12) return;
+    if (round) { if (left <= 4) this.sail(u, t, false, 'folge'); return; }
+    const end = left > 0 ? u.path[u.path.length - 1] : u.tile, off = Math.hypot(end % W - t % W, ((end / W) | 0) - ((t / W) | 0));
+    if (off > (left > 0 ? 3 : 2) * S && (left === 0 || u.leg !== 'folge' || T - (u.fat || 0) >= 30)) { u.fat = T; this.sail(u, t, false, 'folge'); }
+  };
+  // Two ships that come close: the one with the higher number slows down until the other has passed.
+  Game.prototype.giveWay = function (u) {
+    if ((this.ticks + u.id) % 5 !== 0) return; u.way = false;
+    if (!u.path || u.pi >= u.path.length - 1) return;
+    const r = 4 * this.S, q = u.path[Math.min(u.path.length - 1, u.pi + Math.max(2, Math.round(4 * this.S)))], hx = q % this.W - u.x, hy = ((q / this.W) | 0) - u.y;
+    for (const v of this.seaNear(u.x, u.y, r)) if (v !== u && v.type === UT.WARSHIP && v.active && v.id < u.id && v.path && v.pi < v.path.length - 1 && (v.x - u.x) * hx + (v.y - u.y) * hy > 0) { u.way = true; return; }
   };
   // Has player p a sonar destroyer within r of (x, y)? (Over p's own units, not seaNear: this is
   // asked from inside loops over seaNear's shared list.)

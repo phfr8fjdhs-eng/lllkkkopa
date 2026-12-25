@@ -149,29 +149,23 @@
   W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
   const SIGNS = new Map(), DOT = { trade0: 2.7, trade1: 3.2, trade2: 3.9 };
-  // (27.12.2026: drawn anew with the other signs, src/06u_zeichen.js: from above, a dark edge, one side in the shade, the class
-  // told by outline and mark: three turrets, two turrets, a sail, an angled deck, a cross, a dish)
-  const HULL = function (l, b, st) { return [l, 0, l * 0.72, -b * 0.62, l * 0.36, -b, -l * 0.8, -b, -l, -b * st, -l, b * st, -l * 0.8, b, l * 0.36, b, l * 0.72, b * 0.62]; };
+  const HULL = function (l, b, st) { return [l, 0, l * 0.45, -b, -l, -b * st, -l, b * st, l * 0.45, b]; };
   const FORM = {
-    boat: [5.6, 0, 2, -2.9, -4.4, -2.9, -4.4, 2.9, 2, 2.9], war0: HULL(9.6, 3, 0.8), war1: HULL(13, 4.1, 0.7), war2: [9, 0, 7.6, -1.7, 4, -2.3, -5, -2.1, -8, -0.9, -9.4, -2.7, -10, -2.7, -9.6, 0, -10, 2.7, -9.4, 2.7, -8, 0.9, -5, 2.1, 4, 2.3, 7.6, 1.7],
-    war3: [14.6, -1.6, 14.6, 3.6, 12, 4.6, -13.4, 4.6, -14.6, 3.4, -14.6, -3, -6.4, -6.2, 3, -6.2, 6.6, -2.8, 13.4, -2.6], war4: HULL(10, 3.2, 0.9), war5: HULL(9.4, 3.2, 0.9),
-    fighter: [8.4, 0, 3, -1.3, -3.4, -6, -5.2, -6, -3.8, -1.7, -7, -3.4, -7, 3.4, -3.8, 1.7, -5.2, 6, -3.4, 6, 3, 1.3], stealth: [5.6, 0, -4, -9.6, -5.8, -8.2, -3.8, -5.6, -5.6, -3, -3.6, 0, -5.6, 3, -3.8, 5.6, -5.8, 8.2, -4, 9.6],
-    bomber: [9.6, 0, 7, -1.4, 3.4, -1.4, -2, -9, -4.2, -9, -1.8, -1.6, -6, -1.3, -7.6, -3.6, -9, -3.6, -8.2, 0, -9, 3.6, -7.6, 3.6, -6, 1.3, -1.8, 1.6, -4.2, 9, -2, 9, 3.4, 1.4, 7, 1.4],
-    recon: [6.6, 0, 2.4, -1, 1.6, -8.8, -0.8, -8.8, -1, -0.9, -5, -0.7, -5.6, -2.8, -6.8, -2.8, -6.4, 0, -6.8, 2.8, -5.6, 2.8, -5, 0.7, -1, 0.9, -0.8, 8.8, 1.6, 8.8, 2.4, 1], cargo: [8.4, 0, 6.6, -1.8, 2.6, -1.8, 0.4, -9, -1.8, -9, -1.4, -1.8, -6, -1.2, -7, -3.8, -8.4, -3.8, -7.8, 0, -8.4, 3.8, -7, 3.8, -6, 1.2, -1.4, 1.8, -1.8, 9, 0.4, 9, 2.6, 1.8, 6.6, 1.8]
+    boat: [4.6, 0, -3.6, -3.4, -2, 0, -3.6, 3.4], war0: HULL(8, 2.9, 0.8), war1: HULL(11, 3.4, 0.85), war2: HULL(7.6, 2.2, 0.25), war3: [13, -1.8, 13, 3.8, -13, 3.8, -13, -2.8, -6, -5.2, 3.5, -5.2, 7, -1.8], war4: HULL(8.4, 2.9, 0.8), war5: HULL(8, 2.9, 0.8),
+    fighter: [6, 0, -4.4, -4, -2.6, 0, -4.4, 4], stealth: [4, 0, -3.6, -7, -1.6, 0, -3.6, 7], bomber: [7.4, 0, 3.4, -1.1, -1.6, -7, -3, -7, -1, -1.2, -5.4, -1, -7, -2.8, -7, 2.8, -5.4, 1, -1, 1.2, -3, 7, -1.6, 7, 3.4, 1.1], recon: [5, 0, 1.4, -0.8, 0.6, -6.6, -0.8, -6.6, -0.9, -0.7, -4.6, -2, -4.6, 2, -0.9, 0.7, -0.8, 6.6, 0.6, 6.6, 1.4, 0.8], cargo: [6.6, 0, 5, -1.4, 1.4, -1.4, -0.4, -7, -2, -7, -1.4, -1.4, -5, -1, -6.4, -3, -6.4, 3, -5, 1, -1.4, 1.4, -2, 7, -0.4, 7, 1.4, 1.4, 5, 1.4]
   };
   // the mark: points [x, y, r] and strokes [x0, y0, x1, y1]
-  const MARKS = { boat: [[-1, 0, 1.1]], war0: [[3.4, 0, 1.3], [3.4, 0, 6.6, 0], [-3.8, 0, 1.3], [-0.4, -1.1, -0.4, 1.1]], war1: [[6.4, 0, 1.5], [6.4, 0, 10, 0], [2, 0, 1.5], [-7, 0, 1.5], [-7, 0, -10.6, 0], [-2.6, -1.6, -2.6, 1.6]], war2: [[1.4, 0, 3.6, 0]], war3: [[-12.6, 1.4, 5.4, -4.4], [-11.8, 3, 12.4, 1.2]], war4: [[-4.6, 0, 1.8, 0], [-1.4, -2.2, -1.4, 2.2]], war5: [[-3, -2.2, -3, 2.2], [-3, 0, 2, 0], [2, 0, 1]], bomber: [[5.4, 0, 0.8]], fighter: [[3, 0, 0.8]], recon: [[2.6, 0, 0.8]], cargo: [[5, 0, 0.8]] };
+  const MARKS = { war0: [[0.6, 0, 1.3]], war1: [[5, 0, 1.4], [0.6, 0, 1.4], [-5.6, 0, 1.4]], war3: [[-10.6, 0.4, 7.6, -2.7], [-10, 1.9, 10.6, 1.9]], war4: [[-3.4, 0, 0.9, 0], [-1.2, -1.7, -1.2, 1.7]], war5: [[-3, -2, -3, 2], [-3, 0, 1.6, 0], [1.6, 0, 0.9]] };
   function sign(ctx, kind, p, x, y, a, dpr, al) {
     const dot = DOT[kind], d = dot ? 0 : dirOf(a, 32), key = kind + d + '/' + dpr + '/' + ownKey(p); let cv = SIGNS.get(key);
     if (!cv) {
-      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(17 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'), w = d / 32 * TAU; cv.width = cv.height = n;
+      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(15 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'); cv.width = cv.height = n;
       const l = (p.r * 0.3 + p.g * 0.59 + p.b * 0.11) / 255, up = l < 0.45 ? 0.35 : 0.12, col = 'rgb(' + [p.r, p.g, p.b].map(function (v) { return Math.round(v + (255 - v) * up); }) + ')';
-      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(w); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; const f = new Path2D();
-      if (dot) f.arc(0, 0, dot, 0, TAU); else { const F = FORM[kind] || FORM.war0; for (let i = 0; i < F.length; i += 2) f.lineTo(F[i], F[i + 1]); f.closePath(); }
-      c.lineWidth = 3; c.stroke(f); c.fill(f);
-      if (kind === 'war2' || kind === 'stealth') { c.fillStyle = 'rgba(11,20,29,.5)'; c.fill(f); }   // meant to be unseen: darker
-      c.save(); c.clip(f); const low = Math.sin(Math.PI / 4 - w) >= 0 ? 1 : -1; c.fillStyle = 'rgba(11,20,29,.3)'; c.fillRect(-20, low > 0 ? 0 : -20, 40, 20); c.restore();   // the side away from the light
-      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.2; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
+      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(d / 32 * TAU); c.lineJoin = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; c.beginPath();
+      if (dot) c.arc(0, 0, dot, 0, TAU); else { const f = FORM[kind] || FORM.war0; for (let i = 0; i < f.length; i += 2) c.lineTo(f[i], f[i + 1]); c.closePath(); }
+      c.lineWidth = 2.4; c.stroke(); c.fill();
+      if (kind === 'war2') { c.fillStyle = 'rgba(11,20,29,.55)'; c.fill(); }   // a submarine: darker
+      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.1; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
       SIGNS.set(key, cv);
     }
     const g0 = ctx.globalAlpha, w = cv.width / dpr; ctx.globalAlpha = g0 * al; ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y - w / 2, w, w); ctx.globalAlpha = g0;
@@ -240,7 +234,7 @@
   function quad(ctx, X, Y, x, y, w, h) { ctx.beginPath(); ctx.moveTo(X(x, y), Y(x, y)); ctx.lineTo(X(x + w, y), Y(x + w, y)); ctx.lineTo(X(x + w, y + h), Y(x + w, y + h)); ctx.lineTo(X(x, y + h), Y(x, y + h)); ctx.closePath(); ctx.fill(); }
   // a plane that has just landed stands a moment longer where it stopped, then it is taken away (its unit is gone at once)
   function parked(ctx, g, f, x, y, a, zz, dpr, now) {
-    const h = f && f.hold; if (!h) return; if (h.u.active && now - h.seen < 250) return;
+    const h = f && f.hold; if (!h) return; if (now - h.seen < 120) return;
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
     const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * 0.55; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }

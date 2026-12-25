@@ -25360,7 +25360,7 @@ G.OBEN_FNS[1]();
   function quad(ctx, X, Y, x, y, w, h) { ctx.beginPath(); ctx.moveTo(X(x, y), Y(x, y)); ctx.lineTo(X(x + w, y), Y(x + w, y)); ctx.lineTo(X(x + w, y + h), Y(x + w, y + h)); ctx.lineTo(X(x, y + h), Y(x, y + h)); ctx.closePath(); ctx.fill(); }
   // a plane that has just landed stands a moment longer where it stopped, then it is taken away (its unit is gone at once)
   function parked(ctx, g, f, x, y, a, zz, dpr, now) {
-    const h = f && f.hold; if (!h) return; if (h.u.active && now - h.seen < 250) return;
+    const h = f && f.hold; if (!h) return; if (now - h.seen < 120) return;
     const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
     const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * 0.55; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
   }
@@ -25639,45 +25639,112 @@ G.OBEN_FNS[1]();
   const P = new WeakMap();
   function homeOf(g, u, s) { if (s.f && s.f.active) return s.f; s.f = null; for (const v of u.owner.units) if (v.id === u.home && v.active) { s.f = v; break; } return s.f; }
   const isField = function (v) { return !!v && (v.type === UT.WARSHIP || v.type === UT.SILO && v.cls === 1); };
+  // 27.12.2026 (Lenno: «at the end suddenly a very fast curve, cleaner»): on the way home a plane keeps its pace and its
+  // full turning circle, comes in on a long straight and slows down evenly to its stop. That takes longer than the
+  // simulation, which lets it land at once: the shown plane flies on after its unit is gone (F.after). Only the way
+  // out is bound to the time: over the target at the moment the bombs fall.
+  const FINAL = 15;   // the straight approach, fields of OpenFront's map
   function plan(g, u, s) {
-    const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), r = Math.min(RAD[u.type] * S, u.dist * 0.16) + 1e-6, w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0 };
-    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 24 * S; w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
-    if ((u.leg === 1 || cargo) && isField(to)) { w.dn = ground(g, to, true, dx); w.dg = to; w.in = w.dn.run + Math.min(5 * S, u.dist * 0.15); w.b = ahead(w.dn, -w.in); } else w.b = { x: u.dx, y: u.dy, h: c };
+    const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), home = u.leg === 1 || cargo, r = (home ? Math.min(RAD[u.type] * S, 2.2 * S + u.dist * 0.2) : Math.min(RAD[u.type] * S, u.dist * 0.16)) + 1e-6;
+    const w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0, t0: g.ticks - u.prog * u.dist / u.speed, v: u.speed, A: 0, B: 0, free: home };
+    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 80 * S; w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
+    if (home && isField(to)) {   // a runway from the side it comes from, unless that costs a loop more than the other end
+      const take = function (d) { w.dn = ground(g, to, true, d); w.in = w.dn.run + Math.min(FINAL * S, 3 * S + u.dist * 0.2); w.b = ahead(w.dn, -w.in); w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); return w.d[5]; };
+      w.dg = to; const l = take(dx); if (to.type !== UT.WARSHIP && take(-dx) > l * 0.75) take(dx);
+    } else w.b = { x: u.dx, y: u.dy, h: c };
     w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); w.len = w.run + w.d[5] + w.in;
+    if (home) { w.A = w.up ? w.run + 6 * S : 0; w.B = w.dn ? w.in : 0; const k = Math.min(1, w.len / (w.A + w.B + 1e-9)); w.A *= k; w.B *= k; w.T = (w.len + w.A + w.B) / w.v; }
     return w;
   }
+  // a free flight: how far it has come after t ticks: from rest, an even pace, evenly to rest
+  function flown(w, t) {
+    const v = w.v, ta = 2 * w.A / v; if (t <= 0) return 0; if (t < ta) return v * t * t / (2 * ta);
+    const tc = (w.len - w.A - w.B) / v; t -= ta; if (t < tc) return w.A + v * t; t -= tc;
+    const tb = 2 * w.B / v; if (t >= tb) return w.len; return w.len - w.B + v * t - v * t * t / (2 * tb);
+  }
+  const placeOn = function (g, w, q) {
+    const S = g.S || 1; let p = on(w, w.up ? Math.max(0, q) : q);
+    if (w.up && w.ug.type === UT.WARSHIP) p = carry(p, w.up, ground(g, w.ug, false, 0), 1 - smooth((q - w.up.run) / (6 * S)));
+    if (w.dn && w.dg.type === UT.WARSHIP) p = carry(p, w.dn, ground(g, w.dg, true, 0), smooth((q - w.len + w.in + 46 * S) / (45 * S)));
+    return p;
+  };
+  function headOf(g, w, q, p) { const S = g.S || 1, a = placeOn(g, w, q - 0.15 * S), b = placeOn(g, w, q + 0.15 * S); return Math.hypot(b.x - a.x, b.y - a.y) > 0.1 * S ? Math.atan2(b.y - a.y, b.x - a.x) : p.h; }
   // Where a plane is shown: { x, y (fields), a (heading), up, dn (0 on the ground, 1 high; dn 1 where it does not
   // land), start (it has just left), rest (fields left to its stop), at(k) the point k fields behind it }
   F.plane = function (g, u, alpha, now) {
     const S = g.S || 1; let s = P.get(u); if (!s) { s = { f: null, w: null, h: undefined, t: now }; P.set(u, s); }
     if (u.type === UT.FIGHTER && u.leg === 0) return hunt(g, u, alpha, s, now);
     let w = s.w; if (!w || w.leg !== u.leg || w.dist !== u.dist) w = s.w = plan(g, u, s);
-    const all = w.len, v = all * u.speed / u.dist, D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all, a = Math.min(all * 0.3, v * 60);   // (26.12.2026: a longer run-up: a cargo plane was off its runway in half a second and seemed to start sideways)
-    const q = D < all / 2 ? (w.up ? late(D, a, all) : D) : all - (w.dn ? late(all - D, a, all) : all - D);
-    const place = function (q) {
-      let p = on(w, Math.max(0, q));
-      if (w.up && w.ug.type === UT.WARSHIP) p = carry(p, w.up, ground(g, w.ug, false, 0), 1 - smooth((q - w.up.run) / (6 * S)));
-      if (w.dn && w.dg.type === UT.WARSHIP) p = carry(p, w.dn, ground(g, w.dg, true, 0), smooth((q - all + w.in + 14 * S) / (12 * S)));
-      return p;
-    };
-    const p = place(q), p2 = place(Math.min(all, q + 0.05 * S)); let h = p.h; if (Math.hypot(p2.x - p.x, p2.y - p.y) > 0.01 * S) h = Math.atan2(p2.y - p.y, p2.x - p.x);
+    const all = w.len; let q;
+    if (w.free) { q = flown(w, g.ticks + alpha - w.t0); if (w.dn && u.active) { s.seen = now; s.prog = u.prog; LAND.add(u); } }
+    else { const D = Math.min(1, u.prog + alpha * u.speed / u.dist) * all; q = D < all / 2 && w.up ? late(D, Math.min(all * 0.3, all * u.speed / u.dist * 60), all) : D; }   // (26.12.2026: a longer run-up)
+    const p = placeOn(g, w, q), h = headOf(g, w, q, p);
     s.h = h; s.x = p.x; s.y = p.y;
-    const U = 7 * S; return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / U) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / U) : u.type === UT.CARGO ? smooth((all - q) / U) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return place(q - k); } };
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (9 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (13 * S)) : u.type === UT.CARGO ? smooth((all - q) / (9 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, at: function (k) { return placeOn(g, w, q - k); } };
   };
-  // a fighter after a missile: off the runway or the catapult, then its own way, turning no faster than it can
-  // F.aim (src/06_view.js): where the missile it hunts is shown. The last stretch it does not fly into it as the
-  // simulation does but comes round behind it, stays there and fires
+  // Planes whose unit has landed in the simulation but that are still coming in on the screen: draw(u) for each.
+  // Only those that were in sight at the end and were not shot down
+  const LAND = new Set();
+  F.after = function (g, alpha, now, draw) {
+    for (const u of LAND) {
+      const s = P.get(u), w = s && s.w;
+      if (u.active) { if (now - s.seen > 3000) LAND.delete(u); continue; }
+      if (s.gone === undefined) { s.gone = now; if (now - s.seen > 400 || s.prog + 2.5 * u.speed / u.dist < 1) { LAND.delete(u); continue; } }
+      if (!w || !w.dn || !w.dg.active || g.ticks + alpha - w.t0 > w.T + 1 || g.ticks < w.t0) { LAND.delete(u); continue; }
+      draw(u);
+    }
+  };
+  // A fighter after a bomber or a cruise missile (27.12.2026, Lenno: «they just spawn; let them start cleanly and fly a
+  // real curve»): the simulation's hunt is reckoned ahead once, then its way is laid from the runway or the catapult in
+  // arcs to where it fires, so that it is there in time: beside or behind the bomber as it is shown then, nose to it; or
+  // on the tail of the missile. Laid anew from where it is when the hunted one turns for home.
+  // F.aim (src/06_view.js): where the missile it hunts is shown
   F.aim = null;
+  // ticks until the simulation's fighter has it; where the hunted one is then goes to HIT
+  const HIT = { x: 0, y: 0, prog: 0, leg: 0 };
+  function chase(g, u, n) {
+    const sp = u.speed, bomb = n.type === UT.BOMBER, reach = bomb ? Math.max(sp, (G.LANG && G.LANG.fighterShot || 9) * (g.S || 1)) : sp; let x = u.x, y = u.y, s = n.prog * n.dist, leg = n.leg || 0, t = 0;
+    for (; t < 1500; t++) {
+      let d = s, l = leg; if (d > n.dist) { if (leg || !bomb) break; d -= n.dist; l = 1; }
+      const q = d / n.dist, X = l !== leg ? n.dx + (n.sx - n.dx) * q : n.sx + (n.dx - n.sx) * q, Y = l !== leg ? n.dy + (n.sy - n.dy) * q : n.sy + (n.dy - n.sy) * q, dx = X - x, dy = Y - y, e = Math.hypot(dx, dy); HIT.x = X; HIT.y = Y; HIT.prog = q; HIT.leg = l;
+      if (e <= reach) break; x += dx / e * sp; y += dy / e * sp; s += n.speed;
+    }
+    return Math.max(1, t);
+  }
+  // where the hunted one will be shown in T ticks, and its heading
+  function then(g, n, T, alpha, now) {
+    if (n.type === UT.BOMBER) {
+      F.plane(g, n, alpha, now); const s = P.get(n), w = s.w; if (HIT.leg === (n.leg || 0)) { const q = w.free ? flown(w, g.ticks + T - w.t0) : HIT.prog * w.len, p = placeOn(g, w, q); return { x: p.x, y: p.y, h: headOf(g, w, q, p) }; }
+      return { x: HIT.x, y: HIT.y, h: Math.atan2(n.sy - n.dy, n.sx - n.dx) };
+    }
+    const q = HIT.prog, lift = F.lift ? F.lift(n, q) : 0; return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - lift, h: Math.atan2(n.dy - n.sy, n.dx - n.sx) };
+  }
+  function planHunt(g, u, s, n, alpha, now) {
+    const S = g.S || 1, f = homeOf(g, u, s), old = s.w && s.w.hunt ? s.w : null, gone = Math.hypot(u.x - u.sx, u.y - u.sy), T = chase(g, u, n), E = then(g, n, T, alpha, now), bomb = n.type === UT.BOMBER, fresh = !old && gone < 14 * S && isField(f);
+    const w = { hunt: true, of: n, nleg: n.leg || 0, up: null, dn: null, run: 0, in: 0, v: u.speed, end: E, v0: old ? s.sp || u.speed : 0, flown: old ? s.q || 0 : 0, t0: fresh ? g.ticks - gone / u.speed : g.ticks + alpha }; w.T = Math.max(1, g.ticks + T - w.t0);
+    if (fresh) { w.up = ground(g, f, false, E.x - u.sx); w.ug = f; w.a = w.up; w.run = w.up.run + 3 * S; } else w.a = { x: s.x === undefined ? u.x : s.x, y: s.y === undefined ? u.y : s.y, h: s.h === undefined ? Math.atan2(E.y - u.y, E.x - u.x) : s.h };
+    w.o = ahead(w.a, w.run); let best = 1e9;
+    for (const r of [4.5, 3.4, 2.5]) {
+      // the places to fire from: behind it, astern to either side, abeam; the front only at a price
+      for (const k of bomb ? [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2] : [0]) {
+        const h = E.h + k, b = { x: E.x - Math.cos(h) * (bomb ? 8 : 4.6) * S, y: E.y - Math.sin(h) * (bomb ? 8 : 4.6) * S, h: h }, d = dubins(w.o, b, r * S), l = d[5] * (1 + 0.12 * Math.abs(k)) + (4.5 - r) * 5 * S; if (l < best) { best = l; w.r = r * S; w.d = d; w.b = b; }
+      }
+      if (w.run + w.d[5] < 1.5 * u.speed * w.T) break;
+    }
+    w.len = Math.min(w.run + w.d[5], 1.9 * u.speed * w.T); return w;   // (too short a time: it fires from farther off)
+  }
   function hunt(g, u, alpha, s, now) {
-    const S = g.S || 1, f = homeOf(g, u, s), t = u.target, x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, want = t ? Math.atan2(t.y - u.y, t.x - u.x) : s.h || 0, gone = Math.hypot(x - u.sx, y - u.sy);
-    let p = { x: x, y: y }, up = 1, start = false;
-    if (f && isField(f)) { const G0 = ground(g, f, false, u.dx - u.sx), l = late(gone, 3 * S, 1e9), m = 1 - smooth((gone - G0.run) / (9 * S)), q = ahead(G0, l); p = { x: x + (q.x - x) * m, y: y + (q.y - y) * m }; up = smooth((l - G0.run * 0.85) / (6 * S)); start = l < G0.run * 1.1; if (s.h === undefined) s.h = G0.h; }
-    let gun = null;
-    if (t && t.active) { const T = F.aim ? F.aim(t, alpha, g) : t, m = 1 - smooth((Math.hypot(t.x - x, t.y - y) - (t.type === UT.BOMBER ? 9 : 1.5) * S) / ((t.type === UT.BOMBER ? 40 : 11) * S)), b = Math.atan2(t.dy - t.sy, t.dx - t.sx); if (m > 0 && t.type === UT.BOMBER) { const c = x - t.x, e = y - t.y, r = 5 * S / (Math.hypot(c, e) || 1); p = { x: p.x + (T.x + c * r - p.x) * m, y: p.y + (T.y + e * r - p.y) * m }; }   // from its own side, nose to the bomber
-      else if (m > 0) { p = { x: p.x + (T.x - Math.cos(b) * 4.6 * S - p.x) * m, y: p.y + (T.y - Math.sin(b) * 4.6 * S - p.y) * m }; if (m > 0.45) gun = T; } }
-    const dt = Math.min(100, Math.max(0, now - s.t)); s.t = now; const dx = s.x === undefined ? 0 : p.x - s.x, dy = s.x === undefined ? 0 : p.y - s.y, to = Math.hypot(dx, dy) > 0.002 ? Math.atan2(dy, dx) : up < 1 && s.h !== undefined ? s.h : want;
-    if (s.h === undefined) s.h = to; const d = norm(to - s.h), mx = dt * 0.006; s.h += Math.max(-mx, Math.min(mx, d)); s.x = p.x; s.y = p.y;
-    const h = s.h; return { x: p.x, y: p.y, a: h, up: up, dn: 1, gun: gun, start: start, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: p.x - Math.cos(h) * k, y: p.y - Math.sin(h) * k }; } };
+    const S = g.S || 1, n = u.target; let w = s.w;
+    if (n && n.active && (!w || !w.hunt || w.of !== n || (w.nleg !== (n.leg || 0) && s.q > w.run))) w = s.w = planHunt(g, u, s, n, alpha, now);
+    if (!w || !w.hunt) { const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, h = s.h || 0; return { x: x, y: y, a: h, up: 1, dn: 1, gun: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: x - Math.cos(h) * k, y: y - Math.sin(h) * k }; } }; }
+    const t = g.ticks + alpha - w.t0, k = Math.max(0, t / w.T), all = w.len; let q;
+    if (k >= 1) q = all + (t - w.T) * w.v;   // (a moment later than reckoned: straight on)
+    else if (w.up) q = late(k * all, all * 0.4, all);
+    else { const v0 = Math.min(w.v0, 1.8 * all / w.T); q = v0 * t + (all - v0 * w.T) * k * k; }
+    const p = placeOn(g, w, q), h = headOf(g, w, Math.min(q, all), p); if (s.at !== undefined && t > s.at) s.sp = Math.max(0, (q - (s.q || 0)) / (t - s.at)); s.at = t; s.q = q;
+    if (s.sp > 3 * w.v) s.sp = 3 * w.v; s.x = p.x; s.y = p.y; s.h = h;
+    let gun = null; if (n && n.active && n.type !== UT.BOMBER && F.aim) { const T = F.aim(n, alpha, g); if (w.T - t < 9 && Math.hypot(T.x - p.x, T.y - p.y) < 13 * S && Math.abs(norm(Math.atan2(T.y - p.y, T.x - p.x) - h)) < 0.9) gun = T; }
+    return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (7 * S)) : 1, dn: 1, gun: gun, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, at: function (k) { return placeOn(g, w, q - k); } };
   }
 
   // ---------------------------------------------------------------- rockets
@@ -28016,6 +28083,7 @@ G.OBEN_FNS[1]();
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
     if (SPUR) { SPUR.scan(g); SPUR.routes(this, ctx, g, z, ox, oy, now, PWK); }
     this.drawUnits(ctx, g, z, ox, oy, alpha, now);
+    if (RL && G.Flug) G.Flug.after(g, alpha, now, (u) => { if (u.type === UT.CARGO) drawCargo(ctx, u, z, ox, oy, alpha, now, this.cw, this.ch, g, this.dpr); else drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); });   // planes still coming in to land
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
@@ -31072,7 +31140,7 @@ G.OBEN_FNS[1]();
   const SEENAT = new Map();   // a bomber: where it was shown last, for when it is shot down
   function aimAt(n, alpha, g) { if (G.isPlane(n.type)) return G.Flug.plane(g, n, alpha, NOW); const q = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist)); return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - liftAt(n, q) }; }
   function liftAt(n, prog) { return liftTop(n) * arcShape(prog, G.lowFly(n.type)); }
-  View.liftAt = liftAt;
+  View.liftAt = liftAt; if (G.Flug) G.Flug.lift = liftAt;
 
   // A rocket or bomb in flight, nose along `ang`. `kind`: 0 cruise missile (slim, swept wings),
   // 1 atom bomb, 2 hydrogen bomb (stubby, tail fins).
@@ -32286,7 +32354,7 @@ G.OBEN_FNS[1]();
     const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
     const px = u.sx + (u.dx - u.sx) * pr, py = u.sy + (u.dy - u.sy) * pr;
     if (RL) {
-      const zz = z * (g.S || 1), m = 14 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
+      const zz = z * (g.S || 1), m = 40 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m) return;
       const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
       return;
@@ -32334,7 +32402,7 @@ G.OBEN_FNS[1]();
     const x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, a = Math.atan2(ty - py, tx - px), s = within(z * (u.type === UT.FIGHTER ? 2.4 : 3.4), 8, 18);
     const p = u.owner;
     if (RL) {
-      const zz = z * (g.S || 1), m = 20 * zz + 30;
+      const zz = z * (g.S || 1), m = 46 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10 }); }
