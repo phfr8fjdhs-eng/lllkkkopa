@@ -76,7 +76,7 @@
     if (WK) return WK;
     WK = [];
     try {
-      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n' + G.OBEN_FNS.map(function (f) { return '(' + f.toString() + ')();\n'; }).join('') + '(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
       const n = (navigator.hardwareConcurrency || 2) >= 8 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, n: 0 };
@@ -323,6 +323,13 @@
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
     return y - q * U;
   };
+  // a plant on a deposit («Rohstoffe», src/06w_anlagen.js): u stands in for a building, raw: what it digs, s: its picture
+  W.plant = function (ctx, g, u, kind, raw, s, x, y, unit, dpr, now, l) {
+    const U = unit / O.SP, S = state(u), sd = seedOf(u), lv = sizeFor(U * dpr), p = u.owner, q = Math.max(0, Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))));
+    let e = u.built ? place(kind, s, { type: l.type, seed: sd, mid: 0, land: l, raw: raw }, raw + l.id, p, lv) : place('site', q, { type: l.type, seed: sd, land: l }, 'g' + l.id, p, lv);
+    if (e) { S.last = e; S.by = p; } else if (S.last && S.by === p && alive(S.last)) { e = S.last; e.seen = FRAME; } else return;
+    blit(ctx, e, x, y, U, dpr); if (e.meta && e.f <= 2) { const g0 = ctx.globalAlpha; moving(ctx, g, u, e.meta.kind, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
+  };
   // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
   W.seaDir = function (g, u) { return R.seaSide(g, u); };
@@ -359,6 +366,7 @@
       if (near) smoke(-8, 4, 3.4, 1, 3800, 0.3);
       return;
     }
+    if (O.PLANTS.indexOf(kind) >= 0) { W.extra(M, { X: X, Y: Y, T: T, dot: dot, smoke: smoke, puff: function (a, b, r, al, k) { puff(ctx, X(a, b), Y(a, b), r, al, k, U, dpr); }, near: near, now: now, id: id }); return; }
     if (M.launch) {
       const f = SHOT.get(u.x + ',' + u.y), t = f ? now - f.at : 1e9, n = M.launch.length;
       for (let i = 0; i < n; i++) {

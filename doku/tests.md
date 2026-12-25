@@ -21,7 +21,7 @@ Auf GitHub läuft bei jedem Push auf `main` und bei jedem Pull Request dasselbe 
 | `neu.js` | «Änderungen»: jede Szene baut sich, alle starten mit Land und Gebäuden, zwei Kopien bleiben gleich, keine endet, und was sie zeigen soll, passiert in 90 s |
 | `schalter.js` | Schalter «Rework» (`opts.rework`): aus sind Tempo, Schiffe und Jäger des Langen Spiels wie bisher, an die neuen |
 | `oben.js` | «Rework»: jedes Bild von oben (`src/06n_oben.js`, `src/06o_orte.js`) in jeder Stufe, Art und Richtung entsteht, passt in sein Bild, trägt die Farbe des Besitzers und ist beim zweiten Mal gleich; dazu der Rand der Städte für die Bahnhöfe; ohne Browser, 3 s |
-| `anlagen.js` | Rohstoffe – Pixel: jede Anlage (`src/06w_anlagen.js`) in jeder Stufe, für jeden Rohstoff und Boden, passt in ihr Bild und trägt die Farbe des Besitzers |
+| `anlagen.js` | Rohstoffe – Pixel: jede Anlage (`src/06w_werke.js`) in jeder Stufe, für jeden Rohstoff und Boden, passt in ihr Bild und trägt die Farbe des Besitzers |
 | `pixel.js` | Pixel-Stil: jedes Bild aus `src/06d_pixart.js` und `src/06e_pixfx.js` (Gebäude A bis E, Zustände, Züge, Flugzeuge in 8 Richtungen, Effekte) nur in den Farben der Palette (plus Spielerfarbe und Schatten), innerhalb der Grössen aus dem Plan, beim zweiten Bauen gleich; Stufe → Bild A bis E |
 | `zugbild.js <ordner>` | Browser: ein Bild der Bahnhöfe nah an der Stadt in Szene 173, ein ankommender und ein abfahrender Zug (`zug.png`, nach dem Build) |
 | `pixshot.js szene <n> <ordner> [x,y] [zz,…]` / `pixshot.js erde <ordner> [zz,…]` | Browser: Bilder der Pixel-Version weit, mittel, nah (Stadt und Landschaft zusammen) mit Zeit pro Bild; `HIDE=1` ohne Szenenleiste, `NAMES=…` Dateinamen, `WAIT=ms` Wartezeit für die Kacheln (nach dem Build) |

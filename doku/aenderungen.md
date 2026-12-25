@@ -4,6 +4,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rohstoffe: «Rework» fest eingebaut, alle Anlagen neu gezeichnet (25.12.2026, Szene 285)
+Wunsch des Besitzers: Alles aus dem Test «Rework» gehört in den Rohstoffmodus, und Bohrer und Minen sollen zu dieser Grafik passen.
+- **«Rework» immer an** auf der Seite «Rohstoffe – Pixel» (`cfg.rework` in `loadCfg`, `src/07_ui.js`): Bilder, Schiffe, Flugzeuge, Einschläge und die Regeln dazu. Der Schalter beim Start und in den Einstellungen fehlt dort; auf der normalen Pixel-Seite bleibt er, und ihre Wahl geht nicht verloren.
+- **Anlagen neu** (`src/06w_werke.js`, `PL`): Bohrfeld, Tagebau, Staudamm, Sägewerk, Farm, Plantage, Viehhof, Fischerei als Orte wie die Fabriken von «Rework», fünf Stufen, eigene Farben je Rohstoff, Dächer und Flagge des Besitzers, Boden Wiese, Sand oder Schnee. Gemalt in denselben Arbeitern; der Wald macht Platz, ein Fluss bleibt frei (das Bild rückt zur Seite, `A.off`).
+- **Im Bau** steht die Baustelle von «Rework». Nah bewegt sich Kleines: Pumpen, Gasflamme, Rauch, Förderband, Traktor, Kühe.
+- Von weit weg (unter Zoom 12 auf der Erde) stehen nur die runden Schilder, wie bei den Gebäuden. Regeln von Vorkommen und Markt unverändert.
+
+## Rohstoffe: Schilder überdecken sich nicht mehr (25.12.2026, Szene 284)
+In kleinen Ländern (Luxemburg) lagen Vorkommen, Anlagen und Fabrikwaren übereinander.
+- **Namen** stehen nur, wo Platz ist, eigene Vorkommen zuerst. Die Fabrikware rückt nach oben oder unten; ist nirgends Platz, erscheint sie erst näher (`View.drawRes`). Im Modus «Markt» gilt dasselbe für die Namen (`src/07d_markt.js`).
+- **Bilder der Anlagen** wachsen nicht mehr über das Nachbar-Vorkommen (`G.Anlagen.unit`, `d.nn`: Abstand zum nächsten). Nur Anzeige.
+- **Ländernamen** weichen den Schildern und Anlagen nach oben oder unten aus, höchstens 90 Bildpunkte (`nameOff`, `src/06_view.js`).
+
 ## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
 - **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).

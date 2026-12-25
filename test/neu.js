@@ -143,6 +143,8 @@ const SEEN = {
   279: (g, s) => SEEN[269](g, s),   // (25.12.2026: the signs show on the page only; same map as 269)
   278: (g, s) => { for (const u of g.human.units) if (u.type === UT.CITY && u.repLv) s.hurt = 1; return !!s.hurt; },
   277: (g) => SEEN[178](g),   // (25.12.2026: the gold number shows on the page only; same map as 178)
+  285: (g) => !!g.res && g.human.resRaw > 0 && Array.from(g.dg.lv).filter((v) => v > 0).length === 12,   // (25.12.2026: the plants as places of «Rework»; pictures: test/anlagen.js)
+  284: (g) => !!g.res && g.human.resRaw > 0 && Array.from(g.dg.lv).every((v) => v === 1),   // (25.12.2026: signs in small countries; on the page only)
   275: (g) => G.LANG.warGold === 10 && g.human.warSum > 0 && (g.human.trainTotal || 0) > 0 && (g.human.shipTotal || 0) > 0,   // (25.12.2026: trade x 1.25, war 100 per 1000 shown)
   274: (g) => !!g.res && g.human.resRaw > 0 && Array.from(g.dg.lv).filter((v) => v > 0).length === 8 && g.ticks > g.dg.at[0],   // (25.12.2026: the plants; pictures: test/anlagen.js)
   272: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!g.lang && !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0; },

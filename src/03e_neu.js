@@ -228,6 +228,30 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 285, date: '25.12.2026', title: 'Rohstoffe: «Rework» fest eingebaut, alle Anlagen neu gezeichnet', lang: true, fog: false, rework: true, pixel: true, roh: [
+        ['OL', 'Ölland', 0, 100, 'auto', [['oel', 84, 60], ['kohle', 84, 70], ['gas', 95, 60], ['gold', 95, 70]]],
+        ['WL', 'Waldland', 100, 122, 'moebel', [['korn', 106, 60], ['wein', 106, 70], ['holz', 118, 60], ['wasser', 117, 70]]],
+        ['KL', 'Küstenland', 122, 260, 'lebens', [['fisch', 128, 70], ['vieh', 84, 80], ['lith', 95, 80], ['frucht', 106, 80]]]],
+      text: 'Bohrfelder, Tagebaue, Staudämme, Sägewerke, Farmen, Reben, Viehhöfe und Fischereien sind jetzt richtige Orte wie die Fabriken und Häfen von «Rework»: mit Strasse, Hallen in deiner Farbe und deiner Flagge, eingewachsen in Wald und Wiese. Das ganze «Rework» gehört hier fest dazu, der Schalter ist weg. Zoome auf eine Anlage oder baue sie aus.',
+      map: { w: 260, h: 140, seed: 956, paint: beltPaint, shapes: [rect(6, 10, 254, 130)] },
+      me: { x: 104, y: 70, box: [6, 10, 228, 130], troops: 60000, gold: 60000000, build: [[UT.CITY, 118, 80, 8], [UT.FACTORY, 128, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 244, y: 70, box: [232, 10, 254, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [101, 68, 30],
+      events: [[1, function (Q) { for (let i = 0; i < 12; i++) for (let k = 0; k <= [3, 2, 2, 4, 2, 3, 4, 2, 3, 2, 1, 0][i]; k++) { Q.g.dig(Q.me, i); Q.g.dg.at[i] = 0; } }]]
+    },
+    {
+      n: 284, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
+        ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
+        ['WL', 'Waldland', 110, 240, 'auto', [['holz', 130, 50], ['wein', 160, 80]]]],
+      text: 'Liegen Vorkommen, Anlagen und Fabrikwaren eng beisammen, rücken die Schilder zur Seite oder erscheinen erst, wenn du näher heranzoomst. Deine eigenen Vorkommen haben Vorrang. Zoome auf Kleinland in der Mitte.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [100, 70, 7],
+      events: [[1, function (Q) { for (let i = 0; i < 6; i++) Q.g.dig(Q.me, i); }]]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
