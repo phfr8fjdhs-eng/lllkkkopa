@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 257 | 25.12. | Pixel-Version: «Rework», alles von oben und in Bewegung | Alle Gebäude in hohen Stufen an der Nordküste, Träger und Schiffe davor; alle 8 s ein Bomber oder Marschflugkörper von dir und einer der Südküste auf die Flugabwehr |
 | 256 | 25.12. | Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet | Hafen, Fabrik und zwei Städte sind mit der Bahn verbunden; an jedem Gleisende ein Bahnhof, Züge fahren |
 | 255 | 25.12. | Pixel-Version: Moderne Schiffe, Flugzeuge und Bomben | Träger, U-Boot, Zerstörer und Schlachtschiff gegen die Südküste; alle 9 s ein Bomber und eine Rakete oder Atombombe |
 | 254 | 25.12. | Pixel-Version: Ruhigere Namen, matte Grenzen, nichts blitzt im Nebel | Alle 20 s Angriff auf Varnholm: Die Namen bleiben stehen, die Grenze ist matt |

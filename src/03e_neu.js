@@ -215,8 +215,24 @@
   }
   G.NEUES = [
     {
+      n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, pixel: true,
+      text: 'Städte, Gebäude, Schiffe und Flugzeuge siehst du jetzt genau von oben, vier Mal so fein und mit eigenen Bildern für jede Stufe. Es lebt: Autos fahren, Hafenkräne laden, Jets rollen, Hubschrauber heben ab, Flugabwehr dreht sich zum Ziel, Silos öffnen den Deckel, auf dem Träger dampft das Katapult. Du kannst doppelt so nah heran. Alte Grafik: im Menü unter «Einstellungen» den Haken bei «Rework» wegnehmen, auch mitten im Spiel. «Stücke 4×4» ist jetzt fest an, der Schalter ist weg.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 30], [UT.FACTORY, 150, 26, 15], [UT.CITY, 174, 32, 30], [UT.CITY, 200, 22, 5], [3.5, 124, 32, 30], [UT.SILO, 98, 26, 30], [UT.SAM, 134, 18, 15], [UT.DEFENSE, 112, 38, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.SILO, 120, 178, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 150, 72, 3); Q.ship(Q.me, 134, 64, 0); Q.ship(Q.me, 166, 64, 1);
+        Q.ship(Q.foe[0], 150, 108, 0);
+      }]],
+      loop: [3, 8, function (Q, k) {
+        for (const p of [Q.me, Q.foe[0]]) if (p.gold < 1e7) p.gold = 3e7;
+        Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.BOMBER, 170, 176); Q.fire(Q.foe[0], UT.CRUISE, 134, 24);
+      }]
+    },
+    {
       n: 256, date: '25.12.2026', title: 'Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet', lang: true, pixel: true,
-      text: 'Hafen, Fabrik, Flugplatz, Silo, Flugabwehr und Radar sind neu gezeichnet, glatt statt pixelig. Wo ein Gleis endet, steht jetzt immer ein Bahnhof: an Städten Bahnsteige mit Dach, an Häfen und Fabriken ein Güterplatz mit Containern und Kran. Auch die Züge sind neu und drehen sich weich in die Kurve. Zoome nah heran.',
+      text: 'Hafen, Fabrik, Flugplatz, Silo, Flugabwehr und Radar sind neu gezeichnet. Wo ein Gleis endet, steht jetzt immer ein Bahnhof: an Städten Bahnsteige mit Dach, an Häfen und Fabriken ein Güterplatz mit Containern und Kran. Auch die Züge sind neu und drehen sich weich in die Kurve. Zoome nah heran.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 8], [UT.FACTORY, 150, 14, 6], [UT.CITY, 185, 25, 8], [UT.CITY, 112, 30, 5], [3.5, 120, 12, 3], [UT.SILO, 90, 14, 6], [UT.SAM, 170, 36, 6]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 2]] }],
@@ -312,7 +328,7 @@
     },
     {
       n: 247, date: '24.12.2026', title: 'Stücke 4×4 ist Standard, die Front läuft', lang: true, pixel: true, zellen: true,
-      text: 'Im Langen Spiel erobern Angriffe das Land jetzt immer in Stücken von 4×4 Feldern, auch im Mehrspieler. Beim Start kannst du «Stücke 4×4» ausschalten. Dazu rückt die Front laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. Hier greifst du alle 20 s Varnholm an.',
+      text: 'Im Langen Spiel erobern Angriffe das Land jetzt immer in Stücken von 4×4 Feldern, auch im Mehrspieler. Dazu rückt die Front laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. Hier greifst du alle 20 s Varnholm an.',
       map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },
       me: { x: 80, y: 70, box: [0, 0, 105, 140], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 70, 8]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [105, 0, 240, 75], troops: 60000 }, { name: 'Brenna', x: 150, y: 100, box: [105, 75, 240, 140], troops: 60000 }],

@@ -103,7 +103,16 @@ G.OBEN_FNS.push(function () {
   // ---------------------------------------------------------------- port and naval base (the sea at +y)
   PL.port = function (P, s, M, o) {
     const hw = P.W2 - 4, far = Math.min(P.D - 4, o.reach || 999), q = 10, top = -P.U + 6;   // q: the edge of the quay
-    const shoal = (x0, y0, x1, y1) => { P.rect(x0 - 5, y0, x1 - x0 + 10, y1 - y0 + 5, (u, v) => { const d = Math.max(x0 - u, u - x1, v - y1); return d <= 0 ? 0x6fc0d0 : d + noise(u * 0.2, v * 0.2, 3) * 3 < 5 ? 0x5db0c6 : -1; }, 0, { under: true }); };
+    const shoal = (x0, y0, x1, y1) => { P.rect(x0 - 5, y0, x1 - x0 + 10, y1 - y0 + 5, (u, v) => { const d = Math.max(x0 - u, u - x1, v - y1); return o.wet || d > 0 ? -1 : 0x5fa8b8; }, 0, { under: true }); };
+    // the coast is seldom straight at the quay: the harbour's basin is dredged where land or beach lies before it
+    // (o.wet: the water round it in art pixels, world's way up), with walls where it cuts into the land
+    if (o.wet) {
+      const w = o.wet, n = 2 * w.R + 1, c = [1, 0, -1, 0][o.dir || 0], sn = [0, 1, 0, -1][o.dir || 0], bx = s === 0 ? 24 : hw, by = Math.min(P.D - 4, s === 0 ? 56 : Math.max(far, 60)), e0 = s ? q : 2;
+      const land = (a, b) => { const X = Math.floor((c * a - sn * b) / O.SP) + w.R, Y = Math.floor((sn * a + c * b) / O.SP) + w.R; return X < 0 || Y < 0 || X >= n || Y >= n ? false : !w.m[Y * n + X]; };
+      const near = (a, b) => { for (let j = -16; j <= 16; j += 8) for (let i = -16; i <= 16; i += 8) if (land(a + i, b + j)) return true; return false; };
+      const edge = (a, b) => s ? Math.min(bx - Math.abs(a), by - b) : Math.min(bx - Math.abs(a), by - b) - 5 * noise(a * 0.12 + 7, b * 0.12, 5);
+      P.rect(-bx, e0, 2 * bx, by - e0, (u, v) => { const d = edge(u, v); if (d < 0 || !near(u, v)) return -1; if (d < 3 && land(u, v)) return s ? 0xe2e1da : 0xe9f3f2; return (Math.floor(u / 2) * 7 + Math.floor(v / 2) * 13) % 97 === 0 ? 0x86c5d0 : 0x5fa8b8; }, 0, { under: true });
+    }
     const pier = (x, w, y1, wood) => { if (wood) { P.rect(x - w / 2, q - 4, w, y1 - q + 4, (u, v) => Math.floor(v) % 3 === 0 ? K.woodD : K.wood, 2.5); for (let y = q + 6; y < y1; y += 9) for (const sd of [-1, 1]) P.rect(x + sd * w / 2 - 1, y, 2, 2, K.woodD, 3.5); } else { P.rect(x - w / 2, q - 2, w, y1 - q + 2, (u, v) => Math.floor(v - q) % 14 === 13 ? K.conc2 : Math.abs(u - x) > w / 2 - 1.5 ? 0xe2e1da : K.conc, 3); for (let y = q + 6; y < y1; y += 11) for (const sd of [-1, 1]) P.rect(x + sd * (w / 2 - 1) - 0.8, y, 1.6, 1.6, K.yel, 4); } };
     M.ships = [];
     if (s === 0) {   // a fishing place: a jetty, a hut, two boats
@@ -186,6 +195,7 @@ G.OBEN_FNS.push(function () {
     M.size = 19; M.tubes = s >= 6 ? 3 : 2;
     // command post, radar on its mound, generators, masts
     P.disc(0, s === 0 ? 14 : 6, 9, K.conc, 1.5, { occ: 1 }); M.radar = [0, s === 0 ? 14 : 6];
+    if (s === 0) { P.rect(-17, 10, 9, 6, K.oliveD, 4); P.rect(-15, 11, 5, 4, OWNER, 5); }
     if (s >= 1) { P.truck(-16, 18, 0.1, K.olive, 13); P.rect(-22, 8, 12, 6, K.oliveD, 4); P.rect(-21, 9, 2, 2, OWNER, 5); }
     if (s >= 3) { P.flat(18, 20, 16, 11, 5, K.conc); P.flat(16, 20, 6, 6, 8, OWNER); }
     if (s >= 4) { P.disc(-R * 0.42, R * 0.5, 7, K.conc, 1); M.dish = [-R * 0.42, R * 0.5]; }
@@ -201,6 +211,7 @@ G.OBEN_FNS.push(function () {
     const n = [1, 1, 2, 2, 3, 3, 4, 4, 4, 5][s], y0 = -R * 0.5; M.launch = []; M.size = 24; M.tubes = 4;
     for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * Math.min(32, (2 * R - 36) / Math.max(1, n - 1) || 32); P.conc(x - 13, y0 - 15, 26, 30, 13); M.launch.push([x, y0, -Math.PI / 2]); }
     P.conc(-14, -4, 28, 20, 9); M.flat = [0, 6];
+    if (s === 0) { P.flat(-22, 8, 9, 8, 4, K.conc); P.rect(-24, 6, 4, 4, OWNER, 5); }
     if (s >= 1) { P.flat(-R * 0.62, R * 0.2, 16, 14, 5, K.conc); P.flat(-R * 0.62, R * 0.2, 7, 7, 9, OWNER); }
     if (s >= 3) { const m = Math.min(4, s - 2); for (let i = 0; i < m; i++) P.silo(R * 0.34 + (i % 2) * 24, R * 0.12 + Math.floor(i / 2) * 25, 10, 0); }
     if (s >= 5) { P.flat(-R * 0.52, R * 0.56, 24, 20, 14, 0xd8dbd6, { rim: K.white }); P.disc(-R * 0.52, R * 0.56, 7.4, K.navy, 15); P.ring(-R * 0.52, R * 0.56, 5.6, 6.6, OWNER, 15); M.phase = [-R * 0.52, R * 0.56, 6.4]; }

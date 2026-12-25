@@ -135,7 +135,7 @@
   const keyOf = function (lv, tx, ty) { return (lv * 4096 + ty) * 4096 + tx; };
   PW.clear = function () { STOCK.g = null; STOCK.list = []; STOCK.open.length = 0; STOCK.room = 0; liveFree(); CTY.g = null; SHOW.lv = -1; SHOW.ok = false; for (const pt of PARTS.values()) freeImg(pt.cv); PARTS.clear(); for (const t of CACHE.values()) { freeImg(t.cv); if (!t.ovBusy) freeImg(t.ov); freeImg(t.ovOld); freeImg(t.ovNew); t.ovOld = t.ovNew = null; } PEND.length = 0; PENDAT = 0; RND.id++; RND.n = 0; RND.open = false; OVQ.length = 0; OVFN = 0; FADING.length = 0; CACHE.clear(); QUEUE.length = 0; BYTES = 0; TINT.clear(); TVER = null; TW = 0; OVBUSY.length = 0; if (OVW) for (const q of OVW) q.busy.length = 0; BUSY.clear(); GEN++; if (WK) for (const s of WK) s.job = null; };
   // the switch «Rework» (src/06p_rework.js): other plans under the buildings, so every tile anew
-  PW.restyle = function () { PM.forget(); FOOT.clear(); if (WK) for (const s of WK) if (!s.dead) s.w.postMessage({ style: !!S.rework }); PW.clear(); };
+  PW.restyle = function () { PM.forget(); FOOT.clear(); if (WK) for (const s of WK) if (!s.dead) s.w.postMessage({ style: !!S.rework }); LAST.n = -1; PW.clear(); };
   // Round 13, block 1 (point 1; Mapbox's tileCacheBudget, MapLibre's maxTileCacheSize, doku/recherche-runde13.md):
   // the tiles never above S.capMB, in view too. Before a job starts, room is made for it: tiles not
   // wanted this frame go first (the oldest first), then tiles in view farther from the middle than
@@ -2527,7 +2527,7 @@ void main() {
   // a blend one device pixel wide. At a whole magnification the same pixels as before (every device pixel
   // samples the middle of its art pixel); while the zoom glides between them, the edges of the land, the
   // borders and the pixels move smoothly with it instead of jumping a device pixel here and there
-  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform sampler2D uP; uniform float uA; uniform float uM; uniform float uF; uniform float uS; uniform float uS2; in vec2 vT; in vec2 vO; out vec4 o;\n' +
+  const GLFS = '#version 300 es\nprecision highp float; uniform sampler2D uT; uniform sampler2D uO; uniform sampler2D uP; uniform float uA; uniform float uM; uniform float uF; uniform float uS; uniform float uS2; uniform float uG; in vec2 vT; in vec2 vO; out vec4 o;\n' +
     // 25.12.2026 («too pixelated»): drawn larger, the stairs of the art pixels become slopes: each art pixel in four
     // quarters, a quarter taking the colour of its two neighbours when those are alike and the other two differ
     // (Scale2x), and soft transitions between the quarters. Straight lines and single dots stay. ?glatt=0: as before
@@ -2537,7 +2537,12 @@ void main() {
     'vec4 px(sampler2D s, vec2 uv, float sh) { if (sh < 0.5) return texture(s, uv); vec2 sz = vec2(textureSize(s, 0)), t = uv * sz;\n' +
     (/[?&]glatt=0/.test(typeof location !== 'undefined' ? location.search : '') ? '' : ' vec2 w = fwidth(t) * 2.0; if (w.x < 1.05) { vec2 u = t * 2.0 - 0.5, b = floor(u), f = clamp((u - b - 0.5) / max(w, vec2(0.7)) + 0.5, 0.0, 1.0); ivec2 i = ivec2(b), hi = ivec2(sz) - 1; return mix(mix(qt(s, i, hi), qt(s, i + ivec2(1, 0), hi), f.x), mix(qt(s, i + ivec2(0, 1), hi), qt(s, i + ivec2(1, 1), hi), f.x), f.y); }\n') +
     ' vec2 m = floor(t + 0.5), d = max(fwidth(t), vec2(1e-4)); return texture(s, (m + clamp((t - m) / d, -0.5, 0.5)) / sz); }\n' +
-    'void main() { vec4 c = px(uT, vT, uS); if (uM > 0.5) { vec4 q = px(uO, vO, uS2); if (uF < 1.0) q = mix(px(uP, vO, uS2), q, uF); c = q + c * (1.0 - q.a); } else if (uF < 1.0) c = mix(px(uP, vT, uS), c, uF); o = c * uA; }';
+    // 25.12.2026, «Rework» (uG 1): quite near the ground gets a grain in quarters of an art pixel, the size of the new
+    // pictures' own points: tufts of grass, stones, darker and lighter in groups; on water only the broad change
+    'float hs(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\n' +
+    'vec3 grain(vec3 c, vec2 uv) { vec2 t = uv * vec2(textureSize(uT, 0)); float d = 1.0 / max(fwidth(t.x), 1e-3), k = clamp((d - 2.6) / 2.4, 0.0, 1.0); if (k <= 0.0) return c; vec2 q = floor(t * 4.0), g = floor(t * 4.0 / 3.0), b = floor(t * 4.0 / 7.0); float w = step(c.r + 0.06, c.b), n = hs(q), m = hs(g + 51.0), l = hs(b + 17.0);\n' +
+    ' float v = (m - 0.5) * 0.045 + (l - 0.5) * 0.035 + (n > 0.965 ? 0.09 : n < 0.05 ? -0.11 : (n - 0.5) * 0.03); if (hs(floor((t * 4.0 + vec2(0.0, 1.0)))) < 0.05 && n >= 0.05) v += 0.05; return c * (1.0 + v * k * mix(1.0, 0.0, w)); }\n' +
+    'void main() { vec4 c = px(uT, vT, uS); if (uG > 0.5 && uS > 0.5) c.rgb = grain(c.rgb, vT); if (uM > 0.5) { vec4 q = px(uO, vO, uS2); if (uF < 1.0) q = mix(px(uP, vO, uS2), q, uF); c = q + c * (1.0 - q.a); } else if (uF < 1.0) c = mix(px(uP, vT, uS), c, uF); o = c * uA; }';
   function glDrop(img) {
     if (!img || !GLX.gl) return;
     const e = GLX.tex.get(img);
@@ -2561,7 +2566,7 @@ void main() {
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr); GLX.pr = pr;
       const U = function (n) { return gl.getUniformLocation(pr, n); };
-      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM'), f: U('uF'), s: U('uS'), s2: U('uS2') };
+      GLX.u = { dst: U('uDst'), src: U('uSrc'), src2: U('uSrc2'), view: U('uView'), a: U('uA'), m: U('uM'), f: U('uF'), s: U('uS'), s2: U('uS2'), g: U('uG') };
       gl.uniform1i(U('uT'), 0); gl.uniform1i(U('uO'), 1); gl.uniform1i(U('uP'), 2); gl.uniform1f(GLX.u.f, 1); GLX.fm = 1;
       GLX.vao = gl.createVertexArray(); gl.bindVertexArray(GLX.vao);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -2614,6 +2619,7 @@ void main() {
     if (same) return;
     GLX.nd = (GLX.nd || 0) + 1;
     if (GLX.w !== cv.width || GLX.h !== cv.height) { GLX.w = cv.width; GLX.h = cv.height; gl.viewport(0, 0, GLX.w, GLX.h); gl.uniform2f(GLX.u.view, GLX.w, GLX.h); }
+    { const v = S.rework ? 1 : 0; if (GLX.gr !== v) { GLX.gr = v; gl.uniform1f(GLX.u.g, v); } }
     const sea = REC.sea;
     if (sea >= 0) gl.clearColor((sea >> 16) / 255, ((sea >> 8) & 255) / 255, (sea & 255) / 255, 1); else gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);

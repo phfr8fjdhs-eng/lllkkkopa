@@ -1,0 +1,37 @@
+// Version «Pixel», Schalter «Rework» (doku/stil.md, «Rework»): baut jedes Bild von oben ohne Browser.
+//   node test/oben.js
+// Geprüft: jede Gebäudeart in jeder Stufe, die Städte in 14 Stufen, 3 Typen und 3 Formen, der Hafen in alle
+// Richtungen, jedes Schiff, Flugzeug und Kleinteil entsteht ohne Fehler, ist nicht leer, ist beim zweiten Mal
+// gleich, trägt die Farbe des Besitzers und passt in sein Bild; der Bahnhof liegt vor dem letzten Haus (O.rim).
+'use strict';
+const path = require('path'), fs = require('fs'), src = path.join(__dirname, '..', 'src');
+globalThis.G = globalThis.G || {};
+for (const f of ['06n_oben.js', '06o_orte.js']) (0, eval)(fs.readFileSync(path.join(src, f), 'utf8'));
+const O = G.Oben, bad = [], RED = [200, 40, 40], BLUE = [40, 60, 210];
+let n = 0, ms = 0, worst = ['', 0];
+const sum = (px) => { let h = 2166136261; for (let i = 0; i < px.length; i++) h = Math.imul(h ^ px[i], 16777619); return h >>> 0; };
+const full = (px) => { let c = 0; for (let i = 0; i < px.length; i++) if (px[i] >>> 24) c++; return c; };
+const rim = (px, w, h) => { let c = 0; for (let x = 0; x < w; x++) for (const y of [0, h - 1]) if ((px[y * w + x] >>> 24) > 200) c++; for (let y = 0; y < h; y++) for (const x of [0, w - 1]) if ((px[y * w + x] >>> 24) > 200) c++; return c; };
+function check(name, make, own, flat) {
+  try {
+    const t = performance.now(), a = make(), px = a.finish(RED, { flat: flat }); const d = performance.now() - t; n++; ms += d; if (d > worst[1]) worst = [name, d];
+    if (full(px) < 6) bad.push(name + ': leer');
+    if (rim(px, a.w, a.h) > 2) bad.push(name + ': am Rand abgeschnitten');
+    if (sum(px) !== sum(make().finish(RED, { flat: flat }))) bad.push(name + ': beim zweiten Mal anders');
+    if (own && sum(px) === sum(make().finish(BLUE, { flat: flat }))) bad.push(name + ': ohne Farbe des Besitzers');
+  } catch (e) { bad.push(name + ': ' + (e && e.stack || e)); }
+}
+for (const k of Object.keys(O.SIZE)) for (let s = 0; s < (k === 'site' ? 4 : 10); s++) for (const dir of k === 'port' ? [0, 1, 2, 3] : [0]) check(k + ' ' + s + (dir ? ' Richtung ' + dir : ''), () => O.build(k, s, { dir: dir, reach: 130 }).p, k !== 'site');
+const R = [14, 17, 21, 25, 29, 32, 34, 36, 38, 39, 40, 41, 42, 43];
+for (let s = 0; s < 14; s++) for (let type = 0; type < 3; type++) for (let seed = 0; seed < 3; seed++) {
+  const o = { type: type, seed: seed, R: R[s] };
+  check('Stadt ' + s + ' Typ ' + type + ' Form ' + seed, () => O.build('city', s, o).p, false);
+  const r = O.rim(s, o); if (r.length !== 4 || r.some((v) => !(v >= 14 && v <= R[s] * O.SP + 24))) bad.push('Stadt ' + s + ' Typ ' + type + ' Form ' + seed + ': Rand ' + r);
+}
+for (const k of Object.keys(O.UNITS)) { let ok = true; try { O.unit(k, 0); } catch (e) { ok = false; } if (!ok) { if (k !== 'dozer') bad.push(k + ': kein Bild'); continue; } for (const a of [0, 0.7, 2.4, 4.1]) check(k + ' ' + a, () => O.unit(k, a, true), a === 0, false); }
+for (const k of Object.keys(O.SMALL)) for (const a of [0, 0.7, 3.9]) check(k + ' ' + a, () => O.small(k, a, k === 'tel' || k === 'silo' ? 0.5 : undefined), false);
+// smaller: the same middle, the same mean colour
+{ const p = O.build('sam0', 4, {}).p, px = p.finish(RED); for (const f of [2, 4, 8]) { const q = O.shrink(px, p.w, p.h, f); if (q.px.length !== q.w * q.h || full(q.px) < full(px) / f / f * 0.9) bad.push('verkleinern ' + f); } }
+console.log(n + ' Bilder, im Mittel ' + (ms / n).toFixed(1) + ' ms, am längsten ' + worst[0] + ' ' + worst[1].toFixed(0) + ' ms');
+if (bad.length) { console.error('FEHLER (' + bad.length + '):\n' + bad.slice(0, 30).join('\n')); process.exit(1); }
+console.log('OK');

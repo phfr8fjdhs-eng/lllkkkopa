@@ -37,7 +37,7 @@ const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build',
   for (const [name, dx, dy] of [['daheim', 0, 0], ['fern', -0.22, 0.03]]) {
     const r = await page.evaluate(async ({ at, dx, dy, HANDY, WARTE }) => {
       const v = G.debug.view, g = G.debug.game, PW = G.PixWorld, c = v.cam, cv = v.cv, K = PW.K(g), dpr = v.dpr, rc = cv.getBoundingClientRect();
-      const wait = (ms) => new Promise((f) => setTimeout(f, ms)), mid = K / 2 / dpr, near = K / dpr;
+      const wait = (ms) => new Promise((f) => setTimeout(f, ms)), mid = K / 2 / dpr, near = K / dpr * (G.PIX_STYLE.nearAt || 1);   // (24.12.2026: the near stage begins later)
       const mx = Math.round(v.cw * 0.68), my = Math.round(v.ch * 0.36);
       const wx = at[0] + dx * g.W, wy = at[1] + dy * g.H;
       v.fly = null; v.zoomStop(); c.z = mid / 3; c.zw = undefined; c.x = wx - (mx - v.cw / 2) / c.z; c.y = wy - (my - v.ch / 2) / c.z; v.clampCam();

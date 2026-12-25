@@ -5618,8 +5618,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   G.NEUES = [
     {
+      n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, pixel: true,
+      text: 'Städte, Gebäude, Schiffe und Flugzeuge siehst du jetzt genau von oben, vier Mal so fein und mit eigenen Bildern für jede Stufe. Es lebt: Autos fahren, Hafenkräne laden, Jets rollen, Hubschrauber heben ab, Flugabwehr dreht sich zum Ziel, Silos öffnen den Deckel, auf dem Träger dampft das Katapult. Du kannst doppelt so nah heran. Alte Grafik: im Menü unter «Einstellungen» den Haken bei «Rework» wegnehmen, auch mitten im Spiel. «Stücke 4×4» ist jetzt fest an, der Schalter ist weg.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 30], [UT.FACTORY, 150, 26, 15], [UT.CITY, 174, 32, 30], [UT.CITY, 200, 22, 5], [3.5, 124, 32, 30], [UT.SILO, 98, 26, 30], [UT.SAM, 134, 18, 15], [UT.DEFENSE, 112, 38, 10]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.SILO, 120, 178, 5]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 150, 72, 3); Q.ship(Q.me, 134, 64, 0); Q.ship(Q.me, 166, 64, 1);
+        Q.ship(Q.foe[0], 150, 108, 0);
+      }]],
+      loop: [3, 8, function (Q, k) {
+        for (const p of [Q.me, Q.foe[0]]) if (p.gold < 1e7) p.gold = 3e7;
+        Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.BOMBER, 170, 176); Q.fire(Q.foe[0], UT.CRUISE, 134, 24);
+      }]
+    },
+    {
       n: 256, date: '25.12.2026', title: 'Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet', lang: true, pixel: true,
-      text: 'Hafen, Fabrik, Flugplatz, Silo, Flugabwehr und Radar sind neu gezeichnet, glatt statt pixelig. Wo ein Gleis endet, steht jetzt immer ein Bahnhof: an Städten Bahnsteige mit Dach, an Häfen und Fabriken ein Güterplatz mit Containern und Kran. Auch die Züge sind neu und drehen sich weich in die Kurve. Zoome nah heran.',
+      text: 'Hafen, Fabrik, Flugplatz, Silo, Flugabwehr und Radar sind neu gezeichnet. Wo ein Gleis endet, steht jetzt immer ein Bahnhof: an Städten Bahnsteige mit Dach, an Häfen und Fabriken ein Güterplatz mit Containern und Kran. Auch die Züge sind neu und drehen sich weich in die Kurve. Zoome nah heran.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 8], [UT.FACTORY, 150, 14, 6], [UT.CITY, 185, 25, 8], [UT.CITY, 112, 30, 5], [3.5, 120, 12, 3], [UT.SILO, 90, 14, 6], [UT.SAM, 170, 36, 6]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 2]] }],
@@ -5715,7 +5731,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     },
     {
       n: 247, date: '24.12.2026', title: 'Stücke 4×4 ist Standard, die Front läuft', lang: true, pixel: true, zellen: true,
-      text: 'Im Langen Spiel erobern Angriffe das Land jetzt immer in Stücken von 4×4 Feldern, auch im Mehrspieler. Beim Start kannst du «Stücke 4×4» ausschalten. Dazu rückt die Front laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. Hier greifst du alle 20 s Varnholm an.',
+      text: 'Im Langen Spiel erobern Angriffe das Land jetzt immer in Stücken von 4×4 Feldern, auch im Mehrspieler. Dazu rückt die Front laufend vor: Bis zu 60-mal pro Sekunde kommen ein paar Felder dazu. Vorher waren es 10 Schübe pro Sekunde mit vielen Feldern auf einmal, das sah ruckig aus. Schwächere Geräte machen von selbst weniger Schritte. Hier greifst du alle 20 s Varnholm an.',
       map: { w: 240, h: 140, seed: 974, rough: 8, shapes: [circ(120, 70, 64)] },
       me: { x: 80, y: 70, box: [0, 0, 105, 140], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 70, 8]] },
       foes: [{ name: 'Varnholm', x: 150, y: 50, box: [105, 0, 240, 75], troops: 60000 }, { name: 'Brenna', x: 150, y: 100, box: [105, 75, 240, 140], troops: 60000 }],
@@ -14944,7 +14960,8 @@ void main() {
     // they grew or shrank by a step and jumped up to half a step against the ground. Now they follow the
     // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
-    RL = PIXV && G.Real ? G.Real : null;   // 25.12.2026: ships, planes, weapons and blasts drawn smooth, at every zoom (src/06m_real.js)
+    RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
+    if (RL) { RL.frame(); RL.free = !!this.zFree; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
     PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
@@ -15902,12 +15919,13 @@ void main() {
   const SEG = 20;
   function railEnd(u, K, ox, oy) {   // the building's middle in art pixels, its reach, whether a town
     const P = planOf(u), R = P && P.pl ? P.pl.R : 8;
-    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city), pl: P && P.city && P.pl && P.pl.organic ? P.pl : null };
+    return { x: Math.floor((u.x + 0.5) * K + (P && P.off ? P.off[0] : 0)) - ox, y: Math.floor((u.y + 0.5) * K + (P && P.off ? P.off[1] : 0)) - oy, R: R, city: !!(P && P.city), pl: P && P.city && P.pl && P.pl.organic ? (G.Rework && G.Rework.on ? G.Rework.townRim(u) : P.pl) : null };
   }
   // round 11, new block 3: a town as a heap (src/06h_pixmap.js cityPlan12) has no streets and is smaller
   // than its square: how far out its buildings, paving, gardens and trees reach on one side (s along
   // the main axis), within the band c0..c1 across where the station stands (its house on the north or west)
   function heapReach(pl, hor, s, c0, c1) {
+    if (pl.rim) return pl.rim[hor ? (s > 0 ? 0 : 2) : s > 0 ? 1 : 3];   // («Rework»: the new towns know their rims)
     let r = 0;
     const one = function (x0, y0, x1, y1) {
       const a0 = hor ? y0 : x0, a1 = hor ? y1 : x1;
@@ -15957,7 +15975,7 @@ void main() {
     // a frame (each time the plans, places and sides of both ends: 14 % of the page's time late in a round)
     if (geo && NOW < geo.until && geo.n0 === n && !G.pixTest) return geo;
     const mA = e.a && e.b ? mainSide(e.a, g, K) === sideOf(e.a, e.b, K) : true, mB = e.a && e.b ? mainSide(e.b, g, K) === sideOf(e.b, e.a, K) : true;
-    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
+    const key = n + ':' + (e.a && e.a.level) + ':' + (e.b && e.b.level) + ':' + K + ':' + (e.a && G.pixStage(e.a)) + ':' + (e.b && G.pixStage(e.b)) + (G.Rework && G.Rework.on ? 'r' + (e.a && G.PixDraw.kindOf(e.a) === 'city' ? G.Rework.townRim(e.a).key : 0) + '.' + (e.b && G.PixDraw.kindOf(e.b) === 'city' ? G.Rework.townRim(e.b).key : 0) : '') + ':' + (mA ? 1 : 0) + (mB ? 1 : 0) +
       // the towns' stations and how many routes share them. (24.12.2026: not the number of all rails: every new rail
       // anywhere made every drawn line of the world anew, up to 180 ms at a time from minute 30 on)
       ':' + (e.a && e.b ? mainSide(e.a, g, K) + '.' + mainCount(e.a, g, K) + '.' + mainSide(e.b, g, K) + '.' + mainCount(e.b, g, K) : 0);
@@ -16032,6 +16050,17 @@ void main() {
     } else if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
     else if (A.city || !B.city) { s1 = S; s2 = 0; } else { s1 = 0; s2 = S; }
     const P = [[ea.a, ca], [ea.a + sg * s1, ca], [ea.a + sg * (s1 + m), ca + sc * m], [eb.a, cb]];
+    // 25.12.2026, «Rework»: the stations are drawn as long halls, so both ends get a straight of a hall's length
+    // where there is room; what the slope then lacks runs straight across between two short slopes
+    if (G.Rework && G.Rework.on && d) {
+      const st = Math.min(26, Math.floor((M - 8) / 2)), m2 = Math.min(Math.abs(d), M - 2 * st), ex = Math.abs(d) - m2;
+      if (st >= 10 && Math.min(s1, s2) < st && m2 >= 8) {
+        const h1 = Math.floor(m2 / 2), r1 = st + Math.max(0, Math.floor((M - m2 - 2 * st) / 2)), k = ea.a + sg * r1;
+        P.length = 0; P.push([ea.a, ca], [k, ca], [k + sg * h1, ca + sc * h1]);
+        if (ex > 0) P.push([k + sg * h1, ca + sc * (h1 + ex)]);
+        P.push([k + sg * m2, cb], [eb.a, cb]);
+      }
+    }
     if (A.det) P.unshift(...A.det.pre);
     if (B.det) P.push(...B.det.pre.slice().reverse());
     // (the last point: where the slope ends plus s2 along; it is eb.a when m reached; else the rest across)
@@ -17457,9 +17486,10 @@ void main() {
       L.push(u);
     }
     L.sort(byY);
+    if (RL && !PW_U && zz > 3 && G.PixWorld) RL.ahead(g, L, 1 / dpr, dpr);   // (the pictures ready before the near look begins)
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    if (PW_U && PD.fixed && PD.fixed.lv === 0) this.drawCottages(ctx, g, L, z, ox, oy);
+    if (PW_U && PD.fixed && PD.fixed.lv === 0 && !RL) this.drawCottages(ctx, g, L, z, ox, oy);
     for (let i = 0; i < L.length; i++) {
       const u = L[i], kind = PD.kindOf(u), off = PW_U && G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
       const x = (u.x + 0.5) * z + ox + (off ? off[0] * PW_U : 0), y = (u.y + 0.5) * z + oy + (off ? off[1] * PW_U : 0);   // round 5: off a river (placeOf)
@@ -17467,15 +17497,15 @@ void main() {
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town ? G.pixCityType(u) : 0, wet = town && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
-        const real = RL && u.built && PW_U && RL.has(kind);   // 25.12.2026: port, airfield, silo, flak … drawn smooth (src/06m_real.js)
+        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town || (RL && PW_U) ? G.pixCityType(u) : 0, wet = (town || (RL && PW_U && kind === 'port')) && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
+        const real = !!RL && PW_U > 0 && RL.has(kind);   // 25.12.2026: «Rework», every building from above (src/06p_rework.js)
         const pic = real ? null : PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = real ? 0 : PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
-        if (real) { top = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW); ctx.imageSmoothingEnabled = false; w = 1; PD.lastTop = top; PD.lastH = RL.h; }
+        if (real && (ty >= 0 || !town)) { const t1 = RL.building(ctx, g, u, kind, G.pixStage(u), x, y, PW_U, dpr, NOW, ty, wet); ctx.imageSmoothingEnabled = false; if (t1 !== null) { w = 1; PD.lastTop = t1; PD.lastH = RL.h; } }
         const own0 = w > 0 && !real;   // its own picture, not picture A instead
         // (16.12.2026, the flicker) not built yet (a budget per frame): the same town with or without its cars
         // if that one is there, else the sign it had from afar, never for a moment a hamlet or a dot
-        if (!w && u.built && kind === 'city' && PW_U) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
+        if (!w && u.built && kind === 'city' && PW_U && !real) w = PD.blitFit(ctx, PD.building(kind, G.PixWorld.lvlOf(u, kind), true, frame, true, G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u), off && off[2], !PIX_NEAR, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (!w && u.built && !PW_U) w = PD.blitFit(ctx, PD.building(kind, 1, true, frame, true, 0, null, false, ty, wet), own, x, y, wMax, u0, dpr, false, 'plate');
         if (w) {
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
@@ -18509,6 +18539,8 @@ void main() {
   // The start at the launcher (29.11.2026: a column of smoke, no round cloud). Bigger when the
   // interceptor goes up against a ballistic bomb.
   View.prototype.drawSamLaunch = function (ctx, f, x, y, z, k, e) {
+    if (RL && RL.samShot && !f.told) { f.told = true; RL.samShot(f.x, f.y, f.tx, f.ty, NOW); }
+    if (RL && PW_U) return;   // (the smoke stands at the launcher that fired)
     launchPlume(ctx, x, y, z * 0.8, k * 3, ballistic(f.t) ? 1.3 : 1);   // the same start as from a silo, a bit smaller
   };
   // A bomb shot down: flash, ring, splinters flying off, a puff of smoke. Kept small; an atom or
@@ -21050,7 +21082,7 @@ void main() {
   let toastTimer = 0, endShown = false, botsTouched = false;
   let mp = null, turnLeft = 0, aim = null, joinCode = '', lobbyNote = '', goldTimer = 0;
   const chips = new Map(), asks = new Map();
-  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, zellenV: 1, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
+  const cfg = { name: 'Spieler', color: 0, map: 'erde', diff: 1, bots: -1, nations: true, instant: false, gold: false, troops: false, tech: false, zellen: true, rework: true, tap: false, music: true, sfx: true, mode: 'klassisch', thrust: 0, botsV3: true, pfeile: true, kampf: 'grenzland', econ: 'vorkommen', fill: true, fillV: 2, fog: true, bahn: true, hafen: true, keys: {}, vol: { all: 100, music: 100, sfx: 100 }, ui: 100, wheelInv: false, schaerfe: 'normal' };
   // Two ways of fighting to compare (doku/kampfsysteme.md), and a few switches for both.
   const KAMPF = [['grenzland', 'Grenzland', 'Netz als passive Verteidigung: wo mehr Truppen stehen, geht ein Angriff langsamer, dort fallen aber auch mehr (dunkleres Land). Kessel halten 30 s. Keil und Abschnitt verlieren mit der Tiefe Schwung; Aufmarsch, Erholung und Schiene geben mehr.'],
     ['grenzen', 'Feste Grenzen', 'Kein Netz, deine Truppen stehen gleichmässig. Kein Schwung. Dazu der Richtungsangriff. Kessel fallen sofort.']];
@@ -21109,9 +21141,11 @@ void main() {
       s0 = s;
       for (const k in cfg) if (typeof s[k] === typeof cfg[k]) cfg[k] = s[k];
     } catch (e) { /* storage may be unavailable */ }
-    // 24.12.2026 (Lenno): «Stücke 4×4» is the normal way of the «Langes Spiel» now. An «off» stored while it
-    // was a test counts no more, once; who switches it off from now on keeps that
-    if (!s0.zellenV) cfg.zellen = true;
+    // 25.12.2026 (Lenno): «Stücke 4×4» is fixed in the «Langes Spiel», no switch any more (tests: ?zellen=0)
+    cfg.zellen = true; delete cfg.zellenV;
+    // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
+    try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
     // plan 5: ?zellen=1 (or 0) sets the switch «Stücke 4×4», so browser tests need no click
@@ -21346,7 +21380,7 @@ void main() {
       }).join('') + '</div></div>';
       h += '<div class="field"><label for="fBots">Bots <b id="fBotsVal">' + Math.max(0, cfg.bots) + '</b></label><input id="fBots" type="range" min="0" max="600" step="10" value="' + Math.max(0, cfg.bots) + '"></div>';
       h += '<div class="field"><div class="lab">Optionen</div><div class="checks">' + check('fNations', 'Nationen', cfg.nations) +
-        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + (RES ? '' : check('fZellen', 'Stücke 4×4 (Langes Spiel)', cfg.zellen)) + '</div></div>';
+        check('fInstant', 'Sofort bauen', cfg.instant) + check('fGold', 'Unendlich Gold', cfg.gold) + check('fTroops', 'Unendlich Truppen', cfg.troops) + check('fTech', 'Alle Forschung', cfg.tech) + (PIX ? check('fFog', 'Nebel', cfg.fog !== false) : '') + (PIX ? check('fRework', 'Rework (neue Grafik)', cfg.rework) : '') + '</div></div>';
       // three ways to play, as rows: the free game (with the settings above), the levels, a room for friends
       const lv = G.Feldzug ? G.Feldzug.summary() : null;
       const mapName = (function () { const m = MAPS.find(function (x) { return x.id === cfg.map; }); return m ? m.name : MAPS[0].name; })();
@@ -21428,7 +21462,7 @@ void main() {
     cfg.name = ($('fName').value || '').trim() || 'Spieler';
     if ($('fNations')) {
       cfg.nations = $('fNations').checked; cfg.instant = $('fInstant').checked;
-      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked; if ($('fZellen')) cfg.zellen = $('fZellen').checked;
+      cfg.gold = $('fGold').checked; cfg.troops = $('fTroops').checked; cfg.tech = $('fTech').checked; if ($('fRework')) setRework($('fRework').checked);
       cfg.bots = +$('fBots').value;
       if ($('fFog')) cfg.fog = $('fFog').checked;   // 15.12.2026 (plan 2, step 3): option «Nebel», pixel version only
     }
@@ -22359,7 +22393,7 @@ void main() {
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? sharpHtml() : '') +
+      (PIX ? '<h4>Grafik</h4><label class="check" for="sRework"><input id="sRework" type="checkbox"' + (cfg.rework ? ' checked' : '') + '>Rework (neue Grafik)</label><p class="notes">Städte, Gebäude, Schiffe und Flugzeuge von oben gezeichnet, mit Bewegung. Umschalten geht jederzeit, auch mitten im Spiel.</p>' + sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -22376,6 +22410,7 @@ void main() {
     $('modalCard').scrollTop = top;
     $('sMusic').addEventListener('change', function () { setSound('music', this.checked); });
     $('sSfx').addEventListener('change', function () { setSound('sfx', this.checked); });
+    if ($('sRework')) $('sRework').addEventListener('change', function () { setRework(this.checked); saveCfg(); });
     $('sWheel').addEventListener('change', function () { cfg.wheelInv = this.checked; saveCfg(); });
     [['vAll', 'all'], ['vMusic', 'music'], ['vSfx', 'sfx']].forEach(function (x) {
       $(x[0]).addEventListener('input', function () { cfg.vol[x[1]] = +this.value; this.nextSibling.textContent = this.value + ' %'; applyVol(); });
@@ -22398,6 +22433,7 @@ void main() {
       return '<button type="button" data-act="setSharp:' + k[0] + '" aria-pressed="' + (k === cur) + '">' + k[1] + '</button>';
     }).join('') + '</div><p class="notes">' + cur[2] + ' Gilt für die Karte von weit weg, wenn sie ohne Grafikkarte gezeichnet wird (Handy, Rechner ohne Grafikkarte). ' + now + '</p>';
   }
+  function setRework(on) { cfg.rework = !!on; if (G.Rework) G.Rework.set(cfg.rework); }
   function setSharp(k) {
     if (!G.SHARP || G.SHARP[k] === undefined) return;
     cfg.schaerfe = G.mapSharp = k; saveCfg();

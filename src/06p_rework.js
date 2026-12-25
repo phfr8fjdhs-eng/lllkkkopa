@@ -38,10 +38,12 @@
   function sizeFor(d) { return d >= 0.7 ? 0 : d >= 0.35 ? 1 : d >= 0.17 ? 2 : 3; }
   const ownKey = function (p) { return p ? p.id + ':' + ((p.r << 16) | (p.g << 8) | p.b) : ''; };
   function canvasOf(px, w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return cv; }
-  // a picture on the screen: its middle at (x, y), one picture pixel U CSS pixels; on whole device pixels
+  // a picture on the screen: its middle at (x, y), one picture pixel U CSS pixels; on whole device pixels, but
+  // while the zoom glides (W.free) exactly where it is, or it would shake against the ground
   function blit(ctx, e, x, y, U, dpr) {
     const w = e.w * U, h = e.h * U, s = w * dpr / e.cv.width;
     ctx.imageSmoothingEnabled = !(s > 0.98 && Math.abs(s - Math.round(s)) < 0.02);
+    if (W.free) { ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - h / 2, w, h); return; }
     ctx.drawImage(e.cv, Math.round((x - w / 2) * dpr) / dpr, Math.round((y - h / 2) * dpr) / dpr, w, h);
   }
 
@@ -199,7 +201,7 @@
     if (!u.built) { const q = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))); return place('site', Math.max(0, q), {}, '', p, lv); }
     if (kind === 'city') { const s = G.pixStage(u), sd = u.id % 3; return place('city', s, { type: ty, seed: sd, R: G.PixMap.cityR(s), wet: wet ? { R: wet.R, m: wet.m } : null }, ty + '.' + sd + '.' + (wet ? wet.id : 0), p, lv); }
     const s = O.stage(u.level), t = Math.max(0, ty | 0);   // (the trees of the land it stands in)
-    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); return place('port', s, { dir: d, reach: r, type: t }, t + '.' + d + '.' + r, p, lv); }
+    if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, wet: wet ? { R: wet.R, m: wet.m } : null }, t + '.' + d + '.' + r + '.' + (wet ? wet.id : 0), p, lv); }
     return place(kind, s, { type: t }, '' + t, p, lv);
   }
   // where the tracks begin at a town: its last houses to the east, south, west and north, in art pixels
@@ -222,7 +224,7 @@
   };
   function alive(e) { return e.cv.width > 0; }   // (a closed bitmap is 0 wide)
   // the pictures of the buildings in view asked for ahead, while the page still shows the signs (U as it will be near)
-  W.ahead = function (g, L, unit, dpr) { let n = 0; for (const u of L) { const kind = G.PixDraw.kindOf(u); if (!kind || !W.has(kind)) continue; const ty = G.pixCityType(u); if (ty < 0 && kind === 'city') continue; if (!want(g, u, kind, unit / O.SP, dpr, ty, kind === 'city' ? G.PixWorld.cityWet(u) : null) && ++n > 6) return; } };
+  W.ahead = function (g, L, unit, dpr) { let n = 0; for (const u of L) { const kind = G.PixDraw.kindOf(u); if (!kind || !W.has(kind)) continue; const ty = G.pixCityType(u); if (ty < 0 && kind === 'city') continue; if (!want(g, u, kind, unit / O.SP, dpr, ty, kind === 'city' || kind === 'port' ? G.PixWorld.cityWet(u) : null) && ++n > 6) return; } };
 
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
   // S-400's turning one, a Minuteman's lid sliding off, a Topol's container rising while it is armed, quay

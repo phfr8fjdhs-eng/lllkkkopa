@@ -1577,7 +1577,7 @@
     // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
-    if (RL) RL.frame();
+    if (RL) { RL.frame(); RL.free = !!this.zFree; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
     PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
@@ -2666,6 +2666,17 @@
     } else if (S >= 2 * SEG) { s1 = Math.floor(S / 2); s2 = S - s1; }
     else if (A.city || !B.city) { s1 = S; s2 = 0; } else { s1 = 0; s2 = S; }
     const P = [[ea.a, ca], [ea.a + sg * s1, ca], [ea.a + sg * (s1 + m), ca + sc * m], [eb.a, cb]];
+    // 25.12.2026, «Rework»: the stations are drawn as long halls, so both ends get a straight of a hall's length
+    // where there is room; what the slope then lacks runs straight across between two short slopes
+    if (G.Rework && G.Rework.on && d) {
+      const st = Math.min(26, Math.floor((M - 8) / 2)), m2 = Math.min(Math.abs(d), M - 2 * st), ex = Math.abs(d) - m2;
+      if (st >= 10 && Math.min(s1, s2) < st && m2 >= 8) {
+        const h1 = Math.floor(m2 / 2), r1 = st + Math.max(0, Math.floor((M - m2 - 2 * st) / 2)), k = ea.a + sg * r1;
+        P.length = 0; P.push([ea.a, ca], [k, ca], [k + sg * h1, ca + sc * h1]);
+        if (ex > 0) P.push([k + sg * h1, ca + sc * (h1 + ex)]);
+        P.push([k + sg * m2, cb], [eb.a, cb]);
+      }
+    }
     if (A.det) P.unshift(...A.det.pre);
     if (B.det) P.push(...B.det.pre.slice().reverse());
     // (the last point: where the slope ends plus s2 along; it is eb.a when m reached; else the rest across)
@@ -4091,9 +4102,10 @@
       L.push(u);
     }
     L.sort(byY);
+    if (RL && !PW_U && zz > 3 && G.PixWorld) RL.ahead(g, L, 1 / dpr, dpr);   // (the pictures ready before the near look begins)
     const smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    if (PW_U && PD.fixed && PD.fixed.lv === 0) this.drawCottages(ctx, g, L, z, ox, oy);
+    if (PW_U && PD.fixed && PD.fixed.lv === 0 && !RL) this.drawCottages(ctx, g, L, z, ox, oy);
     for (let i = 0; i < L.length; i++) {
       const u = L[i], kind = PD.kindOf(u), off = PW_U && G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
       const x = (u.x + 0.5) * z + ox + (off ? off[0] * PW_U : 0), y = (u.y + 0.5) * z + oy + (off ? off[1] * PW_U : 0);   // round 5: off a river (placeOf)
@@ -4101,7 +4113,7 @@
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
-        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town || (RL && PW_U) ? G.pixCityType(u) : 0, wet = town && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
+        const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town || (RL && PW_U) ? G.pixCityType(u) : 0, wet = (town || (RL && PW_U && kind === 'port')) && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
         const real = !!RL && PW_U > 0 && RL.has(kind);   // 25.12.2026: «Rework», every building from above (src/06p_rework.js)
         const pic = real ? null : PD.building(kind, G.PixWorld.lvlOf(u, kind), u.built, frame, true, kind === 'city' && PW_U ? (G.PIX_STYLE.era === 'mittelalter' ? railDirs(u) : G.pixCityVar(u)) : 0, off && off[2], PIX_NEAR, ty, wet), own = u.built ? u.owner : null, wMax = g.R.structDist * z * 0.92;
         let w = real ? 0 : PD.blitFit(ctx, pic, own, x, y, wMax, u0, dpr, false, 'plate');
@@ -5144,6 +5156,7 @@
   // interceptor goes up against a ballistic bomb.
   View.prototype.drawSamLaunch = function (ctx, f, x, y, z, k, e) {
     if (RL && RL.samShot && !f.told) { f.told = true; RL.samShot(f.x, f.y, f.tx, f.ty, NOW); }
+    if (RL && PW_U) return;   // (the smoke stands at the launcher that fired)
     launchPlume(ctx, x, y, z * 0.8, k * 3, ballistic(f.t) ? 1.3 : 1);   // the same start as from a silo, a bit smaller
   };
   // A bomb shot down: flash, ring, splinters flying off, a puff of smoke. Kept small; an atom or

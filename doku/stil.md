@@ -254,7 +254,18 @@ Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» ob
 - **Nur Anzeige:** Das Modul liest den Spiegel und merkt sich selbst, welcher Zug wohin fuhr (`scan`) und wessen Münze ein Gold war (`fx`, aus `drawFx`). Die Simulation bleibt gleich. Feste Puffer (`Float32Array`) statt neuer Objekte pro Bild.
 - **Szene 176** zeigt die Handelswege von Anfang an (`def.spur`). Bild: `node test/spurshot.js docs/assets/spur` (nach dem Build).
 
+## Rework: alles von oben (25.12.2026, `src/06n_oben.js`, `06o_orte.js`, `06p_rework.js`)
+Schalter «Rework» beim Start und in den Einstellungen (`cfg.rework`, an; Tests: `?rework=0`), umschaltbar mitten im Spiel. Aus: Bilder wie vorher (`RL` null). Vorlage: sechs Bilder von Lenno, nur für den Stil, nicht zum Abzeichnen; runde Altstädte gefallen ihm nicht.
+- **Blick genau von oben**, nie schräg: nur Dächer. Licht von oben links, lange weiche Schatten in Violett nach unten rechts (45 Grad, Länge nach Höhe), flache klare Farben, Farbe des Besitzers als Akzent (Dächer, Deckel, Rumpfrand).
+- **Vier Bildpunkte pro Kunstpixel** (`O.SP`). Malen in zwei Ebenen, Farbe und Höhe (`O.P`), `finish` macht daraus Schatten und Kanten. Boden gehört zum Bild; die Landschaft darunter lässt nur den Wald weg (`yardPlan`, Material −1).
+- **Stufen**: Gebäude 10 Bilder (`O.LEVELS` 1, 2, 3, 5, 7, 10, 15, 22, 32, 50), Städte 14 Bilder, je 3 Formen und 3 Typen (grün, Sand, Schnee). Stadt: ungleiches Strassennetz, zusammengelegte Blöcke, Quartiere, unregelmässiger Rand; `O.rim` sagt, wo der Bahnhof beginnt. Hafen: gräbt sein Becken, wo Land vor dem Kai liegt.
+- **Vorbilder**: Patriot und S-400 (Flugabwehr), THAAD, Minuteman-Silo mit Schiebedeckel, Topol auf Lastwagen, Radar Fylingdales, Bunker für U-Boote, Träger mit Katapult, Fangseil und Lift.
+- **Bewegung** (`moving`, `deckOps` in `06p_rework.js`): nur nah und im Bild, reine Anzeige aus Uhr und Spielstand. Türme zielen auf `u.target`, Werfer auf das abgefangene Ziel (`samShot`), Deckel und Container nach `u.arm` und `u.firedAt`.
+- **Kosten**: Orte malt ein eigener Worker (10 bis 50 ms), in 4 Grössen, höchstens 56 MB behalten (`LIMIT`); Schiffe und Kleinteile auf der Seite, höchstens 4 ms pro Bild (`BUDGET`), pro Richtung einmal. Zeichnen gemessen +0.1 bis 0.6 ms pro Bild gegenüber vorher (Szene 163).
+- **Näher heran**: grösste Vergrösserung doppelt (`PW.zMax`); ganz nah bekommt der Boden ein Korn in Viertel-Kunstpixeln (`grain` im Shader).
+
 ## Gemalte Bilder (25.12.2026, `src/06m_real.js`)
+Seit dem Rework nur noch für Züge, Gleise, Bahnhöfe, Raketen, Rauch und Explosionen; Schiffe, Flugzeuge und Gebäude kommen aus dem Abschnitt «Rework».
 Weg vom Pixelbild: Alles ausser Landschaft und Städten ist mit Formen gemalt (`G.Real`), Vorbild echte Fahrzeuge von oben.
 - **Ein Bild pro Art, Farbe und Grösse** (`pic`, `R.building`; Grössen `SIZES`), einmal gemalt und behalten, frei gedreht (`put`). Einheiten in `ART` (100 lang, Bug nach rechts), Gebäude in `B` (100 breit).
 - **Farbe**: Körper grau oder oliv, Spielerfarbe nur an Flügelspitzen, Dächern, Kränen, Deckeln. Licht von oben links, Schatten nach unten rechts.

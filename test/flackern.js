@@ -43,6 +43,19 @@ const HTML = path.resolve(process.argv[2] || path.join(__dirname, '..', 'build',
       }
       return w;
     };
+    // «Rework» (src/06p_rework.js) draws the buildings itself: its picture's left edge and width as they came out
+    const RW = G.Rework, rb = RW && RW.building;
+    if (rb) RW.building = function (cx2, g2, u, kind, st, x, y, unit, dp) {
+      const di = cx2.drawImage; let q = null; cx2.drawImage = function (cv, a, b, w) { if (!q && arguments.length === 5) q = [a, w, cv.width]; return di.apply(this, arguments); };
+      let top; try { top = rb.apply(this, arguments); } finally { delete cx2.drawImage; }
+      if (log && top !== null && q && v.zFree) {
+        const s0 = c.z * dpr / K, big = q[1] * dp / s0, off = (q[0] - x) * dp / s0, key = u.id + ':' + q[2];   // (art pixels)
+        const a = zit.by.get(key) || zit.by.set(key, { lo: 1e9, hi: -1e9, w: big }).get(key);
+        zit.looks++; if (Math.abs(big / a.w - 1) > 0.02) zit.size++;
+        a.lo = Math.min(a.lo, off); a.hi = Math.max(a.hi, off); zit.spread = Math.max(zit.spread, a.hi - a.lo);
+      }
+      return top;
+    };
     const draw = v.draw;
     v.draw = function (a, now) {
       draw.call(v, a, now);

@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rework: alles von oben, in Bewegung (25.12.2026, Szene 257, nur Pixel-Version)
+Lenno zeigte sechs Bilder als Stil: genau von oben, klare Farben, lange Schatten. Die glatten und die schrägen Bilder davor passten ihm nicht («stimmt null von den Winkeln»). Auftrag: ein Schalter, alle Stufen auf einmal, Waffen nach echten Vorbildern, viel Bewegung.
+- **Schalter «Rework»** beim Start und in den Einstellungen, umschaltbar im Spiel. Aus: die Bilder wie vorher.
+- **Neue Bilder** für alle Gebäude, Baustellen, Städte, Schiffe und Flugzeuge; Regeln, Vorbilder und Kosten in `stil.md`, «Rework».
+- **Bahn**: Das Gleis endet am Rand der neuen Stadt (`townRim`) und hat an beiden Enden eine Gerade für den Bahnhof (`pixRailGeo`).
+- **Zoom** doppelt so nah; der Boden bekommt dort ein feines Korn.
+- **«Stücke 4×4» ist fest an**, der Schalter beim Start ist weg (Tests: `?zellen=0`).
+- Neuer Test `test/oben.js`.
+
 ## Grafik modern statt Pixel, ruhigere Karte (25.12.2026, Szenen 254 bis 256, nur Pixel-Version)
 Lenno: Namen wechseln zu oft den Platz, orange Blitze im Nebel, Schiffe zu gross und zu schnell, Grenzen zu neon, Explosionen im Nebel zu gross, Bomber sieht aus wie der Jäger, Atombomben zu comichaft, alles «bisschen zu pixelig», Züge sollen in richtige Bahnhöfe fahren.
 

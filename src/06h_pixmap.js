@@ -2024,7 +2024,7 @@
     const modernT = !G.PIX_STYLE || G.PIX_STYLE.era !== 'mittelalter';
     const GAPF = (G.PIX_STYLE && G.PIX_STYLE.gap) || 90;   // round 5: fields reach no further than every tile knows the buildings (its rim)
     const PMM = G.PM_MAT;   // the plan's materials (MAT is taken below by the colours of the ground)
-    if (st && st.length && detail === 2 && sc === 1) {
+    if (st && st.length && detail === 2 && sc === 1 && !(G.PIX_STYLE && G.PIX_STYLE.rework)) {   // («Rework»: the places bring their own)
       const dot = function (x, y, c) { if (x >= 0 && y >= 0 && x < bw && y < bh) DEC[y * bw + x] = c; };
       const shd = function (x, y) { if (x >= 0 && y >= 0 && x < bw && y < bh && !DEC[y * bw + x]) DSH[y * bw + x] = 1; };
       const C = DECOR;
