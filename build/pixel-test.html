@@ -6952,11 +6952,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (shares) return { type: type, snow: land ? sn / land : 0, desert: land ? ds / land : 0, land: all ? land / all : 0, wide: wide };
     const R = Math.ceil(cityR(5)) + 16, w = 2 * R + 1, mx = Math.round((x + 0.5) * K + ox), my = Math.round((y + 0.5) * K + oy);
     const kw = new Uint8Array(w * w);
-    render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K });
+    const img = render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K });
     let any = false;
     const m = new Uint8Array(w * w);
     for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
-    return { type: type, wet: any ? { R: R, m: m } : null };
+    // («Rework», src/06o_orte.js) how the land lies there (heights every 4 art pixels) and the colour it has
+    const hn = Math.ceil(R / 4), hw = 2 * hn + 1, h = new Float32Array(hw * hw); let c0 = 0, c1 = 0, c2 = 0, cn = 0;
+    for (let j = 0; j < hw; j++) for (let i = 0; i < hw; i++) h[j * hw + i] = Math.max(0, src.elev((mx + (i - hn) * 4) / K, (my + (j - hn) * 4) / K));
+    for (let j = 0; j < w; j += 3) for (let i = 0; i < w; i += 3) { if (!kw[j * w + i]) continue; const c = img[j * w + i]; c0 += c & 255; c1 += c >> 8 & 255; c2 += c >> 16 & 255; cn++; }
+    return { type: type, wet: any ? { R: R, m: m } : null, H: { n: hn, d: 4, h: h }, col: cn ? (Math.round(c0 / cn) << 16) | (Math.round(c1 / cn) << 8) | Math.round(c2 / cn) : -1 };
   }
   G.PixMap = { forget: function () { PLANS.clear(); }, fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

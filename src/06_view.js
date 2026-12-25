@@ -1577,7 +1577,7 @@
     // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
-    if (RL) { RL.frame(); RL.free = !!this.zFree; }
+    if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
     PIXEL = !!g.lang && !!PD && (PWK && G.PixWorld.artBlend ? this.lodZoom(G.PixWorld.artBlend(PWK, z, dpr)) : this.lodStep(PWK ? (G.PixWorld.artStage(PWK, z, dpr) === 0 ? 99 : 0) : z * (g.S || 1), now)) > 0;   // round 10, block 1: the drawn towns only near (stage 0), the signs at the middle and far stage
@@ -4150,8 +4150,8 @@
         ctx.beginPath(); ctx.arc(lx, ly, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
-      if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
-      if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }
+      if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) { if (RL && PW_U) reloadRing(ctx, u, x + 40, top - 20, 20, T); else reloadRing(ctx, u, x, y, side, T); }
+      if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); if (RL && PW_U) armRing(ctx, u, x, top - 20, 20, T); else armRing(ctx, u, x, y, side, T); }   // (near: a small dial above it, so the lid and the rocket are seen)
     }
     ctx.imageSmoothingEnabled = smooth;
   };
@@ -4888,7 +4888,6 @@
     L.sort(byVy);
     for (let i = 0; i < L.length; i++) {
       const u = L[i];
-      if (u.cls === 3 && u.type === UT.WARSHIP) RL.deck(u, u.va || 0);
       RL.ship(ctx, g, u, (u.vx + 0.5) * z + ox, (u.vy + 0.5) * z + oy, u.va || 0, zz, dpr, now);
       HULL.add(u);
     }
@@ -5025,13 +5024,14 @@
     const h = liftAt(n, np) * z;
     const my = y - h * f * (2 - f);                     // steep at first, then levelling off onto the bomb
     if (g.lang && (!PIXEL || RL)) {   // «Langes Spiel»: drawn in drawSamTrails
-      if (u.ax === undefined) { samTrack(u, n, src, gx, gy - h * f * (2 - f) / z); return; }
+      const mo = RL ? RL.samMouth(g, src, u) : src, mx = mo.x - src.x, m2 = mo.y - src.y;   // the launcher of the battery it leaves
+      if (u.ax === undefined) { samTrack(u, n, mo, gx + mx * (1 - f), gy + m2 * (1 - f) - h * f * (2 - f) / z); return; }
       // 29.11.2026: straight to where it meets the bomb. Up first, almost straight, then over onto
       // the bomb at the height it will have there (sin(pi/2 sqrt f)); a low target (cruise missile)
       // gets a small loft so the start still goes up
       const D = Math.hypot(u.ax - src.x, u.ay - src.y), ff = D > 0 ? within(done / D, 0, 1) : 1;
       const meet = liftAt(n, u.ap), loft = (G.lowFly(n.type) ? 0.22 : 0.06) * D;
-      samTrack(u, n, src, gx, gy - meet * Math.sin(1.5708 * Math.sqrt(ff)) - loft * Math.sin(Math.PI * Math.pow(ff, 0.6)));
+      samTrack(u, n, mo, gx + mx * (1 - ff), gy + m2 * (1 - ff) - meet * Math.sin(1.5708 * Math.sqrt(ff)) - loft * Math.sin(Math.PI * Math.pow(ff, 0.6)));
       return;
     }
     // smoke from the launcher, bending up the same way
@@ -5713,8 +5713,9 @@
     const pr = Math.min(1, u.prog + alpha * u.speed / u.dist);
     const px = u.sx + (u.dx - u.sx) * pr, py = u.sy + (u.dy - u.sy) * pr;
     if (RL) {
-      const zz = z * (g.S || 1), x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, m = 6 * zz + 30;
-      if (x > -m && y > -m && x < cw + m && y < ch + m) RL.plane(ctx, g, u, x, y, Math.atan2(u.dy - u.sy, u.dx - u.sx), zz, dpr, now, pr * u.dist * (g.S || 1), (1 - pr) * u.dist * (g.S || 1));
+      const zz = z * (g.S || 1), m = 14 * zz + 30; let x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
+      if (x < -m || y < -m || x > cw + m || y > ch + m) return;
+      const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
       return;
     }
     // whole multiples of the art when big enough (crisp pixels), smaller ones shrink a little
@@ -5760,10 +5761,9 @@
     const x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy, a = Math.atan2(ty - py, tx - px), s = within(z * (u.type === UT.FIGHTER ? 2.4 : 3.4), 8, 18);
     const p = u.owner;
     if (RL) {
-      const zz = z * (g.S || 1), S = g.S || 1, m = 6 * zz + 30;
+      const zz = z * (g.S || 1), m = 20 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
-      const hunt = u.type === UT.FIGHTER && u.leg === 0;
-      RL.plane(ctx, g, u, x, y, a, zz, dpr, NOW, (hunt ? Math.hypot(px - u.sx, py - u.sy) : pr * u.dist) * S, hunt ? 1e9 : (1 - pr) * u.dist * S);
+      const fl = G.Flug.plane(g, u, alpha, NOW); RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
     if (PIXEL) {
@@ -5826,17 +5826,18 @@
     }
     this.drawImpact(ctx, g, u, z, ox, oy);
     if (u.delay > 0) return;
-    const ty = u.type, prog = Math.min(1, u.prog + alpha * u.speed / u.dist);
+    const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u) : null;   // seconds since the start; the silo's hole it leaves
+    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog));
     const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
-    const sx = (u.sx + 0.5) * z + ox, sy = (u.sy + 0.5) * z + oy;
+    const sx = (u.sx + (sl ? sl.x : 0) + 0.5) * z + ox, sy = (u.sy + (sl ? sl.y : 0) + 0.5) * z + oy;
     const ex = (u.dx + 0.5) * z + ox, ey = (u.dy + 0.5) * z + oy;
     if (Math.max(sx, ex) < -80 || Math.min(sx, ex) > this.cw + 80 || Math.max(sy, ey) < -200 || Math.min(sy, ey) > this.ch + 80) return;
     const steps = ty === UT.WARHEAD ? 6 : 22;
     let x = sx, y = sy;
     // «Langes Spiel» (29.11.2026): the start at the silo, a flash and a column of smoke that stays a
     // few seconds; worked out from how long it has flown, nothing kept
-    if (ARC && ty !== UT.WARHEAD) { const tl = (u.prog * u.dist / u.speed + alpha) / 10; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : 1, g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)]); }
+    if (ARC && ty !== UT.WARHEAD) { const tl = away; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : 1, g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)]); }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.moveTo(sx, sy);
       for (let i = 1; i <= steps; i++) {
@@ -5871,7 +5872,7 @@
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
-      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.35 * arcShape(prog, low) * (low ? 0.3 : 1), this.dpr, now, burn);
+      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), (1 + 0.35 * arcShape(prog, low) * (low ? 0.3 : 1)) * (sl && away < 1.6 ? 0.3 + 0.7 * G.Flug.smooth(away / 1.6) : 1), this.dpr, now, burn);   // (it comes up out of the hole)
       ctx.imageSmoothingEnabled = false;
       return;
     }

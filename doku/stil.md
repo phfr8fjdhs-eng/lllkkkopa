@@ -263,6 +263,9 @@ Schalter «Rework» beim Start und in den Einstellungen (`cfg.rework`, an; Tests
 - **Bewegung** (`moving`, `deckOps` in `06p_rework.js`): nur nah und im Bild, reine Anzeige aus Uhr und Spielstand. Türme zielen auf `u.target`, Werfer auf das abgefangene Ziel (`samShot`), Deckel und Container nach `u.arm` und `u.firedAt`.
 - **Kosten**: Orte malt ein eigener Worker (10 bis 50 ms), in 4 Grössen, höchstens 56 MB behalten (`LIMIT`); Schiffe und Kleinteile auf der Seite, höchstens 4 ms pro Bild (`BUDGET`), pro Richtung einmal. Zeichnen gemessen +0.1 bis 0.6 ms pro Bild gegenüber vorher (Szene 163).
 - **Näher heran**: grösste Vergrösserung doppelt (`PW.zMax`); ganz nah bekommt der Boden ein Korn in Viertel-Kunstpixeln (`grain` im Shader).
+- **Städte im Gelände**: nie ein aufgesetztes Schachbrett. Netz entlang Ufer, Fluss oder Hang, leicht gebogen, Reihen versetzt, Rand ohne Ringstrasse, Boden zur Hälfte in der Farbe der Umgebung. Kleine Orte ohne Autos.
+- **Von weitem Zeichen** (`sign` in `06p_rework.js`): Handelsschiffe Punkte, Kriegsschiffe ein Umriss in Spielerfarbe mit weissem Zeichen der Klasse, immer gleich gross.
+- **Bewegung** (`06q_flug.js`): kein Flugzeug dreht auf der Stelle; Start aus dem Stand, Kurven mit festem Radius, gerader Anflug, Ausrollen. Raketen kommen aus dem Rohr oder vom Fahrzeug, das man sieht.
 
 ## Gemalte Bilder (25.12.2026, `src/06m_real.js`)
 Seit dem Rework nur noch für Züge, Gleise, Bahnhöfe, Raketen, Rauch und Explosionen; Schiffe, Flugzeuge und Gebäude kommen aus dem Abschnitt «Rework».

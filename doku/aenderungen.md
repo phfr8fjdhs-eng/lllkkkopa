@@ -4,6 +4,14 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rework: Städte im Gelände, Kurven, Raketen aus dem Silo, Zeichen von weitem (25.12.2026, Szene 258, nur Pixel-Version)
+Lennos Rückmeldung zum Rework: kleine Städte ohne Autos und besser ins Gelände eingearbeitet, nicht immer gleich; Schiffe von weitem wieder wie auf dem Radar, Handelsschiffe als Punkte; Raketen genau aus dem Silo; Drohne und Bomber mit Kurve statt 180°, auf dem Träger sauber landen und schöner starten.
+- **Städte**: Jede ist eigen. Das Strassennetz dreht und biegt sich mit Ufer, Fluss oder Höhenlinien (`lieOf`), lässt steile Hänge und Wasser frei, führt Hauptstrassen als Brücke über Flüsse, und der Boden nimmt die Farbe der Umgebung an. Autos erst ab Bildstufe 6 (Stufe 30). `townSite` liefert dazu Höhen und Farbe.
+- **Flugwege** (`src/06q_flug.js`): nur Anzeige. Die Simulation fliegt weiter gerade und wendet auf der Stelle; gezeigt wird derselbe Flug in derselben Zeit mit Start vom Katapult oder der Bahn, Kurven, Anflug und Ausrollen. In der Kurve steht das Bild deshalb kurz neben dem Punkt der Simulation, den die Flugabwehr trifft.
+- **Raketen**: Atomwaffen steigen aus dem Rohr, dessen Deckel sich vorher öffnet (reihum), die anderen vom Startfahrzeug; Abfangraketen vom Werfer, der sich dreht. Nah sitzt die Uhr zum Nachladen klein über dem Silo.
+- **Zeichen**: Weiter weg als Zoom 3.6 (in Feldern von OpenFront) Punkte und einfache Umrisse, bis 5 weich in die Bilder.
+- Neuer Test `test/flug.js`, `test/oben.js` mit Städten am Wasser und am Hang.
+
 ## Rework: alles von oben, in Bewegung (25.12.2026, Szene 257, nur Pixel-Version)
 Lenno zeigte sechs Bilder als Stil: genau von oben, klare Farben, lange Schatten. Die glatten und die schrägen Bilder davor passten ihm nicht («stimmt null von den Winkeln»). Auftrag: ein Schalter, alle Stufen auf einmal, Waffen nach echten Vorbildern, viel Bewegung.
 - **Schalter «Rework»** beim Start und in den Einstellungen, umschaltbar im Spiel. Aus: die Bilder wie vorher.

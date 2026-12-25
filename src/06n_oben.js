@@ -155,7 +155,7 @@ G.OBEN_FNS.push(function () {
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + hash(X, Y, 3), c = Math.cos(a), s = Math.sin(a); this.line(X, Y, X + c * r * 1.3, Y + s * r * 1.3, 1.5, -(c + s) > 0 ? K.tr2 : K.tr1, r); this.rect(X + c * r - 0.5, Y + s * r - 0.5, 1, 1, -(c + s) > 0 ? K.tr3 : K.tr0, r); }
       this.rect(X - 0.5, Y - 0.5, 1, 1, K.wood, r + 1); return;
     }
-    const cs = kind === 2 ? [0x2b5f57, 0x4d8a7c, 0xa8c9c8, 0xf2f7fb] : hash(X, Y, 5) < 0.4 ? [0x1b4f3c, 0x286f45, 0x42934f, 0x66b55a] : [K.tr0, K.tr1, K.tr2, K.tr3];
+    const cs = kind === 2 ? [0x2b5f57, 0x4d8a7c, 0xa8c9c8, 0xf2f7fb] : this.trs ? this.trs : hash(X, Y, 5) < 0.4 ? [0x1b4f3c, 0x286f45, 0x42934f, 0x66b55a] : [K.tr0, K.tr1, K.tr2, K.tr3];
     this.disc(X, Y, r, (dx, dy, d) => { const q = -(dx + dy) / r * 0.7 + (hash(X + dx, Y + dy, 9) - 0.5) * 0.7; return q > 0.62 ? cs[3] : q > 0.12 ? cs[2] : q > -0.5 ? cs[1] : cs[0]; }, (dx, dy, d) => 1.5 + r * (1 - d / r * 0.5));
   };
   p.trees = function (n, x0, y0, x1, y1, seed, kind, r) { const q = rng(seed); for (let i = 0; i < n; i++) { const x = x0 + q() * (x1 - x0), y = y0 + q() * (y1 - y0), s = (r || 3.4) * (0.75 + q() * 0.5); if (this.free(x, y, s * 1.4, s * 1.4, 0, 0)) this.tree(x, y, s, kind); } };
@@ -282,11 +282,13 @@ G.OBEN_FNS.push(function () {
     });
   };
   // a silo of an ICBM: a round pad with a yellow and black ring, the lid (open 0..1 slides away to the right on its rails)
-  p.silo = function (x, y, r, open) {
+  p.silo = function (x, y, r, open) {   // (open 2 to 3: the rocket has gone, a black hole with its burnt rim)
+    const gone = open >= 2; if (gone) open -= 2;
     this.disc(x, y, r, (dx, dy, d) => d > r - 1.2 ? 0xa7adae : K.conc, 0.5, { occ: 1 }); this.ring(x, y, r * 0.66, r * 0.82, (dx, dy) => Math.floor((Math.atan2(dy, dx) + Math.PI) / TAU * 16) % 2 ? K.yel : K.navy, 0.5);
     this.rect(x + r * 0.3, y - r * 0.36, r * 1.05, 1.1, K.steelD, 0.8); this.rect(x + r * 0.3, y + r * 0.3, r * 1.05, 1.1, K.steelD, 0.8);
     this.disc(x, y, r * 0.56, 0x8d94a2, 0.8); this.disc(x, y, r * 0.46, open ? 0x20202c : K.steel, 0.8);
-    if (open) { this.disc(x, y, r * 0.24, K.white, 0.8); this.disc(x, y, r * 0.15, K.red, 0.9); }
+    if (open && !gone) { this.disc(x, y, r * 0.24, K.white, 0.8); this.disc(x, y, r * 0.15, K.red, 0.9); }
+    if (gone) { this.ring(x, y, r * 0.44, r * 0.66, (dx, dy) => hash(dx, dy, 3) < 0.6 ? 0x4b4a52 : 0x6a6a72, 0.8); this.disc(x, y, r * 0.3, 0x0f0f17, 0.8); }
     const lx = x + (open || 0) * r * 0.95; this.disc(lx, y, r * 0.48, (dx, dy, d) => d > r * 0.48 - 1.2 ? 0xb9c1cc : dx + dy < 0 ? 0xa3adbc : 0x8b96a8, 2.4); this.rect(lx - r * 0.3, y - 0.6, r * 0.6, 1.2, K.steelD, 2.8); this.rect(lx - 1.1, y - 1.1, 2.2, 2.2, OWNER, 3.2);
     this.rect(x - r * 1.12, y - 1.5, 3, 3, K.white, 2.5);
   };

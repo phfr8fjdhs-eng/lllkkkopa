@@ -1562,6 +1562,9 @@ void main() {
     const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0);
     return v ? v.wet : undefined;
   };
+  // all of it, for the towns of «Rework» (its lie: water, heights, colour), with a number of its own
+  let LANDID = 0;
+  PW.cityLand = function (u) { const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0); if (v && !v.id) v.id = ++LANDID; return v; };
   // the shares (test/stadttypen.js), worked out at once
   PW.cityTypeAt = function (g, x, y) { return PM.townSite(source(g.map), x, y, PW.K(g), 0, 0, true); };
   function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }

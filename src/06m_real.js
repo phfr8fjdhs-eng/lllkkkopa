@@ -381,7 +381,7 @@
   // ---------------------------------------------------------------- ships
   // lengths in tiles of OpenFront's map, and the least in screen pixels (far out: small and plain)
   const LEN = { boat: 1.9, trade0: 2.7, trade1: 3, trade2: 3.8, war0: 3.3, war1: 4.3, war2: 2.8, war3: 6, war4: 3.4, war5: 3.2 };
-  const MIN = { boat: 9, trade0: 9, trade1: 10, trade2: 12, war0: 12, war1: 15, war2: 11, war3: 18, war4: 12, war5: 12 };
+  const MIN = { boat: 9, trade0: 7, trade1: 8, trade2: 9.5, war0: 17, war1: 21, war2: 16, war3: 23, war4: 17, war5: 17 };   // (as long as the signs, src/06p_rework.js)
   R.len = function (kind, zz) { return Math.max(MIN[kind] || 12, (LEN[kind] || 3) * zz); };
   R.kind = function (u) { return u.type === UT.WARSHIP ? 'war' + (u.cls || 0) : u.type === UT.TRADE ? 'trade' + (u.kind || 0) : 'boat'; };
   const SURF = new WeakMap();   // a submarine: how far it has come up (0 dived, 1 at the surface) and when that was worked out
@@ -416,23 +416,23 @@
   // ---------------------------------------------------------------- planes
   const PL = { len: {}, min: {}, art: {} };
   for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.9, 10], [UT.BOMBER, 'bomber', 4, 17], [UT.STEALTH, 'stealth', 2.3, 11], [UT.RECON, 'recon', 1.9, 10], [UT.CARGO, 'cargo', 3.8, 15]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
-  const LANE = new Map();   // a carrier's heading by its id, so a jet starts and lands along the deck
-  R.deck = function (u, a) { LANE.set(u.id, a); };
-  // u at (x, y) flying along a; gone, left: tiles flown and to go; its height from them
-  R.plane = function (ctx, g, u, x, y, a, zz, dpr, now, gone, left) {
+  // u at (x, y) as fl says (G.Flug.plane); z: pixels per field
+  R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
-    const kind = PL.art[u.type] || 'fighter', land = u.type === UT.CARGO || u.leg === 1;
-    const RUN = 7, up = within(gone / RUN, 0, 1), dn = land ? within(left / RUN, 0, 1) : 1, q = Math.min(up, dn), h = q * q * (3 - 2 * q);
+    const kind = PL.art[u.type] || 'fighter', a = fl.a, up = fl.up, h = Math.min(up, fl.dn), left = fl.left / (g.S || 1);
     const L = Math.max(PL.min[u.type] || 10, (PL.len[u.type] || 3) * zz) * (0.55 + 0.45 * h), near = L > 24;
-    let lane = q < 0.6 ? LANE.get(u.home) : undefined; if (lane === 9) lane = Math.cos(a) >= 0 ? 0 : Math.PI;
-    if (lane !== undefined && near) { let da = lane - a; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; const k = 1 - q / 0.6; a += da * k * k * (3 - 2 * k); }
     const ca = Math.cos(a), sa = Math.sin(a);
     ctx.imageSmoothingEnabled = true;
     ctx.globalAlpha = 0.3; show(ctx, kind, u.owner, x + L * (0.04 + 0.3 * h), y + L * (0.06 + 0.42 * h), L * (1 - 0.12 * h), a, dpr, 2);
-    // thin vapour behind the engines, high up; a jet's burner at the start
+    // thin vapour behind the engines, high up, along the way it came; a jet's burner at the start
     if (h > 0.7 && L > 13) {
-      ctx.lineCap = 'round'; const tl = L * (kind === 'fighter' ? 1.6 : 2.4), sp = kind === 'cargo' ? 0.24 : kind === 'bomber' ? 0.1 : 0.04, bx = -0.42 * L;
-      for (const s of [sp, -sp]) { const X = x + ca * bx - sa * s * L, Y = y + sa * bx + ca * s * L; for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.2 * (1 - i / 4) * (h - 0.7) / 0.3; ctx.lineWidth = Math.max(0.8, L * 0.022) * (1 + i * 0.6); ctx.strokeStyle = '#f4f8fb'; ctx.beginPath(); ctx.moveTo(X - ca * tl * i / 4, Y - sa * tl * i / 4); ctx.lineTo(X - ca * tl * (i + 1) / 4, Y - sa * tl * (i + 1) / 4); ctx.stroke(); } }
+      ctx.lineCap = 'round'; const tl = L * (kind === 'fighter' ? 1.6 : 2.4) / z, sp = kind === 'cargo' ? 0.24 : kind === 'bomber' ? 0.1 : 0.04, n = 6, b0 = 0.42 * L / z; let ax = 0, ay = 0, nx = 0, ny = 0;
+      ctx.strokeStyle = '#f4f8fb';
+      for (let i = 0; i <= n; i++) {
+        const p = fl.at(b0 + tl * i / n), X = x + (p.x - fl.x) * z, Y = y + (p.y - fl.y) * z;
+        if (i) { const d = Math.hypot(ax - X, ay - Y) || 1, mx = -(ay - Y) / d * sp * L, my = (ax - X) / d * sp * L; if (i === 1) { nx = mx; ny = my; } ctx.globalAlpha = 0.2 * (1 - i / (n + 1)) * (h - 0.7) / 0.3; ctx.lineWidth = Math.max(0.8, L * 0.022) * (1 + i * 0.4); ctx.beginPath(); for (const s of [1, -1]) { ctx.moveTo(ax + nx * s, ay + ny * s); ctx.lineTo(X + mx * s, Y + my * s); } ctx.stroke(); nx = mx; ny = my; }
+        ax = X; ay = Y;
+      }
       ctx.lineCap = 'butt';
     }
     if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
@@ -443,6 +443,9 @@
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
     ctx.globalAlpha = 1;
   };
+  // for one that has just landed: its length, and only its picture
+  R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
+  R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, PL.art[u.type] || 'fighter', u.owner, x, y, L, a, dpr); };
   function flame(ctx, x, y, a, l, w, now, dpr) {
     const f = 0.82 + 0.18 * Math.sin(now * 0.061) + 0.1 * Math.sin(now * 0.173), c = Math.cos(a), s = Math.sin(a), kx = l * f / 94 * dpr, ky = w * 2 / 32 * dpr;
     ctx.globalAlpha = 1; ctx.setTransform(c * kx, s * kx, -s * ky, c * ky, x * dpr, y * dpr); ctx.drawImage(SOFT.flame, -94, -16); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -557,7 +560,7 @@
     for (let i = 1; i < 4; i++) if (N[i] > N[d]) d = i;
     SEA.set(u, d); return d;
   }
-  R.seaSide = seaSide; R.lane = function (id, v) { LANE.set(id, v); };
+  R.seaSide = seaSide;
   R.has = function (kind) { return !!B[kind]; };
   // the building u at (x, y); unit: screen pixels per art pixel. Returns the top of the picture, its height in R.h
   R.building = function (ctx, g, u, kind, st, x, y, unit, dpr, now) {
@@ -573,7 +576,6 @@
     }
     ctx.imageSmoothingEnabled = true;
     const w = e.cv.width * L / e.L; ctx.drawImage(e.cv, x - w / 2, y - w / 2, w, w);
-    if (kind === 'airfield') LANE.set(u.id, 9);
     if (L > 26) {
       const q = L / 100;
       if (kind === 'radar') {   // the dish turns

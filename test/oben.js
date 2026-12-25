@@ -28,6 +28,13 @@ for (let s = 0; s < 14; s++) for (let type = 0; type < 3; type++) for (let seed 
   check('Stadt ' + s + ' Typ ' + type + ' Form ' + seed, () => O.build('city', s, o).p, false);
   const r = O.rim(s, o); if (r.length !== 4 || r.some((v) => !(v >= 14 && v <= R[s] * O.SP + 24))) bad.push('Stadt ' + s + ' Typ ' + type + ' Form ' + seed + ': Rand ' + r);
 }
+// the same with the land's lie: a coast, a river, a slope; no house in the water, the shape its own at every seed
+for (const lie of [(u, v) => v > 9 + u * 0.3, (u, v) => Math.abs(u - v * 0.4) < 2, () => false]) for (const s of [0, 1, 2, 4, 8, 13]) for (const seed of [5, 4321]) {
+  const n = 60, w = 2 * n + 1, m = new Uint8Array(w * w), hn = 15, hw = 31, h = new Float32Array(hw * hw); for (let v = -n; v <= n; v++) for (let u = -n; u <= n; u++) if (lie(u, v)) m[(v + n) * w + u + n] = 1; for (let i = 0; i < hw * hw; i++) h[i] = i % hw * 70 * (i / hw > 20 ? 4 : 1);
+  const o = { type: 0, seed: seed, R: R[s], land: { wet: { R: n, m: m }, H: { n: hn, d: 4, h: h }, col: 0x5a6a48 } }, name = 'Stadt am Wasser ' + s + ' ' + seed;
+  check(name, () => O.build('city', s, o).p, false); const c = O.build('city', s, o); if (s < 6 && c.meta.cars.length) bad.push(name + ': Autos in einem kleinen Ort');
+  const r = O.rim(s, o); if (r.some((v) => !(v >= 8 && v <= R[s] * O.SP + 24))) bad.push(name + ': Rand ' + r);
+}
 for (const k of Object.keys(O.UNITS)) { let ok = true; try { O.unit(k, 0); } catch (e) { ok = false; } if (!ok) { if (k !== 'dozer') bad.push(k + ': kein Bild'); continue; } for (const a of [0, 0.7, 2.4, 4.1]) check(k + ' ' + a, () => O.unit(k, a, true), a === 0, false); }
 for (const k of Object.keys(O.SMALL)) for (const a of [0, 0.7, 3.9]) check(k + ' ' + a, () => O.small(k, a, k === 'tel' || k === 'silo' ? 0.5 : undefined), false);
 // smaller: the same middle, the same mean colour

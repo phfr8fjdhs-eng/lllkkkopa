@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  258: (g) => count(g, UT.CITY, g.human) >= 4 && count(g, UT.WARSHIP, g.human) >= 4 && (count(g, UT.BOMBER, g.human) > 0 || count(g, UT.CRUISE) > 0),   // (25.12.2026: towns in the land, planes and rockets on their ways)
   257: (g) => count(g, UT.WARSHIP, g.human) >= 3 && g.human.units.filter((u) => u.active && G.isStruct(u.type) && u.built).length >= 8 && (count(g, UT.BOMBER, g.human) > 0 || count(g, UT.CRUISE) > 0),   // (25.12.2026: «Rework», every place and what moves on it)
   256: (g) => g.rails.length >= 3 && g.units.some((u) => u.active && u.type === UT.TRAIN),   // (25.12.2026: port, factory and towns on the railway)
   255: (g) => count(g, UT.BOMBER, g.human) > 0 && count(g, UT.WARSHIP, g.human) >= 3,   // (25.12.2026: ships and planes in the new drawing)

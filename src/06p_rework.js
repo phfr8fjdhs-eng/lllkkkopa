@@ -17,6 +17,7 @@
   G.PIX_STYLE.rework = true;
   // half sizes of the places in art pixels by the stages A to E of the landscape's plans (src/06h_pixmap.js yardPlan)
   { const r = G.PIX_STYLE.reworkR = {}, S = O.SIZE, at = [0, 2, 4, 7, 9]; for (const [k, n] of [['factory', 2], ['port', 3], ['defense', 4], ['sam0', 5], ['airfield', 6], ['silo', 7]]) r[n] = at.map(function (s) { const q = S[k][s]; return typeof q === 'number' ? [q / 4, q / 4, q / 4] : [q[0] / 4, q[1] / 4, q[2] / 4]; }); }
+  W.near = false;   // the landscape with its places is on the screen (set by src/06_view.js)
   W.set = function (on) {
     on = !!on; if (W.on === on) return;
     W.on = on; R.skin = on ? skin : null; G.PIX_STYLE.rework = on;
@@ -132,9 +133,41 @@
   function state(u) { let s = STATE.get(u); if (!s) { s = { last: null, tur: [], aim: 0, aimAt: -1e9, shot: 0, seenFire: u.firedAt }; STATE.set(u, s); } return s; }
   function turnTo(a, b, k) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; }
 
+  // ---------------------------------------------------------------- far out: signs as on a radar screen
+  // (Lenno, 25.12.2026: «zoomed out the ships must get the radar look again, merchants become points, all of
+  // them simple icons»): merchants points, the others a hull in the owner's colour with the mark of their
+  // class, planes small arrows; the size on the screen stays the same. Between the zooms 3.6 and 5 they turn
+  // into the pictures. Kept per kind, colour and one of 32 directions.
+  const farOf = function (zz) { const t = (zz - 3.6) / 1.4; return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
+  const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
+  const SIGNS = new Map(), DOT = { trade0: 2.7, trade1: 3.2, trade2: 3.9 };
+  const HULL = function (l, b, st) { return [l, 0, l * 0.45, -b, -l, -b * st, -l, b * st, l * 0.45, b]; };
+  const FORM = {
+    boat: [4.6, 0, -3.6, -3.4, -2, 0, -3.6, 3.4], war0: HULL(8, 2.9, 0.8), war1: HULL(10, 3.5, 0.85), war2: HULL(7.6, 2.3, 0.25), war3: [11, -1.6, 11, 3.4, -11, 3.4, -11, -2.6, -5, -4.6, 3, -4.6, 6, -1.6], war4: HULL(8, 2.9, 0.8), war5: HULL(8, 2.9, 0.8),
+    fighter: [6, 0, -4.4, -4, -2.6, 0, -4.4, 4], stealth: [4, 0, -3.6, -7, -1.6, 0, -3.6, 7], bomber: [7.4, 0, 3.4, -1.1, -1.6, -7, -3, -7, -1, -1.2, -5.4, -1, -7, -2.8, -7, 2.8, -5.4, 1, -1, 1.2, -3, 7, -1.6, 7, 3.4, 1.1], recon: [5, 0, 1.4, -0.8, 0.6, -6.6, -0.8, -6.6, -0.9, -0.7, -4.6, -2, -4.6, 2, -0.9, 0.7, -0.8, 6.6, 0.6, 6.6, 1.4, 0.8], cargo: [6.6, 0, 5, -1.4, 1.4, -1.4, -0.4, -7, -2, -7, -1.4, -1.4, -5, -1, -6.4, -3, -6.4, 3, -5, 1, -1.4, 1.4, -2, 7, -0.4, 7, 1.4, 1.4, 5, 1.4]
+  };
+  // the mark: points [x, y, r] and strokes [x0, y0, x1, y1]
+  const MARKS = { war0: [[0.6, 0, 1.3]], war1: [[4.4, 0, 1.4], [0, 0, 1.4], [-5, 0, 1.4]], war3: [[-9, 0.4, 6.5, -2.4], [-8.5, 1.6, 9, 1.6]], war4: [[-3.4, 0, 0.9, 0], [-1.2, -1.7, -1.2, 1.7]], war5: [[-3, -2, -3, 2], [-3, 0, 1.6, 0], [1.6, 0, 0.9]] };
+  function sign(ctx, kind, p, x, y, a, dpr, al) {
+    const dot = DOT[kind], d = dot ? 0 : dirOf(a, 32), key = kind + d + '/' + dpr + '/' + ownKey(p); let cv = SIGNS.get(key);
+    if (!cv) {
+      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(13 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'); cv.width = cv.height = n;
+      const l = (p.r * 0.3 + p.g * 0.59 + p.b * 0.11) / 255, up = l < 0.45 ? 0.35 : 0.12, col = 'rgb(' + [p.r, p.g, p.b].map(function (v) { return Math.round(v + (255 - v) * up); }) + ')';
+      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(d / 32 * TAU); c.lineJoin = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; c.beginPath();
+      if (dot) c.arc(0, 0, dot, 0, TAU); else { const f = FORM[kind] || FORM.war0; for (let i = 0; i < f.length; i += 2) c.lineTo(f[i], f[i + 1]); c.closePath(); }
+      c.lineWidth = 2.4; c.stroke(); c.fill();
+      if (kind === 'war2') { c.fillStyle = 'rgba(11,20,29,.55)'; c.fill(); }   // a submarine: darker
+      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.1; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
+      SIGNS.set(key, cv);
+    }
+    const g0 = ctx.globalAlpha, w = cv.width / dpr; ctx.globalAlpha = g0 * al; ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y - w / 2, w, w); ctx.globalAlpha = g0;
+  }
+
   // ---------------------------------------------------------------- ships: what moves on them
   const BAR = { war0: [6, 0], war1: [11, 0], war4: [5, 0], war5: [13, 0], war3: [2, 10] }, FIELD = new Map();   // a carrier's last start and landing
   W.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
+    const far = farOf(zz), al0 = ctx.globalAlpha;
+    if (far < 1) { sign(ctx, R.kind(u), u.owner, x, y, a, dpr, 1 - far); if (far <= 0) return R.len(R.kind(u), zz); ctx.globalAlpha = al0; }
     const L = R.ship(ctx, g, u, x, y, a, zz, dpr, now), kind = R.kind(u), l = O.UNITS[kind], U = L / l, d = U * dpr;
     if (d < 0.35 || u.type !== UT.WARSHIP) return L;
     const c = Math.cos(a), s = Math.sin(a), X = function (px, py) { return x + (c * px - s * py) * U; }, Y = function (px, py) { return y + (s * px + c * py) * U; }, p = u.owner, S = state(u), T = O.TURRETS[kind];
@@ -146,7 +179,7 @@
         thing(ctx, t[3] === 3 ? 'turret3' : 'turret1', X(t[0], 0), Y(t[0], 0), S.tur[i], 32, p, U, dpr);
       }
     }
-    if (kind === 'war3') deckOps(ctx, u, X, Y, a, U, dpr, now, p);
+    if (kind === 'war3') { deckOps(ctx, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
     if (kind === 'war4') for (const q of [-3.6, 14]) thing(ctx, 'ciws', X(q, 0), Y(q, 0), a + Math.sin(now / 2600 + u.id + q) * 1.2, 32, null, U * 0.7, dpr);
     ctx.imageSmoothingEnabled = true;
@@ -174,15 +207,41 @@
     for (let i = 0; i < 7; i++) { const w = Math.floor(t / 5 + i * 0.7), m = Math.min(1, ((t / 5 + i * 0.7) % 1) * 2.2), x0 = (rnd(i, w) - 0.5) * 84, x1 = (rnd(i, w + 1) - 0.5) * 84, y0 = 3 + rnd(i + 9, w) * 4, y1 = 3 + rnd(i + 9, w + 1) * 4, xx = x0 + (x1 - x0) * m, yy = y0 + (y1 - y0) * m; ctx.fillStyle = ['#ffd23a', '#5fd06a', '#ff5b45', '#f4f4f4', '#8f6bd8', '#5aa7ff', '#ffd23a'][i]; ctx.fillRect(X(xx, yy) - px / 2, Y(xx, yy) - px / 2, px * 1.2, px * 1.2); }
   }
   function quad(ctx, X, Y, x, y, w, h) { ctx.beginPath(); ctx.moveTo(X(x, y), Y(x, y)); ctx.lineTo(X(x + w, y), Y(x + w, y)); ctx.lineTo(X(x + w, y + h), Y(x + w, y + h)); ctx.lineTo(X(x, y + h), Y(x, y + h)); ctx.closePath(); ctx.fill(); }
-  W.plane = function (ctx, g, u, x, y, a, zz, dpr, now, gone, left) {
-    if (u.home !== undefined) {
-      const land = u.type === UT.CARGO || u.leg === 1; let f = FIELD.get(u.home);
-      if ((gone < 2.5 && u.leg !== 1) || (land && left < 2)) { if (!f) { f = { go: -1e9, land: -1e9 }; if (FIELD.size > 600) FIELD.clear(); FIELD.set(u.home, f); } if (gone < 2.5 && u.leg !== 1) { if (now - f.go > 2500) f.go = now; } else if (now - f.land > 2000) f.land = now; }
+  // a plane that has just landed stands a moment longer where it stopped, then it is taken away (its unit is gone at once)
+  function parked(ctx, g, f, x, y, a, zz, dpr, now) {
+    const h = f && f.hold; if (!h) return; if (h.u.active && now - h.seen < 250) return;
+    const q = now - h.seen; if (q > 2600) { f.hold = null; return; }
+    const al = ctx.globalAlpha, k = q < 1700 ? 1 : 1 - (q - 1700) / 900, L = R.planeLen(h.u.type, zz) * 0.55; ctx.globalAlpha = al * k; R.planeAt(ctx, h.u, x, y, L, a, dpr); ctx.globalAlpha = al;
+  }
+  W.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
+    const k = farOf(zz), al = ctx.globalAlpha; if (k < 1) { sign(ctx, PL[u.type] || 'fighter', u.owner, x, y, fl.a, dpr, 1 - k); if (k <= 0) return 0; ctx.globalAlpha = al; }
+    let home = u.home; if (home === undefined && fl.touch && g.structAt) { const v = g.structAt.get(u.dy * g.W + u.dx); if (v) home = v.id; }
+    if (home !== undefined) {
+      let f = FIELD.get(home);
+      if (fl.start || fl.touch) { if (!f) { f = { go: -1e9, land: -1e9 }; if (FIELD.size > 600) FIELD.clear(); FIELD.set(home, f); } if (fl.start) { if (now - f.go > 4500) f.go = now; } else { if (now - f.land > 4500) f.land = now; f.hold = { u: u, seen: now, x: fl.x - u.dx, y: fl.y - u.dy, a: fl.a }; } }
     }
-    return R.plane(ctx, g, u, x, y, a, zz, dpr, now, gone, left);
+    return R.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
   };
   // a flak battery has fired towards (tx, ty): its launchers turn there, smoke behind one of them
   const SHOT = new Map();
+  // which of its launchers an interceptor leaves, and where that stands (fields): the one that turns and smokes
+  const MOUTH = new WeakMap();
+  W.samMouth = function (g, src, u) {
+    let m = MOUTH.get(u); if (m) return m; const S = state(src), M = S.last && S.last.meta && S.last.meta.launch; m = { x: src.x, y: src.y };
+    if (M && M.length) { S.sam = ((S.sam === undefined ? -1 : S.sam) + 1) % M.length; const e = spot(g, src, M[S.sam][0], M[S.sam][1]); m.x += e[0]; m.y += e[1]; }
+    MOUTH.set(u, m); return m;
+  };
+  // a point of a place's picture in fields from its tile
+  function spot(g, u, a, b) { const K = G.PixWorld.K(g), off = G.PixWorld.placeOf(u), e = 1 / (O.SP * K); return [a * e + (off ? off[0] / K : 0), b * e + (off ? off[1] / K : 0)]; }
+  // where a rocket leaves its silo: a cruise or short-range missile the truck on its yard (raised at its tail),
+  // the great ones the holes in turn; kept, so that lid, truck, smoke and rocket belong together
+  const TEL = UT ? new Set([UT.CRUISE, UT.SRBM, UT.CLUSTER, UT.BUNKER, UT.THERMO]) : new Set();
+  W.muzzle = function (g, v, u) {
+    const S = state(v), M = S.last && S.last.meta; if (!M || !M.silos) return null;
+    const tel = !!M.tel && TEL.has(u.type), i = tel ? 0 : (S.hole || 0) % M.silos.length, q = tel ? [M.tel[0] - 10, M.tel[1]] : M.silos[i]; if (!tel) S.hole = i + 1;
+    const F = S.fire || (S.fire = []); F.push({ tel: tel, i: i, at: g.ticks - Math.round(u.prog * u.dist / u.speed) }); if (F.length > 12) F.shift();
+    return spot(g, v, q[0], q[1]);
+  };
   W.samShot = function (x, y, tx, ty, now) { if (SHOT.size > 300) SHOT.clear(); const o = SHOT.get(x + ',' + y); SHOT.set(x + ',' + y, { a: Math.atan2(ty - y, tx - x), at: now, n: o ? o.n + 1 : 0 }); };
 
   // ---------------------------------------------------------------- buildings
@@ -196,10 +255,12 @@
     for (let t = 1; t < 9; t++) { let dry = 0; for (let s = -3; s <= 3; s++) { const x = u.x + D[0] * t + D[1] * s, y = u.y + D[1] * t + D[0] * s; if (x < 0 || y < 0 || x >= g.W || y >= g.H || L[y * g.W + x]) dry++; } if (dry < 3) sea = true; else if (sea) break; r = t; }
     r = Math.min(160, Math.max(32, Math.floor(r * K * O.SP / 16) * 16)); REACH.set(u, r); return r;
   }
+  // every town its own: by where it stands (the same on every device, at every size)
+  const seedOf = function (u) { return (u.x * 7919 + u.y * 104729) % 9973; };
   function want(g, u, kind, U, dpr, ty, wet) {
     const lv = sizeFor(U * dpr), p = u.owner;
     if (!u.built) { const q = Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))); return place('site', Math.max(0, q), {}, '', p, lv); }
-    if (kind === 'city') { const s = G.pixStage(u), sd = u.id % 3; return place('city', s, { type: ty, seed: sd, R: G.PixMap.cityR(s), wet: wet ? { R: wet.R, m: wet.m } : null }, ty + '.' + sd + '.' + (wet ? wet.id : 0), p, lv); }
+    if (kind === 'city') { const s = G.pixStage(u), l = G.PixWorld.cityLand(u); if (!l) return null; return place('city', s, { type: ty, seed: seedOf(u), R: G.PixMap.cityR(s), land: l }, 'g' + l.id, p, lv); }
     const s = O.stage(u.level), t = Math.max(0, ty | 0);   // (the trees of the land it stands in)
     if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, wet: wet ? { R: wet.R, m: wet.m } : null }, t + '.' + d + '.' + r + '.' + (wet ? wet.id : 0), p, lv); }
     return place(kind, s, { type: t }, '' + t, p, lv);
@@ -207,8 +268,8 @@
   // where the tracks begin at a town: its last houses to the east, south, west and north, in art pixels
   const RIM = new Map();
   W.townRim = function (u) {
-    const s = G.pixStage(u), ty = Math.max(0, G.pixCityType(u)), sd = u.id % 3, k = s * 64 + ty * 8 + sd; let r = RIM.get(k);
-    if (!r) { r = { organic: true, rim: O.rim(s, { type: ty, seed: sd, R: G.PixMap.cityR(s) }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; RIM.set(k, r); }
+    const s = G.pixStage(u), ty = Math.max(0, G.pixCityType(u)), l = G.PixWorld.cityLand(u), sd = seedOf(u), k = (l ? l.id * 16 : -16 * sd - 16) + s; let r = RIM.get(k);
+    if (!r) { r = { organic: true, rim: O.rim(s, { type: ty, seed: sd, R: G.PixMap.cityR(s), land: l }).map(function (v) { return Math.ceil(v / O.SP) + 1; }), key: k }; if (RIM.size > 3000) RIM.clear(); RIM.set(k, r); }
     return r;
   };
   // u at (x, y); unit: CSS pixels per art pixel. The top of the picture, null while there is none yet
@@ -216,7 +277,6 @@
     const U = unit / O.SP, S = state(u); let e = want(g, u, kind, U, dpr, ty, wet);
     if (e) { S.last = e; S.by = u.owner; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
     blit(ctx, e, x, y, U, dpr);
-    if (kind === 'airfield' && u.built) R.lane(u.id, 9);
     if (e.f <= 2 && e.meta) { const g0 = ctx.globalAlpha; moving(ctx, g, u, u.built ? kind : 'site', e.meta, x, y, U, dpr, now, S); ctx.globalAlpha = g0; }
     ctx.imageSmoothingEnabled = false;
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
@@ -245,7 +305,7 @@
       for (let i = 0; i < n; i++) {
         const q = M.launch[i], idle = q[2] + Math.sin(now / 9000 + id + i * 1.7) * 0.35, k = t < 700 ? t / 700 : t < 4500 ? 1 : t < 6500 ? 1 - (t - 4500) / 2000 : 0;
         T('launch' + M.tubes, q[0], q[1], kind === 'sam1' ? q[2] : k > 0 ? turnTo(idle, f.a, k * k * (3 - 2 * k)) : idle);
-        if (t < 2600 && i === f.n % n) { const a = kind === 'sam1' ? q[2] : f.a; for (let j = 0; j < 7; j++) { const v = t / 2600 * 1.3 - j * 0.04; if (v <= 0 || v >= 1) continue; puff(ctx, X(q[0], q[1]) - Math.cos(a) * (9 + v * 26 * rnd(j, 5)) * U + (rnd(j, 1) - 0.5) * 16 * v * U, Y(q[0], q[1]) - Math.sin(a) * (9 + v * 26 * rnd(j, 5)) * U + (rnd(j, 2) - 0.5) * 16 * v * U, 3 + v * 7, 0.85 * (1 - v), t < 260 && j < 2 ? 3 : 0, U, dpr); } }
+        if (t < 2600 && i === (S.sam === undefined ? f.n % n : S.sam)) { const a = kind === 'sam1' ? q[2] : f.a; for (let j = 0; j < 7; j++) { const v = t / 2600 * 1.3 - j * 0.04; if (v <= 0 || v >= 1) continue; puff(ctx, X(q[0], q[1]) - Math.cos(a) * (9 + v * 26 * rnd(j, 5)) * U + (rnd(j, 1) - 0.5) * 16 * v * U, Y(q[0], q[1]) - Math.sin(a) * (9 + v * 26 * rnd(j, 5)) * U + (rnd(j, 2) - 0.5) * 16 * v * U, 3 + v * 7, 0.85 * (1 - v), t < 260 && j < 2 ? 3 : 0, U, dpr); } }
       }
     }
     if (M.radar) T('flatr', M.radar[0], M.radar[1], now / 1900 + id);
@@ -258,7 +318,8 @@
     if (M.tanks) for (let i = 0; i < M.tanks.length; i++) { const q = M.tanks[i]; T('tankh', q[0], q[1], q[2]); T('tankt', q[0], q[1], q[2] + Math.sin(now / 4700 + i * 1.9 + id) * 0.8); }
 
     if (kind === 'airfield') {
-      const f = FIELD.get(id), busy = f && (now - f.go < 9000 || now - f.land < 9000), R0 = M.run;
+      const f = FIELD.get(id), hd = f && f.hold; if (hd) { const zf = U * O.SP * G.PixWorld.K(g), off = G.PixWorld.placeOf(u); parked(ctx, g, f, x + hd.x * zf - (off ? off[0] * O.SP * U : 0), y + hd.y * zf - (off ? off[1] * O.SP * U : 0), hd.a, zf * (g.S || 1), dpr, now); }
+      const busy = f && (now - f.go < 9000 || now - f.land < 9000), R0 = M.run;
       if (near) {   // the lights along the runway, running when something starts or lands
         const n = 14, r = Math.floor(now / 90) % n; for (let i = 0; i < n; i++) { const a = -M.hw + 6 + i * (2 * M.hw - 12) / (n - 1), on = busy ? i === r || i === r - 1 : (i + Math.floor(now / 900)) % 2 === 0; for (const b of [-R0.w / 2 - 1.5, R0.w / 2 + 1.5]) dot(a, b, on ? '#fff3b0' : '#c99b3c'); }
         if (M.taxi) {   // a jet rolls out to the threshold, waits, rolls back to the apron
@@ -282,10 +343,16 @@
       }
       heli(M.pads && M.pads[0]);
     } else if (kind === 'silo') {
-      const fired = u.firedAt ? (g.ticks - u.firedAt) / 10 : 1e9, arm = u.arm ? Math.min(1, (g.ticks - u.arm.from) / Math.max(1, u.arm.len)) : 0;
-      const open = fired < 5 ? 1 : fired < 7 ? 1 - (fired - 5) / 2 : arm > 0.85 ? (arm - 0.85) / 0.15 : 0, q0 = M.silos[0];
-      if (open > 0.02) { thing(ctx, 'silo', X(q0[0] + 7, q0[1]), Y(q0[0] + 7, q0[1]), 0, 1, p, U * M.r / 13.5, dpr, Math.round(open * 8) / 8); if (near && fired < 7) for (let i = 0; i < 6; i++) { const v = (now / 1700 + i / 6) % 1; puff(ctx, X(q0[0], q0[1]) + (rnd(i, 1) - 0.5) * 22 * v * U + v * 10 * U, Y(q0[0], q0[1]) + (rnd(i, 2) - 0.5) * 18 * v * U - v * 8 * U, 4 + v * 7, 0.7 * (1 - v) * (1 - fired / 7), 0, U, dpr); } }
-      if (M.tel) { const up = fired < 4 ? 1 : arm > 0 ? Math.min(1, arm * 1.25) : 0; T('tel', M.tel[0], M.tel[1], 0, 1, Math.round(up * 10) / 10); }
+      const arm = u.arm ? Math.min(1, (g.ticks - u.arm.from) / Math.max(1, u.arm.len)) : 0, byTel = !!M.tel && arm > 0 && TEL.has(u.arm.type), next = (S.hole || 0) % M.silos.length, F = S.fire || []; let telUp = byTel ? Math.min(1, arm * 1.25) : 0;
+      for (const f of F) if (f.tel) { const t = (g.ticks - f.at) / 10; telUp = Math.max(telUp, t < 3 ? 1 : t < 5.5 ? 1 - (t - 3) / 2.5 : 0); }
+      for (let i = 0; i < M.silos.length; i++) {   // the lid slides off before the start, waits for the smoke, closes
+        const q = M.silos[i]; let open = !byTel && arm > 0.85 && i === next ? (arm - 0.85) / 0.15 : 0, ago = 1e9;
+        for (const f of F) if (!f.tel && f.i === i) { const t = (g.ticks - f.at) / 10; if (t >= 0) { ago = Math.min(ago, t); open = Math.max(open, t < 5 ? 1 : t < 7.5 ? 1 - (t - 5) / 2.5 : 0); } }
+        if (open <= 0.02) continue;
+        thing(ctx, 'silo', X(q[0] + 7, q[1]), Y(q[0] + 7, q[1]), 0, 1, p, U * M.r / 13.5, dpr, ago < 1e9 ? 2 + Math.round(open * 8) / 8 : Math.round(open * 8) / 8);
+        if (near && ago < 7) for (let k = 0; k < 6; k++) { const v = (now / 1700 + k / 6) % 1; puff(ctx, X(q[0], q[1]) + (rnd(k, 1) - 0.5) * 22 * v * U + v * 10 * U, Y(q[0], q[1]) + (rnd(k, 2) - 0.5) * 18 * v * U - v * 8 * U, 4 + v * 7, 0.7 * (1 - v) * (1 - ago / 7), 0, U, dpr); }
+      }
+      if (M.tel) T('tel', M.tel[0], M.tel[1], 0, 1, Math.round(telUp * 10) / 10);
       if (near) { if (arm > 0 && (now / 400 | 0) % 2) for (const q of M.silos) dot(q[0], q[1] - M.r - 2, '#ff4a36', 2); if (M.pad) smoke(M.pad[0] - 3, M.pad[1], 3, 0, 4200, 0.5); if (M.road && M.s >= 2) { const q = M.road[0], l = q[2] - q[0], t = (now / 1000 * 10 + id * 17) % (2 * l); T('truck', q[0] + (t < l ? t : 2 * l - t), q[1] + (t < l ? 1.4 : -1.4), t < l ? 0 : Math.PI, 16); } }
     } else if (kind === 'defense') heli(M.pads && M.pads[0]);
     else if (kind === 'factory') {
@@ -312,7 +379,7 @@
     }
     // cars on a street, both ways, on the right
     function drive(w, i) {
-      const n = Math.min(9, Math.max(1, Math.round(w.len / 46))), side = w.w / 4 + 0.2;
+      const n = Math.min(9, Math.max(1, Math.round(w.len / (M.s < 9 ? 90 : 60)))), side = w.w / 4 + 0.2;
       for (let k = 0; k < n; k++) for (const v of [1, -1]) {
         const sp = 7 + rnd(k, i + id) * 5; let t = (now / 1000 * sp + (k + rnd(k + 3, i)) / n * w.len) % w.len; if (v < 0) t = w.len - t;
         let j = 1; while (j < w.l.length - 1 && w.l[j] < t) j++; const f = (t - w.l[j - 1]) / Math.max(0.01, w.l[j] - w.l[j - 1]), ax = w.q[2 * j - 2], ay = w.q[2 * j - 1], bx = w.q[2 * j], by = w.q[2 * j + 1], an = Math.atan2(by - ay, bx - ax) + (v < 0 ? Math.PI : 0), ex = Math.min(1, Math.min(t, w.len - t) / 6), gA = ctx.globalAlpha;
