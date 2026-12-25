@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  276: (g) => count(g, UT.CITY, g.human) === 1 && g.lv.foes[0].tiles > 1000,   // (25.12.2026: fast forward together, on the page only; test/net.js)
   273: (g) => { const W = g.W, o = g.owner, f = g.map.feat; for (let t = 1; t < W * g.H; t++) if ((f[t] & 3) && (f[t - 1] & 3) && o[t] !== o[t - 1] && (o[t] === g.human.id || o[t - 1] === g.human.id)) return true; return false; },   // (25.12.2026: a river crosses the own border; the line over it on the page only)
   271: (g) => g.rework && g.human.units.filter((u) => u.fol).length === 2,   // (25.12.2026: the switch «Rework»; test/schalter.js)
   270: (g) => count(g, UT.CITY, g.human) >= 5 && count(g, UT.PORT, g.human) === 2 && g.human.units.filter((u) => u.active && G.isField(u)).length >= 3,   // (27.12.2026: places in their land, flags, on the page only; test/oben.js)

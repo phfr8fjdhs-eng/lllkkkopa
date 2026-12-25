@@ -228,6 +228,15 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 276, date: '25.12.2026', title: 'Zusammen spielen: gemeinsam 4× vorspulen',
+      text: 'Im Raum mit Kollegen ist der Tempo-Knopf oben rechts jetzt ein Haken. Setzen ihn alle, läuft das Spiel bei allen mit 4×. Tippt einer den Haken weg, sind sofort alle wieder auf 1×, ohne dass jemand zustimmen muss. Allein spulst du mit dem Knopf vor wie bisher.',
+      map: STRAIT,
+      me: { x: 100, y: 20, box: [0, 0, 150, 46], troops: 60000, gold: 3000000, build: [[UT.CITY, 90, 28, 3]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 20, box: [150, 0, 300, 46], troops: 60000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Der Tempo-Knopf. Im Raum mit Kollegen steht hier der Haken.', el: '#bSpeed' }]
+    },
+    {
       n: 275, date: '25.12.2026', title: 'Langes Spiel: Handel bringt mehr, Krieg kostet mehr', lang: true, lock: true,
       text: 'Handelsschiffe, Frachtflugzeuge und Züge bringen etwa ein Viertel mehr Gold. Ein Angriff auf ein anderes Land kostet dafür 100 statt 80 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte, freies Land weiterhin nichts. Oben links siehst du, was dein Angriff gerade kostet.',
       map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150), rect(130, 10, 200, 60)] },

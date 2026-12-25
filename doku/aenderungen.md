@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Gemeinsam vorspulen im Mehrspieler (25.12.2026, Szene 276)
+Wunsch von Blackout: mit den Kollegen zusammen vorspulen, aber nur wenn alle einverstanden sind; stellt einer zurück, sind sofort alle auf 1×.
+- **Haken oben rechts** statt des Tempo-Knopfs, nur im Raum. Setzen ihn alle, läuft es bei allen mit 4×. Solange jemand fehlt, steht daneben zum Beispiel «1/2», und bei den anderen leuchtet der Haken mit einer Meldung. Tasten: Punkt stimmt zu, Komma stellt zurück.
+- **Zurück auf 1×** kann jeder allein, für alle. Danach braucht es für 4× wieder alle Haken.
+- Technik: `doku/mehrspieler.md`. Die Simulation ist unverändert. Geprüft mit `test/net.js`.
+
 ## Handel bringt mehr, Krieg kostet mehr (25.12.2026, Szene 275, «Langes Spiel»)
 Wunsch des Besitzers: beides «ein bisschen rauf».
 - **Handel × 1,25:** Schiffe `tradeGold` 1.875 → 2.35, Flüge `cargoGold` 6.3 → 7.9, Bahn `railGold` 2.25 → 2.8. Das feste Gold der Fabriken (`fabGold` 6) bleibt.

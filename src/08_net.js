@@ -10,6 +10,10 @@
   // is served as plain files and has no server of its own. The first sign of the room code says which relay.
 
   const TURN = G.TURN = 2;
+  // Fast forward together (25.12.2026): FAST times the tempo once every player in the room agrees, back
+  // to 1 as soon as one of them wants it. A player not heard for AWAY ms does not count; a guest with
+  // more than FAR turns in line cannot keep up, the host then goes on at 1 until fewer than NEAR wait.
+  const FAST = G.MP_FAST = 4, AWAY = 30000, FAR = 40, NEAR = 15;
   G.RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -136,7 +140,8 @@
   G.Link = Link;
 
   // ---------- a room: the host and its guests ----------
-  // me: { id, name, color, flag }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool)
+  // me: { id, name, color, flag }.  on: lobby(), start(msg), status(text), desync(), lost(text), paused(bool),
+  // fast(by, yes): tempo or wishes changed (`fast`, `want`, `there`); by = index of the player, -1 unknown
   function Session(host, me, on) {
     this.host = host; this.me = me; this.on = on;
     this.code = ''; this.base = ''; this.link = null; this.up = false; this.closed = false;
@@ -146,6 +151,8 @@
     this.hseq = 0; this.log = []; this.queue = [];
     this.sums = new Map(); this.others = new Map(); this.bad = false;
     this.timers = []; this.stops = [];
+    this.fast = 1; this.want = []; this.there = 1; this.told = '';    // the tempo, who wishes for more (ids), how many are here
+    this.seen = new Map(); this.lag = new Map(); this.far = false;
   }
   Session.prototype.relays = function () {
     let custom = '';
@@ -178,7 +185,7 @@
     this.stops.push(G.bgTimer((now) => {
       if (!this.turnAt) this.turnAt = now;
       let n = 0;
-      while (now - this.turnAt >= TURN * 100 && n < 10) { if (!this.hostTurn()) { this.turnAt = now; break; } this.turnAt += TURN * 100; n++; }
+      while (now - this.turnAt >= TURN * 100 && n < 10) { if (!this.hostTurn(this.pace())) { this.turnAt = now; break; } this.turnAt += TURN * 100; n++; }
       if (now - this.turnAt > 2000) this.turnAt = now;
     }, 50));
   };
@@ -200,9 +207,14 @@
       if (!this.started) this.hello();
       else if (!this.buf.has(this.next) && this.buf.size) this.need();
     }, 2000));
+    this.stops.push(G.bgTimer(() => this.here(), 2000));   // (also while the window is hidden)
   };
   Session.prototype.hello = function () {
     this.link.pub(this.base + '/c', { t: 'join', id: this.me.id, name: this.me.name, color: this.me.color, flag: this.me.flag || '' });
+  };
+  // Guest: still here, and whether this device keeps up.
+  Session.prototype.here = function () {
+    if (this.up && this.started) this.link.pub(this.base + '/c', { t: 'here', id: this.me.id, far: this.far ? 1 : 0 });
   };
   Session.prototype.need = function () {
     const now = Date.now();
@@ -213,12 +225,40 @@
   Session.prototype.toAll = function (m) { return this.link && this.link.pub(this.base + '/h', m); };
 
   // ---------- host side ----------
-  Session.prototype.beat = function () {
+  Session.prototype.beat = function (by, yes) {
+    if (this.started) this.tally();
     if (!this.up) return;
     if (!this.started) this.toAll({ t: 'lobby', players: this.players });
-    else this.toAll({ t: 'hb', s: this.hseq, p: this.paused ? 1 : 0 });
+    else this.toAll({ t: 'hb', s: this.hseq, p: this.paused ? 1 : 0, f: this.fast, w: this.want, o: this.there, b: by === undefined ? -1 : by, y: yes ? 1 : 0 });
+  };
+  Session.prototype.present = function () {
+    const now = performance.now();
+    return this.players.filter((p) => p.id === this.me.id || now - (this.seen.has(p.id) ? this.seen.get(p.id) : -AWAY) < AWAY);
+  };
+  // Who is here and still wishes; all of them: fast. (Also when the only one missing has left.)
+  Session.prototype.tally = function (by, yes) {
+    const here = this.present();
+    this.want = this.want.filter(function (id) { return here.some(function (p) { return p.id === id; }); });
+    this.there = here.length;
+    if (this.fast === 1 && this.want.length === here.length) this.fast = FAST;
+    const now = this.fast + ' ' + this.want.join() + ' ' + this.there;
+    if (now !== this.told) { this.told = now; this.on.fast(by === undefined ? -1 : by, !!yes); }
+  };
+  Session.prototype.vote = function (id, yes) {
+    const by = this.players.findIndex(function (p) { return p.id === id; });
+    if (by < 0 || !this.started) return;
+    if (yes) { if (this.fast === 1 && this.want.indexOf(id) < 0) this.want = this.want.concat(id); }
+    else if (this.fast > 1) { this.fast = 1; this.want = []; }   // one is enough to slow down, for all
+    else this.want = this.want.filter(function (w) { return w !== id; });
+    this.tally(by, yes);
+    this.beat(by, yes);
+  };
+  Session.prototype.pace = function () {
+    if (this.fast > 1) for (const p of this.present()) if (this.lag.get(p.id)) return 1;
+    return this.fast;
   };
   Session.prototype.fromGuest = function (m) {
+    if (m.id && this.started && m.t !== 'bye') this.seen.set(m.id, performance.now());
     if (m.t === 'join') {
       if (this.started) { if (!this.players.some(function (p) { return p.id === m.id; })) this.toAll({ t: 'full', id: m.id }); else this.toAll(this.startMsg); return; }
       if (!this.players.some(function (p) { return p.id === m.id; })) {
@@ -231,7 +271,11 @@
       if (!this.started) {
         this.players = this.players.filter(function (p) { return p.id !== m.id; });
         this.on.lobby(); this.toAll({ t: 'lobby', players: this.players });
-      }
+      } else { this.seen.delete(m.id); this.beat(); }
+    } else if (m.t === 'here') {
+      this.lag.set(m.id, !!m.far);
+    } else if (m.t === 'fast') {
+      this.vote(m.id, !!m.v);
     } else if (m.t === 'cmd' && this.started) {
       const i = this.players.findIndex(function (p) { return p.id === m.id; });
       if (i >= 0 && m.c && typeof m.c === 'object') this.queue.push([i + 1, m.c]);
@@ -249,16 +293,21 @@
   Session.prototype.begin = function (cfg) {
     this.startMsg = Object.assign({ t: 'start', players: this.players }, cfg);
     this.started = true;
+    for (const p of this.players) this.seen.set(p.id, performance.now());
+    this.there = this.players.length;
     this.toAll(this.startMsg);
     this.on.start(this.startMsg);
   };
-  Session.prototype.hostTurn = function () {
+  // `n` turns at once: fast forward sends more turns in a message, not more messages (public relays)
+  Session.prototype.hostTurn = function (n) {
     if (!this.host || !this.started || this.paused || this.closed) return false;
     if (this.buf.size > 12) return false;               // this device is behind: let it catch up first
-    const c = this.queue; this.queue = [];
-    const s = this.hseq++;
-    this.log.push(c); this.buf.set(s, c);
-    this.toAll({ t: 'turn', s: s, c: c });
+    const from = this.hseq, list = [];
+    for (let i = 0; i < n; i++) {
+      const c = this.queue; this.queue = [];
+      this.log.push(c); this.buf.set(this.hseq++, c); list.push(c);
+    }
+    this.toAll(n === 1 ? { t: 'turn', s: from, c: list[0] } : { t: 'turns', from: from, list: list });
     return true;
   };
   Session.prototype.setPaused = function (v) { this.paused = v; this.beat(); };
@@ -272,6 +321,7 @@
   // ---------- guest side ----------
   Session.prototype.store = function (s, c) {
     if (s >= this.next && !this.buf.has(s) && Array.isArray(c)) this.buf.set(s, c);
+    if (!this.far && this.buf.size > FAR) { this.far = true; this.here(); }
   };
   Session.prototype.fromHost = function (m) {
     if (m.t === 'lobby') {
@@ -295,9 +345,15 @@
     } else if (m.t === 'turns') {
       if (!this.started || !Array.isArray(m.list)) return;
       for (let i = 0; i < m.list.length; i++) this.store(m.from + i, m.list[i]);
+      if (this.buf.size && !this.buf.has(this.next)) this.need();
     } else if (m.t === 'hb') {
       if (!this.started) { this.link.pub(this.base + '/c', { t: 'needstart' }); return; }
       if (this.paused !== !!m.p) { this.paused = !!m.p; this.on.paused(this.paused); }
+      const f = m.f === FAST ? FAST : 1, w = Array.isArray(m.w) ? m.w : [], o = +m.o || 1;
+      if (f !== this.fast || w.join() !== this.want.join() || o !== this.there) {
+        this.fast = f; this.want = w; this.there = o;
+        this.on.fast(Number.isInteger(m.b) ? m.b : -1, !!m.y);
+      }
       let top = this.next - 1;
       while (this.buf.has(top + 1)) top++;
       if (m.s - 1 > top) this.need();
@@ -317,16 +373,22 @@
     if (this.host) this.queue.push([this.index() + 1, c]);
     else if (!this.link.pub(this.base + '/c', { t: 'cmd', id: this.me.id, c: c })) this.on.status('Keine Verbindung, Befehl nicht gesendet');
   };
+  // This player wishes to fast forward (yes), or not (any more).
+  Session.prototype.wish = function (yes) {
+    if (this.host) this.vote(this.me.id, yes);
+    else if (!this.link.pub(this.base + '/c', { t: 'fast', id: this.me.id, v: yes ? 1 : 0 })) this.on.status('Keine Verbindung, Tempo nicht geändert');
+  };
   // The next turn in line, or null while it has not arrived yet.
   Session.prototype.take = function () {
     const c = this.buf.get(this.next);
     if (!c) return null;
     this.buf.delete(this.next); this.next++;
+    if (this.far && this.buf.size < NEAR) { this.far = false; this.here(); }
     return c;
   };
   Session.prototype.sum = function (T, v) {
     if (this.host) { this.sums.set(T, v); this.compare(T); }
-    else this.link.pub(this.base + '/c', { t: 'sum', T: T, v: v });
+    else this.link.pub(this.base + '/c', { t: 'sum', id: this.me.id, T: T, v: v });
   };
   Session.prototype.close = function () {
     if (this.closed) return;
