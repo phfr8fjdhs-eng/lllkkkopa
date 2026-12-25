@@ -11,6 +11,18 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 283 | 25.12. | Pixel-Version: Land behält seine Farbe auch ohne «Rework» | Varnholm und Brenna im Nebel; beim Zoomen bleiben ihre Farben auf jeder Stufe |
+| 282 | 25.12. | Der Keil ist dünner und bleibt nicht mehr hängen | Ein Keil gegen Varnholm, zwei Stücke breit; nach 12 s wird er abgeschnitten, die Truppen kommen zurück und der Pfeil verschwindet |
+| 281 | 25.12. | Pixel-Version: Transportschiffe fahren ruhiger | Alle 25 s ein Boot von Tunesien übers Meer; es zieht eine ruhige Linie |
+| 280 | 25.12. | Langes Spiel: Flugplatz und Abfangjäger ohne Forschung | Alle 9 s ein Marschflugkörper oder eine Kurzstreckenrakete auf deine Stadt, der Flugplatz der Stufe 5 schickt Jäger |
+| 279 | 25.12. | Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe | Gleiche Karte wie 269; hinauszoomen, dann erscheinen die Symbole |
+| 278 | 25.12. | Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold | Alle 100 s ein Marschflugkörper auf die nördliche Stadt: Rauch und Balken, die Stufen kommen zurück |
+| 277 | 25.12. | Pixel-Version: Gold vom Zug springt sauber hoch | Gleiche Karte wie 178: Züge bringen Gold, die Zahl springt hoch und zählt weiter, wenn gleich nochmals Gold kommt |
+| 276 | 25.12. | Zusammen spielen: gemeinsam 4× vorspulen | Zwei Länder nebeneinander; Tipp zeigt auf den Tempo-Knopf. Der Haken selbst erscheint nur im Raum mit anderen |
+| 275 | 25.12. | Langes Spiel: Handel bringt mehr, Krieg kostet mehr | Zug, Schiffe und Flüge verdienen, alle 30 s ein Angriff auf Varnholm mit den Kosten oben links |
+| 274 | 25.12. | Rohstoffe direkt abbauen, Anlagen als Bilder | Nur in der Version «Rohstoffe». Acht Anlagen in verschiedenen Stufen entstehen, beim Erdgas fehlt sie: selber antippen und bauen |
+| 273 | 25.12. | Pixel-Version: Die Grenze läuft über Flüsse durch | Ein Fluss kreuzt deine Grenze und die zwischen Varnholm und Brenna; beide Linien laufen ohne Lücke darüber |
+| 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
 | 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |
 | 269 | 27.12. | Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts | Alle 7 s ein Bomber, einmal vom Gegner (ein Jäger holt ihn), einmal von dir; jedes dritte Mal eine Rakete |
 | 268 | 27.12. | Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt | Fünf Schiffe folgen dem Träger hin und her; im Osten kämpfen zwei Schiffe gegen zwei der Südküste |
@@ -160,7 +172,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 109 | 23.11. | Nationen schlagen nicht sofort zurück | Angriff auf eine Nation alle 30 s |
 | 110 | 20.11. | Bots wachsen in Armen | Fünf Bots breiten sich auf leerem Land aus |
 | 111 | 19.11. | MIRV | Alle 32 s eine MIRV auf Kaldor (zwei Silos, damit eines immer geladen ist) |
-| 112 | 18.11. | Tarnturm | Arsenal-Modus, Tarnturm bei eigenen Gebäuden |
 | 113 | 17.11. | Boot auf feindliche Inseln | Nadeln auf drei Bot-Inseln |
 
 Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (am 29.11.2026 Tarnbomber, «Mit der Stadt fällt ihr Umland», das alte Forschungsfenster mit Zeilen und Spalten (Szenen 145 und 154), Flugabwehr gegen Bomber und Sprengbomber, 3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.

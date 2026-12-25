@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir -p ziel/rohstoffe
           cp quelle/docs/index.html quelle/docs/pixel.html quelle/docs/handy.html ziel/
-          cp quelle/docs/rohstoffe/index.html ziel/rohstoffe/index.html
+          cp quelle/docs/rohstoffe/index.html quelle/docs/rohstoffe/pixel.html ziel/rohstoffe/
           touch ziel/.nojekyll
           cd ziel
           git add -A

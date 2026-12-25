@@ -80,6 +80,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tb:active { background: rgba(255, 255, 255, 0.12); }
 .tb { transition: background .12s; }
 #bSpeed { font: 700 16px var(--display); }
+/* playing together: a tick box, everyone has to agree to 4× */
+#tools #bSpeed.mp { width: auto; display: flex; align-items: center; gap: 4px; padding: 0 5px; }
+#bSpeed.mp i { width: 16px; height: 16px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 4px; font: 700 12px/12px var(--display); text-align: center; }
+#bSpeed.mp small { font-size: 12px; color: var(--muted); }
+#tools #bSpeed.mp.on { color: var(--accent); background: rgba(255, 255, 255, 0.12); }
+#tools #bSpeed.mp.ask { color: #10161d; background: #ffe39a; }
+#tools #bSpeed.mp.ask small { color: inherit; }
 
 /* start-point banner */
 #spawnBar { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); width: min(92vw, 330px); padding: 10px 16px 12px; text-align: center; pointer-events: none; }
@@ -118,6 +125,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stat.gold > span { color: var(--accent); }
 .stat.gold { position: relative; }
 .stat.gold.flash b { animation: goldFlash 1.3s ease-out; }
+.stat.gold.bump:not(.flash) b { animation: goldBump .3s ease-out; }
+@keyframes goldBump { 0% { color: #ffd23f; transform: none; } 35% { color: #ffd23f; transform: scale(1.12); } 100% { color: var(--ink); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .stat.gold.bump:not(.flash) b { animation: none; } }
 .credit { font-size: 11px; line-height: 1.35; opacity: .62; margin: 6px 0 0; }
 #alarm { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 3;
   box-shadow: inset 0 0 90px 24px rgba(255,38,26,.75), inset 0 0 0 4px rgba(255,70,56,.95); }
@@ -129,7 +139,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #goldPop { position: absolute; left: 30px; top: -2px; font: 600 14px var(--display); color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); opacity: 0; pointer-events: none; white-space: nowrap; }
 #goldPop.go { animation: goldUp 1.8s ease-out; }
 @keyframes goldUp { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: translateY(-14px) scale(1.15); } 70% { opacity: 1; transform: translateY(-30px) scale(1); } 100% { opacity: 0; transform: translateY(-44px); } }
-.stat b { display: block; font: 700 23px/1 var(--display); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.stat b { transform-origin: left center; display: block; font: 700 23px/1 var(--display); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
 #sGoldSub { color: var(--ink); }
 #incLine { display: flex; gap: 14px; margin-top: 5px; font: 600 12.5px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
 #incLine[hidden] { display: none; }
@@ -167,6 +177,14 @@ input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--ac
 #thrustCard[hidden] { display: none; }
 #thrustCard b { font: 700 14px var(--display); letter-spacing: .02em; padding: 0 2px 2px; }
 #thrustCard button { display: flex; align-items: center; gap: 7px; border: 0; border-radius: 8px; padding: 7px 10px; font: 600 13.5px var(--display); letter-spacing: .02em; color: var(--accent-ink); background: var(--accent); cursor: pointer; }
+#digCard { position: absolute; z-index: 35; padding: 10px; width: 216px; box-sizing: border-box; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+#digCard[hidden] { display: none; }
+#digCard b { display: flex; align-items: center; gap: 7px; font: 700 15px var(--display); }
+#digCard p { margin: 4px 0 0; font: 500 12.5px var(--display); color: var(--muted); }
+#digCard button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin-top: 8px; padding: 7px 10px; border: 0; border-radius: 8px; font: 700 13.5px var(--display); text-align: left; color: #06210f; background: var(--good); cursor: pointer; }
+#digCard button small { display: block; font: 500 11.5px var(--display); opacity: .8; }
+#digCard button i { font-style: normal; font-variant-numeric: tabular-nums; }
+#digCard button.poor { color: var(--muted); background: rgba(255, 255, 255, 0.08); }
 #thrustCard button.ghost { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
 .modes button[hidden] { display: none; }
 .modes button { border: 0; border-radius: 7px; padding: 6px 4px; font: 600 13px var(--display); letter-spacing: .03em; color: var(--muted); background: transparent; cursor: pointer; transition: background .12s, color .12s; }
@@ -1034,6 +1052,7 @@ body.pix #peek { top: var(--peekTop, 8px); }
     </div>
   </div>
   <div id="thrustCard" hidden></div>
+  <div id="digCard" hidden></div>
   <div id="radial" hidden>
     <div id="rCap"></div>
     <div class="ring">

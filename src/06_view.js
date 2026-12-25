@@ -62,7 +62,6 @@
     sound: 'M3 9h4l5-4.5v15L7 15H3zM14.5 8.2a5 5 0 0 1 0 7.6l-1.2-1.4a3.2 3.2 0 0 0 0-4.8zM17 5.4a8.8 8.8 0 0 1 0 13.2l-1.2-1.4a7 7 0 0 0 0-10.4z',
     mute: 'M3 9h4l5-4.5v15L7 15H3zM14.3 9.3l1.4-1.4l2.3 2.3l2.3-2.3l1.4 1.4l-2.3 2.3l2.3 2.3l-1.4 1.4l-2.3-2.3l-2.3 2.3l-1.4-1.4l2.3-2.3z',
     up: 'M12 3l8 8h-5v9H9v-9H4z',
-    laser: 'M11 1h2v9l5.5-5.5l1.4 1.4L14.4 11.5H23v2h-8.6l5.5 5.6l-1.4 1.4L13 15v8h-2v-8l-5.5 5.5l-1.4-1.4l5.5-5.6H1v-2h8.6L4.1 5.9l1.4-1.4L11 10z',
     cruise: 'M22 2l-1.2 5.2L9.5 18.5l-4-4L16.8 3.2zM4.3 15.7l4 4L3 21zM10.5 6.5H6L3.5 9.5l4 .5zM17.5 13.5V18l-3 2.5l-.5-4z',
     people: 'M8 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM16.5 5a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5zM16 20c0-2-.7-3.9-1.9-5.4c.8-.4 1.6-.6 2.4-.6c3 0 5.5 2.5 5.5 6z',
     copy: 'M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
@@ -80,7 +79,7 @@
   function signOf(type) { return STRUCT_ICON[type]; }
   // Is building u hidden from the player at this screen? Asked every frame, so kept for the tick.
   function hid(g, u) {
-    if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = g.hiddenFrom(u, g.human) || fogHides(g, u); }
+    if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = fogHides(g, u); }
     return u.hidV;
   }
   // round 14: option «Blaue Spur» (src/06k_spur.js, pixel version only): the helpers it draws with
@@ -526,7 +525,7 @@
     this.ctx = canvas.getContext('2d', { alpha: this.glOn || this.pixGL });
     this.cam = { x: 0, y: 0, z: 1 };
     this.fly = null; this.map = null; this.game = null;
-    this.fxList = []; this.mark = -1; this.aim = null;
+    this.fxList = []; this.payList = []; this.mark = -1; this.aim = null;
     this.net = { on: false, edit: new Map(), at: -1e9, tint: null, mask: null, x0: 0, y0: 0, w: 0, h: 0, heavy: [], brush: null, lines: null };
     this.occ = new Uint8Array(2600); this.sq = new Uint16Array(2600);
     this.dpr = 1; this.cw = 1; this.ch = 1;
@@ -774,7 +773,7 @@
     this.base = ix; this.basePal = Uint32Array.from(pal);
   };
   View.prototype.setMap = function (map) {
-    this.map = map; this.game = null; this.shown = null; this.fxList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
+    this.map = map; this.game = null; this.shown = null; this.fxList.length = 0; this.payList.length = 0; SAM_TRAIL.clear(); this.mark = -1; this.aim = null;
     this.lf = G.VARIANT === 'pixel' && !this.glOn ? this.lowSize(map) : 1;   // (round 12: View.lowOf; only without the map on the graphics card; 17.12.2026: G.lowF)
     this.picW = Math.ceil(map.W / this.lf); this.picH = Math.ceil(map.H / this.lf);
     this.base = null; this.ground();
@@ -1592,6 +1591,7 @@
     this.drawNet(ctx, g, z, ox, oy, now);
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
+    if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
     this.drawStructures(ctx, g, z, ox, oy);
     SPUR = PIXV && G.Spur ? G.Spur : null;   // round 14: option «Blaue Spur» (src/06k_spur.js)
     if (PIXP && G.PlanView && G.PlanView.show && g.lang) G.PlanView.draw(ctx, this.map, z, ox, oy, this.cw, this.ch);   // 24.12.2026: the plan view (key M)
@@ -1602,6 +1602,7 @@
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
+    if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
     this.drawRaids(ctx, g, z, ox, oy, now);
     this.drawThrusts(ctx, g, z, ox, oy, now);
@@ -1745,8 +1746,8 @@
   };
 
   // Reach rings, kept few (24.11.2026; before every own defence post and air defence always, and
-  // every own port and cloaking tower while the build card was open): only the building you have
-  // picked (`selUnit`, its card is open; a tapped cloaking tower), and while placing a building
+  // every own port while the build card was open): only the building you have picked (`selUnit`,
+  // its card is open), and while placing a building
   // the one of that kind with the widest reach, for comparison. The ring of the building being
   // placed itself is drawn by drawGhost. Foreign defence posts still show while fighting their owner.
   // the kinds whose rings all show together (air defence, factory, and since 25.11.2026 ports: how
@@ -1776,14 +1777,12 @@
       if (u.type === UT.DEFENSE) return g.R.defense;
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
-      if (u.type === UT.CLOAK) return g.R.cloak;
       if (u.type === UT.FACTORY) return g.R.rail;
       if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k) { if (u.level >= k.from) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
       return 0;
     };
     const show = [];
-    let sel = this.selUnit && this.selUnit.active !== false && this.selUnit.owner === h ? this.selUnit : null;
-    if (!sel && this.cloakTap) sel = this.cloakTap;
+    const sel = this.selUnit && this.selUnit.active !== false && this.selUnit.owner === h ? this.selUnit : null;
     if (sel && reachOf(sel)) show.push(sel);
     // Air defence, factories and ports (25.11.2026): picking one, choosing it in the build bar or just
     // pointing at one with the mouse rings every own one of that kind, so gaps in the cover show.
@@ -1830,7 +1829,7 @@
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
+      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
     for (const c of cs) if (c.main) {
@@ -1873,20 +1872,8 @@
       ringStroke(ctx, false);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
-    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
+    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && f.level >= G.LANG.jagdFrom) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
-    // the buildings a picked or placed cloaking tower hides get a dashed ring
-    if ((sel && sel.type === UT.CLOAK) || (gh && gh.type === UT.CLOAK)) {
-      g.cloakScan && g.cloakScan();
-      const s = Math.max(10, z * 3.2);
-      for (const u of h.units) {
-        if (!u.built || !u.cloak || u.type === UT.CLOAK) continue;
-        const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
-        if (x < -s || y < -s || x > cw + s || y > ch + s) continue;
-        ctx.beginPath(); ctx.arc(x, y, s, 0, 6.2832);
-        ctx.setLineDash([4, 3]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(120,230,200,0.95)'; ctx.stroke(); ctx.setLineDash([]);
-      }
-    }
     // a foreign defence post only shows its reach while there is fighting with its owner
     const war = new Set();   // (25.12.2026: whom you fight, once; before every building went through all attacks)
     for (const a of h.out) if (a.active && a.tid) war.add(a.tid);
@@ -1971,7 +1958,7 @@
     // the planned list, or once fired the strikes still waiting for their start (g.salvoQ)
     let list = this.salvo;
     if ((!list || !list.length) && g.salvoQ && g.salvoQ.length) { list = this.salvoWait || (this.salvoWait = []); list.length = 0; for (const e of g.salvoQ) if (e.p === h.id) list.push(e); }
-    const gh = this.ghost, ty = gh && gh.type >= UT.ATOM && gh.type !== UT.LASER ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
+    const gh = this.ghost, ty = gh && gh.type >= UT.ATOM ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
     if (ty >= 0) {
       const reach = g.weaponReach(ty);
       if (reach < Infinity) {
@@ -2007,7 +1994,7 @@
     const x = (gh.tile % W + 0.5) * z + ox, y = (((gh.tile / W) | 0) + 0.5) * z + oy;
     const s = within(9 + z * 3.4, 20, 32) * 1.25, t = gh.type, bad = !gh.ok;
     const brr = t >= UT.ATOM && t !== UT.MIRV && t !== UT.WARHEAD ? G.blastR(R, t) : [0, 0], rout = brr[1], rin = brr[0];
-    if (t >= UT.ATOM && t !== UT.LASER) {
+    if (t >= UT.ATOM) {
       // a bomb from a silo: the full picture while you are still choosing the target. The flight path
       // from the silo (red where hostile air defence reaches it), the blast, and every air defence in
       // sight with its reach: the enemy's in violet, your own and your allies' in green.
@@ -2019,9 +2006,8 @@
       telegraph(ctx, x, y, rin * z, rout * z, bad ? '200,208,216' : REL.aim, now);
     } else if (t <= UT.CLOAK) {
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
-      // what the building would cover: a defence post its stretch of border, an air defence its sky,
-      // a cloaking tower the few buildings around it that it hides
-      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      // what the building would cover: a defence post its stretch of border, an air defence its sky
+      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -4079,7 +4065,6 @@
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1);
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-    if (!far) g.cloakScan();
     // round 14, part A point 3 (the far view thinner): on the pixel page from afar only the towns of
     // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
     const thin = PIXV && zz < 2 && h;
@@ -4087,13 +4072,10 @@
       if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
-      // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
-      const veil = !far && u.cloak && u.owner === h;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
-      if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
       const side = placeIcon(ctx, u, x, y, k, !far, occ);
-      if (veil || occ) ctx.globalAlpha = SYMA;
+      if (occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
@@ -4119,6 +4101,7 @@
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
+      if (u.repLv) repairBar(ctx, u, x, y - side * 0.5 - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
   };
@@ -4132,7 +4115,6 @@
     const far = zz <= 1.2, k = iconScaleAt(zz), side = ICON_PX * k, u0 = pixU(zz), m = 110 * u0 + 20;
     const frame = (Math.floor(NOW / 250) & 3) | ((Math.floor(NOW / 2000) & 1) << 2);
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-    if (!far) g.cloakScan();
     const L = PIXLIST; L.length = 0;
     for (const u of g.structAt.values()) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
@@ -4146,8 +4128,6 @@
     for (let i = 0; i < L.length; i++) {
       const u = L[i], kind = PD.kindOf(u), off = PW_U && G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
       const x = (u.x + 0.5) * z + ox + (off ? off[0] * PW_U : 0), y = (u.y + 0.5) * z + oy + (off ? off[1] * PW_U : 0);   // round 5: off a river (placeOf)
-      const veil = !far && u.cloak && u.owner === h;
-      if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
         const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town || (RL && PW_U) ? G.pixCityType(u) : 0, wet = (town || (RL && PW_U && kind === 'port')) && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
@@ -4164,12 +4144,11 @@
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
-          ctx.globalAlpha = veil ? 0.55 : 1;
+          ctx.globalAlpha = 1;
           placeIcon(ctx, u, x, y, k, !far);
-          ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
+          ctx.globalAlpha = SYMA;
         }
       } else placeIcon(ctx, u, x, y, k, !far);
-      if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
       if (far) {
@@ -4188,10 +4167,23 @@
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) { if (RL && PW_U) reloadRing(ctx, u, x + 40, top - 20, 20, T); else reloadRing(ctx, u, x, y, side, T); }
+      if (u.repLv) repairBar(ctx, u, lx, top - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); if (RL && PW_U) armRing(ctx, u, x, top - 20, 20, T); else armRing(ctx, u, x, y, side, T); }   // (near: a small dial above it, so the lid and the rocket are seen)
     }
     ctx.imageSmoothingEnabled = smooth;
   };
+  // A bombed city under repair («Langes Spiel», langRepair): slow smoke and a bar that fills.
+  function repairBar(ctx, u, x, y) {
+    for (let i = 0; i < 4; i++) {
+      const ph = (NOW / 2600 + i * 0.25 + u.id * 0.37) % 1, r = 4 + Math.round(ph * 6);
+      ctx.fillStyle = 'rgba(58,60,68,' + (0.6 * (1 - ph)).toFixed(3) + ')';
+      ctx.fillRect(Math.round(x + (i % 2 ? 9 : -9) + ph * 8 - r / 2), Math.round(y + 14 - ph * 34 - r / 2), r, r);
+    }
+    const w = 34, q = within(1 - u.repT / Math.max(1, u.repA), 0, 1), x0 = Math.round(x - w / 2), y0 = Math.round(y);
+    ctx.fillStyle = '#0b1016'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, 8);
+    ctx.fillStyle = '#5a2f2a'; ctx.fillRect(x0, y0, w, 4);
+    ctx.fillStyle = '#f4b740'; ctx.fillRect(x0, y0, Math.round(w * q), 4);
+  }
   function byY(a, b) { return a.y - b.y || a.x - b.x; }
   // The cottages round the towns (round 2, plan «Songs of Conquest»): where G.PixMap.townHouses puts
   // them (the landscape has their gardens), pictures in the style of the towns; near and middle only.
@@ -4345,11 +4337,12 @@
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';
         ctx.globalAlpha = mine || atMe ? 0.6 : 0.35;
         let lx = -9, ly = -9;
+        const Q = PIXV && G.Fahrt ? G.Fahrt.wayOf(g, u) : null;   // (its trail where it was shown)
         // all cells of one trail in one path and one fill (24.11.2026; before one fillRect each)
         const cell = function (cx, cy) { ctx.rect(Math.floor(cx * cs + ox), Math.floor(cy * cs + oy), Math.ceil(cs), Math.ceil(cs)); };
         ctx.beginPath();
         for (let k = from; k < end; k++) {
-          const cx = Math.floor((p[k] % W) / n), cy = Math.floor(((p[k] / W) | 0) / n);
+          const cx = Math.floor((Q ? Math.round(Q[2 * k]) : p[k] % W) / n), cy = Math.floor((Q ? Math.round(Q[2 * k + 1]) : (p[k] / W) | 0) / n);
           if (cx === lx && cy === ly) continue;
           // a diagonal step: one cell more, so the line runs in closed steps as in OpenFront,
           // whose boats only move in four directions
@@ -4406,6 +4399,11 @@
       x = sx / 5; y = sy / 5;
       const l = Math.max(1.2, w);
       routeAt(path, W, f - l, RA); routeAt(path, W, f + l, RB);
+      if (PIXV && G.Fahrt && u.type !== UT.WARSHIP) {   // (25.12.2026: transport and merchant ships on their calmer way, F.CALM)
+        const q = G.Fahrt.wayOf(g, u);
+        G.Fahrt.at(q, f, RA); x = RA.x; y = RA.y;
+        G.Fahrt.at(q, Math.max(0, f - 3), RA); G.Fahrt.at(q, Math.min(n, f + 3), RB);
+      }
       if (RB.x !== RA.x || RB.y !== RA.y) ang = Math.atan2((RB.y - RA.y) * dir, (RB.x - RA.x) * dir);
     } else {
       x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha;
@@ -4856,7 +4854,7 @@
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) G.UnitSign(ctx, 'war' + (u.cls || 0), p, x, y, ang, this.dpr); else warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && !RL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -4885,7 +4883,7 @@
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
         // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) G.UnitSign(ctx, 'boat', p, x, y, ang, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -4893,7 +4891,7 @@
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) { G.UnitSign(ctx, 'trade' + (u.kind || 0), p, x, y, ang, this.dpr); if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); } } else merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -5653,13 +5651,13 @@
     if (!h || !g.nukes.length) return;
     let threat = false; const by = RL ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
-      if (!u.active || u.owner === h || g.friendly(u.owner, h) || u.type === UT.LASER) continue;
+      if (!u.active || u.owner === h || g.friendly(u.owner, h)) continue;
       if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; if (!by) break; let s = by.get(u.owner); if (!s) by.set(u.owner, s = []); const t = u.type === UT.MIRV ? UT.WARHEAD : u.type; if (s.indexOf(t) < 0) s.push(t); }
     }
     if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
-      if (!u.active || u.type === UT.LASER || fogBomb(g, u)) continue;
+      if (!u.active || fogBomb(g, u)) continue;
       const b = blast(g.R, u.type);
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
@@ -5824,6 +5822,7 @@
       const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
       return;
     }
+    if (PIXV && !PIXEL && G.UnitSign) { G.UnitSign(ctx, 'cargo', u.owner, (px + 0.5) * z + ox, (py + 0.5) * z + oy, Math.atan2(u.dy - u.sy, u.dx - u.sx), dpr); return; }
     // whole multiples of the art when big enough (crisp pixels), smaller ones shrink a little
     let f = within(z * 8 / CARGO_ART, 0.55, 2);
     if (f >= 1) f = Math.round(f);
@@ -5848,6 +5847,13 @@
   }
   // «Langes Spiel», Paket 5: a plane, a small dark silhouette in its owner's colour pointing where it flies
   function drawPlane(ctx, g, u, z, ox, oy, alpha, dpr, cwh) {
+    if (PIXV && !PIXEL && !RL && G.UnitSign) {   // the pixel version far out: its clean sign (src/06w_einheiten.js)
+      const pr = Math.min(1, u.prog + alpha * u.speed / u.dist), hunt = u.type === UT.FIGHTER && u.leg === 0;
+      const tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;
+      const px = hunt ? u.x : u.sx + (u.dx - u.sx) * pr, py = hunt ? u.y : u.sy + (u.dy - u.sy) * pr;
+      G.UnitSign(ctx, G.UnitSign.kind(u.type), u.owner, (px + 0.5) * z + ox, (py + 0.5) * z + oy, Math.atan2(ty - py, tx - px), dpr);
+      return;
+    }
     if (NEWLOOK && !PIXEL) {   // the pixel style (doku/stil.md) comes first in «Langes Spiel»
       const pr = Math.min(1, u.prog + alpha * u.speed / u.dist), hunt = u.type === UT.FIGHTER && u.leg === 0;
       const tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;
@@ -5919,19 +5925,6 @@
   View.launchPlume = launchPlume;
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); return; }
-    if (u.type === UT.LASER) {
-      // the beam gathering: a ring closes in on the target while a thin ray comes down from above
-      const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, k = 1 - Math.max(0, u.fuse - alpha) / 30;
-      const r = (g.R.laserOut * (2.2 - 1.2 * k)) * z;
-      if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) return;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-      ctx.lineWidth = 2 + 2 * k; ctx.strokeStyle = 'rgba(120,235,255,' + (0.35 + 0.6 * k).toFixed(2) + ')'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, g.R.laserIn * z, 0, 6.2832);
-      ctx.fillStyle = 'rgba(120,235,255,' + (0.08 + 0.2 * k).toFixed(2) + ')'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y);
-      ctx.lineWidth = 1 + 2 * k; ctx.strokeStyle = 'rgba(190,245,255,' + (0.25 + 0.5 * k).toFixed(2) + ')'; ctx.stroke();
-      return;
-    }
     this.drawImpact(ctx, g, u, z, ox, oy);
     if (u.delay > 0) return;
     const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
@@ -5971,7 +5964,7 @@
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y);
         ctx.strokeStyle = TRAIL_SMOKE[i];   // colours made once (29.11.2026), no new strings per missile and frame
         ctx.lineWidth = (0.8 + 2.6 * (1 - f) + (f > 0.9 ? 0.6 : 0)) * (RL ? within(z / 7, 0.7, 2.6) : 1); ctx.stroke();
-        if (f > 0.8 && !RL) { ctx.strokeStyle = trailGlow(col, i); ctx.lineWidth = 1.6; ctx.stroke(); }
+        if (f > 0.8 && !RL && !(PIXV && !PIXEL)) { ctx.strokeStyle = trailGlow(col, i); ctx.lineWidth = 1.6; ctx.stroke(); }
         px = x; py = y;
       }
       ctx.lineCap = 'butt';
@@ -5986,6 +5979,7 @@
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
+      if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
       RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
       return;
@@ -5999,6 +5993,7 @@
       PD.blit(ctx, pic.pix, u.owner, x, y, u0, this.dpr, false, far);
       return;
     }
+    if (PIXV && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, ty === UT.WARHEAD ? Math.atan2(y - sy, x - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx), this.dpr); return; }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.2832);
       ctx.fillStyle = 'rgb(' + col + ')'; ctx.fill();
@@ -6183,12 +6178,67 @@
   function ox0(x, f, z) { return x - (f.x + 0.5) * z; }
   function oy0(y, f, z) { return y - (f.y + 0.5) * z; }
   const COIN_MAX = 30;
+  // 25.12.2026: gold that comes in (a train, a trading ship, a cargo plane) in the pixel version: one clean
+  // number, no coin. It jumps up with a flash and a few glints, stands still and solid, then goes quickly.
+  // More gold at the same place while it stands is added to the same number, which jumps again and counts up,
+  // so two sums never lie on each other. Always exactly what the game paid, nothing by chance.
+  const PAY = { hold: 1150, out: 280, count: 260, pop: 240, join: 1150, max: 5000, rise: 20 };
+  const PAY_CALM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  View.prototype.addPay = function (g, f, z, now) {
+    for (const q of this.payList) {
+      if (now - q.hit > PAY.join || now - q.t0 > PAY.max) continue;
+      if (Math.abs(q.x - f.x) * z > 76 || Math.abs(q.y - f.y) * z > 26) continue;
+      q.from = payNow(q, now); q.amt += f.amt; q.hit = now; q.n++;
+      return;
+    }
+    if (this.payList.length >= COIN_MAX) this.payList.shift();
+    this.payList.push({ x: f.x, y: f.y, amt: f.amt, from: f.amt, t0: now, hit: now, n: 0 });
+  };
+  function payNow(q, now) {
+    const k = Math.min(1, (now - q.hit) / PAY.count);
+    return q.from + (q.amt - q.from) * k * (2 - k);
+  }
+  View.prototype.drawPay = function (ctx, g, z, ox, oy, now) {
+    const list = this.payList, near = z >= 1 && (!(g.lang && G.PixWorld) || G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr) <= 1);
+    for (let i = list.length - 1; i >= 0; i--) {
+      const q = list[i], ms = now - q.hit, age = now - q.t0;
+      if (ms > PAY.hold + PAY.out) { list.splice(i, 1); continue; }
+      // it stands over the town, not on its houses
+      const x = (q.x + 0.5) * z + ox, y0 = (q.y + 0.5) * z + oy - 10 - Math.min(96, z * 1.55);
+      if (!near || x < -80 || y0 < -20 || x > this.cw + 80 || y0 > this.ch + 60) continue;
+      const up = Math.min(1, age / 420), gone = Math.max(0, (ms - PAY.hold) / PAY.out);
+      const y = y0 - PAY.rise * (1 - (1 - up) * (1 - up) * (1 - up)) - 8 * gone * gone, size = within(z * 0.3 + 17, 19, 27) + Math.min(4, q.n);
+      const p = Math.min(1, ms / PAY.pop), amp = q.n ? 0.22 : 0.35;
+      // a soft jump: grows a little too large, then settles
+      const s = PAY_CALM ? 1 : (q.n ? 1 : Math.min(1, 0.4 + p * 1.8)) + amp * Math.sin(Math.PI * p) * (1 - p * 0.5);
+      ctx.save();
+      const al = 1 - gone; ctx.globalAlpha = al;
+      if (!PAY_CALM && ms < 600) {   // small round glints that fly up and out and shrink
+        const k = ms / 600, e = 1 - (1 - k) * (1 - k), n = 7 + Math.min(5, q.n);
+        ctx.fillStyle = '#ffd95a';
+        for (let j = 0; j < n; j++) {
+          const a = -Math.PI * (0.08 + 0.84 * (j + 0.5) / n), d = size * (1.1 + (j * 5 % 4) * 0.2) * e, r = (j % 3 ? 1.7 : 2.4) * (1 - k);
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * d * 1.7, y - size * 0.35 + Math.sin(a) * d, r, 0, 6.2832); ctx.fill();
+        }
+      }
+      ctx.translate(x, y - size * 0.35); ctx.scale(s, s);
+      ctx.font = '700 ' + size.toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      const label = '+' + G.fmt(Math.round(payNow(q, now))), b = size * 0.35;
+      ctx.lineWidth = 5.5; ctx.strokeStyle = 'rgba(20,14,4,.28)'; ctx.strokeText(label, 0, b + 1.5);   // a soft shadow
+      ctx.lineWidth = 3; ctx.strokeStyle = '#3a2605'; ctx.strokeText(label, 0, b);
+      const gr = ctx.createLinearGradient(0, b - size * 0.72, 0, b); gr.addColorStop(0, '#fff3b8'); gr.addColorStop(0.55, '#ffd23f'); gr.addColorStop(1, '#f5a623');
+      ctx.fillStyle = ms < 80 ? '#ffffff' : gr; ctx.fillText(label, 0, b);
+      ctx.restore();
+    }
+  };
   View.prototype.drawFx = function (ctx, g, z, ox, oy, now) {
     const cw = this.cw, ch = this.ch;
     while (g.fx.length) {
       const f = g.fx.shift();
       if (f.k === 'crash' && !RL) { f.k = 'pop'; f.air = 0; }   // (a bomber going down is drawn with «Rework» only)
-      f.t0 = now; this.fxList.push(f);
+      f.t0 = now;
+      const pay = PIXEL && f.k === 'coin';   // (the pixel version shows its gold after the names: drawPay)
+      if (!pay) this.fxList.push(f); else if (f.mine && f.amt) this.addPay(g, f, z, now);
       if (RL && G.Treffer && f.k === 'boom' && g.lang && fogFx(g, f) < 2) G.Treffer.boom(g, f, now);   // what it did to the buildings
       if (SPUR) SPUR.fx(f, g);   // round 14: whose coin was it (option «Blaue Spur», the trade routes)
       if (G.onFx) {
@@ -6221,19 +6271,6 @@
           ctx.beginPath(); ctx.arc(x, y, r * (1.25 + 0.6 * k), 0, 6.2832);
           ctx.strokeStyle = 'rgba(255,240,215,' + (0.6 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 4 * (1 - k) + 1; ctx.stroke();
         }
-        if (f.beam) {
-          // satellite beam: a column of light from the top of the screen, cold instead of fiery
-          const w = Math.max(4, f.r * z * 0.7) * (1 - k);
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y);
-          ctx.lineCap = 'butt';
-          ctx.lineWidth = w; ctx.strokeStyle = 'rgba(120,235,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
-          ctx.lineWidth = w * 0.35; ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
-          ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-          ctx.fillStyle = 'rgba(120,235,255,' + (0.6 * (1 - k)).toFixed(3) + ')'; ctx.fill();
-          ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, 6.2832);
-          ctx.fillStyle = 'rgba(255,255,255,' + ((1 - k) * (1 - k)).toFixed(3) + ')'; ctx.fill();
-          continue;
-        }
         // a fireball that glows from white through yellow to a dull red and thins out, and a
         // crisp shock ring racing ahead of it
         const R0 = Math.max(6, f.r * z), fr = R0 * (0.25 + 0.75 * e);
@@ -6261,18 +6298,13 @@
         ctx.globalAlpha = 1;
       } else if (f.k === 'coin') {
         // income at a station or port: small text that drifts up and fades evenly
-        // (round 14, tycoon: in the pixel version gold, near and middle only, at most COIN_MAX at once)
-        const pv = PIXV && g.lang && G.PixWorld, pst = pv ? G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr) : 0;
-        if (f.amt && z >= 1 && (!pv || pst <= 1) && coins++ < COIN_MAX) {
+        // (at most COIN_MAX at once; the pixel version has its own: drawPay)
+        if (f.amt && z >= 1 && coins++ < COIN_MAX) {
           const label = '+ ' + G.fmt(f.amt);
           ctx.globalAlpha = 1 - k;
           ctx.font = '600 ' + within(z * 2.4, 11, 14).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineJoin = 'round';
           ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(13,20,27,.7)'; ctx.strokeText(label, x, y - 10 - 18 * k);
-          ctx.fillStyle = pv ? '#ffd75e' : '#ffffff'; ctx.fillText(label, x, y - 10 - 18 * k);
-          if (PIXEL) {                    // the pixel gold coin in front of the amount
-            const tw = ctx.measureText(label).width, zz = z * (g.S || 1);
-            PD.blit(ctx, PD.coin(), null, x - tw / 2 - 3, y - 10 - 18 * k, Math.max(1, pixU(zz) * 0.7), this.dpr, false, false);
-          }
+          ctx.fillStyle = '#ffffff'; ctx.fillText(label, x, y - 10 - 18 * k);
           ctx.globalAlpha = 1;
         }
       } else if (f.k === 'tracer') {
@@ -6340,6 +6372,23 @@
     for (const l of ps) { ctx.stroke(l[1]); ctx.fillStyle = l[0]; ctx.fill(l[1]); }
     ctx.restore();
   }
+  // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
+  View.prototype.resSpot = function (g, i, z, ox, oy) {
+    const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z) : 0;
+    return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
+  };
+  // the deposit under a point of the screen (its sign or the picture of its plant), or -1
+  View.prototype.depAt = function (sx, sy, pad) {
+    const g = this.game, z = this.cam.z; if (!g || !g.res || !g.map.deposits) return -1;
+    const ox = this.cw / 2 - this.cam.x * z, oy = this.ch / 2 - this.cam.y * z, L = g.map.deposits, near = z >= G.RES.ZOOM; let best = -1, bd = 1e9;
+    for (let i = 0; i < L.length; i++) {
+      const d = L[i]; if (!near && d.c !== (this.resSel || 0)) continue;
+      const bx = (d.x + 0.5) * z + ox - sx, by = (d.y + 0.5) * z + oy - sy; if (Math.abs(bx) > 200 || Math.abs(by) > 200) continue;
+      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, b = Math.hypot(bx, by) - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
+      if (q <= 0 && Math.min(a + 13, Math.hypot(bx, by)) < bd) { best = i; bd = Math.min(a + 13, Math.hypot(bx, by)); }
+    }
+    return best;
+  };
   View.prototype.drawRes = function (ctx, g, z, ox, oy) {
     const map = g.map, cs = map.countries, deps = map.deposits, cw = this.cw, ch = this.ch, sel = this.resSel || 0, h = g.human;
     const near = z >= G.RES.ZOOM, names = z >= 4;
@@ -6347,8 +6396,9 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
-      const d = deps[i], x = (d.x + 0.5) * z + ox, y = (d.y + 0.5) * z + oy;
-      if (x < -60 || y < -30 || x > cw + 60 || y > ch + 40) continue;
+      const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
+      if (x < -60 || y0 < -30 || x > cw + 60 || y0 > ch + 40 + 24 * z) continue;
+      const sp = this.resSpot(g, i, z, ox, oy), y = sp.y;
       const mine = h && g.owner[d.t] === h.id, r = d.c === sel ? 13 : 11;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = '#f6f1e4'; ctx.fill();
@@ -6374,8 +6424,9 @@
       if (names || d.c === sel) {
         const label = G.RAW[d.raw][0];
         ctx.font = '600 11.5px ' + FONT;
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(label, x, y + r + 8);
-        ctx.fillStyle = '#fff'; ctx.fillText(label, x, y + r + 8);
+        const ly = sp.s ? y0 + sp.s + 8 : y + r + 8;   // under the picture of the plant
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(12,21,32,0.85)'; ctx.strokeText(label, x, ly);
+        ctx.fillStyle = '#fff'; ctx.fillText(label, x, ly);
       }
     }
     for (let c = 1; c < cs.length; c++) {
@@ -6731,7 +6782,7 @@
   function laneOf(g, path, width, tid) {
     let l = LANES.get(path);
     if (l) return l;
-    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = Math.max(1, width >> 1), CW = Math.ceil(W / C), set = new Set();
+    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = g.laneR(width), CW = Math.ceil(W / C), set = new Set();
     for (const t of path) {
       const x = t % W, y = (t - x) / W;
       for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) { const q = yy * W + xx; if (land[q] && own[q] === tid) set.add(((yy / C) | 0) * CW + ((xx / C) | 0)); }
@@ -6903,7 +6954,7 @@
   View.prototype.planAt = function (sx, sy) { return this.arrowAt(sx, sy, this.planHits); };
   View.prototype.arrowAt = function (sx, sy, list) {
     const hits = list || this.arrowHits || [];
-    let best = null, bd = 12;
+    let best = null, bd = 16;   // (px; 12 until 25.12.2026: a wedge was hard to hit)
     for (const e of hits) {
       if (e.c) { const d = Math.hypot(sx - e.c[0], sy - e.c[1]); if (d <= Math.max(14, e.c[2]) && d - Math.max(14, e.c[2]) < bd) { bd = 0; best = e.id; } continue; }
       const p = e.pts;
@@ -7188,7 +7239,7 @@
   View.prototype.drawAim = function (ctx, g, z, ox, oy, now) {
     const a = this.aim, W = g.W, h = g.human, R = g.R;
     const tx = (a.tile % W + 0.5) * z + ox, ty = (((a.tile / W) | 0) + 0.5) * z + oy;
-    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null, a.type === UT.MIRV ? UT.WARHEAD : a.type);
+    const hostile = this.drawSamRings(ctx, g, z, ox, oy, now, null, a.type === UT.MIRV ? UT.WARHEAD : a.type);
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     if (a.silo) {
       const sx = (a.silo.x + 0.5) * z + ox, sy = (a.silo.y + 0.5) * z + oy;

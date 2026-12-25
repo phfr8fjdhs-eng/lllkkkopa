@@ -5,8 +5,6 @@ const fs = require('fs'), path = require('path');
 const src = path.join(__dirname, '..', 'src');
 for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
-// `node test/det.js arsenal`: the same with the Arsenal mode, cloaking towers included
-const ARS = process.argv[2] === 'arsenal';
 // `node test/det.js lang`: the same in the mode «Langes Spiel»
 // `node test/det.js zellen`: «Langes Spiel» with the cells of plan 5 (opts.zellen), and every 50 ticks
 // every land tile must have the owner of its cell (checkCells)
@@ -19,7 +17,7 @@ if (LANG) { G.LANG.nukeFrom = { 13: 0, 14: 0, 15: 0 }; G.LANG.range = { 13: 1e5,
 // `node test/det.js grenzland` / `node test/det.js grenzen`: one of the two combat systems
 const KAMPF = process.argv[2] === 'grenzland' || process.argv[2] === 'grenzen' ? process.argv[2] : undefined;
 const seed = 4242, map = G.buildMap(480, 300, G.randomClassMap(480, 300, seed), seed, { id: 'zufall', name: 'Test', nations: [] });
-const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, zellen: ZELL, rework: RE, pixel: RE, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
+const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, lang: LANG, zellen: ZELL, rework: RE, pixel: RE, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
 const a = make(), b = make();
 // in the mode both players have everything researched, so every weapon and building is tried
 if (LANG) for (const g of [a, b]) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; }
@@ -32,7 +30,7 @@ for (let i = 0; i < 4000; i++) {
   a.tick(); b.tick();
   a.dirtyN = b.dirtyN = 0; a.dirtyFlag.fill(0); b.dirtyFlag.fill(0); a.events.length = b.events.length = 0;
   // the interface of device B looks around; this must not change anything
-  for (let k = 0; k < 3; k++) { const t = rnd(map.N), h = b.players[1 + rnd(2)]; b.actionsAt(h, t); b.buildCheck(h, rnd(6), t); b.readySilo(h, t); b.samsOnPath(h, 1, 1, t % map.W, (t / map.W) | 0); for (const u of b.structAt.values()) b.hiddenFrom(u, h); b.seenCount(h, b.players[3 - h.id], UT.SAM); }
+  for (let k = 0; k < 3; k++) { const t = rnd(map.N), h = b.players[1 + rnd(2)]; b.actionsAt(h, t); b.buildCheck(h, rnd(6), t); b.readySilo(h, t); b.samsOnPath(h, 1, 1, t % map.W, (t / map.W) | 0); b.seenCount(h, b.players[3 - h.id], UT.SAM); }
   if (i % 7 === 0) {
     const id = 1 + rnd(2), h = a.players[id];
     if (!h.alive) continue;
@@ -52,7 +50,7 @@ for (let i = 0; i < 4000; i++) {
       if (w) thrusts++;
     }
     else if (kind < 8 && LANG && rnd(3) === 0) { let w = rnd(map.N); for (let k = 0; k < 50 && map.land[w]; k++) w = rnd(map.N); both(id, rnd(4) ? { k: 'build', u: UT.WARSHIP, t: w, cls: rnd(6) } : { k: 'build', u: UT.MINE, t: w }); }
-    else if (kind < 8) both(id, { k: 'build', u: [UT.CITY, UT.SILO, UT.SAM, UT.FACTORY, UT.DEFENSE, UT.PORT, UT.CLOAK][rnd(ARS ? 7 : 6)], t: t0, cls: LANG ? rnd(2) : 0 });
+    else if (kind < 8) both(id, { k: 'build', u: [UT.CITY, UT.SILO, UT.SAM, UT.FACTORY, UT.DEFENSE, UT.PORT][rnd(6)], t: t0, cls: LANG ? rnd(2) : 0 });
     else if (kind < 9) both(id, { k: 'up', t: t0 });
     else { const foe = a.players[3 - id]; if (foe.alive && a.immuneUntil <= a.ticks) { const ft = Array.from(foe.border)[0]; both(id, LANG ? { k: 'build', u: [UT.CRUISE, UT.ATOM, UT.CLUSTER, UT.BUNKER, UT.THERMO, UT.SRBM, UT.BOMBER, UT.STEALTH, UT.RECON][rnd(9)], t: ft } : { k: 'build', u: rnd(2) ? UT.CRUISE : UT.ATOM, t: ft }); cruise++; } }
   }
@@ -61,5 +59,5 @@ for (let i = 0; i < 4000; i++) {
 }
 let same = true;
 for (let t = 0; t < map.N; t++) if (a.owner[t] !== b.owner[t] || a.fallout[t] !== b.fallout[t]) { same = false; break; }
-console.log(KAMPF || (ARS ? 'arsenal' : ZELL ? 'zellen' : LANG ? 'lang' : 'klassisch'), 'orders', orders, 'armed', a.units.filter((u) => u.active && u.arm).length, 'weapons in the air', a.nukes.filter((u) => u.active).length, 'airfields', a.units.filter((u) => u.active && u.type === UT.SILO && u.cls === 1).length, 'ships', a.units.filter((u) => u.active && u.type === UT.WARSHIP).length, 'mines', a.units.filter((u) => u.active && u.type === UT.MINE).length, 'cloaking towers', a.units.filter((u) => u.active && u.type === UT.CLOAK).length, 'thrusts', thrusts, 'missiles ordered', cruise, 'tiles A/B', a.players[1].tiles, a.players[2].tiles, 'fallout', a.falloutCount, 'identical map:', same, 'checksum differences:', diff);
+console.log(KAMPF || (ZELL ? 'zellen' : LANG ? 'lang' : 'klassisch'), 'orders', orders, 'armed', a.units.filter((u) => u.active && u.arm).length, 'weapons in the air', a.nukes.filter((u) => u.active).length, 'airfields', a.units.filter((u) => u.active && u.type === UT.SILO && u.cls === 1).length, 'ships', a.units.filter((u) => u.active && u.type === UT.WARSHIP).length, 'mines', a.units.filter((u) => u.active && u.type === UT.MINE).length, 'thrusts', thrusts, 'missiles ordered', cruise, 'tiles A/B', a.players[1].tiles, a.players[2].tiles, 'fallout', a.falloutCount, 'identical map:', same, 'checksum differences:', diff);
 process.exit(same && !diff ? 0 : 1);

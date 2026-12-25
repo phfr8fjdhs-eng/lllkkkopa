@@ -4,6 +4,72 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
+Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
+- **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).
+- **Keil dünner (282, Spielregel, «Langes Spiel»):** Die Bahn reicht `G.THRUST.wedge` (2) Felder nach jeder Seite, mit Stücken 8 Felder breit (Erde vorher 24, kleine Karten 12 bis 16). `laneR` gilt für Kampf, Vorschau und Zeichnung. Weil jedes Feld länger dauert, je kürzer die Front ist, wäre der dünne Keil langsamer, und drei vorbereitete Pfeile wären schlechter als die ganze Front (`test/planwert.js`). Darum zählt seine Front unterwegs stärker (`thinF`, `G.THRUST.thin` 0.75). Der Abschnitt ist unverändert.
+- **Keil hängt nicht mehr (282, Spielregel, alle Stösse):** Ist das Land weg, an dem er hängt, kommen die Truppen zurück (`thrustCut`, einmal pro Sekunde). Einen neuen Weg sucht er nur noch ganz in der Nähe (`rerouteThrust`). Vorher lief er bis zu 150 s weiter. Geplante Pfeile bekommen einen neuen Weg oder verschwinden (`prunePlans` in `src/07_ui.js`), und ein Pfeil ist leichter anzuklicken (16 statt 12 Pixel).
+- **Schiffe (281, nur Anzeige, Pixel-Version):** Übernommen aus dem Branch `plan-fluss-flugzeug-info` (`F.CALM`, `F.TAUT` in `src/06r_fahrt.js`). Auf der Erde drehen die Boote bei 1× noch 36 statt 87 Grad auf 100 Felder.
+
+## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 280, Langes Spiel)
+Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.
+- Ebenso die Abfangjäger (`luft2`): Sie kommen mit der Stufe des Flugplatzes. Ab Stufe 3 gegen Marschflugkörper (mit «Rework» auch Bomber), ab Stufe 5 gegen Kurzstreckenraketen, aber nur, wenn der Jäger rechtzeitig hinkommt (Flugplatz nahe beim Ziel). Atombomben bleiben Sache der Raketenabwehr.
+- Nationen bauen ihren Flugplatz bis Stufe 3 aus.
+
+## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 279, nur Pixel-Version)
+Wunsch des Besitzers: Die Symbole beim Herauszoomen «sehen aus wie Schmutz». Neu ein Satz für alles (`G.UnitSign`, `src/06w_einheiten.js`): glatter Umriss in der Farbe des Besitzers, weisser Rand, dünne dunkle Kante, 48 Richtungen, jede Art eine eigene Form, Atomwaffen mit gelben Punkten.
+- Mit und ohne «Rework» gleich; die Zeichen in `06p_rework.js` sind ersetzt. Ohne «Rework» fallen weit weg die Farbflecken an den Raketen weg. Nah bleiben die gezeichneten Bilder, die Zeichen der Gebäude bleiben wie sie sind.
+
+## Bombardierte Städte reparieren sich, das kostet Gold (25.12.2026, Szene 278, Langes Spiel)
+Wunsch des Besitzers: Im Krieg soll alles ein wenig kosten. Eine getroffene Stadt ist beschädigt, stellt sich von selbst wieder her, kostet dabei etwas Gold und bringt bis dahin 50 % weniger Truppen.
+- Vorher waren die verlorenen Stufen für immer weg. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt 1f, «Reparatur».
+- Auf der Karte Rauch und ein gelber Balken (`repairBar`), in der Ausbaukarte Zeit und Preis, in «Gold pro Minute» eine eigene Zeile, oben links in den Kriegskosten.
+- Folge für das Gleichgewicht: Bomben schwächen eine Stadt nur noch auf Zeit, ausser sie fällt ganz. Im Playtest anschauen.
+
+## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 277, nur Pixel-Version)
+Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich besser anfühlen, die Münze braucht es nicht.
+- **Fehler vorher:** Die Münze verdeckte das «+», mehrere Beträge am gleichen Ort lagen aufeinander, die Zahl wurde vom ersten Bild an blasser und lag unter dem Spielernamen.
+- **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine glatte goldene Zahl mit Verlauf und feinem Rand, über der Stadt statt auf den Häusern (die erste Fassung in Pixelschrift gefiel dem Besitzer nicht). Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
+- **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
+- Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
+- Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
+
+## Gemeinsam vorspulen im Mehrspieler (25.12.2026, Szene 276)
+Wunsch von Blackout: mit den Kollegen zusammen vorspulen, aber nur wenn alle einverstanden sind; stellt einer zurück, sind sofort alle auf 1×.
+- **Haken oben rechts** statt des Tempo-Knopfs, nur im Raum. Setzen ihn alle, läuft es bei allen mit 4×. Solange jemand fehlt, steht daneben zum Beispiel «1/2», und bei den anderen leuchtet der Haken mit einer Meldung. Tasten: Punkt stimmt zu, Komma stellt zurück.
+- **Zurück auf 1×** kann jeder allein, für alle. Danach braucht es für 4× wieder alle Haken.
+- Technik: `doku/mehrspieler.md`. Die Simulation ist unverändert. Geprüft mit `test/net.js`.
+
+## Handel bringt mehr, Krieg kostet mehr (25.12.2026, Szene 275, «Langes Spiel»)
+Wunsch des Besitzers: beides «ein bisschen rauf».
+- **Handel × 1,25:** Schiffe `tradeGold` 1.875 → 2.35, Flüge `cargoGold` 6.3 → 7.9, Bahn `railGold` 2.25 → 2.8. Das feste Gold der Fabriken (`fabGold` 6) bleibt.
+- **Krieg × 1,25:** `warGold` 8 → 10, also 100 statt 80 Gold pro 1000 angezeigte Truppen und Sekunde. Gegen Bots die Hälfte, freies Land nichts.
+- **Gemessen** (`test/lohnt.js`, Gold/s vorher → nachher): Fabrik + Stadt 3 830 → 4 740, Hafen 3 mit Partner 330 Felder weg 6 650 → 8 340, Flugplatz 1 9 100 → 11 400.
+- Gilt für alle, auch Nationen. Nur im «Langen Spiel» (auch Pixel und Rohstoffe), Klassisch bleibt gleich. Der Modus «Markt» und die Vorkommen sind nicht geändert.
+
+## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
+Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
+- **Direkt bauen:** Ein Tipp auf ein eigenes Vorkommen öffnet dort ein kleines Fenster mit einem Knopf: bauen oder eine Stufe höher, mit Preis und Ertrag (`openDigCard`, `src/07_ui.js`; Treffer `View.depAt`). Es folgt der Karte. Gilt auf beiden Rohstoff-Seiten, Maus und Finger. Ein eigenes Gebäude, das näher liegt, geht vor. Fremde Vorkommen: Klick wie bisher (Angriff, Länderfenster).
+- **Bilder:** neue Datei `src/06w_anlagen.js`, nur Pixel-Seiten. Acht Anlagen von oben aus den Teilen von `06n_oben.js`, fünf Stufen, eigene Farben je Rohstoff, Dächer in der Farbe des Besitzers. Im Bau ist das Bild blass und wird deutlicher. Kleines bewegt sich: Pumpen, Gasflamme, Förderrad, Traktor, Kühe. Im Modus «Markt» stehen dieselben Bilder auf Ölfeld, Minen und Farm. Mit und ohne «Rework».
+- **Regeln unverändert**, nur Anzeige und Bedienung. Geprüft mit `test/anlagen.js`.
+- Szenen können neu Vorkommen haben (`roh`, `G.resFake`).
+
+## Grenze über Flüssen (25.12.2026, Szene 273, nur Pixel-Version)
+Blackout: «Die Flüsse gehen über die Grenze drüber, das sollte egal sein.»
+- **Ursache:** Die Überlagerung (Grenzen, Farbstreifen) liess jeden Bildpunkt eines Flusses aus (Maske 3 und 5). Nah und mittel hatte die Grenze dort eine Lücke. Weit weg lief sie schon durch.
+- **Jetzt:** Die Linien laufen über Flüsse durch, der Farbstreifen daneben mit 60 % (`RIVA`), damit das Wasser durchschimmert. Weiter weg von der Grenze bleibt der Fluss wie bisher. In beiden Wegen gleich: `overlay` in `src/06h_pixmap.js` und `FS_OVER` in `src/06j_pixworld.js`.
+- Nur Anzeige. Ein Fluss bremst Angriffe wie bisher. Gilt mit und ohne «Rework» (Fehler, kein neues Aussehen).
+
+## «Arsenal» entfernt, «Rohstoffe» auf dem Stand von allem (25.12.2026, Szene 272)
+**Arsenal weg:** Wunsch des Besitzers. Der Spielmodus «Arsenal» mit Satellitenstrahl und Tarnturm ist entfernt (Regeln, Nationen, Anzeige, Szene 112, Test `tarn.js`). Die Nummern `UT.CLOAK` und `UT.LASER` bleiben als Lücke, damit sich keine andere verschiebt. Die übrigen Modi rechnen genau gleich (Prüfsummen von `det.js` vorher und nachher).
+
+**Rohstoffe:** Die Version war seit 15.11. eingefroren und bekam Neues nur zum Teil.
+- «Langes Spiel» hatte dort gar keine Rohstoffe: Die Länder wurden nur an die normale Erde gehängt (`loadMap`, `src/07_ui.js`). Jetzt auch im «Langen Spiel» (mit «Stücke 4×4») und auf «Erde (leicht)».
+- Der Knopf «Pixel» führte auf eine Seite, die es nicht gab. Neu gibt es `docs/rohstoffe/pixel.html`: die Pixel-Version mit Rohstoffen, aus denselben Quellen.
+- Das «Rework» (Schalter beim Start der Pixel-Version) gibt es auch auf der neuen Rohstoff-Pixel-Seite.
+- Im «Langen Spiel» blendet `Z` die Vorkommen und Anlagen aus und ein, weil `R` dort die Bauleiste wechselt.
+- Die Tabelle «Rohstoffe» zeigte im «Langen Spiel» ein zu kleines Grundeinkommen (ohne Städte und Fabriken). Neu dort der Knopf «Alle Einnahmen und Ausgaben»; die Goldkarte zählt Rohstoffe, Fabrikwaren und Weltmarkt mit.
+
 ## Schalter «Rework» (25.12.2026, Szene 271)
 Lenno: «auf main, aber mit Schalter, damit er testen kann erstmal». Alles Neue der Szenen 254 bis 270 hängt an einem Schalter, zuerst **aus**.
 - **Wo:** Startbildschirm der Pixel-Version, «Aussehen und Schiffe»: «Wie bisher» oder «Rework (Test)». Auch in den Einstellungen; dort wechselt das Aussehen sofort, das Verhalten der Schiffe und Jäger erst im nächsten Spiel. Link zum Testen: `pixel.html?rework=1`.

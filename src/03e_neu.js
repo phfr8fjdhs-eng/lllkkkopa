@@ -12,7 +12,6 @@
   //   date   when the change came (dd.mm.yyyy), title   what it is called in the list
   //   text   one or two sentences: what is new, said plainly (shown at the bottom while it runs)
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
-  //   arsenal  the scene needs the «Arsenal» mode
   //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
   //   markt    a change of the mode «Markt» of the version «Rohstoffe»: listed only there; the
   //            countries of the little map with their plants (G.marktFake in src/03f_markt.js)
@@ -60,9 +59,9 @@
   }
 
   // the pixel style (doku/stil.md): every building on the land goes through its pictures A to E,
-  // one step every 5 s (levels 1, 3, 7, 15, 40; the cloaking tower only A and B)
+  // one step every 5 s (levels 1, 3, 7, 15, 40)
   const PIX_KINDS = [[UT.CITY, 40, 62], [UT.FACTORY, 105, 62], [UT.DEFENSE, 170, 62], [UT.SAM, 235, 62], [4.5, 300, 62],
-    [4.7, 40, 125], [3.5, 110, 125], [UT.CLOAK, 180, 125]];
+    [4.7, 40, 125], [3.5, 110, 125]];
   const PIX_LV = [1, 3, 7, 15, 40];
   function pixStep(Q, k) {
     const g = Q.g, me = Q.me;
@@ -70,7 +69,7 @@
       const real = ty === 4.5 || ty === 4.7 ? UT.SAM : ty === 3.5 ? UT.SILO : ty, cls = ty === 4.5 || ty === 3.5 ? 1 : ty === 4.7 ? 2 : 0;
       const old = me.units.find(function (u) { return u.type === real && (u.cls || 0) === cls && Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 30; });
       if (old) g.removeUnit(old);
-      g.levelPlace(me, ty, x, y, ty === UT.CLOAK ? [1, 3][k % 2] : PIX_LV[k % 5]);
+      g.levelPlace(me, ty, x, y, PIX_LV[k % 5]);
     }
   }
 
@@ -117,7 +116,7 @@
     v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -9 : 9));
   }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
-  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
+  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5];
 
   // Scene 163, the sample piece of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md):
   // a coast with beach, meadow, fields, forest, a mountain with snow, a great river, the five
@@ -228,6 +227,135 @@
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
+      text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
+      map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 100, 160], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 50, box: [100, 0, 260, 80], troops: 90000 }, { name: 'Brenna', x: 160, y: 110, box: [100, 80, 260, 160], troops: 90000 }],
+      allow: ALL, quest: none, cam: [150, 80, 5]
+    },
+    {
+      n: 282, date: '25.12.2026', title: 'Der Keil ist dünner und bleibt nicht mehr hängen', lang: true, pixel: true, zellen: true,
+      text: 'Ein Keil ist jetzt zwei Stücke breit, auf der Erde war er vorher dreimal so breit. Er kommt etwa gleich schnell ans Ziel und nimmt unterwegs weniger Land. Verlierst du das Land, an dem er hängt, kommen seine Truppen nach Hause und der Pfeil verschwindet; vorher blieb er oft über eine Minute stehen. Auch ein geplanter Pfeil verschwindet, wenn sein Weg weg ist. Hier startet ein Keil gegen Varnholm, und nach 12 Sekunden schneidet Varnholm ihn ab.',
+      map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 80, box: [110, 0, 260, 160], troops: 40000 }],
+      allow: ALL, quest: none, cam: [125, 80, 5],
+      loop: [5, 12, function (Q, k) {
+        const g = Q.g, me = Q.me, W = g.W;
+        if (k % 2) { giveBack2(Q, 110); for (let y = 60; y < 100; y++) for (let x = 90; x < 110; x++) if (g.map.land[y * W + x] && g.owner[y * W + x] !== me.id) g.conquer(me, y * W + x); if (me.troops < 200000) me.troops = 300000; g.attack(me, Q.foe[0].id, me.troops * 0.4, -1, 80 * W + 158, 2, 80 * W + 106); }
+        else for (let y = 60; y < 100; y++) for (let x = 96; x < 116; x++) if (g.owner[y * W + x] === me.id) g.conquer(Q.foe[0], y * W + x);
+      }]
+    },
+    {
+      n: 281, date: '25.12.2026', title: 'Pixel-Version: Transportschiffe fahren ruhiger', lang: true, pixel: true, fog: false,
+      text: 'Transport- und Handelsschiffe pendelten auf langen Strecken ständig hin und her. Jetzt ziehen sie auf offenem Wasser eine ruhige Linie und drehen deutlich weniger. Ein wenig Bewegung bleibt. Route und Ankunft sind gleich wie bisher. Hier fährt alle 25 Sekunden ein Boot von Tunesien weit übers Meer zu dir.',
+      map: { w: 320, h: 150, seed: 1276, shapes: [rect(4, 20, 60, 146), rect(262, 4, 316, 120)] },
+      me: { x: 30, y: 90, box: [0, 0, 70, 150], troops: 200000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 290, y: 50, box: [255, 0, 320, 150], troops: 300000 }],
+      allow: ALL, quest: none, cam: [160, 75, 3],
+      loop: [2, 25, function (Q) { Q.boat(Q.foe[0], 58, 110, 4000); }]
+    },
+    {
+      n: 280, date: '25.12.2026', title: 'Langes Spiel: Flugplatz und Abfangjäger ohne Forschung', lang: true, research: true,
+      text: 'Den Flugplatz (Taste 9) kannst du jetzt von Anfang an bauen, ohne Forschung. Ab Stufe 3 holen seine Jäger von selbst Marschflugkörper herunter, ab Stufe 5 auch Kurzstreckenraketen, wenn sie rechtzeitig hinkommen. Hier schiesst Varnholm auf deine Stadt.',
+      map: { w: 240, h: 160, seed: 978, shapes: [circ(90, 80, 66), circ(205, 80, 28)] },
+      me: { x: 90, y: 80, r: 60, troops: 120000, gold: 20000000, build: [[UT.CITY, 80, 60, 6], [3.5, 85, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 205, y: 80, r: 24, troops: 60000, build: [[UT.SILO, 200, 80, 5]] }],
+      loop: [4, 9, function (Q, k) { Q.g.immuneUntil = 0; const f = Q.foe[0]; if (f) Q.fire(f, k % 2 ? UT.SRBM : UT.CRUISE, 80, 60); }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Der Flugplatz ist gleich baubar.', el: hot(3.5) }]
+    },
+    {
+      n: 279, date: '25.12.2026', title: 'Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe', lang: true, rework: true, pixel: true,
+      text: 'Weit herausgezoomt zeigen Flugzeuge, Raketen und Schiffe jetzt einheitliche, glatte Symbole: ein klarer Umriss in der Farbe des Besitzers mit weissem Rand. Jede Art hat ihre eigene Form, Atomwaffen tragen gelbe Punkte. Zoome hinaus, um sie zu sehen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 176, 26, 15], [UT.SILO, 120, 26, 20], [UT.CITY, 90, 28, 9], [UT.CITY, 210, 26, 14]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[3.5, 150, 172, 20], [UT.CITY, 190, 184, 20], [UT.CITY, 100, 180, 20]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; Q.ship(Q.me, 140, 74, 3); }]],
+      loop: [3, 7, function (Q, k) {
+        const foe = Q.foe[0]; if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        if (k % 2 === 0) Q.fire(foe, UT.BOMBER, k % 4 ? 210 : 90, 27); else Q.fire(Q.me, UT.BOMBER, k % 4 === 1 ? 190 : 100, 183);
+        if (k % 3 === 1) Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.ATOM, 150, 172);
+      }]
+    },
+    {
+      n: 278, date: '25.12.2026', title: 'Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold', lang: true, fog: false,
+      text: 'Verliert eine Stadt durch einen Treffer Stufen, repariert sie sich danach von selbst: Rauch und ein gelber Balken zeigen es, die Stufen kommen eine nach der anderen zurück. Das kostet ein wenig Gold, und bis alles fertig ist, wachsen dort nur halb so viele Truppen. Ohne Gold wartet die Reparatur. Eine Stadt auf Stufe 1 oder unter einer Wasserstoffbombe ist weiterhin ganz weg.',
+      map: { w: 320, h: 200, seed: 974, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
+      me: { x: 80, y: 100, r: 64, troops: 200000, gold: 2000000, build: [[UT.CITY, 70, 70, 10], [UT.CITY, 90, 130, 8]] },
+      foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 176, 100, 3]] }],
+      allow: ALL, quest: none, cam: [85, 100, 5],
+      loop: [4, 100, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY && u.y < 100; }); Q.g.immuneUntil = 0; if (c) Q.fire(Q.foe[0], UT.CRUISE, c.x, c.y); }]
+    },
+    {
+      n: 277, date: '25.12.2026', title: 'Pixel-Version: Gold vom Zug springt sauber hoch', lang: true, pixel: true,
+      text: 'Bringt ein Zug, Handelsschiff oder Frachtflugzeug Gold, springt eine klare goldene Zahl hoch, mit ein paar Funken und ohne Münze. Kommt am gleichen Ort gleich nochmals Gold, zählt dieselbe Zahl weiter hoch, statt dass zwei Beträge aufeinander liegen. Der Goldzähler unten hüpft kurz mit.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
+      foes: [{ name: 'Ostland', x: 52, y: 14, box: [46, 0, 60, 27], troops: 60000, build: [[UT.CITY, 53, 18, 12]] }],
+      allow: ALL, quest: none,
+      look: function (v, g) {
+        const N = G.Neuheiten, a = v.nwTour && v.nwTour.g === g ? v.nwTour : (v.nwTour = { g: g, done: false });
+        if (a.done || !N || !N.flyTo || g.ticks < 8) return;
+        a.done = true; N.flyTo(22, 13, N.fitZoom(12, 8));
+      }
+    },
+    {
+      n: 276, date: '25.12.2026', title: 'Zusammen spielen: gemeinsam 4× vorspulen',
+      text: 'Im Raum mit Kollegen ist der Tempo-Knopf oben rechts jetzt ein Haken. Setzen ihn alle, läuft das Spiel bei allen mit 4×. Tippt einer den Haken weg, sind sofort alle wieder auf 1×, ohne dass jemand zustimmen muss. Allein spulst du mit dem Knopf vor wie bisher.',
+      map: STRAIT,
+      me: { x: 100, y: 20, box: [0, 0, 150, 46], troops: 60000, gold: 3000000, build: [[UT.CITY, 90, 28, 3]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 20, box: [150, 0, 300, 46], troops: 60000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Der Tempo-Knopf. Im Raum mit Kollegen steht hier der Haken.', el: '#bSpeed' }]
+    },
+    {
+      n: 275, date: '25.12.2026', title: 'Langes Spiel: Handel bringt mehr, Krieg kostet mehr', lang: true, lock: true,
+      text: 'Handelsschiffe, Frachtflugzeuge und Züge bringen etwa ein Viertel mehr Gold. Ein Angriff auf ein anderes Land kostet dafür 100 statt 80 Gold pro 1000 Truppen und Sekunde, gegen Bots die Hälfte, freies Land weiterhin nichts. Oben links siehst du, was dein Angriff gerade kostet.',
+      map: { w: 300, h: 160, seed: 1234, shapes: [rect(10, 10, 140, 150), rect(190, 10, 290, 150), rect(130, 10, 200, 60)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 3000000, build: [[UT.FACTORY, 60, 60, 1], [UT.CITY, 100, 60, 2], [UT.PORT, 140, 110, 1], [3.5, 60, 115, 1]] },
+      foes: [{ name: 'Seeland', x: 240, y: 110, box: [150, 62, 300, 160], troops: 300000, build: [[UT.PORT, 190, 110, 1], [UT.CITY, 240, 100, 3]] }, { name: 'Varnholm', x: 200, y: 35, box: [150, 0, 300, 58], troops: 1500000 }],
+      allow: ALL, quest: none, cam: [150, 80, 2],
+      loop: [6, 30, function (Q) { const me = Q.me; me.troops = Math.max(me.troops, 1000000); Q.g.attack(me, Q.foe[1].id, me.troops * 0.2, -1, -1, 0); }],
+      tips: [{ text: 'Oben links: was der Krieg gerade kostet.', el: '#warBox' }]
+    },
+    {
+      n: 274, date: '25.12.2026', title: 'Rohstoffe direkt abbauen, Anlagen als Bilder', lang: true, fog: false, roh: [
+        ['OL', 'Ölland', 0, 60, 'auto', [['oel', 40, 45], ['kohle', 40, 95]]],
+        ['GK', 'Goldküste', 60, 98, 'auto', [['gold', 78, 45], ['korn', 78, 95]]],
+        ['WL', 'Waldland', 98, 240, 'auto', [['holz', 116, 45], ['wasser', 116, 95], ['wein', 154, 45], ['vieh', 154, 95], ['gas', 192, 70]]]],
+      text: 'Tippe auf ein Vorkommen in deinem Land: Die Karte mit dem Knopf zum Bauen und Ausbauen erscheint direkt dort. In der Pixel-Version steht dann ein Bohrturm, eine Mine, ein Staudamm, eine Farm oder eine andere Anlage auf der Karte und wächst mit der Stufe. Beim Erdgas ganz rechts fehlt sie noch: Probiere es aus.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 110, y: 70, box: [6, 10, 210, 130], troops: 60000, gold: 3000000 },
+      foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [116, 70, 6],
+      events: [[1, function (Q) { for (let i = 0; i < 8; i++) for (let k = 0; k <= i % 4; k++) { Q.g.dig(Q.me, i); if (k < i % 4) Q.g.dg.at[i] = 0; } }]]
+    },
+    {
+      n: 273, date: '25.12.2026', title: 'Pixel-Version: Die Grenze läuft über Flüsse durch', lang: true, pixel: true, zellen: true, fog: false,
+      text: 'Bisher lag der Fluss über der Grenze, und sie hatte dort eine Lücke. Jetzt läuft die Grenze über jeden Fluss durch, im Farbstreifen daneben schimmert das Wasser noch leicht durch. Ein Fluss bremst Angriffe wie bisher. Zoome auf die Stelle, wo der Fluss die Grenze kreuzt.',
+      map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
+      me: { x: 12, y: 18, box: [0, 0, 24, 36], troops: 20000, gold: 1000000 },
+      foes: [{ name: 'Varnholm', x: 40, y: 6, box: [24, 0, 60, 16], troops: 20000 }, { name: 'Brenna', x: 30, y: 22, box: [24, 16, 60, 36], troops: 20000 }],
+      allow: ALL, quest: none
+    },
+    {
+      n: 272, date: '25.12.2026', title: 'Rohstoffe jetzt auch im «Langen Spiel»', lang: true, markt: [
+        ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
+        ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
+        ['FR', 'Fabrikreich', 160, 240, [['elek', 2, 200, 70], ['med', 1, 210, 85]]]],
+      text: 'Die Version «Rohstoffe» kann jetzt alles vom «Langen Spiel»: Forschung, Radar, Schiffsklassen, «Stücke 4×4» und eine eigene Pixel-Seite, dort auch mit dem Schalter «Rework». Die Taste Z blendet die Anlagen aus und ein.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 36, y: 70, r: 32, troops: 60000, gold: 500000, build: [[UT.CITY, 30, 60, 3], [UT.FACTORY, 30, 98, 2]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 70, r: 30, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 3.2],
+      // the oil field is taken over again every 65 s
+      loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
+      tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
+    },
     {
       n: 271, date: '25.12.2026', title: 'Pixel-Version: Schalter «Rework» zum Testen', lang: true, rework: true, pixel: true, fog: false,
       text: 'Die neue Version läuft neben der alten. Auf dem Startbildschirm wählst du unter «Aussehen und Schiffe» zwischen «Wie bisher» und «Rework (Test)». Zuerst ist «Wie bisher» gewählt. Diese Szene und die Änderungen darunter bis «Ruhigere Namen» zeigen immer das Rework.',
@@ -736,7 +864,7 @@
     },
     {
       n: 226, date: '16.12.2026', title: 'Langes Spiel: Krieg kostet Gold', lang: true,
-      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 80 Gold pro 1000 Truppen und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
+      text: 'Truppen, die gegen ein anderes Land kämpfen, kosten jetzt Gold: 100 Gold pro 1000 Truppen und Sekunde (zuerst 50, dann 80), gegen Bots die Hälfte. Freies Land kostet nichts. Oben links über der Rangliste steht, was deine Angriffe gerade kosten. Greifst du innert 20 Sekunden wieder an, zählt die Zahl weiter, nach einer längeren Pause beginnt sie neu. Darunter steht, was der Krieg im ganzen Spiel gekostet hat. Ohne Gold schrumpft ein Angriff. (Am selben Tag brachte auch Land Gold, und die Beute war ein Drittel; jetzt bringt Land nichts und Beute ist nur das Gold des Eroberten, Szenen 230 und 232.)',
       map: { w: 300, h: 160, seed: 1226, shapes: [rect(10, 10, 290, 150)] },
       me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 1000000, gold: 2000000 },
       foes: [{ name: 'Varnholm', x: 230, y: 80, box: [150, 0, 300, 160], troops: 1500000 }],
@@ -805,7 +933,7 @@
       foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, 15); });
         Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
       }]],
       look: zoomTour
@@ -1237,8 +1365,8 @@
       events: [[2, function (Q) {
         const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
         for (const c of cs) g.buildUni(Q.me, c.tile);
-        for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1', 'luft1']) g.techDone(Q.me, id);
-        for (const id of ['ub1', 'heer2', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+        for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1']) g.techDone(Q.me, id);
+        for (const id of ['ub1', 'heer2', 'abw2']) g.research(Q.me, id, -1);
       }]],
       tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
     },
@@ -1566,7 +1694,7 @@
       foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.PORT, 260, 219, 2], [UT.CITY, 170, 230, 5]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, 15); });
         Q.ship(Q.me, 160, 163, 0); Q.ship(Q.me, 185, 173, 1); Q.ship(Q.me, 212, 164, 3); Q.ship(Q.me, 240, 174, 2); Q.ship(Q.me, 265, 163, 4); Q.ship(Q.me, 292, 173, 5);
       }]],
       loop: [5, 10, function (Q) { Q.boat(Q.me, 170, 228, 2000); }],
@@ -1595,8 +1723,8 @@
       events: [[2, function (Q) {
         const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
         for (const c of cs) g.buildUni(Q.me, c.tile);
-        for (const id of ['werft', 'abw1', 'luft1']) g.techDone(Q.me, id);
-        for (const id of ['ub1', 'zPanz', 'luft2', 'abw2']) g.research(Q.me, id, -1);
+        for (const id of ['werft', 'abw1']) g.techDone(Q.me, id);
+        for (const id of ['ub1', 'zPanz', 'abw2']) g.research(Q.me, id, -1);
       }]],
       tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
     },
@@ -1751,7 +1879,7 @@
       n: 143, date: '27.11.2026', title: 'Langes Spiel: Wer schiesst?', lang: true,
       text: 'Jeder Schuss auf eine Rakete oder ein Flugzeug zeigt kurz eine helle Spur vom Schützen: Flugabwehr, Raketenabwehr, Abfangjäger (gestrichelt, wenn er aufsteigt). Wer etwas verliert, liest, wer es war: «Dein Marschflugkörper wurde von der Flugabwehr von X abgefangen».',
       map: STRAIT,
-      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 2], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 3000000, build: [[UT.PORT, 150, 44, 2], [3.5, 60, 20, 3], [UT.SAM, 185, 30, 6], [UT.CITY, 150, 15, 5]] },
       foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[3.5, 150, 185, 3], [UT.SILO, 230, 180, 3], [UT.PORT, 150, 156, 1]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) { const f = Q.foe[0]; f.tech = {}; for (const t of G.TECH) f.tech[t.id] = 1; }]],
@@ -2180,17 +2308,6 @@
       foes: [{ name: 'Kaldor', x: 225, y: 100, r: 90, troops: 200000, build: [[UT.CITY, 210, 80], [UT.CITY, 245, 120], [UT.CITY, 230, 70]] }],
       allow: ALL, quest: none,
       loop: [6, 32, function (Q) { Q.fire(Q.me, UT.MIRV, 225, 100); }]
-    },
-    {
-      n: 112, date: '18.11.2026', title: 'Tarnturm',
-      text: 'Im Modus «Arsenal» versteckt der Tarnturm die Gebäude in seiner Nähe, bis Gegner nahe herankommen. Seinen Bereich siehst du nur beim Bauen oder wenn du den Turm antippst.',
-      arsenal: true,
-      map: { w: 300, h: 200, seed: 912, shapes: [circ(150, 100, 95), rect(40, 30, 260, 170)] },
-      me: { x: 90, y: 100, box: [0, 0, 170, 200], troops: 80000, gold: 2000000,
-        build: [[UT.CLOAK, 100, 100], [UT.CITY, 85, 80], [UT.SILO, 120, 115], [UT.CITY, 60, 130]] },
-      foes: [{ name: 'Morn', x: 240, y: 100, box: [170, 0, 300, 200], troops: 60000 }],
-      allow: ALL.concat([UT.CLOAK]), quest: none,
-      tips: [{ text: 'Tippe auf den Tarnturm.', pins: function (Q) { return Q.units(Q.me, UT.CLOAK, 1); } }]
     },
     {
       n: 113, date: '17.11.2026', title: 'Boot auf feindliche Inseln',

@@ -5,7 +5,7 @@ Eigene Umsetzung eines Echtzeit-Eroberungsspiels. Allein gegen Bots und Nationen
 **Version «Rohstoffe»** (jedes Land mit eigenen Rohstoffen und Fabrikwaren): https://phfr8fjdhs-eng.github.io/lllkkkopa/rohstoffe/
 
 ## Schnellstart
-Bauen: `python3 tools/build.py` -> build/index.html und build/rohstoffe.html (je eine einzelne Datei, im Browser öffnen). Für GitHub Pages danach nach docs/index.html und docs/rohstoffe/index.html kopieren.
+Bauen: `python3 tools/build.py` -> build/index.html, build/rohstoffe.html, build/pixel.html und build/rohstoffe-pixel.html (je eine einzelne Datei, im Browser öffnen). Für GitHub Pages danach nach docs/index.html, docs/rohstoffe/index.html, docs/pixel.html und docs/rohstoffe/pixel.html kopieren.
 Karten neu erzeugen: `python3 tools/build_maps.py geo build`.
 
 ## Mehr lesen

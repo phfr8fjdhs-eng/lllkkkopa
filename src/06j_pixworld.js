@@ -953,7 +953,9 @@ float seen(vec2 p) {
   return g0.y * (g0.x * texture(uFog, h0).r + g1.x * texture(uFog, vec2(h1.x, h0.y)).r) + g1.y * (g0.x * texture(uFog, vec2(h0.x, h1.y)).r + g1.x * texture(uFog, h1).r);
 }
 vec4 realm(ivec2 p, float m) {
-  if (m != 1.0 && m != 4.0) return vec4(0.0);
+  // (25.12.2026: over a river, 3 or 5, the border runs on: lines whole, the band at RIVA, no colour beyond it)
+  bool riv = m == 3.0 || m == 5.0;
+  if (m != 1.0 && m != 4.0 && !riv) return vec4(0.0);
   int o = at(p);
   if (o <= 0) return vec4(0.0);
   bool mine = o == uH;
@@ -972,6 +974,8 @@ vec4 realm(ivec2 p, float m) {
     }
   }
   int dist = int(d);
+  if (riv && (mine ? d - float(uBwA) - 1.0 > float(uBo) : dist > max(2 + uBandA, other != uH ? (uLv > 0 ? 1 : 2) + uFW : 0))) return vec4(0.0);
+  float ra = riv ? ${G.PixMap.RIVA} : 1.0;
   vec3 rgb = pal(o), dk = rgb * 0.55, st = sat(rgb, uSat);
   if (mine) {
     vec3 RIM = uNeu == 1 ? mix(rgb, vec3(1.0), 0.42) : vec3(250.0, 248.0, 244.0) / 255.0;   // (25.12.2026, «the borders glow like neon»: a matt light line of the own colour, no white one)
@@ -989,7 +993,7 @@ vec4 realm(ivec2 p, float m) {
     if (uLv > 0 && dist == 2) return vec4(RIM, 1.0);
     if (uLv == 0 && dist <= uBwA + 1) return vec4(dk, 1.0);
     float k0 = d - float(uBwA) - 1.0;
-    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), (uNeu == 1 ? 0.72 : 0.95) - (uNeu == 1 ? 0.34 : 0.45) * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
+    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), ra * max(max(fa, ca), (uNeu == 1 ? 0.72 : 0.95) - (uNeu == 1 ? 0.34 : 0.45) * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
     return ca > fa ? vec4(st, ca) : vec4(uFill == 1 ? st : rgb, fa);
   }
   float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
@@ -997,17 +1001,17 @@ vec4 realm(ivec2 p, float m) {
   if (other != uH && dist == 2 && uLv == 0) return uNeu == 1 ? vec4(mix(rgb, vec3(1.0), 0.25), 190.0 / 255.0) : vec4(mix(st, vec3(1.0), 0.55), 225.0 / 255.0);
   if (other > 0 && other != uH) {
     int k1 = dist - (uLv > 0 ? 2 : 3);
-    if (k1 >= 0 && k1 < uFW) return vec4(st, max(fa, uFoeA - 0.2 * float(k1) / float(max(1, uFW - 1))));
+    if (k1 >= 0 && k1 < uFW) return vec4(st, ra * max(fa, uFoeA - 0.2 * float(k1) / float(max(1, uFW - 1))));
   }
-  return dist <= 2 + uBandA ? vec4(st, max(uBA * 0.7, fa)) : vec4(uFill == 1 ? st : rgb, fa);
+  return dist <= 2 + uBandA ? vec4(st, ra * max(uBA * 0.7, fa)) : vec4(uFill == 1 ? st : rgb, ra * fa);
 }
 // (24.12.2026: a soft edge, the same as G.PixMap.fogVeil; before frayed by three layers of noise)
 vec4 fogged(ivec2 p, vec4 c) {
   float s = 1.0 - smoothstep(0.08, 0.92, seen((vec2(uA0 + p) + 0.5) / uK / uCS - 0.5));
   if (s <= 0.0) return c;
   vec4 c0 = c;
-  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uFill == 1 && uNeu == 1 ? uFillA : uTint * 0.25;
-  float ca = uLv > 0 || (uFill == 1 && uNeu == 1) ? c.a : c.a * 0.33,   // (27.12.2026: with «Länder einfärben» the colour stays in the fog too, before it went away up close)
+  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uFill == 1 ? uFillA : uTint * 0.25;
+  float ca = uLv > 0 || uFill == 1 ? c.a : c.a * 0.33,   // (27.12.2026: with «Länder einfärben» the colour stays in the fog too, before it went away up close)
     A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
   return vec4(mix(c0.rgb * c0.a, mix(c.rgb, uFogC, uFogA / A) * A, s) / a, a);
 }

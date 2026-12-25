@@ -24,6 +24,7 @@
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
+    if (T % EVERY === 23) for (const p of this.players) if (p && p.rep) this.langRepair(p);
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
       const h = this.humans[i];
       // civil defence (research): threatened cities evacuate by themselves
@@ -210,10 +211,52 @@
     dead = Math.min(dead, p.troops);
     p.troops -= dead;
     if (L1 <= 0) this.removeUnit(u);
-    else { u.level = L1; p.cnt[UT.CITY] -= lost; p.cityLv -= lost; }
-    if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : ''), 'bad');
+    else { u.level = L1; p.cnt[UT.CITY] -= lost; p.cityLv -= lost; this.cityHurt(u, lost); }
+    if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : '') + this.repSay(u), 'bad');
   };
   Game.prototype.shelterF = function (p) { return this.has(p, 'schutz2') ? G.LANG.shelter2 : G.LANG.shelter; };
+  // ---------- a bombed city repairs itself (25.12.2026) ----------
+  // City u has just lost `lost` levels and still stands: they come back one after the other, for gold.
+  // On the city: repLv levels still to come, repT ticks left, repE ticks a level, repA ticks in all, repC gold still to pay.
+  // Another hit adds to what is left. Conquered, the repair ends (dropRepair in captureUnit).
+  Game.prototype.cityHurt = function (u, lost) {
+    const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
+    let c = u.repC || 0;
+    for (let i = 0; i < lost; i++) c += Math.max(L.repMin, L.repShare * this.upCost(p, u, i));
+    u.repLv = n; u.repT = Math.min(L.repMax, L.repBase + L.repLv * n); u.repE = u.repT / n; u.repA = u.repT;
+    u.repC = Math.round(Math.min(c, L.repCap * this.goldRate(p)));
+    this.repWeigh(p);
+  };
+  Game.prototype.dropRepair = function (u) { delete u.repLv; delete u.repT; delete u.repE; delete u.repA; delete u.repC; };
+  Game.prototype.repSay = function (u) { return u.active && u.repLv ? '. Reparatur läuft' + (u.repC > 0 && !(u.owner.type === PT.HUMAN && this.opts.infiniteGold) ? ', kostet ' + G.fmt(u.repC) + ' Gold' : '') : ''; };
+  // How much of the growth p's damaged cities hold back (p.repW), and how many there are (p.rep).
+  Game.prototype.repWeigh = function (p) {
+    const L = G.LANG, max = this.langMax(p), up = 1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops;
+    let w = 0, n = 0;
+    for (const u of p.units) if (u.repLv && u.active) { n++; w += L.cityTroops * u.level * up; }
+    p.rep = n; p.repW = n && max > 0 ? L.repGrow * within(w / max, 0, 1) : 0;
+  };
+  // Every 5 s, only for realms with a damaged city: pay a part, go on as far as it was paid. Without gold
+  // the repair waits. It counts as cost of the war (warSum), like the attacks (warPay).
+  Game.prototype.langRepair = function (p) {
+    const free = p.type === PT.HUMAN && this.opts.infiniteGold, T = this.ticks;
+    for (const u of p.units) {
+      if (!u.repLv || !u.active) continue;
+      const step = Math.min(EVERY, u.repT), due = free ? 0 : u.repC * step / u.repT, paid = Math.min(due, Math.max(0, p.gold));
+      if (paid > 0) {
+        p.gold -= paid; u.repC -= paid;
+        if (!(T - (p.warLast || 0) <= G.LANG.warReset)) p.warNow = 0;
+        p.warNow = (p.warNow || 0) + paid; p.warSum = (p.warSum || 0) + paid; p.warLast = T;
+      }
+      u.repT -= due > 0 ? step * paid / due : step;
+      while (u.repLv > 0 && u.repT <= (u.repLv - 1) * u.repE + 0.001) {
+        u.repLv--;
+        if (u.level < G.maxLevel(UT.CITY)) { u.level++; p.cnt[UT.CITY]++; p.cityLv++; }
+      }
+      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say('Stadt repariert, wieder Stufe ' + u.level, 'good'); }
+    }
+    this.repWeigh(p);
+  };
   // How far a bomb's blast reaches (outer ring).
   Game.prototype.blastOut = function (type) {
     const R = this.R;
@@ -449,10 +492,10 @@
     const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
     if (lost >= L0) { this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
-    if (v.type === UT.CITY) o.cityLv -= lost;
+    if (v.type === UT.CITY) { o.cityLv -= lost; this.cityHurt(v, lost); }
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n'), 'bad');
+    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
   };
 
   // ---------- who shot it down (27.11.2026) ----------
@@ -621,7 +664,7 @@
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group), w
   const T_ = function (id, br, tier, name, what, needs, or, w) { return { id: id, br: br, tier: tier, name: name, what: what, needs: needs || [], or: or || '', w: w || 1 }; };
   // with «Rework» these two say what is true there
-  G.TECH_RE = { luft2: 'Flugplätze und Träger schicken Jäger gegen Marschflugkörper in ihrer Reichweite und gegen Bomber, die nahe vorbeifliegen', luft4: 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen' };
+  G.TECH_RE = { luft4: 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen' };
   G.TECH = [
     T_('blitz', 'Doktrin', 1, 'Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', [], 'doktrin'),
     T_('tief', 'Doktrin', 1, 'Tiefenverteidigung', 'Eingraben schneller, Verteidigungsposten stärker, halbe Abnutzung bei Überdichte', [], 'doktrin'),
@@ -707,7 +750,7 @@
   // they can come back one by one): cluster bomb, bunker buster, thermobaric bomb, stealth bomber,
   // sea mines, defence ship (warship 4), radar ship (warship 5), and their research. One bomber is
   // left (bombs on troops and buildings), and for now nothing shoots it down.
-  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5']);
+  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5', 'luft1', 'luft2']);   // (luft1, luft2, 25.12.2026: airfield and fighters need no research, fighters come with the airfield's level)
   G.langCut = function (type, cls) {
     return type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO || type === UT.STEALTH || type === UT.MINE || (type === UT.WARSHIP && (cls === 4 || cls === 5));
   };
@@ -1255,16 +1298,19 @@
   };
   // An airfield with fighters looks every 5 ticks for enemy bombers and cruise missiles in its reach.
   Game.prototype.tickField = function (f) {
-    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !this.has(f.owner, 'luft2')) return;
+    if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length) return;
+    const lv = f.type === UT.WARSHIP ? G.LANG.jagdFrom : f.level;
+    if (lv < G.LANG.jagdFrom) return;
     const T = this.ticks, r = this.airRange(f), r2 = r * r;
     let slot = -1;
     for (let i = 0; i < f.ready.length; i++) if (f.ready[i] <= T) { slot = i; break; }
     if (slot < 0) return;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && !(this.rework && n.type === UT.BOMBER) && !G.lowFly(n.type))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !(this.rework && n.type === UT.BOMBER) && !G.lowFly(n.type) && !(n.type === UT.SRBM && lv >= G.LANG.srbmFrom))) continue;
       if (!this.hostile(n.owner, f.owner)) continue;   // fighters only go up at war
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2) continue;
       if (n.type === UT.BOMBER && !this.canCatch(f, n, r * G.LANG.fighterR)) continue;   // (26.12.2026: bombers again, but only one that passes near)
+      if (n.type === UT.SRBM && !this.canStop(f, n)) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
       j.target = n; n.sam = true;
       this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });   // the fighter goes up: who hunts is seen
@@ -1292,6 +1338,16 @@
     const t = meet(n, f.x, f.y, this.R.nukeSpeed * G.LANG.planeSpeed[UT.FIGHTER] * this.planeMul(f.owner, UT.FIGHTER));
     return t >= 0 && (AHEAD.x - f.x) * (AHEAD.x - f.x) + (AHEAD.y - f.y) * (AHEAD.y - f.y) <= r * r;
   };
+  // A short-range missile is much faster than a fighter: it goes up only if they meet before it strikes.
+  Game.prototype.canStop = function (f, n) {
+    return !(n.delay > 0) && cut(n, f.x, f.y, this.R.nukeSpeed * G.LANG.planeSpeed[UT.FIGHTER] * this.planeMul(f.owner, UT.FIGHTER));
+  };
+  // The first of 24 points on the rest of missile n's way that a fighter at (x, y) reaches in time (then in AHEAD).
+  function cut(n, x, y, sp) {
+    const left = (1 - n.prog) * n.dist / n.speed;
+    for (let i = 1; i < 24; i++) { const t = left * i / 24; if (ahead(n, t) && Math.hypot(AHEAD.x - x, AHEAD.y - y) <= t * sp) return true; }
+    return false;
+  }
   Game.prototype.tickFighter = function (u) {
     const n = u.target;
     if (!n || !n.active) { this.planeHome(u); return; }
@@ -1308,7 +1364,8 @@
       dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.max(sp, Math.hypot(dx, dy));
       u.x += dx / d * sp; u.y += dy / d * sp; return;
     }
-    if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
+    if (n.type === UT.SRBM && d > n.speed + sp && cut(n, u.x, u.y, sp)) { dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.hypot(dx, dy); if (d <= sp) return; }   // (to where they meet)
+    if (d > (n.type === UT.SRBM ? n.speed + sp : sp)) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
     this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
     if (n.hp > 1) { n.hp--; n.sam = false; } else { this.removeUnit(n); this.shotDown(n, u, u.owner); }
     this.planeHome(u);

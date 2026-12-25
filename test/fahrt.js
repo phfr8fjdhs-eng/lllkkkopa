@@ -24,6 +24,12 @@ for (const name of Object.keys(WAYS)) {
     if (name === 'schräg' || name === 'gerade') { sway = Math.max(sway, flips); if (flips > 1) bad.push(name + ' Klasse ' + cls + ': nickt ' + flips + '-mal'); }
   }
 }
+// Transportschiffe: straff gezogen, nie über Land, höchstens TAUT und der Radius neben dem Weg, langes Zickzack fast gerade
+{
+  const p = walk([[4, 20], [44, 20], [64, 40], [104, 40], [124, 20], [164, 20], [184, 40]]), n = p.length, turn = (q) => { let s = 0, a0; for (let i = 3; i < n; i++) { const a = Math.atan2(q[2 * i + 1] - q[2 * i - 5], q[2 * i] - q[2 * i - 6]); if (a0 !== undefined) s += Math.abs(norm(a - a0)); a0 = a; } return s; };
+  const old = turn(F.even(p, W, H, land, 4)), q = F.even(p, W, H, land, F.CALM, 12), t = turn(q); if (t > old * 0.5) bad.push('Zickzack kaum ruhiger: ' + t.toFixed(2) + ' statt ' + old.toFixed(2));
+  for (const name of Object.keys(WAYS)) { const w = walk(WAYS[name]), e = F.even(w, W, H, land, F.CALM, F.TAUT); for (let i = 0; i < w.length; i++) { if (land[Math.round(e[2 * i + 1]) * W + Math.round(e[2 * i])]) { bad.push(name + ': Transportschiff über Land'); break; } if (Math.hypot(e[2 * i] - w[i] % W, e[2 * i + 1] - (w[i] / W | 0)) > F.TAUT + F.CALM) { bad.push(name + ': Transportschiff zu weit weg'); break; } } }
+}
 if (far > 4) bad.push('Weg ' + far.toFixed(1) + ' Felder daneben');
 console.log('höchstens ' + far.toFixed(2) + ' Felder neben dem Weg, Wechsel der Drehrichtung auf schrägem Weg ' + sway);
 if (bad.length) { console.error('FEHLER (' + bad.length + '):\n' + [...new Set(bad)].slice(0, 20).join('\n')); process.exit(1); }

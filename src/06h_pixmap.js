@@ -2637,6 +2637,7 @@
   // ground, 0 water; fog: grid (1 seen) of cells cs tiles, cx0, cy0, cw, ch, or null; tint, border,
   // band, bandA as in G.PIX_STYLE; wet (the water round the tile, wetB pixels wide, in strips), small (own pieces under
   // smallN fields, per field of own), coast, coastA, smallA, smallMidA (plan 2, step 1); foeBand, foeA (step 2); ownBand, ownBandMid, ownSat (16.12.2026, the own band); fogA the veil's strength (step 3). Returns the pixels (ABGR).
+  const RIVA = 0.6;   // the share of a border's band over a river (also FS_OVER in 06j_pixworld.js)
   function overlay(m) {
     const aw = m.aw, ah = m.ah, k = m.k, ax0 = m.ax0, ay0 = m.ay0, own = m.own, rx0 = m.rx0, ry0 = m.ry0, rw = m.rw, rh = m.rh, W = m.W, H = m.H, pal = m.pal, h = m.h, mask = m.mask;
     const out = new Uint32Array(aw * ah), B = m.lv ? 7 : 14, bw2 = aw + 2 * B, bh2 = ah + 2 * B, O = new Int32Array(bw2 * bh2);   // (round 11: near, the band inside the line reaches 5 art pixels in)
@@ -2760,7 +2761,10 @@
     const fW = Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round((m.foeBand || 0) / (1 << lv)))), cW = Math.min(B, Math.max(1, Math.round((m.coast || 0) / (1 << lv)))), smN = Math.round((m.smallA || 0) * 255), smM = Math.round((m.smallMidA || 0) * 255);
     for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
       const i = y * aw + x;
-      if (mask[i] !== 1 && mask[i] !== 4) continue;
+      // (25.12.2026, Blackout: «the rivers go over the border, that should not matter»): on a river (3, 5) the
+      // border runs on as on land, its lines whole, its band at RIVA so the water shows; no colour beyond it
+      const riv = mask[i] === 3 || mask[i] === 5;
+      if (mask[i] !== 1 && mask[i] !== 4 && !riv) continue;
       const j = (y + B) * bw2 + x + B, o = O[j];
       if (o <= 0) continue;
       let dist = 99, other = 0;
@@ -2769,6 +2773,7 @@
         if (q1 !== o && q1 >= 0) { dist = r; other = q1; break; } if (q2 !== o && q2 >= 0) { dist = r; other = q2; break; }
         if (q3 !== o && q3 >= 0) { dist = r; other = q3; break; } if (q4 !== o && q4 >= 0) { dist = r; other = q4; break; }
       }
+      if (riv && dist > (o === h ? bwA + 1 + (lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1)) : Math.max(2 + bandA, other !== h ? (lv ? 1 : 2) + fW : 0))) continue;
       // round 7: where a foreign realm meets the player's, only the player's side draws the line (before,
       // both did: a second line in the neighbour's colour beside the own, «a double border»)
       const rgb = pal[o] & 0xffffff, mine = o === h;
@@ -2781,7 +2786,7 @@
       const os = m.ownSat || sf, osat = !mine || os === sf ? sat : (Math.min(255, Math.max(0, gy + (b0 - gy) * os)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * os)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * os)) | 0);
       if (lv >= 2) {
         const ln = mine ? dist <= bwA : other !== h && dist <= 1;
-        out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
+        if (ln || !riv) out[i] = (ln ? (255 << 24 | dk) : (alF << 24 | sat)) >>> 0;
         continue;
       }
       // 13.12.2026 («man sieht viel zu wenig, wo dein Land ist»): every border a two-tone line that
@@ -2825,7 +2830,7 @@
         // (16.12.2026: «at your own border you should see the colour a bit better»: the band wider (near
         // G.PIX_STYLE.ownBand art pixels, middle ownBandMid), a stronger colour (osat) that fades slower)
         const bo = lv ? (m.ownBandMid || 2) : (m.ownBand || 2 * bandA - 1), k0 = dist - bwA - 1;
-        if (k0 <= bo) { out[i] = (Math.max(fa, ca, Math.round(255 * ((m.neu ? 0.72 : 0.95) - (m.neu ? 0.34 : 0.45) * (k0 - 1) / Math.max(1, bo - 1)))) << 24 | osat) >>> 0; continue; }
+        if (k0 <= bo) { out[i] = (Math.round((riv ? RIVA : 1) * Math.max(fa, ca, Math.round(255 * ((m.neu ? 0.72 : 0.95) - (m.neu ? 0.34 : 0.45) * (k0 - 1) / Math.max(1, bo - 1))))) << 24 | osat) >>> 0; continue; }
         out[i] = (ca > fa ? (ca << 24 | sat) : (fa << 24 | fc)) >>> 0; continue;
       }
       if (other !== h && dist === 1) { out[i] = (255 << 24 | dk) >>> 0; continue; }
@@ -2835,9 +2840,9 @@
       // middle 2 after the dark one; narrower and paler than the own band (7 and 0.9), which stays the strongest
       if (other > 0 && other !== h) {
         const s0 = lv ? 2 : 3, k1 = dist - s0;
-        if (k1 >= 0 && k1 < fW) { out[i] = (Math.max(fa, Math.round(255 * (m.foeA - 0.2 * k1 / Math.max(1, fW - 1)))) << 24 | sat) >>> 0; continue; }
+        if (k1 >= 0 && k1 < fW) { out[i] = (Math.round((riv ? RIVA : 1) * Math.max(fa, Math.round(255 * (m.foeA - 0.2 * k1 / Math.max(1, fW - 1))))) << 24 | sat) >>> 0; continue; }
       }
-      out[i] = ((dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
+      out[i] = (Math.round((riv ? RIVA : 1) * (dist <= 2 + bandA ? Math.max(ba * 0.7 | 0, fa) : fa)) << 24 | (dist <= 2 + bandA ? sat : fc)) >>> 0;
     }
     // 3. the fog: a dark veil with a soft edge (24.12.2026; before frayed by a noise)
     const fg = m.fog;
@@ -2871,7 +2876,7 @@
           // under the veil a realm's tint at a third, no border lines (round 6: they showed the straight
           // tiles; a line pixel takes the realm's faint tint like its neighbours); over the soft edge from
           // the seen picture to this one
-          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), fc = m.fill && m.neu, ca = line ? (fc ? fillN : (al >> 2) * 0.33) : far || fc ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
+          const i = y * aw + x, c0 = out[i], a0 = c0 >>> 24, line = !far && a0 >= (m.fill ? 200 : 80), fc = m.fill, ca = line ? (fc ? fillN : (al >> 2) * 0.33) : far || fc ? a0 : a0 * 0.33, A1 = fa + ca * (255 - fa) / 255, f = fa / A1;
           const A = a0 + (A1 - a0) * s, p0 = a0 * (1 - s) / A, p1 = A1 * s / A, q0 = p0 + p1 * (1 - f), q1 = p1 * f;
           out[i] = ((Math.round(A) << 24) | (Math.round(fb * q1 + ((c0 >>> 16) & 255) * q0) << 16) | (Math.round(fgc * q1 + ((c0 >>> 8) & 255) * q0) << 8) | Math.round(fr * q1 + (c0 & 255) * q0)) >>> 0;
         }
@@ -2953,5 +2958,5 @@
     for (let j = 0; j < w; j += 3) for (let i = 0; i < w; i += 3) { if (!kw[j * w + i] || (bare && wd[j * w + i])) continue; const c = img[j * w + i]; c0 += c & 255; c1 += c >> 8 & 255; c2 += c >> 16 & 255; cn++; }
     return { type: type, wet: any ? { R: R, m: m } : null, wood: wood, H: { n: hn, d: 4, h: h }, col: cn ? (Math.round(c0 / cn) << 16) | (Math.round(c1 / cn) << 8) | Math.round(c2 / cn) : -1 };
   }
-  G.PixMap = { forget: function () { PLANS.clear(); }, fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
+  G.PixMap = { forget: function () { PLANS.clear(); }, fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, RIVA: RIVA, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

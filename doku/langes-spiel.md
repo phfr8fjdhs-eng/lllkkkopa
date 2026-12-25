@@ -1,5 +1,5 @@
 # Spielmodus «Langes Spiel» (seit 26.11.2026)
-Ein eigener Modus neben «Klassisch» und «Arsenal», auf dem Startbildschirm unter «Spielmodus». Er ist nicht mit «Arsenal» kombinierbar. Option `opts.lang`, im Spiel `game.lang`. Das klassische Spiel bleibt unverändert: Jede Regel des Modus steht im Code hinter `this.lang`, die Zahlen in `G.LANG` (`src/03_game.js`). Code der eigenen Regeln: `src/04c_lang.js`. Test: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Eingraben `node test/kampf.js lang`.
+Ein eigener Modus neben «Klassisch», auf dem Startbildschirm unter «Spielmodus». Option `opts.lang`, im Spiel `game.lang`. Das klassische Spiel bleibt unverändert: Jede Regel des Modus steht im Code hinter `this.lang`, die Zahlen in `G.LANG` (`src/03_game.js`). Code der eigenen Regeln: `src/04c_lang.js`. Test: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Eingraben `node test/kampf.js lang`.
 
 ## Ziel
 Ruhiger, mehr Zeit zum Planen, taktischer. Runden von höchstens **60 Minuten** (28.11.2026, vorher etwa 70). Bündnisse, Infrastruktur im eigenen Land und Abschreckung mit Atomwaffen sollen wichtig werden, und Heer, Marine und Luftwaffe sollen gleich gut möglich sein. Das späte Spiel soll nicht aus Stapeln bestehen (Flugabwehr, Truppen), und wer einmal nicht aufpasst, soll nicht sofort verloren haben.
@@ -114,11 +114,12 @@ Eine Stadt trägt die Bevölkerung: Truppen-Limit und Wachstum. Ihre **Bevölker
 | Atombombe | ½ |
 | Wasserstoffbombe | alle (Stadt weg) |
 
+- **Reparatur** (seit 25.12.2026, `cityHurt`, `langRepair`, Szene 278): Steht die Stadt nach einem Treffer noch (Bombe, Marschflugkörper, Kurzstreckenrakete, Bomber), repariert sie sich von selbst. Die verlorenen Stufen kommen eine nach der anderen zurück, in 45 s + 15 s pro Stufe, höchstens 3 Minuten (`repBase`, `repLv`, `repMax`). Preis: pro Stufe 5 % ihres Kaufpreises, mindestens 10K, zusammen höchstens 45 s Grundeinkommen (`repShare`, `repMin`, `repCap`), laufend abgezogen und in den Kriegskosten gezählt. Bis alles fertig ist, trägt die Stadt halb so viel zum Wachstum der Truppen bei (`repGrow`, `p.repW`). Ohne Gold wartet die Reparatur. Wird die Stadt erobert, bleibt sie, wie sie ist. Gilt für alle, auch Nationen und Bots.
 - **Evakuieren:** Fliegt eine feindliche Atombombe, Wasserstoffbombe, ein MIRV oder Sprengkopf auf eine eigene Stadt, erscheint oben eine Zeile mit «Evakuieren» und den Sekunden bis zum Einschlag (`cityThreat`, Befehl `{k:'evac', t}`). Evakuiert sterben nur 33 % der Bevölkerung der Stufe nach dem Treffer (`evacDie`). Dafür trägt die Stadt 60 s nichts zum Wachstum bei (`evacStop`) und kommt danach über 3 Minuten langsam zurück (`evacBack`); gerechnet alle 5 s als Anteil am Wachstum (`langEvacW`, `p.evacW`). Ein Befehl gilt 90 s (`evacHold`).
 - **Schutzräume:** ein Ausbau der Stadt in ihrer Ausbaukarte, einmalig 250K (`shelterCost`, Befehl `{k:'shelter', t}`), kein eigenes Gebäude. Halbieren verlorene Stufen und Tote.
 - Beispiel (Szene 125, Stadt Stufe 10, Atombombe genau darauf): evakuiert Stufe 10 → 5 und 4.6K Tote; mit Schutzräumen, nicht evakuiert, Stufe 10 → 7 und 15.5K Tote.
 - Zivilschutz (automatisches Evakuieren) kommt mit der Forschung (Paket 4). Der **Zweitschlag** kommt mit Paket 2, weil es erst dort eine Vorbereitungszeit für Atomwaffen gibt.
-- Marschflugkörper und Satellitenstrahl zerstören eine Stadt noch wie bisher; der Marschflugkörper nimmt mit Paket 2 einen Anteil der Stufen.
+- Marschflugkörper zerstören eine Stadt noch wie bisher; der Marschflugkörper nimmt mit Paket 2 einen Anteil der Stufen.
 - Szene 125.
 
 ## Paket 2: Bomben, Raketen, Bedienung (26.11.2026)
@@ -243,7 +244,7 @@ Ohne Forschung baut man im Modus kein Radar (die Flugabwehr seit 28.11.2026 scho
 ## Paket 5: Luftwaffe (26.11.2026)
 Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPlane`, `tickPlane`, `tickField`, `tickFighter`, `stealthLocked`), Zeichnen `drawPlane` in `src/06_view.js`. Zahlen in `G.LANG` (`fieldCost`, `airR`, `planeSpeed`, `planeCost`, `stealth*`, `recon*`).
 
-- **Flugplatz** (Taste `9` in der Bauleiste, 2M, Forschung «Flugplatz»): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 500 Felder der Erde (bis 29.11.2026 250), wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
+- **Flugplatz** (Taste `9` in der Bauleiste, 2M, seit 25.12.2026 ohne Forschung): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 500 Felder der Erde (bis 29.11.2026 250), wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
 - **Flugzeuge fliegen selbst** hin und zurück (`tickPlane`); niemand steuert sie. Nach der Landung braucht der Flugplatz den Hin- und Rückflug plus 20 s, bis derselbe Platz wieder startet. Fällt der Flugplatz, ist das Flugzeug bei der Rückkehr weg.
 - **Bomber** (Waffenleiste `9`, 600K, Forschung «Bomber»): wirft am Ziel eine Streubombe (Truppen, kein Land, keine Gebäude), oder Sprengbomben gegen Gebäude (seit 27.11.2026, A4). Auf ihn schiesst nur die Raketenabwehr ab Stufe 3, sobald sie ihn in Reichweite hat, dazu Abwehrschiffe und Abfangjäger (seit 27.11.2026; vorher die kleine Flugabwehr).
 - **Tarnbomber** (Waffenleiste `0`, 2M plus der Preis der Bombe, Forschung «Tarnbomber», erst ab Minute 30): trägt eine Atombombe, mit der Forschung «Wasserstoffbombe» eine Wasserstoffbombe (feste Nutzlast). Wirkt wie die Bombe aus dem Silo, auf Truppen und Gebäude, mit Ächtung. Reicht doppelt so weit wie der Flugplatz. **Schutz gegen das Abschiessen** (deine Vorgabe: nicht von einer Flugabwehr der Stufe 2 sofort weg):
@@ -253,11 +254,11 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
   - So überfliegt er Mauern aus Flugabwehr; nur eine Flugabwehr direkt beim Ziel trifft ihn noch, meist auf dem Rückweg.
   - Auf der Karte sehen ihn andere nur im Kreis eines eigenen Radars mit «Tarnung erkennen» (Aufklärung 3).
 - **Aufklärungsflugzeug** (Waffenleiste, ohne Taste, 200K, Forschung Aufklärung 2): deckt um sein Ziel 40 Felder eine Minute lang auf (`recon`).
-- **Abfangjäger** (Forschung «Abfangjäger»): Ein Flugplatz schickt von selbst einen Jäger gegen feindliche Bomber und Marschflugkörper (und die anderen tief fliegenden Waffen) in seiner Reichweite; der Jäger holt sie ein, schiesst sie ab und fliegt zurück, dann 15 s Pause für diesen Platz.
+- **Abfangjäger** (seit 25.12.2026 ohne Forschung: ab Stufe 3 des Flugplatzes, `jagdFrom`; ab Stufe 5 auch gegen Kurzstreckenraketen, `srbmFrom`, wenn der Jäger sie vor dem Einschlag trifft, `canStop`; ein Träger zählt wie Stufe 3): Ein Flugplatz schickt von selbst einen Jäger gegen feindliche Bomber und Marschflugkörper (und die anderen tief fliegenden Waffen) in seiner Reichweite; der Jäger holt sie ein, schiesst sie ab und fliegt zurück, dann 15 s Pause für diesen Platz.
   - **Gegen Bomber** (wieder seit 26.12.2026): nur, wenn der Bomber nahe vorbeifliegt. Der Umkreis ist 0.35 der Reichweite des Flugplatzes (`fighterR`), der gelbe Ring um den ausgewählten Flugplatz. Der Jäger startet, wenn er den Bomber mit seiner Geschwindigkeit innerhalb dieses Umkreises treffen kann (`canCatch`), hin oder auf dem Heimweg. Er fliegt zum Treffpunkt und schiesst aus 5 Feldern (`fighterShot`); der Bomber stürzt ab. Ein Jäger pro Bomber. Tarnbomber und Aufklärer lässt er in Ruhe.
 - **Luftbrücke** (Luftwaffe 3): Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht.
 - **Warthog** (Heer 3) gilt jetzt im Umkreis eines eigenen Flugplatzes: Angriffe dort verlieren 15 % weniger.
-- Forschung Luftwaffe: 1 Flugplatz, 2 Abfangjäger, 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
+- Forschung Luftwaffe: 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Flugplatz und Abfangjäger brauchen seit 25.12.2026 keine Forschung mehr. Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
 - Szenen 131 (Luftwaffe) und 132 (Tarnbomber).
 
 ## Paket 6: Marine (26.11.2026)
@@ -289,7 +290,7 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
   - Zerstörer: 2 Schnelle Zerstörer (× 1.25), 3 Sonar, 4 Flugabwehr an Bord (schiesst Bomber und Marschflugkörper in Geschützweite ab).
   - Schlachtschiff: 2 Panzerung (× 1.3), 3 Weitreichende Geschütze (× 1.3), 4 Schwere Granaten (× 1.3).
   - U-Boot: 1 U-Boot, 2 Seeminen, 3 Leise U-Boote, 4 Stärkere Torpedos (× 1.5).
-  - 4 Flugzeugträger (braucht Flugplatz und Schnelle Zerstörer), 5 Geleitschutz.
+  - 4 Flugzeugträger (braucht Schnelle Zerstörer), 5 Geleitschutz.
 - Szene 133 (Marine).
 
 ### 6b. Flotte (27.11.2026)
@@ -553,7 +554,7 @@ Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breite
 
 ## Krieg kostet Gold (16.12.2026, Plan 4 Schritt 1)
 Wunsch aus dem Gespräch: Truppen wachsen gratis nach, darum ist Angreifen immer die einfachste Lösung. Jetzt kostet der Krieg selbst.
-- Ein laufender Angriff auf ein Reich kostet 80 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
+- Ein laufender Angriff auf ein Reich kostet 100 Gold pro 1000 Truppen (wie angezeigt) und Sekunde (bis 25.12.2026: 80, bis 17.12.2026: 50), gegen Bots die Hälfte, freies Land nichts (`G.LANG.warGold`, `warBot`, `G.warCost`, `warPay`). Ohne Gold schrumpft der Angriff um 5 % pro Sekunde (`warStarve`).
 - Beute: Wer ein Reich ganz erobert, bekommt nur das Gold, das es noch hat (bei Bots und Spielern die Hälfte), keine Prämie pro Feld mehr (`bounty` gibt 0; zuerst ein Drittel davon, seit 16.12.2026 Szene 232 nichts). Land bringt kein Gold: Am 16.12.2026 brachte es zuerst 0,09 · Felder^0,75 pro Tick; am selben Tag wieder entfernt (Szene 230), weil es die Kosten des Kriegs nur ausgleichen würde.
 - Nationen schicken nur, was sie 30 Sekunden lang bezahlen können (`G.AI_WAR_SECS`).
 - Oben links über der Rangliste: was die Angriffe gerade kosten (zählt weiter, wenn man innert 20 s wieder angreift, sonst beginnt es neu) und «Kriegskosten gesamt»; dieselbe Summe im Endfenster.
@@ -588,6 +589,8 @@ Was gilt: Städte sind für Truppen da (300 000 Limit pro Stufe), Gold bringen s
 - Szene «Änderungen» 231; Zahlen und Messung in `doku/plan-4-wirtschaft.md`.
 
 **17.12.2026, Szene 235:** alles × 1,5 (Wunsch: Fabriken, Häfen und Flugplätze sollen mehr bringen). `railGold` 2.25, `tradeGold` 1.875, `cargoGold` 6.3, `fabGold` 6 statt 4. Gemessen mit `test/lohnt.js`: Fabrik + Stadt 3 830 Gold/s (1,1 min), 2 Fabriken + Stadt 9 930 (0,8 min), Fabrik + Stadt 5 8 570 (5,8 min), Hafen 3 mit Partner 330 Felder weg 6 650 (2,2 min), Hafen 8 mit Partner 650 Felder weg 19 800 (4,9 min), Flugplatz 1 9 100 (3,7 min), Flugplatz 3 15 800 (8,5 min).
+
+**25.12.2026, Szene 275:** Handel × 1,25: `railGold` 2.8, `tradeGold` 2.35, `cargoGold` 7.9, `fabGold` bleibt 6. Gemessen: Fabrik + Stadt 4 740 Gold/s (0,9 min), 2 Fabriken + Stadt 12 320 (0,7 min), Hafen 3 mit Partner 330 Felder weg 8 340 (1,7 min), Hafen 8 mit Partner 650 Felder weg 24 800 (3,9 min), Flugplatz 1 11 400 (2,9 min), Flugplatz 3 19 800 (6,7 min).
 
 ## Umbau 24.12.2026: teurer, langsamer, mehr Plan
 Wunsch Lenno: weniger truppenlastig, alles teurer und nach oben steigend, kleinere Reiche, Kriege nur früh oder lange geplant. Ideen aus anderen Spielen: steigende Preise pro Stadt (Civilization, Stellaris), Vorbereitung eines Angriffs (Hearts of Iron). Zahlen in `G.LANG` (`src/03_game.js`), Rechnung in `src/04c_lang.js` (`langRamp`, `langGross`, `warMul`, `warCost`).
