@@ -101,7 +101,7 @@ Im klassischen Spiel gibt jede Stufe einer Flugabwehr einen Abfangschuss mehr: E
 
 - **Abnehmender Schutz:** Steht eine eigene Flugabwehr derselben Art schon in Reichweite, lädt die neuere halb so schnell nach, bei zwei älteren ein Viertel so schnell und so weiter (`abmStack` 0.5). Gerechnet nur, wenn eine gebaut, zerstört oder erobert wird (`samSig`).
 - Bauleiste: Die Zahl auf der Flugabwehr zeigt die Abwehrschüsse dieser Art zusammen. Auf der Karte ist die Raketenabwehr ein Sechseck mit zwei Raketen, die kleine bleibt die Raute.
-- Nationen bauen im Modus zuerst eine Raketenabwehr, dann eine kleine.
+- Nationen bauen im Modus zuerst eine Raketenabwehr, dann eine kleine. Mit «Rework» planen sie alles anders (`AI.prototype.plan`, `doku/aenderungen.md`, Szene 284): Flugabwehr früh, Raketenabwehr erst 5 Minuten vor den Atomwaffen.
 - Szene 124.
 
 ## 1f. Bomben auf Städte, Evakuieren, Schutzräume (26.11.2026)

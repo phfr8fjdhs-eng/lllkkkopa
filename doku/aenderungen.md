@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Nationen geben ihr Gold klüger aus (25.12.2026, Szene 284, nur mit «Rework»)
+Lenno: «Sie sollen ihr Geld ausgeben und nicht dumm: Flugzeugträger und all diese Features, nicht einfach 100 Schlachtschiffe oder 100 Städte, auch mehr upgraden.» Preise, Einkommen, Beute und Bots sind unverändert.
+- **Plan** (`AI.prototype.plan` in `src/05_ai.js`, Zahlen `G.AI_PLAN`): Bei jedem Zug wägt die Nation ab: Wie sehr will sie eine Art (`want`), wie viel hat sie davon, was kostet das Nächste. Sie spart auf das, was sie am meisten will, höchstens 4 Minuten Einkommen lang (Träger und Atombombe 12). Im Krieg bleibt eine Kasse für Truppen und Raketen.
+- **Fünf Vorlieben** (`lean`, zufällig pro Nation): Land, Meer, Luft, Raketen, Handel.
+- **Neu gebaut werden** Träger, Radar, Schutzräume, Fabrikstufen, höhere Flugabwehr und Flugplätze. Neue Gebäude gibt es erst, wenn die alten ausgebaut sind. Nationen für Meer und Luft halten bis zum ersten Träger eine kleine Flotte, weil jedes Schiff das nächste teurer macht.
+- **Flotte** (`fleet`): Das schwerste Schiff führt, die anderen folgen, ein Zerstörer bleibt daheim, U-Boote jagen allein. Im Krieg fährt sie vor den nächsten Hafen des Gegners, wenn sie nicht klar schwächer ist.
+- **Schläge aus der Ferne** (`blows`): Bomber, Kurzstreckenrakete und Marschflugkörper gemischt, bis zu drei zugleich. Auch über das Meer, aber nur gegen ein Reich, mit dem schon Krieg ist.
+- **Gemessen** (`test/land.js`, Erde, Minute 44): alle Nationen zusammen, Startwert 5. Vorher: Träger 0, Radar 0, Flugplätze 64 (Stufen 81), Flugabwehr 55, Silos 86 (Stufen 141), Städte 687 (Stufen 912), Fabriken 292, Häfen 271 (Stufen 570), Gold in der Mitte 1.58 Mio., Top 5 mit 32.6 % Land. Nachher: Träger 30, Radar 91, Flugplätze 127 (Stufen 202), Flugabwehr 117 (Stufen 131), Silos 109 (Stufen 137), Städte 498 (Stufen 1078), Fabriken 295 (Stufen 503), Häfen 290 (Stufen 384), Gold in der Mitte 1.70 Mio., Top 5 mit 32.5 % Land. Das Gold in der Mitte sinkt also nicht: Es ist jetzt etwa eine Minute Einkommen, mit der sie auf ein Silo, einen Flugplatz oder einen Träger sparen. Teure Preise zwingen dazu.
+
 ## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
 Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
 - **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).

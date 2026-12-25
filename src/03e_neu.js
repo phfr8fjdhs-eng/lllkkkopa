@@ -228,6 +228,16 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 284, date: '25.12.2026', title: 'Pixel-Version: Nationen geben ihr Gold klüger aus', lang: true, rework: true, pixel: true, fog: false,
+      text: 'Mit «Rework» planen Nationen, was sie bauen: Sie wägen ab, was ihnen fehlt, sparen auf ein grosses Ziel und bauen öfter aus. Statt vieler gleicher Städte und Schiffe gibt es Flugplätze, Radar, Flugabwehr, U-Boote und ab Minute 30 Träger. Ihre Schiffe fahren zusammen, im Krieg vor deine Häfen. Jede Nation hat eine Vorliebe: Land, Meer, Luft, Raketen oder Handel. Hier liebt Selvia im Süden das Meer. Schau zu, was sie baut.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 30000000, build: [[UT.CITY, 60, 24, 8], [UT.CITY, 230, 24, 6], [UT.PORT, 150, 43, 4], [UT.SAM, 90, 24, 2]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 12000000, ai: true, build: [[UT.CITY, 80, 178, 4], [UT.CITY, 210, 178, 3], [UT.PORT, 150, 157, 2]] }],
+      allow: ALL, quest: none, cam: [150, 100, 2],
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; const a = Q.foe[0].ai; a.lean = 1; a.skip = {}; }]],
+      loop: [3, 10, function (Q) { const p = Q.foe[0], a = p.ai; if (p.gold < 12e6) { p.gold += 4e6; a.purseG += 4e6; } a.foe = Q.me.id; a.foeT = Q.g.ticks; }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },

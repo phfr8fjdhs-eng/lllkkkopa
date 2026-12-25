@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  284: (g) => { const p = g.lv.foes[0], n = [0, 0, 0, 0]; for (const u of p.units) if (u.type === UT.WARSHIP) n[u.cls]++; return n[3] === 1 && n[0] >= 1 && p.units.some((u) => u.fol); },   // (25.12.2026: a nation with a plan has a carrier and a ship that goes with it)
   283: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)
   282: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 60) s.on = 1; else if (s.on && !o) s.off = 1; return !!s.off; },   // (25.12.2026: cut off, a wedge goes home, test/keil.js)
   281: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path && u.path.length > 180),   // (25.12.2026: a long way, shown calmer; on the page only, test/fahrt.js)

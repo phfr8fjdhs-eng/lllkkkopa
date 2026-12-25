@@ -5736,6 +5736,16 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 284, date: '25.12.2026', title: 'Pixel-Version: Nationen geben ihr Gold klüger aus', lang: true, rework: true, pixel: true, fog: false,
+      text: 'Mit «Rework» planen Nationen, was sie bauen: Sie wägen ab, was ihnen fehlt, sparen auf ein grosses Ziel und bauen öfter aus. Statt vieler gleicher Städte und Schiffe gibt es Flugplätze, Radar, Flugabwehr, U-Boote und ab Minute 30 Träger. Ihre Schiffe fahren zusammen, im Krieg vor deine Häfen. Jede Nation hat eine Vorliebe: Land, Meer, Luft, Raketen oder Handel. Hier liebt Selvia im Süden das Meer. Schau zu, was sie baut.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 30000000, build: [[UT.CITY, 60, 24, 8], [UT.CITY, 230, 24, 6], [UT.PORT, 150, 43, 4], [UT.SAM, 90, 24, 2]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 12000000, ai: true, build: [[UT.CITY, 80, 178, 4], [UT.CITY, 210, 178, 3], [UT.PORT, 150, 157, 2]] }],
+      allow: ALL, quest: none, cam: [150, 100, 2],
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; const a = Q.foe[0].ai; a.lean = 1; a.skip = {}; }]],
+      loop: [3, 10, function (Q) { const p = Q.foe[0], a = p.ai; if (p.gold < 12e6) { p.gold += 4e6; a.purseG += 4e6; } a.foe = Q.me.id; a.foeT = Q.g.ticks; }]
+    },
+    {
       n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
       text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
       map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
@@ -11517,6 +11527,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (nb.tn) { this.send(null); if (r.chance(2)) return; }
     const list = [];
     for (const id of nb.ids) { const q = g.players[id]; if (q.alive) list.push(q); }
+    if (g.rework) this.fleet();
     if (!list.length) { this.overseas(); return; }
     if (r.chance(18)) { this.boat(); return; }
     if (r.chance(20)) {
@@ -11526,6 +11537,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     this.hit = null;
     const target = this.choose(list);
     if (!target) { this.overseas(); return; }
+    if (g.rework && target.type !== PT.BOT) { this.foe = target.id; this.foeT = g.ticks; }
     if (this.hit) { this.strikeBack(this.hit); if (g.lang) this.langStrike(this.hit.a); return; }
     // «Langes Spiel», plan 4 step 2: a realm is weakened from afar first (spy, cruise missiles,
     // bombers), the troops follow G.AI_PREP ticks after it was first picked, if there is anything
@@ -11575,6 +11587,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const g = this.g, p = this.p, r = g.rng, T = g.ticks, L = G.LANG;
     if (!q || !q.alive || q.type === PT.BOT || g.friendly(p, q) || !g.mayWar(p, q) || T < g.immuneUntil || T < (this.strikeAt || 0)) return false;
     this.strikeAt = T + G.AI_STRIKE + r.int(0, G.AI_STRIKE);
+    if (g.rework) return this.blows(q);
     if (!g.knows(p, q) && p.gold >= L.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
     if (g.has(p, 'luft4') && p.gold >= g.cost(p, UT.BOMBER) * 1.5) {
       const t = this.strikeTile(q);
@@ -11742,10 +11755,25 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
 
   // ---------- building ----------
+  // a defence post behind the front of a heavy attack
+  AI.prototype.post = function () {
+    const g = this.g, p = this.p;
+    if (p.cnt[UT.DEFENSE] < (g.rework ? 5 : 3) && p.gold >= g.cost(p, UT.DEFENSE)) {
+      let worst = null;
+      for (const a of p.inc) if (a.active && a.troops > p.troops * 0.25 && (!worst || a.troops > worst.troops)) worst = a;
+      if (worst) {
+        // not on the border itself (it fell at once): a little way inland, towards the middle of the
+        // realm, about two radii (measured: 83 % of the posts fell within 30 s, now 57 %) (28.11.2026)
+        const f = this.frontTile(worst.a), t = f >= 0 ? this.inland(f, Math.round(g.R.defense * 2)) : -1;
+        if (t >= 0) g.build(p, UT.DEFENSE, t);
+      }
+    }
+  };
   AI.prototype.construct = function () {
     const g = this.g, p = this.p, r = g.rng, c = p.cnt, d = g.opts.difficulty;
     const can = function (t, margin) { return p.gold >= g.cost(p, t) * (margin || 1); };
     if (g.res && g.digAuto(p)) return;              // version «Rohstoffe»: a nation works its deposits too
+    if (g.rework) { this.post(); this.plan(); return; }   // «Rework»: it spends by a plan (below)
     // «Langes Spiel»: airfields are silos of class 1 and do not count as silos here
     const fields = g.lang ? p.units.filter(function (u) { return u.type === UT.SILO && u.cls === 1; }).length : 0;
     let fieldLv = 0;   // (c counts levels: an airfield may have more than one, 25.12.2026)
@@ -11817,16 +11845,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       const t = this.coastTile();
       if (t >= 0 && g.build(p, UT.PORT, t)) return;
     }
-    if (c[UT.DEFENSE] < 3 && can(UT.DEFENSE)) {
-      let worst = null;
-      for (const a of p.inc) if (a.active && a.troops > p.troops * 0.25 && (!worst || a.troops > worst.troops)) worst = a;
-      if (worst) {
-        // not on the border itself (it fell at once): a little way inland, towards the middle of the
-        // realm, about two radii (measured: 83 % of the posts fell within 30 s, now 57 %) (28.11.2026)
-        const f = this.frontTile(worst.a), t = f >= 0 ? this.inland(f, Math.round(g.R.defense * 2)) : -1;
-        if (t >= 0) g.build(p, UT.DEFENSE, t);
-      }
-    }
+    this.post();
     // a richer economy: now and then a level more for a port or a city, the lowest first and ports
     // before cities (a port's level brings the larger merchants, see G.HAFEN). Until 23.11.2026
     // nations never raised a port above level 1, so their trade never grew.
@@ -11839,6 +11858,184 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       if (best && p.gold >= g.upCost(p, best) * 1.3 && g.upgrade(p, best)) return;
     }
+  };
+
+  // ---------- «Rework»: spending with a plan (25.12.2026, Lenno: «they should spend their money and not be stupid: carriers
+  // and all the other things, not simply a hundred battleships or a hundred cities, upgrade more») ----------
+  // Every turn the nation weighs all it could buy: how much it wants of a kind (w), how much of it it has (n) and
+  // what the next one costs now: w / (n + 1) / price^0.7. So the kinds stay in proportion, whatever gets dear waits, and
+  // it saves for the one thing it wants most, if that is within G.AI_PLAN.save minutes of income. Each nation leans one way.
+  G.AI_PLAN = {
+    want: { city: 14, fab: 7, port: 5, silo: 1.6, field: 1.6, flak: 1.6, abm: 1, radar: 0.5, shelter: 0.5, dest: 1.1, battle: 0.9, sub: 1.4, carrier: 2, atom: 0.5 },
+    lean: [
+      { city: 1.2, flak: 1.5, shelter: 1.5 },                                    // the land
+      { port: 1.4, dest: 1.8, battle: 2, sub: 1.5, carrier: 2.5 },               // the sea
+      { field: 2.5, carrier: 1.6, radar: 1.5 },                                  // the air
+      { silo: 2.5, sub: 1.4, abm: 1.5, atom: 2 },                                // missiles
+      { port: 1.8, fab: 1.5, dest: 1.4 }                                         // trade
+    ],
+    econ: [0.5, 0.75, 1, 1.2],    // cities, factories, ports by difficulty
+    save: 4, saveBig: 12,         // minutes of income it saves for one thing; for a carrier or an atom bomb
+    upkeep: 0.2, fleet: 14
+  };
+  const ARMS = { silo: 1, field: 1, flak: 1, abm: 1, dest: 1, battle: 1, sub: 1, carrier: 1, atom: 1 };
+  AI.prototype.atWar = function () {
+    const q = this.foe ? this.g.players[this.foe] : null;
+    return q && q.alive && this.g.ticks - this.foeT < 900 && !this.g.friendly(this.p, q) && !this.g.truce(this.p, q) ? q : null;
+  };
+  // income in gold a minute, as seen on the purse from turn to turn (what a war eats is already gone)
+  AI.prototype.purse = function () {
+    const p = this.p, T = this.g.ticks, least = this.g.goldRate(p) * 600;
+    if (this.purseT !== undefined && T > this.purseT) this.incR += ((p.gold - this.purseG) / (T - this.purseT) * 600 - this.incR) * 0.05;
+    else this.incR = least;
+    this.inc = Math.max(least, this.incR);
+    this.purseT = T; this.purseG = p.gold;
+  };
+  // the next one of a building: a new one while there are few and the old ones are raised, else a level for the lowest
+  AI.prototype.grow = function (list, max, price, place, type, cls) {
+    const g = this.g, p = this.p;
+    let lv = 0, low = null, lc = Infinity;
+    for (const u of list) {
+      lv += u.level;
+      if (!g.canUpgrade(p, u)) continue;
+      const k = g.upCost(p, u); if (k < lc) { lc = k; low = u; }
+    }
+    const fresh = list.length < max && list.length <= lv / Math.max(1, list.length) * 1.5;
+    if (!fresh && !low) return null;
+    return { n: lv, cost: fresh ? price : lc, go: function () { if (!fresh) return g.upgrade(p, low); const t = place(); return t >= 0 && !!g.build(p, type, t, cls); } };
+  };
+  // beside the best of the own buildings that no air defence of this kind stands near
+  AI.prototype.guardTile = function (have) {
+    const g = this.g, r2 = 900 * g.S * g.S * 4;
+    let best = null, bs = 0;
+    for (const u of this.p.units) {
+      if (!u.built || (u.type !== UT.CITY && u.type !== UT.SILO && u.type !== UT.FACTORY && u.type !== UT.PORT)) continue;
+      let s = u.level * (u.type === UT.CITY ? 1.5 : u.type === UT.SILO ? 2 : 1);
+      for (const v of have) if ((v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) < r2) s *= 0.2;
+      if (s > bs) { bs = s; best = u; }
+    }
+    return best ? this.tileBeside(best.tile, g.R.structDist * 3) : -1;
+  };
+  AI.prototype.plan = function () {
+    const g = this.g, p = this.p, r = g.rng, T = g.ticks, L = G.LANG, P = G.AI_PLAN, d = g.opts.difficulty, self = this;
+    this.purse();
+    if (this.lean === undefined) { this.lean = r.int(0, P.lean.length); this.skip = {}; }
+    const by = { city: [], fab: [], port: [], silo: [], field: [], flak: [], abm: [], radar: [], ships: [0, 0, 0, 0, 0, 0] }, seaports = [];
+    let keep = 0, ships = 0, bare = null, shelters = 0;
+    for (const u of p.units) {
+      if (u.type === UT.CITY) { by.city.push(u); if (u.shelter) shelters++; else if (u.built && u.level >= 3 && (!bare || u.level > bare.level)) bare = u; }
+      else if (u.type === UT.FACTORY) by.fab.push(u);
+      else if (u.type === UT.PORT) { by.port.push(u); if (u.built && G.seaPort(g, u)) seaports.push(u); }
+      else if (u.type === UT.SILO) (u.cls ? by.field : by.silo).push(u);
+      else if (u.type === UT.SAM) (u.cls === 1 ? by.abm : u.cls === 2 ? by.radar : by.flak).push(u);
+      else if (u.type === UT.WARSHIP) { by.ships[u.cls || 0]++; ships++; keep += G.SHIP_CLASS[u.cls || 0].upkeep * L.shipUpkeep * 600; }
+    }
+    const war = this.atWar(), lean = P.lean[this.lean], opt = [], min = T - g.playStart, late = min > L.nukeFrom[UT.ATOM] - 3000;
+    const add = function (k, o) {
+      if (!o || self.skip[k] > T) return;
+      const w = P.want[k] * (lean[k] || 1) * (ARMS[k] ? (war ? 1.6 : 1) : war ? 0.7 : 1) * (k === 'carrier' && cvNow ? 4 : 1) * (k === 'city' || k === 'fab' || k === 'port' ? P.econ[d] : 1);
+      o.k = k; o.s = w / (o.n + 1) / Math.pow(Math.max(0.1, o.cost / 1e6), 0.7); opt.push(o);
+    };
+    const sites = Math.max(2, Math.min(10, 2 + Math.floor(Math.sqrt(p.tiles) / 60))), nc = by.city.length;
+    add('city', this.grow(by.city, sites, g.cost(p, UT.CITY), function () { return self.tileOf(p, true); }, UT.CITY));
+    if (nc) add('fab', this.grow(by.fab, Math.ceil(sites / 2), g.cost(p, UT.FACTORY), function () { const s = by.city.concat(by.port).filter(function (u) { return u.built; }); return s.length ? self.tileNear(r.pick(s).tile) : -1; }, UT.FACTORY));
+    add('port', this.grow(by.port, this.lean === 4 ? 5 : 3, g.cost(p, UT.PORT), function () { return self.coastTile(); }, UT.PORT));
+    if (nc >= 2) {
+      if (g.has(p, 'rak1')) add('silo', this.grow(by.silo, p.tiles > 1e5 ? 2 : 1, g.cost(p, UT.SILO), function () { return self.tileOf(p, true); }, UT.SILO));
+      add('field', this.grow(by.field, p.tiles > 1e5 ? 2 : 1, L.fieldCost, function () { return self.tileOf(p, true); }, UT.SILO, 1));
+      const sam = g.cost(p, UT.SAM), guard = Math.ceil(nc / 2);
+      add('flak', this.grow(by.flak, guard, sam, function () { return self.guardTile(by.flak); }, UT.SAM, 0));
+      if (late) add('abm', this.grow(by.abm, Math.ceil(guard / 2), sam * L.abmCost, function () { return self.guardTile(by.abm); }, UT.SAM, 1));
+      if (by.radar.length < 2) add('radar', { n: by.radar.length, cost: L.radarCost, go: function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); } });
+      if (bare && late && g.has(p, 'schutz')) add('shelter', { n: shelters, cost: L.shelterCost, go: function () { return g.buildShelter(p, bare.tile) === ''; } });
+    }
+    // a fleet of every kind, no larger than its ports and its income can carry
+    // (every ship makes the next dearer, a carrier most of all: a nation of the sea or the air keeps to two ships until it has its carrier)
+    const wantsCv = (this.lean === 1 || this.lean === 2) && !by.ships[3], cvNow = wantsCv && g.has(p, 'traeger');
+    this.big = false;
+    if (seaports.length && nc && ships < (wantsCv && !cvNow ? 2 : Math.min(P.fleet, 2 + 2 * seaports.length))) {
+      const base = g.cost(p, UT.WARSHIP) * (g.has(p, 'werft') ? 0.85 : 1), S = by.ships;
+      const ship = function (k, cls, tech) {
+        if (tech && !g.has(p, tech)) return;
+        if (keep + G.SHIP_CLASS[cls].upkeep * L.shipUpkeep * 600 > self.inc * P.upkeep + 40000) return;
+        add(k, { n: S[cls] * (cls === 1 || cls === 3 ? 2 : 1), cost: base * G.SHIP_CLASS[cls].cost * L.shipCost[cls], go: function () { return !!g.build(p, UT.WARSHIP, r.pick(seaports).water, cls); } });
+      };
+      if (cvNow && S[0]) ship('carrier', 3);
+      else { ship('dest', 0); ship('sub', 2, 'ub1'); if (S[0]) { ship('battle', 1); ship('carrier', 3, 'traeger'); } }
+    }
+    if (d > 0 && by.silo.length && g.has(p, 'atom') && min >= L.nukeFrom[UT.ATOM]) add('atom', { n: 2 * ((p.shot && p.shot[UT.ATOM]) | 0), cost: g.cost(p, UT.ATOM), go: function () { const q = war || self.nukeTarget(); return !!q && self.strikeFromAir(q); } });
+    opt.sort(function (a, b) { return b.s - a.s || (a.k < b.k ? -1 : 1); });
+    // what stays in the purse: a little in peace, enough for troops and missiles in a war
+    const chest = war ? Math.max(2e5, Math.min(1.5e6, this.inc * 0.4)) : Math.min(1e5, this.inc * 0.5);
+    let left = 3;
+    for (const o of opt) {
+      if (o.cost > Math.max(p.gold - chest, 0) + this.inc * (o.k === 'carrier' || o.k === 'atom' ? P.saveBig : P.save)) continue;      // out of reach for now
+      if (p.gold - chest < o.cost) { this.big = o.k === 'carrier'; break; }                                          // this one is next: save for it
+      if (!o.go()) { this.skip[o.k] = T + 600; continue; }
+      if (--left <= 0 || p.gold - chest < o.cost * 2) break;                       // the rich buy several things a turn
+    }
+    this.purseG = p.gold;
+  };
+  // Up to three blows from afar at once on q, by what it has and what reaches: bomber, short-range missile, cruise missile.
+  AI.prototype.blows = function (q) {
+    const g = this.g, p = this.p, r = g.rng;
+    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    const kinds = [];
+    if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
+    if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
+    if (g.has(p, 'rak1')) kinds.push(UT.CRUISE);
+    let done = 0;
+    for (let i = r.int(0, 3), k = 0; k < kinds.length * 2 && done < (this.big ? 1 : 3); k++, i++) {
+      const type = kinds[i % kinds.length];
+      if (p.gold < g.cost(p, type) * (1.5 + done)) continue;
+      let t = -1;
+      if (type !== UT.BOMBER && !done && r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built) { t = u.tile; break; }
+      if (t < 0) t = this.strikeTile(q);
+      if (t >= 0 && g.build(p, type, t)) done++;
+    }
+    return done > 0;
+  };
+  // The fleet sails together: the heaviest ship leads, the others go with it, one destroyer stays at home; submarines
+  // hunt alone before the enemy's ports. In a war it lies off the enemy's nearest port (a carrier only as near as its
+  // planes need), if it is not clearly the weaker one; else, and in peace, off the own ports.
+  AI.prototype.fleet = function () {
+    const g = this.g, p = this.p, W = g.W, T = g.ticks, comp = g.map.wcomp;
+    if (T < (this.fleetAt || 0) || p.cnt[UT.WARSHIP] < 1) return;
+    this.fleetAt = T + 300;
+    const own = [], subs = [], home = p.units.filter(function (u) { return u.type === UT.PORT && u.built; });
+    let lead = null;
+    const rank = function (u) { return u.cls === 3 ? 3 : u.cls === 1 ? 2 : 1; };
+    for (const u of p.units) {
+      if (u.type !== UT.WARSHIP || !u.active || u.storing || u.repair) continue;
+      if (u.cls === 2) { subs.push(u); continue; }
+      own.push(u);
+      if (!lead || rank(u) > rank(lead)) lead = u;
+    }
+    const q = this.atWar(), foe = q && g.hostile(q, p) ? q : null;
+    const near = function (list, u) {
+      let b = null, bd = Infinity;
+      for (const v of list) { if (comp[v.water] !== comp[u.tile]) continue; const e = (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y); if (e < bd) { bd = e; b = v; } }
+      return b;
+    };
+    const theirs = foe ? foe.units.filter(function (u) { return u.type === UT.PORT && u.built; }) : [];
+    const aims = this.aims || (this.aims = new Map());   // ship -> the port it was sent to
+    if (aims.size > 40) aims.clear();
+    const go = function (u, port, stand) {
+      if (!port) return;
+      const dx = port.water % W - u.x, dy = ((port.water / W) | 0) - u.y, e = Math.sqrt(dx * dx + dy * dy);
+      if (e < stand) { if (aims.has(u.id)) { aims.delete(u.id); if (u.path && u.pi < u.path.length - 1) g.moveWarship(p, u.tile, u.id); } return; }
+      if (aims.get(u.id) === port.id && u.path && u.pi < u.path.length - 1) return;      // on its way there
+      if (g.moveWarship(p, port.water, u.id)) aims.set(u.id, port.id);
+    };
+    for (const u of subs) { const t = near(theirs, u); go(u, t || near(home, u), 40 * g.S + 10); }
+    if (!lead) return;
+    const strong = foe && own.length >= 2 && own.length >= foe.cnt[UT.WARSHIP] * 0.7, t = strong ? near(theirs, lead) : null;
+    // one destroyer keeps guard at home
+    const guard = own.length >= 4 ? own.find(function (u) { return !u.cls && u !== lead; }) : null, ids = [];
+    if (guard) { if (guard.fol) guard.fol = 0; go(guard, near(home, guard), 40 * g.S + 10); }
+    for (const u of own) if (u !== lead && u !== guard && u.fol !== lead.id) ids.push(u.id);
+    go(lead, t || near(home, lead), t && lead.cls === 3 ? g.airRange(lead) * 0.7 : 40 * g.S + 10);
+    if (ids.length) g.followShip(p, ids, lead.id);
   };
 
   // ---------- going to sea ----------
@@ -11971,6 +12168,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   AI.prototype.overseas = function () {
     const g = this.g, p = this.p, r = g.rng;
     const q = this.rival();
+    if (g.rework) {   // at war already: also from afar
+      const e = this.atWar() || q;
+      if (e && g.hostile(p, e)) { if (e === q) { this.foe = q.id; this.foeT = g.ticks; } this.langStrike(e); }
+    }
     if (!q) { if (r.chance(4)) this.boat(); return; }
     if (p.boats >= 2 || !r.chance(2) || p.troops / g.maxTroops(p) < this.trigger * 0.8) return;
     if (this.seaCap(q, 1) < 1) { if (r.chance(3)) this.boat(); return; }   // a person across the water gets a rest

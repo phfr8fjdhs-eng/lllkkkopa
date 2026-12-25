@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 284 | 25.12. | Pixel-Version: Nationen geben ihr Gold klüger aus | Selvia im Süden liebt das Meer: Sie baut einen Träger, Zerstörer, U-Boote, Radar und baut ihre Städte aus |
 | 283 | 25.12. | Pixel-Version: Land behält seine Farbe auch ohne «Rework» | Varnholm und Brenna im Nebel; beim Zoomen bleiben ihre Farben auf jeder Stufe |
 | 282 | 25.12. | Der Keil ist dünner und bleibt nicht mehr hängen | Ein Keil gegen Varnholm, zwei Stücke breit; nach 12 s wird er abgeschnitten, die Truppen kommen zurück und der Pfeil verschwindet |
 | 281 | 25.12. | Pixel-Version: Transportschiffe fahren ruhiger | Alle 25 s ein Boot von Tunesien übers Meer; es zieht eine ruhige Linie |

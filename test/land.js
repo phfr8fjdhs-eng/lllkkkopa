@@ -88,7 +88,7 @@ async function gray(b64) {
   src2('tickTrade', 'trade'); src2('tickCargo', 'trade'); src2('tickTrain', 'rail'); src2('tickDelivery', 'rail');
   const first = {}, t0 = Date.now();
   let deadSeen = new Set(), launches = {};
-  const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type <= UT.MIRV) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
+  const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type !== UT.MINE && u.type !== UT.CARGO && u.type !== UT.WARHEAD) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
   console.log('Land ' + den + ' Felder, ' + g.players.filter((p) => p && p.type === PT.BOT).length + ' Bots, ' + (real.length - 1) + ' Nationen, Startwert ' + SEED + (process.env.SETS ? ' ' + process.env.SETS : '') + (process.env.PATCH ? ' ' + process.env.PATCH : ''));
   const M0 = () => (g.ticks - g.playStart) / 600;
   let line = 1;
@@ -109,6 +109,14 @@ async function gray(b64) {
     const sum = (l) => l.reduce((s, p) => s + p.tiles, 0), gold = nat.map((p) => p.gold).sort((a, b) => a - b), h = g.human;
     const span = m < 2 ? 1 : m <= 6 ? 1 : m <= 12 ? 2 : 4;
     console.log(`Min ${String(m).padStart(2)} | frei ${pc(den - sum(al))} % | Bots ${String(bot.length).padStart(3)} mit ${pc(sum(bot))} % | Reiche ${String(nat.length).padStart(2)} | Top 5 ${pc(sum(nat.slice(0, 5)))} % | Gold Mitte ${M(gold[gold.length >> 1])}, reichstes ${M(gold[gold.length - 1])} Mio | ${((Date.now() - t0) / 1000) | 0} s`);
+    { // what all nations own together, and what they fired since the last line
+      const n = {}, add = (k, v) => { n[k] = (n[k] || 0) + v; }; let far = 0, ships = 0;
+      for (const p of nat) if (p !== h) for (const u of p.units) {
+        if (u.type === UT.WARSHIP) { add(['Zerstörer', 'Schlachtschiffe', 'U-Boote', 'Träger', 'Abwehrschiffe', 'Radarschiffe'][u.cls || 0], 1); ships++; const pt = g.portNear(p, u.tile); if (!pt || Math.hypot(pt.x - u.x, pt.y - u.y) > 150 * g.S) far++; }
+        else if (u.type <= UT.CLOAK) { const k = u.type === UT.SILO && u.cls ? 'Flugplatz' : u.type === UT.SAM ? ['Flugabwehr', 'Raketenabwehr', 'Radar'][u.cls || 0] : (G.UNAME[u.type] || u.type).replace('\u00AD', ''); add(k, 1); add(k + '-Stufen', u.level); }
+      }
+      console.log('      Nationen: ' + Object.keys(n).filter((k) => !/-Stufen/.test(k)).sort((a, b) => n[b] - n[a]).map((k) => k + ' ' + n[k] + (n[k + '-Stufen'] > n[k] ? ' (Stufen ' + n[k + '-Stufen'] + ')' : '')).join(', ') + ' | Schiffe weg von daheim ' + far + '/' + ships + ' | gestartet ' + JSON.stringify(launches));
+    }
     const show = nat.slice(0, 4); if (h.alive && !show.includes(h)) show.push(h);
     for (const p of show) {
       const s = st.get(p.id), loot = (p.lootTotal || 0) - s.loot, war = (p.warSum || 0) - s.war;
@@ -119,5 +127,5 @@ async function gray(b64) {
   }
   console.log('Zuerst über … % Land: ' + JSON.stringify(first));
   dead.sort((a, b) => a - b); console.log('Reiche ausgeschieden: ' + dead.length + ', Minuten ' + dead.map((x) => x.toFixed(0)).join(' '));
-  console.log('Atomwaffen ' + JSON.stringify(launches) + ' | Befehle ' + JSON.stringify(S.orders) + ' | abgelehnt ' + JSON.stringify(S.deny));
+  console.log('Gestartet ' + JSON.stringify(launches) + ' | Befehle ' + JSON.stringify(S.orders) + ' | abgelehnt ' + JSON.stringify(S.deny));
 })().catch((e) => { console.error(e); process.exit(1); });
