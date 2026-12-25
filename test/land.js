@@ -81,7 +81,10 @@ async function gray(b64) {
 
   const den = map.landTiles, pc = (n) => (n / den * 100).toFixed(1).padStart(5), M = (v) => (v / 1e6).toFixed(2);
   const real = g.players.filter((p) => p && p.type !== PT.BOT), was = new Map(), st = new Map(), dead = [];
-  for (const p of real) st.set(p.id, { inc: 0, out: 0, war: 0, loot: 0, base: 0 });
+  for (const p of real) st.set(p.id, { inc: 0, out: 0, war: 0, loot: 0, base: 0, trade: 0, rail: 0 });
+  // trade and railway: what the functions that pay give to the owner and the partner
+  const src2 = (fn, key) => { const o = g[fn]; if (!o) return; g[fn] = function (u) { const a = u.owner, b = u.tid ? g.players[u.tid] : null, a0 = a.gold, b0 = b ? b.gold : 0, r = o.apply(this, arguments), x = st.get(a.id), y = b && b !== a && st.get(b.id); if (x && a.gold > a0) x[key] += a.gold - a0; if (y && b.gold > b0) y[key] += b.gold - b0; return r; }; };
+  src2('tickTrade', 'trade'); src2('tickCargo', 'trade'); src2('tickTrain', 'rail'); src2('tickDelivery', 'rail');
   const first = {}, t0 = Date.now();
   let deadSeen = new Set(), launches = {};
   const addU = g.addUnit; g.addUnit = function (u) { if (u.type >= UT.ATOM && u.type <= UT.MIRV) launches[G.UNAME[u.type]] = (launches[G.UNAME[u.type]] || 0) + 1; return addU.apply(this, arguments); };
@@ -108,9 +111,9 @@ async function gray(b64) {
     const show = nat.slice(0, 4); if (h.alive && !show.includes(h)) show.push(h);
     for (const p of show) {
       const s = st.get(p.id), loot = (p.lootTotal || 0) - s.loot, war = (p.warSum || 0) - s.war;
-      console.log(`      ${(p.name + (p === h ? ' *' : '')).slice(0, 18).padEnd(18)} ${pc(p.tiles)} % Gold ${M(p.gold).padStart(7)} | pro Min +${M(s.inc / span)} (Grund ${M(s.base / span)}, Beute ${M(loot / span)}) −${M(s.out / span)} (Krieg ${M(war / span)}) | Truppen ${(p.troops / 1e4).toFixed(0)}K von ${(g.maxTroops(p) / 1e4).toFixed(0)}K | St ${p.cityLv} Fa ${p.cnt[UT.FACTORY]} Ha ${p.cnt[UT.PORT]} Schiffe ${p.cnt[UT.WARSHIP]} Forsch ${G.TECH.filter((t) => g.has(p, t.id)).length}`);
+      console.log(`      ${(p.name + (p === h ? ' *' : '')).slice(0, 18).padEnd(18)} ${pc(p.tiles)} % Gold ${M(p.gold).padStart(7)} | pro Min +${M(s.inc / span)} (Grund ${M(s.base / span)}, Beute ${M(loot / span)}, Handel ${M(s.trade / span)}, Bahn ${M(s.rail / span)}) −${M(s.out / span)} (Krieg ${M(war / span)}) | Truppen ${(p.troops / 1e4).toFixed(0)}K von ${(g.maxTroops(p) / 1e4).toFixed(0)}K | St ${p.cityLv} Fa ${p.cnt[UT.FACTORY]} Ha ${p.cnt[UT.PORT]} Schiffe ${p.cnt[UT.WARSHIP]} Forsch ${G.TECH.filter((t) => g.has(p, t.id)).length}`);
     }
-    for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
+    for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = s.trade = s.rail = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
     if (g.winner) { console.log('Sieger ' + g.winner.name + ' nach ' + M0().toFixed(1) + ' min'); break; }
   }
   console.log('Zuerst über … % Land: ' + JSON.stringify(first));
