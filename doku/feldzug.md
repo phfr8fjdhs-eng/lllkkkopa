@@ -41,7 +41,7 @@ Gedanken dazu:
 - 11: Jede Flugabwehr hat eine Abwehrrakete und sieht Marschflugkörper erst auf halber Reichweite. Zwei Schüsse aufs selbe Ziel, von vorne nach hinten.
 
 ## Levels 12–21: Können (geplant, noch nicht gebaut)
-Keine Hilfen mehr, alles freigeschaltet: 12 Blitzkrieg, 13 Zwei Fronten, 14 Inselhüpfen, 15 Tarnung (Arsenal), 16 Kalter Krieg, 17 Kessel, 18 Wirtschaftswunder, 19 Atomwinter, 20 Verrat, 21 Imperium (Endgegner, ab 30 Sternen).
+Keine Hilfen mehr, alles freigeschaltet: 12 Blitzkrieg, 13 Zwei Fronten, 14 Inselhüpfen, 15 Tarnung (der Tarnturm ist seit 25.12.2026 weg, neue Idee nötig), 16 Kalter Krieg, 17 Kessel, 18 Wirtschaftswunder, 19 Atomwinter, 20 Verrat, 21 Imperium (Endgegner, ab 30 Sternen).
 
 ## Technik
 - `src/03d_level.js`: die Levels als Daten (`G.LEVELS`), Karten aus Formen (`G.levelMap`: Kreis, Rechteck, Linie mit ausgefransten Rändern), Aufbau (`levelSetup`: Spieler, Land, fertige Gebäude), Quest-Prüfung und Drehbuch (`levelTick`, alle 5 Ticks). Alles läuft in der Simulation und liest nur den Spielstand, gibt also auf jedem Gerät dasselbe Ergebnis. Am Ende meldet das Spiel `{ k: 'quest', win, stars, secs, why }`.

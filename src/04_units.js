@@ -2,7 +2,7 @@
   'use strict';
   const Math = G.M;   // same results on every device, see 00_util.js
   const Game = G.Game, UT = G.UT, PT = G.PT, fmt = G.fmt;
-  const BUILD_TICKS = [20, 50, 50, 100, 300, 20, 60];   // city, defence post, port, silo, air defence, factory, cloaking tower
+  const BUILD_TICKS = [20, 50, 50, 100, 300, 20];   // city, defence post, port, silo, air defence, factory
   G.BUILD_TICKS = BUILD_TICKS;
   G.WARSHIP_CAPTURE = false;
   // Classes of warship (23.11.2026; `u.cls`). range in OpenFront's tiles (x S), rate in ticks
@@ -45,8 +45,8 @@
   };
   G.MAX_LEVEL = 100;
   G.SILO_RELOAD = 270;   // ticks a silo slot needs to reload after a launch (27 s, 3x OpenFront's 9 s)
-  // Every building but the cloaking tower can be upgraded up to level 100.
-  G.maxLevel = function (type) { return type === UT.CLOAK ? 1 : G.MAX_LEVEL; };   // the cloaking tower has no levels: its reach stays small
+  // Every building can be upgraded up to level 100.
+  G.maxLevel = function () { return G.MAX_LEVEL; };
 
   // Price of the next one of a kind. As in OpenFront every level of a building counts like a
   // building of its own, so an upgrade costs what the next new one would (cities: 125K, 250K,
@@ -60,13 +60,11 @@
       case UT.DEFENSE: return Math.min(250000, (c + 1) * 50000);
       case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, c)) : 3e6;   // 3x OpenFront (1M), deliberate
       case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6) * (this.lang ? Math.pow(G.LANG.samUp, Math.max(0, c - 1)) : 1);
-      case UT.CLOAK: return Math.min(500000, 150000 + c * 100000);   // Arsenal mode only, ours
       case UT.WARSHIP: return Math.min(this.lang ? 5e6 : 1e6, (c + 1) * 250000);
       case UT.ATOM: return Math.round(750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
       case UT.CRUISE: return this.lang ? Math.round(350000 * G.LANG.arsUp * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
       case UT.HYDRO: return Math.round(5e6 * (this.lang ? G.LANG.nukeCost[UT.HYDRO] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
       case UT.MIRV: return (25e6 + 15e6 * (this.mirvs || 0)) * (this.lang ? G.LANG.nukeCost[UT.MIRV] : 1);   // every MIRV launched in this game makes the next one dearer
-      case UT.LASER: return 600000;
       case UT.CLUSTER: case UT.BUNKER: case UT.THERMO: case UT.SRBM: return G.LANG.price[type];
       case UT.BOMBER: case UT.STEALTH: case UT.RECON: return G.LANG.planeCost[type];
     }
@@ -81,7 +79,6 @@
   Game.prototype.setPos = function (u, tile) { u.tile = tile; u.x = tile % this.W; u.y = (tile / this.W) | 0; };
   Game.prototype.addUnit = function (u) {
     this.units.push(u); u.owner.units.push(u); u.owner.cnt[u.type] += u.level;
-    if (u.type <= UT.CLOAK) this.cloakOk = false;
     if (u.type <= UT.CLOAK) this.structAt.set(u.tile, u);
     else if (u.type === UT.TRANSPORT) u.owner.boats++;
     else if (u.type === UT.TRADE) this.tradeCount++;
@@ -96,7 +93,7 @@
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level;
     if (u.type <= UT.CLOAK) {
-      this.structAt.delete(u.tile); this.cloakOk = false;
+      this.structAt.delete(u.tile);
       if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
       if (u.built) {
         if (u.type === UT.CITY) o.cityLv -= u.level;
@@ -111,7 +108,6 @@
   Game.prototype.captureUnit = function (u, np) {
     const o = u.owner;
     if (o === np) return;
-    this.cloakOk = false;
     if (!u.built) { this.removeUnit(u); return; }
     // A defence post falls with the ground it stands on: as in OpenFront it is torn down, not
     // taken over (every other building changes hands).
@@ -133,56 +129,11 @@
     // at the bottom right after every city, said nothing new)
     if (o === this.human) this.say(G.UNAME[u.type] + ' an ' + np.name + ' verloren', 'bad');
   };
-  // ---------- cloaking tower (Arsenal mode) ----------
-  G.CLOAK_COVER = 3;   // buildings a cloaking tower hides besides itself
-  // A finished cloaking tower hides itself and up to G.CLOAK_COVER of its owner's nearest buildings
-  // within R.cloak from everyone but the owner and the owner's allies. A hidden building shows up for a player once
-  // that player holds land within R.reveal of it. Derived from the state alone, so the same on
-  // every device; bots and nations only aim at what they can see.
-  Game.prototype.cloakScan = function () {
-    if (this.cloakOk) return;   // reset whenever a building comes, goes, changes hands or is finished
-    this.cloakOk = true;
-    const r2 = this.R.cloak * this.R.cloak;
-    for (const u of this.structAt.values()) u.cloak = false;
-    for (const c of this.structAt.values()) {
-      if (c.type !== UT.CLOAK || !c.built) continue;
-      // itself and the G.CLOAK_COVER nearest of its owner's buildings in reach (ties: older first)
-      c.cloak = true;
-      const near = [];
-      for (const u of c.owner.units) {
-        if (u === c || !G.isStruct(u.type)) continue;
-        const dx = u.x - c.x, dy = u.y - c.y, d2 = dx * dx + dy * dy;
-        if (d2 <= r2) near.push({ u: u, d2: d2 });
-      }
-      near.sort(function (a, b) { return a.d2 - b.d2 || a.u.id - b.u.id; });
-      for (let i = 0; i < near.length && i < G.CLOAK_COVER; i++) near[i].u.cloak = true;
-    }
-  };
-  // Does player p hold land within r tiles of (cx, cy)?
-  Game.prototype.holdsNear = function (p, cx, cy, r) {
-    const W = this.W, H = this.H, own = this.owner, id = p.id, r2 = r * r;
-    if (cx + r < p.x0 || cx - r > p.x1 || cy + r < p.y0 || cy - r > p.y1) return false;
-    for (let y = Math.max(0, cy - r, p.y0); y <= Math.min(H - 1, cy + r, p.y1); y++) {
-      const dy = (y - cy) * (y - cy);
-      for (let x = Math.max(0, cx - r, p.x0); x <= Math.min(W - 1, cx + r, p.x1); x++) {
-        if ((x - cx) * (x - cx) + dy <= r2 && own[y * W + x] === id) return true;
-      }
-    }
-    return false;
-  };
-  // Is building u hidden from player p?
-  Game.prototype.hiddenFrom = function (u, p) {
-    if (!p || u.owner === p || !G.isStruct(u.type)) return false;
-    this.cloakScan();
-    if (!u.cloak || this.friendly(u.owner, p)) return false;
-    return !this.holdsNear(p, u.x, u.y, this.R.reveal);
-  };
-
   // How many levels of a kind of building player `viewer` can see at player q.
   Game.prototype.seenCount = function (viewer, q, type) {
     if (!viewer || this.friendly(q, viewer)) return q.cnt[type];
     let n = 0;
-    for (const u of q.units) if (u.type === type && !this.hiddenFrom(u, viewer)) n += u.level;
+    for (const u of q.units) if (u.type === type) n += u.level;
     return n;
   };
   Game.prototype.refreshPosts = function (p) {
@@ -198,7 +149,6 @@
     }
   };
   Game.prototype.finishBuild = function (u) {
-    this.cloakOk = false;
     u.built = true;
     const p = u.owner;
     if (u.type === UT.CITY) p.cityLv += u.level;
@@ -345,7 +295,7 @@
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
     if (this.lang && G.langCut && G.langCut(type, cls)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
-      if (type === UT.CLOAK && !this.opts.arsenal) { res.why = 'Nur im Arsenal-Modus'; return res; }
+      if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
       const host = this.owner[tile] !== p.id && this.lang ? this.baseHost(p, tile, type) : null;
       if (this.lang && p.type === PT.HUMAN && type === UT.SILO && cls && !this.has(p, 'luft1')) { res.why = 'Braucht Forschung: Flugplatz'; return res; }
@@ -382,13 +332,6 @@
       // one laid up in a port on this water sails out first, for nothing (unless a new one is wanted)
       const st = fresh ? null : this.storeOf(p, cls || 0, w);
       if (st) { res.port = st; res.cost = 0; res.stored = true; }
-    } else if (type === UT.LASER) {
-      // Arsenal mode only: fired from orbit, so it needs no silo, but the satellite has to recharge
-      if (!this.opts.arsenal) { res.why = 'Nur im Arsenal-Modus'; return res; }
-      if (this.ticks < this.immuneUntil) { res.why = 'Schonfrist läuft noch'; return res; }
-      const wait = (p.laserAt || 0) - this.ticks;
-      if (wait > 0) { res.why = 'Satellit lädt noch ' + Math.ceil(wait / 10) + ' s'; return res; }
-      if (!map.land[tile]) { res.why = 'Ziel muss Land sein'; return res; }
     } else {
       if (this.lang) { const why = this.weaponWhy(p, type); if (why) { res.why = why; return res; } }
       if (this.lang && type !== UT.RECON && type !== UT.FIGHTER && this.owner[tile] && this.owner[tile] !== p.id && !this.mayWar(p, this.players[this.owner[tile]])) { res.why = this.lockWhy(p); return res; }   // src/04c_lang.js
@@ -434,8 +377,6 @@
       this.addUnit(u);
       this.sail(u, c.tile, p.type === PT.HUMAN, 'order');
       if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, c);
-    } else if (type === UT.LASER) {
-      u = this.fireLaser(p, c.tile);
     } else if (type === UT.MINE) {
       u = this.newUnit(type, p, c.tile); this.addUnit(u);
     } else if (this.lang && G.isPlane(type)) {
@@ -1281,32 +1222,7 @@
     }
     return u;
   };
-  // The satellite beam of the Arsenal mode: it gathers over the target for three seconds, then strikes.
-  // Nothing can intercept it. It burns a small hole and leaves no fallout.
-  Game.prototype.fireLaser = function (p, tile) {
-    p.laserAt = this.ticks + G.LASER_COOL;
-    const u = this.newUnit(UT.LASER, p, tile);
-    u.dst = tile; u.sx = u.x; u.sy = u.y; u.dx = u.x; u.dy = u.y; u.dist = 1; u.prog = 0; u.speed = 1;
-    u.tid = this.owner[tile]; u.sam = false; u.delay = 0; u.fuse = 30;
-    this.addUnit(u);
-    this.fx.push({ k: 'launch', x: u.x, y: u.y, mine: p === this.human });
-    const h = this.human, hit = this.tilesInDisc(u.dx, u.dy, this.R.laserOut);
-    for (const e of hit) {
-      const q = this.players[e[0]];
-      if (q === p) continue;
-      if (p.allies.has(q.id) && e[1] > 20) this.breakAlliance(p, q);
-      if (this.lang) this.declareWar(p, q);
-      this.relate(q, p, -100);
-      if (q === h) this.say('Satellitenstrahl von ' + p.name + ' zielt auf dein Gebiet!', 'bad');
-    }
-    return u;
-  };
   Game.prototype.tickNuke = function (u) {
-    if (u.type === UT.LASER) {
-      if (--u.fuse > 0) return;
-      this.removeUnit(u); this.detonate(u);
-      return;
-    }
     if (u.delay > 0) { u.delay--; return; }
     u.prog += u.speed / u.dist;
     if (u.prog < 1) {
@@ -1320,7 +1236,7 @@
   Game.prototype.detonate = function (u) {
     const R = this.R, type = u.type;
     const br = G.blastR(R, type), rin = br[0], rout = br[1];
-    const clean = type === UT.CRUISE || type === UT.LASER || G.LANG_WEAPON(type);   // cruise missile, satellite beam and the conventional weapons of «Langes Spiel» leave no fallout behind
+    const clean = type === UT.CRUISE || G.LANG_WEAPON(type);   // cruise missile and the conventional weapons of «Langes Spiel» leave no fallout behind
     const crater = type !== UT.CLUSTER && type !== UT.BUNKER;   // the cluster bomb kills troops only, the bunker buster takes buildings only
     const W = this.W, H = this.H, own = this.owner, land = this.map.land, rng = this.rng, ps = this.players;
     const cx = u.dx, cy = u.dy, in2 = rin * rin, out2 = rout * rout;
@@ -1377,7 +1293,7 @@
         this.removeUnit(v);
       }
     }
-    this.fx.push({ k: 'boom', x: cx, y: cy, r: rout, big: type === UT.HYDRO, head: type === UT.WARHEAD, beam: type === UT.LASER, t: type });   // t: the picture of the blast (src/06_view.js)
+    this.fx.push({ k: 'boom', x: cx, y: cy, r: rout, big: type === UT.HYDRO, head: type === UT.WARHEAD, t: type });   // t: the picture of the blast (src/06_view.js)
     if (this.fx.length > 300) this.fx.splice(0, 150);
   };
   Game.prototype.splitMirv = function (u) {
@@ -1441,7 +1357,6 @@
       case UT.HYDRO: return [R.hydroIn, R.hydroOut];
       case UT.ATOM: return [R.atomIn, R.atomOut];
       case UT.CRUISE: case UT.SRBM: return [R.cruiseIn, R.cruiseOut];
-      case UT.LASER: return [R.laserIn, R.laserOut];
       case UT.CLUSTER: return [R.clusterIn, R.clusterOut];
       case UT.BUNKER: return [R.bunkerIn, R.bunkerOut];
       case UT.THERMO: return [R.thermoIn, R.thermoOut];
@@ -1563,7 +1478,7 @@
     if (type !== undefined && !G.canIntercept(type) && !(this.lang && G.LANG_WEAPON(type))) return out;
     for (const u of this.structAt.values()) {
       if (u.type === UT.SAM && this.lang && type !== undefined && !this.samCan(u, type)) continue;
-      if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p) || this.hiddenFrom(u, p)) continue;   // a hidden one is a surprise
+      if (u.type !== UT.SAM || !u.built || u.owner === p || this.friendly(u.owner, p)) continue;
       const sr = type === undefined ? this.samRange(u) : this.seenShare(this.samRange(u), type, p), r2 = sr * sr;
       for (let i = 0; i <= 40; i++) {
         const x = sx + (dx - sx) * i / 40, y = sy + (dy - sy) * i / 40;

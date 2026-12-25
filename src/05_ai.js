@@ -168,7 +168,6 @@
     this.hit = null;
     const target = this.choose(list);
     if (!target) { this.overseas(); return; }
-    if (g.opts.arsenal) this.beam(target);
     if (this.hit) { this.strikeBack(this.hit); if (g.lang) this.langStrike(this.hit.a); return; }
     // «Langes Spiel», plan 4 step 2: a realm is weakened from afar first (spy, cruise missiles,
     // bombers), the troops follow G.AI_PREP ticks after it was first picked, if there is anything
@@ -205,7 +204,7 @@
     const g = this.g, p = this.p, r = g.rng;
     let best = -1, bs = -1;
     for (const u of q.units) {
-      if (!u.built || (u.type !== UT.CITY && u.type !== UT.PORT && u.type !== UT.FACTORY) || g.hiddenFrom(u, p)) continue;
+      if (!u.built || (u.type !== UT.CITY && u.type !== UT.PORT && u.type !== UT.FACTORY)) continue;
       const sc = u.level + r.next() * 4;
       if (sc > bs) { bs = sc; best = u.tile; }
     }
@@ -225,7 +224,7 @@
     }
     if (g.has(p, 'rak1') && p.gold >= g.cost(p, UT.CRUISE) * 1.5) {
       let t = -1;
-      if (r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built && !g.hiddenFrom(u, p)) { t = u.tile; break; }
+      if (r.chance(2)) for (const u of q.units) if (u.type === UT.SAM && u.cls !== 2 && u.built) { t = u.tile; break; }
       if (t < 0) t = this.strikeTile(q);
       if (t >= 0 && g.build(p, UT.CRUISE, t)) return true;
     }
@@ -449,13 +448,6 @@
       const t = this.tileOf(p, true);
       if (t >= 0 && g.build(p, UT.SAM, t, g.lang && c[UT.SAM] === 0 ? 1 : 0)) return;
     }
-    // Arsenal mode: a cloaking tower right next to a silo or air defence that is still in plain sight
-    if (g.opts.arsenal && d >= 1 && c[UT.CLOAK] < d && can(UT.CLOAK, 2) && r.chance(3)) {
-      g.cloakScan();
-      const bare = p.units.filter(function (u) { return u.built && !u.cloak && (u.type === UT.SILO || u.type === UT.SAM); });
-      const t = bare.length ? this.tileBeside(r.pick(bare).tile, g.R.cloak * 0.8) : -1;
-      if (t >= 0 && g.build(p, UT.CLOAK, t)) return;
-    }
     if (c[UT.PORT] >= 1 && c[UT.PORT] < 2 + d && c[UT.CITY] >= 2 && can(UT.PORT, 2) && r.chance(4)) {
       const t = this.coastTile();
       if (t >= 0 && g.build(p, UT.PORT, t)) return;
@@ -516,15 +508,6 @@
   };
 
   // ---------- missiles ----------
-  // Arsenal mode: now and then burn out one of the target's buildings from orbit.
-  AI.prototype.beam = function (q) {
-    const g = this.g, p = this.p, r = g.rng;
-    if (g.opts.difficulty < 1 || q.type === PT.BOT || g.friendly(p, q) || g.ticks < g.immuneUntil) return;
-    if ((p.laserAt || 0) > g.ticks || p.gold < 900000 || !r.chance(3)) return;
-    const cands = [];
-    for (const u of q.units) if (u.type <= UT.CLOAK && !this.nearOwn(u.tile, g.R.laserOut + 3) && !g.hiddenFrom(u, this.p)) cands.push(u.tile);
-    if (cands.length) g.build(p, UT.LASER, r.pick(cands));
-  };
   // Whom to bomb: anybody who is not a bot or a friend, wherever they live (a bomb has no range).
   // The more a nation dislikes someone, and the bigger and more human they are, the likelier the choice.
   AI.prototype.nukeTarget = function () {
@@ -588,7 +571,7 @@
     const rad = type === UT.HYDRO ? g.R.hydroOut : g.R.atomOut;
     // one bomb in three just falls on the land somewhere; the others aim where most buildings are
     const cands = [], onLand = r.chance(3);
-    if (!onLand) for (const u of q.units) if (u.type <= UT.CLOAK && !g.hiddenFrom(u, this.p)) cands.push(u.tile);
+    if (!onLand) for (const u of q.units) if (u.type <= UT.CLOAK) cands.push(u.tile);
     for (let i = 0; i < 8; i++) { const t = this.tileOf(q, false); if (t >= 0) cands.push(t); }
     let best = -1, bs = -1;
     for (const t of cands) {
@@ -596,7 +579,7 @@
       const x = t % W, y = (t / W) | 0;
       let s = r.next();
       if (!onLand) for (const u of q.units) {
-        if (u.type > UT.CLOAK || g.hiddenFrom(u, p)) continue;
+        if (u.type > UT.CLOAK) continue;
         if ((u.x - x) * (u.x - x) + (u.y - y) * (u.y - y) <= rad * rad) s += 1;
       }
       if (s > bs) { bs = s; best = t; }

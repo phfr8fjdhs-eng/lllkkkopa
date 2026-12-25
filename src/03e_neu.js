@@ -12,7 +12,6 @@
   //   date   when the change came (dd.mm.yyyy), title   what it is called in the list
   //   text   one or two sentences: what is new, said plainly (shown at the bottom while it runs)
   //   loop   [first second, every n seconds, function (Q, k)]: the part of the script that repeats
-  //   arsenal  the scene needs the «Arsenal» mode
   //   pixel    a change of the version «Langes Spiel – Pixel» (doku/stil.md): listed only there
   //   markt    a change of the mode «Markt» of the version «Rohstoffe»: listed only there; the
   //            countries of the little map with their plants (G.marktFake in src/03f_markt.js)
@@ -60,9 +59,9 @@
   }
 
   // the pixel style (doku/stil.md): every building on the land goes through its pictures A to E,
-  // one step every 5 s (levels 1, 3, 7, 15, 40; the cloaking tower only A and B)
+  // one step every 5 s (levels 1, 3, 7, 15, 40)
   const PIX_KINDS = [[UT.CITY, 40, 62], [UT.FACTORY, 105, 62], [UT.DEFENSE, 170, 62], [UT.SAM, 235, 62], [4.5, 300, 62],
-    [4.7, 40, 125], [3.5, 110, 125], [UT.CLOAK, 180, 125]];
+    [4.7, 40, 125], [3.5, 110, 125]];
   const PIX_LV = [1, 3, 7, 15, 40];
   function pixStep(Q, k) {
     const g = Q.g, me = Q.me;
@@ -70,7 +69,7 @@
       const real = ty === 4.5 || ty === 4.7 ? UT.SAM : ty === 3.5 ? UT.SILO : ty, cls = ty === 4.5 || ty === 3.5 ? 1 : ty === 4.7 ? 2 : 0;
       const old = me.units.find(function (u) { return u.type === real && (u.cls || 0) === cls && Math.abs(u.x - x) < 30 && Math.abs(u.y - y) < 30; });
       if (old) g.removeUnit(old);
-      g.levelPlace(me, ty, x, y, ty === UT.CLOAK ? [1, 3][k % 2] : PIX_LV[k % 5]);
+      g.levelPlace(me, ty, x, y, PIX_LV[k % 5]);
     }
   }
 
@@ -117,7 +116,7 @@
     v.zoomGlide(sx, sy, Math.pow(1.3, k % 2 ? -9 : 9));
   }
   // scene 162: one of each building in a row near the coast (picture D, level 15)
-  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5, UT.CLOAK];
+  const PIX_ROW = [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, 4.5, 4.7, 3.5];
 
   // Scene 163, the sample piece of the pixel version (plan «Songs of Conquest», doku/pixel-auftrag.md):
   // a coast with beach, meadow, fields, forest, a mountain with snow, a great river, the five
@@ -228,6 +227,20 @@
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 272, date: '25.12.2026', title: 'Rohstoffe jetzt auch im «Langen Spiel»', lang: true, markt: [
+        ['OL', 'Ölland', 0, 80, [['oel', 3, 52, 92], ['korn', 1, 22, 50]]],
+        ['GK', 'Goldküste', 80, 160, [['gold', 2, 120, 70], ['eisen', 1, 115, 100]]],
+        ['FR', 'Fabrikreich', 160, 240, [['elek', 2, 200, 70], ['med', 1, 210, 85]]]],
+      text: 'Die Version «Rohstoffe» kann jetzt alles vom «Langen Spiel»: Forschung, Radar, Schiffsklassen, «Stücke 4×4» und eine eigene Pixel-Seite, dort auch mit dem Schalter «Rework». Die Taste Z blendet die Anlagen aus und ein.',
+      map: { w: 240, h: 140, seed: 956, shapes: [rect(6, 10, 234, 130)] },
+      me: { x: 36, y: 70, r: 32, troops: 60000, gold: 500000, build: [[UT.CITY, 30, 60, 3], [UT.FACTORY, 30, 98, 2]] },
+      foes: [{ name: 'Varnholm', x: 200, y: 70, r: 30, troops: 60000 }],
+      allow: ALL, quest: none, cam: [85, 80, 3.2],
+      // the oil field is taken over again every 65 s
+      loop: [65, 65, function (Q) { if (Q.g.mk) Q.g.mk.hold[0] = 0; }],
+      tips: [{ text: 'Die Weltpreise. Tippe auf ein Gut für die Kurve.', el: '#mkBar' }]
+    },
     {
       n: 271, date: '25.12.2026', title: 'Pixel-Version: Schalter «Rework» zum Testen', lang: true, rework: true, pixel: true, fog: false,
       text: 'Die neue Version läuft neben der alten. Auf dem Startbildschirm wählst du unter «Aussehen und Schiffe» zwischen «Wie bisher» und «Rework (Test)». Zuerst ist «Wie bisher» gewählt. Diese Szene und die Änderungen darunter bis «Ruhigere Namen» zeigen immer das Rework.',
@@ -805,7 +818,7 @@
       foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.CITY, 170, 230, 5]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, 15); });
         Q.ship(Q.me, 185, 163, 0); Q.ship(Q.me, 212, 164, 1); Q.ship(Q.me, 240, 164, 3);
       }]],
       look: zoomTour
@@ -1566,7 +1579,7 @@
       foes: [{ name: 'Südküste', x: 170, y: 228, box: [0, 218, 340, 235], troops: 40000, build: [[UT.PORT, 90, 219, 2], [UT.PORT, 260, 219, 2], [UT.CITY, 170, 230, 5]] }],
       allow: ALL, quest: none,
       events: [[0, function (Q) {
-        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, ty === UT.CLOAK ? 3 : 15); });
+        PIX_ROW.forEach(function (ty, i) { Q.g.levelPlace(Q.me, ty, 150 + i * 20, 136, 15); });
         Q.ship(Q.me, 160, 163, 0); Q.ship(Q.me, 185, 173, 1); Q.ship(Q.me, 212, 164, 3); Q.ship(Q.me, 240, 174, 2); Q.ship(Q.me, 265, 163, 4); Q.ship(Q.me, 292, 173, 5);
       }]],
       loop: [5, 10, function (Q) { Q.boat(Q.me, 170, 228, 2000); }],
@@ -2180,17 +2193,6 @@
       foes: [{ name: 'Kaldor', x: 225, y: 100, r: 90, troops: 200000, build: [[UT.CITY, 210, 80], [UT.CITY, 245, 120], [UT.CITY, 230, 70]] }],
       allow: ALL, quest: none,
       loop: [6, 32, function (Q) { Q.fire(Q.me, UT.MIRV, 225, 100); }]
-    },
-    {
-      n: 112, date: '18.11.2026', title: 'Tarnturm',
-      text: 'Im Modus «Arsenal» versteckt der Tarnturm die Gebäude in seiner Nähe, bis Gegner nahe herankommen. Seinen Bereich siehst du nur beim Bauen oder wenn du den Turm antippst.',
-      arsenal: true,
-      map: { w: 300, h: 200, seed: 912, shapes: [circ(150, 100, 95), rect(40, 30, 260, 170)] },
-      me: { x: 90, y: 100, box: [0, 0, 170, 200], troops: 80000, gold: 2000000,
-        build: [[UT.CLOAK, 100, 100], [UT.CITY, 85, 80], [UT.SILO, 120, 115], [UT.CITY, 60, 130]] },
-      foes: [{ name: 'Morn', x: 240, y: 100, box: [170, 0, 300, 200], troops: 60000 }],
-      allow: ALL.concat([UT.CLOAK]), quest: none,
-      tips: [{ text: 'Tippe auf den Tarnturm.', pins: function (Q) { return Q.units(Q.me, UT.CLOAK, 1); } }]
     },
     {
       n: 113, date: '17.11.2026', title: 'Boot auf feindliche Inseln',

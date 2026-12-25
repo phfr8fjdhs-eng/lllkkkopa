@@ -62,7 +62,6 @@
     sound: 'M3 9h4l5-4.5v15L7 15H3zM14.5 8.2a5 5 0 0 1 0 7.6l-1.2-1.4a3.2 3.2 0 0 0 0-4.8zM17 5.4a8.8 8.8 0 0 1 0 13.2l-1.2-1.4a7 7 0 0 0 0-10.4z',
     mute: 'M3 9h4l5-4.5v15L7 15H3zM14.3 9.3l1.4-1.4l2.3 2.3l2.3-2.3l1.4 1.4l-2.3 2.3l2.3 2.3l-1.4 1.4l-2.3-2.3l-2.3 2.3l-1.4-1.4l2.3-2.3z',
     up: 'M12 3l8 8h-5v9H9v-9H4z',
-    laser: 'M11 1h2v9l5.5-5.5l1.4 1.4L14.4 11.5H23v2h-8.6l5.5 5.6l-1.4 1.4L13 15v8h-2v-8l-5.5 5.5l-1.4-1.4l5.5-5.6H1v-2h8.6L4.1 5.9l1.4-1.4L11 10z',
     cruise: 'M22 2l-1.2 5.2L9.5 18.5l-4-4L16.8 3.2zM4.3 15.7l4 4L3 21zM10.5 6.5H6L3.5 9.5l4 .5zM17.5 13.5V18l-3 2.5l-.5-4z',
     people: 'M8 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM16.5 5a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM1.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5zM16 20c0-2-.7-3.9-1.9-5.4c.8-.4 1.6-.6 2.4-.6c3 0 5.5 2.5 5.5 6z',
     copy: 'M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
@@ -80,7 +79,7 @@
   function signOf(type) { return STRUCT_ICON[type]; }
   // Is building u hidden from the player at this screen? Asked every frame, so kept for the tick.
   function hid(g, u) {
-    if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = g.hiddenFrom(u, g.human) || fogHides(g, u); }
+    if (u.hidT !== g.ticks) { u.hidT = g.ticks; u.hidV = fogHides(g, u); }
     return u.hidV;
   }
   // round 14: option «Blaue Spur» (src/06k_spur.js, pixel version only): the helpers it draws with
@@ -1745,8 +1744,8 @@
   };
 
   // Reach rings, kept few (24.11.2026; before every own defence post and air defence always, and
-  // every own port and cloaking tower while the build card was open): only the building you have
-  // picked (`selUnit`, its card is open; a tapped cloaking tower), and while placing a building
+  // every own port while the build card was open): only the building you have picked (`selUnit`,
+  // its card is open), and while placing a building
   // the one of that kind with the widest reach, for comparison. The ring of the building being
   // placed itself is drawn by drawGhost. Foreign defence posts still show while fighting their owner.
   // the kinds whose rings all show together (air defence, factory, and since 25.11.2026 ports: how
@@ -1776,14 +1775,12 @@
       if (u.type === UT.DEFENSE) return g.R.defense;
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
-      if (u.type === UT.CLOAK) return g.R.cloak;
       if (u.type === UT.FACTORY) return g.R.rail;
       if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k) { if (u.level >= k.from) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
       return 0;
     };
     const show = [];
-    let sel = this.selUnit && this.selUnit.active !== false && this.selUnit.owner === h ? this.selUnit : null;
-    if (!sel && this.cloakTap) sel = this.cloakTap;
+    const sel = this.selUnit && this.selUnit.active !== false && this.selUnit.owner === h ? this.selUnit : null;
     if (sel && reachOf(sel)) show.push(sel);
     // Air defence, factories and ports (25.11.2026): picking one, choosing it in the build bar or just
     // pointing at one with the mouse rings every own one of that kind, so gaps in the cover show.
@@ -1830,7 +1827,7 @@
     for (const u of show) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy, r = reachOf(u) * z;
       if (r < 4 || x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.CLOAK ? '120,230,200' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
+      const col = u.type === UT.SAM ? '197,139,255' : u.type === UT.PORT ? '140,200,255' : u.type === UT.FACTORY ? '255,214,120' : u.type === UT.DEFENSE && PIXV ? '140,235,170' : '255,255,255';
       cs.push({ x: x, y: y, r: r, col: col, main: u === sel || (!sel && u === hov) });
     }
     for (const c of cs) if (c.main) {
@@ -1875,18 +1872,6 @@
     // an airfield's fighters: how near a bomber has to pass for them to catch it
     { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
-    // the buildings a picked or placed cloaking tower hides get a dashed ring
-    if ((sel && sel.type === UT.CLOAK) || (gh && gh.type === UT.CLOAK)) {
-      g.cloakScan && g.cloakScan();
-      const s = Math.max(10, z * 3.2);
-      for (const u of h.units) {
-        if (!u.built || !u.cloak || u.type === UT.CLOAK) continue;
-        const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
-        if (x < -s || y < -s || x > cw + s || y > ch + s) continue;
-        ctx.beginPath(); ctx.arc(x, y, s, 0, 6.2832);
-        ctx.setLineDash([4, 3]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(120,230,200,0.95)'; ctx.stroke(); ctx.setLineDash([]);
-      }
-    }
     // a foreign defence post only shows its reach while there is fighting with its owner
     const war = new Set();   // (25.12.2026: whom you fight, once; before every building went through all attacks)
     for (const a of h.out) if (a.active && a.tid) war.add(a.tid);
@@ -1971,7 +1956,7 @@
     // the planned list, or once fired the strikes still waiting for their start (g.salvoQ)
     let list = this.salvo;
     if ((!list || !list.length) && g.salvoQ && g.salvoQ.length) { list = this.salvoWait || (this.salvoWait = []); list.length = 0; for (const e of g.salvoQ) if (e.p === h.id) list.push(e); }
-    const gh = this.ghost, ty = gh && gh.type >= UT.ATOM && gh.type !== UT.LASER ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
+    const gh = this.ghost, ty = gh && gh.type >= UT.ATOM ? gh.type : this.reachType || -1;   // reachType: a scene shows the circles without a weapon in hand
     if (ty >= 0) {
       const reach = g.weaponReach(ty);
       if (reach < Infinity) {
@@ -2007,7 +1992,7 @@
     const x = (gh.tile % W + 0.5) * z + ox, y = (((gh.tile / W) | 0) + 0.5) * z + oy;
     const s = within(9 + z * 3.4, 20, 32) * 1.25, t = gh.type, bad = !gh.ok;
     const brr = t >= UT.ATOM && t !== UT.MIRV && t !== UT.WARHEAD ? G.blastR(R, t) : [0, 0], rout = brr[1], rin = brr[0];
-    if (t >= UT.ATOM && t !== UT.LASER) {
+    if (t >= UT.ATOM) {
       // a bomb from a silo: the full picture while you are still choosing the target. The flight path
       // from the silo (red where hostile air defence reaches it), the blast, and every air defence in
       // sight with its reach: the enemy's in violet, your own and your allies' in green.
@@ -2019,9 +2004,8 @@
       telegraph(ctx, x, y, rin * z, rout * z, bad ? '200,208,216' : REL.aim, now);
     } else if (t <= UT.CLOAK) {
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
-      // what the building would cover: a defence post its stretch of border, an air defence its sky,
-      // a cloaking tower the few buildings around it that it hides
-      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      // what the building would cover: a defence post its stretch of border, an air defence its sky
+      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -4079,7 +4063,6 @@
     const cw = this.cw, ch = this.ch, T = g.ticks, h = g.human, zz = z * (g.S || 1);
     const far = zz <= 1.2, k = iconScaleAt(zz), m = ICON_PX * k;
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-    if (!far) g.cloakScan();
     // round 14, part A point 3 (the far view thinner): on the pixel page from afar only the towns of
     // others, their ports, factories and defences only from zz 2 on; your own and your allies' all
     const thin = PIXV && zz < 2 && h;
@@ -4087,13 +4070,10 @@
       if (thin && u.type !== UT.CITY && u.owner !== h && !h.allies.has(u.owner.id)) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
       if (x < -m || y < -m || x > cw + m || y > ch + m || hid(g, u)) continue;
-      // your own buildings under a cloaking tower are drawn faded, so you see that others do not see them
-      const veil = !far && u.cloak && u.owner === h;
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
-      if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
       const side = placeIcon(ctx, u, x, y, k, !far, occ);
-      if (veil || occ) ctx.globalAlpha = SYMA;
+      if (occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
         const br = Math.max(6, side * 0.24), bx = x - side * 0.5 - br * 0.3, by = y - side * 0.5 - br * 0.3;
@@ -4132,7 +4112,6 @@
     const far = zz <= 1.2, k = iconScaleAt(zz), side = ICON_PX * k, u0 = pixU(zz), m = 110 * u0 + 20;
     const frame = (Math.floor(NOW / 250) & 3) | ((Math.floor(NOW / 2000) & 1) << 2);
     ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
-    if (!far) g.cloakScan();
     const L = PIXLIST; L.length = 0;
     for (const u of g.structAt.values()) {
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy;
@@ -4146,8 +4125,6 @@
     for (let i = 0; i < L.length; i++) {
       const u = L[i], kind = PD.kindOf(u), off = PW_U && G.PixWorld && G.PixWorld.placeOf ? G.PixWorld.placeOf(u) : null;
       const x = (u.x + 0.5) * z + ox + (off ? off[0] * PW_U : 0), y = (u.y + 0.5) * z + oy + (off ? off[1] * PW_U : 0);   // round 5: off a river (placeOf)
-      const veil = !far && u.cloak && u.owner === h;
-      if (veil) ctx.globalAlpha = SYMA * 0.55;
       let top = y - side * 0.45, lx = x, ly = y;
       if (kind) {
         const town = kind === 'city' && PW_U && G.PIX_STYLE.era !== 'mittelalter', ty = town || (RL && PW_U) ? G.pixCityType(u) : 0, wet = (town || (RL && PW_U && kind === 'port')) && ty >= 0 ? G.PixWorld.cityWet(u) : null;   // round «Stadt-Typen»
@@ -4164,12 +4141,11 @@
           top = PD.lastTop; ly = top + PD.lastH * 0.5;
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
-          ctx.globalAlpha = veil ? 0.55 : 1;
+          ctx.globalAlpha = 1;
           placeIcon(ctx, u, x, y, k, !far);
-          ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
+          ctx.globalAlpha = SYMA;
         }
       } else placeIcon(ctx, u, x, y, k, !far);
-      if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
       if (far) {
@@ -5653,13 +5629,13 @@
     if (!h || !g.nukes.length) return;
     let threat = false; const by = RL ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
-      if (!u.active || u.owner === h || g.friendly(u.owner, h) || u.type === UT.LASER) continue;
+      if (!u.active || u.owner === h || g.friendly(u.owner, h)) continue;
       if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; if (!by) break; let s = by.get(u.owner); if (!s) by.set(u.owner, s = []); const t = u.type === UT.MIRV ? UT.WARHEAD : u.type; if (s.indexOf(t) < 0) s.push(t); }
     }
     if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
-      if (!u.active || u.type === UT.LASER || fogBomb(g, u)) continue;
+      if (!u.active || fogBomb(g, u)) continue;
       const b = blast(g.R, u.type);
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
@@ -5919,19 +5895,6 @@
   View.launchPlume = launchPlume;
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); return; }
-    if (u.type === UT.LASER) {
-      // the beam gathering: a ring closes in on the target while a thin ray comes down from above
-      const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, k = 1 - Math.max(0, u.fuse - alpha) / 30;
-      const r = (g.R.laserOut * (2.2 - 1.2 * k)) * z;
-      if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) return;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-      ctx.lineWidth = 2 + 2 * k; ctx.strokeStyle = 'rgba(120,235,255,' + (0.35 + 0.6 * k).toFixed(2) + ')'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, g.R.laserIn * z, 0, 6.2832);
-      ctx.fillStyle = 'rgba(120,235,255,' + (0.08 + 0.2 * k).toFixed(2) + ')'; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y);
-      ctx.lineWidth = 1 + 2 * k; ctx.strokeStyle = 'rgba(190,245,255,' + (0.25 + 0.5 * k).toFixed(2) + ')'; ctx.stroke();
-      return;
-    }
     this.drawImpact(ctx, g, u, z, ox, oy);
     if (u.delay > 0) return;
     const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
@@ -6220,19 +6183,6 @@
           }
           ctx.beginPath(); ctx.arc(x, y, r * (1.25 + 0.6 * k), 0, 6.2832);
           ctx.strokeStyle = 'rgba(255,240,215,' + (0.6 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 4 * (1 - k) + 1; ctx.stroke();
-        }
-        if (f.beam) {
-          // satellite beam: a column of light from the top of the screen, cold instead of fiery
-          const w = Math.max(4, f.r * z * 0.7) * (1 - k);
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y);
-          ctx.lineCap = 'butt';
-          ctx.lineWidth = w; ctx.strokeStyle = 'rgba(120,235,255,' + (0.55 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
-          ctx.lineWidth = w * 0.35; ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * (1 - k)).toFixed(3) + ')'; ctx.stroke();
-          ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
-          ctx.fillStyle = 'rgba(120,235,255,' + (0.6 * (1 - k)).toFixed(3) + ')'; ctx.fill();
-          ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, 6.2832);
-          ctx.fillStyle = 'rgba(255,255,255,' + ((1 - k) * (1 - k)).toFixed(3) + ')'; ctx.fill();
-          continue;
         }
         // a fireball that glows from white through yellow to a dull red and thins out, and a
         // crisp shock ring racing ahead of it
@@ -7188,7 +7138,7 @@
   View.prototype.drawAim = function (ctx, g, z, ox, oy, now) {
     const a = this.aim, W = g.W, h = g.human, R = g.R;
     const tx = (a.tile % W + 0.5) * z + ox, ty = (((a.tile / W) | 0) + 0.5) * z + oy;
-    const hostile = a.type === UT.LASER ? [] : this.drawSamRings(ctx, g, z, ox, oy, now, null, a.type === UT.MIRV ? UT.WARHEAD : a.type);
+    const hostile = this.drawSamRings(ctx, g, z, ox, oy, now, null, a.type === UT.MIRV ? UT.WARHEAD : a.type);
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     if (a.silo) {
       const sx = (a.silo.x + 0.5) * z + ox, sy = (a.silo.y + 0.5) * z + oy;

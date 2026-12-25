@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 272 | 25.12. | Rohstoffe jetzt auch im «Langen Spiel» | Nur in der Version «Rohstoffe». «Langes Spiel» mit Markt: Das Ölfeld wird übernommen und bringt Geld, alle 65 s von vorn |
 | 270 | 27.12. | Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben | Orte am Meer, im Wald, am Hang und im Schnee, drei Flugplätze, zwei Häfen, Schiffe mit Fahne |
 | 269 | 27.12. | Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts | Alle 7 s ein Bomber, einmal vom Gegner (ein Jäger holt ihn), einmal von dir; jedes dritte Mal eine Rakete |
 | 268 | 27.12. | Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt | Fünf Schiffe folgen dem Träger hin und her; im Osten kämpfen zwei Schiffe gegen zwei der Südküste |
@@ -160,7 +161,6 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 | 109 | 23.11. | Nationen schlagen nicht sofort zurück | Angriff auf eine Nation alle 30 s |
 | 110 | 20.11. | Bots wachsen in Armen | Fünf Bots breiten sich auf leerem Land aus |
 | 111 | 19.11. | MIRV | Alle 32 s eine MIRV auf Kaldor (zwei Silos, damit eines immer geladen ist) |
-| 112 | 18.11. | Tarnturm | Arsenal-Modus, Tarnturm bei eigenen Gebäuden |
 | 113 | 17.11. | Boot auf feindliche Inseln | Nadeln auf drei Bot-Inseln |
 
 Ältere Änderungen, die später ersetzt oder zurückgenommen wurden (am 29.11.2026 Tarnbomber, «Mit der Stadt fällt ihr Umland», das alte Forschungsfenster mit Zeilen und Spalten (Szenen 145 und 154), Flugabwehr gegen Bomber und Sprengbomber, 3D-Nahansicht, Punktangriff, Gebäude nach Stufe), haben keine Szene. Die Liste zeigt, wie das Spiel heute ist.
