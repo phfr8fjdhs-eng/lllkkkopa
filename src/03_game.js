@@ -35,6 +35,7 @@
   G.COMBAT = { densMax: 3, densMin: 0.05, dTime: 0.7, dLoss: 0.3, dFall: 0.5, base: 16 };
   // Thrusts: an attack aimed at a spot instead of the whole front.
   //   widths  lane width in tiles on the world map for mode 1 (section) and 2 (wedge); scaled by map.S
+  //   wedge   «Langes Spiel»: tiles a wedge takes to each side of its way (laneR); thin: how much of the pace that costs it gets back (thinF)
   //   max     thrusts a player can have under way at once
   //   pull    how strongly a thrust takes tiles nearer its goal first (per unit of way cost)
   //   ring    the same around the goal once it has fallen (per tile of distance)
@@ -58,7 +59,7 @@
   //            slower (to `railFade` of the decay on the line itself)
   //   min/max  range of the momentum an attack can start with
   G.MOMENTUM = { decay: 0.012, stop: 0.25, slow: 0.5, stall: 200, rest: 300, mass: 0.25, rail: 0.15, railFade: 0.6, min: 0.55, max: 1.5 };
-  G.THRUST = { widths: [0, 30, 12], max: 6, pull: 1.2, ring: 0.6, speed: 0.5, flank: 3, deep: 4, hold: 1.5, fan: 0.45, nose: 1, crowd: 2, dirShare: 0.6, search: 250000 };
+  G.THRUST = { widths: [0, 30, 12], wedge: 2, thin: 0.75, max: 6, pull: 1.2, ring: 0.6, speed: 0.5, flank: 3, deep: 4, hold: 1.5, fan: 0.45, nose: 1, crowd: 2, dirShare: 0.6, search: 250000 };
   G.UNAME = ['Stadt', 'Verteidigungs\u00ADposten', 'Hafen', 'Raketensilo', 'Flugabwehr', 'Fabrik', 'Tarnturm', 'Zerstörer', 'Boot',
     'Handelsschiff', 'Zug', 'Granate', 'Abwehrrakete', 'Atombombe', 'Wasserstoff\u00ADbombe', 'MIRV', 'Sprengkopf', 'Marschflug\u00ADkörper', 'Satelliten\u00ADstrahl',
     'Streubombe', 'Bunker\u00ADbrecher', 'Thermobare Bombe', 'Kurzstrecken\u00ADrakete', 'Bomber', 'Tarnbomber', 'Aufklärungs\u00ADflugzeug', 'Abfangjäger'];
@@ -1030,6 +1031,49 @@
     const w = G.THRUST.widths[mode] || 0;
     return w ? Math.max(5, Math.round(w * this.map.S / 0.6)) : 0;
   };
+  // How far the lane of a thrust reaches to each side of its way. 25.12.2026 (Lenno: «the wedge must be thinner again,
+  // much too wide»): on the Earth a wedge was 20 tiles wide, 24 with whole cells; in «Langes Spiel» its lane is now
+  // G.THRUST.wedge to each side, two cells across on every map. `width` stays as it was: by it a thrust tires
+  // (momentum), so the thin one gets as far.
+  Game.prototype.laneR = function (width) { return this.lang && width === this.thrustWidth(2) ? G.THRUST.wedge : Math.max(1, width >> 1); };
+  // On its way a thin wedge has a shorter front than one as wide as `width`, and every tile takes the longer the shorter
+  // the front is: counted up again, so it is at its goal as soon as the wide one was (test/keil.js, test/planwert.js).
+  Game.prototype.thinF = function (width) { return Math.max(1, Math.pow((2 * (width >> 1) + 1) / (2 * this.laneR(width) + 1), G.THRUST.thin)); };
+  // Is a thrust cut off? True when the land it hangs on is gone: nothing of its own is left where it broke in, or
+  // its tip stands alone, with no more land round it than the thrust itself took. Looked at only when the
+  // own tile it started from or a tile of the way behind the tip is lost, so a small beachhead is no pocket.
+  Game.prototype.thrustCut = function (at) {
+    const own = this.owner, W = this.W, H = this.H, id = at.a.id, P = at.path;
+    let tip = P.length - 1;
+    while (tip >= 0 && own[P[tip]] !== id) tip--;
+    if (tip < 0) {
+      const r = this.laneR(at.width) + G.CELL, x0 = P[0] % W, y0 = (P[0] - x0) / W;
+      for (let y = Math.max(0, y0 - r); y <= Math.min(H - 1, y0 + r); y++) for (let x = Math.max(0, x0 - r); x <= Math.min(W - 1, x0 + r); x++) if (own[y * W + x] === id) return false;
+      return true;
+    }
+    let gap = at.base >= 0 && own[at.base] !== id;
+    for (let i = 0; i < tip && !gap; i++) if (own[P[i]] !== id) gap = true;
+    if (!gap) return false;
+    const most = (at.taken || 0) * 1.1 + 32, seen = new Set([P[tip]]), q = [P[tip]];
+    for (let i = 0; i < q.length; i++) {
+      const n = q[i], x = n % W;
+      for (let k = 0; k < 4; k++) {
+        const m = k === 0 ? (x > 0 ? n - 1 : -1) : k === 1 ? (x < W - 1 ? n + 1 : -1) : k === 2 ? n - W : n + W;
+        if (m < 0 || m >= this.N || own[m] !== id || seen.has(m)) continue;
+        seen.add(m); q.push(m);
+        if (q.length > most) return false;
+      }
+    }
+    return true;
+  };
+  // the own tile beside the entry of a thrust
+  Game.prototype.thrustBase = function (a, entry) {
+    const W = this.W, own = this.owner, x = entry % W;
+    if (x > 0 && own[entry - 1] === a.id) return entry - 1;
+    if (x < W - 1 && own[entry + 1] === a.id) return entry + 1;
+    if (entry >= W && own[entry - W] === a.id) return entry - W;
+    return entry + W < this.N && own[entry + W] === a.id ? entry + W : -1;
+  };
   // The way of a thrust from p's border to `goal` in the land of tid (0: free land), or null.
   // Reads the game only, so the interface can ask for a preview as often as it likes.
   //   entry: the tile where it breaks in, path: the tiles from there to the goal,
@@ -1131,7 +1175,7 @@
       path.push(best); cur = best;
     }
     // the lane: whatever of tid's land lies within half the width of the way (steps in eight directions)
-    const lane = new Set(), r = Math.max(1, width >> 1), q = [], depth = new Map();
+    const lane = new Set(), r = this.laneR(width), q = [], depth = new Map();
     for (const n of path) { lane.add(n); depth.set(n, 0); q.push(n); }
     for (let i = 0; i < q.length; i++) {
       const n = q[i], dn = depth.get(n);
@@ -1167,7 +1211,7 @@
     const traitor = t && t.traitorUntil > this.ticks ? 0.5 : 1;
     const dist = route.dist, lane = route.lane, start = dist.get(route.entry) || 0, width = route.width;
     const taken = new Set(), front = new Set(), heap = new G.Heap(256), cells = new Map();
-    const mine = function (n) { return own[n] === pid || taken.has(n); };
+    const thin = this.thinF(width), mine = function (n) { return own[n] === pid || taken.has(n); };
     // the fight rolls a die for every tile it queues; the preview rolls its own, from a fixed start,
     // so the game's dice are left alone and the same drag always shows the same verdict
     let T = 0, seed = 12345;
@@ -1236,7 +1280,7 @@
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
           loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, p.type !== PT.BOT && t.type === PT.BOT, traitor);
-          used = this.tileTime(speed, R, dk, traitor, front.size);
+          used = this.tileTime(speed, R, dk, traitor, front.size * thin);
           if (mom0 > 0) {
             const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
             mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade;
@@ -1382,7 +1426,7 @@
     if (!at && !route && spot < 0) for (const o of a.out) if (o.active && o.tid === tid && o.goal < 0 && o.spot < 0) { at = o; break; }
     if (!at) {
       at = new Attack(++this.attackSeq, a, tid, 0, this.ticks);
-      if (route) { at.goal = route.goal; at.width = route.width; at.path = route.path; at.lane = route.lane; at.dist = route.dist; }
+      if (route) { at.goal = route.goal; at.width = route.width; at.path = route.path; at.lane = route.lane; at.dist = route.dist; at.base = this.thrustBase(a, route.entry); }
       if (spot >= 0) { at.spot = spot; at.rad = rad; at.dx = dir.dx; at.dy = dir.dy; at.width = 2 * rad; }
       a.out.push(at);
       if (t) {
@@ -1411,7 +1455,11 @@
     at.reroute++;
     const r = this.thrustRoute(at.a, at.tid, at.goal, at.width);
     if (!r) return false;
-    at.path = r.path; at.lane = r.lane; at.dist = r.dist; at.head = undefined;
+    // only a way that begins by the old one: before 25.12.2026 a wedge whose land was lost set out anew from
+    // somewhere far off and went on for minutes
+    const W = this.W, ex = r.entry % W, ey = (r.entry - ex) / W, near = (at.width + 4) * (at.width + 4);
+    if (!at.path.some((t) => { const x = t % W, dx = x - ex, dy = (t - x) / W - ey; return dx * dx + dy * dy <= near; })) return false;
+    at.base = this.thrustBase(at.a, r.entry); at.path = r.path; at.lane = r.lane; at.dist = r.dist; at.head = undefined;
     this.refreshFront(at);
     return at.heap.n > 0;
   };
@@ -1494,6 +1542,11 @@
     const a = at.a, tid = at.tid, t = tid ? this.players[tid] : null;
     if (!a.alive) { this.endAttack(at, false); return; }
     if (t && (!t.alive || this.friendly(a, t))) { this.endAttack(at, true); return; }
+    if (at.goal >= 0 && !at.reached && at.path && (this.ticks + at.id) % 10 === 0 && this.thrustCut(at)) {
+      if (a === this.human) this.say('Dein Stoss' + (t ? ' auf ' + t.name : '') + ' ist abgeschnitten, die Truppen kommen zurück', 'warn');
+      this.endAttack(at, true);
+      return;
+    }
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
     if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
@@ -1646,7 +1699,7 @@
           if (t.outlawUntil > this.ticks) loss /= G.LANG.outlawHit;   // «Langes Spiel»: an outcast is fought harder
           if (this.has(a, 'heer3a') && this.airCover(a, tile)) loss *= 0.85;   // research Warthog: cheaper within reach of an own airfield
         }
-        used = this.tileTime(speed, R, dk, traitor, at.front.size);
+        used = this.tileTime(speed, R, dk, traitor, at.front.size * (aimed ? this.thinF(at.width) : 1));
         if (this.lang && pc && this.has(t, 'heer3b') && t.post && t.post.front && !t.post.front.has(pc.id)) used *= 1.3;   // research Apache: slow behind the front
         if (at.mom !== undefined) {
           // momentum (wedge, section, direction in «Grenzland»): fades with every tile, the more the

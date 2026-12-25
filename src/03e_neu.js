@@ -228,7 +228,7 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 281, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
+      n: 284, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
         ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
         ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
         ['WL', 'Waldland', 110, 240, 'auto', [['holz', 130, 50], ['wein', 160, 80]]]],
@@ -238,6 +238,36 @@
       foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
       allow: ALL, quest: none, cam: [100, 70, 7],
       events: [[1, function (Q) { for (let i = 0; i < 6; i++) Q.g.dig(Q.me, i); }]]
+    },
+    {
+      n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
+      text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
+      map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 100, 160], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 50, box: [100, 0, 260, 80], troops: 90000 }, { name: 'Brenna', x: 160, y: 110, box: [100, 80, 260, 160], troops: 90000 }],
+      allow: ALL, quest: none, cam: [150, 80, 5]
+    },
+    {
+      n: 282, date: '25.12.2026', title: 'Der Keil ist dünner und bleibt nicht mehr hängen', lang: true, pixel: true, zellen: true,
+      text: 'Ein Keil ist jetzt zwei Stücke breit, auf der Erde war er vorher dreimal so breit. Er kommt etwa gleich schnell ans Ziel und nimmt unterwegs weniger Land. Verlierst du das Land, an dem er hängt, kommen seine Truppen nach Hause und der Pfeil verschwindet; vorher blieb er oft über eine Minute stehen. Auch ein geplanter Pfeil verschwindet, wenn sein Weg weg ist. Hier startet ein Keil gegen Varnholm, und nach 12 Sekunden schneidet Varnholm ihn ab.',
+      map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 80, box: [110, 0, 260, 160], troops: 40000 }],
+      allow: ALL, quest: none, cam: [125, 80, 5],
+      loop: [5, 12, function (Q, k) {
+        const g = Q.g, me = Q.me, W = g.W;
+        if (k % 2) { giveBack2(Q, 110); for (let y = 60; y < 100; y++) for (let x = 90; x < 110; x++) if (g.map.land[y * W + x] && g.owner[y * W + x] !== me.id) g.conquer(me, y * W + x); if (me.troops < 200000) me.troops = 300000; g.attack(me, Q.foe[0].id, me.troops * 0.4, -1, 80 * W + 158, 2, 80 * W + 106); }
+        else for (let y = 60; y < 100; y++) for (let x = 96; x < 116; x++) if (g.owner[y * W + x] === me.id) g.conquer(Q.foe[0], y * W + x);
+      }]
+    },
+    {
+      n: 281, date: '25.12.2026', title: 'Pixel-Version: Transportschiffe fahren ruhiger', lang: true, pixel: true, fog: false,
+      text: 'Transport- und Handelsschiffe pendelten auf langen Strecken ständig hin und her. Jetzt ziehen sie auf offenem Wasser eine ruhige Linie und drehen deutlich weniger. Ein wenig Bewegung bleibt. Route und Ankunft sind gleich wie bisher. Hier fährt alle 25 Sekunden ein Boot von Tunesien weit übers Meer zu dir.',
+      map: { w: 320, h: 150, seed: 1276, shapes: [rect(4, 20, 60, 146), rect(262, 4, 316, 120)] },
+      me: { x: 30, y: 90, box: [0, 0, 70, 150], troops: 200000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 290, y: 50, box: [255, 0, 320, 150], troops: 300000 }],
+      allow: ALL, quest: none, cam: [160, 75, 3],
+      loop: [2, 25, function (Q) { Q.boat(Q.foe[0], 58, 110, 4000); }]
     },
     {
       n: 280, date: '25.12.2026', title: 'Langes Spiel: Flugplatz und Abfangjäger ohne Forschung', lang: true, research: true,

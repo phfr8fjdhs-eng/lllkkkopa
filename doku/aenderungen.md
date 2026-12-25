@@ -4,11 +4,18 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Rohstoffe: Schilder überdecken sich nicht mehr (25.12.2026, Szene 281)
+## Rohstoffe: Schilder überdecken sich nicht mehr (25.12.2026, Szene 284)
 In kleinen Ländern (Luxemburg) lagen Vorkommen, Anlagen und Fabrikwaren übereinander.
 - **Namen** stehen nur, wo Platz ist, eigene Vorkommen zuerst. Die Fabrikware rückt nach oben oder unten; ist nirgends Platz, erscheint sie erst näher (`View.drawRes`). Im Modus «Markt» gilt dasselbe für die Namen (`src/07d_markt.js`).
 - **Bilder der Anlagen** wachsen nicht mehr über das Nachbar-Vorkommen (`G.Anlagen.unit`, `d.nn`: Abstand zum nächsten). Nur Anzeige.
 - **Ländernamen** weichen den Schildern und Anlagen nach oben oder unten aus, höchstens 90 Bildpunkte (`nameOff`, `src/06_view.js`).
+
+## Vier Fehler: Farben, Schiffe, Keil (25.12.2026, Szenen 281 bis 283)
+Lenno: «Ab einem gewissen Zoom sind die Farben weg, Transportschiffe fahren komisch, der Keil bleibt einfach da, obwohl man das Anschlussland verloren hat, und er ist viel zu breit.»
+- **Farben (283, nur Anzeige, Pixel-Version):** Fremdes Land im Nebel verlor nah fast seine ganze Farbe; behoben war das nur mit «Rework». Jetzt gilt es immer, in beiden Wegen gleich (`overlay` in `src/06h_pixmap.js`, `fogged` in `src/06j_pixworld.js`). Die Stärke ist überall die von «Rework» (`fillNear` 0.46, `fillMid` 0.56 in `G.PIX_STYLE`).
+- **Keil dünner (282, Spielregel, «Langes Spiel»):** Die Bahn reicht `G.THRUST.wedge` (2) Felder nach jeder Seite, mit Stücken 8 Felder breit (Erde vorher 24, kleine Karten 12 bis 16). `laneR` gilt für Kampf, Vorschau und Zeichnung. Weil jedes Feld länger dauert, je kürzer die Front ist, wäre der dünne Keil langsamer, und drei vorbereitete Pfeile wären schlechter als die ganze Front (`test/planwert.js`). Darum zählt seine Front unterwegs stärker (`thinF`, `G.THRUST.thin` 0.75). Der Abschnitt ist unverändert.
+- **Keil hängt nicht mehr (282, Spielregel, alle Stösse):** Ist das Land weg, an dem er hängt, kommen die Truppen zurück (`thrustCut`, einmal pro Sekunde). Einen neuen Weg sucht er nur noch ganz in der Nähe (`rerouteThrust`). Vorher lief er bis zu 150 s weiter. Geplante Pfeile bekommen einen neuen Weg oder verschwinden (`prunePlans` in `src/07_ui.js`), und ein Pfeil ist leichter anzuklicken (16 statt 12 Pixel).
+- **Schiffe (281, nur Anzeige, Pixel-Version):** Übernommen aus dem Branch `plan-fluss-flugzeug-info` (`F.CALM`, `F.TAUT` in `src/06r_fahrt.js`). Auf der Erde drehen die Boote bei 1× noch 36 statt 87 Grad auf 100 Felder.
 
 ## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 280, Langes Spiel)
 Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.

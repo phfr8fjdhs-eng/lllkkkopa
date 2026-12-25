@@ -11,7 +11,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 281 | 25.12. | Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr | Nur in der Version «Rohstoffe». Zwei Vorkommen und eine Fabrikware eng beisammen in «Kleinland» |
+| 284 | 25.12. | Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr | Nur in der Version «Rohstoffe». Zwei Vorkommen und eine Fabrikware eng beisammen in «Kleinland» |
+| 283 | 25.12. | Pixel-Version: Land behält seine Farbe auch ohne «Rework» | Varnholm und Brenna im Nebel; beim Zoomen bleiben ihre Farben auf jeder Stufe |
+| 282 | 25.12. | Der Keil ist dünner und bleibt nicht mehr hängen | Ein Keil gegen Varnholm, zwei Stücke breit; nach 12 s wird er abgeschnitten, die Truppen kommen zurück und der Pfeil verschwindet |
+| 281 | 25.12. | Pixel-Version: Transportschiffe fahren ruhiger | Alle 25 s ein Boot von Tunesien übers Meer; es zieht eine ruhige Linie |
 | 280 | 25.12. | Langes Spiel: Flugplatz und Abfangjäger ohne Forschung | Alle 9 s ein Marschflugkörper oder eine Kurzstreckenrakete auf deine Stadt, der Flugplatz der Stufe 5 schickt Jäger |
 | 279 | 25.12. | Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe | Gleiche Karte wie 269; hinauszoomen, dann erscheinen die Symbole |
 | 278 | 25.12. | Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold | Alle 100 s ein Marschflugkörper auf die nördliche Stadt: Rauch und Balken, die Stufen kommen zurück |

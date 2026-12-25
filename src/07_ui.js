@@ -1179,6 +1179,8 @@
   }
 
   function hudTick() {
+    if (plans.length) prunePlans();
+    if (cardId >= 0 && !game.human.out.some(function (o) { return o.active && o.id === cardId && !o.reached; })) closeThrustCard();   // (the card of a thrust that is over goes with its arrow)
     if (plans.length || salvoList.length) syncPlans();
     const h = game.human, T = game.ticks;
     if (game.phase === 'spawn') {
@@ -3022,6 +3024,27 @@
     addPlan(tile, cfg.thrust, -1, { path: r.path, width: width, tid: a.tid });
   }
   let prepSent = '';
+  // 25.12.2026 (Lenno: «the wedge just stays there though I have lost the land it hangs on»): a planned arrow whose own
+  // land is gone gets its way anew from beside it, or goes; one whose goal is no longer that realm's goes too.
+  // Looked at with the readouts (hudTick), and the way is searched for only when its start is lost
+  let plansAt = 0;
+  function prunePlans() {
+    const now = performance.now(), h = game.human, W = game.W, own = game.owner;
+    if (now - plansAt < 500 || game.phase !== 'play') return;
+    plansAt = now;
+    for (let i = plans.length - 1; i >= 0; i--) {
+      const q = plans[i];
+      if (q.band || !q.path || !q.path.length) continue;
+      const holds = function (p) { const t = p[0], x = t % W; return own[t] === h.id || (x > 0 && own[t - 1] === h.id) || (x < W - 1 && own[t + 1] === h.id) || own[t - W] === h.id || own[t + W] === h.id; };
+      let ok = h.alive && own[q.tile] === q.tid;
+      if (ok && !holds(q.path)) {
+        const r = game.thrustRoute(h, q.tid, q.tile, q.width, q.s === undefined ? -1 : q.s), a = q.path[0], b = r ? r.path[0] : 0;
+        ok = !!r && Math.hypot(a % W - b % W, ((a / W) | 0) - ((b / W) | 0)) <= q.width + 4;
+        if (ok) { q.path = r.path; view.plans = plans; }
+      }
+      if (!ok) { plans.splice(i, 1); toast('Pfeil entfernt, der Weg dorthin ist weg'); }
+    }
+  }
   function syncPlans() {
     if (view) view.plans = plans;
     const b = $('bGo');

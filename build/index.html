@@ -2105,6 +2105,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.COMBAT = { densMax: 3, densMin: 0.05, dTime: 0.7, dLoss: 0.3, dFall: 0.5, base: 16 };
   // Thrusts: an attack aimed at a spot instead of the whole front.
   //   widths  lane width in tiles on the world map for mode 1 (section) and 2 (wedge); scaled by map.S
+  //   wedge   «Langes Spiel»: tiles a wedge takes to each side of its way (laneR); thin: how much of the pace that costs it gets back (thinF)
   //   max     thrusts a player can have under way at once
   //   pull    how strongly a thrust takes tiles nearer its goal first (per unit of way cost)
   //   ring    the same around the goal once it has fallen (per tile of distance)
@@ -2128,7 +2129,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   //            slower (to `railFade` of the decay on the line itself)
   //   min/max  range of the momentum an attack can start with
   G.MOMENTUM = { decay: 0.012, stop: 0.25, slow: 0.5, stall: 200, rest: 300, mass: 0.25, rail: 0.15, railFade: 0.6, min: 0.55, max: 1.5 };
-  G.THRUST = { widths: [0, 30, 12], max: 6, pull: 1.2, ring: 0.6, speed: 0.5, flank: 3, deep: 4, hold: 1.5, fan: 0.45, nose: 1, crowd: 2, dirShare: 0.6, search: 250000 };
+  G.THRUST = { widths: [0, 30, 12], wedge: 2, thin: 0.75, max: 6, pull: 1.2, ring: 0.6, speed: 0.5, flank: 3, deep: 4, hold: 1.5, fan: 0.45, nose: 1, crowd: 2, dirShare: 0.6, search: 250000 };
   G.UNAME = ['Stadt', 'Verteidigungs\u00ADposten', 'Hafen', 'Raketensilo', 'Flugabwehr', 'Fabrik', 'Tarnturm', 'Zerstörer', 'Boot',
     'Handelsschiff', 'Zug', 'Granate', 'Abwehrrakete', 'Atombombe', 'Wasserstoff\u00ADbombe', 'MIRV', 'Sprengkopf', 'Marschflug\u00ADkörper', 'Satelliten\u00ADstrahl',
     'Streubombe', 'Bunker\u00ADbrecher', 'Thermobare Bombe', 'Kurzstrecken\u00ADrakete', 'Bomber', 'Tarnbomber', 'Aufklärungs\u00ADflugzeug', 'Abfangjäger'];
@@ -3100,6 +3101,49 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const w = G.THRUST.widths[mode] || 0;
     return w ? Math.max(5, Math.round(w * this.map.S / 0.6)) : 0;
   };
+  // How far the lane of a thrust reaches to each side of its way. 25.12.2026 (Lenno: «the wedge must be thinner again,
+  // much too wide»): on the Earth a wedge was 20 tiles wide, 24 with whole cells; in «Langes Spiel» its lane is now
+  // G.THRUST.wedge to each side, two cells across on every map. `width` stays as it was: by it a thrust tires
+  // (momentum), so the thin one gets as far.
+  Game.prototype.laneR = function (width) { return this.lang && width === this.thrustWidth(2) ? G.THRUST.wedge : Math.max(1, width >> 1); };
+  // On its way a thin wedge has a shorter front than one as wide as `width`, and every tile takes the longer the shorter
+  // the front is: counted up again, so it is at its goal as soon as the wide one was (test/keil.js, test/planwert.js).
+  Game.prototype.thinF = function (width) { return Math.max(1, Math.pow((2 * (width >> 1) + 1) / (2 * this.laneR(width) + 1), G.THRUST.thin)); };
+  // Is a thrust cut off? True when the land it hangs on is gone: nothing of its own is left where it broke in, or
+  // its tip stands alone, with no more land round it than the thrust itself took. Looked at only when the
+  // own tile it started from or a tile of the way behind the tip is lost, so a small beachhead is no pocket.
+  Game.prototype.thrustCut = function (at) {
+    const own = this.owner, W = this.W, H = this.H, id = at.a.id, P = at.path;
+    let tip = P.length - 1;
+    while (tip >= 0 && own[P[tip]] !== id) tip--;
+    if (tip < 0) {
+      const r = this.laneR(at.width) + G.CELL, x0 = P[0] % W, y0 = (P[0] - x0) / W;
+      for (let y = Math.max(0, y0 - r); y <= Math.min(H - 1, y0 + r); y++) for (let x = Math.max(0, x0 - r); x <= Math.min(W - 1, x0 + r); x++) if (own[y * W + x] === id) return false;
+      return true;
+    }
+    let gap = at.base >= 0 && own[at.base] !== id;
+    for (let i = 0; i < tip && !gap; i++) if (own[P[i]] !== id) gap = true;
+    if (!gap) return false;
+    const most = (at.taken || 0) * 1.1 + 32, seen = new Set([P[tip]]), q = [P[tip]];
+    for (let i = 0; i < q.length; i++) {
+      const n = q[i], x = n % W;
+      for (let k = 0; k < 4; k++) {
+        const m = k === 0 ? (x > 0 ? n - 1 : -1) : k === 1 ? (x < W - 1 ? n + 1 : -1) : k === 2 ? n - W : n + W;
+        if (m < 0 || m >= this.N || own[m] !== id || seen.has(m)) continue;
+        seen.add(m); q.push(m);
+        if (q.length > most) return false;
+      }
+    }
+    return true;
+  };
+  // the own tile beside the entry of a thrust
+  Game.prototype.thrustBase = function (a, entry) {
+    const W = this.W, own = this.owner, x = entry % W;
+    if (x > 0 && own[entry - 1] === a.id) return entry - 1;
+    if (x < W - 1 && own[entry + 1] === a.id) return entry + 1;
+    if (entry >= W && own[entry - W] === a.id) return entry - W;
+    return entry + W < this.N && own[entry + W] === a.id ? entry + W : -1;
+  };
   // The way of a thrust from p's border to `goal` in the land of tid (0: free land), or null.
   // Reads the game only, so the interface can ask for a preview as often as it likes.
   //   entry: the tile where it breaks in, path: the tiles from there to the goal,
@@ -3201,7 +3245,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       path.push(best); cur = best;
     }
     // the lane: whatever of tid's land lies within half the width of the way (steps in eight directions)
-    const lane = new Set(), r = Math.max(1, width >> 1), q = [], depth = new Map();
+    const lane = new Set(), r = this.laneR(width), q = [], depth = new Map();
     for (const n of path) { lane.add(n); depth.set(n, 0); q.push(n); }
     for (let i = 0; i < q.length; i++) {
       const n = q[i], dn = depth.get(n);
@@ -3237,7 +3281,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const traitor = t && t.traitorUntil > this.ticks ? 0.5 : 1;
     const dist = route.dist, lane = route.lane, start = dist.get(route.entry) || 0, width = route.width;
     const taken = new Set(), front = new Set(), heap = new G.Heap(256), cells = new Map();
-    const mine = function (n) { return own[n] === pid || taken.has(n); };
+    const thin = this.thinF(width), mine = function (n) { return own[n] === pid || taken.has(n); };
     // the fight rolls a die for every tile it queues; the preview rolls its own, from a fixed start,
     // so the game's dice are left alone and the same drag always shows the same verdict
     let T = 0, seed = 12345;
@@ -3306,7 +3350,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           const D = dAvg * Math.pow(dk, CB.dFall);
           const R = tT / Math.max(1, left);
           loss = this.tileLoss(mag, R, dAvg, dk, pc ? this.postHold(pc) : 1, p.type !== PT.BOT && t.type === PT.BOT, traitor);
-          used = this.tileTime(speed, R, dk, traitor, front.size);
+          used = this.tileTime(speed, R, dk, traitor, front.size * thin);
           if (mom0 > 0) {
             const fade = this.cellRail && this.CW ? 1 - (1 - MO.railFade) * (1 - this.cellRail[this.cellOf(tile)]) / 0.8 : 1;
             mom -= MO.decay * within(loss / (2 * CB.base), 0.25, 4) / Math.max(4, width) * fade;
@@ -3452,7 +3496,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!at && !route && spot < 0) for (const o of a.out) if (o.active && o.tid === tid && o.goal < 0 && o.spot < 0) { at = o; break; }
     if (!at) {
       at = new Attack(++this.attackSeq, a, tid, 0, this.ticks);
-      if (route) { at.goal = route.goal; at.width = route.width; at.path = route.path; at.lane = route.lane; at.dist = route.dist; }
+      if (route) { at.goal = route.goal; at.width = route.width; at.path = route.path; at.lane = route.lane; at.dist = route.dist; at.base = this.thrustBase(a, route.entry); }
       if (spot >= 0) { at.spot = spot; at.rad = rad; at.dx = dir.dx; at.dy = dir.dy; at.width = 2 * rad; }
       a.out.push(at);
       if (t) {
@@ -3481,7 +3525,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     at.reroute++;
     const r = this.thrustRoute(at.a, at.tid, at.goal, at.width);
     if (!r) return false;
-    at.path = r.path; at.lane = r.lane; at.dist = r.dist; at.head = undefined;
+    // only a way that begins by the old one: before 25.12.2026 a wedge whose land was lost set out anew from
+    // somewhere far off and went on for minutes
+    const W = this.W, ex = r.entry % W, ey = (r.entry - ex) / W, near = (at.width + 4) * (at.width + 4);
+    if (!at.path.some((t) => { const x = t % W, dx = x - ex, dy = (t - x) / W - ey; return dx * dx + dy * dy <= near; })) return false;
+    at.base = this.thrustBase(at.a, r.entry); at.path = r.path; at.lane = r.lane; at.dist = r.dist; at.head = undefined;
     this.refreshFront(at);
     return at.heap.n > 0;
   };
@@ -3564,6 +3612,11 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const a = at.a, tid = at.tid, t = tid ? this.players[tid] : null;
     if (!a.alive) { this.endAttack(at, false); return; }
     if (t && (!t.alive || this.friendly(a, t))) { this.endAttack(at, true); return; }
+    if (at.goal >= 0 && !at.reached && at.path && (this.ticks + at.id) % 10 === 0 && this.thrustCut(at)) {
+      if (a === this.human) this.say('Dein Stoss' + (t ? ' auf ' + t.name : '') + ' ist abgeschnitten, die Truppen kommen zurück', 'warn');
+      this.endAttack(at, true);
+      return;
+    }
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
     if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
@@ -3716,7 +3769,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
           if (t.outlawUntil > this.ticks) loss /= G.LANG.outlawHit;   // «Langes Spiel»: an outcast is fought harder
           if (this.has(a, 'heer3a') && this.airCover(a, tile)) loss *= 0.85;   // research Warthog: cheaper within reach of an own airfield
         }
-        used = this.tileTime(speed, R, dk, traitor, at.front.size);
+        used = this.tileTime(speed, R, dk, traitor, at.front.size * (aimed ? this.thinF(at.width) : 1));
         if (this.lang && pc && this.has(t, 'heer3b') && t.post && t.post.front && !t.post.front.has(pc.id)) used *= 1.3;   // research Apache: slow behind the front
         if (at.mom !== undefined) {
           // momentum (wedge, section, direction in «Grenzland»): fades with every tile, the more the
@@ -5683,7 +5736,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 281, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
+      n: 284, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
         ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
         ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
         ['WL', 'Waldland', 110, 240, 'auto', [['holz', 130, 50], ['wein', 160, 80]]]],
@@ -5693,6 +5746,36 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       foes: [{ name: 'Varnholm', x: 224, y: 70, box: [212, 10, 234, 130], troops: 60000 }],
       allow: ALL, quest: none, cam: [100, 70, 7],
       events: [[1, function (Q) { for (let i = 0; i < 6; i++) Q.g.dig(Q.me, i); }]]
+    },
+    {
+      n: 283, date: '25.12.2026', title: 'Pixel-Version: Land behält seine Farbe auch ohne «Rework»', lang: true, pixel: true,
+      text: 'Ab einem gewissen Zoom verlor fremdes Land im Nebel seine Farbe und sah aus wie leere Wiese. Das war nur mit «Rework» behoben. Jetzt bleibt die Farbe jedes Landes auf jeder Zoomstufe da, mit und ohne «Rework», und nah ist sie etwas kräftiger. Zoome auf Varnholm und Brenna im Nebel hinein und hinaus.',
+      map: { w: 260, h: 160, seed: 1281, rough: 6, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 100, 160], troops: 150000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 50, box: [100, 0, 260, 80], troops: 90000 }, { name: 'Brenna', x: 160, y: 110, box: [100, 80, 260, 160], troops: 90000 }],
+      allow: ALL, quest: none, cam: [150, 80, 5]
+    },
+    {
+      n: 282, date: '25.12.2026', title: 'Der Keil ist dünner und bleibt nicht mehr hängen', lang: true, pixel: true, zellen: true,
+      text: 'Ein Keil ist jetzt zwei Stücke breit, auf der Erde war er vorher dreimal so breit. Er kommt etwa gleich schnell ans Ziel und nimmt unterwegs weniger Land. Verlierst du das Land, an dem er hängt, kommen seine Truppen nach Hause und der Pfeil verschwindet; vorher blieb er oft über eine Minute stehen. Auch ein geplanter Pfeil verschwindet, wenn sein Weg weg ist. Hier startet ein Keil gegen Varnholm, und nach 12 Sekunden schneidet Varnholm ihn ab.',
+      map: { w: 260, h: 160, seed: 974, rough: 8, shapes: [circ(130, 80, 74)] },
+      me: { x: 80, y: 80, box: [0, 0, 110, 160], troops: 300000, gold: 1000000, build: [[UT.CITY, 80, 80, 8]] },
+      foes: [{ name: 'Varnholm', x: 160, y: 80, box: [110, 0, 260, 160], troops: 40000 }],
+      allow: ALL, quest: none, cam: [125, 80, 5],
+      loop: [5, 12, function (Q, k) {
+        const g = Q.g, me = Q.me, W = g.W;
+        if (k % 2) { giveBack2(Q, 110); for (let y = 60; y < 100; y++) for (let x = 90; x < 110; x++) if (g.map.land[y * W + x] && g.owner[y * W + x] !== me.id) g.conquer(me, y * W + x); if (me.troops < 200000) me.troops = 300000; g.attack(me, Q.foe[0].id, me.troops * 0.4, -1, 80 * W + 158, 2, 80 * W + 106); }
+        else for (let y = 60; y < 100; y++) for (let x = 96; x < 116; x++) if (g.owner[y * W + x] === me.id) g.conquer(Q.foe[0], y * W + x);
+      }]
+    },
+    {
+      n: 281, date: '25.12.2026', title: 'Pixel-Version: Transportschiffe fahren ruhiger', lang: true, pixel: true, fog: false,
+      text: 'Transport- und Handelsschiffe pendelten auf langen Strecken ständig hin und her. Jetzt ziehen sie auf offenem Wasser eine ruhige Linie und drehen deutlich weniger. Ein wenig Bewegung bleibt. Route und Ankunft sind gleich wie bisher. Hier fährt alle 25 Sekunden ein Boot von Tunesien weit übers Meer zu dir.',
+      map: { w: 320, h: 150, seed: 1276, shapes: [rect(4, 20, 60, 146), rect(262, 4, 316, 120)] },
+      me: { x: 30, y: 90, box: [0, 0, 70, 150], troops: 200000, gold: 300000 },
+      foes: [{ name: 'Tunesien', x: 290, y: 50, box: [255, 0, 320, 150], troops: 300000 }],
+      allow: ALL, quest: none, cam: [160, 75, 3],
+      loop: [2, 25, function (Q) { Q.boat(Q.foe[0], 58, 110, 4000); }]
     },
     {
       n: 280, date: '25.12.2026', title: 'Langes Spiel: Flugplatz und Abfangjäger ohne Forschung', lang: true, research: true,
@@ -18189,11 +18272,12 @@ void main() {
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';
         ctx.globalAlpha = mine || atMe ? 0.6 : 0.35;
         let lx = -9, ly = -9;
+        const Q = PIXV && G.Fahrt ? G.Fahrt.wayOf(g, u) : null;   // (its trail where it was shown)
         // all cells of one trail in one path and one fill (24.11.2026; before one fillRect each)
         const cell = function (cx, cy) { ctx.rect(Math.floor(cx * cs + ox), Math.floor(cy * cs + oy), Math.ceil(cs), Math.ceil(cs)); };
         ctx.beginPath();
         for (let k = from; k < end; k++) {
-          const cx = Math.floor((p[k] % W) / n), cy = Math.floor(((p[k] / W) | 0) / n);
+          const cx = Math.floor((Q ? Math.round(Q[2 * k]) : p[k] % W) / n), cy = Math.floor((Q ? Math.round(Q[2 * k + 1]) : (p[k] / W) | 0) / n);
           if (cx === lx && cy === ly) continue;
           // a diagonal step: one cell more, so the line runs in closed steps as in OpenFront,
           // whose boats only move in four directions
@@ -18250,6 +18334,11 @@ void main() {
       x = sx / 5; y = sy / 5;
       const l = Math.max(1.2, w);
       routeAt(path, W, f - l, RA); routeAt(path, W, f + l, RB);
+      if (PIXV && G.Fahrt && u.type !== UT.WARSHIP) {   // (25.12.2026: transport and merchant ships on their calmer way, F.CALM)
+        const q = G.Fahrt.wayOf(g, u);
+        G.Fahrt.at(q, f, RA); x = RA.x; y = RA.y;
+        G.Fahrt.at(q, Math.max(0, f - 3), RA); G.Fahrt.at(q, Math.min(n, f + 3), RB);
+      }
       if (RB.x !== RA.x || RB.y !== RA.y) ang = Math.atan2((RB.y - RA.y) * dir, (RB.x - RA.x) * dir);
     } else {
       x = u.px + (u.x - u.px) * alpha; y = u.py + (u.y - u.py) * alpha;
@@ -20659,7 +20748,7 @@ void main() {
   function laneOf(g, path, width, tid) {
     let l = LANES.get(path);
     if (l) return l;
-    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = Math.max(1, width >> 1), CW = Math.ceil(W / C), set = new Set();
+    const W = g.W, H = g.H, own = g.owner, land = g.map.land, C = g.zell ? G.CELL : 2, r = g.laneR(width), CW = Math.ceil(W / C), set = new Set();
     for (const t of path) {
       const x = t % W, y = (t - x) / W;
       for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) { const q = yy * W + xx; if (land[q] && own[q] === tid) set.add(((yy / C) | 0) * CW + ((xx / C) | 0)); }
@@ -20831,7 +20920,7 @@ void main() {
   View.prototype.planAt = function (sx, sy) { return this.arrowAt(sx, sy, this.planHits); };
   View.prototype.arrowAt = function (sx, sy, list) {
     const hits = list || this.arrowHits || [];
-    let best = null, bd = 12;
+    let best = null, bd = 16;   // (px; 12 until 25.12.2026: a wedge was hard to hit)
     for (const e of hits) {
       if (e.c) { const d = Math.hypot(sx - e.c[0], sy - e.c[1]); if (d <= Math.max(14, e.c[2]) && d - Math.max(14, e.c[2]) < bd) { bd = 0; best = e.id; } continue; }
       const p = e.pts;
@@ -22880,6 +22969,8 @@ void main() {
   }
 
   function hudTick() {
+    if (plans.length) prunePlans();
+    if (cardId >= 0 && !game.human.out.some(function (o) { return o.active && o.id === cardId && !o.reached; })) closeThrustCard();   // (the card of a thrust that is over goes with its arrow)
     if (plans.length || salvoList.length) syncPlans();
     const h = game.human, T = game.ticks;
     if (game.phase === 'spawn') {
@@ -24723,6 +24814,27 @@ void main() {
     addPlan(tile, cfg.thrust, -1, { path: r.path, width: width, tid: a.tid });
   }
   let prepSent = '';
+  // 25.12.2026 (Lenno: «the wedge just stays there though I have lost the land it hangs on»): a planned arrow whose own
+  // land is gone gets its way anew from beside it, or goes; one whose goal is no longer that realm's goes too.
+  // Looked at with the readouts (hudTick), and the way is searched for only when its start is lost
+  let plansAt = 0;
+  function prunePlans() {
+    const now = performance.now(), h = game.human, W = game.W, own = game.owner;
+    if (now - plansAt < 500 || game.phase !== 'play') return;
+    plansAt = now;
+    for (let i = plans.length - 1; i >= 0; i--) {
+      const q = plans[i];
+      if (q.band || !q.path || !q.path.length) continue;
+      const holds = function (p) { const t = p[0], x = t % W; return own[t] === h.id || (x > 0 && own[t - 1] === h.id) || (x < W - 1 && own[t + 1] === h.id) || own[t - W] === h.id || own[t + W] === h.id; };
+      let ok = h.alive && own[q.tile] === q.tid;
+      if (ok && !holds(q.path)) {
+        const r = game.thrustRoute(h, q.tid, q.tile, q.width, q.s === undefined ? -1 : q.s), a = q.path[0], b = r ? r.path[0] : 0;
+        ok = !!r && Math.hypot(a % W - b % W, ((a / W) | 0) - ((b / W) | 0)) <= q.width + 4;
+        if (ok) { q.path = r.path; view.plans = plans; }
+      }
+      if (!ok) { plans.splice(i, 1); toast('Pfeil entfernt, der Weg dorthin ist weg'); }
+    }
+  }
   function syncPlans() {
     if (view) view.plans = plans;
     const b = $('bGo');

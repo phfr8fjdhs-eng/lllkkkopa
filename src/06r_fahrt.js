@@ -14,9 +14,31 @@
     for (let i = 0; i < n; i++) { const q = Math.min(r, i, n - 1 - i), a = i - q, b = i + q + 1, k = 1 / (b - a); out[2 * i] = (sx[b] - sx[a]) * k; out[2 * i + 1] = (sy[b] - sy[a]) * k; }
     return out;
   }
-  // the evened way of a list of fields: x, y per point
-  F.even = function (path, W, H, land, r) {
-    const n = path.length, raw = new Float32Array(2 * n); for (let i = 0; i < n; i++) { raw[2 * i] = path[i] % W; raw[2 * i + 1] = (path[i] / W) | 0; }
+  // 25.12.2026: the game's way goes a stretch aslant, a stretch straight, and so on: long waves on the open sea. Here it
+  // is drawn taut: from a point as far ahead as the straight line stays on water and no point of the way lies more
+  // than `far` fields beside it (at most 400 points). Every point keeps its number, so the ship is where the game has it
+  function taut(raw, n, W, H, land, far) {
+    const out = raw.slice(), f2 = far * far;
+    const ok = function (i, j) {
+      const ax = raw[2 * i], ay = raw[2 * i + 1], dx = (raw[2 * j] - ax) / (j - i), dy = (raw[2 * j + 1] - ay) / (j - i);
+      for (let k = i + 1; k < j; k++) {
+        const x = ax + dx * (k - i), y = ay + dy * (k - i), ex = raw[2 * k] - x, ey = raw[2 * k + 1] - y;
+        if (ex * ex + ey * ey > f2 || (land && land[Math.round(y) * W + Math.round(x)] > 0)) return false;
+      }
+      return true;
+    };
+    for (let i = 0; i < n - 1;) {
+      let j = Math.min(n - 1, i + 1), step = 8;
+      while (j < n - 1 && step >= 1) { const q = Math.min(n - 1, j + step); if (q - i <= 400 && ok(i, q)) j = q; else step >>= 1; }
+      for (let k = i + 1; k < j; k++) { const q = (k - i) / (j - i); out[2 * k] = raw[2 * i] + (raw[2 * j] - raw[2 * i]) * q; out[2 * k + 1] = raw[2 * i + 1] + (raw[2 * j + 1] - raw[2 * i + 1]) * q; }
+      i = j;
+    }
+    return out;
+  }
+  // the evened way of a list of fields: x, y per point (far: drawn taut first, up to so many fields beside it)
+  F.even = function (path, W, H, land, r, far) {
+    const n = path.length; let raw = new Float32Array(2 * n); for (let i = 0; i < n; i++) { raw[2 * i] = path[i] % W; raw[2 * i + 1] = (path[i] / W) | 0; }
+    if (far && n > 9) raw = taut(raw, n, W, H, land, far);
     if (n < 5) return raw;
     const p = mean(mean(mean(raw, n, r), n, r), n, r);
     if (!land) return p;
@@ -39,8 +61,13 @@
   // the turning circle of a ship (its radius, fields of OpenFront's map): a carrier and a battleship the widest
   const CIRCLE = [3.6, 5.4, 4.4, 6.4, 3.8, 3.8], GO = { x: 0, y: 0 };
   const WAYS = new WeakMap(), ST = new WeakMap(), A = { x: 0, y: 0 }, B = { x: 0, y: 0 };
-  function way(g, path) { let p = WAYS.get(path); if (!p) { p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round(4 * (g.S || 1)))); WAYS.set(path, p); } return p; }
-  F.wayOf = function (g, u) { return way(g, u.path); };
+  // 25.12.2026 (Blackout: «the transport ship waves a bit too much on a long way; a little is good, it feels alive»):
+  // the way of a transport or merchant ship is drawn taut (up to TAUT fields beside the game's) and evened over a longer
+  // stretch than a warship's, CALM fields each way.
+  // Also without «Rework» (View.pose)
+  F.CALM = 9; F.TAUT = 5;
+  function way(g, u) { const path = u.path; let p = WAYS.get(path); if (!p) { const S = g.S || 1, war = u.type === UT.WARSHIP; p = F.even(path, g.W, g.H, g.map && g.map.land, Math.max(3, Math.round((war ? 4 : F.CALM) * S)), war ? 0 : F.TAUT * S); WAYS.set(path, p); } return p; }
+  F.wayOf = way;
   // sets u.vx, u.vy (fields) and u.va (its heading)
   F.pose = function (g, u, alpha, now) {
     let s = ST.get(u); const fresh = !s; if (!s) { s = { h: new Float32Array(2 * HN), hn: 0, hi: 0, x: 0, y: 0, tx: 0, ty: 0, a: u.va || 0, w: 0, ox: 0, oy: 0, t: now, path: null, p: null, f: 0, dir: 1, go: 0 }; ST.set(u, s); }
@@ -49,7 +76,7 @@
     const path = u.path, S = g.S || 1, R = (u.type === UT.WARSHIP ? CIRCLE[u.cls || 0] || 4 : u.type === UT.TRADE ? 3.4 : 1.8) * S; let x, y, want, run = false;
     if (path && path.length > 1 && path[u.pi] === u.tile) {
       const n = path.length - 1, dir = u.retreat ? -1 : 1, f0 = u.pi + dir * ((u.mv || 0) + (u.st === g.ticks ? alpha * (u.sr || g.pace) : 0)), f = f0 < 0 ? 0 : f0 > n ? n : f0;
-      if (s.path !== path) { s.path = path; s.p = way(g, path); }
+      if (s.path !== path) { s.path = path; s.p = way(g, u); }
       s.f = f; s.dir = dir; F.at(s.p, f, A); x = A.x; y = A.y; run = dir > 0 ? f < n - 0.01 : f > 0.01;
       F.at(s.p, f - 1.5, A); F.at(s.p, f + 1.5, B); if (Math.abs(B.x - A.x) + Math.abs(B.y - A.y) > 0.05) want = Math.atan2((B.y - A.y) * dir, (B.x - A.x) * dir);
       const k = R * 1.1 + 1, e = f + dir * k, over = dir > 0 ? Math.max(0, e - n) : Math.max(0, -e); F.at(s.p, e, GO); if (over > 0) { const h = want === undefined ? s.a : want; GO.x += Math.cos(h) * over; GO.y += Math.sin(h) * over; }
