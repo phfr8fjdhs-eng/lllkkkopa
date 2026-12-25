@@ -228,7 +228,16 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 275, date: '25.12.2026', title: 'Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe', lang: true, rework: true, pixel: true,
+      n: 278, date: '25.12.2026', title: 'Langes Spiel: Flugplatz ohne Forschung', lang: true, research: true,
+      text: 'Den Flugplatz (Taste 9) kannst du jetzt von Anfang an bauen, er steht nicht mehr in der Forschung. Abfangjäger, Bomber und alles Weitere erforschst du wie bisher.',
+      map: { w: 240, h: 160, seed: 978, shapes: [circ(90, 80, 66)] },
+      me: { x: 90, y: 80, r: 60, troops: 120000, gold: 20000000, build: [[UT.CITY, 80, 60, 6], [3.5, 105, 90, 1]] },
+      foes: [{ name: 'Varnholm', x: 148, y: 80, r: 12, troops: 30000 }],
+      allow: ALL, quest: none,
+      tips: [{ text: 'Der Flugplatz ist gleich baubar.', el: hot(3.5) }]
+    },
+    {
+      n: 277, date: '25.12.2026', title: 'Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe', lang: true, rework: true, pixel: true,
       text: 'Weit herausgezoomt zeigen Flugzeuge, Raketen und Schiffe jetzt einheitliche, glatte Symbole: ein klarer Umriss in der Farbe des Besitzers mit weissem Rand. Jede Art hat ihre eigene Form, Atomwaffen tragen gelbe Punkte. Zoome hinaus, um sie zu sehen.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 176, 26, 15], [UT.SILO, 120, 26, 20], [UT.CITY, 90, 28, 9], [UT.CITY, 210, 26, 14]] },
@@ -242,7 +251,7 @@
       }]
     },
     {
-      n: 274, date: '25.12.2026', title: 'Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold', lang: true, fog: false,
+      n: 276, date: '25.12.2026', title: 'Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold', lang: true, fog: false,
       text: 'Verliert eine Stadt durch einen Treffer Stufen, repariert sie sich danach von selbst: Rauch und ein gelber Balken zeigen es, die Stufen kommen eine nach der anderen zurück. Das kostet ein wenig Gold, und bis alles fertig ist, wachsen dort nur halb so viele Truppen. Ohne Gold wartet die Reparatur. Eine Stadt auf Stufe 1 oder unter einer Wasserstoffbombe ist weiterhin ganz weg.',
       map: { w: 320, h: 200, seed: 974, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
       me: { x: 80, y: 100, r: 64, troops: 200000, gold: 2000000, build: [[UT.CITY, 70, 70, 10], [UT.CITY, 90, 130, 8]] },
@@ -251,7 +260,7 @@
       loop: [4, 100, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY && u.y < 100; }); Q.g.immuneUntil = 0; if (c) Q.fire(Q.foe[0], UT.CRUISE, c.x, c.y); }]
     },
     {
-      n: 273, date: '25.12.2026', title: 'Pixel-Version: Gold vom Zug springt sauber hoch', lang: true, pixel: true,
+      n: 275, date: '25.12.2026', title: 'Pixel-Version: Gold vom Zug springt sauber hoch', lang: true, pixel: true,
       text: 'Bringt ein Zug, Handelsschiff oder Frachtflugzeug Gold, springt eine klare goldene Zahl hoch, mit ein paar Funken und ohne Münze. Kommt am gleichen Ort gleich nochmals Gold, zählt dieselbe Zahl weiter hoch, statt dass zwei Beträge aufeinander liegen. Der Goldzähler unten hüpft kurz mit.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 20, y: 14, box: [0, 0, 44, 27], troops: 90000, gold: 5000000, build: [[UT.CITY, 20, 13, 30], [UT.CITY, 9, 5, 12], [UT.CITY, 27, 21, 9], [UT.FACTORY, 33, 8, 8], [UT.PORT, 34, 26, 12], [UT.CITY, 4, 22, 1]] },
@@ -1286,7 +1295,7 @@
       events: [[2, function (Q) {
         const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
         for (const c of cs) g.buildUni(Q.me, c.tile);
-        for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1', 'luft1']) g.techDone(Q.me, id);
+        for (const id of ['blitz', 'heer1', 'werft', 'abw1', 'auf1', 'rak1']) g.techDone(Q.me, id);
         for (const id of ['ub1', 'heer2', 'luft2', 'abw2']) g.research(Q.me, id, -1);
       }]],
       tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]
@@ -1644,7 +1653,7 @@
       events: [[2, function (Q) {
         const g = Q.g, cs = Q.me.units.filter(function (u) { return u.type === UT.CITY; });
         for (const c of cs) g.buildUni(Q.me, c.tile);
-        for (const id of ['werft', 'abw1', 'luft1']) g.techDone(Q.me, id);
+        for (const id of ['werft', 'abw1']) g.techDone(Q.me, id);
         for (const id of ['ub1', 'zPanz', 'luft2', 'abw2']) g.research(Q.me, id, -1);
       }]],
       tips: [{ text: 'Hier öffnest du den Forschungsbaum.', el: '#techFab' }]

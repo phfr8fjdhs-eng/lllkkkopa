@@ -750,7 +750,7 @@
   // they can come back one by one): cluster bomb, bunker buster, thermobaric bomb, stealth bomber,
   // sea mines, defence ship (warship 4), radar ship (warship 5), and their research. One bomber is
   // left (bombs on troops and buildings), and for now nothing shoots it down.
-  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5']);
+  G.LANG_CUT_TECH = new Set(['rak2', 'rak3a', 'rak3b', 'luft5', 'mine', 'rads', 'abws', 'abw5', 'luft1']);   // (luft1, 25.12.2026: the airfield needs no research any more)
   G.langCut = function (type, cls) {
     return type === UT.CLUSTER || type === UT.BUNKER || type === UT.THERMO || type === UT.STEALTH || type === UT.MINE || (type === UT.WARSHIP && (cls === 4 || cls === 5));
   };

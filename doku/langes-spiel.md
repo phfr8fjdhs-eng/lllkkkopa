@@ -114,7 +114,7 @@ Eine Stadt trägt die Bevölkerung: Truppen-Limit und Wachstum. Ihre **Bevölker
 | Atombombe | ½ |
 | Wasserstoffbombe | alle (Stadt weg) |
 
-- **Reparatur** (seit 25.12.2026, `cityHurt`, `langRepair`, Szene 274): Steht die Stadt nach einem Treffer noch (Bombe, Marschflugkörper, Kurzstreckenrakete, Bomber), repariert sie sich von selbst. Die verlorenen Stufen kommen eine nach der anderen zurück, in 45 s + 15 s pro Stufe, höchstens 3 Minuten (`repBase`, `repLv`, `repMax`). Preis: pro Stufe 5 % ihres Kaufpreises, mindestens 10K, zusammen höchstens 45 s Grundeinkommen (`repShare`, `repMin`, `repCap`), laufend abgezogen und in den Kriegskosten gezählt. Bis alles fertig ist, trägt die Stadt halb so viel zum Wachstum der Truppen bei (`repGrow`, `p.repW`). Ohne Gold wartet die Reparatur. Wird die Stadt erobert, bleibt sie, wie sie ist. Gilt für alle, auch Nationen und Bots.
+- **Reparatur** (seit 25.12.2026, `cityHurt`, `langRepair`, Szene 276): Steht die Stadt nach einem Treffer noch (Bombe, Marschflugkörper, Kurzstreckenrakete, Bomber), repariert sie sich von selbst. Die verlorenen Stufen kommen eine nach der anderen zurück, in 45 s + 15 s pro Stufe, höchstens 3 Minuten (`repBase`, `repLv`, `repMax`). Preis: pro Stufe 5 % ihres Kaufpreises, mindestens 10K, zusammen höchstens 45 s Grundeinkommen (`repShare`, `repMin`, `repCap`), laufend abgezogen und in den Kriegskosten gezählt. Bis alles fertig ist, trägt die Stadt halb so viel zum Wachstum der Truppen bei (`repGrow`, `p.repW`). Ohne Gold wartet die Reparatur. Wird die Stadt erobert, bleibt sie, wie sie ist. Gilt für alle, auch Nationen und Bots.
 - **Evakuieren:** Fliegt eine feindliche Atombombe, Wasserstoffbombe, ein MIRV oder Sprengkopf auf eine eigene Stadt, erscheint oben eine Zeile mit «Evakuieren» und den Sekunden bis zum Einschlag (`cityThreat`, Befehl `{k:'evac', t}`). Evakuiert sterben nur 33 % der Bevölkerung der Stufe nach dem Treffer (`evacDie`). Dafür trägt die Stadt 60 s nichts zum Wachstum bei (`evacStop`) und kommt danach über 3 Minuten langsam zurück (`evacBack`); gerechnet alle 5 s als Anteil am Wachstum (`langEvacW`, `p.evacW`). Ein Befehl gilt 90 s (`evacHold`).
 - **Schutzräume:** ein Ausbau der Stadt in ihrer Ausbaukarte, einmalig 250K (`shelterCost`, Befehl `{k:'shelter', t}`), kein eigenes Gebäude. Halbieren verlorene Stufen und Tote.
 - Beispiel (Szene 125, Stadt Stufe 10, Atombombe genau darauf): evakuiert Stufe 10 → 5 und 4.6K Tote; mit Schutzräumen, nicht evakuiert, Stufe 10 → 7 und 15.5K Tote.
@@ -244,7 +244,7 @@ Ohne Forschung baut man im Modus kein Radar (die Flugabwehr seit 28.11.2026 scho
 ## Paket 5: Luftwaffe (26.11.2026)
 Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPlane`, `tickPlane`, `tickField`, `tickFighter`, `stealthLocked`), Zeichnen `drawPlane` in `src/06_view.js`. Zahlen in `G.LANG` (`fieldCost`, `airR`, `planeSpeed`, `planeCost`, `stealth*`, `recon*`).
 
-- **Flugplatz** (Taste `9` in der Bauleiste, 2M, Forschung «Flugplatz»): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 500 Felder der Erde (bis 29.11.2026 250), wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
+- **Flugplatz** (Taste `9` in der Bauleiste, 2M, seit 25.12.2026 ohne Forschung): im Spiel ein Silo der Klasse 1 (`u.cls` = 1, auf der Seite 3.5), weil im Spielkern keine Gebäudenummer mehr frei ist; gezeichnet als Quadrat mit Flugzeug. Er schickt so viele Flüge gleichzeitig, wie er Stufen hat. Reichweite 500 Felder der Erde (bis 29.11.2026 250), wie die Waffen auf die Karte umgerechnet, +5 % pro Stufe, mit «Luftbetankung» × 1.5 (`airRange`). Kann als Stützpunkt bei einem Verbündeten stehen (3d).
 - **Flugzeuge fliegen selbst** hin und zurück (`tickPlane`); niemand steuert sie. Nach der Landung braucht der Flugplatz den Hin- und Rückflug plus 20 s, bis derselbe Platz wieder startet. Fällt der Flugplatz, ist das Flugzeug bei der Rückkehr weg.
 - **Bomber** (Waffenleiste `9`, 600K, Forschung «Bomber»): wirft am Ziel eine Streubombe (Truppen, kein Land, keine Gebäude), oder Sprengbomben gegen Gebäude (seit 27.11.2026, A4). Auf ihn schiesst nur die Raketenabwehr ab Stufe 3, sobald sie ihn in Reichweite hat, dazu Abwehrschiffe und Abfangjäger (seit 27.11.2026; vorher die kleine Flugabwehr).
 - **Tarnbomber** (Waffenleiste `0`, 2M plus der Preis der Bombe, Forschung «Tarnbomber», erst ab Minute 30): trägt eine Atombombe, mit der Forschung «Wasserstoffbombe» eine Wasserstoffbombe (feste Nutzlast). Wirkt wie die Bombe aus dem Silo, auf Truppen und Gebäude, mit Ächtung. Reicht doppelt so weit wie der Flugplatz. **Schutz gegen das Abschiessen** (deine Vorgabe: nicht von einer Flugabwehr der Stufe 2 sofort weg):
@@ -258,7 +258,7 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
   - **Gegen Bomber** (wieder seit 26.12.2026): nur, wenn der Bomber nahe vorbeifliegt. Der Umkreis ist 0.35 der Reichweite des Flugplatzes (`fighterR`), der gelbe Ring um den ausgewählten Flugplatz. Der Jäger startet, wenn er den Bomber mit seiner Geschwindigkeit innerhalb dieses Umkreises treffen kann (`canCatch`), hin oder auf dem Heimweg. Er fliegt zum Treffpunkt und schiesst aus 5 Feldern (`fighterShot`); der Bomber stürzt ab. Ein Jäger pro Bomber. Tarnbomber und Aufklärer lässt er in Ruhe.
 - **Luftbrücke** (Luftwaffe 3): Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht.
 - **Warthog** (Heer 3) gilt jetzt im Umkreis eines eigenen Flugplatzes: Angriffe dort verlieren 15 % weniger.
-- Forschung Luftwaffe: 1 Flugplatz, 2 Abfangjäger, 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
+- Forschung Luftwaffe: 2 Abfangjäger (der Flugplatz braucht seit 25.12.2026 keine Forschung mehr), 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
 - Szenen 131 (Luftwaffe) und 132 (Tarnbomber).
 
 ## Paket 6: Marine (26.11.2026)
@@ -290,7 +290,7 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
   - Zerstörer: 2 Schnelle Zerstörer (× 1.25), 3 Sonar, 4 Flugabwehr an Bord (schiesst Bomber und Marschflugkörper in Geschützweite ab).
   - Schlachtschiff: 2 Panzerung (× 1.3), 3 Weitreichende Geschütze (× 1.3), 4 Schwere Granaten (× 1.3).
   - U-Boot: 1 U-Boot, 2 Seeminen, 3 Leise U-Boote, 4 Stärkere Torpedos (× 1.5).
-  - 4 Flugzeugträger (braucht Flugplatz und Schnelle Zerstörer), 5 Geleitschutz.
+  - 4 Flugzeugträger (braucht Schnelle Zerstörer), 5 Geleitschutz.
 - Szene 133 (Marine).
 
 ### 6b. Flotte (27.11.2026)
