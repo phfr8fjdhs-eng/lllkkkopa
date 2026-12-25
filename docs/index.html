@@ -5736,6 +5736,18 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 285, date: '25.12.2026', title: 'Rohstoffe: «Rework» fest eingebaut, alle Anlagen neu gezeichnet', lang: true, fog: false, rework: true, pixel: true, roh: [
+        ['OL', 'Ölland', 0, 100, 'auto', [['oel', 84, 60], ['kohle', 84, 70], ['gas', 95, 60], ['gold', 95, 70]]],
+        ['WL', 'Waldland', 100, 122, 'moebel', [['korn', 106, 60], ['wein', 106, 70], ['holz', 118, 60], ['wasser', 117, 70]]],
+        ['KL', 'Küstenland', 122, 260, 'lebens', [['fisch', 128, 70], ['vieh', 84, 80], ['lith', 95, 80], ['frucht', 106, 80]]]],
+      text: 'Bohrfelder, Tagebaue, Staudämme, Sägewerke, Farmen, Reben, Viehhöfe und Fischereien sind jetzt richtige Orte wie die Fabriken und Häfen von «Rework»: mit Strasse, Hallen in deiner Farbe und deiner Flagge, eingewachsen in Wald und Wiese. Das ganze «Rework» gehört hier fest dazu, der Schalter ist weg. Zoome auf eine Anlage oder baue sie aus.',
+      map: { w: 260, h: 140, seed: 956, paint: beltPaint, shapes: [rect(6, 10, 254, 130)] },
+      me: { x: 104, y: 70, box: [6, 10, 228, 130], troops: 60000, gold: 60000000, build: [[UT.CITY, 118, 80, 8], [UT.FACTORY, 128, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 244, y: 70, box: [232, 10, 254, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [101, 68, 30],
+      events: [[1, function (Q) { for (let i = 0; i < 12; i++) for (let k = 0; k <= [3, 2, 2, 4, 2, 3, 4, 2, 3, 2, 1, 0][i]; k++) { Q.g.dig(Q.me, i); Q.g.dg.at[i] = 0; } }]]
+    },
+    {
       n: 284, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
         ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
         ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
@@ -20310,7 +20322,8 @@ void main() {
   // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
   View.prototype.resSpot = function (g, i, z, ox, oy) {
     const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z, d) : 0;
-    return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
+    const f = s > 14 ? G.Anlagen.off(g, d, z) : null, bx = (d.x + 0.5) * z + ox + (f ? f[0] : 0), by = (d.y + 0.5) * z + oy + (f ? f[1] : 0);   // (bx, by: the middle of the picture, off a river)
+    return { x: bx, y: by - (f ? s + 8 : 0), s: f ? s : 0, bx: bx, by: by };
   };
   // the deposit under a point of the screen (its sign or the picture of its plant), or -1
   View.prototype.depAt = function (sx, sy, pad) {
@@ -20319,8 +20332,8 @@ void main() {
     for (let i = 0; i < L.length; i++) {
       const d = L[i]; if (!near && d.c !== (this.resSel || 0)) continue;
       const bx = (d.x + 0.5) * z + ox - sx, by = (d.y + 0.5) * z + oy - sy; if (Math.abs(bx) > 200 || Math.abs(by) > 200) continue;
-      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, b = Math.hypot(bx, by) - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
-      if (q <= 0 && Math.min(a + 13, Math.hypot(bx, by)) < bd) { best = i; bd = Math.min(a + 13, Math.hypot(bx, by)); }
+      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, m = Math.hypot(p.bx - sx, p.by - sy), b = m - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
+      if (q <= 0 && Math.min(a + 13, m) < bd) { best = i; bd = Math.min(a + 13, m); }
     }
     return best;
   };
@@ -20336,9 +20349,9 @@ void main() {
     const free = function (x0, y0, x1, y1) { for (const b of box) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; box.push([x0, y0, x1, y1]); return true; };
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
-      const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
-      if (x < -60 || y0 < -30 || x > cw + 60 || y0 > ch + 40 + 24 * z) continue;
-      const sp = this.resSpot(g, i, z, ox, oy), y = sp.y;
+      const d = deps[i], x0 = (d.x + 0.5) * z + ox, y1 = (d.y + 0.5) * z + oy;
+      if (x0 < -60 - 9 * z || y1 < -30 - 9 * z || x0 > cw + 60 + 9 * z || y1 > ch + 40 + 24 * z) continue;
+      const sp = this.resSpot(g, i, z, ox, oy), x = sp.x, y = sp.y, y0 = sp.by;
       const mine = h && g.owner[d.t] === h.id, r = d.c === sel ? 13 : 11;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = '#f6f1e4'; ctx.fill();
@@ -22022,6 +22035,7 @@ void main() {
     cfg.zellen = true; delete cfg.zellenV;
     // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
     try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    if (RES && PIX) cfg.rework = true;   // 26.12.2026: on the page «Rohstoffe – Pixel» it is no test any more, but how it is
     if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
@@ -22049,7 +22063,7 @@ void main() {
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
   }
   function saveCfg() {
-    try { localStorage.setItem('grenzland.v1', JSON.stringify(cfg)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('grenzland.v1', JSON.stringify(RES && PIX ? Object.assign({}, cfg, { rework: s0.rework === true }) : cfg)); } catch (e) { /* ignore */ }
   }
 
   // ---------- maps ----------
@@ -22230,7 +22244,7 @@ void main() {
     let h = '<h1>Grenzland <small>' + (RES ? PIX ? 'Rohstoffe – Pixel' : 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf den Karten «Erde» und «Erde (leicht)».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
-    if (PIX) h += '<div class="field"><div class="lab">Aussehen und Schiffe</div><div class="seg" id="fRework">' + [[0, 'Wie bisher'], [1, 'Rework (Test)']].map(function (r) { return '<button type="button" data-re="' + r[0] + '" aria-pressed="' + (!!r[0] === !!cfg.rework) + '">' + r[1] + '</button>'; }).join('') + '</div><p class="hint" id="fReNote">' + RE_NOTE(cfg.rework) + '</p></div>';
+    if (PIX && !RES) h += '<div class="field"><div class="lab">Aussehen und Schiffe</div><div class="seg" id="fRework">' + [[0, 'Wie bisher'], [1, 'Rework (Test)']].map(function (r) { return '<button type="button" data-re="' + r[0] + '" aria-pressed="' + (!!r[0] === !!cfg.rework) + '">' + r[1] + '</button>'; }).join('') + '</div><p class="hint" id="fReNote">' + RE_NOTE(cfg.rework) + '</p></div>';
     if (PIX && G.Flaggen) h += '<div class="field" id="fFlagBox"' + (cfg.rework ? '' : ' hidden') + '><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
@@ -23330,7 +23344,7 @@ void main() {
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? '<h4>Grafik</h4><label class="check" for="sRework"><input id="sRework" type="checkbox"' + ((game ? reOn() : cfg.rework) ? ' checked' : '') + '>Rework (Test)</label><p class="notes">Die neue Version zum Testen. Das Aussehen wechselt sofort, wie Schiffe und Jäger sich verhalten erst im nächsten Spiel.</p>' + sharpHtml() : '') +
+      (PIX ? '<h4>Grafik</h4>' + (RES ? '' : '<label class="check" for="sRework"><input id="sRework" type="checkbox"' + ((game ? reOn() : cfg.rework) ? ' checked' : '') + '>Rework (Test)</label><p class="notes">Die neue Version zum Testen. Das Aussehen wechselt sofort, wie Schiffe und Jäger sich verhalten erst im nächsten Spiel.</p>') + sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -24353,7 +24367,7 @@ void main() {
       if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     }
     el.hidden = false;
-    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z, d) * 0.9 : 14;
+    const sp = view.resSpot(game, digAt, z, view.cw / 2 - view.cam.x * z, view.ch / 2 - view.cam.y * z), x = sp.bx, y = sp.by, r = Math.max(14, sp.s);
     if (x < -40 || y < -40 || x > view.cw + 40 || y > view.ch + 40) { closeDigCard(); return; }
     const w = el.offsetWidth, hh = el.offsetHeight, right = x + r + 10 + w <= view.cw - 6, left = x - r - 10 - w >= 6;
     if (!right && !left) {   // a narrow phone: below the spot, or above it

@@ -6376,7 +6376,8 @@
   // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
   View.prototype.resSpot = function (g, i, z, ox, oy) {
     const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z, d) : 0;
-    return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
+    const f = s > 14 ? G.Anlagen.off(g, d, z) : null, bx = (d.x + 0.5) * z + ox + (f ? f[0] : 0), by = (d.y + 0.5) * z + oy + (f ? f[1] : 0);   // (bx, by: the middle of the picture, off a river)
+    return { x: bx, y: by - (f ? s + 8 : 0), s: f ? s : 0, bx: bx, by: by };
   };
   // the deposit under a point of the screen (its sign or the picture of its plant), or -1
   View.prototype.depAt = function (sx, sy, pad) {
@@ -6385,8 +6386,8 @@
     for (let i = 0; i < L.length; i++) {
       const d = L[i]; if (!near && d.c !== (this.resSel || 0)) continue;
       const bx = (d.x + 0.5) * z + ox - sx, by = (d.y + 0.5) * z + oy - sy; if (Math.abs(bx) > 200 || Math.abs(by) > 200) continue;
-      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, b = Math.hypot(bx, by) - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
-      if (q <= 0 && Math.min(a + 13, Math.hypot(bx, by)) < bd) { best = i; bd = Math.min(a + 13, Math.hypot(bx, by)); }
+      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, m = Math.hypot(p.bx - sx, p.by - sy), b = m - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
+      if (q <= 0 && Math.min(a + 13, m) < bd) { best = i; bd = Math.min(a + 13, m); }
     }
     return best;
   };
@@ -6402,9 +6403,9 @@
     const free = function (x0, y0, x1, y1) { for (const b of box) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; box.push([x0, y0, x1, y1]); return true; };
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
-      const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
-      if (x < -60 || y0 < -30 || x > cw + 60 || y0 > ch + 40 + 24 * z) continue;
-      const sp = this.resSpot(g, i, z, ox, oy), y = sp.y;
+      const d = deps[i], x0 = (d.x + 0.5) * z + ox, y1 = (d.y + 0.5) * z + oy;
+      if (x0 < -60 - 9 * z || y1 < -30 - 9 * z || x0 > cw + 60 + 9 * z || y1 > ch + 40 + 24 * z) continue;
+      const sp = this.resSpot(g, i, z, ox, oy), x = sp.x, y = sp.y, y0 = sp.by;
       const mine = h && g.owner[d.t] === h.id, r = d.c === sel ? 13 : 11;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = '#f6f1e4'; ctx.fill();

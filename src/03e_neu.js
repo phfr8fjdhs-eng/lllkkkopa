@@ -228,6 +228,18 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 285, date: '25.12.2026', title: 'Rohstoffe: «Rework» fest eingebaut, alle Anlagen neu gezeichnet', lang: true, fog: false, rework: true, pixel: true, roh: [
+        ['OL', 'Ölland', 0, 100, 'auto', [['oel', 84, 60], ['kohle', 84, 70], ['gas', 95, 60], ['gold', 95, 70]]],
+        ['WL', 'Waldland', 100, 122, 'moebel', [['korn', 106, 60], ['wein', 106, 70], ['holz', 118, 60], ['wasser', 117, 70]]],
+        ['KL', 'Küstenland', 122, 260, 'lebens', [['fisch', 128, 70], ['vieh', 84, 80], ['lith', 95, 80], ['frucht', 106, 80]]]],
+      text: 'Bohrfelder, Tagebaue, Staudämme, Sägewerke, Farmen, Reben, Viehhöfe und Fischereien sind jetzt richtige Orte wie die Fabriken und Häfen von «Rework»: mit Strasse, Hallen in deiner Farbe und deiner Flagge, eingewachsen in Wald und Wiese. Das ganze «Rework» gehört hier fest dazu, der Schalter ist weg. Zoome auf eine Anlage oder baue sie aus.',
+      map: { w: 260, h: 140, seed: 956, paint: beltPaint, shapes: [rect(6, 10, 254, 130)] },
+      me: { x: 104, y: 70, box: [6, 10, 228, 130], troops: 60000, gold: 60000000, build: [[UT.CITY, 118, 80, 8], [UT.FACTORY, 128, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 244, y: 70, box: [232, 10, 254, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [101, 68, 30],
+      events: [[1, function (Q) { for (let i = 0; i < 12; i++) for (let k = 0; k <= [3, 2, 2, 4, 2, 3, 4, 2, 3, 2, 1, 0][i]; k++) { Q.g.dig(Q.me, i); Q.g.dg.at[i] = 0; } }]]
+    },
+    {
       n: 284, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
         ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
         ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],

@@ -41,7 +41,8 @@ G.OBEN_FNS.push(function () {
     P.at(0, 0, dir * Math.PI / 2 + meta.rot, () => PL[kind](P, s, meta, o)); if (still) O.still(P, meta);
     if (meta.gates) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.gates = meta.gates.map((q) => [meta.mx * (c * q[0] - n * q[1]), meta.my * (n * q[0] + c * q[1])]); }
     if (meta.berths) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.berths = meta.berths.map((q) => { const b = q[1] + q[2] / 2; return [meta.mx * (c * q[0] - n * b), meta.my * (n * q[0] + c * b), q[2] / 2]; }); }
-    P.flip(); if (land) settle(P, land, P.land, sd, kind === 'site' ? 0 : kind === 'cloak' ? 1 : 2 + s * 0.6 + (o.mid | 0) * 2, kind);
+    P.flip(); if (land && O.PLANTS.indexOf(kind) >= 0) { const wet = wetIn(land); for (let i = 0; i < P.C.length; i++) if (P.C[i] >= 0 && wet(i % P.w - P.cx, Math.floor(i / P.w) - P.cy)) { P.C[i] = -1; P.Z[i] = 0; P.occ[i] = 0; P.A[i] = 255; } }   // (a plant ends at the water)
+    if (land) settle(P, land, P.land, sd, kind === 'site' ? 0 : kind === 'cloak' ? 1 : 2 + s * 0.6 + (o.mid | 0) * 2, kind);
     meta.flag = roofOf(P, own ? kind : ''); return { p: P, meta: meta };
   };
   // where the flag of its owner flies (src/06p_rework.js, `banner`): the roof nearest the middle that holds a pole
@@ -720,5 +721,7 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     }
   }
   function oval(a, b, n) { const q = []; for (let i = 0; i < n; i++) q.push(Math.cos(i / n * TAU) * a, Math.sin(i / n * TAU) * b); return q; }
+  O.PLANTS = [];   // the kinds of 06w_werke.js
+  O.parts = { apron: apron, lots: lots, BITS: BITS, FENCED: FENCED };   // for the plants of 06w_werke.js
 });
 G.OBEN_FNS[1]();

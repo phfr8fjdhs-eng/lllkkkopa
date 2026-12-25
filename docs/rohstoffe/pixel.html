@@ -6379,6 +6379,18 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 285, date: '25.12.2026', title: 'Rohstoffe: «Rework» fest eingebaut, alle Anlagen neu gezeichnet', lang: true, fog: false, rework: true, pixel: true, roh: [
+        ['OL', 'Ölland', 0, 100, 'auto', [['oel', 84, 60], ['kohle', 84, 70], ['gas', 95, 60], ['gold', 95, 70]]],
+        ['WL', 'Waldland', 100, 122, 'moebel', [['korn', 106, 60], ['wein', 106, 70], ['holz', 118, 60], ['wasser', 117, 70]]],
+        ['KL', 'Küstenland', 122, 260, 'lebens', [['fisch', 128, 70], ['vieh', 84, 80], ['lith', 95, 80], ['frucht', 106, 80]]]],
+      text: 'Bohrfelder, Tagebaue, Staudämme, Sägewerke, Farmen, Reben, Viehhöfe und Fischereien sind jetzt richtige Orte wie die Fabriken und Häfen von «Rework»: mit Strasse, Hallen in deiner Farbe und deiner Flagge, eingewachsen in Wald und Wiese. Das ganze «Rework» gehört hier fest dazu, der Schalter ist weg. Zoome auf eine Anlage oder baue sie aus.',
+      map: { w: 260, h: 140, seed: 956, paint: beltPaint, shapes: [rect(6, 10, 254, 130)] },
+      me: { x: 104, y: 70, box: [6, 10, 228, 130], troops: 60000, gold: 60000000, build: [[UT.CITY, 118, 80, 8], [UT.FACTORY, 128, 80, 5]] },
+      foes: [{ name: 'Varnholm', x: 244, y: 70, box: [232, 10, 254, 130], troops: 60000 }],
+      allow: ALL, quest: none, cam: [101, 68, 30],
+      events: [[1, function (Q) { for (let i = 0; i < 12; i++) for (let k = 0; k <= [3, 2, 2, 4, 2, 3, 4, 2, 3, 2, 1, 0][i]; k++) { Q.g.dig(Q.me, i); Q.g.dg.at[i] = 0; } }]]
+    },
+    {
       n: 284, date: '25.12.2026', title: 'Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr', lang: true, fog: false, roh: [
         ['OL', 'Ölland', 0, 90, 'auto', [['oel', 50, 60], ['kohle', 70, 95]]],
         ['LU', 'Kleinland', 90, 110, 'stahl', [['korn', 98, 68], ['eisen', 101, 70]]],
@@ -22639,6 +22651,8 @@ void main() {
   // all of it, for the towns of «Rework» (its lie: water, heights, colour), with a number of its own
   let LANDID = 0;
   PW.cityLand = function (u) { const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0); if (v && !v.id) v.id = ++LANDID; return v; };
+  // the same for a place that is no building (a plant on a deposit, src/06w_anlagen.js), ox, oy art pixels off its tile
+  PW.landAt = function (u, ox, oy) { const v = siteAsk(u, ox, oy); if (v && !v.id) v.id = ++LANDID; return v; };
   // the shares (test/stadttypen.js), worked out at once
   PW.cityTypeAt = function (g, x, y) { return PM.townSite(source(g.map), x, y, PW.K(g), 0, 0, true); };
   function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }
@@ -25508,7 +25522,8 @@ G.OBEN_FNS.push(function () {
     P.at(0, 0, dir * Math.PI / 2 + meta.rot, () => PL[kind](P, s, meta, o)); if (still) O.still(P, meta);
     if (meta.gates) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.gates = meta.gates.map((q) => [meta.mx * (c * q[0] - n * q[1]), meta.my * (n * q[0] + c * q[1])]); }
     if (meta.berths) { const c = Math.cos(dir * Math.PI / 2 + meta.rot), n = Math.sin(dir * Math.PI / 2 + meta.rot); P.berths = meta.berths.map((q) => { const b = q[1] + q[2] / 2; return [meta.mx * (c * q[0] - n * b), meta.my * (n * q[0] + c * b), q[2] / 2]; }); }
-    P.flip(); if (land) settle(P, land, P.land, sd, kind === 'site' ? 0 : kind === 'cloak' ? 1 : 2 + s * 0.6 + (o.mid | 0) * 2, kind);
+    P.flip(); if (land && O.PLANTS.indexOf(kind) >= 0) { const wet = wetIn(land); for (let i = 0; i < P.C.length; i++) if (P.C[i] >= 0 && wet(i % P.w - P.cx, Math.floor(i / P.w) - P.cy)) { P.C[i] = -1; P.Z[i] = 0; P.occ[i] = 0; P.A[i] = 255; } }   // (a plant ends at the water)
+    if (land) settle(P, land, P.land, sd, kind === 'site' ? 0 : kind === 'cloak' ? 1 : 2 + s * 0.6 + (o.mid | 0) * 2, kind);
     meta.flag = roofOf(P, own ? kind : ''); return { p: P, meta: meta };
   };
   // where the flag of its owner flies (src/06p_rework.js, `banner`): the roof nearest the middle that holds a pole
@@ -26187,8 +26202,282 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     }
   }
   function oval(a, b, n) { const q = []; for (let i = 0; i < n; i++) q.push(Math.cos(i / n * TAU) * a, Math.sin(i / n * TAU) * b); return q; }
+  O.PLANTS = [];   // the kinds of 06w_werke.js
+  O.parts = { apron: apron, lots: lots, BITS: BITS, FENCED: FENCED };   // for the plants of 06w_werke.js
 });
 G.OBEN_FNS[1]();
+
+// Pixel version with raw materials («Rohstoffe – Pixel»), 26.12.2026: the plants on the deposits as places of the
+// «Rework», painted with the very parts of its factories and harbours (06n_oben.js, 06o_orte.js): a yard of old
+// concrete with a frayed rim, asphalt and gates, halls in the owner's colour, and beside it what is dug, felled or
+// grown, as the land lies there: no round discs. Five pictures (level 1 to 5) per kind; o.raw: the raw material.
+// Runs in the workers of 06p_rework.js too (G.OBEN_FNS), so nothing of the page is used in here.
+G.OBEN_FNS.push(function () {
+  'use strict';
+  const G = globalThis.G, O = G.Oben, K = O.K, tone = O.tone, mix = O.mix, rng = O.rng, hash = O.hash, noise = O.noise, OWNER = O.OWN + 128, TAU = Math.PI * 2, PL = O.PLACES, apron = O.parts.apron, lots = O.parts.lots;
+  const five = (a, b, c) => [0, 1, 2, 3, 4].map((s) => [a[0] + a[1] * s, b[0] + b[1] * s, c[0] + c[1] * s]);
+  Object.assign(O.SIZE, { bohr: five([62, 14], [46, 11], [44, 10]), mine: five([64, 14], [50, 11], [46, 10]), damm: five([62, 13], [54, 10], [50, 9]), wald: five([60, 13], [48, 10], [44, 9]), farm: five([64, 14], [52, 11], [44, 10]), plantage: five([62, 14], [52, 11], [44, 10]), hof: five([62, 13], [50, 10], [44, 9]), fang: five([60, 13], [48, 10], [44, 9]) });
+  O.PLANTS = ['bohr', 'mine', 'damm', 'wald', 'farm', 'plantage', 'hof', 'fang'];
+  Object.assign(O.parts.BITS, { bohr: ['fuel', 'crates', 'truck', 'mast'], mine: ['crates', 'truck', 'shed', 'fuel'], damm: ['mast', 'shed', 'truck'], wald: ['shed', 'crates', 'truck'], farm: ['shed', 'crates'], plantage: ['crates', 'shed'], hof: ['shed', 'crates'], fang: ['crates', 'shed', 'truck'] });
+  O.parts.FENCED.bohr = 1;
+  // what comes out of the ground: the rock, the heap, the light in it
+  const ORE = {
+    kohle: [0x6b665f, 0x2f2f36, 0x55555f], eisen: [0xb37a55, 0x9a4a30, 0xcf7f58], kupfer: [0xb9936a, 0x3f9480, 0xd98f58], gold: [0xc2a56e, 0xd9a92c, 0xffe27a],
+    edel: [0x9d99a0, 0x4fa9cf, 0xc9f3ff], uran: [0xa9a481, 0xc4bd35, 0xf0ec7a], lith: [0xd6ccb0, 0xe9e4d2, 0xffffff], selt: [0xa3917f, 0x80608c, 0xc6a3cf]
+  };
+  const CROP = { kaffee: [0x3f8248, 0xd0452f, 0xb08a62], kakao: [0x3a6a35, 0xb8622c, 0x8a5f40], baumw: [0x6f9550, 0xffffff, 0xa88460], frucht: [0x3f8f46, 0xf08a2c, 0x9caf5c], wein: [0x5c9a48, 0x7b3fa0, 0xc0ab78] };
+
+  // ---------------------------------------------------------------- parts
+  // a hall with a saw roof, as the arms factory has it
+  function saw(P, x, y, w, h, z, col) { const n = Math.max(2, Math.round(w / 8)), t = w / n; P.rect(x, y, w, h, (u) => { const k = (u - x) % t; return k < t * 0.62 ? (k < 1 ? tone(col, 0.35) : tone(col, 0.06)) : k < t * 0.9 ? K.glassD : tone(col, -0.3); }, (u) => z + (1 - ((u - x) % t) / t) * 2.5); P.rect(x + w * 0.4, y + h, w * 0.2, 2.6, K.navy, 4); }
+  // the road at the lower edge with its two gates
+  function street(P, M, hw, D) { P.road([-hw - 7, D - 9, hw + 7, D - 9], 8); M.gates = [[-hw - 7, D - 9], [hw + 7, D - 9]]; M.road = [-hw, D - 9, hw, D - 9]; }
+  // open ground in the land's own way: bare soil that frays out into the green
+  function soil(P, x, y, rx, ry, col, seed, k) {
+    const c = P.tint(col, k === undefined ? 0.25 : k), d = tone(c, -0.08), l = tone(c, 0.08);
+    P.rect(x - rx, y - ry, 2 * rx, 2 * ry, (u, v) => { const q = Math.pow(Math.pow(Math.abs(u - x) / rx, 3) + Math.pow(Math.abs(v - y) / ry, 3), 1 / 3) + (noise(u * 0.07 + 60, v * 0.07 + 60, seed) - 0.5) * 0.44; if (q > 0.92 || (q > 0.88 && hash(u, v, 8) < 0.5)) return -1; P.pa = 254; const h = hash(u, v, seed); return h < 0.05 ? d : h > 0.96 ? l : noise(u * 0.06, v * 0.06, 5) > 0.6 ? d : c; }, 0, { occ: 1 });
+  }
+  function track(P, pts, w) { const c = P.tint(0xb59c70, 0.2); P.road(pts, w || 5, { col: c, rim: tone(c, -0.12), dash: false }); }
+  function heap(P, x, y, rx, ry, o, seed) {
+    const r = Math.max(rx, ry); P.rect(x - rx, y - ry, 2 * rx, 2 * ry, (u, v) => { const a = (u - x) / rx, b = (v - y) / ry, d = Math.hypot(a, b) + (noise(u * 0.16 + 9, v * 0.16 + 9, seed) - 0.5) * 0.4; if (d > 0.94) return -1; const q = P.lit(a, b) + (hash(u, v, seed) - 0.5) * 0.3; return hash(u, v, seed + 1) > 0.95 ? o[2] : q > 0.3 ? tone(o[1], 0.2) : q > -0.25 ? o[1] : tone(o[1], -0.24); }, (u, v) => 1 + r * 0.8 * Math.max(0, 1 - Math.hypot((u - x) / rx, (v - y) / ry)));
+  }
+  // a belt on its frame
+  function belt(P, x0, y0, x1, y1, col) { P.line(x0, y0, x1, y1, 4.4, K.steelD, 7); P.line(x0, y0, x1, y1, 2, col || 0x3b3b46, 7.6); const l = Math.hypot(x1 - x0, y1 - y0); for (let t = 5; t < l; t += 10) P.rect(x0 + (x1 - x0) * t / l - 1, y0 + (y1 - y0) * t / l - 1, 2, 2, K.yel, 8); }
+  const digger = (P, x, y, a) => P.at(x, y, a, () => { P.rect(-5, -4, 10, 2, K.black, 2); P.rect(-5, 2, 10, 2, K.black, 2); P.rect(-5, -3, 8, 6, K.yel, 5); P.rect(-1, -2.4, 3, 2.4, K.navy, 5.4); P.line(2, 1, 10, 1, 1.8, tone(K.yel, -0.12), 7); P.line(10, 1, 14, 3, 1.5, tone(K.yel, 0.1), 5); P.rect(13, 1, 3, 4, K.steelD, 3); });
+  const dumper = (P, x, y, a, load) => P.at(x, y, a, () => { P.rect(-6.5, -3.4, 13, 6.8, K.black, 1.4); P.rect(-6, -3, 9, 6, K.yel, 4); P.rect(-5, -2, 7, 4, load || 0x8a7a66, 4.6); P.rect(3.4, -2.6, 3, 5.2, tone(K.yel, 0.15), 5); P.rect(5, -2, 1, 4, K.navy, 5); });
+  // water with a shore: rx, ry, ragged; f(u, v) true: not there
+  function water(P, x, y, rx, ry, seed, f, bank) {
+    const c = P.land === 2 ? 0xa9cfe0 : K.water, b = P.tint(bank || (P.land === 1 ? K.sandD : 0xb7a678), 0.2), g = P.tint(0x6f9a4a, 0.4);
+    P.rect(x - rx * 1.35, y - ry * 1.35, 2.7 * rx, 2.7 * ry, (u, v) => {
+      if (f && f(u, v)) return -1; const e = Math.max(Math.abs(u) - P.W2 - 2, -P.U - 2 - v, (Math.hypot((u - x) / rx, (v - y) / ry) + (noise(u * 0.045 + 80, v * 0.045 + 80, seed) - 0.5) * 0.62 + (noise(u * 0.14 + 80, v * 0.14 + 80, seed + 1) - 0.5) * 0.12 - 0.9) * Math.min(rx, ry)); if (e > 4) return -1;
+      if (e > 2.4) { P.pa = 254; return hash(u, v, 4) < 0.5 ? g : -1; } if (e > 0) { P.pa = 254; return hash(u, v, 5) < 0.12 ? 0x9a968c : b; } if (e > -2) return K.waterL; const q = hash(Math.floor(u / 5), Math.floor(v), 6); return e < -9 && q > 0.35 && noise(u * 0.05, v * 0.05, 7) > 0.4 ? tone(c, -0.1) : q > 0.95 ? K.waterL : c;
+    }, 0.1, { occ: 1 });
+  }
+  // Land under the plough: strips of unlike width, each cut across in its own places, the whole a little bent and bitten
+  // into at its rim. paint(id, a, b, e, w): the colour at a (across the strip) and b (along it), e: to the field's edge;
+  // Zp.z: its height there. skip(x, y): something else stands there
+  const Zp = { z: 0 };   // (P.pa 255: a crop keeps its own colour; the ground between, 254, takes the realm's as the land does)
+  function fields(P, x0, y0, x1, y1, seed, n, paint, skip) {
+    const r = rng(seed * 11 + 5), xs = [x0]; for (let i = 0; i < n; i++) xs.push(xs[i] + 0.7 + r() * 0.6); const k = (x1 - x0) / (xs[n] - x0); for (let i = 1; i <= n; i++) xs[i] = x0 + (xs[i] - x0) * k;
+    const cuts = xs.map(() => { const m = 1 + Math.floor(r() * 2.4), q = [y0 + (r() < 0.5 ? r() * 0.12 : 0) * (y1 - y0)]; for (let j = 1; j < m; j++) q.push(y0 + (y1 - y0) * (j + (r() - 0.5) * 0.5) / m); q.push(y1 - (r() < 0.5 ? r() * 0.12 : 0) * (y1 - y0)); return q; });
+    P.rect(x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 12, (u, v) => {
+      Zp.z = 0; if (skip && skip(u, v)) return -1; const a = u + (noise(u * 0.022 + 30, v * 0.022 + 30, seed) - 0.5) * 22, b = v + (noise(u * 0.022 + 70, v * 0.022 + 70, seed) - 0.5) * 20; let i = 0; while (i < n && a >= xs[i + 1]) i++; if (a < x0 || i >= n) return -1;
+      const q = cuts[i]; let j = 0; while (j < q.length - 1 && b >= q[j + 1]) j++; if (b < q[0] || j >= q.length - 1) return -1; const e = Math.min(a - xs[i], xs[i + 1] - a, b - q[j], q[j + 1] - b); if (e < 1.1 + noise(u * 0.2, v * 0.2, 3)) return -1; P.pa = 254; return paint(i * 8 + j, a, b, e, i);
+    }, () => Zp.z, { occ: 1 });
+    return xs;
+  }
+  // bushes and trees along an edge
+  function hedge(P, x0, y0, x1, y1, seed, thin) { const r = rng(seed * 3 + 1), l = Math.hypot(x1 - x0, y1 - y0); for (let t = 2; t < l; t += 5 + r() * 4) { if (r() < (thin || 0.3)) continue; const q = 2.4 + r() * 2.2, x = x0 + (x1 - x0) * t / l + (r() - 0.5) * 3, y = y0 + (y1 - y0) * t / l + (r() - 0.5) * 3; if (P.free(x, y, q, q, 0, 0)) P.tree(x, y, q); } }
+  const bale = (P, x, y) => { P.disc(x, y, 2.6, 0xe5c25a, 3); P.disc(x, y, 1.2, 0xc99f3c, 3.4); };
+  function silos(P, x, y, n, r, col) { for (let i = 0; i < n; i++) { const X = x + (i % 2) * (2 * r + 1.5), Y = y + (i >> 1) * (2 * r + 1.5); P.tank(X, Y, r, 15, i ? col || K.steelL : OWNER); P.dome(X, Y, r - 1.6, 14, i ? K.steelL : OWNER); } }
+
+  // ---------------------------------------------------------------- oil and gas
+  PL.bohr = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, gas = o.raw === 'gas', sd = (o.seed | 0) + 3; M.pump = []; M.smoke = [];
+    const mid = hw * 0.18;
+    // the field: wells on their gravel, a track from one to the next, the pipe beside it
+    const wells = [[hw * 0.4, -U * 0.7], [hw * 0.82, -U * 0.5], [hw * 0.44, -U * 0.24], [hw * 0.8, -U * 0.86], [hw * 0.86, -U * 0.18]].slice(0, gas ? Math.max(1, s) : s + 1);
+    soil(P, hw * 0.6, -U * 0.42, hw * 0.5, U * 0.66, P.land === 2 ? 0xd4dce8 : 0xc0a878, sd, 0.35);
+    { const q = [mid - 4, D * 0.1]; for (const w of wells) q.push(w[0] - 2, w[1] + 7); track(P, q, 5); for (const w of wells) P.line(w[0] + 2, w[1], mid, w[1] * 0.4 + 6, 1.4, K.steelL, 1.6); }
+    apron(P, -hw, -U, mid, D, 16, sd); apron(P, mid - 9, D * 0.08, hw, D, 16, sd + 1); street(P, M, hw, D);
+    if (gas) for (const w of wells) { P.rect(w[0] - 6, w[1] - 6, 12, 12, K.conc2, 0.6, { occ: 1 }); P.disc(w[0], w[1], 3, K.red, 6); P.rect(w[0] - 5, w[1] - 0.8, 10, 1.6, K.steelD, 5); P.rect(w[0] - 0.8, w[1] - 5, 1.6, 10, K.yel, 5.4); P.disc(w[0], w[1], 1.4, K.white, 8); }
+    else for (const w of wells) { P.rect(w[0] - 12, w[1] - 5, 25, 10, K.conc2, 0.6, { occ: 1 }); P.rect(w[0] - 11, w[1] - 3, 7, 6, K.navy, 4); P.rect(w[0] - 10, w[1] - 2, 3, 4, K.steelL, 4.4); P.rect(w[0] + 8, w[1] - 1.4, 3, 2.8, K.red, 2); M.pump.push(w); }
+    // the derrick on its drill floor: a lattice of four legs that lean to the crown block, pipes in the rack
+    const dx = -hw + 21 + s * 2, dy = -U + 22 + s * 2, h = 13 + s;
+    P.rect(dx - h - 2, dy - h - 2, 2 * h + 4, 2 * h + 4, K.concD, 1); P.rect(dx - h, dy - h, 2 * h, 2 * h, (u, v) => (Math.floor(u + 400) % 4 === 0 || Math.floor(v + 400) % 4 === 0) ? K.steelD : 0x7d899c, 5);
+    P.rect(dx - h + 1, dy + h - 6, 9, 5, OWNER, 9);
+    for (const t of [0.95, 0.66, 0.4]) for (const q of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) P.line(dx + q[0] * h * 0.72 * t, dy + q[1] * h * 0.72 * t, dx + q[2] * h * 0.72 * t, dy + q[3] * h * 0.72 * t, 1.2, t === 0.66 ? K.white : K.red, 38 - 26 * t);
+    for (const q of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.line(dx + q[0] * h * 0.72, dy + q[1] * h * 0.72, dx, dy, 1.7, K.white, (u, v) => 36 - 1.9 * Math.max(Math.abs(u - dx), Math.abs(v - dy)));
+    P.rect(dx - 3, dy - 3, 6, 6, K.yel, 38); P.rect(dx - 1.5, dy - 1.5, 3, 3, K.black, 38);
+    for (let i = 0; i < 7; i++) P.rect(dx + h + 5, dy - h + i * 2.2, 18, 1.4, i % 2 ? K.steelL : K.steelD, 2);
+    // halls: pumps and power, the control room
+    const hx = dx + h + 5, w0 = mid - hx - 8; if (s > 0) saw(P, hx, dy - h + 21, Math.min(w0, 26 + s * 8), 18 + s * 2, 9, OWNER); else P.gable(hx + 9, dy + 9, 20, 12, 7, OWNER, 4);
+    if (s > 1) P.flat(-hw + 18, D - 32, 24, 16, 8, K.conc2), P.rect(-hw + 9, D - 38, 6, 5, OWNER, 9), P.rect(-hw + 18, D - 37, 8, 9, K.glass, 8);
+    // the tank farm behind its bund, joined by pipes
+    const R = gas ? 8.5 : 9 + s * 0.6, nT = [2, 3, 4, 6, 8][s], cols = s < 2 ? nT : Math.ceil(nT / 2), g = 2 * R + 4, tx = hw - 6 - (cols - 0.5) * g, ty = D - 24 - (nT > cols ? g : 0) - R * 0.3;
+    P.rect(tx - R - 3, ty - R - 3, cols * g + 2, (nT > cols ? 2 : 1) * g + 2, K.concD, 2.4); P.rect(tx - R - 1.4, ty - R - 1.4, cols * g - 1.2, (nT > cols ? 2 : 1) * g - 1.2, gas ? K.conc2 : 0xb5a98f, 0.6);
+    P.line(tx - R - 14, ty + g / 2 - 2, hw - 8, ty + g / 2 - 2, 1.5, K.yel, 1.6);
+    for (let i = 0; i < nT; i++) { const x = tx + (i % cols) * g, y = ty + Math.floor(i / cols) * g; if (gas) { for (let a = 0; a < 6; a++) P.disc(x + Math.cos(a * TAU / 6) * (R - 1), y + Math.sin(a * TAU / 6) * (R - 1), 1.3, K.steelD, 3); P.dome(x, y, R - 0.6, 6, i === 1 ? OWNER : 0xf1f2ef); P.rect(x - 0.7, y - R + 1, 1.4, R, K.steelD, 14); } else { P.tank(x, y, R, 11, i % 5 === 1 ? OWNER : i % 3 === 2 ? K.steelL : 0xf1efe6); P.ring(x, y, R * 0.42, R * 0.42 + 1, K.steelD, 11); } }
+    // the pipe bridge to the refinery, its columns and the flare
+    const cx = hx + 4; P.line(cx, dy + h + (s ? 20 : 8), tx - R - 4, ty + g / 2 - 2, 2, K.yel, 4);
+    if (s > 1) { const n = 1 + s, y = D - 26; for (let i = 0; i < n; i++) { const x = -hw + 38 + i * 9; P.rect(x - 4, y - 5, 8, 10, K.steelD, 3); P.tank(x, y, 3.2, 18 + (i % 2) * 6, i % 2 ? K.steelL : K.white); } P.rect(-hw + 34, y + 6, n * 9, 2, K.yel, 5); }
+    const fx = hw - 7, fy = D * 0.14 + 4; P.disc(fx, fy, 6, 0x8d8573, 0.4, { occ: 1 }); P.chimney(fx, fy, 2.6, 30, K.red); M.flame = [fx, fy];
+    if (s > 2) { P.chimney(-hw + 8, D - 50, 4, 30, K.roofR); M.smoke.push([-hw + 8, D - 50, 4]); }
+    for (let i = 0; i < 1 + s; i++) P.truck(mid - 6 - i * 16, D - 22 + (i % 2), 0, i % 2 ? K.white : OWNER, 13);
+    if (!gas) P.disc(wells[0][0] - 14, wells[0][1] + 13, 4.4, 0x2a2730, 0);
+    lots(P, -hw, -U, mid, D - 14, 24 + s * 10, sd + 8);
+  };
+
+  // ---------------------------------------------------------------- the open pit; lithium: brine drying in basins
+  PL.mine = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, c = ORE[o.raw] || ORE.eisen, sd = (o.seed | 0) + 4, lith = o.raw === 'lith', split = hw * 0.24; M.smoke = [];
+    const rx = hw * 0.62, ry = U * 0.74 + D * 0.2, px = -hw + rx + 1, py = -U + ry + 2, rock = P.tint(c[0], 0.12);
+    soil(P, px + 4, py + 2, rx + 8, ry + 9, tone(c[0], 0.2), sd, 0.3);
+    if (lith) {
+      const B = [0x3fb3c9, 0x5cc7c9, 0x83dccf, 0xb7ecd9, 0xe6f6ea, 0xf6f6ee]; fields(P, px - rx + 5, py - ry + 6, px + rx, py + ry - 3, sd, 3 + (s >> 1), (id, a, b, e) => { P.pa = 255; const k = B[(id * 5 + sd) % 6]; if (e < 2.6) { Zp.z = 1.4; return hash(a, b, 3) < 0.2 ? 0xffffff : 0xddd3b8; } return e < 4 ? tone(k, 0.3) : hash(Math.floor(a / 4), Math.floor(b), 6) > 0.93 ? tone(k, 0.25) : k; }); digger(P, px + rx * 0.3, py + ry - 5, 2.8);
+    } else {
+      // terraces cut into the rock, bent as the seam runs, the haul road down along them
+      const n = 3 + (s > 1 ? 1 : 0) + (s > 3 ? 1 : 0), at = (u, v) => (Math.pow(Math.pow(Math.abs(u - px) / rx, 2.5) + Math.pow(Math.abs(v - py) / ry, 2.5), 0.4) + (noise(u * 0.035 + 20, v * 0.035 + 20, sd) - 0.5) * 0.52 + (noise(u * 0.12 + 20, v * 0.12 + 20, sd + 1) - 0.5) * 0.1);
+      P.rect(px - rx, py - ry, 2 * rx, 2 * ry, (u, v) => {
+        const d = at(u, v); if (d > 0.9) return -1; const q = (0.9 - d) / 0.9 * (n + 0.4), k = Math.min(n, Math.floor(q)), e = q - k, sun = P.lit(px - u, py - v) / Math.hypot(u - px || 1, v - py || 1), seam = o.raw === 'kohle' ? k % 2 === 1 : k === n;
+        const base = seam ? mix(rock, c[1], o.raw === 'kohle' ? 0.85 : 0.55) : tone(rock, 0.1 - 0.085 * k); if (e < 0.2 && k < n + 1) return tone(base, sun > 0 ? 0.1 : -0.42); if (e < 0.27) return tone(base, 0.2); const h = hash(u, v, 12); return h > (seam ? 0.88 : 0.985) ? c[2] : h < 0.05 ? tone(base, -0.12) : base;
+      }, 0, { occ: 1 });
+      const road = []; for (let i = 0; i <= 26; i++) { const a = 0.5 + i / 26 * 4.6, k = 0.86 - i / 26 * 0.52; road.push(px + Math.cos(a) * rx * k * 0.96, py + Math.sin(a) * ry * k * 0.96); } const rc = tone(rock, 0.24); P.road(road, 4.6, { col: rc, rim: tone(rock, -0.24), dash: false });
+      for (let i = 0; i < 1 + s; i++) { const k = 2 * (3 + i * 4); if (k + 3 < road.length) dumper(P, road[k], road[k + 1], Math.atan2(road[k + 3] - road[k + 1], road[k + 2] - road[k]) + (i % 2 ? Math.PI : 0), c[1]); }
+      digger(P, px - rx * 0.06, py - ry * 0.02, 0.6 + (sd % 5)); if (s > 1) digger(P, px + rx * 0.2, py - ry * 0.34, 3.6);
+      M.dust = [px - rx * 0.02, py];
+    }
+    // the works: the yard, the hall where the rock is broken and washed, belts, heaps, settling basins
+    const x0 = split + 5; apron(P, x0, -U + 2, hw, D, 16, sd); apron(P, -hw, D - 25, x0 + 14, D, 16, sd + 2); street(P, M, hw, D); const w = hw - x0;
+    saw(P, x0 + 7, D - 45 - s * 2, w - 13, 22 + s * 2, 11, OWNER); M.hall = [x0 + w / 2, D - 34];
+    belt(P, px + rx * 0.42, py + ry * 0.3, x0 + 14, D - 40 - s * 2); M.belt = [px + rx * 0.42, py + ry * 0.3, x0 + 14, D - 40 - s * 2];
+    const top = -U + 6, bot = D - 50 - s * 2, m = bot - top; if (!lith) { belt(P, x0 + w * 0.6, bot + 6, x0 + w * 0.5, top + m * 0.42, 0x3b3b46); heap(P, x0 + w * 0.42, top + m * 0.3, w * 0.36, m * 0.27, c, sd + 1); if (s > 0) heap(P, x0 + w * 0.76, top + m * 0.52, w * 0.18, m * 0.2, c, sd + 2); if (s > 1) heap(P, x0 + w * 0.76, top + m * 0.14, w * 0.17, m * 0.12, [c[0], c[0], tone(c[0], 0.3)], sd + 3); }
+    else for (let i = 0; i < 2 + s; i++) heap(P, x0 + w * (0.28 + 0.42 * (i % 2)), top + 8 + (i >> 1) * 14, 9, 6, ORE.lith, sd + i);
+    if (s > 0) { const y = D - 20; P.tank(-hw + 9, y, 5, 8, OWNER); if (s > 1) P.tank(-hw + 21, y, 5, 8, K.white); }
+    if (s > 1) for (let i = 0; i < s - 1; i++) { const x = -hw * 0.42 + i * 17, y = D - 22; P.disc(x, y, 7.4, K.conc2, 3); P.disc(x, y, 6, i % 2 ? K.waterD : 0x7fb9b0, 2); P.line(x - 5.6, y, x + 5.6, y, 1, K.steelL, 3.4); P.disc(x, y, 1.2, K.steelD, 4); }
+    if (s > 2) { P.chimney(hw - 7, bot - 2, 4, 30, K.roofR); M.smoke.push([hw - 7, bot - 2, 4]); }
+    // the winding tower, for what lies deeper: legs, the wheel on top (it turns)
+    { const x = x0 + 5, y = D - 22; P.rect(x - 7, y - 5, 14, 10, K.steelD, 6); P.line(x - 6, y - 4, x, y, 1.6, OWNER, 18); P.line(x + 6, y - 4, x, y, 1.6, OWNER, 18); P.line(x - 6, y + 4, x, y, 1.6, OWNER, 18); P.line(x + 6, y + 4, x, y, 1.6, OWNER, 18); M.wheel2 = [x, y, 4.6]; }
+    for (let i = 0; i < 2 + s; i++) { const x = split + 26 + i * 10; if (x < hw - 6) P.truck(x, D - 20, Math.PI / 2, i % 2 ? K.yel : OWNER, 10); }
+    lots(P, x0, -U, hw, D - 14, 16 + s * 6, sd + 9);
+  };
+
+  // ---------------------------------------------------------------- the dam in its valley
+  PL.damm = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, sd = (o.seed | 0) + 6, y0 = U * 0.02, w = hw * 0.74, sag = 13 + s * 2, T = 11 + s;
+    const rock = P.tint(P.land === 2 ? 0xb9c3d2 : P.land === 1 ? 0xc79a63 : 0xa09a86, 0.25), arch = (x) => y0 + sag * (1 - (x / w) * (x / w)) - 4;
+    // the lake, up to the wall
+    water(P, 0, -U * 0.36, hw * 0.84, U * 0.66, sd, (u, v) => v > arch(u) + 1 || (Math.abs(u) > w && v > y0 - 6), rock);
+    // cliffs on both sides
+    for (const q of [-1, 1]) { const x = q * (w + 3), r = rng(sd + q); for (let i = 0; i < 16; i++) { const X = x + (r() - 0.35) * q * 17, Y = y0 - 10 + r() * 36, a = 3 + r() * 5; if (Math.abs(X) + a < P.W2 + 6) P.disc(X, Y, a, (dx, dy, d) => { const l = -(dx + dy) / a * 0.7 + (hash(dx, dy, i) - 0.5) * 0.5; return l > 0.4 ? tone(rock, 0.22) : l > -0.3 ? rock : tone(rock, -0.24); }, (dx, dy, d) => 3 + (a - d) * 1.4, { occ: 1 }); } }
+    // the river below
+    const rv = 9 + s * 1.4, bend = (sd % 2 ? 1 : -1) * 14, xr = (v) => bend * Math.pow((v - y0) / (D - y0), 2); P.rect(-60, y0 + sag, 120, D + 8 - y0 - sag, (u, v) => { const d = Math.abs(u - xr(v)) + (noise(u * 0.1 + 9, v * 0.1 + 9, sd) - 0.5) * 5; if (d > rv + 3) return -1; if (d > rv) { P.pa = 254; return hash(u, v, 3) < 0.25 ? 0x9a968c : rock; } return d > rv - 1.5 ? K.waterL : v < y0 + sag + T + 14 && hash(Math.floor(u / 2), Math.floor(v / 2), 5) < 0.4 ? 0xffffff : hash(Math.floor(u), Math.floor(v / 5), 6) > 0.9 ? K.waterL : K.water; }, 0.1, { occ: 1 });
+    // the wall: an arch of concrete, its crown a road, the face going down in steps
+    const steps = 26, up = [], dn = []; for (let i = 0; i <= steps; i++) { const x = -w - 5 + (2 * w + 10) * i / steps, t = 1 - Math.min(1, Math.abs(x) / w); up.push([x, arch(x)]); dn.push([x, arch(x) + 6 + T * Math.sqrt(t) * 1.3]); }
+    const pts = []; for (const q of up) pts.push(q[0], q[1]); const face = pts.slice(); for (let i = steps; i >= 0; i--) face.push(dn[i][0], dn[i][1]);
+    P.poly(face, (u, v) => { const k = (v - arch(u) - 6) / T; return Math.floor(u + 400) % 11 === 0 ? tone(K.conc, -0.14) : k > 0 && Math.floor(k * 4) % 2 ? tone(K.conc, -0.06) : k < 0 ? K.conc : tone(K.conc, 0.04); }, (u, v) => { const k = Math.max(0, (v - arch(u) - 6) / T); return 22 - 15 * k; }, { occ: 1 });
+    for (let i = 0; i < steps; i++) { P.line(up[i][0], up[i][1] + 3, up[i + 1][0], up[i + 1][1] + 3, 4, K.asph, 22); P.line(up[i][0], up[i][1] + 0.6, up[i + 1][0], up[i + 1][1] + 0.6, 1, K.white, 23.4); }
+    for (const q of [-1, 1]) { P.road([q * (w + 2), y0 - 1, q * (w + 12), y0 + 2, q * (hw + 5), y0 + 6], 6, { dash: false }); } M.gates = [[-hw - 5, y0 + 6], [hw + 5, y0 + 6]];
+    // spillways and the gate towers in the owner's colour
+    const n = [1, 2, 3, 3, 4][s]; M.fall = []; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 10, y = arch(x); P.rect(x - 2.6, y + 5, 5.2, T * 1.3 + 3, (u, v) => hash(Math.floor(u), Math.floor(v / 3), 4) < 0.4 ? K.waterL : 0xffffff, (u, v) => 21 - 14 * Math.max(0, (v - y - 6) / T)); P.rect(x - 4.4, y - 2, 1.8, 9, K.concD, 25); P.rect(x + 2.6, y - 2, 1.8, 9, K.concD, 25); P.rect(x - 2.6, y - 1.6, 5.2, 3, OWNER, 26); M.fall.push([x, y + 8 + T * 1.3]); }
+    for (const q of [-1, 1]) { const x = q * w * 0.62; P.flat(x, arch(x) + 2, 10, 9, 27, K.conc2); P.rect(x - 3, arch(x) - 0.4, 6, 5, OWNER, 27); }
+    // the power house on the bank, its transformers and pylons
+    const ax = rv + 12 + Math.max(0, bend * 0.4), ay = y0 + sag + T + 7; apron(P, ax, ay, hw, D, 14, sd + 1); P.road([hw - 5, D + 2, hw - 5, y0 + 7], 6, { dash: false }); M.gates.push([hw - 5, D + 2]);
+    const bw = hw - ax - 18, bh = Math.max(11, Math.min(20, (D - ay) * 0.44)); saw(P, ax + 4, ay + 4, bw, bh, 11, OWNER); for (let i = 0; i < 2 + (s >> 1); i++) P.rect(ax - 7 - (s > 2 ? 2 : 0), ay + 6 + i * 7, 12, 3.4, K.steelD, 4);
+    for (let i = 0; i < 2 + s; i++) { const x = ax + 7 + i * 8; if (x > hw - 14) break; P.rect(x - 2.6, D - 12, 5.4, 6.4, K.steel, 5); for (let j = 0; j < 3; j++) P.rect(x - 2 + j * 2, D - 13, 1, 2, K.roofB, 7); }
+    for (let i = 0; i < 2; i++) { const x = -rv - 16 - i * 24, y = D - 10 - i * 11; if (x > -hw + 6) { P.rect(x - 4, y - 4, 8, 8, K.conc2, 0.6, { occ: 1 }); P.line(x - 7, y, x + 7, y, 1.2, K.steelD, 20); P.line(x - 5, y - 3, x + 5, y - 3, 1, K.steelD, 17); P.rect(x - 1.2, y - 3.6, 2.4, 7.2, K.steelL, 21); } }
+    if (s > 1) { P.boat(-hw * 0.3, -U * 0.55, 0.5, 11, K.white, true); P.boat(hw * 0.26, -U * 0.72, 2.4, 9, OWNER, false); }
+    if (s > 2) P.flat(-rv - 26, y0 + sag + T + 12, 18, 11, 7, K.roofT);
+    const r = rng(sd + 40); for (let i = 0; i < 24 + s * 7; i++) { const x = (r() - 0.5) * 2 * (P.W2 + 4), y = (r() - 0.5) * 2 * (P.D + 2), q = 2.8 + r() * 2; if (P.free(x, y, q * 1.6, q * 1.6, 0, 0)) P.tree(x, y, q); }
+  };
+
+  // ---------------------------------------------------------------- the sawmill: the wood felled in lanes, the yard with its logs
+  const logs = (P, x, y, w, n, a) => P.at(x, y, a || 0, () => { for (let j = 0; j < n; j++) { P.rect(-w / 2, -n + j * 2, w, 1.8, j % 2 ? 0xa06f42 : 0x84562f, 3 + Math.min(j, n - 1 - j) * 0.9); P.rect(w / 2 - 0.4, -n + j * 2, 1.3, 1.8, 0xecca92, 3.4 + Math.min(j, n - 1 - j) * 0.9); P.rect(-w / 2 - 0.9, -n + j * 2, 1.3, 1.8, 0xd9b27c, 3.4 + Math.min(j, n - 1 - j) * 0.9); } });
+  const planks = (P, x, y, w, h, i) => P.rect(x, y, w, h, (u, v) => Math.floor(v - y) % 3 === 2 ? 0xb98a56 : i % 2 ? 0xe6c48c : 0xd9b27c, 5);
+  PL.wald = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, sd = (o.seed | 0) + 8, r = rng(sd), y1 = s ? Math.min(-1, D - 60 - s * 2) : -3; M.smoke = [];
+    soil(P, 0, -U * 0.46, hw * 1.02, U * 0.62, P.land === 2 ? 0xd4dce8 : P.land === 1 ? 0xcfa868 : 0xa59763, sd, 0.4);
+    track(P, [hw * 0.1, y1 + 8, hw * 0.06, -U * 0.4, -hw * 0.3, -U * 0.62, -hw * 0.72, -U * 0.58], 5); track(P, [hw * 0.06, -U * 0.4, hw * 0.44, -U * 0.66, hw * 0.8, -U * 0.6], 5);
+    apron(P, -hw, y1, hw, D, 16, sd); street(P, M, hw, D);
+    // the mill in the owner's colour, the saw table with its log, the kiln
+    const w = hw * 0.72, h = 20 + s * 2, x = hw - 7 - w, y = y1 + 7; saw(P, x, y, w, h, 10, OWNER); P.rect(x - 22, y + h / 2 - 4, 22, 8, K.steelD, 3); for (let i = 0; i < 6; i++) P.rect(x - 21 + i * 3.6, y + h / 2 - 3, 1.4, 6, K.steelL, 3.4); M.saw = [x - 3, y + h / 2, 5];
+    if (s > 0) P.gable(x + 14, y + h + 12, 28, 13, 7, K.roofB, 4); if (s > 1) { P.chimney(x + 34, y + h + 11, 3.6, 28, K.roofR); M.smoke.push([x + 34, y + h + 11, 3.6]); }
+    // stacks: logs on the left, planks before the hall, the cone of sawdust
+    const n = 3 + s, c = s < 2 ? 2 : 3, lw = Math.min(24, (hw + x - 24) / c - 4); for (let i = 0; i < n + (s > 2 ? 2 : 0); i++) { const X = -hw + 8 + lw / 2 + (i % c) * (lw + 5), Y = y1 + 13 + Math.floor(i / c) * 16; if (Y < D - 29) logs(P, X, Y, lw, 6); }
+    for (let i = 0; i < 2 + s * 2; i++) { const X = x + 34 + (s > 1 ? 8 : 0) + (i % 5) * 9, Y = y + h + 7 + Math.floor(i / 5) * 8; if (X < hw - 9 && Y < D - 19) planks(P, X, Y, 7, 6, i); }
+    if (s > 0) heap(P, x - 11, y + h + 9, 8, 6, [0, 0xe0bd84, 0xf4dcae], sd + 2);
+    // felled ground: stumps, trunks lying, a harvester; the standing wood round it, thinner towards the lanes
+    for (let i = 0; i < 26 + s * 9; i++) { const X = (r() - 0.5) * 2 * hw * 0.86, Y = -U * 0.46 + (r() - 0.5) * U * 0.84; if (!P.free(X, Y, 3, 3, 0, 1) && P.Z[Math.round(P.Y(X, Y)) * P.w + Math.round(P.X(X, Y))] > 0.3) continue; P.disc(X, Y, 1.8, 0xdcb680, 1.6); P.disc(X, Y, 0.8, 0xa87a4a, 1.8); }
+    logs(P, -hw * 0.42, -U * 0.36, 20, 4, 0.2); if (s > 0) logs(P, hw * 0.5, -U * 0.36, 20, 4, -0.25); if (s > 1) logs(P, -hw * 0.02, -U * 0.76, 18, 3, 0.1);
+    digger(P, hw * 0.24, -U * 0.5, 5.7); if (s > 1) P.truck(-hw * 0.5, -U * 0.6, 3.05, 0x9a6b3f, 14);
+    for (let i = 0; i < 90 + s * 40; i++) { const a = Math.PI + r() * Math.PI, d = 0.8 + r() * 0.3, X = Math.cos(a) * hw * d * 1.04, Y = Math.sin(a) * U * d * 1.08 - 3 + (r() < 0.25 ? r() * 14 : 0), q = 3.4 + r() * 2.4; if (Y < y1 - 7 && Math.abs(X) < P.W2 + 5 && Y > -P.U - 5) P.tree(X, Y, q, P.land === 1 ? 0 : P.land); }
+    for (let i = 0; i < 1 + s; i++) P.truck(-hw + 14 + i * 17, D - 21, 0, i % 2 ? 0x9a6b3f : OWNER, 13);
+    lots(P, -hw, y1, hw, D - 14, 10 + s * 6, sd + 9);
+  };
+
+  // ---------------------------------------------------------------- the farm: fields of all kinds, the yard with barn and silos
+  PL.farm = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, sd = (o.seed | 0) + 12, y1 = D - (s > 1 ? 54 + s : 34 + s * 3), x1 = hw * (0.1 + 0.06 * s);
+    const F = [0xe6c45c, 0xc7a94a, 0xf0d680, 0x93b552, 0xd9ab46, 0xa98f55, 0x7ea548], pick = (id) => F[(id * 3 + sd) % 7], n = 4 + (s >> 1), yd = (u, v) => u < x1 + 5 && v > y1 - 5;
+    fields(P, -hw, -U, hw, D - 17, sd, n, (id, a, b, e) => { const k = pick(id), c = P.tint(k, 0.1), t = (id * 5 + sd) % 3, q = t ? Math.floor(a + 900) : Math.floor(b + 900), h = hash(a, b, id); if (k === 0xa98f55) return q % 3 === 0 ? tone(c, -0.16) : c; Zp.z = id % 3 ? 1.6 : 0.8; P.pa = 255; return q % 12 === 0 ? tone(c, -0.2) : q % 4 === 0 ? tone(c, -0.08) : h > 0.94 ? tone(c, 0.24) : c; }, yd);
+    P.road([-hw - 7, D - 9, hw + 7, D - 9], 7, { dash: s > 1 }); M.gates = [[-hw - 7, D - 9], [hw + 7, D - 9]];
+    apron(P, -hw, y1, x1, D - 3, 14, sd + 1); P.road([-hw - 7, D - 9, x1, D - 9], 7, { dash: s > 1 });
+    // barns, the house in its garden, the silos
+    const bw = 34 + s * 4; P.gable(-hw + 7 + bw / 2, y1 + 13, bw, 18 + s, 9, OWNER, 4); P.rect(-hw + 3 + bw / 2, y1 + 22 + s / 2, 8, 2.4, K.navy, 5); if (s > 1) P.gable(-hw + 7 + bw / 2 - 3, y1 + 34, bw - 6, 10 + s, 7, K.roofR, 4);
+    silos(P, -hw + bw + 16, y1 + 9, [2, 2, 4, 4, 6][s], 5.4, K.steelL); const gx = -hw + bw + 34; if (gx + 14 < x1) P.house(gx + 8, y1 + 12, 15, 11, 0, K.roofR, 6); if (s > 2) for (let i = 0; i < s - 1; i++) { const X = gx - 2, Y = y1 + 24 + i * 7; if (Y < D - 20) P.rect(X, Y, x1 - X - 5, 5.6, (u) => Math.floor(u + 400) % 4 === 0 ? K.white : K.glass, 5); }
+    for (let i = 0; i < 5 + s; i++) { const q = rng(sd + i), X = x1 + 14 + q() * (hw - x1 - 24), Y = y1 - 4 + q() * 14; bale(P, X, Y); }
+    P.truck(-hw + 14, D - 18, 0, OWNER, 12);
+    M.tractor = [[-hw * 0.5, -U + 9, -hw * 0.5, y1 - 12], [hw * 0.56, -U + 9, hw * 0.56, D - 26]].slice(0, s > 1 ? 2 : 1);
+    hedge(P, -hw, -U - 2, hw, -U - 1, sd, 0.45); hedge(P, hw + 1, -U, hw + 1, D - 18, sd + 1, 0.5); hedge(P, -hw - 1, -U, -hw - 1, y1 - 5, sd + 2, 0.55); hedge(P, x1 + 3, y1 - 4, x1 + 3, D - 16, sd + 3, 0.3);
+  };
+
+  // ---------------------------------------------------------------- the plantation: rows that follow the slope
+  PL.plantage = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, raw = o.raw || 'wein', c = CROP[raw] || CROP.wein, sd = (o.seed | 0) + 14, y1 = D - (s > 1 ? 54 + s : 33 + s * 3), x0 = hw * (0.02 - 0.05 * s), big = raw === 'frucht' || raw === 'kakao', yd = (u, v) => u > x0 - 5 && v > y1 - 5, g = P.tint(c[2], 0.3), step = big ? 9 : raw === 'baumw' ? 5 : 6;
+    fields(P, -hw, -U, hw, D - 17, sd, 3 + (s >> 1), (id, a, b, e) => {
+      const f = ((id * 7 + sd) % 5 - 2) * 0.16, v = b + a * f + 5 * Math.sin(a / 23 + id), k = Math.floor((v + 900) / step), t = (v + 900) - k * step, ga = hash(a, b, 4) < 0.08 ? tone(g, -0.08) : g; if (e < 3) return ga;
+      if (big) { const X = (a + 900 + (k & 1) * step / 2) % step - step / 2, Y = t - step / 2, d = Math.hypot(X, Y); if (d > 3.9) return ga; Zp.z = 6 - d; P.pa = 255; const l = P.lit(X, Y) / 4 + (hash(a, b, 6) - 0.5) * 0.4; return hash(a, b, 5) > 0.88 ? c[1] : tone(c[0], l > 0.35 ? 0.26 : l > -0.3 ? 0.06 : -0.2); }
+      const w = raw === 'baumw' ? 3.4 : 3.2; if (t > w) return ga; P.pa = 255; Zp.z = raw === 'wein' ? 4 : 3; const h = hash(a, b, 5); return h > (raw === 'baumw' ? 0.6 : 0.92) ? c[1] : raw === 'wein' && Math.floor(a + 900) % 7 === 0 ? K.woodD : t < 1.3 ? tone(c[0], 0.22) : tone(c[0], h < 0.3 ? -0.12 : 0);
+    }, yd);
+    P.road([-hw - 7, D - 9, hw + 7, D - 9], 7, { dash: s > 1 }); M.gates = [[-hw - 7, D - 9], [hw + 7, D - 9]]; apron(P, x0, y1, hw, D - 3, 14, sd + 1); P.road([x0, D - 9, hw + 7, D - 9], 7, { dash: s > 1 });
+    // the press house, the drying floor or the barrels, crates of the harvest
+    const bw = Math.min(hw - x0 - 30, 32 + s * 5); P.gable(hw - 7 - bw / 2, y1 + 13, bw, 17 + s, 9, OWNER, 4); for (let i = 0; i < 3; i++) P.rect(hw - 7 - bw + 6 + i * bw * 0.3, y1 + 17, 4, 2.4, K.glass, 11); if (s > 1) P.gable(hw - 6 - bw * 0.36, y1 + 33, bw * 0.7, 11 + s, 7, raw === 'wein' ? K.roofR : K.roofB, 4);
+    const fx = x0 + 6, fw = hw - 7 - bw - fx - 5; if (raw === 'wein' || raw === 'frucht') { for (let i = 0; i < 4 + s * 2; i++) { const X = fx + 3 + (i % 3) * 7, Y = y1 + 8 + Math.floor(i / 3) * 6; if (raw === 'wein') { P.rect(X - 2.6, Y - 2, 5.4, 4, (u) => Math.floor(u - X + 9) % 3 === 0 ? K.steelD : 0xa06f42, 4); } else P.rect(X - 2.8, Y - 2.2, 5.6, 4.4, (u, v) => hash(u, v, 3) < 0.7 ? c[1] : 0xc99a5a, 2.4); } }
+    else { P.rect(fx, y1 + 5, fw, 19 + s * 2, 0xe4d6b8, 0.5, { occ: 1 }); for (let i = 0; i * 6 < fw - 5; i++) P.rect(fx + 2 + i * 6, y1 + 7, 4.4, 15 + s * 2, (u, v) => hash(u, v, 5) < 0.2 ? tone(c[1], 0.2) : tone(c[1], i % 2 ? -0.05 : -0.2), 0.9); }
+    if (s > 2) for (let i = 0; i < 3; i++) P.tank(fx + 5 + i * 11, D - 19.5, 4.6, 9, i ? K.steelL : OWNER);
+    P.truck(hw - 18, D - 18, 0, K.white, 12); M.tractor = [[-hw * 0.7, D - 17, -hw * 0.7, -U + 12]];
+    hedge(P, -hw, -U - 2, hw, -U - 1, sd, 0.5); hedge(P, -hw - 1, -U, -hw - 1, D - 20, sd + 1, 0.5); hedge(P, hw + 1, -U, hw + 1, y1 - 6, sd + 2, 0.55);
+  };
+
+  // ---------------------------------------------------------------- the cattle yard: paddocks behind their rails
+  const COWS = [[0xf4f1ea, 0x3a3136], [0x9a6240, 0x9a6240], [0xf4f1ea, 0x8a5636]];
+  const cow = (P, x, y, a, k) => P.at(x, y, a, () => { const c = COWS[k % 3]; P.rect(-2.8, -1.5, 5, 3, c[0], 2.6); P.rect(-1.6, -1.5, 1.8, 1.8, c[1], 2.8); P.rect(0.8, 0, 1.2, 1.5, c[1], 2.8); P.rect(2.2, -0.9, 1.6, 1.8, tone(c[1], -0.1), 3); });
+  PL.hof = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, sd = (o.seed | 0) + 16, r = rng(sd), y1 = D - (s > 1 ? 52 + 2 * s : 36 + s * 3), cols = P.land === 2 ? [0xdce4ee, 0xcfd9e8, 0xe6ecf5] : P.land === 1 ? [0xc8b56c, 0xb9ad62, 0xd6bd7a] : [0x9ccb68, 0x86b752, 0xacd277];
+    fields(P, -hw, -U, hw, y1 - 1, sd, 2 + (s > 0) + (s > 2), (id, a, b, e) => { if (e < 3.2) { const post = Math.floor(a + b + 900) % 6 === 0; if (e < 2.2) return tone(P.tint(cols[0], 0.3), -0.06); Zp.z = post ? 3.6 : 2.6; return post ? K.woodD : 0xb98a56; } const c = P.tint(cols[id % 3], 0.3), h = hash(a, b, id); return noise(a * 0.08 + 40, b * 0.08 + 40, id) > 0.68 ? tone(c, -0.07) : h > 0.97 ? 0xf4e58a : h < 0.05 ? tone(c, -0.12) : c; });
+    M.cows = []; for (let i = 0; i < 9 + s * 5; i++) for (let t = 0; t < 9; t++) { const x = (r() - 0.5) * 2 * (hw - 12), y = -U + 10 + r() * (y1 + U - 20), i0 = Math.round(P.Y(x, y)) * P.w + Math.round(P.X(x, y)); let ok = true; for (let v = -4; v <= 4 && ok; v += 2) for (let u = -5; u <= 5; u++) { const j = i0 + v * P.w + u; if (P.C[j] < 0 || P.Z[j] > 0.5) { ok = false; break; } } if (!ok || M.cows.some((q) => Math.hypot(q[0] - x, q[1] - y) < 9)) continue; M.cows.push([x, y, r() * TAU, i]); break; }
+    for (let i = 0; i < 1 + (s > 1); i++) { const x = (i ? 0.5 : -0.4) * hw, y = -U * 0.55; P.rect(x - 7, y - 2, 14, 4.4, K.woodD, 3); P.rect(x - 6, y - 1, 12, 2.4, 0xe0c060, 3.4); }
+    apron(P, -hw, y1, hw, D, 16, sd + 1); street(P, M, hw, D);
+    // long stables, the milk tanks, hay under its roof
+    const n = s < 2 ? 1 : 2, bw = hw * (s < 2 ? 1 : 0.86), bh = n < 2 ? 18 : 13 + s; for (let i = 0; i < n; i++) { const y = y1 + 8 + i * (bh + 4); P.gable(-hw + 7 + bw / 2, y + bh / 2 - 1, bw, bh, 8, i ? K.roofR : OWNER, 4); for (let k = 0; k < 6; k++) P.rect(-hw + 13 + k * bw / 6, y + bh * 0.62, 4, 2, K.glass, 10); }
+    const x = -hw + bw + 18; silos(P, x, y1 + 10, 1 + Math.min(3, s), 5.6, K.steelL); P.rect(x + 20, y1 + 5, hw - x - 27, 16 + s, K.concD, 2); for (let i = 0; i < 6 + s * 2; i++) { const X = x + 24 + (i % 4) * 6.4, Y = y1 + 9 + Math.floor(i / 4) * 6.4; if (X < hw - 9 && Y < y1 + 19 + s) bale(P, X, Y); }
+    if (s > 1) P.flat(hw - 18, D - 24, 22, 12, 7, K.white); P.truck(x + 4, D - 20, 0, OWNER, 13); if (s > 1) P.truck(x + 20, D - 20, 0, K.white, 13);
+    hedge(P, -hw, -U - 2, hw, -U - 1, sd, 0.4); hedge(P, hw + 1, -U, hw + 1, y1 - 4, sd + 1, 0.4); hedge(P, -hw - 1, -U, -hw - 1, y1 - 4, sd + 2, 0.4); lots(P, -hw, y1, hw, D - 14, 8 + s * 4, sd + 9);
+  };
+
+  // ---------------------------------------------------------------- the fishery: net cages on the lake, jetties, the cold store
+  PL.fang = function (P, s, M, o) {
+    const hw = P.W2 - 5, U = P.U - 5, D = P.D - 5, sd = (o.seed | 0) + 18, y1 = D - (s > 1 ? 56 + 2 * s : 38 + s * 3), r = rng(sd); M.fish = [];
+    water(P, 0, -U * 0.36, hw * 0.94, (y1 + U) * 0.66, sd, (u, v) => v > y1 + 2);
+    P.rect(-hw + 8, y1 - 5, 2 * hw - 16, 8, (u) => Math.floor(u + 400) % 3 ? 0xc9a572 : 0xa9835a, 1.8, { occ: 1 });   // the wooden quay
+    apron(P, -hw, y1, hw, D, 16, sd + 1, false); P.rect(-hw + 8, y1 - 5, 2 * hw - 16, 6, (u) => Math.floor(u + 400) % 3 ? 0xc9a572 : 0xa9835a, 1.8, { occ: 1 }); street(P, M, hw, D);
+    // jetties with boats
+    const nj = 1 + (s > 0) + (s > 2); for (let i = 0; i < nj; i++) { const x = nj === 1 ? -hw * 0.3 : -hw * 0.62 + i * hw * 1.24 / (nj - 1), l = 24 + s * 4; P.rect(x - 2, y1 - 5 - l, 4, l, (u, v) => Math.floor(v + 400) % 3 ? 0xc9a572 : 0xa9835a, 1.8, { occ: 1 }); for (let j = 0; j < 2 + (s >> 1); j++) for (const q of [-1, 1]) if (r() < 0.8) P.boat(x + q * 9, y1 - 12 - j * 11, q > 0 ? 0 : Math.PI, 12 + s * 0.6, [K.white, OWNER, 0x3e6fc4, 0xd99a35, 0xc94b36][Math.floor(r() * 5)], r() < 0.4); }
+    // round cages: a floating ring, the net over it, fish under it
+    const nc = 3 + s * 2, R = 8 + s * 0.4; for (let i = 0, k = 0; k < nc && i < 300; i++) { const x = (r() - 0.5) * 1.5 * hw, y = -U + 14 + r() * (y1 + U - 38), wet = (a, b) => { const q = P.C[Math.round(P.Y(a, b)) * P.w + Math.round(P.X(a, b))]; return q >= 0 && P.Z[Math.round(P.Y(a, b)) * P.w + Math.round(P.X(a, b))] <= 0.2 && q !== K.waterL; }; let ok = !M.fish.some((q) => Math.hypot(q[0] - x, q[1] - y) < 2 * R + 4); for (let a = 0; a < TAU && ok; a += 0.5) if (!wet(x + Math.cos(a) * (R + 3), y + Math.sin(a) * (R + 3))) ok = false; if (!ok) continue; k++; P.disc(x, y, R, (dx, dy, d) => d > R - 1.8 ? (Math.floor(Math.atan2(dy, dx) * 5 + 40) % 2 ? K.yel : 0x3b3b46) : (Math.floor(dx + 40) % 4 === 0 || Math.floor(dy + 40) % 4 === 0) ? 0x3b85a8 : 0x2f7699, (dx, dy, d) => d > R - 1.8 ? 1.8 : 0.1, { occ: 1 }); M.fish.push([x, y, R - 3]); }
+    // the halls, ice tower, round tanks for the young fish, crates and nets
+    const bw = hw * 0.8, bh = 19 + s * 2; saw(P, -hw + 7, y1 + 7, bw, bh, 9, OWNER); P.flat(-hw + 7 + bw + 14, y1 + 15, 20, 15, 9, K.white); P.rect(-hw + bw + 13, y1 + 10, 6, 5, 0x5aa9d8, 10); if (s > 1) P.gable(-hw + 7 + bw / 2, y1 + bh + 15, bw - 10, 11, 7, K.roofT, 4);
+    const x = -hw + bw + 40; for (let i = 0; i < 2 + s; i++) { const X = x + (i % 3) * 15, Y = y1 + 14 + Math.floor(i / 3) * 15; if (X > hw - 8 || Y > D - 22) continue; P.disc(X, Y, 6.6, K.conc2, 3.4); P.disc(X, Y, 5.2, i % 2 ? K.waterD : K.water, 2.4); P.disc(X, Y, 1, K.steelD, 3.6); }
+    P.boxes(-hw + bw + 9, D - 24, Math.min(4, 2 + (s >> 1)), 2, sd, [0x5aa9d8, 0xdfe7ee, 0xd99a35, OWNER]); P.truck(hw - 14, D - 18.5, 0, K.white, 13);
+    lots(P, -hw, y1 + 4, hw, D - 14, 10 + s * 5, sd + 9);
+  };
+
+  // ---------------------------------------------------------------- what moves there, painted alone (06w_anlagen.js); O.still paints it in for the small sizes
+  Object.assign(O.SMALL, {
+    pump: [30, (q) => { q.rect(-10, -1.2, 19, 2.4, OWNER, 9); q.rect(-10.5, -2.4, 4, 4.8, K.navy, 9); q.rect(7.4, -2.4, 3.2, 4.8, tone(OWNER, -0.2), 10); q.rect(-1.4, -2, 2.8, 4, K.steelL, 8); }],
+    trac: [16, (q) => { q.rect(-4, -3, 3.4, 1.8, K.black, 2.4); q.rect(-4, 1.2, 3.4, 1.8, K.black, 2.4); q.rect(1.6, -2.2, 2, 1.2, K.black, 1.6); q.rect(1.6, 1, 2, 1.2, K.black, 1.6); q.rect(-3, -1.4, 7, 2.8, K.red, 4); q.rect(-2.4, -1.3, 2.6, 2.6, K.white, 6); q.rect(-7.4, -4, 2.4, 8, K.steelD, 2); }],
+    cow0: [12, (q) => cow(q, 0, 0, 0, 0)], cow1: [12, (q) => cow(q, 0, 0, 0, 1)], cow2: [12, (q) => cow(q, 0, 0, 0, 2)],
+    wheel2: [14, (q) => { q.rect(-5, -1.1, 10, 2.2, K.black, 21); q.rect(-4, -0.4, 8, 0.8, K.steelL, 21.4); }]
+  });
+  const still0 = O.still;
+  O.still = function (P, M) {
+    still0(P, M); const S = (k, x, y, a) => { const m = O.SMALL[k]; P.at(x, y, a || 0, () => m[1](P)); };
+    P.at(0, 0, (M.dir || 0) * Math.PI / 2 + (M.rot || 0), () => {
+      for (const q of M.pump || []) S('pump', q[0], q[1]); for (const q of M.cows || []) S('cow' + q[3] % 3, q[0], q[1], q[2]); for (const q of M.tractor || []) S('trac', q[0], (q[1] + q[3]) / 2, 1.57); if (M.wheel2) S('wheel2', M.wheel2[0], M.wheel2[1]); if (M.flame) P.disc(M.flame[0] + 1, M.flame[1] - 1, 3, 0xffa030, 34);
+    });
+  };
+});
+G.OBEN_FNS[2]();
 
 // Pixel version: the signs of planes, missiles and ships far out (25.12.2026, «they look like dirt»). One set for all:
 // a plain silhouette in the owner's colour with a white rim and a thin dark edge, so it reads on any land and on water.
@@ -26336,7 +26625,7 @@ G.OBEN_FNS[1]();
     if (WK) return WK;
     WK = [];
     try {
-      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n(' + G.OBEN_FNS[0].toString() + ')();\n(' + G.OBEN_FNS[1].toString() + ')();\n(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
+      const url = URL.createObjectURL(new Blob(['globalThis.G = { OBEN_FNS: [] };\n' + G.OBEN_FNS.map(function (f) { return '(' + f.toString() + ')();\n'; }).join('') + '(' + workMain.toString() + ')();'], { type: 'text/javascript' }));
       const n = (navigator.hardwareConcurrency || 2) >= 8 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const w = new Worker(url), slot = { w: w, n: 0 };
@@ -26583,6 +26872,13 @@ G.OBEN_FNS[1]();
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
     return y - q * U;
   };
+  // a plant on a deposit («Rohstoffe», src/06w_anlagen.js): u stands in for a building, raw: what it digs, s: its picture
+  W.plant = function (ctx, g, u, kind, raw, s, x, y, unit, dpr, now, l) {
+    const U = unit / O.SP, S = state(u), sd = seedOf(u), lv = sizeFor(U * dpr), p = u.owner, q = Math.max(0, Math.min(3, Math.floor(4 * (g.ticks - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart))));
+    let e = u.built ? place(kind, s, { type: l.type, seed: sd, mid: 0, land: l, raw: raw }, raw + l.id, p, lv) : place('site', q, { type: l.type, seed: sd, land: l }, 'g' + l.id, p, lv);
+    if (e) { S.last = e; S.by = p; } else if (S.last && S.by === p && alive(S.last)) { e = S.last; e.seen = FRAME; } else return;
+    blit(ctx, e, x, y, U, dpr); if (e.meta && e.f <= 2) { const g0 = ctx.globalAlpha; moving(ctx, g, u, e.meta.kind, e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
+  };
   // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
   W.seaDir = function (g, u) { return R.seaSide(g, u); };
@@ -26619,6 +26915,7 @@ G.OBEN_FNS[1]();
       if (near) smoke(-8, 4, 3.4, 1, 3800, 0.3);
       return;
     }
+    if (O.PLANTS.indexOf(kind) >= 0) { W.extra(M, { X: X, Y: Y, T: T, dot: dot, smoke: smoke, puff: function (a, b, r, al, k) { puff(ctx, X(a, b), Y(a, b), r, al, k, U, dpr); }, near: near, now: now, id: id }); return; }
     if (M.launch) {
       const f = SHOT.get(u.x + ',' + u.y), t = f ? now - f.at : 1e9, n = M.launch.length;
       for (let i = 0; i < n; i++) {
@@ -27608,205 +27905,83 @@ G.OBEN_FNS[1]();
   F.html = function (code, h) { if (!has(code)) return ''; h = h || 14; const key = code + h; let u = URLS.get(key); if (!u) { if (URLS.size > 500) URLS.clear(); URLS.set(key, u = F.pic(code, h * 2).toDataURL()); } return '<img class="flg" alt="" width="' + Math.round(h * 1.6) + '" height="' + Math.round(h * 1.1) + '" src="' + u + '">'; };
 })(globalThis.G = globalThis.G || {});
 
-// Pixel version with raw materials («Rohstoffe – Pixel», G.ROH, 25.12.2026): the plants on the deposits as
-// pictures seen from above, made of the parts of 06n_oben.js: drilling rig, mine, dam, sawmill, farm,
-// plantation, cattle yard and fish ponds, in five levels, each raw material in its own colours. Small
-// moving things on top (pump jacks nod, the flare burns, the tractor drives). Only looks: the rules
-// stand in 03c_res.js and 03f_markt.js. Nothing is painted before it is on the screen.
+// Pixel version with raw materials («Rohstoffe – Pixel», G.ROH): the plants on the deposits on the map. Since
+// 26.12.2026 they are places of the «Rework» like a factory or a harbour: painted by 06w_werke.js in the workers of
+// 06p_rework.js, set into their land (the clearing, the soil, the water there), in at the same zoom as the buildings,
+// with the owner's flag and what moves. Here: which picture stands where, how large, and the movement. Only looks: the
+// rules stand in 03c_res.js and 03f_markt.js.
 (function (G) {
   'use strict';
-  const O = G.Oben, K = O.K, tone = O.tone, rng = O.rng, hash = O.hash, noise = O.noise, OWNER = O.OWN + 128, TAU = Math.PI * 2;
-  const A = G.Anlagen = {};
-  // half size of the picture by level, in picture pixels
-  const HALF = A.HALF = [40, 46, 54, 62, 70];
-  // what comes out of the ground: rock, heap, light in the heap
-  const ORE = {
-    kohle: [0x5b5a60, 0x2b2b31, 0x55555f], eisen: [0xa0674a, 0x8a4630, 0xc47a55], kupfer: [0xb08457, 0x3f8f7c, 0xd58c55], gold: [0xb99a63, 0xd9a92c, 0xffe27a],
-    edel: [0x8d8a94, 0x4fa9cf, 0xc9f3ff], uran: [0x9a9676, 0xb8b53a, 0xf0ec7a], lith: [0xcbbf9f, 0xe9e4d2, 0xffffff], selt: [0x8f7f88, 0x7a5b86, 0xc6a3cf]
-  };
-  const CROP = { kaffee: [0x2f6b3c, 0xc23a2e], kakao: [0x3a6a35, 0xa85a2a], baumw: [0x5f8f4a, 0xffffff], frucht: [0x3f8f46, 0xf08a2c], wein: [0x4b8242, 0x7b3fa0] };
-
-  // the ground of a place: a blot with a frayed edge
-  function ground(P, r, col, seed, k) {
-    const c = P.tint(col, 0.12), d = tone(c, -0.1), l = tone(c, 0.1);
-    P.disc(0, 0, r + 6, function (x, y, q) { if (q > r - 7 + 12 * noise(x * 0.07 + 40, y * 0.07 + 40, seed)) return -1; P.pa = 236; const h = hash(x, y, seed); return h < 0.07 ? d : h > 0.95 ? l : c; }, 0);
-    if (k) for (let i = 0; i < k; i++) { const a = hash(i, seed, 3) * TAU, q = r * (0.8 + 0.18 * hash(i, seed, 4)); P.tree(Math.cos(a) * q, Math.sin(a) * q, 3 + 1.6 * hash(i, seed, 5), P.land); }
-  }
-  function heap(P, x, y, r, o, seed) {
-    P.disc(x, y, r, function (dx, dy, d) { const q = -(dx + dy) / r * 0.7, h = hash(dx + 50, dy + 50, seed); return h > 0.93 ? o[2] : q > 0.35 ? tone(o[1], 0.22) : q > -0.3 ? o[1] : tone(o[1], -0.25); }, function (dx, dy, d) { return 1 + (r - d) * 0.9; });
-  }
-  // a pond with a bank
-  function pond(P, x, y, w, h, col) { P.rect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, 0xa58f66, 1.4); P.rect(x - w / 2, y - h / 2, w, h, function (u, v) { return hash(Math.floor(u / 3), Math.floor(v), 8) > 0.9 ? tone(col, 0.25) : v - y < -h / 2 + 2 ? tone(col, -0.2) : col; }, 0.2); }
-  function truckRoad(P, r) { P.road([-r, r * 0.62, r, r * 0.62], 6, { col: 0x9a8560, rim: -1, dash: false }); }
-
-  const DRAW = {
-    // oil: pump jacks and a derrick; gas: a derrick, ball tanks and the flare
-    bohr: function (P, s, raw, M, r) {
-      ground(P, r, 0xb39b72, 5, 5); P.conc(-r * 0.62, -r * 0.62, r * 1.24, r * 1.06, 12, 0xb9b3a4); truckRoad(P, r);
-      const gas = raw === 'gas';
-      // the derrick: four legs, braces, the drill floor
-      const dx = -r * 0.28, dy = -r * 0.26, h = 11 + s * 0.8;
-      P.rect(dx - h, dy - h, 2 * h, 2 * h, K.steelD, 3); P.rect(dx - h + 1.5, dy - h + 1.5, 2 * h - 3, 2 * h - 3, 0x7a8494, 3);
-      for (const q of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.line(dx + q[0] * (h - 2), dy + q[1] * (h - 2), dx, dy, 1.8, q[0] + q[1] < 0 ? K.red : K.white, function (u, v) { return 30 - 1.6 * Math.max(Math.abs(u - dx), Math.abs(v - dy)); });
-      for (const t of [0.42, 0.74]) for (const q of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) P.line(dx + q[0] * h * t, dy + q[1] * h * t, dx + q[2] * h * t, dy + q[3] * h * t, 1.1, t < 0.5 ? K.red : K.white, 30 - 20 * t);
-      P.rect(dx - 2.5, dy - 2.5, 5, 5, OWNER, 33);
-      if (gas) {
-        for (let i = 0; i <= s; i++) P.dome(r * 0.2 + (i % 2) * 15, -r * 0.44 + (i >> 1) * 15, 6.4, 5, i === 0 ? OWNER : K.white);
-        P.chimney(r * 0.52, r * 0.24, 2.6, 26, K.red); M.flame = [r * 0.52, r * 0.24]; P.line(dx + h, dy + 4, r * 0.52, r * 0.24, 1.6, K.yel, 2);
-      } else {
-        const at = [[r * 0.3, -r * 0.4], [r * 0.3, -r * 0.08], [-r * 0.5, r * 0.24], [r * 0.02, r * 0.26], [r * 0.52, r * 0.24]];
-        for (let i = 0; i <= s; i++) { const q = at[i]; P.rect(q[0] - 9, q[1] - 3, 18, 6, K.conc2, 1); P.rect(q[0] - 9, q[1] - 2.4, 6, 4.8, K.navy, 4); M.pump.push([q[0], q[1], i]); }
-        for (let i = 0; i < Math.min(4, 1 + s); i++) P.tank(-r * 0.5 + i * 12, -r * 0.62 - 1, 5.2, 8, i ? K.steelL : OWNER);
-        P.disc(-r * 0.1, r * 0.4, 5, 0x2a2730, 0);
-      }
-      P.truck(-r * 0.1, r * 0.62, 0, OWNER, 13); if (s > 2) P.hall(r * 0.0, -r * 0.62, 18, 11, 6, K.steel);
-    },
-    // an open pit with terraces, the winding tower, heaps of what is dug
-    mine: function (P, s, raw, M, r) {
-      const o = ORE[raw] || ORE.eisen, px = -r * 0.24, py = -r * 0.1, pr = r * (0.42 + 0.02 * s), n = 3 + (s >> 1);
-      ground(P, r, tone(o[0], 0.18), 9, 6); truckRoad(P, r);
-      P.disc(px, py, pr + 2, tone(o[0], 0.3), 2);
-      P.disc(px, py, pr, function (x, y, d) { const q = d / pr * n + 0.35 * noise(x * 0.1 + 9, y * 0.1 + 9, 4), k = Math.floor(q), e = q - k, sun = (x + y) > 0 ? 0.1 : -0.14; if (e < 0.16) return tone(o[0], -0.42); const c = tone(o[0], -0.34 + 0.12 * k + sun); return hash(x, y, 12) > 0.95 - (k ? 0 : 0.12) ? o[2] : c; }, 0);
-      P.line(px + pr * 0.95, py + pr * 0.3, px + pr * 0.1, py + pr * 0.25, 4, tone(o[0], 0.22), 0.4);   // the ramp
-      if (raw === 'lith') for (let i = 0; i < 2 + s; i++) pond(P, r * 0.42, -r * 0.6 + i * r * 0.2, r * 0.34, r * 0.14, [0x5cc7c9, 0x83dccf, 0xb7ecd9, 0xdff5e6, 0x4fb3cf, 0x5cc7c9][i]);
-      else {
-        for (let i = 0; i <= Math.min(4, s + 1); i++) heap(P, r * (0.36 + 0.24 * (i % 2)), -r * 0.56 + (i >> 1) * r * 0.27, 6.5 + (i === 0 ? 2 : 0), o, i + 20);
-      }
-      // the winding tower with its wheel; the belt to the heaps
-      const tx = r * 0.32, ty = r * 0.28; P.flat(tx, ty, 16 + s, 13, 7, K.steel); P.rect(tx - 5, ty - 5, 7, 7, OWNER, 17); M.wheel = [tx - 1.5, ty - 1.5, 5.5];
-      P.line(tx, ty - 7, r * 0.4, -r * 0.3, 3, K.steelD, 5); M.belt = [tx, ty - 7, r * 0.4, -r * 0.3];
-      if (s > 0) P.truck(-r * 0.3, r * 0.62, 0, K.yel, 13); if (s > 1) P.hall(-r * 0.45, r * 0.4, 20, 10, 6, K.roofB); if (s > 2) P.truck(px + pr * 0.4, py + pr * 0.27, Math.PI, K.yel, 11); if (s > 3) P.chimney(tx + 13, ty + 2, 3, 22, K.roofR);
-    },
-    // a lake behind a curved wall, the power house below it
-    damm: function (P, s, raw, M, r) {
-      ground(P, r, P.land === 2 ? 0xc6cfd8 : 0x7da25c, 7, 12);
-      P.disc(0, -r * 0.26, r * 0.66, function (x, y, d) { if (y > r * 0.3 || d > r * 0.5 + r * 0.15 * noise(x * 0.06 + 7, y * 0.06 + 7, 2)) return -1; const h = hash(Math.floor(x / 4), Math.floor(y), 6); return y > r * 0.18 ? K.waterD : h > 0.93 ? K.waterL : K.water; }, 0.1);
-      const w = r * 1.34, y0 = r * 0.06; P.poly([-w / 2, y0 - 6, -w * 0.2, y0 + 3, w * 0.2, y0 + 3, w / 2, y0 - 6, w / 2, y0 + 1, w * 0.2, y0 + 11 + s, -w * 0.2, y0 + 11 + s, -w / 2, y0 + 1], function (u, v) { return Math.floor(u + 400) % 9 === 0 ? K.concD : K.conc; }, 13 + s);
-      P.line(-w * 0.2, y0 + 4.5, w * 0.2, y0 + 4.5, 2.4, K.asph, 14 + s);
-      for (const q of [-0.2, 0.2]) P.flat(w * q, y0 + 5, 7, 8, 18 + s, OWNER);
-      // the river goes on
-      P.poly([-r * 0.13, y0 + 11, r * 0.13, y0 + 11, r * 0.16, r * 0.78, -r * 0.08, r * 0.86], function (u, v) { return hash(Math.floor(u), Math.floor(v / 4), 7) > 0.86 ? K.waterL : K.water; }, 0.1);
-      const n = 1 + (s >> 1); M.fall = []; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 6.5; P.rect(x - 2, y0 + 5, 4, 9 + s, K.waterL, 8); M.fall.push([x, y0 + 12 + s]); }
-      P.flat(r * 0.36, r * 0.36, 20 + 3 * s, 12, 8, K.steelL); P.rect(r * 0.36 - 6, r * 0.36 - 3, 12, 5, OWNER, 8.4);
-      for (let i = 0; i <= s; i++) { const x = r * 0.2 + i * 7; P.rect(x, r * 0.56, 4, 5, K.steelD, 4); P.rect(x + 1, r * 0.55, 2, 1.5, K.yel, 6); }
-      for (let i = 0; i < 2; i++) { const x = r * (0.64 + 0.02 * i), y = r * (0.3 + 0.32 * i); P.line(x - 4, y, x + 4, y, 1, K.steelD, 14); P.rect(x - 0.8, y - 3, 1.6, 6, K.steel, 15); }
-    },
-    // the sawmill in its clearing: stumps, stacks of logs, the hall
-    wald: function (P, s, raw, M, r) {
-      ground(P, r, 0x9c8a5c, 3, 0); truckRoad(P, r); const q = rng(77);
-      for (let i = 0; i < 26 + s * 6; i++) { const a = q() * TAU, d = r * (0.74 + 0.22 * q()), x = Math.cos(a) * d, y = Math.sin(a) * d; if (Math.abs(y - r * 0.62) > 7) P.tree(x, y, 3.8 + q() * 2.2, P.land === 1 ? 0 : P.land); }
-      for (let i = 0; i < 12; i++) { const x = (q() - 0.5) * r, y = (q() - 0.9) * r * 0.7; P.disc(x, y, 1.7, 0xd9b27c, 1.4); P.disc(x, y, 0.8, 0xa87a4a, 1.6); }
-      for (let i = 0; i < 2 + s; i++) { const x = -r * 0.42 + (i % 3) * 19, y = -r * 0.28 + Math.floor(i / 3) * 14; for (let j = 0; j < 5; j++) { P.rect(x - 8, y - 5 + j * 2.1, 16, 1.9, j % 2 ? 0x9a6b3f : 0x7d5230, 3 + (j === 2 ? 2 : j % 4 ? 1 : 0)); P.rect(x + 7.4, y - 5 + j * 2.1, 1.2, 1.9, 0xe6c48c, 4); } }
-      const hx = r * 0.26, hy = r * 0.26; P.hall(hx, hy, 28 + s * 2, 16, 8, K.roofB); P.rect(hx - 17 - s, hy - 3.5, 5, 7, OWNER, 9); M.saw = [hx - 24 - s, hy, 4]; P.rect(hx - 34 - s, hy - 2.5, 18, 5, 0x6d5a3c, 2);
-      P.boxes(-r * 0.5, r * 0.34, Math.min(3, 1 + (s >> 1)), 2, 4, [0xe0b878, 0xcfa060]); P.truck(r * 0.1, r * 0.62, 0, OWNER, 13);
-    },
-    // fields in strips, the barn, silos
-    farm: function (P, s, raw, M, r) {
-      ground(P, r, 0xa98f58, 4, 7); const F = [0xe2be55, 0xb9a044, 0xeed27a, 0x8fae4e, 0xd6a944, 0x9f8a4a], n = 4 + Math.min(2, s >> 1), w = r * 1.44 / n;
-      for (let i = 0; i < n; i++) { const c = F[(i * 5 + s) % 6]; P.rect(-r * 0.72 + i * w + 0.8, -r * 0.68, w - 1.6, r * 0.86, function (u, v) { const k = Math.floor(u + 300) % 4; return k === 0 ? tone(c, -0.14) : hash(u, v, i) > 0.93 ? tone(c, 0.25) : c; }, function () { return i % 3 === 1 ? 0 : 1.4; }); }
-      M.tractor = [-r * 0.72 + w / 2, -r * 0.6, w, n, r * 0.72]; truckRoad(P, r);
-      P.gable(-r * 0.26, r * 0.38, 26 + s, 15, 7, OWNER, 4); P.rect(-r * 0.26 - 3, r * 0.38 + 7.5, 6, 2, K.cream, 4); P.house(r * 0.1, r * 0.4, 12, 9, 0, K.roofR, 5);
-      for (let i = 0; i <= Math.min(4, s); i++) P.dome(r * 0.34 + (i % 3) * 10, r * 0.34 + Math.floor(i / 3) * 10, 4.4, 10, K.steelL);
-      P.disc(-r * 0.6, r * 0.36, 2.6, 0xe5c25a, 3); P.disc(-r * 0.6, r * 0.46, 2.6, 0xe5c25a, 3);
-    },
-    // rows of bushes or vines, the drying floor
-    plantage: function (P, s, raw, M, r) {
-      const c = CROP[raw] || CROP.frucht, big = raw === 'frucht' || raw === 'kakao'; ground(P, r, 0xa6794f, 6, 6);
-      const step = big ? 10 : 7, y1 = r * 0.16;
-      for (let y = -r * 0.66; y < y1; y += step) {
-        const e = Math.sqrt(Math.max(0, r * r * 0.68 - y * y)); if (Math.abs(((y + r * 0.66) / step | 0) - (big ? 4 : 5)) < 0.5 && s > 1) { P.rect(-e, y - 1, 2 * e, 3, 0xc9a572, 0); continue; }
-        if (big) { for (let x = -e + 4; x < e - 2; x += step) { P.disc(x, y, 4, function (dx, dy) { const q = -(dx + dy) / 5; return hash(x + dx, y + dy, 5) > 0.88 ? c[1] : tone(c[0], q > 0.4 ? 0.25 : q > -0.3 ? 0.05 : -0.2); }, function (dx, dy, d) { return 5 - d; }); } }
-        else P.rect(-e, y - 1.8, 2 * e, 3.6, function (u, v) { const h = hash(u, v, 5); return h > (raw === 'baumw' ? 0.66 : 0.86) ? c[1] : Math.floor(u + 300) % 5 === 0 ? tone(c[0], -0.25) : v < y ? tone(c[0], 0.16) : c[0]; }, 3);
-      }
-      truckRoad(P, r); P.gable(-r * 0.32, r * 0.38, 24 + s, 14, 7, OWNER, 4); P.conc(-r * 0.02, r * 0.27, 14 + 3 * s, 13, 7, 0xd9cbb0);
-      for (let i = 0; i <= s; i++) P.rect(r * 0.0 + i * 5, r * 0.31, 3.4, 9, tone(c[1], i % 2 ? 0 : -0.15), 0.8);
-      P.truck(r * 0.2, r * 0.62, 0, K.white, 12);
-    },
-    // pastures with fences, the stable
-    hof: function (P, s, raw, M, r) {
-      ground(P, r, P.land === 2 ? 0xd6dee8 : 0x8fb75e, 8, 9); truckRoad(P, r); const n = 2 + (s >> 1); M.cows = [];
-      for (let i = 0; i < n; i++) { const w = r * 1.4 / n, x = -r * 0.7 + i * w, y = -r * 0.62, h = r * 0.74; P.rect(x + 1, y, w - 2, h, function (u, v) { const c = i % 2 ? 0x9cc56a : 0x86b155; return hash(u, v, i) > 0.94 ? tone(c, 0.2) : c; }, 0); for (let u = x + 1; u < x + w - 1; u += 4) { P.rect(u, y, 1.2, 1.2, K.wood, 3); P.rect(u, y + h, 1.2, 1.2, K.wood, 3); } for (let v = y; v < y + h; v += 4) { P.rect(x + 1, v, 1.2, 1.2, K.wood, 3); P.rect(x + w - 1, v, 1.2, 1.2, K.wood, 3); } for (let k = 0; k < 3 + s; k++) M.cows.push([x + 6 + hash(i, k, 1) * (w - 12), y + 6 + hash(i, k, 2) * (h - 12), i * 9 + k]); }
-      P.gable(-r * 0.3, r * 0.38, 32 + s * 2, 14, 7, OWNER, 4); P.dome(r * 0.1, r * 0.36, 5, 10, K.steelL); if (s > 1) P.gable(r * 0.42, r * 0.38, 22, 12, 6, K.roofB, 4); pond(P, r * 0.24, r * 0.46, 8, 5, K.water);
-    },
-    // fish ponds with nets, jetties, the cold store
-    fang: function (P, s, raw, M, r) {
-      ground(P, r, P.land === 2 ? 0xcdd6df : 0x9fae74, 2, 7); truckRoad(P, r); const nx = 2 + (s > 1 ? 1 : 0), ny = 1 + (s > 0 ? 1 : 0), w = r * 1.36 / nx, h = r * 0.8 / ny; M.fish = [];
-      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = -r * 0.68 + (i + 0.5) * w, y = -r * 0.6 + (j + 0.5) * h; pond(P, x, y, w - 7, h - 7, (i + j) % 2 ? K.waterD : K.water); M.fish.push([x, y, w - 14, h - 14]); if ((i + j) % 2 === 0) P.rect(x - w * 0.3, y - 1, w * 0.4, 2, 0xc9a572, 1.8); }
-      P.hall(-r * 0.3, r * 0.4, 26 + s, 13, 7, OWNER); P.flat(r * 0.16, r * 0.4, 14, 11, 6, K.white); P.boxes(r * 0.36, r * 0.32, Math.min(4, 1 + s), 2, 6, [0x5aa9d8, 0xdfe7ee, 0xd99a35]);
-      P.boat(r * 0.5, r * 0.5, 0.4, 10, K.white, true);
-    }
-  };
-  // a picture: { p, M }. land 0 grass, 1 sand, 2 snow
-  A.build = function (kind, s, raw, land) {
-    const h = HALF[s] + 12, P = new O.P(2 * h, 2 * h), M = { pump: [] }; P.land = land | 0;
-    DRAW[kind](P, s, raw, M, HALF[s]); return { p: P, M: M };
-  };
-  A.KINDS = Object.keys(DRAW);
-
-  // ---------------------------------------------------------------- on the page
-  if (typeof document === 'undefined') return;
-  const PICS = new Map(); let left = 0;
-  // at most two new pictures a frame (about 5 ms each); 160 kept, the oldest go first
-  function pic(kind, s, raw, land, rgb, f) {
-    const key = kind + s + raw + land + ':' + rgb.join() + ':' + f; let e = PICS.get(key);
-    if (e) { PICS.delete(key); PICS.set(key, e); return e; }
-    if (left <= 0) return null; left--;
-    const b = A.build(kind, s, raw, land), q = O.shrink(b.p.finish(rgb), b.p.w, b.p.h, f), cv = document.createElement('canvas'); cv.width = q.w; cv.height = q.h;
-    cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(q.px.buffer), q.w, q.h), 0, 0);
-    e = { cv: cv, w: q.w * f, h: q.h * f, M: b.M }; PICS.set(key, e);
-    if (PICS.size > 160) { const k = PICS.keys().next().value; PICS.get(k).cv.width = 0; PICS.delete(k); }
-    return e;
-  }
-  function moving(ctx, M, x, y, U, now, id, rgb) {
-    const X = function (a) { return x + a * U; }, Y = function (a) { return y + a * U; }, t = now / 1000 + id * 1.7, own = 'rgb(' + rgb.join() + ')';
-    const line = function (a, b, c, d, w, col) { ctx.strokeStyle = col; ctx.lineWidth = w * U; ctx.beginPath(); ctx.moveTo(X(a), Y(b)); ctx.lineTo(X(c), Y(d)); ctx.stroke(); };
-    const spot = function (a, b, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(a), Y(b), r * U, 0, TAU); ctx.fill(); };
-    for (const p of M.pump) { const k = Math.sin(t * 2.2 + p[2]) * 1.6; line(p[0] - 6, p[1] + 3, p[0] + 11, p[1] + 3, 2, 'rgba(28,24,62,0.35)'); line(p[0] - 7 + k * 0.4, p[1], p[0] + 9 + k, p[1], 2.4, own); line(p[0] + 8 + k, p[1] - 2.4, p[0] + 8 + k, p[1] + 2.4, 2.6, '#2b2c38'); spot(p[0] - 6, p[1], 2.6, '#67748a'); spot(p[0], p[1], 1.5, '#f4f3ec'); }
-    if (M.flame) { const k = 1 + 0.25 * Math.sin(t * 9) + 0.15 * Math.sin(t * 23); spot(M.flame[0], M.flame[1], 9 * k, 'rgba(255,150,40,0.22)'); spot(M.flame[0] + 1, M.flame[1] - 1, 4.4 * k, '#ff9a2e'); spot(M.flame[0] + 0.6, M.flame[1] - 0.4, 2.3 * k, '#ffe79a'); }
-    if (M.wheel) { const w = M.wheel; ctx.strokeStyle = '#2b2c38'; ctx.lineWidth = 1.2 * U; ctx.beginPath(); ctx.arc(X(w[0]), Y(w[1]), w[2] * U, 0, TAU); ctx.stroke(); for (let i = 0; i < 3; i++) { const a = t * 1.6 + i * Math.PI / 3, c = Math.cos(a) * w[2], s = Math.sin(a) * w[2]; line(w[0] - c, w[1] - s, w[0] + c, w[1] + s, 0.8, '#2b2c38'); } }
-    if (M.belt) { const b = M.belt; for (let i = 0; i < 4; i++) { const k = (t * 0.22 + i / 4) % 1; spot(b[0] + (b[2] - b[0]) * k, b[1] + (b[3] - b[1]) * k, 1.1, '#2b2c38'); } }
-    if (M.fall) for (const f of M.fall) for (let i = 0; i < 4; i++) { const k = (t * 1.3 + i / 4) % 1; spot(f[0] + Math.sin(i * 7 + t) * 2, f[1] + k * 12, 2.2 * (1 - k * 0.5), 'rgba(255,255,255,' + (0.75 * (1 - k)).toFixed(2) + ')'); }
-    if (M.saw) { const w = M.saw, k = (t * 0.18) % 1; line(w[0] - 9 + k * 14, w[1], w[0] + 1 + k * 14, w[1], 2.6, '#9a6b3f'); spot(w[0], w[1], w[2], '#c2cad4'); for (let i = 0; i < 4; i++) { const a = -t * 14 + i * Math.PI / 4, c = Math.cos(a) * 3.6, s = Math.sin(a) * 3.6; line(w[0] - c, w[1] - s, w[0] + c, w[1] + s, 0.6, '#67748a'); } }
-    if (M.tractor) { const q = M.tractor, L = q[3] * 2, k = (t * 0.05) % 1 * L, i = Math.floor(k), e = k - i, col = i < q[3] ? i : L - 1 - i, up = col % 2 ? 1 - e : e, tx = q[0] + col * q[2], ty = q[1] + (i < q[3] ? up : 1 - up) * q[4]; ctx.fillStyle = '#d84a34'; ctx.fillRect(X(tx - 2.4), Y(ty - 3.4), 4.8 * U, 6.8 * U); ctx.fillStyle = '#2b2c38'; ctx.fillRect(X(tx - 3.4), Y(ty - 2.6), 1.6 * U, 5 * U); ctx.fillRect(X(tx + 1.8), Y(ty - 2.6), 1.6 * U, 5 * U); ctx.fillStyle = '#f4f3ec'; ctx.fillRect(X(tx - 1.4), Y(ty - 1), 2.8 * U, 2.4 * U); }
-    if (M.cows) for (const c of M.cows) { const a = Math.sin(t * 0.11 + c[2] * 2) * 3, cx = c[0] + a, cy = c[1] + Math.cos(t * 0.09 + c[2]) * 2, d = Math.cos(t * 0.11 + c[2] * 2) > 0 ? 1 : -1; ctx.fillStyle = 'rgba(28,24,62,0.35)'; ctx.fillRect(X(cx - 1.6), Y(cy - 0.2), 5 * U, 2.4 * U); ctx.fillStyle = c[2] % 3 ? '#f4f3ec' : '#8a5a3a'; ctx.fillRect(X(cx - 2.4), Y(cy - 1.2), 4.8 * U, 2.4 * U); ctx.fillStyle = c[2] % 3 ? '#2b2c38' : '#6d4428'; ctx.fillRect(X(cx - 0.8), Y(cy - 1.2), 1.7 * U, 1.3 * U); ctx.fillRect(X(cx + d * 3 - 0.7), Y(cy - 0.7), 1.5 * U, 1.4 * U); }
-    if (M.fish) for (let i = 0; i < M.fish.length; i++) { const f = M.fish[i], k = (t * 0.35 + i * 0.37) % 1, n = Math.floor(t * 0.35 + i * 0.37), a = f[0] + (hash(n, i, 1) - 0.5) * f[2], b = f[1] + (hash(n, i, 2) - 0.5) * f[3]; ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 0.9 * U; ctx.beginPath(); ctx.arc(X(a), Y(b), (1 + k * 4) * U, 0, TAU); ctx.stroke(); }
-  }
-  const GREY = [139, 148, 158];
-  function one(ctx, g, i, d, kind, raw, s, o, share, z, ox, oy, U, dpr, now) {
-    const x = (d.x + 0.5) * z + ox, y = (d.y + 0.5) * z + oy, p = o ? g.players[o] : null, rgb = p ? [p.r, p.g, p.b] : GREY, q = U * dpr;
-    const f = q >= 0.7 ? 1 : q >= 0.35 ? 2 : 4, cv = g.map.cover ? g.map.cover[d.t] : 0, e = pic(kind, s, raw, cv === G.COVER.DESERT ? 1 : cv === G.COVER.TUNDRA || cv === G.COVER.ICE ? 2 : 0, rgb, f); if (!e) return;
-    const w = e.w * U, h = e.h * U, g0 = ctx.globalAlpha; if (share < 1) ctx.globalAlpha = g0 * (0.35 + 0.45 * share);
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - h / 2, w, h); if (share >= 1 && f <= 2) moving(ctx, e.M, x, y, U, now, i, rgb); ctx.globalAlpha = g0;
-  }
+  const O = G.Oben, TAU = Math.PI * 2, A = G.Anlagen = {};
+  A.KINDS = O.PLANTS;
   // which kind of plant a good of the mode «Markt» has
   const MK = { oel: 'bohr', gold: 'mine', eisen: 'mine', korn: 'farm' };
-  // One picture pixel in CSS pixels. Close up exactly the scale of the landscape; further out larger than that,
-  // or a plant would be smaller than its sign: 20 to 40 pixels round its spot, less from zoom 6.5 down.
-  // d, h: the deposit (or plant) and the half size of its picture: with a neighbour close by it does not grow over it.
-  A.unit = function (g, z, d, h) {
-    if (d.nn === undefined) nearest(g.map.deposits && g.res ? g.map.deposits : g.map.plants);
-    return Math.max(z / (G.PixWorld.K(g) * O.SP), Math.min(0.58, z * 0.09, d.nn * z * 0.5 / h));
-  };
   // d.nn: how far the next one is, in tiles (once per map; only for the picture)
   function nearest(L) {
     for (const d of L) d.nn = 1e9;
     const S = L.slice().sort(function (a, b) { return a.x - b.x; });
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length && S[j].x - S[i].x < 60; j++) { const q = Math.max(1, Math.hypot(S[i].x - S[j].x, S[i].y - S[j].y)); if (q < S[i].nn) S[i].nn = q; if (q < S[j].nn) S[j].nn = q; }
   }
+  // The picture of plant d at a level: its stage s and its scale k (1: that of the landscape). With a neighbour close by
+  // it stays at a smaller picture, and where even the smallest is too wide it is drawn a little smaller
+  const FIT = { s: 0, k: 1, h: 0 };
+  function fit(g, d, kind, lv) {
+    if (d.nn === undefined) nearest(g.map.deposits && g.res ? g.map.deposits : g.map.plants);
+    const room = d.nn * 0.56 * G.PixWorld.K(g) * O.SP, S = O.SIZE[kind]; let s = Math.max(0, Math.min(4, lv - 1));
+    while (s > 0 && S[s][0] > room) s--; FIT.s = s; FIT.k = Math.min(1, room / S[s][0]); FIT.h = Math.max(S[s][1], S[s][2]) * FIT.k; return FIT;
+  }
+  // how much of the pictures shows at this zoom, as with the buildings (G.PixWorld.modelBlend); further out the signs alone
+  function seen(g, z, dpr) { return G.Rework && G.Rework.on && g.lang ? G.PixWorld.modelBlend(g, z, dpr || (typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1)) : 0; }
   // the half height of a picture on the screen, for the sign above it and a tap on it (src/06_view.js, resSpot)
-  A.size = function (g, lv, z, d) { const h = HALF[Math.max(0, Math.min(4, lv - 1))]; return h * 0.92 * A.unit(g, z, d, h); };
+  A.size = function (g, lv, z, d, kind) { const k = seen(g, z, A.dpr); return k > 0 ? k * fit(g, d, kind || G.DIG_OF[d.raw], lv).h * z / (G.PixWorld.K(g) * O.SP) : 0; };
   // the same for plant p of the mode «Markt»: 0 for a factory, or where no picture stands
-  A.markt = function (g, p, z) { return MK[G.MK_GOODS[p.g].id] && g.lang && z >= G.RES.ZOOM ? A.size(g, 2 * p.size - 1, z, p) : 0; };
+  A.markt = function (g, p, z) { const k = MK[G.MK_GOODS[p.g].id]; return k && z >= G.RES.ZOOM ? A.size(g, 2 * p.size - 1, z, p, k) : 0; };
+  // how far the picture stands off its tile, on the screen (0 while there is none)
+  A.off = function (g, d, z, kind) { const o = offOf(g, d, kind || G.DIG_OF[d.raw] || MK[G.MK_GOODS[d.g].id]), k = z / G.PixWorld.K(g); return [o[0] * k, o[1] * k]; };
+  // Off a river, a lake or the sea: the nearest place where the picture has the least of it under it, in art pixels.
+  // Once per deposit (the picture of level 3), so that it does not wander as it grows
+  function offOf(g, d, kind) {
+    if (d.off) return d.off; const K = G.PixWorld.K(g), W = g.W, H = g.H, land = g.map.land, feat = g.map.feat, q = O.SIZE[kind][2], hx = q[0] / O.SP / K, hy = q[1] / O.SP / K;
+    const wet = function (dx, dy) { const x0 = d.x + 0.5 + dx / K, y0 = d.y + 0.5 + dy / K; let n = 0; for (let y = Math.floor(y0 - hy); y <= y0 + hy; y++) for (let x = Math.floor(x0 - hx); x <= x0 + hx; x++) { const t = y * W + x; if (x < 0 || y < 0 || x >= W || y >= H || !land[t] || (feat && feat[t] & 3)) n++; } return n; };
+    let best = wet(0, 0) * 3, at = [0, 0];
+    for (let r = 6; r <= 48 && best > 0; r += 6) for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * TAU / 8) * r), dy = Math.round(Math.sin(a * TAU / 8) * r), n = wet(dx, dy) * 3 + r / 8; if (n < best) { best = n; at = [dx, dy]; } }
+    return (d.off = at);
+  }
+  // the deposit as 06p_rework.js wants a building: kept with it, so that its last picture stays until the next is there
+  function unitOf(g, d, i) { if (!d.unit || d.unitOf !== g) { d.unitOf = g; d.unit = { id: i + 7000, x: d.x, y: d.y, level: 1, built: true, buildStart: 0, buildEnd: 1, owner: null }; } return d.unit; }
+  if (typeof document === 'undefined') { A.fit = fit; return; }
+
+  // o: the owner's id or 0; at: the tick it is done, T: how long it takes to build; lv: its level (in the works: the one before)
+  function one(ctx, g, i, d, kind, raw, lv, o, z, ox, oy, dpr, now, at, T) {
+    const u = unitOf(g, d, i), off = offOf(g, d, kind), unit = z / G.PixWorld.K(g), busy = at > g.ticks;
+    u.owner = o ? g.players[o] || null : null; u.level = busy && lv > 1 ? lv - 1 : lv; u.built = !(busy && lv <= 1); u.buildStart = at - T; u.buildEnd = at;
+    const f = fit(g, d, kind, u.level), x = (d.x + 0.5) * z + ox + off[0] * unit, y = (d.y + 0.5) * z + oy + off[1] * unit;
+    const land = G.PixWorld.landAt(u, off[0], off[1]); if (land) G.Rework.plant(ctx, g, u, kind, raw, f.s, x, y, unit * f.k, dpr, now, land);
+  }
   A.draw = function (ctx, g, z, ox, oy, cw, ch, dpr, now) {
-    const R = 90 * Math.max(0.58, z / (G.PixWorld.K(g) * O.SP)), un = function (d, s) { return A.unit(g, z, d, HALF[s]); }; left = 2;
-    const off = function (d) { const x = d.x * z + ox, y = d.y * z + oy; return x < -R || y < -R || x > cw + R || y > ch + R; };
-    if (g.res && g.dg) {
-      const L = g.map.deposits;
-      for (let i = 0; i < L.length; i++) { const d = L[i], lv = g.dg.lv[i]; if (!lv || off(d)) continue; const T = G.digOf(d.raw)[2], at = g.dg.at[i]; one(ctx, g, i, d, G.DIG_OF[d.raw], d.raw, Math.min(4, lv - 1), g.owner[d.t], g.ticks >= at ? 1 : Math.max(0, 1 - (at - g.ticks) / T), z, ox, oy, un(d, Math.min(4, lv - 1)), dpr, now); }
-    } else if (g.markt && g.map.plants && g.mk) {
-      const L = g.map.plants;
-      for (let i = 0; i < L.length; i++) { const d = L[i], id = G.MK_GOODS[d.g].id; if (!MK[id] || off(d)) continue; one(ctx, g, i, d, MK[id], id, Math.min(4, 2 * d.size - 2), g.mk.hold[i], 1, z, ox, oy, un(d, Math.min(4, 2 * d.size - 2)), dpr, now); }
-    }
+    A.dpr = dpr; const k = seen(g, z, dpr); if (k <= 0) return; const R = 150 * z / (G.PixWorld.K(g) * O.SP), g0 = ctx.globalAlpha, sm = ctx.imageSmoothingEnabled; ctx.globalAlpha = g0 * k;
+    const out = function (d) { const x = d.x * z + ox, y = d.y * z + oy; return x < -R || y < -R || x > cw + R || y > ch + R; };
+    if (g.res && g.dg) { const L = g.map.deposits; for (let i = 0; i < L.length; i++) { const d = L[i], lv = g.dg.lv[i]; if (lv && !out(d)) one(ctx, g, i, d, G.DIG_OF[d.raw], d.raw, lv, g.owner[d.t], z, ox, oy, dpr, now, g.dg.at[i], G.digOf(d.raw)[2]); } }
+    else if (g.markt && g.map.plants && g.mk) { const L = g.map.plants; for (let i = 0; i < L.length; i++) { const d = L[i], id = G.MK_GOODS[d.g].id; if (MK[id] && !out(d)) one(ctx, g, i, d, MK[id], id, 2 * d.size - 1, g.mk.hold[i], z, ox, oy, dpr, now, 0, 1); } }
+    ctx.globalAlpha = g0; ctx.imageSmoothingEnabled = sm;
+  };
+
+  // What moves on a plant. h: the hands of 06p_rework.js, in the picture's own frame: T(name, x, y, angle, steps) a small
+  // picture, dot, smoke, puff(x, y, r, alpha, kind); t: seconds
+  G.Rework.extra = function (M, h) {
+    const t = h.now / 1000 + h.id * 1.7;
+    if (M.wheel2) h.T('wheel2', M.wheel2[0], M.wheel2[1], t * 1.4, 32);
+    for (let i = 0; i < (M.pump || []).length; i++) { const p = M.pump[i], k = Math.sin(t * 1.9 + i * 1.3); h.T('pump', p[0] + k * 0.7, p[1], 0, 32, undefined, false, 1 + 0.05 * k); }
+    if (M.flame) for (let i = 0; i < 3; i++) { const q = (t * 1.6 + i / 3) % 1; h.puff(M.flame[0] + 1 + q * 7, M.flame[1] - 1 - q * 5, 4.4 - q * 2.2, 0.95 * (1 - q * q), 3); }
+    for (const q of M.smoke || []) h.smoke(q[0], q[1], 4.6, 1, 4300, 0.6);
+    if (M.dust && h.near) h.smoke(M.dust[0], M.dust[1], 3.6, 1, 5200, 0.22);
+    if (M.saw) { const k = (t * 0.16) % 1; if (h.near) h.puff(M.saw[0] - 2, M.saw[1] + 3, 2 + k * 2, 0.5 * (1 - k), 0); }
+    if (M.belt && h.near) { const b = M.belt; for (let i = 0; i < 6; i++) { const k = (t * 0.16 + i / 6) % 1; h.dot(b[0] + (b[2] - b[0]) * k, b[1] + (b[3] - b[1]) * k, '#c9b38a', 1.6); } }
+    if (M.fall) for (let j = 0; j < M.fall.length; j++) { const f = M.fall[j]; for (let i = 0; i < 2; i++) { const k = (t * 0.7 + i / 2 + j * 0.3) % 1; h.puff(f[0] + Math.sin(i * 5 + j) * 3, f[1] + k * 9, 2.4 + k * 2.4, 0.7 * (1 - k), 0); } }
+    for (let i = 0; i < (M.tractor || []).length; i++) { const q = M.tractor[i], l = Math.abs(q[3] - q[1]), k = (t * 5 + i * 31) % (2 * l), v = Math.sign(q[3] - q[1]), fw = k < l; h.T('trac', q[0] + (fw ? 0 : 7), q[1] + v * (fw ? k : 2 * l - k), (fw ? v : -v) * Math.PI / 2, 32); }
+    for (const c of M.cows || []) { const w = Math.sin(t * 0.13 + c[3] * 2), r = 2.4; h.T('cow' + c[3] % 3, c[0] + Math.cos(c[2]) * w * r, c[1] + Math.sin(c[2]) * w * r, c[2] + 0.5 * Math.sin(t * 0.09 + c[3]), 32); }
+    if (M.fish && h.near) for (let i = 0; i < M.fish.length; i++) { const f = M.fish[i], a = t * 0.8 + i * 2; for (let j = 0; j < 3; j++) h.dot(f[0] + Math.cos(a + j * 0.35) * f[2] * 0.6, f[1] + Math.sin(a + j * 0.35) * f[2] * 0.6, '#cfe8ee', 1.2); }
+    if (M.road && h.near) { const q = M.road, l = q[2] - q[0], k = (t * 9) % (l * 1.7); if (k < l) h.T('truck', q[0] + k, q[1] + 1.6, 0, 32); }
   };
 })(globalThis.G);
 
@@ -34188,7 +34363,8 @@ G.OBEN_FNS[1]();
   // where the sign of deposit i stands: on its spot, or above the picture of its plant (pixel version)
   View.prototype.resSpot = function (g, i, z, ox, oy) {
     const d = g.map.deposits[i], lv = g.dg ? g.dg.lv[i] : 0, s = lv && G.Anlagen && g.lang && z >= G.RES.ZOOM ? G.Anlagen.size(g, lv, z, d) : 0;
-    return { x: (d.x + 0.5) * z + ox, y: (d.y + 0.5) * z + oy - (s > 14 ? s + 8 : 0), s: s > 14 ? s : 0 };
+    const f = s > 14 ? G.Anlagen.off(g, d, z) : null, bx = (d.x + 0.5) * z + ox + (f ? f[0] : 0), by = (d.y + 0.5) * z + oy + (f ? f[1] : 0);   // (bx, by: the middle of the picture, off a river)
+    return { x: bx, y: by - (f ? s + 8 : 0), s: f ? s : 0, bx: bx, by: by };
   };
   // the deposit under a point of the screen (its sign or the picture of its plant), or -1
   View.prototype.depAt = function (sx, sy, pad) {
@@ -34197,8 +34373,8 @@ G.OBEN_FNS[1]();
     for (let i = 0; i < L.length; i++) {
       const d = L[i]; if (!near && d.c !== (this.resSel || 0)) continue;
       const bx = (d.x + 0.5) * z + ox - sx, by = (d.y + 0.5) * z + oy - sy; if (Math.abs(bx) > 200 || Math.abs(by) > 200) continue;
-      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, b = Math.hypot(bx, by) - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
-      if (q <= 0 && Math.min(a + 13, Math.hypot(bx, by)) < bd) { best = i; bd = Math.min(a + 13, Math.hypot(bx, by)); }
+      const p = this.resSpot(g, i, z, ox, oy), a = this.resSigns ? Math.hypot(p.x - sx, p.y - sy) - 13 - pad : 1e9, m = Math.hypot(p.bx - sx, p.by - sy), b = m - p.s * 0.85, q = Math.min(a, p.s ? b : 1e9);
+      if (q <= 0 && Math.min(a + 13, m) < bd) { best = i; bd = Math.min(a + 13, m); }
     }
     return best;
   };
@@ -34214,9 +34390,9 @@ G.OBEN_FNS[1]();
     const free = function (x0, y0, x1, y1) { for (const b of box) if (x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]) return false; box.push([x0, y0, x1, y1]); return true; };
     const from = near ? 0 : cs[sel].deps.length ? cs[sel].deps[0] : 0, to = near ? deps.length : from + cs[sel].deps.length;
     for (let i = from; i < to; i++) {
-      const d = deps[i], x = (d.x + 0.5) * z + ox, y0 = (d.y + 0.5) * z + oy;
-      if (x < -60 || y0 < -30 || x > cw + 60 || y0 > ch + 40 + 24 * z) continue;
-      const sp = this.resSpot(g, i, z, ox, oy), y = sp.y;
+      const d = deps[i], x0 = (d.x + 0.5) * z + ox, y1 = (d.y + 0.5) * z + oy;
+      if (x0 < -60 - 9 * z || y1 < -30 - 9 * z || x0 > cw + 60 + 9 * z || y1 > ch + 40 + 24 * z) continue;
+      const sp = this.resSpot(g, i, z, ox, oy), x = sp.x, y = sp.y, y0 = sp.by;
       const mine = h && g.owner[d.t] === h.id, r = d.c === sel ? 13 : 11;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
       ctx.fillStyle = '#f6f1e4'; ctx.fill();
@@ -35900,6 +36076,7 @@ G.OBEN_FNS[1]();
     cfg.zellen = true; delete cfg.zellenV;
     // 25.12.2026: the switch «Rework» of the pixel version (src/06p_rework.js); ?rework=0 or 1 for tests
     try { const k = new URLSearchParams(location.search).get('rework'); if (k !== null) cfg.rework = k === '1'; } catch (e) { /* no address to read */ }
+    if (RES && PIX) cfg.rework = true;   // 26.12.2026: on the page «Rohstoffe – Pixel» it is no test any more, but how it is
     if (G.Rework) G.Rework.set(cfg.rework);
     // ?karte=welt in the address picks the map (the tests use it to stay off the big one)
     try { const k = new URLSearchParams(location.search).get('karte'); if (k) cfg.map = k; } catch (e) { /* no address to read */ }
@@ -35927,7 +36104,7 @@ G.OBEN_FNS[1]();
     if (!s0.botsV3) { cfg.bots = -1; botsTouched = false; }   // the default rose: forget a count stored under the old one
   }
   function saveCfg() {
-    try { localStorage.setItem('grenzland.v1', JSON.stringify(cfg)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('grenzland.v1', JSON.stringify(RES && PIX ? Object.assign({}, cfg, { rework: s0.rework === true }) : cfg)); } catch (e) { /* ignore */ }
   }
 
   // ---------- maps ----------
@@ -36108,7 +36285,7 @@ G.OBEN_FNS[1]();
     let h = '<h1>Grenzland <small>' + (RES ? PIX ? 'Rohstoffe – Pixel' : 'Rohstoffe' : 'Version 2.1') + '</small></h1>';
     h += joinCode ? '<p>Du wurdest in den Raum <b class="code">' + esc(joinCode) + '</b> eingeladen. Wähle Name und Farbe.</p>' : (RES ? '<p>Jedes Land hat Rohstoffe zum Abbauen und eine eigene Ware für Fabriken. Zoome in ein Land oder klicke es an, um zu sehen, was es dort gibt. Gilt auf den Karten «Erde» und «Erde (leicht)».</p>' : '<p>Erobere die Karte, allein oder mit Freunden.</p>');
     h += '<div class="field"><label for="fName">Dein Name</label><input id="fName" type="text" maxlength="18" autocomplete="off" value="' + esc(cfg.name) + '"></div>';
-    if (PIX) h += '<div class="field"><div class="lab">Aussehen und Schiffe</div><div class="seg" id="fRework">' + [[0, 'Wie bisher'], [1, 'Rework (Test)']].map(function (r) { return '<button type="button" data-re="' + r[0] + '" aria-pressed="' + (!!r[0] === !!cfg.rework) + '">' + r[1] + '</button>'; }).join('') + '</div><p class="hint" id="fReNote">' + RE_NOTE(cfg.rework) + '</p></div>';
+    if (PIX && !RES) h += '<div class="field"><div class="lab">Aussehen und Schiffe</div><div class="seg" id="fRework">' + [[0, 'Wie bisher'], [1, 'Rework (Test)']].map(function (r) { return '<button type="button" data-re="' + r[0] + '" aria-pressed="' + (!!r[0] === !!cfg.rework) + '">' + r[1] + '</button>'; }).join('') + '</div><p class="hint" id="fReNote">' + RE_NOTE(cfg.rework) + '</p></div>';
     if (PIX && G.Flaggen) h += '<div class="field" id="fFlagBox"' + (cfg.rework ? '' : ' hidden') + '><div class="lab">Deine Flagge</div><div id="fFlag">' + flagField() + '</div></div>';
     h += '<div class="field"><div class="lab">Farbe</div><div class="swatches" id="fColor">' + COLORS.map(function (c, i) {
       return '<button type="button" class="sw" data-i="' + i + '" aria-label="Farbe ' + (i + 1) + '" aria-pressed="' + (i === cfg.color) + '" style="background:rgb(' + c.join(',') + ')"></button>';
@@ -37208,7 +37385,7 @@ G.OBEN_FNS[1]();
       '<label class="check" for="sSfx"><input id="sSfx" type="checkbox"' + (cfg.sfx ? ' checked' : '') + '>Töne bei Aktionen</label>' +
       slider('vAll', 'Gesamt', cfg.vol.all) + slider('vMusic', 'Musik', cfg.vol.music) + slider('vSfx', 'Töne', cfg.vol.sfx) +
       '<button class="btn ghost" data-act="setTest" type="button">Ton testen</button>' +
-      (PIX ? '<h4>Grafik</h4><label class="check" for="sRework"><input id="sRework" type="checkbox"' + ((game ? reOn() : cfg.rework) ? ' checked' : '') + '>Rework (Test)</label><p class="notes">Die neue Version zum Testen. Das Aussehen wechselt sofort, wie Schiffe und Jäger sich verhalten erst im nächsten Spiel.</p>' + sharpHtml() : '') +
+      (PIX ? '<h4>Grafik</h4>' + (RES ? '' : '<label class="check" for="sRework"><input id="sRework" type="checkbox"' + ((game ? reOn() : cfg.rework) ? ' checked' : '') + '>Rework (Test)</label><p class="notes">Die neue Version zum Testen. Das Aussehen wechselt sofort, wie Schiffe und Jäger sich verhalten erst im nächsten Spiel.</p>') + sharpHtml() : '') +
       '<h4>Maus</h4><label class="check" for="sWheel"><input id="sWheel" type="checkbox"' + (cfg.wheelInv ? ' checked' : '') + '>Mausrad umkehren</label>' +
       '<p class="notes">Zoomt das Mausrad verkehrt herum (hinaus statt hinein), hier umschalten. Das gilt nur für dieses Gerät.</p>' +
       '<h4>Tastenkürzel</h4><p class="notes">Auf eine Taste klicken, dann die neue Taste drücken. Esc bricht ab. Ist die Taste schon vergeben, tauschen die beiden.</p>';
@@ -38231,7 +38408,7 @@ G.OBEN_FNS[1]();
       if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     }
     el.hidden = false;
-    const x = (d.x + 0.5 - view.cam.x) * z + view.cw / 2, y = (d.y + 0.5 - view.cam.y) * z + view.ch / 2, lv = game.dg ? game.dg.lv[digAt] : 0, r = G.Anlagen && game.lang && lv ? G.Anlagen.size(game, lv, z, d) * 0.9 : 14;
+    const sp = view.resSpot(game, digAt, z, view.cw / 2 - view.cam.x * z, view.ch / 2 - view.cam.y * z), x = sp.bx, y = sp.by, r = Math.max(14, sp.s);
     if (x < -40 || y < -40 || x > view.cw + 40 || y > view.ch + 40) { closeDigCard(); return; }
     const w = el.offsetWidth, hh = el.offsetHeight, right = x + r + 10 + w <= view.cw - 6, left = x - r - 10 - w >= 6;
     if (!right && !left) {   // a narrow phone: below the spot, or above it
@@ -40369,7 +40546,7 @@ G.OBEN_FNS[1]();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     const box = v.resBox = [], names = [];   // (25.12.2026) a name only where it lies on no other sign or name
     for (let k = 0; k < n; k++) {
-      const i = near ? k : list[k], p = plants[i], x = (p.x + 0.5) * z + ox, y0 = (p.y + 0.5) * z + oy, pic = G.Anlagen ? G.Anlagen.markt(g, p, z) : 0, y = pic > 14 ? y0 - pic - 8 : y0;   // above the picture of the plant (src/06w_anlagen.js)
+      const i = near ? k : list[k], p = plants[i], pic = G.Anlagen ? G.Anlagen.markt(g, p, z) : 0, f = pic > 14 ? G.Anlagen.off(g, p, z) : null, x = (p.x + 0.5) * z + ox + (f ? f[0] : 0), y0 = (p.y + 0.5) * z + oy + (f ? f[1] : 0), y = pic > 14 ? y0 - pic - 8 : y0;   // above the picture of the plant (src/06w_anlagen.js)
       if (x < -40 || y < -40 || x > cw + 40 || y > ch + 40) continue;
       const d = GOODS[p.g], r = 8 + 2 * p.size + (p.c === sel ? 2 : 0), ly = pic > 14 ? y0 + pic + 8 : y + r + 9, hd = mk.hold[i], still = !!mk.stall[i], cp = mk.cap[i];
       ctx.beginPath();

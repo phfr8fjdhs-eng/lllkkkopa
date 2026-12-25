@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 285 | 25.12. | Rohstoffe: «Rework» fest eingebaut, alle Anlagen neu gezeichnet | Nur «Rohstoffe», Pixel-Version. Zwölf Anlagen in verschiedenen Stufen, nah angeschaut |
 | 284 | 25.12. | Rohstoffe: Schilder in kleinen Ländern überdecken sich nicht mehr | Nur in der Version «Rohstoffe». Zwei Vorkommen und eine Fabrikware eng beisammen in «Kleinland» |
 | 283 | 25.12. | Pixel-Version: Land behält seine Farbe auch ohne «Rework» | Varnholm und Brenna im Nebel; beim Zoomen bleiben ihre Farben auf jeder Stufe |
 | 282 | 25.12. | Der Keil ist dünner und bleibt nicht mehr hängen | Ein Keil gegen Varnholm, zwei Stücke breit; nach 12 s wird er abgeschnitten, die Truppen kommen zurück und der Pfeil verschwindet |

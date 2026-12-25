@@ -1570,6 +1570,8 @@ void main() {
   // all of it, for the towns of «Rework» (its lie: water, heights, colour), with a number of its own
   let LANDID = 0;
   PW.cityLand = function (u) { const off = PW.placeOf(u), v = siteAsk(u, off ? off[0] : 0, off ? off[1] : 0); if (v && !v.id) v.id = ++LANDID; return v; };
+  // the same for a place that is no building (a plant on a deposit, src/06w_anlagen.js), ox, oy art pixels off its tile
+  PW.landAt = function (u, ox, oy) { const v = siteAsk(u, ox, oy); if (v && !v.id) v.id = ++LANDID; return v; };
   // the shares (test/stadttypen.js), worked out at once
   PW.cityTypeAt = function (g, x, y) { return PM.townSite(source(g.map), x, y, PW.K(g), 0, 0, true); };
   function stCode(u, kind) { const st = G.pixStage(u); return kind === 'city' ? (G.PIX_STYLE.era === 'mittelalter' ? (G.pixRailDirs ? st + 8 * G.pixRailDirs(u) : st) : st + 8 * G.pixCityVar(u)) : st; }
