@@ -12,5 +12,11 @@ Liegt ein Spielfenster im Hintergrund, stoppt der Browser die Bilder und bremst 
 ## Reserve beim Gast (28.11.2026)
 Der Gast hält 3 Züge in Reserve (`MP_LEAD`, `mpRate` in `src/07_ui.js`) und passt sein Tempo sanft an (halbes bis 4-faches Tempo), damit kurze Aussetzer der Leitung kein Standbild geben. Der Gastgeber holt nur auf, wenn er zurückliegt.
 
+## Gemeinsam vorspulen (25.12.2026)
+Der Gastgeber zählt die Haken (`vote`, `tally` in `src/08_net.js`) und gibt das Tempo vor (`fast`, 1 oder `G.MP_FAST` = 4). Es steht in jedem Lebenszeichen (`hb`: `f` Tempo, `w` wer will, `o` wie viele da sind), eine verlorene Nachricht heilt also nach 2 Sekunden.
+- **Nicht mehr Nachrichten:** Bei 4× gehen vier Züge in einer Nachricht hinaus, der Takt bleibt 200 ms.
+- **Wer weg ist, zählt nicht:** Jeder Gast meldet sich alle 2 Sekunden (`here`). Wer das Spiel verlässt oder 30 Sekunden schweigt, blockiert das Vorspulen nicht. Ausgeschiedene, die noch zuschauen, zählen mit.
+- **Langsame Geräte:** Hat ein Gast mehr als 40 Züge Rückstand, meldet er das, und der Gastgeber rechnet mit 1× weiter, bis der Gast aufgeholt hat. Der Haken bleibt gesetzt.
+
 ## Sicherheit: noch offen (Prüfung 01.12.2026)
 Die Nachrichten laufen offen über einen öffentlichen Vermittler, ohne Unterschrift. Wer den Raumcode kennt oder alle Räume auf dem Vermittler mitliest (`grenzland1/#`), sieht die Kennungen der Spieler in der Lobby und kann Befehle in ihrem Namen schicken (`t: 'cmd'` mit fremder `id`): der Gastgeber nimmt sie an, und alle Geräte führen sie gleich aus. Gefälschte Züge an die Gäste (`t: 'turn'`) bringen die Geräte nur auseinander, das meldet die Prüfsumme. Für Spiele unter Freunden reicht das. Bevor um Geld gespielt wird, braucht es einen eigenen Server, der weiss, wer wer ist (oder mindestens unterschriebene Befehle, `crypto.subtle`, mit einer Nummer gegen Wiederholen).

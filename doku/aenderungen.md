@@ -4,28 +4,41 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 278, Langes Spiel)
+## Flugplatz und Abfangjäger ohne Forschung (25.12.2026, Szene 280, Langes Spiel)
 Wunsch des Besitzers: Der Flugplatz ist von Anfang an baubar. Der Schritt `luft1` ist aus der Forschung gestrichen (`G.LANG_CUT_TECH`); was ihn brauchte (Abfangjäger, Luftbetankung, Luftbrücke, Aufklärungsflugzeug, Flugzeugträger), braucht ihn nicht mehr.
 - Ebenso die Abfangjäger (`luft2`): Sie kommen mit der Stufe des Flugplatzes. Ab Stufe 3 gegen Marschflugkörper (mit «Rework» auch Bomber), ab Stufe 5 gegen Kurzstreckenraketen, aber nur, wenn der Jäger rechtzeitig hinkommt (Flugplatz nahe beim Ziel). Atombomben bleiben Sache der Raketenabwehr.
 - Nationen bauen ihren Flugplatz bis Stufe 3 aus.
 
-## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 277, nur Pixel-Version)
+## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 279, nur Pixel-Version)
 Wunsch des Besitzers: Die Symbole beim Herauszoomen «sehen aus wie Schmutz». Neu ein Satz für alles (`G.UnitSign`, `src/06w_einheiten.js`): glatter Umriss in der Farbe des Besitzers, weisser Rand, dünne dunkle Kante, 48 Richtungen, jede Art eine eigene Form, Atomwaffen mit gelben Punkten.
 - Mit und ohne «Rework» gleich; die Zeichen in `06p_rework.js` sind ersetzt. Ohne «Rework» fallen weit weg die Farbflecken an den Raketen weg. Nah bleiben die gezeichneten Bilder, die Zeichen der Gebäude bleiben wie sie sind.
 
-## Bombardierte Städte reparieren sich, das kostet Gold (25.12.2026, Szene 276, Langes Spiel)
+## Bombardierte Städte reparieren sich, das kostet Gold (25.12.2026, Szene 278, Langes Spiel)
 Wunsch des Besitzers: Im Krieg soll alles ein wenig kosten. Eine getroffene Stadt ist beschädigt, stellt sich von selbst wieder her, kostet dabei etwas Gold und bringt bis dahin 50 % weniger Truppen.
 - Vorher waren die verlorenen Stufen für immer weg. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt 1f, «Reparatur».
 - Auf der Karte Rauch und ein gelber Balken (`repairBar`), in der Ausbaukarte Zeit und Preis, in «Gold pro Minute» eine eigene Zeile, oben links in den Kriegskosten.
 - Folge für das Gleichgewicht: Bomben schwächen eine Stadt nur noch auf Zeit, ausser sie fällt ganz. Im Playtest anschauen.
 
-## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 275, nur Pixel-Version)
+## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 277, nur Pixel-Version)
 Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich besser anfühlen, die Münze braucht es nicht.
 - **Fehler vorher:** Die Münze verdeckte das «+», mehrere Beträge am gleichen Ort lagen aufeinander, die Zahl wurde vom ersten Bild an blasser und lag unter dem Spielernamen.
 - **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine glatte goldene Zahl mit Verlauf und feinem Rand, über der Stadt statt auf den Häusern (die erste Fassung in Pixelschrift gefiel dem Besitzer nicht). Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
 - **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
 - Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
 - Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
+
+## Gemeinsam vorspulen im Mehrspieler (25.12.2026, Szene 276)
+Wunsch von Blackout: mit den Kollegen zusammen vorspulen, aber nur wenn alle einverstanden sind; stellt einer zurück, sind sofort alle auf 1×.
+- **Haken oben rechts** statt des Tempo-Knopfs, nur im Raum. Setzen ihn alle, läuft es bei allen mit 4×. Solange jemand fehlt, steht daneben zum Beispiel «1/2», und bei den anderen leuchtet der Haken mit einer Meldung. Tasten: Punkt stimmt zu, Komma stellt zurück.
+- **Zurück auf 1×** kann jeder allein, für alle. Danach braucht es für 4× wieder alle Haken.
+- Technik: `doku/mehrspieler.md`. Die Simulation ist unverändert. Geprüft mit `test/net.js`.
+
+## Handel bringt mehr, Krieg kostet mehr (25.12.2026, Szene 275, «Langes Spiel»)
+Wunsch des Besitzers: beides «ein bisschen rauf».
+- **Handel × 1,25:** Schiffe `tradeGold` 1.875 → 2.35, Flüge `cargoGold` 6.3 → 7.9, Bahn `railGold` 2.25 → 2.8. Das feste Gold der Fabriken (`fabGold` 6) bleibt.
+- **Krieg × 1,25:** `warGold` 8 → 10, also 100 statt 80 Gold pro 1000 angezeigte Truppen und Sekunde. Gegen Bots die Hälfte, freies Land nichts.
+- **Gemessen** (`test/lohnt.js`, Gold/s vorher → nachher): Fabrik + Stadt 3 830 → 4 740, Hafen 3 mit Partner 330 Felder weg 6 650 → 8 340, Flugplatz 1 9 100 → 11 400.
+- Gilt für alle, auch Nationen. Nur im «Langen Spiel» (auch Pixel und Rohstoffe), Klassisch bleibt gleich. Der Modus «Markt» und die Vorkommen sind nicht geändert.
 
 ## Rohstoffe direkt abbauen, Anlagen als Bilder (25.12.2026, Szene 274)
 Wunsch des Besitzers: zuerst direkt abbauen, ohne Scanner, und in der Pixel-Version ein Bild für den Bohrturm und die anderen Anlagen.
