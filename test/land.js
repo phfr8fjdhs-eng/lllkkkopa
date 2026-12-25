@@ -83,7 +83,8 @@ async function gray(b64) {
   const real = g.players.filter((p) => p && p.type !== PT.BOT), was = new Map(), st = new Map(), dead = [];
   for (const p of real) st.set(p.id, { inc: 0, out: 0, war: 0, loot: 0, base: 0, trade: 0, rail: 0 });
   // trade and railway: what the functions that pay give to the owner and the partner
-  const src2 = (fn, key) => { const o = g[fn]; if (!o) return; g[fn] = function (u) { const a = u.owner, b = u.tid ? g.players[u.tid] : null, a0 = a.gold, b0 = b ? b.gold : 0, r = o.apply(this, arguments), x = st.get(a.id), y = b && b !== a && st.get(b.id); if (x && a.gold > a0) x[key] += a.gold - a0; if (y && b.gold > b0) y[key] += b.gold - b0; return r; }; };
+  let inside = 0;   // tickTrain calls tickDelivery: only the outer one counts
+  const src2 = (fn, key) => { const o = g[fn]; if (!o) return; g[fn] = function (u) { if (inside) return o.apply(this, arguments); inside = 1; const a = u.owner, b = u.tid ? g.players[u.tid] : null, a0 = a.gold, b0 = b ? b.gold : 0, r = o.apply(this, arguments), x = st.get(a.id), y = b && b !== a && st.get(b.id); if (x && a.gold > a0) x[key] += a.gold - a0; if (y && b.gold > b0) y[key] += b.gold - b0; inside = 0; return r; }; };
   src2('tickTrade', 'trade'); src2('tickCargo', 'trade'); src2('tickTrain', 'rail'); src2('tickDelivery', 'rail');
   const first = {}, t0 = Date.now();
   let deadSeen = new Set(), launches = {};
