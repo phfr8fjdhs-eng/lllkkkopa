@@ -160,6 +160,7 @@
   // the mark: points [x, y, r] and strokes [x0, y0, x1, y1]
   const MARKS = { war0: [[0.6, 0, 1.3]], war1: [[5, 0, 1.4], [0.6, 0, 1.4], [-5.6, 0, 1.4]], war3: [[-10.6, 0.4, 7.6, -2.7], [-10, 1.9, 10.6, 1.9]], war4: [[-3.4, 0, 0.9, 0], [-1.2, -1.7, -1.2, 1.7]], war5: [[-3, -2, -3, 2], [-3, 0, 1.6, 0], [1.6, 0, 0.9]] };
   function sign(ctx, kind, p, x, y, a, dpr, al) {
+    if (G.Mini && G.Mini.on) { const g1 = ctx.globalAlpha; ctx.globalAlpha = g1 * al; const ok = G.Mini.unit(ctx, kind, p, x, y, a, G.Mini.k, dpr); ctx.globalAlpha = g1; if (ok) return; }   // (25.12.2026: small solids, src/06x_mini.js)
     const dot = DOT[kind], d = dot ? 0 : dirOf(a, 32), key = kind + d + '/' + dpr + '/' + ownKey(p); let cv = SIGNS.get(key);
     if (!cv) {
       if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(15 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'); cv.width = cv.height = n;

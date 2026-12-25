@@ -10,6 +10,7 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  278: (g) => count(g, UT.CITY, g.human) === 5 && count(g, UT.WARSHIP, g.human) >= 5,   // (25.12.2026: the signs as small solids, on the page only; test/mini.js)
   277: (g) => g.units.some((u) => u.active && u.type === UT.TRANSPORT && u.path && u.path.length > 180),   // (25.12.2026: a long way, shown calmer; on the page only, test/fahrt.js)
   276: (g, s) => { for (const u of g.units) if (u.active && u.type === UT.CARGO) s.c = 1; if (count(g, UT.BOMBER, g.human)) s.b = 1; return !!(s.c && s.b); },   // (25.12.2026: the signs under planes, on the page only)
   275: (g) => count(g, UT.CITY, g.human) === 1 && g.map.feat.some((f) => f & 3),   // (25.12.2026: the plan view under borders and numbers, on the page only)

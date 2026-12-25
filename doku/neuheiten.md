@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 278 | 25.12. | Pixel-Version: Symbole von weitem sind kleine 3D-Figuren | Jede Gebäudeart, Städte der Stufe 3 bis 40, sechs Schiffsklassen, alle 9 s ein Bomber: von weitem kleine Figuren, nah wie bisher |
 | 277 | 25.12. | Pixel-Version: Transportschiffe fahren ruhiger | Alle 25 s ein Boot von Tunesien weit übers Meer: ruhige Linie statt Pendeln |
 | 276 | 25.12. | Pixel-Version: Am Flugzeug steht, wem es gehört und was es bringt | Frachtflugzeuge mit Gold und Ziel, alle 9 s ein Bomber auf Varnholm, jeder mit Schild |
 | 275 | 25.12. | Pixel-Version: Planansicht, Flüsse liegen unter Grenzen und Zahlen | Planansicht ist an; Grenze, Städte und Zahlen liegen über dem Fluss |

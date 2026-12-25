@@ -228,6 +228,16 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 278, date: '25.12.2026', title: 'Pixel-Version: Symbole von weitem sind kleine 3D-Figuren', lang: true, pixel: true, fog: false,
+      text: 'Beim Rauszoomen waren Gebäude flache Kreise und Dreiecke und Schiffe flache Striche. Jetzt ist jedes Symbol eine kleine Figur mit Licht und Schatten: Häuser und Türme je nach Stufe, Fabrik mit Kaminen, Hafen mit Kran, Rakete im Silo, dazu jede Schiffsklasse und jedes Flugzeug. Sie sind kleiner als vorher, und Rand, Dächer und Rümpfe zeigen die Farbe des Besitzers. Zoome hinaus und hinein.',
+      map: BELTS,
+      me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 48, 12, 7], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 76, 14, 12], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 102, 16, 6], [UT.DEFENSE, 126, 32, 5], [4.5, 128, 12, 6], [UT.CITY, 154, 18, 22], [4.7, 154, 38, 5], [UT.CITY, 184, 16, 40]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 152, 300, 200], troops: 90000, build: [[UT.CITY, 170, 178, 30], [UT.FACTORY, 120, 176, 8], [UT.PORT, 145, 157, 8]] }],
+      allow: ALL, quest: none, cam: [110, 60, 5],
+      events: [[0, function (Q) { for (let i = 0; i < 6; i++) Q.ship(Q.me, 60 + i * 24, 72 + (i % 2) * 14, i); }]],
+      loop: [4, 9, function (Q) { Q.fire(Q.me, UT.BOMBER, 170, 178); }]
+    },
+    {
       n: 277, date: '25.12.2026', title: 'Pixel-Version: Transportschiffe fahren ruhiger', lang: true, pixel: true, fog: false,
       text: 'Transport- und Handelsschiffe pendelten auf langen Strecken ständig hin und her. Jetzt ziehen sie auf offenem Wasser eine ruhige Linie und drehen nur noch etwa einen Drittel so viel. Ein wenig Bewegung bleibt. Route und Ankunft sind gleich wie bisher. Hier fährt alle 25 Sekunden ein Boot von Tunesien weit übers Meer zu dir.',
       map: { w: 320, h: 150, seed: 1276, shapes: [rect(4, 20, 60, 146), rect(262, 4, 316, 120)] },

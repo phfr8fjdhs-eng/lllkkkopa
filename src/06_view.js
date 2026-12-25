@@ -1577,6 +1577,7 @@
     // landscape's scale and its grid exactly; at rest everything is as before)
     PIXV = !!g.lang && !!PD;   // the pixel version (PIXEL: and its models on, not the signs)
     RL = PIXV && G.Rework && G.Rework.on ? G.Rework : null;   // 25.12.2026: with the switch «Rework» everything seen from above (src/06p_rework.js on 06m_real.js), without it the pixel pictures as before
+    if (PIXV && G.Mini) G.Mini.frame(dpr, z * (g.S || 1));
     if (RL) { RL.frame(); RL.free = !!this.zFree; RL.near = PW_U > 0; }
     // (17.12.2026, Lenno: «die Schiffe wechseln zwischen Pixel und normal»: by the zoom, as the near look of the
     // landscape, G.PixWorld.zoomBlend; before, at the near stage's edge, then 250 ms by the time)
@@ -3956,7 +3957,21 @@
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
-  function placeIcon(ctx, u, x, y, k, sign, grey) { return structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, sign, grey); }
+  // 25.12.2026 (Blackout: «smaller, and a bit more 3D»): on the pixel page the signs are small solids (src/06x_mini.js).
+  // LIFT: how much higher than on a flat sign the level stands over the last one drawn
+  let LIFT = 0;
+  function mini(ctx, kind, p, x, y, a) { const m = PIXV && G.Mini; return !!m && m.on && m.unit(ctx, kind, p, x, y, a, m.k, m.dpr); }
+  const MINIO = { built: true, grey: false };
+  function placeIcon(ctx, u, x, y, k, sign, grey) {
+    const t = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
+    LIFT = 0;
+    if (PIXV && G.Mini && G.Mini.on) {
+      const w = G.Mini.width(ICON_PX * k); MINIO.built = !!u.built; MINIO.grey = !!grey;
+      if (G.Mini.place(ctx, t, u.level, u.owner, x, y, w, G.Mini.dpr, MINIO)) { LIFT = G.Mini.top(t, u.level, w) - w * 0.45; return w; }
+      k *= 0.6;   // (not painted yet, a frame or two: the flat sign, as small)
+    }
+    return structIcon(ctx, t, x, y, k, u.owner, u.built, sign, grey);
+  }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -4088,7 +4103,7 @@
       if (far) {
         // zoomed out (25.11.2026): the level of a building shows the sooner the higher it is, so
         // the strong places stand out from afar (level 30 from about a quarter of this zoom)
-        if (u.built && u.level > 5 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y, side, 11);
+        if (u.built && u.level > 5 && zz >= levelSeenAt(u.level)) levelTag(ctx, u.level, x, y - LIFT, side, 11);
         continue;
       }
       // with deliveries (`bahn`): an own station on the railway network wears a small green dot
@@ -4101,7 +4116,7 @@
         const q = within((T - u.buildStart) / Math.max(1, u.buildEnd - u.buildStart), 0, 1);
         ctx.beginPath(); ctx.arc(x, y, side * 0.5 + 2, -1.5708, -1.5708 + 6.2832 * q);
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
-      } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
+      } else if (u.level > 1) levelTag(ctx, u.level, x, y - LIFT, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
@@ -4525,10 +4540,10 @@
   function shipPx(zz) { return Math.max(1.4, Math.min(zz, ICON_PX * 0.9 * iconScaleAt(zz) / 11)) * SHIP_BOOST; }
   // where the forward gun sits, as a share of the length from the middle (war0, war1)
   const GUN_FORE = 0.26;
-  function warship(ctx, x, y, ang, s, p, aim, cls) { const k = 'war' + (cls || 0); drawShip(ctx, k, x, y, ang, s * 2 / HULLS[k][0], p); }
+  function warship(ctx, x, y, ang, s, p, aim, cls) { const k = 'war' + (cls || 0); if (mini(ctx, k, p, x, y, ang)) return; drawShip(ctx, k, x, y, ang, s * 2 / HULLS[k][0], p); }
   function merchant(ctx, x, y, ang, s, p, captured, kind) {
     const k = 'trade' + (kind || 0);
-    drawShip(ctx, k, x, y, ang, s * 2 / HULLS.trade0[0], p);
+    if (!mini(ctx, k, p, x, y, ang)) drawShip(ctx, k, x, y, ang, s * 2 / HULLS.trade0[0], p);
     if (captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
   }
   // How large ships are drawn (half-lengths in pixels): with the map, never smaller than a few
@@ -5031,6 +5046,7 @@
   }
   function boatBadge(ctx, u, x, y, dpr) {
     const a = u.va || 0;
+    if (mini(ctx, 'boat', u.owner, x, y, a)) return;
     let d = SIDE.get(u);
     const want = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
     if (d === undefined) d = want;
@@ -5800,6 +5816,7 @@
     const c = sh.getContext('2d'); c.drawImage(cv, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0a0f14'; c.fillRect(0, 0, CARGO_C, CARGO_C);
     return (CARGO_SH[dir] = sh);
   }
+  const PLANE_KIND = {}; PLANE_KIND[UT.FIGHTER] = 'fighter'; PLANE_KIND[UT.BOMBER] = 'bomber'; PLANE_KIND[UT.STEALTH] = 'stealth'; PLANE_KIND[UT.RECON] = 'recon';
   G.cargoSprite = cargoSprite;   // for a look at it in tests
   // 25.12.2026 (Blackout: «with the planes the information directly too: how much and from whom»): under every
   // plane in view its owner and what it carries or where it is bound, without a click. Only planes the player sees
@@ -5855,24 +5872,36 @@
     if (x < -s || y < -s || x > cw + s || y > ch + s) return;
     const a = Math.atan2(u.dy - u.sy, u.dx - u.sx), ca = Math.cos(a), sa = Math.sin(a);
     const dir = ((Math.round(a / 6.283185 * CARGO_DIRS) % CARGO_DIRS) + CARGO_DIRS) % CARGO_DIRS;
+    // from afar the small solid, near the picture, by the zoom as the ships
+    const m0 = PIXV && G.Mini && G.Mini.on ? PIXEL ? MODEL : 0 : 1;
+    if (m0 < 1) {
+      ctx.globalAlpha = Math.min(1, 2 * (1 - m0)); const done = mini(ctx, 'cargo', u.owner, x, y, a); ctx.globalAlpha = 1;
+      if (done && m0 <= 0) { tagAt(g, u, x, y, 17); return; }
+    }
+    const am = m0 >= 1 ? 1 : m0 <= 0 ? 1 : Math.min(1, 2 * m0);
     // two short contrails from the outer engines, in art pixels
     const tl = s * 1.3, w = Math.max(1, Math.round(f));
     ctx.fillStyle = 'rgba(255,255,255,.22)';
     for (const k of [0.27, -0.27]) for (let t = 0.12; t < 1; t += 0.09) {
       const bx = x - ca * (s * 0.1 + tl * t) - sa * s * 0.85 * k, by = y - sa * (s * 0.1 + tl * t) + ca * s * 0.85 * k;
-      ctx.globalAlpha = 1 - t; ctx.fillRect(Math.round(bx), Math.round(by), w, w);
+      ctx.globalAlpha = am * (1 - t); ctx.fillRect(Math.round(bx), Math.round(by), w, w);
     }
     ctx.globalAlpha = 1;
     const cv = cargoSprite(u.owner, dir), smooth = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = 0.2; ctx.drawImage(cargoShadow(cv, dir), x - s / 2 + Math.round(3 * f), y - s / 2 + Math.round(5 * f), s, s); ctx.globalAlpha = 1;   // its shadow on the ground
-    ctx.drawImage(cv, x - s / 2, y - s / 2, s, s);
+    ctx.globalAlpha = 0.2 * am; ctx.drawImage(cargoShadow(cv, dir), x - s / 2 + Math.round(3 * f), y - s / 2 + Math.round(5 * f), s, s); ctx.globalAlpha = am;   // its shadow on the ground
+    ctx.drawImage(cv, x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = smooth;
     tagAt(g, u, x, y, s / 2 + 6);
     if (((now / 120) | 0) % 10 === 0) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(x - ca * s * 0.46) - w / 2, Math.round(y - sa * s * 0.46) - w / 2, w, w); }   // a short white flash on the tail now and then
   }
   // «Langes Spiel», Paket 5: a plane, a small dark silhouette in its owner's colour pointing where it flies
   function drawPlane(ctx, g, u, z, ox, oy, alpha, dpr, cwh) {
+    if (PIXV && !RL && !PIXEL && G.Mini && G.Mini.on) {
+      const pr = Math.min(1, u.prog + alpha * u.speed / u.dist), hunt = u.type === UT.FIGHTER && u.leg === 0, tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;
+      const px = hunt ? u.x : u.sx + (u.dx - u.sx) * pr, py = hunt ? u.y : u.sy + (u.dy - u.sy) * pr, x = (px + 0.5) * z + ox, y = (py + 0.5) * z + oy;
+      if (mini(ctx, PLANE_KIND[u.type], u.owner, x, y, Math.atan2(ty - py, tx - px))) { tagAt(g, u, x, y, 17); return; }
+    }
     if (NEWLOOK && !PIXEL) {   // the pixel style (doku/stil.md) comes first in «Langes Spiel»
       const pr = Math.min(1, u.prog + alpha * u.speed / u.dist), hunt = u.type === UT.FIGHTER && u.leg === 0;
       const tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;

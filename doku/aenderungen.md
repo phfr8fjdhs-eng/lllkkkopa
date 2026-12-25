@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Symbole von weitem als 3D-Figuren (25.12.2026, Szene 278, nur Pixel-Version)
+Blackout: «Wenn man rauszoomt, sehen die Symbole viel zu unrealistisch aus. Nicht so realistisch wie nah, aber kleinere Symbole und ein bisschen mehr 3D.»
+- **Neu** `src/06x_mini.js` (`G.Mini`): Jedes Symbol besteht aus ein paar Körpern (Quader, Zylinder, Dächer, Rümpfe), schräg von Süden gesehen, Licht von oben links, mit Schatten und dunklem Rand. 8 Gebäudearten (Stadt in 5 Bildern nach Stufe: `stage`), 10 Schiffe, 5 Flugzeuge. Schiffe und Flugzeuge drehen als Körper in 24 Richtungen. Farbe des Besitzers auf Tellerrand, Dächern, Rumpf und Flügeln.
+- **Grösse:** Gebäude etwa zwei Drittel der alten Zeichen (17 bis etwa 35 Pixel), Schiffe 17 bis 37 Pixel (`LEN`, `size`).
+- **Wo:** `placeIcon`, `warship`, `merchant`, `boatBadge`, `drawPlane`, `drawCargo` in `src/06_view.js`, `sign` in `src/06p_rework.js`. Gilt mit und ohne «Rework». Nah bleiben die bisherigen Bilder, überblendet wie vorher. Feldzug, normales Spiel, Bauleiste und Menü unverändert.
+- **Leistung:** etwa 0.6 ms pro Bild, einmal pro Art, Grösse, Farbe und Richtung, höchstens 5 ms pro Bild der Anzeige; solange steht kurz das alte Zeichen klein da. Danach nur kopieren.
+- `?mini=0` zeigt die alten Zeichen zum Vergleich. Lenno hatte am 27.12. (Szene 266) die alten Zeichen auf der Karte gewünscht; diese Änderung ersetzt sie auf Wunsch von Blackout.
+- Test `node test/mini.js`.
+
 ## Planansicht, Schilder an Flugzeugen, ruhige Transportschiffe (25.12.2026, Szenen 275 bis 277, nur Pixel-Version)
 Drei Wünsche von Blackout: «Die Zahlen sind im Hintergrund von den Flüssen», «bei Flugzeugen direkt die Information, wie viel und von wem», «das Transportschiff wellt zu viel, ein bisschen ist gut».
 - **Planansicht** (`src/06l_plan.js`, `drawFrame` in `src/06_view.js`): Sie wurde nach den Gebäuden gezeichnet und deckte sie, ihre Zahlen und die Schienen zu. Jetzt liegt sie direkt auf dem Land. Die Flüsse stehen nicht mehr in den festen Stücken, sondern in eigenen kleinen Bildern (`rivers`, ein Punkt pro Feld, alle 500 ms neu, höchstens 12 pro Bild) und lassen 2 Felder um jede Grenze frei. Dort sieht man den schmalen Fluss der Landschaft unter der Grenze.
