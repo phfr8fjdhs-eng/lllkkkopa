@@ -134,6 +134,8 @@ const SEEN = {
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
+  275: (g, s) => SEEN[269](g, s),   // (25.12.2026: the signs show on the page only; same map as 269)
+  274: (g, s) => { for (const u of g.human.units) if (u.type === UT.CITY && u.repLv) s.hurt = 1; return !!s.hurt; },
   273: (g) => SEEN[178](g),   // (25.12.2026: the gold number shows on the page only; same map as 178)
   272: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!g.lang && !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0; },
   161: (g, s) => { if (g.mk.cap[0] === g.human.id) s.cap = 1; return !!s.cap && g.mk.hold[0] === g.human.id && g.human.mkEarn > 0 && g.mk.hold[4] === g.lv.foes[0].id; },

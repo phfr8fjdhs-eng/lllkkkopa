@@ -173,6 +173,10 @@
     postR: 1.5, postLoss: [2.5, 0.5], postTime: 0.3, postDens: 1.3,
     samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5, abmPlane: 3, abmStealth: 5, bombShare: 0.25,
     cityHit: { 13: 0.5, 14: 1, 16: 0.25, 21: 0.35 }, evacDie: 0.33, evacStop: 600, evacBack: 1800, evacHold: 900, shelterCost: 250000, shelter: 0.5,
+    // 25.12.2026: a bombed city repairs itself (src/04c_lang.js, langRepair): repBase ticks and repLv more per
+    // lost level (at most repMax); each lost level costs repShare of its price, at least repMin, all together
+    // at most repCap ticks of the base income; until then the city adds only 1 - repGrow of its troops
+    repBase: 450, repLv: 150, repMax: 1800, repShare: 0.05, repMin: 10000, repCap: 450, repGrow: 0.5,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
     nukeCost: { 13: 12, 14: 12, 15: 8 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
     outlaw: 6000, outlawHit: 1.25,
@@ -583,6 +587,7 @@
     else if (p.type === PT.NATION) add *= NATION_GROW[this.opts.difficulty];
     add *= G.PACE.growth;
     if (p.evacW) add *= 1 - p.evacW;
+    if (p.repW) add *= 1 - p.repW;   // «Langes Spiel»: bombed cities under repair (src/04c_lang.js, langRepair)
     if (p.weary) add *= 1 - p.weary;   // «Langes Spiel»: war weariness (src/04c_lang.js, langOcc)   // «Langes Spiel»: evacuated cities do not grow (src/04c_lang.js)
     return Math.min(p.troops + add, max) - p.troops;
   };

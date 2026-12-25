@@ -119,6 +119,7 @@
     const i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level; np.cnt[u.type] += u.level;
+    if (u.repLv) this.dropRepair(u);   // a bombed city changes hands as it stands (src/04c_lang.js)
     u.owner = np; np.units.push(u);
     if (u.uni) delete u.uni;   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;

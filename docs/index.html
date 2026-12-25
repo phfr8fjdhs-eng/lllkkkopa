@@ -2227,6 +2227,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     postR: 1.5, postLoss: [2.5, 0.5], postTime: 0.3, postDens: 1.3,
     samShots: 2, samReload: 90, abmCost: 1.5, abmReload: 90, abmStack: 0.5, abmPlane: 3, abmStealth: 5, bombShare: 0.25,
     cityHit: { 13: 0.5, 14: 1, 16: 0.25, 21: 0.35 }, evacDie: 0.33, evacStop: 600, evacBack: 1800, evacHold: 900, shelterCost: 250000, shelter: 0.5,
+    // 25.12.2026: a bombed city repairs itself (src/04c_lang.js, langRepair): repBase ticks and repLv more per
+    // lost level (at most repMax); each lost level costs repShare of its price, at least repMin, all together
+    // at most repCap ticks of the base income; until then the city adds only 1 - repGrow of its troops
+    repBase: 450, repLv: 150, repMax: 1800, repShare: 0.05, repMin: 10000, repCap: 450, repGrow: 0.5,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
     nukeCost: { 13: 12, 14: 12, 15: 8 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
     outlaw: 6000, outlawHit: 1.25,
@@ -2637,6 +2641,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     else if (p.type === PT.NATION) add *= NATION_GROW[this.opts.difficulty];
     add *= G.PACE.growth;
     if (p.evacW) add *= 1 - p.evacW;
+    if (p.repW) add *= 1 - p.repW;   // «Langes Spiel»: bombed cities under repair (src/04c_lang.js, langRepair)
     if (p.weary) add *= 1 - p.weary;   // «Langes Spiel»: war weariness (src/04c_lang.js, langOcc)   // «Langes Spiel»: evacuated cities do not grow (src/04c_lang.js)
     return Math.min(p.troops + add, max) - p.troops;
   };
@@ -5656,6 +5661,29 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 275, date: '25.12.2026', title: 'Pixel-Version: Saubere Symbole für Flugzeuge, Raketen und Schiffe', lang: true, rework: true, pixel: true,
+      text: 'Weit herausgezoomt zeigen Flugzeuge, Raketen und Schiffe jetzt einheitliche, glatte Symbole: ein klarer Umriss in der Farbe des Besitzers mit weissem Rand. Jede Art hat ihre eigene Form, Atomwaffen tragen gelbe Punkte. Zoome hinaus, um sie zu sehen.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 176, 26, 15], [UT.SILO, 120, 26, 20], [UT.CITY, 90, 28, 9], [UT.CITY, 210, 26, 14]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[3.5, 150, 172, 20], [UT.CITY, 190, 184, 20], [UT.CITY, 100, 180, 20]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.g.langEarly = G.LANG.nukeFrom[UT.ATOM]; Q.ship(Q.me, 140, 74, 3); }]],
+      loop: [3, 7, function (Q, k) {
+        const foe = Q.foe[0]; if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7; if (Q.me.gold < 1e7) Q.me.gold = 3e7;
+        if (k % 2 === 0) Q.fire(foe, UT.BOMBER, k % 4 ? 210 : 90, 27); else Q.fire(Q.me, UT.BOMBER, k % 4 === 1 ? 190 : 100, 183);
+        if (k % 3 === 1) Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.ATOM, 150, 172);
+      }]
+    },
+    {
+      n: 274, date: '25.12.2026', title: 'Langes Spiel: Bombardierte Städte reparieren sich, das kostet Gold', lang: true, fog: false,
+      text: 'Verliert eine Stadt durch einen Treffer Stufen, repariert sie sich danach von selbst: Rauch und ein gelber Balken zeigen es, die Stufen kommen eine nach der anderen zurück. Das kostet ein wenig Gold, und bis alles fertig ist, wachsen dort nur halb so viele Truppen. Ohne Gold wartet die Reparatur. Eine Stadt auf Stufe 1 oder unter einer Wasserstoffbombe ist weiterhin ganz weg.',
+      map: { w: 320, h: 200, seed: 974, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
+      me: { x: 80, y: 100, r: 64, troops: 200000, gold: 2000000, build: [[UT.CITY, 70, 70, 10], [UT.CITY, 90, 130, 8]] },
+      foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 176, 100, 3]] }],
+      allow: ALL, quest: none, cam: [85, 100, 5],
+      loop: [4, 100, function (Q) { const c = Q.me.units.find(function (u) { return u.type === UT.CITY && u.y < 100; }); Q.g.immuneUntil = 0; if (c) Q.fire(Q.foe[0], UT.CRUISE, c.x, c.y); }]
+    },
+    {
       n: 273, date: '25.12.2026', title: 'Pixel-Version: Gold vom Zug springt sauber hoch', lang: true, pixel: true,
       text: 'Bringt ein Zug, Handelsschiff oder Frachtflugzeug Gold, springt eine klare goldene Zahl hoch, mit ein paar Funken und ohne Münze. Kommt am gleichen Ort gleich nochmals Gold, zählt dieselbe Zahl weiter hoch, statt dass zwei Beträge aufeinander liegen. Der Goldzähler unten hüpft kurz mit.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: farmPaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
@@ -7769,6 +7797,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level; np.cnt[u.type] += u.level;
+    if (u.repLv) this.dropRepair(u);   // a bombed city changes hands as it stands (src/04c_lang.js)
     u.owner = np; np.units.push(u);
     if (u.uni) delete u.uni;   // «Langes Spiel»: a fallen city loses its university; what was learnt stays
     if (u.type === UT.SAM && this.lang) this.samSig = (this.samSig | 0) + 1;
@@ -9568,6 +9597,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
+    if (T % EVERY === 23) for (const p of this.players) if (p && p.rep) this.langRepair(p);
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
       const h = this.humans[i];
       // civil defence (research): threatened cities evacuate by themselves
@@ -9754,10 +9784,52 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     dead = Math.min(dead, p.troops);
     p.troops -= dead;
     if (L1 <= 0) this.removeUnit(u);
-    else { u.level = L1; p.cnt[UT.CITY] -= lost; p.cityLv -= lost; }
-    if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : ''), 'bad');
+    else { u.level = L1; p.cnt[UT.CITY] -= lost; p.cityLv -= lost; this.cityHurt(u, lost); }
+    if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : '') + this.repSay(u), 'bad');
   };
   Game.prototype.shelterF = function (p) { return this.has(p, 'schutz2') ? G.LANG.shelter2 : G.LANG.shelter; };
+  // ---------- a bombed city repairs itself (25.12.2026) ----------
+  // City u has just lost `lost` levels and still stands: they come back one after the other, for gold.
+  // On the city: repLv levels still to come, repT ticks left, repE ticks a level, repA ticks in all, repC gold still to pay.
+  // Another hit adds to what is left. Conquered, the repair ends (dropRepair in captureUnit).
+  Game.prototype.cityHurt = function (u, lost) {
+    const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
+    let c = u.repC || 0;
+    for (let i = 0; i < lost; i++) c += Math.max(L.repMin, L.repShare * this.upCost(p, u, i));
+    u.repLv = n; u.repT = Math.min(L.repMax, L.repBase + L.repLv * n); u.repE = u.repT / n; u.repA = u.repT;
+    u.repC = Math.round(Math.min(c, L.repCap * this.goldRate(p)));
+    this.repWeigh(p);
+  };
+  Game.prototype.dropRepair = function (u) { delete u.repLv; delete u.repT; delete u.repE; delete u.repA; delete u.repC; };
+  Game.prototype.repSay = function (u) { return u.active && u.repLv ? '. Reparatur läuft' + (u.repC > 0 && !(u.owner.type === PT.HUMAN && this.opts.infiniteGold) ? ', kostet ' + G.fmt(u.repC) + ' Gold' : '') : ''; };
+  // How much of the growth p's damaged cities hold back (p.repW), and how many there are (p.rep).
+  Game.prototype.repWeigh = function (p) {
+    const L = G.LANG, max = this.langMax(p), up = 1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops;
+    let w = 0, n = 0;
+    for (const u of p.units) if (u.repLv && u.active) { n++; w += L.cityTroops * u.level * up; }
+    p.rep = n; p.repW = n && max > 0 ? L.repGrow * within(w / max, 0, 1) : 0;
+  };
+  // Every 5 s, only for realms with a damaged city: pay a part, go on as far as it was paid. Without gold
+  // the repair waits. It counts as cost of the war (warSum), like the attacks (warPay).
+  Game.prototype.langRepair = function (p) {
+    const free = p.type === PT.HUMAN && this.opts.infiniteGold, T = this.ticks;
+    for (const u of p.units) {
+      if (!u.repLv || !u.active) continue;
+      const step = Math.min(EVERY, u.repT), due = free ? 0 : u.repC * step / u.repT, paid = Math.min(due, Math.max(0, p.gold));
+      if (paid > 0) {
+        p.gold -= paid; u.repC -= paid;
+        if (!(T - (p.warLast || 0) <= G.LANG.warReset)) p.warNow = 0;
+        p.warNow = (p.warNow || 0) + paid; p.warSum = (p.warSum || 0) + paid; p.warLast = T;
+      }
+      u.repT -= due > 0 ? step * paid / due : step;
+      while (u.repLv > 0 && u.repT <= (u.repLv - 1) * u.repE + 0.001) {
+        u.repLv--;
+        if (u.level < G.maxLevel(UT.CITY)) { u.level++; p.cnt[UT.CITY]++; p.cityLv++; }
+      }
+      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say('Stadt repariert, wieder Stufe ' + u.level, 'good'); }
+    }
+    this.repWeigh(p);
+  };
   // How far a bomb's blast reaches (outer ring).
   Game.prototype.blastOut = function (type) {
     const R = this.R;
@@ -9993,10 +10065,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
     if (lost >= L0) { this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
-    if (v.type === UT.CITY) o.cityLv -= lost;
+    if (v.type === UT.CITY) { o.cityLv -= lost; this.cityHurt(v, lost); }
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n'), 'bad');
+    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
   };
 
   // ---------- who shot it down (27.11.2026) ----------
@@ -17776,6 +17848,7 @@ void main() {
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) levelTag(ctx, u.level, x, y, side);
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) reloadRing(ctx, u, x, y, side, T);
+      if (u.repLv) repairBar(ctx, u, x, y - side * 0.5 - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); armRing(ctx, u, x, y, side, T); }   // «Langes Spiel»: a nuclear weapon being armed, seen by all
     }
   };
@@ -17841,10 +17914,23 @@ void main() {
         ctx.strokeStyle = '#f4b740'; ctx.lineWidth = 2; ctx.stroke();
       } else if (u.level > 1) { if (PW_U) { if (u === this.hoverUnit || u === this.selUnit) pixTag(ctx, u.level, lx, top); } else levelTag(ctx, u.level, lx, tagY, side); }
       if (u.built && u.type === UT.SILO && u.owner === h && u.ready && !u.cls) { if (RL && PW_U) reloadRing(ctx, u, x + 40, top - 20, 20, T); else reloadRing(ctx, u, x, y, side, T); }
+      if (u.repLv) repairBar(ctx, u, lx, top - 6);
       if (u.arm) { if (u.arm.fab && u.arm.fab.active && !hid(g, u.arm.fab)) armHaul(ctx, u, x, y, z, T); if (RL && PW_U) armRing(ctx, u, x, top - 20, 20, T); else armRing(ctx, u, x, y, side, T); }   // (near: a small dial above it, so the lid and the rocket are seen)
     }
     ctx.imageSmoothingEnabled = smooth;
   };
+  // A bombed city under repair («Langes Spiel», langRepair): slow smoke and a bar that fills.
+  function repairBar(ctx, u, x, y) {
+    for (let i = 0; i < 4; i++) {
+      const ph = (NOW / 2600 + i * 0.25 + u.id * 0.37) % 1, r = 4 + Math.round(ph * 6);
+      ctx.fillStyle = 'rgba(58,60,68,' + (0.6 * (1 - ph)).toFixed(3) + ')';
+      ctx.fillRect(Math.round(x + (i % 2 ? 9 : -9) + ph * 8 - r / 2), Math.round(y + 14 - ph * 34 - r / 2), r, r);
+    }
+    const w = 34, q = within(1 - u.repT / Math.max(1, u.repA), 0, 1), x0 = Math.round(x - w / 2), y0 = Math.round(y);
+    ctx.fillStyle = '#0b1016'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, 8);
+    ctx.fillStyle = '#5a2f2a'; ctx.fillRect(x0, y0, w, 4);
+    ctx.fillStyle = '#f4b740'; ctx.fillRect(x0, y0, Math.round(w * q), 4);
+  }
   function byY(a, b) { return a.y - b.y || a.x - b.x; }
   // The cottages round the towns (round 2, plan «Songs of Conquest»): where G.PixMap.townHouses puts
   // them (the landscape has their gardens), pictures in the style of the towns; near and middle only.
@@ -18509,7 +18595,7 @@ void main() {
       }
       if (ty === UT.WARSHIP) {
         const s = warSize(zz, u.cls), tg = u.target && u.target.active && u.target.type !== UT.TRADE ? u.target : null, full = g.lang ? g.shipFull(u) : G.SHIP_CLASS[u.cls || 0].hp;
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) G.UnitSign(ctx, 'war' + (u.cls || 0), p, x, y, ang, this.dpr); else warship(ctx, x, y, ang, s, p, tg ? Math.atan2(tg.y - u.y, tg.x - u.x) - ang : null, u.cls); ctx.globalAlpha = 1; }
         if (PIXEL && !RL && HULL.has(u)) {
           // the target mark on the deck: the ship you picked, or one under fire
           const hb = HB.get(u);
@@ -18538,7 +18624,7 @@ void main() {
       } else if (ty === UT.TRANSPORT) {
         // a troop boat: the landing craft picture (white wheelhouse aft, the well, the ramp)
         // (round 10, block 4: in the pixel version the sign of fixed size, boatBadge)
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) boatBadge(ctx, u, x, y, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV) G.UnitSign(ctx, 'boat', p, x, y, ang, this.dpr); else drawShip(ctx, 'boat', x, y, ang, shipPx(zz), p); ctx.globalAlpha = 1; }
       } else if (ty === UT.TRAIN) {
         if (u.edge && (hid(g, u.edge.a) || hid(g, u.edge.b))) continue;
         const zz = z * (g.S || 1);
@@ -18546,7 +18632,7 @@ void main() {
       } else if (ty === UT.TRADE) {
         // Hull in the owner's colour, cargo in a deep shade of it, dark edge: readable on any water.
         const s = tradeSize(zz);
-        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
+        if (SYM || (PIXEL && !RL && !HULL.has(u))) { ctx.globalAlpha = PIXEL && !HULL.has(u) ? 1 : sa; if (PIXV && G.UnitSign) { G.UnitSign(ctx, 'trade' + (u.kind || 0), p, x, y, ang, this.dpr); if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); } } else merchant(ctx, x, y, ang, s, p, u.captured, u.kind); ctx.globalAlpha = 1; }
         else if (u.captured) { ctx.fillStyle = '#f4b740'; ctx.fillRect(x - 2, y - 2, 4, 4); }
         // a large ship under fire: what is left of it before it can be taken
         if (u.kind && !u.captured && u.hits < G.HAFEN.ships[u.kind].hits) {
@@ -19477,6 +19563,7 @@ void main() {
       const fl = G.Flug.plane(g, u, alpha, now); x = (fl.x + 0.5) * z + ox; y = (fl.y + 0.5) * z + oy; RL.plane(ctx, g, u, x, y, fl, zz, dpr, now, z);
       return;
     }
+    if (PIXV && !PIXEL && G.UnitSign) { G.UnitSign(ctx, 'cargo', u.owner, (px + 0.5) * z + ox, (py + 0.5) * z + oy, Math.atan2(u.dy - u.sy, u.dx - u.sx), dpr); return; }
     // whole multiples of the art when big enough (crisp pixels), smaller ones shrink a little
     let f = within(z * 8 / CARGO_ART, 0.55, 2);
     if (f >= 1) f = Math.round(f);
@@ -19501,6 +19588,13 @@ void main() {
   }
   // «Langes Spiel», Paket 5: a plane, a small dark silhouette in its owner's colour pointing where it flies
   function drawPlane(ctx, g, u, z, ox, oy, alpha, dpr, cwh) {
+    if (PIXV && !PIXEL && !RL && G.UnitSign) {   // the pixel version far out: its clean sign (src/06w_einheiten.js)
+      const pr = Math.min(1, u.prog + alpha * u.speed / u.dist), hunt = u.type === UT.FIGHTER && u.leg === 0;
+      const tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;
+      const px = hunt ? u.x : u.sx + (u.dx - u.sx) * pr, py = hunt ? u.y : u.sy + (u.dy - u.sy) * pr;
+      G.UnitSign(ctx, G.UnitSign.kind(u.type), u.owner, (px + 0.5) * z + ox, (py + 0.5) * z + oy, Math.atan2(ty - py, tx - px), dpr);
+      return;
+    }
     if (NEWLOOK && !PIXEL) {   // the pixel style (doku/stil.md) comes first in «Langes Spiel»
       const pr = Math.min(1, u.prog + alpha * u.speed / u.dist), hunt = u.type === UT.FIGHTER && u.leg === 0;
       const tx = hunt && u.target ? u.target.x : u.dx, ty = hunt && u.target ? u.target.y : u.dy;
@@ -19611,7 +19705,7 @@ void main() {
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y);
         ctx.strokeStyle = TRAIL_SMOKE[i];   // colours made once (29.11.2026), no new strings per missile and frame
         ctx.lineWidth = (0.8 + 2.6 * (1 - f) + (f > 0.9 ? 0.6 : 0)) * (RL ? within(z / 7, 0.7, 2.6) : 1); ctx.stroke();
-        if (f > 0.8 && !RL) { ctx.strokeStyle = trailGlow(col, i); ctx.lineWidth = 1.6; ctx.stroke(); }
+        if (f > 0.8 && !RL && !(PIXV && !PIXEL)) { ctx.strokeStyle = trailGlow(col, i); ctx.lineWidth = 1.6; ctx.stroke(); }
         px = x; py = y;
       }
       ctx.lineCap = 'butt';
@@ -19626,6 +19720,7 @@ void main() {
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
+      if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
       RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
       return;
@@ -19639,6 +19734,7 @@ void main() {
       PD.blit(ctx, pic.pix, u.owner, x, y, u0, this.dpr, false, far);
       return;
     }
+    if (PIXV && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, ty === UT.WARHEAD ? Math.atan2(y - sy, x - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx), this.dpr); return; }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.2832);
       ctx.fillStyle = 'rgb(' + col + ')'; ctx.fill();
@@ -19824,7 +19920,7 @@ void main() {
   function oy0(y, f, z) { return y - (f.y + 0.5) * z; }
   const COIN_MAX = 30;
   // 25.12.2026: gold that comes in (a train, a trading ship, a cargo plane) in the pixel version: one clean
-  // number, no coin. It jumps up with a flash and a few sparks, stands still and solid, then goes quickly.
+  // number, no coin. It jumps up with a flash and a few glints, stands still and solid, then goes quickly.
   // More gold at the same place while it stands is added to the same number, which jumps again and counts up,
   // so two sums never lie on each other. Always exactly what the game paid, nothing by chance.
   const PAY = { hold: 1150, out: 280, count: 260, pop: 240, join: 1150, max: 5000, rise: 20 };
@@ -19848,28 +19944,31 @@ void main() {
     for (let i = list.length - 1; i >= 0; i--) {
       const q = list[i], ms = now - q.hit, age = now - q.t0;
       if (ms > PAY.hold + PAY.out) { list.splice(i, 1); continue; }
-      const x = Math.round((q.x + 0.5) * z + ox), y0 = (q.y + 0.5) * z + oy - 8;
+      // it stands over the town, not on its houses
+      const x = (q.x + 0.5) * z + ox, y0 = (q.y + 0.5) * z + oy - 10 - Math.min(96, z * 1.55);
       if (!near || x < -80 || y0 < -20 || x > this.cw + 80 || y0 > this.ch + 60) continue;
       const up = Math.min(1, age / 420), gone = Math.max(0, (ms - PAY.hold) / PAY.out);
-      const y = Math.round(y0 - PAY.rise * up * (2 - up) - 10 * gone * gone), size = Math.round(within(z * 0.5 + 12, 16, 24)) + Math.min(4, q.n);
-      const p = Math.min(1, ms / PAY.pop);
-      // quickly up to a third too large, then back
-      const s = PAY_CALM ? 1 : p < 0.35 ? (q.n ? 1 : 0.5) + (q.n ? 0.3 : 0.8) * p / 0.35 : 1.3 - 0.3 * (p - 0.35) / 0.65 * (2 - (p - 0.35) / 0.65);
+      const y = y0 - PAY.rise * (1 - (1 - up) * (1 - up) * (1 - up)) - 8 * gone * gone, size = within(z * 0.3 + 17, 19, 27) + Math.min(4, q.n);
+      const p = Math.min(1, ms / PAY.pop), amp = q.n ? 0.22 : 0.35;
+      // a soft jump: grows a little too large, then settles
+      const s = PAY_CALM ? 1 : (q.n ? 1 : Math.min(1, 0.4 + p * 1.8)) + amp * Math.sin(Math.PI * p) * (1 - p * 0.5);
       ctx.save();
-      ctx.globalAlpha = 1 - gone;
-      if (!PAY_CALM && ms < 520) {   // sparks: square pixels that fly out and fall
-        const k = ms / 520, n = 8 + Math.min(6, q.n * 2), px = size > 19 ? 3 : 2;
+      const al = 1 - gone; ctx.globalAlpha = al;
+      if (!PAY_CALM && ms < 600) {   // small round glints that fly up and out and shrink
+        const k = ms / 600, e = 1 - (1 - k) * (1 - k), n = 7 + Math.min(5, q.n);
+        ctx.fillStyle = '#ffd95a';
         for (let j = 0; j < n; j++) {
-          const a = (j + 0.5) / n * 6.2832 + q.n * 0.7, d = (size * 1.1 + (j * 37 % 11)) * k * (2 - k), w = k > 0.6 ? px - 1 : px;
-          ctx.fillStyle = j % 3 ? '#ffc933' : '#fff6cf';
-          ctx.fillRect(Math.round(x + Math.cos(a) * d * 1.9), Math.round(y - size * 0.35 + Math.sin(a) * d + 12 * k * k), w, w);
+          const a = -Math.PI * (0.08 + 0.84 * (j + 0.5) / n), d = size * (1.1 + (j * 5 % 4) * 0.2) * e, r = (j % 3 ? 1.7 : 2.4) * (1 - k);
+          ctx.beginPath(); ctx.arc(x + Math.cos(a) * d * 1.7, y - size * 0.35 + Math.sin(a) * d, r, 0, 6.2832); ctx.fill();
         }
       }
-      ctx.translate(x, y); ctx.scale(s, s);
-      ctx.font = size + 'px GrenzlandPixelAll, ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-      const label = '+' + G.fmt(Math.round(payNow(q, now)));
-      ctx.lineWidth = 5; ctx.strokeStyle = '#1b2130'; ctx.strokeText(label, 0, 1); ctx.strokeText(label, 0, 0);
-      ctx.fillStyle = ms < 90 ? '#ffffff' : '#ffd23f'; ctx.fillText(label, 0, 0);
+      ctx.translate(x, y - size * 0.35); ctx.scale(s, s);
+      ctx.font = '700 ' + size.toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+      const label = '+' + G.fmt(Math.round(payNow(q, now))), b = size * 0.35;
+      ctx.lineWidth = 5.5; ctx.strokeStyle = 'rgba(20,14,4,.28)'; ctx.strokeText(label, 0, b + 1.5);   // a soft shadow
+      ctx.lineWidth = 3; ctx.strokeStyle = '#3a2605'; ctx.strokeText(label, 0, b);
+      const gr = ctx.createLinearGradient(0, b - size * 0.72, 0, b); gr.addColorStop(0, '#fff3b8'); gr.addColorStop(0.55, '#ffd23f'); gr.addColorStop(1, '#f5a623');
+      ctx.fillStyle = ms < 80 ? '#ffffff' : gr; ctx.fillText(label, 0, b);
       ctx.restore();
     }
   };
@@ -22635,11 +22734,17 @@ void main() {
   // starts it anew) with the gold a second, and below what war cost in the whole game. Read only from
   // the mirror (warNow, warSum, warLast, warDry from Game.warPay). Returns the gold a second now.
   let warShown = '';
+  // the repair of bombed cities (src/04c_lang.js, langRepair), gold a second
+  function repRate(h) {
+    let r = 0;
+    if (h.rep && !game.opts.infiniteGold && h.gold > 0) for (const u of h.units) if (u.repLv && u.repT > 0) r += u.repC / u.repT * 10;
+    return r;
+  }
   function warRate(h) {
     if (game.opts.infiniteGold) return 0;
     let r = 0;
     for (const a of h.out) if (a.active && a.tid) r += G.warCost(a.troops, game.players[a.tid], game, h);
-    return r;
+    return r + repRate(h);
   }
   function showWar(h) {
     const box = $('warBox');
@@ -23187,6 +23292,7 @@ void main() {
         } else { const un = game.uniNeed(h); btns += '<div class="uprow"><button class="upbtn" type="button" data-uni="1"' + (near.level >= un.lv && (rich || h.gold >= un.cost) ? '' : ' disabled') + '><span>Uni bauen' + (near.level < un.lv ? ' (ab Stufe ' + un.lv + ')' : '') + '</span>' + coin(un.cost) + '</button></div>'; }
       }
       if (game.lang && near.type === UT.PORT) btns += '<div class="uprow"><button class="upbtn" type="button" data-fleet="1"><span>Liste aller Schiffe und Flugzeuge</span></button></div>';
+      if (near.repLv) btns += '<div class="uprow"><small>Beschädigt: wird von selbst repariert, noch etwa ' + Math.ceil(near.repT / 10) + ' s und ' + (rich ? 0 : fmt(near.repC)) + ' Gold. Danach wieder +' + near.repLv + (near.repLv === 1 ? ' Stufe' : ' Stufen') + '; bis dahin wachsen hier nur halb so viele Truppen.' + (!rich && h.gold < 1 ? ' Kein Gold: die Reparatur wartet.' : '') + '</small></div>';
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
@@ -24318,7 +24424,7 @@ void main() {
     }
     // version «Rohstoffe»: plants and wares, or what the market pays and takes (25.12.2026)
     const dug = game.res ? (h.resRaw | 0) * 600 : 0, made = game.res ? (h.resWare | 0) * 600 : 0, sold = game.markt ? (h.mkGain | 0) * 600 : 0, bought = game.markt ? (h.mkBuy | 0) * 60 : 0;
-    const inc = base + cities + fabs + trade + trains + loot + dug + made + sold, out = Math.round(ships + unis + research + rent + bought);
+    const inc = base + cities + fabs + trade + trains + loot + dug + made + sold, fix = Math.round(repRate(h) * 60), out = Math.round(ships + unis + research + rent + bought + fix);
     const row = function (icon, name, v, hint) { return '<div class="grow' + (v < 0 ? ' minus' : '') + '"><span>' + svg(icon, 16) + name + '</span><b>' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
     let s = '<div id="goldCard"><h2>Gold pro Minute</h2><p class="big">' + (inc - out >= 0 ? '+' : '−') + fmt(Math.abs(inc - out)) + ' <small>pro Minute</small></p>';
     s += '<h3>Einnahmen</h3>' + row('gold', 'Grundeinkommen', base, 'für alle gleich') +
@@ -24330,7 +24436,7 @@ void main() {
       row('factory', 'Züge', trains, trains ? 'Fabrik mit Schienen zu deinen Städten und Häfen' : 'noch nichts: eine Fabrik verbindet Städte und Häfen mit Schienen') +
       row('sword', 'Eroberung', loot, 'Beute, wenn du ein Land ganz einnimmst (letzte Minute)');
     s += '<h3>Ausgaben</h3>' + row('warship', 'Kriegsschiffe auf See', -Math.round(ships), 'im Hafen kosten sie nichts') +
-      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '') + (bought ? row('factory', 'Zutaten vom Weltmarkt', -bought, 'für deine Fabriken') : '');
+      row('flask', 'Unis', -unis, '') + (research ? row('flask', 'Forschungsgeld', -research, 'im Forschungsfenster einstellbar') : '') + (rent ? row('port', 'Pacht für Stützpunkte', -rent, '') : '') + (fix ? row('city', 'Reparatur beschädigter Städte', -fix, 'nach einem Treffer, bis die Stadt wieder ganz ist') : '') + (bought ? row('factory', 'Zutaten vom Weltmarkt', -bought, 'für deine Fabriken') : '');
     s += '<p class="hint">Seehandel, Züge und Eroberung gemessen über die letzte Minute.</p><button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
     openModal(s, 'gold');
   }

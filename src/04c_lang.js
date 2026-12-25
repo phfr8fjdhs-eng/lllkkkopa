@@ -24,6 +24,7 @@
     if (T % EVERY === 7) this.langBases();
     if (T % 10 === 3) this.langResearch();
     if (T % EVERY === 11) this.langOcc();
+    if (T % EVERY === 23) for (const p of this.players) if (p && p.rep) this.langRepair(p);
     if (T % EVERY === 0) for (let i = 0; i < this.humans.length; i++) {
       const h = this.humans[i];
       // civil defence (research): threatened cities evacuate by themselves
@@ -210,10 +211,52 @@
     dead = Math.min(dead, p.troops);
     p.troops -= dead;
     if (L1 <= 0) this.removeUnit(u);
-    else { u.level = L1; p.cnt[UT.CITY] -= lost; p.cityLv -= lost; }
-    if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : ''), 'bad');
+    else { u.level = L1; p.cnt[UT.CITY] -= lost; p.cityLv -= lost; this.cityHurt(u, lost); }
+    if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : '') + this.repSay(u), 'bad');
   };
   Game.prototype.shelterF = function (p) { return this.has(p, 'schutz2') ? G.LANG.shelter2 : G.LANG.shelter; };
+  // ---------- a bombed city repairs itself (25.12.2026) ----------
+  // City u has just lost `lost` levels and still stands: they come back one after the other, for gold.
+  // On the city: repLv levels still to come, repT ticks left, repE ticks a level, repA ticks in all, repC gold still to pay.
+  // Another hit adds to what is left. Conquered, the repair ends (dropRepair in captureUnit).
+  Game.prototype.cityHurt = function (u, lost) {
+    const L = G.LANG, p = u.owner, n = (u.repLv || 0) + lost;
+    let c = u.repC || 0;
+    for (let i = 0; i < lost; i++) c += Math.max(L.repMin, L.repShare * this.upCost(p, u, i));
+    u.repLv = n; u.repT = Math.min(L.repMax, L.repBase + L.repLv * n); u.repE = u.repT / n; u.repA = u.repT;
+    u.repC = Math.round(Math.min(c, L.repCap * this.goldRate(p)));
+    this.repWeigh(p);
+  };
+  Game.prototype.dropRepair = function (u) { delete u.repLv; delete u.repT; delete u.repE; delete u.repA; delete u.repC; };
+  Game.prototype.repSay = function (u) { return u.active && u.repLv ? '. Reparatur läuft' + (u.repC > 0 && !(u.owner.type === PT.HUMAN && this.opts.infiniteGold) ? ', kostet ' + G.fmt(u.repC) + ' Gold' : '') : ''; };
+  // How much of the growth p's damaged cities hold back (p.repW), and how many there are (p.rep).
+  Game.prototype.repWeigh = function (p) {
+    const L = G.LANG, max = this.langMax(p), up = 1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops;
+    let w = 0, n = 0;
+    for (const u of p.units) if (u.repLv && u.active) { n++; w += L.cityTroops * u.level * up; }
+    p.rep = n; p.repW = n && max > 0 ? L.repGrow * within(w / max, 0, 1) : 0;
+  };
+  // Every 5 s, only for realms with a damaged city: pay a part, go on as far as it was paid. Without gold
+  // the repair waits. It counts as cost of the war (warSum), like the attacks (warPay).
+  Game.prototype.langRepair = function (p) {
+    const free = p.type === PT.HUMAN && this.opts.infiniteGold, T = this.ticks;
+    for (const u of p.units) {
+      if (!u.repLv || !u.active) continue;
+      const step = Math.min(EVERY, u.repT), due = free ? 0 : u.repC * step / u.repT, paid = Math.min(due, Math.max(0, p.gold));
+      if (paid > 0) {
+        p.gold -= paid; u.repC -= paid;
+        if (!(T - (p.warLast || 0) <= G.LANG.warReset)) p.warNow = 0;
+        p.warNow = (p.warNow || 0) + paid; p.warSum = (p.warSum || 0) + paid; p.warLast = T;
+      }
+      u.repT -= due > 0 ? step * paid / due : step;
+      while (u.repLv > 0 && u.repT <= (u.repLv - 1) * u.repE + 0.001) {
+        u.repLv--;
+        if (u.level < G.maxLevel(UT.CITY)) { u.level++; p.cnt[UT.CITY]++; p.cityLv++; }
+      }
+      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say('Stadt repariert, wieder Stufe ' + u.level, 'good'); }
+    }
+    this.repWeigh(p);
+  };
   // How far a bomb's blast reaches (outer ring).
   Game.prototype.blastOut = function (type) {
     const R = this.R;
@@ -449,10 +492,10 @@
     const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
     if (lost >= L0) { this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
-    if (v.type === UT.CITY) o.cityLv -= lost;
+    if (v.type === UT.CITY) { o.cityLv -= lost; this.cityHurt(v, lost); }
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n'), 'bad');
+    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
   };
 
   // ---------- who shot it down (27.11.2026) ----------

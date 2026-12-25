@@ -4,10 +4,20 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Saubere Symbole für Flugzeuge, Raketen und Schiffe (25.12.2026, Szene 275, nur Pixel-Version)
+Wunsch des Besitzers: Die Symbole beim Herauszoomen «sehen aus wie Schmutz». Neu ein Satz für alles (`G.UnitSign`, `src/06w_einheiten.js`): glatter Umriss in der Farbe des Besitzers, weisser Rand, dünne dunkle Kante, 48 Richtungen, jede Art eine eigene Form, Atomwaffen mit gelben Punkten.
+- Mit und ohne «Rework» gleich; die Zeichen in `06p_rework.js` sind ersetzt. Ohne «Rework» fallen weit weg die Farbflecken an den Raketen weg. Nah bleiben die gezeichneten Bilder, die Zeichen der Gebäude bleiben wie sie sind.
+
+## Bombardierte Städte reparieren sich, das kostet Gold (25.12.2026, Szene 274, Langes Spiel)
+Wunsch des Besitzers: Im Krieg soll alles ein wenig kosten. Eine getroffene Stadt ist beschädigt, stellt sich von selbst wieder her, kostet dabei etwas Gold und bringt bis dahin 50 % weniger Truppen.
+- Vorher waren die verlorenen Stufen für immer weg. Regeln und Zahlen: `doku/langes-spiel.md`, Abschnitt 1f, «Reparatur».
+- Auf der Karte Rauch und ein gelber Balken (`repairBar`), in der Ausbaukarte Zeit und Preis, in «Gold pro Minute» eine eigene Zeile, oben links in den Kriegskosten.
+- Folge für das Gleichgewicht: Bomben schwächen eine Stadt nur noch auf Zeit, ausser sie fällt ganz. Im Playtest anschauen.
+
 ## Gold vom Zug: klare Zahl statt Münze (25.12.2026, Szene 273, nur Pixel-Version)
 Wunsch des Besitzers: Das Zeichen sei verbuggt, es soll sauber aussehen und sich besser anfühlen, die Münze braucht es nicht.
 - **Fehler vorher:** Die Münze verdeckte das «+», mehrere Beträge am gleichen Ort lagen aufeinander, die Zahl wurde vom ersten Bild an blasser und lag unter dem Spielernamen.
-- **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine goldene Zahl in der Pixelschrift mit dunklem Rand. Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
+- **Neu** (`addPay`, `drawPay`, Zahlen in `PAY`, `06_view.js`): eine glatte goldene Zahl mit Verlauf und feinem Rand, über der Stadt statt auf den Häusern (die erste Fassung in Pixelschrift gefiel dem Besitzer nicht). Sie springt mit Funken hoch, steht gut eine Sekunde voll da und geht schnell weg. Sie liegt über den Namen.
 - **Gleich nochmals Gold am gleichen Ort:** Dieselbe Zahl springt wieder und zählt hoch (höchstens 5 s lang, dann eine neue). Gezeigt wird genau, was das Spiel zahlt, nichts Zufälliges.
 - Der Goldzähler hüpft kurz mit (`goldBump`, `07_ui.js`), höchstens dreimal pro Sekunde. Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Springen und keine Funken.
 - Gilt auch für Handelsschiffe und Frachtflüge, mit und ohne «Rework». Spielregeln gleich.
