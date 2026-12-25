@@ -264,6 +264,10 @@ Schalter «Rework» beim Start und in den Einstellungen (`cfg.rework`, an; Tests
 - **Kosten**: Orte malt ein eigener Worker (10 bis 50 ms), in 4 Grössen, höchstens 56 MB behalten (`LIMIT`); Schiffe und Kleinteile auf der Seite, höchstens 4 ms pro Bild (`BUDGET`), pro Richtung einmal. Zeichnen gemessen +0.1 bis 0.6 ms pro Bild gegenüber vorher (Szene 163).
 - **Näher heran**: grösste Vergrösserung doppelt (`PW.zMax`); ganz nah bekommt der Boden ein Korn in Viertel-Kunstpixeln (`grain` im Shader).
 - **Städte im Gelände**: nie ein aufgesetztes Schachbrett. Netz entlang Ufer, Fluss oder Hang, leicht gebogen, Reihen versetzt, Rand ohne Ringstrasse, Boden zur Hälfte in der Farbe der Umgebung. Kleine Orte ohne Autos.
+- **Boden gehört dem Land**: Rasen, Erde und Bäume in einem Bild haben Deckung unter 255 (`P.ink`) und bekommen beim Fertigmalen die Tönung des Besitzers wie die Landschaft (`fill`). Nie eine grüne Scheibe auf ein Feld setzen.
+- **Verwachsene Ränder**: kein Rechteck aus Beton. `apron` für Plätze, `fence` mit Tor, `shore` am Meer, Lichtung im Wald. Gerade bleibt nur die Kaimauer.
+- **Schienen** (`06s_schiene.js`): der Weg des Spiels, Kurven mit Radius 2.2 Felder, Brücke über jedem Wasser; Bahnhof und Zug bleiben klein gegenüber der Stadt.
+- **Im Hafen nur echte Schiffe** (`M.berths` sagt wo, `fleetOf` sagt welche); nichts Gemaltes, das man nicht hat.
 - **Von weitem Zeichen** (`sign` in `06p_rework.js`): Handelsschiffe Punkte, Kriegsschiffe ein Umriss in Spielerfarbe mit weissem Zeichen der Klasse, immer gleich gross.
 - **Bewegung** (`06q_flug.js`): kein Flugzeug dreht auf der Stelle; Start aus dem Stand, Kurven mit festem Radius, gerader Anflug, Ausrollen. Raketen kommen aus dem Rohr oder vom Fahrzeug, das man sieht.
 

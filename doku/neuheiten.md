@@ -11,6 +11,8 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 260 | 26.12. | Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen | Fabrik mit Städten der Stufen 1 bis 20 und zwei Häfen auf einem Netz, fünf Kriegsschiffe (jedes liegt im nächsten eigenen Hafen), Flugplatz; alle 9 s eine Drohne |
+| 259 | 25.12. | Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen | Hafen, Flugplatz, Städte, Flugabwehr, Fabrik, fünf Kriegsschiffe; alle 8 s ein Marschflugkörper der Südküste auf deine Städte, dazu Atombombe, Bomber und U-Boot, das auftaucht und schiesst |
 | 258 | 25.12. | Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo | Städte von Stufe 3 bis 30, Hafen, Flugplatz, Silo Stufe 40, Träger mit Begleitern; alle 7 s ein Bomber, dazu Atombombe oder Marschflugkörper und jedes zweite Mal eine Drohne |
 | 257 | 25.12. | Pixel-Version: «Rework», alles von oben und in Bewegung | Alle Gebäude in hohen Stufen an der Nordküste, Träger und Schiffe davor; alle 8 s ein Bomber oder Marschflugkörper von dir und einer der Südküste auf die Flugabwehr |
 | 256 | 25.12. | Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet | Hafen, Fabrik und zwei Städte sind mit der Bahn verbunden; an jedem Gleisende ein Bahnhof, Züge fahren |

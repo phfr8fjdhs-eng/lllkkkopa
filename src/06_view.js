@@ -1604,7 +1604,9 @@
     this.drawRaids(ctx, g, z, ox, oy, now);
     this.drawThrusts(ctx, g, z, ox, oy, now);
     this.drawFronts(ctx, g, z, ox, oy, now);
+    if (RL) greenScan(g, now);
     this.drawIncoming(ctx, g, z, ox, oy, alpha, now);
+    if (RL && GREEN.size) this.drawGreen(ctx, g, z, ox, oy, now);
     this.drawMarks(ctx, g, z, ox, oy, now);
     this.drawShipOrders(ctx, g, z, ox, oy, now);
     if (this.aim) this.drawAim(ctx, g, z, ox, oy, now);
@@ -1902,6 +1904,15 @@
   View.prototype.railPreview = function (ctx, g, z, ox, oy, gh) {
     const W = g.W, h = g.human, key = gh.tile + ':' + gh.type + ':' + g.rails.length;
     let pv = this.railPv;
+    if (RL && PW_U) {   // 26.12.2026: the same line as it will be built and drawn (src/06s_schiene.js)
+      const k2 = 'r' + key;
+      if (!pv || pv.key !== k2) { pv = this.railPv = G.Schiene.plan(g, h, gh.type, gh.tile); pv.key = k2; }
+      const w = Math.max(2, 2.6 * z / G.PixWorld.K(g)); ctx.lineJoin = ctx.lineCap = 'round';
+      ctx.lineWidth = w; ctx.strokeStyle = 'rgba(51,217,77,0.75)'; for (const e of pv.net) G.Schiene.trace(ctx, g, e.path, z, ox, oy);
+      ctx.lineWidth = w + 2; ctx.strokeStyle = 'rgba(12,18,24,0.45)'; for (const p of pv.paths) G.Schiene.trace(ctx, g, p, z, ox, oy);
+      ctx.lineWidth = w; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; for (const p of pv.paths) G.Schiene.trace(ctx, g, p, z, ox, oy);
+      return;
+    }
     if (!pv || pv.key !== key) {
       pv = this.railPv = { key: key, paths: [], net: new Set() };
       const gx = gh.tile % W, gy = (gh.tile / W) | 0, r2 = g.R.rail * g.R.rail;
@@ -2146,6 +2157,7 @@
         continue;
       }
       // the track, straight run by straight run: two rails along it and a sleeper on every tile
+      if (PIXEL && PW_U && RL) { TRK.push(e); continue; }   // («Rework»: the rails alone, no road beside them)
       if (PIXEL && PW_U) { roadPix(ctx, e, c, n, W, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, g, this.dpr); TRK.push(e); continue; }   // the pixel landscape: a road beside the rails, the track after all roads (round 5)
       if (PIXEL) { railPix(ctx, c, n, W, z, ox, oy, zz); continue; }
       for (let i = 1; i < n; i++) {
@@ -2166,6 +2178,13 @@
     // borders, fog) once more over the page's roads, which came after it: one colour on a road's whole
     // length, in a town (the plan's asphalt, under the overlay) and between towns
     if (ROADCLIP.p) { const t = ROADCLIP.tf; ctx.save(); ctx.setTransform(t[0], 0, 0, t[0], t[1], t[2]); ctx.clip(ROADCLIP.p); G.PixWorld.reOverlay(ctx); ctx.restore(); ROADCLIP.p = null; }
+    if (RL && TRK.length && G.PIX_STYLE.era !== 'mittelalter') {
+      const K = G.PixWorld.K(g), lv = G.PixWorld.artStage(K, z, this.dpr), k0 = z * this.dpr / K, X = Math.round(ox * this.dpr), Y = Math.round(oy * this.dpr);
+      ctx.save(); ctx.setTransform(k0, 0, 0, k0, X, Y);
+      if (!lv) for (const e of TRK) eachEnd(pixRailGeo(e, g), e, K, z, ox, oy, function (E, u, kd) { G.Schiene.station(ctx, E, kd, u.owner); });
+      G.Schiene.tracks(ctx, g, TRK, lv, 1 / k0, NOW);
+      ctx.restore(); TRK.length = 0;
+    }
     for (const e of TRK) { trackPix(ctx, e, g, z, Math.round(ox * this.dpr) / this.dpr, Math.round(oy * this.dpr) / this.dpr, this.dpr); }
     TRK.length = 0;
     ctx.globalAlpha = 1;
@@ -2585,6 +2604,7 @@
     return mainSide(u, g, K) < 0 ? 0 : MAINS.c.get(u.id) || 0;   // (counted once for all with the sides)
   }
   function pixRailGeo(e, g) {
+    if (G.Rework && G.Rework.on && e.a && e.b && G.PIX_STYLE.era !== 'mittelalter') return G.Schiene.geo(e, g, NOW);   // 26.12.2026: the game's own route (src/06s_schiene.js)
     const path = e.path, n = path.length, K = G.PixWorld.K(g);   // (the route's steps, as the trains count them)
     let geo = TGEO.get(e);
     // 25.12.2026: whether the line is still right is looked at four times a second per route, not several times
@@ -4300,6 +4320,10 @@
         // as OpenFront paints its boat trails (alpha 150 of 255). The cells are a little coarser
         // than a tile (about an OpenFront cell on screen, at least 2 px), so the line is calm and
         // of a piece with the ship pictures, not a fine staircase.
+        if (RL && G.Fahrt) {   // «Rework»: a calm line along its evened way
+          const o = u.owner, q = G.Fahrt.wayOf(g, u); ctx.strokeStyle = 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; ctx.globalAlpha = mine || atMe ? 0.5 : 0.28; ctx.lineWidth = within(zz * 0.45, 1.6, 7); ctx.beginPath();
+          for (let k = from; k < end; k += 2) ctx.lineTo((q[2 * k] + 0.5) * z + ox, (q[2 * k + 1] + 0.5) * z + oy); ctx.lineTo(hx, hy); ctx.stroke();
+        } else {
         const n = Math.max(1, Math.round(Math.max(2, zz * 1.3) / z)), cs = n * z, o = u.owner;   // n tiles a cell, on the map's grid
         ctx.fillStyle = 'rgb(' + (o.rs !== undefined ? o.rs + ',' + o.gs + ',' + o.bs : o.r + ',' + o.g + ',' + o.b) + ')';
         ctx.globalAlpha = mine || atMe ? 0.6 : 0.35;
@@ -4316,6 +4340,7 @@
           cell(cx, cy); lx = cx; ly = cy;
         }
         ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
       if ((mine || atMe) && !u.retreat) {
@@ -4347,6 +4372,7 @@
   }
   const RA = { x: 0, y: 0 }, RB = { x: 0, y: 0 };
   View.prototype.pose = function (g, u, alpha) {
+    if (RL && G.Fahrt) { G.Fahrt.pose(g, u, alpha, NOW); u.vf = this.frame; return; }   // «Rework»: its way evened out, turning by time (src/06r_fahrt.js)
     const path = u.path, W = g.W;
     let x, y, ang = u.va;
     if (path && path.length > 1 && path[u.pi] === u.tile) {
@@ -4532,6 +4558,7 @@
     const s = warSize(z * (g.S || 1), u.cls), a = u.va || 0;
     const cx = ((u.vx !== undefined ? u.vx : u.x) + 0.5) * z + ox, cy = ((u.vy !== undefined ? u.vy : u.y) + 0.5) * z + oy;
     const wx = (tx + 0.5) * z + ox, wy = (ty + 0.5) * z + oy;
+    if (RL && RL.gunAt) { RL.gunAt(u, 2 * s, Math.atan2(wy - cy, wx - cx), out); out.x += cx; out.y += cy; out.a = Math.atan2(wy - out.y, wx - out.x); return out; }
     out.x = cx + Math.cos(a) * GUN_FORE * 2 * s; out.y = cy + Math.sin(a) * GUN_FORE * 2 * s;
     out.a = Math.atan2(wy - out.y, wx - out.x);
     return out;
@@ -4558,6 +4585,8 @@
     if (ARC && low) return p < 0.15 ? Math.cos(1.5708 * p / 0.15) * 1.5708 / 0.15 : p > 0.85 ? -1 / 0.15 : 0;
     return ARC ? Math.cos(Math.PI * Math.pow(p, ARC_A)) * Math.PI * ARC_A * Math.pow(p, ARC_A - 1) : Math.cos(Math.PI * p) * Math.PI;
   }
+  // where a weapon in flight is shown, in fields (for the fighter behind it, src/06q_flug.js)
+  function aimAt(n, alpha) { const q = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist)); return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - liftAt(n, q) }; }
   function liftAt(n, prog) { return liftTop(n) * arcShape(prog, G.lowFly(n.type)); }
   View.liftAt = liftAt;
 
@@ -4676,7 +4705,7 @@
       if (PIXEL && PW_U) this.parkedTrains(ctx, g, z, ox, oy, now);   // round 14: trains standing at the platform
       if (RL && PIXEL && PW_U && !G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr)) {   // roofs and cranes over the trains
         const K = G.PixWorld.K(g), k0 = z * this.dpr / K; ctx.save(); ctx.setTransform(k0, 0, 0, k0, ox * this.dpr, oy * this.dpr);
-        for (const e of g.rails) { if (hid(g, e.a) || hid(g, e.b)) continue; const geo = pixRailGeo(e, g); if (geo && geo.simple) eachEnd(geo, e, K, z, ox, oy, function (E, u, kd) { RL.stationTop(ctx, E, kd, u.owner, NOW, u.id); }); }
+        for (const e of g.rails) { if (hid(g, e.a) || hid(g, e.b)) continue; const geo = pixRailGeo(e, g); if (geo && geo.simple) eachEnd(geo, e, K, z, ox, oy, function (E, u, kd) { G.Schiene.stationTop(ctx, E, kd, u.owner); }); }
         ctx.restore();
       }
     } finally { SHIP_DPR = 0; SHIP_GL = false; ctx.imageSmoothingEnabled = smooth; }
@@ -4702,7 +4731,7 @@
       if (hid(g, p.u.edge.a) || hid(g, p.u.edge.b)) continue;
       const geo = pixRailGeo(p.u.edge, g);
       // (Zug-Zoom: further out there is no station; the train ran on into the town, trainFar)
-      if (geo && geo.simple && G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr)) {
+      if (geo && geo.simple && (RL || G.PixWorld.artStage(G.PixWorld.K(g), z, this.dpr))) {
         const K = G.PixWorld.K(g);
         if (p.fs === null || !farCars(ctx, geo, p.n, p.dir, p.fs + p.v * (now - p.t1), K, p.u.owner, 3, z / K, this.dpr, ox, oy)) p.fs = null;
         continue;
@@ -4781,7 +4810,12 @@
         const px = shipPx(zz);
         if (RL) {
           const c = dx / d, s = dy / d;
-          if (u.missile) { const l = Math.max(7, zz * 0.8); for (let q = 1; q <= 5; q++) RL.puff(ctx, x - c * l * (0.4 + q * 0.6), y - s * l * (0.4 + q * 0.6), l * (0.16 + 0.07 * q), 0.55 - q * 0.09, q); RL.weapon(ctx, UT.CRUISE, p, x, y, Math.atan2(dy, dx), l / 1.5, 1, this.dpr, now, 0.8); ctx.imageSmoothingEnabled = false; }
+          if (u.missile) { this.drawShipMissile(ctx, g, u, z, ox, oy, alpha, now); ctx.imageSmoothingEnabled = false; }
+          else if (sh && sh.cls === 2) {   // a torpedo: a pale track of bubbles under the water, a dark point at its head
+            const l = Math.max(9, zz * 1.8); ctx.lineCap = 'round'; ctx.strokeStyle = '#e4f3f8'; ctx.lineWidth = within(zz * 0.1, 1, 3);
+            for (let q = 0; q < 6; q++) { ctx.globalAlpha = 0.5 * (1 - q / 6); ctx.beginPath(); ctx.moveTo(x - c * l * (q + 0.15) / 6, y - s * l * (q + 0.15) / 6); ctx.lineTo(x - c * l * (q + 0.7) / 6, y - s * l * (q + 0.7) / 6); ctx.stroke(); }
+            ctx.globalAlpha = 0.8; ctx.strokeStyle = '#26323e'; ctx.beginPath(); ctx.moveTo(x - c * l * 0.02, y - s * l * 0.02); ctx.lineTo(x + c * l * 0.14, y + s * l * 0.14); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+          }
           else { const l = within(zz * 0.7, 2.5, 12); ctx.lineCap = 'round'; ctx.lineWidth = within(zz * 0.09, 1, 2.2); ctx.strokeStyle = 'rgba(255,214,140,.45)'; ctx.beginPath(); ctx.moveTo(x - c * l, y - s * l); ctx.lineTo(x, y); ctx.stroke(); ctx.strokeStyle = '#fff3d2'; ctx.beginPath(); ctx.moveTo(x - c * l * 0.35, y - s * l * 0.35); ctx.lineTo(x, y); ctx.stroke(); ctx.lineCap = 'butt'; }
           continue;
         }
@@ -4871,10 +4905,11 @@
   // size; shorter than 8 pixels there: a 3 × 2 dot in the owner's colour.
   // HULL: the ships drawn this frame; HB: where each hull ended up (for the target mark, kept per
   // ship so no object is made per frame).
-  const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [];
+  const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [], LOST = [];   // LOST: the ships that just went down, as they were shown (RL.shipBoom)
   // 25.12.2026: the ships of src/06m_real.js, each turned to its course; the southern ones on top
   View.prototype.drawHullsReal = function (ctx, g, z, ox, oy, zz, now) {
     const cw = this.cw, ch = this.ch, us = g.units, dpr = this.dpr, m = RL.len('war3', zz), L = SHIPS_ON;
+    for (let i = 0; i < L.length; i++) if (!L[i].active) { if (LOST.length > 40) LOST.shift(); LOST.push(L[i]); }
     HULL.clear(); L.length = 0;
     for (let i = 0; i < us.length; i++) {
       const u = us[i], ty = u.type;
@@ -5013,6 +5048,56 @@
   // An interceptor. The simulation flies it along the ground to the point under the bomb; the
   // picture lifts it as it goes, so that it climbs from the launcher to the bomb up in its arc and
   // meets it there instead of chasing its shadow.
+  // «Rework»: a battleship fires its missiles in pairs out of the launchers between its funnels: up slowly in their
+  // own smoke, apart to both sides and together again on the target. The simulation knows one, flying straight.
+  const PAIR = new WeakMap(), PAIRT = { type: UT.CRUISE, mk: UT.CRUISE };
+  View.prototype.drawShipMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
+    const sh = u.ship, tg = u.target; if (!tg) return;
+    let m = PAIR.get(u);
+    if (!m) {
+      m = { x: u.sx, y: u.sy, t: now, s: u.id & 1 ? 1 : -1, two: { owner: u.owner, id: u.id + 0.5 } }; PAIR.set(u, m);
+      if (sh && sh.active) { gunTip(g, sh, z, ox, oy, tg.x, tg.y, TIP); m.x = (TIP.x - ox) / z - 0.5; m.y = (TIP.y - oy) / z - 0.5; RL.fired(sh, now); }
+    }
+    const all = Math.hypot(tg.x - u.sx, tg.y - u.sy) || 1, pr = within(Math.hypot(u.px + (u.x - u.px) * alpha - u.sx, u.py + (u.y - u.py) * alpha - u.sy) / all, 0, 1), S = g.S || 1;
+    const tx = tg.vx === undefined ? tg.x : tg.vx, ty = tg.vy === undefined ? tg.y : tg.vy, dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1, bow = Math.min(d * 0.15, 8 * S), up = Math.min(d * 0.1, 6 * S);
+    for (let i = 0; i < 2; i++) {
+      const q = (pr - i * 0.1) / (1 - i * 0.1); if (q <= 0) continue;
+      const e = q * q * (1.6 - 0.6 * q), a = Math.sin(Math.PI * Math.pow(e, 0.8)), b = a * bow * (i ? -m.s : m.s);
+      samTrack(i ? m.two : u, PAIRT, m, m.x + dx * e - dy / d * b, m.y + dy * e + dx / d * b - a * up);
+    }
+    const k = (now - m.t) / 1000; if (k < 1.4 && z * S > 3) RL.plume(ctx, (m.x + 0.5) * z + ox, (m.y + 0.5) * z + oy, z * S * 0.32, k * 2, 1, false);
+  };
+  // 25.12.2026 (Lenno: «there where the impact is shown, not on the rocket»): a bomb that one of your own or an ally's
+  // interceptors (or fighters) is after: the rings at the place it would have hit turn green, solid, with the sign
+  // of the air defence instead of the seconds; shot down, the circle opens once and fades. Nobody else's is shown.
+  const GREEN = new Map();
+  let greenAt = -1, greenOf = null;
+  function greenScan(g, now) {
+    if (greenAt === now && greenOf === g) return; greenAt = now; greenOf = g;
+    const h = g.human; let any = false; for (const n of g.nukes) if (n.active && n.sam) { any = true; break; }
+    if (!any || !h) return;
+    for (const u of g.units) {
+      if (!u.active || !(u.type === UT.SAMM || (u.type === UT.FIGHTER && u.leg === 0)) || !u.target || !u.target.active || (u.owner !== h && !h.allies.has(u.owner.id))) continue;
+      const n = u.target, b = blast(g.R, n.type); if (!b || n.owner === h) continue;
+      let e = GREEN.get(n); if (!e) { if (GREEN.size > 80) return; e = { x: n.dx, y: n.dy, r: b[1], q: b[0], t: now, seen: now }; GREEN.set(n, e); }
+      e.seen = now;
+    }
+  }
+  View.prototype.drawGreen = function (ctx, g, z, ox, oy, now) {
+    greenScan(g, now);
+    const g0 = ctx.globalAlpha;
+    for (const [n, e] of GREEN) {
+      const past = (now - e.seen) / 1100; if (past >= 1) { GREEN.delete(n); continue; }
+      const R = Math.max(8, e.r * z), x = (e.x + 0.5) * z + ox, y = (e.y + 0.5) * z + oy; if (x < -2 * R || y < -2 * R || x > this.cw + 2 * R || y > this.ch + 2 * R) continue;
+      const live = now - e.seen < 60, i = Math.min(1, (now - e.t) / 350), al = live ? i : (1 - past) * (1 - past), k = live ? 0 : 1 - (1 - past) * (1 - past), r = R * (live ? 1.25 - 0.25 * i * (2 - i) : 1 + 0.18 * k);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = 'rgb(70,230,120)'; ctx.globalAlpha = g0 * al * (live ? 0.16 : 0.26); ctx.fill();
+      ctx.lineWidth = 4.5; ctx.strokeStyle = '#08140d'; ctx.globalAlpha = g0 * al * 0.4; ctx.stroke();
+      ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgb(94,244,140)'; ctx.globalAlpha = g0 * al; ctx.stroke();
+      if (e.q * z > 6) { ctx.beginPath(); ctx.arc(x, y, e.q * z, 0, 6.2832); ctx.lineWidth = 1.2; ctx.globalAlpha = g0 * al * 0.55; ctx.stroke(); }
+      const s = within(R * 0.8, 11, 22); ctx.globalAlpha = g0 * al; ctx.fillStyle = 'rgba(8,20,13,.75)'; ctx.beginPath(); ctx.arc(x, y, s * 0.78, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgb(140,255,175)'; glyph(ctx, 'sam', x, y, s);
+    }
+    ctx.globalAlpha = g0;
+  };
   View.prototype.drawInterceptor = function (ctx, g, u, x, y, z, ox, oy, alpha) {
     const n = u.target, src = u.src;
     if (!n || !src) return;
@@ -5085,8 +5170,8 @@
     const now = NOW;
     let t = SAM_TRAIL.get(u);
     if (!t) {
-      t = TRAIL_FREE.pop() || { p: new Float64Array(TRAIL_MAX * 4), n: 0, s: 0, big: false, seen: 0, hx: 0, hy: 0, ha: 0, o: null, ph: 0, t0: 0 };
-      t.n = 0; t.s = 0; t.big = ballistic(n.type); t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
+      t = TRAIL_FREE.pop() || { p: new Float64Array(TRAIL_MAX * 4), n: 0, s: 0, big: false, k: 0, seen: 0, hx: 0, hy: 0, ha: 0, o: null, ph: 0, t0: 0 };
+      t.n = 0; t.s = 0; t.big = ballistic(n.type); t.k = n.mk || 0; t.o = u.owner; t.ph = (u.id || 0) * 1.7; t.t0 = now;
       t.ha = Math.atan2(wy - src.y, wx - src.x);
       SAM_TRAIL.set(u, t);
       trailAdd(t, src.x, src.y, now, 2.6);             // the smoke starts at the launcher, thick
@@ -5101,7 +5186,7 @@
   }
   View.prototype.drawSamTrails = function (ctx, z, ox, oy, now) {
     if (!SAM_TRAIL.size) return;
-    ctx.lineCap = 'round';
+    ctx.lineCap = RL ? 'butt' : 'round';   // (round ends lay over each other as a row of dots)
     for (const [u, t] of SAM_TRAIL) {
       const life = t.big ? 2800 : 1700, p = t.p, alive = t.seen === now;
       while (t.s < t.n && now - p[t.s * 4 + 2] > life * (p[t.s * 4 + 3] > 1 ? 1.6 : 1)) t.s++;
@@ -5114,7 +5199,7 @@
         const sx = (p[i * 4] + age * 0.00045 + 0.5) * z + ox, sy = (p[i * 4 + 1] - age * 0.00022 + 0.5) * z + oy;
         if (i > t.s && q < 1) {
           const a = (1 - q) * (1 - q);
-          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(sx, sy);
+          ctx.beginPath(); ctx.moveTo(px, py); if (RL) { const l = Math.hypot(sx - px, sy - py) || 1; ctx.lineTo(sx + (sx - px) / l * 0.6, sy + (sy - py) / l * 0.6); } else ctx.lineTo(sx, sy);
           ctx.strokeStyle = SMOKE[Math.round(a * SMOKE_N)]; ctx.lineWidth = w0 * w * (1 + 2.8 * q); ctx.stroke();
         }
         px = sx; py = sy;
@@ -5132,7 +5217,7 @@
   // The rocket itself: a slim light body, the owner's colour on the nose, a flickering flame and
   // its glow behind.
   View.prototype.drawSamRocket = function (ctx, t, hx, hy, z, now) {
-    if (RL) { RL.weapon(ctx, UT.SAMM, t.o, hx, hy, t.ha, z * (this.game.S || 1) * (t.big ? 1.3 : 1), 1, this.dpr, now, 1); return; }
+    if (RL) { RL.weapon(ctx, t.k || UT.SAMM, t.o, hx, hy, t.ha, z * (this.game.S || 1) * (t.big ? 1.3 : t.k ? 0.75 : 1), 1, this.dpr, now, 1); return; }
     const ca = Math.cos(t.ha), sa = Math.sin(t.ha), L = within(z * 0.9, 4, 9) * (t.big ? 1.3 : 1);
     const fl = 0.8 + 0.2 * Math.sin(now * 0.07 + t.ph) + 0.12 * Math.sin(now * 0.19 + t.ph * 2);
     const bx = hx - ca * L * 0.5, by = hy - sa * L * 0.5, F = L * (1.1 + 0.6 * fl), wb = L * 0.3;
@@ -5232,7 +5317,7 @@
   // each a box along the track (8 directions, as the line runs) with a dark outline, a gap between
   // them; the wagons in the owner's colour with a lighter roof line, the engine in the owner's dark
   // shade with a light window band at its front. On the landscape's grid of art pixels (as the track).
-  const TSPR = new Map(), TLEN = [10, 8, 8, 8], TW = 5;
+  const TSPR = new Map(), TLEN = [10, 8, 8, 8], TLEN0 = TLEN, TW = 5;
   // round 14 (tycoon, doku/recherche-runde14.md): a wagon carries 0 to 3 containers in a lighter shade of the
   // owner's colour (cargo), emptied at the platform after it arrived (parkedTrains)
   // 14.12.2026 (wish of Blackout: «more like the ships»): every car is seen from above at a slant
@@ -5372,14 +5457,15 @@
       const c = TPOS[k]; if (!c.on) continue;
       let a = c.a; const f = k ? TPOS[k - 1] : TPOS[1], dx = k ? f.px - c.px : c.px - f.px, dy = k ? f.py - c.py : c.py - f.py;
       if (dx || dy) { let q = Math.atan2(dy, dx) - a; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q) < 1.2) a += q * 0.5; }
-      RL.car(ctx, p, k, cargo === undefined ? 3 : cargo, (c.px + 0.5) * z + ox, (c.py + 0.5) * z + oy, Math.max(k ? 6 : 7, (TLEN[k] + (k ? 0.4 : 0)) * us), a, dpr);
+      RL.car(ctx, p, k, cargo === undefined ? 3 : cargo, (c.px + 0.5) * z + ox, (c.py + 0.5) * z + oy, Math.max(k ? 3.6 : 4.2, G.Schiene.CARS[k] * us), a, dpr);
     }
   }
   function farCars(ctx, geo, n, dir, s, K, p, cargo, us, dpr, ox, oy) {
     const T = geo.T || 1, per = (n - 1) / T, st = dir > 0 ? 0 : n - 1;
     let at = 0, any = false;
+    const TLEN = RL ? G.Schiene.CARS : TLEN0, gap = RL ? G.Schiene.GAP : 1;
     for (let k = 0; k < 4; k++) {
-      if (k) at += TLEN[k - 1] / 2 + 1 + TLEN[k] / 2;
+      if (k) at += TLEN[k - 1] / 2 + gap + TLEN[k] / 2;
       const a0 = s - at, f = st + dir * a0 * per, fc = within(f, 0, n - 1);
       railAt(geo, fc, RP);
       if (f !== fc) { const ex = (f - fc) / per / K; RP.x += Math.cos(RP.a) * ex; RP.y += Math.sin(RP.a) * ex; }
@@ -5392,6 +5478,7 @@
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.setTransform(us * dpr, 0, 0, us * dpr, Math.round(ox * dpr), Math.round(oy * dpr));
+    if (geo.bare) { ctx.restore(); return false; }
     for (const E of endsOf(geo, K)) {   // (the half of the plane on the line's side of each end)
       if (!E.ux && !E.uy) continue;
       const B9 = 1e6;
@@ -5417,7 +5504,7 @@
     t.ls = simS; t.lE = e; t.lt = now;
     if (t.fE !== e || t.fD !== dir) {
       if (t.fE && t.fGeo && t.fE !== e) {   // (on to its next track: the rest of the last train runs into the town)
-        const left = Math.max(0, (t.fGeo.T || 1) + TS_LEN - t.fs);
+        const left = Math.max(0, (t.fGeo.T || 1) + (RL ? G.Schiene.LEN : TS_LEN) - t.fs);
         t.og = { geo: t.fGeo, n: t.fN, dir: t.fD, s: t.fs };
         t.fs = Math.min(simS, -left);
       } else t.fs = t.ed === e && t.dr === dir && t.sd > TS_FREE ? Math.min(t.sd, simS) : simS;   // (from near: where it was drawn)
@@ -5448,7 +5535,8 @@
       // at the near stage (trackShape, lv 0). Further out the train does not brake and stand at the
       // town's rim, where there is no station: it runs on into the town, cut off at the track's end,
       // and comes out of it on its next track once the last one is in (trainFar).
-      if (t && !parked && G.PixWorld.artStage(K, z, dpr)) { this.trainFar(ctx, g, t, u, z, ox, oy, geo, dir, n, (head - st) * dir / per, T, now, K, cargo); return; }
+      if (t && !parked && (RL || G.PixWorld.artStage(K, z, dpr))) {   // («Rework»: at every zoom, it runs into its shed)
+        this.trainFar(ctx, g, t, u, z, ox, oy, geo, dir, n, (head - st) * dir / per, T, now, K, cargo); return; }
       if (t) t.fE = null;
       let s = parked ? T - TS_STOP : t ? trainS(t, u.edge, geo, dir, n, (head - st) * dir / per, T, now, K) : Math.max(TS_LEN, Math.min((head - st) * dir / per, T - TS_STOP));
       if (s > T - TS_STOP) s = T - TS_STOP;
@@ -5559,6 +5647,7 @@
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
       if (x + r < -40 || y + r < -40 || x - r > this.cw + 40 || y - r > this.ch + 40) continue;
+      if (RL && GREEN.has(u) && GREEN.get(u).seen === now) continue;   // it is being shot down: green (drawGreen)
       const mine = u.owner === h, friend = !mine && g.friendly(u.owner, h);
       telegraph(ctx, x, y, b[0] * z, r, mine ? REL.self : friend ? REL.ally : REL.enemy, now);
       if (mine || friend) continue;
@@ -5763,7 +5852,8 @@
     if (RL) {
       const zz = z * (g.S || 1), m = 20 * zz + 30;
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
-      const fl = G.Flug.plane(g, u, alpha, NOW); RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
+      G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
+      RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
     if (PIXEL) {
@@ -5826,8 +5916,9 @@
     }
     this.drawImpact(ctx, g, u, z, ox, oy);
     if (u.delay > 0) return;
-    const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u) : null;   // seconds since the start; the silo's hole it leaves
-    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog));
+    const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
+    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog, hold));
+    if (hold && away < hold) return;   // (the submarine comes up first)
     const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
     const sx = (u.sx + (sl ? sl.x : 0) + 0.5) * z + ox, sy = (u.sy + (sl ? sl.y : 0) + 0.5) * z + oy;
@@ -5837,7 +5928,7 @@
     let x = sx, y = sy;
     // «Langes Spiel» (29.11.2026): the start at the silo, a flash and a column of smoke that stays a
     // few seconds; worked out from how long it has flown, nothing kept
-    if (ARC && ty !== UT.WARHEAD) { const tl = away; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : 1, g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)]); }
+    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : 1, g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)]); }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.moveTo(sx, sy);
       for (let i = 1; i <= steps; i++) {
@@ -5872,7 +5963,7 @@
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
-      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), (1 + 0.35 * arcShape(prog, low) * (low ? 0.3 : 1)) * (sl && away < 1.6 ? 0.3 + 0.7 * G.Flug.smooth(away / 1.6) : 1), this.dpr, now, burn);   // (it comes up out of the hole)
+      RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), (1 + 0.35 * arcShape(prog, low) * (low ? 0.3 : 1)) * (sl && away - hold < 1.6 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 1.6) : 1), this.dpr, now, burn);   // (it comes up out of the hole)
       ctx.imageSmoothingEnabled = false;
       return;
     }
@@ -6018,14 +6109,25 @@
     if (x < -m || y < -m || x > this.cw + m || y > this.ch + m) return true;
     if (f.k === 'boom') {
       if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { const T = f.t === UT.HYDRO ? 6.5 : f.t === UT.ATOM ? 5 : 2.6; RL.nuke(ctx, x, y, f.r * z * (f.t === UT.WARHEAD ? 0.8 : 1), ms / 1000 * (f.t === UT.WARHEAD ? 1.6 : 1), T * (f.t === UT.WARHEAD ? 1.6 : 1), f.t === UT.HYDRO, this.cw, this.ch); }
-      else if (f.bombs || f.t === UT.CLUSTER) {   // a stick of bombs: one after the other across the target
-        const n = f.bombs ? 6 : 9, R0 = f.r * z;
-        for (let i = 0; i < n; i++) { const t0 = i * 0.07, q = (k - t0) / (1 - n * 0.07); if (q <= 0 || q >= 1) continue; const s = Math.sin(seed + i * 12.9) * 43758.5, a = s - Math.floor(s); RL.blast(ctx, x + (f.bombs ? (i - 2.5) * R0 * 0.34 : Math.cos(i * 2.4) * R0 * 0.75 * Math.sqrt(a)), y + (f.bombs ? (a - 0.5) * R0 * 0.4 : Math.sin(i * 2.4) * R0 * 0.75 * Math.sqrt(a)), within(R0 * 0.34, 2.5, 40) * dim, q, seed + i, zz > 5 ? 6 : 0, false); }
+      else if (f.t === UT.CLUSTER && !f.bombs && RL.stick(f.x, f.y, now)) return true;   // (a bomber's: its row of bombs shows it)
+      else if (f.bombs) {   // a bomber's stick: a neat row along its flight, one after the other
+        if (!f.row) f.row = RL.stick(f.x, f.y, now) || { h: 0, v: 0, L: 0 };
+        RL.bombs(ctx, x, y, f.row, z, ms / 1000, f.r * z, dim, seed, zz);
+      } else if (f.t === UT.CLUSTER) {
+        const n = 9, R0 = f.r * z;
+        for (let i = 0; i < n; i++) { const t0 = i * 0.07, q = (k - t0) / (1 - n * 0.07); if (q <= 0 || q >= 1) continue; const s = Math.sin(seed + i * 12.9) * 43758.5, a = s - Math.floor(s); RL.blast(ctx, x + Math.cos(i * 2.4) * R0 * 0.75 * Math.sqrt(a), y + Math.sin(i * 2.4) * R0 * 0.75 * Math.sqrt(a), within(R0 * 0.3, 2.5, 36) * dim, q, seed + i, zz > 5 ? 6 : 0, false); }
       } else RL.blast(ctx, x, y, within(f.r * z * 0.75, 4, 90) * dim, k, seed, zz > 3 ? 12 : 0, false);
-    } else if (f.k === 'shipboom') RL.shipBoom(ctx, x, y, f.a || 0, zz * dim, k, seed, this.dpr);
+    } else if (f.k === 'shipboom') {
+      // the ship itself, as it was shown last, breaks up (the effect only says where)
+      if (!f.lost && ms < 400) for (let i = LOST.length - 1; i >= 0; i--) if (Math.abs(LOST[i].x - f.x) + Math.abs(LOST[i].y - f.y) < 2) { f.lost = LOST[i]; LOST.splice(i, 1); break; }
+      const s = f.lost; if (s) { x = (s.vx + 0.5) * z + ox0(x, f, z); y = (s.vy + 0.5) * z + oy0(y, f, z); }
+      RL.shipBoom(ctx, x, y, s ? s.va || 0 : f.a || 0, zz * dim, k, seed, this.dpr, s);
+    }
     else if (f.k === 'pop') { if (f.hit || f.air !== undefined) { if (zz > 0.9) RL.blast(ctx, x, y, within(zz * 0.7, 2.5, 16), k, seed, zz > 6 ? 5 : 0, false); } else if (zz > 1.5) RL.splash(ctx, x, y, within(zz * 0.6, 2, 14), k); }
     else if (f.k === 'muzzle') {
-      if (zz < 2.5) return true;
+      if (f.ship && f.ship.cls === 1) return true;   // (its missiles bring their own smoke, drawShipMissile)
+      if (f.ship && !f.told) { f.told = true; RL.fired(f.ship, now); }
+      if (zz < 2.5 || (f.ship && f.ship.cls === 2)) return true;
       let a = Math.atan2(f.ty - f.y, f.tx - f.x), mx = x, my = y;
       if (f.ship && f.ship.active) { gunTip(g, f.ship, z, ox0(x, f, z), oy0(y, f, z), f.tx, f.ty, TIP); a = TIP.a; mx = TIP.x; my = TIP.y; }
       RL.muzzle(ctx, mx, my, a, within(zz * 0.6, 2, 13), k, this.dpr, now);
@@ -6060,7 +6162,7 @@
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = RL && f.k === 'shipboom' ? 2600 : RL && f.k === 'boom' && !f.beam ? (f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? 700 : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? 700 : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);

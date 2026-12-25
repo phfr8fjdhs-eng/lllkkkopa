@@ -10,6 +10,8 @@ const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  260: (g) => g.rails.length >= 3 && count(g, UT.WARSHIP, g.human) >= 4 && g.units.some((u) => u.active && u.type === UT.TRAIN),   // (26.12.2026: rails as in the preview, small stations, ships in the port they belong to; test/schiene.js)
+  259: (g, s) => { if (count(g, UT.CRUISE) > 0) s.c = 1; if (g.nukes.some((n) => n.active && n.sam && n.owner !== g.human)) s.s = 1; return !!(s.c && s.s) && count(g, UT.WARSHIP, g.human) >= 4; },   // (25.12.2026: places in the land, calm ships, the green circle)
   258: (g) => count(g, UT.CITY, g.human) >= 4 && count(g, UT.WARSHIP, g.human) >= 4 && (count(g, UT.BOMBER, g.human) > 0 || count(g, UT.CRUISE) > 0),   // (25.12.2026: towns in the land, planes and rockets on their ways)
   257: (g) => count(g, UT.WARSHIP, g.human) >= 3 && g.human.units.filter((u) => u.active && G.isStruct(u.type) && u.built).length >= 8 && (count(g, UT.BOMBER, g.human) > 0 || count(g, UT.CRUISE) > 0),   // (25.12.2026: «Rework», every place and what moves on it)
   256: (g) => g.rails.length >= 3 && g.units.some((u) => u.active && u.type === UT.TRAIN),   // (25.12.2026: port, factory and towns on the railway)

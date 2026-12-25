@@ -966,12 +966,11 @@
   // 5 air defence and radar, 6 airfield, 7 silo) and stage; the picture puts its things on it
   function yardPlan(kind, st) {
     const g = [], b = [];
-    // 25.12.2026, «Rework» (src/06p_rework.js): the picture brings its whole ground along; under it the land stays
-    // as it is, only without forest (material −1), as far as the picture reaches, its edge in slow waves
+    // 25.12.2026, «Rework» (src/06p_rework.js): the picture brings its ground and its own clearing along; under it the
+    // land stays as it is, forest and fields up to its fences
     const rw = G.PIX_STYLE && G.PIX_STYLE.rework && G.PIX_STYLE.reworkR && G.PIX_STYLE.reworkR[kind];
     if (rw) {
-      const q = rw[st], w = q[0] + 2, u = q[1] + 2, d = q[2] + 2, a = hash(kind, st, 530) * 6.283;
-      for (let y = -Math.ceil(u); y <= d; y++) { const t = y < 0 ? -y / u : y / d, f = Math.pow(Math.max(0, 1 - Math.pow(t, 5)), 0.2) * w; g.push([-Math.round(f + 2 * Math.sin(y * 0.3 + a)), y, Math.round(f + 2 * Math.sin(y * 0.24 + a + 2)) + 1, y + 1, -1]); }
+      const q = rw[st];
       return { ground: g, b: b, trees: [], cars: [], R: Math.round(Math.max(q[0], Math.min(q[1], q[2]))), organic: true };
     }
     const R = (x0, y0, x1, y1, m) => g.push([x0, y0, x1, y1, m]);
@@ -2939,16 +2938,20 @@
     const type = land < all * 0.2 ? 0 : sn * 2 >= land && wide >= TOWN_WIDE ? 2 : ds * 2 >= land ? 1 : 0;
     if (shares) return { type: type, snow: land ? sn / land : 0, desert: land ? ds / land : 0, land: all ? land / all : 0, wide: wide };
     const R = Math.ceil(cityR(5)) + 16, w = 2 * R + 1, mx = Math.round((x + 0.5) * K + ox), my = Math.round((y + 0.5) * K + oy);
-    const kw = new Uint8Array(w * w);
-    const img = render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K });
+    const kw = new Uint8Array(w * w), cls = new Uint8Array(w * w);
+    const img = render(src, mx - R, my - R, w, w, K, 1, null, { kinds: kw, scale: 1, K: K, cls: cls });
     let any = false;
     const m = new Uint8Array(w * w);
     for (let i = 0; i < w * w; i++) if (!kw[i]) { m[i] = 1; any = true; }
     // («Rework», src/06o_orte.js) how the land lies there (heights every 4 art pixels) and the colour it has
     const hn = Math.ceil(R / 4), hw = 2 * hn + 1, h = new Float32Array(hw * hw); let c0 = 0, c1 = 0, c2 = 0, cn = 0;
+    // the forest there, before anything is built (class 5), and its colour: the places plant it on up to their fences
+    const wd = new Uint8Array(w * w); let f0 = 0, f1 = 0, f2 = 0, fn = 0;
+    for (let i = 0; i < w * w; i++) if (cls[i] === 5) { const c = img[i]; wd[i] = 1; f0 += c & 255; f1 += c >> 8 & 255; f2 += c >> 16 & 255; fn++; }
+    const wood = fn > 40 ? { R: R, m: wd, col: (Math.round(f0 / fn) << 16) | (Math.round(f1 / fn) << 8) | Math.round(f2 / fn) } : null, bare = fn < w * w * 0.8;
     for (let j = 0; j < hw; j++) for (let i = 0; i < hw; i++) h[j * hw + i] = Math.max(0, src.elev((mx + (i - hn) * 4) / K, (my + (j - hn) * 4) / K));
-    for (let j = 0; j < w; j += 3) for (let i = 0; i < w; i += 3) { if (!kw[j * w + i]) continue; const c = img[j * w + i]; c0 += c & 255; c1 += c >> 8 & 255; c2 += c >> 16 & 255; cn++; }
-    return { type: type, wet: any ? { R: R, m: m } : null, H: { n: hn, d: 4, h: h }, col: cn ? (Math.round(c0 / cn) << 16) | (Math.round(c1 / cn) << 8) | Math.round(c2 / cn) : -1 };
+    for (let j = 0; j < w; j += 3) for (let i = 0; i < w; i += 3) { if (!kw[j * w + i] || (bare && wd[j * w + i])) continue; const c = img[j * w + i]; c0 += c & 255; c1 += c >> 8 & 255; c2 += c >> 16 & 255; cn++; }
+    return { type: type, wet: any ? { R: R, m: m } : null, wood: wood, H: { n: hn, d: 4, h: h }, col: cn ? (Math.round(c0 / cn) << 16) | (Math.round(c1 / cn) << 8) | Math.round(c2 / cn) : -1 };
   }
   G.PixMap = { forget: function () { PLANS.clear(); }, fogVeil: fogVeil, townSite: townSite, calm: calm, Source: Source, packMsg: packMsg, render: render, fromCut: fromCut, hash: hash, noise: noise, townHouses: townHouses, overlay: overlay, plan: plan, cityR: cityR, cityVars: CITY11V, palSet: palSet };
 })(globalThis.G = globalThis.G || {});

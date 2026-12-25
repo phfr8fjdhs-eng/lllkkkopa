@@ -215,6 +215,32 @@
   }
   G.NEUES = [
     {
+      n: 260, date: '26.12.2026', title: 'Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen', lang: true, pixel: true,
+      text: 'Schienen liegen jetzt genau dort, wo die Vorschau sie zeigt, mit weichen Kurven und Brücken über jeden Fluss. Bahnhöfe und Züge sind kleiner, und die Züge fahren unter das Dach. Im Hafen liegen nur noch die Schiffe, die du wirklich hast, und zwar im nächsten eigenen Hafen. Plätze haben bewachsene Ränder und einen Zaun, am Meer Strand. Dörfer nehmen die Farbe des Bodens an. Flugzeuge rollen über die Piste und ziehen dann eine kurze Kurve. Probier es: Halte eine Stadt über die Karte, schau die Vorschau an und baue sie.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.FACTORY, 146, 20, 12], [UT.CITY, 184, 24, 10], [UT.CITY, 112, 28, 4], [UT.CITY, 90, 14, 1], [UT.CITY, 214, 14, 20], [UT.PORT, 150, 43, 30], [UT.PORT, 206, 43, 7], [3.5, 122, 12, 15]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.PORT, 150, 156, 5], [UT.CITY, 170, 178, 6]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 150, 70, 3); Q.ship(Q.me, 138, 64, 1); Q.ship(Q.me, 160, 62, 2); Q.ship(Q.me, 214, 66, 0); Q.ship(Q.me, 206, 72, 4); }]],
+      loop: [4, 9, function (Q) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.RECON, 160, 176); }]
+    },
+    {
+      n: 259, date: '25.12.2026', title: 'Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen', lang: true, pixel: true,
+      text: 'Kein Ort sieht mehr aus wie der andere: Städte, Flugplätze, Silos und Fabriken stehen im Wald, am Hang oder am Ufer, jeder auf seine Art. Schiffe schaukeln nicht mehr und haben echte Grössenverhältnisse. Fängt deine Abwehr oder die eines Verbündeten etwas ab, zeigt ein grüner Kreis, wo. Schau zu: Das Schlachtschiff feuert Raketen im Paar, das U-Boot taucht auf und schiesst, Jäger hängen sich hinter Marschflugkörper, Bomben fallen sauber in einer Reihe.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 12], [3.5, 176, 24, 20], [4.7, 118, 30, 10], [UT.CITY, 92, 30, 9], [UT.CITY, 210, 30, 14], [UT.SAM, 200, 38, 12], [UT.FACTORY, 60, 26, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.PORT, 150, 156, 3], [UT.CITY, 170, 178, 6], [UT.CITY, 110, 172, 9], [UT.SILO, 200, 176, 20], [UT.SILO, 70, 176, 20]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { Q.ship(Q.me, 150, 72, 3); Q.ship(Q.me, 132, 78, 1); Q.ship(Q.me, 176, 84, 2); Q.ship(Q.me, 166, 66, 4); Q.ship(Q.me, 120, 66, 0); }]],
+      loop: [3, 8, function (Q, k) {
+        const g = Q.g, me = Q.me, foe = Q.foe[0]; if (!foe) return; if (me.gold < 1e7) me.gold = 3e7; if (foe.gold < 1e7) foe.gold = 3e7;
+        if (foe.cnt[UT.WARSHIP] < 2) Q.ship(foe, k % 2 ? 118 : 160, 118, k % 3 === 1 ? 1 : 0);
+        Q.fire(foe, UT.CRUISE, k % 2 ? 210 : 92, 30); if (k % 3 === 2) Q.fire(foe, UT.ATOM, 150, 26); if (k % 2) Q.fire(me, UT.BOMBER, 170, 176);
+        const sub = me.units.find(function (u) { return u.active && u.type === UT.WARSHIP && u.cls === 2; });
+        if (sub && k % 2 === 0) g.launch(me, UT.CRUISE, sub, 172 * g.W + 110); else if (!sub) Q.ship(me, 176, 84, 2);
+      }]
+    },
+    {
       n: 258, date: '25.12.2026', title: 'Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo', lang: true, pixel: true,
       text: 'Jede Stadt sieht jetzt anders aus: Ihre Strassen drehen und biegen sich mit Küste, Fluss und Hang, und kleine Orte haben keine Autos mehr. Flugzeuge und Drohnen fliegen Kurven, starten vom Katapult und landen im Anflug auf dem Schrägdeck. Raketen steigen genau aus dem Rohr, dessen Deckel aufgeht, oder vom Fahrzeug. Weit weg sind Handelsschiffe nur noch Punkte und Kriegsschiffe einfache Zeichen: Zoome heraus und wieder nah heran.',
       map: STRAIT,

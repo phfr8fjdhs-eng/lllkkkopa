@@ -366,13 +366,6 @@
     let cv = document.createElement('canvas'); cv.width = 96; cv.height = 32; let c = cv.getContext('2d');
     for (const [w, a, q] of [[15, 0.35, '#ff8a2a'], [10, 0.7, '#ffb84e'], [5, 1, '#fff6d8']]) { c.beginPath(); c.moveTo(94, 16 - w * 0.55); c.quadraticCurveTo(94 - w * 3, 16 - w, 94 - w * 5.8, 16); c.quadraticCurveTo(94 - w * 3, 16 + w, 94, 16 + w * 0.55); c.closePath(); c.fillStyle = css(hex(q), a); c.fill(); }
     SOFT.flame = cv;
-    // the wake: two arms of foam spreading aft and churned water between
-    cv = document.createElement('canvas'); cv.width = 192; cv.height = 72; c = cv.getContext('2d');
-    for (let i = 0; i < 260; i++) {
-      const t = rnd(7, i), s = i % 3 === 0 ? 0 : i % 2 ? 1 : -1, x = 190 - t * 184, y = 36 + s * (4 + t * 24) + (rnd(8, i) - 0.5) * (5 + t * 8) * (s ? 1 : 0.9), r = 1.4 + rnd(9, i) * 2.6;
-      disc(c, x, y, r, 'rgba(236,246,250,' + (0.34 * (1 - t) * (s ? 1 : 0.8)).toFixed(3) + ')');
-    }
-    SOFT.wake = cv;
   }
   function soft(ctx, name, x, y, r, al) {
     if (al <= 0.01 || r <= 0.2) return;
@@ -380,10 +373,35 @@
   }
   // ---------------------------------------------------------------- ships
   // lengths in tiles of OpenFront's map, and the least in screen pixels (far out: small and plain)
-  const LEN = { boat: 1.9, trade0: 2.7, trade1: 3, trade2: 3.8, war0: 3.3, war1: 4.3, war2: 2.8, war3: 6, war4: 3.4, war5: 3.2 };
-  const MIN = { boat: 9, trade0: 7, trade1: 8, trade2: 9.5, war0: 17, war1: 21, war2: 16, war3: 23, war4: 17, war5: 17 };   // (as long as the signs, src/06p_rework.js)
+  // (25.12.2026: in proportion as the real ones, evened a little so that a boat is still seen: a carrier 333 m, a
+  // battleship 270, a cruiser 173, a submarine 170, a destroyer 155, a radar ship 163, merchants 110, 190 and 300)
+  const LEN = { boat: 1.7, trade0: 2.6, trade1: 3.5, trade2: 4.7, war0: 3.3, war1: 5.1, war2: 3.4, war3: 6, war4: 3.6, war5: 3.4 };
+  const MIN = { boat: 9, trade0: 7, trade1: 8, trade2: 9.5, war0: 16, war1: 22, war2: 15, war3: 26, war4: 17, war5: 16 };   // (as long as the signs, src/06p_rework.js)
   R.len = function (kind, zz) { return Math.max(MIN[kind] || 12, (LEN[kind] || 3) * zz); };
   R.kind = function (u) { return u.type === UT.WARSHIP ? 'war' + (u.cls || 0) : u.type === UT.TRADE ? 'trade' + (u.kind || 0) : 'boat'; };
+  // The wake (25.12.2026, Lenno: «the steam behind them is a bit annoying»): no foam any more, only a calm light
+  // streak behind the stern and the two thin waves of the bow, on the way the ship has come, fading out
+  const WK = { x: 0, y: 0 };
+  function wake(ctx, g, u, x, y, a, L, zz, al) {
+    if (al < 0.04 || !G.Fahrt) return;
+    const z = zz / (g.S || 1), n = 9, l0 = -0.3 * L, l1 = Math.min(1.7 * L, G.Fahrt.reach(u) * z), b = L * 0.075, g0 = ctx.globalAlpha; let px = 0, py = 0, qx = 0, qy = 0;
+    if (l1 < 0.5 * L) return;
+    // turning on the spot or just put about: the water it came through no longer lies astern, no wake then
+    if (G.Fahrt.behind(u, 0.55 * L / z, WK)) al *= 1 - within((Math.hypot((WK.x - u.vx) * z + Math.cos(a) * 0.55 * L, (WK.y - u.vy) * z + Math.sin(a) * 0.55 * L) / L - 0.12) / 0.2, 0, 1);
+    if (al < 0.04) return; ctx.lineCap = 'butt'; ctx.strokeStyle = '#e4f3f8';
+    for (let i = 0; i <= n; i++) {
+      const d = l0 + (l1 - l0) * i / n; let X = x - Math.cos(a) * d, Y = y - Math.sin(a) * d;
+      if (d > 0.3 * L) { if (!G.Fahrt.behind(u, d / z, WK)) break; const w = within((d / L - 0.3) / 0.3, 0, 1); X += (x + (WK.x - u.vx) * z - X) * w; Y += (y + (WK.y - u.vy) * z - Y) * w; }
+      if (i) {
+        const dx = px - X, dy = py - Y, q = Math.hypot(dx, dy) || 1, o = b * (0.7 + 1.2 * (d / L + 0.3)), nx = -dy / q * o, ny = dx / q * o, f = 1 - i / (n + 1);
+        if (i > 1) { ctx.globalAlpha = 0.34 * al * f * f; ctx.lineWidth = Math.max(0.7, L * 0.016); ctx.beginPath(); ctx.moveTo(px + qx, py + qy); ctx.lineTo(X + nx, Y + ny); ctx.moveTo(px - qx, py - qy); ctx.lineTo(X - nx, Y - ny); ctx.stroke(); }
+        if (d > 0.42 * L) { ctx.globalAlpha = 0.22 * al * f * Math.min(1, (1 - i / n) * 3 + 0.08); ctx.lineWidth = b * (1 + 0.5 * d / L); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(X, Y); ctx.stroke(); }
+        qx = nx; qy = ny;
+      }
+      px = X; py = Y;
+    }
+    ctx.globalAlpha = g0;
+  }
   const SURF = new WeakMap();   // a submarine: how far it has come up (0 dived, 1 at the surface) and when that was worked out
   // a ship at (x, y) heading a; h: the player at the screen
   R.ship = function (ctx, g, u, x, y, a, zz, dpr, now) {
@@ -394,16 +412,14 @@
     if (kind === 'war2') {
       const want = u.shown > g.ticks || u.repair || !run ? 1 : 0; let s = SURF.get(u);
       if (!s) { s = { v: want, t: now }; SURF.set(u, s); }
-      const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1400) : Math.max(0, s.v - dt / 2200); up = s.v;
+      const dt = within(now - s.t, 0, 100); s.t = now; s.v = want > s.v ? Math.min(1, s.v + dt / 1000) : Math.max(0, s.v - dt / 2200); up = s.v;
       if (near && up > 0.02 && up < 0.98) { const q = Math.sin(Math.PI * up); soft(ctx, 'foam', x, y, L * (0.5 + 0.25 * up), 0.75 * q); for (let i = 0; i < 7; i++) soft(ctx, 'white' + i % 3, x + Math.cos(a) * L * (rnd(u.id, i) - 0.5) * 0.9 + (rnd(i, 3) - 0.5) * L * 0.16, y + Math.sin(a) * L * (rnd(u.id, i) - 0.5) * 0.9, L * 0.07 * (1 + rnd(i, now >> 7)), 0.5 * q); }
     }
-    if (run && L > 13 && up > 0.1) {   // the wake
-      const wl = L * 1.7, sc = wl / 192; ctx.globalAlpha = (near ? 0.9 : 0.55) * up; put(ctx, SOFT.wake, sc, x - Math.cos(a) * (L * 0.38 + wl * 0.5 - L * 0.3), y - Math.sin(a) * (L * 0.38 + wl * 0.5 - L * 0.3), a, dpr);
-    }
-    const bob = near ? Math.sin(now / 900 + u.id) * 0.012 : 0, p = u.owner;
+    if (L > 13 && up > 0.1) wake(ctx, g, u, x, y, a, L, zz, (near ? 1 : 0.6) * up * (G.Fahrt ? G.Fahrt.speed(u) : run ? 1 : 0));
+    const p = u.owner;
     if (up < 1) { ctx.globalAlpha = 0.42 * (1 - up); show(ctx, kind, p, x, y, L, a, dpr, 2); ctx.globalAlpha = 0.3 + 0.7 * up; }
     else { ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.025 + 0.6, y + L * 0.035 + 0.8, L, a, dpr, 1); ctx.globalAlpha = 1; }
-    show(ctx, kind, p, x, y, L * (1 + bob), a, dpr);
+    show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
     // the jets waiting on the carrier's deck, as many as could start now
     if (kind === 'war3' && L > 34 && u.ready) {
@@ -415,7 +431,7 @@
   };
   // ---------------------------------------------------------------- planes
   const PL = { len: {}, min: {}, art: {} };
-  for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.9, 10], [UT.BOMBER, 'bomber', 4, 17], [UT.STEALTH, 'stealth', 2.3, 11], [UT.RECON, 'recon', 1.9, 10], [UT.CARGO, 'cargo', 3.8, 15]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
+  for (const [t, k, l, m] of [[UT.FIGHTER, 'fighter', 1.5, 10], [UT.BOMBER, 'bomber', 3.3, 17], [UT.STEALTH, 'stealth', 2, 11], [UT.RECON, 'recon', 1.5, 10], [UT.CARGO, 'cargo', 3.5, 15]]) { PL.art[t] = k; PL.len[t] = l; PL.min[t] = m; }
   // u at (x, y) as fl says (G.Flug.plane); z: pixels per field
   R.plane = function (ctx, g, u, x, y, fl, zz, dpr, now, z) {
     soften();
@@ -437,12 +453,38 @@
     }
     if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
     ctx.globalAlpha = 1; show(ctx, kind, u.owner, x, y, L, a, dpr);
-    // over the target the bays open: a stick of bombs falls behind the plane
-    if (kind === 'bomber' && u.leg === 0 && left < 9 && L > 22) for (let i = 0; i < 6; i++) { const t = (9 - left) / 9 * 1.5 - i * 0.15; if (t <= 0 || t >= 1) continue; const b = L * 0.1 * (1 - 0.55 * t), X = x - ca * L * (0.05 + 0.7 * t) + L * 0.2 * t, Y = y - sa * L * (0.05 + 0.7 * t) + L * 0.3 * t; ctx.globalAlpha = 0.9; ctx.strokeStyle = '#1d242c'; ctx.lineCap = 'round'; ctx.lineWidth = b * 0.34; ctx.beginPath(); ctx.moveTo(X - ca * b * 0.5, Y - sa * b * 0.5); ctx.lineTo(X + ca * b * 0.5, Y + sa * b * 0.5); ctx.stroke(); ctx.lineCap = 'butt'; }
+    // over the target the bays open: a stick of bombs (below)
+    if (kind === 'bomber' && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
+    if (fl.gun && L > 14) {   // a fighter behind its missile: bursts from its cannon
+      const dx = (fl.gun.x - fl.x) * z, dy = (fl.gun.y - fl.y) * z, d = Math.hypot(dx, dy) || 1, tx = dx / d, ty = dy / d, on = ((now / 260) | 0) % 3 !== 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe7a6'; ctx.lineWidth = within(L * 0.03, 1, 2);
+      if (on) { for (let i = 0; i < 4; i++) { const q = (now / 170 + i / 4) % 1, p0 = L * 0.5 + (d - L * 0.5) * q, l = Math.min(L * 0.16, d - p0); if (l <= 0) continue; ctx.globalAlpha = 0.95 * (1 - q * 0.5); ctx.beginPath(); ctx.moveTo(x + tx * p0, y + ty * p0); ctx.lineTo(x + tx * (p0 + l), y + ty * (p0 + l)); ctx.stroke(); } soft(ctx, 'glow', x + tx * L * 0.5, y + ty * L * 0.5, L * 0.14, 0.8); }
+      ctx.lineCap = 'butt';
+    }
     // position lights
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
     ctx.globalAlpha = 1;
   };
+  // A bomber's stick of bombs (25.12.2026, Lenno: «the dropped ones cleaner»), t seconds from when the simulation
+  // hits: each leaves the plane, falls along with it and gets smaller, its shadow runs in from the side and meets it
+  // on the ground; there a small blast, one after the other along the flight. o: { h heading, v fields a second, L the plane }
+  const DROP = new Map(), BN = 7, BF = 1.25, BD = 0.13;
+  R.stick = function (x, y, now) { const o = DROP.get(x + ',' + y); return o && now - o.at < 4000 ? o : null; };
+  R.bombs = function (ctx, x, y, o, z, t, R0, al, seed, zz) {
+    const c = Math.cos(o.h), s = Math.sin(o.h), sp = R0 * 0.27, L = o.L;
+    for (let i = 0; i < BN; i++) {
+      const hit = i * BD, sd = (i % 2 ? 1 : -1) * R0 * 0.05, l = (i - (BN - 1) / 2) * sp, X = x + c * l - s * sd, Y = y + s * l + c * sd, q = (t - hit + BF) / BF;
+      if (q >= 1) { const k = (t - hit) / 1.35; if (k < 1) blast(ctx, X, Y, within(R0 * 0.2, 2.4, 30) * al, k, seed + i, zz > 6 ? 5 : 0, false); continue; }
+      if (q <= 0 || !L) continue;
+      const pl = o.v * z * (hit - BF), e = q * (1 - 0.15 * q * (1 - q)), bx = x + c * pl, by = y + s * pl, px = bx + (X - bx) * e, py = by + (Y - by) * e, h = 1 - q * q, b = Math.max(3, L * 0.13) * (0.72 + 0.28 * h), a = al * Math.min(1, q * 8);
+      ctx.globalAlpha = 0.3 * a; bomb(ctx, px + L * 0.34 * h + 1, py + L * 0.48 * h + 1, c, s, b * 0.9, true); ctx.globalAlpha = a; bomb(ctx, px, py, c, s, b, false);
+    }
+    ctx.globalAlpha = 1;
+  };
+  function bomb(ctx, x, y, c, s, l, dark) {
+    const w = l * 0.17, P = function (u, v) { ctx.lineTo(x + c * u * l - s * v * w, y + s * u * l + c * v * w); };
+    ctx.fillStyle = dark ? '#10141c' : '#3d4636'; ctx.beginPath(); P(0.5, 0); P(0.3, 1); P(-0.15, 1); P(-0.36, 0.4); P(-0.5, 1.5); P(-0.5, -1.5); P(-0.36, -0.4); P(-0.15, -1); P(0.3, -1); ctx.closePath(); ctx.fill();
+    if (dark || l < 5) return; ctx.fillStyle = '#7d8a68'; ctx.beginPath(); P(0.4, -0.3); P(0.28, -0.8); P(-0.15, -0.8); P(-0.15, -0.2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e2b93b'; ctx.beginPath(); P(0.26, 1); P(0.18, 1); P(0.18, -1); P(0.26, -1); ctx.closePath(); ctx.fill();
+  }
   // for one that has just landed: its length, and only its picture
   R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
   R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, PL.art[u.type] || 'fighter', u.owner, x, y, L, a, dpr); };
@@ -636,18 +678,26 @@
   }
   R.blast = blast;
   R.splash = function (ctx, x, y, r, k) { soften(); ctx.imageSmoothingEnabled = true; soft(ctx, 'foam', x, y, r * (0.5 + 1.1 * k), 0.8 * (1 - k)); const h = Math.sin(Math.PI * Math.min(1, k * 1.25)); for (let i = 0; i < 3; i++) soft(ctx, 'white' + i, x + (i - 1) * r * 0.16, y - r * h * (0.4 + 0.5 * i), r * (0.42 - i * 0.07), 0.8 * h * (1 - k)); ctx.globalAlpha = 1; };
-  // a ship going down: a hit, a second blast, the hull breaks and sinks, foam and oil stay for a moment
-  R.shipBoom = function (ctx, x, y, a, zz, k, seed, dpr) {
-    soften(); const L = Math.max(11, 3.2 * zz), r = L * 0.42;
-    if (L > 20) {
-      const t = within(k / 0.8, 0, 1), e = pic('war0', null, L * dpr), im = shadowOf(e), sc = L / e.L, half = im.width / 2;
-      soft(ctx, 'foam', x, y, L * (0.4 + 0.25 * t), 0.4 * (1 - k));
-      ctx.imageSmoothingEnabled = true;
-      for (const s of [1, -1]) { const b = a + s * 0.35 * t, c = Math.cos(b), n = Math.sin(b), q = sc * dpr * (1 - 0.2 * t); ctx.globalAlpha = 0.85 * (1 - t) * (1 - t * 0.4); ctx.setTransform(c * q, n * q, -n * q, c * q, (x + Math.cos(a) * s * L * 0.07 * t) * dpr, (y + Math.sin(a) * s * L * 0.07 * t) * dpr); ctx.drawImage(im, s > 0 ? half : 0, 0, half, im.height, s > 0 ? 0 : -half, -im.height / 2, half, im.height); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // A ship going down (s: the ship as it was shown, or none): the hit, the magazine a moment later, the hull breaks
+  // in two, both ends list and slide under, burning oil and foam stay a while
+  R.shipBoom = function (ctx, x, y, a, zz, k, seed, dpr, s) {
+    soften(); const kind = s ? R.kind(s) : 'war0', L = s ? R.len(kind, zz) : Math.max(11, 3.2 * zz), r = Math.max(L * 0.3, 0.75 * zz), ca = Math.cos(a), sa = Math.sin(a), big = L > 20;
+    const at = function (d, w) { return [x + ca * d * L - sa * (w || 0) * L, y + sa * d * L + ca * (w || 0) * L]; };
+    if (big) {
+      soft(ctx, 'foam', x, y, L * (0.3 + 0.25 * k), 0.26 * Math.min(1, k * 6) * (1 - k));
+      const o = within((k - 0.1) / 0.2, 0, 1) * (1 - within((k - 0.75) / 0.25, 0, 1));   // the oil
+      for (let i = 0; i < 4; i++) { const q = at((rnd(seed, i) - 0.5) * 0.7, (rnd(seed, i + 7) - 0.5) * 0.2); soft(ctx, 'dark' + i % 3, q[0], q[1], L * (0.1 + 0.1 * k), 0.4 * o); }
+      const br = within((k - 0.14) / 0.5, 0, 1), e = br * br * (3 - 2 * br), sink = within((k - 0.24) / 0.5, 0, 1);
+      if (sink < 1) for (const h of [1, -1]) {   // both halves: apart, turned, smaller and paler as they go under
+        const b = a + h * 0.42 * e * (h > 0 ? 1 : 0.7), X = x + ca * h * L * 0.1 * e, Y = y + sa * h * L * 0.1 * e, c = Math.cos(b) * dpr, n = Math.sin(b) * dpr, l = L * (1 - 0.16 * sink);
+        ctx.save(); ctx.setTransform(c, n, -n, c, X * dpr, Y * dpr); ctx.beginPath(); if (br > 0) { ctx.moveTo(0, -L * 0.3); ctx.lineTo(h * L * 0.025, -L * 0.04); ctx.lineTo(-h * L * 0.012, L * 0.03); ctx.lineTo(0, L * 0.3); ctx.lineTo(h * L, L * 0.3); ctx.lineTo(h * L, -L * 0.3); } else ctx.rect(h > 0 ? 0 : -L, -L * 0.3, L, L * 0.6); ctx.clip(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = 1 - sink; show(ctx, kind, s ? s.owner : null, X, Y, l, b, dpr); ctx.globalAlpha = 0.75 * sink * (1 - sink); show(ctx, kind, s ? s.owner : null, X, Y, l, b, dpr, 2); ctx.restore();
+      }
+      for (let i = 0; i < 5; i++) { const t = (k * 3 + i * 0.2) % 1, q = at((rnd(seed, i + 20) - 0.5) * 0.5, (rnd(seed, i + 30) - 0.5) * 0.12), f = o * (0.6 + 0.4 * rnd(i, (k * 60) | 0)); soft(ctx, 'fire' + i % 3, q[0], q[1], L * 0.07 * f, 0.7 * f); soft(ctx, 'dark' + i % 3, q[0] + L * 0.1 * t, q[1] - L * 0.3 * t, L * (0.05 + 0.1 * t), 0.45 * o * (1 - t)); }
     }
-    if (k < 0.7) blast(ctx, x, y, r, k / 0.7, seed, L > 20 ? 9 : 0, true);
-    if (k > 0.12 && k < 0.75 && L > 20) blast(ctx, x - Math.cos(a) * L * 0.25, y - Math.sin(a) * L * 0.25, r * 0.7, (k - 0.12) / 0.63, seed + 5, 5, false);
+    if (k < 0.45) { const q = at(0.1); blast(ctx, q[0], q[1], r * 0.8, k / 0.45, seed, big ? 8 : 0, true); }
+    if (k > 0.12 && k < 0.72) { const q = at(-0.05); blast(ctx, q[0], q[1], r * (kind === 'war1' || kind === 'war3' ? 1.5 : 1.15), (k - 0.12) / 0.6, seed + 5, big ? 14 : 0, false); }
+    if (big && k > 0.3 && k < 0.7) { const q = at(-0.3); blast(ctx, q[0], q[1], r * 0.6, (k - 0.3) / 0.4, seed + 9, 5, false); }
     ctx.globalAlpha = 1;
   };
   // an atom or hydrogen bomb: flash, fireball, the pressure wave over the ground, the stem and the rolling cap

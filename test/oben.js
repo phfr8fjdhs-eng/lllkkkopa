@@ -35,6 +35,14 @@ for (const lie of [(u, v) => v > 9 + u * 0.3, (u, v) => Math.abs(u - v * 0.4) < 
   check(name, () => O.build('city', s, o).p, false); const c = O.build('city', s, o); if (s < 6 && c.meta.cars.length) bad.push(name + ': Autos in einem kleinen Ort');
   const r = O.rim(s, o); if (r.some((v) => !(v >= 8 && v <= R[s] * O.SP + 24))) bad.push(name + ': Rand ' + r);
 }
+// every place in the open land, in a wood and by the sea, turned, mirrored and in its own shape (seed); a port says where
+// ships may lie (berths) and has none painted of its own
+{ const n = 60, w = 2 * n + 1, wood = new Uint8Array(w * w).fill(1), sea = new Uint8Array(w * w), hn = 15, hw = 31; for (let v = -n; v <= n; v++) for (let u = -n; u <= n; u++) if (v > 14) sea[(v + n) * w + u + n] = 1;
+  for (const k of Object.keys(O.SIZE)) if (k !== 'site') for (const s of [0, 3, 6, 9]) for (const [seed, lie] of [[11, 0], [12, 1], [13, 2], [14, 1], [15, 2]]) {
+    const o = { type: seed % 3, seed: seed, mid: seed % 2, dir: k === 'port' && lie < 2 ? seed % 4 : 0, reach: 130, land: { wet: lie === 2 ? { R: n, m: sea } : null, wood: lie === 1 ? { R: n, m: wood, col: 0x3b6747 } : null, H: { n: hn, d: 4, h: new Float32Array(hw * hw) }, col: 0x7d8a4a } };
+    check(k + ' ' + s + ' im Gelände ' + seed, () => O.build(k, s, o).p, false); if (k === 'port' && s > 3 && !O.build(k, s, o).meta.berths) bad.push(k + ' ' + s + ': keine Liegeplätze');
+  }
+}
 for (const k of Object.keys(O.UNITS)) { let ok = true; try { O.unit(k, 0); } catch (e) { ok = false; } if (!ok) { if (k !== 'dozer') bad.push(k + ': kein Bild'); continue; } for (const a of [0, 0.7, 2.4, 4.1]) check(k + ' ' + a, () => O.unit(k, a, true), a === 0, false); }
 for (const k of Object.keys(O.SMALL)) for (const a of [0, 0.7, 3.9]) check(k + ' ' + a, () => O.small(k, a, k === 'tel' || k === 'silo' ? 0.5 : undefined), false);
 // smaller: the same middle, the same mean colour

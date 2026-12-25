@@ -4,6 +4,19 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Rework: Schienen, Häfen, Farben (26.12.2026, Szenen 259 und 260, nur Pixel-Version)
+Lennos Rückmeldung nach dem Testen: Die Schienen gehen nicht dorthin, wo die Vorschau sie zeigt, und unter dem Wasser durch; Bahnhöfe und Züge zu gross; kleine Städte auf einem Feld zu grün; Gebäude zu eckig, der Hafen nur ein Betonrand; im Hafen U-Boote, die man nicht hat; Handelsflugzeuge starten seitwärts.
+- **Schienen** (neu `src/06s_schiene.js`): Gezeichnet wird genau der Weg des Spiels, mit runden Kurven. Vorher suchte die Anzeige eine eigene, vereinfachte Linie. Die Vorschau (`plan`) rechnet wie `rebuildRails`. Liegt Wasser unter dem Gleis (Meer oder gezeichneter Fluss), steht dort eine Brücke; der Fluss wird nicht mehr verschoben.
+- **Bahnhöfe und Züge** etwa halb so gross, Halle nach Stufe der Stadt. Der Zug fährt ohne Halt unter das Dach und verschwindet dort; kein Abstellen mehr am Bahnsteig.
+- **Farben**: Boden, Rasen und Bäume im Bild eines Orts sind durchscheinend und bekommen die Tönung des Landes (`finish`, `fill`). Dörfer haben Gärten statt einer runden grünen Scheibe.
+- **Ränder**: Betonplätze mit abgebrochenen Ecken, Gras und Rissen (`apron`), Zaun rundum mit Tor an der Strasse (`fence`), am Meer Strand mit Dünengras, Steinen und Booten (`shore`). In Wald eine Lichtung mit unregelmässigem Rand.
+- **Hafen**: Es liegt nur, was der Besitzer hat, und zwar im eigenen Hafen, der dem Schiff am nächsten ist (`fleetOf`). Bei Fremden keine U-Boote, und nichts, was der Nebel verdeckt.
+- **Flugzeuge**: längeres Rollen auf der Piste, dann eine kurze Kurve, auch die Frachtflugzeuge.
+- **Schiffe** (neu `src/06r_fahrt.js`): Der Weg wird einmal geglättet, nie über Land; der Bug dreht mit fester Trägheit, kein Schaukeln, ruhiges Kielwasser, Grössen im Verhältnis (Träger, Schlachtschiff, Zerstörer).
+- **Grüner Kreis** am Ort des Einschlags, wenn eine eigene oder verbündete Abwehr die Rakete gerade abfängt (`GREEN` in `06_view.js`).
+- **Jeder Ort eigen**: Lage im Gelände, Spiegelung, Drehung und Zwischenstufen aus dem Startwert des Orts.
+- Neue Tests `test/schiene.js` und `test/fahrt.js`, `test/oben.js` mit Orten im Wald und am Meer.
+
 ## Rework: Städte im Gelände, Kurven, Raketen aus dem Silo, Zeichen von weitem (25.12.2026, Szene 258, nur Pixel-Version)
 Lennos Rückmeldung zum Rework: kleine Städte ohne Autos und besser ins Gelände eingearbeitet, nicht immer gleich; Schiffe von weitem wieder wie auf dem Radar, Handelsschiffe als Punkte; Raketen genau aus dem Silo; Drohne und Bomber mit Kurve statt 180°, auf dem Träger sauber landen und schöner starten.
 - **Städte**: Jede ist eigen. Das Strassennetz dreht und biegt sich mit Ufer, Fluss oder Höhenlinien (`lieOf`), lässt steile Hänge und Wasser frei, führt Hauptstrassen als Brücke über Flüsse, und der Boden nimmt die Farbe der Umgebung an. Autos erst ab Bildstufe 6 (Stufe 30). `townSite` liefert dazu Höhen und Farbe.
