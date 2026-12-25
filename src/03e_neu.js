@@ -229,7 +229,7 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 272, date: '25.12.2026', title: 'Pixel-Version: Die Grenze läuft über Flüsse durch', lang: true, pixel: true, zellen: true, fog: false,
+      n: 273, date: '25.12.2026', title: 'Pixel-Version: Die Grenze läuft über Flüsse durch', lang: true, pixel: true, zellen: true, fog: false,
       text: 'Bisher lag der Fluss über der Grenze, und sie hatte dort eine Lücke. Jetzt läuft die Grenze über jeden Fluss durch, im Farbstreifen daneben schimmert das Wasser noch leicht durch. Ein Fluss bremst Angriffe wie bisher. Zoome auf die Stelle, wo der Fluss die Grenze kreuzt.',
       map: { w: SAMPLE.w, h: SAMPLE.h, rough: 2, seed: 1163, paint: samplePaint, shapes: [rect(0, 0, 60, 27), rect(0, 0, 30, 29), circ(40, 26, 5, 0), circ(56, 29, 5)] },
       me: { x: 12, y: 18, box: [0, 0, 24, 36], troops: 20000, gold: 1000000 },

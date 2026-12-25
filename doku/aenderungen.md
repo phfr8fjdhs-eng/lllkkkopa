@@ -4,7 +4,7 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Grenze über Flüssen (25.12.2026, Szene 272, nur Pixel-Version)
+## Grenze über Flüssen (25.12.2026, Szene 273, nur Pixel-Version)
 Blackout: «Die Flüsse gehen über die Grenze drüber, das sollte egal sein.»
 - **Ursache:** Die Überlagerung (Grenzen, Farbstreifen) liess jeden Bildpunkt eines Flusses aus (Maske 3 und 5). Nah und mittel hatte die Grenze dort eine Lücke. Weit weg lief sie schon durch.
 - **Jetzt:** Die Linien laufen über Flüsse durch, der Farbstreifen daneben mit 60 % (`RIVA`), damit das Wasser durchschimmert. Weiter weg von der Grenze bleibt der Fluss wie bisher. In beiden Wegen gleich: `overlay` in `src/06h_pixmap.js` und `FS_OVER` in `src/06j_pixworld.js`.
