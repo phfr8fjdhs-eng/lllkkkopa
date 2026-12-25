@@ -498,8 +498,8 @@
     return out;
   }
 
-  // Flags: only in the pixel version, drawn by src/06v_flaggen.js. Emoji flags look different on every device and cheapen the map.
-  function flagOf(iso) { return G.Flaggen ? G.Flaggen.html(iso) : ''; }
+  // Flags: only in the pixel version with «Rework», drawn by src/06v_flaggen.js. Emoji flags look different on every device and cheapen the map.
+  function flagOf(iso) { return G.Flaggen && G.Rework && G.Rework.on ? G.Flaggen.html(iso) : ''; }
   G.flagOf = flagOf;
 
   const SEA_RGB = [0x45, 0x6f, 0x95];
@@ -999,7 +999,7 @@
     const h = this.game && this.game.human;
     if (p === h) {
       // (25.12.2026, pixel version: a matt light tone of the own colour instead of white: «the borders glow like neon»)
-      if (G.VARIANT === 'pixel') p.c32b = pack(Math.round(p.r + (255 - p.r) * 0.5), Math.round(p.g + (255 - p.g) * 0.5), Math.round(p.b + (255 - p.b) * 0.5)); else
+      if (G.Rework && G.Rework.on) p.c32b = pack(Math.round(p.r + (255 - p.r) * 0.5), Math.round(p.g + (255 - p.g) * 0.5), Math.round(p.b + (255 - p.b) * 0.5)); else
       p.c32b = pack(240, 240, 240);
       p.c32l = pack(Math.round(p.r * 0.5), Math.round(p.g * 0.5), Math.round(p.b * 0.5));
       return;
@@ -1025,6 +1025,7 @@
     const g = this.game, h = g && g.human;
     if (!h) return;
     const seen = this.allySeen || (this.allySeen = new Set()), changed = [];
+    { const rw = !!(G.Rework && G.Rework.on); if (this.rwSeen !== rw) { if (this.rwSeen !== undefined) changed.push(h.id); this.rwSeen = rw; } }   // the switch «Rework»: the own rim matt or white
     for (const id of h.allies.keys()) if (!seen.has(id)) { seen.add(id); changed.push(id); }
     for (const id of Array.from(seen)) if (!h.allies.has(id)) { seen.delete(id); changed.push(id); }
     if (!changed.length) return;
@@ -1298,7 +1299,7 @@
     // from one end of a realm to the other when two are nearly alike. So a name stays where it is as long as
     // it still fits there and the new place is not clearly better (a third larger), and then at most every
     // NM_MOVE ticks; its size too changes only by steps worth seeing (12 %).
-    if (PIXV && p.nameSize > 0 && p.nameT !== undefined) {
+    if (RL && p.nameSize > 0 && p.nameT !== undefined) {
       const s0 = p.nameSize, far = Math.hypot(nx - p.nameX, ny - p.nameY) > s0 * 0.8;
       let keep = 0;
       for (const f of [1.25, 1, 0.85, 0.7]) if (fits(p.nameX, p.nameY, s0 * f)) { keep = s0 * f; break; }
@@ -1773,7 +1774,7 @@
     const gh = this.ghost && this.ghost.tile >= 0 && this.ghost.type <= UT.CLOAK ? this.ghost : null;
     const reachOf = function (u) {
       if (u.type === UT.DEFENSE) return g.R.defense;
-      if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : PIXV ? samRing(g, u) : g.samRange(u);
+      if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
       if (u.type === UT.CLOAK) return g.R.cloak;
       if (u.type === UT.FACTORY) return g.R.rail;
@@ -1872,7 +1873,7 @@
       ringStroke(ctx, false);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
-    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.lang && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
+    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && g.has(h, 'luft2')) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
     // the buildings a picked or placed cloaking tower hides get a dashed ring
     if ((sel && sel.type === UT.CLOAK) || (gh && gh.type === UT.CLOAK)) {
@@ -2020,7 +2021,7 @@
       if (!bad && g.bahn !== undefined && G.isStation(t)) this.railPreview(ctx, g, z, ox, oy, gh);
       // what the building would cover: a defence post its stretch of border, an air defence its sky,
       // a cloaking tower the few buildings around it that it hides
-      const reach = t === UT.DEFENSE ? R.defense : PIXV && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : PIXV && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
+      const reach = t === UT.DEFENSE ? R.defense : RL && (t === UT.SAM || t === 4.5) ? samRing(g, { level: 1, cls: t === 4.5 ? 1 : 0, owner: h }) : RL && t === 4.7 ? g.radarRange({ level: 1, owner: h }) : t === UT.SAM ? g.samRange({ level: 1 }) : t === UT.CLOAK ? R.cloak : t === UT.PORT && g.hafen ? G.HAFEN.ships[0].range * g.S * (g.reach || 1) : 0;
       if (reach && !bad) {
         ctx.beginPath(); ctx.arc(x, y, reach * z, 0, 6.2832);
         ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
@@ -5650,7 +5651,7 @@
   View.prototype.drawIncoming = function (ctx, g, z, ox, oy, alpha, now) {
     const h = g.human;
     if (!h || !g.nukes.length) return;
-    let threat = false; const by = PIXV ? new Map() : null;   // by: whose weapons are coming, and which
+    let threat = false; const by = RL ? new Map() : null;   // by: whose weapons are coming, and which
     for (const u of g.nukes) {
       if (!u.active || u.owner === h || g.friendly(u.owner, h) || u.type === UT.LASER) continue;
       if (u.tid === h.id || g.owner[u.dy * g.W + u.dx] === h.id) { threat = true; if (!by) break; let s = by.get(u.owner); if (!s) by.set(u.owner, s = []); const t = u.type === UT.MIRV ? UT.WARHEAD : u.type; if (s.indexOf(t) < 0) s.push(t); }
@@ -7172,7 +7173,7 @@
       if (only && rel !== only) continue;
       const x = (u.x + 0.5) * z + ox, y = (u.y + 0.5) * z + oy; let r = g.samRange(u) * z;
       if (x < -r || y < -r || x > this.cw + r || y > this.ch + r) continue;
-      if (PIXV) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
+      if (RL) {   // only against what flies now (by: a list per attacker, his research counts) or is being aimed (a weapon)
         if (by instanceof Map) { r = 0; for (const e of by) r = Math.max(r, samRing(g, u, e[0], e[1]) * z); if (!r) continue; }
         else if (by === undefined || rel !== 'enemy' || !(r = g.samReach(u, by, h) * z)) continue;
       }
@@ -7200,7 +7201,7 @@
         const q = i / n, gx = a.silo.x + (ax - a.silo.x) * q, gy = a.silo.y + (ay - a.silo.y) * q;
         let danger = false;
         if (a.type !== UT.MIRV) for (const u of hostile) {
-          const sr = PIXV ? g.samReach(u, a.type, h) : g.samRange(u) * (a.type === UT.CRUISE ? 0.5 : 1);
+          const sr = RL ? g.samReach(u, a.type, h) : g.samRange(u) * (a.type === UT.CRUISE ? 0.5 : 1);
           if ((gx - u.x) * (gx - u.x) + (gy - u.y) * (gy - u.y) <= sr * sr) { danger = true; break; }
         }
         pts.push([sx + (tx - sx) * q, sy + (ty - sy) * q - Math.sin(Math.PI * q) * lift]);

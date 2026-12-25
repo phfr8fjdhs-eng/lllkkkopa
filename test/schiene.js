@@ -5,7 +5,7 @@
 // die Züge fahren auf dem Gleis. Mit Ordner: ein Bild davon.
 'use strict';
 const { chromium } = require('playwright'), path = require('path');
-const dir = process.argv[2], page = 'file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&karte=erde';
+const dir = process.argv[2], page = 'file://' + path.join(__dirname, '..', 'build', 'pixel.html') + '?worker=0&karte=erde&rework=1';
 (async () => {
   const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 1200, height: 800 } })).newPage(), er = [];
   p.on('pageerror', (e) => er.push(String(e.stack || e)));

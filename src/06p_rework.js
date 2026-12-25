@@ -13,14 +13,17 @@
   const W = G.Rework = Object.create(R), UT = G.UT, TAU = Math.PI * 2, perf = performance;
   const LIMIT = 56e6, BUDGET = 4;   // bytes of pictures kept; ms per frame for new small ones
   const DIRS = 48;
-  W.on = true;
-  G.PIX_STYLE.rework = true;
+  W.on = false;   // (off until the settings or a game switch it on, src/07_ui.js)
+  G.PIX_STYLE.rework = false;
   // half sizes of the places in art pixels by the stages A to E of the landscape's plans (src/06h_pixmap.js yardPlan)
   { const r = G.PIX_STYLE.reworkR = {}, S = O.SIZE, at = [0, 2, 4, 7, 9]; for (const [k, n] of [['factory', 2], ['port', 3], ['defense', 4], ['sam0', 5], ['airfield', 6], ['silo', 7]]) r[n] = at.map(function (s) { const q = S[k][s]; return typeof q === 'number' ? [q / 4, q / 4, q / 4] : [q[0] / 4, q[1] / 4, q[2] / 4]; }); }
+  // the matt borders and stronger land colours of «Rework»; without it the numbers of 06c_pixel.js
+  const LOOK = { fillNear: 0.46, fillMid: 0.56, coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1 }, PLAIN = {};
+  for (const k in LOOK) PLAIN[k] = G.PIX_STYLE[k];
   W.near = false;   // the landscape with its places is on the screen (set by src/06_view.js)
   W.set = function (on) {
     on = !!on; if (W.on === on) return;
-    W.on = on; R.skin = on ? skin : null; G.PIX_STYLE.rework = on;
+    W.on = on; R.skin = on ? skin : null; G.PIX_STYLE.rework = on; Object.assign(G.PIX_STYLE, on ? LOOK : PLAIN);
     if (G.PixWorld && G.PixWorld.restyle) G.PixWorld.restyle();
   };
 
@@ -132,7 +135,7 @@
     blitTo(ctx, sh ? shadeOf(e) : e, x, y, U, dpr, a);
     return true;
   }
-  R.skin = skin;
+  R.skin = W.on ? skin : null;
   function thing(ctx, name, x, y, a, n, p, U, dpr, arg, flat) { const e = sprite(name, dirOf(a, n), n, p, Math.min(1, sizeFor(U * dpr)), arg, flat); if (e) { if (n > 1) blitTo(ctx, e, x, y, U, dpr, a); else blit(ctx, e, x, y, U, dpr); } return e; }
   // a puff: k 0 white, 1 grey, 2 dark, 3 fire; r in picture pixels
   function puff(ctx, x, y, r, al, k, U, dpr) { if (al <= 0.02) return; const g = ctx.globalAlpha; ctx.globalAlpha = g * Math.min(1, al); thing(ctx, 'pf' + k, x, y, 0, 1, null, U, dpr, Math.max(2, Math.round(r)), true); ctx.globalAlpha = g; }

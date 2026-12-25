@@ -516,7 +516,7 @@ Szene 158 (Reichweite der Flugzeuge, Hyperschall, Forschung, Radar).
 Kästchen auf dem Startbildschirm (`opts.allTech`): Alle menschlichen Spieler haben vom ersten Tick an jeden Schritt des Forschungsbaums erforscht, auch beide Seiten eines «oder». Zum Ausprobieren, wie «Unendlich Gold».
 
 ## Pixel-Version: Schiffe langsamer (15.12.2026)
-Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,45 des Tempos (bis 25.12.2026: 0,6), Handelsschiffe mit `G.LANG.pixTrade` = 0,75 (vorher unverändert). Dafür dürfen mehr Handelsschiffe zugleich fahren (`tradeMax`), damit das Einkommen etwa gleich bleibt.
+Nur in der Version «Langes Spiel – Pixel» (`opts.pixel`): Truppenboote und Kriegsschiffe fahren mit `G.LANG.pixSea` = 0,6 des Tempos. Mit dem Schalter «Rework» (`opts.rework`, zuerst aus) sind es `G.LANG.reSea` = 0,45 und für Handelsschiffe `G.LANG.reTrade` = 0,75. Dafür dürfen dann mehr Handelsschiffe zugleich fahren (`tradeMax`), damit das Einkommen etwa gleich bleibt.
 
 ## Angriffe auf Länder langsamer (15.12.2026, Plan 3 Schritt 1)
 Aus dem Playtest vom 14.12.2026 (`doku/plan-3-spielregeln.md`): Am Anfang breitet man sich aus, danach soll Land nicht mehr in Sekunden den Besitzer wechseln.

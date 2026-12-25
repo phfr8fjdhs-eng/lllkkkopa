@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Schalter «Rework» (25.12.2026, Szene 271)
+Lenno: «auf main, aber mit Schalter, damit er testen kann erstmal». Alles Neue der Szenen 254 bis 270 hängt an einem Schalter, zuerst **aus**.
+- **Wo:** Startbildschirm der Pixel-Version, «Aussehen und Schiffe»: «Wie bisher» oder «Rework (Test)». Auch in den Einstellungen; dort wechselt das Aussehen sofort, das Verhalten der Schiffe und Jäger erst im nächsten Spiel. Link zum Testen: `pixel.html?rework=1`.
+- **Aus:** Regeln und Bild wie vorher. Geprüft gegen den alten Stand: Prüfsumme ganzer Spiele gleich, Szenen der Pixel-Seite Bildpunkt für Bildpunkt gleich (`PIXEL=191,184 node test/pixgleich.js <worktree>`).
+- **Aufbau:** Anzeige `G.Rework.on`, Simulation `opts.rework` und `game.rework` (nur Langes Spiel; `test/schalter.js`). In einem Raum gilt die Wahl des Gastgebers für alle. Die Szenen ab 254 zeigen immer das Rework (`rework: true`).
+- **Nicht am Schalter:** weniger Rechenarbeit pro Bild und «Stücke 4×4», das im Langen Spiel fest an ist (kein eigener Schalter mehr).
+
 ## Schiffe, Flugzeuge, Raketen, Städte im Gelände (27.12.2026, Szenen 268 bis 270)
 Lennos Rückmeldung zur Runde davor: Zeichen auf der Karte und Kreise der Flugabwehr wieder wie vorher, die Bauleiste ohne Farbe; Schiffe fahren wirr und werden «wie an der Leine» gezogen; Schiffsraketen kommen irgendwo heraus und sind viel zu viele; Jäger und Kurven unsauber; Raketenstarts wachsen zu schnell. Dazu alles nochmals schöner.
 - **Zurückgenommen:** die farbigen Zeichen auf der Karte und die farbigen Kreise. Die neuen Umrisse gibt es nur noch in Bauleiste und Menü, schwarz-weiss.
@@ -76,7 +83,7 @@ Lenno: Namen wechseln zu oft den Platz, orange Blitze im Nebel, Schiffe zu gross
 - **Grenze matt**: eigene Farbe, 42 % zu Weiss, statt fast weiss; schmaleres und schwächeres Band (`FS_OVER` und `G.PixMap.overlay`, auch `c32b` der einfachen Karte).
 - **Namen**: bleiben am Platz, solange sie passen, und ziehen höchstens alle 8 s um, ausser der neue Platz ist ein Drittel grösser (`NM_MOVE`). Gemessen in Szene 250 über 400 Bilder: 6 statt 17 Wechsel. Glatte Schrift.
 - **Nebel**: Effekte weit ausserhalb der Sicht werden nicht gezeichnet, knapp daneben klein und blass (`fogFx`). Die eigenen und Atomexplosionen immer. Der orange Ring ist weg.
-- **Schiffe langsamer**: `G.LANG.pixSea` 0.45 (vorher 0.6), Handelsschiffe `pixTrade` 0.75; dafür dürfen mehr Handelsschiffe fahren, damit das Einkommen etwa gleich bleibt.
+- **Schiffe langsamer**: `G.LANG.reSea` 0.45 (ohne Rework `pixSea` 0.6), Handelsschiffe `reTrade` 0.75; dafür dürfen mehr Handelsschiffe fahren, damit das Einkommen etwa gleich bleibt.
 - Tests angepasst: `front.js` sucht die neue Grenzfarbe, `flackern.js` wertet ein Schiff, das nur wegen des Zooms kleiner ist, nicht als blass.
 
 ## Spätes Spiel ohne Ruckler, teure Kriege, Angriffe planen (24.12.2026, Szenen 249 bis 253)

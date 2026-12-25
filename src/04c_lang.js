@@ -620,6 +620,8 @@
   // all weapons at once (a destroyer faster, the cruise missile further).
   //   id, branch, tier, name, what it does (said on screen), needs (ids), or (group), w
   const T_ = function (id, br, tier, name, what, needs, or, w) { return { id: id, br: br, tier: tier, name: name, what: what, needs: needs || [], or: or || '', w: w || 1 }; };
+  // with «Rework» these two say what is true there
+  G.TECH_RE = { luft2: 'Flugplätze und Träger schicken Jäger gegen Marschflugkörper in ihrer Reichweite und gegen Bomber, die nahe vorbeifliegen', luft4: 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen' };
   G.TECH = [
     T_('blitz', 'Doktrin', 1, 'Blitzkrieg', 'Truppen marschieren schneller, Stösse starten mit mehr Schwung', [], 'doktrin'),
     T_('tief', 'Doktrin', 1, 'Tiefenverteidigung', 'Eingraben schneller, Verteidigungsposten stärker, halbe Abnutzung bei Überdichte', [], 'doktrin'),
@@ -673,9 +675,9 @@
     T_('mirv', 'Atomwaffen', 5, 'MIRV', 'MIRV bauen (ab Minute 60)', ['hydro'], '', 1.5),
     // Luftwaffe
     T_('luft1', 'Luftwaffe', 1, 'Flugplatz', 'Flugplatz bauen (Taste 9); ohne ihn keine Luftwaffe'),
-    T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze und Träger schicken Jäger gegen Marschflugkörper in ihrer Reichweite und gegen Bomber, die nahe vorbeifliegen', ['luft1']),
+    T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze schicken Jäger gegen Bomber und Marschflugkörper in ihrer Reichweite', ['luft1']),
     T_('jagdS', 'Luftwaffe', 3, 'Schnellere Jäger', 'Abfangjäger fliegen 1.3-mal so schnell', ['luft2'], '', 0.7),
-    T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen', ['luft2']),
+    T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber treffen Truppen und Gebäude im Zielgebiet; vorerst schiesst sie nichts ab', ['luft2']),
     T_('bombS', 'Luftwaffe', 4, 'Schnellere Bomber', 'Bomber fliegen 1.3-mal so schnell', ['luft4'], '', 0.7),
     T_('bombH', 'Luftwaffe', 5, 'Schwere Bomben', 'Bomber nehmen Gebäuden 40 % statt 25 % der Stufen', ['luft4'], '', 0.8),
     T_('luft3', 'Luftwaffe', 3, 'Luftbetankung', 'Flugplätze reichen 1.5-mal so weit', ['luft1']),
@@ -1259,7 +1261,7 @@
     for (let i = 0; i < f.ready.length; i++) if (f.ready[i] <= T) { slot = i; break; }
     if (slot < 0) return;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && n.type !== UT.BOMBER && !G.lowFly(n.type))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !(this.rework && n.type === UT.BOMBER) && !G.lowFly(n.type))) continue;
       if (!this.hostile(n.owner, f.owner)) continue;   // fighters only go up at war
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2) continue;
       if (n.type === UT.BOMBER && !this.canCatch(f, n, r * G.LANG.fighterR)) continue;   // (26.12.2026: bombers again, but only one that passes near)
@@ -1358,7 +1360,7 @@
   // Research Geleitschutz: a destroyer sails with every new carrier and keeps to its waters.
   Game.prototype.escort = function (p, carrier, c) {
     const e = this.newUnit(UT.WARSHIP, p, c.port.water);
-    e.cls = 0; e.fol = carrier.id; e.patrol = carrier.patrol; e.shotAt = 0; e.target = null; e.path = null; e.pi = 0; e.wait = false;
+    e.cls = 0; e.fol = this.rework ? carrier.id : 0; e.patrol = carrier.patrol; e.shotAt = 0; e.target = null; e.path = null; e.pi = 0; e.wait = false;
     this.langShip(e);
     this.addUnit(e);
     this.sail(e, c.tile, false, 'order');

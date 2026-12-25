@@ -13,7 +13,7 @@ const TECHS = [[], ['abm3'], ['abm3', 'abm4'], ['abm3', 'abm4', 'abm5', 'abmR', 
 const TY = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD];
 let g, me, foe, silo, s;
 function start(cls, lv, tech, hyper) {
-  g = new G.Game(G.levelMap(L), { seed: 7, level: 9001, bots: 0, nations: false, lang: true, kampf: 'grenzland' });
+  g = new G.Game(G.levelMap(L), { seed: 7, level: 9001, bots: 0, nations: false, lang: true, rework: true, kampf: 'grenzland' });
   g.setup({ name: 'Ich', color: [208, 92, 84] });
   while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
   me = g.human; foe = g.lv.foes[0]; silo = foe.units.find((u) => u.type === UT.SILO);

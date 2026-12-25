@@ -18,6 +18,8 @@ const TESTS = [
   ['det grenzen', ['test/det.js', 'grenzen'], false],
   ['det arsenal', ['test/det.js', 'arsenal'], false],
   ['det lang', ['test/det.js', 'lang'], false],
+  ['det rework', ['test/det.js', 'rework'], false],
+  ['schalter', ['test/schalter.js'], false],
   ['det zellen', ['test/det.js', 'zellen'], false],
   ['tarn', ['test/tarn.js'], false],
   ['seen', ['test/seen.js'], false],

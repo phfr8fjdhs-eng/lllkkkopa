@@ -7,7 +7,7 @@ const G = globalThis.G, UT = G.UT, L0 = G.NEUES.find((x) => x.n === 261), norm =
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 function start(pixel) {
   const L = Object.assign({}, L0, { loop: null, events: [] }); G.levelDef = ((o) => (n) => (n === 261 ? L : o(n)))(G.levelDef);
-  const g = new G.Game(G.levelMap(L), { seed: 7, level: 261, bots: 0, nations: false, lang: true, pixel: pixel !== false, kampf: 'grenzland', pfeile: true });
+  const g = new G.Game(G.levelMap(L), { seed: 7, level: 261, bots: 0, nations: false, lang: true, rework: true, pixel: pixel !== false, kampf: 'grenzland', pfeile: true });
   g.setup({ name: 'Ich', color: [208, 92, 84] }); while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick(); g.fx.length = 0; return g;
 }
 // the way of each ship, a point a second; how far it went and how often it went about (over 130° within 3 s)

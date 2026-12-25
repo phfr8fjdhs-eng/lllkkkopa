@@ -772,7 +772,7 @@
     if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, cell: CL, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
       wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, ownBand: S.ownBand, ownBandMid: S.ownBandMid, ownSat: S.ownSat, fogA: S.fogA, fogC: S.fogC,
-      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid };
+      mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid, neu: !!S.rework };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
   // as squares for a few seconds) up to two overlay workers, each with its own queue; they hold no map
@@ -935,7 +935,7 @@ uniform highp usampler2D uO;       // the realm + 1 (0 water) of each art pixel,
 uniform sampler2D uMask;           // the ground of each art pixel with the rim: 0 water, 1 land, 2 a building's, 3 land in the rim
 uniform sampler2D uPal; uniform sampler2D uSmall; uniform sampler2D uFog;
 uniform ivec2 uA0, uR0, uRN, uFogN;
-uniform int uB, uLv, uH, uWet, uHasSmall, uHasFog, uFill;
+uniform int uB, uLv, uH, uWet, uHasSmall, uHasFog, uFill, uNeu;
 uniform float uK, uCS;
 uniform int uBwA, uBandA, uFW, uCW, uBo;
 uniform float uBA, uTint, uFillA, uSmA, uCoastA, uFoeA, uSat, uOwnSat, uFogA;
@@ -974,7 +974,7 @@ vec4 realm(ivec2 p, float m) {
   int dist = int(d);
   vec3 rgb = pal(o), dk = rgb * 0.55, st = sat(rgb, uSat);
   if (mine) {
-    vec3 RIM = mix(rgb, vec3(1.0), 0.42);   // (25.12.2026, «the borders glow like neon»: a matt light line of the own colour, no white one)
+    vec3 RIM = uNeu == 1 ? mix(rgb, vec3(1.0), 0.42) : vec3(250.0, 248.0, 244.0) / 255.0;   // (25.12.2026, «the borders glow like neon»: a matt light line of the own colour, no white one)
     float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
     if (uHasSmall == 1) {
       ivec2 s = ivec2(floor((vec2(uA0 + p) + 0.5) / uK)) - uR0; bool sm = false;
@@ -989,12 +989,12 @@ vec4 realm(ivec2 p, float m) {
     if (uLv > 0 && dist == 2) return vec4(RIM, 1.0);
     if (uLv == 0 && dist <= uBwA + 1) return vec4(dk, 1.0);
     float k0 = d - float(uBwA) - 1.0;
-    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), 0.72 - 0.34 * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
+    if (k0 <= float(uBo)) return vec4(sat(rgb, uOwnSat), max(max(fa, ca), (uNeu == 1 ? 0.72 : 0.95) - (uNeu == 1 ? 0.34 : 0.45) * max(0.0, k0 - 1.0) / float(max(1, uBo - 1))));
     return ca > fa ? vec4(st, ca) : vec4(uFill == 1 ? st : rgb, fa);
   }
   float fa = uFill == 1 ? max(uTint, uFillA) : uTint;
   if (other != uH && dist == 1) return vec4(dk, 1.0);
-  if (other != uH && dist == 2 && uLv == 0) return vec4(mix(rgb, vec3(1.0), 0.25), 190.0 / 255.0);
+  if (other != uH && dist == 2 && uLv == 0) return uNeu == 1 ? vec4(mix(rgb, vec3(1.0), 0.25), 190.0 / 255.0) : vec4(mix(st, vec3(1.0), 0.55), 225.0 / 255.0);
   if (other > 0 && other != uH) {
     int k1 = dist - (uLv > 0 ? 2 : 3);
     if (k1 >= 0 && k1 < uFW) return vec4(st, max(fa, uFoeA - 0.2 * float(k1) / float(max(1, uFW - 1))));
@@ -1006,8 +1006,8 @@ vec4 fogged(ivec2 p, vec4 c) {
   float s = 1.0 - smoothstep(0.08, 0.92, seen((vec2(uA0 + p) + 0.5) / uK / uCS - 0.5));
   if (s <= 0.0) return c;
   vec4 c0 = c;
-  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uFill == 1 ? uFillA : uTint * 0.25;
-  float ca = uLv > 0 || uFill == 1 ? c.a : c.a * 0.33,   // (27.12.2026: with «Länder einfärben» the colour stays in the fog too, before it went away up close)
+  if (uLv == 0 && c.a * 255.0 >= (uFill == 1 ? 200.0 : 80.0)) c.a = uFill == 1 && uNeu == 1 ? uFillA : uTint * 0.25;
+  float ca = uLv > 0 || (uFill == 1 && uNeu == 1) ? c.a : c.a * 0.33,   // (27.12.2026: with «Länder einfärben» the colour stays in the fog too, before it went away up close)
     A = uFogA + ca * (1.0 - uFogA), a = mix(c0.a, A, s);
   return vec4(mix(c0.rgb * c0.a, mix(c.rgb, uFogC, uFogA / A) * A, s) / a, a);
 }
@@ -1202,7 +1202,7 @@ void main() {
       const T = function (i, tx, loc) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx); gl.uniform1i(loc, i); };
       T(0, L.rt, u.uO); T(1, e.mt, u.uMask); T(2, L.palT, u.uPal); T(3, e.st ? e.sm : e.mt, u.uSmall); T(4, FG ? L.fogT : e.mt, u.uFog);
       gl.uniform2i(u.uA0, t.ax0, t.ay0); gl.uniform2i(u.uR0, rx, ry); gl.uniform2i(u.uRN, rw, rh); gl.uniform2i(u.uFogN, fw || 1, fh);
-      gl.uniform1i(u.uB, B); gl.uniform1i(u.uLv, lv); gl.uniform1i(u.uH, hid); gl.uniform1i(u.uWet, e.wet); gl.uniform1i(u.uHasSmall, e.st ? 1 : 0); gl.uniform1i(u.uHasFog, FG ? 1 : 0); gl.uniform1i(u.uFill, S.fill ? 1 : 0);
+      gl.uniform1i(u.uB, B); gl.uniform1i(u.uLv, lv); gl.uniform1i(u.uH, hid); gl.uniform1i(u.uWet, e.wet); gl.uniform1i(u.uHasSmall, e.st ? 1 : 0); gl.uniform1i(u.uHasFog, FG ? 1 : 0); gl.uniform1i(u.uFill, S.fill ? 1 : 0); gl.uniform1i(u.uNeu, S.rework ? 1 : 0);
       gl.uniform1f(u.uK, k); gl.uniform1f(u.uCS, CS);
       gl.uniform1i(u.uBwA, Math.max(1, Math.round(S.border / sh))); gl.uniform1i(u.uBandA, Math.max(1, Math.round(S.band / sh)));
       gl.uniform1i(u.uFW, Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round(S.foeBand / sh)))); gl.uniform1i(u.uCW, Math.min(B, Math.max(1, Math.round(S.coast / sh)))); gl.uniform1i(u.uBo, lv ? S.ownBandMid : S.ownBand);
@@ -2545,7 +2545,7 @@ void main() {
     'vec4 qt(sampler2D s, ivec2 q, ivec2 hi) { ivec2 c = q >> 1, o = (q & 1) * 2 - 1; vec4 P = texelFetch(s, clamp(c, ivec2(0), hi), 0), A = texelFetch(s, clamp(c + ivec2(o.x, 0), ivec2(0), hi), 0), B = texelFetch(s, clamp(c + ivec2(0, o.y), ivec2(0), hi), 0);\n' +
     ' if (!eq(A, B) || eq(A, P)) return P; vec4 C = texelFetch(s, clamp(c - ivec2(o.x, 0), ivec2(0), hi), 0), D = texelFetch(s, clamp(c - ivec2(0, o.y), ivec2(0), hi), 0); return eq(A, C) || eq(B, D) ? P : A; }\n' +
     'vec4 px(sampler2D s, vec2 uv, float sh) { if (sh < 0.5) return texture(s, uv); vec2 sz = vec2(textureSize(s, 0)), t = uv * sz;\n' +
-    (/[?&]glatt=0/.test(typeof location !== 'undefined' ? location.search : '') ? '' : ' vec2 w = fwidth(t) * 2.0; if (w.x < 1.05) { vec2 u = t * 2.0 - 0.5, b = floor(u), f = clamp((u - b - 0.5) / max(w, vec2(0.7)) + 0.5, 0.0, 1.0); ivec2 i = ivec2(b), hi = ivec2(sz) - 1; return mix(mix(qt(s, i, hi), qt(s, i + ivec2(1, 0), hi), f.x), mix(qt(s, i + ivec2(0, 1), hi), qt(s, i + ivec2(1, 1), hi), f.x), f.y); }\n') +
+    (/[?&]glatt=0/.test(typeof location !== 'undefined' ? location.search : '') ? '' : ' vec2 w = fwidth(t) * 2.0; if (uG > 0.5 && w.x < 1.05) { vec2 u = t * 2.0 - 0.5, b = floor(u), f = clamp((u - b - 0.5) / max(w, vec2(0.7)) + 0.5, 0.0, 1.0); ivec2 i = ivec2(b), hi = ivec2(sz) - 1; return mix(mix(qt(s, i, hi), qt(s, i + ivec2(1, 0), hi), f.x), mix(qt(s, i + ivec2(0, 1), hi), qt(s, i + ivec2(1, 1), hi), f.x), f.y); }\n') +
     ' vec2 m = floor(t + 0.5), d = max(fwidth(t), vec2(1e-4)); return texture(s, (m + clamp((t - m) / d, -0.5, 0.5)) / sz); }\n' +
     // 25.12.2026, «Rework» (uG 1): quite near the ground gets a grain in quarters of an art pixel, the size of the new
     // pictures' own points: tufts of grass, stones, darker and lighter in groups; on water only the broad change

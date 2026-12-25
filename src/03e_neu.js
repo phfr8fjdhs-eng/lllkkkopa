@@ -229,7 +229,16 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 270, date: '27.12.2026', title: 'Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben', lang: true, pixel: true, fog: false,
+      n: 271, date: '25.12.2026', title: 'Pixel-Version: Schalter «Rework» zum Testen', lang: true, rework: true, pixel: true, fog: false,
+      text: 'Die neue Version läuft neben der alten. Auf dem Startbildschirm wählst du unter «Aussehen und Schiffe» zwischen «Wie bisher» und «Rework (Test)». Zuerst ist «Wie bisher» gewählt. Diese Szene und die Änderungen darunter bis «Ruhigere Namen» zeigen immer das Rework.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.CITY, 90, 28, 12], [UT.PORT, 150, 43, 12], [3.5, 200, 26, 12]] },
+      foes: [{ name: 'Südküste', flag: 'NO', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, build: [[UT.CITY, 170, 176, 14]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) { const c = Q.ship(Q.me, 150, 80, 3), a = Q.ship(Q.me, 130, 74, 0), b = Q.ship(Q.me, 170, 74, 1); Q.g.followShip(Q.me, [a.id, b.id], c.id); }]]
+    },
+    {
+      n: 270, date: '27.12.2026', title: 'Pixel-Version: Städte sitzen im Gelände, Häfen und Flugplätze mit mehr Leben', lang: true, rework: true, pixel: true, fog: false,
       text: 'Am Hang stützen Steinmauern Terrassen mit Reben, im Wald liegen Holzstapel und steht ein Hochsitz, am Meer gibt es Stege mit Booten und einen Strand. Jeder Flugplatz hat neben der Piste etwas anderes: Unterstände, Helikopter, Feuerwehr, ein altes Flugzeug. Vor dem Hafen liegen Bojen, Schlepper und Fischerboote. Auf jedem Ort und jedem Kriegsschiff weht die kleine Flagge des Besitzers. Zoome nah hinein.',
       map: BELTS,
       me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 30, 45, 5], [3.5, 60, 20, 8], [UT.CITY, 92, 45, 12], [UT.PORT, 118, 43, 10], [UT.CITY, 146, 22, 6], [3.5, 172, 34, 14], [UT.CITY, 200, 14, 5], [UT.CITY, 210, 30, 14], [UT.PORT, 240, 43, 20], [3.5, 262, 16, 5], [UT.CITY, 280, 38, 8]] },
@@ -237,7 +246,7 @@
       allow: ALL, quest: none, events: [[0, function (Q) { Q.ship(Q.me, 130, 74, 0); Q.ship(Q.me, 150, 70, 1); Q.ship(Q.me, 176, 74, 4); }]]
     },
     {
-      n: 269, date: '27.12.2026', title: 'Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts', lang: true, pixel: true,
+      n: 269, date: '27.12.2026', title: 'Pixel-Version: Ruhige Flugzeuge, Abfangjäger mit Lenkrakete, schönere Raketenstarts', lang: true, rework: true, pixel: true,
       text: 'Abfangjäger steigen ruhig auf, schiessen aus der Entfernung eine Lenkrakete ab und drehen in einer kleinen Kurve nach Hause. Flugzeuge bremsen nicht mehr abrupt, sie rechnen ihre Landung voraus, auch auf dem Träger. Beim Steigen und Sinken ändert sich die Grösse nur wenig. Raketen heben langsam ab, werden schneller und ziehen eine schmale Rauchfahne. Schau zu, oder starte selbst eine.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 176, 26, 15], [UT.SILO, 120, 26, 20], [UT.CITY, 90, 28, 9], [UT.CITY, 210, 26, 14]] },
@@ -251,7 +260,7 @@
       }]
     },
     {
-      n: 268, date: '27.12.2026', title: 'Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt', lang: true, pixel: true, fog: false,
+      n: 268, date: '27.12.2026', title: 'Pixel-Version: Schiffe fahren ruhig, im Verband, und schiessen wie in echt', lang: true, rework: true, pixel: true, fog: false,
       text: 'Schiffe kurven nicht mehr herum. Flugzeugträger und U-Boote bleiben, wo du sie hinschickst, die anderen ziehen langsame Runden. Folgt ein Schiff einem anderen, hat es einen festen Platz und fährt im gleichen Tempo mit, niemand liegt mehr auf dem anderen. Ein Schlachtschiff schiesst jetzt eine starke Rakete statt vieler kleiner, und sie trifft den Rumpf. Kommt ein Gegner nahe, feuert die Bordkanone. Schicke den Träger irgendwohin und schau zu.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 25], [UT.CITY, 120, 28, 9]] },
@@ -270,7 +279,7 @@
       }]
     },
     {
-      n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, pixel: true, fog: false,
+      n: 267, date: '27.12.2026', title: 'Pixel-Version: Flaggen sind zurück, auch deine eigene', lang: true, rework: true, pixel: true, fog: false,
       text: 'Vor jedem Namen auf der Karte steht jetzt eine Flagge, auch in der Rangliste und in der Länderkarte. Beim Namen eingeben wählst du eine von 178 Ländern oder machst eine eigene: Muster, drei Farben und ein Zeichen. Mit «Zufall» bekommst du irgendeine. Spielst du mit Freunden, sehen alle die Flaggen der anderen. Weit weg, wo kein Name mehr Platz hat, bleibt die kleine Flagge.',
       map: BELTS,
       me: { x: 150, y: 20, box: [100, 0, 200, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 150, 26, 12]] },
@@ -279,7 +288,7 @@
       allow: ALL, quest: none, events: []
     },
     {
-      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen in der Bauleiste, jeder Ort ein wenig anders', lang: true, pixel: true, fog: false,
+      n: 266, date: '27.12.2026', title: 'Pixel-Version: Neue Zeichen in der Bauleiste, jeder Ort ein wenig anders', lang: true, rework: true, pixel: true, fog: false,
       text: 'In der Bauleiste und im Menü hat jede Art ihren eigenen Umriss, schwarz-weiss und auch klein gut zu erkennen. Auf der Karte bleiben die gewohnten Zeichen. Und zwei Städte sehen nie genau gleich aus. Hier steht jede Art zweimal, im Westen im Sand, im Osten im Schnee. Zoome hinaus und hinein.',
       map: BELTS,
       me: { x: 150, y: 20, box: [0, 0, 300, 48], troops: 60000, gold: 30000000, build: [[UT.CITY, 20, 14, 3], [UT.CITY, 44, 12, 12], [UT.FACTORY, 22, 34, 8], [UT.SILO, 48, 32, 8], [UT.CITY, 74, 14, 22], [3.5, 76, 34, 8], [UT.PORT, 100, 43, 8], [UT.SAM, 100, 16, 6], [UT.DEFENSE, 124, 32, 5], [4.5, 126, 12, 6], [UT.CITY, 150, 20, 40], [4.7, 152, 36, 5], [UT.CITY, 176, 14, 6], [UT.FACTORY, 178, 34, 14], [UT.SILO, 202, 16, 16], [UT.SAM, 204, 34, 9], [UT.PORT, 228, 43, 16], [3.5, 230, 16, 14], [4.5, 254, 32, 9], [UT.DEFENSE, 256, 12, 7], [UT.CITY, 280, 24, 18]] },
@@ -287,7 +296,7 @@
       allow: ALL, quest: none, events: [[0, function (Q) { for (let i = 0; i < 6; i++) Q.ship(Q.me, 75 + i * 28, 72 + (i % 2) * 14, i % 5); }]]
     },
     {
-      n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
+      n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, rework: true, pixel: true,
       text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 124, 24, 12], [UT.PORT, 160, 43, 25], [UT.CITY, 200, 26, 14], [3.5, 90, 26, 4]] },
@@ -300,7 +309,7 @@
       loop: [4, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, k % 2 ? 170 : 110, 182); }]
     },
     {
-      n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, pixel: true, fog: false,
+      n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, rework: true, pixel: true, fog: false,
       text: 'Trifft eine Rakete oder Bombe ein Gebäude, siehst du jetzt, was dort hochgeht. Am Flugplatz explodiert das Treibstofflager, bei der Flugabwehr zischen die eigenen Raketen davon, aus dem Silo schiesst ein Feuerstrahl, im Hafen fliegen Container und Öl brennt auf dem Wasser, in der Stadt stürzen Häuser in einer Staubwolke ein. Danach brennt und raucht es noch eine Weile. Was ganz zerstört ist, zerfällt zu Trümmern. Schau zu, oder schiesse selbst.',
       map: STRAIT,
       me: { x: 150, y: 180, box: [0, 154, 300, 200], troops: 60000, gold: 30000000, build: [[UT.SILO, 90, 182, 30], [UT.SILO, 210, 182, 30], [UT.CITY, 150, 180, 9]] },
@@ -315,7 +324,7 @@
       }]
     },
     {
-      n: 263, date: '27.12.2026', title: 'Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah', lang: true, pixel: true,
+      n: 263, date: '27.12.2026', title: 'Pixel-Version: Städte mit Hochhäusern, Land behält seine Farbe, Bilder erst nah', lang: true, rework: true, pixel: true,
       text: 'Von links nach rechts siehst du Orte der Stufe 1, 5, 10, 20, 40 und 80. Dörfer haben helle Wege und rote Dächer, ab Stufe 10 stehen die ersten Hochhäuser, ab Stufe 20 wächst ein Zentrum mit langen Schatten. Keine Stadt gleicht der anderen. Beim Zoomen bleibt die Farbe der Länder jetzt immer da, auch im Nebel. Und die gezeichneten Gebäude und Schiffe erscheinen erst, wenn du nah genug bist, vorher siehst du klare Zeichen. Zoome hinein und hinaus.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.CITY, 70, 24, 1], [UT.CITY, 98, 24, 5], [UT.CITY, 128, 24, 10], [UT.CITY, 160, 24, 20], [UT.CITY, 194, 24, 40], [UT.CITY, 230, 24, 80]] },
@@ -323,7 +332,7 @@
       allow: ALL, quest: none, events: [[0, function (Q) { Q.ship(Q.me, 150, 70, 3); Q.ship(Q.me, 170, 66, 1); Q.ship(Q.me, 130, 64, 0); }]]
     },
     {
-      n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, pixel: true,
+      n: 262, date: '27.12.2026', title: 'Pixel-Version: Flugabwehr zeigt genau, was sie wo abfängt', lang: true, rework: true, pixel: true,
       text: 'Die Kreise der Flugabwehr stimmen jetzt mit dem überein, was sie abschiesst. Die Flugabwehr hat zwei: aussen Marschflugkörper, innen die schnelle Kurzstreckenrakete. Die Raketenabwehr hat einen Kreis für Atombomben, Wasserstoffbomben und MIRV, je nach Forschung. Beim Zielen siehst du nur die Kreise, die deine Waffe wirklich treffen. Schau zu, oder setze selbst eine Flugabwehr.',
       map: Object.assign({}, STRAIT, { shapes: STRAIT.shapes.concat([rect(120, 80, 166, 98)]) }),   // (an island: the short-range rocket flies 64 tiles)
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.SAM, 128, 26, 8], [4.5, 176, 26, 6], [UT.CITY, 150, 24, 10], [UT.CITY, 100, 16, 5], [UT.SILO, 206, 16, 6]] },
@@ -337,7 +346,7 @@
       look: function (v) { v.reachKind = UT.SAM; }
     },
     {
-      n: 261, date: '26.12.2026', title: 'Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff', lang: true, pixel: true,
+      n: 261, date: '26.12.2026', title: 'Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff', lang: true, rework: true, pixel: true,
       text: 'Fliegt ein feindlicher Bomber nahe an deinem Flugplatz oder Träger vorbei, steigt ein Abfangjäger auf, holt ihn ein und schiesst ihn ab. Der gelbe Ring um einen ausgewählten Flugplatz zeigt, wie nah. Und Schiffe fahren im Verband: Wähle eines oder mehrere aus und klicke dann ein anderes eigenes Schiff an, sie folgen ihm und halten ihren Platz. Hier fahren Zerstörer, U-Boot und Schlachtschiff mit dem Träger. Schicke den Träger irgendwohin, die anderen kommen mit. Ein eigener Befehl löst ein Schiff wieder.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 12], [3.5, 176, 26, 15], [UT.CITY, 120, 28, 9], [UT.CITY, 210, 26, 14]] },
@@ -354,7 +363,7 @@
       }]
     },
     {
-      n: 260, date: '26.12.2026', title: 'Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen', lang: true, pixel: true,
+      n: 260, date: '26.12.2026', title: 'Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen', lang: true, rework: true, pixel: true,
       text: 'Schienen liegen jetzt genau dort, wo die Vorschau sie zeigt, mit weichen Kurven und Brücken über jeden Fluss. Bahnhöfe und Züge sind kleiner, und die Züge fahren unter das Dach. Im Hafen liegen nur noch die Schiffe, die du wirklich hast, und zwar im nächsten eigenen Hafen. Plätze haben bewachsene Ränder und einen Zaun, am Meer Strand. Dörfer nehmen die Farbe des Bodens an. Flugzeuge rollen über die Piste und ziehen dann eine kurze Kurve. Probier es: Halte eine Stadt über die Karte, schau die Vorschau an und baue sie.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.FACTORY, 146, 20, 12], [UT.CITY, 184, 24, 10], [UT.CITY, 112, 28, 4], [UT.CITY, 90, 14, 1], [UT.CITY, 214, 14, 20], [UT.PORT, 150, 43, 30], [UT.PORT, 206, 43, 7], [3.5, 122, 12, 15]] },
@@ -364,7 +373,7 @@
       loop: [4, 9, function (Q) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.RECON, 160, 176); }]
     },
     {
-      n: 259, date: '25.12.2026', title: 'Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen', lang: true, pixel: true,
+      n: 259, date: '25.12.2026', title: 'Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen', lang: true, rework: true, pixel: true,
       text: 'Kein Ort sieht mehr aus wie der andere: Städte, Flugplätze, Silos und Fabriken stehen im Wald, am Hang oder am Ufer, jeder auf seine Art. Schiffe schaukeln nicht mehr und haben echte Grössenverhältnisse. Fängt deine Abwehr oder die eines Verbündeten etwas ab, zeigt ein grüner Kreis, wo. Schau zu: Das Schlachtschiff feuert Raketen im Paar, das U-Boot taucht auf und schiesst, Jäger hängen sich hinter Marschflugkörper, Bomben fallen sauber in einer Reihe.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 12], [3.5, 176, 24, 20], [4.7, 118, 30, 10], [UT.CITY, 92, 30, 9], [UT.CITY, 210, 30, 14], [UT.SAM, 200, 38, 12], [UT.FACTORY, 60, 26, 12]] },
@@ -380,7 +389,7 @@
       }]
     },
     {
-      n: 258, date: '25.12.2026', title: 'Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo', lang: true, pixel: true,
+      n: 258, date: '25.12.2026', title: 'Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo', lang: true, rework: true, pixel: true,
       text: 'Jede Stadt sieht jetzt anders aus: Ihre Strassen drehen und biegen sich mit Küste, Fluss und Hang, und kleine Orte haben keine Autos mehr. Flugzeuge und Drohnen fliegen Kurven, starten vom Katapult und landen im Anflug auf dem Schrägdeck. Raketen steigen genau aus dem Rohr, dessen Deckel aufgeht, oder vom Fahrzeug. Weit weg sind Handelsschiffe nur noch Punkte und Kriegsschiffe einfache Zeichen: Zoome heraus und wieder nah heran.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 12], [3.5, 176, 26, 20], [UT.SILO, 118, 28, 40], [UT.CITY, 92, 34, 3], [UT.CITY, 206, 36, 9], [UT.CITY, 60, 24, 30], [UT.CITY, 236, 20, 5]] },
@@ -390,7 +399,7 @@
       loop: [3, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 3 === 0 ? UT.ATOM : UT.CRUISE, 120, 176); if (k % 2) Q.fire(Q.me, UT.RECON, 110, 170); }]
     },
     {
-      n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, pixel: true,
+      n: 257, date: '25.12.2026', title: 'Pixel-Version: «Rework», alles von oben und in Bewegung', lang: true, rework: true, pixel: true,
       text: 'Städte, Gebäude, Schiffe und Flugzeuge siehst du jetzt genau von oben, vier Mal so fein und mit eigenen Bildern für jede Stufe. Es lebt: Autos fahren, Hafenkräne laden, Jets rollen, Hubschrauber heben ab, Flugabwehr dreht sich zum Ziel, Silos öffnen den Deckel, auf dem Träger dampft das Katapult. Du kannst doppelt so nah heran. Alte Grafik: im Menü unter «Einstellungen» den Haken bei «Rework» wegnehmen, auch mitten im Spiel. «Stücke 4×4» ist jetzt fest an, der Schalter ist weg.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 30], [UT.FACTORY, 150, 26, 15], [UT.CITY, 174, 32, 30], [UT.CITY, 200, 22, 5], [3.5, 124, 32, 30], [UT.SILO, 98, 26, 30], [UT.SAM, 134, 18, 15], [UT.DEFENSE, 112, 38, 10]] },
@@ -406,7 +415,7 @@
       }]
     },
     {
-      n: 256, date: '25.12.2026', title: 'Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet', lang: true, pixel: true,
+      n: 256, date: '25.12.2026', title: 'Pixel-Version: Häfen, Fabriken und Bahnhöfe neu gezeichnet', lang: true, rework: true, pixel: true,
       text: 'Hafen, Fabrik, Flugplatz, Silo, Flugabwehr und Radar sind neu gezeichnet. Wo ein Gleis endet, steht jetzt immer ein Bahnhof: an Städten Bahnsteige mit Dach, an Häfen und Fabriken ein Güterplatz mit Containern und Kran. Auch die Züge sind neu und drehen sich weich in die Kurve. Zoome nah heran.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 8], [UT.FACTORY, 150, 14, 6], [UT.CITY, 185, 25, 8], [UT.CITY, 112, 30, 5], [3.5, 120, 12, 3], [UT.SILO, 90, 14, 6], [UT.SAM, 170, 36, 6]] },
@@ -414,7 +423,7 @@
       allow: ALL, quest: none
     },
     {
-      n: 255, date: '25.12.2026', title: 'Pixel-Version: Moderne Schiffe, Flugzeuge und Bomben', lang: true, pixel: true,
+      n: 255, date: '25.12.2026', title: 'Pixel-Version: Moderne Schiffe, Flugzeuge und Bomben', lang: true, rework: true, pixel: true,
       text: 'Alles, was fährt und fliegt, ist neu gezeichnet: Der Jäger ist ein moderner Kampfjet, der Bomber deutlich grösser und anders gebaut, das Frachtflugzeug fliegt gerade. Flugzeuge starten und landen auf dem Trägerdeck, U-Boote tauchen zum Schiessen auf, Raketen steigen mit Rauch aus Silo und Flugabwehr, Atombomben haben eine echte Pilzwolke. Schiffe sind kleiner und langsamer. Zoome nah heran.',
       map: STRAIT,
       me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 44, 4], [3.5, 110, 25, 5], [UT.CITY, 185, 25, 6], [UT.SILO, 80, 25, 10], [UT.SAM, 140, 28, 5]] },
@@ -427,7 +436,7 @@
       loop: [3, 9, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, 170, 176); Q.fire(Q.me, k % 2 ? UT.CRUISE : UT.ATOM, 120, 176); }]
     },
     {
-      n: 254, date: '25.12.2026', title: 'Pixel-Version: Ruhigere Namen, matte Grenzen, nichts blitzt im Nebel', lang: true, pixel: true,
+      n: 254, date: '25.12.2026', title: 'Pixel-Version: Ruhigere Namen, matte Grenzen, nichts blitzt im Nebel', lang: true, rework: true, pixel: true,
       text: 'Die Namen der Länder bleiben stehen, statt dauernd den Platz zu wechseln, und haben eine glatte Schrift. Deine Grenze leuchtet nicht mehr neon, sondern matt in deiner Farbe. Orange Blitze auf der Karte sind weg, und Explosionen weit im Nebel siehst du gar nicht mehr, knapp ausserhalb deiner Sicht nur klein. Du greifst Varnholm alle 20 s an: Achte auf die Namen.',
       map: { w: 400, h: 240, seed: 974, rough: 8, shapes: [rect(20, 20, 380, 220)] },
       me: { x: 90, y: 120, box: [0, 0, 150, 240], troops: 300000, gold: 1000000, build: [[UT.CITY, 90, 120, 8], [UT.CITY, 60, 70, 4]] },

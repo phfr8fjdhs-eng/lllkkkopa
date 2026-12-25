@@ -7,12 +7,14 @@ const { chromium } = (function () { try { return require('playwright'); } catch 
 const path = require('path');
 const A = path.resolve(process.argv[2]), B = path.resolve(process.argv[3] || path.join(__dirname, '..'));
 // [page, what, number]: a scene of «Änderungen» (n) or a level of the campaign (L n)
-const CASES = [['index.html', 'scene', 160], ['index.html', 'scene', 150], ['index.html', 'level', 3], ['rohstoffe.html', 'scene', 161], ['index.html', 'scene', 140]];
+// PIXEL=221,184: scenes of the pixel page instead, near by, with the switch «Rework» off (REWORK=1: on)
+const PIXEL = process.env.PIXEL;
+const CASES = PIXEL ? PIXEL.split(',').map((n) => ['pixel.html', 'scene', +n]) : [['index.html', 'scene', 160], ['index.html', 'scene', 150], ['index.html', 'level', 3], ['rohstoffe.html', 'scene', 161], ['index.html', 'scene', 140]];
 async function shot(browser, root, c) {
   const page = await (await browser.newContext({ viewport: { width: 1000, height: 640 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('file://' + path.join(root, 'build', c[0]) + '?worker=0&karte=welt');
+  await page.goto('file://' + path.join(root, 'build', c[0]) + '?worker=0&karte=welt&rework=' + (process.env.REWORK || 0));
   await page.waitForTimeout(700);
   await page.evaluate(([what, n]) => {
     // hold the game: no tick ever runs (the same state in both builds)
@@ -28,8 +30,8 @@ async function shot(browser, root, c) {
   }, +(process.env.TICKS || 60));
   await page.waitForFunction((T) => G.debug.game.ticks >= T, +(process.env.TICKS || 60), { timeout: 60000 });
   await page.waitForTimeout(400);
-  await page.evaluate(() => { const v = G.debug.view, g = G.debug.game; v.fly = null; v.cam.x = g.W / 2; v.cam.y = g.H / 2; v.cam.z = Math.min(v.cw / g.W, v.ch / g.H) * 1.6; v.clampCam(); const b = document.getElementById('nwBar'); if (b) b.style.display = 'none'; });
-  await page.waitForTimeout(500);
+  await page.evaluate((near) => { const v = G.debug.view, g = G.debug.game, u = near && g.human.units.find((q) => q.type === G.UT.CITY) || { x: g.W / 2, y: g.H / 2 }; v.fly = null; v.cam.x = u.x; v.cam.y = u.y; v.cam.z = near ? 10 : Math.min(v.cw / g.W, v.ch / g.H) * 1.6; v.clampCam(); const b = document.getElementById('nwBar'); if (b) b.style.display = 'none'; }, !!PIXEL);
+  await page.waitForTimeout(PIXEL ? 6000 : 500);
   const png = await page.screenshot();
   await page.close();
   return { png, errors };

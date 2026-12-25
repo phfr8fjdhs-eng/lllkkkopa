@@ -11,13 +11,15 @@ const ARS = process.argv[2] === 'arsenal';
 // `node test/det.js zellen`: «Langes Spiel» with the cells of plan 5 (opts.zellen), and every 50 ticks
 // every land tile must have the owner of its cell (checkCells)
 const ZELL = process.argv[2] === 'zellen';
-const LANG = process.argv[2] === 'lang' || ZELL;
+// `node test/det.js rework`: «Langes Spiel» with the switch «Rework» (calm ships, fighters against bombers)
+const RE = process.argv[2] === 'rework';
+const LANG = process.argv[2] === 'lang' || ZELL || RE;
 // in the mode: nuclear weapons from the start, so their arming is part of the run too
 if (LANG) { G.LANG.nukeFrom = { 13: 0, 14: 0, 15: 0 }; G.LANG.range = { 13: 1e5, 14: 1e5, 17: 1e5, 19: 1e5, 20: 1e5, 21: 1e5, 22: 1e5 }; }
 // `node test/det.js grenzland` / `node test/det.js grenzen`: one of the two combat systems
 const KAMPF = process.argv[2] === 'grenzland' || process.argv[2] === 'grenzen' ? process.argv[2] : undefined;
 const seed = 4242, map = G.buildMap(480, 300, G.randomClassMap(480, 300, seed), seed, { id: 'zufall', name: 'Test', nations: [] });
-const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, zellen: ZELL, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
+const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, arsenal: ARS, lang: LANG, zellen: ZELL, rework: RE, pixel: RE, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
 const a = make(), b = make();
 // in the mode both players have everything researched, so every weapon and building is tried
 if (LANG) for (const g of [a, b]) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; }

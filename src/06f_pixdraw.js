@@ -191,7 +191,7 @@
     // pixels (a ship, 'mid', moves freely)
     if (D.fixed && D.fixed.ox !== undefined && anchor !== 'mid') { const fo = D.fixed; X0 = fo.ox + Math.round((X0 - fo.ox) / n) * n; Y0 = fo.oy + Math.round((Y0 - fo.oy) / n) * n; }
     const w = q.w * n / dpr, h = q.h * n / dpr;
-    const sm = G.Real && n >= 2 ? smoothOf(q, key, cv) : null;   // 25.12.2026: drawn larger, without the stairs, as the landscape
+    const sm = G.Rework && G.Rework.on && n >= 2 ? smoothOf(q, key, cv) : null;   // 25.12.2026: drawn larger, without the stairs, as the landscape
     if (sm) ctx.imageSmoothingEnabled = true;
     ctx.drawImage(sm || cv, X0 / dpr, Y0 / dpr, w, h);
     if (sm) ctx.imageSmoothingEnabled = false;

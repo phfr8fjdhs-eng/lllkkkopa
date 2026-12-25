@@ -7,7 +7,7 @@ let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 
 function start() {
   const L = Object.assign({}, L0, { loop: null, events: [] });
   G.levelDef = ((o) => (n) => (n === 261 ? L : o(n)))(G.levelDef);
-  const g = new G.Game(G.levelMap(L), { seed: 7, level: 261, bots: 0, nations: false, lang: true, kampf: 'grenzland', pfeile: true });
+  const g = new G.Game(G.levelMap(L), { seed: 7, level: 261, bots: 0, nations: false, lang: true, rework: true, kampf: 'grenzland', pfeile: true });
   g.setup({ name: 'Ich', color: [208, 92, 84] });
   while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
   const me = g.human;

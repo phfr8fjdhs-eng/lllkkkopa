@@ -963,7 +963,7 @@
     // fast when it lies at the quay (the faster, the higher the port's level).
     let dock = u.repair;
     const C = G.SHIP_CLASS[u.cls || 0], full = this.lang ? this.shipFull(u) : C.hp, spd = this.lang ? this.shipSpeed(u) : C.speed;
-    if (this.lang) this.giveWay(u);
+    if (this.rework) this.giveWay(u);
     if (u.fol) this.keepWith(u);   // «Langes Spiel»: it goes with another ship (src/04c_lang.js)
     if (C.carrier) this.tickField(u);   // «Langes Spiel»: a carrier sends planes like an airfield
     else if (this.lang && (!u.cls || C.flak)) this.shipFlak(u);
@@ -1055,16 +1055,16 @@
     let tg = u.target;
     if (tg && (!tg.active || tg.owner === p || tg.docked || (tg.type === UT.TRADE && tg.captured))) tg = u.target = null;
     const hunt = !dock && !!tg && tg.type === UT.TRADE;   // a submarine takes merchants as a destroyer does
-    // «Langes Spiel» (27.12.2026, Lenno: «they fire far too much; look how it is in real life»): nobody fires at a ship for
+    // «Rework» (27.12.2026, Lenno: «they fire far too much; look how it is in real life»): nobody fires at a ship for
     // which enough is already on its way, and a battleship sends one heavy missile instead of two (twice as rare, twice as strong)
-    const heavy = this.lang && u.cls === 1 ? 2 : 1;
-    if (tg && tg.type !== UT.TRADE && T >= u.shotAt && !(this.lang && tg.type === UT.WARSHIP && (tg.inc || 0) >= tg.hp)) {
+    const heavy = this.rework && u.cls === 1 ? 2 : 1;
+    if (tg && tg.type !== UT.TRADE && T >= u.shotAt && !(this.rework && tg.type === UT.WARSHIP && (tg.inc || 0) >= tg.hp)) {
       u.shotAt = T + C.rate * heavy;
       if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is
       s.dmg = heavy * C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
-      if (this.lang) tg.inc = (tg.inc || 0) + s.dmg;
+      if (this.rework) tg.inc = (tg.inc || 0) + s.dmg;
       this.addUnit(s);
       this.fx.push({ k: 'muzzle', x: u.x, y: u.y, tx: tg.x, ty: tg.y, ship: u });
       if (this.fx.length > 300) this.fx.splice(0, 150);
@@ -1093,7 +1093,7 @@
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.lang ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.rework ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -1104,7 +1104,7 @@
       return;
     }
     if (u.fol) return;   // (keepWith steers it)
-    if (this.lang) { this.standBy(u); return; }   // «Langes Spiel»: slow rounds, or lying still (src/04c_lang.js)
+    if (this.rework) { this.standBy(u); return; }   // «Langes Spiel»: slow rounds, or lying still (src/04c_lang.js)
     // On patrol the next leg is asked for a few tiles before the end of this one, so the ship
     // never lies still between two legs.
     if (left > 4 && u.leg !== 'dock') return;
@@ -1182,7 +1182,7 @@
       if (d < bd) { bd = d; best = u; }
     }
     if (!best) return false;
-    const at = this.lang ? this.berth(best, w) : w;
+    const at = this.rework ? this.berth(best, w) : w;
     best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
     this.sail(best, at, true, 'order');
     return true;
