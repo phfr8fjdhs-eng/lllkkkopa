@@ -139,6 +139,9 @@ const SEEN = {
   164: (g) => SEEN[163](g),
   163: (g) => count(g, UT.WARSHIP, g.human) >= 3 && [1, 3, 7, 15, 40].every((lv) => g.human.units.some((u) => u.type === UT.CITY && u.level === lv)) && [UT.FACTORY, UT.PORT, UT.SAM].every((t) => g.human.units.some((u) => u.type === t)) && g.players.some((p) => p && p !== g.human && p.units && p.units.some((u) => u.type === UT.CITY)),
   162: (g) => count(g, UT.WARSHIP, g.human) >= 6 && count(g, UT.TRANSPORT, g.human) > 0 && [UT.CITY, UT.FACTORY, UT.DEFENSE, UT.SAM, UT.SILO].every((t) => g.human.units.some((u) => u.type === t && u.level >= 3)),
+  287: (g) => G.LANG.fieldUp === 1.2 && g.human.units.some((u) => u.type === UT.SILO && u.cls === 1),   // (prices: test/lang.js)
+  286: (g, s) => { for (const u of g.human.units) if (u.type === UT.FACTORY && (!u.built || u.repLv)) s.hurt = (s.hurt || 0) | (u.built ? 1 : 2); return s.hurt === 3; },
+  285: (g, s) => g.human.tiles > s.tiles0 + 150,
   284: (g, s) => g.human.tiles > s.tiles0 * 1.2,   // (25.12.2026: how fast the picture follows shows on the page only)
   280: (g) => !G.TECH_BY.luft1 && !G.TECH_BY.luft2 && g.nukes.some((n) => n.active && n.type === UT.FIGHTER && n.owner === g.human),
   279: (g, s) => SEEN[269](g, s),   // (25.12.2026: the signs show on the page only; same map as 269)

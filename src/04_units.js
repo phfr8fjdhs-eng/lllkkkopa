@@ -58,8 +58,8 @@
     switch (type) {
       case UT.CITY: case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000) * (this.lang ? Math.pow(G.LANG.cityUp, Math.max(0, c - 3)) : 1);   // «Langes Spiel»: goes on upwards (G.LANG.cityUp)
       case UT.DEFENSE: return Math.min(250000, (c + 1) * 50000);
-      case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, c)) : 3e6;   // 3x OpenFront (1M), deliberate
-      case UT.SAM: return Math.min(3e6, (c + 1) * 1.5e6) * (this.lang ? Math.pow(G.LANG.samUp, Math.max(0, c - 1)) : 1);
+      case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, have === undefined ? c - this.classLv(p, UT.SILO, 1) : c)) : 3e6;   // 3x OpenFront (1M), deliberate
+      case UT.SAM: { if (!this.lang) return Math.min(3e6, (c + 1) * 1.5e6); const n = have === undefined ? c - this.classLv(p, UT.SAM, 2) : c; return Math.round(Math.min(2, n + 1) * G.LANG.samCost * Math.pow(G.LANG.samUp, Math.max(0, n - 1))); }
       case UT.WARSHIP: return Math.min(this.lang ? 5e6 : 1e6, (c + 1) * 250000);
       case UT.ATOM: return Math.round(750000 * (this.lang ? G.LANG.nukeCost[UT.ATOM] * Math.pow(G.LANG.bombUp[type], (p.shot && p.shot[type]) | 0) : 1));
       case UT.CRUISE: return this.lang ? Math.round(350000 * G.LANG.arsUp * (1 + G.LANG.cruiseHeat * this.cruiseHeatOf(p))) : 350000;
@@ -70,6 +70,15 @@
     }
     return 0;
   };
+
+  // «Langes Spiel»: levels p owns of one class of a kind (airfields: silo class 1, radars: air defence class 2),
+  // which have a price of their own and do not make the others dearer (26.12.2026)
+  Game.prototype.classLv = function (p, type, cls) {
+    let n = 0;
+    for (const u of p.units) if (u.type === type && u.cls === cls) n += u.level;
+    return n;
+  };
+  Game.prototype.fieldPrice = function (p, more) { return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.fieldCost * Math.pow(G.LANG.fieldUp, this.classLv(p, UT.SILO, 1) + (more || 0))); };
 
   // ---------- bookkeeping ----------
   Game.prototype.newUnit = function (type, owner, tile) {
@@ -156,7 +165,7 @@
     else if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
     else if (u.type === UT.FACTORY) u.nextTrain = this.ticks + 50;
-    else u.ready = [0];
+    else { u.ready = [0]; for (let i = 1; i < u.level; i++) u.ready.push(0); }
     if (u.type === UT.SAM && this.lang) { this.samSig = (this.samSig | 0) + 1; this.samSlots(u); }
     if (G.isStation(u.type)) this.railDirty = true;
   };
@@ -290,7 +299,7 @@
     const res = { ok: false, why: '', cost: this.cost(p, type), tile: tile, port: null, silo: null, stored: false };
     if (type === UT.WARSHIP && cls) res.cost = Math.round(res.cost * G.SHIP_CLASS[cls].cost);
     if (type === UT.WARSHIP && this.lang) res.cost = Math.round(res.cost * G.LANG.shipCost[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1));   // «Langes Spiel»: ships dearer; research Werften
-    if (type === UT.SILO && cls && this.lang) res.cost = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.fieldCost;
+    if (type === UT.SILO && cls && this.lang) res.cost = this.fieldPrice(p);
     if (type === UT.SAM && cls && this.lang) res.cost = cls === 2 ? (p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarCost) : Math.round(res.cost * G.LANG.abmCost);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
@@ -396,7 +405,9 @@
   // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
   Game.prototype.upCost = function (p, u, i) {
     if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.radarUp * (this.has(p, 'radB') ? 0.6 : 1));
-    const c = this.cost(p, u.type, p.cnt[u.type] + (i || 0));
+    if (this.lang && u.type === UT.SILO && u.cls === 1) return this.fieldPrice(p, i);
+    const own = this.lang && u.type === UT.SILO ? this.classLv(p, UT.SILO, 1) : this.lang && u.type === UT.SAM ? this.classLv(p, UT.SAM, 2) : 0;
+    const c = this.cost(p, u.type, p.cnt[u.type] - own + (i || 0));
     // «Langes Spiel»: the higher the building already, the dearer its next level (G.LANG.lvUp)
     return this.lang && G.isStation(u.type) ? Math.round(c * Math.pow(G.LANG.lvUp, u.level - 1 + (i || 0))) : c;
   };

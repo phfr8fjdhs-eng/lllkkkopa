@@ -318,5 +318,25 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   g.cityHit(c, G.UT.HYDRO, true);
   check('Wasserstoffbombe: Stadt ganz weg', !c.active);
 }
+{
+  // 26.12.2026: nothing conventional wipes a building out; prices of airfields and air defence on ladders of their own
+  const g = make(true), A = g.human, UT = G.UT, L = G.LANG; g.phase = 'play'; A.gold = 1e9;
+  const put = (t, x, lv, cls) => { const u = g.newUnit(t, A, 100 * g.W + x); u.level = lv; u.cls = cls || 0; u.built = false; g.addUnit(u); g.finishBuild(u); return u; };
+  for (const [t, cls] of [[UT.FACTORY, 0], [UT.PORT, 0], [UT.SAM, 0], [UT.SILO, 0], [UT.SILO, 1], [UT.CITY, 0], [UT.DEFENSE, 0]]) {
+    const u = put(t, 60 + t * 12 + cls * 6, 1, cls), n = A.cnt[t], c = A.cityLv;
+    g.structHitBy(u, null);
+    const out = u.active && !u.built && A.cnt[t] === n;
+    for (let i = 0; i < L.repOut + 2; i++) { g.ticks++; g.tickUnit ? g.tickUnit(u) : (!u.built && g.ticks >= u.buildEnd && g.finishBuild(u)); }
+    check(G.UNAME[t].replace('\u00AD', '') + (cls ? ' (Flugplatz)' : '') + ' Stufe 1 getroffen: ausser Betrieb, danach wieder da', out && u.active && u.built && A.cityLv === c && A.cnt[t] === n);
+    g.removeUnit(u);
+  }
+  const f = put(UT.FACTORY, 300, 8); g.structHitBy(f, null); const low = f.level, lost = f.repLv; let k = 0; while (f.repLv && k++ < 200) g.langRepair(A);
+  check('Fabrik Stufe 8 getroffen: Stufen kommen zurück', low === 8 - lost && lost > 0 && f.level === 8 && A.cnt[UT.FACTORY] === 8, '8 -> ' + low + ' -> ' + f.level);
+  g.removeUnit(f);
+  put(UT.SILO, 200, 5); const a = put(UT.SILO, 230, 1, 1); let sum = 0;
+  for (let i = 0; i < 4; i++) sum += g.upCost(A, a, i);
+  const silo = g.cost(A, UT.SILO), s0 = Math.round(3e6 * Math.pow(L.siloUp, 5));
+  check('Flugplatz bis Stufe 5 unter 12 Mio., macht das Silo nicht teurer', sum + L.fieldCost < 12e6 && silo === s0, G.fmt(sum + L.fieldCost) + ', Silo ' + G.fmt(silo));
+}
 if (bad) { console.log(bad + ' Fehler'); process.exit(1); }
 console.log('alles gut');

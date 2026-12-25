@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Kein Stillstand mehr, Gebäude nur noch kaputt, billigere Flugplätze (26.12.2026, Szenen 285 bis 287, Langes Spiel)
+Drei Wünsche von Blackout.
+- **Stillstand** («dann steht 23 000 Truppen, und es ist einfach Stillstand»): lag an «Stücke 4×4». Ein Stück wurde auf einmal für 16 Felder bezahlt, danach wartete der Angriff die Schuld ab. Gemessen (23 000 Truppen, schmale und breite Front, längster Halt): gegen ein Land 4,7 bis 5,7 s (ohne Stücke 1,3 bis 3,2 s), freies Land 1,8 bis 3,0 s (0,1 s). Neu ist die Schuld begrenzt: `G.LANG.cellWait` 15 Takte, `cellFree` 4 Takte (`tickAttack`). Danach 1,5 s und 0,4 s. `test/kampf.js zellen`: Tempo auf breiter Front höchstens 3 % neben Feldern, Verluste gleich. An schmalen Stellen fällt das Land dadurch etwa 12 bis 14 % früher.
+- **Gebäude** («ausser mit der Atombombe sollten sie nicht komplett zerstört werden»): Marschflugkörper, Kurzstreckenraketen und Bomber setzen ein Gebäude der Stufe 1 nur noch 60 s ausser Betrieb (`knockOut`, `repOut`; es ist so lange wieder Baustelle). Verlorene Stufen kommen jetzt bei jedem Gebäude zurück, nicht nur bei Städten (`cityHurt`, `langRepair`). Wer das Land erobert, solange ein Gebäude ausser Betrieb ist, reisst es ab.
+- **Preise:** Der Flugplatz teilte die Preisleiter mit den Raketensilos: Stufe 5 kostete zusammen 23,6 Mio., mit Silos daneben viel mehr. Er hat jetzt eine eigene (`fieldCost` 1,5 Mio., `fieldUp` 1,2): 11,2 Mio. Flugabwehr `samCost` 1,2 Mio., `samUp` 1,12: Stufe 5 zusammen 12,7 statt 16,5 Mio. Radare zählen dort nicht mehr mit. Schiffe, Städte und Atomwaffen sind unverändert.
+- Nationen zahlen dieselben Preise.
+
 ## Ausbreiten reagiert sofort (25.12.2026, Szene 284, nur mit «Rework»)
 Blackout: «wenn man drückt und sich ausbreiten will beim Modus Rework, dann kommt das viel zu verspätet».
 - **Gemessen:** Im Spiel gehört das erste Stück meist innert 0,1 s dir. Das Bild liess jedes Stück aber 550 ms (das erste) bis 1500 ms umfärben, dazu kam die neue Front auf langsamen Geräten nur alle 256 ms.

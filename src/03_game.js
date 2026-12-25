@@ -161,7 +161,7 @@
   //   breakWide  a thrust through to its goal tires by its whole front (x this), not by its narrow width
   //   prepTicks, prepLoss, prepTime, prepMom  a planned arrow ripens for prepTicks: losses, time less, more momentum
   G.LANG = {
-    cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.15, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
+    cityUp: 1.12, lvUp: 1.2, siloUp: 1.25, samUp: 1.12, samCost: 1200000, bombUp: { 13: 1.25, 14: 1.35 }, arsUp: 2,
     rampFrom: 4800, rampSpan: 9600, warRamp: 3, frontLoss: 1, frontPace: 0.4, gross: 0.12,
     prepTicks: 600, prepLoss: 0.35, prepTime: 0.25, prepMom: 0.4, breakWide: 1, breakR: 0.6, breakPrep: 0.6,
     world: 0.5, pixSea: 0.6, reSea: 0.45, reTrade: 0.75, air: 0.4, march: 55, rail: [0.3, 0.5, 0.8], seeCells: 2,
@@ -178,6 +178,8 @@
     // lost level (at most repMax); each lost level costs repShare of its price, at least repMin, all together
     // at most repCap ticks of the base income; until then the city adds only 1 - repGrow of its troops
     repBase: 450, repLv: 150, repMax: 1800, repShare: 0.05, repMin: 10000, repCap: 450, repGrow: 0.5,
+    // repOut: how long a building of level 1 is out of use after a conventional hit (knockOut)
+    repOut: 600,
     // Paket 2: nuclear weapons deter, conventional ones fight the war
     nukeCost: { 13: 12, 14: 12, 15: 8 }, nukeFrom: { 13: 18000, 14: 27000, 15: 36000 }, arm: { 13: 300, 14: 450, 15: 600 },
     outlaw: 6000, outlawHit: 1.25,
@@ -195,7 +197,9 @@
     // 25.12.2026: fighters go up by themselves, without research: from level jagdFrom of the airfield against cruise
     // missiles (and bombers), from srbmFrom against short-range missiles; a carrier always counts as jagdFrom
     jagdFrom: 3, srbmFrom: 5,
-    fieldCost: 2000000, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
+    // 26.12.2026 (Blackout: «an airfield of level 5 for 20 million, that cannot be»): airfields have a ladder of
+    // their own, fieldCost x fieldUp per airfield level owned; before, they shared the ladder of the rocket silos
+    fieldCost: 1500000, fieldUp: 1.2, airR: 500, planeSpeed: { 23: 0.6, 24: 0.6, 25: 0.9, 26: 1.5 }, planeCost: { 23: 1200000, 24: 4000000, 25: 300000 },
     planeRest: 200, planeSee: 15, stealthSeen: 0.25, stealthLock: 30, stealthHp: 2, reconR: 40, reconTicks: 600, fighterRest: 150, fighterR: 0.35, fighterShot: 5,
     // Paket 6: the navy (doku/langes-spiel.md)
     // 27.11.2026: the carrier holds carrierHp times more again; ships cost shipCost times the
@@ -267,7 +271,11 @@
     // structDist apart (isleMass: Lenno decides, 400 for a start)
     buildGap: 1, isleMass: 400, isleStruct: 0.5,
     // with cells, the front on free land counts this share of its tiles (a front of cells is longer)
-    cellFront: 0.9
+    cellFront: 0.9,
+    // 26.12.2026 (Blackout: «it says 23 000 troops and simply stands still»): a cell is paid at once for all its 16
+    // tiles, so a narrow or weak attack stood for seconds, later for far longer, before the next one. One cell holds
+    // an attack for at most cellWait ticks against a realm, cellFree on free land; its losses stay the full ones
+    cellWait: 15, cellFree: 4
   };
   G.isPlane = function (t) { return t >= UT.BOMBER && t <= UT.FIGHTER; };
   G.LANG_WEAPON = function (t) { return t >= UT.CLUSTER && t <= UT.SRBM; };
@@ -1564,7 +1572,9 @@
     // (OpenFront, tileTime); on free land a few tiles per tile of front. A tile that costs more
     // than is left is paid off over the following ticks (`carry`).
     const pace = this.paceOf(t);
-    let budget = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace + (at.carry || 0);
+    const per = (t ? 1 : n * (a.type === PT.BOT ? 1.9 : 2)) * pace;
+    let budget = per + (at.carry || 0);
+    if (this.zell) budget = Math.max(budget, -(t ? G.LANG.cellWait : G.LANG.cellFree) * per + per);   // (a cell's debt, never longer than this)
     // «Langes Spiel»: what this attack may still take of a large realm this tick (capOf); a share of a
     // tile left over is kept for the next tick
     let cap = this.capOf(t);

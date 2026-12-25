@@ -228,6 +228,31 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 287, date: '26.12.2026', title: 'Langes Spiel: Flugplatz und Flugabwehr billiger', lang: true,
+      text: 'Ein Flugplatz bis Stufe 5 kostet zusammen 11 statt 24 Millionen, eine Flugabwehr bis Stufe 5 noch 13 statt 17 Millionen. Flugplätze machen Raketensilos nicht mehr teurer und umgekehrt, Radare die Flugabwehr auch nicht. Öffne die Karte des Flugplatzes und schau die Preise an.',
+      map: { w: 240, h: 160, seed: 987, shapes: [circ(120, 80, 70)] },
+      me: { x: 120, y: 80, r: 64, troops: 120000, gold: 20000000, build: [[UT.CITY, 95, 60, 6], [3.5, 135, 85, 2], [UT.SAM, 100, 105, 2], [UT.SILO, 150, 55, 1]] },
+      foes: [], allow: ALL, quest: none
+    },
+    {
+      n: 286, date: '26.12.2026', title: 'Langes Spiel: Raketen und Bomber zerstören Gebäude nicht mehr ganz', lang: true, fog: false,
+      text: 'Trifft eine Rakete oder ein Bomber ein Gebäude der Stufe 1, ist es eine Minute ausser Betrieb statt weg. Höhere Stufen kommen bei jedem Gebäude von selbst zurück, auch bei Fabrik, Hafen und Flugplatz. Das kostet ein wenig Gold, und solange bringt es weniger. Ganz zerstören können nur Atomwaffen, oder wer das Land erobert.',
+      map: { w: 320, h: 200, seed: 986, shapes: [circ(80, 100, 60), circ(235, 100, 72)] },
+      me: { x: 80, y: 100, r: 64, troops: 200000, gold: 3000000, build: [[UT.FACTORY, 70, 70, 1], [UT.FACTORY, 90, 130, 6], [UT.CITY, 60, 105, 4]] },
+      foes: [{ name: 'Vellmar', x: 235, y: 100, r: 76, troops: 200000, build: [[UT.SILO, 176, 100, 4]] }],
+      allow: ALL, quest: none, cam: [85, 100, 5],
+      loop: [4, 80, function (Q) { Q.g.immuneUntil = 0; for (const u of Q.me.units.slice()) if (u.type === UT.FACTORY && u.built) Q.fire(Q.foe[0], UT.CRUISE, u.x, u.y); }]
+    },
+    {
+      n: 285, date: '26.12.2026', title: 'Langes Spiel: Angriffe stehen nicht mehr still', lang: true, zellen: true, fog: false,
+      text: 'Mit «Stücke 4×4» stand ein Angriff oft mehrere Sekunden still, obwohl er noch Truppen hatte: Jedes Stück wurde auf einmal bezahlt. Jetzt geht es beim Ausbreiten nach höchstens 0,4 Sekunden weiter, gegen ein Land nach höchstens 1,5. Die Verluste bleiben gleich, auf breiter Front auch das Tempo.',
+      map: { w: 300, h: 180, seed: 985, shapes: [rect(6, 8, 130, 172), rect(130, 74, 170, 106), rect(170, 8, 294, 172)] },
+      me: { x: 60, y: 90, box: [0, 0, 150, 180], troops: 230000, gold: 50000000 },
+      foes: [{ name: 'Varnholm', x: 230, y: 90, box: [150, 0, 300, 180], troops: 600000 }],
+      allow: ALL, quest: none, cam: [150, 90, 5],
+      loop: [3, 30, function (Q) { Q.g.immuneUntil = 0; Q.me.troops = Math.max(Q.me.troops, 460000); if (Q.foe[0]) Q.g.attack(Q.me, Q.foe[0].id, 230000, -1, -1, 0); }]
+    },
+    {
       n: 284, date: '25.12.2026', title: 'Pixel-Version: Ausbreiten reagiert sofort (Rework)', lang: true, rework: true, pixel: true, zellen: true, fog: false,
       text: 'Klickst du mit «Rework» auf freies Land, färbt sich das neue Land gleich um. Vorher zog das Bild dem Klick mehr als eine halbe Sekunde hinterher. Am Tempo des Angriffs ändert sich nichts. Klicke selbst ins freie Land.',
       map: { w: 240, h: 160, seed: 984, shapes: [rect(6, 8, 234, 152)] },

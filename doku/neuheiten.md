@@ -11,6 +11,9 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 287 | 26.12. | Langes Spiel: Flugplatz und Flugabwehr billiger | Flugplatz, Flugabwehr und Silo stehen da; die Karte zeigt die neuen Preise |
+| 286 | 26.12. | Langes Spiel: Raketen und Bomber zerstören Gebäude nicht mehr ganz | Alle 80 s Marschflugkörper auf zwei Fabriken: eine ist kurz ausser Betrieb, die andere bekommt ihre Stufen zurück |
+| 285 | 26.12. | Langes Spiel: Angriffe stehen nicht mehr still | Alle 30 s ein Angriff mit 23 000 Truppen durch eine schmale Stelle: Er geht Schritt für Schritt weiter |
 | 284 | 25.12. | Pixel-Version: Ausbreiten reagiert sofort (Rework) | Alle 6 s breitet sich dein Land ins freie Land aus; das Bild folgt ohne spürbare Verzögerung |
 | 283 | 25.12. | Pixel-Version: Land behält seine Farbe auch ohne «Rework» | Varnholm und Brenna im Nebel; beim Zoomen bleiben ihre Farben auf jeder Stufe |
 | 282 | 25.12. | Der Keil ist dünner und bleibt nicht mehr hängen | Ein Keil gegen Varnholm, zwei Stücke breit; nach 12 s wird er abgeschnitten, die Truppen kommen zurück und der Pfeil verschwindet |

@@ -215,8 +215,8 @@
     if (p === this.human) this.say((L1 <= 0 ? 'Stadt zerstört' : 'Stadt verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n')) + ', ' + G.fmtTroops(dead) + ' Tote' + (evac ? ' (evakuiert)' : '') + this.repSay(u), 'bad');
   };
   Game.prototype.shelterF = function (p) { return this.has(p, 'schutz2') ? G.LANG.shelter2 : G.LANG.shelter; };
-  // ---------- a bombed city repairs itself (25.12.2026) ----------
-  // City u has just lost `lost` levels and still stands: they come back one after the other, for gold.
+  // ---------- a bombed building repairs itself (25.12.2026 cities, 26.12.2026 all) ----------
+  // Building u (often a city) has just lost `lost` levels and still stands: they come back one after the other, for gold.
   // On the city: repLv levels still to come, repT ticks left, repE ticks a level, repA ticks in all, repC gold still to pay.
   // Another hit adds to what is left. Conquered, the repair ends (dropRepair in captureUnit).
   Game.prototype.cityHurt = function (u, lost) {
@@ -229,11 +229,29 @@
   };
   Game.prototype.dropRepair = function (u) { delete u.repLv; delete u.repT; delete u.repE; delete u.repA; delete u.repC; };
   Game.prototype.repSay = function (u) { return u.active && u.repLv ? '. Reparatur läuft' + (u.repC > 0 && !(u.owner.type === PT.HUMAN && this.opts.infiniteGold) ? ', kostet ' + G.fmt(u.repC) + ' Gold' : '') : ''; };
+  // A conventional hit on a building of level 1 (Blackout, 26.12.2026: «only an atom bomb should destroy it all»): it is
+  // out of use, a building site again for repOut ticks, and works on its own afterwards. While it is one, nothing
+  // conventional hits it; whoever takes the land, or an atom bomb, finishes it. True when it stands (not a post).
+  const NAME = function (u) { return (u.type === UT.SILO && u.cls === 1 ? 'Flugplatz' : u.type === UT.SAM && u.cls === 1 ? 'Raketenabwehr' : u.type === UT.SAM && u.cls === 2 ? 'Radar' : G.UNAME[u.type]).replace('\u00AD', ''); };
+  Game.prototype.knockOut = function (u) {
+    const p = u.owner, L = G.LANG;
+    if (!this.lang) return false;
+    const c = p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.min(Math.max(0, p.gold), L.repMin), T = this.ticks;
+    if (u.type === UT.CITY) p.cityLv -= u.level;
+    u.built = false; u.buildStart = T; u.buildEnd = T + L.repOut;
+    if (u.type === UT.DEFENSE) { this.refreshPosts(p); this.dirtyDisc(u.tile); }
+    else if (u.type === UT.PORT) this.portList = null;
+    if (u.type === UT.SAM) this.samSig = (this.samSig | 0) + 1;
+    if (G.isStation(u.type)) this.railDirty = true;
+    if (c > 0) { p.gold -= c; p.warSum = (p.warSum || 0) + c; }
+    if (p === this.human) this.say(NAME(u) + ' ausser Betrieb, in ' + Math.round(L.repOut / 10) + ' s wieder da' + (c > 0 ? ' (' + G.fmt(c) + ' Gold)' : ''), 'bad');
+    return true;
+  };
   // How much of the growth p's damaged cities hold back (p.repW), and how many there are (p.rep).
   Game.prototype.repWeigh = function (p) {
     const L = G.LANG, max = this.langMax(p), up = 1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops;
     let w = 0, n = 0;
-    for (const u of p.units) if (u.repLv && u.active) { n++; w += L.cityTroops * u.level * up; }
+    for (const u of p.units) if (u.repLv && u.active) { n++; if (u.type === UT.CITY) w += L.cityTroops * u.level * up; }
     p.rep = n; p.repW = n && max > 0 ? L.repGrow * within(w / max, 0, 1) : 0;
   };
   // Every 5 s, only for realms with a damaged city: pay a part, go on as far as it was paid. Without gold
@@ -241,7 +259,7 @@
   Game.prototype.langRepair = function (p) {
     const free = p.type === PT.HUMAN && this.opts.infiniteGold, T = this.ticks;
     for (const u of p.units) {
-      if (!u.repLv || !u.active) continue;
+      if (!u.repLv || !u.active || !u.built) continue;
       const step = Math.min(EVERY, u.repT), due = free ? 0 : u.repC * step / u.repT, paid = Math.min(due, Math.max(0, p.gold));
       if (paid > 0) {
         p.gold -= paid; u.repC -= paid;
@@ -251,9 +269,14 @@
       u.repT -= due > 0 ? step * paid / due : step;
       while (u.repLv > 0 && u.repT <= (u.repLv - 1) * u.repE + 0.001) {
         u.repLv--;
-        if (u.level < G.maxLevel(UT.CITY)) { u.level++; p.cnt[UT.CITY]++; p.cityLv++; }
+        if (u.level < G.maxLevel(u.type)) {
+          u.level++; p.cnt[u.type]++;
+          if (u.type === UT.CITY) p.cityLv++;
+          else if (u.type === UT.DEFENSE) this.dirtyDisc(u.tile);
+          else if (u.ready) { u.ready.push(T); if (u.type === UT.SAM) this.samSlots(u); }
+        }
       }
-      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say('Stadt repariert, wieder Stufe ' + u.level, 'good'); }
+      if (u.repLv <= 0) { this.dropRepair(u); if (p === this.human) this.say(NAME(u) + ' repariert, wieder Stufe ' + u.level, 'good'); }
     }
     this.repWeigh(p);
   };
@@ -358,7 +381,7 @@
     const T = this.ticks, list = this.armed;
     for (let i = list.length - 1; i >= 0; i--) {
       const s = list[i], a = s.arm;
-      if (!s.active || !a) { if (s.active) s.arm = null; list.splice(i, 1); continue; }
+      if (!s.active || !s.built || !a) { if (s.active) s.arm = null; list.splice(i, 1); continue; }
       if (a.fab && (!a.fab.active || a.fab.owner !== s.owner)) {
         // the factory that made it is gone: the work is set back
         const late = Math.round(a.len * G.LANG.armLost);
@@ -490,12 +513,13 @@
     let f = share || (by && this.has(by, 'rakA2') ? 0.5 : by && this.has(by, 'rakA1') ? 0.35 : G.LANG.share);
     if (v.shelter) f *= this.shelterF(o);
     const lost = L0 <= 1 ? 1 : Math.min(L0, Math.max(1, Math.round(L0 * f)));
-    if (lost >= L0) { this.removeUnit(v); return; }
+    if (lost >= L0) { if (!this.knockOut(v)) this.removeUnit(v); return; }
     v.level = L0 - lost; o.cnt[v.type] -= lost;
-    if (v.type === UT.CITY) { o.cityLv -= lost; this.cityHurt(v, lost); }
+    if (v.type === UT.CITY) o.cityLv -= lost;
     else if (v.type === UT.DEFENSE) this.dirtyDisc(v.tile);
     if (v.ready) { if (v.type === UT.SAM) this.samSlots(v); else if (v.ready.length > v.level) v.ready.length = v.level; }
-    if (o === this.human) this.say(G.UNAME[v.type].replace('\u00AD', '') + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
+    this.cityHurt(v, lost);
+    if (o === this.human) this.say(NAME(v) + ' verliert ' + lost + ' Stufe' + (lost === 1 ? '' : 'n') + this.repSay(v), 'bad');
   };
 
   // ---------- who shot it down (27.11.2026) ----------
