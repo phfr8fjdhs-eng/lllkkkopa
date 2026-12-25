@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Grenze über Flüssen (25.12.2026, Szene 272, nur Pixel-Version)
+Blackout: «Die Flüsse gehen über die Grenze drüber, das sollte egal sein.»
+- **Ursache:** Die Überlagerung (Grenzen, Farbstreifen) liess jeden Bildpunkt eines Flusses aus (Maske 3 und 5). Nah und mittel hatte die Grenze dort eine Lücke. Weit weg lief sie schon durch.
+- **Jetzt:** Die Linien laufen über Flüsse durch, der Farbstreifen daneben mit 60 % (`RIVA`), damit das Wasser durchschimmert. Weiter weg von der Grenze bleibt der Fluss wie bisher. In beiden Wegen gleich: `overlay` in `src/06h_pixmap.js` und `FS_OVER` in `src/06j_pixworld.js`.
+- Nur Anzeige. Ein Fluss bremst Angriffe wie bisher. Gilt mit und ohne «Rework» (Fehler, kein neues Aussehen).
+
 ## Schalter «Rework» (25.12.2026, Szene 271)
 Lenno: «auf main, aber mit Schalter, damit er testen kann erstmal». Alles Neue der Szenen 254 bis 270 hängt an einem Schalter, zuerst **aus**.
 - **Wo:** Startbildschirm der Pixel-Version, «Aussehen und Schiffe»: «Wie bisher» oder «Rework (Test)». Auch in den Einstellungen; dort wechselt das Aussehen sofort, das Verhalten der Schiffe und Jäger erst im nächsten Spiel. Link zum Testen: `pixel.html?rework=1`.
