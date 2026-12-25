@@ -217,6 +217,19 @@
   const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
   G.NEUES = [
     {
+      n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
+      text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 124, 24, 12], [UT.PORT, 160, 43, 25], [UT.CITY, 200, 26, 14], [3.5, 90, 26, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.CITY, 170, 184, 30], [UT.CITY, 110, 180, 30]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 76, 3); Q.ship(Q.me, 200, 74, 1);
+        for (const u of Q.me.units) if (u.type === UT.PORT) u.store = [1, 1, 1, 0, 1];
+      }]],
+      loop: [4, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, k % 2 ? 170 : 110, 182); }]
+    },
+    {
       n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, pixel: true, fog: false,
       text: 'Trifft eine Rakete oder Bombe ein Gebäude, siehst du jetzt, was dort hochgeht. Am Flugplatz explodiert das Treibstofflager, bei der Flugabwehr zischen die eigenen Raketen davon, aus dem Silo schiesst ein Feuerstrahl, im Hafen fliegen Container und Öl brennt auf dem Wasser, in der Stadt stürzen Häuser in einer Staubwolke ein. Danach brennt und raucht es noch eine Weile. Was ganz zerstört ist, zerfällt zu Trümmern. Schau zu, oder schiesse selbst.',
       map: STRAIT,

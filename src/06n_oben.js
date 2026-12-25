@@ -401,7 +401,7 @@ G.OBEN_FNS.push(function () {
       q.poly([20, 0, 17, -2.5, 8, -2.2, 8, 2.2, 17, 2.5], 0x6b7588, 6); q.rect(13, -5.4, 2.6, 10.8, 0x4a5262, 5); q.rect(10.6, -1.3, 2.8, 2.6, OWNER, 6.4);
       for (const e of O.TUBES) q.disc(e[0], e[1], 1.35, 0x7a8598, 2.3);
     },
-    war3: function (q, bare) { q.carrier(0, 0, 0, 144, bare ? 0 : 7); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
+    war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
     // an air defence cruiser (Ticonderoga): long rows of launch cells, flat radars, close-in guns
     war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
     // a radar ship (Howard O. Lorenzen): the domes

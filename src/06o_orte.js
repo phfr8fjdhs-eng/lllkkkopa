@@ -192,24 +192,23 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 1) { const x = s < 3 ? hx + 12 : ax1 - 8, y = ay0 - 16; if (s >= 3) { const w = Math.max(26, Math.min(48, x - 14 - hx)); P.flat(x - 14 - w / 2, y, w, 17, 6, K.conc, { rim: K.white }); for (let i = 0; i < Math.floor((w - 6) / 8); i++) P.rect(x - 14 - w + 4 + i * 8, y - 5, 5, 10, i % 4 === 3 ? K.glassD : K.glass, 6); } P.disc(x, y, 6.5, K.white, 22); P.ring(x, y, 4.4, 5.8, K.navy, 22); P.disc(x, y, 2.6, K.red, 25); M.tower = [x, y]; }
     // planes on the apron
     const nJ = [2, 3, 4, 5, 6, 7, 8, 10, 12, 12][s], nB = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3][s], bx = ax0 + 22, jx = ax0 + 12 + nB * 38 + (nB ? 6 : 0), two2 = s >= 4;
-    for (let i = 0; i < nB; i++) P.prop(bx + i * 38, ay0 + 21, Math.PI / 2, 36, s >= 8 && i === 0 ? 0x687284 : K.olive);
+    // (27.12.2026, Lenno: «only the planes one has»: here are only the stands, painted on the concrete; the planes that
+    // stand there now are drawn over it by 06p_rework.js) M.stand: [x, y, 1 for a big plane]
+    M.stand = []; const bay = (x, y, w, h) => { if (s < 1) return; P.rect(x - w / 2, y - h / 2, 1, h, K.yel, 0); P.rect(x + w / 2 - 1, y - h / 2, 1, h, K.yel, 0); P.rect(x - 0.5, y + h * 0.1, 1, h * 0.4, K.yel, 0); };
+    for (let i = 0; i < nB; i++) { M.stand.push([bx + i * 38, ay0 + 21, 1]); bay(bx + i * 38, ay0 + 21, 36, 34); }
     const per = two2 ? Math.ceil(nJ / 2) : nJ, room = (s >= 7 ? ax1 - 44 : ax1 - 8) - jx, st = Math.min(19, room / per);
-    for (let i = 0; i < nJ; i++) P.jet(jx + (i % per) * st + 3, ay0 + (two2 ? 11 + Math.floor(i / per) * 19 : (ay1 - ay0) / 2 + 2), Math.PI / 2, s < 1 ? 15 : 17, i % 5 === 4 ? K.steelD : K.steel);
-    if (s >= 7) P.prop(ax1 - 24, (ay0 + ay1) / 2 + 1, Math.PI, 38, 0xeef0f2);
-    if (s >= 9) P.wing(-hw * 0.45, 0, 0, 26);
+    for (let i = 0; i < nJ; i++) { const x = jx + (i % per) * st + 3, y = ay0 + (two2 ? 11 + Math.floor(i / per) * 19 : (ay1 - ay0) / 2 + 2); M.stand.push([x, y, 0]); bay(x, y, st - 1.4, 17); }
     // fuel, radar dome, helipads, shelters of earth
     const lx = -hw + 12;
     if (s >= 2) for (let i = 0; i < Math.min(3, s - 1); i++) P.tank(lx - 2, ay0 - 16 + i * 14, 5.4, 6, i ? K.white : OWNER);
     if (s >= 4) { P.flat(lx + 14, ay0 - 14, 15, 15, 5, K.conc); P.dome(lx + 14, ay0 - 14, 6, 6, 0xf2f3f2); }
-    M.pads = []; if (s >= 3) M.pads.push([lx + 14, ay0 + 9]); if (s >= 5) M.pads.push([lx + 14, ay0 + 29]);
-    for (const q of M.pads) P.pad(q[0], q[1], 8.5); if (M.pads[1]) P.heli(M.pads[1][0], M.pads[1][1], -0.7, 15, K.olive);
     if (s >= 5) for (let i = 0; i < Math.min(3, s - 4); i++) P.at(hw - 9, ay0 - 14 + i * 21, Math.PI / 2, () => { P.hangar(0, 0, 15, 17, 6, 0x6ba04a, false); P.rect(-6, 8.5, 12, 3, K.conc2, 0); });
     if (s >= 8) for (const x of [-hw * 0.72, -hw * 0.17, hw * 0.33]) { P.rect(x - 15, 26, 30, 17, K.conc, 0, { occ: 1 }); P.hangar(x, 33, 22, 14, 7, 0x4b5164); }
     if (s >= 1) for (const [x, y] of [[jx + 20, ay1 - 4], [ax0 + 30, ay1 - 4]].slice(0, s >= 4 ? 2 : 1)) P.truck(x, y, 0, K.yel, 9);
     // the road and cars behind the terminal, trees round the rim
     if (s >= 3) { P.road([ax1 - 40, ay0 - 28, ax1 + 8, ay0 - 28], 6, { dash: false }); for (let i = 0; i < 7; i++) P.at(ax1 - 36 + i * 5.4, ay0 - 28, Math.PI / 2, () => P.rect(-2.2, -1.4, 4.4, 2.8, [K.white, 0x3e6fc4, K.red, K.navy, K.yel, K.white, 0x3e6fc4][i], 1.6)); }
     P.trees(26 + s * 5, -P.W2, -P.U, P.W2, ay0 - 6, 31 + s, 0, 4); P.trees(10 + s * 3, -P.W2, rw / 2 + 4, P.W2, P.D + 4, 57 + s, 0, 3.6);
-    M.run = { y: 0, x0: -hw, x1: hw, w: rw }; M.run2 = two ? y2 : 0; M.taxi = s >= 2 ? { y: ty, xs: cx } : null; M.hw = hw; M.apron = [ax0, ay0, ax1, ay1];
+    M.run = { y: 0, x0: -hw, x1: hw, w: rw }; M.run2 = two ? y2 : 0; M.hw = hw; M.apron = [ax0, ay0, ax1, ay1];
   };
 
   // ---------------------------------------------------------------- port and naval base (the sea at +y)

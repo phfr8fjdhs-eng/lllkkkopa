@@ -5623,6 +5623,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
   G.NEUES = [
     {
+      n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
+      text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 124, 24, 12], [UT.PORT, 160, 43, 25], [UT.CITY, 200, 26, 14], [3.5, 90, 26, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.CITY, 170, 184, 30], [UT.CITY, 110, 180, 30]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 76, 3); Q.ship(Q.me, 200, 74, 1);
+        for (const u of Q.me.units) if (u.type === UT.PORT) u.store = [1, 1, 1, 0, 1];
+      }]],
+      loop: [4, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, k % 2 ? 170 : 110, 182); }]
+    },
+    {
       n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, pixel: true, fog: false,
       text: 'Trifft eine Rakete oder Bombe ein Gebäude, siehst du jetzt, was dort hochgeht. Am Flugplatz explodiert das Treibstofflager, bei der Flugabwehr zischen die eigenen Raketen davon, aus dem Silo schiesst ein Feuerstrahl, im Hafen fliegen Container und Öl brennt auf dem Wasser, in der Stadt stürzen Häuser in einer Staubwolke ein. Danach brennt und raucht es noch eine Weile. Was ganz zerstört ist, zerfällt zu Trümmern. Schau zu, oder schiesse selbst.',
       map: STRAIT,
@@ -13856,7 +13869,7 @@ G.PIX_PAL_ALL = G.PIX_PAL.concat(G.PIX_PAL_MAP);
   //          (2 in the middle), its strength at the line, fading by 0.2
   //  fogA, fogC  (step 3) the fog's veil (strength, colour) over the unseen land and sea, at every stage and in the
   //          layer under the landscape far out (src/06_view.js pixFog); before 12 %, «not noticed»
-  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.38, fillMid: 0.56, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, plainBand: 0.6, farZ: 0.25, ovBeat: 200, ovFadeMs: 200, ovHold: 1500, coast: 6, coastA: 0.5, nearAt: 2, modelZ: 8, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.5, ownBand: 8, ownBandMid: 5, ownSat: 1.1, fogA: 0.4, fogC: [52, 58, 76] };
+  G.PIX_STYLE = { era: 'modern', free: true, gap: 90, minK: 4, levels: [1, 2, 4], light: [-1, -1, 1.3], shade: 0.3, tint: 0, tintMid: 0.15, fillFar: 0.86, ctyMid: 0.2, border: 2, band: 4, bandA: 0.55, fill: false, fillNear: 0.46, fillMid: 0.56, tile: 64, cacheMB: 30, capMB: 32, upMax: 2, budgetMs: 6, fadeMs: 150, stageMs: 320, wholeMs: 4000, restMs: 120, aheadN: 24, aheadPhone: 8, settleMs: 250, plainLv: 2, plainFadeMs: 220, plainBand: 0.6, farZ: 0.25, ovBeat: 200, ovFadeMs: 200, ovHold: 1500, coast: 6, coastA: 0.5, nearAt: 2, modelZ: 8, smallN: 400, smallA: 0.25, smallMidA: 0.3, foeBand: 4, foeA: 0.5, ownBand: 8, ownBandMid: 5, ownSat: 1.1, fogA: 0.4, fogC: [52, 58, 76] };
   // art pixels per tile for a map whose buildings keep at least `structDist` tiles apart
   // ?era=mittelalter in the address shows the towns of round 2 (laid aside, doku/stil.md)
   try { const q = typeof location !== 'undefined' && new URLSearchParams(location.search), fa = q && +q.get('nebel'), fc = q && q.get('nebelfarbe'); if (fa > 0 && fa <= 1) G.PIX_STYLE.fogA = fa; if (fc && /^[0-9a-f]{6}$/i.test(fc)) G.PIX_STYLE.fogC = [parseInt(fc.slice(0, 2), 16), parseInt(fc.slice(2, 4), 16), parseInt(fc.slice(4, 6), 16)]; } catch (err) { /* no address */ }   // (?nebel=0.4&nebelfarbe=2c3140: to try the veil)
@@ -23621,7 +23634,7 @@ void main() {
     show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
     // the jets waiting on the carrier's deck, as many as could start now
-    if (kind === 'war3' && L > 34 && u.ready) {
+    if (kind === 'war3' && L > 34 && u.ready && !R.skin) {   // (with «Rework»: 06p_rework.js)
       let n = 1; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= g.ticks) n += 2;
       const ca = Math.cos(a), sa = Math.sin(a);
       for (let i = 0; i < n && i < 7; i++) { const dx = (-0.4 + i * 0.075 + (i > 2 ? 0.16 : 0)) * L, dy = 0.075 * L; stamp(ctx, 'fighter', u.owner, x + ca * dx - sa * dy, y + sa * dx + ca * dy, L * 0.1, a - 0.9, dpr); }
@@ -24363,7 +24376,7 @@ G.OBEN_FNS.push(function () {
       q.poly([20, 0, 17, -2.5, 8, -2.2, 8, 2.2, 17, 2.5], 0x6b7588, 6); q.rect(13, -5.4, 2.6, 10.8, 0x4a5262, 5); q.rect(10.6, -1.3, 2.8, 2.6, OWNER, 6.4);
       for (const e of O.TUBES) q.disc(e[0], e[1], 1.35, 0x7a8598, 2.3);
     },
-    war3: function (q, bare) { q.carrier(0, 0, 0, 144, bare ? 0 : 7); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
+    war3: function (q, bare) { q.carrier(0, 0, 0, 144, 0); const k = 144 / 130; q.poly([64 * k, -4 * k, 65 * k, 0, 64 * k, 6 * k, 52 * k, 9 * k, 30 * k, 11 * k, -58 * k, 11 * k, -64 * k, 9 * k, -65 * k, -7 * k, -52 * k, -10 * k, -34 * k, -18 * k, 12 * k, -17 * k, 26 * k, -9 * k, 52 * k, -8 * k], (u, v) => v > 9.6 * k || (u < -63 * k) || (u > 62.6 * k) || (v < -15.6 * k) ? OWNER : -1, 7); },
     // an air defence cruiser (Ticonderoga): long rows of launch cells, flat radars, close-in guns
     war4: function (q, bare) { hullOf(q, 86, 8.4, 28, 0.8); padOf(q, -36, 4.4); cellsOf(q, -23, 11, 9, 3); q.rect(-14.6, -5, 9, 10, 0xaab5c2, 8); q.rect(-12.6, -2.4, 5, 4.8, K.black, 8.2); bridgeOf(q, 5, 15, 12); q.rect(-1.6, -5.4, 2, 10.8, OWNER, 12.2); cellsOf(q, 20, 11, 8.4, 3); for (const x of [-3.6, 14]) q.disc(x, 0, 1.8, K.white, 13); if (!bare) q.turret(32, 0, 0, 0.8, 1); },
     // a radar ship (Howard O. Lorenzen): the domes
@@ -24617,24 +24630,23 @@ const at = (x, y) => { const X = Math.round(P.cx + x), Y = Math.round(P.cy + y);
     if (s >= 1) { const x = s < 3 ? hx + 12 : ax1 - 8, y = ay0 - 16; if (s >= 3) { const w = Math.max(26, Math.min(48, x - 14 - hx)); P.flat(x - 14 - w / 2, y, w, 17, 6, K.conc, { rim: K.white }); for (let i = 0; i < Math.floor((w - 6) / 8); i++) P.rect(x - 14 - w + 4 + i * 8, y - 5, 5, 10, i % 4 === 3 ? K.glassD : K.glass, 6); } P.disc(x, y, 6.5, K.white, 22); P.ring(x, y, 4.4, 5.8, K.navy, 22); P.disc(x, y, 2.6, K.red, 25); M.tower = [x, y]; }
     // planes on the apron
     const nJ = [2, 3, 4, 5, 6, 7, 8, 10, 12, 12][s], nB = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3][s], bx = ax0 + 22, jx = ax0 + 12 + nB * 38 + (nB ? 6 : 0), two2 = s >= 4;
-    for (let i = 0; i < nB; i++) P.prop(bx + i * 38, ay0 + 21, Math.PI / 2, 36, s >= 8 && i === 0 ? 0x687284 : K.olive);
+    // (27.12.2026, Lenno: «only the planes one has»: here are only the stands, painted on the concrete; the planes that
+    // stand there now are drawn over it by 06p_rework.js) M.stand: [x, y, 1 for a big plane]
+    M.stand = []; const bay = (x, y, w, h) => { if (s < 1) return; P.rect(x - w / 2, y - h / 2, 1, h, K.yel, 0); P.rect(x + w / 2 - 1, y - h / 2, 1, h, K.yel, 0); P.rect(x - 0.5, y + h * 0.1, 1, h * 0.4, K.yel, 0); };
+    for (let i = 0; i < nB; i++) { M.stand.push([bx + i * 38, ay0 + 21, 1]); bay(bx + i * 38, ay0 + 21, 36, 34); }
     const per = two2 ? Math.ceil(nJ / 2) : nJ, room = (s >= 7 ? ax1 - 44 : ax1 - 8) - jx, st = Math.min(19, room / per);
-    for (let i = 0; i < nJ; i++) P.jet(jx + (i % per) * st + 3, ay0 + (two2 ? 11 + Math.floor(i / per) * 19 : (ay1 - ay0) / 2 + 2), Math.PI / 2, s < 1 ? 15 : 17, i % 5 === 4 ? K.steelD : K.steel);
-    if (s >= 7) P.prop(ax1 - 24, (ay0 + ay1) / 2 + 1, Math.PI, 38, 0xeef0f2);
-    if (s >= 9) P.wing(-hw * 0.45, 0, 0, 26);
+    for (let i = 0; i < nJ; i++) { const x = jx + (i % per) * st + 3, y = ay0 + (two2 ? 11 + Math.floor(i / per) * 19 : (ay1 - ay0) / 2 + 2); M.stand.push([x, y, 0]); bay(x, y, st - 1.4, 17); }
     // fuel, radar dome, helipads, shelters of earth
     const lx = -hw + 12;
     if (s >= 2) for (let i = 0; i < Math.min(3, s - 1); i++) P.tank(lx - 2, ay0 - 16 + i * 14, 5.4, 6, i ? K.white : OWNER);
     if (s >= 4) { P.flat(lx + 14, ay0 - 14, 15, 15, 5, K.conc); P.dome(lx + 14, ay0 - 14, 6, 6, 0xf2f3f2); }
-    M.pads = []; if (s >= 3) M.pads.push([lx + 14, ay0 + 9]); if (s >= 5) M.pads.push([lx + 14, ay0 + 29]);
-    for (const q of M.pads) P.pad(q[0], q[1], 8.5); if (M.pads[1]) P.heli(M.pads[1][0], M.pads[1][1], -0.7, 15, K.olive);
     if (s >= 5) for (let i = 0; i < Math.min(3, s - 4); i++) P.at(hw - 9, ay0 - 14 + i * 21, Math.PI / 2, () => { P.hangar(0, 0, 15, 17, 6, 0x6ba04a, false); P.rect(-6, 8.5, 12, 3, K.conc2, 0); });
     if (s >= 8) for (const x of [-hw * 0.72, -hw * 0.17, hw * 0.33]) { P.rect(x - 15, 26, 30, 17, K.conc, 0, { occ: 1 }); P.hangar(x, 33, 22, 14, 7, 0x4b5164); }
     if (s >= 1) for (const [x, y] of [[jx + 20, ay1 - 4], [ax0 + 30, ay1 - 4]].slice(0, s >= 4 ? 2 : 1)) P.truck(x, y, 0, K.yel, 9);
     // the road and cars behind the terminal, trees round the rim
     if (s >= 3) { P.road([ax1 - 40, ay0 - 28, ax1 + 8, ay0 - 28], 6, { dash: false }); for (let i = 0; i < 7; i++) P.at(ax1 - 36 + i * 5.4, ay0 - 28, Math.PI / 2, () => P.rect(-2.2, -1.4, 4.4, 2.8, [K.white, 0x3e6fc4, K.red, K.navy, K.yel, K.white, 0x3e6fc4][i], 1.6)); }
     P.trees(26 + s * 5, -P.W2, -P.U, P.W2, ay0 - 6, 31 + s, 0, 4); P.trees(10 + s * 3, -P.W2, rw / 2 + 4, P.W2, P.D + 4, 57 + s, 0, 3.6);
-    M.run = { y: 0, x0: -hw, x1: hw, w: rw }; M.run2 = two ? y2 : 0; M.taxi = s >= 2 ? { y: ty, xs: cx } : null; M.hw = hw; M.apron = [ax0, ay0, ax1, ay1];
+    M.run = { y: 0, x0: -hw, x1: hw, w: rw }; M.run2 = two ? y2 : 0; M.hw = hw; M.apron = [ax0, ay0, ax1, ay1];
   };
 
   // ---------------------------------------------------------------- port and naval base (the sea at +y)
@@ -25209,23 +25221,29 @@ G.OBEN_FNS[1]();
   W.model = 0; const farOf = function () { return W.model; };
   const PL = {}; if (UT) { PL[UT.FIGHTER] = 'fighter'; PL[UT.BOMBER] = 'bomber'; PL[UT.STEALTH] = 'stealth'; PL[UT.RECON] = 'recon'; PL[UT.CARGO] = 'cargo'; }
   const SIGNS = new Map(), DOT = { trade0: 2.7, trade1: 3.2, trade2: 3.9 };
-  const HULL = function (l, b, st) { return [l, 0, l * 0.45, -b, -l, -b * st, -l, b * st, l * 0.45, b]; };
+  // (27.12.2026: drawn anew with the other signs, src/06u_zeichen.js: from above, a dark edge, one side in the shade, the class
+  // told by outline and mark: three turrets, two turrets, a sail, an angled deck, a cross, a dish)
+  const HULL = function (l, b, st) { return [l, 0, l * 0.72, -b * 0.62, l * 0.36, -b, -l * 0.8, -b, -l, -b * st, -l, b * st, -l * 0.8, b, l * 0.36, b, l * 0.72, b * 0.62]; };
   const FORM = {
-    boat: [4.6, 0, -3.6, -3.4, -2, 0, -3.6, 3.4], war0: HULL(8, 2.9, 0.8), war1: HULL(11, 3.4, 0.85), war2: HULL(7.6, 2.2, 0.25), war3: [13, -1.8, 13, 3.8, -13, 3.8, -13, -2.8, -6, -5.2, 3.5, -5.2, 7, -1.8], war4: HULL(8.4, 2.9, 0.8), war5: HULL(8, 2.9, 0.8),
-    fighter: [6, 0, -4.4, -4, -2.6, 0, -4.4, 4], stealth: [4, 0, -3.6, -7, -1.6, 0, -3.6, 7], bomber: [7.4, 0, 3.4, -1.1, -1.6, -7, -3, -7, -1, -1.2, -5.4, -1, -7, -2.8, -7, 2.8, -5.4, 1, -1, 1.2, -3, 7, -1.6, 7, 3.4, 1.1], recon: [5, 0, 1.4, -0.8, 0.6, -6.6, -0.8, -6.6, -0.9, -0.7, -4.6, -2, -4.6, 2, -0.9, 0.7, -0.8, 6.6, 0.6, 6.6, 1.4, 0.8], cargo: [6.6, 0, 5, -1.4, 1.4, -1.4, -0.4, -7, -2, -7, -1.4, -1.4, -5, -1, -6.4, -3, -6.4, 3, -5, 1, -1.4, 1.4, -2, 7, -0.4, 7, 1.4, 1.4, 5, 1.4]
+    boat: [5.6, 0, 2, -2.9, -4.4, -2.9, -4.4, 2.9, 2, 2.9], war0: HULL(9.6, 3, 0.8), war1: HULL(13, 4.1, 0.7), war2: [9, 0, 7.6, -1.7, 4, -2.3, -5, -2.1, -8, -0.9, -9.4, -2.7, -10, -2.7, -9.6, 0, -10, 2.7, -9.4, 2.7, -8, 0.9, -5, 2.1, 4, 2.3, 7.6, 1.7],
+    war3: [14.6, -1.6, 14.6, 3.6, 12, 4.6, -13.4, 4.6, -14.6, 3.4, -14.6, -3, -6.4, -6.2, 3, -6.2, 6.6, -2.8, 13.4, -2.6], war4: HULL(10, 3.2, 0.9), war5: HULL(9.4, 3.2, 0.9),
+    fighter: [8.4, 0, 3, -1.3, -3.4, -6, -5.2, -6, -3.8, -1.7, -7, -3.4, -7, 3.4, -3.8, 1.7, -5.2, 6, -3.4, 6, 3, 1.3], stealth: [5.6, 0, -4, -9.6, -5.8, -8.2, -3.8, -5.6, -5.6, -3, -3.6, 0, -5.6, 3, -3.8, 5.6, -5.8, 8.2, -4, 9.6],
+    bomber: [9.6, 0, 7, -1.4, 3.4, -1.4, -2, -9, -4.2, -9, -1.8, -1.6, -6, -1.3, -7.6, -3.6, -9, -3.6, -8.2, 0, -9, 3.6, -7.6, 3.6, -6, 1.3, -1.8, 1.6, -4.2, 9, -2, 9, 3.4, 1.4, 7, 1.4],
+    recon: [6.6, 0, 2.4, -1, 1.6, -8.8, -0.8, -8.8, -1, -0.9, -5, -0.7, -5.6, -2.8, -6.8, -2.8, -6.4, 0, -6.8, 2.8, -5.6, 2.8, -5, 0.7, -1, 0.9, -0.8, 8.8, 1.6, 8.8, 2.4, 1], cargo: [8.4, 0, 6.6, -1.8, 2.6, -1.8, 0.4, -9, -1.8, -9, -1.4, -1.8, -6, -1.2, -7, -3.8, -8.4, -3.8, -7.8, 0, -8.4, 3.8, -7, 3.8, -6, 1.2, -1.4, 1.8, -1.8, 9, 0.4, 9, 2.6, 1.8, 6.6, 1.8]
   };
   // the mark: points [x, y, r] and strokes [x0, y0, x1, y1]
-  const MARKS = { war0: [[0.6, 0, 1.3]], war1: [[5, 0, 1.4], [0.6, 0, 1.4], [-5.6, 0, 1.4]], war3: [[-10.6, 0.4, 7.6, -2.7], [-10, 1.9, 10.6, 1.9]], war4: [[-3.4, 0, 0.9, 0], [-1.2, -1.7, -1.2, 1.7]], war5: [[-3, -2, -3, 2], [-3, 0, 1.6, 0], [1.6, 0, 0.9]] };
+  const MARKS = { boat: [[-1, 0, 1.1]], war0: [[3.4, 0, 1.3], [3.4, 0, 6.6, 0], [-3.8, 0, 1.3], [-0.4, -1.1, -0.4, 1.1]], war1: [[6.4, 0, 1.5], [6.4, 0, 10, 0], [2, 0, 1.5], [-7, 0, 1.5], [-7, 0, -10.6, 0], [-2.6, -1.6, -2.6, 1.6]], war2: [[1.4, 0, 3.6, 0]], war3: [[-12.6, 1.4, 5.4, -4.4], [-11.8, 3, 12.4, 1.2]], war4: [[-4.6, 0, 1.8, 0], [-1.4, -2.2, -1.4, 2.2]], war5: [[-3, -2.2, -3, 2.2], [-3, 0, 2, 0], [2, 0, 1]], bomber: [[5.4, 0, 0.8]], fighter: [[3, 0, 0.8]], recon: [[2.6, 0, 0.8]], cargo: [[5, 0, 0.8]] };
   function sign(ctx, kind, p, x, y, a, dpr, al) {
     const dot = DOT[kind], d = dot ? 0 : dirOf(a, 32), key = kind + d + '/' + dpr + '/' + ownKey(p); let cv = SIGNS.get(key);
     if (!cv) {
-      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(15 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'); cv.width = cv.height = n;
+      if (SIGNS.size > 3000) SIGNS.clear(); const n = 2 * Math.ceil(17 * dpr), c = (cv = document.createElement('canvas')).getContext('2d'), w = d / 32 * TAU; cv.width = cv.height = n;
       const l = (p.r * 0.3 + p.g * 0.59 + p.b * 0.11) / 255, up = l < 0.45 ? 0.35 : 0.12, col = 'rgb(' + [p.r, p.g, p.b].map(function (v) { return Math.round(v + (255 - v) * up); }) + ')';
-      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(d / 32 * TAU); c.lineJoin = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; c.beginPath();
-      if (dot) c.arc(0, 0, dot, 0, TAU); else { const f = FORM[kind] || FORM.war0; for (let i = 0; i < f.length; i += 2) c.lineTo(f[i], f[i + 1]); c.closePath(); }
-      c.lineWidth = 2.4; c.stroke(); c.fill();
-      if (kind === 'war2') { c.fillStyle = 'rgba(11,20,29,.55)'; c.fill(); }   // a submarine: darker
-      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.1; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
+      c.setTransform(dpr, 0, 0, dpr, n / 2, n / 2); c.rotate(w); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = '#0b141d'; c.fillStyle = col; const f = new Path2D();
+      if (dot) f.arc(0, 0, dot, 0, TAU); else { const F = FORM[kind] || FORM.war0; for (let i = 0; i < F.length; i += 2) f.lineTo(F[i], F[i + 1]); f.closePath(); }
+      c.lineWidth = 3; c.stroke(f); c.fill(f);
+      if (kind === 'war2' || kind === 'stealth') { c.fillStyle = 'rgba(11,20,29,.5)'; c.fill(f); }   // meant to be unseen: darker
+      c.save(); c.clip(f); const low = Math.sin(Math.PI / 4 - w) >= 0 ? 1 : -1; c.fillStyle = 'rgba(11,20,29,.3)'; c.fillRect(-20, low > 0 ? 0 : -20, 40, 20); c.restore();   // the side away from the light
+      c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 1.2; for (const m of MARKS[kind] || []) { c.beginPath(); if (m.length === 3) { c.arc(m[0], m[1], m[2], 0, TAU); c.fill(); } else { c.moveTo(m[0], m[1]); c.lineTo(m[2], m[3]); c.stroke(); } }
       SIGNS.set(key, cv);
     }
     const g0 = ctx.globalAlpha, w = cv.width / dpr; ctx.globalAlpha = g0 * al; ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x - w / 2, y - w / 2, w, w); ctx.globalAlpha = g0;
@@ -25253,7 +25271,7 @@ G.OBEN_FNS[1]();
       if (o <= 0 && t > 3.4) S.hatch = null;
       else if (o > 0) { ctx.fillStyle = '#0b0f16'; ctx.beginPath(); ctx.arc(X(q[0], q[1]), Y(q[0], q[1]), 1.7 * U, 0, TAU); ctx.fill(); ctx.fillStyle = '#aab4c2'; ctx.beginPath(); ctx.ellipse(X(q[0], q[1] * (1 + 1.5 * o)), Y(q[0], q[1] * (1 + 1.5 * o)), 1.7 * U, 1.7 * U * (1 - 0.6 * o), a, 0, TAU); ctx.fill(); }
     }
-    if (kind === 'war3') { deckOps(ctx, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
+    if (kind === 'war3') { deckOps(ctx, g, u, X, Y, a, U, dpr, now, p); parked(ctx, g, FIELD.get(u.id), X(-14 * 144 / 130, -9.8 * 144 / 130), Y(-14 * 144 / 130, -9.8 * 144 / 130), a - 0.176, zz, dpr, now); }
     if (BAR[kind]) thing(ctx, 'bar', X(BAR[kind][0], BAR[kind][1]), Y(BAR[kind][0], BAR[kind][1]), now / 900 + u.id, 16, null, U * (kind === 'war3' ? 0.9 : 0.7), dpr);
     if (kind === 'war4') for (const q of [-3.6, 14]) thing(ctx, 'ciws', X(q, 0), Y(q, 0), a + Math.sin(now / 2600 + u.id + q) * 1.2, 32, null, U * 0.7, dpr);
     ctx.imageSmoothingEnabled = true;
@@ -25269,13 +25287,15 @@ G.OBEN_FNS[1]();
   };
   W.fired = function (u, now) { const S = state(u); S.fired = now; S.box = !S.box; };
   // The flight deck as on a real carrier: the blast fence rises and steam runs along the catapult when a jet
-  // starts, a wire is pulled out when one lands, the lift brings the next one up, the crew in their colours.
-  function deckOps(ctx, u, X, Y, a, U, dpr, now, p) {
+  // starts, a wire is pulled out when one lands, the crew in their colours, and the planes that are really aboard.
+  function deckOps(ctx, g, u, X, Y, a, U, dpr, now, p) {
     const f = FIELD.get(u.id), k = 144 / 130, px = Math.max(1 / dpr, U);
-    const t = now / 1000, lift = (t / 18 + u.id * 0.37) % 1, up = lift < 0.12 ? 1 - lift / 0.12 : lift < 0.42 ? 0 : lift < 0.54 ? (lift - 0.42) / 0.12 : 1;
-    if (up < 0.98) {   // the lift down: a dark well, the jet on it growing as it comes up
-      const lx = 20 * k, ly = 5.4 * k; ctx.fillStyle = '#20202e'; quad(ctx, X, Y, lx - 6, ly - 4, 12, 8);
-      if (lift > 0.3) { const g = ctx.globalAlpha; ctx.globalAlpha = g * (0.35 + 0.65 * up); thing(ctx, 'jet', X(lx, ly), Y(lx, ly), a, 32, p, U * (0.5 + 0.15 * up), dpr); ctx.globalAlpha = g; }
+    const t = now / 1000, r = u.ready || [], S = state(u);
+    // its planes, those ready to start: with folded shadow on the deck beside the catapult; one that is out is missing
+    for (let i = 0, n = 0; i < r.length && n < 6; i++) {
+      const on = r[i] <= g.ticks, A = S.st || (S.st = []), v = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? 0.03 : -0.05))); A[i] = v;
+      if (v > 0) { const q = i < 4 ? [34 + i * 8, 4.6, -2.5] : [-56 + (i - 4) * 8, 6, -2.2], ga = ctx.globalAlpha; ctx.globalAlpha = ga * v; thing(ctx, 'jet', X(q[0] * k, q[1] * k), Y(q[0] * k, q[1] * k), a + q[2], 32, p, U * 0.7, dpr); ctx.globalAlpha = ga; }
+      n++;
     }
     if (f && now - f.go < 3200) {   // steam along the slot, thicker behind the jet
       const q = (now - f.go) / 3200, g = ctx.globalAlpha;
@@ -25333,17 +25353,13 @@ G.OBEN_FNS[1]();
   W.samShot = function (x, y, tx, ty, now) { if (SHOT.size > 300) SHOT.clear(); const o = SHOT.get(x + ',' + y); SHOT.set(x + ',' + y, { a: Math.atan2(ty - y, tx - x), at: now, n: o ? o.n + 1 : 0 }); };
 
   // ---------------------------------------------------------------- buildings
-  // the warships of a port: each of its owner's lies at the own port nearest to it; of a stranger only what can be
-  // seen, and never his submarines. Counted by class, once a second and owner
-  const FLEET = new WeakMap(), NOFLEET = [0, 0, 0, 0, 0, 0];
-  function fleetOf(g, u, now) {
-    const p = u.owner; let f = FLEET.get(p);
-    if (!f || Math.abs(now - f.at) > 1000) {
-      f = { at: now, m: new Map() }; FLEET.set(p, f); const P = [], h = g.human, mine = !h || p === h || g.friendly(p, h), hid = G.Spur && G.Spur.use && G.Spur.use.hid;
-      for (const v of p.units) if (v.type === UT.PORT && v.active && v.built) P.push(v);
-      if (P.length) for (const v of p.units) { if (v.type !== UT.WARSHIP || !v.active || (!mine && (v.cls === 2 || (hid && hid(g, v))))) continue; let b = null, d = Infinity; for (const q of P) { const e = (q.x - v.x) * (q.x - v.x) + (q.y - v.y) * (q.y - v.y); if (e < d) { d = e; b = q; } } let c = f.m.get(b); if (!c) f.m.set(b, c = [0, 0, 0, 0, 0, 0]); c[v.cls || 0]++; }
-    }
-    return f.m.get(u) || NOFLEET;
+  // the warships of a port: those laid up in it (`store`, 27.12.2026: a ship out at sea lies in no port as well); of a
+  // stranger only what can be seen, and never his submarines. By class
+  const NOFLEET = [0, 0, 0, 0, 0, 0], FLEET = [0, 0, 0, 0, 0, 0];
+  function fleetOf(g, u) {
+    const st = u.store; if (!st) return NOFLEET;
+    const p = u.owner, h = g.human, mine = !h || p === h || g.friendly(p, h); for (let c = 0; c < 6; c++) FLEET[c] = c === 2 && !mine ? 0 : st[c] || 0;
+    return FLEET;
   }
   W.fleetOf = fleetOf;
   W.has = function (kind) { return kind === 'city' || !!O.SIZE[kind]; };
@@ -25381,7 +25397,7 @@ G.OBEN_FNS[1]();
     const U = unit / O.SP, S = state(u); let e = want(g, u, kind, U, dpr, ty, wet);
     if (e) { S.last = e; S.by = u.owner; } else if (S.last && S.by === u.owner && KEEP.size && alive(S.last)) { e = S.last; e.seen = FRAME; } else return null;
     blit(ctx, e, x, y, U, dpr);
-    if (e.f <= 2 && e.meta) { const g0 = ctx.globalAlpha; moving(ctx, g, u, u.built ? kind : 'site', e.meta, x, y, U, dpr, now, S); ctx.globalAlpha = g0; }
+    if (e.meta && (e.f <= 2 || kind === 'airfield' || kind === 'port')) { const g0 = ctx.globalAlpha; moving(ctx, g, u, u.built ? kind : 'site', e.meta, x, y, U, dpr, now, S, e); ctx.globalAlpha = g0; }
     ctx.imageSmoothingEnabled = false;
     const q = kind === 'city' ? G.PixMap.cityR(st) * O.SP : e.h / 2 - 14; W.h = 2 * q * U;
     return y - q * U;
@@ -25396,7 +25412,7 @@ G.OBEN_FNS[1]();
   // everything that moves on a place. Models: a Patriot battery's launchers standing about their radar, an
   // S-400's turning one, a Minuteman's lid sliding off, a Topol's container rising while it is armed, quay
   // cranes with their trolleys, a lighthouse, a submarine slipping out of its pen, helicopters on their pads
-  function moving(ctx, g, u, kind, M, x, y, U, dpr, now, S) {
+  function moving(ctx, g, u, kind, M, x, y, U, dpr, now, S, e0) {
     const p = u.owner, mx = M.mx || 1, my = M.my || 1, D = (M.dir || 0) * Math.PI / 2 + (M.rot || 0), c = Math.cos(D), s = Math.sin(D), near = U * dpr > 0.45, id = u.id, px = Math.max(1 / dpr, U);
     const X = function (a, b) { return x + mx * (c * a - s * b) * U; }, Y = function (a, b) { return y + my * (s * a + c * b) * U; };
     // an angle in the place's own frame as it is on the screen (mx, my: the picture turned over), and back
@@ -25404,6 +25420,8 @@ G.OBEN_FNS[1]();
     const T = function (name, a, b, ang, n, arg, flat, k) { return thing(ctx, name, X(a, b), Y(a, b), AN(ang), n || 32, p, U * (k || 1), dpr, arg, flat); };
     const dot = function (a, b, col, w) { ctx.fillStyle = col; const q = px * (w || 1); ctx.fillRect(Math.round((X(a, b) - q / 2) * dpr) / dpr, Math.round((Y(a, b) - q / 2) * dpr) / dpr, q, q); };
     const smoke = function (a, b, r, k, ms, al) { for (let i = 0; i < 4; i++) { const t = (now / ms + i / 4 + id * 0.37 + a * 0.13) % 1; puff(ctx, X(a, b) + t * t * 26 * U, Y(a, b) - t * 13 * U, r * (0.5 + t * 1.5), al * Math.min(1, t * 6) * (1 - t), k, U, dpr); } };
+    if (kind === 'airfield') planes(); else if (kind === 'port' && M.berths) ships();
+    if (e0.f > 2) return;   // (far off: only what is there, nothing that moves)
     if (kind === 'site') {
       if (M.crane) T('jib', M.crane[0], M.crane[1], Math.sin(now / 3100 + id) * 1.3 + 2.6, 48);
       if (near) smoke(-8, 4, 3.4, 1, 3800, 0.3);
@@ -25431,33 +25449,15 @@ G.OBEN_FNS[1]();
       const busy = f && (now - f.go < 9000 || now - f.land < 9000), R0 = M.run;
       if (near) {   // the lights along the runway, running when something starts or lands
         const n = 14, r = Math.floor(now / 90) % n; for (let i = 0; i < n; i++) { const a = -M.hw + 6 + i * (2 * M.hw - 12) / (n - 1), on = busy ? i === r || i === r - 1 : (i + Math.floor(now / 900)) % 2 === 0; for (const b of [-R0.w / 2 - 1.5, R0.w / 2 + 1.5]) dot(a, b, on ? '#fff3b0' : '#c99b3c'); }
-        if (M.taxi) {   // a jet rolls out to the threshold, waits, rolls back to the apron
-          const X0 = M.taxi.xs[0], X1 = M.taxi.xs[M.taxi.xs.length - 1], l = X1 - X0, sp = 13, tm = l / sp, cy = 2 * tm + 16, t = (now / 1000 + id * 7.3) % cy; let a, b = M.taxi.y, h;
-          if (t < tm) { a = X0 + t * sp; h = 0; } else if (t < tm + 2) { a = X1; b += (t - tm) * 5; h = 1.57 * Math.min(1, (t - tm) * 1.4); } else if (t < tm + 11) { a = X1; b += 10; h = 1.57; } else if (t < tm + 14) { a = X1; const v = (t - tm - 11) / 3; b += 10 * (1 - v); h = 1.57 + 1.57 * v; } else { a = X1 - (t - tm - 14) * sp; h = Math.PI; }
-          if (a >= X0) T('jet', a, b, h);
-        }
         if (M.s >= 2) { const l = M.apron[2] - M.apron[0] - 20, t = (now / 1000 * 9 + id * 31) % (2 * l), a = M.apron[0] + 10 + (t < l ? t : 2 * l - t); T(id % 2 ? 'fuel' : 'truck', a, M.apron[3] - 3, t < l ? 0 : Math.PI, 16); }
       }
       if (M.tower) T('bar', M.tower[0], M.tower[1], now / 800 + id, 16);
-      heli(M.pads && M.pads[0]);
     } else if (kind === 'port') {
       if (M.cranes) for (let i = 0; i < M.cranes.length; i++) { const q = M.cranes[i], t = (now / 7600 + i * 0.37 + id * 0.21) % 1, v = t < 0.1 ? 0 : t < 0.5 ? (t - 0.1) / 0.4 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4, b = q[1] - 10 + 30 * v * v * (3 - 2 * v); T('box', q[0], b, t < 0.55 ? 0.001 : 0, 16, undefined, false, t > 0.55 ? 0.55 : 1); }
       if (M.light) {   // the beam of the lighthouse
         const a = now / 2300 + id, gA = ctx.globalAlpha, lx = X(M.light[0], M.light[1]), ly = Y(M.light[0], M.light[1]); ctx.fillStyle = '#fff6c8';
         for (const v of [0, Math.PI]) for (const [w, r, al] of [[0.16, 62, 0.13], [0.07, 74, 0.2]]) { ctx.globalAlpha = gA * al; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * U, a + v - w, a + v + w); ctx.closePath(); ctx.fill(); }
         ctx.globalAlpha = gA; dot(M.light[0], M.light[1], '#fffbe0', 2);
-      }
-      if (M.berths) {   // 26.12.2026, Lenno: «in the port it must show what one has», and best where one has it
-        const F = fleetOf(g, u, now), L = F.slice(); let wide = 0;
-        for (const b of M.berths) {
-          if (wide && b[4] === wide) continue;   // (beside a carrier lies nothing more)
-          const cl = b[3] === 2 ? (L[2] ? 2 : -1) : [3, 1, 0, 4, 5].find((c) => L[c] > 0 && (c !== 3 || b[2] >= 70)); if (cl === undefined || cl < 0) continue; L[cl]--; if (cl === 3) wide = b[4];
-          const w = 'war' + cl, l = Math.min(O.UNITS[w] * 0.8, b[2] * (cl === 3 ? 1.15 : 1)), a = AN(Math.PI / 2), e = sprite(w, dirOf(a, DIRS), DIRS, p, sizeFor(U * l / O.UNITS[w] * dpr), 'full');
-          if (e) blitTo(ctx, e, X(b[0] + (cl === 3 || cl === 1 ? b[4] * 4 : 0), b[1] + l / 2), Y(b[0] + (cl === 3 || cl === 1 ? b[4] * 4 : 0), b[1] + l / 2), U * l / O.UNITS[w], dpr, a);
-        }
-      }
-      if (M.pen && near && fleetOf(g, u, now)[2] > M.berths.reduce((n, b) => n + (b[3] === 2 ? 1 : 0), 0)) {   // (one more than lie at the piers: it goes out and in)   // out of the pen, a turn of its engines, and under
-        const t = (now / 1000 + id * 11) % 46; if (t < 20) { const b = M.pen[1] - 6 + t * 4.6, gA = ctx.globalAlpha, sink = t > 13 ? 1 - (t - 13) / 7 : 1; if (t > 2) for (let i = 0; i < 3; i++) puff(ctx, X(M.pen[0] + (i - 1) * 2, b - 21 - i * 3), Y(M.pen[0] + (i - 1) * 2, b - 21 - i * 3), 2.4 + i, 0.4 * sink, 0, U, dpr); ctx.globalAlpha = gA * sink; if (t > 4) T('sub', M.pen[0], b, Math.PI / 2); ctx.globalAlpha = gA; }
       }
       heli(M.pads && M.pads[0]);
     } else if (kind === 'silo') {
@@ -25487,6 +25487,33 @@ G.OBEN_FNS[1]();
       if (M.fountain && near) for (let i = 0; i < 3; i++) { const t = (now / 900 + i / 3) % 1; dot(M.fountain[0] + Math.cos(i * 2.1) * t * 3, M.fountain[1] + Math.sin(i * 2.1) * t * 3, '#ffffff'); }
       if (M.beacon && (now / 700 + id | 0) % 3 === 0) dot(M.beacon[0], M.beacon[1], '#ff4a36', 2);
       if (near) for (let i = 0; i < M.smoke.length && i < 5; i++) smoke(M.smoke[i][0], M.smoke[i][1], 1.9, 1, 4600 + i * 300, 0.4);
+    }
+    // The planes standing ready: every slot of the airfield that is free is one of them. One that flies is missing, one
+    // that has come home is looked after in the hangar and rolls out again when it is ready. The kinds are those the
+    // owner has: fighters, with their research bombers and scouts; of a stranger only that there is one.
+    function planes() {
+      const st = M.stand, r = u.ready; if (!st || !st.length || !r || !u.built) return;
+      let n = 0; for (let i = 0; i < r.length; i++) if (r[i] <= g.ticks) n++;
+      const h = g.human, own = !h || p === h || g.friendly(p, h), big = own && g.has(p, 'luft4'), rec = own && g.has(p, 'reco'), all = r.length, room = st.length, A = S.st || (S.st = []), dt = Math.min(0.2, Math.max(0, (now - (S.stAt || 0)) / 1000)), gA = ctx.globalAlpha; S.stAt = now;
+      if (all > room) n = n === all ? room : Math.floor(n * room / all);   // (a great airfield has more planes than stands: as large a part of them)
+      let nb = 0, nj = 0; for (const q of st) if (q[2]) nb++; else nj++;
+      let b = big ? Math.min(nb, Math.max(1, Math.round(n / 3))) : 0; if (!n) b = 0; b = Math.max(b, 0); let j = Math.min(nj, n - b), ij = 0, ib = 0;
+      for (let i = 0; i < room; i++) {
+        const q = st[i], on = q[2] ? ib++ < b : ij++ < j, a = A[i] === undefined ? +on : Math.max(0, Math.min(1, A[i] + (on ? dt : -dt) * 1.5)); A[i] = a; if (a <= 0) continue;
+        ctx.globalAlpha = gA * a;
+        if (q[2]) T('bomber', q[0], q[1], Math.PI / 2, 32, 'full', false, 34 / O.UNITS.bomber); else if (rec && ij === nj) T('recon', q[0], q[1], Math.PI / 2, 32, 'full', false, 18 / O.UNITS.recon); else T('jet', q[0], q[1], Math.PI / 2);
+      }
+      ctx.globalAlpha = gA;
+    }
+    // the warships laid up here (26.12.2026, Lenno: «in the port it must show what one has»), each at a berth that fits
+    function ships() {
+      const F = fleetOf(g, u), L = F.slice(); let wide = 0;
+      for (const b of M.berths) {
+        if (wide && b[4] === wide) continue;   // (beside a carrier lies nothing more)
+        const cl = b[3] === 2 ? (L[2] ? 2 : -1) : [3, 1, 0, 4, 5].find((c) => L[c] > 0 && (c !== 3 || b[2] >= 70)); if (cl === undefined || cl < 0) continue; L[cl]--; if (cl === 3) wide = b[4];
+        const w = 'war' + cl, l = Math.min(O.UNITS[w] * 0.8, b[2] * (cl === 3 ? 1.15 : 1)), a = AN(Math.PI / 2), e = sprite(w, dirOf(a, DIRS), DIRS, p, sizeFor(U * l / O.UNITS[w] * dpr), 'full');
+        if (e) blitTo(ctx, e, X(b[0] + (cl === 3 ? b[4] * 4 : 0), b[1] + l / 2), Y(b[0] + (cl === 3 ? b[4] * 4 : 0), b[1] + l / 2), U * l / O.UNITS[w], dpr, a);
+      }
     }
     // a helicopter: the rotor starts, it lifts off, hangs a while over its pad, comes down
     function heli(q) {
@@ -25959,7 +25986,7 @@ G.OBEN_FNS[1]();
   const burn = function (a, b, r, t0, t1, i) {
     const t = C.t, f = within((t - t0) / 0.5, 0, 1) * within((t1 - t) / 2.2, 0, 1); if (f <= 0) return;
     const x = X(a), y = Y(b), q = 1.6 * r * C.R;
-    for (let j = 0; j < 4; j++) { const v = (t * 0.42 + j / 4 + rnd(i, j)) % 1; soft('dark' + (i + j) % 3, x + v * q * 2.6, y - v * q * 2.2, q * (0.5 + 1.3 * v), 0.5 * f * Math.min(1, v * 6) * (1 - v)); }
+    for (let j = 0; j < 4; j++) { const v = (t * 0.42 + j / 4 + rnd(i, j)) % 1; soft('dark' + (i + j) % 3, x + v * q * 2.6, y - v * q * 2.2, q * (0.5 + 1.3 * v), 0.72 * f * Math.min(1, v * 6) * (1 - v)); }
     const w = 0.75 + 0.25 * Math.sin(t * 17 + i * 5) * Math.sin(t * 11 + i); soft('glow', x, y, q * 1.8 * w, 0.4 * f); soft('fire' + i % 3, x, y, q * 0.75 * w, 0.95 * f); soft('fire' + (i + 1) % 3, x + q * 0.25 * Math.sin(t * 9 + i), y - q * 0.2, q * 0.45, 0.8 * f);
   };
   const scorch = function (a, b, r, i) { const f = within(C.t / 0.4, 0, 1) * within((C.T - C.t) / 3, 0, 1); soft('dark' + i % 3, X(a), Y(b), r * C.R, 0.62 * f); soft('dark' + (i + 1) % 3, X(a), Y(b), r * C.R * 0.6, 0.5 * f); };
@@ -26044,6 +26071,197 @@ G.OBEN_FNS[1]();
       (KIND[o.kind] || KIND.site)(o); ctx.globalAlpha = 1;
     }
   };
+})(globalThis.G = globalThis.G || {});
+
+// Pixel version: the signs (27.12.2026, Lenno: «all icons new and better, a little chance in them, fitted to the land»).
+// One set for the map, the building bar and the menus, drawn for 24 pixels. Rules, from what other games and icon
+// guides do: the outline alone must say what it is (test: filled black), few and thick parts, one light from the upper
+// left, colour only helps. A sign is up to four layers on a 24 grid:
+//   m the body (white, or the colour of the text), a the part in the colour of its kind, s its side in the shade, d dark holes
+// On the map a building's sign sits on a plate in its owner's colour, whose outline says the kind as well, with a strip of
+// the ground it stands on (grass, forest, sand, snow). A place keeps its own variant; the kind stays the same outline.
+(function (G) {
+  'use strict';
+  const Z = G.Zeichen = {};
+  const R = function (x, y, w, h) { return 'M' + x + ' ' + y + 'h' + w + 'v' + h + 'h' + -w + 'z'; };
+  const P = function () { let s = ''; for (let i = 0; i < arguments.length; i += 2) s += (i ? 'L' : 'M') + arguments[i] + ' ' + arguments[i + 1]; return s + 'z'; };
+  const C = function (x, y, r) { return 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0z'; };
+  const rnd = function (s, i) { const v = Math.sin(s * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const windows = function (x, y, w, h, n) { let s = ''; const cw = w / (2 * n + 1); for (let j = 0; y + 1.5 + j * 3 + 1.6 < y + h - 1; j++) for (let i = 0; i < n; i++) s += R(+(x + cw * (1 + 2 * i)).toFixed(2), y + 1.5 + j * 3, +cw.toFixed(2), 1.6); return s; };
+
+  // ---------------------------------------------------------------- the places; v: which variant (a number), g: 0 grass, 1 forest, 2 sand, 3 snow; b: 0 village, 1 town, 2 city
+  const house = function (q, x, w, top, roof, g) {   // a house with its gable, or a flat one with a dome in the sand
+    const y = top + roof;
+    if (g === 2) { q.m += R(x, y - 1, w, 22 - y); q.a += 'M' + (x + w * 0.2) + ' ' + (y - 1) + 'a' + w * 0.3 + ' ' + w * 0.32 + ' 0 0 1 ' + w * 0.6 + ' 0z'; }
+    else { q.m += R(x, y, w, 21 - y); q.a += P(x - 1, y + 0.4, x + w / 2, top - (g === 3 ? 1.6 : 0), x + w + 1, y + 0.4); }
+    q.s += R(x + w * 0.62, y, w * 0.38, 21 - y); q.d += R(x + w / 2 - 1.1, 17.2, 2.2, 3.8);
+  };
+  const tower = function (q, x, w, top, k, g) {
+    q.m += R(x, top, w, 21 - top); q.s += R(x + w * 0.64, top, w * 0.36, 21 - top); q.d += windows(x, top + (k === 1 ? 1 : 0), w * 0.64, 21 - top, 1);
+    if (k === 0) q.m += R(x + w / 2 - 0.5, top - 2.4, 1, 2.6); else if (k === 1) q.a += P(x, top + 0.1, x + w, top + 0.1, x + w, top - 2.2); else q.a += R(x, top - 1, w, 1.6);
+    if (g === 3) q.m += R(x - 0.5, top - 0.8, w + 1, 1.4);
+  };
+  const MAP = {
+    city: function (v, g, b) {
+      const q = { m: '', a: '', s: '', d: '' }, f = rnd(v, 1) < 0.5, X = function (x, w) { return f ? 24 - x - w : x; };
+      if (b === 0) { house(q, X(3, 8), 8, 11, 4.4, g); house(q, X(12.5, 8.5), 8.5, 6 + Math.round(rnd(v, 2) * 3), 5.2, g); }
+      else if (b === 1) { house(q, X(2.6, 7), 7, 11.5, 4, g); tower(q, X(10.4, 5.4), 5.4, 4.5 + Math.round(rnd(v, 2) * 2), Math.floor(rnd(v, 3) * 3), g); house(q, X(16.6, 5.4), 5.4, 10.5 + Math.round(rnd(v, 4) * 2), 3.6, g); }
+      else { const h = [[9, 3, 7], [6, 3.4, 10], [11, 3, 5.5]][Math.floor(rnd(v, 5) * 3)]; tower(q, X(2.6, 5.6), 5.6, h[0], 2, g); tower(q, X(8.9, 6.2), 6.2, h[1], Math.floor(rnd(v, 6) * 2), g); tower(q, X(15.8, 5.6), 5.6, h[2], Math.floor(rnd(v, 7) * 3), g); }
+      return q;
+    },
+    factory: function (v, g) {   // the saw-tooth roof and chimneys with smoke
+      const two = v % 2 === 1, q = { m: P(2.5, 21, 2.5, 11.5, 7.3, 8.6, 7.3, 11.5, 12.1, 8.6, 12.1, 11.5, 14.5, 10, 14.5, 21) + P(15.6, 21, 16.2, 6, 19.6, 6, 20.6, 21), a: C(18.6, 3.6, 1.7) + C(21.2, 2.4, 1.3), s: P(18.4, 21, 18.2, 6, 19.6, 6, 20.6, 21), d: R(4.4, 14.6, 2.6, 2.4) + R(8.6, 14.6, 2.6, 2.4) };
+      if (two) { q.m += P(11.4, 9, 11.8, 4.4, 14.2, 4.4, 14.6, 10); q.a += C(13.6, 2.4, 1.3); }
+      if (g === 3) q.a += P(2.5, 12.3, 2.5, 11, 7.3, 8, 7.3, 9.4);
+      return q;
+    },
+    port: function (v) {   // an anchor, large and simple
+      return { m: C(12, 4.6, 3.2) + C(12, 4.6, 1.3) + R(10.6, 7.6, 2.8, 14) + 'M2.6 13.4L6.8 11.8L7.4 15.4C8.4 17.4 10 18.3 12 18.5C14 18.3 15.6 17.4 16.6 15.4L17.2 11.8L21.4 13.4C20.8 18.6 17 22 12 22.4C7 22 3.2 18.6 2.6 13.4z', a: R(6.6, 9, 10.8, 2.8), s: 'M12 18.5C14 18.3 15.6 17.4 16.6 15.4L17.2 11.8L21.4 13.4C20.8 18.6 17 22 12 22.4z', d: v % 2 ? '' : C(12, 10.4, 0.01) };
+    },
+    defense: function (v) {   // a bunker with its gun, sandbags before it
+      return { m: P(3.4, 17.4, 5.4, 10.4, 15.6, 10.4, 18, 17.4) + P(13, 9.2, 22.4, 4.6, 23.4, 6.8, 14.6, 11.4), a: [3, 7.6, 12.2, 16.8].map(function (x) { return 'M' + (x - 0.4) + ' 19.4a1.6 1.6 0 0 1 1.6 -1.7h1.8a1.7 1.7 0 0 1 0 3.4h-1.8a1.6 1.6 0 0 1 -1.6 -1.7z'; }).join(''), s: P(12.4, 17.4, 11.6, 10.4, 15.6, 10.4, 18, 17.4), d: R(6.6, 12.4, 6.4, 1.8) + (v % 2 ? R(14, 13, 1.6, 1.4) : '') };
+    },
+    silo: function (v) {   // a rocket standing in its open hatch
+      return { m: 'M12 1.4C14.6 3.8 15.4 6.6 15.4 9.4V16.6H8.6V9.4C8.6 6.6 9.4 3.8 12 1.4z' + P(2.4, 17.6, 21.6, 17.6, 19.6, 21.8, 4.4, 21.8), a: 'M12 1.4C13.6 2.9 14.5 4.5 15 6.2H9C9.5 4.5 10.4 2.9 12 1.4z' + P(8.6, 11.4, 5.6, 14.8, 5.6, 16.6, 8.6, 16.6) + P(15.4, 11.4, 18.4, 14.8, 18.4, 16.6, 15.4, 16.6), s: 'M12.8 6.2H15C15.3 7.2 15.4 8.3 15.4 9.4V16.6H12.8z' + P(14, 17.6, 21.6, 17.6, 19.6, 21.8, 14, 21.8), d: C(11, 9.4, v % 2 ? 1.2 : 1) };
+    },
+    sam: function (v) {   // one tube of missiles, raised aslant on its launcher
+      return { m: P(4.2, 13.6, 13.4, 4.4, 17.6, 8.6, 8.4, 17.8) + R(2.6, 18.2, 17.4, 3.4), a: P(14.2, 3.6, 20.8, 1.6, 18.4, 7.8), s: P(6.6, 16, 15.8, 6.8, 17.6, 8.6, 8.4, 17.8) + R(12.6, 18.2, 7.4, 3.4), d: C(6, 21, 1.5) + C(11.2, 21, 1.5) + C(16.4, 21, 1.5) + (v % 2 ? P(8, 11.4, 9, 10.4, 12, 13.4, 11, 14.4) : '') };
+    },
+    abm: function (v) {   // two tall interceptors, side by side
+      const M = function (x, t) { return 'M' + x + ' ' + t + 'C' + (x + 2.2) + ' ' + (t + 2) + ' ' + (x + 2.6) + ' ' + (t + 4) + ' ' + (x + 2.6) + ' ' + (t + 6) + 'V17H' + (x - 2.6) + 'V' + (t + 6) + 'C' + (x - 2.6) + ' ' + (t + 4) + ' ' + (x - 2.2) + ' ' + (t + 2) + ' ' + x + ' ' + t + 'z'; }, T = function (x, t) { return 'M' + x + ' ' + t + 'C' + (x + 1.7) + ' ' + (t + 1.6) + ' ' + (x + 2.3) + ' ' + (t + 3.2) + ' ' + (x + 2.5) + ' ' + (t + 4.6) + 'H' + (x - 2.5) + 'C' + (x - 2.3) + ' ' + (t + 3.2) + ' ' + (x - 1.7) + ' ' + (t + 1.6) + ' ' + x + ' ' + t + 'z'; }, u = v % 2 ? [3.4, 1.4] : [1.4, 3.4];
+      return { m: M(7.4, u[0]) + M(16.6, u[1]) + R(2.4, 18, 19.2, 3.8), a: T(7.4, u[0]) + T(16.6, u[1]), s: R(8.2, 9, 1.8, 8) + R(17.4, 9, 1.8, 8) + R(13, 18, 8.6, 3.8), d: '' };
+    },
+    radar: function (v) {   // the dish looking up to one side, its waves
+      const q = { m: 'M3.4 6.2C2.6 13.6 8.6 18.6 15.4 17.2L10 11.8z' + P(8, 16.6, 12.4, 17.6, 15.6, 21.8, 5, 21.8), a: 'M12.4 9.2l1.8 1.8l2.6 -2.6l-1.8 -1.8z' + 'M14.6 1.8A8.4 8.4 0 0 1 22 9.2H19.8A6.2 6.2 0 0 0 14.6 4z', s: 'M10 11.8L15.4 17.2C12.4 17.8 9.6 17.2 7.4 15.6z' + P(11, 17.4, 12.4, 17.6, 15.6, 21.8, 11.6, 21.8), d: '' };
+      if (v % 2) for (const k in q) q[k] = flip(q[k]); return q;
+    },
+    airfield: function (v) {   // a jet from above over its runway
+      return { m: 'M12 1.4C13.2 2.8 13.6 4.6 13.6 6.6V8.8L22 14.2V16.6L13.6 14.6V17.6L16 19.4V21.2L12 20.2L8 21.2V19.4L10.4 17.6V14.6L2 16.6V14.2L10.4 8.8V6.6C10.4 4.6 10.8 2.8 12 1.4z', a: P(22, 14.2, 22, 16.6, 18.4, 15.7, 18.4, 11.9) + P(2, 14.2, 2, 16.6, 5.6, 15.7, 5.6, 11.9), s: 'M12 1.4C13.2 2.8 13.6 4.6 13.6 6.6V8.8L22 14.2V16.6L13.6 14.6V17.6L16 19.4V21.2L12 20.2z', d: v % 2 ? R(11.3, 5, 1.4, 2.8) : 'M11.2 5.4a.8 1.6 0 0 1 1.6 0v1.8h-1.6z' };
+    },
+    cloak: function () { return { m: 'M12 2C7.2 2 4 5.6 4 10.4V21.6L7.2 19.4L9.6 21.6L12 19.4L14.4 21.6L16.8 19.4L20 21.6V10.4C20 5.6 16.8 2 12 2z', a: C(8.8, 10.4, 1.9) + C(15.2, 10.4, 1.9), s: 'M12 2C16.8 2 20 5.6 20 10.4V21.6L16.8 19.4L15 21V10C15 6 14 3.4 12 2z', d: '' }; }
+  };
+  function flip(p) { return p.replace(/M[^Mz]*z?/g, function (s) { return mirror(s); }); }
+  // a path turned over left to right (absolute and relative commands of the kind used here)
+  function mirror(s) {
+    return s.replace(/([MLHCVAmlhvcaz])([^MLHCVAmlhvcaz]*)/g, function (_, c, r) {
+      const n = (r.match(/-?\d*\.?\d+/g) || []).map(Number);
+      if (c === 'V' || c === 'v' || c === 'z') return c + r;
+      if (c === 'H') return c + n.map(function (x) { return 24 - x; }).join(' ');
+      if (c === 'h') return c + n.map(function (x) { return -x; }).join(' ');
+      if (c === 'A' || c === 'a') { const o = n.slice(); for (let i = 0; i + 6 < n.length; i += 7) { o[i + 4] = 1 - n[i + 4]; o[i + 5] = c === 'A' ? 24 - n[i + 5] : -n[i + 5]; } return c + o.join(' '); }
+      return c + n.map(function (x, i) { return i % 2 ? x : c === c.toUpperCase() ? 24 - x : -x; }).join(' ');
+    });
+  }
+
+  // ---------------------------------------------------------------- weapons, ships, planes and the rest, for the bar and the menus
+  const SHIP = function (deck, a, d) { return { m: P(1, 14.6, 23, 14.6, 20, 20.4, 4.4, 20.4) + deck, a: a, s: P(12, 14.6, 23, 14.6, 20, 20.4, 12, 20.4), d: d || '' }; };
+  const SET = {
+    warship: SHIP(P(6.6, 14.6, 7.6, 10.6, 15.6, 10.6, 16.6, 14.6) + R(9.2, 6.8, 4.6, 4) + R(11, 2.4, 1.4, 4.6), P(17.4, 11.6, 19.8, 11.6, 19.8, 14.6, 17.4, 14.6) + R(19.6, 12, 3.6, 1.2), R(9.2, 12, 1.4, 1.4) + R(12, 12, 1.4, 1.4)),
+    battleship: SHIP(P(8, 14.6, 8.6, 9.4, 15.4, 9.4, 16, 14.6) + R(10, 5, 4, 4.6) + R(11.3, 1.6, 1.4, 3.6), P(2.4, 14.6, 2.8, 11.6, 6.8, 11.6, 7.2, 14.6) + R(0.4, 10.6, 4, 1.4) + P(16.8, 14.6, 17.2, 11.6, 21.2, 11.6, 21.6, 14.6) + R(19.6, 10.6, 4, 1.4), R(10, 11, 4, 1.6)),
+    sub: { m: 'M1.4 14.4C1.4 11.8 3.6 10.6 7 10.6H18C21 10.6 22.8 12.2 22.8 14.4C22.8 16.6 21 18.2 18 18.2H7C3.6 18.2 1.4 17 1.4 14.4z' + P(9.4, 10.8, 10.2, 6.6, 15, 6.6, 15, 10.8), a: R(12.4, 2.6, 1.6, 4) + R(12.4, 2.6, 3.6, 1.6), s: 'M1.4 14.4H22.8C22.8 16.6 21 18.2 18 18.2H7C3.6 18.2 1.4 17 1.4 14.4z', d: C(7, 13.6, 0.9) + C(11, 13.6, 0.9) + C(15, 13.6, 0.9) },
+    carrier: { m: P(1, 11.6, 23.2, 11.6, 21.4, 14.6, 19, 19.6, 5, 19.6, 3.4, 14.6) + R(15, 6.4, 4.4, 5.4) + R(16.6, 3, 1.2, 3.6), a: P(3.4, 10.8, 5.2, 7.2, 6.4, 9, 11.6, 9.6, 12.4, 10.8), s: P(1, 14, 21.8, 14, 21.4, 14.6, 19, 19.6, 5, 19.6, 3.4, 14.6), d: R(16.2, 8, 2, 1.4) },
+    boat: { m: P(1.6, 14, 22.4, 14, 19, 20, 5, 20) + R(11, 2, 1.8, 12.2), a: P(13.8, 3, 20.4, 12.6, 13.8, 12.6), s: P(12, 14, 22.4, 14, 19, 20, 12, 20), d: '' },
+    mine: { m: C(12, 12, 6.6) + [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), f = function (r, w) { return (12 + c * r - s * w).toFixed(2) + ' ' + (12 + s * r + c * w).toFixed(2); }; return 'M' + f(6, -1.2) + 'L' + f(10.6, -1.2) + 'L' + f(10.6, 1.2) + 'L' + f(6, 1.2) + 'z'; }).join(''), a: C(12, 12, 2.6), s: 'M12 18.6A6.6 6.6 0 0 0 18.6 12H14.6A2.6 2.6 0 0 1 12 14.6z', d: '' },
+    cruise: tilt({ m: 'M12 1C14 2.6 14.6 4.6 14.6 6.6V18.6H9.4V6.6C9.4 4.6 10 2.6 12 1z' + P(9.4, 9, 2.6, 13, 2.6, 15.4, 9.4, 13.4) + P(14.6, 9, 21.4, 13, 21.4, 15.4, 14.6, 13.4), a: P(9.4, 15.8, 6.6, 18.6, 6.6, 20.6, 9.4, 19.4) + P(14.6, 15.8, 17.4, 18.6, 17.4, 20.6, 14.6, 19.4) + P(10.2, 19.4, 13.8, 19.4, 12, 23.6), s: 'M12.8 1.8C14.2 3.2 14.6 5 14.6 6.6V18.6H12.8z', d: '' }),
+    srbm: tilt({ m: 'M12 1C14.6 4 15.6 7 15.6 10V18.4H8.4V10C8.4 7 9.4 4 12 1z', a: P(8.4, 13, 4.4, 17.4, 4.4, 20.4, 8.4, 18.4) + P(15.6, 13, 19.6, 17.4, 19.6, 20.4, 15.6, 18.4) + P(9.4, 19.4, 14.6, 19.4, 12, 24), s: 'M12.8 2C14.8 4.6 15.6 7.2 15.6 10V18.4H12.8z', d: R(8.4, 9.6, 7.2, 1.6) }),
+    atom: tilt({ m: 'M12 2.6C16 2.6 18.4 5.6 18.4 9.4C18.4 12.8 15.8 15.4 14.4 17.4H9.6C8.2 15.4 5.6 12.8 5.6 9.4C5.6 5.6 8 2.6 12 2.6z', a: P(9.4, 16.4, 6, 18.6, 6, 22.6, 18, 22.6, 18, 18.6, 14.6, 16.4), s: 'M13.4 2.8C16.6 3.4 18.4 6.2 18.4 9.4C18.4 12.8 15.8 15.4 14.4 17.4H12.6C14.6 13 15 7 13.4 2.8z', d: C(12, 9.2, 1.2) + P(12.6, 7.6, 14.4, 4.8, 16, 7.4) + P(11.4, 7.6, 9.6, 4.8, 8, 7.4) + P(11, 10.6, 13, 10.6, 13.8, 13.6, 10.2, 13.6) }),
+    hydro: tilt({ m: 'M12 0.6C15 2.4 16.2 5 16.2 8V17.6H7.8V8C7.8 5 9 2.4 12 0.6z', a: P(7.8, 14, 4.6, 18, 4.6, 23, 9, 21, 15, 21, 19.4, 23, 19.4, 18, 16.2, 14, 16.2, 17.6, 7.8, 17.6), s: 'M13.4 1.6C15.4 3.4 16.2 5.6 16.2 8V17.6H13.4z', d: R(7.8, 7.2, 8.4, 1.5) + R(7.8, 10.2, 8.4, 1.5) }),
+    mirv: { m: [[5.6, 7], [12, 2.4], [18.4, 7]].map(function (q) { return P(q[0], q[1], q[0] + 2.9, q[1] + 12.6, q[0] - 2.9, q[1] + 12.6); }).join(''), a: [[5.6, 7], [12, 2.4], [18.4, 7]].map(function (q) { return P(q[0], q[1], q[0] + 1.1, q[1] + 4.8, q[0] - 1.1, q[1] + 4.8) + R(q[0] - 1.4, q[1] + 13.6, 2.8, 1.8); }).join(''), s: [[5.6, 7], [12, 2.4], [18.4, 7]].map(function (q) { return P(q[0] + 0.4, q[1] + 2, q[0] + 2.9, q[1] + 12.6, q[0] + 0.4, q[1] + 12.6); }).join(''), d: '' },
+    laser: { m: P(4, 3, 9.4, 3, 9.4, 8, 4, 8) + P(14.6, 3, 20, 3, 20, 8, 14.6, 8) + R(9.8, 2, 4.4, 7), a: P(11, 9.4, 13, 9.4, 14.6, 19, 9.4, 19) + 'M4.6 20.4C7 18.4 17 18.4 19.4 20.4C17 22.6 7 22.6 4.6 20.4z', s: P(14.6, 5.5, 20, 5.5, 20, 8, 14.6, 8) + R(12.4, 2, 1.8, 7), d: '' },
+    cluster: { m: 'M12 1.6C14.4 3.4 15 5.4 15 7.4V10.6H9V7.4C9 5.4 9.6 3.4 12 1.6z', a: C(5, 15.4, 2.3) + C(12, 14.6, 2.3) + C(19, 15.4, 2.3) + C(8.4, 20.4, 2.1) + C(15.6, 20.4, 2.1), s: 'M12.8 2.2C14.6 3.8 15 5.6 15 7.4V10.6H12.8z', d: '' },
+    bunker: { m: P(12, 13.6, 8.6, 9.6, 8.6, 1.6, 15.4, 1.6, 15.4, 9.6), a: P(2, 22, 4.4, 16.4, 9, 16.4, 12, 19.4, 15, 16.4, 19.6, 16.4, 22, 22), s: P(12.8, 12.6, 12.8, 1.6, 15.4, 1.6, 15.4, 9.6), d: R(8.6, 4, 6.8, 1.6) },
+    thermo: { m: 'M12.4 1.2C17.4 5 20 9 20 13.6A8 8 0 0 1 4 13.6C4 10.6 5.4 7.8 7.6 5.8C8 8.2 8.8 9.6 10.2 10.2C10.2 7 10.6 4 12.4 1.2z', a: 'M12.4 11C14.8 12.8 16 14.4 16 16.4A4 4 0 0 1 8 16.4C8 15 8.6 13.8 9.6 13C10.2 14 10.8 14.4 11.6 14.4C11.4 13.2 11.6 12 12.4 11z', s: '', d: '' },
+    bomber: { m: P(12, 1.2, 13.8, 4, 13.8, 8.4, 23, 13.2, 23, 16, 13.8, 13.8, 13.4, 18.4, 16.8, 20.6, 16.8, 22.4, 12, 21.4, 7.2, 22.4, 7.2, 20.6, 10.6, 18.4, 10.2, 13.8, 1, 16, 1, 13.2, 10.2, 8.4, 10.2, 4), a: R(5, 9.4, 2, 5) + R(17, 9.4, 2, 5) + R(8, 8.2, 1.6, 4.6) + R(14.4, 8.2, 1.6, 4.6), s: P(12, 1.2, 13.8, 4, 13.8, 8.4, 23, 13.2, 23, 16, 13.8, 13.8, 13.4, 18.4, 16.8, 20.6, 16.8, 22.4, 12, 21.4), d: R(11.2, 4, 1.6, 1.8) },
+    stealth: { m: P(12, 4.4, 23, 16, 19.6, 18.2, 17, 15.8, 14.4, 18.2, 12, 15.8, 9.6, 18.2, 7, 15.8, 4.4, 18.2, 1, 16), a: P(12, 6.6, 14.2, 11, 12, 13.4, 9.8, 11), s: P(12, 4.4, 23, 16, 19.6, 18.2, 17, 15.8, 14.4, 18.2, 12, 15.8), d: '' },
+    recon: { m: P(12, 1.4, 13.4, 4, 13.4, 8.8, 23, 10.6, 23, 12.6, 13.2, 12.8, 12.8, 17.4, 15.6, 19, 15.6, 20.8, 12, 20, 8.4, 20.8, 8.4, 19, 11.2, 17.4, 10.8, 12.8, 1, 12.6, 1, 10.6, 10.6, 8.8, 10.6, 4), a: 'M2.6 17.4C4 15.6 6.6 15.6 8 17.4C6.6 19.2 4 19.2 2.6 17.4z' + C(12, 5.6, 1), s: P(12, 1.4, 13.4, 4, 13.4, 8.8, 23, 10.6, 23, 12.6, 13.2, 12.8, 12.8, 17.4, 15.6, 19, 15.6, 20.8, 12, 20), d: C(5.3, 17.4, 0.8) },
+    flask: { m: 'M8 1.8H16V4H15V9.4L21 19.2A2 2 0 0 1 19.3 22.2H4.7A2 2 0 0 1 3 19.2L9 9.4V4H8zM11 4V10L9.2 13H14.8L13 10V4z', a: 'M8 15H16L18.8 19.6A.6 .6 0 0 1 18.2 20.4H5.8A.6 .6 0 0 1 5.2 19.6z', s: '', d: '' },
+    gold: { m: 'M12 21.8A9.8 9.8 0 1 1 12 2.2A9.8 9.8 0 1 1 12 21.8zM12 19.2A7.2 7.2 0 1 0 12 4.8A7.2 7.2 0 1 0 12 19.2z', a: C(12, 12, 6.4), s: 'M12 18.4A6.4 6.4 0 0 0 18.4 12H16A4 4 0 0 1 12 16z', d: R(11, 8, 2, 8) },
+    troops: { m: 'M4 22C4 17 7.4 14 12 14C16.6 14 20 17 20 22z' + C(12, 9, 4), a: 'M5.6 8.6C5.6 4.8 8.4 2 12 2C15.6 2 18.4 4.8 18.4 8.6L19.6 9.8H4.4z', s: 'M12 14C16.6 14 20 17 20 22H14z', d: '' },
+    sword: { m: P(21.6, 2.4, 20.6, 7.6, 10.4, 17.8, 6.2, 13.6, 16.4, 3.4), a: P(2.8, 12.8, 5, 10.8, 13.2, 19, 11.2, 21.2) + P(5.6, 15.8, 8.2, 18.4, 4.2, 22.4, 1.6, 19.8), s: P(21.6, 2.4, 20.6, 7.6, 10.4, 17.8, 8.3, 15.7), d: '' },
+    hammer: { m: P(8.6, 8.4, 14, 2.6, 21.4, 10, 18.8, 12.6, 16.6, 10.6, 13.4, 13.4), a: P(9.8, 9.8, 13.6, 13.6, 5.6, 21.8, 2.2, 18.4), s: P(17, 5.6, 21.4, 10, 18.8, 12.6, 16.6, 10.6), d: '' },
+    flag: { m: R(3.6, 1.6, 2.8, 21), a: 'M6.4 3C10 1.2 13 5 21 3L18.4 8.4L21 13.6C13 15.6 10 11.8 6.4 13.6z', s: 'M13.6 4C15.8 4.2 18.2 3.8 21 3L18.4 8.4L21 13.6C18.2 14.4 15.8 14.6 13.6 14z', d: '' }
+  };
+  // weapons lie aslant, point to the upper right: they read as «flying there», a silo's rocket stands
+  function tilt(q) { q.rot = 40; return q; }
+  SET.heavy = { m: SET.bomber.m, a: SET.bomber.a + C(5.4, 20.2, 1.9) + C(18.6, 20.2, 1.9), s: SET.bomber.s, d: SET.bomber.d };
+  // the colour of a kind (its accent), the same in the bar and on the map
+  const TINT = { city: '#ff9a6b', factory: '#ffc05a', port: '#7fd4ff', defense: '#e2bd7c', silo: '#ff6f5e', sam: '#a6e277', abm: '#cda6ff', radar: '#7be8d6', airfield: '#9ccbff', cloak: '#c3b4ff',
+    warship: '#ffb45a', battleship: '#ff8d6a', sub: '#7be8d6', carrier: '#9ccbff', boat: '#ffc05a', mine: '#ff6f5e', cruise: '#ffb45a', srbm: '#ff8d6a', atom: '#ffd84f', hydro: '#ff6f5e', mirv: '#ff6f5e', laser: '#7fe9ff', cluster: '#ffb45a', bunker: '#d6a368', thermo: '#ff8a3c',
+    bomber: '#ffb45a', heavy: '#ff8d6a', stealth: '#cda6ff', recon: '#7be8d6', flask: '#7fd4ff', gold: '#ffc93c', troops: '#a6e277', sword: '#ffb45a', hammer: '#d6a368', flag: '#ff7f6b' };
+  Z.names = Object.keys(MAP).concat(Object.keys(SET));
+  Z.layers = function (name, v, g, b) { return MAP[name] ? MAP[name](v || 0, g || 0, b === undefined ? 2 : b) : SET[name]; };
+
+  // ---------------------------------------------------------------- in the page: SVG, takes the colour of the text around it
+  const SVGS = new Map();
+  Z.svg = function (name, size) {
+    if (!MAP[name] && !SET[name]) return null;
+    let s = SVGS.get(name);
+    if (!s) {
+      const q = Z.layers(name), one = function (d, f, o) { return d ? '<path fill="' + f + '"' + (o ? ' opacity="' + o + '"' : '') + ' fill-rule="' + (d === q.m && RULE[name] ? 'evenodd' : 'nonzero') + '" d="' + d + '"/>' : ''; };
+      s = one(q.m, 'currentColor') + one(q.a, TINT[name]) + one(q.s, '#0b1622', 0.34) + one(q.d, '#0b1622', 0.85); if (q.rot) s = '<g transform="rotate(' + q.rot + ' 12 12)">' + s + '</g>'; SVGS.set(name, s);
+    }
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true">' + s + '</svg>';
+  };
+  const RULE = { port: 1, flask: 1, gold: 1 };   // (rings: their hole stays open)
+
+  // ---------------------------------------------------------------- on the map
+  const PATHS = new Map(), path = function (d) { let p = PATHS.get(d); if (!p) { if (PATHS.size > 900) PATHS.clear(); PATHS.set(d, p = new Path2D(d)); } return p; };
+  // the sign alone, its middle at 0/0 and s high; edge: how wide its dark outline is (24 grid)
+  Z.paint = function (c, name, s, edge, v, g, b, grey) {
+    const q = Z.layers(name, v, g, b); if (!q) return; const rule = RULE[name] ? 'evenodd' : 'nonzero';
+    c.save(); c.scale(s / 24, s / 24); if (q.rot) c.rotate(q.rot * Math.PI / 180); c.translate(-12, -12); c.lineJoin = 'round';
+    if (edge) { c.strokeStyle = '#0b1622'; c.lineWidth = 2 * edge; for (const k of ['m', 'a']) if (q[k]) c.stroke(path(q[k])); }
+    c.fillStyle = '#ffffff'; if (q.m) c.fill(path(q.m), rule); c.fillStyle = grey ? '#c9ced3' : TINT[name]; if (q.a) c.fill(path(q.a));
+    c.fillStyle = 'rgba(11,22,34,.34)'; if (q.s) c.fill(path(q.s)); c.fillStyle = 'rgba(11,22,34,.88)'; if (q.d) c.fill(path(q.d));
+    c.restore();
+  };
+  const NAME = { 0: 'city', 1: 'defense', 2: 'port', 3: 'silo', 4: 'sam', 5: 'factory', 6: 'cloak', 4.5: 'abm', 4.7: 'radar', 3.5: 'airfield' };
+  Z.nameOf = NAME;
+  // the plate's outline: every kind its own; r: half its size
+  function plate(c, name, r) {
+    const poly = function (n, rot, k, sy) { for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * k, Math.sin(a) * r * k * (sy || 1)); } c.closePath(); }, box = function (w, h, q) { w *= r; h *= r; q *= r; c.moveTo(-w + q, -h); c.arcTo(w, -h, w, h, q); c.arcTo(w, h, -w, h, q); c.arcTo(-w, h, -w, -h, q); c.arcTo(-w, -h, w, -h, q); c.closePath(); };
+    c.beginPath();
+    if (name === 'city') c.arc(0, 0, r, 0, 2 * Math.PI);
+    else if (name === 'port') { c.moveTo(-0.92 * r, -0.86 * r); c.lineTo(0.92 * r, -0.86 * r); c.lineTo(0.92 * r, 0.1 * r); c.quadraticCurveTo(0.8 * r, 0.78 * r, 0, 1.06 * r); c.quadraticCurveTo(-0.8 * r, 0.78 * r, -0.92 * r, 0.1 * r); c.closePath(); }
+    else if (name === 'factory') poly(6, 0, 1.06);
+    else if (name === 'defense') { c.moveTo(-0.95 * r, -0.62 * r); c.lineTo(-0.5 * r, -0.95 * r); c.lineTo(0.5 * r, -0.95 * r); c.lineTo(0.95 * r, -0.62 * r); c.lineTo(0.95 * r, 0.62 * r); c.lineTo(0.5 * r, 0.95 * r); c.lineTo(-0.5 * r, 0.95 * r); c.lineTo(-0.95 * r, 0.62 * r); c.closePath(); }
+    else if (name === 'silo') { c.moveTo(0, -1.14 * r); c.lineTo(1.0 * r, -0.2 * r); c.lineTo(1.0 * r, 0.92 * r); c.lineTo(-1.0 * r, 0.92 * r); c.lineTo(-1.0 * r, -0.2 * r); c.closePath(); }
+    else if (name === 'sam') box(0.92, 0.92, 0.2);
+    else if (name === 'abm') poly(6, Math.PI / 6, 1.1);
+    else if (name === 'radar') { c.moveTo(-r, 0.92 * r); c.lineTo(-r, 0); c.arc(0, 0, r, Math.PI, 0); c.lineTo(r, 0.92 * r); c.closePath(); }
+    else if (name === 'airfield') poly(4, 0, 1.24);
+    else poly(8, Math.PI / 8, 1.02);
+  }
+  Z.plate = plate;
+  const GROUND = ['#7da45a', '#4c7a4a', '#dcb878', '#eef4f8'];
+  // which ground a building stands on: the land's cover and how cold it is
+  const WHERE = new WeakMap();
+  Z.groundOf = function (g, u) {
+    let q = WHERE.get(u); if (q !== undefined) return q; const m = g.map, t = u.tile, V = G.COVER, c = m.cover ? m.cover[t] : 1;
+    q = c === V.DESERT ? 2 : c === V.ICE || c === V.TUNDRA || (m.temp10 && m.temp10(t) < -20) ? 3 : c === V.FOREST || c === V.SWAMP ? 1 : 0; WHERE.set(u, q); return q;
+  };
+  const KEEP = new Map(), mix = function (a, b, t) { return Math.round(a + (b - a) * t); }, SIZES = []; for (let s = 10; s < 260; s *= 1.16) SIZES.push(Math.round(s));
+  // the whole sign with its plate, kept as a picture; r: half its size in device pixels
+  Z.badge = function (name, p, r, v, gr, b, grey, built) {
+    let i = 0; while (i < SIZES.length - 1 && SIZES[i] < r) i++; const q = SIZES[i], rgb = built === false ? [150, 152, 156] : [p.r, p.g, p.b], key = name + q + '/' + v + gr + b + (grey ? 'g' : '') + '/' + rgb; let e = KEEP.get(key);
+    if (e) { KEEP.delete(key); KEEP.set(key, e); return e; }
+    const n = 2 * Math.ceil(q * 1.34), cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), l = grey ? Math.round(0.21 * rgb[0] + 0.72 * rgb[1] + 0.07 * rgb[2]) : 0, B = grey ? [l, l, l] : rgb, tone = function (t, k) { return 'rgb(' + B.map(function (x) { return mix(x, t, k); }) + ')'; };
+    c.translate(n / 2, n / 2); c.lineJoin = 'round';
+    plate(c, name, q); c.strokeStyle = '#0b1622'; c.lineWidth = q * 0.26; c.stroke();   // the dark edge, reads on any land
+    c.strokeStyle = tone(255, 0.34); c.lineWidth = q * 0.1; c.stroke();                  // the rim in the owner's colour, light
+    c.save(); plate(c, name, q); c.clip(); const f = c.createLinearGradient(-q, -q, q * 0.6, q); f.addColorStop(0, tone(10, 0.2)); f.addColorStop(1, tone(10, 0.5)); c.fillStyle = f; c.fillRect(-2 * q, -2 * q, 4 * q, 4 * q);
+    if (q > 11) { c.globalAlpha = grey ? 0.4 : 0.9; c.fillStyle = GROUND[gr]; c.fillRect(-2 * q, q * 0.56, 4 * q, 2 * q); c.fillStyle = 'rgba(11,22,34,.25)'; c.fillRect(-2 * q, q * 0.56, 4 * q, q * 0.07); c.globalAlpha = 1; }
+    c.restore();
+    c.translate(0, -q * (name === 'silo' ? 0 : 0.03)); Z.paint(c, name, q * (name === 'airfield' ? 1.36 : name === 'port' ? 1.3 : 1.42), q < 14 ? 1.5 : 1.15, v, gr, b, grey);
+    e = { cv: cv, k: q }; KEEP.set(key, e); if (KEEP.size > 900) for (const k of KEEP.keys()) { KEEP.delete(k); if (KEEP.size <= 700) break; }
+    return e;
+  };
+  // draws a building's sign; r in CSS pixels. bare: without its sign (from far off)
+  Z.draw = function (ctx, g, u, name, x, y, r, dpr, grey) {
+    const s = (u.x * 7919 + u.y * 104729) % 9973, v = name === 'city' ? s % 12 : s % 2, b = name === 'city' ? (u.level < 5 ? 0 : u.level < 20 ? 1 : 2) : 0, e = Z.badge(name, u.owner, r * dpr, v, Z.groundOf(g, u), b, grey, u.built), w = e.cv.width * r / e.k, sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(e.cv, x - w / 2, y - w / 2, w, w); ctx.imageSmoothingEnabled = sm;
+  };
+
 })(globalThis.G = globalThis.G || {});
 
 (function (G) {
@@ -26415,6 +26633,8 @@ G.OBEN_FNS[1]();
   };
   const paths = {};
   function glyph(ctx, name, x, y, s) {
+    // the pixel version has a set of its own (src/06u_zeichen.js), for white signs
+    if (PIXV && G.Zeichen && ctx.fillStyle === '#ffffff' && G.Zeichen.layers(name)) { ctx.save(); ctx.translate(x, y); G.Zeichen.paint(ctx, name, s * 1.12, 0); ctx.restore(); return; }
     const p = paths[name] || (paths[name] = new Path2D(ICON[name]));
     ctx.save();
     ctx.translate(x - s / 2, y - s / 2);
@@ -30057,6 +30277,12 @@ G.OBEN_FNS[1]();
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
+  // the pixel version: plate, sign and ground of src/06u_zeichen.js, every place its own variant
+  function placeIcon(ctx, g, u, x, y, k, sign, grey, dpr) {
+    const type = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
+    if (!PIXV || !G.Zeichen) return structIcon(ctx, type, x, y, k, u.owner, u.built, sign, grey);
+    const side = ICON_PX * k * 1.08; G.Zeichen.draw(ctx, g, u, STRUCT_ICON[type], x, y, 0.45 * side, dpr, grey); return side;
+  }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -30180,7 +30406,7 @@ G.OBEN_FNS[1]();
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
-      const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
+      const side = placeIcon(ctx, g, u, x, y, k, !far, occ, this.dpr);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
@@ -30253,10 +30479,10 @@ G.OBEN_FNS[1]();
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           ctx.globalAlpha = veil ? 0.55 : 1;
-          structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
+          placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
           ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
-      } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
+      } else placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
       if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
@@ -33792,6 +34018,7 @@ G.OBEN_FNS[1]();
     });
   };
   function svg(name, size) {
+    const own = G.VARIANT === 'pixel' && G.Zeichen && G.Zeichen.svg(name, size); if (own) return own;   // the signs of the pixel version (src/06u_zeichen.js)
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + ICON[name] + '"/></svg>';
   }
 

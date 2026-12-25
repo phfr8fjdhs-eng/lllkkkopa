@@ -6251,6 +6251,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const HITS = [[UT.CITY, 60, 24, 30], [3.5, 92, 22, 14], [UT.FACTORY, 122, 24, 10], [UT.SILO, 150, 22, 10], [UT.SAM, 176, 24, 8], [UT.PORT, 200, 43, 12], [4.5, 226, 24, 8], [4.7, 250, 24, 6], [UT.DEFENSE, 36, 26, 6], [UT.CITY, 276, 22, 1]];
   G.NEUES = [
     {
+      n: 265, date: '27.12.2026', title: 'Pixel-Version: Am Flugplatz und im Hafen steht nur, was da ist', lang: true, pixel: true,
+      text: 'Auf dem Flugplatz stehen jetzt genau die Flieger, die bereit sind. Startet einer, ist sein Platz leer. Kommt er zurück, wird er im Hangar gewartet und rollt dann wieder hinaus. Bomber siehst du erst, wenn du sie erforscht hast. Dasselbe gilt für das Deck des Flugzeugträgers. Und im Hafen liegen nur die Schiffe, die du dort eingelagert hast, nicht mehr die, die draussen fahren. Schicke Bomber los und schau, wie sich der Platz leert.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[3.5, 124, 24, 12], [UT.PORT, 160, 43, 25], [UT.CITY, 200, 26, 14], [3.5, 90, 26, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[UT.CITY, 170, 184, 30], [UT.CITY, 110, 180, 30]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 76, 3); Q.ship(Q.me, 200, 74, 1);
+        for (const u of Q.me.units) if (u.type === UT.PORT) u.store = [1, 1, 1, 0, 1];
+      }]],
+      loop: [4, 7, function (Q, k) { if (Q.me.gold < 1e7) Q.me.gold = 3e7; Q.fire(Q.me, UT.BOMBER, k % 2 ? 170 : 110, 182); }]
+    },
+    {
       n: 264, date: '27.12.2026', title: 'Pixel-Version: Einschläge, bei jedem Gebäude anders', lang: true, pixel: true, fog: false,
       text: 'Trifft eine Rakete oder Bombe ein Gebäude, siehst du jetzt, was dort hochgeht. Am Flugplatz explodiert das Treibstofflager, bei der Flugabwehr zischen die eigenen Raketen davon, aus dem Silo schiesst ein Feuerstrahl, im Hafen fliegen Container und Öl brennt auf dem Wasser, in der Stadt stürzen Häuser in einer Staubwolke ein. Danach brennt und raucht es noch eine Weile. Was ganz zerstört ist, zerfällt zu Trümmern. Schau zu, oder schiesse selbst.',
       map: STRAIT,
@@ -14569,6 +14582,8 @@ void main() {
   };
   const paths = {};
   function glyph(ctx, name, x, y, s) {
+    // the pixel version has a set of its own (src/06u_zeichen.js), for white signs
+    if (PIXV && G.Zeichen && ctx.fillStyle === '#ffffff' && G.Zeichen.layers(name)) { ctx.save(); ctx.translate(x, y); G.Zeichen.paint(ctx, name, s * 1.12, 0); ctx.restore(); return; }
     const p = paths[name] || (paths[name] = new Path2D(ICON[name]));
     ctx.save();
     ctx.translate(x - s / 2, y - s / 2);
@@ -18211,6 +18226,12 @@ void main() {
     const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(css), l = Math.round(0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]);
     return 'rgb(' + l + ',' + l + ',' + l + ')';
   }
+  // the pixel version: plate, sign and ground of src/06u_zeichen.js, every place its own variant
+  function placeIcon(ctx, g, u, x, y, k, sign, grey, dpr) {
+    const type = u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type;
+    if (!PIXV || !G.Zeichen) return structIcon(ctx, type, x, y, k, u.owner, u.built, sign, grey);
+    const side = ICON_PX * k * 1.08; G.Zeichen.draw(ctx, g, u, STRUCT_ICON[type], x, y, 0.45 * side, dpr, grey); return side;
+  }
   function structIcon(ctx, type, x, y, k, p, built, sign, grey) {
     const ss = SHAPE_SCALE[type] || 1, side = ICON_PX * k * ss, r = 0.45 * side, rim = 3.6 * k;
     if (grey && built && p.cssIg === undefined) { p.cssIg = greyOf(p.cssI); p.cssRg = greyOf(p.cssR); }
@@ -18334,7 +18355,7 @@ void main() {
       const occ = u.taken !== undefined && u.type === UT.CITY && T - u.taken < G.LANG.occTicks;   // «Langes Spiel»: a city just taken, greyed until its bar is full
       if (veil) ctx.globalAlpha = SYMA * 0.55;
       if (occ) ctx.globalAlpha = SYMA * 0.6;
-      const side = structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far, occ);
+      const side = placeIcon(ctx, g, u, x, y, k, !far, occ, this.dpr);
       if (veil || occ) ctx.globalAlpha = SYMA;
       if (occ) occRing(ctx, u, x, y, side, T);
       if (u.uni && u.built && LATE > 0) {   // «Langes Spiel»: a city with a university wears a blue flask, also from afar
@@ -18407,10 +18428,10 @@ void main() {
           if (own0 && !far && u.built && pic.smoke && PIX_NEAR && LATE > 0) smoke(ctx, pic, u.id);   // only at the game's zoom (round 10; smaller, a puff would be a block)
         } else {
           ctx.globalAlpha = veil ? 0.55 : 1;
-          structIcon(ctx, u.type === UT.SAM && u.cls ? (u.cls === 2 ? 4.7 : 4.5) : u.type === UT.SILO && u.cls ? 3.5 : u.type, x, y, k, u.owner, u.built, !far);
+          placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
           ctx.globalAlpha = veil ? SYMA * 0.55 : SYMA;
         }
-      } else structIcon(ctx, u.type, x, y, k, u.owner, u.built, !far);
+      } else placeIcon(ctx, g, u, x, y, k, !far, false, dpr);
       if (veil) ctx.globalAlpha = SYMA;
       // the level stays as it is, just above the picture
       const tagY = kind ? top + side * 0.45 + 2 : y;
@@ -21946,6 +21967,7 @@ void main() {
     });
   };
   function svg(name, size) {
+    const own = G.VARIANT === 'pixel' && G.Zeichen && G.Zeichen.svg(name, size); if (own) return own;   // the signs of the pixel version (src/06u_zeichen.js)
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + ICON[name] + '"/></svg>';
   }
 

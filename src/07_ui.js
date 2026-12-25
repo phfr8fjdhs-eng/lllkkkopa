@@ -8,6 +8,7 @@
     });
   };
   function svg(name, size) {
+    const own = G.VARIANT === 'pixel' && G.Zeichen && G.Zeichen.svg(name, size); if (own) return own;   // the signs of the pixel version (src/06u_zeichen.js)
     return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + ICON[name] + '"/></svg>';
   }
 

@@ -422,7 +422,7 @@
     show(ctx, kind, p, x, y, L, a, dpr);
     ctx.globalAlpha = 1;
     // the jets waiting on the carrier's deck, as many as could start now
-    if (kind === 'war3' && L > 34 && u.ready) {
+    if (kind === 'war3' && L > 34 && u.ready && !R.skin) {   // (with «Rework»: 06p_rework.js)
       let n = 1; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= g.ticks) n += 2;
       const ca = Math.cos(a), sa = Math.sin(a);
       for (let i = 0; i < n && i < 7; i++) { const dx = (-0.4 + i * 0.075 + (i > 2 ? 0.16 : 0)) * L, dy = 0.075 * L; stamp(ctx, 'fighter', u.owner, x + ca * dx - sa * dy, y + sa * dx + ca * dy, L * 0.1, a - 0.9, dpr); }
