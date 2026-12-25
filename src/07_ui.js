@@ -2128,6 +2128,7 @@
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
     if (u.hunt) return 'jagt ein Handelsschiff';
     if (u.leg === 'dock') return 'fährt zum Hafen';
+    if (u.fol) { const L = game.human.units.find(function (v) { return v.id === u.fol; }); if (L) return 'folgt: ' + G.SHIP_CLASS[L.cls || 0].name; }
     if (u.leg === 'order' && u.path && u.pi < u.path.length - 1) return 'fährt zum befohlenen Ziel';
     if (u.type === UT.WARSHIP && u.cls === 2 && u.shown > game.ticks) return 'hat gefeuert, ist sichtbar';
     return 'auf Patrouille';
@@ -3161,6 +3162,7 @@
     let sent = 0, k = 0;
     view.shipOrders = (view.shipOrders || []).filter(function (o) { return !view.shipPick.has(o.id); });
     for (const u of list) {
+      if (u.fol && view.shipPick.has(u.fol)) { sent++; continue; }   // it follows one of them anyway
       if (map.wcomp[u.tile] !== map.wcomp[tile]) continue;   // another sea: it cannot get there
       // side by side around the goal, each on its own water of the same sea
       let t = tile;
@@ -3177,8 +3179,20 @@
     toast(sent === 1 ? 'Schiff nimmt Kurs' : sent + ' Schiffe nehmen Kurs');
     return true;
   }
+  // «Langes Spiel» (26.12.2026): ships picked, then another own ship clicked: they go with it
+  function shipFollow(ids, L) {
+    const n = ids.filter(function (id) { return id !== L.id; }), name = G.SHIP_CLASS[L.cls || 0].name;
+    if (!n.length) return false;
+    act({ k: 'folge', l: n, s: L.id, say: (n.length === 1 ? 'Schiff folgt' : n.length + ' Schiffe folgen') + ' jetzt: ' + name + ' (Wasser anklicken löst es wieder)' });
+    shipPickClear(); view.shipSel = -1; view.shipFol = { id: L.id, at: performance.now() }; snd('ship');
+    return true;
+  }
   function shipTap(sx, sy, tile) {
     const h = game.human, hit = shipNear(sx, sy);
+    if (game.lang && hit) {
+      if (view.shipPick && view.shipPick.size && shipFollow(Array.from(view.shipPick), hit)) return true;
+      if (view.shipSel >= 0 && view.shipSel !== hit.id && h.units.some(function (v) { return v.id === view.shipSel && v.active; }) && shipFollow([view.shipSel], hit)) return true;
+    }
     if (view.shipPick && view.shipPick.size) {
       if (hit && !view.shipPick.has(hit.id)) shipPickClear();   // another ship alone: as before
       else if (hit) { view.shipPick.delete(hit.id); snd('tap'); return true; }   // one out of the group
@@ -3187,7 +3201,7 @@
     }
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
-      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, dein Hafen ruft es zurück');
+      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.lang ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
       snd('tap');
       return true;
     }
@@ -3393,14 +3407,15 @@
           if (e.type === 'pointerup') {
             view.shipPick = shipPickIn(d.x0, d.y0, d.x, d.y); view.shipSel = -1;
             const n = view.shipPick.size;
-            if (n) { toast((n === 1 ? '1 Schiff' : n + ' Schiffe') + ' ausgewählt: Rechtsklick aufs Wasser schickt sie hin'); snd('tap'); }
+            if (n) { toast((n === 1 ? '1 Schiff' : n + ' Schiffe') + ' ausgewählt: Rechtsklick aufs Wasser schickt sie hin' + (game.lang ? ', auf ein Schiff: sie folgen ihm' : '')); snd('tap'); }
             else toast('Keine eigenen Schiffe im Rahmen');
           }
           return;
         }
         if (!d.started && e.type === 'pointerup' && view.shipPick && view.shipPick.size) {
           // a plain right click with a group picked: send it there
-          const t = view.tileAt(d.x0, d.y0);
+          const t = view.tileAt(d.x0, d.y0), sh = game.lang ? shipNear(d.x0, d.y0) : null;
+          if (sh && shipFollow(Array.from(view.shipPick), sh)) { rdragDrew = true; return; }
           if (t >= 0 && (!game.map.land[t] || (game.structNear(t, 3) || {}).type === UT.PORT) && shipGroupSend(t)) { rdragDrew = true; return; }
         }
         if (d.started) {
@@ -3951,7 +3966,7 @@
     else if (f.k === 'coin') { if (f.mine) snd(f.amt && f.amt % 5000 === 0 ? 'train' : 'coin', 0.25); if (f.mine) railCoin(f); }
     else if (f.k === 'flag') { if (seen) snd('flag', 0.2); }
     else if (f.k === 'launch') { if (f.mine || seen) snd('launch', 0.3); }
-    else if (f.k === 'pop' && seen) snd('pop', 0.15);
+    else if ((f.k === 'pop' || f.k === 'crash') && seen) snd(f.k === 'crash' ? 'boom' : 'pop', 0.15);
   };
 
   G.boot = function (defs) {

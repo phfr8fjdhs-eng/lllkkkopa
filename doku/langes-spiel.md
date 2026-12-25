@@ -254,6 +254,7 @@ Code: Abschnitt «the air force» in `src/04c_lang.js` (`planeCheck`, `launchPla
   - Auf der Karte sehen ihn andere nur im Kreis eines eigenen Radars mit «Tarnung erkennen» (Aufklärung 3).
 - **Aufklärungsflugzeug** (Waffenleiste, ohne Taste, 200K, Forschung Aufklärung 2): deckt um sein Ziel 40 Felder eine Minute lang auf (`recon`).
 - **Abfangjäger** (Forschung «Abfangjäger»): Ein Flugplatz schickt von selbst einen Jäger gegen feindliche Bomber und Marschflugkörper (und die anderen tief fliegenden Waffen) in seiner Reichweite; der Jäger holt sie ein, schiesst sie ab und fliegt zurück, dann 15 s Pause für diesen Platz.
+  - **Gegen Bomber** (wieder seit 26.12.2026): nur, wenn der Bomber nahe vorbeifliegt. Der Umkreis ist 0.35 der Reichweite des Flugplatzes (`fighterR`), der gelbe Ring um den ausgewählten Flugplatz. Der Jäger startet, wenn er den Bomber mit seiner Geschwindigkeit innerhalb dieses Umkreises treffen kann (`canCatch`), hin oder auf dem Heimweg. Er fliegt zum Treffpunkt und schiesst aus 5 Feldern (`fighterShot`); der Bomber stürzt ab. Ein Jäger pro Bomber. Tarnbomber und Aufklärer lässt er in Ruhe.
 - **Luftbrücke** (Luftwaffe 3): Ein Kessel in Reichweite eines eigenen Flugplatzes hungert nicht.
 - **Warthog** (Heer 3) gilt jetzt im Umkreis eines eigenen Flugplatzes: Angriffe dort verlieren 15 % weniger.
 - Forschung Luftwaffe: 1 Flugplatz, 2 Abfangjäger, 3 Luftbetankung und Luftbrücke, 4 Bomber, 5 Tarnbomber (braucht die Atombombe). Dazu Aufklärung 2 Aufklärungsflugzeug und Abwehr 5 «Gegen Tarnbomber» (für die Raketenabwehr ab Stufe 5).
@@ -281,7 +282,8 @@ Code: Abschnitt «the navy» in `src/04c_lang.js` (`shipFull`, `shipSpeed`, `lan
   - Er hat 2 Startplätze und 0.6 der Reichweite eines Flugplatzes.
   - Er hat keine eigenen Geschütze.
   - Er zählt für Luftbrücke und Warthog wie ein Flugplatz.
-  - Mit «Geleitschutz» fährt zu jedem neuen Träger ein Zerstörer mit.
+  - Mit «Geleitschutz» fährt zu jedem neuen Träger ein Zerstörer mit. Er folgt ihm.
+- **Schiffe folgen einem Schiff** (26.12.2026): Schiffe auswählen, dann ein anderes eigenes Schiff anklicken (Rechtsklick geht auch). Sie halten einen Platz rund um das Schiff, passen das Tempo an und holen auf. Unterwegs schiessen sie auf Feinde in Reichweite, jagen aber keine Handelsschiffe. Schwer beschädigte fahren zur Reparatur und kommen zurück. Ein eigener Befehl löst ein Schiff. Folgt der Führer selbst einem Schiff, folgen alle diesem. Sinkt der Führer, patrouillieren sie dort weiter. Feld `u.fol`, Befehl `folge`, `followShip` und `keepWith` in `src/04c_lang.js`, Test `verband.js`.
 - **Forschung Marine:**
   - Zerstörer: 2 Schnelle Zerstörer (× 1.25), 3 Sonar, 4 Flugabwehr an Bord (schiesst Bomber und Marschflugkörper in Geschützweite ab).
   - Schlachtschiff: 2 Panzerung (× 1.3), 3 Weitreichende Geschütze (× 1.3), 4 Schwere Granaten (× 1.3).

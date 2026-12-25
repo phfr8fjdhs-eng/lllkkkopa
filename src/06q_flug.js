@@ -57,7 +57,7 @@
   const isField = function (v) { return !!v && (v.type === UT.WARSHIP || v.type === UT.SILO && v.cls === 1); };
   function plan(g, u, s) {
     const S = g.S || 1, cargo = u.type === UT.CARGO, at = g.structAt, from = cargo ? at && at.get(u.sy * g.W + u.sx) : homeOf(g, u, s), to = cargo ? at && at.get(u.dy * g.W + u.dx) : from, dx = u.dx - u.sx, c = Math.atan2(u.dy - u.sy, dx), r = Math.min(RAD[u.type] * S, u.dist * 0.16) + 1e-6, w = { r: r, leg: u.leg, dist: u.dist, up: null, dn: null, run: 0, in: 0 };
-    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 8 * S; w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
+    if (u.leg !== 1 && isField(from)) { w.up = ground(g, from, false, dx); w.ug = from; w.a = w.up; w.run = w.up.run + Math.min(5 * S, u.dist * 0.08); } else { const near = u.leg === 1 && s.x !== undefined && Math.hypot(s.x - u.sx, s.y - u.sy) < 24 * S; w.a = { x: near ? s.x : u.sx, y: near ? s.y : u.sy, h: u.leg === 1 ? (s.h === undefined ? c + Math.PI : s.h) : c }; }
     if ((u.leg === 1 || cargo) && isField(to)) { w.dn = ground(g, to, true, dx); w.dg = to; w.in = w.dn.run + Math.min(5 * S, u.dist * 0.15); w.b = ahead(w.dn, -w.in); } else w.b = { x: u.dx, y: u.dy, h: c };
     w.o = ahead(w.a, w.run); w.d = dubins(w.o, w.b, r); w.len = w.run + w.d[5] + w.in;
     return w;
@@ -89,7 +89,8 @@
     let p = { x: x, y: y }, up = 1, start = false;
     if (f && isField(f)) { const G0 = ground(g, f, false, u.dx - u.sx), l = late(gone, 3 * S, 1e9), m = 1 - smooth((gone - G0.run) / (9 * S)), q = ahead(G0, l); p = { x: x + (q.x - x) * m, y: y + (q.y - y) * m }; up = smooth((l - G0.run * 0.85) / (6 * S)); start = l < G0.run * 1.1; if (s.h === undefined) s.h = G0.h; }
     let gun = null;
-    if (t && t.active) { const T = F.aim ? F.aim(t, alpha) : t, m = 1 - smooth((Math.hypot(t.x - x, t.y - y) - 1.5 * S) / (11 * S)), b = Math.atan2(t.dy - t.sy, t.dx - t.sx); if (m > 0) { p = { x: p.x + (T.x - Math.cos(b) * 4.6 * S - p.x) * m, y: p.y + (T.y - Math.sin(b) * 4.6 * S - p.y) * m }; if (m > 0.45) gun = T; } }
+    if (t && t.active) { const T = F.aim ? F.aim(t, alpha, g) : t, m = 1 - smooth((Math.hypot(t.x - x, t.y - y) - (t.type === UT.BOMBER ? 9 : 1.5) * S) / ((t.type === UT.BOMBER ? 40 : 11) * S)), b = Math.atan2(t.dy - t.sy, t.dx - t.sx); if (m > 0 && t.type === UT.BOMBER) { const c = x - t.x, e = y - t.y, r = 5 * S / (Math.hypot(c, e) || 1); p = { x: p.x + (T.x + c * r - p.x) * m, y: p.y + (T.y + e * r - p.y) * m }; }   // from its own side, nose to the bomber
+      else if (m > 0) { p = { x: p.x + (T.x - Math.cos(b) * 4.6 * S - p.x) * m, y: p.y + (T.y - Math.sin(b) * 4.6 * S - p.y) * m }; if (m > 0.45) gun = T; } }
     const dt = Math.min(100, Math.max(0, now - s.t)); s.t = now; const dx = s.x === undefined ? 0 : p.x - s.x, dy = s.x === undefined ? 0 : p.y - s.y, to = Math.hypot(dx, dy) > 0.002 ? Math.atan2(dy, dx) : up < 1 && s.h !== undefined ? s.h : want;
     if (s.h === undefined) s.h = to; const d = norm(to - s.h), mx = dt * 0.006; s.h += Math.max(-mx, Math.min(mx, d)); s.x = p.x; s.y = p.y;
     const h = s.h; return { x: p.x, y: p.y, a: h, up: up, dn: 1, gun: gun, start: start, rest: 1e9, touch: false, left: 1e9, at: function (k) { return { x: p.x - Math.cos(h) * k, y: p.y - Math.sin(h) * k }; } };

@@ -215,6 +215,23 @@
   }
   G.NEUES = [
     {
+      n: 261, date: '26.12.2026', title: 'Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff', lang: true, pixel: true,
+      text: 'Fliegt ein feindlicher Bomber nahe an deinem Flugplatz oder Träger vorbei, steigt ein Abfangjäger auf, holt ihn ein und schiesst ihn ab. Der gelbe Ring um einen ausgewählten Flugplatz zeigt, wie nah. Und Schiffe fahren im Verband: Wähle eines oder mehrere aus und klicke dann ein anderes eigenes Schiff an, sie folgen ihm und halten ihren Platz. Hier fahren Zerstörer, U-Boot und Schlachtschiff mit dem Träger. Schicke den Träger irgendwohin, die anderen kommen mit. Ein eigener Befehl löst ein Schiff wieder.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 30000000, build: [[UT.PORT, 150, 43, 12], [3.5, 176, 26, 15], [UT.CITY, 120, 28, 9], [UT.CITY, 210, 26, 14]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 30000000, build: [[3.5, 150, 172, 20], [UT.CITY, 170, 184, 6]] }],
+      allow: ALL, quest: none,
+      events: [[0, function (Q) {
+        Q.ship(Q.me, 130, 76, 3); for (const q of [[124, 72, 0], [136, 72, 0], [130, 66, 2], [122, 80, 1]]) Q.ship(Q.me, q[0], q[1], q[2]);
+        const W = Q.me.units.filter(function (u) { return u.type === UT.WARSHIP; }), L = W.find(function (u) { return u.cls === 3; });
+        if (L) Q.g.followShip(Q.me, W.map(function (u) { return u.id; }), L.id);
+      }]],
+      loop: [3, 9, function (Q, k) {
+        const foe = Q.foe[0], L = Q.me.units.find(function (u) { return u.type === UT.WARSHIP && u.cls === 3 && u.active; }); if (!foe) return; if (foe.gold < 1e7) foe.gold = 3e7;
+        Q.fire(foe, UT.BOMBER, k % 2 ? 210 : 120, 27); if (L && k % 3 === 0) Q.g.moveWarship(Q.me, 92 * Q.g.W + (k % 2 ? 190 : 100), L.id);
+      }]
+    },
+    {
       n: 260, date: '26.12.2026', title: 'Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen', lang: true, pixel: true,
       text: 'Schienen liegen jetzt genau dort, wo die Vorschau sie zeigt, mit weichen Kurven und Brücken über jeden Fluss. Bahnhöfe und Züge sind kleiner, und die Züge fahren unter das Dach. Im Hafen liegen nur noch die Schiffe, die du wirklich hast, und zwar im nächsten eigenen Hafen. Plätze haben bewachsene Ränder und einen Zaun, am Meer Strand. Dörfer nehmen die Farbe des Bodens an. Flugzeuge rollen über die Piste und ziehen dann eine kurze Kurve. Probier es: Halte eine Stadt über die Karte, schau die Vorschau an und baue sie.',
       map: STRAIT,

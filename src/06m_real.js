@@ -488,6 +488,31 @@
   // for one that has just landed: its length, and only its picture
   R.planeLen = function (type, zz) { return Math.max(PL.min[type] || 10, (PL.len[type] || 3) * zz); };
   R.planeAt = function (ctx, u, x, y, L, a, dpr) { show(ctx, PL.art[u.type] || 'fighter', u.owner, x, y, L, a, dpr); };
+  // A plane shot down (26.12.2026): hit, it burns, rolls over to one side and goes down in a bend, smaller and slower
+  // the lower it is, a black trail behind it, and breaks up on the ground. o: { x, y, a, L } as last shown, p its owner,
+  // t seconds since the shot, o.v its speed (fields a second), z pixels a field, zz pixels an OpenFront field
+  const FALL = 2.3, HIT = 0.32;   // (HIT: the rockets' way to it, until then it flies on)
+  R.wreck = function (ctx, type, p, o, t, z, ox, oy, zz, dpr, seed) {
+    soften(); ctx.imageSmoothingEnabled = true;
+    const kind = PL.art[type] || 'bomber', L = R.planeLen(type, zz), side = rnd(seed, 3) < 0.5 ? -1 : 1, v = o.v * 0.85;
+    if (t < HIT) { const x = (o.x + Math.cos(o.a) * o.v * t + 0.5) * z + ox, y = (o.y + Math.sin(o.a) * o.v * t + 0.5) * z + oy; ctx.globalAlpha = 0.3; show(ctx, kind, p, x + L * 0.34, y + L * 0.48, L * 0.88, o.a, dpr, 2); ctx.globalAlpha = 1; show(ctx, kind, p, x, y, L, o.a, dpr); return; }
+    t -= HIT; o = { x: o.x + Math.cos(o.a) * o.v * HIT, y: o.y + Math.sin(o.a) * o.v * HIT, a: o.a };
+    const way = function (q) { const u = q * FALL, f = u - u * u / (2 * FALL) * 0.75, b = side * 0.9 * q * q; return { x: (o.x + Math.cos(o.a + b * 0.5) * v * f + 0.5) * z + ox, y: (o.y + Math.sin(o.a + b * 0.5) * v * f + 0.5) * z + oy, a: o.a + b + side * 1.1 * q * q * q }; };
+    const k = Math.min(1, t / FALL), gone = Math.max(0, t - FALL), n = L > 14 ? 44 : 14;
+    for (let i = 0; i < n; i++) {   // its smoke: where it was, spreading and thinning
+      const q = (i + 0.5) / n; if (q > k) break; const w = way(q), age = t - q * FALL, al = 0.6 * within(1 - age / 2.4, 0, 1) * Math.min(1, age * 6); if (al <= 0.01) continue;
+      soft(ctx, 'dark' + i % 3, w.x + age * L * 0.1 + (rnd(seed, i) - 0.5) * L * 0.09, w.y - age * L * 0.14, L * (0.12 + 0.17 * age), al * 0.8);
+    }
+    const e = way(k), low = 1 - 0.42 * k * k, l = L * low;
+    if (!gone) {
+      const h = 1 - k * k; ctx.globalAlpha = 0.3; show(ctx, kind, p, e.x + L * (0.04 + 0.3 * h), e.y + L * (0.06 + 0.42 * h), l * 0.9, e.a, dpr, 2);
+      ctx.globalAlpha = 1; show(ctx, kind, p, e.x, e.y, l, e.a, dpr);
+      const c = Math.cos(e.a), s = Math.sin(e.a), f = 0.8 + 0.2 * Math.sin(t * 41); soft(ctx, 'fire0', e.x - s * l * 0.16 * side, e.y + c * l * 0.16 * side, l * 0.2 * f, 0.95); soft(ctx, 'fire1', e.x - c * l * 0.2, e.y - s * l * 0.2, l * 0.15 * f, 0.8); soft(ctx, 'glow', e.x, e.y, l * 0.5, 0.35 * f);
+      if (t < 0.7) blast(ctx, e.x, e.y, within(L * 0.34, 3, 30), t / 0.7, seed, L > 20 ? 7 : 0, false);
+    } else if (gone < 1.3) blast(ctx, e.x, e.y, within(L * 0.42, 4, 42), gone / 1.3, seed + 5, L > 20 ? 10 : 0, false);
+    ctx.globalAlpha = 1;
+  };
+  R.FALL = FALL + HIT + 1.3; R.HIT = HIT;
   function flame(ctx, x, y, a, l, w, now, dpr) {
     const f = 0.82 + 0.18 * Math.sin(now * 0.061) + 0.1 * Math.sin(now * 0.173), c = Math.cos(a), s = Math.sin(a), kx = l * f / 94 * dpr, ky = w * 2 / 32 * dpr;
     ctx.globalAlpha = 1; ctx.setTransform(c * kx, s * kx, -s * ky, c * ky, x * dpr, y * dpr); ctx.drawImage(SOFT.flame, -94, -16); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

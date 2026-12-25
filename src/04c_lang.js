@@ -673,9 +673,9 @@
     T_('mirv', 'Atomwaffen', 5, 'MIRV', 'MIRV bauen (ab Minute 60)', ['hydro'], '', 1.5),
     // Luftwaffe
     T_('luft1', 'Luftwaffe', 1, 'Flugplatz', 'Flugplatz bauen (Taste 9); ohne ihn keine Luftwaffe'),
-    T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze schicken Jäger gegen Bomber und Marschflugkörper in ihrer Reichweite', ['luft1']),
+    T_('luft2', 'Luftwaffe', 2, 'Abfangjäger', 'Flugplätze und Träger schicken Jäger gegen Marschflugkörper in ihrer Reichweite und gegen Bomber, die nahe vorbeifliegen', ['luft1']),
     T_('jagdS', 'Luftwaffe', 3, 'Schnellere Jäger', 'Abfangjäger fliegen 1.3-mal so schnell', ['luft2'], '', 0.7),
-    T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber treffen Truppen und Gebäude im Zielgebiet; vorerst schiesst sie nichts ab', ['luft2']),
+    T_('luft4', 'Luftwaffe', 4, 'Bomber', 'Bomber treffen Truppen und Gebäude im Zielgebiet; Abfangjäger können sie abschiessen', ['luft2']),
     T_('bombS', 'Luftwaffe', 4, 'Schnellere Bomber', 'Bomber fliegen 1.3-mal so schnell', ['luft4'], '', 0.7),
     T_('bombH', 'Luftwaffe', 5, 'Schwere Bomben', 'Bomber nehmen Gebäuden 40 % statt 25 % der Stufen', ['luft4'], '', 0.8),
     T_('luft3', 'Luftwaffe', 3, 'Luftbetankung', 'Flugplätze reichen 1.5-mal so weit', ['luft1']),
@@ -1259,9 +1259,10 @@
     for (let i = 0; i < f.ready.length; i++) if (f.ready[i] <= T) { slot = i; break; }
     if (slot < 0) return;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type))) continue;   // not the bomber, for now (29.11.2026)
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && n.type !== UT.BOMBER && !G.lowFly(n.type))) continue;
       if (!this.hostile(n.owner, f.owner)) continue;   // fighters only go up at war
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2) continue;
+      if (n.type === UT.BOMBER && !this.canCatch(f, n, r * G.LANG.fighterR)) continue;   // (26.12.2026: bombers again, but only one that passes near)
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
       j.target = n; n.sam = true;
       this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });   // the fighter goes up: who hunts is seen
@@ -1270,10 +1271,41 @@
       return;
     }
   };
+  // Where the plane n will be in t ticks (AHEAD): out to its target, then back home; false once it has landed.
+  const AHEAD = { x: 0, y: 0 };
+  function ahead(n, t) {
+    let s = n.prog * n.dist + t * n.speed;
+    if (s <= n.dist) { AHEAD.x = n.sx + (n.dx - n.sx) * s / n.dist; AHEAD.y = n.sy + (n.dy - n.sy) * s / n.dist; return true; }
+    s -= n.dist; if (n.leg === 1 || s > n.dist) return false;
+    AHEAD.x = n.dx + (n.sx - n.dx) * s / n.dist; AHEAD.y = n.dy + (n.sy - n.dy) * s / n.dist; return true;
+  }
+  // How long a fighter at (x, y) with speed sp takes to the plane n, flying to where they meet (then in AHEAD); -1: never.
+  function meet(n, x, y, sp) {
+    let t = Math.hypot(n.x - x, n.y - y) / sp;
+    for (let i = 0; i < 6; i++) { if (!ahead(n, t)) return -1; t = Math.hypot(AHEAD.x - x, AHEAD.y - y) / sp; }
+    return ahead(n, t) ? t : -1;
+  }
+  // Does a fighter from f reach the bomber n while it is within r of f? Too fast or too far past: it stays down.
+  Game.prototype.canCatch = function (f, n, r) {
+    const t = meet(n, f.x, f.y, this.R.nukeSpeed * G.LANG.planeSpeed[UT.FIGHTER] * this.planeMul(f.owner, UT.FIGHTER));
+    return t >= 0 && (AHEAD.x - f.x) * (AHEAD.x - f.x) + (AHEAD.y - f.y) * (AHEAD.y - f.y) <= r * r;
+  };
   Game.prototype.tickFighter = function (u) {
     const n = u.target;
     if (!n || !n.active) { this.planeHome(u); return; }
-    const dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy), sp = u.speed;
+    let dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy);
+    const sp = u.speed;
+    if (n.type === UT.BOMBER) {
+      n.sam = true;   // (one hunter each, also after it has turned for home)
+      if (d <= Math.max(sp, G.LANG.fighterShot * this.S)) {   // two rockets, and it goes down where it is
+        this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, aam: 1, id: u.id, to: n.id, p: n.owner.id, by: u.owner.id });
+        this.fx.push({ k: 'crash', id: n.id, x: n.x, y: n.y, dx: n.dx - n.sx, dy: n.dy - n.sy, t: n.type, p: n.owner.id, by: u.owner.id });
+        this.removeUnit(n); this.shotDown(n, u, u.owner); this.planeHome(u); return;
+      }
+      if (meet(n, u.x, u.y, sp) < 0) { n.sam = false; this.planeHome(u); return; }   // it gets away
+      dx = AHEAD.x - u.x; dy = AHEAD.y - u.y; d = Math.max(sp, Math.hypot(dx, dy));
+      u.x += dx / d * sp; u.y += dy / d * sp; return;
+    }
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
     this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
     if (n.hp > 1) { n.hp--; n.sam = false; } else { this.removeUnit(n); this.shotDown(n, u, u.owner); }
@@ -1326,10 +1358,51 @@
   // Research Geleitschutz: a destroyer sails with every new carrier and keeps to its waters.
   Game.prototype.escort = function (p, carrier, c) {
     const e = this.newUnit(UT.WARSHIP, p, c.port.water);
-    e.cls = 0; e.patrol = carrier.patrol; e.shotAt = 0; e.target = null; e.path = null; e.pi = 0; e.wait = false;
+    e.cls = 0; e.fol = carrier.id; e.patrol = carrier.patrol; e.shotAt = 0; e.target = null; e.path = null; e.pi = 0; e.wait = false;
     this.langShip(e);
     this.addUnit(e);
     this.sail(e, c.tile, false, 'order');
+  };
+  // Ships that follow a ship (26.12.2026, Lenno: destroyers or submarines with a destroyer, a battleship or a
+  // carrier): u.fol, the id of the ship it goes with. They keep their place round it, fight what comes into range,
+  // chase no merchants, go to port when badly hit and come back after. An order of their own ends it.
+  const leadOf = function (p, id) { for (const v of p.units) if (v.id === id) return v.active && v.type === UT.WARSHIP && !v.storing ? v : null; return null; };
+  Game.prototype.followShip = function (p, ids, lead) {
+    let L = leadOf(p, lead); if (!L || !Array.isArray(ids)) return 'Kein Schiff zum Folgen';
+    const pick = [], comp = this.map.wcomp;
+    for (const u of p.units) if (u.type === UT.WARSHIP && u.active && u !== L && ids.indexOf(u.id) >= 0 && comp[u.tile] === comp[L.tile]) pick.push(u);
+    if (!pick.length) return 'Kein gewähltes Schiff kann dorthin';
+    // the one it follows itself leads them all, unless that is one of those told to follow: then L leads
+    const top = L.fol ? leadOf(p, L.fol) : null;
+    if (top && pick.indexOf(top) < 0) L = top; else L.fol = 0;
+    for (const u of pick) {
+      if (u === L) continue;
+      for (const v of p.units) if (v.fol === u.id && v !== L) v.fol = L.id;   // its own followers come along
+      u.fol = L.id; u.fq = 0; u.wait = false; u.repair = null; u.hunt = null; u.storing = null; u.leg = 'folge'; u.patrol = L.patrol;
+    }
+    return '';
+  };
+  // Places round the leader, ahead and to the side of its bow, near ones first; the second ring twice as far out.
+  const PLACE = [[0.8, 0.6], [0.8, -0.6], [-0.2, 1], [-0.2, -1], [-0.85, 0.5], [-0.85, -0.5], [1, 0], [-1, 0]];
+  // Every half second: where it should be a little later, and how fast it has to go for that (u.fq).
+  Game.prototype.keepWith = function (u) {
+    const T = this.ticks, W = this.W, map = this.map, p = u.owner;
+    if ((T + u.id) % 5 !== 0) return;
+    const L = leadOf(p, u.fol);
+    if (!L || map.wcomp[L.tile] !== map.wcomp[u.tile]) { u.fol = 0; u.beat = undefined; if (u.leg === 'folge') u.leg = 'patrol'; return; }   // alone again: it patrols where it is
+    u.patrol = this.deepNear(L.tile, u.cls);
+    let nth = 0; for (const v of p.units) if (v.fol === L.id && v.id < u.id) nth++;
+    const lp = L.path, under = lp && L.pi < lp.length - 1, n = under ? Math.min(lp.length - 1, L.pi + Math.round(9 * this.S)) : 0, at = under ? lp[n] : L.tile;
+    const ax = at % W, ay = (at / W) | 0, hx = ax - L.x, hy = ay - L.y, hd = Math.hypot(hx, hy);
+    if (hd > 2) { L.fx = hx / hd; L.fy = hy / hd; } else if (L.fx === undefined) { L.fx = 1; L.fy = 0; }
+    const q = PLACE[nth % 8], r = (L.cls === 3 ? 8 : 6.5) * this.S * (1 + (nth >> 3));
+    let x = Math.round(ax + (L.fx * q[0] - L.fy * q[1]) * r), y = Math.round(ay + (L.fy * q[0] + L.fx * q[1]) * r), t = y * W + x;
+    if (x < 1 || y < 1 || x >= W - 1 || y >= this.H - 1 || map.land[t] || map.wcomp[t] !== map.wcomp[L.tile]) { t = at; x = ax; y = ay; }   // no water there: in its wake
+    const d = Math.hypot(x - u.x, y - u.y), own = this.shipSpeed(u), ls = this.shipSpeed(L) * (L.leg === 'patrol' ? G.SHIP_CLASS[L.cls || 0].patrol : 1);
+    u.fq = under ? Math.min(Math.max(own, ls) * 1.4, ls * Math.max(0.45, d / (9 * this.S))) : Math.min(own, own * Math.max(0.35, d / (6 * this.S)));
+    if (u.wait || u.repair || u.storing || this.nearQ.length > 12) return;
+    const end = u.path && u.pi < u.path.length - 1 ? u.path[u.path.length - 1] : -1, ex = end < 0 ? u.x : end % W, ey = end < 0 ? u.y : (end / W) | 0;
+    if (Math.hypot(ex - x, ey - y) > (end < 0 ? 2 : 3) * this.S) this.sail(u, t, false, 'folge');
   };
   // Has player p a sonar destroyer within r of (x, y)? (Over p's own units, not seaNear: this is
   // asked from inside loops over seaNear's shared list.)

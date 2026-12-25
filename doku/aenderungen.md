@@ -4,6 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Abfangjäger gegen Bomber, Schiffe im Verband (26.12.2026, Szene 261, Langes Spiel)
+Lennos Auftrag: Jäger sollen Bomber abfangen, die nahe am Flugplatz durchfliegen, und gewählte Schiffe sollen einem anderen folgen.
+- **Abfangjäger** greifen wieder Bomber an (seit dem 29.11. taten sie es nicht), aber nur im Umkreis und nur, wenn die Zeit reicht. Regeln in `doku/langes-spiel.md`. Erklärt wird es auch im Forschungsbaum.
+- **Bild dazu** («Rework»): Der Jäger kommt von seiner Seite, feuert zwei Raketen und dreht ab. Der Bomber brennt, zieht Rauch hinter sich her, kippt ab und zerschellt (`R.wreck` in `06m_real.js`). Ohne «Rework» bleibt der alte kurze Blitz. Den Abschuss durch eigene Jäger sieht man auch im Nebel.
+- **Schiffe folgen**: neues Feld `fol`, Befehl `folge`. Der Klick auf ein zweites eigenes Schiff wählte es bisher nur aus; jetzt folgt das erste ihm. Umwählen: das gewählte nochmals anklicken oder Esc, dann das andere.
+- **Aufgeschrieben, nicht gebaut**: Bomber aus der Entfernung, Flugzeuge kaufen, Schiffe im Hafen, Preise (`doku/plan-luft-see.md`).
+
 ## Rework: Schienen, Häfen, Farben (26.12.2026, Szenen 259 und 260, nur Pixel-Version)
 Lennos Rückmeldung nach dem Testen: Die Schienen gehen nicht dorthin, wo die Vorschau sie zeigt, und unter dem Wasser durch; Bahnhöfe und Züge zu gross; kleine Städte auf einem Feld zu grün; Gebäude zu eckig, der Hafen nur ein Betonrand; im Hafen U-Boote, die man nicht hat; Handelsflugzeuge starten seitwärts.
 - **Schienen** (neu `src/06s_schiene.js`): Gezeichnet wird genau der Weg des Spiels, mit runden Kurven. Vorher suchte die Anzeige eine eigene, vereinfachte Linie. Die Vorschau (`plan`) rechnet wie `rebuildRails`. Liegt Wasser unter dem Gleis (Meer oder gezeichneter Fluss), steht dort eine Brücke; der Fluss wird nicht mehr verschoben.

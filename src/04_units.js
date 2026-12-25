@@ -963,6 +963,7 @@
     // fast when it lies at the quay (the faster, the higher the port's level).
     let dock = u.repair;
     const C = G.SHIP_CLASS[u.cls || 0], full = this.lang ? this.shipFull(u) : C.hp, spd = this.lang ? this.shipSpeed(u) : C.speed;
+    if (u.fol) this.keepWith(u);   // «Langes Spiel»: it goes with another ship (src/04c_lang.js)
     if (C.carrier) this.tickField(u);   // «Langes Spiel»: a carrier sends planes like an airfield
     else if (this.lang && (!u.cls || C.flak)) this.shipFlak(u);
     // upkeep while at sea; without the gold for it the ship makes for port and is laid up there
@@ -1034,7 +1035,7 @@
         if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
-          if (!C.capture && !C.sub) continue;             // a battleship takes no merchants (a submarine sinks them)
+          if (u.fol || (!C.capture && !C.sub)) continue;             // a battleship takes no merchants (a submarine sinks them)
           // only worth chasing with a port of one's own on this water to bring it into
           if (v.captured || !v.path || this.friendly(v.dstPort.owner, p) || map.wcomp[v.tile] !== map.wcomp[u.tile]) continue;
           if (home === undefined) home = this.portNear(p, u.tile);   // a submarine takes them too, into its own port
@@ -1087,7 +1088,7 @@
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * spd * (u.leg === 'patrol' ? C.patrol : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : spd * (u.leg === 'patrol' ? C.patrol : 1))); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -1097,6 +1098,7 @@
       if (d2 > 16 && (u.leg !== 'dock' || left === 0) && this.nearQ.length <= 12) this.sail(u, dock.water, false, 'dock');
       return;
     }
+    if (u.fol) return;   // (keepWith steers it)
     // On patrol the next leg is asked for a few tiles before the end of this one, so the ship
     // never lies still between two legs.
     if (left > 4 && u.leg !== 'dock') return;
@@ -1174,7 +1176,7 @@
       if (d < bd) { bd = d; best = u; }
     }
     if (!best) return false;
-    best.patrol = this.deepNear(w, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null;
+    best.patrol = this.deepNear(w, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
     this.sail(best, w, true, 'order');
     return true;
   };

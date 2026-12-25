@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 261 | 26.12. | Langes Spiel: Abfangjäger holen Bomber, Schiffe folgen einem Schiff | Vier Schiffe folgen einem Träger, der hin und her fährt; alle 9 s ein feindlicher Bomber, den ein Jäger vom Flugplatz abschiesst |
 | 260 | 26.12. | Pixel-Version: Schienen wie in der Vorschau, Brücken, eigene Schiffe im Hafen | Fabrik mit Städten der Stufen 1 bis 20 und zwei Häfen auf einem Netz, fünf Kriegsschiffe (jedes liegt im nächsten eigenen Hafen), Flugplatz; alle 9 s eine Drohne |
 | 259 | 25.12. | Pixel-Version: Orte wachsen aus dem Gelände, ruhige Schiffe, grüner Kreis beim Abfangen | Hafen, Flugplatz, Städte, Flugabwehr, Fabrik, fünf Kriegsschiffe; alle 8 s ein Marschflugkörper der Südküste auf deine Städte, dazu Atombombe, Bomber und U-Boot, das auftaucht und schiesst |
 | 258 | 25.12. | Pixel-Version: Städte im Gelände, Flugzeuge mit Kurven, Raketen aus dem Silo | Städte von Stufe 3 bis 30, Hafen, Flugplatz, Silo Stufe 40, Träger mit Begleitern; alle 7 s ein Bomber, dazu Atombombe oder Marschflugkörper und jedes zweite Mal eine Drohne |
