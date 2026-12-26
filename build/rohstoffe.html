@@ -6433,16 +6433,55 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 314, date: '26.12.2026', title: 'Rework: Mehr Leben auf der Karte, wenn man nah ist', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Ganz nah sieht man jetzt, was an einem Ort los ist. Brennt eine Stadt, kommt die Feuerwehr. Ist dein Volk kriegsmüde, wird protestiert. Wächst eine Stadt, gibt es Feuerwerk. Vor der Fabrik steht, was sie baut, ein blockierter Hafen steht still, und an der Front wird gekämpft. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
+      n: 316, date: '26.12.2026', title: 'Rework: Jede Fabrik sieht nach dem aus, was sie macht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Eine Fabrik auf Öl ist jetzt eine Raffinerie mit Gasfackel, auf Stahl ein Stahlwerk mit Hochofen, dazu Chipwerk, Kornsilos, Goldmine und Gewächshäuser. Stellst du sie um, wird sie ein Autowerk mit Teststrecke, ein Chemiewerk oder ein Panzerwerk mit Testgelände. Jede bewegt sich auf ihre Art, aber nur, wenn du nah dran bist.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 170)] },
+      me: { x: 80, y: 80, box: [0, 0, 220, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 60, 84, 12]].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return [UT.FACTORY, 106 + i % 3 * 17, 66 + Math.floor(i / 3) * 14, 12]; })) },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [220, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 260, 80, 14]] }],
+      allow: ALL, quest: none, cam: [123, 80, 17],
+      sites: [[106, 66, 'oel', 1], [123, 66, 'eisen', 1], [140, 66, 'kupfer', 1], [106, 80, 'korn', 1], [123, 80, 'gold', 1], [140, 80, 'kaffee', 1]],
+      events: [[1, function (Q) {   // the first six live from the ground there, the others make something
+        const F = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        ['raw', 'raw', 'raw', 'raw', 'raw', 'raw', 'auto', 'plast', 'panzer'].forEach(function (k, i) { F[i].site = i < 6 ? i : -1; F[i].prod = k; });
+      }]],
+      loop: null
+    },
+    {
+      n: 315, date: '26.12.2026', title: 'Rework: Luftkämpfe, und jede Waffe startet, wehrt sich und trifft anders', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Jäger zweier Gegner liefern sich jetzt richtige Luftkämpfe: Sie kurven umeinander, werfen Täuschkörper und schiessen mit Kanone und Raketen. Jedes Modell hat seine Stärke: Der F-16 ist wendig, der F-15 fliegt weit, der F-47 am weitesten. Schiffe wehren sich mit Kanone, Raketen oder Laser, je nach Ausrüstung. Und Marschflugkörper, Kurzstreckenrakete und Atomrakete starten und treffen jede auf ihre Art.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 38, 10], [UT.SILO, 122, 36, 8], [UT.CITY, 90, 26, 12], [UT.CITY, 200, 26, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 150, 164, 10], [UT.CITY, 118, 166, 14], [UT.FACTORY, 180, 168, 14], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [150, 92, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; }
+        for (const k of ['Lzerst2', 'Laegis1', 'Lverb1', 'Llaser1', 'Lagm1', 'Lagm2', 'Lasm1', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Latom1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) for (const q of [p, f]) g.techDone(q, k);
+        for (const e of [[150, 70, 3, ''], [140, 78, 0, 'luft'], [160, 78, 0, ''], [150, 86, 0, 'laser']]) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) continue; u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); }
+        g.declareWar(p, f); g.declareWar(f, p);
+      }]],
+      loop: [3, 11, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(function (u) { return u.type === UT.SILO && u.cls === 1; }), B = f.units.find(function (u) { return u.type === UT.SILO && u.cls === 1; }), W = p.units.filter(function (u) { return u.type === UT.WARSHIP; }); if (!A || !B) return;
+        for (const u of W) u.hp = g.shipFull(u); for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        A.amk = { 26: 2 + k % 3 }; B.amk = { 26: 2 + (k + 1) % 3 }; g.hangar(A)[UT.FIGHTER] = g.hangar(B)[UT.FIGHTER] = 8; p.gold = f.gold = 9e8;
+        const n = k % 5;
+        if (n === 0) { A.capAt = B.capAt = 0; A.calm = B.calm = 0; }
+        else if (n === 1) { Q.fire(p, UT.CRUISE, 180, 168); const s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }); if (s) g.launch(p, UT.SRBM, s, g.levelTile(118, 166)); }
+        else if (n === 2) { const t = W.find(function (u) { return u.cls === 3; }) || W[0]; if (t) for (let i = 0; i < 6; i++) g.raid(f, B, t, i); }
+        else if (n === 3) { Q.fire(f, UT.BOMBER, 200, 26); g.raid(p, A, f.units.find(function (u) { return u.type === UT.FACTORY; }) || B, 0); }
+        else Q.fire(p, UT.ATOM, 220, 178);
+      }]
+    },
+    {
+      n: 314, date: '26.12.2026', title: 'Rework: An der Front kämpft jetzt, was die beiden wirklich haben', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ganz nah sieht man, womit gekämpft wird. Hast du Haubitzen erforscht, stehen sie hinter der Front und schiessen im Bogen hinüber. Raketenwerfer leeren ihre Rohre auf einmal. Haben beide Panzer, duellieren sie sich, hat der andere keine, wehrt er sich mit Panzerabwehrraketen. In beschädigten Städten löscht die Feuerwehr. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
       me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 141, 84, 30], [UT.CITY, 128, 76, 7], [UT.FACTORY, 127, 90, 8], [UT.DEFENSE, 143, 74, 5]] },
       foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.FACTORY, 240, 110, 6]] }],
       allow: ALL, quest: none, cam: [140, 82, 30],
-      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.g.cityHurt(c, 4); }]],
+      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.foe[0].tank = 10; for (const q of [p, Q.foe[0]]) for (let i = 1; i <= 3; i++) Q.g.techDone(q, 'Lartil' + i); Q.g.cityHurt(c, 4); }]],
       loop: [4, 24, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], c = p.units.filter(function (u) { return u.type === UT.CITY; }); p.tireN = 70; p.tank = 10; p.troops = Math.max(p.troops, 900000); f.troops = Math.max(f.troops, 900000);
-        if (c[1]) c[1].level = k % 2 ? 7 : 16; g.attack(p, f.id, p.troops * 0.3, -1); g.attack(f, p.id, f.troops * 0.3, -1);
+        const g = Q.g, p = Q.me, f = Q.foe[0], a = k % 2 ? p : f, d = k % 2 ? f : p; p.tank = 10; f.tank = k % 3 ? 10 : 0; a.troops = 1400000; d.troops = 1000000;   // in turn one of them pushes
+        g.attack(a, d.id, 700000, -1);
       }]
     },
     {
@@ -12341,7 +12380,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // 27.12.2026 (Lenno: «they buzz about, are pulled along like on a leash; calmer, submarines and carriers stay where they
   // are»). How the warships of «Langes Spiel» move when nobody gives an order:
-  // - submarine, carrier and a ship that leads others lie still on their post;
+  // - submarine, carrier and a ship that leads others lie still on their post (26.12.2026, with the economy of «Rework» all
+  //   of them: the small rounds looked like wobbling);
   // - the others sail slow rounds about their post, all of them in step (one angle from the clock), so that ships with
   //   posts side by side never meet; where the round is over land or too near to it they wait until it comes back to sea;
   // - ships that follow have a fixed place round the leader (heavy ones and submarines on the inner ring, the light ones on
@@ -12386,7 +12426,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       }
       if (u.leg === 'prey' && (T + u.id) % 20 !== 0) return;   // on its way to one: looked at every two seconds
     }
-    let still = u.cls === 2 || u.cls === 3 || !!u.block; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
+    let still = u.cls === 2 || u.cls === 3 || !!u.block || !!this.eco; if (!still) for (const v of u.owner.units) if (v.fol === u.id && v.type === UT.WARSHIP) { still = true; break; }
     if (still) { if (left === 0 || out) if ((u.x - px) * (u.x - px) + (u.y - py) * (u.y - py) > 9 * S * S + 2) this.sail(u, u.patrol, false, 'patrol'); return; }
     const C = G.SHIP_CLASS[u.cls || 0], r0 = this.R.warPatrol * 0.3, a = T * this.paceWar * IDLE / r0 + 1, r = r0 * C.speed;
     const t = seaAt(this, px + Math.cos(a) * r, py + Math.sin(a) * r, this.map.wcomp[u.tile], Math.max(2, Math.round(C.deep * 0.5 * S)));
@@ -12416,7 +12456,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // that nobody has to pass through it to the other side (fk: 0..4 instead of an angle)
     if (u.fkl !== L.id) { const X = u.x - L.x, Y = u.y - L.y, b = Math.abs(X) + Math.abs(Y) || 1; u.fkl = L.id; u.fk = Y >= 0 ? 1 - X / b : 3 + X / b; }
     const inn = calm(u); let i = 0, n = 0, m = 0; for (const v of p.units) if (v.fol === L.id && v.type === UT.WARSHIP) { if (calm(v) === inn) { n++; if (v !== u && (v.fk === undefined ? 9 : v.fk) < u.fk || v.fk === u.fk && v.id < u.id) i++; } else m++; }
-    const ring = function (k, r) { return Math.max(r, k * GAP / 6); }, r0 = ring(inn ? n : m, 7.5), r = (inn ? r0 : ring(n, (inn || !m ? 8 : r0 + GAP))) * S, own = this.shipSpeed(u), round = !inn && !under, slow = IDLE * 0.8;
+    const ring = function (k, r) { return Math.max(r, k * GAP / 6); }, r0 = ring(inn ? n : m, 7.5), r = (inn ? r0 : ring(n, (inn || !m ? 8 : r0 + GAP))) * S, own = this.shipSpeed(u), round = !inn && !under && !this.eco, slow = IDLE * 0.8;
     const a = ((i + 0.5) / n * 2 + (inn ? 0.5 : 0)) * Math.PI + (inn ? 0 : L.ph * this.paceWar * slow / r + (round ? 0.8 : 0)), vx = Math.cos(a), vy = Math.sin(a), comp = map.wcomp[L.tile];
     let t = -1; for (const k of [1, 0.75, 0.5]) if ((t = seaAt(this, ax + vx * r * k, ay + vy * r * k, comp, 2)) >= 0) break;
     const left = u.path ? u.path.length - 1 - u.pi : 0, dl = Math.hypot(u.x - ax, u.y - ay); if (t < 0) { if (round || dl < 20 * S) return; t = at; }
@@ -17084,7 +17124,7 @@ void main() {
     const reachOf = function (u) {
       if (u.type === UT.DEFENSE) return g.R.defense;
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
-      if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
+      if (u.type === UT.SILO && u.cls === 1) return g.eco ? g.jetRange(u) : g.airRange(u);
       if (u.type === UT.FACTORY) return g.R.rail;
       if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k) { if (u.level >= k.from) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
       return 0;
@@ -17180,7 +17220,7 @@ void main() {
       ringStroke(ctx, false);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
-    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * (g.eco ? G.WELT.hunt : G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
+    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, (g.eco ? g.jetRange(f) * G.WELT.hunt : g.airRange(f) * G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
     // a foreign defence post only shows its reach while there is fighting with its owner
     const war = new Set();   // (25.12.2026: whom you fight, once; before every building went through all attacks)
@@ -20032,7 +20072,7 @@ void main() {
         u.vx = u.x; u.vy = u.y;
         continue;
       }
-      this.pose(g, u, alpha); if (RL && ty === UT.WARSHIP && !(u.cls === 2 && !subShown(g, u))) SPREAD.push(u);
+      this.pose(g, u, alpha); if (RL && !(ty === UT.WARSHIP && u.cls === 2 && !subShown(g, u))) SPREAD.push(u);
     }
     if (RL && G.Fahrt && SPREAD.length > 1) G.Fahrt.spread(g, SPREAD, function (u) { return RL.len(RL.kind(u), zz); }, z, now);   // no hull in another (src/06r_fahrt.js)
     SPREAD.length = 0;
@@ -20246,7 +20286,7 @@ void main() {
   // size; shorter than 8 pixels there: a 3 × 2 dot in the owner's colour.
   // HULL: the ships drawn this frame; HB: where each hull ended up (for the target mark, kept per
   // ship so no object is made per frame).
-  const SPREAD = [];   // the warships in sight, for G.Fahrt.spread
+  const SPREAD = [];   // the ships in sight, for G.Fahrt.spread
   const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [], LOST = [];   // LOST: the ships that just went down, as they were shown (RL.shipBoom)
   // 25.12.2026: the ships of src/06m_real.js, each turned to its course; the southern ones on top
   View.prototype.drawHullsReal = function (ctx, g, z, ox, oy, zz, now) {
@@ -20983,7 +21023,7 @@ void main() {
     if (threat && !this.aim && !(this.ghost && this.ghost.type >= UT.ATOM)) this.drawSamRings(ctx, g, z, ox, oy, now, 'self', by);
     const fs = within(z * 2.6, 12, 16);
     for (const u of g.nukes) {
-      if (!u.active || fogBomb(g, u)) continue;
+      if (!u.active || u.agm !== undefined || fogBomb(g, u)) continue;   // (one missile at one target: no circle)
       const b = blast(g.R, u.type);
       if (!b) continue;
       const x = (u.dx + 0.5) * z + ox, y = (u.dy + 0.5) * z + oy, r = b[1] * z;
@@ -21231,8 +21271,8 @@ void main() {
   // A rocket start (29.11.2026): a short flash, then smoke that rises from the launcher as a
   // column, widens and fades. `t`: seconds since the start (0 to 3), `big`: size.
   const PLUME = []; for (let i = 0; i <= 20; i++) PLUME.push('rgba(238,240,244,' + (0.6 * i / 20).toFixed(3) + ')');
-  function launchPlume(ctx, x, y, z, t, big, sea) {
-    if (RL) { RL.plume(ctx, x, y, z, t, big, sea); return; }
+  function launchPlume(ctx, x, y, z, t, big, sea, ty, a) {
+    if (RL) { RL.plume(ctx, x, y, z, t, big, sea, ty, a); return; }
     const r = within(z * 1.9, 6, 15) * big, k = t / 3, e = 1 - (1 - k) * (1 - k);
     for (let i = 0; i < 4; i++) {
       const h = r * (0.2 + i * 0.9) * (0.4 + 0.6 * e), pr = r * (0.55 + 0.18 * i) * (0.6 + 0.7 * e);
@@ -21249,12 +21289,23 @@ void main() {
     }
   }
   View.launchPlume = launchPlume;
+  // What flies low, with the economy of «Rework»: a hyper sonic one pushes a glowing cone of air before it; one that goes for a
+  // ship skims the water and throws up spray behind it
+  function lowFly(ctx, g, u, x, y, a, gx, gy, zz, now, sec) {   // sec: seconds since the start, the cone needs speed
+    const up = Math.min(1, Math.max(0, (sec - 1) / 1.2)), c = Math.cos(a), s = Math.sin(a), L = Math.max(9, 1.35 * zz);
+    if (up > 0 && u.agm === undefined && g.has(u.owner, 'hyper')) {
+      const f = up * (0.8 + 0.2 * Math.sin(now / 31)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const d of [1, -1]) for (const [w, o] of [[0.16, 0.25], [0.05, 0.8]]) { ctx.strokeStyle = 'rgba(255,170,110,' + (o * f).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, L * w); ctx.beginPath(); ctx.moveTo(x + c * L * 0.62, y + s * L * 0.62); ctx.quadraticCurveTo(x + c * L * 0.2 - s * d * L * 0.3, y + s * L * 0.2 + c * d * L * 0.3, x - c * L * 0.9 - s * d * L * 0.55, y - s * L * 0.9 + c * d * L * 0.55); ctx.stroke(); }
+      ctx.restore(); RL.soft(ctx, 'glow', x + c * L * 0.5, y + s * L * 0.5, L * 0.6 * f, 0.8); ctx.globalAlpha = 1;
+    }
+    if (u.dmg && zz > 4) { for (let i = 0; i < 7; i++) { const q = i / 7, o = ((now / 60 + i * 7) | 0) % 9 / 9 - 0.5; RL.soft(ctx, 'foam', gx - c * L * (0.5 + 2.6 * q) - s * o * L * 0.25, gy - s * L * (0.5 + 2.6 * q) + c * o * L * 0.25, L * (0.13 + 0.22 * q), 0.55 * (1 - q)); } ctx.globalAlpha = 1; }
+  }
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); return; }
-    this.drawImpact(ctx, g, u, z, ox, oy);
+    if (u.agm === undefined) this.drawImpact(ctx, g, u, z, ox, oy);   // (one missile at one target: no circle)
     if (u.delay > 0) return;
     const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
-    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog, hold));
+    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog, hold + (g.eco && !hold && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? Math.min(0.5, 0.02 * u.dist / u.speed) : 0)));   // (an atom rocket hangs over its hole until it lights)
     if (hold && away < hold) return;   // (the submarine comes up first)
     const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
@@ -21265,7 +21316,7 @@ void main() {
     let x = sx, y = sy;
     // «Langes Spiel» (29.11.2026): the start at the silo, a flash and a column of smoke that stays a
     // few seconds; worked out from how long it has flown, nothing kept
-    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : 1, g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)]); }
+    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : u.agm !== undefined ? 0.45 : 1, u.agm === undefined && g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)], g.eco ? ty : undefined, g.eco ? Math.atan2(ey - sy, ex - sx) : undefined); }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.moveTo(sx, sy);
       for (let i = 1; i <= steps; i++) {
@@ -21304,7 +21355,8 @@ void main() {
     if (RL) {
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
-      const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
+      if (g.eco && low && MODEL > 0.5) lowFly(ctx, g, u, x, y, a, sx + (ex - sx) * prog, sy + (ey - sy) * prog, z * (g.S || 1), now, away);
+      const burn = g.eco && away - hold < RL.COLD && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? 0 : low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
       if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
       RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
@@ -21450,12 +21502,13 @@ void main() {
   View.prototype.drawFxReal = function (ctx, g, f, x, y, z, k, ms, now) {
     const zz = z * (g.S || 1), dim = f.fog === 1 ? 0.6 : 1, seed = (f.x * 73 + f.y * 151) | 0, m = f.k === 'boom' ? 4 * f.r * z + 60 : f.k === 'crash' ? 20 * zz + 60 : 6 * zz + 40;
     if (f.k !== 'boom' && f.k !== 'shipboom' && f.k !== 'pop' && f.k !== 'muzzle' && f.k !== 'tracer' && f.k !== 'flag' && f.k !== 'launch' && f.k !== 'crash' && f.k !== 'burst') return false;
-    if (f.k === 'burst') { if (x > -m - 300 && y > -m - 300 && x < this.cw + m + 300 && y < this.ch + m + 300) RL.burst(ctx, g, f, x, y, z, k, now, zz); return true; }
+    if (f.k === 'burst') { if (x > -m - 300 && y > -m - 300 && x < this.cw + m + 300 && y < this.ch + m + 300) { if (f.n && f.at0 === undefined) { f.at0 = 1; const q = SEENAT.get(f.n); if (q && Math.hypot(q.x - f.tx, q.y - f.ty) < 40 * (g.S || 1)) { f.tx = q.x; f.ty = q.y; } } RL.burst(ctx, g, f, x, y, z, k, now, zz, this.dpr); } return true; }
     if (f.beam || f.sam || (f.k === 'pop' && f.air && f.pg !== undefined)) return false;
     if (x < -m || y < -m || x > this.cw + m || y > this.ch + m) return true;
     if (f.k === 'boom') {
       if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { const T = f.t === UT.HYDRO ? 6.5 : f.t === UT.ATOM ? 5 : 2.6; RL.nuke(ctx, x, y, f.r * z * (f.t === UT.WARHEAD ? 0.8 : 1), ms / 1000 * (f.t === UT.WARHEAD ? 1.6 : 1), T * (f.t === UT.WARHEAD ? 1.6 : 1), f.t === UT.HYDRO, this.cw, this.ch); }
       else if (f.t === UT.CLUSTER && !f.bombs && RL.stick(f.x, f.y, now)) return true;   // (a bomber's: its row of bombs shows it)
+      else if (g.eco && (f.t === UT.CRUISE || f.t === UT.SRBM)) RL.impact(ctx, f.t, !!f.bombs, x, y, f.r * z * (f.bombs ? 1.1 : 0.75) * dim, ms / 1000, seed);
       else if (f.bombs) {   // a bomber's stick: a neat row along its flight, one after the other
         if (!f.row) f.row = RL.stick(f.x, f.y, now) || { h: 0, v: 0, L: 0 };
         RL.bombs(ctx, x, y, f.row, z, ms / 1000, f.r * z, dim, seed, zz);
@@ -21578,7 +21631,7 @@ void main() {
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'burst' ? (f.beam ? 520 : 700) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 520 : f.w ? 2200 : 700) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);

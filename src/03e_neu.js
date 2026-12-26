@@ -228,16 +228,55 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 314, date: '26.12.2026', title: 'Rework: Mehr Leben auf der Karte, wenn man nah ist', lang: true, rework: true, pixel: true, eco: true, fog: false,
-      text: 'Ganz nah sieht man jetzt, was an einem Ort los ist. Brennt eine Stadt, kommt die Feuerwehr. Ist dein Volk kriegsmüde, wird protestiert. Wächst eine Stadt, gibt es Feuerwerk. Vor der Fabrik steht, was sie baut, ein blockierter Hafen steht still, und an der Front wird gekämpft. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
+      n: 316, date: '26.12.2026', title: 'Rework: Jede Fabrik sieht nach dem aus, was sie macht', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Eine Fabrik auf Öl ist jetzt eine Raffinerie mit Gasfackel, auf Stahl ein Stahlwerk mit Hochofen, dazu Chipwerk, Kornsilos, Goldmine und Gewächshäuser. Stellst du sie um, wird sie ein Autowerk mit Teststrecke, ein Chemiewerk oder ein Panzerwerk mit Testgelände. Jede bewegt sich auf ihre Art, aber nur, wenn du nah dran bist.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 170)] },
+      me: { x: 80, y: 80, box: [0, 0, 220, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 60, 84, 12]].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return [UT.FACTORY, 106 + i % 3 * 17, 66 + Math.floor(i / 3) * 14, 12]; })) },
+      foes: [{ name: 'Varnholm', x: 260, y: 80, box: [220, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 260, 80, 14]] }],
+      allow: ALL, quest: none, cam: [123, 80, 17],
+      sites: [[106, 66, 'oel', 1], [123, 66, 'eisen', 1], [140, 66, 'kupfer', 1], [106, 80, 'korn', 1], [123, 80, 'gold', 1], [140, 80, 'kaffee', 1]],
+      events: [[1, function (Q) {   // the first six live from the ground there, the others make something
+        const F = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 5e6, stahl: 5e6, elek: 5e6 };
+        ['raw', 'raw', 'raw', 'raw', 'raw', 'raw', 'auto', 'plast', 'panzer'].forEach(function (k, i) { F[i].site = i < 6 ? i : -1; F[i].prod = k; });
+      }]],
+      loop: null
+    },
+    {
+      n: 315, date: '26.12.2026', title: 'Rework: Luftkämpfe, und jede Waffe startet, wehrt sich und trifft anders', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Jäger zweier Gegner liefern sich jetzt richtige Luftkämpfe: Sie kurven umeinander, werfen Täuschkörper und schiessen mit Kanone und Raketen. Jedes Modell hat seine Stärke: Der F-16 ist wendig, der F-15 fliegt weit, der F-47 am weitesten. Schiffe wehren sich mit Kanone, Raketen oder Laser, je nach Ausrüstung. Und Marschflugkörper, Kurzstreckenrakete und Atomrakete starten und treffen jede auf ihre Art.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 38, 10], [UT.SILO, 122, 36, 8], [UT.CITY, 90, 26, 12], [UT.CITY, 200, 26, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 900000000, build: [[3.5, 150, 164, 10], [UT.CITY, 118, 166, 14], [UT.FACTORY, 180, 168, 14], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [150, 92, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; }
+        for (const k of ['Lzerst2', 'Laegis1', 'Lverb1', 'Llaser1', 'Lagm1', 'Lagm2', 'Lasm1', 'Lcruise1', 'Lcruise2', 'Lsrbm1', 'Latom1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) for (const q of [p, f]) g.techDone(q, k);
+        for (const e of [[150, 70, 3, ''], [140, 78, 0, 'luft'], [160, 78, 0, ''], [150, 86, 0, 'laser']]) { const u = Q.ship(p, e[0], e[1], e[2]); if (!u) continue; u.fit = e[3]; u.mk = 3; u.hp = g.shipFull(u); }
+        g.declareWar(p, f); g.declareWar(f, p);
+      }]],
+      loop: [3, 11, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(function (u) { return u.type === UT.SILO && u.cls === 1; }), B = f.units.find(function (u) { return u.type === UT.SILO && u.cls === 1; }), W = p.units.filter(function (u) { return u.type === UT.WARSHIP; }); if (!A || !B) return;
+        for (const u of W) u.hp = g.shipFull(u); for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        A.amk = { 26: 2 + k % 3 }; B.amk = { 26: 2 + (k + 1) % 3 }; g.hangar(A)[UT.FIGHTER] = g.hangar(B)[UT.FIGHTER] = 8; p.gold = f.gold = 9e8;
+        const n = k % 5;
+        if (n === 0) { A.capAt = B.capAt = 0; A.calm = B.calm = 0; }
+        else if (n === 1) { Q.fire(p, UT.CRUISE, 180, 168); const s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }); if (s) g.launch(p, UT.SRBM, s, g.levelTile(118, 166)); }
+        else if (n === 2) { const t = W.find(function (u) { return u.cls === 3; }) || W[0]; if (t) for (let i = 0; i < 6; i++) g.raid(f, B, t, i); }
+        else if (n === 3) { Q.fire(f, UT.BOMBER, 200, 26); g.raid(p, A, f.units.find(function (u) { return u.type === UT.FACTORY; }) || B, 0); }
+        else Q.fire(p, UT.ATOM, 220, 178);
+      }]
+    },
+    {
+      n: 314, date: '26.12.2026', title: 'Rework: An der Front kämpft jetzt, was die beiden wirklich haben', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ganz nah sieht man, womit gekämpft wird. Hast du Haubitzen erforscht, stehen sie hinter der Front und schiessen im Bogen hinüber. Raketenwerfer leeren ihre Rohre auf einmal. Haben beide Panzer, duellieren sie sich, hat der andere keine, wehrt er sich mit Panzerabwehrraketen. In beschädigten Städten löscht die Feuerwehr. Zoomst du weg, blendet alles weich aus und kostet nichts mehr.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
       me: { x: 80, y: 80, box: [0, 0, 149, 180], troops: 900000, gold: 90000000, build: [[UT.CITY, 141, 84, 30], [UT.CITY, 128, 76, 7], [UT.FACTORY, 127, 90, 8], [UT.DEFENSE, 143, 74, 5]] },
       foes: [{ name: 'Varnholm', x: 220, y: 80, box: [149, 0, 300, 180], troops: 900000, gold: 60000000, build: [[UT.CITY, 200, 80, 14], [UT.FACTORY, 240, 110, 6]] }],
       allow: ALL, quest: none, cam: [140, 82, 30],
-      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.g.cityHurt(c, 4); }]],
+      events: [[1, function (Q) { const p = Q.me, f = p.units.find(function (u) { return u.type === UT.FACTORY; }), c = p.units.find(function (u) { return u.type === UT.CITY; }); f.prod = 'auto'; p.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tank = 10; Q.foe[0].tank = 10; for (const q of [p, Q.foe[0]]) for (let i = 1; i <= 3; i++) Q.g.techDone(q, 'Lartil' + i); Q.g.cityHurt(c, 4); }]],
       loop: [4, 24, function (Q, k) {
-        const g = Q.g, p = Q.me, f = Q.foe[0], c = p.units.filter(function (u) { return u.type === UT.CITY; }); p.tireN = 70; p.tank = 10; p.troops = Math.max(p.troops, 900000); f.troops = Math.max(f.troops, 900000);
-        if (c[1]) c[1].level = k % 2 ? 7 : 16; g.attack(p, f.id, p.troops * 0.3, -1); g.attack(f, p.id, f.troops * 0.3, -1);
+        const g = Q.g, p = Q.me, f = Q.foe[0], a = k % 2 ? p : f, d = k % 2 ? f : p; p.tank = 10; f.tank = k % 3 ? 10 : 0; a.troops = 1400000; d.troops = 1000000;   // in turn one of them pushes
+        g.attack(a, d.id, 700000, -1);
       }]
     },
     {

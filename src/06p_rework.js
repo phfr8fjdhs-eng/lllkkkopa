@@ -333,7 +333,7 @@
     if (kind === 'city') { const s = G.pixStage(u), m = midOf(u, s, L); return place('city', s, { type: ty, seed: sd, mid: m, R: G.PixMap.cityR(s), land: l }, 'g' + l.id + '.' + m, p, lv); }
     const s = O.stage(u.level), t = Math.max(0, ty | 0), m = midOf(u, s, L);   // (the trees of the land it stands in)
     if (kind === 'port') { const d = R.seaSide(g, u), r = reachOf(g, u, d); if (wet === undefined) return null; return place('port', s, { dir: d, reach: r, type: t, seed: sd, mid: m, land: l, wet: wet ? { R: wet.R, m: wet.m } : null }, 'g' + l.id + '.' + m + '.' + r, p, lv); }
-    const mk = kind === 'factory' && g.eco ? G.Leben.load(g, u) : undefined;   // (what stands in its yard is what it makes)
+    const mk = kind === 'factory' && g.eco ? G.Leben.look(g, u) : undefined;   // (its shape follows what it makes)
     return place(kind, s, { type: t, seed: sd, mid: m, land: l, made: mk }, 'g' + l.id + '.' + m + (mk ? '.' + mk : ''), p, lv);
   }
   // where the tracks begin at a town: its last houses to the east, south, west and north, in art pixels
@@ -357,7 +357,7 @@
   // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
   // A burst of the flak gun or a ship's flak (fx `burst`): a stream of tracers, small clouds at its end; a laser: one beam.
   // The barrel turns to it (SHOT); on a ship it leaves the middle of the hull.
-  W.burst = function (ctx, g, f, x, y, z, k, now, zz) {
+  W.burst = function (ctx, g, f, x, y, z, k, now, zz, dpr) {
     if (!f.told) { f.told = 1; W.samShot(f.x, f.y, f.tx, f.ty, now); }
     // from a ship: its launcher where the ship is drawn now
     if (f.u && f.ship === undefined) f.ship = g.units.find(function (e) { return e.id === f.u; }) || null;
@@ -365,6 +365,12 @@
     if (w && w.vx !== undefined && w.active) {
       const kd = R.kind(w), q = (FITS[kd] && FITS[kd][w.fit]) || [0, 0], U = R.len(kd, zz) / O.UNITS[kd], a = w.va || 0, S = state(w); x += (w.vx - f.x) * z + (Math.cos(a) * q[0] - Math.sin(a) * q[1]) * U; y += (w.vy - f.y) * z + (Math.sin(a) * q[0] + Math.cos(a) * q[1]) * U;
       S.fs = now; S.fw = Math.atan2(Y - y, X - x);
+    }
+    if (f.w) {   // a missile: to where the target is shown, as long as it is there
+      const t = (now - f.t0) / 1000, d = Math.max(0.3, (f.d || 9) / 10); if (f.nu === undefined) f.nu = g.nukes.find(function (e) { return e.id === f.n; }) || null;
+      if (f.nu && f.nu.active && t < d && G.Flug.aim) { const q = G.Flug.aim(f.nu, 0.5, g); if (q) { f.ax = q.x; f.ay = q.y; } }
+      const AX = f.ax === undefined ? X : X + (f.ax - f.tx) * z, AY = f.ay === undefined ? Y : Y + (f.ay - f.ty) * z; if (f.X0 === undefined) { f.X0 = (x - X) / z; f.Y0 = (y - Y) / z; }
+      R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
     if (f.beam) {

@@ -12,7 +12,9 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
-  314: (g, s) => { const c = g.human.units.filter((u) => u.type === UT.CITY); s.lv = s.lv || new Set(); if (c[1]) s.lv.add(c[1].level); s.b = s.b || c.some((u) => u.repLv > 0); s.a = s.a || g.attacks.some((a) => a.active && a.a === g.human); return s.b && s.a && s.lv.size > 1 && g.human.tireN > 35; },
+  315: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { if (u.dogE) s.dog = 1; if (!G.isPlane(u.type)) s.t.add(u.type); if (u.doomT) s.doom = 1; } for (const f of g.fx) if (f.k === 'burst') s.fl = 1; return !!s.dog && s.fl && s.t.has(G.UT.CRUISE) && s.t.has(G.UT.SRBM); },
+  314: (g, s) => { s.b = s.b || g.human.units.some((u) => u.type === UT.CITY && u.repLv > 0); s.a = s.a || g.attacks.some((a) => a.active && a.a === g.human); return s.b && s.a && g.lineLv(g.human, 'artil') === 3 && g.human.tank >= 1; },
+  316: (g) => new Set(g.human.units.filter((u) => u.type === UT.FACTORY).map((u) => g.goodOf(u))).size >= 8,
   313: (g, s) => { s.m = s.m || g.nukes.some((u) => u.type === UT.ATOM); return s.m && g.langEarly === 0 && g.tierOpen(5) && g.ticks < 18000; },
   312: (g, s) => { s.m = s.m || new Set(); for (const f of g.fx || []) if (f.k === 'burst' && f.u) s.m.add(f.beam ? 'beam' : 'flak'); return s.m.size > 0 && new Set(g.human.units.filter((u) => u.type === UT.WARSHIP && u.fit).map((u) => u.fit)).size === 4; },
   311: (g) => g.rails.some((e) => e.hit >= 0) && (g.human.units.some((u) => u.repWait) || g.human.units.some((u) => !u.built)),

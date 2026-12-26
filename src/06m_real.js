@@ -458,6 +458,7 @@
       ctx.lineCap = 'butt';
     }
     if ((kind === 'fighter' || kind === 'bomber') && near && (up < 1 && u.leg !== 1 || kind === 'fighter' && u.leg === 0)) for (const s of kind === 'fighter' ? [0.028, -0.028] : [0.09, -0.09]) flame(ctx, x - ca * L * (kind === 'fighter' ? 0.47 : 0.27) - sa * s * L, y - sa * L * (kind === 'fighter' ? 0.47 : 0.27) + ca * s * L, a, L * 0.26, L * 0.05, now + s * 999, dpr);
+    if (fl.dog) dogfight(ctx, fl, x, y, L, z, zz, dpr, now);
     ctx.globalAlpha = 1; show(ctx, look(u.type, u.mk), u.owner, x, y, L, a, dpr);
     // over the target the bays open: a stick of bombs (below)
     if (kind === 'bomber' && u.leg === 0) { const v = u.speed * 10, t = -fl.left / v; if (t > -2.5) { const o = { h: a, v: v, L: L, at: now }; if (DROP.size > 60) DROP.clear(); DROP.set(u.dx + ',' + u.dy, o); if (L > 15 && t < 0) R.bombs(ctx, x + (u.dx - fl.x) * z, y + (u.dy - fl.y) * z, o, z, t, g.R.clusterIn * z, 1, 1, zz); } }
@@ -466,6 +467,36 @@
     if (near && ((now / 110) | 0) % 9 === 0) { ctx.globalAlpha = 0.9; disc(ctx, x - ca * L * 0.46, y - sa * L * 0.46, Math.max(0.8, L * 0.018), '#fff'); }
     ctx.globalAlpha = 1;
   };
+  // What two fighters throw at each other (G.Flug, dogOf): a first missile that the hunted one's flares lead astray, bursts of
+  // the gun as soon as one is behind the other, and at the end a second missile, or the gun, that hits
+  function dogfight(ctx, fl, x, y, L, z, zz, dpr, now) {
+    if (zz < 1.4) return; const g = fl.dog, d = g.d, t = g.t, T = d.T, X = function (p) { return x + (p.x - fl.x) * z; }, Y = function (p) { return y + (p.y - fl.y) * z; }, g0 = ctx.globalAlpha, S1 = 0.4 * T, last = 1.05, me = g.w ? d.win : d.los, o = me.owner;
+    // the way it has turned, in its owner's colour, so that one sees who is behind whom
+    ctx.lineCap = 'butt'; for (const pass of [0, 1]) { let ax = 0, ay = 0; ctx.strokeStyle = pass ? '#ffffff' : 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; for (let i = 0; i <= 20; i++) { const tt = t - 0.07 - i * 0.055; if (tt < 0) break; const p = g.at(d, g.w, tt), px = X(p), py = Y(p); if (i) { ctx.globalAlpha = (pass ? 0.5 : 0.55) * (1 - i / 21); ctx.lineWidth = Math.max(1, L * (pass ? 0.03 : 0.1)) * (1 + i * 0.03); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke(); } ax = px; ay = py; } }
+    if (!g.w) {   // the loser: flares, twice, and smoke once the gun has hit
+      for (const [tf, n] of [[S1 - 0.45, 8], [T - 0.95, d.gun ? 0 : 6]]) for (let i = 0; i < n; i++) {
+        const a = t - tf - i * 0.07, life = 1.5; if (a <= 0 || a >= life) continue; const p = g.at(d, 0, tf + i * 0.07), q = a / life, sd = (i % 2 ? 1 : -1) * L * (0.25 + 0.5 * q) * (0.6 + rnd(i, d.seed)), px = X(p) + Math.sin(d.seed + i) * sd, py = Y(p) + Math.cos(d.seed + i) * sd + L * 0.35 * q * q, r = Math.max(1.6, L * 0.07) * (1 - 0.5 * q);
+        soft(ctx, 'white' + i % 3, px - (i % 3 - 1) * L * 0.05, py - L * 0.05, r * 3 * (0.6 + q), 0.35 * (1 - q)); soft(ctx, 'glow', px, py, r * 3.4, 0.9 * (1 - q)); ctx.globalAlpha = 1 - q * q; disc(ctx, px, py, r, '#fff6d8');
+      }
+      if (d.gun && t > 0.74 * T) for (let i = 0; i < 16; i++) { const a = i * 0.07, tt = t - a; if (tt < 0.74 * T) break; const p = g.at(d, 0, tt); soft(ctx, (i % 2 ? 'dark' : 'ash') + i % 3, X(p), Y(p) - a * L * 0.1, L * (0.1 + 0.2 * a), 0.75 * (1 - i / 16)); }
+      ctx.globalAlpha = g0; return;
+    }
+    const foe = g.at(d, 0, t), fx = X(foe), fy = Y(foe), c = Math.cos(fl.a), s = Math.sin(fl.a);
+    const rocket = function (t0, dur, hit) {
+      const k = (t - t0) / dur; if (k < 0 || k > 1.35) return; const a = g.at(d, 1, t0), b = g.at(d, 1, t0 + 0.05), e = hit ? foe : g.at(d, 0, t0 + dur * 0.45), h = Math.atan2(b.y - a.y, b.x - a.x), ex = hit ? fx : X(e) + L * 0.5, ey = hit ? fy : Y(e) + L * 0.4;
+      if (k < 1) R.homing(ctx, d.win.owner, X(a), Y(a), ex, ey, k, h, zz, dpr, now); else if (!hit) blast(ctx, ex, ey, within(L * 0.2, 2.5, 16), (k - 1) / 0.35, d.seed, L > 20 ? 5 : 0, false);
+    };
+    rocket(S1 - 0.95, 1.1, false); if (!d.gun) rocket(T - last, last, true);
+    for (const tb of d.gun ? [0.6 * T, 0.74 * T, T - 0.55] : [0.62 * T, 0.76 * T]) {   // the gun: a stream of tracers from its nose
+      const a = t - tb; if (a < 0 || a > 0.75) continue; const dx = fx - x, dy = fy - y, far = Math.hypot(dx, dy) || 1, h = Math.atan2(dy, dx), al = Math.abs(Math.atan2(Math.sin(h - fl.a), Math.cos(h - fl.a))) < 0.5 ? h : fl.a, C = Math.cos(al), Q = Math.sin(al);
+      if (a < 0.5) { ctx.globalAlpha = 1; flame(ctx, x + c * L * 0.5, y + s * L * 0.5, fl.a + Math.PI, L * 0.24, L * 0.05, now, dpr); }
+      ctx.globalAlpha = 0.95; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = within(L * 0.035, 1, 2.6); ctx.beginPath();
+      for (let i = 0; i < 9; i++) { const q = (a - i * 0.055) * 3.4; if (q <= 0.08 || q >= 1.15) continue; const o = (rnd(i, d.seed) - 0.5) * L * 0.22 * q, D = far * q, l = L * 0.28; ctx.moveTo(x + C * (D + L * 0.4) - Q * o, y + Q * (D + L * 0.4) + C * o); ctx.lineTo(x + C * (D + L * 0.4 - l) - Q * o, y + Q * (D + L * 0.4 - l) + C * o); }
+      ctx.stroke(); ctx.lineCap = 'butt';
+      if (d.gun && tb > 0.7 * T && a > 0.25) for (let i = 0; i < 4; i++) { const q = (a * 5 + i * 0.27) % 1; ctx.globalAlpha = 1 - q; disc(ctx, fx + (rnd(i, (now / 90) | 0) - 0.5) * L * 0.4, fy + (rnd(i + 9, (now / 90) | 0) - 0.5) * L * 0.4, Math.max(1, L * 0.035), '#ffd27a'); }
+    }
+    ctx.globalAlpha = g0;
+  }
   // A bomber's stick of bombs (25.12.2026, Lenno: «the dropped ones cleaner»), t seconds from when the simulation
   // hits: each leaves the plane, falls along with it and gets smaller, its shadow runs in from the side and meets it
   // on the ground; there a small blast, one after the other along the flight. o: { h heading, v fields a second, L the plane }
@@ -695,15 +726,70 @@
     return L;
   };
   // a start at (x, y): t seconds since; the flash, smoke rolling out over the ground, the column; sea: from a submarine, foam
-  R.plume = function (ctx, x, y, z, t, big, sea) {
+  // 26.12.2026 (Lenno: «different launches»): each weapon starts its own way (ty, and a, where it flies to): a cruise missile is
+  // thrown out of its box at a slant, its booster falls off; a short range rocket tears off in a ring of dust; an atom
+  // bomb's rocket is pushed out by steam, hangs, lights above the hole and blows smoke out of both sides of it
+  R.COLD = 0.65;
+  R.plume = function (ctx, x, y, z, t, big, sea, ty, a) {
     soften();
     const T = 4.5; if (t >= T) return;
+    if (a !== undefined && !sea) {
+      const r = within(z * 1.1, 3.5, 26) * big, f = 1 - t / T, c = Math.cos(a), s = Math.sin(a), e = 1 - Math.pow(1 - Math.min(1, t / 1.6), 2.4); ctx.imageSmoothingEnabled = true;
+      if (ty === UT.CRUISE) {
+        for (let i = 0; i < 9; i++) { const q = (i + 1) / 9, w = (rnd(i, 4) - 0.5) * q; soft(ctx, (i % 2 ? 'white' : 'grey') + i % 3, x - c * r * 3.4 * q * e - s * w * r * 1.5, y - s * r * 3 * q * e + c * w * r * 1.5 - r * 0.25 * t * q, r * (0.3 + 0.65 * q * e), 0.62 * f * f * (1.1 - q * 0.5)); }
+        if (t < 0.5) { ctx.globalAlpha = 1; soft(ctx, 'glow', x - c * r * 0.5, y - s * r * 0.5, r * 2, 0.95 * (1 - t / 0.5)); }
+        const b = t - 1.1; if (b > 0 && b < 1.5 && r > 8) { const q = b / 1.5, px = x + c * r * (2.6 + 2.6 * q), py = y + s * r * (2.6 + 2.6 * q) - r * 1.1 * (1 - q * q), k = a + b * 7; ctx.globalAlpha = Math.min(1, (1 - q) * 4); ctx.strokeStyle = '#4a525c'; ctx.lineWidth = Math.max(1.2, r * 0.13); ctx.beginPath(); ctx.moveTo(px - Math.cos(k) * r * 0.24, py - Math.sin(k) * r * 0.24); ctx.lineTo(px + Math.cos(k) * r * 0.24, py + Math.sin(k) * r * 0.24); ctx.stroke(); if (q > 0.86) soft(ctx, 'dust1', px, py, r * 0.3, 0.6 * (1 - q) * 7); }   // the booster
+        ctx.globalAlpha = 1; return;
+      }
+      if (ty === UT.SRBM) {
+        for (let i = 0; i < 14; i++) { const h = i / 14 * TAU, d = r * (0.4 + 2.7 * e) * (0.85 + 0.3 * rnd(i, 2)); soft(ctx, 'dust' + i % 3, x + Math.cos(h) * d, y + Math.sin(h) * d * 0.6, r * (0.35 + 0.6 * e), 0.62 * f * f); }
+        for (let i = 0; i < 5; i++) { const q = i / 5; soft(ctx, 'grey' + i % 3, x + c * r * 2.2 * q * e, y + s * r * 2.2 * q * e - r * 1.2 * q * e, r * (0.4 + 0.35 * e), 0.6 * f * f * (1 - q * 0.5)); }
+        if (t < 0.9) { soft(ctx, 'glow', x, y, r * 3.2, 0.95 * (1 - t / 0.9)); soft(ctx, 'fire0', x, y, r * (0.8 + t), 0.9 * (1 - t / 0.9)); } ctx.globalAlpha = 1; return;
+      }
+      if (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) {
+        const cold = R.COLD, h = t - cold;
+        if (t < 1.6) for (let i = 0; i < 7; i++) { const q = i / 7 * TAU; soft(ctx, 'white' + i % 3, x + Math.cos(q) * r * 0.7 * Math.min(1, t * 2.4), y + Math.sin(q) * r * 0.4 * Math.min(1, t * 2.4) - r * 0.5 * t, r * (0.35 + 0.5 * t), 0.75 * (1 - t / 1.6)); }   // steam
+        if (h > 0) {
+          const g = 1 - Math.pow(1 - Math.min(1, h / 2), 2), p = 1 - h / (T - cold);
+          for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const q = (i + 1) / 6; soft(ctx, (i % 2 ? 'grey' : 'white') + i % 3, x + d * r * 3.3 * q * g, y + r * (0.25 - 0.9 * q * q * g) + (rnd(i, 7) - 0.5) * r * 0.4, r * (0.35 + 0.8 * q * g), 0.7 * p * p); }   // out of both vents
+          for (let i = 0; i < 6; i++) { const q = i / 6; soft(ctx, 'white' + i % 3, x + r * 0.3 * h * q, y - r * (0.4 + 3.2 * q) * g, r * (0.45 + 0.5 * g * (1 - q * 0.4)), 0.72 * p * p * (1 - q * 0.4)); }
+          const L = ty === UT.ATOM ? 1.1 : 1.9; if (h < L) { const q = 1 - h / L; soft(ctx, 'glow', x, y - r * 0.8, r * (3.2 + (ty === UT.ATOM ? 0 : 1.2)) * (0.6 + 0.4 * q), 0.95 * q); soft(ctx, 'fire1', x, y - r * 0.2, r * 0.9, 0.85 * q); }
+        }
+        ctx.globalAlpha = 1; return;
+      }
+    }
     const r = within(z * 1.1, 3.5, 26) * big, f = 1 - t / T, e = 1 - Math.pow(1 - Math.min(1, t / 1.8), 2), k = sea ? 'white' : 'grey';
     ctx.imageSmoothingEnabled = true;
     for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.3, d = r * (0.3 + 1.5 * e) * (0.7 + 0.5 * rnd(i, 2)); soft(ctx, (i % 2 ? 'white' : k) + i % 3, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.55, r * (0.5 + 0.75 * e), 0.6 * f * f); }
     for (let i = 0; i < 5; i++) { const q = i / 5; soft(ctx, 'white' + i % 3, x + r * 0.35 * t * q, y - r * (0.3 + 2.6 * q) * e, r * (0.42 + 0.5 * e * (1 - q * 0.4)), 0.7 * f * f * (1 - q * 0.45)); }
     if (sea && t < 1.2) soft(ctx, 'foam', x, y, r * (0.8 + 1.6 * t), 0.8 * (1 - t / 1.2));
     if (t < 0.7) soft(ctx, 'glow', x, y, r * 2.6 * (1 - 0.4 * t), 0.95 * (1 - t / 0.7));
+    ctx.globalAlpha = 1;
+  };
+  // What comes down (26.12.2026): a cruise missile goes through the roof and then goes off inside; a short range rocket throws
+  // up a fountain of earth; a fighter's or a ship's missile is one sharp hit with splinters. t: seconds since, r pixels
+  R.impact = function (ctx, ty, small, x, y, r, t, seed) {
+    soften(); ctx.imageSmoothingEnabled = true;
+    if (small) { const k = t / 1.1; if (k < 1) blast(ctx, x, y, within(r, 3, 34), k, seed, r > 9 ? 10 : 0, false); return; }
+    if (ty === UT.SRBM) {
+      for (let i = 0; i < 16; i++) { const h = (rnd(seed, i) - 0.5) * 1.5, v = 1.1 + 1.3 * rnd(seed, i + 30), q = t / (1.1 + 0.5 * rnd(seed, i + 60)); if (q >= 1) continue; soft(ctx, 'dust' + i % 3, x + Math.sin(h) * r * 1.5 * q * v, y - r * 3.4 * v * q * (1 - q) + Math.abs(h) * r * 0.2 * q, r * (0.16 + 0.24 * q), 0.9 * (1 - q * q)); }
+      const w = t / 0.55; if (w < 1) { ctx.globalAlpha = 0.6 * (1 - w); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, r * 0.09 * (1 - w)); ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 2 * w), r * (0.25 + 1.6 * w), 0, 0, TAU); ctx.stroke(); }
+      if (t < 1.7) blast(ctx, x, y, within(r * 0.9, 3, 60), t / 1.7, seed, r > 9 ? 14 : 0, false); ctx.globalAlpha = 1; return;
+    }
+    if (t < 0.5) { soft(ctx, 'dust0', x, y - r * 0.4 * t, r * (0.3 + t), 0.8 * (1 - t * 2)); soft(ctx, 'glow', x, y, r * 0.6, 0.8 * (1 - t * 2)); }
+    if (t > 0.22 && t < 1.92) blast(ctx, x, y, within(r, 4, 90), (t - 0.22) / 1.7, seed, r > 9 ? 12 : 0, false);
+    if (t > 0.6 && t < 1.8) blast(ctx, x + r * 0.35, y - r * 0.15, within(r * 0.55, 3, 50), (t - 0.6) / 1.2, seed + 3, 0, false); ctx.globalAlpha = 1;
+  };
+  // A ship's missile on its way to what it shoots down: straight up out of the deck, over in a tight bend, and off; kind: 'ram'
+  // (small, flat out of its box), 'sm2', 'sm6' (large, thick smoke). (x, y) the launcher, (X, Y) the target, t of d seconds
+  R.guard = function (ctx, p, kind, x, y, X, Y, t, d, hit, zz, dpr, now, seed) {
+    soften(); ctx.imageSmoothingEnabled = true; const small = kind === 'ram', D = Math.hypot(X - x, Y - y) || 1, up = small ? 0 : Math.min(D * 0.45, zz * (kind === 'sm6' ? 5 : 3.6)), side = small ? D * 0.12 * (seed % 2 ? 1 : -1) : 0, nx = -(Y - y) / D, ny = (X - x) / D, L = Math.max(small ? 4 : 6, zz * (small ? 0.4 : kind === 'sm6' ? 0.85 : 0.62));
+    const at = function (q, o) { const r = 1 - q, cx = x + (X - x) * 0.18 + nx * side, cy = y + (Y - y) * 0.18 - up * 1.5 + ny * side; o.x = r * r * x + 2 * r * q * cx + q * q * X; o.y = r * r * y + 2 * r * q * cy + q * q * Y; }, k = t / d, e = Math.min(1, k * k * 0.6 + k * 0.4), old = Math.max(0, t - d), fade = 1 - old / 1.2; if (fade <= 0) return;
+    if (t < 0.9) for (let i = 0; i < 4; i++) soft(ctx, 'white' + i % 3, x + (i - 1.5) * L * 0.35 * (1 + t), y - L * 0.3 * t, L * (0.4 + 0.8 * t), 0.6 * (1 - t / 0.9));
+    const n = 16; at(e, HM); let px = HM.x, py = HM.y; const hx = px, hy = py; ctx.strokeStyle = '#eef2f5'; ctx.lineCap = 'butt';
+    for (let i = 1; i <= n; i++) { at(e * (1 - i / n), HM); ctx.globalAlpha = 0.7 * fade * (1 - 0.65 * i / n); ctx.lineWidth = Math.max(1, L * (small ? 0.1 : 0.17) * (1 + 0.8 * i / n + old)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(HM.x, HM.y); ctx.stroke(); px = HM.x; py = HM.y; }
+    if (k < 1) { at(Math.min(1, e + 0.03), HM); const a = Math.atan2(HM.y - hy, HM.x - hx) || 0; soft(ctx, 'glow', hx, hy, L * 0.8, 0.7); flame(ctx, hx - Math.cos(a) * L * 0.4, hy - Math.sin(a) * L * 0.4, a, L * 0.9, L * 0.16, now, dpr); ctx.globalAlpha = 1; show(ctx, 'samm', p, hx, hy, L, a, dpr); }
+    else if (old < 0.6) blast(ctx, X, Y, within(L * (hit ? 0.7 : 0.4), 2.5, 20), old / 0.6, seed, hit && L > 10 ? 6 : 0, false);
     ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- blasts

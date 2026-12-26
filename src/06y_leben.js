@@ -1,7 +1,7 @@
 // Pixel version, «Rework»: life on the map (26.12.2026, Lenno: «more animations, not always the same ones, only when
 // near, with a soft transition, and each must make sense»). What is shown says something about the place: a hurt town
-// has its fire brigade out, a tired one its protest, a factory sends off what it makes, a blockaded port stands still,
-// a flak battery is loaded again after it has fired, a town that grows has its fireworks, at the front there is fighting.
+// has its fire brigade out, every kind of factory works in its own way, a blockaded port stands still,
+// a flak battery is loaded again after it has fired, at the front they fight with what the two sides have.
 // Only looks: everything comes from the clock and the numbers of the place, nothing is written into the game.
 // Called by src/06p_rework.js (`moving`) for a place and by src/06_view.js for the front and the birds. Nothing here
 // runs while L.k is 0 (zoomed out): L.step follows the zoom, so all of it fades in and out with the wheel.
@@ -49,26 +49,6 @@
     for (let j = 0; j < 5; j++) { const v = (t * 0.3 + j / 5 + i * 0.17) % 1; soft(ctx, 'dark' + (i + j) % 3, X + v * q * 5, Y - v * q * 4.4, q * (0.6 + 1.9 * v), 0.6 * Math.min(1, v * 6) * (1 - v)); }
   }
 
-  // fireworks: a town that has just become a larger one, a war that is won
-  function fireworks(ctx, H, R, t, id) {
-    const C = ['#ffd34d', '#ff6a5a', '#7fd4ff', '#9df08a', '#e79bff'];
-    for (let i = 0; i < 7; i++) {
-      const v = t - i * 0.62; if (v < 0 || v > 2) continue; const a = rnd(i, id) * TAU, d = R * 0.55 * rnd(id, i), x = H.X(0, 0) + Math.cos(a) * d * H.U, y = H.Y(0, 0) + Math.sin(a) * d * H.U - 12 * H.U, c = C[Math.floor(rnd(i, id + 4) * 5)], r = R * 0.36 * H.U * (1 - Math.pow(1 - within((v - 0.35) / 1.1, 0, 1), 3));
-      const q = Math.max(1, 1.3 * H.U);
-      if (v < 0.35) { ctx.globalAlpha = 0.9 * L.k; ctx.fillStyle = '#fff3c4'; ctx.fillRect(x, y + (0.35 - v) * 60 * H.U, q, 4 * H.U); continue; }
-      const f = v < 1.1 ? 1 : 1 - (v - 1.1) / 0.9; if (v < 0.6) soft(ctx, 'flash', x, y, R * 0.34 * H.U * (1 - (v - 0.35) * 2), 0.9); soft(ctx, 'glow', x, y, r * 1.3, 0.35 * f);
-      ctx.globalAlpha = f * L.k; ctx.strokeStyle = c; ctx.fillStyle = '#fffbe6'; ctx.lineWidth = q * 1.1; ctx.beginPath(); const fall = (v - 0.35) * (v - 0.35) * 7 * H.U;
-      for (let j = 0; j < 22; j++) { const w = j / 22 * TAU + i, k = j % 2 ? 1 : 0.58, a1 = Math.max(0, k - 0.3 * (2 - v)); ctx.moveTo(x + Math.cos(w) * r * a1, y + Math.sin(w) * r * a1 + fall * 0.6); ctx.lineTo(x + Math.cos(w) * r * k, y + Math.sin(w) * r * k + fall); } ctx.stroke();
-      for (let j = 0; j < 22; j++) if (v < 1.1 || (Math.floor(t * 18) + j) % 3 === 0) { const w = j / 22 * TAU + i, k = j % 2 ? 1 : 0.58; ctx.fillRect(x + Math.cos(w) * r * k - q * 0.7, y + Math.sin(w) * r * k + fall - q * 0.7, q * 1.4, q * 1.4); }
-    }
-    ctx.globalAlpha = 1;
-  }
-  // a hot-air balloon, high up: its shadow lies far beside it
-  function balloon(ctx, H, R, t, id) {
-    const T = 70, k = (t / T + rnd(id, 7)) % 1, n = Math.floor(t / T + rnd(id, 7)); if (rnd(n, id) < 0.55) return;
-    const a = rnd(id, n) * TAU, d = (k - 0.5) * 2.4 * R, e = (rnd(n, 3) - 0.5) * R * 0.7, x = H.X(0, 0) + (Math.cos(a) * d - Math.sin(a) * e) * H.U, y = H.Y(0, 0) + (Math.sin(a) * d + Math.cos(a) * e) * H.U, f = within(Math.min(k, 1 - k) * 9, 0, 1) * L.k;
-    ctx.globalAlpha = 0.2 * f; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.ellipse(x + 26 * H.U, y + 30 * H.U, 8 * H.U, 8 * H.U, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = f; H.put('balloon', x, y, 1.7);
-  }
   // the house that burns: the one with a chimney nearest to the main street (never a square or a park), and where on the
   // street the fire engine stands: [x, y, how far along]
   function burning(M, w) {
@@ -77,27 +57,13 @@
     if (best && bd < 34) return best;
     const q = on(w, w.len * 0.28, 1); return [q[0] - Math.sin(q[2]) * 13, q[1] + Math.cos(q[2]) * 13, w.len * 0.28];
   }
-  // what a town does: the state it is in decides
+  // a town moves by itself (its cars); only a hurt one gets something here: houses burn beside the main street, the fire
+  // engine stands before them with its jet (no parades and protests: Lenno, 26.12.2026)
   function city(ctx, g, u, M, H, t, id) {
-    const S = H.S, p = u.owner, hurt = (u.repLv | 0) > 0 || (u.repC || 0) > 0, st = G.pixStage(u), R = G.PixMap.cityR(st) * G.Oben.SP, w = longest(M.cars) || M.main, big = M.cars && M.cars.length > 0, ty = G.pixCityType(u);
-    if (S.lst !== undefined && st > S.lst && S.lo === p && !hurt) S.fw = H.now; S.lst = st; S.lo = p;
-    if (w && w.len > 40) {
-      if (hurt) {   // houses burn beside the main street, the fire engine stands before them with its jet, an ambulance goes to and fro
-        const B = M.burn || (M.burn = burning(M, w)), q = on(w, B[2], 1), d = Math.hypot(B[0] - q[0], B[1] - q[1]) || 1, nx = (B[0] - q[0]) / d, ny = (B[1] - q[1]) / d;
-        fire(ctx, H, B[0], B[1], 7.5, t, id); fire(ctx, H, B[0] + ny * 9, B[1] - nx * 9, 5, t, id + 3);
-        H.T('fire', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); for (let i = 0; i < 12; i++) { const v = (t * 1.7 + i / 12) % 1, u1 = 4 * v * (1 - v); H.dot(q[0] + nx * (3 + (d - 4) * v) + (rnd(i, 1) - 0.5) * 3 * v, q[1] + ny * (3 + (d - 4) * v) - u1 * 4 + (rnd(i, 2) - 0.5) * 3 * v, i % 3 ? '#bfe9ff' : '#ffffff', 1.3); }
-        for (let i = 0; i < 2; i++) man(H, q[0] + nx * 5 + Math.cos(q[2]) * (i * 7 - 3.5), q[1] + ny * 5 + Math.sin(q[2]) * (i * 7 - 3.5), '#ffd23a');
-        const a = (t / 15 + rnd(id, 8)) % 1, am = on(w, w.len * (a < 0.5 ? 0.98 - 0.58 * ease(a * 2.4) : 0.4 + 0.58 * ease((a - 0.5) * 2.4)), 1); H.T('ambul', am[0], am[1], am[2] + (a < 0.5 ? Math.PI : 0), 16); blue(ctx, H, am[0], am[1], t + 0.1);
-      }
-      else if (ty === 2) { const q = on(w, (t * 6 + id * 13) % w.len, 1); H.T('plough', q[0], q[1], q[2], 16); if (Math.floor(t * 2.4) % 2) H.dot(q[0], q[1], '#ffb02e', 1.4); }   // a snow town: the plough
-      else if (big) { const T = 24, n = Math.floor(t / T + id * 0.31), k = (t / T + id * 0.31) % 1 * T * 24; if (k < w.len && rnd(n, id) > 0.4) { const v = rnd(id, n) > 0.5 ? 1 : -1, q = on(w, k, v); H.T('police', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); } }
-      if ((p.tireN || 0) > 35) {   // tired of the war: people with their signs in the street
-        const n = 12 + Math.round(p.tireN / 5), at = w.len * (0.62 + 0.12 * rnd(id, 2)), C = ['#d9524a', '#4c86c6', '#e9e4d6', '#7a5cd6', '#e0a13a'];
-        for (let i = 0; i < n; i++) { const q = on(w, within(at + (Math.floor(i / 3) - n / 6) * 3.4 + Math.sin(t * 0.35 + id) * 9, 0, w.len), 1), s1 = (i % 3 - 1) * 2.6 - w.w / 4, x = q[0] - Math.sin(q[2]) * s1, y = q[1] + Math.cos(q[2]) * s1 + (Math.floor(t * 3 + i * 0.7) % 2) * 0.5; man(H, x, y, C[i % 5]); if (i % 4 === 1) { if (H.U * H.dpr > 0.7) { H.dot(x + 0.5, y - 3, '#ffffff', 3); H.dot(x + 0.5, y - 3, '#d9524a', 1.2); } else H.dot(x + 0.5, y - 3, '#ffffff', 1.6); } }
-      }
-    }
-    if (!hurt && ty !== 2 && st >= 2) balloon(ctx, H, R, t, id);
-    if (S.fw !== undefined) { const v = (H.now - S.fw) / 1000; if (v < 6.5) fireworks(ctx, H, R, v, id); else S.fw = undefined; }
+    const w = longest(M.cars) || M.main; if (!((u.repLv | 0) > 0 || (u.repC || 0) > 0) || !w || w.len <= 40) return;
+    const B = M.burn || (M.burn = burning(M, w)), q = on(w, B[2], 1), d = Math.hypot(B[0] - q[0], B[1] - q[1]) || 1, nx = (B[0] - q[0]) / d, ny = (B[1] - q[1]) / d;
+    fire(ctx, H, B[0], B[1], 7.5, t, id); fire(ctx, H, B[0] + ny * 9, B[1] - nx * 9, 5, t, id + 3);
+    H.T('fire', q[0], q[1], q[2], 16); blue(ctx, H, q[0], q[1], t); for (let i = 0; i < 12; i++) { const v = (t * 1.7 + i / 12) % 1, u1 = 4 * v * (1 - v); H.dot(q[0] + nx * (3 + (d - 4) * v) + (rnd(i, 1) - 0.5) * 3 * v, q[1] + ny * (3 + (d - 4) * v) - u1 * 4 + (rnd(i, 2) - 0.5) * 3 * v, i % 3 ? '#bfe9ff' : '#ffffff', 1.3); }
   }
   function port(ctx, g, u, M, H, t, id) {
     const C = M.cranes && M.cranes[0], shut = u.shut > 0;
@@ -113,13 +79,59 @@
   // what a factory sells is what leaves its gate; its yard shows how it is made
   const LOAD = { auto: 'ctruck', panzer: 'tank', geraet: 'van', plast: 'tanker', oel: 'tanker', stahl: 'steel', elek: 'van', food: 'corn', lux: 'van' };
   L.load = function (g, u) { return LOAD[g.eco && g.goodOf ? g.goodOf(u) : ''] || 'truck'; };
-  function factory(ctx, g, u, M, H, t, id) {
-    const k = g.eco && g.goodOf ? g.goodOf(u) : 'panzer', c = M.smoke && M.smoke[M.smoke.length - 1], Q = M.gantry ? [[M.gantry[0] + 12, M.gantry[1] + 4], [M.gantry[0] + M.gantry[2] * 0.7, M.gantry[1] + 6]] : M.line ? [[M.line[0] + 6, M.line[1] - 12], [M.line[0] + 24, M.line[1] - 12]] : [[0, 0]];
-    if (k === 'auto' || k === 'panzer' || k === 'stahl') weld(ctx, H, Q, t, id);
-    if ((k === 'oel' || k === 'plast') && c) {   // the gas is burnt off over the chimney
-      const x = H.X(c[0], c[1]), y = H.Y(c[0], c[1]), w = 1 + 0.18 * Math.sin(t * 19 + id) + 0.1 * Math.sin(t * 31); soft(ctx, 'glow', x, y, 13 * H.U * w, 0.55); soft(ctx, 'fire1', x + 2 * H.U, y - 2 * H.U, 5.5 * H.U * w, 0.95); soft(ctx, 'fire0', x + 4 * H.U * w, y - 4.5 * H.U * w, 3.4 * H.U, 0.8);
+  // which works it is (WORKS in src/06o_orte.js): what it makes, else what the ground gives it; the luxuries are gold or grown
+  L.look = function (g, u) {
+    const k = g.goodOf(u); if (k !== 'lux') return k || 'ware'; const r = g.map.sites[u.site].raw; return r === 'gold' || r === 'edel' ? 'gold' : 'lux';
+  };
+  // each kind of works moves in its own way; M: where, from WORKS in src/06o_orte.js
+  const WORK = {
+    oel: function (ctx, H, M, t, id) {   // the gas is burnt off at the flare, high when there is much; valves blow off steam
+      const F = M.flare, x = H.X(F[0], F[1]), y = H.Y(F[0], F[1]), U = H.U, w = 1 + 0.18 * Math.sin(t * 19 + id) + 0.1 * Math.sin(t * 31), h = w * (0.8 + 0.5 * ease(0.5 + Math.sin(t / 2.7 + id))); soft(ctx, 'glow', x, y, 19 * U * h, 0.6);
+      for (let i = 0; i < 5; i++) { const v = (t * 1.5 + i / 5) % 1; soft(ctx, 'fire' + (i + 1) % 3, x + v * 11 * U * h, y - v * 13 * U * h, (6.5 - 4.6 * v) * U * h, 0.95 * (1 - v * 0.7)); } for (let i = 0; i < 4; i++) { const v = (t * 0.35 + i / 4) % 1; soft(ctx, 'dark' + i % 3, x + (11 + v * 26) * U, y - (13 + v * 24) * U, (3 + 7 * v) * U, 0.4 * (1 - v)); }
+      const n = Math.floor(t / 3 + id * 0.3), v = (t / 3 + id * 0.3) % 1, q = M.valve[n % M.valve.length]; if (v < 0.6) for (let i = 0; i < 4; i++) { const e = v * (1 + i * 0.35); soft(ctx, 'white' + i % 3, H.X(q[0] + e * 7, q[1] - e * 12), H.Y(q[0] + e * 7, q[1] - e * 12), (1.6 + 6 * e) * U, 0.7 * (1 - v / 0.6)); }
+    },
+    stahl: function (ctx, H, M, t, id) {   // the furnace glows and is tapped, the ladle runs along its rails, the hall flickers from inside
+      const U = H.U, T = 11, k = (t / T + id * 0.23) % 1, F = M.furn, tap = ease(k * 9) * ease((0.3 - k) * 9), L0 = M.ladle; soft(ctx, 'glow', H.X(F[0], F[1]), H.Y(F[0], F[1]), F[2] * 1.7 * U, 0.35 + 0.65 * tap); soft(ctx, 'fire2', H.X(F[0], F[1]), H.Y(F[0], F[1]), F[2] * 0.6 * U, 0.55 + 0.4 * tap);
+      if (tap > 0.05) for (let i = 0; i < 16; i++) { const v = (t * 1.3 + i / 16) % 1, a = rnd(i, Math.floor(t * 1.3 + i / 16)) * TAU, d = v * F[2] * 1.9; H.dot(F[0] + Math.cos(a) * d, F[1] + Math.sin(a) * d - 14 * v * (1 - v), i % 3 ? '#ffd27a' : '#fff3c4', 1.4 * tap); }
+      const e = k < 0.3 ? 0 : k < 0.68 ? ease((k - 0.3) / 0.38) : 1 - ease((k - 0.72) / 0.28), x = L0[0] + (L0[2] - L0[0]) * e; H.dot(x, L0[1], '#3a3036', 6.4); H.dot(x, L0[1], k < 0.7 ? '#ffb347' : '#6b4a40', 4); if (k < 0.7) { soft(ctx, 'glow', H.X(x, L0[1]), H.Y(x, L0[1]), 9 * U, 0.8); soft(ctx, 'fire1', H.X(x, L0[1]), H.Y(x, L0[1]), 2.6 * U, 0.8); }
+      for (let i = 0; i < M.glow.length; i++) { const q = M.glow[i], w = within(Math.sin(t * 1.4 - i * 0.7) * 1.4, 0, 1); if (w > 0.03) soft(ctx, 'glow', H.X(q[0], q[1]), H.Y(q[0], q[1]), 9 * U, 0.75 * w); }   // a slab runs through the hall
+      const S = M.slab; soft(ctx, 'glow', H.X(S[0] + 6, S[1]), H.Y(S[0] + 6, S[1]), 13 * U, 0.4 + 0.12 * Math.sin(t * 5));
+    },
+    elek: function (ctx, H, M, t, id) {   // the fans turn, light runs over the glass, small carts between the halls; the aerial blinks
+      const U = H.U; if (U * H.dpr > 0.45) { ctx.strokeStyle = '#e6edf4'; ctx.lineWidth = Math.max(1, 0.9 * U); ctx.globalAlpha = 0.9 * L.k; ctx.beginPath(); for (const q of M.fans) for (let j = 0; j < 3; j++) { const a = t * 7 + j * TAU / 3 + q[0]; ctx.moveTo(H.X(q[0], q[1]), H.Y(q[0], q[1])); ctx.lineTo(H.X(q[0] + Math.cos(a) * 2.7, q[1] + Math.sin(a) * 2.7), H.Y(q[0] + Math.cos(a) * 2.7, q[1] + Math.sin(a) * 2.7)); } ctx.stroke(); }
+      const D = M.scan, k = (t / 5 + id * 0.17) % 1; if (k < 0.4) { const a = (k / 0.4 - 0.5) * 2 * D[2], h = Math.sqrt(Math.max(0, D[2] * D[2] - a * a)) * 0.5; soft(ctx, 'glow', H.X(D[0] + a * 0.7, D[1] - h * 0.4), H.Y(D[0] + a * 0.7, D[1] - h * 0.4), 7 * U, 0.7); soft(ctx, 'flash', H.X(D[0] + a * 0.7, D[1] - h * 0.4), H.Y(D[0] + a * 0.7, D[1] - h * 0.4), 3.4 * U, 0.8 * Math.sin(k / 0.4 * Math.PI)); }
+      const F = M.fans[0], y = D[1] + D[2] + 4; for (let i = 0; i < 2; i++) { const v = 0.5 + 0.5 * Math.sin(t / 2.6 + i * 2.1 + id), x = F[0] + (D[0] - F[0]) * v; H.dot(x + 0.8, y + 0.9 + i * 3, 'rgba(28,24,62,.4)', 3); H.dot(x, y + i * 3, i ? '#ffffff' : '#ffc93c', 2.8); H.dot(x, y + i * 3, '#3f7fd0', 1.3); }
+      if (M.aerial) { const q = M.aerial, on1 = t % 1.4 < 0.25; H.dot(q[0], q[1], on1 ? '#ff4a36' : '#8a2a22', 2); if (on1) soft(ctx, 'glow', H.X(q[0], q[1]), H.Y(q[0], q[1]), 7 * U, 0.6); }
+    },
+    food: function (ctx, H, M, t, id) {   // the harvester goes up and down its field in its dust; grain runs along the belt into the silos
+      const F = M.field, n = Math.max(2, Math.floor((F[2] - F[0]) / 9)), v = (t / 9 + id * 0.31) % n, i = Math.floor(v), k = v - i, up = i % 2, x = F[0] + (i + 0.5) * (F[2] - F[0]) / n, y = up ? F[3] - (F[3] - F[1]) * k : F[1] + (F[3] - F[1]) * k, s = up ? 1 : -1;
+      for (let j = 1; j < 6; j++) soft(ctx, 'grey' + j % 3, H.X(x + Math.sin(t * 2 + j) * 1.5, y + s * j * 4), H.Y(x + Math.sin(t * 2 + j) * 1.5, y + s * j * 4), (2 + j) * H.U, 0.34 * (1 - j / 6)); H.T('reaper', x, y, up ? -Math.PI / 2 : Math.PI / 2, 16);
+      const B = M.belt; for (let j = 0; j < 9; j++) { const q = (t * 0.22 + j / 9) % 1; H.dot(B[0] + (B[2] - B[0]) * q, B[1], '#ffe08a', 1.7); }
+    },
+    gold: function (ctx, H, M, t, id) {   // trucks wind out of the pit, ore runs up the belt, now and then a blast loosens the wall
+      const P = M.pit, B = M.belt; for (let i = 0; i < 3; i++) { const k = (t / 26 + i / 3 + id * 0.1) % 1, up = k < 0.5, e = up ? k * 2 : 2 - k * 2, a = 0.35 - e * 4.6, r = P[2] * (0.3 + 0.56 * e) + (up ? 1.6 : -1.6); H.T('ore', P[0] + Math.cos(a) * r, P[1] + Math.sin(a) * r, a + (up ? -Math.PI / 2 : Math.PI / 2), 32); }
+      for (let j = 0; j < 8; j++) { const q = (t * 0.25 + j / 8) % 1; H.dot(B[0] + (B[3] - B[0]) * q, B[1] + (B[4] - B[1]) * q, '#ffd34d', 1.8); }
+      const n = Math.floor(t / 12 + id * 0.41), v = (t / 12 + id * 0.41) % 1 * 12; if (v < 3) { const a = rnd(n, id) * TAU, x = P[0] + Math.cos(a) * P[2] * 0.62, y = P[1] + Math.sin(a) * P[2] * 0.62; if (v < 0.18) soft(ctx, 'flash', H.X(x, y), H.Y(x, y), 9 * H.U, 1); for (let i = 0; i < 5; i++) { const w = i * 1.26, e = 1 - Math.pow(1 - within(v / 1.2, 0, 1), 2); soft(ctx, 'grey' + i % 3, H.X(x + Math.cos(w) * 7 * e, y + Math.sin(w) * 5 * e - 5 * e), H.Y(x + Math.cos(w) * 7 * e, y + Math.sin(w) * 5 * e - 5 * e), (3 + 8 * e) * H.U, 0.75 * (1 - v / 3)); } }
+    },
+    lux: function (ctx, H, M, t, id) {   // lamps go on in one glass house after another; the fountain in the court plays
+      for (let i = 0; i < M.glass.length; i++) { const q = M.glass[i], w = within(Math.sin(t * 0.7 - i * 0.9 + id) * 1.5 - 0.3, 0, 1); if (w > 0.02) for (const e of [-0.28, 0, 0.28]) soft(ctx, 'glow', H.X(q[0] + q[2] * e, q[1]), H.Y(q[0] + q[2] * e, q[1]), 7 * H.U, 0.55 * w); }
+      const F = M.fount; for (let i = 0; i < 12; i++) { const v = (t * 0.9 + i / 12) % 1, a = i * 2.4; H.dot(F[0] + Math.cos(a) * v * 5, F[1] + Math.sin(a) * v * 4 - 16 * v * (1 - v), i % 2 ? '#ffffff' : '#bfe9ff', 1.2); }
+    },
+    auto: function (ctx, H, M, t, id) {   // new cars are driven round the track; welding at the end of the line
+      weld(ctx, H, M.weld, t, id); const T = M.track; if (!T) return; const k = T[2], r = T[3], C = 4 * k + TAU * r;
+      for (let i = 0; i < 3; i++) { let d = (t * (17 + i * 2.6) + i * C / 3) % C, x, y, a; if (d < 2 * k) { x = -k + d; y = -r; a = 0; } else if ((d -= 2 * k) < Math.PI * r) { a = d / r; x = k + Math.sin(a) * r; y = -Math.cos(a) * r; } else if ((d -= Math.PI * r) < 2 * k) { x = k - d; y = r; a = Math.PI; } else { d -= 2 * k; a = Math.PI + d / r; x = -k + Math.sin(a) * r; y = -Math.cos(a) * r; } H.T('car' + i, T[0] + x, T[1] + y, a, 32); }
+    },
+    plast: function (ctx, H, M, t, id) {   // the vats are stirred and give off vapour in their colour
+      const V = M.vats; for (let i = 0; i < V.length; i++) { const k = (t / 3.4 + i * 0.37 + id * 0.2) % 1, q = V[i]; if (i % 3 === 2) continue; if (k < 0.7) for (let j = 0; j < 2; j++) { const v = Math.min(1, k / 0.7 + j * 0.2); soft(ctx, 'white' + (i + j) % 3, H.X(q[0] + v * 6, q[1] - v * 9), H.Y(q[0] + v * 6, q[1] - v * 9), (2 + 4.5 * v) * H.U, 0.55 * (1 - v)); } const a = t * 1.7 + i; H.dot(q[0] + Math.cos(a) * q[2] * 0.6, q[1] + Math.sin(a) * q[2] * 0.6, '#ffffff', 1.3); }
+    },
+    panzer: function (ctx, H, M, t, id) {   // a new tank is tried: over the bumps, a halt, a shot into the bank, back again
+      weld(ctx, H, M.weld, t, id); const C = M.course, k = (t / 16 + id * 0.27) % 1, go = k < 0.4 ? ease(k / 0.4) : k < 0.56 ? 1 : 1 - ease((k - 0.56) / 0.42), x = C[0] + C[2] * 0.72 * go, sh = (k - 0.47) * 16, b = Math.abs(Math.sin(go * 9.4)) * 0.6; if ((k < 0.38 && k > 0.02) || (k > 0.6 && k < 0.96)) for (let i = 1; i < 5; i++) soft(ctx, 'grey' + i % 3, H.X(x - (k < 0.4 ? 1 : -1) * (6 + i * 4), C[1]), H.Y(x - (k < 0.4 ? 1 : -1) * (6 + i * 4), C[1]), (2.4 + i * 1.4) * H.U, 0.45 * (1 - i / 5));
+      H.T('tank', x, C[1] - b, 0, 16); if (sh > 0 && sh < 1.2) { const mx = x + 12, X = H.X(mx, C[1]), Y = H.Y(mx, C[1]); if (sh < 0.15) { soft(ctx, 'flash', X, Y, 8 * H.U, 1); soft(ctx, 'fire0', X, Y, 5 * H.U, 1); } for (let i = 0; i < 3; i++) soft(ctx, 'white' + i, X + sh * (2 + i * 4) * H.U, Y - sh * 3 * H.U, (2 + 5 * sh) * H.U, 0.6 * (1 - sh / 1.2)); }
     }
-    if (k === 'stahl') { const q = Q[Q.length - 1], w = 0.5 + 0.5 * Math.sin(t * 0.9 + id); soft(ctx, 'glow', H.X(q[0], q[1]), H.Y(q[0], q[1]), 12 * H.U, 0.25 + 0.45 * w); soft(ctx, 'fire2', H.X(q[0], q[1]), H.Y(q[0], q[1]), 3.6 * H.U, 0.4 + 0.5 * w); }   // the steel is tapped
+  };
+  WORK.geraet = WORK.elek;
+  function factory(ctx, g, u, M, H, t, id) {
+    const f = M.look && WORK[M.look]; if (f) { f(ctx, H, M, t, id); return; }
     if (M.road) { const r = M.road, l = r[2] - r[0], y = r[1] - 21; H.T('fork', r[0] + 16 + l * 0.32 * ease(0.5 + 0.5 * Math.sin(t / 3.1 + id)), y, Math.cos(t / 3.1 + id) > 0 ? 0 : Math.PI, 16, Math.cos(t / 3.1 + id) > 0 ? 1 : 0); }
   }
   function airfield(ctx, g, u, M, H, t, id) {
@@ -211,7 +223,10 @@
   // Where two realms fight, spots along their border come alive, each for a few seconds: shells, rifle fire over the
   // line, soldiers running forward, tanks that fire (only if the attacker has some), a column of smoke. They are found
   // by looking at random fields in the picture, so the cost does not grow with the map or the border
-  const SPOTS = [], ROOM = 30, KINDS = ['shell', 'shell', 'rifle', 'rifle', 'run', 'smoke', 'tank', 'tank'];
+  const SPOTS = [], ROOM = 30;
+  // what is fought with there: only what the two really have. Guns stand on the side of the one who owns them
+  const armed = function (g, a, b) { const K = ['shell', 'rifle', 'rifle', 'run', 'smoke']; if (a.tank >= 1) K.push('tank', 'tank', b.tank >= 1 ? 'duel' : 'atgm', b.tank >= 1 ? 'duel' : 'atgm'); for (const q of [a, b]) { const n = g.lineLv ? g.lineLv(q, 'artil') : 0, i = q === a ? 0 : 1; if (n >= 1) K.push('how' + i, 'how' + i); if (n >= 3) K.push('mlrs' + i, 'mlrs' + i); } return K; };
+  const LAST = { tank: 6500, smoke: 7000, shell: 3200, rifle: 3000, run: 3000, how: 9000, mlrs: 7500, duel: 7500, atgm: 5200 }, BIG = { tank: 1, how: 1, mlrs: 1, duel: 1 };   // how long each lasts, in ms; the big ones keep apart
   let fOf = null, seq = 1;
   L.spots = SPOTS;
   L.front = function (ctx, g, z, ox, oy, cw, ch, now, dpr, U, seen) {   // U: as in the pictures of the buildings; men and tanks twice as large as theirs, so one sees them
@@ -219,15 +234,17 @@
     if (L.k <= 0) { SPOTS.length = 0; return; }
     const W = g.W, own = g.owner;
     if (g.phase === 'play' && SPOTS.length < ROOM && g.attacks.length) {
-      const room = Math.min(ROOM, 8 + Math.round(cw * ch / 45000));
+      const room = Math.min(ROOM, 10 + Math.round(cw * ch / 32000));
       for (let i = 0; i < 220 && SPOTS.length < room; i++) {
         const x = Math.floor((Math.random() * cw - ox) / z), y = Math.floor((Math.random() * ch - oy) / z); if (x < 2 || y < 2 || x >= W - 2 || y >= g.H - 2) continue;
         const t = y * W + x, o = own[t]; if (!o) continue; let e = 0, nx = 0, ny = 0; for (const d of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const q = own[t + d[1] * W + d[0]]; if (q && q !== o && (!e || q === e)) { e = q; nx += d[0]; ny += d[1]; } } if (!e || (!nx && !ny)) continue;
         const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
-        const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); let k = KINDS[Math.floor(Math.random() * KINDS.length)]; if (k === 'tank' && !(at.a.tank >= 1)) k = 'rifle';
-        if (SPOTS.some(function (s) { return Math.hypot(s.x - x, s.y - y) < (k === 'tank' && s.k === 'tank' ? 4 : 1.6); })) continue;
-        const back = !mine && (k === 'tank' || k === 'run') ? 2 : 0;   // (his men and tanks stand on his own side)
-        SPOTS.push({ x: x + 0.5 - Math.cos(a) * back, y: y + 0.5 - Math.sin(a) * back, a: a, k: k, at: now + Math.random() * 700, T: k === 'tank' ? 6500 : k === 'smoke' ? 7000 : k === 'shell' ? 3200 : 3000, p: at.a, id: seq++ });
+        const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); const foe = g.players[at.tid] || at.a, KD = armed(g, at.a, foe); let k = KD[Math.floor(Math.random() * KD.length)], p = at.a, turn = 0; if (k.slice(0, 3) === 'how' || k.slice(0, 4) === 'mlrs') { if (k.slice(-1) === '1') { p = foe; turn = Math.PI; } k = k.slice(0, -1); }
+        const big = k === 'how' || k === 'mlrs' || k === 'duel'; if (big && SPOTS.filter(function (s) { return s.k === k; }).length > 2) k = 'shell';
+        if (SPOTS.some(function (s) { return Math.hypot(s.x - x, s.y - y) < (BIG[k] && BIG[s.k] ? 4 : 1.6); })) continue;
+        const gun = k === 'how' || k === 'mlrs', A = a + turn, own0 = turn ? !mine : mine, back = gun ? (own0 ? 3.4 : 5) : !mine && (k === 'tank' || k === 'run' || k === 'duel' || k === 'atgm') ? 2 : 0, X = x + 0.5 - Math.cos(A) * back, Y = y + 0.5 - Math.sin(A) * back;   // (men, tanks and guns stand on their own side)
+        if (gun && own[Math.floor(Y) * W + Math.floor(X)] !== p.id) continue;
+        SPOTS.push({ x: X, y: Y, a: A, k: k, at: now + Math.random() * 700, T: LAST[k], p: p, q: foe, id: seq++ });
       }
     }
     if (!SPOTS.length) return;
@@ -235,6 +252,7 @@
     for (let i = SPOTS.length - 1; i >= 0; i--) {
       const s = SPOTS[i], t = (now - s.at) / 1000, k = (now - s.at) / s.T; if (k >= 1) { SPOTS.splice(i, 1); continue; } if (k < 0) continue;
       const x = s.x * z + ox, y = s.y * z + oy; if (x < -60 || y < -60 || x > cw + 60 || y > ch + 60) { SPOTS.splice(i, 1); continue; }
+      s.px = z; s.g = g; if (BIG[s.k] && !s.lost && own[Math.floor(s.y) * W + Math.floor(s.x)] !== s.p.id) { s.lost = 1; s.T = Math.min(s.T, now - s.at + 700); }   // overrun: it is gone
       SPOT[s.k](ctx, s, x, y, Math.max(9, 17 * U), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
     }
     ctx.imageSmoothingEnabled = s0;
@@ -263,6 +281,60 @@
       const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); } if (sh < 1.2) for (let i = 0; i < 3; i++) soft(ctx, 'white' + i, mx + Math.cos(tw + i - 1) * sh * z * 0.6, my + Math.sin(tw + i - 1) * sh * z * 0.6, z * (0.2 + 0.45 * sh), 0.55 * f * (1 - sh / 1.2));
       const hit = sh - 0.25; if (hit > 0 && hit < 0.9) { const hx = X + Math.cos(tw) * z * 4.4, hy = Y + Math.sin(tw) * z * 4.4; if (hit < 0.2) soft(ctx, 'fire1', hx, hy, z * 0.6, f); soft(ctx, 'grey1', hx, hy - hit * z * 0.5, z * (0.4 + 0.6 * hit), 0.65 * f * (1 - hit / 0.9)); }
     }
+  };
+  // how far a gun shoots, in pixels: to where the other's land begins and a bit into it. Asked once per shot (i), the
+  // front moves on
+  function far(s, i, z, e) {
+    const H = s.hit || (s.hit = []); if (H[i] === undefined) { let d = 1; for (; d < 14; d++) { const x = Math.floor(s.x + Math.cos(s.a) * d), y = Math.floor(s.y + Math.sin(s.a) * d); if (x < 0 || y < 0 || x >= s.g.W || y >= s.g.H || s.g.owner[y * s.g.W + x] !== s.p.id) break; } H[i] = d; }
+    return H[i] * s.px + z * e;
+  }
+  // one shell or rocket goes in: flash, earth, dust (h: seconds since)
+  function hit(ctx, x, y, z, h, i) {
+    if (h < 0 || h > 1.6) return; if (h < 0.12) soft(ctx, 'flash', x, y, z * 0.9, 1); if (h < 0.35) soft(ctx, 'fire1', x, y, z * 0.5, 1 - h / 0.35); const e = 1 - Math.pow(1 - within(h / 0.8, 0, 1), 2);
+    soft(ctx, 'dark' + i % 3, x, y, z * 0.4, 0.5 * (1 - h / 1.6)); soft(ctx, 'grey' + i % 3, x + h * z * 0.15, y - e * z * 0.55, z * (0.25 + 0.6 * e), 0.7 * (1 - h / 1.6)); soft(ctx, 'grey' + (i + 1) % 3, x - e * z * 0.4, y - e * z * 0.15, z * (0.2 + 0.4 * e), 0.5 * (1 - h / 1.6));
+  }
+  // guns behind the line: two howitzers fire in turn, kick back, the shells climb over the front and come down
+  SPOT.how = function (ctx, s, x, y, z, t, k, f, dpr) {
+    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.1;
+    for (let i = 0; i < 2; i++) {
+      const o = (i - 0.5) * z * 2.3, d0 = (i ? -0.4 : 0) * z, w = s.a + (i - 0.5) * 0.1; let sh = 99, n = 0; for (let j = 0; j < 4; j++) { const q = 0.7 + j * 1.9 + i * 0.95; if (t >= q) { sh = t - q; n = j; } }
+      const kick = sh < 0.5 ? (1 - sh / 0.5) * z * 0.28 : 0, X = x + c * (d0 - kick) - si * o, Y = y + si * (d0 - kick) + c * o; ctx.globalAlpha = f * L.k; RL.thing(ctx, 'how', X, Y, w, 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
+      const mx = X + Math.cos(w) * z * 1.5, my = Y + Math.sin(w) * z * 1.5; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.9, f); soft(ctx, 'fire0', mx, my, z * 0.5, f); } if (sh < 1.4) for (let j = 0; j < 4; j++) soft(ctx, 'white' + j % 3, mx + Math.cos(w + (j - 1.5) * 0.5) * sh * z * 0.9, my + Math.sin(w + (j - 1.5) * 0.5) * sh * z * 0.9, z * (0.25 + 0.5 * sh), 0.6 * f * (1 - sh / 1.4));
+      const D = far(s, n * 2 + i, z, 1.5 + 4 * rnd(s.id + i, n)), side = (rnd(n, s.id + i) - 0.5) * z * 2.4, tx = x + c * D - si * (o * 0.5 + side), ty = y + si * D + c * (o * 0.5 + side), v = sh / 1.15;
+      if (v < 1) { const h = 4 * v * (1 - v) * z * 2.2, px = mx + (tx - mx) * v, py = my + (ty - my) * v; ctx.globalAlpha = 0.3 * f * L.k; ctx.fillStyle = '#1c183e'; const r = Math.max(1, z * 0.09); ctx.fillRect(px - r, py - r, 2 * r, 2 * r); ctx.globalAlpha = f * L.k; ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(px, py - h, r * (1 + 0.5 * (h / z / 2.2)), 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,214,130,.55)'; ctx.lineWidth = r; const v2 = Math.max(0, v - 0.09), h2 = 4 * v2 * (1 - v2) * z * 2.2; ctx.beginPath(); ctx.moveTo(px, py - h); ctx.lineTo(mx + (tx - mx) * v2, my + (ty - my) * v2 - h2); ctx.stroke(); }
+      else hit(ctx, tx, ty, z * 1.25, sh - 1.15, n);
+    }
+  };
+  // a rocket launcher empties its tubes in one go: twelve trails over the front, a carpet of hits, then it drives off
+  SPOT.mlrs = function (ctx, s, x, y, z, t, k, f, dpr) {
+    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), off = t > 4.6 ? ease((t - 4.6) / 2.6) * z * 3 : 0, X = x - c * off, Y = y - si * off, N = 12; ctx.globalAlpha = f * L.k; RL.thing(ctx, 'mlrs', X, Y, s.a, 32, s.p, z * 0.12, dpr); ctx.imageSmoothingEnabled = true;
+    const last = t - 0.8 - (N - 1) * 0.19; if (t > 0.8 && last < 2.4) for (let i = 0; i < 5; i++) soft(ctx, 'white' + i % 3, x - c * z * (1.2 + i * 0.35) - si * (rnd(i, s.id) - 0.5) * z, y - si * z * (1.2 + i * 0.35) + c * (rnd(i, s.id) - 0.5) * z, z * (0.5 + 0.14 * i + 0.2 * Math.max(0, last)), 0.6 * f * within((t - 0.8) * 3, 0, 1) * (1 - within(last / 2.4, 0, 1)));
+    for (let i = 0; i < N; i++) {
+      const h = t - 0.8 - i * 0.19; if (h < 0) break; const D = far(s, i, z, 0.8 + 5 * rnd(i, s.id)), o = (rnd(s.id, i) - 0.5) * z * 5, tx = x + c * D - si * o, ty = y + si * D + c * o, v = h / 1.25, at = function (q) { q = within(q, 0, 1); return [x + (tx - x) * q, y + (ty - y) * q - 4 * q * (1 - q) * z * 1.5]; };
+      if (h < 0.14) soft(ctx, 'fire0', x + c * z * 0.9, y + si * z * 0.9, z * 0.6, f);
+      if (v < 1.5) { const a = at(v), n = 13; for (let j = 0; j < n; j++) { const q = v * j / n, p = at(q), age = (v - q) * 1.25; soft(ctx, 'white' + (i + j) % 3, p[0], p[1], z * (0.13 + 0.24 * age), 0.6 * f * within(1.2 - age * 0.8, 0, 1) * within((1.5 - v) * 2, 0, 1)); } if (v < 1) { const b = at(v + 0.04); ctx.globalAlpha = f * L.k; ctx.lineWidth = Math.max(1.2, z * 0.13); ctx.strokeStyle = '#4b5162'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); soft(ctx, 'fire1', a[0], a[1], z * 0.24, f); } }
+      if (v >= 1) hit(ctx, tx, ty, z, h - 1.25, i);
+    }
+  };
+  // two tanks meet: they roll up, fire at each other, one is hit and burns
+  SPOT.duel = function (ctx, s, x, y, z, t, k, f, dpr) {
+    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, lose = rnd(s.id, 3) < 0.5 ? 0 : 1, end = 4.7, mid = 2.4 * z, cx = x + c * mid, cy = y + si * mid;
+    for (let i = 0; i < 2; i++) {
+      const g1 = i ? -1 : 1, dead = i === lose && t > end, a = s.a + (i ? Math.PI : 0), e = -5.4 + 2.1 * ease(t / 1.8) + (dead || t < 5.2 || i === lose ? 0 : 1.4 * ease((t - 5.2) / 2)), o = (i ? 0.45 : -0.45) * z * ease(t / 2.4), X = cx + c * g1 * e * z - si * o, Y = cy + si * g1 * e * z + c * o, P = i ? s.q : s.p; let sh = 99; for (const q of i === lose ? [2.1, 3.7] : [2.9, end - 0.22]) if (t >= q) sh = t - q;
+      if (t < 1.8) for (let j = 0; j < 3; j++) { const v = (t * 1.3 + j / 3) % 1; soft(ctx, 'grey' + j, X - Math.cos(a) * z * (0.8 + v), Y - Math.sin(a) * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.35 * f * (1 - v)); }
+      ctx.globalAlpha = f * L.k; const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0, tw = a + (dead ? 0.7 : 0.05 * Math.sin(t * 2 + i)); RL.thing(ctx, 'tankh', X, Y, a, 32, P, U, dpr); RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, P, U, dpr); ctx.imageSmoothingEnabled = true;
+      if (dead) { const h = t - end, w = 0.8 + 0.2 * Math.sin(t * 19); if (h < 0.18) soft(ctx, 'flash', X, Y, z * 1.8, 1); if (h < 0.5) soft(ctx, 'fire2', X, Y, z * (0.8 + h), 1 - h / 0.5); soft(ctx, 'dark0', X, Y, z * 0.9, 0.75 * f); soft(ctx, 'glow', X, Y, z * 1.2 * w, 0.5 * f); soft(ctx, 'fire1', X, Y, z * 0.5 * w, 0.95 * f); for (let j = 0; j < 5; j++) { const v = (t * 0.35 + j / 5) % 1; if (v < h * 0.35) soft(ctx, 'dark' + j % 3, X + v * z * 1.7, Y - v * z * 2, z * (0.3 + 0.7 * v), 0.7 * f * (1 - v)); } }
+      else if (sh < 1.1) { const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.14) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); ctx.globalAlpha = 0.9 * L.k; ctx.strokeStyle = '#fff0b0'; ctx.lineWidth = Math.max(1.2, z * 0.09); const q = sh / 0.14 * 4.4 * z; ctx.beginPath(); ctx.moveTo(mx + Math.cos(tw) * Math.max(0, q - z), my + Math.sin(tw) * Math.max(0, q - z)); ctx.lineTo(mx + Math.cos(tw) * q, my + Math.sin(tw) * q); ctx.stroke(); } for (let j = 0; j < 3; j++) soft(ctx, 'white' + j, mx + Math.cos(tw + j - 1) * sh * z * 0.6, my + Math.sin(tw + j - 1) * sh * z * 0.6, z * (0.2 + 0.4 * sh), 0.5 * f * (1 - sh / 1.1)); if (!(i !== lose && t > end - 0.3)) hit(ctx, X + Math.cos(a) * 5.2 * z, Y + Math.sin(a) * 5.2 * z + (i ? 1 : -1) * z * 0.9, z * 0.7, sh - 0.14, i); }
+    }
+  };
+  // he has no tanks: a man with a guided missile stops one; it weaves in, the tank burns
+  SPOT.atgm = function (ctx, s, x, y, z, t, k, f, dpr) {
+    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, end = 2.5, d = -2.6 + 1.7 * ease(Math.min(t, end) / 2.6), X = x + c * d * z, Y = y + si * d * z, bx = x + c * 4.6 * z, by = y + si * 4.6 * z, dead = t > end, r = Math.max(1, z * 0.1);
+    ctx.globalAlpha = f * L.k; ctx.fillStyle = '#4b5a37'; ctx.beginPath(); ctx.arc(bx, by, r * 1.1, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgb(' + s.q.r + ',' + s.q.g + ',' + s.q.b + ')'; ctx.beginPath(); ctx.arc(bx, by, r * 0.6, 0, TAU); ctx.fill();
+    if (!dead) for (let j = 0; j < 3; j++) { const v = (t * 1.3 + j / 3) % 1; soft(ctx, 'grey' + j, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.35 * f * (1 - v)); }
+    ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); RL.thing(ctx, 'tankt', X, Y, s.a + (dead ? 0.8 : 0.2 * Math.sin(t)), 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
+    const m = (t - 1.2) / (end - 1.2), at = function (q) { const w = Math.sin(q * 15) * z * 0.22 * (1 - q); return [bx + (X - bx) * q - si * w, by + (Y - by) * q + c * w]; }; if (m > 0 && m < 1.9) { for (let j = 0; j < 14; j++) { const q = j / 14; if (q > m) break; const p = at(q), age = m - q; soft(ctx, 'white' + j % 3, p[0], p[1], z * (0.12 + 0.2 * age), 0.6 * f * within(1.5 - age, 0, 1)); } if (m < 1) { const p = at(m); soft(ctx, 'glow', p[0], p[1], z * 0.5, 0.9); soft(ctx, 'fire0', p[0], p[1], z * 0.22, 1); } if (m < 0.12) soft(ctx, 'flash', bx, by, z * 0.6, 1); }
+    if (dead) { const h = t - end, w = 0.8 + 0.2 * Math.sin(t * 19); if (h < 0.18) soft(ctx, 'flash', X, Y, z * 1.8, 1); if (h < 0.5) soft(ctx, 'fire2', X, Y, z * (0.8 + h), 1 - h / 0.5); soft(ctx, 'dark0', X, Y, z * 0.9, 0.75 * f); soft(ctx, 'glow', X, Y, z * 1.2 * w, 0.5 * f); soft(ctx, 'fire1', X, Y, z * 0.5 * w, 0.95 * f); for (let j = 0; j < 5; j++) { const v = (t * 0.35 + j / 5) % 1; if (v < h * 0.35) soft(ctx, 'dark' + j % 3, X + v * z * 1.7, Y - v * z * 2, z * (0.3 + 0.7 * v), 0.7 * f * (1 - v)); } }
   };
   L.SPOT = SPOT;
   void PT; void UT;

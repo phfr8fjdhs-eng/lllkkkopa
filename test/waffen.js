@@ -37,6 +37,15 @@ const pct = (v) => Math.round(v * 100) + ' %';
   console.log('       Luftkampf (Verteidiger gewinnt): gleich ' + pct(same) + ', ein Modell besser ' + pct(up) + ', Meteor ' + pct(aam) + ', Tarnjäger ' + pct(st) + ', F-47 gegen F-4 ' + pct(top));
   ok(same > 0.5 && same < 0.6 && up > same && aam > same && st > same && top < 0.93, 'bessere Jäger gewinnen öfter, aber nie immer'); ok(stR <= st, 'fliegendes Radar hilft gegen Tarnjäger');
 }
+{ // ---------- models of jets, patrols that meet, the time a dogfight takes
+  { const o = start(2), f = field(o, o.me, 150, 30, 4), R = [1, 2, 3, 4, 5].map((m) => { f.amk = { [UT.FIGHTER]: m }; o.me.tech = {}; for (let i = 1; i < m; i++) o.me.tech['Ljaeger' + (i + 1)] = 1; return Math.round(o.g.jetRange(f)); });
+    console.log('       Reichweite F-4, F-16, F-15, F-22, F-47: ' + R.join(', ')); ok(R[1] < R[0] && R[2] > R[0] && R[4] > R[2] && new Set(R).size === 5, 'jeder Jäger hat seine eigene Reichweite'); }
+  let met = 0, one = 0, both = 0, long = []; for (let i = 0; i < 6; i++) { const o = start(40 + i), a = field(o, o.me, 140, 34, 6), b = field(o, o.foe, 160, 166, 6); a.calm = b.calm = 0; const D = new Map();
+    run(o.g, 1500, () => { for (const u of o.g.nukes) if (u.dogE) D.set(u.id, [u.dogA, u.dogE, u.dogO]); }); if (D.size) met++; for (const d of D.values()) long.push(d[1] - d[0]);
+    const pairs = [...D.keys()].filter((k) => D.has(D.get(k)[2]) && k < D.get(k)[2]); both += pairs.length; one += (a.air[UT.FIGHTER] | 0) + (b.air[UT.FIGHTER] | 0) < 12 ? 1 : 0; }
+  console.log('       Patrouillen zweier Plätze: Luftkampf in ' + met + ' von 6 Versuchen, ' + both + ' Paare, ' + Math.min(...long) / 10 + ' bis ' + Math.max(...long) / 10 + ' s');
+  ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 55 && Math.max(...long) <= 110, 'ein Luftkampf dauert 5,5 bis 11 Sekunden');
+}
 { // ---------- strikes on ships
   const sea = (tech, tech2, fit, n, cls, set) => mean((seed) => { const o = start(seed, tech, tech2), f = field(o, o.me, 150, 30, n), t = ship(o, o.foe, 150, 100, cls, fit); if (set) set(o, t); const full = t.hp; let min = full;
     for (let k = 0; k < n / 2; k++) o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: (Math.round(t.y)) * o.g.W + Math.round(t.x) }); f.calm = 1; run(o.g, 260, () => { if (!t.active) { min = 0; return false; } min = Math.min(min, t.hp); }); return (full - Math.max(0, min)) / full; });

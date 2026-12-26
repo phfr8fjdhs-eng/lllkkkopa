@@ -22,8 +22,16 @@
     land: { r: 48, t: 260, share: [0.1, 0.17], cost: 120000 },     // ships against the coast: destroyer, battleship
     // the gun: price, reach, ticks between bursts, chance to hit
     gun: { price: [0.7e6, 0.12e6], r: 30, lv: 2, t: 12, hit: 0.25, hit3: 0.5, laser: 0.95, shot: 8000, back: 0.8 },
-    cas: { cost: 2.5e6, room: 2, loss: 0.02 }                      // A-10: price, room per airfield level
+    cas: { cost: 2.5e6, room: 2, loss: 0.02 },                     // A-10: price, room per airfield level
+    // the fighters as they are in reality (26.12.2026, Lenno: «different ranges, look what there is»): how far they fly from
+    // their field and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47 (combat radius about 370, 295,
+    // 690, 590 and 1000 nautical miles, evened out for the map)
+    jet: { reach: [1, 0.9, 1.35, 1.25, 1.6], turn: [0.9, 1.15, 0.95, 1.1, 1] },
+    dog: [55, 110], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
+    cap: { every: 1100, first: 300, stay: 130, need: 4, see: 24 },          // patrols towards an enemy airfield: ticks between two, over the place, fighters needed, how far it sees
+    kill: 9                                                        // ticks a ship's missile needs to what it shoots down
   };
+  const JET = A_.jet, jet = function (u, k) { return JET[k][within((u.mk || 1) - 1, 0, 4)]; };
   const lv = function (g, p, id) { return p ? g.lineLv(p, id) : 0; };
   // ---------- prices: the ways and what they make cheaper ----------
   const base0 = Game.prototype.ecoBase;
@@ -193,15 +201,18 @@
     const r = (F ? F[2] : 22) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.owner === p || !(n.type === UT.CRUISE || n.type === UT.BOMBER || G.lowFly(n.type) || (n.type === UT.FIGHTER && n.job && !n.leg) || (f === 'laser' && n.type === UT.SRBM))) continue;
-      if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
+      if (n.doomT || (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
       if (G.isPlane(n.type) ? !this.hostile(n.owner, p) : this.friendly(n.owner, p)) continue;
       if (this.isStealth(n) && !this.spots(p, n.x, n.y)) continue;
       if (!F && n.cg === u.id) continue;
       let c = F ? F[1] : A_.self; if (this.guarded(u)) c *= A_.verb; if (n.low) c *= 0.5;
       if (F) u.flakAt = this.ticks + F[0]; else n.cg = u.id;
       const hit = this.rng.next() < c;
-      this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: f === 'laser' ? 1 : 0, hit: hit ? 1 : 0, p: p.id, u: u.id });
-      if (hit) this.knockDown(n, u, p);
+      // what it defends itself with: every ship has a rapid gun for the last moment; one for air defence sends missiles, a
+      // carrier small ones, a laser burns it at once. A missile takes its time to get there, a gun and a laser do not
+      const w = f === 'laser' || !F ? '' : cv ? 'ram' : this.lineLv(p, 'aegis') > 1 ? 'sm6' : 'sm2', left = Math.max(1, Math.floor((1 - n.prog) * n.dist / n.speed)), t = w ? Math.min(A_.kill, left - 1) : 0;
+      this.fx.push({ k: 'burst', x: u.x, y: u.y, tx: n.x, ty: n.y, beam: f === 'laser' ? 1 : 0, hit: hit ? 1 : 0, p: p.id, u: u.id, w: w, n: n.id, d: t });
+      if (hit && t > 0) { n.doomT = this.ticks + t; n.doomU = u.id; n.doomP = p.id; } else if (hit) this.knockDown(n, u, p);
       return;
     }
   };
@@ -239,8 +250,17 @@
     this.addUnit(m);
     return m;
   };
+  // A ship's missile has reached n
+  Game.prototype.doomed = function (n) {
+    if (!n.doomT || this.ticks < n.doomT) return false;
+    const p = this.players[n.doomP]; let by = null; if (p) for (const w of p.units) if (w.id === n.doomU) by = w;
+    n.doomT = 0; if (!p || !by) return false; this.knockDown(n, by, p); return true;
+  };
+  const plane0 = Game.prototype.tickPlane;
+  Game.prototype.tickPlane = function (u) { if (u.doomT && this.doomed(u)) return; plane0.call(this, u); };
   const nuke0 = Game.prototype.tickNuke;
   Game.prototype.tickNuke = function (u) {
+    if (u.doomT && this.doomed(u)) return;
     const tg = u.tgt;
     if (!tg) { nuke0.call(this, u); return; }
     if (tg.type === UT.WARSHIP && tg.active) {   // it follows the ship
@@ -292,13 +312,22 @@
     if (tg.owner === this.human && !i) this.say('Jäger von ' + p.name + ' im Anflug auf ' + (ship ? 'dein Schiff' : 'deine Gebäude'), 'bad');
     return u;
   };
-  const strength = function (g, u, q) { return Math.pow(A_.duel, (u.mk || 1) - 1) * (1 + 0.25 * g.lineLv(u.owner, 'aam')) * (lv(g, u.owner, 'lwega') ? 1.2 : 1) * (g.isStealth(u) && !g.spots(q, u.x, u.y) ? 1.5 : 1); };
+  const strength = function (g, u, q) { return Math.pow(A_.duel, (u.mk || 1) - 1) * (1 + 0.25 * g.lineLv(u.owner, 'aam')) * jet(u, 'turn') * (lv(g, u.owner, 'lwega') ? 1.2 : 1) * (g.isStealth(u) && !g.spots(q, u.x, u.y) ? 1.5 : 1); };
   // the chance that fighter a (it defends) beats fighter b
   Game.prototype.duelOdds = function (a, b) { const x = strength(this, a, b.owner) * A_.home, y = strength(this, b, a.owner); return x / (x + y); };
   const fight0 = Game.prototype.ecoFighter;
   Game.prototype.ecoFighter = function (u) {
-    if (!u.job) { fight0.call(this, u); return; }
+    if (u.dogE) { this.tickDog(u); return; }
+    if (!u.job) {
+      const n = u.target;
+      if (n && n.active && n.type === UT.FIGHTER && !(u.wait > 0)) {
+        if (n.dogE || n.leg) { this.planeHome(u); return; }   // (someone else has it, or it has turned for home)
+        if (Math.hypot(n.x - u.x, n.y - u.y) <= Math.max(u.speed, this.aamR(u.owner, u.mk)) && this.rng.next() >= A_.bvr) { this.merge(u, n); return; }
+      }
+      fight0.call(this, u); return;
+    }
     if (u.delay > 0) { u.delay--; return; }
+    if (u.job === 'cap') { this.patrolFly(u); return; }
     const tg = u.tgt;
     if (!tg || !tg.active) { u.sam = false; this.planeHome(u); return; }
     u.prog += u.speed / u.dist;
@@ -310,11 +339,59 @@
     if (!this.friendly(p, tg.owner)) this.missile(p, u.x, u.y, tg, sea ? 0 : A_.agm[Math.max(1, this.lineLv(p, 'agm'))] * k, sea ? A_.asm[this.lineLv(p, 'asm')] * k : 0, u);
     u.sam = false; this.planeHome(u);
   };
+  // ---------- dogfights (26.12.2026) ----------
+  // The first missile from afar has missed (A_.bvr of the fights end with it): the two meet and turn round each other for some
+  // seconds, then one goes down. Who wins is drawn at the start, so that the picture can show him getting behind the
+  // other (src/06q_flug.js): dogA, dogE from when to when, dogX, dogY where, dogO the other, dogW 1 for the winner
+  Game.prototype.merge = function (u, n) {
+    const win = this.rng.next() < this.duelOdds(u, n), T = this.ticks, t = Math.round(A_.dog[0] + this.rng.next() * (A_.dog[1] - A_.dog[0]));
+    for (const [a, b, w] of [[u, n, win], [n, u, !win]]) { a.dogA = T; a.dogE = T + t; a.dogO = b.id; a.dogW = w ? 1 : 0; a.dogX = n.x; a.dogY = n.y; a.dogS = a === u ? 1 : -1; }
+    u.x = n.x; u.y = n.y; n.sam = true;
+  };
+  Game.prototype.tickDog = function (u) {
+    if (u.dogS < 0) { const h = this.nukes.find(function (e) { return e.id === u.dogO; }); if (!h || !h.active) { u.dogE = 0; u.sam = false; } return; }   // (the hunter keeps the time)
+    const n = u.target; if (!n || !n.active) { u.dogE = 0; this.planeHome(u); return; }
+    if (this.ticks < u.dogE) return;
+    u.dogE = n.dogE = 0; n.sam = false; if (u.dogW) { this.knockDown(n, u, u.owner); this.planeHome(u); } else this.knockDown(u, n, n.owner);
+  };
+  // A pair on patrol: over its place it circles for a while, then it goes home. What it sees of the enemy it goes for
+  Game.prototype.patrolFly = function (u) {
+    if ((this.ticks + u.id) % 4 === 0 && (u.prog > 0.25 || u.loit)) {
+      const r = A_.cap.see * this.S * this.reach; let best = null, bd = r * r;
+      for (const n of this.nukes) {
+        if (!n.active || n.sam || n.dogE || n.delay > 0 || n.owner === u.owner || (n.leg && G.isPlane(n.type))) continue;
+        const d = (n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y); if (d < bd && this.canHunt(u.owner, n) && this.hostile(n.owner, u.owner)) { bd = d; best = n; }
+      }
+      if (best) { u.job = ''; u.target = best; u.wait = 0; best.sam = true; return; }
+    }
+    if (u.prog < 1) { u.prog += u.speed / u.dist; u.x = u.sx + (u.dx - u.sx) * Math.min(1, u.prog); u.y = u.sy + (u.dy - u.sy) * Math.min(1, u.prog); u.loit = 0; return; }
+    u.x = u.dx; u.y = u.dy; if (++u.loit > A_.cap.stay) { u.sam = false; this.planeHome(u); }
+  };
+  // how far fighters fly from field f: by their model
+  Game.prototype.jetRange = function (f) { return this.airRange(f) * (this.eco ? JET.reach[within(this.fieldMk(f, UT.FIGHTER) - 1, 0, 4)] : 1); };
+  const reach0 = Game.prototype.planeReach;
+  Game.prototype.planeReach = function (u, type) { return this.eco && type === UT.FIGHTER ? this.jetRange(u) : reach0.call(this, u, type); };
+  // At war a field with enough fighters sends a pair towards the nearest enemy field in reach now and then, at most half way
+  Game.prototype.patrolSend = function (f) {
+    const p = f.owner, T = this.ticks, C = A_.cap;
+    if ((T + f.id) % 20 || f.calm || f.still > T || !f.air || (f.air[UT.FIGHTER] | 0) < C.need || !p.war || T < this.immuneUntil || this.dry(p)) return;
+    if (f.capAt === undefined) f.capAt = T + C.first + (f.id % 7) * 40; if (T < f.capAt) return;
+    f.capAt = T + C.every; const r = this.jetRange(f); let best = null, bd = 4 * r * r;
+    for (const q of this.warsOf(p)) for (const v of q.units) if (G.isField(v) && v.active && v.air && v.air[UT.FIGHTER] > 0) { const d = (v.x - f.x) * (v.x - f.x) + (v.y - f.y) * (v.y - f.y); if (d < bd) { bd = d; best = v; } }
+    if (!best || p.gold < W_.oilSortie * 2) return;
+    const d = Math.max(1, Math.sqrt(bd)), k = Math.min(0.5, 0.9 * r / d), nx = -(best.y - f.y) / d, ny = (best.x - f.x) / d;
+    for (let i = 0; i < 2; i++) {
+      const o = (i - 0.5) * 5 * this.S, u = this.newPlane(p, UT.FIGHTER, f, within(Math.round(f.x + (best.x - f.x) * k + nx * o), 0, this.W - 1), within(Math.round(f.y + (best.y - f.y) * k + ny * o), 0, this.H - 1));
+      u.job = 'cap'; u.tid = best.owner.id; u.delay = i * 8; f.air[UT.FIGHTER]--; f.airOut = (f.airOut | 0) + 1; this.addUnit(u);
+    }
+    if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', W_.oilSortie);
+  };
+
   // An airfield or carrier with enough fighters goes for enemy warships near it by itself, two at a time; one stays home
   Game.prototype.autoStrike = function (f) {
     const p = f.owner, T = this.ticks;
     if ((T + f.id) % 20 || f.calm || f.strikeAt > T || !f.air || !(f.air[UT.FIGHTER] > 2) || !p.war || f.still > T || this.dry(p) || T < this.immuneUntil) return;
-    const r = this.airRange(f) * A_.autoR; let best = null, bs = Infinity;
+    const r = this.jetRange(f) * A_.autoR; let best = null, bs = Infinity;
     if (p.gold < A_.pair * A_.shot * 3) return;
     for (const v of this.seaNear(f.x, f.y, r)) {
       if (v.type !== UT.WARSHIP || !v.active || v.docked || !this.atWar(p, v.owner) || !this.subSeen(v, p) || (v.inc || 0) >= v.hp) continue;
@@ -327,7 +404,7 @@
     if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) this.spend(p, 'arms', A_.pair * (A_.shot + W_.oilSortie / 2));
   };
   const field0 = Game.prototype.ecoField;
-  Game.prototype.ecoField = function (f) { field0.call(this, f); this.autoStrike(f); };
+  Game.prototype.ecoField = function (f) { field0.call(this, f); this.autoStrike(f); this.patrolSend(f); };
   // a silo of «Erstschlag» reloads faster
   const fire0 = Game.prototype.launch;
   Game.prototype.launch = function (p, type, silo, tile) {
