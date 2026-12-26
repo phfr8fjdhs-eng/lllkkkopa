@@ -2,7 +2,7 @@
 // defence, planes that are owned, home guard, tanks, giving up, research for gold; and that off nothing of it runs.
 //   node test/welt.js
 const path = require('path'), src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT, PT = G.PT, W = G.WELT;
 let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
 const near = (a, b, e) => Math.abs(a - b) <= (e || 0.02) * Math.max(1, Math.abs(b));
@@ -83,17 +83,35 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 { // ---------- a captured building
   const { g, me, foe } = start(), c = foe.units.find((u) => u.type === UT.CITY); g.captureUnit(c, me); ok(c.level === 2 && me.cityLv === 8 && foe.cityLv === 3, 'erobert: halbe Stufen'); run(g, 20); ok(me.cityIdle === 2, 'und fünf Minuten still'.replace('fünf', W.still / 600));
 }
-{ // ---------- research
+{ // ---------- research: lines of levels
   const { g, me } = start(); g.langEarly = 1e6; me.gold = 1e9; me.tech = {}; g.lv = null;
-  ok(G.TECH_ECO.every((t) => !G.isEquip(t.id)) && G.EQUIP.every((e) => e[2].every((id) => G.TECH_BY[id])), G.TECH_ECO.length + ' Fähigkeiten, ' + G.EQUIP.reduce((s, e) => s + e[2].length, 0) + ' Verbesserungen für ' + G.EQUIP.length + ' Arten');
-  const g0 = me.gold, c = g.techGold(me, 'jagdS'); ok(g.exec(me.id, { k: 'equip', id: 'jagdS' }) === '' && g.has(me, 'jagdS') && near(g0 - me.gold, c, 0.001), 'Ausrüstung: gekauft und sofort da (' + G.fmt(c) + ')');
-  ok(g.exec(me.id, { k: 'equip', id: 'wirt1' }) !== '' && g.exec(me.id, { k: 'research', id: 'jagdR' }) !== '', 'Fähigkeiten nur in der Uni, Ausrüstung nur zum Kaufen');
-  for (const t of G.TECH_ALL) for (const n of G.ecoNeeds(t)) if (!G.TECH_BY[n] || (!G.isEquip(n) && !G.TECH_ECO.some((x) => x.id === n))) ok(false, t.id + ' braucht ' + n + ', das es nicht gibt');
-  const r = g.goldRate(me); me.tech = { wirt1: 1 }; ok(g.goldRate(me) > r, '«Industrie» bringt mehr Gold');
+  ok(G.TECH_ECO.length > 90 && G.TECH_ECO.every((t) => t.needs.every((n) => G.TECH_BY[n] && G.TECH_BY[n].line === t.line)), G.LINES.length + ' Linien mit ' + G.TECH_ECO.length + ' Stufen, jede braucht nur die davor');
+  const all = G.allLines({}), pic = G.LINES.every((l) => !G.ICON || G.ICON[l.icon]); ok(pic && ['rak1', 'luft4', 'tarnb', 'reco', 'ub1', 'traeger', 'atom', 'hydro', 'mirv', 'rak4', 'auf1', 'werft'].every((k) => all[k]), 'jede Waffe lässt sich freischalten');
+  ok(g.techWhy(me, 'Ljaeger3') !== '' && g.techWhy(me, 'Ljaeger2') === '' && g.techWhy(me, 'rak1') === '' && g.techWhy(me, 'constructor') !== '', 'Stufe um Stufe');
+  ok(g.lineLv(me, 'jaeger') === 1 && g.lineLv(me, 'bomber') === 0, 'der erste Jäger ist von Anfang an da, der Bomber nicht');
+  const r = g.goldRate(me); g.techDone(me, 'Lstadt1'); ok(g.goldRate(me) > r && g.lineLv(me, 'stadt') === 1, 'Städte Stufe 1 bringt mehr Gold');
+  ok(G.needName(g, 'luft4') === 'B-47 (Bomber Stufe 1)', 'was fehlt, steht mit Namen da: ' + G.needName(g, 'luft4'));
+  // models: what is built after the research is new, what was there stays old until it is refitted
+  const field = g.levelPlace(me, UT.SILO, 150, 24, 3); field.cls = 1; g.buyPlane(me, field.id, UT.FIGHTER); g.buyPlane(me, field.id, UT.FIGHTER);
+  const reach = g.aamR(me, g.fieldMk(field, UT.FIGHTER)), old = g.ecoCost(me, UT.FIGHTER); g.techDone(me, 'Ljaeger2');
+  ok(g.fieldMk(field, UT.FIGHTER) === 1 && g.ecoCost(me, UT.FIGHTER) > old, 'die alten Jäger bleiben F-4, neue kosten mehr (' + G.fmt(old) + ' → ' + G.fmt(g.ecoCost(me, UT.FIGHTER)) + ')');
+  const g0 = me.gold, a = g.refitAsk(me, field, UT.FIGHTER); ok(a.n === 2 && g.exec(me.id, { k: 'refit', s: field.id, u: UT.FIGHTER }) === '' && near(g0 - me.gold, a.cost, 0.01) && g.fieldMk(field, UT.FIGHTER) === 2 && g.aamR(me, 2) > reach, 'umgerüstet auf ' + G.modelName('jaeger', 2) + ' für ' + G.fmt(a.cost));
+  ok(g.exec(me.id, { k: 'refit', s: field.id, u: UT.FIGHTER }) !== '', 'zweimal geht nicht');
+  me.tank = 3; me.tmk = 1; g.techDone(me, 'Lpanzer2'); ok(g.exec(me.id, { k: 'refit', u: 'tank' }) === '' && g.tankMk(me) === 2, 'Panzer umgerüstet');
+}
+{ // ---------- what a factory makes
+  const { g, me } = start(); me.gold = 1e8; me.tech = {}; g.map.sites = []; const f = me.units.find((u) => u.type === UT.FACTORY) || g.levelPlace(me, UT.FACTORY, 150, 30, 4); f.site = undefined; run(g, 40);
+  ok(g.prodOf(f) === 'ware', 'ausserhalb eines Gebiets: einfache Waren'); const w = g.prodNet(me, 'ware', 4, '');
+  ok(g.exec(me.id, { k: 'prod', s: f.id, g: 'raw' }) !== '' && g.exec(me.id, { k: 'prod', s: f.id, g: 'auto' }) === '' && g.prodOf(f) === 'auto', 'Autos gewählt');
+  me.st = { oel: 0, stahl: 1e6, elek: 0 }; const s0 = me.st.stahl; run(g, 100); ok(me.st.stahl < s0, 'Autos brauchen Stahl aus dem Lager');
+  me.fl.stahl = 1e7; ok(g.prodNet(me, 'auto', 4, '') > w * 1.2, 'mit eigenem Stahl lohnen sie sich: ' + G.fmt(g.prodNet(me, 'auto', 4, '')) + ' statt ' + G.fmt(w) + ' pro Minute');
+  me.brand = { auto: 5e7 }; ok(g.brandOf(me, 'auto') === 3, 'die Marke wächst mit dem, was man macht');
+  f.level = 6; g.exec(me.id, { k: 'prod', s: f.id, o: 'spar' }); const p1 = g.prodPlan(me, 'auto', 6, f.opt, 1).need, p0 = g.prodPlan(me, 'auto', 6, '', 1).need; ok(p1 < p0 * 0.6, 'sparsam braucht weniger Material');
+  me.tank = 0; g.exec(me.id, { k: 'prod', s: f.id, g: 'panzer' }); run(g, 900); ok(me.tank >= 1, 'ein Panzerwerk baut Panzer von selbst: ' + Math.round(me.tank));
 }
 { // ---------- the same twice, and nonsense orders
   const sum = () => { const { g } = start(); run(g, 1500); return g.checksum(); }; ok(sum() === sum(), 'zweimal gleich');
-  const { g, me } = start(); for (const c of [{ k: 'tank', n: NaN }, { k: 'tank' }, { k: 'pbuy' }, { k: 'pbuy', s: {}, u: 'x' }, { k: 'pmove', s: -1, u: 26, to: 'a' }, { k: 'deal', p: 2, g: {} }, { k: 'deal' }, { k: 'dealans', id: 1e9 }, { k: 'dealend' }, { k: 'equip', id: 'constructor' }, { k: 'equip' }]) g.exec(me.id, c);
+  const { g, me } = start(); for (const c of [{ k: 'tank', n: NaN }, { k: 'tank' }, { k: 'pbuy' }, { k: 'pbuy', s: {}, u: 'x' }, { k: 'pmove', s: -1, u: 26, to: 'a' }, { k: 'deal', p: 2, g: {} }, { k: 'deal' }, { k: 'dealans', id: 1e9 }, { k: 'dealend' }, { k: 'refit', s: {}, u: 'x' }, { k: 'refit' }, { k: 'prod', s: 1, g: 'constructor' }, { k: 'prod' }, { k: 'research', id: 'constructor' }, { k: 'prod', s: -1, o: {} }]) g.exec(me.id, c);
   run(g, 50); ok(g.gold !== NaN && me.gold === me.gold && me.troops === me.troops, 'unsinnige Befehle machen nichts kaputt');
 }
 console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

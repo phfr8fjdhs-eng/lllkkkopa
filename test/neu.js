@@ -5,13 +5,15 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
+  304: (g) => { const p = g.human, f = p.units.find(G.isField), s = p.units.find((u) => u.type === UT.WARSHIP); return !!f && !!g.refitAsk(p, f, UT.FIGHTER) && !!s && s.mk === 2 && (p.lab || []).length === 1; },
+  303: (g) => { const f = g.human.units.filter((u) => u.type === UT.FACTORY); return g.prodOf(f[0]) === 'raw' && g.prodOf(f[1]) === 'auto' && g.human.brand.auto > 13.2e6; },
   302: (g) => g.deals.length > 0 && g.human.st && g.human.st.oel > 0,
   299: (g, s) => { if (g.human.out.some((a) => a.active && a.tid)) s.on = 1; return !!s.on && g.human.tank > 0; },
   298: (g, s) => { if (g.units.some((u) => u.type === UT.FIGHTER && u.owner === g.human && u.wait > 0)) s.up = 1; if (s.b && !s.b.active && s.b.prog < 0.95 && !(s.b.leg > 0)) s.ok = 1; s.b = g.nukes.find((n) => n.type === UT.BOMBER && n.sam) || null; return !!s.up && !!s.ok; },

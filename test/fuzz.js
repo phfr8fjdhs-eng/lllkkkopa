@@ -7,7 +7,7 @@
 //   node test/fuzz.js lang 6000 11            one mode (klassisch, grenzen, lang), ticks, seed
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const ALL = ['klassisch', 'grenzen', 'lang', 'rework', 'welt'];   // klassisch fights as «Grenzland» (the default)
 const which = process.argv[2] && process.argv[2] !== 'alle' ? [process.argv[2]] : ALL;
@@ -20,7 +20,7 @@ function run(mode) {
   const g = new G.Game(map, { seed: SEED, bots: 40, difficulty: 1, me: 0, lang: LANG, rework: RE, eco: ECO, pixel: RE, kampf: KAMPF, pfeile: true, punkt: true });
   g.setup([{ name: 'A' }, { name: 'B' }]);
   // in the mode both people have everything researched, so every weapon and building is tried
-  if (LANG) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH_ALL || G.TECH) p.tech[t.id] = 1; }
+  if (LANG) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; if (g.eco) G.allLines(p.tech); }
   let r = SEED * 7919 + 1;
   const rnd = (n) => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return r % n; };
   const errs = new Map(), bad = [];
@@ -37,7 +37,7 @@ function run(mode) {
   const J = () => junk[rnd(junk.length)];
   const kinds = ['strike', 'feed', 'ship', 'dock', 'folge', 'build', 'salvo', 'peace', 'spy', 'host', 'uni', 'fund', 'research', 'resstop', 'queue', 'unqueue', 'techoffer', 'techtake',
     'evac', 'shelter', 'up', 'mesh', 'even', 'ret', 'bret', 'ally', 'ans', 'renew', 'break', 'don', 'emb', 'nonsense'];
-  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'equip', 'pbuy', 'deal', 'equip']) kinds.push(k);
+  if (ECO) for (const k of ['tank', 'pbuy', 'pmove', 'deal', 'dealans', 'dealend', 'refit', 'prod', 'pbuy', 'deal', 'refit', 'prod']) kinds.push(k);
   const types = Object.keys(UT).map((k) => UT[k]);
   let orders = 0, asked = 0;
   for (let i = 0; i < TICKS; i++) {
@@ -80,7 +80,7 @@ function run(mode) {
         const F = h.units.filter((u) => G.isField(u)), q = g.players[c.p], X = q ? q.units.filter((u) => G.isField(u)) : [];
         if (k === 'pbuy' || k === 'pmove') { c.u = 23 + rnd(4); if (F.length) c.s = F[rnd(F.length)].id; c.to = X.length ? X[0].id : 0; if (rnd(2)) delete c.p; }
         if (k === 'deal') { c.g = ['oel', 'stahl', 'elek'][rnd(3)]; c.sell = rnd(2); }
-        if (k === 'equip') { const e = G.EQUIP[rnd(G.EQUIP.length)][2]; c.id = e[rnd(e.length)]; }
+        if (k === 'refit' || k === 'prod') { const own = g.players[c.p0 || 1].units; const u = own.length ? own[rnd(own.length)] : null; c.s = u ? u.id : 0; c.u = [0, 23, 24, 26, 'tank'][rnd(5)]; c.g = ['raw'].concat(G.PRODS)[rnd(6)]; if (!rnd(3)) c.o = ['', 'band', 'spar', 'x'][rnd(4)]; }
         if (k === 'dealend' && g.deals.length) c.id = g.deals[rnd(g.deals.length)].id;
       }
       if (k === 'folge' && !wild) { const S = h.units.filter((u) => u.type === UT.WARSHIP); if (S.length) { c.s = S[rnd(S.length)].id; c.l = S.filter(() => rnd(2)).map((u) => u.id); } }

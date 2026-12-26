@@ -181,7 +181,7 @@
       const buy = function (k, n, type) { if (!g.planeWhy(p, type)) add(k, n, g.ecoCost(p, type), function () { return g.buyPlane(p, room.id, type) === ''; }); };
       buy('fighter', planes[0] * 0.7, UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
     }
-    if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank, 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
+    if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank * G.mkCost(g.bestMk(p, 'tank')), 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
     if (sea.length && g.berths(p) > 0) {
       const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };
       ship('dest', 0, ships[0]); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
@@ -197,6 +197,8 @@
       if (++n >= 3) break;
     }
     if (r.chance(6)) this.deals();
+    if (r.chance(5)) g.aiProds(p);
+    if (r.chance(3)) { const g0 = p.gold; if (g.aiRefit(p, Math.min(this.armsG, p.gold))) this.armsG -= g0 - p.gold; }
   };
   // ---------- contracts: what it lacks it looks for in a realm that has too much of it ----------
   A.deals = function () {

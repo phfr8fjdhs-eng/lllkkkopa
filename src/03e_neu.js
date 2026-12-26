@@ -228,6 +228,26 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 304, date: '26.12.2026', title: 'Rework: Forschung in klaren Linien, Modelle kaufen und umrüsten', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Kein Baum mehr: Jede Sache ist eine Linie mit bis zu 5 Stufen. Neue Modelle schaltest du in der Forschung frei, zum Beispiel vom F-4 bis zum F-47 oder von der Dreadnought bis zum Arsenalschiff. Kaufen musst du sie danach selber. Alte Flugzeuge rüstest du am Flugplatz um, alte Schiffe beim Hafen, Panzer in der Fabrik. Hier ist der F-16 schon erforscht: Klick auf deinen Flugplatz und rüste um.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 5], [UT.FACTORY, 80, 26, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 200, 180, 4]] }],
+      allow: ALL, quest: none, cam: [150, 60, 4],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = p.units.find(G.isField), c = p.units.find(function (u) { return u.type === UT.CITY; }); p.tech = {}; c.uni = 1; g.langEarly = 9000;
+        g.hangar(f)[UT.FIGHTER] = 3; f.amk = { 26: 1 }; g.techDone(p, 'Ljaeger2'); g.techDone(p, 'Lzerst2'); g.build(p, UT.WARSHIP, 60 * g.W + 120, 0); g.research(p, 'Ljaeger3', -1);
+      }]]
+    },
+    {
+      n: 303, date: '26.12.2026', title: 'Rework: Du bestimmst, was eine Fabrik herstellt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Klick auf eine Fabrik und wähle ihr Produkt: den Rohstoff ihres Gebiets, einfache Waren, Autos aus Stahl, Geräte aus Elektronik, Kunststoff aus Öl oder Panzer. Was sich lohnt, hängt davon ab, welche Rohstoffe du hast und was der Rest der Welt macht. Je mehr du von einem Produkt machst, desto bekannter wird deine Marke. Höhere Fabriken machen bessere Produkte, zum Beispiel Sportwagen. Hier macht links eine Fabrik Stahl und die andere daraus Autos.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[80, 60, 'eisen', 3], [220, 60, 'kupfer', 2]],
+      me: { x: 150, y: 80, box: [0, 0, 300, 180], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 80, 8], [UT.FACTORY, 84, 62, 8], [UT.FACTORY, 130, 96, 7], [UT.CITY, 200, 100, 5]] },
+      foes: [], allow: ALL, quest: none, cam: [140, 80, 5],
+      events: [[1, function (Q) { const f = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 0, stahl: 900000, elek: 0 }; Q.me.brand = { auto: 13e6 }; Q.g.setProd(Q.me, f[1].id, 'auto'); }]]
+    },
+    {
       n: 301, date: '26.12.2026', title: 'Rework: Klare Farben, saubere Front, Ausrufezeichen am richtigen Ort', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Die Länder haben jetzt auf jeder Zoomstufe dieselbe Farbe: Zoom einmal von ganz weit bis ganz nah. Die Front rückt gleichmässig vor und springt nicht mehr zurück. Und das rote Ausrufezeichen steht genau dort, wo der Gegner bei dir einbricht. Hier greift Varnholm von rechts an.',
       map: { w: 300, h: 160, seed: 1001, shapes: [rect(8, 8, 292, 152)] },

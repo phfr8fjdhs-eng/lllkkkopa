@@ -119,7 +119,7 @@
   // ticks until the simulation's fighter has it; where the hunted one is then goes to HIT
   const HIT = { x: 0, y: 0, prog: 0, leg: 0 };
   function chase(g, u, n) {
-    const sp = u.speed, bomb = n.type === UT.BOMBER, reach = g.eco ? Math.max(sp, g.aamR(u.owner)) : bomb ? Math.max(sp, (G.LANG && G.LANG.fighterShot || 9) * (g.S || 1)) : sp, late = g.eco ? u.wait | 0 : 0; let x = u.x, y = u.y, s = n.prog * n.dist, leg = n.leg || 0, t = 0;
+    const sp = u.speed, bomb = n.type === UT.BOMBER, reach = g.eco ? Math.max(sp, g.aamR(u.owner, u.mk)) : bomb ? Math.max(sp, (G.LANG && G.LANG.fighterShot || 9) * (g.S || 1)) : sp, late = g.eco ? u.wait | 0 : 0; let x = u.x, y = u.y, s = n.prog * n.dist, leg = n.leg || 0, t = 0;
     for (; t < 1500; t++) {
       let d = s, l = leg; if (d > n.dist) { if (leg || !bomb) break; d -= n.dist; l = 1; }
       const q = d / n.dist, X = l !== leg ? n.dx + (n.sx - n.dx) * q : n.sx + (n.dx - n.sx) * q, Y = l !== leg ? n.dy + (n.sy - n.dy) * q : n.sy + (n.dy - n.sy) * q, dx = X - x, dy = Y - y, e = Math.hypot(dx, dy); HIT.x = X; HIT.y = Y; HIT.prog = q; HIT.leg = l;

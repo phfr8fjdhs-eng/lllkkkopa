@@ -2215,7 +2215,8 @@
       if (!p.alive || p.techAll) continue;
       p.techAll = 1;
       const tech = p.tech || (p.tech = {});
-      for (const t of this.eco ? G.TECH_ALL : G.TECH) tech[t.id] = 1;
+      for (const t of G.TECH) tech[t.id] = 1;
+      if (this.eco) G.allLines(tech);
       if (p.lab) p.lab.length = 0;
       for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
     }
@@ -2424,7 +2425,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'equip': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

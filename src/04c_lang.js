@@ -348,7 +348,7 @@
   // Why p may not fire this weapon now ('' if he may): nuclear weapons only late in the game.
   Game.prototype.weaponWhy = function (p, type) {
     const need = this.techFor(type, 0);
-    if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + G.TECH_BY[need].name;
+    if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
     const from = G.LANG.nukeFrom[type === UT.STEALTH ? UT.ATOM : type];
     if (from && this.ticks - this.playStart + this.langEarly < from) return G.UNAME[type].replace('\u00AD', '') + ' erst ab Minute ' + Math.round(from / 600);
     return '';
@@ -807,7 +807,7 @@
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id], tech = p.tech || (p.tech = {});
     tech[id] = 1;
-    if (t.or) for (const o of this.eco ? G.TECH_ALL : G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
+    if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
     if (p.lab) for (let i = p.lab.length - 1; i >= 0; i--) if (p.lab[i].id === id) p.lab.splice(i, 1);
     if (p === this.human) this.say('Erforscht: ' + t.name, 'good');
     if (t.id === 'auf2' || t.id === 'abw2' || t.id === 'abw3a') for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
@@ -975,7 +975,7 @@
   };
   // Order: a university (the free one, or the one asked for) works on id.
   Game.prototype.research = function (p, id, tile) {
-    const why = this.techWhy(p, id) || (this.eco && G.isEquip(id) ? 'Gehört zur Ausrüstung' : '');
+    const why = this.techWhy(p, id);
     if (why) return why;
     if (TECH[id].gold) {
       if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
@@ -999,7 +999,7 @@
   Game.prototype.queueWhy = function (p, id) {
     const t = TECH[id], q = p.queue || [], lab = p.lab || [];
     const inLab = function (k) { for (const r of lab) if (r.id === k) return true; return false; };
-    if (!t || (t.re && !this.eco) || (this.eco && G.isEquip(id))) return 'Gibt es nicht';
+    if (!t || (t.re && !this.eco) || (this.eco && !t.line)) return 'Gibt es nicht';
     if (this.has(p, id)) return 'Schon erforscht';
     if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
     if (inLab(id)) return 'Wird schon erforscht';
@@ -1121,7 +1121,7 @@
     const L = G.LANG;
     // the little maps (campaign, «Änderungen») last a few minutes: there a nation holds what is open
     if (this.lv && !this.lv.def.natStages) {
-      for (const t of G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
+      for (const t of this.eco ? G.TECH_ECO : G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
       return;
     }
     if ((((this.ticks / 10) | 0) + p.id) % 10) return;   // every 10 s
@@ -1189,7 +1189,7 @@
       p.occLv = lv;
       p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) * (1 - this.langLate()) : 0;
       let n = 0;
-      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1) n++;
+      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1 && (!this.eco || (TECH[id] && TECH[id].line))) n++;
       p.techN = n;
     }
   };
@@ -1271,6 +1271,7 @@
     const u = this.newUnit(type, p, field.tile);
     u.sx = u.x; u.sy = u.y; u.dx = tx; u.dy = ty; u.dist = Math.max(1, Math.hypot(tx - u.sx, ty - u.sy));
     u.prog = 0; u.speed = this.R.nukeSpeed * (this.eco ? G.WELT.speed : G.LANG.planeSpeed)[type] * this.planeMul(p, type); u.tid = this.owner[ty * this.W + tx]; u.sam = false; u.delay = 0;
+    if (this.eco) { u.mk = this.fieldMk(field, type); u.speed *= this.mkMul(u, 'speed'); }
     u.home = field.id; u.leg = 0; u.hp = type === UT.STEALTH && !this.eco ? G.LANG.stealthHp : 0;
     return u;
   };
@@ -1312,7 +1313,7 @@
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.mkMul(u, 'bomb') : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
   };
@@ -1578,7 +1579,7 @@
     for (const v of this.seaNear(px, py, rr)) {
       if (!v.active || v.owner === p || v.docked || v.safeUntil > T || map.wcomp[v.tile] !== comp || !this.hostile(v.owner, p)) continue;
       const d = (v.x - px) * (v.x - px) + (v.y - py) * (v.y - py); if (d >= bs) continue;
-      if (v.type === UT.WARSHIP) { if ((v.cls === 2 && !this.subSeen(v, p)) || (C.sub && !this.has(p, 'ubsonar'))) continue; }
+      if (v.type === UT.WARSHIP) { if ((v.cls === 2 && !this.subSeen(v, p)) || (C.sub && !(this.eco ? this.can(u, 'ubsonar') : this.has(p, 'ubsonar')))) continue; }
       else if (v.type === UT.TRADE) {
         if ((!C.capture && !C.sub) || v.captured || !v.path || d > p2 || this.friendly(v.dstPort.owner, p)) continue;
         if (home === undefined) home = this.portNear(p, u.tile); if (!home) continue;
@@ -1655,6 +1656,10 @@
   // asked from inside loops over seaNear's shared list.)
   Game.prototype.sonarNear = function (p, x, y, r) {
     if (!p) return false;
+    if (this.eco) {
+      for (const w of p.units) if (w.type === UT.WARSHIP && ((!w.cls && w.mk > 1) || (w.cls === 2 && w.mk > 2)) && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r * r) return true;
+      return false;
+    }
     const r2 = r * r, dd = this.has(p, 'sonar'), subs = this.has(p, 'ubsonar');   // with U-Boot-Sonar own submarines listen too
     if (!dd && !subs) return false;
     for (const w of p.units) if (w.type === UT.WARSHIP && ((dd && !w.cls) || (subs && w.cls === 2)) && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r2) return true;
@@ -1662,7 +1667,7 @@
   };
   Game.prototype.subSeen = function (v, p) {
     if (!this.lang || v.cls !== 2 || !p || p === v.owner || this.friendly(p, v.owner) || v.shown > this.ticks) return true;
-    return this.sonarNear(p, v.x, v.y, G.LANG.sonarR * this.S * this.reach * (this.has(v.owner, 'ub2') ? G.LANG.subQuiet : 1));
+    return this.sonarNear(p, v.x, v.y, G.LANG.sonarR * this.S * this.reach * ((this.eco ? this.can(v, 'ub2') : this.has(v.owner, 'ub2')) ? G.LANG.subQuiet : 1));
   };
   Game.prototype.mineSeen = function (v, p) {
     return !p || p === v.owner || this.friendly(p, v.owner) || this.sonarNear(p, v.x, v.y, G.LANG.mineClear * this.S);
@@ -1686,7 +1691,7 @@
     for (const v of this.seaNear(u.x, u.y, Math.max(hit, clr))) {
       if (!v.active || !this.hostile(v.owner, p)) continue;   // a mine goes off only under an enemy at war
       const d2 = (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y);
-      if (v.type === UT.WARSHIP && !v.cls && d2 <= clr * clr && this.has(v.owner, 'sonar')) {
+      if (v.type === UT.WARSHIP && !v.cls && d2 <= clr * clr && (this.eco ? this.can(v, 'sonar') : this.has(v.owner, 'sonar'))) {
         this.removeUnit(u);
         if (v.owner === h) this.say('Seemine von ' + p.name + ' geräumt', 'good');
         return;
@@ -1708,7 +1713,7 @@
     if (!this.nukes.length || (this.ticks + u.id) % (big ? G.LANG.flakEvery : 10) || (!big && !this.has(u.owner, 'mar4') && !this.eco)) return;
     const r = (big ? G.LANG.flakR : G.SHIP_CLASS[0].range) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.has(u.owner, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.can(u, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
       if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
       this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });

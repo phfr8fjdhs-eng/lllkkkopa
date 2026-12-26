@@ -55,9 +55,41 @@ Woher das kommt: In echten Kriegen entscheiden vor allem die Kräfte im Verhält
 - **Langsamer, weniger weit** (von Lenno erlaubt): Reichweite `airR` 330, Tempo siehe `speed`. Ein Jäger braucht 3 Sekunden bis zum Abheben, dafür trifft seine Rakete auf 18 Felder (`aam`, vorher 5).
 - **Flugabwehr:** holt jeden Marschflugkörper herunter, der durch ihren Kreis fliegt, solange sie Schüsse hat: 4 pro Stufe, nachladen 6 Sekunden. Dazu Bomber, Aufklärer und Kurzstreckenraketen. Tarnbomber sieht sie erst ab einem Viertel ihrer Reichweite. Gegen Atomraketen hilft die Raketenabwehr.
 
-## Fähigkeiten und Ausrüstung
-- **Forschung** in der Uni: dauerhafte Fähigkeiten für das ganze Reich (neuer Zweig «Wirtschaft»). Jede kostet einmal Gold, von 0,3 bis 45 Mio je nach Stufe, und wird billiger, wenn andere sie schon haben (8 % pro Reich, höchstens 60 %).
-- **Ausrüstung** (`G.EQUIP`): Verbesserungen für eine Art Einheit, sofort für Gold, ohne Uni. So wählt man seine Spezialisierung.
+## Forschung und Modelle (`src/04e_stufen.js`)
+Lenno zum ersten Versuch (Baum und eigene Seite «Ausrüstung»): «der Skill-Tree gefällt mir gar nicht». Er wollte mehr Stufen, die Wahl direkt am Gebäude und weniger Aufwand als in Hearts of Iron. Beides ist ersetzt:
+
+- **Linien statt Baum** (`G.LINES`): 24 Linien mit zusammen 102 Stufen in fünf Gruppen (Wirtschaft, Land, Luft, See, Raketen und Abwehr). Eine Linie hat 2 bis 5 Stufen, eine nach der anderen. Es gibt keine Verbindungen quer und kein «entweder oder». Spezialisiert wird, weil Zeit und Gold nicht für alles reichen.
+- **Preis** pro Stufe nach Zeitabschnitt: 0,25 / 1 / 4 / 12 / 35 Mio (`S_.gold`), mal das Gewicht der Linie. 8 % billiger pro Reich, das sie schon hat, höchstens 60 %.
+- **Modelle:** Panzer, Jäger, Bomber, Tarnbomber und die vier Schiffsarten haben Namen (F-4, F-16, F-15, F-22, F-47). Die Forschung schaltet ein Modell nur frei. Neu Gekauftes ist gleich das neuste Modell und kostet 35 % mehr pro Stufe.
+- **Umrüsten** (`refit`): Alte Flugzeuge am Flugplatz, Schiffe in der Nähe eines eigenen Hafens, Panzer in der Fabrik oder unter «Armee». Preis: der Unterschied mal 1,1. Auf einem Flugplatz hat eine Art immer ein Modell; kommen Flugzeuge mit einem anderen dazu, gilt der abgerundete Durchschnitt.
+- **Was ein Modell bringt**, pro Stufe: Schiffe 20 % mehr Rumpf, 15 % mehr Schaden, 6 % schneller, Schlachtschiffe 8 % weiter. Jäger 12 % weitere Raketen, Bomber 15 % härter, Panzer 12 % stärker. Dazu kommt Neues an festen Stufen (`ABLE`): Sonar, Flugabwehr an Bord, Raketen-U-Boot, Störsender.
+
+## Was eine Fabrik herstellt (`G.PROD`)
+Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute bringt, nach Abzug des Materials.
+
+| Produkt | Braucht | Ab Stufe 6 und 10 |
+| --- | --- | --- |
+| Rohstoff des Gebiets | – | – |
+| Waren | nichts | Gute Waren, Markenwaren |
+| Autos | Stahl | Sportwagen, Elektroautos |
+| Geräte | Elektronik | Fernseher, Handys |
+| Kunststoff | Öl | Medikamente, Hightech-Stoffe |
+| Panzer | nichts aus dem Lager | baut von selbst Panzer, 20 % billiger |
+
+- Produkte gibt es ab Fabrikstufe 2. Sie bringen 2,1-mal so viel wie Waren, brauchen aber Material für 60 % des Grundwerts. Mit eigenem Rohstoff lohnt sich das klar, mit gekauftem kaum. So legt man sich nach seinen Gebieten fest.
+- **Marke:** Je mehr man von einem Produkt gemacht hat, desto mehr bringt es (5 Sterne, je 10 %).
+- **Preis:** Macht die ganze Welt dasselbe, fällt er (0,7 bis 1,4).
+- **Ausrichten** ab Stufe 4: Fliessband (25 % mehr, auch mehr Material) oder sparsam (45 % weniger Material).
+- Nationen wählen nach denselben Zahlen (`aiProds`) und rüsten auch um (`aiRefit`).
+
+### Woher die Ideen kommen
+- **Victoria 3:** Die Herstellungsart stellt man direkt am Gebäude ein, die Forschung schaltet nur bessere frei ([Tagebuch der Entwickler](https://forum.paradoxplaza.com/forum/threads/victoria-3-dev-diary-5-production-methods.1480760)).
+- **Conflict of Nations:** Einheiten haben Stufen von alt bis ultramodern, der Flugplatz ist nötig, um sie zu bauen ([Air Base](https://conflictnations.fandom.com/wiki/Air_Base)).
+- **StarCraft und Age of Empires:** Mehrere Stufen am Gebäude; kleine Verbesserungen für alle, grosse nur für eine Einheit ([PC Gamer](https://pcgamer.com/age-of-empires-online-interview-tech-trees-and-civ-customization/2)).
+- **Anno 1800:** Welche Rohstoffe die Insel hat, bestimmt, was man herstellt ([PC Gamer](https://pcgamer.com/anno-1800-tips-guide)).
+- **Hearts of Iron IV** nur als Grenze: Die Baukästen für Flugzeuge sind zu viel für dieses Spiel.
+
+Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 
 ## Nationen (`src/05c_weltai.js`)
 - Zuerst Stadt, dann Fabriken in Gebiete, dann Häfen. Ein Teil des Einkommens geht in Waffen: 10 % am Anfang, 25 % ab Minute 20, 45 % ab Minute 45, im Krieg 60 %.
@@ -65,7 +97,7 @@ Woher das kommt: In echten Kriegen entscheiden vor allem die Kräfte im Verhält
 - Besitzt ein Reich mehr als 10 % der Welt, gehen die Nachbarn gemeinsam gegen es los (`giant`).
 
 ## Bedienung
-Leiste oben: Einkommen, Vorräte, Panzer, Flugzeuge, Verträge. Ein Klick öffnet das Fenster mit fünf Seiten: Finanzen, Güter, Handel, Armee, Ausrüstung. Shift + B zeigt, welches Gut auf Zügen, Schiffen und Flugzeugen unterwegs ist. Beim Bauen einer Fabrik sieht man die Kreise der Gebiete.
+Leiste oben: Einkommen, Vorräte, Panzer, Flugzeuge, Verträge. Ein Klick öffnet das Fenster mit vier Seiten: Finanzen, Güter, Handel, Armee. Ein Klick auf Fabrik, Flugplatz oder Hafen zeigt, was man dort wählen, kaufen und umrüsten kann. Shift + B zeigt, welches Gut auf Zügen, Schiffen und Flugzeugen unterwegs ist. Beim Bauen einer Fabrik sieht man die Kreise der Gebiete.
 
 ## Gemessen
 Siehe `aenderungen.md` (Eintrag vom 26.12.2026), mit `node --max-old-space-size=4096 test/land.js 60 <startwert>`. Regeln: `node test/welt.js`.

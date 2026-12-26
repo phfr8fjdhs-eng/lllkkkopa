@@ -287,7 +287,7 @@
     const reach = this.lang && type !== undefined ? this.weaponReach(type, p) : Infinity, r2 = reach * reach;
     let best = null, bd = Infinity, any = false, far = false;
     for (const u of p.units) {
-      if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
+      if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type, u)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
       any = true;
       let free = !u.arm;
       if (free) { free = false; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) free = true; }
@@ -315,7 +315,7 @@
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
       const host = this.owner[tile] !== p.id && this.lang ? this.baseHost(p, tile, type) : null;
       if (this.lang && p.type === PT.HUMAN && type === UT.SAM && this.techFor(UT.SAM, cls) && !this.has(p, this.techFor(UT.SAM, cls))) {   // air defences need none (28.11.2026), the radar does
- res.why = 'Braucht Forschung: ' + G.TECH_BY[this.techFor(UT.SAM, cls)].name; return res; }
+ res.why = 'Braucht Forschung: ' + (this.eco ? G.needName(this, this.techFor(UT.SAM, cls)) : G.TECH_BY[this.techFor(UT.SAM, cls)].name); return res; }
       if (this.owner[tile] !== p.id && !host) { res.why = this.lang && this.owner[tile] && p.allies.has(this.owner[tile]) ? this.baseWhy(p, tile, type) : 'Nur auf eigenem Gebiet'; return res; }
       res.base = host;
       if (this.zell && !this.cellsHeld(tile)) { res.why = 'Zu nah an der Grenze'; return res; }   // plan 5: not a cell before the border
@@ -389,7 +389,7 @@
     } else if (type === UT.WARSHIP) {
       u = this.newUnit(type, p, c.port.water);
       if (c.stored) c.port.store[cls]--;
-      u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
+      u.cls = cls; if (this.eco) u.mk = this.bestMk(p, type, cls); u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
       if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
       if (this.eco && cls === 3) this.hangar(u)[UT.FIGHTER] = c.stored ? 0 : 2;   // a new carrier comes with two fighters
       this.addUnit(u);
@@ -991,7 +991,7 @@
     // only counts while it is inside the patrol area, so the ship is not lured away from its post.
     if ((T + u.id) % 5 === 0 && C.range) {
       let best = null, bs = Infinity, home;
-      const rr = C.range * this.S * this.reach * (this.lang && u.cls === 1 && this.has(p, 'bs3') ? 1.3 : 1), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
+      const rr = C.range * this.S * this.reach * (this.lang && u.cls === 1 ? this.eco ? this.mkMul(u, 'reach') : this.has(p, 'bs3') ? 1.3 : 1 : 1), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
       // only the ships near this one (a grid of the sea, see seaNear), in the order of
       // this.units as before, so every device still picks the same target
       for (const v of this.seaNear(u.x, u.y, rr)) {
@@ -1000,7 +1000,7 @@
         if (v.safeUntil > T || v.docked) continue;   // just changed hands, or under repair at the quay
         if (!this.hostile(v.owner, p)) continue;   // «Langes Spiel»: only at war (src/04c_lang.js)
         if (ty === UT.WARSHIP && v.cls === 2 && !this.subSeen(v, p)) continue;   // «Langes Spiel»: a submarine nobody has found
-        if (C.sub && ty !== UT.TRADE && !this.has(p, 'ubsonar')) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
+        if (C.sub && ty !== UT.TRADE && !(this.eco ? this.can(u, 'ubsonar') : this.has(p, 'ubsonar'))) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
         if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
@@ -1031,7 +1031,7 @@
       if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is
-      s.dmg = heavy * C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      s.dmg = heavy * C.dmg * (this.eco ? this.mkMul(u, 'dmg') : this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
       if (this.rework) tg.inc = (tg.inc || 0) + s.dmg;
       this.addUnit(s);
       this.fx.push({ k: 'muzzle', x: u.x, y: u.y, tx: tg.x, ty: tg.y, ship: u });

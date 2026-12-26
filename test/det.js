@@ -3,7 +3,7 @@
 // otherwise devices playing together would drift apart.
 const fs = require('fs'), path = require('path');
 const src = path.join(__dirname, '..', 'src');
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 // `node test/det.js lang`: the same in the mode «Langes Spiel»
 // `node test/det.js zellen`: «Langes Spiel» with the cells of plan 5 (opts.zellen), and every 50 ticks
@@ -20,7 +20,7 @@ const seed = 4242, map = G.buildMap(480, 300, G.randomClassMap(480, 300, seed), 
 const make = () => { const g = new G.Game(map, { seed: 99, bots: 40, difficulty: 1, me: 0, lang: LANG, zellen: ZELL, rework: RE, eco: ECO, pixel: RE, kampf: KAMPF, pfeile: !!KAMPF }); g.setup([{ name: 'A' }, { name: 'B' }]); return g; };
 const a = make(), b = make();
 // in the mode both players have everything researched, so every weapon and building is tried
-if (LANG) for (const g of [a, b]) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH_ALL || G.TECH) p.tech[t.id] = 1; }
+if (LANG) for (const g of [a, b]) for (const p of g.players) if (p && p.type === G.PT.HUMAN) { p.tech = {}; for (const t of G.TECH) p.tech[t.id] = 1; if (g.eco) G.allLines(p.tech); }
 let r = 12345; const rnd = (n) => { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return r % n; };
 const both = (id, c) => { const x = a.exec(id, c), y = b.exec(id, c); if (x !== y) throw new Error('order answered differently: ' + JSON.stringify(c) + ' ' + x + ' / ' + y); };
 let n = 0;

@@ -1873,10 +1873,10 @@
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
-        '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
+        '<div class="sinfo"><b>' + (game.eco && near.type === UT.SILO && near.cls === 1 ? 'Flugplatz' : G.UNAME[near.type]) + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
         goldLine(near) +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + levelTable(h, near) + (game.eco && G.Welt ? G.Welt.card(game, h, near) : '') + btns + '</div>';
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + (game.eco && G.Welt ? G.Welt.card(game, h, near) : '') + levelTable(h, near) + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -2039,8 +2039,7 @@
     { k: 'luft', name: 'Luft', br: ['Raketen', 'Atomwaffen', 'Luftwaffe'] },
     { k: 'meer', name: 'Meer', br: ['Marine'] }
   ];
-  const TCARDS2 = [{ k: 'geld', name: 'Wirtschaft', br: ['Wirtschaft'] }].concat(TCARDS);   // «Rework»: skills only, units get better under «Ausrüstung»
-  const cards = function () { return game && game.eco ? TCARDS2 : TCARDS; };
+  const cards = function () { return TCARDS; };
   // Plan 1, step 5 (15.12.2026): a name under every box (TSHORT), and under a locked one why; so the
   // columns are wider (NP) and the rows further apart (NLL: the name and reason under a box). Real
   // «or» pairs stand in one frame with «oder» between them; steps that do not belong together stand
@@ -2055,7 +2054,7 @@
   const NRG = 10;   // between two rows
   let treeW = 0;   // the widest tree of the four, so all four cards are as wide (showTech)
   function techCardTree(h, card, run, free) {
-    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : game.eco ? 440 : 772;   // «Rework»: five smaller cards; a phone: one card under the other, each as wide as the screen
+    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : 772;   // a phone: one card under the other, each as wide as the screen
     const units = [];
     for (const br of card.br) {
       const list = G.techList(game).filter(function (t) { return t.br === br; }), kids = {}, roots = [];
@@ -2199,7 +2198,6 @@
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(L.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
     s += uniBlock(h, unis);
-    if (game.eco) s += '<p class="notes">Hier lernst du Fähigkeiten für dein ganzes Reich. Bessere Jäger, Schiffe, Panzer und Raketen kaufst du unter <button type="button" class="btn ghost" data-act="we:open:aus">Ausrüstung</button></p>';
     // what runs: one step per university, the best university on the first (labRates)
     if (lab.length) {
       const rates = game.labRates(h);
@@ -2212,7 +2210,7 @@
     }
     // 16.12.2026: the queue, in order, each with a cross to take it out
     if (h.queue && h.queue.length) {
-      s += '<div class="tqueue"><small>Warteschlange (Rechtsklick auf ein Kästchen, am Handy lange drücken):</small><ol>' + h.queue.map(function (id) {
+      s += '<div class="tqueue"><small>Warteschlange' + (game.eco ? '' : ' (Rechtsklick auf ein Kästchen, am Handy lange drücken)') + ':</small><ol>' + h.queue.map(function (id) {
         const t = G.TECH_BY[id], why = game.techWhy(h, id);
         return '<li><button type="button" class="tname" data-act="tsel:' + id + '">' + svg((TSHORT[id] || ['', 'flask'])[1], 14) + '<b>' + esc(t.name) + '</b>' + (why && why.indexOf('Braucht') !== 0 ? '<small>' + esc(why) + '</small>' : '') + '</button>' +
           '<button type="button" class="tunq" data-act="tunq:' + id + '" aria-label="' + esc(t.name) + ' aus der Warteschlange nehmen">×</button></li>';
@@ -2224,6 +2222,7 @@
       s += '</div></div>'; }
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
+    if (game.eco) s += G.Welt.board(game, h); else {   // «Rework»: lines of levels instead of the tree (src/07e_welt.js)
     treeW = 0;
     const trees = cards().map(function (c) { return techCardTree(h, c, run, free); });
     s += '<div class="nbody"><div class="ncards" style="--cw:' + (treeW + 30) + 'px">' + cards().map(function (c, i) {
@@ -2233,6 +2232,7 @@
     }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
     s += '<div class="tlegend"><span class="nk done">✓ erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk lock">' + svg('lock', 11) + ' gesperrt: Zeit oder fehlende Forschung</span><span class="nor">… oder …</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    }
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {
       if (s !== techHtml) {
@@ -4306,7 +4306,7 @@
     requestAnimationFrame(frame);
     G.bgTimer(bgStep, 100);
     G.ui = {
-      begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
+      begin: begin, openModal: openModal, closeModal: closeModal, showTech: showTech, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }

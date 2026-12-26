@@ -4307,7 +4307,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!p.alive || p.techAll) continue;
       p.techAll = 1;
       const tech = p.tech || (p.tech = {});
-      for (const t of this.eco ? G.TECH_ALL : G.TECH) tech[t.id] = 1;
+      for (const t of G.TECH) tech[t.id] = 1;
+      if (this.eco) G.allLines(tech);
       if (p.lab) p.lab.length = 0;
       for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
     }
@@ -4516,7 +4517,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'equip': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {
@@ -6423,6 +6424,26 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   }
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
+    {
+      n: 304, date: '26.12.2026', title: 'Rework: Forschung in klaren Linien, Modelle kaufen und umrüsten', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Kein Baum mehr: Jede Sache ist eine Linie mit bis zu 5 Stufen. Neue Modelle schaltest du in der Forschung frei, zum Beispiel vom F-4 bis zum F-47 oder von der Dreadnought bis zum Arsenalschiff. Kaufen musst du sie danach selber. Alte Flugzeuge rüstest du am Flugplatz um, alte Schiffe beim Hafen, Panzer in der Fabrik. Hier ist der F-16 schon erforscht: Klick auf deinen Flugplatz und rüste um.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 60000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 8], [UT.PORT, 120, 43, 5], [UT.FACTORY, 80, 26, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.CITY, 200, 180, 4]] }],
+      allow: ALL, quest: none, cam: [150, 60, 4],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = p.units.find(G.isField), c = p.units.find(function (u) { return u.type === UT.CITY; }); p.tech = {}; c.uni = 1; g.langEarly = 9000;
+        g.hangar(f)[UT.FIGHTER] = 3; f.amk = { 26: 1 }; g.techDone(p, 'Ljaeger2'); g.techDone(p, 'Lzerst2'); g.build(p, UT.WARSHIP, 60 * g.W + 120, 0); g.research(p, 'Ljaeger3', -1);
+      }]]
+    },
+    {
+      n: 303, date: '26.12.2026', title: 'Rework: Du bestimmst, was eine Fabrik herstellt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Klick auf eine Fabrik und wähle ihr Produkt: den Rohstoff ihres Gebiets, einfache Waren, Autos aus Stahl, Geräte aus Elektronik, Kunststoff aus Öl oder Panzer. Was sich lohnt, hängt davon ab, welche Rohstoffe du hast und was der Rest der Welt macht. Je mehr du von einem Produkt machst, desto bekannter wird deine Marke. Höhere Fabriken machen bessere Produkte, zum Beispiel Sportwagen. Hier macht links eine Fabrik Stahl und die andere daraus Autos.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[80, 60, 'eisen', 3], [220, 60, 'kupfer', 2]],
+      me: { x: 150, y: 80, box: [0, 0, 300, 180], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 80, 8], [UT.FACTORY, 84, 62, 8], [UT.FACTORY, 130, 96, 7], [UT.CITY, 200, 100, 5]] },
+      foes: [], allow: ALL, quest: none, cam: [140, 80, 5],
+      events: [[1, function (Q) { const f = Q.me.units.filter(function (u) { return u.type === UT.FACTORY; }); Q.me.st = { oel: 0, stahl: 900000, elek: 0 }; Q.me.brand = { auto: 13e6 }; Q.g.setProd(Q.me, f[1].id, 'auto'); }]]
+    },
     {
       n: 301, date: '26.12.2026', title: 'Rework: Klare Farben, saubere Front, Ausrufezeichen am richtigen Ort', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Die Länder haben jetzt auf jeder Zoomstufe dieselbe Farbe: Zoom einmal von ganz weit bis ganz nah. Die Front rückt gleichmässig vor und springt nicht mehr zurück. Und das rote Ausrufezeichen steht genau dort, wo der Gegner bei dir einbricht. Hier greift Varnholm von rechts an.',
@@ -8957,7 +8978,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const reach = this.lang && type !== undefined ? this.weaponReach(type, p) : Infinity, r2 = reach * reach;
     let best = null, bd = Infinity, any = false, far = false;
     for (const u of p.units) {
-      if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
+      if (u.type === UT.WARSHIP ? !(this.lang && u.cls === 2 && u.ready && this.subCan(p, type, u)) : (u.type !== UT.SILO || !u.built || u.cls)) continue;   // an airfield (class 1) is no silo; «Langes Spiel»: a missile submarine is one
       any = true;
       let free = !u.arm;
       if (free) { free = false; for (let i = 0; i < u.ready.length; i++) if (u.ready[i] <= T) free = true; }
@@ -8985,7 +9006,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
       const host = this.owner[tile] !== p.id && this.lang ? this.baseHost(p, tile, type) : null;
       if (this.lang && p.type === PT.HUMAN && type === UT.SAM && this.techFor(UT.SAM, cls) && !this.has(p, this.techFor(UT.SAM, cls))) {   // air defences need none (28.11.2026), the radar does
- res.why = 'Braucht Forschung: ' + G.TECH_BY[this.techFor(UT.SAM, cls)].name; return res; }
+ res.why = 'Braucht Forschung: ' + (this.eco ? G.needName(this, this.techFor(UT.SAM, cls)) : G.TECH_BY[this.techFor(UT.SAM, cls)].name); return res; }
       if (this.owner[tile] !== p.id && !host) { res.why = this.lang && this.owner[tile] && p.allies.has(this.owner[tile]) ? this.baseWhy(p, tile, type) : 'Nur auf eigenem Gebiet'; return res; }
       res.base = host;
       if (this.zell && !this.cellsHeld(tile)) { res.why = 'Zu nah an der Grenze'; return res; }   // plan 5: not a cell before the border
@@ -9059,7 +9080,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     } else if (type === UT.WARSHIP) {
       u = this.newUnit(type, p, c.port.water);
       if (c.stored) c.port.store[cls]--;
-      u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
+      u.cls = cls; if (this.eco) u.mk = this.bestMk(p, type, cls); u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
       if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
       if (this.eco && cls === 3) this.hangar(u)[UT.FIGHTER] = c.stored ? 0 : 2;   // a new carrier comes with two fighters
       this.addUnit(u);
@@ -9661,7 +9682,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // only counts while it is inside the patrol area, so the ship is not lured away from its post.
     if ((T + u.id) % 5 === 0 && C.range) {
       let best = null, bs = Infinity, home;
-      const rr = C.range * this.S * this.reach * (this.lang && u.cls === 1 && this.has(p, 'bs3') ? 1.3 : 1), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
+      const rr = C.range * this.S * this.reach * (this.lang && u.cls === 1 ? this.eco ? this.mkMul(u, 'reach') : this.has(p, 'bs3') ? 1.3 : 1 : 1), r2 = rr * rr, p2 = R.warPatrol * R.warPatrol, pcx = u.patrol % W, pcy = (u.patrol / W) | 0;
       // only the ships near this one (a grid of the sea, see seaNear), in the order of
       // this.units as before, so every device still picks the same target
       for (const v of this.seaNear(u.x, u.y, rr)) {
@@ -9670,7 +9691,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
         if (v.safeUntil > T || v.docked) continue;   // just changed hands, or under repair at the quay
         if (!this.hostile(v.owner, p)) continue;   // «Langes Spiel»: only at war (src/04c_lang.js)
         if (ty === UT.WARSHIP && v.cls === 2 && !this.subSeen(v, p)) continue;   // «Langes Spiel»: a submarine nobody has found
-        if (C.sub && ty !== UT.TRADE && !this.has(p, 'ubsonar')) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
+        if (C.sub && ty !== UT.TRADE && !(this.eco ? this.can(u, 'ubsonar') : this.has(p, 'ubsonar'))) continue;   // a submarine takes only merchants until U-Boot-Sonar (28.11.2026)
         if (C.sub && ty === UT.TRANSPORT) continue;
         if (ty === UT.TRANSPORT) { const q = v.tid ? this.players[v.tid] : null; if (!q || (q !== p && !this.friendly(p, q))) continue; }
         if (ty === UT.TRADE) {
@@ -9701,7 +9722,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is
-      s.dmg = heavy * C.dmg * (this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      s.dmg = heavy * C.dmg * (this.eco ? this.mkMul(u, 'dmg') : this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
       if (this.rework) tg.inc = (tg.inc || 0) + s.dmg;
       this.addUnit(s);
       this.fx.push({ k: 'muzzle', x: u.x, y: u.y, tx: tg.x, ty: tg.y, ship: u });
@@ -10953,7 +10974,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // Why p may not fire this weapon now ('' if he may): nuclear weapons only late in the game.
   Game.prototype.weaponWhy = function (p, type) {
     const need = this.techFor(type, 0);
-    if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + G.TECH_BY[need].name;
+    if (need && p.type === PT.HUMAN && !this.has(p, need)) return 'Braucht Forschung: ' + (this.eco ? G.needName(this, need) : G.TECH_BY[need].name);
     const from = G.LANG.nukeFrom[type === UT.STEALTH ? UT.ATOM : type];
     if (from && this.ticks - this.playStart + this.langEarly < from) return G.UNAME[type].replace('\u00AD', '') + ' erst ab Minute ' + Math.round(from / 600);
     return '';
@@ -11412,7 +11433,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id], tech = p.tech || (p.tech = {});
     tech[id] = 1;
-    if (t.or) for (const o of this.eco ? G.TECH_ALL : G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
+    if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
     if (p.lab) for (let i = p.lab.length - 1; i >= 0; i--) if (p.lab[i].id === id) p.lab.splice(i, 1);
     if (p === this.human) this.say('Erforscht: ' + t.name, 'good');
     if (t.id === 'auf2' || t.id === 'abw2' || t.id === 'abw3a') for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
@@ -11580,7 +11601,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // Order: a university (the free one, or the one asked for) works on id.
   Game.prototype.research = function (p, id, tile) {
-    const why = this.techWhy(p, id) || (this.eco && G.isEquip(id) ? 'Gehört zur Ausrüstung' : '');
+    const why = this.techWhy(p, id);
     if (why) return why;
     if (TECH[id].gold) {
       if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
@@ -11604,7 +11625,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   Game.prototype.queueWhy = function (p, id) {
     const t = TECH[id], q = p.queue || [], lab = p.lab || [];
     const inLab = function (k) { for (const r of lab) if (r.id === k) return true; return false; };
-    if (!t || (t.re && !this.eco) || (this.eco && G.isEquip(id))) return 'Gibt es nicht';
+    if (!t || (t.re && !this.eco) || (this.eco && !t.line)) return 'Gibt es nicht';
     if (this.has(p, id)) return 'Schon erforscht';
     if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
     if (inLab(id)) return 'Wird schon erforscht';
@@ -11726,7 +11747,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const L = G.LANG;
     // the little maps (campaign, «Änderungen») last a few minutes: there a nation holds what is open
     if (this.lv && !this.lv.def.natStages) {
-      for (const t of G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
+      for (const t of this.eco ? G.TECH_ECO : G.TECH) if (!this.techWhy(p, t.id)) this.techDone(p, t.id);
       return;
     }
     if ((((this.ticks / 10) | 0) + p.id) % 10) return;   // every 10 s
@@ -11794,7 +11815,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       p.occLv = lv;
       p.weary = p.tiles > 0 ? Math.min(L.wearyMax, L.weary * (p.occ | 0) / p.tiles) * (1 - this.langLate()) : 0;
       let n = 0;
-      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1) n++;
+      if (p.tech) for (const id in p.tech) if (p.tech[id] === 1 && (!this.eco || (TECH[id] && TECH[id].line))) n++;
       p.techN = n;
     }
   };
@@ -11876,6 +11897,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const u = this.newUnit(type, p, field.tile);
     u.sx = u.x; u.sy = u.y; u.dx = tx; u.dy = ty; u.dist = Math.max(1, Math.hypot(tx - u.sx, ty - u.sy));
     u.prog = 0; u.speed = this.R.nukeSpeed * (this.eco ? G.WELT.speed : G.LANG.planeSpeed)[type] * this.planeMul(p, type); u.tid = this.owner[ty * this.W + tx]; u.sam = false; u.delay = 0;
+    if (this.eco) { u.mk = this.fieldMk(field, type); u.speed *= this.mkMul(u, 'speed'); }
     u.home = field.id; u.leg = 0; u.hp = type === UT.STEALTH && !this.eco ? G.LANG.stealthHp : 0;
     return u;
   };
@@ -11917,7 +11939,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.eco ? this.mkMul(u, 'bomb') : this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
   };
@@ -12183,7 +12205,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const v of this.seaNear(px, py, rr)) {
       if (!v.active || v.owner === p || v.docked || v.safeUntil > T || map.wcomp[v.tile] !== comp || !this.hostile(v.owner, p)) continue;
       const d = (v.x - px) * (v.x - px) + (v.y - py) * (v.y - py); if (d >= bs) continue;
-      if (v.type === UT.WARSHIP) { if ((v.cls === 2 && !this.subSeen(v, p)) || (C.sub && !this.has(p, 'ubsonar'))) continue; }
+      if (v.type === UT.WARSHIP) { if ((v.cls === 2 && !this.subSeen(v, p)) || (C.sub && !(this.eco ? this.can(u, 'ubsonar') : this.has(p, 'ubsonar')))) continue; }
       else if (v.type === UT.TRADE) {
         if ((!C.capture && !C.sub) || v.captured || !v.path || d > p2 || this.friendly(v.dstPort.owner, p)) continue;
         if (home === undefined) home = this.portNear(p, u.tile); if (!home) continue;
@@ -12260,6 +12282,10 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // asked from inside loops over seaNear's shared list.)
   Game.prototype.sonarNear = function (p, x, y, r) {
     if (!p) return false;
+    if (this.eco) {
+      for (const w of p.units) if (w.type === UT.WARSHIP && ((!w.cls && w.mk > 1) || (w.cls === 2 && w.mk > 2)) && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r * r) return true;
+      return false;
+    }
     const r2 = r * r, dd = this.has(p, 'sonar'), subs = this.has(p, 'ubsonar');   // with U-Boot-Sonar own submarines listen too
     if (!dd && !subs) return false;
     for (const w of p.units) if (w.type === UT.WARSHIP && ((dd && !w.cls) || (subs && w.cls === 2)) && (w.x - x) * (w.x - x) + (w.y - y) * (w.y - y) <= r2) return true;
@@ -12267,7 +12293,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   Game.prototype.subSeen = function (v, p) {
     if (!this.lang || v.cls !== 2 || !p || p === v.owner || this.friendly(p, v.owner) || v.shown > this.ticks) return true;
-    return this.sonarNear(p, v.x, v.y, G.LANG.sonarR * this.S * this.reach * (this.has(v.owner, 'ub2') ? G.LANG.subQuiet : 1));
+    return this.sonarNear(p, v.x, v.y, G.LANG.sonarR * this.S * this.reach * ((this.eco ? this.can(v, 'ub2') : this.has(v.owner, 'ub2')) ? G.LANG.subQuiet : 1));
   };
   Game.prototype.mineSeen = function (v, p) {
     return !p || p === v.owner || this.friendly(p, v.owner) || this.sonarNear(p, v.x, v.y, G.LANG.mineClear * this.S);
@@ -12291,7 +12317,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const v of this.seaNear(u.x, u.y, Math.max(hit, clr))) {
       if (!v.active || !this.hostile(v.owner, p)) continue;   // a mine goes off only under an enemy at war
       const d2 = (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y);
-      if (v.type === UT.WARSHIP && !v.cls && d2 <= clr * clr && this.has(v.owner, 'sonar')) {
+      if (v.type === UT.WARSHIP && !v.cls && d2 <= clr * clr && (this.eco ? this.can(v, 'sonar') : this.has(v.owner, 'sonar'))) {
         this.removeUnit(u);
         if (v.owner === h) this.say('Seemine von ' + p.name + ' geräumt', 'good');
         return;
@@ -12313,7 +12339,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!this.nukes.length || (this.ticks + u.id) % (big ? G.LANG.flakEvery : 10) || (!big && !this.has(u.owner, 'mar4') && !this.eco)) return;
     const r = (big ? G.LANG.flakR : G.SHIP_CLASS[0].range) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.has(u.owner, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.can(u, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
       if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
       this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });
@@ -24839,10 +24865,10 @@ void main() {
       if (game.lang && near.type === UT.CITY) btns += near.shelter ? '<div class="uprow"><small>Schutzräume: halb so viele Tote, halb so viele verlorene Stufen bei einem Treffer</small></div>' : '<div class="uprow"><button class="upbtn" type="button" data-shelter="1"' + (rich || h.gold >= G.LANG.shelterCost ? '' : ' disabled') + '><span>Schutzräume</span>' + coin(G.LANG.shelterCost) + '</button></div>';
       const vt = near.type === UT.SAM && near.cls ? (near.cls === 2 ? RADAR : ABM) : near.type === UT.SILO && near.cls ? 3.5 : near.type;
       html += '<div class="scard"><div class="shead"><span class="ic big">' + svg(BUILD.find(function (b) { return b.t === vt; }).icon, PIX ? 40 : 30) + '</span>' +
-        '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
+        '<div class="sinfo"><b>' + (game.eco && near.type === UT.SILO && near.cls === 1 ? 'Flugplatz' : G.UNAME[near.type]) + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
         goldLine(near) +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + levelTable(h, near) + (game.eco && G.Welt ? G.Welt.card(game, h, near) : '') + btns + '</div>';
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + (game.eco && G.Welt ? G.Welt.card(game, h, near) : '') + levelTable(h, near) + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -25005,8 +25031,7 @@ void main() {
     { k: 'luft', name: 'Luft', br: ['Raketen', 'Atomwaffen', 'Luftwaffe'] },
     { k: 'meer', name: 'Meer', br: ['Marine'] }
   ];
-  const TCARDS2 = [{ k: 'geld', name: 'Wirtschaft', br: ['Wirtschaft'] }].concat(TCARDS);   // «Rework»: skills only, units get better under «Ausrüstung»
-  const cards = function () { return game && game.eco ? TCARDS2 : TCARDS; };
+  const cards = function () { return TCARDS; };
   // Plan 1, step 5 (15.12.2026): a name under every box (TSHORT), and under a locked one why; so the
   // columns are wider (NP) and the rows further apart (NLL: the name and reason under a box). Real
   // «or» pairs stand in one frame with «oder» between them; steps that do not belong together stand
@@ -25021,7 +25046,7 @@ void main() {
   const NRG = 10;   // between two rows
   let treeW = 0;   // the widest tree of the four, so all four cards are as wide (showTech)
   function techCardTree(h, card, run, free) {
-    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : game.eco ? 440 : 772;   // «Rework»: five smaller cards; a phone: one card under the other, each as wide as the screen
+    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : 772;   // a phone: one card under the other, each as wide as the screen
     const units = [];
     for (const br of card.br) {
       const list = G.techList(game).filter(function (t) { return t.br === br; }), kids = {}, roots = [];
@@ -25165,7 +25190,6 @@ void main() {
       '<span><b>' + unis + '</b> ' + (unis === 1 ? 'Uni' : 'Unis') + '</span>' +
       (nextTier >= 0 ? '<span>Stufe <b>' + (nextTier + 1) + '</b> ab Minute ' + Math.round(L.tierFrom[nextTier] / 600) + '</span>' : '') + '</div></div>';
     s += uniBlock(h, unis);
-    if (game.eco) s += '<p class="notes">Hier lernst du Fähigkeiten für dein ganzes Reich. Bessere Jäger, Schiffe, Panzer und Raketen kaufst du unter <button type="button" class="btn ghost" data-act="we:open:aus">Ausrüstung</button></p>';
     // what runs: one step per university, the best university on the first (labRates)
     if (lab.length) {
       const rates = game.labRates(h);
@@ -25178,7 +25202,7 @@ void main() {
     }
     // 16.12.2026: the queue, in order, each with a cross to take it out
     if (h.queue && h.queue.length) {
-      s += '<div class="tqueue"><small>Warteschlange (Rechtsklick auf ein Kästchen, am Handy lange drücken):</small><ol>' + h.queue.map(function (id) {
+      s += '<div class="tqueue"><small>Warteschlange' + (game.eco ? '' : ' (Rechtsklick auf ein Kästchen, am Handy lange drücken)') + ':</small><ol>' + h.queue.map(function (id) {
         const t = G.TECH_BY[id], why = game.techWhy(h, id);
         return '<li><button type="button" class="tname" data-act="tsel:' + id + '">' + svg((TSHORT[id] || ['', 'flask'])[1], 14) + '<b>' + esc(t.name) + '</b>' + (why && why.indexOf('Braucht') !== 0 ? '<small>' + esc(why) + '</small>' : '') + '</button>' +
           '<button type="button" class="tunq" data-act="tunq:' + id + '" aria-label="' + esc(t.name) + ' aus der Warteschlange nehmen">×</button></li>';
@@ -25190,6 +25214,7 @@ void main() {
       s += '</div></div>'; }
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
+    if (game.eco) s += G.Welt.board(game, h); else {   // «Rework»: lines of levels instead of the tree (src/07e_welt.js)
     treeW = 0;
     const trees = cards().map(function (c) { return techCardTree(h, c, run, free); });
     s += '<div class="nbody"><div class="ncards" style="--cw:' + (treeW + 30) + 'px">' + cards().map(function (c, i) {
@@ -25199,6 +25224,7 @@ void main() {
     }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
     s += '<div class="tlegend"><span class="nk done">✓ erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk lock">' + svg('lock', 11) + ' gesperrt: Zeit oder fehlende Forschung</span><span class="nor">… oder …</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
+    }
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {
       if (s !== techHtml) {
@@ -27272,7 +27298,7 @@ void main() {
     requestAnimationFrame(frame);
     G.bgTimer(bgStep, 100);
     G.ui = {
-      begin: begin, openModal: openModal, closeModal: closeModal, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
+      begin: begin, openModal: openModal, closeModal: closeModal, showTech: showTech, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }

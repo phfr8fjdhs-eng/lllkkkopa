@@ -7,7 +7,7 @@
 //   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
 const G = globalThis.G, UT = G.UT, PT = G.PT;
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 const MIN = +(process.argv[2] || 60), SEED = +(process.argv[3] || 7), BOTS = +(process.argv[4] || 600);
@@ -121,7 +121,7 @@ async function gray(b64) {
     const show = nat.slice(0, 4); if (h.alive && !show.includes(h)) show.push(h);
     for (const p of show) {
       const s = st.get(p.id), loot = (p.lootTotal || 0) - s.loot, war = (p.warSum || 0) - s.war;
-      console.log(`      ${(p.name + (p === h ? ' *' : '')).slice(0, 18).padEnd(18)} ${pc(p.tiles)} % Gold ${M(p.gold).padStart(7)} | pro Min +${M(s.inc / span)} (Grund ${M(s.base / span)}, Beute ${M(loot / span)}, Handel ${M(s.trade / span)}, Bahn ${M(s.rail / span)}) −${M(s.out / span)} (Krieg ${M(war / span)}) | Truppen ${(p.troops / 1e4).toFixed(0)}K von ${(g.maxTroops(p) / 1e4).toFixed(0)}K | St ${p.cityLv} Fa ${p.cnt[UT.FACTORY]} Ha ${p.cnt[UT.PORT]} Schiffe ${p.cnt[UT.WARSHIP]} Forsch ${G.TECH.filter((t) => g.has(p, t.id)).length}`);
+      console.log(`      ${(p.name + (p === h ? ' *' : '')).slice(0, 18).padEnd(18)} ${pc(p.tiles)} % Gold ${M(p.gold).padStart(7)} | pro Min +${M(s.inc / span)} (Grund ${M(s.base / span)}, Beute ${M(loot / span)}, Handel ${M(s.trade / span)}, Bahn ${M(s.rail / span)}) −${M(s.out / span)} (Krieg ${M(war / span)}) | Truppen ${(p.troops / 1e4).toFixed(0)}K von ${(g.maxTroops(p) / 1e4).toFixed(0)}K | St ${p.cityLv} Fa ${p.cnt[UT.FACTORY]} Ha ${p.cnt[UT.PORT]} Schiffe ${p.cnt[UT.WARSHIP]} Forsch ${(g.eco ? G.TECH_ECO : G.TECH).filter((t) => g.has(p, t.id)).length}`);
     }
     if (g.eco) {   // «Rework»: income by kind (Mio a minute), stores, arms (src/04d_welt.js)
       const T5 = nat.map((p) => p.income * 60 / 1e6).sort((a, b) => a - b), q = (k) => (T5[Math.floor((T5.length - 1) * k)] || 0).toFixed(1);
