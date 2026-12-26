@@ -11,7 +11,7 @@
     top: [0.11, 0.24], topEra: [70, 86], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
-    arms: [0.1, 0.25, 0.45], war: 0.5, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
+    arms: [0.1, 0.25, 0.4], war: 0.45, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
     kw: 0.3,                           // war economy: when the war costs so much of the income
     block: 600,                        // ticks between two looks at the enemy's ports
     gift: 0.08,                        // what it sends a realm that holds out against the giant

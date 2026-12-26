@@ -225,13 +225,40 @@
   // by looking at random fields in the picture, so the cost does not grow with the map or the border
   const SPOTS = [], ROOM = 30;
   // what is fought with there: only what the two really have. Guns stand on the side of the one who owns them
-  const armed = function (g, a, b) { const K = ['shell', 'rifle', 'rifle', 'run', 'smoke']; if (a.tank >= 1) K.push('tank', 'tank', b.tank >= 1 ? 'duel' : 'atgm', b.tank >= 1 ? 'duel' : 'atgm'); for (const q of [a, b]) { const n = g.lineLv ? g.lineLv(q, 'artil') : 0, i = q === a ? 0 : 1; if (n >= 1) K.push('how' + i, 'how' + i); if (n >= 3) K.push('mlrs' + i, 'mlrs' + i); } return K; };
-  const LAST = { tank: 6500, smoke: 7000, shell: 3200, rifle: 3000, run: 3000, how: 9000, mlrs: 7500, duel: 7500, atgm: 5200 }, BIG = { tank: 1, how: 1, mlrs: 1, duel: 1 };   // how long each lasts, in ms; the big ones keep apart
+  const armed = function (g, a, b) { const K = ['shell', 'rifle', 'rifle', 'run', 'smoke']; if (a.tank >= 2) K.push('push', 'push', 'push'); if (a.tank >= 1) K.push('tank', b.tank >= 1 ? 'duel' : 'atgm', b.tank >= 1 ? 'duel' : 'atgm'); for (const q of [a, b]) { const n = g.lineLv ? g.lineLv(q, 'artil') : 0, i = q === a ? 0 : 1; if (n >= 1) K.push('how' + i, 'how' + i); if (n >= 3) K.push('mlrs' + i, 'mlrs' + i); } return K; };
+  const LAST = { tank: 6500, smoke: 7000, shell: 3200, rifle: 3000, run: 3000, how: 9000, mlrs: 7500, duel: 7500, atgm: 5200, push: 10500 }, BIG = { tank: 1, how: 1, mlrs: 1, duel: 1, push: 1 };   // how long each lasts, in ms; the big ones keep apart
   let fOf = null, seq = 1;
+  // what the fighting leaves on the ground for a while: craters and burnt out tanks. Never more than `most`, the oldest go first
+  const MARKS = [], AT = { z: 1, ox: 0, oy: 0, now: 0 }, most = 80, stays = 45000;
+  function mark(x, y, z, k, a) {   // at a place of the picture; the same hit asks for several frames
+    const X = (x - AT.ox) / AT.z, Y = (y - AT.oy) / AT.z;
+    for (const m of MARKS) if (m.k === k && AT.now - m.at < 700 && Math.abs(m.x - X) < 0.35 && Math.abs(m.y - Y) < 0.35) return;
+    if (MARKS.length >= most) MARKS.shift();
+    MARKS.push({ x: X, y: Y, r: z / AT.z, k: k, a: a || 0, at: AT.now, id: seq++ });
+  }
+  L.mark = mark;
+  function scars(ctx, cw, ch, now) {
+    for (let i = MARKS.length - 1; i >= 0; i--) {
+      const m = MARKS[i], k = (now - m.at) / stays; if (k >= 1 || k < 0) { MARKS.splice(i, 1); continue; }
+      const x = m.x * AT.z + AT.ox, y = m.y * AT.z + AT.oy, r = m.r * AT.z; if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
+      const f = Math.min(1, (1 - k) * 3) * within(k * 60, 0, 1);
+      if (m.k) {   // a wreck: burnt ground, a dark hull with its turret askew, a thread of smoke at first
+        soft(ctx, 'dark' + m.id % 3, x, y, r * 1.1, 0.5 * f); ctx.save(); ctx.translate(x, y); ctx.rotate(m.a); ctx.globalAlpha = 0.9 * f * L.k; ctx.fillStyle = '#26232b'; ctx.fillRect(-r * 0.62, -r * 0.4, r * 1.24, r * 0.8); ctx.fillStyle = '#3a343a'; ctx.fillRect(-r * 0.5, -r * 0.24, r * 0.95, r * 0.48); ctx.rotate(0.7); ctx.fillStyle = '#1b1920'; ctx.fillRect(-r * 0.26, -r * 0.24, r * 0.5, r * 0.48); ctx.fillRect(0, -r * 0.05, r * 0.95, r * 0.1); ctx.restore();
+        if (k < 0.4) for (let j = 0; j < 3; j++) { const v = (now / 3400 + j / 3 + m.id * 0.37) % 1; soft(ctx, 'dark' + j, x + v * r * 1.5, y - v * r * 1.9, r * (0.2 + 0.5 * v), 0.45 * f * (1 - k / 0.4) * Math.min(1, v * 5) * (1 - v)); }
+      } else { soft(ctx, 'dark' + m.id % 3, x, y, r, 0.5 * f); soft(ctx, 'dark' + (m.id + 1) % 3, x, y, r * 0.5, 0.55 * f); }
+    }
+  }
+  // a soldier from above: shadow, helmet in the colour of his country, his rifle
+  function trooper(ctx, X, Y, a, r, p, f) {
+    ctx.globalAlpha = 0.3 * f * L.k; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.arc(X + r * 0.7, Y + r * 0.8, r, 0, TAU); ctx.fill(); ctx.globalAlpha = f * L.k;
+    ctx.strokeStyle = '#23211f'; ctx.lineWidth = Math.max(1, r * 0.5); ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + Math.cos(a + 0.12) * r * 2.3, Y + Math.sin(a + 0.12) * r * 2.3); ctx.stroke();
+    ctx.fillStyle = '#4b5a37'; ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgb(' + p.r + ',' + p.g + ',' + p.b + ')'; ctx.beginPath(); ctx.arc(X, Y, r * 0.55, 0, TAU); ctx.fill();
+  }
   L.spots = SPOTS;
   L.front = function (ctx, g, z, ox, oy, cw, ch, now, dpr, U, seen) {   // U: as in the pictures of the buildings; men and tanks twice as large as theirs, so one sees them
-    if (fOf !== g) { fOf = g; SPOTS.length = 0; }
+    if (fOf !== g) { fOf = g; SPOTS.length = MARKS.length = 0; }
     if (L.k <= 0) { SPOTS.length = 0; return; }
+    AT.z = z; AT.ox = ox; AT.oy = oy; AT.now = now;
     const W = g.W, own = g.owner;
     if (g.phase === 'play' && SPOTS.length < ROOM && g.attacks.length) {
       const room = Math.min(ROOM, 10 + Math.round(cw * ch / 32000));
@@ -240,26 +267,27 @@
         const t = y * W + x, o = own[t]; if (!o) continue; let e = 0, nx = 0, ny = 0; for (const d of [[2, 0], [-2, 0], [0, 2], [0, -2]]) { const q = own[t + d[1] * W + d[0]]; if (q && q !== o && (!e || q === e)) { e = q; nx += d[0]; ny += d[1]; } } if (!e || (!nx && !ny)) continue;
         const at = g.attacks.find(function (a) { return a.active && a.tid && ((a.a.id === o && a.tid === e) || (a.a.id === e && a.tid === o)) && (!(a.goal >= 0 || a.spot >= 0) || a.cx === undefined || Math.hypot(a.cx - x, a.cy - y) < 24); }); if (!at || (seen && !seen(t))) continue;
         const mine = at.a.id === o, a = Math.atan2(ny, nx) + (mine ? 0 : Math.PI); const foe = g.players[at.tid] || at.a, KD = armed(g, at.a, foe); let k = KD[Math.floor(Math.random() * KD.length)], p = at.a, turn = 0; if (k.slice(0, 3) === 'how' || k.slice(0, 4) === 'mlrs') { if (k.slice(-1) === '1') { p = foe; turn = Math.PI; } k = k.slice(0, -1); }
-        const big = k === 'how' || k === 'mlrs' || k === 'duel'; if (big && SPOTS.filter(function (s) { return s.k === k; }).length > 2) k = 'shell';
-        const gun = k === 'how' || k === 'mlrs', A = a + turn, own0 = turn ? !mine : mine, back = gun ? (own0 ? 3.4 : 5) : !mine && (k === 'tank' || k === 'run' || k === 'duel' || k === 'atgm') ? 2 : 0, X = x + 0.5 - Math.cos(A) * back, Y = y + 0.5 - Math.sin(A) * back;   // (men, tanks and guns stand on their own side)
+        const big = k === 'how' || k === 'mlrs' || k === 'duel' || k === 'push'; if (big && SPOTS.filter(function (s) { return s.k === k; }).length > 2) k = 'shell';
+        const gun = k === 'how' || k === 'mlrs', A = a + turn, own0 = turn ? !mine : mine, back = gun ? (own0 ? 3.4 : 5) : !mine && (k === 'tank' || k === 'push' || k === 'run' || k === 'duel' || k === 'atgm') ? 2 : 0, X = x + 0.5 - Math.cos(A) * back, Y = y + 0.5 - Math.sin(A) * back;   // (men, tanks and guns stand on their own side)
         if (SPOTS.some(function (s) { return Math.hypot(s.x - X, s.y - Y) < (BIG[k] && BIG[s.k] ? 5 : 1.6); })) continue;
         if (gun && own[Math.floor(Y) * W + Math.floor(X)] !== p.id) continue;
         SPOTS.push({ x: X, y: Y, a: A, k: k, at: now + Math.random() * 700, T: LAST[k], p: p, q: foe, id: seq++ });
       }
     }
-    if (!SPOTS.length) return;
+    if (!SPOTS.length && !MARKS.length) return;
     const a0 = ctx.globalAlpha, s0 = ctx.imageSmoothingEnabled; G.Real.soften(); ctx.imageSmoothingEnabled = true;
+    scars(ctx, cw, ch, now);
     for (let i = SPOTS.length - 1; i >= 0; i--) {
       const s = SPOTS[i], t = (now - s.at) / 1000, k = (now - s.at) / s.T; if (k >= 1) { SPOTS.splice(i, 1); continue; } if (k < 0) continue;
       const x = s.x * z + ox, y = s.y * z + oy; if (x < -60 || y < -60 || x > cw + 60 || y > ch + 60) { SPOTS.splice(i, 1); continue; }
       s.px = z; s.g = g; if (BIG[s.k] && !s.lost && own[Math.floor(s.y) * W + Math.floor(s.x)] !== s.p.id) { s.lost = 1; s.T = Math.min(s.T, now - s.at + 700); }   // overrun: it is gone
-      SPOT[s.k](ctx, s, x, y, Math.max(9, 17 * U), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
+      SPOT[s.k](ctx, s, x, y, Math.max(10, 21 * U), t, k, within(Math.min(k * 6, (1 - k) * 5), 0, 1), dpr, now); ctx.globalAlpha = a0;
     }
     ctx.imageSmoothingEnabled = s0;
   };
   const SPOT = {
     shell: function (ctx, s, x, y, z0, t, k, f) { const z = z0 * 1.35;   // earth thrown up, dust that drifts off, a crater that fades
-      soft(ctx, 'dark' + s.id % 3, x, y, z * 0.6, 0.55 * within(t * 4, 0, 1) * (1 - k)); if (t < 0.14) soft(ctx, 'flash', x, y, z * 1.1, 1 - t / 0.14); if (t < 0.4) soft(ctx, 'fire1', x, y, z * 0.55, 1 - t / 0.4);
+      if (t > 0.1 && !s.md) { s.md = 1; mark(x, y, z * 0.5); } if (t < 0.14) soft(ctx, 'flash', x, y, z * 1.1, 1 - t / 0.14); if (t < 0.4) soft(ctx, 'fire1', x, y, z * 0.55, 1 - t / 0.4);
       const e = 1 - Math.pow(1 - within(t / 1.4, 0, 1), 2); for (let i = 0; i < 4; i++) { const w = rnd(i, s.id) * TAU; soft(ctx, 'grey' + i % 3, x + Math.cos(w) * z * 0.7 * e + t * z * 0.12, y + Math.sin(w) * z * 0.5 * e - e * z * 0.5, z * (0.3 + 0.65 * e), 0.6 * within(t * 5, 0, 1) * Math.pow(1 - within(t / 2.4, 0, 1), 1.4)); }
       if (t < 0.9) { ctx.fillStyle = '#6b5338'; ctx.globalAlpha = L.k; const q = Math.max(1.2, z * 0.13), v = t / 0.9; for (let i = 0; i < 9; i++) { const w = rnd(s.id, i) * TAU, d = z * (0.5 + 1.1 * rnd(i, s.id)) * v; ctx.fillRect(x + Math.cos(w) * d, y + Math.sin(w) * d - 4 * v * (1 - v) * z * 1.1, q, q); } }
     },
@@ -269,7 +297,7 @@
     },
     run: function (ctx, s, x, y, z, t, k, f) {   // a squad runs forward, one after the other
       const c = Math.cos(s.a), si = Math.sin(s.a), r = Math.max(1, z * 0.1);
-      for (let i = 0; i < 6; i++) { const v = ease(within((t - i * 0.16) / 2, 0, 1)), d = (-1.9 + 2.4 * v) * z, o = (i - 2.5) * z * 0.34 + Math.sin(t * 3 + i) * z * 0.05, X = x + c * d - si * o, Y = y + si * d + c * o; ctx.globalAlpha = 0.3 * f * L.k; ctx.fillStyle = '#1c183e'; ctx.beginPath(); ctx.arc(X + r * 0.7, Y + r * 0.8, r, 0, TAU); ctx.fill(); ctx.globalAlpha = f * L.k; ctx.fillStyle = '#4b5a37'; ctx.beginPath(); ctx.arc(X, Y, r, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgb(' + s.p.r + ',' + s.p.g + ',' + s.p.b + ')'; ctx.beginPath(); ctx.arc(X, Y, r * 0.55, 0, TAU); ctx.fill(); }
+      for (let i = 0; i < 6; i++) { const v = ease(within((t - i * 0.16) / 2, 0, 1)), d = (-1.9 + 2.4 * v) * z, o = (i - 2.5) * z * 0.34 + Math.sin(t * 3 + i) * z * 0.05, X = x + c * d - si * o, Y = y + si * d + c * o; trooper(ctx, X, Y, s.a, r, s.p, f); }
     },
     smoke: function (ctx, s, x, y, z, t, k, f) {   // something burns
       const w = 0.8 + 0.2 * Math.sin(t * 17); soft(ctx, 'glow', x, y, z * 0.9 * w, 0.4 * f); soft(ctx, 'fire' + s.id % 3, x, y, z * 0.38 * w, 0.9 * f); for (let i = 0; i < 5; i++) { const v = (t * 0.28 + i / 5) % 1; soft(ctx, 'dark' + i % 3, x + v * z * 1.9, y - v * z * 2.1, z * (0.28 + 0.75 * v), 0.6 * f * Math.min(1, v * 6) * (1 - v)); }
@@ -290,7 +318,7 @@
   }
   // one shell or rocket goes in: flash, earth, dust (h: seconds since)
   function hit(ctx, x, y, z, h, i) {
-    if (h < 0 || h > 1.6) return; if (h < 0.12) soft(ctx, 'flash', x, y, z * 0.9, 1); if (h < 0.35) soft(ctx, 'fire1', x, y, z * 0.5, 1 - h / 0.35); const e = 1 - Math.pow(1 - within(h / 0.8, 0, 1), 2);
+    if (h < 0 || h > 1.6) return; if (h < 0.1) mark(x, y, z * 0.36); if (h < 0.12) soft(ctx, 'flash', x, y, z * 0.9, 1); if (h < 0.35) soft(ctx, 'fire1', x, y, z * 0.5, 1 - h / 0.35); const e = 1 - Math.pow(1 - within(h / 0.8, 0, 1), 2);
     soft(ctx, 'dark' + i % 3, x, y, z * 0.4, 0.5 * (1 - h / 1.6)); soft(ctx, 'grey' + i % 3, x + h * z * 0.15, y - e * z * 0.55, z * (0.25 + 0.6 * e), 0.7 * (1 - h / 1.6)); soft(ctx, 'grey' + (i + 1) % 3, x - e * z * 0.4, y - e * z * 0.15, z * (0.2 + 0.4 * e), 0.5 * (1 - h / 1.6));
   }
   // guns behind the line: two howitzers fire in turn, kick back, the shells climb over the front and come down
@@ -316,13 +344,30 @@
       if (v >= 1) hit(ctx, tx, ty, z, h - 1.25, i);
     }
   };
+  // the point of an attack: a wedge of three tanks (five, if he has many) rolls over the line, men behind it, the tanks
+  // fire in turn, their tracks stay in the ground
+  const WEDGE = [[0, 0], [-1.9, -1.5], [-1.9, 1.5], [-3.8, -3], [-3.8, 3]];
+  SPOT.push = function (ctx, s, x, y, z, t, k, f, dpr) {
+    const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, n = s.p.tank >= 5 ? 5 : 3, go = function (q) { return (-4.2 + 7.4 * ease(within(q / 9.4, 0, 1))) * z; };
+    ctx.lineWidth = Math.max(1, z * 0.13); ctx.strokeStyle = '#3b2c22'; ctx.globalAlpha = 0.28 * f * L.k; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const w = WEDGE[i], d0 = go(0) + w[0] * z, d1 = go(t - i * 0.12) + (w[0] - 0.6) * z; for (const e of [-0.3, 0.3]) { const o = (w[1] + e) * z; ctx.moveTo(x + c * d0 - si * o, y + si * d0 + c * o); ctx.lineTo(x + c * d1 - si * o, y + si * d1 + c * o); } }
+    ctx.stroke();
+    for (let i = 0; i < 8; i++) { const d = go(t - 0.5 - 0.1 * (i % 3)) - (3.2 + 0.9 * (i >> 2) + 0.35 * rnd(i, s.id)) * z, o = ((i % 4) - 1.5) * z * 0.8 + Math.sin(t * 2.4 + i * 1.7) * z * 0.06; trooper(ctx, x + c * d - si * o, y + si * d + c * o, s.a, Math.max(1, z * 0.1), s.p, f); }
+    for (let i = n - 1; i >= 0; i--) {
+      const w = WEDGE[i], d = go(t - i * 0.12) + w[0] * z, o = w[1] * z, X = x + c * d - si * o, Y = y + si * d + c * o, tw = s.a + Math.sin(t * 0.7 + i * 2.1 + s.id) * 0.18, v0 = t < 8.6; let sh = 9; for (let j = 0; j < 3; j++) { const q = 1.6 + i * 0.75 + j * 2.6; if (t >= q) sh = t - q; }
+      if (v0) for (let j = 0; j < 2; j++) { const v = (t * 1.1 + j / 2 + i * 0.3) % 1; soft(ctx, 'grey' + j, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.4 * v), 0.32 * f * (1 - v)); }
+      const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0; ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
+      const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.16) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); } if (sh < 1) soft(ctx, 'white' + i % 3, mx + Math.cos(tw) * sh * z * 0.5, my + Math.sin(tw) * sh * z * 0.5, z * (0.2 + 0.45 * sh), 0.5 * f * (1 - sh));
+      if (sh > 0.25 && sh < 1.85) hit(ctx, mx + Math.cos(tw) * z * 3.6, my + Math.sin(tw) * z * 3.6, z * 0.8, sh - 0.25, i);
+    }
+  };
   // two tanks meet: they roll up, fire at each other, one is hit and burns
   SPOT.duel = function (ctx, s, x, y, z, t, k, f, dpr) {
     const RL = G.Rework, c = Math.cos(s.a), si = Math.sin(s.a), U = z * 0.115, lose = rnd(s.id, 3) < 0.5 ? 0 : 1, end = 4.7, mid = 2.4 * z, cx = x + c * mid, cy = y + si * mid;
     for (let i = 0; i < 2; i++) {
       const g1 = i ? -1 : 1, dead = i === lose && t > end, a = s.a + (i ? Math.PI : 0), e = -5.4 + 2.1 * ease(t / 1.8) + (dead || t < 5.2 || i === lose ? 0 : 1.4 * ease((t - 5.2) / 2)), o = (i ? 0.45 : -0.45) * z * ease(t / 2.4), X = cx + c * g1 * e * z - si * o, Y = cy + si * g1 * e * z + c * o, P = i ? s.q : s.p; let sh = 99; for (const q of i === lose ? [2.1, 3.7] : [2.9, end - 0.22]) if (t >= q) sh = t - q;
       if (t < 1.8) for (let j = 0; j < 3; j++) { const v = (t * 1.3 + j / 3) % 1; soft(ctx, 'grey' + j, X - Math.cos(a) * z * (0.8 + v), Y - Math.sin(a) * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.35 * f * (1 - v)); }
-      ctx.globalAlpha = f * L.k; const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0, tw = a + (dead ? 0.7 : 0.05 * Math.sin(t * 2 + i)); RL.thing(ctx, 'tankh', X, Y, a, 32, P, U, dpr); RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, P, U, dpr); ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = f * L.k; const r = sh < 0.3 ? (1 - sh / 0.3) * z * 0.16 : 0, tw = a + (dead ? 0.7 : 0.05 * Math.sin(t * 2 + i)); if (dead && k > 0.93 && !s.md) { s.md = 1; mark(X, Y, z, 1, a); } RL.thing(ctx, 'tankh', X, Y, a, 32, P, U, dpr); RL.thing(ctx, 'tankt', X - Math.cos(tw) * r, Y - Math.sin(tw) * r, tw, 32, P, U, dpr); ctx.imageSmoothingEnabled = true;
       if (dead) { const h = t - end, w = 0.8 + 0.2 * Math.sin(t * 19); if (h < 0.18) soft(ctx, 'flash', X, Y, z * 1.8, 1); if (h < 0.5) soft(ctx, 'fire2', X, Y, z * (0.8 + h), 1 - h / 0.5); soft(ctx, 'dark0', X, Y, z * 0.9, 0.75 * f); soft(ctx, 'glow', X, Y, z * 1.2 * w, 0.5 * f); soft(ctx, 'fire1', X, Y, z * 0.5 * w, 0.95 * f); for (let j = 0; j < 5; j++) { const v = (t * 0.35 + j / 5) % 1; if (v < h * 0.35) soft(ctx, 'dark' + j % 3, X + v * z * 1.7, Y - v * z * 2, z * (0.3 + 0.7 * v), 0.7 * f * (1 - v)); } }
       else if (sh < 1.1) { const mx = X + Math.cos(tw) * z * 1.45, my = Y + Math.sin(tw) * z * 1.45; if (sh < 0.14) { soft(ctx, 'flash', mx, my, z * 0.7, f); soft(ctx, 'fire0', mx, my, z * 0.4, f); ctx.globalAlpha = 0.9 * L.k; ctx.strokeStyle = '#fff0b0'; ctx.lineWidth = Math.max(1.2, z * 0.09); const q = sh / 0.14 * 4.4 * z; ctx.beginPath(); ctx.moveTo(mx + Math.cos(tw) * Math.max(0, q - z), my + Math.sin(tw) * Math.max(0, q - z)); ctx.lineTo(mx + Math.cos(tw) * q, my + Math.sin(tw) * q); ctx.stroke(); } for (let j = 0; j < 3; j++) soft(ctx, 'white' + j, mx + Math.cos(tw + j - 1) * sh * z * 0.6, my + Math.sin(tw + j - 1) * sh * z * 0.6, z * (0.2 + 0.4 * sh), 0.5 * f * (1 - sh / 1.1)); if (!(i !== lose && t > end - 0.3)) hit(ctx, X + Math.cos(a) * 5.2 * z, Y + Math.sin(a) * 5.2 * z + (i ? 1 : -1) * z * 0.9, z * 0.7, sh - 0.14, i); }
     }
@@ -334,6 +379,7 @@
     if (!dead) for (let j = 0; j < 3; j++) { const v = (t * 1.3 + j / 3) % 1; soft(ctx, 'grey' + j, X - c * z * (0.8 + v), Y - si * z * (0.8 + v), z * (0.2 + 0.35 * v), 0.35 * f * (1 - v)); }
     ctx.globalAlpha = f * L.k; RL.thing(ctx, 'tankh', X, Y, s.a, 32, s.p, U, dpr); RL.thing(ctx, 'tankt', X, Y, s.a + (dead ? 0.8 : 0.2 * Math.sin(t)), 32, s.p, U, dpr); ctx.imageSmoothingEnabled = true;
     const m = (t - 1.2) / (end - 1.2), at = function (q) { const w = Math.sin(q * 15) * z * 0.22 * (1 - q); return [bx + (X - bx) * q - si * w, by + (Y - by) * q + c * w]; }; if (m > 0 && m < 1.9) { for (let j = 0; j < 14; j++) { const q = j / 14; if (q > m) break; const p = at(q), age = m - q; soft(ctx, 'white' + j % 3, p[0], p[1], z * (0.12 + 0.2 * age), 0.6 * f * within(1.5 - age, 0, 1)); } if (m < 1) { const p = at(m); soft(ctx, 'glow', p[0], p[1], z * 0.5, 0.9); soft(ctx, 'fire0', p[0], p[1], z * 0.22, 1); } if (m < 0.12) soft(ctx, 'flash', bx, by, z * 0.6, 1); }
+    if (dead && k > 0.93 && !s.md) { s.md = 1; mark(X, Y, z, 1, s.a); }
     if (dead) { const h = t - end, w = 0.8 + 0.2 * Math.sin(t * 19); if (h < 0.18) soft(ctx, 'flash', X, Y, z * 1.8, 1); if (h < 0.5) soft(ctx, 'fire2', X, Y, z * (0.8 + h), 1 - h / 0.5); soft(ctx, 'dark0', X, Y, z * 0.9, 0.75 * f); soft(ctx, 'glow', X, Y, z * 1.2 * w, 0.5 * f); soft(ctx, 'fire1', X, Y, z * 0.5 * w, 0.95 * f); for (let j = 0; j < 5; j++) { const v = (t * 0.35 + j / 5) % 1; if (v < h * 0.35) soft(ctx, 'dark' + j % 3, X + v * z * 1.7, Y - v * z * 2, z * (0.3 + 0.7 * v), 0.7 * f * (1 - v)); } }
   };
   L.SPOT = SPOT;

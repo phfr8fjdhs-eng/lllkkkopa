@@ -8,13 +8,14 @@
   //   products  a factory makes what its owner picks (u.prod), out of the material he has; practice makes a brand
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within;
   const S_ = G.STUFEN = {
-    gold: [6e6, 40e6, 250e6, 1.2e9, 5e9],        // the price of a level by its tier, times the line's w
+    gold: [6e6, 40e6, 200e6, 750e6, 2.5e9],      // the price of a level by its tier, times the line's w
     refit: 1.1,                                    // refitting costs the difference between the two models x refit
     fab: 0.1, sea: 0.1, city: 0.08, room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
     need: 0.6, out: 1.9, brand: [60e6, 300e6, 1.5e9, 8e9, 40e9], brandUp: 0.06,
     prodLv: 2, fine: [6, 10], fineUp: 0.15,        // from which level a factory makes products; from which the finer ones, and what they add
+    nat: 0.25,                                     // a nation's share of the income for research
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
   };
@@ -289,6 +290,7 @@
   // what the units it has can use
   Game.prototype.ecoNationTech = function (p) {
     if ((((this.ticks / 10) | 0) + p.id) % 10) return;
+    p.techG = Math.min(Math.max(0, p.gold), (p.techG || 0) + (p.income || 0) * 10 * S_.nat);   // its budget for research: this much of the income, saved up
     const order = NAT[this.natKind(p)], sea = p.cnt[UT.PORT] > 0, need = this.needLine ? this.needLine(p) : {}; let best = null, bs = -1e9;
     for (const l of G.LINES) {
       if (l.br === 'See' && !sea) continue;
@@ -297,8 +299,8 @@
       const s = -10 * t.tier - 2.5 * order.indexOf(l.br) - ((p.id * 7 + l.steps.length * 3 + l.name.length) % 9) - 3 * t.w + (need[l.id] || 0);
       if (s > bs) { bs = s; best = t; }
     }
-    if (!best || p.gold < this.techGold(p, best.id) * 1.6) return;
-    this.techPay(p, best.id); this.techDone(p, best.id);
+    const c = best ? this.techGold(p, best.id) : 0; if (!best || p.techG < c || p.gold < c * 1.2) return;
+    p.techG -= c; this.techPay(p, best.id); this.techDone(p, best.id);
   };
   // the best product for each factory, looked at now and then; a change has to be worth it
   Game.prototype.aiProds = function (p) {
