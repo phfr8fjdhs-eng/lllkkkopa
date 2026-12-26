@@ -175,11 +175,19 @@
     }
     // (only tiles clearly worse than the job: 1.5 more in rank, so two tiles at the same distance from
     // the middle do not take each other's place frame after frame)
+    // («Rework», film of the weapons: right near on a device with little memory the middle tiles of the ring
+    // pushed out the near tiles in view, which then came again, and the ground jumped between sharp and
+    // coarse for good: while the map stands still a middle tile never takes the place of a near one in view; while it moves it
+    // may, the middle stage is what stands in at the edge then)
+    const still = S.rework && perf.now() - SHOW.mv > 300;
+    const near = function (c) { return still && job.lv > 0 && c.lv === 0 && c.pf === FRAME && c.pr < 50; };
     let free = 0;
-    for (const v of VICT) { if (v[0] <= jr + 1.5) break; if (v[2].cv && v[1] !== keyOf(job.lv, job.tx, job.ty)) free += v[2].bytes; }
+    for (const v of VICT) { if (v[0] <= jr + 1.5) break; if (v[2].cv && !near(v[2]) && v[1] !== keyOf(job.lv, job.tx, job.ty)) free += v[2].bytes; }
     if (used + job.need - free > cap) { PW.stats.denied++; if (t) t.deny = FRAME; return false; }
-    while (used + job.need > cap && VICT.length) {
-      const v = VICT.shift(), c = v[2];
+    for (let i = 0; used + job.need > cap && i < VICT.length;) {
+      const c = VICT[i][2];
+      if (near(c)) { i++; continue; }
+      const v = VICT.splice(i, 1)[0];
       if (!c.cv || v[1] === keyOf(job.lv, job.tx, job.ty) || CACHE.get(v[1]) !== c) continue;
       drop(v[1], c); used -= c.bytes;
     }
@@ -2005,7 +2013,7 @@ void main() {
   // the plain map. Then the whole view fades over at once (S.stageMs). Only when that takes longer than
   // S.wholeMs, or the limit of the tiles leaves no room (a large screen on a phone), the tiles come one
   // by one, from the mouse outwards, as before (at: since when this stage is waited for)
-  const SHOW = { lv: -1, ok: false, x: 0, y: 0, at: 0, ready: false, full: false, gap: 0 };
+  const SHOW = { mv: 0, lv: -1, ok: false, x: 0, y: 0, at: 0, ready: false, full: false, gap: 0 };
   // the landscape against the map of the normal game (13.12.2026): since when the zoom is at the far
   // stages (at), the stage shown before (from); the cross-fade is the opacity of the landscape's canvas
   const PLAIN = { lv: -1, at: -1e9, from: -1, op0: 1 };
@@ -2034,6 +2042,7 @@ void main() {
   function floorOf(v) {
     const cx = (v.vx0 + v.vx1) / 2, cy = (v.vy0 + v.vy1) / 2;
     if (SHOW.lv !== v.lv || Math.abs(cx - SHOW.x) > v.vx1 - v.vx0 || Math.abs(cy - SHOW.y) > v.vy1 - v.vy0) { SHOW.ok = SHOW.ready = SHOW.full = false; SHOW.at = perf.now(); }
+    if (SHOW.lv !== v.lv || SHOW.x !== cx || SHOW.y !== cy) SHOW.mv = perf.now();
     SHOW.lv = v.lv; SHOW.x = cx; SHOW.y = cy;
     // 13.12.2026 («three stages», «zooming builds about, it must be clean»): far, from S.plainLv up,
     // the map of the normal game (no landscape; the one shown before fades out over it, PLAIN). Nearer,

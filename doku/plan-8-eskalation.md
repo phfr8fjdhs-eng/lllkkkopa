@@ -100,6 +100,7 @@ Gearbeitet am 26.12.2026, Branch `claude/project-thread-wn8gbw`.
   4. **Schiffe schiessen auf Städte und Gebäude in Reichweite**, wenn sie Landziel-Raketen tragen: Schiff wählen, Ziel antippen. Die Flugabwehr kann alles abfangen.
   5. Selber entschieden: Immer nur ein Paar pro Flugplatz ist auf seinem Posten, das nächste löst es ab. Nationen spielen nach denselben Regeln, rüsten aber selten Schiffe für Landziele aus.
 - **Farbfehler: gefunden und behoben** (nur mit «Rework»). Baut ein anderes Land einen Verteidigungsposten, kam der Boden bei der Seite früher an als der Posten, und seine Grenze blieb falsch gefärbt. Unter Last dauerte das länger, darum fiel es nur dort auf. `test/waffen.js` prüft es (ohne den Fix 8 von 8 falsch, mit ihm 0). Im normalen Spiel gibt es den Fehler auch; dort bleibt er, weil ohne den Schalter alles gleich bleiben muss. `test/worker.js` kann darum unter Last weiter einzelne Felder melden.
+- **Boden sprang ganz nah zwischen scharf und grob** (Geräte mit wenig Speicher, nur mit «Rework» geändert): Die mittleren Kacheln am Rand verdrängten die scharfen im Bild, die danach neu gemacht wurden, immer wieder. Steht die Karte still, passiert das nicht mehr (`admit` in `src/06j_pixworld.js`). Beim schnellen Verschieben ganz nah kommt der Boden auf solchen Geräten weiter in Stücken nach.
 - **Absturz behoben:** Die Warnung «Zu wenig Truppen gegen …» stürzte ab, seit es sie gibt (`commitText`). Der Linter meldet solche Fehler jetzt (`no-use-before-define`).
 
 ## Lennos Text, wörtlich
