@@ -4733,7 +4733,7 @@
         u.vx = u.x; u.vy = u.y;
         continue;
       }
-      this.pose(g, u, alpha); if (RL && ty === UT.WARSHIP && !(u.cls === 2 && !subShown(g, u))) SPREAD.push(u);
+      this.pose(g, u, alpha); if (RL && !(ty === UT.WARSHIP && u.cls === 2 && !subShown(g, u))) SPREAD.push(u);
     }
     if (RL && G.Fahrt && SPREAD.length > 1) G.Fahrt.spread(g, SPREAD, function (u) { return RL.len(RL.kind(u), zz); }, z, now);   // no hull in another (src/06r_fahrt.js)
     SPREAD.length = 0;
@@ -4947,7 +4947,7 @@
   // size; shorter than 8 pixels there: a 3 × 2 dot in the owner's colour.
   // HULL: the ships drawn this frame; HB: where each hull ended up (for the target mark, kept per
   // ship so no object is made per frame).
-  const SPREAD = [];   // the warships in sight, for G.Fahrt.spread
+  const SPREAD = [];   // the ships in sight, for G.Fahrt.spread
   const HULL = new Set(), HB = new WeakMap(), SHIPS_ON = [], LOST = [];   // LOST: the ships that just went down, as they were shown (RL.shipBoom)
   // 25.12.2026: the ships of src/06m_real.js, each turned to its course; the southern ones on top
   View.prototype.drawHullsReal = function (ctx, g, z, ox, oy, zz, now) {
