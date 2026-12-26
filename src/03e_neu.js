@@ -228,6 +228,14 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 292, date: '26.12.2026', title: 'Langes Spiel: Häfen lohnen sich ab Stufe 2', lang: true, fog: false,
+      text: 'Schiffe fahren ab Hafenstufe 2 doppelt so weit (vorher erst ab Stufe 3) und ab Stufe 5 viermal so weit (vorher ab Stufe 8). Weite Fahrten bringen viel mehr Gold. Ein Hafen auf Stufe 1 macht nur kurze Wege. Drück 3 und fahr an die Küste: Dort steht, was ein Hafen bringt und ab welcher Stufe es mehr wird.',
+      map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
+      me: { x: 60, y: 45, box: [0, 0, 160, 170], troops: 300000, gold: 5000000, build: [[UT.CITY, 60, 40, 2], [UT.PORT, 120, 89, 2]] },
+      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 238, 89, 2]] }],
+      allow: ALL, quest: none, cam: [180, 80, 3.4], lock: true
+    },
+    {
       n: 291, date: '26.12.2026', title: 'Langes Spiel: Städte mit klaren Zahlen', lang: true, fog: false,
       text: 'Jede Stadtstufe bringt 50 000 Gold pro Minute (vorher 1800) und 6000 Truppen. Die Preise steigen gerade: Deine 10. Stufe kostet als Ausbau 1 Million, die 20. kostet 2 Millionen, eine neue Stadt ein Viertel mehr. Drück 1 und fahr über die Karte: Vor dem Bauen steht da, was das Gebäude bringt. Tippe auf eine Stadt für die Liste aller Stufen.',
       map: { w: 240, h: 160, seed: 991, shapes: [rect(8, 8, 232, 152)] },

@@ -1778,7 +1778,7 @@
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
       if (u.type === UT.FACTORY) return g.R.rail;
-      if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k) { if (u.level >= k.from) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
+      if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k, i) { if (u.level >= g.shipFrom(i)) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
       return 0;
     };
     const show = [];

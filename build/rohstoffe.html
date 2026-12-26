@@ -2282,6 +2282,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
+    hafenFrom: [1, 2, 5],   // port level of freighter, bulk carrier, container ship (G.HAFEN: 1, 3, 8)
     natFrom: [6000, 12000, 18000, 24000, 30000], natSpan: 3600,   // research of the nations: a stage every 10 minutes, its steps one by one over 6 (langNationTech)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
@@ -6414,6 +6415,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 292, date: '26.12.2026', title: 'Langes Spiel: Häfen lohnen sich ab Stufe 2', lang: true, fog: false,
+      text: 'Schiffe fahren ab Hafenstufe 2 doppelt so weit (vorher erst ab Stufe 3) und ab Stufe 5 viermal so weit (vorher ab Stufe 8). Weite Fahrten bringen viel mehr Gold. Ein Hafen auf Stufe 1 macht nur kurze Wege. Drück 3 und fahr an die Küste: Dort steht, was ein Hafen bringt und ab welcher Stufe es mehr wird.',
+      map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
+      me: { x: 60, y: 45, box: [0, 0, 160, 170], troops: 300000, gold: 5000000, build: [[UT.CITY, 60, 40, 2], [UT.PORT, 120, 89, 2]] },
+      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 238, 89, 2]] }],
+      allow: ALL, quest: none, cam: [180, 80, 3.4], lock: true
+    },
+    {
       n: 291, date: '26.12.2026', title: 'Langes Spiel: Städte mit klaren Zahlen', lang: true, fog: false,
       text: 'Jede Stadtstufe bringt 50 000 Gold pro Minute (vorher 1800) und 6000 Truppen. Die Preise steigen gerade: Deine 10. Stufe kostet als Ausbau 1 Million, die 20. kostet 2 Millionen, eine neue Stadt ein Viertel mehr. Drück 1 und fahr über die Karte: Vor dem Bauen steht da, was das Gebäude bringt. Tippe auf eine Stadt für die Liste aller Stufen.',
       map: { w: 240, h: 160, seed: 991, shapes: [rect(8, 8, 232, 152)] },
@@ -9223,11 +9232,14 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     loot: 0.5, trainShip: 2
   };
   Game.prototype.portRange = function (lv, kind) { return G.HAFEN.ships[kind || 0].range; };
+  // The port level from which class k sails. «Langes Spiel» (26.12.2026): sooner, since ships reach only half
+  // as far there and a port of level 1 or 2 found nobody worth the trip (G.LANG.hafenFrom).
+  Game.prototype.shipFrom = function (k) { return this.lang ? G.LANG.hafenFrom[k] : G.HAFEN.ships[k].from; };
   // The largest class a port of level lv can send: 0 freighter, 1 bulk carrier, 2 container ship.
   Game.prototype.shipTop = function (lv) {
     const S = G.HAFEN.ships;
     let k = 0;
-    while (k + 1 < S.length && lv >= S[k + 1].from) k++;
+    while (k + 1 < S.length && lv >= this.shipFrom(k + 1)) k++;
     return k;
   };
   // The class for a way of d tiles (OpenFront's): the smallest that reaches, at most `top`.
@@ -16565,7 +16577,7 @@ void main() {
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
       if (u.type === UT.FACTORY) return g.R.rail;
-      if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k) { if (u.level >= k.from) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
+      if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k, i) { if (u.level >= g.shipFrom(i)) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
       return 0;
     };
     const show = [];
@@ -22761,6 +22773,10 @@ void main() {
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
     if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT(G.LANG.cityTroops * lv) : 25 * lv + 'K');
+    if (type === UT.PORT && game.lang && game.hafen) {
+      const H = G.LANG.hafenFrom;
+      return lv >= H[2] ? 'Containerschiffe, fahren viermal so weit' : lv >= H[1] ? 'Grosse Frachter, fahren doppelt so weit (ab Stufe ' + H[2] + ' viermal)' : 'Kleine Frachter, nur kurze Wege (ab Stufe ' + H[1] + ' doppelt so weit)';
+    }
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -25046,6 +25062,11 @@ void main() {
     if (!(type === UT.FACTORY || type === UT.PORT || (type === UT.SILO && cls === 1))) return '';
     const one = levelGold(type, cls, tile, lv + 1, up);
     if (type === UT.FACTORY && one <= L.fabGold * 10 * (lv + 1)) return 'Ohne Stadt oder Hafen in der Nähe fast kein Gold';
+    // (a new port: say when the next level is what makes it pay)
+    if (type === UT.PORT && !up && game.hafen) {
+      const at = L.hafenFrom[1], big = levelGold(type, cls, tile, at);
+      if (big > one * 3) return (one ? 'ca. +' + fmt(one * 60) + ' Gold/min' : 'Noch kein Handel') + ', ab Stufe ' + at + ' ca. +' + fmt(big * 60);
+    }
     if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
     let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
     v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min (' + fmt(v) + '/s)';

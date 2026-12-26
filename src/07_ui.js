@@ -141,6 +141,10 @@
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
     if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT(G.LANG.cityTroops * lv) : 25 * lv + 'K');
+    if (type === UT.PORT && game.lang && game.hafen) {
+      const H = G.LANG.hafenFrom;
+      return lv >= H[2] ? 'Containerschiffe, fahren viermal so weit' : lv >= H[1] ? 'Grosse Frachter, fahren doppelt so weit (ab Stufe ' + H[2] + ' viermal)' : 'Kleine Frachter, nur kurze Wege (ab Stufe ' + H[1] + ' doppelt so weit)';
+    }
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
     if (type === UT.SILO) return lv === 1 ? '1 Rakete pro Ladung' : lv + ' Raketen pro Ladung';
@@ -2426,6 +2430,11 @@
     if (!(type === UT.FACTORY || type === UT.PORT || (type === UT.SILO && cls === 1))) return '';
     const one = levelGold(type, cls, tile, lv + 1, up);
     if (type === UT.FACTORY && one <= L.fabGold * 10 * (lv + 1)) return 'Ohne Stadt oder Hafen in der Nähe fast kein Gold';
+    // (a new port: say when the next level is what makes it pay)
+    if (type === UT.PORT && !up && game.hafen) {
+      const at = L.hafenFrom[1], big = levelGold(type, cls, tile, at);
+      if (big > one * 3) return (one ? 'ca. +' + fmt(one * 60) + ' Gold/min' : 'Noch kein Handel') + ', ab Stufe ' + at + ' ca. +' + fmt(big * 60);
+    }
     if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
     let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
     v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min (' + fmt(v) + '/s)';

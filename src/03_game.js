@@ -190,6 +190,7 @@
     allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
+    hafenFrom: [1, 2, 5],   // port level of freighter, bulk carrier, container ship (G.HAFEN: 1, 3, 8)
     natFrom: [6000, 12000, 18000, 24000, 30000], natSpan: 3600,   // research of the nations: a stage every 10 minutes, its steps one by one over 6 (langNationTech)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,

@@ -4,6 +4,12 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Häfen lohnen sich ab Stufe 2 (26.12.2026, Szene 292, Langes Spiel)
+Blackout: kleine Häfen bringen nichts, aber nicht schon Stufe 1 soll weit fahren, «überleg dir da etwas».
+- `G.LANG.hafenFrom` [1, 2, 5]: Massengutfrachter (doppelt so weit) ab Hafenstufe 2 statt 3, Containerschiffe (viermal so weit) ab 5 statt 8 (`shipFrom`, nur im Langen Spiel). Grund: Schiffe reichen dort nur halb so weit, und kurze Wege zahlen fast nichts.
+- Anzeige: Die Karte des Hafens sagt, wie weit seine Schiffe fahren und ab welcher Stufe weiter; vor dem Bauen steht dabei, wenn erst Stufe 2 viel bringt.
+- Gemessen (`test/lohnt.js`-Welt, 15 min, 3 Startwerte, Gold pro Minute): Partner in 330 Feldern Stufe 2 347K (vorher 0, bezahlt nach 1,1 min), Stufe 5 548K; Partner in 650 Feldern Stufe 5 1,19 Mio. (vorher 0, bezahlt nach 3,7 min); Stufe 1 mit Partner in 150 Feldern 15K wie vorher. Ganzes Spiel (Europa, Startwert 7, Minute 30): grösstes Reich 17,6 statt 18,7 %.
+
 ## Städte mit klaren Zahlen, Gold und Preis vor dem Bauen (26.12.2026, Szene 291, Langes Spiel)
 Blackout: «pro Stadt 50.000», «wenn man ein Level rauf macht, dann 50, dann 100.000», «wenn man eine Stadt baut, sollte man schon direkt sehen, wie viel macht die Stadt», «nicht ein bisschen eine random Zahl».
 - **Gold:** jede Stadtstufe 50 000 pro Minute (`cityGold` 250/3 pro Takt, vorher 1800 pro Minute). Gilt auch für Nationen.

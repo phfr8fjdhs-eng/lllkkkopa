@@ -647,11 +647,14 @@
     loot: 0.5, trainShip: 2
   };
   Game.prototype.portRange = function (lv, kind) { return G.HAFEN.ships[kind || 0].range; };
+  // The port level from which class k sails. «Langes Spiel» (26.12.2026): sooner, since ships reach only half
+  // as far there and a port of level 1 or 2 found nobody worth the trip (G.LANG.hafenFrom).
+  Game.prototype.shipFrom = function (k) { return this.lang ? G.LANG.hafenFrom[k] : G.HAFEN.ships[k].from; };
   // The largest class a port of level lv can send: 0 freighter, 1 bulk carrier, 2 container ship.
   Game.prototype.shipTop = function (lv) {
     const S = G.HAFEN.ships;
     let k = 0;
-    while (k + 1 < S.length && lv >= S[k + 1].from) k++;
+    while (k + 1 < S.length && lv >= this.shipFrom(k + 1)) k++;
     return k;
   };
   // The class for a way of d tiles (OpenFront's): the smallest that reaches, at most `top`.

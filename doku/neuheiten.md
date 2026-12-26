@@ -11,6 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 292 | 26.12. | Langes Spiel: Häfen lohnen sich ab Stufe 2 | Ein Hafen der Stufe 2 handelt mit Seeland; Taste 3 an der Küste zeigt das Gold und ab wann es mehr wird |
 | 291 | 26.12. | Langes Spiel: Städte mit klaren Zahlen | Taste 1: vor dem Bauen steht unter dem Zeiger Gold pro Minute; die Karte einer Stadt zeigt die Liste der Stufen |
 | 290 | 26.12. | Langes Spiel: Das Zuggold steht bei der Fabrik | Ein Zug kommt an, das Gold steigt über der Fabrik auf; die Karte der Fabrik zeigt Gold pro Minute |
 | 289 | 26.12. | Langes Spiel: Nationen forschen in Etappen | Varnholm bekommt gerade seine erste Etappe; die Info des Landes zählt die Schritte |
