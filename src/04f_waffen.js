@@ -30,7 +30,7 @@
     // their field and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47 (combat radius about 370, 295,
     // 690, 590 and 1000 nautical miles, evened out for the map)
     jet: { reach: [1, 0.9, 1.35, 1.25, 1.6], turn: [0.9, 1.15, 0.95, 1.1, 1] },
-    dog: [55, 110], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
+    dog: [90, 140], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
     fly: 20,                                                       // a missile at one target is at least so many ticks under way, else nobody sees it
     guard: 2, guardR: 45,                                          // fighters of a field up by themselves at once; how near its field one goes for anything (tiles x S)
     deep: 0.7, bomb: 1.7,                                          // a fighter strikes land only so far of its reach, a bomber flies so much further

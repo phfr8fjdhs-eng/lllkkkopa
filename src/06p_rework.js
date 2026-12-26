@@ -178,11 +178,11 @@
     CIWS[kind].forEach(function (q, i) {
       const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
-      const t = (now + u.id * 517 + i * 1300) % 2600; if (!on || t > 620 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
-      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = '#ffe2a0'; ctx.beginPath();
-      const m = Math.max(7, Math.min(22, Math.round(L / (13 * U)))); for (let k = 0; k < m; k++) { const f = (now / 420 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 420 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
-      if (rnd(Math.floor(now / 45), i) > 0.4) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
-      puff(ctx, x + c * L + (rnd(Math.floor(now / 90), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 90), 4) - 0.5) * 7 * U, 2.4, 0.5, 0, U, dpr); ctx.globalAlpha = g0;
+      const t = (now + u.id * 517 + i * 2300) % 4600; if (!on || t > 900 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
+      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = 'rgba(255,226,160,' + (0.9 * Math.min(1, t / 120, (900 - t) / 250)).toFixed(3) + ')'; ctx.beginPath();
+      const m = Math.max(4, Math.min(9, Math.round(L / (26 * U)))); for (let k = 0; k < m; k++) { const f = (now / 620 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 620 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
+      if (Math.floor(now / 90) & 1) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
+      puff(ctx, x + c * L + (rnd(Math.floor(now / 230), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 230), 4) - 0.5) * 7 * U, 2.4, 0.4 * (1 - now % 230 / 230), 0, U, dpr); ctx.globalAlpha = g0;
     });
   }
   // what it is fitted out with (G.FIT), seen on its deck: [x, y, size]; the launchers and the laser turn to what they fire at
@@ -357,6 +357,7 @@
   // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
   // A burst of the flak gun or a ship's flak (fx `burst`): a stream of tracers, small clouds at its end; a laser: one beam.
   // The barrel turns to it (SHOT); on a ship it leaves the middle of the hull.
+  const LZ = {};
   W.burst = function (ctx, g, f, x, y, z, k, now, zz, dpr) {
     if (!f.told) { f.told = 1; W.samShot(f.x, f.y, f.tx, f.ty, now); }
     // from a ship: its launcher where the ship is drawn now
@@ -373,15 +374,18 @@
       R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
-    if (f.beam) {
-      const al = k < 0.7 ? 1 : (1 - k) / 0.3, fl = 0.8 + 0.2 * Math.sin(now / 23); ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
-      for (const [w, c, o] of [[0.9, '255,70,60', 0.22], [0.36, '255,120,90', 0.6], [0.12, '255,245,235', 1]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al * fl).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, Math.min(9, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,220,190,' + (al * 0.9).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(X, Y, Math.max(1.5, Math.min(7, zz * 0.35)) * fl, 0, TAU); ctx.fill(); ctx.restore(); return;
+    if (f.beam) {   // a laser: a thin still beam that comes up, stands and goes, and a spot that begins to glow (26.12.2026: calmer)
+      const by = f.by || (f.by = w ? state(w) : LZ[f.x + ',' + f.y] || (LZ[f.x + ',' + f.y] = {})), up = by.lz === f; if (by.lz !== f && !f.lit) { by.lz = f; f.lit = 1; } else if (!up && !f.off) f.off = now;   // one beam at a time: the older one goes as the next comes up
+      const al = Math.min(1, k / 0.12) * Math.min(1, (1 - k) / 0.45) * (f.off ? Math.max(0, 1 - (now - f.off) / 220) : 1), g0 = ctx.globalAlpha; ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      for (const [w, c, o] of [[0.42, '255,80,60', 0.2], [0.09, '255,214,196', 0.95]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.8, Math.min(5, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
+      ctx.restore(); G.Real.soft(ctx, 'glow', X, Y, Math.max(2.5, Math.min(13, zz * (0.3 + 0.35 * k))), al); G.Real.soft(ctx, 'glow', x, y, Math.max(1.5, Math.min(6, zz * 0.2)), 0.7 * al); ctx.globalAlpha = g0; return;
     }
-    const n = 9, l = Math.max(2.5, Math.min(11, zz * 0.55)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.2, zz * 0.11)); ctx.strokeStyle = 'rgba(255,232,150,.95)'; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const q = k * 2 - i * 0.1; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.07, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
+    // the gun: a few tracers one after the other, then soft clouds in the sky that stand and drift off
+    const n = 6, g0 = ctx.globalAlpha, l = Math.max(3, Math.min(20, zz * 0.9)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.4, zz * 0.12)); ctx.strokeStyle = 'rgba(255,232,170,.85)'; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const q = (k - i * 0.075) / 0.32; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.05, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
     ctx.stroke(); ctx.lineCap = 'butt';
-    for (let i = 0; i < 5; i++) { const v = (k * 2 - 1 - i * 0.1) / 0.6; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.09, r = Math.max(1, Math.min(6, zz * 0.3)) * (0.5 + v); ctx.fillStyle = 'rgba(60,64,72,' + (0.55 * (1 - v)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(X - dy * o + (rnd(i, 3) - 0.5) * r * 2, Y + dx * o + (rnd(i, 4) - 0.5) * r * 2, r, 0, TAU); ctx.fill(); }
+    for (let i = 0; i < 4; i++) { const v = (k - 0.32 - i * 0.09) / 0.4; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.12, r = Math.max(2, Math.min(22, zz * 0.75)) * (0.7 + 0.9 * Math.sqrt(v)), px = X - dy * o + (rnd(i, 3) - 0.5) * r * 1.6 + r * v, py = Y + dx * o + (rnd(i, 4) - 0.5) * r * 1.6; if (v < 0.18) G.Real.soft(ctx, 'glow', px, py, r * 0.9, 0.8 * (1 - v / 0.18)); G.Real.soft(ctx, 'dark' + i % 3, px, py, r, 0.6 * (1 - v) * Math.min(1, v * 8)); }
+    ctx.globalAlpha = g0;
   };
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
   W.seaDir = function (g, u) { return R.seaSide(g, u); };

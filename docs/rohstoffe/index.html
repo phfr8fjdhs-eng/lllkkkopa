@@ -6439,6 +6439,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 318, date: '26.12.2026', title: 'Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Atomraketen und Kurzstreckenraketen kommen gerade aus dem Silo, mit Feuer und Rauch, und legen sich erst weiter oben langsam in ihren Bogen. Jäger fliegen im Luftkampf grosse, ruhige Bögen. Die A-10 fliegt gerade an, feuert einmal, dreht ab und ist weg. Laser und Kanonen der Abwehr flackern nicht mehr.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.SILO, 150, 36, 10], [3.5, 190, 38, 10], [UT.CITY, 100, 26, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 190, 164, 10], [UT.CITY, 118, 166, 14], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [160, 60, 8],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; for (const k of ['Lsrbm1', 'Latom1', 'Latom2', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); }
+        g.declareWar(p, f); g.declareWar(f, p);
+      }]],
+      loop: [3, 12, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }), n = k % 4; if (!s) return; p.gold = f.gold = 9e8;
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        if (n === 3) { for (const q of [p, f]) { const F = q.units.find(G.isField); if (F) { F.amk = { 26: 3 }; g.hangar(F)[UT.FIGHTER] = 8; F.calm = 0; F.capAt = 0; g.setPost(q, F, 100 * g.W + 190); } } }
+        else g.launch(p, [UT.ATOM, UT.HYDRO, UT.SRBM][n], s, g.levelTile(n === 1 ? 118 : 220, n === 1 ? 166 : 176));
+      }]
+    },
+    {
       n: 317, date: '26.12.2026', title: 'Rework: Du sagst Jets und Schiffen, was sie tun', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Teure Jets fliegen nicht mehr von selbst los. Zur Abwehr starten höchstens zwei. Den Rest befiehlst du: Wähle unten den Jäger und klick auf ein Schiff oder Gebäude, dann greifen zwei an. Klick auf eine freie Stelle, dann kreisen sie dort und helfen deinen Truppen. Jäger treffen Küste und Grenze, tief im Land braucht es Bomber. Schiffe mit Landraketen: Schiff anklicken, dann die Stadt. Jede Rakete fliegt und trifft anders.',
       map: STRAIT,
@@ -21363,6 +21381,23 @@ void main() {
     }
     ctx.setLineDash([]);
   };
+  // «Rework»: a rocket on its arc from a hole in the ground. Its nose is on the way (CLB); what is still below the hole's
+  // rim is not seen. The smoke is one ribbon along the same way, so it stands as a column and bends over with it
+  const CLB = { g: 0, h: 0 };
+  View.prototype.drawTall = function (ctx, g, u, sx, sy, ex, ey, z, top, prog, hold, t, now) {
+    const F = G.Flug, ty = u.type, zz = z * (g.S || 1), dx = ex - sx, dy = ey - sy, X = function (q) { F.climb(u, q, hold, CLB); return sx + dx * CLB.g; }, Y = function (q) { F.climb(u, q, hold, CLB); return sy + dy * CLB.g - arcShape(q, false) * CLB.h * top * z; };
+    const x = X(prog), y = Y(prog), up = sy + dy * CLB.g - y, d = 0.006, x1 = X(Math.min(1, prog + d)), y1 = Y(Math.min(1, prog + d)), x0 = X(Math.max(0, prog - d)), y0 = Y(Math.max(0, prog - d)), a = Math.hypot(x1 - x0, y1 - y0) < 0.02 ? -Math.PI / 2 : Math.atan2(y1 - y0, x1 - x0);
+    if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
+    const L = RL.rocketLen(ty, zz), c = Math.cos(a), s = Math.sin(a), out = up > L * 0.8, bx = x - c * L, by = y - s * L, hgt = Math.min(1, up / (top * z || 1));
+    if (out) {   // the smoke, from the engine back; none out of the falling warhead
+      const back = Math.min(prog, 0.42), n = 23, w = within(zz / 7, 0.7, 2.4) * (ty === UT.SRBM ? 0.7 : ty === UT.ATOM ? 1 : 1.25), al = 1 - within((prog - 0.5) / 0.25, 0, 1);
+      if (al > 0) { for (let i = 0; i < n - 1; i++) { const q = prog - back * (1 - i / (n - 1)); RIB[2 * i] = X(q); RIB[2 * i + 1] = Math.min(sy, Y(q)); } let m = n - 1; while (m > 1 && (RIB[2 * m - 2] - bx) * c + (RIB[2 * m - 1] - by) * s > 0) m--; RIB[2 * m] = bx; RIB[2 * m + 1] = by; m++; RL.ribbon(ctx, RIB, m, 8 * w, 2.2 * w, 0.4 * al); RL.ribbon(ctx, RIB, m, 4 * w, 1.4 * w, 0.55 * al); }
+      const gx = sx + dx * CLB.g, gy = sy + dy * CLB.g, r = L * 0.16 * (1 + hgt); ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
+    }
+    const burn = t < RL.COLD ? 0 : (prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12)) * Math.min(1, (t - RL.COLD) / 0.4);
+    ctx.save(); if (up < L * 1.7) { ctx.beginPath(); ctx.rect(sx - L * 4, sy - L * 6, L * 8, L * 6); ctx.clip(); }
+    RL.weapon(ctx, ty, u.owner, x - c * L * 0.5, y - s * L * 0.5, a, zz, 1, this.dpr, now, burn); ctx.restore(); ctx.imageSmoothingEnabled = false;
+  };
   // «Rework»: a missile at one target (u.w: how it flies, G.Flug.shotAt; its picture R.shot, its hit R.strike)
   View.prototype.drawShot = function (ctx, g, u, z, ox, oy, alpha, now) {
     const F = G.Flug, S = g.S || 1, zz = z * S, p = F.shotK(g, u, alpha), o = F.shotAt(g, u, p, SHOT), X = function (q) { return (q.x + 0.5) * z + ox; }, Y = function (q) { return (q.y - q.h + 0.5) * z + oy; };
@@ -21387,7 +21422,8 @@ void main() {
     if (u.delay > 0) return;
     if (u.w && RL) { this.drawShot(ctx, g, u, z, ox, oy, alpha, now); return; }
     const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
-    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog, hold + (g.eco && !hold && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? Math.min(0.5, 0.02 * u.dist / u.speed) : 0)));   // (an atom rocket hangs over its hole until it lights)
+    const tall = sl && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV || ty === UT.SRBM);   // stands up straight out of its hole (G.Flug.climb)
+    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl && !tall) prog = Math.max(0, G.Flug.rise(u, prog, hold));
     if (hold && away < hold) return;   // (the submarine comes up first)
     const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
@@ -21398,7 +21434,8 @@ void main() {
     let x = sx, y = sy;
     // «Langes Spiel» (29.11.2026): the start at the silo, a flash and a column of smoke that stays a
     // few seconds; worked out from how long it has flown, nothing kept
-    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : u.agm !== undefined ? 0.45 : 1, u.agm === undefined && g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)], g.eco ? ty : undefined, g.eco ? Math.atan2(ey - sy, ex - sx) : undefined); }
+    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 7 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : u.agm !== undefined ? 0.45 : 1, u.agm === undefined && g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)], g.eco ? ty : undefined, g.eco ? Math.atan2(ey - sy, ex - sx) : undefined); }
+    if (tall) { this.drawTall(ctx, g, u, sx, sy, ex, ey, z, liftMax, prog, hold, away - hold, now); return; }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.moveTo(sx, sy);
       for (let i = 1; i <= steps; i++) {
@@ -21438,7 +21475,7 @@ void main() {
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       if (g.eco && low && MODEL > 0.5) lowFly(ctx, g, u, x, y, a, sx + (ex - sx) * prog, sy + (ey - sy) * prog, z * (g.S || 1), now, away);
-      const burn = g.eco && away - hold < RL.COLD && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? 0 : low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
+      const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
       if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
       RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
@@ -21715,7 +21752,7 @@ void main() {
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'burst' ? (f.beam ? 520 : f.w ? 2200 : 700) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 2200 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);

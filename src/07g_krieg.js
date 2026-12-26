@@ -174,6 +174,21 @@
   }
 
   // ---------------------------------------------------------------- over the map: A-10s, who gathers
+  // One run of an A-10 over an attack: where it fires, which way it comes (from its own land to the enemy's), which way it leaves
+  const RUN = 13000;
+  function casRun(g, at, S, m, i, z) {
+    const own = function (x, y) { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= g.W || y >= g.H ? -1 : g.owner[y * g.W + x]; };
+    const px = S.x + (rnd(m, i) - 0.5) * 6, py = S.y + (rnd(m, i + 5) - 0.5) * 6, w0 = rnd(m, i + 9) * TAU; let best = -1, b = w0;
+    for (let k = 0; k < 12; k++) { const w = w0 + k * TAU / 12, c = Math.cos(w), s = Math.sin(w); let q = 0; for (const d of [5, 7, 9]) { if (own(px + c * d, py + s * d) === at.tid) q += 2; if (own(px - c * d, py - s * d) === at.a.id) q++; } if (q > best) { best = q; b = w; } }
+    return { m: m, x: px, y: py, a: b, c: Math.cos(b), s: Math.sin(b), v: Math.max(4, 105 / z), t: rnd(m, i + 3) < 0.5 ? 1 : -1, on: best >= 5 };
+  }
+  // where it is t seconds into its run: over its place after 3.4, from 4 on a wide bank away
+  function casAt(r, t) {
+    const s = r.v * (t - 3.4), s0 = r.v * 0.6; if (s <= s0) return { x: r.x + r.c * s, y: r.y + r.s * s, a: r.a };
+    const T = t - 4, W = 0.42 * r.t; let x = r.x + r.c * s0, y = r.y + r.s * s0, a = r.a; const n = 8, d = T / n;   // (the turn comes on softly: its rate grows over the first second)
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) * d; a = r.a + W * (u < 1 ? u * u / 2 : u - 0.5); x += Math.cos(a) * r.v * d; y += Math.sin(a) * r.v * d; }
+    return { x: x, y: y, a: r.a + W * (T < 1 ? T * T / 2 : T - 0.5) };
+  }
   K.above = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco) return;
     const h = g.human, RL = G.Rework && G.Rework.on ? G.Rework : null;
@@ -181,20 +196,19 @@
       if (!at.active || !(at.cas > 0.02) || at.cx === undefined) continue;
       if (at.a !== h && !G.fogSeen(g, at.cy * g.W + at.cx)) continue;
       const S = at.vis || (at.vis = { x: at.cx, y: at.cy, t: now }), f = 1 - Math.exp(-Math.min(500, now - S.t) / 1800); S.t = now; S.x += (at.cx - S.x) * f; S.y += (at.cy - S.y) * f;
-      const n = Math.min(3, Math.max(1, Math.round((at.a.cas || 1) / 4))), L = Math.max(24, z * 2.6);
+      // one after the other they come in straight and low over the front, fire once, bank away and are gone (26.12.2026: calm)
+      const n = Math.min(3, Math.max(1, Math.round((at.a.cas || 1) / 4))), L = Math.max(24, z * 2.6), RS = S.r || (S.r = []);
       for (let i = 0; i < n; i++) {
-        // a figure of eight over the front: in the middle, where it dives, the gun fires
-        const w = now / 9000 * TAU + i * TAU / n + at.id, R = Math.max(9, 60 / z), P = function (q) { return [S.x + Math.cos(q) * R, S.y + Math.sin(2 * q) * R * 0.42]; }, a = P(w), b = P(w + 0.02);
-        const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -80 || y < -80 || x > v.cw + 80 || y > v.ch + 80) continue;
-        const A = Math.atan2(b[1] - a[1], b[0] - a[0]), dip = Math.abs(Math.cos(w)), gx = Math.round(a[0] + Math.cos(A) * 7), gy = Math.round(a[1] + Math.sin(A) * 7),
-          low = dip < 0.45 && gx >= 0 && gy >= 0 && gx < g.W && gy < g.H && g.owner[gy * g.W + gx] === at.tid;   // it fires only at the enemy's land, never back at its own troops
-        if (low) {
-          const e = 7 * z, tx = x + Math.cos(A) * e, ty = y + Math.sin(A) * e; ctx.save(); ctx.setLineDash([z * 0.5, z * 0.7]); ctx.lineDashOffset = -now * 0.05 * z; ctx.lineWidth = Math.max(1.2, z * 0.12); ctx.strokeStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.moveTo(x + Math.cos(A) * L * 0.45, y + Math.sin(A) * L * 0.45); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
-          for (let j = 0; j < 4; j++) { const t = (now / 420 + j * 0.25) % 1; ctx.beginPath(); ctx.arc(tx + (rnd(j, Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, ty + (rnd(j, 3 + Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, z * (0.2 + 0.6 * t), 0, TAU); ctx.fillStyle = 'rgba(190,164,126,' + (0.7 * (1 - t)).toFixed(3) + ')'; ctx.fill(); }
-          ctx.restore();
+        const c = now / RUN + i / n + at.id * 0.37, m = Math.floor(c), t = (c - m) * RUN / 1000; if (t > 8.4) { RS[i] = null; continue; }
+        let r = RS[i]; if (!r || r.m !== m) r = RS[i] = casRun(g, at, S, m, i, z); if (!r) continue;
+        const a = casAt(r, t), x = a.x * z + ox, y = a.y * z + oy, al = Math.min(1, t / 0.9, (8.4 - t) / 1.6); if (al <= 0) continue;
+        const tx = (r.x + r.c * 7) * z + ox, ty = (r.y + r.s * 7) * z + oy; if (Math.max(x, tx) < -80 || Math.max(y, ty) < -80 || Math.min(x, tx) > v.cw + 80 || Math.min(y, ty) > v.ch + 80) continue;
+        const f = t - 3; if (r.on && f > 0 && f < 3) {   // the burst: one line of dust running over the ground ahead of it
+          const g0 = ctx.globalAlpha, R = G.Real; if (f < 0.9) { ctx.strokeStyle = 'rgba(255,226,150,' + (0.8 * Math.min(1, f / 0.1, (0.9 - f) / 0.25)).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, z * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); for (let j = 0; j < 4; j++) { const q = (f * 2.6 + j / 4) % 1, X = x + r.c * L * 0.48, Y = y + r.s * L * 0.48, h = f / 0.9, gx = (r.x + r.c * (5 + 4 * h)) * z + ox - X, gy = (r.y + r.s * (5 + 4 * h)) * z + oy - Y; ctx.moveTo(X + gx * q, Y + gy * q); ctx.lineTo(X + gx * Math.min(1, q + 0.13), Y + gy * Math.min(1, q + 0.13)); } ctx.stroke(); ctx.lineCap = 'butt'; }
+          for (let j = 0; j < 7; j++) { const q = (f - 0.15 - j * 0.11) / 1.7; if (q <= 0 || q >= 1) continue; const e = 5 + 4 * j / 6, o = (rnd(j, m) - 0.5) * 0.7; R.soft(ctx, 'ash' + j % 3, (r.x + r.c * e - r.s * o) * z + ox, (r.y + r.s * e + r.c * o) * z + oy - z * 0.5 * q, z * (0.35 + 0.75 * Math.sqrt(q)), 0.75 * (1 - q)); }
+          ctx.globalAlpha = g0;
         }
-        const hi = low ? 0.5 : 1; ctx.save(); ctx.globalAlpha = 0.3; RL.skin(ctx, 'cas', at.a, x + L * 0.35 * hi, y + L * 0.45 * hi, L, A, dpr, 2); ctx.restore();
-        RL.skin(ctx, 'cas', at.a, x, y, L, A, dpr);
+        const up = 0.45 + 0.75 * Math.min(1, Math.abs(t - 3.4) / 3); ctx.save(); ctx.globalAlpha = 0.28 * al; RL.skin(ctx, 'cas', at.a, x + L * 0.35 * up, y + L * 0.45 * up, L, a.a, dpr, 2); ctx.globalAlpha = al; RL.skin(ctx, 'cas', at.a, x, y, L, a.a, dpr); ctx.restore();
       }
     }
     for (const q of g.players) {

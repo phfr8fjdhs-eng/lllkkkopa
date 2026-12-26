@@ -322,8 +322,10 @@ Regel: Was sich bewegt, sagt etwas über den Ort. Nichts läuft nur zur Zierde �
 | Front | Einschläge, Schüsse, Trupps, Rauch; Haubitzen und Raketenwerfer schiessen im Bogen hinüber (Forschung «Geschütze» 1 und 3, auf der Seite dessen, der sie hat); Panzer, ein Panzerduell (beide haben Panzer) oder eine Panzerabwehrrakete (nur der Angreifer hat welche) | ein Angriff läuft dort |
 | Raketen von Jägern und Schiffen | gegen Schiffe tief über dem Wasser; JDAM fällt steil; JASSM fliegt tief und steigt am Schluss; vom Schiff senkrecht hoch und dann im Bogen. Jede trifft anders | jeder Schuss (`F.shot`, `R.shot`, `R.strike`) |
 | Luftunterstützung | das Paar kreist und schiesst auf Land des Gegners | es hat dort einen Posten und davor läuft ein Angriff |
-| Luftkampf | zwei Jäger kurven umeinander, Täuschkörper, Kanone, Raketen, der Verlierer stürzt ab | so lange, wie er im Spiel dauert |
+| Luftkampf | zwei Jäger fliegen einen grossen Kreis (etwa 9 s pro Runde), einer holt auf, wenige Täuschkörper, eine Rakete oder ein Feuerstoss am Schluss, der Verlierer stürzt ab | 9 bis 14 s, so lange wie im Spiel |
 | Land und Meer | ein Vogelschwarm, Delfine | selten, höchstens ein paar im Bild |
+
+**Ruhe** (Lenno, 26.12.2026: «ruhigere, grössere Bögen, viel zu hektisch»): Leistung kommt zuerst, dann das Aussehen. Pro Waffe eine klare Bewegung, kein Flackern, nichts schneller als ein Blick folgen kann. Raketen steigen senkrecht aus dem Silo und legen sich langsam um; ihre Grösse passt zum Loch. Die A-10 kommt einmal gerade an, feuert, geht. Ein Laser ist ein stiller, dünner Strahl, pro Waffe immer nur einer. Jede Änderung im Video ansehen und die Zeit pro Bild vorher und nachher messen.
 
 - **Nur nah, mit Übergang:** `L.at` blendet alles mit dem Zoom ein, vom ersten beweglichen Bild (0,35 Gerätepixel pro Bildpixel) bis zum ersten Halt (0,5). Weiter weg wird nichts davon gerechnet oder gezeichnet. Bei Schiffen blenden Türme und Geräte in 0,3 s ein und aus.
 - **Kosten** hängen am Bild, nicht an der Karte: höchstens 30 Stellen an der Front, gesucht an zufälligen Feldern im Bild. Gemessen ohne Grafikkarte, während drei andere Messungen liefen: eine Stadt mit allem zugleich 0,8 ms, die Front 1,1 ms, andere Orte unter 0,4 ms pro Bild. Mit echter Grafikkarte nicht gemessen.

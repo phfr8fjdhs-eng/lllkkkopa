@@ -6,7 +6,9 @@
   G.AI_WELT = {
     pause: [2400, 450],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
     ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
-    top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
+    // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
+    // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
+    top: [0.11, 0.24], topEra: [70, 86], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
@@ -34,7 +36,7 @@
   };
   // how far its own economy is (G.WELT.era): what it does early and late hangs on that, never on the clock
   A.age = function () { return G.eraOf((this.p.income || 0) * 60); };
-  A.giant = function (q) { return q.tiles > this.g.map.landTiles * P_.top; };
+  A.giant = function (q) { const e = P_.topEra; return q.tiles > this.g.map.landTiles * (P_.top[0] + (P_.top[1] - P_.top[0]) * within(((this.g.eraN || 0) - e[0]) / (e[1] - e[0]), 0, 1)); };
   const send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
   A.send = function (target) {
     if (!this.g.eco || !target) return send0.call(this, target);

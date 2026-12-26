@@ -44,7 +44,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
     run(o.g, 1500, () => { for (const u of o.g.nukes) if (u.dogE) D.set(u.id, [u.dogA, u.dogE, u.dogO]); }); if (D.size) met++; for (const d of D.values()) long.push(d[1] - d[0]);
     const pairs = [...D.keys()].filter((k) => D.has(D.get(k)[2]) && k < D.get(k)[2]); both += pairs.length; one += (a.air[UT.FIGHTER] | 0) + (b.air[UT.FIGHTER] | 0) < 12 ? 1 : 0; }
   console.log('       Patrouillen zweier Plätze: Luftkampf in ' + met + ' von 6 Versuchen, ' + both + ' Paare, ' + Math.min(...long) / 10 + ' bis ' + Math.max(...long) / 10 + ' s');
-  ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 55 && Math.max(...long) <= 110, 'ein Luftkampf dauert 5,5 bis 11 Sekunden');
+  ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 90 && Math.max(...long) <= 140, 'ein Luftkampf dauert 9 bis 14 Sekunden');
 }
 { // ---------- control (Lenno, 26.12.2026): by themselves fighters only defend, never more than two at once
   const up = (g, f) => g.nukes.filter((u) => u.type === UT.FIGHTER && u.home === f.id).length;

@@ -12,6 +12,7 @@ const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type 
 const SEEN = {
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
+  318: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { s.t.add(u.type); if (u.dogE) s.dog = 1; } return !!s.dog && s.t.has(G.UT.ATOM) && s.t.has(G.UT.HYDRO) && s.t.has(G.UT.SRBM); },
   317: (g, s) => { s.w = s.w || new Set(); for (const u of g.nukes || []) { if (u.w && !u.delay) s.w.add(u.w); if (u.job === 'cap' && u.loit > 0) s.cap = 1; } return !!s.cap && s.w.has(1) && s.w.has(2) && s.w.has(3) && s.w.has(4); },
   315: (g, s) => { s.t = s.t || new Set(); for (const u of g.nukes || []) { if (u.dogE) s.dog = 1; if (!G.isPlane(u.type)) s.t.add(u.type); if (u.doomT) s.doom = 1; } for (const f of g.fx) if (f.k === 'burst') s.fl = 1; return !!s.dog && s.fl && s.t.has(G.UT.CRUISE) && s.t.has(G.UT.SRBM); },
   314: (g, s) => { s.b = s.b || g.human.units.some((u) => u.type === UT.CITY && u.repLv > 0); s.a = s.a || g.attacks.some((a) => a.active && a.a === g.human); return s.b && s.a && g.lineLv(g.human, 'artil') === 3 && g.human.tank >= 1; },

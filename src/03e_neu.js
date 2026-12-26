@@ -228,6 +228,24 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 318, date: '26.12.2026', title: 'Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Atomraketen und Kurzstreckenraketen kommen gerade aus dem Silo, mit Feuer und Rauch, und legen sich erst weiter oben langsam in ihren Bogen. Jäger fliegen im Luftkampf grosse, ruhige Bögen. Die A-10 fliegt gerade an, feuert einmal, dreht ab und ist weg. Laser und Kanonen der Abwehr flackern nicht mehr.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.SILO, 150, 36, 10], [3.5, 190, 38, 10], [UT.CITY, 100, 26, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 190, 164, 10], [UT.CITY, 118, 166, 14], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [160, 60, 8],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; for (const k of ['Lsrbm1', 'Latom1', 'Latom2', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); }
+        g.declareWar(p, f); g.declareWar(f, p);
+      }]],
+      loop: [3, 12, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }), n = k % 4; if (!s) return; p.gold = f.gold = 9e8;
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        if (n === 3) { for (const q of [p, f]) { const F = q.units.find(G.isField); if (F) { F.amk = { 26: 3 }; g.hangar(F)[UT.FIGHTER] = 8; F.calm = 0; F.capAt = 0; g.setPost(q, F, 100 * g.W + 190); } } }
+        else g.launch(p, [UT.ATOM, UT.HYDRO, UT.SRBM][n], s, g.levelTile(n === 1 ? 118 : 220, n === 1 ? 166 : 176));
+      }]
+    },
+    {
       n: 317, date: '26.12.2026', title: 'Rework: Du sagst Jets und Schiffen, was sie tun', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Teure Jets fliegen nicht mehr von selbst los. Zur Abwehr starten höchstens zwei. Den Rest befiehlst du: Wähle unten den Jäger und klick auf ein Schiff oder Gebäude, dann greifen zwei an. Klick auf eine freie Stelle, dann kreisen sie dort und helfen deinen Truppen. Jäger treffen Küste und Grenze, tief im Land braucht es Bomber. Schiffe mit Landraketen: Schiff anklicken, dann die Stadt. Jede Rakete fliegt und trifft anders.',
       map: STRAIT,

@@ -106,31 +106,39 @@
     return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
   };
   // ---------- dogfights (26.12.2026, Lenno: «dogfights, real jets»; the rules: merge in src/04f_waffen.js) ----------
-  // Both fly the same closed figure, an eight laid over the place where they met: the loser ahead, the winner first on the
-  // other side of it and then nearer and nearer behind him. That gives what a real one looks like: turns into each other,
-  // reversals, one getting onto the other's tail. A function of time alone, so it is right whenever it comes into view.
-  const DOGS = new Map();
+  // Both fly the same closed figure, a wide oval over the place where they met or a long flat eight (Lenno, 26.12.: «calmer,
+  // larger arcs»: DOG_V slower than on the way, a round takes about ten seconds): the loser ahead, the winner first on the
+  // other side of it and then nearer and nearer behind him. That gives what a real one looks like: both
+  // round one circle, one getting onto the other's tail. A function of time alone, so it is right whenever it comes into view.
+  const DOGS = new Map(), DOG_V = 5.5, DOG_R = 8;   // seconds' worth of ticks it flies in one; the least half width, fields of the plan
   function dogOf(g, u, now) {
     const key = Math.min(u.id, u.dogO) + ':' + u.dogA; let d = DOGS.get(key); if (d) return d;
     const v = g.nukes.find(function (e) { return e.id === u.dogO; }); if (!v) return null; if (DOGS.size > 60) DOGS.clear();
-    const S = g.S || 1, win = u.dogW ? u : v, los = u.dogW ? v : u, sp = Math.min(win.speed, los.speed) * 8.5, sd = (Math.min(u.id, v.id) * 37 + u.dogA) | 0;
-    d = { win: win, los: los, T: (u.dogE - u.dogA) / 10, A: Math.max(4.2 * S, sp / 1.7), x: u.dogX, y: u.dogY, r: (sd * 0.73) % TAU, seed: sd, gun: sd % 5 < 2, from: {} }; d.w = sp / (d.A * 1.12);
+    const S = g.S || 1, win = u.dogW ? u : v, los = u.dogW ? v : u, sp = Math.min(win.speed, los.speed) * DOG_V, sd = (Math.min(u.id, v.id) * 37 + u.dogA) | 0;
+    d = { win: win, los: los, T: (u.dogE - u.dogA) / 10, A: Math.max(DOG_R * S, sp / 0.75), eight: sd % 3 === 0, m: 1, x: u.dogX, y: u.dogY, r: (sd * 0.73) % TAU, seed: sd, gun: sd % 5 < 2, from: {} }; d.w = sp / (d.A * (d.eight ? 1.05 : 0.82));
     for (const e of [win, los]) { const q = P.get(e), h = q && q.h !== undefined ? q.h : Math.atan2(e.dy - e.sy, e.dx - e.sx), ok = q && q.x !== undefined && now - (q.seenAt || 0) < 600 && Math.hypot(q.x - d.x, q.y - d.y) < 40 * S; d.from[e.id] = ok ? { x: q.x, y: q.y, h: h, v: e.speed * 10 } : null; }
-    DOGS.set(key, d); return d;
+    // which way round and how the figure lies: the one that both come into with the softest turns
+    let best = 1e9, br = d.r, bm = 1; const from = d.from[win.id] || d.from[los.id];
+    if (from) for (let i = 0; i < 16; i++) {
+      d.r = (sd * 0.73) % 0.7 + (i >> 1) * TAU / 8; d.m = i & 1 ? 1 : -1; let worst = 0;
+      for (let w = 0; w < 2; w++) { let a = null, h = 0; for (let t = 0; t < 4.6; t += 0.3) { const p = dogRaw(d, w, t); if (a) { const n = Math.atan2(p.y - a.y, p.x - a.x); if (t > 0.5) worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(n - h), Math.cos(n - h)))); h = n; } a = p; } }
+      if (worst < best) { best = worst; br = d.r; bm = d.m; }
+    }
+    d.r = br; d.m = bm; DOGS.set(key, d); return d;
   }
   // where the winner (1) or the loser (0) is t seconds after they met
   function dogAt(d, w, t) {
-    if (t > 3.1 || !d.from[(w ? d.win : d.los).id]) return dogRaw(d, w, t);
-    let x = 0, y = 0; const r = 0.6 * Math.min(1, t / 0.7) * (1 - smooth((t - 2.1) / 1)); for (let i = -3; i <= 3; i++) { const p = dogRaw(d, w, t + r * i / 3); x += p.x; y += p.y; } return { x: x / 7, y: y / 7 };   // (coming in: no corner where the straight way becomes a turn)
+    if (t > 3.9 || !d.from[(w ? d.win : d.los).id]) return dogRaw(d, w, t);
+    let x = 0, y = 0; const r = 0.6 * Math.min(1, t / 0.7) * (1 - smooth((t - 2.9) / 1)); for (let i = -3; i <= 3; i++) { const p = dogRaw(d, w, t + r * i / 3); x += p.x; y += p.y; } return { x: x / 7, y: y / 7 };   // (coming in: no corner where the straight way becomes a turn)
   }
   function dogRaw(d, w, t) {
-    const lag = w ? 0.5 + 2.7 * (1 - smooth(t / (d.T * 0.8))) : 0, f = d.w * t - lag + 0.4, k = 1 + 0.18 * Math.sin(f * 0.37 + d.seed), a = d.A * k * Math.sin(f), b = d.A * 0.66 * k * Math.sin(2 * f + 0.5) + (w ? 0.06 * d.A * Math.sin(f * 3.1) : 0), c = Math.cos(d.r + t * 0.05), s = Math.sin(d.r + t * 0.05);
+    const lag = w ? 0.5 + 2.7 * (1 - smooth(t / (d.T * 0.8))) : 0, f = d.w * t - lag + 0.4, k = 1 + 0.1 * Math.sin(f * 0.37 + d.seed), a = d.A * k * Math.sin(f), b = d.m * d.A * k * (d.eight ? 0.42 * Math.sin(2 * f + 0.5) : 0.62 * Math.cos(f)), c = Math.cos(d.r + t * 0.03), s = Math.sin(d.r + t * 0.03);
     let x = d.x + a * c - b * s, y = d.y + a * s + b * c; const o = d.from[(w ? d.win : d.los).id];
-    if (o) { const all = 2.6, q = smooth(t / all); if (q < 1) { const tt = Math.max(0, Math.min(t, all)), X = o.x + Math.cos(o.h) * o.v * 0.8 * tt, Y = o.y + Math.sin(o.h) * o.v * 0.8 * tt; x = X + (x - X) * q; y = Y + (y - Y) * q; } }
+    if (o) { const all = 3.4, q = smooth(t / all); if (q < 1) { const tt = Math.max(0, Math.min(t, all)), X = o.x + Math.cos(o.h) * o.v * 0.6 * tt, Y = o.y + Math.sin(o.h) * o.v * 0.6 * tt; x = X + (x - X) * q; y = Y + (y - Y) * q; } }
     return { x: x, y: y };
   }
   function dogFly(g, u, d, alpha, s) {
-    const t = Math.max(0, (g.ticks + alpha - u.dogA) / 10), w = u.dogW ? 1 : 0, p = dogAt(d, w, t), b = dogAt(d, w, Math.max(0, t - 0.05)), c = dogAt(d, w, t + 0.05), h = Math.atan2(c.y - b.y, c.x - b.x), v = d.w * d.A * 1.12;
+    const t = Math.max(0, (g.ticks + alpha - u.dogA) / 10), w = u.dogW ? 1 : 0, p = dogAt(d, w, t), b = dogAt(d, w, Math.max(0, t - 0.05)), c = dogAt(d, w, t + 0.05), h = Math.atan2(c.y - b.y, c.x - b.x), v = d.w * d.A * (d.eight ? 1.05 : 0.82);
     s.x = p.x; s.y = p.y; s.h = h; s.dog = true; s.back = null; s.w = u.leg === 0 && u.job ? s.w : null; s.sp = v / 10;
     return { x: p.x, y: p.y, a: h, up: 1, dn: 1, shot: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { const q = t - k / v; return q >= 0 ? dogAt(d, w, q) : { x: p.x - Math.cos(h) * k, y: p.y - Math.sin(h) * k }; }, dog: { t: t, d: d, w: w, at: dogAt } };
   }
@@ -254,5 +262,11 @@
   };
   const NONE = { x: 0, y: 0, silo: false };
   F.rise = function (u, prog, hold) { if (hold) { const p0 = hold * 10 * u.speed / u.dist; prog = prog < p0 ? 0 : (prog - p0) / (1 - p0); } return rise(u, prog); };
+  // 26.12.2026 (Lenno: «it comes out slantwise, that looks terrible»): the great rockets and the short range one stand up
+  // straight out of the ground, slowly at first, and lean over into their arc bit by bit. o.g: the share of the way over
+  // the ground, o.h: the share of the arc's height it has so far; both are those of the simulation from BEND of the way on
+  F.climb = function (u, prog, hold, o) {
+    const D = u.dist / u.speed / 10, t = prog * D - hold, e = Math.max(0, Math.min(1, t / Math.min(u.type === UT.SRBM ? 4 : 8, 0.5 * D))), s = e * e * (3 - 2 * e); o.g = prog * s * s; o.h = s; return o;
+  };
   const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.36, u.speed * 34), d = prog * all, w = Math.max(0, 1 - prog / 0.45); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) * (1 - Math.exp(-0.9 * d / a) * w * w) / all; };   // (27.12.2026: the last factor: it lifts off slowly, as a heavy rocket does)
 })();

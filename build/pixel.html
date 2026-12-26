@@ -6099,6 +6099,24 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 318, date: '26.12.2026', title: 'Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Atomraketen und Kurzstreckenraketen kommen gerade aus dem Silo, mit Feuer und Rauch, und legen sich erst weiter oben langsam in ihren Bogen. Jäger fliegen im Luftkampf grosse, ruhige Bögen. Die A-10 fliegt gerade an, feuert einmal, dreht ab und ist weg. Laser und Kanonen der Abwehr flackern nicht mehr.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[UT.SILO, 150, 36, 10], [3.5, 190, 38, 10], [UT.CITY, 100, 26, 12]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[3.5, 190, 164, 10], [UT.CITY, 118, 166, 14], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [160, 60, 8],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) { q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; q.tech = q.tech || {}; for (const k of ['Lsrbm1', 'Latom1', 'Latom2', 'Ljaeger2', 'Ljaeger3']) g.techDone(q, k); }
+        g.declareWar(p, f); g.declareWar(f, p);
+      }]],
+      loop: [3, 12, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }), n = k % 4; if (!s) return; p.gold = f.gold = 9e8;
+        for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        if (n === 3) { for (const q of [p, f]) { const F = q.units.find(G.isField); if (F) { F.amk = { 26: 3 }; g.hangar(F)[UT.FIGHTER] = 8; F.calm = 0; F.capAt = 0; g.setPost(q, F, 100 * g.W + 190); } } }
+        else g.launch(p, [UT.ATOM, UT.HYDRO, UT.SRBM][n], s, g.levelTile(n === 1 ? 118 : 220, n === 1 ? 166 : 176));
+      }]
+    },
+    {
       n: 317, date: '26.12.2026', title: 'Rework: Du sagst Jets und Schiffen, was sie tun', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Teure Jets fliegen nicht mehr von selbst los. Zur Abwehr starten höchstens zwei. Den Rest befiehlst du: Wähle unten den Jäger und klick auf ein Schiff oder Gebäude, dann greifen zwei an. Klick auf eine freie Stelle, dann kreisen sie dort und helfen deinen Truppen. Jäger treffen Küste und Grenze, tief im Land braucht es Bomber. Schiffe mit Landraketen: Schiff anklicken, dann die Stadt. Jede Rakete fliegt und trifft anders.',
       map: STRAIT,
@@ -13358,7 +13376,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // their field and how well they turn in a dogfight, by model: F-4, F-16, F-15E, F-22, F-47 (combat radius about 370, 295,
     // 690, 590 and 1000 nautical miles, evened out for the map)
     jet: { reach: [1, 0.9, 1.35, 1.25, 1.6], turn: [0.9, 1.15, 0.95, 1.1, 1] },
-    dog: [55, 110], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
+    dog: [90, 140], bvr: 0.3,                                      // ticks a dogfight lasts; how many end with the first missile from afar
     fly: 20,                                                       // a missile at one target is at least so many ticks under way, else nobody sees it
     guard: 2, guardR: 45,                                          // fighters of a field up by themselves at once; how near its field one goes for anything (tiles x S)
     deep: 0.7, bomb: 1.7,                                          // a fighter strikes land only so far of its reach, a bomber flies so much further
@@ -15210,7 +15228,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.AI_WELT = {
     pause: [2400, 450],                 // ticks between two wars a nation starts itself: with a small economy, with a large one
     ahead: [1.3, 1.8],                        // it starts one only against a realm with fewer than so many times its own troops
-    top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
+    // a realm with that share of the world is everyone's business: the first while the economies of the world are small, the
+    // second once they are large (eraN from topEra[0] to topEra[1]). So nobody runs away early, and late one can win
+    top: [0.11, 0.24], topEra: [70, 86], strongTop: 3.5,
     gang: 2,                           // one in so many looks at a giant next door starts the war with it
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
     arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: with an economy as at minute 8, 20, 45 (G.WELT.era); in a war
@@ -15238,7 +15258,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   };
   // how far its own economy is (G.WELT.era): what it does early and late hangs on that, never on the clock
   A.age = function () { return G.eraOf((this.p.income || 0) * 60); };
-  A.giant = function (q) { return q.tiles > this.g.map.landTiles * P_.top; };
+  A.giant = function (q) { const e = P_.topEra; return q.tiles > this.g.map.landTiles * (P_.top[0] + (P_.top[1] - P_.top[0]) * within(((this.g.eraN || 0) - e[0]) / (e[1] - e[0]), 0, 1)); };
   const send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
   A.send = function (target) {
     if (!this.g.eco || !target) return send0.call(this, target);
@@ -27307,6 +27327,26 @@ void main() {
       if (d) { for (const x of [-26, -2, 20]) box(c, x, 0, 2.2, 16.8, css(DGREY), 0); box(c, -46, 0, 6, 16, css(K), 1); c.beginPath(); c.ellipse(34, 0, 13, 5, 0, 0, TAU); c.fillStyle = css(hex('#3f4851'), 0.9); c.fill(); }
       box(c, 10, 0, 9, 16.8, css(o.m), 0); box(c, -14, 0, 9, 16.8, css(o.m), 0);
     } },
+    // «Rework» (26.12.2026, Lenno: «how the rockets look»): slim ones after real ones, without wings. icbm: Minuteman III (white
+    // stages, dark rings between them, an olive cone); icbh: a heavy one after the R-36 (dark green, a black and white check
+    // round its waist); icbm3: after the MX, one thickness, a broad nose for its warheads; tact: after ATACMS, short, small fins
+    icbm: { wide: 0.2, paint: function (c, o, d, w) {
+      poly(c, [-4, -6, -46, -6, -46, 6, -4, 6], round(c, 6, hex('#f2f4f5'), hex('#79848d')), OUT, w); poly(c, [24, -4.7, -4, -4.7, -4, 4.7, 24, 4.7], round(c, 4.7, hex('#eceff0'), hex('#747e87')), OUT, w); poly(c, [50, 0, 45, -1.7, 34, -3.9, 23, -4.4, 23, 4.4, 34, 3.9, 45, 1.7], round(c, 4.4, hex('#79846a'), hex('#363f31')), OUT, w);
+      box(c, -47.5, 0, 4, 8.4, css(hex('#2c333a')), 1); box(c, 8, 0, 6, 9, css(o.m), 0);
+      if (d) { box(c, -4, 0, 3, 11.6, css(hex('#343c44')), 0); box(c, 22.5, 0, 1.6, 9, css(hex('#343c44')), 0); box(c, -25, 0, 0.8, 11.6, css(hex('#8b959d')), 0); box(c, -16, -2.2, 10, 1, css(K, 0.45), 0); }
+    } },
+    icbh: { wide: 0.24, paint: function (c, o, d, w) {
+      poly(c, [26, -7.6, -46, -7.6, -46, 7.6, 26, 7.6], round(c, 7.6, hex('#8b9a7c'), hex('#384235')), OUT, w); poly(c, [50, 0, 47, -1.8, 40, -4.4, 31, -6.6, 25, -7.4, 25, 7.4, 31, 6.6, 40, 4.4, 47, 1.8], round(c, 7.4, hex('#e8ebec'), hex('#737d86')), OUT, w); box(c, -47.5, 0, 4, 11, css(hex('#23292e')), 1); box(c, -22, 0, 7, 14.8, css(o.m), 0);
+      if (d) { for (let i = 0; i < 5; i++) box(c, -1, -6 + i * 3, 5, 3, i % 2 ? '#f0f2f3' : '#1d2226', 0); for (const x of [-34, 8, 22]) box(c, x, 0, 1.1, 14.8, css(hex('#2a322a')), 0); box(c, 14, -3.4, 8, 1.2, css(W, 0.55), 0); }
+    } },
+    icbm3: { wide: 0.22, paint: function (c, o, d, w) {
+      poly(c, [28, -7, -46, -7, -46, 7, 28, 7], round(c, 7, hex('#dfe2e0'), hex('#66706f')), OUT, w); poly(c, [50, 0, 48.5, -2.4, 42, -5, 33, -6.7, 27, -7, 27, 7, 33, 6.7, 42, 5, 48.5, 2.4], round(c, 7, hex('#5a646c'), hex('#262d33')), OUT, w); box(c, -47.5, 0, 4, 10, css(hex('#23292e')), 1); box(c, 14, 0, 6, 13.6, css(o.m), 0);
+      if (d) { for (const x of [-20, 1, 25]) box(c, x, 0, 2, 13.6, css(hex('#30373d')), 0); box(c, -10, -3.2, 9, 1.1, css(W, 0.6), 0); }
+    } },
+    tact: { wide: 0.3, paint: function (c, o, d, w) {
+      twin(c, [-36, -5, -43, -13, -49, -13, -48, -5], css(hex('#5b6558')), OUT, w); poly(c, [26, -6.4, -50, -6.4, -50, 6.4, 26, 6.4], round(c, 6.4, hex('#a3ae92'), hex('#4a5443')), OUT, w); poly(c, [50, 0, 42, -3, 32, -5.4, 25, -6.2, 25, 6.2, 32, 5.4, 42, 3], round(c, 6.2, hex('#8b9580'), hex('#3a4335')), OUT, w); box(c, 10, 0, 6, 12.4, css(o.m), 0);
+      if (d) { box(c, 25, 0, 1.2, 12, css(hex('#2c342b')), 0); box(c, -16, 0, 1, 12.4, css(hex('#3c4538')), 0); box(c, -48, 0, 4, 8, css(K), 1); }
+    } },
     warhead: { wide: 0.5, paint: function (c, o, d, w) { poly(c, [50, 0, -44, -20, -50, 0, -44, 20], round(c, 20, hex('#7b858e'), hex('#2f3840')), OUT, w); poly(c, [-30, -17.5, -44, -20, -50, 0, -44, 20, -30, 17.5], css(o.m)); } },
     samm: { wide: 0.36, paint: function (c, o, d, w) {
       twin(c, [-30, -3, -46, -15, -50, -15, -48, -3], css(GREY), OUT, w); twin(c, [6, -3, -2, -10, -6, -10, -4, -3], css(GREY), OUT, w * 0.7);
@@ -27633,12 +27673,12 @@ void main() {
   // What two fighters throw at each other (G.Flug, dogOf): a first missile that the hunted one's flares lead astray, bursts of
   // the gun as soon as one is behind the other, and at the end a second missile, or the gun, that hits
   function dogfight(ctx, fl, x, y, L, z, zz, dpr, now) {
-    if (zz < 1.4) return; const g = fl.dog, d = g.d, t = g.t, T = d.T, X = function (p) { return x + (p.x - fl.x) * z; }, Y = function (p) { return y + (p.y - fl.y) * z; }, g0 = ctx.globalAlpha, S1 = 0.4 * T, last = 1.05, me = g.w ? d.win : d.los, o = me.owner;
+    if (zz < 1.4) return; const g = fl.dog, d = g.d, t = g.t, T = d.T, X = function (p) { return x + (p.x - fl.x) * z; }, Y = function (p) { return y + (p.y - fl.y) * z; }, g0 = ctx.globalAlpha, S1 = 0.42 * T, last = 1.4, me = g.w ? d.win : d.los, o = me.owner;
     // the way it has turned, in its owner's colour, so that one sees who is behind whom
-    ctx.lineCap = 'butt'; for (const pass of [0, 1]) { let ax = 0, ay = 0; ctx.strokeStyle = pass ? '#ffffff' : 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; for (let i = 0; i <= 20; i++) { const tt = t - 0.07 - i * 0.055; if (tt < 0) break; const p = g.at(d, g.w, tt), px = X(p), py = Y(p); if (i) { ctx.globalAlpha = (pass ? 0.5 : 0.55) * (1 - i / 21); ctx.lineWidth = Math.max(1, L * (pass ? 0.03 : 0.1)) * (1 + i * 0.03); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke(); } ax = px; ay = py; } }
+    ctx.lineCap = 'butt'; for (const pass of [0, 1]) { let ax = 0, ay = 0; ctx.strokeStyle = pass ? '#ffffff' : 'rgb(' + o.r + ',' + o.g + ',' + o.b + ')'; for (let i = 0; i <= 20; i++) { const tt = t - 0.1 - i * 0.1; if (tt < 0) break; const p = g.at(d, g.w, tt), px = X(p), py = Y(p); if (i) { ctx.globalAlpha = (pass ? 0.5 : 0.55) * (1 - i / 21); ctx.lineWidth = Math.max(1, L * (pass ? 0.03 : 0.1)) * (1 + i * 0.03); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(px, py); ctx.stroke(); } ax = px; ay = py; } }
     if (!g.w) {   // the loser: flares, twice, and smoke once the gun has hit
-      for (const [tf, n] of [[S1 - 0.45, 8], [T - 0.95, d.gun ? 0 : 6]]) for (let i = 0; i < n; i++) {
-        const a = t - tf - i * 0.07, life = 1.5; if (a <= 0 || a >= life) continue; const p = g.at(d, 0, tf + i * 0.07), q = a / life, sd = (i % 2 ? 1 : -1) * L * (0.25 + 0.5 * q) * (0.6 + rnd(i, d.seed)), px = X(p) + Math.sin(d.seed + i) * sd, py = Y(p) + Math.cos(d.seed + i) * sd + L * 0.35 * q * q, r = Math.max(1.6, L * 0.07) * (1 - 0.5 * q);
+      for (const [tf, n] of [[S1 - 0.45, 5], [T - 1.1, d.gun ? 0 : 4]]) for (let i = 0; i < n; i++) {
+        const a = t - tf - i * 0.16, life = 1.9; if (a <= 0 || a >= life) continue; const p = g.at(d, 0, tf + i * 0.16), q = a / life, sd = (i % 2 ? 1 : -1) * L * (0.25 + 0.5 * q) * (0.6 + rnd(i, d.seed)), px = X(p) + Math.sin(d.seed + i) * sd, py = Y(p) + Math.cos(d.seed + i) * sd + L * 0.35 * q * q, r = Math.max(1.6, L * 0.07) * (1 - 0.5 * q);
         soft(ctx, 'white' + i % 3, px - (i % 3 - 1) * L * 0.05, py - L * 0.05, r * 3 * (0.6 + q), 0.35 * (1 - q)); soft(ctx, 'glow', px, py, r * 3.4, 0.9 * (1 - q)); ctx.globalAlpha = 1 - q * q; disc(ctx, px, py, r, '#fff6d8');
       }
       if (d.gun && t > 0.74 * T) for (let i = 0; i < 16; i++) { const a = i * 0.07, tt = t - a; if (tt < 0.74 * T) break; const p = g.at(d, 0, tt); soft(ctx, (i % 2 ? 'dark' : 'ash') + i % 3, X(p), Y(p) - a * L * 0.1, L * (0.1 + 0.2 * a), 0.75 * (1 - i / 16)); }
@@ -27649,8 +27689,8 @@ void main() {
       const k = (t - t0) / dur; if (k < 0 || k > 1.35) return; const a = g.at(d, 1, t0), b = g.at(d, 1, t0 + 0.05), e = hit ? foe : g.at(d, 0, t0 + dur * 0.45), h = Math.atan2(b.y - a.y, b.x - a.x), ex = hit ? fx : X(e) + L * 0.5, ey = hit ? fy : Y(e) + L * 0.4;
       if (k < 1) R.homing(ctx, d.win.owner, X(a), Y(a), ex, ey, k, h, zz, dpr, now); else if (!hit) blast(ctx, ex, ey, within(L * 0.2, 2.5, 16), (k - 1) / 0.35, d.seed, L > 20 ? 5 : 0, false);
     };
-    rocket(S1 - 0.95, 1.1, false); if (!d.gun) rocket(T - last, last, true);
-    for (const tb of d.gun ? [0.6 * T, 0.74 * T, T - 0.55] : [0.62 * T, 0.76 * T]) {   // the gun: a stream of tracers from its nose
+    rocket(S1 - 0.95, 1.5, false); if (!d.gun) rocket(T - last, last, true);
+    for (const tb of d.gun ? [0.74 * T, T - 0.6] : [0.66 * T]) {   // the gun: a stream of tracers from its nose
       const a = t - tb; if (a < 0 || a > 0.75) continue; const dx = fx - x, dy = fy - y, far = Math.hypot(dx, dy) || 1, h = Math.atan2(dy, dx), al = Math.abs(Math.atan2(Math.sin(h - fl.a), Math.cos(h - fl.a))) < 0.5 ? h : fl.a, C = Math.cos(al), Q = Math.sin(al);
       if (a < 0.5) { ctx.globalAlpha = 1; flame(ctx, x + c * L * 0.5, y + s * L * 0.5, fl.a + Math.PI, L * 0.24, L * 0.05, now, dpr); }
       ctx.globalAlpha = 0.95; ctx.lineCap = 'round'; ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = within(L * 0.035, 1, 2.6); ctx.beginPath();
@@ -27859,7 +27899,7 @@ void main() {
   };
   // ---------------------------------------------------------------- weapons in flight
   const WP = {};
-  if (UT) for (const [t, k, l, m] of [[UT.CRUISE, 'cruise', 1.8, 12], [UT.SRBM, 'srbm', 2, 13], [UT.CLUSTER, 'srbm', 1.9, 13], [UT.BUNKER, 'srbm', 2.1, 13], [UT.THERMO, 'srbm', 2.1, 13], [UT.ATOM, 'atom', 2.5, 15], [UT.HYDRO, 'hydro', 2.8, 16], [UT.MIRV, 'hydro', 3, 17], [UT.WARHEAD, 'warhead', 0.8, 6], [UT.SAMM, 'samm', 1.1, 8]]) WP[t] = { k: k, l: l, m: m };
+  if (UT) for (const [t, k, l, m] of [[UT.CRUISE, 'cruise', 1.8, 12], [UT.SRBM, 'tact', 1.7, 12], [UT.CLUSTER, 'tact', 1.6, 12], [UT.BUNKER, 'tact', 1.8, 12], [UT.THERMO, 'tact', 1.8, 12], [UT.ATOM, 'icbm', 2.1, 14], [UT.HYDRO, 'icbh', 2.4, 15], [UT.MIRV, 'icbm3', 2.5, 16], [UT.WARHEAD, 'warhead', 0.8, 6], [UT.SAMM, 'samm', 1.1, 8]]) WP[t] = { k: k, l: l, m: m };
   // a fighter's homing missile from (x0, y0) to (x1, y1) (the target as it is shown now), k 0..1 of its flight, h its
   // heading when it dropped off the rail: it falls clear, lights, curves over and leaves a thin clean trail
   R.homing = function (ctx, p, x0, y0, x1, y1, k, h, zz, dpr, now) {
@@ -27881,6 +27921,7 @@ void main() {
     ctx.closePath(); ctx.fill();
   };
   // sq: how much of its length is seen from above (a rocket still standing on its tail: little; lying over: all of it)
+  R.rocketLen = function (type, zz) { const w = WP[type] || WP[UT.CRUISE]; return Math.max(w.m, w.l * zz); };
   R.weapon = function (ctx, type, p, x, y, a, zz, up, dpr, now, burn, sq) {
     soften(); if (sq === undefined) sq = 1;
     const w = WP[type] || WP[UT.CRUISE], L = Math.max(w.m, w.l * zz) * up; ctx.imageSmoothingEnabled = true;
@@ -27923,10 +27964,10 @@ void main() {
   // 26.12.2026 (Lenno: «different launches»): each weapon starts its own way (ty, and a, where it flies to): a cruise missile is
   // thrown out of its box at a slant, its booster falls off; a short range rocket tears off in a ring of dust; an atom
   // bomb's rocket is pushed out by steam, hangs, lights above the hole and blows smoke out of both sides of it
-  R.COLD = 0.65;
+  R.COLD = 0.9;
   R.plume = function (ctx, x, y, z, t, big, sea, ty, a) {
     soften();
-    const T = 4.5; if (t >= T) return;
+    const T = ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV ? 7 : 4.5; if (t >= T) return;
     if (a !== undefined && !sea) {
       const r = within(z * 1.1, 3.5, 26) * big, f = 1 - t / T, c = Math.cos(a), s = Math.sin(a), e = 1 - Math.pow(1 - Math.min(1, t / 1.6), 2.4); ctx.imageSmoothingEnabled = true;
       if (ty === UT.CRUISE) {
@@ -27947,7 +27988,7 @@ void main() {
           const g = 1 - Math.pow(1 - Math.min(1, h / 2), 2), p = 1 - h / (T - cold);
           for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const q = (i + 1) / 6; soft(ctx, (i % 2 ? 'grey' : 'white') + i % 3, x + d * r * 3.3 * q * g, y + r * (0.25 - 0.9 * q * q * g) + (rnd(i, 7) - 0.5) * r * 0.4, r * (0.35 + 0.8 * q * g), 0.7 * p * p); }   // out of both vents
           for (let i = 0; i < 6; i++) { const q = i / 6; soft(ctx, 'white' + i % 3, x + r * 0.3 * h * q, y - r * (0.4 + 3.2 * q) * g, r * (0.45 + 0.5 * g * (1 - q * 0.4)), 0.72 * p * p * (1 - q * 0.4)); }
-          const L = ty === UT.ATOM ? 1.1 : 1.9; if (h < L) { const q = 1 - h / L; soft(ctx, 'glow', x, y - r * 0.8, r * (3.2 + (ty === UT.ATOM ? 0 : 1.2)) * (0.6 + 0.4 * q), 0.95 * q); soft(ctx, 'fire1', x, y - r * 0.2, r * 0.9, 0.85 * q); }
+          const L = ty === UT.ATOM ? 1.1 : 1.9; if (h < L) { const q = Math.sin(Math.PI * Math.min(1, 0.12 + h / L)); soft(ctx, 'glow', x, y, r * (1.7 + (ty === UT.ATOM ? 0 : 0.5)), 0.8 * q); soft(ctx, 'fire1', x, y, r * 0.55, 0.7 * q); }
         }
         ctx.globalAlpha = 1; return;
       }
@@ -29766,11 +29807,11 @@ G.OBEN_FNS[1]();
     CIWS[kind].forEach(function (q, i) {
       const rest = a + (q[0] < 0 ? Math.PI : 0) + Math.sin(now / 2600 + u.id + q[0]) * 0.8, want = on ? Math.atan2(dy, dx) : rest, o = S.tw[i] === undefined ? want : S.tw[i], b = S.tw[i] = turnTo(o, want, 0.12), x = X(q[0], q[1]), y = Y(q[0], q[1]);
       thing(ctx, 'ciws', x, y, b, 32, null, U * 0.7, dpr);
-      const t = (now + u.id * 517 + i * 1300) % 2600; if (!on || t > 620 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
-      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = '#ffe2a0'; ctx.beginPath();
-      const m = Math.max(7, Math.min(22, Math.round(L / (13 * U)))); for (let k = 0; k < m; k++) { const f = (now / 420 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 420 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
-      if (rnd(Math.floor(now / 45), i) > 0.4) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
-      puff(ctx, x + c * L + (rnd(Math.floor(now / 90), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 90), 4) - 0.5) * 7 * U, 2.4, 0.5, 0, U, dpr); ctx.globalAlpha = g0;
+      const t = (now + u.id * 517 + i * 2300) % 4600; if (!on || t > 900 || zz < 6 || Math.abs(Math.atan2(Math.sin(want - b), Math.cos(want - b))) > 0.15) return;
+      const L = d * zz, c = Math.cos(b), s = Math.sin(b), g0 = ctx.globalAlpha; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, 0.8 * U); ctx.strokeStyle = 'rgba(255,226,160,' + (0.9 * Math.min(1, t / 120, (900 - t) / 250)).toFixed(3) + ')'; ctx.beginPath();
+      const m = Math.max(4, Math.min(9, Math.round(L / (26 * U)))); for (let k = 0; k < m; k++) { const f = (now / 620 + k / m) % 1, r0 = f * L, r1 = Math.min(L, r0 + 5 * U), w = (rnd(k, Math.floor(now / 620 + k / m)) - 0.5) * 0.03; ctx.moveTo(x + (c - s * w) * r0, y + (s + c * w) * r0); ctx.lineTo(x + (c - s * w) * r1, y + (s + c * w) * r1); } ctx.stroke(); ctx.lineCap = 'butt';
+      if (Math.floor(now / 90) & 1) puff(ctx, x + c * 6 * U, y + s * 6 * U, 2, 0.9, 3, U, dpr);
+      puff(ctx, x + c * L + (rnd(Math.floor(now / 230), 3) - 0.5) * 7 * U, y + s * L + (rnd(Math.floor(now / 230), 4) - 0.5) * 7 * U, 2.4, 0.4 * (1 - now % 230 / 230), 0, U, dpr); ctx.globalAlpha = g0;
     });
   }
   // what it is fitted out with (G.FIT), seen on its deck: [x, y, size]; the launchers and the laser turn to what they fire at
@@ -29945,6 +29986,7 @@ G.OBEN_FNS[1]();
   // the picture a building had last, once it is gone (src/06t_treffer.js); which way the sea lies at a port
   // A burst of the flak gun or a ship's flak (fx `burst`): a stream of tracers, small clouds at its end; a laser: one beam.
   // The barrel turns to it (SHOT); on a ship it leaves the middle of the hull.
+  const LZ = {};
   W.burst = function (ctx, g, f, x, y, z, k, now, zz, dpr) {
     if (!f.told) { f.told = 1; W.samShot(f.x, f.y, f.tx, f.ty, now); }
     // from a ship: its launcher where the ship is drawn now
@@ -29961,15 +30003,18 @@ G.OBEN_FNS[1]();
       R.guard(ctx, g.players[f.p], f.w, X + f.X0 * z, Y + f.Y0 * z, AX, AY, t, d, f.hit, zz, dpr, now, f.n | 0); return;
     }
     const dx = X - x, dy = Y - y, d = Math.hypot(dx, dy) || 1;
-    if (f.beam) {
-      const al = k < 0.7 ? 1 : (1 - k) / 0.3, fl = 0.8 + 0.2 * Math.sin(now / 23); ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
-      for (const [w, c, o] of [[0.9, '255,70,60', 0.22], [0.36, '255,120,90', 0.6], [0.12, '255,245,235', 1]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al * fl).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, Math.min(9, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,220,190,' + (al * 0.9).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(X, Y, Math.max(1.5, Math.min(7, zz * 0.35)) * fl, 0, TAU); ctx.fill(); ctx.restore(); return;
+    if (f.beam) {   // a laser: a thin still beam that comes up, stands and goes, and a spot that begins to glow (26.12.2026: calmer)
+      const by = f.by || (f.by = w ? state(w) : LZ[f.x + ',' + f.y] || (LZ[f.x + ',' + f.y] = {})), up = by.lz === f; if (by.lz !== f && !f.lit) { by.lz = f; f.lit = 1; } else if (!up && !f.off) f.off = now;   // one beam at a time: the older one goes as the next comes up
+      const al = Math.min(1, k / 0.12) * Math.min(1, (1 - k) / 0.45) * (f.off ? Math.max(0, 1 - (now - f.off) / 220) : 1), g0 = ctx.globalAlpha; ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      for (const [w, c, o] of [[0.42, '255,80,60', 0.2], [0.09, '255,214,196', 0.95]]) { ctx.strokeStyle = 'rgba(' + c + ',' + (o * al).toFixed(3) + ')'; ctx.lineWidth = Math.max(0.8, Math.min(5, zz * w)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X, Y); ctx.stroke(); }
+      ctx.restore(); G.Real.soft(ctx, 'glow', X, Y, Math.max(2.5, Math.min(13, zz * (0.3 + 0.35 * k))), al); G.Real.soft(ctx, 'glow', x, y, Math.max(1.5, Math.min(6, zz * 0.2)), 0.7 * al); ctx.globalAlpha = g0; return;
     }
-    const n = 9, l = Math.max(2.5, Math.min(11, zz * 0.55)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.2, zz * 0.11)); ctx.strokeStyle = 'rgba(255,232,150,.95)'; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const q = k * 2 - i * 0.1; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.07, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
+    // the gun: a few tracers one after the other, then soft clouds in the sky that stand and drift off
+    const n = 6, g0 = ctx.globalAlpha, l = Math.max(3, Math.min(20, zz * 0.9)) / d; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, Math.min(2.4, zz * 0.12)); ctx.strokeStyle = 'rgba(255,232,170,.85)'; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const q = (k - i * 0.075) / 0.32; if (q <= 0.03 || q >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.05, a = Math.max(0.03, q - l); ctx.moveTo(x + dx * a - dy * o * a, y + dy * a + dx * o * a); ctx.lineTo(x + dx * q - dy * o * q, y + dy * q + dx * o * q); }
     ctx.stroke(); ctx.lineCap = 'butt';
-    for (let i = 0; i < 5; i++) { const v = (k * 2 - 1 - i * 0.1) / 0.6; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.09, r = Math.max(1, Math.min(6, zz * 0.3)) * (0.5 + v); ctx.fillStyle = 'rgba(60,64,72,' + (0.55 * (1 - v)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(X - dy * o + (rnd(i, 3) - 0.5) * r * 2, Y + dx * o + (rnd(i, 4) - 0.5) * r * 2, r, 0, TAU); ctx.fill(); }
+    for (let i = 0; i < 4; i++) { const v = (k - 0.32 - i * 0.09) / 0.4; if (v <= 0 || v >= 1) continue; const o = (rnd(i, f.x) - 0.5) * 0.12, r = Math.max(2, Math.min(22, zz * 0.75)) * (0.7 + 0.9 * Math.sqrt(v)), px = X - dy * o + (rnd(i, 3) - 0.5) * r * 1.6 + r * v, py = Y + dx * o + (rnd(i, 4) - 0.5) * r * 1.6; if (v < 0.18) G.Real.soft(ctx, 'glow', px, py, r * 0.9, 0.8 * (1 - v / 0.18)); G.Real.soft(ctx, 'dark' + i % 3, px, py, r, 0.6 * (1 - v) * Math.min(1, v * 8)); }
+    ctx.globalAlpha = g0;
   };
   W.ghost = function (ctx, u, x, y, unit, dpr, al) { const e = state(u).last; if (!e || !alive(e)) return; e.seen = FRAME; const g0 = ctx.globalAlpha; ctx.globalAlpha = al; blit(ctx, e, x, y, unit / O.SP, dpr); ctx.globalAlpha = g0; };
   W.seaDir = function (g, u) { return R.seaSide(g, u); };
@@ -30249,31 +30294,39 @@ G.OBEN_FNS[1]();
     return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (24 * S)) : 1, dn: w.dn ? smooth((all - q - w.dn.run) / (26 * S)) : u.type === UT.CARGO ? smooth((all - q) / (24 * S)) : 1, start: !!w.up && q < w.up.run * 1.1, rest: w.dn ? all - q : 1e9, touch: !!w.dn && all - q < w.dn.run, left: all - q, deck: isDeck(w.ug) || isDeck(w.dg), at: function (k) { return placeOn(g, w, q - k); } };
   };
   // ---------- dogfights (26.12.2026, Lenno: «dogfights, real jets»; the rules: merge in src/04f_waffen.js) ----------
-  // Both fly the same closed figure, an eight laid over the place where they met: the loser ahead, the winner first on the
-  // other side of it and then nearer and nearer behind him. That gives what a real one looks like: turns into each other,
-  // reversals, one getting onto the other's tail. A function of time alone, so it is right whenever it comes into view.
-  const DOGS = new Map();
+  // Both fly the same closed figure, a wide oval over the place where they met or a long flat eight (Lenno, 26.12.: «calmer,
+  // larger arcs»: DOG_V slower than on the way, a round takes about ten seconds): the loser ahead, the winner first on the
+  // other side of it and then nearer and nearer behind him. That gives what a real one looks like: both
+  // round one circle, one getting onto the other's tail. A function of time alone, so it is right whenever it comes into view.
+  const DOGS = new Map(), DOG_V = 5.5, DOG_R = 8;   // seconds' worth of ticks it flies in one; the least half width, fields of the plan
   function dogOf(g, u, now) {
     const key = Math.min(u.id, u.dogO) + ':' + u.dogA; let d = DOGS.get(key); if (d) return d;
     const v = g.nukes.find(function (e) { return e.id === u.dogO; }); if (!v) return null; if (DOGS.size > 60) DOGS.clear();
-    const S = g.S || 1, win = u.dogW ? u : v, los = u.dogW ? v : u, sp = Math.min(win.speed, los.speed) * 8.5, sd = (Math.min(u.id, v.id) * 37 + u.dogA) | 0;
-    d = { win: win, los: los, T: (u.dogE - u.dogA) / 10, A: Math.max(4.2 * S, sp / 1.7), x: u.dogX, y: u.dogY, r: (sd * 0.73) % TAU, seed: sd, gun: sd % 5 < 2, from: {} }; d.w = sp / (d.A * 1.12);
+    const S = g.S || 1, win = u.dogW ? u : v, los = u.dogW ? v : u, sp = Math.min(win.speed, los.speed) * DOG_V, sd = (Math.min(u.id, v.id) * 37 + u.dogA) | 0;
+    d = { win: win, los: los, T: (u.dogE - u.dogA) / 10, A: Math.max(DOG_R * S, sp / 0.75), eight: sd % 3 === 0, m: 1, x: u.dogX, y: u.dogY, r: (sd * 0.73) % TAU, seed: sd, gun: sd % 5 < 2, from: {} }; d.w = sp / (d.A * (d.eight ? 1.05 : 0.82));
     for (const e of [win, los]) { const q = P.get(e), h = q && q.h !== undefined ? q.h : Math.atan2(e.dy - e.sy, e.dx - e.sx), ok = q && q.x !== undefined && now - (q.seenAt || 0) < 600 && Math.hypot(q.x - d.x, q.y - d.y) < 40 * S; d.from[e.id] = ok ? { x: q.x, y: q.y, h: h, v: e.speed * 10 } : null; }
-    DOGS.set(key, d); return d;
+    // which way round and how the figure lies: the one that both come into with the softest turns
+    let best = 1e9, br = d.r, bm = 1; const from = d.from[win.id] || d.from[los.id];
+    if (from) for (let i = 0; i < 16; i++) {
+      d.r = (sd * 0.73) % 0.7 + (i >> 1) * TAU / 8; d.m = i & 1 ? 1 : -1; let worst = 0;
+      for (let w = 0; w < 2; w++) { let a = null, h = 0; for (let t = 0; t < 4.6; t += 0.3) { const p = dogRaw(d, w, t); if (a) { const n = Math.atan2(p.y - a.y, p.x - a.x); if (t > 0.5) worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(n - h), Math.cos(n - h)))); h = n; } a = p; } }
+      if (worst < best) { best = worst; br = d.r; bm = d.m; }
+    }
+    d.r = br; d.m = bm; DOGS.set(key, d); return d;
   }
   // where the winner (1) or the loser (0) is t seconds after they met
   function dogAt(d, w, t) {
-    if (t > 3.1 || !d.from[(w ? d.win : d.los).id]) return dogRaw(d, w, t);
-    let x = 0, y = 0; const r = 0.6 * Math.min(1, t / 0.7) * (1 - smooth((t - 2.1) / 1)); for (let i = -3; i <= 3; i++) { const p = dogRaw(d, w, t + r * i / 3); x += p.x; y += p.y; } return { x: x / 7, y: y / 7 };   // (coming in: no corner where the straight way becomes a turn)
+    if (t > 3.9 || !d.from[(w ? d.win : d.los).id]) return dogRaw(d, w, t);
+    let x = 0, y = 0; const r = 0.6 * Math.min(1, t / 0.7) * (1 - smooth((t - 2.9) / 1)); for (let i = -3; i <= 3; i++) { const p = dogRaw(d, w, t + r * i / 3); x += p.x; y += p.y; } return { x: x / 7, y: y / 7 };   // (coming in: no corner where the straight way becomes a turn)
   }
   function dogRaw(d, w, t) {
-    const lag = w ? 0.5 + 2.7 * (1 - smooth(t / (d.T * 0.8))) : 0, f = d.w * t - lag + 0.4, k = 1 + 0.18 * Math.sin(f * 0.37 + d.seed), a = d.A * k * Math.sin(f), b = d.A * 0.66 * k * Math.sin(2 * f + 0.5) + (w ? 0.06 * d.A * Math.sin(f * 3.1) : 0), c = Math.cos(d.r + t * 0.05), s = Math.sin(d.r + t * 0.05);
+    const lag = w ? 0.5 + 2.7 * (1 - smooth(t / (d.T * 0.8))) : 0, f = d.w * t - lag + 0.4, k = 1 + 0.1 * Math.sin(f * 0.37 + d.seed), a = d.A * k * Math.sin(f), b = d.m * d.A * k * (d.eight ? 0.42 * Math.sin(2 * f + 0.5) : 0.62 * Math.cos(f)), c = Math.cos(d.r + t * 0.03), s = Math.sin(d.r + t * 0.03);
     let x = d.x + a * c - b * s, y = d.y + a * s + b * c; const o = d.from[(w ? d.win : d.los).id];
-    if (o) { const all = 2.6, q = smooth(t / all); if (q < 1) { const tt = Math.max(0, Math.min(t, all)), X = o.x + Math.cos(o.h) * o.v * 0.8 * tt, Y = o.y + Math.sin(o.h) * o.v * 0.8 * tt; x = X + (x - X) * q; y = Y + (y - Y) * q; } }
+    if (o) { const all = 3.4, q = smooth(t / all); if (q < 1) { const tt = Math.max(0, Math.min(t, all)), X = o.x + Math.cos(o.h) * o.v * 0.6 * tt, Y = o.y + Math.sin(o.h) * o.v * 0.6 * tt; x = X + (x - X) * q; y = Y + (y - Y) * q; } }
     return { x: x, y: y };
   }
   function dogFly(g, u, d, alpha, s) {
-    const t = Math.max(0, (g.ticks + alpha - u.dogA) / 10), w = u.dogW ? 1 : 0, p = dogAt(d, w, t), b = dogAt(d, w, Math.max(0, t - 0.05)), c = dogAt(d, w, t + 0.05), h = Math.atan2(c.y - b.y, c.x - b.x), v = d.w * d.A * 1.12;
+    const t = Math.max(0, (g.ticks + alpha - u.dogA) / 10), w = u.dogW ? 1 : 0, p = dogAt(d, w, t), b = dogAt(d, w, Math.max(0, t - 0.05)), c = dogAt(d, w, t + 0.05), h = Math.atan2(c.y - b.y, c.x - b.x), v = d.w * d.A * (d.eight ? 1.05 : 0.82);
     s.x = p.x; s.y = p.y; s.h = h; s.dog = true; s.back = null; s.w = u.leg === 0 && u.job ? s.w : null; s.sp = v / 10;
     return { x: p.x, y: p.y, a: h, up: 1, dn: 1, shot: null, start: false, rest: 1e9, touch: false, left: 1e9, at: function (k) { const q = t - k / v; return q >= 0 ? dogAt(d, w, q) : { x: p.x - Math.cos(h) * k, y: p.y - Math.sin(h) * k }; }, dog: { t: t, d: d, w: w, at: dogAt } };
   }
@@ -30397,6 +30450,12 @@ G.OBEN_FNS[1]();
   };
   const NONE = { x: 0, y: 0, silo: false };
   F.rise = function (u, prog, hold) { if (hold) { const p0 = hold * 10 * u.speed / u.dist; prog = prog < p0 ? 0 : (prog - p0) / (1 - p0); } return rise(u, prog); };
+  // 26.12.2026 (Lenno: «it comes out slantwise, that looks terrible»): the great rockets and the short range one stand up
+  // straight out of the ground, slowly at first, and lean over into their arc bit by bit. o.g: the share of the way over
+  // the ground, o.h: the share of the arc's height it has so far; both are those of the simulation from BEND of the way on
+  F.climb = function (u, prog, hold, o) {
+    const D = u.dist / u.speed / 10, t = prog * D - hold, e = Math.max(0, Math.min(1, t / Math.min(u.type === UT.SRBM ? 4 : 8, 0.5 * D))), s = e * e * (3 - 2 * e); o.g = prog * s * s; o.h = s; return o;
+  };
   const rise = function (u, prog) { const all = u.dist, a = Math.min(all * 0.36, u.speed * 34), d = prog * all, w = Math.max(0, 1 - prog / 0.45); return (d - a / 2 * (1 - Math.exp(-2 * d / a)) * w * w) * (1 - Math.exp(-0.9 * d / a) * w * w) / all; };   // (27.12.2026: the last factor: it lifts off slowly, as a heavy rocket does)
 })();
 
@@ -37660,6 +37719,23 @@ G.OBEN_FNS[1]();
     }
     ctx.setLineDash([]);
   };
+  // «Rework»: a rocket on its arc from a hole in the ground. Its nose is on the way (CLB); what is still below the hole's
+  // rim is not seen. The smoke is one ribbon along the same way, so it stands as a column and bends over with it
+  const CLB = { g: 0, h: 0 };
+  View.prototype.drawTall = function (ctx, g, u, sx, sy, ex, ey, z, top, prog, hold, t, now) {
+    const F = G.Flug, ty = u.type, zz = z * (g.S || 1), dx = ex - sx, dy = ey - sy, X = function (q) { F.climb(u, q, hold, CLB); return sx + dx * CLB.g; }, Y = function (q) { F.climb(u, q, hold, CLB); return sy + dy * CLB.g - arcShape(q, false) * CLB.h * top * z; };
+    const x = X(prog), y = Y(prog), up = sy + dy * CLB.g - y, d = 0.006, x1 = X(Math.min(1, prog + d)), y1 = Y(Math.min(1, prog + d)), x0 = X(Math.max(0, prog - d)), y0 = Y(Math.max(0, prog - d)), a = Math.hypot(x1 - x0, y1 - y0) < 0.02 ? -Math.PI / 2 : Math.atan2(y1 - y0, x1 - x0);
+    if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
+    const L = RL.rocketLen(ty, zz), c = Math.cos(a), s = Math.sin(a), out = up > L * 0.8, bx = x - c * L, by = y - s * L, hgt = Math.min(1, up / (top * z || 1));
+    if (out) {   // the smoke, from the engine back; none out of the falling warhead
+      const back = Math.min(prog, 0.42), n = 23, w = within(zz / 7, 0.7, 2.4) * (ty === UT.SRBM ? 0.7 : ty === UT.ATOM ? 1 : 1.25), al = 1 - within((prog - 0.5) / 0.25, 0, 1);
+      if (al > 0) { for (let i = 0; i < n - 1; i++) { const q = prog - back * (1 - i / (n - 1)); RIB[2 * i] = X(q); RIB[2 * i + 1] = Math.min(sy, Y(q)); } let m = n - 1; while (m > 1 && (RIB[2 * m - 2] - bx) * c + (RIB[2 * m - 1] - by) * s > 0) m--; RIB[2 * m] = bx; RIB[2 * m + 1] = by; m++; RL.ribbon(ctx, RIB, m, 8 * w, 2.2 * w, 0.4 * al); RL.ribbon(ctx, RIB, m, 4 * w, 1.4 * w, 0.55 * al); }
+      const gx = sx + dx * CLB.g, gy = sy + dy * CLB.g, r = L * 0.16 * (1 + hgt); ctx.beginPath(); ctx.ellipse(gx, gy, r * 1.5, r * 0.8, 0, 0, 6.2832); ctx.fillStyle = 'rgba(0,0,0,' + (0.24 * Math.min(1, up / L - 0.8) * (1 - 0.55 * hgt)).toFixed(3) + ')'; ctx.fill();
+    }
+    const burn = t < RL.COLD ? 0 : (prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12)) * Math.min(1, (t - RL.COLD) / 0.4);
+    ctx.save(); if (up < L * 1.7) { ctx.beginPath(); ctx.rect(sx - L * 4, sy - L * 6, L * 8, L * 6); ctx.clip(); }
+    RL.weapon(ctx, ty, u.owner, x - c * L * 0.5, y - s * L * 0.5, a, zz, 1, this.dpr, now, burn); ctx.restore(); ctx.imageSmoothingEnabled = false;
+  };
   // «Rework»: a missile at one target (u.w: how it flies, G.Flug.shotAt; its picture R.shot, its hit R.strike)
   View.prototype.drawShot = function (ctx, g, u, z, ox, oy, alpha, now) {
     const F = G.Flug, S = g.S || 1, zz = z * S, p = F.shotK(g, u, alpha), o = F.shotAt(g, u, p, SHOT), X = function (q) { return (q.x + 0.5) * z + ox; }, Y = function (q) { return (q.y - q.h + 0.5) * z + oy; };
@@ -37684,7 +37760,8 @@ G.OBEN_FNS[1]();
     if (u.delay > 0) return;
     if (u.w && RL) { this.drawShot(ctx, g, u, z, ox, oy, alpha, now); return; }
     const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
-    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog, hold + (g.eco && !hold && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? Math.min(0.5, 0.02 * u.dist / u.speed) : 0)));   // (an atom rocket hangs over its hole until it lights)
+    const tall = sl && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV || ty === UT.SRBM);   // stands up straight out of its hole (G.Flug.climb)
+    let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl && !tall) prog = Math.max(0, G.Flug.rise(u, prog, hold));
     if (hold && away < hold) return;   // (the submarine comes up first)
     const liftMax = liftTop(u), low = G.lowFly(ty);
     const col = ty === UT.ATOM ? '255,86,64' : ty === UT.HYDRO ? '255,150,40' : ty === UT.CRUISE || G.LANG_WEAPON(ty) ? '110,215,255' : '206,120,255';
@@ -37695,7 +37772,8 @@ G.OBEN_FNS[1]();
     let x = sx, y = sy;
     // «Langes Spiel» (29.11.2026): the start at the silo, a flash and a column of smoke that stays a
     // few seconds; worked out from how long it has flown, nothing kept
-    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 4.5 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : u.agm !== undefined ? 0.45 : 1, u.agm === undefined && g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)], g.eco ? ty : undefined, g.eco ? Math.atan2(ey - sy, ex - sx) : undefined); }
+    if (ARC && ty !== UT.WARHEAD) { const tl = away - hold; if (tl < (RL ? 7 : 3)) launchPlume(ctx, sx, sy, z, tl, ty === UT.HYDRO || ty === UT.MIRV ? 1.5 : ty === UT.ATOM ? 1.25 : u.agm !== undefined ? 0.45 : 1, u.agm === undefined && g.map.land && !g.map.land[Math.round(u.sy) * g.W + Math.round(u.sx)], g.eco ? ty : undefined, g.eco ? Math.atan2(ey - sy, ex - sx) : undefined); }
+    if (tall) { this.drawTall(ctx, g, u, sx, sy, ex, ey, z, liftMax, prog, hold, away - hold, now); return; }
     if (ty === UT.WARHEAD) {
       ctx.beginPath(); ctx.moveTo(sx, sy);
       for (let i = 1; i <= steps; i++) {
@@ -37735,7 +37813,7 @@ G.OBEN_FNS[1]();
       const a = ty === UT.WARHEAD ? Math.atan2(ey - sy - arcSlope(prog, low) * liftMax * z, ex - sx) : Math.atan2((ey - sy) - arcSlope(prog, low) * liftMax * z, ex - sx);
       // the engine burns on the way up (a cruise missile's all the way), then the warhead falls
       if (g.eco && low && MODEL > 0.5) lowFly(ctx, g, u, x, y, a, sx + (ex - sx) * prog, sy + (ey - sy) * prog, z * (g.S || 1), now, away);
-      const burn = g.eco && away - hold < RL.COLD && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? 0 : low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
+      const burn = low ? 0.75 : ty === UT.WARHEAD ? 0 : prog < 0.42 ? 1 : Math.max(0, 1 - (prog - 0.42) / 0.12);
       if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(ty), u.owner, x, y, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
       RL.weapon(ctx, ty, u.owner, x, y, a, z * (g.S || 1), 1 + 0.16 * arcShape(prog, low) * (low ? 0.4 : 1), this.dpr, now, burn, sl && away - hold < 3.4 ? 0.3 + 0.7 * G.Flug.smooth((away - hold) / 3.4) : 1);   // (27.12.2026: it does not swell any more; it stands on its tail first, so it is seen short from above, and lies over slowly)
       ctx.imageSmoothingEnabled = false;
@@ -38012,7 +38090,7 @@ G.OBEN_FNS[1]();
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'burst' ? (f.beam ? 520 : f.w ? 2200 : 700) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 1150 : f.w ? 2200 : 1900) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
@@ -45075,6 +45153,21 @@ G.OBEN_FNS[1]();
   }
 
   // ---------------------------------------------------------------- over the map: A-10s, who gathers
+  // One run of an A-10 over an attack: where it fires, which way it comes (from its own land to the enemy's), which way it leaves
+  const RUN = 13000;
+  function casRun(g, at, S, m, i, z) {
+    const own = function (x, y) { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= g.W || y >= g.H ? -1 : g.owner[y * g.W + x]; };
+    const px = S.x + (rnd(m, i) - 0.5) * 6, py = S.y + (rnd(m, i + 5) - 0.5) * 6, w0 = rnd(m, i + 9) * TAU; let best = -1, b = w0;
+    for (let k = 0; k < 12; k++) { const w = w0 + k * TAU / 12, c = Math.cos(w), s = Math.sin(w); let q = 0; for (const d of [5, 7, 9]) { if (own(px + c * d, py + s * d) === at.tid) q += 2; if (own(px - c * d, py - s * d) === at.a.id) q++; } if (q > best) { best = q; b = w; } }
+    return { m: m, x: px, y: py, a: b, c: Math.cos(b), s: Math.sin(b), v: Math.max(4, 105 / z), t: rnd(m, i + 3) < 0.5 ? 1 : -1, on: best >= 5 };
+  }
+  // where it is t seconds into its run: over its place after 3.4, from 4 on a wide bank away
+  function casAt(r, t) {
+    const s = r.v * (t - 3.4), s0 = r.v * 0.6; if (s <= s0) return { x: r.x + r.c * s, y: r.y + r.s * s, a: r.a };
+    const T = t - 4, W = 0.42 * r.t; let x = r.x + r.c * s0, y = r.y + r.s * s0, a = r.a; const n = 8, d = T / n;   // (the turn comes on softly: its rate grows over the first second)
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) * d; a = r.a + W * (u < 1 ? u * u / 2 : u - 0.5); x += Math.cos(a) * r.v * d; y += Math.sin(a) * r.v * d; }
+    return { x: x, y: y, a: r.a + W * (T < 1 ? T * T / 2 : T - 0.5) };
+  }
   K.above = function (ctx, g, z, ox, oy, v, now, dpr) {
     if (!g.eco) return;
     const h = g.human, RL = G.Rework && G.Rework.on ? G.Rework : null;
@@ -45082,20 +45175,19 @@ G.OBEN_FNS[1]();
       if (!at.active || !(at.cas > 0.02) || at.cx === undefined) continue;
       if (at.a !== h && !G.fogSeen(g, at.cy * g.W + at.cx)) continue;
       const S = at.vis || (at.vis = { x: at.cx, y: at.cy, t: now }), f = 1 - Math.exp(-Math.min(500, now - S.t) / 1800); S.t = now; S.x += (at.cx - S.x) * f; S.y += (at.cy - S.y) * f;
-      const n = Math.min(3, Math.max(1, Math.round((at.a.cas || 1) / 4))), L = Math.max(24, z * 2.6);
+      // one after the other they come in straight and low over the front, fire once, bank away and are gone (26.12.2026: calm)
+      const n = Math.min(3, Math.max(1, Math.round((at.a.cas || 1) / 4))), L = Math.max(24, z * 2.6), RS = S.r || (S.r = []);
       for (let i = 0; i < n; i++) {
-        // a figure of eight over the front: in the middle, where it dives, the gun fires
-        const w = now / 9000 * TAU + i * TAU / n + at.id, R = Math.max(9, 60 / z), P = function (q) { return [S.x + Math.cos(q) * R, S.y + Math.sin(2 * q) * R * 0.42]; }, a = P(w), b = P(w + 0.02);
-        const x = a[0] * z + ox, y = a[1] * z + oy; if (x < -80 || y < -80 || x > v.cw + 80 || y > v.ch + 80) continue;
-        const A = Math.atan2(b[1] - a[1], b[0] - a[0]), dip = Math.abs(Math.cos(w)), gx = Math.round(a[0] + Math.cos(A) * 7), gy = Math.round(a[1] + Math.sin(A) * 7),
-          low = dip < 0.45 && gx >= 0 && gy >= 0 && gx < g.W && gy < g.H && g.owner[gy * g.W + gx] === at.tid;   // it fires only at the enemy's land, never back at its own troops
-        if (low) {
-          const e = 7 * z, tx = x + Math.cos(A) * e, ty = y + Math.sin(A) * e; ctx.save(); ctx.setLineDash([z * 0.5, z * 0.7]); ctx.lineDashOffset = -now * 0.05 * z; ctx.lineWidth = Math.max(1.2, z * 0.12); ctx.strokeStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.moveTo(x + Math.cos(A) * L * 0.45, y + Math.sin(A) * L * 0.45); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
-          for (let j = 0; j < 4; j++) { const t = (now / 420 + j * 0.25) % 1; ctx.beginPath(); ctx.arc(tx + (rnd(j, Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, ty + (rnd(j, 3 + Math.floor(now / 420 + j * 0.25)) - 0.5) * z * 2.4, z * (0.2 + 0.6 * t), 0, TAU); ctx.fillStyle = 'rgba(190,164,126,' + (0.7 * (1 - t)).toFixed(3) + ')'; ctx.fill(); }
-          ctx.restore();
+        const c = now / RUN + i / n + at.id * 0.37, m = Math.floor(c), t = (c - m) * RUN / 1000; if (t > 8.4) { RS[i] = null; continue; }
+        let r = RS[i]; if (!r || r.m !== m) r = RS[i] = casRun(g, at, S, m, i, z); if (!r) continue;
+        const a = casAt(r, t), x = a.x * z + ox, y = a.y * z + oy, al = Math.min(1, t / 0.9, (8.4 - t) / 1.6); if (al <= 0) continue;
+        const tx = (r.x + r.c * 7) * z + ox, ty = (r.y + r.s * 7) * z + oy; if (Math.max(x, tx) < -80 || Math.max(y, ty) < -80 || Math.min(x, tx) > v.cw + 80 || Math.min(y, ty) > v.ch + 80) continue;
+        const f = t - 3; if (r.on && f > 0 && f < 3) {   // the burst: one line of dust running over the ground ahead of it
+          const g0 = ctx.globalAlpha, R = G.Real; if (f < 0.9) { ctx.strokeStyle = 'rgba(255,226,150,' + (0.8 * Math.min(1, f / 0.1, (0.9 - f) / 0.25)).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, z * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); for (let j = 0; j < 4; j++) { const q = (f * 2.6 + j / 4) % 1, X = x + r.c * L * 0.48, Y = y + r.s * L * 0.48, h = f / 0.9, gx = (r.x + r.c * (5 + 4 * h)) * z + ox - X, gy = (r.y + r.s * (5 + 4 * h)) * z + oy - Y; ctx.moveTo(X + gx * q, Y + gy * q); ctx.lineTo(X + gx * Math.min(1, q + 0.13), Y + gy * Math.min(1, q + 0.13)); } ctx.stroke(); ctx.lineCap = 'butt'; }
+          for (let j = 0; j < 7; j++) { const q = (f - 0.15 - j * 0.11) / 1.7; if (q <= 0 || q >= 1) continue; const e = 5 + 4 * j / 6, o = (rnd(j, m) - 0.5) * 0.7; R.soft(ctx, 'ash' + j % 3, (r.x + r.c * e - r.s * o) * z + ox, (r.y + r.s * e + r.c * o) * z + oy - z * 0.5 * q, z * (0.35 + 0.75 * Math.sqrt(q)), 0.75 * (1 - q)); }
+          ctx.globalAlpha = g0;
         }
-        const hi = low ? 0.5 : 1; ctx.save(); ctx.globalAlpha = 0.3; RL.skin(ctx, 'cas', at.a, x + L * 0.35 * hi, y + L * 0.45 * hi, L, A, dpr, 2); ctx.restore();
-        RL.skin(ctx, 'cas', at.a, x, y, L, A, dpr);
+        const up = 0.45 + 0.75 * Math.min(1, Math.abs(t - 3.4) / 3); ctx.save(); ctx.globalAlpha = 0.28 * al; RL.skin(ctx, 'cas', at.a, x + L * 0.35 * up, y + L * 0.45 * up, L, a.a, dpr, 2); ctx.globalAlpha = al; RL.skin(ctx, 'cas', at.a, x, y, L, a.a, dpr); ctx.restore();
       }
     }
     for (const q of g.players) {
