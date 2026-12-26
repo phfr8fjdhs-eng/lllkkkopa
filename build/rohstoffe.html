@@ -24112,7 +24112,7 @@ void main() {
       '<li><b>Übers Wasser:</b> Tippe auf ein fremdes Ufer und schicke ein <b>Boot</b>. Höchstens drei sind gleichzeitig unterwegs.</li>' +
       '<li><b>Allianzen:</b> Verbündete greifen sich zehn Minuten lang nicht an. Wer eine Allianz bricht, ist 30 Sekunden lang leichter zu erobern.</li>' +
       '<li><b>Einkreisen:</b> Wer ganz von einem Gegner umschlossen ist, wird sofort übernommen.</li>' +
-      '<li><b>Sieg:</b> Wer 80 % des Landes hält, gewinnt.</li>' +
+      (G.Rework && G.Rework.on && game && game.eco ? '<li><b>Sieg:</b> Wer 25 % des Landes hält, gewinnt. Wird die Wirtschaft der Welt gross, reichen am Schluss 15 %. Die Zahl steht über der Rangliste.</li>' : '<li><b>Sieg:</b> Wer 80 % des Landes hält, gewinnt.</li>') +
       '<li><b>Bots:</b> Kleine Reiche mit langen Namen. Ihr Land ist grau. Sie bauen nichts, nehmen sich ein Stück freies Land und wehren sich kaum. Angreifen tun sie nur, wer viel weniger Truppen hat als sie selbst, und auch dann nur langsam. Wer eines erobert, bekommt sein Gold und eine Prämie.</li>' +
       '<li><b>Ausbauen:</b> Tippe auf ein eigenes Gebäude und dann auf <b>Ausbau</b>. Jede Stufe macht es stärker, bis Stufe 5.</li>' +
       '<li><b>Bomben:</b> Wähle im Baumenü eine Bombe. Die Karte zeigt dann die Flugbahn, den Einschlag, den Radius und die Reichweite jeder Flugabwehr. Erst <b>Abfeuern</b> startet sie.</li>' +
@@ -24479,7 +24479,7 @@ void main() {
     const hi = ps.indexOf(h);
     if (hi >= n) html += row(h, hi);
     $('lbRows').innerHTML = html;
-    $('lbCount').textContent = ps.length + ' im Spiel';
+    $('lbCount').textContent = ps.length + ' im Spiel' + (game.eco && !game.lv ? ' · Sieg ab ' + Math.ceil(game.winAt() * 100 - 1e-6) + ' %' : '');
   }
 
   // The build bar at the bottom of a desktop screen, as in OpenFront: every building and weapon with

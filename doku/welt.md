@@ -141,7 +141,7 @@ Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder �
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
 - **Preise:** Marschflugkörper 1,2 Mio, Atombombe 40, Wasserstoffbombe 110, MIRV 400. Die letzten Jäger kosten 84 und 225 Mio (`G.STUFEN.mk`).
-- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt (`winAt`, `G.HANDEL.win`).
+- **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt; ist die Wirtschaft der Welt gross (`eraN` 80 bis 100, im Mittel 34 bis 60 Mio pro Minute und Reich), sinkt das bis auf 15 % (`winAt`, `G.HANDEL.win`, `winEra`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 
 ## Was eine Fabrik herstellt (`G.PROD`)

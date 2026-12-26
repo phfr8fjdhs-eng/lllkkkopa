@@ -10,7 +10,7 @@
   //   at home    dead soldiers tire a country (p.tireN: fewer taxes), attacks use up steel, the war economy (p.kw)
   //              makes arms cheaper and everything else poorer
   //   repair     a person's damaged buildings wait for the click (u.repWait), tracks mend themselves
-  //   the end    no clock: whoever owns `win` of the land wins (winAt)
+  //   the end    no clock: whoever owns `win` of the land wins, less of it once the economies of the world are large (winAt)
   const Math = G.M, Game = G.Game, UT = G.UT, PT = G.PT, W_ = G.WELT, within = G.within, fmt = G.fmt;
   const H_ = G.HANDEL = {
     blockR: 26,                      // a warship so near a port (tiles x S) counts for or against its blockade
@@ -27,7 +27,7 @@
     // (kw.move: changing over costs so many seconds of the income)
     fix: 0.4,                        // repairing a level costs this share of building one
     cut: 600,                        // ticks a bombed track stands still
-    win: 0.25                        // the share of the land that wins
+    win: [0.25, 0.15], winEra: [80, 100]   // the share of the land that wins: while the economies of the world are small, once they are large (eraN)
   };
   const STOCK = ['oel', 'stahl', 'elek'];
   const lv = function (g, p, id) { return g.lineLv ? g.lineLv(p, id) : 0; };
@@ -276,7 +276,7 @@
 
   // ---------- the end of a match ----------
   Game.prototype.winAt = function () {
-    return this.eco ? H_.win : G.LANG.winShare;
+    return this.eco ? H_.win[0] + (H_.win[1] - H_.win[0]) * within(((this.eraN || 0) - H_.winEra[0]) / (H_.winEra[1] - H_.winEra[0]), 0, 1) : G.LANG.winShare;
   };
 
   const tick0 = Game.prototype.ecoTick, exec0 = Game.prototype.ecoExec, contr0 = Game.prototype.dealWhy;
