@@ -103,6 +103,17 @@ Langsam ist es nur dort, wo jemand verteidigt. Das Eingraben von selbst (`digOf`
 
 Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 70 Meter am Tag voran ([CSIS](https://www.csis.org/analysis/russias-battlefield-woes-ukraine), nur die Zusammenfassung gelesen), im offenen Land viel schneller. Im Spiel ist der Unterschied kleiner, damit ein Reich zu besiegen bleibt.
 
+## Handel, Druck und Preis des Krieges (`src/04h_handel.js`, Zahlen `G.HANDEL`, Plan 8, Schritt 4)
+Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder «Druck machen» (`src/07h_handel.js`).
+- **Schicken** (Befehl `send`): Gold, Öl, Stahl, Elektronik, Panzer, A-10 an jeden, mit dem kein Krieg und kein Handelsstopp ist; Jäger und Bomber über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
+- **Blockade** (`blockTick`): Stehen feindliche Kriegsschiffe vor einem Hafen (26 Felder × S, mindestens 12) und sind sie stärker als die eigenen dort, ist er zu (`u.shut`): keine Handelsschiffe, kein Geld. «Feindlich» heisst Krieg oder ein eigener Handelsstopp. Sind alle Häfen zu, kommen Verträge nur noch von Nachbarn durch, und der Weltmarkt ist 60 % teurer. «Häfen blockieren» (`block`) schickt die nächsten freien Schiffe hin, sie bleiben still stehen.
+- **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), Blockade (höchstens 25), grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Elektronik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
+- **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
+- **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
+- **Preise:** Marschflugkörper 1,2 Mio, Atombombe 40, Wasserstoffbombe 110, MIRV 400. Die letzten Jäger kosten 84 und 225 Mio (`G.STUFEN.mk`).
+- **Ende:** Ab Minute 75 reicht zum Sieg jede Minute 1 % weniger Land (30 % bis hinunter auf 10 %, `winAt`).
+- **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
+
 ## Was eine Fabrik herstellt (`G.PROD`)
 Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute bringt, nach Abzug des Materials.
 

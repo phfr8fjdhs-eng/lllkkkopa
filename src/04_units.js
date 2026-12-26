@@ -710,11 +710,11 @@
       else go = rng.next() * rate < 1;
       if (go) kind = this.shipTop(u.level);      // what it could send; the way decides below
     } else go = rng.chance(rate);
-    if (!go) return;
+    if (!go || u.shut > this.ticks) return;                // (shut: a blockade, src/04h_handel.js)
     const p = u.owner, wc = this.map.wcomp, comp = wc[u.water], cand = [];
     const reach = this.hafen ? this.portRange(u.level, kind) * this.S * this.reach : 0, r2 = reach * reach;
     for (const v of ports) {
-      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || wc[v.water] !== comp) continue;
+      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || wc[v.water] !== comp || v.shut > this.ticks) continue;
       if (reach && (v.x - u.x) * (v.x - u.x) + (v.y - u.y) * (v.y - u.y) > r2) continue;   // out of this port's reach
       cand.push(v);
     }
@@ -1153,7 +1153,7 @@
     }
     if (!best) return false;
     const at = this.rework ? this.berth(best, w) : w;
-    best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0;
+    best.patrol = this.deepNear(at, best.cls); best.wait = false; best.repair = null; best.beat = undefined; best.hunt = null; best.target = null; best.storing = null; best.fol = 0; if (best.block) best.block = 0;
     this.sail(best, at, true, 'order');
     return true;
   };
@@ -1287,7 +1287,7 @@
         if (!v.active || !v.built || (levelRule ? v.type > UT.CLOAK : v.type !== UT.CITY)) continue;
         const vd2 = (v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy);
         if (vd2 > out2) continue;
-        if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2);
+        if (levelRule) this.structHitBy(v, u.owner); else this.cityHit(v, type, vd2 <= in2, u.owner);
         if (v.active) (keep || (keep = new Set())).add(this.zell ? this.cellAt(v.tile) : v.tile);   // plan 5: with cells its whole cell stays
       }
     }

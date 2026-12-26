@@ -57,6 +57,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04e_stufen.js` | 330 | «Rework»: Forschung in Linien `G.LINES` (Stufe `lineLv`, Zahlen `G.STUFEN`), Modelle der Einheiten (`u.mk`, `bestMk`, `fieldMk`, `can`, Umrüsten `refit`), Produkte der Fabriken `G.PROD` (`setProd`, `prodNet`, `brandOf`), dazu Nationen `ecoNationTech`, `aiProds`, `aiRefit` |
 | `04f_waffen.js` | 450 | «Rework», Plan 8: Waffen und Antworten (`G.WAFFEN`): Ausrüstung der Schiffe `G.FIT` (`setFit`, `u.fit`), Bordabwehr `shipFlak`, Jäger greifen an `raid`, `autoStrike`, `duelOdds`, Tarnung `spots`, Flugabwehrkanone (Klasse 3, `takeGun`), A-10 `buyCas` |
 | `04g_front.js` | 300 | «Rework», Plan 8: Krieg an Land (`G.FRONT`): Gräben `p.gr` (`trench`, `trenchAt`, `trenchLine`, `trenchHit`), Boden `groundFor`, Form des Angriffs `warMul`, Statistik `p.wst`, Sammeln `gather` |
+| `04h_handel.js` | 310 | «Rework», Plan 8: Handel und Druck (`G.HANDEL`): `send`, Blockade `blockTick` (`u.shut`, `p.shutK`), `pressOf`, `demand`, Kriegsmüdigkeit `p.tireN`, Kriegswirtschaft `p.kw`, Reparieren `fix`, Gleise `cutRails`, Ende `winAt` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
 | `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals` |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
@@ -94,6 +95,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `07e_welt.js` | 300 | «Rework», Fenster «Wirtschaft» (`G.Welt`): Leiste `#weBar`, Seiten Finanzen, Güter, Handel, Armee, Karte einer Fabrik `works`, eines Hafens `dock`, eines Flugplatzes `field`, Gebiete auf der Karte `draw`, Güterzeichen `cargo` |
 | `07f_baum.js` | 330 | «Rework»: Forschung als Baum auf dem ganzen Bildschirm (`G.Baum`, `html`, `act`, `strong`) |
 | `07g_krieg.js` | 330 | «Rework»: Gräben zeichnen und zeigen, A-10 über der Front, Zeichen «Truppen sammeln sich», Fenster «Krieg» (`G.Krieg`: `tool`, `ground`, `above`, `page`, `tip`) |
+| `07h_handel.js` | 210 | «Rework»: Seite «Handel» (`G.Handel`: `page`, `deal`, `send`, `press`), Kasten «Zu Hause», Zeichen für Blockade und zerbombte Gleise |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -156,7 +158,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
 - «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
-- «Rework», Waffen und Antworten: `node test/waffen.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`
+- «Rework», Waffen und Antworten: `node test/waffen.js`; Krieg an Land (Gräben, Keile, Städte): `node test/graben.js`; Handel, Blockade, Druck, Reparieren: `node test/handel.js`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`

@@ -2177,7 +2177,7 @@
       const p = ps[i];
       if (!p.alive) continue;
       alive++; last = p;
-      if (p.tiles / den >= (this.lang ? G.LANG.winShare : WIN_SHARE)) { this.winner = p; break; }
+      if (p.tiles / den >= (this.eco ? this.winAt() : this.lang ? G.LANG.winShare : WIN_SHARE)) { this.winner = p; break; }
     }
     if (!this.winner && alive === 1 && ps.length > 2) this.winner = last;
     if (this.winner) this.emit({ k: 'win', id: this.winner.id });
@@ -2432,7 +2432,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
-      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'gr': case 'grl': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'refit': case 'prod': case 'fit': case 'take': case 'cas': case 'calm': case 'gr': case 'grl': case 'send': case 'want': case 'block': case 'kw': case 'fix': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

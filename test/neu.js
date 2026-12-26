@@ -5,13 +5,15 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '04g_front.js', '04h_handel.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
   // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
   301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
+  311: (g) => g.rails.some((e) => e.hit >= 0) && (g.human.units.some((u) => u.repWait) || g.human.units.some((u) => !u.built)),
+  310: (g) => g.human.embargo.has(g.lv.foes[0].id) && g.lv.foes[0].shutK > 0.4,
   309: (g) => { const f = g.lv.foes[0]; return !!f.gath && f.gath.by === 1; },
   308: (g) => { const f = g.lv.foes[0], a = g.human.out.find((o) => o.active); return !!f.gr && f.gr.length > 20 && !!g.human.gr && !!a && a.cas > 0.1 && !!g.human.wst; },
   307: (g, s) => { s.m = s.m || new Set(); for (const u of g.nukes) { if (u.job) s.m.add('raid'); if (u.agm) s.m.add('agm'); } for (const f of g.fx || []) if (f.k === 'burst') s.m.add(f.beam ? 'beam' : 'flak'); return s.m.has('raid') && s.m.has('agm') && (s.m.has('beam') || s.m.has('flak')) && g.human.units.some((u) => u.type === UT.SAM && u.cls === 3 && u.built); },

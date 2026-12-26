@@ -320,6 +320,7 @@
       for (let n = this.stride(u, this.pace0); n > 0 && u.pi !== end; n--) {
         u.pi += u.fwd ? 1 : -1;
         this.setPos(u, e.path[u.pi]);
+        if (e.hit === u.tile && e.cutUntil > this.ticks) { this.removeUnit(u); return; }   // bombed here (src/04h_handel.js)
         const o = this.owner[u.tile];
         if (o && o !== p.id && !p.allies.has(o)) { e.cutUntil = this.ticks + G.BAHN.cut; this.removeUnit(u); return; }   // the line is cut
       }

@@ -1592,7 +1592,7 @@
     // the least distance between two buildings, on the screen (src/04_units.js, structDist)
     PU_CAP = PIXEL && !PWK ? Math.max(0.05, g.R.structDist * z * 0.92 / 34) : Infinity;
     this.drawNet(ctx, g, z, ox, oy, now);
-    if (g.eco && G.Krieg) G.Krieg.ground(ctx, g, z, ox, oy, this, now, this.dpr);   // «Rework»: trenches (src/07g_krieg.js)
+    if (g.eco && G.Krieg) { G.Krieg.ground(ctx, g, z, ox, oy, this, now, this.dpr); }   // «Rework»: trenches (src/07g_krieg.js)
     this.drawRails(ctx, g, z, ox, oy);
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawReach(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (G.Anlagen && PIXV && (g.res || g.markt) && z >= G.RES.ZOOM) G.Anlagen.draw(ctx, g, z, ox, oy, this.cw, this.ch, this.dpr, now);   // 25.12.2026: the plants as pictures (src/06w_anlagen.js)
@@ -1605,7 +1605,7 @@
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
-    if (g.eco && G.Krieg) G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr);
+    if (g.eco && G.Krieg) { G.Krieg.above(ctx, g, z, ox, oy, this, now, this.dpr); G.Handel.ground(ctx, g, z, ox, oy, this); G.Handel.above(ctx, g, z, ox, oy, this); }
     if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
@@ -4193,6 +4193,12 @@
       const ph = (NOW / 2600 + i * 0.25 + u.id * 0.37) % 1, r = 4 + Math.round(ph * 6);
       ctx.fillStyle = 'rgba(58,60,68,' + (0.6 * (1 - ph)).toFixed(3) + ')';
       ctx.fillRect(Math.round(x + (i % 2 ? 9 : -9) + ph * 8 - r / 2), Math.round(y + 14 - ph * 34 - r / 2), r, r);
+    }
+    if (u.repWait) {                                         // «Rework»: it waits for the click (src/04h_handel.js)
+      const a = Math.round(x + 17), b = Math.round(y + 2);
+      ctx.beginPath(); ctx.arc(a, b, 10, 0, 7); ctx.fillStyle = '#f4b740'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1b1405'; ctx.stroke();
+      ctx.save(); ctx.translate(a, b); ctx.rotate(0.7); ctx.fillStyle = '#1b1405'; ctx.fillRect(-1.3, -2.5, 2.6, 9); ctx.fillRect(-5, -6, 10, 4.2); ctx.restore();
+      return;
     }
     const w = 34, q = within(1 - u.repT / Math.max(1, u.repA), 0, 1), x0 = Math.round(x - w / 2), y0 = Math.round(y);
     ctx.fillStyle = '#0b1016'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, 8);

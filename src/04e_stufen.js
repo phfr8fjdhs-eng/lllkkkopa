@@ -259,7 +259,7 @@
   Game.prototype.prodMake = function (p, u, k, base, per) {
     const q = this.prodPlan(p, k, u.level, u.opt, base); let v = q.out * per, need = q.need * per;
     if (need > 0) {
-      const st = p.st, own = Math.min(need, st[q.mat]), rest = (need - own) * this.mkP[q.mat] * W_.buy;
+      const st = p.st, own = Math.min(need, st[q.mat]), rest = (need - own) * this.mkP[q.mat] * this.buyAt(p);
       if (rest > 0 && p.gold < rest) { v = u.level * W_.fab * base * per * 0.5; need = 0; }        // no material, no money: it crawls
       else { st[q.mat] -= own; this.mkD[q.mat] += need; p.fl['u' + q.mat] += need * 0.6; if (rest > 0) this.spend(p, 'buy', rest); }
     }

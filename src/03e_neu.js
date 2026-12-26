@@ -228,6 +228,31 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 311, date: '26.12.2026', title: 'Rework: Krieg tut weh, und du reparierst per Klick', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Eine getroffene Stadt wartet jetzt mit einem gelben Hammer auf dich: Klick sie an und repariere sie gegen Gold, dann wachsen wieder mehr Truppen. Zerbombte Gleise flicken sich von selbst. Wird ein Flugplatz oder Hafen zerstört, ist weg, was dort steht. Viele Tote machen dein Land kriegsmüde: Fenster «Krieg», dort stellst du auch auf Kriegswirtschaft um.',
+      map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },
+      me: { x: 80, y: 80, box: [0, 0, 170, 180], troops: 500000, gold: 40000000, build: [[UT.CITY, 80, 60, 12], [UT.CITY, 140, 90, 8], [UT.FACTORY, 90, 100, 8], [3.5, 60, 90, 5], [UT.FACTORY, 130, 60, 6]] },
+      foes: [{ name: 'Varnholm', x: 240, y: 80, box: [170, 0, 300, 180], troops: 400000, gold: 60000000, build: [[UT.CITY, 240, 80, 10], [UT.SILO, 220, 60, 10], [UT.SILO, 220, 100, 10]] }],
+      allow: ALL, quest: none, cam: [110, 80, 6],
+      loop: [4, 14, function (Q, k) {
+        const g = Q.g, me = Q.me, p = Q.foe[0], l = me.units.filter(function (u) { return u.built && (u.type === UT.CITY || u.type === UT.FACTORY); }), e = g.rails.find(function (o) { return o.a.owner === me; });
+        if (k === 1) { g.hangar(me.units.find(G.isField))[UT.FIGHTER] = 1; g.tire(me, g.maxTroops(me) * 0.4); }
+        p.gold = 6e7; const at = k % 2 && e ? e.path[e.path.length >> 1] : l.length ? l[(k >> 1) % l.length].tile : -1; if (at >= 0) for (let i = 0; i < 2; i++) g.build(p, UT.CRUISE, at);
+      }]
+    },
+    {
+      n: 310, date: '26.12.2026', title: 'Rework: Handeln, schicken, blockieren, Druck machen', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Öffne oben «Verträge». Zuerst wählst du ein Land, dann was: handeln, schicken (Gold, Öl, Stahl, Elektronik, Panzer) oder Druck machen. Kriegsschiffe vor einem Hafen blockieren ihn: kein Handel, und Verträge stehen still. Bomben, Blockade und verlorenes Land machen Druck, bis ein Land wieder Öl liefert. Hier blockieren deine Schiffe Selvia.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [80, 176, 'kupfer', 2]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 500000, gold: 60000000, build: [[UT.CITY, 110, 24, 8], [UT.FACTORY, 72, 26, 6], [UT.PORT, 150, 43, 6]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 9000000, build: [[UT.CITY, 200, 178, 5], [UT.FACTORY, 228, 174, 10], [UT.PORT, 150, 157, 6], [UT.PORT, 230, 157, 4]] }],
+      allow: ALL, quest: none, cam: [190, 140, 6],
+      events: [[1, function (Q) {
+        const g = Q.g, f = Q.foe[0]; for (const e of [[140, 124, 0], [155, 122, 1], [218, 126, 0], [238, 124, 1]]) { const u = Q.ship(Q.me, e[0], e[1], e[2]); u.hp = g.shipFull(u); }
+        Q.me.st = { oel: 5e5, stahl: 3e6, elek: 1e6 }; f.st = { oel: 5e6, stahl: 2e5, elek: 1e6 }; g.blockade(Q.me, f);
+      }]]
+    },
+    {
       n: 309, date: '26.12.2026', title: 'Rework: Späher melden, wenn sich Truppen sammeln', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Ein Land greift nicht mehr aus dem Nichts an: Es sammelt vorher 25 bis 45 Sekunden lang Truppen. Mit den Grenzspähern (Forschung, Raketen und Abwehr), einem Radar oder einem Spion siehst du ein rotes Zeichen an der Stelle und hast Zeit, dort Gräben zu ziehen. Hier sammelt Varnholm im Osten.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 150)] },

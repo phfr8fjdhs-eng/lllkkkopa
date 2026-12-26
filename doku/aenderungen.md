@@ -9,6 +9,8 @@ Lenno will, dass gross ausgebaut wird, aber übersichtlich bleibt (`plan-8-eskal
 
 Schritt 3 (Szenen 308 und 309): Krieg an Land mit gezeichneten Gräben, Fenster «Krieg», A-10 über der Front und Warnung vor Angriffen (`src/04g_front.js`, `src/07g_krieg.js`, `test/graben.js`).
 
+Schritt 4 (Szenen 310 und 311): Seite «Handel» neu (Land wählen, dann handeln, schicken, Druck machen), Blockade der Häfen, Kriegsmüdigkeit und Kriegswirtschaft, Reparieren per Klick, zerbombte Gleise, teurere Bomben, Endphase ab Minute 75 (`src/04h_handel.js`, `src/07h_handel.js`, `test/handel.js`).
+
 ## Jedes Flugzeug-Modell sieht anders aus (26.12.2026, Szene 305, nur mit «Rework»)
 Lenno fragte, wie der F-47 aussieht: gleich wie alle Jäger. Und der Tarnbomber war eine Mischung aus Nighthawk und B-2. Jetzt haben 5 Jäger, 4 Bomber und 3 Tarnbomber eigene Formen (`src/06n_oben.js`, `doku/stil.md`). Zu sehen in der Luft, beim Absturz, auf Träger und Flugplatz (dort stehen genau die Flugzeuge, die man hat), beim Kaufen und in der Forschung. Nur Anzeige, die Regeln sind gleich.
 

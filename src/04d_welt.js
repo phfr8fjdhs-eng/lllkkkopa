@@ -33,7 +33,7 @@
     oilShip: 0.015, oilTank: 0.03, oilSortie: 60000,
     // ---------- prices ----------
     ship: [5e6, 14e6, 10e6, 32e6, 7e6, 6e6], silo: [2.5e6, 0.6e6], fieldP: [2e6, 0.6e6], sam: [1.2e6, 0.25e6], abm: [5e6, 1e6], radar: 1e6, post: [100000, 50000, 500000],
-    arms: { 13: 25e6, 14: 70e6, 15: 250e6, 17: 0.8e6, 19: 1e6, 20: 1.5e6, 21: 3e6, 22: 2e6 },
+    arms: { 13: 40e6, 14: 110e6, 15: 400e6, 17: 1.2e6, 19: 1.5e6, 20: 2.2e6, 21: 4e6, 22: 3e6 },
     plane: { 23: 3e6, 24: 15e6, 25: 0.6e6, 26: 1.5e6 }, tank: 1.2e6,
     berth: 2,                        // warships per port level
     // ---------- air ----------
@@ -186,7 +186,7 @@
     if (!mat) return base;
     const need = base * W_.share * (this.has(p, 'indu') ? 0.75 : 1), st = bag(p), own = Math.min(need, st[mat]), rest = need - own;
     if (take) { st[mat] -= own; this.mkD[mat] += need; const f = flow(p); f['u' + mat] += need * 0.6; }
-    return Math.round(base * (1 - W_.share) + rest * this.mkP[mat] * W_.buy);
+    return Math.round(base * (1 - W_.share) + rest * this.mkP[mat] * this.buyAt(p));
   };
   Game.prototype.ecoCost = function (p, type, cls, i) { return this.ecoPrice(p, this.ecoBase(p, type, cls, i), G.matOf(type, cls)); };
   Game.prototype.ecoTake = function (p, type, cls, i) { const m = G.matOf(type, cls); if (m) this.ecoPrice(p, this.ecoBase(p, type, cls, i), m, true); };
@@ -261,7 +261,7 @@
         u.acc = Math.min((u.acc || 0) + v, v * 300);
         u.make = v * 60;                                    // gold value a minute, shown on the page
         if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
-      } else if (u.type === UT.PORT) { const v = u.level * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
+      } else if (u.type === UT.PORT) { const v = this.isShut(u) ? 0 : u.level * W_.port * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
       else { const v = u.level * W_.field * mul * this.seaMul(p); u.acc = Math.min((u.acc || 0) + v, v * 900); u.make = v * 60; }
     }
     this.ecoDeals();
@@ -293,7 +293,7 @@
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return true;
     const st = bag(p), own = Math.min(n, st.oel), f = flow(p);
     st.oel -= own; this.mkD.oel += n; f.uoel += n * 0.6;
-    let rest = (n - own) * this.mkP.oel * W_.buy;
+    let rest = (n - own) * this.mkP.oel * this.buyAt(p);
     if (rest <= 0) return true;
     if (p.gold < rest) { p.oilDry = this.ticks; return false; }
     this.spend(p, 'buy', rest);
@@ -354,8 +354,10 @@
     this.addDeal(sell ? p : q, sell ? q : p, good);
     return '';
   };
-  Game.prototype.addDeal = function (a, b, good) {
-    this.deals.push({ id: ++this.dealN, a: a.id, b: b.id, good: good, until: this.ticks + W_.dealTicks, from: this.ticks, sum: 0, rate: 0 });
+  // free: 1 = the seller has to (a demand, src/04h_handel.js): nothing is paid, and after ten minutes it is over
+  Game.prototype.addDeal = function (a, b, good, free) {
+    this.deals.push({ id: ++this.dealN, a: a.id, b: b.id, good: good, until: this.ticks + W_.dealTicks, from: this.ticks, sum: 0, rate: 0, free: free ? 1 : 0 });
+    if (free) return;
     this.relate(a, b, 10); this.relate(b, a, 10);
     const h = this.human;
     if (h && (a === h || b === h)) this.say('Vertrag: ' + (a === h ? b : a).name + (a === h ? ' kauft dein ' : ' liefert dir ') + G.GOOD[good].name, 'good');
@@ -365,6 +367,7 @@
     if (i < 0) return 'Nicht möglich';
     const e = l[i], q = this.players[e.p]; l.splice(i, 1);
     if (!yes) return '';
+    if (e.want && q && q.alive) { this.giveIn(q, p, e.good, e.free); return ''; }
     if (!q || !q.alive || this.atWar(p, q) || !this.canTrade(p, q)) return 'Nicht möglich';
     this.addDeal(e.sell ? q : p, e.sell ? p : q, e.good);
     return '';
@@ -373,6 +376,7 @@
     const i = this.deals.findIndex(function (d) { return d.id === id && (d.a === p.id || d.b === p.id); });
     if (i < 0) return 'Nicht möglich';
     const d = this.deals[i], q = this.players[d.a === p.id ? d.b : d.a];
+    if (d.free && d.a === p.id) this.relate(q, p, -60);   // the beaten realm stops paying
     this.deals.splice(i, 1); this.relate(q, p, -10);
     return '';
   };
@@ -382,14 +386,20 @@
       const d = this.deals[i], a = this.players[d.a], b = this.players[d.b];
       if (!a.alive || !b.alive || this.atWar(a, b) || !this.canTrade(a, b)) {
         this.deals.splice(i, 1);
-        if (h && (a === h || b === h)) this.say('Vertrag mit ' + (a === h ? b : a).name + ' ist geplatzt: kein ' + G.GOOD[d.good].name + ' mehr', 'warn');
+        if (h && (a === h || b === h)) this.say('Vertrag mit ' + (a === h ? b : a).name + ' ist geplatzt: kein ' + G.goodName(d.good) + ' mehr', 'warn');
         continue;
       }
-      if (T >= d.until) { d.until = T + W_.dealTicks; }
+      if (T >= d.until) {
+        if (d.free) { this.deals.splice(i, 1); if (h && (a === h || b === h)) this.say((a === h ? 'Du musst ' + b.name : a.name + ' muss dir') + ' nichts mehr liefern', 'info'); continue; }
+        d.until = T + W_.dealTicks;
+      }
+      if (T % 50 === 6 || d.way === undefined) d.way = this.dealWay(a, b) ? 1 : 0;
+      if (!d.way) { d.rate = 0; continue; }                // the ports are blockaded: it waits
+      if (d.good === 'gold') { const n = Math.min(Math.max(0, a.gold), (a.income || 0) * G.HANDEL.tribute); this.spend(a, 'deal', n); this.earn(b, 'deal', n); d.sum += n; d.rate += (n * 60 - d.rate) * 0.05; continue; }
       const sa = bag(a), sb = bag(b), k = d.good, cb = this.storeOfGood(b, k);
       // as much a second as the seller makes, from what lies in its store; long partners pay a little more
       let n = Math.min(sa[k] * 0.02, Math.max(20000, flow(a)[k] / 30), (cb - sb[k]) * 0.2);
-      const price = this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
+      const price = d.free ? 0 : this.mkP[k] * (W_.deal + Math.min(0.15, (T - d.from) / 60000));
       if (n * price > b.gold * 0.1) n = b.gold * 0.1 / price;
       if (!(n > 1)) { d.rate *= 0.95; continue; }
       sa[k] -= n; sb[k] += n; this.spend(b, 'buy', n * price); this.earn(a, 'deal', n * price);
@@ -566,7 +576,7 @@
     if (!u || AIR.indexOf(type) < 0 || !(this.hangar(u)[type] > 0)) return 'Kein solches Flugzeug';
     if (!to) { u.air[type]--; this.earn(p, 'loot', Math.round(W_.plane[type] / 2)); return ''; }
     let q = null, v = null;
-    for (const o of this.players) { if (!o || !o.alive || (o !== p && !p.allies.has(o.id))) continue; v = this.fieldBy(o, to); if (v) { q = o; break; } }
+    for (const o of this.players) { if (!o || !o.alive || (o !== p && this.sendWhy(p, o))) continue; v = this.fieldBy(o, to); if (v) { q = o; break; } }
     if (!v || v === u) return 'Kein Flugplatz dort';
     if (this.airCount(v) >= this.airSlots(v)) return 'Dort ist kein Platz';
     u.air[type]--; this.hangar(v);
@@ -577,7 +587,7 @@
   };
   // to an ally without choosing the field: the first of its fields with room
   Game.prototype.sendPlane = function (p, id, type, q) {
-    if (!q || !p.allies.has(q.id)) return 'Nur an Verbündete';
+    const why = this.sendWhy(p, q); if (why) return why;
     for (const v of q.units) if (G.isField(v) && this.airCount(v) < this.airSlots(v)) return this.movePlane(p, id, type, v.id);
     return q.name + ' hat keinen Platz auf einem Flugplatz';
   };
