@@ -275,6 +275,12 @@ input[type=range] { width: 100%; height: 30px; margin: 0; accent-color: var(--ac
 .sinfo b { display: block; font: 700 18px/1.1 var(--display); }
 .sinfo small { display: block; font-size: 12px; line-height: 1.3; color: var(--muted); }
 .sinfo small.next { color: var(--good); }
+.lvtab { width: 100%; border-collapse: collapse; font: 600 14px var(--display); font-variant-numeric: tabular-nums; }
+.lvtab th { padding: 2px 6px; font-size: 11.5px; color: var(--muted); text-align: right; }
+.lvtab td { padding: 3px 6px; text-align: right; border-top: 1px solid var(--line); }
+.lvtab td:first-child, .lvtab th:first-child { text-align: left; }
+.lvtab .g { color: var(--accent); }
+.lvtab .now td { background: rgba(255, 255, 255, 0.07); }
 .sinfo small.earn { color: var(--accent); font-weight: 600; }
 .pips { display: flex; gap: 4px; margin: 5px 0 4px; }
 .pips i { width: 16px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.16); }
@@ -2234,7 +2240,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // doku/plan-4-wirtschaft.md, «Umbau 24.12.»; ideas: Civilization and Stellaris (each further city and tile
   // dearer), Hearts of Iron (planning bonus, attacks worn out by size), upkeep of wars as in Supremacy 1914):
   //   cityUp    the ladder of cities (and ports with factories) goes on after 1M: x cityUp per level owned
-  //   lvUp      a level more in one building: x lvUp per level it has already
+  //   lvUp      a level more in one factory or port: x lvUp per level it has already (not for a city: upCost)
   //   siloUp, samUp   the same for silos and air defences; bombUp: every bomb of a kind you fired makes
   //             your next one dearer; arsUp: price of the other weapons against before
   //   rampFrom, rampSpan  the war gets hard between these ticks of play (langRamp 0 to 1)
@@ -2301,7 +2307,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
     // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
     troopBase: 150000,
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 33, 
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 250 / 3, cityNew: 125000, cityStep: 100000, 
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -2323,7 +2329,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
     // 25.12.2026 (wish: trade pays a bit more, war costs a bit more): trade x 1.25: tradeGold 2.35, cargoGold 7.9,
     //   railGold 2.8; warGold 8 -> 10; fabGold stays
-    // 26.12.2026: cityGold 3 -> 33 (19 800 a minute per level, was 1 800: cities paid only in troops)
+    // 26.12.2026: cityGold 3 -> 250/3: every level of a city brings 50 000 gold a minute (was 1 800: cities paid only in troops).
+    //   Prices one can reckon in the head: the n-th city level of a realm costs n x cityStep as an upgrade, n x cityNew as a
+    //   new city (one more station for the trains). Before: doubling up to 1M, then x 1.12 each and x 1.2 per level of the building
     // 26.12.2026: railGold 2.8 -> 2.4 (a little less: only factories paid, nobody built ports)
     cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.4, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
@@ -5764,15 +5772,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 291, date: '26.12.2026', title: 'Langes Spiel: Städte bringen richtig Gold', lang: true, fog: false,
-      text: 'Jede Stadtstufe bringt jetzt fast 20 000 Gold pro Minute statt 1800. Eine neue Stadt ist nach etwa 6 Minuten bezahlt, vorher nach mehr als einer Stunde. Tippe auf eine Stadt, dort steht, was sie bringt.',
+      n: 291, date: '26.12.2026', title: 'Langes Spiel: Städte mit klaren Zahlen', lang: true, fog: false,
+      text: 'Jede Stadtstufe bringt 50 000 Gold pro Minute (vorher 1800) und 6000 Truppen. Die Preise steigen gerade: Deine 10. Stufe kostet als Ausbau 1 Million, die 20. kostet 2 Millionen, eine neue Stadt ein Viertel mehr. Drück 1 und fahr über die Karte: Vor dem Bauen steht da, was das Gebäude bringt. Tippe auf eine Stadt für die Liste aller Stufen.',
       map: { w: 240, h: 160, seed: 991, shapes: [rect(8, 8, 232, 152)] },
-      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 2000000, build: [[UT.CITY, 80, 80, 5], [UT.CITY, 150, 60, 2], [UT.CITY, 140, 110, 1]] },
+      me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 20000000, build: [[UT.CITY, 80, 80, 5], [UT.CITY, 150, 60, 2], [UT.FACTORY, 115, 85, 1]] },
       foes: [], allow: ALL, quest: none, cam: [110, 82, 6]
     },
     {
       n: 290, date: '26.12.2026', title: 'Langes Spiel: Das Zuggold steht bei der Fabrik', lang: true, fog: false,
-      text: 'Das Gold der Züge erscheint jetzt über der Fabrik, die sie losgeschickt hat, nicht mehr über der Stadt. Bei Schiffen ist es der eigene Hafen, bei Flugzeugen der eigene Flugplatz. Tippe auf eine Fabrik, eine Stadt oder einen Hafen: Dort steht, wie viel Gold das Gebäude pro Minute bringt. Fabriken verdienen mit Zügen etwa ein Siebtel weniger als vorher.',
+      text: 'Das Gold der Züge erscheint jetzt über der Fabrik, die sie losgeschickt hat, nicht mehr über der Stadt. Bei Schiffen ist es der eigene Hafen, bei Flugzeugen der eigene Flugplatz. Tippe auf eine Fabrik, eine Stadt oder einen Hafen: Dort steht, wie viel Gold das Gebäude pro Sekunde bringt. Fabriken verdienen mit Zügen etwa ein Siebtel weniger als vorher.',
       map: { w: 240, h: 160, seed: 990, shapes: [rect(8, 8, 232, 152)] },
       me: { x: 120, y: 80, box: [0, 0, 240, 160], troops: 300000, gold: 2000000, build: [[UT.FACTORY, 95, 80, 3], [UT.CITY, 145, 70, 3], [UT.CITY, 105, 110, 2]] },
       foes: [], allow: ALL, quest: none, cam: [105, 85, 14]
@@ -7982,7 +7990,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // ports and factories share one price ladder
     const c = (have === undefined ? p.cnt[type] : have) + (type === UT.PORT ? p.cnt[UT.FACTORY] : type === UT.FACTORY ? p.cnt[UT.PORT] : 0);
     switch (type) {
-      case UT.CITY: case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000) * (this.lang ? Math.pow(G.LANG.cityUp, Math.max(0, c - 3)) : 1);   // «Langes Spiel»: goes on upwards (G.LANG.cityUp)
+      case UT.CITY: if (this.lang) return (c + 1) * G.LANG.cityNew;   // straight prices (26.12.2026)
+      // falls through
+      case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000) * (this.lang ? Math.pow(G.LANG.cityUp, Math.max(0, c - 3)) : 1);   // «Langes Spiel»: goes on upwards (G.LANG.cityUp)
       case UT.DEFENSE: return Math.min(250000, (c + 1) * 50000);
       case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, have === undefined ? c - this.classLv(p, UT.SILO, 1) : c)) : 3e6;   // 3x OpenFront (1M), deliberate
       case UT.SAM: { if (!this.lang) return Math.min(3e6, (c + 1) * 1.5e6); const n = have === undefined ? c - this.classLv(p, UT.SAM, 2) : c; return Math.round(Math.min(2, n + 1) * G.LANG.samCost * Math.pow(G.LANG.samUp, Math.max(0, n - 1))); }
@@ -8335,6 +8345,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const own = this.lang && u.type === UT.SILO ? this.classLv(p, UT.SILO, 1) : this.lang && u.type === UT.SAM ? this.classLv(p, UT.SAM, 2) : 0;
     const c = this.cost(p, u.type, p.cnt[u.type] - own + (i || 0));
     // «Langes Spiel»: the higher the building already, the dearer its next level (G.LANG.lvUp)
+    if (this.lang && u.type === UT.CITY) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : (p.cnt[UT.CITY] + (i || 0) + 1) * G.LANG.cityStep;   // straight prices (26.12.2026)
     return this.lang && G.isStation(u.type) ? Math.round(c * Math.pow(G.LANG.lvUp, u.level - 1 + (i || 0))) : c;
   };
   Game.prototype.upgrade = function (p, u) {
@@ -11172,6 +11183,46 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const d = (Math.abs(v.x - f.x) + Math.abs(v.y - f.y)) / this.S;   // as a merchant's way (spawnTrade)
     u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
     this.addUnit(u);
+  };
+  // 26.12.2026: what one building of level lv brings p a second at this place, shown before it is built and
+  // for every level (07_ui.js); reads the game only. u: the building itself, if it stands already. A city
+  // is exact; trains, ships and planes are the mean over their goals, by the rules of tickDeliveries,
+  // tickPort and tickCargoField (without the limits on how many sail and fly in the whole world).
+  Game.prototype.goldGuess = function (p, type, cls, tile, lv, u) {
+    const L = G.LANG, W = this.W, x = tile % W, y = (tile / W) | 0;
+    if (type === UT.CITY) return L.cityGold * 10 * lv;
+    if (type === UT.FACTORY) {
+      let pay = 0, n = 0;
+      if (u) { for (const t of this.railTargets(u)) { pay += this.deliveryPay(p, t.st, t.len); n++; } }
+      else { const g = this.railGuess(p, type, tile); pay = g.stations ? g.perMin * G.BAHN.every / 600 : 0; n = g.stations ? 1 : 0; }
+      // (a train leaves every `every` / sqrt(level) ticks and up to 20 more, looked at every 10: 15 on the mean)
+      return L.fabGold * 10 * lv + (n ? pay / n * 10 / (G.BAHN.every / Math.sqrt(lv) + 15) : 0);
+    }
+    const port = type === UT.PORT;
+    if (!port && !(type === UT.SILO && cls === 1)) return 0;
+    const top = port && this.hafen ? this.shipTop(lv) : 0, reach = (port ? (this.hafen ? this.portRange(lv, top) : 1e9) : L.cargoR) * this.S * (this.reach || 1);
+    const wc = this.map.wcomp, comp = port && u ? wc[u.water] : -1, to = [];
+    let ports = port && !u ? 1 : 0;
+    for (const v of this.units) {
+      if (!v.active || !v.built) continue;
+      if (v.type === UT.PORT) ports++;
+      if (port ? v.type !== UT.PORT : !(v.type === UT.CITY || (v.type === UT.SILO && v.cls === 1))) continue;
+      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || (!port && this.atWar(p, v.owner))) continue;
+      if (comp >= 0 && wc[v.water] !== comp) continue;
+      const d = Math.hypot(v.x - x, v.y - y);
+      if (d > reach || (!port && d < 20 * this.S)) continue;
+      to.push([Math.abs(v.x - x) + Math.abs(v.y - y), v.type === UT.SILO ? 2 : 1, d]);
+    }
+    if (!to.length) return 0;
+    to.sort(function (a, b) { return a[0] - b[0]; });
+    let sum = 0, n = 0;
+    for (let i = 0; i < to.length; i++) {
+      const w = port ? (i < to.length / 2 ? 2 : 1) : to[i][1], way = to[i][0] / this.S;
+      const ship = port && this.hafen ? G.HAFEN.ships[this.shipFor(to[i][2] / (this.S * (this.reach || 1)), top)].gold : 1;
+      sum += w * ship * (75000 / (1 + Math.exp(-0.03 * (way - 300))) + 50 * way); n += w;
+    }
+    const every = port ? Math.min(25, Math.round(5 * Math.pow(Math.max(1, ports), 0.6))) * L.tradeSlow : L.cargoEvery / 10;   // seconds between two trips
+    return sum / n * (port ? L.tradeGold : L.cargoGold) * Math.sqrt(lv) / every;
   };
   // A cargo plane flies straight; on landing both sides are paid, as for a merchant ship.
   Game.prototype.tickCargo = function (u) {
@@ -29383,6 +29434,15 @@ G.OBEN_FNS[1]();
     if (ctx.roundRect) ctx.roundRect(x - tw / 2, ty - 11, tw, 22, 11); else ctx.rect(x - tw / 2, ty - 11, tw, 22);
     ctx.fillStyle = bad ? 'rgba(150,24,18,.95)' : 'rgba(13,20,27,.9)'; ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText(gh.text, x, ty + 0.5);
+    if (gh.earn) {   // what it will bring a second (26.12.2026), on a pill of its own, larger
+      ctx.font = '700 16px ' + FONT;
+      const ew = ctx.measureText(gh.earn).width + 22, ey = ty + 27;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - ew / 2, ey - 14, ew, 28, 14); else ctx.rect(x - ew / 2, ey - 14, ew, 28);
+      ctx.fillStyle = 'rgba(13,20,27,.92)'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
+      ctx.fillStyle = '#ffd95a'; ctx.fillText(gh.earn, x, ey + 0.5);
+    }
   };
 
   // Railways: a gravel bed, sleepers and two rails once you are close enough; a plain line from far away.
@@ -35193,7 +35253,9 @@ G.OBEN_FNS[1]();
   ];
   // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
   const reOn = function () { return !!G.Rework && G.Rework.on; };   // the switch «Rework»
+  const num = function (v) { return Math.round(v).toLocaleString('de-CH'); };   // the whole number, 50’000
   const noteOf = function (b) {
+    if (game && game.lang && b.t === UT.CITY) return '+' + num(G.LANG.cityGold * 600) + ' Gold pro Minute, +' + num(G.LANG.cityTroops / 10) + ' Truppen';
     if (!reOn() || !game || !game.lang || !game.human) return b.note;
     if (b.t === UT.SAM) return 'Fängt Marschflugkörper und Kurzstreckenraketen ab, keine Atombomben';
     if (b.t === 4.5) return samText(1, 1);
@@ -36992,7 +37054,7 @@ G.OBEN_FNS[1]();
         '<div class="sinfo"><b>' + G.UNAME[near.type] + ' · Stufe ' + near.level + (top > 10 ? ' von ' + top : '') + '</b>' + bar +
         '<small>Jetzt: ' + levelText(near.type, near.level, near.cls) + '</small>' +
         goldLine(near) +
-        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + btns + '</div>';
+        (max ? '<small>' + (top === 1 ? 'Hat keine Stufen' : 'Höchste Stufe erreicht') + '</small>' : '<small class="next">Stufe ' + (near.level + 1) + ': ' + levelText(near.type, near.level + 1, near.cls) + '</small>') + '</div></div>' + levelTable(h, near) + btns + '</div>';
     }
     const cell = function (b, key) {
       const plane = game.lang && G.isPlane(real(b.t).u), nuke = b.t >= UT.ATOM && !plane;
@@ -37548,8 +37610,8 @@ G.OBEN_FNS[1]();
     if (game.bahn) {
       // deliveries: a city or port shows whether it joins the network, a factory what it brings
       const r = game.railGuess(game.human, type === undefined ? UT.FACTORY : type, tile);
-      if (type === UT.CITY || type === UT.PORT) return r.factories.length ? ' · verbunden, ca. +' + fmt(Math.round(r.perMin)) + '/min' : ' · nicht verbunden (keine Fabrik in Reichweite)';
-      return r.stations ? ' · ' + r.stations + (r.stations === 1 ? ' Stadt oder Hafen' : ' Städte und Häfen') + ', ca. +' + fmt(Math.round(r.perMin)) + '/min' : ' · keine Stadt in Reichweite';
+      if (type === UT.CITY || type === UT.PORT) return r.factories.length ? ' · mit Fabrik verbunden' : ' · keine Fabrik in Reichweite';
+      return r.stations ? ' · ' + r.stations + (r.stations === 1 ? ' Stadt oder Hafen' : ' Städte und Häfen') + (game.lang ? '' : ', ca. +' + fmt(Math.round(r.perMin)) + '/min') : ' · keine Stadt in Reichweite';
     }
     const h = game.human, W = game.W, x = tile % W, y = (tile / W) | 0, rr = game.R.rail * game.R.rail;
     let n = 0;
@@ -37557,6 +37619,22 @@ G.OBEN_FNS[1]();
     if (!n) return ' · keine Station in Reichweite';
     return ' · ' + n + (n === 1 ? ' Station' : ' Stationen') + ', ca. +' + fmt(Math.round(2.6 * Math.min(4, n) * 10000)) + '/min';
   }
+  // 26.12.2026, «Langes Spiel»: what a building brings a second, said before it is built (the pill under the
+  // cursor, View.drawGhost). `up`: the building that would get one more level. A city brings a fixed sum;
+  // trains, ships and planes depend on the way, so there it is an estimate for this very place.
+  function earnText(type, cls, tile, up) {
+    if (!game.lang || tile < 0) return '';
+    const L = G.LANG, lv = up ? up.level : 0;
+    if (type === UT.CITY) return '+' + num(L.cityGold * 600) + ' Gold/min (' + num(L.cityGold * 10) + '/s) · +' + num(L.cityTroops / 10) + ' Truppen';
+    if (!(type === UT.FACTORY || type === UT.PORT || (type === UT.SILO && cls === 1))) return '';
+    const one = levelGold(type, cls, tile, lv + 1, up);
+    if (type === UT.FACTORY && one <= L.fabGold * 10 * (lv + 1)) return 'Ohne Stadt oder Hafen in der Nähe fast kein Gold';
+    if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
+    let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
+    v = Math.max(0, v); return 'ca. +' + fmt(v * 60) + ' Gold/min (' + fmt(v) + '/s)';
+  }
+  // gold a second of one building of level lv at this place (Game.goldGuess); u: the building, if it stands
+  function levelGold(type, cls, tile, lv, u) { return game.goldGuess(game.human, type, cls, tile, lv, u); }
   function setGhost(t) {
     ghost = t === null ? null : { t: t };
     ghostKey = '';
@@ -37578,14 +37656,15 @@ G.OBEN_FNS[1]();
       // over one of your own buildings of this kind the click upgrades it
       const top = up.level >= G.maxLevel(up.type), cost = game.upCost(h, up), poor = !game.opts.infiniteGold && h.gold < cost;
       view.ghost = { type: ghost.t, icon: 'up', tile: up.tile, ok: !top && !poor,
-        text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost) };   // too little gold: same text, shown in red
+        text: top ? 'Höchste Stufe erreicht' : 'Ausbauen auf Stufe ' + (up.level + 1) + ' · ' + G.fmt(cost), earn: top ? '' : earnText(up.type, up.cls || 0, up.tile, up) };   // too little gold: same text, shown in red
       return;
     }
     const c = game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel);
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
-      text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich' };   // too little gold: the price stays, in red
+      text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
+      earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
   // The player's own finished building of the kind being placed, if the pointer is on it.
   function ghostUpgrade(tile) {
@@ -38147,7 +38226,7 @@ G.OBEN_FNS[1]();
     const row = function (icon, name, v, hint) { return '<div class="grow' + (v < 0 ? ' minus' : '') + '"><span>' + svg(icon, 16) + name + '</span><b>' + (v < 0 ? '−' : '+') + fmt(Math.abs(v)) + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</div>'; };
     let s = '<div id="goldCard"><h2>Gold pro Minute</h2><p class="big">' + (inc - out >= 0 ? '+' : '−') + fmt(Math.abs(inc - out)) + ' <small>pro Minute</small></p>';
     s += '<h3>Einnahmen</h3>' + row('gold', 'Grundeinkommen', base, 'für alle gleich') +
-      row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + fmt(L.cityGold * 600) + ' pro Minute: Städte ausbauen lohnt sich') +
+      row('city', 'Städte (' + h.cityLv + ' Stufen)', cities, 'jede Stadtstufe +' + num(L.cityGold * 600) + ' pro Minute') +
       row('factory', 'Fabriken (' + (h.cnt[UT.FACTORY] | 0) + ' Stufen)', fabs, 'jede Fabrikstufe +' + fmt(L.fabGold * 600) + ' pro Minute, auch ohne Schienen') +
       (game.res ? row('gold', 'Rohstoffe', dug, 'aus deinen fertigen Anlagen') + row('factory', 'Fabrikwaren', made, 'pro Land zählen ' + G.RES.FACTORY_CAP + ' Fabrikstufen') : '') +
       (game.markt ? row('gold', 'Weltmarkt', sold, 'Verkauf deiner Güter zum heutigen Preis') : '') +
@@ -39274,10 +39353,27 @@ G.OBEN_FNS[1]();
     if (a) for (let i = 0; i < a.length; i += 2) if (game.ticks - a[i] <= 600) v += a[i + 1];
     return Math.round(v + (u.type === UT.CITY ? L.cityGold : u.type === UT.FACTORY ? L.fabGold : 0) * u.level * 600);
   }
+  // 26.12.2026: the card of a building says level by level what it brings and what each level costs
+  function levelTable(h, u) {
+    if (!game.lang) return '';
+    const L = G.LANG, city = u.type === UT.CITY, pays = city || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1);
+    const top = Math.min(G.maxLevel(u.type), u.level + 5);
+    if (top <= u.level) return '';
+    let s = '<table class="lvtab"><tr><th>Stufe</th>' + (pays ? '<th>Gold/min' + (city ? '' : ' ca.') + '</th><th>Gold/s</th>' : '') + (city ? '<th>Truppen</th>' : '') + '<th>Preis</th></tr>';
+    for (let l = u.level; l <= top; l++) {
+      const g = pays ? levelGold(u.type, u.cls || 0, u.tile, l, u) : 0, txt = city ? num : fmt;
+      s += '<tr' + (l === u.level ? ' class="now"' : '') + '><td>' + l + '</td>' + (pays ? '<td class="g">+' + txt(g * 60) + '</td><td class="g">+' + txt(g) + '</td>' : '') +
+        (city ? '<td>+' + num(L.cityTroops / 10 * l) + '</td>' : '') + '<td>' + (l === u.level ? 'jetzt' : fmt(game.upCost(h, u, l - u.level - 1))) + '</td></tr>';
+    }
+    s += '</table>';
+    if (pays && !city && levelGold(u.type, u.cls || 0, u.tile, u.level, u) <= (u.type === UT.FACTORY ? L.fabGold * 10 * u.level : 0)) s += '<small class="hint">' + (u.type === UT.FACTORY ? 'Keine Stadt und kein Hafen in Reichweite: es fahren keine Züge.' : 'Kein Handelspartner in Reichweite.') + '</small>';
+    return s;
+  }
   // the line for the card of a building
   function goldLine(u) {
     if (!game.lang || !(u.type === UT.CITY || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1))) return '';
-    return '<small class="earn">Bringt ' + fmt(goldOf(u)) + ' Gold pro Minute' + (u.type === UT.CITY ? ', das Zuggold zählt bei der Fabrik' : u.type === UT.FACTORY ? ' mit ihren Zügen' : '') + '</small>';
+    if (u.type === UT.CITY) return '<small class="earn">Bringt ' + num(goldOf(u)) + ' Gold pro Minute</small>';
+    return '<small class="earn">In der letzten Minute verdient: ' + fmt(goldOf(u)) + ' Gold</small>';
   }
   // a town has no name in the game: its number among the player's towns, in the order they were founded
   function townName(st) {
@@ -39291,7 +39387,7 @@ G.OBEN_FNS[1]();
     if (t < 0 || !game.rails || !game.railAdj) return '';
     const h = game.human, W = game.W, x = t % W, y = (t / W) | 0;
     let st = null, best = 10;
-    for (const u of h.units) if (u.built && G.isStation(u.type)) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
+    for (const u of h.units) if (u.built && (G.isStation(u.type) || (u.type === UT.SILO && u.cls === 1))) { const d = Math.max(Math.abs(u.x - x), Math.abs(u.y - y)); if (d < best) { best = d; st = u; } }
     let edges = [];
     if (st && best <= 3) edges = game.rails.filter(function (r) { return r.a === st || r.b === st; });
     else {
@@ -39308,8 +39404,14 @@ G.OBEN_FNS[1]();
     const inc = st ? goldOf(st) : edges.reduce(function (v, e) { return v + (e.a.type === UT.FACTORY ? goldOf(e.a) : 0) + (e.b.type === UT.FACTORY ? goldOf(e.b) : 0); }, 0);
     let n = 0;
     for (const u of game.units) if (u.active && u.type === UT.TRAIN && edges.indexOf(u.edge) >= 0) n++;
-    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) : G.UNAME[st.type].replace('\u00AD', '')) : 'Bahnstrecke') + '</b></div>' +
-      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + fmt(Math.round(inc)) + ' pro Minute</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>';
+    return '<div class="pkTop"><b>' + (st ? (st.type === UT.CITY ? townName(st) : st.type === UT.SILO ? 'Flugplatz' : G.UNAME[st.type].replace('\u00AD', '')) + ' · Stufe ' + st.level : 'Bahnstrecke') + '</b></div>' +
+      '<div class="pkNum"><span class="gold">' + svg('gold', 14) + '+' + (st && st.type === UT.CITY ? num(inc) + ' pro Minute' : fmt(Math.round(inc)) + ' in der letzten Minute') + '</span><span>' + svg('factory', 14) + n + (n === 1 ? ' Zug' : ' Züge') + '</span></div>' + nextLine(st);
+  }
+  // under the pointer over an own building (26.12.2026): what the next level costs and brings
+  function nextLine(u) {
+    if (!u || !game.lang || u.level >= G.maxLevel(u.type)) return '';
+    const more = (levelGold(u.type, u.cls || 0, u.tile, u.level + 1, u) - levelGold(u.type, u.cls || 0, u.tile, u.level, u)) * 60;
+    return '<div class="pkNum"><span>Stufe ' + (u.level + 1) + ' kostet ' + fmt(game.upCost(game.human, u)) + ', bringt ' + (u.type === UT.CITY ? '+' + num(more) : 'ca. +' + fmt(Math.round(more))) + ' pro Minute</span></div>';
   }
   G.onFx = function (f, seen) {
     if (f.k === 'boom') { if (f.big) snd('hydro', 0.3); else if (seen || !f.head) snd(f.head ? 'head' : 'boom', 0.12); }

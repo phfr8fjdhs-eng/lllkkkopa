@@ -11,7 +11,7 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
-| 291 | 26.12. | Langes Spiel: Städte bringen richtig Gold | Drei Städte stehen da, das Gold steigt; die Karte einer Stadt zeigt Gold pro Minute |
+| 291 | 26.12. | Langes Spiel: Städte mit klaren Zahlen | Taste 1: vor dem Bauen steht unter dem Zeiger Gold pro Minute; die Karte einer Stadt zeigt die Liste der Stufen |
 | 290 | 26.12. | Langes Spiel: Das Zuggold steht bei der Fabrik | Ein Zug kommt an, das Gold steigt über der Fabrik auf; die Karte der Fabrik zeigt Gold pro Minute |
 | 289 | 26.12. | Langes Spiel: Nationen forschen in Etappen | Varnholm bekommt gerade seine erste Etappe; die Info des Landes zählt die Schritte |
 | 288 | 26.12. | Langes Spiel: Angriffe kosten dreimal so viel, gross angezeigt | Ein Angriff läuft, im Truppenfeld stehen gross die Truppen im Angriff und die Kosten pro Sekunde |

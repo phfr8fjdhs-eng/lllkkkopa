@@ -340,6 +340,15 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   check('Flugplatz bis Stufe 5 unter 12 Mio., macht das Silo nicht teurer', sum + L.fieldCost < 12e6 && silo === s0, G.fmt(sum + L.fieldCost) + ', Silo ' + G.fmt(silo));
 }
 {
+  // 26.12.2026: straight prices for cities, the n-th level n x 100K (new city n x 125K), 50 000 gold a minute each
+  const g = make(true), A = g.human, UT = G.UT, u = g.newUnit(UT.CITY, A, 100 * g.W + 100);
+  u.level = 1; g.addUnit(u); const r0 = g.goldRate(A); A.cityLv++; const more = (g.goldRate(A) - r0) * 600; A.cityLv--;
+  let ok = true; const txt = [];
+  for (let n = 2; n <= 40; n++) { if (Math.abs(g.upCost(A, u) - n * 100000) > 0.5 || Math.abs(g.cost(A, UT.CITY) - n * 125000) > 0.5) ok = false; if (n % 10 === 0) txt.push(n + ': ' + G.fmt(g.upCost(A, u)) + ' / ' + G.fmt(g.cost(A, UT.CITY))); u.level++; A.cnt[UT.CITY]++; }
+  if (Math.round(g.goldGuess(A, UT.CITY, 0, u.tile, 3) * 60) !== 150000) ok = false;
+  check('Stadt: die n-te Stufe kostet n x 100K, als neue Stadt n x 125K, und bringt 50K pro Minute', ok && Math.round(more) === 50000, txt.join(', '));
+}
+{
   // 26.12.2026: the nations get their research in stages (langNationTech)
   const g = make(true), L = G.LANG, B = g.players.find((p) => p && p.type === G.PT.NATION);
   g.phase = 'play'; B.tech = {};

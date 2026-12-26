@@ -1336,6 +1336,46 @@
     u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
     this.addUnit(u);
   };
+  // 26.12.2026: what one building of level lv brings p a second at this place, shown before it is built and
+  // for every level (07_ui.js); reads the game only. u: the building itself, if it stands already. A city
+  // is exact; trains, ships and planes are the mean over their goals, by the rules of tickDeliveries,
+  // tickPort and tickCargoField (without the limits on how many sail and fly in the whole world).
+  Game.prototype.goldGuess = function (p, type, cls, tile, lv, u) {
+    const L = G.LANG, W = this.W, x = tile % W, y = (tile / W) | 0;
+    if (type === UT.CITY) return L.cityGold * 10 * lv;
+    if (type === UT.FACTORY) {
+      let pay = 0, n = 0;
+      if (u) { for (const t of this.railTargets(u)) { pay += this.deliveryPay(p, t.st, t.len); n++; } }
+      else { const g = this.railGuess(p, type, tile); pay = g.stations ? g.perMin * G.BAHN.every / 600 : 0; n = g.stations ? 1 : 0; }
+      // (a train leaves every `every` / sqrt(level) ticks and up to 20 more, looked at every 10: 15 on the mean)
+      return L.fabGold * 10 * lv + (n ? pay / n * 10 / (G.BAHN.every / Math.sqrt(lv) + 15) : 0);
+    }
+    const port = type === UT.PORT;
+    if (!port && !(type === UT.SILO && cls === 1)) return 0;
+    const top = port && this.hafen ? this.shipTop(lv) : 0, reach = (port ? (this.hafen ? this.portRange(lv, top) : 1e9) : L.cargoR) * this.S * (this.reach || 1);
+    const wc = this.map.wcomp, comp = port && u ? wc[u.water] : -1, to = [];
+    let ports = port && !u ? 1 : 0;
+    for (const v of this.units) {
+      if (!v.active || !v.built) continue;
+      if (v.type === UT.PORT) ports++;
+      if (port ? v.type !== UT.PORT : !(v.type === UT.CITY || (v.type === UT.SILO && v.cls === 1))) continue;
+      if (v.owner === p || !v.owner.alive || !this.canTrade(p, v.owner) || (!port && this.atWar(p, v.owner))) continue;
+      if (comp >= 0 && wc[v.water] !== comp) continue;
+      const d = Math.hypot(v.x - x, v.y - y);
+      if (d > reach || (!port && d < 20 * this.S)) continue;
+      to.push([Math.abs(v.x - x) + Math.abs(v.y - y), v.type === UT.SILO ? 2 : 1, d]);
+    }
+    if (!to.length) return 0;
+    to.sort(function (a, b) { return a[0] - b[0]; });
+    let sum = 0, n = 0;
+    for (let i = 0; i < to.length; i++) {
+      const w = port ? (i < to.length / 2 ? 2 : 1) : to[i][1], way = to[i][0] / this.S;
+      const ship = port && this.hafen ? G.HAFEN.ships[this.shipFor(to[i][2] / (this.S * (this.reach || 1)), top)].gold : 1;
+      sum += w * ship * (75000 / (1 + Math.exp(-0.03 * (way - 300))) + 50 * way); n += w;
+    }
+    const every = port ? Math.min(25, Math.round(5 * Math.pow(Math.max(1, ports), 0.6))) * L.tradeSlow : L.cargoEvery / 10;   // seconds between two trips
+    return sum / n * (port ? L.tradeGold : L.cargoGold) * Math.sqrt(lv) / every;
+  };
   // A cargo plane flies straight; on landing both sides are paid, as for a merchant ship.
   Game.prototype.tickCargo = function (u) {
     u.prog += u.speed / u.dist;

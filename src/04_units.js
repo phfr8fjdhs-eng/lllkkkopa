@@ -56,7 +56,9 @@
     // ports and factories share one price ladder
     const c = (have === undefined ? p.cnt[type] : have) + (type === UT.PORT ? p.cnt[UT.FACTORY] : type === UT.FACTORY ? p.cnt[UT.PORT] : 0);
     switch (type) {
-      case UT.CITY: case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000) * (this.lang ? Math.pow(G.LANG.cityUp, Math.max(0, c - 3)) : 1);   // «Langes Spiel»: goes on upwards (G.LANG.cityUp)
+      case UT.CITY: if (this.lang) return (c + 1) * G.LANG.cityNew;   // straight prices (26.12.2026)
+      // falls through
+      case UT.PORT: case UT.FACTORY: return Math.min(1e6, Math.pow(2, c) * 125000) * (this.lang ? Math.pow(G.LANG.cityUp, Math.max(0, c - 3)) : 1);   // «Langes Spiel»: goes on upwards (G.LANG.cityUp)
       case UT.DEFENSE: return Math.min(250000, (c + 1) * 50000);
       case UT.SILO: return this.lang ? Math.round(3e6 * Math.pow(G.LANG.siloUp, have === undefined ? c - this.classLv(p, UT.SILO, 1) : c)) : 3e6;   // 3x OpenFront (1M), deliberate
       case UT.SAM: { if (!this.lang) return Math.min(3e6, (c + 1) * 1.5e6); const n = have === undefined ? c - this.classLv(p, UT.SAM, 2) : c; return Math.round(Math.min(2, n + 1) * G.LANG.samCost * Math.pow(G.LANG.samUp, Math.max(0, n - 1))); }
@@ -409,6 +411,7 @@
     const own = this.lang && u.type === UT.SILO ? this.classLv(p, UT.SILO, 1) : this.lang && u.type === UT.SAM ? this.classLv(p, UT.SAM, 2) : 0;
     const c = this.cost(p, u.type, p.cnt[u.type] - own + (i || 0));
     // «Langes Spiel»: the higher the building already, the dearer its next level (G.LANG.lvUp)
+    if (this.lang && u.type === UT.CITY) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : (p.cnt[UT.CITY] + (i || 0) + 1) * G.LANG.cityStep;   // straight prices (26.12.2026)
     return this.lang && G.isStation(u.type) ? Math.round(c * Math.pow(G.LANG.lvUp, u.level - 1 + (i || 0))) : c;
   };
   Game.prototype.upgrade = function (p, u) {

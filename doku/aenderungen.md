@@ -4,10 +4,13 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Städte bringen richtig Gold (26.12.2026, Szene 291, Langes Spiel)
-Blackout: «Die Städte lohnen sich momentan nur wegen den Truppen, wir schrauben das Gold von der Stadt rauf.»
-- `G.LANG.cityGold` 33 statt 3: 19 800 statt 1800 Gold pro Stufe und Minute, für alle gleich. Bezahlt: Stufe 1 nach 6 Minuten (vorher 69), eine Stadt bis Stufe 5 nach 44 Minuten, bis Stufe 10 nach 2,5 Stunden, bis Stufe 30 (170 Mio.) nach knapp 5 Stunden. Viele kleine Städte lohnen sich also mehr als eine grosse.
-- Gemessen (Europa, Startwert 7, Nationen im Mittel): Einnahmen ohne Handel in Minute 30 284K statt 118K pro Minute, Kriegsgold 2,51 statt 2,22 Mio., grösstes Reich gleich (14 %), Nationen am Leben 20 statt 19.
+## Städte mit klaren Zahlen, Gold und Preis vor dem Bauen (26.12.2026, Szene 291, Langes Spiel)
+Blackout: «pro Stadt 50.000», «wenn man ein Level rauf macht, dann 50, dann 100.000», «wenn man eine Stadt baut, sollte man schon direkt sehen, wie viel macht die Stadt», «nicht ein bisschen eine random Zahl».
+- **Gold:** jede Stadtstufe 50 000 pro Minute (`cityGold` 250/3 pro Takt, vorher 1800 pro Minute). Gilt auch für Nationen.
+- **Preis:** gerade Linie statt Verdoppeln. Die n-te Stadtstufe des Reichs kostet als Ausbau n · 100K (`cityStep`), als neue Stadt n · 125K (`cityNew`). Der Aufschlag pro Stufe im Gebäude (`lvUp`) gilt nur noch für Fabriken und Häfen. Zusammen: 10 Stufen 5,5 bis 6,9 Mio. (vorher 11), 30 Stufen 47 bis 58 Mio. (vorher 170). Ein Ausbau ist nach 2 · n Minuten bezahlt.
+- **Anzeige:** Unter dem Zeiger steht vor dem Bauen und vor dem Ausbauen eine zweite Zeile mit Gold pro Minute und Sekunde (`earnText`). Die Karte jedes Gebäudes hat eine Liste der nächsten 5 Stufen mit Preis, bei Städten auch Truppen, bei Fabrik, Hafen und Flugplatz das geschätzte Gold (`levelTable`). Zeigt man auf ein eigenes Gebäude, stehen Verdienst und nächste Stufe oben.
+- **Geprüft** (`Game.goldGuess` gegen das echte Spiel, 4 Startwerte, 20 min): Städte genau, Fabriken 0 bis 1 % daneben, Häfen 4 bis 8 %, Flugplätze 15 % (wenige, grosse Beträge). Die Obergrenze für Schiffe und Flugzeuge auf der ganzen Welt ist nicht drin.
+- Gemessen (Europa, Startwerte 7 und 3, Nationen): Einnahmen ohne Handel in Minute 30 643K bis 729K statt 118K pro Minute, 11 bis 12 statt 9 Stadtstufen, Truppenlimit im Mittel 94 000 bis 102 000 statt 83 000, grösstes Reich 18 bis 19 statt 14 %.
 
 ## Nationen forschen in Etappen, Zuggold bei der Fabrik, Fabriken etwas weniger (26.12.2026, Szenen 289 und 290, Langes Spiel)
 Blackout: Nationen sollen die Forschung nicht ab Start geschenkt haben, «ab 10 Minuten die erste Etappe, dann ab Minute 20 weiter». «Man sollte sehen, wie viel Geld die Fabrik einnimmt», «die Fabriken ein bisschen weniger Geld». Das Truppen-Geschenk (Grundstock) bleibt, wie es ist.

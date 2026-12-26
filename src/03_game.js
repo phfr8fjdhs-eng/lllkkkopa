@@ -148,7 +148,7 @@
   // doku/plan-4-wirtschaft.md, «Umbau 24.12.»; ideas: Civilization and Stellaris (each further city and tile
   // dearer), Hearts of Iron (planning bonus, attacks worn out by size), upkeep of wars as in Supremacy 1914):
   //   cityUp    the ladder of cities (and ports with factories) goes on after 1M: x cityUp per level owned
-  //   lvUp      a level more in one building: x lvUp per level it has already
+  //   lvUp      a level more in one factory or port: x lvUp per level it has already (not for a city: upCost)
   //   siloUp, samUp   the same for silos and air defences; bombUp: every bomb of a kind you fired makes
   //             your next one dearer; arsUp: price of the other weapons against before
   //   rampFrom, rampSpan  the war gets hard between these ticks of play (langRamp 0 to 1)
@@ -215,7 +215,7 @@
     // Plan 3, step 3 (16.12.2026): land brings few troops: tileK 1000 -> 250, the base troopBase
     // 50000 -> 150000 so a realm of about 3500 tiles keeps its old limit (the start stays as fast)
     troopBase: 150000,
-    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 33, 
+    occTicks: 1200, occShare: 0.7, weary: 0.5, wearyMax: 0.25, winShare: 0.3, lateFrom: 21000, lateSpan: 6000, lateDig: 0.5, tileExp: 0.6, tileK: 250, cityTroops: 60000, gold: 1.5, cityGold: 250 / 3, cityNew: 125000, cityStep: 100000, 
     techTroops: 0.01, techTroopsMax: 25, fundCost: [0, 100, 300, 700, 1500], fundMul: [1, 1.5, 2, 2.5, 3],
     mineCost: 150000, mineR: 120, mineMax: 30, mineHit: 3, mineDmg: 1500, mineClear: 25, carrierSlots: 2, flakR: 60, flakEvery: 15, marines: 1.25, shipRadar: 80,
     // 29.11.2026, second test game (doku/langes-spiel.md, «Zweites Testspiel»):
@@ -237,7 +237,9 @@
     //   cargoGold 6.3, railGold 2.25, fabGold 4 -> 6
     // 25.12.2026 (wish: trade pays a bit more, war costs a bit more): trade x 1.25: tradeGold 2.35, cargoGold 7.9,
     //   railGold 2.8; warGold 8 -> 10; fabGold stays
-    // 26.12.2026: cityGold 3 -> 33 (19 800 a minute per level, was 1 800: cities paid only in troops)
+    // 26.12.2026: cityGold 3 -> 250/3: every level of a city brings 50 000 gold a minute (was 1 800: cities paid only in troops).
+    //   Prices one can reckon in the head: the n-th city level of a realm costs n x cityStep as an upgrade, n x cityNew as a
+    //   new city (one more station for the trains). Before: doubling up to 1M, then x 1.12 each and x 1.2 per level of the building
     // 26.12.2026: railGold 2.8 -> 2.4 (a little less: only factories paid, nobody built ports)
     cargoMax: 24, cargoEvery: 450, cargoGold: 7.9, railGold: 2.4, cargoR: 900, cargoSpeed: 0.7,
     tradeMax: 100, tradeSlow: 3, fabGold: 6, carrierAir: 1, hyperSpeed: 1.25, hyperSeen: 0.8,
