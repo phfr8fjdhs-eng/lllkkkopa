@@ -37,7 +37,7 @@ Kessel und Schwung gehören zum Kampfsystem «Grenzland» (`doku/kampfsysteme.md
 | Massengutfrachter | 3 | 700 | 0.8 | ×1.6 | 5 |
 | Containerschiff | 8 | 1400 (höchstens) | 0.6 | ×2.5 | 12 |
 
-  Im Langen Spiel seit 26.12.2026 ab Hafenstufe 1, 2 und 5 (`G.LANG.hafenFrom`, `shipFrom`), weil Schiffe dort nur halb so weit reichen.
+  Im Langen Spiel reicht seit 26.12.2026 jede Hafenstufe 50 % weiter, bis + 300 % ab Stufe 7 (`G.LANG.portStep`), Klassen ab Stufe 1, 2 und 4 (`hafenFrom`).
 
   Welche Klasse fährt, entscheidet die Strecke (`shipFor`): die kleinste, die den Zielhafen erreicht, höchstens die grösste, die der Hafen schon schickt. Kurze Fahrten macht also immer ein Frachter, nur weite ein Containerschiff. Die Kreise beim Bauen eines Hafens und bei offener Karte zeigen die Reichweite jeder Klasse, die der Hafen schon schickt. Ein Kriegsschiff trifft einmal pro Sekunde, solange es daneben ist; ein gelber Balken zeigt, was übrig ist.
 - **Nationen bauen aus:** Ab 2.5M Gold (darunter sparen sie für Silos und Ähnliches) heben sie ab und zu einen Hafen oder eine Stadt eine Stufe, die tiefste zuerst, Häfen vor Städten (vorher blieben ihre Häfen auf Stufe 1).

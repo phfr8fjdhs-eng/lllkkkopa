@@ -823,7 +823,15 @@
   // levels and scenes (unless the scene says lock: true).
   Game.prototype.warLock = function () { return this.lang && !this.opts.allTech && (!this.lv || !!this.lv.def.lock); };
   // 16.12.2026: people are never locked (Szene 233); only nations wait, so they leave you alone at the start.
+  // 26.12.2026, «Aufbauphase»: in the first minutes (G.LANG.buildUp) no nation attacks a player, by land, sea or air,
+  // as long as he is not at war with a nation himself. Nations fight each other and the bots as ever.
+  Game.prototype.shielded = function (p) {
+    if (!this.lang || (this.lv && !(this.lv.def && this.lv.def.buildUp)) || !p || p.type !== PT.HUMAN || this.ticks - this.playStart >= G.LANG.buildUp) return false;
+    for (const id in p.war || {}) { const q = this.players[id]; if (q && q.type === PT.NATION) return false; }
+    return true;
+  };
   Game.prototype.mayWar = function (a, t) {
+    if (t && a.type === PT.NATION && this.shielded(t)) return false;
     return !t || a === t || t.type === PT.BOT || a.type === PT.BOT || a.type === PT.HUMAN || !!a.warOk || !this.warLock() || this.atWar(a, t);
   };
   G.WAR_LOCK = 'Gesperrt: zuerst eine Uni bauen und etwas erforschen';

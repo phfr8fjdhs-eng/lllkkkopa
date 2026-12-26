@@ -646,7 +646,12 @@
     ],
     loot: 0.5, trainShip: 2
   };
-  Game.prototype.portRange = function (lv, kind) { return G.HAFEN.ships[kind || 0].range; };
+  // «Langes Spiel» (26.12.2026): every level sails half a freighter's way further: +50 %, +100 %, up to +300 %
+  // (four times as far, the container ship's reach) at level 7. The class follows from the way (shipFor).
+  Game.prototype.portRange = function (lv, kind) {
+    if (this.lang) return Math.min(G.HAFEN.ships[2].range, G.HAFEN.ships[0].range * (1 + G.LANG.portStep * (lv - 1)));
+    return G.HAFEN.ships[kind || 0].range;
+  };
   // The port level from which class k sails. «Langes Spiel» (26.12.2026): sooner, since ships reach only half
   // as far there and a port of level 1 or 2 found nobody worth the trip (G.LANG.hafenFrom).
   Game.prototype.shipFrom = function (k) { return this.lang ? G.LANG.hafenFrom[k] : G.HAFEN.ships[k].from; };

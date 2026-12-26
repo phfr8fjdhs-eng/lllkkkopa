@@ -275,6 +275,13 @@ check('Überzahl zählt: Tempo und Verluste fallen bis zur 2.5-fachen Übermacht
   const tileOf = (p) => { for (const t of p.border) return t; return -1; };
   check('Keine Sperre für Menschen (Szene 233)', g.mayWar(A, B) && !g.actionsAt(A, tileOf(B)).locked);
   const NA = { type: PT.NATION, id: 98, allies: new Map() };
+  {
+    const t0 = g.ticks, np = g.players.length, C = { type: PT.NATION, id: 97, allies: new Map(), warOk: 1 };
+    const early = g.mayWar(C, A), pl = g.mayWar(A, C); g.players[97] = C;
+    A.war = { 97: 1 }; const own = g.mayWar(C, A); delete A.war;
+    g.ticks = g.playStart + L.buildUp; const later = g.mayWar(C, A); g.ticks = t0; g.players.length = np;
+    check('Aufbauphase: 12 Minuten greift keine Nation an, ausser man führt selbst Krieg mit einer', !early && pl && own && later);
+  }
   check('Sperre: Nation wartet zuerst', !g.mayWar(NA, A), g.attackWhy);
   check('Sperre: Bots und freies Land gehen', g.mayWar(A, bot) && g.mayWar(A, null));
   check('Sperre: klassisch und mit «Alle Forschung» nicht', a.mayWar(a.players[1], { type: PT.HUMAN, id: 5, allies: new Map() }) && (() => { const h = new G.Game(map, { seed: 99, bots: 0, me: 0, lang: true, allTech: true }); h.setup([{ name: 'A' }]); return h.mayWar(h.players[1], B); })());

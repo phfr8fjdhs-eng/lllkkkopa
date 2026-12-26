@@ -259,7 +259,7 @@
     let q = r.chance(2) ? list[0] : r.pick(list);
     if (g.friendly(p, q)) {
       const careful = q.type === PT.HUMAN && d < 2 && !g.isTraitor(q);
-      if (r.chance(careful ? 200 : 50)) { g.breakAlliance(p, q); return q; }
+      if (!g.shielded(q) && r.chance(careful ? 200 : 50)) { g.breakAlliance(p, q); return q; }
       if (!foes.length) return null;
       q = r.chance(2) ? foes[0] : r.pick(foes);
     } else if (g.truce(p, q)) {

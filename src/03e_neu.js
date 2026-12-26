@@ -228,11 +228,19 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 292, date: '26.12.2026', title: 'Langes Spiel: Häfen lohnen sich ab Stufe 2', lang: true, fog: false,
-      text: 'Schiffe fahren ab Hafenstufe 2 doppelt so weit (vorher erst ab Stufe 3) und ab Stufe 5 viermal so weit (vorher ab Stufe 8). Weite Fahrten bringen viel mehr Gold. Ein Hafen auf Stufe 1 macht nur kurze Wege. Drück 3 und fahr an die Küste: Dort steht, was ein Hafen bringt und ab welcher Stufe es mehr wird.',
+      n: 293, date: '26.12.2026', title: 'Langes Spiel: 12 Minuten Aufbauphase', lang: true, fog: false, buildUp: true, lock: true,
+      text: 'In den ersten 12 Minuten greift dich kein Land an, weder mit Truppen noch mit Bomben. Oben neben der Uhr läuft «Schutz» rückwärts. So kannst du zuerst Städte, Fabriken und Flugplätze bauen. Greifst du selbst ein Land an, ist der Schutz weg, solange dieser Krieg dauert.',
+      map: { w: 300, h: 160, seed: 993, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 3000000, build: [[UT.CITY, 70, 80, 2], [UT.FACTORY, 100, 90, 1]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [150, 0, 300, 160], troops: 600000, build: [[UT.CITY, 220, 70, 4]] }],
+      allow: ALL, quest: none, cam: [150, 80, 4]
+    },
+    {
+      n: 292, date: '26.12.2026', title: 'Langes Spiel: Schiffe fahren mit jeder Hafenstufe weiter', lang: true, fog: false,
+      text: 'Jede Hafenstufe lässt die Schiffe 50 % weiter fahren: Stufe 2 plus 50 %, Stufe 3 plus 100 %, bis plus 300 % ab Stufe 7. Weite Fahrten bringen viel mehr Gold. Drück 3 und fahr an die Küste: Dort steht, was ein Hafen bringt und ab welcher Stufe es sich lohnt.',
       map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
       me: { x: 60, y: 45, box: [0, 0, 160, 170], troops: 300000, gold: 5000000, build: [[UT.CITY, 60, 40, 2], [UT.PORT, 120, 89, 2]] },
-      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 238, 89, 2]] }],
+      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 218, 89, 2]] }],
       allow: ALL, quest: none, cam: [180, 80, 3.4], lock: true
     },
     {

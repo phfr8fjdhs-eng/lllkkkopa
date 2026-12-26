@@ -21,7 +21,7 @@ Stand 26.12.2026, aus dem Gespräch mit Blackout. **Nichts davon ist gebaut.** Z
 ## Schritte
 1. **Truppen verständlich (erledigt 26.12.2026):** Der Grundstock bleibt, Nationen forschen in Etappen ab Minute 10 (Szene 289).
 2. **Städte lohnen sich (gebaut 26.12.2026, Szene 291):** 50 000 Gold pro Stufe und Minute, gerade Preise, Bahn ein Siebtel weniger (Szene 290).
-3. **Aufbauphase:** Die ersten 12 Minuten greifen Nationen keine Spieler an. Der Preis eines Angriffs bleibt immer gleich (gebaut, Szene 288). Freies Land und Bots bleiben offen. Messen: wann fällt die erste Nation, wie lang dauert die Partie?
+3. **Aufbauphase (gebaut 26.12.2026, Szene 293):** 12 Minuten greift keine Nation einen Spieler an, der selbst keine angreift.
 4. **Vorbereitung zahlt sich aus:** nichts Neues bauen, bevor 1 bis 3 gespielt sind. Danach prüfen, ob Flugplatz, Radar und Forschung im ersten Krieg wirklich zählen.
 
 ## Startnachricht (zum Kopieren)

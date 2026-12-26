@@ -155,6 +155,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #atkBox.on #atkGold { color: #ff8a7a; }
 #atkBox.on small { color: var(--ink); }
 #atkBox.dry #atkGoldSub { color: #ffb347; }
+#shield { padding: 2px 8px; border-radius: 9px; background: rgba(127, 178, 255, 0.18); color: #a9cbff; font: 700 13px var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#shield[hidden] { display: none; }
 .popRow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font: 600 11px var(--display); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .popRow #popTxt { font: 600 13.5px var(--display); letter-spacing: .02em; text-transform: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 #popBar { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
@@ -1002,6 +1004,7 @@ body.pix #peek { top: var(--peekTop, 8px); }
     </div>
     <div id="tools" class="panel">
       <span id="clock">0:00</span>
+      <span id="shield" hidden title="Aufbauphase: So lange greift dich kein Land an, solange du selbst keins angreifst"></span>
       <button id="bPause" data-key="P" class="tb" type="button" aria-label="Pause"></button>
       <button id="bSpeed" data-key=", ." class="tb" type="button" aria-label="Tempo">1×</button>
       <button id="bNet" data-key="N" class="tb" type="button" aria-label="Aufstellung bearbeiten" aria-pressed="false" hidden></button>

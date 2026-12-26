@@ -4,11 +4,17 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
-## Häfen lohnen sich ab Stufe 2 (26.12.2026, Szene 292, Langes Spiel)
-Blackout: kleine Häfen bringen nichts, aber nicht schon Stufe 1 soll weit fahren, «überleg dir da etwas».
-- `G.LANG.hafenFrom` [1, 2, 5]: Massengutfrachter (doppelt so weit) ab Hafenstufe 2 statt 3, Containerschiffe (viermal so weit) ab 5 statt 8 (`shipFrom`, nur im Langen Spiel). Grund: Schiffe reichen dort nur halb so weit, und kurze Wege zahlen fast nichts.
-- Anzeige: Die Karte des Hafens sagt, wie weit seine Schiffe fahren und ab welcher Stufe weiter; vor dem Bauen steht dabei, wenn erst Stufe 2 viel bringt.
-- Gemessen (`test/lohnt.js`-Welt, 15 min, 3 Startwerte, Gold pro Minute): Partner in 330 Feldern Stufe 2 347K (vorher 0, bezahlt nach 1,1 min), Stufe 5 548K; Partner in 650 Feldern Stufe 5 1,19 Mio. (vorher 0, bezahlt nach 3,7 min); Stufe 1 mit Partner in 150 Feldern 15K wie vorher. Ganzes Spiel (Europa, Startwert 7, Minute 30): grösstes Reich 17,6 statt 18,7 %.
+## 12 Minuten Aufbauphase (26.12.2026, Szene 293, Langes Spiel)
+Blackout: am Anfang in Ruhe aufbauen, forschen und Flugzeuge bauen, der Krieg kommt später.
+- In den ersten 12 Minuten (`G.LANG.buildUp`) greift keine Nation einen Spieler an, weder zu Land, zur See noch aus der Luft (`shielded` in `mayWar`). Führt der Spieler selbst Krieg mit einer Nation, gilt der Schutz nicht, solange dieser Krieg dauert. Nationen kämpfen untereinander und gegen Bots wie immer; Spieler gegen Spieler ist nicht geschützt.
+- «Schutz 11:55» neben der Uhr, dazu eine Meldung am Anfang und am Ende. Eine verbündete Nation bricht das Bündnis in dieser Zeit nicht.
+- Gemessen (Europa, 20 min, Startwerte 7, 3, 5, ein friedlich aufbauender Spieler): In einem von drei Spielen griff ohne Schutz eine Nation an (Minute 5), mit Schutz in keinem.
+
+## Schiffe fahren mit jeder Hafenstufe 50 % weiter (26.12.2026, Szene 292, Langes Spiel)
+Blackout: «50 % geht er weiter, dann 100 % eine Stufe höher, dann 150 und dann 200, 250, 300».
+- `portRange` im Langen Spiel: Stufe 1 wie bisher, jede Stufe + 50 % (`G.LANG.portStep`), höchstens + 300 % ab Stufe 7 (die Weite des Containerschiffs). Welche Klasse fährt, sagt weiter die Strecke; `hafenFrom` [1, 2, 4]. Vorher doppelt so weit erst ab Stufe 3, viermal ab Stufe 8.
+- Anzeige: Spalte «Weite» in der Liste der Stufen; vor dem Bauen steht, ab welcher Stufe es sich an dieser Stelle lohnt.
+- Gemessen (12 min, 3 Startwerte, Gold pro Minute): Partner in 250 Feldern ab Stufe 2 139K (bezahlt nach 2,7 min), 330 ab Stufe 3 455K (2,1 min), 500 ab Stufe 5 1,20 Mio. (3,6 min), 650 ab Stufe 7 1,39 Mio. (7,5 min). Stufe 1 mit Partner in 150 Feldern 16K.
 
 ## Städte mit klaren Zahlen, Gold und Preis vor dem Bauen (26.12.2026, Szene 291, Langes Spiel)
 Blackout: «pro Stadt 50.000», «wenn man ein Level rauf macht, dann 50, dann 100.000», «wenn man eine Stadt baut, sollte man schon direkt sehen, wie viel macht die Stadt», «nicht ein bisschen eine random Zahl».

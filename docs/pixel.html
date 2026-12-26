@@ -155,6 +155,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #atkBox.on #atkGold { color: #ff8a7a; }
 #atkBox.on small { color: var(--ink); }
 #atkBox.dry #atkGoldSub { color: #ffb347; }
+#shield { padding: 2px 8px; border-radius: 9px; background: rgba(127, 178, 255, 0.18); color: #a9cbff; font: 700 13px var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#shield[hidden] { display: none; }
 .popRow { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; font: 600 11px var(--display); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .popRow #popTxt { font: 600 13.5px var(--display); letter-spacing: .02em; text-transform: none; color: var(--ink); font-variant-numeric: tabular-nums; }
 #popBar { position: relative; height: 6px; margin-top: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
@@ -1002,6 +1004,7 @@ body.pix #peek { top: var(--peekTop, 8px); }
     </div>
     <div id="tools" class="panel">
       <span id="clock">0:00</span>
+      <span id="shield" hidden title="Aufbauphase: So lange greift dich kein Land an, solange du selbst keins angreifst"></span>
       <button id="bPause" data-key="P" class="tb" type="button" aria-label="Pause"></button>
       <button id="bSpeed" data-key=", ." class="tb" type="button" aria-label="Tempo">1×</button>
       <button id="bNet" data-key="N" class="tb" type="button" aria-label="Aufstellung bearbeiten" aria-pressed="false" hidden></button>
@@ -2282,7 +2285,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     allyTicks: 4800, allySight: 1800, allyRadar: 3600, rent: 100, baseLeave: 300,
     peaceAsk: 1200, peaceWait: 1800, truce: 3000,
     // Paket 4: research (src/04c_lang.js, G.TECH)
-    hafenFrom: [1, 2, 5],   // port level of freighter, bulk carrier, container ship (G.HAFEN: 1, 3, 8)
+    portStep: 0.5, hafenFrom: [1, 2, 4],   // each port level sails that much of the first reach further (up to 4 x, portRange); port level of freighter, bulk carrier, container ship (G.HAFEN: 1, 3, 8)
+    buildUp: 7200,   // «Aufbauphase»: ticks in which no nation attacks a player who attacks no nation himself (shielded)
     natFrom: [6000, 12000, 18000, 24000, 30000], natSpan: 3600,   // research of the nations: a stage every 10 minutes, its steps one by one over 6 (langNationTech)
     tierFrom: [0, 0, 9000, 18000, 27000], tierCost: [80, 150, 250, 350, 500],
     uniLevel: 5, uniMax: 3, uniCost: 1000000, uniUp: 3, firstUniLevel: 3, firstUniCost: 250000, warCity: 3, warAt: 4800, queueMax: 8, uniUpkeep: 50, uniRp: 0.12, shelter2: 0.3,
@@ -5773,11 +5777,19 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
-      n: 292, date: '26.12.2026', title: 'Langes Spiel: Häfen lohnen sich ab Stufe 2', lang: true, fog: false,
-      text: 'Schiffe fahren ab Hafenstufe 2 doppelt so weit (vorher erst ab Stufe 3) und ab Stufe 5 viermal so weit (vorher ab Stufe 8). Weite Fahrten bringen viel mehr Gold. Ein Hafen auf Stufe 1 macht nur kurze Wege. Drück 3 und fahr an die Küste: Dort steht, was ein Hafen bringt und ab welcher Stufe es mehr wird.',
+      n: 293, date: '26.12.2026', title: 'Langes Spiel: 12 Minuten Aufbauphase', lang: true, fog: false, buildUp: true, lock: true,
+      text: 'In den ersten 12 Minuten greift dich kein Land an, weder mit Truppen noch mit Bomben. Oben neben der Uhr läuft «Schutz» rückwärts. So kannst du zuerst Städte, Fabriken und Flugplätze bauen. Greifst du selbst ein Land an, ist der Schutz weg, solange dieser Krieg dauert.',
+      map: { w: 300, h: 160, seed: 993, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 300000, gold: 3000000, build: [[UT.CITY, 70, 80, 2], [UT.FACTORY, 100, 90, 1]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [150, 0, 300, 160], troops: 600000, build: [[UT.CITY, 220, 70, 4]] }],
+      allow: ALL, quest: none, cam: [150, 80, 4]
+    },
+    {
+      n: 292, date: '26.12.2026', title: 'Langes Spiel: Schiffe fahren mit jeder Hafenstufe weiter', lang: true, fog: false,
+      text: 'Jede Hafenstufe lässt die Schiffe 50 % weiter fahren: Stufe 2 plus 50 %, Stufe 3 plus 100 %, bis plus 300 % ab Stufe 7. Weite Fahrten bringen viel mehr Gold. Drück 3 und fahr an die Küste: Dort steht, was ein Hafen bringt und ab welcher Stufe es sich lohnt.',
       map: { w: 420, h: 170, seed: 992, shapes: [rect(8, 8, 412, 90)] },
       me: { x: 60, y: 45, box: [0, 0, 160, 170], troops: 300000, gold: 5000000, build: [[UT.CITY, 60, 40, 2], [UT.PORT, 120, 89, 2]] },
-      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 238, 89, 2]] }],
+      foes: [{ name: 'Seeland', x: 330, y: 45, box: [160, 0, 420, 170], troops: 300000, build: [[UT.CITY, 330, 40, 3], [UT.PORT, 218, 89, 2]] }],
       allow: ALL, quest: none, cam: [180, 80, 3.4], lock: true
     },
     {
@@ -8589,7 +8601,12 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     ],
     loot: 0.5, trainShip: 2
   };
-  Game.prototype.portRange = function (lv, kind) { return G.HAFEN.ships[kind || 0].range; };
+  // «Langes Spiel» (26.12.2026): every level sails half a freighter's way further: +50 %, +100 %, up to +300 %
+  // (four times as far, the container ship's reach) at level 7. The class follows from the way (shipFor).
+  Game.prototype.portRange = function (lv, kind) {
+    if (this.lang) return Math.min(G.HAFEN.ships[2].range, G.HAFEN.ships[0].range * (1 + G.LANG.portStep * (lv - 1)));
+    return G.HAFEN.ships[kind || 0].range;
+  };
   // The port level from which class k sails. «Langes Spiel» (26.12.2026): sooner, since ships reach only half
   // as far there and a port of level 1 or 2 found nobody worth the trip (G.LANG.hafenFrom).
   Game.prototype.shipFrom = function (k) { return this.lang ? G.LANG.hafenFrom[k] : G.HAFEN.ships[k].from; };
@@ -10683,7 +10700,15 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   // levels and scenes (unless the scene says lock: true).
   Game.prototype.warLock = function () { return this.lang && !this.opts.allTech && (!this.lv || !!this.lv.def.lock); };
   // 16.12.2026: people are never locked (Szene 233); only nations wait, so they leave you alone at the start.
+  // 26.12.2026, «Aufbauphase»: in the first minutes (G.LANG.buildUp) no nation attacks a player, by land, sea or air,
+  // as long as he is not at war with a nation himself. Nations fight each other and the bots as ever.
+  Game.prototype.shielded = function (p) {
+    if (!this.lang || (this.lv && !(this.lv.def && this.lv.def.buildUp)) || !p || p.type !== PT.HUMAN || this.ticks - this.playStart >= G.LANG.buildUp) return false;
+    for (const id in p.war || {}) { const q = this.players[id]; if (q && q.type === PT.NATION) return false; }
+    return true;
+  };
   Game.prototype.mayWar = function (a, t) {
+    if (t && a.type === PT.NATION && this.shielded(t)) return false;
     return !t || a === t || t.type === PT.BOT || a.type === PT.BOT || a.type === PT.HUMAN || !!a.warOk || !this.warLock() || this.atWar(a, t);
   };
   G.WAR_LOCK = 'Gesperrt: zuerst eine Uni bauen und etwas erforschen';
@@ -11849,7 +11874,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     let q = r.chance(2) ? list[0] : r.pick(list);
     if (g.friendly(p, q)) {
       const careful = q.type === PT.HUMAN && d < 2 && !g.isTraitor(q);
-      if (r.chance(careful ? 200 : 50)) { g.breakAlliance(p, q); return q; }
+      if (!g.shielded(q) && r.chance(careful ? 200 : 50)) { g.breakAlliance(p, q); return q; }
       if (!foes.length) return null;
       q = r.chance(2) ? foes[0] : r.pick(foes);
     } else if (g.truce(p, q)) {
@@ -29160,7 +29185,7 @@ G.OBEN_FNS[1]();
       if (u.type === UT.SAM) return u.cls === 2 ? g.radarRange(u) : RL ? samRing(g, u) : g.samRange(u);
       if (u.type === UT.SILO && u.cls === 1) return g.airRange(u);
       if (u.type === UT.FACTORY) return g.R.rail;
-      if (u.type === UT.PORT && g.hafen) { let r = 0; G.HAFEN.ships.forEach(function (k, i) { if (u.level >= g.shipFrom(i)) r = Math.max(r, k.range * g.S * (g.reach || 1)); }); return r; }
+      if (u.type === UT.PORT && g.hafen) return g.portRange(u.level, g.shipTop(u.level)) * g.S * (g.reach || 1);
       return 0;
     };
     const show = [];
@@ -35353,12 +35378,15 @@ G.OBEN_FNS[1]();
     const Z = game.samZones(u);
     return Z.length ? 'Fängt ' + Z.map(function (q) { return q.types.map(function (t) { return SAMVS[t]; }).join(', ') + ' bis ' + Math.round(q.r) + ' Felder'; }).join('; ') : 'Fängt noch nichts: erforsche «' + G.TECH_BY.abm3.name + '»';
   }
+  let shieldG = null, shieldOn = false;   // the shield of the «Aufbauphase»: which game, and whether it was on at the last look
+  // how much further than at level 1 the ships of a port sail, in percent («Langes Spiel», Game.portRange)
+  const portMore = function (lv) { return Math.round((game.portRange(lv) / game.portRange(1) - 1) * 100); };
   function levelText(type, lv, cls) {
     if (type === UT.SAM && game.lang && reOn()) return samText(cls || 0, lv);
     if (type === UT.CITY) return 'Truppen-Limit +' + (game.lang ? fmtT(G.LANG.cityTroops * lv) : 25 * lv + 'K');
     if (type === UT.PORT && game.lang && game.hafen) {
-      const H = G.LANG.hafenFrom;
-      return lv >= H[2] ? 'Containerschiffe, fahren viermal so weit' : lv >= H[1] ? 'Grosse Frachter, fahren doppelt so weit (ab Stufe ' + H[2] + ' viermal)' : 'Kleine Frachter, nur kurze Wege (ab Stufe ' + H[1] + ' doppelt so weit)';
+      const m = portMore(lv);
+      return m ? 'Schiffe fahren ' + m + ' % weiter' + (portMore(lv + 1) > m ? '' : ' (weiter geht es nicht)') : 'Schiffe fahren nur kurze Wege, jede Stufe 50 % weiter';
     }
     if (type === UT.PORT) return lv === 1 ? 'Schickt Handelsschiffe' : 'Schickt ' + lv + '-mal so oft Handelsschiffe';
     if (type === UT.SILO && cls === 1) return lv + (lv === 1 ? ' Flug' : ' Flüge') + ' gleichzeitig, ' + (lv < G.LANG.jagdFrom ? 'noch keine Jäger (ab Stufe ' + G.LANG.jagdFrom + ')' : 'Jäger gegen Marschflugkörper' + (lv < G.LANG.srbmFrom ? '' : ' und Kurzstreckenraketen'));
@@ -36420,6 +36448,14 @@ G.OBEN_FNS[1]();
       return;
     }
     $('clock').textContent = clock((T - game.playStart) / 10);
+    {   // «Aufbauphase» (26.12.2026): how long no nation attacks you (Game.shielded)
+      const on = game.lang && h.alive && game.phase === 'play' && game.shielded(h), left = G.LANG.buildUp - (T - game.playStart), el = $('shield');
+      if (on) el.textContent = 'Schutz\u00a0 ' + clock(left / 10);
+      if (el.hidden === on) el.hidden = !on;
+      if (shieldG !== game) { shieldG = game; shieldOn = on; if (on) toast('Aufbauphase: ' + G.LANG.buildUp / 600 + ' Minuten greift dich kein Land an, solange du selbst keins angreifst'); }
+      else if (shieldOn && !on) { shieldOn = false; if (h.alive && game.phase === 'play') toast(left > 0 ? 'Du bist im Krieg mit einem Land: Dein Schutz ist vorbei' : 'Die Aufbauphase ist vorbei: Ab jetzt können dich Länder angreifen'); }
+      else if (on) shieldOn = true;
+    }
     if (game.markt && G.Markt) G.Markt.hud(game);
     renderHotbar();
     if (game.lang) showEvac();
@@ -37645,10 +37681,10 @@ G.OBEN_FNS[1]();
     if (!(type === UT.FACTORY || type === UT.PORT || (type === UT.SILO && cls === 1))) return '';
     const one = levelGold(type, cls, tile, lv + 1, up);
     if (type === UT.FACTORY && one <= L.fabGold * 10 * (lv + 1)) return 'Ohne Stadt oder Hafen in der Nähe fast kein Gold';
-    // (a new port: say when the next level is what makes it pay)
-    if (type === UT.PORT && !up && game.hafen) {
-      const at = L.hafenFrom[1], big = levelGold(type, cls, tile, at);
-      if (big > one * 3) return (one ? 'ca. +' + fmt(one * 60) + ' Gold/min' : 'Noch kein Handel') + ', ab Stufe ' + at + ' ca. +' + fmt(big * 60);
+    // (a new port: say from which level on it pays, if this place needs further ships)
+    if (type === UT.PORT && !up && game.hafen) for (let at = 2; at <= 7; at++) {
+      const big = levelGold(type, cls, tile, at);
+      if (big > one * 3 && big * 60 > 100000) return (one ? 'ca. +' + fmt(one * 60) + ' Gold/min' : 'Noch kein Handel') + ', ab Stufe ' + at + ' ca. +' + fmt(big * 60);
     }
     if (!one) return type === UT.PORT ? 'Noch kein Handel: kein fremder Hafen in Reichweite' : 'Noch kein Handel: kein Ziel in Reichweite';
     let v = one - (up ? levelGold(type, cls, tile, lv, up) : 0);
@@ -39380,11 +39416,11 @@ G.OBEN_FNS[1]();
     const L = G.LANG, city = u.type === UT.CITY, pays = city || u.type === UT.FACTORY || u.type === UT.PORT || (u.type === UT.SILO && u.cls === 1);
     const top = Math.min(G.maxLevel(u.type), u.level + 5);
     if (top <= u.level) return '';
-    let s = '<table class="lvtab"><tr><th>Stufe</th>' + (pays ? '<th>Gold/min' + (city ? '' : ' ca.') + '</th><th>Gold/s</th>' : '') + (city ? '<th>Truppen</th>' : '') + '<th>Preis</th></tr>';
+    let s = '<table class="lvtab"><tr><th>Stufe</th>' + (pays ? '<th>Gold/min' + (city ? '' : ' ca.') + '</th><th>Gold/s</th>' : '') + (city ? '<th>Truppen</th>' : '') + (u.type === UT.PORT ? '<th>Weite</th>' : '') + '<th>Preis</th></tr>';
     for (let l = u.level; l <= top; l++) {
       const g = pays ? levelGold(u.type, u.cls || 0, u.tile, l, u) : 0, txt = city ? num : fmt;
       s += '<tr' + (l === u.level ? ' class="now"' : '') + '><td>' + l + '</td>' + (pays ? '<td class="g">+' + txt(g * 60) + '</td><td class="g">+' + txt(g) + '</td>' : '') +
-        (city ? '<td>+' + num(L.cityTroops / 10 * l) + '</td>' : '') + '<td>' + (l === u.level ? 'jetzt' : fmt(game.upCost(h, u, l - u.level - 1))) + '</td></tr>';
+        (city ? '<td>+' + num(L.cityTroops / 10 * l) + '</td>' : '') + (u.type === UT.PORT ? '<td>' + (l > 1 ? '+' + portMore(l) + ' %' : 'kurz') + '</td>' : '') + '<td>' + (l === u.level ? 'jetzt' : fmt(game.upCost(h, u, l - u.level - 1))) + '</td></tr>';
     }
     s += '</table>';
     if (pays && !city && levelGold(u.type, u.cls || 0, u.tile, u.level, u) <= (u.type === UT.FACTORY ? L.fabGold * 10 * u.level : 0)) s += '<small class="hint">' + (u.type === UT.FACTORY ? 'Keine Stadt und kein Hafen in Reichweite: es fahren keine Züge.' : 'Kein Handelspartner in Reichweite.') + '</small>';
