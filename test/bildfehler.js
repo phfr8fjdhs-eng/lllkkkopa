@@ -14,8 +14,8 @@ const from = +process.argv[2] || 296, to = +process.argv[3] || 330, sec = +proce
       p.on('pageerror', e => { const k = (e.stack || e.message).split('\n').slice(0, 3).map(s => s.slice(0, 110)).join(' | '); errs.set(k, (errs.get(k) || 0) + 1); });
       await p.goto(url); await p.waitForTimeout(500); await p.evaluate(n => G.Neuheiten.start(n), id);
       await p.waitForFunction(() => G.debug.game && G.debug.game.phase === 'play', null, { timeout: 60000 }).catch(() => errs.set('Szene startet nicht', 1));
-      for (let i = 0; i < 150 && await p.evaluate(t => !G.debug.game || G.debug.game.ticks < t, sec * 10); i++) {   // over an attack when there is one, else where the scene shows; the zoom changes every second
-        await p.evaluate(q => { const v = G.debug.view, a = G.debug.game && G.debug.game.attacks.find(e => e.active && e.cx !== undefined); if (!v) return; if (a) { v.cam.x = a.cx; v.cam.y = a.cy; } v.cam.z = q; v.fly = null; v.clampCam(); }, [6, 12, 4, 22][i % 4]);
+      for (let i = 0; i < 150 && await p.evaluate(t => !G.debug.game || G.debug.game.ticks < t, sec * 10); i++) {   // over an attack when there is one, else where the scene shows; far out until the end (near, other pictures prepare things that hide a mistake), then closer
+        await p.evaluate(q => { const v = G.debug.view, a = G.debug.game && G.debug.game.attacks.find(e => e.active && e.cx !== undefined); if (!v) return; if (a) { v.cam.x = a.cx; v.cam.y = a.cy; } v.cam.z = !G.debug.game || G.debug.game.ticks < q * 8 ? 3 : [6, 12, 22][Math.floor(performance.now() / 1000) % 3]; v.fly = null; v.clampCam(); }, sec);
         await p.waitForTimeout(1000);
       }
       if (errs.size) { bad++; for (const e of errs) console.log('FEHLER Szene ' + id + ': ' + e[1] + 'x ' + e[0]); } else console.log('Szene ' + id + ' gut');
