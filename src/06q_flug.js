@@ -212,6 +212,32 @@
     return { x: p.x, y: p.y, a: h, up: w.up ? smooth((q - w.up.run * 0.85) / (18 * S)) : 1, dn: 1, shot: shot, start: !!w.up && q < w.up.run * 1.1, rest: 1e9, touch: false, left: 1e9, deck: isDeck(w.ug), at: function (k) { return spot(q - k); } };
   }
 
+  // ---------------------------------------------------------------- missiles at one target (26.12.2026, Lenno: «not only one rocket»)
+  // u.w (src/04f_waffen.js, missile): 1 at a ship: drops off the wing, skims the waves, weaves in the end, jumps up and dives;
+  // 2 a guided bomb: no engine, it falls all the way; 3 a missile from afar: round one side, up at the end and down steeply;
+  // 4 out of a ship: straight up on its booster, over, and in a long S low over the land. All in fields: o = { x, y on the
+  // ground, h height, p 0..1 of the way, burn }
+  const SHOT = new WeakMap(), LEFT = [0, 0.9, 3.4, 1, 1.1];
+  const bump = function (p, a, b, c) { return p <= a || p >= c ? 0 : p < b ? smooth((p - a) / (b - a)) : 1 - smooth((p - b) / (c - b)); };
+  F.shotAt = function (g, u, p, o) {
+    let m = SHOT.get(u); if (!m) { m = { x: u.sx, y: u.sy, d: Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)), s: u.id % 2 ? 1 : -1 }; SHOT.set(u, m); }
+    const S = g.S || 1, dx = u.dx - m.x, dy = u.dy - m.y, D = Math.hypot(dx, dy) || 1, A = m.s * Math.min(D * 0.16, 7 * S); p = p < 0 ? 0 : p > 1 ? 1 : p;
+    let off = 0, h = 0, b = 1;
+    if (u.w === 1) { h = S * (1.3 * (1 - smooth(p / 0.14)) + 0.12 + 1.5 * bump(p, 0.86, 0.94, 1.001)); off = m.s * 0.75 * S * Math.sin(p * 40) * bump(p, 0.45, 0.7, 0.9); b = p < 0.07 ? 0 : 0.5; }
+    else if (u.w === 2) { h = LEFT[2] * S * (1 - p * p); off = m.s * 0.25 * S * Math.sin(p * 9) * (1 - p); b = 0; }
+    else if (u.w === 3) { h = S * (1 * (1 - p) + 0.3 + 2.8 * bump(p, 0.74, 0.88, 1.001)); off = A * Math.sin(Math.PI * Math.pow(p, 0.8)); b = p < 0.05 ? 0 : 0.7; }
+    else { h = S * (5.5 * bump(p, -0.001, 0.12, 0.34) + 0.7 * (1 - smooth((p - 0.9) / 0.1)) * smooth(p / 0.1)); off = A * Math.sin(TAU * p) * smooth(p / 0.2); b = p < 0.13 ? 1.5 : 0.6; }
+    o.x = m.x + dx * p - dy / D * off; o.y = m.y + dy * p + dx / D * off; o.h = h; o.p = p; o.burn = b; return o;
+  };
+  // how far it has come: one after a ship starts anew every tick (tickNuke), so from where it began
+  F.shotK = function (g, u, alpha) {
+    F.shotAt(g, u, 0, SO); const m = SHOT.get(u), step = alpha * u.speed;
+    if (u.w !== 1) return Math.min(1, u.prog + step / u.dist);
+    const left = Math.max(0, Math.hypot(u.dx - u.sx, u.dy - u.sy) - step), gone = Math.hypot(u.sx - m.x, u.sy - m.y) + step; return gone / Math.max(1e-6, gone + left);
+  };
+  const SO = {};
+  F.shot = function (g, u, alpha, o) { return F.shotAt(g, u, F.shotK(g, u, alpha), o); };
+
   // ---------------------------------------------------------------- rockets
   const M = new WeakMap();
   // Where a rocket starts: the hole it comes out of, in fields from the middle of its silo's tile, and how much

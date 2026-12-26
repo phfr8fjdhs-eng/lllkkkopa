@@ -228,6 +228,29 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 317, date: '26.12.2026', title: 'Rework: Du sagst Jets und Schiffen, was sie tun', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Teure Jets fliegen nicht mehr von selbst los. Zur Abwehr starten höchstens zwei. Den Rest befiehlst du: Wähle unten den Jäger und klick auf ein Schiff oder Gebäude, dann greifen zwei an. Klick auf eine freie Stelle, dann kreisen sie dort und helfen deinen Truppen. Jäger treffen Küste und Grenze, tief im Land braucht es Bomber. Schiffe mit Landraketen: Schiff anklicken, dann die Stadt. Jede Rakete fliegt und trifft anders.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 900000000, build: [[3.5, 150, 40, 10], [UT.CITY, 100, 26, 12], [UT.CITY, 200, 26, 8]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 90000000, build: [[UT.CITY, 120, 158, 14], [UT.FACTORY, 150, 164, 14], [UT.PORT, 182, 158, 12], [UT.CITY, 220, 176, 10]] }],
+      allow: ALL, quest: none, cam: [150, 110, 7],
+      events: [[1, function (Q) {
+        const g = Q.g, p = Q.me, f = Q.foe[0]; for (const q of [p, f]) q.st = { oel: 5e6, stahl: 5e6, elek: 5e6 }; p.tech = {};
+        for (const k of ['Lzerst2', 'Lseel1', 'Lagm1', 'Lasm1', 'Ljaeger2', 'Ljaeger3', 'Lbomber1']) g.techDone(p, k);
+        const u = Q.ship(p, 118, 150, 0); if (u) { u.fit = 'land'; u.mk = 3; u.hp = g.shipFull(u); } g.declareWar(p, f);
+      }]],
+      loop: [3, 10, function (Q, k) {
+        const g = Q.g, p = Q.me, f = Q.foe[0], A = p.units.find(G.isField), W = p.units.find(function (u) { return u.type === UT.WARSHIP; }), n = k % 5; if (!A) return;
+        for (const u of f.units) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
+        A.amk = { 26: 3 }; g.hangar(A)[UT.FIGHTER] = 8; p.gold = 9e8; if (n === 1 || n === 2) p.tech.Lagm2 = 1; else delete p.tech.Lagm2;
+        if (n === 0) { const t = Q.ship(f, 165, 112, 0); if (t) { t.hp = 200; g.raid(p, A, t, 0); g.raid(p, A, t, 1); } }
+        else if (n === 1) { const t = f.units.find(function (u) { return u.type === UT.FACTORY; }); if (t) { g.raid(p, A, t, 0); g.raid(p, A, t, 1); } }
+        else if (n === 2) { const t = f.units.find(function (u) { return u.type === UT.PORT; }); if (t) { g.raid(p, A, t, 0); g.raid(p, A, t, 1); } }
+        else if (n === 3 && W) { const t = f.units.find(function (u) { return u.type === UT.CITY; }); if (t) g.fireAt(p, [W.id], t.tile); }
+        else g.setPost(p, A, 100 * g.W + 150);
+      }]
+    },
+    {
       n: 316, date: '26.12.2026', title: 'Rework: Jede Fabrik sieht nach dem aus, was sie macht', lang: true, rework: true, pixel: true, eco: true, fog: false,
       text: 'Eine Fabrik auf Öl ist jetzt eine Raffinerie mit Gasfackel, auf Stahl ein Stahlwerk mit Hochofen, dazu Chipwerk, Kornsilos, Goldmine und Gewächshäuser. Stellst du sie um, wird sie ein Autowerk mit Teststrecke, ein Chemiewerk oder ein Panzerwerk mit Testgelände. Jede bewegt sich auf ihre Art, aber nur, wenn du nah dran bist.',
       map: { w: 300, h: 180, seed: 1003, rough: 4, shapes: [rect(8, 8, 292, 170)] },
@@ -259,7 +282,7 @@
         for (const u of W) u.hp = g.shipFull(u); for (const u of f.units.concat(p.units)) if (u.type <= UT.CLOAK && u.built && u.level < 8) u.level = 8;
         A.amk = { 26: 2 + k % 3 }; B.amk = { 26: 2 + (k + 1) % 3 }; g.hangar(A)[UT.FIGHTER] = g.hangar(B)[UT.FIGHTER] = 8; p.gold = f.gold = 9e8;
         const n = k % 5;
-        if (n === 0) { A.capAt = B.capAt = 0; A.calm = B.calm = 0; }
+        if (n === 0) { A.capAt = B.capAt = 0; A.calm = B.calm = 0; g.setPost(p, A, 101 * g.W + 150); g.setPost(f, B, 99 * g.W + 150); }
         else if (n === 1) { Q.fire(p, UT.CRUISE, 180, 168); const s = p.units.find(function (u) { return u.type === UT.SILO && !u.cls && u.built; }); if (s) g.launch(p, UT.SRBM, s, g.levelTile(118, 166)); }
         else if (n === 2) { const t = W.find(function (u) { return u.cls === 3; }) || W[0]; if (t) for (let i = 0; i < 6; i++) g.raid(f, B, t, i); }
         else if (n === 3) { Q.fire(f, UT.BOMBER, 200, 26); g.raid(p, A, f.units.find(function (u) { return u.type === UT.FACTORY; }) || B, 0); }

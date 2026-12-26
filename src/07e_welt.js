@@ -144,7 +144,7 @@
     }
     return s;
   }
-  const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge und Marschflugkörper herunter, hilft der Front']; PLN[UT.BOMBER] = ['bomber', 'Bomben auf Truppen und Gebäude']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.RECON] = ['recon', 'Deckt ein Gebiet auf'];
+  const PLN = {}; PLN[UT.FIGHTER] = ['recon', 'Holt Flugzeuge herunter, trifft Ziele nahe der Küste und Grenze']; PLN[UT.BOMBER] = ['bomber', 'Bomben auch tief im Land, braucht freien Himmel']; PLN[UT.STEALTH] = ['stealth', 'Die Flugabwehr sieht ihn erst spät']; PLN[UT.RECON] = ['recon', 'Deckt ein Gebiet auf'];
   const NAME = {}; NAME[UT.FIGHTER] = 'Jäger'; NAME[UT.BOMBER] = 'Bomber'; NAME[UT.STEALTH] = 'Tarnbomber'; NAME[UT.RECON] = 'Aufklärer';
   function field(g, h, u, open) {
     const a = u.air || {}, n = g.airCount({ air: a[UT.FIGHTER] === undefined ? { 23: 0, 24: 0, 25: 0, 26: 0 } : a, airOut: u.airOut }), cap = g.airSlots(u), rich = g.opts.infiniteGold;
@@ -155,7 +155,8 @@
       s += '<div class="up">' + (why ? '' : shot(ln, ln ? have ? g.fieldMk(u, k) : g.bestMk(h, k) : 0, h, k === UT.FIGHTER ? 44 : 56)) + '<span><b>' + have + ' × ' + (old || NAME[k]) + '</b>' + (old ? ' <small>' + NAME[k] + '</small>' : '') + '<br><small>' + (why || PLN[k][1]) + '</small></span><span class="wbtns">' + (why ? '' : refitBtn(g, h, u, k)) + btn('buy:' + u.id + ':' + k, (neu && !why ? neu + ' kaufen' : 'Kaufen') + ' <small>' + fmt(c) + '</small>', !!why || n >= cap || (!rich && h.gold < c), n >= cap ? 'Kein Platz: Flugplatz ausbauen' : '') +
         (have && open ? btn('move:' + u.id + ':' + k, 'Verlegen') + btn('drop:' + u.id + ':' + k, 'Verkaufen <small>' + fmt(G.WELT.plane[k] / 2) + '</small>') : '') + '</span></div>';
     }
-    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Jäger bleiben am Boden, bis du sie schickst' : 'Jäger fliegen selbst Patrouille und greifen Schiffe an', false, 'Umschalten') + '</div>';
+    if ((a[UT.FIGHTER] | 0) + (u.airOut | 0) > 0) s += '<div class="wbtns">' + btn('aim:' + G.UT.FIGHTER + ':' + u.id, 'Ziel oder Platz wählen', !(a[UT.FIGHTER] > 0), 'Ein Schiff oder Gebäude: sie greifen an. Eine freie Stelle: sie kreisen dort und helfen der Front') +
+      (u.post >= 0 ? btn('post:' + u.id, 'Vom Platz zurückrufen') : '') + btn('calm:' + u.id + ':' + (u.calm ? 0 : 1), u.calm ? 'Abwehr: aus, alle bleiben am Boden' : 'Abwehr: höchstens 2 starten von selbst', false, 'Umschalten') + '</div>' + (u.post >= 0 ? '<small class="notes">' + (g.inWar(h) ? 'Ein Paar kreist über dem gewählten Platz.' : 'Der Platz ist gewählt, im Frieden bleiben sie am Boden.') + '</small>' : '');
     return s + '</div>';
   }
   let moving = null;   // [field, kind]: where to?
@@ -262,6 +263,8 @@
       case 'fitn': order({ k: 'fit', s: 0, c: +a[2], f: a[3] }); break;
       case 'fits': order({ k: 'fit', s: +a[2], f: a[3] }); break;
       case 'cas': order({ k: 'cas', n: +a[2] }); break;
+      case 'post': order({ k: 'luft', s: +a[2], t: -1 }); break;
+      case 'aim': if (G.ui.pickTool) G.ui.pickTool(+a[2], +a[3]); break;
       case 'calm': order({ k: 'calm', s: +a[2], y: +a[3] }); break;
       case 'take': order({ k: 'take', s: +a[2], say: 'Kanone eingesammelt: stell sie neu auf' }); G.ui.closeModal(); if (G.ui.closeSheet) G.ui.closeSheet(); return;
       case 'fit': order({ k: 'refit', s: +a[2], u: a[3] === 'tank' ? 'tank' : +a[3] }); break;

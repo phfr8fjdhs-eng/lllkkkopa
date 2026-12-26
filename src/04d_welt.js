@@ -671,10 +671,10 @@
     const r = this.jetRange(f), r2 = r * r;
     for (const n of this.nukes) {
       if (!n.active || n.sam || n.owner === f.owner || !this.canHunt(f.owner, n) || (n.type === UT.BOMBER && n.leg === 1 && n.give)) continue;
-      if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2 * 1.7 || !this.hostile(n.owner, f.owner)) continue;
+      if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2 * 1.7 || !this.hostile(n.owner, f.owner) || !this.guards(f, n)) continue;
       if (!this.ecoAim(n, f.x, f.y, W_.speed[26] * this.R.nukeSpeed * (1 + G.STUFEN.speed * (this.fieldMk(f, UT.FIGHTER) - 1)), this.aamR(f.owner, this.fieldMk(f, UT.FIGHTER)), W_.up) || (AIM.x - f.x) * (AIM.x - f.x) + (AIM.y - f.y) * (AIM.y - f.y) > r2 * W_.hunt * W_.hunt) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
-      j.target = n; n.sam = true; j.wait = W_.up;
+      j.target = n; n.sam = true; j.wait = W_.up; j.auto = 1;
       f.air[UT.FIGHTER]--; f.airOut = (f.airOut | 0) + 1; this.burnOil(f.owner, W_.oilSortie / 4);
       this.fx.push({ k: 'tracer', x: f.x, y: f.y, tx: n.x, ty: n.y, slow: true });
       this.addUnit(j);

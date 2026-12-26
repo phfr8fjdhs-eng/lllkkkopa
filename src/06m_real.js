@@ -126,6 +126,20 @@
       body(c, 50, -50, 5, 3.8, round(c, 5, hex('#eef1f3'), hex('#76818b')), OUT, w); box(c, 21, 0, 5, 9.6, css(o.m), 0);
       if (d) { poly(c, [50, 0, 42, -3.4, 36, -4.2, 36, 4.2, 42, 3.4], css(hex('#3a434c'))); twin(c, [-1, -14, -7, -23, -13, -23, -9.4, -14], css(o.m)); box(c, -22, 0, 11, 4.6, css(hex('#59636d')), 2); box(c, 4, 0, 0.9, 9, css(DGREY, 0.6), 0); box(c, -48, 0, 4, 6, css(K), 1); }
     } },
+    // the missiles at one target (R.shot): one for ships (cross of fins, a white nose), a guided bomb, a stealthy one from afar
+    ashm: { wide: 0.44, paint: function (c, o, d, w) {
+      twin(c, [6, -4, -6, -17, -14, -17, -10, -4], css(LGREY), OUT, w); twin(c, [-36, -4, -44, -15, -50, -15, -48, -4], css(GREY), OUT, w);
+      body(c, 50, -50, 5.6, 5, round(c, 5.6, hex('#dfe4e8'), hex('#6d7882')), OUT, w); box(c, -20, 0, 6, 11, css(o.m), 0);
+      if (d) { poly(c, [50, 0, 42, -4, 33, -5.2, 33, 5.2, 42, 4], css(W)); box(c, 24, 0, 1.4, 11, css(hex('#d8a53a')), 0); box(c, -48, 0, 4, 7, css(K), 1); }
+    } },
+    jdam: { wide: 0.5, paint: function (c, o, d, w) {
+      twin(c, [-26, -6, -40, -21, -50, -21, -46, -5], css(hex('#59636d')), OUT, w); twin(c, [18, -7, 8, -12, -16, -12, -20, -7], css(hex('#6f7a68')), OUT, w * 0.8);
+      body(c, 46, -40, 10, 6, round(c, 10, hex('#8d9880'), hex('#454e41')), OUT, w); box(c, 22, 0, 4, 18, css(hex('#d8b13a')), 0); box(c, -28, 0, 8, 13, css(o.m), 0);
+    } },
+    jassm: { wide: 0.6, paint: function (c, o, d, w) {
+      twin(c, [6, -5, -12, -28, -20, -28, -12, -5], css(hex('#6b7681')), OUT, w); twin(c, [-38, -4, -46, -14, -51, -14, -49, -4], css(hex('#59636d')), OUT, w);
+      poly(c, [50, 0, 34, -8, -44, -7, -50, -4, -50, 4, -44, 7, 34, 8], round(c, 8, hex('#9aa5ae'), hex('#414b55')), OUT, w); box(c, -22, 0, 7, 14, css(o.m), 0); if (d) box(c, -2, 0, 14, 5, css(hex('#39424d')), 2);
+    } },
     srbm: { wide: 0.42, paint: function (c, o, d, w) {
       twin(c, [-32, -5, -45, -18, -51, -18, -50, -5], css(DGREY), OUT, w);
       body(c, 50, -50, 6.8, 6, round(c, 6.8, hex('#dfe5df'), hex('#5f6c62')), OUT, w); box(c, 12, 0, 6, 13.4, css(o.m), 0);
@@ -724,6 +738,37 @@
     if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5 * sq, by = y - Math.sin(a) * L * 0.5 * sq; soft(ctx, 'glow', bx, by, L * 0.45 * burn, 0.5 * burn); flame(ctx, bx, by, a, L * (0.3 + 0.6 * burn) * (0.4 + 0.6 * sq), L * 0.12 * (0.6 + 0.6 * burn), now, dpr); }
     ctx.globalAlpha = 1; SQ = sq; stamp(ctx, w.k, p, x, y, L, a, dpr); SQ = 1;
     return L;
+  };
+  // a missile at one target, w as in G.Flug.shotAt; how it hits: 1 a ship at the waterline: a sheet of water on the side it came
+  // from, fire out of the far side; 2 a bomb straight from above: a column of earth, a ring in the dust; 3 through the wall and
+  // out of the roof: two blasts and burning pieces; 4 a big one: a ball of fire, then a black cloud. r pixels, t seconds, a its heading
+  const SH = [null, ['ashm', 1.3, 9], ['jdam', 0.95, 7], ['jassm', 1.35, 9], ['cruise', 1.6, 10]];
+  R.shot = function (ctx, w, p, x, y, a, zz, up, dpr, now, burn) {
+    soften(); const q = SH[w] || SH[4], L = Math.max(q[2], q[1] * zz) * up; ctx.imageSmoothingEnabled = true;
+    if (burn > 0) { const bx = x - Math.cos(a) * L * 0.5, by = y - Math.sin(a) * L * 0.5; soft(ctx, 'glow', bx, by, L * 0.5 * burn, 0.45); flame(ctx, bx, by, a, L * (0.2 + 0.65 * burn), L * 0.13 * (0.6 + 0.5 * burn), now, dpr); }
+    ctx.globalAlpha = 1; stamp(ctx, q[0], p, x, y, L, a, dpr);
+  };
+  R.strike = function (ctx, w, x, y, r, t, seed, a) {
+    soften(); ctx.imageSmoothingEnabled = true; const sp = r > 9 ? 10 : 0, c = Math.cos(a), s = Math.sin(a);
+    if (w === 1) {
+      const k = t / 1.3; if (k < 1) { const u = Math.sin(Math.PI * Math.min(1, k * 1.1)); for (let i = 0; i < 14; i++) { const v = (i % 7 - 3) / 3, w = i < 7 ? 1 : 0.5; soft(ctx, 'white' + i % 3, x - c * r * 0.55 - s * v * r * 0.55, y - s * r * 0.55 + c * v * r * 0.55 - r * 1.7 * u * w * (0.75 + 0.25 * rnd(seed, i)) * (1 - 0.3 * v * v), r * (0.36 + 0.4 * k), 0.6 * (1 - k)); } soft(ctx, 'foam', x - c * r * 0.5, y - s * r * 0.5, r * (0.6 + k), 0.8 * (1 - k)); }
+      if (t < 1.1) blast(ctx, x + c * r * 0.2, y + s * r * 0.2, r * 0.7, t / 1.1, seed, sp, false);
+      if (t > 0.06 && t < 0.7) { const q = (t - 0.06) / 0.64; for (let i = 0; i < 4; i++) soft(ctx, 'fire' + i % 3, x + c * r * (0.3 + 0.5 * i * q), y + s * r * (0.3 + 0.5 * i * q), r * (0.34 - 0.05 * i), 0.95 * (1 - q)); }
+      for (let i = 0; i < 4; i++) { const v = (t * 0.45 + i / 4) % 1, f = Math.min(1, t * 2) * within((2.6 - t) / 1.2, 0, 1); soft(ctx, 'dark' + i % 3, x + v * r * 1.3, y - v * r * 1.7, r * (0.25 + 0.55 * v), 0.6 * f * (1 - v)); }
+    } else if (w === 2) {
+      const k = t / 1.9; if (k < 1) { const e = 1 - (1 - k) * (1 - k); for (let i = 0; i < 9; i++) { const q = (i + 1) / 9, fl = 4 * k * (1 - k); soft(ctx, 'dust' + i % 3, x + (rnd(seed, i) - 0.5) * r * (0.3 + 1.1 * q * e), y - r * 2.6 * q * Math.min(1, fl + 0.25), r * (0.28 + 0.4 * e), 0.85 * (1 - k)); }
+        for (let i = 0; i < 12; i++) { const h = i / 12 * TAU, d = r * (0.3 + 1.5 * e); soft(ctx, 'dust' + i % 3, x + Math.cos(h) * d, y + Math.sin(h) * d * 0.75, r * (0.22 + 0.3 * e), 0.5 * (1 - k)); } }
+      if (t < 0.45) { ctx.globalAlpha = 0.7 * (1 - t / 0.45); ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.beginPath(); ctx.ellipse(x, y, r * (0.3 + 4 * t), r * (0.22 + 3 * t), 0, 0, TAU); ctx.stroke(); }
+      if (t < 0.9) blast(ctx, x, y, r * 0.75, t / 0.9, seed, sp, false);
+    } else if (w === 3) {
+      if (t < 0.35) soft(ctx, 'flash', x, y, r * 0.5, 1 - t / 0.35); if (t < 0.8) blast(ctx, x, y, r * 0.5, t / 0.8, seed, sp, false);
+      if (t > 0.28 && t < 1.9) blast(ctx, x, y - r * 0.2, r * 0.95, (t - 0.28) / 1.62, seed + 5, sp, false);
+      if (t > 0.3) for (let i = 0; i < 6; i++) { const q = (t - 0.3) / (0.9 + 0.5 * rnd(seed, i)); if (q >= 1) continue; const h = rnd(seed, i + 11) * TAU, d = r * (0.8 + 1.3 * rnd(seed, i + 21)); for (let j = 0; j < 5; j++) { const v = Math.max(0, q - j * 0.05); soft(ctx, j ? 'dark' + j % 3 : 'fire' + i % 3, x + Math.cos(h) * d * v, y + Math.sin(h) * d * 0.8 * v - 4 * v * (1 - v) * r * 0.9, r * (j ? 0.09 + 0.03 * j : 0.13), (j ? 0.5 : 1) * (1 - q)); } }
+    } else {
+      if (t < 1.4) { const k = t / 1.4, e = 1 - Math.pow(1 - k, 3); soft(ctx, 'glow', x, y, r * 2.2, 0.9 * (1 - k)); for (let i = 0; i < 8; i++) { const h = rnd(seed, i) * TAU; const n = i % 3 ? 1 : 0.35; soft(ctx, 'fire' + i % 3, x + Math.cos(h) * r * 0.6 * n * e, y + Math.sin(h) * r * 0.45 * n * e - r * 0.7 * e, r * (0.4 + 0.35 * e), 0.95 * Math.pow(1 - k, 1.3)); } if (t < 0.12) soft(ctx, 'flash', x, y, r * 1.3, 1); }
+      if (t > 0.25) { const k = Math.min(1, (t - 0.25) / 2.3); for (let i = 0; i < 9; i++) { const h = i / 9 * TAU; soft(ctx, 'dark' + i % 3, x + Math.cos(h) * r * (0.4 + 0.3 * k) + r * 0.5 * k, y + Math.sin(h) * r * 0.35 - r * (0.6 + 1.7 * k), r * (0.35 + 0.35 * k), 0.75 * Math.min(1, k * 7) * (1 - k)); } for (let i = 0; i < 4; i++) soft(ctx, 'grey' + i % 3, x + r * 0.2 * k * i, y - r * 0.4 * i * (0.5 + k), r * 0.32, 0.6 * Math.min(1, k * 7) * (1 - k)); }
+    }
+    ctx.globalAlpha = 1;
   };
   // a start at (x, y): t seconds since; the flash, smoke rolling out over the ground, the column; sea: from a submarine, foam
   // 26.12.2026 (Lenno: «different launches»): each weapon starts its own way (ty, and a, where it flies to): a cruise missile is

@@ -47,7 +47,7 @@
     { t: UT.BOMBER, icon: 'bomber', note: 'Vom Flugplatz aus: Bomben auf Truppen und Gebäude im Zielgebiet', key: '' },
     { t: 23.5, icon: 'heavy', note: 'Sprengbomben vom Flugplatz aus: Gebäude im Zielgebiet verlieren ¼ ihrer Stufen', key: '' },
     { t: UT.STEALTH, icon: 'stealth', note: 'Atombombe, kaum zu erfassen, fliegt zurück', key: '' },
-    { t: UT.FIGHTER, icon: 'jet', note: 'Zwei Jäger schiessen auf ein Schiff oder Gebäude', key: '' },   // «Rework»
+    { t: UT.FIGHTER, icon: 'jet', note: 'Ziel anklicken: zwei Jäger greifen es an. Freie Stelle: sie kreisen dort und helfen der Front', key: '' },   // «Rework»
     { t: UT.RECON, icon: 'recon', note: 'Deckt kurz ein Gebiet auf', key: '' }
   ];
   // (27.12.2026: in the pixel version the air defences say what they really stop, with today's research)
@@ -2276,11 +2276,12 @@
     return 'auf offener See';
   }
   function fleetDoing(u) {
-    if (G.isPlane(u.type)) return u.type === UT.FIGHTER && u.leg === 0 ? 'jagt ein Ziel' : u.leg === 1 ? 'fliegt zurück' : 'fliegt zum Ziel';
+    if (G.isPlane(u.type)) return u.job === 'cap' && !u.leg ? 'sichert den Luftraum' : u.job && !u.leg ? 'greift an' : u.type === UT.FIGHTER && u.leg === 0 ? 'fängt ab' : u.leg === 1 ? 'fliegt zurück' : 'fliegt zum Ziel';
     if (u.docked) return 'liegt im Hafen (Reparatur)';
     if (u.target && u.target.active) return u.cls === 3 ? 'startet Flugzeuge' : 'kämpft gegen ' + G.SHIP_CLASS[u.target.cls || 0].name.replace('Zerstörer', 'ein Schiff') + ' von ' + u.target.owner.name;
     if (u.hunt) return 'jagt ein Handelsschiff';
     if (u.leg === 'dock') return 'fährt zum Hafen';
+    if (u.aim) { const t = game.structAt.get(u.aim); if (t && t.active) return (Math.hypot(t.x - u.x, t.y - u.y) > game.landR(u) ? 'zu weit für: ' : 'beschiesst: ') + goalName(t); }
     if (u.fol) { const L = game.human.units.find(function (v) { return v.id === u.fol; }); if (L) return 'folgt: ' + G.SHIP_CLASS[L.cls || 0].name; }
     if (u.leg === 'order' && u.path && u.pi < u.path.length - 1) return 'fährt zum befohlenen Ziel';
     if (u.type === UT.WARSHIP && u.cls === 2 && u.shown > game.ticks) return 'hat gefeuert, ist sichtbar';
@@ -2510,10 +2511,17 @@
     const c = game.buildCheck(h, real(ghost.t).u, tile, real(ghost.t).cls, false, siloSel);
     // for a bomb: the silo it would start from (or, while all are reloading, any silo), so the flight path can be shown
     const silo = ghost.t >= UT.ATOM ? c.silo || game.readySilo(h, tile, game.lang ? real(ghost.t).u : undefined, siloSel).silo || h.units.find(function (u) { return u.type === UT.SILO && u.built; }) || null : null;
+    if (game.eco && ghost.t === UT.FIGHTER) {   // fighters: a target, or a place to circle over (src/04f_waffen.js)
+      const g0 = c.raid, does = g0 ? 'Angriff: ' + goalName(g0) : c.post ? 'Hier kreisen: Luftunterstützung' : 'Jäger';
+      view.ghost = { type: ghost.t, icon: icon, tile: g0 ? g0.tile : tile, ok: c.ok, silo: silo, text: c.ok || c.why === 'Zu wenig Gold' ? does + (c.cost ? ' · ' + G.fmt(c.cost) : '') : does + ' · ' + (c.why || 'Hier nicht möglich'), earn: '' };
+      return;
+    }
     view.ghost = { type: ghost.t === BOMB2 ? UT.BOMBER : ghost.t, icon: icon, tile: tile, ok: c.ok, silo: silo,
       text: c.ok && c.stored ? plain(ghost.t) + ' · aus dem Lager, gratis' : c.ok || c.why === 'Zu wenig Gold' ? plain(ghost.t) + ' · ' + G.fmt(costOf(h, ghost.t)) + (ghost.t === UT.FACTORY || (game.bahn && (ghost.t === UT.CITY || ghost.t === UT.PORT)) ? railHint(tile, ghost.t) : '') : c.why || 'Hier nicht möglich',
       earn: c.ok || c.why === 'Zu wenig Gold' ? earnText(real(ghost.t).u, real(ghost.t).cls || 0, tile, null) : '' };   // too little gold: the price stays, in red
   }
+  // a target by name: «Truppenboot von Dänemark»
+  function goalName(u) { return (u.type === UT.WARSHIP ? G.SHIP_CLASS[u.cls || 0].name : u.type === UT.TRANSPORT ? 'Truppenboot' : u.type === UT.TRADE ? 'Handelsschiff' : (u.type === UT.SILO && u.cls ? 'Flugplatz' : G.UNAME[u.type].replace('\u00AD', ''))) + ' von ' + u.owner.name; }
   // The player's own finished building of the kind being placed, if the pointer is on it.
   function ghostUpgrade(tile) {
     if (!ghost || ghost.t > UT.CLOAK) return null;
@@ -2563,7 +2571,7 @@
     }
     const c = game.buildCheck(h, real(t).u, tile, real(t).cls, false, siloSel);
     if (!c.ok) { toast(plain(t) + ': ' + (c.why || 'Hier nicht möglich')); snd('deny'); return; }
-    if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, say: plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
+    if (t >= UT.ATOM) act({ k: 'build', u: real(t).u, cls: real(t).cls || undefined, t: tile, s: siloSel || undefined, say: c.raid ? (c.pair === 1 ? 'Ein Jäger greift an: ' : 'Zwei Jäger greifen an: ') + goalName(c.raid) : c.post ? 'Jäger übernehmen den Luftraum hier' : plain(t) + (game.lang && G.LANG.arm[t] ? ' wird scharfgemacht' : ' gestartet') });
     else doBuild(t, tile);
     if (!shiftHeld) setGhost(null);   // hold Shift to place several in a row
   }
@@ -2811,11 +2819,20 @@
       '<div class="hvKind">' + svg(icon, 18) + '<b>' + esc(kind) + '</b>' + (u.level > 1 ? '<small>Stufe ' + u.level + '</small>' : '') + '</div>';
     if (hp >= 0) s += '<div class="hvHp"><span><i style="width:' + hp + '%;background:' + (hp > 60 ? '#63d391' : hp > 30 ? '#f4b740' : '#ff6b5e') + '"></i></span><small>' + hp + ' %</small></div>';
     s += '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
+    if (pinned && game.eco && !mine && !h.allies.has(q.id) && isSea(ty)) {
+      const c = game.buildCheck(h, UT.FIGHTER, Math.round(u.y) * game.W + Math.round(u.x)), hit = c.raid === u;
+      s += '<div class="wbtns"><button type="button" class="wb" data-act="strike:' + u.id + '"' + (c.ok && hit ? '' : ' disabled') + '>' + svg('jet', 16) + 'Jäger schicken' + (c.ok && hit && c.cost ? ' <small>' + fmt(c.cost) + '</small>' : '') + '</button></div>' + (c.ok && hit ? '' : '<small class="notes">' + esc(c.why || 'Ein anderes Ziel ist näher') + '</small>');
+    }
     if (el.dataset.html !== s) { el.innerHTML = s; el.dataset.html = s; }
     el.hidden = false;
     el.classList.toggle('pin', pinned);
     if (pinned) pinPlace(); else hovPlace();
     return u;
+  }
+  function hovAct(e) {
+    const b = e.target.closest && e.target.closest('button[data-act]'); if (!b || b.disabled || !pinU || !game) return;
+    e.stopPropagation(); const u = pinU; if (b.dataset.act !== 'strike:' + u.id) return;
+    act({ k: 'build', u: UT.FIGHTER, t: Math.round(u.y) * game.W + Math.round(u.x), say: 'Jäger greifen an: ' + goalName(u) });
   }
   // the pinned plane still flies and the player may still see it (fog, as in hovShip)
   function pinStill() {
@@ -2840,9 +2857,10 @@
   function u2x(u) { return (u.x === undefined ? u.tile % game.W : u.x) + 0.5; }
   function u2y(u) { return (u.y === undefined ? (u.tile / game.W) | 0 : u.y) + 0.5; }
   // a click or tap on a plane (own or foreign, cargo planes too) pins its card; true if it hit one
+  function isSea(t) { return t === UT.WARSHIP || t === UT.TRANSPORT || t === UT.TRADE; }
   function planeTap(tile) {
     const u = hovShip(tile, 22);
-    if (!u || !(u.type === UT.CARGO || G.isPlane(u.type))) return false;
+    if (!u || !(u.type === UT.CARGO || G.isPlane(u.type) || (game.eco && isSea(u.type) && u.owner !== game.human && !(view.shipSel >= 0) && !(view.shipPick && view.shipPick.size)))) return false;   // (a foreign ship: its card has the order for the fighters)
     pinU = pinU === u ? null : u;
     const el = $('hov');
     if (el) { el.dataset.html = ''; if (!pinU) { el.hidden = true; el.classList.remove('pin'); } }
@@ -3421,6 +3439,12 @@
     shipPickClear(); view.shipSel = -1; view.shipFol = { id: L.id, at: performance.now() }; snd('ship');
     return true;
   }
+  // «Rework»: picked ships and a foreign building: they fire at it (src/04f_waffen.js, fireAt)
+  function fireTap(ids, tile) {
+    const t = game.eco ? game.structNear(tile, 4) : null; if (!t || !t.built || t.owner === game.human || game.friendly(t.owner, game.human)) return false;
+    act({ k: 'fire', l: ids, t: t.tile, say: 'Raketen auf ' + goalName(t) });
+    return true;
+  }
   function shipTap(sx, sy, tile) {
     const h = game.human, hit = shipNear(sx, sy);
     if (game.rework && hit) {
@@ -3430,17 +3454,19 @@
     if (view.shipPick && view.shipPick.size) {
       if (hit && !view.shipPick.has(hit.id)) shipPickClear();   // another ship alone: as before
       else if (hit) { view.shipPick.delete(hit.id); snd('tap'); return true; }   // one out of the group
+      else if (fireTap(Array.from(view.shipPick), tile)) return true;
       else if (!game.map.land[tile] || (game.structNear(tile, 3) || {}).type === UT.PORT) return shipGroupSend(tile);
       else { shipPickClear(); return false; }
     }
     if (hit) {
       view.shipSel = view.shipSel === hit.id ? -1 : hit.id;
-      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
+      if (view.shipSel >= 0) toast(G.SHIP_CLASS[hit.cls || 0].name + ' ausgewählt: Wasser anklicken schickt es hin, ' + (game.eco && hit.fit === 'land' ? 'ein feindliches Gebäude: es schiesst darauf, ' : '') + (game.rework ? 'ein anderes Schiff: es folgt ihm, ' : '') + 'dein Hafen ruft es zurück');
       snd('tap');
       return true;
     }
     if (!(view.shipSel >= 0)) return false;
     const id = view.shipSel, u = h.units.find(function (v) { return v.id === id && v.active; });
+    if (u && fireTap([id], tile)) return true;
     view.shipSel = -1;
     if (!u) return false;
     const port = game.structNear(tile, 3);
@@ -3514,6 +3540,7 @@
 
   function bind() {
     const cv = $('cv'), ptr = new Map();
+    if ($('hov')) $('hov').addEventListener('click', hovAct);
     let moved = false, downAt = 0, downX = 0, downY = 0, downType = '';
     const two = function () {
       const a = Array.from(ptr.values());
@@ -4326,6 +4353,7 @@
     G.ui = {
       begin: begin, openModal: openModal, closeModal: closeModal, showTech: showTech, showStart: showStart, previewMap: previewMap, quitGame: quitGame,
       setUi: setUi, get uiFit() { return uiFit.slice(); }, fitHud: fitHud,
+      pickTool: function (t, from) { closeModal(); setGhost(t); siloSel = from; view.siloSel = from; toast('Ziel anklicken: Schiff oder Gebäude angreifen, sonst dort kreisen'); },
       order: act, ladeDemo: ladeDemo, pinDemo: function (u) { pinU = u; shipCard(); }, toast: toast, addMsg: addMsg, goRow: goRow, setPaused: setPaused, showKeys: showKeys, svg: svg, esc: esc, snd: snd, cfg: cfg, COLORS: COLORS,
       get game() { return game; }, get view() { return view; }, get modalKind() { return modalKind; }
     };

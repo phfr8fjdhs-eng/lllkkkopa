@@ -207,6 +207,20 @@
     }
   };
 
+  // Fighters over a fight (f.post, src/04f_waffen.js): each round of a few seconds one lets a missile go at the enemy's side
+  const SUP = new WeakMap(), ROUND = 3400;
+  K.support = function (ctx, g, u, fl, z, ox, oy, now, dpr) {
+    const RL = G.Rework, zz = z * (g.S || 1); if (zz < 3 || !RL || !RL.homing) return;
+    let s = SUP.get(u); if (!s) SUP.set(u, s = { n: -1, to: null }); const t = now + (u.id * 977) % ROUND, n = Math.floor(t / ROUND), q = (t - n * ROUND) / 1000;
+    if (n !== s.n) {
+      s.n = n; s.to = null; const r = G.WAFFEN.cap.sup * g.S * g.reach * 0.75, me = u.owner, foe = new Set();
+      for (const at of g.attacks) if (at.active && at.tid && (at.a === me || at.tid === me.id)) foe.add(at.a === me ? at.tid : at.a.id);
+      if (foe.size) for (let i = 0; i < 20; i++) { const w = rnd(n, i) * TAU, d = r * Math.sqrt(rnd(i, n)), x = Math.round(u.dx + Math.cos(w) * d), y = Math.round(u.dy + Math.sin(w) * d); if (x > 0 && y > 0 && x < g.W && y < g.H && foe.has(g.owner[y * g.W + x])) { s.to = [x, y]; s.x = fl.x; s.y = fl.y; s.h = fl.a; break; } }
+    }
+    if (!s.to) return; const X = (s.to[0] + 0.5) * z + ox, Y = (s.to[1] + 0.5) * z + oy;
+    if (q < 1) RL.homing(ctx, u.owner, (s.x + 0.5) * z + ox, (s.y + 0.5) * z + oy, X, Y, q, s.h, zz, dpr, now); else RL.strike(ctx, 2, X, Y, Math.min(30, zz * 0.9), q - 1, n, 0);
+  };
+
   // ---------------------------------------------------------------- the page «Krieg»
   const clock = function (t) { t = Math.max(0, Math.floor(t / 10)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); };
   function chart(r) {

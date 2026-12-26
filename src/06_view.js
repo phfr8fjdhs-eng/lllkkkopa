@@ -4626,7 +4626,8 @@
   }
   // where a weapon in flight is shown, in fields (for the fighter behind it, src/06q_flug.js)
   const SEENAT = new Map();   // a bomber: where it was shown last, for when it is shot down
-  function aimAt(n, alpha, g) { if (G.isPlane(n.type)) return G.Flug.plane(g, n, alpha, NOW); const q = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist)); return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - liftAt(n, q) }; }
+  const SHOT = {}, SHOT2 = {};
+  function aimAt(n, alpha, g) { if (G.isPlane(n.type)) return G.Flug.plane(g, n, alpha, NOW); if (n.w && RL) { const o = G.Flug.shot(g, n, alpha, SHOT2); return { x: o.x, y: o.y - o.h }; } const q = Math.min(1, n.prog + (n.delay > 0 ? 0 : alpha * n.speed / n.dist)); return { x: n.sx + (n.dx - n.sx) * q, y: n.sy + (n.dy - n.sy) * q - liftAt(n, q) }; }
   function liftAt(n, prog) { return liftTop(n) * arcShape(prog, G.lowFly(n.type)); }
   View.liftAt = liftAt; if (G.Flug) G.Flug.lift = liftAt;
 
@@ -5904,6 +5905,7 @@
       if (x < -m || y < -m || x > cwh[0] + m || y > cwh[1] + m) return;
       G.Flug.aim = aimAt; const fl = G.Flug.plane(g, u, alpha, NOW);
       if (u.type === UT.BOMBER || (u.type === UT.STEALTH && u.mk) || (u.type === UT.FIGHTER && u.leg === 0)) { if (SEENAT.size > 300) SEENAT.clear(); SEENAT.set(u.id, { x: fl.x, y: fl.y, a: fl.a, v: u.speed * 10, mk: u.mk }); }
+      if (u.job === 'cap' && u.loit > 0 && !u.dogE && G.Krieg) G.Krieg.support(ctx, g, u, fl, z, ox, oy, NOW, dpr);
       RL.plane(ctx, g, u, (fl.x + 0.5) * z + ox, (fl.y + 0.5) * z + oy, fl, zz, dpr, NOW, z);   // its way with curves, start and landing (src/06q_flug.js)
       return;
     }
@@ -5961,10 +5963,45 @@
     }
     if (u.dmg && zz > 4) { for (let i = 0; i < 7; i++) { const q = i / 7, o = ((now / 60 + i * 7) | 0) % 9 / 9 - 0.5; RL.soft(ctx, 'foam', gx - c * L * (0.5 + 2.6 * q) - s * o * L * 0.25, gy - s * L * (0.5 + 2.6 * q) + c * o * L * 0.25, L * (0.13 + 0.22 * q), 0.55 * (1 - q)); } ctx.globalAlpha = 1; }
   }
+  // «Rework» (src/04f_waffen.js): what was ordered: the place a field's fighters circle over; how far a picked ship with
+  // land missiles reaches and what it fires at
+  View.prototype.drawTasks = function (ctx, g, h, sel, pick, z, ox, oy) {
+    const dash = function (x0, y0, x1, y1, col) { ctx.beginPath(); ctx.moveTo((x0 + 0.5) * z + ox, (y0 + 0.5) * z + oy); ctx.lineTo((x1 + 0.5) * z + ox, (y1 + 0.5) * z + oy); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); };
+    for (const u of h.units) {
+      if (!u.active) continue;
+      if (u.post >= 0 && G.isField(u)) {
+        const x = u.post % g.W, y = (u.post / g.W) | 0, r = G.WAFFEN.cap.sup * g.S * g.reach; if (Math.abs((x + 0.5) * z + ox - this.cw / 2) > this.cw || Math.abs((y + 0.5) * z + oy - this.ch / 2) > this.ch) continue;
+        ctx.beginPath(); ctx.arc((x + 0.5) * z + ox, (y + 0.5) * z + oy, r * z, 0, 6.2832); ctx.setLineDash([3, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = g.inWar(h) ? 'rgba(150,215,255,0.65)' : 'rgba(150,215,255,0.3)'; ctx.stroke();
+      } else if (u.type === UT.WARSHIP && u.fit === 'land' && (u.id === sel || pick.has(u.id))) {
+        ctx.beginPath(); ctx.arc((u.x + 0.5) * z + ox, (u.y + 0.5) * z + oy, g.landR(u) * z, 0, 6.2832); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,170,96,0.8)'; ctx.stroke();
+        const t = u.aim && g.structAt.get(u.aim); if (t && t.active) dash(u.x, u.y, t.x, t.y, 'rgba(255,120,90,0.9)');
+      }
+    }
+    ctx.setLineDash([]);
+  };
+  // «Rework»: a missile at one target (u.w: how it flies, G.Flug.shotAt; its picture R.shot, its hit R.strike)
+  View.prototype.drawShot = function (ctx, g, u, z, ox, oy, alpha, now) {
+    const F = G.Flug, S = g.S || 1, zz = z * S, p = F.shotK(g, u, alpha), o = F.shotAt(g, u, p, SHOT), X = function (q) { return (q.x + 0.5) * z + ox; }, Y = function (q) { return (q.y - q.h + 0.5) * z + oy; };
+    const x = X(o), y = Y(o), gy = (o.y + 0.5) * z + oy, h = o.h * z, burn = o.burn, x0 = x, y0 = y;
+    if (x < -120 || y < -160 || x > this.cw + 120 || y > this.ch + 160) return;
+    const sec = p * u.dist / u.speed / 10; F.shotAt(g, u, Math.max(0, p - 0.012), o); const bx = X(o), by = Y(o); F.shotAt(g, u, Math.min(1, p + 0.012), o); const a = Math.atan2(Y(o) - by, X(o) - bx);
+    if (MODEL < 0.5 && G.UnitSign) { G.UnitSign(ctx, G.UnitSign.kind(u.type), u.owner, x0, y0, a, this.dpr); ctx.imageSmoothingEnabled = false; return; }
+    if (u.w === 4 && sec < 4) { F.shotAt(g, u, 0, o); launchPlume(ctx, X(o), Y(o), z, sec, 0.55, true, undefined, undefined); }
+    if (u.w !== 2) {   // its smoke: thick from a booster, thin from a small engine, close over the water hardly any
+      const back = u.w === 4 ? 0.3 : u.w === 3 ? 0.22 : 0.12, n = 23, w = within(zz / 7, 0.7, 2.4) * (u.w === 4 ? 0.9 : 0.55);
+      for (let i = 0; i < n; i++) { F.shotAt(g, u, p - back * (1 - i / (n - 1)), o); RIB[2 * i] = X(o); RIB[2 * i + 1] = Y(o); }
+      RL.ribbon(ctx, RIB, n, 5 * w, 1.4 * w, u.w === 1 ? 0.22 : 0.42);
+    }
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(x0 + h * 0.5, gy + h * 0.25, Math.max(2, zz * 0.34), Math.max(1, zz * 0.12), a, 0, 6.2832); ctx.fillStyle = 'rgba(10,16,30,' + (0.34 / (1 + o.h / S)).toFixed(3) + ')'; ctx.fill();
+    if (u.w === 1 && p > 0.12 && p < 0.88) lowFly(ctx, g, u, x0, y0, a, x0, gy, zz, now, 0);
+    RL.shot(ctx, u.w, u.owner, x0, y0, a, zz, 1 + 0.05 * o.h / S, this.dpr, now, burn);
+    ctx.imageSmoothingEnabled = false;
+  };
   View.prototype.drawMissile = function (ctx, g, u, z, ox, oy, alpha, now) {
     if (G.isPlane(u.type)) { drawPlane(ctx, g, u, z, ox, oy, alpha, this.dpr, [this.cw, this.ch]); return; }
     if (u.agm === undefined) this.drawImpact(ctx, g, u, z, ox, oy);   // (one missile at one target: no circle)
     if (u.delay > 0) return;
+    if (u.w && RL) { this.drawShot(ctx, g, u, z, ox, oy, alpha, now); return; }
     const ty = u.type, away = (u.prog * u.dist / u.speed + alpha) / 10, sl = RL && ty !== UT.WARHEAD ? G.Flug.rocket(g, u, (u.prog * u.dist / u.speed + alpha) / 10) : null, hold = sl ? sl.hold || 0 : 0;   // seconds since the start; the silo's hole it leaves
     let prog = Math.min(1, u.prog + alpha * u.speed / u.dist); if (sl) prog = Math.max(0, G.Flug.rise(u, prog, hold + (g.eco && !hold && (ty === UT.ATOM || ty === UT.HYDRO || ty === UT.MIRV) ? Math.min(0.5, 0.02 * u.dist / u.speed) : 0)));   // (an atom rocket hangs over its hole until it lights)
     if (hold && away < hold) return;   // (the submarine comes up first)
@@ -6162,12 +6199,14 @@
   // The effects of src/06m_real.js; false: this one is drawn as before.
   View.prototype.drawFxReal = function (ctx, g, f, x, y, z, k, ms, now) {
     const zz = z * (g.S || 1), dim = f.fog === 1 ? 0.6 : 1, seed = (f.x * 73 + f.y * 151) | 0, m = f.k === 'boom' ? 4 * f.r * z + 60 : f.k === 'crash' ? 20 * zz + 60 : 6 * zz + 40;
-    if (f.k !== 'boom' && f.k !== 'shipboom' && f.k !== 'pop' && f.k !== 'muzzle' && f.k !== 'tracer' && f.k !== 'flag' && f.k !== 'launch' && f.k !== 'crash' && f.k !== 'burst') return false;
+    if (f.k !== 'boom' && f.k !== 'shipboom' && f.k !== 'pop' && f.k !== 'muzzle' && f.k !== 'tracer' && f.k !== 'flag' && f.k !== 'launch' && f.k !== 'crash' && f.k !== 'burst' && f.k !== 'shiphit') return false;
     if (f.k === 'burst') { if (x > -m - 300 && y > -m - 300 && x < this.cw + m + 300 && y < this.ch + m + 300) { if (f.n && f.at0 === undefined) { f.at0 = 1; const q = SEENAT.get(f.n); if (q && Math.hypot(q.x - f.tx, q.y - f.ty) < 40 * (g.S || 1)) { f.tx = q.x; f.ty = q.y; } } RL.burst(ctx, g, f, x, y, z, k, now, zz, this.dpr); } return true; }
     if (f.beam || f.sam || (f.k === 'pop' && f.air && f.pg !== undefined)) return false;
     if (x < -m || y < -m || x > this.cw + m || y > this.ch + m) return true;
+    if (f.k === 'shiphit') { if (zz > 0.9) RL.strike(ctx, 1, x, y, within(zz * 1.5, 4, 46) * dim, ms / 1000, seed, Math.atan2(f.dy, f.dx)); return true; }
     if (f.k === 'boom') {
-      if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { const T = f.t === UT.HYDRO ? 6.5 : f.t === UT.ATOM ? 5 : 2.6; RL.nuke(ctx, x, y, f.r * z * (f.t === UT.WARHEAD ? 0.8 : 1), ms / 1000 * (f.t === UT.WARHEAD ? 1.6 : 1), T * (f.t === UT.WARHEAD ? 1.6 : 1), f.t === UT.HYDRO, this.cw, this.ch); }
+      if (f.w > 1) RL.strike(ctx, f.w, x, y, within(f.r * z * 0.9, 4, 80) * dim, ms / 1000, seed, 0);
+      else if (f.t === UT.ATOM || f.t === UT.HYDRO || f.t === UT.WARHEAD) { const T = f.t === UT.HYDRO ? 6.5 : f.t === UT.ATOM ? 5 : 2.6; RL.nuke(ctx, x, y, f.r * z * (f.t === UT.WARHEAD ? 0.8 : 1), ms / 1000 * (f.t === UT.WARHEAD ? 1.6 : 1), T * (f.t === UT.WARHEAD ? 1.6 : 1), f.t === UT.HYDRO, this.cw, this.ch); }
       else if (f.t === UT.CLUSTER && !f.bombs && RL.stick(f.x, f.y, now)) return true;   // (a bomber's: its row of bombs shows it)
       else if (g.eco && (f.t === UT.CRUISE || f.t === UT.SRBM)) RL.impact(ctx, f.t, !!f.bombs, x, y, f.r * z * (f.bombs ? 1.1 : 0.75) * dim, ms / 1000, seed);
       else if (f.bombs) {   // a bomber's stick: a neat row along its flight, one after the other
@@ -6292,7 +6331,7 @@
     let coins = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const f = list[i];
-      const dur = f.k === 'burst' ? (f.beam ? 520 : f.w ? 2200 : 700) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
+      const dur = f.k === 'burst' ? (f.beam ? 520 : f.w ? 2200 : 700) : f.k === 'crash' ? RL.FALL * 1000 : f.aam ? 1 : f.k === 'shiphit' ? 2600 : RL && f.k === 'shipboom' ? 3800 : RL && f.k === 'boom' && !f.beam ? (f.bombs ? 2600 : f.t === UT.HYDRO ? 6500 : f.t === UT.ATOM ? 5000 : f.t === UT.WARHEAD ? 2600 : 1700) : RL && f.k === 'pop' && f.air === undefined ? (f.big ? 1500 : 800) : RL && f.k === 'pop' ? 1100 : RL && f.sam === 1 ? 4500 : f.k === 'shipboom' ? 2000 : f.k === 'boom' ? (f.big ? 2600 : 1100) : f.k === 'text' ? 2500 : f.k === 'coin' ? 1500 : f.k === 'flag' ? 700 : f.k === 'muzzle' ? 170 : f.k === 'tracer' ? (f.slow ? 1400 : SAMFX && f.sam === 1 ? 1500 : 800) : f.air ? (SAMFX && ballistic(f.t) ? 1300 : 750) : 420, k = (now - f.t0) / dur;
       // the streak from the launcher to the bomb it hit: the smoke shows that now
       if (k >= 1 || (f.k === 'coin' && !f.mine) || (SAMFX && f.sam === 2)) { list.splice(i, 1); continue; }
       const x = (f.x + 0.5) * z + ox, y = (f.y + 0.5) * z + oy, e = k * (2 - k);
@@ -7090,6 +7129,7 @@
       }
       ctx.globalAlpha = 1;
     }
+    if (g.eco) this.drawTasks(ctx, g, h, sel, pick, z, ox, oy);
     if (!(pick.size && this.shipAim) && !orders.length) return;
     const byId = new Map();
     for (const u of h.units) if (u.type === UT.WARSHIP && u.active) byId.set(u.id, u);

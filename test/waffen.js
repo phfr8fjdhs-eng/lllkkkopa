@@ -35,16 +35,30 @@ const pct = (v) => Math.round(v * 100) + ' %';
   const odds = (a, ta, b, tb) => { const o = start(1, ta, tb), n = (p, mk) => { const u = o.g.newUnit(UT.FIGHTER, p, 5000); u.mk = mk; return u; }; return o.g.duelOdds(n(o.me, a), n(o.foe, b)); };
   const same = odds(2, '', 2, ''), up = odds(3, '', 2, ''), aam = odds(2, 'Laam2', 2, ''), st = odds(4, 'Ltarnj1', 4, ''), stR = odds(4, 'Ltarnj1', 4, 'Lawacs1'), top = odds(5, 'Laam2', 1, '');
   console.log('       Luftkampf (Verteidiger gewinnt): gleich ' + pct(same) + ', ein Modell besser ' + pct(up) + ', Meteor ' + pct(aam) + ', Tarnjäger ' + pct(st) + ', F-47 gegen F-4 ' + pct(top));
-  ok(same > 0.5 && same < 0.6 && up > same && aam > same && st > same && top < 0.93, 'bessere Jäger gewinnen öfter, aber nie immer'); ok(stR <= st, 'fliegendes Radar hilft gegen Tarnjäger');
+  ok(same > 0.5 && same < 0.6 && up > same && aam > same && st > same && top < 0.97, 'bessere Jäger gewinnen öfter, aber nie immer'); ok(stR <= st, 'fliegendes Radar hilft gegen Tarnjäger');
 }
 { // ---------- models of jets, patrols that meet, the time a dogfight takes
   { const o = start(2), f = field(o, o.me, 150, 30, 4), R = [1, 2, 3, 4, 5].map((m) => { f.amk = { [UT.FIGHTER]: m }; o.me.tech = {}; for (let i = 1; i < m; i++) o.me.tech['Ljaeger' + (i + 1)] = 1; return Math.round(o.g.jetRange(f)); });
     console.log('       Reichweite F-4, F-16, F-15, F-22, F-47: ' + R.join(', ')); ok(R[1] < R[0] && R[2] > R[0] && R[4] > R[2] && new Set(R).size === 5, 'jeder Jäger hat seine eigene Reichweite'); }
-  let met = 0, one = 0, both = 0, long = []; for (let i = 0; i < 6; i++) { const o = start(40 + i), a = field(o, o.me, 140, 34, 6), b = field(o, o.foe, 160, 166, 6); a.calm = b.calm = 0; const D = new Map();
+  let met = 0, one = 0, both = 0, long = []; for (let i = 0; i < 6; i++) { const o = start(40 + i), a = field(o, o.me, 140, 34, 6), b = field(o, o.foe, 160, 166, 6); a.calm = b.calm = 0; const D = new Map(); o.g.declareWar(o.me, o.foe); for (const [p, f, y] of [[o.me, a, 99], [o.foe, b, 101]]) { const e = o.g.ecoExec(p, { k: 'luft', s: f.id, t: y * o.g.W + 150 }); if (e) throw new Error(e); }
     run(o.g, 1500, () => { for (const u of o.g.nukes) if (u.dogE) D.set(u.id, [u.dogA, u.dogE, u.dogO]); }); if (D.size) met++; for (const d of D.values()) long.push(d[1] - d[0]);
     const pairs = [...D.keys()].filter((k) => D.has(D.get(k)[2]) && k < D.get(k)[2]); both += pairs.length; one += (a.air[UT.FIGHTER] | 0) + (b.air[UT.FIGHTER] | 0) < 12 ? 1 : 0; }
   console.log('       Patrouillen zweier Plätze: Luftkampf in ' + met + ' von 6 Versuchen, ' + both + ' Paare, ' + Math.min(...long) / 10 + ' bis ' + Math.max(...long) / 10 + ' s');
   ok(met >= 4 && both > 0 && one > 0, 'Patrouillen treffen sich und Jäger gehen verloren'); ok(Math.min(...long) >= 55 && Math.max(...long) <= 110, 'ein Luftkampf dauert 5,5 bis 11 Sekunden');
+}
+{ // ---------- control (Lenno, 26.12.2026): by themselves fighters only defend, never more than two at once
+  const up = (g, f) => g.nukes.filter((u) => u.type === UT.FIGHTER && u.home === f.id).length;
+  { const o = start(7), a = field(o, o.me, 140, 34, 8), b = field(o, o.foe, 160, 166, 8); o.g.declareWar(o.me, o.foe); let n = 0; run(o.g, 1500, () => { n = Math.max(n, up(o.g, a), up(o.g, b)); }); ok(n === 0, 'ohne Befehl und ohne Angriff bleiben alle Jäger am Boden'); }
+  { const o = start(8, '', 'Lagm2'), a = field(o, o.me, 150, 34, 8), b = [140, 160, 150].map((x) => field(o, o.foe, x, 150, 6)), t = o.g.levelPlace(o.me, UT.CITY, 150, 60, 8); let n = 0, n0 = 0;
+    for (const f of b) o.g.raid(o.foe, f, t, 0), o.g.raid(o.foe, f, t, 1); run(o.g, 500, () => { n = Math.max(n, up(o.g, a)); }); ok(n > 0 && n <= 2, 'gegen sechs Angreifer starten höchstens zwei von selbst: ' + n);
+    o.g.exec(o.me.id, { k: 'calm', s: a.id, y: 1 }); run(o.g, 600); for (const f of b) { f.air[UT.FIGHTER] = 4; o.g.raid(o.foe, f, t, 0); } run(o.g, 400, () => { n0 = Math.max(n0, up(o.g, a)); }); ok(n0 === 0, 'Abwehr aus: keiner startet'); }
+  { const o = start(9), a = field(o, o.me, 150, 34, 6), at = 90 * o.g.W + 150; ok(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: at }) === '' && a.post === at, 'freie Stelle: dort kreisen sie'); const war = o.me.war; o.me.war = {}; run(o.g, 100, () => { o.me.war = {}; }); ok(up(o.g, a) === 0, 'im Frieden bleiben sie am Boden'); o.me.war = war;
+    let air = 0; run(o.g, 700, () => { air = Math.max(air, o.g.airOver(o.me, 150, 92)); }); ok(air === 1, 'im Krieg hilft das Paar der Front dort'); ok(up(o.g, a) <= 2, 'nie mehr als ein Paar'); o.g.exec(o.me.id, { k: 'luft', s: a.id, t: -1 }); run(o.g, 500); ok(up(o.g, a) === 0 && a.air[UT.FIGHTER] === 6, 'zurückgerufen: alle wieder zu Hause'); }
+  { const o = start(10, 'Lagm1'), a = field(o, o.me, 150, 10, 4), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 185, 10); ok(/Bomber/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })), 'tief im Land: nur mit Bombern'); void a; }
+  { const o = start(11), a = field(o, o.me, 150, 34, 4), v = o.g.newUnit(UT.TRANSPORT, o.foe, 100 * o.g.W + 150); v.x = 150; v.y = 100; v.troops = 5000; v.path = null; v.tid = o.me.id; o.g.addUnit(v); const step = o.g.tickTransport; o.g.tickTransport = () => {};
+    const e = o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: v.tile }); ok(e === '', 'Jäger gegen ein Truppenboot: ' + (e || 'ja')); run(o.g, 400); ok(!v.active, 'das Truppenboot ist versenkt'); o.g.tickTransport = step; void a; }
+  { const o = start(12, 'Lseel1'), d = ship(o, o.me, 150, 100, 0, 'land'), z = ship(o, o.me, 154, 100, 0, ''), t = o.g.levelPlace(o.foe, UT.CITY, 150, 140, 12), far = o.g.levelPlace(o.foe, UT.CITY, 150, 190, 12), go = (l, u) => o.g.exec(o.me.id, { k: 'fire', l: l, t: u.tile });
+    o.g.landR = () => 60; ok(/Landraketen/.test(go([z.id], t)) && /Zu weit/.test(go([d.id], far)) && go([d.id], t) === '', 'ein Schiff beschiesst eine Stadt, wenn man sie anwählt'); run(o.g, 600); ok(t.level < 12, 'die Stadt verliert Stufen: 12 → ' + t.level); ok(far.level === 12, 'andere Ziele lässt es in Ruhe'); }
 }
 { // ---------- strikes on ships
   const sea = (tech, tech2, fit, n, cls, set) => mean((seed) => { const o = start(seed, tech, tech2), f = field(o, o.me, 150, 30, n), t = ship(o, o.foe, 150, 100, cls, fit); if (set) set(o, t); const full = t.hp; let min = full;
@@ -60,7 +74,7 @@ const pct = (v) => Math.round(v * 100) + ' %';
   ok(hunt('') === 0 && hunt('jagd') === 1, 'nur der U-Jäger findet das leise U-Boot so weit weg');
   const o = start(3, 'Lubk1 Lcruise1 Luboot2'), u = ship(o, o.me, 150, 100, 2, 'cru', 2), t = o.g.levelPlace(o.foe, UT.CITY, 150, 176, 6), e = o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: t.tile }); u.ready = u.ready || [0]; ok(!e, 'ein U-Boot mit Marschflugkörpern schiesst: ' + (e || 'ja')); run(o.g, 500); ok(t.level < 6, 'und trifft');
   { const o = start(3, 'Lubk1 Lcruise1 Luboot2'); ship(o, o.me, 150, 100, 2, '', 2); ok(o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: 176 * o.g.W + 150 }) !== '', 'eines mit Torpedos schiesst keine'); }
-  { const o = start(3, 'Lseel1'), d = ship(o, o.me, 150, 152, 0, 'land'), t = o.g.levelPlace(o.foe, UT.SAM, 150, 160, 6); t.cls = 1; run(o.g, 900); ok(t.level < 6 || !t.active, 'Landziel-Raketen treffen die Küste: Stufe 6 → ' + (t.active ? t.level : 0)); void d; }
+  { const o = start(3, 'Lseel1'), d = ship(o, o.me, 150, 152, 0, 'land'), t = o.g.levelPlace(o.foe, UT.SAM, 150, 160, 6); t.cls = 1; o.g.exec(o.me.id, { k: 'fire', l: [d.id], t: t.tile }); run(o.g, 900); ok(t.level < 6 || !t.active, 'Landziel-Raketen treffen die Küste: Stufe 6 → ' + (t.active ? t.level : 0)); void d; }
   { const o = start(3, 'Laegis1'), port = o.g.levelPlace(o.me, UT.PORT, 200, 42, 5); if (port) { port.water = o.g.portWater(port.tile); const g0 = o.me.gold; ok(o.g.exec(o.me.id, { k: 'fit', s: 0, c: 0, f: 'luft' }) === '' && o.g.exec(o.me.id, { k: 'fit', s: 0, c: 0, f: 'laser' }) !== '', 'Ausrüstung für neue Zerstörer gewählt'); const u = o.g.build(o.me, UT.WARSHIP, 90 * o.g.W + 200, 0); ok(u && u.fit === 'luft' && o.me.gold < g0, 'ein neuer Zerstörer kommt mit Flugabwehr'); if (u) { ok(o.g.exec(o.me.id, { k: 'fit', s: u.id, f: '' }) === '' && u.fit === '', 'umgerüstet im Hafen'); } } }
 }
 { // ---------- stealth

@@ -121,6 +121,28 @@
     }
     return done > 0;
   };
+  // ---------- fighters over the front (f.post, src/04f_waffen.js) ----------
+  // Every field with four fighters or more keeps a pair over the heaviest fighting in reach, else half way to the enemy's field
+  A.airOrders = function () {
+    const g = this.g, p = this.p, foes = g.warsOf(p).filter(function (q) { return q.type !== PT.BOT; });
+    for (const f of p.units) {
+      if (!G.isField(f) || !f.built) continue;
+      if (!foes.length || !f.air || (f.air[UT.FIGHTER] | 0) + (f.airOut | 0) < 4) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
+      const r = g.jetRange(f); let x = -1, y = 0, bs = 0;
+      for (const l of [p.out, p.inc]) for (const at of l) {
+        const q = l === p.out ? g.players[at.tid] : at.a; if (!at.active || at.cx === undefined || !q || q.type === PT.BOT || Math.hypot(at.cx - f.x, at.cy - f.y) > r * 0.9) continue;
+        if (at.troops > bs) { bs = at.troops; x = at.cx; y = at.cy; }
+      }
+      if (x < 0) {
+        let bd = 4 * r * r, b = null; for (const q of foes) for (const v of q.units) if (G.isField(v) && v.active) { const d = (v.x - f.x) * (v.x - f.x) + (v.y - f.y) * (v.y - f.y); if (d < bd) { bd = d; b = v; } }
+        if (b) { const k = Math.min(0.5, 0.85 * r / Math.max(1, Math.sqrt(bd))); x = Math.round(f.x + (b.x - f.x) * k); y = Math.round(f.y + (b.y - f.y) * k); }
+      }
+      if (x < 0) { if (f.post >= 0) g.setPost(p, f, -1); continue; }
+      const t = y * g.W + x, o = g.players[g.owner[t]];
+      if (o && o !== p && !g.friendly(p, o) && !g.atWar(p, o)) continue;
+      if (!(f.post >= 0) || Math.hypot(f.post % g.W - x, ((f.post / g.W) | 0) - y) > 12 * g.S) g.setPost(p, f, t);
+    }
+  };
   // ---------- spending ----------
   A.siteList = function () {
     const g = this.g, p = this.p;
@@ -225,6 +247,7 @@
       this.armsG -= g0 - p.gold;
       if (++n >= 3) break;
     }
+    this.airOrders();
     if (r.chance(6)) this.deals();
     if (r.chance(5)) g.aiProds(p);
     if (r.chance(3)) { const g0 = p.gold; if (g.aiRefit(p, Math.min(this.armsG, p.gold))) this.armsG -= g0 - p.gold; }

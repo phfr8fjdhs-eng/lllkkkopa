@@ -118,11 +118,12 @@
     if (t.type === PT.BOT) return E;
     let s = this.trenchAt(t, tile);
     if (s > 0) {
-      const how = within(lv(this, a, 'artil') - 1, 0, 2), air = at && at.cas || 0, ka = at && at.ka || 0;
-      s *= (1 - F_.how * how) * (1 - F_.cas[1] * air) * (1 - 0.25 * ka) * (1 + F_.wire * Math.min(1, lv(this, t, 'wehr')));
+      const how = within(lv(this, a, 'artil') - 1, 0, 2), air = at && at.cas || 0, jets = 1 - G.WAFFEN.air[0] * this.airOver(a, tile % this.W, (tile / this.W) | 0), ka = at && at.ka || 0;
+      s *= jets * (1 - F_.how * how) * (1 - F_.cas[1] * air) * (1 - 0.25 * ka) * (1 + F_.wire * Math.min(1, lv(this, t, 'wehr')));
       E.trench = s; E.loss += (F_.loss + F_.guns * Math.min(1, lv(this, t, 'artil'))) * s; E.time += k * F_.time * s;
     }
     const x = tile % this.W, y = (tile - x) / this.W;
+    E.time *= 1 - G.WAFFEN.air[1] * this.airOver(a, x, y) + G.WAFFEN.air[2] * this.airOver(t, x, y);   // fighters over it (src/04f_waffen.js, f.post)
     for (const u of towns(this, t)) {
       const r = this.townR(u.level), dx = u.x - x, dy = u.y - y;
       if (dx * dx + dy * dy <= r * r) { E.town = u.level; E.loss += Math.min(F_.tLoss[1], F_.tLoss[0] * u.level); E.time += k * Math.min(F_.tTime[1], F_.tTime[0] * u.level); break; }
