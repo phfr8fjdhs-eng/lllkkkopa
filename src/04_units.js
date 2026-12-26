@@ -1418,6 +1418,13 @@
   const SOLVE = { x: 0, y: 0, prog: 0 };   // after a true samSolve: where and at which point of its flight they meet
   Game.prototype.samSolve = function (u, n, sr) {
     const sp = this.sammSpeed(u.owner, n), r2 = sr * sr;
+    // «Rework» (measured at minute 64 of a match: 80 % of a tick went here): the way that is left never comes
+    // into the launcher's reach, so no step of it does
+    if (this.eco) {
+      const ax = n.sx + (n.dx - n.sx) * n.prog, ay = n.sy + (n.dy - n.sy) * n.prog, vx = n.dx - ax, vy = n.dy - ay, L = vx * vx + vy * vy;
+      let q = L > 0 ? ((u.x - ax) * vx + (u.y - ay) * vy) / L : 0; q = q < 0 ? 0 : q > 1 ? 1 : q;
+      const ex = ax + vx * q - u.x, ey = ay + vy * q - u.y; if (ex * ex + ey * ey > r2 + 0.01) return false;
+    }
     const steps = Math.ceil((1 - n.prog) * n.dist / n.speed) + (n.delay || 0);
     for (let k = 0; k <= steps; k++) {
       const p = this.nukeAt(n, k, SOLVE);
@@ -1464,13 +1471,14 @@
     const T = this.ticks, sr = this.samRange(u);
     for (let s = 0; s < u.ready.length; s++) {
       if (u.ready[s] > T) continue;
+      let shot = false;
       for (const n of this.nukes) {
         if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type)) || (n.type === UT.FIGHTER && (!n.job || n.leg))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
         if (n.type === UT.STEALTH && !this.eco && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
         if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner, u.owner, n))) continue;
         if (this.eco) this.ecoShot(u);
-        n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
+        shot = true; n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;
         if (this.lang) { m.ax = SOLVE.x; m.ay = SOLVE.y; m.ap = SOLVE.prog; m.sp = this.sammSpeed(u.owner, n); }   // «Langes Spiel»: straight to where they meet
@@ -1478,6 +1486,7 @@
         if (this.lang) this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, sam: 1, t: n.type });   // «Langes Spiel»: who fires is seen (sam 1: the launch, drawn as a rocket start)
         break;
       }
+      if (this.eco && !shot) return;   // nothing for this slot: nothing for the others (a big launcher has 80)
     }
   };
   Game.prototype.tickSamMissile = function (u) {
