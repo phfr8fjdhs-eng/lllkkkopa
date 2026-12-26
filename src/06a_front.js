@@ -19,6 +19,11 @@
   // keeps close to the game, the first cells after a click go over at once, the later ones in the pace of the front
   const Q_MIN = 130, Q_MAX = 600, Q_FIRST = 160;
 
+  // «Rework» (26.12.2026, Lenno: «the front sometimes jumps back», «not like a wave»): a cell that is ahead of the
+  // others was drawn up to 5.5 times as heavy (a bulge) and shrank again as soon as its neighbours followed, so the
+  // line ran forward and back. Now only a cell with none of its own beside it weighs more
+  const ISO = 0.12;
+
   // The state on the page. cells: per cell owner now, owner before, start (ms & 65535), duration (0: at rest)
   function Front(g) {
     const C = this.C = G.CELL, W = this.W = g.W, H = this.H = g.H, BW = this.BW = Math.ceil(W / C), BH = this.BH = Math.ceil(H / C);
@@ -90,7 +95,7 @@
   // (0 several or moving, 65535 only water)
   const FS_CELL = `#version 300 es
 precision highp float; precision highp int; precision highp usampler2D;
-uniform usampler2D uRaw; uniform float uNow; uniform ivec2 uN;
+uniform usampler2D uRaw; uniform float uNow; uniform float uIso; uniform ivec2 uN;
 layout(location = 0) out uvec4 outA; layout(location = 1) out uvec4 outU;
 float part(uvec4 c) { return c.a == 0u ? 1.0 : clamp(mod(uNow - float(c.b) + 65536.0, 65536.0) / float(c.a), 0.0, 1.0); }
 void main() {
@@ -110,7 +115,7 @@ void main() {
     if (u == ${NONE}u) u = q.r; else if (q.r != u) one = false;
   }
   if (land > 0.0) { sc /= land; sp /= land; } else { sc = sp = 1.0; }
-  uint wc = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sc / 0.35)) + 0.5), wp = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sp / 0.35)) + 0.5);
+  uint wc = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sc / uIso)) + 0.5), wp = uint(16.0 * (1.0 + 4.5 * max(0.0, 1.0 - sp / uIso)) + 0.5);
   outA = uvec4(c.r, c.g, uint(p * 1000.0 + 0.5), wc | (wp << 8u));
   outU = uvec4(!one ? 0u : u == ${NONE}u ? ${NONE}u : u + 1u, 0u, 0u, 1u);
 }`;
@@ -229,7 +234,7 @@ int frontAt(vec2 pc) {
     const cut = function (r) { const x0 = Math.max(0, b[0] - r), y0 = Math.max(0, b[1] - r); gl.scissor(x0, y0, Math.min(w, b[2] + r) - x0, Math.min(h, b[3] + r) - y0); };
     gl.bindVertexArray(q.pr.vao); gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.viewport(0, 0, w, h);
     gl.useProgram(q.pr.cell.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f1); cut(1);
-    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform2i(q.pr.cell.u.uN, w, h);
+    gl.uniform1i(q.pr.cell.u.uRaw, 0); gl.uniform1f(q.pr.cell.u.uNow, now % 65536); gl.uniform1f(q.pr.cell.u.uIso, G.PIX_STYLE && G.PIX_STYLE.rework ? ISO : 0.35); gl.uniform2i(q.pr.cell.u.uN, w, h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindTexture(gl.TEXTURE_2D, q.u1);
     gl.useProgram(q.pr.wide.p); gl.bindFramebuffer(gl.FRAMEBUFFER, q.f2); cut(4);

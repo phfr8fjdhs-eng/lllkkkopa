@@ -44,7 +44,7 @@
     G.Feldzug.freshTips();
     mark(n);
     u.begin(mapOf(n), {
-      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: G.VARIANT === 'pixel' && !!(L.rework || c.rework), fog: L.fog !== false, pixel: G.VARIANT === 'pixel', markt: !!L.markt, res: !!L.roh,
+      seed: 2000 + n, level: n, difficulty: 1, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: G.VARIANT === 'pixel' && !!(L.rework || c.rework), eco: !!L.eco, fog: L.fog !== false, pixel: G.VARIANT === 'pixel', markt: !!L.markt, res: !!L.roh,
       kampf: c.kampf === 'grenzen' ? 'grenzen' : 'grenzland', pfeile: c.pfeile !== false
     }, { name: c.name, color: u.COLORS[c.color], flag: G.VARIANT === 'pixel' ? c.flag : '' });
   }

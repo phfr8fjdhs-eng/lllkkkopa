@@ -18,6 +18,7 @@
   Game.prototype.langTick = function () {
     const T = this.ticks, ps = this.posted;
     if (this.phase !== 'play') return;
+    if (this.eco) this.ecoTick();   // src/04d_welt.js
     if (this.armed && this.armed.length) this.langArmTick();
     if (this.salvoQ && this.salvoQ.length) this.langSalvoTick();
     if (this.offQ && this.offQ.length) this.langOffTick();
@@ -154,6 +155,7 @@
   Game.prototype.samCan = function (u, type) {
     if (u.cls === 2) return false;
     if (type === UT.FIGHTER) return false;
+    if (this.eco) return this.ecoCan(u, type);
     // planes (27.11.2026): only the missile defence from a higher level, the stealth bomber from a
     // higher one still and with research; the small air defence leaves them alone, else planes are useless
     if (type === UT.STEALTH) return u.cls === 1 && u.level >= G.LANG.abmStealth && this.has(u.owner, 'abw5');
@@ -166,7 +168,8 @@
   Game.prototype.samShotsOf = function (u) {
     if (u.cls === 2) return 0;   // a radar only looks
     const o = u.owner;
-    return u.cls ? 1 + Math.floor(u.level / 4) : (G.LANG.samShots + (this.has(o, 'abw2') ? 1 : 0) + (this.has(o, 'abw3a') ? 1 : 0)) * u.level;
+    if (this.eco && u.cls) return u.level;
+    return u.cls ? 1 + Math.floor(u.level / 4) : ((this.eco ? G.WELT.samShots : G.LANG.samShots) + (this.has(o, 'abw2') ? 1 : 0) + (this.has(o, 'abw3a') ? 1 : 0)) * u.level;
   };
   Game.prototype.samSlots = function (u) {
     const n = this.samShotsOf(u), r = u.ready || (u.ready = []);
@@ -176,7 +179,7 @@
   // Reload in ticks, times the stacking: the oldest of the own launchers of a class standing within
   // reach of each other reloads at full speed, the next at half, the third at a quarter...
   Game.prototype.samReload = function (u) {
-    const L = G.LANG, base = u.cls ? Math.round(L.abmReload * 8 / (u.level + 7)) : L.samReload;
+    const L = G.LANG, base = u.cls ? Math.round(L.abmReload * 8 / (u.level + 7)) : this.eco ? G.WELT.samReload : L.samReload;
     if (u.stackSig !== this.samSig) {
       u.stackSig = this.samSig;
       const r = this.samRange(u), r2 = r * r;
@@ -793,18 +796,18 @@
   // Can p start on id now: open tier, what it needs done, not done, not shut out by an `or`.
   Game.prototype.techWhy = function (p, id) {
     const t = TECH[id];
-    if (!t) return 'Gibt es nicht';
+    if (!t || (t.re && !this.eco)) return 'Gibt es nicht';
     if (this.has(p, id)) return 'Schon erforscht';
     if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
     if (!this.tierOpen(t.tier)) return 'Stufe ' + t.tier + ' ab Minute ' + Math.round(G.LANG.tierFrom[t.tier - 1] / 600);
-    for (const n of t.needs) if (!this.has(p, n)) return 'Braucht zuerst: ' + TECH[n].name;
+    for (const n of this.eco ? G.ecoNeeds(t) : t.needs) if (!this.has(p, n)) return 'Braucht zuerst: ' + TECH[n].name;
     return '';
   };
   // A step is done: the others of its `or` are gone for this game.
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id], tech = p.tech || (p.tech = {});
     tech[id] = 1;
-    if (t.or) for (const o of G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
+    if (t.or) for (const o of this.eco ? G.TECH_ALL : G.TECH) if (o.or === t.or && o.id !== id && tech[o.id] !== 1) tech[o.id] = -1;
     if (p.lab) for (let i = p.lab.length - 1; i >= 0; i--) if (p.lab[i].id === id) p.lab.splice(i, 1);
     if (p === this.human) this.say('Erforscht: ' + t.name, 'good');
     if (t.id === 'auf2' || t.id === 'abw2' || t.id === 'abw3a') for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
@@ -832,7 +835,8 @@
   // What an attack of `troops` on t costs a second (G.LANG.warGold per 1000 troops; on a bot warBot).
   // Read by the page too (the counter top left, the estimate before an attack).
   // 26.12.2026: one price the whole game (no more by the time of play or the size of the attacker).
-  G.warCost = function (troops, t) {
+  G.warCost = function (troops, t, g, a) {
+    if (g && g.eco && a && t) return g.ecoWarCost(Math.max(0, troops), t, a);   // «Rework»: a share of the income
     const L = G.LANG;
     return t ? Math.max(0, troops) * L.warGold / 1000 * (t.type === PT.BOT ? L.warBot : 1) : 0;
   };
@@ -854,7 +858,7 @@
     if (!t || !this.lang) return WM;
     const L = G.LANG, k = this.langGross(a);
     WM.loss = 1 + 0.5 * k; WM.time = 1 + k * k;
-    if (t.type !== PT.BOT && !narrow) { const r = this.langRamp(); WM.loss *= 1 + L.frontLoss * r; WM.time /= 1 - L.frontPace * r; }
+    if (t.type !== PT.BOT && !narrow) { const r = this.langRamp() * (this.eco ? G.WELT.rampPart : 1); WM.loss *= 1 + L.frontLoss * r; WM.time /= 1 - L.frontPace * r; }
     if (prep > 0) { WM.loss *= 1 - L.prepLoss * prep; WM.time *= 1 - L.prepTime * prep; }
     return WM;
   };
@@ -934,10 +938,10 @@
   // on (starts over after G.LANG.warReset ticks without paying), p.warSum for the whole game.
   Game.prototype.warPay = function (at, a, t) {
     if (a.type === PT.HUMAN && this.opts.infiniteGold) return;
-    const L = G.LANG, c = G.warCost(at.troops, t) / 10;
+    const L = G.LANG, c = G.warCost(at.troops, t, this, a) / 10;
     if (!(c > 0)) return;
     const paid = Math.min(c, Math.max(0, a.gold));
-    a.gold -= paid;
+    if (this.eco) this.spend(a, 'war', paid); else a.gold -= paid;
     if (paid < c) at.troops -= at.troops * L.warStarve / 10 * (1 - paid / c);
     const T = this.ticks;
     if (!(T - (a.warLast || 0) <= L.warReset)) a.warNow = 0;
@@ -950,7 +954,7 @@
     let ok = false;
     if (p.type === PT.NATION) ok = p.cityLv >= G.LANG.warCity || this.ticks - this.playStart >= G.LANG.warAt;
     else if (p.tech) { for (const k in p.tech) if (p.tech[k] === 1) { ok = true; break; } }
-    if (!ok) return;
+    if (!ok || (this.eco && this.ticks - this.playStart < G.WELT.peace)) return;   // («Rework»: first everybody builds up)
     p.warOk = this.ticks || 1;
     if (p === this.human && this.warLock()) this.say('Angriffe auf andere Länder sind jetzt möglich', 'good');
   };
@@ -971,7 +975,7 @@
   };
   // Order: a university (the free one, or the one asked for) works on id.
   Game.prototype.research = function (p, id, tile) {
-    const why = this.techWhy(p, id);
+    const why = this.techWhy(p, id) || (this.eco && G.isEquip(id) ? 'Gehört zur Ausrüstung' : '');
     if (why) return why;
     if (TECH[id].gold) {
       if (p.gold < TECH[id].gold && !this.opts.infiniteGold) return 'Zu wenig Gold';
@@ -984,6 +988,7 @@
     const cap = this.labCap(p);
     if (!cap) return 'Keine Uni';
     if (lab.length >= cap) return cap === 1 ? 'Deine Uni forscht schon an etwas' : 'Jede deiner ' + cap + ' Unis forscht schon an etwas';
+    if (this.eco) { const c = this.techPay(p, id); if (c) return c; }   // «Rework»: it costs gold too (src/04d_welt.js)
     lab.push({ id: id, pts: p.techPts && p.techPts[id] || 0 });   // what was done before is kept
     return '';
   };
@@ -994,14 +999,14 @@
   Game.prototype.queueWhy = function (p, id) {
     const t = TECH[id], q = p.queue || [], lab = p.lab || [];
     const inLab = function (k) { for (const r of lab) if (r.id === k) return true; return false; };
-    if (!t) return 'Gibt es nicht';
+    if (!t || (t.re && !this.eco) || (this.eco && G.isEquip(id))) return 'Gibt es nicht';
     if (this.has(p, id)) return 'Schon erforscht';
     if (p.tech && p.tech[id] === -1) return 'Durch eine andere Wahl ausgeschlossen';
     if (inLab(id)) return 'Wird schon erforscht';
     if (q.indexOf(id) >= 0) return 'Schon in der Warteschlange';
     if (q.length >= G.LANG.queueMax) return 'Warteschlange voll (höchstens ' + G.LANG.queueMax + ')';
     if (t.or) for (const k of q.concat(lab.map(function (r) { return r.id; }))) if (TECH[k].or === t.or) return 'Die andere Wahl steht schon an: ' + TECH[k].name;
-    for (const n of t.needs) if (!this.has(p, n) && !inLab(n) && q.indexOf(n) < 0) return 'Braucht zuerst: ' + TECH[n].name;
+    for (const n of this.eco ? G.ecoNeeds(t) : t.needs) if (!this.has(p, n) && !inLab(n) && q.indexOf(n) < 0) return 'Braucht zuerst: ' + TECH[n].name;
     if (!p.units.some(function (v) { return v.uni; })) return 'Keine Uni';
     return '';
   };
@@ -1112,6 +1117,7 @@
   });
   Game.prototype.natKind = function (p) { const k = p.id % 3; return k === 2 && !(p.cnt[UT.PORT] > 0) ? 0 : k; };
   Game.prototype.langNationTech = function (p) {
+    if (this.eco && !this.lv) { this.ecoNationTech(p); return; }   // it pays for it
     const L = G.LANG;
     // the little maps (campaign, «Änderungen») last a few minutes: there a nation holds what is open
     if (this.lv && !this.lv.def.natStages) {
@@ -1135,6 +1141,7 @@
   Game.prototype.langMax = function (p) {
     const L = G.LANG, tiles = Math.max(0, p.tiles - (p.occ | 0) * (1 - L.occShare) * (1 - this.langLate()));
     const lv = Math.max(0, p.cityLv - (p.occLv | 0) * (1 - this.langLate()));
+    if (this.eco) return this.ecoMax(p, tiles, lv);
     const m = 2 * (Math.pow(tiles, L.tileExp) * L.tileK + L.troopBase) + lv * L.cityTroops;
     return m * (1 + Math.min(p.techN | 0, L.techTroopsMax) * L.techTroops);
   };
@@ -1232,10 +1239,11 @@
   // An airfield, or a carrier at sea (Paket 6), that can send planes.
   G.isField = function (u) { return u.active && ((u.type === UT.SILO && u.cls === 1 && u.built) || (u.type === UT.WARSHIP && u.cls === 3 && !!u.ready)); };
   Game.prototype.airRange = function (u) {
-    return (u.type === UT.WARSHIP ? G.LANG.carrierAir : 1) * G.LANG.airR / 5600 * Math.max(this.W, G.LANG.rangeW) * (1 + 0.05 * (u.level - 1)) * (this.has(u.owner, 'luft3') ? 1.5 : 1);
+    return (u.type === UT.WARSHIP ? G.LANG.carrierAir : 1) * (this.eco ? G.WELT.airR : G.LANG.airR) / 5600 * Math.max(this.W, G.LANG.rangeW) * (1 + 0.05 * (u.level - 1)) * (this.has(u.owner, 'luft3') ? 1.5 : 1);
   };
   Game.prototype.planeReach = function (u, type) { return this.airRange(u) * (type === UT.STEALTH ? 2 : 1); };
   Game.prototype.planeCheck = function (p, type, tile, pick, res) {
+    if (this.eco) { this.ecoPlaneCheck(p, type, tile, pick, res); return; }
     const W = this.W, tx = tile % W, ty = (tile / W) | 0, T = this.ticks;
     let best = null, bd = Infinity, any = false, far = false;
     for (const u of p.units) {
@@ -1262,15 +1270,17 @@
   Game.prototype.newPlane = function (p, type, field, tx, ty) {
     const u = this.newUnit(type, p, field.tile);
     u.sx = u.x; u.sy = u.y; u.dx = tx; u.dy = ty; u.dist = Math.max(1, Math.hypot(tx - u.sx, ty - u.sy));
-    u.prog = 0; u.speed = this.R.nukeSpeed * G.LANG.planeSpeed[type] * this.planeMul(p, type); u.tid = this.owner[ty * this.W + tx]; u.sam = false; u.delay = 0;
-    u.home = field.id; u.leg = 0; u.hp = type === UT.STEALTH ? G.LANG.stealthHp : 0;
+    u.prog = 0; u.speed = this.R.nukeSpeed * (this.eco ? G.WELT.speed : G.LANG.planeSpeed)[type] * this.planeMul(p, type); u.tid = this.owner[ty * this.W + tx]; u.sam = false; u.delay = 0;
+    u.home = field.id; u.leg = 0; u.hp = type === UT.STEALTH && !this.eco ? G.LANG.stealthHp : 0;
     return u;
   };
   Game.prototype.launchPlane = function (p, type, field, tile, cls) {
     const T = this.ticks, W = this.W, tx = tile % W, ty = (tile / W) | 0;
     const u = this.newPlane(p, type, field, tx, ty);
     if (type === UT.BOMBER && cls === 1) u.load = 1;   // explosive bombs instead of the cluster bomb
+    if (this.eco) this.ecoStart(p, type, field, u); else
     if (type === UT.STEALTH) u.pay = this.has(p, 'hydro') ? UT.HYDRO : UT.ATOM;
+    if (!this.eco)
     for (let i = 0; i < field.ready.length; i++) if (field.ready[i] <= T) { field.ready[i] = T + Math.ceil(2 * u.dist / u.speed) + G.LANG.planeRest; break; }
     this.addUnit(u);
     this.langLaunch(p, u);
@@ -1285,9 +1295,10 @@
     u.prog += u.speed / u.dist;
     if (u.prog < 1) { u.x = u.sx + (u.dx - u.sx) * u.prog; u.y = u.sy + (u.dy - u.sy) * u.prog; return; }
     u.x = u.dx; u.y = u.dy;
-    if (u.leg === 1) { this.removeUnit(u); return; }
+    if (u.leg === 1) { if (this.eco) this.planeBack(u); this.removeUnit(u); return; }
     // over the target
     if (u.type === UT.BOMBER) { this.detonate({ type: UT.CLUSTER, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); this.bombHit(u); }   // one bomber: troops and buildings (29.11.2026)
+    else if (u.type === UT.STEALTH && this.eco && !u.pay) this.bombHit(u);
     else if (u.type === UT.STEALTH && u.pay) { this.detonate({ type: u.pay, dx: u.dx, dy: u.dy, owner: u.owner, x: u.dx, y: u.dy }); u.pay = 0; }
     else if (u.type === UT.RECON) { const l = u.owner.recon || (u.owner.recon = []); for (let i = l.length - 1; i >= 0; i--) if (l[i].until <= this.ticks) l.splice(i, 1); l.push({ x: u.dx, y: u.dy, until: this.ticks + G.LANG.reconTicks }); }
     this.planeHome(u);
@@ -1301,13 +1312,13 @@
       if (!v.active || !v.built || v.type > UT.CLOAK || v.owner === u.owner || this.friendly(v.owner, u.owner)) continue;
       if ((v.x - cx) * (v.x - cx) + (v.y - cy) * (v.y - cy) <= r2) hit.push(v);
     }
-    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1));
+    for (const v of hit) this.structHitBy(v, u.owner, G.LANG.bombShare * (this.has(u.owner, 'bombH') ? 1.6 : 1) * (u.type === UT.STEALTH ? 1.8 : 1));
     this.fx.push({ k: 'boom', x: cx, y: cy, r: this.R.clusterIn, bombs: true });
     if (u.owner === this.human) this.say('Sprengbomben: ' + (hit.length ? hit.length + ' Gebäude getroffen' : 'kein Gebäude getroffen'), hit.length ? 'good' : 'info');
   };
   Game.prototype.planeHome = function (u) {
-    let f = null;
-    for (const v of u.owner.units) if (v.id === u.home && v.active) { f = v; break; }
+    let f = this.eco ? this.fieldBy(u.owner, u.home) : null;
+    if (!this.eco) for (const v of u.owner.units) if (v.id === u.home && v.active) { f = v; break; }
     if (!f) { this.removeUnit(u); return; }
     u.leg = 1; u.sx = u.x; u.sy = u.y; u.dx = f.x; u.dy = f.y; u.prog = 0; u.dist = Math.max(1, Math.hypot(u.dx - u.sx, u.dy - u.sy)); u.sam = false;
   };
@@ -1334,6 +1345,7 @@
     u.prog = 0; u.speed = this.R.nukeSpeed * L.cargoSpeed; u.dst = v.id; u.tid = v.owner.id;
     const d = (Math.abs(v.x - f.x) + Math.abs(v.y - f.y)) / this.S;   // as a merchant's way (spawnTrade)
     u.gold = Math.floor((75000 / (1 + Math.exp(-0.03 * (d - 300))) + 50 * d) * L.cargoGold * Math.sqrt(Math.max(1, f.level)));
+    if (this.eco) { u.gold = this.ecoLoad(f, G.farMul(d)); u.good = this.cargoGood(p, f); }
     this.addUnit(u);
   };
   // 26.12.2026: what one building of level lv brings p a second at this place, shown before it is built and
@@ -1341,6 +1353,7 @@
   // is exact; trains, ships and planes are the mean over their goals, by the rules of tickDeliveries,
   // tickPort and tickCargoField (without the limits on how many sail and fly in the whole world).
   Game.prototype.goldGuess = function (p, type, cls, tile, lv, u) {
+    if (this.eco) return this.ecoGuess(p, type, cls, tile, lv, u);
     const L = G.LANG, W = this.W, x = tile % W, y = (tile / W) | 0;
     if (type === UT.CITY) return L.cityGold * 10 * lv;
     if (type === UT.FACTORY) {
@@ -1385,17 +1398,19 @@
     let ok = false;
     if (q && q.alive && p.alive && this.canTrade(p, q) && !this.atWar(p, q)) for (const v of q.units) if (v.id === u.dst && v.active) { ok = true; break; }
     if (ok) {
-      p.gold += u.gold; q.gold += u.gold;
+      const part = this.eco ? Math.floor(u.gold * G.WELT.partner) : u.gold, got = q === this.human ? part : u.gold;
+      if (this.eco) { this.earn(p, 'air', u.gold); this.earn(q, 'air', part); } else { p.gold += u.gold; q.gold += u.gold; }
       this.tradePaid = (this.tradePaid || 0) + u.gold;
       const h = this.human;
       this.fx.push({ k: 'coin', x: p === h ? u.sx : u.dx, y: p === h ? u.sy : u.dy, gx: u.dx, gy: u.dy, t: this.ticks, mine: p === h || q === h, amt: u.gold });   // (over the own airfield that sent it, 26.12.2026)
       if (this.fx.length > 300) this.fx.splice(0, 150);
-      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.airTotal = (h.airTotal || 0) + u.gold; }
+      if (h && (p === h || q === h)) { h.tradeGold += got; h.airTotal = (h.airTotal || 0) + got; }
     }
     this.removeUnit(u);
   };
   // An airfield with fighters looks every 5 ticks for enemy bombers and cruise missiles in its reach.
   Game.prototype.tickField = function (f) {
+    if (this.eco) { this.ecoField(f); return; }
     if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length) return;
     const lv = f.type === UT.WARSHIP ? G.LANG.jagdFrom : f.level;
     if (lv < G.LANG.jagdFrom) return;
@@ -1447,6 +1462,7 @@
     return false;
   }
   Game.prototype.tickFighter = function (u) {
+    if (this.eco) { this.ecoFighter(u); return; }
     const n = u.target;
     if (!n || !n.active) { this.planeHome(u); return; }
     let dx = n.x - u.x, dy = n.y - u.y, d = Math.hypot(dx, dy);
@@ -1689,10 +1705,10 @@
   // The defence ship (class 4) does the same further out and also takes short-range missiles and recon planes.
   Game.prototype.shipFlak = function (u) {
     const big = u.cls === 4;
-    if (!this.nukes.length || (this.ticks + u.id) % (big ? G.LANG.flakEvery : 10) || (!big && !this.has(u.owner, 'mar4'))) return;
+    if (!this.nukes.length || (this.ticks + u.id) % (big ? G.LANG.flakEvery : 10) || (!big && !this.has(u.owner, 'mar4') && !this.eco)) return;
     const r = (big ? G.LANG.flakR : G.SHIP_CLASS[0].range) * this.S * this.reach, r2 = r * r;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
+      if (!n.active || n.sam || (n.type !== UT.CRUISE && !G.lowFly(n.type) && !(this.eco && n.type === UT.BOMBER && this.has(u.owner, 'mar4')) && !(big && (n.type === UT.SRBM || n.type === UT.RECON)))) continue;
       if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // planes only at war
       if ((n.x - u.x) * (n.x - u.x) + (n.y - u.y) * (n.y - u.y) > r2) continue;
       this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });

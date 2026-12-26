@@ -1,0 +1,207 @@
+(function (G) {
+  'use strict';
+  // «Rework»: how nations use the economy and the war rules of src/04d_welt.js (game.eco, doku/welt.md). They play by the
+  // same prices as a person. What is not here they do as before (src/05_ai.js).
+  const Math = G.M, UT = G.UT, PT = G.PT, AI = G.AI, W_ = G.WELT, A = AI.prototype, within = G.within;
+  G.AI_WELT = {
+    pause: [3600, 1000],                // ticks between two wars a nation starts itself: early, from minute 60
+    ahead: 1.05,                       // it starts one only against a realm with fewer than so many times its own troops
+    strong: 1.6,                       // nobody picks a realm more than so many times as strong
+    arms: [0.12, 0.3, 0.45], war: 0.6, // share of the income for arms: until minute 8, from 20, from 45; in a war
+    save: 10,                          // minutes of the arms budget saved for one thing
+    lean: [                            // what a nation likes: land, sea, air, missiles, trade
+      { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
+      { silo: 2.4, abm: 1.5, sub: 1.4 }, { port: 1.8, fab: 1.3, dest: 1.3 }
+    ],
+    want: { flak: 2, abm: 1, silo: 1.2, field: 1.3, radar: 0.4, fighter: 1.5, bomber: 1, stealth: 0.8, tank: 1.6, dest: 1.2, battle: 1, sub: 1, carrier: 1.3 }
+  };
+  const P_ = G.AI_WELT;
+  // ---------- whom to attack ----------
+  A.tooFew = function (q, troops) {
+    for (const a of q.inc) if (a.active) troops += a.troops;
+    return q.troops > troops * (W_.guard - 1);
+  };
+  A.tooStrong = function (q) { return q.type !== PT.BOT && q.troops > this.p.troops * P_.strong; };
+  const send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
+  A.send = function (target) {
+    if (!this.g.eco || !target) return send0.call(this, target);
+    const g = this.g, p = this.p, late = within((g.ticks - g.playStart) / 600 / 60, 0, 1);
+    let troops = p.troops - g.maxTroops(p) * this.reserve * (1 - 0.4 * late);
+    troops = Math.min(troops, p.gold / Math.max(1e-9, G.warCost(1, target, g, p) * G.AI_WAR_SECS));
+    if (target.type === PT.BOT) troops = Math.min(troops, target.troops * 3 + 2000);
+    if (troops < 1 || this.tooFew(target, troops)) return false;
+    // a planned blow against a realm that holds: two in three attacks go for a city as a wedge
+    if (target.type !== PT.BOT && g.rng.int(0, 3)) {
+      let best = null, bd = Infinity; const c = (p.x0 + p.x1) / 2, e = (p.y0 + p.y1) / 2;
+      for (const u of target.units) if (u.type === UT.CITY && u.built) { const d = (u.x - c) * (u.x - c) + (u.y - e) * (u.y - e); if (d < bd) { bd = d; best = u; } }
+      if (best && g.attack(p, target.id, troops, -1, best.tile, 2)) return true;
+    }
+    return !!g.attack(p, target.id, troops, -1);
+  };
+  A.strikeBack = function (at) {
+    if (!this.g.eco) return strike0.call(this, at);
+    const g = this.g, p = this.p;
+    if (g.ticks - at.start < G.AI_REACT || g.guardOf(at, p)) return false;
+    const troops = Math.min(p.troops - g.maxTroops(p) * this.reserve * 0.6, at.troops * (this.tooStrong(at.a) ? 1 : 1.5));
+    return troops >= 1 && !!g.attack(p, at.a.id, troops, -1);
+  };
+  A.sail = function (plan, want) {
+    const g = this.g, q = plan.tid ? g.players[plan.tid] : null;
+    if (g.eco && q && (this.tooFew(q, want) || this.tooStrong(q))) return false;
+    return sail0.call(this, plan, want);
+  };
+  A.choose = function (list) {
+    const g = this.g, p = this.p;
+    if (!g.eco) return choose0.call(this, list);
+    // the one it is winning against already: finish it (its will is nearly gone)
+    for (const q of list) if (q.type === PT.NATION && q.will < 60 && !g.friendly(p, q) && !g.truce(p, q) && !this.tooStrong(q) && g.atWar(p, q)) return q;
+    const q = choose0.call(this, list), T = g.ticks;
+    if (!q || q.type === PT.BOT || this.hit) return q;
+    if (this.tooStrong(q)) return null;
+    if (g.atWar(p, q)) return q;
+    // a war of its own choice: one at a time, with time to build up between two of them
+    if (this.nextWar === undefined) this.nextWar = g.playStart + W_.peace + g.rng.int(0, P_.pause[0] * 3);   // (not all in the same minute)
+    if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;
+    if (g.warsOf(p).some(function (o) { return o.type !== PT.BOT && o.alive; }) && !g.rng.chance(4)) return null;
+    const k = within((T - g.playStart) / 36000, 0, 1);
+    this.nextWar = T + Math.round((P_.pause[0] + (P_.pause[1] - P_.pause[0]) * k) * (0.7 + 0.6 * g.rng.next()));
+    return q;
+  };
+  // ---------- blows from afar: where the fewest air defences stand in the way ----------
+  A.blows = function (q) {
+    if (!this.g.eco) return blows0.call(this, q);
+    const g = this.g, p = this.p, r = g.rng, goals = [];
+    if (!g.knows(p, q) && p.gold >= G.LANG.spyCost * 3 && r.chance(3) && g.sendSpy(p, q) === '') return true;
+    for (const u of q.units) if (u.built && u.type <= UT.CLOAK && u.type !== UT.DEFENSE) goals.push(u);
+    if (!goals.length) return false;
+    const kinds = [];
+    if (g.has(p, 'tarnb')) kinds.push(UT.STEALTH);
+    if (g.has(p, 'luft4')) kinds.push(UT.BOMBER);
+    if (g.has(p, 'rak4')) kinds.push(UT.SRBM);
+    if (g.has(p, 'rak1')) kinds.push(UT.CRUISE);
+    let done = 0;
+    for (const type of kinds) {
+      if (done > 1) break;
+      if (G.isPlane(type) && !p.units.some(function (u) { return u.air && u.air[type] > 0 && G.isField(u); })) continue;   // (bought in peace, by the plan)
+      if (!G.isPlane(type) && (p.gold < g.cost(p, type) * 3 || !r.chance(2))) continue;
+      let best = null, bs = -1e9, from = null;
+      for (let k = 0; k < 5; k++) {
+        const u = r.pick(goals), c = g.buildCheck(p, type, u.tile);
+        if (!c.ok || !c.silo) continue;
+        const s = u.level * (u.type === UT.CITY ? 1.5 : u.type === UT.SAM ? 1.6 : 1) - 12 * g.samsOnPath(p, c.silo.x, c.silo.y, u.x, u.y, type).length;
+        if (s > bs) { bs = s; best = u; from = c.silo; }
+      }
+      if (!best || bs < -30) continue;
+      // missiles against a guarded place in a volley, so that some get through
+      const n = !G.isPlane(type) && bs < 0 ? 3 : 1;
+      for (let k = 0; k < n; k++) if (g.build(p, type, best.tile, 0, false, from.id)) done++;
+    }
+    return done > 0;
+  };
+  // ---------- spending ----------
+  A.siteList = function () {
+    const g = this.g, p = this.p;
+    if (this.sitesT !== undefined && g.ticks - this.sitesT < 400) return this.sitesL;
+    this.sitesT = g.ticks; this.sitesL = [];
+    for (const s of g.map.sites) if (g.owner[s.t] === p.id) this.sitesL.push(s);
+    return this.sitesL;
+  };
+  A.plan = function () {
+    const g = this.g, p = this.p, r = g.rng, T = g.ticks, self = this, d = g.opts.difficulty;
+    if (!g.eco) return plan0.call(this);
+    if (this.lean === undefined) { this.lean = r.int(0, P_.lean.length); this.skip = {}; this.armsG = 0; this.planT = T; }
+    const inc = (p.income || 0) * 60, min = (T - g.playStart) / 600, war = this.atWar(), lean = P_.lean[this.lean];
+    const share = war ? P_.war : min < 8 ? P_.arms[0] : P_.arms[0] + (P_.arms[1] - P_.arms[0]) * within((min - 8) / 12, 0, 1) + (P_.arms[2] - P_.arms[1]) * within((min - 20) / 25, 0, 1);
+    this.armsG = Math.min(Math.max(p.gold, 0) * 0.9, this.armsG + inc * share * (T - this.planT) / 600); this.planT = T;
+    const by = { city: [], fab: [], port: [], silo: [], field: [], flak: [], abm: [], radar: [] }, sea = [], ships = [0, 0, 0, 0, 0, 0];
+    let planes = [0, 0, 0], room = null, afloat = 0;
+    for (const u of p.units) {
+      if (u.type === UT.CITY) by.city.push(u); else if (u.type === UT.FACTORY) by.fab.push(u);
+      else if (u.type === UT.PORT) { by.port.push(u); if (u.built && G.seaPort(g, u)) sea.push(u); }
+      else if (u.type === UT.SILO) (u.cls ? by.field : by.silo).push(u);
+      else if (u.type === UT.SAM) (u.cls === 1 ? by.abm : u.cls === 2 ? by.radar : by.flak).push(u);
+      else if (u.type === UT.WARSHIP) { ships[u.cls || 0]++; afloat++; }
+      if (u.air) { planes[0] += u.air[26]; planes[1] += u.air[23]; planes[2] += u.air[24]; }
+      if (G.isField(u) && !room && g.airCount(u) < g.airSlots(u)) room = u;
+    }
+    const lv = function (l) { let n = 0; for (const u of l) n += u.level; return n; };
+    const low = function (l) { let b = null; for (const u of l) if (g.canUpgrade(p, u) && (!b || u.level < b.level)) b = u; return b; };
+    // ---- the economy: cities, factories (in areas first), ports, in proportion, all at one price a level
+    const sites = this.siteList(), spots = Math.max(2, Math.min(14, 2 + Math.floor(Math.sqrt(p.tiles) / 45)));
+    let free = null;                                       // an own area without an own factory
+    for (const s of sites) { let has = false; for (const u of by.fab) if (u.site === s.id || (u.x - s.x) * (u.x - s.x) + (u.y - s.y) * (u.y - s.y) < s.r * s.r) has = true; if (!has && (!free || s.rich > free.rich) && !(this.skip['s' + s.id] > T)) free = s; }
+    let left = d >= 2 ? 5 : 3;
+    const want = [['city', by.city, 1.1], ['fab', by.fab, (lean.fab || 1) * (free ? 1.5 : 1)], ['port', by.port, (lean.port || 1) * 0.9]];
+    while (left-- > 0) {
+      const price = g.ecoLevel(p);
+      if (p.gold - this.armsG - price * (min < 4 ? 0 : 0.1) < price) break;
+      let k = null, ks = Infinity;
+      for (const w of want) if (!(this.skip[w[0]] > T)) { const s = (lv(w[1]) + 0.5) / w[2]; if (s < ks) { ks = s; k = w; } }
+      if (by.city.length < 1 && !(this.skip.city > T)) k = want[0];   // a town first: without a station nothing sells well
+      if (!k) break;
+      let ok = false; const u = low(k[1]), many = k[1].length;
+      if (k[0] === 'city') {
+        if (many < spots && (many < 2 || lv(k[1]) >= many * 2)) { const s = r.chance(2) && sites.length ? r.pick(sites) : null, t = s ? this.tileBeside(s.t, Math.round(s.r * 1.2)) : this.tileOf(p, true); ok = t >= 0 && !!g.build(p, UT.CITY, t); }
+      } else if (k[0] === 'fab') {
+        if (free) { const t = this.tileBeside(free.t, Math.round(free.r * 0.7)); ok = t >= 0 && !!g.build(p, UT.FACTORY, t); if (ok) { this.sitesT = -1e9; free = null; } else this.skip['s' + free.id] = T + 900; }
+        else if (many < spots && by.city.length && (!many || lv(k[1]) >= many * 3)) { const t = this.tileNear(r.pick(by.city).tile); ok = t >= 0 && !!g.build(p, UT.FACTORY, t); }
+      } else if (many < Math.max(2, spots / 2) && (!many || lv(k[1]) >= many * 3)) { const t = this.coastTile(); ok = t >= 0 && !!g.build(p, UT.PORT, t); }
+      if (!ok && u) ok = g.upgrade(p, u);
+      if (!ok) { this.skip[k[0]] = T + 300; if (k[0] === 'port' && !many) this.skip.port = T + 3000; continue; }
+      by.city.length = by.fab.length = by.port.length = 0;
+      for (const v of p.units) if (v.type === UT.CITY) by.city.push(v); else if (v.type === UT.FACTORY) by.fab.push(v); else if (v.type === UT.PORT) by.port.push(v);
+    }
+    // ---- arms: what it wants most for the money, by what it likes
+    if (by.city.length < 1) return;
+    const opt = [], nc = by.city.length;
+    const add = function (k, n, cost, go) {
+      if (self.skip[k] > T) return;
+      opt.push({ k: k, cost: cost, go: go, s: P_.want[k] * (lean[k] || 1) / (n + 1) / Math.pow(Math.max(0.1, cost / 1e6), 0.28) });
+    };
+    const grow = function (k, l, max, type, cls, place) {
+      const n = lv(l), u = low(l), fresh = l.length < max && (!u || n >= l.length * 2);
+      add(k, n / Math.max(1, nc / 3), g.ecoCost(p, type, cls), function () { if (fresh) { const t = place(); if (t >= 0 && g.build(p, type, t, cls)) return true; } return !!u && g.upgrade(p, u); });
+    };
+    const inner = function () { return self.tileOf(p, true); };
+    grow('flak', by.flak, Math.ceil(nc * 0.8), UT.SAM, 0, function () { return self.guardTile(by.flak); });
+    if (min > 25) grow('abm', by.abm, Math.ceil(nc / 2), UT.SAM, 1, function () { return self.guardTile(by.abm); });
+    if (g.has(p, 'rak1')) grow('silo', by.silo, 2, UT.SILO, 0, inner);
+    if (min > 6) grow('field', by.field, p.tiles > 1e5 ? 3 : 1, UT.SILO, 1, inner);
+    if (by.radar.length < 2 && g.has(p, 'auf1')) add('radar', by.radar.length, W_.radar, function () { const t = self.guardTile(by.radar); return t >= 0 && !!g.build(p, UT.SAM, t, 2); });
+    if (room) {
+      const buy = function (k, n, type) { if (!g.planeWhy(p, type)) add(k, n, g.ecoCost(p, type), function () { return g.buyPlane(p, room.id, type) === ''; }); };
+      buy('fighter', planes[0] * 0.7, UT.FIGHTER); buy('bomber', planes[1], UT.BOMBER); buy('stealth', planes[2] * 2, UT.STEALTH);
+    }
+    if (by.fab.length && (p.tank || 0) + 1 <= g.tankRoom(p)) add('tank', (p.tank || 0) * 0.5, g.ecoPrice(p, W_.tank, 'stahl'), function () { return g.buyTanks(p, 1) === ''; });
+    if (sea.length && g.berths(p) > 0) {
+      const ship = function (k, cls, n, tech) { if (!tech || g.has(p, tech)) add(k, n, g.ecoCost(p, UT.WARSHIP, cls), function () { return !!g.build(p, UT.WARSHIP, r.pick(sea).water, cls); }); };
+      ship('dest', 0, ships[0]); if (ships[0]) { ship('battle', 1, ships[1] * 1.5); ship('sub', 2, ships[2] * 1.3, 'ub1'); ship('carrier', 3, ships[3] * 2, 'traeger'); }
+    }
+    opt.sort(function (a, b) { return b.s - a.s || (a.k < b.k ? -1 : 1); });
+    let n = 0;
+    for (const o of opt) {
+      if (o.cost > this.armsG + inc * share * P_.save) continue;       // out of reach for now
+      if (this.armsG < o.cost || p.gold < o.cost) break;               // this one is next: save for it
+      const g0 = p.gold;
+      if (!o.go()) { this.skip[o.k] = T + 600; continue; }
+      this.armsG -= g0 - p.gold;
+      if (++n >= 3) break;
+    }
+    if (r.chance(6)) this.deals();
+  };
+  // ---------- contracts: what it lacks it looks for in a realm that has too much of it ----------
+  A.deals = function () {
+    const g = this.g, p = this.p, f = p.fl;
+    if (!f) return;
+    for (const k of ['oel', 'stahl', 'elek']) {
+      if (f['u' + k] < f[k] * 1.3 + 100000) continue;
+      let best = null, bs = 0;
+      for (const q of g.players) {
+        if (!q || !q.alive || q === p || q.type === PT.BOT || !q.fl) continue;
+        const s = (q.fl[k] - q.fl['u' + k]) * (p.allies.has(q.id) ? 2 : 1);
+        if (s > bs && g.relation(p, q) >= -10 && (q.type !== PT.HUMAN || !(this.askT > g.ticks)) && !g.dealWhy(p, q, k, false)) { bs = s; best = q; }
+      }
+      if (best) { if (best.type === PT.HUMAN) this.askT = g.ticks + 3000; g.makeDeal(p, best, k, false); return; }
+    }
+  };
+})(globalThis.G = globalThis.G || {});

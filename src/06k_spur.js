@@ -158,6 +158,21 @@
       PXL[n] = (p[np - 1] % W + 0.5) * z + ox; PYL[n] = (((p[np - 1] / W) | 0) + 0.5) * z + oy; n++;
       route(ctx, n, 2 + 7 * Math.sqrt(sum(r, g.ticks) / most), 1, now);
     }
+    // the economy of «Rework»: what is on the road, on every own train, ship and cargo plane, and on the merchants
+    // that call at own ports (doku/welt.md)
+    if (g.eco && G.Welt) {
+      const seen = [];
+      for (const u of g.units) {
+        if (!u.active || (u.type !== UT.TRAIN && u.type !== UT.TRADE && u.type !== UT.CARGO)) continue;
+        if (u.owner !== h && !(u.type === UT.TRADE && u.dstPort && u.dstPort.owner === h) && !(u.type === UT.CARGO && u.tid === h.id)) continue;
+        if (u.x < x0 || u.y < y0 || u.x > x1 || u.y > y1 || S.use.hid(g, u)) continue;
+        const X = (u.x + 0.5) * z + ox, Y = (u.y + 0.5) * z + oy - 13;
+        let free = true;
+        for (let i = 0; i < seen.length && free; i += 2) if (Math.abs(seen[i] - X) < 15 && Math.abs(seen[i + 1] - Y) < 15) free = false;
+        if (!free || seen.length > 160) continue;
+        seen.push(X, Y); G.Welt.cargo(ctx, u.good, X, Y);
+      }
+    }
     ctx.globalAlpha = 1;
   };
 

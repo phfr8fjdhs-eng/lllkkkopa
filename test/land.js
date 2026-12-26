@@ -7,7 +7,7 @@
 //   DIFF=0..3 difficulty, ROOT=<worktree> another state of the code
 const fs = require('fs'), path = require('path');
 const root = path.resolve(process.env.ROOT || path.join(__dirname, '..'));
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(root, 'src', f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js']) if (fs.existsSync(path.join(root, 'src', f))) require(path.join(root, 'src', f));
 const G = globalThis.G, UT = G.UT, PT = G.PT;
 const sharp = require(process.env.SHARP || '/opt/npm-tools/node_modules/sharp');
 const MIN = +(process.argv[2] || 60), SEED = +(process.argv[3] || 7), BOTS = +(process.argv[4] || 600);
@@ -22,6 +22,7 @@ async function gray(b64) {
 (async () => {
   const def = JSON.parse(fs.readFileSync(path.join(root, 'build', 'erde.json'), 'utf8'));
   const map = G.buildWorld(def, await gray(def.png), await gray(def.mag), await gray(def.hgt), { isles: true });
+  if (G.attachSites) { const l = JSON.parse(fs.readFileSync(path.join(root, 'build', 'laender.json'), 'utf8')); G.attachSites(map, l, await gray(l.png)); }
   const g = new G.Game(map, { seed: SEED, bots: BOTS, difficulty: +(process.env.DIFF || 1), spawnTicks: 50, nations: true, lang: true, zellen: true, rework: process.env.REWORK !== '0', pixel: true, kampf: 'grenzland', pfeile: true, bahn: true, hafen: true });
   g.setup({ name: 'Ich', color: [208, 92, 84] });
   // the start: middle of Europe, or of many tiles the one with most free land around
@@ -76,7 +77,7 @@ async function gray(b64) {
         else { let t = -1; if (want === UT.PORT) { const sh = [...h.border].filter((b) => map.shore[b]); if (sh.length) t = sh[rnd(sh.length)]; else t = -2; } if (t === -1) t = inner(); if (t >= 0) order({ k: 'build', u: want, t: t }); else if (want === UT.PORT && spare > g.cost(h, UT.CITY)) { const v = inner(); if (v >= 0) order({ k: 'build', u: UT.CITY, t: v }); } }
       }
     }
-    if (unis && (h.lab || []).length < unis) { const open = G.TECH.filter((t) => !g.has(h, t.id) && !(h.lab || []).some((r) => r.id === t.id) && !g.techWhy(h, t.id)); if (open.length) order({ k: 'research', id: open[rnd(open.length)].id }); }
+    if (unis && (h.lab || []).length < unis) { const open = (g.eco ? G.TECH_ECO : G.TECH).filter((t) => !g.has(h, t.id) && !(h.lab || []).some((r) => r.id === t.id) && !g.techWhy(h, t.id)); if (open.length) order({ k: 'research', id: open[rnd(open.length)].id }); }
   };
 
   const den = map.landTiles, pc = (n) => (n / den * 100).toFixed(1).padStart(5), M = (v) => (v / 1e6).toFixed(2);
@@ -121,6 +122,12 @@ async function gray(b64) {
     for (const p of show) {
       const s = st.get(p.id), loot = (p.lootTotal || 0) - s.loot, war = (p.warSum || 0) - s.war;
       console.log(`      ${(p.name + (p === h ? ' *' : '')).slice(0, 18).padEnd(18)} ${pc(p.tiles)} % Gold ${M(p.gold).padStart(7)} | pro Min +${M(s.inc / span)} (Grund ${M(s.base / span)}, Beute ${M(loot / span)}, Handel ${M(s.trade / span)}, Bahn ${M(s.rail / span)}) −${M(s.out / span)} (Krieg ${M(war / span)}) | Truppen ${(p.troops / 1e4).toFixed(0)}K von ${(g.maxTroops(p) / 1e4).toFixed(0)}K | St ${p.cityLv} Fa ${p.cnt[UT.FACTORY]} Ha ${p.cnt[UT.PORT]} Schiffe ${p.cnt[UT.WARSHIP]} Forsch ${G.TECH.filter((t) => g.has(p, t.id)).length}`);
+    }
+    if (g.eco) {   // «Rework»: income by kind (Mio a minute), stores, arms (src/04d_welt.js)
+      const T5 = nat.map((p) => p.income * 60 / 1e6).sort((a, b) => a - b), q = (k) => (T5[Math.floor((T5.length - 1) * k)] || 0).toFixed(1);
+      console.log('      Einkommen Mio/min: arm ' + q(0.1) + ' Mitte ' + q(0.5) + ' reich ' + q(0.9) + ' höchstes ' + q(1) + ' | Preise ' + JSON.stringify(g.mkP) + ' Verträge ' + g.deals.length + ' Panzer ' + nat.reduce((s, p) => s + (p.tank || 0), 0).toFixed(0) + ' Handelsschiffe ' + g.tradeCount + ' Kapitulationen ' + (g.capits || 0));
+      for (const p of show.concat(nat.slice().sort((a, b) => b.income - a.income).slice(0, 2))) { const f = p.finM || {}, pl = [0, 0, 0]; for (const u of p.units) if (u.air) { pl[0] += u.air[26]; pl[1] += u.air[23]; pl[2] += u.air[24]; }
+        console.log('        ' + p.name.slice(0, 14).padEnd(14) + ' ' + (p.income * 60 / 1e6).toFixed(1).padStart(5) + '/min | ' + Object.keys(f).filter((k) => Math.abs(f[k]) > 5e4).map((k) => k + ' ' + (f[k] / 1e6).toFixed(1)).join(', ') + ' | Stufen ' + p.cnt[UT.CITY] + '/' + p.cnt[UT.FACTORY] + '/' + p.cnt[UT.PORT] + ' Schiffe ' + p.cnt[UT.WARSHIP] + ' Jäger ' + pl[0] + ' Bomber ' + pl[1] + '+' + pl[2] + ' Panzer ' + (p.tank || 0).toFixed(0) + ' Technik ' + (p.techN | 0) + ' Wille ' + (p.will === undefined ? 100 : p.will | 0)); }
     }
     for (const p of real) { const s = st.get(p.id); s.inc = s.out = s.base = s.trade = s.rail = 0; s.war = p.warSum || 0; s.loot = p.lootTotal || 0; }
     if (g.winner) { console.log('Sieger ' + g.winner.name + ' nach ' + M0().toFixed(1) + ' min'); break; }

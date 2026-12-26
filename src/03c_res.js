@@ -122,6 +122,8 @@
     CL: 'kupfer lith|papier', FK: 'fisch vieh|lebens', GL: 'fisch selt|lebens'
   };
   const NONE = 'fisch|lebens', SPECIAL = { Somaliland: 'vieh|lebens' };
+  // the raw materials of a country, for the areas of «Rework» (src/04d_welt.js)
+  G.COUNTRY_GOODS = function (iso, name) { return (T[iso] || SPECIAL[name] || NONE).split('|')[0].split(' '); };
 
   // Spread the country raster (one cell = 2 x 2 tiles) over the land of the map, work out what the
   // goods of every country are worth and choose the spots of the deposits. Small countries would

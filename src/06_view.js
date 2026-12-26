@@ -1601,6 +1601,7 @@
     this.drawSamTrails(ctx, z, ox, oy, now);
     this.drawFx(ctx, g, z, ox, oy, now);
     if (g.res && this.resSigns) this.drawRes(ctx, g, z, ox, oy);
+    if (g.eco && G.Welt) G.Welt.draw(ctx, g, z, ox, oy, this);   // «Rework»: the areas (src/07e_welt.js)
     if (LATE > 0) { ctx.globalAlpha = LATE; this.drawNames(ctx, g, z, ox, oy); ctx.globalAlpha = 1; }
     if (this.payList.length) this.drawPay(ctx, g, z, ox, oy, now);
     if (g.markt && this.resSigns && G.Markt) G.Markt.draw(ctx, g, z, ox, oy, this);   // mode «Markt» (src/07d_markt.js): over the names, so a bar stays seen
@@ -1872,7 +1873,7 @@
       ringStroke(ctx, false);
     }
     // an airfield's fighters: how near a bomber has to pass for them to catch it
-    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && f.level >= G.LANG.jagdFrom) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * G.LANG.fighterR * z, 0, 6.2832); ringStroke(ctx, true); } }
+    { const f = sel && sel.type === UT.SILO && sel.cls === 1 ? sel : null; if (f && g.rework && (g.eco ? f.air && f.air[UT.FIGHTER] > 0 : f.level >= G.LANG.jagdFrom)) { ctx.setLineDash([2, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,196,92,0.85)'; ctx.beginPath(); ctx.arc((f.x + 0.5) * z + ox, (f.y + 0.5) * z + oy, g.airRange(f) * (g.eco ? G.WELT.hunt : G.LANG.fighterR) * z, 0, 6.2832); ringStroke(ctx, true); } }
     ctx.setLineDash([]);
     // a foreign defence post only shows its reach while there is fighting with its owner
     const war = new Set();   // (25.12.2026: whom you fight, once; before every building went through all attacks)
@@ -6627,9 +6628,26 @@
     const h = g.human, W = g.W;
     if (!h || !h.inc.length) return;
     const k = 0.5 + 0.5 * Math.sin(now / 130);
+    const near = RL !== null;
     for (const at of h.inc) {
       if (!at.active || !at.front.size) continue;
-      if (at.vAt === undefined || now - at.vAt > 500) {
+      if (g.eco && g.guardOf(at, h) > 0) continue;   // (the home guard deals with it: no alarm, doku/welt.md)
+      if (near) {
+        // 26.12.2026 (Lenno: «the exclamation marks are not always where you are attacked»): on the own tile at the
+        // place where the attack stands thickest; it stays there while that is still fought over, then moves on at once
+        if (at.vAt === undefined || now - at.vAt > 250) {
+          at.vAt = now;
+          const own = g.owner, id = at.a.id;
+          const hot = function (t) { return t >= 0 && own[t] === h.id && (own[t - 1] === id || own[t + 1] === id || own[t - W] === id || own[t + W] === id); };
+          if (!hot(at.vt === undefined ? -1 : at.vt)) {
+            const cell = new Map(); let best = null;
+            for (const t of at.front) { if (!hot(t)) continue; const k = ((t / W) >> 4) * 4096 + ((t % W) >> 4); let c = cell.get(k); if (!c) cell.set(k, c = { n: 0, l: [] }); c.n++; c.l.push(t); if (!best || c.n > best.n) best = c; }
+            at.vt = best ? best.l[best.l.length >> 1] : -1;
+          }
+        }
+        if (at.vt < 0) continue;
+        at.vx = at.vt % W; at.vy = (at.vt / W) | 0;
+      } else if (at.vAt === undefined || now - at.vAt > 500) {
         // the middle of the contested stretch of border, pinned to a tile that really is on it
         let sx = 0, sy = 0, c = 0;
         for (const t of at.front) { sx += t % W; sy += (t / W) | 0; if (++c >= 80) break; }

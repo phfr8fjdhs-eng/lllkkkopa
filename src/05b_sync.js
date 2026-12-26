@@ -23,15 +23,15 @@
   // own working memory
   const SKIP_GAME = new Set(['cOwner', 'cSt', 'cSid', 'fallCnt', 'bpSt', 'bpQ', 'bpSid', 'bpWater', 'taken', 'armed', 'map', 'sea', 'rng', 'owner', 'fallout', 'stamp', 'sid', 'q', 'dirty', 'dirtyN', 'dirtyFlag', 'edge',
     'players', 'units', 'attacks', 'rails', 'events', 'fx', 'pathLeg', 'pathNear', 'pathCache', 'pathQ', 'pathJob', 'nearQ', 'nearJob',
-    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
+    'postHeap', 'postList', 'postAt', 'postB0', 'railSeenT', 'railWork', 'pocketQ', 'railHeap', 'mkD', 'mkS', 'thrustHeap', 'thrustWay', 'deferList', 'sg', 'opts', 'lv']);
   // a player: the border is sent for the person at this device only (the mirror works it out
   // for the others when asked); the posture of the others only as much as the shading needs
-  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass']);
+  const SKIP_PLAYER = new Set(['lossT', 'lossN', 'lossA', 'occQ', 'occI', 'border', 'ai', 'post', 'pocketFrom', 'pocketSeen', 'fall', 'mass', 'fin', 'earnN']);
   // attacks: only those on or by the person at this device (the page shows no others, and on
   // the Earth some 2500 of them change every tick)
-  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc']));
+  const SKIP_OTHER = new Set(Array.from(SKIP_PLAYER).concat(['out', 'inc', 'finM']));
   const SKIP_ATTACK = new Set(['heap', 'front', 'taken', 'dist', 'lane', 'next']);
-  const SKIP_UNIT = new Set([]);          // a unit goes whole
+  const SKIP_UNIT = new Set(['acc']);     // a unit goes whole (acc: what has gathered in a building, src/04d_welt.js)
   const SKIP_EDGE = new Set(['geo']);     // a rail: its drawn shape is the page's own
   const SLOW = 10;   // the posture of the others goes across every SLOW ticks
 
@@ -533,6 +533,7 @@
   // `worker`: for the simulation, without what only the picture needs
   G.mapPack = function (map, worker) {
     const o = {};
+    if (G.attachSites && !map.sites) G.attachSites(map, null, null);   // «Rework»: the page and the worker know the same areas
     for (const k in map) {
       const v = map[k];
       if (typeof v === 'function' || k === 'sea') continue;

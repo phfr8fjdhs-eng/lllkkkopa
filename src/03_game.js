@@ -406,6 +406,9 @@
     // 25.12.2026 (Lenno: «on main, but with a switch, to test first»): the switch «Rework» of the pixel version. On:
     // calm slower ships that keep formation, fighters against bombers. Off, every number stays as before (test/schalter.js)
     this.rework = this.lang && !!this.opts.rework;
+    // 26.12.2026: economy and war of «Rework» (src/04d_welt.js, doku/welt.md); levels and scenes only when they ask (eco)
+    this.eco = this.rework && !!G.WELT && !this.res && !this.markt && (this.opts.eco !== undefined ? !!this.opts.eco : !this.opts.level);
+    if (this.eco) this.ecoInit();
     // Plan 5 (doku/plan-5-leistung.md), still a test behind the switch «Stücke 4×4 (Test, Langes
     // Spiel)», off by default: an attack takes the land in cells of G.CELL x G.CELL tiles at once.
     // Off, the game stays exactly as before (checksums).
@@ -611,7 +614,7 @@
   };
   // In the version «Rohstoffe» the land and the factories of a player pay on top (src/03c_res.js).
   // «Langes Spiel» (Paket 9): gold x G.LANG.gold and cityGold per city level on top
-  Game.prototype.goldRate = function (p) { return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
+  Game.prototype.goldRate = function (p) { if (this.eco) return this.ecoRate(p); return (p.type === PT.BOT ? 50 : 100) * (this.lang ? G.LANG.gold : 1) + (this.lang && p.type !== PT.BOT ? p.cityLv * G.LANG.cityGold + p.cnt[UT.FACTORY] * G.LANG.fabGold : 0) + (this.res ? p.resRate | 0 : 0) + (this.markt ? p.mkGain | 0 : 0); };
 
   // ---------- territory ----------
   // dirtyFlag, why a tile is to be painted again: 1 = a neighbour of a changed tile (fixAround),
@@ -841,7 +844,7 @@
   Game.prototype.donate = function (a, b, kind, amount) {
     if (!a.alive || !b.alive || !a.allies.has(b.id) || amount < 1) return false;
     if (kind === 'gold') { amount = Math.min(amount, a.gold); a.gold -= amount; b.gold += amount; }
-    else { amount = Math.min(amount, a.troops); a.troops -= amount; b.troops += amount; }
+    else { amount = Math.min(amount, a.troops); if (this.eco) { amount = Math.min(amount, this.roomFor(b)); if (amount < 1) return false; } a.troops -= amount; b.troops += amount; }
     this.relate(b, a, 50);
     if (b === this.human) this.say(a.name + ' schickt dir ' + (kind === 'gold' ? fmt(amount) + ' Gold' : G.fmtTroops(amount) + ' Truppen'), 'good');
     return amount;
@@ -1443,7 +1446,7 @@
       a.out.push(at);
       if (t) {
         t.inc.push(at);
-        if (t === this.human && this.ticks - (a.warnAt || -999) > 300) {
+        if (t === this.human && !this.eco && this.ticks - (a.warnAt || -999) > 300) {   // («Rework»: homeGuard)
           a.warnAt = this.ticks; this.say(a.name + ' greift dich an', 'bad');
           this.emit({ k: 'raid', id: a.id });   // the interface sounds the alarm
         }
@@ -1562,6 +1565,7 @@
     if (at.want > 0) this.postDrain(at);
     if (at.troops < 1) { if (at.want > 0) return; this.endAttack(at, false); return; }
     if (t && this.lang) this.warPay(at, a, t);   // «Langes Spiel», plan 4: war costs gold (src/04c_lang.js)
+    if (t && this.eco && this.homeGuard(at, a, t)) return;   // hopelessly small attacks melt (src/04d_welt.js)
     const own = this.owner, map = this.map, mg = map.mag, W = this.W, H = this.H, aid = a.id;
     // plan 5, cells: on free land the budget grows with the front, and a front of cells is about a
     // tenth longer than one of tiles (test/kampf.js zellen): counted at G.LANG.cellFront of it
@@ -1728,6 +1732,7 @@
           loss /= Math.sqrt(k); used /= Math.min(1.25, k);
         }
         loss *= WAR.loss; used *= WAR.time;
+        if (at.wl !== undefined) { loss *= at.wl; used *= at.wt; }   // «Rework»: tanks, planes, the will to go on (ecoFront)
         if (pc) this.postTake(t, pc, kc * dAvg * Math.pow(dk, CB.dFall));
         else t.troops = Math.max(0, t.troops - kc * dAvg);
       } else {
@@ -1737,6 +1742,7 @@
       budget -= kc * used; at.troops -= kc * loss; cap -= kc;
       if (room) t.lossN += kc;
       at.taken = (at.taken || 0) + kc;
+      if (t && this.eco) this.ecoLost(t, a, kc);
       at.took = this.ticks;
       if (at.mom !== undefined) (a.tired || (a.tired = new Map())).set(this.zoneOf(tile), this.ticks);
       if (cc >= 0) {
@@ -2209,7 +2215,7 @@
       if (!p.alive || p.techAll) continue;
       p.techAll = 1;
       const tech = p.tech || (p.tech = {});
-      for (const t of G.TECH) tech[t.id] = 1;
+      for (const t of this.eco ? G.TECH_ALL : G.TECH) tech[t.id] = 1;
       if (p.lab) p.lab.length = 0;
       for (const u of p.units) if (u.type === UT.SAM) this.samSlots(u);
     }
@@ -2418,6 +2424,7 @@
       case 'unqueue': return this.lang && G.TECH_BY[c.id] ? this.unqueue(p, c.id) : 'Nicht möglich';
       case 'techoffer': return this.lang && q && G.TECH_BY[c.id] ? this.techOffer(p, q, c.id, c.price) : 'Nicht möglich';
       case 'techtake': return this.lang && q && G.TECH_BY[c.id] ? this.techTake(p, q, c.id) : 'Nicht möglich';
+      case 'tank': case 'pbuy': case 'pmove': case 'deal': case 'dealans': case 'dealend': case 'equip': return this.eco ? this.ecoExec(p, c, q) : 'Nicht möglich';
       case 'evac': return tileOk && this.lang ? this.evacuate(p, c.t) : 'Nicht möglich';
       case 'shelter': return tileOk && this.lang ? this.buildShelter(p, c.t) : 'Nicht möglich';
       case 'up': {

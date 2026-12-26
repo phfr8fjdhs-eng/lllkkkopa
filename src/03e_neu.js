@@ -228,6 +228,80 @@
   const BELTS = Object.assign({}, STRAIT, { paint: beltPaint });
   G.NEUES = [
     {
+      n: 301, date: '26.12.2026', title: 'Rework: Klare Farben, saubere Front, Ausrufezeichen am richtigen Ort', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Die Länder haben jetzt auf jeder Zoomstufe dieselbe Farbe: Zoom einmal von ganz weit bis ganz nah. Die Front rückt gleichmässig vor und springt nicht mehr zurück. Und das rote Ausrufezeichen steht genau dort, wo der Gegner bei dir einbricht. Hier greift Varnholm von rechts an.',
+      map: { w: 300, h: 160, seed: 1001, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 200000, gold: 5000000, build: [[UT.CITY, 60, 80, 6]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [150, 0, 300, 160], troops: 700000, build: [[UT.CITY, 230, 80, 6]] }],
+      allow: ALL, quest: none, cam: [150, 80, 5],
+      loop: [2, 20, function (Q) { const p = Q.foe[0]; if (p.troops < 500000) p.troops = 700000; Q.push(p, Q.me, 0.5, 100, 40); }]
+    },
+    {
+      n: 302, date: '26.12.2026', title: 'Rework: Verträge und Weltmarkt', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Öl treibt Schiffe, Flugzeuge und Panzer an, Stahl und Elektronik stecken in jeder Waffe. Was dir fehlt, kaufst du von selbst auf dem Weltmarkt, aber teurer. Billiger geht es mit einem Vertrag: Drück oben auf die Leiste, dann «Handel». Selvia im Süden hat zu viel Öl und liefert dir hier schon. Bei Krieg platzt der Vertrag. Mit Shift + B siehst du, was auf Zügen und Schiffen unterwegs ist.',
+      map: STRAIT, sites: [[70, 22, 'eisen', 3], [230, 178, 'oel', 3], [80, 176, 'kupfer', 2]],
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 300000, gold: 20000000, build: [[UT.CITY, 110, 24, 6], [UT.FACTORY, 72, 26, 6], [UT.PORT, 150, 43, 6]] },
+      foes: [{ name: 'Selvia', x: 150, y: 180, box: [0, 152, 300, 200], troops: 300000, gold: 9000000, build: [[UT.CITY, 200, 178, 5], [UT.FACTORY, 228, 174, 10], [UT.PORT, 150, 157, 6]] }],
+      allow: ALL, quest: none, cam: [150, 100, 3],
+      events: [[0, function (Q) { const f = Q.foe[0]; Q.me.war = {}; f.war = {}; for (const p of [Q.me, f]) { if (p.embargo) p.embargo.clear(); if (p.rel) p.rel.clear(); } }]],
+      loop: [10, 5, function (Q) { if (!Q.g.deals.length) Q.g.makeDeal(Q.me, Q.foe[0], 'oel', false); }]
+    },
+    {
+      n: 299, date: '26.12.2026', title: 'Rework: Panzer für den Bodenkrieg', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Panzer kaufst du im Wirtschaftsfenster unter «Armee». Sie fahren bei deinen Angriffen von selbst mit: Du verlierst weniger Truppen und kommst schneller voran. Verteidigen sie, wird es für den Gegner teuer. Panzer brauchen Stahl zum Bauen und Öl zum Fahren, und im Krieg gehen sie langsam kaputt. Hier rollen 12 Panzer mit gegen Varnholm.',
+      map: { w: 300, h: 160, seed: 999, shapes: [rect(8, 8, 292, 152)] }, sites: [[60, 50, 'eisen', 3]],
+      me: { x: 70, y: 80, box: [0, 0, 150, 160], troops: 900000, gold: 20000000, build: [[UT.CITY, 60, 90, 8], [UT.FACTORY, 62, 54, 8]] },
+      foes: [{ name: 'Varnholm', x: 220, y: 80, box: [150, 0, 300, 160], troops: 500000, build: [[UT.CITY, 230, 80, 6]] }],
+      allow: ALL, quest: none, cam: [150, 80, 5],
+      loop: [2, 25, function (Q) { if ((Q.me.tank || 0) < 12) Q.me.tank = 12; if (Q.me.troops < 500000) Q.me.troops = 900000; Q.push(Q.me, Q.foe[0], 0.5, 200, 80); }]
+    },
+    {
+      n: 298, date: '26.12.2026', title: 'Rework: Flugzeuge gehören dir, Jäger starten langsamer und schiessen weiter', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Flugzeuge kaufst du einmal, dann stehen sie auf deinem Flugplatz: Jäger, Bomber, Tarnbomber und Aufklärer. Du kannst sie verlegen, verkaufen oder einem Verbündeten schenken. Alle Flugzeuge fliegen langsamer und weniger weit. Ein Jäger braucht 3 Sekunden für den Start, dafür trifft seine Rakete von weiter weg. Hier kommt immer wieder ein Bomber aus dem Süden.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[3.5, 150, 26, 4], [UT.CITY, 110, 26, 5]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[3.5, 160, 176, 6], [UT.CITY, 200, 180, 4]] }],
+      allow: ALL, quest: none, cam: [150, 90, 4],
+      loop: [6, 18, function (Q) {
+        const g = Q.g; Q.foe[0].tech = { luft4: 1 }; for (const p of [Q.me, Q.foe[0]]) for (const u of p.units) if (G.isField(u)) { const a = g.hangar(u); if (p === Q.me) { if (a[UT.FIGHTER] < 4) a[UT.FIGHTER] = 4; } else if (a[UT.BOMBER] < 2) a[UT.BOMBER] = 2; }
+        Q.fire(Q.foe[0], UT.BOMBER, 110, 26);
+      }]
+    },
+    {
+      n: 297, date: '26.12.2026', title: 'Rework: Flugabwehr fängt Marschflugkörper ganz ab', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Eine Flugabwehr holt jetzt jeden Marschflugkörper herunter, der durch ihren Kreis fliegt, solange sie Schüsse hat: 4 pro Stufe, danach lädt sie nach. Gegen Bomber und Kurzstreckenraketen hilft sie auch, gegen Atomraketen die Raketenabwehr. Wer trotzdem durchkommen will, muss viele auf einmal schicken. Hier fliegen Marschflugkörper auf deine Stadt.',
+      map: STRAIT,
+      me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 200000, gold: 20000000, build: [[UT.CITY, 150, 24, 6], [UT.CITY, 120, 22, 5], [UT.SAM, 138, 32, 4]] },
+      foes: [{ name: 'Südküste', x: 150, y: 180, box: [0, 154, 300, 200], troops: 200000, gold: 30000000, build: [[UT.SILO, 150, 176, 8], [UT.CITY, 200, 180, 4]] }],
+      allow: ALL, quest: none, cam: [150, 90, 4],
+      loop: [2, 9, function (Q, k) { Q.fire(Q.foe[0], UT.CRUISE, k % 2 ? 120 : 150, k % 2 ? 22 : 24); if (k % 3 === 2) Q.fire(Q.foe[0], UT.CRUISE, 150, 24); }]
+    },
+    {
+      n: 296, date: '26.12.2026', title: 'Rework: Ein Land kann aufgeben', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Ein Krieg hat jetzt ein Ende, wie in echt. Jedes Land hat einen Kriegswillen. Er sinkt, wenn es Land, Städte und vor allem die Hauptstadt verliert. Bei null kapituliert es, und du bekommst alles, was übrig ist. Fahr mit der Maus über einen Gegner, dann siehst du seinen Willen. Deshalb: Nimm zuerst die Hauptstadt. Hier fällt gleich Brenna.',
+      map: { w: 300, h: 160, seed: 996, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 80, y: 80, box: [0, 0, 190, 160], troops: 1500000, gold: 5000000, build: [[UT.CITY, 80, 80, 10]] },
+      foes: [{ name: 'Brenna', x: 240, y: 80, box: [190, 0, 300, 160], troops: 60000, build: [[UT.CITY, 215, 80, 4], [UT.CITY, 265, 50, 2]] }],
+      allow: ALL, quest: none, cam: [200, 80, 5],
+      loop: [2, 10, function (Q) { if (Q.foe[0].alive) Q.push(Q.me, Q.foe[0], 0.4, 215, 80); }]
+    },
+    {
+      n: 295, date: '26.12.2026', title: 'Rework: Kleine Angriffe bringen nichts mehr', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Schluss mit den ständigen kleinen Angriffen: Wer mit weniger als einem Fünftel deiner Truppen kommt, wird von der Heimatabwehr aufgerieben, ohne dass du etwas tun musst. Es gibt dafür auch keinen Alarm mehr, nur eine ruhige Zeile. Für dich gilt dasselbe: Greif richtig an oder gar nicht. Beim Zielen steht, wie viele Truppen du mindestens brauchst.',
+      map: { w: 300, h: 160, seed: 995, shapes: [rect(8, 8, 292, 152)] },
+      me: { x: 80, y: 80, box: [0, 0, 180, 160], troops: 900000, gold: 5000000, build: [[UT.CITY, 80, 80, 10]] },
+      foes: [{ name: 'Varnholm', x: 240, y: 80, box: [180, 0, 300, 160], troops: 200000, build: [[UT.CITY, 240, 80, 4]] }],
+      allow: ALL, quest: none, cam: [170, 80, 5],
+      loop: [2, 15, function (Q) { const p = Q.foe[0]; p.troops = Math.max(p.troops, 200000); Q.push(p, Q.me, 0.2, 150, 80); }]
+    },
+    {
+      n: 294, date: '26.12.2026', title: 'Rework: Gebiete, Güter und die neue Wirtschaft', lang: true, rework: true, pixel: true, eco: true, fog: false,
+      text: 'Überall auf der Erde liegen Gebiete: Öl, Stahl, Elektronik, Nahrung und Luxus, mit 1 bis 3 Sternen. Eine Fabrik dort bringt viel mehr als irgendwo sonst. Öl, Stahl und Elektronik brauchst du für Waffen, Nahrung gibt Platz für Truppen, Luxus einfach Geld. Reines Land bringt fast nichts mehr, Städte, Fabriken und Häfen zählen. Oben siehst du dein Einkommen und deine Vorräte, ein Klick darauf öffnet die Wirtschaft.',
+      map: { w: 300, h: 180, seed: 994, rough: 4, shapes: [rect(8, 8, 292, 150)] }, sites: [[80, 60, 'oel', 3], [150, 45, 'eisen', 2], [215, 70, 'korn', 2], [120, 115, 'gold', 1]],
+      me: { x: 150, y: 80, box: [0, 0, 300, 180], troops: 300000, gold: 12000000, build: [[UT.CITY, 115, 80, 5], [UT.CITY, 180, 80, 4], [UT.FACTORY, 84, 66, 5], [UT.FACTORY, 154, 50, 4], [UT.PORT, 160, 146, 3]] },
+      foes: [], allow: ALL, quest: none, cam: [150, 80, 5]
+    },
+    {
       n: 292, date: '25.12.2026', title: 'Pixel-Version: Nationen geben ihr Gold klüger aus', lang: true, rework: true, pixel: true, fog: false,
       text: 'Mit «Rework» planen Nationen, was sie bauen: Sie wägen ab, was ihnen fehlt, sparen auf ein grosses Ziel und bauen öfter aus. Statt vieler gleicher Städte und Schiffe gibt es Flugplätze, Radar, Flugabwehr, U-Boote und ab Minute 30 Träger. Ihre Schiffe fahren zusammen, im Krieg vor deine Häfen. Jede Nation hat eine Vorliebe: Land, Meer, Luft, Raketen oder Handel. Hier liebt Selvia im Süden das Meer. Schau zu, was sie baut.',
       map: STRAIT,

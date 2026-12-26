@@ -304,6 +304,7 @@
       const tg = ts[u.turn];
       const t = this.newUnit(UT.TRAIN, p, u.tile);
       t.way = tg.way; t.wi = 0; t.goal = tg.st; t.len = tg.len; t.at = u;
+      if (this.eco) { t.sum = this.ecoLoad(u, 1); t.good = this.goodOf(u); }
       const e = tg.way[0];
       t.edge = e; t.fwd = e.a === u; t.pi = t.fwd ? 0 : e.path.length - 1;
       this.addUnit(t);
@@ -333,9 +334,15 @@
     }
     const q = st.owner, h = this.human;
     if (q !== p && !p.allies.has(q.id)) { this.removeUnit(u); return; }
-    const pay = this.deliveryPay(p, st, u.len);
+    const pay = this.eco ? Math.round(u.sum || 0) : this.deliveryPay(p, st, u.len);
+    if (this.eco) {   // «Rework»: what it carries, into the store or for gold (src/04d_welt.js)
+      if (!u.sum) { this.removeUnit(u); return; }
+      this.ecoGoods(p, u.good, u.sum, u.at);
+      if (q !== p) this.earn(q, 'fab', Math.round(u.sum * 0.2));
+    } else {
     p.gold += pay;
     if (q !== p) q.gold += Math.round(pay / G.BAHN.ally / 2);
+    }
     this.railPaid = (this.railPaid || 0) + pay;
     // 26.12.2026: the gold shows over the factory that sent the train, since the factory earns it (before, over
     // the town, which itself brings next to nothing); gx, gy: where the train arrived. A train of an
@@ -344,7 +351,8 @@
     if (h && got) { h.trainGold = (h.trainGold || 0) + got; h.trainTotal = (h.trainTotal || 0) + got; }
     this.fx.push({ k: 'coin', x: from.x, y: from.y, gx: st.x, gy: st.y, t: this.ticks, mine: got > 0, amt: got || pay });
     if (this.fx.length > 300) this.fx.splice(0, 150);
-    if (st.type === UT.PORT && this.hafen) this.portCargo(st, pay);      // goods for the sea trade
+    if (this.eco && u.good) this.fx[this.fx.length - 1].good = u.good;
+    if (st.type === UT.PORT && this.hafen && !this.eco) this.portCargo(st, pay);      // goods for the sea trade
     this.removeUnit(u);
   };
 

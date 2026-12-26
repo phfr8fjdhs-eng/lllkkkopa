@@ -623,16 +623,19 @@
   // (17.12.2026: once a frame; it was asked for each pixel of the small map of the countries, ctyPaint, and
   // counted all the players each time: 360 ms in one frame when the zoom went out into the far map)
   let PALF = -1;
+  let PALE = 0;
   function palOf(g) {
     const P = g.players;
     if (PAL && PALF === FRAME && PAL.length === P.length) return PAL;
     PALF = FRAME;
     let ns = 0;
     for (let i = 1; i < P.length; i++) if (P[i] && P[i].spawned) ns++;
-    if (!PAL || PAL.length !== P.length || PALN !== ns) {
+    if (!PAL || PAL.length !== P.length || PALN !== ns || PALE !== (S.pale || 0)) {
+      const w = PALE = S.pale || 0, up = function (v) { return Math.round(v + (255 - v) * w); };
       PAL = new Uint32Array(P.length); PALN = ns;
       for (let i = 1; i < P.length; i++) if (P[i]) PAL[i] = G.PixMap.calm((P[i].b << 16) | (P[i].g << 8) | P[i].r);   // (round 13, block 4: calmer colours on the map, G.PixMap.calm)
       apart(g, P, PAL);
+      if (w) for (let i = 1; i < P.length; i++) { const c = PAL[i]; PAL[i] = (up((c >> 16) & 255) << 16) | (up((c >> 8) & 255) << 8) | up(c & 255); }   // («Rework»: paler, as on the far map)
     }
     return PAL;
   }
@@ -771,7 +774,7 @@
     const wet = mine && lnd.indexOf(0) >= 0 ? wetOf(g, t, k) : null, small = mine ? smallOf(g, hid, rx0, ry0, rw, rh) : null;
     if (mine) { const dt = perf.now() - t0; PW.stats.ownMs = Math.max(PW.stats.ownMs || 0, dt); PW.stats.ownN = (PW.stats.ownN || 0) + 1; PW.stats.ownSum = (PW.stats.ownSum || 0) + dt; }   // (plan 2, step 1: their cost on the page, test/ausbreitung.js)
     return { aw: aw, ah: ah, ax0: t.ax0, ay0: t.ay0, k: k, cell: CL, lv: t.lv, own: own, lnd: lnd, rx0: rx0, ry0: ry0, rw: rw, rh: rh, W: W, H: H, pal: palOf(g), h: hid,
-      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, ownBand: S.ownBand, ownBandMid: S.ownBandMid, ownSat: S.ownSat, fogA: S.fogA, fogC: S.fogC,
+      wet: wet, wetB: WETB[t.lv] || 0, small: small, smallA: S.smallA, smallMidA: S.smallMidA, coast: S.coast, coastA: S.coastA, foeBand: S.foeBand, foeA: S.foeA, ownBand: S.ownBand, ownBandMid: S.ownBandMid, ownSat: S.ownSat, satF: S.satF || 0, fogA: S.fogA, fogC: S.fogC,
       mask: t.maskA.slice(), fog: fog, tint: S.tint, tintMid: S.tintMid, fillFar: S.fillFar, border: S.border, band: S.band, bandA: S.bandA, fill: !!S.fill, fillNear: S.fillNear, fillMid: S.fillMid, neu: !!S.rework };
   }
   // (review 6: right after the start, tiles still waiting for their overlay showed the stand-in fog
@@ -1211,7 +1214,7 @@ void main() {
       gl.uniform1i(u.uBwA, Math.max(1, Math.round(S.border / sh))); gl.uniform1i(u.uBandA, Math.max(1, Math.round(S.band / sh)));
       gl.uniform1i(u.uFW, Math.min(lv ? B - 1 : B - 2, Math.max(1, Math.round(S.foeBand / sh)))); gl.uniform1i(u.uCW, Math.min(B, Math.max(1, Math.round(S.coast / sh)))); gl.uniform1i(u.uBo, lv ? S.ownBandMid : S.ownBand);
       gl.uniform1f(u.uBA, S.bandA); gl.uniform1f(u.uTint, lv ? S.tintMid : S.tint); gl.uniform1f(u.uFillA, lv ? S.fillMid : S.fillNear || 0); gl.uniform1f(u.uSmA, lv ? S.smallMidA : S.smallA);
-      gl.uniform1f(u.uCoastA, S.coastA); gl.uniform1f(u.uFoeA, S.foeA); gl.uniform1f(u.uSat, 1.3); gl.uniform1f(u.uOwnSat, S.ownSat || 1.3); gl.uniform1f(u.uFogA, S.fogA || 0.125);
+      gl.uniform1f(u.uCoastA, S.coastA); gl.uniform1f(u.uFoeA, S.foeA); gl.uniform1f(u.uSat, S.satF || 1.3); gl.uniform1f(u.uOwnSat, S.ownSat || 1.3); gl.uniform1f(u.uFogA, S.fogA || 0.125);
       gl.uniform3f(u.uFogC, S.fogC[0] / 255, S.fogC[1] / 255, S.fogC[2] / 255);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       tok.__v++; e.v = tok.__v; e.used = GLX.frame;
@@ -2168,7 +2171,7 @@ void main() {
     if (FL !== LASTFL) { if (FL === lv && !FAR) SHOW.whole = FRAME; FADEFROM = NOFADE ? lv : LASTFL; LASTFL = FL; FADEAT = t0; }
     NOFADE = false;   // (the stage shown before this one: the fade starts from it)
     if (FL >= 0 && LOST.l >= 0 && FL !== LOST.l) LOST.l = -1;   // (the stage of the view came: it fades in as before)
-    if (GLX.on) { const op = FL < 0 ? 1 : plainOp(t0, lv, FL, v.zp), o = op >= 1 ? '' : String(Math.round(op * 50) / 50); OPNOW = FL < 0 ? 0 : op; if (GLX.cv.style.opacity !== o) GLX.cv.style.opacity = o; }
+    if (GLX.on) { const op = FL < 0 ? 1 : plainOp(t0, lv, FL, v.zp), o = op >= 1 || (S.rework && !viewObj.glm) ? '' : String(Math.round(op * 50) / 50); OPNOW = FL < 0 ? 0 : op; if (GLX.cv.style.opacity !== o) GLX.cv.style.opacity = o; }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -2391,7 +2394,7 @@ void main() {
     const K = PW.K(g), z1 = kOf(K, S.plainLv - 1) / dpr, a = z1 * (S.farZ || 0.25), b = z1 * (S.plainBand || 1);
     let far = z <= a ? 1 : z >= b ? 0 : 1 - Math.log(z / a) / Math.log(b / a);
     if (far > 0 && far < 1) far = far * far * (3 - 2 * far);
-    LOOK.far = far; LOOK.m[0] = S.tintMid;
+    LOOK.far = far; LOOK.m[0] = S.rework ? S.fillMid : S.tintMid;   // («Rework»: the same strength as the tiles that come next)
     return LOOK;
   };
   PW.palOf = palOf;

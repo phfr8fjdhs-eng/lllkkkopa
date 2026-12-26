@@ -1,0 +1,99 @@
+// «Rework»: economy and war (src/04d_welt.js, src/05c_weltai.js, doku/welt.md): prices, areas, goods, contracts, the air
+// defence, planes that are owned, home guard, tanks, giving up, research for gold; and that off nothing of it runs.
+//   node test/welt.js
+const path = require('path'), src = path.join(__dirname, '..', 'src');
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+const G = globalThis.G, UT = G.UT, PT = G.PT, W = G.WELT;
+let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
+const near = (a, b, e) => Math.abs(a - b) <= (e || 0.02) * Math.max(1, Math.abs(b));
+const L = { n: 9002, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e9, build: [[UT.CITY, 60, 20, 6], [UT.FACTORY, 80, 24, 2]] },
+  foes: [{ name: 'Süd', x: 150, y: 180, box: [0, 154, 300, 200], troops: 90000, gold: 1e9, build: [[UT.SILO, 150, 180, 20], [UT.CITY, 100, 175, 4], [UT.CITY, 285, 190, 3]] }], events: [], quest: () => null, allow: {} };
+G.levelDef = () => L;
+function start(o) {
+  const g = new G.Game(G.levelMap(L), Object.assign({ seed: 7, level: 9002, bots: 0, nations: false, lang: true, rework: true, eco: true, kampf: 'grenzland' }, o));
+  g.setup({ name: 'Ich', color: [208, 92, 84] });
+  while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
+  return { g: g, me: g.human, foe: g.lv.foes[0] };
+}
+const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); g.fx.length = 0; g.events.length = 0; } };
+{ // ---------- off
+  const a = start({ rework: false, eco: true }).g, b = start({ eco: undefined }).g;
+  ok(!a.eco && !a.map.sitesUsed && a.exec(a.human.id, { k: 'tank', n: 1 }) !== '', 'ohne Rework läuft nichts davon'); ok(!b.eco, 'eine Szene ohne eco: wie bisher');
+}
+{ // ---------- prices
+  const { g, me } = start(), city = me.units.find((u) => u.type === UT.CITY), one = g.upCost(me, city, 0);
+  me.gold = 1e9; const five = g.upgradePlan(me, city, 5), five2 = [0, 1, 2, 3, 4].reduce((s, i) => s + g.upCost(me, city, i), 0);
+  ok(five.n === 5 && five.cost === five2 && five.cost < one * 8, '+5 kostet ' + G.fmt(five.cost) + ', eine Stufe ' + G.fmt(one));
+  const g0 = me.gold; g.upgradeBy(me, city, 5); ok(near(g0 - me.gold, five.cost, 0.001), '+5 zieht genau das ab, was angezeigt war');
+  const fac = me.units.find((u) => u.type === UT.FACTORY); ok(g.upCost(me, fac, 0) === g.upCost(me, city, 0), 'Stadt, Fabrik und Hafen kosten gleich viel pro Stufe');
+  ok(g.cost(me, UT.ATOM) > g.cost(me, UT.CRUISE) * 10, 'eine Atombombe ist viel teurer als ein Marschflugkörper');
+  me.gold = 1e9; me.st = { oel: 0, stahl: 0, elek: 0 }; const dear = g.ecoCost(me, UT.WARSHIP, 1); me.st.stahl = 1e9; ok(g.ecoCost(me, UT.WARSHIP, 1) < dear * 0.75, 'mit eigenem Stahl kostet ein Schlachtschiff ' + G.fmt(g.ecoCost(me, UT.WARSHIP, 1)) + ' statt ' + G.fmt(dear));
+}
+{ // ---------- areas and goods
+  const { g, me, foe } = start(), m = g.map;
+  ok(m.sites.length > 3 && m.sites.every((s) => m.land[s.t] && G.GOOD[s.good]), m.sites.length + ' Gebiete, alle an Land');
+  const fac = me.units.find((u) => u.type === UT.FACTORY), mk = (good) => { m.sites.length = 0; m.sites.push({ id: 0, t: fac.tile, x: fac.x, y: fac.y, raw: 'oel', good: good, rich: 2, r: 30, land: '' }); fac.site = undefined; fac.acc = 0; };
+  m.sites.length = 0; fac.site = undefined; run(g, 40); const plain = fac.make; mk('lux'); run(g, 40);
+  ok(near(fac.make, plain * (W.siteMul + W.siteRich), 0.05), 'im Gebiet bringt die Fabrik ' + (fac.make / plain).toFixed(2) + '-mal so viel');
+  mk('oel'); me.st = { oel: 0, stahl: 0, elek: 0 }; run(g, 900); ok(me.st.oel > 1e4, 'eine Ölfabrik füllt das Lager: ' + G.fmt(me.st.oel));
+  const t0 = g.maxTroops(me); mk('food'); run(g, 40); ok(g.maxTroops(me) > t0, 'Nahrung gibt Platz für Truppen');
+  // the market: great demand, the price rises
+  for (let i = 0; i < 40; i++) { g.mkD.stahl += 3e7; run(g, 50); } ok(g.mkP.stahl > 1.4, 'viel Nachfrage: Stahl kostet ' + g.mkP.stahl + '-mal so viel');
+  // contract
+  me.fl = { oel: 3e6, stahl: 0, elek: 0, uoel: 0, ustahl: 0, uelek: 0 }; me.st = { oel: 5e6, stahl: 0, elek: 0 }; foe.gold = 1e8; foe.st = { oel: 0, stahl: 0, elek: 0 }; foe.type = PT.NATION;
+  if (foe.rel) foe.rel.clear(); foe.embargo.clear(); me.embargo.clear(); me.war = {}; foe.war = {}; const w = g.makeDeal(me, foe, 'oel', true); ok(w === '' && g.deals.length === 1, 'Vertrag über Öl' + (w ? ': ' + w : ''));
+  const s0 = foe.st.oel; run(g, 60); ok(foe.st.oel > s0 && g.deals[0] && g.deals[0].sum > 0, 'der Partner bekommt Öl'); g.declareWar(me, foe); run(g, 20); ok(!g.deals.length, 'Krieg beendet den Vertrag');
+}
+{ // ---------- air defence: one launcher of level 1 beside the target stops every cruise missile, several at once too
+  let hit = 0, all = 0;
+  for (const [x, y] of [[150, 20], [130, 26], [170, 12], [150, 34]]) for (const n of [1, 3]) {
+    const { g, me, foe } = start(), sam = g.levelPlace(me, UT.SAM, 150, 18, 1), silo = foe.units.find((u) => u.type === UT.SILO); void sam;
+    const l = []; for (let k = 0; k < n; k++) { g.launch(foe, UT.CRUISE, silo, y * g.W + x); l.push(g.nukes[g.nukes.length - 1]); }
+    run(g, 700); for (const u of l) { all++; if (!u.active && u.prog < 1) hit++; }
+  }
+  ok(hit === all, 'Flugabwehr Stufe 1 fängt Marschflugkörper ab: ' + hit + ' von ' + all);
+  const { g, me, foe } = start(), sam = g.levelPlace(me, UT.SAM, 150, 18, 1); foe.units.find((u) => u.type === UT.SILO).cls = 0; void sam;
+  const field = g.levelPlace(foe, UT.SILO, 160, 178, 3); field.cls = 1; g.declareWar(foe, me); foe.tech = { luft4: 1 };
+  ok(g.buyPlane(foe, field.id, UT.BOMBER) === '' && field.air[UT.BOMBER] === 1, 'Bomber gekauft'); const b = g.launchPlane(foe, UT.BOMBER, field, 20 * g.W + 150, 0);
+  ok(field.air[UT.BOMBER] === 0 && field.airOut === 1, 'er ist unterwegs, der Platz bleibt besetzt'); run(g, 900); ok(!b.active && field.airOut === 0 && field.air[UT.BOMBER] === 0, 'die Flugabwehr holt ihn herunter, er ist verloren');
+}
+{ // ---------- planes that are owned
+  const { g, me, foe } = start(), f = g.levelPlace(me, UT.SILO, 150, 30, 2); f.cls = 1; f.ready = [0, 0]; me.gold = 1e9;
+  for (let i = 0; i < 4; i++) ok(g.exec(me.id, { k: 'pbuy', s: f.id, u: UT.FIGHTER }) === '', 'Jäger ' + (i + 1) + ' gekauft'); ok(g.exec(me.id, { k: 'pbuy', s: f.id, u: UT.FIGHTER }) !== '', 'mehr Platz hat Stufe 2 nicht');
+  const f2 = g.levelPlace(me, UT.SILO, 40, 30, 1); f2.cls = 1; f2.ready = [0]; ok(g.exec(me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER, to: f2.id }) === '' && f.air[26] === 3, 'einer wird verlegt'); run(g, 500); ok(f2.air && f2.air[26] === 1 && !f2.airOut, 'er steht auf dem anderen Flugplatz');
+  const g0 = me.gold; g.exec(me.id, { k: 'pmove', s: f.id, u: UT.FIGHTER }); ok(me.gold > g0 && f.air[26] === 2, 'einer wird verkauft');
+  g.declareWar(foe, me); const silo = foe.units.find((u) => u.type === UT.SILO); let up = 0; g.launch(foe, UT.CRUISE, silo, 26 * g.W + 150); const n = g.nukes[g.nukes.length - 1];
+  run(g, 700, () => { for (const u of g.nukes) if (u.active && u.type === UT.FIGHTER) up = 1; }); ok(up && !n.active && n.prog < 1, 'die Jäger holen einen Marschflugkörper'); run(g, 400); ok(f.air[26] === 2 && !f.airOut, 'beide sind wieder da');
+  ok(W.speed[26] < G.LANG.planeSpeed[26] && W.airR < G.LANG.airR && W.aam > G.LANG.fighterShot, 'Jäger: langsamer, kürzere Reichweite, weitere Raketen');
+}
+{ // ---------- war, on one piece of land
+  const sea = L.map;
+  L.map = Object.assign({}, sea, { shapes: [{ c: 'r', x0: 4, y0: 4, x1: 296, y1: 196, v: 1 }] });
+  const { g, me, foe } = start(), W0 = g.W; L.map = sea; for (let y = 46; y < 154; y++) for (let x = 0; x < W0; x++) { const t = y * W0 + x; if (g.map.land[t]) g.conquer(y < 100 ? me : foe, t); }
+  me.troops = 1e6; foe.troops = 4e4; foe.type = PT.NATION; foe.ai = null;
+  let raids = 0; const say = g.say; g.attack(foe, me.id, 5000, -1); ok(g.guardOf(me.inc[0], me) > 0, 'ein viel zu kleiner Angriff: die Heimatabwehr'); run(g, 600, () => { for (const e of g.events) if (e.k === 'raid') raids++; }); void say;
+  ok(!me.inc.some((a) => a.active) && !raids, 'er ist aufgerieben, ohne Alarm');
+  me.income = 10000; me.gold = 1e9; const c = G.warCost(5e5, foe, g, me); ok(near(c, W.warShare * 10000 * 5e5 / g.maxTroops(me), 0.01) || c === 5e5 * W.warMin / 1000, 'Krieg kostet einen Teil des Einkommens: ' + G.fmt(c) + ' pro Sekunde');
+  // tanks
+  ok(g.buyTanks(me, 2) === '' && me.tank === 2, 'Panzer gekauft'); me.tank = 20; const at = g.attack(me, foe.id, 5e5, -1); run(g, 11); ok(at.wl < 0.9 && at.wt < 0.9, 'mit Panzern: Verluste x' + at.wl.toFixed(2) + ', Zeit x' + at.wt.toFixed(2));
+  // giving up
+  let how = -1; const had = foe.tiles; run(g, 6000, (i) => { if (how < 0 && !foe.alive) how = i; me.troops = 1e6; me.gold = 1e9; if (foe.alive && !me.out.some((a) => a.active)) g.attack(me, foe.id, 5e5, -1); });
+  ok(how >= 0 && g.capits === 1, 'der Gegner kapituliert nach ' + (how / 10).toFixed(0) + ' s, bevor sein letztes Feld fällt (hatte ' + had + ')'); const c2 = me.units.find((u) => u.type === UT.CITY && u.y === 190); ok(c2 && c2.level === 2 && c2.still > 0, 'seine Stadt kommt mit halben Stufen herüber und steht zuerst still');
+}
+{ // ---------- a captured building
+  const { g, me, foe } = start(), c = foe.units.find((u) => u.type === UT.CITY); g.captureUnit(c, me); ok(c.level === 2 && me.cityLv === 8 && foe.cityLv === 3, 'erobert: halbe Stufen'); run(g, 20); ok(me.cityIdle === 2, 'und fünf Minuten still'.replace('fünf', W.still / 600));
+}
+{ // ---------- research
+  const { g, me } = start(); g.langEarly = 1e6; me.gold = 1e9; me.tech = {}; g.lv = null;
+  ok(G.TECH_ECO.every((t) => !G.isEquip(t.id)) && G.EQUIP.every((e) => e[2].every((id) => G.TECH_BY[id])), G.TECH_ECO.length + ' Fähigkeiten, ' + G.EQUIP.reduce((s, e) => s + e[2].length, 0) + ' Verbesserungen für ' + G.EQUIP.length + ' Arten');
+  const g0 = me.gold, c = g.techGold(me, 'jagdS'); ok(g.exec(me.id, { k: 'equip', id: 'jagdS' }) === '' && g.has(me, 'jagdS') && near(g0 - me.gold, c, 0.001), 'Ausrüstung: gekauft und sofort da (' + G.fmt(c) + ')');
+  ok(g.exec(me.id, { k: 'equip', id: 'wirt1' }) !== '' && g.exec(me.id, { k: 'research', id: 'jagdR' }) !== '', 'Fähigkeiten nur in der Uni, Ausrüstung nur zum Kaufen');
+  for (const t of G.TECH_ALL) for (const n of G.ecoNeeds(t)) if (!G.TECH_BY[n] || (!G.isEquip(n) && !G.TECH_ECO.some((x) => x.id === n))) ok(false, t.id + ' braucht ' + n + ', das es nicht gibt');
+  const r = g.goldRate(me); me.tech = { wirt1: 1 }; ok(g.goldRate(me) > r, '«Industrie» bringt mehr Gold');
+}
+{ // ---------- the same twice, and nonsense orders
+  const sum = () => { const { g } = start(); run(g, 1500); return g.checksum(); }; ok(sum() === sum(), 'zweimal gleich');
+  const { g, me } = start(); for (const c of [{ k: 'tank', n: NaN }, { k: 'tank' }, { k: 'pbuy' }, { k: 'pbuy', s: {}, u: 'x' }, { k: 'pmove', s: -1, u: 26, to: 'a' }, { k: 'deal', p: 2, g: {} }, { k: 'deal' }, { k: 'dealans', id: 1e9 }, { k: 'dealend' }, { k: 'equip', id: 'constructor' }, { k: 'equip' }]) g.exec(me.id, c);
+  run(g, 50); ok(g.gold !== NaN && me.gold === me.gold && me.troops === me.troops, 'unsinnige Befehle machen nichts kaputt');
+}
+console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

@@ -2781,7 +2781,7 @@
       const dk = (((rgb & 0xff) * 0.55) | 0) | ((((rgb >> 8) & 0xff) * 0.55) | 0) << 8 | ((((rgb >> 16) & 0xff) * 0.55) | 0) << 16;
       // (round 11, review of block 2: the players' colours are pale; far and in the middle a stronger
       // shade, further from its grey: far ×1.8, «strong», in the middle ×1.6, less, or it muddies the green)
-      const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = lv >= 2 ? 1.25 : 1.3;   // (round 13, block 4: the colours calm already (calm), only a little stronger)
+      const r0 = rgb & 0xff, g0 = (rgb >> 8) & 0xff, b0 = (rgb >> 16) & 0xff, gy = (r0 + g0 + b0) / 3, sf = m.satF || (lv >= 2 ? 1.25 : 1.3);   // (round 13, block 4: the colours calm already (calm), only a little stronger)
       const sat = (Math.min(255, Math.max(0, gy + (b0 - gy) * sf)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * sf)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * sf)) | 0);
       const os = m.ownSat || sf, osat = !mine || os === sf ? sat : (Math.min(255, Math.max(0, gy + (b0 - gy) * os)) | 0) << 16 | (Math.min(255, Math.max(0, gy + (g0 - gy) * os)) | 0) << 8 | (Math.min(255, Math.max(0, gy + (r0 - gy) * os)) | 0);
       if (lv >= 2) {

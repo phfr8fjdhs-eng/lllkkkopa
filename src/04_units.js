@@ -53,6 +53,7 @@
   // 500K, then 1M each). `have` overrides how many the player is counted as owning.
   Game.prototype.cost = function (p, type, have) {
     if (p.type === PT.HUMAN && this.opts.infiniteGold) return 0;
+    if (this.eco) return this.ecoCost(p, type, 0);   // «Rework» (src/04d_welt.js)
     // ports and factories share one price ladder
     const c = (have === undefined ? p.cnt[type] : have) + (type === UT.PORT ? p.cnt[UT.FACTORY] : type === UT.FACTORY ? p.cnt[UT.PORT] : 0);
     switch (type) {
@@ -80,7 +81,7 @@
     for (const u of p.units) if (u.type === type && u.cls === cls) n += u.level;
     return n;
   };
-  Game.prototype.fieldPrice = function (p, more) { return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.fieldCost * Math.pow(G.LANG.fieldUp, this.classLv(p, UT.SILO, 1) + (more || 0))); };
+  Game.prototype.fieldPrice = function (p, more) { return this.eco ? this.ecoCost(p, UT.SILO, 1, more) : p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.fieldCost * Math.pow(G.LANG.fieldUp, this.classLv(p, UT.SILO, 1) + (more || 0))); };
 
   // ---------- bookkeeping ----------
   Game.prototype.newUnit = function (type, owner, tile) {
@@ -100,6 +101,7 @@
   Game.prototype.removeUnit = function (u) {
     if (!u.active) return;
     u.active = false;
+    if (this.eco && u.home && !u.back && G.isPlane(u.type)) this.planeLost(u);
     const o = u.owner, i = o.units.indexOf(u);
     if (i >= 0) o.units.splice(i, 1);
     o.cnt[u.type] -= u.level;
@@ -137,6 +139,7 @@
     if (u.type === UT.CITY) { o.cityLv -= u.level; np.cityLv += u.level; if (this.lang) u.taken = this.ticks; }   // «Langes Spiel»: occupied first (langOcc)
     else if (u.type === UT.DEFENSE) { this.refreshPosts(o); this.refreshPosts(np); this.dirtyDisc(u.tile); }
     else if (u.type === UT.PORT) this.portList = null;
+    if (this.eco) this.ecoSpoil(u, np);
     // only losses are reported; what you take you see on the map (24.11.2026: «Stadt von … erobert»
     // at the bottom right after every city, said nothing new)
     if (o === this.human) this.say(G.UNAME[u.type] + ' an ' + np.name + ' verloren', 'bad');
@@ -303,9 +306,10 @@
     if (type === UT.WARSHIP && this.lang) res.cost = Math.round(res.cost * G.LANG.shipCost[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1));   // «Langes Spiel»: ships dearer; research Werften
     if (type === UT.SILO && cls && this.lang) res.cost = this.fieldPrice(p);
     if (type === UT.SAM && cls && this.lang) res.cost = cls === 2 ? (p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : G.LANG.radarCost) : Math.round(res.cost * G.LANG.abmCost);
+    if (this.eco && !G.isPlane(type)) res.cost = this.ecoCost(p, type, cls);
     const map = this.map, W = this.W;
     if (!p.alive || this.phase !== 'play') { res.why = 'Nicht möglich'; return res; }
-    if (this.lang && G.langCut && G.langCut(type, cls)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
+    if (this.lang && G.langCut && G.langCut(type, cls) && !(this.eco && type === UT.STEALTH)) { res.why = 'Im Langen Spiel vorerst nicht dabei'; return res; }   // src/04c_lang.js
     if (type <= UT.CLOAK) {
       if (type === UT.CLOAK) { res.why = 'Nicht möglich'; return res; }   // gone with the mode «Arsenal» (25.12.2026)
       // «Langes Spiel»: a base in an ally's land (src/04c_lang.js, baseHost)
@@ -343,6 +347,7 @@
       // one laid up in a port on this water sails out first, for nothing (unless a new one is wanted)
       const st = fresh ? null : this.storeOf(p, cls || 0, w);
       if (st) { res.port = st; res.cost = 0; res.stored = true; }
+      else if (this.eco && this.berths(p) <= 0) { res.why = 'Kein Liegeplatz frei: Hafen ausbauen (' + G.WELT.berth + ' Schiffe pro Stufe)'; return res; }
     } else {
       if (this.lang) { const why = this.weaponWhy(p, type); if (why) { res.why = why; return res; } }
       if (this.lang && type !== UT.RECON && type !== UT.FIGHTER && this.owner[tile] && this.owner[tile] !== p.id && !this.mayWar(p, this.players[this.owner[tile]])) { res.why = this.lockWhy(p); return res; }   // src/04c_lang.js
@@ -367,6 +372,7 @@
     const c = this.buildCheck(p, type, tile, cls, fresh, pick);
     if (!c.ok) return null;
     p.gold -= c.cost;
+    if (this.eco && !c.gift && !c.stored) this.ecoPaid(p, type, cls, c);
     if (this.lang && c.gift) this.giftUsed(p, type);
     else if (this.lang && G.LANG.bombUp[type]) { const s = p.shot || (p.shot = {}); s[type] = (s[type] | 0) + 1; }
     let u;
@@ -385,6 +391,7 @@
       if (c.stored) c.port.store[cls]--;
       u.cls = cls; u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
       if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
+      if (this.eco && cls === 3) this.hangar(u)[UT.FIGHTER] = c.stored ? 0 : 2;   // a new carrier comes with two fighters
       this.addUnit(u);
       this.sail(u, c.tile, p.type === PT.HUMAN, 'order');
       if (this.lang && cls === 3 && this.has(p, 'geleit')) this.escort(p, u, c);
@@ -406,6 +413,7 @@
   // What the next level of u costs (i more levels already planned). «Langes Spiel»: a radar level
   // has its own price (G.LANG.radarUp), not the flak's ladder, which grows with every flak level.
   Game.prototype.upCost = function (p, u, i) {
+    if (this.eco) return this.ecoCost(p, u.type, u.cls, i);
     if (this.lang && u.type === UT.SAM && u.cls === 2) return p.type === PT.HUMAN && this.opts.infiniteGold ? 0 : Math.round(G.LANG.radarUp * (this.has(p, 'radB') ? 0.6 : 1));
     if (this.lang && u.type === UT.SILO && u.cls === 1) return this.fieldPrice(p, i);
     const own = this.lang && u.type === UT.SILO ? this.classLv(p, UT.SILO, 1) : this.lang && u.type === UT.SAM ? this.classLv(p, UT.SAM, 2) : 0;
@@ -418,6 +426,7 @@
     if (!this.canUpgrade(p, u)) return false;
     const cost = this.upCost(p, u);
     if (p.gold < cost) return false;
+    if (this.eco) this.ecoPaid(p, u.type, u.cls, { cost: cost });
     p.gold -= cost; u.level++; p.cnt[u.type]++;
     if (u.type === UT.CITY) p.cityLv++;
     else if (u.type === UT.DEFENSE) this.dirtyDisc(u.tile);
@@ -679,6 +688,7 @@
     // the level pays in gold, not in more ships (tickPort): as much as the extra ships brought
     ship.gold = Math.floor(ship.gold * (this.hafen ? Math.sqrt(Math.max(1, u.level)) : Math.max(1, u.level)));
     if (extra) ship.gold += Math.floor(extra);
+    if (this.eco) { ship.gold = this.ecoLoad(u, G.farMul(dist)); ship.good = this.cargoGood(u.owner, u); }   // what has gathered in the port (src/04d_welt.js)
     this.addUnit(ship);
   };
   // «Langes Spiel» (29.11.2026): fewer merchants, each worth more (G.LANG.tradeMax, tradeSlow, tradeGold)
@@ -693,7 +703,7 @@
     if (this.hafen) {
       // by level: sqrt(level) times as often, now and then a larger ship; goods that came by train
       // send one more
-      if ((u.load || 0) >= G.HAFEN.trainShip) { go = true; extra = (u.cargo || 0) * 0.5; u.load -= G.HAFEN.trainShip; u.cargo = 0; }
+      if (!this.eco && (u.load || 0) >= G.HAFEN.trainShip) { go = true; extra = (u.cargo || 0) * 0.5; u.load -= G.HAFEN.trainShip; u.cargo = 0; }
       // 30.11.2026 (every game): a higher level no longer sends more ships, each ship pays more
       // instead (spawnTrade), so the sea stays calmer for the same gold
       else go = rng.next() * rate < 1;
@@ -742,7 +752,7 @@
     if (u.pi < u.path.length - 1) { for (let n = this.stride(u, this.paceTrade * sp); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); } return; }
     if (u.wait || (u.captured && (!d.active || d.owner !== p))) return;   // its new course is still being worked out
     const q = d.owner, h = this.human;
-    p.gold += u.gold;
+    if (this.eco) this.earn(p, 'sea', u.gold); else p.gold += u.gold;
     this.tradePaid = (this.tradePaid || 0) + u.gold;
     // 26.12.2026: the player's own ship: its gold shows over the port that sent it (gx, gy: where it arrived)
     const from = p === h && !u.captured && u.home !== undefined && this.owner[u.home] === p.id ? u.home : d.tile;
@@ -751,8 +761,9 @@
     if (u.captured) {
       if (p === h) this.say('Gekapertes Handelsschiff bringt ' + fmt(u.gold) + ' Gold', 'good');
     } else if (q !== p) {
-      q.gold += u.gold;
-      if (h && (p === h || q === h)) { h.tradeGold += u.gold; h.shipTotal = (h.shipTotal || 0) + u.gold; }
+      const part = this.eco ? Math.floor(u.gold * G.WELT.partner) : u.gold, got = q === h ? part : u.gold;
+      if (this.eco) this.earn(q, 'sea', part); else q.gold += part;
+      if (h && (p === h || q === h)) { h.tradeGold += got; h.shipTotal = (h.shipTotal || 0) + got; }
     }
     this.removeUnit(u);
   };
@@ -926,7 +937,7 @@
     else if (this.lang && (!u.cls || C.flak)) this.shipFlak(u);
     // upkeep while at sea; without the gold for it the ship makes for port and is laid up there
     if (!(p.type === PT.HUMAN && this.opts.infiniteGold)) {
-      p.gold -= this.lang ? C.upkeep * G.LANG.shipUpkeep : C.upkeep;
+      if (!this.eco) p.gold -= this.lang ? C.upkeep * G.LANG.shipUpkeep : C.upkeep;   // («Rework»: oil, src/04d_welt.js)
       if (p.gold < 0) { p.gold = 0; if (!u.storing && this.dockWarship(p, u.id) && p === this.human) this.say('Kein Gold für den Unterhalt: ' + C.name + ' läuft in den Hafen ein', 'warn'); }
     }
     if (u.storing) {
@@ -1356,7 +1367,7 @@
   // 2 x against cruise missiles and planes. It then starts earlier and is seen climbing for a while.
   G.SAMM_VS = { fast: 1.25, slow: 2 };
   Game.prototype.weaponBase = function (type) {
-    return this.R.nukeSpeed * (type === UT.SRBM ? G.LANG.srbmSpeed : G.isPlane && G.isPlane(type) ? G.LANG.planeSpeed[type] : G.lowFly(type) ? 1.6 : 1);
+    return this.R.nukeSpeed * (type === UT.SRBM ? G.LANG.srbmSpeed : G.isPlane && G.isPlane(type) ? (this.eco ? G.WELT.speed : G.LANG.planeSpeed)[type] : G.lowFly(type) ? 1.6 : 1);
   };
   Game.prototype.sammSpeed = function (p, n) {
     if (!this.lang) return Math.max(5, 14 * this.S);
@@ -1422,17 +1433,18 @@
   // How near a weapon of player p (left out: without «Hyperschall») has to come to a launcher that reaches sr. The one
   // rule for shooting (tickSam), for the warning (samsOnPath) and for every circle on the map (samReach, samZones).
   Game.prototype.seenShare = function (sr, type, p) {
-    return sr * G.seenAt(type) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
+    return sr * (this.eco ? this.ecoSeen(type, p) : G.seenAt(type)) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
   };
   // the circle in which launcher u (or a plan of one: level, cls, owner) shoots down that weapon now, 0: never
   Game.prototype.samReach = function (u, type, p) {
     return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p) : 0;
   };
   // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
+  const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
   const SAM_VS = [UT.CRUISE, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
   Game.prototype.samZones = function (u, p) {
     const out = [];
-    for (const t of SAM_VS) {
+    for (const t of this.eco ? SAM_VS2 : SAM_VS) {
       const r = this.samReach(u, t, p);
       if (!r) continue;
       const o = out.find(function (q) { return q.r === r; });
@@ -1448,8 +1460,9 @@
       for (const n of this.nukes) {
         if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
-        if (n.type === UT.STEALTH && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
+        if (n.type === UT.STEALTH && !this.eco && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
         if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner))) continue;
+        if (this.eco) this.ecoShot(u);
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
         m.target = n; m.src = u;

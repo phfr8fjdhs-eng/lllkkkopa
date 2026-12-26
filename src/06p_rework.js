@@ -18,7 +18,10 @@
   // half sizes of the places in art pixels by the stages A to E of the landscape's plans (src/06h_pixmap.js yardPlan)
   { const r = G.PIX_STYLE.reworkR = {}, S = O.SIZE, at = [0, 2, 4, 7, 9]; for (const [k, n] of [['factory', 2], ['port', 3], ['defense', 4], ['sam0', 5], ['airfield', 6], ['silo', 7]]) r[n] = at.map(function (s) { const q = S[k][s]; return typeof q === 'number' ? [q / 4, q / 4, q / 4] : [q[0] / 4, q[1] / 4, q[2] / 4]; }); }
   // the matt borders and stronger land colours of «Rework»; without it the numbers of 06c_pixel.js
-  const LOOK = { coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1 }, PLAIN = {};
+  // (26.12.2026, Lenno: «the colours still don't match when zooming»: near and in the middle the lands lie in the same
+  // pale colour over the ground as on the far map: pale, a share of white; fillMid, fillNear, how much covers the ground)
+  const LOOK = { coastA: 0.5, foeA: 0.5, ownBand: 8, ownSat: 1.1, satF: 1, pale: 0.3, fillMid: 0.7, fillNear: 0.56 }, PLAIN = {};
+  for (const k of ['pale', 'satF']) if (G.PIX_STYLE[k] === undefined) G.PIX_STYLE[k] = 0;
   for (const k in LOOK) PLAIN[k] = G.PIX_STYLE[k];
   W.near = false;   // the landscape with its places is on the screen (set by src/06_view.js)
   W.set = function (on) {

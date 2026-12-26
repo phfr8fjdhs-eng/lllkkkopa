@@ -5,11 +5,20 @@
 const path = require('path');
 const src = path.join(__dirname, '..', 'src');
 // 03c_res.js and 03f_markt.js: the scenes of the mode «Markt» (version «Rohstoffe»)
-for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '05_ai.js']) require(path.join(src, f));
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03f_markt.js', '03b_posture.js', '03d_level.js', '03e_neu.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '05_ai.js', '05c_weltai.js']) require(path.join(src, f));
 const G = globalThis.G, UT = G.UT;
 const count = (g, type, p) => g.units.filter((u) => u.active && u.type === type && (!p || u.owner === p)).length;
 // what has to be seen in each scene, asked every second; seen once is enough
 const SEEN = {
+  // (26.12.2026: the economy and the war of «Rework», src/04d_welt.js, test/welt.js)
+  301: (g) => g.human.inc.some((a) => a.active && !g.guardOf(a, g.human)),
+  302: (g) => g.deals.length > 0 && g.human.st && g.human.st.oel > 0,
+  299: (g, s) => { if (g.human.out.some((a) => a.active && a.tid)) s.on = 1; return !!s.on && g.human.tank > 0; },
+  298: (g, s) => { if (g.units.some((u) => u.type === UT.FIGHTER && u.owner === g.human && u.wait > 0)) s.up = 1; if (s.b && !s.b.active && s.b.prog < 0.95 && !(s.b.leg > 0)) s.ok = 1; s.b = g.nukes.find((n) => n.type === UT.BOMBER && n.sam) || null; return !!s.up && !!s.ok; },
+  297: (g, s) => { if (g.nukes.some((n) => n.type === UT.CRUISE)) s.on = 1; return g.ticks > 700 && !!s.on && g.human.units.filter((u) => u.type === UT.CITY).reduce((n, u) => n + u.level, 0) === 11; },   // (every cruise missile is caught)
+  296: (g) => (g.capits | 0) > 0 && !g.lv.foes[0].alive,
+  295: (g, s) => { const a = g.human.inc.find((x) => x.active && g.guardOf(x, g.human) > 0); if (a) s.on = 1; return !!s.on && !g.human.inc.some((x) => x.active); },
+  294: (g) => g.map.sites.length === 4 && g.human.units.some((u) => u.type === UT.FACTORY && u.site >= 0) && g.units.some((u) => u.type === UT.TRAIN && u.good),
   292: (g) => { const p = g.lv.foes[0], n = [0, 0, 0, 0]; for (const u of p.units) if (u.type === UT.WARSHIP) n[u.cls]++; return n[3] === 1 && n[0] >= 1 && p.units.some((u) => u.fol); },   // (25.12.2026: a nation with a plan has a carrier and a ship that goes with it)
   283: (g) => g.lv.foes.every((f) => f.tiles > 1000),   // (25.12.2026: land colours in the fog, on the page only)
   282: (g, s) => { const o = g.human.out.find((x) => x.active && x.goal >= 0); if (o && (o.taken || 0) > 60) s.on = 1; else if (s.on && !o) s.off = 1; return !!s.off; },   // (25.12.2026: cut off, a wedge goes home, test/keil.js)
@@ -234,7 +243,7 @@ const fail = (n, what) => { bad++; console.log('FAILED', n, what); };
 for (const L of G.NEUES) {
   if (only && L.n !== only) continue;
   const map = G.levelMap(L);
-  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, markt: !!L.markt, res: !!L.roh, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
+  const make = () => { const g = new G.Game(map, { seed: 2000 + L.n, level: L.n, bots: 0, nations: false, lang: !!L.lang, zellen: !!L.zellen, rework: !!L.rework, eco: !!L.eco, markt: !!L.markt, res: !!L.roh, kampf: 'grenzland', pfeile: true }); g.setup({ name: 'Ich', color: [208, 92, 84] }); return g; };
   const g = make(), twin = make();
   if (G.levelDef(L.n) !== L) fail(L.n, 'not found by its number');
   if (!(g.human.tiles > 0)) fail(L.n, 'player starts without land');
