@@ -168,10 +168,10 @@
       case UT.DEFENSE: return Math.min(W_.post[2], W_.post[0] + W_.post[1] * (p.cnt[type] + i));
       case UT.SILO: return cls ? lad(W_.fieldP, this.classLv(p, type, 1)) : lad(W_.silo, p.cnt[type] - this.classLv(p, type, 1));
       case UT.SAM: return cls === 2 ? W_.radar : cls ? lad(W_.abm, this.classLv(p, type, 1)) : lad(W_.sam, p.cnt[type] - this.classLv(p, type, 1) - this.classLv(p, type, 2));
-      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls));
+      case UT.WARSHIP: return W_.ship[cls || 0] * (this.has(p, 'werft') ? 0.85 : 1) * G.mkCost(this.bestMk(p, type, cls), type);
       case UT.MINE: return G.LANG.mineCost;
     }
-    if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.bestMk(p, type));
+    if (G.isPlane(type)) return W_.plane[type] * G.mkCost(this.bestMk(p, type), type);
     return W_.arms[type] || 0;
   };
   // the material a thing is made of ('' none)
@@ -496,7 +496,7 @@
     let done = 0;
     for (; done < n; done++) {
       if ((p.tank || 0) + 1 > this.tankRoom(p) + 0.001) return done ? '' : 'Kein Platz: mehr Fabrikstufen erlauben mehr Panzer';
-      const mk = this.bestMk(p, 'tank'), base = W_.tank * G.mkCost(mk), c = this.ecoPrice(p, base, 'stahl');
+      const mk = this.bestMk(p, 'tank'), base = W_.tank * G.mkCost(mk, 'tank'), c = this.ecoPrice(p, base, 'stahl');
       if (p.gold < c) return done ? '' : 'Zu wenig Gold';
       this.ecoPrice(p, base, 'stahl', true); this.spend(p, 'arms', c); { const n = p.tank || 0; p.tmk = Math.floor(((p.tmk || mk) * n + mk) / (n + 1)); p.tank = n + 1; }
     }

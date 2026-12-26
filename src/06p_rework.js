@@ -139,12 +139,12 @@
     return true;
   }
   // the picture of a model for the windows (nose up), w pixels wide: an <img>; '' where there is none
-  const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, PIC = new Map();
+  const ART = { jaeger: 'fighter', bomber: 'bomber', tarnb: 'stealth' }, HULL = { zerst: 'war0', schlacht: 'war1', uboot: 'war2', traeger: 'war3', wtower: 'war4' }, PIC = new Map();
   W.pic = function (line, mk, p, w) {
-    const k = (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
+    const ship = HULL[line], k = ship ? ship : (ART[line] || '') + mk; if (!O.UNITS[k]) return '';
     const id = k + ownKey(p); let u = PIC.get(id);
     if (!u) {
-      const q = O.unit(k, -Math.PI / 2, true), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
+      const q = O.unit(k, ship ? -Math.PI / 5 : -Math.PI / 2, true), px = q.finish(p ? [p.r, p.g, p.b] : null, { flat: true }), cv = canvasOf(px, q.w, q.h), m = document.createElement('canvas'), n = ship ? Math.round(O.UNITS[k] * 0.92) : ART[line] === 'fighter' ? 48 : 108; m.width = m.height = n;
       m.getContext('2d').drawImage(cv, Math.round((n - q.w) / 2), Math.round((n - q.h) / 2)); if (PIC.size > 60) PIC.clear(); PIC.set(id, u = m.toDataURL());
     }
     return '<img class="mpic" alt="" width="' + w + '" height="' + w + '" src="' + u + '">';

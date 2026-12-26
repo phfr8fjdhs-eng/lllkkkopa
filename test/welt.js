@@ -85,7 +85,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
 }
 { // ---------- research: lines of levels
   const { g, me } = start(); g.langEarly = 1e6; me.gold = 1e9; me.tech = {}; g.lv = null;
-  ok(G.TECH_ECO.length > 90 && G.TECH_ECO.every((t) => t.needs.every((n) => G.TECH_BY[n] && G.TECH_BY[n].line === t.line)), G.LINES.length + ' Linien mit ' + G.TECH_ECO.length + ' Stufen, jede braucht nur die davor');
+  ok(G.TECH_ECO.length > 90 && G.TECH_ECO.every((t) => t.needs.every((n) => G.TECH_BY[n] && (G.TECH_BY[n].line === t.line || G.LINE[t.line].n.includes(n)))), G.LINES.length + ' Linien mit ' + G.TECH_ECO.length + ' Stufen, jede braucht die davor, ein Ast sein Stück vom Baum');
   const all = G.allLines({}), pic = G.LINES.every((l) => !G.ICON || G.ICON[l.icon]); ok(pic && ['rak1', 'luft4', 'tarnb', 'reco', 'ub1', 'traeger', 'atom', 'hydro', 'mirv', 'rak4', 'auf1', 'werft'].every((k) => all[k]), 'jede Waffe lässt sich freischalten');
   ok(g.techWhy(me, 'Ljaeger3') !== '' && g.techWhy(me, 'Ljaeger2') === '' && g.techWhy(me, 'rak1') === '' && g.techWhy(me, 'constructor') !== '', 'Stufe um Stufe');
   ok(g.lineLv(me, 'jaeger') === 1 && g.lineLv(me, 'bomber') === 0, 'der erste Jäger ist von Anfang an da, der Bomber nicht');

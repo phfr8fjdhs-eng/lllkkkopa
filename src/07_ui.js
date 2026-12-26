@@ -1697,6 +1697,7 @@
     if (what === 'start') { showStart(); return; }
     if (what === 'close' || what === 'resume') { closeModal(); return; }
     if (what === 'goldcard') { $('modalCard').classList.remove('resCard'); showGoldCard(); return; }
+    if (what.indexOf('bm:') === 0) { G.Baum.act(what); return; }
     if (what.indexOf('we:') === 0) { if (G.Welt) G.Welt.act(what); return; }
     if (what === 'help') { showHelp(false); return; }
     if (what === 'settings') { showSettings(game ? 'menu' : 'start'); return; }
@@ -2189,6 +2190,7 @@
     const rate = techRate(h), lab = h.lab || [];
     for (const u of h.units) if (u.uni) unis++;
     const run = techRun(h), free = unis > 0 && lab.length < unis;
+    if (game.eco) { putTech(G.Baum.html(game, h, uniBlock(h, unis))); return; }   // «Rework»: the tree on the whole screen (src/07f_baum.js)
     const nextTier = L.tierFrom.findIndex(function (f) { return f > T; });
     // 16.12.2026 («I can't get out of the research»): a cross that stays at the top right while the
     // window scrolls (the button «Schliessen» is far down under the tree), and a click beside the window
@@ -2210,7 +2212,7 @@
     }
     // 16.12.2026: the queue, in order, each with a cross to take it out
     if (h.queue && h.queue.length) {
-      s += '<div class="tqueue"><small>Warteschlange' + (game.eco ? '' : ' (Rechtsklick auf ein Kästchen, am Handy lange drücken)') + ':</small><ol>' + h.queue.map(function (id) {
+      s += '<div class="tqueue"><small>Warteschlange (Rechtsklick auf ein Kästchen, am Handy lange drücken):</small><ol>' + h.queue.map(function (id) {
         const t = G.TECH_BY[id], why = game.techWhy(h, id);
         return '<li><button type="button" class="tname" data-act="tsel:' + id + '">' + svg((TSHORT[id] || ['', 'flask'])[1], 14) + '<b>' + esc(t.name) + '</b>' + (why && why.indexOf('Braucht') !== 0 ? '<small>' + esc(why) + '</small>' : '') + '</button>' +
           '<button type="button" class="tunq" data-act="tunq:' + id + '" aria-label="' + esc(t.name) + ' aus der Warteschlange nehmen">×</button></li>';
@@ -2222,7 +2224,6 @@
       s += '</div></div>'; }
     if (h.techOffers) for (const id in h.techOffers) { const o = h.techOffers[id], q = game.players[o.from]; if (o.until > T && q) s += '<p class="notes">' + esc(q.name) + ' bietet ' + esc(G.TECH_BY[id].name) + ' für ' + fmt(o.price) + ' <button class="btn ghost" data-act="take:' + id + ':' + q.id + '" type="button">Kaufen</button></p>'; }
     // 13.12.2026: the four cards, each with how much of it is done, and the panel of the chosen step
-    if (game.eco) s += G.Welt.board(game, h); else {   // «Rework»: lines of levels instead of the tree (src/07e_welt.js)
     treeW = 0;
     const trees = cards().map(function (c) { return techCardTree(h, c, run, free); });
     s += '<div class="nbody"><div class="ncards" style="--cw:' + (treeW + 30) + 'px">' + cards().map(function (c, i) {
@@ -2232,12 +2233,15 @@
     }).join('') + '</div>' + techSide(h, run, free, unis) + '</div>';
     s += '<div class="tlegend"><span class="nk done">✓ erforscht</span><span class="nk can">möglich</span><span class="nk run">läuft</span><span class="nk lock">' + svg('lock', 11) + ' gesperrt: Zeit oder fehlende Forschung</span><span class="nor">… oder …</span></div>' +
       '<button class="btn ghost" data-act="close" type="button">Schliessen</button></div>';
-    }
+    putTech(s);
+  }
+  function putTech(s) {
     // already open: write only what changed, keep where it was scrolled (no flicker, no jump)
     if (modalKind === 'tech') {
       if (s !== techHtml) {
-        const card = $('modalCard'), top = card.scrollTop, tr = card.querySelector('.ncards'), left = tr ? tr.scrollLeft : 0;
+        const card = $('modalCard'), top = card.scrollTop, keep = game.eco ? ['.bmTree', '.bmSide', '.bmTabs'].map(function (k) { const el = card.querySelector(k); return [k, el ? el.scrollTop : 0, el ? el.scrollLeft : 0]; }) : null, tr = card.querySelector('.ncards'), left = tr ? tr.scrollLeft : 0;
         card.innerHTML = s; card.scrollTop = top; techHtml = s;
+        if (keep) for (const k of keep) { const el = card.querySelector(k[0]); if (el) { el.scrollTop = k[1]; el.scrollLeft = k[2]; } }
         const t2 = card.querySelector('.ncards'); if (t2) t2.scrollLeft = left;
       }
       return;
