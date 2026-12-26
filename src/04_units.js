@@ -368,7 +368,7 @@
   };
 
   Game.prototype.build = function (p, type, tile, cls, fresh, pick) {
-    cls = (type === UT.WARSHIP && (cls === 1 || (this.lang && cls >= 2 && cls <= 5))) || (type === UT.SAM && this.lang && (cls === 1 || cls === 2)) || (type === UT.SILO && this.lang && cls === 1) || (type === UT.BOMBER && this.lang && cls === 1) ? cls : 0;
+    cls = (type === UT.WARSHIP && (cls === 1 || (this.lang && cls >= 2 && cls <= 5))) || (type === UT.SAM && this.lang && (cls === 1 || cls === 2 || (cls === 3 && this.eco))) || (type === UT.SILO && this.lang && cls === 1) || (type === UT.BOMBER && this.lang && cls === 1) ? cls : 0;
     const c = this.buildCheck(p, type, tile, cls, fresh, pick);
     if (!c.ok) return null;
     p.gold -= c.cost;
@@ -388,7 +388,7 @@
       if (this.opts.instantBuild) this.finishBuild(u);
     } else if (type === UT.WARSHIP) {
       u = this.newUnit(type, p, c.port.water);
-      if (c.stored) c.port.store[cls]--;
+      if (c.stored) { c.port.store[cls]--; if (this.eco) u.fromStore = c.port; }
       u.cls = cls; if (this.eco) u.mk = this.bestMk(p, type, cls); u.hp = G.SHIP_CLASS[cls].hp; u.patrol = this.deepNear(c.tile, cls); u.shotAt = 0; u.target = null; u.path = null; u.pi = 0; u.wait = false;
       if (this.lang) this.langShip(u);   // Paket 6: heavier ships, the carrier's flight deck
       if (this.eco && cls === 3) this.hangar(u)[UT.FIGHTER] = c.stored ? 0 : 2;   // a new carrier comes with two fighters
@@ -933,6 +933,7 @@
     const C = G.SHIP_CLASS[u.cls || 0], full = this.lang ? this.shipFull(u) : C.hp, spd = this.lang ? this.shipSpeed(u) : C.speed;
     if (this.rework) this.giveWay(u);
     if (u.fol) this.keepWith(u);   // «Langes Spiel»: it goes with another ship (src/04c_lang.js)
+    if (this.eco) { this.shipLand(u); if (C.carrier) this.shipFlak(u); }   // «Rework»: outfits (src/04f_waffen.js)
     if (C.carrier) this.tickField(u);   // «Langes Spiel»: a carrier sends planes like an airfield
     else if (this.lang && (!u.cls || C.flak)) this.shipFlak(u);
     // upkeep while at sea; without the gold for it the ship makes for port and is laid up there
@@ -947,7 +948,7 @@
       else {
         const d2 = (sp.x - u.x) * (sp.x - u.x) + (sp.y - u.y) * (sp.y - u.y);
         if (d2 <= 25) {
-          sp.store = sp.store || [0, 0]; sp.store[u.cls || 0] = (sp.store[u.cls || 0] || 0) + 1;
+          sp.store = sp.store || [0, 0]; sp.store[u.cls || 0] = (sp.store[u.cls || 0] || 0) + 1; if (this.eco) (sp.fits || (sp.fits = [])).push([u.cls || 0, u.fit || '', u.mk || 1]);
           if (p === this.human) this.say(C.name + ' liegt im Hafen (auf Lager: ' + sp.store[u.cls || 0] + ')', 'info');
           this.removeUnit(u);
           return;
@@ -1028,10 +1029,10 @@
     const heavy = this.rework && u.cls === 1 ? 2 : 1;
     if (tg && tg.type !== UT.TRADE && T >= u.shotAt && !(this.rework && tg.type === UT.WARSHIP && (tg.inc || 0) >= tg.hp)) {
       u.shotAt = T + C.rate * heavy;
-      if (C.sub) u.shown = T + G.LANG.subShow;   // a torpedo gives the submarine away
+      if (C.sub) u.shown = T + (this.eco ? this.subShow(u) : G.LANG.subShow);   // a torpedo gives the submarine away
       const s = this.newUnit(UT.SHELL, p, u.tile);
       s.target = tg; s.sx = u.x; s.sy = u.y; s.ship = u;          // `ship` only tells the picture where the gun is
-      s.dmg = heavy * C.dmg * (this.eco ? this.mkMul(u, 'dmg') : this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
+      s.dmg = heavy * C.dmg * (this.eco ? this.mkMul(u, 'dmg') * this.fitMul(u, tg) : this.lang && ((u.cls === 1 && this.has(p, 'bs4')) || (C.sub && this.has(p, 'ub4'))) ? (C.sub ? 1.5 : 1.3) : 1); s.missile = u.cls === 1;
       if (this.rework) tg.inc = (tg.inc || 0) + s.dmg;
       this.addUnit(s);
       this.fx.push({ k: 'muzzle', x: u.x, y: u.y, tx: tg.x, ty: tg.y, ship: u });
@@ -1161,11 +1162,15 @@
     const dx = tg.x - u.x, dy = tg.y - u.y, d = Math.hypot(dx, dy), sp = Math.max(2, (u.missile ? 2.5 : 4) * this.pace0);
     if (d > sp) { u.x += dx / d * sp; u.y += dy / d * sp; return; }
     this.removeUnit(u); if (tg.inc) tg.inc = Math.max(0, tg.inc - u.dmg);
-    const by = u.owner, h = this.human, was = tg.owner;
+    this.shellHit(u.owner, tg, u.dmg, u.missile);
+  };
+  // A shot or a missile of `by` strikes the ship tg
+  Game.prototype.shellHit = function (by, tg, dmg, missile) {
+    const h = this.human, was = tg.owner;
     if (was === by || this.friendly(was, by)) return;
-    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!u.missile });
+    this.fx.push({ k: 'pop', x: tg.x, y: tg.y, hit: true, big: !!missile });
     if (tg.type === UT.WARSHIP) {
-      tg.hp -= u.dmg || 250;
+      tg.hp -= dmg || 250;
       if (tg.hp > 0) return;
       // a beaten warship blows up and sinks (set G.WARSHIP_CAPTURE = true for the old behaviour: the victor takes it over)
       if (!G.WARSHIP_CAPTURE || !by.alive || by.cnt[UT.WARSHIP] >= 8) {
@@ -1432,12 +1437,12 @@
   G.seenAt = function (type) { return type === UT.SRBM ? G.LANG.srbmSeen : type === UT.STEALTH ? G.LANG.stealthSeen : G.lowFly(type) ? G.CRUISE_RANGE : 1; };
   // How near a weapon of player p (left out: without «Hyperschall») has to come to a launcher that reaches sr. The one
   // rule for shooting (tickSam), for the warning (samsOnPath) and for every circle on the map (samReach, samZones).
-  Game.prototype.seenShare = function (sr, type, p) {
-    return sr * (this.eco ? this.ecoSeen(type, p) : G.seenAt(type)) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
+  Game.prototype.seenShare = function (sr, type, p, by, n) {
+    return sr * (this.eco ? this.ecoSeen(type, p, by, n) : G.seenAt(type)) * (p && this.lang && (type === UT.CRUISE || type === UT.SRBM) && this.has(p, 'hyper') ? G.LANG.hyperSeen : 1);
   };
   // the circle in which launcher u (or a plan of one: level, cls, owner) shoots down that weapon now, 0: never
   Game.prototype.samReach = function (u, type, p) {
-    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p) : 0;
+    return (this.lang ? this.samCan(u, type) : G.canIntercept(type)) ? this.seenShare(this.samRange(u), type, p, u.owner) : 0;
   };
   // its circles, the widest first, each with what it stops: [{ r, types }]; empty: it can not stop anything yet
   const SAM_VS2 = [UT.CRUISE, UT.BOMBER, UT.STEALTH, UT.SRBM, UT.ATOM, UT.HYDRO, UT.WARHEAD, UT.RECON];
@@ -1458,10 +1463,10 @@
     for (let s = 0; s < u.ready.length; s++) {
       if (u.ready[s] > T) continue;
       for (const n of this.nukes) {
-        if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type))) continue;
+        if (!n.active || n.sam || !(this.lang ? this.samCan(u, n.type) : G.canIntercept(n.type)) || (n.type === UT.FIGHTER && (!n.job || n.leg))) continue;
         if (n.owner === u.owner || (G.isPlane(n.type) ? !this.hostile(n.owner, u.owner) : this.friendly(n.owner, u.owner))) continue;   // «Langes Spiel»: planes only at war
         if (n.type === UT.STEALTH && !this.eco && !this.stealthLocked(u, n, sr)) continue;   // «Langes Spiel»: it has to be held a while first
-        if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner))) continue;
+        if (!this.samSolve(u, n, this.seenShare(sr, n.type, n.owner, u.owner, n))) continue;
         if (this.eco) this.ecoShot(u);
         n.sam = true; u.ready[s] = T + (this.lang ? this.samReload(u) : 90);
         const m = this.newUnit(UT.SAMM, u.owner, u.tile);
@@ -1490,6 +1495,7 @@
     // Spiel»: a stealth bomber takes more than one.)
     this.removeUnit(u);
     if (n.hp > 1) { n.hp--; n.sam = false; return; }
+    if (n.low && n.low < 2 && this.rng.next() < 0.5) { n.low = 2; n.sam = false; return; }   // «Rework»: a missile that hugs the ground slips past once
     this.removeUnit(n);
     // `air`: how high the picture shows the bomb at this point of its arc, so the flash is drawn there
     this.fx.push({ k: 'pop', x: n.x, y: n.y, t: n.type, pg: n.prog, air: Math.min(n.dist * 0.28, 70) * (n.type === UT.CRUISE ? 0.12 : 1) * Math.sin(Math.PI * Math.min(1, n.prog)) });

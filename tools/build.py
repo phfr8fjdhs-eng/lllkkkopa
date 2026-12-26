@@ -75,7 +75,7 @@ sprites = {p.stem: "data:image/png;base64," + base64.b64encode(p.read_bytes()).d
 pix_files = FILES[:i] + PIX_PAGE + FILES[i:]
 # «Rework»: economy and war of the pixel version (src/04d_welt.js, doku/welt.md) and the areas' raw materials
 j = pix_files.index("04c_lang.js") + 1
-pix_files = pix_files[:j] + ["04d_welt.js", "04e_stufen.js", "05_ai.js", "05c_weltai.js"] + pix_files[j + 1:]
+pix_files = pix_files[:j] + ["04d_welt.js", "04e_stufen.js", "04f_waffen.js", "05_ai.js", "05c_weltai.js"] + pix_files[j + 1:]
 pix_files += ECO_PAGE
 pix_js = "G.PIXMAP_SRC = " + pixmap_src + ";\nG.PIX_SPRITES = " + json.dumps(sprites) + ";\nG.PIX_FONT = " + json.dumps(font_url) + ";\n"
 i = pix_files.index("03_game.js") + 1

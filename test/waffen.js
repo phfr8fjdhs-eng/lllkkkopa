@@ -1,0 +1,67 @@
+// «Rework», plan 8: every weapon against what answers it (src/04f_waffen.js, doku/welt.md, «Waffen und Antworten»).
+//   node test/waffen.js [zahl]     (number of tries for each pair)
+const path = require('path'), src = path.join(__dirname, '..', 'src');
+for (const f of ['00_util.js', '01_map.js', '02_path.js', '03_game.js', '03c_res.js', '03b_posture.js', '04_units.js', '04b_rail.js', '04c_lang.js', '04d_welt.js', '04e_stufen.js', '04f_waffen.js', '05_ai.js', '05c_weltai.js', '03d_level.js', '03e_neu.js']) require(path.join(src, f));
+const G = globalThis.G, UT = G.UT, N = +process.argv[2] || 12;
+let bad = 0; const ok = (c, t) => { if (!c) bad++; console.log((c ? 'ok     ' : 'FEHLER ') + t); };
+const L = { n: 9003, lang: true, show: true, map: G.NEUES.find((x) => x.n === 261).map, me: { x: 150, y: 20, box: [0, 0, 300, 46], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 20, 6]] },
+  foes: [{ name: 'Süd', x: 150, y: 180, box: [0, 154, 300, 200], troops: 60000, gold: 1e10, build: [[UT.CITY, 60, 175, 4]] }], events: [], quest: () => null, allow: [] };
+G.levelDef = () => L;
+function start(seed, tech, tech2) {
+  const g = new G.Game(G.levelMap(L), { seed: seed, level: 9003, bots: 0, nations: false, lang: true, rework: true, eco: true, kampf: 'grenzland' });
+  g.setup({ name: 'Ich', color: [208, 92, 84] }); while (g.ticks < 30 || g.ticks < g.immuneUntil) g.tick();
+  const me = g.human, foe = g.lv.foes[0]; for (const p of [[me, tech], [foe, tech2]]) { p[0].tech = {}; p[0].st = { oel: 1e9, stahl: 1e9, elek: 1e9 }; for (const k of (p[1] || '').split(' ')) if (k) { if (!G.TECH_BY[k]) throw new Error('gibt es nicht: ' + k); const l = G.LINE[G.TECH_BY[k].line]; for (let i = l.free; i < G.TECH_BY[k].lv; i++) g.techDone(p[0], 'L' + l.id + (i + 1)); } }
+  g.langNationTech = function () {}; g.declareWar(me, foe); g.langEarly = 1e6;   // (else the foe of a scene has every step at once)
+  return { g: g, me: me, foe: foe };
+}
+const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f && f(i) === false) break; g.fx.length = 0; g.events.length = 0; } };
+const field = (o, p, x, y, n, mk) => { const f = o.g.levelPlace(p, UT.SILO, x, y, 10); f.cls = 1; o.g.hangar(f)[UT.FIGHTER] = n; f.amk = { [UT.FIGHTER]: mk || 1 }; return f; };
+const sam = (o, p, x, y, lv, cls) => { const s = o.g.levelPlace(p, UT.SAM, x, y, lv || 1); s.cls = cls || 0; o.g.samSlots(s); return s; };
+const ship = (o, p, x, y, cls, fit, mk) => { const u = o.g.lv.Q.ship(p, x, y, cls); u.fit = fit || ''; u.mk = mk || 1; u.hp = o.g.shipFull(u); u.calm = 1; return u; };
+// n tries of f(seed) -> 0..1, the mean
+const mean = (f, n) => { let s = 0; for (let i = 0; i < (n || N); i++) s += f(100 + i * 17); return s / (n || N); };
+const pct = (v) => Math.round(v * 100) + ' %';
+{ // ---------- strikes on a building
+  const raid = (lv, set) => mean((seed) => { const o = start(seed, 'Lagm' + lv + (lv > 2 ? '' : '')), f = field(o, o.me, 150, 30, 2), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); if (set) set(o);
+    const e = o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 700, () => { if (t.level < 20) hit = 1; }); return hit * 1 + 0 * f.id; });
+  const frei = raid(1); ok(frei === 1, 'JDAM ohne Abwehr trifft: ' + pct(frei));
+  const s1 = raid(1, (o) => sam(o, o.foe, 154, 172, 3)), s3 = raid(3, (o) => sam(o, o.foe, 154, 172, 3)), k1 = raid(2, (o) => { for (const u of [146, 155]) sam(o, o.foe, u, 166, 2, 3); });
+  console.log('       gegen Flugabwehr Stufe 3: JDAM ' + pct(s1) + ', JASSM ' + pct(s3) + '; JSOW gegen zwei Skyranger ' + pct(k1));
+  ok(s1 <= 0.35, 'die Flugabwehr schützt vor JDAM'); ok(k1 < 1, 'die Kanone hält einiges ab');
+  const jet = raid(2, (o) => field(o, o.foe, 170, 170, 4, 1)); console.log('       JSOW gegen vier Abfangjäger ' + pct(jet)); ok(jet < 0.8, 'Jäger fangen Jäger ab');
+  { const o = start(5), f = field(o, o.me, 150, 30, 2), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); ok(/JDAM|Schiff/.test(o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: t.tile })) && f.air[UT.FIGHTER] === 2, 'ohne JDAM greifen Jäger kein Gebäude an'); }
+}
+{ // ---------- dogfights
+  const odds = (a, ta, b, tb) => { const o = start(1, ta, tb), n = (p, mk) => { const u = o.g.newUnit(UT.FIGHTER, p, 5000); u.mk = mk; return u; }; return o.g.duelOdds(n(o.me, a), n(o.foe, b)); };
+  const same = odds(2, '', 2, ''), up = odds(3, '', 2, ''), aam = odds(2, 'Laam2', 2, ''), st = odds(4, 'Ltarnj1', 4, ''), stR = odds(4, 'Ltarnj1', 4, 'Lawacs1'), top = odds(5, 'Laam2', 1, '');
+  console.log('       Luftkampf (Verteidiger gewinnt): gleich ' + pct(same) + ', ein Modell besser ' + pct(up) + ', Meteor ' + pct(aam) + ', Tarnjäger ' + pct(st) + ', F-47 gegen F-4 ' + pct(top));
+  ok(same > 0.5 && same < 0.6 && up > same && aam > same && st > same && top < 0.93, 'bessere Jäger gewinnen öfter, aber nie immer'); ok(stR <= st, 'fliegendes Radar hilft gegen Tarnjäger');
+}
+{ // ---------- strikes on ships
+  const sea = (tech, tech2, fit, n, cls, set) => mean((seed) => { const o = start(seed, tech, tech2), f = field(o, o.me, 150, 30, n), t = ship(o, o.foe, 150, 100, cls, fit); if (set) set(o, t); const full = t.hp; let min = full;
+    for (let k = 0; k < n / 2; k++) o.g.exec(o.me.id, { k: 'build', u: UT.FIGHTER, t: (Math.round(t.y)) * o.g.W + Math.round(t.x) }); f.calm = 1; run(o.g, 260, () => { if (!t.active) { min = 0; return false; } min = Math.min(min, t.hp); }); return (full - Math.max(0, min)) / full; });
+  const a = sea('', '', '', 4, 0), b = sea('Lasm2', '', '', 4, 0), c = sea('', 'Laegis1', 'luft', 4, 0), d = sea('Lasm2', 'Laegis2', 'luft', 4, 0), e = sea('Lasm2', 'Llaser1', 'laser', 4, 0);
+  console.log('       vier Jäger gegen einen Zerstörer, Schaden: ohne alles ' + pct(a) + ', LRASM ' + pct(b) + ', gegen Flak ' + pct(c) + ', LRASM gegen Aegis ' + pct(d) + ', LRASM gegen Laser ' + pct(e));
+  ok(a > 0.2 && b > a && c < a && e <= d + 0.05, 'Seezielraketen und Flak wirken gegeneinander');
+  const cv = sea('Lasm1', '', '', 8, 3), cv2 = sea('Lasm1', 'Lverb1 Laegis1', '', 8, 3, (o, t) => { for (const x of [-6, 6]) ship(o, o.foe, t.x + x, t.y, 0, 'luft'); });
+  console.log('       acht Jäger gegen einen Träger: allein ' + pct(cv) + ', im Verband ' + pct(cv2)); ok(cv2 < cv * 0.7, 'der Verband schützt den Träger');
+}
+{ // ---------- outfits
+  const hunt = (fit) => mean((seed) => { const o = start(seed, 'Lujagd1'), s = ship(o, o.foe, 150, 100, 2, '', 2), d = ship(o, o.me, 150, 100 - Math.round(1.4 * G.LANG.sonarR * G.LANG.subQuiet * o.g.S * o.g.reach), 0, fit, 2); void d; return o.g.subSeen(s, o.me) ? 1 : 0; }, 2);
+  ok(hunt('') === 0 && hunt('jagd') === 1, 'nur der U-Jäger findet das leise U-Boot so weit weg');
+  const o = start(3, 'Lubk1 Lcruise1 Luboot2'), u = ship(o, o.me, 150, 100, 2, 'cru', 2), t = o.g.levelPlace(o.foe, UT.CITY, 150, 176, 6), e = o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: t.tile }); u.ready = u.ready || [0]; ok(!e, 'ein U-Boot mit Marschflugkörpern schiesst: ' + (e || 'ja')); run(o.g, 500); ok(t.level < 6, 'und trifft');
+  { const o = start(3, 'Lubk1 Lcruise1 Luboot2'); ship(o, o.me, 150, 100, 2, '', 2); ok(o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: 176 * o.g.W + 150 }) !== '', 'eines mit Torpedos schiesst keine'); }
+  { const o = start(3, 'Lseel1'), d = ship(o, o.me, 150, 146, 0, 'land'), t = o.g.levelPlace(o.foe, UT.SAM, 150, 160, 6); t.cls = 1; run(o.g, 900); ok(t.level < 6 || !t.active, 'Landziel-Raketen treffen die Küste: Stufe 6 → ' + (t.active ? t.level : 0)); void d; }
+  { const o = start(3, 'Laegis1'), port = o.g.levelPlace(o.me, UT.PORT, 200, 42, 5); if (port) { port.water = o.g.portWater(port.tile); const g0 = o.me.gold; ok(o.g.exec(o.me.id, { k: 'fit', s: 0, c: 0, f: 'luft' }) === '' && o.g.exec(o.me.id, { k: 'fit', s: 0, c: 0, f: 'laser' }) !== '', 'Ausrüstung für neue Zerstörer gewählt'); const u = o.g.build(o.me, UT.WARSHIP, 90 * o.g.W + 200, 0); ok(u && u.fit === 'luft' && o.me.gold < g0, 'ein neuer Zerstörer kommt mit Flugabwehr'); if (u) { ok(o.g.exec(o.me.id, { k: 'fit', s: u.id, f: '' }) === '' && u.fit === '', 'umgerüstet im Hafen'); } } }
+}
+{ // ---------- stealth
+  const st = (tech2, radar) => mean((seed) => { const o = start(seed, 'Ltarnb1', tech2), f = field(o, o.me, 150, 30, 0); o.g.hangar(f)[UT.STEALTH] = 1; f.amk = { [UT.STEALTH]: 1 }; const t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 170, 20); sam(o, o.foe, 162, 172, 5); if (radar) sam(o, o.foe, 140, 175, 1, 2);
+    const e = o.g.exec(o.me.id, { k: 'build', u: UT.STEALTH, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 900, () => { if (t.level < 20) hit = 1; }); return hit; }, 4);
+  const a = st('', false), b = st('Ltiefr1', true); console.log('       Tarnbomber gegen Flugabwehr: ' + pct(a) + ', mit Tiefenradar ' + pct(b)); ok(a > 0.9 && b < 0.3, 'Tiefenradar ist die Antwort auf Tarnung');
+}
+{ // ---------- the gun
+  const cru = (tech2, hyper) => mean((seed) => { const o = start(seed, hyper ? 'Lcruise5' : 'Lcruise1', tech2), t = o.g.levelPlace(o.foe, UT.FACTORY, 150, 160, 20), s = o.g.levelPlace(o.me, UT.SILO, 150, 42, 3); for (const x of [145, 156]) sam(o, o.foe, x, 158, 3, 3); s.ready = [0, 0, 0]; const e = o.g.exec(o.me.id, { k: 'build', u: UT.CRUISE, t: t.tile }); if (e) throw new Error(e); let hit = 0; run(o.g, 500, () => { if (t.level < 20) hit = 1; }); return hit; });
+  const a = cru('Lkanone1'), b = cru('Lkanone3'), c = cru('Lkanone1', true), d = cru('Lstrahl1 Lkanone2', true); console.log('       Marschflugkörper gegen zwei Kanonen kommt durch: ' + pct(a) + ', Airburst ' + pct(b) + ', Hyperschall ' + pct(c) + ', Hyperschall gegen Laser ' + pct(d)); ok(b <= a && c > a && d < 0.3, 'Kanone, Airburst und Laser wirken');
+  const o = start(2, 'Lkanone1'); ok(o.g.exec(o.me.id, { k: 'build', u: UT.SAM, cls: 3, t: 20 * o.g.W + 100 }) === '', 'Kanone gebaut'); run(o.g, 90); const gun = o.me.units.find((u) => u.cls === 3 && u.type === UT.SAM); ok(gun && gun.built, 'in 6 Sekunden aufgestellt'); const g1 = o.me.gold; ok(o.g.exec(o.me.id, { k: 'take', s: gun.id }) === '' && o.me.gold > g1, 'und wieder eingesammelt');
+}
+console.log(bad ? bad + ' Fehler' : 'alles gut'); process.exit(bad ? 1 : 0);

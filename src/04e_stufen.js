@@ -168,13 +168,12 @@
     const a = u.amk || (u.amk = {}), have = u.air[type] | 0;
     a[type] = have ? Math.floor(((a[type] || 1) * have + mk * n) / (have + n)) : mk;
   };
-  const ABLE = { sonar: 2, mar4: 3, ub2: 2, ubsonar: 3, ub3: 4, bombT: 4, tarnA: 3 };
+  const ABLE = { sonar: 2, mar4: 3, ub2: 2, ubsonar: 3, bombT: 4, tarnA: 3 };
   // can unit u do that: by its model with the new economy, else by the research of its owner
   Game.prototype.can = function (u, id) { return this.eco ? (u.mk || 1) >= ABLE[id] : this.has(u.owner, id); };
-  const full0 = Game.prototype.shipFull, pace0 = Game.prototype.shipSpeed, sub0 = Game.prototype.subCan;
+  const full0 = Game.prototype.shipFull, pace0 = Game.prototype.shipSpeed;
   Game.prototype.shipFull = function (u) { return full0.call(this, u) * (this.eco ? 1 + S_.hp * ((u.mk || 1) - 1) : 1); };
   Game.prototype.shipSpeed = function (u) { return pace0.call(this, u) * (this.eco ? 1 + S_.speed * ((u.mk || 1) - 1) : 1); };
-  Game.prototype.subCan = function (p, type, u) { return sub0.call(this, p, type) && (!this.eco || !u || this.can(u, 'ub3')); };
   Game.prototype.mkMul = function (u, k) { return this.eco ? 1 + S_[k] * ((u.mk || 1) - 1) : 1; };
   Game.prototype.modelBase = function (type, cls) { return type === 'tank' ? W_.tank : type === UT.WARSHIP ? W_.ship[cls || 0] : W_.plane[type]; };
   // Refit: what it costs to bring all of one kind on a field (or a ship, or all tanks) to the newest model: {n, from, to, cost}

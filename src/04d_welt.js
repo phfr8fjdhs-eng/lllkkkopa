@@ -257,7 +257,7 @@
           lvs[u.site] += v; v = (full + (v - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1));
           if (s.good === 'food') p.foodN += u.level;
         }
-        v *= W_.fab * mul * fm * this.siteMul(p);
+        v *= W_.fab * mul * fm * this.siteMul(p) * (u.site >= 0 ? this.goodMul(p, this.map.sites[u.site].good) : 1);
         u.acc = Math.min((u.acc || 0) + v, v * 300);
         u.make = v * 60;                                    // gold value a minute, shown on the page
         if (!this.railTargets(u).length) { const n = u.acc * W_.noRail; u.acc = 0; this.ecoGoods(p, u.site >= 0 ? this.map.sites[u.site].good : '', n, u); }
@@ -406,7 +406,7 @@
     const x = tile % this.W, y = (tile / this.W) | 0, m = this.ecoMul(p);
     if (type === UT.CITY) return W_.city * lv * m / 60;
     if (type === UT.FACTORY) {
-      const job = u ? this.prodOf(u) : 'raw', s = job === 'raw' ? G.siteAt(this.map, x, y) : null, m = this.fabMul(p) * this.railMul(p) * (s ? this.siteMul(p) : 1), rail = u ? this.railTargets(u).length : this.railGuess(p, type, tile).stations;
+      const job = u ? this.prodOf(u) : 'raw', s = job === 'raw' ? G.siteAt(this.map, x, y) : null, m = this.fabMul(p) * this.railMul(p) * (s ? this.siteMul(p) * this.goodMul(p, s.good) : 1), rail = u ? this.railTargets(u).length : this.railGuess(p, type, tile).stations;
       if (job !== 'raw') return this.prodNet(p, job, lv, u.opt) * (rail ? 1 : W_.noRail) / 60;
       let v = lv;
       if (s) { const room = Math.max(0, s.rich * W_.siteLv - ((this.siteLv[s.id] | 0) - (u ? u.level : 0))), full = Math.min(lv, room); v = (full + (lv - full) / 2) * (W_.siteMul + W_.siteRich * (s.rich - 1)); if (s.good === 'food') v *= 0.6; else if (s.good === 'lux') v *= 1.15; }
@@ -648,7 +648,7 @@
     if ((this.ticks + f.id) % 5 !== 0 || !this.nukes.length || !f.air || !(f.air[UT.FIGHTER] > 0) || f.still > this.ticks || this.dry(f.owner)) return;
     const r = this.airRange(f), r2 = r * r;
     for (const n of this.nukes) {
-      if (!n.active || n.sam || n.owner === f.owner || !(n.type === UT.CRUISE || n.type === UT.BOMBER || n.type === UT.RECON || G.lowFly(n.type)) || (n.type === UT.BOMBER && n.leg === 1 && n.give)) continue;
+      if (!n.active || n.sam || n.owner === f.owner || !this.canHunt(f.owner, n) || (n.type === UT.BOMBER && n.leg === 1 && n.give)) continue;
       if ((n.x - f.x) * (n.x - f.x) + (n.y - f.y) * (n.y - f.y) > r2 * 1.7 || !this.hostile(n.owner, f.owner)) continue;
       if (!this.ecoAim(n, f.x, f.y, W_.speed[26] * this.R.nukeSpeed * (1 + G.STUFEN.speed * (this.fieldMk(f, UT.FIGHTER) - 1)), this.aamR(f.owner, this.fieldMk(f, UT.FIGHTER)), W_.up) || (AIM.x - f.x) * (AIM.x - f.x) + (AIM.y - f.y) * (AIM.y - f.y) > r2 * W_.hunt * W_.hunt) continue;
       const j = this.newPlane(f.owner, UT.FIGHTER, f, Math.round(n.x), Math.round(n.y));
@@ -667,6 +667,10 @@
     if (u.wait > 0) { u.wait--; return; }
     const d = Math.hypot(n.x - u.x, n.y - u.y);
     if (d <= Math.max(sp, this.aamR(u.owner, u.mk))) {
+      if (n.type === UT.FIGHTER && this.rng.next() >= this.duelOdds(u, n)) {   // it loses the fight, the other flies on
+        this.fx.push({ k: 'tracer', x: n.x, y: n.y, tx: u.x, ty: u.y, aam: 1, id: n.id, to: u.id, p: u.owner.id, by: n.owner.id });
+        n.sam = false; this.knockDown(u, n, n.owner); return;
+      }
       this.fx.push({ k: 'tracer', x: u.x, y: u.y, tx: n.x, ty: n.y, aam: 1, id: u.id, to: n.id, p: n.owner.id, by: u.owner.id });
       if (G.isPlane(n.type)) { this.fx.push({ k: 'crash', id: n.id, x: n.x, y: n.y, dx: n.dx - n.sx, dy: n.dy - n.sy, t: n.type, p: n.owner.id, by: u.owner.id }); }
       else this.fx.push({ k: 'pop', x: n.x, y: n.y, air: 0 });

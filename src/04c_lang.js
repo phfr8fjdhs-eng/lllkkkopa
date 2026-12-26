@@ -235,7 +235,7 @@
   // A conventional hit on a building of level 1 (Blackout, 26.12.2026: «only an atom bomb should destroy it all»): it is
   // out of use, a building site again for repOut ticks, and works on its own afterwards. While it is one, nothing
   // conventional hits it; whoever takes the land, or an atom bomb, finishes it. True when it stands (not a post).
-  const NAME = function (u) { return (u.type === UT.SILO && u.cls === 1 ? 'Flugplatz' : u.type === UT.SAM && u.cls === 1 ? 'Raketenabwehr' : u.type === UT.SAM && u.cls === 2 ? 'Radar' : G.UNAME[u.type]).replace('\u00AD', ''); };
+  const NAME = function (u) { return (u.type === UT.SILO && u.cls === 1 ? 'Flugplatz' : u.type === UT.SAM && u.cls === 1 ? 'Raketenabwehr' : u.type === UT.SAM && u.cls === 2 ? 'Radar' : u.type === UT.SAM && u.cls === 3 ? 'Flugabwehrkanone' : G.UNAME[u.type]).replace('\u00AD', ''); };
   Game.prototype.knockOut = function (u) {
     const p = u.owner, L = G.LANG;
     if (!this.lang) return false;
@@ -529,13 +529,13 @@
   // A message to both sides: «Dein Bomber wurde von der Raketenabwehr von X abgeschossen».
   // by: the launcher (air defence), ship or fighter; q its owner.
   const SHOOTER = function (by) {
-    if (by.type === UT.SAM) return by.cls === 1 ? 'der Raketenabwehr' : 'der Flugabwehr';
+    if (by.type === UT.SAM) return by.cls === 3 ? 'der Flugabwehrkanone' : by.cls === 1 ? 'der Raketenabwehr' : 'der Flugabwehr';
     if (by.type === UT.FIGHTER) return 'einem Abfangjäger';
     if (by.type === UT.WARSHIP) return by.cls === 4 ? 'einem Abwehrschiff' : 'einem Zerstörer';
     return 'der Abwehr';
   };
   const SHOOTER_OWN = function (by) {
-    if (by.type === UT.SAM) return by.cls === 1 ? 'Deine Raketenabwehr' : 'Deine Flugabwehr';
+    if (by.type === UT.SAM) return by.cls === 3 ? 'Deine Flugabwehrkanone' : by.cls === 1 ? 'Deine Raketenabwehr' : 'Deine Flugabwehr';
     if (by.type === UT.FIGHTER) return 'Dein Abfangjäger';
     if (by.type === UT.WARSHIP) return by.cls === 4 ? 'Dein Abwehrschiff' : 'Dein Zerstörer';
     return 'Deine Abwehr';
@@ -1223,7 +1223,7 @@
     switch (type) {
       case UT.CRUISE: return 'rak1'; case UT.CLUSTER: return 'rak2'; case UT.BUNKER: return 'rak3a'; case UT.THERMO: return 'rak3b';
       case UT.SRBM: return 'rak4'; case UT.ATOM: return 'atom'; case UT.HYDRO: return 'hydro'; case UT.MIRV: return 'mirv';
-      case UT.SAM: return cls === 2 ? 'auf1' : null;   // both air defences are built without research (28.11.2026)
+      case UT.SAM: return cls === 2 ? 'auf1' : cls === 3 ? 'kanone' : null;   // both air defences are built without research (28.11.2026)
       case UT.BOMBER: return 'luft4'; case UT.STEALTH: return this.eco ? 'tarnb' : 'luft5'; case UT.RECON: return 'reco'; case UT.MINE: return 'mine';
     }
     return '';
