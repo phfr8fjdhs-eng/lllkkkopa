@@ -11,7 +11,7 @@ Echtzeit-Eroberungsspiel im Browser, Nachbau von OpenFront, als eine einzige HTM
 1. Nur `src/` ändern, nie `build/index.html` oder `docs/index.html` von Hand.
 2. `python3 tools/build.py` schreibt `build/index.html` (klassisch), `build/rohstoffe.html` (Version «Rohstoffe», mit dem Modus «Markt»), `build/pixel.html` (Version «Langes Spiel – Pixel»), `build/rohstoffe-pixel.html` («Rohstoffe» in der Pixel-Version) und `build/pixel-test.html`; danach nach `docs/index.html`, `docs/rohstoffe/index.html`, `docs/pixel.html`, `docs/rohstoffe/pixel.html` und `docs/pixel-test.html` kopieren (GitHub Pages liefert `/docs` auf `main`). Alle mitcommitten. Die Prüfung auf GitHub (`.github/workflows/tests.yml`) meldet, wenn `build/` oder `docs/` nicht zu `src/` passen.
 3. Jede Änderung, die man im Spiel sieht, bekommt eine Szene in «Änderungen» (`src/03e_neu.js`, zuoberst in `G.NEUES`; Anleitung in `doku/neuheiten.md`), geprüft mit `node test/neu.js`.
-4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 25 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
+4. Passenden Test laufen lassen, dann pushen. Es arbeiten mehrere Leute: vor dem Push den aktuellen `main` holen. Schnelle Prüfung von allem ohne Browser: `node test/schnell.js` (Linter und 27 Tests, etwa eine Minute; für den Linter einmal `npm install`). Dieselbe Prüfung läuft auf GitHub bei jedem Push.
 
 ## Öffentliches Repo `grenzland` (seit 15.12.2026)
 - Dieses Repo (`lllkkkopa`) wird privat: Code, Doku, Tests. Gespielt wird aus dem öffentlichen Repo `phfr8fjdhs-eng/grenzland`: https://phfr8fjdhs-eng.github.io/grenzland/pixel.html
@@ -53,7 +53,9 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `04_units.js` | 1470 | Gebäude und Ausbau (`G.MAX_LEVEL`, `G.BUILD_TICKS`), Bomben, Flugabwehr (`G.CRUISE_RANGE`), Häfen nach Stufe (`G.HAFEN`, `tickPort`, `shipKind`), Kriegsschiffe (`tickWarship`, `patrolPoint`, `shipboom`, `G.WARSHIP_CAPTURE`) |
 | `04b_rail.js` | 360 | Fabrik, Schienen, Züge: `railPath` (nur waagrecht und senkrecht), `rebuildRails`; Lieferungen `G.BAHN`, `tickDeliveries`, `railGuess` |
 | `04c_lang.js` | 1210 | Modus «Langes Spiel» (`game.lang`): Front, Meldung «Truppen sammeln sich» (`langMass`), Abnutzung (`langWear`, `langSupply`), Eingraben (`digOf`), Verteidigungsposten (`postMag`, `postSpd`), Flugabwehr-Klassen (`samCan`), Städte unter Bomben (`cityHit`, `evacuate`), Waffen (`armSilo`, `weaponReach`, `salvo`, `structHit`), Aufklärung und Bündnisse (`radarRange`, `sendSpy`, `knows`, `allyAge`, `baseHost`, `langBases`), Forschung (`G.TECH`, `has`, `research`, `langResearch`, `techOffer`), Luftwaffe (`planeCheck`, `tickPlane`, `G.isField`), Marine (`subSeen`, `tickMine`, `langShip`; Schiffe folgen einem Schiff `followShip`, `keepWith`, Feld `fol`; ruhig auf Posten `standBy`, `preyOf`, `berth`, `giveWay`), Rüstungsindustrie (`armFactory`); Zahlen in `G.LANG`. Stützpunkt-Inseln: `G.ISLES` in `01_map.js` (`buildWorld(..., { isles })`, `map.isle`). Der Nebel ist nur Anzeige: `fogScan`, `fogHides`, `G.troopsSeen` in `06_view.js` |
+| `04d_welt.js` | 790 | «Rework», Wirtschaft und Krieg (`game.eco`, Zahlen `G.WELT`, `doku/welt.md`): Gebiete `G.attachSites` (`map.sites`), Güter `G.GOOD`, Preise `ecoLevel`, `ecoBase`, Geld `earn`, `spend` (`p.finM`), Markt `ecoMarket`, Verträge `makeDeal`, Heimatabwehr `guardOf`, Panzer `buyTanks`, Wille `ecoWill`, eigene Flugzeuge `buyPlane`, Jäger `ecoField`, Ausrüstung `G.EQUIP`, Befehle `ecoExec` |
 | `05_ai.js` | 520 | Bots und Nationen: `AI.nukeTarget`; mit «Rework» Plan der Ausgaben (`G.AI_PLAN`, `plan`, `fleet`, `blows`) |
+| `05c_weltai.js` | 260 | «Rework»: wie Nationen mit der neuen Wirtschaft umgehen (`G.AI_WELT`): wen sie angreifen (`choose`, `giant`), Ausgaben `plan`, Schläge `blows`, Verträge `deals` |
 | `05b_sync.js` | 550 | Simulation im Worker: Änderungen pro Tick (`G.SyncOut`), Spiegel auf der Seite (`G.SyncIn`), Felder, die nicht hinüber gehen (`SKIP_GAME`, `SKIP_PLAYER`, `SKIP_ATTACK`), Karte kopieren (`G.mapPack`), Worker-Schleife (`G.simWorker`), Vergleich für Tests (`G.syncDump`) |
 | `06a_audio.js` | 190 | Ton und Musik aus dem Browser: `G.Audio` |
 | `06a_front.js` | 290 | «Stücke 4×4»: die Front Feld für Feld, laufend (`Front.BEAT`; Zahl der Schritte nach Gerät: `liveFrame` in `06j_pixworld.js`), Kanten genau den Feldern entlang (1×1), auf der Grafikkarte, für die weite Karte und die Landschaft: `G.Front` (`mark`, `step`, `render`, `Front.GLSL` mit `frontAt`); Überlagerung der Kacheln daraus in `06j_pixworld.js` (`LIVE`, `liveOv`, `FS_OVER`, gleiche Regeln wie `G.PixMap.overlay`: immer beide ändern), `?live=0` alter Weg |
@@ -86,6 +88,7 @@ Ziel: grosse Karten, viele Spieler und Einheiten, später Mehrspieler über eine
 | `08b_host.js` | 110 | Wo das Spiel läuft: `G.Host` (Worker oder mit `?worker=0` auf der Seite), `exec`, `order`, `step`, `ready` |
 | `07b_level.js` | 240 | Feldzug auf dem Bildschirm: `G.Feldzug` (Levelseite, Quest-Leiste `#lvBar`, Tipps `#lvTip`, Endfenster); nutzt `G.ui` aus `07_ui.js` |
 | `07c_neu.js` | 150 | «Änderungen» auf dem Bildschirm: `G.Neuheiten` (Liste, Leiste `#nwBar`, Bildausschnitt `frame`) |
+| `07e_welt.js` | 300 | «Rework», Fenster «Wirtschaft» (`G.Welt`): Leiste `#weBar`, Seiten Finanzen, Güter, Handel, Armee, Ausrüstung, Gebiete auf der Karte `draw`, Güterzeichen `cargo` |
 | `07d_markt.js` | 230 | nur Version «Rohstoffe», Modus «Markt» auf dem Bildschirm: `G.Markt` (Marktleiste `#mkBar`, Kurve `#mkPop`, Länderkarte in `#land`, Anlagen auf der Karte `draw`, Zeilen für «?» `helpHtml`); in `tools/build.py` unter `RES_PAGE` |
 | `template.html` | | Seitengerüst (HTML und CSS) |
 
@@ -101,6 +104,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 | Kessel, Schwung, «Bahn: Lieferungen», «Häfen nach Stufe», Gebäude nach Stufe | `testschalter.md` |
 | Erdkarte, Daten, Lizenzen der Daten, Gelände | `erde.md` |
 | Mehrspieler, Vermittler | `mehrspieler.md` |
+| «Rework»: Wirtschaft (Gebiete, Güter, Verträge) und Krieg (Heimatabwehr, Panzer, Kapitulation, Flugzeuge) | `welt.md` |
 | Version «Rohstoffe»: Länder, Preise, Länderkarte | `rohstoffe.md` |
 | Modus «Markt» der Rohstoff-Version: Anlagen, Übernahme, Weltpreise | `markt.md` |
 | Herkunft der Zahlen, Abweichungen von OpenFront | `openfront-abgleich.md` |
@@ -145,6 +149,7 @@ Weitere Ordner: `tools/` (Bauen und Kartenerzeugung, Python; dazu `stil_muster.j
 - Bedienung im Browser: `node test/ui.js` (braucht Playwright und Chrome), schnelles Verdichten, Kürzel, Bauleiste: `node test/pinsel.js`; Grösse der Bedienung und Bauleiste der Pixel-Version: `node test/bedienung.js [ordner]`; Forschungsbaum und «Uni bauen»: `node test/forschung.js [ordner]`
 - Pixel-Version, Flackern beim Zoomen: `node test/flackern.js [html] [cpu] [szene]`; Linien zwischen den Kacheln beim Zoomen: `node test/kachelnaht.js [html] [n] [szene]`; Info-Kästchen der Forschung wischen: `node test/forschung_wisch.js [ordner]` (beide nach dem Build)
 - Kreise der Flugabwehr gegen echtes Abfangen: `node test/abwehr.js`; Flaggen (jede Nation, eigene, Mehrspieler): `node test/flaggen.js` (nach dem Build)
+- «Rework», Wirtschaft und Krieg: `node test/welt.js`, Gleichlauf `node test/det.js welt`, Unsinn `node test/fuzz.js welt`, ganze Partien `node --max-old-space-size=4096 test/land.js 60 <startwert>`
 - «Rework», Nationen geben ihr Gold klug aus: `node test/nationen.js`; ganze Partie `node --max-old-space-size=4096 test/land.js`
 - Abfangjäger gegen Bomber, Schiffe folgen einem Schiff: `node test/verband.js`; wie Schiffe fahren: `node test/schiffe.js`
 - Spielmodus «Langes Spiel»: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Inseln auf der Erde `node --max-old-space-size=6144 test/inseln.js`

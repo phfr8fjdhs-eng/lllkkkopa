@@ -16,7 +16,7 @@
     // ---------- economy ----------
     // every level of a city, factory or port: price step x (1 + n / (flat + wide x sqrt(share of the world in %))),
     // n = levels owned of all three. Yields in gold a minute and level
-    base: 150000, step: 220000, flat: 4, wide: 7.5, city: 100000, fab: 120000, port: 130000, field: 60000,
+    base: 150000, step: 220000, flat: 4, wide: 6.5, city: 100000, fab: 120000, port: 130000, field: 60000,
     siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
     noRail: 0.5,                     // share of a factory's yield without any station in reach
@@ -48,7 +48,7 @@
     guard: 5, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
-    willLand: 90, willCity: 30, willCap: 15, willSoft: 0.5, willCalm: 1200, rebuild: 0.0004,
+    willLand: 90, willCity: 30, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
     // ---------- research in gold ----------
     tech: [300000, 1.2e6, 5e6, 15e6, 45e6], techLess: 0.08, techMin: 0.4, equip: 0.7
   };
@@ -152,7 +152,7 @@
     const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) + n;
     if (n > 0 && k !== 'loot') p.earnN = (p.earnN || 0) + n;
   };
-  Game.prototype.spend = function (p, k, n) { p.gold -= n; const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) + n; };
+  Game.prototype.spend = function (p, k, n) { p.gold -= n; const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) - n; };   // (costs below nought in p.fin, as build and arms)
   Game.prototype.ecoMul = function (p) { return 1 + (this.has(p, 'wirt1') ? 0.1 : 0) + (this.has(p, 'wirt2') ? 0.15 : 0) + (this.has(p, 'wirt3') ? 0.2 : 0); };
   Game.prototype.seaMul = function (p) { return this.has(p, 'handel1') ? 1.25 : 1; };
   // ---------- prices ----------
@@ -417,9 +417,9 @@
     }
     return 0;
   };
-  // A captured building: half its levels are gone, and it stands still for a while
+  // A captured building: two thirds of its levels are gone, and it stands still for a while
   Game.prototype.ecoSpoil = function (u, np) {
-    const lose = u.level >> 1;
+    const lose = Math.floor(u.level * W_.spoil);
     if (lose) { u.level -= lose; np.cnt[u.type] -= lose; if (u.type === UT.CITY) np.cityLv -= lose; if (u.ready) { if (u.type === UT.SAM) this.samSlots(u); else u.ready.length = Math.min(u.ready.length, u.level); } }
     u.still = this.ticks + (this.whole ? W_.still / 3 : W_.still); u.acc = 0;
     if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0 };   // the planes on it are lost

@@ -1,6 +1,6 @@
 # Plan 6: Geld, Rohstoffe, teure Waffen (Langes Spiel)
 
-Stand 25.12.2026. **Nur ein Plan, nichts davon ist gebaut.** Er baut auf `plan-4-wirtschaft.md`, `plan-luft-see.md`, `forschung-entwurf.md` und `markt.md` auf. Die Messungen der Sitzung `claude/confident-gates-cqh517` (`doku/notizen-geld-land-bots.md` dort) sind eingerechnet.
+Stand 25.12.2026. **Am 26.12.2026 grösstenteils gebaut, nur mit dem Schalter «Rework»:** Was gilt und was anders wurde, steht in `welt.md`. Unten der Plan, wie er war. Er baut auf `plan-4-wirtschaft.md`, `plan-luft-see.md`, `forschung-entwurf.md` und `markt.md` auf. Die Messungen der Sitzung `claude/confident-gates-cqh517` (`doku/notizen-geld-land-bots.md` dort) sind eingerechnet.
 
 ## Das Ziel in fünf Sätzen
 1. Am Anfang ist alles billig und man kann viel davon haben. Später verdient man viel mehr, und jede grosse Anschaffung ist ein Entscheid.

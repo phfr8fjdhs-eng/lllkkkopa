@@ -2055,7 +2055,7 @@
   const NRG = 10;   // between two rows
   let treeW = 0;   // the widest tree of the four, so all four cards are as wide (showTech)
   function techCardTree(h, card, run, free) {
-    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : 772;   // a phone: one card under the other, each as wide as the screen
+    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : game.eco ? 440 : 772;   // «Rework»: five smaller cards; a phone: one card under the other, each as wide as the screen
     const units = [];
     for (const br of card.br) {
       const list = G.techList(game).filter(function (t) { return t.br === br; }), kids = {}, roots = [];

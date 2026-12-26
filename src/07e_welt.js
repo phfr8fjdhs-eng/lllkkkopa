@@ -32,6 +32,7 @@
     if ($('weCss')) return;
     const e = document.createElement('style'); e.id = 'weCss';
     e.textContent = '#weBar{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:4;display:flex;gap:1px;padding:3px;max-width:calc(100% - 16px)}' +
+      '@media(min-width:641px){body:has(#nwBar:not([hidden])) #weBar{left:auto;right:8px;transform:none;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 460px)}}' +   // (beside the text of a scene)
       '#weBar[hidden]{display:none}#weBar button{display:flex;align-items:center;gap:5px;height:32px;padding:0 8px 0 5px;border:0;border-radius:8px;background:none;color:var(--ink);font:700 14px var(--display);cursor:pointer}' +
       '#weBar button:hover{background:rgba(255,255,255,.08)}#weBar svg{flex:none}#weBar .gi{display:flex;padding:2px;border-radius:50%;background:#f6f1e4}#weBar small{color:var(--muted);font:600 11.5px var(--display)}#weBar .low b{color:var(--bad)}' +
       '#weBar .ask{background:rgba(244,183,64,.25)}' +
@@ -45,6 +46,7 @@
       '#weCard .wb small{color:var(--muted);font-size:12px}#weCard .wbox{padding:9px 11px;margin:8px 0;border:1px solid var(--line);border-radius:10px}#weCard .whd{display:flex;align-items:center;gap:8px;font:700 16px var(--display)}#weCard .whd small{color:var(--muted);font:600 13px var(--display)}' +
       '#weCard .wbar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}#weCard .wbar i{display:block;height:100%;background:var(--accent)}#weCard .gi{display:inline-flex;padding:2px;border-radius:50%;background:#f6f1e4}' +
       '#weCard .up{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}#weCard .up small{color:var(--muted)}#weCard .tx{position:absolute;right:0;top:0;width:32px;height:38px;border:0;background:none;color:var(--muted);cursor:pointer}' +
+      '@media(min-width:1660px){#techCard .ncards:has(.c-geld){grid-template-columns:repeat(3,var(--cw,max-content))}}' +
       '#peek .pkWill{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px}#peek .pkWill i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#peek .pkWill i b{display:block;height:100%;background:#ff7a5c}' +
       '#techCard .c-geld{--cc:#f4b740}#weCard.wein{min-width:0}' +
       '@media(max-width:640px){#weBar button{padding:0 4px 0 3px;font-size:12.5px}#weBar small,#weBar .wx{display:none}}';

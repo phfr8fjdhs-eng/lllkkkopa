@@ -78,7 +78,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   ok(g.buyTanks(me, 2) === '' && me.tank === 2, 'Panzer gekauft'); me.tank = 20; const at = g.attack(me, foe.id, 5e5, -1); run(g, 11); ok(at.wl < 0.9 && at.wt < 0.9, 'mit Panzern: Verluste x' + at.wl.toFixed(2) + ', Zeit x' + at.wt.toFixed(2));
   // giving up
   let how = -1; const had = foe.tiles; run(g, 6000, (i) => { if (how < 0 && !foe.alive) how = i; me.troops = 1e6; me.gold = 1e9; if (foe.alive && !me.out.some((a) => a.active)) g.attack(me, foe.id, 5e5, -1); });
-  ok(how >= 0 && g.capits === 1, 'der Gegner kapituliert nach ' + (how / 10).toFixed(0) + ' s, bevor sein letztes Feld fällt (hatte ' + had + ')'); const c2 = me.units.find((u) => u.type === UT.CITY && u.y === 190); ok(c2 && c2.level === 2 && c2.still > 0, 'seine Stadt kommt mit halben Stufen herüber und steht zuerst still');
+  ok(how >= 0 && g.capits === 1, 'der Gegner kapituliert nach ' + (how / 10).toFixed(0) + ' s, bevor sein letztes Feld fällt (hatte ' + had + ')'); const c2 = me.units.find((u) => u.type === UT.CITY && u.y === 190); ok(c2 && c2.level === 1 && c2.still > 0, 'seine Stadt kommt mit einem Drittel der Stufen herüber und steht zuerst still');
 }
 { // ---------- a captured building
   const { g, me, foe } = start(), c = foe.units.find((u) => u.type === UT.CITY); g.captureUnit(c, me); ok(c.level === 2 && me.cityLv === 8 && foe.cityLv === 3, 'erobert: halbe Stufen'); run(g, 20); ok(me.cityIdle === 2, 'und fünf Minuten still'.replace('fünf', W.still / 600));

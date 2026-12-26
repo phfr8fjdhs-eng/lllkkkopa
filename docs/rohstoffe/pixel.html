@@ -9731,7 +9731,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
 
     // Under way. On the chase a warship makes twice its cruising speed (as in OpenFront).
     if (u.path && u.pi < u.path.length - 1) {
-      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.rework ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
+      for (let n = this.stride(u, (hunt ? 2 : 1) * this.paceWar * (u.fol && u.leg === 'folge' && u.fq ? u.fq : u.leg !== 'patrol' ? spd : this.rework ? C.speed * 0.45 : spd * C.patrol) * (u.way ? 0.45 : 1) * (this.eco && this.dry(u.owner) ? 0.5 : 1)); n > 0 && u.pi < u.path.length - 1; n--) { u.pi++; this.setPos(u, u.path[u.pi]); }
     }
     if (u.wait || hunt) return;
     const left = u.path ? u.path.length - 1 - u.pi : 0;
@@ -11829,7 +11829,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
       case UT.CRUISE: return 'rak1'; case UT.CLUSTER: return 'rak2'; case UT.BUNKER: return 'rak3a'; case UT.THERMO: return 'rak3b';
       case UT.SRBM: return 'rak4'; case UT.ATOM: return 'atom'; case UT.HYDRO: return 'hydro'; case UT.MIRV: return 'mirv';
       case UT.SAM: return cls === 2 ? 'auf1' : null;   // both air defences are built without research (28.11.2026)
-      case UT.BOMBER: return 'luft4'; case UT.STEALTH: return 'luft5'; case UT.RECON: return 'reco'; case UT.MINE: return 'mine';
+      case UT.BOMBER: return 'luft4'; case UT.STEALTH: return this.eco ? 'tarnb' : 'luft5'; case UT.RECON: return 'reco'; case UT.MINE: return 'mine';
     }
     return '';
   };
@@ -12367,7 +12367,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     // ---------- economy ----------
     // every level of a city, factory or port: price step x (1 + n / (flat + wide x sqrt(share of the world in %))),
     // n = levels owned of all three. Yields in gold a minute and level
-    base: 150000, step: 220000, flat: 4, wide: 7.5, city: 100000, fab: 120000, port: 130000, field: 60000,
+    base: 150000, step: 220000, flat: 4, wide: 6.5, city: 100000, fab: 120000, port: 130000, field: 60000,
     siteMul: 1.6, siteRich: 0.2,     // a factory in an area: x siteMul, + siteRich per star above one
     siteLv: 5,                       // full yield for so many factory levels per star, half beyond
     noRail: 0.5,                     // share of a factory's yield without any station in reach
@@ -12399,7 +12399,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     guard: 5, guardRate: 0.05, guardPrep: 3, guardKeep: 4, guardSolo: 10,
     tankPer: 60000, tankLoss: 0.35, tankTime: 0.4, tankDef: 0.35, tankWear: 0.0004, tankLv: 3,
     airLoss: 0.25, airTime: 0.2, rampPart: 0.5,
-    willLand: 90, willCity: 30, willCap: 15, willSoft: 0.5, willCalm: 1200, rebuild: 0.0004,
+    willLand: 90, willCity: 30, willCap: 15, willSoft: 0.5, spoil: 0.67, willCalm: 1200, rebuild: 0.0004,
     // ---------- research in gold ----------
     tech: [300000, 1.2e6, 5e6, 15e6, 45e6], techLess: 0.08, techMin: 0.4, equip: 0.7
   };
@@ -12503,7 +12503,7 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) + n;
     if (n > 0 && k !== 'loot') p.earnN = (p.earnN || 0) + n;
   };
-  Game.prototype.spend = function (p, k, n) { p.gold -= n; const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) + n; };
+  Game.prototype.spend = function (p, k, n) { p.gold -= n; const f = p.fin || (p.fin = {}); f[k] = (f[k] || 0) - n; };   // (costs below nought in p.fin, as build and arms)
   Game.prototype.ecoMul = function (p) { return 1 + (this.has(p, 'wirt1') ? 0.1 : 0) + (this.has(p, 'wirt2') ? 0.15 : 0) + (this.has(p, 'wirt3') ? 0.2 : 0); };
   Game.prototype.seaMul = function (p) { return this.has(p, 'handel1') ? 1.25 : 1; };
   // ---------- prices ----------
@@ -12768,9 +12768,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     }
     return 0;
   };
-  // A captured building: half its levels are gone, and it stands still for a while
+  // A captured building: two thirds of its levels are gone, and it stands still for a while
   Game.prototype.ecoSpoil = function (u, np) {
-    const lose = u.level >> 1;
+    const lose = Math.floor(u.level * W_.spoil);
     if (lose) { u.level -= lose; np.cnt[u.type] -= lose; if (u.type === UT.CITY) np.cityLv -= lose; if (u.ready) { if (u.type === UT.SAM) this.samSlots(u); else u.ready.length = Math.min(u.ready.length, u.level); } }
     u.still = this.ticks + (this.whole ? W_.still / 3 : W_.still); u.acc = 0;
     if (u.air) u.air = { 23: 0, 24: 0, 25: 0, 26: 0 };   // the planes on it are lost
@@ -13979,8 +13979,9 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
   G.AI_WELT = {
     pause: [3600, 1000],                // ticks between two wars a nation starts itself: early, from minute 60
     ahead: 1.05,                       // it starts one only against a realm with fewer than so many times its own troops
+    top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
-    arms: [0.12, 0.3, 0.45], war: 0.6, // share of the income for arms: until minute 8, from 20, from 45; in a war
+    arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: until minute 8, from 20, from 45; in a war
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
@@ -13994,7 +13995,13 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     for (const a of q.inc) if (a.active) troops += a.troops;
     return q.troops > troops * (W_.guard - 1);
   };
-  A.tooStrong = function (q) { return q.type !== PT.BOT && q.troops > this.p.troops * P_.strong; };
+  // all who are at it already count, and against the leader of the world everyone does: no realm runs away alone
+  A.tooStrong = function (q) {
+    if (q.type === PT.BOT) return false;
+    let n = this.p.troops; for (const a of q.inc) if (a.active && a.a !== this.p) n += a.troops * 1.5;
+    return q.troops > n * (this.giant(q) ? P_.strongTop : P_.strong);
+  };
+  A.giant = function (q) { return q.tiles > this.g.map.landTiles * P_.top; };
   const send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
   A.send = function (target) {
     if (!this.g.eco || !target) return send0.call(this, target);
@@ -14032,6 +14039,8 @@ G.within = function (v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; };
     if (!q || q.type === PT.BOT || this.hit) return q;
     if (this.tooStrong(q)) return null;
     if (g.atWar(p, q)) return q;
+    // the giant next door: anyone who dares, again and again (it is the world's great war)
+    for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(6)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = g.playStart + W_.peace + g.rng.int(0, P_.pause[0] * 3);   // (not all in the same minute)
     if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;
@@ -39262,7 +39271,7 @@ G.OBEN_FNS[1]();
   const NRG = 10;   // between two rows
   let treeW = 0;   // the widest tree of the four, so all four cards are as wide (showTech)
   function techCardTree(h, card, run, free) {
-    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : 772;   // a phone: one card under the other, each as wide as the screen
+    const TW = innerWidth < 900 ? Math.max(300, innerWidth - 94) : game.eco ? 440 : 772;   // «Rework»: five smaller cards; a phone: one card under the other, each as wide as the screen
     const units = [];
     for (const br of card.br) {
       const list = G.techList(game).filter(function (t) { return t.br === br; }), kids = {}, roots = [];
@@ -41948,6 +41957,7 @@ G.OBEN_FNS[1]();
     if ($('weCss')) return;
     const e = document.createElement('style'); e.id = 'weCss';
     e.textContent = '#weBar{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:4;display:flex;gap:1px;padding:3px;max-width:calc(100% - 16px)}' +
+      '@media(min-width:641px){body:has(#nwBar:not([hidden])) #weBar{left:auto;right:8px;transform:none;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 460px)}}' +   // (beside the text of a scene)
       '#weBar[hidden]{display:none}#weBar button{display:flex;align-items:center;gap:5px;height:32px;padding:0 8px 0 5px;border:0;border-radius:8px;background:none;color:var(--ink);font:700 14px var(--display);cursor:pointer}' +
       '#weBar button:hover{background:rgba(255,255,255,.08)}#weBar svg{flex:none}#weBar .gi{display:flex;padding:2px;border-radius:50%;background:#f6f1e4}#weBar small{color:var(--muted);font:600 11.5px var(--display)}#weBar .low b{color:var(--bad)}' +
       '#weBar .ask{background:rgba(244,183,64,.25)}' +
@@ -41961,6 +41971,7 @@ G.OBEN_FNS[1]();
       '#weCard .wb small{color:var(--muted);font-size:12px}#weCard .wbox{padding:9px 11px;margin:8px 0;border:1px solid var(--line);border-radius:10px}#weCard .whd{display:flex;align-items:center;gap:8px;font:700 16px var(--display)}#weCard .whd small{color:var(--muted);font:600 13px var(--display)}' +
       '#weCard .wbar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}#weCard .wbar i{display:block;height:100%;background:var(--accent)}#weCard .gi{display:inline-flex;padding:2px;border-radius:50%;background:#f6f1e4}' +
       '#weCard .up{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}#weCard .up small{color:var(--muted)}#weCard .tx{position:absolute;right:0;top:0;width:32px;height:38px;border:0;background:none;color:var(--muted);cursor:pointer}' +
+      '@media(min-width:1660px){#techCard .ncards:has(.c-geld){grid-template-columns:repeat(3,var(--cw,max-content))}}' +
       '#peek .pkWill{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px}#peek .pkWill i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#peek .pkWill i b{display:block;height:100%;background:#ff7a5c}' +
       '#techCard .c-geld{--cc:#f4b740}#weCard.wein{min-width:0}' +
       '@media(max-width:640px){#weBar button{padding:0 4px 0 3px;font-size:12.5px}#weBar small,#weBar .wx{display:none}}';

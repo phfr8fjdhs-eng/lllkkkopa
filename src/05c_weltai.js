@@ -6,8 +6,9 @@
   G.AI_WELT = {
     pause: [3600, 1000],                // ticks between two wars a nation starts itself: early, from minute 60
     ahead: 1.05,                       // it starts one only against a realm with fewer than so many times its own troops
+    top: 0.1, strongTop: 3.5,          // a realm with that share of the world is everyone's business
     strong: 1.6,                       // nobody picks a realm more than so many times as strong
-    arms: [0.12, 0.3, 0.45], war: 0.6, // share of the income for arms: until minute 8, from 20, from 45; in a war
+    arms: [0.1, 0.25, 0.45], war: 0.6, // share of the income for arms: until minute 8, from 20, from 45; in a war
     save: 10,                          // minutes of the arms budget saved for one thing
     lean: [                            // what a nation likes: land, sea, air, missiles, trade
       { tank: 2.5, flak: 1.4 }, { dest: 2, battle: 2.2, sub: 1.6, carrier: 2.6, port: 1.4 }, { field: 1.8, fighter: 2.2, bomber: 2.2, stealth: 2.5, carrier: 1.4 },
@@ -21,7 +22,13 @@
     for (const a of q.inc) if (a.active) troops += a.troops;
     return q.troops > troops * (W_.guard - 1);
   };
-  A.tooStrong = function (q) { return q.type !== PT.BOT && q.troops > this.p.troops * P_.strong; };
+  // all who are at it already count, and against the leader of the world everyone does: no realm runs away alone
+  A.tooStrong = function (q) {
+    if (q.type === PT.BOT) return false;
+    let n = this.p.troops; for (const a of q.inc) if (a.active && a.a !== this.p) n += a.troops * 1.5;
+    return q.troops > n * (this.giant(q) ? P_.strongTop : P_.strong);
+  };
+  A.giant = function (q) { return q.tiles > this.g.map.landTiles * P_.top; };
   const send0 = A.send, strike0 = A.strikeBack, sail0 = A.sail, choose0 = A.choose, plan0 = A.plan, blows0 = A.blows;
   A.send = function (target) {
     if (!this.g.eco || !target) return send0.call(this, target);
@@ -59,6 +66,8 @@
     if (!q || q.type === PT.BOT || this.hit) return q;
     if (this.tooStrong(q)) return null;
     if (g.atWar(p, q)) return q;
+    // the giant next door: anyone who dares, again and again (it is the world's great war)
+    for (const o of list) if (this.giant(o) && !g.friendly(p, o) && !g.truce(p, o) && g.mayWar(p, o) && !this.tooStrong(o) && g.rng.chance(6)) return o;
     // a war of its own choice: one at a time, with time to build up between two of them
     if (this.nextWar === undefined) this.nextWar = g.playStart + W_.peace + g.rng.int(0, P_.pause[0] * 3);   // (not all in the same minute)
     if (T < this.nextWar || q.troops > p.troops * P_.ahead) return null;

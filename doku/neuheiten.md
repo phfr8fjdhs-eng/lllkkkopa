@@ -11,6 +11,14 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 302 | 26.12. | Rework: Verträge und Weltmarkt | Selvia im Süden liefert dir Öl per Vertrag; mit Shift + B siehst du die Güter unterwegs |
+| 301 | 26.12. | Rework: Klare Farben, saubere Front, Ausrufezeichen am richtigen Ort | Varnholm greift von rechts an, das Ausrufezeichen steht an der umkämpften Stelle |
+| 299 | 26.12. | Rework: Panzer für den Bodenkrieg | 12 Panzer rollen beim Angriff auf Varnholm mit |
+| 298 | 26.12. | Rework: Flugzeuge gehören dir, Jäger starten langsamer und schiessen weiter | Alle 18 s ein Bomber aus dem Süden, dein Jäger holt ihn von weitem |
+| 297 | 26.12. | Rework: Flugabwehr fängt Marschflugkörper ganz ab | Alle 9 s Marschflugkörper auf deine Städte, keiner kommt durch |
+| 296 | 26.12. | Rework: Ein Land kann aufgeben | Brennas Hauptstadt fällt, das Land kapituliert |
+| 295 | 26.12. | Rework: Kleine Angriffe bringen nichts mehr | Ein kleiner Angriff wird von der Heimatabwehr aufgerieben |
+| 294 | 26.12. | Rework: Gebiete, Güter und die neue Wirtschaft | Zwei Fabriken in Gebieten, Züge bringen Öl und Stahl |
 | 292 | 25.12. | Pixel-Version: Nationen geben ihr Gold klüger aus | Selvia im Süden liebt das Meer: Sie baut einen Träger, Zerstörer, U-Boote, Radar und baut ihre Städte aus |
 | 291 | 26.12. | Langes Spiel: Städte mit klaren Zahlen | Taste 1: vor dem Bauen steht unter dem Zeiger Gold pro Minute; die Karte einer Stadt zeigt die Liste der Stufen |
 | 290 | 26.12. | Langes Spiel: Das Zuggold steht bei der Fabrik | Ein Zug kommt an, das Gold steigt über der Fabrik auf; die Karte der Fabrik zeigt Gold pro Minute |
@@ -196,3 +204,5 @@ Zu jeder Änderung, die man im Spiel sieht, gehört eine Szene:
 - `src/03e_neu.js` (Simulation): die Szenen als Daten (`G.NEUES`, `show: true`). Sie laufen mit dem Feldzug-Gerüst: `levelSetup` baut sie, `levelTick` spielt das Drehbuch und `loop`, beendet eine Szene aber nie. `G.levelDef(n)` findet ein Level oder eine Szene nach der Nummer (auch für den Spiegel im Worker, `src/05b_sync.js`).
 - `src/07c_neu.js` (Seite): Liste, Leiste `#nwBar` in `#bottom`, Bildausschnitt (`frame`). Tipps und Nadeln zeichnet der Feldzug (`G.Feldzug.hud` gibt bei `def.show` an `G.Neuheiten.hud` ab).
 - Test: `node test/neu.js [nummer]`: jede Szene baut sich, alle haben Land und ihre Gebäude, zwei Kopien bleiben gleich, keine endet, und das Gezeigte passiert in den ersten 90 Sekunden.
+
+Szenen mit `eco: true` laufen mit der neuen Wirtschaft von «Rework» (`doku/welt.md`); `sites: [[x, y, Rohstoff, Sterne]]` legt die Gebiete.
