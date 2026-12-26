@@ -20,21 +20,51 @@ Lenno: «alle Hardcaps raus, kein Zeitlimit mehr», die Wirtschaft soll das Temp
 5. Nationen zahlen dieselben Preise wie du.
 
 ## Geld
-Jede Stufe einer Stadt, einer Fabrik oder eines Hafens zählt gleich. Der Preis der nächsten Stufe, mit $n$ eigenen Stufen und $L$ Prozent der Welt:
+**Seit dem 26.12.2026 (Lenno): Preise wie in echt.** Alles Geld ist 20-mal grösser als vorher (`G.WELT.unit`; `G.fmt` schreibt ab einer Milliarde «Mrd»), und Waffen kosten etwa das, was sie wirklich kosten. Jede Stufe einer Stadt, einer Fabrik oder eines Hafens zählt gleich, der Preis der nächsten steigt nicht nur gerade, sondern immer schneller. Mit $x = n/(4+6{,}5\sqrt{L})$, $n$ eigenen Stufen und $L$ Prozent der Welt:
 
-$$P = 220\,000\cdot\left(1+\frac{n}{4+6{,}5\sqrt{L}}\right)$$
+$$P = 4{,}5\,\text{Mio}\cdot\left(1+x+0{,}06\,x^2\right)$$
 
 | Was | Pro Stufe und Minute | Dazu |
 | --- | --- | --- |
-| Grundeinkommen | 150K für jedes Reich | |
-| Stadt | 100K | Platz für Truppen |
-| Fabrik | 120K, in einem Gebiet das 1,6- bis 2-Fache | Verkauft mit Zügen; ohne Station in Reichweite nur die Hälfte |
-| Hafen | 130K, je weiter der Weg, desto mehr | Kriegsschiffe können die Schiffe kapern |
-| Flugplatz | 60K | Frachtflüge; der Preis ist eine eigene Leiter |
+| Grundeinkommen | 3 Mio für jedes Reich | |
+| Stadt | 1,8 Mio | Platz für Truppen |
+| Fabrik | 2,4 Mio, in einem Gebiet das 1,6- bis 2-Fache | Verkauft mit Zügen; ohne Station in Reichweite nur die Hälfte |
+| Hafen | 2,6 Mio, je weiter der Weg, desto mehr | Kriegsschiffe können die Schiffe kapern |
+| Flugplatz | 1,2 Mio | Frachtflüge; der Preis ist eine eigene Leiter |
 
 - Züge, Schiffe und Frachtflugzeuge tragen, was sich im Gebäude angesammelt hat (`ecoLoad`). Mehr Fahrten bringen also nicht mehr Geld, aber ein gekapertes Schiff kostet eine ganze Ladung.
 - **Eroberte Gebäude** behalten ein Drittel ihrer Stufen und stehen 3 Minuten still.
 - **Land** gibt nur noch 35 % des alten Platzes für Truppen. Eine Stadtstufe gibt 90 000, eine Fabrikstufe in einem Nahrungsgebiet 40 000.
+
+## Investitionen (`src/04i_invest.js`, `src/07i_invest.js`, Zahlen `G.INV`, `G.INVEST`)
+Fenster «Wirtschaft», Seite «Investieren» (oder der Hammer in der Leiste). Vier Linien mit je fünf Projekten, eines nach dem anderen, jedes einmal. Ein Projekt vermehrt, was das Land schon hat. Darum lohnt es sich umso mehr, je grösser die Wirtschaft ist, und das Einkommen biegt sich nach oben, ohne Uhr.
+
+| Linie | Wirkt auf | Projekte (Preis eines mittleren Landes) |
+| --- | --- | --- |
+| Finanzen | Steuern aus Städten | Nationalbank 30 Mio, Börse 220 Mio, Finanzplatz 0,8 Mrd, Staatsfonds 2,5 Mrd, Weltbank 9 Mrd |
+| Energie | Fabriken und Güter | Kohlekraftwerk 40 Mio, Staudamm 280 Mio, Windpark auf See 1 Mrd, Kernkraftwerk 4 Mrd, Fusionsreaktor 15 Mrd |
+| Verkehr | Häfen und Frachtflüge | Autobahnen 35 Mio, Containerhafen 250 Mio, Grossflughafen 0,9 Mrd, Kanal 3 Mrd, Magnetbahn 10 Mrd |
+| Technik | alles ein wenig, Forschung 10 % billiger pro Projekt | Universitäten 50 Mio, Forschungspark 320 Mio, Satelliten 1 Mrd, Chipfabrik 4 Mrd, KI-Rechenzentrum 14 Mrd |
+
+- Die Schritte einer Linie bringen 40, 60, 90, 130 und 180 % mehr (Technik 8 bis 35 % auf alles). Sie bauen 45 bis 150 Sekunden.
+- Grosse Länder zahlen mehr (bis das 1,5-Fache). Jedes Land, das ein Projekt schon hat, macht es für die andern 5 % billiger, höchstens 55 %: Wer hinten liegt, holt so auf.
+- Die Seite zeigt zu jedem Projekt, was es dir jetzt bringt und nach wie vielen Minuten es bezahlt ist. Seite «Finanzen»: die Kurve deines Einkommens.
+- Nationen legen für Forschung ein Viertel der Einnahmen zur Seite (`S_.nat`), für Waffen 10 bis 45 %, und sparen auf ein Projekt, wenn es schneller zurückzahlt als zwei Stufen.
+
+### Preise und echte Vorbilder
+| Im Spiel | Preis | In echt |
+| --- | --- | --- |
+| Jäger, fünf Modelle | 20, 38, 60, 140, 300 Mio | F-16 29 bis 38, F-15 56 bis 62, F-22 156 Mio [1] |
+| Bomber | 40, 120, 425, 500 Mio | B-52 120, B-1B 425 Mio [1] |
+| Tarnbomber | 120, 720, 800 Mio | B-21 rund 797 Mio, B-2 mit Entwicklung 2,3 Mrd [1] |
+| A-10 | 20 Mio | 19,7 Mio [1] |
+| Zerstörer | 100 Mio bis 4,5 Mrd | ein Schiff der US-Marine im Schnitt 2,5 bis 3 Mrd [4] |
+| Flugabwehr | 40 Mio, jede Stufe 10 Mio | Iron Dome 50 bis 100, NASAMS 250 bis 350 Mio [3] |
+| Raketenabwehr | 800 Mio, ein Schuss 14 Mio | THAAD 1,5 bis 2 Mrd, ein Schuss 12 bis 15 Mio [3] |
+| Flugzeugträger | 1,5, 6, 13 Mrd | aus dem Kopf, nicht nachgeschlagen |
+| Panzer, Schlachtschiffe, U-Boote, Raketen, Investitionen | siehe `S_.mk`, `G.WELT.arms` | aus dem Kopf, der Grössenordnung nach |
+
+[1] [247wallst, teuerste Flugzeuge](https://247wallst.com/military/2025/10/11/the-most-expensive-aircraft-in-the-us-air-force-2/), [2] [F-35, Air & Space Forces](https://www.airandspaceforces.com/what-an-f-35-costs-right-now-variants-2026/), [3] [Kosten der Flugabwehr](https://norskluftvern.com/2026/01/03/air-defense-systems-cost-database-acquisition-interceptor-and-lifecycle-costs/), [4] [CBO, Schiffbau 2025](https://www.cbo.gov/system/files/2025-01/60873-shipbuilding-outlook.pdf). Aus Victoria 3 übernommen: keine Obergrenzen, sondern Lohnt-es-sich als Bremse.
 
 ## Gebiete und Güter
 Auf der ganzen Erde liegen Gebiete (`map.sites`, aus den echten Vorkommen der Länder; auf anderen Karten zufällig, immer gleich pro Karte). Jedes hat ein Gut und 1 bis 3 Sterne. Eine Fabrik im Kreis arbeitet an diesem Gut. Voll zählen 5 Fabrikstufen pro Stern, weitere halb.
@@ -137,10 +167,12 @@ Vorbild: In der Ukraine kamen Angriffe gegen vorbereitete Stellungen nur 15 bis 
 Seite «Handel»: zuerst das Land wählen, dann «Handeln», «Schicken» oder «Druck machen» (`src/07h_handel.js`).
 - **Schicken** (Befehl `send`): Gold, Öl, Stahl, Elektronik, Panzer, A-10 an jeden, mit dem kein Krieg und kein Handelsstopp ist; Jäger und Bomber über «Verlegen». Wer etwas bekommt, mag dich lieber (10 bis 60 Punkte, je nach Wert), seine Feinde nicht.
 - **Blockade** (`blockTick`): Stehen feindliche Kriegsschiffe vor einem Hafen (26 Felder × S, mindestens 12) und sind sie stärker als die eigenen dort, ist er zu (`u.shut`): keine Handelsschiffe, kein Geld. «Feindlich» heisst Krieg oder ein eigener Handelsstopp. Sind alle Häfen zu, kommen Verträge nur noch von Nachbarn durch, und der Weltmarkt ist 60 % teurer. «Häfen blockieren» (`block`) schickt die nächsten freien Schiffe hin, sie bleiben still stehen.
+- **Seewege sperren** (`hunt`, nur im Krieg): freie Zerstörer und U-Boote legen sich dorthin, wo die meisten Frachter von und zu seinen Häfen durchfahren, und kapern sie. Fährt gerade keiner, warten sie vor den Häfen. Nationen machen das, wenn ihre Flotte für eine Blockade zu klein ist.
+- **Sanktionen** (`sanction`, Zahlen `H_.sank`): Man ruft die Welt auf, nicht mehr mit einem Land zu handeln, höchstens alle 3 Minuten. Es machen mit: Verbündete, seine Feinde, wer dich deutlich lieber mag als ihn, und gegen ein sehr grosses Reich alle, die nicht seine Freunde sind. Sie halten sich 8 Minuten daran. Es zählt nicht, wie viele es sind, sondern welchen Anteil der Weltwirtschaft sie haben (`q.sanK`): machen alle mit, kauft das Land 80 % teurer ein, verkauft 40 % billiger und hat 45 mehr Druck.
 - **Druck** (`pressOf`, 0 bis 100): verlorener Wille (halb), Bomben (Anteil der zerstörten Stufen, höchstens 45, alle 10 s 3 % weniger), Blockade (höchstens 25), grössere Armee (höchstens 20). Ab 30 verkauft das Land wieder Öl, Stahl oder Elektronik, ab 55 liefert es zehn Minuten lang umsonst oder zahlt 15 % seiner Einnahmen. Damit ist der Krieg zwischen beiden vorbei. Einen Menschen kann man nur fragen.
 - **Krieg kostet zu Hause:** Tote machen kriegsmüde (`p.tireN`, bis 30 % weniger Steuern, erholt sich in etwa 11 Minuten), Angriffe verbrauchen Stahl (ein Viertel ihrer Kosten; ohne Stahl und Gold 20 % mehr Verluste). «Kriegswirtschaft» (`p.kw`): Waffen 20 % und Angriffe 25 % billiger, halb so viel Stahl, dafür 25 % weniger aus Städten und Fabriken; umstellen höchstens alle 2 Minuten.
 - **Reparieren:** Gebäude eines Menschen warten auf den Klick (`u.repWait`, 40 % des Preises einer Stufe, mit «Bautrupps» die Hälfte), oder von selbst (`p.autoRep`). Gleise unter Bomben stehen 60 s still (`cutRails`, mit «Schnellgleise» 20 s). Wird ein Flugplatz oder Hafen getroffen, gehen Flugzeuge ohne Platz und Schiffe im Hafen mit.
-- **Preise:** Marschflugkörper 1,2 Mio, Atombombe 40, Wasserstoffbombe 110, MIRV 400. Die letzten Jäger kosten 84 und 225 Mio (`G.STUFEN.mk`).
+- **Preise der Raketen:** Kurzstrecke 30 bis 60 Mio, Atombombe 2 Mrd, Wasserstoffbombe 6 Mrd, MIRV 25 Mrd (`G.WELT.arms`).
 - **Ende:** keine Uhr. Wer 25 % des Landes hat, gewinnt; ist die Wirtschaft der Welt gross (`eraN` 80 bis 100, im Mittel 34 bis 60 Mio pro Minute und Reich), sinkt das bis auf 15 % (`winAt`, `G.HANDEL.win`, `winEra`). Die Zahl steht über der Rangliste. Auf ein grosses Reich gehen alle los, zuerst ab 11 %, mit grosser Wirtschaft erst ab 24 % (`G.AI_WELT.top`, `topEra`).
 - **Vorbilder:** Konvois und Blockade aus Victoria 3 und Hearts of Iron, dort mit vielen Zahlen; hier ein Schiff vor dem Hafen und ein Balken. Kriegswirtschaft ist in Hearts of Iron ein Gesetz mit sechs Stufen, hier ein Schalter.
 

@@ -11,6 +11,10 @@ Ein eigener Bereich neben dem normalen Spiel und den Levels. Auf dem Startbildsc
 ## Die Szenen (Stand 18.12.2026)
 | Nr. | Datum | Name | Was passiert |
 | --- | --- | --- | --- |
+| 322 | 26.12. | Rework: Panzerkeile, Krater und Wracks an der Front | Abwechselnd greift eine Seite an, Panzer rollen im Keil, Soldaten dahinter |
+| 321 | 26.12. | Rework: Radar sieht weit übers Meer, neu mit Radarschiff | Mit Nebel: eine Station sieht die Schiffe im Süden, ein Radarschiff schaut ins fremde Land |
+| 320 | 26.12. | Rework: Sanktionen und gesperrte Seewege | Vier Zerstörer lauern vor Selvia, dann macht Ostmark bei den Sanktionen mit |
+| 319 | 26.12. | Rework: Echte Preise und zwanzig grosse Investitionen | Nacheinander werden Nationalbank, Kohlekraftwerk, Autobahnen und Universitäten gebaut |
 | 318 | 26.12. | Rework: Raketen steigen gerade aus dem Silo, Luftkämpfe sind ruhiger | Nacheinander starten Atom-, Wasserstoff- und Kurzstreckenrakete, dann treffen sich Jäger über dem Meer |
 | 317 | 26.12. | Rework: Du sagst Jets und Schiffen, was sie tun | Ein Paar Jäger kreist über der Front, ein Paar greift ein Schiff an, ein Zerstörer schiesst auf die Stadt, zwei Jäger verteidigen |
 | 316 | 26.12. | Rework: Jede Fabrik sieht nach dem aus, was sie macht | Neun Fabriken nebeneinander: Raffinerie, Stahlwerk, Chipwerk, Kornsilos, Goldmine, Gewächshäuser, Autowerk, Chemiewerk, Panzerwerk |

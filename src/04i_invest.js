@@ -12,7 +12,7 @@
     tech: 0.1,                                // and so much off the price of research, a project
     ticks: [450, 600, 900, 1200, 1500],       // building
     size: [0.5, 0.5, 60, 1.5],                // a larger country pays more: a + b x levels / n, at most the last
-    less: 0.04, min: 0.6                      // every country that has it already makes it cheaper, down to min
+    less: 0.05, min: 0.45                    // every country that has it already makes it cheaper, down to min
   };
   // id, name, sign, what it raises, [[project, price], …]
   G.INVEST = [
