@@ -256,7 +256,7 @@
     s += '</div>';
     if (now !== 'raw') s += '<div class="wbtns">' + (u.level < S.opt ? '<small class="notes">Ab Stufe ' + S.opt + ' kannst du die Fabrik ausrichten: mehr herstellen oder Material sparen.</small>' :
       [['', 'Normal'], ['band', 'Fliessband <small>25 % mehr, auch mehr Material</small>'], ['spar', 'Sparsam <small>45 % weniger Material</small>']].map(function (o) { return btn('opt:' + u.id + ':' + o[0], o[1]).replace('<button', '<button aria-pressed="' + ((u.opt || '') === o[0]) + '"'); }).join('')) + '</div>';
-    return s + '<small class="notes">Je mehr du von einem Produkt machst, desto bekannter wird deine Marke (bis +50 %). Machen alle dasselbe, fällt der Preis. Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' kommen bessere Produkte.</small>';
+    return s + '<small class="notes">Je mehr du von einem Produkt machst, desto bekannter wird deine Marke (bis +30 %). Machen alle dasselbe, fällt der Preis. Ab Stufe ' + S.fine[0] + ' und ' + S.fine[1] + ' kommen bessere Produkte.</small>';
   }
   const VIEW = { fin: fin, gut: gut, handel: handel, armee: armee };
   function html(g) {

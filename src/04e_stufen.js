@@ -13,7 +13,7 @@
     fab: 0.1, sea: 0.1, city: 0.08, room: 0.06, rail: 0.08, mat: 0.08, arms: 0.05,   // what a level of a passive line gives
     loss: 0.05, wall: 0.05,                        // attack and defence: own losses, losses of the attacker
     hp: 0.2, dmg: 0.15, speed: 0.06, reach: 0.08, aam: 0.12, bomb: 0.15, tank: 0.12,   // what a model has over the one before
-    need: 0.6, out: 2.1, brand: [3e6, 12e6, 40e6, 120e6, 300e6], brandUp: 0.1,
+    need: 0.6, out: 1.9, brand: [3e6, 12e6, 40e6, 120e6, 300e6], brandUp: 0.06,
     prodLv: 2, fine: [6, 10], fineUp: 0.15,        // from which level a factory makes products; from which the finer ones, and what they add
     opt: 4, band: 0.25, spar: 0.45,                // from which level a factory can be set up: more output, or less material
     yard: 30                                       // how near a port (tiles x S) a ship is refitted
@@ -75,6 +75,10 @@
     if (!t || !t.line) return 'Gibt es nicht';
     return why0.call(this, p, t.id);
   };
+  // an order under the old name of a technology means the level that opens it: no way around the lines
+  const res0 = Game.prototype.research, enq0 = Game.prototype.enqueue;
+  Game.prototype.research = function (p, id, tile) { return res0.call(this, p, this.eco && OLD[id] || id, tile); };
+  Game.prototype.enqueue = function (p, id) { return enq0.call(this, p, this.eco && OLD[id] || id); };
   Game.prototype.techCost = function (id) { return cost0.call(this, this.eco && OLD[id] ? OLD[id] : id); };
   Game.prototype.techDone = function (p, id) {
     const t = TECH[id];

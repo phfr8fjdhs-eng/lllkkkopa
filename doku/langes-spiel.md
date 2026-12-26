@@ -1,4 +1,6 @@
 # Spielmodus «Langes Spiel» (seit 26.11.2026)
+
+Mit dem Schalter «Rework» gelten für Gold, Forschung, Flugzeuge, Panzer und das Ende eines Krieges andere Regeln: `doku/welt.md`.
 Ein eigener Modus neben «Klassisch», auf dem Startbildschirm unter «Spielmodus». Option `opts.lang`, im Spiel `game.lang`. Das klassische Spiel bleibt unverändert: Jede Regel des Modus steht im Code hinter `this.lang`, die Zahlen in `G.LANG` (`src/03_game.js`). Code der eigenen Regeln: `src/04c_lang.js`. Test: `node test/lang.js`, Gleichlauf `node test/det.js lang`, Eingraben `node test/kampf.js lang`.
 
 ## Ziel

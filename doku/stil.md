@@ -255,6 +255,8 @@ Die Ansicht «Handelswege» der Pixel-Version: Shift + B oder der Knopf «B» ob
 - **Szene 176** zeigt die Handelswege von Anfang an (`def.spur`). Bild: `node test/spurshot.js docs/assets/spur` (nach dem Build).
 
 ## Rework: alles von oben (25.12.2026, `src/06n_oben.js`, `06o_orte.js`, `06p_rework.js`)
+
+Fenster der Wirtschaft (`src/07e_welt.js`): farbige Güterzeichen im hellen Kreis (`PICS`, `G.RES_ICON`), gleiche Zeichen auf Zügen und Schiffen mit Shift + B. Grün heisst erforscht oder Gewinn, Gelb jetzt möglich oder gewählt, Blau läuft.
 **Zeichen, Einschläge, Flaggen (27.12.2026):** Unter Zoom 8 (`modelZ`) stehen Zeichen, darüber die Bilder. Ein Zeichen (`06u_zeichen.js`) muss auch ganz schwarz erkennbar sein: eigener Umriss der Platte pro Art, wenig Teile, Licht von oben links, Boden unten; der Unterschied zwischen zwei Orten nur in Einzelheiten, nie im Umriss. Neue Gebäudeart: Zeichen dort, Einschlag in `KIND` (`06t_treffer.js`). Neue Nation: Flagge als kurzes Rezept in `MADE` (`06v_flaggen.js`, Erklärung im Kopf der Datei), geprüft mit `test/flaggen.js`.
 
 Schalter «Rework» beim Start und in den Einstellungen (`cfg.rework`, zuerst aus; Tests: `?rework=1`), umschaltbar mitten im Spiel. Aus: Bilder wie vorher (`RL` null). Vorlage: sechs Bilder von Lenno, nur für den Stil, nicht zum Abzeichnen; runde Altstädte gefallen ihm nicht.

@@ -76,8 +76,8 @@ Klick auf die Fabrik: Man wählt ein Produkt. Daneben steht, was es pro Minute b
 | Kunststoff | Öl | Medikamente, Hightech-Stoffe |
 | Panzer | nichts aus dem Lager | baut von selbst Panzer, 20 % billiger |
 
-- Produkte gibt es ab Fabrikstufe 2. Sie bringen 2,1-mal so viel wie Waren, brauchen aber Material für 60 % des Grundwerts. Mit eigenem Rohstoff lohnt sich das klar, mit gekauftem kaum. So legt man sich nach seinen Gebieten fest.
-- **Marke:** Je mehr man von einem Produkt gemacht hat, desto mehr bringt es (5 Sterne, je 10 %).
+- Produkte gibt es ab Fabrikstufe 2. Sie bringen 1,9-mal so viel wie Waren, brauchen aber Material für 60 % des Grundwerts. Mit eigenem Rohstoff lohnt sich das klar, mit gekauftem kaum. So legt man sich nach seinen Gebieten fest.
+- **Marke:** Je mehr man von einem Produkt gemacht hat, desto mehr bringt es (5 Sterne, je 6 %).
 - **Preis:** Macht die ganze Welt dasselbe, fällt er (0,7 bis 1,4).
 - **Ausrichten** ab Stufe 4: Fliessband (25 % mehr, auch mehr Material) oder sparsam (45 % weniger Material).
 - Nationen wählen nach denselben Zahlen (`aiProds`) und rüsten auch um (`aiRefit`).

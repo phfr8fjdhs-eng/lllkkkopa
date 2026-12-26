@@ -4,6 +4,15 @@ Was seit dem 13.11.2026 geändert wurde und warum. Den heutigen Stand der Regeln
 Ältere Einträge (Runde 6 und alles davor, bis 13.11.2026): `doku/archiv/aenderungen-bis-runde6.md`.
 
 
+## Neue Wirtschaft, Krieg und Forschung (26.12.2026, Szenen 294 bis 299 und 301 bis 304, nur mit «Rework»)
+Lenno: langsamer Start, dann immer schneller, mehr zu tun in der Wirtschaft, Kriege mit einem Ende, Flugzeuge zum Kaufen, alles nur hinter dem Schalter. Alle Regeln, Zahlen und Quellen: `doku/welt.md`. Ohne «Rework» ist alles gleich (Prüfsummen und Bilder gleich wie `main`).
+- **Wirtschaft** (`src/04d_welt.js`): Gebiete auf der ganzen Erde, Öl, Stahl und Elektronik im Lager, Weltmarkt und Verträge, Finanzen auf einen Blick. Reines Land bringt fast nichts. Nationen haben dieselben Geldregeln.
+- **Krieg:** kleine Angriffe scheitern an der Heimatabwehr, Panzer fahren mit, ein Land kapituliert, wenn sein Wille bei null ist. Städte kommen mit einem Drittel der Stufen herüber.
+- **Luft:** Flugzeuge kauft man und kann sie verlegen, verkaufen und schenken; sie fliegen langsamer und weniger weit, Jäger schiessen weiter. Flugabwehr holt jeden Marschflugkörper in ihrem Kreis herunter, solange sie Schüsse hat.
+- **Forschung neu** (`src/04e_stufen.js`): Der erste Versuch (Baum für Fähigkeiten, eigene Seite «Ausrüstung») gefiel Lenno nicht. Jetzt 24 Linien mit bis zu 5 Stufen. Modelle (F-16, Bismarck, Abrams …) werden erforscht, dann am Flugplatz, im Hafen oder in der Fabrik gekauft oder umgerüstet.
+- **Fabriken:** Man klickt sie an und wählt das Produkt. Was sich lohnt, hängt von den eigenen Gebieten, der Marke und dem Weltpreis ab.
+- **Anzeige:** gleiche Länderfarben auf jeder Zoomstufe, die Front springt nicht mehr zurück, das Ausrufezeichen steht am Einbruch, der Preis für «+5» stimmt.
+
 ## Nationen geben ihr Gold klüger aus (25.12.2026, Szene 292, nur mit «Rework»)
 Lenno: «Sie sollen ihr Geld ausgeben und nicht dumm: Flugzeugträger und all diese Features, nicht einfach 100 Schlachtschiffe oder 100 Städte, auch mehr upgraden.» Preise, Einkommen, Beute und Bots sind unverändert.
 - **Plan** (`AI.prototype.plan` in `src/05_ai.js`, Zahlen `G.AI_PLAN`): Bei jedem Zug wägt die Nation ab: Wie sehr will sie eine Art (`want`), wie viel hat sie davon, was kostet das Nächste. Sie spart auf das, was sie am meisten will, höchstens 4 Minuten Einkommen lang (Träger und Atombombe 12). Im Krieg bleibt eine Kasse für Truppen und Raketen.

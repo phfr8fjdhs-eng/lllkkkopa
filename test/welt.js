@@ -89,6 +89,7 @@ const run = (g, n, f) => { for (let i = 0; i < n; i++) { g.tick(); if (f) f(i); 
   const all = G.allLines({}), pic = G.LINES.every((l) => !G.ICON || G.ICON[l.icon]); ok(pic && ['rak1', 'luft4', 'tarnb', 'reco', 'ub1', 'traeger', 'atom', 'hydro', 'mirv', 'rak4', 'auf1', 'werft'].every((k) => all[k]), 'jede Waffe lässt sich freischalten');
   ok(g.techWhy(me, 'Ljaeger3') !== '' && g.techWhy(me, 'Ljaeger2') === '' && g.techWhy(me, 'rak1') === '' && g.techWhy(me, 'constructor') !== '', 'Stufe um Stufe');
   ok(g.lineLv(me, 'jaeger') === 1 && g.lineLv(me, 'bomber') === 0, 'der erste Jäger ist von Anfang an da, der Bomber nicht');
+  { const c = me.units.find((u) => u.type === UT.CITY); c.uni = 1; me.lab = []; g.research(me, 'rak1', -1); g.enqueue(me, 'luft4'); ok(me.lab.length === 1 && me.lab[0].id === 'Lcruise1' && me.queue.indexOf('luft4') < 0, 'alte Namen führen zur Linie, nicht daran vorbei'); c.uni = 0; me.lab = []; me.queue = []; }
   const r = g.goldRate(me); g.techDone(me, 'Lstadt1'); ok(g.goldRate(me) > r && g.lineLv(me, 'stadt') === 1, 'Städte Stufe 1 bringt mehr Gold');
   ok(G.needName(g, 'luft4') === 'B-47 (Bomber Stufe 1)', 'was fehlt, steht mit Namen da: ' + G.needName(g, 'luft4'));
   // models: what is built after the research is new, what was there stays old until it is refitted
